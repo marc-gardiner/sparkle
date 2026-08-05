@@ -45,7 +45,7 @@ Phases are grouped by theme; **this is the order to work in**. Three dependencie
 | 2 | **Phase 6b template cut** — `CLAUDE-template.md` 631 → ~80 lines | Ships into every consumer project and sits in context every turn. Highest context saving per hour of work in the roadmap, and independent of everything else. |
 | 3 | **Phase 1** — register the 13 non-native agents | Cheap, independent, no blockers; removes a read round-trip that multiplies by directory count on C4 runs. |
 | 3 | **Phase 13c item 1** — capture the human verdict at the phase gate | **Must land before Phase 5.** A field on the task file. A first run whose verdicts aren't captured produces an anecdote instead of a baseline, and throws away the only ground truth the system generates. |
-| 3 | **Phase 13a** — build or remove the benchmark harness | The only skill Sparkle ships points at scripts that don't exist. Phases 2, 4b, and 6b's rule test all rest on it. |
+| 3 | **Phase 13a / 14a** — rebuild or remove the benchmark harness | The only skill Sparkle ships points at scripts that don't exist. Phases 2, 4b, 6b's rule test, and 13d's subagent audit all rest on it. Purpose-derived spec in Phase 14a. |
 | 3 | **Phase 4a** — lossless token work | Safe without the eval gate — nothing to regress. Re-rank by size × frequency, scope section reads, delete 9,730 box glyphs. |
 | 3 | **Phase 5** — install and run it once | **The gate on all measurement.** Phases 2 and 4b are sweeps that need a live baseline; without this they are guesses. Also the first real evidence the plugin works at all. |
 | 4 | **Phase 12a** — give the existing glossary teeth | The glossary is built and threaded through plan/task/build, then explicitly declared non-blocking. Enforcement is a config flip plus a Tier 0 check, not new machinery. |
@@ -56,7 +56,9 @@ Phases are grouped by theme; **this is the order to work in**. Three dependencie
 | 7 | **Phase 3** — behavioral prompt edits | Deleting verification scaffolding is safer once Phase 8 seam 2 has installed a deterministic gate to replace it. |
 | 8 | **Phase 10** — INVEST gate + SPIDR splits | Needs seam 1 (graph reachable). Four of six INVEST criteria become graph queries; SPIDR cuts get derived from graph structure. |
 | 8 | **Phase 12b** — glossary adherence as a graph invariant | Needs the graph. Promotes naming from convention to invariant. |
-| 9 | **Phase 7** — agent descriptions | Written once, against the final 40-agent roster Phase 0 settled. |
+| 9 | **Phase 13d** — audit the agent roster by turns-removed | Needs the harness. Settles which of the 40 agents earn their dispatch, and whether `/sparkle:auto-build`'s unbenchmarked fourth tier holds up. |
+| 9 | **Phase 14b** — the journey template | Small, independent. Restores the only human-authored input to the UAT pipeline, whose documented path currently dead-ends. |
+| 9 | **Phase 7** — agent descriptions | Written once, against the final 40-agent roster Phase 0 settled — and after 13d says which agents survive. |
 | 9 | **Phase 6 remainder** — worktree sparse-checkout, consumer provisioning | Larger, and worth doing once a real run has shown which parts bite. |
 | 10 | **Phase 8 seams 1, 3, 4** | Staged, each proven on real work before the next. Seam 1 supersedes the Phase 4 loading fix — measure in Phase 4, replace here. Seam 3 is subsumed by Phase 10's "Small" check. |
 
@@ -103,6 +105,8 @@ The costliest gap, and the cheapest to close.
   The cost is **not** the model tier — that is set at the dispatch site (`model: "haiku"`), so the README's Haiku claim is honored. The cost is the **extra read turn on every dispatch**, which is exactly the round-trip the 2.0 native-agent work eliminated for the other 27 agents. On a C4 run that dispatches once per source directory, that hop multiplies by directory count. Secondary: no `description` field, which is the interface surface Claude uses to select an agent.
 
   Fix: add the frontmatter block the build agents use (`agents/build-tdd-agent.md:1–6`) to all thirteen, switch the dispatches to named `subagent_type`, and delete the "read your methodology" prompt lines.
+
+  **This is also the only subagent-cost item that is safe without the harness.** Per Phase 13d, a subagent earns its place by removing more parent turns than it adds — and an extra read turn per dispatch inflates exactly that denominator. Removing it strictly improves the trade for all thirteen with no capability bet, so it does not wait on Phase 14a.
 - [ ] Add a consistency check that every agent dispatched as `sparkle:<name>` resolves to an agent file declaring that `name`. This was written ad hoc during the rename and caught nothing — worth keeping as a permanent script precisely because nothing else checks the pairing.
 
 ## Phase 2 — Effort levels predate the current ladder
@@ -426,7 +430,9 @@ Two lines make the case:
 
 - [ ] **Build (or remove) the benchmark harness.** `skills/benchmark-compare/SKILL.md` — the only skill Sparkle ships — describes a full harness and points at `benchmark/harness.py`, `benchmark/metrics.py`, `benchmark/compare.py`, `benchmark/baselines/`, `benchmark/config.example.json`, and `benchmark/README.md`. **None exist**, and `git log --all -- 'benchmark/*'` is empty — they never did. A live skill currently instructs the model to run scripts that are not there.
 - [ ] Reconcile the mandate with reality: `context/model-selection-strategy.md:183` requires an *"eval-gate before lowering any agent"*, and Phase 6b cites that gate approvingly as an instinct to extend. **Phase 2, Phase 4b, and Phase 6b's rule test are all measurement work resting on it.** Either the harness gets built or those phases are guesses.
-- [ ] Add a check that paths referenced *inside skill bodies* resolve, not only `${CLAUDE_PLUGIN_ROOT}` references. The existing consistency check does not look inside `skills/`.
+- [ ] Add a check that paths referenced *inside skill bodies* resolve, not only `${CLAUDE_PLUGIN_ROOT}` references. The existing consistency check does not look inside `skills/`. **Generalised in Phase 14** — the same sweep found a second missing component.
+
+> **The rebuild spec lives in Phase 14a**, derived from purpose rather than from the surviving interface. Do not rebuild `harness.py` / `metrics.py` / `compare.py` as named — rebuild the question they answered.
 
 ### 13b — The learning loop launders self-report into enforcement
 
@@ -456,7 +462,72 @@ The cheapest reality is what the system already generates and discards. Ranked:
 - [ ] **Make the ratio visible.** Each gate records an `evidence:` class alongside its verdict; `/sparkle:doctor` reports the run's grounding ratio; a task completing with zero grounded gates outside the test loop is flagged. A metric only changes behaviour when it is shown.
 - [ ] **Adopt the decision rule:** when choosing between two improvements, prefer the one that raises the grounding ratio. That rule alone would have surfaced 13a, 13b, and 13c.
 
+### 13d — Measure subagents by turns removed, not by count
+
+The field's advice on subagents reads as contradictory because two different moves share one name, and they have opposite economics. `docs/performance-optimization-2.0.md` already carries both sides:
+
+| Move | What it is | Evidence |
+|---|---|---|
+| **Decomposition** | Split shared-context work across specialists | §1.1 — multi-agent uses **~15× the tokens of a chat** (single-agent ~4×); fan-out pays off *only* when agents work independently and each returns a 1,000–2,000-token summary. Shared-context coding is explicitly a poor fit. Cognition's *"Don't Build Multi-Agents"*; Warp and nFactorial reverted. §1.4 — a ~100-line single agent scores >74% on SWE-bench Verified |
+| **Isolation / tiering** | Move work to a cheaper model, or keep observations out of the parent's context | Part 8 — **−52% to −61%** per Level-3 build ($119.94 → $46–57). §1.2 — observation masking cut cost **52.7% with a slight quality gain**, because observations are ~84% of a turn |
+
+**Sparkle's measured win was tiering, not decomposition** — and the repo already acted on the skeptical side: §1.1's own annotation calls the build chain *"the ~15× anti-pattern,"* which is why P1-1 merged Test Writer + Coding into today's `build-tdd-agent` and P0-2 flattened the 3-deep test tree.
+
+- [ ] **Adopt the metric: does a subagent remove more parent turns than it adds?** Prefix size is nearly free (~96% `cache_read` at 0.1×); turn count is the cost driver. A dispatch replacing eight parent turns wins even with a fat cold start; one replacing a single turn is pure loss. This is measurable via the harness's `$/turn` × `turns` split (Phase 14a) and is the honest answer to "is this agent worth it."
+- [ ] **Audit the roster against it** once the harness exists. Clear passes today: `build-batch-test-agent` (observation-heavy, returns a one-line summary — textbook), `build-verifier-agent`, the spike lanes, `c4-code-agent`, the UAT walkers. Questionable: the deliberately *thin* `auto-build-phase-reviewer-agent`, and `build-documentation-agent`.
+- [ ] **Do not decompose further** without a measurement. Adding specialists is the move the evidence is against; adding tiers is the move it supports.
+- [ ] **Benchmark `/sparkle:auto-build` before trusting its cost thesis.** Part 8 labels the tier extension *"projected, not yet benchmarked"* — it adds a **fourth** level (command → auto-build orchestrator → build orchestrator → workers, the documented nesting ceiling) on an argument by analogy from the single-phase result. The single-phase −52% to −61% is measured; this is not. It is also the run where a mis-sized tier costs the most, because the whole point is that no human sees it until the end.
+
 **Sequencing note:** 13c item 1 should land **before Phase 5**. A first real run whose human verdicts are not captured throws away the most valuable data this project will ever generate, and produces an anecdote instead of a baseline.
+
+---
+
+## Phase 14 — Recreate missing components
+
+A sweep of every `${CLAUDE_PLUGIN_ROOT}`, `benchmark/`, `scripts/`, `tools/`, `templates/`, `hooks/`, and `skills/` path referenced anywhere in the repo found **two components that are referenced as if they exist and do not**. Both were real: the repo talks about them in the past tense, and one produced numbers this roadmap still cites.
+
+**Recreate the purpose, not the artifact.** The surviving references describe an interface and a set of results, not a design. Where the original implementation is known to have had a flaw, the flaw is recorded below so the rebuild does not inherit it.
+
+**Not in scope here** (found by the same sweep, correctly excluded): `scripts/taxonomy-lint.sh` and `scripts/glossary-lint.sh` are *proposed* by Phases 9 and 12a, not missing. `tools/mcp_server.py` belongs to Story Complete, not this repo. `context/agents/` is the known bad path tracked in Phase 7b — agents live at `agents/`.
+
+- [ ] **Make the sweep repeatable.** Add it to the consistency check so a referenced-but-absent path fails loudly instead of being discovered by a reader a year later. The existing check only validates `${CLAUDE_PLUGIN_ROOT}` references and does not look inside `skills/`.
+
+### 14a — The benchmark harness
+
+**Missing:** `benchmark/harness.py`, `benchmark/metrics.py`, `benchmark/compare.py`, `benchmark/baselines/` (+ `README.md`), `benchmark/config.example.json`, `benchmark/settings.template.json`, `benchmark/README.md`. Confirmed absent from the working tree, from git history, from the pre-rename path, and from anywhere else on disk. Not recoverable — rebuild.
+
+**Purpose, reverse-engineered from `skills/benchmark-compare/SKILL.md` and `docs/performance-optimization-2.0.md` Part 8:**
+
+> Answer one question: **did this change make Sparkle cheaper or faster without reducing the quality of what it builds?**
+
+That question is why the component existed, and it is the thing to rebuild. The capabilities it implies:
+
+- [ ] **Drive the real phased workflow, not a shortcut prompt.** What is measured has to be what ships, or the number is about a different system.
+- [ ] **Measure from each message's `usage` block, never model self-report.** Part 8 calls this out explicitly. It is also a grounding requirement — a self-reported cost figure is `inference` class evidence (Phase 13), which is exactly what the harness exists to avoid.
+- [ ] **Split `$/turn` × `turns` as a first-class output.** This is the durable finding and the most important thing to carry forward. The orchestrator prefix is **~96% `cache_read`** (billed 0.1×), so prefix size is nearly free and **turn count is the cost driver**. Without this split, the +125% "gather discipline" regression is re-derivable — the roadmap marks that experiment DO NOT RE-EXPLORE precisely because the harness could show *which factor moved*.
+- [ ] **A quality gate that can veto a cost win.** *"So a token win can't hide a quality loss."* The shipped Part 8 run held test and code coverage and passed 4 phases / 5,042 tests. Cost numbers without this gate are not decision-grade, because token usage alone explains ~80% of performance variance (§1.5) — cutting tokens *always* looks like a win until quality is checked.
+- [ ] **Design against the noise floor — do not inherit the original's weakness here.** The old harness hit **±25–35% single-run variance** from planner topology nondeterminism (one run chose 5 phases / 13 sub-agents; another 4 / 7), and Part 8 records this as a confound that made a result unusable. An N=1 comparison cannot resolve anything smaller than a third. Repeat runs, pin topology, or use a paired design. **This is the clearest place to break with the partial implementation.**
+- [ ] **Versioned baselines with a documented anchor.** The surviving anchor is FEAT-013 (Level 3) on the `ai-portal` SUT, plan→creative→build to `BUILD_COMPLETE`, combined baseline **$119.94**. Re-establishing against the same feature keeps the historical numbers comparable; changing it orphans them.
+
+**New capabilities this roadmap now requires of it** (the original did not need these):
+
+- [ ] **Turns removed per dispatch**, so subagent value is measurable rather than argued. A subagent earns its place when it removes more parent turns than it adds — see the note in Phase 13.
+- [ ] **Grounding ratio per run** (Phase 13c), so contact with reality is tracked alongside cost.
+- [ ] **Serve as the eval gate** that `context/model-selection-strategy.md:183` already mandates, unblocking Phase 2, Phase 4b, and Phase 6b's single-rule test.
+
+**Decide explicitly:** if the harness is not rebuilt, **delete `skills/benchmark-compare/SKILL.md`.** A live skill that instructs the model to run absent scripts is worse than no skill, and the phases resting on it must then be re-labelled as guesses.
+
+### 14b — The journey template
+
+**Missing:** `templates/journey-template.md`, referenced by `docs/sparkle-uat-spec.md:1160`.
+
+**Purpose, reverse-engineered:** `memory-bank/e2e-journeys/<id>.md` is a consumed artifact — `/sparkle:uat` resolves it three ways (`--journey <id>`, feature-slug fallback, config) and the c4-context agent surfaces it. Journeys arrive by two routes: **task-scoped and agent-generated** (`creative/*-user-journey.md`, from `/sparkle:creative`), or **reusable, cross-task, and hand-authored** at `e2e-journeys/<id>.md`. The template serves the second route only.
+
+> It is **the only human-authored input to the UAT pipeline** — a person declaring which journey through the product is worth walking.
+
+- [ ] **Recreate the template** for hand-authored cross-task journeys. Distinct from `templates/e2e-spec-template.md`, which is the pipeline's *output* (a framework-agnostic E2E spec written from vetted telemetry) — not its input.
+- [ ] **Fix the dead end it creates.** The UAT spec's own error path tells a user to hand-author a journey *using a template that is not there*, then STOPs. Today that instruction cannot be followed.
+- [ ] Treat this as a **Phase 13 contact point**: a hand-authored journey is a human specifying what reality to check. It is currently unreachable, which is the same failure class as the discarded gate verdict — a human input the system invites and then cannot accept.
 
 ---
 
