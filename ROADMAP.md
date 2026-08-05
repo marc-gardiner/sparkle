@@ -2,30 +2,63 @@
 
 Forward-looking work only. Completed items move to `CHANGELOG.md`.
 
-Audited 2026-08-05 across four tracks: model fit (Phases 1–5), native large-codebase features (6), prose quality (7, 7b), and the Story Complete spine (8).
+Audited 2026-08-05 across four tracks: model fit (Phases 1–5), native large-codebase features (6), prose quality (7, 7b), and the Story Complete spine (8). Phases 9–12 added 2026-08-05 from `.untracked/sparkle-determinism-design-2026-08-05.md`.
 
 **Phase 0 (delete backwards compatibility) shipped 2026-08-05** — see `CHANGELOG.md`. It removed 1,353 net lines across 51 files, which invalidated line references throughout this file. Refs in Phase 0.5 have been re-verified against disk; refs in Phases 6b and 7 into `commands/init.md`, `commands/doctor.md`, `agents/build-orchestrator-agent.md`, and `templates/CLAUDE-template.md` were corrected where cited. Verify any ref before acting on it.
 
+---
+
+## The organizing principle — the determinism ladder
+
+Phases 9–12 share one move, and it governs how any new gate in this roadmap should be built:
+
+> **Replace a judgment with a check.**
+
+Sparkle already holds the principle — `context/model-selection-strategy.md:50`: *"hard gates are code, not judgments"* — and has applied it exactly once, to `scripts/commit-guard.sh`. Everything else that could be a check is currently an agent reading a prose rule and self-reporting.
+
+| Tier | Mechanism | Model involvement | Use when |
+|---|---|---|---|
+| **0** | Shell script, exit 0/1 | None | Facts about files, git, structure |
+| **1** | Graph query | None | Facts about the spec |
+| **2** | Model proposes, script verifies | Generates, doesn't decide | Output is checkable even if not derivable |
+| **3** | Model judgment, logged | Decides | Genuinely needs taste |
+
+**Placement test:** *if two competent reviewers would always agree on the answer, it is not judgment — it is a check nobody has written yet.*
+
+**Every new gate inherits the no-override rule.** `scripts/commit-guard.sh:32–34` records why: *"a gate the orchestrator can self-waive is not a gate (it was observed re-running with `--test-optional` to bypass a failing frontend phase)."* No skip flags. Human escalation only.
+
+**What must stay Tier 3** — stated so it isn't eroded: INVEST's Negotiable, which SPIDR cut to take, code review judgment, creative/architecture decisions, and whether a root cause is the *deepest* root cause. Judgment should be spent where it cannot be checked.
+
+---
+
 ## Execution order
 
-Phases are grouped by theme; **this is the order to work in**. Two dependencies drive it.
+Phases are grouped by theme; **this is the order to work in**. Three dependencies drive it.
 
 | Order | Do | Why here |
 |---:|---|---|
+| 1 | **Phase 11a** — C4 characterization check in `commit-guard.sh` | Tier 0, no dependencies, closes the sharpest verified hole in the system: the fix loop cannot tell a diagnosed fix from a lucky one. Available today. |
 | 1 | **Phase 0.5** — internal contradictions | Five verified places where files disagree and an agent picks the wrong branch. Highest correctness-per-edit in the roadmap; four are single-block fixes. |
+| 2 | **Phase 11b** — Iron Law restructure of the batch-test agent | Pairs with 11a. Removes institutionalised guess-and-check. No integration needed. |
+| 2 | **Phase 9** — execute the taxonomy linter as code | The most obviously-Tier-0 thing in the repo, currently Tier 3. 274 lines of regex rules an agent applies by hand. Proves the ladder on work that already exists. |
 | 2 | **Phase 7b** — broken fence, broken paths, one stale v1 path | Correctness, not polish. What Phase 0 didn't delete still misdirects agents. Small. |
 | 2 | **Phase 6b template cut** — `CLAUDE-template.md` 631 → ~80 lines | Ships into every consumer project and sits in context every turn. Highest context saving per hour of work in the roadmap, and independent of everything else. |
 | 3 | **Phase 1** — register the 13 non-native agents | Cheap, independent, no blockers; removes a read round-trip that multiplies by directory count on C4 runs. |
 | 3 | **Phase 5** — install and run it once | **The gate on all measurement.** Phases 2 and 4 are sweeps that need a live baseline; without this they are guesses. Also the first real evidence the plugin works at all. |
+| 4 | **Phase 12a** — give the existing glossary teeth | The glossary is built and threaded through plan/task/build, then explicitly declared non-blocking. Enforcement is a config flip plus a Tier 0 check, not new machinery. |
 | 4 | **Phase 6 telemetry** — OTEL exporter + `skill_activated` | Same setup session as Phase 5. Answers which of the 40 agents ever fire. |
 | 5 | **Phase 8 seam 2** — validator + citation audit in the gate | The highest-value structural change in the roadmap and one of the smallest. The whole enforcement thesis in one edit. |
 | 6 | **Phase 2 + Phase 4** — effort sweep, cache measurement | Now they have a baseline to sweep against. |
 | 7 | **Phase 3** — behavioral prompt edits | Deleting verification scaffolding is safer once Phase 8 seam 2 has installed a deterministic gate to replace it. |
-| 8 | **Phase 7** — agent descriptions | Written once, against the final 40-agent roster Phase 0 settled. |
+| 8 | **Phase 10** — INVEST gate + SPIDR splits | Needs seam 1 (graph reachable). Four of six INVEST criteria become graph queries; SPIDR cuts get derived from graph structure. |
+| 8 | **Phase 12b** — glossary adherence as a graph invariant | Needs the graph. Promotes naming from convention to invariant. |
+| 9 | **Phase 7** — agent descriptions | Written once, against the final 40-agent roster Phase 0 settled. |
 | 9 | **Phase 6 remainder** — worktree sparse-checkout, consumer provisioning | Larger, and worth doing once a real run has shown which parts bite. |
-| 10 | **Phase 8 seams 1, 3, 4** | Staged, each proven on real work before the next. Seam 1 supersedes the Phase 4 loading fix — measure in Phase 4, replace here. |
+| 10 | **Phase 8 seams 1, 3, 4** | Staged, each proven on real work before the next. Seam 1 supersedes the Phase 4 loading fix — measure in Phase 4, replace here. Seam 3 is subsumed by Phase 10's "Small" check. |
 
-**The two remaining dependencies, stated plainly:** nothing measurable happens before Phase 5; Phase 3's deletions want Phase 8 seam 2's gate in place first. (The third — prose work after Phase 0 — is now satisfied.)
+**The three dependencies, stated plainly:** nothing measurable happens before Phase 5; Phase 3's deletions want Phase 8 seam 2's gate in place first; Phases 10 and 12b need seam 1 so the graph is reachable.
+
+**What needs no integration at all:** Phases 9, 11a, and 11b. They are the honest way to test the determinism ladder before betting the architecture on it.
 
 ---
 
@@ -242,11 +275,122 @@ Build one seam at a time and use it on real work before starting the next.
 
 - [ ] **Seam 1 — context.** Replace Sparkle's curated per-command context loading with a universe-traversal pack compiler. Highest value per hour, proves the seam, and the effect is measurable immediately in token cost. **Supersedes the Phase 4 conditional-loading audit** — a derived pack cannot drift from the spec the way a hand-maintained load list does, so do Phase 4's measurement first as a baseline, then let this replace the mechanism rather than fixing it twice.
 - [ ] **Seam 2 — the gate.** Add `nsm validate` and the citation audit to `build-verifier-agent`'s exit criteria. **This is the one to reach for if only one thing gets built.** It is small, and it is the difference between a harness that describes discipline and one that enforces it. Note it does *not* conflict with Phase 3's "delete verification scaffolding": that removes prose asking the model to double-check itself, this adds a deterministic checker the model cannot talk its way past. Deleting the instruction and adding the gate are the same fix from two directions.
-- [ ] **Seam 3 — routing.** Derive the complexity level from graph blast radius (nodes touched, rules governing them, arc boundaries crossed) instead of asking for or inferring an L1–L4 rating. Removes a guess, and makes the authoring requirement computed rather than declared — which is the only kind of exemption that doesn't rot.
+- [ ] **Seam 3 — routing.** Derive the complexity level from graph blast radius (nodes touched, rules governing them, arc boundaries crossed) instead of asking for or inferring an L1–L4 rating. Removes a guess, and makes the authoring requirement computed rather than declared — which is the only kind of exemption that doesn't rot. **Build this as Phase 10's "Small" check, not separately** — it is the same computation, and INVEST supplies a vocabulary users already recognise. Doing both produces two blast-radius implementations.
 - [ ] **Seam 4 — authoring.** Point `spec-writer-agent` at `meta.schema.yaml` so it authors typed nodes instead of prose acceptance criteria. Largest and most invasive; only worth it once seams 1–3 have proven out. Its existing `TAXONOMY_GAP` halt survives the change — it just becomes a schema failure rather than a self-reported one.
 - [ ] **Later — rule promotion.** A `_learned/` entry with sufficient `evidence_count` graduates into a `rule.` node, at which point the validator enforces what was previously a suggestion. The most novel mechanism in the combined system, and the best argument for the whole design — but it needs a real evidence corpus first, which seams 1–3 produce.
 
 **Boundary to write down before any of this starts:** the universe holds what must be true; Sparkle holds how work moves. A phase is a workflow artifact and never becomes a node. Test commands, runners, and framework specifics stay in project config — Story Complete forbids concrete technology in nodes, and that line has to be explicit before someone tries to put a test command in a rule.
+
+---
+
+## Phase 9 — Execute the taxonomy linter as code
+
+`context/taxonomy-linter.md:9` states it plainly:
+
+> **"The linter is a structured reading protocol, not a Bash script."**
+
+274 lines defining eight rules (T-001 … T-008) that gate `/sparkle:plan` Step 3.3 and **block `/sparkle:build`** — and every one of them is mechanically checkable. Rule T-001 is closed-set membership on a regex capture. T-003 is field presence in a bounded block. T-006/T-007 are allow-list matches on headings. There is no judgment anywhere in the ruleset, and it is executed entirely by an agent reading rules and self-reporting.
+
+This is the clearest Tier-0-implemented-as-Tier-3 case in the repo, and it gates the build.
+
+- [ ] **Port T-001 … T-008 to `scripts/taxonomy-lint.sh`**, exit 0/1, preserving the existing violation output schema and ERROR/WARNING severity split verbatim so downstream consumers are unaffected. No override flag.
+- [ ] **Keep `context/canonical-taxonomy.md` as the data source**, read by the script rather than restated in it — the closed sets stay editable per project, including the NAV/PERF extension block.
+- [ ] **Reduce `context/taxonomy-linter.md` to the contract**: what the script checks, the output schema, and the mapping table used for hints. Delete the how-to-apply-each-rule prose — it exists only because a model was executing the rules.
+- [ ] **Update the four invocation points** (`/sparkle:plan` Step 3.3, `/sparkle:verify --taxonomy`, the `context/phase-gates.md` taxonomy gate, the critique-paste guard) to run the script and obey the exit code.
+- [ ] Keep the `Hint:` field model-generated where a mapping suggestion needs phrasing — that is legitimate Tier 2: the script rules, the model explains.
+
+## Phase 10 — INVEST as a gate, SPIDR as the remedy
+
+Today a task goes from `/sparkle:plan` to `/sparkle:build` with **no quality bar on the task itself**, and `/sparkle:plan`'s "Implementation Roadmap" splits work into phases with no named method — so split quality varies per run and nobody can review a decomposition against a standard.
+
+[INVEST](https://en.wikipedia.org/wiki/INVEST_(mnemonic)) (Bill Wake, 2003) supplies the bar; [SPIDR](https://www.teamretro.com/guides/agile-estimation-guide/spidr-story-splitting/) (Mike Cohn) supplies the remedy when it fails. With the graph underneath, most of INVEST stops being a checklist and becomes a query.
+
+### The INVEST gate
+
+- [ ] **Independent** — node-set intersection against every in-flight task. *Tier 1.* Sparkle already knows what is in flight (discovery off branch tips) but has never been able to answer *do these two tasks collide*, because prose task files have no comparable surface. This catches two people picking up colliding work before either starts.
+- [ ] **Valuable** — an edge exists from the task to a `story.`/`arc.` node, or it doesn't. *Tier 1.*
+- [ ] **Small** — blast radius under a threshold (nodes touched, rules governing them, arc boundaries crossed). *Tier 1.* **This subsumes Phase 8 seam 3** — same computation, and INVEST gives it a vocabulary users already recognise.
+- [ ] **Testable** — every AC maps to a `scene.` node carrying assertions. *Tier 1.*
+- [ ] **Estimable** — computable proxy: blast radius resolvable, no open `TAXONOMY_GAP`. *Tier 1→2.*
+- [ ] **Negotiable stays Tier 3.** It is about whether scope can still be discussed; there is no artifact to check. Do not mechanise it.
+- [ ] Decide the **"Small" threshold and who owns it** — a project config key, or derived from historical phase sizes once Phase 5/6 telemetry exists. Open question, see below.
+
+### SPIDR splits derived from the graph
+
+`/sparkle:spike` is already SPIDR's **S**, built months ago and never named as one fifth of a system. Naming it completes the set and gives the other four cuts a home.
+
+- [ ] **Enumerate candidate cuts from graph structure** rather than inventing a decomposition: **P**aths from `scene.`/journey nodes, **I**nterfaces from container boundaries, **D**ata from entity nodes, **R**ules from `rule.` nodes. *Tier 2 — traversal enumerates, the model chooses the seam.*
+- [ ] **Wire the loop**: INVEST fails Small → SPIDR enumerates → model picks the seam → re-check INVEST. A task cannot enter build until it passes.
+- [ ] **Record which cut was taken** on the task file, so a decomposition can be reviewed against a named method instead of taste.
+- [ ] Re-check Independence at phase boundaries, not only at plan time — a task that discovers new nodes mid-build was checked against stale data.
+
+## Phase 11 — The Iron Law of Debugging
+
+The [Iron Law](https://www.kevinz.ai/post/systematic-debugging-iron-law) — *no fixes without root cause investigation first* — from [obra/superpowers' systematic-debugging](https://deepwiki.com/obra/superpowers/7.6-systematic-debugging), the same body of work `docs/superpowers/` already borrows from.
+
+**The hole, verified on disk.** `agents/build-batch-test-agent.md` Step 2 observes failures; **Step 3 is titled "Fix."** No investigation between them. Root-cause discipline appears twice, both as prose (`:94` *"address root cause not symptoms"*, `:105` anti-pattern *"surface-level fixes"*). And `:95` requires:
+
+> **"your fix MUST differ from `fixes_attempted`"**
+
+That is guess-and-check with a deduplication list, written into an agent's methodology. The only structural requirement on the next attempt is that it be *different* — not *informed*. The escalation ladder (`:87–89`) reinforces it: after iteration 3, switch to a bigger model. That is "try harder," not "find out why."
+
+### 11a — The characterization check (Tier 0, no dependencies)
+
+`scripts/commit-guard.sh` C2 enforces *production files ⇒ at least one test file*, but on **filenames only** (`:17` — "no content reads"). For a bug fix it passes if any test file is touched, whether or not that test has anything to do with the bug.
+
+- [ ] **Add C4 — characterization.** For a fix commit: check out the commit's test files, run them against the **parent** commit's source, and require that they **fail** there. A test that passes without the fix does not characterize the bug. Fully deterministic, no model in the pass/fail decision. This is RED-before-GREEN applied to defects — already enforced for features, not for fixes.
+- [ ] **Scope it to changed test files only, never the full suite** — cost is one extra test run per fix commit for unit tests, but unbounded if the fix touches an integration suite.
+- [ ] Inherit the no-override convention: no `--skip-characterization`.
+
+### 11b — Restructure the fix loop (Tier 3 + 2)
+
+- [ ] **Insert an investigation step before Step 3**, following the four-phase shape: root cause investigation → pattern analysis → hypothesis with a falsifying observation → implementation.
+- [ ] **Rename `fixes_attempted` to `hypotheses_eliminated`** and change what it holds. A discarded hypothesis is evidence; a discarded patch is not. This is the single edit that converts the loop from guess-and-check to investigation.
+- [ ] **Require a non-empty `root_cause` and `falsifying_observation` in the return contract** before a diff is accepted. *Tier 2* — a script checks presence, making a skipped investigation visible instead of silent.
+- [ ] **Revisit the escalation ladder.** "Escalate to Opus after iteration 3" is the right lever for a hard *diagnosis*; it is the wrong lever for an undiagnosed one. Escalate on investigation difficulty, not attempt count.
+- [ ] Confirm this does not conflict with Phase 3's "delete verification scaffolding" — see Open Questions.
+
+## Phase 12 — Domain language: glossary adherence enforcement
+
+**The glossary already exists and is deliberately non-blocking.** This phase is not "build a glossary." It is "give the one you have teeth."
+
+What is already built: `agents/c4-glossary-aggregator-agent.md` (Haiku) generates `memory-bank/c4/c4-glossary.md` — a Ubiquitous Language glossary with canonical terms by category, ambiguity clusters, bounded-context exclusivity, and user-ratified decisions carried across runs. A Glossary Loader threads it into `/sparkle:plan` (`:349`), `/sparkle:task` (`:105`), and `/sparkle:brainstorm` (`:225`), and it reaches the TDD agent as a `NAMING CONVENTIONS:` block (`context/build-steps/step3-tdd.md:43`).
+
+Then the enforcement is switched off, in three places:
+
+| Location | Wording |
+|---|---|
+| `commands/plan.md:349` | *"Glossary Loader (**Soft — Skippable** When c4-glossary.md Missing)"* |
+| `commands/task.md:105` | same |
+| `agents/build-code-reviewer-agent.md:53` | *"**Do NOT treat naming drift as a blocking issue**; surface for user awareness only"* — severity `info` |
+| `agents/build-code-reviewer-agent.md:381` | *"**naming** (informational, **never blocking**)"* |
+
+Sparkle builds a Ubiquitous Language, carries it through planning and into the coding agent's system prompt, and then instructs the reviewer never to act on a violation. That is generation without enforcement — the same shape as the phase gate that checks test runners instead of specifications.
+
+### 12a — Give the existing glossary teeth (Tier 0/2)
+
+- [ ] **Add `scripts/glossary-lint.sh`** — check changed source files' identifiers and doc terminology against the canonical term list, exit 0/1. Deterministic: the canonical list is a closed set and identifiers are extractable. No model in the pass/fail decision.
+- [ ] **Make severity a project policy, not a hardcoded `info`.** A `glossary_enforcement` key in `projectConfig.md`: `off` | `warn` | `block`. Default `warn` on adoption, `block` once a project has ratified its ambiguity clusters. The current hardcoded "never blocking" removes the choice from the user.
+- [ ] **Distinguish the two failure modes**, because they need opposite responses: a **non-canonical variant of a known term** (rename the identifier) versus a **genuinely new term** (ratify it into the glossary via `/sparkle:c4 --refresh-from glossary`). Blocking on the second without an easy ratification path is how a glossary gets bypassed.
+- [ ] **Decide what "Soft — Skippable when missing" should mean under enforcement.** Skipping when no glossary exists is correct. Skipping silently when one exists but is stale is not — `/sparkle:doctor` should report glossary staleness against the terms input hash the aggregator already records.
+- [ ] **Bounded contexts must survive enforcement.** The glossary already models per-component exclusivity; a term canonical in one bounded context and forbidden in another must not be flattened into one global list by the linter. This is the check most likely to be got wrong.
+
+### 12b — Adherence as a graph invariant (Tier 1, needs the graph)
+
+- [ ] **Promote canonical terms to nodes** so naming stops being a convention checked at review time and becomes an invariant the validator enforces — the same promotion path Phase 8's rule-promotion describes, applied to vocabulary.
+- [ ] **Cross-check the glossary against the spec graph**: a canonical term with no node, or an entity node whose name is not canonical, is a drift signal neither artifact can detect alone.
+- [ ] **Feed glossary terms into the INVEST Testable check** — an AC written in non-canonical vocabulary is a weaker signal than one that names the same entities the spec does.
+
+---
+
+## Open questions
+
+Carried from `.untracked/sparkle-determinism-design-2026-08-05.md`; each blocks a specific item above.
+
+- [ ] **Does the graph carry enough to answer "Independent"?** Node-set intersection assumes tasks declare their nodes up front. Needs a re-check at phase boundaries if nodes are discovered mid-build. *(Blocks Phase 10 Independence.)*
+- [ ] **What is the "Small" threshold and who sets it?** Blast radius gives a number; the cut-off is policy. Config key, or derived from telemetry once Phase 5/6 land. *(Blocks Phase 10 Small.)*
+- [ ] **C4's cost on large suites.** Cheap for unit tests, expensive if a fix touches an integration suite. *(Blocks Phase 11a scoping.)*
+- [ ] **Does the Iron Law restructure fight Phase 3's "delete verification scaffolding"?** Probably not, for the same reason seam 2 doesn't: Phase 3 removes prose asking the model to double-check *itself*; Phase 11 adds a structured investigation phase with a deterministic check on its output. This is the closest call in the roadmap — decide it explicitly rather than discovering it later. *(Blocks sequencing of Phase 3 against Phase 11b.)*
 
 ---
 
