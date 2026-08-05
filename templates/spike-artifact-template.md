@@ -1,0 +1,140 @@
+---
+work_slug: <work-slug>
+artifact_slug: <artifact-slug>
+run_date: <YYYY-MM-DD>
+model: <Phase 0–1 Sonnet; Phase 2–3/3b Opus | degraded: Sonnet (<reason>)>
+angles_activated: [<lane>, ...]
+mcp_servers_available: [<server>, ...]   # [] if none
+fallback_used: <true|false>
+status: <draft|approved>
+---
+
+# Spike: <work title> (<work-slug>)
+
+**Spike Mode**: <landscape|architecture|build-vs-buy|evaluation|implementation-scope|deep|auto>  |  **Spike Depth**: <light|standard|deep>
+**Immutable after approval**: yes — re-spike uses a new artifact slug or `-v2` suffix.
+
+<!--
+  Canonical spike output for /sparkle:spike. The YAML preamble above is the provenance header (AC-VERIFY-5):
+  the first lines carry work_slug/artifact_slug/run_date/model/angles_activated/mcp_servers_available/
+  fallback_used so a future /sparkle:plan can confirm the spike is current. Do NOT auto-write to
+  systemPatterns.md — use Pattern Candidates + the promotion gate. The 14 `##` sections below appear in
+  the AC-VERIFY-1 order; `## Findings by Angle` is an additional evidence section (AC-INTEGRATION-1).
+-->
+
+## Research Objectives
+<!-- Phase 0 — 2–4 bullets: what must be true/known for implementation to succeed -->
+
+## Research Questions
+<!-- Phase 0 — 3–5 specific, answerable questions tied to objectives -->
+
+## Ambiguity Profile
+
+| Dimension | Level | Key Questions |
+|-----------|-------|---------------|
+| Requirements | | |
+| Technical feasibility | | |
+| Existing-solutions | | |
+| Architecture | | |
+| Data/evaluation | | |
+| Integration/codebase | | |
+| Effort-estimation | | |
+| Safety/compliance | | |
+
+## Activated Lanes
+
+| Lane | Status | MCP / Fallback |
+|------|--------|----------------|
+| Academic / SOTA | ACTIVATE / SKIP | |
+| OSS / Production | ACTIVATE / SKIP | |
+| Practitioner Discourse | ACTIVATE / SKIP | |
+| Official Docs | ACTIVATE / SKIP | |
+| Internal / Codebase | ACTIVATE / SKIP | |
+
+### Deep Research Probes (Phase 1b — optional, 0–3)
+
+| Probe ID | Question (summary) | Dimension | Gate | Run mode | Status | Source tool |
+|----------|-------------------|-----------|------|----------|--------|-------------|
+| DRP-001 | | | approve / skip / narrow | human-assist / agent-run / skipped | PENDING / COMPLETE / SKIPPED / DEGRADED | deep-research-human / deep-research-agent |
+
+## Findings by Angle
+<!--
+  AC-INTEGRATION-1: consolidate each activated lane's + DRP's graded findings here. EVERY finding cites a
+  NAMED primary source (URL, paper title+authors, repo path, registry name, doc page) — never "various
+  sources" / "common practice". Any finding without a primary source is marked [SOURCE UNVERIFIED].
+-->
+
+| Angle | Source (named) | Grade | Finding | Flags |
+|-------|----------------|-------|---------|-------|
+| <lane/DRP> | <URL / paper / repo / doc> | A/B/C/D | <one line> | OUT-OF-WINDOW / [SOURCE UNVERIFIED] / — |
+
+## Verdict Table
+
+| Entity | Evidence Grade | Verdict | Source Lanes | Rationale (cites findings; pitfall if TRAP) |
+|--------|---------------|---------|--------------|---------------------------------------------|
+| | A/B/C/D | ADOPT/BORROW/TRAP/DEFER | | |
+
+<!-- The Verdict cell is a BARE canonical token only (AC-VERIFY-2) — no parentheticals / status / override
+     notes (e.g. "(held as Override OV-2)"). Put any such annotation in the Rationale or the Provenance
+     "Overrides accepted" field, never in the Verdict cell. -->
+
+<!-- Verdicts reflect the post-review reconciled surface (Step 6.5): any adversarial Revised / peer-review
+     FATAL / first-principles Unsupported-under-ADOPT has already rewritten the cell or been resolved as a
+     human override at the Phase 4 gate. No unchanged ADOPT survives a hard-reject disposition (AC-RISK-1). -->
+
+## Decision Register
+<!-- One row per ADOPT; BORROW/DEFER only when binding. DR-IDs are stable for downstream traceability. -->
+
+| DR-ID | Decision | Evidence Basis | Grade | Reversibility | Owner | Dependencies | Risks/Caveats |
+|-------|----------|---------------|-------|---------------|-------|--------------|---------------|
+| DR-001 | | | | one-way / two-way | | | |
+
+## Adversarial Challenges
+
+| Entity | Challenge Summary | Outcome (Upheld/Revised) | Final Verdict |
+|--------|------------------|--------------------------|---------------|
+| | | | |
+
+## First-Principles Review
+
+| Target | Fragment tags | Reconstruction | Disposition (Earned/Revised/Unsupported) |
+|--------|---------------|----------------|------------------------------------------|
+| | PROVEN/PROVABLE/STIPULATED/ASSUMED | | |
+
+## Knowns
+
+- <claim> — <named source(s)> [grade] <caveat if any>
+
+## Unknowns → Path to Known
+
+- <unknown> — [RESEARCH|PROTOTYPE|BENCHMARK|DECISION] <one-line action>
+
+## Minimum Viable Experiments
+
+| MVE-ID | Unknown Targeted | Experiment Type | Minimum Setup | Expected Signal | Effort | Converts to Known If |
+|--------|-----------------|----------------|---------------|-----------------|--------|---------------------|
+| MVE-001 | | code spike / benchmark / user test / literature review / prototype | | | S/M/L | |
+
+## Recommended Next Steps
+
+1. <highest-leverage action grounded in ADOPT/BORROW verdicts>
+2. <action to resolve the most critical Unknown>
+3. <action — e.g., proceed to /sparkle:plan, or re-spike a narrowed question>
+
+## Pattern Candidates
+<!-- Reusable ideas surfaced by this spike. NOT promoted to systemPatterns.md automatically — see the
+     Decision Durability Contract. Leave present; use "None identified" if empty. -->
+
+| PC-ID | Pattern | Evidence | Scope | Confidence | Promotion Condition |
+|-------|---------|----------|-------|------------|-------------------|
+| PC-001 | | | | high/medium/low | promote after build phase N + human approval |
+
+## Provenance
+
+**Work slug**: <work-slug>  |  **Artifact slug**: <artifact-slug>  |  **Run Date**: <date>  |  **Human gate**: <APPROVE|REVISE|DISCARD> (<A/B/C>)
+**Model Tiers**: Phase 0–1 Sonnet, Phase 2–3/3b Opus (or: degraded to Sonnet — <reason>)
+**MCP Available**: [list or empty]  |  **Fallback Used**: true | false
+**Lanes Activated**: [list]  |  **Lanes Skipped**: [list with reasons]
+**Deep Research Probes**: [DRP-IDs run/skipped]  |  **DR run mode**: [human-assist / agent-run / none]
+**Adversarial**: <N run · Upheld X · Revised Y>  |  **First-principles**: <earned/revised/unsupported counts>  |  **Peer-review**: <run | skipped-skill-absent>
+**Review contract**: <none | REVISE with blocker ids | RERUN lanes>  |  **Overrides accepted**: [OV-IDs or none]

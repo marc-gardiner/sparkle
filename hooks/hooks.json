@@ -1,0 +1,28 @@
+{
+  "hooks": {
+    "PermissionRequest": [
+      {
+        "matcher": "Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/auto-approve-plugin-reads.sh",
+            "description": "Auto-approve read operations from plugin's own directories (context, templates, agents)"
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ${CLAUDE_PLUGIN_ROOT}/templates/claude_hook_session_end.sh",
+            "description": "Generate Markdown log from Claude Code session transcript for reflection analysis"
+          }
+        ]
+      }
+    ]
+  }
+}

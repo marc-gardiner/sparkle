@@ -1,0 +1,298 @@
+# Sparkle
+
+A Claude Code plugin implementing an agentic build workflow with structured task management, TDD enforcement, and progressive context loading.
+
+## Overview
+
+This plugin provides a complete development workflow system for Claude Code with:
+- **19 slash commands** for task lifecycle management (one `/sparkle:go` entrypoint, one `/sparkle:brainstorm` conversational entrypoint, one `/sparkle:auto-build` autonomous build entrypoint + explicit aliases)
+- **Complexity-driven routing** (Levels 1-4) to match workflow to task scope
+- **Sub-agent delegation** (40 specialized agents) to prevent context window overflow
+- **TDD enforcement** with batched test execution
+- **Progressive context loading** to minimize token usage
+- **Interruption recovery** for crash-resilient workflows
+- **Continuous learning** — auto-extracts patterns from reflections into reusable agent rules
+- **Spec Writer Agent** — generates feature specifications from product context and codebase
+
+## Installation
+
+### From GitHub (Recommended)
+
+```bash
+# Step 1: Add the marketplace (one-time setup)
+claude plugin marketplace add marc-gardiner/claude-marketplace
+
+# Step 2: Install the plugin
+claude plugin install sparkle@marc-gardiner-plugins --scope project
+```
+
+**Note:** Both the marketplace and this plugin are private repositories. Claude Code
+reuses your existing git credentials, so `gh auth login` or a loaded SSH key is enough.
+
+### Manual Installation (Development)
+
+```bash
+cc --plugin-dir /path/to/sparkle
+```
+
+After installation, run `/sparkle:init` to initialize the Memory Bank in your project.
+
+## Plugin Structure
+
+```
+sparkle/
+├── .claude-plugin/
+│   └── plugin.json         # Plugin manifest
+├── commands/               # 19 slash commands
+│   ├── archive.md         # Task archiving + PR creation
+│   ├── auto-build.md      # Autonomous multi-phase build (Sonnet-orchestrated)
+│   ├── brainstorm.md      # Conversational front-end (roadmap+plan+creative)
+│   ├── build.md           # TDD implementation
+│   ├── c4.md              # C4 architecture documentation
+│   ├── creative.md        # Design decisions (Level 3-4)
+│   ├── doctor.md          # Git/config health check (on-demand)
+│   ├── go.md              # Single entrypoint (inference, status, cd, cleanup)
+│   ├── init.md            # Memory Bank initialization
+│   ├── plan.md            # Task planning (Level 2-4)
+│   ├── reflect.md         # Task reflection
+│   ├── roadmap.md         # Product roadmap management
+│   ├── rules-index.md     # Agent-rules index generation
+│   ├── spike.md           # Evidence-driven research spike
+│   ├── task.md            # Quick task execution (Level 1)
+│   ├── uat-init.md        # UAT configuration setup
+│   ├── uat.md             # Browser-based user acceptance testing
+│   ├── ux-ingest.md       # UX pattern scaffolding
+│   └── verify.md          # Code verification
+├── agents/                 # Sub-agent methodologies (40 agents)
+│   ├── build-orchestrator-agent.md   # Sonnet — runs one /sparkle:build phase pipeline as a sub-agent
+│   ├── build-git-setup-agent.md
+│   ├── build-tdd-agent.md            # fused test-writer + coding (RED→GREEN)
+│   ├── build-batch-test-agent.md     # runs + fixes a batch in one warm context
+│   ├── build-verifier-agent.md       # Haiku — Step 7 integration verify (test/build/lint)
+│   ├── build-code-reviewer-agent.md
+│   ├── build-documentation-agent.md
+│   ├── auto-build-orchestrator-agent.md    # Sonnet — drives all phases; dispatches build-orchestrator per phase
+│   ├── auto-build-phase-reviewer-agent.md  # thin per-phase spec-compliance gate (auto-build)
+│   ├── auto-build-final-reviewer-agent.md  # deep cross-phase whole-branch review (auto-build)
+│   ├── c4-annotator-agent.md
+│   ├── c4-backlink-agent.md
+│   ├── c4-code-agent.md
+│   ├── c4-component-agent.md
+│   ├── c4-container-agent.md
+│   ├── c4-context-agent.md
+│   ├── c4-entity-aggregator-agent.md
+│   ├── c4-glossary-aggregator-agent.md
+│   ├── c4-verifier-agent.md
+│   ├── creative-architecture-agent.md
+│   ├── creative-uiux-agent.md
+│   ├── creative-algorithm-agent.md
+│   ├── creative-user-journey-agent.md
+│   ├── reflection-agent.md
+│   ├── spec-writer-agent.md
+│   ├── spike-academic-research.md
+│   ├── spike-adversarial-agent.md
+│   ├── spike-codebase.md
+│   ├── spike-deep-research-agent.md
+│   ├── spike-docs.md
+│   ├── spike-first-principles-review.md
+│   ├── spike-framing-agent.md
+│   ├── spike-oss-production.md
+│   ├── spike-planning-handoff.md
+│   ├── spike-practitioner-discourse.md
+│   ├── spike-synthesis-agent.md
+│   ├── uat-e2e-spec-writer-agent.md
+│   ├── uat-synthesizer-agent.md
+│   ├── uat-ux-walker-agent.md
+│   └── uat-walker-agent.md
+├── context/                # Progressive context files
+│   ├── levels/                  # Level-specific instructions
+│   ├── branch-routing.md        # v2 branch routing, auto-branching, rolling admin PR
+│   ├── metadata-branch-sync.md  # dedicated sparkle-metadata lane + CI auto-sync contract
+│   ├── pr-conventions.md        # PR title prefixes, bodies, labels, CODEOWNERS
+│   ├── complexity-evaluation.md
+│   ├── complexity-decision.md
+│   ├── context-line.md          # Persistent context line (printed by every command)
+│   ├── discovery.md             # In-flight work index from git refs
+│   ├── memory-bank-manifest.md  # Canonical memory-bank structure + drift classification (doctor C8/--normalize, init)
+│   ├── git-operations.md
+│   ├── slug-rules.md            # Canonical slug IDs (generation, collisions, immutability)
+│   ├── model-selection-strategy.md
+│   ├── observability-requirements.md
+│   ├── spike-card-contract.md
+│   ├── api-rest-requirements.md
+│   ├── api-graphql-requirements.md
+│   ├── environment-management.md
+│   └── ecosystem-evaluation-guide.md
+├── templates/              # Memory Bank document templates + distributed scripts
+│   ├── CLAUDE-template.md
+│   ├── c4-code-template.md
+│   ├── c4-component-master-template.md
+│   ├── c4-component-relationships-template.md
+│   ├── c4-component-template.md
+│   ├── c4-container-master-template.md
+│   ├── c4-container-relationships-template.md
+│   ├── c4-container-template.md
+│   ├── c4-context-template.md
+│   ├── c4-entities-template.md
+│   ├── c4-glossary-template.md
+│   ├── c4-index-template.md
+│   ├── c4-manifest-template.md
+│   ├── e2e-spec-template.md
+│   ├── productBrief-template.md
+│   ├── projectConfig-template.md
+│   ├── systemPatterns-template.md
+│   ├── spike-artifact-template.md
+│   ├── spike-deep-research-pasteback-template.md
+│   ├── spike-deep-research-probe-prompt-template.md
+│   ├── task-template.md
+│   ├── techContext-template.md
+│   ├── uat-config-template.md
+│   ├── uat-report-template.md
+│   ├── ux-patterns-template.md
+│   ├── claude_hook_session_end.sh    # Session logging hook (copied to .agent-logs/ on init)
+│   ├── claude_transcript_to_md.py    # Transcript→Markdown converter (copied to .agent-logs/ on init)
+│   └── sparkle-probe.sh                  # Consolidated read-only env probe (run once by /sparkle:init discovery)
+├── hooks/
+│   └── hooks.json          # Hook configuration
+└── README.md
+```
+
+## Commands
+
+| Command | Purpose | Complexity |
+|---------|---------|------------|
+| `/sparkle:go` | Entrypoint — infers next action; `status`, `continue`, `cd`, `cleanup` | All levels |
+| `/sparkle:brainstorm` | Brainstorm an idea into a build-ready task (conversational) | All levels |
+| `/sparkle:auto-build` | Autonomously build all remaining phases (Sonnet-orchestrated) | All levels |
+| `/sparkle:init` | Initialize Memory Bank for a project | - |
+| `/sparkle:task` | Quick task execution | Level 1 only |
+| `/sparkle:roadmap` | Manage features and versions | All levels |
+| `/sparkle:plan` | Create implementation plans | Level 2-4 |
+| `/sparkle:spike` | Evidence-driven research spike for high-ambiguity decisions | Level 2-4 / pre-planning |
+| `/sparkle:creative` | Design exploration | Level 3-4 |
+| `/sparkle:build` | TDD implementation (one phase) | All levels |
+| `/sparkle:reflect` | Task reflection and analysis | All levels |
+| `/sparkle:archive` | Archive task + create PR | All levels |
+| `/sparkle:verify` | Ad-hoc verification | All levels |
+| `/sparkle:doctor` | Git/config health check (on-demand) | - |
+
+## Complexity Levels
+
+| Level | Characteristics | Workflow |
+|-------|-----------------|----------|
+| **Level 1** | Bug fixes, typos, single file | `/sparkle:task` -> `/sparkle:build` -> `/sparkle:archive` |
+| **Level 2** | Simple enhancements, clear requirements | `/sparkle:roadmap` -> `/sparkle:plan` -> `/sparkle:build` -> `/sparkle:archive` |
+| **Level 3** | Design decisions needed, multiple components | Add `/sparkle:creative` before build |
+| **Level 4** | Architectural changes, multi-phase | Same as L3, mandatory archiving |
+
+## Sub-Agents
+
+The plugin spawns specialized sub-agents for complex work:
+
+### Build Agents
+- **Build Orchestrator** (Sonnet) - Runs one `/sparkle:build` phase pipeline (Steps 0.5–11) as a sub-agent, dispatching the workers below; supports a Remediation Mode for the auto-build fix loop
+- **Git Setup** (Haiku) - Worktree management
+- **TDD Agent** (Sonnet) - Writes tests (RED) then implements (GREEN) in one warm context
+- **Batch Test Agent** (Sonnet -> Opus) - Runs affected tests and fixes failures per batch in one context; observation masking + pre-generation routing
+- **Verifier** (Haiku) - Step 7 integration verification (full test suite + build + lint), returns a structured verdict
+- **Code Reviewer** (Sonnet) - Quality gate
+- **Documentation** (Haiku) - Memory Bank updates
+
+### Auto-Build Agents (autonomous multi-phase)
+- **Auto-Build Orchestrator** (Sonnet) - Drives all remaining phases; dispatches a fresh Build Orchestrator per phase, gates each with the phase reviewer, and aggregates the deviation ledger
+- **Phase Reviewer** (Sonnet) - Thin per-phase spec-compliance gate (proceed/halt + deviation capture)
+- **Final Reviewer** (Opus) - Single deep cross-phase whole-branch review at end of run
+
+### Creative Agents
+- **Architecture Design** (Opus) - System design
+- **User Journey Design** (Opus) - End-to-end user experience
+- **UI/UX Design** (Sonnet) - Design exploration
+- **Algorithm Design** (Opus) - Algorithmic thinking
+
+### Spike Agents
+- **Spike Framing Agent** (Sonnet) - Classifies ambiguity and selects research lanes before fan-out
+- **Research Lane Agents** (Sonnet) - Academic, OSS/production, practitioner discourse, official docs, and codebase evidence gathering
+- **Spike Synthesis Agent** (Opus) - Assigns ADOPT / BORROW / TRAP / DEFER verdicts and builds the decision surface
+- **Spike Adversarial / First-Principles Agents** (Opus) - Challenge high-stakes ADOPTs and audit assumptions
+- **Spike Planning Handoff Agent** (Haiku) - Produces concise `/sparkle:plan` handoff context
+
+### Other Agents
+- **Reflection Agent** (Opus) - Task and ecosystem evaluation
+
+## Memory Bank Structure
+
+When initialized, the plugin creates:
+
+```
+memory-bank/
+├── tasks/                # Per-task files (plan + live execution state)
+│   └── <slug>.md         # Slug IS the task ID; full plan, roadmap, and build state
+├── roadmap/              # Per-feature roadmap files
+│   ├── <feat-slug>.md    # Frontmatter: version, linked_tasks, status
+│   └── versions/         # One file per version, listing feature slugs
+├── projectConfig.md      # Version tracking + v2 git keys (metadata_branch, protected_branches, pr_target, worktree_root) + self-populating team roster
+├── productBrief.md       # Product & project context (foundation, objectives, repo structure, personas, NFRs)
+├── techContext.md        # Technology stack
+├── systemPatterns.md     # Architecture patterns
+├── agent-rules/_learned/ # Auto-learned rules (frontmatter: derived_from, evidence_count, last_validated, superseded_by)
+├── creative/             # Design decision documents (<slug>-feature-type.md)
+├── reflection/           # Task reflection documents (<slug>-reflection.md)
+├── archive/              # Completed task archives (<slug>-*.md)
+└── .local/               # Gitignored advisory cache (never a truth source)
+```
+
+There are **no mutable registry files** — git carries that state: the task registry is `git ls-tree <metadata_branch> memory-bank/tasks/`, the progress timeline is `git log` on the metadata branch, and the learning timeline is `git log -- memory-bank/agent-rules/_learned/`. In-flight work lives on `feature/*`/`task/*`/`chore/*` branch tips; completed/baseline state lives on `metadata_branch`. All memory-bank writes reach protected branches via PR only (see `context/branch-routing.md`).
+
+## Key Features
+
+### Progressive Context Loading
+Commands load only the context files needed for the current task, minimizing token usage.
+
+### TDD Enforcement
+Tests are written before implementation. The build workflow enforces:
+1. TDD Agent writes tests first and confirms they fail (RED), then implements to pass them (GREEN) — RED gates GREEN inside the agent
+2. Batch Test Agents run affected tests (and fix) in batches
+3. Code Reviewer approves before commit
+
+### Interruption Recovery
+All commands track state in the per-task file (`tasks/<slug>.md` Execution State section, committed to the task's branch) enabling automatic resumption after crashes or timeouts. Multiple tasks can be in-progress simultaneously.
+
+### Protected-Branch Hygiene (v2)
+Sparkle never commits to a protected branch. Every command runs discovery (fetch + in-flight branch index) first, refuses to operate over uncommitted memory-bank edits, reads memory-bank state via `git show <branch>:...`, and routes writes per `context/branch-routing.md` — feature work on `feature/<slug>`, admin operations on the rolling `chore/sparkle-admin` PR.
+
+### Dedicated Metadata Lane (teams)
+Teams can route memory-bank bookkeeping through a fixed-name, unprotected `sparkle-metadata` branch that CI auto-syncs to the protected `pr_target` — keeping protected branches free of doc-only PR/deploy churn. Mode is derived from config; `/sparkle:init` proposes it and `/sparkle:doctor` verifies it. See `context/metadata-branch-sync.md`.
+
+### Model Selection Strategy
+Different models are used for different tasks:
+- **Haiku** - Simple routing, structured tasks
+- **Sonnet** - General coding, orchestration
+- **Opus** - Complex planning, architecture, hard debugging
+
+## Development
+
+### Project Tech Stack
+- Markdown-based command definitions
+- Python for session logging hooks
+- Shell scripts for hook orchestration
+
+### Adding Commands
+1. Create new `.md` file in `commands/`
+2. Follow existing command structure
+3. Reference context files using `${CLAUDE_PLUGIN_ROOT}/context/...`
+
+### Adding Context
+1. Add to appropriate subdirectory in `context/`
+2. Update commands that should load the context
+3. Document in templates/CLAUDE-template.md
+
+### Adding Agents
+1. Create methodology file in `agents/`
+2. Define in orchestrating command (e.g., `/sparkle:build`)
+3. Update `context/model-selection-strategy.md` if needed
+
+## Templates
+
+The `templates/` directory contains starter templates for Memory Bank files. These are used by `/sparkle:init` when setting up new projects.
+
+The `CLAUDE-template.md` is the main template that should be copied to a project's `CLAUDE.md` after initialization - it provides guidance to Claude Code for projects using this workflow.

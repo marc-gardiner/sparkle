@@ -1,0 +1,523 @@
+---
+description: Quick task execution for Level 1 bug fixes and simple changes
+argument-hint: [task description] [--slug <slug>] [--full]
+---
+
+# TASK Command - Quick Task Execution
+
+Execute quick, Level 1 tasks without requiring roadmap features or extensive planning.
+
+**Use this for:** Bug fixes, typos, simple config changes, and other quick tasks.
+
+**Do NOT use this for:** Features requiring planning, design decisions, or multi-component changes. Use `/sparkle:roadmap feature create` instead.
+
+---
+
+## Fast Path (default for Level 1) — P2-2
+
+Level 1 tasks run a **collapsed pipeline by default** — the full 11-step build
+gauntlet is overkill for a one-file fix (`docs/performance-optimization-2.0.md`
+§4.1, §1.4). The fast path:
+
+- **Lazy/cached discovery** — use the short-TTL discovery cache (per
+  `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` § Async / Cached Discovery) instead
+  of a synchronous fetch; `--fresh` forces a fetch.
+- **One TDD agent** (`${CLAUDE_PLUGIN_ROOT}/agents/build-tdd-agent.md`) — writes
+  tests (RED) and implements (GREEN) in one context.
+- **One affected-test run** (`${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md`)
+  — no test batching, no parallel groups.
+- **No creative, no phase-gate machinery.**
+
+`--full` runs the complete `/sparkle:build` pipeline instead (batching, full-suite
+integration verification, code review, documentation).
+
+**Invariants preserved (safety, not ceremony):** the fast path STILL runs the
+clean-tree gate, protected-branch routing, and re-validates the live branch tip
+before any write — exactly as the full pipeline does. The fast path drops
+ceremony, never safety.
+
+---
+
+## Context Line (always first)
+
+Before any other output, print the one-line context header per
+`${CLAUDE_PLUGIN_ROOT}/context/context-line.md`:
+
+```
+[<repo> · <branch>[ (Phase X/Y)] · → <promotion chain> · <N> in-flight by team]
+```
+
+Computing the line must never block the command — on any error, print the
+short form `[<repo> · <branch>]` and continue.
+
+---
+
+## Discovery (mandatory)
+
+Run the discovery sequence per `${CLAUDE_PLUGIN_ROOT}/context/discovery.md`. On the
+Level 1 fast path, discovery serves from the short-TTL cache (§ Async / Cached
+Discovery) rather than a synchronous fetch; `--fresh` forces a fetch and the live
+branch tip is always re-validated before any write (P2-3 hard guard). Hold the
+result in memory for the duration of this command; pass any sub-agent only its
+minimal projection (§ Minimal Projection). `--offline` skips the fetch with a
+`WARNING: cached refs only` banner.
+
+The discovery index supplies the in-flight slugs needed by the collision check in Step 3 and the in-flight count for the context line.
+
+### Clean-Tree Gate
+
+After discovery, enforce invariant 7:
+
+```
+IF git status --porcelain -- memory-bank/ is non-empty
+   in the current checkout OR any worktree (iterate git worktree list --porcelain):
+    HALT with message:
+    "Uncommitted memory-bank changes: <files>. Commit or stash before proceeding."
+```
+
+---
+
+## Memory Bank Integration
+
+**Reads from:**
+- Discovery index — in-flight `task/*`/`feature/*` branches and their slugs (creation-time collision check)
+- `git ls-tree <metadata_branch> memory-bank/tasks/` — completed/baseline task registry (v2 has no registry file; the per-task files are the registry)
+- `git show <metadata_branch>:memory-bank/projectConfig.md` — `metadata_branch`, `protected_branches`
+- `git show <metadata_branch>:memory-bank/techContext.md` — development commands (if needed)
+
+All baseline/completed memory-bank state is read via `git show <metadata_branch>:memory-bank/...`; in-flight task state via `git show <branch>:memory-bank/tasks/<slug>.md` (invariant 6). The new task file this command creates on the routed `task/<slug>` branch is the one exception — it may be read/written normally in that checkout.
+
+**Creates:**
+- `memory-bank/tasks/<slug>.md` — per-task file (from `${CLAUDE_PLUGIN_ROOT}/templates/task-template.md`), committed on `task/<slug>` and pushed
+
+**Updates:**
+- (none — there is no shared registry to update; the `task/<slug>` branch tip is the in-flight truth source)
+
+**References:**
+- `${CLAUDE_PLUGIN_ROOT}/context/complexity-evaluation.md` - Complexity decision tree
+- `${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md` - Slug generation, `--slug` override, collision policy
+- `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` - Routing table + auto-branching sequence
+- `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` - Discovery sequence and fetch policy
+- `${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` - Git conventions
+
+---
+
+## Glossary Loader (Soft — Skippable When c4-glossary.md Missing)
+
+This step runs implicitly before any task-creation or dispatch step. Its purpose: enforce canonical naming from the memory bank's C4 glossary in task descriptions and build dispatch context.
+
+**Procedure**:
+
+If `git show <metadata_branch>:memory-bank/c4/c4-glossary.md` fails (file absent on the metadata branch):
+- Log: "ℹ Glossary not built. Proceeding without Naming Conventions context."
+- Skip this step.
+
+Otherwise:
+
+1. **Read** the glossary via `git show <metadata_branch>:memory-bank/c4/c4-glossary.md`.
+2. **Scope resolution**:
+   - Examine the task description for component names matching entries in `git show <metadata_branch>:memory-bank/c4/c4-component.md` (master index)
+   - If exactly one component matches: component-scoped
+   - Else: system-wide
+3. **Build the Term Pack** capped at ~2KB:
+   - Component-scoped: top 30 canonicals from in-scope component's glossary + all `## Bounded Contexts` rows for that component
+   - System-wide: top 30 canonicals across all categories + all bounded-context rows
+   - Never drop bounded-context entries or `is_canonical_persona=true` roles when truncating
+4. **Inject** into the task-creation dispatch prompt (and any downstream sub-agent prompts) using this block:
+
+```
+NAMING CONVENTIONS — use these exact forms in code, plans, specs, designs, tests:
+
+CANONICAL TERMS:
+  entity:     <Canonical> (preferred over: <variants>)
+  action:     <canonical> (preferred over: <variants>)
+  qualifier:  <canonical>
+  role:       <canonical> (canonical persona)
+  event:      <Canonical>
+
+BOUNDED CONTEXTS (term has component-specific meaning):
+  - In `<component>`, `<term>` = <definition>. Does NOT refer to <other component context>.
+
+NEW TERMS — if you introduce a term not listed here, flag it in your
+output with a structured block at the end:
+
+NEW_TERMS_INTRODUCED:
+  - term: <surface form>
+    category: <entity|action|qualifier|role|event>
+    context: <one-line where/why>
+    likely_synonym_of: <existing canonical OR `none`>
+```
+
+5. After task creation, search the produced task file (`memory-bank/tasks/<slug>.md`, in the routed `task/<slug>` checkout) for `NEW_TERMS_INTRODUCED:`. If present, surface to the user:
+
+```
+⚠ N new term(s) introduced this run:
+  - <term> (<category>) — context: <context>
+    likely_synonym_of: <synonym or "none">
+
+  Run /sparkle:c4 --refresh-from glossary to ratify these into the
+  ubiquitous language, or proceed with current vocabulary.
+```
+
+The flag is informational — does NOT block the workflow.
+
+---
+
+## Step 0: Check Memory Bank Exists
+
+```
+IF memory-bank/ directory does NOT exist:
+    STOP with message:
+    "Memory Bank not initialized. Run /sparkle:init first to set up the Memory Bank system."
+```
+
+---
+
+## Step 1: Capture Task Description
+
+**Arguments provided**: `$ARGUMENTS`
+
+```
+Parse $ARGUMENTS:
+    IF it contains `--slug <value>`:
+        Extract the value as slug_override
+        Validate against ${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md
+        (charset [a-z0-9-], ≤ 60 chars); invalid → reject with a corrected suggestion
+    The remainder is the task description
+
+IF task description is empty:
+    Ask user: "What task would you like to complete?"
+    Wait for response
+ELSE:
+    Use the remainder as task description
+```
+
+---
+
+## Step 2: Evaluate Complexity
+
+Load and apply the complexity decision tree from:
+```
+Read: ${CLAUDE_PLUGIN_ROOT}/context/complexity-evaluation.md
+```
+
+Walk through the decision tree:
+
+1. **Q1:** Is this a bug fix, typo, or simple config change?
+   - YES → **Level 1** (continue to Step 3)
+   - NO → Continue to Q2
+
+2. **Q2:** Does it affect a single file or 2-3 files max? AND Is the solution obvious/straightforward?
+   - YES to both → **Level 1** (continue to Step 3)
+   - NO → Continue to Q3
+
+3. **Q3:** Is it a simple enhancement with clear requirements? AND No design decisions needed?
+   - YES to both → **Level 2** (redirect to roadmap)
+   - NO → **Level 3+** (redirect to roadmap)
+
+---
+
+## Step 3: Handle Based on Complexity
+
+### If Level 1: Generate Slug
+
+#### Step 3.1: Derive the Slug
+
+Generate the slug from the task description per `${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md`:
+- Kebab-case, ≤ 60 characters, derived from the title (lowercase → strip punctuation → spaces to hyphens → collapse repeats → trim → truncate at a word boundary)
+- If the user supplied `--slug <value>` in Step 1, the validated override wins
+
+The slug is the canonical identifier and the display label everywhere — never invent a numeric ID.
+
+#### Step 3.2: Creation-Time Collision Check
+
+Check the derived slug against the discovery index (in-flight `task/*`/`feature/*` branches) and against `git ls-tree <metadata_branch> memory-bank/tasks/` (completed tasks).
+
+```
+IF the slug collides:
+    Offer three options (per ${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md):
+    (a) Resume the existing branch — show its recent scope:
+        git log --oneline -10 <existing-branch>
+        On accept: check out the existing branch and skip to Step 5
+    (b) Pick a different slug — present 2-3 suggestions that distinguish
+        the new work from the existing branch's recent commits
+    (c) Abort — STOP, create nothing
+```
+
+**Output to user (no collision, or after resolution):**
+```
+TASK SLUG: <slug>
+Complexity: Level 1 (Quick Task)
+Description: [task description]
+
+Setting up git branch...
+```
+
+---
+
+## Step 4: Branch Routing and Task File Creation (Level 1 Tasks)
+
+Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, Level 1 tasks write on `task/<slug>`, created at task time off `origin/<pr_target>` (the Work-Specific base ref — § Base Ref by Bucket; collapsed, == `origin/<metadata_branch>`); the PR target is `pr_target`.
+
+### Step 4.1: Create and Switch to the Task Branch
+
+Follow the auto-branching sequence in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (discovery already ran in this command). Branch `task/<slug>` off `origin/<pr_target>` if it doesn't exist locally, and switch to it. Never check out or commit to a branch listed in `protected_branches`.
+
+**Note on the PR step**: `/sparkle:task` stops after the push (sequence step 6). The PR to `pr_target` is typically opened later by `/sparkle:archive`, when the work is complete.
+
+### Step 4.2: Create the Task File
+
+Create `memory-bank/tasks/<slug>.md` on the task branch, from `${CLAUDE_PLUGIN_ROOT}/templates/task-template.md`. For a Level 1 quick task, fill the frontmatter and header and trim the plan-level sections:
+
+```markdown
+---
+slug: <slug>
+feature:
+status: INITIALIZED
+---
+
+# <slug>: [Task Description]
+
+**Complexity**: Level 1
+**Status**: INITIALIZED
+**Roadmap**: N/A
+**Branch**: task/<slug>
+**Worktree**: N/A (Level 1 uses direct branch, not worktree)
+
+## Task Description
+
+[User's full task description]
+
+## Implementation Notes
+
+[Any inferred context about the fix]
+
+---
+
+## Execution State
+
+**Build Status**: IDLE
+**Current Phase**: INITIALIZED
+**Can Resume**: NO
+
+### Active Sub-Agents
+(none)
+
+### Completed Steps
+(none)
+```
+
+### Step 4.3: Commit and Push
+
+```bash
+git add memory-bank/tasks/<slug>.md
+git commit -m "task(<slug>): create Level 1 task file"
+git push -u origin task/<slug>
+```
+
+The pushed branch tip is now the in-flight truth source for this task — other team members' discovery will surface it.
+
+### Step 4.4: Handle Git Errors
+
+**If git is not initialized:**
+```
+ERROR: Not a git repository.
+Sparkle v2 requires git — branches are the source of truth for in-flight work.
+Initialize the repository (git init + remote) and re-run /sparkle:task.
+```
+- STOP. Do not create the task file.
+
+**If the push fails (no remote, auth failure):**
+```
+⚠️ Push failed: <error>
+The task branch and file exist locally. Push manually when the remote is
+reachable — until then, teammates' discovery will not see this task.
+```
+- Continue with workflow (local branch carries the state).
+
+(A pre-existing `task/<slug>` branch is handled by the collision check in Step 3.2 — the resume option checks it out.)
+
+---
+
+## Step 5: Proceed to Build
+
+**Output to user:**
+```
+TASK READY
+Slug: <slug>
+Branch: task/<slug>
+PR target (later, via /sparkle:archive): <metadata_branch>
+Mode: fast path (default) — one TDD agent + one affected-test run
+
+Next likely: /sparkle:build <slug>
+```
+
+**Continue execution on the fast path (default):** run the TDD agent
+(`${CLAUDE_PLUGIN_ROOT}/agents/build-tdd-agent.md`) for the task, then a single
+affected-test run, then commit on `task/<slug>` (clean-tree gate + branch-tip
+re-validation still apply). If `--full` was passed, **automatically invoke
+`/sparkle:build <slug>`** to run the complete pipeline instead.
+
+---
+
+### If Level 2+: Redirect to Roadmap
+
+**Output to user:**
+```
+COMPLEXITY ASSESSMENT: Level [2/3/4]
+
+This task appears to require [planning/design decisions/multiple components/etc.].
+
+Level 2+ tasks should be tracked as roadmap features for proper planning and tracking.
+
+RECOMMENDED NEXT STEPS:
+1. Create a feature: /sparkle:roadmap feature create [suggested name]
+2. The feature will be assigned the appropriate complexity level
+3. Then run /sparkle:plan to create a linked task
+
+Alternatively, if you believe this is actually a Level 1 task, you can:
+- Provide more context to clarify it's a simple change
+- Break it into smaller, independent Level 1 tasks
+
+Next likely: /sparkle:roadmap feature create [suggested name]
+```
+
+**STOP** - Do not create a task file. Let user decide how to proceed.
+
+---
+
+## Workflow Summary
+
+```
+User provides task description
+         |
+         v
+    /sparkle:task
+         |
+         v
+[Discovery + clean-tree gate]
+         |
+         v
+[Complexity Evaluation]
+         |
+    +----+----+
+    |         |
+Level 1    Level 2+
+    |         |
+    v         v
+Generate   STOP with
+slug +     Redirect to
+collision  /sparkle:roadmap
+check
+    |
+    v
+task/<slug> off origin/<pr_target>
+(collapsed, == origin/<metadata_branch>)
+    |
+    v
+Create memory-bank/tasks/<slug>.md
+Commit + push
+    |
+    v
+/sparkle:build <slug>
+    |
+    v
+[TDD Implementation]
+    |
+    v
+(optional) /sparkle:reflect
+    |
+    v
+/sparkle:archive  →  PR to <metadata_branch>
+```
+
+---
+
+## Usage Examples
+
+### Example 1: Bug Fix (Level 1)
+```
+User: /sparkle:task Fix null pointer exception in user service
+
+→ Complexity: Level 1 (bug fix, likely single file)
+→ Slug: fix-null-pointer-exception-in-user-service
+→ Branch: task/fix-null-pointer-exception-in-user-service (off origin/<pr_target>)
+→ Task file committed and pushed
+→ Proceeds to /sparkle:build fix-null-pointer-exception-in-user-service
+```
+
+### Example 2: Feature Request (Level 2+)
+```
+User: /sparkle:task Add user authentication with OAuth
+
+→ Complexity: Level 3 (requires design decisions, multiple components)
+→ STOP with redirect message
+→ User runs: /sparkle:roadmap feature create User Authentication OAuth integration
+```
+
+### Example 3: Typo Fix with Slug Override (Level 1)
+```
+User: /sparkle:task Fix typo in README.md --slug fix-typo-readme
+
+→ Complexity: Level 1 (typo, single file)
+→ Slug: fix-typo-readme (user override, validated)
+→ Branch: task/fix-typo-readme
+→ Proceeds to /sparkle:build fix-typo-readme
+```
+
+### Example 4: Config Change with Collision (Level 1)
+```
+User: /sparkle:task Update database timeout to 30 seconds
+
+→ Complexity: Level 1 (config change, single file)
+→ Slug: update-database-timeout-to-30-seconds
+→ Collision: task/update-database-timeout-to-30-seconds already in flight (@kevin)
+→ Options: (a) resume existing branch (b) different slug (c) abort
+→ User picks (a) → checks out existing branch → /sparkle:build
+```
+
+---
+
+## Quick Reference
+
+| Scenario | Complexity | Branch | Action |
+|----------|------------|--------|--------|
+| Bug fix | Level 1 | `task/<slug>` | Generate slug → task branch → /sparkle:build |
+| Error/crash fix | Level 1 | `task/<slug>` | Generate slug → task branch → /sparkle:build |
+| Typo/docs | Level 1 | `task/<slug>` | Generate slug → task branch → /sparkle:build |
+| Config change | Level 1 | `task/<slug>` | Generate slug → task branch → /sparkle:build |
+| Simple refactor | Level 1 | `task/<slug>` | Generate slug → task branch → /sparkle:build |
+| New endpoint (existing patterns) | Level 2 | - | Redirect to /sparkle:roadmap |
+| New feature | Level 3+ | - | Redirect to /sparkle:roadmap |
+| Multi-component change | Level 3+ | - | Redirect to /sparkle:roadmap |
+| Architecture change | Level 4 | - | Redirect to /sparkle:roadmap |
+
+---
+
+## Error Handling
+
+### No Memory Bank
+```
+ERROR: Memory Bank not initialized.
+Run /sparkle:init first to set up the Memory Bank system for this project.
+```
+
+### Uncommitted Memory-Bank Changes
+```
+HALT: Uncommitted memory-bank changes: <files>.
+Commit or stash before proceeding.
+```
+
+### Ambiguous Complexity
+If complexity is unclear after evaluation:
+```
+COMPLEXITY UNCLEAR
+
+This task could be Level 1 or Level 2. Help me understand:
+
+1. How many files do you expect to change? (1-3 = likely Level 1)
+2. Is the solution obvious, or do you need to explore options?
+3. Are there any design decisions to make?
+
+[Wait for user response to refine assessment]
+```

@@ -1,0 +1,22 @@
+{
+  "name": "sparkle",
+  "version": "1.0.0",
+  "description": "Agentic build workflow with structured task management, TDD enforcement, and progressive context loading",
+  "author": {
+    "name": "Marc Gardiner",
+    "url": "https://github.com/marc-gardiner"
+  },
+  "homepage": "https://github.com/marc-gardiner/sparkle",
+  "repository": "https://github.com/marc-gardiner/sparkle",
+  "license": "MIT",
+  "keywords": [
+    "workflow",
+    "tdd",
+    "memory-bank",
+    "task-management",
+    "sub-agents",
+    "complexity-routing",
+    "context-loading"
+  ],
+  "commands": "./commands"
+}
