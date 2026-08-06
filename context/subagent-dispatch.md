@@ -1,0 +1,100 @@
+# Sub-Agent Dispatch Discipline (control-flow contract)
+
+**All Sparkle orchestration is synchronous.** Every tier — `/sparkle:auto-build` →
+auto-build-orchestrator → build-orchestrator → workers — dispatches a child, the
+dispatch call **blocks**, and the child's structured **Return Contract comes back as
+the tool result**. You consume that return value directly. There is no other
+completion signal, and you never stop-and-wait for one.
+
+This is the single most important control-flow rule in the plugin. Getting it wrong
+deadlocks the whole chain silently — no error, no forward progress (see § Why below).
+
+## The rule
+
+1. **Pin `run_in_background: false` on EVERY orchestration dispatch.** The Agent/Task
+   tool **backgrounds by default**; a backgrounded child does NOT return to its
+   dispatcher. Every dispatch block in this plugin therefore sets
+   `run_in_background: false` explicitly. The blocking call returns the sub-agent's
+   final message (its Return Contract) as the tool result — that IS the handoff.
+
+2. **The return value is the ONLY completion signal.** Read the returned Return
+   Contract and act on its `status`. Do not look anywhere else to learn the child
+   finished.
+
+3. **Never stop the dispatcher to "wait for a notification."** There is nothing to
+   wait for out-of-band — the dispatch already blocked and already returned. A parent
+   that dispatches-then-stops is unrecoverable (see § Why).
+
+## Forbidden completion signals (each one deadlocks)
+
+Do **NOT** use any of these to detect or await a child's completion:
+
+- **Background-notification wait.** Dispatching in the background, then stopping with
+  "I'll resume when the child notifies me." The Agent tool backgrounds by default and
+  the documented way to *get a result before continuing* is `run_in_background: false`
+  (a blocking call) — there is **no documented guarantee** that a background child's
+  completion re-invokes a *stopped* dispatcher. Observed behavior: the parent never
+  wakes (the completion surfaces at the top-active leaf / main session instead), and
+  one external nudge buys exactly one more delegate-then-stop step — infinite
+  ping-pong. Do not build control flow on the undocumented wake path; block instead.
+- **Output-file / log / marker polling.** Watching a child's `.output`/`.log`/temp
+  file for a sentinel or "DONE" marker string. The child may finish all its work
+  (tests green, lint clean) and **never write the marker** — the poller waits forever
+  on a condition that cannot become true.
+- **`SendMessage`-by-name for status.** Having a worker report back to its dispatcher
+  by agent name. The name may not be registered/reachable ("No agent named … is
+  reachable"), so the worker relays to main instead — **bypassing the tier that was
+  blocked waiting** — and the control signal never arrives.
+- **Agent-ID capture + `TaskOutput` polling.** Storing a child's agent ID to poll its
+  status later. With synchronous dispatch there is no window in which to poll: the
+  call has either returned (you have the result) or the process died (see § Resume).
+
+## Parallelism — foreground-concurrent only
+
+Some steps (only Step 6 batch-test execution today) genuinely want concurrency. Get
+it **without** backgrounding:
+
+- Issue **multiple `run_in_background: false` dispatches in ONE assistant message.**
+  The harness runs them concurrently and returns **all** their results in that same
+  turn. This is a true barrier — no notification routing, no polling, no rejoin.
+- **Never** background children and try to rejoin them later. Backgrounding to get
+  parallelism reintroduces every failure mode above.
+- **Single-writer safety (shared checkout).** Concurrently-dispatched children write
+  to the same worktree. Only co-schedule children whose file sets are **disjoint**
+  (the Step 6 source-file overlap analysis). Children that share files run in
+  **separate, sequential** messages, not the same concurrent batch. (If a future step
+  needs concurrent writers over overlapping files, give each its own worktree — but
+  that is not the case today.)
+
+## Resume / interruption
+
+Because dispatch is synchronous, **a sub-agent is never "RUNNING" across a resume.**
+Either the dispatch returned (its work is captured, and — for build workers — its
+artifacts were committed at the phase boundary) or the orchestrator was killed
+mid-dispatch, in which case the child died with it and left **no committed
+artifacts**. Resumption therefore never reattaches to a live child and never polls an
+agent ID: it reads the last on-disk checkpoint (the task file's Execution State) and
+**re-dispatches the interrupted step** from clean state. There are no live agent
+handles to recover.
+
+## Why (the deadlock mechanism, for context)
+
+The orchestrator tiers were authored against an older synchronous model ("dispatch →
+wait for the return → act on it"). The Agent/Task tool later became **background by
+default**. Under that default, "wait for the return" is a contract the harness no
+longer honors on its own: the child runs detached, and re-invoking a *stopped*
+dispatcher on the child's completion is not a documented contract (observed: the
+completion surfaces at the active leaf, not the stopped parent). A model holding a backgrounded child
+and a prompt that says "wait" fills the gap by inventing fragile bridges —
+stop-for-notification, poll-a-file, `SendMessage`-by-name — every one of which fails
+in a way that presents as a silent hang. Pinning `run_in_background: false` restores
+the original contract and removes every fragile bridge at once.
+
+## Applies to
+
+Every dispatch in `agents/auto-build-orchestrator-agent.md`,
+`agents/build-orchestrator-agent.md`, and every `context/build-steps/*.md` worker
+dispatch (step3 TDD, step6 batch tests, step7 verifier, step8 code review, step9
+documentation, plus the Step 0.5 git-setup and Recovery-Ladder re-dispatches). When
+editing or adding any dispatch block, set `run_in_background: false` and consume the
+structured return — never introduce a forbidden completion signal above.

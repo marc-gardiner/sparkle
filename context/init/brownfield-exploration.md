@@ -1,0 +1,274 @@
+# Brownfield Detection & Memory Bank Bootstrap
+
+**Purpose**: Detect if this is an existing codebase ("brownfield") vs a new/starter project ("greenfield"), and if brownfield, launch explorer sub-agents to properly populate the memory bank.
+
+#### 1.1.1: Assess Codebase Maturity
+
+Run the following checks to determine if this is a meaningful existing codebase:
+
+```bash
+# Count source files (excluding node_modules, vendor, etc.)
+find . -type f \( -name "*.ts" -o -name "*.tsx" -o -name "*.js" -o -name "*.jsx" -o -name "*.py" -o -name "*.go" -o -name "*.rs" -o -name "*.java" -o -name "*.rb" -o -name "*.php" -o -name "*.swift" -o -name "*.kt" \) \
+  -not -path "*/node_modules/*" -not -path "*/.git/*" -not -path "*/vendor/*" -not -path "*/dist/*" -not -path "*/build/*" -not -path "*/__pycache__/*" \
+  2>/dev/null | wc -l
+
+# Check for package manifests
+ls package.json pyproject.toml requirements.txt Cargo.toml go.mod pom.xml build.gradle Gemfile composer.json Package.swift 2>/dev/null
+
+# Check git history depth (if git repo)
+git rev-list --count HEAD 2>/dev/null
+
+# Check for configuration files indicating mature project
+ls .env.example docker-compose.yml Dockerfile Makefile tsconfig.json .eslintrc* .prettierrc* jest.config.* vitest.config.* 2>/dev/null
+```
+
+#### 1.1.2: Repository Structure Detection (Mono-repo vs Poly-repo)
+
+**Purpose**: Determine if this is a mono-repo (multiple services/apps in one repository) or a poly-repo (single service/app per repository).
+
+**Detection Checks:**
+
+```bash
+# Check for workspace configuration files
+ls pnpm-workspace.yaml lerna.json nx.json turbo.json rush.json 2>/dev/null
+
+# Check package.json for workspaces field
+grep -l '"workspaces"' package.json 2>/dev/null
+
+# Check for Cargo workspace
+grep -l '\[workspace\]' Cargo.toml 2>/dev/null
+
+# Check for Go workspace
+ls go.work 2>/dev/null
+
+# Count package manifests in subdirectories
+find . -name "package.json" -not -path "*/node_modules/*" -not -path "*/.git/*" 2>/dev/null | wc -l
+
+# Check for common mono-repo directory patterns
+ls -d apps packages services libs modules projects 2>/dev/null
+```
+
+**Classification Criteria:**
+
+**MONO-REPO** indicators (if ANY of these are true):
+- Workspace config exists (pnpm-workspace.yaml, lerna.json, nx.json, turbo.json, rush.json)
+- `package.json` contains `"workspaces"` field
+- `Cargo.toml` contains `[workspace]` section
+- `go.work` file exists (Go workspaces)
+- Multiple `package.json` files in subdirectories (3+)
+- Standard mono-repo directories exist (`apps/`, `packages/`, `services/`, `libs/`)
+
+**POLY-REPO** indicators (default if none of the above):
+- Single package manifest at root only
+- No workspace configuration
+- Single app/service structure
+
+**Mono-repo Sub-classification:**
+
+| Pattern | Tool/Convention | Characteristics |
+|---------|-----------------|-----------------|
+| `nx.json` | Nx | Task orchestration, affected commands, caching |
+| `turbo.json` | Turborepo | Pipeline-based builds, remote caching |
+| `lerna.json` | Lerna | Package publishing, versioning |
+| `pnpm-workspace.yaml` | pnpm workspaces | Native pnpm workspace support |
+| `rush.json` | Rush | Enterprise mono-repo management |
+| `go.work` | Go workspaces | Multi-module Go development |
+| `[workspace]` in Cargo.toml | Cargo workspaces | Rust multi-crate projects |
+| Directory convention only | Custom | Manual workspace management |
+
+**Record in `memory-bank/productBrief.md`:**
+
+```markdown
+## Repository Structure
+- **Type**: Mono-repo / Poly-repo
+- **Workspace Tool**: [Nx/Turborepo/Lerna/pnpm/Rush/Cargo/Go/Custom/None]
+- **Workspace Root**: [path or N/A]
+- **Apps/Services**: [list of app directories if mono-repo]
+- **Shared Packages**: [list of shared package directories if mono-repo]
+```
+
+#### 1.1.3: Classification Criteria
+
+**GREENFIELD** (simple starter repo) - Skip to Step 1.3:
+- Less than 10 source files, OR
+- Less than 5 git commits, OR
+- Only contains boilerplate/scaffold files (README, single config, etc.)
+
+**BROWNFIELD** (meaningful existing codebase) - Proceed to Step 1.1.4 (explorer agents):
+- 10+ source files, AND
+- Multiple directories with source code, AND
+- Evidence of established patterns (tests, configs, multiple modules)
+
+#### 1.1.4: Launch Explorer Sub-Agents (Brownfield Only)
+
+If brownfield detected, launch **parallel explorer sub-agents** to discover the codebase. Use the Task tool with `subagent_type: "Explore"`.
+
+**Launch these agents IN PARALLEL:**
+
+**Agent 1: Tech Stack Discovery**
+```
+Prompt: "Analyze this codebase to identify the complete technology stack. Find:
+1. Primary programming language(s) and versions
+2. Frameworks (web, API, testing, etc.)
+3. Key dependencies/libraries and their purposes
+4. Build tools and package managers
+5. Database/storage technologies
+6. Infrastructure tools (Docker, K8s, etc.)
+7. CI/CD configuration
+
+Look at: package.json, requirements.txt, Cargo.toml, go.mod, config files,
+Dockerfiles, CI configs (.github/workflows, .gitlab-ci.yml, etc.)
+
+Output a structured summary suitable for memory-bank/techContext.md"
+```
+
+**Agent 2: Project Structure & Architecture**
+```
+Prompt: "Analyze the project structure and architecture patterns. Discover:
+1. Directory structure and organization pattern (feature-based, layer-based, etc.)
+2. Entry points (main files, index files, app bootstrap)
+3. Core modules/components and their responsibilities
+4. API structure (routes, controllers, handlers)
+5. Data layer (models, repositories, schemas)
+6. Shared utilities and helpers
+6b. Code Organization Patterns - Document SOURCE-file conventions so new files
+   never need a build-time guess:
+   a. Primary source language and its default extensions (e.g., TypeScript → `.ts`
+      for logic, `.tsx` for React components)
+   b. Whether `.js`/`.jsx` are permitted for new files, and whether type-checking
+      is enforced in CI (untyped files fail the gate)
+   c. **Extension by directory/role** — for each meaningful source directory, the
+      DOMINANT extension (compute it: `git ls-files <dir>` then take the modal
+      extension; note any legacy deviations but record the dominant as binding).
+      Pay special attention to non-component dirs (hooks, lib, utils, schemas).
+   d. New-feature module shape (flat file vs module dir with service.ts/types.ts)
+   Output these as a 'Code Organization Patterns' section with a directory→extension table.
+7. Testing Patterns - Analyze existing tests to document:
+   a. Test location: co-located with source vs separate directory (tests/, __tests__/)
+   b. File mapping: one test file per module/component vs per source file vs feature-based
+   c. Naming convention: *.test.ts, *.spec.ts, test_*.py, *_test.go, etc.
+   d. Within-file grouping: by behavior/scenario vs by method/function
+   e. Describe/context nesting depth: shallow (1 level) vs deep
+   f. Setup sharing: shared fixtures, per-test setup, factory functions
+   g. Framework and assertion style
+   h. Mocking approach: jest.mock, dependency injection, test doubles, etc.
+   i. Test scope emphasis: unit-heavy vs integration-heavy vs E2E-first
+   j. Typical test-to-source ratio (count test files vs source files in a representative module)
+   k. What is NOT tested: identify patterns the project deliberately skips
+   Output these as a 'Testing Patterns' section with the subsections above filled in.
+8. Guiding Principles - Identify foundational architectural constraints from:
+   - README, CLAUDE.md, or other project docs mentioning compliance, standards, patterns
+   - Existing code patterns that reveal architectural decisions (e.g., all traffic through a gateway,
+     all data encrypted, specific naming conventions enforced by linters)
+   - Common industry principles relevant to the project type
+   Output these as a 'Guiding Principles' table with Principle name and Description.
+
+Map the high-level architecture. Output suitable for memory-bank/systemPatterns.md
+(include a Guiding Principles section at the top, a Code Organization Patterns
+section with the directory→extension table, and a Testing Patterns section)"
+```
+
+**Agent 3: Development Workflow Discovery** (if sufficient config files exist)
+```
+Prompt: "Discover the development workflow and conventions. Find:
+1. Available npm/make/cargo scripts and commands
+2. Testing commands and frameworks
+3. Linting and formatting setup
+4. Environment configuration approach
+5. Local development setup requirements
+6. Coding conventions (from config files)
+
+Output development commands and setup suitable for memory-bank/techContext.md"
+```
+
+**Agent 4: Mono-repo Workspace Discovery** (ONLY if mono-repo detected in Step 1.1.2)
+```
+Prompt: "This is a mono-repo. Analyze the workspace structure in detail:
+1. List all apps/services with their purposes (check apps/, services/, projects/)
+2. List all shared packages/libraries (check packages/, libs/, modules/)
+3. Map dependencies between packages (which apps use which shared packages)
+4. Identify the workspace tool and its configuration (nx.json, turbo.json, etc.)
+5. Document workspace-specific commands (nx run, turbo run, pnpm -r, etc.)
+6. Find any workspace-level scripts or orchestration
+7. Identify build order or dependency graph if defined
+8. Check for shared configurations (tsconfig.base.json, shared eslint, etc.)
+
+Output:
+- Complete list of workspace members with descriptions
+- Dependency graph between packages
+- Workspace-aware commands for building, testing, and running
+- Any shared configuration patterns
+
+This output will be used to populate the Repository Structure section of productBrief.md
+and workspace-specific commands in techContext.md"
+```
+
+**Agent 5: Product Brief Discovery**
+```
+Prompt: "Analyze this codebase to understand the product from a business perspective.
+
+First, read the template at ${CLAUDE_PLUGIN_ROOT}/templates/productBrief-template.md to understand
+the structure expected for the output.
+
+Then discover:
+1. Product Overview - Name, value proposition, product type, stage
+2. Key Functionality - Core capabilities and features
+3. Markets Serviced - Industries, verticals, geographic focus
+4. Competitive Landscape - Competitors, differentiators (if discoverable)
+5. Key Personas - Primary users, secondary users, administrators
+   - Look at: user roles in code, permission systems, UI flows, documentation
+6. User Flows - Primary flows, onboarding, key workflows
+7. Success Metrics - Any KPIs or metrics tracked in code
+8. Non-Functional Requirements:
+   - Performance (response times, throughput, concurrency)
+   - Scalability (user counts, data volumes, growth expectations)
+   - Security (authentication, authorization, compliance requirements)
+   - Availability (uptime targets, DR, RTO/RPO)
+   - Data & Privacy (residency, retention, PII handling)
+   - Accessibility (WCAG compliance, a11y patterns)
+   - Internationalization (languages, localization)
+9. Integration Points - External systems, APIs consumed/provided
+10. Constraints & Assumptions - Technical/business constraints
+11. Risks - Any documented risks
+
+Look at: README files, documentation, marketing copy, user-facing strings,
+configuration options, test scenarios, API documentation, error messages,
+permission/role systems, compliance-related code, performance tests,
+monitoring/alerting configs, i18n files, accessibility tests.
+
+Output a structured summary following the productBrief-template.md format."
+```
+
+#### 1.1.5: Synthesize Explorer Results
+
+After all explorer agents complete:
+
+1. **Create `memory-bank/productBrief.md`** with:
+   - Project name and description
+   - Core purpose and goals
+   - Key stakeholders (if discoverable)
+   - High-level scope
+   - **Repository Structure section** (from Step 1.1.2)
+
+2. **Create `memory-bank/techContext.md`** with:
+   - Technology stack summary
+   - Development commands
+   - Build and test instructions
+   - Environment setup
+   - **Workspace Commands section** (if mono-repo)
+
+3. **Create `memory-bank/systemPatterns.md`** with:
+   - **Guiding Principles** section at the top (from Agent 2 discovery)
+   - Architecture overview
+   - Directory structure explanation
+   - Key patterns and conventions
+   - Component relationships
+   - **Code Organization Patterns** section (from Agent 2 discovery — source language, default extensions, the directory→extension table, and new-module shape)
+   - **Testing Patterns** section (from Agent 2 discovery — test organization, grouping, framework, scope preferences)
+   - **Mono-repo Architecture section** (if applicable)
+
+4. **Create `memory-bank/productBrief.md`**:
+   - Copy template from `${CLAUDE_PLUGIN_ROOT}/templates/productBrief-template.md`
+   - Populate with discovered information from Agent 5
+   - Replace placeholder values with actual findings
+   - Mark unknown sections as `[To be determined]`

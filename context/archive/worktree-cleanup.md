@@ -1,0 +1,178 @@
+### Step 7: Worktree Cleanup (TASK ARCHIVE ONLY - If Git Repository)
+
+**ONLY for Mode B (Task Archive)** - Skip for Phase Archives.
+
+Read the **Worktree** field from the `tasks/<slug>.md` header (branch tip). If no worktree, skip this step.
+
+Worktrees live under the centralized `worktree_root` from `memory-bank/projectConfig.md` (default `~/sparkle-wt/<repo-slug>/`), one directory per branch with slashes flattened to hyphens — e.g., `~/sparkle-wt/myrepo/feature-fix-auth-null-pointer/` for `feature/fix-auth-null-pointer`.
+
+Read the **archive strategy** determined in Step 5.1.
+
+#### 7.A: `push-and-pr` — Preserve Worktree and Branch (DEFAULT)
+
+The PR is open and review may require follow-up commits, so **nothing is removed now**:
+
+```
+ℹ️  Worktree and feature branch preserved for the open PR.
+
+   Worktree: ${WORKTREE}
+   Branch:   ${BRANCH}
+
+   Auto-cleanup: when the PR merges, sparkle removes the worktree and prunes
+   at the next discovery (the next /sparkle:* command run).
+
+   Manual cleanup (if needed sooner):
+     /sparkle:go cleanup                         (shipping in Phase 4)
+     or: git worktree remove ${WORKTREE} && git worktree prune
+         git branch -d ${BRANCH} && git push origin --delete ${BRANCH}
+```
+
+Update `tasks/<slug>.md` Execution State (feature-branch checkout):
+```markdown
+**Worktree Cleaned**: NO (preserved for PR; auto-removed at next discovery after merge)
+**Branch Deleted**: NO (preserved for PR)
+```
+
+Skip the rest of this step.
+
+---
+
+#### 7.0: FINAL SAFETY CHECK (`local-merge` only — MANDATORY)
+
+**Before removing the worktree, perform one final check to ensure nothing is lost.**
+
+```bash
+WORKTREE=[from tasks/<slug>.md header]
+cd "${WORKTREE}"
+
+# Final status check
+echo "=== FINAL WORKTREE STATUS CHECK ==="
+git status --porcelain
+git stash list
+```
+
+**If ANY output from status or stash list:**
+```
+🚨 SAFETY CHECK FAILED - WORKTREE NOT CLEAN
+
+Cannot remove worktree - uncommitted work detected:
+
+[Show output from git status]
+
+This should have been handled in Step 5.0. Something may have changed
+since then, or the earlier step was skipped.
+
+OPTIONS:
+  1. Go back and handle changes (returns to Step 5.0 logic)
+  2. Abort archive
+
+How would you like to proceed? [1/2]:
+```
+
+**CRITICAL**: Do NOT proceed with worktree removal until this check passes.
+Never use `--force` to bypass uncommitted changes.
+
+**If worktree is clean:**
+```
+✅ Final safety check passed - worktree is clean
+Proceeding with cleanup...
+```
+
+#### 7.1: Remove Worktree (`local-merge` only)
+
+```bash
+WORKTREE=[from tasks/<slug>.md header]
+
+# Attempt normal removal (will fail if not clean - this is intentional)
+git worktree remove "${WORKTREE}"
+```
+
+**If removal fails:**
+```
+❌ WORKTREE REMOVAL FAILED
+
+The worktree could not be removed. This usually means:
+- There are uncommitted changes (should have been caught in Step 7.0)
+- The worktree is locked by another process
+- File permission issues
+
+Error: [git error message]
+
+Please resolve the issue manually:
+  cd ${WORKTREE}
+  git status
+
+Then run /sparkle:archive again.
+```
+**STOP** - Do not proceed. Never use `--force` as it could destroy uncommitted work.
+
+#### 7.2: Delete Feature Branch (`local-merge` only)
+
+The feature branch has been merged locally (into a non-protected target) and is no longer needed.
+
+```bash
+BRANCH="[branch from tasks/<slug>.md header]"  # e.g., feature/fix-auth-null-pointer or task/update-readme
+
+# Safe delete (only if fully merged)
+git branch -d "${BRANCH}"
+```
+
+**If delete fails (not fully merged):**
+```
+⚠️  BRANCH NOT FULLY MERGED
+
+Branch ${BRANCH} contains commits not in the target branch.
+
+This could mean:
+- The merge in Step 5B didn't complete successfully
+- There are commits that weren't included in the merge
+
+Unmerged commits:
+[Show: git log ${TARGET_BRANCH}..${BRANCH} --oneline]
+
+OPTIONS:
+  1. Force delete branch (commits will only exist in reflog for 90 days)
+  2. Keep branch for reference
+  3. Abort and investigate
+
+How would you like to proceed? [1/2/3]:
+```
+
+**If user selects 1 (Force delete):**
+```
+⚠️  CONFIRM FORCE DELETE
+
+The following commits will no longer have a branch reference:
+[List unmerged commits]
+
+Type "FORCE DELETE" to confirm:
+```
+
+If confirmed:
+```bash
+git branch -D "${BRANCH}"
+```
+
+**If user selects 2 (Keep):**
+```
+Branch ${BRANCH} preserved for reference.
+You can delete it later with: git branch -D ${BRANCH}
+```
+
+**If user selects 3 (Abort):**
+**STOP** - Do not proceed.
+
+#### 7.3: Prune Worktrees (`local-merge` only)
+
+```bash
+git worktree prune
+```
+
+#### 7.4: Record Cleanup in the Task File (`local-merge` only)
+
+Update `tasks/<slug>.md` Execution State:
+
+```markdown
+**Worktree Cleaned**: YES
+**Branch Deleted**: YES
+```

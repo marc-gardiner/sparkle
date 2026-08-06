@@ -1,0 +1,41 @@
+# Cacheable Prompt Layout (dispatch convention)
+
+Every sub-agent dispatch prompt MUST be ordered so the byte-stable prefix can be
+cached and the varying data never invalidates it. Basis: P0-3 in
+`docs/performance-optimization-2.0.md` ([C1] arXiv:2601.06007, [C2] prompt-caching).
+
+## The rule
+
+Order every dispatch prompt as:
+
+1. **STABLE PREFIX (cacheable, byte-identical per agent type):**
+   - Role line + methodology pointer (`Read your methodology from ${CLAUDE_PLUGIN_ROOT}/agents/<agent>.md`)
+   - The startup-reads / batched-loading directive
+     (`${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md`)
+   - Tool/output-format definitions
+   - Shared-context blocks constant for the run — `NAMING CONVENTIONS`, and the
+     `SYSTEM PATTERNS` block the orchestrator injects once per build (P3) so agents
+     do not each re-read `systemPatterns.md`
+2. **VARIABLE SUFFIX (never cached, always LAST):**
+   - The task/phase specifics, the minimal discovery projection (see
+     `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` § Minimal Projection),
+     file lists, iteration number, prior-fix summaries.
+
+Never interleave variable data into the stable prefix. The injected `SYSTEM PATTERNS`
+and `NAMING CONVENTIONS` blocks are stable for the run, so they belong in the cached
+prefix — placing them last would defeat both the cache and the re-read savings.
+
+## Why ordering, not just "turn caching on"
+
+The unconditional "13–31% faster TTFT" claim was **refuted** in verification:
+naive full-context caching can *regress* TTFT (−8.8% on GPT-4o) because dynamic
+tool results trigger cache writes that offset read savings. The 41–80% cost win
+and any TTFT benefit materialize **only** when the dynamic content is last and
+the prefix is byte-stable. Layout matters more than the toggle.
+
+## Applies to
+
+Every dispatch template in `commands/build.md`, `commands/c4.md`,
+`commands/uat.md`, and every `agents/*.md` prompt. When editing a dispatch
+prompt, structure it stable-first, variable-last, and keep the prefix identical
+across invocations of the same agent type.
