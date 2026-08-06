@@ -1,0 +1,240 @@
+### Step 7: Integration Verification (Tests + Build + Lint)
+
+After all batches complete, run FULL verification including tests, build, and linting. **All three must pass.**
+
+**ORCHESTRATOR ACTION - Update `tasks/<slug>.md` Execution State BEFORE running verification:**
+```markdown
+### Current Build Step
+**Step**: Step 7 - Integration Verification
+**Status**: RUNNING
+**Started**: [timestamp]
+```
+
+#### Step 7.1: Run Tests (affected in-loop, FULL suite at this phase boundary)
+
+Per `${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md`:
+
+- **During Step 6 fix iterations**: each batch ran AFFECTED tests only (fast path).
+- **At this phase boundary (Step 7)**: run the **FULL suite ONCE** to catch
+  cross-batch regressions and any false-negatives that affected-test selection
+  missed. This is the single authoritative full run — do NOT re-run the full
+  suite per batch (P0-1: stop running the suite twice).
+
+```bash
+# Run the FULL suite once at the phase boundary using the project's test command:
+npm run test           # Node.js
+pytest                 # Python
+go test ./...          # Go
+cargo test             # Rust
+
+# Run integration tests if they exist for this phase
+# Check project documentation for integration test commands
+```
+
+**If test regressions found:**
+1. Identify which batch's fix caused the regression
+2. Spawn a focused Batch Test Agent for the conflicting tests
+3. Agent must fix without breaking other tests
+4. Re-run full suite
+5. Maximum 3 integration fix iterations
+
+**Build ∥ Lint run CONCURRENTLY (P1-2):** Steps 7.2 (Build) and 7.3 (Lint) are
+independent — only the test gate (7.1) precedes them. Run them in parallel as two
+concurrent **bash** invocations with PID-based management (build and lint are
+shell commands, not sub-agents). BOTH must pass; do not serialize lint behind build.
+Any fix-loop re-dispatch below (a focused Batch Test Agent or the TDD Agent) is a
+**synchronous** sub-agent dispatch (`run_in_background: false`) whose structured
+return you consume directly — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`.
+
+#### Step 7.2: Run Build Verification (parallel with 7.3 Lint)
+
+Code must compile/build successfully. This catches issues that tests may not.
+
+**Discover build commands by checking:**
+- `package.json` scripts (look for "build", "compile", "tsc")
+- `pyproject.toml` / `setup.py` (look for build commands)
+- `Makefile` or `taskfile` (look for build targets)
+- `Dockerfile` (may contain build steps)
+- CI/CD configuration files
+
+**Common build command patterns:**
+
+| Language/Framework | Command Example |
+|-------------------|-----------------|
+| TypeScript | `npm run build` or `npx tsc` |
+| JavaScript (Vite/Webpack) | `npm run build` |
+| Python | `python -m py_compile src/**/*.py` or `pip install -e .` |
+| Go | `go build ./...` |
+| Rust | `cargo build` |
+| Java (Maven) | `mvn compile` |
+| Java (Gradle) | `./gradlew build` |
+| Docker | `docker build .` (if Dockerfile exists) |
+
+**If build fails:**
+1. Analyze build errors (syntax errors, type errors, missing dependencies)
+2. Spawn TDD Agent to fix build issues
+3. Re-run tests to ensure fixes don't break functionality
+4. Re-run build verification
+5. Maximum 3 build fix iterations
+
+#### Step 7.3: Run Linting (parallel with 7.2 Build)
+
+Code must pass linting. This catches style issues, potential bugs, and maintainability problems.
+
+**Discover lint commands by checking:**
+- `package.json` scripts (look for "lint", "eslint", "prettier")
+- `pyproject.toml` / `setup.cfg` (look for ruff, black, flake8, mypy)
+- `Makefile` or `taskfile` (look for lint targets)
+- CI/CD configuration files
+- `.eslintrc`, `.prettierrc`, `ruff.toml`, etc.
+
+**Common lint command patterns:**
+
+| Language | Tool | Command Example |
+|----------|------|-----------------|
+| JavaScript/TS | ESLint | `npm run lint` or `npx eslint .` |
+| JavaScript/TS | Prettier | `npm run format:check` or `npx prettier --check .` |
+| TypeScript | tsc (strict) | `npx tsc --noEmit` |
+| Python | ruff | `ruff check .` |
+| Python | flake8 | `flake8 .` |
+| Python | mypy | `mypy .` |
+| Python | black | `black --check .` |
+| Go | golangci-lint | `golangci-lint run` |
+| Go | go vet | `go vet ./...` |
+| Rust | clippy | `cargo clippy -- -D warnings` |
+
+**If lint errors found:**
+1. Analyze lint errors (categorize as auto-fixable vs manual fix)
+2. For auto-fixable: Run auto-fix command (e.g., `npm run lint:fix`, `ruff check --fix`)
+3. For manual fixes: Spawn TDD Agent to fix lint issues
+4. Re-run tests to ensure fixes don't break functionality
+5. Re-run lint verification
+6. Maximum 3 lint fix iterations
+
+#### Step 7.4: Acceptance Criteria Verification (Level 2+ Tasks)
+
+**For user-facing features (Level 2+)**, verify that acceptance criteria from the user journey document actually pass.
+
+**Check if user journey document exists:**
+```
+IF memory-bank/creative/<slug>-*-user-journey.md exists for this feature (in the feature-branch checkout):
+    → Load the acceptance criteria section
+    → Verify each "MUST" criterion
+    → Report which criteria pass/fail
+```
+
+**Verification Checklist:**
+
+| AC Category | Verification Method | What to Check |
+|-------------|---------------------|---------------|
+| AC-ENTRY | Manual/E2E | Entry point exists, is visible, has correct label |
+| AC-HAPPY | E2E Test | Complete journey works from entry to success |
+| AC-ERROR | E2E Test | Error messages appear, recovery works |
+| AC-ASYNC | E2E + Manual | Notification sent/shown, results accessible |
+| AC-NAV | E2E Test | State preserved/reset on navigation |
+
+**If E2E tests exist for acceptance criteria:**
+```bash
+# Run E2E tests specifically
+npm run test:e2e           # or
+npx playwright test        # or
+npx cypress run            # or
+pytest tests/e2e/          # Python
+```
+
+**If E2E tests don't exist but acceptance criteria do:**
+```
+⚠️ WARNING: Acceptance criteria defined but no E2E tests found
+
+Missing E2E coverage for:
+- AC-ENTRY-1: User can find the feature
+- AC-HAPPY-1: User completes the primary journey
+- [List all MUST criteria without tests]
+
+The TDD Agent should have created E2E tests for these.
+Spawning TDD Agent to add missing E2E tests...
+```
+
+**If acceptance criteria fail:**
+```
+❌ ACCEPTANCE CRITERIA FAILED
+
+Failed criteria:
+- AC-ENTRY-1: Entry point not found at expected location
+- AC-HAPPY-1: Journey fails at step 3 (submit button not wired)
+
+These must pass for the feature to work for users.
+Spawning TDD Agent to fix acceptance criteria failures...
+```
+
+**CRITICAL**: Do NOT proceed to Code Review if "MUST" acceptance criteria fail. A feature that passes unit tests but fails acceptance criteria is NOT COMPLETE.
+
+#### Step 7.5: Verification Summary
+
+**ALL FOUR must pass before proceeding to Code Review:**
+
+| Check | Status | Required |
+|-------|--------|----------|
+| Tests | PASS | ✅ Mandatory |
+| Build | PASS | ✅ Mandatory |
+| Lint | PASS | ✅ Mandatory |
+| Acceptance Criteria | PASS | ✅ Mandatory (Level 2+) |
+
+**ORCHESTRATOR ACTION - Update `tasks/<slug>.md` Execution State AFTER verification:**
+```markdown
+### Current Build Step
+**Step**: Step 7 - Integration Verification
+**Status**: COMPLETE
+**Completed**: [timestamp]
+**Output**: Tests: [N]/[N] passing, Build: PASS, Lint: PASS
+
+### Integration Verification Results
+- **Tests**: [N]/[N] passing ✅
+- **Build**: PASS ✅ (command: [command used])
+- **Lint**: PASS ✅ (command: [command used])
+
+### Completed Steps
+- ... (previous steps)
+- Step 7 Integration Verification: COMPLETE ([timestamp]) - Tests: [N] passing, Build: PASS, Lint: PASS
+```
+
+**If any verification fails after max iterations:**
+```markdown
+### Current Build Step
+**Step**: Step 7 - Integration Verification
+**Status**: ESCALATE
+**Completed**: [timestamp]
+**Output**: [Which check failed] - requires human intervention
+
+### Integration Verification Results
+- **Tests**: [PASS/FAIL] ([N] failures)
+- **Build**: [PASS/FAIL] ([error summary])
+- **Lint**: [PASS/FAIL] ([N] errors)
+```
+
+Log error to user and STOP build:
+```
+❌ INTEGRATION VERIFICATION FAILED
+
+[Failed Check]: [Error details]
+- Iterations attempted: [N]
+- Remaining errors: [list]
+
+Human intervention required before proceeding.
+```
+
+---
+
+#### Step 7.6: Speculative read-only review/docs (P1-2)
+
+While remaining batches still fix in Step 6, you MAY speculatively start Code
+Review (Step 8) and Documentation (Step 9) on batches that are **ALREADY GREEN** —
+these stages are read-only, so speculation is safe (`docs/performance-optimization-2.0.md` §2.3).
+
+Rules:
+- Speculate ONLY on read-only stages (review, docs, verification reads). NEVER
+  speculate on the write path — do not pre-apply fixes.
+- **Discard and re-run** a speculative result if a later fix touches a file it
+  covered (the review/docs would be stale).
+- Wasted speculation is the only cost; correctness is preserved because nothing
+  speculative is committed until its inputs are final.
