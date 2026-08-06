@@ -15,6 +15,22 @@ this name. Net: 51 files changed, 1,353 lines removed.
 **Breaking**: `/sparkle:upgrade` no longer exists, and `worktree_root` is now a
 required config key.
 
+### Added
+
+- **A test home, and the repo's first tests** (ROADMAP order 0 + Phase 16a). Sparkle shipped 1,245 lines of shell and Python with a test:source ratio of 0.0, while its own determinism ladder rests on the claim that *"hard gates are code, not judgments"* — a script is trusted **because** it is deterministic, but it is only deterministically *correct* if something checks it.
+
+  **The convention** (`tests/README.md`): tests live in `tests/`, mirroring source paths; `tests/run.sh` discovers `**/*.test.sh` and exits non-zero on any failure; helpers in `tests/lib/assert.sh`. Dependencies are bash and git, nothing else — the repo has no `package.json`, no `pyproject.toml`, and no `Makefile`, so bats-core or pytest-driving-subprocesses would have made the test suite the first thing in Sparkle to need an install step. Tests deliberately do **not** live under `templates/` or `hooks/`, which `/sparkle:init` copies into consumer projects. Python (Phase 16c) goes in `tests/python/` under pytest, invoked as a second step by the same runner.
+
+  **`.github/workflows/tests.yml`** — the repo's first CI, running `bash tests/run.sh` on push to `main` and on every PR. The same command a human runs locally; untested code and unrun tests fail the same way.
+
+  **`tests/scripts/commit-guard.test.sh`** — 113 assertions over the plugin's only Tier 0 gate, fixture-driven: build a throwaway git repo, commit a known file set, assert the exit code. No mocking and no model, because C1/C2/C3 and the usage paths are pure functions of filenames and exit codes. Covers C1 (including that untracked scratch is ignored on purpose and staged-but-uncommitted changes are not), C2, C3 (exact matching, blank lines, missing files), ref selection, and combined failures. Three things it pins deliberately:
+
+  - **The regression that already shipped.** `TEST_RE` once lacked its `(^|/)` anchor, so `git diff-tree`'s leading-slash-free paths never matched a repo-root `tests/` tree and C2 false-failed *every* commit on such a project. `tests/unit/foo/test_bar.py` counting as a test file is now a named case — verified to go red when the old regex is reintroduced.
+  - **The absence of an override.** An orchestrator was once observed re-running with `--test-optional` to bypass a failing phase. Four cases assert that unknown flags exit 2 and never reach a PASS, so the no-waiver property cannot be quietly reintroduced.
+  - **Both regexes, table-driven**, end-to-end through the script rather than by sourcing the strings — the gate is the behaviour, not the pattern. Includes negative cases proving the anchor cuts both ways (`src/latest/`, `src/contest/`, `src/mytests/` are not test dirs).
+
+  Cases that pin behaviour known to be *wrong* are labelled `KNOWN GAP` or `CHARACTERIZATION` and name the roadmap item that flips them: the `SRC_RE` language hole (16b) and two holes the suite surfaced — a parentless commit reports no files at all, and a missing `--expect` file is skipped silently rather than erroring (both now ROADMAP 16e). `scripts/commit-guard.sh` itself is unchanged.
+
 ### Changed
 
 - Install instructions in `README.md`, `CLAUDE.md`, and `AGENTS.md` now name one marketplace consistently. They previously mixed both distribution routes — `marketplace add marc-gardiner/sparkle` (which registers a marketplace named `sparkle`) followed by `install sparkle@marc-gardiner-plugins` (a different marketplace) — and could not work as written. Step 1 is now `marketplace add marc-gardiner/claude-marketplace`.
