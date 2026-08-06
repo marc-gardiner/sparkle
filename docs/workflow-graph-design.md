@@ -5,6 +5,8 @@
 **Roadmap**: `ROADMAP.md` Phase 18
 **Decision driver**: Sparkle is not yet adopted. **Simplification is the goal, not capability.** Every choice below is resolved toward less surface area, and any new construct must earn its complexity cost explicitly.
 
+**What the graph is for**: it is a **GPS for a work item** — it tells a developer where this piece of work is and what happens next. Nobody is expected to hold the graph in their head; that expectation is the problem being solved, not the goal. The design target is therefore **navigability, not smallness**: at any position, the answer to *"what now?"* must be one line, and the whole map should never need to be read.
+
 ---
 
 ## 1. The problem
@@ -45,6 +47,24 @@ Because a number cannot distinguish these, a reader must read the body to learn 
 
 All seven are expressed as *ordering within a flat list*. Sub-lettering (`4a`, `5b.5`) is what appears when a loop or a fan-out is forced into a linear numbering scheme.
 
+### The navigation that exists is hand-drawn, and admits it
+
+`/sparkle:go` is already the GPS in intent — *"the one command a team member needs to know"* — but its map is a **hand-maintained five-row table** at `commands/go.md:36–42`, and line 47 states the fragility outright:
+
+> *"Every status token in the table above must be one a command actually writes… **If a future command changes a status token, update this table in lockstep.**"*
+
+That is a hand-maintained mirror of machine-readable truth — the same defect the roadmap already flags for `docs/comparison-sparkle.md`, which drifted for exactly this reason. It is also why the guidance is coarse: the table only knows **command-granularity** transitions (`PLANNING_COMPLETE → /sparkle:build`). It can never say *"you are 4 nodes into `make`, next is `make.review-gate`."*
+
+**The navigation is split across three places that are hand-synced rather than derived:**
+
+| Piece | Where | Role |
+|---|---|---|
+| The map | `commands/go.md:36–42` | 5-row routing table, hand-maintained |
+| The position | `Execution State` in `tasks/<slug>.md` | written and read by **29 files** |
+| The "you are here" | `context/context-line.md` | renders `Phase X/Y` |
+
+None is derived from the others. Unifying them is most of the value of this design.
+
 ### The cost, measured
 
 **1,552 lines of prologue** across 12 commands, doing roughly the same five things under ten numbering schemes. (`archive.md`, `build.md`, `auto-build.md`, and `roadmap.md` use different shapes and are not in that count, so the true figure is higher.)
@@ -53,11 +73,13 @@ All seven are expressed as *ordering within a flat list*. Sub-lettering (`4a`, `
 
 ## 2. Principles
 
-1. **One graph.** Not one graph per lane, not a separate entry graph. Segmentation must earn its complexity cost, and it has not yet.
-2. **The graph is machine-readable and developer-legible in the same artifact.** If a developer needs a tool to understand the workflow, the design has failed its primary goal.
-3. **Structure lives in the graph; prose lives in markdown.** No generation step, no build pipeline.
-4. **Every construct must delete more than it adds.** A node kind that does not make something skippable, checkable, or shorter does not belong in the schema.
-5. **The workflow graph is not the spec graph.** See §8.
+1. **The graph is a GPS, not a document.** Its primary consumer is `/sparkle:go` answering *where am I, what's next*. A developer should be able to work without ever reading the graph — the same way you drive without reading the map. **Navigability is the requirement; memorability is not.**
+2. **One graph.** Not one graph per lane, not a separate entry graph. Segmentation must earn its complexity cost, and it has not yet.
+3. **Machine-readable and developer-legible in the same artifact.** No separate documentation to drift. A developer who *does* open it should be able to follow one path without tooling — that is a property of the path, not of the whole file.
+4. **Structure lives in the graph; prose lives in markdown.** No generation step, no build pipeline.
+5. **Every construct must delete more than it adds.** A node kind that does not make something skippable, checkable, navigable, or shorter does not belong in the schema.
+6. **Nothing that the graph can derive may be hand-maintained.** `go.md`'s routing table is the cautionary case: it exists because there was no graph to ask.
+7. **The workflow graph is not the spec graph.** See §8.
 
 ---
 
@@ -78,7 +100,7 @@ Four required fields. Everything else appears only when a node actually needs it
 |---|---|
 | `id` | `<lane>.<name><kind-suffix>` — see §4 |
 | `kind` | one of `guard` `fork` `work` `gate` `loop` `end` |
-| `does` | one line, present tense. The whole point is that this is readable without opening anything else. |
+| `does` | **the GPS instruction.** One line, present tense, addressed to whoever is about to do the work. This is what `/sparkle:go` prints — "turn left in 200m", not "this node is a left turn." Write it to be read aloud at the moment it fires. |
 | `next` | the id of the next node (absent only on `fork`, `loop`, and `end`) |
 
 **Optional, by kind**
@@ -94,7 +116,35 @@ Four required fields. Everything else appears only when a node actually needs it
 | `context` | any | context files this node needs — the unit of loading becomes the node |
 | `gate_script` | gate | the Tier 0 script whose exit code decides |
 
-That is eleven fields total, six of them kind-specific. A developer can hold the whole schema in their head, which is the requirement.
+Eleven fields total, six of them kind-specific. The schema is small so that **a node is readable in isolation** — which is what lets the graph answer questions one node at a time. This is not a claim that anyone memorises the graph; it is what makes not memorising it workable.
+
+---
+
+## 3b. The GPS contract
+
+The graph earns its place only if it can answer four questions cheaply, for **one work item at a time**. These are the acceptance criteria for the whole design.
+
+| Question | Answer derived from | Replaces today |
+|---|---|---|
+| **Where am I?** | the item's stored node id | `Execution State` prose + `Phase X/Y` in the context line |
+| **What's next?** | `next` / `branches` from that node, plus its `does` line | `go.md`'s hand-maintained 5-row table |
+| **What's left?** | remaining nodes to the nearest `end` | nothing — no current equivalent |
+| **I'm off course — where do I go back to?** | the gate's failure edge | recovery-ladder and remediation prose, scattered across agent methodologies |
+
+**Position is a node id.** One field on the work item, replacing the ad-hoc status tokens (`PLANNING_COMPLETE`, `BUILD_COMPLETE`, `REFLECTION_COMPLETE`) that 29 files currently read and write by string match. A node id is strictly more informative — it carries lane, purpose, and place in one value — and it cannot drift from the graph, because the validator rejects an id that is not a node.
+
+```
+$ /sparkle:go
+  fix-auth-null-pointer  ·  make.batch-each  (4 of 9 in make)
+  → Run and fix the next test batch.        [budget 2 of 3 remaining]
+```
+
+**What GPS-ness demands that a plain graph does not:**
+
+- **Every node needs a usable `does` line**, because any node may be the one a developer lands on. A node whose `does` is not actionable is a missing road sign, and the validator should be able to flag the obvious cases (empty, or merely restating the id).
+- **Failure edges must be explicit.** A GPS that cannot re-route is a map. Today a failed gate routes by prose convention; under this design a `gate` declares where failure goes, which is also what makes the recovery ladder and the fix loop stop drifting apart.
+- **`what's left` requires the graph to be traversable forward from any node**, which the validator already guarantees by rejecting unreachable nodes and undeclared cycles.
+- **Guidance must never be hand-written twice.** `go.md`'s table is deleted, not updated — it becomes a query.
 
 ---
 
@@ -183,6 +233,7 @@ Three consequences, all deletions:
 1. **`entry.*` is authored once** instead of fifteen times — the 1,552 lines collapse to one path.
 2. **Resumption stops being a step.** It is currently written into every command as "Step 0.1: Resumption Check." In a graph it is a *property*: re-enter at the last incomplete node. The same is true of sync and the phase gate. That entire class of prose stops existing.
 3. **Skipping becomes computable.** A `guard` whose `skip_when` holds does not run. Today every command re-executes the discovery prologue because nothing can prove it is redundant.
+4. **`/sparkle:go` stops guessing.** Its five-row routing table is deleted and replaced by a graph query. Today it can only route between commands; from the graph it can name the next *node*, which is the difference between "run `/sparkle:build`" and "you are 4 of 9 through `make`, next is the review gate." **This is the GPS, and it is the reason the graph exists** — the other three consequences are what make it cheap to build.
 
 ---
 
@@ -226,14 +277,16 @@ Phase 8 seam 1 replaces per-command context loading with a spec-graph traversal 
 
 Deliberately incremental. A big-bang rename across 19 commands before the convention survives contact would be exactly the structural mistake this design exists to prevent.
 
-| Stage | Scope | Proves |
-|---|---|---|
-| **1** | Author the schema + validator + tests. Model `entry.*` only. Nothing else changes. | That the schema is sufficient and legible |
-| **2** | Route the 15 commands that share the prologue through `entry.*`; delete the restated prose. | The 1,552-line deletion, and that entry points work |
-| **3** | Model the `make` lane, including `batch-each`, `fix-each`, and the recovery ladder. | That loops-as-declarations hold up on the hardest case |
-| **4** | Remaining lanes. Retire step numbers from the command surface. | — |
+**Staged for earliest navigation, not cheapest first step.** GPS is the point, so the first stage has to produce working guidance — otherwise the design's central claim goes untested while cost accumulates.
 
-Stage 1 is worth doing alone. If the schema cannot express `entry.*` without growing, the design is wrong and should be revised before it spreads.
+| Stage | Scope | Proves | Visible payoff |
+|---|---|---|---|
+| **1** | Schema + validator + tests. Model the **lifecycle spine at command granularity** (~15 nodes: `shape → make → prove → learn → land`). Point `/sparkle:go` at it and **delete its routing table**. | The schema is sufficient, and the GPS contract (§3b) is answerable | `go` guidance is derived instead of hand-synced — one known-fragile table gone |
+| **2** | Model `entry.*`; route the 15 commands sharing the prologue through it; delete the restated prose. | Entry points work; guards and `skip_when` hold up | The **1,552-line deletion**, and resumption stops being a step |
+| **3** | Model `make` at node granularity — `batch-each`, `fix-each`, the recovery ladder, explicit failure edges. | Loops-as-declarations survive the hardest case | GPS gets fine-grained: *"4 of 9 in make"* and real re-routing |
+| **4** | Remaining lanes. Retire step numbers from the command surface. | — | One vocabulary across the whole workflow |
+
+**Stage 1 is worth doing alone and is cheap to abandon.** If the schema cannot express the lifecycle spine without growing, or if the four GPS questions cannot be answered from it, the design is wrong and should be revised before it spreads. Note that Stage 1 deliberately models the spine *coarsely* — command-granularity nodes — so that the navigation claim is tested before the expensive decomposition work begins.
 
 ---
 
@@ -242,4 +295,6 @@ Stage 1 is worth doing alone. If the schema cannot express `entry.*` without gro
 - **Where does node prose live?** Options: stay in command markdown keyed by node id, or move to `graph/nodes/<lane>/<name>.md`. Staying put is cheaper and is the Stage 1–2 assumption; moving is better for reuse and is deferrable until Stage 3 shows whether nodes are genuinely shared.
 - **Are eight lanes right?** Derived from reading the command surface, not from a model of the SDLC. Revisable without schema change — deliberately so.
 - **Does `entry` stay one path?** It currently assumes every command needs the same prologue. If a command needs three of five guards, `skip_when` may be doing work that a second entry point would express more honestly.
-- **What does a user see?** The graph is for developers and the runtime. Whether node ids surface in command output is a separate legibility question, and the answer is probably "only on failure."
+- **How much of the route does a user see at once?** A GPS shows the next turn, not the whole trip. The likely answer is: current node + `does` + distance to the next `end`, with the full path available on request. Worth settling in Stage 1, since it determines how much `go` prints on every invocation.
+- **Does position live on the work item or in the graph runtime?** On the work item (`tasks/<slug>.md`) matches the existing git-backed, no-mutable-registry model and survives interruption for free. Recorded here as the assumption rather than a decision, because it is the one choice that is expensive to reverse later.
+- **What happens when a developer goes off-graph** — edits by hand, runs commands out of order, or resumes work Sparkle did not start? A GPS has to recover from "you have left the route." Currently `go.md` falls back to team status and says why; the graph should be able to do better, and if it cannot, that fallback needs to stay.
