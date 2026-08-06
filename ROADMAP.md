@@ -2,7 +2,7 @@
 
 Forward-looking work only. Completed items move to `CHANGELOG.md`.
 
-Audited 2026-08-05 across four tracks: model fit (Phases 1–5), native large-codebase features (6), prose quality (7, 7b), and the Story Complete spine (8). Phases 9–12 added 2026-08-05 from `.untracked/sparkle-determinism-design-2026-08-05.md`. Phase 13 and the Phase 4 lossless/lossy split added 2026-08-05 from the contact-with-reality review. **Phases 16 and 17 added 2026-08-06 from a whole-repo futures pass** — 16 is the first audit to look at Sparkle's own executable code rather than its prompts; 17 is the first to ask what shipping costs the structure, at four altitudes.
+Audited 2026-08-05 across four tracks: model fit (Phases 1–5), native large-codebase features (6), prose quality (7, 7b), and the Story Complete spine (8). Phases 9–12 added 2026-08-05 from `.untracked/sparkle-determinism-design-2026-08-05.md`. Phase 13 and the Phase 4 lossless/lossy split added 2026-08-05 from the contact-with-reality review. **Phases 16, 17, and 18 added 2026-08-06.** 16 is the first audit to look at Sparkle's own executable code rather than its prompts; 17 is the first to ask what shipping costs the structure, at four altitudes; **18 is the first to remove surface area rather than add capability** — and given that adoption, not capability, is what Sparkle currently lacks, it is the phase most likely to matter. Its full design is `docs/workflow-graph-design.md`.
 
 **Phase 0 (delete backwards compatibility) shipped 2026-08-05** — see `CHANGELOG.md`. It removed 1,353 net lines across 51 files, which invalidated line references throughout this file. Refs in Phase 0.5 have been re-verified against disk; refs in Phases 6b and 7 into `commands/init.md`, `commands/doctor.md`, `agents/build-orchestrator-agent.md`, and `templates/CLAUDE-template.md` were corrected where cited. Verify any ref before acting on it.
 
@@ -41,6 +41,7 @@ Phases are grouped by theme; **this is the order to work in**. Three dependencie
 | 1 | **Phase 16b** — close the `SRC_RE` language hole | One line. The TDD invariant currently fails **open** on C#, PHP, Scala, Elixir, Dart, SQL, `.vue`, `.svelte`. Available today. |
 | 1 | **Phase 11a** — C4 characterization check in `commit-guard.sh` | Tier 0, closes the sharpest verified hole in the system: the fix loop cannot tell a diagnosed fix from a lucky one. Available today, **once 16a gives it a net to land in.** |
 | 1 | **Phase 17a** — C5 test-weakening check in `commit-guard.sh` | Same file, same session as 11a — batch them. C2 checks that tests were *added*; nothing checks they were not *weakened*, which is the cheaper attack on the invariant. Also **after 16a.** |
+| 1 | **Phase 18a** — workflow-graph schema, validator, and the `entry` lane | **Adoption is the blocker, and this is the phase that attacks it.** Stage 1 changes nothing else and answers one question: is the schema sufficient and legible? Cheap to abandon if not. See `docs/workflow-graph-design.md`. |
 | 1 | **Phase 17b** — start the futures ledger | **The only item whose cost of delay is strictly monotonic.** Worthless the day you build it, load-bearing in three months; every task archived before it exists is a data point that cannot be recovered. Tier 0, no dependencies. |
 | 1 | **Phase 0.5** — internal contradictions | Five verified places where files disagree and an agent picks the wrong branch. Highest correctness-per-edit in the roadmap; four are single-block fixes. |
 | 2 | **Phase 11b** — Iron Law restructure of the batch-test agent | Pairs with 11a. Removes institutionalised guess-and-check. No integration needed. |
@@ -50,6 +51,7 @@ Phases are grouped by theme; **this is the order to work in**. Three dependencie
 | 2 | **Phase 15** — drop the permission allow list, keep the deny list | ~590 lines of context removed, and the allow list is redundant under `auto` mode without ever having been a safety boundary. Lossless, like Phase 4a. The `Bash(bash -c *)` deletion is worth doing on its own merits. |
 | 3 | **Phase 1** — register the 13 non-native agents | Cheap, independent, no blockers; removes a read round-trip that multiplies by directory count on C4 runs. |
 | 3 | **Phase 13c item 1** — capture the human verdict at the phase gate | **Must land before Phase 5.** A field on the task file. A first run whose verdicts aren't captured produces an anecdote instead of a baseline, and throws away the only ground truth the system generates. |
+| 2 | **Phase 18b** — commands become entry points | The 1,552-line deletion, and where resumption stops being a step in 15 files. Gated on 18a proving the schema. |
 | 2 | **Phase 17c** — promote reflection's dead-end debt section | The machinery already exists and points at the wrong section. Smallest edit in either new phase, and it is what makes 17b's ledger entries carry reasons rather than only numbers. |
 | 3 | **Phase 16c** — cover the other ~1,155 lines of shipped executable code | Ships into consumer projects via `/sparkle:init` and runs on their machines. Independent of everything; sized to fit alongside the harness work. |
 | 3 | **Phase 13a / 14a** — rebuild or remove the benchmark harness | The only skill Sparkle ships points at scripts that don't exist. Phases 2, 4b, 6b's rule test, and 13d's subagent audit all rest on it. Purpose-derived spec in Phase 14a. |
@@ -693,7 +695,55 @@ The judgment half — justifications, ranking, altitude — has an existing home
 
 ### 17f — Open decision: `/sparkle:archive` is named for the wrong job
 
-- [ ] **Decide whether the command keeps its name.** `commands/archive.md:8` does six things: write archive docs, consolidate `_learned/` rules, mark the task COMPLETE and update roadmap status, route bookkeeping by taxonomy bucket, **open or extend the PR**, and clean up the worktree. The name comes from one of them — the memory-bank document lifecycle (`creative/` → `reflection/` → `archive/`). PR creation attached itself because invariant 5 means whatever runs last must produce a PR, not because archiving and shipping are the same act. The name describes the bookkeeping side-effect; the reason a human invokes it is *"ship this."* That mismatch is why the natural home for a pre-PR structural check is not obvious from the command list — and why 17a/17c had to be placed by reading the file rather than the name. Renaming is cheap now and expensive after adoption; the alternative is to keep the name and document the altitude explicitly.
+- [ ] **Decide whether the command keeps its name.** *(Phase 18's `learn` / `land` lane split answers this structurally — resolve it there rather than in isolation.)* `commands/archive.md:8` does six things: write archive docs, consolidate `_learned/` rules, mark the task COMPLETE and update roadmap status, route bookkeeping by taxonomy bucket, **open or extend the PR**, and clean up the worktree. The name comes from one of them — the memory-bank document lifecycle (`creative/` → `reflection/` → `archive/`). PR creation attached itself because invariant 5 means whatever runs last must produce a PR, not because archiving and shipping are the same act. The name describes the bookkeeping side-effect; the reason a human invokes it is *"ship this."* That mismatch is why the natural home for a pre-PR structural check is not obvious from the command list — and why 17a/17c had to be placed by reading the file rather than the name. Renaming is cheap now and expensive after adoption; the alternative is to keep the name and document the altitude explicitly.
+
+---
+
+## Phase 18 — The workflow graph
+
+**Full design: [`docs/workflow-graph-design.md`](docs/workflow-graph-design.md).** This section is the roadmap entry; the design doc is the specification and is where changes belong.
+
+**The driver is adoption, not architecture.** Sparkle is not yet in real use, and the blocker is cognitive overhead rather than missing capability. Every phase before this one added power. This one removes surface area, and any construct it introduces has to earn its complexity cost explicitly.
+
+**What is wrong, measured 2026-08-06.** The workflow is numbered steps inside 19 independent command files, and that construct has failed three ways:
+
+- **73 distinct step labels**, including **ten different ways to say "before step 1"** (`0`, `0.0`, `0.01`, `0.02`, `0.03`, `0.05`, `0.1`, `0.2`, `0.3`, `0.5`). `commands/creative.md` runs `0.01 → 0.02 → 0.03 → 0.05 → 0.1 → 0.5` because each new precondition was wedged in front of the last. The same operation is numbered differently in every file — "Phase Gate" is step `0.05`, `0.1`, `0.2`, *or* `0.3`. **The number encodes insertion order, never meaning.**
+- **One construct is doing five jobs** — guard, work, fork, loop body, terminal. A number cannot distinguish them, so a reader must open the body to learn the kind and **an agent cannot skip what it cannot classify.** Legibility failure and token failure, same defect.
+- **Seven loops are flattened into one line** — lifecycle, phase, batch, fix, recover, remediate, and re-entry. Sub-lettering (`4a`, `5b.5`, `4B/4C/4D/4E`) is what appears when a loop or a fan-out is forced into linear numbering.
+
+**The measured cost: 1,552 lines of duplicated prologue** across 12 commands doing the same five things under ten numbering schemes (the four commands with different shapes are excluded, so the real figure is higher).
+
+**Decisions taken** (2026-08-06, recorded so they are not relitigated): a **machine-readable graph** that is legible to a developer in the same artifact; **one graph**, with segmentation required to earn its complexity cost before it happens; structure in the graph, prose in markdown, **no generation step**; the eight lanes are a revisable starting point.
+
+### 18a — Schema, validator, and the `entry` lane (Stage 1)
+
+- [ ] **Author the node schema** — four required fields (`id`, `kind`, `does`, `next`) plus six kind-specific ones. The ceiling is a developer holding the whole schema in their head; if expressing `entry.*` requires growing it, the design is wrong and gets revised before it spreads.
+- [ ] **Adopt `<lane>.<name><kind-suffix>` naming**, carrying position and purpose in one identifier — `Step 0.03` becomes `entry.branch-check`, `Step 8` becomes `make.review-gate`.
+- [ ] **Write the graph validator as a Tier 0 script** — targets resolve, no unreachable nodes, no cycles outside declared loops, suffix agrees with `kind`, **every loop declares both `until` and `budget`** (an unbounded loop fails the build).
+- [ ] **Ship the validator with tests.** It is a structural gate, and a gate nothing verifies is precisely the defect Phase 16 exists to fix. Do not reintroduce it here.
+- [ ] **Model `entry.*` only.** Nothing else changes at this stage.
+
+### 18b — Commands become entry points (Stage 2)
+
+- [ ] **Route the 15 commands sharing the prologue through `entry.*`** and delete the restated prose. This is the 1,552-line deletion.
+- [ ] **Make resumption a graph property, not a step.** It is currently authored into every command as "Step 0.1: Resumption Check"; in a graph it is re-entry at the last incomplete node. Sync and the phase gate go the same way — an entire class of prose stops existing.
+- [ ] **Make skipping computable** via `skip_when` on guards. Today every command re-runs the discovery prologue because nothing can prove it is redundant. **This is the "avoid work that need not be done at all" payoff** — deletion, not compression.
+
+### 18c — The `make` lane and loops-as-declarations (Stage 3)
+
+- [ ] **Model `make`, including `batch-each`, `fix-each`, and the recovery ladder**, each with an explicit body, exit condition, and budget. Those budgets currently live in prose scattered across agent methodologies, which is how the recovery ladder and the fix loop drifted into different shapes.
+- [ ] **Prove loops-as-declarations on the hardest case** before extending further. If `make` needs schema changes, stop and revise.
+
+### 18d — Remaining lanes (Stage 4)
+
+- [ ] **Model `shape`, `prove`, `learn`, `land`, `map`, `ops`** and retire step numbers from the command surface.
+- [ ] **Resolve 17f here.** `learn` and `land` separate cleanly, which answers the `/sparkle:archive` naming question structurally rather than by taste.
+
+### Constraints that shape the phase
+
+- [ ] **Do not build a second context loader.** Phase 8 seam 1 replaces per-command loading with a spec-graph traversal pack. The workflow graph and the spec graph are **different graphs** — this one describes *how Sparkle runs*, seam 1's describes *what is being built*. The split to hold: **the workflow graph says which node is running, the spec graph says what the work is about; context = f(node, spec-subgraph).** The `context:` field supplies the node half and must be an input to seam 1, never a parallel mechanism. Building both independently is the duplicate-implementation mistake seam 3 already warns about.
+- [ ] **Do not model `shape.level-fork` as permanent.** Phase 8 seam 3 derives complexity from blast radius, removing the L1–L4 decision entirely.
+- [ ] **Do not big-bang the rename.** Four stages, each proving the convention before it spreads. Renaming 19 commands before the schema survives contact is the structural mistake this phase exists to prevent.
 
 ---
 
