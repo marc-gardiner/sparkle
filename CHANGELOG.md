@@ -30,6 +30,11 @@ required config key.
 
 ### Removed
 
+- **18 superseded design records moved out of `docs/`** (12,114 lines) to `.untracked/docs-archive-2026-08-06/`, cutting the directory from 26 files to 8. Moved, not edited or deleted — the record is preserved locally and unmodified, it just no longer ships with the plugin or answers repo searches. The archived set is `docs/plans/` (2), `docs/superpowers/plans/` (8), six of the seven `docs/superpowers/specs/`, and the two remaining 2.0 design essays (`improvements-plan-2.0.md`, `dynamic-workflows-adoption-2.0.md`). `docs/` was larger than the plugin it documented, and every search of the repo returned the current behaviour plus two historical proposals for it with no way to tell which was live.
+
+  **Five documents were deliberately kept** because the live surface cites them as the design rationale of record, not as history: `performance-optimization-2.0.md` (12 citations across `commands/`, `agents/`, `context/`, and the benchmark skill), `parallelization-redesign-v0.4.md` (8), `sparkle-uat-spec.md` (2), and `superpowers/specs/2026-06-18-sparkle-brainstorm-command-design.md` (1). `agent-rules-examples.md` (6 citations), `automation-notes.md`, `research-prompt.md`, and `comparison-sparkle.md` are live reference docs, not design records. All 330-odd cross-references were re-checked after the move: **zero dangling links.**
+
+  This also resolves the Phase 7b unbalanced-fences item — the only file in the repo with an odd fence count (`2026-06-18-sparkle-brainstorm-command.md`, 49 fences) was in the archived set.
 - **`.claude-plugin/marketplace.json`** — Sparkle no longer self-hosts a marketplace. It is distributed through `marc-gardiner/claude-marketplace` (registered as `marc-gardiner-plugins`) via a `github` source entry, so the plugin metadata has one home instead of two.
 - **`/sparkle:upgrade`** (`commands/upgrade.md`, 1,075 lines) — the second-largest command in the plugin, existing solely to migrate consumer memory-bank structures. **19 slash commands** remain.
 - **`context/init/legacy-migration.md`** (48 lines) and the init step that loaded it.
@@ -42,7 +47,7 @@ required config key.
 
 ### Notes
 
-`docs/` still carries v1 vocabulary and `/sparkle:upgrade` references. Those are dated design records (`superpowers/plans/`, `superpowers/specs/`, and the 2.0 design essays) and were deliberately left as written — editing them would falsify the historical record.
+The `docs/` v1-vocabulary question is settled: those records left the repo on 2026-08-06 (see Removed). The earlier decision to leave them as written still holds — they were **moved, not edited**, so the historical record is intact; it simply no longer sits in the shipped tree.
 
 ## [1.0.0] - 2026-08-05
 
