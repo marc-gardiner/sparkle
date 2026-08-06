@@ -2,7 +2,7 @@
 
 Forward-looking work only. Completed items move to `CHANGELOG.md`.
 
-Audited 2026-08-05 across four tracks: model fit (Phases 1–5), native large-codebase features (6), prose quality (7, 7b), and the Story Complete spine (8). Phases 9–12 added 2026-08-05 from `.untracked/sparkle-determinism-design-2026-08-05.md`. Phase 13 and the Phase 4 lossless/lossy split added 2026-08-05 from the contact-with-reality review.
+Audited 2026-08-05 across four tracks: model fit (Phases 1–5), native large-codebase features (6), prose quality (7, 7b), and the Story Complete spine (8). Phases 9–12 added 2026-08-05 from `.untracked/sparkle-determinism-design-2026-08-05.md`. Phase 13 and the Phase 4 lossless/lossy split added 2026-08-05 from the contact-with-reality review. **Phase 16 added 2026-08-06 from a whole-repo futures pass** — the first audit to look at Sparkle's own executable code rather than its prompts.
 
 **Phase 0 (delete backwards compatibility) shipped 2026-08-05** — see `CHANGELOG.md`. It removed 1,353 net lines across 51 files, which invalidated line references throughout this file. Refs in Phase 0.5 have been re-verified against disk; refs in Phases 6b and 7 into `commands/init.md`, `commands/doctor.md`, `agents/build-orchestrator-agent.md`, and `templates/CLAUDE-template.md` were corrected where cited. Verify any ref before acting on it.
 
@@ -37,7 +37,9 @@ Phases are grouped by theme; **this is the order to work in**. Three dependencie
 
 | Order | Do | Why here |
 |---:|---|---|
-| 1 | **Phase 11a** — C4 characterization check in `commit-guard.sh` | Tier 0, no dependencies, closes the sharpest verified hole in the system: the fix loop cannot tell a diagnosed fix from a lucky one. Available today. |
+| 1 | **Phase 16a** — a test suite for `scripts/commit-guard.sh` | **Do this before 11a.** The only Tier 0 gate in the plugin has no tests, and has already shipped one regex bug that false-failed every commit with a top-level `tests/` dir. Adding C4 to an unverified script builds on sand. Available today, no dependencies. |
+| 1 | **Phase 16b** — close the `SRC_RE` language hole | One line. The TDD invariant currently fails **open** on C#, PHP, Scala, Elixir, Dart, SQL, `.vue`, `.svelte`. Available today. |
+| 1 | **Phase 11a** — C4 characterization check in `commit-guard.sh` | Tier 0, closes the sharpest verified hole in the system: the fix loop cannot tell a diagnosed fix from a lucky one. Available today, **once 16a gives it a net to land in.** |
 | 1 | **Phase 0.5** — internal contradictions | Five verified places where files disagree and an agent picks the wrong branch. Highest correctness-per-edit in the roadmap; four are single-block fixes. |
 | 2 | **Phase 11b** — Iron Law restructure of the batch-test agent | Pairs with 11a. Removes institutionalised guess-and-check. No integration needed. |
 | 2 | **Phase 9** — execute the taxonomy linter as code | The most obviously-Tier-0 thing in the repo, currently Tier 3. 274 lines of regex rules an agent applies by hand. Proves the ladder on work that already exists. |
@@ -46,6 +48,7 @@ Phases are grouped by theme; **this is the order to work in**. Three dependencie
 | 2 | **Phase 15** — drop the permission allow list, keep the deny list | ~590 lines of context removed, and the allow list is redundant under `auto` mode without ever having been a safety boundary. Lossless, like Phase 4a. The `Bash(bash -c *)` deletion is worth doing on its own merits. |
 | 3 | **Phase 1** — register the 13 non-native agents | Cheap, independent, no blockers; removes a read round-trip that multiplies by directory count on C4 runs. |
 | 3 | **Phase 13c item 1** — capture the human verdict at the phase gate | **Must land before Phase 5.** A field on the task file. A first run whose verdicts aren't captured produces an anecdote instead of a baseline, and throws away the only ground truth the system generates. |
+| 3 | **Phase 16c** — cover the other ~1,155 lines of shipped executable code | Ships into consumer projects via `/sparkle:init` and runs on their machines. Independent of everything; sized to fit alongside the harness work. |
 | 3 | **Phase 13a / 14a** — rebuild or remove the benchmark harness | The only skill Sparkle ships points at scripts that don't exist. Phases 2, 4b, 6b's rule test, and 13d's subagent audit all rest on it. Purpose-derived spec in Phase 14a. |
 | 3 | **Phase 4a** — lossless token work | Safe without the eval gate — nothing to regress. Re-rank by size × frequency, scope section reads, delete 9,730 box glyphs. |
 | 3 | **Phase 5** — install and run it once | **The gate on all measurement.** Phases 2 and 4b are sweeps that need a live baseline; without this they are guesses. Also the first real evidence the plugin works at all. |
@@ -65,7 +68,9 @@ Phases are grouped by theme; **this is the order to work in**. Three dependencie
 
 **The dependencies, stated plainly:** nothing measurable happens before Phase 5 *and* Phase 13a (a baseline needs a harness); Phase 13c item 1 must precede Phase 5 or the first run yields no reusable labels; Phase 3's deletions want Phase 8 seam 2's gate in place first; Phases 10 and 12b need seam 1 so the graph is reachable; **Phase 8's rule promotion is blocked on Phase 13b** — do not wire self-reported evidence to a validator.
 
-**What needs no integration at all:** Phases 9, 11a, 11b, 13c item 1, and all of 4a. They are the honest way to test the determinism ladder — and to bank real token savings — before betting the architecture on it.
+**What needs no integration at all:** Phases 9, 11a, 11b, 13c item 1, all of 4a, and all of 16. They are the honest way to test the determinism ladder — and to bank real token savings — before betting the architecture on it.
+
+**One dependency added 2026-08-06:** **16a precedes 11a.** Phase 11a adds a fourth check to `commit-guard.sh`; Phase 16a is what makes a change to that file safe to make. Doing them in the other order means hand-verifying C4 against a script whose existing three checks nothing verifies.
 
 ---
 
@@ -139,6 +144,7 @@ As currently sequenced, the roadmap schedules the *unverifiable* token work firs
   **Split the files; do not use line ranges.** Line refs rot — see the warning at the top of this document, where Phase 0 invalidated them repo-wide. Per-section files match the `context/build-steps/` pattern already in use.
 - [ ] **Delete the ASCII box art.** 9,730 box-drawing glyphs (`─│┌┐└┘║╔╗`) across 39 files, carrying no information a markdown table would not. Concentrated where it costs most: `commands/init.md` (1,130 — and it loads whole on invocation), `context/archive/orphaned-files-cleanup.md` (768), `context/build-steps/step11-git-completion.md` (665), `commands/reflect.md` (592), `commands/archive.md` (367). *Character counts are exact; token impact is an estimate — these glyphs are 3-byte UTF-8 and tokenize poorly, so likely 5–10K tokens across the surface. Measure once the benchmark harness exists.*
 - [ ] **Collapse the repeated context-line preamble.** The same three-line instruction (*"Before any other output, print the one-line context header per…"* / *"Computing the line must never block…"*) is restated in ~17 commands. One convention file, referenced.
+- [ ] **Split the four files over 1,000 lines**, applying the same per-section pattern as the item above: `agents/build-orchestrator-agent.md` (1,059), `commands/c4.md` (1,054), `commands/init.md` (991), `agents/build-code-reviewer-agent.md` (990). Twenty-two non-docs files exceed 500 lines. In an ordinary codebase that is a maintenance annoyance; in a prompt plugin you pay for it in tokens on **every invocation, on every user's bill** — and instructions buried at line 900 get followed less reliably than the same instruction in a focused file. `commands/init.md` is the sharpest case: it loads whole, and already carries 1,130 of the box glyphs in the item above. (Overlaps Phase 7b's sentence-length work in `c4.md` — do them in one pass on that file.)
 - [ ] Re-check what is cacheable. Opus 5 halves the minimum cacheable prefix to **512 tokens** (from 1024 on Opus 4.8), so prompt prefixes previously too short to cache now create entries with no code change.
 
 > **Note on 4a's shelf life:** the first two items dissolve under Phase 8 seam 1 — a derived pack cannot carry a stale load list. If seam 1 is near, do the box art and preamble items only and leave the loading items alone; if seam 1 is far, all of 4a is worth doing now.
@@ -272,11 +278,16 @@ Phase 0 cleared `task_id`, `TASK-XXX`/`FEAT-XXX`, and `activeContext` from `comm
 
 - [ ] `agent-rules-index` — 26 occurrences pointing at `memory-bank/agent-rules-index.md`, while the documented structure is `memory-bank/agent-rules/_learned/`. Confirm which is real and make the prose match. (`/sparkle:rules-index` is a shipped command, so this is not simply stale — decide what the file is before editing the prose.)
 
-Note that `docs/` still carries v1 vocabulary by design: those are dated design records, deliberately left as written when Phase 0 ran.
+The v1 vocabulary that used to live in `docs/` left the repo on 2026-08-06 with the archive of the superseded design records — see `CHANGELOG.md`. The five docs that remain are live: two of them (`performance-optimization-2.0.md`, `parallelization-redesign-v0.4.md`) are cited 20 times across `commands/`, `agents/`, and `context/` as the design rationale of record, so they are load-bearing prose, not history.
+
+- [ ] **Audit the five surviving `docs/` files for v1 vocabulary.** They were exempt while the whole directory was a historical record; now that the record has moved out, that exemption no longer covers them, and two of them are cited from the live surface.
+
+### CLAUDE.md no longer describes the repo
+
+- [ ] **The structure block in `CLAUDE.md` is missing 16 context files and three entire subdirectories** — `context/build-steps/` (8 files), `context/init/` (4), `context/archive/` (3), plus `acceptance-criteria-requirements.md`, `affected-test-selection.md`, `agent-rules-loading.md`, `batched-context-loading.md`, `brainstorming.md`, `c4-external-integrations.md`, `c4-iac-adapters.md`, `c4-term-extraction.md`, `cacheable-prompt-layout.md`, `canonical-taxonomy.md`, `critique-paste-guard.md`, `output-token-discipline.md`, `phase-gates.md`, `process-management.md`, `subagent-dispatch.md`, `taxonomy-linter.md`. This file loads into context every session and is the map agents navigate by; when it omits a third of the territory, an agent asked to add context has no reason to know `context/build-steps/step7-integration-verification.md` exists and writes a duplicate instead. Verified clean on the other two axes 2026-08-06: all 40 agents are listed, and **no context file is orphaned** — every one is referenced by something.
 
 ### Broken markup and references
 
-- [ ] `docs/superpowers/plans/2026-06-18-sparkle-brainstorm-command.md` has an **odd number of code fences** (49). Everything after the unclosed fence renders as a code block. It is the only file in the repo with unbalanced fences.
 - [ ] **Two broken `${CLAUDE_PLUGIN_ROOT}/context/agents/` paths** — agents live at `agents/`, not under `context/`. `context/ecosystem-evaluation-guide.md:90` and `templates/CLAUDE-template.md:78` (the latter ships into every consumer project). These are the only broken plugin-root paths; a scripted check of all 330 references confirmed every other one resolves.
 
 ### Terminology inconsistency
@@ -570,6 +581,42 @@ Phase 6 listed permission pre-provisioning under *"Already aligned — don't red
 
 ---
 
+## Phase 16 — The gates have no tests
+
+Added 2026-08-06 from a whole-repo futures pass. Every prior audit read Sparkle's **prompts**; this one read its **code**. The repo ships 1,245 lines of shell and Python and has **zero automated tests** — a test:source ratio of 0.0.
+
+That matters more here than in a normal project, for two reasons. The determinism ladder at the top of this document rests on the claim that *"hard gates are code, not judgments"* — a script is trusted precisely **because** it is deterministic. But a script is only deterministically *correct* if something checks that it is. And `templates/` + `hooks/` get **copied into consumer projects** by `/sparkle:init` and run on other people's machines, so a defect here escapes the repo.
+
+**This is not hypothetical.** `scripts/commit-guard.sh:48–51` records a bug that already shipped: the test-path regex lacked an `(^|/)` anchor, so `git diff-tree`'s leading-slash-free paths never matched a repo-root `tests/` directory, and C2 false-failed **every commit** on any project keeping tests at top level. It was found by a human noticing builds break. The next one may fail the other way — passing silently — and nothing would notice.
+
+### 16a — Test `scripts/commit-guard.sh` (Tier 0, no dependencies, do first)
+
+The 90-line script that stops every Sparkle build from committing production code without tests.
+
+- [ ] **Build a fixture-driven test suite** — construct throwaway git repos, commit known file sets, assert the exit code. C1 (clean tree), C2 (TDD invariant), C3 (`--expect` present), and usage/error paths are all pure functions of filenames and exit codes, so this needs no mocking and no model.
+- [ ] **Pin the two regexes with table-driven cases.** `TEST_RE` and `SRC_RE` (`:52–53`) *are* the gate; everything else is plumbing. Include the historical failure — a top-level `tests/unit/foo/test_bar.py` **must** count as a test file — as a named regression case, so the bug that already happened cannot happen twice.
+- [ ] **Assert the absence of an override.** `:32–34` records that an orchestrator was observed re-running with `--test-optional` to bypass a failing phase. A test that any unknown flag exits 2 keeps the no-waiver property from being quietly reintroduced by a future edit.
+
+### 16b — Close the `SRC_RE` language hole (one line)
+
+- [ ] **Extend `SRC_RE` (`scripts/commit-guard.sh:53`) beyond its current 12 extensions.** `ts tsx js jsx mjs cjs py go rb java rs kt swift` omits C#, PHP, Scala, Elixir, Dart, SQL, `.vue`, and `.svelte`. A phase writing those files scores `prod=0`, so C2 returns **PASS on a commit containing no tests at all**. It fails *open* — the dangerous direction — and the build reports green. Today Sparkle has only been run against its own stack, so this is latent; the first .NET or Laravel consumer loses the TDD guarantee silently.
+- [ ] **Decide the default for unrecognized extensions.** Listing extensions forever loses to the long tail. Consider inverting: treat anything not matching a known non-source set (`.md`, `.json`, `.yml`, `.txt`, lockfiles) as production. Failing *closed* on an unknown extension is the posture the rest of the ladder takes.
+
+### 16c — Cover the rest of the shipped executable surface
+
+~1,155 lines, none of it tested, most of it running in someone else's project.
+
+- [ ] **`templates/claude_transcript_to_md.py` (505 lines)** — parses a JSON transcript format Anthropic controls and can change without notice. Highest-value target after the guard: it is the largest, the most logic-dense, and the one with an external dependency that moves. Its slug-detection logic was already fixed once (see `CHANGELOG.md` Unreleased → Fixed).
+- [ ] **`templates/claude_telemetry.py` (191 lines)** — pairs with the Phase 6 OTEL work; test alongside it rather than separately.
+- [ ] **The shell surface (~459 lines)** — `tools/context-status-line/*.sh` (294), `templates/sparkle-probe.sh` (100), `hooks/auto-approve-plugin-reads.sh` (33), `templates/claude_hook_session_end.sh` (32). Smoke-level is enough: runs, exits 0, emits the expected shape. `sparkle-probe.sh` is the one worth more than smoke — `/sparkle:init` reads its output as fact.
+- [ ] **Decide where tests live and what runs them**, once, before writing any of the above. This is the first test directory in the repo, so the choice sets the convention. It should also be what CI runs — untested code and unrun tests fail the same way.
+
+### 16d — Fix the stale usage string (trivial, do with 16b)
+
+- [ ] **`scripts/commit-guard.sh:41` still advertises `--test-optional`** in its usage message — the exact flag deleted as a self-waiver, per the comment 7 lines above it. An agent that hits a usage error reads the message, retries with the flag, gets exit 2, and burns a recovery cycle on a flag removed on purpose.
+
+---
+
 ## Open questions
 
 Carried from `.untracked/sparkle-determinism-design-2026-08-05.md`; each blocks a specific item above.
@@ -583,4 +630,6 @@ Carried from `.untracked/sparkle-determinism-design-2026-08-05.md`; each blocks 
 
 ## Deferred
 
-- **`docs/comparison-sparkle.md`** describes an 11-command / 15-agent version of this plugin against competitors. It is a hand-maintained mirror of machine-readable truth and has already drifted. Regenerate it or delete it; do not hand-patch.
+- **`docs/comparison-sparkle.md`** describes an 11-command / 15-agent version of this plugin against competitors. It is a hand-maintained mirror of machine-readable truth and has already drifted. Regenerate it or delete it; do not hand-patch. *(Deliberately kept out of the 2026-08-06 docs archive — it is a comparison doc with an open decision here, not a superseded design record.)*
+- **A deeper structural read via `domain-modelling-analysis`.** At 190 files — 19 commands, 40 agents, 62 context files — the repo is past the size where a scan-plus-judgment pass sees everything. The open question a futures pass cannot answer is how much of those 62 context files and 40 agent prompts say the same thing in different words. Worth running once the Phase 16 and 4a work has settled, so the analysis reads the shape you intend to keep.
+- **Whether `1.0.0` should be the last squashed commit.** The entire repo is one commit, so `git blame` returns the same answer for all 190 files and every "why is this line here?" has to be answered from prose. The `commit-guard.sh` regex incident survives only because someone wrote a four-line comment; nothing else about it is recoverable. Not worth rewriting history over — worth deciding going forward.
