@@ -85,14 +85,7 @@ expect_no_out() {
 mk_repo() {
   local d
   d=$(mktemp -d "$TEST_TMP/repo.XXXXXX")
-  git -C "$d" init -q
-  git -C "$d" config user.email "test@example.invalid"
-  git -C "$d" config user.name "Sparkle Test"
-  git -C "$d" config commit.gpgsign false
-  # Fixtures assert on paths and exit codes, never on file content, so line
-  # endings are irrelevant — and on Windows the autocrlf warnings would drown
-  # the test output.
-  git -C "$d" config core.autocrlf false
+  _init_repo "$d"
   : > "$d/.baseline"
   git -C "$d" add -A
   git -C "$d" commit -qm "baseline"
@@ -103,12 +96,31 @@ mk_repo() {
 mk_empty_repo() {
   local d
   d=$(mktemp -d "$TEST_TMP/repo.XXXXXX")
-  git -C "$d" init -q
-  git -C "$d" config user.email "test@example.invalid"
-  git -C "$d" config user.name "Sparkle Test"
-  git -C "$d" config commit.gpgsign false
-  git -C "$d" config core.autocrlf false
+  _init_repo "$d"
   printf '%s' "$d"
+}
+
+# A baselined repo whose PATH contains a space — the common Windows case
+# ("C:\Users\me\My Documents\..."), where an unquoted "$WT" would split.
+mk_repo_spacey() {
+  local d
+  d=$(mktemp -d "$TEST_TMP/repo with space.XXXXXX")
+  _init_repo "$d"
+  : > "$d/.baseline"
+  git -C "$d" add -A
+  git -C "$d" commit -qm "baseline"
+  printf '%s' "$d"
+}
+
+_init_repo() {
+  git -C "$1" init -q
+  git -C "$1" config user.email "test@example.invalid"
+  git -C "$1" config user.name "Sparkle Test"
+  git -C "$1" config commit.gpgsign false
+  # Fixtures assert on paths and exit codes, never on file content, so line
+  # endings are irrelevant — and on Windows the autocrlf warnings would drown
+  # the test output.
+  git -C "$1" config core.autocrlf false
 }
 
 # commit_files <repo> <path>... — writes each path and commits them together.
@@ -130,8 +142,13 @@ write_file() {
   printf '%s\n' "$content" > "$repo/$p"
 }
 
+# run_cmd <cmd> <args>... — sets STATUS and OUTPUT (stdout+stderr merged).
+run_cmd() {
+  OUTPUT=$("$@" 2>&1)
+  STATUS=$?
+}
+
 # run_guard <args>... — sets STATUS and OUTPUT (stdout+stderr merged).
 run_guard() {
-  OUTPUT=$("$GUARD" "$@" 2>&1)
-  STATUS=$?
+  run_cmd "$GUARD" "$@"
 }
