@@ -50,7 +50,7 @@ Phases are grouped by theme; **this is the order to work in**. Three dependencie
 | 2 | **Phase 6b template cut** — `CLAUDE-template.md` 631 → ~80 lines | Ships into every consumer project and sits in context every turn. Highest context saving per hour of work in the roadmap, and independent of everything else. |
 | 2 | **Phase 15** — drop the permission allow list, keep the deny list | ~590 lines of context removed, and the allow list is redundant under `auto` mode without ever having been a safety boundary. Lossless, like Phase 4a. The `Bash(bash -c *)` deletion is worth doing on its own merits. |
 | 3 | **Phase 1** — register the 13 non-native agents | Cheap, independent, no blockers; removes a read round-trip that multiplies by directory count on C4 runs. |
-| 3 | **Phase 13c item 1** — capture the human verdict at the phase gate | **Must land before Phase 5.** A field on the task file. A first run whose verdicts aren't captured produces an anecdote instead of a baseline, and throws away the only ground truth the system generates. |
+| 3 | **Phase 13c item 1** — capture the human verdict at the phase gate | **Must land before Phase 5.** A first run whose verdicts aren't captured produces an anecdote instead of a baseline, and throws away the only ground truth the system generates. **Build it as the first provenance entry (Phase 18a), not a standalone field** — same data, and building it twice means reconciling it later. |
 | 2 | **Phase 18b** — the `entry` lane; commands become entry points | The 1,552-line deletion, and where resumption stops being a step in 15 files. Gated on 18a proving the schema and the GPS contract. |
 | 2 | **Phase 17c** — promote reflection's dead-end debt section | The machinery already exists and points at the wrong section. Smallest edit in either new phase, and it is what makes 17b's ledger entries carry reasons rather than only numbers. |
 | 3 | **Phase 16c** — cover the other ~1,155 lines of shipped executable code | Ships into consumer projects via `/sparkle:init` and runs on their machines. Independent of everything; sized to fit alongside the harness work. |
@@ -500,6 +500,8 @@ The field's advice on subagents reads as contradictory because two different mov
 
 **Sequencing note:** 13c item 1 should land **before Phase 5**. A first real run whose human verdicts are not captured throws away the most valuable data this project will ever generate, and produces an anecdote instead of a baseline.
 
+**Build it as Phase 18a's first provenance entry, not a standalone field** (`input: {class: human, …}`). It is the same data — a recorded input explaining why an edge was taken — and implementing it twice means reconciling two shapes later. This makes 13c item 1 the one item whose "needs no integration" status above is now conditional: it is trivial alone, but cheaper and better as part of 18a if 18a is close.
+
 ---
 
 ## Phase 14 — Recreate missing components
@@ -719,6 +721,16 @@ The judgment half — justifications, ranking, altitude — has an existing home
 
 **Decisions taken** (2026-08-06, recorded so they are not relitigated): a **machine-readable graph** that is legible to a developer in the same artifact; **one graph**, with segmentation required to earn its complexity cost before it happens; structure in the graph, prose in markdown, **no generation step**; the eight lanes are a revisable starting point; and **nothing the graph can derive may be hand-maintained**.
 
+**Determinism and provenance (decided 2026-08-06).** A work item follows a **deterministic path** through the graph — but "the only non-determinism is the human" is too narrow, and the difference changes what must be recorded. **Four input classes select an edge:** human decision, observed outcome (tests, gate exit codes, review verdicts), config (`pr_target`, `archive_strategy`), and repo state. Record only the human ones and a path that forked on a test failure cannot be replayed, and skip detection breaks — *"the guard ran and passed"* and *"the guard never ran"* both leave no trace. The governing rule:
+
+> **The path is a pure function of the graph plus a recorded input at every fork.** Determinism is not "no branching" — it is **"every branch is explained by a recorded value."**
+
+**Position is the tail of an append-only provenance list on the work item** — one entry per node entered, carrying `entered` / `completed`, the deciding input and its class, and the edge taken. It lives with the work item rather than in a runtime store, matching the git-backed no-mutable-registry model: it survives interruption for free, diffs in a PR, and needs no new state system. **The graph validates the provenance; the provenance never overrides the graph.**
+
+**Skip detection is three Tier 0 checks** over that list — *adjacency* (every transition is a legal edge), *justified skip* (**a skip is legal only if the node declares `skip_when` and the provenance records that condition true** — an unrecorded skip is an omission, not an optimisation, and without this rule `skip_when` and skip detection are in direct conflict), and *completeness* (a full legal path from a declared entry point). Two wrinkles handled explicitly: **declared loop back-edges are legal transitions** (a second reason `until`/`budget` are mandatory — an unbounded loop makes "was this legal?" unanswerable), and **interruption is visible for free** as `entered` with no `completed`, which is the resumption signal.
+
+**What this does not claim:** the graph guarantees the route, not the cargo. A deterministic path says nothing about reproducibility of the work product — the agents doing the work are not deterministic. Stated so the property is not oversold.
+
 **The GPS contract — the acceptance criteria for the whole phase.** The graph earns its place only if it answers four questions cheaply, for one work item at a time: **where am I** (the item's stored node id), **what's next** (`next`/`branches` plus that node's `does` line), **what's left** (remaining nodes to the nearest `end` — no current equivalent exists), and **where do I go back to** (the gate's failure edge, today scattered as recovery-ladder prose). Position becomes **a node id** on the work item, replacing the ad-hoc `PLANNING_COMPLETE` / `BUILD_COMPLETE` / `REFLECTION_COMPLETE` tokens that 29 files match on by string — a node id carries lane, purpose, and place in one value, and cannot drift, because the validator rejects an id that is not a node.
 
 ### 18a — Schema, validator, and a derived `/sparkle:go` (Stage 1)
@@ -730,7 +742,9 @@ Staged for **earliest navigation, not cheapest first step** — GPS is the point
 - [ ] **Adopt `<lane>.<name><kind-suffix>` naming**, carrying position and purpose in one identifier — `Step 0.03` becomes `entry.branch-check`, `Step 8` becomes `make.review-gate`.
 - [ ] **Model the lifecycle spine at command granularity** (~15 nodes, `shape → make → prove → learn → land`). Deliberately coarse: test the navigation claim before paying for decomposition.
 - [ ] **Point `/sparkle:go` at the graph and delete its routing table.** Deleted, not updated — it becomes a query. This is the stage's visible payoff: one known-fragile hand-synced table gone.
-- [ ] **Write the graph validator as a Tier 0 script** — targets resolve, no unreachable nodes, no cycles outside declared loops, suffix agrees with `kind`, **every loop declares both `until` and `budget`** (an unbounded loop fails the build), every `gate` declares its failure edge.
+- [ ] **Write the graph validator as a Tier 0 script** — targets resolve, no unreachable nodes, no cycles outside declared loops, suffix agrees with `kind`, **every loop declares both `until` and `budget`** (an unbounded loop fails the build), every `gate` declares its failure edge, and **every fork/gate/loop-exit names the input class that decides it** — an edge with no named decider cannot be recorded, so it cannot be replayed or skip-checked.
+- [ ] **Write the provenance validator** — adjacency, justified-skip, completeness. Same Tier 0 shape, different input: it runs against a work item's ledger rather than the graph.
+- [ ] **Fold in Phase 13c item 1.** *"Capture the human verdict at the phase gate"* **is the first entry of this ledger**, not a separate mechanism — build it as `input: {class: human, …}` on a provenance entry rather than a standalone field that later needs reconciling. It is scheduled ahead of Phase 5 because a first run with uncaptured verdicts yields an anecdote instead of a baseline, and **nothing records fork inputs today**, so this is the first thing that will.
 - [ ] **Ship the validator with tests.** It is a structural gate, and a gate nothing verifies is precisely the defect Phase 16 exists to fix. Do not reintroduce it here.
 - [ ] **Abandon if it does not hold.** If the spine cannot be expressed without growing the schema, or the four GPS questions cannot be answered from it, revise the design before it spreads.
 
