@@ -41,7 +41,7 @@ Phases are grouped by theme; **this is the order to work in**. Three dependencie
 | 1 | **Phase 16b** — close the `SRC_RE` language hole | One line. The TDD invariant currently fails **open** on C#, PHP, Scala, Elixir, Dart, SQL, `.vue`, `.svelte`. Available today. |
 | 1 | **Phase 11a** — C4 characterization check in `commit-guard.sh` | Tier 0, closes the sharpest verified hole in the system: the fix loop cannot tell a diagnosed fix from a lucky one. Available today, **once 16a gives it a net to land in.** |
 | 1 | **Phase 17a** — C5 test-weakening check in `commit-guard.sh` | Same file, same session as 11a — batch them. C2 checks that tests were *added*; nothing checks they were not *weakened*, which is the cheaper attack on the invariant. Also **after 16a.** |
-| 1 | **Phase 18a** — workflow-graph schema, validator, and the `entry` lane | **Adoption is the blocker, and this is the phase that attacks it.** Stage 1 changes nothing else and answers one question: is the schema sufficient and legible? Cheap to abandon if not. See `docs/workflow-graph-design.md`. |
+| 1 | **Phase 18a** — workflow-graph schema, validator, and a derived `/sparkle:go` | **Adoption is the blocker, and this is the phase that attacks it.** Deletes `go.md`'s hand-maintained routing table — whose own line 47 asks a human to keep it in lockstep with 19 command files — and replaces it with a graph query. Produces working navigation at stage 1; cheap to abandon if the GPS contract can't be answered. See `docs/workflow-graph-design.md`. |
 | 1 | **Phase 17b** — start the futures ledger | **The only item whose cost of delay is strictly monotonic.** Worthless the day you build it, load-bearing in three months; every task archived before it exists is a data point that cannot be recovered. Tier 0, no dependencies. |
 | 1 | **Phase 0.5** — internal contradictions | Five verified places where files disagree and an agent picks the wrong branch. Highest correctness-per-edit in the roadmap; four are single-block fixes. |
 | 2 | **Phase 11b** — Iron Law restructure of the batch-test agent | Pairs with 11a. Removes institutionalised guess-and-check. No integration needed. |
@@ -51,7 +51,7 @@ Phases are grouped by theme; **this is the order to work in**. Three dependencie
 | 2 | **Phase 15** — drop the permission allow list, keep the deny list | ~590 lines of context removed, and the allow list is redundant under `auto` mode without ever having been a safety boundary. Lossless, like Phase 4a. The `Bash(bash -c *)` deletion is worth doing on its own merits. |
 | 3 | **Phase 1** — register the 13 non-native agents | Cheap, independent, no blockers; removes a read round-trip that multiplies by directory count on C4 runs. |
 | 3 | **Phase 13c item 1** — capture the human verdict at the phase gate | **Must land before Phase 5.** A field on the task file. A first run whose verdicts aren't captured produces an anecdote instead of a baseline, and throws away the only ground truth the system generates. |
-| 2 | **Phase 18b** — commands become entry points | The 1,552-line deletion, and where resumption stops being a step in 15 files. Gated on 18a proving the schema. |
+| 2 | **Phase 18b** — the `entry` lane; commands become entry points | The 1,552-line deletion, and where resumption stops being a step in 15 files. Gated on 18a proving the schema and the GPS contract. |
 | 2 | **Phase 17c** — promote reflection's dead-end debt section | The machinery already exists and points at the wrong section. Smallest edit in either new phase, and it is what makes 17b's ledger entries carry reasons rather than only numbers. |
 | 3 | **Phase 16c** — cover the other ~1,155 lines of shipped executable code | Ships into consumer projects via `/sparkle:init` and runs on their machines. Independent of everything; sized to fit alongside the harness work. |
 | 3 | **Phase 13a / 14a** — rebuild or remove the benchmark harness | The only skill Sparkle ships points at scripts that don't exist. Phases 2, 4b, 6b's rule test, and 13d's subagent audit all rest on it. Purpose-derived spec in Phase 14a. |
@@ -705,6 +705,10 @@ The judgment half — justifications, ranking, altitude — has an existing home
 
 **The driver is adoption, not architecture.** Sparkle is not yet in real use, and the blocker is cognitive overhead rather than missing capability. Every phase before this one added power. This one removes surface area, and any construct it introduces has to earn its complexity cost explicitly.
 
+**The graph is a GPS for a work item** — it tells a developer where this piece of work is and what happens next. Nobody is expected to hold the workflow in their head; that expectation *is* the problem. The target is **navigability, not smallness**: at any position, "what now?" must be one line, and the whole map should never need reading.
+
+**The GPS already exists and its map is hand-drawn.** `/sparkle:go` is the entrypoint in intent, but it routes from a **hand-maintained five-row table** (`commands/go.md:36–42`) whose own line 47 says: *"If a future command changes a status token, update this table in lockstep."* That is a hand-maintained mirror of machine-readable truth — the same defect already recorded against `docs/comparison-sparkle.md`, which drifted for exactly that reason. It is also why guidance is coarse: the table only knows command-granularity transitions, never *"you are 4 of 9 through `make`."* **Navigation currently lives in three hand-synced places** — the routing table, `Execution State` in `tasks/<slug>.md` (read and written by **29 files**), and the `Phase X/Y` display in `context-line.md`. None is derived from the others; unifying them is most of the value here.
+
 **What is wrong, measured 2026-08-06.** The workflow is numbered steps inside 19 independent command files, and that construct has failed three ways:
 
 - **73 distinct step labels**, including **ten different ways to say "before step 1"** (`0`, `0.0`, `0.01`, `0.02`, `0.03`, `0.05`, `0.1`, `0.2`, `0.3`, `0.5`). `commands/creative.md` runs `0.01 → 0.02 → 0.03 → 0.05 → 0.1 → 0.5` because each new precondition was wedged in front of the last. The same operation is numbered differently in every file — "Phase Gate" is step `0.05`, `0.1`, `0.2`, *or* `0.3`. **The number encodes insertion order, never meaning.**
@@ -713,25 +717,32 @@ The judgment half — justifications, ranking, altitude — has an existing home
 
 **The measured cost: 1,552 lines of duplicated prologue** across 12 commands doing the same five things under ten numbering schemes (the four commands with different shapes are excluded, so the real figure is higher).
 
-**Decisions taken** (2026-08-06, recorded so they are not relitigated): a **machine-readable graph** that is legible to a developer in the same artifact; **one graph**, with segmentation required to earn its complexity cost before it happens; structure in the graph, prose in markdown, **no generation step**; the eight lanes are a revisable starting point.
+**Decisions taken** (2026-08-06, recorded so they are not relitigated): a **machine-readable graph** that is legible to a developer in the same artifact; **one graph**, with segmentation required to earn its complexity cost before it happens; structure in the graph, prose in markdown, **no generation step**; the eight lanes are a revisable starting point; and **nothing the graph can derive may be hand-maintained**.
 
-### 18a — Schema, validator, and the `entry` lane (Stage 1)
+**The GPS contract — the acceptance criteria for the whole phase.** The graph earns its place only if it answers four questions cheaply, for one work item at a time: **where am I** (the item's stored node id), **what's next** (`next`/`branches` plus that node's `does` line), **what's left** (remaining nodes to the nearest `end` — no current equivalent exists), and **where do I go back to** (the gate's failure edge, today scattered as recovery-ladder prose). Position becomes **a node id** on the work item, replacing the ad-hoc `PLANNING_COMPLETE` / `BUILD_COMPLETE` / `REFLECTION_COMPLETE` tokens that 29 files match on by string — a node id carries lane, purpose, and place in one value, and cannot drift, because the validator rejects an id that is not a node.
 
-- [ ] **Author the node schema** — four required fields (`id`, `kind`, `does`, `next`) plus six kind-specific ones. The ceiling is a developer holding the whole schema in their head; if expressing `entry.*` requires growing it, the design is wrong and gets revised before it spreads.
+### 18a — Schema, validator, and a derived `/sparkle:go` (Stage 1)
+
+Staged for **earliest navigation, not cheapest first step** — GPS is the point, so stage 1 must produce working guidance or the central claim goes untested while cost accumulates.
+
+- [ ] **Author the node schema** — four required fields (`id`, `kind`, `does`, `next`) plus six kind-specific ones. Small enough that **a node is readable in isolation**, which is what makes not-memorising-the-graph workable.
+- [ ] **Write `does` as the GPS instruction**, not documentation — present tense, addressed to whoever is about to do the work, written to be read aloud when it fires. Any node may be the one a developer lands on, so **a node with no usable `does` is a missing road sign**; the validator should flag the obvious cases (empty, or merely restating the id).
 - [ ] **Adopt `<lane>.<name><kind-suffix>` naming**, carrying position and purpose in one identifier — `Step 0.03` becomes `entry.branch-check`, `Step 8` becomes `make.review-gate`.
-- [ ] **Write the graph validator as a Tier 0 script** — targets resolve, no unreachable nodes, no cycles outside declared loops, suffix agrees with `kind`, **every loop declares both `until` and `budget`** (an unbounded loop fails the build).
+- [ ] **Model the lifecycle spine at command granularity** (~15 nodes, `shape → make → prove → learn → land`). Deliberately coarse: test the navigation claim before paying for decomposition.
+- [ ] **Point `/sparkle:go` at the graph and delete its routing table.** Deleted, not updated — it becomes a query. This is the stage's visible payoff: one known-fragile hand-synced table gone.
+- [ ] **Write the graph validator as a Tier 0 script** — targets resolve, no unreachable nodes, no cycles outside declared loops, suffix agrees with `kind`, **every loop declares both `until` and `budget`** (an unbounded loop fails the build), every `gate` declares its failure edge.
 - [ ] **Ship the validator with tests.** It is a structural gate, and a gate nothing verifies is precisely the defect Phase 16 exists to fix. Do not reintroduce it here.
-- [ ] **Model `entry.*` only.** Nothing else changes at this stage.
+- [ ] **Abandon if it does not hold.** If the spine cannot be expressed without growing the schema, or the four GPS questions cannot be answered from it, revise the design before it spreads.
 
-### 18b — Commands become entry points (Stage 2)
+### 18b — The `entry` lane and commands as entry points (Stage 2)
 
-- [ ] **Route the 15 commands sharing the prologue through `entry.*`** and delete the restated prose. This is the 1,552-line deletion.
+- [ ] **Model `entry.*`, then route the 15 commands sharing the prologue through it** and delete the restated prose. This is the 1,552-line deletion.
 - [ ] **Make resumption a graph property, not a step.** It is currently authored into every command as "Step 0.1: Resumption Check"; in a graph it is re-entry at the last incomplete node. Sync and the phase gate go the same way — an entire class of prose stops existing.
 - [ ] **Make skipping computable** via `skip_when` on guards. Today every command re-runs the discovery prologue because nothing can prove it is redundant. **This is the "avoid work that need not be done at all" payoff** — deletion, not compression.
 
 ### 18c — The `make` lane and loops-as-declarations (Stage 3)
 
-- [ ] **Model `make`, including `batch-each`, `fix-each`, and the recovery ladder**, each with an explicit body, exit condition, and budget. Those budgets currently live in prose scattered across agent methodologies, which is how the recovery ladder and the fix loop drifted into different shapes.
+- [ ] **Model `make` at node granularity — `batch-each`, `fix-each`, the recovery ladder — each with an explicit body, exit condition, budget, and failure edge.** Those budgets currently live in prose scattered across agent methodologies, which is how the recovery ladder and the fix loop drifted into different shapes. **This is where the GPS gets fine-grained**: *"4 of 9 in make"* and real re-routing, rather than command-level hops.
 - [ ] **Prove loops-as-declarations on the hardest case** before extending further. If `make` needs schema changes, stop and revise.
 
 ### 18d — Remaining lanes (Stage 4)
