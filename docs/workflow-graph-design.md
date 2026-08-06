@@ -148,6 +148,69 @@ $ /sparkle:go
 
 ---
 
+## 3c. Determinism and workflow provenance
+
+**A work item follows a deterministic path.** Nothing about the traversal itself is non-deterministic — but "the only non-determinism is the human" is too narrow, and the difference changes what must be recorded.
+
+**Four classes of input select an edge, and only one is human:**
+
+| Class | Example | Human? |
+|---|---|---|
+| **Human decision** | phase-gate approval, design fork, escalation response | yes |
+| **Observed outcome** | tests green/red, `commit-guard.sh` exit code, review verdict | no |
+| **Config** | `pr_target == metadata_branch` → COLLAPSED vs SPLIT; `archive_strategy` | no |
+| **Repo state** | worktree exists, tree clean, branch present | no |
+
+If provenance records only human decisions, a path that forked on a test failure cannot be replayed, and **skip detection breaks** — *"the guard ran and passed"* and *"the guard never ran"* both leave no trace. So the governing rule is:
+
+> **The path is a pure function of the graph plus a recorded input at every fork.**
+> Determinism is not "no branching." It is **"every branch is explained by a recorded value."**
+
+### Provenance lives with the work item
+
+Position is not a single field — it is the **tail of an append-only provenance list** on the work item, one entry per node entered:
+
+```yaml
+provenance:
+  - node: entry.phase-gate
+    entered: 2026-08-06T14:02:11Z
+    completed: 2026-08-06T14:02:12Z
+    input: {class: state, gate: build, result: pass}
+    next: make.tdd
+  - node: make.batch-each
+    entered: 2026-08-06T14:09:40Z
+    completed: 2026-08-06T14:21:03Z
+    input: {class: observed, iterations: 2, result: green}
+    next: make.review-gate
+```
+
+This satisfies the GPS contract (§3b) — *where am I* is the last entry — while also carrying **why each edge was taken**. It stays on the work item rather than in a runtime store, matching the existing git-backed, no-mutable-registry model: it survives interruption for free, it diffs in a PR, and it needs no new state system.
+
+**The graph validates the provenance; the provenance never overrides the graph.** An id that is not a node, or a transition that is not an edge, is rejected.
+
+### Skip detection — three Tier 0 checks
+
+Deterministic, exit-code decidable, no model judgment. Same class as `commit-guard.sh`.
+
+1. **Adjacency** — every recorded transition is a legal edge. Provenance showing `A → D` where no `A → D` edge exists means a node was skipped.
+2. **Justified skip** — `skip_when` allows a guard to legally not run, so this check is what keeps that from becoming a hole: **a skip is legal only if the node declares `skip_when` and the provenance records that condition as true.** An unrecorded skip is an omission, not an optimisation. Without this rule, `skip_when` and skip detection are in direct conflict.
+3. **Completeness** — reaching an `end` requires a complete legal path from a declared entry point.
+
+**Two wrinkles this design must handle explicitly:**
+
+- **Loops break naive adjacency.** A path visits `make.test-run` N times, so declared loop back-edges are legal transitions and the check must permit exactly those. This is a second reason `until` and `budget` are mandatory: an unbounded loop makes *"was this traversal legal?"* unanswerable.
+- **Interruption is visible for free** — an entry with `entered` and no `completed`. That is the resumption signal, and it is why resumption stops needing to be a step (§6).
+
+### What determinism does *not* claim
+
+**The graph guarantees the route, not the cargo.** A deterministic path says nothing about the reproducibility of the work product — the same path run twice will produce different code, because the agents doing the work are not deterministic. What is guaranteed is that the *sequence of nodes* is explained, replayable, and auditable. Stating this plainly so the property is not oversold.
+
+### Convergence with Phase 13c
+
+**Phase 13c item 1 — "capture the human verdict at the phase gate" — is the first entry of this ledger**, not a separate mechanism. It is scheduled ahead of Phase 5 because a first run whose verdicts go uncaptured produces an anecdote instead of a baseline. Build it as `input: {class: human, ...}` on a provenance entry so it is not implemented twice and then reconciled. Nothing records fork inputs today; this is the first thing that will.
+
+---
+
 ## 4. Naming: position and purpose in one identifier
 
 ```
@@ -246,7 +309,11 @@ The graph is data, so its integrity is a script with an exit code — the determ
 - no cycles outside declared `loop` bodies
 - every `id` matches `<lane>.<name><kind-suffix>`, and the suffix agrees with `kind`
 - every `loop` declares `until` **and** `budget` — an unbounded loop fails the build
+- every `gate` and `fork` declares its outgoing edges, including the failure edge
+- **every `fork`, `gate`, and `loop` exit names the input class that decides it** (`human` / `observed` / `config` / `state`) — an edge with no named decider cannot be recorded, and therefore cannot be replayed or skip-checked (§3c)
 - every lane in an `id` exists in the lane list
+
+A second validator runs against a **work item's provenance** rather than the graph: adjacency, justified-skip, and completeness (§3c). Same Tier 0 shape, different input.
 
 This is the same class of check as `commit-guard.sh`, and it inherits Phase 16's requirement: **the validator ships with tests.** A structural gate nothing verifies is the defect Phase 16 exists to fix; do not reintroduce it here.
 
@@ -296,5 +363,6 @@ Deliberately incremental. A big-bang rename across 19 commands before the conven
 - **Are eight lanes right?** Derived from reading the command surface, not from a model of the SDLC. Revisable without schema change — deliberately so.
 - **Does `entry` stay one path?** It currently assumes every command needs the same prologue. If a command needs three of five guards, `skip_when` may be doing work that a second entry point would express more honestly.
 - **How much of the route does a user see at once?** A GPS shows the next turn, not the whole trip. The likely answer is: current node + `does` + distance to the next `end`, with the full path available on request. Worth settling in Stage 1, since it determines how much `go` prints on every invocation.
-- **Does position live on the work item or in the graph runtime?** On the work item (`tasks/<slug>.md`) matches the existing git-backed, no-mutable-registry model and survives interruption for free. Recorded here as the assumption rather than a decision, because it is the one choice that is expensive to reverse later.
-- **What happens when a developer goes off-graph** — edits by hand, runs commands out of order, or resumes work Sparkle did not start? A GPS has to recover from "you have left the route." Currently `go.md` falls back to team status and says why; the graph should be able to do better, and if it cannot, that fallback needs to stay.
+- **Which branch carries the provenance?** Settled that it lives on the work item (§3c), but `context/branch-routing.md` splits memory-bank writes into **Work-Specific** (rides `feature/<slug>`) and **Core State** (flows to `metadata_branch`). Provenance is work-specific during the run, but the completed ledger is exactly the kind of history the archive should preserve. Decide whether it migrates at archive time or is copied — fragmenting it across two branches is the outcome to avoid.
+- **What happens when a developer goes off-graph** — edits by hand, runs commands out of order, or resumes work Sparkle did not start? Detection is already solved: the adjacency check (§3c) fires on an illegal transition. What is undecided is the **response** — repair the provenance and re-anchor, or refuse and ask. Currently `go.md` falls back to team status and says why; that fallback stays until the graph can do better.
+- **How much provenance is too much?** One entry per node entered, on every work item, in git. Cheap per entry, but a long build with a busy fix loop could produce a lot of them. Worth measuring in Stage 3 rather than pre-optimising — and worth remembering that the loop iterations are the entries most worth keeping, since they are the evidence Phase 13b needs.
