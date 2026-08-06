@@ -43,6 +43,7 @@ Phases are grouped by theme; **this is the order to work in**. Three dependencie
 | 2 | **Phase 9** — execute the taxonomy linter as code | The most obviously-Tier-0 thing in the repo, currently Tier 3. 274 lines of regex rules an agent applies by hand. Proves the ladder on work that already exists. |
 | 2 | **Phase 7b** — broken fence, broken paths, one stale v1 path | Correctness, not polish. What Phase 0 didn't delete still misdirects agents. Small. |
 | 2 | **Phase 6b template cut** — `CLAUDE-template.md` 631 → ~80 lines | Ships into every consumer project and sits in context every turn. Highest context saving per hour of work in the roadmap, and independent of everything else. |
+| 2 | **Phase 15** — drop the permission allow list, keep the deny list | ~590 lines of context removed, and the allow list is redundant under `auto` mode without ever having been a safety boundary. Lossless, like Phase 4a. The `Bash(bash -c *)` deletion is worth doing on its own merits. |
 | 3 | **Phase 1** — register the 13 non-native agents | Cheap, independent, no blockers; removes a read round-trip that multiplies by directory count on C4 runs. |
 | 3 | **Phase 13c item 1** — capture the human verdict at the phase gate | **Must land before Phase 5.** A field on the task file. A first run whose verdicts aren't captured produces an anecdote instead of a baseline, and throws away the only ground truth the system generates. |
 | 3 | **Phase 13a / 14a** — rebuild or remove the benchmark harness | The only skill Sparkle ships points at scripts that don't exist. Phases 2, 4b, 6b's rule test, and 13d's subagent audit all rest on it. Purpose-derived spec in Phase 14a. |
@@ -197,7 +198,7 @@ Recording so the ground isn't re-covered. Sparkle already follows four of the gu
 - **Subagents for investigation**, so file reads stay out of the main conversation — this is the plugin's central design, not an afterthought.
 - **Save the plan to a file before editing.** The guidance calls this out specifically because long sessions compact and conversation history may not survive; Sparkle's task files do exactly this and predate the advice.
 - **Packaging conventions as a plugin** is the guidance's stated endgame for when per-directory layering stops scaling. Sparkle is already there.
-- **Permissions pre-provisioning** with a true deep-merge that never overwrites a user's `settings.local.json` — this is better than the guidance asks for.
+- ~~**Permissions pre-provisioning** with a true deep-merge that never overwrites a user's `settings.local.json` — this is better than the guidance asks for.~~ **Reversed 2026-08-05 — see Phase 15.** The *merge mechanics* are still good. The thing being merged is not: the allow list is redundant under `auto` mode, is not a safety boundary in the first place, and costs ~590 lines. Only the deny list earns its place.
 
 ## Phase 6b — Context engineering for the Claude 5 generation
 
@@ -528,6 +529,46 @@ That question is why the component existed, and it is the thing to rebuild. The 
 - [ ] **Recreate the template** for hand-authored cross-task journeys. Distinct from `templates/e2e-spec-template.md`, which is the pipeline's *output* (a framework-agnostic E2E spec written from vetted telemetry) — not its input.
 - [ ] **Fix the dead end it creates.** The UAT spec's own error path tells a user to hand-author a journey *using a template that is not there*, then STOPs. Today that instruction cannot be followed.
 - [ ] Treat this as a **Phase 13 contact point**: a hand-authored journey is a human specifying what reality to check. It is currently unreachable, which is the same failure class as the discarded gate verdict — a human input the system invites and then cannot accept.
+
+---
+
+## Phase 15 — Permission posture: keep the deny list, drop the allow list
+
+`/sparkle:init` writes ~55 allow entries and 7 deny entries into a project's `.claude/settings.local.json`, backed by ~590 lines of instruction (`context/init/permissions-setup.md` 231, `context/init/dev-tool-permissions.md` 366) plus ecosystem-detection logic to generate the dev-tool half.
+
+**Allow and deny are doing completely different jobs, and only one of them is worth the cost.**
+
+### What `auto` mode already does
+
+Per the permissions reference, `defaultMode: auto` *"auto-approves tool calls with background safety checks that verify actions align with your request."* Rules evaluate **deny → ask → allow**, first match wins, and a deny rule beats a narrower allow rule.
+
+So:
+
+| List | Job | Under `auto` mode |
+|---|---|---|
+| **allow** (~55 entries) | Stop permission prompts | **Redundant** — auto mode already stops them |
+| **deny** (7 entries) | Block specific actions | **Still load-bearing** — deny is evaluated first and beats auto-approval |
+
+The deny list is the part `auto` cannot replace: `Bash(rm -rf *)`, `Bash(sudo *)`, `Bash(curl *)`, `Bash(wget *)`, `Edit(.env)`, `Edit(.env.*)`, `Edit(~/.ssh/**)`.
+
+### The allow list is not a safety boundary
+
+It contains arbitrary-execution grants — `Bash(bash -c *)`, `Bash(python3 *)`, `Bash(chmod +x *)`, `Bash(cd *)`. Removing it trades away no safety, because it never provided any.
+
+- [ ] **Delete `Bash(bash -c *)` regardless of what else is decided here.** Claude Code parses shell operators (`&&`, `||`, `;`, `|`, `|&`, `&`, newlines) so each subcommand must match a rule independently, and it strips a fixed wrapper set (`timeout`, `time`, `nice`, `nohup`, `stdbuf`, `command`, `builtin`, `noglob`, bare `xargs`). **`bash -c` is in neither list**, so `bash -c "<anything>"` matches the rule as written and the inner command is never decomposed. That plausibly carries it past the `Bash(sudo *)` deny too, since the command string begins with `bash`. *Confirm empirically before relying on the bypass in either direction — this is read from the docs, not tested.*
+
+### The change
+
+- [ ] **Drop the allow list** from `permissions-setup.md` and delete `dev-tool-permissions.md` entirely, along with the init step that runs ecosystem detection to populate it. Net ~590 lines of context, and one less thing that drifts as ecosystems change.
+- [ ] **Keep the deny list**, and keep the deep-merge rules — the *mechanics* (strict superset, never remove a user entry, preserve `defaultMode` and unknown keys) are genuinely good and should govern the deny-only write.
+- [ ] **Detect `defaultMode` during init and let the user decide.** If it is not `auto`, explain the tradeoff and offer to set it, rather than silently writing an allowlist. `permissions.disableAutoMode` exists for organizations that forbid auto mode, so that path degrades into an honest "expect prompts" rather than a broken one.
+- [ ] **Stop granting permissions on behalf of a user who chose to be asked.** A project not in `auto` mode has opted into prompts; writing ~55 grants into their settings subverts that choice more than the prompts inconvenience them. This is the argument that decides the phase — the convenience case for the allowlist is real, but it is not Sparkle's call to make.
+
+### Why this was previously recorded as a strength
+
+Phase 6 listed permission pre-provisioning under *"Already aligned — don't redo these,"* calling it better than the platform guidance asks for. That judged the **merge mechanics**, which are good, and never asked whether the merged content was needed. The distinction between allow (convenience) and deny (boundary) was not drawn, so a redundant list inherited the credit earned by a careful merge.
+
+- [ ] Re-check the remaining "already aligned" entries against the same question: *is the mechanism good, or only the implementation of it?*
 
 ---
 
