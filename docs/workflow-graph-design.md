@@ -211,6 +211,84 @@ Deterministic, exit-code decidable, no model judgment. Same class as `commit-gua
 
 ---
 
+## 3d. The committed itinerary
+
+§3c makes provenance a **record**. This section makes it a **contract**: a work item declares its path up front, has it confirmed, and then must traverse it. Deviation fails the run rather than being discovered afterwards.
+
+This is the determinism ladder applied to Sparkle's own workflow — the itinerary is the spec, the traversal is checked against it, and no model judgment sits in the check.
+
+**It adds no new ceremony.** Confirmation attaches to the plan-approval gate that already exists at the end of `/sparkle:plan`. Given that adoption is the blocker, a design that invents a new approval step would be paying in the currency that is scarcest.
+
+### The plan is a template; the provenance is its unrolling
+
+**The exact node sequence cannot be computed up front,** and a design that assumes otherwise breaks on the first retry. `make.fix-each` runs one, two, or three times depending on test outcomes — an input not knowable at plan time (§3c, class `observed`). Freezing a fully-unrolled sequence would mark every build with a flaky first run as a deviation.
+
+> **The plan commits to a path *template*. The provenance is its *unrolling*. Conformance means the unrolling is a legal expansion of the template.**
+
+| The template fixes | The template does not fix |
+|---|---|
+| which nodes are visited | how many times a loop body runs |
+| their order | wall-clock or ordering *within* a parallel fan-out |
+| which optional nodes are in or out (e.g. `shape.creative` for L3–4) | which specific `observed` value a gate returns |
+| every loop's `budget` ceiling | — |
+
+### What is actually guaranteed
+
+Two runs of the same work item **cannot** be guaranteed to take the same path: if the second hits a test failure the first did not, they legitimately differ, and a design that forbids that is wrong rather than strict.
+
+What is guaranteed unconditionally is **conformance**:
+
+- every node entered is permitted next by the itinerary
+- every loop stays inside its declared budget
+- every optional node included or omitted matches what was confirmed
+- any step outside the template **fails the run** rather than being absorbed
+
+Combined with §3c, the property is: *the path is a pure function of the graph, the itinerary, and the recorded inputs* — and any departure is a hard failure, not a drift.
+
+### Enforcement has two layers
+
+**Primary — the transition check.** A node cannot be *entered* unless the itinerary permits it next. Writing the provenance entry **is** the gate; it fails closed. This is where deviation is caught.
+
+**Backstop — a `PreToolUse` hook.** The transition check only fires when something honours the transition. The hook catches work that **bypasses it entirely** — a commit, a memory-bank write, or a subagent dispatch that no node authorised.
+
+Scope the hook to **high-signal tools only** (`Bash(git commit)`, writes under `memory-bank/`, `Task` dispatch). A hook that inspects every `Read` would fire constantly, add latency to the hottest path, and train people to disable it — which costs more than it catches. Sparkle already ships `PermissionRequest` and `SessionEnd` hooks, so the mechanism is proven in this plugin; `PreToolUse` is new but the same shape.
+
+> The hook catches the **bypass**. The transition check catches the **deviation**. Neither substitutes for the other.
+
+### Deviation: amend, replan, or restart
+
+At the end, a work item must have done what it planned — **or carry human approval to have diverged, with the divergence in its provenance.**
+
+Two different discoveries hide under *"we picked the wrong plan,"* and collapsing them is expensive in both directions:
+
+| Event | When | Effect |
+|---|---|---|
+| `amend` | a **step** was wrong — this phase needs an extra node, an optional node should now be included | nodes ahead are changed; the itinerary is versioned, the prior version retained |
+| `replan` | the **plan** was wrong — wrong approach or decomposition | a new itinerary supersedes the old; the prior is closed with a reason |
+| `restart` | a replan where prior work has no salvage value | a replan that also discards the branch |
+
+**Restart is one option, not the default.** Discarding six completed phases of eight because phase seven needs a different approach destroys work that conformed to its plan and passed its gates. Crucially, **the lesson is captured in all three cases** — learning does not depend on throwing the work away.
+
+All three are human-approved and recorded as provenance entries (`input: {class: human, …}`), so an item that finished differently than it planned can still prove it did so legitimately.
+
+### Learning from errors, not just from humans
+
+Human judgment is the strongest signal but not the only one. The graph produces **observed** error signals continuously, and today none are recorded:
+
+| Signal | What it says |
+|---|---|
+| gate failure | `commit-guard` exit 1, review reject, tests red at a gate |
+| budget exhaustion | `fix-each` hit 3 and escalated — the fix was not converging |
+| recovery-ladder invocation | a sub-agent reported an artifact it did not write |
+| skip violation | a guard was bypassed without justification (§3c) |
+| **`replan`** | **the planning stage produced a plan that did not survive contact** |
+
+**This is the signal Phase 13b is waiting for.** 13b flags that `evidence_count` is currently incremented by the reflecting agent reporting that a rule it was operating under was "relevant" — a self-report — and that promoting a self-report to a validator-enforced invariant is unsound. Everything in the table above is **observed rather than self-reported**: an exit code, a budget counter, a missing file, a human approving a replan. It is the higher-quality evidence base 13b requires, and it is already being generated — just discarded.
+
+**A `replan` is a learning event about the planner, not the builder.** Sparkle extracts learnings at reflection time, after a task completes. A replan is earlier, more specific, and points upstream at `/sparkle:plan` and `spec-writer-agent` rather than at the code. That class of feedback does not exist anywhere in the system today, and mid-flight is exactly when the evidence is freshest.
+
+---
+
 ## 4. Naming: position and purpose in one identifier
 
 ```
