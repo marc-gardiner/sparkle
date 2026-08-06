@@ -23,11 +23,22 @@ This plugin provides a complete development workflow system for Claude Code with
 claude plugin marketplace add marc-gardiner/claude-marketplace
 
 # Step 2: Install the plugin
-claude plugin install sparkle@marc-gardiner-plugins --scope project
+claude plugin install sparkle@marc-gardiner-plugins
+
+# Step 3: Enable it (install does NOT auto-enable)
+claude plugin enable sparkle@marc-gardiner-plugins
 ```
 
-**Note:** Both the marketplace and this plugin are private repositories. Claude Code
-reuses your existing git credentials, so `gh auth login` or a loaded SSH key is enough.
+Restart Claude Code afterwards — commands register at startup. Verify with
+`claude plugin list` rather than trusting the `enable` output, which reports success
+even when nothing was installed.
+
+**Notes:** `enable` requires the full `sparkle@marc-gardiner-plugins` form; a bare name
+fails. Both repositories are private, and access uses your existing git credentials —
+but Sparkle is a `github`-source plugin, and those **clone over SSH by default**. If the
+install fails with `Permission denied (publickey)` while your `gh` CLI is authenticated
+over HTTPS, set `{ "env": { "CLAUDE_CODE_PLUGIN_PREFER_HTTPS": "1" } }` in
+`~/.claude/settings.json` and re-run.
 
 ### Manual Installation (Development)
 
