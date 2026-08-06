@@ -53,20 +53,61 @@ t "no-override: --test-optional is rejected, not honoured"
   expect_out "unknown flag"
   expect_no_out "VERDICT: PASS"
 
+# These use a real repo on purpose. Against a non-git path the guard exits 2
+# anyway, so exit 2 alone would be over-determined and the case would pass even
+# if flag rejection were deleted.
 t "no-override: --skip is rejected"
-  run_guard "$TEST_TMP" --skip
+  repo=$(mk_repo)
+  commit_files "$repo" README.md
+  run_guard "$repo" --skip
   expect_exit 2
   expect_out "unknown flag"
+  expect_no_out "VERDICT"
 
 t "no-override: --force is rejected"
-  run_guard "$TEST_TMP" --force
+  repo=$(mk_repo)
+  commit_files "$repo" README.md
+  run_guard "$repo" --force
+  expect_exit 2
+  expect_out "unknown flag"
+  expect_no_out "VERDICT"
+
+t "no-override: a short flag is rejected"
+  repo=$(mk_repo)
+  commit_files "$repo" README.md
+  run_guard "$repo" -f
+  expect_exit 2
+  expect_out "unknown flag"
+  expect_no_out "VERDICT"
+
+t "no-override: the flag is rejected wherever it sits in the argument list"
+  repo=$(mk_repo)
+  commit_files "$repo" README.md
+  run_guard --test-optional "$repo"
   expect_exit 2
   expect_out "unknown flag"
 
-t "no-override: a short flag is rejected"
-  run_guard "$TEST_TMP" -f
-  expect_exit 2
-  expect_out "unknown flag"
+# KNOWN GAP — ROADMAP 16e. `--expect` takes the NEXT argument unconditionally
+# ("${2:-}" at :35), so a flag placed after it is swallowed as a filename and
+# never reaches the -*) rejection branch. EXPECT then names a nonexistent file,
+# which C3 skips silently, and the run reports PASS. The gate is not actually
+# waived — C2 still fires when production files are present — but "any unknown
+# flag exits 2" is simply false in this position, which is the property
+# :32-34 asks for. Expected to flip to exit 2 when 16e lands.
+t "no-override: KNOWN GAP — a flag after --expect is swallowed, and the run passes"
+  repo=$(mk_repo)
+  commit_files "$repo" README.md
+  run_guard "$repo" --expect --test-optional
+  expect_exit 0
+  expect_out "VERDICT: PASS"
+  expect_no_out "unknown flag"
+
+t "no-override: even swallowed, --test-optional does not waive C2"
+  repo=$(mk_repo)
+  commit_files "$repo" src/a.py
+  run_guard "$repo" --expect --test-optional
+  expect_exit 1
+  expect_out "C2 TDD-invariant"
 
 # ---------------------------------------------------------------------------
 # C1 — clean tree
@@ -256,6 +297,33 @@ not_prod "src/App.vue"
 not_prod "src/App.svelte"
 not_prod "src/schema.sql"
 
+# KNOWN GAP — same family, same fix. SRC_RE is matched case-sensitively, so an
+# uppercase extension escapes it. Rare in a repo, routine on a case-insensitive
+# filesystem where a rename can change case without git noticing.
+not_prod "src/Legacy.PY"
+not_prod "src/Legacy.TS"
+
+t "SRC_RE: a production filename containing a space is still counted"
+  repo=$(mk_repo)
+  commit_files "$repo" "src/my file.py"
+  run_guard "$repo"
+  expect_exit 1
+  expect_out "prod=1 test=0"
+  expect_out "src/my file.py"
+
+t "C2: deleting a production file counts it as production (CHARACTERIZATION)"
+  # Deleting src/a.py with no test file in the commit fails C2 — `diff-tree
+  # --name-only` lists deletions exactly like additions, so removing dead code
+  # is blocked by the TDD invariant. Defensible (a deletion usually should
+  # touch tests) but undocumented and never decided. ROADMAP 16e.
+  repo=$(mk_repo)
+  commit_files "$repo" src/a.py tests/test_a.py
+  git -C "$repo" rm -q src/a.py
+  git -C "$repo" commit -qm "remove dead code"
+  run_guard "$repo"
+  expect_exit 1
+  expect_out "C2 TDD-invariant"
+
 # ---------------------------------------------------------------------------
 # C3 — reported files are present in the commit
 # ---------------------------------------------------------------------------
@@ -297,6 +365,19 @@ t "C3: --expect with no file path is a no-op, not an error"
   run_guard "$repo" --expect
   expect_exit 0
 
+# KNOWN GAP — ROADMAP 16e. C3 compares with `grep -Fxq`, which is a whole-line
+# match including the trailing \r a CRLF manifest carries. A manifest written
+# on Windows therefore false-fails EVERY line, blocking a phase whose files are
+# all present. Same shape and same blast radius as the anchor bug this suite
+# exists for: correct code, one invisible character, gate fails closed.
+t "C3: KNOWN GAP — a CRLF manifest false-fails every expected file"
+  repo=$(mk_repo)
+  commit_files "$repo" src/a.py tests/test_a.py
+  printf 'src/a.py\r\ntests/test_a.py\r\n' > "$TEST_TMP/expect-crlf"
+  run_guard "$repo" --expect "$TEST_TMP/expect-crlf"
+  expect_exit 1
+  expect_out "C3 reported-present"
+
 # CHARACTERIZATION, not endorsement: a missing --expect file is skipped
 # silently ([ -f "$EXPECT" ] at :77), so a caller that writes the manifest to
 # the wrong path gets a PASS with C3 never running. Not in 16a's scope to fix;
@@ -330,11 +411,38 @@ t "args: --expect may precede the ref"
   expect_exit 0
   expect_out "ref=$head"
 
-t "args: the default ref is HEAD"
+t "args: the default ref is HEAD — the latest commit, not the baseline"
   repo=$(mk_repo)
+  commit_files "$repo" README.md
   commit_files "$repo" src/a.py
   run_guard "$repo"
   expect_out "ref=HEAD"
+  expect_exit 1
+
+t "args: a branch name is accepted as the ref"
+  repo=$(mk_repo)
+  commit_files "$repo" src/a.py tests/test_a.py
+  branch=$(git -C "$repo" rev-parse --abbrev-ref HEAD)
+  run_guard "$repo" "$branch"
+  expect_exit 0
+
+t "args: CHARACTERIZATION — a third positional silently replaces the ref"
+  # The *) branch reassigns REF on every positional after the first, so a
+  # caller passing one argument too many checks a different commit than it
+  # named, with no warning. ROADMAP 16e.
+  repo=$(mk_repo)
+  commit_files "$repo" src/a.py tests/test_a.py
+  good=$(git -C "$repo" rev-parse HEAD)
+  run_guard "$repo" "$good" "no-such-ref"
+  expect_exit 2
+  expect_out "cannot read commit no-such-ref"
+
+t "worktree: a path containing a space is handled"
+  repo=$(mk_repo_spacey)
+  commit_files "$repo" src/a.py
+  run_guard "$repo"
+  expect_exit 1
+  expect_out "C2 TDD-invariant"
 
 # ---------------------------------------------------------------------------
 # Combined failures
@@ -358,6 +466,25 @@ t "both C1 and C2 can fail on one run, and both are reported"
 t "root commit: CHARACTERIZATION — a parentless commit reports no files at all"
   repo=$(mk_empty_repo)
   commit_files "$repo" src/a.py src/b.py
+  run_guard "$repo"
+  expect_exit 0
+  expect_out "prod=0 test=0"
+
+# CHARACTERIZATION, not endorsement, and the most live of the three holes:
+# `git diff-tree` prints nothing for a merge commit unless given -m or -c, so
+# the guard scores prod=0 test=0 and PASSES a merge carrying any amount of
+# untested production code. Sparkle lands work through PR merges, so unlike
+# the root-commit case this shape occurs in normal operation. Whether the
+# guard should ever run against a merge is the open question — it is built for
+# phase commits — but silently passing is the wrong answer either way.
+t "merge commit: CHARACTERIZATION — a merge reports no files and passes"
+  repo=$(mk_repo)
+  base=$(git -C "$repo" rev-parse --abbrev-ref HEAD)
+  git -C "$repo" checkout -q -b side
+  commit_files "$repo" src/untested.py
+  git -C "$repo" checkout -q "$base"
+  commit_files "$repo" README.md
+  git -C "$repo" merge -q --no-ff side -m "merge side" >/dev/null 2>&1
   run_guard "$repo"
   expect_exit 0
   expect_out "prod=0 test=0"

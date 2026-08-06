@@ -615,6 +615,7 @@ That matters more here than in a normal project, for two reasons. The determinis
 ### 16b — Close the `SRC_RE` language hole (one line)
 
 - [ ] **Extend `SRC_RE` (`scripts/commit-guard.sh:53`) beyond its current 12 extensions.** `ts tsx js jsx mjs cjs py go rb java rs kt swift` omits C#, PHP, Scala, Elixir, Dart, SQL, `.vue`, and `.svelte`. A phase writing those files scores `prod=0`, so C2 returns **PASS on a commit containing no tests at all**. It fails *open* — the dangerous direction — and the build reports green. Today Sparkle has only been run against its own stack, so this is latent; the first .NET or Laravel consumer loses the TDD guarantee silently.
+- [ ] **`SRC_RE` is matched case-sensitively**, so `src/Legacy.PY` and `src/Legacy.TS` score `prod=0` and sail through. Rare when files are authored fresh, routine on a case-insensitive filesystem where a rename can change case without git noticing. Pinned as a `KNOWN GAP` case; fold into whichever fix lands below.
 - [ ] **Decide the default for unrecognized extensions.** Listing extensions forever loses to the long tail. Consider inverting: treat anything not matching a known non-source set (`.md`, `.json`, `.yml`, `.txt`, lockfiles) as production. Failing *closed* on an unknown extension is the posture the rest of the ladder takes.
 
 ### 16c — Cover the rest of the shipped executable surface
@@ -630,12 +631,18 @@ The test home is settled — `tests/`, `bash tests/run.sh`, `tests/README.md`. P
 
 - [ ] **`scripts/commit-guard.sh:41` still advertises `--test-optional`** in its usage message — the exact flag deleted as a self-waiver, per the comment 7 lines above it. An agent that hits a usage error reads the message, retries with the flag, gets exit 2, and burns a recovery cycle on a flag removed on purpose.
 
-### 16e — Two holes the 16a suite surfaced (do with 16b/16d)
+### 16e — Six holes the 16a suite surfaced (do with 16b/16d)
 
-Both are pinned as `CHARACTERIZATION` cases in `tests/scripts/commit-guard.test.sh`, so fixing either shows up as a visible assertion change rather than a silent one.
+Every one is pinned in `tests/scripts/commit-guard.test.sh` as a `KNOWN GAP` or `CHARACTERIZATION` case, and each pin was mutation-checked: applying the fix turns the pinned case red, so none of them can be closed silently.
 
-- [ ] **A parentless commit reports no files at all.** `git diff-tree` has no parent to diff a root commit against, so the guard scores `prod=0 test=0` and **passes a first-ever commit however much production code it contains**. Sparkle always commits onto an existing branch, so this is latent rather than live — but the invariant reads "any production file in the commit", and here it silently does not hold. Fix by falling back to the empty tree (`git diff-tree` against `4b825dc…`) when the ref has no parent.
-- [ ] **A missing `--expect` file is skipped silently** (`:77`, `[ -f "$EXPECT" ]`). A caller that writes its manifest to the wrong path gets a PASS with C3 never having run — the check disappears rather than failing. `--expect` naming an unreadable file should exit 2, the same as any other unusable argument.
+Ordered by how live they are, not by how bad they look.
+
+- [ ] **A flag after `--expect` is swallowed, never rejected.** `--expect` takes the next argument unconditionally (`:35`), so `commit-guard.sh <wt> --expect --test-optional` sets `EXPECT=--test-optional`, skips C3 silently (no such file), and prints **`VERDICT: PASS`, exit 0**. C2 still fires when production files are present, so the gate is not actually waivable — but the property `:32–34` asks for is "any unknown flag exits 2", and that is false in this position. Reject a `-*` value inside the `--expect` branch.
+- [ ] **A merge commit reports no files and passes.** `git diff-tree` prints nothing for a merge without `-m`/`-c`, so a merge carrying any amount of untested production code scores `prod=0 test=0` → PASS. **The most live of these**, because Sparkle lands work through PR merges. The prior question is whether the guard should run against a merge at all — it is built for phase commits — but silently passing is the wrong answer either way.
+- [ ] **A CRLF `--expect` manifest false-fails every line.** C3 uses `grep -Fxq`, a whole-line match that includes the trailing `\r`. A manifest written on Windows blocks a phase whose files are all present. Same shape and blast radius as the anchor bug this suite exists for: correct code, one invisible character, gate fails closed. Strip `\r` when reading the manifest.
+- [ ] **A missing `--expect` file is skipped silently** (`:77`, `[ -f "$EXPECT" ]`). A caller that writes its manifest to the wrong path gets a PASS with C3 never having run — the check disappears rather than failing. Should exit 2, like any other unusable argument.
+- [ ] **A third positional silently replaces the ref.** The `*)` branch reassigns `REF` for every positional after the first, so a caller passing one argument too many checks a commit it never named, with no warning. Exit 2 on a third positional.
+- [ ] **Decide whether deleting production code should require a test file.** `--name-only` lists deletions exactly like additions, so removing dead code with no test change fails C2. Defensible — a deletion usually should touch tests — but it is undocumented, never decided, and blocks pure cleanup commits. Decide it, then either document or fix.
 
 ---
 
