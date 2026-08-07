@@ -55,7 +55,7 @@ Phases are grouped by theme; **this is the order to work in**. Rows are sorted b
 | 3 | **Phase 1** — register the 13 non-native agents | Cheap, independent, no blockers; removes a read round-trip that multiplies by directory count on C4 runs. |
 | 3 | **Phase 5** — install and run it once | **The gate on all measurement.** Needs 13c item 1 first — which now means **after 18a**. Phases 2 and 4b are sweeps that need a live baseline; without this they are guesses. Also the first real evidence the plugin works at all. |
 | 4 | **Phase 12a** — give the existing glossary teeth | Enforcement is a config flip plus a Tier 0 check, not new machinery. |
-| 4 | **Phase 6 telemetry** — OTEL exporter + `skill_activated` | Same setup session as Phase 5. Answers which of the 40 agents ever fire. |
+| 4 | **Phase 6 telemetry** — OTEL exporter + `skill_activated` | Same setup session as Phase 5. Answers which agents ever fire. |
 | 4 | **Phase 18c** — the `make` lane and loops-as-declarations | Where the GPS gets fine-grained and loop budgets stop living in scattered prose. Gated on 18b. |
 | 5 | **Phase 8 seam 2** — validator + citation audit in the gate | The highest-value structural change in the roadmap and one of the smallest. The whole enforcement thesis in one edit. |
 | 6 | **Phase 2 + Phase 4b** — effort sweep, cache measurement | Now they have a baseline *and* a harness to sweep against. Both are lossy — neither is safe before Phase 13a. |
@@ -66,7 +66,7 @@ Phases are grouped by theme; **this is the order to work in**. Rows are sorted b
 | 8 | **Phase 10** — INVEST gate + SPIDR splits | Needs seam 1 (graph reachable). Four of six INVEST criteria become graph queries; SPIDR cuts get derived from graph structure. |
 | 8 | **Phase 12b** — glossary adherence as a graph invariant | Needs the graph. Promotes naming from convention to invariant. |
 | 9 | **Phase 17d** — domain health at version boundaries | Needs C4 artifacts to consume and a version boundary to hang on. Feeds 12a's ratification path. Do not build it as a new walker — the walking is done. |
-| 9 | **Phase 13d** — audit the agent roster by turns-removed | Needs the harness. Settles which of the 40 agents earn their dispatch, and whether `/sparkle:auto-build`'s unbenchmarked fourth tier holds up. |
+| 9 | **Phase 13d** — audit the agent roster by turns-removed | Needs the harness. Settles which agents earn their dispatch, and whether `/sparkle:auto-build`'s unbenchmarked fourth tier holds up. |
 | 9 | **Phase 14b** — the journey template | Small, independent. Restores the only human-authored input to the UAT pipeline, whose documented path currently dead-ends. |
 | 9 | **Phase 7** — agent descriptions | Written once, against the final roster — after 13d says which agents survive. |
 | 9 | **Phase 6 remainder** — worktree sparse-checkout, consumer provisioning | Larger, and worth doing once a real run has shown which parts bite. |
@@ -125,26 +125,34 @@ The costliest gap, and the cheapest to close.
 
 - [ ] **Migrate the 13 non-native agents to registered agents.** *Verified against `commands/c4.md:286–296`.* The nine `c4-*` and four `uat-*` files carry no frontmatter (`agents/c4-code-agent.md:1` opens with a heading), so they dispatch as `subagent_type: "general-purpose"` with the prompt instructing them to **read** `${CLAUDE_PLUGIN_ROOT}/agents/<agent>.md` from disk.
 
-  The cost is **not** the model tier — that is set at the dispatch site (`model: "haiku"`), so the README's Haiku claim is honored. The cost is the **extra read turn on every dispatch**, which is exactly the round-trip the 2.0 native-agent work eliminated for the other 27 agents. On a C4 run that dispatches once per source directory, that hop multiplies by directory count. Secondary: no `description` field, which is the interface surface Claude uses to select an agent.
+  The cost is **not** the model tier — that is set at the dispatch site (`model: "haiku"`), so the README's Haiku claim is honored. The cost is the **extra read turn on every dispatch**, which is exactly the round-trip the 2.0 native-agent work eliminated for every natively-registered agent. On a C4 run that dispatches once per source directory, that hop multiplies by directory count. Secondary: no `description` field, which is the interface surface Claude uses to select an agent.
 
   Fix: add the frontmatter block the build agents use (`agents/build-tdd-agent.md:1–6`) to all thirteen, switch the dispatches to named `subagent_type`, and delete the "read your methodology" prompt lines.
+
+  **When this lands, delete the "cannot carry an effort setting" note under the routing table in `context/model-selection-strategy.md`** — it asserts a constraint that this item removes, and the Phase 2 bullet below says the same thing. Both go stale the moment the frontmatter exists.
 
   **This is also the only subagent-cost item that is safe without the harness.** Per Phase 13d, a subagent earns its place by removing more parent turns than it adds — and an extra read turn per dispatch inflates exactly that denominator. Removing it strictly improves the trade for all thirteen with no capability bet, so it does not wait on Phase 14a.
 - [ ] Add a consistency check that every agent dispatched as `sparkle:<name>` resolves to an agent file declaring that `name`. This was written ad hoc during the rename and caught nothing — worth keeping as a permanent script precisely because nothing else checks the pairing.
 
 ## Phase 2 — Effort levels predate the current ladder
 
-The repo tops out at `effort: high` (15 medium, 9 high, 3 low). Opus 5 and Sonnet 5 both support `xhigh`, and both name it the recommended setting for coding and agentic work.
+The repo tops out at `effort: high`. Opus 5 and Sonnet 5 both support `xhigh`, and both name it the recommended setting for coding and agentic work.
 
 - [ ] Introduce `xhigh` for the coding and agentic agents — the TDD agent, the batch-test agent, and both orchestrators are the candidates. Give `max_tokens` headroom at that level; the docs warn that `xhigh`/`max` truncate against a budget tuned for a lower level.
 - [ ] Run an effort **sweep downward** on the rest. Opus 5's `low` and `medium` are unusually strong, and effort defaults carried over from an earlier model generation rarely transfer. This is a measurement task, not a guess — the sweep is the deliverable.
 - [ ] Reserve `max` for nothing by default. It is documented as prone to overthinking and diminishing returns; adopt it only where a sweep shows it wins.
+
+**Two constraints the sweep has to route around** *(both fixed or recorded 2026-08-06)*:
+
+- **Haiku takes no `effort`.** The parameter is rejected on Haiku 4.5, the only Haiku in the current lineup, so the Haiku agents are already out of the sweep — the tier *is* their cost control, and "make it cheaper" means a shorter prompt, not a lower knob.
+- **The C4 and UAT agents cannot be swept, and Phase 1 is why.** They have **no frontmatter at all** and are dispatched as `subagent_type: "general-purpose"` with their methodology read from disk — the definition file is never used as an agent definition, so `model` comes from the dispatch site and `effort` has nowhere to live. **Phase 1 is therefore a prerequisite for Phase 2**, not just the token optimization it is filed as. Until it lands they run at the session default, which on an Opus session means the C4 fan-out runs at default `high` — the opposite of the cheap mechanical workers the design intends.
 
 ## Phase 3 — Behaviors that changed direction under Opus 5
 
 These are the ones where guidance written for an earlier model now pushes the wrong way. Each is a prompt edit, not a code change.
 
 - [ ] **Delete verification scaffolding.** Opus 5 verifies its own work unprompted, and instructions telling it to verify now cause over-verification — removing them is documented as a straight win with no capability regression. Sparkle has verification woven through `build-orchestrator-agent`, `auto-build-orchestrator-agent`, `commands/build.md`, and the whole `c4-verifier-agent`. Audit each: the *gate* (tests pass / build succeeds) stays, the *instruction to double-check* goes.
+- [ ] **Re-examine `build-code-reviewer-agent` specifically.** The current Opus 5 delegation guidance says not to use subagents for review or verification, on the rationale that a cold critic re-derives context and returns *plausible* rather than *confirmed* findings. Most of Sparkle's reviewers survive that test on independence — the phase reviewer reads the committed diff and is told **not to trust any report**, the final reviewer reviews a whole-branch artifact no phase ever saw, and the spike adversarial agent reads only the file handoff. The code reviewer is the one that does not: it is by far the longest agent in the repo yet barely mentions running anything, so it is a read-only critic re-reading the diff its own pipeline just produced. Either give it the ability to execute — a reviewer that can run things earns its dispatch under any reading of the guidance — or shrink it and move the checks it performs into the deterministic gate. Settle it with 13d rather than in isolation.
 - [ ] **Cap delegation.** This one reversed direction: Opus 4.8 under-reached for subagents and needed encouragement; Opus 5 reaches for them freely. `build-orchestrator-agent` carries ~50 delegation references and `commands/creative.md` ~27. Any "delegate more" framing should come out, and an explicit spawn ceiling should go in.
 - [ ] **Add a scope-discipline instruction** to the build and TDD agents. Opus 5 can widen a task beyond what was asked; the documented instruction reduces this to near zero without provoking excessive clarifying questions.
 - [ ] **Add a corrections instruction** where output is user-facing. Opus 5 narrates its own self-corrections at length, which reads as thrash in a build log.
@@ -211,8 +219,8 @@ Audited against [Set up Claude Code in a monorepo or large codebase](https://cod
 
 ### Skill discoverability
 
-- [ ] **Audit agent and command descriptions for shortening.** Claude picks a skill by reading every discovered name and description, and descriptions are truncated when there are many. Sparkle ships 20 commands and 40 agents into every consumer session. Descriptions must lead with the words a request would actually contain, and survive being cut.
-- [ ] **Instrument which agents never fire.** Enabling the OpenTelemetry logs exporter with `OTEL_LOG_TOOL_DETAILS=1` records `skill_activated` events with names verbatim, plus what triggered each one. That is the empirical answer to which of the 40 agents earn their slot — and it pairs directly with the Phase 5 telemetry baseline.
+- [ ] **Audit agent and command descriptions for shortening.** Claude picks a skill by reading every discovered name and description, and descriptions are truncated when there are many. Sparkle ships its whole command and agent roster into every consumer session. Descriptions must lead with the words a request would actually contain, and survive being cut.
+- [ ] **Instrument which agents never fire.** Enabling the OpenTelemetry logs exporter with `OTEL_LOG_TOOL_DETAILS=1` records `skill_activated` events with names verbatim, plus what triggered each one. That is the empirical answer to which agents earn their slot — and it pairs directly with the Phase 5 telemetry baseline.
 
 ### Already aligned — don't redo these
 
@@ -257,7 +265,7 @@ Every agent description follows one boilerplate shape and runs 17–26 words, ro
 
 > `Code quality + security review for the /sparkle:build workflow. Dispatched by sparkle commands — not for general use.`
 
-Three separate problems compound here, and descriptions are load-bearing: they are how Claude chooses which of 40 agents to dispatch.
+Three separate problems compound here, and descriptions are load-bearing: they are how Claude chooses which agent to dispatch.
 
 - [ ] **Add trigger conditions.** Every description says what the agent *is*; none says *when to call it*. Prescriptive "call this when…" descriptions are documented as giving measurable lift over descriptions that only state function — and the lift is larger on the current models, which reach for tools more conservatively than their predecessors. This is the single highest-value prose change available.
 - [ ] **Reach the documented minimum.** Three to four sentences is the floor for a tool or agent description; these are at one. Under-description is the most common failure mode in tool definitions, and the fix is **more** text: what it does, when to use it, when *not* to, and what it does not return.
@@ -303,7 +311,7 @@ The v1 vocabulary that used to live in `docs/` left the repo on 2026-08-06 with 
 
 ### CLAUDE.md no longer describes the repo
 
-- [ ] **The structure block in `CLAUDE.md` is missing 16 context files and three entire subdirectories** — `context/build-steps/` (8 files), `context/init/` (4), `context/archive/` (3), plus `acceptance-criteria-requirements.md`, `affected-test-selection.md`, `agent-rules-loading.md`, `batched-context-loading.md`, `brainstorming.md`, `c4-external-integrations.md`, `c4-iac-adapters.md`, `c4-term-extraction.md`, `cacheable-prompt-layout.md`, `canonical-taxonomy.md`, `critique-paste-guard.md`, `output-token-discipline.md`, `phase-gates.md`, `process-management.md`, `subagent-dispatch.md`, `taxonomy-linter.md`. This file loads into context every session and is the map agents navigate by; when it omits a third of the territory, an agent asked to add context has no reason to know `context/build-steps/step7-integration-verification.md` exists and writes a duplicate instead. Verified clean on the other two axes 2026-08-06: all 40 agents are listed, and **no context file is orphaned** — every one is referenced by something.
+- [ ] **The structure block in `CLAUDE.md` is missing a large share of `context/` and three entire subdirectories** — `context/build-steps/`, `context/init/`, `context/archive/`, plus `acceptance-criteria-requirements.md`, `affected-test-selection.md`, `agent-rules-loading.md`, `batched-context-loading.md`, `brainstorming.md`, `c4-external-integrations.md`, `c4-iac-adapters.md`, `c4-term-extraction.md`, `cacheable-prompt-layout.md`, `canonical-taxonomy.md`, `critique-paste-guard.md`, `output-token-discipline.md`, `phase-gates.md`, `process-management.md`, `subagent-dispatch.md`, `taxonomy-linter.md`. This file loads into context every session and is the map agents navigate by; when it omits a third of the territory, an agent asked to add context has no reason to know `context/build-steps/step7-integration-verification.md` exists and writes a duplicate instead. Verified clean on the other two axes 2026-08-06: every agent is listed, and **no context file is orphaned** — every one is referenced by something.
 
 ### Broken markup and references
 
@@ -610,7 +618,7 @@ That matters more here than in a normal project, for two reasons. The determinis
 
 **This is not hypothetical.** `scripts/commit-guard.sh:48–51` records a bug that already shipped: the test-path regex lacked an `(^|/)` anchor, so `git diff-tree`'s leading-slash-free paths never matched a repo-root `tests/` directory, and C2 false-failed **every commit** on any project keeping tests at top level. It was found by a human noticing builds break. The next one may fail the other way — passing silently — and nothing would notice. That specific bug is now a named regression case; the rest of the executable surface still has no such backstop.
 
-**16a is done** — `tests/scripts/commit-guard.test.sh`, 113 assertions, and the test home it needed (`tests/`, `bash tests/run.sh`, CI) along with it. See `CHANGELOG.md`.
+**16a is done** — `tests/scripts/commit-guard.test.sh` and the test home it needed (`tests/`, `bash tests/run.sh`, CI) along with it. See `CHANGELOG.md`.
 
 ### 16b — Close the `SRC_RE` language hole (one line)
 

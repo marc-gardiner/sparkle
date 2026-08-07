@@ -438,7 +438,7 @@ The flag is informational — does NOT block the workflow.
 
 **Agent tool call** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
 ```
-- subagent_type: "sparkle:spec-writer-agent"  # methodology = system prompt (cached); effort=high per its definition
+- subagent_type: "sparkle:spec-writer-agent"  # methodology = system prompt (cached)
 - model: [sonnet for L2-L3, opus for L4]   # per-invocation override of the agent's default model
 - run_in_background: false      # blocks; the written spec + return come back as the tool result — consume it directly
 - description: "Write spec for <slug>"
@@ -605,10 +605,10 @@ Based on the Spec Writer Agent's confidence assessment AND human review:
 | **Level 4** | Any status | **REQUIRED**: Creative phase (at minimum User Journey or Architecture) |
 
 **Creative phases that may be flagged:**
-- `User Journey Design` → `${CLAUDE_PLUGIN_ROOT}/agents/creative-user-journey-agent.md` (Opus) — when invocation or success criteria need design exploration
-- `Architecture Design` → `${CLAUDE_PLUGIN_ROOT}/agents/creative-architecture-agent.md` (Opus) — when system design decisions are needed
-- `Algorithm Design` → `${CLAUDE_PLUGIN_ROOT}/agents/creative-algorithm-agent.md` (Opus) — when algorithmic approach needs exploration
-- `UI/UX Design` → `${CLAUDE_PLUGIN_ROOT}/agents/creative-uiux-agent.md` (Sonnet) — when interface design needs exploration
+- `User Journey Design` → `${CLAUDE_PLUGIN_ROOT}/agents/creative-user-journey-agent.md` — when invocation or success criteria need design exploration
+- `Architecture Design` → `${CLAUDE_PLUGIN_ROOT}/agents/creative-architecture-agent.md` — when system design decisions are needed
+- `Algorithm Design` → `${CLAUDE_PLUGIN_ROOT}/agents/creative-algorithm-agent.md` — when algorithmic approach needs exploration
+- `UI/UX Design` → `${CLAUDE_PLUGIN_ROOT}/agents/creative-uiux-agent.md` — when interface design needs exploration
 
 > When creative IS needed, the specification makes the creative phase **faster and more focused** — instead of "design the whole journey", it becomes "resolve these specific design questions identified in the spec."
 

@@ -20,7 +20,7 @@ Use this context to ensure your implementation plan aligns with product intentio
 ## Planning Workflow
 
 1. Review product brief for context
-2. **Spec Writer Agent (Sonnet)** generates feature specification — reads productBrief, systemPatterns, techContext, and codebase to produce concrete invocation, success criteria, and acceptance criteria
+2. **Spec Writer Agent** generates feature specification — reads productBrief, systemPatterns, techContext, and codebase to produce concrete invocation, success criteria, and acceptance criteria
 3. Human reviews and approves spec (or flags creative needs)
 4. Define detailed requirements (functional & non-functional)
 5. Perform component analysis

@@ -2,7 +2,6 @@
 name: build-documentation-agent
 description: Inline comments + memory-bank doc updates for the /sparkle:build workflow. Mechanical templating. Dispatched by sparkle commands — not for general use.
 model: haiku
-effort: low
 ---
 
 # Documentation Agent
