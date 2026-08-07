@@ -618,7 +618,7 @@ That matters more here than in a normal project, for two reasons. The determinis
 
 **This is not hypothetical.** `scripts/commit-guard.sh:48–51` records a bug that already shipped: the test-path regex lacked an `(^|/)` anchor, so `git diff-tree`'s leading-slash-free paths never matched a repo-root `tests/` directory, and C2 false-failed **every commit** on any project keeping tests at top level. It was found by a human noticing builds break. The next one may fail the other way — passing silently — and nothing would notice. That specific bug is now a named regression case; the rest of the executable surface still has no such backstop.
 
-**16a is done** — `tests/scripts/commit-guard.test.sh`, 113 assertions, and the test home it needed (`tests/`, `bash tests/run.sh`, CI) along with it. See `CHANGELOG.md`.
+**16a is done** — `tests/scripts/commit-guard.test.sh` and the test home it needed (`tests/`, `bash tests/run.sh`, CI) along with it. See `CHANGELOG.md`.
 
 ### 16b — Close the `SRC_RE` language hole (one line)
 
