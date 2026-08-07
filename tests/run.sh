@@ -12,6 +12,10 @@ set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 FILTER="${1:-}"
 
+# Overridable so the runner's own tests can point it at a fixture tree. Not
+# for general use — CI and humans both take the default.
+TESTS_DIR="${SPARKLE_TESTS_DIR:-$ROOT/tests}"
+
 export GUARD="$ROOT/scripts/commit-guard.sh"
 export ASSERT="$ROOT/tests/lib/assert.sh"
 
@@ -31,24 +35,41 @@ while IFS= read -r f; do
   printf '%s\n' "$rel"
   files_run=$((files_run + 1))
 
-  RESULT_FILE="$results" bash "$f"
+  # </dev/null: the child must not inherit this loop's stdin, or a test that
+  # reads stdin swallows the remaining file list and those files never run.
+  RESULT_FILE="$results" bash "$f" </dev/null
   status=$?
 
+  aborted=""
   if [ -s "$results" ]; then
-    read -r p n < "$results"
+    read -r p n rc < "$results"
     total_pass=$((total_pass + p))
     total_fail=$((total_fail + n))
     : > "$results"
+
+    # A file must run at least one assertion and reach its end. bash executes
+    # scripts incrementally, so a file that sources the helpers and THEN hits a
+    # syntax error still fires the EXIT trap and reports clean counts — which
+    # is how a crashed file used to pass as an empty one.
+    if [ "${rc:-0}" -ne 0 ]; then
+      aborted="file aborted mid-run (exit $rc) after $p assertion(s)"
+    elif [ "$p" -eq 0 ] && [ "$n" -eq 0 ]; then
+      aborted="file ran no assertions at all"
+    fi
   else
-    # The file died before its EXIT trap could report — a crash, not a failed
-    # assertion. Count it as one failure so it cannot pass silently.
-    printf '  FAIL  <file exited %s without reporting>\n' "$status"
+    # Died before the trap could report — killed, or failed to source.
+    aborted="file exited $status without reporting"
+  fi
+
+  if [ -n "$aborted" ]; then
+    printf '  FAIL  <%s>\n' "$aborted"
     total_fail=$((total_fail + 1))
+    status=1
   fi
 
   [ "$status" -ne 0 ] && failed_files="$failed_files $rel"
 done <<EOF
-$(find "$ROOT/tests" -name '*.test.sh' -type f | sort)
+$(find "$TESTS_DIR" -name '*.test.sh' -type f | sort)
 EOF
 
 echo

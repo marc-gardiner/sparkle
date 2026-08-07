@@ -303,6 +303,35 @@ not_prod "src/schema.sql"
 not_prod "src/Legacy.PY"
 not_prod "src/Legacy.TS"
 
+# KNOWN GAP — ROADMAP 16e, and the widest fail-open hole in the guard.
+# `core.quotePath` defaults to true, so git renders any non-ASCII path as a
+# C-quoted string WITH literal surrounding double quotes:
+#     "src/caf\303\251.py"
+# SRC_RE anchors on \.(py|…)$ and the string now ends in a quote character, so
+# it never matches: prod=0, and a commit of untested production code passes.
+# Silent, and it hits any codebase with accented or CJK filenames. The fix is
+# one flag — `git -C "$WT" -c core.quotePath=false diff-tree …`.
+t "SRC_RE: KNOWN GAP — a non-ASCII production path is not counted at all"
+  repo=$(mk_repo)
+  commit_files "$repo" "src/café.py"
+  run_guard "$repo"
+  expect_exit 0
+  expect_out "prod=0 test=0"
+
+# The same quoting breaks TEST_RE in the other direction, and this is the more
+# damaging half: the leading quote character sits where (^|/) expects the start
+# of the string, so a repo-root tests/ path with a non-ASCII segment matches
+# neither TEST_RE nor SRC_RE. It counts as nothing, and a commit that genuinely
+# has tests false-fails C2 — the anchor bug of :48-51 all over again, reached
+# by a different route. Fails closed here, open above; one flag fixes both.
+t "TEST_RE: KNOWN GAP — a non-ASCII test path counts as nothing, false-failing C2"
+  repo=$(mk_repo)
+  commit_files "$repo" "tests/café/test_a.py" src/prod.py
+  run_guard "$repo"
+  expect_exit 1
+  expect_out "prod=1 test=0"
+  expect_out "C2 TDD-invariant"
+
 t "SRC_RE: a production filename containing a space is still counted"
   repo=$(mk_repo)
   commit_files "$repo" "src/my file.py"

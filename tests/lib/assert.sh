@@ -24,11 +24,16 @@ _current="(unnamed)"
 TEST_TMP=$(mktemp -d "${TMPDIR:-/tmp}/sparkle-tests.XXXXXX")
 
 _finish() {
+  # FIRST statement: the status the file was dying with. bash executes a script
+  # incrementally, so a syntax error halfway down still runs this trap — and
+  # without this, a file that blew up after 3 of 50 cases reported "3 passed,
+  # 0 failed" and the run went green. A crash must not look like a clean file.
+  local rc=$?
   rm -rf "$TEST_TMP"
   # The runner reads counts from here; stdout is for humans.
-  [ -n "${RESULT_FILE:-}" ] && printf '%s %s\n' "$_pass" "$_fail" > "$RESULT_FILE"
+  [ -n "${RESULT_FILE:-}" ] && printf '%s %s %s\n' "$_pass" "$_fail" "$rc" > "$RESULT_FILE"
   [ "$_fail" -gt 0 ] && exit 1
-  exit 0
+  exit "$rc"
 }
 trap _finish EXIT
 
