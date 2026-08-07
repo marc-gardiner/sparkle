@@ -116,4 +116,6 @@ Do not return the whole section text — the orchestrator reads the draft for th
    flagged with that fact; reversibility is part of the disposition note.
 6. **Degrade gracefully** — missing synthesis surface, framing brief, or the `first-principles`
    skill annotates the audit, never aborts it.
-7. **Model fallback:** opus is preferred; fall back to sonnet if opus is unavailable.
+7. **Never run on a substitute model.** If the model this agent is defined for is unavailable,
+   stop and report it. Unlike a missing input — which annotates the audit — a weaker model
+   silently lowers what the audit catches, leaving no trace that anything was missed.
