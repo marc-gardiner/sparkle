@@ -1,0 +1,166 @@
+# shellcheck shell=bash
+# Assertions and git fixtures for the Sparkle test suite.
+#
+# Sourced by every tests/**/*.test.sh. Deliberately dependency-free: bash and
+# git only, so the suite runs on a clean checkout with nothing installed.
+#
+# Shape of a test:
+#
+#   t "C2: a production file with no test file fails"
+#     repo=$(mk_repo)
+#     commit_files "$repo" src/a.py
+#     run_guard "$repo"
+#     expect_exit 1
+#     expect_out "C2 TDD-invariant"
+#
+# t() names the case; expect_* record a pass or a failure against that name.
+
+_pass=0
+_fail=0
+_current="(unnamed)"
+
+# Per-run scratch root. mk_repo carves fixtures out of this so cleanup is one
+# rm -rf — mk_repo runs in a $(...) subshell and cannot append to a parent list.
+TEST_TMP=$(mktemp -d "${TMPDIR:-/tmp}/sparkle-tests.XXXXXX")
+
+_finish() {
+  # FIRST statement: the status the file was dying with. bash executes a script
+  # incrementally, so a syntax error halfway down still runs this trap — and
+  # without this, a file that blew up after 3 of 50 cases reported "3 passed,
+  # 0 failed" and the run went green. A crash must not look like a clean file.
+  local rc=$?
+  rm -rf "$TEST_TMP"
+  # The runner reads counts from here; stdout is for humans.
+  [ -n "${RESULT_FILE:-}" ] && printf '%s %s %s\n' "$_pass" "$_fail" "$rc" > "$RESULT_FILE"
+  [ "$_fail" -gt 0 ] && exit 1
+  exit "$rc"
+}
+trap _finish EXIT
+
+# --- assertions ------------------------------------------------------------
+
+t() { _current="$1"; }
+
+_ok() {
+  _pass=$((_pass + 1))
+  printf '  ok    %s\n' "$_current"
+}
+
+_no() {
+  _fail=$((_fail + 1))
+  printf '  FAIL  %s\n' "$_current"
+  printf '        %s\n' "$1"
+}
+
+expect_exit() {
+  if [ "$STATUS" = "$1" ]; then
+    _ok
+  else
+    _no "expected exit $1, got $STATUS"
+    printf '        --- output ---\n%s\n' "$OUTPUT" | sed 's/^/        /'
+  fi
+}
+
+# Substring, not regex — the strings under test contain regex metacharacters.
+expect_out() {
+  case "$OUTPUT" in
+    *"$1"*) _ok ;;
+    *) _no "expected output to contain: $1"
+       printf '        --- output ---\n%s\n' "$OUTPUT" | sed 's/^/        /' ;;
+  esac
+}
+
+expect_no_out() {
+  case "$OUTPUT" in
+    *"$1"*) _no "expected output NOT to contain: $1"
+            printf '        --- output ---\n%s\n' "$OUTPUT" | sed 's/^/        /' ;;
+    *) _ok ;;
+  esac
+}
+
+# --- fixtures --------------------------------------------------------------
+
+# A throwaway git repo with one baseline commit already in it.
+#
+# The baseline is load-bearing, not tidiness: `git diff-tree` reports NO files
+# for a root commit (it has no parent to diff against), so a fixture that puts
+# the files under test in the first commit measures nothing. Every fixture
+# therefore commits on top of a baseline — which is also what a real phase
+# commit is.
+mk_repo() {
+  local d
+  d=$(mktemp -d "$TEST_TMP/repo.XXXXXX")
+  _init_repo "$d"
+  : > "$d/.baseline"
+  git -C "$d" add -A
+  git -C "$d" commit -qm "baseline"
+  printf '%s' "$d"
+}
+
+# A repo with NO commits at all, for the root-commit cases.
+mk_empty_repo() {
+  local d
+  d=$(mktemp -d "$TEST_TMP/repo.XXXXXX")
+  _init_repo "$d"
+  printf '%s' "$d"
+}
+
+# A baselined repo whose PATH contains a space — the common Windows case
+# ("C:\Users\me\My Documents\..."), where an unquoted "$WT" would split.
+mk_repo_spacey() {
+  local d
+  d=$(mktemp -d "$TEST_TMP/repo with space.XXXXXX")
+  _init_repo "$d"
+  : > "$d/.baseline"
+  git -C "$d" add -A
+  git -C "$d" commit -qm "baseline"
+  printf '%s' "$d"
+}
+
+_init_repo() {
+  git -C "$1" init -q
+  git -C "$1" config user.email "test@example.invalid"
+  git -C "$1" config user.name "Sparkle Test"
+  git -C "$1" config commit.gpgsign false
+  # Fixtures assert on paths and exit codes, never on file content, so line
+  # endings are irrelevant — and on Windows the autocrlf warnings would drown
+  # the test output.
+  git -C "$1" config core.autocrlf false
+}
+
+# commit_files <repo> <path>... — writes each path and commits them together.
+commit_files() {
+  local repo="$1"; shift
+  local p
+  for p in "$@"; do
+    mkdir -p "$repo/$(dirname "$p")"
+    printf 'content\n' > "$repo/$p"
+  done
+  git -C "$repo" add -A
+  git -C "$repo" commit -qm "phase commit"
+}
+
+# write_file <repo> <path> [content] — writes without committing (for C1).
+write_file() {
+  local repo="$1" p="$2" content="${3:-changed}"
+  mkdir -p "$repo/$(dirname "$p")"
+  printf '%s\n' "$content" > "$repo/$p"
+}
+
+# run_cmd <cmd> <args>... — sets STATUS and OUTPUT (stdout+stderr merged).
+run_cmd() {
+  OUTPUT=$("$@" 2>&1)
+  STATUS=$?
+}
+
+# run_guard <args>... — sets STATUS and OUTPUT (stdout+stderr merged).
+#
+# Invoked via `bash` deliberately, because that is how production calls it:
+# `bash ${CLAUDE_PLUGIN_ROOT}/scripts/commit-guard.sh ...` (build-orchestrator-agent.md
+# Step 11), and every hook in hooks/hooks.json uses the same form. No script in this repo
+# carries an exec bit. Calling "$GUARD" directly instead tests an invocation path nobody
+# uses, and exits 126 on any filesystem that enforces the mode — which is green on
+# Windows and red on every Linux runner.
+run_guard() {
+  run_cmd bash "$GUARD" "$@"
+}
