@@ -221,7 +221,7 @@ For each phase until the build-orchestrator reports `BUILD_COMPLETE`:
 ### 3.1 Build the phase — dispatch the SAME engine /sparkle:build uses
 
 ```
-- subagent_type: "sparkle:build-orchestrator-agent"   # model=sonnet, effort=low per its definition
+- subagent_type: "sparkle:build-orchestrator-agent"   # model=sonnet, effort=medium per its definition
 - run_in_background: false      # synchronous — blocks; its Return Contract is the tool result (subagent-dispatch.md)
 - description: "Auto-build phase for <slug>"
 - prompt: |

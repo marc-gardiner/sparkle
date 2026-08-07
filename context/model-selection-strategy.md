@@ -46,7 +46,7 @@ This document defines which Claude models should be used for different commands 
 | Sub-Agent | Model | Routing |
 |-----------|-------|---------|
 | **Build Orchestrator** (runs Steps 0.5–11 for one phase) | **Sonnet** (effort **medium**) | The whole phase pipeline runs inside `sparkle:build-orchestrator-agent` so orchestration is Sonnet **regardless of the session model**; it dispatches the agents below. Medium effort (not low) so it reliably enforces the gates + drives full coverage; deep reasoning still stays in the dispatched agents. |
-| **Integration Verifier** (Step 7 run-and-report) | **Haiku** (effort low) | `sparkle:build-verifier-agent` runs full suite + build + lint off the orchestrator loop, returns a structured verdict (the orchestrator owns the gate decision). |
+| **Integration Verifier** (Step 7 run-and-report) | **Haiku** (no `effort`) | `sparkle:build-verifier-agent` runs full suite + build + lint off the orchestrator loop, returns a structured verdict (the orchestrator owns the gate decision). |
 | **Commit Guard** (Step 11 integrity check) | **none — deterministic script** | `${CLAUDE_PLUGIN_ROOT}/scripts/commit-guard.sh` runs the git filename checks (clean-tree, TDD-invariant, reported-present) and **exits 0/1**. The orchestrator runs it and obeys the exit code — there is no LLM in the pass/fail decision, because a model (even a dedicated guard agent) was observed to rubber-stamp the hard invariant (`prod=6 test=0 → PASS`). Hard gates are code, not judgments. |
 | **TDD Agent** (tests + code) | **Sonnet** | Opus if Code Reviewer flags complex refactoring |
 | **Batch Test Agent** (run + fix) | **Sonnet** | Pre-generation routing → Opus on hard failures (see below) |
@@ -185,8 +185,8 @@ capability reduction, fine for mechanical work, risky for hard reasoning):
 
 | Agent | Model | `effort` | Why |
 |-------|-------|----------|-----|
-| build-git-setup-agent | haiku | **low** | mechanical bash; no reasoning |
-| build-documentation-agent | haiku | **low** | structured templating |
+| build-git-setup-agent | haiku | **n/a** | mechanical bash; no reasoning. Haiku does not accept `effort` — see the note below the table. |
+| build-documentation-agent | haiku | **n/a** | structured templating. Haiku does not accept `effort`. |
 | build-tdd-agent | sonnet | **medium** | agentic coding default |
 | build-batch-test-agent | sonnet→opus* | **medium** | run+fix debugging loop |
 | build-code-reviewer-agent | sonnet | **medium** | judgment, but bounded by criteria |
@@ -202,6 +202,19 @@ capability reduction, fine for mechanical work, risky for hard reasoning):
 \* The batch agent's **model** is overridden to Opus per-dispatch for predictably-hard
 batches (pre-generation routing); `effort` is fixed at the frontmatter value (medium)
 because it cannot be overridden per-dispatch.
+
+**Haiku takes no `effort`.** The parameter is rejected on Haiku 4.5 — the only Haiku in
+the current lineup — so a Haiku agent runs at the model's own default and the tier *is*
+the cost control. The three Haiku agents carried `effort: low` for a while; the line was
+inert at best, and it is gone. Do not add it back: for a Haiku agent, "make it cheaper"
+means shortening the prompt, not lowering a knob that does not exist.
+
+**Thirteen agents cannot carry an effort setting at all.** The C4 and UAT agents
+(`agents/c4-*.md`, `agents/uat-*.md`) have **no frontmatter** and are dispatched as
+`subagent_type: "general-purpose"` with their methodology read from disk, so their
+definition file is never used as an agent definition — `model` comes from the dispatch
+site and `effort` has nowhere to live. Registering them (ROADMAP Phase 1) is the
+prerequisite for routing them at all; until then they run at the session default.
 
 `effort` is the mechanical half of output reduction; the prompt-content half is
 `${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md` (lever 3) — terse mechanical

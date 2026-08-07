@@ -559,7 +559,7 @@ spawned.)
 
 **Task tool call:**
 ```
-- subagent_type: "sparkle:build-git-setup-agent"  # methodology = system prompt (cached); effort=low per its definition
+- subagent_type: "sparkle:build-git-setup-agent"  # methodology = system prompt (cached); model=haiku, no effort (Haiku takes none)
 - model: "haiku"
 - run_in_background: false      # synchronous — blocks; consume the returned JSON (subagent-dispatch.md)
 - description: "Git setup for <slug> phase [N]"
