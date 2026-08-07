@@ -5,9 +5,9 @@ A Claude Code plugin implementing an agentic build workflow with structured task
 ## Overview
 
 This plugin provides a complete development workflow system for Claude Code with:
-- **19 slash commands** for task lifecycle management (one `/sparkle:go` entrypoint, one `/sparkle:brainstorm` conversational entrypoint, one `/sparkle:auto-build` autonomous build entrypoint + explicit aliases)
+- **Slash commands** for task lifecycle management (one `/sparkle:go` entrypoint, one `/sparkle:brainstorm` conversational entrypoint, one `/sparkle:auto-build` autonomous build entrypoint + explicit aliases)
 - **Complexity-driven routing** (Levels 1-4) to match workflow to task scope
-- **Sub-agent delegation** (40 specialized agents) to prevent context window overflow
+- **Sub-agent delegation** to specialized agents, to prevent context window overflow
 - **TDD enforcement** with batched test execution
 - **Progressive context loading** to minimize token usage
 - **Interruption recovery** for crash-resilient workflows
@@ -54,9 +54,9 @@ After installation, run `/sparkle:init` to initialize the Memory Bank in your pr
 sparkle/
 ├── .claude-plugin/
 │   └── plugin.json         # Plugin manifest
-├── commands/               # 19 slash commands
+├── commands/               # slash commands
 │   ├── archive.md         # Task archiving + PR creation
-│   ├── auto-build.md      # Autonomous multi-phase build (Sonnet-orchestrated)
+│   ├── auto-build.md      # Autonomous multi-phase build (sub-agent orchestrated)
 │   ├── brainstorm.md      # Conversational front-end (roadmap+plan+creative)
 │   ├── build.md           # TDD implementation
 │   ├── c4.md              # C4 architecture documentation
@@ -74,15 +74,15 @@ sparkle/
 │   ├── uat.md             # Browser-based user acceptance testing
 │   ├── ux-ingest.md       # UX pattern scaffolding
 │   └── verify.md          # Code verification
-├── agents/                 # Sub-agent methodologies (40 agents)
-│   ├── build-orchestrator-agent.md   # Sonnet — runs one /sparkle:build phase pipeline as a sub-agent
+├── agents/                 # Sub-agent methodologies
+│   ├── build-orchestrator-agent.md   # runs one /sparkle:build phase pipeline as a sub-agent
 │   ├── build-git-setup-agent.md
 │   ├── build-tdd-agent.md            # fused test-writer + coding (RED→GREEN)
 │   ├── build-batch-test-agent.md     # runs + fixes a batch in one warm context
-│   ├── build-verifier-agent.md       # Haiku — Step 7 integration verify (test/build/lint)
+│   ├── build-verifier-agent.md       # Step 7 integration verify (test/build/lint)
 │   ├── build-code-reviewer-agent.md
 │   ├── build-documentation-agent.md
-│   ├── auto-build-orchestrator-agent.md    # Sonnet — drives all phases; dispatches build-orchestrator per phase
+│   ├── auto-build-orchestrator-agent.md    # drives all phases; dispatches build-orchestrator per phase
 │   ├── auto-build-phase-reviewer-agent.md  # thin per-phase spec-compliance gate (auto-build)
 │   ├── auto-build-final-reviewer-agent.md  # deep cross-phase whole-branch review (auto-build)
 │   ├── c4-annotator-agent.md
@@ -174,7 +174,7 @@ sparkle/
 |---------|---------|------------|
 | `/sparkle:go` | Entrypoint — infers next action; `status`, `continue`, `cd`, `cleanup` | All levels |
 | `/sparkle:brainstorm` | Brainstorm an idea into a build-ready task (conversational) | All levels |
-| `/sparkle:auto-build` | Autonomously build all remaining phases (Sonnet-orchestrated) | All levels |
+| `/sparkle:auto-build` | Autonomously build all remaining phases (sub-agent orchestrated) | All levels |
 | `/sparkle:init` | Initialize Memory Bank for a project | - |
 | `/sparkle:task` | Quick task execution | Level 1 only |
 | `/sparkle:roadmap` | Manage features and versions | All levels |
@@ -201,34 +201,34 @@ sparkle/
 The plugin spawns specialized sub-agents for complex work:
 
 ### Build Agents
-- **Build Orchestrator** (Sonnet) - Runs one `/sparkle:build` phase pipeline (Steps 0.5–11) as a sub-agent, dispatching the workers below; supports a Remediation Mode for the auto-build fix loop
-- **Git Setup** (Haiku) - Worktree management
-- **TDD Agent** (Sonnet) - Writes tests (RED) then implements (GREEN) in one warm context
-- **Batch Test Agent** (Sonnet -> Opus) - Runs affected tests and fixes failures per batch in one context; observation masking + pre-generation routing
-- **Verifier** (Haiku) - Step 7 integration verification (full test suite + build + lint), returns a structured verdict
-- **Code Reviewer** (Sonnet) - Quality gate
-- **Documentation** (Haiku) - Memory Bank updates
+- **Build Orchestrator** - Runs one `/sparkle:build` phase pipeline (Steps 0.5–11) as a sub-agent, dispatching the workers below; supports a Remediation Mode for the auto-build fix loop
+- **Git Setup** - Worktree management
+- **TDD Agent** - Writes tests (RED) then implements (GREEN) in one warm context
+- **Batch Test Agent** - Runs affected tests and fixes failures per batch in one context; observation masking + pre-generation routing
+- **Verifier** - Step 7 integration verification (full test suite + build + lint), returns a structured verdict
+- **Code Reviewer** - Quality gate
+- **Documentation** - Memory Bank updates
 
 ### Auto-Build Agents (autonomous multi-phase)
-- **Auto-Build Orchestrator** (Sonnet) - Drives all remaining phases; dispatches a fresh Build Orchestrator per phase, gates each with the phase reviewer, and aggregates the deviation ledger
-- **Phase Reviewer** (Sonnet) - Thin per-phase spec-compliance gate (proceed/halt + deviation capture)
-- **Final Reviewer** (Opus) - Single deep cross-phase whole-branch review at end of run
+- **Auto-Build Orchestrator** - Drives all remaining phases; dispatches a fresh Build Orchestrator per phase, gates each with the phase reviewer, and aggregates the deviation ledger
+- **Phase Reviewer** - Thin per-phase spec-compliance gate (proceed/halt + deviation capture)
+- **Final Reviewer** - Single deep cross-phase whole-branch review at end of run
 
 ### Creative Agents
-- **Architecture Design** (Opus) - System design
-- **User Journey Design** (Opus) - End-to-end user experience
-- **UI/UX Design** (Sonnet) - Design exploration
-- **Algorithm Design** (Opus) - Algorithmic thinking
+- **Architecture Design** - System design
+- **User Journey Design** - End-to-end user experience
+- **UI/UX Design** - Design exploration
+- **Algorithm Design** - Algorithmic thinking
 
 ### Spike Agents
-- **Spike Framing Agent** (Sonnet) - Classifies ambiguity and selects research lanes before fan-out
-- **Research Lane Agents** (Sonnet) - Academic, OSS/production, practitioner discourse, official docs, and codebase evidence gathering
-- **Spike Synthesis Agent** (Opus) - Assigns ADOPT / BORROW / TRAP / DEFER verdicts and builds the decision surface
-- **Spike Adversarial / First-Principles Agents** (Opus) - Challenge high-stakes ADOPTs and audit assumptions
-- **Spike Planning Handoff Agent** (Haiku) - Produces concise `/sparkle:plan` handoff context
+- **Spike Framing Agent** - Classifies ambiguity and selects research lanes before fan-out
+- **Research Lane Agents** - Academic, OSS/production, practitioner discourse, official docs, and codebase evidence gathering
+- **Spike Synthesis Agent** - Assigns ADOPT / BORROW / TRAP / DEFER verdicts and builds the decision surface
+- **Spike Adversarial / First-Principles Agents** - Challenge high-stakes ADOPTs and audit assumptions
+- **Spike Planning Handoff Agent** - Produces concise `/sparkle:plan` handoff context
 
 ### Other Agents
-- **Reflection Agent** (Opus) - Task and ecosystem evaluation
+- **Reflection Agent** - Task and ecosystem evaluation
 
 ## Memory Bank Structure
 

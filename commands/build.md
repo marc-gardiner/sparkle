@@ -1,13 +1,13 @@
 ---
-description: TDD implementation workflow — orchestrated by a Sonnet sub-agent (one phase per invocation)
+description: TDD implementation workflow — orchestrated by a sub-agent (one phase per invocation)
 argument-hint: <slug> [--offline] [--fresh]
 ---
 
-# SPARKLE-BUILD Command — Code Implementation (Sonnet-orchestrated)
+# SPARKLE-BUILD Command — Code Implementation (sub-agent orchestrated)
 
-Implements ONE phase of a task via TDD with batched testing, then STOPS for human review. The phase pipeline (discovery, gates, Steps 0.5–11) runs inside the **`sparkle:build-orchestrator-agent`** (Sonnet, low effort) so the expensive main-loop model is not spent on mechanical orchestration. This command is a thin dispatcher that owns only the **human gate** between phases.
+Implements ONE phase of a task via TDD with batched testing, then STOPS for human review. The phase pipeline (discovery, gates, Steps 0.5–11) runs inside the **`sparkle:build-orchestrator-agent`** so the expensive main-loop model is not spent on mechanical orchestration. This command is a thin dispatcher that owns only the **human gate** between phases.
 
-> **Why this shape:** the orchestration is mechanical glue (dispatch → gate → commit). Running it in a Sonnet sub-agent with a fresh per-phase context cuts cost on two axes (Sonnet rate + no cross-phase context accumulation) without changing *what* runs — the gates, TDD RED→GREEN, code review, and integration verification all execute in full inside the agent and its sub-agents. See `docs/performance-optimization-2.0.md` Part 8.
+> **Why this shape:** the orchestration is mechanical glue (dispatch → gate → commit). Running it in a cheaper sub-agent tier with a fresh per-phase context cuts cost on two axes (lower rate + no cross-phase context accumulation) without changing *what* runs — the gates, TDD RED→GREEN, code review, and integration verification all execute in full inside the agent and its sub-agents. See `docs/performance-optimization-2.0.md` Part 8.
 
 ## Step 1: Context line (always first)
 Print the one-line context header per `${CLAUDE_PLUGIN_ROOT}/context/context-line.md`. Computing it must never block — on any error, print the short form `[<repo> · <branch>]` and continue.
@@ -15,11 +15,11 @@ Print the one-line context header per `${CLAUDE_PLUGIN_ROOT}/context/context-lin
 ## Step 2: Validate argument
 IF `$ARGUMENTS` is empty: STOP with `Usage: /sparkle:build <slug>`.
 
-## Step 3: Dispatch the build orchestrator (Sonnet)
+## Step 3: Dispatch the build orchestrator
 Spawn the orchestrator agent to build the **next incomplete phase**. Pass only the variable context — its methodology is its system prompt; do NOT restate the steps.
 
 ```
-- subagent_type: "sparkle:build-orchestrator-agent"   # model=sonnet, effort=low per its definition
+- subagent_type: "sparkle:build-orchestrator-agent"
 - run_in_background: false      # synchronous — blocks; its structured return is the tool result (context/subagent-dispatch.md)
 - description: "Build orchestration for <slug>"
 - prompt: |

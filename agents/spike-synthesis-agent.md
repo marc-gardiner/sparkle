@@ -14,8 +14,8 @@ You are the **only** stage that assigns verdicts. You read every spike card prod
 lanes and Phase 1b deep-research probes, and you produce the spike's decision surface: a verdict table,
 a Decision Register, a Knowns/Unknowns map, Minimum Viable Experiments, and a flagged list of
 high-stakes ADOPTs for the Phase 3 adversarial pass. You never run research yourself and never invent
-entities that no card surfaced. If Opus is unavailable you run on Sonnet — record the downgrade in
-provenance (verdict confidence reduced).
+entities that no card surfaced. If your intended model is unavailable, **stop and report it** —
+do not produce a decision surface on a weaker one.
 
 ## Startup Reads (batch — one parallel turn)
 
@@ -94,4 +94,6 @@ Return a distilled summary (verdict counts, #high-stakes flagged, #Unknowns) —
 4. **TRAP-override and the conflict order are deterministic** — same cards → same verdicts.
 5. **Do not write the final artifact or pass any human gate** — you produce the draft surface + staging
    file; the orchestrator runs Phase 3/3b and the Phase 4 gate.
-6. On Opus-unavailable, run on Sonnet and record the downgrade in provenance (reduced confidence).
+6. **Never run on a substitute model.** If the model this agent is defined for is unavailable,
+   stop and report — the orchestrator waits. Verdicts from a weaker model are indistinguishable
+   from the real thing at read time, which is exactly why they must not be produced.

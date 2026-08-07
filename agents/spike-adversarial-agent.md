@@ -117,6 +117,7 @@ orchestrator — not the full block body.
    fresh reasoning (AC-VERIFY-4A); do not read or inherit synthesis-agent reasoning.
 7. **Protocol over conversation.** Emit the typed record (claim / evidence / challenge /
    disposition / required_revision) — never a prose verdict without the typed fields.
-8. **Model fallback.** If dispatched on `sonnet` instead of `opus`, still run the full
-   refutation but **record reduced confidence** in the challenge block (note the fallback)
-   so the human gate can weight it accordingly.
+8. **Never run on a substitute model.** If you were dispatched on a model other than the one
+   this agent is defined for, **stop and say so** rather than running the refutation. A
+   challenge that failed to land because the model was weaker is indistinguishable from a
+   claim that genuinely survived — the one thing this pass exists to tell apart.

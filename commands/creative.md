@@ -49,16 +49,16 @@ proceeding.`
 ```
 /sparkle:creative <slug> (Orchestrator)
     │
-    ├── Task Agent: User Journey Design (Opus)
+    ├── Task Agent: User Journey Design
     │   └── Writes: memory-bank/creative/<slug>-*-user-journey.md
     │
-    ├── Task Agent: Architecture Design (Opus)
+    ├── Task Agent: Architecture Design
     │   └── Writes: memory-bank/creative/<slug>-*-architecture.md
     │
-    ├── Task Agent: UI/UX Design (Sonnet)
+    ├── Task Agent: UI/UX Design
     │   └── Writes: memory-bank/creative/<slug>-*-uiux.md
     │
-    └── Task Agent: Algorithm Design (Opus)
+    └── Task Agent: Algorithm Design
         └── Writes: memory-bank/creative/<slug>-*-algorithm.md
 ```
 
@@ -330,7 +330,7 @@ turn. Do NOT background them and rejoin, do NOT poll output files, do NOT hold a
 
 ```
 Task tool call:
-- subagent_type: "sparkle:creative-user-journey-agent"  # methodology = system prompt (cached); effort=high per its definition
+- subagent_type: "sparkle:creative-user-journey-agent"  # methodology = system prompt (cached)
 - model: "opus"
 - run_in_background: false      # synchronous — blocks; consume the returned design doc (subagent-dispatch.md)
 - description: "User journey design for [feature]"
@@ -343,7 +343,7 @@ Task tool call:
 
 ```
 Task tool call:
-- subagent_type: "sparkle:creative-architecture-agent"  # methodology = system prompt (cached); effort=high per its definition
+- subagent_type: "sparkle:creative-architecture-agent"  # methodology = system prompt (cached)
 - model: "opus"
 - run_in_background: false      # synchronous — blocks; consume the returned design doc
 - description: "Architecture design for [component]"
@@ -354,7 +354,7 @@ Task tool call:
 
 ```
 Task tool call:
-- subagent_type: "sparkle:creative-uiux-agent"  # methodology = system prompt (cached); effort=medium per its definition
+- subagent_type: "sparkle:creative-uiux-agent"  # methodology = system prompt (cached)
 - model: "sonnet"
 - run_in_background: false      # synchronous — blocks; consume the returned design doc
 - description: "UI/UX design for [component]"
@@ -365,7 +365,7 @@ Task tool call:
 
 ```
 Task tool call:
-- subagent_type: "sparkle:creative-algorithm-agent"  # methodology = system prompt (cached); effort=high per its definition
+- subagent_type: "sparkle:creative-algorithm-agent"  # methodology = system prompt (cached)
 - model: "opus"
 - run_in_background: false      # synchronous — blocks; consume the returned design doc
 - description: "Algorithm design for [component]"
@@ -579,11 +579,11 @@ For most tasks, run all creative phases in parallel using multiple Task tool cal
    → Components: "Report Builder", "Report Dashboard"
 
 2. Spawn User Journey agent FIRST (or concurrently if independent):
-   → Task 1: User journey design for Report Generation (Opus)
+   → Task 1: User journey design for Report Generation
 
 3. Spawn remaining agents (foreground-concurrent — one message, each run_in_background:false):
-   → Task 2: Architecture design for Report Builder (Opus)
-   → Task 3: UI/UX design for Report Dashboard (Sonnet)
+   → Task 2: Architecture design for Report Builder
+   → Task 3: UI/UX design for Report Dashboard
 
 4. All dispatches return in that turn — read each design doc from its return (no polling)
 

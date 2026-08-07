@@ -33,20 +33,20 @@ short form `[<repo> · <branch>]` and continue.
     ├─ Step 1    Load all inputs (journey, uat-config, ux-patterns, etc.)
     ├─ Step 2    Bootstrap browser session (tabs_context_mcp, capability probe)
     │
-    ├─ Step 3    Dispatch walker agents (Sonnet) per section, grouped by persona
+    ├─ Step 3    Dispatch walker agents per section, grouped by persona
     │            ├─ happy:     serial walker
     │            ├─ mobile:    parallel walker (mobile viewport)
     │            ├─ negatives: one walker per negative path (parallel where same-persona)
     │            └─ errors:    one walker per error scenario (parallel where same-persona)
     │
-    ├─ Step 4    Spawn Synthesizer agent (Sonnet) — strips walker reasoning,
+    ├─ Step 4    Spawn Synthesizer agent — strips walker reasoning,
     │            applies evidence gate, dedupes, severity rubric, ux conformance
     │
     ├─ Step 5    Decision gate
     │            ├─ Required > 0 → STOP, direct user to /sparkle:build
     │            └─ Required == 0 → proceed to Step 6
     │
-    ├─ Step 6    Spawn E2E Spec Writer agent (Haiku) — framework-agnostic spec
+    ├─ Step 6    Spawn E2E Spec Writer agent — framework-agnostic spec
     ├─ Step 7    Git commit UAT artifacts
     └─ Step 8    Report completion (do NOT auto-invoke /sparkle:build)
 ```

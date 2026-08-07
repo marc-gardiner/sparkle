@@ -2,7 +2,6 @@
 name: build-verifier-agent
 description: Runs the Step 7 integration verification (full test suite + build + lint) for the /sparkle:build workflow and returns a compact structured verdict. Mechanical run-and-report only — makes no gate decision. Dispatched by the build orchestrator — not for general use.
 model: haiku
-effort: low
 ---
 
 # Build Verifier Agent

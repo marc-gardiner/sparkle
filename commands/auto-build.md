@@ -1,22 +1,22 @@
 ---
-description: Autonomously build all remaining phases of a planned Sparkle task — orchestrated by a Sonnet sub-agent that dispatches a fresh build per phase
+description: Autonomously build all remaining phases of a planned Sparkle task — orchestrated by a sub-agent that dispatches a fresh build per phase
 argument-hint: <slug> [--offline] [--fresh]
 ---
 
-# SPARKLE-AUTO-BUILD Command — Autonomous Multi-Phase Build (Sonnet-orchestrated)
+# SPARKLE-AUTO-BUILD Command — Autonomous Multi-Phase Build (sub-agent orchestrated)
 
 Drives **all remaining** unchecked phases of a planned task to completion in one
 continuous run, proceeding automatically after a thin per-phase compliance review —
 the way superpowers' subagent-driven-development executes a plan without pausing
 between tasks. The whole run (discovery, gates, pre-flight scan, the phase loop, halt
-logic, deviation ledger) executes inside **`sparkle:auto-build-orchestrator-agent`**
-(Sonnet), which dispatches a **fresh `sparkle:build-orchestrator-agent` per phase** — the
+logic, deviation ledger) executes inside **`sparkle:auto-build-orchestrator-agent`**,
+which dispatches a **fresh `sparkle:build-orchestrator-agent` per phase** — the
 exact same engine `/sparkle:build` uses. This command is a thin dispatcher that owns only
 the **human gate** (the pre-flight clarification and any bubbled-up decision).
 
 > **Why this shape:** the orchestration is mechanical glue (loop → gate → proceed).
-> Running it in a Sonnet sub-agent, with each phase's build in its own fresh
-> sub-agent context, cuts cost (Sonnet rate + no cross-phase context accumulation)
+> Running it in a cheaper sub-agent tier, with each phase's build in its own fresh
+> sub-agent context, cuts cost (lower rate + no cross-phase context accumulation)
 > and keeps your main session clean — without changing *what* runs: TDD RED→GREEN,
 > code review, integration verification, and the compliance/whole-branch reviews all
 > execute in full inside the agents. Two orchestration tiers, max 3 sub-agent levels
@@ -34,12 +34,12 @@ and continue.
 ## Step 2: Validate argument
 IF `$ARGUMENTS` is empty: STOP with `Usage: /sparkle:auto-build <slug>`.
 
-## Step 3: Dispatch the auto-build orchestrator (Sonnet)
+## Step 3: Dispatch the auto-build orchestrator
 Spawn the orchestrator to drive every remaining phase. Pass only the variable context —
 its methodology is its system prompt; do NOT restate the loop, gates, or halt rules.
 
 ```
-- subagent_type: "sparkle:auto-build-orchestrator-agent"   # model=sonnet, effort=medium per its definition
+- subagent_type: "sparkle:auto-build-orchestrator-agent"
 - run_in_background: false      # synchronous — blocks; its structured return is the tool result (context/subagent-dispatch.md)
 - description: "Auto-build orchestration for <slug>"
 - prompt: |

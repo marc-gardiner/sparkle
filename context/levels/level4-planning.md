@@ -34,7 +34,7 @@ This is **MANDATORY** for Level 4 because architectural decisions must align wit
 ## Planning Workflow
 
 1. Review product brief for context (MANDATORY)
-2. **Spec Writer Agent (Opus)** generates comprehensive feature specification — deep analysis of productBrief, systemPatterns, techContext, codebase, and learned rules. Produces detailed invocation, success criteria, acceptance criteria, scope boundaries, and flags specific questions for creative exploration
+2. **Spec Writer Agent** generates comprehensive feature specification — deep analysis of productBrief, systemPatterns, techContext, codebase, and learned rules. Produces detailed invocation, success criteria, acceptance criteria, scope boundaries, and flags specific questions for creative exploration
 3. Human reviews and approves spec (creative exploration always required for L4)
 4. Comprehensive requirements analysis
 5. Business context documentation
