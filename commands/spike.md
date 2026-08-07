@@ -348,7 +348,10 @@ After Step 4 + Step 4b complete, record results in Execution State and CONTINUE 
 
 ## Step 5: Phase 2 — Synthesis  (build Phase 3 — IMPLEMENTED)
 
-Dispatch `sparkle:spike-synthesis-agent` (Opus → Sonnet if unavailable; warn + record the downgrade). It reads
+Dispatch `sparkle:spike-synthesis-agent`. If its model is unavailable, **STOP and tell the
+user** — do not dispatch it on a weaker one. Synthesis assigns the verdicts the whole
+spike is for, and a downgraded run returns verdicts that look identical and are not.
+Waiting is cheap; a silently weaker decision surface is not. It reads
 all lane cards + DRP staging cards + the framing brief + the shared contract, and writes the decision
 surface into the artifact draft: `## Verdict Table` (tokens ∈ {ADOPT,BORROW,TRAP,DEFER} only — AC-VERIFY-2;
 each rationale cites findings — AC-INTEGRATION-2), `## Knowns` / `## Unknowns → Path to Known`
@@ -449,7 +452,13 @@ Record `Spike Phase: 4 — complete` in Execution State. `/sparkle:spike` now ru
 | Phase | Default model | Override |
 |-------|---------------|----------|
 | 0 Framing, 1 Lenses | Sonnet | `projectConfig.md` § Research Spike |
-| 2 Synthesis, 3 Adversarial | Opus (→ Sonnet if unavailable, with a visible banner + provenance note) | same |
+| 2 Synthesis, 3 Adversarial | Opus | same |
+
+**There is no automatic downgrade.** If a phase's model is unavailable, STOP and tell the
+user; the spike resumes from its `## Execution State` when the model is back. Phases 2 and
+3 assign the verdicts and then try to refute them — a weaker model produces output in the
+same shape, so a downgrade is invisible at the point where it matters most. Only an
+explicit override in `projectConfig.md` changes a phase's model.
 
 ## Interruption Recovery
 
