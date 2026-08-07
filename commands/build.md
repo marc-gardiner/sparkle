@@ -19,7 +19,7 @@ IF `$ARGUMENTS` is empty: STOP with `Usage: /sparkle:build <slug>`.
 Spawn the orchestrator agent to build the **next incomplete phase**. Pass only the variable context — its methodology is its system prompt; do NOT restate the steps.
 
 ```
-- subagent_type: "sparkle:build-orchestrator-agent"   # model=sonnet, effort=low per its definition
+- subagent_type: "sparkle:build-orchestrator-agent"   # model=sonnet, effort=medium per its definition
 - run_in_background: false      # synchronous — blocks; its structured return is the tool result (context/subagent-dispatch.md)
 - description: "Build orchestration for <slug>"
 - prompt: |
