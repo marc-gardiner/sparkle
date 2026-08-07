@@ -37,10 +37,8 @@ Phases are grouped by theme; **this is the order to work in**. Rows are sorted b
 
 | Order | Do | Why here |
 |---:|---|---|
-| **0** | **Decide the test home** — where tests live, what runs them, what CI invokes | **Nothing else at order 0, and six items depend on it.** 16a, 17a, 18a's two validators, Phase 9's linter, 12a's glossary-lint, and 16c all need a test home, and 16c currently *owns* that decision at order 3 — after the work that needs it. This is the first test directory in the repo, so the choice sets the convention. Extracted from 16c so it stops being scheduled behind its own consumers. Half a day; unblocks everything Tier 0. |
-| 1 | **Phase 16a** — a test suite for `scripts/commit-guard.sh` | **Do this before 11a and 17a.** The only Tier 0 gate in the plugin has no tests, and has already shipped one regex bug that false-failed every commit with a top-level `tests/` dir. Adding checks to an unverified script builds on sand. |
 | 1 | **Phase 16b + 16d** — close the `SRC_RE` language hole; fix the stale usage string | One line each. The TDD invariant currently fails **open** on C#, PHP, Scala, Elixir, Dart, SQL, `.vue`, `.svelte`, and the usage message still advertises a flag deleted on purpose. Available today. |
-| 1 | **Phase 11a + 17a** — C4 characterization and C5 test-weakening checks in `commit-guard.sh` | Same file, same fixtures, same session — **batch them, after 16a.** C4 closes the sharpest verified hole (the fix loop cannot tell a diagnosed fix from a lucky one); C5 closes the cheaper attack on the invariant (C2 checks tests were *added*, nothing checks they were not *weakened*). |
+| 1 | **Phase 11a + 17a** — C4 characterization and C5 test-weakening checks in `commit-guard.sh` | Same file, same fixtures, same session — **batch them.** 16a's suite is in place, so both are now safe to write: extend `tests/scripts/commit-guard.test.sh`. C4 closes the sharpest verified hole (the fix loop cannot tell a diagnosed fix from a lucky one); C5 closes the cheaper attack on the invariant (C2 checks tests were *added*, nothing checks they were not *weakened*). |
 | 1 | **Phase 18a** (+ **13c item 1**) — workflow-graph schema, validators, derived `/sparkle:go`, first provenance entry | **Adoption is the blocker, and this is the phase that attacks it.** Deletes `go.md`'s hand-maintained routing table — whose own line 47 asks a human to keep it in lockstep with 19 command files. **13c item 1 rides here**, as `input: {class: human}` on a provenance entry rather than a standalone field. See `docs/workflow-graph-design.md`. |
 | 1 | **Phase 17b** — start the futures ledger | **The only item whose cost of delay is strictly monotonic.** Worthless the day you build it, load-bearing in three months; every task archived before it exists is a data point that cannot be recovered. Tier 0, no dependencies. |
 | 1 | **Phase 0.5** — internal contradictions | Five verified places where files disagree and an agent picks the wrong branch. Highest correctness-per-edit in the roadmap; four are single-block fixes. |
@@ -51,7 +49,7 @@ Phases are grouped by theme; **this is the order to work in**. Rows are sorted b
 | 2 | **Phase 17c** — promote reflection's dead-end debt section | The machinery already exists and points at the wrong section. Smallest edit in the new phases, and it is what makes 17b's ledger entries carry reasons rather than only numbers. |
 | 2 | **Phase 6b template cut** — `CLAUDE-template.md` 631 → ~80 lines | Ships into every consumer project and sits in context every turn. Mostly deletion of bloat, so it survives Phase 18's vocabulary change; if 18 is imminent, do the cut and leave the rewrite. |
 | 2 | **Phase 15** — drop the permission allow list, keep the deny list | ~590 lines of context removed, and the allow list is redundant under `auto` mode without ever having been a safety boundary. The `Bash(bash -c *)` deletion is worth doing on its own merits. |
-| 3 | **Phase 16c** — cover the other ~1,155 lines of shipped executable code | Ships into consumer projects via `/sparkle:init` and runs on their machines. Straightforward once order 0 has set the convention. |
+| 3 | **Phase 16c** — cover the other ~1,155 lines of shipped executable code | Ships into consumer projects via `/sparkle:init` and runs on their machines. Straightforward — the convention is set: `tests/`, `bash tests/run.sh`, see `tests/README.md`. Python goes in `tests/python/` under pytest. |
 | 3 | **Phase 13a / 14a** — rebuild or remove the benchmark harness | The only skill Sparkle ships points at scripts that don't exist. Phases 2, 4b, 6b's rule test, and 13d's subagent audit all rest on it. Purpose-derived spec in Phase 14a. |
 | 3 | **Phase 4a (reduced)** — lossless token work | Re-rank by size × frequency, scope section reads, delete 9,730 box glyphs. **The context-line preamble item is dropped — 18b does it.** Prefer box-art deletion in files Phase 18 is *not* about to restructure. |
 | 3 | **Phase 1** — register the 13 non-native agents | Cheap, independent, no blockers; removes a read round-trip that multiplies by directory count on C4 runs. |
@@ -74,7 +72,7 @@ Phases are grouped by theme; **this is the order to work in**. Rows are sorted b
 | 9 | **Phase 6 remainder** — worktree sparse-checkout, consumer provisioning | Larger, and worth doing once a real run has shown which parts bite. |
 | 10 | **Phase 8 seams 1, 3, 4** | Staged, each proven on real work before the next. Seam 1 supersedes the Phase 4 loading fix — measure in Phase 4, replace here. Seam 3 is subsumed by Phase 10's "Small" check. |
 
-**The dependencies, stated plainly:** **order 0 precedes every Tier 0 script in the roadmap**; 16a precedes 11a and 17a (both edit `commit-guard.sh`, and 16a is what makes editing it safe — land 11a and 17a together, same fixtures); 18a precedes 18b precedes 18c precedes 18d; **13c item 1 now rides 18a, so Phase 5 sits behind 18a** as well as behind 13a; nothing measurable happens before Phase 5 *and* Phase 13a; Phase 3's deletions want seam 2's gate first; Phases 10 and 12b need seam 1; **Phase 8's rule promotion is blocked on Phase 13b** — do not wire self-reported evidence to a validator.
+**The dependencies, stated plainly:** 11a and 17a both edit `commit-guard.sh` — land them together on 16a's fixtures; 18a precedes 18b precedes 18c precedes 18d; **13c item 1 now rides 18a, so Phase 5 sits behind 18a** as well as behind 13a; nothing measurable happens before Phase 5 *and* Phase 13a; Phase 3's deletions want seam 2's gate first; Phases 10 and 12b need seam 1; **Phase 8's rule promotion is blocked on Phase 13b** — do not wire self-reported evidence to a validator.
 
 **Rework risks, and how they are resolved** *(audited 2026-08-06)*:
 
@@ -87,7 +85,7 @@ Phases are grouped by theme; **this is the order to work in**. Rows are sorted b
 | **17e vs Phase 9** — both edit the taxonomy linter | 17e **rides Phase 9** |
 | **18a's `context:` field vs Phase 8 seam 1** — two context loaders | 18a's field is built as an **input to** seam 1, never a parallel mechanism |
 
-**What needs no integration at all:** order 0, Phases 9, 11a, 11b, 16a, 16b, 16d, 17b, and the reduced 4a. They are the honest way to test the determinism ladder — and to bank real token savings — before betting the architecture on it. *(16c needs order 0 first; 13c item 1 no longer qualifies, having moved into 18a.)*
+**What needs no integration at all:** Phases 9, 11a, 11b, 16b, 16c, 16d, 17b, and the reduced 4a. They are the honest way to test the determinism ladder — and to bank real token savings — before betting the architecture on it. *(13c item 1 no longer qualifies, having moved into 18a.)*
 
 **And one anti-dependency: 17b waits for nothing.** The ledger's value is a time series, so the correct move is to start recording before the rest of Phase 17 exists. Sequencing it after the analysis that consumes it gets the order exactly backwards.
 
@@ -606,23 +604,18 @@ Phase 6 listed permission pre-provisioning under *"Already aligned — don't red
 
 ## Phase 16 — The gates have no tests
 
-Added 2026-08-06 from a whole-repo futures pass. Every prior audit read Sparkle's **prompts**; this one read its **code**. The repo ships 1,245 lines of shell and Python and has **zero automated tests** — a test:source ratio of 0.0.
+Added 2026-08-06 from a whole-repo futures pass. Every prior audit read Sparkle's **prompts**; this one read its **code**. The repo shipped 1,245 lines of shell and Python with **zero automated tests** — a test:source ratio of 0.0. 16a has since covered the 91-line guard; **~1,155 lines remain uncovered** (16c).
 
 That matters more here than in a normal project, for two reasons. The determinism ladder at the top of this document rests on the claim that *"hard gates are code, not judgments"* — a script is trusted precisely **because** it is deterministic. But a script is only deterministically *correct* if something checks that it is. And `templates/` + `hooks/` get **copied into consumer projects** by `/sparkle:init` and run on other people's machines, so a defect here escapes the repo.
 
-**This is not hypothetical.** `scripts/commit-guard.sh:48–51` records a bug that already shipped: the test-path regex lacked an `(^|/)` anchor, so `git diff-tree`'s leading-slash-free paths never matched a repo-root `tests/` directory, and C2 false-failed **every commit** on any project keeping tests at top level. It was found by a human noticing builds break. The next one may fail the other way — passing silently — and nothing would notice.
+**This is not hypothetical.** `scripts/commit-guard.sh:48–51` records a bug that already shipped: the test-path regex lacked an `(^|/)` anchor, so `git diff-tree`'s leading-slash-free paths never matched a repo-root `tests/` directory, and C2 false-failed **every commit** on any project keeping tests at top level. It was found by a human noticing builds break. The next one may fail the other way — passing silently — and nothing would notice. That specific bug is now a named regression case; the rest of the executable surface still has no such backstop.
 
-### 16a — Test `scripts/commit-guard.sh` (Tier 0, no dependencies, do first)
-
-The 90-line script that stops every Sparkle build from committing production code without tests.
-
-- [ ] **Build a fixture-driven test suite** — construct throwaway git repos, commit known file sets, assert the exit code. C1 (clean tree), C2 (TDD invariant), C3 (`--expect` present), and usage/error paths are all pure functions of filenames and exit codes, so this needs no mocking and no model.
-- [ ] **Pin the two regexes with table-driven cases.** `TEST_RE` and `SRC_RE` (`:52–53`) *are* the gate; everything else is plumbing. Include the historical failure — a top-level `tests/unit/foo/test_bar.py` **must** count as a test file — as a named regression case, so the bug that already happened cannot happen twice.
-- [ ] **Assert the absence of an override.** `:32–34` records that an orchestrator was observed re-running with `--test-optional` to bypass a failing phase. A test that any unknown flag exits 2 keeps the no-waiver property from being quietly reintroduced by a future edit.
+**16a is done** — `tests/scripts/commit-guard.test.sh`, 113 assertions, and the test home it needed (`tests/`, `bash tests/run.sh`, CI) along with it. See `CHANGELOG.md`.
 
 ### 16b — Close the `SRC_RE` language hole (one line)
 
 - [ ] **Extend `SRC_RE` (`scripts/commit-guard.sh:53`) beyond its current 12 extensions.** `ts tsx js jsx mjs cjs py go rb java rs kt swift` omits C#, PHP, Scala, Elixir, Dart, SQL, `.vue`, and `.svelte`. A phase writing those files scores `prod=0`, so C2 returns **PASS on a commit containing no tests at all**. It fails *open* — the dangerous direction — and the build reports green. Today Sparkle has only been run against its own stack, so this is latent; the first .NET or Laravel consumer loses the TDD guarantee silently.
+- [ ] **`SRC_RE` is matched case-sensitively**, so `src/Legacy.PY` and `src/Legacy.TS` score `prod=0` and sail through. Rare when files are authored fresh, routine on a case-insensitive filesystem where a rename can change case without git noticing. Pinned as a `KNOWN GAP` case; fold into whichever fix lands below.
 - [ ] **Decide the default for unrecognized extensions.** Listing extensions forever loses to the long tail. Consider inverting: treat anything not matching a known non-source set (`.md`, `.json`, `.yml`, `.txt`, lockfiles) as production. Failing *closed* on an unknown extension is the posture the rest of the ladder takes.
 
 ### 16c — Cover the rest of the shipped executable surface
@@ -632,11 +625,25 @@ The 90-line script that stops every Sparkle build from committing production cod
 - [ ] **`templates/claude_transcript_to_md.py` (505 lines)** — parses a JSON transcript format Anthropic controls and can change without notice. Highest-value target after the guard: it is the largest, the most logic-dense, and the one with an external dependency that moves. Its slug-detection logic was already fixed once (see `CHANGELOG.md` Unreleased → Fixed).
 - [ ] **`templates/claude_telemetry.py` (191 lines)** — pairs with the Phase 6 OTEL work; test alongside it rather than separately.
 - [ ] **The shell surface (~459 lines)** — `tools/context-status-line/*.sh` (294), `templates/sparkle-probe.sh` (100), `hooks/auto-approve-plugin-reads.sh` (33), `templates/claude_hook_session_end.sh` (32). Smoke-level is enough: runs, exits 0, emits the expected shape. `sparkle-probe.sh` is the one worth more than smoke — `/sparkle:init` reads its output as fact.
-- [ ] **Decide where tests live and what runs them** — **promoted out of this phase to order 0** in the execution table, because six items across Phases 9, 12a, 16, 17, and 18 need a test home and this one owned the decision *behind* them. This is the first test directory in the repo, so the choice sets the convention, and it should also be what CI runs — untested code and unrun tests fail the same way.
+The test home is settled — `tests/`, `bash tests/run.sh`, `tests/README.md`. Python goes in `tests/python/` under pytest, invoked as a second step by the same runner.
 
 ### 16d — Fix the stale usage string (trivial, do with 16b)
 
 - [ ] **`scripts/commit-guard.sh:41` still advertises `--test-optional`** in its usage message — the exact flag deleted as a self-waiver, per the comment 7 lines above it. An agent that hits a usage error reads the message, retries with the flag, gets exit 2, and burns a recovery cycle on a flag removed on purpose.
+
+### 16e — Seven holes the 16a suite surfaced (do with 16b/16d)
+
+Every one is pinned in `tests/scripts/commit-guard.test.sh` as a `KNOWN GAP` or `CHARACTERIZATION` case, and each pin was mutation-checked: applying the fix turns the pinned case red, so none of them can be closed silently.
+
+Ordered by how live they are, not by how bad they look.
+
+- [ ] **Non-ASCII paths are counted as neither production nor test — the widest hole, and one flag fixes it.** `core.quotePath` defaults to true, so git renders any path with a non-ASCII byte as a C-quoted string *including literal surrounding double quotes*: `"src/caf\303\251.py"`. `SRC_RE` anchors on `…$` and the string now ends in a quote, so production code **fails open** (`prod=0` → PASS on a commit with no tests). `TEST_RE`'s `(^|/)` anchor meets the leading quote instead of the string start, so a repo-root `tests/` path with an accented segment **fails closed** — C2 false-fails a commit that genuinely has tests. That second half is the `:48–51` anchor bug reached by a different route, which is the argument for fixing it now rather than waiting to be told again. Fix: `git -C "$WT" -c core.quotePath=false diff-tree …`.
+- [ ] **A flag after `--expect` is swallowed, never rejected.** `--expect` takes the next argument unconditionally (`:35`), so `commit-guard.sh <wt> --expect --test-optional` sets `EXPECT=--test-optional`, skips C3 silently (no such file), and prints **`VERDICT: PASS`, exit 0**. C2 still fires when production files are present, so the gate is not actually waivable — but the property `:32–34` asks for is "any unknown flag exits 2", and that is false in this position. Reject a `-*` value inside the `--expect` branch.
+- [ ] **A merge commit reports no files and passes.** `git diff-tree` prints nothing for a merge without `-m`/`-c`, so a merge carrying any amount of untested production code scores `prod=0 test=0` → PASS. **The most live of these**, because Sparkle lands work through PR merges. The prior question is whether the guard should run against a merge at all — it is built for phase commits — but silently passing is the wrong answer either way.
+- [ ] **A CRLF `--expect` manifest false-fails every line.** C3 uses `grep -Fxq`, a whole-line match that includes the trailing `\r`. A manifest written on Windows blocks a phase whose files are all present. Same shape and blast radius as the anchor bug this suite exists for: correct code, one invisible character, gate fails closed. Strip `\r` when reading the manifest.
+- [ ] **A missing `--expect` file is skipped silently** (`:77`, `[ -f "$EXPECT" ]`). A caller that writes its manifest to the wrong path gets a PASS with C3 never having run — the check disappears rather than failing. Should exit 2, like any other unusable argument.
+- [ ] **A third positional silently replaces the ref.** The `*)` branch reassigns `REF` for every positional after the first, so a caller passing one argument too many checks a commit it never named, with no warning. Exit 2 on a third positional.
+- [ ] **Decide whether deleting production code should require a test file.** `--name-only` lists deletions exactly like additions, so removing dead code with no test change fails C2. Defensible — a deletion usually should touch tests — but it is undocumented, never decided, and blocks pure cleanup commits. Decide it, then either document or fix.
 
 ---
 
