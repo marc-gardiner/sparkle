@@ -56,7 +56,7 @@ Run the discovery sequence per `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` (syn
     ├─── Step 2: Load Complexity-Specific Context (Orchestrator)
     │    └── Read level-specific reflection rules
     │
-    ├─── Step 3: Reflection Agent (Sonnet)
+    ├─── Step 3: Reflection Agent
     │    └── Analyze implementation quality
     │    └── Evaluate Claude Code ecosystem
     │    └── Create reflection document (incl. Extractable Learnings section)
@@ -272,7 +272,7 @@ Based on complexity level from `tasks/<slug>.md`, load the appropriate reflectio
 
 **Task tool call** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
 ```
-- subagent_type: "sparkle:reflection-agent"  # methodology = system prompt (cached); effort=medium per its definition
+- subagent_type: "sparkle:reflection-agent"  # methodology = system prompt (cached)
 - model: "sonnet"
 - run_in_background: false      # blocks; the reflection result returns as the tool result — consume it directly
 - description: "Reflect on task <slug>"

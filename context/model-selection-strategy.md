@@ -18,7 +18,7 @@ This document defines which Claude models should be used for different commands 
 | `/sparkle:plan` | **Opus** | Complex planning requiring deep strategic thinking |
 | `/sparkle:creative` | **Sonnet** | Orchestration logic (delegates to sub-agents) |
 | `/sparkle:build` | **Sonnet** | Orchestration logic (delegates to sub-agents) |
-| `/sparkle:reflect` | **Sonnet** | Orchestration logic; spawns Reflection Agent (Sonnet) |
+| `/sparkle:reflect` | **Sonnet** | Orchestration logic; spawns the Reflection Agent |
 | `/sparkle:archive` | **Haiku** | Structured documentation following templates |
 | `/sparkle:verify` | **Haiku** | Running tests, linting, basic validation |
 | `/sparkle:roadmap` | **Sonnet** | Product planning and feature management |
@@ -31,29 +31,33 @@ This document defines which Claude models should be used for different commands 
 
 ### Creative Phase Sub-Agents
 
-| Sub-Agent | Model | Rationale |
-|-----------|-------|-----------|
-| **Architecture Design** | **Opus** | Complex system design requiring deep architectural thinking |
-| **UI/UX Design** | **Sonnet** | Design exploration but more structured than architecture |
-| **Algorithm Design** | **Opus** | Complex algorithmic thinking, performance analysis |
+These are registered agents; their tier is in their own frontmatter. The rationale:
 
-**Why different models:**
-- Architecture and algorithms involve high complexity, multiple trade-offs, and system-wide implications → Opus
-- UI/UX follows established patterns and frameworks, more structured → Sonnet
+| Sub-Agent | Rationale |
+|-----------|-----------|
+| **Architecture Design** | Complex system design requiring deep architectural thinking |
+| **UI/UX Design** | Design exploration but more structured than architecture |
+| **Algorithm Design** | Complex algorithmic thinking, performance analysis |
+
+**Why they differ:** architecture and algorithms involve high complexity, multiple
+trade-offs, and system-wide implications, so they take the strongest tier; UI/UX follows
+established patterns and frameworks and is more structured, so it sits a tier below.
 
 ### Build Phase Sub-Agents
 
-| Sub-Agent | Model | Routing |
-|-----------|-------|---------|
-| **Build Orchestrator** (runs Steps 0.5–11 for one phase) | **Sonnet** (effort **medium**) | The whole phase pipeline runs inside `sparkle:build-orchestrator-agent` so orchestration is Sonnet **regardless of the session model**; it dispatches the agents below. Medium effort (not low) so it reliably enforces the gates + drives full coverage; deep reasoning still stays in the dispatched agents. |
-| **Integration Verifier** (Step 7 run-and-report) | **Haiku** (no `effort`) | `sparkle:build-verifier-agent` runs full suite + build + lint off the orchestrator loop, returns a structured verdict (the orchestrator owns the gate decision). |
-| **Commit Guard** (Step 11 integrity check) | **none — deterministic script** | `${CLAUDE_PLUGIN_ROOT}/scripts/commit-guard.sh` runs the git filename checks (clean-tree, TDD-invariant, reported-present) and **exits 0/1**. The orchestrator runs it and obeys the exit code — there is no LLM in the pass/fail decision, because a model (even a dedicated guard agent) was observed to rubber-stamp the hard invariant (`prod=6 test=0 → PASS`). Hard gates are code, not judgments. |
-| **TDD Agent** (tests + code) | **Sonnet** | Opus if Code Reviewer flags complex refactoring |
-| **Batch Test Agent** (run + fix) | **Sonnet** | Pre-generation routing → Opus on hard failures (see below) |
-| **Code Reviewer** | **Sonnet** | - |
-| **Documentation Agent** | **Haiku** | - |
+Each agent's tier and `effort` live in its own frontmatter (`agents/*.md`) — that is the
+value, and this table deliberately does not repeat it. What follows is the *reasoning*
+for the assignment, which is what goes stale slowly.
 
-> **`/sparkle:build` is a thin dispatcher** (`commands/build.md`): it prints the context line, validates the slug, then dispatches the Build Orchestrator for ONE phase and owns the human gate on its return. The command therefore costs the session model only ~2 turns; the orchestration cost lands on Sonnet. (See `docs/performance-optimization-2.0.md` Part 8 — orchestrator cost ≈ turns × cached-prefix, so moving it to Sonnet + a fresh per-phase context attacks both rate and prefix.)
+| Sub-Agent | Routing |
+|-----------|---------|
+| **Build Orchestrator** (runs Steps 0.5–11 for one phase) | The whole phase pipeline runs inside `sparkle:build-orchestrator-agent`, so orchestration runs at that agent's own tier **regardless of the session model**; it dispatches the agents below. Its effort is set above the floor so it reliably enforces the gates + drives full coverage; deep reasoning still stays in the dispatched agents. |
+| **Integration Verifier** (Step 7 run-and-report) | `sparkle:build-verifier-agent` runs full suite + build + lint off the orchestrator loop, returns a structured verdict (the orchestrator owns the gate decision). Mechanical I/O, so the cheapest tier. |
+| **Commit Guard** (Step 11 integrity check) | **No model at all — a deterministic script.** `${CLAUDE_PLUGIN_ROOT}/scripts/commit-guard.sh` runs the git filename checks (clean-tree, TDD-invariant, reported-present) and **exits 0/1**. The orchestrator runs it and obeys the exit code — there is no LLM in the pass/fail decision, because a model (even a dedicated guard agent) was observed to rubber-stamp the hard invariant (`prod=6 test=0 → PASS`). Hard gates are code, not judgments. |
+| **TDD Agent** (tests + code) | Escalate a tier if the Code Reviewer flags complex refactoring. |
+| **Batch Test Agent** (run + fix) | Pre-generation routing, escalating on hard failures (see below). |
+
+> **`/sparkle:build` is a thin dispatcher** (`commands/build.md`): it prints the context line, validates the slug, then dispatches the Build Orchestrator for ONE phase and owns the human gate on its return. The command therefore costs the session model only ~2 turns; the orchestration cost lands on a cheaper tier. (See `docs/performance-optimization-2.0.md` Part 8 — orchestrator cost ≈ turns × cached-prefix, so moving it down a tier + a fresh per-phase context attacks both rate and prefix.)
 
 **Batch Test Agent — pre-generation routing (P2-1):**
 
@@ -77,22 +81,22 @@ starting cheap and waiting for failed iterations:
 |-----------|-------|-----------|
 | **UAT Walker** | **Sonnet** | Multi-turn judgment, in-line UX flagging, recovery from unexpected page state |
 | **UAT Synthesizer** | **Sonnet** | LLM-as-judge with rubric application, deduplication, conformance scoring |
-| **UAT E2E Spec Writer** | **Haiku** | Structured templating from already-vetted walker telemetry. Same shape as Documentation Agent — judgment work happened upstream. ~5x cost savings vs Sonnet with no quality loss |
+| **UAT E2E Spec Writer** | **Haiku** | Structured templating from already-vetted walker telemetry. Same shape as the Documentation Agent — judgment work happened upstream. ~5x cost savings with no quality loss |
 | **UAT UX Walker** (v1.8 stub) | **Sonnet** | Single-source live-walk for ux-patterns.md scaffold; reuses walker plumbing |
 
 **Why Haiku for the E2E spec writer:**
 - The Walker confirmed real selectors and waits; the Synthesizer vetted findings.
 - Spec writing is mechanical: render scenarios, build a selector registry, build a network-waits table, append framework hints.
-- No synthesis, no re-evaluation. Identical pattern to the existing Documentation Agent (also Haiku).
+- No synthesis, no re-evaluation. Identical pattern to the existing Documentation Agent.
 
 ### C4 Architecture Phase Sub-Agents
 
 | Sub-Agent | Model | Rationale |
 |-----------|-------|-----------|
-| **c4-code** | **Haiku** | Per-directory mechanical extraction of function/class signatures, file:line refs, dependencies. No synthesis, no judgment. ~5x cost savings vs Sonnet on the highest-volume agent in the workflow (one dispatch per source directory). Identical pattern to Documentation Agent and UAT E2E Spec Writer. |
+| **c4-code** | **Haiku** | Per-directory mechanical extraction of function/class signatures, file:line refs, dependencies. No synthesis, no judgment. ~5x cost savings on the highest-volume agent in the workflow (one dispatch per source directory). Identical pattern to Documentation Agent and UAT E2E Spec Writer. |
 | **c4-component** | **Sonnet** | Component-boundary identification requires judgment (domain vs technical vs ownership boundaries). Synthesizes per-directory code docs into logical components. Also synthesizes per-component Entity Lifecycles and Glossary (Bounded Context) sections (added in 1.8.3). |
 | **c4-entity-aggregator** | **Sonnet** | Synthesizes per-code-doc entity entries into a system-wide ERD rollup at `memory-bank/c4/c4-entities.md`. Requires judgment on domain-boundary grouping, cross-container reference reconciliation, and aggregate-root identification. Dispatched once per `/sparkle:c4` run (Step 5b.5) between component synthesis and per-container detail. (Added in 1.8.3.) |
-| **c4-glossary-aggregator** | **Haiku** | Clusters per-code-doc terms into a system-wide `memory-bank/c4/c4-glossary.md` with auto-canonicalization of high-confidence clusters, USER-MANAGED ambiguity blocks for medium-confidence ones, and carryover of prior decisions across runs. High-volume mechanical clustering — same Haiku economic pattern as c4-code and Documentation Agent. Dispatched once per `/sparkle:c4` run (Step 5b.7) after entity aggregation. (Added in 1.8.3.) |
+| **c4-glossary-aggregator** | **Haiku** | Clusters per-code-doc terms into a system-wide `memory-bank/c4/c4-glossary.md` with auto-canonicalization of high-confidence clusters, USER-MANAGED ambiguity blocks for medium-confidence ones, and carryover of prior decisions across runs. High-volume mechanical clustering — same economic pattern as c4-code and the Documentation Agent. Dispatched once per `/sparkle:c4` run (Step 5b.7) after entity aggregation. (Added in 1.8.3.) |
 | **c4-container** | **Sonnet** | Tech-stack mapping, deployment-def parsing, API spec discovery; reconciles per-component tech with deployment manifests. Per-container mode also consumes the entity list and writes an `Entities Backed Here` section (added in 1.8.3). |
 | **c4-context** | **Sonnet** | High-level synthesis with persona inference and gap detection; cross-references productBrief.md and surfaces existing journey docs. |
 | **c4-annotator** | **Haiku** | Idempotently adds AUTO-MANAGED sections to systemPatterns.md and techContext.md. Pure templating with timestamp + version substitution. |
@@ -102,7 +106,7 @@ starting cheap and waiting for failed iterations:
 **Why Haiku for c4-code:**
 - The c4-code agent is dispatched once per source directory. On a 200-directory codebase, that's 200 dispatches per refresh — the cost dimension that dominates.
 - The work is extraction, not synthesis: read files, write signatures with file:line refs, list dependencies. Higher-level judgment happens in c4-component.
-- Identical economic pattern to Documentation Agent (Haiku) and UAT E2E Spec Writer (Haiku).
+- Identical economic pattern to the Documentation Agent and UAT E2E Spec Writer.
 
 **Why Haiku for c4-annotator:**
 - The annotator's entire job is to insert/replace a fixed block between AUTO-MANAGED markers.
@@ -120,11 +124,11 @@ starting cheap and waiting for failed iterations:
 
 ### Reflect Phase Sub-Agents
 
-| Sub-Agent | Model | Rationale |
-|-----------|-------|-----------|
-| **Reflection Agent** | **Sonnet** | Task analysis and ecosystem evaluation |
+| Sub-Agent | Rationale |
+|-----------|-----------|
+| **Reflection Agent** | Task analysis and ecosystem evaluation |
 
-**Why Sonnet:**
+**Why a mid tier:**
 - Reflection requires structured analysis but follows templates
 - Evaluates both task quality and Claude Code ecosystem
 - Creates documentation with specific formats
@@ -180,36 +184,37 @@ Output tokens (including thinking) are the serial, decode-bound driver of per-tu
 latency. The `effort` parameter is the direct knob: lower effort emits fewer tokens
 across thinking + text + tool-call args. It is set **in each agent's frontmatter**
 (`agents/*.md`), NOT per-dispatch (the Task tool has no `effort` field) and not globally;
-the API default is `medium`. Mapping (eval-gate before lowering any agent — `low` is a
-capability reduction, fine for mechanical work, risky for hard reasoning):
+the API default is `medium`. **Read the current value off the agent's frontmatter, never
+off this page.** What belongs here is the character of each agent's work, which is what
+justifies a setting (eval-gate before lowering any agent — `low` is a capability
+reduction, fine for mechanical work, risky for hard reasoning):
 
-| Agent | Model | `effort` | Why |
-|-------|-------|----------|-----|
-| build-git-setup-agent | haiku | **n/a** | mechanical bash; no reasoning. Haiku does not accept `effort` — see the note below the table. |
-| build-documentation-agent | haiku | **n/a** | structured templating. Haiku does not accept `effort`. |
-| build-tdd-agent | sonnet | **medium** | agentic coding default |
-| build-batch-test-agent | sonnet→opus* | **medium** | run+fix debugging loop |
-| build-code-reviewer-agent | sonnet | **medium** | judgment, but bounded by criteria |
-| auto-build-phase-reviewer-agent | sonnet | **medium** | thin spec-compliance gate |
-| auto-build-final-reviewer-agent | opus | **high** | deep cross-phase whole-branch review |
-| reflection-agent | sonnet | **medium** | structured analysis |
-| creative-uiux-agent | sonnet | **medium** | structured design exploration |
-| spec-writer-agent | opus | **high** | planning / strategy |
-| creative-architecture-agent | opus | **high** | deep system design |
-| creative-algorithm-agent | opus | **high** | algorithmic trade-offs |
-| creative-user-journey-agent | opus | **high** | end-to-end UX reasoning |
+| Agent | Character of the work |
+|-------|-----------------------|
+| build-git-setup-agent | mechanical bash; no reasoning |
+| build-documentation-agent | structured templating |
+| build-tdd-agent | agentic coding default |
+| build-batch-test-agent | run+fix debugging loop |
+| build-code-reviewer-agent | judgment, but bounded by criteria |
+| auto-build-phase-reviewer-agent | thin spec-compliance gate |
+| auto-build-final-reviewer-agent | deep cross-phase whole-branch review |
+| reflection-agent | structured analysis |
+| creative-uiux-agent | structured design exploration |
+| spec-writer-agent | planning / strategy |
+| creative-architecture-agent | deep system design |
+| creative-algorithm-agent | algorithmic trade-offs |
+| creative-user-journey-agent | end-to-end UX reasoning |
 
-\* The batch agent's **model** is overridden to Opus per-dispatch for predictably-hard
-batches (pre-generation routing); `effort` is fixed at the frontmatter value (medium)
-because it cannot be overridden per-dispatch.
+The batch agent's **model** is raised per-dispatch for predictably-hard batches
+(pre-generation routing); its `effort` cannot be overridden per-dispatch and stays at the
+frontmatter value.
 
 **Haiku takes no `effort`.** The parameter is rejected on Haiku 4.5 — the only Haiku in
 the current lineup — so a Haiku agent runs at the model's own default and the tier *is*
-the cost control. The three Haiku agents carried `effort: low` for a while; the line was
-inert at best, and it is gone. Do not add it back: for a Haiku agent, "make it cheaper"
-means shortening the prompt, not lowering a knob that does not exist.
+the cost control. Do not set it on a Haiku agent: "make it cheaper" there means
+shortening the prompt, not lowering a knob that does not exist.
 
-**Thirteen agents cannot carry an effort setting at all.** The C4 and UAT agents
+**The C4 and UAT agents cannot carry an effort setting at all.** These agents
 (`agents/c4-*.md`, `agents/uat-*.md`) have **no frontmatter** and are dispatched as
 `subagent_type: "general-purpose"` with their methodology read from disk, so their
 definition file is never used as an agent definition — `model` comes from the dispatch

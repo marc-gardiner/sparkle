@@ -189,8 +189,8 @@ Agent Prompt Template"), with these brainstorm-specific fills:
   `memory-bank/tasks/<slug>.md` in this `feature/<slug>` checkout; this command
   commits it in Finalize.
 
-Pick the model per `/sparkle:plan` §3.1's complexity table (Sonnet for L2–L3, Opus for
-L4), using the level inferred in Step B.
+Pick the model per `/sparkle:plan` §3.1's complexity table, using the level inferred in
+Step B.
 
 ### F. Write the creative design doc
 Write `memory-bank/creative/<slug>-design.md` capturing the conversational

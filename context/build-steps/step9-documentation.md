@@ -19,7 +19,7 @@
 
 **Task tool call** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
 ```
-- subagent_type: "sparkle:build-documentation-agent"  # methodology = system prompt (cached); model=haiku, no effort (Haiku takes none)
+- subagent_type: "sparkle:build-documentation-agent"  # methodology = system prompt (cached)
 - model: "haiku"
 - run_in_background: false      # blocks; consume the agent's return directly (no polling, no notification wait)
 - description: "Update documentation"

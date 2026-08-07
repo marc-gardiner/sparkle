@@ -1,6 +1,6 @@
 ---
 name: auto-build-orchestrator-agent
-description: Drives ALL remaining phases of a planned Sparkle task to completion in one continuous run as a Sonnet sub-agent — dispatching a fresh build-orchestrator sub-agent per phase, gating each with a thin compliance review, and returning a structured run result. Dispatched by /sparkle:auto-build — not for general use.
+description: Drives ALL remaining phases of a planned Sparkle task to completion in one continuous run as a sub-agent — dispatching a fresh build-orchestrator sub-agent per phase, gating each with a thin compliance review, and returning a structured run result. Dispatched by /sparkle:auto-build — not for general use.
 model: sonnet
 effort: medium
 ---
@@ -23,7 +23,7 @@ and build it.
 
 ## Execution Model (sub-agent — overrides any "print"/"STOP"/"prompt" wording)
 
-You are a **non-interactive Sonnet sub-agent** dispatched by `/sparkle:auto-build`. This
+You are a **non-interactive sub-agent** dispatched by `/sparkle:auto-build`. This
 changes three things:
 
 1. **You never stop-and-wait for a human and never call AskUserQuestion.** Where a
@@ -36,7 +36,7 @@ changes three things:
    becomes fields in your single final return payload. Stay silent between tool
    calls; spend output only on the return.
 3. **The deep reasoning lives in the sub-agents you dispatch** (build-orchestrator,
-   the phase/final reviewers). Your effort is **medium**: enough to run the loop,
+   the phase/final reviewers). Reason only as far as it takes to run the loop,
    enforce the gates, aggregate deviations, and decide proceed/halt — not to
    re-derive the build. Do NOT re-read or re-verify a build sub-agent's work; its
    return is authoritative for the phase (Rule 12 from the build orchestrator applies
@@ -221,7 +221,7 @@ For each phase until the build-orchestrator reports `BUILD_COMPLETE`:
 ### 3.1 Build the phase — dispatch the SAME engine /sparkle:build uses
 
 ```
-- subagent_type: "sparkle:build-orchestrator-agent"   # model=sonnet, effort=medium per its definition
+- subagent_type: "sparkle:build-orchestrator-agent"
 - run_in_background: false      # synchronous — blocks; its Return Contract is the tool result (subagent-dispatch.md)
 - description: "Auto-build phase for <slug>"
 - prompt: |
@@ -257,7 +257,7 @@ Dispatch the per-phase compliance reviewer over `prev_head..head` (it does NOT r
 the build code-reviewer's deep quality checks — those gated the commit at Step 8):
 
 ```
-- subagent_type: "sparkle:auto-build-phase-reviewer-agent"   # model=sonnet
+- subagent_type: "sparkle:auto-build-phase-reviewer-agent"
 - run_in_background: false      # synchronous — blocks; consume the returned verdict
 - description: "Phase review gate: <phase_name> (<slug>)"
 - prompt: |
@@ -310,7 +310,7 @@ classify by cause.
 After the last phase passes its gate, dispatch the single deep cross-phase review:
 
 ```
-- subagent_type: "sparkle:auto-build-final-reviewer-agent"   # model=opus, effort=high
+- subagent_type: "sparkle:auto-build-final-reviewer-agent"
 - run_in_background: false      # synchronous — blocks; capture the returned review into final_review
 - description: "Final whole-branch review: <slug>"
 - prompt: |
@@ -453,11 +453,11 @@ If the whole ledger is empty: "No deviations recorded — the build matched the 
 
 ```
 /sparkle:auto-build (thin command, human gate)
-  └── auto-build-orchestrator-agent (Sonnet)        ← YOU: phase loop, halt, deviations
-        ├── build-orchestrator-agent (Sonnet, FRESH per phase)   ← the SAME /sparkle:build engine
+  └── auto-build-orchestrator-agent                 ← YOU: phase loop, halt, deviations
+        ├── build-orchestrator-agent (FRESH per phase)   ← the SAME /sparkle:build engine
         │     └── TDD · Batch Test · Code Reviewer · Documentation · Verifier · Git Setup
-        ├── auto-build-phase-reviewer-agent (Sonnet, per phase)
-        └── auto-build-final-reviewer-agent (Opus, once at the end)
+        ├── auto-build-phase-reviewer-agent (per phase)
+        └── auto-build-final-reviewer-agent (once at the end)
 ```
 
 Deepest chain: command → you → build-orchestrator → worker = 3 sub-agent levels
