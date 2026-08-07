@@ -15,7 +15,7 @@
 
 **Task tool call** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
 ```
-- subagent_type: "sparkle:build-code-reviewer-agent"  # methodology = system prompt (cached); effort=medium per its definition
+- subagent_type: "sparkle:build-code-reviewer-agent"  # methodology = system prompt (cached)
 - model: "sonnet"
 - run_in_background: false      # blocks; the review verdict returns as the tool result — consume it directly
 - description: "Review code quality"

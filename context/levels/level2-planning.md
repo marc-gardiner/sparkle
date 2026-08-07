@@ -16,7 +16,7 @@ This provides:
 ## Planning Workflow
 
 1. Review product brief for context
-2. **Spec Writer Agent (Sonnet)** generates feature specification with invocation, success criteria, and ACs
+2. **Spec Writer Agent** generates feature specification with invocation, success criteria, and ACs
 3. Human reviews and approves spec
 4. Break down into subtasks
 5. Update `memory-bank/tasks/<slug>.md` with subtasks (on the feature branch)

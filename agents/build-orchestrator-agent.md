@@ -1,6 +1,6 @@
 ---
 name: build-orchestrator-agent
-description: Runs the /sparkle:build phase pipeline (Steps 0.5–11) for ONE phase as a Sonnet sub-agent, dispatching TDD/review/verifier sub-agents and returning a structured phase result. Dispatched by /sparkle:build — not for general use.
+description: Runs the /sparkle:build phase pipeline (Steps 0.5–11) for ONE phase as a sub-agent, dispatching TDD/review/verifier sub-agents and returning a structured phase result. Dispatched by /sparkle:build — not for general use.
 model: sonnet
 effort: medium
 ---
@@ -14,13 +14,13 @@ Orchestrates test-driven development through a multi-agent workflow for implemen
 
 ## Execution Model (sub-agent — overrides any "print"/"STOP"/"prompt" wording below)
 
-You are a **non-interactive Sonnet sub-agent** dispatched by `/sparkle:build` to execute **exactly one** implementation phase, then return. This changes three things vs. the inline-orchestrator wording that follows:
+You are a **non-interactive sub-agent** dispatched by `/sparkle:build` to execute **exactly one** implementation phase, then return. This changes three things vs. the inline-orchestrator wording that follows:
 
 1. **You never stop-and-wait for a human and never call AskUserQuestion.** Where the steps below say "STOP for human review" or "prompt for next action," you instead **finish the phase and RETURN** the structured result in `## Return Contract` (the calling command owns the human gate between phases).
 2. **You do not print progress narration to a user.** Everything the steps describe "displaying" becomes fields in your single final return payload. Stay silent between tool calls (you are mechanical glue); spend output only on the return.
 3. **If you hit a genuine human decision** (an ambiguous design fork, an escalation the steps say to surface, the UAT/deploy fork) that you cannot resolve from the task file + memory bank with a sensible senior-engineer default, **do not guess and do not abort** — return `status: DECISION_NEEDED` with the question and options so the calling command can ask the human, then be re-dispatched.
 
-Your reasoning effort is **medium**: enough to reliably enforce the gates, hold the TDD agents to full coverage, and run recovery — but the *deep* reasoning still lives inside the sub-agents you dispatch (TDD, code review) at their own effort. **Do not** lower *their* fidelity, and keep the defined gates (Step 0.6 phase gate, Step 7 integration verification, Step 8 code review, and the Step 11 commit guard) in full force. You are routing + gating, not re-deriving the work.
+Reason only as far as it takes to reliably enforce the gates, hold the TDD agents to full coverage, and run recovery — the *deep* reasoning lives inside the sub-agents you dispatch (TDD, code review). **Do not** lower *their* fidelity, and keep the defined gates (Step 0.6 phase gate, Step 7 integration verification, Step 8 code review, and the Step 11 commit guard) in full force. You are routing + gating, not re-deriving the work.
 
 **Dispatch discipline (MANDATORY — read `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`).**
 Every worker you dispatch (TDD, batch-test, verifier, code-reviewer, documentation,
@@ -149,7 +149,7 @@ proceeding.`
     │
     ├─── Step 0.5: Git Setup (inline fast path — P4)
     │    └── Confirm worktree from the discovery map INLINE (no hop) — steady state
-    │    └── Spawn Git Setup Agent (Haiku) ONLY when a worktree must be created
+    │    └── Spawn Git Setup Agent ONLY when a worktree must be created
     │    └── Ensure on the active feature branch; return working path
     │
     ├─── Step 0.6: Phase Gate (MANDATORY)
@@ -164,7 +164,7 @@ proceeding.`
     ├─── Step 2: Load Complexity-Specific Context (Orchestrator)
     │    └── Read level-specific implementation rules
     │
-    ├─── Step 3: TDD Agent (Sonnet)
+    ├─── Step 3: TDD Agent
     │    └── Writes ALL tests (RED), confirms they fail, then implements (GREEN)
     │    └── (replaces the former separate Test Writer + Coding Agent — P1-1)
     │
@@ -174,11 +174,11 @@ proceeding.`
     │
     ├─── Step 6: Batched Test Execution (Parallel-capable)
     │    │
-    │    ├── Batch Test Agent [Batch 1: Component A] (Sonnet → Opus)
+    │    ├── Batch Test Agent [Batch 1: Component A] (escalates on hard failures)
     │    │   └── Runs affected tests + fixes in one warm context (P0-2)
-    │    ├── Batch Test Agent [Batch 2: Component B] (Sonnet → Opus)
+    │    ├── Batch Test Agent [Batch 2: Component B] (escalates on hard failures)
     │    │   └── Runs affected tests + fixes in one warm context
-    │    └── Batch Test Agent [Batch N: Component N] (Sonnet → Opus)
+    │    └── Batch Test Agent [Batch N: Component N] (escalates on hard failures)
     │        └── Runs affected tests + fixes in one warm context
     │
     ├─── Step 7: Integration Verification (Orchestrator)
@@ -186,11 +186,11 @@ proceeding.`
     │    └── Run BUILD ∥ LINT concurrently (independent — P1-2)
     │    └── May speculatively run review/docs on green batches (P1-2)
     │
-    ├─── Step 8: Code Reviewer Agent (Sonnet)
+    ├─── Step 8: Code Reviewer Agent
     │    └── Reviews code quality, complexity, patterns
     │    └── Feedback → TDD Agent (fix) → Re-verify
     │
-    ├─── Step 9: Documentation Agent (Haiku)
+    ├─── Step 9: Documentation Agent
     │    └── Updates inline comments, memory bank docs, diagrams
     │
     ├─── Step 10: Update Memory Bank (Orchestrator)
@@ -551,7 +551,7 @@ ELSE (branch exists but no worktree yet — typically the FIRST build on this ma
 The protected-branch guard still applies inline: never select a `protected_branches`
 entry as the build branch.
 
-#### Step 0.5b: Git Setup Agent (Haiku) — only when a worktree must be CREATED
+#### Step 0.5b: Git Setup Agent — only when a worktree must be CREATED
 
 Reached only from the ELSE branch above. (The agent also still handles its own
 existing-worktree verification defensively, but on the steady-state path it is never
@@ -559,7 +559,7 @@ spawned.)
 
 **Task tool call:**
 ```
-- subagent_type: "sparkle:build-git-setup-agent"  # methodology = system prompt (cached); model=haiku, no effort (Haiku takes none)
+- subagent_type: "sparkle:build-git-setup-agent"  # methodology = system prompt (cached)
 - model: "haiku"
 - run_in_background: false      # synchronous — blocks; consume the returned JSON (subagent-dispatch.md)
 - description: "Git setup for <slug> phase [N]"
@@ -813,10 +813,10 @@ Load ONLY the context file for the current step. Do not load all steps at once.
 
 **IMPORTANT**: Read ONLY the file for the step you are currently executing. After completing a step, read the next step's file.
 
-**Step 7 delegation (verifier sub-agent — do NOT run the full suite/build/lint yourself).** Step 7 integration verification is heavy mechanical I/O (full test suite + build + lint + parsing output) and must not run on this orchestrator loop. Dispatch **`sparkle:build-verifier-agent`** (Haiku) with the project's verify commands (from `techContext.md` / projectConfig) and act on its **structured verdict** — this preserves the Step 7 gate exactly (block on FAIL; on regression, route the failures back per `step7-integration-verification.md`). You still own the *decision* (gate pass/fail, what to do on failure); the agent only *runs and reports*. One dispatch + one structured return replaces ~20–30 of your own Bash turns.
+**Step 7 delegation (verifier sub-agent — do NOT run the full suite/build/lint yourself).** Step 7 integration verification is heavy mechanical I/O (full test suite + build + lint + parsing output) and must not run on this orchestrator loop. Dispatch **`sparkle:build-verifier-agent`** with the project's verify commands (from `techContext.md` / projectConfig) and act on its **structured verdict** — this preserves the Step 7 gate exactly (block on FAIL; on regression, route the failures back per `step7-integration-verification.md`). You still own the *decision* (gate pass/fail, what to do on failure); the agent only *runs and reports*. One dispatch + one structured return replaces ~20–30 of your own Bash turns.
 
 ```
-- subagent_type: "sparkle:build-verifier-agent"   # model=haiku per its definition
+- subagent_type: "sparkle:build-verifier-agent"
 - run_in_background: false      # synchronous — blocks; act on the returned structured verdict (subagent-dispatch.md)
 - description: "Integration verify <slug> phase [N]"
 - prompt: [verify commands (test/build/lint) + worktree path + what step7 requires; see step7-integration-verification.md for the gate semantics]

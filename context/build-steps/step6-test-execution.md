@@ -118,7 +118,7 @@ single warm context — no separate coordinator, runner, or fixer sub-agents are
 spawned (the former 3-deep tree is gone). The agent:
 
 ```
-Batch Test Agent (Sonnet → self-escalates to Opus on hard failures)
+Batch Test Agent (self-escalates on hard failures)
     ├── Runs affected tests (P0-1), tees FULL output to memory-bank/.test-logs/
     ├── Fixes failures in its own context (it already holds the batch's files)
     ├── Masks raw output between iterations (P1-4); keeps reasoning + fix summaries

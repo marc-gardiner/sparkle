@@ -15,7 +15,7 @@ on **easy/scoped/mechanical** work but can shallow out **hard reasoning**. So pr
 
 - **PRUNE freely on mechanical/structured output:** execution-state tracking, completion
   checklists/reports, documentation, git-setup JSON, status lines. These map to the
-  the Haiku agents (git-setup, documentation) and orchestrator bookkeeping. Haiku takes no
+  Haiku agents (git-setup, documentation) and orchestrator bookkeeping. Haiku takes no
   `effort`, so for those the prompt is the only lever.
 - **PRESERVE verbosity where the output IS the reasoning:** TDD implementation decisions,
   code-review judgment, architecture/algorithm/journey design. These are the
