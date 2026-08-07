@@ -24,8 +24,8 @@ run_child() {
   } > "$f"
   OUTPUT=$(ASSERT="$ASSERT" RESULT_FILE="$rf" bash "$f" 2>&1)
   STATUS=$?
-  CHILD_PASS=""; CHILD_FAIL=""
-  [ -s "$rf" ] && read -r CHILD_PASS CHILD_FAIL < "$rf"
+  CHILD_PASS=""; CHILD_FAIL=""; CHILD_RC=""
+  [ -s "$rf" ] && read -r CHILD_PASS CHILD_FAIL CHILD_RC < "$rf"
 }
 
 t "a failing expectation exits non-zero"
@@ -86,6 +86,21 @@ t "a file that crashes before reporting produces no counts"
   run_child 't "dies first"
              exec kill -9 $$'
   run_cmd test -z "$CHILD_PASS"
+  expect_exit 0
+
+t "the dying exit status is reported alongside the counts"
+  # What lets the runner tell a crash from a clean file: the trap captures $?
+  # as its first statement, before any cleanup can overwrite it.
+  run_child 't "one"
+             STATUS=0; expect_exit 0
+             exit 7'
+  run_cmd test "$CHILD_PASS $CHILD_FAIL $CHILD_RC" = "1 0 7"
+  expect_exit 0
+
+t "a clean file reports a zero dying status"
+  run_child 't "one"
+             STATUS=0; expect_exit 0'
+  run_cmd test "$CHILD_RC" = "0"
   expect_exit 0
 
 t "fixtures are cleaned up when a test file exits"
