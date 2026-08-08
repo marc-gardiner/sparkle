@@ -24,6 +24,8 @@ Three independent ways a harness keeps a model from holding more than it needs t
 
 **How to check it holds**: For any documented convention (a terseness rule, a batching rule), grep for how many of its named targets actually reference it. For any file over ~500 lines, check whether a template, example, or instruction appears more than once. Check agent Return Contracts for fixed-shape sections that print "N/A" instead of being omitted — that's the same defect in a different shape. For any concrete claim about what a script, check, or mandate does, grep for that claim's key term (a check's letter or name, a flag, an invariant) across the rest of the repo — each hit beyond the canonical source is a place the next refactor has to remember to touch, and won't.
 
+New prose — a code comment, an agent instruction, a skill's markdown — states only what a competent reader (human, for a comment; a capable model, for an instruction) wouldn't already infer from the surrounding code or context. Restating either is not neutral: it's a tax paid on every future read.
+
 ### Offload — keep information out of the prompt, not just short within it
 
 **Principle**: State lives on disk or in git and is re-read on demand; it is not threaded through the conversation for longer than the step that needs it. A sub-agent's detailed output lives in a written artifact; the parent holds only a summary.
