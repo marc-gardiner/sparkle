@@ -18,11 +18,11 @@ Three independent ways a harness keeps a model from holding more than it needs t
 
 ### Reduce — say less, without losing information
 
-**Principle**: Every terseness convention the plugin declares is actually followed by the files it claims to govern, and no file restates the same content twice within itself.
+**Principle**: Every terseness convention the plugin declares is actually followed by the files it claims to govern, no file restates the same content twice within itself, and a fact about *behavior* — what a check enforces, what a script does, what a mandate requires — has exactly one canonical source that other files reference rather than restate.
 
-**Why**: A documented convention nobody references creates false confidence that a cost is controlled when it isn't. Self-duplication inside one file is pure waste — the same tokens paid twice on every load with no added information.
+**Why**: A documented convention nobody references creates false confidence that a cost is controlled when it isn't. Self-duplication inside one file is pure waste — the same tokens paid twice on every load with no added information. Restating a behavioral fact across files is worse than waste: each copy is a place the fact can go stale independently, and a stale copy reads as authoritative until someone happens to check it against the code. The 2026-08-08 removal of the commit-guard's test-presence check left the old claim — "the guard enforces the TDD invariant" — standing, unchanged, in eight separate files, including one agent's own operating instructions contradicting itself within the same file, because each had restated the claim concretely instead of pointing at the one doc that was actually true. Concreteness is still worth having — a vague doc is useless — but it belongs in one place per fact, with everything else a pointer.
 
-**How to check it holds**: For any documented convention (a terseness rule, a batching rule), grep for how many of its named targets actually reference it. For any file over ~500 lines, check whether a template, example, or instruction appears more than once. Check agent Return Contracts for fixed-shape sections that print "N/A" instead of being omitted — that's the same defect in a different shape.
+**How to check it holds**: For any documented convention (a terseness rule, a batching rule), grep for how many of its named targets actually reference it. For any file over ~500 lines, check whether a template, example, or instruction appears more than once. Check agent Return Contracts for fixed-shape sections that print "N/A" instead of being omitted — that's the same defect in a different shape. For any concrete claim about what a script, check, or mandate does, grep for that claim's key term (a check's letter or name, a flag, an invariant) across the rest of the repo — each hit beyond the canonical source is a place the next refactor has to remember to touch, and won't.
 
 ### Offload — keep information out of the prompt, not just short within it
 
@@ -44,7 +44,7 @@ Three independent ways a harness keeps a model from holding more than it needs t
 
 ## Lens 2 — Agent-Security Posture
 
-Six properties, adapted from how production support-agent systems are built, applied here to a coding harness instead of a customer-facing one. Each is a standing question to hold every command and agent to — not a one-time checklist.
+Seven properties, adapted from how production support-agent systems are built, applied here to a coding harness instead of a customer-facing one. Each is a standing question to hold every command and agent to — not a one-time checklist.
 
 ### 1. Domain routing is deterministic, or explicitly not attempted
 

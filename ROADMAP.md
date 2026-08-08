@@ -73,7 +73,7 @@ Phases are grouped by theme; **this is the order to work in**. Rows are sorted b
 
 **Phase 10's `NFR/Infrastructure` half is deliberately absent from this table — not scheduled, not dropped.** 2026-08-08: split by Feature Type after Marc's "avoid throwaway work" instruction and the "library of interfaces, not absorption" resolution for Seam 4. The `End-User Feature` half is no longer a separate Sparkle build at all — it rides Seam 4's tool call, at order 10 above. The `NFR/Infrastructure` half is legitimate, non-duplicative work, but its criteria (currently graph-shaped) need a task-native rewrite before they're buildable — see Phase 10's note. No order number until that rewrite happens.
 
-**The dependencies, stated plainly:** 11a and 17a both edit `commit-guard.sh` — land them together on 16a's fixtures; 18a precedes 18b precedes 18c precedes 18d; **13c item 1 now rides 18a, so Phase 5 sits behind 18a** as well as behind 13a; nothing measurable happens before Phase 5 *and* Phase 13a; Phase 3's deletions want seam 2's gate first; Phase 12b needs seam 1; **Phase 8's rule promotion is blocked on Phase 13b** — do not wire self-reported evidence to a validator. Phase 10's NFR half is excluded from this list on purpose — see above.
+**The dependencies, stated plainly:** 11a edits `commit-guard.sh` on 16a's fixtures (17a is not built or scheduled — its motivation is gone, see Phase 17a); 18a precedes 18b precedes 18c precedes 18d; **13c item 1 now rides 18a, so Phase 5 sits behind 18a** as well as behind 13a; nothing measurable happens before Phase 5 *and* Phase 13a; Phase 3's deletions want seam 2's gate first; Phase 12b needs seam 1; **Phase 8's rule promotion is blocked on Phase 13b** — do not wire self-reported evidence to a validator. Phase 10's NFR half is excluded from this list on purpose — see above.
 
 **Rework risks, and how they are resolved** *(audited 2026-08-06; two rows added then revised same-day 2026-08-08 across the Story Complete gap audit and the follow-up "tool, not authorship" resolution)*:
 
@@ -415,7 +415,7 @@ That is guess-and-check with a deduplication list, written into an agent's metho
 
 **Reframed 2026-08-08 — no longer rides on C2, which was removed.** The original framing was "closes a hole in C2's enforcement" (C2 checked that a test file was *touched*, on filenames only, so a fix could pass by touching any test — not necessarily one related to the bug). C2 is gone, so there's no invariant left for this to patch a hole in. What survives is independent of that: a fix commit that *does* include a test is worth checking that the test actually catches the bug, regardless of whether any check requires a test to exist at all.
 
-- [ ] **Add a characterization check, C2 in the surviving letter scheme (was proposed as "C4").** For a fix commit that touches a test file: check out that test file, run it against the **parent** commit's source, and require that it **fail** there. A test that passes without the fix does not characterize the bug. Fully deterministic, no model in the pass/fail decision. Only fires when a test file was already touched — it does not require one, since nothing does anymore.
+- [ ] **Add a characterization check, C4** — C2 is retired and deliberately not reused (see the note at the top of `scripts/commit-guard.sh`). For a fix commit that touches a test file: check out that test file, run it against the **parent** commit's source, and require that it **fail** there. A test that passes without the fix does not characterize the bug. Fully deterministic, no model in the pass/fail decision. Only fires when a test file was already touched — it does not require one, since nothing does anymore.
 - [ ] **Scope it to changed test files only, never the full suite** — cost is one extra test run per fix commit for unit tests, but unbounded if the fix touches an integration suite.
 - [ ] Inherit the no-override convention: no `--skip-characterization`.
 
@@ -650,10 +650,6 @@ That matters more here than in a normal project, for two reasons. The determinis
 - [ ] **`templates/claude_telemetry.py` (191 lines)** — pairs with the Phase 6 OTEL work; test alongside it rather than separately.
 - [ ] **The shell surface (~459 lines)** — `tools/context-status-line/*.sh` (294), `templates/sparkle-probe.sh` (100), `hooks/auto-approve-plugin-reads.sh` (33), `templates/claude_hook_session_end.sh` (32). Smoke-level is enough: runs, exits 0, emits the expected shape. `sparkle-probe.sh` is the one worth more than smoke — `/sparkle:init` reads its output as fact.
 The test home is settled — `tests/`, `bash tests/run.sh`, `tests/README.md`. Python goes in `tests/python/` under pytest, invoked as a second step by the same runner.
-
-### 16d — Fix the stale usage string (trivial, do with 16b)
-
-- [ ] **`scripts/commit-guard.sh:41` still advertises `--test-optional`** in its usage message — the exact flag deleted as a self-waiver, per the comment 7 lines above it. An agent that hits a usage error reads the message, retries with the flag, gets exit 2, and burns a recovery cycle on a flag removed on purpose.
 
 ### 16e — Remaining holes the 16a suite surfaced
 

@@ -72,7 +72,7 @@ marketplace install. c4/uat agents are not yet migrated — same-pattern follow-
 
 `templates/claude_telemetry.py` runs in the SessionEnd hook (alongside the Markdown
 converter, via the shared wrapper) and appends an authoritative per-session record to
-`.agent-logs/telemetry.jsonl` (gitignored): turns, sub-agent **dispatch (hop) counts** by
+`.untracked/agent-logs/telemetry.jsonl` (gitignored via `.untracked/`): turns, sub-agent **dispatch (hop) counts** by
 `subagent_type`, the cached/uncached input + output token split, and per-model usage —
 parsed from each message's `usage` block (not model self-report). This is the baseline to
 measure the turn-reduction / effort / output-discipline changes against over time.
