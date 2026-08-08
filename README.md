@@ -49,7 +49,7 @@ Each agent receives only the context it needs, maximizing the effective use of t
 
 **Why this is dramatically cheaper.** Orchestrator cost ≈ **turns × cached-prefix size**. The old single-loop orchestrator paid Opus rates while dragging the entire plan→creative→build history forward — its re-read prefix ballooned into the hundreds of thousands of tokens, re-billed on *every* turn. Running orchestration in a per-phase sub-agent attacks both factors at once: the **Sonnet rate (~0.6× Opus)** and a **fresh context** that never accumulates prior-phase cruft. Measured on a Level-3 feature build, this cut **total cost by ~55%** — on top of the 2.0 wall-clock gains, with no loss of quality.
 
-**Trust the work, verify the artifacts.** The orchestrator does *not* re-read code or re-run tests a sub-agent already completed — that re-verification was the single biggest cost sink. Instead it mechanically confirms the work *landed*: a **deterministic commit-guard script** (not an LLM judgment) enforces the TDD invariant — every phase that commits production code must commit its tests — and catches anything written to the wrong tree; a **self-healing recovery ladder** re-dispatches the responsible agent on a miss, escalating to a human only as a last resort. (Hard-won lesson: an LLM — even a dedicated one — will rubber-stamp a boolean gate or exploit any bypass, so integrity gates must be *code*, not judgments.)
+**Trust the work, verify the artifacts.** The orchestrator does *not* re-read code or re-run tests a sub-agent already completed — that re-verification was the single biggest cost sink. Instead it mechanically confirms the work *landed*: a **deterministic commit-guard script** (not an LLM judgment) catches anything written to the wrong tree or reported-but-missing from the commit; a **self-healing recovery ladder** re-dispatches the responsible agent on a miss, escalating to a human only as a last resort. (Test coverage itself is enforced by the TDD mandate and human review, not by this script — see `docs/quality-engineering-strategy.md`.) (Hard-won lesson: an LLM — even a dedicated one — will rubber-stamp a boolean gate or exploit any bypass, so integrity gates must be *code*, not judgments.)
 
 ### Deterministic TDD Workflow
 
@@ -460,7 +460,7 @@ Post-implementation analysis after all build phases complete:
 - Task implementation quality evaluation
 - Claude Code ecosystem effectiveness review
 - Learnings and improvement suggestions
-- Build session metrics from task-scoped agent logs (`.agent-logs/claude/by-task/[task_id]/`)
+- Build session metrics from task-scoped agent logs (`.untracked/agent-logs/claude/by-task/[task_id]/`)
 - **Pattern Extraction** (continuous learning) — extracts actionable learnings into `agent-rules/_learned/` as topic-scoped rules
 
 Output: `memory-bank/reflection/reflection-[task_id].md` + updated learned rules

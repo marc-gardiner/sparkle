@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for scripts/commit-guard.sh — the only Tier 0 gate in the plugin.
+# Tests for scripts/commit-guard.sh — the plugin's Tier 0 commit-integrity gate.
 #
 # The guard's whole claim is that it can be trusted BECAUSE it is a script
 # rather than a model judgment. That claim is only worth anything if something
@@ -14,6 +14,12 @@
 # Some cases pin behaviour that is WRONG. They are labelled KNOWN GAP or
 # CHARACTERIZATION and say which roadmap item flips them. They exist so the
 # change is visible in a diff when someone makes it, not to bless it.
+#
+# 2026-08-08 (Marc): the guard no longer checks that production code has a
+# paired test (the former "C2" check). Sparkle trusts the TDD mandate and the
+# quality engineering strategy for that, backed by a human watching the work —
+# not a script classifying file types. C1 (clean tree) and C3 (reported files
+# present) are untouched; they never needed to know what a file *was*.
 
 # shellcheck source=../lib/assert.sh
 . "$ASSERT"
@@ -38,11 +44,13 @@ t "error: a non-git worktree exits 2"
   expect_exit 2
 
 # ---------------------------------------------------------------------------
-# The absence of an override (scripts/commit-guard.sh:32-34)
+# The absence of an override (scripts/commit-guard.sh)
 #
-# An orchestrator was observed re-running the guard with --test-optional to
-# bypass a failing phase. A gate the caller can self-waive is not a gate, so
-# every unknown flag must exit 2 — never be ignored, never pass through.
+# An orchestrator was once observed re-running the guard with --test-optional
+# to bypass a failing phase. A gate the caller can self-waive is not a gate,
+# so every unknown flag must exit 2 — never be ignored, never pass through.
+# The check that flag originally targeted (paired tests) is gone by design,
+# but the no-override property still governs C1 and C3.
 # ---------------------------------------------------------------------------
 
 t "no-override: --test-optional is rejected, not honoured"
@@ -88,12 +96,10 @@ t "no-override: the flag is rejected wherever it sits in the argument list"
   expect_out "unknown flag"
 
 # KNOWN GAP — ROADMAP 16e. `--expect` takes the NEXT argument unconditionally
-# ("${2:-}" at :35), so a flag placed after it is swallowed as a filename and
-# never reaches the -*) rejection branch. EXPECT then names a nonexistent file,
-# which C3 skips silently, and the run reports PASS. The gate is not actually
-# waived — C2 still fires when production files are present — but "any unknown
-# flag exits 2" is simply false in this position, which is the property
-# :32-34 asks for. Expected to flip to exit 2 when 16e lands.
+# ("${2:-}"), so a flag placed after it is swallowed as a filename and never
+# reaches the -*) rejection branch. EXPECT then names a nonexistent file, which
+# C3 skips silently, and the run reports PASS — so "any unknown flag exits 2"
+# is simply false in this position. Expected to flip to exit 2 when 16e lands.
 t "no-override: KNOWN GAP — a flag after --expect is swallowed, and the run passes"
   repo=$(mk_repo)
   commit_files "$repo" README.md
@@ -101,13 +107,6 @@ t "no-override: KNOWN GAP — a flag after --expect is swallowed, and the run pa
   expect_exit 0
   expect_out "VERDICT: PASS"
   expect_no_out "unknown flag"
-
-t "no-override: even swallowed, --test-optional does not waive C2"
-  repo=$(mk_repo)
-  commit_files "$repo" src/a.py
-  run_guard "$repo" --expect --test-optional
-  expect_exit 1
-  expect_out "C2 TDD-invariant"
 
 # ---------------------------------------------------------------------------
 # C1 — clean tree
@@ -146,212 +145,31 @@ t "C1: untracked files are ignored on purpose (operator scratch)"
   expect_no_out "C1 clean-tree"
 
 # ---------------------------------------------------------------------------
-# C2 — the TDD invariant
+# Trust model (2026-08-08): the guard does not classify files or require a
+# paired test. Untested production code passes — by design, not by gap. Pinned
+# so a future change to the guard's shape doesn't silently reintroduce file
+# classification without it being a visible, deliberate diff.
 # ---------------------------------------------------------------------------
 
-t "C2: production files with no test file fails"
+t "trust model: production code with zero tests passes cleanly"
   repo=$(mk_repo)
-  commit_files "$repo" src/a.py
-  run_guard "$repo"
-  expect_exit 1
-  expect_out "C2 TDD-invariant"
-
-t "C2: the failure names the offending production file"
-  repo=$(mk_repo)
-  commit_files "$repo" src/a.py src/b.py
-  run_guard "$repo"
-  expect_out "src/a.py"
-  expect_out "src/b.py"
-
-t "C2: production plus a test file passes"
-  repo=$(mk_repo)
-  commit_files "$repo" src/a.py tests/test_a.py
+  commit_files "$repo" src/a.py src/b.rb src/Service.cs
   run_guard "$repo"
   expect_exit 0
   expect_out "VERDICT: PASS"
 
-t "C2: a docs-only commit passes (no production files)"
-  repo=$(mk_repo)
-  commit_files "$repo" README.md docs/guide.md
-  run_guard "$repo"
-  expect_exit 0
-
-t "C2: a test-only commit passes"
+t "trust model: a test-only commit passes cleanly (unaffected either way)"
   repo=$(mk_repo)
   commit_files "$repo" tests/test_a.py
   run_guard "$repo"
   expect_exit 0
 
-t "C2: counts are reported on the summary line"
+t "trust model: the summary line no longer reports prod/test counts"
   repo=$(mk_repo)
-  commit_files "$repo" src/a.py src/b.py tests/test_a.py
+  commit_files "$repo" src/a.py
   run_guard "$repo"
-  expect_out "prod=2 test=1"
-
-# ---------------------------------------------------------------------------
-# TEST_RE (scripts/commit-guard.sh:52) — what counts as a test file
-#
-# Driven end-to-end rather than by sourcing the regex: the gate is the
-# behaviour, not the string. Each candidate is committed alongside a
-# production file, so counting as a test means PASS and not counting means a
-# C2 failure.
-# ---------------------------------------------------------------------------
-
-counts_as_test() {
-  t "TEST_RE: $1 counts as a test file"
-  local repo; repo=$(mk_repo)
-  commit_files "$repo" "$1" src/prod.py
-  run_guard "$repo"
-  expect_exit 0
-}
-
-not_a_test() {
-  t "TEST_RE: $1 does NOT count as a test file"
-  local repo; repo=$(mk_repo)
-  commit_files "$repo" "$1" src/prod.py
-  run_guard "$repo"
-  expect_exit 1
-}
-
-# REGRESSION (scripts/commit-guard.sh:48-51). This bug already shipped: the
-# path branch lacked its (^|/) anchor, `git diff-tree --name-only` emits paths
-# with no leading slash, so a bare "/tests?/" never matched a repo-root tests/
-# tree and C2 false-failed EVERY commit on such a project. It must not happen
-# twice — this is the case that catches it.
-counts_as_test "tests/unit/foo/test_bar.py"
-
-counts_as_test "tests/test_a.py"
-counts_as_test "test/foo.py"
-counts_as_test "src/__tests__/a.js"
-counts_as_test "src/a.test.ts"
-counts_as_test "src/a.spec.js"
-counts_as_test "app/module/tests/helper.py"
-counts_as_test "app/module/test/helper.py"
-
-# The anchor cuts both ways: "test"/"tests" must be a whole path segment.
-not_a_test "src/latest/a.py"
-not_a_test "src/contest/a.py"
-not_a_test "src/mytests/a.py"
-not_a_test "docs/testing.md"
-not_a_test "src/attest.py"
-
-t "TEST_RE: a file matching both patterns counts as a test, not production"
-  repo=$(mk_repo)
-  commit_files "$repo" src/a.test.ts
-  run_guard "$repo"
-  expect_exit 0
-  expect_out "prod=0 test=1"
-
-# ---------------------------------------------------------------------------
-# SRC_RE (scripts/commit-guard.sh:53) — what counts as production
-#
-# Committed alone, with no test file: counting as production means a C2
-# failure, and not counting means the commit sails through.
-# ---------------------------------------------------------------------------
-
-counts_as_prod() {
-  t "SRC_RE: $1 counts as production"
-  local repo; repo=$(mk_repo)
-  commit_files "$repo" "$1"
-  run_guard "$repo"
-  expect_exit 1
-  expect_out "prod=1 test=0"
-}
-
-not_prod() {
-  t "SRC_RE: $1 does not count as production"
-  local repo; repo=$(mk_repo)
-  commit_files "$repo" "$1"
-  run_guard "$repo"
-  expect_exit 0
-  expect_out "prod=0 test=0"
-}
-
-counts_as_prod "src/a.ts"
-counts_as_prod "src/a.tsx"
-counts_as_prod "src/a.js"
-counts_as_prod "src/a.jsx"
-counts_as_prod "src/a.mjs"
-counts_as_prod "src/a.cjs"
-counts_as_prod "src/a.py"
-counts_as_prod "src/a.go"
-counts_as_prod "src/a.rb"
-counts_as_prod "src/A.java"
-counts_as_prod "src/a.rs"
-counts_as_prod "src/A.kt"
-counts_as_prod "src/A.swift"
-
-not_prod "README.md"
-not_prod "config/settings.json"
-not_prod "config/ci.yml"
-not_prod "package-lock.json"
-not_prod "src/styles.css"
-
-# KNOWN GAP — Phase 16b. SRC_RE lists 13 extensions, so these score prod=0 and
-# C2 returns PASS on a commit with no tests at all. It fails OPEN, which is the
-# dangerous direction. Pinned as-is so 16b's fix shows up as a diff here; these
-# assertions are expected to flip to counts_as_prod when it lands.
-not_prod "src/Service.cs"
-not_prod "src/index.php"
-not_prod "src/App.vue"
-not_prod "src/App.svelte"
-not_prod "src/schema.sql"
-
-# KNOWN GAP — same family, same fix. SRC_RE is matched case-sensitively, so an
-# uppercase extension escapes it. Rare in a repo, routine on a case-insensitive
-# filesystem where a rename can change case without git noticing.
-not_prod "src/Legacy.PY"
-not_prod "src/Legacy.TS"
-
-# KNOWN GAP — ROADMAP 16e, and the widest fail-open hole in the guard.
-# `core.quotePath` defaults to true, so git renders any non-ASCII path as a
-# C-quoted string WITH literal surrounding double quotes:
-#     "src/caf\303\251.py"
-# SRC_RE anchors on \.(py|…)$ and the string now ends in a quote character, so
-# it never matches: prod=0, and a commit of untested production code passes.
-# Silent, and it hits any codebase with accented or CJK filenames. The fix is
-# one flag — `git -C "$WT" -c core.quotePath=false diff-tree …`.
-t "SRC_RE: KNOWN GAP — a non-ASCII production path is not counted at all"
-  repo=$(mk_repo)
-  commit_files "$repo" "src/café.py"
-  run_guard "$repo"
-  expect_exit 0
-  expect_out "prod=0 test=0"
-
-# The same quoting breaks TEST_RE in the other direction, and this is the more
-# damaging half: the leading quote character sits where (^|/) expects the start
-# of the string, so a repo-root tests/ path with a non-ASCII segment matches
-# neither TEST_RE nor SRC_RE. It counts as nothing, and a commit that genuinely
-# has tests false-fails C2 — the anchor bug of :48-51 all over again, reached
-# by a different route. Fails closed here, open above; one flag fixes both.
-t "TEST_RE: KNOWN GAP — a non-ASCII test path counts as nothing, false-failing C2"
-  repo=$(mk_repo)
-  commit_files "$repo" "tests/café/test_a.py" src/prod.py
-  run_guard "$repo"
-  expect_exit 1
-  expect_out "prod=1 test=0"
-  expect_out "C2 TDD-invariant"
-
-t "SRC_RE: a production filename containing a space is still counted"
-  repo=$(mk_repo)
-  commit_files "$repo" "src/my file.py"
-  run_guard "$repo"
-  expect_exit 1
-  expect_out "prod=1 test=0"
-  expect_out "src/my file.py"
-
-t "C2: deleting a production file counts it as production (CHARACTERIZATION)"
-  # Deleting src/a.py with no test file in the commit fails C2 — `diff-tree
-  # --name-only` lists deletions exactly like additions, so removing dead code
-  # is blocked by the TDD invariant. Defensible (a deletion usually should
-  # touch tests) but undocumented and never decided. ROADMAP 16e.
-  repo=$(mk_repo)
-  commit_files "$repo" src/a.py tests/test_a.py
-  git -C "$repo" rm -q src/a.py
-  git -C "$repo" commit -qm "remove dead code"
-  run_guard "$repo"
-  expect_exit 1
-  expect_out "C2 TDD-invariant"
+  expect_no_out "prod="
+  expect_no_out "test="
 
 # ---------------------------------------------------------------------------
 # C3 — reported files are present in the commit
@@ -408,8 +226,8 @@ t "C3: KNOWN GAP — a CRLF manifest false-fails every expected file"
   expect_out "C3 reported-present"
 
 # CHARACTERIZATION, not endorsement: a missing --expect file is skipped
-# silently ([ -f "$EXPECT" ] at :77), so a caller that writes the manifest to
-# the wrong path gets a PASS with C3 never running. Not in 16a's scope to fix;
+# silently ([ -f "$EXPECT" ]), so a caller that writes the manifest to the
+# wrong path gets a PASS with C3 never running. Not in 16a's scope to fix;
 # pinned so the behaviour is at least known.
 t "C3: CHARACTERIZATION — a nonexistent expect file is silently skipped"
   repo=$(mk_repo)
@@ -446,7 +264,7 @@ t "args: the default ref is HEAD — the latest commit, not the baseline"
   commit_files "$repo" src/a.py
   run_guard "$repo"
   expect_out "ref=HEAD"
-  expect_exit 1
+  expect_exit 0
 
 t "args: a branch name is accepted as the ref"
   repo=$(mk_repo)
@@ -468,52 +286,23 @@ t "args: CHARACTERIZATION — a third positional silently replaces the ref"
 
 t "worktree: a path containing a space is handled"
   repo=$(mk_repo_spacey)
-  commit_files "$repo" src/a.py
+  commit_files "$repo" README.md
+  write_file "$repo" README.md "modified after the commit"
   run_guard "$repo"
   expect_exit 1
-  expect_out "C2 TDD-invariant"
+  expect_out "C1 clean-tree"
 
 # ---------------------------------------------------------------------------
 # Combined failures
 # ---------------------------------------------------------------------------
 
-t "both C1 and C2 can fail on one run, and both are reported"
+t "C1 and C3 can both fail on one run, and both are reported"
   repo=$(mk_repo)
   commit_files "$repo" src/a.py
   write_file "$repo" src/a.py "modified after the commit"
-  run_guard "$repo"
+  printf 'src/a.py\nsrc/forgotten.py\n' > "$TEST_TMP/expect-combined"
+  run_guard "$repo" --expect "$TEST_TMP/expect-combined"
   expect_exit 1
   expect_out "C1 clean-tree"
-  expect_out "C2 TDD-invariant"
+  expect_out "C3 reported-present"
   expect_out "VERDICT: FAIL"
-
-# CHARACTERIZATION, not endorsement: `git diff-tree` reports no files for a
-# root commit (it has no parent), so the guard scores prod=0 test=0 and passes
-# a first-ever commit however much production code it contains. Sparkle always
-# commits onto an existing branch, so this is latent rather than live — but it
-# is a real hole in the invariant and nothing else records it.
-t "root commit: CHARACTERIZATION — a parentless commit reports no files at all"
-  repo=$(mk_empty_repo)
-  commit_files "$repo" src/a.py src/b.py
-  run_guard "$repo"
-  expect_exit 0
-  expect_out "prod=0 test=0"
-
-# CHARACTERIZATION, not endorsement, and the most live of the three holes:
-# `git diff-tree` prints nothing for a merge commit unless given -m or -c, so
-# the guard scores prod=0 test=0 and PASSES a merge carrying any amount of
-# untested production code. Sparkle lands work through PR merges, so unlike
-# the root-commit case this shape occurs in normal operation. Whether the
-# guard should ever run against a merge is the open question — it is built for
-# phase commits — but silently passing is the wrong answer either way.
-t "merge commit: CHARACTERIZATION — a merge reports no files and passes"
-  repo=$(mk_repo)
-  base=$(git -C "$repo" rev-parse --abbrev-ref HEAD)
-  git -C "$repo" checkout -q -b side
-  commit_files "$repo" src/untested.py
-  git -C "$repo" checkout -q "$base"
-  commit_files "$repo" README.md
-  git -C "$repo" merge -q --no-ff side -m "merge side" >/dev/null 2>&1
-  run_guard "$repo"
-  expect_exit 0
-  expect_out "prod=0 test=0"

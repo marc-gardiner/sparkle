@@ -92,8 +92,8 @@ IF probe memory_bank_exists: true AND probe porcelain_memory_bank is non-empty
 - `memory-bank/.local/` - Gitignored advisory cache (discovery's `feature-index.json` lives here)
 - `memory-bank/projectConfig.md` - Machine-config only: version tracking, Git & Branching (v2) keys, team roster, UAT defaults (no reference/prose content — see `${CLAUDE_PLUGIN_ROOT}/context/memory-bank-manifest.md`)
 - `memory-bank/agent-rules/_learned/` - Directory for auto-generated learned rules (continuous learning)
-- `.gitignore` - Gains a `memory-bank/.local/` entry
-- `.agent-logs/` - Session logging scripts (copied from plugin)
+- `.gitignore` - Gains `memory-bank/.local/` and `.untracked/` entries
+- `.agent-logs/` - Session logging scripts (copied from plugin; the logs they generate write to `.untracked/agent-logs/`, not here)
 - `.claude/settings.local.json` - Hook configuration for session logging
 
 **Does NOT create** (removed in v2 — see `docs/parallelization-redesign-v0.4.md` §2): `tasks.md`, `roadmap.md`, `progress.md`, `learning-log.md`, `learning-metrics.md`. The task registry is `git ls-tree`, the progress timeline is `git log` on `metadata_branch`, and learning metadata lives in `_learned/*.md` frontmatter.
@@ -849,7 +849,7 @@ Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, `/sp
 **Protected-branch path** (follows the auto-branching sequence in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` — chore branches skip worktrees and use stash-around-checkout):
 
 1. Create `chore/sparkle-init` off `origin/<metadata_branch>` if it doesn't exist; switch to it. Init's writes are new/untracked files plus `CLAUDE.md`/`.gitignore` edits — they carry across the checkout.
-2. Stage the init writes: `memory-bank/`, `CLAUDE.md`, `.gitignore`. (Respect the project's ignore rules — `memory-bank/.local/` and typically `.agent-logs/`, `.claude/settings.local.json` stay uncommitted.)
+2. Stage the init writes: `memory-bank/`, `CLAUDE.md`, `.gitignore`, and the session-logging scripts (`.agent-logs/*.sh`, `.agent-logs/*.py` — these stay tracked; only what they generate under `.untracked/` does not). (Respect the project's ignore rules — `memory-bank/.local/` and `.claude/settings.local.json` stay uncommitted.)
 3. Commit: `chore: initialize sparkle memory bank (v2)`
 4. Push to origin.
 5. **Provision the full `sparkle:*` label set** (idempotent; once, up front so every future sparkle PR can attach its category label — `gh` silently drops `--label` for a non-existent label). Skip silently if no PR CLI. Run the `ensure_label` batch from `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § Label provisioning:
@@ -924,7 +924,7 @@ After all setup steps complete (Memory Bank, Session Logging, CLAUDE.md), displa
 ║   ✓ agent-rules/_learned/  - Continuous learning rules directory              ║
 ║                                                                               ║
 ║ Git:                                                                          ║
-║   ✓ .gitignore             - memory-bank/.local/ entry added                  ║
+║   ✓ .gitignore             - memory-bank/.local/, .untracked/ entries added   ║
 ║   ✓ chore/sparkle-admin     - Rolling admin branch [created / already exists]  ║
 ║   ✓ sparkle:* PR labels     - Provisioned (6) [or: skipped — no PR CLI]        ║
 ║   ✓ Init PR: [URL]         - [sparkle:init] → <metadata_branch>                ║

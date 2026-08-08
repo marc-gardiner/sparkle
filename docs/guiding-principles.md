@@ -18,11 +18,11 @@ Three independent ways a harness keeps a model from holding more than it needs t
 
 ### Reduce — say less, without losing information
 
-**Principle**: Every terseness convention the plugin declares is actually followed by the files it claims to govern, and no file restates the same content twice within itself.
+**Principle**: Every terseness convention the plugin declares is actually followed by the files it claims to govern, no file restates the same content twice within itself, and a fact about *behavior* — what a check enforces, what a script does, what a mandate requires — has exactly one canonical source that other files reference rather than restate.
 
-**Why**: A documented convention nobody references creates false confidence that a cost is controlled when it isn't. Self-duplication inside one file is pure waste — the same tokens paid twice on every load with no added information.
+**Why**: A documented convention nobody references creates false confidence that a cost is controlled when it isn't. Self-duplication inside one file is pure waste — the same tokens paid twice on every load with no added information. Restating a behavioral fact across files is worse than waste: each copy is a place the fact can go stale independently, and a stale copy reads as authoritative until someone happens to check it against the code. The 2026-08-08 removal of the commit-guard's test-presence check left the old claim — "the guard enforces the TDD invariant" — standing, unchanged, in eight separate files, including one agent's own operating instructions contradicting itself within the same file, because each had restated the claim concretely instead of pointing at the one doc that was actually true. Concreteness is still worth having — a vague doc is useless — but it belongs in one place per fact, with everything else a pointer.
 
-**How to check it holds**: For any documented convention (a terseness rule, a batching rule), grep for how many of its named targets actually reference it. For any file over ~500 lines, check whether a template, example, or instruction appears more than once. Check agent Return Contracts for fixed-shape sections that print "N/A" instead of being omitted — that's the same defect in a different shape.
+**How to check it holds**: For any documented convention (a terseness rule, a batching rule), grep for how many of its named targets actually reference it. For any file over ~500 lines, check whether a template, example, or instruction appears more than once. Check agent Return Contracts for fixed-shape sections that print "N/A" instead of being omitted — that's the same defect in a different shape. For any concrete claim about what a script, check, or mandate does, grep for that claim's key term (a check's letter or name, a flag, an invariant) across the rest of the repo — each hit beyond the canonical source is a place the next refactor has to remember to touch, and won't.
 
 ### Offload — keep information out of the prompt, not just short within it
 
@@ -44,7 +44,7 @@ Three independent ways a harness keeps a model from holding more than it needs t
 
 ## Lens 2 — Agent-Security Posture
 
-Six properties, adapted from how production support-agent systems are built, applied here to a coding harness instead of a customer-facing one. Each is a standing question to hold every command and agent to — not a one-time checklist.
+Seven properties, adapted from how production support-agent systems are built, applied here to a coding harness instead of a customer-facing one. Each is a standing question to hold every command and agent to — not a one-time checklist.
 
 ### 1. Domain routing is deterministic, or explicitly not attempted
 
@@ -81,6 +81,14 @@ Six properties, adapted from how production support-agent systems are built, app
 **Principle**: A capability ships as broadly as it has been shown to be reliable, not as broadly as it was designed to be. Unproven capability defaults to a reduced-autonomy or opt-in path until it has evidence, not the reverse.
 
 **Check**: Does any feature's own design notes acknowledge it as unproven or unbenchmarked, while it nonetheless runs as the default path with no fallback? That acknowledgment not changing how the capability ships is the tell.
+
+### 7. Human-in-the-loop cadence matches run length and blast radius
+
+**Principle**: A run's checkpoint cadence is set by how long it goes unattended and how hard its actions are to reverse — not assumed safe because the model performed well in a supervised, interactive session. Staying in the loop on every decision (disciplined day-to-day use) is a different operating mode from a multi-phase run designed to proceed without pausing; competence demonstrated in one does not carry over to the other, and a harness that runs the second mode has to build the checkpoint back in deliberately rather than infer it from the first.
+
+**Why**: Reliability under active supervision is not evidence the same reliability holds when nobody is watching mid-run — the two modes remove different amounts of safety net, and the harness, not the model, is what has to close that gap. This is Principle 4's logic ("a check a script can answer shouldn't be asked of the model") applied to *when a human sees the work* rather than just what a script checks: a run that only reports at the end has deferred every checkpoint to the point where reversing course is most expensive.
+
+**Check**: For any multi-step or multi-phase autonomous workflow — is there a checkpoint between steps, or does it run start-to-finish before a human sees anything? Is there a circuit breaker for anomalous blast radius mid-run? Does a high-severity finding reach a human immediately, or does it wait behind the same retry budget as a trivial one? Is a reduced-cadence mode configurable at all, or is "no pause" the only option that exists?
 
 ---
 
