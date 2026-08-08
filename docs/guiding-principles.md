@@ -82,6 +82,14 @@ Six properties, adapted from how production support-agent systems are built, app
 
 **Check**: Does any feature's own design notes acknowledge it as unproven or unbenchmarked, while it nonetheless runs as the default path with no fallback? That acknowledgment not changing how the capability ships is the tell.
 
+### 7. Human-in-the-loop cadence matches run length and blast radius
+
+**Principle**: A run's checkpoint cadence is set by how long it goes unattended and how hard its actions are to reverse — not assumed safe because the model performed well in a supervised, interactive session. Staying in the loop on every decision (disciplined day-to-day use) is a different operating mode from a multi-phase run designed to proceed without pausing; competence demonstrated in one does not carry over to the other, and a harness that runs the second mode has to build the checkpoint back in deliberately rather than infer it from the first.
+
+**Why**: Reliability under active supervision is not evidence the same reliability holds when nobody is watching mid-run — the two modes remove different amounts of safety net, and the harness, not the model, is what has to close that gap. This is Principle 4's logic ("a check a script can answer shouldn't be asked of the model") applied to *when a human sees the work* rather than just what a script checks: a run that only reports at the end has deferred every checkpoint to the point where reversing course is most expensive.
+
+**Check**: For any multi-step or multi-phase autonomous workflow — is there a checkpoint between steps, or does it run start-to-finish before a human sees anything? Is there a circuit breaker for anomalous blast radius mid-run? Does a high-severity finding reach a human immediately, or does it wait behind the same retry budget as a trivial one? Is a reduced-cadence mode configurable at all, or is "no pause" the only option that exists?
+
 ---
 
 ## Applying these principles
