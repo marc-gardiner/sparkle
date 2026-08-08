@@ -304,6 +304,12 @@ Different models are used for different tasks:
 2. Define in orchestrating command (e.g., `/sparkle:build`)
 3. Update `context/model-selection-strategy.md` if needed
 
+### Updating the Plugin
+
+Sparkle is distributed as a `github`-source plugin (`marc-gardiner/claude-marketplace`, see Installation above). Claude Code's native update check compares the `version` field in `.claude-plugin/plugin.json` against what's installed — it does **not** diff commits. A merge to `main` is invisible to every installed copy until that field moves.
+
+**Any PR meant to reach an installed copy must bump `version` in `.claude-plugin/plugin.json`**, following SemVer (patch = fix, minor = feature, major = breaking) — and move the change from `CHANGELOG.md`'s `[Unreleased]` section into a new dated `## [x.y.z] - YYYY-MM-DD` section in the same PR. Purely internal changes (docs, roadmap bookkeeping with no shipped behavior change) don't need a bump. Users then pick it up with `claude plugin marketplace update marc-gardiner-plugins` followed by `claude plugin update sparkle@marc-gardiner-plugins`.
+
 ## Templates
 
 The `templates/` directory contains starter templates for Memory Bank files. These are used by `/sparkle:init` when setting up new projects.
