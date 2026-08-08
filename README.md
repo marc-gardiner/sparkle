@@ -460,7 +460,7 @@ Post-implementation analysis after all build phases complete:
 - Task implementation quality evaluation
 - Claude Code ecosystem effectiveness review
 - Learnings and improvement suggestions
-- Build session metrics from task-scoped agent logs (`.agent-logs/claude/by-task/[task_id]/`)
+- Build session metrics from task-scoped agent logs (`.untracked/agent-logs/claude/by-task/[task_id]/`)
 - **Pattern Extraction** (continuous learning) — extracts actionable learnings into `agent-rules/_learned/` as topic-scoped rules
 
 Output: `memory-bank/reflection/reflection-[task_id].md` + updated learned rules

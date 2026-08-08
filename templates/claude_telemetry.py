@@ -4,7 +4,7 @@ Aggregate token + latency telemetry from a Claude Code session transcript.
 
 Reads the SessionEnd hook JSON from stdin, parses the transcript JSONL (main loop
 + inline sub-agent sidechain messages), and appends one authoritative per-session
-record to .agent-logs/telemetry.jsonl (gitignored). This is OUT-OF-BAND telemetry:
+record to .untracked/agent-logs/telemetry.jsonl (gitignored via .untracked/). This is OUT-OF-BAND telemetry:
 token counts come from each message's `usage` block (what the harness recorded),
 NOT from any model self-report — so it is reliable to trend over time.
 
@@ -169,9 +169,9 @@ def main():
     }
 
     try:
-        base = repo_root() / ".agent-logs" / "telemetry"
+        base = repo_root() / ".untracked" / "agent-logs" / "telemetry"
         base.mkdir(parents=True, exist_ok=True)
-        with open(repo_root() / ".agent-logs" / "telemetry.jsonl", "a", encoding="utf-8") as f:
+        with open(repo_root() / ".untracked" / "agent-logs" / "telemetry.jsonl", "a", encoding="utf-8") as f:
             f.write(json.dumps(record) + "\n")
         (base / f"{session_id}.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
         t = record["totals"]

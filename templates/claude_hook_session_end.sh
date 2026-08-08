@@ -3,7 +3,7 @@
 # Shell wrapper for Claude Code SessionEnd hook.
 # Runs BOTH session-end consumers from the single hook-JSON stdin:
 #   1. claude_transcript_to_md.py  — human-readable Markdown session log
-#   2. claude_telemetry.py          — token/turn/latency telemetry (.agent-logs/telemetry.jsonl)
+#   2. claude_telemetry.py          — token/turn/latency telemetry (.untracked/agent-logs/telemetry.jsonl)
 # Each is guarded so one failing never breaks the other or the hook chain.
 #
 
