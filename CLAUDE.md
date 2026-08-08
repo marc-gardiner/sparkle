@@ -282,6 +282,8 @@ Different models are used for different tasks:
 
 ## Development
 
+**This repo is not built using Sparkle.** Sparkle has no memory bank of its own and isn't dogfooded on itself, so `CLAUDE.md` — not a `/sparkle:*` workflow — is what governs how work on this codebase actually happens. Read [`docs/guiding-principles.md`](docs/guiding-principles.md) before making non-trivial changes to `commands/`, `agents/`, or `context/`, and before any audit/analysis pass over the plugin itself (context-economy or agent-security review, a `/futures`-style structural pass, etc.). It documents the two lenses used to find the issues tracked in `ROADMAP.md` Phase 19 and earlier phases, written so they can be re-applied rather than re-derived each time.
+
 ### Project Tech Stack
 - Markdown-based command definitions
 - Python for session logging hooks
