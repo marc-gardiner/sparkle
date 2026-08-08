@@ -92,8 +92,8 @@ IF probe memory_bank_exists: true AND probe porcelain_memory_bank is non-empty
 - `memory-bank/.local/` - Gitignored advisory cache (discovery's `feature-index.json` lives here)
 - `memory-bank/projectConfig.md` - Machine-config only: version tracking, Git & Branching (v2) keys, team roster, UAT defaults (no reference/prose content — see `${CLAUDE_PLUGIN_ROOT}/context/memory-bank-manifest.md`)
 - `memory-bank/agent-rules/_learned/` - Directory for auto-generated learned rules (continuous learning)
-- `.gitignore` - Gains a `memory-bank/.local/` entry
-- `.agent-logs/` - Session logging scripts (copied from plugin)
+- `.gitignore` - Gains `memory-bank/.local/` and `.untracked/` entries
+- `.agent-logs/` - Session logging scripts (copied from plugin; the logs they generate write to `.untracked/agent-logs/`, not here)
 - `.claude/settings.local.json` - Hook configuration for session logging
 
 **Does NOT create** (removed in v2 — see `docs/parallelization-redesign-v0.4.md` §2): `tasks.md`, `roadmap.md`, `progress.md`, `learning-log.md`, `learning-metrics.md`. The task registry is `git ls-tree`, the progress timeline is `git log` on `metadata_branch`, and learning metadata lives in `_learned/*.md` frontmatter.
@@ -924,7 +924,7 @@ After all setup steps complete (Memory Bank, Session Logging, CLAUDE.md), displa
 ║   ✓ agent-rules/_learned/  - Continuous learning rules directory              ║
 ║                                                                               ║
 ║ Git:                                                                          ║
-║   ✓ .gitignore             - memory-bank/.local/ entry added                  ║
+║   ✓ .gitignore             - memory-bank/.local/, .untracked/ entries added   ║
 ║   ✓ chore/sparkle-admin     - Rolling admin branch [created / already exists]  ║
 ║   ✓ sparkle:* PR labels     - Provisioned (6) [or: skipped — no PR CLI]        ║
 ║   ✓ Init PR: [URL]         - [sparkle:init] → <metadata_branch>                ║
