@@ -419,10 +419,13 @@ Read the task file header for **Worktree** path and **Branch** info.
    ## Documentation
    Reflection: memory-bank/reflection/<slug>-reflection.md
 
-   Co-Authored-By: Claude Sonnet 4 <noreply@anthropic.com>
+   Co-Authored-By: Claude <executing model name> <noreply@anthropic.com>
    EOF
    )"
    ```
+   Fill `<executing model name>` with whichever model is actually running this
+   session (e.g. `Claude Sonnet 5`) — never hardcode a specific model name here,
+   since this template outlives any one model generation.
 
 5. **Push to remote:**
    ```bash
