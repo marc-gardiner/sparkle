@@ -3,7 +3,7 @@
 Convert Claude Code session transcript (JSONL) to deterministic Markdown log.
 
 Reads hook event JSON from stdin, extracts transcript_path, and generates
-a Markdown file in .agent-logs/claude/YYYY-MM-DD/HHmm__<session_id>.md
+a Markdown file in .untracked/agent-logs/claude/YYYY-MM-DD/HHmm__<session_id>.md
 """
 
 import json
@@ -467,7 +467,7 @@ def main():
         time_prefix = now.strftime("%H%M")
         filename = f"{time_prefix}__{session_id}.md"
 
-        output_dir = repo_root / ".agent-logs" / "claude" / date_dir
+        output_dir = repo_root / ".untracked" / "agent-logs" / "claude" / date_dir
         output_dir.mkdir(parents=True, exist_ok=True)
 
         output_path = output_dir / filename
@@ -480,7 +480,7 @@ def main():
 
         # Create by-task symlinks for each extracted task slug
         if task_slugs:
-            by_task_base = repo_root / ".agent-logs" / "claude" / "by-task"
+            by_task_base = repo_root / ".untracked" / "agent-logs" / "claude" / "by-task"
             for slug in task_slugs:
                 task_dir = by_task_base / slug
                 task_dir.mkdir(parents=True, exist_ok=True)
