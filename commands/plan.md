@@ -331,9 +331,15 @@ ELSE:
 
 4. EXECUTE selection:
    ├─> Selected existing: Add feature: <feat-slug> frontmatter + Roadmap/Branch
-   │   header fields to tasks/<slug>.md, AND update linked_tasks in
-   │   memory-bank/roadmap/<feat-slug>.md — this edit rides on the
-   │   feature branch (spec §4.1)
+   │   header fields to tasks/<slug>.md (Work-Specific, always commits on
+   │   feature/<slug>), AND update linked_tasks in
+   │   memory-bank/roadmap/<feat-slug>.md — roadmap/** is Core State, so
+   │   ROUTE that edit per branch-routing.md § Memory-Bank File Taxonomy:
+   │     - COLLAPSED (pr_target == metadata_branch): commit on the feature
+   │       branch (rides the feature PR, as before — spec §4.1)
+   │     - SPLIT (distinct pr_target): commit on chore/sparkle-admin
+   │       (stash-around-checkout flow) — a feature-branch edit would land
+   │       on pr_target/dev and be invisible to discovery
    ├─> Created new: link as above once the feature file exists
    └─> Skipped: Log warning — task proceeds without a roadmap link
 ```
@@ -751,9 +757,12 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
    ```
 
 5. **Commit and push the plan (invariant 5 — see branch-routing.md):**
-   - On `feature/<slug>`, commit `memory-bank/tasks/<slug>.md` and the `linked_tasks` edit to `memory-bank/roadmap/<feat-slug>.md` with a conventional message, e.g. `plan(<slug>): planning complete (Level [X], [N] phases)`
+   - On `feature/<slug>` (Work-Specific), commit `memory-bank/tasks/<slug>.md` with a conventional message, e.g. `plan(<slug>): planning complete (Level [X], [N] phases)`
+   - The `linked_tasks` edit to `memory-bank/roadmap/<feat-slug>.md` is Core State — ROUTE it per branch-routing.md § Memory-Bank File Taxonomy, same as Step 2:
+     - COLLAPSED (pr_target == metadata_branch): commit alongside the plan on `feature/<slug>` (rides the feature PR, as before — spec §4.1)
+     - SPLIT (distinct pr_target): commit on `chore/sparkle-admin` (stash-around-checkout flow) — a feature-branch edit would land on pr_target/dev and be invisible to discovery
    - Push to origin
-   - **Do NOT open a PR** — the plan rides on the feature branch with the later implementation; `/sparkle:archive` opens (or extends) the PR to `pr_target`
+   - **Do NOT open a PR** for the feature branch — the plan rides on it with the later implementation; `/sparkle:archive` opens (or extends) the PR to `pr_target`
 
 6. **Final display:**
    ```

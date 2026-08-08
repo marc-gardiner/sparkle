@@ -61,11 +61,6 @@ Because Step 0 pre-approved `Bash(bash .agent-logs/*)`, this call should run wit
 - Git repo with no remote → probe skips the fetch and remote-branch listing; run the local steps only. No warning banner needed — this is a normal solo/fresh-repo state.
 - Fetch fails (network, auth) → probe reports `fetched: false`; continue with local + cached refs, prefix subsequent output with `WARNING: cached refs only`.
 
-**Init-specific tolerances** (init often runs on brand-new projects):
-- Not a git repository → skip discovery entirely; continue with init (git workflow features are skipped later in Step 1.4).
-- Git repo with no remote → skip the fetch and remote-branch listing; run the local steps only. No warning banner needed — this is a normal solo/fresh-repo state.
-- Fetch fails (network, auth) → continue with local + cached refs, prefix subsequent output with `WARNING: cached refs only`.
-
 ### Clean-Tree Gate
 
 After discovery, enforce invariant 7 — **skip gracefully if `memory-bank/` does not exist yet** (nothing to protect on first init). Use the probe's already-captured `porcelain_memory_bank:` (current checkout) and `WORKTREES ===` output rather than re-running `git status`:
