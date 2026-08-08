@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-08-08
+
+`plugin.json`'s `version` had sat at `1.0.0` since the manifest was created —
+never bumped across any of the merges below, including the breaking one — so
+`claude plugin update` had nothing to detect. This release exists to give the
+native update check (which diffs `version`, not commits) something to see.
+Going forward, bump `version` as part of any PR meant to reach an installed
+copy; see `CLAUDE.md` § Development.
+
 Phase 0 of `ROADMAP.md` — backwards compatibility deleted. Sparkle has never
 been installed in any project, so there was no memory bank in the wild to
 migrate and every migration path led from a version that never shipped under
