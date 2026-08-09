@@ -304,6 +304,10 @@ Different models are used for different tasks:
 2. Define in orchestrating command (e.g., `/sparkle:build`)
 3. Update `context/model-selection-strategy.md` if needed
 
+### Citing External Documentation
+
+When a claim in `commands/`, `agents/`, `context/`, `docs/`, or `ROADMAP.md` rests on how an external system behaves — Claude Code's own plugin/agent/hook/skill mechanics, a language's tooling, a third-party API or spec — link the authoritative online documentation next to the claim rather than stating it from memory alone. Verify the URL actually resolves to that claim before including it; a fabricated or stale link is worse than no citation. Skip this for claims that are purely about Sparkle's own code, config, or roadmap history — those are verifiable in-repo and don't need an external source.
+
 ### Updating the Plugin
 
 Sparkle is distributed as a `github`-source plugin (`marc-gardiner/claude-marketplace`, see Installation above). Claude Code's native update check compares the `version` field in `.claude-plugin/plugin.json` against what's installed — it does **not** diff commits. A merge to `main` is invisible to every installed copy until that field moves.
