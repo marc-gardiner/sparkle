@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-08-08
+
+`plugin.json`'s `version` had sat at `1.0.0` since the manifest was created —
+never bumped across any of the merges below, including the breaking one — so
+`claude plugin update` had nothing to detect. This release exists to give the
+native update check (which diffs `version`, not commits) something to see.
+Going forward, bump `version` as part of any PR meant to reach an installed
+copy; see `CLAUDE.md` § Development.
+
 Phase 0 of `ROADMAP.md` — backwards compatibility deleted. Sparkle has never
 been installed in any project, so there was no memory bank in the wild to
 migrate and every migration path led from a version that never shipped under
@@ -46,6 +55,12 @@ required config key.
 
 ### Fixed
 
+- **Five internal contradictions found by the Phase 0.5 prose read** — places where two blocks in the same file (or two files) disagreed, and an agent following either reading would do the wrong work:
+  - `commands/init.md` had two consecutive, contradictorily-titled "Init-specific tolerances" blocks — one saying a non-git repo still runs the consolidated probe, the other saying to skip discovery entirely. The second (stale) block is removed.
+  - `commands/task.md` contradicted its own Fast Path section in three places: the Step 5 breadcrumb, the Workflow Summary diagram, and two usage examples all showed `/sparkle:build` as a separate step, when the fast path (default) already runs the TDD agent inline. All three now branch on fast-path-vs-`--full` and point the fast path at `/sparkle:reflect` instead.
+  - `commands/plan.md` gave the `roadmap/<feat-slug>.md` `linked_tasks` edit two different routings: Step 0.1 correctly conditions it on COLLAPSED-vs-SPLIT mode, but Step 2 and Step 6 stated unconditionally that it "rides on the feature branch" — wrong, and invisible to discovery, under SPLIT. Both now apply Step 0.1's conditional.
+  - `commands/creative.md`'s troubleshooting section told an operator to "resume the agent with its ID," contradicting the file's own mandatory synchronous-dispatch model (no agent IDs are ever held). Replaced with re-dispatching a fresh agent carrying the missing-sections list.
+  - `commands/reflect.md` hardcoded `Co-Authored-By: Claude Sonnet 4` in every commit trailer regardless of which model executed the run. Now a placeholder filled with the executing model at commit time.
 - **`effort: low` removed from the Haiku agents** (`build-git-setup`, `build-documentation`, `build-verifier`). The parameter is rejected on Haiku 4.5 — the only Haiku in the current lineup — so the line was inert at best. For a Haiku agent the tier *is* the cost control; the prompt is the only remaining lever, and `context/model-selection-strategy.md` now says so under the routing table.
 - **A registered agent's model and effort are now stated only in its frontmatter.** Every restatement elsewhere is gone: the `# model=…, effort=… per its definition` dispatch comments across `commands/`, `agents/`, and `context/build-steps/`; the model labels in the pipeline diagrams in `build-orchestrator-agent.md`, `c4.md`, `creative.md`, `uat.md`, and `reflect.md`; the `(Sonnet-orchestrated)` titles and `description:` fields that named the model two lines above the `model:` key setting it; and the two orchestrators that opened by reciting their own effort back to themselves. Prose that *reasons* about tiers is kept — what went is prose that *asserts a value* a config file already owns. Real dispatch parameters (`- model: "haiku"`) are untouched.
 

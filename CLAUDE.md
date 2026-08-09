@@ -282,6 +282,8 @@ Different models are used for different tasks:
 
 ## Development
 
+**This repo is not built using Sparkle.** Sparkle has no memory bank of its own and isn't dogfooded on itself, so `CLAUDE.md` — not a `/sparkle:*` workflow — is what governs how work on this codebase actually happens. Read [`docs/guiding-principles.md`](docs/guiding-principles.md) before making non-trivial changes to `commands/`, `agents/`, or `context/`, and before any audit/analysis pass over the plugin itself (context-economy or agent-security review, a `/futures`-style structural pass, etc.). It documents the two lenses used to find the issues tracked in `ROADMAP.md` Phase 19 and earlier phases, written so they can be re-applied rather than re-derived each time.
+
 ### Project Tech Stack
 - Markdown-based command definitions
 - Python for session logging hooks
@@ -301,6 +303,16 @@ Different models are used for different tasks:
 1. Create methodology file in `agents/`
 2. Define in orchestrating command (e.g., `/sparkle:build`)
 3. Update `context/model-selection-strategy.md` if needed
+
+### Citing External Documentation
+
+When a claim in `commands/`, `agents/`, `context/`, `docs/`, or `ROADMAP.md` rests on how an external system behaves — Claude Code's own plugin/agent/hook/skill mechanics, a language's tooling, a third-party API or spec — link the authoritative online documentation next to the claim rather than stating it from memory alone. Verify the URL actually resolves to that claim before including it; a fabricated or stale link is worse than no citation. Skip this for claims that are purely about Sparkle's own code, config, or roadmap history — those are verifiable in-repo and don't need an external source.
+
+### Updating the Plugin
+
+Sparkle is distributed as a `github`-source plugin (`marc-gardiner/claude-marketplace`, see Installation above). Claude Code's native update check compares the `version` field in `.claude-plugin/plugin.json` against what's installed — it does **not** diff commits. A merge to `main` is invisible to every installed copy until that field moves.
+
+**Any PR meant to reach an installed copy must bump `version` in `.claude-plugin/plugin.json`**, following SemVer (patch = fix, minor = feature, major = breaking) — and move the change from `CHANGELOG.md`'s `[Unreleased]` section into a new dated `## [x.y.z] - YYYY-MM-DD` section in the same PR. Purely internal changes (docs, roadmap bookkeeping with no shipped behavior change) don't need a bump. Users then pick it up with `claude plugin marketplace update marc-gardiner-plugins` followed by `claude plugin update sparkle@marc-gardiner-plugins`.
 
 ## Templates
 

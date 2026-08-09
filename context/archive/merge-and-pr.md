@@ -106,9 +106,18 @@ Install/auth the CLI for automated PR creation:
 
 #### 5A.3: Generate PR Description
 
-Read the reflection and archive documents (branch tip) to create the PR body per the PR conventions (spec §9):
+Read the reflection and archive documents (branch tip) to create the PR body per the PR conventions (spec §9). Per `context/pr-conventions.md`, lead with **"What this changes"** — release-note framing, not a mechanical restatement of Summary:
 
 ```markdown
+## What this changes
+
+[1-3 sentences, plain language: what is different about how the product/system
+behaves or what it's now capable of, and why that matters — pitched at a reader
+who wasn't in the room. Derive this from the task's Specification / acceptance
+criteria and the reflection's summary, not from the file list. If the task was
+purely internal (a refactor, a dependency bump, no behavior change), say so
+plainly: "No product-level change — internal refactor of X for Y reason."]
+
 ## Summary
 
 [Extract 3-5 key accomplishments from reflection summary]

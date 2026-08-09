@@ -44,19 +44,18 @@ ELSE:
 
 4. **Add to .gitignore** (if not already present):
    ```
-   # Session logs + telemetry (generated, may contain sensitive info)
-   .agent-logs/sessions/
-   .agent-logs/claude/
-   .agent-logs/telemetry/
-   .agent-logs/telemetry.jsonl
+   # Generated content — reports, scratch, and session logs/telemetry
+   # (2026-08-08: logs moved under .untracked/ so no separate entries are needed)
+   .untracked/
    ```
+   The scripts themselves (`.agent-logs/*.sh`, `.agent-logs/*.py`) stay tracked — only what they generate lives under `.untracked/`.
 
 5. **Log setup**:
    ```
    SESSION LOGGING CONFIGURED
    - Scripts: .agent-logs/
    - Hooks & Permissions: .claude/settings.local.json
-   - Logs will be saved to: .agent-logs/claude/
+   - Logs will be saved to: .untracked/agent-logs/claude/
    ```
 
 ---
@@ -70,7 +69,7 @@ When the installed `SCHEMA_VERSION` is older than the plugin's version, upgrade 
    - Copy `${CLAUDE_PLUGIN_ROOT}/templates/claude_transcript_to_md.py` to `.agent-logs/claude_transcript_to_md.py`
    - Copy `${CLAUDE_PLUGIN_ROOT}/templates/claude_telemetry.py` to `.agent-logs/claude_telemetry.py` (new in schema v3 — token/turn/latency telemetry)
    - Make the shell script executable: `chmod +x .agent-logs/claude_hook_session_end.sh`
-   - Ensure `.gitignore` covers `.agent-logs/telemetry/` and `.agent-logs/telemetry.jsonl` (add if missing)
+   - Ensure `.gitignore` covers `.untracked/` (add if missing) — logs and telemetry write there now, not under `.agent-logs/`
 
 2. **Check permissions**: Proceed to **Step 3.3** to ensure permissions are up to date.
 
@@ -79,11 +78,11 @@ When the installed `SCHEMA_VERSION` is older than the plugin's version, upgrade 
    SESSION LOGGING UPGRADED
    - Schema version: [old] → [new]
    - Scripts updated: .agent-logs/
-   - New feature: Task-scoped logs (.agent-logs/claude/by-task/)
-   - Existing logs preserved (new sessions will be tagged automatically)
+   - Logs now write to: .untracked/agent-logs/claude/ (was .agent-logs/claude/ before 2026-08-08)
+   - Existing logs preserved at their old path; new sessions log to the new one
    ```
 
-**Note**: Existing session logs in `.agent-logs/claude/{date}/` are preserved. Only new sessions going forward will get task ID tagging and by-task symlinks.
+**Note**: Session logs written before 2026-08-08 remain at `.agent-logs/claude/{date}/` and are preserved — they are not moved automatically. New sessions log to `.untracked/agent-logs/claude/{date}/`. `/sparkle:reflect` checks the new path first and falls back to the old one.
 
 ---
 
