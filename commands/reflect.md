@@ -85,7 +85,7 @@ Run the discovery sequence per `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` (syn
 - `git show feature/<slug>:memory-bank/tasks/<slug>.md` - Task details, implementation roadmap, complexity level, git workspace info (post-rebase tip)
 - `git show feature/<slug>:memory-bank/creative/<slug>-*.md` - Design decisions (Level 3-4; list via `git ls-tree feature/<slug> memory-bank/creative/`)
 - `git log <pr_target>..feature/<slug>` - Phase completion timeline, commit history (the feature base ref is `pr_target` — branch-routing.md § Base Ref by Bucket; collapsed, == `<metadata_branch>..feature/<slug>`; git history is the v2 timeline source — there is no narrative progress log)
-- `.agent-logs/claude/by-task/<slug>/` - Task-specific session logs for metrics (local logs, not memory-bank; if available)
+- `.untracked/agent-logs/claude/by-task/<slug>/` - Task-specific session logs for metrics (local logs, not memory-bank; if available)
 
 **Creates (in the active feature-branch checkout):**
 - `memory-bank/reflection/<slug>-reflection.md`
@@ -307,11 +307,11 @@ the commit history: git log --oneline <pr_target>..<task_branch>  (the feature b
 ## Build Session Analysis (if available)
 Analyze task-specific agent logs using this priority:
 
-1. **Primary**: Check .agent-logs/claude/by-task/<slug>/ directory
+1. **Primary**: Check .untracked/agent-logs/claude/by-task/<slug>/ directory
    - If this directory exists and contains files, use ONLY these logs
    - Each file is a session log for this task (plan, creative, build, or sub-agent session)
 
-2. **Fallback**: If by-task directory is missing or empty (older plugin version), scan .agent-logs/claude/ date directories
+2. **Fallback**: If by-task directory is missing or empty, scan .untracked/agent-logs/claude/ date directories (and, on pre-2026-08-08 projects, .agent-logs/claude/ at the repo root instead)
    - Filter logs by task date range (from task file timestamps)
    - Search log content for the task slug to confirm relevance
    - Warn: "Note: by-task log index not available. Run /sparkle:init to upgrade session logging."
@@ -419,10 +419,13 @@ Read the task file header for **Worktree** path and **Branch** info.
    ## Documentation
    Reflection: memory-bank/reflection/<slug>-reflection.md
 
-   Co-Authored-By: Claude Sonnet 4 <noreply@anthropic.com>
+   Co-Authored-By: Claude <executing model name> <noreply@anthropic.com>
    EOF
    )"
    ```
+   Fill `<executing model name>` with whichever model is actually running this
+   session (e.g. `Claude Sonnet 5`) — never hardcode a specific model name here,
+   since this template outlives any one model generation.
 
 5. **Push to remote:**
    ```bash

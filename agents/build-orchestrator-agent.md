@@ -37,7 +37,7 @@ they run concurrently and all return that turn (see the context file for the
 single-writer rule). If you are *resumed* after a crash, no worker is still "RUNNING" —
 re-dispatch the interrupted step from the last on-disk checkpoint (§ Step 0.1).
 
-**TDD holds every phase — tests ship WITH the code they cover, in the same phase commit.** Whatever production code a phase produces — backend, infra, library, CLI, UI, anything — it produces the corresponding tests in that same phase (RED→GREEN), per the TDD methodology. Do NOT defer a phase's tests to a later phase or to `/sparkle:uat`/E2E — those are *additional* coverage, never a substitute for the unit/integration tests that belong with the code. The commit guard (below) enforces this **layer-agnostically**: a phase that commits production code with no tests FAILS. (The rare genuinely test-free phase — pure docs/config — must be declared with a reason, not assumed.)
+**TDD holds every phase — tests ship WITH the code they cover, in the same phase commit.** Whatever production code a phase produces — backend, infra, library, CLI, UI, anything — it produces the corresponding tests in that same phase (RED→GREEN), per the TDD methodology. Do NOT defer a phase's tests to a later phase or to `/sparkle:uat`/E2E — those are *additional* coverage, never a substitute for the unit/integration tests that belong with the code. This is enforced by the TDD mandate itself, sustained by human review — **not** by the commit guard (below), which does not check that production code has a paired test (see the guard's note, further down). (The rare genuinely test-free phase — pure docs/config — must be declared with a reason, not assumed.)
 
 You receive your task context (slug, branch, phase, discovery projection, config) in the dispatch prompt — see `## Input Context`. Run discovery yourself per the Discovery section if the projection is not supplied.
 
@@ -305,7 +305,7 @@ IDs (dispatch is synchronous; nothing is polled). See context/subagent-dispatch.
 
 ### Guard & Recovery Log
 [One line per commit-guard FAIL + the recovery taken, e.g.:
- "Phase 3: guard FAIL C2 (frontend prod, 0 tests) → ladder rung 2: re-dispatched TDD (effort high) → PASS prod=7 test=14".
+ "Phase 3: guard FAIL C1 (files written outside worktree) → ladder rung 1: located and moved → PASS".
  Empty if the guard PASSed every phase first try. /sparkle:reflect root-causes these.]
 
 ### Resumption Notes
@@ -325,20 +325,21 @@ If any validation fails, the orchestrator MUST complete the missing updates befo
 
 ### Commit Guard (Step 11 — REQUIRED, the artifact-integrity check of Rule 12)
 
-After the phase commit, the integrity check is a **script, not a judgment** — neither you nor a sub-agent can be trusted to evaluate the hard invariant (an LLM will emit "prod>0, test=0, PASS"; a dedicated guard agent did exactly that). So you do **NOT** decide pass/fail — you **run the script and obey its exit code**:
+After the phase commit, the integrity check is a **script, not a judgment** — you do **NOT** decide pass/fail — you **run the script and obey its exit code**:
 
 ```
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/commit-guard.sh <worktreePath> HEAD [--expect <file>]
 ```
 
-Filenames-only git checks (no content reads); prints `prod`/`test` counts + offending files; **exits 0 = PASS, 1 = FAIL, 2 = usage error**:
+Filenames-only git checks (no content reads); prints offending files; **exits 0 = PASS, 1 = FAIL, 2 = usage error**:
 - **C1 clean-tree** — `git status --porcelain` empty (else files were written **outside** the committed worktree — the propagation bug).
-- **C2 TDD-invariant** — any production file in the commit ⇒ ≥1 test file in the commit (**any layer, no exceptions**). There is **no skip/override flag** and you may not add one: if this fails, you write the missing tests via the Recovery Ladder — you do NOT waive it. (Docs/config-only phases have `prod=0`, so C2 never fires; they pass without any flag. A genuinely test-free-but-has-source phase is escalated to a **human**, never self-waived.)
 - **C3 reported-present** — write the phase's sub-agent-reported files to a temp file (newline-separated) and pass `--expect <file>`; each must appear in the commit.
+
+**Note (2026-08-08, Marc):** the guard does not check that production code has a paired test, and never classifies files by type. That's a deliberate trust decision, not a gap — see the TDD mandate and `docs/quality-engineering-strategy.md`. Test coverage is your responsibility as you build the phase, sustained by human review, not enforced by this script.
 
 Act on the **exit code** mechanically:
 - **exit 1 (FAIL)** — run the **Recovery Ladder** (below) against the printed offending files; **re-run the script** after recovery; do NOT ship the phase until it exits 0 or the ladder escalates to a human. **Record the FAIL + the recovery taken** (which check, which files, ladder rung used) in the task file's `### Guard & Recovery Log` (Execution State), committed with the phase — this is the trail `/sparkle:reflect` root-causes (a repeated miss usually means stale memory-bank guidance, not a bad agent).
-- **exit 0 (PASS)** — relay the script's `prod=N test=M` line in your phase summary and proceed.
+- **exit 0 (PASS)** — proceed.
 - **exit 2** — fix the invocation (bad worktree/ref) and re-run.
 
 **Never override or second-guess the exit code** — the script is the gate; that is the whole point of making it code instead of a verdict.

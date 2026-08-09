@@ -348,15 +348,16 @@ Slug: <slug>
 Branch: task/<slug>
 PR target (later, via /sparkle:archive): <metadata_branch>
 Mode: fast path (default) — one TDD agent + one affected-test run
-
-Next likely: /sparkle:build <slug>
 ```
 
 **Continue execution on the fast path (default):** run the TDD agent
 (`${CLAUDE_PLUGIN_ROOT}/agents/build-tdd-agent.md`) for the task, then a single
 affected-test run, then commit on `task/<slug>` (clean-tree gate + branch-tip
-re-validation still apply). If `--full` was passed, **automatically invoke
-`/sparkle:build <slug>`** to run the complete pipeline instead.
+re-validation still apply). End with `Next likely: /sparkle:reflect <slug>` —
+implementation already ran inline, so there is no separate `/sparkle:build`
+step left to invoke. If `--full` was passed, **automatically invoke
+`/sparkle:build <slug>`** to run the complete pipeline instead; `/sparkle:build`
+prints its own `Next likely` breadcrumb when it stops.
 
 ---
 
@@ -419,12 +420,19 @@ Create memory-bank/tasks/<slug>.md
 Commit + push
     |
     v
-/sparkle:build <slug>
-    |
-    v
-[TDD Implementation]
-    |
-    v
++------+------+
+|             |
+fast path   --full
+(default)     |
+    |         v
+    |    /sparkle:build <slug>
+    |    (full pipeline)
+    v         |
+[TDD Implementation, inline] |
+    |         |
+    +----+----+
+         |
+         v
 (optional) /sparkle:reflect
     |
     v
@@ -443,7 +451,8 @@ User: /sparkle:task Fix null pointer exception in user service
 → Slug: fix-null-pointer-exception-in-user-service
 → Branch: task/fix-null-pointer-exception-in-user-service (off origin/<pr_target>)
 → Task file committed and pushed
-→ Proceeds to /sparkle:build fix-null-pointer-exception-in-user-service
+→ Fast path (default): TDD agent runs inline, single affected-test run, commit
+→ Next likely: /sparkle:reflect fix-null-pointer-exception-in-user-service
 ```
 
 ### Example 2: Feature Request (Level 2+)
@@ -462,7 +471,8 @@ User: /sparkle:task Fix typo in README.md --slug fix-typo-readme
 → Complexity: Level 1 (typo, single file)
 → Slug: fix-typo-readme (user override, validated)
 → Branch: task/fix-typo-readme
-→ Proceeds to /sparkle:build fix-typo-readme
+→ Fast path (default): TDD agent runs inline, single affected-test run, commit
+→ Next likely: /sparkle:reflect fix-typo-readme
 ```
 
 ### Example 4: Config Change with Collision (Level 1)

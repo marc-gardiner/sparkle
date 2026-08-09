@@ -636,7 +636,8 @@ The final display always ends with the `Next likely: /sparkle:build <slug>` brea
 - Manually create the file with the agent's decision if output was in response
 
 **Sub-agent created incomplete document:**
-- Resume the agent with its ID and ask it to complete the missing sections
+- Re-dispatch a fresh agent (same subagent_type, synchronous — dispatch discipline above)
+  carrying the existing document plus the list of missing sections to complete
 
 **Need to revise a decision:**
 - Spawn a new sub-agent with updated context

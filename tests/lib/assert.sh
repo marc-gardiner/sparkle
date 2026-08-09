@@ -6,12 +6,13 @@
 #
 # Shape of a test:
 #
-#   t "C2: a production file with no test file fails"
+#   t "C1: a modified tracked file fails"
 #     repo=$(mk_repo)
-#     commit_files "$repo" src/a.py
+#     commit_files "$repo" README.md
+#     write_file "$repo" README.md "modified after the commit"
 #     run_guard "$repo"
 #     expect_exit 1
-#     expect_out "C2 TDD-invariant"
+#     expect_out "C1 clean-tree"
 #
 # t() names the case; expect_* record a pass or a failure against that name.
 
