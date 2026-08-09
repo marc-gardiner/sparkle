@@ -39,6 +39,7 @@ Phases are grouped by theme; **this is the order to work in**. Rows are sorted b
 |---:|---|---|
 | 1 | **Phase 16b + 16d** — close the `SRC_RE` language hole; fix the stale usage string | One line each. The TDD invariant currently fails **open** on C#, PHP, Scala, Elixir, Dart, SQL, `.vue`, `.svelte`, and the usage message still advertises a flag deleted on purpose. Available today. |
 | 1 | **Phase 11a + 17a** — C4 characterization and C5 test-weakening checks in `commit-guard.sh` | Same file, same fixtures, same session — **batch them.** 16a's suite is in place, so both are now safe to write: extend `tests/scripts/commit-guard.test.sh`. C4 closes the sharpest verified hole (the fix loop cannot tell a diagnosed fix from a lucky one); C5 closes the cheaper attack on the invariant (C2 checks tests were *added*, nothing checks they were not *weakened*). |
+| 1 | **Phase 19** — canonical file renames: kebab-case + `techContext.md` → `tech-stack.md` | Mechanical, Tier 0, no eval gate needed. **Must land before Phase 18a starts touching the same command/agent files** — rename once against final names rather than rename, then have 18 rewrite the same files, then discover stale references. |
 | 1 | **Phase 18a** (+ **13c item 1**) — workflow-graph schema, validators, derived `/sparkle:go`, first provenance entry | **Adoption is the blocker, and this is the phase that attacks it.** Deletes `go.md`'s hand-maintained routing table — whose own line 47 asks a human to keep it in lockstep with 19 command files. **13c item 1 rides here**, as `input: {class: human}` on a provenance entry rather than a standalone field. See `docs/workflow-graph-design.md`. |
 | 1 | **Phase 17b** — start the futures ledger | **The only item whose cost of delay is strictly monotonic.** Worthless the day you build it, load-bearing in three months; every task archived before it exists is a data point that cannot be recovered. Tier 0, no dependencies. |
 | 1 | **Phase 0.5** — internal contradictions | Five verified places where files disagree and an agent picks the wrong branch. Highest correctness-per-edit in the roadmap; four are single-block fixes. |
@@ -84,12 +85,37 @@ Phases are grouped by theme; **this is the order to work in**. Rows are sorted b
 | **13c item 1 vs 18a** — same data, two shapes | 13c item 1 **rides 18a** as a provenance entry |
 | **17e vs Phase 9** — both edit the taxonomy linter | 17e **rides Phase 9** |
 | **18a's `context:` field vs Phase 8 seam 1** — two context loaders | 18a's field is built as an **input to** seam 1, never a parallel mechanism |
+| **Phase 19's file renames vs Phase 18's command restructuring** — both touch the same command/agent files | Phase 19 **lands first** (order 1, ahead of 18a) — rename mechanically, then 18 restructures against the final names |
 
 **What needs no integration at all:** Phases 9, 11a, 11b, 16b, 16c, 16d, 17b, and the reduced 4a. They are the honest way to test the determinism ladder — and to bank real token savings — before betting the architecture on it. *(13c item 1 no longer qualifies, having moved into 18a.)*
 
 **And one anti-dependency: 17b waits for nothing.** The ledger's value is a time series, so the correct move is to start recording before the rest of Phase 17 exists. Sequencing it after the analysis that consumes it gets the order exactly backwards.
 
 **Do not add agents for Phase 17.** The roster is 40 and **Phase 13d exists to settle which of them earn their dispatch**; adding more before that audit is the specific mistake 13d was written to catch. Every item in 17 fits as a pass over existing artifacts.
+
+---
+
+## Phase 19 — Canonical file naming: kebab-case and vocabulary consistency
+
+Found in an ordinary review conversation, not a scripted audit — recorded here so the evidence is checkable rather than taken on faith.
+
+**The casing split.** The four canonical root files in `context/memory-bank-manifest.md:11` are camelCase — `productBrief.md`, `techContext.md`, `systemPatterns.md`, `projectConfig.md` — while every other canonical name in the same manifest is kebab-case: `uat-config.md`, `ux-patterns.md`, and every directory (`agent-rules/`, `roadmap/versions/`, `c4/`). The manifest's own casing rule (`:11`, *"casing is significant"*) formalizes the split instead of resolving it — there are two house styles, and the older one just has more callers.
+
+**Blast radius, counted 2026-08-09:** `productBrief.md` (55 files / 198 refs), `techContext.md` (59 / 234), `systemPatterns.md` (52 / 204), `projectConfig.md` (38 / 120) — **94 distinct files, 756 literal-string references**. Not a two-file typo fix. Treat it with the caution Phase 18 states for itself: *"do not big-bang the rename."*
+
+**The vocabulary half, independent of casing.** The four names use four different nouns for the same kind of artifact — `Brief`, `Context`, `Patterns`, `Config` — with no shared taxonomy signaling "this is a memory-bank reference document." `techContext.md` is the sharp case: `Context` is already a loaded word elsewhere in this plugin (`context/`, "progressive context loading," per-command context files), and reusing it for an unrelated meaning — the tech-stack reference doc — makes "context" mean two different things depending which folder you're standing in.
+
+**Deliberately out of scope: renaming `memory-bank/` itself.** The term is established (shared vocabulary with the Cline-style convention it borrows from), referenced 1,467 times across 130 files, and the cost of relitigating the metaphor is not justified by the casing/vocabulary defect this phase actually fixes. This phase is the four root files only.
+
+- [ ] **Rename three of the four on casing alone**: `projectConfig.md` → `project-config.md`, `productBrief.md` → `product-brief.md`, `systemPatterns.md` → `system-patterns.md`. Keep their existing nouns — `config`, `brief`, `patterns` are each accurate to their content and not overloaded anywhere else in the plugin.
+- [ ] **Rename `techContext.md` → `tech-stack.md`** — casing plus an actual vocabulary fix, not just a hyphen. The manifest already describes the file's content as "tech stack, infra, component structure, dev commands, and test execution strategy" (`:17`); nothing in that definition says "context." This is the one rename in the set that resolves a real ambiguity rather than a style nit.
+- [ ] **Follow the manifest's own migration mechanism — do not invent a second one.** `context/memory-bank-manifest.md` § "Merged-Away Names" (`:42–52`) already solves exactly this problem for `projectbrief.md` → `productBrief.md`: add one row per rename, and `/sparkle:doctor --normalize` performs the on-disk rename in consumer projects. Reuse it.
+- [ ] **Update `context/memory-bank-manifest.md` first.** It is the single source of truth by its own header (`:3`): *"`/sparkle:doctor` ... and `/sparkle:init` ... both read this file so the structure has exactly one definition."* Every other reference becomes mechanical once the manifest is correct.
+- [ ] **Sweep the 94 files with a scripted rename, not a manual pass** — four literal-string substitutions across `agents/`, `commands/`, `context/`, `templates/`. Verify with a re-run of the grep that produced the counts above; it should return zero old-name hits outside the manifest's Merged-Away table and `CHANGELOG.md` history.
+- [ ] **Update `templates/CLAUDE-template.md` § "Memory Bank Files."** The manifest's header requires this stay in sync (`:5`), and this file ships into every consumer project — the one place a stale name would leak past Sparkle's own repo.
+- [ ] **Sequence before Phase 18, not after** (see Execution order and Rework risks, above). Phase 18a–18d restructure the same command and agent files this rename touches. Landing this first means those edits land against final filenames once; landing it after means either Phase 18 works from stale names or this rename has to re-touch files Phase 18 just rewrote.
+
+**Not in scope:** `memory-bank/` itself, and directory names (`tasks/`, `roadmap/`, `creative/`, …) — already single-word and unambiguous. Also not in scope: Phase 7b's separate `Memory Bank` vs `memory bank` capitalization item — that is prose-register, not a file-casing defect, and stays scheduled where it is (order 7, after Phase 18).
 
 ---
 
