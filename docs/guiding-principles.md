@@ -1,14 +1,14 @@
 # Sparkle — Harness Engineering Guiding Principles
 
 **Status**: Active — read before non-trivial changes to `commands/`, `agents/`, or `context/`, and before any audit or analysis pass over the plugin itself
-**Scope**: Two lenses for judging whether Sparkle's own prompts, agents, and command surface are engineered soundly, independent of whether any given feature works. Neither lens asks "does this accomplish the task" — both ask "is this built the way a harness at this scale should be built."
-**Related**: [`ROADMAP.md`](../ROADMAP.md) carries the current findings against these principles (Phase 4a/6b/13d for Lens 1, Phase 19 for Lens 2). This document is the standard; the roadmap is the punch list against it. When a roadmap item lands, it moves to `CHANGELOG.md` as usual — this document does not change.
+**Scope**: Three lenses for judging whether Sparkle's own prompts, agents, and command surface are engineered soundly, independent of whether any given feature works. None of the lenses asks "does this accomplish the task" — each asks "is this built the way a harness at this scale should be built."
+**Related**: [`ROADMAP.md`](../ROADMAP.md) carries the current findings against these principles (Phase 4a/6b/13d for Lens 1, Phase 19 for Lens 2, Phase 22 for Lens 3). This document is the standard; the roadmap is the punch list against it. When a roadmap item lands, it moves to `CHANGELOG.md` as usual — this document does not change.
 
 ---
 
 ## Why these exist
 
-A harness this size accumulates two kinds of debt that ordinary code review doesn't catch: prompts and agents that work but cost more context than they need to, and agents that work but are trusted with more capability than their job requires. Neither shows up as a bug. Both show up as risk and cost that compounds quietly. These principles name what "sound" looks like on each axis, so a change or a review can be checked against a standard instead of a feeling.
+A harness this size accumulates three kinds of debt that ordinary code review doesn't catch: prompts and agents that work but cost more context than they need to, agents that work but are trusted with more capability than their job requires, and design choices that work only because they lean on one vendor's specific mechanics without saying so. None shows up as a bug. All three show up as risk, cost, or switching cost that compounds quietly. These principles name what "sound" looks like on each axis, so a change or a review can be checked against a standard instead of a feeling.
 
 ---
 
@@ -94,10 +94,41 @@ Seven properties, adapted from how production support-agent systems are built, a
 
 ---
 
+## Lens 3 — Vendor Neutrality: Isolate, Route, Declare
+
+Sparkle ships as a Claude Code plugin, and some of that coupling is a deliberate, load-bearing performance win, not a defect. This lens does not ask "is Sparkle vendor-neutral" — it asks "is every place Sparkle depends on one vendor's specific mechanics known, named, and confined to one seam," the same way Lens 1 asks whether a behavioral fact has one canonical source rather than many that can drift. An unexamined dependency is not cheaper than an examined one; it is only cheaper until the day something has to change, at which point it is a rediscovery project instead of a read.
+
+### Isolate — a host-specific behavior lives behind one named seam
+
+**Principle**: Where the plugin's correctness depends on a specific host's mechanics — a tool's scheduling/backgrounding semantics, a hook event's firing contract, a caching strategy tied to one provider's infrastructure — that dependency is documented in exactly one file that says "this is the seam," and every other file that relies on it points there rather than re-deriving or silently assuming the behavior.
+
+**Why**: `context/subagent-dispatch.md` already does this well for one case — it names Claude Code's Agent/Task-tool background-by-default behavior explicitly and explains why every dispatch pins `run_in_background: false`. That is what a found seam looks like. Most of the plugin's other host-coupling is not written down anywhere as coupling; it is simply the way things are done, which means a future port (or a future Claude Code behavior change) has to rediscover each one by reading code, not by reading a list.
+
+**How to check it holds**: For any file whose instructions would silently break under a different tool-scheduling model, a different hook system, or a different caching mechanism — does it say so, and does it point at a canonical seam doc, or does it just work today by assumption? Grep for host-specific tool names, hook event names, and scheduling assumptions (`run_in_background`, `subagent_type`) outside `context/subagent-dispatch.md` and confirm each hit is a reference, not a fresh, unlinked assumption.
+
+### Route — vendor-specific literals have one lookup, not many inline copies
+
+**Principle**: A string that names something about the vendor or host — a model tier (`"sonnet"`, `"opus"`, `"haiku"`), a plugin-root path variable (`${CLAUDE_PLUGIN_ROOT}`), a hook event name — has exactly one canonical mapping the rest of the plugin reads, the same discipline Lens 1's "Reduce" principle already requires for behavioral facts, applied here specifically to vendor-identifying literals.
+
+**Why**: `context/model-selection-strategy.md` is the stated canonical source for model-tier rationale, but the literals themselves — `sonnet`, `opus`, `haiku` — are hardcoded directly in 40 agents' frontmatter and referenced as bare strings roughly 107 times across 49 files, not read from that table. `${CLAUDE_PLUGIN_ROOT}` appears as a raw literal 455 times across 87 files. Neither is wrong to use, but a plugin with one lookup for "which vendor tier does this agent run at" swaps vendors by editing one table; a plugin with the literal copied 107 times swaps vendors by finding and judging each of the 107 individually — the same distinction Lens 1 draws between a fact with one source and a fact restated everywhere, just for identifiers that name the vendor instead of identifiers that name behavior.
+
+**How to check it holds**: Grep for a vendor-tier literal or a host-specific template variable; count files touched outside its canonical source. A high, unrouted count is the finding — it does not have to be zero to be sound, but every hit should be traceable to "read from the table" rather than "typed here independently."
+
+### Declare — a deliberate vendor trade says so, in writing, at the point it's made
+
+**Principle**: Where Sparkle knowingly trades portability for a real win — exploiting a specific vendor's prompt-caching mechanics, a specific tool's blocking-dispatch contract, a specific host's Skills or hooks feature — that trade is written down as a decision, next to the code that makes it, not left for a future reader to infer from the fact that it would break elsewhere.
+
+**Why**: `context/cacheable-prompt-layout.md`'s stable-prefix-first mandate is real, measured cost/latency work (P0-3) tuned to Anthropic's specific prompt-caching mechanics — that is exactly the kind of coupling this plugin *should* take, not avoid. The failure mode this principle guards against is not taking the trade; it's taking it silently, so a later reader (or a porting effort) cannot tell "this is vendor-specific by considered design" apart from "this is vendor-specific because no one thought about it." The two look identical in the code and cost completely different amounts to discover.
+
+**How to check it holds**: For a file that would need to change under a different model vendor or a different harness, does the file (or its canonical seam doc) say *why* the coupling exists and what it buys — or does the coupling exist with no accompanying rationale at all? The first is a recorded trade; the second is the debt this lens exists to surface.
+
+---
+
 ## Applying these principles
 
 1. **Pick the surface** — a file, a command, an agent, or the whole plugin.
 2. **Run Lens 1 against it** if the concern is cost: check the largest or most-loaded pieces first (size × load frequency, not size alone), and check whether declared conventions are actually referenced by what they claim to govern.
 3. **Run Lens 2 against it** if the concern is trust: work each of the six principles as a standing question, using the checks above — grep for the specific pattern implied by each check rather than reasoning about what the codebase probably does.
-4. **Log findings against `ROADMAP.md`**, in the phase the finding matches (Phase 4a/6b/13d for Lens 1, Phase 19 for Lens 2), not in this document.
-5. **Know when a pass is done.** Returns on this kind of review decline predictably: broad passes find structural absences, narrower follow-ups find specific instances of the same absences, and eventually a targeted search mostly rediscovers findings already tracked. That's the signal a pass is complete — not a failure of the method. Stop, fix what's found, and return to it later once enough has changed to be worth re-checking.
+4. **Run Lens 3 against it** if the concern is switching cost: for each host- or vendor-specific mechanic the surface relies on, confirm it is isolated behind a named seam, routed through one canonical lookup rather than copied as a literal, and — if it is a deliberate trade — declared as one in writing.
+5. **Log findings against `ROADMAP.md`**, in the phase the finding matches (Phase 4a/6b/13d for Lens 1, Phase 19 for Lens 2, Phase 22 for Lens 3), not in this document.
+6. **Know when a pass is done.** Returns on this kind of review decline predictably: broad passes find structural absences, narrower follow-ups find specific instances of the same absences, and eventually a targeted search mostly rediscovers findings already tracked. That's the signal a pass is complete — not a failure of the method. Stop, fix what's found, and return to it later once enough has changed to be worth re-checking.
