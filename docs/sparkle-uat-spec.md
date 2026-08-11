@@ -17,9 +17,9 @@ Deferred to v1.9 (see §18 Roadmap Items):
 - Robust `/sparkle-ux-ingest` with multi-source ingestion (Figma + Storybook + design docs + live walk), conflict resolution, and a user-interview loop for ambiguity/gap resolution
 - Healer companion agent (drift remediation when generated E2E tests fail)
 - Visual-diff layer (Chromatic/Percy/Lost Pixel adjacent)
-- Playwright Test Agents Generator handoff (when project techContext is Playwright)
+- Playwright Test Agents Generator handoff (when the project's E2E framework is Playwright)
 
-**Cross-cutting guardrail (§11.5)**: `ux-patterns.md` MUST NOT duplicate content already documented in `techContext.md`, `systemPatterns.md`, or `productBrief.md` — it must reference them. Applies to v1.8 and forward; enforced by agent prompts, the synthesizer's conformance pass, the `/sparkle-uat` phase gate, and the template scaffolding.
+**Cross-cutting guardrail (§11.5)**: `ux-patterns.md` MUST NOT duplicate content already documented in `technology.md`, `standards.md`, or `product.md` — it must reference them. Applies to v1.8 and forward; enforced by agent prompts, the synthesizer's conformance pass, the `/sparkle-uat` phase gate, and the template scaffolding.
 
 ---
 
@@ -90,7 +90,7 @@ Agent logs from `sparkle-ai-assessment` show that we have been catching these is
 
 **Default `--sections` resolution** (in order of precedence):
 1. Explicit `--sections` flag value (highest)
-2. `memory-bank/projectConfig.md` → `## UAT` → `default_sections:` value
+2. `memory-bank/sparkle-config.md` → `## UAT` → `default_sections:` value
 3. Built-in fallback: `happy,mobile` (when neither is set)
 
 This lets each project tune the UAT default to its own risk profile without editing the plugin. A team running mostly mobile-first might set `default_sections: happy,mobile,errors`; a team that wants UAT-as-CI-gate might set `default_sections: all`.
@@ -112,7 +112,7 @@ Default when `--sections` is omitted: `happy,mobile`.
 | Argument             | Type      | Default         | Notes |
 |----------------------|-----------|-----------------|-------|
 | `TASK-XXX` \| journey-id | positional | required     | If `TASK-XXX`, resolves the journey via `tasks/TASK-XXX.md` → roadmap feature → linked journey. If journey-id, walks that journey directly. |
-| `--sections`         | csv       | resolved per §4.1 | Resolution: flag → `projectConfig.md` `## UAT` `default_sections:` → built-in `happy,mobile`. See §4.2 for vocabulary. |
+| `--sections`         | csv       | resolved per §4.1 | Resolution: flag → `sparkle-config.md` `## UAT` `default_sections:` → built-in `happy,mobile`. See §4.2 for vocabulary. |
 | `--skip-ux-check`    | flag      | false           | Bypass the `ux-patterns.md` phase gate (first-time setup only). |
 | `--max-tabs`         | int       | from uat-config | Cap on parallel browser tabs. |
 | `--persona-override` | csv       | none            | `role=email` pairs that override `uat-config.md` mapping for this run. |
@@ -129,12 +129,12 @@ Default when `--sections` is omitted: `happy,mobile`.
 | `memory-bank/roadmap.md`                       | Feature → journey resolution                                 |
 | `memory-bank/creative/[task_id]-*-user-journey.md` | **Primary** journey location — output of Sparkle's existing `creative-user-journey-agent` (Level 2+ tasks) |
 | `memory-bank/e2e-journeys/<journey-id>.md`     | **Secondary** journey location — for cross-task / persistent reusable journeys that have "graduated" out of task-scoped creative docs |
-| `memory-bank/projectConfig.md`                 | `## UAT` section — `default_sections` and other project-level UAT defaults (see §4.1 resolution and §9.4 schema) |
+| `memory-bank/sparkle-config.md`                 | `## UAT` section — `default_sections` and other project-level UAT defaults (see §4.1 resolution and §9.4 schema) |
 | `memory-bank/uat-config.md`                    | Base URL, auth strategy, credential vault, viewport presets, persona-role → test-account map |
 | `memory-bank/ux-patterns.md`                   | UX consistency rules for synthesizer conformance check      |
-| `memory-bank/productBrief.md`                  | Persona roles, NFRs, accessibility targets                  |
-| `memory-bank/systemPatterns.md`                | Architectural context (cross-check only)                    |
-| `memory-bank/techContext.md`                   | Detected E2E framework for spec-writer output               |
+| `memory-bank/product.md`                  | Persona roles, NFRs, accessibility targets                  |
+| `memory-bank/architecture.md`             | Architectural context (cross-check only)                    |
+| `memory-bank/standards.md`                   | Detected E2E framework for spec-writer output               |
 | `memory-bank/uat/artifacts/<prior-run-id>/walker-<section>.json` | Prior-run selector cache (when re-running for the same task) |
 | `.auth/<persona>.json`                         | Pre-captured auth tokens for token-mode auth strategy       |
 
@@ -193,7 +193,7 @@ Default when `--sections` is omitted: `happy,mobile`.
     │            - Claude-in-Chrome MCP server is reachable (tabs_context_mcp ping)
     │
     ├─ Step 1    Load all inputs (journey, uat-config, ux-patterns,
-    │            productBrief personas, techContext E2E framework)
+    │            product.md personas, standards.md E2E framework)
     │
     ├─ Step 2    Bootstrap browser session
     │            - tabs_context_mcp to inventory current tabs
@@ -229,7 +229,7 @@ Default when `--sections` is omitted: `happy,mobile`.
     ├─ Step 6    Spawn E2E Spec Writer agent
     │            - Reads journey + walker telemetry (selectors confirmed,
     │              waits observed, steps that passed)
-    │            - Detects target test framework from techContext.md
+    │            - Detects target test framework from standards.md
     │            - Emits memory-bank/uat/spec-*-e2e.md in a framework-agnostic
     │              format (see §10.3), with an "Implementation notes for
     │              <framework>" appendix to help /sparkle-build target the
@@ -415,7 +415,7 @@ All sub-agent prompts live alongside existing Sparkle agents at `${CLAUDE_PLUGIN
 - All `walker-<section>.json` files for this run — **stripped of walker reasoning text**; only structured findings + evidence pass through. The orchestrator strips `walker_reasoning` / `narrative_thoughts` keys before handing to the synthesizer to prevent LLM-as-judge self-preference bias.
 - Journey doc (for acceptance criteria reference)
 - `ux-patterns.md` (for cross-cutting conformance)
-- `productBrief.md` (for persona pain-point context when evaluating "is this confusing?")
+- `product.md` (for persona pain-point context when evaluating "is this confusing?")
 
 **Procedure**:
 1. Load stripped walker outputs.
@@ -423,7 +423,7 @@ All sub-agent prompts live alongside existing Sparkle agents at `${CLAUDE_PLUGIN
 3. Normalize findings (same issue in 2+ sections → collapse into one finding with `occurrences` list).
 4. For each finding, apply severity rubric (see §8). Assign confidence.
 5. **Apply the low-confidence cap**: any finding with `confidence: low` is capped at `severity: Recommended` regardless of rubric outcome. (Prevents speculative persona-empathy findings from blocking PASS.)
-6. Run UX-pattern conformance pass: parse `ux-patterns.md` rules into a checklist, mark each as `conforms` | `violates(finding-id)` | `unverified`. **When a rule contains a cross-reference to `techContext.md`, `systemPatterns.md`, or `productBrief.md` (per §11.5 guardrail), follow the reference and apply the content found at the target as the effective rule.** If a reference target is missing or empty, emit a `severity: Recommended, confidence: high, source: ux-pattern` finding ("ux-patterns.md references missing section: <ref>") and treat the rule as `unverified`.
+6. Run UX-pattern conformance pass: parse `ux-patterns.md` rules into a checklist, mark each as `conforms` | `violates(finding-id)` | `unverified`. **When a rule contains a cross-reference to `technology.md`, `standards.md`, or `product.md` (per §11.5 guardrail), follow the reference and apply the content found at the target as the effective rule.** If a reference target is missing or empty, emit a `severity: Recommended, confidence: high, source: ux-pattern` finding ("ux-patterns.md references missing section: <ref>") and treat the rule as `unverified`.
 7. Compose report per §10.1 template.
 8. Write report to `memory-bank/uat/uat-*.md`.
 
@@ -440,7 +440,7 @@ All sub-agent prompts live alongside existing Sparkle agents at `${CLAUDE_PLUGIN
 **Inputs**:
 - Journey doc
 - All walker outputs (confirmed selectors, actual waits, actual assertions that passed)
-- `techContext.md` (detected E2E framework)
+- `standards.md` (detected E2E framework)
 
 **Procedure**:
 1. Emit framework-agnostic spec per §10.3 template.
@@ -503,7 +503,7 @@ A UAT run is **PASS** iff `Required` count == 0 across all walked sections, afte
 Interview-driven command that populates `memory-bank/uat-config.md`.
 
 ### 9.1 When it runs
-- Auto-invoked during `/sparkle-init` on greenfield projects (after `techContext.md` is drafted)
+- Auto-invoked during `/sparkle-init` on greenfield projects (after `technology.md` is drafted)
 - Invoked via `/sparkle-upgrade` flow for existing projects upgrading to the UAT-capable Sparkle version
 - Can be re-run anytime to update config
 
@@ -514,7 +514,7 @@ Interview-driven command that populates `memory-bank/uat-config.md`.
 3. **Credential vault path**: default `.auth/`. Must be in `.gitignore`.
 4. **Token file naming convention**: default `<persona>.json` (e.g., `admin.json`, `ceo.json`).
 5. **Login flow selectors** (only if auth strategy includes `login`): username field selector, password field selector, submit button selector, post-login wait condition.
-6. **Persona-role → test-account map**: for each persona role discovered in `productBrief.md`, prompt for test account email + auth reference (token path or password-env-var name).
+6. **Persona-role → test-account map**: for each persona role discovered in `product.md`, prompt for test account email + auth reference (token path or password-env-var name).
 7. **Viewport presets**: desktop (default 1280×720) + mobile (default 375×667 iPhone SE). Additional breakpoints optional.
 8. **Parallelism cap**: default `max_parallel_tabs: 4`.
 9. **Isolation strategy**: `auto` (default; probes incognito capability and falls back to same-persona-only) | `same-persona-only` (explicit conservative) | `incognito` (forced; errors if unsupported by the installed Claude-in-Chrome MCP version).
@@ -583,11 +583,11 @@ Interview-driven command that populates `memory-bank/uat-config.md`.
 - `same-persona-only` skips the probe — walkers with different resolved personas serialize; walkers with the same persona parallelize.
 - `incognito` is reserved for a future Claude-in-Chrome release. Selecting it today will produce a phase-gate error directing the user to upgrade Claude-in-Chrome or switch back to `auto`.
 
-### 9.4 Project-level UAT defaults: `memory-bank/projectConfig.md`
+### 9.4 Project-level UAT defaults: `memory-bank/sparkle-config.md`
 
-Project-wide UAT defaults that end users can edit without touching plugin internals live in Sparkle's existing `projectConfig.md` file under a new `## UAT` section. This separates **per-project ergonomics** (which sections to walk by default, default UAT verbosity) from **per-project secrets/infrastructure** (which is what `uat-config.md` carries).
+Project-wide UAT defaults that end users can edit without touching plugin internals live in Sparkle's existing `sparkle-config.md` file under a new `## UAT` section. This separates **per-project ergonomics** (which sections to walk by default, default UAT verbosity) from **per-project secrets/infrastructure** (which is what `uat-config.md` carries).
 
-Schema (added to `templates/projectConfig-template.md`):
+Schema (added to `templates/sparkle-config-template.md`):
 
 ```markdown
 ## UAT
@@ -739,7 +739,7 @@ Recommended next step:
 ```
 /sparkle-build TASK-XXX
 ```
-This will implement the E2E spec using the project's test framework (<detected framework from techContext.md>).
+This will implement the E2E spec using the project's test framework (<detected framework from standards.md>).
 ```
 
 ### 10.2 Walker Output Schema (JSON; internal)
@@ -829,7 +829,7 @@ This will implement the E2E spec using the project's test framework (<detected f
 
 **Generated by**: /sparkle-uat (run <run-id>)
 **Journey**: <journey-id>
-**Target Framework**: <detected from techContext.md, e.g., Playwright>
+**Target Framework**: <detected from standards.md, e.g., Playwright>
 **Target Location**: <detected convention, e.g., e2e/admin/comms-workshops.spec.ts>
 **Status**: Ready for /sparkle-build implementation
 
@@ -921,7 +921,7 @@ The v1.8 ship of `/sparkle-ux-ingest` does ONE thing: scaffold and lightly popul
 1. **Template scaffolding** — if `memory-bank/ux-patterns.md` does not exist, copy from `${CLAUDE_PLUGIN_ROOT}/templates/ux-patterns-template.md`. If it exists, refuse without `--force`.
 2. **Single-source live-walk** — given `--live-walk <base-url>`, spawn a `uat-ux-walker-agent` (Sonnet) that opens the URL with a representative persona and walks 5–10 navigations, capturing component usage observations. Emits an *initial draft* of the Dialogs / Drawer / Tabs / Forms / Empty-States / Toasts / Loading / Mobile sections.
 3. **Hand-edit handoff** — the stub explicitly tells the user to review and edit `ux-patterns.md` by hand. No conflict resolution, no Storybook crawl, no Figma parse, no interview loop. All of those are v1.9.
-4. **Cross-File Consistency Guardrail enforcement** — the `uat-ux-walker-agent` prompt embeds the §11.5 canonical-source map and is forbidden from restating content already in `techContext.md`, `systemPatterns.md`, or `productBrief.md`. When the walker observes a pattern whose canonical source is one of those files, it emits a reference line (e.g., `Spacing: see techContext.md → Design Tokens`) rather than a duplicated value.
+4. **Cross-File Consistency Guardrail enforcement** — the `uat-ux-walker-agent` prompt embeds the §11.5 canonical-source map and is forbidden from restating content already in `technology.md`, `standards.md`, or `product.md`. When the walker observes a pattern whose canonical source is one of those files, it emits a reference line (e.g., `Spacing: see technology.md → Design Tokens`) rather than a duplicated value.
 
 A hand-written `ux-patterns.md` is a **first-class supported input** to `/sparkle-uat`; teams that prefer to author by hand can skip `/sparkle-ux-ingest` entirely. The §11.5 guardrail applies regardless of how the file is authored — the scaffolded template leads with the rule so human authors see it on first contact.
 
@@ -1058,7 +1058,7 @@ Conflicts between sources are flagged as `CONFLICT` blocks in `ux-patterns.md` f
 
 **Rule**: `ux-patterns.md` MUST NOT duplicate content already documented in other memory-bank files. When a topic is covered elsewhere, `ux-patterns.md` must **reference** the canonical source rather than restate it.
 
-**Why**: Memory-bank files drift independently. Duplicating a fact across `ux-patterns.md`, `systemPatterns.md`, and `techContext.md` guarantees one of three failure modes within a few months:
+**Why**: Memory-bank files drift independently. Duplicating a fact across `ux-patterns.md`, `standards.md`, and `technology.md` guarantees one of three failure modes within a few months:
 1. The three files drift out of sync; the synthesizer's conformance pass produces contradictory findings depending on which file it reads first
 2. A teammate updates one file and not the others; later runs flag "violations" that are actually stale duplicates
 3. The team loses trust in `ux-patterns.md` and starts ignoring `/sparkle-uat` UX-conformance findings entirely
@@ -1067,32 +1067,32 @@ Conflicts between sources are flagged as `CONFLICT` blocks in `ux-patterns.md` f
 
 | Topic | Canonical source | `ux-patterns.md` may |
 |-------|------------------|----------------------|
-| Tech stack (React/Vue, Tailwind, component library version, E2E framework) | `techContext.md` | Reference only — e.g., "Component library: see techContext.md → UI Framework" |
-| Design tokens (color palette, spacing scale, typography scale, breakpoints) | `techContext.md` (if surfaced there) OR a dedicated `tokens.json` / `tailwind.config.*` | Reference only — e.g., "Spacing: 4/8/16/24/32 from `tailwind.config.ts`" |
-| Architecture patterns (state management, error-handling conventions, routing) | `systemPatterns.md` | Reference only — e.g., "Error handling: see systemPatterns.md → Error Conventions" |
-| Testing patterns (test-file location, framework choice, what's deliberately untested) | `systemPatterns.md` Testing Patterns section | Reference only — UX-conformance does not testify on test conventions |
+| Tech stack (React/Vue, Tailwind, component library version) | `technology.md` | Reference only — e.g., "Component library: see technology.md → UI Framework" |
+| Design tokens (color palette, spacing scale, typography scale, breakpoints) | `technology.md` (if surfaced there) OR a dedicated `tokens.json` / `tailwind.config.*` | Reference only — e.g., "Spacing: 4/8/16/24/32 from `tailwind.config.ts`" |
+| Architecture patterns (state management, error-handling conventions, routing) | `architecture.md` | Reference only — e.g., "Error handling: see architecture.md → Error Conventions" |
+| Testing patterns (test-file location, framework choice, what's deliberately untested) | `standards.md` Testing Patterns section | Reference only — UX-conformance does not testify on test conventions |
 | Component-usage rules (AlertDialog for destructive, Drawer vs Modal, Tabs vs Sections, when to use Toasts) | **`ux-patterns.md`** | Authoritative — this is what UX patterns is for |
 | Behavioral UI rules (form validation timing, empty-state requirements, loading-state choices, mobile breakpoint adaptations) | **`ux-patterns.md`** | Authoritative |
-| Persona definitions, user roles, NFRs | `productBrief.md` | Reference only — e.g., "Persona context: see productBrief.md → Key Personas" |
+| Persona definitions, user roles, NFRs | `product.md` | Reference only — e.g., "Persona context: see product.md → Key Personas" |
 
-**Reference syntax**: cross-references use plain markdown — `see [techContext.md](./techContext.md#design-tokens)` or `see techContext.md → Design Tokens` — NOT inline copies. The synthesizer follows references when running its conformance pass (§7.2 procedure step 6); a missing reference target is itself a finding (`severity: Recommended`, `confidence: high`, `source: ux-pattern`, title: "ux-patterns.md references missing section").
+**Reference syntax**: cross-references use plain markdown — `see [technology.md](./technology.md#design-tokens)` or `see technology.md → Design Tokens` — NOT inline copies. The synthesizer follows references when running its conformance pass (§7.2 procedure step 6); a missing reference target is itself a finding (`severity: Recommended`, `confidence: high`, `source: ux-pattern`, title: "ux-patterns.md references missing section").
 
 **Enforcement points**:
 
-1. **`uat-ux-walker-agent` (v1.8 stub) and `ux-ingest-*` workers (v1.9)** — agent prompts MUST include the canonical-source map and explicitly forbid restating content from `techContext.md`, `systemPatterns.md`, or `productBrief.md`. When the agent observes a pattern that the canonical-source map says belongs elsewhere, it emits a reference line in `ux-patterns.md` and (in v1.9) a Recommended finding suggesting the canonical source be updated if the observed pattern is undocumented there.
+1. **`uat-ux-walker-agent` (v1.8 stub) and `ux-ingest-*` workers (v1.9)** — agent prompts MUST include the canonical-source map and explicitly forbid restating content from `technology.md`, `standards.md`, or `product.md`. When the agent observes a pattern that the canonical-source map says belongs elsewhere, it emits a reference line in `ux-patterns.md` and (in v1.9) a Recommended finding suggesting the canonical source be updated if the observed pattern is undocumented there.
 
 2. **`uat-synthesizer-agent` conformance pass** — when checking a rule that contains a reference (e.g., "Spacing: 4/8/16/24/32 from `tailwind.config.ts`"), the synthesizer reads the referenced source and applies *that* as the rule. A reference must resolve to actual content, not a 404.
 
-3. **`/sparkle-ux-ingest` interview loop (v1.9)** — the interviewer MUST NOT ask the user to confirm facts that the canonical-source map places in `techContext.md` or `systemPatterns.md`. Instead, it asks "Do you want to add a reference to `techContext.md`'s Design Tokens section?" — the answer is structural (link or no link), not factual.
+3. **`/sparkle-ux-ingest` interview loop (v1.9)** — the interviewer MUST NOT ask the user to confirm facts that the canonical-source map places in `technology.md` or `standards.md`. Instead, it asks "Do you want to add a reference to `technology.md`'s Design Tokens section?" — the answer is structural (link or no link), not factual.
 
-4. **Phase gate in `/sparkle-uat`** — the gate that checks `ux-patterns.md` exists (§13 check 3) gains a soft-warning subcheck: scan the file for content that *appears* to duplicate `techContext.md` or `systemPatterns.md` (heuristic: identical headings, identical bulleted lists). Soft-warning only — emits a Recommended finding in the run, does not STOP.
+4. **Phase gate in `/sparkle-uat`** — the gate that checks `ux-patterns.md` exists (§13 check 3) gains a soft-warning subcheck: scan the file for content that *appears* to duplicate `technology.md` or `standards.md` (heuristic: identical headings, identical bulleted lists). Soft-warning only — emits a Recommended finding in the run, does not STOP.
 
 5. **Hand-authoring**: the `ux-patterns.md` template (and the v1.8 stub's scaffolded output) leads with a comment block restating this guardrail so human authors see it before they start.
 
 **What this does NOT mean**: `ux-patterns.md` is not allowed to *re-explain* content from other files, but it IS allowed (and expected) to **build on** that content. Example:
 
 - Forbidden: copy-pasting the Tailwind spacing scale into `ux-patterns.md`
-- Allowed: writing "**Form field heights**: 40px (≡ `--space-10` from techContext.md → Design Tokens). Not 36px or 44px." — this references the canonical source and adds a UX-specific behavioral rule on top.
+- Allowed: writing "**Form field heights**: 40px (≡ `--space-10` from technology.md → Design Tokens). Not 36px or 44px." — this references the canonical source and adds a UX-specific behavioral rule on top.
 
 The guardrail is "no duplication of facts," not "no domain-specific layering."
 
@@ -1189,7 +1189,7 @@ These sections are added to `${CLAUDE_PLUGIN_ROOT}/context/phase-gates.md` in th
      **STOP** — do not proceed.
 
 3.1. **`ux-patterns.md` cross-file duplication soft-warning** (§11.5 guardrail; non-blocking)
-   - When `ux-patterns.md` is present, scan it for content that appears duplicated from `techContext.md` or `systemPatterns.md`. Heuristic: identical headings within the file's first depth-2 subsections, OR bulleted lists whose first 3+ items match items in the other file.
+   - When `ux-patterns.md` is present, scan it for content that appears duplicated from `technology.md` or `standards.md`. Heuristic: identical headings within the file's first depth-2 subsections, OR bulleted lists whose first 3+ items match items in the other file.
    - If duplication detected:
      - Do NOT STOP — this is a soft-warning subcheck.
      - Inject a finding into the synthesizer queue with `severity: Recommended, confidence: medium, source: ux-pattern, title: "ux-patterns.md duplicates content from <other-file> — replace with reference per §11.5"`.
@@ -1388,11 +1388,11 @@ These are scoped, prioritized future-work items with enough design detail to spi
    - **Ambiguities**: a rule observed inconsistently in one source (e.g., 4 of 7 destructive actions use `AlertDialog`, 3 use `Dialog` — which is the intended pattern?)
    - **Gaps**: rule categories the schema expects but no source covered (e.g., no toast pattern observed anywhere)
    - **Drift signals**: a rule from a previous `ux-patterns.md` no longer appears in any current source — was it deprecated, or did the source change?
-   - **Cross-file reference candidates** (§11.5 guardrail): a topic surfaced by ingestion whose canonical source is `techContext.md` or `systemPatterns.md`. The interviewer asks "This looks like it belongs in `techContext.md` → Design Tokens. Add a reference, or override here?" — the default and recommended answer is "reference."
+   - **Cross-file reference candidates** (§11.5 guardrail): a topic surfaced by ingestion whose canonical source is `technology.md` or `standards.md`. The interviewer asks "This looks like it belongs in `technology.md` → Design Tokens. Add a reference, or override here?" — the default and recommended answer is "reference."
 
    The interview uses the same one-question-at-a-time pattern as `/sparkle-uat-init` and `/sparkle-init`. Each answer is recorded in `ux-patterns.md` with provenance (`source: user-interview`, timestamp, question text).
 
-   **Guardrail compliance** (§11.5): the interviewer is forbidden from asking the user to confirm facts whose canonical source per §11.5's canonical-source map is `techContext.md`, `systemPatterns.md`, or `productBrief.md`. Such facts are emitted as reference lines automatically; the only interview question for them is the structural "add reference vs override here" question above.
+   **Guardrail compliance** (§11.5): the interviewer is forbidden from asking the user to confirm facts whose canonical source per §11.5's canonical-source map is `technology.md`, `standards.md`, or `product.md`. Such facts are emitted as reference lines automatically; the only interview question for them is the structural "add reference vs override here" question above.
 
 3. **Resumable interview state** in `memory-bank/ux-ingest-state.md` — questions answered, questions remaining, source hashes when interview started. Re-running:
    - Skips questions already answered (unless `--re-ask` flag)
@@ -1461,7 +1461,7 @@ These are scoped, prioritized future-work items with enough design detail to spi
 #### Roadmap Item: v1.9 — Playwright Test Agents Generator Handoff
 
 **Status**: Planned for v1.9.0
-**Driver**: Microsoft Playwright Test Agents v1.56 (Oct 2025) ship their own Generator that produces `.spec.ts` from a markdown plan. Our framework-agnostic spec is exactly the right input shape. When `techContext.md` declares Playwright, `/sparkle-build` should optionally hand the spec to Playwright Agents Generator rather than writing tests from scratch — cheaper, kept fresh by Microsoft, and gives us the Healer for free in those projects.
+**Driver**: Microsoft Playwright Test Agents v1.56 (Oct 2025) ship their own Generator that produces `.spec.ts` from a markdown plan. Our framework-agnostic spec is exactly the right input shape. When `standards.md` declares Playwright, `/sparkle-build` should optionally hand the spec to Playwright Agents Generator rather than writing tests from scratch — cheaper, kept fresh by Microsoft, and gives us the Healer for free in those projects.
 
 **Scope**: A `--prefer-native-generator` flag in `/sparkle-build` and detection logic to identify when the project has Playwright Agents installed. Falls back to the existing `build-test-writer-agent` otherwise.
 
@@ -1517,7 +1517,7 @@ If this spec is adopted into sparkle:
   - `commands/sparkle-upgrade.md` — add migration step to prompt for UAT setup on version bump from <1.8 → 1.8.x
   - `commands/sparkle-archive.md` — add `ux-patterns.md` freshness check when changeset touches UI files (heuristic: any file under `components/`, `pages/`, `app/`, or matching `*.tsx`, `*.vue`, `*.scss`, `tailwind.config.*`)
   - `templates/CLAUDE-template.md` — document UAT workflow for projects using Sparkle
-  - `templates/projectConfig-template.md` — add `## UAT` section per §9.4 (default_sections, default_skip_ux_check, default_environment, artifact_git_policy, uat_required_for_archive)
+  - `templates/sparkle-config-template.md` — add `## UAT` section per §9.4 (default_sections, default_skip_ux_check, default_environment, artifact_git_policy, uat_required_for_archive)
   - `README.md` — document the new commands and v1.8 scope
   - `CHANGELOG.md` — v1.8.0 entry
 
@@ -1550,7 +1550,7 @@ The following artifacts in `sparkle-ai-assessment` informed and validate the des
 | `.agent-logs/claude/2026-04-21/1357__97027a7e-69d1-4792-a22c-8db5a6f026b9.md`               | Token-injection auth pattern; dev-URL default     |
 | `.agent-logs/claude/2026-04-21/1414__c23b9fd3-9029-46c1-b066-cc865bd5319c.md`               | Walker tool set (navigate, read_page, find, form_input, take_screenshot, gif_creator) |
 | `memory-bank/e2e-journeys/18-admin-comms-workshops.md` (section structure)                  | Section vocabulary (serial/mobile/negatives/errors); Verify checklist format |
-| `memory-bank/productBrief.md` Key Personas section                                          | Role → account resolution source                  |
+| `memory-bank/product.md` Key Personas section                                          | Role → account resolution source                  |
 | `memory-bank/feedback_responsive_ui.md`, `feedback_journey_first_e2e.md`                    | Mobile-always-included default; journey-first E2E generation |
 | `e2e/playwright.config.ts` and directory structure (`e2e/admin/`, `e2e/assessment/`, etc.) | Framework-agnostic output pointing at existing conventions |
 

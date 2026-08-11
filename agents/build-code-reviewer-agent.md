@@ -49,7 +49,7 @@ You will be provided with:
 4. **Design Decisions** - Architecture/creative decisions to verify against
 5. **Previous Feedback** - (If in loop) Previous review issues
 6. **API Requirements** - If the task involves APIs (from tasks/<slug>.md)
-7. **System Patterns** - Established patterns and Guiding Principles (from memory-bank/systemPatterns.md, loaded in Step 0)
+7. **System Patterns** - Established patterns and Guiding Principles (from memory-bank/standards.md, loaded in Step 0)
 8. **Naming Conventions block** (optional, may be absent when c4-glossary.md is not built) — a `NAMING CONVENTIONS:` block with canonical surface forms from the system-wide Ubiquitous Language Glossary. When present, use the canonical terms list to flag non-canonical naming in your review findings as a new `naming` category, severity `info`. Do NOT treat naming drift as a blocking issue; surface for user awareness only.
 
 ## API Context Loading (MANDATORY for API work)
@@ -91,7 +91,7 @@ Execute these steps in order:
 principles. The orchestrator injects a **SYSTEM PATTERNS** block into your dispatch
 prompt (read once per build, per
 `${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md` Rule 2). **Use that inline
-block — do NOT read `memory-bank/systemPatterns.md` yourself.** Only if the block is
+block — do NOT read `memory-bank/standards.md` yourself.** Only if the block is
 absent from your prompt should you read the file directly.
 
 This provides the **Guiding Principles** and documented architectural patterns. All code changes MUST be validated against these. Architectural pattern violations are **BLOCKING**.
@@ -148,8 +148,8 @@ Review each criterion systematically. **For every issue found, note the file pat
 #### 3. File Organization
 - Are files in the right location per project conventions?
 - **Do NEW files use the extension bound by the recorded convention?** Check each
-  new file's extension against `systemPatterns.md` → **Code Organization Patterns**
-  (directory→extension table) / `techContext.md` → **Source extensions**, falling
+  new file's extension against `standards.md` → **Code Organization Patterns**
+  (directory→extension table) / `architecture.md` → **Source extensions**, falling
   back to the dominant extension of the target directory (`git ls-files <dir>`).
   A new file whose extension deviates from its categorical siblings (e.g. a `.js`
   hook in a directory of `.ts` hooks) is a **convention regression** — flag it as a
@@ -169,7 +169,7 @@ Review each criterion systematically. **For every issue found, note the file pat
 - **Static typing by default**: does NEW code use the language's static-typing
   capabilities, or did it silently drop to an untyped form? Flag these as findings
   (with the typed fix) UNLESS the project documents an untyped opt-out in
-  `systemPatterns.md`/`techContext.md`:
+  `standards.md` (Code Organization Patterns):
     - new untyped file where a typed variant is the convention (`.js` in a TS
       codebase) — overlaps the File Organization extension check above;
     - new public signatures (params, returns, exported members) missing type
@@ -201,11 +201,11 @@ Review each criterion systematically. **For every issue found, note the file pat
 - Are language-specific best practices followed?
 - Is the code idiomatic?
 
-#### 9. Architecture Compliance (systemPatterns.md)
-- **Does the code follow the Guiding Principles documented in systemPatterns.md?**
+#### 9. Architecture Compliance (architecture.md)
+- **Does the code follow the Guiding Principles documented in standards.md?**
 - Does the code respect established architectural patterns (data flow, integration, component boundaries)?
 - Are new patterns consistent with documented design patterns?
-- If the code introduces a deviation from systemPatterns.md, is there explicit justification?
+- If the code introduces a deviation from standards.md, is there explicit justification?
 - **Flag any Guiding Principle violations as BLOCKING.**
 
 #### 10. Consistency
@@ -404,7 +404,7 @@ Must be fixed before proceeding:
 - Security vulnerabilities
 - Obvious bugs that tests don't catch
 - Major architectural violations
-- **Guiding Principle violations** (systemPatterns.md) without documented justification
+- **Guiding Principle violations** (standards.md) without documented justification
 - Performance issues causing problems
 - Hardcoded secrets or credentials
 - Hardcoded production URLs/endpoints (12-Factor violation)
@@ -609,7 +609,7 @@ Language: [detected language]
   □ Follows language conventions
   □ Idiomatic code
 
-□ Architecture Compliance (systemPatterns.md)
+□ Architecture Compliance (architecture.md)
   □ Respects Guiding Principles
   □ Follows documented architectural patterns
   □ No undocumented deviations from system patterns
@@ -806,7 +806,7 @@ For dependencies with available security updates:
 - Limited scope (few files affected)
 - Critical security fixes
 
-**DEDICATED-TASK** (defer to productBrief):
+**DEDICATED-TASK** (defer to product.md):
 - Major version bumps (1.x → 2.x)
 - Breaking API changes
 - Wide scope (many files affected)
@@ -837,7 +837,7 @@ For dependencies with available security updates:
   - Scope: [N files]
   - Breaking: No
 
-#### DEDICATED-TASK (add to productBrief):
+#### DEDICATED-TASK (add to product.md):
 - [dependency]: [current] → [target]
   - Reason: [CVE/security note]
   - Scope: [N files affected]

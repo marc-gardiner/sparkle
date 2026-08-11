@@ -55,8 +55,9 @@ The orchestrator provides:
 2. **For master mode**:
    - **All per-component doc paths**
    - **IaC file inventory** — paths to every IaC file the orchestrator discovered, grouped by adapter type (Terraform, CDK, Pulumi, Bicep, SAM, CloudFormation, K8s manifests, Helm charts, Kustomize, docker-compose, Dockerfiles, Serverless Framework, PaaS shorthand, CI workflows). The orchestrator pre-globs using the patterns in `c4-iac-adapters.md`.
-   - **`memory-bank/techContext.md`** — for Component Structure section + Development Commands
-   - **`memory-bank/productBrief.md`** § Key Personas — for relationships-diagram persons
+   - **`memory-bank/architecture.md`** — for the Component Structure section
+   - **`memory-bank/technology.md`** — for Development Commands
+   - **`memory-bank/product.md`** § Key Personas — for relationships-diagram persons
    - **Output paths** (TWO files):
      - `memory-bank/c4/c4-container.md` (the master index)
      - `memory-bank/c4/c4-container-relationships.md` (system-wide diagram + cross-container matrix + boundary infra)
@@ -93,11 +94,11 @@ Build an in-memory map: component → source directory → tech stack → depend
 
 **Also read for explicit external-integration evidence** (sources in priority order per `c4-external-integrations.md` § Discovery Sources):
 
-1. `memory-bank/productBrief.md` § Integration Points — canonical user-curated list. Pull every entry verbatim.
-2. `memory-bank/systemPatterns.md` § Integration Patterns — architectural-pattern descriptions. Cross-reference against productBrief.
-3. `memory-bank/techContext.md` § External Services AND § API & Communication — concrete service integrations + the system's exposed APIs (which are inbound integration boundaries for programmatic personas).
+1. `memory-bank/product.md` § Integration Points — canonical user-curated list. Pull every entry verbatim.
+2. `memory-bank/architecture.md` § Integration Patterns — architectural-pattern descriptions. Cross-reference against product.
+3. `memory-bank/technology.md` § External Services AND § API & Communication — concrete service integrations + the system's exposed APIs (which are inbound integration boundaries for programmatic personas).
 
-These are AUTHORITATIVE. Anything in productBrief.md that the agents don't otherwise detect must still appear in the C4 output, attributed to `Source: productBrief.md`. Do not silently drop user-curated entries.
+These are AUTHORITATIVE. Anything in product.md that the agents don't otherwise detect must still appear in the C4 output, attributed to `Source: product.md`. Do not silently drop user-curated entries.
 
 ### Step 3: Build the Dockerfile → Image-Name Map
 
@@ -210,9 +211,9 @@ External integrations include outbound API calls (Stripe, SendGrid), inbound web
 
 #### 9.5a: Pull Memory Bank Integrations (Authoritative)
 
-- productBrief.md § Integration Points — every entry; record `Source: productBrief.md`
-- systemPatterns.md § Integration Patterns — every entry implying external counterparty; record `Source: systemPatterns.md`
-- techContext.md § External Services + § API & Communication — every entry; record `Source: techContext.md`
+- product.md § Integration Points — every entry; record `Source: product.md`
+- architecture.md § Integration Patterns — every entry implying external counterparty; record `Source: architecture.md`
+- technology.md § External Services + § API & Communication — every entry; record `Source: technology.md`
 
 #### 9.5b: Detect Non-API Patterns from IaC
 
@@ -237,9 +238,9 @@ Merge entries by canonical name across all sources. For each external integratio
 - Direction (inbound | outbound | bidirectional)
 - Protocol (REST | GraphQL | gRPC | Webhook | Events / Pub-Sub | File transfer | OIDC | SAML)
 - Critical Path (Yes / No)
-- Sources list (record every source: productBrief / systemPatterns / techContext / iac / code / per-component)
+- Sources list (record every source: product.md / architecture.md / technology.md / iac / code / per-component)
 
-Surface entries with `Sources: [inferred only]` (no productBrief / systemPatterns / techContext backing) as a Recommended note: "Detected from <evidence>; not yet in productBrief.md § Integration Points — consider canonicalizing."
+Surface entries with `Sources: [inferred only]` (no product.md / architecture.md / technology.md backing) as a Recommended note: "Detected from <evidence>; not yet in product.md § Integration Points — consider canonicalizing."
 
 The full external-integration set feeds:
 - The Cross-Container Communication Matrix (only edges that cross system boundary)
@@ -271,7 +272,7 @@ Use **Write** to emit `memory-bank/c4/c4-container.md`.
 Use `C4Container` Mermaid syntax. Show:
 - All user-facing containers as `Container(...)`, `ContainerDb(...)`, or `Container_Queue(...)` nodes
 - All external systems as `System_Ext` / `SystemDb` nodes
-- Persons as `Person(...)` nodes (read from `memory-bank/productBrief.md` § Key Personas if present)
+- Persons as `Person(...)` nodes (read from `memory-bank/product.md` § Key Personas if present)
 - Edges with explicit protocols (`Rel(api, db, "Reads/writes", "SQL")`)
 
 #### 12b: Supporting Containers Diagram (conditional — only when >10 containers)
@@ -364,7 +365,7 @@ For each removed item:
 - **Currently in**: <file>:<approx-line>
 - **Field values**: <key1: value1, key2: value2, ...>
 - **Reason for removal**: <why the new generation does not include this — e.g., "not detected in IaC, code, or memory-bank context files">
-- **Was this hand-added by a user?** Likely if not present in productBrief.md / systemPatterns.md / techContext.md or any code/IaC source. The orchestrator will surface this question to the user.
+- **Was this hand-added by a user?** Likely if not present in product.md / architecture.md / technology.md or any code/IaC source. The orchestrator will surface this question to the user.
 
 ## Material Alterations
 
@@ -405,7 +406,7 @@ Inventory:
   Boundary types:       N (informational)
 Containers (total):     N
 Components mapped:      K / total (P unmapped)
-External integrations: E (sources: productBrief=P, systemPatterns=S, techContext=T, iac=I, code=C, inferred-only=N)
+External integrations: E (sources: product=P, architecture=A, technology=T, iac=I, code=C, inferred-only=N)
 APIs documented:        A
 Double-declared:        N
 IaC adapters used:      <list — e.g., terraform, k8s, dockerfile>
@@ -441,7 +442,7 @@ Fill each section of the per-container template:
 - Interfaces (per-API/topic/port: protocol, description, spec path, endpoints)
 - Dependencies (other containers + external systems)
 - **Infrastructure Resources** (NEW — multi-row table; see Step 3 below)
-- Local Development (commands; reference `memory-bank/techContext.md` for the canonical list)
+- Local Development (commands; reference `memory-bank/technology.md` for the canonical list)
 
 ### Step 3: Fill the Infrastructure Resources Section
 
@@ -561,7 +562,7 @@ Output: memory-bank/c4/containers/c4-container-<name>.md (or .proposed.md when A
 
 ### Tech Stack Goes Here
 
-Per the C4 model, **technology details belong at the Container level**, not at the Context level. Be explicit about runtimes, frameworks, datastores, and versions. Pull from `memory-bank/techContext.md` first; fall back to per-component docs.
+Per the C4 model, **technology details belong at the Container level**, not at the Context level. Be explicit about runtimes, frameworks, datastores, and versions. Pull from `memory-bank/technology.md` first; fall back to per-component docs.
 
 ### Inventory-First Synthesis (master mode)
 
@@ -593,7 +594,7 @@ You do NOT touch:
 - Any source code, code-level docs, or component docs
 - `c4-component.md`, `c4-component-relationships.md`, `c4-context.md`
 - `c4-manifest.md`
-- `systemPatterns.md` or `techContext.md` (the c4-annotator agent owns those updates)
+- `architecture.md` or `technology.md` (the c4-annotator agent owns those updates)
 
 ## Output Quality Checklist
 
@@ -607,7 +608,7 @@ You do NOT touch:
 - [ ] Master index has the IaC Resource column populated for every row, with the file location rendered as a markdown link (`../../<path>` or `../../<path>#L<line>`)
 - [ ] Detail-doc path in the index is a markdown link, not plain text
 - [ ] Cross-container matrix is filled with explicit protocols
-- [ ] Personas in the diagram come from productBrief.md when present
+- [ ] Personas in the diagram come from product.md when present
 - [ ] APIs link to canonical schemas; inline pasting is rare
 
 ### Per-container mode

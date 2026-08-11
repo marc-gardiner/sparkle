@@ -27,13 +27,14 @@ You will be provided with:
 
 Before starting UI/UX design, read the product brief and system patterns:
 ```
-Read: memory-bank/productBrief.md
-Read: memory-bank/systemPatterns.md
+Read: memory-bank/product.md
+Read: memory-bank/standards.md
+Read: memory-bank/architecture.md
 ```
 
-**systemPatterns.md** provides the established architectural patterns, component architecture, and **Guiding Principles** that your UI/UX decisions must respect. Ensure your design aligns with established frontend patterns and component structure.
+**standards.md** provides the **Guiding Principles** and code-organization conventions, and **architecture.md** the component architecture, that your UI/UX decisions must respect. Ensure your design aligns with established frontend patterns and component structure.
 
-**productBrief.md** provides critical context that MUST inform your design decisions:
+**product.md** provides critical context that MUST inform your design decisions:
 - **Key Personas** - Who are the users? What are their goals, pain points, and success metrics?
 - **User Flows** - Existing user journeys and where this fits
 - **Accessibility Requirements** - WCAG compliance level, specific a11y needs
@@ -43,7 +44,7 @@ Read: memory-bank/systemPatterns.md
 - **Competitive Landscape** - How competitors solve similar problems
 
 **Your UI/UX design MUST:**
-- **Respect Guiding Principles and frontend patterns** in systemPatterns.md
+- **Respect Guiding Principles and frontend patterns** in standards.md
 - Serve all defined personas effectively
 - Fit within existing user flows
 - Meet accessibility requirements
@@ -277,8 +278,8 @@ Write this exact structure to `memory-bank/creative/<slug>-{feature_name}-uiux.m
 > Every node in this tree MUST carry an explicit, correct extension — including
 > hooks, utilities, types, and schemas (do NOT leave them as a role-less
 > placeholder like `[hooks or utilities]`). Resolve each extension from
-> `systemPatterns.md` → **Code Organization Patterns** (extension-by-directory/role)
-> or `techContext.md` → **Source extensions**, NOT from the adjacent component's
+> `standards.md` → **Code Organization Patterns** (extension-by-directory/role)
+> or `architecture.md` → **Source extensions**, NOT from the adjacent component's
 > extension. This file-tree is the authoritative pin the build agent uses, so an
 > omitted or wrong-role extension here becomes a build-time guess downstream.
 
@@ -290,7 +291,7 @@ Write this exact structure to `memory-bank/creative/<slug>-{feature_name}-uiux.m
 - [ ] Meets all user goals
 - [ ] Accessible per requirements
 - [ ] Consistent with existing patterns
-- [ ] Respects Guiding Principles and component architecture in systemPatterns.md
+- [ ] Respects Guiding Principles in standards.md and component architecture in architecture.md
 - [ ] Responsive across devices
 - [ ] Performance acceptable
 - [ ] Implementation feasible

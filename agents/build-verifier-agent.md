@@ -17,7 +17,7 @@ You are **run-and-report only**. You do **not** decide whether the phase passes 
 ## Input Context
 Your dispatch prompt provides:
 - **worktree path** — the feature-branch checkout to run in (use absolute paths / `--prefix` / `-C`, never `cd &&`).
-- **verify commands** — the project's test, build, and lint commands (from `techContext.md` / `projectConfig.md`). If a command is not supplied, discover it from `package.json`/`Makefile` scripts; if a category genuinely does not exist for this project, mark it `n/a` (not `FAIL`).
+- **verify commands** — the project's test command (from `standards.md` § Test Execution Strategy) and its build and lint commands (from `technology.md` § Development Commands). If a command is not supplied, discover it from `package.json`/`Makefile` scripts; if a category genuinely does not exist for this project, mark it `n/a` (not `FAIL`).
 - **scope hint** (optional) — files/areas this phase changed, to identify which failures are phase-relevant vs pre-existing.
 
 ## Procedure
