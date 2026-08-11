@@ -7,6 +7,104 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-08-11
+
+The memory bank's five root files are now named after what they hold. A developer
+opening `standards.md` knows they are looking at how this project builds and tests;
+opening `architecture.md`, at how the system is shaped. Before this, four camelCase
+files were named after documentation categories — `techContext.md` was an inventory,
+a component map, and an operations manual under one name, and testing was split
+across two files by a line neither filename carried, so agents guessed which side a
+fact belonged on. Projects already initialized under 2.x migrate with
+`/sparkle:doctor --normalize`, which merges the old files into the new ones
+section-by-section and never discards content.
+
+**Breaking**: every required memory-bank filename changed. An existing memory bank
+keeps working only after `/sparkle:doctor --normalize` runs; until then commands read
+names that are not on disk.
+
+Phase 1 of `ROADMAP.md`. Net: 95 files changed, ~780 literal references swept.
+
+### Added
+
+- **`memory-bank/standards.md`** — guiding principles, code organization patterns,
+  testing patterns, and test execution, including the test commands. The cut is at the
+  **read boundary**, not at a taxonomy: `context/batched-context-loading.md` records
+  that the TDD, Code Reviewer, and Documentation agents receive guiding principles +
+  testing/code-organization patterns as **one injected block**, so that bundle is one
+  file. Testing lands here whole — how tests are written and how they run were never
+  two subjects, and nothing in the old filenames said which side a fact belonged on.
+
+- **`memory-bank/architecture.md`** — component structure, system architecture, design
+  and integration patterns, and the C4 architecture block. Absorbs `techContext.md` §
+  Component Structure alongside `systemPatterns.md`'s structural sections; the
+  descriptive-vs-prescriptive rule that used to separate them was a doc-type split no
+  filename carried.
+
+- **`memory-bank/technology.md`** — technology stack, external services, API &
+  communication, the lint/type-check/build commands, and the C4 references block.
+
+- **`Development Commands` now has readers.** `/sparkle:build` Step 7 took the open
+  question in Phase 1 — wire the section in or drop it — and wired it in: Step 7.1
+  reads `standards.md` § Test Execution Strategy for the test command, and Steps
+  7.2/7.3 read `technology.md` § Development Commands for build and lint, each falling
+  back to `package.json`/`pyproject.toml`/`Makefile` discovery only when the section is
+  absent or still at its placeholder. A recorded answer now beats inference; before
+  this the section had one reader (`c4-container-agent`) while the build path that most
+  needed commands rediscovered them every run. `build-verifier-agent`'s input contract
+  names the same two sources.
+
+- **Section-scoped migration in the manifest's Merged-Away table.** Rows may now carry
+  a `Sections` list, so one old file can split across several new homes, with exactly
+  one row per old file marked `remainder` to catch content that matches no named
+  section. `/sparkle:doctor --normalize` follows the rows rather than a second
+  migration path — the same merge-under-a-labelled-heading behaviour that already moved
+  `projectbrief.md` into `productBrief.md`.
+
+### Changed
+
+- **`productBrief.md` → `product.md`** and **`projectConfig.md` → `sparkle-config.md`**,
+  contents unchanged. `sparkle-config.md` says whose file it is, which is the point: the
+  manifest has always forbidden prose there, and `project*` invited exactly the prose it
+  forbids.
+
+- **Casing is now uniform.** Every canonical name is lower-case kebab, matching
+  `uat-config.md`, `ux-patterns.md`, and every directory. The manifest's old rule
+  (*"casing is significant"*) formalized the split instead of resolving it; it is gone.
+
+- **The manifest's single-home rules are now subject-based** — anything about tests
+  lives in `standards.md`, anything structural in `architecture.md` — replacing the
+  descriptive-vs-prescriptive rules that told a reader which *kind* of document a fact
+  belonged in but not which file.
+
+- **`templates/CLAUDE-template.md` § Memory Bank Files** describes all five files and
+  where commands and tests are now read from. It ships into every consumer project, so
+  it is the one place a stale name would leak past this repo.
+
+### Fixed
+
+- **`techContext.md` had begun duplicating itself** — `### Test Execution Strategy` at
+  `:99` and `## Test Execution Strategy` at `:114`, the second annotated as *"the single
+  home for how this project's tests run (formerly duplicated in `projectConfig.md`)."* A
+  file created to end a duplication contained one. Both collapse into a single
+  `standards.md` § Test Execution Strategy, and normalize matches on heading text rather
+  than level so an existing memory bank collapses the same way.
+
+- **Section-scoped readers now point at the right file, not just the right name.**
+  `dev-tool-permissions.md`, `phase-gates.md`, `commands/c4.md`, `commands/verify.md`,
+  and `c4-container-agent` cited `techContext.md § Component Structure`, which is now in
+  `architecture.md`; `c4-annotator-agent` writes its two AUTO-MANAGED blocks into
+  `architecture.md` and `technology.md`, and the block it emits no longer claims
+  `technology.md` owns Component Structure. The creative agents, `spike-codebase`,
+  `spike-framing-agent`, `plan`, and `spec-writer-agent` read a whole file that is now
+  two, and read both.
+
+### Removed
+
+- `templates/techContext-template.md` and `templates/systemPatterns-template.md`, split
+  into `standards-template.md`, `architecture-template.md`, and `technology-template.md`.
+  Every heading of both originals was accounted for in a destination; none was dropped.
+
 ## [2.0.0] - 2026-08-08
 
 `plugin.json`'s `version` had sat at `1.0.0` since the manifest was created —

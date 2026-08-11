@@ -26,6 +26,12 @@ neutrality (Phase 33).
 see `CHANGELOG.md`. Phase 0 removed 1,353 net lines across 51 files, which invalidated line
 references throughout this file. Verify any `file:line` ref before acting on it.
 
+**Phase 1 (canonical memory-bank file names) shipped 2026-08-11** — see `CHANGELOG.md`. The
+four camelCase root files became five subject-named ones (`standards.md`, `architecture.md`,
+`technology.md`, `product.md`, `sparkle-config.md`), touching 95 files and ~780 references, so
+any `file:line` ref written before that date is suspect for the same reason Phase 0's are. Its
+number is kept rather than reclaimed, so every cross-reference below still resolves.
+
 ---
 
 ## The organizing principle — the determinism ladder
@@ -58,7 +64,6 @@ ordering to keep in sync, which is what the old Execution-order table became.
 
 | # | Phase | Why here |
 |---:|---|---|
-| **1** | Canonical memory-bank file names | Mechanical, Tier 0, and it renames files that Phases 6–7, 11 and 23 all rewrite. Rename once against final names, or every later phase edits stale ones. |
 | **2** | Deterministic guardrails | Contains a live shell-injection path in PR creation. Tier 0, no dependencies, and the fixture suite it needs already exists. |
 | **3** | Register the agents, bound their tools | One frontmatter pass over `agents/`. Removes a read turn per dispatch **and** closes the unbounded-tool gap — same edit, so do it once. |
 | **4** | Broken paths and stale references | Small, and it misdirects agents today. Correctness only; prose polish waits for Phase 25. |
@@ -98,7 +103,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 one sequence, but any of them can be taken in any order once Phase 14 (the harness) and the
 graph phases have landed. Everything before 26 does have a stated reason to sit where it does.
 
-**The dependency spine, stated plainly:** 1 before 6/7/11/23 (renames before rewrites) · 2's
+**The dependency spine, stated plainly:** 1 is done, so 6/7/11/23 now rewrite final names · 2's
 characterization check reuses the 16a fixtures · 6 → 7 → 18 → 23 · 15 sits behind 6 (fork inputs
 recorded) and behind 14 · nothing measurable happens before 14 *and* 15 · 22's deletions want
 19's gate first · 35 needs Seam 1 · **34's rule promotion is blocked on 21.**
@@ -106,98 +111,6 @@ recorded) and behind 14 · nothing measurable happens before 14 *and* 15 · 22's
 **What needs no integration at all:** Phases 2, 4, 5, 8, 9, 12, 13 and 11's lossless half. They
 are the honest way to test the determinism ladder — and to bank real token savings — before
 betting the architecture on it.
-
----
-
-## Phase 1 — Canonical memory-bank file names
-
-The four canonical root files in `context/memory-bank-manifest.md:11` are camelCase —
-`productBrief.md`, `techContext.md`, `systemPatterns.md`, `projectConfig.md` — while every other
-canonical name in the same manifest is kebab-case: `uat-config.md`, `ux-patterns.md`, and every
-directory. The manifest's own casing rule (`:11`, *"casing is significant"*) formalizes the split
-instead of resolving it.
-
-**Casing is the smaller half.** Assessed 2026-08-11 against what Sparkle actually writes into and
-reads out of these files, the names misdescribe the contents, and one file is three documents
-under one name:
-
-- **`techContext.md` is an inventory, a map, and an operations manual at once** — Technology Stack
-  (runtime, languages, data layer, infra, external services), Component Structure, Development
-  Commands, and Test Execution Strategy. `tech-stack.md` would name one third of it.
-- **It has already started splitting itself.** `templates/techContext-template.md` carries
-  `### Test Execution Strategy` at `:99` *and* `## Test Execution Strategy` at `:114`, the second
-  annotated *"The single home for how this project's tests run (formerly duplicated in
-  `projectConfig.md`)."* A file created to end a duplication now duplicates internally.
-- **Testing content is split across two files by an invisible line.** How tests *run* lives in
-  `techContext.md`; how tests are *written* lives in `systemPatterns.md § Testing Patterns`.
-  Nothing in either name says which side a fact belongs on, so agents guess.
-- **`Component Structure` (techContext) and `System Architecture` (systemPatterns) are both
-  structural**, separated only by the manifest's descriptive-vs-prescriptive rule — a doc-type
-  split no filename carries. That is why nobody can predict where a fact lands.
-- **`Development Commands` is nearly write-only.** One reader (`c4-container-agent.md:58`). The
-  build path that most needs commands rediscovers them from `package.json` / `pyproject.toml`
-  instead (`context/build-steps/step7-integration-verification.md:53–60`).
-- **`projectConfig.md` is the one coherent file** — four sections, four distinct machine
-  consumers, zero prose. Its only defect is a name that invites the prose it forbids.
-
-**The scheme, decided 2026-08-11 — cut at the read boundary, not at a taxonomy.**
-`context/batched-context-loading.md:40` records that TDD, Code Reviewer and Documentation agents
-read *Guiding Principles + Testing/Code-Org patterns* as **one injected block**. That bundle —
-not "principles" alone, and not "patterns" alone — is the hot object, so it becomes one file:
-
-| New name | Absorbs | Read by |
-|---|---|---|
-| `standards.md` | `systemPatterns.md` § Guiding Principles, Code Organization, Testing Patterns + `techContext.md` § Test Execution Strategy | 19 files — every creative agent, TDD, code reviewer, both orchestrators, two spike lanes |
-| `architecture.md` | `systemPatterns.md` § System Architecture, Design Patterns, Integration Patterns, C4 Architecture + `techContext.md` § Component Structure | c4 scope resolution, dev-tool permissions, phase gates, `c4-container` |
-| `technology.md` | `techContext.md` § Technology Stack, External Services, API & Communication, Development Commands, C4 References | spike lanes, creative, `c4-external-integrations`, UAT framework detection |
-| `product.md` | `productBrief.md` in full | plan, brainstorm, c4-context, spike framing |
-| `sparkle-config.md` | `projectConfig.md` in full | every mutating command (git keys), branch routing (team), uat, version check |
-
-Two rules the split has to hold: **testing lands in `standards.md` whole** (both halves of
-finding 3, reunited), and **`sparkle-config.md` stays machine-only** — the name now says whose
-file it is, which is the point.
-
-**Blast radius, counted 2026-08-09:** `productBrief.md` (55 files / 198 refs), `techContext.md`
-(59 / 234), `systemPatterns.md` (52 / 204), `projectConfig.md` (38 / 120) — **94 distinct files,
-756 literal-string references.** Not a two-file typo fix. Treat it with the caution the graph
-phases state for themselves: *do not big-bang the rename.*
-
-**Deliberately out of scope: renaming `memory-bank/` itself.** The term is established (shared
-vocabulary with the Cline-style convention it borrows from), referenced 1,467 times across 130
-files, and relitigating the metaphor is not justified by the defect this phase fixes.
-
-- [ ] **Update `context/memory-bank-manifest.md` first.** It is the single source of truth by its
-      own header (`:3`) — every other reference becomes mechanical once the manifest is correct.
-      Replace the descriptive-vs-prescriptive single-home rules with the subject-based ones above.
-- [ ] **Split `techContext.md` before renaming anything.** Its four sections go to three different
-      files, so a rename-first pass would move content twice. Resolve the duplicated Test
-      Execution Strategy heading as part of the move — it collapses into `standards.md` once.
-- [ ] **Merge `systemPatterns.md` into `standards.md` and `architecture.md`** along the same cut.
-      `Guiding Principles` leads `standards.md`; it is the single hottest read in the memory bank.
-- [ ] **Follow the manifest's own migration mechanism — do not invent a second one.**
-      `context/memory-bank-manifest.md` § "Merged-Away Names" (`:42–52`) already solves this for
-      `projectbrief.md` → `productBrief.md`: add one row per rename, and `/sparkle:doctor
-      --normalize` performs the on-disk migration in consumer projects. Section-level moves need
-      the merge-under-a-labelled-heading behaviour that table already specifies.
-- [ ] **Sweep the 94 files with a scripted rename, not a manual pass.** Verify with a re-run of
-      the grep that produced the counts above; it should return zero old-name hits outside the
-      manifest's Merged-Away table and `CHANGELOG.md` history.
-- [ ] **Update `templates/CLAUDE-template.md` § "Memory Bank Files."** The manifest's header
-      requires this stay in sync (`:5`), and this file ships into every consumer project — the one
-      place a stale name would leak past Sparkle's own repo. Coordinate with Phase 11, which cuts
-      the same file to ~80 lines; do the rename there rather than twice.
-- [ ] **Re-point the section-scoped readers.** `dev-tool-permissions.md:291`, `phase-gates.md:371`
-      and `c4-container-agent.md:58` cite `techContext.md § Component Structure`, which becomes
-      `architecture.md`. `c4-annotator-agent` writes AUTO-MANAGED blocks into two files that both
-      change name.
-- [ ] **Decide `Development Commands`' fate rather than moving it silently.** One reader, and the
-      build path ignores it. Either wire the build path's command discovery (`step7-integration-verification.md`) to read it, or drop the
-      section and let discovery own the question. Do not carry a write-only section into a new
-      file unexamined.
-
-**Not in scope:** directory names (`tasks/`, `roadmap/`, `creative/`, …) — already single-word and
-unambiguous; and the `Memory Bank` vs `memory bank` capitalization item, which is prose register,
-not a file-casing defect, and stays in Phase 25.
 
 ---
 
@@ -514,7 +427,7 @@ What it hasn't revisited is **how much constraint each loaded file carries**. Sp
 
 **Also worth keeping:** `context/model-selection-strategy.md:50` moves the commit gate into `scripts/commit-guard.sh` with the rationale *"hard gates are code, not judgments"* — written after observing a model rubber-stamp the invariant. That is the article's "prefer code-based specs over markdown" recommendation, arrived at independently and from evidence.
 
-Confirmed clean 2026-08-05: **no cache-busting volatile content in prefixes** (every timestamp / `run_id` found is in *output* templates, not cached prefixes); **`batched-context-loading.md` already handles the largest multiplier** (the orchestrator reads `systemPatterns.md` once and injects it, so N agents per phase do not each pay a cold read); **no unbounded memory-bank reads** (nothing reads all of `archive/**`; `_learned/` is capped); **retry paths are bounded** (recovery ladder once per artifact, remediation budget 3). `context/archive/` is live step files for `/sparkle:archive`, not dead weight.
+Confirmed clean 2026-08-05: **no cache-busting volatile content in prefixes** (every timestamp / `run_id` found is in *output* templates, not cached prefixes); **`batched-context-loading.md` already handles the largest multiplier** (the orchestrator reads `standards.md` once and injects it, so N agents per phase do not each pay a cold read); **no unbounded memory-bank reads** (nothing reads all of `archive/**`; `_learned/` is capped); **retry paths are bounded** (recovery ladder once per artifact, remediation budget 3). `context/archive/` is live step files for `/sparkle:archive`, not dead weight.
 
 ---
 
@@ -643,7 +556,7 @@ Then the enforcement is switched off, in three places:
 Sparkle builds a Ubiquitous Language, carries it through planning and into the coding agent's system prompt, and then instructs the reviewer never to act on a violation. That is generation without enforcement — the same shape as the phase gate that checks test runners instead of specifications.
 
 - [ ] **Add `scripts/glossary-lint.sh`** — check changed source files' identifiers and doc terminology against the canonical term list, exit 0/1. Deterministic: the canonical list is a closed set and identifiers are extractable. No model in the pass/fail decision.
-- [ ] **Make severity a project policy, not a hardcoded `info`.** A `glossary_enforcement` key in `projectConfig.md`: `off` | `warn` | `block`. Default `warn` on adoption, `block` once a project has ratified its ambiguity clusters. The current hardcoded "never blocking" removes the choice from the user.
+- [ ] **Make severity a project policy, not a hardcoded `info`.** A `glossary_enforcement` key in `sparkle-config.md`: `off` | `warn` | `block`. Default `warn` on adoption, `block` once a project has ratified its ambiguity clusters. The current hardcoded "never blocking" removes the choice from the user.
 - [ ] **Distinguish the two failure modes**, because they need opposite responses: a **non-canonical variant of a known term** (rename the identifier) versus a **genuinely new term** (ratify it into the glossary via `/sparkle:c4 --refresh-from glossary`). Blocking on the second without an easy ratification path is how a glossary gets bypassed.
 - [ ] **Decide what "Soft — Skippable when missing" should mean under enforcement.** Skipping when no glossary exists is correct. Skipping silently when one exists but is stale is not — `/sparkle:doctor` should report glossary staleness against the terms input hash the aggregator already records.
 - [ ] **Bounded contexts must survive enforcement.** The glossary already models per-component exclusivity; a term canonical in one bounded context and forbidden in another must not be flattened into one global list by the linter. This is the check most likely to be got wrong.
@@ -940,7 +853,7 @@ Added 2026-08-10, source: [fffej, "Two-way doors sometimes lock behind you"](htt
 
 **Explicitly not a `/sparkle:creative` feature.** An earlier framing of this phase modeled it on ADRs living under `creative/`, but most of the reversibility-bearing decisions in *this repo* were never routed through a creative phase at all — the branch-per-task model, `agent-rules/_learned/`, the slug-as-task-ID convention (`context/slug-rules.md`) — so a mechanism that only fires when `/sparkle:creative` ran would miss the majority of what it's for. The note has to be attachable wherever a decision is actually recorded, not owned by one command.
 
-- [ ] **Define a Reversibility Note as a convention, not a new file type.** A short block — *assumption*, *condition that must hold for the exit to stay cheap*, `last-checked`, `status` — attachable to whichever document already carries the decision: `creative/<slug>-*.md` when a creative phase produced it, the existing **Trade-offs** field in `systemPatterns.md`'s Design Patterns Used section (`templates/systemPatterns-template.md`) when it's architectural but didn't route through creative, or `/sparkle:reflect`'s `### Technical Debt & Future Work` section (17c) when the decision was made ad hoc mid-build. One shape, three legal homes.
+- [ ] **Define a Reversibility Note as a convention, not a new file type.** A short block — *assumption*, *condition that must hold for the exit to stay cheap*, `last-checked`, `status` — attachable to whichever document already carries the decision: `creative/<slug>-*.md` when a creative phase produced it, the existing **Trade-offs** field in `architecture.md`'s Design Patterns Used section (`templates/architecture-template.md`) when it's architectural but didn't route through creative, or `/sparkle:reflect`'s `### Technical Debt & Future Work` section (17c) when the decision was made ad hoc mid-build. One shape, three legal homes.
 - [ ] **`status` is three-valued: `still reversible` / `intentionally closed` / `needs review`.** The article's "accept strategic closure" point matters most here given the workflow-graph phases' whole thesis (adoption over capability, surface-area removal over addition): Sparkle already spends effort re-explaining conventions nobody intends to revisit. Flipping a note to `intentionally closed` is a one-line edit that stops future re-litigation; it is the mechanism, not a side effect of it.
 - [ ] **Feed it through the futures ledger (17b) instead of building a second tracking mechanism.** A Reversibility Note is a futures-ledger component exactly like files-over-500-lines or import count — append-only, git-backed, promoted to a roadmap item on threshold crossing (17b's own pattern). The threshold here is staleness or a violated condition, not a size number.
 - [ ] **A doctor check surfaces staleness, not judgment — determinism-ladder Tier 0/1, never Tier 3.** Whether the assumption still holds is taste (stays human, per this document's own placement test at the top). What doctor *can* check mechanically: `last-checked` older than N days, or — where the condition is itself a grep-able fact ("no service may read flag state directly") — a direct violation scan. Files alongside the check class Phase 11 (cut context weight) already proposed adding to `/sparkle:doctor`; do not build a parallel check surface for it.
@@ -1260,7 +1173,7 @@ references in `CHANGELOG.md`, git history, PRs, and `docs/` still resolve.
 | 17f (archive naming) | 23 — Workflow graph IV |
 | 17g (reversibility) | 30 — Reversibility decay |
 | 18a / 18b / 18c / 18d | 6 / 7 / 18 / 23 — Workflow graph I–IV |
-| 19 (file naming) | 1 — Canonical memory-bank file names |
+| 19 (file naming) | 1 — Canonical memory-bank file names *(shipped 2026-08-11; see `CHANGELOG.md`)* |
 | 19 (agent security) | 2 — Deterministic guardrails · 3 — Register the agents · 4 · 22 · Blocked |
 | 20 (C4 / DDD / Structurizr) | 29 — Top-down C4 and the Structurizr spike |
 | 20 (NFR quality) | Blocked — NFR quality dimensions |
