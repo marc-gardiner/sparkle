@@ -288,7 +288,7 @@ For each detected ecosystem/tool, add ALL matching permission patterns. Multiple
 
 **Detection logic:**
 
-1. Read `memory-bank/techContext.md` Component Structure section for documented paths
+1. Read `memory-bank/architecture.md` Component Structure section for documented paths
 2. Fall back to common directory detection:
    ```
    Check for: src/, lib/, app/, apps/, packages/, services/, modules/,
@@ -336,11 +336,11 @@ Common pipe utilities that should be in base permissions (verify present):
 This is called during `/sparkle:init` Step 3.3 (Configure `.claude/settings.local.json`).
 
 ```
-1. READ memory-bank/techContext.md (already populated by this point)
+1. READ memory-bank/technology.md (already populated by this point)
 2. For each ecosystem detection rule above:
    a. Check if the trigger file/pattern exists using Glob
    b. If yes: collect all permission patterns for that ecosystem
-3. READ memory-bank/techContext.md Component Structure for source directories
+3. READ memory-bank/architecture.md Component Structure for source directories
 4. Generate Edit() patterns for each source/test directory
 5. MERGE collected patterns into the existing settings.local.json allow list
    - Do NOT duplicate patterns already present

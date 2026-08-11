@@ -1,6 +1,6 @@
 ### Step 10: Update Memory Bank (ORCHESTRATOR ACTION - CRITICAL)
 
-**Purpose**: The orchestrator MUST perform these memory bank updates. This is NOT delegated to a sub-agent. All edits happen in the active feature-branch checkout (the permitted exception to the git-show rule) and are committed to the feature branch in Step 11. In v2 there is no registry file and no narrative progress log — the task file is the execution record and `git log` on the branch is the timeline. (The Documentation Agent already updated systemPatterns.md / techContext.md / productBrief.md in the feature checkout during Step 9, if needed.)
+**Purpose**: The orchestrator MUST perform these memory bank updates. This is NOT delegated to a sub-agent. All edits happen in the active feature-branch checkout (the permitted exception to the git-show rule) and are committed to the feature branch in Step 11. In v2 there is no registry file and no narrative progress log — the task file is the execution record and `git log` on the branch is the timeline. (The Documentation Agent already updated standards.md / technology.md / product.md in the feature checkout during Step 9, if needed.)
 
 **ORCHESTRATOR ACTION - Update `tasks/<slug>.md` Execution State at step start:**
 ```markdown

@@ -10,7 +10,7 @@ gate" deferred in `docs/parallelization-redesign-v0.4.md` §15.
 ## Two modes, derived from config (never a flag)
 
 sparkle already carries `metadata_branch`, `protected_branches`, and `pr_target` in
-`memory-bank/projectConfig.md`. Mode is **derived**, not configured:
+`memory-bank/sparkle-config.md`. Mode is **derived**, not configured:
 
 ```
 dedicated-lane mode  ⇔  metadata_branch ∉ protected_branches
@@ -25,7 +25,7 @@ classic mode         ⇔  metadata_branch ∈ protected_branches
 When the dedicated lane is used the branch is **always** named `sparkle-metadata` — never
 parameterized. That fixed name is what kills cross-project divergence.
 
-`sync_automation` in projectConfig records what was scaffolded so `/sparkle:doctor` can verify
+`sync_automation` in sparkle-config records what was scaffolded so `/sparkle:doctor` can verify
 it. It is a **status record, not a mode switch** — mode is still derived from the rule above:
 
 ```

@@ -40,7 +40,7 @@ Append ` (Phase X/Y)` only when:
 
 ### promotion chain
 
-- If `memory-bank/projectConfig.md` declares `metadata_branch` / `protected_branches`: render the chain from `pr_target` through the remaining protected branches, e.g. `protected_branches: [dev, main]` with `pr_target: dev` → `→ dev → main`.
+- If `memory-bank/sparkle-config.md` declares `metadata_branch` / `protected_branches`: render the chain from `pr_target` through the remaining protected branches, e.g. `protected_branches: [dev, main]` with `pr_target: dev` → `→ dev → main`.
 - Otherwise: the repo default branch per `${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` → e.g. `→ main`.
 
 ### in-flight count

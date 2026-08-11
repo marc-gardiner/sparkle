@@ -82,8 +82,8 @@ IF git status --porcelain -- memory-bank/ is non-empty
 **Reads from:**
 - Discovery index — in-flight `task/*`/`feature/*` branches and their slugs (creation-time collision check)
 - `git ls-tree <metadata_branch> memory-bank/tasks/` — completed/baseline task registry (v2 has no registry file; the per-task files are the registry)
-- `git show <metadata_branch>:memory-bank/projectConfig.md` — `metadata_branch`, `protected_branches`
-- `git show <metadata_branch>:memory-bank/techContext.md` — development commands (if needed)
+- `git show <metadata_branch>:memory-bank/sparkle-config.md` — `metadata_branch`, `protected_branches`
+- `git show <metadata_branch>:memory-bank/technology.md` — development commands (if needed)
 
 All baseline/completed memory-bank state is read via `git show <metadata_branch>:memory-bank/...`; in-flight task state via `git show <branch>:memory-bank/tasks/<slug>.md` (invariant 6). The new task file this command creates on the routed `task/<slug>` branch is the one exception — it may be read/written normally in that checkout.
 

@@ -101,7 +101,7 @@ Archives the ENTIRE task after all implementation phases and reflection are comp
 - `git show feature/<slug>:memory-bank/creative/<slug>-*.md` - Creative phase documents (list via `git ls-tree feature/<slug> memory-bank/creative/`)
 - `git log <pr_target>..feature/<slug>` - Phase completion timeline (the feature's base ref is `pr_target` — branch-routing.md § Base Ref by Bucket; collapsed, this equals `<metadata_branch>..feature/<slug>`)
 - `git show <metadata_branch>:memory-bank/agent-rules/_learned/<file>.md` - Baseline learned rules for consolidation (list via `git ls-tree <metadata_branch> memory-bank/agent-rules/_learned/`) — plus any `_learned/` edits already on the feature branch tip
-- `git show <metadata_branch>:memory-bank/projectConfig.md` - `metadata_branch`, `protected_branches`, `pr_target`, `archive_strategy`, `worktree_root`
+- `git show <metadata_branch>:memory-bank/sparkle-config.md` - `metadata_branch`, `protected_branches`, `pr_target`, `archive_strategy`, `worktree_root`
 
 **Creates (`archive/**` is Core State — written in the Core State target checkout per Step 4E: the feature branch when collapsed, else `chore/sparkle-admin`):**
 - **Phase Archive**: `memory-bank/archive/<slug>-phase[N]-archive.md`
@@ -299,7 +299,7 @@ Also execute any **Reference Integrity Checks** that apply when reading the task
 
 6. **Git Operations** (if git repository) - See Step 5 below
    - **⚠️ Step 5.0: MANDATORY safety check for uncommitted/untracked files**
-   - Reads `archive_strategy` from `projectConfig.md` (asks user if not set)
+   - Reads `archive_strategy` from `sparkle-config.md` (asks user if not set)
    - **`push-and-pr`** (or target branch in `protected_branches`): pushes the feature branch + **opens or extends the PR** to `pr_target`. Push + PR ONLY — never a local merge.
    - **`local-merge`**: valid ONLY for non-protected targets (solo projects). Merges the feature branch locally. No push, no PR.
 
@@ -467,16 +467,16 @@ This is advisory — archive proceeds either way.
 
 #### 4C.4: Hard-Block (Opt-In)
 
-If `projectConfig.md` `## UAT` `uat_required_for_archive: true` is set, AND no PASS UAT report exists for this task (check `memory-bank/uat/uat-<slug>.md` on the branch tip via `git show <task_branch>:memory-bank/uat/uat-<slug>.md` and read its `**Result**` field):
+If `sparkle-config.md` `## UAT` `uat_required_for_archive: true` is set, AND no PASS UAT report exists for this task (check `memory-bank/uat/uat-<slug>.md` on the branch tip via `git show <task_branch>:memory-bank/uat/uat-<slug>.md` and read its `**Result**` field):
 
 Display:
 ```
-⚠️  uat_required_for_archive is set to true in projectConfig.md.
+⚠️  uat_required_for_archive is set to true in sparkle-config.md.
 
 No PASS UAT report found for <slug> at memory-bank/uat/uat-<slug>.md.
 
 Run /sparkle:uat <slug> before archiving, OR set uat_required_for_archive
-to false in projectConfig.md if you want to archive without UAT.
+to false in sparkle-config.md if you want to archive without UAT.
 ```
 
 **STOP** — do not proceed to git operations.
@@ -515,7 +515,7 @@ If the task file's frontmatter links a roadmap feature (`feature: <feat-slug>`):
 
 ### Step 4E: Route Bookkeeping by Taxonomy Bucket (TASK ARCHIVE ONLY)
 
-This step decides **where** the artifacts produced in Steps 3, 4B, and 4D are committed. Read `metadata_branch` and `pr_target` from `git show <metadata_branch>:memory-bank/projectConfig.md`.
+This step decides **where** the artifacts produced in Steps 3, 4B, and 4D are committed. Read `metadata_branch` and `pr_target` from `git show <metadata_branch>:memory-bank/sparkle-config.md`.
 
 **Classify the writes (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Memory-Bank File Taxonomy):**
 - **Work-Specific** → the feature branch (feature PR to `pr_target`): `tasks/<slug>.md` COMPLETE marker (Step 4D.1). The `creative/` and `reflection/` docs are already on the branch from earlier commands.
@@ -552,7 +552,7 @@ ELSE  (SPLIT — distinct pr_target such as dev):
 
 If not a git repository, skip to Step 8 (Report).
 
-Read git config from `git show <metadata_branch>:memory-bank/projectConfig.md`: `metadata_branch`, `protected_branches`, `pr_target`, `archive_strategy`. Read the task header (Step 0.1 state) for **Latest Commit** SHA, **Branch**, and **Worktree** path. If no commit SHA exists, display error and STOP:
+Read git config from `git show <metadata_branch>:memory-bank/sparkle-config.md`: `metadata_branch`, `protected_branches`, `pr_target`, `archive_strategy`. Read the task header (Step 0.1 state) for **Latest Commit** SHA, **Branch**, and **Worktree** path. If no commit SHA exists, display error and STOP:
 ```
 ⚠️  ERROR: No git commit found
 
@@ -578,7 +578,7 @@ After the gate passes, **commit the Work-Specific edits to the feature branch** 
 
 **Load**: `${CLAUDE_PLUGIN_ROOT}/context/archive/merge-and-pr.md`
 
-This file determines the archive strategy from `projectConfig.md` (or asks the user if not configured), then follows one of two **mutually exclusive** paths per the routing rules in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`:
+This file determines the archive strategy from `sparkle-config.md` (or asks the user if not configured), then follows one of two **mutually exclusive** paths per the routing rules in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`:
 
 - **Strategy A (`push-and-pr`)**: Pushes the feature branch to remote and **opens the PR to `pr_target` — or extends the already-open PR** (the push auto-updates it; refresh the PR body). Push + PR ONLY — does NOT merge anything locally.
 - **Strategy B (`local-merge`)**: Valid **only when the target branch is NOT in `protected_branches`** (solo projects). Merges the feature branch locally. Does NOT push or create a PR.

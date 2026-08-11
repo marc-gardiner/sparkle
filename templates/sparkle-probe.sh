@@ -71,7 +71,7 @@ q git worktree list --porcelain | sed 's/^/  /'
 echo "=== MB ==="
 [ -d memory-bank ] && echo "memory_bank_exists: true" || echo "memory_bank_exists: false"
 [ -f CLAUDE.md ] && echo "claude_md_exists: true" || echo "claude_md_exists: false"
-[ -f memory-bank/projectConfig.md ] && echo "project_config_present: true" || echo "project_config_present: false"
+[ -f memory-bank/sparkle-config.md ] && echo "project_config_present: true" || echo "project_config_present: false"
 [ -f .github/CODEOWNERS ] && echo "codeowners_present: true" || echo "codeowners_present: false"
 [ -f memory-bank/c4/c4-glossary.md ] && echo "c4_glossary_present: true" || echo "c4_glossary_present: false"
 

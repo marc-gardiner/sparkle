@@ -109,13 +109,13 @@ re-specify them):
    with the `WARNING: cached refs only` banner. The live branch tip is re-validated
    before any write regardless of cache (P2-3 hard guard). `metadata_branch`,
    `protected_branches`, `worktree_root` come from
-   `git show <metadata_branch>:memory-bank/projectConfig.md`.
+   `git show <metadata_branch>:memory-bank/sparkle-config.md`.
 2. **Clean-tree gate (invariant 7, current checkout only)** — if
    `git status --porcelain -- memory-bank/` is non-empty in **this** checkout, return
    `ESCALATION` ("uncommitted memory-bank changes"). Do NOT halt on *other* worktrees'
    dirty state — surface at most a one-line advisory; a cross-worktree halt would
    block every co-located dev.
-3. **Version gate** — projectConfig `Sparkle Version` major.minor must match
+3. **Version gate** — sparkle-config `Sparkle Version` major.minor must match
    `plugin.json`; on mismatch return `ESCALATION` ("run /sparkle:init to refresh the
    memory bank").
 4. **Resolve slug** — `$slug` from input. Locate the in-flight branch
@@ -439,7 +439,7 @@ continue past. Genuine scope adds surface here as "Extra"; there is no auto-fix 
   [Phase N | file:line/artifact | rationale]   (or "None.")
 
 ### Bucket 3 — Deferred items
-(Dependency upgrades promoted to DEDICATED-TASK in productBrief.md; NEW_TERMS_INTRODUCED
+(Dependency upgrades promoted to DEDICATED-TASK in product.md; NEW_TERMS_INTRODUCED
 glossary terms awaiting ratification via /sparkle:c4; Minor review findings not fixed.)
   [Phase N | file:line/artifact | rationale]   (or "None.")
 ```

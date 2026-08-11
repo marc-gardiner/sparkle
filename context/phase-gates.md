@@ -10,7 +10,7 @@ Phase gates are **hard blocks** that prevent a command from proceeding without p
 
 Each command loads this file at its Phase Gate step and executes ONLY the section relevant to that command. Checks on memory-bank state read from branch tips via `git show <branch>:memory-bank/...` (invariant 6 — never from a local working-tree copy); use **Glob** and **Read** only for files outside memory-bank truth (plugin context files, working-tree artifacts).
 
-`<branch>` below means the task's routed branch from discovery: `feature/<slug>` (Level 2-4) or `task/<slug>` (Level 1). `<metadata_branch>` comes from `memory-bank/projectConfig.md`.
+`<branch>` below means the task's routed branch from discovery: `feature/<slug>` (Level 2-4) or `task/<slug>` (Level 1). `<metadata_branch>` comes from `memory-bank/sparkle-config.md`.
 
 ---
 
@@ -224,7 +224,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      **STOP** — do not proceed.
 
 3.1. **`ux-patterns.md` cross-file duplication soft-warning** (non-blocking)
-   - When `ux-patterns.md` is present, scan it for content that appears duplicated from `techContext.md` or `systemPatterns.md`. Heuristic: identical depth-2 headings, OR bulleted lists whose first 3+ items match items in the other file.
+   - When `ux-patterns.md` is present, scan it for content that appears duplicated from `technology.md` or `standards.md`. Heuristic: identical depth-2 headings, OR bulleted lists whose first 3+ items match items in the other file.
    - If duplication detected:
      - Do NOT STOP — soft-warning subcheck.
      - Inject a finding into the synthesizer queue with `severity: Recommended, confidence: medium, source: ux-pattern, title: "ux-patterns.md duplicates content from <other-file> — replace with reference per cross-file consistency guardrail"`.
@@ -267,7 +267,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      **STOP** — do not proceed.
 
 7. **No prod environment** (always)
-   - Read the resolved environment from `uat-config.md` (per `default_environment` in `projectConfig.md` UAT section, fallback to first env marked Default)
+   - Read the resolved environment from `uat-config.md` (per `default_environment` in `sparkle-config.md` UAT section, fallback to first env marked Default)
    - If the environment row's `name` is `prod`:
      ```
      PHASE GATE FAILED: /sparkle:uat refuses to run against environments named 'prod'.
@@ -331,10 +331,10 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 **Checks** (hard blocks — STOP with the error block if any fail):
 
 1. **Memory bank initialized**
-   - Use **Glob** for `memory-bank/projectConfig.md`
+   - Use **Glob** for `memory-bank/sparkle-config.md`
    - If NOT found:
      ```
-     PHASE GATE FAILED: memory-bank/projectConfig.md not found.
+     PHASE GATE FAILED: memory-bank/sparkle-config.md not found.
 
      /sparkle:c4 requires a Sparkle-initialized memory bank.
 
@@ -368,7 +368,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
      Resolution options:
        - Use --scope <path> to point at a directory with code
-       - Update memory-bank/techContext.md § Component Structure with correct paths
+       - Update memory-bank/architecture.md § Component Structure with correct paths
        - Pass --exclude / glob patterns to refine
      ```
      **STOP** — do not proceed.

@@ -286,7 +286,7 @@ Improvements specific to YOUR project:
 
 ### ❌ Project-Specific Disguised as Generic
 "Commands should use npm workspaces"
-→ Better: "Verify command should read component structure from techContext.md"
+→ Better: "Verify command should read component structure from architecture.md"
 
 ### ❌ Suggestions Without Rationale
 "Add a monitoring command"

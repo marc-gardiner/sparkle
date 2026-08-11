@@ -144,7 +144,7 @@ Cross-reference observed UI affordances against `ux-patterns.md`:
 - Empty-state presence
 - Loading-state choice (skeleton vs spinner vs raw content)
 
-When `ux-patterns.md` references another file (e.g., `see techContext.md → Design Tokens`), follow the reference and apply the resolved content as the rule. If a referenced section is missing, emit a `severity: Recommended, confidence: high, source: ux-pattern` finding (`title: "ux-patterns.md references missing section: <ref>"`).
+When `ux-patterns.md` references another file (e.g., `see technology.md → Design Tokens`), follow the reference and apply the resolved content as the rule. If a referenced section is missing, emit a `severity: Recommended, confidence: high, source: ux-pattern` finding (`title: "ux-patterns.md references missing section: <ref>"`).
 
 UX deviations get `source: "ux-pattern"` and severity per §8.1 of the spec.
 

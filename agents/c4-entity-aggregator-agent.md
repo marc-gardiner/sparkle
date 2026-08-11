@@ -89,7 +89,7 @@ For each entity:
 2. Match against the canonical container inventory provided by the orchestrator:
    - Exact match on `resource_id` → use that resource_id
    - Match on lowercased substring or common alias (e.g., `db` → first stateful container with `database` in its name) → use that resource_id
-   - Match against techContext-style names (e.g., `postgres` → any postgres-class stateful container)
+   - Match against technology-style names (e.g., `postgres` → any postgres-class stateful container)
 3. If no match: leave `container_hint` blank. The entity becomes an "Orphan" in the output.
 
 When multiple containers could match, prefer (in order): exact match > stateful-class match > newest manifest entry.

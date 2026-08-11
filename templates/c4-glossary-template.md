@@ -43,7 +43,7 @@
 | Demoted to Local Implementation Identifiers | [N] |
 | USER-MANAGED decisions carried over | [N] |
 | Components scanned | [N] |
-| productBrief personas cross-referenced | [N] |
+| product.md personas cross-referenced | [N] |
 
 ## Canonical Terms
 
@@ -52,7 +52,7 @@
   high-confidence clusters (and ratified ambiguities). Only render
   categories with at least one canonical.
 
-  When a canonical also appears in productBrief.md § Key Personas, prefer
+  When a canonical also appears in product.md § Key Personas, prefer
   that surface form (recorded in "Canonical persona?" column for roles).
 -->
 
@@ -79,7 +79,7 @@
 
 | Canonical | Variants (component coverage) | Canonical persona? | Frequency | Definition source |
 |---|---|---|---:|---|
-| `billing_admin` | `billing_admin` (billing) | yes | 4 | [`productBrief.md`](../productBrief.md) |
+| `billing_admin` | `billing_admin` (billing) | yes | 4 | [`product.md`](../product.md) |
 
 ### Events
 
@@ -113,7 +113,7 @@ Variants observed:
   - `Subscriber` (12 occurrences, component: subscriptions)
   - `Client` (3 occurrences, component: support)
 Suggested canonical: `Customer`
-Reason for suggestion: highest frequency + appears in productBrief.md § Key Personas
+Reason for suggestion: highest frequency + appears in product.md § Key Personas
 Decision: [ ] canonical=Customer  [ ] canonical=Subscriber  [ ] canonical=Client  [ ] bounded (split by component)  [ ] reject
 Bounded mapping (only if Decision=bounded):
   - billing: Customer
@@ -140,7 +140,7 @@ Rationale:
 <!--
   Terms that survived parser guards + stoplist but failed the Layer 4
   frequency / coverage floor (Singleton in a single component, not
-  anchored to productBrief). They are recorded here for traceability
+  anchored to product.md). They are recorded here for traceability
   only — they are NOT system-wide ubiquitous language.
 
   To promote any term into the main Canonical tables, add its raw form
@@ -244,4 +244,4 @@ OLTP
 |---|---:|---:|
 | `c4-code-*.md` | [N] | [M] |
 | `c4-component-*.md` | [N] | [M] |
-| `productBrief.md § Key Personas` | 1 | [N personas listed] |
+| `product.md § Key Personas` | 1 | [N personas listed] |

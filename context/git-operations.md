@@ -135,7 +135,7 @@ git diff --name-only main | wc -l
 
 ### Worktree Location
 
-Worktrees live under the centralized `worktree_root` declared in `memory-bank/projectConfig.md` (required; default `~/sparkle-wt/<repo-slug>/`). The per-branch directory name is the branch with slashes flattened to hyphens:
+Worktrees live under the centralized `worktree_root` declared in `memory-bank/sparkle-config.md` (required; default `~/sparkle-wt/<repo-slug>/`). The per-branch directory name is the branch with slashes flattened to hyphens:
 
 ```
 ~/sparkle-wt/myrepo/feature-fix-auth/        ← feature/fix-auth
@@ -149,7 +149,7 @@ Worktrees are reserved for `feature/*` and `task/*` branches — chore branches 
 ```bash
 SLUG="[slug]"
 BRANCH="feature/${SLUG}"
-WORKTREE_ROOT="$(eval echo "$(grep -oP 'worktree_root:\s*\K.*' memory-bank/projectConfig.md)")"
+WORKTREE_ROOT="$(eval echo "$(grep -oP 'worktree_root:\s*\K.*' memory-bank/sparkle-config.md)")"
 WORKTREE_PATH="${WORKTREE_ROOT}/feature-${SLUG}"
 
 # Create worktree directory if needed
@@ -651,7 +651,7 @@ git worktree remove --force path
 
 ### INIT Phase
 - Detect git environment
-- Record in `productBrief.md`
+- Record in `product.md`
 
 ### BUILD Phase
 - Check working tree clean
