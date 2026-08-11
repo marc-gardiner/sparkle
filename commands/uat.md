@@ -55,15 +55,15 @@ short form `[<repo> · <branch>]` and continue.
 
 **Reads from:**
 - `memory-bank/tasks/<slug>.md` — task → journey resolution; execution state. Read from the task's branch tip: `git show feature/<slug>:memory-bank/tasks/<slug>.md`
-- `memory-bank/roadmap/<feat-slug>.md` — feature → journey resolution. Resolve the task's `feature:` frontmatter, then `git show <metadata_branch>:memory-bank/roadmap/<feat-slug>.md` (`metadata_branch` from `memory-bank/projectConfig.md`)
+- `memory-bank/roadmap/<feat-slug>.md` — feature → journey resolution. Resolve the task's `feature:` frontmatter, then `git show <metadata_branch>:memory-bank/roadmap/<feat-slug>.md` (`metadata_branch` from `memory-bank/sparkle-config.md`)
 - `memory-bank/creative/<slug>-*-user-journey.md` — primary journey location (creative-user-journey-agent output)
 - `memory-bank/e2e-journeys/<journey-id>.md` — secondary journey location (cross-task / persistent journeys)
-- `memory-bank/projectConfig.md` — `## UAT` section (default_sections, default_skip_ux_check, etc.)
+- `memory-bank/sparkle-config.md` — `## UAT` section (default_sections, default_skip_ux_check, etc.)
 - `memory-bank/uat-config.md` — base URL, persona map, auth, isolation strategy
 - `memory-bank/ux-patterns.md` — UX consistency rules
-- `memory-bank/productBrief.md` — personas, NFRs
-- `memory-bank/systemPatterns.md` — architectural context (cross-check only)
-- `memory-bank/techContext.md` — detected E2E framework for spec writer
+- `memory-bank/product.md` — personas, NFRs
+- `memory-bank/architecture.md` — architectural context (cross-check only)
+- `memory-bank/standards.md` — detected E2E framework for spec writer
 - `memory-bank/uat/artifacts/<prior-run-id>/walker-<section>.json` — prior-run selector cache
 - `.auth/<persona>.json` — pre-captured auth tokens (token mode)
 
@@ -111,7 +111,7 @@ Parse:
 
 **Default sections resolution** (in order of precedence):
 1. Explicit `--sections` flag value
-2. `memory-bank/projectConfig.md` → `## UAT` → `default_sections`
+2. `memory-bank/sparkle-config.md` → `## UAT` → `default_sections`
 3. Built-in fallback: `happy,mobile`
 
 **Section vocabulary**:
@@ -187,11 +187,11 @@ Hard blocks. If any check fails, STOP with the error. The gate covers:
 
 Read into orchestrator context:
 - The resolved journey doc — parse sections (happy / mobile / negatives / errors) and per-section: steps, Verify checklist, Cleanup, Actor (persona role per step)
-- `uat-config.md` — base URL for the resolved environment (default from `projectConfig.md` `default_environment`, fallback to first env marked `Default: yes`)
+- `uat-config.md` — base URL for the resolved environment (default from `sparkle-config.md` `default_environment`, fallback to first env marked `Default: yes`)
 - `ux-patterns.md` (skip if `--skip-ux-check`)
-- `productBrief.md` Key Personas section
-- `systemPatterns.md` (light pass for cross-references)
-- `techContext.md` — extract E2E framework for spec writer use
+- `product.md` Key Personas section
+- `architecture.md` (light pass for cross-references)
+- `standards.md` — extract E2E framework for spec writer use
 - All of `memory-bank/uat/artifacts/<prior-run-id>/walker-*.json` for selector cache (when re-running)
 
 When `mode == task`, update Execution State: `Build Status: RUNNING, Current Phase: UAT, Current Step: Step 1 - Load Inputs - COMPLETE`.
@@ -283,7 +283,7 @@ Use **Task tool** with `subagent_type: "general-purpose"`, `model: "sonnet"`, `r
 2. Paths to all `walker-<section>.stripped.json` files (NOT the originals — the stripped variants)
 3. The journey doc path
 4. `ux-patterns.md` content + a content hash (sha-256 of the file contents at run time, recorded in the report header)
-5. `productBrief.md` content
+5. `product.md` content
 6. Run metadata: run_id, journey id, task slug (if applicable), feature slug (if applicable), environment base URL, plugin version, ISO 8601 timestamp, sections walked
 7. Output paths:
    - Report: `memory-bank/uat/uat-<slug>.md` or `memory-bank/uat/uat-<journey-id>-<YYYYMMDD-HHMM>.md`
@@ -318,7 +318,7 @@ Use **Task tool** with `subagent_type: "general-purpose"`, `model: "haiku"`, `ru
 1. The spec writer's full methodology — read from `${CLAUDE_PLUGIN_ROOT}/agents/uat-e2e-spec-writer-agent.md`
 2. The journey doc path
 3. Paths to all walker output JSONs (you may pass the unstripped originals here — spec writer needs `confirmed_selectors` and `observed_waits`, not findings)
-4. `techContext.md` content (for framework detection)
+4. `standards.md` content (for framework detection)
 5. Run metadata
 6. Output path:
    - `memory-bank/uat/spec-<slug>-e2e.md` or `memory-bank/uat/spec-<journey-id>-<YYYYMMDD-HHMM>-e2e.md`
@@ -335,7 +335,7 @@ When `mode == task`:
 
 **Pre-commit checks**:
 - Verify `.auth/` is in `.gitignore` (use **Grep**); if not, refuse to commit and warn the user
-- Read `projectConfig.md` `## UAT` `artifact_git_policy` (default: `ignore`)
+- Read `sparkle-config.md` `## UAT` `artifact_git_policy` (default: `ignore`)
 
 **Commit composition**:
 - Always include: `memory-bank/uat/uat-*.md` (the report), `memory-bank/uat/spec-*-e2e.md` (the spec, if produced)
@@ -459,7 +459,7 @@ Per-complexity recommended placement:
 
 **Neither path is auto-invoked by `/sparkle:uat`.** Report and exit; user drives next.
 
-`/sparkle:archive` does NOT depend on UAT — it proceeds on `REFLECTION_COMPLETE` regardless of UAT status (advisory). Teams that want UAT-as-gate enforce it via external CI or by setting `uat_required_for_archive: true` in `projectConfig.md` (soft warning in v1.8).
+`/sparkle:archive` does NOT depend on UAT — it proceeds on `REFLECTION_COMPLETE` regardless of UAT status (advisory). Teams that want UAT-as-gate enforce it via external CI or by setting `uat_required_for_archive: true` in `sparkle-config.md` (soft warning in v1.8).
 
 ---
 

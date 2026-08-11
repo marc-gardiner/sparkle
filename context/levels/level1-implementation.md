@@ -82,7 +82,7 @@ Escalation indicators:
 
 ## Testing
 
-Run tests using commands from `memory-bank/techContext.md`.
+Run tests using commands from `memory-bank/standards.md`.
 
 **Common patterns:**
 ```bash
@@ -99,7 +99,7 @@ go test ./...
 cargo test
 ```
 
-Consult techContext.md for your project's specific test commands.
+Consult standards.md for your project's specific test commands.
 
 ## Final Checkpoint
 

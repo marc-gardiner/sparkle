@@ -8,7 +8,7 @@ Populates `memory-bank/uat-config.md` via a one-question-at-a-time interview. Th
 
 The interview gathers project-specific UAT infrastructure: base URLs, auth strategy, credential vault location, persona-role → test-account map, viewport presets, parallelism cap, isolation strategy, and screenshot retention.
 
-**Note**: This command does NOT touch `projectConfig.md` `## UAT` (project-wide ergonomics). That section is added by `/sparkle:init` and edited freely by users.
+**Note**: This command does NOT touch `sparkle-config.md` `## UAT` (project-wide ergonomics). That section is added by `/sparkle:init` and edited freely by users.
 
 ## Context Line (always first)
 
@@ -26,21 +26,21 @@ short form `[<repo> · <branch>]` and continue.
 
 ## When It Runs
 
-- Auto-invoked during `/sparkle:init` on greenfield projects (after `techContext.md` is drafted) — only when the user opts in
+- Auto-invoked during `/sparkle:init` on greenfield projects (after `technology.md` is drafted) — only when the user opts in
 - Invokable directly any time to update config (re-run prompts before overwriting)
 
 ## Memory Bank Integration
 
 **Reads:**
-- `memory-bank/productBrief.md` — Key Personas section (used to suggest persona roles)
-- `memory-bank/techContext.md` — Detected base URLs, dev environment hints
+- `memory-bank/product.md` — Key Personas section (used to suggest persona roles)
+- `memory-bank/technology.md` — Detected base URLs, dev environment hints
 
 **Creates / updates:**
 - `memory-bank/uat-config.md` — full config per `${CLAUDE_PLUGIN_ROOT}/templates/uat-config-template.md`
 
 **Does not touch:**
 - `.auth/` — credential vault is the user's job; this command only records its path
-- `projectConfig.md` — `## UAT` section is `/sparkle:init`'s domain
+- `sparkle-config.md` — `## UAT` section is `/sparkle:init`'s domain
 - `ux-patterns.md` — UX patterns belong to `/sparkle:ux-ingest`
 
 ## Workflow
@@ -70,10 +70,10 @@ With `--force`, skip the prompt and overwrite.
 ### Step 1: Discover Project Context
 
 Read (silently — for question prefill, not output):
-- `memory-bank/productBrief.md` — extract Key Personas (`Personas:` or `## Key Personas` section). Each role becomes a row in the persona-map question.
-- `memory-bank/techContext.md` — look for any URL fields under "Development Environment" or "Deployment" that could be the dev base URL.
+- `memory-bank/product.md` — extract Key Personas (`Personas:` or `## Key Personas` section). Each role becomes a row in the persona-map question.
+- `memory-bank/technology.md` — look for any URL fields under "Development Environment" or "Deployment" that could be the dev base URL.
 
-If `productBrief.md` is missing or empty, default to `["admin", "user"]` for the persona prompt.
+If `product.md` is missing or empty, default to `["admin", "user"]` for the persona prompt.
 
 ### Step 2: Conduct the Interview (One Question at a Time)
 
@@ -87,7 +87,7 @@ Q1/12: What's the primary dev URL for UAT runs?
 (This is the URL UAT will navigate to at the start of every run. Examples:
  https://dev.example.com, http://localhost:3000, https://d2u2ygnmvhdf5h.cloudfront.net)
 
-Detected from techContext.md: <if found, prefill suggestion>
+Detected from technology.md: <if found, prefill suggestion>
 
 Primary dev URL:
 ```
@@ -168,7 +168,7 @@ Choose [1/2/3/4]:
 
 **Q6. Persona-role → test-account map**
 
-For each persona role discovered in productBrief.md (or `["admin", "user"]` if none found):
+For each persona role discovered in product.md (or `["admin", "user"]` if none found):
 
 ```
 Q6.<n>/12: Persona role: <role>
@@ -332,7 +332,7 @@ Next steps:
 |----------------------------------------------------|-----------------------------------------------------------------------|
 | User cancels mid-interview                         | Discard partial answers; do not write a half-built config             |
 | Vault path is not in `.gitignore`                  | Prompt to add; user can decline (warned but not blocked)              |
-| `productBrief.md` is missing                       | Default persona prompt to `admin` + `user`; user can add more         |
+| `product.md` is missing                       | Default persona prompt to `admin` + `user`; user can add more         |
 | User selects `incognito` isolation strategy        | Allow; warn that today the `/sparkle:uat` phase gate will fail; record |
 |                                                    | (forward-compatible — works once Claude-in-Chrome adds support)       |
 
@@ -341,5 +341,5 @@ Next steps:
 ## Notes
 
 - This command is **idempotent**: re-running with the same answers produces the same `uat-config.md`. Use `--force` to skip the overwrite prompt in CI.
-- Persona roles are case-sensitive throughout Sparkle. Match what `productBrief.md` declares.
+- Persona roles are case-sensitive throughout Sparkle. Match what `product.md` declares.
 - The Persona Map auth-reference field accepts either a token path (`.auth/admin.json`) OR an env var name with `$` prefix (`$TEST_ADMIN_PW`). UAT picks at run time based on auth strategy.

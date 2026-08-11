@@ -1,6 +1,6 @@
 ### Step 5.1: Determine Archive Strategy
 
-Read `archive_strategy`, `pr_target`, `protected_branches`, and `metadata_branch` from `git show <metadata_branch>:memory-bank/projectConfig.md` (Git & Branching section).
+Read `archive_strategy`, `pr_target`, `protected_branches`, and `metadata_branch` from `git show <metadata_branch>:memory-bank/sparkle-config.md` (Git & Branching section).
 
 **Protected-branch override (invariant 5 — checked FIRST):**
 
@@ -33,7 +33,7 @@ How would you like to handle completed tasks?
 How would you like to proceed? [1/2]:
 ```
 
-- Record the user's choice as `archive_strategy: push-and-pr` (or `local-merge`) in `memory-bank/projectConfig.md` **edited in the active feature-branch checkout**, so the setting rides this archive's PR (never commit it directly to a protected branch).
+- Record the user's choice as `archive_strategy: push-and-pr` (or `local-merge`) in `memory-bank/sparkle-config.md` **edited in the active feature-branch checkout**, so the setting rides this archive's PR (never commit it directly to a protected branch).
 
 - Use the chosen strategy. Continue to Step 5.2.
 
@@ -42,7 +42,7 @@ How would you like to proceed? [1/2]:
 ### Step 5.2: Identify Target Branch
 
 ```bash
-TARGET_BRANCH=[pr_target from projectConfig.md, e.g., "main" or "dev"]
+TARGET_BRANCH=[pr_target from sparkle-config.md, e.g., "main" or "dev"]
 BRANCH="[the active feature/<slug> branch (task/<slug> for Level 1) from the task file header]"
 ```
 

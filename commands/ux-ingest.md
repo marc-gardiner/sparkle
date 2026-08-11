@@ -31,13 +31,13 @@ short form `[<repo> · <branch>]` and continue.
 **Reads:**
 - `${CLAUDE_PLUGIN_ROOT}/templates/ux-patterns-template.md` — base scaffold
 - `memory-bank/uat-config.md` — for persona credentials when `--live-walk` is used
-- `memory-bank/techContext.md`, `systemPatterns.md`, `productBrief.md` — for cross-file consistency guardrail (the agent emits *reference* lines, not copies)
+- `memory-bank/technology.md`, `standards.md`, `product.md` — for cross-file consistency guardrail (the agent emits *reference* lines, not copies)
 
 **Creates / overwrites (with `--force`):**
 - `memory-bank/ux-patterns.md`
 
 **Does not touch:**
-- `techContext.md`, `systemPatterns.md`, `productBrief.md` — these ARE the canonical sources for content this file references
+- `technology.md`, `standards.md`, `product.md` — these ARE the canonical sources for content this file references
 - `memory-bank/uat/` — UAT's domain
 
 ## Workflow
@@ -86,7 +86,7 @@ read it before adding content. The short version:
   - Component-usage rules (AlertDialog vs Dialog, Drawer vs Modal, Tabs vs
     Sections, Toast placement, empty-state requirements) — AUTHORITATIVE here
   - Tech stack, design tokens, architecture, personas — REFERENCE the canonical
-    source (techContext.md, systemPatterns.md, productBrief.md), don't copy
+    source (technology.md, standards.md, product.md), don't copy
 
 The /sparkle:uat synthesizer follows references and applies the resolved
 content as the rule. Missing references become Recommended findings.
@@ -133,7 +133,7 @@ Use the **Task tool** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subage
   2. Live-walk URL (from `--live-walk <base-url>`)
   3. Resolved persona role + test account email + auth reference
   4. `uat-config.md` content (auth strategy, login selectors, default timeout)
-  5. **Full content of** `techContext.md`, `systemPatterns.md`, `productBrief.md` — for guardrail enforcement (the agent reads these and emits reference lines instead of copying)
+  5. **Full content of** `technology.md`, `standards.md`, `product.md` — for guardrail enforcement (the agent reads these and emits reference lines instead of copying)
   6. Output path: `memory-bank/ux-patterns.md`
   7. Template path: `${CLAUDE_PLUGIN_ROOT}/templates/ux-patterns-template.md`
 
@@ -156,7 +156,7 @@ Next:
   - Open memory-bank/ux-patterns.md and review every section
   - Convert any remaining TODO placeholders to real rules
   - Verify cross-file references resolve to actual sections in
-    techContext.md / systemPatterns.md / productBrief.md
+    technology.md / standards.md / product.md
   - Then run /sparkle:uat to validate against the patterns
 
 Full multi-source ingest (Figma + Storybook + design-doc + interview loop) is

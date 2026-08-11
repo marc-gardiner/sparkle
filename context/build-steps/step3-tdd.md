@@ -31,7 +31,7 @@ per `${CLAUDE_PLUGIN_ROOT}/context/cacheable-prompt-layout.md`:
 Your methodology is your **system prompt** (dispatched as `sparkle:build-tdd-agent`) — already
 loaded; do NOT read it from disk. For any task-specific docs you need (a user-journey doc,
 an `api-*-requirements.md`), issue those reads TOGETHER in ONE message (parallel calls),
-never one-per-turn (Rule 1). Do NOT read `systemPatterns.md` or the naming term pack —
+never one-per-turn (Rule 1). Do NOT read `standards.md` or the naming term pack —
 use the inline copies below (Rule 2).
 
 ## Output contract
@@ -39,7 +39,7 @@ use the inline copies below (Rule 2).
 - Emit `GREEN: <n>/<n> passing` after implementing.
 - Report test files, source files, source→test mapping, security/config/observability notes.
 
-[SYSTEM PATTERNS block here — orchestrator injects systemPatterns.md excerpt (P3); agent does NOT re-read the file]
+[SYSTEM PATTERNS block here — orchestrator injects standards.md excerpt (P3); agent does NOT re-read the file]
 [NAMING CONVENTIONS block here if the glossary loader produced one]
 
 # VARIABLE SUFFIX (task-specific — always LAST)
