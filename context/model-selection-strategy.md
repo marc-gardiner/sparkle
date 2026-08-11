@@ -218,7 +218,7 @@ shortening the prompt, not lowering a knob that does not exist.
 (`agents/c4-*.md`, `agents/uat-*.md`) have **no frontmatter** and are dispatched as
 `subagent_type: "general-purpose"` with their methodology read from disk, so their
 definition file is never used as an agent definition — `model` comes from the dispatch
-site and `effort` has nowhere to live. Registering them (ROADMAP Phase 1) is the
+site and `effort` has nowhere to live. Registering them (ROADMAP Phase 3) is the
 prerequisite for routing them at all; until then they run at the session default.
 
 `effort` is the mechanical half of output reduction; the prompt-content half is
