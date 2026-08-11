@@ -2,7 +2,7 @@
 
 **Status**: Active — read before non-trivial changes to `commands/`, `agents/`, or `context/`, and before any audit or analysis pass over the plugin itself
 **Scope**: Three lenses for judging whether Sparkle's own prompts, agents, and command surface are engineered soundly, independent of whether any given feature works. None of the lenses asks "does this accomplish the task" — each asks "is this built the way a harness at this scale should be built."
-**Related**: [`ROADMAP.md`](../ROADMAP.md) carries the current findings against these principles (Phase 4a/6b/13d for Lens 1, Phase 19 for Lens 2, Phase 22 for Lens 3). This document is the standard; the roadmap is the punch list against it. When a roadmap item lands, it moves to `CHANGELOG.md` as usual — this document does not change.
+**Related**: [`ROADMAP.md`](../ROADMAP.md) carries the current findings against these principles (Phase 11 and Phase 26 for Lens 1, Phases 2-3 for Lens 2, Phase 33 for Lens 3). This document is the standard; the roadmap is the punch list against it. When a roadmap item lands, it moves to `CHANGELOG.md` as usual — this document does not change.
 
 ---
 
@@ -130,5 +130,5 @@ Sparkle ships as a Claude Code plugin, and some of that coupling is a deliberate
 2. **Run Lens 1 against it** if the concern is cost: check the largest or most-loaded pieces first (size × load frequency, not size alone), and check whether declared conventions are actually referenced by what they claim to govern.
 3. **Run Lens 2 against it** if the concern is trust: work each of the six principles as a standing question, using the checks above — grep for the specific pattern implied by each check rather than reasoning about what the codebase probably does.
 4. **Run Lens 3 against it** if the concern is switching cost: for each host- or vendor-specific mechanic the surface relies on, confirm it is isolated behind a named seam, routed through one canonical lookup rather than copied as a literal, and — if it is a deliberate trade — declared as one in writing.
-5. **Log findings against `ROADMAP.md`**, in the phase the finding matches (Phase 4a/6b/13d for Lens 1, Phase 19 for Lens 2, Phase 22 for Lens 3), not in this document.
+5. **Log findings against `ROADMAP.md`**, in the phase the finding matches (Phase 11 and Phase 26 for Lens 1, Phases 2-3 for Lens 2, Phase 33 for Lens 3), not in this document.
 6. **Know when a pass is done.** Returns on this kind of review decline predictably: broad passes find structural absences, narrower follow-ups find specific instances of the same absences, and eventually a targeted search mostly rediscovers findings already tracked. That's the signal a pass is complete — not a failure of the method. Stop, fix what's found, and return to it later once enough has changed to be worth re-checking.
