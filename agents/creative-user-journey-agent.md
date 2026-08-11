@@ -35,7 +35,7 @@ You will be provided with:
 Before designing the user journey, read:
 
 ```
-Read: memory-bank/productBrief.md
+Read: memory-bank/product.md
 ```
 
 This provides critical context:
@@ -47,7 +47,8 @@ This provides critical context:
 
 Also read:
 ```
-Read: memory-bank/systemPatterns.md
+Read: memory-bank/standards.md
+Read: memory-bank/architecture.md
 ```
 
 For existing patterns:
@@ -254,7 +255,7 @@ Write to `memory-bank/creative/<slug>-{feature_name}-user-journey.md`:
 ## Persona Context
 
 ### Primary User
-- **Who**: [Persona name from productBrief.md]
+- **Who**: [Persona name from product.md]
 - **Goal**: [What they're trying to achieve]
 - **Context**: [When/where they use this]
 - **Proficiency**: [Technical level, familiarity]

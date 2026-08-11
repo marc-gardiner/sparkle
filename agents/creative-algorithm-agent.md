@@ -27,13 +27,14 @@ You will be provided with:
 
 Before starting algorithm design, read the product brief and system patterns:
 ```
-Read: memory-bank/productBrief.md
-Read: memory-bank/systemPatterns.md
+Read: memory-bank/product.md
+Read: memory-bank/standards.md
+Read: memory-bank/architecture.md
 ```
 
-**systemPatterns.md** provides the established architectural patterns, data flow patterns, and **Guiding Principles** that your algorithm decisions must respect. Ensure your chosen approach aligns with established integration and data flow patterns.
+**standards.md** provides the **Guiding Principles**, and **architecture.md** the established architectural and data flow patterns, that your algorithm decisions must respect. Ensure your chosen approach aligns with established integration and data flow patterns.
 
-**productBrief.md** provides critical context that MUST inform your algorithm decisions:
+**product.md** provides critical context that MUST inform your algorithm decisions:
 - **Non-Functional Requirements** - Performance targets (latency, throughput), scalability requirements
 - **Scalability Targets** - Expected data volumes, user counts, growth projections
 - **Key Personas** - Who uses this? What are their performance expectations?
@@ -41,7 +42,7 @@ Read: memory-bank/systemPatterns.md
 - **Success Metrics** - How algorithm performance will be measured
 
 **Your algorithm MUST:**
-- **Respect Guiding Principles and data flow patterns** in systemPatterns.md
+- **Respect Guiding Principles** in standards.md and **data flow patterns** in architecture.md
 - Meet defined latency/throughput targets
 - Scale to projected data volumes
 - Handle expected concurrent load
@@ -269,7 +270,7 @@ At expected scale ([data size]):
 - [ ] Handles all edge cases
 - [ ] Scales to expected data size
 - [ ] Implementation feasible
-- [ ] Respects Guiding Principles and data flow patterns in systemPatterns.md
+- [ ] Respects Guiding Principles in standards.md and data flow patterns in architecture.md
 
 ## Testing Strategy
 

@@ -27,7 +27,7 @@ Run the discovery sequence per `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` (syn
 
 `--offline` skips the fetch with a `WARNING: cached refs only` banner.
 
-Discovery also establishes `metadata_branch` (from `memory-bank/projectConfig.md`; this config bootstrap is the one permitted working-tree read). All other memory-bank reads in this command go through `git show` per the Truth Source table in discovery.md.
+Discovery also establishes `metadata_branch` (from `memory-bank/sparkle-config.md`; this config bootstrap is the one permitted working-tree read). All other memory-bank reads in this command go through `git show` per the Truth Source table in discovery.md.
 
 ### Clean-Tree Gate (invariant 7)
 
@@ -44,11 +44,12 @@ Immediately after discovery: if `git status --porcelain -- memory-bank/` is non-
 - `git show <metadata_branch>:memory-bank/tasks/<slug>.md` - Completed-task lookups
 - `git show <metadata_branch>:memory-bank/roadmap/<feat-slug>.md` - Feature details (frontmatter: `version`, `linked_tasks`, `status`)
 - `git show <metadata_branch>:memory-bank/roadmap/versions/<version-slug>.md` - Version gates and feature listings
-- `git show <metadata_branch>:memory-bank/productBrief.md` - Product context (personas, markets, NFRs)
-- `git show <metadata_branch>:memory-bank/systemPatterns.md` - Architecture patterns and Guiding Principles
-- `git show <metadata_branch>:memory-bank/techContext.md` - Tech stack, components, APIs (read by Spec Writer Agent)
+- `git show <metadata_branch>:memory-bank/product.md` - Product context (personas, markets, NFRs)
+- `git show <metadata_branch>:memory-bank/standards.md` - Guiding Principles, code and testing conventions
+- `git show <metadata_branch>:memory-bank/architecture.md` - Architecture, design and integration patterns
+- `git show <metadata_branch>:memory-bank/technology.md` - Tech stack, components, APIs (read by Spec Writer Agent)
 - `git show <metadata_branch>:memory-bank/agent-rules/_learned/*.md` - Learned patterns (read by Spec Writer Agent)
-- `memory-bank/projectConfig.md` - `metadata_branch`, `protected_branches`, plugin version (config bootstrap)
+- `memory-bank/sparkle-config.md` - `metadata_branch`, `protected_branches`, plugin version (config bootstrap)
 
 **Updates (on the `feature/<slug>` branch — committed and pushed, no PR yet; `/sparkle:archive` opens it):**
 - `memory-bank/tasks/<slug>.md` - Created/updated with Specification section (via Spec Writer Agent), implementation plan, roadmap link
@@ -87,18 +88,18 @@ For Level 2-4 tasks, the typical flow is:
 
 Before processing, verify memory bank compatibility.
 
-1. Use **Glob** to check if `memory-bank/projectConfig.md` exists.
+1. Use **Glob** to check if `memory-bank/sparkle-config.md` exists.
 
-2. **If projectConfig.md does not exist:**
+2. **If sparkle-config.md does not exist:**
    ```
    MEMORY BANK VERSION UNKNOWN
 
-   No memory-bank/projectConfig.md found.
+   No memory-bank/sparkle-config.md found.
    Run /sparkle:init to initialize or update your memory bank.
    ```
    **STOP** — do not proceed.
 
-3. **If projectConfig.md exists**: Read it and extract the `**Sparkle Version**` value.
+3. **If sparkle-config.md exists**: Read it and extract the `**Sparkle Version**` value.
 
 4. Read `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json` and extract the `version` value.
 
@@ -473,9 +474,10 @@ already loaded; do NOT read it from disk. Per
 `${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md` Rule 1, your FIRST action
 issues ALL of the following reads TOGETHER in a single message (parallel calls), never
 one-per-turn — none of their paths depend on another's contents:
-1. git show <metadata_branch>:memory-bank/productBrief.md — personas, user flows, NFRs
-2. git show <metadata_branch>:memory-bank/systemPatterns.md — architecture patterns, guiding principles
-3. git show <metadata_branch>:memory-bank/techContext.md — tech stack, components, APIs
+1. git show <metadata_branch>:memory-bank/product.md — personas, user flows, NFRs
+2. git show <metadata_branch>:memory-bank/standards.md — guiding principles, conventions
+2b. git show <metadata_branch>:memory-bank/architecture.md — architecture patterns
+3. git show <metadata_branch>:memory-bank/technology.md — tech stack, components, APIs
 4. git show <metadata_branch>:memory-bank/roadmap/<feat-slug>.md — feature context
    (and its version file: git show <metadata_branch>:memory-bank/roadmap/versions/<version-slug>.md)
 
@@ -628,7 +630,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 ## Specification
 
 **Feature Type**: [End-User Feature | NFR/Infrastructure]
-**Primary Persona**: [from productBrief.md]
+**Primary Persona**: [from product.md]
 **Creative Exploration Needed**: [Yes: {specific questions} | No]
 
 ### Invocation Method
@@ -654,9 +656,9 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 
 ### Step 4: Analyze Codebase
 
-1. **Read systemPatterns** (`git show <metadata_branch>:memory-bank/systemPatterns.md`) to understand established patterns and Guiding Principles
+1. **Read standards** (`git show <metadata_branch>:memory-bank/standards.md`) to understand established patterns and Guiding Principles
 2. **Identify relevant files and components**
-3. **Understand existing patterns** and verify they align with systemPatterns.md
+3. **Understand existing patterns** and verify they align with standards.md
 4. **Note integration points for user journey**
 5. **Validate that the proposed approach respects Guiding Principles** — if the implementation plan would deviate from a documented principle, flag this explicitly with justification
 
@@ -685,14 +687,14 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 
 4. **Plan test strategy (REQUIRED — fills the Test Strategy section in task file):**
 
-   a. **Read the Testing Patterns section** of `git show <metadata_branch>:memory-bank/systemPatterns.md` to understand project conventions
+   a. **Read the Testing Patterns section** of `git show <metadata_branch>:memory-bank/standards.md` to understand project conventions
    b. **Identify existing test files** for the components being modified — prefer extending these over creating new files
    c. **Fill the Test Strategy section** in `tasks/<slug>.md`:
-      - Set overall emphasis and target test count (guided by systemPatterns.md defaults)
+      - Set overall emphasis and target test count (guided by standards.md defaults)
       - List which test files to create vs extend
       - Document what NOT to test and why
       - Assign per-phase test counts and key behaviors to verify
-   d. **Test count guidelines** (override with project-specific norms from systemPatterns.md if available):
+   d. **Test count guidelines** (override with project-specific norms from standards.md if available):
       - Single function/method: 3-6 tests
       - Single component/module: 6-12 tests
       - Multi-component feature: 10-20 tests
@@ -704,7 +706,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 
 4b. **Pin new source files (REQUIRED — fills the "New Source Files" list in the Implementation Roadmap):**
 
-   a. **Read the Code Organization Patterns section** of `git show <metadata_branch>:memory-bank/systemPatterns.md` (and `techContext.md` → component **Source extensions**) to learn the binding extension for each target directory/role.
+   a. **Read the Code Organization Patterns section** of `git show <metadata_branch>:memory-bank/standards.md` (and `architecture.md` → component **Source extensions**) to learn the binding extension for each target directory/role.
    b. **List EVERY new source file** the plan will create — including hooks, utilities, types, and schemas, not just components — each with its **explicit path AND extension** resolved from that convention. Mark files being modified as "extend".
    c. **Never leave a new file's extension to be guessed at build time.** If the convention is silent for a directory, resolve it as the **dominant extension of that directory** (`git ls-files <dir>` mode) and record that — do NOT defer to "match nearby files," which can anchor on a wrong-role neighbor (e.g. a `.jsx` component next to a `.ts` hook).
 
@@ -737,7 +739,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 
    **For ALL tasks:**
    - [ ] Specification reviewed and approved by human (Step 3.2)
-   - [ ] Implementation approach respects Guiding Principles in systemPatterns.md
+   - [ ] Implementation approach respects Guiding Principles in standards.md
    - [ ] No undocumented deviations from established architectural patterns
 
    **IF ANY checkbox fails**: Return to Step 3 and resolve, or flag Creative Phase.

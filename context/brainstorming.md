@@ -30,7 +30,7 @@ brainstorming skill for the Sparkle.
    criteria. Prefer multiple choice. Reference what the memory bank already
    knows.
 3. **Propose 2–3 approaches** with trade-offs; lead with a recommendation and
-   say why, grounded in systemPatterns/techContext.
+   say why, grounded in standards.md/architecture.md/technology.md.
 4. **Present the design section by section** — architecture, components, data
    flow, error handling, testing — scaling each section to its complexity. Ask
    after each section whether it looks right.

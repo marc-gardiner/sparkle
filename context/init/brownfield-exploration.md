@@ -76,7 +76,7 @@ ls -d apps packages services libs modules projects 2>/dev/null
 | `[workspace]` in Cargo.toml | Cargo workspaces | Rust multi-crate projects |
 | Directory convention only | Custom | Manual workspace management |
 
-**Record in `memory-bank/productBrief.md`:**
+**Record in `memory-bank/product.md`:**
 
 ```markdown
 ## Repository Structure
@@ -119,7 +119,7 @@ Prompt: "Analyze this codebase to identify the complete technology stack. Find:
 Look at: package.json, requirements.txt, Cargo.toml, go.mod, config files,
 Dockerfiles, CI configs (.github/workflows, .gitlab-ci.yml, etc.)
 
-Output a structured summary suitable for memory-bank/techContext.md"
+Output a structured summary suitable for memory-bank/technology.md"
 ```
 
 **Agent 2: Project Structure & Architecture**
@@ -163,9 +163,11 @@ Prompt: "Analyze the project structure and architecture patterns. Discover:
    - Common industry principles relevant to the project type
    Output these as a 'Guiding Principles' table with Principle name and Description.
 
-Map the high-level architecture. Output suitable for memory-bank/systemPatterns.md
-(include a Guiding Principles section at the top, a Code Organization Patterns
-section with the directory→extension table, and a Testing Patterns section)"
+Map the high-level architecture. Output two labelled blocks: one suitable for
+memory-bank/standards.md (a Guiding Principles section, a Code Organization Patterns
+section with the directory→extension table, and a Testing Patterns section) and one
+suitable for memory-bank/architecture.md (component structure, system architecture,
+and design/integration patterns)"
 ```
 
 **Agent 3: Development Workflow Discovery** (if sufficient config files exist)
@@ -178,7 +180,7 @@ Prompt: "Discover the development workflow and conventions. Find:
 5. Local development setup requirements
 6. Coding conventions (from config files)
 
-Output development commands and setup suitable for memory-bank/techContext.md"
+Output development commands and setup suitable for memory-bank/technology.md"
 ```
 
 **Agent 4: Mono-repo Workspace Discovery** (ONLY if mono-repo detected in Step 1.1.2)
@@ -199,15 +201,15 @@ Output:
 - Workspace-aware commands for building, testing, and running
 - Any shared configuration patterns
 
-This output will be used to populate the Repository Structure section of productBrief.md
-and workspace-specific commands in techContext.md"
+This output will be used to populate the Repository Structure section of product.md
+and workspace-specific commands in technology.md"
 ```
 
 **Agent 5: Product Brief Discovery**
 ```
 Prompt: "Analyze this codebase to understand the product from a business perspective.
 
-First, read the template at ${CLAUDE_PLUGIN_ROOT}/templates/productBrief-template.md to understand
+First, read the template at ${CLAUDE_PLUGIN_ROOT}/templates/product-template.md to understand
 the structure expected for the output.
 
 Then discover:
@@ -236,39 +238,41 @@ configuration options, test scenarios, API documentation, error messages,
 permission/role systems, compliance-related code, performance tests,
 monitoring/alerting configs, i18n files, accessibility tests.
 
-Output a structured summary following the productBrief-template.md format."
+Output a structured summary following the product-template.md format."
 ```
 
 #### 1.1.5: Synthesize Explorer Results
 
 After all explorer agents complete:
 
-1. **Create `memory-bank/productBrief.md`** with:
+1. **Create `memory-bank/product.md`** with:
    - Project name and description
    - Core purpose and goals
    - Key stakeholders (if discoverable)
    - High-level scope
    - **Repository Structure section** (from Step 1.1.2)
 
-2. **Create `memory-bank/techContext.md`** with:
+2. **Create `memory-bank/technology.md`** with:
    - Technology stack summary
-   - Development commands
-   - Build and test instructions
+   - External services and API/communication details
+   - Development commands (lint, type-check, build)
    - Environment setup
    - **Workspace Commands section** (if mono-repo)
 
-3. **Create `memory-bank/systemPatterns.md`** with:
+3. **Create `memory-bank/standards.md`** with:
    - **Guiding Principles** section at the top (from Agent 2 discovery)
-   - Architecture overview
-   - Directory structure explanation
-   - Key patterns and conventions
-   - Component relationships
    - **Code Organization Patterns** section (from Agent 2 discovery — source language, default extensions, the directory→extension table, and new-module shape)
    - **Testing Patterns** section (from Agent 2 discovery — test organization, grouping, framework, scope preferences)
+   - **Test Execution Strategy** section — the test commands, running strategy, discovery, isolation, and test env vars
+
+3b. **Create `memory-bank/architecture.md`** with:
+   - **Component Structure** — per-component path, language, source extensions, test directory and framework
+   - Architecture overview and directory structure explanation
+   - Key design and integration patterns, component relationships
    - **Mono-repo Architecture section** (if applicable)
 
-4. **Create `memory-bank/productBrief.md`**:
-   - Copy template from `${CLAUDE_PLUGIN_ROOT}/templates/productBrief-template.md`
+4. **Create `memory-bank/product.md`**:
+   - Copy template from `${CLAUDE_PLUGIN_ROOT}/templates/product-template.md`
    - Populate with discovered information from Agent 5
    - Replace placeholder values with actual findings
    - Mark unknown sections as `[To be determined]`

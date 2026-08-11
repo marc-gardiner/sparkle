@@ -89,7 +89,7 @@ commit: <sha pushed to feature/<slug>>     # empty if nothing committed
 summary: <2–4 lines: tests added/passing, build+lint, review verdict, security>
 checklist: |
   <the Phase Completion Checklist (or the Final Phase Completion Checklist when BUILD_COMPLETE)>
-memory_bank: <task file + any techContext/systemPatterns updates committed>
+memory_bank: <task file + any technology/architecture/standards updates committed>
 next: /sparkle:build <slug>                     # or /sparkle:reflect <slug> when status=BUILD_COMPLETE
 decision: <only when DECISION_NEEDED/ESCALATION: exact question + 2–4 options + recommended default>
 ```
@@ -114,8 +114,8 @@ the dispatch prompt. `--offline` skips the fetch with a `WARNING: cached refs on
 banner.
 
 `metadata_branch`, `protected_branches`, and `worktree_root` come from
-`memory-bank/projectConfig.md` (read via
-`git show <metadata_branch>:memory-bank/projectConfig.md`; bootstrap from the
+`memory-bank/sparkle-config.md` (read via
+`git show <metadata_branch>:memory-bank/sparkle-config.md`; bootstrap from the
 repo default branch).
 
 ---
@@ -195,7 +195,7 @@ proceeding.`
     │
     ├─── Step 10: Update Memory Bank (Orchestrator)
     │    └── Update tasks/<slug>.md with phase completion + Execution State
-    │    └── (techContext.md, systemPatterns.md handled by Step 9 if needed)
+    │    └── (technology.md, standards.md handled by Step 9 if needed)
     │
     └─── Step 11: Phase Git Completion (Orchestrator)
          └── Commit phase changes to the active feature branch
@@ -215,7 +215,7 @@ proceeding.`
 6. **QUALITY GATE** - Code Reviewer feedback must be addressed before completion
 7. **PHASE COMMIT REQUIRED** - Each phase commits to the active feature branch and pushes for human review; no PR is opened by this command (the PR to `pr_target` opens at `/sparkle:archive`)
 8. **SECURITY BY DESIGN** - All code must be written to prevent common vulnerabilities (XSS, SQL injection, command injection, etc.)
-9. **DEPENDENCY SECURITY AUDIT** - Code Reviewer must check for security updates; significant upgrades deferred to productBrief
+9. **DEPENDENCY SECURITY AUDIT** - Code Reviewer must check for security updates; significant upgrades deferred to product.md
 10. **STATE TRACKING (PHASE-BOUNDARY ONLY)** - Hold per-step status in working context. Write the `## Execution State` section of `tasks/<slug>.md` to disk ONLY at (a) build start, (b) each phase boundary, and (c) before git operations / crash-recovery pauses. Do NOT Edit the task file at the start/end of every step (see State Tracking Requirements below)
 11. **NO PROTECTED-BRANCH COMMITS** - Never commit to a branch listed in `protected_branches` (invariant 5; routing per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`)
 12. **TRUST SUB-AGENT CONTENT — BUT VERIFY ARTIFACT INTEGRITY** - Trust the sub-agent's *work*: do NOT re-read its code, re-run the tests it already passed, or re-inspect its diff for quality — that content re-verification is wasteful and the defined gates (Step 7 integration verification, Step 8 code review) already cover quality. **But trust is about content, not plumbing.** A sub-agent reports the files it created/modified; you MUST confirm those artifacts actually *landed* — present in the worktree you commit from, and included in the phase commit (the Step 11 commit guard). This is a cheap, structural check (git status / git show --stat), NOT content re-verification. Nested sub-agents can write to the wrong working tree; a phase can commit production while silently dropping the tests that were written. If a reported artifact is missing from the commit, that is a plumbing bug — re-stage it or ESCALATE. Never ship a phase that lost a sub-agent's output.
@@ -381,18 +381,18 @@ Climb only as far as needed; each rung is more expensive than the last:
 
 **Branch Naming Convention:**
 - Feature branch: `feature/<slug>` (created by /sparkle:plan); Level 1 tasks: `task/<slug>` (created by /sparkle:task)
-- Worktrees live under `worktree_root` from projectConfig (see `${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` §Worktree Location), e.g. `~/sparkle-wt/<repo-slug>/feature-<slug>/`
+- Worktrees live under `worktree_root` from sparkle-config (see `${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` §Worktree Location), e.g. `~/sparkle-wt/<repo-slug>/feature-<slug>/`
 
 ## Memory Bank Integration
 
 **Reads come from branches, not the working tree** (invariant 6):
 - `git show feature/<slug>:memory-bank/tasks/<slug>.md` - Implementation plan, current phase, complexity level, execution state (in-flight truth = branch tip)
 - `git show feature/<slug>:memory-bank/creative/<slug>-*.md` - Design decisions (Level 3-4; ride the feature branch)
-- Baseline docs (`systemPatterns.md`, `techContext.md`, `productBrief.md`, `c4/c4-glossary.md`, agent rules): `git show <metadata_branch>:memory-bank/...`
+- Baseline docs (`standards.md`, `technology.md`, `product.md`, `c4/c4-glossary.md`, agent rules): `git show <metadata_branch>:memory-bank/...`
 
 **Updates** (edited in the active feature-branch checkout/worktree — the permitted exception — and committed to the feature branch at Step 11):
 - `memory-bank/tasks/<slug>.md` - Execution State section (step tracking, sub-agent IDs, phase completion)
-- `memory-bank/techContext.md`, `memory-bank/systemPatterns.md` - if technology/architecture changed (Step 9)
+- `memory-bank/technology.md`, `memory-bank/architecture.md` - if technology/architecture changed (Step 9)
 
 There is no task registry file and no narrative progress log in v2 — the task file plus `git log` on the branch carry that information.
 
@@ -757,17 +757,17 @@ The flag is informational — does NOT block the workflow. The code-reviewer age
 ## System Patterns Loader (read once, inject — P3)
 
 Runs implicitly before the first sub-agent dispatch in each build phase, alongside
-the Glossary Loader. Its purpose: read the stable shared `systemPatterns.md` **once
+the Glossary Loader. Its purpose: read the stable shared `standards.md` **once
 per build** and inject it into the dispatch prefix of the agents that need it, so the
 TDD, Code Reviewer, and Documentation agents do not each pay a separate cold read of
 the same file (`${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md` Rule 2).
 
 **Procedure**:
 
-1. Read once: `git show <metadata_branch>:memory-bank/systemPatterns.md` (batch this
+1. Read once: `git show <metadata_branch>:memory-bank/standards.md` (batch this
    read together with the Glossary Loader's `c4-glossary.md` read — one parallel
    turn, per batched-context-loading.md Rule 1). If the file does not exist, log
-   `ℹ systemPatterns.md not found — agents will skip the SYSTEM PATTERNS block` and
+   `ℹ standards.md not found — agents will skip the SYSTEM PATTERNS block` and
    skip injection.
 2. Build a compact **SYSTEM PATTERNS** block (cap ~2KB): Guiding Principles, Testing
    Patterns (file location/naming, mapping, grouping, framework, assertion style,
@@ -780,7 +780,7 @@ the same file (`${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md` Rule 2
 
 ```
 SYSTEM PATTERNS — authoritative; overrides generic agent defaults. Do NOT re-read
-memory-bank/systemPatterns.md (this is its current content):
+memory-bank/standards.md (this is its current content):
 
 GUIDING PRINCIPLES:
   - <principle> …
@@ -791,8 +791,8 @@ CODE ORGANIZATION (extension-by-directory/role):
   - <dir/role> → <extension/convention>
 ```
 
-If a downstream agent must WRITE `systemPatterns.md` (the Documentation agent, when
-architecture changed), it edits the file in the feature-branch checkout as usual —
+If a downstream agent must WRITE `standards.md` or `architecture.md` (the
+Documentation agent, when conventions or architecture changed), it edits the file in the feature-branch checkout as usual —
 the injected block is the read-side copy, not a write substitute.
 
 ---
@@ -814,7 +814,7 @@ Load ONLY the context file for the current step. Do not load all steps at once.
 
 **IMPORTANT**: Read ONLY the file for the step you are currently executing. After completing a step, read the next step's file.
 
-**Step 7 delegation (verifier sub-agent — do NOT run the full suite/build/lint yourself).** Step 7 integration verification is heavy mechanical I/O (full test suite + build + lint + parsing output) and must not run on this orchestrator loop. Dispatch **`sparkle:build-verifier-agent`** with the project's verify commands (from `techContext.md` / projectConfig) and act on its **structured verdict** — this preserves the Step 7 gate exactly (block on FAIL; on regression, route the failures back per `step7-integration-verification.md`). You still own the *decision* (gate pass/fail, what to do on failure); the agent only *runs and reports*. One dispatch + one structured return replaces ~20–30 of your own Bash turns.
+**Step 7 delegation (verifier sub-agent — do NOT run the full suite/build/lint yourself).** Step 7 integration verification is heavy mechanical I/O (full test suite + build + lint + parsing output) and must not run on this orchestrator loop. Dispatch **`sparkle:build-verifier-agent`** with the project's verify commands (from `standards.md` / sparkle-config) and act on its **structured verdict** — this preserves the Step 7 gate exactly (block on FAIL; on regression, route the failures back per `step7-integration-verification.md`). You still own the *decision* (gate pass/fail, what to do on failure); the agent only *runs and reports*. One dispatch + one structured return replaces ~20–30 of your own Bash turns.
 
 ```
 - subagent_type: "sparkle:build-verifier-agent"
@@ -834,7 +834,7 @@ projection LAST.
 independent reads into one parallel turn (Rule 1), and the orchestrator injects the
 shared `SYSTEM PATTERNS` block (see System Patterns Loader below) and the
 `NAMING CONVENTIONS` term pack into the stable prefix of the TDD, Code Reviewer, and
-Documentation dispatches so those agents do not each cold-read `systemPatterns.md`
+Documentation dispatches so those agents do not each cold-read `standards.md`
 (Rule 2). Both blocks ride the cacheable prefix.
 
 ---
@@ -984,7 +984,7 @@ Security Summary:
 - [x] Code-level security: Verified (XSS, SQL injection, etc.)
 - [x] Dependency audit: [N] dependencies reviewed
 - [x] IN-SPRINT upgrades: [N] applied (or "None needed")
-- [x] DEDICATED-TASK upgrades: [N] deferred to productBrief (or "None")
+- [x] DEDICATED-TASK upgrades: [N] deferred to product (or "None")
 
 Git Operations:
 - [x] Phase committed to feature/<slug>
@@ -992,9 +992,9 @@ Git Operations:
 
 Memory Bank:
 - [x] tasks/<slug>.md updated with phase completion + Execution State
-- [x] techContext.md updated (if technology changes)
-- [x] systemPatterns.md updated (if architecture changes)
-- [x] productBrief.md updated with security debt (if any deferred)
+- [x] technology.md updated (if technology changes)
+- [x] architecture.md updated (if architecture changes)
+- [x] product.md updated with security debt (if any deferred)
 - [x] All memory-bank updates committed on feature/<slug>
 
 Status: PHASE_COMPLETE
@@ -1028,7 +1028,7 @@ Security Summary (All Phases):
 - [x] Code-level vulnerabilities: None (verified each phase)
 - [x] Total dependencies audited: [count]
 - [x] IN-SPRINT upgrades applied: [count]
-- [x] DEDICATED-TASK upgrades deferred: [count] (see productBrief.md)
+- [x] DEDICATED-TASK upgrades deferred: [count] (see product.md)
 
 Git Operations:
 - [x] All phase commits on feature/<slug>
@@ -1036,7 +1036,7 @@ Git Operations:
 
 Memory Bank:
 - [x] tasks/<slug>.md: All phases marked complete, Status=BUILD_COMPLETE
-- [x] productBrief.md: Security debt documented (if any)
+- [x] product.md: Security debt documented (if any)
 - [x] All memory-bank updates committed on feature/<slug>
 
 Status: BUILD_COMPLETE

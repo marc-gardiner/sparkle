@@ -29,9 +29,10 @@ none depends on another's contents:
 1. The work file, if a `<work-slug>` was supplied: `memory-bank/tasks/<work-slug>.md`
    (requirements, scope, complexity, any decision inheritance). If a bare topic slug was
    passed instead, there is no work file — frame from the topic string the orchestrator gave you.
-2. `memory-bank/productBrief.md` — product context, personas, NFRs (what "fit" means here).
-3. `memory-bank/systemPatterns.md` — architecture patterns + Guiding Principles the research must respect.
-4. `memory-bank/techContext.md` — current stack/components (what "fits our system" means for the Integration/codebase dimension).
+2. `memory-bank/product.md` — product context, personas, NFRs (what "fit" means here).
+3. `memory-bank/standards.md` — Guiding Principles + conventions the research must respect.
+3b. `memory-bank/architecture.md` — architecture patterns the research must respect.
+4. `memory-bank/technology.md` — current stack/components (what "fits our system" means for the Integration/codebase dimension).
 
 If a referenced file is missing, proceed with what you have and record the gap as an Unknown
 input — never hard-fail framing on a missing memory-bank file.

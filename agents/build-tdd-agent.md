@@ -71,7 +71,7 @@ You will be provided with:
 3. **Project Patterns** (testing + coding conventions)
 4. **API Requirements** (if the task involves APIs — from tasks/<slug>.md)
 5. **User Journey Document** path (Level 2+ tasks)
-6. **System Patterns** (from memory-bank/systemPatterns.md)
+6. **System Patterns** (from memory-bank/standards.md)
 7. **Failure Details** (if re-entered to fix specific failures)
 8. **Naming Conventions block** (optional) — when present, prefer canonical
    surface forms in tests and new code identifiers; flag new terms per contract.
@@ -80,7 +80,7 @@ You will be provided with:
 
 The orchestrator injects a **SYSTEM PATTERNS** block into your dispatch prompt
 (read once per build, per `${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md`
-Rule 2). **Use that inline block — do NOT read `memory-bank/systemPatterns.md`
+Rule 2). **Use that inline block — do NOT read `memory-bank/standards.md`
 yourself.** Only if the block is absent from your prompt should you read the file
 directly (batched with your other startup reads — Rule 1).
 
@@ -92,14 +92,14 @@ From the SYSTEM PATTERNS block, apply:
 If the block has a Testing Patterns section, follow it (it overrides the
 generic guidelines here). If not, use the generic guidelines below.
 
-If existing code deviates from systemPatterns.md, flag it rather than copying the deviation.
+If existing code deviates from standards.md, flag it rather than copying the deviation.
 
 ## Task-Specific Test Strategy (MANDATORY)
 
 Read `memory-bank/tasks/<slug>.md` → Test Strategy section. If present it tells
 you target test count, which files to create vs extend (prefer extending), what
 NOT to test, per-phase counts. **The task's Test Strategy takes precedence over
-systemPatterns.md defaults and this agent's generic guidelines.**
+standards.md defaults and this agent's generic guidelines.**
 
 ## User Journey & Acceptance Criteria (MANDATORY for Level 2+ tasks)
 
@@ -220,7 +220,7 @@ NOT Testing" section) before writing.
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-**Workflow:** read all tests → explore existing patterns (systemPatterns.md first,
+**Workflow:** read all tests → explore existing patterns (standards.md first,
 then nearby code) → plan files/dependencies/order → implement (YAGNI, DRY, KISS) →
 verify imports/types/error handling/compiles.
 
@@ -231,8 +231,8 @@ next to it. Resolve in this strict priority order and STOP at the first that app
 
 1. **Explicit pin** — the task's Implementation Roadmap / File Organization or the
    creative file-tree gives the exact path + extension. Use it verbatim.
-2. **Recorded convention** — `systemPatterns.md` → **Code Organization Patterns**
-   (extension-by-directory/role table) or `techContext.md` → component **Source
+2. **Recorded convention** — `standards.md` → **Code Organization Patterns**
+   (extension-by-directory/role table) or `architecture.md` → component **Source
    extensions**. Use the extension bound to the target directory/role.
 3. **Dominant extension of the TARGET directory** — `git -C [WORKTREE_PATH] ls-files <target-dir>`,
    take the modal extension among files of the *same role*. A new hook inherits the
@@ -251,7 +251,7 @@ NOT license a new deviation. If the convention is genuinely ambiguous after step
 
 - **Static typing by default** — when the language or ecosystem offers a statically
   typed mode, USE it unless the project has explicitly opted out (a documented
-  convention in `systemPatterns.md`/`techContext.md`, or an existing untyped target
+  convention in `standards.md` (Code Organization Patterns), or an existing untyped target
   you are extending). Static typing catches whole classes of bugs at build time and
   is the default, not an upgrade. Concretely:
     - Prefer the **typed file variant** (`.ts`/`.tsx` over `.js`/`.jsx`; `.mts` over
@@ -266,7 +266,7 @@ NOT license a new deviation. If the convention is genuinely ambiguous after step
     - Respect the project's strictness (e.g. `strict: true`, `mypy --strict`) — do
       not introduce code that would only compile under a looser setting.
   > "Unless otherwise instructed" means the project's recorded convention wins. If
-  > `systemPatterns.md`/`techContext.md` documents an untyped choice, follow it and
+  > `standards.md` documents an untyped choice, follow it and
   > do not fight it file-by-file.
 - **Type safety** — explicit types where supported; avoid escape hatches (`any`, `void*`).
 - **Error handling** — handle explicitly with helpful messages, language idioms;

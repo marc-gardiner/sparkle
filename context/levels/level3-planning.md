@@ -4,7 +4,7 @@
 
 Before planning, read the product brief (baseline state — read from the metadata branch, never a local working-tree copy) to understand the product context:
 ```
-git show <metadata_branch>:memory-bank/productBrief.md
+git show <metadata_branch>:memory-bank/product.md
 ```
 
 This provides critical context for Level 3 features:
@@ -20,7 +20,7 @@ Use this context to ensure your implementation plan aligns with product intentio
 ## Planning Workflow
 
 1. Review product brief for context
-2. **Spec Writer Agent** generates feature specification — reads productBrief, systemPatterns, techContext, and codebase to produce concrete invocation, success criteria, and acceptance criteria
+2. **Spec Writer Agent** generates feature specification — reads product.md, standards.md, architecture.md, technology.md, and the codebase to produce concrete invocation, success criteria, and acceptance criteria
 3. Human reviews and approves spec (or flags creative needs)
 4. Define detailed requirements (functional & non-functional)
 5. Perform component analysis
