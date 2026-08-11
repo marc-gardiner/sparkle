@@ -30,7 +30,7 @@ thing under test is bash; the tests are bash; there is nothing to bootstrap.
 Tests must **not** live under `templates/` or `hooks/` — `/sparkle:init` copies
 those directories into consumer projects.
 
-**Python** (`templates/*.py`, Phase 16c) goes in `tests/python/` under pytest
+**Python** (`templates/*.py`, ROADMAP Phase 13) goes in `tests/python/` under pytest
 when it is written. `run.sh` will invoke it as a second step; the entry point
 stays `bash tests/run.sh`.
 

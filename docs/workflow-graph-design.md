@@ -2,7 +2,7 @@
 
 **Status**: Design, pre-implementation
 **Date**: 2026-08-06
-**Roadmap**: `ROADMAP.md` Phase 18
+**Roadmap**: `ROADMAP.md` Phases 6, 7, 18, 23 (workflow graph I-IV)
 **Decision driver**: Sparkle is not yet adopted. **Simplification is the goal, not capability.** Every choice below is resolved toward less surface area, and any new construct must earn its complexity cost explicitly.
 
 **What the graph is for**: it is a **GPS for a work item** — it tells a developer where this piece of work is and what happens next. Nobody is expected to hold the graph in their head; that expectation is the problem being solved, not the goal. The design target is therefore **navigability, not smallness**: at any position, the answer to *"what now?"* must be one line, and the whole map should never need to be read.
@@ -205,7 +205,7 @@ Deterministic, exit-code decidable, no model judgment. Same class as `commit-gua
 
 **The graph guarantees the route, not the cargo.** A deterministic path says nothing about the reproducibility of the work product — the same path run twice will produce different code, because the agents doing the work are not deterministic. What is guaranteed is that the *sequence of nodes* is explained, replayable, and auditable. Stating this plainly so the property is not oversold.
 
-### Convergence with Phase 13c
+### Convergence with Phase 21 (outcome-based evidence)
 
 **Phase 13c item 1 — "capture the human verdict at the phase gate" — is the first entry of this ledger**, not a separate mechanism. It is scheduled ahead of Phase 5 because a first run whose verdicts go uncaptured produces an anecdote instead of a baseline. Build it as `input: {class: human, ...}` on a provenance entry so it is not implemented twice and then reconciled. Nothing records fork inputs today; this is the first thing that will.
 
@@ -283,7 +283,7 @@ Human judgment is the strongest signal but not the only one. The graph produces 
 | skip violation | a guard was bypassed without justification (§3c) |
 | **`replan`** | **the planning stage produced a plan that did not survive contact** |
 
-**This is the signal Phase 13b is waiting for.** 13b flags that `evidence_count` is currently incremented by the reflecting agent reporting that a rule it was operating under was "relevant" — a self-report — and that promoting a self-report to a validator-enforced invariant is unsound. Everything in the table above is **observed rather than self-reported**: an exit code, a budget counter, a missing file, a human approving a replan. It is the higher-quality evidence base 13b requires, and it is already being generated — just discarded.
+**This is the signal Phase 21 is waiting for.** It flags that `evidence_count` is currently incremented by the reflecting agent reporting that a rule it was operating under was "relevant" — a self-report — and that promoting a self-report to a validator-enforced invariant is unsound. Everything in the table above is **observed rather than self-reported**: an exit code, a budget counter, a missing file, a human approving a replan. It is the higher-quality evidence base Phase 21 requires, and it is already being generated — just discarded.
 
 **A `replan` is a learning event about the planner, not the builder.** Sparkle extracts learnings at reflection time, after a task completes. A replan is earlier, more specific, and points upstream at `/sparkle:plan` and `spec-writer-agent` rather than at the code. That class of feedback does not exist anywhere in the system today, and mid-flight is exactly when the evidence is freshest.
 
@@ -328,7 +328,7 @@ ops     init · doctor · rules-index
 | `Step 4B: Consolidate Learned Rules` | `learn.rules-extract` |
 | `Step 8: Code Review` | `make.review-gate` |
 
-Note that `learn` and `land` separate cleanly — which independently answers the open question in Phase 17f. `/sparkle:archive` is doing `learn` work and `land` work under a single name taken from neither.
+Note that `learn` and `land` separate cleanly — which independently answers the open question carried into Phase 23. `/sparkle:archive` is doing `learn` work and `land` work under a single name taken from neither.
 
 ---
 
@@ -393,15 +393,15 @@ The graph is data, so its integrity is a script with an exit code — the determ
 
 A second validator runs against a **work item's provenance** rather than the graph: adjacency, justified-skip, and completeness (§3c). Same Tier 0 shape, different input.
 
-This is the same class of check as `commit-guard.sh`, and it inherits Phase 16's requirement: **the validator ships with tests.** A structural gate nothing verifies is the defect Phase 16 exists to fix; do not reintroduce it here.
+This is the same class of check as `commit-guard.sh`, and it inherits Phase 13's requirement: **the validator ships with tests.** A structural gate nothing verifies is the defect Phase 13 exists to fix; do not reintroduce it here.
 
 ---
 
-## 8. Relationship to the Phase 8 spec graph
+## 8. Relationship to the Story Complete spec graph
 
 These are **two different graphs** and conflating them would be a serious error.
 
-| | Workflow graph (this doc) | Spec graph (Phase 8 / Story Complete) |
+| | Workflow graph (this doc) | Spec graph (Phase 34 / Story Complete) |
 |---|---|---|
 | Describes | *how Sparkle runs* | *what is being built* |
 | Nodes | guards, work, gates, loops | entities, rules, acceptance criteria |
@@ -412,9 +412,9 @@ The interaction is context loading, and there must be exactly one mechanism:
 > **The workflow graph says which node is running. The spec graph says what the work is about.**
 > **Context = f(node, spec-subgraph).**
 
-Phase 8 seam 1 replaces per-command context loading with a spec-graph traversal pack. The workflow graph's `context:` field supplies the *node* half of that function and must be built as an input to seam 1, never as a second loader. Building both independently produces the duplicate-implementation mistake seam 3 already warns about.
+Phase 34's seam 1 replaces per-command context loading with a spec-graph traversal pack. The workflow graph's `context:` field supplies the *node* half of that function and must be built as an input to seam 1, never as a second loader. Building both independently produces the duplicate-implementation mistake seam 3 already warns about.
 
-**Also note**: Phase 8 seam 3 derives complexity from blast radius, which **removes the L1–L4 decision entirely**. Do not model `shape.level-fork` as permanent.
+**Also note**: Phase 34's seam 3 derives complexity from blast radius, which **removes the L1–L4 decision entirely**. Do not model `shape.level-fork` as permanent.
 
 ---
 
