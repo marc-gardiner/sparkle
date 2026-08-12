@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`## Out of Scope` on Level 1 task files** (`commands/task.md`). Level 2+ tasks
+  already get explicit scope boundaries from the Spec Writer Agent's `### Scope
+  Boundaries`; Level 1's fast path had no equivalent, so a quick fix had nothing
+  stopping the TDD Agent from creeping into adjacent, convenient-looking work.
+  The TDD Agent now checks for either form (`build-tdd-agent.md` § Task-Specific
+  Test Strategy) and treats listed items as a guardrail, not documentation.
+
+- **`FLAGGED_FOR_REVIEW` — a structured self-report for implementer judgment
+  calls** (`build-tdd-agent.md` § Judgment Calls). Generalizes the existing
+  `NEW_TERMS_INTRODUCED` contract (previously scoped only to glossary vocabulary)
+  to any choice the TDD Agent makes where the task/spec was silent or ambiguous —
+  distinct from code-quality concerns, which still route through the Step 8 Code
+  Reviewer and never need to reach a human. Threaded through
+  `build-orchestrator-agent.md`'s Return Contract (`flagged_for_review` field) and,
+  for unattended multi-phase runs, into `auto-build-orchestrator-agent.md`'s
+  existing Bucket 2 (implementer self-reported doubts) alongside
+  `DONE_WITH_CONCERNS` — so a judgment call surfaces even when no human is
+  watching between phases.
+
 ## [2.0.0] - 2026-08-08
 
 `plugin.json`'s `version` had sat at `1.0.0` since the manifest was created —
