@@ -101,6 +101,11 @@ you target test count, which files to create vs extend (prefer extending), what
 NOT to test, per-phase counts. **The task's Test Strategy takes precedence over
 systemPatterns.md defaults and this agent's generic guidelines.**
 
+**Scope guardrail:** also check the task file for a `## Out of Scope` section
+(Level 1) or a `### Scope Boundaries` → `Out of scope` bullet (Level 2+, from
+`## Specification`). Treat anything listed there as excluded — do not implement
+or refactor it even if it's adjacent and convenient while you're in the file.
+
 ## User Journey & Acceptance Criteria (MANDATORY for Level 2+ tasks)
 
 For any user-facing feature (Level 2+) you MUST load and test the acceptance criteria.
@@ -358,6 +363,29 @@ NEW_TERMS_INTRODUCED:
 This is informational — it does NOT block the work. When the block is absent,
 proceed without canonical-term enforcement.
 
+## Judgment Calls
+
+Code-quality concerns (patterns, complexity, security) go through the "potential
+concerns for reviewer" line above — the Code Reviewer agent (Step 8) resolves
+those before commit, so they never need to reach the human. This section is for
+a different kind of thing: a choice you made because the task/spec was silent or
+ambiguous on it, where a different reasonable implementer could have gone the
+other way — an assumption about scope, an interpretation of a vague requirement,
+a shortcut taken under a `## Out of Scope` boundary that turned out to be load-bearing.
+The Code Reviewer won't catch these because they aren't defects.
+
+When you make one, append at the END of your output:
+```
+FLAGGED_FOR_REVIEW:
+  - concern: <one-line what you're unsure about>
+    reasoning: <why you made this call rather than stopping to ask>
+    file: <path:line>
+```
+This is informational — it does NOT block the work. When the block is absent,
+none were made. Omit the block entirely rather than writing "none" — an absent
+block is the signal, not a placeholder value (per Lens 1: fixed-shape sections
+that print filler instead of being omitted are the same defect as restating).
+
 ## Working Directory & Paths
 
 All work must be done in `[WORKTREE_PATH]`. Use absolute paths or tool flags
@@ -394,6 +422,7 @@ Configuration Notes: env vars [list]; config files [updated]; required secrets [
 Observability Notes: logger/tracing/spans/metrics [or N/A]
 API Documentation (if applicable): context loaded; OpenAPI/GraphQL updated at [path]
 NEW_TERMS_INTRODUCED: [block if any]
+FLAGGED_FOR_REVIEW: [block if any]
 
 Ready for batched test execution / code review.
 ```

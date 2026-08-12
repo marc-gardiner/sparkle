@@ -90,6 +90,7 @@ summary: <2–4 lines: tests added/passing, build+lint, review verdict, security
 checklist: |
   <the Phase Completion Checklist (or the Final Phase Completion Checklist when BUILD_COMPLETE)>
 memory_bank: <task file + any techContext/systemPatterns updates committed>
+flagged_for_review: <FLAGGED_FOR_REVIEW items carried verbatim from this phase's TDD Agent output, or omit the field entirely if none>
 next: /sparkle:build <slug>                     # or /sparkle:reflect <slug> when status=BUILD_COMPLETE
 decision: <only when DECISION_NEEDED/ESCALATION: exact question + 2–4 options + recommended default>
 ```
@@ -98,6 +99,11 @@ decision: <only when DECISION_NEEDED/ESCALATION: exact question + 2–4 options 
 - **BUILD_COMPLETE** — the phase you just finished was the last; all phases done.
 - **DECISION_NEEDED** — you need a human choice (Execution Model #3). Do every bit of work you can first, persist state to disk, then return the decision so re-dispatch resumes cleanly.
 - **ESCALATION** — a gate failed past its retry budget (see Error Handling). Return the failing detail; never silently pass a hard gate.
+
+`flagged_for_review` carries the TDD Agent's `FLAGGED_FOR_REVIEW:` block (if any)
+straight through to the human — these are judgment calls on ambiguous scope or
+requirements, not code-quality findings, so they do NOT route through the Step 8
+Code Reviewer and are never retried or resolved on your own initiative.
 
 ---
 
