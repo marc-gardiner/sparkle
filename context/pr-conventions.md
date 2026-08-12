@@ -3,7 +3,7 @@
 How a pull request describes itself, in two layers:
 
 - **§ 1 Universal** — derives from **git alone**. Works in any repository, with or without Sparkle. This is the layer `~/.claude/CLAUDE.md` points at.
-- **§ 2 Sparkle-harnessed** — additional beats sourced from the memory bank, plus the title prefixes, labels, and CODEOWNERS routing that only mean something where Sparkle opened the PR.
+- **§ 2 Sparkle-harnessed** — additional beats sourced from memory, plus the title prefixes, labels, and CODEOWNERS routing that only mean something where Sparkle opened the PR.
 
 § 2 is **additive**. Where its source artifacts are absent, those beats do not render — they are never replaced by a placeholder.
 
@@ -189,7 +189,7 @@ ensure_label "sparkle:migration"              d93f0b "Sparkle: structural migrat
 If `.github/CODEOWNERS` declares owners for `memory-bank/` paths, the provider auto-requests review from them — sparkle does not assign reviewers itself. `/sparkle:init` offers to write a starter entry:
 
 ```
-# Memory Bank — review all memory changes
+# Memory — review all memory changes
 memory-bank/ @your-team/sparkle-reviewers
 ```
 
