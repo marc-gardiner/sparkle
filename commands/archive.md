@@ -583,7 +583,7 @@ This file determines the archive strategy from `sparkle-config.md` (or asks the 
 - **Strategy A (`push-and-pr`)**: Pushes the feature branch to remote and **opens the PR to `pr_target` — or extends the already-open PR** (the push auto-updates it; refresh the PR body). Push + PR ONLY — does NOT merge anything locally.
 - **Strategy B (`local-merge`)**: Valid **only when the target branch is NOT in `protected_branches`** (solo projects). Merges the feature branch locally. Does NOT push or create a PR.
 
-**Protected-branch override (invariant 5)**: if `archive_strategy` is `push-and-pr` **or the target branch is in `protected_branches`**, push + PR is the ONLY path — enforced by `hooks/protected-branch-guard.sh`. Never auto-merge the PR under any condition (a separate risk the hook does not cover — it only guards local commit/merge, not `gh pr merge`).
+**Protected-branch override (invariant 5)**: if `archive_strategy` is `push-and-pr` **or the target branch is in `protected_branches`**, push + PR is the ONLY path — enforced by `hooks/protected-branch-guard.sh`. Never auto-merge the PR under any condition — the same hook also blocks `gh pr merge` unconditionally, no config lookup needed.
 
 **PR CLI missing/unauthed (`gh`)**: HALT before PR creation, leave the branch pushed, print the branch URL so the user can open the PR manually. **No silent direct-commit fallback.**
 

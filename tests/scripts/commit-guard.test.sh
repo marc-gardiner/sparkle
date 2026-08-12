@@ -306,3 +306,54 @@ t "C1 and C3 can both fail on one run, and both are reported"
   expect_out "C1 clean-tree"
   expect_out "C3 reported-present"
   expect_out "VERDICT: FAIL"
+
+# ---------------------------------------------------------------------------
+# C5: no leaked account-gated session link in the commit message
+# (ROADMAP.md Phase 2 -- pairs with scripts/pr-body-guard.sh B2, which only
+# checks PR bodies; a commit message is more permanent, baked into history.)
+# ---------------------------------------------------------------------------
+
+t "C5: a session link in the commit message subject fails"
+  repo=$(mk_repo)
+  printf 'content\n' > "$repo/a.txt"
+  git -C "$repo" add -A
+  git -C "$repo" commit -qm "fix: close the gap https://claude.ai/code/session_abc123"
+  run_guard "$repo"
+  expect_exit 1
+  expect_out "C5 no-session-link"
+
+t "C5: a session link in a trailer (not the subject) still fails"
+  repo=$(mk_repo)
+  printf 'content\n' > "$repo/a.txt"
+  git -C "$repo" add -A
+  git -C "$repo" commit -qm "$(printf 'fix: close the gap\n\nClaude-Session: https://claude.ai/code/session_abc123\n')"
+  run_guard "$repo"
+  expect_exit 1
+  expect_out "C5 no-session-link"
+
+t "C5: a commit message with no session link passes"
+  repo=$(mk_repo)
+  printf 'content\n' > "$repo/a.txt"
+  git -C "$repo" add -A
+  git -C "$repo" commit -qm "fix: close the gap, no link here"
+  run_guard "$repo"
+  expect_exit 0
+
+t "C5: an ordinary claude.ai link with no session_ path segment passes"
+  repo=$(mk_repo)
+  printf 'content\n' > "$repo/a.txt"
+  git -C "$repo" add -A
+  git -C "$repo" commit -qm "docs: see https://claude.ai/code for background"
+  run_guard "$repo"
+  expect_exit 0
+
+t "C5 and C1 can both fail on one run, and both are reported"
+  repo=$(mk_repo)
+  printf 'content\n' > "$repo/a.txt"
+  git -C "$repo" add -A
+  git -C "$repo" commit -qm "fix: leaked link https://claude.ai/code/session_xyz"
+  write_file "$repo" a.txt "modified after the commit"
+  run_guard "$repo"
+  expect_exit 1
+  expect_out "C1 clean-tree"
+  expect_out "C5 no-session-link"
