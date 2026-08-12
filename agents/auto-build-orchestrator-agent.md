@@ -248,8 +248,11 @@ Act on the build-orchestrator's returned `status`:
 - **ESCALATION** — a build gate failed past its budget. Map to a halt trigger
   (1/2/3 — see § Halt Triggers), run the **Halt Procedure**, return `HALTED`.
 
-If the build-orchestrator's `summary` carries a `DONE_WITH_CONCERNS` note, append it
-to the deviation ledger (Bucket 2) before continuing.
+If the build-orchestrator's return carries a `DONE_WITH_CONCERNS` note in `summary`
+or a non-empty `flagged_for_review` field, append each item to the deviation ledger
+(Bucket 2) before continuing — these never route through the Phase Review Gate
+(3.2 below) since they are the implementer's own self-reported doubts, not spec
+compliance the reviewer assesses independently.
 
 ### 3.2 Phase Review Gate (thin compliance reviewer)
 
@@ -410,8 +413,9 @@ fields):
 **Halt Timestamp**: [ISO timestamp]
 
 ### Deviations
-<!-- Appended on each PROCEED with a non-empty DEVIATIONS list, and on each
-     DONE_WITH_CONCERNS note. Per entry: - Phase <N> | <file:line/artifact> | <rationale>.
+<!-- Appended on each PROCEED with a non-empty DEVIATIONS list, on each
+     DONE_WITH_CONCERNS note, and on each non-empty flagged_for_review field.
+     Per entry: - Phase <N> | <file:line/artifact> | <rationale>.
      Empty until the first deviation. -->
 ```
 
@@ -434,8 +438,10 @@ DEVIATIONS TO REVIEW — <slug>
 continue past. Genuine scope adds surface here as "Extra"; there is no auto-fix bucket.)
   [Phase N | file:line/artifact | rationale]   (or "None.")
 
-### Bucket 2 — Implementer DONE_WITH_CONCERNS notes
-(Phases a build sub-agent completed but flagged doubts about.)
+### Bucket 2 — Implementer self-reported doubts
+(DONE_WITH_CONCERNS notes and FLAGGED_FOR_REVIEW judgment calls — phases a build
+sub-agent completed but flagged doubts about, e.g. an ambiguous scope call the
+spec was silent on.)
   [Phase N | file:line/artifact | rationale]   (or "None.")
 
 ### Bucket 3 — Deferred items
