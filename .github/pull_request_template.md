@@ -80,8 +80,20 @@
 - **Rollback:**
 
 <details>
-<summary><b>Background</b></summary>
+<summary><b>Story</b></summary>
 
-<!-- Why this was undertaken, and the non-obvious thing found on the way. -->
+<!--
+  Chronological, oldest first — the order the work actually happened. One
+  bullet per beat that mattered, each opening with a glyph from
+  context/pr-conventions.md § 1.6.1, paired with its word:
+    🎯 Goal      — what this was actually asked to do, before any code
+    🔍 Found     — a constraint, existing convention, or conflict hit mid-work
+    🔀 Pivot     — direction changed once new information came in, and why
+    💡 Decided   — a choice made in the moment with a real alternative
+    📌 Deferred  — something explicitly punted, and where it's tracked
+  Skip beats that didn't happen.
+-->
+
+- 🎯 **Goal** — <what kicked this off>
 
 </details>
