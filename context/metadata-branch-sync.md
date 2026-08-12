@@ -1,9 +1,9 @@
 # Metadata Branch Sync — The Dedicated `sparkle-metadata` Lane
 
-This is the platform-independent contract for the dedicated memory write lane.
-`/sparkle:init` renders it for the detected host (GitHub / GitLab / Azure
-DevOps); `/sparkle:doctor` verifies it. It realizes the "dedicated metadata-only branch + CI
-gate" deferred in `docs/parallelization-redesign-v0.4.md` §15.
+This is the GitHub-only contract for the dedicated memory write lane (Sparkle supports GitHub
+only — see CHANGELOG.md). `/sparkle:init` renders it; `/sparkle:doctor` verifies it. It
+realizes the "dedicated metadata-only branch + CI gate" deferred in
+`docs/parallelization-redesign-v0.4.md` §15.
 
 ---
 
@@ -29,7 +29,7 @@ parameterized. That fixed name is what kills cross-project divergence.
 it. It is a **status record, not a mode switch** — mode is still derived from the rule above:
 
 ```
-sync_automation: github-actions | gitlab-ci | azure-pipelines | none
+sync_automation: github-actions | none
 ```
 
 ---
@@ -93,20 +93,19 @@ manual. Blast radius is bounded to memory files.
 
 ---
 
-## Provider rendering map
+## GitHub rendering
 
-The contract names each element abstractly; `/sparkle:init` fills it in for
-the detected host:
+`/sparkle:init` fills in the contract's abstract elements for GitHub:
 
-| Contract element | GitHub | GitLab | Azure DevOps |
-|---|---|---|---|
-| Workflow location | `.github/workflows/sparkle-metadata-sync.yml` | `.gitlab-ci.yml` (include) | pipeline YAML |
-| Trigger | `on: push` → `sparkle-metadata` | `rules` on `sparkle-metadata` push | `trigger` branch `sparkle-metadata` |
-| No-retrigger CI token | `GITHUB_TOKEN` | `CI_JOB_TOKEN` / project token | `System.AccessToken` |
-| Agentic resolver | `anthropics/claude-code-action` | `claude` CLI installed in job | `claude` CLI installed in job |
-| API secret | `ANTHROPIC_API_KEY` | masked CI variable | secret pipeline variable |
-| Serialized runs | `concurrency:` group | `resource_group` | pipeline lock behavior |
-| Labels | `gh label` | `glab`/API labels | tags (best-effort) |
+| Contract element | GitHub |
+|---|---|
+| Workflow location | `.github/workflows/sparkle-metadata-sync.yml` |
+| Trigger | `on: push` → `sparkle-metadata` |
+| No-retrigger CI token | `GITHUB_TOKEN` |
+| Agentic resolver | `anthropics/claude-code-action` |
+| API secret | `ANTHROPIC_API_KEY` |
+| Serialized runs | `concurrency:` group |
+| Labels | `gh label` |
 
 Why the CI-native token suffices: sync merges and guard reverts are memory-only and
 must not deploy; CI-token-driven pushes do not re-trigger downstream workflows, so no deploy
@@ -155,8 +154,8 @@ guidance and surfaces what it did or skipped.
   group serializes merges to `pr_target`.
 - **Unrecognized deploy shape**: circuit-breaker auto-patch falls back to guidance; file
   untouched.
-- **Host not GitHub/GitLab/Azure (or no CLI)**: scaffold nothing; print this contract as
-  guidance; set `sync_automation: none`.
+- **Host not GitHub (or no CLI)**: scaffold nothing; print this contract as guidance; set
+  `sync_automation: none`.
 
 ---
 
