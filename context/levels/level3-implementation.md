@@ -57,7 +57,7 @@ For each module/component in the plan:
 - Code quality check
 - Run linting: `npm run lint:fix`
 
-### 3e. Update Memory Bank
+### 3e. Update Memory
 - Mark module complete in `memory-bank/tasks/<slug>.md`
 - Commit the module to the feature branch with a descriptive message (the branch's `git log` is the implementation timeline — there is no progress log in v2)
 
@@ -116,7 +116,7 @@ LEVEL 3 COMPLETE
 - Unit tests passing? [YES/NO]
 - Integration tests passing? [YES/NO]
 - E2E testing successful? [YES/NO]
-- Memory Bank updated? [YES/NO]
+- Memory updated? [YES/NO]
 
 -> Next: /sparkle:reflect <slug> to create reflection document
 -> Then: /sparkle:archive <slug> (recommended)

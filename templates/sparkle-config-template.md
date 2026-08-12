@@ -17,7 +17,7 @@ This section is auto-managed by `/sparkle:init`. Do not edit manually.
 Read by every sparkle command for branch routing and protected-branch enforcement (see `context/branch-routing.md`).
 
 ```yaml
-metadata_branch: main            # where memory-bank truth lives
+metadata_branch: main            # canonical branch for project state
 protected_branches: [main]       # sparkle never commits to these — all writes go via PR
 pr_target: main                  # sparkle PRs target this (normally = metadata_branch)
 sync_automation: none            # status record for /sparkle:doctor (NOT a mode switch):

@@ -29,7 +29,7 @@ short form `[<repo> · <branch>]` and continue.
 - Auto-invoked during `/sparkle:init` on greenfield projects (after `technology.md` is drafted) — only when the user opts in
 - Invokable directly any time to update config (re-run prompts before overwriting)
 
-## Memory Bank Integration
+## Memory Integration
 
 **Reads:**
 - `memory-bank/product.md` — Key Personas section (used to suggest persona roles)

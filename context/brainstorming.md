@@ -17,7 +17,7 @@ brainstorming skill for the Sparkle.
 - **Be flexible** — go back and re-clarify when something stops making sense.
 - **No complexity talk.** Never ask the user to pick a level or mention L1–L4.
   Scope is discovered through the conversation, not selected.
-- **Ground every question and approach in loaded memory-bank knowledge**
+- **Ground every question and approach in loaded project knowledge**
   (personas, Guiding Principles, tech stack, learned rules, existing roadmap).
   This is what makes the dialogue informed rather than generic.
 
@@ -27,7 +27,7 @@ brainstorming skill for the Sparkle.
    first and help decompose into sub-projects; brainstorm the first one. Do not
    refine details of something that needs decomposition.
 2. **Clarifying questions**, one at a time — purpose, constraints, success
-   criteria. Prefer multiple choice. Reference what the memory bank already
+   criteria. Prefer multiple choice. Reference what Memory already
    knows.
 3. **Propose 2–3 approaches** with trade-offs; lead with a recommendation and
    say why, grounded in standards.md/architecture.md/technology.md.

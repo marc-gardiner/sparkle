@@ -540,7 +540,7 @@ git log ${TARGET}..${SOURCE}
 7. **Use `--force-with-lease`** instead of `--force` for safer force pushes
 8. **Check for conflicts** immediately after merge attempts
 9. **Provide clear user guidance** when errors occur
-10. **Update Memory Bank** after each git state change
+10. **Update Memory** after each git state change
 
 ---
 

@@ -59,7 +59,7 @@ development outcomes (adoption, developer experience, quality of results, etc.)
 ### Design a specific improvement
 ```
 Plan the best way to address [IMPROVEMENT NAME] in this project. Consider:
-- What changes to the plugin itself vs project-level memory bank files
+- What changes to the plugin itself vs project-level memory files
 - This is a plugin used by many teams on different projects that all need autonomy
 - Optimize for the best outcomes while keeping the system intuitive to use
 - Changes should be as concise as possible, use progressive disclosure, and
