@@ -1,13 +1,13 @@
 # Agent Rules Examples
 
-This document provides example rule files for common use cases. Copy and adapt these for your project's `memory-bank/agent-rules/` directory.
+This document provides example rule files for common use cases. `base-standards.md` below is scaffolded automatically by `/sparkle:init` (from `templates/base-standards-template.md`) — edit the copy already sitting in your project rather than re-copying this one. The rest are copy-and-adapt starting points for your project's `memory-bank/agent-rules/` directory.
 
 ## Directory Setup
 
 ```
 memory-bank/
 └── agent-rules/
-    ├── base-standards.md      # Your base coding standards
+    ├── base-standards.md      # Base coding standards — scaffolded by /sparkle:init
     ├── typescript.md          # TypeScript-specific rules
     ├── python.md              # Python-specific rules
     ├── testing.md             # Testing conventions
@@ -91,7 +91,9 @@ tense, no hedging. If it needs a second sentence, treat that as a signal to
 simplify the code first and explain second — most of the time simplifying
 removes the need for the comment entirely.
 
-Update the README when adding new features.
+## Documentation
+
+- Update the README when adding new features.
 
 ## Git
 
