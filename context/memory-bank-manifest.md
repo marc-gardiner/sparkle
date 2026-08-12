@@ -43,29 +43,6 @@ Exact names — all lower-case, kebab-case where multi-word, `.md` extension:
 | `c4/` | C4 docs + `c4-manifest.md` | optional (C4 projects) |
 | `.local/` | advisory cache | **gitignored** — never tracked, no `.gitkeep` |
 
-## Merged-Away Names (content moves, never deleted)
-
-These were canonical in an earlier structure but their content now lives elsewhere. Normalize **merges** them into the new home (appending under a clearly-labelled heading) and then removes the old file — it never discards content.
-
-A row with a `Sections` value moves only the named sections; a row whose `Sections` is `(all)` moves the whole file. When one old file has several rows, **exactly one of them is marked `remainder`** — any content normalize cannot match to a named section goes there, so an unrecognized hand-added heading is relocated rather than dropped:
-
-| Old name (any casing) | Sections | Merge into | Heading used |
-|---|---|---|---|
-| `projectbrief.md` / `projectBrief.md` | (all) | `product.md` | `## Project Foundation (merged from projectbrief.md)` |
-| `productBrief.md` | (all) | `product.md` | `## Product Context (merged from productBrief.md)` |
-| `projectConfig.md` | (all) | `sparkle-config.md` | `## Configuration (merged from projectConfig.md)` |
-| `systemPatterns.md` | Guiding Principles, Code Organization Patterns, Testing Patterns | `standards.md` | `## Standards (merged from systemPatterns.md)` |
-| `systemPatterns.md` | System Architecture, Design Patterns Used, Integration Patterns, C4 Architecture, Recent Architecture Changes — **remainder** | `architecture.md` | `## Architecture (merged from systemPatterns.md)` |
-| `techContext.md` | Test Execution Strategy, Development Commands § Testing | `standards.md` | `## Test Execution (merged from techContext.md)` |
-| `techContext.md` | Component Structure | `architecture.md` | `## Component Structure (merged from techContext.md)` |
-| `techContext.md` | Technology Stack, Development Commands, External Services, C4 References, Recent Technology Changes — **remainder** | `technology.md` | `## Technology (merged from techContext.md)` |
-
-> `techContext.md` carried `### Test Execution Strategy` **and** `## Test Execution Strategy` — a file created to end a duplication had begun duplicating internally. Normalize collapses both into the single `standards.md` § Test Execution Strategy; matching is on the heading text, not its level.
-
-> Distinguish carefully — these case-fold differently:
-> - `projectbrief.md` / `projectBrief.md` / `productBrief.md` / `productbrief.md` → all **merged-away** → merge into `product.md`.
-> - `Product.md` / `PRODUCT.md` → case-folds to `product` → **mis-cased VARIANT** of canonical `product.md` → rename to canonical (per the rule below).
-
 ---
 
 ## Drift Classification Rule (general — do not special-case individual files)
@@ -77,7 +54,6 @@ Build the canonical name set from the tables above. For every path tracked under
 3. **Mis-cased variant** — a single path that case-folds to a canonical name but is not byte-equal to it (e.g. `Standards.md` → `standards.md`, `Technology.md` → `technology.md`) → **VARIANT**.
 4. **Misplaced** — a file whose basename is canonical but whose directory is wrong (e.g. `memory-bank/tasks/product.md`) → **MISPLACED**.
 5. **Missing required** — a `Required: yes` file or canonical directory (sans `.gitkeep`) absent → **MISSING**.
-6. **Merged-away name** present → **MERGED** (normalize merges content into the new home, then removes the old file — see table above).
-7. **Unknown** — none of the above and not a known per-entity/optional file → **STRAY** (advisory only; never auto-deleted).
+6. **Unknown** — none of the above and not a known per-entity/optional file → **STRAY** (advisory only; never auto-deleted).
 
 Comparison is on the basename only and is case-fold based, so the rule generalizes to any future canonical file without per-file code.
