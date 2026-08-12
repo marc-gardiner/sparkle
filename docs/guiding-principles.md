@@ -1,14 +1,16 @@
 # Sparkle — Harness Engineering Guiding Principles
 
 **Status**: Active — read before non-trivial changes to `commands/`, `agents/`, or `context/`, and before any audit or analysis pass over the plugin itself
-**Scope**: Three lenses for judging whether Sparkle's own prompts, agents, and command surface are engineered soundly, independent of whether any given feature works. None of the lenses asks "does this accomplish the task" — each asks "is this built the way a harness at this scale should be built."
-**Related**: [`ROADMAP.md`](../ROADMAP.md) carries the current findings against these principles (Phase 11 and Phase 26 for Lens 1, Phases 2-3 for Lens 2, Phase 33 for Lens 3). This document is the standard; the roadmap is the punch list against it. When a roadmap item lands, it moves to `CHANGELOG.md` as usual — this document does not change.
+**Scope**: Four lenses for judging whether Sparkle's own prompts, agents, and command surface are engineered soundly, independent of whether any given feature works. None of the lenses asks "does this accomplish the task" — each asks "is this built the way a harness at this scale should be built."
+**Related**: [`ROADMAP.md`](../ROADMAP.md) carries the current findings against these principles (Phase 11 and Phase 26 for Lens 1, Phases 2-3 for Lens 2, Phase 33 for Lens 3, the PR-conventions phase for Lens 4). This document is the standard; the roadmap is the punch list against it. When a roadmap item lands, it moves to `CHANGELOG.md` as usual — this document does not change.
 
 ---
 
 ## Why these exist
 
-A harness this size accumulates three kinds of debt that ordinary code review doesn't catch: prompts and agents that work but cost more context than they need to, agents that work but are trusted with more capability than their job requires, and design choices that work only because they lean on one vendor's specific mechanics without saying so. None shows up as a bug. All three show up as risk, cost, or switching cost that compounds quietly. These principles name what "sound" looks like on each axis, so a change or a review can be checked against a standard instead of a feeling.
+A harness this size accumulates four kinds of debt that ordinary code review doesn't catch: prompts and agents that work but cost more context than they need to, agents that work but are trusted with more capability than their job requires, design choices that work only because they lean on one vendor's specific mechanics without saying so, and output that is correct but expensive for a human to check. None shows up as a bug. All four show up as risk, cost, or switching cost that compounds quietly. These principles name what "sound" looks like on each axis, so a change or a review can be checked against a standard instead of a feeling.
+
+Lens 1 and Lens 4 are the same discipline pointed at different budgets: Lens 1 rations the **model's** context, Lens 4 rations the **human's** attention. The second is the scarcer of the two, and until Lens 4 existed it was the only one nothing here measured.
 
 ---
 
@@ -124,11 +126,44 @@ Sparkle ships as a Claude Code plugin, and some of that coupling is a deliberate
 
 ---
 
+## Lens 4 — Reviewer Load: Route, Prove, Bound
+
+Lens 1 rations the model's context. This one rations the human's attention, which is the scarcer resource and the one nothing here measured until now. It applies to any artifact a person reads in order to decide something: a PR body, a command's terminal output, a doctor report, a spike artifact.
+
+The governing asymmetry: **an agent-authored artifact has no track record to draw on.** A colleague's work earns provisional trust from history; an agent's earns none, so the artifact itself has to carry the evidence a reputation would otherwise carry. That is not politeness — it is load-bearing, and it is why "trust me, tests pass" is a weaker sentence from an agent than from a person.
+
+### Route — spend the agent's recall on directing attention
+
+**Principle**: An agent knows things about its own output that a human author would never bother recording — which files it hand-edited versus swept mechanically, which hunks carry a decision, where it was least certain, what it did not check. That knowledge is spent telling the reader where to look, not left implicit for them to reconstruct.
+
+**Why**: A reader's first question about any sizeable artifact is *"where do I actually need to concentrate?"* — a question the producer can answer exactly and the consumer can only answer by reading everything. Leaving it unanswered transfers the most expensive work in the review to the person least equipped to do it cheaply. A 103-file diff in which 330 lines carry every decision is either a ten-minute review or a two-hour one, and the difference is one paragraph the author could have written for free.
+
+**How to check it holds**: For any artifact over a screenful, is there an explicit reading order, and is it **computed rather than asserted**? A hand-typed "the important files are..." is a claim that drifts; one derived from the diff is a fact. Check whether the artifact says what can be **skipped** and what makes skipping it safe — routing that only adds emphasis, never subtracts, has not reduced anything.
+
+### Prove — settle a claim before a human reads it, rather than presenting it for checking
+
+**Principle**: Anything a script can settle is settled before the artifact reaches a person. What remains is stated so the reader can falsify it: the command and its result, not the conclusion. A claim the reader must verify by hand is work that was moved, not removed.
+
+**Why**: This is Lens 2's principle 4 ("checks a script can answer run as a script") applied to the reader's time rather than to correctness. `CI: pending` typed by an author is a hand-maintained mirror of `gh pr checks` — the same defect already recorded against `/sparkle:go`'s routing table. Worse, it teaches the reader that fields in this artifact are decorative, which discounts the fields that are not. **A confident claim with nothing behind it costs more trust than an honest gap**, because the reader now has to price in the possibility that any claim is decorative.
+
+**How to check it holds**: Does every factual claim name the command or artifact that settles it? Is any derived field — a path list, a risk class, a status — typed by hand where the tool already knows it? Is there a section stating what the work does **not** prove, and does the largest untested claim come first? An artifact with no stated limits is either trivial or unexamined, and the reader cannot tell which.
+
+### Bound — an unbounded artifact is an unread one
+
+**Principle**: Every human-facing artifact declares a size, and something enforces it. Sections carrying no information in a given instance are **omitted, not filled with "N/A"**.
+
+**Why**: Length is neither free nor neutral — longer PR descriptions correlate with *slower* reviews ([Zhang et al., ESE 2022](https://link.springer.com/article/10.1007/s10664-022-10143-4): `description_length` ranks top-five by sum of squares, with a positive coefficient). A fixed-shape artifact that always renders every section trains the reader to skim past a heading, including on the one instance where that heading matters — the same defect this document already names for agent Return Contracts that print "N/A" instead of omitting a section. Bounds also act as a size gate on the work itself: an artifact that cannot be described inside its bounds usually describes a change too large to review, not one too complex to summarise.
+
+**How to check it holds**: Is a bound stated, and does a script check it? Count how many sections in a real instance carry only a placeholder. For any template, ask what fires each section — one with no trigger condition always renders. And check the shape underneath: if the artifact needs a long body to be navigable, the underlying change probably needed splitting.
+
+---
+
 ## Applying these principles
 
 1. **Pick the surface** — a file, a command, an agent, or the whole plugin.
 2. **Run Lens 1 against it** if the concern is cost: check the largest or most-loaded pieces first (size × load frequency, not size alone), and check whether declared conventions are actually referenced by what they claim to govern.
 3. **Run Lens 2 against it** if the concern is trust: work each of the six principles as a standing question, using the checks above — grep for the specific pattern implied by each check rather than reasoning about what the codebase probably does.
-4. **Run Lens 3 against it** if the concern is switching cost: for each host- or vendor-specific mechanic the surface relies on, confirm it is isolated behind a named seam, routed through one canonical lookup rather than copied as a literal, and — if it is a deliberate trade — declared as one in writing.
-5. **Log findings against `ROADMAP.md`**, in the phase the finding matches (Phase 11 and Phase 26 for Lens 1, Phases 2-3 for Lens 2, Phase 33 for Lens 3), not in this document.
-6. **Know when a pass is done.** Returns on this kind of review decline predictably: broad passes find structural absences, narrower follow-ups find specific instances of the same absences, and eventually a targeted search mostly rediscovers findings already tracked. That's the signal a pass is complete — not a failure of the method. Stop, fix what's found, and return to it later once enough has changed to be worth re-checking.
+4. **Run Lens 4 against it** if the concern is human cost: take one artifact a person actually reads to decide something — a PR body, a command's terminal output, a report — and ask what it makes them do that a script could have done for them.
+5. **Run Lens 3 against it** if the concern is switching cost: for each host- or vendor-specific mechanic the surface relies on, confirm it is isolated behind a named seam, routed through one canonical lookup rather than copied as a literal, and — if it is a deliberate trade — declared as one in writing.
+6. **Log findings against `ROADMAP.md`**, in the phase the finding matches (Phase 11 and Phase 26 for Lens 1, Phases 2-3 for Lens 2, Phase 33 for Lens 3, the PR-conventions phase for Lens 4), not in this document.
+7. **Know when a pass is done.** Returns on this kind of review decline predictably: broad passes find structural absences, narrower follow-ups find specific instances of the same absences, and eventually a targeted search mostly rediscovers findings already tracked. That's the signal a pass is complete — not a failure of the method. Stop, fix what's found, and return to it later once enough has changed to be worth re-checking.

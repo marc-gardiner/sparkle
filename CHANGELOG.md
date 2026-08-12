@@ -105,6 +105,75 @@ Phase 1 of `ROADMAP.md`. Net: 95 files changed, ~780 literal references swept.
   into `standards-template.md`, `architecture-template.md`, and `technology-template.md`.
   Every heading of both originals was accounted for in a destination; none was dropped.
 
+## [3.1.0] - 2026-08-12
+
+A pull request now has to earn its reviewer's time rather than assume it. The
+body is three sections, in the order a reader actually needs them — **Intent**
+(what and why), **Story** (what happened, as a narrative), **Verification**
+(what's proven) — defined for **any** repository, not just ones Sparkle opened
+a PR in, with `scripts/pr-body-guard.sh` checking the parts that are facts
+about the diff rather than opinions. Adds Lens 4 to the guiding principles: the
+human's attention is a budget, and until now nothing in Sparkle measured it.
+
+The first draft of this shape shipped as a dense, jargon-heavy checklist
+(`Start here` / `Scrutinize` / `Decisions` / `Proof` / `Limits`, a risk-class
+header line, character bounds). Marc read the PRs it produced and called them
+unreadable. Rebuilt around the three sections above before this version was
+released — no consumer ever saw the checklist shape.
+
+### Added
+
+- **`scripts/pr-body-guard.sh`** — Tier 0 gate over a PR description, in
+  `commit-guard.sh`'s no-override shape. Blocking checks are facts, so failing
+  closed on them is safe: **B1** `Intent`/`Story`/`Verification` present and
+  non-empty, **B2** no account-gated `claude.ai/code/session_` URL, **B3** a
+  body claiming a breaking change carries a version bump. Warnings cover human
+  judgment (a heading with nothing under it, an unfilled template placeholder)
+  and never fail the gate — a gate that blocks a teammate's hand-written body
+  on formatting is a gate that gets disabled, taking B1–B3 with it.
+
+  Built after a PR description was published from the wrong file and the
+  "verification" was a character count: a claim presented instead of settled.
+
+- **`tests/scripts/pr-body-guard.test.sh`** — fixture-driven, mutation-checked
+  (disabling B1 turns five cases red). Includes the CRLF regression case: a
+  body authored on Windows must not false-fail every check, the same
+  invisible-character failure mode as commit-guard's anchor bug.
+
+- **`.github/pull_request_template.md`** — GitHub auto-loads this path, so a
+  hand-opened PR now starts from the convention instead of a blank box.
+  Authoring guidance (including the beat vocabulary) lives in HTML comments
+  beside each section, deleted before publishing.
+
+- **Lens 4 — Reviewer Load (Route, Prove, Bound)** in
+  `docs/guiding-principles.md`. Lens 1 rations the model's context; Lens 4
+  rations the human's attention, which is scarcer and which nothing here
+  measured. *Route*: spend the agent's recall on telling the reader where to
+  look, computed rather than asserted. *Prove*: settle a claim before a human
+  reads it rather than presenting it for checking. *Bound*: an unbounded artifact
+  is an unread one.
+
+### Changed
+
+- **`context/pr-conventions.md` is no longer scoped to Sparkle-opened PRs.**
+  Split into **§ 1 Universal** — the `Intent`/`Story`/`Verification` shape, the
+  beat vocabulary, and what is derived versus human-written, all deriving from
+  **git alone** so it works in any repository — and **§ 2 Sparkle-harnessed**,
+  which adds the `Where it deviated` beat (placed right after `Intent`), title
+  prefixes, labels and CODEOWNERS routing. § 2 is additive: where its source
+  artifacts are absent those beats do not render, and are never replaced by a
+  placeholder.
+
+- **`CLAUDE.md`** records that PRs opened by hand against this repo use § 1, with
+  no `[sparkle:*]` prefix — that vocabulary names the opening command — and that
+  a published body is read back and compared, not assumed.
+
+### Fixed
+
+- **`pr-body-guard.sh` runs on bash built-ins rather than `printf | grep`
+  pipelines** — the first draft spawned ~45 subprocesses per run, expensive on
+  Windows and this gate runs on every PR.
+
 ## [2.0.0] - 2026-08-08
 
 `plugin.json`'s `version` had sat at `1.0.0` since the manifest was created —

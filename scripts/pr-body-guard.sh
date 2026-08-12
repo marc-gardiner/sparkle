@@ -1,0 +1,153 @@
+#!/usr/bin/env bash
+# Deterministic PR-body gate for context/pr-conventions.md § 1.
+#
+# Pass/fail is THIS SCRIPT'S EXIT CODE — never an LLM judgment. Whoever opens
+# the PR runs this and obeys the exit code; it does not decide.
+#
+# Usage:
+#   pr-body-guard.sh <body-file> [base-ref]
+#     <body-file>   path to the markdown body about to be published
+#     base-ref      what the branch is diffed against (default: origin/HEAD, then main)
+#
+# There is deliberately NO override/skip flag: a gate the caller can self-waive
+# is not a gate. Same rule as scripts/commit-guard.sh.
+#
+# The body has three sections — Intent, Story, Verification — and nothing here
+# checks their prose. What it checks is structural: are they present, is a
+# breaking claim backed by a version bump, is there a dead session link. Those
+# are facts, not opinions, so failing closed on them (B*) is safe. Everything
+# else is a WARNING (W*) and never fails the gate: a check that blocks a
+# teammate's hand-written body on formatting is a check that gets disabled.
+#
+# BLOCKING checks (B*):
+#   B1 mandatory       Intent, Story, Verification are present and non-empty
+#   B2 no-session-link no claude.ai/code/session_ URL (account-gated: dead for
+#                      every reviewer but the author)
+#   B3 breaking-bump   a body claiming a breaking change carries a version bump
+#                      in the diff
+#
+# WARNING checks (W*):
+#   W1 no-empty        no heading with nothing under it
+#   W2 unfilled        no template placeholder left in (<what>, TODO)
+#
+# Exit 0 = PASS (warnings may have printed), 1 = FAIL, 2 = usage/error.
+#
+# PERFORMANCE: text matching uses bash built-ins ([[ ]], parameter expansion)
+# rather than `printf | grep` pipelines — see the CHANGELOG entry for why that
+# matters on Windows, where process creation is expensive and this gate runs
+# on every PR.
+
+set -uo pipefail
+shopt -s nocasematch   # bash 3.2-compatible case-insensitive [[ ]] matching
+
+BODY="${1:-}"
+BASE="${2:-}"
+
+die() { printf 'pr-body-guard: %s\n' "$1" >&2; exit 2; }
+
+case "$BODY" in
+  -*) die "unknown flag '$BODY' — this gate has no override flags" ;;
+  "") die "usage: pr-body-guard.sh <body-file> [base-ref]" ;;
+esac
+[ -f "$BODY" ] || die "body file not found: $BODY"
+[ $# -le 2 ] || die "too many arguments (got $#, expected at most 2)"
+
+git rev-parse --git-dir >/dev/null 2>&1 || die "not inside a git repository"
+
+if [ -z "$BASE" ]; then
+  BASE=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null) || BASE=""
+  [ -n "$BASE" ] || { git rev-parse --verify --quiet main >/dev/null 2>&1 && BASE=main; }
+  [ -n "$BASE" ] || die "cannot infer base ref — pass one explicitly"
+fi
+git rev-parse --verify --quiet "$BASE" >/dev/null 2>&1 || die "base ref not found: $BASE"
+
+# Read once. Strip CR so a body authored on Windows does not fail every match —
+# the same invisible-character failure mode commit-guard's anchor bug had.
+TEXT=$(<"$BODY")
+TEXT=${TEXT//$'\r'/}
+
+fails=0
+warns=0
+fail() { printf 'FAIL  %s: %s\n' "$1" "$2"; fails=$((fails + 1)); }
+warn() { printf 'WARN  %s: %s\n' "$1" "$2"; warns=$((warns + 1)); }
+pass() { printf 'ok    %s: %s\n' "$1" "$2"; }
+
+# section_of <heading> — the lines under "## <heading>", to the next "## ".
+section_of() {
+  local want="$1" out="" inside=0 line
+  while IFS= read -r line; do
+    if [[ $line == "## "* ]]; then
+      if [[ $line == "## $want" ]]; then inside=1; else inside=0; fi
+      continue
+    fi
+    [ "$inside" -eq 1 ] && out+="$line"$'\n'
+  done <<< "$TEXT"
+  printf '%s' "$out"
+}
+
+# --- B1 mandatory sections present and non-empty ----------------------------
+missing_or_empty=""
+for s in Intent Story Verification; do
+  if [[ $'\n'$TEXT$'\n' != *$'\n'"## $s"$'\n'* ]]; then
+    missing_or_empty+=" $s(missing)"
+    continue
+  fi
+  stripped=""
+  while IFS= read -r line; do
+    case "$line" in ""|"<!--"*|"-->"*) continue ;; esac
+    stripped+="${line//[[:space:]]/}"
+  done <<< "$(section_of "$s")"
+  [ -z "$stripped" ] && missing_or_empty+=" $s(empty)"
+done
+if [ -n "$missing_or_empty" ]; then
+  fail B1 "mandatory section(s):$missing_or_empty"
+else
+  pass B1 "Intent, Story, Verification all present and non-empty"
+fi
+
+# --- B2 no account-gated session link ---------------------------------------
+if [[ $TEXT == *"claude.ai/code/session_"* ]]; then
+  fail B2 "session URL present — account-gated, so it is a dead link for every reviewer but the author"
+else
+  pass B2 "no session link"
+fi
+
+# --- B3 a breaking claim carries a version bump ------------------------------
+# Matches the bolded callout § 1.2 specifies ("**Breaking**: ..."), not any
+# incidental use of the word in prose — a Story beat describing risk/breaking
+# status as "a pure function of the diff" must not itself trip this check.
+if [[ $TEXT == *'**breaking**'* ]]; then
+  if git diff "$BASE"...HEAD -- '*.json' 2>/dev/null | grep -qE '^\+.*"version"'; then
+    pass B3 "breaking change carries a version bump"
+  else
+    fail B3 "body claims a breaking change but no \"version\" bump appears in the diff"
+  fi
+fi
+
+# --- W1 headings with nothing under them -------------------------------------
+empty_heads=""; head_now=""; seen=0
+while IFS= read -r line; do
+  if [[ $line == "## "* ]]; then
+    [ -n "$head_now" ] && [ "$seen" -eq 0 ] && empty_heads+="${head_now}; "
+    head_now="${line:3}"; seen=0; continue
+  fi
+  [ -n "$line" ] && [ -n "$head_now" ] && seen=1
+done <<< "$TEXT"
+[ -n "$head_now" ] && [ "$seen" -eq 0 ] && empty_heads+="${head_now}; "
+[ -n "$empty_heads" ] && warn W1 "heading(s) with no content: ${empty_heads%; }"
+
+# --- W2 template placeholders left unfilled -----------------------------------
+for ph in "<what>" "<link>" "<claim>" "<command>" "TODO"; do
+  if [[ $TEXT == *"$ph"* ]]; then
+    warn W2 "unfilled template placeholder(s) remain — first: $ph"
+    break
+  fi
+done
+
+printf '\n'
+if [ "$fails" -gt 0 ]; then
+  printf 'VERDICT: FAIL (%d blocking, %d warning)\n' "$fails" "$warns"
+  exit 1
+fi
+printf 'VERDICT: PASS (%d warning)\n' "$warns"
+exit 0
