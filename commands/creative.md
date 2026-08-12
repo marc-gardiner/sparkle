@@ -71,10 +71,10 @@ proceeding.`
 ## Branch Routing
 
 Creative work rides **the active `feature/<slug>` branch — no PR yet** (see
-`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`). All writes (creative
+`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, invariant 5). All writes (creative
 documents, task-file updates) happen in the feature-branch checkout and are
 committed to `feature/<slug>`; the PR to `pr_target` opens later at
-`/sparkle:archive`. Never commit to a branch listed in `protected_branches`.
+`/sparkle:archive`.
 
 ## Orchestration Workflow
 
