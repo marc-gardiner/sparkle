@@ -174,6 +174,12 @@ released — no consumer ever saw the checklist shape.
   pipelines** — the first draft spawned ~45 subprocesses per run, expensive on
   Windows and this gate runs on every PR.
 
+## [3.2.0] - 2026-08-12
+
+### Added
+
+- **`/sparkle:init` scaffolds `memory-bank/agent-rules/base-standards.md`.** Previously the base coding-standards rule file was a manual copy-paste from `docs/agent-rules-examples.md`; now `templates/base-standards-template.md` is copied in automatically (idempotent — skipped if the file already exists, so re-init never clobbers project edits). Ships with a proper comment-style policy (WHY not WHAT, no task/PR references, no restating identifiers, docstrings for public surfaces over inline comments) replacing the previous three-bullet `## Documentation` stub.
+
 ## [2.0.0] - 2026-08-08
 
 `plugin.json`'s `version` had sat at `1.0.0` since the manifest was created —
