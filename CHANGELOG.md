@@ -7,9 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.2.0] - 2026-08-12
+## [4.3.0] - 2026-08-12
 
 ### Added
+
+- **`hooks/protected-branch-guard.sh` — the single riskiest invariant in
+  Sparkle now fails closed** (ROADMAP.md Phase 2). "Never commit or merge
+  locally into a `protected_branches` entry" was prose in 17+ files and
+  nowhere else; `hooks/hooks.json` had no `PreToolUse` entry watching
+  `git commit`/`git merge` at all. The new hook registers on `Bash`, fast-exits
+  on every command that isn't a `git commit`/`git merge` invocation, and
+  otherwise reads the target repo's `.sparkle/sparkle-config.md` to check
+  whether the current branch is in `protected_branches` — blocking with exit
+  2 (Claude Code's unconditional `PreToolUse` block signal) if so. Catches
+  both write paths several files separately warned about ("never commit,"
+  "never merge locally") — a merge commit lands without ever invoking `git
+  commit` as its own subcommand, so covering only the first would have left
+  the second's documented claim unenforced. `git merge --abort` is exempted
+  (it discards, it does not land). Defense in depth, not a replacement for
+  GitHub branch protection — Sparkle is installed into downstream repos
+  whose server-side configuration it cannot assume, and this fires before
+  the commit/merge exists rather than after a push is rejected. No override
+  flag, same convention as `scripts/commit-guard.sh`. 20 new test cases in
+  `tests/hooks/protected-branch-guard.test.sh` (227 total, 0 failing),
+  piping real Claude Code PreToolUse JSON into the script against throwaway
+  git fixtures — no mocking.
+
+### Changed
+
+- **The protected-branch invariant's prose collapsed to one canonical
+  statement.** `context/branch-routing.md` now carries the only full
+  sentence; every other file (`CLAUDE.md`, `AGENTS.md`, `commands/archive.md`,
+  `commands/init.md`, `commands/creative.md`, `commands/brainstorm.md`,
+  `context/archive/merge-and-pr.md`, `context/build-steps/step11-git-completion.md`,
+  `context/git-operations.md`, `agents/build-orchestrator-agent.md`,
+  `agents/build-documentation-agent.md`, `agents/reflection-agent.md`,
+  `templates/CLAUDE-template.md`) now references it as "invariant 5" rather
+  than restating the warning — now that a script enforces it, repeating the
+  same sentence in 17 places bought nothing a cross-reference doesn't.
 
 - **Two Tier 0 scripts replace model-judgment pattern scans** (ROADMAP.md
   Phase 2). `scripts/critique-paste-guard.sh` ports

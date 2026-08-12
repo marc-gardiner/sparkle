@@ -1,5 +1,17 @@
 {
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/protected-branch-guard.sh",
+            "description": "Block a git commit on a branch listed in protected_branches (defense in depth, not a replacement for GitHub branch protection)"
+          }
+        ]
+      }
+    ],
     "PermissionRequest": [
       {
         "matcher": "Read",

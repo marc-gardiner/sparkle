@@ -206,7 +206,7 @@ Rust:
 - ✅ **DO update `architecture.md`** - If architecture or design patterns changed
 - ✅ **DO update `product.md`** - If product capabilities, personas, or NFRs changed
 
-All updates are made in the active feature-branch checkout and committed to that branch (the orchestrator commits the phase; never commit to a protected branch).
+All updates are made in the active feature-branch checkout and committed to that branch by the orchestrator (invariant 5).
 
 #### Update `.sparkle/technology.md` (if technology changes)
 

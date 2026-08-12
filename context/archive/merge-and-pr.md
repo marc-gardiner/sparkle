@@ -33,7 +33,7 @@ How would you like to handle completed tasks?
 How would you like to proceed? [1/2]:
 ```
 
-- Record the user's choice as `archive_strategy: push-and-pr` (or `local-merge`) in `.sparkle/sparkle-config.md` **edited in the active feature-branch checkout**, so the setting rides this archive's PR (never commit it directly to a protected branch).
+- Record the user's choice as `archive_strategy: push-and-pr` (or `local-merge`) in `.sparkle/sparkle-config.md` **edited in the active feature-branch checkout**, so the setting rides this archive's PR (invariant 5).
 
 - Use the chosen strategy. Continue to Step 5.2.
 

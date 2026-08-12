@@ -137,7 +137,7 @@ See `${CLAUDE_PLUGIN_ROOT}/context/complexity-evaluation.md` for the shared deci
 - **Level 2-4 use roadmap features**: Create the feature first, then plan and build
 - **Reflection is manual**: Run `/sparkle:reflect` after all `/sparkle:build` phases complete
 - **Git commits**: Phase commits in `/sparkle:build`, reflection commit in `/sparkle:reflect`
-- **Archive strategy**: Configured as `archive_strategy` in `sparkle-config.md`. Either `push-and-pr` (pushes feature branch + creates PR) or `local-merge` (merges locally — only valid when the target branch is NOT in `protected_branches`; sparkle never commits directly to a protected branch). These are mutually exclusive.
+- **Archive strategy**: Configured as `archive_strategy` in `sparkle-config.md`. Either `push-and-pr` (pushes feature branch + creates PR) or `local-merge` (merges locally — only valid when the target branch is NOT in `protected_branches`; see invariant 5, enforced by a `PreToolUse` hook). These are mutually exclusive.
 
 The current task's complexity level is documented in `.sparkle/tasks/<slug>.md` (inherited from the linked roadmap feature for Level 2-4).
 
