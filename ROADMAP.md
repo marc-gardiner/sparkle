@@ -98,6 +98,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **33** | Vendor neutrality | Annotations on files the graph phases restructure — land them after 23, or write them twice. |
 | **34** | Story Complete seams 1 and 4 | Staged, each proven on real work before the next. Seam 1 supersedes Phase 11's loading fix — measure there, replace here. Seam 3 rides Seam 4's tool call. |
 | **35** | Glossary as a graph invariant | Needs the graph from Seam 1. Promotes naming from convention to invariant. |
+| **37** | GitHub Issues integration | No dependency on anything above — independent, adoption-motivated, and cheap now that Phase 2 made GitHub the only supported host. |
 
 **Phases 26–33 have no ordering constraint among themselves.** They are numbered so the file has
 one sequence, but any of them can be taken in any order once Phase 14 (the harness) and the
@@ -108,7 +109,7 @@ characterization check reuses the 16a fixtures · 6 → 7 → 18 → 23 · 15 si
 recorded) and behind 14 · nothing measurable happens before 14 *and* 15 · 22's deletions want
 19's gate first · 35 needs Seam 1 · **34's rule promotion is blocked on 21.**
 
-**What needs no integration at all:** Phases 1b, 2, 4, 5, 8, 9, 12, 13 and 11's lossless half. They
+**What needs no integration at all:** Phases 1b, 2, 4, 5, 8, 9, 12, 13, 37 and 11's lossless half. They
 are the honest way to test the determinism ladder — and to bank real token savings — before
 betting the architecture on it.
 
@@ -1033,6 +1034,41 @@ on Phase 21** — do not wire self-reported evidence to a validator.
 - [ ] **Feed glossary terms into the INVEST Testable check** — an AC written in non-canonical vocabulary is a weaker signal than one that names the same entities the spec does.
 
 ---
+
+## Phase 37 — GitHub Issues integration (one-way, GitHub only)
+
+*(36 was the memory-bank → `.sparkle/` rename — shipped and removed per the ROADMAP/CHANGELOG
+convention; see `CHANGELOG.md` 4.0.0. This phase is unrelated and takes the next fresh number.)*
+
+Added 2026-08-12, from Marc directly challenging the standing non-goal in
+`docs/parallelization-redesign-v0.4.md:27` ("Replicate state to Linear/Jira/etc. — plugin
+territory, not core"). That line was written for the parallelization redesign specifically
+(avoid scope creep while fixing merge conflicts), not as a permanent ban — but the caution
+behind it still applies and shaped this phase's scope.
+
+**Why this now, and why scoped this narrowly.** Sparkle's whole state model lives in git —
+tasks, roadmap, progress are all invisible to anyone who isn't running Claude Code against this
+repo. For a team, that is a real adoption gap: a PM or stakeholder reads Jira/Linear/GitHub
+Issues, not `.sparkle/tasks/<slug>.md`. But Sparkle just removed GitLab/Bitbucket support (same
+CHANGELOG entry as this phase's motivating conversation) for carrying three provider paths that
+had never been exercised — and a generic multi-tracker abstraction (Jira **and** Linear **and**
+GitHub Issues) would reintroduce that exact defect under a new name, before a single real user
+has asked for any of them. **Scoped to GitHub Issues only, one-way (Sparkle → tracker, never
+reads edits back).** This is the cheapest version that still closes the visibility gap: `gh` is
+already the authenticated CLI Phase 2 committed to, so there is no new provider surface, and
+GitHub already does the completion half natively — a PR body containing `Closes #123` auto-closes
+the linked issue on merge, which is a platform feature to lean on, not something to rebuild.
+Linear, Jira, and two-way sync (reading external edits, comments, or reopens back into Sparkle
+state — a real distributed-state problem: webhooks, drift detection, conflict resolution) are
+explicitly **out of scope for this phase** — revisit only if a real user on one of those trackers
+asks, the same adoption-evidence bar Phase 15 already applies elsewhere.
+
+- [ ] **Add an `issue_tracking` config key** to `.sparkle/sparkle-config.md` (`templates/sparkle-config-template.md`), default `none`, alternative `github-issues`. Opt-in per project — this must not fire for every Sparkle user, only ones who choose it, the same pattern `archive_strategy` already uses.
+- [ ] **Add an `Issue` header field to the task file** (`templates/task-template.md`), alongside the existing `Roadmap`/`Branch` fields — `**Issue**: [github issue #/url or N/A]`.
+- [ ] **At task creation (`commands/task.md` for Level 1, `commands/plan.md` for Level 2-4), offer to create or link a GitHub Issue** when `issue_tracking: github-issues` — create via `gh issue create`, or accept an existing issue number/URL from the user. Skip the prompt entirely when `issue_tracking: none` (the default) — no behavior change for anyone who hasn't opted in.
+- [ ] **At archive (`commands/archive.md` / `context/archive/merge-and-pr.md`), include `Closes #<issue>` in the generated PR body** when the task has a linked issue, so GitHub's native auto-close does the completion sync — no polling, no webhook, no new failure mode to handle.
+- [ ] **Add a doctor check** (`commands/doctor.md`) verifying a task file's `Issue` field, if set, actually resolves (`gh issue view <n>`) — catches a typo'd or deleted issue number the same way existing checks catch other drift, at the same Tier 0 cost as the rest of Phase 2's provider checks.
+- [ ] **Explicitly not building**: Linear/Jira support, roadmap-feature-level issues or milestones, two-way sync, comment mirroring, label sync beyond what `context/pr-conventions.md` already provisions. Write these as a `Deferred` note at the top of whatever file ends up owning this, so a later pass doesn't have to re-derive the scoping conversation from scratch.
 
 ---
 
