@@ -271,7 +271,7 @@ Tests are written before implementation. The build workflow enforces:
 All commands track state in the per-task file (`tasks/<slug>.md` Execution State section, committed to the task's branch) enabling automatic resumption after crashes or timeouts. Multiple tasks can be in-progress simultaneously.
 
 ### Protected-Branch Hygiene (v2)
-Sparkle never commits to a protected branch. Every command runs discovery (fetch + in-flight branch index) first, refuses to operate over uncommitted memory edits, reads memory state via `git show <branch>:...`, and routes writes per `context/branch-routing.md` — feature work on `feature/<slug>`, admin operations on the rolling `chore/sparkle-admin` PR.
+Sparkle never commits or merges locally into a protected branch (invariant 5), backed by `hooks/protected-branch-guard.sh` as a local defense-in-depth backstop — not a replacement for GitHub branch protection, which a given consumer repo may or may not have configured. Every command runs discovery (fetch + in-flight branch index) first, refuses to operate over uncommitted memory edits, reads memory state via `git show <branch>:...`, and routes writes per `context/branch-routing.md` — feature work on `feature/<slug>`, admin operations on the rolling `chore/sparkle-admin` PR.
 
 ### Dedicated Metadata Lane (teams)
 Teams can route memory bookkeeping through a fixed-name, unprotected `sparkle-metadata` branch that CI auto-syncs to the protected `pr_target` — keeping protected branches free of doc-only PR/deploy churn. Mode is derived from config; `/sparkle:init` proposes it and `/sparkle:doctor` verifies it. See `context/metadata-branch-sync.md`.

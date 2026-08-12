@@ -859,7 +859,7 @@ Configure C4 documentation now? [y/N]:
 
 ### Step 4.7: Commit Init Writes (Branch Routing)
 
-Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, `/sparkle:init` writes land on **`chore/sparkle-init`** with a PR to `<metadata_branch>` — sparkle never commits directly to a protected branch (invariant 5).
+Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (invariant 5), `/sparkle:init` writes land on **`chore/sparkle-init`** with a PR to `<metadata_branch>`.
 
 **Decide the path:**
 

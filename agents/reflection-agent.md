@@ -354,6 +354,6 @@ Save your reflection to:
 .sparkle/reflection/<slug>-reflection.md
 ```
 
-Write it in the active feature-branch checkout and commit it to that branch (it reaches `metadata_branch` via the archive PR — never commit to a protected branch).
+Write it in the active feature-branch checkout and commit it to that branch — it reaches `metadata_branch` via the archive PR (invariant 5).
 
 Use the structure above as your template.
