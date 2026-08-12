@@ -116,38 +116,41 @@ betting the architecture on it.
 
 ## Phase 1b — The PR body as a reviewed artifact
 
-Shipped 2026-08-11 alongside Lens 4. Recorded here because the remaining items
+Shipped 2026-08-12 alongside Lens 4. Recorded here because the remaining items
 are real and unbuilt, not because the phase is open.
 
 **What landed**: `context/pr-conventions.md` restructured into § 1 Universal
-(derives from git alone, works in any repository) and § 2 Sparkle-harnessed
-(memory-bank-sourced beats, title prefixes, labels, CODEOWNERS);
-`.github/pull_request_template.md`; `scripts/pr-body-guard.sh` with 46
-assertions; Lens 4 in `docs/guiding-principles.md`.
+— a three-section body, `Intent` → `Story` → `Verification`, derives from git
+alone, works in any repository — and § 2 Sparkle-harnessed (the `Where it
+deviated` beat, title prefixes, labels, CODEOWNERS); `.github/pull_request_template.md`;
+`scripts/pr-body-guard.sh`; Lens 4 in `docs/guiding-principles.md`.
 
 **Why it exists.** Sparkle had a documented PR body shape that nothing checked,
 scoped by its own title to PRs Sparkle opened — so a PR opened by hand had no
 convention at all and re-invented one each time. Meanwhile the plugin's whole
 thesis is that a claim a script can settle should not be asked of a model, and
-the PR body was entirely unchecked prose: risk class, scope and breaking status
-are pure functions of the diff, and all three were being typed by hand.
+the PR body was entirely unchecked prose: whether a mandatory section existed,
+whether a breaking claim carried a version bump, whether a session link had
+leaked into the body — all checkable, all being left to chance.
 
 The incident that motivated the guard: a PR description was published from the
 wrong file and the verification was a character count — a claim presented
-instead of settled. `pr-body-guard.sh` B1–B4 would have caught it.
+instead of settled. `pr-body-guard.sh` would have caught it.
 
-**Extended 2026-08-12 (Marc).** `Background` renamed to `Story`: a chronological
-beat log (goal → found → pivot → decided → deferred) instead of a one-line "why
-this was undertaken." Marc asked for a fuller narrative — why, steering,
-decisions, lessons — with emoji marking each beat. § 1.6 already had a
-considered "emoji mark state, never structure" rule (headings stay plain text;
-decorative glyphs are wallpaper); rather than override it, § 1.6.1 carves a
-bounded exception: `Story` is collapsed, opt-in, and a bulleted narrative, not
-a table, so neither the wallpaper nor the table-misalignment argument the
-original rule was built on applies there. The vocabulary is fixed at five
-glyphs, scoped to `Story` alone, with a stated "retire one before adding a
-sixth" discipline — the same smallness § 1.4's bounds already enforce
-elsewhere in the body.
+**Rebuilt 2026-08-12 (Marc), before this ever reached a released version.** The
+first draft shipped as a dense engineering-review checklist — `Start here` /
+`Scrutinize` / `Decisions` / `Proof` / `Limits`, a risk-class header line,
+per-section character bounds — plus a `Background`→`Story` rename that added a
+chronological beat log as a bounded exception to an "emoji mark state, never
+structure" rule. Marc read the actual PRs that shape produced and called them
+unreadable garbage: not a document a person wants to read, and the intent
+buried instead of leading. Replaced with three sections in the order a reader
+needs them — **Intent** first (plain language, no jargon), **Story** as the
+main content (the full chronological narrative, not a bounded aside — the
+beat vocabulary is now how the whole body is emoji-marked, not an exception to
+a rule against it), **Verification** last (completed facts, not reviewer
+homework). No numeric length bound; a real story is not truncated to hit a
+target. The guard and template were rewritten to match, tests included.
 
 - [ ] **Wire the guard into CI.** It ships with tests but nothing runs it on a
       real PR yet. `.github/workflows/tests.yml` is the obvious home; the body
@@ -156,12 +159,6 @@ elsewhere in the body.
 - [ ] **Make `/sparkle:archive` run it before `gh pr create`.** The command
       composes a body today and publishes it unchecked. Same no-override rule as
       `commit-guard.sh` — no `--skip-body-check`.
-- [ ] **Derive `Start here` rather than asking for it.** The judgment-versus-
-      mechanical split that made this branch reviewable was computed ad hoc: a
-      file is mechanical only if every changed line is identical after collapsing
-      the renamed token. Generalised (identical after collapsing *any* single
-      token substitution), that is a reusable script and the highest-value
-      derived section — it is what turns a 103-file review into a 10-file one.
 - [ ] **Fill `Where it deviated` from provenance, not from the agent.** § 2.1
       makes the beat mandatory for Sparkle-harnessed projects but it is currently
       self-reported, which Phase 21 (outcome-based evidence) explicitly objects
@@ -174,9 +171,6 @@ elsewhere in the body.
       could collect, and it currently dies in the PR thread. This is the return
       half of the learning loop: reflection teaches the agent, the PR teaches the
       human, and nothing carries the human's response back. Feeds Phase 21.
-- [ ] **Decide whether `pr_body_bounds` belongs in `sparkle-config.md`.** The
-      2,500-character bound is currently a constant in the guard. A team with a
-      different appetite has to edit the script, which is the shape of a setting.
 
 ---
 

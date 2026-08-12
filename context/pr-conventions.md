@@ -7,7 +7,7 @@ How a pull request describes itself, in two layers:
 
 § 2 is **additive**. Where its source artifacts are absent, those beats do not render — they are never replaced by a placeholder.
 
-**Enforced by** `scripts/pr-body-guard.sh` (see § 1.6).
+**Enforced by** `scripts/pr-body-guard.sh` (see § 1.5).
 
 ---
 
@@ -22,108 +22,60 @@ Two jobs, in this order:
 
 An agent-authored PR has **no track record to draw on**. A colleague gets provisional trust from history; an agent gets none, so the body has to carry the evidence a reputation would otherwise carry. That is the load-bearing requirement, not a nicety.
 
+A checklist of engineering-review jargon does neither job — it reads as an audit, not something a person wants to read. The body is three parts, in this order, because that is the order a reader actually needs them: **what were we trying to do, what happened, what's proven.**
+
 ## 1.2 The body
 
 ```markdown
-**<Risk>** · <one-line consequence> · **<cost estimate>**
+## Intent
 
-<Summary — 2-3 sentences, release-note register. What is different about how the
-thing behaves or what it is now capable of, and why that matters, pitched at a
-reader who was not in the room and has ten seconds. Not a restatement of the
-diff. If it is genuinely internal plumbing, say so plainly rather than
-manufacturing significance.>
+<Plain language, 2-4 sentences. What this change is trying to do and why it
+matters — the "so what," pitched at a reader who wasn't in the room. Not a
+restatement of the diff, not a risk-class header, not a cost estimate. If this
+is a breaking change, say so here in one bolded sentence with the consequence
+and the migration (e.g. "**Breaking**: existing X need Y after this merges.").>
 
-## Start here
-<Review order. Group logically — by commit where the history supports it, else
-by layer. Never list every file. Each entry: what it is, how long, why it is
-here. End with an explicit stop instruction for the part that needs no reading,
-and say what makes it safe to skip.>
+## Story
 
-## Scrutinize
-<1-3 places where being wrong actually costs something. `path/file.ts:120` or a
-named function — not a file. Each says WHY: what breaks, who it reaches, what
-it silently corrupts. This is the section that saves the most reviewer time;
-omit it only when the change genuinely has no such place.>
+<Chronological, oldest first — the order the work actually happened. One
+bullet per beat that mattered: what prompted it, what got found along the way,
+where direction changed and why, what got decided, what got explicitly
+deferred, and what the impact is now that it's done. Each bullet opens with a
+glyph from the vocabulary in § 1.4, paired with its word. This is the main
+content of the body — skip beats that didn't happen, but don't compress a real
+story into a stub to satisfy a length target.>
 
-## Decisions
-<Up to 3 non-obvious choices. Each states the alternative and, critically, what
-happens if the reviewer disagrees — "disagree ⇒ X moves back". A decision with
-no stated consequence is a note, not a decision.>
+- 🎯 **Goal** — <what kicked this off>
+- 🔍 **Found** — <a constraint, existing convention, or conflict hit along the way>
+- 🔀 **Pivot** — <direction changed once new information came in, and why>
+- 💡 **Decided** — <a choice made in the moment with a real alternative>
+- 📌 **Deferred** — <something explicitly punted, and where it's tracked>
+- 🚀 **Impact** — <what this means now that it's done>
 
-## Proof
-<A table. Each row is a claim and the exact command or artifact that settles it.
-"Tests pass" is a claim; `bash tests/run.sh` → 99 passed is proof. Status column
-uses ✅/❌ paired with a word.>
+## Verification
 
-## Limits
-<What this change does NOT prove. The largest untested claim goes first. This
-section builds more trust than any other and is the one most often omitted.>
+<Bullets, ✅-prefixed, stating what was actually confirmed — completed facts,
+not homework assigned to the reviewer. Include the evidence inline ("99
+passed") rather than just a command to go run. If something is claimed but was
+NOT verified, say that plainly instead of omitting it — an unverified claim
+presented as proven is worse than admitting it wasn't checked.>
 
-## Rollout & Security
-<Conditional — renders only when the change is breaking, adds a migration,
-changes config/env/flags, or touches scripts, hooks, permissions, auth, or
-secret handling. Includes the rollback in one line.>
+- ✅ <claim> — <what confirmed it>
 
-<details><summary><b>Story</b></summary>
-<Chronological, oldest first — the order the work actually happened, matching
-§ 1.5's "history and body tell the same story." One bullet per beat that
-mattered: what prompted it, what got found along the way, where direction
-changed and why, what got decided in the moment, what got explicitly deferred.
-Each bullet opens with a glyph from § 1.6's beat vocabulary, paired with its
-word. Skip beats that didn't happen — this is a record of what occurred, not a
-checklist of phases to fill in. Collapsed because it is context, not decision
-material: the reviewer's questions are already answered above; this is for
-whoever wants to know how the answer was reached.>
-</details>
+🤖 Generated by Claude Code
 ```
 
 ## 1.3 Section rules
 
-- **Omit an empty section entirely. Never write "None" or "N/A."** A conditional section carries information by its presence; one that always renders trains the reader to skip it, including on the PR where it matters.
-- **`Start here`, `Proof` and `Limits` are mandatory.** The first two are how a reviewer spends their time; the third is how they calibrate trust.
-- **`Scrutinize`, `Decisions` and `Rollout & Security` are conditional.**
-- **Nothing is collapsed except `Story`.** Evidence and caveats behind a click undercut the trust they exist to build.
-- **Checkboxes are the reviewer's, never the author's.** `- [ ] Tested manually` written by the author is unverifiable self-attestation that rots. If a box tracks progress, it belongs to whoever is doing the reviewing.
+- **All three sections are mandatory: `Intent`, `Story`, `Verification`.** A heading with nothing under it is worse than no heading — it looks like the work was skipped.
+- **Intent is always first, Verification is always last.** A reader's first question is "what is this," their last is "how do I know it's true." Don't make them hunt.
+- **`Story` is not collapsed and not length-capped.** It is the point of the body. Compressing a real narrative into three bullets to hit a target length defeats the reason it exists.
+- **No engineering-review scaffolding beyond these three** — no separate `Scrutinize`/`Decisions`/`Proof`/`Limits`/`Rollout` sections, no header-line risk declaration, no per-item character bounds. If something needs calling out (a risky file, a real alternative considered, a breaking change), it goes in `Story` as a beat or in `Intent`'s breaking-change sentence — narrated, not tabulated.
+- **Checkboxes are the reviewer's, never the author's.** `- [ ] Tested manually` written by the author is unverifiable self-attestation that rots. `Verification`'s bullets are completed facts stated by the author (`✅ Tests pass — 99 passed`), which is a different thing from an open checkbox assigned to someone else.
 
-## 1.4 Bounds
+## 1.4 The beat vocabulary
 
-Description length is among the strongest predictors of review latency, and the relationship is the wrong way round: longer bodies correlate with **slower** reviews ([Zhang et al., *Pull request latency explained*, Empirical Software Engineering 2022](https://link.springer.com/article/10.1007/s10664-022-10143-4) — `description_length` ranks top-5 by sum of squares with a positive coefficient). Bounds are therefore part of the format, not advice:
-
-| Element | Bound |
-|---|---|
-| Header line | 1 line |
-| Summary | 3 sentences |
-| `Scrutinize` | 3 items |
-| `Decisions` | 3 items |
-| Whole body, uncollapsed | ~2,500 characters |
-
-A change that cannot be described inside these bounds is usually **too large to review**, not too complex to summarise — see § 1.5.
-
-## 1.5 Shape beats prose
-
-No body format rescues an undifferentiated diff. Reviewers find defects far less reliably as change size grows, and mixing mechanical edits with judgment in one commit forces the reviewer to separate them by hand ([Google Engineering Practices — Small CLs](https://google.github.io/eng-practices/review/developer/small-cls.html): *"100 lines is usually a reasonable size for a CL, and 1000 lines is usually too large"*, and *"it's usually best to do refactorings in a separate CL from feature changes"*).
-
-So, before writing the body:
-
-- **Separate mechanical from judgment**, at least by commit. A scripted rename and the decisions it forced belong in different commits even when they ship in one PR. A symmetric stat line (`218 insertions(+), 218 deletions(-)`) lets the reviewer verify "nothing added or removed, only substituted" from the commit list alone.
-- **Order commits as the work was actually done**, so the history and the body tell the same story.
-- **Prefer several small PRs** where the work genuinely separates.
-
-## 1.6 Emoji: mark state, never structure
-
-Section headings stay plain text — they are what the guard parses and what people grep for. A glyph on every heading is wallpaper: once everything is marked, nothing is. Reserve emoji for state a word conveys more slowly, at most once or twice per PR, and **always paired with a word** so terminal, screen-reader and plain-text rendering all degrade to the same meaning.
-
-| Glyph | Where | Why it earns its place |
-|---|---|---|
-| ✅ / ❌ | `Proof` status column | scanned, not read |
-| ⚠️ | the header line | only when breaking or mutating |
-| 🤖 | attribution footer | identity marker, once |
-
-Emoji are double-width in fixed-width rendering, so they misalign table columns in `gh pr view` and terminal review. Keep them out of table cells other than a dedicated status column.
-
-### 1.6.1 One bounded exception: `Story` beats
-
-The "once or twice" cap and the table-column warning above both govern the **reviewer-facing** body — headings, table cells, the header line, the parts the guard reads and a reviewer scans under time pressure. `Story` (§ 1.2) is none of those: it is collapsed, opt-in reading, and its content is a bulleted narrative, not a table, so the misalignment concern doesn't apply there. A fixed, closed vocabulary marking *what kind of beat* a bullet is earns the same exemption the ✅/❌ status column already has — a reader learns five glyphs once, the same way they learn `feat:`/`fix:` once, and every glyph is still paired with its word:
+`Story`'s bullets use a fixed, small vocabulary so a reader learns it once, the same way they learn `feat:`/`fix:` once. Every glyph is always paired with its word.
 
 | Glyph | Beat | Marks |
 |---|---|---|
@@ -132,56 +84,54 @@ The "once or twice" cap and the table-column warning above both govern the **rev
 | 🔀 | **Pivot** | direction changed once new information came in, and why |
 | 💡 | **Decided** | a choice made in the moment with a real alternative |
 | 📌 | **Deferred** | something explicitly punted, and where it's tracked |
+| 🚀 | **Impact** | what this means now that it's done — usually the closing beat |
 
-Do not add a sixth glyph without retiring one — the vocabulary earns its keep by staying small enough to hold in working memory, the same discipline that keeps the top-level table at three rows. Do not reuse these five glyphs outside `Story`; their meaning is scoped to that section so it never has to compete with the header-line or `Proof`-column meanings above.
+Do not add a glyph without retiring one — the vocabulary earns its keep by staying small enough to hold in working memory. Do not use these glyphs anywhere outside `Story`.
 
-## 1.7 What is derived, and what a human writes
-
-| Section | Source |
-|---|---|
-| Risk (`additive` / `mutating`) | `git diff --name-status`: any `R`/`D`, or `M` of a pre-existing file ⇒ mutating; only `A` ⇒ additive |
-| Breaking | version bump, or `!`/`BREAKING CHANGE:` per [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) |
-| `Start here` file groups | `git diff --name-only`, `git log` |
-| Everything else | human judgment |
-
-**Nothing derivable is typed by hand.** A retyped path list is a mirror of machine truth and drifts from it silently.
-
-## 1.8 The guard
+## 1.5 The guard
 
 `scripts/pr-body-guard.sh <body-file> [base-ref]` checks the body against the repository:
 
-- **Blocking** — the derived facts. Declared risk class disagrees with `git diff --name-status`; a breaking change with no version bump; a mandatory section missing; a `session_` URL present.
-- **Warning** — the human judgment. Bounds exceeded; a section present but empty; `None`/`N/A` written where the section should have been omitted.
+- **Blocking** — `Intent`/`Story`/`Verification` present and non-empty; no account-gated `session_` URL; a breaking claim carries a version bump in the diff.
+- **Warning** — a heading with nothing under it; an unfilled template placeholder left in.
 
-Blocking on derived facts is safe because they are not opinions. Warning on the human half is deliberate: a gate that fails a teammate's hand-written body on formatting is a gate that gets disabled. Inherits the no-override rule from `scripts/commit-guard.sh` — no skip flags.
+Blocking checks are facts, not opinions — a missing section or a dead link isn't a matter of taste. Warnings never fail the gate: a check that blocks a teammate's hand-written body on formatting is a check that gets disabled, taking the blocking checks down with it. Inherits the no-override rule from `scripts/commit-guard.sh` — no skip flags.
 
-## 1.9 No session link
+## 1.6 No session link
 
 A plain attribution footer is fine (`🤖 Generated by Claude Code`). Never append a `claude.ai/code/session_...` URL: it is account-gated, so it is a dead link for every reviewer but the person who ran the session, and it competes with the repository's own docs and history as the record of *why*. The guard blocks it.
+
+## 1.7 Shape beats prose
+
+No body format rescues an undifferentiated diff. Reviewers find defects far less reliably as change size grows, and mixing mechanical edits with judgment in one commit forces the reviewer to separate them by hand ([Google Engineering Practices — Small CLs](https://google.github.io/eng-practices/review/developer/small-cls.html): *"100 lines is usually a reasonable size for a CL, and 1000 lines is usually too large"*, and *"it's usually best to do refactorings in a separate CL from feature changes"*).
+
+So, before writing the body:
+
+- **Separate mechanical from judgment**, at least by commit. A scripted rename and the decisions it forced belong in different commits even when they ship in one PR. A symmetric stat line (`218 insertions(+), 218 deletions(-)`) lets the reviewer verify "nothing added or removed, only substituted" from the commit list alone.
+- **Order commits as the work was actually done**, so the history and `Story` tell the same story.
+- **Prefer several small PRs** where the work genuinely separates.
 
 ---
 
 # § 2 Sparkle-harnessed projects
 
-Everything in § 1 applies. Sparkle adds source artifacts, so beats that a plain git repository cannot fill become derivable.
+Everything in § 1 applies. Sparkle adds source artifacts, so one beat that a plain git repository cannot fill becomes derivable, and a few `Story` beats gain a link to their source document.
 
-## 2.1 Additional beats
+## 2.1 `Where it deviated`
 
-| Section | Added by Sparkle | Source |
-|---|---|---|
-| **`Where it deviated`** | **new section** — where the work departed from the approved plan, and why. Placed directly after `Start here`. | `tasks/<slug>.md` plan vs execution state; the auto-build deviation ledger |
-| `Scrutinize` | names the CODEOWNER for each item | `.github/CODEOWNERS` |
-| `Decisions` | links the decision document | `creative/<slug>-*.md` |
-| `Proof` | phase-gate verdicts, `commit-guard.sh` results, UAT report status | build execution state |
-| `Story` | links the roadmap feature | `roadmap/<feat-slug>.md` |
+Its own section, placed directly after `Intent` and before `Story`: where the work departed from the approved plan, and why. Source: `tasks/<slug>.md` plan vs execution state, or the auto-build deviation ledger.
 
-**`Where it deviated` is the highest-value beat Sparkle can add**, and it is mandatory once the artifacts exist — including when nothing deviated, which is stated explicitly rather than omitted. A reviewer's real question is never "what does this do" (the diff says that); it is *"where did this stop matching the plan, and did anyone notice?"* State it, or the reviewer has to reconstruct it from the diff.
+**This is the highest-value beat Sparkle can add**, and it is mandatory once the artifacts exist — including when nothing deviated, which is stated explicitly rather than omitted. A reviewer's real question is never "what does this do" (the diff says that); it is *"where did this stop matching the plan, and did anyone notice?"* State it, or the reviewer has to reconstruct it from the diff.
 
-**`Story` and `Where it deviated` are not the same beat, and don't merge them.** `Where it deviated` is one specific derived-or-reported fact — plan versus execution — placed where a reviewer looks for it first, directly after `Start here`. `Story` is the fuller, freeform narrative — why the work was undertaken, what was found, where it pivoted, what got decided and deferred along the way — collapsed because it's context a reviewer opts into, not a fact they need to calibrate trust.
+It is not the same beat as `Story`: `Where it deviated` is one specific fact placed where a reviewer looks for it first; `Story` is the fuller narrative. Until the provenance ledger lands (`ROADMAP.md` — workflow graph I), this beat is written by the agent and the guard can only check that it is present and non-empty. Once provenance exists it becomes derived, and a body claiming three phases where the task file records four is a blocking failure.
 
-Until the provenance ledger lands (`ROADMAP.md` — workflow graph I), this beat is written by the agent and the guard can only check that it is present and non-empty. Once provenance exists it becomes derived, and a body claiming three phases where the task file records four is a blocking failure.
+## 2.2 Beats that gain a link
 
-## 2.2 Title prefixes
+- A 💡 **Decided** beat that corresponds to a creative-phase decision links the decision document (`creative/<slug>-*.md`).
+- `Verification` bullets sourced from build execution state cite phase-gate verdicts, `commit-guard.sh` results, and UAT report status directly rather than re-describing them.
+- A closing line — `Related: roadmap/<feat-slug>.md` — names the roadmap feature or task slug, when one exists.
+
+## 2.3 Title prefixes
 
 | Category | Prefix | Opened by |
 |---|---|---|
@@ -195,13 +145,13 @@ Format: `<prefix> <slug or short description>`.
 
 **The prefix names the opening command.** A PR opened by hand — including on Sparkle's own repository — must not claim one; use a Conventional Commits prefix matching the lead commit (`refactor:`, `feat:`, `fix:`) instead.
 
-## 2.3 The rolling admin PR is the one exception to § 1.2
+## 2.4 The rolling admin PR is the one exception to § 1.2
 
-`chore/sparkle-admin`'s body is an append-only batch log of small, individually-minor admin operations. There is no single coherent intent to state, and forcing one would restate "batch of admin operations" every time. It keeps its existing shape: no Summary beat, no `Scrutinize`. If a specific entry is itself significant, say so inline in that entry.
+`chore/sparkle-admin`'s body is an append-only batch log of small, individually-minor admin operations. There is no single coherent intent to state, and forcing one would restate "batch of admin operations" every time. It keeps its existing shape: no `Intent`, no `Story`. If a specific entry is itself significant, say so inline in that entry.
 
 The body is **regenerated on every push** — the operation list is append-only, newest last, so the description always reflects the full pending change set. Never rewrite or reorder prior entries, matching the branch's append-only commit policy (`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Rolling).
 
-## 2.4 Labels
+## 2.5 Labels
 
 Every sparkle PR carries exactly one `sparkle:*` category label so teams can route review and filter the queue by label, not just title prefix.
 
@@ -234,7 +184,7 @@ ensure_label "sparkle:init"                   c5def5 "Sparkle: Memory Bank initi
 ensure_label "sparkle:migration"              d93f0b "Sparkle: structural migration"
 ```
 
-## 2.5 CODEOWNERS routing
+## 2.6 CODEOWNERS routing
 
 If `.github/CODEOWNERS` declares owners for `memory-bank/` paths, the provider auto-requests review from them — sparkle does not assign reviewers itself. `/sparkle:init` offers to write a starter entry:
 
@@ -243,4 +193,4 @@ If `.github/CODEOWNERS` declares owners for `memory-bank/` paths, the provider a
 memory-bank/ @your-team/sparkle-reviewers
 ```
 
-Where owners are declared, `Scrutinize` names the owner alongside each item so a multi-reviewer team knows who is being asked to look at what.
+Where owners are declared and a `Story` beat calls out a risky spot, name the owner alongside it so a multi-reviewer team knows who is being asked to look at what.
