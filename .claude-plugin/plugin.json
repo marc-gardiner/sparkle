@@ -1,6 +1,6 @@
 {
   "name": "sparkle",
-  "version": "3.3.0",
+  "version": "4.0.0",
   "description": "Agentic build workflow with structured task management, TDD enforcement, and progressive context loading",
   "author": {
     "name": "Marc Gardiner",
@@ -12,7 +12,7 @@
   "keywords": [
     "workflow",
     "tdd",
-    "memory-bank",
+    "memory",
     "task-management",
     "sub-agents",
     "complexity-routing",
