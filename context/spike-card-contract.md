@@ -83,7 +83,7 @@ A lane **never hard-fails the spike** — missing tools degrade to fallback or E
 
 ## Persistence
 
-Each lane writes its card to `memory-bank/research/<work_slug>-<lane>-card.md` and returns a
+Each lane writes its card to `.sparkle/research/<work_slug>-<lane>-card.md` and returns a
 distilled summary (status, sources_consulted, #TRAP candidates, fallback_used) to the orchestrator —
 not the full card (token efficiency; the orchestrator does not inline card bodies).
 

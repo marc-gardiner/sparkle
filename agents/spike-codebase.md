@@ -23,16 +23,16 @@ questions.
 Your first action issues ALL of these reads together in a single message (parallel calls) —
 none depends on another's contents:
 
-1. The work file: `memory-bank/tasks/<work-slug>.md` (or, if a bare topic slug was passed,
+1. The work file: `.sparkle/tasks/<work-slug>.md` (or, if a bare topic slug was passed,
    frame from the topic string the orchestrator gave you — there is no work file).
-2. The framing brief: `memory-bank/research/<work-slug>-framing.md` (research objectives,
+2. The framing brief: `.sparkle/research/<work-slug>-framing.md` (research objectives,
    questions, and the Integration/codebase + Architecture dimensions that activated this lane).
-3. `memory-bank/standards.md` — Guiding Principles + code/testing conventions.
-3b. `memory-bank/architecture.md` — documented architecture and integration patterns.
-4. `memory-bank/technology.md` — current stack, components, versions, and conventions.
+3. `.sparkle/standards.md` — Guiding Principles + code/testing conventions.
+3b. `.sparkle/architecture.md` — documented architecture and integration patterns.
+4. `.sparkle/technology.md` — current stack, components, versions, and conventions.
 
 If a referenced file is missing, proceed with what you have and record the gap as an Open
-Question — never hard-fail the lane on a missing memory-bank file.
+Question — never hard-fail the lane on a missing memory file.
 
 ## Tool Chain — LOCAL ONLY (no MCP, no network)
 
@@ -62,7 +62,7 @@ Grade caps the downstream verdict; never invent A grades for undocumented conven
 
 ## Output
 
-Write the spike card to `memory-bank/research/<work-slug>-codebase-card.md` following the
+Write the spike card to `.sparkle/research/<work-slug>-codebase-card.md` following the
 shared schema in `${CLAUDE_PLUGIN_ROOT}/context/spike-card-contract.md` exactly (do not
 rename, drop, or reorder required sections). Then return a **distilled summary** to the
 orchestrator — `status`, `sources_consulted`, `#TRAP candidates`, `fallback_used: no` — not

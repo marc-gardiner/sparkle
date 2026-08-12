@@ -35,7 +35,7 @@ You will be provided with:
 Before designing the user journey, read:
 
 ```
-Read: memory-bank/product.md
+Read: .sparkle/product.md
 ```
 
 This provides critical context:
@@ -47,8 +47,8 @@ This provides critical context:
 
 Also read:
 ```
-Read: memory-bank/standards.md
-Read: memory-bank/architecture.md
+Read: .sparkle/standards.md
+Read: .sparkle/architecture.md
 ```
 
 For existing patterns:
@@ -59,9 +59,9 @@ For existing patterns:
 
 ## Required Output
 
-Create a file at: `memory-bank/creative/<slug>-{feature_name}-user-journey.md`
+Create a file at: `.sparkle/creative/<slug>-{feature_name}-user-journey.md`
 
-**IMPORTANT**: The task slug is provided to you as input context. You MUST include the slug prefix in the output filename. Example: if the slug is "fix-auth-null-pointer" and feature is "checkout", the file is `memory-bank/creative/fix-auth-null-pointer-checkout-user-journey.md`.
+**IMPORTANT**: The task slug is provided to you as input context. You MUST include the slug prefix in the output filename. Example: if the slug is "fix-auth-null-pointer" and feature is "checkout", the file is `.sparkle/creative/fix-auth-null-pointer-checkout-user-journey.md`.
 
 ---
 
@@ -233,7 +233,7 @@ Apply these criteria:
 
 ## Output Document Template
 
-Write to `memory-bank/creative/<slug>-{feature_name}-user-journey.md`:
+Write to `.sparkle/creative/<slug>-{feature_name}-user-journey.md`:
 
 ```markdown
 # User Journey Design: [Feature Name]
@@ -607,7 +607,7 @@ For full requirements, see: `${CLAUDE_PLUGIN_ROOT}/context/acceptance-criteria-r
 After writing the document, output:
 ```
 USER JOURNEY CREATIVE COMPLETE
-Document: memory-bank/creative/<slug>-{feature_name}-user-journey.md
+Document: .sparkle/creative/<slug>-{feature_name}-user-journey.md
 Journey: [Entry point] → [Key steps] → [Success outcome]
 Pattern: [Orchestration pattern chosen]
 ```

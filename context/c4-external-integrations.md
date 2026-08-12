@@ -31,7 +31,7 @@ An external integration is **any data or control flow that crosses the system's 
 
 When building or refreshing the external-integration list, look in these places. Earlier sources take precedence on conflicts.
 
-### 1. `memory-bank/product.md` § Integration Points
+### 1. `.sparkle/product.md` § Integration Points
 
 This is **the canonical user-curated list**. It should already contain external integrations the team intentionally documents. Pull every entry verbatim — name, type, integration type, criticality, owner.
 
@@ -43,7 +43,7 @@ Schema (template-driven):
 
 Treat any product.md entry NOT detected elsewhere as authoritative — the user knows about it; the agents may not have evidence yet. Surface as `Source: product.md` in the C4 docs.
 
-### 2. `memory-bank/architecture.md` § Integration Patterns
+### 2. `.sparkle/architecture.md` § Integration Patterns
 
 Architectural-pattern descriptions of integrations:
 - **Type** (API, Event-driven, Batch)
@@ -53,7 +53,7 @@ Architectural-pattern descriptions of integrations:
 
 Cross-reference each entry against product.md. Add to the inventory if the pattern implies an external counterparty.
 
-### 3. `memory-bank/technology.md` § External Services + § API & Communication
+### 3. `.sparkle/technology.md` § External Services + § API & Communication
 
 `§ External Services` enumerates concrete service integrations with credential locations:
 - Service name
@@ -62,7 +62,7 @@ Cross-reference each entry against product.md. Add to the inventory if the patte
 
 `§ API & Communication` documents the system's exposed APIs (which become INBOUND integration boundaries for external callers — programmatic personas).
 
-### 4. Per-component docs (`memory-bank/c4/components/c4-component-<name>.md`) § Dependencies → External Systems
+### 4. Per-component docs (`.sparkle/c4/components/c4-component-<name>.md`) § Dependencies → External Systems
 
 Component-level evidence: code-level imports, env-var usage, package dependencies. Often the most concrete — points at exact code locations.
 

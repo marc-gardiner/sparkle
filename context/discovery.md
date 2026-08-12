@@ -27,14 +27,14 @@ Runs once at the start of a `/sparkle:*` invocation. The result is held in memor
    for `/sparkle:go cleanup` to prune. (`git fetch --prune` clears remote-tracking
    refs but never deletes local branches, so a merged+deleted branch lingers.)
 6. For each remaining (non-stale) in-flight branch:
-     git show <branch>:memory-bank/tasks/<slug>.md           (or roadmap path)
+     git show <branch>:.sparkle/tasks/<slug>.md           (or roadmap path)
 7. Build in-memory index: { slug → (branch, worktree?, phase, last-commit, owner) }
-8. Refresh memory-bank/.local/feature-index.json (advisory cache)
+8. Refresh .sparkle/.local/feature-index.json (advisory cache)
 ```
 
 Notes:
 
-- Step 8 only runs if `memory-bank/.local/` exists (created by `/sparkle:init`). Skip silently otherwise.
+- Step 8 only runs if `.sparkle/.local/` exists (created by `/sparkle:init`). Skip silently otherwise.
 - If `git fetch` fails (no network, no remote), continue with local + cached remote refs and prefix all subsequent output with `WARNING: cached refs only`.
 
 ---
@@ -45,12 +45,12 @@ Notes:
 |---|---|
 | Which tasks/features are in-flight? | `feature/*`, `chore/*`, `task/*` branches (local + remote) |
 | Where is feature `<slug>` checked out? | `git worktree list` |
-| What phase is feature `<slug>` at? | `git show feature/<slug>:memory-bank/tasks/<slug>.md` |
+| What phase is feature `<slug>` at? | `git show feature/<slug>:.sparkle/tasks/<slug>.md` |
 | What tasks are complete? | Core State on `metadata_branch`: `roadmap/<feat>` feature `status: completed` + the `archive/<slug>-archive.md` entry. (The live `tasks/<slug>.md` is Work-Specific and rides to `pr_target` with the code, so it is NOT a completion truth-source when `pr_target != metadata_branch`; the COMPLETE marker on it is advisory. When collapsed, the task file lands on `metadata_branch` too and either source agrees.) |
-| Roadmap | `metadata_branch:memory-bank/roadmap/*` |
-| Learned rules | `metadata_branch:memory-bank/agent-rules/_learned/*` |
+| Roadmap | `metadata_branch:.sparkle/roadmap/*` |
+| Learned rules | `metadata_branch:.sparkle/agent-rules/_learned/*` |
 
-`metadata_branch` comes from `memory-bank/sparkle-config.md`.
+`metadata_branch` comes from `.sparkle/sparkle-config.md`.
 
 ---
 
@@ -87,7 +87,7 @@ cacheable prefix stable across dispatches.
 Mutating commands may serve discovery from a short-TTL cache instead of paying a
 synchronous fetch every invocation.
 
-- Cache the discovery blob in `memory-bank/.local/feature-index.json` with
+- Cache the discovery blob in `.sparkle/.local/feature-index.json` with
   `generated_at`.
 - **Default:** if the cache is younger than the freshness window (TTL = 90s),
   use it without fetching; otherwise fetch and refresh.
@@ -113,8 +113,8 @@ For commands that resume work on an existing feature branch (`build`, `auto-buil
     keeps the feature current with the code line it will merge into.
     When collapsed, pr_target == metadata_branch.)
 2. If behind:
-     - If memory-bank/ has no conflicts: auto-rebase, log it, continue
-     - If memory-bank/ has conflicts: HALT with rebase instructions
+     - If .sparkle/ has no conflicts: auto-rebase, log it, continue
+     - If .sparkle/ has conflicts: HALT with rebase instructions
 3. Re-read task state from the feature branch tip (post-rebase)
 ```
 
@@ -127,8 +127,8 @@ Auto-rebase is local to the feature branch — it never writes to a protected br
 Discovery is how the following v2 invariants hold at every command boundary (spec §1):
 
 5. **No commits to protected branches.** Everything goes via PR to `pr_target` (routing: `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`).
-6. **No reading memory-bank files from local working trees.** All reads use `git show <branch>:...` — baseline/completed state from `metadata_branch`, in-flight state from the `feature/*`/`task/*` branch tip. (Exception: a file the command is itself about to write, inside the active feature-branch checkout it was routed to.)
-7. **No uncommitted memory-bank edits permitted at command start.** Check `git status --porcelain -- memory-bank/` in **the current worktree/checkout only**; non-empty → HALT: `Uncommitted memory-bank changes: <files>. Commit or stash before proceeding.` Do **not** HALT on other worktrees' dirty state — those are other people's in-flight branches, which invariant 6 reads via `git show` (their working tree never feeds the current command). At most, surface a one-line advisory (`note: feature/<slug> has uncommitted memory-bank edits in <worktree>`); since commands continuously rewrite their own task's Execution State, some worktree is almost always dirty, so a cross-worktree HALT would block every co-located dev and defeat the parallel-dev goal.
+6. **No reading memory files from local working trees.** All reads use `git show <branch>:...` — baseline/completed state from `metadata_branch`, in-flight state from the `feature/*`/`task/*` branch tip. (Exception: a file the command is itself about to write, inside the active feature-branch checkout it was routed to.)
+7. **No uncommitted memory edits permitted at command start.** Check `git status --porcelain -- .sparkle/` in **the current worktree/checkout only**; non-empty → HALT: `Uncommitted memory changes: <files>. Commit or stash before proceeding.` Do **not** HALT on other worktrees' dirty state — those are other people's in-flight branches, which invariant 6 reads via `git show` (their working tree never feeds the current command). At most, surface a one-line advisory (`note: feature/<slug> has uncommitted memory edits in <worktree>`); since commands continuously rewrite their own task's Execution State, some worktree is almost always dirty, so a cross-worktree HALT would block every co-located dev and defeat the parallel-dev goal.
 8. **Always fetch + discovery at every command boundary** for mutating commands; read-only commands background-fetch.
 
 ---
@@ -148,13 +148,13 @@ git log -1 --format='%ae|%an' <base_ref>..<branch>   # author email | author nam
 
 Using `git log -1 <branch>` (tip committer) misattributes: a branch freshly cut off its base ref with no dev commit yet reports the base-ref tip author — typically whoever squash-merged the last PR, not the feature's owner. Squash merges, `Co-Authored-By:` trailers, and rebases all skew the raw tip. The `<base_ref>..<branch>` range excludes shared history so the result is the first/only person who actually committed on this branch.
 
-**Resolve through the team roster when present.** If `memory-bank/sparkle-config.md` declares a `team:` map (git email → friendly first name — see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Team Roster), look up the author email (`%ae`) and display the friendly name; otherwise fall back to the raw author name (`%an`). This keeps every display (`status`, context line, `@you`) referring to real humans (`Sarah is mid-build`) instead of a skewed git handle. The roster self-populates as devs work, so an author may not be in it yet — the `%an` fallback covers that. If the range is empty (no branch-unique commit yet), fall back to the tip author with a `(no branch commits yet)` note.
+**Resolve through the team roster when present.** If `.sparkle/sparkle-config.md` declares a `team:` map (git email → friendly first name — see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Team Roster), look up the author email (`%ae`) and display the friendly name; otherwise fall back to the raw author name (`%an`). This keeps every display (`status`, context line, `@you`) referring to real humans (`Sarah is mid-build`) instead of a skewed git handle. The roster self-populates as devs work, so an author may not be in it yet — the `%an` fallback covers that. If the range is empty (no branch-unique commit yet), fall back to the tip author with a `(no branch commits yet)` note.
 
 ---
 
 ## Cache Format
 
-`memory-bank/.local/feature-index.json` — advisory cache only, **never a truth source**. Used by read-only commands for instant display while the background fetch runs.
+`.sparkle/.local/feature-index.json` — advisory cache only, **never a truth source**. Used by read-only commands for instant display while the background fetch runs.
 
 ```json
 {
@@ -172,4 +172,4 @@ Using `git log -1 <branch>` (tip committer) misattributes: a branch freshly cut 
 }
 ```
 
-`memory-bank/.local/` is gitignored — it never syncs between machines and may be deleted at any time without data loss.
+`.sparkle/.local/` is gitignored — it never syncs between machines and may be deleted at any time without data loss.

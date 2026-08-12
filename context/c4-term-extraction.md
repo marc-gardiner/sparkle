@@ -265,7 +265,7 @@ For each detected term:
 
 ## Cross-reference: product.md § Key Personas
 
-When extracting `role` category terms, cross-check against `memory-bank/product.md § Key Personas` if the file is accessible. For each persona slug, mark matching role strings with `is_canonical_persona=true`. This privileges product vocabulary in canonical selection at the aggregator level.
+When extracting `role` category terms, cross-check against `.sparkle/product.md § Key Personas` if the file is accessible. For each persona slug, mark matching role strings with `is_canonical_persona=true`. This privileges product vocabulary in canonical selection at the aggregator level.
 
 The orchestrator passes a list of persona slugs to the agent — the agent does NOT read product.md directly (locality rule).
 

@@ -14,7 +14,7 @@ Use the Task tool with `subagent_type: "Explore"` for each agent.
 **Agent R1: Tech Stack Refresh**
 ```
 Prompt: "Review and update the technology stack information. Compare current codebase against
-memory-bank/technology.md and identify:
+.sparkle/technology.md and identify:
 1. New dependencies or frameworks added
 2. Removed or deprecated technologies
 3. Version changes
@@ -28,7 +28,7 @@ Output ONLY the changes/additions needed, or 'NO CHANGES' if current."
 **Agent R2: Standards + Architecture Refresh**
 ```
 Prompt: "Review and update conventions and architecture patterns. Compare the current
-codebase against memory-bank/standards.md and memory-bank/architecture.md and identify:
+codebase against .sparkle/standards.md and .sparkle/architecture.md and identify:
 1. New architectural patterns introduced
 2. New components or services added
 3. Changed component relationships
@@ -57,7 +57,7 @@ or 'NO CHANGES' if current."
 **Agent R3: Product Brief Refresh**
 ```
 Prompt: "Review and update the product brief. Compare current codebase against
-memory-bank/product.md and identify:
+.sparkle/product.md and identify:
 1. New features or functionality added
 2. Changes to user personas or roles
 3. New market indicators or domain concepts

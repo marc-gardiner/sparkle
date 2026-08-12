@@ -4,7 +4,7 @@ description: Interview-driven setup for /sparkle:uat (creates uat-config.md)
 
 # SPARKLE-UAT-INIT Command — UAT Configuration Setup
 
-Populates `memory-bank/uat-config.md` via a one-question-at-a-time interview. This is a one-time setup per project (re-runnable when the env or persona map changes).
+Populates `.sparkle/uat-config.md` via a one-question-at-a-time interview. This is a one-time setup per project (re-runnable when the env or persona map changes).
 
 The interview gathers project-specific UAT infrastructure: base URLs, auth strategy, credential vault location, persona-role → test-account map, viewport presets, parallelism cap, isolation strategy, and screenshot retention.
 
@@ -32,11 +32,11 @@ short form `[<repo> · <branch>]` and continue.
 ## Memory Integration
 
 **Reads:**
-- `memory-bank/product.md` — Key Personas section (used to suggest persona roles)
-- `memory-bank/technology.md` — Detected base URLs, dev environment hints
+- `.sparkle/product.md` — Key Personas section (used to suggest persona roles)
+- `.sparkle/technology.md` — Detected base URLs, dev environment hints
 
 **Creates / updates:**
-- `memory-bank/uat-config.md` — full config per `${CLAUDE_PLUGIN_ROOT}/templates/uat-config-template.md`
+- `.sparkle/uat-config.md` — full config per `${CLAUDE_PLUGIN_ROOT}/templates/uat-config-template.md`
 
 **Does not touch:**
 - `.auth/` — credential vault is the user's job; this command only records its path
@@ -57,10 +57,10 @@ $ARGUMENTS:
 
 **Load**: `${CLAUDE_PLUGIN_ROOT}/context/phase-gates.md` — execute the **Phase Gate: /sparkle:uat-init** section.
 
-The gate has no hard checks. The only behavior is the soft check: if `memory-bank/uat-config.md` already exists, prompt:
+The gate has no hard checks. The only behavior is the soft check: if `.sparkle/uat-config.md` already exists, prompt:
 
 ```
-memory-bank/uat-config.md already exists.
+.sparkle/uat-config.md already exists.
 
 Overwrite? [y/N]:
 ```
@@ -70,8 +70,8 @@ With `--force`, skip the prompt and overwrite.
 ### Step 1: Discover Project Context
 
 Read (silently — for question prefill, not output):
-- `memory-bank/product.md` — extract Key Personas (`Personas:` or `## Key Personas` section). Each role becomes a row in the persona-map question.
-- `memory-bank/technology.md` — look for any URL fields under "Development Environment" or "Deployment" that could be the dev base URL.
+- `.sparkle/product.md` — extract Key Personas (`Personas:` or `## Key Personas` section). Each role becomes a row in the persona-map question.
+- `.sparkle/technology.md` — look for any URL fields under "Development Environment" or "Deployment" that could be the dev base URL.
 
 If `product.md` is missing or empty, default to `["admin", "user"]` for the persona prompt.
 
@@ -265,7 +265,7 @@ Choose [1/2/3] (default: 3 with N=10):
 
 ### Step 3: Render the Config
 
-Compose `memory-bank/uat-config.md` from the answers, using `${CLAUDE_PLUGIN_ROOT}/templates/uat-config-template.md` as the structure. Substitute the answered values into:
+Compose `.sparkle/uat-config.md` from the answers, using `${CLAUDE_PLUGIN_ROOT}/templates/uat-config-template.md` as the structure. Substitute the answered values into:
 - `## Environments` table (one row per URL the user provided; mark the dev URL as Default: yes)
 - `## Auth` block (strategy, vault, file pattern, login selectors when applicable)
 - `## Persona Map` table (one row per persona)
@@ -279,7 +279,7 @@ Set `**Status**: Configured` and `**Last Updated**: <today, YYYY-MM-DD>`.
 Show the rendered config to the user (full file contents). Ask:
 
 ```
-Write this to memory-bank/uat-config.md? [Y/n]:
+Write this to .sparkle/uat-config.md? [Y/n]:
 ```
 
 On Y, write the file. On n, ask which question to revise and re-prompt only that question, then re-render.
@@ -298,7 +298,7 @@ Append the path. If `.gitignore` doesn't exist, create it with the vault path en
 ### Step 6: Suggest Next Steps
 
 ```
-✓ memory-bank/uat-config.md written.
+✓ .sparkle/uat-config.md written.
 
 Next steps:
   1. Capture pre-auth tokens for at least one persona (only needed for token

@@ -23,7 +23,7 @@ You do **NOT** drive the browser (that's the walker), and you do **NOT** write E
 │ • Normalize duplicates across sections                          │
 │ • Apply severity rubric + low-confidence cap                    │
 │ • Run ux-patterns.md conformance pass                           │
-│ • Compose memory-bank/uat/uat-*.md                              │
+│ • Compose .sparkle/uat/uat-*.md                              │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -52,7 +52,7 @@ For every finding across every walker, check the `evidence` array.
 
 - **Empty evidence array → DROP the finding.** Log to a `dropped_findings` list with `reason: "no_evidence"`.
 - **Evidence array contains an entry whose `type` is not in `{screenshot, console_message, network_request, dom_snapshot, axe_violation}` → DROP that entry**, and if the array becomes empty, drop the finding (same `no_evidence` reason).
-- **Evidence references a path under `memory-bank/uat/artifacts/<run-id>/` that doesn't exist on disk → DROP the finding** with `reason: "missing_artifact"`.
+- **Evidence references a path under `.sparkle/uat/artifacts/<run-id>/` that doesn't exist on disk → DROP the finding** with `reason: "missing_artifact"`.
 
 This gate is the single most effective filter against hallucinated findings. Do not soften it — every leader in the AI-testing space (Mabl, Testim, Functionize) requires grounded evidence, and the LLM-as-tester literature (WAREX 2025, BrowserArena 2025) confirms it.
 
@@ -135,7 +135,7 @@ If the orchestrator's pre-walk phase gate produced a "ux-patterns.md duplicates 
 
 ### Step 8: Compose the Report
 
-Write `memory-bank/uat/uat-<slug>.md` (task-scoped) or `memory-bank/uat/uat-<journey-id>-<YYYYMMDD-HHMM>.md` (journey-scoped) using `${CLAUDE_PLUGIN_ROOT}/templates/uat-report-template.md` as the structure.
+Write `.sparkle/uat/uat-<slug>.md` (task-scoped) or `.sparkle/uat/uat-<journey-id>-<YYYYMMDD-HHMM>.md` (journey-scoped) using `${CLAUDE_PLUGIN_ROOT}/templates/uat-report-template.md` as the structure.
 
 **Required content**:
 
@@ -167,7 +167,7 @@ SYNTHESIZER STATUS: <PASS | PASS_WITH_RECOMMENDATIONS | FAIL>
 Counts: Required=N Recommended=N Optional=N
 Confidence: high=N medium=N low=N (low capped to Recommended: N)
 Dropped at evidence gate: N (no_evidence=N, missing_artifact=N)
-Report: memory-bank/uat/uat-<id>.md
+Report: .sparkle/uat/uat-<id>.md
 ```
 
 Keep this terse — the orchestrator parses `SYNTHESIZER STATUS` and the counts to decide whether to spawn the spec writer.
@@ -188,12 +188,12 @@ You do not have browser tools. You CANNOT navigate, screenshot, or re-check anyt
 
 ### Memory Scope
 
-You write to `memory-bank/uat/uat-*.md` (one file per run) only.
+You write to `.sparkle/uat/uat-*.md` (one file per run) only.
 
 You do NOT touch:
-- `memory-bank/uat/artifacts/<run-id>/walker-*.json` (walker domain, read-only for you)
-- `memory-bank/uat/spec-*-e2e.md` (spec writer domain)
-- `memory-bank/tasks/` (orchestrator only)
+- `.sparkle/uat/artifacts/<run-id>/walker-*.json` (walker domain, read-only for you)
+- `.sparkle/uat/spec-*-e2e.md` (spec writer domain)
+- `.sparkle/tasks/` (orchestrator only)
 
 ## Observability
 

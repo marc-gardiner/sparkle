@@ -4,7 +4,7 @@ description: Scaffold ux-patterns.md (v1.8 stub — template + optional single-s
 
 # SPARKLE-UX-INGEST Command — UX Patterns Scaffolding (v1.8 stub)
 
-Scaffolds `memory-bank/ux-patterns.md` so `/sparkle:uat`'s UX-conformance pass has something to check against.
+Scaffolds `.sparkle/ux-patterns.md` so `/sparkle:uat`'s UX-conformance pass has something to check against.
 
 > **v1.8 ships a STUB**. This stub does ONE thing: scaffold the template (always) and optionally drive a single-source live-walk to draft the Dialogs / Drawer / Tabs / Forms / Empty-States / Toasts / Loading sections.
 >
@@ -30,15 +30,15 @@ short form `[<repo> · <branch>]` and continue.
 
 **Reads:**
 - `${CLAUDE_PLUGIN_ROOT}/templates/ux-patterns-template.md` — base scaffold
-- `memory-bank/uat-config.md` — for persona credentials when `--live-walk` is used
-- `memory-bank/technology.md`, `standards.md`, `product.md` — for cross-file consistency guardrail (the agent emits *reference* lines, not copies)
+- `.sparkle/uat-config.md` — for persona credentials when `--live-walk` is used
+- `.sparkle/technology.md`, `standards.md`, `product.md` — for cross-file consistency guardrail (the agent emits *reference* lines, not copies)
 
 **Creates / overwrites (with `--force`):**
-- `memory-bank/ux-patterns.md`
+- `.sparkle/ux-patterns.md`
 
 **Does not touch:**
 - `technology.md`, `standards.md`, `product.md` — these ARE the canonical sources for content this file references
-- `memory-bank/uat/` — UAT's domain
+- `.sparkle/uat/` — UAT's domain
 
 ## Workflow
 
@@ -63,20 +63,20 @@ If both `--scaffold` and `--live-walk` are given, STOP with usage error.
 
 The gate covers:
 
-1. **Mode-specific input** — `--live-walk` requires a URL AND `memory-bank/uat-config.md` (for persona credential resolution); STOPs if missing.
-2. **Existing file protection** — if `memory-bank/ux-patterns.md` exists AND `--force` is not set, STOPs with options.
+1. **Mode-specific input** — `--live-walk` requires a URL AND `.sparkle/uat-config.md` (for persona credential resolution); STOPs if missing.
+2. **Existing file protection** — if `.sparkle/ux-patterns.md` exists AND `--force` is not set, STOPs with options.
 3. (v1.9 only) At least one source flag from the v1.9 set.
 
 ### Step 1: Scaffold Mode (`--scaffold`, default)
 
-Read `${CLAUDE_PLUGIN_ROOT}/templates/ux-patterns-template.md` and copy verbatim to `memory-bank/ux-patterns.md`. Replace the date placeholder with today's date and set `**Source(s)**: hand-written`.
+Read `${CLAUDE_PLUGIN_ROOT}/templates/ux-patterns-template.md` and copy verbatim to `.sparkle/ux-patterns.md`. Replace the date placeholder with today's date and set `**Source(s)**: hand-written`.
 
 The template's leading comment block — the **CROSS-FILE CONSISTENCY GUARDRAIL** — is preserved. Hand authors see the canonical-source map immediately.
 
 Display:
 
 ```
-✓ memory-bank/ux-patterns.md scaffolded.
+✓ .sparkle/ux-patterns.md scaffolded.
 
 This is a TEMPLATE. Edit by hand to capture your team's UX patterns.
 
@@ -92,7 +92,7 @@ The /sparkle:uat synthesizer follows references and applies the resolved
 content as the rule. Missing references become Recommended findings.
 
 Next:
-  - Edit memory-bank/ux-patterns.md by hand, OR
+  - Edit .sparkle/ux-patterns.md by hand, OR
   - Re-run with --live-walk <base-url> to draft from observations of the
     deployed app.
 
@@ -134,7 +134,7 @@ Use the **Task tool** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subage
   3. Resolved persona role + test account email + auth reference
   4. `uat-config.md` content (auth strategy, login selectors, default timeout)
   5. **Full content of** `technology.md`, `standards.md`, `product.md` — for guardrail enforcement (the agent reads these and emits reference lines instead of copying)
-  6. Output path: `memory-bank/ux-patterns.md`
+  6. Output path: `.sparkle/ux-patterns.md`
   7. Template path: `${CLAUDE_PLUGIN_ROOT}/templates/ux-patterns-template.md`
 
 The dispatch returns synchronously — verify the file exists.
@@ -142,7 +142,7 @@ The dispatch returns synchronously — verify the file exists.
 #### Step 2c: Display Hand-Review Note
 
 ```
-✓ memory-bank/ux-patterns.md drafted from live walk.
+✓ .sparkle/ux-patterns.md drafted from live walk.
 
 This is a DRAFT. Review by hand before relying on it for /sparkle:uat
 UX-conformance findings.
@@ -153,7 +153,7 @@ Sections left as TODO: <N>
 Cross-file references emitted: <N>
 
 Next:
-  - Open memory-bank/ux-patterns.md and review every section
+  - Open .sparkle/ux-patterns.md and review every section
   - Convert any remaining TODO placeholders to real rules
   - Verify cross-file references resolve to actual sections in
     technology.md / standards.md / product.md
@@ -198,7 +198,7 @@ The following are deferred to v1.9 (see `docs/sparkle-uat-spec.md` §18 roadmap 
 - **Merge precedence** — design-doc > Figma > Storybook > live walk
 - **User-interview loop** — disambiguating conflicts and ambiguities; resumable interview state
 - **Conflict blocks** — auto-emitted `## Conflicts Requiring Resolution` entries
-- **Drift detection** — `memory-bank/ux-patterns-drift.md` with freshness scoring and orphan-rule flagging
+- **Drift detection** — `.sparkle/ux-patterns-drift.md` with freshness scoring and orphan-rule flagging
 - **Provenance per rule** — `{source, source_hash, captured_at, confidence}` block per rule
 - **`/sparkle:archive` integration** — staleness check on UI-touching change sets
 

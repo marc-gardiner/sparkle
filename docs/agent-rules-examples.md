@@ -1,11 +1,11 @@
 # Agent Rules Examples
 
-This document provides example rule files for common use cases. `base-standards.md` below is scaffolded automatically by `/sparkle:init` (from `templates/base-standards-template.md`) — edit the copy already sitting in your project rather than re-copying this one. The rest are copy-and-adapt starting points for your project's `memory-bank/agent-rules/` directory.
+This document provides example rule files for common use cases. `base-standards.md` below is scaffolded automatically by `/sparkle:init` (from `templates/base-standards-template.md`) — edit the copy already sitting in your project rather than re-copying this one. The rest are copy-and-adapt starting points for your project's `.sparkle/agent-rules/` directory.
 
 ## Directory Setup
 
 ```
-memory-bank/
+.sparkle/
 └── agent-rules/
     ├── base-standards.md      # Base coding standards — scaffolded by /sparkle:init
     ├── typescript.md          # TypeScript-specific rules
@@ -21,7 +21,7 @@ After adding rules, run `/sparkle-rules-index` to generate the index.
 
 ## Example: Base Standards (High Priority)
 
-**File:** `memory-bank/agent-rules/base-standards.md`
+**File:** `.sparkle/agent-rules/base-standards.md`
 
 ```markdown
 ---
@@ -106,7 +106,7 @@ removes the need for the comment entirely.
 
 ## Example: TypeScript Rules
 
-**File:** `memory-bank/agent-rules/typescript.md`
+**File:** `.sparkle/agent-rules/typescript.md`
 
 ```markdown
 ---
@@ -163,7 +163,7 @@ Separate each group with a blank line.
 
 ## Example: Python Rules
 
-**File:** `memory-bank/agent-rules/python.md`
+**File:** `.sparkle/agent-rules/python.md`
 
 ```markdown
 ---
@@ -224,7 +224,7 @@ Use absolute imports for application code.
 
 ## Example: Testing Rules
 
-**File:** `memory-bank/agent-rules/testing.md`
+**File:** `.sparkle/agent-rules/testing.md`
 
 ````markdown
 ---
@@ -290,7 +290,7 @@ tests/
 
 ## Example: API Design Rules
 
-**File:** `memory-bank/agent-rules/api-design.md`
+**File:** `.sparkle/agent-rules/api-design.md`
 
 ````markdown
 ---
@@ -365,7 +365,7 @@ All responses use this envelope:
 
 ## Example: Module-Specific Rules
 
-**File:** `memory-bank/agent-rules/auth-module.md`
+**File:** `.sparkle/agent-rules/auth-module.md`
 
 ```markdown
 ---

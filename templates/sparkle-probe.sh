@@ -41,10 +41,10 @@ META="${1:-$defbranch}"
 [ -z "$META" ] && META="main"
 echo "assumed_metadata_branch: $META"
 
-# ---- Clean-tree gate (invariant 7): uncommitted memory-bank edits in THIS worktree ----
+# ---- Clean-tree gate (invariant 7): uncommitted memory edits in THIS worktree ----
 echo "=== STATUS ==="
-echo "porcelain_memory_bank:"
-q git status --porcelain -- memory-bank/ | sed 's/^/  /'
+echo "porcelain_memory:"
+q git status --porcelain -- .sparkle/ | sed 's/^/  /'
 echo "porcelain_all_count: $(q git status --porcelain | wc -l | tr -d ' ')"
 
 # ---- Synchronous fetch (mutating command policy) ----
@@ -69,11 +69,11 @@ q git worktree list --porcelain | sed 's/^/  /'
 
 # ---- Memory bank presence / structure version ----
 echo "=== MB ==="
-[ -d memory-bank ] && echo "memory_bank_exists: true" || echo "memory_bank_exists: false"
+[ -d memory ] && echo "memory_exists: true" || echo "memory_exists: false"
 [ -f CLAUDE.md ] && echo "claude_md_exists: true" || echo "claude_md_exists: false"
-[ -f memory-bank/sparkle-config.md ] && echo "project_config_present: true" || echo "project_config_present: false"
+[ -f .sparkle/sparkle-config.md ] && echo "project_config_present: true" || echo "project_config_present: false"
 [ -f .github/CODEOWNERS ] && echo "codeowners_present: true" || echo "codeowners_present: false"
-[ -f memory-bank/c4/c4-glossary.md ] && echo "c4_glossary_present: true" || echo "c4_glossary_present: false"
+[ -f .sparkle/c4/c4-glossary.md ] && echo "c4_glossary_present: true" || echo "c4_glossary_present: false"
 
 # ---- Codebase maturity (greenfield vs brownfield classification) ----
 echo "=== MATURITY ==="

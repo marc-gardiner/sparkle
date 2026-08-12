@@ -10,7 +10,7 @@
 **Artifact slug**: `<artifact-slug>`
 **Probe ID**: `DRP-00N`
 **Ambiguity dimension**: `<existing-solutions | architecture | data/evaluation | …>`
-**Paste-back file**: `memory-bank/research/<work-slug>-<artifact-slug>-DRP-00N-pasteback.md`
+**Paste-back file**: `.sparkle/research/<work-slug>-<artifact-slug>-DRP-00N-pasteback.md`
 
 ---
 
@@ -58,6 +58,6 @@ Produce a structured report with:
 
 ---
 
-**After Deep Research completes:** open `memory-bank/research/<work-slug>-<artifact-slug>-DRP-00N-pasteback.md`,
+**After Deep Research completes:** open `.sparkle/research/<work-slug>-<artifact-slug>-DRP-00N-pasteback.md`,
 paste the full report under `## Raw Deep Research Output`, set `Status: COMPLETE`, then reply `proceed` in
 Claude Code so the orchestrator normalizes the pasteback into a staging spike card.

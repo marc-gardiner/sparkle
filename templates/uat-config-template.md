@@ -2,7 +2,7 @@
 
 This file is created and maintained by `/sparkle:uat-init`. It carries project-specific UAT infrastructure (base URLs, persona credentials, auth strategy, viewport presets, isolation strategy).
 
-**Companion file**: `memory-bank/sparkle-config.md` `## UAT` section carries project-wide *ergonomic* defaults (default sections, artifact git policy). Keep secrets/infra here; keep ergonomics there.
+**Companion file**: `.sparkle/sparkle-config.md` `## UAT` section carries project-wide *ergonomic* defaults (default sections, artifact git policy). Keep secrets/infra here; keep ergonomics there.
 
 ---
 

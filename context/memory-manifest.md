@@ -70,12 +70,12 @@ A row with a `Sections` value moves only the named sections; a row whose `Sectio
 
 ## Drift Classification Rule (general — do not special-case individual files)
 
-Build the canonical name set from the tables above. For every path tracked under `memory-bank/` (enumerate with `git ls-files -- memory-bank/`, **not** a working-tree glob — git is case-sensitive and on a case-insensitive filesystem the working tree can hide one side of a collision):
+Build the canonical name set from the tables above. For every path tracked under `.sparkle/` (enumerate with `git ls-files -- .sparkle/`, **not** a working-tree glob — git is case-sensitive and on a case-insensitive filesystem the working tree can hide one side of a collision):
 
 1. **Exact canonical match** → OK.
 2. **Case-fold collision** — two tracked paths whose names are equal under Unicode case-folding but differ byte-for-byte (e.g. `product.md` + `Product.md`) → **COLLISION**.
 3. **Mis-cased variant** — a single path that case-folds to a canonical name but is not byte-equal to it (e.g. `Standards.md` → `standards.md`, `Technology.md` → `technology.md`) → **VARIANT**.
-4. **Misplaced** — a file whose basename is canonical but whose directory is wrong (e.g. `memory-bank/tasks/product.md`) → **MISPLACED**.
+4. **Misplaced** — a file whose basename is canonical but whose directory is wrong (e.g. `.sparkle/tasks/product.md`) → **MISPLACED**.
 5. **Missing required** — a `Required: yes` file or canonical directory (sans `.gitkeep`) absent → **MISSING**.
 6. **Merged-away name** present → **MERGED** (normalize merges content into the new home, then removes the old file — see table above).
 7. **Unknown** — none of the above and not a known per-entity/optional file → **STRAY** (advisory only; never auto-deleted).

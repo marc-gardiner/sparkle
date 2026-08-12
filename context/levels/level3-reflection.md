@@ -74,7 +74,7 @@ Perform a thorough evaluation of the Claude Code ecosystem components used durin
 
 ## Reflection Template
 
-Create `memory-bank/reflection/<slug>-reflection.md` (in the active feature-branch checkout; commit to that branch):
+Create `.sparkle/reflection/<slug>-reflection.md` (in the active feature-branch checkout; commit to that branch):
 
 ```markdown
 # Reflection: [Feature Name]
@@ -185,8 +185,8 @@ Level 3
 1. [Suggestion]: [Rationale and expected benefit]
 
 ## References
-- Plan: memory-bank/tasks/<slug>.md (feature branch tip)
-- Creative: memory-bank/creative/<slug>-[feature].md
+- Plan: .sparkle/tasks/<slug>.md (feature branch tip)
+- Creative: .sparkle/creative/<slug>-[feature].md
 - Timeline: `git log` on the feature branch
 ```
 

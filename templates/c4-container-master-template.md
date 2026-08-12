@@ -47,7 +47,7 @@
 
 <!--
   Link-rendering rule for the IaC Resource column (master index lives at
-  memory-bank/c4/c4-container.md, two dirs below repo root):
+  .sparkle/c4/c4-container.md, two dirs below repo root):
     - IaC file:line: [`<path>:<line>`](../../<path>#L<line>)
     - IaC file:     [`<path>`](../../<path>)
   The resource_id (e.g., `aws_ecs_service.web`) stays in inline code; the
@@ -103,4 +103,4 @@
 - **System Context**: [`c4-context.md`](./c4-context.md) — non-technical view, personas, externals
 - **Container Relationships Diagram**: [`c4-container-relationships.md`](./c4-container-relationships.md) — system-wide topology + cross-container communication
 - **Components Index**: [`c4-component.md`](./c4-component.md) — what's deployed inside each container
-- **Tech Stack**: `memory-bank/technology.md` (canonical source for tech versions)
+- **Tech Stack**: `.sparkle/technology.md` (canonical source for tech versions)

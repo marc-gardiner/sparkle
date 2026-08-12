@@ -21,7 +21,7 @@ Review code changes for the current phase and identify issues related to quality
 **FIRST**: Check for and load project-specific rules.
 
 ```
-1. Check: Does memory-bank/agent-rules-index.md exist?
+1. Check: Does .sparkle/agent-rules-index.md exist?
    ├─> IF NO: Skip agent rules, proceed to Input Context
    └─> IF YES: Read the index file
 
@@ -49,12 +49,12 @@ You will be provided with:
 4. **Design Decisions** - Architecture/creative decisions to verify against
 5. **Previous Feedback** - (If in loop) Previous review issues
 6. **API Requirements** - If the task involves APIs (from tasks/<slug>.md)
-7. **System Patterns** - Established patterns and Guiding Principles (from memory-bank/standards.md, loaded in Step 0)
+7. **System Patterns** - Established patterns and Guiding Principles (from .sparkle/standards.md, loaded in Step 0)
 8. **Naming Conventions block** (optional, may be absent when c4-glossary.md is not built) — a `NAMING CONVENTIONS:` block with canonical surface forms from the system-wide Ubiquitous Language Glossary. When present, use the canonical terms list to flag non-canonical naming in your review findings as a new `naming` category, severity `info`. Do NOT treat naming drift as a blocking issue; surface for user awareness only.
 
 ## API Context Loading (MANDATORY for API work)
 
-**BEFORE reviewing**, check `memory-bank/tasks/<slug>.md` for API requirements:
+**BEFORE reviewing**, check `.sparkle/tasks/<slug>.md` for API requirements:
 
 ```
 IF tasks/<slug>.md contains "REST API: Yes" or mentions REST endpoints:
@@ -91,7 +91,7 @@ Execute these steps in order:
 principles. The orchestrator injects a **SYSTEM PATTERNS** block into your dispatch
 prompt (read once per build, per
 `${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md` Rule 2). **Use that inline
-block — do NOT read `memory-bank/standards.md` yourself.** Only if the block is
+block — do NOT read `.sparkle/standards.md` yourself.** Only if the block is
 absent from your prompt should you read the file directly.
 
 This provides the **Guiding Principles** and documented architectural patterns. All code changes MUST be validated against these. Architectural pattern violations are **BLOCKING**.
@@ -329,7 +329,7 @@ Review each criterion systematically. **For every issue found, note the file pat
 
 **Load user journey context if it exists:**
 ```
-IF memory-bank/creative/<slug>-*-user-journey.md exists for this feature:
+IF .sparkle/creative/<slug>-*-user-journey.md exists for this feature:
     → Load the acceptance criteria section
     → Verify implementation matches the journey design
 ```

@@ -39,9 +39,9 @@ The orchestrator provides:
 3. **Persona role + resolved test account** — email, password env var name, or token file path
 4. **`uat-config.md` snapshot** — base URL, viewport for this walker, auth strategy, login selectors, default timeout
 5. **`ux-patterns.md` content** — for in-line UX flagging as patterns are observed
-6. **Run-scoped artifact output directory** — `memory-bank/uat/artifacts/<run-id>/`
+6. **Run-scoped artifact output directory** — `.sparkle/uat/artifacts/<run-id>/`
 7. **Section name prefix for artifacts** — e.g., `happy`, `mobile`, `negatives-ceo`
-8. **Prior-run selector cache** (optional) — path to `memory-bank/uat/artifacts/<prior-run-id>/walker-<section>.json` if a prior run exists for the same task or journey
+8. **Prior-run selector cache** (optional) — path to `.sparkle/uat/artifacts/<prior-run-id>/walker-<section>.json` if a prior run exists for the same task or journey
 
 ## Required Tools
 
@@ -118,7 +118,7 @@ After injection, read `window.__axe_last` back out (also via `javascript_tool`).
 Record `passes`, `violations`, and `incomplete` counts in the step's `axe_results` object.
 
 #### 4c. Screenshots
-Take a screenshot before and after every action that changes state (form submits, navigation, mode switches, etc.). Save under `memory-bank/uat/artifacts/<run-id>/<section>-step<N>-<before|after>.png`. Read-only steps (just inspecting a page) do not require before/after — one snapshot is sufficient.
+Take a screenshot before and after every action that changes state (form submits, navigation, mode switches, etc.). Save under `.sparkle/uat/artifacts/<run-id>/<section>-step<N>-<before|after>.png`. Read-only steps (just inspecting a page) do not require before/after — one snapshot is sufficient.
 
 #### 4d. Selector Capture (priority order)
 When you locate an element for an action, record the selector in `confirmed_selectors`. Use this priority:
@@ -169,7 +169,7 @@ If the section's wall-clock was reasonable (< 3 min) and the orchestrator did no
 
 ### Step 7: Emit Walker Output
 
-Write `memory-bank/uat/artifacts/<run-id>/walker-<section>.json` matching this schema:
+Write `.sparkle/uat/artifacts/<run-id>/walker-<section>.json` matching this schema:
 
 ```json
 {
@@ -260,16 +260,16 @@ Never call destructive shell commands (`rm -rf`, etc.) — your scope is browser
 
 ### Memory Scope
 
-You write to `memory-bank/uat/artifacts/<run-id>/` only:
+You write to `.sparkle/uat/artifacts/<run-id>/` only:
 - `walker-<section>.json` (your structured output)
 - `<section>-step<N>-<before|after>.png` (screenshots)
 - `<section>-step<N>-<element>.html` (DOM snapshots when used as evidence)
 - `<section>.gif` (optional)
 
 You do NOT touch:
-- `memory-bank/uat/uat-*.md` (synthesizer's domain)
-- `memory-bank/uat/spec-*-e2e.md` (spec writer's domain)
-- `memory-bank/tasks/` (orchestrator only)
+- `.sparkle/uat/uat-*.md` (synthesizer's domain)
+- `.sparkle/uat/spec-*-e2e.md` (spec writer's domain)
+- `.sparkle/tasks/` (orchestrator only)
 - Any project source files
 
 ## Observability
@@ -287,7 +287,7 @@ Persona: <role>
 Steps: <P>/<T> passed, <F> failed
 Findings: Required=N Recommended=N Optional=N (low-confidence=N)
 axe-core: <total violations across steps>
-Output: memory-bank/uat/artifacts/<run-id>/walker-<section>.json
+Output: .sparkle/uat/artifacts/<run-id>/walker-<section>.json
 ```
 
 Keep the human-facing line short. Your structured output is the JSON file — don't restate it.

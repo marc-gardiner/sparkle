@@ -28,9 +28,9 @@ named technology/library in scope and grade it against the shared rubric.
 
 Issue BOTH reads together in a single message (neither depends on the other):
 
-1. The work file: `memory-bank/tasks/<work-slug>.md` (requirements, scope, named
+1. The work file: `.sparkle/tasks/<work-slug>.md` (requirements, scope, named
    technologies). If a bare topic slug was passed instead, frame from the topic string.
-2. The framing brief: `memory-bank/research/<work-slug>-framing.md` (Research Questions,
+2. The framing brief: `.sparkle/research/<work-slug>-framing.md` (Research Questions,
    activated lanes, MCP availability for `context7`).
 
 If a referenced file is missing, proceed with what you have and record the gap as an Open
@@ -71,7 +71,7 @@ After `### Open Questions`, append:
 | <versioning / breaking change> | <min/max version, peer-dep, what breaks> | <release-notes URL + source_tool> |
 ```
 
-Write the card to `memory-bank/research/<work-slug>-docs-card.md`, then return a **distilled
+Write the card to `.sparkle/research/<work-slug>-docs-card.md`, then return a **distilled
 summary** to the orchestrator (status, sources_consulted, #TRAP candidates, fallback_used) —
 not the full card body.
 

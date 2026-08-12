@@ -38,7 +38,7 @@ Review enhancement with lessons learned.
 
 ## Reflection Template
 
-Create `memory-bank/reflection/<slug>-reflection.md` (in the active feature-branch checkout; commit to that branch):
+Create `.sparkle/reflection/<slug>-reflection.md` (in the active feature-branch checkout; commit to that branch):
 
 ```markdown
 # Reflection: [Task Name]
@@ -79,7 +79,7 @@ Create `memory-bank/reflection/<slug>-reflection.md` (in the active feature-bran
 
 ## Update the Task File
 
-Mark reflection complete in `memory-bank/tasks/<slug>.md` (on the feature branch) and reference the reflection document.
+Mark reflection complete in `.sparkle/tasks/<slug>.md` (on the feature branch) and reference the reflection document.
 
 ## Checkpoint
 

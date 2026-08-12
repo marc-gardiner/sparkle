@@ -39,7 +39,7 @@ brainstorming skill for the Sparkle.
 
 ## HARD GATE
 
-Do NOT create a branch, write any memory-bank file, or commit anything until the
+Do NOT create a branch, write any memory file, or commit anything until the
 user has explicitly approved the full design. This applies to every idea
 regardless of perceived simplicity. The design may be short, but it must be
 presented and approved first. When approved, return control to the command's

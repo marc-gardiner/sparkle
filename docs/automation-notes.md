@@ -32,6 +32,6 @@ The Claude Code TUI renders AI-suggested *next-prompt ghost text* inside the inp
 
 ## 3. PR CLI must be authenticated, or sparkle halts
 
-Every memory-bank write reaches a protected branch via PR. If the PR CLI (`gh` / `glab` / `bb`) is missing or unauthenticated, sparkle **halts before PR creation** with the branch pushed and the URL printed — it never silently falls back to a direct commit. In CI, authenticate the CLI up front (e.g. `gh auth status` should pass) or expect every mutating command to stop at the PR step.
+Every memory write reaches a protected branch via PR. If the PR CLI (`gh` / `glab` / `bb`) is missing or unauthenticated, sparkle **halts before PR creation** with the branch pushed and the URL printed — it never silently falls back to a direct commit. In CI, authenticate the CLI up front (e.g. `gh auth status` should pass) or expect every mutating command to stop at the PR step.
 
 Run `/sparkle:doctor` to verify the environment (PR CLI auth = C4, `sparkle:*` labels = C9, CODEOWNERS = C3) before a scripted run. `/sparkle:doctor --normalize` provisions the label set and CODEOWNERS idempotently.

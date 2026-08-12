@@ -10,7 +10,7 @@ Level 2 balances PROCESS with EFFICIENCY. Follow the structure but avoid unneces
 
 ## Phase 1: Review Plan
 
-1. Read implementation plan from `memory-bank/tasks/<slug>.md` (in the active feature-branch checkout — it carries the plan committed by /sparkle:plan)
+1. Read implementation plan from `.sparkle/tasks/<slug>.md` (in the active feature-branch checkout — it carries the plan committed by /sparkle:plan)
 2. Review subtask breakdown
 3. Understand dependencies
 
@@ -32,7 +32,7 @@ For each subtask:
    - Edge cases
    - Error handling
 3. Run tests and ensure passing
-4. Update status in `memory-bank/tasks/<slug>.md`
+4. Update status in `.sparkle/tasks/<slug>.md`
 
 **Subtask Loop:**
 ```
@@ -62,7 +62,7 @@ For each subtask:
 
 ## Phase 4: Documentation
 
-1. Update `memory-bank/tasks/<slug>.md`:
+1. Update `.sparkle/tasks/<slug>.md`:
    - Mark all subtasks complete
    - Update overall status
    - Note any deviations from plan
@@ -70,7 +70,7 @@ For each subtask:
 
 ## Testing and Quality Commands
 
-Consult `memory-bank/standards.md` for test commands and `memory-bank/technology.md`
+Consult `.sparkle/standards.md` for test commands and `.sparkle/technology.md`
 for lint/build commands.
 
 **Common patterns across tech stacks:**

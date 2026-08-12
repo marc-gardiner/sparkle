@@ -31,26 +31,26 @@ Run the discovery sequence per `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` (syn
 
 `--offline` skips the fetch with a `WARNING: cached refs only` banner.
 
-Discovery also establishes `metadata_branch` (from `memory-bank/sparkle-config.md`; this config bootstrap is the one permitted working-tree read). All other memory-bank reads in this command go through `git show` per the Truth Source table in discovery.md.
+Discovery also establishes `metadata_branch` (from `.sparkle/sparkle-config.md`; this config bootstrap is the one permitted working-tree read). All other memory reads in this command go through `git show` per the Truth Source table in discovery.md.
 
 ### Clean-Tree Gate (invariant 7)
 
-Immediately after discovery: if `git status --porcelain -- memory-bank/` is non-empty in **the current worktree/checkout only**:
+Immediately after discovery: if `git status --porcelain -- .sparkle/` is non-empty in **the current worktree/checkout only**:
 
-**HALT** — `Uncommitted memory-bank changes: <files>. Commit or stash before proceeding.`
+**HALT** — `Uncommitted memory changes: <files>. Commit or stash before proceeding.`
 
-Do **not** HALT on other worktrees' dirty memory-bank state — those are other people's in-flight branches, which invariant 6 reads via `git show` (their working tree never feeds this command). At most surface a one-line advisory (`note: feature/<other> has uncommitted memory-bank edits in <worktree>`); a cross-worktree HALT would block every co-located dev and defeat the parallel-dev goal.
+Do **not** HALT on other worktrees' dirty memory state — those are other people's in-flight branches, which invariant 6 reads via `git show` (their working tree never feeds this command). At most surface a one-line advisory (`note: feature/<other> has uncommitted memory edits in <worktree>`); a cross-worktree HALT would block every co-located dev and defeat the parallel-dev goal.
 
 ### Version Gate
 
 Before processing, verify memory compatibility.
 
-1. Use **Glob** to check if `memory-bank/sparkle-config.md` exists.
+1. Use **Glob** to check if `.sparkle/sparkle-config.md` exists.
 2. **If sparkle-config.md does not exist:**
    ```
    MEMORY VERSION UNKNOWN
 
-   No memory-bank/sparkle-config.md found.
+   No .sparkle/sparkle-config.md found.
    Run /sparkle:init to initialize or update your memory.
    ```
    **STOP** — do not proceed.
@@ -77,19 +77,19 @@ skipped with a one-line informational note — never block the conversation.
 
 | Source | Use |
 |--------|-----|
-| `memory-bank/product.md` | Personas (pick the Primary Persona for the spec), objectives, NFRs, repo structure |
-| `memory-bank/standards.md` | **Guiding Principles** + code/testing conventions — proposed approaches must respect these; flag any deviation with justification |
-| `memory-bank/technology.md` | Tech stack, components, APIs — ground approaches in what exists |
-| `memory-bank/agent-rules/*.md` + `memory-bank/agent-rules/_learned/*.md` | User-supplied + auto-learned rules — inject into the design context |
-| `memory-bank/roadmap/` (features + `versions/`) | Avoid duplicating existing features; offer to relate/link; new feature lands in `next` |
-| `memory-bank/c4/c4-glossary.md` | Canonical vocabulary (see Glossary Loader in the gates step) |
-| existing `memory-bank/tasks/` + `memory-bank/archive/` | Surface similar prior work and patterns to reuse |
+| `.sparkle/product.md` | Personas (pick the Primary Persona for the spec), objectives, NFRs, repo structure |
+| `.sparkle/standards.md` | **Guiding Principles** + code/testing conventions — proposed approaches must respect these; flag any deviation with justification |
+| `.sparkle/technology.md` | Tech stack, components, APIs — ground approaches in what exists |
+| `.sparkle/agent-rules/*.md` + `.sparkle/agent-rules/_learned/*.md` | User-supplied + auto-learned rules — inject into the design context |
+| `.sparkle/roadmap/` (features + `versions/`) | Avoid duplicating existing features; offer to relate/link; new feature lands in `next` |
+| `.sparkle/c4/c4-glossary.md` | Canonical vocabulary (see Glossary Loader in the gates step) |
+| existing `.sparkle/tasks/` + `.sparkle/archive/` | Surface similar prior work and patterns to reuse |
 
 **Agent-rules index currency (read-only here):** if rule files exist on the
 metadata branch (`git ls-tree -r --name-only <metadata_branch>
-memory-bank/agent-rules/`, filter `*.md`), load their content directly to inform
+.sparkle/agent-rules/`, filter `*.md`), load their content directly to inform
 the conversation. Do **NOT** run the `/sparkle:rules-index` workflow here — it writes
-and commits `memory-bank/agent-rules-index.md` via `branch-routing.md`, which would
+and commits `.sparkle/agent-rules-index.md` via `branch-routing.md`, which would
 violate this command's HARD GATE (no branch, no file write, no commit before
 approval). If the index is missing or stale, just note it; index currency is
 (re)established later by `/sparkle:build` Step 0.1 (Agent Rules Index Check), which runs
@@ -108,7 +108,7 @@ follow it exactly. In summary:
 
 1. **Argument handling** (`$ARGUMENTS`):
    - Empty or free-text idea → start a fresh brainstorm from the idea.
-   - An existing `feat-slug` (resolve against `git show <metadata_branch>:memory-bank/roadmap/<slug>.md`, falling back to the `chore/sparkle-admin` tip) → brainstorm to flesh out and plan that existing feature; reuse its name/description/priority and skip re-creating it in Task 5.
+   - An existing `feat-slug` (resolve against `git show <metadata_branch>:.sparkle/roadmap/<slug>.md`, falling back to the `chore/sparkle-admin` tip) → brainstorm to flesh out and plan that existing feature; reuse its name/description/priority and skip re-creating it in Task 5.
 2. **Assess scope first** — decompose multi-subsystem ideas before refining.
 3. **Ask clarifying questions one at a time**, multiple-choice preferred,
    grounded in the knowledge just loaded. Never ask about or mention
@@ -129,8 +129,8 @@ to **Artifact Production**.
 ### A. Derive the slug
 Derive `<feat-slug>` / `<slug>` from the feature name per
 `${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md` (kebab-case, ≤60 chars). Run the
-creation-time collision policy against `git ls-tree <metadata_branch> memory-bank/roadmap/`,
-`memory-bank/tasks/`, the `chore/sparkle-admin` tip, and in-flight branches from
+creation-time collision policy against `git ls-tree <metadata_branch> .sparkle/roadmap/`,
+`.sparkle/tasks/`, the `chore/sparkle-admin` tip, and in-flight branches from
 discovery — on conflict offer (a) resume the existing entry, (b) a different
 slug, (c) abort. For a brainstorm that started from an existing `feat-slug`,
 reuse it (no new feature created).
@@ -150,17 +150,17 @@ exception for files this command authors); the Core State roadmap file routes pe
 Step D.
 
 ### D. Write the roadmap feature file (unless resuming an existing feature)
-Write `memory-bank/roadmap/<feat-slug>.md` with the exact shape in
+Write `.sparkle/roadmap/<feat-slug>.md` with the exact shape in
 `commands/roadmap.md` (frontmatter `version: next`, `status: planned`,
 `priority`, `complexity`, `linked_tasks: [<slug>]`, `created: <date>`; body =
 description + `**Complexity rationale**`). Add `<feat-slug>` to the `features:`
-list in `memory-bank/roadmap/versions/next.md` (create it with `status: planning`
-if absent). **Routing (roadmap/** is Core State — branch-routing.md § Memory-Bank File Taxonomy):**
+list in `.sparkle/roadmap/versions/next.md` (create it with `status: planning`
+if absent). **Routing (roadmap/** is Core State — branch-routing.md § Memory File Taxonomy):**
 - **COLLAPSED** (`pr_target == metadata_branch`, the default): these ride the feature branch (the spec §4.1 link exception — single PR). This is the accepted decision in `docs/superpowers/specs/2026-06-18-sparkle-brainstorm-command-design.md`: do not re-route feature creation through `chore/sparkle-admin`.
 - **SPLIT** (distinct `pr_target` such as `dev`): the single-PR decision was made for the collapsed case; under a split the roadmap file MUST reach `metadata_branch` (discovery reads the roadmap from there, so a feature-branch edit landing on `pr_target`/dev would be invisible). Commit `roadmap/<feat-slug>.md` and `roadmap/versions/next.md` on `chore/sparkle-admin` (stash-around-checkout flow) instead; the task + creative docs still ride `feature/<slug>`.
 
 ### E. Write the conversational sections of the task file
-Create `memory-bank/tasks/<slug>.md` from
+Create `.sparkle/tasks/<slug>.md` from
 `${CLAUDE_PLUGIN_ROOT}/templates/task-template.md`, populated from the approved
 design with everything **except** the `## Specification` section (that is
 authored by the Spec Writer Agent in Step E' — leave its placeholder in place):
@@ -186,21 +186,21 @@ Agent Prompt Template"), with these brainstorm-specific fills:
   of feature context. product.md / standards.md / architecture.md / technology.md are still read
   from `<metadata_branch>` as usual.
 - **Output** — the agent writes the `## Specification` section into
-  `memory-bank/tasks/<slug>.md` in this `feature/<slug>` checkout; this command
+  `.sparkle/tasks/<slug>.md` in this `feature/<slug>` checkout; this command
   commits it in Finalize.
 
 Pick the model per `/sparkle:plan` §3.1's complexity table, using the level inferred in
 Step B.
 
 ### F. Write the creative design doc
-Write `memory-bank/creative/<slug>-design.md` capturing the conversational
+Write `.sparkle/creative/<slug>-design.md` capturing the conversational
 design: approaches considered, the decision, and rationale (the conversational
 equivalent of a `/sparkle:creative` output).
 
 ### G. Run the quality gates (must pass before commit)
 1. **Taxonomy lint gate** — reuse `/sparkle:plan` §3.2a verbatim (`commands/plan.md`,
    "Taxonomy Lint Gate"): load `${CLAUDE_PLUGIN_ROOT}/context/taxonomy-linter.md`,
-   run it against the just-authored `memory-bank/tasks/<slug>.md`, and on FAIL
+   run it against the just-authored `.sparkle/tasks/<slug>.md`, and on FAIL
    **re-prompt the Spec Writer Agent** (same context + the violation list) up to 2
    retries. If still failing after retry 2, STOP per §3.2a's `TAXONOMY
    ENFORCEMENT FAILURE` block — do not commit. The Spec Writer owns AC prefixes
@@ -222,7 +222,7 @@ equivalent of a `/sparkle:creative` output).
    Agent (or return to the Conversation to settle the missing facts, then
    re-dispatch) and re-run gate 1.
 3. **Glossary / naming conventions** — soft loader per `/sparkle:plan`'s Glossary
-   Loader: if `git show <metadata_branch>:memory-bank/c4/c4-glossary.md` exists,
+   Loader: if `git show <metadata_branch>:.sparkle/c4/c4-glossary.md` exists,
    inject the canonical-terms block and surface any `NEW_TERMS_INTRODUCED`;
    otherwise log "ℹ Glossary not built" and skip.
 4. **Test Strategy** — ensure the Test Strategy section is populated (emphasis,
@@ -240,18 +240,18 @@ equivalent of a `/sparkle:creative` output).
    `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, routing by bucket (Step D):
    - **COLLAPSED** — everything rides `feature/<slug>` in one commit:
      ```bash
-     git add memory-bank/roadmap/ memory-bank/tasks/<slug>.md memory-bank/creative/<slug>-design.md
+     git add .sparkle/roadmap/ .sparkle/tasks/<slug>.md .sparkle/creative/<slug>-design.md
      git commit -m "brainstorm(<slug>): design approved — feature + task + creative (Level <X>, <N> phases)"
      git push origin feature/<slug>
      ```
    - **SPLIT** — Work-Specific on the feature branch; Core State roadmap on `chore/sparkle-admin`:
      ```bash
      # feature branch (Work-Specific):
-     git add memory-bank/tasks/<slug>.md memory-bank/creative/<slug>-design.md
+     git add .sparkle/tasks/<slug>.md .sparkle/creative/<slug>-design.md
      git commit -m "brainstorm(<slug>): design approved — task + creative (Level <X>, <N> phases)"
      git push origin feature/<slug>
      # then, via the chore/sparkle-admin stash-around-checkout flow (Core State):
-     #   commit memory-bank/roadmap/ and push/extend the admin PR
+     #   commit .sparkle/roadmap/ and push/extend the admin PR
      ```
    **Do NOT open a feature PR** — the Work-Specific work rides the feature branch; `/sparkle:archive`
    opens (or extends) the PR to `pr_target`. Never commit to a protected branch.

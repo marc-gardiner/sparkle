@@ -6,14 +6,14 @@
   Do NOT hand-edit; edits will be overwritten on next refresh.
 
   Linking conventions (MAINTAIN ON EVERY REWRITE):
-  - This doc lives at memory-bank/c4/code/c4-code-<sanitized>.md (3 dirs below
+  - This doc lives at .sparkle/c4/code/c4-code-<sanitized>.md (3 dirs below
     repo root). Use `../../../` to reach repo root for source-file links.
   - File:line references MUST be rendered as clickable markdown links of the
     form: [`<file>:<line>`](../../../<dir>/<file>#L<line>).
   - Directory paths under Overview → Location MUST be rendered as a markdown
     link to the directory itself: [`path/to/dir/`](../../../path/to/dir).
   - Internal-dependency directory names SHOULD be linked to their c4-code
-    sibling doc when one exists in `memory-bank/c4/code/`, otherwise to the
+    sibling doc when one exists in `.sparkle/c4/code/`, otherwise to the
     directory in the source tree.
   - The "Parent Component" up-link section near the bottom is filled by the
     c4-backlink agent; the AUTO-MANAGED markers below MUST be preserved
@@ -65,7 +65,7 @@
   schema definitions, or persistence-bearing classes. Skip the section entirely
   if no entities are detected — do not emit an empty stub.
 
-  This section is aggregated into memory-bank/c4/c4-entities.md by the
+  This section is aggregated into .sparkle/c4/c4-entities.md by the
   c4-entity-aggregator agent. Render each entity using the structure below.
 
   Classification vocabulary (multi-tag, drawn from the controlled vocabulary in

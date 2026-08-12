@@ -7,7 +7,7 @@ argument-hint: <slug> [--offline]
 
 Creates comprehensive archive documentation, consolidates learnings into `agent-rules/_learned/`, marks the task COMPLETE, and **opens or extends the feature branch's PR to `pr_target`**. Archive is where in-flight work becomes a reviewable PR — nothing is ever merged directly into a protected branch.
 
-**Dual-target routing (taxonomy split).** Archive writes touch both taxonomy buckets (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Memory-Bank File Taxonomy):
+**Dual-target routing (taxonomy split).** Archive writes touch both taxonomy buckets (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Memory File Taxonomy):
 - **Work-Specific** (`tasks/<slug>.md` COMPLETE marker + the `creative/` / `reflection/` docs already on the branch): rides the active `feature/<slug>` branch → **feature PR to `pr_target`**, alongside the code.
 - **Core State** (`archive/<slug>-*`, `_learned/**` consolidation, `roadmap/<feat>` status): flows to **`metadata_branch`**.
 
@@ -33,7 +33,7 @@ short form `[<repo> · <branch>]` and continue.
 
 Run the discovery sequence per `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` (synchronous fetch). Hold the result for this command; pass it to sub-agents. `--offline` skips fetch with a `WARNING: cached refs only` banner.
 
-**Clean-tree gate (invariant 7)**: After discovery, if `git status --porcelain -- memory-bank/` is non-empty in the current checkout or any worktree: HALT — `Uncommitted memory-bank changes: <files>. Commit or stash before proceeding.`
+**Clean-tree gate (invariant 7)**: After discovery, if `git status --porcelain -- .sparkle/` is non-empty in the current checkout or any worktree: HALT — `Uncommitted memory changes: <files>. Commit or stash before proceeding.`
 
 ---
 
@@ -64,7 +64,7 @@ Archives a single implementation phase (e.g., Phase 1: Foundation) when that pha
 - Task has multiple implementation phases remaining
 
 **Creates:**
-- `memory-bank/archive/<slug>-phase[N]-archive.md` (committed to the active feature branch — no PR yet)
+- `.sparkle/archive/<slug>-phase[N]-archive.md` (committed to the active feature branch — no PR yet)
 
 **Does NOT:**
 - Mark task as COMPLETE
@@ -81,12 +81,12 @@ Archives the ENTIRE task after all implementation phases and reflection are comp
 - Ready to close out the task completely
 
 **Creates:**
-- `memory-bank/archive/<slug>-archive.md`
+- `.sparkle/archive/<slug>-archive.md`
 
 **Updates — routed by taxonomy bucket:**
-- `memory-bank/tasks/<slug>.md` (Work-Specific) — Header status to COMPLETE, Execution State to IDLE → rides the feature branch → feature PR to `pr_target`
-- `memory-bank/roadmap/<feat-slug>.md` (Core State) — Feature status update (if linked) → `metadata_branch` (via `chore/sparkle-admin` when split; rides the feature branch when collapsed)
-- `memory-bank/agent-rules/_learned/*.md` (Core State) — Learning consolidation → `metadata_branch` (same routing)
+- `.sparkle/tasks/<slug>.md` (Work-Specific) — Header status to COMPLETE, Execution State to IDLE → rides the feature branch → feature PR to `pr_target`
+- `.sparkle/roadmap/<feat-slug>.md` (Core State) — Feature status update (if linked) → `metadata_branch` (via `chore/sparkle-admin` when split; rides the feature branch when collapsed)
+- `.sparkle/agent-rules/_learned/*.md` (Core State) — Learning consolidation → `metadata_branch` (same routing)
 
 **Then:** push the feature branch and **open or extend the PR to `pr_target`**; when split, also commit the Core State bookkeeping onto `chore/sparkle-admin` (Step 4E).
 
@@ -95,26 +95,26 @@ Archives the ENTIRE task after all implementation phases and reflection are comp
 ## Memory Integration
 
 **Reads (via `git show`, invariant 6 — never from a working tree other than files this command writes):**
-- `git show feature/<slug>:memory-bank/tasks/<slug>.md` - Task details, Implementation Roadmap, git workspace info (post-rebase tip)
-- `git show feature/<slug>:memory-bank/reflection/<slug>-reflection.md` - Reflection incl. Extractable Learnings (for task archive)
-- `git show feature/<slug>:memory-bank/reflection/<slug>-phase[N]-reflection.md` - Phase reflection (for phase archive, if it exists)
-- `git show feature/<slug>:memory-bank/creative/<slug>-*.md` - Creative phase documents (list via `git ls-tree feature/<slug> memory-bank/creative/`)
+- `git show feature/<slug>:.sparkle/tasks/<slug>.md` - Task details, Implementation Roadmap, git workspace info (post-rebase tip)
+- `git show feature/<slug>:.sparkle/reflection/<slug>-reflection.md` - Reflection incl. Extractable Learnings (for task archive)
+- `git show feature/<slug>:.sparkle/reflection/<slug>-phase[N]-reflection.md` - Phase reflection (for phase archive, if it exists)
+- `git show feature/<slug>:.sparkle/creative/<slug>-*.md` - Creative phase documents (list via `git ls-tree feature/<slug> .sparkle/creative/`)
 - `git log <pr_target>..feature/<slug>` - Phase completion timeline (the feature's base ref is `pr_target` — branch-routing.md § Base Ref by Bucket; collapsed, this equals `<metadata_branch>..feature/<slug>`)
-- `git show <metadata_branch>:memory-bank/agent-rules/_learned/<file>.md` - Baseline learned rules for consolidation (list via `git ls-tree <metadata_branch> memory-bank/agent-rules/_learned/`) — plus any `_learned/` edits already on the feature branch tip
-- `git show <metadata_branch>:memory-bank/sparkle-config.md` - `metadata_branch`, `protected_branches`, `pr_target`, `archive_strategy`, `worktree_root`
+- `git show <metadata_branch>:.sparkle/agent-rules/_learned/<file>.md` - Baseline learned rules for consolidation (list via `git ls-tree <metadata_branch> .sparkle/agent-rules/_learned/`) — plus any `_learned/` edits already on the feature branch tip
+- `git show <metadata_branch>:.sparkle/sparkle-config.md` - `metadata_branch`, `protected_branches`, `pr_target`, `archive_strategy`, `worktree_root`
 
 **Creates (`archive/**` is Core State — written in the Core State target checkout per Step 4E: the feature branch when collapsed, else `chore/sparkle-admin`):**
-- **Phase Archive**: `memory-bank/archive/<slug>-phase[N]-archive.md`
-- **Task Archive**: `memory-bank/archive/<slug>-archive.md`
+- **Phase Archive**: `.sparkle/archive/<slug>-phase[N]-archive.md`
+- **Task Archive**: `.sparkle/archive/<slug>-archive.md`
 
 **Updates (Task Archive only — routed by taxonomy bucket, see Step 4E):**
-- `memory-bank/tasks/<slug>.md` (Work-Specific) - Header status to COMPLETE, Execution State to IDLE → feature branch
-- `memory-bank/roadmap/<feat-slug>.md` (Core State) - Feature status (if linked) → Core State target
-- `memory-bank/agent-rules/_learned/*.md` (Core State) - Merged, retired, or promoted rules with enriched frontmatter (consolidation) → Core State target
+- `.sparkle/tasks/<slug>.md` (Work-Specific) - Header status to COMPLETE, Execution State to IDLE → feature branch
+- `.sparkle/roadmap/<feat-slug>.md` (Core State) - Feature status (if linked) → Core State target
+- `.sparkle/agent-rules/_learned/*.md` (Core State) - Merged, retired, or promoted rules with enriched frontmatter (consolidation) → Core State target
 
-**Branch routing (R5)**: Work-Specific writes ride the active `feature/<slug>` branch (`task/<slug>` for Level 1) → feature PR to `pr_target`; Core State writes route to `metadata_branch` (via `chore/sparkle-admin` when `pr_target != metadata_branch`, else they ride the feature branch). Follow the auto-branching sequence and § Memory-Bank File Taxonomy in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`. **Never merge locally into a protected branch; no auto-merge under any condition.**
+**Branch routing (R5)**: Work-Specific writes ride the active `feature/<slug>` branch (`task/<slug>` for Level 1) → feature PR to `pr_target`; Core State writes route to `metadata_branch` (via `chore/sparkle-admin` when `pr_target != metadata_branch`, else they ride the feature branch). Follow the auto-branching sequence and § Memory File Taxonomy in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`. **Never merge locally into a protected branch; no auto-merge under any condition.**
 
-**Removed in v2** (spec §2): the v1 task registry, narrative progress log, and learning log/metrics files no longer exist — there is nothing to write to them. Git history (`git log -- memory-bank/agent-rules/_learned/`) is the learning audit trail; rule effectiveness lives in each rule file's frontmatter; the task registry is `git ls-tree <metadata_branch> memory-bank/tasks/`.
+**Removed in v2** (spec §2): the v1 task registry, narrative progress log, and learning log/metrics files no longer exist — there is nothing to write to them. Git history (`git log -- .sparkle/agent-rules/_learned/`) is the learning audit trail; rule effectiveness lives in each rule file's frontmatter; the task registry is `git ls-tree <metadata_branch> .sparkle/tasks/`.
 
 ## Prerequisites
 
@@ -125,12 +125,12 @@ Archives the ENTIRE task after all implementation phases and reflection are comp
 **For Task Archive:**
 - ALL implementation phases complete
 - `/sparkle:reflect` completed (reflection document created)
-- Task-level reflection document exists at `memory-bank/reflection/<slug>-reflection.md` on the feature branch tip
+- Task-level reflection document exists at `.sparkle/reflection/<slug>-reflection.md` on the feature branch tip
 
 ## Progressive Context Loading
 
 ### Step A: Determine Complexity Level
-Read the complexity level from `git show <task_branch>:memory-bank/tasks/<slug>.md`.
+Read the complexity level from `git show <task_branch>:.sparkle/tasks/<slug>.md`.
 
 ### Step B: Load Complexity-Specific Archive Rules
 
@@ -162,15 +162,15 @@ IF $ARGUMENTS is empty:
     Example: /sparkle:archive fix-auth-null-pointer
 
     In-flight tasks: see the discovery index above, or
-    git ls-tree <metadata_branch> memory-bank/tasks/"
+    git ls-tree <metadata_branch> .sparkle/tasks/"
 
 ELSE:
     SET slug = first word of $ARGUMENTS
-    SET task_file = "memory-bank/tasks/<slug>.md"
+    SET task_file = ".sparkle/tasks/<slug>.md"
     SET task_branch = the in-flight branch for <slug> from discovery
         (the active feature/<slug> branch; task/<slug> for Level 1 tasks)
     VERIFY the task file exists on the branch tip:
-        git show <task_branch>:memory-bank/tasks/<slug>.md
+        git show <task_branch>:.sparkle/tasks/<slug>.md
         IF missing: STOP with "Task file not found on <task_branch>: [task_file].
         Create the task first with /sparkle:plan or /sparkle:task."
 ```
@@ -186,10 +186,10 @@ Per `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` (Sync-Before-Resume):
    (the feature branch's base ref — branch-routing.md § Base Ref by Bucket;
     collapsed, pr_target == metadata_branch)
 2. If behind:
-     - memory-bank/ has no conflicts → auto-rebase the feature branch, log it, continue
-     - memory-bank/ has conflicts → HALT with rebase instructions
+     - .sparkle/ has no conflicts → auto-rebase the feature branch, log it, continue
+     - .sparkle/ has conflicts → HALT with rebase instructions
 3. Re-read task state from the branch tip (post-rebase):
-   git show <task_branch>:memory-bank/tasks/<slug>.md
+   git show <task_branch>:.sparkle/tasks/<slug>.md
 ```
 
 Auto-rebase is local to the feature branch — it never writes to a protected branch. (Distinct from auto-merge, which is forbidden under all conditions.)
@@ -198,7 +198,7 @@ Auto-rebase is local to the feature branch — it never writes to a protected br
 
 ### Step 0.2: Determine Archive Mode
 
-From the task state read in Step 0.1 (`git show <task_branch>:memory-bank/tasks/<slug>.md`):
+From the task state read in Step 0.1 (`git show <task_branch>:.sparkle/tasks/<slug>.md`):
 
 1. **Check Implementation Roadmap** in `tasks/<slug>.md`
    - Are there multiple implementation phases?
@@ -252,7 +252,7 @@ Also execute any **Reference Integrity Checks** that apply when reading the task
 
 3. **Create Phase Archive**
    - Follow archive template for the specific phase
-   - Save as `memory-bank/archive/<slug>-phase[N]-archive.md` in the active feature-branch checkout
+   - Save as `.sparkle/archive/<slug>-phase[N]-archive.md` in the active feature-branch checkout
    - Document: phase goals, implementation, tests, lessons learned
 
 4. **Commit to the Feature Branch**
@@ -263,7 +263,7 @@ Also execute any **Reference Integrity Checks** that apply when reading the task
 5. **Report**
    ```
    Phase [N] Archived Successfully
-   Archive: memory-bank/archive/<slug>-phase[N]-archive.md
+   Archive: .sparkle/archive/<slug>-phase[N]-archive.md
 
    Next likely: /sparkle:build <slug> (continue with Phase [N+1])
    ```
@@ -284,7 +284,7 @@ Also execute any **Reference Integrity Checks** that apply when reading the task
 3. **Create Task Archive**
    - Follow the level-specific archive template
    - Include ALL phases from Implementation Roadmap
-   - Save as `memory-bank/archive/<slug>-archive.md` — **Core State**, written in the Core State target checkout (Step 4E): the feature branch when collapsed, else `chore/sparkle-admin`
+   - Save as `.sparkle/archive/<slug>-archive.md` — **Core State**, written in the Core State target checkout (Step 4E): the feature branch when collapsed, else `chore/sparkle-admin`
 
 4. **Consolidate Learned Rules** (Continuous Learning) - See Step 4B below
    - Extract learnings from the reflection document into `agent-rules/_learned/`
@@ -292,7 +292,7 @@ Also execute any **Reference Integrity Checks** that apply when reading the task
 
 5. **Mark Task Complete + Update Roadmap** - See Step 4D below
    - **Mark `tasks/<slug>.md` as COMPLETE** (Work-Specific) in header and Execution State **on the feature branch** → feature PR to `pr_target`
-   - Update `memory-bank/roadmap/<feat-slug>.md` status (Core State, if linked) → Core State target (Step 4E)
+   - Update `.sparkle/roadmap/<feat-slug>.md` status (Core State, if linked) → Core State target (Step 4E)
    - **Important**: Do this BEFORE git operations so the updated files are in the commits each PR carries
 
 5b. **Route Core State bookkeeping** - See Step 4E below (the dual-target split; a no-op when collapsed)
@@ -313,11 +313,11 @@ Also execute any **Reference Integrity Checks** that apply when reading the task
 
 ### Step 4B: Consolidate Learned Rules (TASK ARCHIVE ONLY - Continuous Learning)
 
-**Purpose**: Fold this task's learnings into `memory-bank/agent-rules/_learned/` and prevent rule bloat by merging, retiring, and promoting rules. This is a lightweight inline operation — no sub-agent needed. **`/sparkle:archive` is the only command that mutates `_learned/`.**
+**Purpose**: Fold this task's learnings into `.sparkle/agent-rules/_learned/` and prevent rule bloat by merging, retiring, and promoting rules. This is a lightweight inline operation — no sub-agent needed. **`/sparkle:archive` is the only command that mutates `_learned/`.**
 
 `_learned/**` is **Core State**, so consolidation edits are written in the Core State target checkout (Step 4E): the active feature-branch checkout when collapsed (they ride the feature PR, as in spec §17 — no separate learning PR), or `chore/sparkle-admin` when `pr_target != metadata_branch` (they reach `metadata_branch` on the admin PR). Either way it remains per-archive consolidation in a single commit — `/sparkle:archive` is still the only command that mutates `_learned/`.
 
-**Baseline reads**: list rules via `git ls-tree <metadata_branch> memory-bank/agent-rules/_learned/` and read each via `git show <metadata_branch>:memory-bank/agent-rules/_learned/<file>.md`. If the feature branch tip already carries `_learned/` edits (e.g., a rebase brought them in), prefer the branch-tip version.
+**Baseline reads**: list rules via `git ls-tree <metadata_branch> .sparkle/agent-rules/_learned/` and read each via `git show <metadata_branch>:.sparkle/agent-rules/_learned/<file>.md`. If the feature branch tip already carries `_learned/` edits (e.g., a rebase brought them in), prefer the branch-tip version.
 
 **Skip if**: `_learned/` is empty on both `metadata_branch` and the branch tip AND the reflection document has no Extractable Learnings.
 
@@ -334,11 +334,11 @@ superseded_by: <slug>                      # set when this rule was merged into 
 ---
 ```
 
-(plus the existing fields: topics, globs, priority, auto_generated). Read these fields when deciding whether to merge, retire, or promote a rule. `git log -- memory-bank/agent-rules/_learned/` provides the full audit trail — there is no separate learning log to write.
+(plus the existing fields: topics, globs, priority, auto_generated). Read these fields when deciding whether to merge, retire, or promote a rule. `git log -- .sparkle/agent-rules/_learned/` provides the full audit trail — there is no separate learning log to write.
 
 #### 4B.1: Extract Learnings from the Reflection Document
 
-Read the **Extractable Learnings** section from `git show <task_branch>:memory-bank/reflection/<slug>-reflection.md`. For each learning:
+Read the **Extractable Learnings** section from `git show <task_branch>:.sparkle/reflection/<slug>-reflection.md`. For each learning:
 
 ```
 IF it confirms an existing rule (same pattern, same topic):
@@ -410,12 +410,12 @@ If any files were changed, run `/sparkle:rules-index` to update the agent-rules 
 
 ### Step 4C: ux-patterns.md Freshness Check (TASK ARCHIVE ONLY — soft warning)
 
-**Purpose**: Surface a recommendation to refresh `memory-bank/ux-patterns.md` when this task touched UI files. The patterns file drifts as the UI evolves; without a nudge, teams silently lose UX-conformance signal in `/sparkle:uat`.
+**Purpose**: Surface a recommendation to refresh `.sparkle/ux-patterns.md` when this task touched UI files. The patterns file drifts as the UI evolves; without a nudge, teams silently lose UX-conformance signal in `/sparkle:uat`.
 
 **Soft check only — does NOT block archiving.**
 
 **Skip if**:
-- `memory-bank/ux-patterns.md` does not exist on `metadata_branch` (project hasn't opted in to UAT yet)
+- `.sparkle/ux-patterns.md` does not exist on `metadata_branch` (project hasn't opted in to UAT yet)
 - The task's changes do not appear to touch UI files (heuristic below)
 
 #### 4C.1: Detect UI-Touching Changes
@@ -436,7 +436,7 @@ If none match, skip to Step 4D.
 
 #### 4C.2: Read Patterns File Last-Updated Date
 
-Read the `**Last Updated**` field from `git show <metadata_branch>:memory-bank/ux-patterns.md`. If absent or unparseable, treat as `unknown`.
+Read the `**Last Updated**` field from `git show <metadata_branch>:.sparkle/ux-patterns.md`. If absent or unparseable, treat as `unknown`.
 
 #### 4C.3: Emit Soft Warning
 
@@ -446,7 +446,7 @@ Display (do NOT block):
 ─────────────────────────────────────────────────────────────────────────
 ℹ️  ux-patterns.md freshness check (advisory)
 
-This task touched UI files. memory-bank/ux-patterns.md was last updated
+This task touched UI files. .sparkle/ux-patterns.md was last updated
 on <date | unknown>.
 
 If this task introduced or shifted any of the following:
@@ -459,7 +459,7 @@ If this task introduced or shifted any of the following:
 regressions accurately:
 
   /sparkle:ux-ingest --live-walk <dev-base-url>      # v1.8 stub
-  (or hand-edit memory-bank/ux-patterns.md directly)
+  (or hand-edit .sparkle/ux-patterns.md directly)
 
 This is advisory — archive proceeds either way.
 ─────────────────────────────────────────────────────────────────────────
@@ -467,13 +467,13 @@ This is advisory — archive proceeds either way.
 
 #### 4C.4: Hard-Block (Opt-In)
 
-If `sparkle-config.md` `## UAT` `uat_required_for_archive: true` is set, AND no PASS UAT report exists for this task (check `memory-bank/uat/uat-<slug>.md` on the branch tip via `git show <task_branch>:memory-bank/uat/uat-<slug>.md` and read its `**Result**` field):
+If `sparkle-config.md` `## UAT` `uat_required_for_archive: true` is set, AND no PASS UAT report exists for this task (check `.sparkle/uat/uat-<slug>.md` on the branch tip via `git show <task_branch>:.sparkle/uat/uat-<slug>.md` and read its `**Result**` field):
 
 Display:
 ```
 ⚠️  uat_required_for_archive is set to true in sparkle-config.md.
 
-No PASS UAT report found for <slug> at memory-bank/uat/uat-<slug>.md.
+No PASS UAT report found for <slug> at .sparkle/uat/uat-<slug>.md.
 
 Run /sparkle:uat <slug> before archiving, OR set uat_required_for_archive
 to false in sparkle-config.md if you want to archive without UAT.
@@ -492,7 +492,7 @@ These edits span both taxonomy buckets (routing applied in Step 4E): 4D.1 (the t
 Update `tasks/<slug>.md` header:
 ```markdown
 **Status**: COMPLETE
-**Archived**: memory-bank/archive/<slug>-archive.md
+**Archived**: .sparkle/archive/<slug>-archive.md
 **Completed**: [current date]
 ```
 
@@ -507,7 +507,7 @@ Update `tasks/<slug>.md` Execution State:
 
 If the task file's frontmatter links a roadmap feature (`feature: <feat-slug>`):
 
-- `roadmap/<feat-slug>.md` is **Core State** → it is written in the Core State target checkout (Step 4E). Baseline content from `git show <metadata_branch>:memory-bank/roadmap/<feat-slug>.md`.
+- `roadmap/<feat-slug>.md` is **Core State** → it is written in the Core State target checkout (Step 4E). Baseline content from `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md`.
 - Mark this task complete in `linked_tasks`; if all linked tasks are now COMPLETE, set the feature's frontmatter `status` to `completed`
 - **Routing**: when collapsed (`pr_target == metadata_branch`) this rides the feature branch + PR exactly as before. When split, it routes to `chore/sparkle-admin` so the status reaches `metadata_branch` — discovery reads roadmap completion from `metadata_branch`, so a feature-branch edit (which would land on `pr_target`/dev) would be invisible to it.
 
@@ -515,9 +515,9 @@ If the task file's frontmatter links a roadmap feature (`feature: <feat-slug>`):
 
 ### Step 4E: Route Bookkeeping by Taxonomy Bucket (TASK ARCHIVE ONLY)
 
-This step decides **where** the artifacts produced in Steps 3, 4B, and 4D are committed. Read `metadata_branch` and `pr_target` from `git show <metadata_branch>:memory-bank/sparkle-config.md`.
+This step decides **where** the artifacts produced in Steps 3, 4B, and 4D are committed. Read `metadata_branch` and `pr_target` from `git show <metadata_branch>:.sparkle/sparkle-config.md`.
 
-**Classify the writes (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Memory-Bank File Taxonomy):**
+**Classify the writes (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Memory File Taxonomy):**
 - **Work-Specific** → the feature branch (feature PR to `pr_target`): `tasks/<slug>.md` COMPLETE marker (Step 4D.1). The `creative/` and `reflection/` docs are already on the branch from earlier commands.
 - **Core State** → `metadata_branch`: `archive/<slug>-archive.md` (Step 3), `_learned/**` consolidation (Step 4B), `roadmap/<feat>.md` status (Step 4D.2).
 
@@ -534,7 +534,7 @@ ELSE  (SPLIT — distinct pr_target such as dev):
        and the roadmap/<feat>.md status change onto chore/sparkle-admin using the
        Chore Branches and Worktrees flow (stash-around-checkout) in
        branch-routing.md. Baseline each Core State file from
-       git show <metadata_branch>:memory-bank/... ; commit as one admin commit
+       git show <metadata_branch>:.sparkle/... ; commit as one admin commit
        (e.g. "<slug>: archive bookkeeping (status COMPLETE, learning consolidation)");
        push and open-or-extend the chore/sparkle-admin PR per the rolling-PR rules.
     3. If consolidation was mutating (merged/retired/expired/pruned _learned rules),
@@ -552,7 +552,7 @@ ELSE  (SPLIT — distinct pr_target such as dev):
 
 If not a git repository, skip to Step 8 (Report).
 
-Read git config from `git show <metadata_branch>:memory-bank/sparkle-config.md`: `metadata_branch`, `protected_branches`, `pr_target`, `archive_strategy`. Read the task header (Step 0.1 state) for **Latest Commit** SHA, **Branch**, and **Worktree** path. If no commit SHA exists, display error and STOP:
+Read git config from `git show <metadata_branch>:.sparkle/sparkle-config.md`: `metadata_branch`, `protected_branches`, `pr_target`, `archive_strategy`. Read the task header (Step 0.1 state) for **Latest Commit** SHA, **Branch**, and **Worktree** path. If no commit SHA exists, display error and STOP:
 ```
 ⚠️  ERROR: No git commit found
 
@@ -625,7 +625,7 @@ This file contains: final safety verification before worktree removal, worktree 
 ║                      TASK ARCHIVED                                 ║
 ╠═══════════════════════════════════════════════════════════════════╣
 ║ Task: <slug>                            Status: COMPLETE (on PR)   ║
-║ Archive: memory-bank/archive/<slug>-archive.md                     ║
+║ Archive: .sparkle/archive/<slug>-archive.md                     ║
 ║ Learning consolidation: [N] rules updated / [M] merged or retired  ║
 ║ Feature PR: [PR URL]  →  [pr_target]   (code + work-specific docs)  ║
 ║ [SPLIT ONLY] Admin PR: [URL] → [metadata_branch] (bookkeeping)      ║
@@ -640,7 +640,7 @@ Next likely: merge the PR(s), then /sparkle:task or /sparkle:plan for the next i
 **Mode B output (local-merge):**
 ```
 Task <slug> Archived Successfully
-Archive: memory-bank/archive/<slug>-archive.md
+Archive: .sparkle/archive/<slug>-archive.md
 Merged into [target branch] locally; worktree cleaned up.
 
 Next likely: /sparkle:task or /sparkle:plan for the next item

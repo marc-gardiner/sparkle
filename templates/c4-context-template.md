@@ -50,7 +50,7 @@
 ## Personas
 
 <!--
-  Personas are sourced from memory-bank/product.md when present. The c4-context
+  Personas are sourced from .sparkle/product.md when present. The c4-context
   agent enriches them with system-specific journey hints derived from container
   interfaces, but the canonical persona definitions live in product.md.
 
@@ -97,8 +97,8 @@
 ## User Journeys
 
 <!--
-  When the project has authored journey docs (memory-bank/creative/<TASK>-*-user-journey.md
-  or memory-bank/e2e-journeys/<id>.md), link them here. The c4-context agent does NOT
+  When the project has authored journey docs (.sparkle/creative/<TASK>-*-user-journey.md
+  or .sparkle/e2e-journeys/<id>.md), link them here. The c4-context agent does NOT
   invent journeys — it surfaces existing ones and identifies gaps.
 -->
 
@@ -127,7 +127,7 @@
   same structure as the agent-generated entries above (Type / Description /
   Integration Type / Critical Path? / Owned By).
 
-  Tip: instead of hand-adding here, consider adding to memory-bank/product.md
+  Tip: instead of hand-adding here, consider adding to .sparkle/product.md
   § Integration Points — that section is canonical and the agents will
   auto-include those entries on every run.
 -->
@@ -169,5 +169,5 @@ C4Context
 - **Per-container detail**: [`containers/`](./containers/) — full deployment + interface details per container
 - **Components (index)**: [`c4-component.md`](./c4-component.md) — components grouped by container
 - **Component relationships**: [`c4-component-relationships.md`](./c4-component-relationships.md) — cross-component dependency graph
-- **Personas (canonical)**: `memory-bank/product.md` § Key Personas
-- **NFRs**: `memory-bank/product.md` § Non-Functional Requirements
+- **Personas (canonical)**: `.sparkle/product.md` § Key Personas
+- **NFRs**: `.sparkle/product.md` § Non-Functional Requirements

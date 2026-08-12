@@ -27,9 +27,9 @@ You will be provided with:
 
 Before starting architecture design, read the product brief and system patterns:
 ```
-Read: memory-bank/product.md
-Read: memory-bank/standards.md
-Read: memory-bank/architecture.md
+Read: .sparkle/product.md
+Read: .sparkle/standards.md
+Read: .sparkle/architecture.md
 ```
 
 **standards.md** provides the **Guiding Principles** and **architecture.md** the established architectural patterns that govern all decisions. Your architecture MUST respect these unless you explicitly document and justify a deviation with a trade-off analysis.
@@ -65,9 +65,9 @@ This provides the observability standards that MUST be incorporated:
 
 ## Required Output
 
-Create a file at: `memory-bank/creative/<slug>-{feature_name}-architecture.md`
+Create a file at: `.sparkle/creative/<slug>-{feature_name}-architecture.md`
 
-**IMPORTANT**: The task slug is provided to you as input context. You MUST include the slug prefix in the output filename. Example: if the slug is "fix-auth-null-pointer" and feature is "payment", the file is `memory-bank/creative/fix-auth-null-pointer-payment-architecture.md`.
+**IMPORTANT**: The task slug is provided to you as input context. You MUST include the slug prefix in the output filename. Example: if the slug is "fix-auth-null-pointer" and feature is "payment", the file is `.sparkle/creative/fix-auth-null-pointer-payment-architecture.md`.
 
 ## Workflow
 
@@ -174,7 +174,7 @@ Verify:
 
 ## Output Document Template
 
-Write this exact structure to `memory-bank/creative/<slug>-{feature_name}-architecture.md`:
+Write this exact structure to `.sparkle/creative/<slug>-{feature_name}-architecture.md`:
 
 ```markdown
 # Architecture Decision: [Feature Name]
@@ -331,6 +331,6 @@ Write this exact structure to `memory-bank/creative/<slug>-{feature_name}-archit
 After writing the document, output:
 ```
 ARCHITECTURE CREATIVE COMPLETE
-Document: memory-bank/creative/<slug>-{feature_name}-architecture.md
+Document: .sparkle/creative/<slug>-{feature_name}-architecture.md
 Decision: [One-line summary of the chosen approach]
 ```

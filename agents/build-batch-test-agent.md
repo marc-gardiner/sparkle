@@ -45,7 +45,7 @@ fixes_attempted = []   # short summaries only — see Observation Masking
 
 FOR iteration IN 1..MAX_ITERATIONS:
     1. RUN the batch's tests (affected-test selection). Tee FULL output to
-       memory-bank/.test-logs/batch-[BATCH_ID]-iter-[N].md  (NEVER skip — recovery)
+       .sparkle/.test-logs/batch-[BATCH_ID]-iter-[N].md  (NEVER skip — recovery)
     2. IF all pass AND lint/type pass → REPORT SUCCESS, EXIT
     3. ELSE fix in THIS context (you hold the source files):
          - read the masked failure extract + the on-disk log if needed
@@ -63,10 +63,10 @@ Ensure the log dir exists, then run impacted tests per
 `vitest related <files>`, package-scoped `go test`). Capture FULL stdout+stderr.
 
 ```bash
-mkdir -p memory-bank/.test-logs
+mkdir -p .sparkle/.test-logs
 ```
 
-Write the full output to `memory-bank/.test-logs/batch-[BATCH_ID]-iter-[N].md`
+Write the full output to `.sparkle/.test-logs/batch-[BATCH_ID]-iter-[N].md`
 (command, full output, pass/fail counts, individual failures with stack traces).
 If all tests pass, also run lint/type checks (`eslint`/`tsc --noEmit`,
 `ruff`/`mypy`, etc.); treat lint/type errors like test failures.
@@ -155,6 +155,6 @@ OR
 BATCH_STATUS: ESCALATE
 Tests: [P] passed, [F] failed   Lint: [PASS/FAIL]   Iterations: 5
 Fix History: [summarized list of all attempts]
-Failure Logs: memory-bank/.test-logs/batch-[BATCH_ID]-iter-*.md
+Failure Logs: .sparkle/.test-logs/batch-[BATCH_ID]-iter-*.md
 Requires: Human intervention
 ```

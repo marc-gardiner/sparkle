@@ -99,7 +99,7 @@ User Input → Validation → Service → Database → Response
 
 C4 architecture documentation has not been generated for this project yet.
 
-To populate this section, run `/sparkle:c4`. The command builds a complete bottom-up architecture model (Code → Component → Container → Context) and stores it under `memory-bank/c4/`. After it runs, this section will contain pointers to the generated docs and guidance on how agents should use them.
+To populate this section, run `/sparkle:c4`. The command builds a complete bottom-up architecture model (Code → Component → Container → Context) and stores it under `.sparkle/c4/`. After it runs, this section will contain pointers to the generated docs and guidance on how agents should use them.
 
 `/sparkle:c4` is idempotent — re-running only re-walks source directories whose content has changed. It is recommended for **large brownfield codebases** (≥3 components or ≥50 source files) and is auto-prompted at the end of `/sparkle:init` for projects that meet the threshold.
 

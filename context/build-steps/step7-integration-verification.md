@@ -20,7 +20,7 @@ Per `${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md`:
   missed. This is the single authoritative full run — do NOT re-run the full
   suite per batch (P0-1: stop running the suite twice).
 
-**Take the command from `memory-bank/standards.md` § Test Execution Strategy when it
+**Take the command from `.sparkle/standards.md` § Test Execution Strategy when it
 records one** — that section is the project's own answer and beats inference. Only when
 it is absent or still at its placeholder, discover the command from `package.json` /
 `pyproject.toml` / `Makefile` and the patterns below.
@@ -55,7 +55,7 @@ return you consume directly — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-disp
 
 Code must compile/build successfully. This catches issues that tests may not.
 
-**Take the command from `memory-bank/technology.md` § Development Commands § Building
+**Take the command from `.sparkle/technology.md` § Development Commands § Building
 when it records one.** Only when that subsection is absent or still at its placeholder,
 discover it by checking:
 - `package.json` scripts (look for "build", "compile", "tsc")
@@ -88,7 +88,7 @@ discover it by checking:
 
 Code must pass linting. This catches style issues, potential bugs, and maintainability problems.
 
-**Take the command from `memory-bank/technology.md` § Development Commands § Linting
+**Take the command from `.sparkle/technology.md` § Development Commands § Linting
 (and § Type Checking) when it records one.** Only when those subsections are absent or
 still at their placeholders, discover them by checking:
 - `package.json` scripts (look for "lint", "eslint", "prettier")
@@ -126,7 +126,7 @@ still at their placeholders, discover them by checking:
 
 **Check if user journey document exists:**
 ```
-IF memory-bank/creative/<slug>-*-user-journey.md exists for this feature (in the feature-branch checkout):
+IF .sparkle/creative/<slug>-*-user-journey.md exists for this feature (in the feature-branch checkout):
     → Load the acceptance criteria section
     → Verify each "MUST" criterion
     → Report which criteria pass/fail

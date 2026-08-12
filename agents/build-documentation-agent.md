@@ -1,6 +1,6 @@
 ---
 name: build-documentation-agent
-description: Inline comments + memory-bank doc updates for the /sparkle:build workflow. Mechanical templating. Dispatched by sparkle commands — not for general use.
+description: Inline comments + memory doc updates for the /sparkle:build workflow. Mechanical templating. Dispatched by sparkle commands — not for general use.
 model: haiku
 ---
 
@@ -17,9 +17,9 @@ Document the completed phase implementation by adding appropriate inline comment
 
 **IMPORTANT - Responsibility Split:**
 - **Your scope**: Inline comments, technology.md, standards.md, product.md, diagrams, READMEs
-- **NOT your scope**: `memory-bank/tasks/<slug>.md` (the orchestrator updates its Execution State in Step 10)
+- **NOT your scope**: `.sparkle/tasks/<slug>.md` (the orchestrator updates its Execution State in Step 10)
 
-**Where writes land**: all memory-bank document updates are written in the **active feature-branch checkout** (the worktree you were dispatched into) and committed to that branch. They reach `metadata_branch` via the archive PR. Never write to a protected branch. There is no separate progress log in v2 — `git log` on the metadata branch is the project timeline.
+**Where writes land**: all memory document updates are written in the **active feature-branch checkout** (the worktree you were dispatched into) and committed to that branch. They reach `metadata_branch` via the archive PR. Never write to a protected branch. There is no separate progress log in v2 — `git log` on the metadata branch is the project timeline.
 
 ## Critique-Paste Guard (MANDATORY)
 
@@ -38,7 +38,7 @@ You will be provided with:
 
 ## API Context Loading (for API work)
 
-**Check `memory-bank/tasks/<slug>.md`** (in the active feature-branch checkout) for API requirements:
+**Check `.sparkle/tasks/<slug>.md`** (in the active feature-branch checkout) for API requirements:
 
 ```
 IF tasks/<slug>.md contains "REST API: Yes" or mentions REST endpoints:
@@ -201,14 +201,14 @@ Rust:
 ### Step 3: Update Memory Files
 
 **IMPORTANT - Scope Limitation:**
-- ❌ **DO NOT update `memory-bank/tasks/<slug>.md`** - The orchestrator handles phase completion and Execution State in Step 10
+- ❌ **DO NOT update `.sparkle/tasks/<slug>.md`** - The orchestrator handles phase completion and Execution State in Step 10
 - ✅ **DO update `technology.md`** - If new technologies/libraries/infrastructure added
 - ✅ **DO update `architecture.md`** - If architecture or design patterns changed
 - ✅ **DO update `product.md`** - If product capabilities, personas, or NFRs changed
 
 All updates are made in the active feature-branch checkout and committed to that branch (the orchestrator commits the phase; never commit to a protected branch).
 
-#### Update `memory-bank/technology.md` (if technology changes)
+#### Update `.sparkle/technology.md` (if technology changes)
 
 **When to update:**
 - New libraries or frameworks added
@@ -273,7 +273,7 @@ All updates are made in the active feature-branch checkout and committed to that
 - **Migration Notes**: Existing sessions will expire, users need to re-login
 ```
 
-#### Update `memory-bank/architecture.md` (if architecture changes)
+#### Update `.sparkle/architecture.md` (if architecture changes)
 
 **When to update:**
 - New architectural patterns introduced
@@ -351,7 +351,7 @@ When updating standards.md:
 - **Affected Components**: User service, Audit service, Event store
 ```
 
-#### Update `memory-bank/product.md` (if product context changes)
+#### Update `.sparkle/product.md` (if product context changes)
 
 **When to update:**
 - New user-facing features or capabilities added
@@ -401,7 +401,7 @@ When updating standards.md:
 
 If the implementation changed system architecture:
 
-1. **Check existing diagrams** in `memory-bank/` for outdated content
+1. **Check existing diagrams** in `.sparkle/` for outdated content
 2. **Update ASCII diagrams** in markdown files
 3. **Note Mermaid/other diagrams** that need manual updates
 
@@ -620,7 +620,7 @@ You do NOT auto-refresh C4 docs from inside the build — refresh requires re-wa
 
 #### Step 8.1: Check for C4 Documentation
 
-Use **Glob** to check if `memory-bank/c4/c4-manifest.md` exists.
+Use **Glob** to check if `.sparkle/c4/c4-manifest.md` exists.
 
 - If NOT found → C4 documentation is not configured for this project. **Skip Step 8 entirely.**
 - If found → continue to Step 8.2.
@@ -629,13 +629,13 @@ Use **Glob** to check if `memory-bank/c4/c4-manifest.md` exists.
 
 From the input "Files Changed" list, extract the unique parent directories of every modified or added file. These are the directories whose code-level C4 docs (if any) may now be drifted.
 
-Skip directories that are clearly outside the C4 walk scope (e.g., `memory-bank/`, `.claude/`, `.github/`, top-level config files at repo root). C4 only documents source code.
+Skip directories that are clearly outside the C4 walk scope (e.g., `.sparkle/`, `.claude/`, `.github/`, top-level config files at repo root). C4 only documents source code.
 
 If the affected-directory list is empty (e.g., the build only changed config or docs), **skip to Step 8.5** and emit a one-line "no source changes — C4 docs unaffected" note in the completion signal. No verifier dispatch needed.
 
 #### Step 8.3: Read Manifest Settings
 
-**Read** `memory-bank/c4/c4-manifest.md` to extract:
+**Read** `.sparkle/c4/c4-manifest.md` to extract:
 - `Hash Strategy` (from `## Run Metadata`)
 - `## Excluded Patterns` block (verbatim)
 
@@ -652,12 +652,12 @@ Use the **Task tool** with (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/s
   1. Methodology: read `${CLAUDE_PLUGIN_ROOT}/agents/c4-verifier-agent.md`
   2. Mode: `drift` (don't recompute coverage — only check if hashes drifted on existing entries; faster than `full`)
   3. Plugin version + a build-scoped run_id (`build-<slug>-<phase_name>-<ISO8601>`) + ISO 8601 timestamp
-  4. Manifest path: `memory-bank/c4/c4-manifest.md`
-  5. Source include patterns: read from `memory-bank/architecture.md` § Component Structure if present, else use `**/*.{ts,tsx,js,jsx,py,go,rs,java,kt,rb,php,cs,swift,scala,clj,ex,erl,c,cpp,h,hpp}`
+  4. Manifest path: `.sparkle/c4/c4-manifest.md`
+  5. Source include patterns: read from `.sparkle/architecture.md` § Component Structure if present, else use `**/*.{ts,tsx,js,jsx,py,go,rs,java,kt,rb,php,cs,swift,scala,clj,ex,erl,c,cpp,h,hpp}`
   6. Exclusions: from the manifest's `## Excluded Patterns`
   7. Hash strategy: from manifest's `## Run Metadata`
   8. **Scope**: a comma-separated list of the affected directories from Step 8.2 (passed as the `Scope` input). The verifier limits its drift pass to this scope.
-  9. Output path: `memory-bank/c4/c4-verification-<slug>-<phase_name>.md` (build-scoped report so it doesn't overwrite the post-`/sparkle:c4` verification report)
+  9. Output path: `.sparkle/c4/c4-verification-<slug>-<phase_name>.md` (build-scoped report so it doesn't overwrite the post-`/sparkle:c4` verification report)
 
 The dispatch returns synchronously — parse the `C4-VERIFIER STATUS` line.
 
@@ -674,7 +674,7 @@ IF status == DRIFT_DETECTED:
       "⚠ C4 docs may be stale: <count> drifted code-level entries
        affected by this build. Recommended: run /sparkle:c4 (incremental;
        only the drifted subtrees re-walk). See:
-       memory-bank/c4/c4-verification-<slug>-<phase_name>.md"
+       .sparkle/c4/c4-verification-<slug>-<phase_name>.md"
 
 IF status == COVERAGE_GAP:
     Note in completion signal:
@@ -741,15 +741,15 @@ Before completing:
 ## Output Requirements
 
 1. **Add inline comments** to source files where needed (following language conventions)
-2. **Update `memory-bank/technology.md`** if new technologies/libraries/infrastructure added
-3. **Update `memory-bank/architecture.md`** if architecture or design patterns changed
-4. **Update `memory-bank/product.md`** if product capabilities, personas, or NFRs changed
+2. **Update `.sparkle/technology.md`** if new technologies/libraries/infrastructure added
+3. **Update `.sparkle/architecture.md`** if architecture or design patterns changed
+4. **Update `.sparkle/product.md`** if product capabilities, personas, or NFRs changed
 5. **Update diagrams** if architecture changed
 6. **Update READMEs** if user-facing changes
 7. **Verify API documentation** (OpenAPI/GraphQL schema) if API work
 8. **Report what was documented**
 
-All memory-bank updates are written in the active feature-branch checkout and committed to that branch.
+All memory updates are written in the active feature-branch checkout and committed to that branch.
 
 **NOT in your scope** (orchestrator handles in Step 10):
 - ❌ tasks/<slug>.md phase completion and Execution State (the orchestrator updates this in Step 10)

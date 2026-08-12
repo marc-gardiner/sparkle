@@ -52,7 +52,7 @@ Comprehensive archive with all artifacts.
 
 ## Archive Template
 
-Create `memory-bank/archive/<slug>-archive.md`:
+Create `.sparkle/archive/<slug>-archive.md`:
 
 ```markdown
 # Archive: [System/Feature Name]
@@ -98,7 +98,7 @@ Create `memory-bank/archive/<slug>-archive.md`:
 - **Decision**: [What was decided]
 - **Rationale**: [Why]
 - **Alternatives Considered**: [What else]
-- **Reference**: `memory-bank/creative/<slug>-[name].md`
+- **Reference**: `.sparkle/creative/<slug>-[name].md`
 
 ### [Decision 2]
 ...
@@ -154,11 +154,11 @@ Create `memory-bank/archive/<slug>-archive.md`:
 ## Lessons Learned
 [Key lessons from reflection]
 
-Reference: `memory-bank/reflection/<slug>-reflection.md`
+Reference: `.sparkle/reflection/<slug>-reflection.md`
 
 ## References
-- Reflection: `memory-bank/reflection/<slug>-reflection.md`
-- Architecture Docs: `memory-bank/creative/<slug>-[*]-architecture.md`
+- Reflection: `.sparkle/reflection/<slug>-reflection.md`
+- Architecture Docs: `.sparkle/creative/<slug>-[*]-architecture.md`
 - All Creative Docs: [List]
 - Implementation Timeline: `git log <pr_target>..feature/<slug>` (the feature base ref; collapsed, == `<metadata_branch>`)
 

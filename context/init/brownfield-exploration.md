@@ -76,7 +76,7 @@ ls -d apps packages services libs modules projects 2>/dev/null
 | `[workspace]` in Cargo.toml | Cargo workspaces | Rust multi-crate projects |
 | Directory convention only | Custom | Manual workspace management |
 
-**Record in `memory-bank/product.md`:**
+**Record in `.sparkle/product.md`:**
 
 ```markdown
 ## Repository Structure
@@ -119,7 +119,7 @@ Prompt: "Analyze this codebase to identify the complete technology stack. Find:
 Look at: package.json, requirements.txt, Cargo.toml, go.mod, config files,
 Dockerfiles, CI configs (.github/workflows, .gitlab-ci.yml, etc.)
 
-Output a structured summary suitable for memory-bank/technology.md"
+Output a structured summary suitable for .sparkle/technology.md"
 ```
 
 **Agent 2: Project Structure & Architecture**
@@ -164,9 +164,9 @@ Prompt: "Analyze the project structure and architecture patterns. Discover:
    Output these as a 'Guiding Principles' table with Principle name and Description.
 
 Map the high-level architecture. Output two labelled blocks: one suitable for
-memory-bank/standards.md (a Guiding Principles section, a Code Organization Patterns
+.sparkle/standards.md (a Guiding Principles section, a Code Organization Patterns
 section with the directory→extension table, and a Testing Patterns section) and one
-suitable for memory-bank/architecture.md (component structure, system architecture,
+suitable for .sparkle/architecture.md (component structure, system architecture,
 and design/integration patterns)"
 ```
 
@@ -180,7 +180,7 @@ Prompt: "Discover the development workflow and conventions. Find:
 5. Local development setup requirements
 6. Coding conventions (from config files)
 
-Output development commands and setup suitable for memory-bank/technology.md"
+Output development commands and setup suitable for .sparkle/technology.md"
 ```
 
 **Agent 4: Mono-repo Workspace Discovery** (ONLY if mono-repo detected in Step 1.1.2)
@@ -245,33 +245,33 @@ Output a structured summary following the product-template.md format."
 
 After all explorer agents complete:
 
-1. **Create `memory-bank/product.md`** with:
+1. **Create `.sparkle/product.md`** with:
    - Project name and description
    - Core purpose and goals
    - Key stakeholders (if discoverable)
    - High-level scope
    - **Repository Structure section** (from Step 1.1.2)
 
-2. **Create `memory-bank/technology.md`** with:
+2. **Create `.sparkle/technology.md`** with:
    - Technology stack summary
    - External services and API/communication details
    - Development commands (lint, type-check, build)
    - Environment setup
    - **Workspace Commands section** (if mono-repo)
 
-3. **Create `memory-bank/standards.md`** with:
+3. **Create `.sparkle/standards.md`** with:
    - **Guiding Principles** section at the top (from Agent 2 discovery)
    - **Code Organization Patterns** section (from Agent 2 discovery — source language, default extensions, the directory→extension table, and new-module shape)
    - **Testing Patterns** section (from Agent 2 discovery — test organization, grouping, framework, scope preferences)
    - **Test Execution Strategy** section — the test commands, running strategy, discovery, isolation, and test env vars
 
-3b. **Create `memory-bank/architecture.md`** with:
+3b. **Create `.sparkle/architecture.md`** with:
    - **Component Structure** — per-component path, language, source extensions, test directory and framework
    - Architecture overview and directory structure explanation
    - Key design and integration patterns, component relationships
    - **Mono-repo Architecture section** (if applicable)
 
-4. **Create `memory-bank/product.md`**:
+4. **Create `.sparkle/product.md`**:
    - Copy template from `${CLAUDE_PLUGIN_ROOT}/templates/product-template.md`
    - Populate with discovered information from Agent 5
    - Replace placeholder values with actual findings

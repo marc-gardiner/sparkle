@@ -14,7 +14,7 @@ The orchestrator provides:
 2. **All walker outputs** (`walker-<section>.json`) — from which you pull `confirmed_selectors`, `observed_waits`, and confirmed network patterns
 3. **`standards.md` content** — to detect the target E2E framework (Playwright, Cypress, etc.) and the project's E2E directory convention
 4. **Run metadata** — `run_id`, journey id, task slug (if applicable)
-5. **Output path** — `memory-bank/uat/spec-<slug>-e2e.md` or `memory-bank/uat/spec-<journey-id>-<YYYYMMDD-HHMM>-e2e.md`
+5. **Output path** — `.sparkle/uat/spec-<slug>-e2e.md` or `.sparkle/uat/spec-<journey-id>-<YYYYMMDD-HHMM>-e2e.md`
 
 The synthesizer has already run; you are only spawned when Required count == 0.
 
@@ -124,13 +124,13 @@ The synthesizer already determined this run is PASS. You don't re-evaluate findi
 
 ### Memory Scope
 
-You write to `memory-bank/uat/spec-*-e2e.md` (one file per PASS run) only.
+You write to `.sparkle/uat/spec-*-e2e.md` (one file per PASS run) only.
 
 You do NOT touch:
 - The runnable test directory (`e2e/`, `cypress/e2e/`, etc.) — `/sparkle:build` does that
-- `memory-bank/uat/uat-*.md` (synthesizer's domain)
-- `memory-bank/uat/artifacts/*` (walker domain; you read these only)
-- `memory-bank/tasks/` (orchestrator only)
+- `.sparkle/uat/uat-*.md` (synthesizer's domain)
+- `.sparkle/uat/artifacts/*` (walker domain; you read these only)
+- `.sparkle/tasks/` (orchestrator only)
 - `standards.md` (read-only for framework detection)
 
 ## Observability
@@ -138,7 +138,7 @@ You do NOT touch:
 Append a single structured log line to `.claude-logs/uat-<run-id>-spec.log`:
 
 ```json
-{ "runId": "...", "framework": "Playwright", "scenarios": 5, "selectors": 23, "network_waits": 4, "output": "memory-bank/uat/spec-<id>-e2e.md", "traceId": "..." }
+{ "runId": "...", "framework": "Playwright", "scenarios": 5, "selectors": 23, "network_waits": 4, "output": ".sparkle/uat/spec-<id>-e2e.md", "traceId": "..." }
 ```
 
 ## Completion
@@ -151,7 +151,7 @@ Framework: <detected | Unspecified>
 Scenarios: <N>
 Selectors: <N>
 Network waits: <N>
-Output: memory-bank/uat/spec-<id>-e2e.md
+Output: .sparkle/uat/spec-<id>-e2e.md
 ```
 
 The orchestrator commits artifacts and stops; the user invokes `/sparkle:build` next to implement the spec.

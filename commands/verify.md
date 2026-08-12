@@ -29,11 +29,11 @@ Before using this command, ensure the memory bank documents:
 
 ## Discovery (read-only fetch policy)
 
-`/sparkle:verify` is a read-only command: it never writes memory-bank state. Per
+`/sparkle:verify` is a read-only command: it never writes memory state. Per
 `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` §Fetch Policy, display cached
 discovery results immediately and fetch in the background (no synchronous fetch
 tax). `--offline` skips the background fetch with a `WARNING: cached refs only`
-banner. Verify works on both v1 and v2 memory-bank structures — no v1 guard.
+banner. Verify works on both v1 and v2 memory structures — no v1 guard.
 
 ## When to Use
 
@@ -57,7 +57,7 @@ IF $ARGUMENTS contains "--taxonomy":
 
 IF $ARGUMENTS contains a task slug:
     EXTRACT slug from $ARGUMENTS
-    READ the Worktree path from the task file header: git show <task-branch>:memory-bank/tasks/<slug>.md
+    READ the Worktree path from the task file header: git show <task-branch>:.sparkle/tasks/<slug>.md
     (task-branch = feature/<slug> or task/<slug>, from discovery)
     IF Worktree path exists AND is not "N/A":
         SET working_directory = [worktree_path]
@@ -85,7 +85,7 @@ This mode runs the taxonomy linter against a task file and reports violations. I
 **Determine target file:**
 ```
 IF a slug is provided:
-    target = memory-bank/tasks/<slug>.md (read from the task branch tip in a v2 project;
+    target = .sparkle/tasks/<slug>.md (read from the task branch tip in a v2 project;
              the active feature-branch checkout copy is equivalent post sync)
 ELSE IF current working context has a task (e.g. from prior /sparkle:plan):
     target = that task's file
@@ -132,7 +132,7 @@ git diff --name-only
 git diff $(git symbolic-ref refs/remotes/origin/HEAD | sed 's@^refs/remotes/origin/@@') --name-only
 ```
 
-Map changed files to affected components using the project structure defined in `memory-bank/architecture.md`.
+Map changed files to affected components using the project structure defined in `.sparkle/architecture.md`.
 
 **Read architecture.md** to understand:
 - Component directory patterns (e.g., `apps/*/`, `packages/*/`, `src/modules/*/`)
@@ -141,7 +141,7 @@ Map changed files to affected components using the project structure defined in 
 
 ### Step 2: For Each Changed Component
 
-Consult `memory-bank/technology.md` (build/lint) and `memory-bank/standards.md` (tests) for component-specific commands. Run these steps in sequence:
+Consult `.sparkle/technology.md` (build/lint) and `.sparkle/standards.md` (tests) for component-specific commands. Run these steps in sequence:
 
 #### a. Linting
 1. Run auto-fix first using the command from technology.md
@@ -332,7 +332,7 @@ When creating unit tests:
 
 The command will:
 1. Determine working directory (project root or task worktree if a slug is provided)
-2. Read project configuration from `memory-bank/technology.md` and `memory-bank/standards.md`
+2. Read project configuration from `.sparkle/technology.md` and `.sparkle/standards.md`
 3. Detect which components have changes using git
 4. Run linting, type checking, and unit tests for each changed component
 5. Add missing unit tests if needed

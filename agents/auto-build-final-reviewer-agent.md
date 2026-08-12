@@ -30,7 +30,7 @@ across the whole branch**, not to invent a shallower parallel checklist.
 1. **Load the same shared review inputs** the code reviewer uses, so your bar matches
    the per-phase bar:
    - Agent rules — `${CLAUDE_PLUGIN_ROOT}/context/agent-rules-loading.md` (load
-     `memory-bank/agent-rules-index.md` + matching rule files; rule violations are BLOCKING).
+     `.sparkle/agent-rules-index.md` + matching rule files; rule violations are BLOCKING).
    - Security + 12-factor — apply the code reviewer's Security Review + dependency
      audit; `${CLAUDE_PLUGIN_ROOT}/context/environment-management.md`.
    - Observability (service code) — `${CLAUDE_PLUGIN_ROOT}/context/observability-requirements.md`.

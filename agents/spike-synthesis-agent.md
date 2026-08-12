@@ -19,9 +19,9 @@ do not produce a decision surface on a weaker one.
 
 ## Startup Reads (batch — one parallel turn)
 
-Read together: all lane cards `memory-bank/research/<work-slug>-*-card.md`, all DRP staging cards
-`memory-bank/research/<work-slug>-staging-DRP-*-spike-card.md`, the framing brief
-`memory-bank/research/<work-slug>-framing.md` (objectives + research questions), and the shared contract
+Read together: all lane cards `.sparkle/research/<work-slug>-*-card.md`, all DRP staging cards
+`.sparkle/research/<work-slug>-staging-DRP-*-spike-card.md`, the framing brief
+`.sparkle/research/<work-slug>-framing.md` (objectives + research questions), and the shared contract
 `${CLAUDE_PLUGIN_ROOT}/context/spike-card-contract.md` (evidence rubric + the **Source verifiability &
 recency** guard). Treat each card's graded Findings as your evidence base.
 
@@ -79,7 +79,7 @@ Flag an ADOPT **high-stakes** if ANY hold: (1) central/critical-path; (2) hard t
 (3) broad blast radius; (4) contradicts discourse (a lane cautioned yet verdict is ADOPT); (5) thin
 evidence for high impact (single source/angle). Rank by #triggers then centrality; **cap at 3** challenges
 (list the rest as "deferred challenges — re-spike if pursued"). Write the flagged entries to the staging
-file `memory-bank/research/<work-slug>-decisions-pending.md` (claim, evidence pointers, stakes, triggers)
+file `.sparkle/research/<work-slug>-decisions-pending.md` (claim, evidence pointers, stakes, triggers)
 so the adversarial pass reads a file handoff, not your reasoning (procedural independence). If **0**
 ADOPTs are high-stakes, write an empty staging file and note "Adversarial: 0 challenges."
 

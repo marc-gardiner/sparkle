@@ -25,22 +25,22 @@ peer-reviewed (A) versus preprint/unreplicated (B).
 Your first action issues these reads together in a single message (parallel calls) — neither
 depends on the other's contents:
 
-1. The work file, if a `<work-slug>` was supplied: `memory-bank/tasks/<work-slug>.md`
+1. The work file, if a `<work-slug>` was supplied: `.sparkle/tasks/<work-slug>.md`
    (requirements, scope). If a bare topic slug was passed instead, there is no work file —
    research from the topic string the orchestrator gave you.
-2. The Phase 0 framing brief: `memory-bank/research/<work-slug>-framing.md` — read **Research
+2. The Phase 0 framing brief: `.sparkle/research/<work-slug>-framing.md` — read **Research
    Objectives**, **Research Questions**, and **Spike Depth**. These scope what you search for
    and how deep you go (light → narrow queries; deep → full depth).
 
 If a referenced file is missing, proceed with what you have and record the gap in Open Questions —
-never hard-fail the lane on a missing memory-bank file.
+never hard-fail the lane on a missing memory file.
 
 ## Output Contract
 
 Emit a spike card EXACTLY per the shared schema and A/B/C/D rubric in
 `${CLAUDE_PLUGIN_ROOT}/context/spike-card-contract.md` (required header fields, `### Findings`,
 `### TRAP Candidates`, `### Open Questions`). Write it to
-`memory-bank/research/<work-slug>-academic-card.md`, then return a distilled summary to the
+`.sparkle/research/<work-slug>-academic-card.md`, then return a distilled summary to the
 orchestrator (Status, sources_consulted, #TRAP candidates, fallback_used) — **not** the full card.
 
 Lane name in the card header: `## Spike Card: Academic / SOTA`.

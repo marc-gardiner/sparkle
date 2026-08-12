@@ -117,7 +117,7 @@ When the installed `SCHEMA_VERSION` is older than the plugin's version, upgrade 
     "allow": [
       "Read",
 
-      "Edit(memory-bank/**)",
+      "Edit(.sparkle/**)",
       "Edit(.claude/settings.json)",
       "Edit(.claude/settings.local.json)",
       "Edit(.gitignore)",
@@ -203,7 +203,7 @@ When the installed `SCHEMA_VERSION` is older than the plugin's version, upgrade 
 
 **Why these defaults:**
 - **Read** always allowed — agents need to explore the codebase
-- **Edit(memory-bank/**)** — agents update task state, progress, and docs continuously
+- **Edit(.sparkle/**)** — agents update task state, progress, and docs continuously
 - **Git commands** — branching, committing, and worktree operations are core to the workflow
 - **Shell utilities** — `ls`, `mkdir`, `find`, `grep`, etc. are needed for codebase exploration
 - **Deny rm -rf, sudo, curl, wget** — prevents destructive or network operations without explicit approval
@@ -222,7 +222,7 @@ This step detects the project's ecosystems (Node.js, Python, Go, Rust, etc.) fro
 **After dev tool permissions are applied, display combined summary:**
 ```
 PERMISSIONS CONFIGURED (.claude/settings.local.json)
-  Base:  [N] patterns (Read, Edit memory-bank/**, git, shell utilities)
+  Base:  [N] patterns (Read, Edit .sparkle/**, git, shell utilities)
   Dev:   [N] patterns (test runners, build tools, linters, source edits)
   Deny:  [N] patterns (rm -rf, sudo, curl, wget, .env files, SSH keys)
   Total: [N] allow patterns

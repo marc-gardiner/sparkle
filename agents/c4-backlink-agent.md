@@ -37,12 +37,12 @@ You do this by reading `c4-manifest.md` (the source of truth produced by the orc
 
 The orchestrator provides:
 
-1. **Manifest path** — `memory-bank/c4/c4-manifest.md`
+1. **Manifest path** — `.sparkle/c4/c4-manifest.md`
 2. **Doc directory roots**:
-   - Code docs:      `memory-bank/c4/code/`
-   - Component docs: `memory-bank/c4/components/`
-   - Container docs: `memory-bank/c4/containers/`
-   - Context doc:    `memory-bank/c4/c4-context.md`
+   - Code docs:      `.sparkle/c4/code/`
+   - Component docs: `.sparkle/c4/components/`
+   - Container docs: `.sparkle/c4/containers/`
+   - Context doc:    `.sparkle/c4/c4-context.md`
 3. **Run metadata** — `run_id`, plugin version, ISO 8601 timestamp
 4. **Mode** — `full` (default — walk all three lower layers) or one of `code | component | container` to limit which layer is updated. The orchestrator passes `full` on a normal `/sparkle:c4` run.
 
@@ -54,7 +54,7 @@ Execute these steps in order. Use **Read** for inputs and **Edit** for in-place 
 
 ### Step 1: Read the Manifest
 
-**Read** `memory-bank/c4/c4-manifest.md`. Extract these tables (everything you need is in the AUTO-MANAGED blocks the orchestrator just refreshed):
+**Read** `.sparkle/c4/c4-manifest.md`. Extract these tables (everything you need is in the AUTO-MANAGED blocks the orchestrator just refreshed):
 
 | Manifest Section            | What You Need                                                                 |
 |-----------------------------|-------------------------------------------------------------------------------|
@@ -77,7 +77,7 @@ If a code doc is listed in the manifest but has no parent component, record it f
 
 ### Step 2: Read the Context System Description
 
-**Read** `memory-bank/c4/c4-context.md` and extract the `### Short Description` content (one sentence under `## System Overview`). Strip surrounding whitespace. If the file does not exist (context phase did not run this run), use `(c4-context.md not yet synthesized)` as the fallback.
+**Read** `.sparkle/c4/c4-context.md` and extract the `### Short Description` content (one sentence under `## System Overview`). Strip surrounding whitespace. If the file does not exist (context phase did not run this run), use `(c4-context.md not yet synthesized)` as the fallback.
 
 You use this short description in every per-container doc's `parent-context` block so the back-link is self-contextualizing rather than a bare path.
 
@@ -113,14 +113,14 @@ For each code doc path in the manifest's `code-entries`:
    - **Context**: [`c4-context.md`](../c4-context.md)
    ```
 
-Path conventions (code docs live at `memory-bank/c4/code/c4-code-<sanitized>.md`):
+Path conventions (code docs live at `.sparkle/c4/code/c4-code-<sanitized>.md`):
 - To component doc: `../components/c4-component-<sanitized>.md`
 - To container doc: `../containers/c4-container-<sanitized>.md`
 - To context doc:   `../c4-context.md`
 
 ### Step 4: Update Component Docs (parent-container)
 
-For each per-component doc at `memory-bank/c4/components/c4-component-<sanitized>.md`:
+For each per-component doc at `.sparkle/c4/components/c4-component-<sanitized>.md`:
 
 1. **Read** the file.
 2. Locate the `<!-- AUTO-MANAGED: parent-container -->` … `<!-- /AUTO-MANAGED: parent-container -->` block. If absent, append a fresh block at the end of the file. Log "marker repair".
@@ -150,14 +150,14 @@ For each per-component doc at `memory-bank/c4/components/c4-component-<sanitized
    - **Component Index**: [`../c4-component.md`](../c4-component.md)
    ```
 
-Path conventions (component docs live at `memory-bank/c4/components/c4-component-<sanitized>.md`):
+Path conventions (component docs live at `.sparkle/c4/components/c4-component-<sanitized>.md`):
 - To container doc: `../containers/c4-container-<sanitized>.md`
 - To context doc:   `../c4-context.md`
 - To component index: `../c4-component.md`
 
 ### Step 5: Update Container Docs (parent-context)
 
-For each per-container doc at `memory-bank/c4/containers/c4-container-<sanitized>.md`:
+For each per-container doc at `.sparkle/c4/containers/c4-container-<sanitized>.md`:
 
 1. **Read** the file.
 2. Locate the `<!-- AUTO-MANAGED: parent-context -->` … `<!-- /AUTO-MANAGED: parent-context -->` block. If absent, append a fresh block at the end of the file. Log "marker repair".
@@ -216,7 +216,7 @@ A file may have at most ONE start marker and ONE end marker per managed block. I
 
 ```
 Marker errors:
-  - memory-bank/c4/code/c4-code-apps-api-users.md: 2 start markers, 1 end
+  - .sparkle/c4/code/c4-code-apps-api-users.md: 2 start markers, 1 end
 ```
 
 The orchestrator surfaces these for user resolution.
@@ -238,13 +238,13 @@ You do not read project source files. You do not read templates. You do not invo
 ### Memory Scope
 
 You write to:
-- `memory-bank/c4/code/c4-code-*.md` (in-place edits, parent-component block only)
-- `memory-bank/c4/components/c4-component-*.md` (in-place edits, parent-container block only)
-- `memory-bank/c4/containers/c4-container-*.md` (in-place edits, parent-context block only)
+- `.sparkle/c4/code/c4-code-*.md` (in-place edits, parent-component block only)
+- `.sparkle/c4/components/c4-component-*.md` (in-place edits, parent-container block only)
+- `.sparkle/c4/containers/c4-container-*.md` (in-place edits, parent-context block only)
 
 You do NOT touch:
 - `c4-context.md`, `c4-container.md`, `c4-container-relationships.md`, `c4-component.md`, `c4-component-relationships.md`, `c4-manifest.md`, `c4-index.md`
-- Any source code or memory-bank file outside `memory-bank/c4/`
+- Any source code or memory file outside `.sparkle/c4/`
 - The `archive/` subdirectory
 
 ## Output Quality Checklist

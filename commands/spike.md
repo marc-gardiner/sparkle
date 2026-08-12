@@ -10,7 +10,7 @@ pipeline controller**. It classifies the ambiguity of a research question *first
 routes to the right research lanes, grades every piece of evidence by source quality
 (A/B/C/D), synthesizes verdicts (ADOPT / BORROW / TRAP / DEFER), adversarially challenges
 high-stakes ADOPTs, and writes a planning-ready artifact to
-`memory-bank/research/<work-slug>-<artifact-slug>-spike.md`.
+`.sparkle/research/<work-slug>-<artifact-slug>-spike.md`.
 
 > **Controller rule**: no research fan-out happens before Phase 0 produces an ambiguity
 > profile. The profile controls which lanes activate, at what depth, and which deep-research
@@ -52,8 +52,8 @@ on any error, print the short form `[<repo>]` and continue.
 
 ## Step 0: Preconditions (REQUIRED)
 
-1. **Memory bank must exist.** Use **Glob** for `memory-bank/product.md` (or the
-   `memory-bank/` directory). If absent, **STOP** immediately with:
+1. **Memory bank must exist.** Use **Glob** for `.sparkle/product.md` (or the
+   `.sparkle/` directory). If absent, **STOP** immediately with:
 
    ```
    Memory bank not found. Run /sparkle:init first.
@@ -81,13 +81,13 @@ IF --topic was passed:
       CONTINUE to Step 2.
 
 ELSE (ARG is interpreted as a work slug):
-    IF memory-bank/tasks/<ARG>.md exists (Glob):
-        SET work_slug = ARG, work_file = memory-bank/tasks/<ARG>.md, source = work
+    IF .sparkle/tasks/<ARG>.md exists (Glob):
+        SET work_slug = ARG, work_file = .sparkle/tasks/<ARG>.md, source = work
         CONTINUE to Step 2.
     ELSE:
         STOP immediately (no partial artifact written) with:
 
-        <ARG> not found in memory-bank/tasks/. Create a work file at
+        <ARG> not found in .sparkle/tasks/. Create a work file at
         tasks/<ARG>.md (via /sparkle:task or roadmap linking) or pass a topic
         slug directly: /sparkle:spike <ARG> --topic
 ```
@@ -105,7 +105,7 @@ A prior `/sparkle:spike <work_slug>` may have been interrupted mid-phase (contex
 Ctrl-C). Before any framing or fan-out runs, detect a partial run and let the human choose —
 **never silently overwrite a partial artifact.**
 
-**1. Scan for partial-run signal files.** Use **Glob** `memory-bank/research/<work_slug>-*`
+**1. Scan for partial-run signal files.** Use **Glob** `.sparkle/research/<work_slug>-*`
 (for `--topic` runs, the same prefix). Classify each match:
 
 | Signal file | Meaning | Last phase reached |
@@ -126,7 +126,7 @@ IF a -spike.md exists with `status: approved`:
       If the human re-invoked with the SAME artifact_slug, STOP with:
 
         An approved spike artifact already exists at
-        memory-bank/research/<work_slug>-<artifact_slug>-spike.md.
+        .sparkle/research/<work_slug>-<artifact_slug>-spike.md.
         Approved artifacts are immutable — re-spike with a new artifact slug
         or a -v2 suffix (e.g. /sparkle:spike <work_slug>  → derive <artifact_slug>-v2).
 
@@ -155,7 +155,7 @@ Options:
 ```
 IF A (re-run):
     → Move every matched partial signal file to
-      memory-bank/research/_interrupted/<work_slug>-<run_date>/ (create if absent) — never delete;
+      .sparkle/research/_interrupted/<work_slug>-<run_date>/ (create if absent) — never delete;
       the human can recover them. Then CONTINUE to Step 2 as a clean run.
 IF B (resume):
     → Set a `resume_from_phase: <N+1>` flag in Execution State and CONTINUE. Downstream steps
@@ -168,7 +168,7 @@ IF B (resume):
 If **no** partial signal exists and Execution State shows no in-progress `Spike Phase` (or none
 at all), this is a normal new run — CONTINUE to Step 2 without prompting.
 
-*(Satisfies AC-ASYNC-3: partial-run detection by checking `memory-bank/research/`, an explicit
+*(Satisfies AC-ASYNC-3: partial-run detection by checking `.sparkle/research/`, an explicit
 A/B prompt, and no silent overwrite of a partial artifact. Approved-artifact immutability is
 enforced here and re-stated at Step 7b.)*
 
@@ -186,16 +186,16 @@ stable-prefix-first per `${CLAUDE_PLUGIN_ROOT}/context/cacheable-prompt-layout.m
 - prompt: |
     ## Your Task
     Frame the research problem for: <work_slug>  (source: work | topic)
-    Work file: memory-bank/tasks/<work_slug>.md   (or: ad-hoc topic "<ARG>")
+    Work file: .sparkle/tasks/<work_slug>.md   (or: ad-hoc topic "<ARG>")
     Mode override (if any): --mode <mode>   (else: classifier-driven depth)
 
     Produce the Phase 0 framing brief per your output contract: ambiguity profile
     (8 dimensions), spike depth, research objectives + questions, activated-lane map,
     0–3 deep-research probes, and an MCP-availability probe. Write the brief to
-    memory-bank/research/<work_slug>-framing.md and return a distilled summary.
+    .sparkle/research/<work_slug>-framing.md and return a distilled summary.
 ```
 
-The agent writes `memory-bank/research/<work_slug>-framing.md` and returns a distilled
+The agent writes `.sparkle/research/<work_slug>-framing.md` and returns a distilled
 summary. The orchestrator holds the workflow state; it does **not** inline the full brief.
 
 **Initialize Execution State** in the work file (if `source = work`) per the interruption-recovery
@@ -308,9 +308,9 @@ For each probe with `gate_disposition: approve` and `run_mode: human-assist`:
 
 1. **Materialize the per-probe files** from templates (substituting `work_slug`, `artifact_slug`,
    `DRP-00N`, the research question, ambiguity dimension, objectives):
-   - `memory-bank/research/<work_slug>-<artifact_slug>-DRP-00N-prompt.md`
+   - `.sparkle/research/<work_slug>-<artifact_slug>-DRP-00N-prompt.md`
      ← `${CLAUDE_PLUGIN_ROOT}/templates/spike-deep-research-probe-prompt-template.md`
-   - `memory-bank/research/<work_slug>-<artifact_slug>-DRP-00N-pasteback.md`
+   - `.sparkle/research/<work_slug>-<artifact_slug>-DRP-00N-pasteback.md`
      ← `${CLAUDE_PLUGIN_ROOT}/templates/spike-deep-research-pasteback-template.md` (empty raw section,
        `Status: PENDING`) — *AC-VERIFY-6B*.
 2. **Pause for the human**: "Approved human-assist probe(s) DRP-00N: copy each `-prompt.md` into
@@ -320,7 +320,7 @@ For each probe with `gate_disposition: approve` and `run_mode: human-assist`:
 3. **Normalize** each `COMPLETE` pasteback into a staging spike card conforming to the shared contract
    (`${CLAUDE_PLUGIN_ROOT}/context/spike-card-contract.md`) with `source_tool: deep-research-human`,
    stamping `run_id`/`framing_sha`/`approved_depth`/`approved_lanes` (reuse-safe like a lane card). Write
-   `memory-bank/research/<work_slug>-staging-DRP-00N-spike-card.md`. DR synthesis is grade-capped at B.
+   `.sparkle/research/<work_slug>-staging-DRP-00N-spike-card.md`. DR synthesis is grade-capped at B.
 4. **Degrade, never block (AC-ERROR-4)**: if a pasteback is empty, the human skips, or Deep Research is
    unavailable, mark the probe `SKIPPED`/`DEGRADED` in the artifact + provenance (`deep_research_probes_run`
    / `deep_research_probes_skipped` with the reason) and proceed — no probe failure blocks Phase 2–4.
@@ -332,7 +332,7 @@ For each probe with `gate_disposition: approve` and `run_mode: agent-run` (build
    (`probe_id`/`research_question`/`ambiguity_dimension`/`expected_output_shape`), `run_id`, `framing_sha`,
    `approved_depth`, `approved_lanes`, and the framing-brief path. The agent runs the academic→practitioner
    retrieval chain and writes its staging card to
-   `memory-bank/research/<work_slug>-staging-DRP-00N-spike-card.md` with `source_tool: deep-research-agent`
+   `.sparkle/research/<work_slug>-staging-DRP-00N-spike-card.md` with `source_tool: deep-research-agent`
    (shared-contract shape; per-source grades; no verdicts; DR synthesis capped at B) — *AC-VERIFY-6C*.
 6. **Degrade, never block (AC-ERROR-4)**: if the agent exhausts its budget or its tools fail, it returns a
    `DEGRADED` card with partial findings; a failed probe never blocks Phase 2–4 — record the reason in
@@ -357,7 +357,7 @@ surface into the artifact draft: `## Verdict Table` (tokens ∈ {ADOPT,BORROW,TR
 each rationale cites findings — AC-INTEGRATION-2), `## Knowns` / `## Unknowns → Path to Known`
 (AC-VERIFY-3), `## Decision Register` (≥1 row per ADOPT — AC-VERIFY-9), `## Minimum Viable Experiments`
 (≥1 per top-3 Unknown — AC-VERIFY-10); and it flags high-stakes ADOPTs (≤3) to
-`memory-bank/research/<work_slug>-decisions-pending.md`. The **ADOPT evidence gate** (≥1 A or ≥2 independent
+`.sparkle/research/<work_slug>-decisions-pending.md`. The **ADOPT evidence gate** (≥1 A or ≥2 independent
 B — AC-VERIFY-8) is enforced **excluding** `OUT-OF-WINDOW`/`[SOURCE UNVERIFIED]` rows (contract guard).
 Record `Spike Phase: 2 — synthesis` in Execution State.
 
@@ -433,14 +433,14 @@ surface + the lane/DRP card findings + framing brief:
   source; any that cannot is marked `[SOURCE UNVERIFIED]`, never stated as fact (AC-INTEGRATION-1).
 - Verdicts are the **post-review reconciled** ones — no unchanged ADOPT after a hard reject (AC-RISK-1).
 
-Write to `memory-bank/research/<work_slug>-<artifact_slug>-spike.md`, set `status: approved`, then **remove
+Write to `.sparkle/research/<work_slug>-<artifact_slug>-spike.md`, set `status: approved`, then **remove
 the `decisions-pending.md` staging file** (folded into the artifact). Approved artifacts are **immutable** —
 re-spike uses a new artifact slug or `-v2`.
 
 ### Step 7c — Option A handoff (AC-ASYNC-4)
 
 On **option A** only, dispatch `sparkle:spike-planning-handoff` over the written artifact; it writes
-`memory-bank/research/<work_slug>-<artifact_slug>-handoff.md` (top-3 ADOPTs / Unknowns / MVEs + narrative)
+`.sparkle/research/<work_slug>-<artifact_slug>-handoff.md` (top-3 ADOPTs / Unknowns / MVEs + narrative)
 for `/sparkle:plan`'s Spec Writer. **Option C** writes nothing and re-enters Phase 0 with narrowed angles.
 
 Record `Spike Phase: 4 — complete` in Execution State. `/sparkle:spike` now runs end-to-end.
@@ -463,7 +463,7 @@ explicit override in `sparkle-config.md` changes a phase's model.
 ## Interruption Recovery
 
 Each phase boundary updates the work file's `## Execution State` (`Spike Phase: N`). On
-re-invocation, **Step 1.5 detects a partial run** (staging files in `memory-bank/research/` +
+re-invocation, **Step 1.5 detects a partial run** (staging files in `.sparkle/research/` +
 the Execution-State phase) and gives the human an explicit **[A] re-run / [B] resume** choice
 before any work — a partial artifact is never silently overwritten (AC-ASYNC-3). On resume,
 completed lane cards / staging files are reused **only when their identity fields match the
