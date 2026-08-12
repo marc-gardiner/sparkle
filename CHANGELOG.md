@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.0.1] - 2026-08-12
+## [4.1.0] - 2026-08-12
 
 ### Fixed
 
@@ -16,9 +16,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   built `PR_TITLE`/`MR_TITLE` by interpolating the free-text task description
   into a double-quoted shell assignment — a description containing a backtick
   or `$(...)` would execute during that assignment, even though the PR *body*
-  one block below already used a safe quoted heredoc. All three title
-  assignments now route through the same quoted-heredoc pattern as the body,
-  so the description is captured literally instead of re-evaluated.
+  one block below already used a safe quoted heredoc. The surviving GitHub
+  title assignment now routes through the same quoted-heredoc pattern as the
+  body, so the description is captured literally instead of re-evaluated.
+
+### Removed
+
+- **GitLab and Bitbucket support.** Sparkle carried real, working three-provider
+  logic since day one — remote-URL detection, `glab`/`bb` CLI checks, MR/PR
+  creation blocks, and `gitlab-ci`/`azure-pipelines` sync-automation codegen —
+  spread across `context/git-operations.md`, `context/archive/merge-and-pr.md`,
+  `context/branch-routing.md`, `context/metadata-branch-sync.md`,
+  `commands/init.md`, `commands/doctor.md`, `commands/archive.md`,
+  `commands/roadmap.md`, `context/pr-conventions.md`, and
+  `templates/sparkle-config-template.md`. None of it had ever been exercised:
+  Sparkle has not been adopted anywhere outside this repo (see 4.0.0's note),
+  which is GitHub-only. Carrying three parallel provider paths that have never
+  run is speculative capability, not supported capability — in direct tension
+  with Sparkle's adoption-first stance (favor removing surface area over
+  adding it). GitHub is now the only supported host; the C4 agents' scanning
+  of a *consumer* codebase's CI config files (`.gitlab-ci.yml`,
+  `azure-pipelines.yml`, etc., for architecture documentation) is unrelated
+  and untouched — that's evidence-gathering about someone else's
+  infrastructure, not Sparkle's own PR-creation path.
 
 ## [4.0.0] - 2026-08-12
 

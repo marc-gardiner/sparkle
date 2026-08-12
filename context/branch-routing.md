@@ -75,7 +75,7 @@ For protected-branch projects, every mutating command begins:
         rebase conflict, HALT with conflict instructions (do not auto-resolve).
      c. Re-push. Repeat a–c if it races again.
 8. If branch has no open PR: provision this PR's category label, then open the PR
-   via gh/glab/bb with `--label`. Provision first — `gh` silently drops `--label`
+   via gh with `--label`. Provision first — `gh` silently drops `--label`
    for a non-existent label (see `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md`
    § Label provisioning). Feature/task branches → `sparkle:feature`; the rolling
    admin branch → `sparkle:chore-admin`.
@@ -110,7 +110,7 @@ Step 5 of the auto-branching sequence (and the chore-branch flow below), run **b
 
 Idempotent by construction: the map is keyed on email, so a re-add (e.g. from a different branch before yours merged) collides on the same key and dedupes on merge. The entry becomes visible to other devs' displays once the carrying PR merges to `metadata_branch` — eventually-consistent, which is fine for a roster.
 
-**If the PR CLI (`gh`/`glab`/`bb`) is missing or unauthenticated**: halt before step 7, leave the branch pushed, print the branch URL so the user can open the PR manually. **Never silently fall back to a direct commit on a protected branch.**
+**If the PR CLI (`gh`) is missing or unauthenticated**: halt before step 7, leave the branch pushed, print the branch URL so the user can open the PR manually. **Never silently fall back to a direct commit on a protected branch.**
 
 ---
 

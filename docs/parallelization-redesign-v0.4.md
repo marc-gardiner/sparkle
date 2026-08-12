@@ -20,7 +20,7 @@ Sparkle's parallelization workflow is structurally broken: shared mutable state 
 
 ## Non-goals
 
-- Replace `gh`/`glab`/`bb` CLI for PR operations
+- Replace the `gh` CLI for PR operations
 - Manage release engineering (the dev → main promotion is the team's process)
 - Provide a web UI or dashboard
 - Auto-merge to protected branches under any condition
@@ -115,12 +115,12 @@ For protected-branch projects, every mutating command begins:
 4. Make writes
 5. Commit with conventional message
 6. Push to origin
-7. If branch has no open PR: open PR via gh/glab/bb
+7. If branch has no open PR: open PR via gh
    If branch has an open PR: PR auto-updates from the new push
 8. Print PR URL
 ```
 
-If the PR CLI (`gh`/`glab`/`bb`) is missing or unauthed: command halts before step 7, leaves the branch pushed, prints the branch URL. No silent fallback to direct commit.
+If the PR CLI (`gh`) is missing or unauthed: command halts before step 7, leaves the branch pushed, prints the branch URL. No silent fallback to direct commit.
 
 ### 4.3 Rolling `chore/sparkle-admin` PR
 
@@ -290,7 +290,7 @@ A single command, runs:
 - Validate `sparkle-config.md` (required keys, sane values)
 - Verify `.gitignore` covers `.sparkle/.local/`
 - Verify `CODEOWNERS` exists if multi-dev signals (>1 contributor in git log)
-- Verify `gh`/`glab`/`bb` CLI is authed if `pr_target` is set
+- Verify `gh` CLI is authed if `pr_target` is set
 - Verify no orphan branches/worktrees
 - Verify `metadata_branch` reflects merged state of all closed sparkle PRs
 - Verify no uncommitted memory edits anywhere
