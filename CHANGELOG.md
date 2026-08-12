@@ -162,6 +162,19 @@ attention is a budget, and until now nothing in Sparkle measured it.
   change does *not* prove). Bounds are now part of the format, citing the
   finding that longer descriptions correlate with **slower** reviews.
 
+  `Background` is renamed **`Story`** and gains shape: a chronological, oldest-
+  first beat log (what prompted the work, what was found, where it pivoted,
+  what got decided and deferred), each bullet opening with a glyph from a new
+  fixed vocabulary (§ 1.6.1) — 🎯 Goal, 🔍 Found, 🔀 Pivot, 💡 Decided,
+  📌 Deferred. This is a deliberate, bounded exception to § 1.6's "emoji mark
+  state, never structure" rule: the cap on decorative emoji governs the
+  reviewer-facing body (headings, table cells, the header line); `Story` is
+  collapsed, opt-in, and a bulleted narrative rather than a table, so neither
+  the "wallpaper" nor the table-misalignment argument applies there. `Story`
+  stays distinct from `Where it deviated` (§ 2.1) — one is a specific derived
+  fact placed for a reviewer who needs it, the other is freeform context for
+  whoever opts in.
+
 - **`CLAUDE.md`** records that PRs opened by hand against this repo use § 1, with
   no `[sparkle:*]` prefix — that vocabulary names the opening command — and that
   a published body is read back and compared, not assumed.

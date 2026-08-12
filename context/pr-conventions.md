@@ -64,9 +64,16 @@ section builds more trust than any other and is the one most often omitted.>
 changes config/env/flags, or touches scripts, hooks, permissions, auth, or
 secret handling. Includes the rollback in one line.>
 
-<details><summary><b>Background</b></summary>
-<Why this was undertaken, and the non-obvious thing found on the way. Collapsed
-because it is context, not decision material.>
+<details><summary><b>Story</b></summary>
+<Chronological, oldest first — the order the work actually happened, matching
+§ 1.5's "history and body tell the same story." One bullet per beat that
+mattered: what prompted it, what got found along the way, where direction
+changed and why, what got decided in the moment, what got explicitly deferred.
+Each bullet opens with a glyph from § 1.6's beat vocabulary, paired with its
+word. Skip beats that didn't happen — this is a record of what occurred, not a
+checklist of phases to fill in. Collapsed because it is context, not decision
+material: the reviewer's questions are already answered above; this is for
+whoever wants to know how the answer was reached.>
 </details>
 ```
 
@@ -75,7 +82,7 @@ because it is context, not decision material.>
 - **Omit an empty section entirely. Never write "None" or "N/A."** A conditional section carries information by its presence; one that always renders trains the reader to skip it, including on the PR where it matters.
 - **`Start here`, `Proof` and `Limits` are mandatory.** The first two are how a reviewer spends their time; the third is how they calibrate trust.
 - **`Scrutinize`, `Decisions` and `Rollout & Security` are conditional.**
-- **Nothing is collapsed except `Background`.** Evidence and caveats behind a click undercut the trust they exist to build.
+- **Nothing is collapsed except `Story`.** Evidence and caveats behind a click undercut the trust they exist to build.
 - **Checkboxes are the reviewer's, never the author's.** `- [ ] Tested manually` written by the author is unverifiable self-attestation that rots. If a box tracks progress, it belongs to whoever is doing the reviewing.
 
 ## 1.4 Bounds
@@ -113,6 +120,20 @@ Section headings stay plain text — they are what the guard parses and what peo
 | 🤖 | attribution footer | identity marker, once |
 
 Emoji are double-width in fixed-width rendering, so they misalign table columns in `gh pr view` and terminal review. Keep them out of table cells other than a dedicated status column.
+
+### 1.6.1 One bounded exception: `Story` beats
+
+The "once or twice" cap and the table-column warning above both govern the **reviewer-facing** body — headings, table cells, the header line, the parts the guard reads and a reviewer scans under time pressure. `Story` (§ 1.2) is none of those: it is collapsed, opt-in reading, and its content is a bulleted narrative, not a table, so the misalignment concern doesn't apply there. A fixed, closed vocabulary marking *what kind of beat* a bullet is earns the same exemption the ✅/❌ status column already has — a reader learns five glyphs once, the same way they learn `feat:`/`fix:` once, and every glyph is still paired with its word:
+
+| Glyph | Beat | Marks |
+|---|---|---|
+| 🎯 | **Goal** | what the work was actually asked to do, before any code |
+| 🔍 | **Found** | something discovered mid-work — a constraint, an existing convention, a conflict |
+| 🔀 | **Pivot** | direction changed once new information came in, and why |
+| 💡 | **Decided** | a choice made in the moment with a real alternative |
+| 📌 | **Deferred** | something explicitly punted, and where it's tracked |
+
+Do not add a sixth glyph without retiring one — the vocabulary earns its keep by staying small enough to hold in working memory, the same discipline that keeps the top-level table at three rows. Do not reuse these five glyphs outside `Story`; their meaning is scoped to that section so it never has to compete with the header-line or `Proof`-column meanings above.
 
 ## 1.7 What is derived, and what a human writes
 
@@ -152,9 +173,11 @@ Everything in § 1 applies. Sparkle adds source artifacts, so beats that a plain
 | `Scrutinize` | names the CODEOWNER for each item | `.github/CODEOWNERS` |
 | `Decisions` | links the decision document | `creative/<slug>-*.md` |
 | `Proof` | phase-gate verdicts, `commit-guard.sh` results, UAT report status | build execution state |
-| `Background` | links the roadmap feature | `roadmap/<feat-slug>.md` |
+| `Story` | links the roadmap feature | `roadmap/<feat-slug>.md` |
 
 **`Where it deviated` is the highest-value beat Sparkle can add**, and it is mandatory once the artifacts exist — including when nothing deviated, which is stated explicitly rather than omitted. A reviewer's real question is never "what does this do" (the diff says that); it is *"where did this stop matching the plan, and did anyone notice?"* State it, or the reviewer has to reconstruct it from the diff.
+
+**`Story` and `Where it deviated` are not the same beat, and don't merge them.** `Where it deviated` is one specific derived-or-reported fact — plan versus execution — placed where a reviewer looks for it first, directly after `Start here`. `Story` is the fuller, freeform narrative — why the work was undertaken, what was found, where it pivoted, what got decided and deferred along the way — collapsed because it's context a reviewer opts into, not a fact they need to calibrate trust.
 
 Until the provenance ledger lands (`ROADMAP.md` — workflow graph I), this beat is written by the agent and the guard can only check that it is present and non-empty. Once provenance exists it becomes derived, and a body claiming three phases where the task file records four is a blocking failure.
 

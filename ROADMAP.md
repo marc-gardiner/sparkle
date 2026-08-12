@@ -136,6 +136,19 @@ The incident that motivated the guard: a PR description was published from the
 wrong file and the verification was a character count — a claim presented
 instead of settled. `pr-body-guard.sh` B1–B4 would have caught it.
 
+**Extended 2026-08-12 (Marc).** `Background` renamed to `Story`: a chronological
+beat log (goal → found → pivot → decided → deferred) instead of a one-line "why
+this was undertaken." Marc asked for a fuller narrative — why, steering,
+decisions, lessons — with emoji marking each beat. § 1.6 already had a
+considered "emoji mark state, never structure" rule (headings stay plain text;
+decorative glyphs are wallpaper); rather than override it, § 1.6.1 carves a
+bounded exception: `Story` is collapsed, opt-in, and a bulleted narrative, not
+a table, so neither the wallpaper nor the table-misalignment argument the
+original rule was built on applies there. The vocabulary is fixed at five
+glyphs, scoped to `Story` alone, with a stated "retire one before adding a
+sixth" discipline — the same smallness § 1.4's bounds already enforce
+elsewhere in the body.
+
 - [ ] **Wire the guard into CI.** It ships with tests but nothing runs it on a
       real PR yet. `.github/workflows/tests.yml` is the obvious home; the body
       comes from `gh pr view --json body`. Until this lands the gate is opt-in,
