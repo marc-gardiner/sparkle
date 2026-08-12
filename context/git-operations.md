@@ -18,20 +18,12 @@ git rev-parse --git-dir 2>/dev/null
 
 ### Detect Git Provider
 
-**Step 1: Check CLI Tools**
+Sparkle targets GitHub only (see § PR/MR Creation).
 
-Run each `which` command as a **separate** Bash call (no `&&` or `||` chaining):
+**Step 1: Check CLI Tool**
 
 ```bash
 which gh
-```
-
-```bash
-which glab
-```
-
-```bash
-which bb
 ```
 
 A zero exit code means the CLI is available; non-zero means not found.
@@ -47,8 +39,6 @@ git remote get-url origin 2>/dev/null
 | URL Pattern | Provider |
 |-------------|----------|
 | `github.com` | GitHub |
-| `gitlab.com` or `gitlab.` | GitLab |
-| `bitbucket.org` | Bitbucket |
 | Other/None | Unknown or Local-only |
 
 **Example Logic:**
@@ -57,10 +47,6 @@ REMOTE_URL=$(git remote get-url origin 2>/dev/null)
 
 if [[ "$REMOTE_URL" == *"github.com"* ]]; then
   PROVIDER="GitHub"
-elif [[ "$REMOTE_URL" == *"gitlab"* ]]; then
-  PROVIDER="GitLab"
-elif [[ "$REMOTE_URL" == *"bitbucket.org"* ]]; then
-  PROVIDER="Bitbucket"
 else
   PROVIDER="Unknown"
 fi
@@ -401,7 +387,10 @@ git push origin "${DEFAULT_BRANCH}" --force-with-lease
 
 ---
 
-## PR/MR Creation
+## PR Creation
+
+Sparkle only supports GitHub — see CHANGELOG.md for the removal of GitLab/Bitbucket support,
+dropped because it had never been exercised by a real run.
 
 ### GitHub (gh CLI)
 
@@ -429,45 +418,6 @@ See `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § *Label provisioning* fo
 ```bash
 PR_URL=$(gh pr view --json url -q .url)
 ```
-
----
-
-### GitLab (glab CLI)
-
-```bash
-TITLE="[TASK-ID]: Description"
-BODY="Multi-line MR description"
-
-glab mr create \
-  --title "${TITLE}" \
-  --description "$(cat <<'EOF'
-${BODY}
-EOF
-)"
-```
-
-**Capture MR URL:**
-```bash
-MR_URL=$(glab mr view --json webUrl -q .webUrl)
-```
-
----
-
-### Bitbucket (bb CLI)
-
-```bash
-TITLE="[TASK-ID]: Description"
-BODY="Multi-line PR description"
-
-bb pr create \
-  --title "${TITLE}" \
-  --description "$(cat <<'EOF'
-${BODY}
-EOF
-)"
-```
-
-**Note:** Bitbucket CLI commands may vary by version/provider.
 
 ---
 
@@ -661,7 +611,7 @@ git worktree remove --force path
 
 ### ARCHIVE Phase
 - Push feature branch to remote
-- Create PR/MR targeting `pr_target` (per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`)
+- Create PR targeting `pr_target` (per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`)
 - **Never merge locally into a protected branch** — merges to `protected_branches` happen only through the PR, reviewed by a human (local `git merge` applies only to non-protected targets)
 - Worktree and branch are cleaned up at the first discovery after the PR merges
 

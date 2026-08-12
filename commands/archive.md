@@ -585,7 +585,7 @@ This file determines the archive strategy from `sparkle-config.md` (or asks the 
 
 **Protected-branch override (invariant 5)**: if `archive_strategy` is `push-and-pr` **or the target branch is in `protected_branches`**, push + PR is the ONLY path — **never merge locally into a protected branch, and never auto-merge the PR under any condition**.
 
-**PR CLI missing/unauthed (`gh`/`glab`/`bb`)**: HALT before PR creation, leave the branch pushed, print the branch URL so the user can open the PR manually. **No silent direct-commit fallback.**
+**PR CLI missing/unauthed (`gh`)**: HALT before PR creation, leave the branch pushed, print the branch URL so the user can open the PR manually. **No silent direct-commit fallback.**
 
 #### PR Conventions
 
