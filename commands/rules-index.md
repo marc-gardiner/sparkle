@@ -4,7 +4,7 @@ description: Index user-supplied agent rules for progressive context loading
 
 # SPARKLE-RULES-INDEX Command
 
-Scans `memory-bank/agent-rules/` and generates `memory-bank/agent-rules-index.md` with validation.
+Scans `.sparkle/agent-rules/` and generates `.sparkle/agent-rules-index.md` with validation.
 
 ## Context Line (always first)
 
@@ -27,11 +27,11 @@ Allow users to supply project-specific agent instructions that get loaded contex
 ## Prerequisites
 
 - Memory initialized (`/sparkle:init` completed)
-- Optional: `memory-bank/agent-rules/` directory with rule files
+- Optional: `.sparkle/agent-rules/` directory with rule files
 
 ## Rule File Format
 
-Each rule file in `memory-bank/agent-rules/` should have this structure:
+Each rule file in `.sparkle/agent-rules/` should have this structure:
 
 ```markdown
 ---
@@ -68,10 +68,10 @@ Rules match when ANY of these conditions are true:
 ### Step 1: Scan for Rule Files
 
 ```
-1. Check if memory-bank/agent-rules/ directory exists
+1. Check if .sparkle/agent-rules/ directory exists
    ├─> IF NOT exists:
    │   ├─> Create directory
-   │   ├─> Log: "📁 Created memory-bank/agent-rules/ - add your rule files here"
+   │   ├─> Log: "📁 Created .sparkle/agent-rules/ - add your rule files here"
    │   └─> Generate empty index
    └─> IF exists: Continue to Step 2
 ```
@@ -79,7 +79,7 @@ Rules match when ANY of these conditions are true:
 ### Step 2: Parse Rule Files
 
 ```
-FOR each *.md file in memory-bank/agent-rules/ (including _learned/ subdirectory):
+FOR each *.md file in .sparkle/agent-rules/ (including _learned/ subdirectory):
     1. Read file content
     2. Parse YAML frontmatter
     3. Extract: name, globs, paths, topics, priority, auto_generated (if present)
@@ -169,7 +169,7 @@ FOR each SAFE rule:
 
 ### Step 6: Generate Index File
 
-Write `memory-bank/agent-rules-index.md`:
+Write `.sparkle/agent-rules-index.md`:
 
 ```markdown
 # Agent Rules Index
@@ -232,7 +232,7 @@ AGENT RULES INDEX COMPLETE
 ⚠️  Warnings: [N]
 🚫 Rejected: [N] (unsafe content)
 
-Index written to: memory-bank/agent-rules-index.md
+Index written to: .sparkle/agent-rules-index.md
 ───────────────────────────────────────────────────────────────
 ```
 
@@ -255,8 +255,8 @@ The following commands check if reindexing is needed:
 
 **Check logic:**
 ```
-IF memory-bank/agent-rules/ exists:
-    IF memory-bank/agent-rules-index.md does NOT exist:
+IF .sparkle/agent-rules/ exists:
+    IF .sparkle/agent-rules-index.md does NOT exist:
         → Run /sparkle:rules-index
     ELSE IF any file in agent-rules/ is newer than agent-rules-index.md:
         → Run /sparkle:rules-index

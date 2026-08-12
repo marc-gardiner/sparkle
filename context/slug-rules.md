@@ -31,7 +31,7 @@ The slug is the display label everywhere — command output, PR titles, status d
 
 ## Collision Policy — Creation Time
 
-Discovery (`${CLAUDE_PLUGIN_ROOT}/context/discovery.md`) runs before any creation, so existing in-flight slugs are known. If the derived slug matches an in-flight branch or an existing file under `metadata_branch:memory-bank/tasks/` (or `roadmap/`):
+Discovery (`${CLAUDE_PLUGIN_ROOT}/context/discovery.md`) runs before any creation, so existing in-flight slugs are known. If the derived slug matches an in-flight branch or an existing file under `metadata_branch:.sparkle/tasks/` (or `roadmap/`):
 
 Offer three options:
 

@@ -1,6 +1,6 @@
 # Metadata Branch Sync — The Dedicated `sparkle-metadata` Lane
 
-This is the platform-independent contract for the dedicated memory-bank write lane.
+This is the platform-independent contract for the dedicated memory write lane.
 `/sparkle:init` renders it for the detected host (GitHub / GitLab / Azure
 DevOps); `/sparkle:doctor` verifies it. It realizes the "dedicated metadata-only branch + CI
 gate" deferred in `docs/parallelization-redesign-v0.4.md` §15.
@@ -10,7 +10,7 @@ gate" deferred in `docs/parallelization-redesign-v0.4.md` §15.
 ## Two modes, derived from config (never a flag)
 
 sparkle already carries `metadata_branch`, `protected_branches`, and `pr_target` in
-`memory-bank/sparkle-config.md`. Mode is **derived**, not configured:
+`.sparkle/sparkle-config.md`. Mode is **derived**, not configured:
 
 ```
 dedicated-lane mode  ⇔  metadata_branch ∉ protected_branches
@@ -34,13 +34,13 @@ sync_automation: github-actions | gitlab-ci | azure-pipelines | none
 
 ---
 
-## The memory-bank-only invariant
+## The memory-only invariant
 
-> `sparkle-metadata` only ever differs from `pr_target` by files under `memory-bank/`.
+> `sparkle-metadata` only ever differs from `pr_target` by files under `.sparkle/`.
 > Code never lives on `sparkle-metadata`.
 
 The `Guard` job enforces this; everything downstream may assume the delta is
-memory-bank-only.
+memory-only.
 
 ---
 
@@ -50,13 +50,13 @@ Trigger: push to `sparkle-metadata` (any commit). Concurrency: a single serializ
 no cancel-in-progress, so merges to `pr_target` never race. Both jobs live in one
 workflow so `Guard` heals `sparkle-metadata` before `Sync` reads it.
 
-### Job 1 — `Guard` (enforce the memory-bank-only invariant)
+### Job 1 — `Guard` (enforce the memory-only invariant)
 
 1. Compute paths changed on `sparkle-metadata` relative to `pr_target`.
-2. Partition into `memory-bank/**` (allowed) vs out-of-scope (everything else).
+2. Partition into `.sparkle/**` (allowed) vs out-of-scope (everything else).
 3. If out-of-scope paths exist, auto-revert (append-only, **no force-push**): a path that
    exists on `pr_target` → restore its `pr_target` version; a path new on `sparkle-metadata` →
-   remove it. Commit `chore(sparkle-metadata): revert out-of-scope change (memory-bank-only branch)`,
+   remove it. Commit `chore(sparkle-metadata): revert out-of-scope change (memory-only branch)`,
    push with the **no-retrigger CI token**.
 4. Comment on the offending commit mentioning its author to reroute the change to a code
    PR against `pr_target`.
@@ -72,24 +72,24 @@ on the healed tree.
 3. **Clean merge** → run the safety-assert (below) → push `pr_target`. Done.
 4. **Conflict** → agentic conflict resolution (below).
 5. **Safety-assert before any push:** the merge result's diff vs `pr_target` must touch only
-   `memory-bank/**`. If not (should be impossible after `Guard`) → abort the push, label
+   `.sparkle/**`. If not (should be impossible after `Guard`) → abort the push, label
    `needs-manual-review`, comment, stop.
 
 `--no-ff` keeps each sync a discrete merge commit, so subsequent syncs use it as the
 merge-base and already-merged bookkeeping never re-conflicts. `sparkle-metadata` stays a thin,
-pure memory-bank branch (it never pulls code back).
+pure memory branch (it never pulls code back).
 
 ### Agentic conflict resolution (gated on `Sync` step 4)
 
 With the conflicted merge in the working tree, invoke an agentic resolver with a tightly
-scoped prompt: resolve only conflicted files under `memory-bank/`; do not modify, create,
-or delete anything outside `memory-bank/`.
+scoped prompt: resolve only conflicted files under `.sparkle/`; do not modify, create,
+or delete anything outside `.sparkle/`.
 
 **Validation gate (plain shell, not the model)** — assert: (a) zero remaining conflict
 markers (`<<<<<<<`, `=======`, `>>>>>>>`); (b) the staged resolution touches only
-`memory-bank/**`. Either fails → `git merge --abort`, label `needs-manual-review`, comment,
+`.sparkle/**`. Either fails → `git merge --abort`, label `needs-manual-review`, comment,
 stop. On pass → commit the merge, re-run the safety-assert, push. **One attempt only**, then
-manual. Blast radius is bounded to memory-bank files.
+manual. Blast radius is bounded to memory files.
 
 ---
 
@@ -108,7 +108,7 @@ the detected host:
 | Serialized runs | `concurrency:` group | `resource_group` | pipeline lock behavior |
 | Labels | `gh label` | `glab`/API labels | tags (best-effort) |
 
-Why the CI-native token suffices: sync merges and guard reverts are memory-bank-only and
+Why the CI-native token suffices: sync merges and guard reverts are memory-only and
 must not deploy; CI-token-driven pushes do not re-trigger downstream workflows, so no deploy
 fires (belt-and-suspenders with the deploy circuit breaker) and there is no
 workflow→workflow loop. Human code merges to `pr_target` go through normal PRs and deploy as
@@ -118,16 +118,16 @@ before. The agentic resolver needs only the API-key secret.
 
 ## Deploy circuit breaker (best-effort auto-patch)
 
-Memory-bank-only changes must not trigger the project's deploy. init/upgrade **detect** the
+Memory-only changes must not trigger the project's deploy. init/upgrade **detect** the
 project's deploy workflows and **attempt to inject** a gate:
 
-- A lightweight first job/stage `changes` computes `memory_bank_only` (true/false) from the
+- A lightweight first job/stage `changes` computes `memory_only` (true/false) from the
   push diff.
-- All real jobs (test, deploy, …) gate on `memory_bank_only == false`.
+- All real jobs (test, deploy, …) gate on `memory_only == false`.
 - **Required-check safety:** shape the gate as an always-run, always-green check that branch
   protection requires, with heavy jobs hanging off it — a skipped heavy job must not block
   merges. Confirm the exact required-check set at scaffold time.
-- Applied **symmetrically** to prod: a memory-bank-only `pr_target → main` promotion does not
+- Applied **symmetrically** to prod: a memory-only `pr_target → main` promotion does not
   redeploy prod.
 
 **Auto-patch with safe fallback:** if the deploy workflow's shape is recognized, inject the
@@ -149,7 +149,7 @@ guidance and surfaces what it did or skipped.
 
 - **Empty diff** (`sparkle-metadata == pr_target`): `Sync` is a no-op.
 - **Out-of-scope file on `sparkle-metadata`**: healed by `Guard` before `Sync` reads it.
-- **Resolver edits outside `memory-bank/`**: caught by the validation gate → manual.
+- **Resolver edits outside `.sparkle/`**: caught by the validation gate → manual.
 - **Unresolvable conflict**: validation gate aborts; nothing pushed; labeled.
 - **Concurrent sparkle writers**: append-only pushes to `sparkle-metadata`; the sync concurrency
   group serializes merges to `pr_target`.
@@ -166,4 +166,4 @@ Not implemented (YAGNI). If forward-sync conflicts prove frequent, proactively m
 `pr_target → sparkle-metadata` on each human `pr_target` push shrinks conflicts. If ever added it
 MUST carry: a single shared concurrency group across both workflows; CI-token-only pushes;
 merge-not-copy with agentic resolution of reverse conflicts; invariant becomes "diff vs
-`pr_target` is memory-bank-only"; fetch-remerge-retry on non-fast-forward rejection.
+`pr_target` is memory-only"; fetch-remerge-retry on non-fast-forward rejection.

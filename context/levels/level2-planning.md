@@ -4,7 +4,7 @@
 
 Before planning, read the product brief (baseline state — read from the metadata branch, never a local working-tree copy) to understand the product context:
 ```
-git show <metadata_branch>:memory-bank/product.md
+git show <metadata_branch>:.sparkle/product.md
 ```
 
 This provides:
@@ -19,7 +19,7 @@ This provides:
 2. **Spec Writer Agent** generates feature specification with invocation, success criteria, and ACs
 3. Human reviews and approves spec
 4. Break down into subtasks
-5. Update `memory-bank/tasks/<slug>.md` with subtasks (on the feature branch)
+5. Update `.sparkle/tasks/<slug>.md` with subtasks (on the feature branch)
 6. Document dependencies
 
 ## Steps

@@ -28,20 +28,20 @@ Handle all git-related setup operations for the build workflow, including worktr
 You will receive:
 - Task slug (e.g., "fix-auth-null-pointer")
 - Branch name (e.g., `feature/<slug>`, or `task/<slug>` for Level 1)
-- Discovery context: in-flight index, worktree map, `metadata_branch`, `protected_branches`, `worktree_root` (from `memory-bank/sparkle-config.md`)
+- Discovery context: in-flight index, worktree map, `metadata_branch`, `protected_branches`, `worktree_root` (from `.sparkle/sparkle-config.md`)
 - Project brief path (to check if git repository)
-- Task file path (`memory-bank/tasks/<slug>.md` — read from the branch tip via `git show <branch>:memory-bank/tasks/<slug>.md`, never from a local working tree)
+- Task file path (`.sparkle/tasks/<slug>.md` — read from the branch tip via `git show <branch>:.sparkle/tasks/<slug>.md`, never from a local working tree)
 - Current phase number (for logging)
 
 ## Configuration Resolution
 
 | Key | Source | Default |
 |---|---|---|
-| `worktree_root` | `memory-bank/sparkle-config.md` | `~/sparkle-wt/<repo-slug>/` (repo-slug = repository directory name) |
-| `metadata_branch` | `memory-bank/sparkle-config.md` | repo default branch |
-| `protected_branches` | `memory-bank/sparkle-config.md` | `[<metadata_branch>]` |
+| `worktree_root` | `.sparkle/sparkle-config.md` | `~/sparkle-wt/<repo-slug>/` (repo-slug = repository directory name) |
+| `metadata_branch` | `.sparkle/sparkle-config.md` | repo default branch |
+| `protected_branches` | `.sparkle/sparkle-config.md` | `[<metadata_branch>]` |
 
-Read these from the discovery context if provided; otherwise `git show <metadata_branch>:memory-bank/sparkle-config.md`. See `${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` §Worktree Location for the layout.
+Read these from the discovery context if provided; otherwise `git show <metadata_branch>:.sparkle/sparkle-config.md`. See `${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` §Worktree Location for the layout.
 
 **Worktree path rule**: `<worktree_root>/<branch-with-slashes-flattened-to-hyphens>/`
 
@@ -54,7 +54,7 @@ Read these from the discovery context if provided; otherwise `git show <metadata
 
 ### Step 1: Check if Git Repository
 
-Read `memory-bank/product.md` and check the "Git Configuration" section.
+Read `.sparkle/product.md` and check the "Git Configuration" section.
 
 **If NOT a git repository**:
 ```json
@@ -79,7 +79,7 @@ The branch comes from the dispatch context (the orchestrator's discovery already
 ```
 SLUG="<slug>"
 BRANCH="feature/${SLUG}"        # or "task/${SLUG}" for Level 1 tasks
-WORKTREE_ROOT="$(eval echo "$(grep -oP 'worktree_root:\s*\K.*' <(git show "${METADATA_BRANCH}:memory-bank/sparkle-config.md"))")"
+WORKTREE_ROOT="$(eval echo "$(grep -oP 'worktree_root:\s*\K.*' <(git show "${METADATA_BRANCH}:.sparkle/sparkle-config.md"))")"
 WORKTREE_PATH="${WORKTREE_ROOT}/$(echo "${BRANCH}" | tr '/' '-')"
 ```
 

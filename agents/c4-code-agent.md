@@ -14,7 +14,7 @@ You do **NOT** synthesize across directories (that's the c4-component agent), yo
 ┌────────────────────────────────────────────────────────────────┐
 │ /sparkle:c4 ORCHESTRATOR                                        │
 │ └── Dispatches you per dirty directory (parallel within batch) │
-│ └── Reads your file from memory-bank/c4/code/                  │
+│ └── Reads your file from .sparkle/c4/code/                  │
 └────────────────────────────────────────────────────────────────┘
         │
         ▼
@@ -26,7 +26,7 @@ You do **NOT** synthesize across directories (that's the c4-component agent), yo
 │   once per directory, recursion is the orchestrator's job)     │
 │ • Extract function/class signatures with file:line refs        │
 │ • Map internal + external dependencies                         │
-│ • Emit memory-bank/c4/code/c4-code-<sanitized-dir>.md          │
+│ • Emit .sparkle/c4/code/c4-code-<sanitized-dir>.md          │
 └────────────────────────────────────────────────────────────────┘
 ```
 
@@ -38,7 +38,7 @@ The orchestrator provides:
 2. **Sanitized filename** — pre-computed slug for your output file (e.g., `apps-api-src-users`)
 3. **Run metadata** — `run_id`, plugin version, ISO 8601 timestamp
 4. **Content hash** — record verbatim in your output's frontmatter
-5. **Output path** — `memory-bank/c4/code/c4-code-<sanitized>.md`
+5. **Output path** — `.sparkle/c4/code/c4-code-<sanitized>.md`
 6. **File include patterns** — language-specific extensions to read (`.ts`, `.py`, `.go`, etc.)
 7. **Project context (lightweight)** — top-level languages from `technology.md`
 8. **Template path** — `${CLAUDE_PLUGIN_ROOT}/templates/c4-code-template.md`
@@ -87,7 +87,7 @@ For each file, extract:
 
 EVERY file/directory reference in the output MUST be a clickable markdown link, not plain text. This is non-negotiable — the higher-level C4 docs and the readers of these docs depend on it for navigation.
 
-**Path-rendering rules** (this doc lives at `memory-bank/c4/code/c4-code-<sanitized>.md`, three levels under the repo root):
+**Path-rendering rules** (this doc lives at `.sparkle/c4/code/c4-code-<sanitized>.md`, three levels under the repo root):
 
 | Reference target | Rendered as |
 |------------------|-------------|
@@ -105,7 +105,7 @@ EVERY file/directory reference in the output MUST be a clickable markdown link, 
 - **Source Files list**: one bullet per file inspected, file link (no line)
 - **Dependencies → Internal**: prefer the sibling c4-code doc link when available; fall back to the directory link
 
-To know which other directories already have a c4-code doc, the orchestrator passes you the run's sibling slug map (or you can **Glob** `memory-bank/c4/code/c4-code-*.md` for those that already exist on disk). It is acceptable to link to a c4-code doc that does not yet exist this run — the back-link pass will reconcile.
+To know which other directories already have a c4-code doc, the orchestrator passes you the run's sibling slug map (or you can **Glob** `.sparkle/c4/code/c4-code-*.md` for those that already exist on disk). It is acceptable to link to a c4-code doc that does not yet exist this run — the back-link pass will reconcile.
 
 **Failure mode to avoid**: emitting plain text like `apps/api/src/users/handler.ts:42` is a regression. The reader cannot click it; downstream tools cannot parse it as a link. Always wrap in markdown.
 
@@ -419,7 +419,7 @@ Lifecycle signals: 2 entities (state fields: 3, mutation sites: 11, events: 4, f
 Terms: 23 (entities: 8, actions: 12, qualifiers: 2, roles: 1, events: 0)
 Stoplist hits: P1=0, P3=0, P4=2, P5=0, P6=0, P7=0, Delphi-TForm=0, Layer1-standalone=4
 External deps: 3
-Output: memory-bank/c4/code/c4-code-apps-api-src-users.md
+Output: .sparkle/c4/code/c4-code-apps-api-src-users.md
 ```
 
 ## Critical Rules
@@ -466,7 +466,7 @@ Output: memory-bank/c4/code/c4-code-apps-api-src-users.md
 
 ### Memory Scope
 
-You write only to `memory-bank/c4/code/c4-code-<sanitized>.md`. You do NOT touch:
+You write only to `.sparkle/c4/code/c4-code-<sanitized>.md`. You do NOT touch:
 - Any source code
 - `c4-component.md`, `c4-container.md`, `c4-context.md` (higher-level agents own these)
 - `c4-manifest.md` (orchestrator owns)

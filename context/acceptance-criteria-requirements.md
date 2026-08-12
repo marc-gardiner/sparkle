@@ -352,10 +352,10 @@ For features involving backend services/workers/AI:
 
 ## Integration with Memory
 
-Acceptance criteria are initially generated in: `memory-bank/tasks/<slug>.md` (Specification section, by Spec Writer Agent)
+Acceptance criteria are initially generated in: `.sparkle/tasks/<slug>.md` (Specification section, by Spec Writer Agent)
 
-If creative phase runs, expanded criteria live in: `memory-bank/creative/<slug>-{feature}-user-journey.md`
+If creative phase runs, expanded criteria live in: `.sparkle/creative/<slug>-{feature}-user-journey.md`
 
-They are tracked in: `memory-bank/tasks/<slug>.md` (linked to implementation tasks)
+They are tracked in: `.sparkle/tasks/<slug>.md` (linked to implementation tasks)
 
 They are verified in: the task file's Execution State section on the feature branch (completion status; `git log` on the branch is the timeline)

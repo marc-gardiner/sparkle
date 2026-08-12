@@ -52,7 +52,7 @@ Run the discovery + environment gather as a **single call** to the probe placed 
 bash .agent-logs/sparkle-probe.sh <metadata_branch>
 ```
 
-This one script implements the `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` sequence (synchronous fetch — init is a mutating command) **plus** init's cheap detection signals, all in one invocation: repo/branch/remote, clean-tree porcelain, `fetch --prune`, in-flight `feature/*`/`chore/*`/`task/*` branches (local + remote), worktrees, memory-bank/CLAUDE.md presence, codebase-maturity counts (source files, commits, contributors), PR-CLI availability, and ecosystem manifests. Parse its `KEY: value` / `SECTION ===` output and hold it in memory for the rest of the command; pass it to sub-agents (brownfield explorers, refresh agents) in their dispatch prompts. `--offline` → run the probe but skip its fetch (it degrades to cached refs with `fetched: false`).
+This one script implements the `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` sequence (synchronous fetch — init is a mutating command) **plus** init's cheap detection signals, all in one invocation: repo/branch/remote, clean-tree porcelain, `fetch --prune`, in-flight `feature/*`/`chore/*`/`task/*` branches (local + remote), worktrees, .sparkle/CLAUDE.md presence, codebase-maturity counts (source files, commits, contributors), PR-CLI availability, and ecosystem manifests. Parse its `KEY: value` / `SECTION ===` output and hold it in memory for the rest of the command; pass it to sub-agents (brownfield explorers, refresh agents) in their dispatch prompts. `--offline` → run the probe but skip its fetch (it degrades to cached refs with `fetched: false`).
 
 Because Step 0 pre-approved `Bash(bash .agent-logs/*)`, this call should run without a prompt; the per-command discovery in `discovery.md` remains the canonical contract (the probe is just the consolidated mechanism init uses).
 
@@ -63,13 +63,13 @@ Because Step 0 pre-approved `Bash(bash .agent-logs/*)`, this call should run wit
 
 ### Clean-Tree Gate
 
-After discovery, enforce invariant 7 — **skip gracefully if `memory-bank/` does not exist yet** (nothing to protect on first init). Use the probe's already-captured `porcelain_memory_bank:` (current checkout) and `WORKTREES ===` output rather than re-running `git status`:
+After discovery, enforce invariant 7 — **skip gracefully if `.sparkle/` does not exist yet** (nothing to protect on first init). Use the probe's already-captured `porcelain_memory:` (current checkout) and `WORKTREES ===` output rather than re-running `git status`:
 
 ```
-IF probe memory_bank_exists: true AND probe porcelain_memory_bank is non-empty
+IF probe memory_exists: true AND probe porcelain_memory is non-empty
    (current checkout; for additional worktrees consult the probe's WORKTREES section):
     HALT with message:
-    "Uncommitted memory-bank changes: <files>. Commit or stash before proceeding."
+    "Uncommitted memory changes: <files>. Commit or stash before proceeding."
 ```
 
 ---
@@ -78,18 +78,18 @@ IF probe memory_bank_exists: true AND probe porcelain_memory_bank is non-empty
 
 **Creates/Updates:**
 - `CLAUDE.md` - **Project guidance for Claude Code** (Sparkle workflow configuration)
-- `memory-bank/product.md` - Product & project context (foundation, objectives, repo structure, personas, NFRs, integrations)
-- `memory-bank/standards.md` - Guiding principles, code organization, testing patterns, test execution
-- `memory-bank/architecture.md` - Component structure, system architecture, design/integration patterns
-- `memory-bank/technology.md` - Technology stack, external services, API, development commands
-- `memory-bank/tasks/` - Directory for per-task slug files (created empty — there is no registry file; `git ls-tree <metadata_branch> memory-bank/tasks/` is the registry)
-- `memory-bank/roadmap/` + `memory-bank/roadmap/versions/` - Per-feature and per-version roadmap files (created empty)
-- `memory-bank/creative/`, `memory-bank/reflection/`, `memory-bank/archive/` - Artifact directories (created empty)
-- `memory-bank/.local/` - Gitignored advisory cache (discovery's `feature-index.json` lives here)
-- `memory-bank/sparkle-config.md` - Machine-config only: version tracking, Git & Branching (v2) keys, team roster, UAT defaults (no reference/prose content — see `${CLAUDE_PLUGIN_ROOT}/context/memory-bank-manifest.md`)
-- `memory-bank/agent-rules/_learned/` - Directory for auto-generated learned rules (continuous learning)
-- `memory-bank/agent-rules/base-standards.md` - Base coding standards (typing, error handling, security, comments, git), scaffolded once from `templates/base-standards-template.md`; never overwritten on re-init
-- `.gitignore` - Gains `memory-bank/.local/` and `.untracked/` entries
+- `.sparkle/product.md` - Product & project context (foundation, objectives, repo structure, personas, NFRs, integrations)
+- `.sparkle/standards.md` - Guiding principles, code organization, testing patterns, test execution
+- `.sparkle/architecture.md` - Component structure, system architecture, design/integration patterns
+- `.sparkle/technology.md` - Technology stack, external services, API, development commands
+- `.sparkle/tasks/` - Directory for per-task slug files (created empty — there is no registry file; `git ls-tree <metadata_branch> .sparkle/tasks/` is the registry)
+- `.sparkle/roadmap/` + `.sparkle/roadmap/versions/` - Per-feature and per-version roadmap files (created empty)
+- `.sparkle/creative/`, `.sparkle/reflection/`, `.sparkle/archive/` - Artifact directories (created empty)
+- `.sparkle/.local/` - Gitignored advisory cache (discovery's `feature-index.json` lives here)
+- `.sparkle/sparkle-config.md` - Machine-config only: version tracking, Git & Branching (v2) keys, team roster, UAT defaults (no reference/prose content — see `${CLAUDE_PLUGIN_ROOT}/context/memory-manifest.md`)
+- `.sparkle/agent-rules/_learned/` - Directory for auto-generated learned rules (continuous learning)
+- `.sparkle/agent-rules/base-standards.md` - Base coding standards (typing, error handling, security, comments, git), scaffolded once from `templates/base-standards-template.md`; never overwritten on re-init
+- `.gitignore` - Gains `.sparkle/.local/` and `.untracked/` entries
 - `.agent-logs/` - Session logging scripts (copied from plugin; the logs they generate write to `.untracked/agent-logs/`, not here)
 - `.claude/settings.local.json` - Hook configuration for session logging
 
@@ -101,17 +101,17 @@ IF probe memory_bank_exists: true AND probe porcelain_memory_bank is non-empty
 
 ### Step 1: Verify Memory Exists
 
-Check if `memory-bank/` directory and core files exist.
+Check if `.sparkle/` directory and core files exist.
 
-**If memory-bank/ does NOT exist or is empty:**
+**If .sparkle/ does NOT exist or is empty:**
 - Create the directory structure
 - Proceed to **Step 1.1: Brownfield Detection** (full discovery)
 
-**If memory-bank/ exists with populated files:**
+**If .sparkle/ exists with populated files:**
 - Proceed to **Step 1.2: Memory Refresh** (update existing files)
 
 ```
-memory-bank/
+.sparkle/
 ├── tasks/            ← per-task slug files (<slug>.md); the directory listing IS the registry
 ├── roadmap/          ← per-feature files (<feat-slug>.md)
 │   └── versions/     ← per-version files (<version-slug>.md)
@@ -143,7 +143,7 @@ If classified as **greenfield**, skip to **Step 1.3: Create Minimal Memory**.
 
 ### Step 1.2: Memory Refresh (Existing Repos)
 
-**Load**: `${CLAUDE_PLUGIN_ROOT}/context/init/memory-bank-refresh.md`
+**Load**: `${CLAUDE_PLUGIN_ROOT}/context/init/memory-refresh.md`
 
 This file contains the 3 parallel refresh agents (Tech Stack, System Patterns, Product Brief) and the apply/log workflow. After refresh, proceed to **Step 1.4: Git Environment Detection**.
 
@@ -153,10 +153,10 @@ This file contains the 3 parallel refresh agents (Tech Stack, System Patterns, P
 
 For greenfield projects, create minimal placeholder files (the blocks immediately below). The three blocks at the end of this step — **v2 directory structure**, **.gitignore entry**, and **sparkle-config.md** — run for BOTH greenfield and brownfield paths (brownfield runs them after the Step 1.1 synthesis writes the content files).
 
-**Note**: Even greenfield projects should have repository structure recorded (from Step 1.1.2) — it goes in `product.md` § Project Foundation (there is no separate `projectbrief.md`; see `${CLAUDE_PLUGIN_ROOT}/context/memory-bank-manifest.md`).
+**Note**: Even greenfield projects should have repository structure recorded (from Step 1.1.2) — it goes in `product.md` § Project Foundation (there is no separate `projectbrief.md`; see `${CLAUDE_PLUGIN_ROOT}/context/memory-manifest.md`).
 
 ```markdown
-# memory-bank/technology.md
+# .sparkle/technology.md
 ## Technology Stack
 [To be discovered as project evolves]
 
@@ -165,7 +165,7 @@ For greenfield projects, create minimal placeholder files (the blocks immediatel
 ```
 
 ```markdown
-# memory-bank/standards.md
+# .sparkle/standards.md
 ## Guiding Principles
 [To be recorded as the project's conventions emerge]
 
@@ -174,7 +174,7 @@ For greenfield projects, create minimal placeholder files (the blocks immediatel
 ```
 
 ```markdown
-# memory-bank/architecture.md
+# .sparkle/architecture.md
 ## Component Structure
 [To be discovered as project evolves]
 
@@ -187,33 +187,33 @@ For greenfield projects, create minimal placeholder files (the blocks immediatel
 **Create the v2 directory structure (no registry files):**
 
 ```bash
-mkdir -p memory-bank/tasks \
-         memory-bank/roadmap/versions \
-         memory-bank/creative \
-         memory-bank/reflection \
-         memory-bank/archive \
-         memory-bank/.local \
-         memory-bank/agent-rules/_learned
+mkdir -p .sparkle/tasks \
+         .sparkle/roadmap/versions \
+         .sparkle/creative \
+         .sparkle/reflection \
+         .sparkle/archive \
+         .sparkle/.local \
+         .sparkle/agent-rules/_learned
 
 # git does not track empty directories — without a placeholder these dirs
 # never reach metadata_branch via the init PR, even though init reports them
 # as created. Add a .gitkeep to every tracked empty dir (NOT .local/, which
 # is gitignored) so the structure actually lands.
-touch memory-bank/tasks/.gitkeep \
-      memory-bank/roadmap/.gitkeep \
-      memory-bank/roadmap/versions/.gitkeep \
-      memory-bank/creative/.gitkeep \
-      memory-bank/reflection/.gitkeep \
-      memory-bank/archive/.gitkeep \
-      memory-bank/agent-rules/_learned/.gitkeep
+touch .sparkle/tasks/.gitkeep \
+      .sparkle/roadmap/.gitkeep \
+      .sparkle/roadmap/versions/.gitkeep \
+      .sparkle/creative/.gitkeep \
+      .sparkle/reflection/.gitkeep \
+      .sparkle/archive/.gitkeep \
+      .sparkle/agent-rules/_learned/.gitkeep
 ```
 
 (Remove each `.gitkeep` lazily once its directory has real tracked content, or leave it — it is inert.)
 
-**Scaffold `memory-bank/agent-rules/base-standards.md`** (both paths, idempotent — skip if the
+**Scaffold `.sparkle/agent-rules/base-standards.md`** (both paths, idempotent — skip if the
 file already exists, so a re-init never clobbers project-specific edits): copy
 `${CLAUDE_PLUGIN_ROOT}/templates/base-standards-template.md` to
-`memory-bank/agent-rules/base-standards.md` using the Read and Write tools (not `cp` — the plugin
+`.sparkle/agent-rules/base-standards.md` using the Read and Write tools (not `cp` — the plugin
 root is an env-var path, which would trigger a permission prompt as a bash command). This gives
 every initialized project a starting coding-standards rule file (typing, error handling, security,
 comment style, git) at `high` priority instead of relying on `docs/agent-rules-examples.md` as a
@@ -221,18 +221,18 @@ manual copy-paste step. The next `/sparkle:plan`/`/sparkle:creative`/`/sparkle:b
 automatically via their existing agent-rules auto-reindex check — init does not need to run
 `/sparkle:rules-index` itself.
 
-Do **NOT** create `tasks.md`, `roadmap.md`, `progress.md`, `learning-log.md`, or `learning-metrics.md` — v2 has no mutable registry or narrative log files. The registry is `git ls-tree <metadata_branch> memory-bank/tasks/`; the timeline is `git log` on `metadata_branch`; learning metadata lives in `_learned/*.md` frontmatter (see `docs/parallelization-redesign-v0.4.md` §2).
+Do **NOT** create `tasks.md`, `roadmap.md`, `progress.md`, `learning-log.md`, or `learning-metrics.md` — v2 has no mutable registry or narrative log files. The registry is `git ls-tree <metadata_branch> .sparkle/tasks/`; the timeline is `git log` on `metadata_branch`; learning metadata lives in `_learned/*.md` frontmatter (see `docs/parallelization-redesign-v0.4.md` §2).
 
-**Add `memory-bank/.local/` to `.gitignore`:**
+**Add `.sparkle/.local/` to `.gitignore`:**
 
-If `.gitignore` exists and does not already contain a `memory-bank/.local/` line, append it. If `.gitignore` does not exist, create it with that single line. (`.local/` is an advisory cache — it must never sync between machines.)
+If `.gitignore` exists and does not already contain a `.sparkle/.local/` line, append it. If `.gitignore` does not exist, create it with that single line. (`.local/` is an advisory cache — it must never sync between machines.)
 
 **Create sparkle-config.md with version stamp:**
 
 Read `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json` to get the current plugin version.
 
 ```markdown
-# memory-bank/sparkle-config.md
+# .sparkle/sparkle-config.md
 ## Sparkle
 
 This section is auto-managed by `/sparkle:init`. Do not edit manually.
@@ -312,7 +312,7 @@ The `## Git & Branching (v2)` section is added in Step 1.4 after git detection a
    - If **Yes**: propose the **dedicated `sparkle-metadata` lane** (recommended for teams; see
      `${CLAUDE_PLUGIN_ROOT}/context/metadata-branch-sync.md`):
      ```
-     Route memory-bank bookkeeping through a dedicated, auto-synced branch?
+     Route memory bookkeeping through a dedicated, auto-synced branch?
 
        1. Yes - dedicated sparkle-metadata lane (recommended for teams)
           Bookkeeping pushes directly to an unprotected `sparkle-metadata` branch; CI
@@ -360,7 +360,7 @@ The `## Git & Branching (v2)` section is added in Step 1.4 after git detection a
        `azure-pipelines`), else `none`.
 
     c. **Best-effort deploy circuit breaker.** Detect the project's deploy workflow(s). If the
-       shape is recognized, inject the `memory_bank_only` gate (always-green required-check
+       shape is recognized, inject the `memory_only` gate (always-green required-check
        shape; symmetric for prod promotion). If unrecognized, print the copy-paste snippet +
        wiring instructions and leave the file untouched. Never silently edit an unrecognized
        deploy file; report what was patched vs. left for manual wiring.
@@ -375,12 +375,12 @@ The `## Git & Branching (v2)` section is added in Step 1.4 after git detection a
     e. **Print the secret instruction** (sparkle cannot set secrets):
        ```
        ACTION REQUIRED: add an ANTHROPIC_API_KEY secret to this repo so the sync workflow can
-       resolve memory-bank conflicts agentically. <provider-specific path>
+       resolve memory conflicts agentically. <provider-specific path>
        ```
 
 6. **Write the Git & Branching (v2) section to sparkle-config.md**
 
-   Add (or update) the `## Git & Branching (v2)` section in `memory-bank/sparkle-config.md`, using the format from `${CLAUDE_PLUGIN_ROOT}/templates/sparkle-config-template.md` § Git & Branching (v2):
+   Add (or update) the `## Git & Branching (v2)` section in `.sparkle/sparkle-config.md`, using the format from `${CLAUDE_PLUGIN_ROOT}/templates/sparkle-config-template.md` § Git & Branching (v2):
 
    ```yaml
    metadata_branch: [main | dev | sparkle-metadata — from steps 5/5b]
@@ -443,11 +443,11 @@ The `## Git & Branching (v2)` section is added in Step 1.4 after git detection a
 
 Read `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json` to get the current plugin version.
 
-**If `memory-bank/sparkle-config.md` exists:**
+**If `.sparkle/sparkle-config.md` exists:**
 - Update the `**Sparkle Version**` field to the current plugin version
 - Update the `**Last Updated**` field to today's date
 
-**If `memory-bank/sparkle-config.md` does NOT exist:**
+**If `.sparkle/sparkle-config.md` does NOT exist:**
 - Create it with the Sparkle section:
   ```markdown
   # Project Configuration
@@ -480,16 +480,16 @@ Repository: [Mono-repo (Tool) / Poly-repo]
 Git Provider: [GitHub/GitLab/Bitbucket/None]
 
 Memory Files Created/Updated:
-- memory-bank/product.md
-- memory-bank/standards.md
-- memory-bank/architecture.md
-- memory-bank/technology.md
-- memory-bank/tasks/            (empty — slug files land here)
-- memory-bank/roadmap/          (+ roadmap/versions/)
-- memory-bank/creative/, reflection/, archive/
-- memory-bank/.local/           (gitignored advisory cache)
-- memory-bank/sparkle-config.md  (incl. Git & Branching v2 settings)
-- memory-bank/agent-rules/base-standards.md (base coding standards)
+- .sparkle/product.md
+- .sparkle/standards.md
+- .sparkle/architecture.md
+- .sparkle/technology.md
+- .sparkle/tasks/            (empty — slug files land here)
+- .sparkle/roadmap/          (+ roadmap/versions/)
+- .sparkle/creative/, reflection/, archive/
+- .sparkle/.local/           (gitignored advisory cache)
+- .sparkle/sparkle-config.md  (incl. Git & Branching v2 settings)
+- .sparkle/agent-rules/base-standards.md (base coding standards)
 
 Proceeding to configure session logging and CLAUDE.md...
 ```
@@ -784,7 +784,7 @@ All required Sparkle sections are present.
 After CLAUDE.md is in place, prompt the user about UAT configuration. This step is **optional** — UAT is purely additive and projects without `uat-config.md` are unaffected.
 
 **Skip this step entirely when:**
-- `memory-bank/uat-config.md` already exists (already configured — leave alone)
+- `.sparkle/uat-config.md` already exists (already configured — leave alone)
 - The project has no web/UI surface that could be UAT-walked (heuristic: no `package.json`, no `tsconfig.json`, no `.html` files in repo)
 
 **Otherwise prompt:**
@@ -799,8 +799,8 @@ journeys in a real Chromium instance via the Claude-in-Chrome MCP. It emits
 findings reports and, on PASS, generates framework-agnostic E2E specs.
 
 UAT requires a one-time setup:
-  - memory-bank/uat-config.md      — base URLs, persona map, auth strategy
-  - memory-bank/ux-patterns.md     — UX consistency rules (or hand-author)
+  - .sparkle/uat-config.md      — base URLs, persona map, auth strategy
+  - .sparkle/ux-patterns.md     — UX consistency rules (or hand-author)
 
 Configure UAT now? [y/N]:
 ```
@@ -827,10 +827,10 @@ After UAT setup, recommend `/sparkle:c4` for **large brownfield codebases**. C4 
 
 **Skip this step entirely when:**
 - The project was classified as **greenfield** in Step 1.1 (too small to need C4)
-- `memory-bank/c4/c4-index.md` already exists (already configured — leave alone)
+- `.sparkle/c4/c4-index.md` already exists (already configured — leave alone)
 
 **Otherwise, evaluate "large" (heuristic, OR-combined):**
-- 3 or more components listed in `memory-bank/architecture.md` § Component Structure (from Step 1.1.4 Agent 2 output), OR
+- 3 or more components listed in `.sparkle/architecture.md` § Component Structure (from Step 1.1.4 Agent 2 output), OR
 - 50 or more source files matched in Step 1.1's brownfield exploration (use **Glob** to count files matching common source patterns: `**/*.{ts,tsx,js,jsx,py,go,rs,java,kt,rb,php,cs,swift}` excluding `node_modules`, `.git`, `vendor`, build dirs)
 
 **If "large" → prompt:**
@@ -878,7 +878,7 @@ Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, `/sp
 **Protected-branch path** (follows the auto-branching sequence in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` — chore branches skip worktrees and use stash-around-checkout):
 
 1. Create `chore/sparkle-init` off `origin/<metadata_branch>` if it doesn't exist; switch to it. Init's writes are new/untracked files plus `CLAUDE.md`/`.gitignore` edits — they carry across the checkout.
-2. Stage the init writes: `memory-bank/`, `CLAUDE.md`, `.gitignore`, and the session-logging scripts (`.agent-logs/*.sh`, `.agent-logs/*.py` — these stay tracked; only what they generate under `.untracked/` does not). (Respect the project's ignore rules — `memory-bank/.local/` and `.claude/settings.local.json` stay uncommitted.)
+2. Stage the init writes: `.sparkle/`, `CLAUDE.md`, `.gitignore`, and the session-logging scripts (`.agent-logs/*.sh`, `.agent-logs/*.py` — these stay tracked; only what they generate under `.untracked/` does not). (Respect the project's ignore rules — `.sparkle/.local/` and `.claude/settings.local.json` stay uncommitted.)
 3. Commit: `chore: initialize memory (v2)`
 4. Push to origin.
 5. **Provision the full `sparkle:*` label set** (idempotent; once, up front so every future sparkle PR can attach its category label — `gh` silently drops `--label` for a non-existent label). Skip silently if no PR CLI. Run the `ensure_label` batch from `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § Label provisioning:
@@ -901,19 +901,19 @@ Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, `/sp
 
 ### Step 4.8: CODEOWNERS Offer (optional)
 
-If the repo has a remote AND `.github/CODEOWNERS` does not already declare owners for `memory-bank/` paths (Grep), offer:
+If the repo has a remote AND `.github/CODEOWNERS` does not already declare owners for `.sparkle/` paths (Grep), offer:
 
 ```
-Sparkle routes all memory-bank changes through PRs. A CODEOWNERS entry
+Sparkle routes all memory changes through PRs. A CODEOWNERS entry
 auto-requests review from your team on every sparkle PR.
 
-Write a starter .github/CODEOWNERS entry for memory-bank/? [y/N]:
+Write a starter .github/CODEOWNERS entry for .sparkle/? [y/N]:
 ```
 
 - If **Y**: prompt for the reviewer handle or team (e.g., `@your-team/sparkle-reviewers`), then create/append `.github/CODEOWNERS`:
   ```
   # Memory — review all memory changes
-  memory-bank/ <handle>
+  .sparkle/ <handle>
   ```
   Include the file in the Step 4.7 commit (or commit it the same way if Step 4.7 already ran).
 - If **N**: skip — `/sparkle:doctor` will surface a YELLOW reminder on multi-contributor repos.
@@ -941,7 +941,7 @@ After all setup steps complete (Memory, Session Logging, CLAUDE.md), display fin
 ║ Project Root:                                                                 ║
 ║   ✓ CLAUDE.md              - Claude Code guidance (Sparkle workflows)          ║
 ║                                                                               ║
-║ Memory (memory-bank/):                                                 ║
+║ Memory (.sparkle/):                                                 ║
 ║   ✓ product.md             - Product & project context (foundation, NFRs)    ║
 ║   ✓ standards.md           - Principles, code org, testing, test execution   ║
 ║   ✓ architecture.md        - Component structure, architecture, patterns     ║
@@ -955,7 +955,7 @@ After all setup steps complete (Memory, Session Logging, CLAUDE.md), display fin
 ║   ✓ agent-rules/base-standards.md - Base coding standards (edit freely)       ║
 ║                                                                               ║
 ║ Git:                                                                          ║
-║   ✓ .gitignore             - memory-bank/.local/, .untracked/ entries added   ║
+║   ✓ .gitignore             - .sparkle/.local/, .untracked/ entries added   ║
 ║   ✓ chore/sparkle-admin     - Rolling admin branch [created / already exists]  ║
 ║   ✓ sparkle:* PR labels     - Provisioned (6) [or: skipped — no PR CLI]        ║
 ║   ✓ Init PR: [URL]         - [sparkle:init] → <metadata_branch>                ║

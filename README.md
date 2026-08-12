@@ -11,7 +11,7 @@ Building software with AI agents is powerful, but naive approaches hit walls qui
 Every agent—whether planning, coding, testing, or reviewing—reads from and writes to the same **Memory**. This persistent knowledge base captures project context, architectural decisions, task progress, and learnings. When a coding agent implements a feature, the test writer already knows the design rationale. When you return tomorrow, Claude knows exactly where you left off.
 
 ```
-memory-bank/
+.sparkle/
 ├── tasks/<slug>.md    # What we're building and why (one file per task)
 ├── standards.md       # How we build and how we test
 ├── architecture.md    # How the system is shaped
@@ -88,7 +88,7 @@ This two-tier system (minimal commands + detailed context files) means faster ex
 Every team has coding standards, security requirements, and architectural conventions that AI agents should follow. Instead of repeating these instructions every session, Sparkle lets you define them once as **agent rules** that get loaded automatically based on the files being touched:
 
 ```
-memory-bank/agent-rules/
+.sparkle/agent-rules/
 ├── base-standards.md     # Applies to all files (high priority)
 ├── typescript.md         # Loaded when working on .ts/.tsx files
 ├── testing.md            # Loaded when writing tests
@@ -116,10 +116,10 @@ Model routing matches task complexity: Sonnet for Level 2-3, Opus for Level 4.
 
 Every task teaches something. Sparkle's **continuous learning system** automatically extracts actionable patterns from task reflections and stores them as agent rules that improve future work.
 
-After `/sparkle:reflect`, the Pattern Extraction step reads the reflection document and writes terse, topic-scoped rules to `memory-bank/agent-rules/_learned/`. These rules flow through the same pipeline that human-authored rules use — no special handling needed. Every sub-agent picks them up automatically.
+After `/sparkle:reflect`, the Pattern Extraction step reads the reflection document and writes terse, topic-scoped rules to `.sparkle/agent-rules/_learned/`. These rules flow through the same pipeline that human-authored rules use — no special handling needed. Every sub-agent picks them up automatically.
 
 ```
-memory-bank/agent-rules/_learned/
+.sparkle/agent-rules/_learned/
 ├── error-handling.md        # "Validate API response shape before destructuring"
 ├── testing-patterns.md      # "Mock HTTP at adapter layer, not inside business logic"
 └── api-design.md            # "Use cursor-based pagination for endpoints >100 items"
@@ -223,7 +223,7 @@ After installation, initialize Memory in your project:
 **That's it!** The `/sparkle:init` command will:
 - Detect if your project is new or existing
 - Discover your tech stack and architecture (for existing projects)
-- Create the `memory-bank/` directory with all tracking files
+- Create the `.sparkle/` directory with all tracking files
 
 ### First Task
 
@@ -307,9 +307,9 @@ Turns an idea into a build-ready task through a guided, one-question-at-a-time c
 It loads saved knowledge up front (`product.md`, `standards.md` incl. Guiding Principles, `technology.md`, agent rules including `_learned/`, the roadmap, the c4 glossary, prior tasks/archives) to ground its questions and the final design. The `## Specification` is authored by the **Spec Writer Agent** (the single owner of the spec standard, fed an approved-design block), so brainstorm and `/sparkle:plan` stay in lockstep. All planning-quality gates (concrete-spec validation, Test Strategy, glossary/naming, taxonomy lint) and git hygiene (discovery, clean-tree gate, version gate, protected-branch routing) are retained.
 
 On approval — and only on approval — it creates the same artifacts as the three-command flow on a `feature/<slug>` branch:
-- `memory-bank/roadmap/<feat-slug>.md` and the `versions/next.md` backlog entry
-- `memory-bank/tasks/<slug>.md` — Specification, Test Strategy, Implementation Roadmap
-- `memory-bank/creative/<slug>-design.md` — the agreed design
+- `.sparkle/roadmap/<feat-slug>.md` and the `versions/next.md` backlog entry
+- `.sparkle/tasks/<slug>.md` — Specification, Test Strategy, Implementation Roadmap
+- `.sparkle/creative/<slug>-design.md` — the agreed design
 
 No PR is opened — work rides the feature branch; `/sparkle:archive` opens it later. Ends with `Next likely: /sparkle:build <slug>`.
 
@@ -318,7 +318,7 @@ Initializes Memory for a new or existing project. For existing codebases, spawns
 
 **Creates:**
 ```
-memory-bank/
+.sparkle/
 ├── tasks/             # Per-task files (plan + live execution state; slug IS the ID)
 ├── roadmap/           # Per-feature roadmap files + versions/
 ├── sparkle-config.md  # Machine-config only: version stamp + v2 git keys
@@ -329,7 +329,7 @@ memory-bank/
 └── .local/            # Gitignored advisory cache
 ```
 
-There is no mutable registry file — the task list is `git ls-tree <metadata_branch> memory-bank/tasks/`, and in-flight work is discovered from `feature/*`/`task/*` branches.
+There is no mutable registry file — the task list is `git ls-tree <metadata_branch> .sparkle/tasks/`, and in-flight work is discovered from `feature/*`/`task/*` branches.
 
 #### `/sparkle:task [description]`
 Quick task entry for Level 1 work. Evaluates complexity and either proceeds to build or redirects to roadmap for higher-complexity tasks.
@@ -350,7 +350,7 @@ Manages the product roadmap with versions and features.
 Creates implementation plans for Level 2-4 tasks. Spawns the **Spec Writer Agent** to generate a draft feature specification from product context and codebase analysis, then links task to roadmap feature, analyzes codebase patterns, and generates phased implementation roadmap.
 
 #### `/sparkle:spike`
-Runs a multi-source research spike before planning or implementation. The command frames ambiguity first, fans out only the relevant research lanes, grades evidence, synthesizes ADOPT / BORROW / TRAP / DEFER verdicts, challenges high-stakes ADOPTs, and writes planning-ready artifacts to `memory-bank/research/`.
+Runs a multi-source research spike before planning or implementation. The command frames ambiguity first, fans out only the relevant research lanes, grades evidence, synthesizes ADOPT / BORROW / TRAP / DEFER verdicts, challenges high-stakes ADOPTs, and writes planning-ready artifacts to `.sparkle/research/`.
 
 **Sub-agents:**
 - **Spike Framing Agent** (Sonnet) — classifies ambiguity and proposes activated lanes before fan-out
@@ -360,8 +360,8 @@ Runs a multi-source research spike before planning or implementation. The comman
 - **Spike Planning Handoff Agent** (Haiku) — turns approved spikes into concise `/sparkle:plan` context
 
 **Outputs:**
-- `memory-bank/research/<work-slug>-<artifact-slug>-spike.md`
-- `memory-bank/research/<work-slug>-<artifact-slug>-handoff.md` when the user chooses the planning handoff option
+- `.sparkle/research/<work-slug>-<artifact-slug>-spike.md`
+- `.sparkle/research/<work-slug>-<artifact-slug>-handoff.md` when the user chooses the planning handoff option
 
 #### `/sparkle:creative`
 Spawns specialized design agents for Level 3-4 tasks:
@@ -370,7 +370,7 @@ Spawns specialized design agents for Level 3-4 tasks:
 - **UI/UX Agent** (Sonnet) - Interface design, user flows
 - **Algorithm Agent** (Opus) - Performance-critical logic design
 
-Outputs to `memory-bank/creative/[task_id]-[feature]-[type].md`
+Outputs to `.sparkle/creative/[task_id]-[feature]-[type].md`
 
 #### `/sparkle:build`
 TDD implementation workflow executing **one phase at a time**:
@@ -408,23 +408,23 @@ Drives a real Chromium instance (via the Claude-in-Chrome MCP) through a documen
 
 **Severity rubric:** Required (acceptance failure / RBAC bypass / axe critical / native dialog) → FAIL; Recommended (UX violations / axe serious-or-moderate) → does not gate PASS; Optional (polish / axe minor). Every finding carries mandatory evidence (screenshot, console, network, DOM, or axe violation) — empty-evidence findings are dropped at the synthesizer.
 
-**Project-wide UAT defaults** in `memory-bank/sparkle-config.md` `## UAT`: `default_sections`, `default_skip_ux_check`, `default_environment`, `artifact_git_policy`, `uat_required_for_archive`.
+**Project-wide UAT defaults** in `.sparkle/sparkle-config.md` `## UAT`: `default_sections`, `default_skip_ux_check`, `default_environment`, `artifact_git_policy`, `uat_required_for_archive`.
 
-**Setup:** run `/sparkle:uat-init` once per project to populate `memory-bank/uat-config.md` (base URL, persona map, auth strategy). Optionally run `/sparkle:ux-ingest --scaffold` (or hand-edit) to set up `memory-bank/ux-patterns.md` for the UX-conformance pass.
+**Setup:** run `/sparkle:uat-init` once per project to populate `.sparkle/uat-config.md` (base URL, persona map, auth strategy). Optionally run `/sparkle:ux-ingest --scaffold` (or hand-edit) to set up `.sparkle/ux-patterns.md` for the UX-conformance pass.
 
 **Outputs:**
-- `memory-bank/uat/uat-[task_id].md` — findings report
-- `memory-bank/uat/spec-[task_id]-e2e.md` — framework-agnostic E2E spec (PASS only)
-- `memory-bank/uat/artifacts/<run-id>/` — screenshots, GIFs, walker JSONs
+- `.sparkle/uat/uat-[task_id].md` — findings report
+- `.sparkle/uat/spec-[task_id]-e2e.md` — framework-agnostic E2E spec (PASS only)
+- `.sparkle/uat/artifacts/<run-id>/` — screenshots, GIFs, walker JSONs
 
 #### `/sparkle:uat-init`
-Interview-driven setup for `/sparkle:uat`. Populates `memory-bank/uat-config.md` (base URLs, auth strategy, credential vault, persona-role → test-account map, viewport presets, parallelism cap, isolation strategy, screenshot retention). Auto-prompted by `/sparkle:init` (greenfield).
+Interview-driven setup for `/sparkle:uat`. Populates `.sparkle/uat-config.md` (base URLs, auth strategy, credential vault, persona-role → test-account map, viewport presets, parallelism cap, isolation strategy, screenshot retention). Auto-prompted by `/sparkle:init` (greenfield).
 
 #### `/sparkle:ux-ingest`
-Scaffolds `memory-bank/ux-patterns.md` for the `/sparkle:uat` UX-conformance pass. v1.8 ships a stub: template scaffold (default) plus optional single-source live-walk via `--live-walk <base-url>`. Hand-written `ux-patterns.md` is fully supported. Full multi-source ingest (Figma + Storybook + design-doc + interview loop) is on the v1.9 roadmap.
+Scaffolds `.sparkle/ux-patterns.md` for the `/sparkle:uat` UX-conformance pass. v1.8 ships a stub: template scaffold (default) plus optional single-source live-walk via `--live-walk <base-url>`. Hand-written `ux-patterns.md` is fully supported. Full multi-source ingest (Figma + Storybook + design-doc + interview loop) is on the v1.9 roadmap.
 
 #### `/sparkle:c4`
-Builds robust [C4 model](https://c4model.com/) architecture documentation into `memory-bank/c4/` using a bottom-up approach: walks every source directory (Code level) → synthesizes logical components (Component level) → maps to deployment topology (Container level) → distills system context with personas (Context level). Designed for **enterprise-scale brownfield codebases** where a complete file-level mapping unlocks better planning and creative decisions.
+Builds robust [C4 model](https://c4model.com/) architecture documentation into `.sparkle/c4/` using a bottom-up approach: walks every source directory (Code level) → synthesizes logical components (Component level) → maps to deployment topology (Container level) → distills system context with personas (Context level). Designed for **enterprise-scale brownfield codebases** where a complete file-level mapping unlocks better planning and creative decisions.
 
 **Sub-agents:**
 - **c4-code** (Haiku) — per-directory function/class extraction with file:line refs (parallel batches of 5)
@@ -434,7 +434,7 @@ Builds robust [C4 model](https://c4model.com/) architecture documentation into `
 - **c4-annotator** (Haiku) — idempotently inserts `## C4 Architecture` and `## C4 References` into `architecture.md` and `technology.md` between AUTO-MANAGED markers
 - **c4-verifier** (Haiku) — independent sanity check across three modes: `coverage` (every source dir has a doc), `drift` (no manifest hash drift), and `iac` (re-walks IaC and confirms each compute/stateful/messaging resource has exactly one C4 container, no double-mappings, all images traceable). Dispatched at the end of every `/sparkle:c4` run and from `/sparkle:build`'s Documentation Agent for build-time drift detection
 
-**Idempotent**: a content-hash manifest at `memory-bank/c4/c4-manifest.md` tracks per-directory hashes (preferring `git ls-tree` on clean trees). Reruns only re-walk subtrees with changed hashes. Higher levels regenerate when their inputs change.
+**Idempotent**: a content-hash manifest at `.sparkle/c4/c4-manifest.md` tracks per-directory hashes (preferring `git ls-tree` on clean trees). Reruns only re-walk subtrees with changed hashes. Higher levels regenerate when their inputs change.
 
 **Lean masters + dedicated relationship files**: at enterprise scale, master indexes (`c4-component.md`, `c4-container.md`) stay pure one-line-per-entry tables; system-wide Mermaid diagrams live in separate `c4-*-relationships.md` files and are split into primary + supporting sub-diagrams when dense. Per-container detail is always-on — every container gets its own file in `containers/`.
 
@@ -449,13 +449,13 @@ Builds robust [C4 model](https://c4model.com/) architecture documentation into `
 **Auto-prompted** by `/sparkle:init` Step 4.6 for large brownfield projects (≥3 components OR ≥50 source files). Can be run anytime with `/sparkle:c4` (incremental refresh, default).
 
 **Outputs:**
-- `memory-bank/c4/c4-index.md` — entry point with refresh status and how-to-use guidance
-- `memory-bank/c4/c4-context.md`, `c4-container.md`, `c4-component.md` — master docs per level
-- `memory-bank/c4/containers/c4-container-<name>.md` — per-container detail (always-on, one file per container)
-- `memory-bank/c4/components/c4-component-<name>.md` — per-component
-- `memory-bank/c4/code/c4-code-<sanitized-dir>.md` — per-source-directory (the foundation)
-- `memory-bank/c4/c4-manifest.md` — idempotency manifest
-- `memory-bank/c4/archive/<run-id>/` — old docs for directories no longer in source
+- `.sparkle/c4/c4-index.md` — entry point with refresh status and how-to-use guidance
+- `.sparkle/c4/c4-context.md`, `c4-container.md`, `c4-component.md` — master docs per level
+- `.sparkle/c4/containers/c4-container-<name>.md` — per-container detail (always-on, one file per container)
+- `.sparkle/c4/components/c4-component-<name>.md` — per-component
+- `.sparkle/c4/code/c4-code-<sanitized-dir>.md` — per-source-directory (the foundation)
+- `.sparkle/c4/c4-manifest.md` — idempotency manifest
+- `.sparkle/c4/archive/<run-id>/` — old docs for directories no longer in source
 
 #### `/sparkle:reflect`
 Post-implementation analysis after all build phases complete:
@@ -465,7 +465,7 @@ Post-implementation analysis after all build phases complete:
 - Build session metrics from task-scoped agent logs (`.untracked/agent-logs/claude/by-task/[task_id]/`)
 - **Pattern Extraction** (continuous learning) — extracts actionable learnings into `agent-rules/_learned/` as topic-scoped rules
 
-Output: `memory-bank/reflection/reflection-[task_id].md` + updated learned rules
+Output: `.sparkle/reflection/reflection-[task_id].md` + updated learned rules
 
 #### `/sparkle:archive`
 Finalizes completed tasks:
@@ -478,14 +478,14 @@ Finalizes completed tasks:
 Ad-hoc verification at any time - runs linting, tests, and validation.
 
 #### `/sparkle:rules-index`
-Indexes user-supplied agent rules from `memory-bank/agent-rules/`.
+Indexes user-supplied agent rules from `.sparkle/agent-rules/`.
 
 ### Project-Specific Agent Rules
 
 Supply custom instructions that agents follow based on file patterns, paths, or topics:
 
 ```
-memory-bank/
+.sparkle/
 ├── agent-rules/                    # Your custom rules
 │   ├── base-standards.md           # globs: ["**/*"], priority: high
 │   ├── typescript.md               # globs: ["*.ts", "*.tsx"]
@@ -508,7 +508,7 @@ priority: medium  # low | medium | high | critical
 ```
 
 **How it works:**
-1. Create rule files in `memory-bank/agent-rules/`
+1. Create rule files in `.sparkle/agent-rules/`
 2. Run `/sparkle:rules-index` to generate the index
 3. `/sparkle:plan`, `/sparkle:creative`, `/sparkle:build` auto-check if reindex needed
 4. Sub-agents load matching rules based on files they touch
@@ -594,7 +594,7 @@ After running `/sparkle:init`, your project will have:
 
 ```
 your-project/
-├── memory-bank/            # Created by /sparkle:init
+├── .sparkle/            # Created by /sparkle:init
 │   ├── tasks/              # Per-task files (plan + live state; slug IS the ID)
 │   ├── roadmap/            # Per-feature files
 │   │   └── versions/       # Per-version files
@@ -819,7 +819,7 @@ Purpose and when to use.
 
 ### Creating Agent Rules
 
-Agent rules let you encode project-specific standards that sub-agents follow automatically. Rules live in `memory-bank/agent-rules/` and are indexed by `/sparkle:rules-index`.
+Agent rules let you encode project-specific standards that sub-agents follow automatically. Rules live in `.sparkle/agent-rules/` and are indexed by `/sparkle:rules-index`.
 
 **Rule file format:**
 
@@ -849,11 +849,11 @@ Concrete coding standards, conventions, and requirements.
 | `high` | 500 | Project-specific overrides, base standards |
 | `critical` | 900 | Security requirements, compliance, non-negotiable |
 
-When rules conflict, higher priority wins. The generated index at `memory-bank/agent-rules-index.md` documents all conflict resolutions.
+When rules conflict, higher priority wins. The generated index at `.sparkle/agent-rules-index.md` documents all conflict resolutions.
 
 **Workflow:**
 
-1. Create `.md` rule files in `memory-bank/agent-rules/`
+1. Create `.md` rule files in `.sparkle/agent-rules/`
 2. Run `/sparkle:rules-index` to validate and generate the index
 3. `/sparkle:plan`, `/sparkle:creative`, and `/sparkle:build` auto-reindex when rule files change
 4. Sub-agents (coding, test writer, code reviewer) load matching rules before starting work

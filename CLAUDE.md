@@ -124,7 +124,7 @@ sparkle/
 │   ├── complexity-decision.md
 │   ├── context-line.md          # Persistent context line (printed by every command)
 │   ├── discovery.md             # In-flight work index from git refs
-│   ├── memory-bank-manifest.md  # Canonical memory-bank structure + drift classification (doctor C8/--normalize, init)
+│   ├── memory-manifest.md  # Canonical memory structure + drift classification (doctor C8/--normalize, init)
 │   ├── git-operations.md
 │   ├── slug-rules.md            # Canonical slug IDs (generation, collisions, immutability)
 │   ├── model-selection-strategy.md
@@ -236,7 +236,7 @@ The plugin spawns specialized sub-agents for complex work:
 When initialized, the plugin creates:
 
 ```
-memory-bank/
+.sparkle/
 ├── tasks/                # Per-task files (plan + live execution state)
 │   └── <slug>.md         # Slug IS the task ID; full plan, roadmap, and build state
 ├── roadmap/              # Per-feature roadmap files
@@ -254,7 +254,7 @@ memory-bank/
 └── .local/               # Gitignored advisory cache (never a truth source)
 ```
 
-There are **no mutable registry files** — git carries that state: the task registry is `git ls-tree <metadata_branch> memory-bank/tasks/`, the progress timeline is `git log` on the metadata branch, and the learning timeline is `git log -- memory-bank/agent-rules/_learned/`. In-flight work lives on `feature/*`/`task/*`/`chore/*` branch tips; completed/baseline state lives on `metadata_branch`. All memory-bank writes reach protected branches via PR only (see `context/branch-routing.md`).
+There are **no mutable registry files** — git carries that state: the task registry is `git ls-tree <metadata_branch> .sparkle/tasks/`, the progress timeline is `git log` on the metadata branch, and the learning timeline is `git log -- .sparkle/agent-rules/_learned/`. In-flight work lives on `feature/*`/`task/*`/`chore/*` branch tips; completed/baseline state lives on `metadata_branch`. All memory writes reach protected branches via PR only (see `context/branch-routing.md`).
 
 ## Key Features
 
@@ -271,10 +271,10 @@ Tests are written before implementation. The build workflow enforces:
 All commands track state in the per-task file (`tasks/<slug>.md` Execution State section, committed to the task's branch) enabling automatic resumption after crashes or timeouts. Multiple tasks can be in-progress simultaneously.
 
 ### Protected-Branch Hygiene (v2)
-Sparkle never commits to a protected branch. Every command runs discovery (fetch + in-flight branch index) first, refuses to operate over uncommitted memory-bank edits, reads memory-bank state via `git show <branch>:...`, and routes writes per `context/branch-routing.md` — feature work on `feature/<slug>`, admin operations on the rolling `chore/sparkle-admin` PR.
+Sparkle never commits to a protected branch. Every command runs discovery (fetch + in-flight branch index) first, refuses to operate over uncommitted memory edits, reads memory state via `git show <branch>:...`, and routes writes per `context/branch-routing.md` — feature work on `feature/<slug>`, admin operations on the rolling `chore/sparkle-admin` PR.
 
 ### Dedicated Metadata Lane (teams)
-Teams can route memory-bank bookkeeping through a fixed-name, unprotected `sparkle-metadata` branch that CI auto-syncs to the protected `pr_target` — keeping protected branches free of doc-only PR/deploy churn. Mode is derived from config; `/sparkle:init` proposes it and `/sparkle:doctor` verifies it. See `context/metadata-branch-sync.md`.
+Teams can route memory bookkeeping through a fixed-name, unprotected `sparkle-metadata` branch that CI auto-syncs to the protected `pr_target` — keeping protected branches free of doc-only PR/deploy churn. Mode is derived from config; `/sparkle:init` proposes it and `/sparkle:doctor` verifies it. See `context/metadata-branch-sync.md`.
 
 ### Model Selection Strategy
 Different models are used for different tasks:

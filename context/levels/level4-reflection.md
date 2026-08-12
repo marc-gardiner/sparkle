@@ -105,7 +105,7 @@ Level 4 tasks provide the best opportunity to evaluate the Claude Code ecosystem
 
 ## Reflection Template
 
-Create `memory-bank/reflection/<slug>-reflection.md` (in the active feature-branch checkout; commit to that branch):
+Create `.sparkle/reflection/<slug>-reflection.md` (in the active feature-branch checkout; commit to that branch):
 
 ```markdown
 # Reflection: [System/Feature Name]

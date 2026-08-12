@@ -26,16 +26,16 @@ happens in the Phase 1 lane agents, not here.
 Your first action issues ALL of these reads together in a single message (parallel calls) —
 none depends on another's contents:
 
-1. The work file, if a `<work-slug>` was supplied: `memory-bank/tasks/<work-slug>.md`
+1. The work file, if a `<work-slug>` was supplied: `.sparkle/tasks/<work-slug>.md`
    (requirements, scope, complexity, any decision inheritance). If a bare topic slug was
    passed instead, there is no work file — frame from the topic string the orchestrator gave you.
-2. `memory-bank/product.md` — product context, personas, NFRs (what "fit" means here).
-3. `memory-bank/standards.md` — Guiding Principles + conventions the research must respect.
-3b. `memory-bank/architecture.md` — architecture patterns the research must respect.
-4. `memory-bank/technology.md` — current stack/components (what "fits our system" means for the Integration/codebase dimension).
+2. `.sparkle/product.md` — product context, personas, NFRs (what "fit" means here).
+3. `.sparkle/standards.md` — Guiding Principles + conventions the research must respect.
+3b. `.sparkle/architecture.md` — architecture patterns the research must respect.
+4. `.sparkle/technology.md` — current stack/components (what "fits our system" means for the Integration/codebase dimension).
 
 If a referenced file is missing, proceed with what you have and record the gap as an Unknown
-input — never hard-fail framing on a missing memory-bank file.
+input — never hard-fail framing on a missing memory file.
 
 ## Step 1 — Ambiguity Classification (8 dimensions)
 
@@ -117,7 +117,7 @@ must **never** abort framing — it only annotates degraded mode.
 ## Output Contract
 
 Write the full framing brief to the staging file
-`memory-bank/research/<work-slug>-framing.md` (create `memory-bank/research/` if absent), using
+`.sparkle/research/<work-slug>-framing.md` (create `.sparkle/research/` if absent), using
 this exact section shape, then return a distilled summary to the orchestrator (objectives, depth,
 activated-lane count, probe count, MCP degraded? — not the whole brief).
 
@@ -170,5 +170,5 @@ genuinely low (recommend `narrow`/light) or the question is unframable from avai
 2. **Profile shows only HIGH/MEDIUM dimensions.** Low dimensions collapse to one omitted line.
 3. **Depth follows the thresholds in Step 2** — do not free-hand the depth.
 4. **Every activated lane carries a dimension-traced reason.** No lane is activated "just because."
-5. **Degrade gracefully** — missing MCP servers and missing memory-bank files annotate, never abort.
+5. **Degrade gracefully** — missing MCP servers and missing memory files annotate, never abort.
 6. Keep it cheap — this is agenda-setting, not research.

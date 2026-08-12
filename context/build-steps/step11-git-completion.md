@@ -43,7 +43,7 @@
 
 **Check if more phases remain:**
 
-Read the Implementation Roadmap in `memory-bank/tasks/<slug>.md` (feature-branch checkout — just committed):
+Read the Implementation Roadmap in `.sparkle/tasks/<slug>.md` (feature-branch checkout — just committed):
 - Count total phases
 - Count completed phases (including the one just finished)
 - Identify if there are unchecked `[ ]` phases remaining

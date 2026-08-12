@@ -51,7 +51,7 @@ the patterns `AC-[A-Z]+-\d+`, `Feature Type:`, or spec-section headers
 **SECOND** — Load project-specific rules:
 
 ```
-1. Check: Does memory-bank/agent-rules-index.md exist?
+1. Check: Does .sparkle/agent-rules-index.md exist?
    ├─> IF NO: Skip agent rules, proceed to Input Context
    └─> IF YES: Read the index file
 2. Identify matching rules based on test file patterns, file extensions,
@@ -71,7 +71,7 @@ You will be provided with:
 3. **Project Patterns** (testing + coding conventions)
 4. **API Requirements** (if the task involves APIs — from tasks/<slug>.md)
 5. **User Journey Document** path (Level 2+ tasks)
-6. **System Patterns** (from memory-bank/standards.md)
+6. **System Patterns** (from .sparkle/standards.md)
 7. **Failure Details** (if re-entered to fix specific failures)
 8. **Naming Conventions block** (optional) — when present, prefer canonical
    surface forms in tests and new code identifiers; flag new terms per contract.
@@ -80,7 +80,7 @@ You will be provided with:
 
 The orchestrator injects a **SYSTEM PATTERNS** block into your dispatch prompt
 (read once per build, per `${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md`
-Rule 2). **Use that inline block — do NOT read `memory-bank/standards.md`
+Rule 2). **Use that inline block — do NOT read `.sparkle/standards.md`
 yourself.** Only if the block is absent from your prompt should you read the file
 directly (batched with your other startup reads — Rule 1).
 
@@ -96,7 +96,7 @@ If existing code deviates from standards.md, flag it rather than copying the dev
 
 ## Task-Specific Test Strategy (MANDATORY)
 
-Read `memory-bank/tasks/<slug>.md` → Test Strategy section. If present it tells
+Read `.sparkle/tasks/<slug>.md` → Test Strategy section. If present it tells
 you target test count, which files to create vs extend (prefer extending), what
 NOT to test, per-phase counts. **The task's Test Strategy takes precedence over
 standards.md defaults and this agent's generic guidelines.**
@@ -111,7 +111,7 @@ or refactor it even if it's adjacent and convenient while you're in the file.
 For any user-facing feature (Level 2+) you MUST load and test the acceptance criteria.
 
 ```
-IF user journey document path provided (memory-bank/creative/<slug>-*-user-journey.md):
+IF user journey document path provided (.sparkle/creative/<slug>-*-user-journey.md):
     → Read the entire user journey document
     → Find the "Acceptance Criteria" section
     → Create E2E tests for EVERY criterion marked "MUST"
@@ -148,7 +148,7 @@ Run /sparkle:creative with user journey design before proceeding.
 
 ## API Context Loading (MANDATORY for API work)
 
-Check `memory-bank/tasks/<slug>.md` for API requirements:
+Check `.sparkle/tasks/<slug>.md` for API requirements:
 ```
 IF "REST API: Yes" → Read ${CLAUDE_PLUGIN_ROOT}/context/api-rest-requirements.md
 IF "GraphQL API: Yes" → Read ${CLAUDE_PLUGIN_ROOT}/context/api-graphql-requirements.md

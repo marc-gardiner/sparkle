@@ -158,7 +158,7 @@ Reason: [Explanation]
 - Dependencies discovered that weren't anticipated
 
 **Escalation process:**
-1. Document the escalation in `memory-bank/tasks/<slug>.md`
+1. Document the escalation in `.sparkle/tasks/<slug>.md`
 2. If escalating from Level 1 to Level 2+:
    - Stop current work
    - Create feature in roadmap via `/sparkle:roadmap feature create`

@@ -146,13 +146,13 @@ Before drafting, read these files in order:
 
 1. **Canonical taxonomy** (`${CLAUDE_PLUGIN_ROOT}/context/canonical-taxonomy.md`) — closed sets for all token types. Load this FIRST and keep it in context throughout.
 2. **Critique-paste guard** (`${CLAUDE_PLUGIN_ROOT}/context/critique-paste-guard.md`) — behavioral rule for detecting and mapping non-canonical tokens in user pastes.
-3. **Task file** (`memory-bank/tasks/<slug>.md`) — task description, complexity, linked feature
-4. **Product brief** (`memory-bank/product.md`) — personas, user flows, NFRs, integration points
-5. **Standards** (`memory-bank/standards.md`) — guiding principles, code and testing conventions
-5b. **Architecture** (`memory-bank/architecture.md`) — existing patterns, component boundaries
-6. **Tech context** (`memory-bank/technology.md`) — tech stack, existing components, APIs
-7. **Roadmap** (`memory-bank/roadmap/<feat-slug>.md` — read from `<metadata_branch>` via `git show <metadata_branch>:memory-bank/roadmap/<feat-slug>.md`) — feature context and linked requirements
-8. **Learned rules** (`memory-bank/agent-rules/_learned/*.md`) — any learned patterns relevant to this domain (if they exist)
+3. **Task file** (`.sparkle/tasks/<slug>.md`) — task description, complexity, linked feature
+4. **Product brief** (`.sparkle/product.md`) — personas, user flows, NFRs, integration points
+5. **Standards** (`.sparkle/standards.md`) — guiding principles, code and testing conventions
+5b. **Architecture** (`.sparkle/architecture.md`) — existing patterns, component boundaries
+6. **Tech context** (`.sparkle/technology.md`) — tech stack, existing components, APIs
+7. **Roadmap** (`.sparkle/roadmap/<feat-slug>.md` — read from `<metadata_branch>` via `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md`) — feature context and linked requirements
+8. **Learned rules** (`.sparkle/agent-rules/_learned/*.md`) — any learned patterns relevant to this domain (if they exist)
 
 Then **explore the codebase** to understand:
 - Existing UI components and pages (if end-user feature)

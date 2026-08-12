@@ -28,7 +28,7 @@ Archive if:
 
 ## Archive Template
 
-Create `memory-bank/archive/<slug>-archive.md`:
+Create `.sparkle/archive/<slug>-archive.md`:
 
 ```markdown
 # Archive: [Task Name]

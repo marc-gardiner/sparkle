@@ -29,8 +29,8 @@ Deferred to v1.9 (see §18 Roadmap Items):
 
 This spec also defines two companion commands:
 
-- **`/sparkle-uat-init`** — project-specific interview that populates `memory-bank/uat-config.md` (base URL, auth strategy, credential vault, persona-role → test-account map, viewport presets).
-- **`/sparkle-ux-ingest`** — produces and maintains `memory-bank/ux-patterns.md`, the UX-consistency source of truth used by `/sparkle-uat`. **v1.8.0 ships a stub** (template scaffold + single-source live-walk only); the full multi-source design with user-interview disambiguation is a v1.9 roadmap item (see §18).
+- **`/sparkle-uat-init`** — project-specific interview that populates `.sparkle/uat-config.md` (base URL, auth strategy, credential vault, persona-role → test-account map, viewport presets).
+- **`/sparkle-ux-ingest`** — produces and maintains `.sparkle/ux-patterns.md`, the UX-consistency source of truth used by `/sparkle-uat`. **v1.8.0 ships a stub** (template scaffold + single-source live-walk only); the full multi-source design with user-interview disambiguation is a v1.9 roadmap item (see §18).
 
 ---
 
@@ -42,7 +42,7 @@ Feature implementations that pass unit + integration tests routinely fail in thr
 2. **UX inconsistency** — the feature works but uses patterns that clash with the rest of the app (drawer where the app uses modals, tabs where the app uses sections, non-standard confirmation dialogs).
 3. **Visual / flow regressions** — layout breaks at mobile viewport, primary action is below the fold, empty states are missing, loading states flash raw JSON.
 
-Agent logs from `sparkle-ai-assessment` show that we have been catching these issues organically by having Claude log into the dev deployment and walk a journey under a specific persona (see sessions `2026-04-21/1357__97027...`, `2026-04-21/1414__c23b9...`, and TASK-067/069 UAT passes). The tooling is all there — Claude-in-Chrome MCP, pre-captured Cognito tokens in `.auth/`, rigorously structured journey docs in `memory-bank/e2e-journeys/`. What's missing is a first-class command that formalizes the workflow, ensures consistent rigor, and produces durable artifacts.
+Agent logs from `sparkle-ai-assessment` show that we have been catching these issues organically by having Claude log into the dev deployment and walk a journey under a specific persona (see sessions `2026-04-21/1357__97027...`, `2026-04-21/1414__c23b9...`, and TASK-067/069 UAT passes). The tooling is all there — Claude-in-Chrome MCP, pre-captured Cognito tokens in `.auth/`, rigorously structured journey docs in `.sparkle/e2e-journeys/`. What's missing is a first-class command that formalizes the workflow, ensures consistent rigor, and produces durable artifacts.
 
 ---
 
@@ -57,11 +57,11 @@ Agent logs from `sparkle-ai-assessment` show that we have been catching these is
 - Companion `/sparkle-uat-init` command for project setup
 - Companion `/sparkle-ux-ingest` **stub** — scaffolds `ux-patterns.md` from template; single-source live-walk only (full multi-source ingest is v1.9, see §18)
 - Schema definitions for `uat-config.md` and `ux-patterns.md`
-- Phase-gate definitions, memory-bank integration, resumption logic
+- Phase-gate definitions, memory integration, resumption logic
 - **axe-core injection** (deterministic a11y floor) per walked page
 - **Selector caching** between runs (Stagehand-style action cache)
 - Walker output JSON (machine-readable) + UAT report markdown (human-readable)
-- Journey resolution from Sparkle's existing `creative-user-journey-agent` output (`memory-bank/creative/[task_id]-*-user-journey.md`) AND the prototype-style `memory-bank/e2e-journeys/<id>.md` location
+- Journey resolution from Sparkle's existing `creative-user-journey-agent` output (`.sparkle/creative/[task_id]-*-user-journey.md`) AND the prototype-style `.sparkle/e2e-journeys/<id>.md` location
 
 ### Out of scope (v1.8.0)
 - **Multi-source `/sparkle-ux-ingest`** with Figma/Storybook/design-doc parsing and user-interview disambiguation — see §18 v1.9 roadmap item
@@ -90,7 +90,7 @@ Agent logs from `sparkle-ai-assessment` show that we have been catching these is
 
 **Default `--sections` resolution** (in order of precedence):
 1. Explicit `--sections` flag value (highest)
-2. `memory-bank/sparkle-config.md` → `## UAT` → `default_sections:` value
+2. `.sparkle/sparkle-config.md` → `## UAT` → `default_sections:` value
 3. Built-in fallback: `happy,mobile` (when neither is set)
 
 This lets each project tune the UAT default to its own risk profile without editing the plugin. A team running mostly mobile-first might set `default_sections: happy,mobile,errors`; a team that wants UAT-as-CI-gate might set `default_sections: all`.
@@ -125,43 +125,43 @@ Default when `--sections` is omitted: `happy,mobile`.
 
 | Path                                           | Purpose                                                     |
 |------------------------------------------------|-------------------------------------------------------------|
-| `memory-bank/tasks/TASK-XXX.md`                | Task → journey resolution; execution state                  |
-| `memory-bank/roadmap.md`                       | Feature → journey resolution                                 |
-| `memory-bank/creative/[task_id]-*-user-journey.md` | **Primary** journey location — output of Sparkle's existing `creative-user-journey-agent` (Level 2+ tasks) |
-| `memory-bank/e2e-journeys/<journey-id>.md`     | **Secondary** journey location — for cross-task / persistent reusable journeys that have "graduated" out of task-scoped creative docs |
-| `memory-bank/sparkle-config.md`                 | `## UAT` section — `default_sections` and other project-level UAT defaults (see §4.1 resolution and §9.4 schema) |
-| `memory-bank/uat-config.md`                    | Base URL, auth strategy, credential vault, viewport presets, persona-role → test-account map |
-| `memory-bank/ux-patterns.md`                   | UX consistency rules for synthesizer conformance check      |
-| `memory-bank/product.md`                  | Persona roles, NFRs, accessibility targets                  |
-| `memory-bank/architecture.md`             | Architectural context (cross-check only)                    |
-| `memory-bank/standards.md`                   | Detected E2E framework for spec-writer output               |
-| `memory-bank/uat/artifacts/<prior-run-id>/walker-<section>.json` | Prior-run selector cache (when re-running for the same task) |
+| `.sparkle/tasks/TASK-XXX.md`                | Task → journey resolution; execution state                  |
+| `.sparkle/roadmap.md`                       | Feature → journey resolution                                 |
+| `.sparkle/creative/[task_id]-*-user-journey.md` | **Primary** journey location — output of Sparkle's existing `creative-user-journey-agent` (Level 2+ tasks) |
+| `.sparkle/e2e-journeys/<journey-id>.md`     | **Secondary** journey location — for cross-task / persistent reusable journeys that have "graduated" out of task-scoped creative docs |
+| `.sparkle/sparkle-config.md`                 | `## UAT` section — `default_sections` and other project-level UAT defaults (see §4.1 resolution and §9.4 schema) |
+| `.sparkle/uat-config.md`                    | Base URL, auth strategy, credential vault, viewport presets, persona-role → test-account map |
+| `.sparkle/ux-patterns.md`                   | UX consistency rules for synthesizer conformance check      |
+| `.sparkle/product.md`                  | Persona roles, NFRs, accessibility targets                  |
+| `.sparkle/architecture.md`             | Architectural context (cross-check only)                    |
+| `.sparkle/standards.md`                   | Detected E2E framework for spec-writer output               |
+| `.sparkle/uat/artifacts/<prior-run-id>/walker-<section>.json` | Prior-run selector cache (when re-running for the same task) |
 | `.auth/<persona>.json`                         | Pre-captured auth tokens for token-mode auth strategy       |
 
 **Journey resolution order (Step 0 of `/sparkle-uat`):**
-1. `--journey <id>` flag → look in `memory-bank/e2e-journeys/<id>.md`, else error
+1. `--journey <id>` flag → look in `.sparkle/e2e-journeys/<id>.md`, else error
 2. `TASK-XXX` argument →
-   a. Read `memory-bank/tasks/[task_id].md`; if it references a journey doc by path, use that path
-   b. Otherwise, glob `memory-bank/creative/[task_id]-*-user-journey.md` — if exactly one match, use it
-   c. Otherwise, look up the task's feature in `memory-bank/roadmap.md`, then check `memory-bank/e2e-journeys/<feature-slug>.md`
+   a. Read `.sparkle/tasks/[task_id].md`; if it references a journey doc by path, use that path
+   b. Otherwise, glob `.sparkle/creative/[task_id]-*-user-journey.md` — if exactly one match, use it
+   c. Otherwise, look up the task's feature in `.sparkle/roadmap.md`, then check `.sparkle/e2e-journeys/<feature-slug>.md`
    d. Otherwise: error with creation instructions (run `/sparkle-creative` for task-scoped journey, or hand-author in `e2e-journeys/`)
 
 ### 5.2 Creates
 
 | Path                                                   | Purpose |
 |--------------------------------------------------------|---------|
-| `memory-bank/uat/uat-TASK-XXX.md`                      | UAT report (task-scoped — when TASK-XXX provided)          |
-| `memory-bank/uat/uat-<journey-id>-<YYYYMMDD-HHMM>.md`  | UAT report (journey-scoped — when journey-id provided directly) |
-| `memory-bank/uat/spec-TASK-XXX-e2e.md`                 | E2E test spec artifact (on PASS; task-scoped)              |
-| `memory-bank/uat/spec-<journey-id>-<YYYYMMDD-HHMM>-e2e.md` | E2E test spec (on PASS; journey-scoped)                |
-| `memory-bank/uat/artifacts/<run-id>/*.png` \| `*.gif`  | Screenshots and recorded journey GIFs referenced by the report |
+| `.sparkle/uat/uat-TASK-XXX.md`                      | UAT report (task-scoped — when TASK-XXX provided)          |
+| `.sparkle/uat/uat-<journey-id>-<YYYYMMDD-HHMM>.md`  | UAT report (journey-scoped — when journey-id provided directly) |
+| `.sparkle/uat/spec-TASK-XXX-e2e.md`                 | E2E test spec artifact (on PASS; task-scoped)              |
+| `.sparkle/uat/spec-<journey-id>-<YYYYMMDD-HHMM>-e2e.md` | E2E test spec (on PASS; journey-scoped)                |
+| `.sparkle/uat/artifacts/<run-id>/*.png` \| `*.gif`  | Screenshots and recorded journey GIFs referenced by the report |
 
 ### 5.3 Updates
 
 | Path                              | What changes                                                         |
 |-----------------------------------|----------------------------------------------------------------------|
-| `memory-bank/tasks/TASK-XXX.md`   | Adds UAT status + report link; updates Execution State; maintains resumption markers |
-| `memory-bank/tasks.md`            | Registry row's `Phase` and `Status` during run                       |
+| `.sparkle/tasks/TASK-XXX.md`   | Adds UAT status + report link; updates Execution State; maintains resumption markers |
+| `.sparkle/tasks.md`            | Registry row's `Phase` and `Status` during run                       |
 
 ### 5.4 Never touches
 - `e2e/` (or project E2E test directories) — that's `/sparkle-build`'s job when implementing the spec.
@@ -219,7 +219,7 @@ Default when `--sections` is omitted: `happy,mobile`.
     │            - Runs UX-patterns conformance pass against ux-patterns.md
     │            - Applies severity rubric (Required/Recommended/Optional +
     │              confidence)
-    │            - Writes UAT report to memory-bank/uat/uat-*.md
+    │            - Writes UAT report to .sparkle/uat/uat-*.md
     │
     ├─ Step 5    Decision gate on Required findings
     │            ├─ Required count > 0 → write report, update task Execution
@@ -230,13 +230,13 @@ Default when `--sections` is omitted: `happy,mobile`.
     │            - Reads journey + walker telemetry (selectors confirmed,
     │              waits observed, steps that passed)
     │            - Detects target test framework from standards.md
-    │            - Emits memory-bank/uat/spec-*-e2e.md in a framework-agnostic
+    │            - Emits .sparkle/uat/spec-*-e2e.md in a framework-agnostic
     │              format (see §10.3), with an "Implementation notes for
     │              <framework>" appendix to help /sparkle-build target the
     │              right test harness.
     │
     ├─ Step 7    Git commit UAT artifacts
-    │            - memory-bank/uat/ contents
+    │            - .sparkle/uat/ contents
     │            - task file Execution State updates
     │            - Registry updates
     │
@@ -347,7 +347,7 @@ The command maintains the standard Sparkle Execution State block in `tasks/TASK-
 
 ### 6.5 Resumption behavior
 
-Same pattern as `/sparkle-build` and `/sparkle-reflect`: read Execution State, identify last incomplete step, resume from there. Walker agents that completed before interruption do not re-run. Findings from completed walkers are preserved in per-agent scratch files (`memory-bank/uat/artifacts/<run-id>/walker-<section>.json`) and re-aggregated on resume.
+Same pattern as `/sparkle-build` and `/sparkle-reflect`: read Execution State, identify last incomplete step, resume from there. Walker agents that completed before interruption do not re-run. Findings from completed walkers are preserved in per-agent scratch files (`.sparkle/uat/artifacts/<run-id>/walker-<section>.json`) and re-aggregated on resume.
 
 ---
 
@@ -388,7 +388,7 @@ All sub-agent prompts live alongside existing Sparkle agents at `${CLAUDE_PLUGIN
 **Procedure** (per step):
 1. Open section's initial tab at mobile viewport if this is the `mobile` walker, else desktop.
 2. Inject auth tokens (token strategy) or walk login (login strategy).
-3. **Selector cache load (when resuming or re-running)**: glob `memory-bank/uat/artifacts/*/walker-<section>.json` for the same task or journey id. If found, load `confirmed_selectors` map keyed by step number. On any subsequent action, try cached selector first; only fall back to LLM-driven `find` on miss. Log cache hits for observability.
+3. **Selector cache load (when resuming or re-running)**: glob `.sparkle/uat/artifacts/*/walker-<section>.json` for the same task or journey id. If found, load `confirmed_selectors` map keyed by step number. On any subsequent action, try cached selector first; only fall back to LLM-driven `find` on miss. Log cache hits for observability.
 4. **Per-page axe-core injection**: after each navigation that changes the URL, inject axe-core via `mcp__claude-in-chrome__javascript_tool` (vendor a small inlined `axe.min.js` blob) and run `axe.run()` against the document. Emit any `violations` as candidate findings tagged `source: axe-core`, severity Required (a11y blocker) or Recommended (a11y warning) per axe's `impact` field. axe-core findings carry `confidence: high` automatically (deterministic).
 5. For each step in the section:
    a. Navigate / perform actions per journey doc
@@ -401,9 +401,9 @@ All sub-agent prompts live alongside existing Sparkle agents at `${CLAUDE_PLUGIN
 6. Run any cleanup the journey declares for the section.
 
 **Output**:
-- `memory-bank/uat/artifacts/<run-id>/walker-<section>.json` — structured (JSON) for synthesizer ingestion
-- `memory-bank/uat/artifacts/<run-id>/*.png` — screenshots
-- `memory-bank/uat/artifacts/<run-id>/<section>.gif` — optional GIF
+- `.sparkle/uat/artifacts/<run-id>/walker-<section>.json` — structured (JSON) for synthesizer ingestion
+- `.sparkle/uat/artifacts/<run-id>/*.png` — screenshots
+- `.sparkle/uat/artifacts/<run-id>/<section>.gif` — optional GIF
 
 **Dialog safety**: walker MUST NOT trigger browser alerts/confirms/prompts (see Claude-in-Chrome usage notes). If journey requires interacting with a confirmation dialog-style affordance, verify it's an in-app modal (React component), not a browser `window.confirm`. If the latter, stop and emit a Required finding ("Uses native browser dialog — blocks automation; must be replaced with in-app dialog").
 
@@ -425,7 +425,7 @@ All sub-agent prompts live alongside existing Sparkle agents at `${CLAUDE_PLUGIN
 5. **Apply the low-confidence cap**: any finding with `confidence: low` is capped at `severity: Recommended` regardless of rubric outcome. (Prevents speculative persona-empathy findings from blocking PASS.)
 6. Run UX-pattern conformance pass: parse `ux-patterns.md` rules into a checklist, mark each as `conforms` | `violates(finding-id)` | `unverified`. **When a rule contains a cross-reference to `technology.md`, `standards.md`, or `product.md` (per §11.5 guardrail), follow the reference and apply the content found at the target as the effective rule.** If a reference target is missing or empty, emit a `severity: Recommended, confidence: high, source: ux-pattern` finding ("ux-patterns.md references missing section: <ref>") and treat the rule as `unverified`.
 7. Compose report per §10.1 template.
-8. Write report to `memory-bank/uat/uat-*.md`.
+8. Write report to `.sparkle/uat/uat-*.md`.
 
 **Output**:
 - UAT report markdown
@@ -448,7 +448,7 @@ All sub-agent prompts live alongside existing Sparkle agents at `${CLAUDE_PLUGIN
 3. Inject confirmed selectors from walker telemetry into the spec, preferring (in order): `getByRole({name})` with accessible name → `getByLabel`/`getByText` → `[data-testid]` → structural CSS/XPath. This matches Playwright's official locator best practices and Kent C. Dodds' evolved guidance — `data-testid` is the escape hatch when no semantic selector is stable, not the default.
 
 **Output**:
-- `memory-bank/uat/spec-*-e2e.md`
+- `.sparkle/uat/spec-*-e2e.md`
 
 **Does NOT**:
 - Write runnable test files
@@ -484,7 +484,7 @@ Human triage filters on severity first, then uses confidence to dismiss speculat
 ### 8.3 Evidence requirement (NEW)
 
 Every finding MUST carry an `evidence` array containing at least one of:
-- `screenshot` (path to a captured PNG in `memory-bank/uat/artifacts/<run-id>/`)
+- `screenshot` (path to a captured PNG in `.sparkle/uat/artifacts/<run-id>/`)
 - `console_message` (verbatim console line + `level`)
 - `network_request` (method, URL, status, response excerpt ≤ 500 chars)
 - `dom_snapshot` (path to a captured HTML excerpt or `outerHTML` of the offending element)
@@ -500,7 +500,7 @@ A UAT run is **PASS** iff `Required` count == 0 across all walked sections, afte
 
 ## 9. Companion Command: `/sparkle-uat-init`
 
-Interview-driven command that populates `memory-bank/uat-config.md`.
+Interview-driven command that populates `.sparkle/uat-config.md`.
 
 ### 9.1 When it runs
 - Auto-invoked during `/sparkle-init` on greenfield projects (after `technology.md` is drafted)
@@ -522,7 +522,7 @@ Interview-driven command that populates `memory-bank/uat-config.md`.
 11. **Logout URL**: path to hit for forced logout between persona groups (default: `/logout`, or empty to skip).
 12. **Screenshot retention**: keep all | keep only findings-related | keep N most recent runs (default: keep 10 most recent runs).
 
-### 9.3 Output: `memory-bank/uat-config.md`
+### 9.3 Output: `.sparkle/uat-config.md`
 
 ```markdown
 # UAT Configuration
@@ -583,7 +583,7 @@ Interview-driven command that populates `memory-bank/uat-config.md`.
 - `same-persona-only` skips the probe — walkers with different resolved personas serialize; walkers with the same persona parallelize.
 - `incognito` is reserved for a future Claude-in-Chrome release. Selecting it today will produce a phase-gate error directing the user to upgrade Claude-in-Chrome or switch back to `auto`.
 
-### 9.4 Project-level UAT defaults: `memory-bank/sparkle-config.md`
+### 9.4 Project-level UAT defaults: `.sparkle/sparkle-config.md`
 
 Project-wide UAT defaults that end users can edit without touching plugin internals live in Sparkle's existing `sparkle-config.md` file under a new `## UAT` section. This separates **per-project ergonomics** (which sections to walk by default, default UAT verbosity) from **per-project secrets/infrastructure** (which is what `uat-config.md` carries).
 
@@ -620,7 +620,7 @@ Project-wide defaults for `/sparkle-uat`. Edit freely — these are read at the 
 
 ## 10. Artifact Schemas
 
-### 10.1 UAT Report Template (`memory-bank/uat/uat-*.md`)
+### 10.1 UAT Report Template (`.sparkle/uat/uat-*.md`)
 
 ```markdown
 # UAT Report: <Journey Title>
@@ -638,7 +638,7 @@ Project-wide defaults for `/sparkle-uat`. Edit freely — these are read at the 
 **Counts**: Required=N  Recommended=N  Optional=N
 **Confidence Distribution**: high=N  medium=N  low=N
 
-**Artifacts**: memory-bank/uat/artifacts/<run-id>/
+**Artifacts**: .sparkle/uat/artifacts/<run-id>/
 
 ---
 
@@ -726,13 +726,13 @@ Recommended next step:
 ```
 Feed this report path to the build cycle as input:
 ```
-memory-bank/uat/uat-TASK-XXX.md
+.sparkle/uat/uat-TASK-XXX.md
 ```
 
 **If Required findings == 0**:
 UAT PASS. E2E test specification generated at:
 ```
-memory-bank/uat/spec-TASK-XXX-e2e.md
+.sparkle/uat/spec-TASK-XXX-e2e.md
 ```
 
 Recommended next step:
@@ -820,9 +820,9 @@ This will implement the E2E spec using the project's test framework (<detected f
 **Selector cache constraints:**
 - `confirmed_selectors` is a map from semantic element name to a selector object with `primary`, `fallbacks[]`, `priority`, and optional `note`.
 - `priority` ∈ `{getByRole, getByLabel, getByText, data-testid, structural}` reflects which strategy was chosen as primary.
-- On re-runs, the walker reads prior `walker-<section>.json` from `memory-bank/uat/artifacts/<prior-run-id>/` and tries `primary` first; on miss, tries each `fallbacks[]` entry; on continued miss, calls `mcp__claude-in-chrome__find` to re-resolve and updates the cache.
+- On re-runs, the walker reads prior `walker-<section>.json` from `.sparkle/uat/artifacts/<prior-run-id>/` and tries `primary` first; on miss, tries each `fallbacks[]` entry; on continued miss, calls `mcp__claude-in-chrome__find` to re-resolve and updates the cache.
 
-### 10.3 E2E Spec Template (`memory-bank/uat/spec-*-e2e.md`)
+### 10.3 E2E Spec Template (`.sparkle/uat/spec-*-e2e.md`)
 
 ```markdown
 # E2E Test Specification: <Journey Title>
@@ -916,9 +916,9 @@ Selectors confirmed against live DOM during UAT walk. Prefer these over journey-
 
 ### 11.0 v1.8.0 stub scope
 
-The v1.8 ship of `/sparkle-ux-ingest` does ONE thing: scaffold and lightly populate `memory-bank/ux-patterns.md`. Specifically:
+The v1.8 ship of `/sparkle-ux-ingest` does ONE thing: scaffold and lightly populate `.sparkle/ux-patterns.md`. Specifically:
 
-1. **Template scaffolding** — if `memory-bank/ux-patterns.md` does not exist, copy from `${CLAUDE_PLUGIN_ROOT}/templates/ux-patterns-template.md`. If it exists, refuse without `--force`.
+1. **Template scaffolding** — if `.sparkle/ux-patterns.md` does not exist, copy from `${CLAUDE_PLUGIN_ROOT}/templates/ux-patterns-template.md`. If it exists, refuse without `--force`.
 2. **Single-source live-walk** — given `--live-walk <base-url>`, spawn a `uat-ux-walker-agent` (Sonnet) that opens the URL with a representative persona and walks 5–10 navigations, capturing component usage observations. Emits an *initial draft* of the Dialogs / Drawer / Tabs / Forms / Empty-States / Toasts / Loading / Mobile sections.
 3. **Hand-edit handoff** — the stub explicitly tells the user to review and edit `ux-patterns.md` by hand. No conflict resolution, no Storybook crawl, no Figma parse, no interview loop. All of those are v1.9.
 4. **Cross-File Consistency Guardrail enforcement** — the `uat-ux-walker-agent` prompt embeds the §11.5 canonical-source map and is forbidden from restating content already in `technology.md`, `standards.md`, or `product.md`. When the walker observes a pattern whose canonical source is one of those files, it emits a reference line (e.g., `Spacing: see technology.md → Design Tokens`) rather than a duplicated value.
@@ -946,7 +946,7 @@ The original multi-source design below is preserved as the v1.9 reference. **Non
 
 Conflicts between sources are flagged as `CONFLICT` blocks in `ux-patterns.md` for human resolution.
 
-### 11.3 Output: `memory-bank/ux-patterns.md`
+### 11.3 Output: `.sparkle/ux-patterns.md`
 
 ```markdown
 # UX Patterns
@@ -1056,9 +1056,9 @@ Conflicts between sources are flagged as `CONFLICT` blocks in `ux-patterns.md` f
 
 ### 11.5 Cross-File Consistency Guardrail (MANDATORY — v1.8 and beyond)
 
-**Rule**: `ux-patterns.md` MUST NOT duplicate content already documented in other memory-bank files. When a topic is covered elsewhere, `ux-patterns.md` must **reference** the canonical source rather than restate it.
+**Rule**: `ux-patterns.md` MUST NOT duplicate content already documented in other memory files. When a topic is covered elsewhere, `ux-patterns.md` must **reference** the canonical source rather than restate it.
 
-**Why**: Memory-bank files drift independently. Duplicating a fact across `ux-patterns.md`, `standards.md`, and `technology.md` guarantees one of three failure modes within a few months:
+**Why**: Memory files drift independently. Duplicating a fact across `ux-patterns.md`, `standards.md`, and `technology.md` guarantees one of three failure modes within a few months:
 1. The three files drift out of sync; the synthesizer's conformance pass produces contradictory findings depending on which file it reads first
 2. A teammate updates one file and not the others; later runs flag "violations" that are actually stale duplicates
 3. The team loses trust in `ux-patterns.md` and starts ignoring `/sparkle-uat` UX-conformance findings entirely
@@ -1119,15 +1119,15 @@ Re-running `/sparkle-ux-ingest` diffs against the existing file:
 ### 12.2 Hand-offs
 
 **UAT FAIL → Build**:
-User invokes `/sparkle-build TASK-XXX`. Build reads `memory-bank/uat/uat-TASK-XXX.md` and treats Required findings as task work. Re-run UAT manually after build completes.
+User invokes `/sparkle-build TASK-XXX`. Build reads `.sparkle/uat/uat-TASK-XXX.md` and treats Required findings as task work. Re-run UAT manually after build completes.
 
 **UAT PASS → Build (E2E implementation)**:
-User invokes `/sparkle-build TASK-XXX`. Build reads `memory-bank/uat/spec-TASK-XXX-e2e.md` and implements it as E2E tests using the project's existing build-test-writer-agent + detected framework. Build commits the runnable test file to `e2e/` (or project equivalent).
+User invokes `/sparkle-build TASK-XXX`. Build reads `.sparkle/uat/spec-TASK-XXX-e2e.md` and implements it as E2E tests using the project's existing build-test-writer-agent + detected framework. Build commits the runnable test file to `e2e/` (or project equivalent).
 
 **Neither path is auto-invoked** by `/sparkle-uat`. UAT reports and exits; user drives the next step.
 
 ### 12.3 `/sparkle-archive` does NOT depend on UAT
-UAT is advisory. Archive proceeds on `REFLECTION_COMPLETE` regardless of UAT status. Teams that want UAT-as-gate can enforce it via external CI (check that `memory-bank/uat/uat-TASK-XXX.md` exists with `Result: PASS*`).
+UAT is advisory. Archive proceeds on `REFLECTION_COMPLETE` regardless of UAT status. Teams that want UAT-as-gate can enforce it via external CI (check that `.sparkle/uat/uat-TASK-XXX.md` exists with `Result: PASS*`).
 
 ---
 
@@ -1144,28 +1144,28 @@ These sections are added to `${CLAUDE_PLUGIN_ROOT}/context/phase-gates.md` in th
 **Checks** (hard blocks — STOP with the error block if any fail):
 
 1. **Journey file exists**
-   - If `--journey <id>`: use **Glob** for `memory-bank/e2e-journeys/<id>.md`
+   - If `--journey <id>`: use **Glob** for `.sparkle/e2e-journeys/<id>.md`
    - If `TASK-XXX`: per §5.1 resolution order — check `creative/[task_id]-*-user-journey.md`, then `e2e-journeys/<feature-slug>.md`
    - If NOT found:
      ```
      PHASE GATE FAILED: No journey file found for [task_id | journey-id].
 
      UAT requires a documented user journey to walk. Searched (in order):
-       - memory-bank/creative/[task_id]-*-user-journey.md
-       - memory-bank/e2e-journeys/<feature-slug>.md
+       - .sparkle/creative/[task_id]-*-user-journey.md
+       - .sparkle/e2e-journeys/<feature-slug>.md
 
      Resolution:
        - For task-scoped journey: run /sparkle-creative [task_id]
-       - For reusable cross-task journey: hand-author memory-bank/e2e-journeys/<id>.md
+       - For reusable cross-task journey: hand-author .sparkle/e2e-journeys/<id>.md
          using ${CLAUDE_PLUGIN_ROOT}/templates/journey-template.md
      ```
      **STOP** — do not proceed.
 
 2. **`uat-config.md` exists**
-   - Use **Glob** for `memory-bank/uat-config.md`
+   - Use **Glob** for `.sparkle/uat-config.md`
    - If NOT found:
      ```
-     PHASE GATE FAILED: memory-bank/uat-config.md not found.
+     PHASE GATE FAILED: .sparkle/uat-config.md not found.
 
      UAT requires a project-specific config (base URL, persona map, auth strategy).
 
@@ -1174,10 +1174,10 @@ These sections are added to `${CLAUDE_PLUGIN_ROOT}/context/phase-gates.md` in th
      **STOP** — do not proceed.
 
 3. **`ux-patterns.md` exists** (skipped when `--skip-ux-check` flag is set)
-   - Use **Glob** for `memory-bank/ux-patterns.md`
+   - Use **Glob** for `.sparkle/ux-patterns.md`
    - If NOT found AND `--skip-ux-check` not set:
      ```
-     PHASE GATE FAILED: memory-bank/ux-patterns.md not found.
+     PHASE GATE FAILED: .sparkle/ux-patterns.md not found.
 
      UAT's UX-conformance synthesizer pass requires a patterns file.
 
@@ -1212,14 +1212,14 @@ These sections are added to `${CLAUDE_PLUGIN_ROOT}/context/phase-gates.md` in th
      PHASE GATE FAILED: Claude-in-Chrome does not currently expose incognito tab creation.
 
      Resolution options:
-       - Change isolation_strategy to "auto" or "same-persona-only" in memory-bank/uat-config.md
+       - Change isolation_strategy to "auto" or "same-persona-only" in .sparkle/uat-config.md
        - Upgrade Claude-in-Chrome if a newer release adds incognito support
      ```
      **STOP** — do not proceed.
    - **Note**: `isolation_strategy: auto` NEVER fails this gate; it silently degrades to `same-persona-only` if incognito is unavailable.
 
 6. **Task readiness** (only when `TASK-XXX` provided, not `--journey <id>`)
-   - Read `memory-bank/tasks/[task_id].md` Status field
+   - Read `.sparkle/tasks/[task_id].md` Status field
    - Required values: `BUILD_COMPLETE`, `UAT_FAIL`, `UAT_PASS`, or `REFLECTION_COMPLETE`
    - If status is `INITIALIZED`, `PLANNING_COMPLETE`, `CREATIVE_COMPLETE`, or `IN PROGRESS`:
      ```
@@ -1239,7 +1239,7 @@ These sections are added to `${CLAUDE_PLUGIN_ROOT}/context/phase-gates.md` in th
 
 **Checks**: None — always runnable.
 
-**Soft check**: If `memory-bank/uat-config.md` already exists, prompt the user before overwriting. With `--force`, skip the prompt.
+**Soft check**: If `.sparkle/uat-config.md` already exists, prompt the user before overwriting. With `--force`, skip the prompt.
 
 ---
 
@@ -1251,19 +1251,19 @@ These sections are added to `${CLAUDE_PLUGIN_ROOT}/context/phase-gates.md` in th
 
 1. **Mode-specific input**
    - If `--scaffold` (default when no flag given): no further input required
-   - If `--live-walk <url>`: URL must be provided AND `memory-bank/uat-config.md` must exist (for persona credential resolution)
+   - If `--live-walk <url>`: URL must be provided AND `.sparkle/uat-config.md` must exist (for persona credential resolution)
    - If `--live-walk` provided without `uat-config.md`:
      ```
-     PHASE GATE FAILED: --live-walk requires memory-bank/uat-config.md for persona resolution.
+     PHASE GATE FAILED: --live-walk requires .sparkle/uat-config.md for persona resolution.
 
      Resolution: Run /sparkle-uat-init first.
      ```
      **STOP** — do not proceed.
 
 2. **Existing file protection**
-   - If `memory-bank/ux-patterns.md` exists AND `--force` not set:
+   - If `.sparkle/ux-patterns.md` exists AND `--force` not set:
      ```
-     PHASE GATE FAILED: memory-bank/ux-patterns.md already exists.
+     PHASE GATE FAILED: .sparkle/ux-patterns.md already exists.
 
      Resolution options:
        - Pass --force to overwrite (will preserve user-edited rules where possible)
@@ -1331,7 +1331,7 @@ BUILD_COMPLETE
 | Walker triggers `window.alert/confirm` (should be prevented)       | Session locks — walker emits Required finding, flushes partial results, dispatches `handle_dialog` if accessible, then terminates its tab |
 | Parallel walker conflicts (e.g., data seeded by walker A visible to walker B) | Journey doc's "Data Cleanup" section must declare isolation; if not, synthesizer flags this as a Journey Doc issue (not a feature issue) |
 | No Required findings but 50+ Recommended findings                   | Result remains PASS_WITH_RECOMMENDATIONS; E2E spec is still generated; report surfaces a "high noise" warning |
-| Journey file not found                                              | Phase gate blocks; suggest `memory-bank/e2e-journeys/_template.md` to create one                        |
+| Journey file not found                                              | Phase gate blocks; suggest `.sparkle/e2e-journeys/_template.md` to create one                        |
 | `ux-patterns.md` empty / placeholder                                | Synthesizer skips conformance pass, emits a Recommended finding "ux-patterns.md is empty — run /sparkle-ux-ingest to populate"; does NOT block PASS |
 | Multiple journeys for same task                                    | Prompt user to pick, or `--journey <id>` flag to disambiguate                                          |
 
@@ -1394,14 +1394,14 @@ These are scoped, prioritized future-work items with enough design detail to spi
 
    **Guardrail compliance** (§11.5): the interviewer is forbidden from asking the user to confirm facts whose canonical source per §11.5's canonical-source map is `technology.md`, `standards.md`, or `product.md`. Such facts are emitted as reference lines automatically; the only interview question for them is the structural "add reference vs override here" question above.
 
-3. **Resumable interview state** in `memory-bank/ux-ingest-state.md` — questions answered, questions remaining, source hashes when interview started. Re-running:
+3. **Resumable interview state** in `.sparkle/ux-ingest-state.md` — questions answered, questions remaining, source hashes when interview started. Re-running:
    - Skips questions already answered (unless `--re-ask` flag)
    - Surfaces *new* questions when source content has changed since last answer (stale-answer detection via source-hash diff)
    - Re-asks any question whose answer references a now-missing source
 
 4. **Conflict block emission** — when a conflict cannot be resolved by interview (user explicitly defers), emit a `## Conflicts Requiring Resolution` block in `ux-patterns.md` per §11.3 of the original design, with all source observations preserved.
 
-5. **Drift detection report** — alongside the patterns file, emit `memory-bank/ux-patterns-drift.md` with a freshness score (days since last full ingest, count of UI-touching commits since), per-source last-ingest timestamps, and a list of orphan rules (sourced from a now-removed source).
+5. **Drift detection report** — alongside the patterns file, emit `.sparkle/ux-patterns-drift.md` with a freshness score (days since last full ingest, count of UI-touching commits since), per-source last-ingest timestamps, and a list of orphan rules (sourced from a now-removed source).
 
 6. **`/sparkle-archive` integration** — when archiving a task whose changes touched UI files (heuristic: changes under `components/`, `pages/`, `app/`, `*.tsx`, `*.vue`, `*.scss`, `tailwind.config.*`), the archive step checks `ux-patterns-drift.md` freshness and surfaces a recommendation to re-ingest if stale beyond a threshold (default: 30 days or 50 UI commits).
 
@@ -1472,7 +1472,7 @@ These are scoped, prioritized future-work items with enough design detail to spi
 **Status**: Planned for v1.9.0 or v2.0.0 (priority TBD)
 **Driver**: Per the UX-research synthesis, pixel diff is semantically blind but mechanically precise; LLM judgment is fuzzy but semantic. They're complements. Once UAT walker artifacts include consistent screenshots, adding a Chromatic/Lost-Pixel-style baseline pass is a `--baseline <run-id>` flag away.
 
-**Scope**: A `--baseline` flag on `/sparkle-uat`; baseline management in `memory-bank/uat/baselines/`; per-step diff with LLM noise filter (Percy Visual Review Agent style); diff findings emit at `severity: Recommended` with `confidence: medium`.
+**Scope**: A `--baseline` flag on `/sparkle-uat`; baseline management in `.sparkle/uat/baselines/`; per-step diff with LLM noise filter (Percy Visual Review Agent style); diff findings emit at `severity: Recommended` with `confidence: medium`.
 
 ---
 
@@ -1549,9 +1549,9 @@ The following artifacts in `sparkle-ai-assessment` informed and validate the des
 |---------------------------------------------------------------------------------------------|---------------------------------------------------|
 | `.agent-logs/claude/2026-04-21/1357__97027a7e-69d1-4792-a22c-8db5a6f026b9.md`               | Token-injection auth pattern; dev-URL default     |
 | `.agent-logs/claude/2026-04-21/1414__c23b9fd3-9029-46c1-b066-cc865bd5319c.md`               | Walker tool set (navigate, read_page, find, form_input, take_screenshot, gif_creator) |
-| `memory-bank/e2e-journeys/18-admin-comms-workshops.md` (section structure)                  | Section vocabulary (serial/mobile/negatives/errors); Verify checklist format |
-| `memory-bank/product.md` Key Personas section                                          | Role → account resolution source                  |
-| `memory-bank/feedback_responsive_ui.md`, `feedback_journey_first_e2e.md`                    | Mobile-always-included default; journey-first E2E generation |
+| `.sparkle/e2e-journeys/18-admin-comms-workshops.md` (section structure)                  | Section vocabulary (serial/mobile/negatives/errors); Verify checklist format |
+| `.sparkle/product.md` Key Personas section                                          | Role → account resolution source                  |
+| `.sparkle/feedback_responsive_ui.md`, `feedback_journey_first_e2e.md`                    | Mobile-always-included default; journey-first E2E generation |
 | `e2e/playwright.config.ts` and directory structure (`e2e/admin/`, `e2e/assessment/`, etc.) | Framework-agnostic output pointing at existing conventions |
 
 ---

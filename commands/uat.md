@@ -54,28 +54,28 @@ short form `[<repo> · <branch>]` and continue.
 ## Memory Integration
 
 **Reads from:**
-- `memory-bank/tasks/<slug>.md` — task → journey resolution; execution state. Read from the task's branch tip: `git show feature/<slug>:memory-bank/tasks/<slug>.md`
-- `memory-bank/roadmap/<feat-slug>.md` — feature → journey resolution. Resolve the task's `feature:` frontmatter, then `git show <metadata_branch>:memory-bank/roadmap/<feat-slug>.md` (`metadata_branch` from `memory-bank/sparkle-config.md`)
-- `memory-bank/creative/<slug>-*-user-journey.md` — primary journey location (creative-user-journey-agent output)
-- `memory-bank/e2e-journeys/<journey-id>.md` — secondary journey location (cross-task / persistent journeys)
-- `memory-bank/sparkle-config.md` — `## UAT` section (default_sections, default_skip_ux_check, etc.)
-- `memory-bank/uat-config.md` — base URL, persona map, auth, isolation strategy
-- `memory-bank/ux-patterns.md` — UX consistency rules
-- `memory-bank/product.md` — personas, NFRs
-- `memory-bank/architecture.md` — architectural context (cross-check only)
-- `memory-bank/standards.md` — detected E2E framework for spec writer
-- `memory-bank/uat/artifacts/<prior-run-id>/walker-<section>.json` — prior-run selector cache
+- `.sparkle/tasks/<slug>.md` — task → journey resolution; execution state. Read from the task's branch tip: `git show feature/<slug>:.sparkle/tasks/<slug>.md`
+- `.sparkle/roadmap/<feat-slug>.md` — feature → journey resolution. Resolve the task's `feature:` frontmatter, then `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (`metadata_branch` from `.sparkle/sparkle-config.md`)
+- `.sparkle/creative/<slug>-*-user-journey.md` — primary journey location (creative-user-journey-agent output)
+- `.sparkle/e2e-journeys/<journey-id>.md` — secondary journey location (cross-task / persistent journeys)
+- `.sparkle/sparkle-config.md` — `## UAT` section (default_sections, default_skip_ux_check, etc.)
+- `.sparkle/uat-config.md` — base URL, persona map, auth, isolation strategy
+- `.sparkle/ux-patterns.md` — UX consistency rules
+- `.sparkle/product.md` — personas, NFRs
+- `.sparkle/architecture.md` — architectural context (cross-check only)
+- `.sparkle/standards.md` — detected E2E framework for spec writer
+- `.sparkle/uat/artifacts/<prior-run-id>/walker-<section>.json` — prior-run selector cache
 - `.auth/<persona>.json` — pre-captured auth tokens (token mode)
 
 **Creates:**
-- `memory-bank/uat/uat-<slug>.md` — UAT report (task-scoped)
-- `memory-bank/uat/uat-<journey-id>-<YYYYMMDD-HHMM>.md` — UAT report (journey-scoped)
-- `memory-bank/uat/spec-<slug>-e2e.md` — E2E spec (on PASS, task-scoped)
-- `memory-bank/uat/spec-<journey-id>-<YYYYMMDD-HHMM>-e2e.md` — E2E spec (on PASS, journey-scoped)
-- `memory-bank/uat/artifacts/<run-id>/*.png` and `*.gif` — screenshots, GIFs
+- `.sparkle/uat/uat-<slug>.md` — UAT report (task-scoped)
+- `.sparkle/uat/uat-<journey-id>-<YYYYMMDD-HHMM>.md` — UAT report (journey-scoped)
+- `.sparkle/uat/spec-<slug>-e2e.md` — E2E spec (on PASS, task-scoped)
+- `.sparkle/uat/spec-<journey-id>-<YYYYMMDD-HHMM>-e2e.md` — E2E spec (on PASS, journey-scoped)
+- `.sparkle/uat/artifacts/<run-id>/*.png` and `*.gif` — screenshots, GIFs
 
 **Updates:**
-- `memory-bank/tasks/<slug>.md` — UAT status + report link; Execution State; resumption markers. Status lives in the task file only, committed to the task's feature branch (no separate registry in v2)
+- `.sparkle/tasks/<slug>.md` — UAT status + report link; Execution State; resumption markers. Status lives in the task file only, committed to the task's feature branch (no separate registry in v2)
 
 **Never touches:**
 - `e2e/` (project E2E test directories) — `/sparkle:build` writes runnable tests
@@ -111,7 +111,7 @@ Parse:
 
 **Default sections resolution** (in order of precedence):
 1. Explicit `--sections` flag value
-2. `memory-bank/sparkle-config.md` → `## UAT` → `default_sections`
+2. `.sparkle/sparkle-config.md` → `## UAT` → `default_sections`
 3. Built-in fallback: `happy,mobile`
 
 **Section vocabulary**:
@@ -124,13 +124,13 @@ Parse:
 Validate sections are in the vocabulary; unknown values STOP with usage error.
 
 **Journey resolution order**:
-1. `--journey <id>` flag → look in `memory-bank/e2e-journeys/<id>.md` (use **Glob**); else error
+1. `--journey <id>` flag → look in `.sparkle/e2e-journeys/<id>.md` (use **Glob**); else error
 2. Positional task `<slug>`:
-   a. Read the task file from the task's branch tip: `git show feature/<slug>:memory-bank/tasks/<slug>.md`; if it references a journey doc by path, use that path
-   b. Otherwise, **Glob** `memory-bank/creative/<slug>-*-user-journey.md` — if exactly one match, use it
-   c. Otherwise, resolve the task's `feature:` frontmatter and read `git show <metadata_branch>:memory-bank/roadmap/<feat-slug>.md`, then check `memory-bank/e2e-journeys/<feature-slug>.md` (**Glob**)
+   a. Read the task file from the task's branch tip: `git show feature/<slug>:.sparkle/tasks/<slug>.md`; if it references a journey doc by path, use that path
+   b. Otherwise, **Glob** `.sparkle/creative/<slug>-*-user-journey.md` — if exactly one match, use it
+   c. Otherwise, resolve the task's `feature:` frontmatter and read `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md`, then check `.sparkle/e2e-journeys/<feature-slug>.md` (**Glob**)
    d. Otherwise: STOP with creation instructions (run `/sparkle:creative` for task-scoped journey, or hand-author in `e2e-journeys/`)
-3. Positional value matches `^\d+-` → treat as journey-id; **Glob** `memory-bank/e2e-journeys/<id>.md`. Anything else is treated as a task slug per step 2; if no in-flight branch or task file exists for it, fall back to the `e2e-journeys/` lookup before erroring
+3. Positional value matches `^\d+-` → treat as journey-id; **Glob** `.sparkle/e2e-journeys/<id>.md`. Anything else is treated as a task slug per step 2; if no in-flight branch or task file exists for it, fall back to the `e2e-journeys/` lookup before erroring
 
 Set `mode = task | journey` for downstream artifact naming.
 
@@ -138,12 +138,12 @@ Set `mode = task | journey` for downstream artifact naming.
 
 ### Step 0.1: Resumption Check
 
-If `mode == task`, read the `memory-bank/tasks/<slug>.md` Execution State section from the task's branch tip (`git show feature/<slug>:memory-bank/tasks/<slug>.md`). Otherwise, **Glob** for the most recent `memory-bank/uat/artifacts/<run-id>/runlog.json` matching the journey id and read it.
+If `mode == task`, read the `.sparkle/tasks/<slug>.md` Execution State section from the task's branch tip (`git show feature/<slug>:.sparkle/tasks/<slug>.md`). Otherwise, **Glob** for the most recent `.sparkle/uat/artifacts/<run-id>/runlog.json` matching the journey id and read it.
 
 **Resumption decision tree**:
 ```
 IF Execution State / runlog shows Build Status: RUNNING AND Current Phase: UAT:
-    ├─> READ all artifacts under memory-bank/uat/artifacts/<run-id>/
+    ├─> READ all artifacts under .sparkle/uat/artifacts/<run-id>/
     ├─> IDENTIFY which walkers completed (walker-<section>.json exists) vs not
     ├─> UPDATE Execution State with "RESUMING" note
     ├─> SKIP completed walkers (re-aggregate their JSON); re-dispatch the incomplete ones
@@ -174,8 +174,8 @@ ELSE:
 Hard blocks. If any check fails, STOP with the error. The gate covers:
 
 1. Journey file exists (creative or e2e-journeys path resolved)
-2. `memory-bank/uat-config.md` exists (else: "Run /sparkle:uat-init")
-3. `memory-bank/ux-patterns.md` exists (skipped if `--skip-ux-check`)
+2. `.sparkle/uat-config.md` exists (else: "Run /sparkle:uat-init")
+3. `.sparkle/ux-patterns.md` exists (skipped if `--skip-ux-check`)
 3.1. ux-patterns.md cross-file duplication soft-warning (non-blocking — injects a Recommended finding)
 4. Claude-in-Chrome MCP reachable (`tabs_context_mcp` ping with 10s timeout)
 5. Isolation strategy feasibility (only when `incognito` is the configured strategy)
@@ -192,7 +192,7 @@ Read into orchestrator context:
 - `product.md` Key Personas section
 - `architecture.md` (light pass for cross-references)
 - `standards.md` — extract E2E framework for spec writer use
-- All of `memory-bank/uat/artifacts/<prior-run-id>/walker-*.json` for selector cache (when re-running)
+- All of `.sparkle/uat/artifacts/<prior-run-id>/walker-*.json` for selector cache (when re-running)
 
 When `mode == task`, update Execution State: `Build Status: RUNNING, Current Phase: UAT, Current Step: Step 1 - Load Inputs - COMPLETE`.
 
@@ -255,7 +255,7 @@ For each walker job, use the **Task tool** with `subagent_type: "general-purpose
 3. Resolved persona role + test account email + auth reference
 4. `uat-config.md` content snapshot (base URL, viewport for this walker, auth strategy, default timeout)
 5. `ux-patterns.md` content (when `--skip-ux-check` is not set)
-6. Run-scoped artifact output directory: `memory-bank/uat/artifacts/<run-id>/`
+6. Run-scoped artifact output directory: `.sparkle/uat/artifacts/<run-id>/`
 7. Section name prefix for artifacts (e.g., `happy`, `mobile`, `negatives-ceo`)
 8. Prior-run selector cache path when applicable
 
@@ -267,7 +267,7 @@ For each walker job, use the **Task tool** with `subagent_type: "general-purpose
 
 **Per walker completion**:
 - Verify `walker-<section>.json` exists at the expected path; if missing, mark that walker FAILED (synthesis still runs with available data)
-- Strip `walker_reasoning` / `narrative_thoughts` and any free-text "thought" keys before saving stripped copies under `memory-bank/uat/artifacts/<run-id>/walker-<section>.stripped.json` for the synthesizer
+- Strip `walker_reasoning` / `narrative_thoughts` and any free-text "thought" keys before saving stripped copies under `.sparkle/uat/artifacts/<run-id>/walker-<section>.stripped.json` for the synthesizer
 
 **Walker failure handling**:
 - If a walker errors out mid-run, capture the partial JSON it wrote, mark INCOMPLETE in Execution State, and continue with remaining walkers
@@ -286,8 +286,8 @@ Use **Task tool** with `subagent_type: "general-purpose"`, `model: "sonnet"`, `r
 5. `product.md` content
 6. Run metadata: run_id, journey id, task slug (if applicable), feature slug (if applicable), environment base URL, plugin version, ISO 8601 timestamp, sections walked
 7. Output paths:
-   - Report: `memory-bank/uat/uat-<slug>.md` or `memory-bank/uat/uat-<journey-id>-<YYYYMMDD-HHMM>.md`
-   - Artifacts directory (read-only for synthesizer): `memory-bank/uat/artifacts/<run-id>/`
+   - Report: `.sparkle/uat/uat-<slug>.md` or `.sparkle/uat/uat-<journey-id>-<YYYYMMDD-HHMM>.md`
+   - Artifacts directory (read-only for synthesizer): `.sparkle/uat/artifacts/<run-id>/`
 
 The dispatch blocks and returns the synthesizer's result — parse its `SYNTHESIZER STATUS` line and counts from that return (no polling).
 
@@ -321,7 +321,7 @@ Use **Task tool** with `subagent_type: "general-purpose"`, `model: "haiku"`, `ru
 4. `standards.md` content (for framework detection)
 5. Run metadata
 6. Output path:
-   - `memory-bank/uat/spec-<slug>-e2e.md` or `memory-bank/uat/spec-<journey-id>-<YYYYMMDD-HHMM>-e2e.md`
+   - `.sparkle/uat/spec-<slug>-e2e.md` or `.sparkle/uat/spec-<journey-id>-<YYYYMMDD-HHMM>-e2e.md`
 
 The dispatch blocks and returns — then verify the spec file exists.
 
@@ -338,9 +338,9 @@ When `mode == task`:
 - Read `sparkle-config.md` `## UAT` `artifact_git_policy` (default: `ignore`)
 
 **Commit composition**:
-- Always include: `memory-bank/uat/uat-*.md` (the report), `memory-bank/uat/spec-*-e2e.md` (the spec, if produced)
-- When `mode == task`: include the task file (`memory-bank/tasks/<slug>.md`) Execution State + Status updates, committed to the task's feature branch
-- When `artifact_git_policy: commit`: also include `memory-bank/uat/artifacts/<run-id>/`
+- Always include: `.sparkle/uat/uat-*.md` (the report), `.sparkle/uat/spec-*-e2e.md` (the spec, if produced)
+- When `mode == task`: include the task file (`.sparkle/tasks/<slug>.md`) Execution State + Status updates, committed to the task's feature branch
+- When `artifact_git_policy: commit`: also include `.sparkle/uat/artifacts/<run-id>/`
 - When `artifact_git_policy: ignore` (default): exclude artifacts; user keeps them locally
 
 Use the project's standard commit message convention. Suggested format:
@@ -371,13 +371,13 @@ Confidence: high=N medium=N low=N
 
 Required findings detected. Do NOT proceed to E2E spec generation yet.
 
-Report: memory-bank/uat/uat-<id>.md
+Report: .sparkle/uat/uat-<id>.md
 
 Recommended next step:
   /sparkle:build <slug>
 
 Feed this report path to the build cycle:
-  memory-bank/uat/uat-<id>.md
+  .sparkle/uat/uat-<id>.md
 
 After the build, re-run /sparkle:uat to validate the fixes.
 ```
@@ -388,8 +388,8 @@ After the build, re-run /sparkle:uat to validate the fixes.
 
 Counts: Required=0 Recommended=N Optional=N
 
-Report: memory-bank/uat/uat-<id>.md
-E2E Spec: memory-bank/uat/spec-<id>-e2e.md (Target: <framework>)
+Report: .sparkle/uat/uat-<id>.md
+E2E Spec: .sparkle/uat/spec-<id>-e2e.md (Target: <framework>)
 
 Recommended next step:
   /sparkle:build <slug>

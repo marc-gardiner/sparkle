@@ -41,7 +41,7 @@ Determine the current state from discovery + the current branch, then act per th
 | In a `feature/<slug>` branch, task at `REFLECTION_COMPLETE` | Run `/sparkle:archive <slug>` |
 | In `chore/sparkle-admin` | Show: "Currently editing roadmap; commit and push when ready (the rolling admin PR auto-updates)." |
 
-- The task's phase comes from `git show <branch>:memory-bank/tasks/<slug>.md` (Status field / Execution State).
+- The task's phase comes from `git show <branch>:.sparkle/tasks/<slug>.md` (Status field / Execution State).
 - A task mid-build (phases remaining) routes to `/sparkle:build <slug>` for the next phase.
 - If the state is ambiguous (e.g., task file missing on the branch), fall back to team status and say why.
 - Every status token in the table above must be one a command actually writes: `PLANNING_COMPLETE`/`CREATIVE_COMPLETE` (`/sparkle:plan`, `/sparkle:creative`), `BUILD_COMPLETE` (`/sparkle:build`), `REFLECTION_COMPLETE` (`/sparkle:reflect`). If a future command changes a status token, update this table in lockstep.

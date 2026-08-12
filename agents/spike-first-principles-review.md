@@ -28,12 +28,12 @@ Your first action issues these reads together in a single message (parallel call
 none depends on another's contents:
 
 1. The synthesis draft surface — the **verdict table** (ADOPT/BORROW/TRAP/DEFER rows) and the
-   **Decision Register** — from `memory-bank/research/` (the spike's working artifact draft).
-2. The framing brief: `memory-bank/research/<work-slug>-framing.md` (Research Objectives,
+   **Decision Register** — from `.sparkle/research/` (the spike's working artifact draft).
+2. The framing brief: `.sparkle/research/<work-slug>-framing.md` (Research Objectives,
    Ambiguity Profile, Activated Lanes — what uncertainty the spike was meant to reduce).
 
 If a referenced file is missing, proceed with what you have and record the gap as an Unknown
-input — never hard-fail the audit on a missing memory-bank file.
+input — never hard-fail the audit on a missing memory file.
 
 ## Apply the First-Principles Framework
 

@@ -10,9 +10,9 @@ Level 3 builds significant features. Balance detailed planning with efficient ex
 
 ## Phase 1: Review All Documentation
 
-1. Review feature plan in `memory-bank/tasks/<slug>.md` (in the active feature-branch checkout)
-2. Review ALL `memory-bank/creative/<slug>-*.md` decision documents
-3. Review `memory-bank/style-guide.md` (if exists)
+1. Review feature plan in `.sparkle/tasks/<slug>.md` (in the active feature-branch checkout)
+2. Review ALL `.sparkle/creative/<slug>-*.md` decision documents
+3. Review `.sparkle/style-guide.md` (if exists)
 4. Understand component interactions
 
 **Checkpoint:**
@@ -34,7 +34,7 @@ Level 3 builds significant features. Balance detailed planning with efficient ex
 For each module/component in the plan:
 
 ### 3a. Select Module
-- Follow planned order from `memory-bank/tasks/<slug>.md`
+- Follow planned order from `.sparkle/tasks/<slug>.md`
 - Check dependencies are complete
 
 ### 3b. Code Module
@@ -58,7 +58,7 @@ For each module/component in the plan:
 - Run linting: `npm run lint:fix`
 
 ### 3e. Update Memory
-- Mark module complete in `memory-bank/tasks/<slug>.md`
+- Mark module complete in `.sparkle/tasks/<slug>.md`
 - Commit the module to the feature branch with a descriptive message (the branch's `git log` is the implementation timeline — there is no progress log in v2)
 
 **Repeat for all modules**
@@ -93,13 +93,13 @@ SKIP_OLLAMA_TESTS=1 npm run test:integration
 
 ## Phase 6: Accessibility & Style (if UI involved)
 
-- Ensure UI adheres to `memory-bank/style-guide.md`
+- Ensure UI adheres to `.sparkle/style-guide.md`
 - Check responsiveness
 - Verify accessibility
 
 ## Phase 7: Documentation
 
-1. Update `memory-bank/tasks/<slug>.md`:
+1. Update `.sparkle/tasks/<slug>.md`:
    - Mark all work items complete
    - Document any deviations from plan with rationale
    - Note key decisions made during implementation and test results

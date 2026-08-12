@@ -115,7 +115,7 @@ During reflection (especially Levels 3-4), evaluate the Claude Code ecosystem it
 - Was it easy to find historical information?
 
 **Good suggestions:**
-- ✅ "Add `memory-bank/decisions.md` for ADR (Architecture Decision Records)"
+- ✅ "Add `.sparkle/decisions.md` for ADR (Architecture Decision Records)"
 - ✅ "Include template for tracking technical debt items"
 - ✅ "Archive documents should link back to relevant creative phase docs"
 

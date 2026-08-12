@@ -186,11 +186,11 @@ ensure_label "sparkle:migration"              d93f0b "Sparkle: structural migrat
 
 ## 2.6 CODEOWNERS routing
 
-If `.github/CODEOWNERS` declares owners for `memory-bank/` paths, the provider auto-requests review from them — sparkle does not assign reviewers itself. `/sparkle:init` offers to write a starter entry:
+If `.github/CODEOWNERS` declares owners for `.sparkle/` paths, the provider auto-requests review from them — sparkle does not assign reviewers itself. `/sparkle:init` offers to write a starter entry:
 
 ```
 # Memory Bank — review all memory changes
-memory-bank/ @your-team/sparkle-reviewers
+.sparkle/ @your-team/sparkle-reviewers
 ```
 
 Where owners are declared and a `Story` beat calls out a risky spot, name the owner alongside it so a multi-reviewer team knows who is being asked to look at what.

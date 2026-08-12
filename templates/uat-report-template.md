@@ -13,7 +13,7 @@
 **Counts**: Required=N  Recommended=N  Optional=N
 **Confidence Distribution**: high=N  medium=N  low=N
 
-**Artifacts**: memory-bank/uat/artifacts/[run-id]/
+**Artifacts**: .sparkle/uat/artifacts/[run-id]/
 
 ---
 
@@ -98,13 +98,13 @@ Recommended next step:
 ```
 Feed this report path to the build cycle as input:
 ```
-memory-bank/uat/uat-[<task-slug>].md
+.sparkle/uat/uat-[<task-slug>].md
 ```
 
 **If Required findings == 0**:
 UAT PASS. E2E test specification generated at:
 ```
-memory-bank/uat/spec-[<task-slug>]-e2e.md
+.sparkle/uat/spec-[<task-slug>]-e2e.md
 ```
 
 Recommended next step:

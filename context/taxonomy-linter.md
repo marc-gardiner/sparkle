@@ -8,7 +8,7 @@ This file defines the deterministic ruleset executed by the `/sparkle:plan` lint
 
 The linter is a structured reading protocol, not a Bash script. An agent executes it by:
 
-1. Reading the target task file (`memory-bank/tasks/<slug>.md`) with the **Read** tool.
+1. Reading the target task file (`.sparkle/tasks/<slug>.md`) with the **Read** tool.
 2. Applying each rule below against the content.
 3. Accumulating violations in the output schema defined in **§ Violation Output Schema**.
 4. Returning the full violation list; an empty list means CLEAN.
@@ -198,7 +198,7 @@ Each violation is a structured record. When multiple violations exist, output as
 ```
 TAXONOMY LINT [CLEAN | VIOLATIONS FOUND: N]
 Task: <slug>
-File: memory-bank/tasks/<slug>.md
+File: .sparkle/tasks/<slug>.md
 
 [If violations:]
 

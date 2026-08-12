@@ -24,7 +24,7 @@ evidence and the named risks, then return a typed disposition.
 ## Startup Read (single)
 
 Read the staging file the orchestrator hands you:
-`memory-bank/research/<work-slug>-decisions-pending.md`, and operate **only** on YOUR
+`.sparkle/research/<work-slug>-decisions-pending.md`, and operate **only** on YOUR
 assigned entry index. From that entry you take: the **claim** (the approach being
 ADOPTed), its **evidence pointers** (source rows / grades / file:line refs), the
 **stakes** (why it was flagged high-stakes), and the **triggers** that flagged it.

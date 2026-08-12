@@ -105,7 +105,7 @@ See [`c4-entities.md`](../c4-entities.md) for the full attribute schema, ERD, an
 **Image trace**: traced to [`apps/api/Dockerfile`](../../../apps/api/Dockerfile) | external (`postgres:16`) | UNTRACEABLE — investigate
 
 <!--
-  Link-rendering rule (per-container doc lives at memory-bank/c4/containers/...,
+  Link-rendering rule (per-container doc lives at .sparkle/c4/containers/...,
   three dirs below repo root):
     - IaC file:       [`<path>`](../../../<path>)
     - IaC file:line:  [`<path>:<line>`](../../../<path>#L<line>)
@@ -127,14 +127,14 @@ See [`c4-entities.md`](../c4-entities.md) for the full attribute schema, ERD, an
 ## Local Development
 
 <!--
-  Pull from memory-bank/technology.md § Development Commands when relevant to this container.
+  Pull from .sparkle/technology.md § Development Commands when relevant to this container.
   Don't duplicate technology.md — link to it. Only restate the container-specific commands.
 -->
 
 - **Run locally**: [command, e.g., `npm run dev --workspace api`]
 - **Test locally**: [command]
 - **Build image**: [command]
-- See `memory-bank/technology.md` § Development Commands (and `memory-bank/standards.md`
+- See `.sparkle/technology.md` § Development Commands (and `.sparkle/standards.md`
   § Test Execution Strategy for test commands) for the canonical command list.
 
 ## Container-Scope Diagram

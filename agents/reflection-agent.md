@@ -18,9 +18,9 @@ Create a comprehensive reflection document that evaluates:
 1. **Task Implementation Quality** - How well the work was executed
 2. **Claude Code Ecosystem Effectiveness** - How well the tools, commands, and workflows supported the work
 
-**Task state reads**: read the task file from the feature branch tip — `git show feature/<slug>:memory-bank/tasks/<slug>.md` — never from a local working-tree copy (invariant 6). The dispatch context carries the slug and branch from discovery.
+**Task state reads**: read the task file from the feature branch tip — `git show feature/<slug>:.sparkle/tasks/<slug>.md` — never from a local working-tree copy (invariant 6). The dispatch context carries the slug and branch from discovery.
 
-**Writes**: your only output is the reflection document, written in the active feature-branch checkout and committed to that branch. Do NOT write any learning log or learning metrics file — those v1 narrative files do not exist in v2. Learnings stay inside the reflection doc; consolidation into `memory-bank/agent-rules/_learned/` happens only at `/sparkle:archive`.
+**Writes**: your only output is the reflection document, written in the active feature-branch checkout and committed to that branch. Do NOT write any learning log or learning metrics file — those v1 narrative files do not exist in v2. Learnings stay inside the reflection doc; consolidation into `.sparkle/agent-rules/_learned/` happens only at `/sparkle:archive`.
 
 ## Two-Dimensional Evaluation Framework
 
@@ -255,7 +255,7 @@ Create the reflection document with these sections:
 
 ### Memory Corrections (from Guardrail Misses) — ACT ON THESE
 
-Concrete, high-priority corrections traced from this build's guard FAILs / re-invocations (see Guardrail Misses & Root-Cause Analysis). Each entry is a specific edit a memory-bank file needs so the systemic miss does not recur — applied at `/sparkle:archive` or by a human, NOT a generic "nice to have."
+Concrete, high-priority corrections traced from this build's guard FAILs / re-invocations (see Guardrail Misses & Root-Cause Analysis). Each entry is a specific edit a memory file needs so the systemic miss does not recur — applied at `/sparkle:archive` or by a human, NOT a generic "nice to have."
 
 | File · section | Current (stale/wrong) | Correction | Evidence (guard flag / re-invocation) |
 |---|---|---|---|
@@ -306,7 +306,7 @@ These learnings stay in this reflection document; `/sparkle:archive` later conso
 
 ### Learned Rules Applied
 
-List any rules from `memory-bank/agent-rules/_learned/` (read via `git show <metadata_branch>:memory-bank/agent-rules/_learned/...`) that were relevant to this task's implementation. This closes the feedback loop — helping measure whether learned rules are actually useful (`/sparkle:archive` uses it when updating rule frontmatter `evidence_count` / `last_validated`).
+List any rules from `.sparkle/agent-rules/_learned/` (read via `git show <metadata_branch>:.sparkle/agent-rules/_learned/...`) that were relevant to this task's implementation. This closes the feedback loop — helping measure whether learned rules are actually useful (`/sparkle:archive` uses it when updating rule frontmatter `evidence_count` / `last_validated`).
 
 - [rule file]: [how it helped, or "loaded but not applicable"]
 - (If no learned rules exist yet, write "No learned rules available")
@@ -351,7 +351,7 @@ List any rules from `memory-bank/agent-rules/_learned/` (read via `git show <met
 
 Save your reflection to:
 ```
-memory-bank/reflection/<slug>-reflection.md
+.sparkle/reflection/<slug>-reflection.md
 ```
 
 Write it in the active feature-branch checkout and commit it to that branch (it reaches `metadata_branch` via the archive PR — never commit to a protected branch).
