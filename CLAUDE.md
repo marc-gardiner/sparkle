@@ -316,6 +316,22 @@ Sparkle is distributed as a `github`-source plugin (`marc-gardiner/claude-market
 
 **Any PR meant to reach an installed copy must bump `version` in `.claude-plugin/plugin.json`**, following SemVer (patch = fix, minor = feature, major = breaking) — and move the change from `CHANGELOG.md`'s `[Unreleased]` section into a new dated `## [x.y.z] - YYYY-MM-DD` section in the same PR. Purely internal changes (docs, roadmap bookkeeping with no shipped behavior change) don't need a bump. Users then pick it up with `claude plugin marketplace update marc-gardiner-plugins` followed by `claude plugin update sparkle@marc-gardiner-plugins`.
 
+### PRs opened against this repo
+
+**Use the body shape in [`context/pr-conventions.md`](context/pr-conventions.md) § 1** — `Start here` → `Scrutinize` → `Decisions` → `Proof` → `Limits`, with `Rollout & Security` when it applies. Run the gate before publishing:
+
+```bash
+gh pr view <n> --json body -q .body > /tmp/body.md   # or the file you are about to publish
+bash scripts/pr-body-guard.sh /tmp/body.md
+```
+
+Two adaptations, because no sparkle command opens a PR here:
+
+- **No `[sparkle:*]` title prefix** — the prefix names the opening command, so claiming one misattributes the PR. Use a Conventional Commits prefix matching the lead commit (`refactor:`, `feat:`, `fix:`).
+- **`Related` names the `ROADMAP.md` phase**, not a task slug — this repo has no task slugs.
+
+**Verify what you published, don't assume it.** Read the body back from the API and compare it to the file you meant to publish. A PR description has already been published from the wrong file once; the "verification" was a character count, which a stale file passes just as easily as the right one.
+
 ## Templates
 
 The `templates/` directory contains starter templates for Memory Bank files. These are used by `/sparkle:init` when setting up new projects.

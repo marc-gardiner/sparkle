@@ -108,9 +108,62 @@ characterization check reuses the 16a fixtures · 6 → 7 → 18 → 23 · 15 si
 recorded) and behind 14 · nothing measurable happens before 14 *and* 15 · 22's deletions want
 19's gate first · 35 needs Seam 1 · **34's rule promotion is blocked on 21.**
 
-**What needs no integration at all:** Phases 2, 4, 5, 8, 9, 12, 13 and 11's lossless half. They
+**What needs no integration at all:** Phases 1b, 2, 4, 5, 8, 9, 12, 13 and 11's lossless half. They
 are the honest way to test the determinism ladder — and to bank real token savings — before
 betting the architecture on it.
+
+---
+
+## Phase 1b — The PR body as a reviewed artifact
+
+Shipped 2026-08-11 alongside Lens 4. Recorded here because the remaining items
+are real and unbuilt, not because the phase is open.
+
+**What landed**: `context/pr-conventions.md` restructured into § 1 Universal
+(derives from git alone, works in any repository) and § 2 Sparkle-harnessed
+(memory-bank-sourced beats, title prefixes, labels, CODEOWNERS);
+`.github/pull_request_template.md`; `scripts/pr-body-guard.sh` with 46
+assertions; Lens 4 in `docs/guiding-principles.md`.
+
+**Why it exists.** Sparkle had a documented PR body shape that nothing checked,
+scoped by its own title to PRs Sparkle opened — so a PR opened by hand had no
+convention at all and re-invented one each time. Meanwhile the plugin's whole
+thesis is that a claim a script can settle should not be asked of a model, and
+the PR body was entirely unchecked prose: risk class, scope and breaking status
+are pure functions of the diff, and all three were being typed by hand.
+
+The incident that motivated the guard: a PR description was published from the
+wrong file and the verification was a character count — a claim presented
+instead of settled. `pr-body-guard.sh` B1–B4 would have caught it.
+
+- [ ] **Wire the guard into CI.** It ships with tests but nothing runs it on a
+      real PR yet. `.github/workflows/tests.yml` is the obvious home; the body
+      comes from `gh pr view --json body`. Until this lands the gate is opt-in,
+      which is the same "documented but unenforced" state it was built to fix.
+- [ ] **Make `/sparkle:archive` run it before `gh pr create`.** The command
+      composes a body today and publishes it unchecked. Same no-override rule as
+      `commit-guard.sh` — no `--skip-body-check`.
+- [ ] **Derive `Start here` rather than asking for it.** The judgment-versus-
+      mechanical split that made this branch reviewable was computed ad hoc: a
+      file is mechanical only if every changed line is identical after collapsing
+      the renamed token. Generalised (identical after collapsing *any* single
+      token substitution), that is a reusable script and the highest-value
+      derived section — it is what turns a 103-file review into a 10-file one.
+- [ ] **Fill `Where it deviated` from provenance, not from the agent.** § 2.1
+      makes the beat mandatory for Sparkle-harnessed projects but it is currently
+      self-reported, which Phase 21 (outcome-based evidence) explicitly objects
+      to. Once the workflow graph's provenance ledger exists, a body claiming
+      three phases where the task file records four becomes a blocking failure.
+      **Blocked on the workflow graph phases; do not wire self-reported
+      deviations to a validator in the meantime.**
+- [ ] **Capture reviewer corrections as observed evidence.** A reviewer
+      correcting an agent on a PR is the most reliable *observed* signal Sparkle
+      could collect, and it currently dies in the PR thread. This is the return
+      half of the learning loop: reflection teaches the agent, the PR teaches the
+      human, and nothing carries the human's response back. Feeds Phase 21.
+- [ ] **Decide whether `pr_body_bounds` belongs in `sparkle-config.md`.** The
+      2,500-character bound is currently a constant in the guard. A team with a
+      different appetite has to edit the script, which is the shape of a setting.
 
 ---
 
