@@ -106,6 +106,6 @@ For Level 2 tasks, evaluate these areas:
 | Workflow | Was INIT→PLAN→BUILD→REFLECT appropriate? Any wasted steps? |
 | Context Files | Were level2-*.md files helpful? Any gaps? |
 | Tools | Grep, Glob, Read, Edit - were they sufficient? |
-| Sparkle State | Was the per-task file (tasks/<slug>.md) structure adequate? |
+| Memory | Was the per-task file (tasks/<slug>.md) structure adequate? |
 
 **Remember**: Document suggestions but do NOT implement them. Improvements are handled separately.

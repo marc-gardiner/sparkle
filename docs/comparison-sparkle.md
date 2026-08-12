@@ -40,7 +40,7 @@
 | **Agents** | 15 (tightly orchestrated) | 25 (loosely coupled) | 0 (agent-agnostic scaffold) |
 | **Skills** | N/A (commands are the skills) | 108 (domain knowledge modules) | N/A (templates only) |
 | **Rules** | Via standards.md + agent-rules | 50+ language-specific rule files | Via constitution.md |
-| **Memory** | File-based Sparkle State (project-scoped) | Session persistence + dynamic prompt injection | Spec files + constitution |
+| **Memory** | File-based Memory (project-scoped) | Session persistence + dynamic prompt injection | Spec files + constitution |
 | **TDD** | Deep enforcement (mandatory RED-GREEN-REFACTOR) | TDD-first philosophy (enforced via agent + hooks) | Optional, template-suggested |
 | **Complexity Routing** | Explicit 4-level decision tree | Implicit inference via agent auto-activation | None (one-size-fits-all) |
 | **Crash Recovery** | Full state machine with step-level resumption | Session persistence via hooks | None (checkbox tracking in tasks.md) |
@@ -187,14 +187,14 @@ Sparkle uses a **two-tier orchestration model**:
 | Test Runner | Haiku → Sonnet → Opus | Executes tests with model escalation on persistent failures |
 | Test Fixer | Sonnet → Opus | Fixes failing tests, escalates after 3 iterations |
 | Code Reviewer | Sonnet | Quality gate: security, patterns, complexity |
-| Documentation | Haiku | Sparkle State and inline doc updates |
+| Documentation | Haiku | Memory and inline doc updates |
 | Architecture Design | Opus | System architecture exploration (2-4 options) |
 | User Journey Design | Opus | End-to-end user flow design |
 | UI/UX Design | Sonnet | Interface design exploration |
 | Algorithm Design | Opus | Algorithmic approach with complexity analysis |
 | Reflection | Sonnet | Dual-dimensional analysis (task quality + ecosystem effectiveness) |
 
-**Orchestration pattern**: Pipeline with conditional branching. Each `/sparkle-build` invocation follows a fixed 11-step sequence (Git Setup → Read Context → Test Writer → Coding Agent → Test Batching → Test Execution → Integration Verification → Code Review → Documentation → Sparkle State Update → Git Completion).
+**Orchestration pattern**: Pipeline with conditional branching. Each `/sparkle-build` invocation follows a fixed 11-step sequence (Git Setup → Read Context → Test Writer → Coding Agent → Test Batching → Test Execution → Integration Verification → Code Review → Documentation → Memory Update → Git Completion).
 
 **Model escalation**: Sparkle implements a **progressive escalation** strategy:
 - Start with cheapest model (Haiku for routing)
@@ -690,9 +690,9 @@ SK wins on portability but at the cost of depth — it cannot leverage agent-spe
 
 #### Sparkle: Technical, Focused
 
-- **CLAUDE.md** (main reference) — Plugin structure, commands, complexity levels, sub-agents, sparkle state structure
+- **CLAUDE.md** (main reference) — Plugin structure, commands, complexity levels, sub-agents, memory structure
 - **README.md** — Installation, overview, quick start
-- **Templates** (6 files) — Starter templates for sparkle state documents
+- **Templates** (6 files) — Starter templates for memory documents
 - **Context files** — Serve as both documentation and runtime instructions
 
 **Onboarding path**: Install → `/sparkle-init` → follow complexity-based workflow
@@ -734,7 +734,7 @@ ECC has the most comprehensive in-repo documentation. SK benefits from GitHub in
 
 **Extension points:**
 - **Agent rules** (`memory-bank/agent-rules/`): Custom per-project rules that agents load
-- **Templates**: Modify sparkle state document templates
+- **Templates**: Modify memory document templates
 - **standards.md**: Encode project-specific architectural constraints
 - **Hooks**: Session logging (hooks.json)
 
@@ -781,11 +781,11 @@ Sparkle's learning mechanism is the **Reflection Agent** (`/sparkle-reflect`):
 
 **Dual-dimensional analysis:**
 1. **Task Implementation Quality**: Requirements achievement, code quality, testing thoroughness, technical decisions, performance
-2. **Claude Code Ecosystem Effectiveness**: Command workflow gaps, context file usefulness, sub-agent performance, tool effectiveness, sparkle state organization, progressive context loading efficiency
+2. **Claude Code Ecosystem Effectiveness**: Command workflow gaps, context file usefulness, sub-agent performance, tool effectiveness, memory organization, progressive context loading efficiency
 
 **Metrics extraction**: Analyzes agent logs by task (`.agent-logs/claude/by-task/[task_id]/`), counts tool usage, sub-agent invocations, error recovery events, build sessions, test iterations.
 
-**Output**: `memory-bank/reflection/reflection-TASK-XXX.md` — a comprehensive assessment stored in Sparkle State.
+**Output**: `memory-bank/reflection/reflection-TASK-XXX.md` — a comprehensive assessment stored in Memory.
 
 **Limitation**: Reflections are stored but not automatically fed back into future behavior. A human must read reflections and update standards.md or agent rules to close the feedback loop.
 
@@ -829,7 +829,7 @@ Sparkle provides deeper analysis; ECC provides automated feedback loops. SK has 
 |-----------------|---------------|---------------|--------------|
 | **TDFlow** (4-agent TDD, 94.3% SWE-Bench Verified) | Strong — same agent decomposition (Test Writer, Coder, Runner, Fixer) | Moderate — TDD enforced but not as structurally decomposed | Weak — TDD optional |
 | **Observation Masking** (JetBrains, 50%+ cost reduction) | Strong — step-by-step context loading displaces old observations | Weak — relies on periodic compaction | Weak — full spec loaded |
-| **MemGPT** (virtual memory management) | Partial — file-based sparkle state is a manual approximation | Weak — session summaries only | Weak — spec files only |
+| **MemGPT** (virtual memory management) | Partial — file-based memory is a manual approximation | Weak — session summaries only | Weak — spec files only |
 | **Agent Memory Taxonomy** (factual/experiential/working) | Full coverage (projectbrief=factual, reflection=experiential, task state=working) | Partial (learned patterns=experiential, session state=working) | Partial (constitution=factual, specs=working) |
 | **AgentCoder** (role specialization) | Strong — 15 specialized agents with clear roles | Moderate — 25 agents but less tightly orchestrated | None — single-agent |
 | **SWE-bench patterns** (test-driven, iterative) | Strong — mandatory TDD, iterative test fixing with escalation | Moderate — TDD encouraged, build error resolvers available | Weak — spec-driven, not test-driven |
@@ -852,7 +852,7 @@ Sparkle provides deeper analysis; ECC provides automated feedback loops. SK has 
 - No cross-platform support (Claude Code only)
 - No agent-level security (prompt injection defense)
 - No automated feedback loop (reflections require human action)
-- No semantic search over sparkle state
+- No semantic search over memory
 - No language-specific optimizations
 - No continuous learning automation
 - Limited documentation for onboarding
@@ -932,7 +932,7 @@ Sparkle provides deeper analysis; ECC provides automated feedback loops. SK has 
 
 A best-of-all system would combine:
 1. Sparkle's **crash recovery state machine** with ECC's **session persistence hooks**
-2. Sparkle's **structured sparkle state** with ECC's **continuous learning automation**
+2. Sparkle's **structured memory** with ECC's **continuous learning automation**
 3. Sparkle's **TDD enforcement with AC tracing** with ECC's **language-specific agents**
 4. Sparkle's **explicit complexity routing** with ECC's **agent auto-activation** (use explicit routing for the main workflow, auto-activation for auxiliary tasks)
 5. Sparkle's **progressive context loading** with ECC's **strategic compaction hooks**

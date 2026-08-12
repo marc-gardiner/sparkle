@@ -166,7 +166,7 @@ These imply an external IdP integration.
 
 For each source above, the agents do the following on every run:
 
-1. **Pull explicit lists from sparkle state context files first** (product.md, architecture.md, technology.md). These are user-curated and authoritative.
+1. **Pull explicit lists from memory context files first** (product.md, architecture.md, technology.md). These are user-curated and authoritative.
 2. **Augment with per-component dependencies** (Dependencies → External Systems sections in each `c4-component-<name>.md`).
 3. **Augment with IaC detections** (cross-account policies, webhook routes, event source mappings, external CNAMEs, federated IdPs).
 4. **Augment with code-pattern detections** (package deps, env-var patterns, webhook handler routes, OAuth callbacks, outbound delivery code) — sourced from per-component docs.

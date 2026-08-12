@@ -110,7 +110,7 @@ Use `/sparkle:roadmap` to:
 - Create versions and manage version lifecycle (activate, release)
 - Link tasks to features
 
-## Sparkle State Integration
+## Memory Integration
 
 There is no monolithic roadmap file and no task registry file. The roadmap is **per-entity files** read from the metadata branch; the task registry **is** `git ls-tree <metadata_branch> memory-bank/tasks/` plus in-flight branch tips from discovery.
 
@@ -234,16 +234,16 @@ The flag is informational — does NOT block the workflow.
 
 ## Version Gate
 
-Before processing any operation, verify sparkle state compatibility.
+Before processing any operation, verify memory compatibility.
 
 1. Use **Glob** to check if `memory-bank/sparkle-config.md` exists.
 
 2. **If sparkle-config.md does not exist:**
    ```
-   SPARKLE STATE VERSION UNKNOWN
+   MEMORY VERSION UNKNOWN
 
    No memory-bank/sparkle-config.md found.
-   Run /sparkle:init to initialize or update your sparkle state.
+   Run /sparkle:init to initialize or update your memory.
    ```
    **STOP** — do not proceed.
 
@@ -255,13 +255,13 @@ Before processing any operation, verify sparkle state compatibility.
    - If project major.minor matches plugin major.minor: **Continue** to operations.
    - If project version is older:
      ```
-     SPARKLE STATE VERSION MISMATCH
+     MEMORY VERSION MISMATCH
 
-     Project sparkle state: v[project_version]
+     Project memory: v[project_version]
      Installed plugin:      v[plugin_version]
 
-     This project's Sparkle State predates the current release.
-     Run /sparkle:init to refresh your sparkle state to the latest format.
+     This project's Memory predates the current release.
+     Run /sparkle:init to refresh your memory to the latest format.
      ```
      **STOP** — do not proceed until the refresh is complete.
 

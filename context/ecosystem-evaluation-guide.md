@@ -105,7 +105,7 @@ During reflection (especially Levels 3-4), evaluate the Claude Code ecosystem it
 - ❌ "Agents were helpful" (no specific feedback)
 - ❌ "Improve agent prompts" (which agents? what changes?)
 
-### 6. Sparkle State Structure
+### 6. Memory Structure
 
 **Questions to ask:**
 - Was the file structure adequate?
@@ -120,7 +120,7 @@ During reflection (especially Levels 3-4), evaluate the Claude Code ecosystem it
 - ✅ "Archive documents should link back to relevant creative phase docs"
 
 **Bad suggestions:**
-- ❌ "Sparkle State was fine" (no improvement)
+- ❌ "Memory was fine" (no improvement)
 - ❌ "Make it better organized" (how? which files?)
 
 ### 7. Ecosystem Scalability
@@ -145,7 +145,7 @@ During reflection (especially Levels 3-4), evaluate the Claude Code ecosystem it
 ### Template for High-Quality Suggestions
 
 ```markdown
-**Component:** [Command/Workflow/Context File/Tool/Agent/Sparkle State]
+**Component:** [Command/Workflow/Context File/Tool/Agent/Memory]
 **Issue:** [What problem did you encounter or inefficiency did you notice?]
 **Impact:** [How did this affect the task or workflow?]
 **Suggestion:** [Specific change to make]
@@ -226,10 +226,10 @@ Improvements that help ANY project using Claude Code:
 - ✅ Context file organization and content
 - ✅ Agent prompt design
 - ✅ Tool capabilities
-- ✅ Sparkle State structure
+- ✅ Memory structure
 - ✅ Multi-language support
 
-### Project-Specific Improvements (Document in Sparkle State)
+### Project-Specific Improvements (Document in Memory)
 Improvements specific to YOUR project:
 - ❌ Which npm scripts to use
 - ❌ Project-specific component names

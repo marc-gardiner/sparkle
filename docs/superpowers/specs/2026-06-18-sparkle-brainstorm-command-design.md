@@ -56,13 +56,13 @@ This is rigorous but front-loads a lot of ceremony: the user must pick a complex
 
 ## 4. Conversation Flow (superpowers UX)
 
-1. **Sparkle State Knowledge Load** (see §5) — read-only, runs up front.
+1. **Memory Knowledge Load** (see §5) — read-only, runs up front.
 2. **Clarifying questions, one at a time** — multiple-choice preferred; focus on purpose, constraints, success criteria. No complexity prompt, no L1–L4 language. Questions are shaped by loaded knowledge (e.g., reference known personas, existing components, learned rules).
 3. **Propose 2–3 approaches** with trade-offs and a lead recommendation, grounded in standards.md, architecture.md and technology.md.
 4. **Present the design section by section** (architecture, components, data flow, error handling, testing), asking for approval after each. Scale each section to its complexity.
 5. **HARD GATE** — no memory-bank writes, no branch creation, no commits until the user approves the design. (Text-only; no visual companion.)
 
-## 5. Sparkle State Knowledge Load (primary value-add)
+## 5. Memory Knowledge Load (primary value-add)
 
 Before asking questions, the command loads and *uses* saved knowledge from the metadata branch (via `git show`, never the working tree), and surfaces what it learned so the dialogue is visibly informed:
 

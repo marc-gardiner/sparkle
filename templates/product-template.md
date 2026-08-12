@@ -223,4 +223,4 @@ Core capabilities this product provides:
 
 ## Last Refreshed
 
-[Date of last sparkle state refresh]
+[Date of last memory refresh]

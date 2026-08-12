@@ -213,7 +213,7 @@ Same input → same output. If the orchestrator passes `--refresh` semantics (i.
 
 The aggregator does NOT trigger an approval gate. The file it owns (`c4-entities.md`) is fully derived from upstream content; users control classifications via the c4-code USER-MANAGED blocks, not through gates here.
 
-### Sparkle State Scope
+### Memory Scope
 
 Read-only outside `memory-bank/c4/c4-entities.md`. Reads allowed:
 - All `memory-bank/c4/code/c4-code-*.md`
