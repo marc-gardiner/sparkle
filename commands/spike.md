@@ -52,7 +52,7 @@ on any error, print the short form `[<repo>]` and continue.
 
 ## Step 0: Preconditions (REQUIRED)
 
-1. **Memory bank must exist.** Use **Glob** for `memory-bank/productBrief.md` (or the
+1. **Memory bank must exist.** Use **Glob** for `memory-bank/product.md` (or the
    `memory-bank/` directory). If absent, **STOP** immediately with:
 
    ```
@@ -181,7 +181,7 @@ stable-prefix-first per `${CLAUDE_PLUGIN_ROOT}/context/cacheable-prompt-layout.m
 
 ```
 - subagent_type: "sparkle:spike-framing-agent"
-- model: sonnet      # tiered routing default; overridable via projectConfig § Research Spike
+- model: sonnet      # tiered routing default; overridable via sparkle-config § Research Spike
 - description: "Frame spike: <work_slug>"
 - prompt: |
     ## Your Task
@@ -451,14 +451,14 @@ Record `Spike Phase: 4 — complete` in Execution State. `/sparkle:spike` now ru
 
 | Phase | Default model | Override |
 |-------|---------------|----------|
-| 0 Framing, 1 Lenses | Sonnet | `projectConfig.md` § Research Spike |
+| 0 Framing, 1 Lenses | Sonnet | `sparkle-config.md` § Research Spike |
 | 2 Synthesis, 3 Adversarial | Opus | same |
 
 **There is no automatic downgrade.** If a phase's model is unavailable, STOP and tell the
 user; the spike resumes from its `## Execution State` when the model is back. Phases 2 and
 3 assign the verdicts and then try to refute them — a weaker model produces output in the
 same shape, so a downgrade is invisible at the point where it matters most. Only an
-explicit override in `projectConfig.md` changes a phase's model.
+explicit override in `sparkle-config.md` changes a phase's model.
 
 ## Interruption Recovery
 

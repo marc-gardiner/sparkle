@@ -45,7 +45,7 @@ Every doc in this hierarchy links both DOWN (to its constituent layer) and UP (t
 - For an algorithm or refactor, drill into the relevant `components/c4-component-<name>.md` and only then into `code/c4-code-<dir>.md`.
 
 ### From `/sparkle:build`
-- The TDD Agent reads `systemPatterns.md` § C4 Architecture (which links here) before exploring source.
+- The TDD Agent reads `architecture.md` § C4 Architecture (which links here) before exploring source.
 - When introducing a new component, update its parent container's doc and the master `c4-component.md` index.
 - When changing a deployment topology (new service, split monolith, new datastore), `/sparkle:c4 --refresh` to regenerate Container + Context.
 

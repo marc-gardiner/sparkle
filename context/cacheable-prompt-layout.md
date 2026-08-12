@@ -15,7 +15,7 @@ Order every dispatch prompt as:
    - Tool/output-format definitions
    - Shared-context blocks constant for the run — `NAMING CONVENTIONS`, and the
      `SYSTEM PATTERNS` block the orchestrator injects once per build (P3) so agents
-     do not each re-read `systemPatterns.md`
+     do not each re-read `standards.md`
 2. **VARIABLE SUFFIX (never cached, always LAST):**
    - The task/phase specifics, the minimal discovery projection (see
      `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` § Minimal Projection),

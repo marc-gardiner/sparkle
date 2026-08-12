@@ -127,14 +127,15 @@ See [`c4-entities.md`](../c4-entities.md) for the full attribute schema, ERD, an
 ## Local Development
 
 <!--
-  Pull from memory-bank/techContext.md § Development Commands when relevant to this container.
-  Don't duplicate techContext.md — link to it. Only restate the container-specific commands.
+  Pull from memory-bank/technology.md § Development Commands when relevant to this container.
+  Don't duplicate technology.md — link to it. Only restate the container-specific commands.
 -->
 
 - **Run locally**: [command, e.g., `npm run dev --workspace api`]
 - **Test locally**: [command]
 - **Build image**: [command]
-- See `memory-bank/techContext.md` § Development Commands for the canonical command list.
+- See `memory-bank/technology.md` § Development Commands (and `memory-bank/standards.md`
+  § Test Execution Strategy for test commands) for the canonical command list.
 
 ## Container-Scope Diagram
 
@@ -179,7 +180,7 @@ C4Component
 - **Master index**: [`../c4-container.md`](../c4-container.md)
 - **System-wide container relationships diagram**: [`../c4-container-relationships.md`](../c4-container-relationships.md)
 - **Component details**: linked from each row in the Components Deployed Here section
-- **Tech versions**: [`../../techContext.md`](../../techContext.md) (canonical source)
+- **Tech versions**: [`../../technology.md`](../../technology.md) (canonical source)
 
 ## Parent Context
 

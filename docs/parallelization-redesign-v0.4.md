@@ -187,7 +187,7 @@ Auto-rebase is local to the feature branch — never writes to a protected branc
 
 ## 6. Multi-stage promotion
 
-`projectConfig.md` declares:
+`sparkle-config.md` declares:
 
 ```yaml
 metadata_branch: dev          # where memory-bank truth lives
@@ -275,7 +275,7 @@ Mutating changes (feature moves, learning consolidation deletes) are tagged in t
 
 ## 10. Worktree management
 
-- `projectConfig.md` declares `worktree_root` (default `~/sparkle-wt/<repo-slug>/`).
+- `sparkle-config.md` declares `worktree_root` (default `~/sparkle-wt/<repo-slug>/`).
 - All worktrees live there: `~/sparkle-wt/myrepo/feature-fix-auth/`, etc.
 - `/sparkle cd <slug>` prints the path the user should `cd` to. (Slash commands can't change the user's shell.) Documented `bcd <slug>` shell helper does the cd directly.
 - **Auto-cleanup post-merge**: when a feature's PR merges, sparkle removes the worktree at next discovery and prunes.
@@ -287,7 +287,7 @@ Mutating changes (feature moves, learning consolidation deletes) are tagged in t
 
 A single command, runs:
 
-- Validate `projectConfig.md` (required keys, sane values)
+- Validate `sparkle-config.md` (required keys, sane values)
 - Verify `.gitignore` covers `memory-bank/.local/`
 - Verify `CODEOWNERS` exists if multi-dev signals (>1 contributor in git log)
 - Verify `gh`/`glab`/`bb` CLI is authed if `pr_target` is set
@@ -321,7 +321,7 @@ Migration accepts `--dry-run`. Prints planned actions (sample renames, document 
 
 **Addition 3: Branch-aware finalize.**
 The existing framework's finalize step assumes direct commit to current branch. For structural migrations under v0.4 protected-branch rules:
-- Detect `protected_branches` from projectConfig.md (or ask user if pre-v0.4 project)
+- Detect `protected_branches` from sparkle-config.md (or ask user if pre-v0.4 project)
 - If protected: push branch, open PR, print PR URL — does not commit to protected branch
 - If not protected: existing direct-commit instructions remain
 
@@ -392,7 +392,7 @@ the full design.
    - last_validated: <today>            (today's date if missing)
    - superseded_by: <unset>             (only set during future archive consolidations)
 
-6. Update memory-bank/projectConfig.md:
+6. Update memory-bank/sparkle-config.md:
    - Add metadata_branch: <main|dev — prompt user>
    - Add protected_branches: [<list — prompt user>]
    - Add pr_target: <metadata_branch>
@@ -425,7 +425,7 @@ Migration 1.8.0 → 2.0.0: COMPLETE
 - Split roadmap.md into [N] feature files + [M] version files
 - Deleted progress.md, learning-log.md, learning-metrics.md (replaced by git history + rule frontmatter)
 - Enriched [N] _learned/ rule files with derived_from / evidence_count / last_validated frontmatter
-- Updated projectConfig.md with v2.0 settings
+- Updated sparkle-config.md with v2.0 settings
 - Created chore/sparkle-admin branch
 - Tagged pre-migration state: pre-sparkle-v2-migration
 - Migration PR: <URL>
@@ -482,7 +482,7 @@ The class of bug becomes structurally impossible.
 ## 15. Open / decide-later
 
 - **Worktree implementation for chore branches**: spinning a worktree for one-file admin edits is heavyweight. Recommend chore commands skip worktrees and use `git checkout -B` in a temp clone or stash-around-checkout. Worktrees stay reserved for `feature/*`.
-- **CI integration**: a workflow that runs `/sparkle doctor` on PRs touching projectConfig.md. Useful but not required for v0.4.
+- **CI integration**: a workflow that runs `/sparkle doctor` on PRs touching sparkle-config.md. Useful but not required for v0.4.
 - **gh CLI fallback**: when missing/unauthed, push branch + print URL for manual PR. No silent fallback (locked).
 - **Cross-task narrative reporting**: if anyone ever wants a "what did the team accomplish this week" digest, write it as a one-shot script over `git log` rather than reintroducing a narrative log file.
 
@@ -586,7 +586,7 @@ For traceability when implementation questions arise:
 | Per-archive vs batched learning consolidation | Per-archive | Simpler; rides on the feature branch's PR |
 | Multi-write operations (e.g., link feat to task) | Commit to active feature branch | One PR with all related changes |
 | Rolling chore branch: rebase vs append | Append-only | Avoids force-push hazards on shared branch |
-| `/sparkle-doctor` auto-run vs on-demand | On-demand only | Respects user attention; opt-in via projectConfig if desired |
+| `/sparkle-doctor` auto-run vs on-demand | On-demand only | Respects user attention; opt-in via sparkle-config if desired |
 | Fetch policy | Always-fetch on mutating commands; background on read-only | Safety on writes, snappiness on reads |
 | Discovery cadence | Once per slash-command invocation | Per-turn would be absurd; per-command is sufficient |
 | Default `metadata_branch` | `main` | Multi-stage opt-in via init prompt |

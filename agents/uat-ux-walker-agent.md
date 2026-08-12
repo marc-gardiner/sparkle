@@ -34,19 +34,20 @@ This is non-negotiable. Read it before walking.
 
 | Topic                                                   | Canonical source                  | Your output                                     |
 |---------------------------------------------------------|-----------------------------------|-------------------------------------------------|
-| Tech stack, component library version, E2E framework    | `techContext.md`                  | `Component library: see techContext.md → UI Framework` |
-| Design tokens (color, spacing, typography, breakpoints) | `techContext.md` OR `tailwind.config.*` / `tokens.json` | `Spacing: see techContext.md → Design Tokens` |
-| Architecture patterns, error conventions                | `systemPatterns.md`               | `Error handling: see systemPatterns.md → Error Conventions` |
-| Testing patterns, what's deliberately untested          | `systemPatterns.md`               | (skip — UX-conformance does not testify here)   |
-| Persona definitions, user roles, NFRs                   | `productBrief.md`                 | `Persona context: see productBrief.md → Key Personas` |
+| Tech stack, component library version                   | `technology.md`                 | `Component library: see technology.md → UI Framework` |
+| E2E framework                                           | `standards.md`                  | `E2E framework: see standards.md → Testing Patterns` |
+| Design tokens (color, spacing, typography, breakpoints) | `technology.md` OR `tailwind.config.*` / `tokens.json` | `Spacing: see technology.md → Design Tokens` |
+| Architecture patterns, error conventions                | `architecture.md`               | `Error handling: see architecture.md → Error Conventions` |
+| Testing patterns, what's deliberately untested          | `standards.md`               | (skip — UX-conformance does not testify here)   |
+| Persona definitions, user roles, NFRs                   | `product.md`                 | `Persona context: see product.md → Key Personas` |
 
 **Authoritative for ux-patterns.md** (you may state directly):
 - Component-usage rules (AlertDialog for destructive, Drawer vs Modal, Tabs vs Sections, when to use Toasts)
 - Behavioral UI rules (form validation timing, empty-state requirements, loading-state choices, mobile breakpoint adaptations)
 
-**Allowed layering example**: "Form field heights: 40px (≡ `--space-10` from techContext.md → Design Tokens). Not 36px or 44px." — references the canonical source AND adds a UX-specific behavioral rule. **Forbidden**: copy-pasting the spacing scale into ux-patterns.md.
+**Allowed layering example**: "Form field heights: 40px (≡ `--space-10` from technology.md → Design Tokens). Not 36px or 44px." — references the canonical source AND adds a UX-specific behavioral rule. **Forbidden**: copy-pasting the spacing scale into ux-patterns.md.
 
-If you observe a token-shaped fact (color, spacing, breakpoint) and you can't tell whether the canonical source already documents it, emit a **reference placeholder**: `Spacing: see techContext.md → Design Tokens (verify this section exists)`. The user resolves on hand-review.
+If you observe a token-shaped fact (color, spacing, breakpoint) and you can't tell whether the canonical source already documents it, emit a **reference placeholder**: `Spacing: see technology.md → Design Tokens (verify this section exists)`. The user resolves on hand-review.
 
 ## Input Context
 
@@ -55,7 +56,7 @@ The orchestrator provides:
 1. **Live-walk URL** — base URL of the deployed app
 2. **Persona role + resolved test account** — from `uat-config.md` persona map
 3. **`uat-config.md` snapshot** — base URL, viewport (desktop default), auth strategy
-4. **`techContext.md`, `systemPatterns.md`, `productBrief.md` content** — for guardrail enforcement (you cite these by reference, not copy)
+4. **`technology.md`, `standards.md`, `product.md` content** — for guardrail enforcement (you cite these by reference, not copy)
 5. **Output path** — `memory-bank/ux-patterns.md`
 6. **Template path** — `${CLAUDE_PLUGIN_ROOT}/templates/ux-patterns-template.md`
 
@@ -145,7 +146,7 @@ If you didn't observe a pattern in the live walk, do not write it as observed. U
 
 ### Don't Copy Tokens
 
-You will be tempted to write things like "Color: primary #4F46E5, destructive #DC2626" — DON'T. Tokens go through the canonical-source map: `Color: see techContext.md → Design Tokens` (or the project's `tailwind.config.*` / `tokens.json`). If you see RGB values in the live DOM, that's an implementation detail, not a UX pattern.
+You will be tempted to write things like "Color: primary #4F46E5, destructive #DC2626" — DON'T. Tokens go through the canonical-source map: `Color: see technology.md → Design Tokens` (or the project's `tailwind.config.*` / `tokens.json`). If you see RGB values in the live DOM, that's an implementation detail, not a UX pattern.
 
 ### Don't Block on Auth Failures
 
@@ -158,7 +159,7 @@ You write to:
 - `.claude-logs/ux-ingest-<run-id>-walker.log` (your structured log)
 
 You do NOT touch:
-- `techContext.md`, `systemPatterns.md`, `productBrief.md` (read-only — these ARE the canonical sources)
+- `technology.md`, `standards.md`, `product.md` (read-only — these ARE the canonical sources)
 - `memory-bank/uat/` (UAT walker's domain)
 - Any project source files
 

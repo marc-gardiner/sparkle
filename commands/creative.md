@@ -29,8 +29,8 @@ memory for the duration of this command and pass it to every sub-agent in its
 dispatch prompt. `--offline` skips the fetch with a `WARNING: cached refs only`
 banner.
 
-`metadata_branch` comes from `memory-bank/projectConfig.md` (read via
-`git show <metadata_branch>:memory-bank/projectConfig.md`; bootstrap from the
+`metadata_branch` comes from `memory-bank/sparkle-config.md` (read via
+`git show <metadata_branch>:memory-bank/sparkle-config.md`; bootstrap from the
 repo default branch).
 
 ---
@@ -129,7 +129,7 @@ branch.
 **Reads come from branches, not the working tree** (invariant 6):
 
 - In-flight task state: `git show feature/<slug>:memory-bank/tasks/<slug>.md` (post-rebase tip — already in hand from Step 0.02)
-- Baseline docs (productBrief, systemPatterns, techContext, c4 glossary, ...): `git show <metadata_branch>:memory-bank/...`
+- Baseline docs (product.md, standards.md, architecture.md, technology.md, c4 glossary, ...): `git show <metadata_branch>:memory-bank/...`
 
 Then switch into the `feature/<slug>` checkout for writes: if discovery shows
 a worktree for `feature/<slug>`, operate there; otherwise check out
@@ -456,7 +456,7 @@ This file contains the complete journey design framework including:
 5. Design error handling and recovery paths
 6. Make a justified decision optimizing for low-friction, intuitive experience
 
-Begin by reading the methodology file, then read the personas from the metadata branch (`git show <metadata_branch>:memory-bank/productBrief.md`), then read relevant codebase files to understand existing patterns, then proceed with the journey design process.
+Begin by reading the methodology file, then read the personas from the metadata branch (`git show <metadata_branch>:memory-bank/product.md`), then read relevant codebase files to understand existing patterns, then proceed with the journey design process.
 ```
 
 ---
@@ -489,7 +489,7 @@ This file contains the full exploration template, evaluation criteria, and decis
 3. Explore 2-4 real options (not artificial alternatives)
 4. Make a justified decision
 
-Begin by reading the methodology file, then read existing patterns from the metadata branch (`git show <metadata_branch>:memory-bank/systemPatterns.md`) and relevant codebase files, then proceed with the design process.
+Begin by reading the methodology file, then read existing patterns from the metadata branch (`git show <metadata_branch>:memory-bank/standards.md`) and relevant codebase files, then proceed with the design process.
 ```
 
 ### UI/UX Agent Prompt

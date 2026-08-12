@@ -43,9 +43,9 @@ Use absolute paths or tool flags (e.g., `git -C [WORKTREE_PATH]`, `terraform -ch
 Your methodology is your **system prompt** (dispatched as `sparkle:build-code-reviewer-agent`) —
 already loaded; do NOT read it from disk. Batch any independent reads (the changed files,
 any `api-*-requirements.md`) into one parallel turn (Rule 1) — never one-per-turn. Do NOT
-read `systemPatterns.md`; use the SYSTEM PATTERNS block provided below (Rule 2).
+read `standards.md`; use the SYSTEM PATTERNS block provided below (Rule 2).
 
-[SYSTEM PATTERNS block here — orchestrator injects systemPatterns.md excerpt (P3); do NOT re-read the file]
+[SYSTEM PATTERNS block here — orchestrator injects standards.md excerpt (P3); do NOT re-read the file]
 
 Your output MUST include:
 1. Standard code review with file:line references
@@ -69,7 +69,7 @@ After Code Reviewer completes, parse the Security Section from the review output
    - Re-run Code Reviewer to verify fixes
 
 2. **DEDICATED-TASK Upgrades:**
-   - For each DEDICATED-TASK recommendation, append to `memory-bank/productBrief.md` — **Core State** (branch-routing.md § Memory-Bank File Taxonomy). When collapsed (`pr_target == metadata_branch`), write it in the feature-branch checkout; it rides the feature branch to `metadata_branch` via the archive PR. When split, route this append to `metadata_branch` (via `chore/sparkle-admin`) so it does not land on `pr_target`/dev where productBrief truth is not read:
+   - For each DEDICATED-TASK recommendation, append to `memory-bank/product.md` — **Core State** (branch-routing.md § Memory-Bank File Taxonomy). When collapsed (`pr_target == metadata_branch`), write it in the feature-branch checkout; it rides the feature branch to `metadata_branch` via the archive PR. When split, route this append to `metadata_branch` (via `chore/sparkle-admin`) so it does not land on `pr_target`/dev where product truth is not read:
      ```markdown
      ## Security Debt (Auto-Generated)
 
@@ -82,7 +82,7 @@ After Code Reviewer completes, parse the Security Section from the review output
      - **Recommended Priority**: [HIGH/MEDIUM/LOW based on risk level]
      - **Generated From**: Task <slug>, Phase [N], Date [timestamp]
      ```
-   - Log to user: "⚠️ Security upgrade deferred: [dependency] - added to productBrief for future task"
+   - Log to user: "⚠️ Security upgrade deferred: [dependency] - added to product.md for future task"
 
 3. **No Security Issues:**
    - Log: "✅ Security review passed - no upgrades required"

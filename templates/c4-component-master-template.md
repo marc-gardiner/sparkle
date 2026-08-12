@@ -58,7 +58,7 @@
 <!--
   Components the orchestrator's grouping pass could not assign to a container
   (no deployment def, no directory locality match, no synthesis hint). User
-  resolves on the next pass by clarifying memory-bank/techContext.md §
+  resolves on the next pass by clarifying memory-bank/technology.md §
   Component Structure or by adding deployment definitions.
 
   Empty when all components are mapped.

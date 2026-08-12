@@ -34,7 +34,7 @@ Classify the subcommand from `$ARGUMENTS` first (if `$ARGUMENTS` is empty, skip 
 
 `--offline` on any subcommand skips the fetch with a `WARNING: cached refs only` banner.
 
-Discovery also establishes `metadata_branch` (from `memory-bank/projectConfig.md`; this config bootstrap is the one permitted working-tree read). All other memory-bank reads in this command go through `git show` / `git ls-tree` per the Truth Source table in discovery.md.
+Discovery also establishes `metadata_branch` (from `memory-bank/sparkle-config.md`; this config bootstrap is the one permitted working-tree read). All other memory-bank reads in this command go through `git show` / `git ls-tree` per the Truth Source table in discovery.md.
 
 ### Clean-Tree Gate (invariant 7 — mutating subcommands only)
 
@@ -119,7 +119,7 @@ There is no monolithic roadmap file and no task registry file. The roadmap is **
 - `git show <metadata_branch>:memory-bank/roadmap/<feat-slug>.md` - Feature details (frontmatter: `version`, `linked_tasks`, `status`, plus `priority`, `complexity`)
 - `git show <metadata_branch>:memory-bank/roadmap/versions/<version-slug>.md` - Version status + feature slug list
 - `git show <metadata_branch>:memory-bank/tasks/<task-slug>.md` - Completed-task lookups for linking; in-flight task state comes from `git show feature/<task-slug>:memory-bank/tasks/<task-slug>.md` (discovery index)
-- `memory-bank/projectConfig.md` - `metadata_branch`, `protected_branches`, plugin version (config bootstrap)
+- `memory-bank/sparkle-config.md` - `metadata_branch`, `protected_branches`, plugin version (config bootstrap)
 - `${CLAUDE_PLUGIN_ROOT}/context/complexity-evaluation.md` - Complexity decision tree
 
 **Read order for roadmap entities (mutating ops):** read from the `chore/sparkle-admin` tip when that branch exists — it is `metadata_branch` plus any not-yet-merged admin commits — otherwise from `<metadata_branch>`. `view` reads both and marks admin-only entries *(pending merge)*.
@@ -236,18 +236,18 @@ The flag is informational — does NOT block the workflow.
 
 Before processing any operation, verify memory bank compatibility.
 
-1. Use **Glob** to check if `memory-bank/projectConfig.md` exists.
+1. Use **Glob** to check if `memory-bank/sparkle-config.md` exists.
 
-2. **If projectConfig.md does not exist:**
+2. **If sparkle-config.md does not exist:**
    ```
    MEMORY BANK VERSION UNKNOWN
 
-   No memory-bank/projectConfig.md found.
+   No memory-bank/sparkle-config.md found.
    Run /sparkle:init to initialize or update your memory bank.
    ```
    **STOP** — do not proceed.
 
-3. **If projectConfig.md exists**: Read it and extract the `**Sparkle Version**` value.
+3. **If sparkle-config.md exists**: Read it and extract the `**Sparkle Version**` value.
 
 4. Read `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json` and extract the `version` value.
 
@@ -765,7 +765,7 @@ version_progress = (complete_features / total_features) * 100
 Tasks inherit complexity from their linked feature.
 
 ### `/sparkle:build` Integration
-The task's branch is `feature/<task-slug>` (created at plan time); worktrees live under `worktree_root` from projectConfig.
+The task's branch is `feature/<task-slug>` (created at plan time); worktrees live under `worktree_root` from sparkle-config.
 
 Complexity level from the feature informs:
 - Number of phases (Level 3-4 typically have multiple)

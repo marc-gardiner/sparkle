@@ -147,16 +147,17 @@ sparkle/
 │   ├── c4-entities-template.md
 │   ├── c4-glossary-template.md
 │   ├── c4-index-template.md
+│   ├── architecture-template.md
 │   ├── c4-manifest-template.md
 │   ├── e2e-spec-template.md
-│   ├── productBrief-template.md
-│   ├── projectConfig-template.md
-│   ├── systemPatterns-template.md
+│   ├── product-template.md
+│   ├── sparkle-config-template.md
+│   ├── standards-template.md
 │   ├── spike-artifact-template.md
 │   ├── spike-deep-research-pasteback-template.md
 │   ├── spike-deep-research-probe-prompt-template.md
 │   ├── task-template.md
-│   ├── techContext-template.md
+│   ├── technology-template.md
 │   ├── uat-config-template.md
 │   ├── uat-report-template.md
 │   ├── ux-patterns-template.md
@@ -241,10 +242,11 @@ memory-bank/
 ├── roadmap/              # Per-feature roadmap files
 │   ├── <feat-slug>.md    # Frontmatter: version, linked_tasks, status
 │   └── versions/         # One file per version, listing feature slugs
-├── projectConfig.md      # Version tracking + v2 git keys (metadata_branch, protected_branches, pr_target, worktree_root) + self-populating team roster
-├── productBrief.md       # Product & project context (foundation, objectives, repo structure, personas, NFRs)
-├── techContext.md        # Technology stack
-├── systemPatterns.md     # Architecture patterns
+├── sparkle-config.md      # Machine-config only: version stamp + v2 git keys (metadata_branch, protected_branches, pr_target, worktree_root) + self-populating team roster
+├── product.md            # Product & project context (foundation, objectives, repo structure, personas, NFRs)
+├── standards.md          # Guiding principles, code organization, testing patterns, test execution
+├── architecture.md       # Component structure, system architecture, design/integration patterns, C4
+├── technology.md         # Tech stack, external services, API, development commands
 ├── agent-rules/_learned/ # Auto-learned rules (frontmatter: derived_from, evidence_count, last_validated, superseded_by)
 ├── creative/             # Design decision documents (<slug>-feature-type.md)
 ├── reflection/           # Task reflection documents (<slug>-reflection.md)

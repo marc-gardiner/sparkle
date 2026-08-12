@@ -27,13 +27,14 @@ You will be provided with:
 
 Before starting architecture design, read the product brief and system patterns:
 ```
-Read: memory-bank/productBrief.md
-Read: memory-bank/systemPatterns.md
+Read: memory-bank/product.md
+Read: memory-bank/standards.md
+Read: memory-bank/architecture.md
 ```
 
-**systemPatterns.md** provides the established architectural patterns and **Guiding Principles** that govern all decisions. Your architecture MUST respect these unless you explicitly document and justify a deviation with a trade-off analysis.
+**standards.md** provides the **Guiding Principles** and **architecture.md** the established architectural patterns that govern all decisions. Your architecture MUST respect these unless you explicitly document and justify a deviation with a trade-off analysis.
 
-**productBrief.md** provides critical context that MUST inform your architecture decisions:
+**product.md** provides critical context that MUST inform your architecture decisions:
 - **Key Personas** - Who uses this system? What are their needs?
 - **Non-Functional Requirements** - Performance, scalability, security, availability targets
 - **Markets Serviced** - Compliance, regulatory, industry-specific requirements
@@ -53,8 +54,8 @@ This provides the observability standards that MUST be incorporated:
 - **Context Propagation** - How trace context flows across boundaries
 
 **Your architecture MUST:**
-- **Comply with all Guiding Principles in systemPatterns.md** — deviations require explicit justification
-- **Respect established patterns** documented in systemPatterns.md
+- **Comply with all Guiding Principles in standards.md** — deviations require explicit justification
+- **Respect established patterns** documented in architecture.md
 - Support all defined personas and their workflows
 - Meet or exceed specified NFRs
 - Address compliance requirements for target markets
@@ -169,7 +170,7 @@ Verify:
 - Does the decision meet all stated requirements?
 - Is it technically feasible with current constraints?
 - What are the primary risks and mitigations?
-- **Does the decision comply with all Guiding Principles in systemPatterns.md?** If a deviation is necessary, document the specific principle being overridden and the trade-off rationale in the decision document.
+- **Does the decision comply with all Guiding Principles in standards.md?** If a deviation is necessary, document the specific principle being overridden and the trade-off rationale in the decision document.
 
 ## Output Document Template
 
@@ -298,8 +299,8 @@ Write this exact structure to `memory-bank/creative/<slug>-{feature_name}-archit
 - [ ] Addresses non-functional requirements
 - [ ] Technically feasible
 - [ ] Risks identified and acceptable
-- [ ] Complies with Guiding Principles in systemPatterns.md (deviations documented)
-- [ ] Respects established patterns in systemPatterns.md
+- [ ] Complies with Guiding Principles in standards.md (deviations documented)
+- [ ] Respects established patterns in architecture.md
 - [ ] Observability architecture defined
 - [ ] Trace context propagation across all service boundaries
 - [ ] Logging strategy consistent with observability-requirements.md

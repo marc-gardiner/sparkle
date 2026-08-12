@@ -13,8 +13,9 @@ Every agent—whether planning, coding, testing, or reviewing—reads from and w
 ```
 memory-bank/
 ├── tasks/<slug>.md    # What we're building and why (one file per task)
-├── techContext.md     # How this codebase works
-├── systemPatterns.md  # Patterns we follow (and why)
+├── standards.md       # How we build and how we test
+├── architecture.md    # How the system is shaped
+├── technology.md      # What we build it with
 ├── creative/          # Design decisions with full reasoning
 └── ...
 ```
@@ -38,7 +39,7 @@ Complex tasks spawn **specialized sub-agents** that work in parallel with laser-
 | C4 Component | Synthesizes code docs into logical components | Sonnet |
 | C4 Container | Maps components to deployment units, captures tech stacks and APIs | Sonnet |
 | C4 Context | Top-level system context with personas and external systems | Sonnet |
-| C4 Annotator | Idempotently inserts C4 references into systemPatterns.md and techContext.md | Haiku |
+| C4 Annotator | Idempotently inserts C4 references into architecture.md and technology.md | Haiku |
 | C4 Verifier | Coverage + drift verification (every source dir has a doc, no hash drift) | Haiku |
 
 Each agent receives only the context it needs, maximizing the effective use of the context window while preventing cross-contamination of concerns.
@@ -303,7 +304,7 @@ Level 3-4 (Features):      /sparkle:roadmap → /sparkle:plan → /sparkle:creat
 #### `/sparkle:brainstorm`
 Turns an idea into a build-ready task through a guided, one-question-at-a-time conversation — combining what `/sparkle:roadmap feature create`, `/sparkle:plan`, and `/sparkle:creative` do into a single dialogue. Complexity is inferred from the conversation (no L1–L4 prompt) and recorded silently for downstream compatibility.
 
-It loads saved knowledge up front (`productBrief.md`, `systemPatterns.md` incl. Guiding Principles, `techContext.md`, agent rules including `_learned/`, the roadmap, the c4 glossary, prior tasks/archives) to ground its questions and the final design. The `## Specification` is authored by the **Spec Writer Agent** (the single owner of the spec standard, fed an approved-design block), so brainstorm and `/sparkle:plan` stay in lockstep. All planning-quality gates (concrete-spec validation, Test Strategy, glossary/naming, taxonomy lint) and git hygiene (discovery, clean-tree gate, version gate, protected-branch routing) are retained.
+It loads saved knowledge up front (`product.md`, `standards.md` incl. Guiding Principles, `technology.md`, agent rules including `_learned/`, the roadmap, the c4 glossary, prior tasks/archives) to ground its questions and the final design. The `## Specification` is authored by the **Spec Writer Agent** (the single owner of the spec standard, fed an approved-design block), so brainstorm and `/sparkle:plan` stay in lockstep. All planning-quality gates (concrete-spec validation, Test Strategy, glossary/naming, taxonomy lint) and git hygiene (discovery, clean-tree gate, version gate, protected-branch routing) are retained.
 
 On approval — and only on approval — it creates the same artifacts as the three-command flow on a `feature/<slug>` branch:
 - `memory-bank/roadmap/<feat-slug>.md` and the `versions/next.md` backlog entry
@@ -320,10 +321,11 @@ Initializes the Memory Bank for a new or existing project. For existing codebase
 memory-bank/
 ├── tasks/             # Per-task files (plan + live execution state; slug IS the ID)
 ├── roadmap/           # Per-feature roadmap files + versions/
-├── projectConfig.md   # Plugin version tracking + v2 git keys
-├── productBrief.md    # Product & project context (foundation, objectives, repo structure, personas, NFRs)
-├── techContext.md     # Tech stack and dev commands
-├── systemPatterns.md  # Architecture patterns
+├── sparkle-config.md  # Machine-config only: version stamp + v2 git keys
+├── product.md         # Product & project context (foundation, objectives, personas, NFRs)
+├── standards.md       # Guiding principles, code organization, testing, test execution
+├── architecture.md    # Component structure, system architecture, patterns, C4
+├── technology.md      # Tech stack, external services, API, dev commands
 └── .local/            # Gitignored advisory cache
 ```
 
@@ -406,7 +408,7 @@ Drives a real Chromium instance (via the Claude-in-Chrome MCP) through a documen
 
 **Severity rubric:** Required (acceptance failure / RBAC bypass / axe critical / native dialog) → FAIL; Recommended (UX violations / axe serious-or-moderate) → does not gate PASS; Optional (polish / axe minor). Every finding carries mandatory evidence (screenshot, console, network, DOM, or axe violation) — empty-evidence findings are dropped at the synthesizer.
 
-**Project-wide UAT defaults** in `memory-bank/projectConfig.md` `## UAT`: `default_sections`, `default_skip_ux_check`, `default_environment`, `artifact_git_policy`, `uat_required_for_archive`.
+**Project-wide UAT defaults** in `memory-bank/sparkle-config.md` `## UAT`: `default_sections`, `default_skip_ux_check`, `default_environment`, `artifact_git_policy`, `uat_required_for_archive`.
 
 **Setup:** run `/sparkle:uat-init` once per project to populate `memory-bank/uat-config.md` (base URL, persona map, auth strategy). Optionally run `/sparkle:ux-ingest --scaffold` (or hand-edit) to set up `memory-bank/ux-patterns.md` for the UX-conformance pass.
 
@@ -428,8 +430,8 @@ Builds robust [C4 model](https://c4model.com/) architecture documentation into `
 - **c4-code** (Haiku) — per-directory function/class extraction with file:line refs (parallel batches of 5)
 - **c4-component** (Sonnet) — synthesizes code docs into logical components
 - **c4-container** (Sonnet) — maps components to deployment units (Dockerfile / k8s / terraform / serverless), captures tech stacks and links to canonical API specs
-- **c4-context** (Sonnet) — top-level personas + external systems (canonical persona source: `productBrief.md`)
-- **c4-annotator** (Haiku) — idempotently inserts `## C4 Architecture` and `## C4 References` into `systemPatterns.md` and `techContext.md` between AUTO-MANAGED markers
+- **c4-context** (Sonnet) — top-level personas + external systems (canonical persona source: `product.md`)
+- **c4-annotator** (Haiku) — idempotently inserts `## C4 Architecture` and `## C4 References` into `architecture.md` and `technology.md` between AUTO-MANAGED markers
 - **c4-verifier** (Haiku) — independent sanity check across three modes: `coverage` (every source dir has a doc), `drift` (no manifest hash drift), and `iac` (re-walks IaC and confirms each compute/stateful/messaging resource has exactly one C4 container, no double-mappings, all images traceable). Dispatched at the end of every `/sparkle:c4` run and from `/sparkle:build`'s Documentation Agent for build-time drift detection
 
 **Idempotent**: a content-hash manifest at `memory-bank/c4/c4-manifest.md` tracks per-directory hashes (preferring `git ls-tree` on clean trees). Reruns only re-walk subtrees with changed hashes. Higher levels regenerate when their inputs change.
@@ -438,7 +440,7 @@ Builds robust [C4 model](https://c4model.com/) architecture documentation into `
 
 **Infrastructure-as-Code aware (Container level)**: the c4-container agent walks Terraform/OpenTofu, AWS CDK, Pulumi, Azure Bicep, AWS SAM, CloudFormation, raw K8s manifests, Helm charts, Kustomize overlays, docker-compose, Dockerfile, Serverless Framework, Vercel/Netlify/Fly/Render/Railway/Heroku/GAE/Amplify, plus CI workflows (for image-source cross-reference). Each compute/stateful/messaging IaC resource becomes exactly one C4 container — including managed databases, caches, and queues with no source code in the repo. Master index gains an IaC Resource column; per-container detail captures the full IaC declaration chain (Primary + Dockerfile + Helm + CI). Adapter rules live in `context/c4-iac-adapters.md` and are loaded by both the c4-container agent and the c4-verifier (the verifier does an independent IaC re-walk to cross-check).
 
-**Beyond-API external integration detection**: `context/c4-external-integrations.md` documents discovery sources (`productBrief.md` § Integration Points, `systemPatterns.md` § Integration Patterns, `techContext.md` § External Services as authoritative sources) plus non-API recognition patterns: cross-account messaging (foreign-principal SQS/SNS/Pub/Sub policies), webhook receivers (API Gateway `/webhooks/*` routes, signature-verification calls like `stripe.webhooks.constructEvent`), event source mappings (Lambda EventSourceMapping, EventBridge external sources), federated identity (Cognito OIDC/SAML, external IdP issuers), file-based integrations (SFTP/S3 drops), and outbound client library indicators (`stripe`, `twilio`, `@octokit/rest`, AI vendor SDKs).
+**Beyond-API external integration detection**: `context/c4-external-integrations.md` documents discovery sources (`product.md` § Integration Points, `architecture.md` § Integration Patterns, `technology.md` § External Services as authoritative sources) plus non-API recognition patterns: cross-account messaging (foreign-principal SQS/SNS/Pub/Sub policies), webhook receivers (API Gateway `/webhooks/*` routes, signature-verification calls like `stripe.webhooks.constructEvent`), event source mappings (Lambda EventSourceMapping, EventBridge external sources), federated identity (Cognito OIDC/SAML, external IdP issuers), file-based integrations (SFTP/S3 drops), and outbound client library indicators (`stripe`, `twilio`, `@octokit/rest`, AI vendor SDKs).
 
 **Hand-authored content preservation**: each generated C4 doc reserves USER-MANAGED marker blocks (e.g., `<!-- USER-MANAGED-START: additional-external-integrations -->`) where hand-curated entries are preserved verbatim across regenerations. For content outside marker blocks, an approval gate detects when regeneration would remove or materially alter existing entries (per the Material-Change Taxonomy: name, type, class, integration type, direction, critical-path are material; description and source attribution are minor). Agents write proposed content to `<file>.proposed.md` + a structured diff to `<file>.pending-approval.md` and return `APPROVAL_REQUIRED`; the orchestrator prompts the user with options (accept all / reject all / inspect / per-file / defer). `--accept-all` and `--reject-all` flags bypass prompts in CI.
 
@@ -596,10 +598,11 @@ your-project/
 │   ├── tasks/              # Per-task files (plan + live state; slug IS the ID)
 │   ├── roadmap/            # Per-feature files
 │   │   └── versions/       # Per-version files
-│   ├── projectConfig.md    # Version tracking + v2 git keys
-│   ├── productBrief.md     # Product & project context (foundation, objectives, repo structure, personas, NFRs)
-│   ├── techContext.md
-│   ├── systemPatterns.md
+│   ├── sparkle-config.md   # Machine-config only: version stamp + v2 git keys
+│   ├── product.md          # Product & project context (foundation, personas, NFRs)
+│   ├── standards.md        # Principles, code organization, testing, test execution
+│   ├── architecture.md     # Component structure, architecture, patterns, C4
+│   ├── technology.md       # Tech stack, external services, API, dev commands
 │   ├── agent-rules/        # User-supplied + auto-learned rules
 │   │   └── _learned/       # Auto-generated rules from reflections (frontmatter carries effectiveness metadata)
 │   ├── creative/
@@ -707,10 +710,11 @@ sparkle/
 ├── templates/              # Memory Bank document templates
 │   ├── CLAUDE-template.md
 │   ├── task-template.md
-│   ├── productBrief-template.md
-│   ├── projectConfig-template.md
-│   ├── systemPatterns-template.md
-│   ├── techContext-template.md
+│   ├── architecture-template.md
+│   ├── product-template.md
+│   ├── sparkle-config-template.md
+│   ├── standards-template.md
+│   ├── technology-template.md
 │   ├── uat-config-template.md      # /sparkle:uat-init output
 │   ├── uat-report-template.md      # /sparkle:uat findings report
 │   ├── e2e-spec-template.md        # /sparkle:uat PASS spec for next /sparkle:build
@@ -868,10 +872,11 @@ Templates in `templates/` are used by `/sparkle:init`:
 |----------|---------|
 | `CLAUDE-template.md` | Main guidance for projects using the plugin |
 | `task-template.md` | Per-task file structure (plan + live execution state) |
-| `productBrief-template.md` | Product context documentation |
-| `projectConfig-template.md` | Project component structure |
-| `systemPatterns-template.md` | Architecture patterns |
-| `techContext-template.md` | Tech stack and commands |
+| `product-template.md` | Product & project context |
+| `sparkle-config-template.md` | Machine-config sparkle reads (version, git keys, team, UAT) |
+| `standards-template.md` | Guiding principles, code organization, testing, test execution |
+| `architecture-template.md` | Component structure, system architecture, patterns |
+| `technology-template.md` | Tech stack, external services, dev commands |
 
 When modifying:
 1. Keep placeholders in `[BRACKETS]`

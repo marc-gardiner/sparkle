@@ -6,7 +6,7 @@
 **Purpose**: Update inline documentation and technical context files.
 
 **IMPORTANT - Responsibility Split:**
-- **Documentation Agent (Step 9)**: Inline comments, techContext.md, systemPatterns.md, diagrams, READMEs (all edited in the feature-branch checkout; committed to the feature branch at Step 11)
+- **Documentation Agent (Step 9)**: Inline comments, technology.md, standards.md, diagrams, READMEs (all edited in the feature-branch checkout; committed to the feature branch at Step 11)
 - **Orchestrator (Step 10)**: tasks/<slug>.md phase completion and Execution State
 
 **ORCHESTRATOR ACTION - Update `tasks/<slug>.md` Execution State BEFORE spawning:**
@@ -47,16 +47,17 @@ Use absolute paths or tool flags (e.g., `git -C [WORKTREE_PATH]`, `terraform -ch
 Your methodology is your **system prompt** (dispatched as `sparkle:build-documentation-agent`) —
 already loaded; do NOT read it from disk. Batch any independent reads (the changed
 source/test files) into one parallel turn (Rule 1) — never one-per-turn. Do NOT read
-`systemPatterns.md` to consult current patterns; use the SYSTEM PATTERNS block below
-(Rule 2). You may still EDIT `systemPatterns.md` in the worktree if architecture changed
+`standards.md` to consult current patterns; use the SYSTEM PATTERNS block below
+(Rule 2). You may still EDIT `standards.md` or `architecture.md` in the worktree if
+conventions or architecture changed
 (that is a write, not a read).
 
-[SYSTEM PATTERNS block here — orchestrator injects systemPatterns.md excerpt (P3)]
+[SYSTEM PATTERNS block here — orchestrator injects standards.md excerpt (P3)]
 
 ## Documentation Requirements (YOUR SCOPE)
 1. **Inline Comments** - Add comments where logic is non-obvious
-2. **techContext.md** - Update if new technologies/libraries/infrastructure added
-3. **systemPatterns.md** - Update if architecture or design patterns changed
+2. **technology.md** - Update if new technologies/libraries/infrastructure added
+3. **architecture.md** - Update if architecture or design patterns changed
 4. **Diagrams** - Update any architecture diagrams if structure changed
 5. **README Updates** - If new commands or setup steps added
 
@@ -66,8 +67,8 @@ source/test files) into one parallel turn (Rule 1) — never one-per-turn. Do NO
 
 ## Output Requirements
 1. Add appropriate inline documentation
-2. Update techContext.md if technology changes occurred
-3. Update systemPatterns.md if architecture changes occurred
+2. Update technology.md if technology changes occurred
+3. Update architecture.md if architecture changes occurred
 4. Note any diagrams that need updating
 
 Document the implementation now.
@@ -87,7 +88,7 @@ agent ID to capture, no polling, no notification wait).
 **Agent Type**: Documentation Agent
 **Status**: COMPLETE
 **Completed**: [timestamp]
-**Output**: [Summary: inline comments added to N files, techContext updated: YES/NO, systemPatterns updated: YES/NO]
+**Output**: [Summary: inline comments added to N files, technology updated: YES/NO, architecture updated: YES/NO]
 
 ### Completed Steps
 - ... (previous steps)

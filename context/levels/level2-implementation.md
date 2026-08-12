@@ -70,7 +70,8 @@ For each subtask:
 
 ## Testing and Quality Commands
 
-Consult `memory-bank/techContext.md` for project-specific commands.
+Consult `memory-bank/standards.md` for test commands and `memory-bank/technology.md`
+for lint/build commands.
 
 **Common patterns across tech stacks:**
 
