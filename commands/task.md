@@ -292,6 +292,14 @@ status: INITIALIZED
 
 [Any inferred context about the fix]
 
+## Out of Scope
+
+[1-3 bullets: adjacent things this fix deliberately does NOT touch — e.g. other
+call sites of the same bug pattern, related cleanup, a broader refactor the
+description gestures at. Infer from the task description; if genuinely nothing
+is adjacent enough to call out, write "N/A — narrowly scoped fix, no adjacent
+work to exclude."]
+
 ---
 
 ## Execution State
