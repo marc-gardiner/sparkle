@@ -17,7 +17,7 @@ brainstorming skill for the Sparkle.
 - **Be flexible** — go back and re-clarify when something stops making sense.
 - **No complexity talk.** Never ask the user to pick a level or mention L1–L4.
   Scope is discovered through the conversation, not selected.
-- **Ground every question and approach in loaded memory-bank knowledge**
+- **Ground every question and approach in loaded project knowledge**
   (personas, Guiding Principles, tech stack, learned rules, existing roadmap).
   This is what makes the dialogue informed rather than generic.
 
