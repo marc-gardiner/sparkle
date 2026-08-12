@@ -173,7 +173,14 @@ REVIEW: mutating change — learning consolidation modified/retired existing _le
 
 **GitHub (gh):**
 ```bash
-PR_TITLE="[sparkle:feature] <slug>: [task description from tasks/<slug>.md]"
+# The task description is free text and must never be interpolated into a
+# double-quoted assignment (backticks/$() in it would execute during the
+# assignment). Route it through the same quoted heredoc the body uses below —
+# command substitution captures heredoc output literally, no re-evaluation.
+PR_TITLE=$(cat <<'EOF'
+[sparkle:feature] <slug>: [task description from tasks/<slug>.md]
+EOF
+)
 
 # Provision the label before attaching — gh silently drops --label for a
 # non-existent label (see context/pr-conventions.md § Label provisioning).
@@ -199,7 +206,12 @@ gh label create "sparkle:learning-consolidation" --color 5319e7 --description "S
 
 **GitLab (glab):**
 ```bash
-MR_TITLE="[sparkle:feature] <slug>: [task description from tasks/<slug>.md]"
+# Same shell-injection guard as the GitHub block above: route through a
+# quoted heredoc rather than a double-quoted assignment.
+MR_TITLE=$(cat <<'EOF'
+[sparkle:feature] <slug>: [task description from tasks/<slug>.md]
+EOF
+)
 
 glab mr create \
   --target-branch "${TARGET_BRANCH}" \
@@ -213,7 +225,12 @@ EOF
 
 **Bitbucket (bb):**
 ```bash
-PR_TITLE="[sparkle:feature] <slug>: [task description from tasks/<slug>.md]"
+# Same shell-injection guard as the GitHub block above: route through a
+# quoted heredoc rather than a double-quoted assignment.
+PR_TITLE=$(cat <<'EOF'
+[sparkle:feature] <slug>: [task description from tasks/<slug>.md]
+EOF
+)
 
 bb pr create \
   --title "${PR_TITLE}" \
