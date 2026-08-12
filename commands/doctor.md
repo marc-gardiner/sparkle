@@ -109,7 +109,7 @@ Run every check; never stop at the first failure. Collect results, then render t
 
 ### C8: memory-bank structure / naming drift
 
-Detects files that have drifted from the canonical layout (`${CLAUDE_PLUGIN_ROOT}/context/memory-bank-manifest.md`) — case/name collisions like `product.md` vs `productbrief.md`, mis-cased or misplaced files, merged-away names, and missing required files. **Report-only** (like every other check); the fix is `/sparkle:doctor --normalize`.
+Detects files that have drifted from the canonical layout (`${CLAUDE_PLUGIN_ROOT}/context/memory-bank-manifest.md`) — case/name collisions like `product.md` vs `Product.md`, mis-cased or misplaced files, and missing required files. **Report-only** (like every other check); the fix is `/sparkle:doctor --normalize`.
 
 - Enumerate tracked memory-bank paths with **git, not a working-tree glob** (git is case-sensitive; a case-insensitive filesystem can hide one side of a collision):
   ```bash
@@ -118,8 +118,7 @@ Detects files that have drifted from the canonical layout (`${CLAUDE_PLUGIN_ROOT
   Also list working-tree entries (`git status --porcelain -- memory-bank/` + a plain listing) so untracked drift is caught too.
 - Classify every basename against the manifest using its **Drift Classification Rule** (case-fold based, general — never hard-code individual filenames). Severities:
   - **COLLISION** (two paths case-fold to the same canonical name, both content-bearing) → **RED**, fix: `/sparkle:doctor --normalize` (keeps canonical, archives the variant for manual merge).
-  - **VARIANT** (single mis-cased file, e.g. `productbrief.md` → `product.md`) or **MISPLACED** → **YELLOW**, fix: `/sparkle:doctor --normalize`.
-  - **MERGED** (a merged-away name like `projectbrief.md` present) → **YELLOW**, fix: `/sparkle:doctor --normalize` (merges content into its new home, then removes the old file).
+  - **VARIANT** (single mis-cased file, e.g. `Product.md` → `product.md`) or **MISPLACED** → **YELLOW**, fix: `/sparkle:doctor --normalize`.
   - **MISSING** required canonical file/dir → **YELLOW**, fix: `Run /sparkle:init (or restore <file>)`.
   - **STRAY** (unknown file) → **ℹ INFO**, advisory only — never flagged for deletion.
 - No drift → GREEN.
@@ -191,7 +190,7 @@ SPARKLE DOCTOR
   C5 orphan branches/worktrees ....... GREEN
   C6 metadata branch current ......... ℹ INFO  (no PR CLI)
   C7 no uncommitted memory-bank edits  GREEN
-  C8 structure/naming drift .......... RED     product.md + productbrief.md collide — run /sparkle:doctor --normalize
+  C8 structure/naming drift .......... RED     product.md + Product.md collide — run /sparkle:doctor --normalize
   C9 sparkle PR labels defined ........ YELLOW  3 of 5 sparkle:* labels missing — run /sparkle:doctor --normalize
   C10 dedicated-lane integrity ....... ℹ INFO  (not in dedicated-lane mode)
   C11 sync automation present ........ ℹ INFO  (not in dedicated-lane mode)
@@ -199,7 +198,7 @@ SPARKLE DOCTOR
 DOCTOR: 3 green, 2 yellow, 1 red
 ```
 
-Every YELLOW/RED line carries its one-line fix. End with the summary line `DOCTOR: <N> green, <M> yellow, <K> red`. When C8 finds drift, list each affected file under it with its classification (COLLISION/VARIANT/MISPLACED/MERGED/MISSING). For a MERGED file that splits across several targets, name each target.
+Every YELLOW/RED line carries its one-line fix. End with the summary line `DOCTOR: <N> green, <M> yellow, <K> red`. When C8 finds drift, list each affected file under it with its classification (COLLISION/VARIANT/MISPLACED/MISSING).
 
 ---
 
@@ -214,12 +213,9 @@ Reconciles drift back to the canonical state: **C8** structure/naming drift, the
 
 1. Run C8 detection to build the drift list (using `git ls-files` for case-accuracy).
 2. **Preview** every planned change and require confirmation before writing (treat as a dry-run when `--dry-run` is passed — print and stop):
-   - **VARIANT / MISPLACED** → `git mv <actual> <canonical>` (rename to canonical casing / correct directory). On a case-insensitive filesystem, rename via a temp name (`git mv productbrief.md _tmp && git mv _tmp product.md`) so the case-only change takes.
+   - **VARIANT / MISPLACED** → `git mv <actual> <canonical>` (rename to canonical casing / correct directory). On a case-insensitive filesystem, rename via a temp name (`git mv Product.md _tmp && git mv _tmp product.md`) so the case-only change takes.
    - **COLLISION, only one side content-bearing** → keep the content-bearing file under the canonical name; delete the empty one.
    - **COLLISION, both content-bearing** → keep the canonical-cased file; move the variant to `memory-bank/.archive-drift/<name>.<n>` (committed, not deleted) and flag it **RED** in the summary as needing a manual merge. Never auto-merge prose.
-   - **MERGED** (e.g. `projectbrief.md`) → append its content into the new home under the manifest's heading (e.g. `product.md` § `## Project Foundation (merged from projectbrief.md)`), then `git rm` the old file. Never discard content.
-     - A merged-away file with **several rows** in the manifest table is split section-by-section: match each `##`/`###` heading in the old file against the rows' `Sections` lists (heading text only, ignoring level, so a name that appeared at two levels in the old file collapses into one), append each matched block under its row's heading in that row's target file, and send **everything unmatched to the row marked `remainder`**. Nothing is dropped, and an unrecognized hand-added heading lands somewhere a human will find it.
-     - When the old file is one of several merging into the same target, append in manifest-row order so the result is stable across runs.
    - **MISSING** → report only (normalize never fabricates content); point to `/sparkle:init`.
    - **STRAY** → never touched; reported with its C8 guidance.
 3. **Provision the C9 label set** (idempotent; runs directly, not via the admin PR — labels are repo-side, not files). Skip silently if no PR CLI. Using the `ensure_label` helper from `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § Label provisioning, ensure all five `sparkle:*` labels exist:

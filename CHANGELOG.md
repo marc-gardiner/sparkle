@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.3.1] - 2026-08-12
+
+### Removed
+
+- **The `MERGED` drift classification and the manifest's Merged-Away Names
+  table** (`projectbrief.md`/`projectBrief.md`/`productBrief.md` →
+  `product.md`, `projectConfig.md` → `sparkle-config.md`, `systemPatterns.md`
+  and `techContext.md` split across `standards.md`/`architecture.md`/
+  `technology.md`). This was `/sparkle:doctor --normalize`'s migration path
+  from the 3.0.0 file rename, kept alive for existing installs to run
+  against. Sparkle has zero adopters outside this repo — there is no project
+  anywhere with those old filenames to migrate, so the classification, its
+  normalize handling, and the two "formerly `projectbrief.md`" footnotes in
+  `templates/product-template.md` were dead weight with no observable
+  behavior for any current or realistic near-term user. `VARIANT`/
+  `MISPLACED`/`COLLISION`/`MISSING`/`STRAY` are untouched — those catch
+  ordinary future mistakes (a mis-cased filename, a misplaced file)
+  regardless of history, not a one-time migration.
+
 ## [3.0.0] - 2026-08-11
 
 The memory bank's five root files are now named after what they hold. A developer
