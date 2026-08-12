@@ -112,7 +112,7 @@ Archives the ENTIRE task after all implementation phases and reflection are comp
 - `.sparkle/roadmap/<feat-slug>.md` (Core State) - Feature status (if linked) → Core State target
 - `.sparkle/agent-rules/_learned/*.md` (Core State) - Merged, retired, or promoted rules with enriched frontmatter (consolidation) → Core State target
 
-**Branch routing (R5)**: Work-Specific writes ride the active `feature/<slug>` branch (`task/<slug>` for Level 1) → feature PR to `pr_target`; Core State writes route to `metadata_branch` (via `chore/sparkle-admin` when `pr_target != metadata_branch`, else they ride the feature branch). Follow the auto-branching sequence and § Memory File Taxonomy in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`. **Never merge locally into a protected branch; no auto-merge under any condition.**
+**Branch routing (R5)**: Work-Specific writes ride the active `feature/<slug>` branch (`task/<slug>` for Level 1) → feature PR to `pr_target`; Core State writes route to `metadata_branch` (via `chore/sparkle-admin` when `pr_target != metadata_branch`, else they ride the feature branch). Follow the auto-branching sequence and § Memory File Taxonomy in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (invariant 5). No auto-merge under any condition.
 
 **Removed in v2** (spec §2): the v1 task registry, narrative progress log, and learning log/metrics files no longer exist — there is nothing to write to them. Git history (`git log -- .sparkle/agent-rules/_learned/`) is the learning audit trail; rule effectiveness lives in each rule file's frontmatter; the task registry is `git ls-tree <metadata_branch> .sparkle/tasks/`.
 
@@ -583,7 +583,7 @@ This file determines the archive strategy from `sparkle-config.md` (or asks the 
 - **Strategy A (`push-and-pr`)**: Pushes the feature branch to remote and **opens the PR to `pr_target` — or extends the already-open PR** (the push auto-updates it; refresh the PR body). Push + PR ONLY — does NOT merge anything locally.
 - **Strategy B (`local-merge`)**: Valid **only when the target branch is NOT in `protected_branches`** (solo projects). Merges the feature branch locally. Does NOT push or create a PR.
 
-**Protected-branch override (invariant 5)**: if `archive_strategy` is `push-and-pr` **or the target branch is in `protected_branches`**, push + PR is the ONLY path — **never merge locally into a protected branch, and never auto-merge the PR under any condition**.
+**Protected-branch override (invariant 5)**: if `archive_strategy` is `push-and-pr` **or the target branch is in `protected_branches`**, push + PR is the ONLY path — enforced by `hooks/protected-branch-guard.sh`. Never auto-merge the PR under any condition (a separate risk the hook does not cover — it only guards local commit/merge, not `gh pr merge`).
 
 **PR CLI missing/unauthed (`gh`)**: HALT before PR creation, leave the branch pushed, print the branch URL so the user can open the PR manually. **No silent direct-commit fallback.**
 

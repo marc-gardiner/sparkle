@@ -254,7 +254,7 @@ equivalent of a `/sparkle:creative` output).
      #   commit .sparkle/roadmap/ and push/extend the admin PR
      ```
    **Do NOT open a feature PR** — the Work-Specific work rides the feature branch; `/sparkle:archive`
-   opens (or extends) the PR to `pr_target`. Never commit to a protected branch.
+   opens (or extends) the PR to `pr_target` (invariant 5).
 3. **Final display:**
    ```
    BRAINSTORM COMPLETE

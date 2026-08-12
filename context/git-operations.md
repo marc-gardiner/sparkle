@@ -611,8 +611,7 @@ git worktree remove --force path
 
 ### ARCHIVE Phase
 - Push feature branch to remote
-- Create PR targeting `pr_target` (per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`)
-- **Never merge locally into a protected branch** — merges to `protected_branches` happen only through the PR, reviewed by a human (local `git merge` applies only to non-protected targets)
+- Create PR targeting `pr_target` (per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, invariant 5)
 - Worktree and branch are cleaned up at the first discovery after the PR merges
 
 **Result:** Clean, automated git workflow with human oversight at merge points.
