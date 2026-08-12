@@ -7,7 +7,7 @@ Sparkle never commits to a **protected** branch (invariant 5 — see `docs/paral
   - **Classic mode** (`metadata_branch ∈ protected_branches`): the write happens on a routed branch and reaches `metadata_branch` via PR. This is the model the Routing Table and Auto-Branching Sequence below describe.
   - **Dedicated-lane mode** (`metadata_branch = sparkle-metadata`, unprotected): bookkeeping pushes **directly** to the unprotected `sparkle-metadata`; CI auto-syncs it to the protected `pr_target` (see `## Dedicated-lane mode` below). Invariant 5 still holds — `sparkle-metadata` is not protected, and the CI sync (not sparkle) lands the memory-bank-only delta on `pr_target`.
 
-`metadata_branch`, `protected_branches`, and `pr_target` come from `memory-bank/projectConfig.md`.
+`metadata_branch`, `protected_branches`, and `pr_target` come from `memory-bank/sparkle-config.md`.
 
 ---
 
@@ -17,7 +17,7 @@ Every memory-bank path falls into **exactly one** bucket. This is the authoritat
 
 | Bucket | Files | Base ref / lives on → flows to | Why |
 |---|---|---|---|
-| **Core State** (global, cross-task truth) | `projectConfig.md`, `productBrief.md`, `systemPatterns.md`, `techContext.md`, `roadmap/**`, `agent-rules/**` (incl. `_learned/**`), `agent-rules-index.md`, `archive/**`, `c4/**`, `ux-patterns.md`, `uat-config.md` | base `origin/<metadata_branch>` → `metadata_branch` via `chore/sparkle-admin` (or `chore/sparkle-init` / `chore/sparkle-upgrade-*`) | True regardless of any one task; the shared baseline every command reads via `git show <metadata_branch>:…` |
+| **Core State** (global, cross-task truth) | `sparkle-config.md`, `product.md`, `standards.md`, `architecture.md`, `technology.md`, `roadmap/**`, `agent-rules/**` (incl. `_learned/**`), `agent-rules-index.md`, `archive/**`, `c4/**`, `ux-patterns.md`, `uat-config.md` | base `origin/<metadata_branch>` → `metadata_branch` via `chore/sparkle-admin` (or `chore/sparkle-init` / `chore/sparkle-upgrade-*`) | True regardless of any one task; the shared baseline every command reads via `git show <metadata_branch>:…` |
 | **Work-Specific** (one task's artifacts) | `tasks/<slug>.md`, `creative/<slug>-*.md`, `reflection/<slug>-*.md` | base `origin/<pr_target>` → `pr_target` riding `feature/<slug>` (`task/<slug>` for Level 1) with the code diff | Only meaningful for this task; belongs with the code diff it describes, reviewed in the same PR |
 
 **Collapse rule (single-branch projects):** when `pr_target == metadata_branch` (the `/sparkle:init` default — no separate `dev`), both buckets resolve to the same branch and target. Every split below collapses to today's single-PR behavior with **zero** regression. The split only materializes when a project promotes through a distinct `pr_target` (e.g. `dev`).
@@ -90,13 +90,13 @@ PR title/body/label conventions: `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.m
 
 ## Team Roster (self-populating)
 
-`memory-bank/projectConfig.md` carries a `team:` map (git email → friendly first name) used for owner attribution and all human-facing displays (see `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` § Owner Attribution). Rather than collecting every member up front at init, the roster is **crowd-sourced** — each contributor self-registers on their first write, and the entry rides along on whatever branch the command is already pushing.
+`memory-bank/sparkle-config.md` carries a `team:` map (git email → friendly first name) used for owner attribution and all human-facing displays (see `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` § Owner Attribution). Rather than collecting every member up front at init, the roster is **crowd-sourced** — each contributor self-registers on their first write, and the entry rides along on whatever branch the command is already pushing.
 
-Step 5 of the auto-branching sequence (and the chore-branch flow below), run **before commit** on v2 projects where `projectConfig.md` exists:
+Step 5 of the auto-branching sequence (and the chore-branch flow below), run **before commit** on v2 projects where `sparkle-config.md` exists:
 
 ```
 1. id_email=$(git config user.email)   # stable key; skip silently if unset
-2. Read the `team:` map from projectConfig.md on the CURRENT branch
+2. Read the `team:` map from sparkle-config.md on the CURRENT branch
    (the branch this command is writing to — picks up an entry you already
    added earlier on this branch).
 3. If `team:` already has a key matching id_email → done, write nothing.

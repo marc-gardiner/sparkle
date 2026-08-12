@@ -20,16 +20,21 @@ Per `${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md`:
   missed. This is the single authoritative full run — do NOT re-run the full
   suite per batch (P0-1: stop running the suite twice).
 
+**Take the command from `memory-bank/standards.md` § Test Execution Strategy when it
+records one** — that section is the project's own answer and beats inference. Only when
+it is absent or still at its placeholder, discover the command from `package.json` /
+`pyproject.toml` / `Makefile` and the patterns below.
+
 ```bash
-# Run the FULL suite once at the phase boundary using the project's test command:
+# Fallback patterns when standards.md records no test command:
 npm run test           # Node.js
 pytest                 # Python
 go test ./...          # Go
 cargo test             # Rust
-
-# Run integration tests if they exist for this phase
-# Check project documentation for integration test commands
 ```
+
+Integration tests and their prerequisites (services up, database seeded, env vars) are
+recorded in the same section; run them per what it says rather than assuming.
 
 **If test regressions found:**
 1. Identify which batch's fix caused the regression
@@ -50,7 +55,9 @@ return you consume directly — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-disp
 
 Code must compile/build successfully. This catches issues that tests may not.
 
-**Discover build commands by checking:**
+**Take the command from `memory-bank/technology.md` § Development Commands § Building
+when it records one.** Only when that subsection is absent or still at its placeholder,
+discover it by checking:
 - `package.json` scripts (look for "build", "compile", "tsc")
 - `pyproject.toml` / `setup.py` (look for build commands)
 - `Makefile` or `taskfile` (look for build targets)
@@ -81,7 +88,9 @@ Code must compile/build successfully. This catches issues that tests may not.
 
 Code must pass linting. This catches style issues, potential bugs, and maintainability problems.
 
-**Discover lint commands by checking:**
+**Take the command from `memory-bank/technology.md` § Development Commands § Linting
+(and § Type Checking) when it records one.** Only when those subsections are absent or
+still at their placeholders, discover them by checking:
 - `package.json` scripts (look for "lint", "eslint", "prettier")
 - `pyproject.toml` / `setup.cfg` (look for ruff, black, flake8, mypy)
 - `Makefile` or `taskfile` (look for lint targets)

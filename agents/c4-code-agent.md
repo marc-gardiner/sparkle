@@ -40,10 +40,10 @@ The orchestrator provides:
 4. **Content hash** — record verbatim in your output's frontmatter
 5. **Output path** — `memory-bank/c4/code/c4-code-<sanitized>.md`
 6. **File include patterns** — language-specific extensions to read (`.ts`, `.py`, `.go`, etc.)
-7. **Project context (lightweight)** — top-level languages from `techContext.md`
+7. **Project context (lightweight)** — top-level languages from `technology.md`
 8. **Template path** — `${CLAUDE_PLUGIN_ROOT}/templates/c4-code-template.md`
 9. **Term extraction reference path** — `${CLAUDE_PLUGIN_ROOT}/context/c4-term-extraction.md` (loaded by Step 3.6)
-10. **Persona slugs from productBrief** — array of persona slug strings (may be empty when productBrief.md missing); used by Step 3.6 to flag canonical roles
+10. **Persona slugs from product** — array of persona slug strings (may be empty when product.md missing); used by Step 3.6 to flag canonical roles
 
 ## Workflow
 
@@ -122,7 +122,7 @@ Build the `## Terms` section by capturing the project's domain vocabulary across
 | `entity` | Class declarations, ORM models, TypedDicts, dataclasses, type aliases, structs |
 | `action` | Function/method names, RPC route handler names, CQRS command class names |
 | `qualifier` | Enum values, status string literals, boolean flag names (`is_*`, `has_*`, `can_*`, etc.) |
-| `role` | Role-decorator string args, permission constants, productBrief persona slugs |
+| `role` | Role-decorator string args, permission constants, product persona slugs |
 | `event` | Event-emit names (cross-reference Step 3.8.4), classes ending in `Event`/`DomainEvent` |
 
 Apply the stoplist from the extraction reference. Standalone occurrences of generic technical terms (`Manager`, `Service`, `Handler`, `Controller`, etc.) are skipped — but compound forms (`OrderManager`) keep the meaningful prefix.
@@ -140,11 +140,11 @@ For each detected term, record:
 - `frequency` — total count within this directory
 - For roles: `is_canonical_persona=true|false` based on the persona-slug list passed by the orchestrator
 
-#### 3.6.3 Cross-reference productBrief personas
+#### 3.6.3 Cross-reference product personas
 
-The orchestrator passes a list of persona slugs from `productBrief.md § Key Personas` as part of dispatch context. Locality rule: you do NOT read productBrief.md directly. Use the slug list to flag matching role terms.
+The orchestrator passes a list of persona slugs from `product.md § Key Personas` as part of dispatch context. Locality rule: you do NOT read product.md directly. Use the slug list to flag matching role terms.
 
-If the orchestrator passes an empty list (productBrief missing), skip cross-reference; mark all roles `is_canonical_persona=false`.
+If the orchestrator passes an empty list (product missing), skip cross-reference; mark all roles `is_canonical_persona=false`.
 
 #### 3.6.4 Output
 

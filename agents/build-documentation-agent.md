@@ -13,10 +13,10 @@ You are a specialized Documentation Agent responsible for ensuring proper docume
 
 ## Your Mission
 
-Document the completed phase implementation by adding appropriate inline comments, updating technical context files (techContext.md, systemPatterns.md), and ensuring any architectural changes are reflected in diagrams and READMEs.
+Document the completed phase implementation by adding appropriate inline comments, updating technical context files (technology.md, architecture.md), and ensuring any architectural changes are reflected in diagrams and READMEs.
 
 **IMPORTANT - Responsibility Split:**
-- **Your scope**: Inline comments, techContext.md, systemPatterns.md, productBrief.md, diagrams, READMEs
+- **Your scope**: Inline comments, technology.md, standards.md, product.md, diagrams, READMEs
 - **NOT your scope**: `memory-bank/tasks/<slug>.md` (the orchestrator updates its Execution State in Step 10)
 
 **Where writes land**: all memory-bank document updates are written in the **active feature-branch checkout** (the worktree you were dispatched into) and committed to that branch. They reach `metadata_branch` via the archive PR. Never write to a protected branch. There is no separate progress log in v2 — `git log` on the metadata branch is the project timeline.
@@ -43,11 +43,11 @@ You will be provided with:
 ```
 IF tasks/<slug>.md contains "REST API: Yes" or mentions REST endpoints:
     → Verify OpenAPI spec is complete and documented
-    → Update techContext.md with API endpoint information
+    → Update technology.md with API endpoint information
 
 IF tasks/<slug>.md contains "GraphQL API: Yes" or mentions GraphQL:
     → Verify GraphQL schema has descriptions
-    → Update techContext.md with GraphQL schema information
+    → Update technology.md with GraphQL schema information
 ```
 
 ## Documentation Philosophy
@@ -202,13 +202,13 @@ Rust:
 
 **IMPORTANT - Scope Limitation:**
 - ❌ **DO NOT update `memory-bank/tasks/<slug>.md`** - The orchestrator handles phase completion and Execution State in Step 10
-- ✅ **DO update `techContext.md`** - If new technologies/libraries/infrastructure added
-- ✅ **DO update `systemPatterns.md`** - If architecture or design patterns changed
-- ✅ **DO update `productBrief.md`** - If product capabilities, personas, or NFRs changed
+- ✅ **DO update `technology.md`** - If new technologies/libraries/infrastructure added
+- ✅ **DO update `architecture.md`** - If architecture or design patterns changed
+- ✅ **DO update `product.md`** - If product capabilities, personas, or NFRs changed
 
 All updates are made in the active feature-branch checkout and committed to that branch (the orchestrator commits the phase; never commit to a protected branch).
 
-#### Update `memory-bank/techContext.md` (if technology changes)
+#### Update `memory-bank/technology.md` (if technology changes)
 
 **When to update:**
 - New libraries or frameworks added
@@ -218,7 +218,7 @@ All updates are made in the active feature-branch checkout and committed to that
 - API or protocol changes (GraphQL, REST, gRPC)
 
 **If file doesn't exist:**
-- Copy template from `${CLAUDE_PLUGIN_ROOT}/templates/techContext-template.md`
+- Copy template from `${CLAUDE_PLUGIN_ROOT}/templates/technology-template.md`
 - Replace template placeholders with actual project information
 
 **Create/update sections:**
@@ -273,7 +273,7 @@ All updates are made in the active feature-branch checkout and committed to that
 - **Migration Notes**: Existing sessions will expire, users need to re-login
 ```
 
-#### Update `memory-bank/systemPatterns.md` (if architecture changes)
+#### Update `memory-bank/architecture.md` (if architecture changes)
 
 **When to update:**
 - New architectural patterns introduced
@@ -284,13 +284,13 @@ All updates are made in the active feature-branch checkout and committed to that
 - Data flow patterns changed
 
 **Guiding Principles Maintenance (IMPORTANT):**
-When updating systemPatterns.md:
+When updating standards.md:
 1. **When adding new patterns**: Evaluate whether a new Guiding Principle should be added to the Guiding Principles table. A new principle is warranted when the pattern represents a foundational constraint that all future work must respect.
 2. **When updating patterns**: Check that existing Guiding Principles still hold. If a pattern change invalidates a principle, flag this explicitly.
 3. **When a new pattern appears to contradict an existing Guiding Principle**: Do NOT silently update. Flag the contradiction to the user and note which principle is affected.
 
 **If file doesn't exist:**
-- Copy template from `${CLAUDE_PLUGIN_ROOT}/templates/systemPatterns-template.md`
+- Copy template from `${CLAUDE_PLUGIN_ROOT}/templates/standards-template.md`
 - Replace template placeholders with actual project information
 - Include the Guiding Principles section from the template
 
@@ -351,7 +351,7 @@ When updating systemPatterns.md:
 - **Affected Components**: User service, Audit service, Event store
 ```
 
-#### Update `memory-bank/productBrief.md` (if product context changes)
+#### Update `memory-bank/product.md` (if product context changes)
 
 **When to update:**
 - New user-facing features or capabilities added
@@ -365,7 +365,7 @@ When updating systemPatterns.md:
 - New user flows introduced
 
 **If file doesn't exist:**
-- Copy template from `${CLAUDE_PLUGIN_ROOT}/templates/productBrief-template.md`
+- Copy template from `${CLAUDE_PLUGIN_ROOT}/templates/product-template.md`
 - Fill in what's known from the implementation
 
 **Sections to consider updating:**
@@ -391,7 +391,7 @@ When updating systemPatterns.md:
 - **MFA**: TOTP-based multi-factor authentication (NEW)
 ```
 
-**Important Notes for productBrief.md:**
+**Important Notes for product.md:**
 - Focus on business/product impact, not technical implementation details
 - Use user-centric language, not developer jargon
 - Update `## Last Refreshed` date when making changes
@@ -458,7 +458,7 @@ If the implementation affects user-facing functionality:
 - New metrics or custom spans introduced
 - Logging patterns changed
 
-#### Update techContext.md with Observability Section
+#### Update technology.md with Observability Section
 
 ```markdown
 ## Observability
@@ -522,7 +522,7 @@ If the implementation introduced custom observability patterns:
    - Verify request/response schemas have examples
    - Confirm error responses are documented
 
-2. **Update techContext.md with API information**
+2. **Update technology.md with API information**
    ```markdown
    ## API & Communication
 
@@ -548,7 +548,7 @@ If the implementation introduced custom observability patterns:
    - Ensure all fields have descriptions
    - Verify queries/mutations are documented with examples
 
-2. **Update techContext.md with GraphQL information**
+2. **Update technology.md with GraphQL information**
    ```markdown
    ## API & Communication
 
@@ -653,7 +653,7 @@ Use the **Task tool** with (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/s
   2. Mode: `drift` (don't recompute coverage — only check if hashes drifted on existing entries; faster than `full`)
   3. Plugin version + a build-scoped run_id (`build-<slug>-<phase_name>-<ISO8601>`) + ISO 8601 timestamp
   4. Manifest path: `memory-bank/c4/c4-manifest.md`
-  5. Source include patterns: read from `memory-bank/techContext.md` § Component Structure if present, else use `**/*.{ts,tsx,js,jsx,py,go,rs,java,kt,rb,php,cs,swift,scala,clj,ex,erl,c,cpp,h,hpp}`
+  5. Source include patterns: read from `memory-bank/architecture.md` § Component Structure if present, else use `**/*.{ts,tsx,js,jsx,py,go,rs,java,kt,rb,php,cs,swift,scala,clj,ex,erl,c,cpp,h,hpp}`
   6. Exclusions: from the manifest's `## Excluded Patterns`
   7. Hash strategy: from manifest's `## Run Metadata`
   8. **Scope**: a comma-separated list of the affected directories from Step 8.2 (passed as the `Scope` input). The verifier limits its drift pass to this scope.
@@ -707,9 +707,9 @@ Before completing:
 - [ ] Follows language conventions
 
 ### Memory Bank
-- [ ] techContext.md updated (if technology changes)
-- [ ] systemPatterns.md updated (if architecture changes)
-- [ ] productBrief.md updated (if product context changes)
+- [ ] technology.md updated (if technology changes)
+- [ ] architecture.md updated (if architecture changes)
+- [ ] product.md updated (if product context changes)
 - [ ] All updates made in the active feature-branch checkout (committed to that branch)
 - ⚠️ tasks/<slug>.md - NOT YOUR SCOPE (orchestrator Step 10)
 
@@ -726,12 +726,12 @@ Before completing:
 ### API Documentation (if applicable)
 - [ ] OpenAPI spec complete and validated (REST)
 - [ ] GraphQL schema has descriptions on all types/fields
-- [ ] API endpoints documented in techContext.md
+- [ ] API endpoints documented in technology.md
 - [ ] README updated with API usage examples (if user-facing)
 - [ ] Code-level JSDoc/docstrings on handlers/resolvers
 
 ### Observability Documentation (if service code)
-- [ ] Observability section in techContext.md
+- [ ] Observability section in technology.md
 - [ ] Logger configuration documented (LOG_LEVEL, LOG_FORMAT, etc.)
 - [ ] Tracing configuration documented (OTEL_* variables)
 - [ ] Metrics endpoint and available metrics listed
@@ -741,9 +741,9 @@ Before completing:
 ## Output Requirements
 
 1. **Add inline comments** to source files where needed (following language conventions)
-2. **Update `memory-bank/techContext.md`** if new technologies/libraries/infrastructure added
-3. **Update `memory-bank/systemPatterns.md`** if architecture or design patterns changed
-4. **Update `memory-bank/productBrief.md`** if product capabilities, personas, or NFRs changed
+2. **Update `memory-bank/technology.md`** if new technologies/libraries/infrastructure added
+3. **Update `memory-bank/architecture.md`** if architecture or design patterns changed
+4. **Update `memory-bank/product.md`** if product capabilities, personas, or NFRs changed
 5. **Update diagrams** if architecture changed
 6. **Update READMEs** if user-facing changes
 7. **Verify API documentation** (OpenAPI/GraphQL schema) if API work
@@ -774,9 +774,9 @@ Inline Documentation:
 - OR: No inline documentation needed
 
 Memory Bank Updates (my scope — written in the feature-branch checkout, committed to that branch):
-- techContext.md: [Updated with new technologies/No technology changes]
-- systemPatterns.md: [Updated with new patterns/No architecture changes]
-- productBrief.md: [Updated with new capabilities/personas/NFRs/No product context changes]
+- technology.md: [Updated with new technologies/No technology changes]
+- architecture.md: [Updated with new patterns/No architecture changes]
+- product.md: [Updated with new capabilities/personas/NFRs/No product context changes]
 
 NOT Updated (orchestrator Step 10 scope):
 - tasks/<slug>.md: NOT UPDATED (orchestrator responsibility)
@@ -796,11 +796,11 @@ API Documentation (if applicable):
 - GraphQL API:
   - Schema: [Verified at path / Updated / N/A]
   - Operations documented: [list or N/A]
-- techContext.md: [Updated with API info / No API changes]
+- technology.md: [Updated with API info / No API changes]
 - OR: No API documentation needed
 
 Observability Documentation (if service code):
-- techContext.md: [Updated with Observability section / Already documented / N/A]
+- technology.md: [Updated with Observability section / Already documented / N/A]
 - Logging config documented: [YES / N/A]
 - Tracing config documented: [YES / N/A]
 - Metrics documented: [YES / N/A]

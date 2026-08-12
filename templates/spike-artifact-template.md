@@ -18,7 +18,7 @@ status: <draft|approved>
   Canonical spike output for /sparkle:spike. The YAML preamble above is the provenance header (AC-VERIFY-5):
   the first lines carry work_slug/artifact_slug/run_date/model/angles_activated/mcp_servers_available/
   fallback_used so a future /sparkle:plan can confirm the spike is current. Do NOT auto-write to
-  systemPatterns.md — use Pattern Candidates + the promotion gate. The 14 `##` sections below appear in
+  standards.md — use Pattern Candidates + the promotion gate. The 14 `##` sections below appear in
   the AC-VERIFY-1 order; `## Findings by Angle` is an additional evidence section (AC-INTEGRATION-1).
 -->
 
@@ -122,7 +122,7 @@ status: <draft|approved>
 3. <action — e.g., proceed to /sparkle:plan, or re-spike a narrowed question>
 
 ## Pattern Candidates
-<!-- Reusable ideas surfaced by this spike. NOT promoted to systemPatterns.md automatically — see the
+<!-- Reusable ideas surfaced by this spike. NOT promoted to standards.md automatically — see the
      Decision Durability Contract. Leave present; use "None identified" if empty. -->
 
 | PC-ID | Pattern | Evidence | Scope | Confidence | Promotion Condition |

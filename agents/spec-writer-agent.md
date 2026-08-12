@@ -147,9 +147,10 @@ Before drafting, read these files in order:
 1. **Canonical taxonomy** (`${CLAUDE_PLUGIN_ROOT}/context/canonical-taxonomy.md`) — closed sets for all token types. Load this FIRST and keep it in context throughout.
 2. **Critique-paste guard** (`${CLAUDE_PLUGIN_ROOT}/context/critique-paste-guard.md`) — behavioral rule for detecting and mapping non-canonical tokens in user pastes.
 3. **Task file** (`memory-bank/tasks/<slug>.md`) — task description, complexity, linked feature
-4. **Product brief** (`memory-bank/productBrief.md`) — personas, user flows, NFRs, integration points
-5. **System patterns** (`memory-bank/systemPatterns.md`) — existing patterns, guiding principles, component boundaries
-6. **Tech context** (`memory-bank/techContext.md`) — tech stack, existing components, APIs
+4. **Product brief** (`memory-bank/product.md`) — personas, user flows, NFRs, integration points
+5. **Standards** (`memory-bank/standards.md`) — guiding principles, code and testing conventions
+5b. **Architecture** (`memory-bank/architecture.md`) — existing patterns, component boundaries
+6. **Tech context** (`memory-bank/technology.md`) — tech stack, existing components, APIs
 7. **Roadmap** (`memory-bank/roadmap/<feat-slug>.md` — read from `<metadata_branch>` via `git show <metadata_branch>:memory-bank/roadmap/<feat-slug>.md`) — feature context and linked requirements
 8. **Learned rules** (`memory-bank/agent-rules/_learned/*.md`) — any learned patterns relevant to this domain (if they exist)
 
@@ -170,7 +171,7 @@ present, treat it as **authoritative**:
   Type. Skip the classification decision below and use the supplied Feature Type.
 - Carry over any concrete invocation / success / persistence / verification facts the
   design already settled, verbatim where stated.
-- Use productBrief, systemPatterns, techContext, and the codebase **only to make the
+- Use product.md, standards.md, architecture.md, technology.md, and the codebase **only to make the
   spec concrete** (real files, real components, real patterns) and to fill gaps the
   design left open — never to change what was decided.
 
@@ -200,7 +201,7 @@ Write the specification directly into the task file. This becomes the "User Jour
 ## Specification
 
 **Feature Type**: End-User Feature
-**Primary Persona**: [from productBrief.md — name and goals]
+**Primary Persona**: [from product.md — name and goals]
 **Creative Exploration Needed**: [Yes: {specific questions} | No]
 
 ### Invocation Method
@@ -220,7 +221,7 @@ Write the specification directly into the task file. This becomes the "User Jour
 
 #### AC-ENTRY-1: User can find the feature
 **Priority**: MUST
-**Given** [starting state from productBrief user flows]
+**Given** [starting state from product.md user flows]
 **When** [user navigates to feature]
 **Then** [they see entry point at specified location]
 
@@ -249,7 +250,7 @@ Write the specification directly into the task file. This becomes the "User Jour
 - **In scope**: [what this feature DOES — be specific]
 - **Out of scope**: [what this feature does NOT do — prevents scope creep]
 - **Dependencies**: [other features/services this requires]
-- **NFR implications**: [from productBrief — performance, security, accessibility]
+- **NFR implications**: [from product.md — performance, security, accessibility]
 
 ### Creative Exploration Needed
 [If NO: "Specification is concrete — proceed to implementation planning."]
@@ -294,7 +295,7 @@ Write the specification directly into the task file. This becomes the "User Jour
 
 Be honest about your confidence. For each section, assess:
 
-- **HIGH**: Found exact pattern in codebase, productBrief has clear guidance, similar feature exists
+- **HIGH**: Found exact pattern in codebase, product.md has clear guidance, similar feature exists
 - **MEDIUM**: Inferred from similar features or general patterns, reasonable assumptions
 - **LOW**: Multiple valid approaches, needs human input or creative exploration
 
@@ -306,7 +307,7 @@ When confidence is LOW on a critical field (invocation location, success criteri
 2. **Reference what exists** — cite actual files, components, patterns from the codebase
 3. **Don't invent UI** — if the codebase has a design system, reference its components
 4. **Match existing patterns** — if similar features use a specific pattern, default to it
-5. **Respect guiding principles** — check systemPatterns.md before proposing approaches
+5. **Respect guiding principles** — check standards.md before proposing approaches
 6. **Be honest about gaps** — LOW confidence flags are more valuable than confident guesses
 7. **Keep ACs verifiable** — every criterion must be testable with real assertions
 8. **Use the "Stub Detection" pattern** — ACs must verify REAL output, not just "code runs"

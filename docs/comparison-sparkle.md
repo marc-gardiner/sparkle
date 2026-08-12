@@ -39,7 +39,7 @@
 | **Commands** | 11 (lifecycle-focused) | 57 (domain-spanning) | 8 (spec pipeline) |
 | **Agents** | 15 (tightly orchestrated) | 25 (loosely coupled) | 0 (agent-agnostic scaffold) |
 | **Skills** | N/A (commands are the skills) | 108 (domain knowledge modules) | N/A (templates only) |
-| **Rules** | Via systemPatterns.md + agent-rules | 50+ language-specific rule files | Via constitution.md |
+| **Rules** | Via standards.md + agent-rules | 50+ language-specific rule files | Via constitution.md |
 | **Memory** | File-based Memory Bank (project-scoped) | Session persistence + dynamic prompt injection | Spec files + constitution |
 | **TDD** | Deep enforcement (mandatory RED-GREEN-REFACTOR) | TDD-first philosophy (enforced via agent + hooks) | Optional, template-suggested |
 | **Complexity Routing** | Explicit 4-level decision tree | Implicit inference via agent auto-activation | None (one-size-fits-all) |
@@ -320,11 +320,12 @@ memory-bank/
 ├── tasks.md              # Registry table (all tasks, statuses)
 ├── tasks/TASK-XXX.md     # Per-task single source of truth (plan + execution state)
 ├── progress.md           # Append-only implementation history
-├── projectConfig.md      # Plugin version, project configuration
+├── sparkle-config.md      # Plugin version, project configuration
 ├── projectbrief.md       # Project overview
-├── productBrief.md       # Personas, markets, NFRs, accessibility
-├── techContext.md         # Tech stack, dev commands
-├── systemPatterns.md     # Architecture patterns, guiding principles
+├── product.md       # Personas, markets, NFRs, accessibility
+├── standards.md      # Principles, code organization, testing, test execution
+├── architecture.md   # Component structure, architecture, patterns
+├── technology.md     # Tech stack, external services, dev commands
 ├── roadmap.md            # Version-based feature roadmap (FEAT-XXX)
 ├── creative/             # Design decision documents
 ├── reflection/           # Task quality assessments
@@ -336,7 +337,7 @@ memory-bank/
 - **Queryable**: Plain markdown, searchable by file/grep
 - **Auditable**: Complete history in progress.md (append-only)
 - **Structured**: Each document type has a defined schema (templates/)
-- **Versioned**: projectConfig.md tracks plugin version; `/sparkle-upgrade` handles migrations
+- **Versioned**: sparkle-config.md tracks plugin version; `/sparkle-upgrade` handles migrations
 - **Human-readable**: All memory is plain markdown, inspectable and editable
 
 **Single source of truth**: Each task has ONE canonical file (`tasks/TASK-XXX.md`) containing plan, implementation roadmap, execution state, and all tracking. Other files reference or summarize it.
@@ -360,7 +361,7 @@ ECC uses a **lighter, hook-driven memory approach**:
 - Pattern types: error resolution, user corrections, workarounds, debugging techniques, project-specific
 - Patterns become reusable skills for future sessions
 
-**No structured project knowledge base**: ECC does not create a persistent, structured project model (no equivalent of projectbrief.md, productBrief.md, systemPatterns.md, etc.)
+**No structured project knowledge base**: ECC does not create a persistent, structured project model (no equivalent of projectbrief.md, product.md, standards.md, etc.)
 
 #### SK: Spec Files as Memory
 
@@ -383,7 +384,7 @@ SK uses **spec artifacts as persistent memory**:
 | Self-improvement | Per-task reflection (Reflection Agent) | Auto-pattern extraction (continuous learning v2) | None |
 | Semantic search | None (file/grep only) | None (file-based patterns) | None |
 
-**Industry context**: The academic taxonomy of agent memory (arxiv:2512.13564) identifies three key functions: **factual** (what the agent knows about the world), **experiential** (what the agent has learned from actions), and **working** (active task state). Sparkle covers all three: factual (projectbrief, techContext, systemPatterns), experiential (reflection, archive), working (tasks/TASK-XXX.md execution state). ECC covers experiential (learned patterns) and partial working (session summaries) but lacks structured factual memory.
+**Industry context**: The academic taxonomy of agent memory (arxiv:2512.13564) identifies three key functions: **factual** (what the agent knows about the world), **experiential** (what the agent has learned from actions), and **working** (active task state). Sparkle covers all three: factual (projectbrief, technology, standards), experiential (reflection, archive), working (tasks/TASK-XXX.md execution state). ECC covers experiential (learned patterns) and partial working (session summaries) but lacks structured factual memory.
 
 **MemGPT** (arxiv:2310.08560) introduced virtual memory management for LLMs — treating context as RAM and external storage as disk, with agents autonomously paging data in/out. Neither Sparkle nor ECC implements this, but Sparkle's progressive context loading is a manual approximation. Both projects could benefit from semantic search/retrieval (vector embeddings) over their memory stores.
 
@@ -398,7 +399,7 @@ Sparkle's TDD enforcement is the most rigorous aspect of the system:
 **RED Phase (Step 3 — Test Writer Agent):**
 - Tests written BEFORE any implementation code
 - **MANDATORY**: E2E tests for ALL "MUST" acceptance criteria from user journey document
-- **MANDATORY**: Tests validating architectural constraints from systemPatterns.md
+- **MANDATORY**: Tests validating architectural constraints from standards.md
 - Tests categorized: unit, integration, E2E
 - Coverage: happy path, edge cases, error handling, integration points
 - Reports: test files created, test count, component coverage, acceptance criteria coverage
@@ -600,8 +601,8 @@ Sparkle embeds security into the build workflow:
 
 - **Code Reviewer agent**: Checks for XSS, SQL injection, command injection, and other OWASP Top 10 vulnerabilities
 - **Dependency audit**: Flags significant package upgrades and vulnerable versions
-- **systemPatterns.md**: Can encode security-related architectural constraints (e.g., "all user input must be sanitized through X")
-- **Test Writer**: Creates security-focused tests when systemPatterns.md contains security patterns
+- **standards.md**: Can encode security-related architectural constraints (e.g., "all user input must be sanitized through X")
+- **Test Writer**: Creates security-focused tests when standards.md contains security patterns
 
 **Scope**: Code-level security only. No agent-level security (prompt injection defense, sandboxing).
 
@@ -734,7 +735,7 @@ ECC has the most comprehensive in-repo documentation. SK benefits from GitHub in
 **Extension points:**
 - **Agent rules** (`memory-bank/agent-rules/`): Custom per-project rules that agents load
 - **Templates**: Modify memory bank document templates
-- **systemPatterns.md**: Encode project-specific architectural constraints
+- **standards.md**: Encode project-specific architectural constraints
 - **Hooks**: Session logging (hooks.json)
 
 **Adding new capabilities requires modifying the plugin source** (adding commands, agents, or context files).
@@ -786,7 +787,7 @@ Sparkle's learning mechanism is the **Reflection Agent** (`/sparkle-reflect`):
 
 **Output**: `memory-bank/reflection/reflection-TASK-XXX.md` — a comprehensive assessment stored in the memory bank.
 
-**Limitation**: Reflections are stored but not automatically fed back into future behavior. A human must read reflections and update systemPatterns.md or agent rules to close the feedback loop.
+**Limitation**: Reflections are stored but not automatically fed back into future behavior. A human must read reflections and update standards.md or agent rules to close the feedback loop.
 
 #### ECC: Automated Pattern Extraction
 
@@ -841,7 +842,7 @@ Sparkle provides deeper analysis; ECC provides automated feedback loops. SK has 
 | **OpenHands** | Sparkle's event-sourced task state resembles OpenHands' event sourcing | ECC's auto-activation resembles OpenHands' agent coordination | Less similar |
 | **Kiro** (AWS) | Kiro's spec-driven development (EARS notation) parallels Sparkle's user journey definitions | Less similar | Most similar — both are spec-driven with sequential phases |
 | **Aider** | Both are CLI-focused | Both integrate with git workflows | Less similar (Aider is iterative, SK is waterfall) |
-| **Cursor Rules** | Sparkle's systemPatterns.md serves a similar role | ECC's 50+ rules files are a direct analog | SK's constitution serves a similar role |
+| **Cursor Rules** | Sparkle's standards.md serves a similar role | ECC's 50+ rules files are a direct analog | SK's constitution serves a similar role |
 | **Superpowers** (Claude Code plugin) | Both enforce structured workflows with lifecycle skills | Less similar — Superpowers is closer to Sparkle | Less similar |
 | **Taskmaster AI** | Both have task registries and lifecycle tracking | Less similar | Both break features into dependency-aware task lists |
 
@@ -937,7 +938,7 @@ A best-of-all system would combine:
 5. Sparkle's **progressive context loading** with ECC's **strategic compaction hooks**
 6. ECC's **AgentShield security** applied to Sparkle's **agent pipeline**
 7. SK's **agent portability** with Sparkle's **deep orchestration** (generate agent-specific adapters from a common workflow definition)
-8. SK's **constitution concept** merged with Sparkle's **systemPatterns.md** (project governance + architectural constraints in one place)
+8. SK's **constitution concept** merged with Sparkle's **standards.md** (project governance + architectural constraints in one place)
 9. SK's **specification clarity** feeding into Sparkle's **user journey definitions** (spec → journey → AC → tests → code)
 10. **Semantic search** (from MemGPT/Mem0 research) over all projects' memory stores
 

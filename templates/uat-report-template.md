@@ -111,4 +111,4 @@ Recommended next step:
 ```
 /sparkle:build [<task-slug>]
 ```
-This will implement the E2E spec using the project's test framework ([detected framework from techContext.md]).
+This will implement the E2E spec using the project's test framework ([detected framework from standards.md]).

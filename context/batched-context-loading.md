@@ -29,7 +29,7 @@ MUST use that inline copy and MUST NOT re-read the source file.
 
 The orchestrator reads each stable, widely-needed document **once per command** and
 injects it into the dispatch prefix of every agent that needs it — so N agents in a
-phase do not each pay a cold read of the same `systemPatterns.md`. Injected blocks
+phase do not each pay a cold read of the same `standards.md`. Injected blocks
 belong in the **cacheable stable prefix** (`${CLAUDE_PLUGIN_ROOT}/context/cacheable-prompt-layout.md`):
 byte-stable, first, cacheable across dispatches; the variable task data stays last.
 
@@ -37,7 +37,7 @@ byte-stable, first, cacheable across dispatches; the variable task data stays la
 
 | Document | Injected into | Source read once from |
 |---|---|---|
-| `systemPatterns.md` (Guiding Principles + Testing/Code-Org patterns) | TDD, Code Reviewer, Documentation | `git show <metadata_branch>:memory-bank/systemPatterns.md` |
+| `standards.md` (Guiding Principles + Testing/Code-Org patterns) | TDD, Code Reviewer, Documentation | `git show <metadata_branch>:memory-bank/standards.md` |
 | `NAMING CONVENTIONS` term pack | TDD, Code Reviewer, Documentation | glossary loader (already once-per-command) |
 
 Conditional, task-specific docs (user-journey, `api-*-requirements.md`,
@@ -47,7 +47,7 @@ per Rule 1) because whether/which one is needed depends on the task.
 ## Net effect
 
 With Rules 1–2, a build sub-agent's startup collapses from ~6 serial reads
-(methodology → rules → systemPatterns → task-strategy → journey → taxonomy) to:
+(methodology → rules → standards → task-strategy → journey → taxonomy) to:
 its methodology read + one batched wave of any remaining task-specific docs. The
 methodology read is the one mandatory remaining round-trip.
 

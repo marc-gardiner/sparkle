@@ -12,7 +12,7 @@ NO shortcuts in planning phase.
 
 Level 4 tasks require deep understanding of product context. Read the product brief first (baseline state — read from the metadata branch, never a local working-tree copy):
 ```
-git show <metadata_branch>:memory-bank/productBrief.md
+git show <metadata_branch>:memory-bank/product.md
 ```
 
 This is **MANDATORY** for Level 4 because architectural decisions must align with:
@@ -24,7 +24,7 @@ This is **MANDATORY** for Level 4 because architectural decisions must align wit
 - **Integration ecosystem** - All external systems and dependencies
 - **Success metrics** - How architecture decisions will be measured
 
-**Use productBrief.md to validate:**
+**Use product.md to validate:**
 - Architecture supports all defined personas
 - NFRs are achievable with chosen architecture
 - Compliance requirements are addressed
@@ -34,7 +34,7 @@ This is **MANDATORY** for Level 4 because architectural decisions must align wit
 ## Planning Workflow
 
 1. Review product brief for context (MANDATORY)
-2. **Spec Writer Agent** generates comprehensive feature specification — deep analysis of productBrief, systemPatterns, techContext, codebase, and learned rules. Produces detailed invocation, success criteria, acceptance criteria, scope boundaries, and flags specific questions for creative exploration
+2. **Spec Writer Agent** generates comprehensive feature specification — deep analysis of product.md, standards.md, architecture.md, technology.md, codebase, and learned rules. Produces detailed invocation, success criteria, acceptance criteria, scope boundaries, and flags specific questions for creative exploration
 3. Human reviews and approves spec (creative exploration always required for L4)
 4. Comprehensive requirements analysis
 5. Business context documentation

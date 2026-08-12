@@ -9,10 +9,11 @@ This project uses the **Sparkle** system for structured development and task man
 ### Core Memory Bank Files
 
 - **`memory-bank/tasks/<slug>.md`** - Per-task file: full plan, user journey, implementation roadmap, and live execution state for one task. The slug **is** the task ID (kebab-case, derived from the task title — there are no numeric task IDs)
-- **`memory-bank/projectConfig.md`** - Plugin version tracking and project configuration (auto-managed by `/sparkle:init`), including the v2 git keys: `metadata_branch`, `protected_branches`, `pr_target`, `archive_strategy`, `worktree_root`
-- **`memory-bank/productBrief.md`** - Product & project context: project foundation, objectives, repository structure, key functionality, markets, personas, NFRs, and integrations
-- **`memory-bank/techContext.md`** - Technology stack, infrastructure, component structure, and development commands
-- **`memory-bank/systemPatterns.md`** - System architecture patterns
+- **`memory-bank/sparkle-config.md`** - Machine-config only (auto-managed by `/sparkle:init`): version stamp and the v2 git keys `metadata_branch`, `protected_branches`, `pr_target`, `archive_strategy`, `worktree_root`, plus the team roster and UAT defaults. No prose
+- **`memory-bank/product.md`** - Product & project context: project foundation, objectives, repository structure, key functionality, markets, personas, NFRs, and integrations
+- **`memory-bank/standards.md`** - How we build and how we test: guiding principles, code organization, testing patterns, and test execution (including the test commands)
+- **`memory-bank/architecture.md`** - How the system is shaped: component structure, system architecture, design and integration patterns, C4 architecture
+- **`memory-bank/technology.md`** - What we build it with: technology stack, external services, API & communication, and the lint/type-check/build commands
 - **`memory-bank/roadmap/<feat-slug>.md`** - One file per roadmap feature (frontmatter: `version`, `linked_tasks`, `status`); required for Level 2-4 tasks
 - **`memory-bank/roadmap/versions/<version-slug>.md`** - One file per version; lists the feature slugs assigned to that version
 - **`memory-bank/creative/<slug>-[feature].md`** - Design decisions, prefixed with the task slug
@@ -29,7 +30,7 @@ There are **no mutable registry files** — git itself carries that state:
 | Learning timeline | `git log -- memory-bank/agent-rules/_learned/` |
 | Rule effectiveness | Frontmatter on `_learned/*.md`: `derived_from`, `evidence_count`, `last_validated`, `superseded_by` |
 
-`<metadata_branch>` comes from `memory-bank/projectConfig.md` — it is the source of truth for baseline/global state. **Completion** is recorded by Core State on `metadata_branch` (a roadmap feature's `status: completed` + the `archive/<slug>-archive.md` entry), not by the task file's COMPLETE marker (the task file is Work-Specific and rides the code to `pr_target`).
+`<metadata_branch>` comes from `memory-bank/sparkle-config.md` — it is the source of truth for baseline/global state. **Completion** is recorded by Core State on `metadata_branch` (a roadmap feature's `status: completed` + the `archive/<slug>-archive.md` entry), not by the task file's COMPLETE marker (the task file is Work-Specific and rides the code to `pr_target`).
 
 ### Memory-Bank File Taxonomy (where writes land)
 
@@ -37,7 +38,7 @@ Every memory-bank path falls into exactly one bucket. When unsure what to branch
 
 | Bucket | Files | Base ref → flows to |
 |---|---|---|
-| **Core State** (global truth) | `projectConfig.md`, `productBrief.md`, `systemPatterns.md`, `techContext.md`, `roadmap/**`, `agent-rules/**` (incl. `_learned/**`), `archive/**`, `c4/**`, `ux-patterns.md`, `uat-config.md`, `agent-rules-index.md` | `origin/<metadata_branch>` → `metadata_branch` via `chore/sparkle-admin` |
+| **Core State** (global truth) | `sparkle-config.md`, `product.md`, `standards.md`, `architecture.md`, `technology.md`, `roadmap/**`, `agent-rules/**` (incl. `_learned/**`), `archive/**`, `c4/**`, `ux-patterns.md`, `uat-config.md`, `agent-rules-index.md` | `origin/<metadata_branch>` → `metadata_branch` via `chore/sparkle-admin` |
 | **Work-Specific** (one task) | `tasks/<slug>.md`, `creative/<slug>-*.md`, `reflection/<slug>-*.md` | `origin/<pr_target>` → `pr_target` riding `feature/<slug>` (`task/<slug>` for L1) with the code |
 
 **Collapse rule:** when `pr_target == metadata_branch` (the single-branch default), both buckets resolve to the same branch/target and everything rides one PR — today's behavior. The split (a separate `dev` `pr_target`) makes archive emit **two PRs**: the feature PR (code + Work-Specific docs → `pr_target`) and the rolling `chore/sparkle-admin` PR (Core State bookkeeping → `metadata_branch`).
@@ -56,15 +57,15 @@ Three invariants govern every memory-bank interaction:
 When starting work:
 1. **Discover in-flight work from git branches** — in-flight tasks/features live on `feature/*`, `task/*`, and `chore/*` branches (local + remote) per the discovery model (`${CLAUDE_PLUGIN_ROOT}/context/discovery.md`); completed state lives on the metadata branch
 2. **Read `memory-bank/tasks/<slug>.md`** from its branch tip (`git show feature/<slug>:memory-bank/tasks/<slug>.md`) for the specific task you are working on — this contains the full plan and current execution state
-3. Consult `memory-bank/techContext.md` for project-specific commands and component structure
-4. **Read `memory-bank/productBrief.md`** to understand product context, personas, and NFRs (especially for Level 2-4 tasks)
+3. Consult `memory-bank/architecture.md` for component structure, `memory-bank/technology.md` for build/lint commands, and `memory-bank/standards.md` for test commands
+4. **Read `memory-bank/product.md`** to understand product context, personas, and NFRs (especially for Level 2-4 tasks)
 5. Consult task-specific creative or reflection docs if they exist
 
 When working:
 - Update `memory-bank/tasks/<slug>.md` Execution State section as you complete work items or phases, committing to the active feature branch — there is no registry row to update
-- Update `memory-bank/techContext.md` when adding new technologies, libraries, or infrastructure
-- Update `memory-bank/systemPatterns.md` when introducing new architectural or design patterns (should be done by Document subagent during build iterations)
-- Update `memory-bank/productBrief.md` when adding features, personas, or changing NFRs (should be done by Document subagent during build iterations)
+- Update `memory-bank/technology.md` when adding new technologies, libraries, or infrastructure
+- Update `memory-bank/architecture.md` when introducing new architectural or design patterns, and `memory-bank/standards.md` when conventions change (should be done by Document subagent during build iterations)
+- Update `memory-bank/product.md` when adding features, personas, or changing NFRs (should be done by Document subagent during build iterations)
 - Follow the complexity-appropriate workflow (see below)
 
 ### 12-Factor App Principles
@@ -136,13 +137,13 @@ See `${CLAUDE_PLUGIN_ROOT}/context/complexity-evaluation.md` for the shared deci
 - **Level 2-4 use roadmap features**: Create the feature first, then plan and build
 - **Reflection is manual**: Run `/sparkle:reflect` after all `/sparkle:build` phases complete
 - **Git commits**: Phase commits in `/sparkle:build`, reflection commit in `/sparkle:reflect`
-- **Archive strategy**: Configured as `archive_strategy` in `projectConfig.md`. Either `push-and-pr` (pushes feature branch + creates PR) or `local-merge` (merges locally — only valid when the target branch is NOT in `protected_branches`; sparkle never commits directly to a protected branch). These are mutually exclusive.
+- **Archive strategy**: Configured as `archive_strategy` in `sparkle-config.md`. Either `push-and-pr` (pushes feature branch + creates PR) or `local-merge` (merges locally — only valid when the target branch is NOT in `protected_branches`; sparkle never commits directly to a protected branch). These are mutually exclusive.
 
 The current task's complexity level is documented in `memory-bank/tasks/<slug>.md` (inherited from the linked roadmap feature for Level 2-4).
 
 ### Product Brief
 
-The **productBrief.md** file captures the business and product context that all agents need to understand. It ensures implementations align with product intentions.
+The **product.md** file captures the business and product context that all agents need to understand. It ensures implementations align with product intentions.
 
 #### Key Sections
 
@@ -162,12 +163,12 @@ The **productBrief.md** file captures the business and product context that all 
 #### When to Use
 
 - **Planning (Level 2-4)**: Read to understand user needs and constraints before planning
-- **Creative phases**: Architecture, UI/UX, and algorithm decisions MUST align with productBrief
-- **Build phase**: Documentation agent updates productBrief when capabilities change
+- **Creative phases**: Architecture, UI/UX, and algorithm decisions MUST align with product.md
+- **Build phase**: Documentation agent updates product.md when capabilities change
 
 #### Memory Bank Refresh
 
-When running `/sparkle:init` on existing repos, a Product Brief Refresh agent reviews the codebase and updates productBrief.md with any changes to:
+When running `/sparkle:init` on existing repos, a Product Brief Refresh agent reviews the codebase and updates product.md with any changes to:
 - New features or capabilities
 - New user personas or roles
 - Changed non-functional requirements
@@ -221,7 +222,7 @@ The `linked_tasks` edit is Core State (`roadmap/**`). When collapsed (`pr_target
 
 Planned work (Level 2-4, via `/sparkle:plan`):
 - **Branch**: `feature/<slug>` — created at plan time; holds the plan and later the implementation
-- **Worktree**: under `worktree_root` from `projectConfig.md` (default `~/sparkle-wt/<repo-slug>/`); worktrees are reserved for `feature/*` branches
+- **Worktree**: under `worktree_root` from `sparkle-config.md` (default `~/sparkle-wt/<repo-slug>/`); worktrees are reserved for `feature/*` branches
 - **Sharing**: Multiple tasks linked to the same feature can share the feature branch/worktree
 
 Quick work (Level 1, via `/sparkle:task`):
@@ -273,14 +274,14 @@ All roadmap admin operations commit to the rolling `chore/sparkle-admin` branch 
 
 Every finding carries `confidence: high | medium | low`. Low-confidence findings are **capped at Recommended** to prevent persona-empathy hallucinations from blocking PASS. Every finding MUST carry evidence (screenshot, console message, network request, DOM snapshot, or axe violation) — empty-evidence findings are dropped at the synthesizer's evidence gate.
 
-**Project-wide UAT defaults** live in `memory-bank/projectConfig.md` `## UAT`:
+**Project-wide UAT defaults** live in `memory-bank/sparkle-config.md` `## UAT`:
 - `default_sections` — which journey sections (`happy`, `mobile`, `negatives`, `errors`, `all`) UAT walks by default
 - `default_skip_ux_check` — bypass UX-conformance pass without the flag
 - `default_environment` — which environment from `uat-config.md` to target
 - `artifact_git_policy` — `ignore` (default) or `commit` for screenshots/GIFs
 - `uat_required_for_archive` — soft enforcement at `/sparkle:archive`
 
-**UX patterns cross-file consistency rule**: `ux-patterns.md` is authoritative for **component-usage** and **behavioral-UI** rules (AlertDialog vs Dialog, Drawer vs Modal, primary-action placement, empty-state requirements). It MUST NOT duplicate content covered in `techContext.md` (tech stack, design tokens), `systemPatterns.md` (architecture, error conventions, testing patterns), or `productBrief.md` (personas). Reference, don't restate.
+**UX patterns cross-file consistency rule**: `ux-patterns.md` is authoritative for **component-usage** and **behavioral-UI** rules (AlertDialog vs Dialog, Drawer vs Modal, primary-action placement, empty-state requirements). It MUST NOT duplicate content covered in `technology.md` (tech stack, design tokens), `standards.md` (architecture, error conventions, testing patterns), or `product.md` (personas). Reference, don't restate.
 
 ### C4 Architecture Documentation (`/sparkle:c4`)
 
@@ -293,14 +294,14 @@ Every finding carries `confidence: high | medium | low`. Low-confidence findings
 - After significant refactors or deployment-topology changes
 - Periodically (e.g., quarterly) to detect drift
 
-**Idempotency**: `/sparkle:c4` is safe to re-run. It tracks per-directory content hashes in `memory-bank/c4/c4-manifest.md` and only re-walks subtrees whose source has changed. Higher levels regenerate only when their inputs (lower-level docs, deployment defs, productBrief.md) change.
+**Idempotency**: `/sparkle:c4` is safe to re-run. It tracks per-directory content hashes in `memory-bank/c4/c4-manifest.md` and only re-walks subtrees whose source has changed. Higher levels regenerate only when their inputs (lower-level docs, deployment defs, product.md) change.
 
 **Sub-agents:**
 - **c4-code** (Haiku) — per-directory function/class extraction with file:line refs (parallel-batched, default 5 at a time)
 - **c4-component** (Sonnet) — synthesizes code docs into logical components
 - **c4-container** (Sonnet) — maps components to deployment units, captures tech stacks and APIs
-- **c4-context** (Sonnet) — top-level system context with personas (canonical from `productBrief.md`)
-- **c4-annotator** (Haiku) — idempotently adds `## C4 Architecture` to `systemPatterns.md` and `## C4 References` to `techContext.md`
+- **c4-context** (Sonnet) — top-level system context with personas (canonical from `product.md`)
+- **c4-annotator** (Haiku) — idempotently adds `## C4 Architecture` to `architecture.md` and `## C4 References` to `technology.md`
 - **c4-verifier** (Haiku) — independent verification across three modes (`coverage`, `drift`, `iac`). The `iac` mode independently re-walks IaC files and cross-checks against per-container docs to catch `MISSING_CONTAINER` (IaC resource without a C4 container), `UNBACKED_CONTAINER` (C4 container without IaC backing), `DOUBLE_MAPPED` (synthesis bug), and `UNTRACEABLE_IMAGE`. Dispatched at end of every `/sparkle:c4` run AND from `/sparkle:build`'s Documentation Agent
 
 **Outputs (in `memory-bank/c4/`):**
@@ -312,7 +313,7 @@ Every finding carries `confidence: high | medium | low`. Low-confidence findings
 - `c4-manifest.md` — idempotency manifest
 - `archive/<run-id>/` — old docs for directories no longer in source
 
-**Cross-file integration**: After completion, `systemPatterns.md` and `techContext.md` are auto-annotated with `## C4 Architecture` and `## C4 References` sections (between AUTO-MANAGED markers). Other agents (TDD Agent, Reflection Agent) discover the C4 docs through these annotations and load them when relevant.
+**Cross-file integration**: After completion, `architecture.md` and `technology.md` are auto-annotated with `## C4 Architecture` and `## C4 References` sections (between AUTO-MANAGED markers). Other agents (TDD Agent, Reflection Agent) discover the C4 docs through these annotations and load them when relevant.
 
 **Common flags:**
 ```
@@ -321,7 +322,7 @@ Every finding carries `confidence: high | medium | low`. Low-confidence findings
 /sparkle:c4 --refresh-from container     # rebuild Container + Context only
 /sparkle:c4 --scope apps/api             # restrict walk to a subtree
 /sparkle:c4 --levels container,context   # build only these levels
-/sparkle:c4 --no-annotate                # skip systemPatterns/techContext updates
+/sparkle:c4 --no-annotate                # skip architecture/technology updates
 /sparkle:c4 --no-verify                  # skip the post-run c4-verifier sanity check
 /sparkle:c4 --accept-all                 # bypass approval gate; auto-overwrite (CI)
 /sparkle:c4 --reject-all                 # never overwrite when removals/alterations exist; defer to user
@@ -337,9 +338,9 @@ Every finding carries `confidence: high | medium | low`. Low-confidence findings
 For entries OUTSIDE marker blocks, the agent compares old vs new and prompts before removing/materially altering existing content. See `context/c4-external-integrations.md` for the Material-Change Taxonomy.
 
 **External integration sources** the C4 agents read on every run (in priority order):
-1. `productBrief.md` § Integration Points (canonical user-curated)
-2. `systemPatterns.md` § Integration Patterns
-3. `techContext.md` § External Services + § API & Communication
+1. `product.md` § Integration Points (canonical user-curated)
+2. `architecture.md` § Integration Patterns
+3. `technology.md` § External Services + § API & Communication
 4. Per-component docs' Dependencies → External Systems
 5. IaC (cross-account messaging, webhook routes, event source mappings, external CNAMEs, federated IdPs)
 6. Code patterns (outbound API client libraries, env-var patterns like `*_API_KEY`/`*_WEBHOOK_URL`, webhook handler routes, OAuth callbacks)
@@ -465,7 +466,7 @@ For tasks with multiple implementation phases (common in Level 3-4):
 - `/sparkle:build` works on ONE implementation phase at a time
 - After each `/sparkle:build`, human reviews before proceeding
 - `/sparkle:reflect` is run MANUALLY after all phases complete
-- `/sparkle:archive` uses the **Archive Strategy** (`archive_strategy` in `projectConfig.md`) to decide between push+PR or local merge (never both)
+- `/sparkle:archive` uses the **Archive Strategy** (`archive_strategy` in `sparkle-config.md`) to decide between push+PR or local merge (never both)
 
 ### Progressive Context Loading
 

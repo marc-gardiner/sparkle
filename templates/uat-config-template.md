@@ -2,7 +2,7 @@
 
 This file is created and maintained by `/sparkle:uat-init`. It carries project-specific UAT infrastructure (base URLs, persona credentials, auth strategy, viewport presets, isolation strategy).
 
-**Companion file**: `memory-bank/projectConfig.md` `## UAT` section carries project-wide *ergonomic* defaults (default sections, artifact git policy). Keep secrets/infra here; keep ergonomics there.
+**Companion file**: `memory-bank/sparkle-config.md` `## UAT` section carries project-wide *ergonomic* defaults (default sections, artifact git policy). Keep secrets/infra here; keep ergonomics there.
 
 ---
 
@@ -34,7 +34,7 @@ This file is created and maintained by `/sparkle:uat-init`. It carries project-s
 
 ## Persona Map
 
-Each row maps a persona role discovered in `productBrief.md` → a test account → an auth reference (token path or env var name for password).
+Each row maps a persona role discovered in `product.md` → a test account → an auth reference (token path or env var name for password).
 
 | Role             | Test Account                  | Auth Reference                       |
 |------------------|-------------------------------|--------------------------------------|
@@ -65,5 +65,5 @@ Each row maps a persona role discovered in `productBrief.md` → a test account 
 
 ## Notes
 
-- The credential vault directory MUST be added to `.gitignore`. UAT artifacts may include screenshots that contain test-account PII; configure `artifact_git_policy` in `projectConfig.md` accordingly.
+- The credential vault directory MUST be added to `.gitignore`. UAT artifacts may include screenshots that contain test-account PII; configure `artifact_git_policy` in `sparkle-config.md` accordingly.
 - `--persona-override` flags warn when the supplied address does not match the project's documented test-account pattern. Update the Persona Map rather than relying on overrides for repeated runs.

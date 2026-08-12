@@ -31,7 +31,7 @@ Run the discovery sequence per `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` (syn
 
 `--offline` skips the fetch with a `WARNING: cached refs only` banner.
 
-Discovery also establishes `metadata_branch` (from `memory-bank/projectConfig.md`; this config bootstrap is the one permitted working-tree read). All other memory-bank reads in this command go through `git show` per the Truth Source table in discovery.md.
+Discovery also establishes `metadata_branch` (from `memory-bank/sparkle-config.md`; this config bootstrap is the one permitted working-tree read). All other memory-bank reads in this command go through `git show` per the Truth Source table in discovery.md.
 
 ### Clean-Tree Gate (invariant 7)
 
@@ -45,16 +45,16 @@ Do **not** HALT on other worktrees' dirty memory-bank state — those are other 
 
 Before processing, verify memory bank compatibility.
 
-1. Use **Glob** to check if `memory-bank/projectConfig.md` exists.
-2. **If projectConfig.md does not exist:**
+1. Use **Glob** to check if `memory-bank/sparkle-config.md` exists.
+2. **If sparkle-config.md does not exist:**
    ```
    MEMORY BANK VERSION UNKNOWN
 
-   No memory-bank/projectConfig.md found.
+   No memory-bank/sparkle-config.md found.
    Run /sparkle:init to initialize or update your memory bank.
    ```
    **STOP** — do not proceed.
-3. **If projectConfig.md exists**: Read it and extract the `**Sparkle Version**` value.
+3. **If sparkle-config.md exists**: Read it and extract the `**Sparkle Version**` value.
 4. Read `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json` and extract the `version` value.
 5. **Compare versions** (major.minor only — patch differences are OK):
    - If project major.minor matches plugin major.minor: **Continue**.
@@ -77,9 +77,9 @@ skipped with a one-line informational note — never block the conversation.
 
 | Source | Use |
 |--------|-----|
-| `memory-bank/productBrief.md` | Personas (pick the Primary Persona for the spec), objectives, NFRs, repo structure |
-| `memory-bank/systemPatterns.md` | Architecture patterns + **Guiding Principles** — proposed approaches must respect these; flag any deviation with justification |
-| `memory-bank/techContext.md` | Tech stack, components, APIs — ground approaches in what exists |
+| `memory-bank/product.md` | Personas (pick the Primary Persona for the spec), objectives, NFRs, repo structure |
+| `memory-bank/standards.md` | **Guiding Principles** + code/testing conventions — proposed approaches must respect these; flag any deviation with justification |
+| `memory-bank/technology.md` | Tech stack, components, APIs — ground approaches in what exists |
 | `memory-bank/agent-rules/*.md` + `memory-bank/agent-rules/_learned/*.md` | User-supplied + auto-learned rules — inject into the design context |
 | `memory-bank/roadmap/` (features + `versions/`) | Avoid duplicating existing features; offer to relate/link; new feature lands in `next` |
 | `memory-bank/c4/c4-glossary.md` | Canonical vocabulary (see Glossary Loader in the gates step) |
@@ -183,7 +183,7 @@ Agent Prompt Template"), with these brainstorm-specific fills:
 - **Feature/roadmap context** — the roadmap file is freshly written on
   `feature/<slug>` and is **not yet on `<metadata_branch>`**, so the agent cannot
   `git show <metadata_branch>:…` it; the `## Approved Design` block is its source
-  of feature context. productBrief / systemPatterns / techContext are still read
+  of feature context. product.md / standards.md / architecture.md / technology.md are still read
   from `<metadata_branch>` as usual.
 - **Output** — the agent writes the `## Specification` section into
   `memory-bank/tasks/<slug>.md` in this `feature/<slug>` checkout; this command
@@ -227,7 +227,7 @@ equivalent of a `/sparkle:creative` output).
    otherwise log "ℹ Glossary not built" and skip.
 4. **Test Strategy** — ensure the Test Strategy section is populated (emphasis,
    target count, files to create vs extend, what not to test, per-phase
-   guidance) guided by the Testing Patterns in `systemPatterns.md`.
+   guidance) guided by the Testing Patterns in `standards.md`.
 
 ---
 

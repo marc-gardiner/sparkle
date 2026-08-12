@@ -14,21 +14,21 @@ Use the Task tool with `subagent_type: "Explore"` for each agent.
 **Agent R1: Tech Stack Refresh**
 ```
 Prompt: "Review and update the technology stack information. Compare current codebase against
-memory-bank/techContext.md and identify:
+memory-bank/technology.md and identify:
 1. New dependencies or frameworks added
 2. Removed or deprecated technologies
 3. Version changes
 4. New development commands or scripts
 5. Infrastructure changes
 
-Read the existing techContext.md first, then scan the codebase.
+Read the existing technology.md first, then scan the codebase.
 Output ONLY the changes/additions needed, or 'NO CHANGES' if current."
 ```
 
-**Agent R2: System Patterns Refresh**
+**Agent R2: Standards + Architecture Refresh**
 ```
-Prompt: "Review and update architecture patterns. Compare current codebase against
-memory-bank/systemPatterns.md and identify:
+Prompt: "Review and update conventions and architecture patterns. Compare the current
+codebase against memory-bank/standards.md and memory-bank/architecture.md and identify:
 1. New architectural patterns introduced
 2. New components or services added
 3. Changed component relationships
@@ -49,21 +49,22 @@ memory-bank/systemPatterns.md and identify:
    (covering: location, file mapping, naming, grouping, framework, scope emphasis, and
    what is deliberately not tested).
 
-Read the existing systemPatterns.md first, then analyze the codebase.
-Output ONLY the changes/additions needed, or 'NO CHANGES' if current."
+Read the existing standards.md and architecture.md first, then analyze the codebase.
+Output two labelled blocks — one per file. Output ONLY the changes/additions needed,
+or 'NO CHANGES' if current."
 ```
 
 **Agent R3: Product Brief Refresh**
 ```
 Prompt: "Review and update the product brief. Compare current codebase against
-memory-bank/productBrief.md and identify:
+memory-bank/product.md and identify:
 1. New features or functionality added
 2. Changes to user personas or roles
 3. New market indicators or domain concepts
 4. Updated non-functional requirements
 5. New user flows or capabilities
 
-Read the existing productBrief.md first, then analyze the codebase.
+Read the existing product.md first, then analyze the codebase.
 Output ONLY the changes/additions needed, or 'NO CHANGES' if current."
 ```
 
@@ -78,9 +79,10 @@ After all refresh agents complete:
 2. **Log refresh summary**:
    ```
    MEMORY BANK REFRESH COMPLETE
-   - techContext.md: [Updated/No changes]
-   - systemPatterns.md: [Updated/No changes]
-   - productBrief.md: [Updated/No changes]
+   - technology.md: [Updated/No changes]
+   - standards.md: [Updated/No changes]
+   - architecture.md: [Updated/No changes]
+   - product.md: [Updated/No changes]
    ```
 
 3. **Proceed to Step 1.4** (Git Environment Detection)

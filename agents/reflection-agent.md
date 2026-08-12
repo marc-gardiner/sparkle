@@ -124,8 +124,8 @@ Extract and analyze metrics from agent logs using this priority:
 The build's deterministic commit guard (`scripts/commit-guard.sh`) and the Recovery Ladder leave a trail: guard **FAILs** and sub-agent **re-invocations** are recorded in the task file's `### Guard & Recovery Log` (Execution State) and show up in `git log` (amended / extra commits). **A guard flag followed by recovery is NOT a success to celebrate — it is a symptom that the first attempt should not have needed.** The guard fixed the *outcome*; reflection must fix the *cause*. For EACH guard FAIL / re-invocation:
 
 1. **What did the agent get wrong the first time?** (e.g., committed production with zero tests; wrote files to the wrong tree.)
-2. **WHY — trace past "the agent missed it" to the systemic cause.** The highest-value causes are **stale or incorrect memory-bank guidance that misdirected the agent**: a `systemPatterns.md` "what is NOT tested" entry that is no longer true, a drifted `techContext.md` convention, a missing test convention for a whole layer. **Decisive heuristic: if multiple agents independently made the *same* "mistake," it is almost certainly the instructions, not the agents.** A correct-but-stale instruction injected into every dispatch will systematically misdirect every agent that doesn't override it.
-3. **Propose the exact correction.** Name the file + section + change, e.g.: *"systemPatterns.md → Test Scope Preferences: remove 'frontend JSX components (no frontend test framework yet)'; the project has Vitest + N frontend test files — document the frontend test convention."* Record it in the reflection doc's **Memory-Bank Corrections** section (below) as a high-priority fix. (You write only the reflection doc; the correction lands at `/sparkle:archive` or by a human — your job is to surface it, loudly and specifically.)
+2. **WHY — trace past "the agent missed it" to the systemic cause.** The highest-value causes are **stale or incorrect memory-bank guidance that misdirected the agent**: a `standards.md` "what is NOT tested" entry that is no longer true, a drifted `standards.md` convention, a missing test convention for a whole layer. **Decisive heuristic: if multiple agents independently made the *same* "mistake," it is almost certainly the instructions, not the agents.** A correct-but-stale instruction injected into every dispatch will systematically misdirect every agent that doesn't override it.
+3. **Propose the exact correction.** Name the file + section + change, e.g.: *"standards.md → Test Scope Preferences: remove 'frontend JSX components (no frontend test framework yet)'; the project has Vitest + N frontend test files — document the frontend test convention."* Record it in the reflection doc's **Memory-Bank Corrections** section (below) as a high-priority fix. (You write only the reflection doc; the correction lands at `/sparkle:archive` or by a human — your job is to surface it, loudly and specifically.)
 
 If zero guard flags / re-invocations occurred, say so explicitly — a clean build is a signal too.
 
@@ -259,7 +259,7 @@ Concrete, high-priority corrections traced from this build's guard FAILs / re-in
 
 | File · section | Current (stale/wrong) | Correction | Evidence (guard flag / re-invocation) |
 |---|---|---|---|
-| [e.g. systemPatterns.md · Test Scope Preferences] | [e.g. "frontend JSX components (no frontend test framework yet)"] | [e.g. remove from NOT-tested list; document Vitest + @testing-library/react in frontend/tests/] | [e.g. commit-guard FAIL on Phase 3 frontend prod, 1 re-invocation] |
+| [e.g. standards.md · Test Scope Preferences] | [e.g. "frontend JSX components (no frontend test framework yet)"] | [e.g. remove from NOT-tested list; document Vitest + @testing-library/react in frontend/tests/] | [e.g. commit-guard FAIL on Phase 3 frontend prod, 1 re-invocation] |
 
 If none, write "None — no guardrail misses this build."
 

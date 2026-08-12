@@ -1,6 +1,6 @@
-# System Architecture Patterns
+# Engineering Standards
 
-This file documents the architectural patterns, design patterns, and system structure used in this project. It helps developers understand the system's organization and maintain consistency when extending functionality.
+This file documents how code is written and how tests are written and run in this project. It is the single home for guiding principles, code organization conventions, and everything about testing — agents validate their work against it.
 
 ## Guiding Principles
 
@@ -16,56 +16,6 @@ This file documents the architectural patterns, design patterns, and system stru
 | [e.g., Hub-and-Spoke Networking] | [e.g., All cross-account traffic flows through centralized transit VPCs; no local VPC endpoints] |
 | [e.g., Compliance: HIPAA/SOC2] | [e.g., All data encrypted at rest and in transit; audit logging on all data access] |
 | [e.g., API-First Design] | [e.g., All service interfaces defined as versioned APIs before implementation begins] |
-
-## System Architecture
-
-### High-Level Architecture
-```
-[ASCII or Mermaid diagram showing major components]
-
-Example:
-┌─────────────┐     ┌─────────────┐     ┌─────────────┐
-│   Client    │────▶│     API     │────▶│  Database   │
-└─────────────┘     └─────────────┘     └─────────────┘
-                           │
-                           ▼
-                    ┌─────────────┐
-                    │   Service   │
-                    └─────────────┘
-```
-
-### Component Responsibilities
-- **[Component Name]**: [Primary responsibility, dependencies]
-- **[Component Name]**: [Primary responsibility, dependencies]
-
-### Data Flow Patterns
-
-#### [Pattern Name]
-```
-[Diagram showing data flow]
-
-Example:
-User Input → Validation → Service → Database → Response
-```
-- **Trigger**: [What initiates this flow]
-- **Steps**: [Key processing steps]
-- **Output**: [Result or side effects]
-
-## Design Patterns Used
-
-### [Pattern Name] - [Context]
-- **Problem**: [What problem does this solve]
-- **Implementation**: [Where/how it's implemented]
-- **Trade-offs**: [Benefits and drawbacks]
-- **Example**: `path/to/file.ts:123`
-
-## Integration Patterns
-
-### [Integration Name]
-- **Type**: [API, Event-driven, Batch, etc.]
-- **Protocol**: [HTTP, gRPC, Message Queue, etc.]
-- **Direction**: [Inbound, Outbound, Bidirectional]
-- **Contract**: [Schema location or documentation]
 
 ## Code Organization Patterns
 
@@ -123,38 +73,71 @@ User Input → Validation → Service → Database → Response
 - **Typical test-to-source ratio**: [e.g., ~1:1 files, ~3-8 tests per function]
 - **What is NOT typically tested**: [e.g., pure type definitions, framework boilerplate, simple getters/setters]
 
-<!-- AUTO-MANAGED: c4-architecture-start -->
-## C4 Architecture
+## Test Execution Strategy
 
-<!--
-  This section is auto-managed by /sparkle:c4. Run /sparkle:c4 to populate or refresh.
-  Until /sparkle:c4 has been run for the first time, this section is a placeholder.
-  Do not hand-edit between the AUTO-MANAGED markers — edits will be overwritten.
--->
+The single home for how this project's tests run — the commands, the strategy, and the
+environment they need. `/sparkle:build` Step 7 reads this section before falling back to
+discovering commands from `package.json` / `pyproject.toml`, so a command recorded here is
+the one that runs.
 
-C4 architecture documentation has not been generated for this project yet.
+### Test Commands
 
-To populate this section, run `/sparkle:c4`. The command builds a complete bottom-up architecture model (Code → Component → Container → Context) and stores it under `memory-bank/c4/`. After it runs, this section will contain pointers to the generated docs and guidance on how agents should use them.
+#### Unit Tests
+```bash
+# Run all unit tests
+[Your command, e.g., npm run test:unit, pytest tests/unit]
 
-`/sparkle:c4` is idempotent — re-running only re-walks source directories whose content has changed. It is recommended for **large brownfield codebases** (≥3 components or ≥50 source files) and is auto-prompted at the end of `/sparkle:init` for projects that meet the threshold.
+# Run tests for specific component
+[e.g., npm run test --workspace api, pytest tests/unit/api]
 
-<!-- AUTO-MANAGED: c4-architecture-end -->
+# Run tests with coverage
+[e.g., npm run test:coverage, pytest --cov]
+```
 
-## Recent Architecture Changes
+#### Integration Tests
+```bash
+# Run all integration tests
+[Your command, e.g., npm run test:integration, pytest tests/integration]
 
-### [Date] - [Change Description]
-- **What Changed**: [Architectural modification]
-- **Reason**: [Why this pattern was chosen]
-- **Trade-offs**: [What was gained vs lost]
-- **Affected Components**: [List of components]
+# Prerequisites (if any)
+[e.g., Docker services must be running, Database must be seeded]
+```
+
+#### Full Suite (run once at each phase boundary)
+```bash
+# The single authoritative full run
+[Your command, e.g., npm run test, pytest, go test ./..., cargo test]
+```
+
+### Test Running Strategy
+- [ ] Always run from project root
+- [ ] Can run per-component safely
+- [ ] Integration tests require special environment setup
+- [ ] Some tests should be skipped in CI (document which and why)
+
+### Test Discovery
+- [ ] Tests are automatically discovered
+- [ ] Tests must match specific patterns: [list patterns]
+
+### Test Isolation
+- [ ] Tests can run in parallel
+- [ ] Tests must run sequentially
+- [ ] Some tests have dependencies: [explain]
+
+### Environment Variables for Testing
+```bash
+# Example
+SKIP_SLOW_TESTS=1       # Skip tests that take >30s
+SKIP_EXTERNAL_TESTS=1   # Skip tests requiring external services
+TEST_DATABASE_URL=...   # Test database connection
+```
 
 ---
 
 ## Notes
 
-- Keep this file updated during the BUILD phase when architectural changes occur
-- Document patterns and trade-offs to help future developers understand design decisions
-- Link to specific code locations where patterns are implemented
-- Update diagrams to reflect current architecture
+- Keep this file updated during the BUILD phase when conventions change
 - Keep Guiding Principles current — add new principles when foundational patterns emerge
 - When a new pattern appears to contradict an existing Guiding Principle, flag this explicitly
+- Everything about tests belongs here — how they are written and how they are run are the
+  same subject; splitting them across files is what this structure replaced

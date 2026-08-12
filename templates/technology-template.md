@@ -1,0 +1,107 @@
+# Technology
+
+This file documents the technology stack, infrastructure, external services, and the commands that build and check this project. It serves as a reference for understanding technical decisions and helps maintain consistency across development phases.
+
+> Test commands do **not** live here — their single home is `memory-bank/standards.md` § Test
+> Execution Strategy, alongside how tests are written (see `context/memory-bank-manifest.md`).
+> Component paths and languages live in `memory-bank/architecture.md` § Component Structure.
+
+## Technology Stack
+
+### Runtime Environment
+- [Runtime]: [Version] - [Purpose/Notes]
+- [Container Platform]: [Version] - [Usage]
+
+### Languages & Frameworks
+- [Language]: [Version] - [Usage context]
+- [Framework]: [Version] - [Purpose]
+
+### Data Layer
+- [Database]: [Version] - [Schema, migrations, ORM]
+- [Cache]: [Version] - [Usage patterns]
+- [Storage]: [Type] - [Purpose]
+
+### API & Communication
+- [API Type]: [Technology] - [Endpoints, schema location]
+- [Protocol]: [Implementation] - [Usage]
+
+### Infrastructure & Deployment
+- [IaC Tool]: [Details]
+- [Container Orchestration]: [Configuration]
+- [CI/CD]: [Pipeline details]
+
+### Development Tools
+- [Build Tool]: [Configuration]
+- [Code Quality]: [Linters, formatters]
+<!-- Test frameworks live in standards.md § Testing Patterns, not here. -->
+
+### External Services
+- [Service Name]: [Integration details, credentials location]
+
+## Development Commands
+
+`/sparkle:build` Step 7 reads this section before falling back to discovering commands from
+`package.json` / `pyproject.toml` / `Makefile`, so a command recorded here is the one that runs.
+Leave a subsection at its placeholder and discovery owns the question.
+
+### Linting
+```bash
+# Auto-fix linting issues
+[Your command, e.g., npm run lint:fix, ruff check --fix]
+
+# Check linting
+[Your command, e.g., npm run lint, pylint src/]
+
+# Component-specific (if applicable)
+[e.g., npm run lint --workspace api]
+```
+
+### Type Checking (if applicable)
+```bash
+# Type check all code
+[Your command, e.g., tsc --noEmit, mypy src/]
+
+# Component-specific
+[e.g., mypy apps/api]
+```
+
+### Building
+```bash
+# Build all components
+[Your command, e.g., npm run build, cargo build --release]
+
+# Component-specific
+[e.g., npm run build --workspace api]
+```
+
+<!-- AUTO-MANAGED: c4-references-start -->
+## C4 References
+
+<!--
+  This section is auto-managed by /sparkle:c4. Run /sparkle:c4 to populate or refresh.
+  Until /sparkle:c4 has been run for the first time, this section is a placeholder.
+  Do not hand-edit between the AUTO-MANAGED markers — edits will be overwritten.
+-->
+
+C4 architecture documentation has not been generated for this project yet.
+
+After `/sparkle:c4` runs, this section will contain pointers to the Container-level diagram and per-container detail docs (the C4 model places technology details at the Container level). This file (`technology.md`) will remain the canonical source for tech versions and build/lint commands; the C4 docs reference but do not duplicate them.
+
+<!-- AUTO-MANAGED: c4-references-end -->
+
+## Recent Technology Changes
+
+### [Date] - [Change Description]
+- **What Changed**: [Brief description]
+- **Reason**: [Why this technology was chosen]
+- **Impact**: [What this affects]
+- **Migration Notes**: [If applicable]
+
+---
+
+## Notes
+
+- Keep this file updated during the BUILD phase when new technologies are introduced
+- Document the "why" behind technology choices, not just the "what"
+- Include version numbers and configuration locations for maintainability
+- Update Development Commands when build, lint, or type-check commands change

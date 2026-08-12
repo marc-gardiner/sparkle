@@ -33,7 +33,7 @@ This is rigorous but front-loads a lot of ceremony: the user must pick a complex
 2. Produce artifacts **identical in standard** to running `roadmap create` → `plan` → `creative`: a roadmap feature file, a fully-populated task file, and a creative design doc, on a `feature/<slug>` branch ready for `/sparkle:build`.
 3. Drop the L1–L4 complexity prompt and routing from the user-facing experience — complexity is **inferred silently** and recorded for downstream compatibility.
 4. Replace the automated Spec Writer Agent Q&A and the specialized creative sub-agents with **conversational** spec and design exploration, run on the active model.
-5. **Actively leverage saved memory-bank knowledge** — productBrief, systemPatterns (incl. Guiding Principles), techContext, agent rules (incl. `_learned/`), existing roadmap, c4 glossary, and prior tasks/archives — to inform the questions, the proposed approaches, and the final design. This is the primary value-add over plain superpowers.
+5. **Actively leverage saved memory-bank knowledge** — product.md, standards.md (incl. Guiding Principles), architecture.md, technology.md, agent rules (incl. `_learned/`), existing roadmap, c4 glossary, and prior tasks/archives — to inform the questions, the proposed approaches, and the final design. This is the primary value-add over plain superpowers.
 6. Retain **all** of Sparkle's planning-quality gates: concrete-spec validation, Test Strategy population, soft glossary/naming loader, and the taxonomy lint gate.
 7. Retain Sparkle's git hygiene: discovery, clean-tree gate, version gate, protected-branch routing.
 
@@ -58,7 +58,7 @@ This is rigorous but front-loads a lot of ceremony: the user must pick a complex
 
 1. **Memory Bank Knowledge Load** (see §5) — read-only, runs up front.
 2. **Clarifying questions, one at a time** — multiple-choice preferred; focus on purpose, constraints, success criteria. No complexity prompt, no L1–L4 language. Questions are shaped by loaded knowledge (e.g., reference known personas, existing components, learned rules).
-3. **Propose 2–3 approaches** with trade-offs and a lead recommendation, grounded in systemPatterns and techContext.
+3. **Propose 2–3 approaches** with trade-offs and a lead recommendation, grounded in standards.md, architecture.md and technology.md.
 4. **Present the design section by section** (architecture, components, data flow, error handling, testing), asking for approval after each. Scale each section to its complexity.
 5. **HARD GATE** — no memory-bank writes, no branch creation, no commits until the user approves the design. (Text-only; no visual companion.)
 
@@ -68,9 +68,10 @@ Before asking questions, the command loads and *uses* saved knowledge from the m
 
 | Source | What it informs |
 |--------|-----------------|
-| `productBrief.md` | Personas (Primary Persona for the spec), objectives, NFRs, repo structure |
-| `systemPatterns.md` | Architecture patterns + **Guiding Principles** — proposed approaches must respect these; deviations flagged with justification |
-| `techContext.md` | Tech stack, components, APIs — grounds approaches in what exists |
+| `product.md` | Personas (Primary Persona for the spec), objectives, NFRs, repo structure |
+| `standards.md` | **Guiding Principles** + code/testing conventions — proposed approaches must respect these; deviations flagged with justification |
+| `architecture.md` | Architecture, design and integration patterns |
+| `technology.md` | Tech stack, components, APIs — grounds approaches in what exists |
 | `agent-rules/` + `agent-rules/_learned/` | User-supplied + auto-learned rules injected into the design context; the rules index is brought current first (same check as `/sparkle:plan`/`/sparkle:creative`) |
 | `roadmap/` (features + versions) | Avoid duplicating existing features; offer to link/relate; place the new feature in `next` |
 | `c4/c4-glossary.md` | Canonical vocabulary via the soft glossary loader (naming conventions block) |
@@ -92,7 +93,7 @@ Identical in standard to the three-command output:
 Applied to the conversation's output before artifacts are committed, exactly as `/sparkle:plan` applies them:
 
 1. **Concrete-spec validation gate** — exact invocation location/element, exact success message, exact persistence location, and at least `AC-ENTRY-1` + `AC-HAPPY-1`. If the design is too vague, return to dialogue to resolve.
-2. **Test Strategy population** — emphasis, target test count, files to create vs extend, what not to test, per-phase guidance (guided by systemPatterns testing conventions).
+2. **Test Strategy population** — emphasis, target test count, files to create vs extend, what not to test, per-phase guidance (guided by standards.md testing conventions).
 3. **Glossary / naming conventions** — soft loader; canonical terms injected; `NEW_TERMS_INTRODUCED` surfaced. Skipped when no glossary exists.
 4. **Taxonomy lint gate** — acceptance-criteria categories forced into canonical prefixes (`AC-ENTRY`, `AC-HAPPY`, `AC-ERROR`, …) with the re-prompt loop, before the task file is committed.
 

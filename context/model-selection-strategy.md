@@ -98,8 +98,8 @@ starting cheap and waiting for failed iterations:
 | **c4-entity-aggregator** | **Sonnet** | Synthesizes per-code-doc entity entries into a system-wide ERD rollup at `memory-bank/c4/c4-entities.md`. Requires judgment on domain-boundary grouping, cross-container reference reconciliation, and aggregate-root identification. Dispatched once per `/sparkle:c4` run (Step 5b.5) between component synthesis and per-container detail. (Added in 1.8.3.) |
 | **c4-glossary-aggregator** | **Haiku** | Clusters per-code-doc terms into a system-wide `memory-bank/c4/c4-glossary.md` with auto-canonicalization of high-confidence clusters, USER-MANAGED ambiguity blocks for medium-confidence ones, and carryover of prior decisions across runs. High-volume mechanical clustering — same economic pattern as c4-code and the Documentation Agent. Dispatched once per `/sparkle:c4` run (Step 5b.7) after entity aggregation. (Added in 1.8.3.) |
 | **c4-container** | **Sonnet** | Tech-stack mapping, deployment-def parsing, API spec discovery; reconciles per-component tech with deployment manifests. Per-container mode also consumes the entity list and writes an `Entities Backed Here` section (added in 1.8.3). |
-| **c4-context** | **Sonnet** | High-level synthesis with persona inference and gap detection; cross-references productBrief.md and surfaces existing journey docs. |
-| **c4-annotator** | **Haiku** | Idempotently adds AUTO-MANAGED sections to systemPatterns.md and techContext.md. Pure templating with timestamp + version substitution. |
+| **c4-context** | **Sonnet** | High-level synthesis with persona inference and gap detection; cross-references product.md and surfaces existing journey docs. |
+| **c4-annotator** | **Haiku** | Idempotently adds AUTO-MANAGED sections to architecture.md and technology.md. Pure templating with timestamp + version substitution. |
 | **c4-backlink** | **Haiku** | Reads c4-manifest.md and fills AUTO-MANAGED `parent-*` blocks in lower-level docs (code → component, component → container, container → context). Pure lookup + in-place block replacement; no synthesis, no source reading. Dispatched once at the end of every `/sparkle:c4` run. |
 | **c4-verifier** | **Haiku** | Read-only sanity check: re-discovers source dirs, recomputes hashes, compares against manifest. No synthesis, no judgment — pure file-existence checks and hash arithmetic. Dispatched at end of every `/sparkle:c4` run and from `/sparkle:build`'s Documentation Agent (drift detection after source changes). |
 
@@ -171,7 +171,7 @@ without this ordering can *regress* TTFT (P0-3).
 Wall-clock is dominated by the COUNT of sequential model turns, not tokens. Every
 dispatch and every agent follows `${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md`:
 sub-agents batch independent reads into one parallel turn (Rule 1), and the
-orchestrator reads shared stable docs (`systemPatterns.md`, the glossary term pack)
+orchestrator reads shared stable docs (`standards.md`, the glossary term pack)
 **once per command** and injects them into the cacheable prefix of the agents that
 need them rather than having each agent cold-read the same file (Rule 2). Orchestrators
 also avoid spawning a sub-agent merely to read state already in hand — e.g. the build

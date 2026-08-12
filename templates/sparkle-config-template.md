@@ -1,8 +1,8 @@
 # Project Configuration Template
 
-`memory-bank/projectConfig.md` holds **machine-config only** — settings sparkle reads for routing and automation: version stamp, git/branching keys, the team roster, and UAT defaults. It carries **no** reference or narrative content.
+`memory-bank/sparkle-config.md` holds **machine-config only** — settings sparkle reads for routing and automation: version stamp, git/branching keys, the team roster, and UAT defaults. It carries **no** reference or narrative content.
 
-> Component structure, development commands, and test execution strategy do **not** live here — their single home is `memory-bank/techContext.md` (see `context/memory-bank-manifest.md`). Project foundation and product context live in `memory-bank/productBrief.md`.
+> Component structure, development commands, and test execution strategy do **not** live here — their single home is `memory-bank/standards.md` (see `context/memory-bank-manifest.md`). Project foundation and product context live in `memory-bank/product.md`.
 
 ## Sparkle
 

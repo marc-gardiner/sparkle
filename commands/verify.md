@@ -22,12 +22,10 @@ short form `[<repo> · <branch>]` and continue.
 
 ## Prerequisites
 
-Before using this command, ensure `memory-bank/techContext.md` documents:
-- Project component structure and directory patterns
-- Test commands (unit and integration)
-- Build commands
-- Linting commands
-- Environment variables needed for testing
+Before using this command, ensure the memory bank documents:
+- `architecture.md` — project component structure and directory patterns
+- `standards.md` — test commands (unit and integration) and the environment variables testing needs
+- `technology.md` — build and linting commands
 
 ## Discovery (read-only fetch policy)
 
@@ -134,19 +132,19 @@ git diff --name-only
 git diff $(git symbolic-ref refs/remotes/origin/HEAD | sed 's@^refs/remotes/origin/@@') --name-only
 ```
 
-Map changed files to affected components using the project structure defined in `memory-bank/techContext.md`.
+Map changed files to affected components using the project structure defined in `memory-bank/architecture.md`.
 
-**Read techContext.md** to understand:
+**Read architecture.md** to understand:
 - Component directory patterns (e.g., `apps/*/`, `packages/*/`, `src/modules/*/`)
 - Component naming conventions
 - Shared/common code locations
 
 ### Step 2: For Each Changed Component
 
-Consult `memory-bank/techContext.md` for component-specific commands. Run these steps in sequence:
+Consult `memory-bank/technology.md` (build/lint) and `memory-bank/standards.md` (tests) for component-specific commands. Run these steps in sequence:
 
 #### a. Linting
-1. Run auto-fix first using the command from techContext.md
+1. Run auto-fix first using the command from technology.md
 2. Then verify using the lint check command
 3. If lint check fails, report non-auto-fixable errors
 4. Ensure lint passes before proceeding
@@ -158,7 +156,7 @@ Consult `memory-bank/techContext.md` for component-specific commands. Run these 
 - Rust: `cargo clippy --fix`
 
 #### b. Type Checking & Build
-1. Run build command from techContext.md (typically includes type checking)
+1. Run build command from technology.md (typically includes type checking)
 2. If no build step exists, run type checker directly
 3. Fix any type errors before proceeding
 
@@ -171,7 +169,7 @@ Consult `memory-bank/techContext.md` for component-specific commands. Run these 
 #### c. Unit Test Coverage Check
 1. Identify changed source files in the component
 2. For each changed file, verify corresponding unit test exists
-3. Consult techContext.md for test file naming conventions
+3. Consult standards.md for test file naming conventions
 4. If test is missing or insufficient:
    - Analyze the changed code
    - Create unit tests covering:
@@ -188,7 +186,7 @@ Consult `memory-bank/techContext.md` for component-specific commands. Run these 
 - Java: `src/test/java/`
 
 #### d. Run Unit Tests
-- Use the unit test command from techContext.md
+- Use the unit test command from standards.md
 - Ensure all tests pass across all components
 - Fix any failing tests
 - Ensure all tests pass before proceeding to integration tests
@@ -203,9 +201,9 @@ Consult `memory-bank/techContext.md` for component-specific commands. Run these 
 ### Step 3: Integration Tests
 
 After all unit tests pass:
-- Use the integration test command from techContext.md
+- Use the integration test command from standards.md
 - The command should set up test environment (databases, services, etc.)
-- Check techContext.md for environment variables needed (e.g., skipping slow tests)
+- Check standards.md for environment variables needed (e.g., skipping slow tests)
 - Fix any integration test failures
 - Ensure all integration tests pass
 
@@ -221,30 +219,27 @@ Report:
 
 ## Reading Project Configuration
 
-**CRITICAL**: Always consult `memory-bank/techContext.md` for project-specific commands.
+**CRITICAL**: Always consult the memory bank for project-specific commands rather than guessing.
 
-The techContext.md file should document:
-
-### Component Structure
+### `architecture.md` § Component Structure
 - Directory patterns for components
 - Naming conventions
 - Test directory locations
 
-### Commands by Component
+### `technology.md` § Development Commands
 - Lint commands (with and without auto-fix)
 - Build commands
 - Type check commands (if separate from build)
-- Unit test commands
-- Integration test commands
 
-### Test Execution Strategy
+### `standards.md` § Test Execution Strategy
+- Unit and integration test commands
 - Whether to run tests per-component or project-wide
 - Any environment variables needed
 - Test exclusion patterns (e.g., slow tests, external service tests)
 
 ### Example Tech Stack Patterns
 
-The following are common patterns across different ecosystems. Your project's specific commands should be in techContext.md:
+The following are common patterns across different ecosystems. Your project's specific commands should be in technology.md (build/lint) and standards.md (tests):
 
 **Node.js Monorepo (npm workspaces):**
 ```bash
@@ -304,7 +299,7 @@ cargo test --test integration  # Integration tests
 
 When creating unit tests:
 1. **Discover patterns**: Read existing tests in the codebase
-2. **Follow conventions**: Use the test framework documented in techContext.md
+2. **Follow conventions**: Use the test framework documented in standards.md
 3. **Cover thoroughly**:
    - Happy paths
    - Error cases
@@ -337,7 +332,7 @@ When creating unit tests:
 
 The command will:
 1. Determine working directory (project root or task worktree if a slug is provided)
-2. Read project configuration from `memory-bank/techContext.md`
+2. Read project configuration from `memory-bank/technology.md` and `memory-bank/standards.md`
 3. Detect which components have changes using git
 4. Run linting, type checking, and unit tests for each changed component
 5. Add missing unit tests if needed
@@ -349,6 +344,6 @@ The command will:
 - Always run this before committing changes
 - Ensures code quality and test coverage across all modified components
 - Integration tests run after all unit tests pass
-- Consult techContext.md for project-specific test exclusions
+- Consult standards.md for project-specific test exclusions
 - Auto-fixes linting issues when possible
-- Follow the test execution strategy documented in techContext.md
+- Follow the test execution strategy documented in standards.md
