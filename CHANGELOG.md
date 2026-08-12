@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.2.0] - 2026-08-12
+
+### Added
+
+- **Two Tier 0 scripts replace model-judgment pattern scans** (ROADMAP.md
+  Phase 2). `scripts/critique-paste-guard.sh` ports
+  `context/critique-paste-guard.md` Step 1's non-canonical-token scan — it
+  reads its allow-lists from `context/canonical-taxonomy.md` at run time
+  (never duplicated), so it cannot drift from the taxonomy linter's own
+  source of truth, and reports only *what* is non-canonical; the canonical
+  replacement suggestion stays a model job (Tier 2 — model proposes, script
+  verifies). `scripts/rules-safety-guard.sh` ports `commands/rules-index.md`
+  Step 3's "Validate Safety" pattern table (prompt injection, role
+  hijacking, non-dev content, safety bypass, data exfiltration, scope
+  creep) — the script is now the source of truth for those six categories,
+  not the command file. Both inherit `commit-guard.sh`/`pr-body-guard.sh`'s
+  no-override convention: no skip flag, exit code is the verdict. 40 new
+  test cases across the two `tests/scripts/*.test.sh` files (207 total,
+  0 failing).
+
 ## [4.1.0] - 2026-08-12
 
 ### Fixed
