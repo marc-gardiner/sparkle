@@ -190,7 +190,7 @@ Auto-rebase is local to the feature branch — never writes to a protected branc
 `sparkle-config.md` declares:
 
 ```yaml
-metadata_branch: dev          # where memory-bank truth lives
+metadata_branch: dev          # canonical branch for project state
 protected_branches: [dev, main]
 pr_target: dev                # sparkle PRs target this
 archive_strategy: push-and-pr

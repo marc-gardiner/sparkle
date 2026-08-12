@@ -33,7 +33,7 @@ This is rigorous but front-loads a lot of ceremony: the user must pick a complex
 2. Produce artifacts **identical in standard** to running `roadmap create` → `plan` → `creative`: a roadmap feature file, a fully-populated task file, and a creative design doc, on a `feature/<slug>` branch ready for `/sparkle:build`.
 3. Drop the L1–L4 complexity prompt and routing from the user-facing experience — complexity is **inferred silently** and recorded for downstream compatibility.
 4. Replace the automated Spec Writer Agent Q&A and the specialized creative sub-agents with **conversational** spec and design exploration, run on the active model.
-5. **Actively leverage saved memory-bank knowledge** — product.md, standards.md (incl. Guiding Principles), architecture.md, technology.md, agent rules (incl. `_learned/`), existing roadmap, c4 glossary, and prior tasks/archives — to inform the questions, the proposed approaches, and the final design. This is the primary value-add over plain superpowers.
+5. **Actively leverage existing project knowledge** — product.md, standards.md (incl. Guiding Principles), architecture.md, technology.md, agent rules (incl. `_learned/`), existing roadmap, c4 glossary, and prior tasks/archives — to inform the questions, the proposed approaches, and the final design. This is the primary value-add over plain superpowers.
 6. Retain **all** of Sparkle's planning-quality gates: concrete-spec validation, Test Strategy population, soft glossary/naming loader, and the taxonomy lint gate.
 7. Retain Sparkle's git hygiene: discovery, clean-tree gate, version gate, protected-branch routing.
 

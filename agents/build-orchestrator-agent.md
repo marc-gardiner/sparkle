@@ -343,7 +343,7 @@ Filenames-only git checks (no content reads); prints offending files; **exits 0 
 **Note (2026-08-08, Marc):** the guard does not check that production code has a paired test, and never classifies files by type. That's a deliberate trust decision, not a gap — see the TDD mandate and `docs/quality-engineering-strategy.md`. Test coverage is your responsibility as you build the phase, sustained by human review, not enforced by this script.
 
 Act on the **exit code** mechanically:
-- **exit 1 (FAIL)** — run the **Recovery Ladder** (below) against the printed offending files; **re-run the script** after recovery; do NOT ship the phase until it exits 0 or the ladder escalates to a human. **Record the FAIL + the recovery taken** (which check, which files, ladder rung used) in the task file's `### Guard & Recovery Log` (Execution State), committed with the phase — this is the trail `/sparkle:reflect` root-causes (a repeated miss usually means stale memory-bank guidance, not a bad agent).
+- **exit 1 (FAIL)** — run the **Recovery Ladder** (below) against the printed offending files; **re-run the script** after recovery; do NOT ship the phase until it exits 0 or the ladder escalates to a human. **Record the FAIL + the recovery taken** (which check, which files, ladder rung used) in the task file's `### Guard & Recovery Log` (Execution State), committed with the phase — this is the trail `/sparkle:reflect` root-causes (a repeated miss usually means stale guidance, not a bad agent).
 - **exit 0 (PASS)** — proceed.
 - **exit 2** — fix the invocation (bad worktree/ref) and re-run.
 
