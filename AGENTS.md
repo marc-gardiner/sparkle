@@ -46,7 +46,7 @@ over HTTPS, set `{ "env": { "CLAUDE_CODE_PLUGIN_PREFER_HTTPS": "1" } }` in
 cc --plugin-dir /path/to/sparkle
 ```
 
-After installation, run `/sparkle:init` to initialize the Memory Bank in your project.
+After installation, run `/sparkle:init` to initialize Memory in your project.
 
 ## Plugin Structure
 
@@ -63,7 +63,7 @@ sparkle/
 │   ├── creative.md        # Design decisions (Level 3-4)
 │   ├── doctor.md          # Git/config health check (on-demand)
 │   ├── go.md              # Single entrypoint (inference, status, cd, cleanup)
-│   ├── init.md            # Memory Bank initialization
+│   ├── init.md            # Memory initialization
 │   ├── plan.md            # Task planning (Level 2-4)
 │   ├── reflect.md         # Task reflection
 │   ├── roadmap.md         # Product roadmap management
@@ -134,7 +134,7 @@ sparkle/
 │   ├── api-graphql-requirements.md
 │   ├── environment-management.md
 │   └── ecosystem-evaluation-guide.md
-├── templates/              # Memory Bank document templates + distributed scripts
+├── templates/              # Memory document templates + distributed scripts
 │   ├── CLAUDE-template.md
 │   ├── c4-code-template.md
 │   ├── c4-component-master-template.md
@@ -176,7 +176,7 @@ sparkle/
 | `/sparkle:go` | Entrypoint — infers next action; `status`, `continue`, `cd`, `cleanup` | All levels |
 | `/sparkle:brainstorm` | Brainstorm an idea into a build-ready task (conversational) | All levels |
 | `/sparkle:auto-build` | Autonomously build all remaining phases (Sonnet-orchestrated) | All levels |
-| `/sparkle:init` | Initialize Memory Bank for a project | - |
+| `/sparkle:init` | Initialize Memory for a project | - |
 | `/sparkle:task` | Quick task execution | Level 1 only |
 | `/sparkle:roadmap` | Manage features and versions | All levels |
 | `/sparkle:plan` | Create implementation plans | Level 2-4 |
@@ -208,7 +208,7 @@ The plugin spawns specialized sub-agents for complex work:
 - **Batch Test Agent** (Sonnet -> Opus) - Runs affected tests and fixes failures per batch in one context; observation masking + pre-generation routing
 - **Verifier** (Haiku) - Step 7 integration verification (full test suite + build + lint), returns a structured verdict
 - **Code Reviewer** (Sonnet) - Quality gate
-- **Documentation** (Haiku) - Memory Bank updates
+- **Documentation** (Haiku) - Memory updates
 
 ### Auto-Build Agents (autonomous multi-phase)
 - **Auto-Build Orchestrator** (Sonnet) - Drives all remaining phases; dispatches a fresh Build Orchestrator per phase, gates each with the phase reviewer, and aggregates the deviation ledger
@@ -231,7 +231,7 @@ The plugin spawns specialized sub-agents for complex work:
 ### Other Agents
 - **Reflection Agent** (Opus) - Task and ecosystem evaluation
 
-## Memory Bank Structure
+## Memory Structure
 
 When initialized, the plugin creates:
 
@@ -306,6 +306,6 @@ Different models are used for different tasks:
 
 ## Templates
 
-The `templates/` directory contains starter templates for Memory Bank files. These are used by `/sparkle:init` when setting up new projects.
+The `templates/` directory contains starter templates for Memory files. These are used by `/sparkle:init` when setting up new projects.
 
 The `CLAUDE-template.md` is the main template that should be copied to a project's `CLAUDE.md` after initialization - it provides guidance to Claude Code for projects using this workflow.

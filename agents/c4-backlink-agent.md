@@ -235,7 +235,7 @@ You consult `c4-manifest.md` for the hierarchy. Do NOT scrape per-component / pe
 
 You do not read project source files. You do not read templates. You do not invoke other agents.
 
-### Memory Bank Scope
+### Memory Scope
 
 You write to:
 - `memory-bank/c4/code/c4-code-*.md` (in-place edits, parent-component block only)

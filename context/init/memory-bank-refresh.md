@@ -1,8 +1,8 @@
-# Memory Bank Refresh (Existing Repos)
+# Memory Refresh (Existing Repos)
 
-**Purpose**: When memory bank already exists, launch parallel explorer sub-agents to review the current codebase and update key memory bank files.
+**Purpose**: When Memory already exists, launch parallel explorer sub-agents to review the current codebase and update key Memory files.
 
-**When to run**: Memory bank exists AND any of these conditions:
+**When to run**: Memory exists AND any of these conditions:
 - Last refresh was more than 7 days ago (check `## Last Refreshed` in files)
 - User explicitly requests refresh
 - Significant changes detected (many new files, new dependencies)
@@ -78,7 +78,7 @@ After all refresh agents complete:
 
 2. **Log refresh summary**:
    ```
-   MEMORY BANK REFRESH COMPLETE
+   MEMORY REFRESH COMPLETE
    - technology.md: [Updated/No changes]
    - standards.md: [Updated/No changes]
    - architecture.md: [Updated/No changes]

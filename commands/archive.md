@@ -92,7 +92,7 @@ Archives the ENTIRE task after all implementation phases and reflection are comp
 
 ---
 
-## Memory Bank Integration
+## Memory Integration
 
 **Reads (via `git show`, invariant 6 — never from a working tree other than files this command writes):**
 - `git show feature/<slug>:memory-bank/tasks/<slug>.md` - Task details, Implementation Roadmap, git workspace info (post-rebase tip)

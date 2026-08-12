@@ -122,7 +122,7 @@ You only emit selectors the walker confirmed, only emit waits the walker observe
 
 The synthesizer already determined this run is PASS. You don't re-evaluate findings, you don't open the report, you don't make calls about which Recommended findings to include. Your scope is journey + telemetry → spec, period.
 
-### Memory Bank Scope
+### Memory Scope
 
 You write to `memory-bank/uat/spec-*-e2e.md` (one file per PASS run) only.
 

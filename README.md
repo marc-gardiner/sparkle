@@ -8,7 +8,7 @@ Building software with AI agents is powerful, but naive approaches hit walls qui
 
 ### Shared Memory Across All Agents
 
-Every agent—whether planning, coding, testing, or reviewing—reads from and writes to the same **Memory Bank**. This persistent knowledge base captures project context, architectural decisions, task progress, and learnings. When a coding agent implements a feature, the test writer already knows the design rationale. When you return tomorrow, Claude knows exactly where you left off.
+Every agent—whether planning, coding, testing, or reviewing—reads from and writes to the same **Memory**. This persistent knowledge base captures project context, architectural decisions, task progress, and learnings. When a coding agent implements a feature, the test writer already knows the design rationale. When you return tomorrow, Claude knows exactly where you left off.
 
 ```
 memory-bank/
@@ -64,7 +64,7 @@ The build process follows a **strict, repeatable sequence** that enforces qualit
 │  2. TDD Agent      → Write failing tests FIRST, then implement   │
 │  3. Batch Test Agent → Run affected tests + fix per batch        │
 │  4. Code Reviewer  → Quality gate (blocks on violations)        │
-│  5. Documentation  → Update Memory Bank with learnings          │
+│  5. Documentation  → Update Memory with learnings        │
 │  6. Git Commit     → Atomic commit with full context            │
 └─────────────────────────────────────────────────────────────────┘
                               ↓
@@ -213,7 +213,7 @@ cc --plugin-dir /path/to/sparkle
 
 ### Initialize Your Project
 
-After installation, initialize the Memory Bank in your project:
+After installation, initialize Memory in your project:
 
 ```bash
 # In Claude Code, in your project directory
@@ -282,7 +282,7 @@ Level 3-4 (Features):      /sparkle:roadmap → /sparkle:plan → /sparkle:creat
 |---------|---------|------------|
 | `/sparkle:go` | Entrypoint — infers the next action from git state; `status`, `continue`, `cd <slug>`, `cleanup` | All levels |
 | `/sparkle:brainstorm` | Turn an idea into a build-ready task through conversation (roadmap+plan+creative) | All levels |
-| `/sparkle:init` | Initialize Memory Bank for a project | - |
+| `/sparkle:init` | Initialize Memory for a project | - |
 | `/sparkle:task` | Quick task execution | Level 1 only |
 | `/sparkle:roadmap` | Manage features and versions | All levels |
 | `/sparkle:plan` | Create implementation plans | Level 2-4 |
@@ -314,7 +314,7 @@ On approval — and only on approval — it creates the same artifacts as the th
 No PR is opened — work rides the feature branch; `/sparkle:archive` opens it later. Ends with `Next likely: /sparkle:build <slug>`.
 
 #### `/sparkle:init`
-Initializes the Memory Bank for a new or existing project. For existing codebases, spawns explorer agents to discover tech stack, architecture, and patterns.
+Initializes Memory for a new or existing project. For existing codebases, spawns explorer agents to discover tech stack, architecture, and patterns.
 
 **Creates:**
 ```
@@ -379,7 +379,7 @@ TDD implementation workflow executing **one phase at a time**:
 2. **TDD Agent** - Write tests first (RED), then implement to pass (GREEN)
 3. **Batch Test Agent** - Run affected tests + fix per batch (pre-generation routing to Opus on hard failures)
 4. **Code Reviewer** - Quality gate before commit
-5. **Documentation** - Update Memory Bank files
+5. **Documentation** - Update Memory files
 6. **Git Commit** - Commit phase changes
 
 Human review required between phases for multi-phase tasks.
@@ -396,7 +396,7 @@ The run uses **two tiers of Sonnet orchestration**: the command is a thin dispat
 
 **Halts only when a human is genuinely needed:** a build sub-agent is blocked, Critical/Important spec findings survive the fix-loop budget (3 remediation attempts), tests are still red after the build escalation limit, or a broken plan / rebase conflict. A mid-run design fork bubbles up as a single question and resumes on answer; otherwise the run is uninterrupted. A halt is a resumption point — re-invoke to continue.
 
-State is Sparkle-native (the task file's `## Build Execution State`, including a running deviation log) — crash-resumable and visible through normal Memory Bank tooling. On completion it prints a **Deviations to Review** report (accepted spec departures / implementer self-reported doubts — `DONE_WITH_CONCERNS` notes and `FLAGGED_FOR_REVIEW` judgment calls — / deferred items) followed by the whole-branch review verdict. No PR is opened — `/sparkle:archive` opens it. Ends with `Next likely: /sparkle:reflect <slug>`.
+State is Sparkle-native (the task file's `## Build Execution State`, including a running deviation log) — crash-resumable and visible through normal Memory tooling. On completion it prints a **Deviations to Review** report (accepted spec departures / implementer self-reported doubts — `DONE_WITH_CONCERNS` notes and `FLAGGED_FOR_REVIEW` judgment calls — / deferred items) followed by the whole-branch review verdict. No PR is opened — `/sparkle:archive` opens it. Ends with `Next likely: /sparkle:reflect <slug>`.
 
 #### `/sparkle:uat`
 Drives a real Chromium instance (via the Claude-in-Chrome MCP) through a documented user journey, taking on the persona of a real user. Emits a categorized findings report and, on PASS, generates a framework-agnostic E2E test specification that the next `/sparkle:build` cycle implements.
@@ -472,7 +472,7 @@ Finalizes completed tasks:
 - Creates archive document
 - Merges feature branch to main
 - Creates pull request
-- Resets Memory Bank for next task
+- Resets Memory for next task
 
 #### `/sparkle:verify`
 Ad-hoc verification at any time - runs linting, tests, and validation.
@@ -636,7 +636,7 @@ cd /path/to/sparkle
 git pull
 ```
 
-After updating, run `/sparkle:init` in your project to refresh the memory bank, session logging scripts, and other project-level files. Commands like `/sparkle:roadmap` and `/sparkle:plan` warn you when your memory bank is out of date; init detects outdated scripts by comparing schema versions and upgrades them automatically.
+After updating, run `/sparkle:init` in your project to refresh Memory, session logging scripts, and other project-level files. Commands like `/sparkle:roadmap` and `/sparkle:plan` warn you when your Memory is out of date; init detects outdated scripts by comparing schema versions and upgrades them automatically.
 
 ---
 
@@ -707,7 +707,7 @@ sparkle/
 │   └── *.md                # Shared context files
 ├── docs/                   # Detailed documentation
 │   └── agent-rules-examples.md # Ready-to-use rule templates
-├── templates/              # Memory Bank document templates
+├── templates/              # Memory document templates
 │   ├── CLAUDE-template.md
 │   ├── task-template.md
 │   ├── architecture-template.md
@@ -754,7 +754,7 @@ Purpose and when to use.
 
 ---
 
-## Memory Bank Integration
+## Memory Integration
 
 **Reads from:** [list files]
 **Updates:** [list files]

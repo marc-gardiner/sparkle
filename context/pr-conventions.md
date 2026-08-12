@@ -138,7 +138,7 @@ It is not the same beat as `Story`: `Where it deviated` is one specific fact pla
 | Feature/task work | `[sparkle:feature]` | `/sparkle:archive` |
 | Rolling admin operations | `[sparkle:chore-admin]` | `/sparkle:roadmap` and other admin writers |
 | Learning consolidation | `[sparkle:learning]` | `/sparkle:archive` |
-| Memory Bank initialization | `[sparkle:init]` | `/sparkle:init` |
+| Memory initialization | `[sparkle:init]` | `/sparkle:init` |
 | Structural migration | `[sparkle:migration]` | `/sparkle:doctor --normalize` |
 
 Format: `<prefix> <slug or short description>`.
@@ -160,7 +160,7 @@ Every sparkle PR carries exactly one `sparkle:*` category label so teams can rou
 | `sparkle:feature` | `0e8a16` (green) | Feature/task work | `/sparkle:archive` |
 | `sparkle:chore-admin` | `1d76db` (blue) | Rolling admin operations | `/sparkle:roadmap` + admin writers |
 | `sparkle:learning-consolidation` | `5319e7` (purple) | Learned-rule consolidation | `/sparkle:archive` |
-| `sparkle:init` | `c5def5` (light blue) | Memory Bank initialization | `/sparkle:init` |
+| `sparkle:init` | `c5def5` (light blue) | Memory initialization | `/sparkle:init` |
 | `sparkle:migration` | `d93f0b` (orange) | Structural migration | `/sparkle:doctor --normalize` |
 
 ### Label provisioning (idempotent)
@@ -180,7 +180,7 @@ The full set, for batch provisioning:
 ensure_label "sparkle:feature"                0e8a16 "Sparkle: feature/task work"
 ensure_label "sparkle:chore-admin"            1d76db "Sparkle: rolling admin operations"
 ensure_label "sparkle:learning-consolidation" 5319e7 "Sparkle: learned-rule consolidation"
-ensure_label "sparkle:init"                   c5def5 "Sparkle: Memory Bank initialization"
+ensure_label "sparkle:init"                   c5def5 "Sparkle: state initialization"
 ensure_label "sparkle:migration"              d93f0b "Sparkle: structural migration"
 ```
 
@@ -189,7 +189,7 @@ ensure_label "sparkle:migration"              d93f0b "Sparkle: structural migrat
 If `.github/CODEOWNERS` declares owners for `memory-bank/` paths, the provider auto-requests review from them — sparkle does not assign reviewers itself. `/sparkle:init` offers to write a starter entry:
 
 ```
-# Memory Bank — review all sparkle state changes
+# Memory Bank — review all memory changes
 memory-bank/ @your-team/sparkle-reviewers
 ```
 

@@ -1,6 +1,6 @@
-# Brownfield Detection & Memory Bank Bootstrap
+# Brownfield Detection & Memory Bootstrap
 
-**Purpose**: Detect if this is an existing codebase ("brownfield") vs a new/starter project ("greenfield"), and if brownfield, launch explorer sub-agents to properly populate the memory bank.
+**Purpose**: Detect if this is an existing codebase ("brownfield") vs a new/starter project ("greenfield"), and if brownfield, launch explorer sub-agents to properly populate Memory.
 
 #### 1.1.1: Assess Codebase Maturity
 
