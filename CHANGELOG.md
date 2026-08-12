@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.1] - 2026-08-12
+
+### Fixed
+
+- **Shell-injection path in PR/MR title creation** (ROADMAP.md Phase 2). The
+  GitHub, GitLab, and Bitbucket blocks in `context/archive/merge-and-pr.md`
+  built `PR_TITLE`/`MR_TITLE` by interpolating the free-text task description
+  into a double-quoted shell assignment — a description containing a backtick
+  or `$(...)` would execute during that assignment, even though the PR *body*
+  one block below already used a safe quoted heredoc. All three title
+  assignments now route through the same quoted-heredoc pattern as the body,
+  so the description is captured literally instead of re-evaluated.
+
 ## [4.0.0] - 2026-08-12
 
 ROADMAP.md Phase 36 — the remainder the 2.1.0 prose rebrand deliberately left
