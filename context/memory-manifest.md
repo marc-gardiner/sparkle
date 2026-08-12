@@ -6,12 +6,6 @@ Keep this list and `templates/CLAUDE-template.md` § "Memory Files" in sync — 
 
 ---
 
-## Canonical Root Directory
-
-The directory itself is `.sparkle/` (a brand-named dotfolder, matching `.claude/`). `memory-bank/`
-is the legacy name from before the v4 rename; every command reads `.sparkle/` and treats a
-surviving `memory-bank/` as drift, not as a second valid location — see Rule 0 below.
-
 ## Canonical Root Files
 
 Exact names — all lower-case, kebab-case where multi-word, `.md` extension:
@@ -76,13 +70,7 @@ A row with a `Sections` value moves only the named sections; a row whose `Sectio
 
 ## Drift Classification Rule (general — do not special-case individual files)
 
-**Rule 0 — directory name**, checked before anything below: `.sparkle/` exists and `memory-bank/`
-doesn't → proceed. `memory-bank/` exists and `.sparkle/` doesn't → **LEGACY-DIR** (fix: whole-
-directory `git mv memory-bank .sparkle`, then continue with rules 1–7 below against the renamed
-directory). Both exist → **DIR-COLLISION** (manual resolution — never auto-merged). Neither exists
-→ not yet initialized, out of scope for this rule.
-
-Once the directory name is settled, build the canonical name set from the tables above. For every path tracked under `.sparkle/` (enumerate with `git ls-files -- .sparkle/`, **not** a working-tree glob — git is case-sensitive and on a case-insensitive filesystem the working tree can hide one side of a collision):
+Build the canonical name set from the tables above. For every path tracked under `.sparkle/` (enumerate with `git ls-files -- .sparkle/`, **not** a working-tree glob — git is case-sensitive and on a case-insensitive filesystem the working tree can hide one side of a collision):
 
 1. **Exact canonical match** → OK.
 2. **Case-fold collision** — two tracked paths whose names are equal under Unicode case-folding but differ byte-for-byte (e.g. `product.md` + `Product.md`) → **COLLISION**.

@@ -109,15 +109,8 @@ Run every check; never stop at the first failure. Collect results, then render t
 
 ### C8: memory structure / naming drift
 
-Detects drift from the canonical layout (`${CLAUDE_PLUGIN_ROOT}/context/memory-manifest.md`) at two levels: the directory itself (Step 0 — legacy `memory-bank/` from before the v4 rename) and, once the directory is correctly named, the files inside it (Step 1 — case/name collisions like `product.md` vs `productbrief.md`, mis-cased or misplaced files, merged-away names, and missing required files). **Report-only** (like every other check); the fix is `/sparkle:doctor --normalize`.
+Detects files that have drifted from the canonical layout (`${CLAUDE_PLUGIN_ROOT}/context/memory-manifest.md`) — case/name collisions like `product.md` vs `productbrief.md`, mis-cased or misplaced files, merged-away names, and missing required files. **Report-only** (like every other check); the fix is `/sparkle:doctor --normalize`.
 
-**Step 0 — directory name:**
-- `.sparkle/` exists, `memory-bank/` absent → already on the current name; proceed to Step 1 against `.sparkle/`.
-- `memory-bank/` exists, `.sparkle/` absent → **LEGACY-DIR** → RED, fix: `/sparkle:doctor --normalize` (renames the whole directory via `git mv`, preserving history).
-- Both exist → **DIR-COLLISION** → RED, manual resolution required — normalize never auto-merges two directories' worth of content; report both paths and stop (skip Step 1 until resolved).
-- Neither exists → not yet initialized; unchanged from prior behavior, point to `/sparkle:init`.
-
-**Step 1 — file-level drift** (only once Step 0 is clean):
 - Enumerate tracked memory paths with **git, not a working-tree glob** (git is case-sensitive; a case-insensitive filesystem can hide one side of a collision):
   ```bash
   git ls-files -- .sparkle/
@@ -129,7 +122,7 @@ Detects drift from the canonical layout (`${CLAUDE_PLUGIN_ROOT}/context/memory-m
   - **MERGED** (a merged-away name like `projectbrief.md` present) → **YELLOW**, fix: `/sparkle:doctor --normalize` (merges content into its new home, then removes the old file).
   - **MISSING** required canonical file/dir → **YELLOW**, fix: `Run /sparkle:init (or restore <file>)`.
   - **STRAY** (unknown file) → **ℹ INFO**, advisory only — never flagged for deletion.
-- No drift at either step → GREEN.
+- No drift → GREEN.
 
 ### C9: sparkle PR labels defined
 
@@ -219,11 +212,8 @@ Reconciles drift back to the canonical state: **C8** structure/naming drift, the
 
 **Sequence:**
 
-1. Run C8 Step 0 (directory-level) detection.
-   - **LEGACY-DIR** → `git mv memory-bank .sparkle` — a single whole-directory move, which preserves per-file history far better than recreating each file under the new name. Do this before anything else below, so Step 3 onward already sees `.sparkle/`.
-   - **DIR-COLLISION** → halt normalize here, report both `memory-bank/` and `.sparkle/` with their contents, and require manual resolution (merge or remove one) before re-running. Never auto-merge two directories' worth of content.
-2. Run C8 Step 1 (file-level) detection to build the drift list (using `git ls-files` for case-accuracy) against `.sparkle/`.
-3. **Preview** every planned change and require confirmation before writing (treat as a dry-run when `--dry-run` is passed — print and stop):
+1. Run C8 detection to build the drift list (using `git ls-files` for case-accuracy).
+2. **Preview** every planned change and require confirmation before writing (treat as a dry-run when `--dry-run` is passed — print and stop):
    - **VARIANT / MISPLACED** → `git mv <actual> <canonical>` (rename to canonical casing / correct directory). On a case-insensitive filesystem, rename via a temp name (`git mv productbrief.md _tmp && git mv _tmp product.md`) so the case-only change takes.
    - **COLLISION, only one side content-bearing** → keep the content-bearing file under the canonical name; delete the empty one.
    - **COLLISION, both content-bearing** → keep the canonical-cased file; move the variant to `.sparkle/.archive-drift/<name>.<n>` (committed, not deleted) and flag it **RED** in the summary as needing a manual merge. Never auto-merge prose.
@@ -232,7 +222,7 @@ Reconciles drift back to the canonical state: **C8** structure/naming drift, the
      - When the old file is one of several merging into the same target, append in manifest-row order so the result is stable across runs.
    - **MISSING** → report only (normalize never fabricates content); point to `/sparkle:init`.
    - **STRAY** → never touched; reported with its C8 guidance.
-4. **Provision the C9 label set** (idempotent; runs directly, not via the admin PR — labels are repo-side, not files). Skip silently if no PR CLI. Using the `ensure_label` helper from `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § Label provisioning, ensure all five `sparkle:*` labels exist:
+3. **Provision the C9 label set** (idempotent; runs directly, not via the admin PR — labels are repo-side, not files). Skip silently if no PR CLI. Using the `ensure_label` helper from `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § Label provisioning, ensure all five `sparkle:*` labels exist:
    ```bash
    ensure_label() { gh label create "$1" --color "$2" --description "$3" 2>/dev/null || true; }
    ensure_label "sparkle:feature"                0e8a16 "Sparkle: feature/task work"
@@ -241,10 +231,10 @@ Reconciles drift back to the canonical state: **C8** structure/naming drift, the
    ensure_label "sparkle:init"                   c5def5 "Sparkle: state initialization"
    ensure_label "sparkle:migration"              d93f0b "Sparkle: structural migration"
    ```
-5. **CODEOWNERS backfill (C3)** — only when there is >1 contributor (`git shortlog -sn --all | wc -l`) AND `.github/CODEOWNERS` is absent. Offer to write the starter entry from `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § CODEOWNERS Routing (confirm the review group; treat `--dry-run`/non-interactive as "show, don't write"). This is a tracked file, so it rides the same admin PR as the C8 changes.
-6. Route the **file** writes (the directory move if it fired, C8 file renames/moves, CODEOWNERS) per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`: make the changes on `chore/sparkle-admin`, commit with a conventional message (`chore(memory): normalize structure drift` — or `chore(memory): migrate memory-bank/ to .sparkle/` when the directory move fired), push, and open/extend the rolling admin PR. If the PR CLI is missing/unauthed: halt, leave the branch pushed, print the URL (no direct commit). (Label provisioning in step 4 already happened directly and needs no PR.)
-7. Print a summary: directory migration status (if applicable), per-file action taken, labels provisioned, CODEOWNERS status, plus any RED manual-merge items the user must resolve.
-8. **Dedicated-lane reconciliation** (only in dedicated-lane mode): create `sparkle-metadata` off
+4. **CODEOWNERS backfill (C3)** — only when there is >1 contributor (`git shortlog -sn --all | wc -l`) AND `.github/CODEOWNERS` is absent. Offer to write the starter entry from `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § CODEOWNERS Routing (confirm the review group; treat `--dry-run`/non-interactive as "show, don't write"). This is a tracked file, so it rides the same admin PR as the C8 changes.
+5. Route the **file** writes (C8 renames/moves, CODEOWNERS) per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`: make the changes on `chore/sparkle-admin`, commit with a conventional message (`chore(memory): normalize structure drift`), push, and open/extend the rolling admin PR. If the PR CLI is missing/unauthed: halt, leave the branch pushed, print the URL (no direct commit). (Label provisioning in step 3 already happened directly and needs no PR.)
+6. Print a summary: per-file action taken, labels provisioned, CODEOWNERS status, plus any RED manual-merge items the user must resolve.
+7. **Dedicated-lane reconciliation** (only in dedicated-lane mode): create `sparkle-metadata` off
    `pr_target` if missing; scaffold the sync automation for the detected host and best-effort
    circuit-breaker patch (reuse `${CLAUDE_PLUGIN_ROOT}/commands/init.md` § 5b steps b–c);
    provision `sparkle:sync` + `needs-manual-review` (repo-API, direct). Print the

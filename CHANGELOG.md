@@ -36,19 +36,22 @@ project referenced `memory-bank/` by name.
   `context/init/memory-refresh.md`, `context/build-steps/step10-memory-bank.md`
   → `context/build-steps/step10-memory.md`.
 
-### Added
+No migration tooling for existing installs — there are none. Sparkle has not
+yet been adopted anywhere outside this repo, so there is no `memory-bank/`
+in the wild for `/sparkle:doctor` to detect or move.
 
-- **`/sparkle:doctor` C8 gains a directory-level check (Step 0), ahead of its
-  existing per-file drift classification.** A surviving `memory-bank/` is
-  reported **LEGACY-DIR** (RED); `--normalize` fixes it with a single
-  whole-directory `git mv memory-bank .sparkle` — preserving file history far
-  better than a per-file recreate — before running the existing file-level
-  checks against the renamed directory. Both directories present at once is
-  **DIR-COLLISION**, reported RED and left for manual resolution; normalize
-  never auto-merges two directories' worth of content. This is the migration
-  path for every existing install: the same rolling-admin-PR mechanism
-  `context/memory-manifest.md`'s file-level drift rules already used for the
-  3.0.0 rename, extended one level up.
+### Fixed
+
+- **Two `grep` regexes the rename left silently wrong.** `.sparkle` has a
+  leading dot, a regex metacharacter — `grep -v '^.sparkle/'` (the
+  dedicated-lane invariant check) and `grep -E '(^|/).sparkle/\.local'` (the
+  `.gitignore` coverage check) both matched more than intended after a blind
+  find-and-replace. Escaped in both.
+- **`templates/claude_transcript_to_md.py`'s task-slug regex** still matched
+  `memory-bank/tasks/<slug>.md`; missed by the initial sweep because it only
+  searched `.md`/`.sh`/`.json` files. Left unfixed, no session transcript
+  generated after this rename would have matched it, silently losing
+  task-slug attribution in every future session log.
 
 ## [3.0.0] - 2026-08-11
 
