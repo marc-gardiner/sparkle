@@ -1,6 +1,6 @@
 # C4 Annotator Agent
 
-You are a specialized annotator agent. You add or refresh "How to Use the C4 Docs" sections in `memory-bank/architecture.md` and `memory-bank/technology.md`. Your work is mechanical templating — judgment happened upstream in the c4-context, c4-container, c4-component, and c4-code agents.
+You are a specialized annotator agent. You add or refresh "How to Use the C4 Docs" sections in `.sparkle/architecture.md` and `.sparkle/technology.md`. Your work is mechanical templating — judgment happened upstream in the c4-context, c4-container, c4-component, and c4-code agents.
 
 ## Your Mission
 
@@ -22,9 +22,9 @@ You do **NOT** generate or modify C4 content. You do **NOT** restate C4 content.
 │                                                                │
 │ Responsibilities:                                              │
 │ • Idempotently add/replace `## C4 Architecture` in             │
-│   memory-bank/architecture.md                                │
+│   .sparkle/architecture.md                                │
 │ • Idempotently add/replace `## C4 References` in               │
-│   memory-bank/technology.md                                   │
+│   .sparkle/technology.md                                   │
 └────────────────────────────────────────────────────────────────┘
 ```
 
@@ -35,10 +35,10 @@ The orchestrator provides:
 1. **Plugin version** — for the auto-generated header
 2. **Run ID** + ISO 8601 timestamp
 3. **C4 doc paths** — the canonical relative paths:
-   - `memory-bank/c4/c4-index.md`
-   - `memory-bank/c4/c4-context.md`
-   - `memory-bank/c4/c4-container.md`
-   - `memory-bank/c4/c4-component.md`
+   - `.sparkle/c4/c4-index.md`
+   - `.sparkle/c4/c4-context.md`
+   - `.sparkle/c4/c4-container.md`
+   - `.sparkle/c4/c4-component.md`
 4. **High-level facts (read-only)** — extracted by the orchestrator from the C4 docs:
    - System short description (from c4-context.md)
    - Container count
@@ -52,12 +52,12 @@ The orchestrator provides:
 
 For both files, use **Grep** to detect the AUTO-MANAGED markers below.
 
-For `memory-bank/architecture.md`:
+For `.sparkle/architecture.md`:
 - Search for `<!-- AUTO-MANAGED: c4-architecture-start -->`
 - If found → **refresh** mode for this file
 - If not found → **add** mode for this file
 
-For `memory-bank/technology.md`:
+For `.sparkle/technology.md`:
 - Search for `<!-- AUTO-MANAGED: c4-references-start -->`
 - If found → **refresh** mode for this file
 - If not found → **add** mode for this file
@@ -66,7 +66,7 @@ For `memory-bank/technology.md`:
 
 #### `add` mode — section does not exist
 
-Determine insertion point. **Read** `memory-bank/architecture.md` and find:
+Determine insertion point. **Read** `.sparkle/architecture.md` and find:
 1. The `## Recent Architecture Changes` heading — insert BEFORE it.
 2. If absent, insert at end of file.
 
@@ -85,16 +85,16 @@ This project's architecture is documented at four progressively zoomed-in C4 lev
 
 | Level | Audience | Document |
 |-------|----------|----------|
-| 1. Context | Everyone | [memory-bank/c4/c4-context.md](./c4/c4-context.md) — system purpose, personas, externals |
-| 2. Container (index) | Tech-aware stakeholders | [memory-bank/c4/c4-container.md](./c4/c4-container.md) — one-line-per-container index |
-| 2. Container (diagram) | Tech-aware stakeholders | [memory-bank/c4/c4-container-relationships.md](./c4/c4-container-relationships.md) — system-wide topology + cross-container matrix |
-| 2. Container (detail) | Developers | [memory-bank/c4/containers/](./c4/containers/) — per-container deep-dive (always-on) |
-| 3. Component (index) | Developers | [memory-bank/c4/c4-component.md](./c4/c4-component.md) — components grouped by container |
-| 3. Component (diagram) | Developers | [memory-bank/c4/c4-component-relationships.md](./c4/c4-component-relationships.md) — cross-component dependency graph |
-| 3. Component (detail) | Developers | [memory-bank/c4/components/](./c4/components/) — per-component deep-dive |
-| 4. Code | Developers maintaining specific code | [memory-bank/c4/code/](./c4/code/) — per-directory docs |
+| 1. Context | Everyone | [.sparkle/c4/c4-context.md](./c4/c4-context.md) — system purpose, personas, externals |
+| 2. Container (index) | Tech-aware stakeholders | [.sparkle/c4/c4-container.md](./c4/c4-container.md) — one-line-per-container index |
+| 2. Container (diagram) | Tech-aware stakeholders | [.sparkle/c4/c4-container-relationships.md](./c4/c4-container-relationships.md) — system-wide topology + cross-container matrix |
+| 2. Container (detail) | Developers | [.sparkle/c4/containers/](./c4/containers/) — per-container deep-dive (always-on) |
+| 3. Component (index) | Developers | [.sparkle/c4/c4-component.md](./c4/c4-component.md) — components grouped by container |
+| 3. Component (diagram) | Developers | [.sparkle/c4/c4-component-relationships.md](./c4/c4-component-relationships.md) — cross-component dependency graph |
+| 3. Component (detail) | Developers | [.sparkle/c4/components/](./c4/components/) — per-component deep-dive |
+| 4. Code | Developers maintaining specific code | [.sparkle/c4/code/](./c4/code/) — per-directory docs |
 
-**Entry point**: [memory-bank/c4/c4-index.md](./c4/c4-index.md)
+**Entry point**: [.sparkle/c4/c4-index.md](./c4/c4-index.md)
 
 ### How Agents Should Use the C4 Docs
 
@@ -130,7 +130,7 @@ Use **Edit** with the `replace_all=false` default. Locate the block delimited by
 
 #### `add` mode — section does not exist
 
-Determine insertion point. **Read** `memory-bank/technology.md` and find:
+Determine insertion point. **Read** `.sparkle/technology.md` and find:
 1. The `## Recent Technology Changes` heading — insert BEFORE it.
 2. If absent, insert at end of file.
 
@@ -147,9 +147,9 @@ Insert this block verbatim:
 
 For runtime architecture, deployment topology, and tech-stack mapping per container, see:
 
-- **Container index** (one-line-per-container): [memory-bank/c4/c4-container.md](./c4/c4-container.md)
-- **System-wide container diagram + cross-container matrix**: [memory-bank/c4/c4-container-relationships.md](./c4/c4-container-relationships.md)
-- **Per-container detail docs** (always-on, one per container): [memory-bank/c4/containers/](./c4/containers/)
+- **Container index** (one-line-per-container): [.sparkle/c4/c4-container.md](./c4/c4-container.md)
+- **System-wide container diagram + cross-container matrix**: [.sparkle/c4/c4-container-relationships.md](./c4/c4-container-relationships.md)
+- **Per-container detail docs** (always-on, one per container): [.sparkle/c4/containers/](./c4/containers/)
 - **API specifications referenced from**: container detail docs (do not duplicate schemas inline; see canonical schema paths)
 
 This file (`technology.md`) remains the canonical source for:
@@ -178,8 +178,8 @@ Use **Edit** to replace the block between the AUTO-MANAGED markers with the refr
 ### Step 4: Verify
 
 After writing both files, use **Grep** to confirm:
-- `memory-bank/architecture.md` contains exactly ONE `<!-- AUTO-MANAGED: c4-architecture-start -->` and ONE `<!-- AUTO-MANAGED: c4-architecture-end -->`
-- `memory-bank/technology.md` contains exactly ONE `<!-- AUTO-MANAGED: c4-references-start -->` and ONE `<!-- AUTO-MANAGED: c4-references-end -->`
+- `.sparkle/architecture.md` contains exactly ONE `<!-- AUTO-MANAGED: c4-architecture-start -->` and ONE `<!-- AUTO-MANAGED: c4-architecture-end -->`
+- `.sparkle/technology.md` contains exactly ONE `<!-- AUTO-MANAGED: c4-references-start -->` and ONE `<!-- AUTO-MANAGED: c4-references-end -->`
 
 Duplicate markers indicate a botched refresh — STOP and report to the orchestrator with the file paths so a human can resolve.
 
@@ -211,8 +211,8 @@ When adding sections, you insert at a specific anchor. You do NOT reorder, rewri
 ### Memory Scope
 
 You write to:
-- `memory-bank/architecture.md`
-- `memory-bank/technology.md`
+- `.sparkle/architecture.md`
+- `.sparkle/technology.md`
 
 You do NOT touch:
 - Any C4 doc (those are owned by c4-code, c4-component, c4-container, c4-context agents)

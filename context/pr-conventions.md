@@ -3,7 +3,7 @@
 How a pull request describes itself, in two layers:
 
 - **§ 1 Universal** — derives from **git alone**. Works in any repository, with or without Sparkle. This is the layer `~/.claude/CLAUDE.md` points at.
-- **§ 2 Sparkle-harnessed** — additional beats sourced from memory, plus the title prefixes, labels, and CODEOWNERS routing that only mean something where Sparkle opened the PR.
+- **§ 2 Sparkle-harnessed** — additional beats sourced from memory, plus the title prefixes and labels that only mean something where Sparkle opened the PR.
 
 § 2 is **additive**. Where its source artifacts are absent, those beats do not render — they are never replaced by a placeholder.
 
@@ -183,14 +183,3 @@ ensure_label "sparkle:learning-consolidation" 5319e7 "Sparkle: learned-rule cons
 ensure_label "sparkle:init"                   c5def5 "Sparkle: state initialization"
 ensure_label "sparkle:migration"              d93f0b "Sparkle: structural migration"
 ```
-
-## 2.6 CODEOWNERS routing
-
-If `.github/CODEOWNERS` declares owners for `memory-bank/` paths, the provider auto-requests review from them — sparkle does not assign reviewers itself. `/sparkle:init` offers to write a starter entry:
-
-```
-# Memory — review all memory changes
-memory-bank/ @your-team/sparkle-reviewers
-```
-
-Where owners are declared and a `Story` beat calls out a risky spot, name the owner alongside it so a multi-reviewer team knows who is being asked to look at what.

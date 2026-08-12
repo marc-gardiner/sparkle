@@ -4,7 +4,7 @@
 
 Before planning, read the product brief (baseline state — read from the metadata branch, never a local working-tree copy) to understand the product context:
 ```
-git show <metadata_branch>:memory-bank/product.md
+git show <metadata_branch>:.sparkle/product.md
 ```
 
 This provides critical context for Level 3 features:

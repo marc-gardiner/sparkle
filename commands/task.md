@@ -69,10 +69,10 @@ The discovery index supplies the in-flight slugs needed by the collision check i
 After discovery, enforce invariant 7:
 
 ```
-IF git status --porcelain -- memory-bank/ is non-empty
+IF git status --porcelain -- .sparkle/ is non-empty
    in the current checkout OR any worktree (iterate git worktree list --porcelain):
     HALT with message:
-    "Uncommitted memory-bank changes: <files>. Commit or stash before proceeding."
+    "Uncommitted memory changes: <files>. Commit or stash before proceeding."
 ```
 
 ---
@@ -81,14 +81,14 @@ IF git status --porcelain -- memory-bank/ is non-empty
 
 **Reads from:**
 - Discovery index — in-flight `task/*`/`feature/*` branches and their slugs (creation-time collision check)
-- `git ls-tree <metadata_branch> memory-bank/tasks/` — completed/baseline task registry (v2 has no registry file; the per-task files are the registry)
-- `git show <metadata_branch>:memory-bank/sparkle-config.md` — `metadata_branch`, `protected_branches`
-- `git show <metadata_branch>:memory-bank/technology.md` — development commands (if needed)
+- `git ls-tree <metadata_branch> .sparkle/tasks/` — completed/baseline task registry (v2 has no registry file; the per-task files are the registry)
+- `git show <metadata_branch>:.sparkle/sparkle-config.md` — `metadata_branch`, `protected_branches`
+- `git show <metadata_branch>:.sparkle/technology.md` — development commands (if needed)
 
-All baseline/completed memory-bank state is read via `git show <metadata_branch>:memory-bank/...`; in-flight task state via `git show <branch>:memory-bank/tasks/<slug>.md` (invariant 6). The new task file this command creates on the routed `task/<slug>` branch is the one exception — it may be read/written normally in that checkout.
+All baseline/completed memory state is read via `git show <metadata_branch>:.sparkle/...`; in-flight task state via `git show <branch>:.sparkle/tasks/<slug>.md` (invariant 6). The new task file this command creates on the routed `task/<slug>` branch is the one exception — it may be read/written normally in that checkout.
 
 **Creates:**
-- `memory-bank/tasks/<slug>.md` — per-task file (from `${CLAUDE_PLUGIN_ROOT}/templates/task-template.md`), committed on `task/<slug>` and pushed
+- `.sparkle/tasks/<slug>.md` — per-task file (from `${CLAUDE_PLUGIN_ROOT}/templates/task-template.md`), committed on `task/<slug>` and pushed
 
 **Updates:**
 - (none — there is no shared registry to update; the `task/<slug>` branch tip is the in-flight truth source)
@@ -108,15 +108,15 @@ This step runs implicitly before any task-creation or dispatch step. Its purpose
 
 **Procedure**:
 
-If `git show <metadata_branch>:memory-bank/c4/c4-glossary.md` fails (file absent on the metadata branch):
+If `git show <metadata_branch>:.sparkle/c4/c4-glossary.md` fails (file absent on the metadata branch):
 - Log: "ℹ Glossary not built. Proceeding without Naming Conventions context."
 - Skip this step.
 
 Otherwise:
 
-1. **Read** the glossary via `git show <metadata_branch>:memory-bank/c4/c4-glossary.md`.
+1. **Read** the glossary via `git show <metadata_branch>:.sparkle/c4/c4-glossary.md`.
 2. **Scope resolution**:
-   - Examine the task description for component names matching entries in `git show <metadata_branch>:memory-bank/c4/c4-component.md` (master index)
+   - Examine the task description for component names matching entries in `git show <metadata_branch>:.sparkle/c4/c4-component.md` (master index)
    - If exactly one component matches: component-scoped
    - Else: system-wide
 3. **Build the Term Pack** capped at ~2KB:
@@ -148,7 +148,7 @@ NEW_TERMS_INTRODUCED:
     likely_synonym_of: <existing canonical OR `none`>
 ```
 
-5. After task creation, search the produced task file (`memory-bank/tasks/<slug>.md`, in the routed `task/<slug>` checkout) for `NEW_TERMS_INTRODUCED:`. If present, surface to the user:
+5. After task creation, search the produced task file (`.sparkle/tasks/<slug>.md`, in the routed `task/<slug>` checkout) for `NEW_TERMS_INTRODUCED:`. If present, surface to the user:
 
 ```
 ⚠ N new term(s) introduced this run:
@@ -166,7 +166,7 @@ The flag is informational — does NOT block the workflow.
 ## Step 0: Check Memory Exists
 
 ```
-IF memory-bank/ directory does NOT exist:
+IF .sparkle/ directory does NOT exist:
     STOP with message:
     "Memory not initialized. Run /sparkle:init first to set up Memory."
 ```
@@ -231,7 +231,7 @@ The slug is the canonical identifier and the display label everywhere — never 
 
 #### Step 3.2: Creation-Time Collision Check
 
-Check the derived slug against the discovery index (in-flight `task/*`/`feature/*` branches) and against `git ls-tree <metadata_branch> memory-bank/tasks/` (completed tasks).
+Check the derived slug against the discovery index (in-flight `task/*`/`feature/*` branches) and against `git ls-tree <metadata_branch> .sparkle/tasks/` (completed tasks).
 
 ```
 IF the slug collides:
@@ -267,7 +267,7 @@ Follow the auto-branching sequence in `${CLAUDE_PLUGIN_ROOT}/context/branch-rout
 
 ### Step 4.2: Create the Task File
 
-Create `memory-bank/tasks/<slug>.md` on the task branch, from `${CLAUDE_PLUGIN_ROOT}/templates/task-template.md`. For a Level 1 quick task, fill the frontmatter and header and trim the plan-level sections:
+Create `.sparkle/tasks/<slug>.md` on the task branch, from `${CLAUDE_PLUGIN_ROOT}/templates/task-template.md`. For a Level 1 quick task, fill the frontmatter and header and trim the plan-level sections:
 
 ```markdown
 ---
@@ -318,7 +318,7 @@ work to exclude."]
 ### Step 4.3: Commit and Push
 
 ```bash
-git add memory-bank/tasks/<slug>.md
+git add .sparkle/tasks/<slug>.md
 git commit -m "task(<slug>): create Level 1 task file"
 git push -u origin task/<slug>
 ```
@@ -424,7 +424,7 @@ task/<slug> off origin/<pr_target>
 (collapsed, == origin/<metadata_branch>)
     |
     v
-Create memory-bank/tasks/<slug>.md
+Create .sparkle/tasks/<slug>.md
 Commit + push
     |
     v
@@ -520,9 +520,9 @@ ERROR: Memory not initialized.
 Run /sparkle:init first to set up Memory for this project.
 ```
 
-### Uncommitted Memory-Bank Changes
+### Uncommitted Memory Changes
 ```
-HALT: Uncommitted memory-bank changes: <files>.
+HALT: Uncommitted memory changes: <files>.
 Commit or stash before proceeding.
 ```
 

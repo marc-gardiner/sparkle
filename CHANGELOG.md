@@ -7,6 +7,52 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-08-12
+
+ROADMAP.md Phase 36 — the remainder the 2.1.0 prose rebrand deliberately left
+behind: the literal `memory-bank/` directory, its `memory_bank_*` code
+identifiers, and Sparkle's own internal filenames. Breaking on the same scale
+as the 3.0.0 file rename — every command, agent, template, and consumer
+project referenced `memory-bank/` by name.
+
+### Changed
+
+- **`memory-bank/` → `.sparkle/`** across every command, agent, context file,
+  and template — a brand-named dotfolder matching `.claude/`, the dominant
+  convention for AI-coding-tool state directories in this exact peer group
+  (also `.cursor/`, `.windsurf/`, `.pytest_cache/`), and avoiding collision
+  with a generic `memory/` folder a consumer repo might already have.
+- **Code-level identifiers keep the `memory_*` stem, independent of the
+  directory string** — `memory_bank_exists` → `memory_exists`,
+  `porcelain_memory_bank` → `porcelain_memory`, `memory_bank_only` →
+  `memory_only`, and the `memory_bank:` build-orchestrator key → `memory:`.
+  Prose adjectival forms ("memory-bank file," "memory-bank read," "memory-bank
+  conflict") drop "-bank" the same way, for the same reason: the concept word
+  ("Memory," settled in 2.1.0) doesn't have to match whatever the physical
+  folder is called — the same pattern `.pytest_cache`/`mypy_cache` use
+  (brand-named path, concept-named prose and code).
+- **Sparkle's own internal filenames**: `context/memory-bank-manifest.md` →
+  `context/memory-manifest.md`, `context/init/memory-bank-refresh.md` →
+  `context/init/memory-refresh.md`, `context/build-steps/step10-memory-bank.md`
+  → `context/build-steps/step10-memory.md`.
+
+No migration tooling for existing installs — there are none. Sparkle has not
+yet been adopted anywhere outside this repo, so there is no `memory-bank/`
+in the wild for `/sparkle:doctor` to detect or move.
+
+### Fixed
+
+- **Two `grep` regexes the rename left silently wrong.** `.sparkle` has a
+  leading dot, a regex metacharacter — `grep -v '^.sparkle/'` (the
+  dedicated-lane invariant check) and `grep -E '(^|/).sparkle/\.local'` (the
+  `.gitignore` coverage check) both matched more than intended after a blind
+  find-and-replace. Escaped in both.
+- **`templates/claude_transcript_to_md.py`'s task-slug regex** still matched
+  `memory-bank/tasks/<slug>.md`; missed by the initial sweep because it only
+  searched `.md`/`.sh`/`.json` files. Left unfixed, no session transcript
+  generated after this rename would have matched it, silently losing
+  task-slug attribution in every future session log.
+
 ## [3.3.1] - 2026-08-12
 
 ### Removed

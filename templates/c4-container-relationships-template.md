@@ -107,7 +107,7 @@ C4Container
   event sources, file-transfer integrations, etc.). Content between USER-MANAGED
   markers is preserved verbatim.
 
-  Tip: consider adding the integration to memory-bank/product.md § Integration
+  Tip: consider adding the integration to .sparkle/product.md § Integration
   Points instead — that section is canonical and the agents auto-include those
   entries on every run.
 

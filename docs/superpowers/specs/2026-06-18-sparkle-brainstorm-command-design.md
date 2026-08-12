@@ -60,7 +60,7 @@ This is rigorous but front-loads a lot of ceremony: the user must pick a complex
 2. **Clarifying questions, one at a time** — multiple-choice preferred; focus on purpose, constraints, success criteria. No complexity prompt, no L1–L4 language. Questions are shaped by loaded knowledge (e.g., reference known personas, existing components, learned rules).
 3. **Propose 2–3 approaches** with trade-offs and a lead recommendation, grounded in standards.md, architecture.md and technology.md.
 4. **Present the design section by section** (architecture, components, data flow, error handling, testing), asking for approval after each. Scale each section to its complexity.
-5. **HARD GATE** — no memory-bank writes, no branch creation, no commits until the user approves the design. (Text-only; no visual companion.)
+5. **HARD GATE** — no memory writes, no branch creation, no commits until the user approves the design. (Text-only; no visual companion.)
 
 ## 5. Memory Knowledge Load (primary value-add)
 
@@ -83,10 +83,10 @@ The load is resilient: any missing file is skipped with an informational note (e
 
 Identical in standard to the three-command output:
 
-- `memory-bank/roadmap/<feat-slug>.md` — frontmatter (`version: next`, `status`, `priority`, `complexity`, `linked_tasks`, `created`) + description + complexity rationale.
-- `memory-bank/roadmap/versions/next.md` — `<feat-slug>` added to the `features:` list (created with `status: planning` if absent).
-- `memory-bank/tasks/<slug>.md` — fully populated from `task-template.md`: frontmatter + header (Complexity, Status, Roadmap, Branch), Task Description, User Journey Definition, **Specification** (Feature Type, Primary Persona, Invocation Method, Success Criteria, canonical Acceptance Criteria, Scope Boundaries), Test Strategy, Implementation Roadmap (phases), Creative Phases (marked complete), Execution State.
-- `memory-bank/creative/<slug>-design.md` — the agreed design captured as the conversational equivalent of a creative doc (approaches considered, decision, rationale).
+- `.sparkle/roadmap/<feat-slug>.md` — frontmatter (`version: next`, `status`, `priority`, `complexity`, `linked_tasks`, `created`) + description + complexity rationale.
+- `.sparkle/roadmap/versions/next.md` — `<feat-slug>` added to the `features:` list (created with `status: planning` if absent).
+- `.sparkle/tasks/<slug>.md` — fully populated from `task-template.md`: frontmatter + header (Complexity, Status, Roadmap, Branch), Task Description, User Journey Definition, **Specification** (Feature Type, Primary Persona, Invocation Method, Success Criteria, canonical Acceptance Criteria, Scope Boundaries), Test Strategy, Implementation Roadmap (phases), Creative Phases (marked complete), Execution State.
+- `.sparkle/creative/<slug>-design.md` — the agreed design captured as the conversational equivalent of a creative doc (approaches considered, decision, rationale).
 
 ## 7. Gates Retained (full conformance)
 

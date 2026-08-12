@@ -316,7 +316,7 @@ An `update-agent-context.sh` script updates agent-specific context files (like `
 Sparkle creates a **project-scoped, file-based knowledge base** that persists across all sessions:
 
 ```
-memory-bank/
+.sparkle/
 ├── tasks.md              # Registry table (all tasks, statuses)
 ├── tasks/TASK-XXX.md     # Per-task single source of truth (plan + execution state)
 ├── progress.md           # Append-only implementation history
@@ -733,7 +733,7 @@ ECC has the most comprehensive in-repo documentation. SK benefits from GitHub in
 #### Sparkle: Agent Rules + Templates
 
 **Extension points:**
-- **Agent rules** (`memory-bank/agent-rules/`): Custom per-project rules that agents load
+- **Agent rules** (`.sparkle/agent-rules/`): Custom per-project rules that agents load
 - **Templates**: Modify memory document templates
 - **standards.md**: Encode project-specific architectural constraints
 - **Hooks**: Session logging (hooks.json)
@@ -785,7 +785,7 @@ Sparkle's learning mechanism is the **Reflection Agent** (`/sparkle-reflect`):
 
 **Metrics extraction**: Analyzes agent logs by task (`.agent-logs/claude/by-task/[task_id]/`), counts tool usage, sub-agent invocations, error recovery events, build sessions, test iterations.
 
-**Output**: `memory-bank/reflection/reflection-TASK-XXX.md` — a comprehensive assessment stored in Memory.
+**Output**: `.sparkle/reflection/reflection-TASK-XXX.md` — a comprehensive assessment stored in Memory.
 
 **Limitation**: Reflections are stored but not automatically fed back into future behavior. A human must read reflections and update standards.md or agent rules to close the feedback loop.
 

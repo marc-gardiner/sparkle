@@ -1,8 +1,8 @@
 # Project Configuration Template
 
-`memory-bank/sparkle-config.md` holds **machine-config only** — settings sparkle reads for routing and automation: version stamp, git/branching keys, the team roster, and UAT defaults. It carries **no** reference or narrative content.
+`.sparkle/sparkle-config.md` holds **machine-config only** — settings sparkle reads for routing and automation: version stamp, git/branching keys, the team roster, and UAT defaults. It carries **no** reference or narrative content.
 
-> Component structure, development commands, and test execution strategy do **not** live here — their single home is `memory-bank/standards.md` (see `context/memory-bank-manifest.md`). Project foundation and product context live in `memory-bank/product.md`.
+> Component structure, development commands, and test execution strategy do **not** live here — their single home is `.sparkle/standards.md` (see `context/memory-manifest.md`). Project foundation and product context live in `.sparkle/product.md`.
 
 ## Sparkle
 
@@ -29,7 +29,7 @@ worktree_root: ~/sparkle-wt/<repo-slug>/
 Defaults shown are for single-branch (solo) projects — **classic mode**, where
 `metadata_branch` is a protected branch and bookkeeping reaches it via PR (unchanged from
 v2.0). For teams, `/sparkle:init` proposes the **dedicated `sparkle-metadata` lane** (see
-`context/metadata-branch-sync.md`): a fixed-name, **unprotected** memory-bank branch that
+`context/metadata-branch-sync.md`): a fixed-name, **unprotected** memory branch that
 CI auto-syncs to a protected `pr_target`. Mode is **derived** from config —
 `dedicated-lane ⇔ metadata_branch ∉ protected_branches` — never a flag. The dedicated-lane
 shape is:

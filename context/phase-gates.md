@@ -8,9 +8,9 @@ Phase gates are **hard blocks** that prevent a command from proceeding without p
 
 ## How to Use This File
 
-Each command loads this file at its Phase Gate step and executes ONLY the section relevant to that command. Checks on memory-bank state read from branch tips via `git show <branch>:memory-bank/...` (invariant 6 — never from a local working-tree copy); use **Glob** and **Read** only for files outside that source of truth (plugin context files, working-tree artifacts).
+Each command loads this file at its Phase Gate step and executes ONLY the section relevant to that command. Checks on memory state read from branch tips via `git show <branch>:.sparkle/...` (invariant 6 — never from a local working-tree copy); use **Glob** and **Read** only for files outside that source of truth (plugin context files, working-tree artifacts).
 
-`<branch>` below means the task's routed branch from discovery: `feature/<slug>` (Level 2-4) or `task/<slug>` (Level 1). `<metadata_branch>` comes from `memory-bank/sparkle-config.md`.
+`<branch>` below means the task's routed branch from discovery: `feature/<slug>` (Level 2-4) or `task/<slug>` (Level 1). `<metadata_branch>` comes from `.sparkle/sparkle-config.md`.
 
 ---
 
@@ -23,10 +23,10 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 **Checks:**
 
 1. **Task file exists on the feature/task branch tip**
-   - Run `git show <branch>:memory-bank/tasks/<slug>.md` (the branch created/used by Step 0)
+   - Run `git show <branch>:.sparkle/tasks/<slug>.md` (the branch created/used by Step 0)
    - If the file does NOT exist on the branch tip:
      ```
-     PHASE GATE FAILED: memory-bank/tasks/<slug>.md does not exist on <branch>.
+     PHASE GATE FAILED: .sparkle/tasks/<slug>.md does not exist on <branch>.
 
      This is unexpected after auto-provisioning. The task file should have been
      created and committed in Step 0.1.
@@ -45,7 +45,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 **Checks:**
 
 1. **Task has a populated plan**
-   - Read the task file from the branch tip: `git show feature/<slug>:memory-bank/tasks/<slug>.md`
+   - Read the task file from the branch tip: `git show feature/<slug>:.sparkle/tasks/<slug>.md`
    - Check that the `## Implementation Roadmap` section contains at least one phase entry (e.g., `- [ ] Phase 1:`)
    - If Implementation Roadmap is empty or contains only template placeholders:
      ```
@@ -82,7 +82,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 0. **Taxonomy is clean** *(HARD — added in v1.8.2)*
    - Load `${CLAUDE_PLUGIN_ROOT}/context/taxonomy-linter.md`
-   - Run the linter against the task file read from the branch tip: `git show <branch>:memory-bank/tasks/<slug>.md`
+   - Run the linter against the task file read from the branch tip: `git show <branch>:.sparkle/tasks/<slug>.md`
    - If ANY errors (severity = ERROR) are found:
      ```
      PHASE GATE FAILED: <slug> has taxonomy violations.
@@ -99,7 +99,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      non-blocking notice and continue.
 
 1. **Task has a populated plan**
-   - Read the task file from the branch tip: `git show <branch>:memory-bank/tasks/<slug>.md`
+   - Read the task file from the branch tip: `git show <branch>:.sparkle/tasks/<slug>.md`
    - Check that the `## Implementation Roadmap` section contains at least one phase entry (e.g., `- [ ] Phase 1:` or `- [x] Phase 1:`)
    - If Implementation Roadmap is empty or contains only template placeholders:
      ```
@@ -115,7 +115,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 2. **Required creative phases are complete** (Level 3-4 only)
    - Check the `## Creative Phases` section in the task file
    - If any creative phase is marked as required (listed) but not marked complete (`[x]`):
-     - Check whether the corresponding creative doc exists on the branch tip: `git ls-tree <branch> --name-only memory-bank/creative/` filtered for `<slug>-*`
+     - Check whether the corresponding creative doc exists on the branch tip: `git ls-tree <branch> --name-only .sparkle/creative/` filtered for `<slug>-*`
      - If creative doc is missing AND creative phase is not marked `[x]`:
        ```
        PHASE GATE FAILED: <slug> has required creative phases that are not complete.
@@ -138,7 +138,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 **Checks:**
 
 1. **Task has been through build phase**
-   - Read the `**Status**` field from the task file header on the branch tip: `git show <branch>:memory-bank/tasks/<slug>.md`
+   - Read the `**Status**` field from the task file header on the branch tip: `git show <branch>:.sparkle/tasks/<slug>.md`
    - If status is `INITIALIZED` or `PLANNING_COMPLETE` or `CREATIVE_COMPLETE`:
      ```
      PHASE GATE FAILED: <slug> has not been through the build phase yet.
@@ -158,12 +158,12 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 **Checks (Task Archive / Mode B only):**
 
 1. **Reflection document exists**
-   - Check the branch tip: `git show <branch>:memory-bank/reflection/<slug>-reflection.md`
+   - Check the branch tip: `git show <branch>:.sparkle/reflection/<slug>-reflection.md`
    - If NOT found:
      ```
      PHASE GATE FAILED: No reflection document found for <slug>.
 
-     Expected: memory-bank/reflection/<slug>-reflection.md on <branch>
+     Expected: .sparkle/reflection/<slug>-reflection.md on <branch>
 
      Task archive requires a reflection document.
 
@@ -180,27 +180,27 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 **Checks** (hard blocks — STOP with the error block if any fail):
 
 1. **Journey file exists**
-   - If `--journey <id>` passed: use **Glob** for `memory-bank/e2e-journeys/<id>.md`
+   - If `--journey <id>` passed: use **Glob** for `.sparkle/e2e-journeys/<id>.md`
    - If a task slug passed: per `/sparkle:uat` Step 0 resolution order — check `creative/<slug>-*-user-journey.md`, then `e2e-journeys/<feat-slug>.md`
    - If NOT found:
      ```
      PHASE GATE FAILED: No journey file found for [<slug> | journey-id].
 
      UAT requires a documented user journey to walk. Searched (in order):
-       - memory-bank/creative/<slug>-*-user-journey.md
-       - memory-bank/e2e-journeys/<feat-slug>.md
+       - .sparkle/creative/<slug>-*-user-journey.md
+       - .sparkle/e2e-journeys/<feat-slug>.md
 
      Resolution:
        - For task-scoped journey: run /sparkle:creative <slug>
-       - For reusable cross-task journey: hand-author memory-bank/e2e-journeys/<id>.md
+       - For reusable cross-task journey: hand-author .sparkle/e2e-journeys/<id>.md
      ```
      **STOP** — do not proceed.
 
 2. **`uat-config.md` exists**
-   - Use **Glob** for `memory-bank/uat-config.md`
+   - Use **Glob** for `.sparkle/uat-config.md`
    - If NOT found:
      ```
-     PHASE GATE FAILED: memory-bank/uat-config.md not found.
+     PHASE GATE FAILED: .sparkle/uat-config.md not found.
 
      UAT requires a project-specific config (base URL, persona map, auth strategy).
 
@@ -209,10 +209,10 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      **STOP** — do not proceed.
 
 3. **`ux-patterns.md` exists** (skipped when `--skip-ux-check` flag is set)
-   - Use **Glob** for `memory-bank/ux-patterns.md`
+   - Use **Glob** for `.sparkle/ux-patterns.md`
    - If NOT found AND `--skip-ux-check` not set:
      ```
-     PHASE GATE FAILED: memory-bank/ux-patterns.md not found.
+     PHASE GATE FAILED: .sparkle/ux-patterns.md not found.
 
      UAT's UX-conformance synthesizer pass requires a patterns file.
 
@@ -247,14 +247,14 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      PHASE GATE FAILED: Claude-in-Chrome does not currently expose incognito tab creation.
 
      Resolution options:
-       - Change isolation_strategy to "auto" or "same-persona-only" in memory-bank/uat-config.md
+       - Change isolation_strategy to "auto" or "same-persona-only" in .sparkle/uat-config.md
        - Upgrade Claude-in-Chrome if a newer release adds incognito support
      ```
      **STOP** — do not proceed.
    - **Note**: `isolation_strategy: auto` NEVER fails this gate; it silently degrades to `same-persona-only` if incognito is unavailable.
 
 6. **Task readiness** (only when a task slug provided, not `--journey <id>`)
-   - Read the Status field from the task file on the branch tip: `git show <branch>:memory-bank/tasks/<slug>.md`
+   - Read the Status field from the task file on the branch tip: `git show <branch>:.sparkle/tasks/<slug>.md`
    - Required values: `BUILD_COMPLETE`, `UAT_FAIL`, `UAT_PASS`, or `REFLECTION_COMPLETE`
    - If status is `INITIALIZED`, `PLANNING_COMPLETE`, `CREATIVE_COMPLETE`, or `IN PROGRESS`:
      ```
@@ -287,7 +287,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 **Checks**: None — always runnable.
 
-**Soft check**: If `memory-bank/uat-config.md` already exists, prompt the user before overwriting. With `--force`, skip the prompt.
+**Soft check**: If `.sparkle/uat-config.md` already exists, prompt the user before overwriting. With `--force`, skip the prompt.
 
 ---
 
@@ -299,19 +299,19 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 1. **Mode-specific input**
    - If `--scaffold` (default when no flag given): no further input required
-   - If `--live-walk <url>`: URL must be provided AND `memory-bank/uat-config.md` must exist (for persona credential resolution)
+   - If `--live-walk <url>`: URL must be provided AND `.sparkle/uat-config.md` must exist (for persona credential resolution)
    - If `--live-walk` provided without `uat-config.md`:
      ```
-     PHASE GATE FAILED: --live-walk requires memory-bank/uat-config.md for persona resolution.
+     PHASE GATE FAILED: --live-walk requires .sparkle/uat-config.md for persona resolution.
 
      Resolution: Run /sparkle:uat-init first.
      ```
      **STOP** — do not proceed.
 
 2. **Existing file protection**
-   - If `memory-bank/ux-patterns.md` exists AND `--force` not set:
+   - If `.sparkle/ux-patterns.md` exists AND `--force` not set:
      ```
-     PHASE GATE FAILED: memory-bank/ux-patterns.md already exists.
+     PHASE GATE FAILED: .sparkle/ux-patterns.md already exists.
 
      Resolution options:
        - Pass --force to overwrite
@@ -331,10 +331,10 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 **Checks** (hard blocks — STOP with the error block if any fail):
 
 1. **Memory initialized**
-   - Use **Glob** for `memory-bank/sparkle-config.md`
+   - Use **Glob** for `.sparkle/sparkle-config.md`
    - If NOT found:
      ```
-     PHASE GATE FAILED: memory-bank/sparkle-config.md not found.
+     PHASE GATE FAILED: .sparkle/sparkle-config.md not found.
 
      /sparkle:c4 requires an initialized Memory.
 
@@ -368,19 +368,19 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
      Resolution options:
        - Use --scope <path> to point at a directory with code
-       - Update memory-bank/architecture.md § Component Structure with correct paths
+       - Update .sparkle/architecture.md § Component Structure with correct paths
        - Pass --exclude / glob patterns to refine
      ```
      **STOP** — do not proceed.
 
-5. **Manifest integrity** (only when `memory-bank/c4/c4-manifest.md` exists)
+5. **Manifest integrity** (only when `.sparkle/c4/c4-manifest.md` exists)
    - **Read** the manifest header. It MUST contain `## Run Metadata` and `## Counters` sections.
    - If the manifest is malformed (missing required sections, unparseable):
      ```
-     PHASE GATE FAILED: memory-bank/c4/c4-manifest.md is corrupt or malformed.
+     PHASE GATE FAILED: .sparkle/c4/c4-manifest.md is corrupt or malformed.
 
      Resolution options:
-       - Delete memory-bank/c4/ and re-run /sparkle:c4 (full regeneration)
+       - Delete .sparkle/c4/ and re-run /sparkle:c4 (full regeneration)
        - Restore manifest from git history if it was hand-edited
      ```
      **STOP** — do not proceed.
@@ -394,7 +394,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 **Checks (only when `--taxonomy` mode NOT active and a task slug argument is provided):**
 
 1. **Task file exists and has implementation**
-   - Read the task file from the branch tip: `git show <branch>:memory-bank/tasks/<slug>.md`
+   - Read the task file from the branch tip: `git show <branch>:.sparkle/tasks/<slug>.md`
    - Check that `## Implementation Roadmap` has at least one phase
    - If no implementation content:
      ```
@@ -414,12 +414,12 @@ These checks are NOT a separate audit step. They are performed **inline** whenev
 
 **When**: Discovery lists an in-flight `feature/<slug>` or `task/<slug>` branch and a command needs its task state.
 
-**Check**: Verify the task file exists on the branch tip: `git show <branch>:memory-bank/tasks/<slug>.md`. (For completed tasks, the registry is `git ls-tree <metadata_branch> memory-bank/tasks/` — verify there instead.)
+**Check**: Verify the task file exists on the branch tip: `git show <branch>:.sparkle/tasks/<slug>.md`. (For completed tasks, the registry is `git ls-tree <metadata_branch> .sparkle/tasks/` — verify there instead.)
 
 **If missing**:
 ```
 REFERENCE ERROR: branch <branch> is in flight but carries no task file at
-memory-bank/tasks/<slug>.md.
+.sparkle/tasks/<slug>.md.
 
 Resolution options:
 - Create the task file: /sparkle:plan <slug>
@@ -431,14 +431,14 @@ Resolution options:
 
 **When**: A command reads a task file and encounters creative phase references marked as complete.
 
-**Check**: For each creative phase marked `[x]` in `## Creative Phases`, verify the corresponding file exists on the branch tip: `git ls-tree <branch> --name-only memory-bank/creative/` filtered for `<slug>-*`.
+**Check**: For each creative phase marked `[x]` in `## Creative Phases`, verify the corresponding file exists on the branch tip: `git ls-tree <branch> --name-only .sparkle/creative/` filtered for `<slug>-*`.
 
 **If missing**:
 ```
 REFERENCE ERROR: <slug> has creative phase "[phase name]" marked complete,
-but no corresponding document found in memory-bank/creative/ on <branch>.
+but no corresponding document found in .sparkle/creative/ on <branch>.
 
-Expected pattern: memory-bank/creative/<slug>-*-[type].md
+Expected pattern: .sparkle/creative/<slug>-*-[type].md
 
 Resolution options:
 - Re-run the creative phase: /sparkle:creative <slug>
@@ -450,12 +450,12 @@ Resolution options:
 
 **When**: A command reads a task file with status `REFLECTION_COMPLETE` and needs the reflection.
 
-**Check**: Verify the document exists on the branch tip: `git show <branch>:memory-bank/reflection/<slug>-reflection.md`.
+**Check**: Verify the document exists on the branch tip: `git show <branch>:.sparkle/reflection/<slug>-reflection.md`.
 
 **If missing**:
 ```
 REFERENCE ERROR: <slug> status is REFLECTION_COMPLETE but no reflection
-document found at memory-bank/reflection/<slug>-reflection.md on <branch>.
+document found at .sparkle/reflection/<slug>-reflection.md on <branch>.
 
 Resolution options:
 - Re-run reflection: /sparkle:reflect <slug>
@@ -465,9 +465,9 @@ Resolution options:
 
 ### Roadmap Feature → Task File
 
-**When**: A command reads a roadmap feature file (`git show <metadata_branch>:memory-bank/roadmap/<feat-slug>.md`) and encounters a task slug in its `linked_tasks` frontmatter.
+**When**: A command reads a roadmap feature file (`git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md`) and encounters a task slug in its `linked_tasks` frontmatter.
 
-**Check**: Verify the referenced task file exists — either on the metadata branch (`git ls-tree <metadata_branch> memory-bank/tasks/<slug>.md`, completed/baseline) or on an in-flight `feature/<slug>` / `task/<slug>` branch tip from discovery.
+**Check**: Verify the referenced task file exists — either on the metadata branch (`git ls-tree <metadata_branch> .sparkle/tasks/<slug>.md`, completed/baseline) or on an in-flight `feature/<slug>` / `task/<slug>` branch tip from discovery.
 
 **If missing**:
 ```
@@ -476,7 +476,7 @@ exists on <metadata_branch> or any in-flight branch.
 
 Resolution options:
 - Create the task: /sparkle:plan <slug>
-- Remove the stale slug from linked_tasks in memory-bank/roadmap/<feat-slug>.md
+- Remove the stale slug from linked_tasks in .sparkle/roadmap/<feat-slug>.md
   (via the rolling chore/sparkle-admin branch)
 ```
 **STOP** — do not proceed.

@@ -12,7 +12,7 @@ NO shortcuts in planning phase.
 
 Level 4 tasks require deep understanding of product context. Read the product brief first (baseline state — read from the metadata branch, never a local working-tree copy):
 ```
-git show <metadata_branch>:memory-bank/product.md
+git show <metadata_branch>:.sparkle/product.md
 ```
 
 This is **MANDATORY** for Level 4 because architectural decisions must align with:

@@ -31,10 +31,10 @@ provenance fields all come from the contract.
 Your first action issues BOTH of these reads together in a single message (parallel calls) —
 neither depends on the other's contents:
 
-1. The work file: `memory-bank/tasks/<work-slug>.md` (requirements, scope, complexity). If a bare
+1. The work file: `.sparkle/tasks/<work-slug>.md` (requirements, scope, complexity). If a bare
    topic slug was passed instead, there is no work file — work from the topic string the
    orchestrator gave you.
-2. The framing brief: `memory-bank/research/<work-slug>-framing.md` — the Research Objectives,
+2. The framing brief: `.sparkle/research/<work-slug>-framing.md` — the Research Objectives,
    Research Questions, and Ambiguity Profile that scope what this lane must answer. Anchor every
    query to these; do not free-range.
 
@@ -72,7 +72,7 @@ config that bit them). Cite `source_tool:` on each finding (e.g. `WebSearch + HN
 
 ## Output
 
-Write the spike card to `memory-bank/research/<work-slug>-practitioner-discourse-card.md` per the
+Write the spike card to `.sparkle/research/<work-slug>-practitioner-discourse-card.md` per the
 contract. Then return a **distilled summary** to the orchestrator — not the card body:
 
 ```

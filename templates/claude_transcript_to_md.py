@@ -22,7 +22,7 @@ _SLUG = r'[a-z0-9][a-z0-9-]{0,59}'
 # Slugs only appear in unambiguous contexts — a bare kebab-case word is not a task
 # reference. Each pattern captures the slug in group 1.
 TASK_SLUG_PATTERNS = [
-    re.compile(r'memory-bank/tasks/(' + _SLUG + r')\.md'),
+    re.compile(r'\.sparkle/tasks/(' + _SLUG + r')\.md'),
     re.compile(r'\b(?:feature|task)/(' + _SLUG + r')\b'),
     re.compile(
         r'/sparkle:(?:build|auto-build|plan|task|creative|reflect|archive'

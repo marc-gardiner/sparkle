@@ -27,35 +27,35 @@ Run the discovery sequence per `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` (syn
 
 `--offline` skips the fetch with a `WARNING: cached refs only` banner.
 
-Discovery also establishes `metadata_branch` (from `memory-bank/sparkle-config.md`; this config bootstrap is the one permitted working-tree read). All other memory-bank reads in this command go through `git show` per the Truth Source table in discovery.md.
+Discovery also establishes `metadata_branch` (from `.sparkle/sparkle-config.md`; this config bootstrap is the one permitted working-tree read). All other memory reads in this command go through `git show` per the Truth Source table in discovery.md.
 
 ### Clean-Tree Gate (invariant 7)
 
-Immediately after discovery: if `git status --porcelain -- memory-bank/` is non-empty in the current checkout **or any worktree** (iterate `git worktree list --porcelain`):
+Immediately after discovery: if `git status --porcelain -- .sparkle/` is non-empty in the current checkout **or any worktree** (iterate `git worktree list --porcelain`):
 
-**HALT** — `Uncommitted memory-bank changes: <files>. Commit or stash before proceeding.`
+**HALT** — `Uncommitted memory changes: <files>. Commit or stash before proceeding.`
 
 ---
 
 ## Memory Integration
 
 **Reads (via `git show` — never the local working tree, invariant 6):**
-- `git show feature/<slug>:memory-bank/tasks/<slug>.md` - In-flight task state (requirements, complexity level, execution state)
-- `git show <metadata_branch>:memory-bank/tasks/<slug>.md` - Completed-task lookups
-- `git show <metadata_branch>:memory-bank/roadmap/<feat-slug>.md` - Feature details (frontmatter: `version`, `linked_tasks`, `status`)
-- `git show <metadata_branch>:memory-bank/roadmap/versions/<version-slug>.md` - Version gates and feature listings
-- `git show <metadata_branch>:memory-bank/product.md` - Product context (personas, markets, NFRs)
-- `git show <metadata_branch>:memory-bank/standards.md` - Guiding Principles, code and testing conventions
-- `git show <metadata_branch>:memory-bank/architecture.md` - Architecture, design and integration patterns
-- `git show <metadata_branch>:memory-bank/technology.md` - Tech stack, components, APIs (read by Spec Writer Agent)
-- `git show <metadata_branch>:memory-bank/agent-rules/_learned/*.md` - Learned patterns (read by Spec Writer Agent)
-- `memory-bank/sparkle-config.md` - `metadata_branch`, `protected_branches`, plugin version (config bootstrap)
+- `git show feature/<slug>:.sparkle/tasks/<slug>.md` - In-flight task state (requirements, complexity level, execution state)
+- `git show <metadata_branch>:.sparkle/tasks/<slug>.md` - Completed-task lookups
+- `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` - Feature details (frontmatter: `version`, `linked_tasks`, `status`)
+- `git show <metadata_branch>:.sparkle/roadmap/versions/<version-slug>.md` - Version gates and feature listings
+- `git show <metadata_branch>:.sparkle/product.md` - Product context (personas, markets, NFRs)
+- `git show <metadata_branch>:.sparkle/standards.md` - Guiding Principles, code and testing conventions
+- `git show <metadata_branch>:.sparkle/architecture.md` - Architecture, design and integration patterns
+- `git show <metadata_branch>:.sparkle/technology.md` - Tech stack, components, APIs (read by Spec Writer Agent)
+- `git show <metadata_branch>:.sparkle/agent-rules/_learned/*.md` - Learned patterns (read by Spec Writer Agent)
+- `.sparkle/sparkle-config.md` - `metadata_branch`, `protected_branches`, plugin version (config bootstrap)
 
 **Updates (on the `feature/<slug>` branch — committed and pushed, no PR yet; `/sparkle:archive` opens it):**
-- `memory-bank/tasks/<slug>.md` - Created/updated with Specification section (via Spec Writer Agent), implementation plan, roadmap link
-- `memory-bank/roadmap/<feat-slug>.md` - `linked_tasks` frontmatter gains `<slug>` (this edit rides on the feature branch — spec §4.1)
+- `.sparkle/tasks/<slug>.md` - Created/updated with Specification section (via Spec Writer Agent), implementation plan, roadmap link
+- `.sparkle/roadmap/<feat-slug>.md` - `linked_tasks` frontmatter gains `<slug>` (this edit rides on the feature branch — spec §4.1)
 
-There is no registry file to update: the task registry **is** `git ls-tree <metadata_branch> memory-bank/tasks/` plus in-flight branch tips from discovery.
+There is no registry file to update: the task registry **is** `git ls-tree <metadata_branch> .sparkle/tasks/` plus in-flight branch tips from discovery.
 
 ## Prerequisites
 
@@ -66,16 +66,16 @@ For Level 2-4 tasks, the typical flow is:
 
 **Required state:**
 - Memory exists (`/sparkle:init` completed)
-- Feature created in roadmap with complexity (for new tasks) — visible at `<metadata_branch>:memory-bank/roadmap/<feat-slug>.md`, or pending merge on `chore/sparkle-admin`
+- Feature created in roadmap with complexity (for new tasks) — visible at `<metadata_branch>:.sparkle/roadmap/<feat-slug>.md`, or pending merge on `chore/sparkle-admin`
 - OR: Task file already has `feature: <feat-slug>` frontmatter (resuming an existing task)
 
-**Note:** The task file (`memory-bank/tasks/<slug>.md`) does NOT need to exist before running this command. `/sparkle:plan` will create it if needed (see Step 0.1).
+**Note:** The task file (`.sparkle/tasks/<slug>.md`) does NOT need to exist before running this command. `/sparkle:plan` will create it if needed (see Step 0.1).
 
 ## Progressive Context Loading
 
 **Before starting workflow**: Load complexity-specific planning rules.
 
-1. **Determine Complexity Level**: Read the task file from the feature branch tip (`git show feature/<slug>:memory-bank/tasks/<slug>.md`), or from the active feature-branch checkout once Branch Setup (Step 0.3) has routed this command there
+1. **Determine Complexity Level**: Read the task file from the feature branch tip (`git show feature/<slug>:.sparkle/tasks/<slug>.md`), or from the active feature-branch checkout once Branch Setup (Step 0.3) has routed this command there
 
 2. **Load Planning Rules** based on level:
    - Level 2: Read `${CLAUDE_PLUGIN_ROOT}/context/levels/level2-planning.md`
@@ -88,13 +88,13 @@ For Level 2-4 tasks, the typical flow is:
 
 Before processing, verify memory compatibility.
 
-1. Use **Glob** to check if `memory-bank/sparkle-config.md` exists.
+1. Use **Glob** to check if `.sparkle/sparkle-config.md` exists.
 
 2. **If sparkle-config.md does not exist:**
    ```
    MEMORY VERSION UNKNOWN
 
-   No memory-bank/sparkle-config.md found.
+   No .sparkle/sparkle-config.md found.
    Run /sparkle:init to initialize or update your memory.
    ```
    **STOP** — do not proceed.
@@ -140,20 +140,20 @@ ELSE:
 
     RESOLVE the slug against discovery + the metadata branch:
     ├─> task_match  = slug in the discovery index (in-flight feature/<slug>)
-    │                 OR git show <metadata_branch>:memory-bank/tasks/<slug>.md exists
-    ├─> feat_match  = git show <metadata_branch>:memory-bank/roadmap/<slug>.md exists
+    │                 OR git show <metadata_branch>:.sparkle/tasks/<slug>.md exists
+    ├─> feat_match  = git show <metadata_branch>:.sparkle/roadmap/<slug>.md exists
     │                 (fall back to chore/sparkle-admin tip for features pending merge)
     └─> IF both match: ask the user which they meant
 
     IF task_match:
         ├─> SET slug = identifier
-        ├─> SET task_file = "memory-bank/tasks/<slug>.md"
+        ├─> SET task_file = ".sparkle/tasks/<slug>.md"
         └─> CONTINUE to Step 0.3 (Branch Setup)
 
     ELSE IF feat_match:
         ├─> SET feat_slug = identifier
         ├─> READ feature details (description, complexity, version, linked_tasks)
-        │   from git show <metadata_branch>:memory-bank/roadmap/<feat-slug>.md
+        │   from git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md
         ├─> CHECK linked_tasks frontmatter:
         │   IF a linked task exists (in-flight or on metadata_branch):
         │       SET slug = linked task slug
@@ -185,9 +185,9 @@ ELSE:
    ├─> Default: slug = feat_slug (or derive from the feature name)
    ├─> --slug <value> override: validate charset [a-z0-9-], length ≤ 60
    ├─> Run the creation-time collision policy against discovery (in-flight
-   │   branches) and git ls-tree <metadata_branch> memory-bank/tasks/
+   │   branches) and git ls-tree <metadata_branch> .sparkle/tasks/
    │   — on conflict offer (a) resume existing branch (b) different slug (c) abort
-   └─> SET task_file = "memory-bank/tasks/<slug>.md"
+   └─> SET task_file = ".sparkle/tasks/<slug>.md"
 
 2. VERIFY feature complexity (from the feature file read in Step 0.0):
    └─> IF complexity not set: STOP with "Feature [feat_slug] has no complexity.
@@ -208,13 +208,13 @@ ELSE:
    │   - Roadmap: [feat_slug]
    │   - Branch: feature/<slug>
    │   - Task Description: [from feature description]
-   └─> Write to memory-bank/tasks/<slug>.md
+   └─> Write to .sparkle/tasks/<slug>.md
 
 5. LINK task to feature (roadmap/** is Core State — route per taxonomy):
-   ├─> Baseline memory-bank/roadmap/<feat-slug>.md from the metadata branch
+   ├─> Baseline .sparkle/roadmap/<feat-slug>.md from the metadata branch
    │   (git show <metadata_branch>:... > file)
    ├─> Update its linked_tasks frontmatter to include <slug>
-   └─> ROUTE the edit per branch-routing.md § Memory-Bank File Taxonomy:
+   └─> ROUTE the edit per branch-routing.md § Memory File Taxonomy:
        - COLLAPSED (pr_target == metadata_branch): commit on the feature branch
          (rides the feature PR, as before — spec §4.1)
        - SPLIT (distinct pr_target): commit on chore/sparkle-admin (stash-around-
@@ -253,7 +253,7 @@ ELSE:
         auto-branching sequence in branch-routing.md, switch to it
 ```
 
-From this point on, `memory-bank/tasks/<slug>.md` (and the roadmap-link edit) may be read and edited directly in this checkout — it is the file this command is about to write (the invariant-6 exception).
+From this point on, `.sparkle/tasks/<slug>.md` (and the roadmap-link edit) may be read and edited directly in this checkout — it is the file this command is about to write (the invariant-6 exception).
 
 ---
 
@@ -262,17 +262,17 @@ From this point on, `memory-bank/tasks/<slug>.md` (and the roadmap-link edit) ma
 **Purpose**: Ensure user-supplied agent rules are indexed and current before planning.
 
 1. Check if any rule files exist on the metadata branch:
-   `git ls-tree -r --name-only <metadata_branch> memory-bank/agent-rules/` (filter `*.md`).
+   `git ls-tree -r --name-only <metadata_branch> .sparkle/agent-rules/` (filter `*.md`).
    - If no matches: No agent rules configured (optional). Skip to next step.
    - If matches found: Continue.
 
-2. Check if the index exists: `git show <metadata_branch>:memory-bank/agent-rules-index.md`.
+2. Check if the index exists: `git show <metadata_branch>:.sparkle/agent-rules-index.md`.
    - If missing: Agent rules found but not indexed. Run the `/sparkle:rules-index` workflow inline (its writes route per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`), then continue.
    - If present: Agent rules index exists. Continue.
 
 3. Check if reindex is needed by comparing last-commit times on the metadata branch:
-   `git log -1 --format=%ct <metadata_branch> -- memory-bank/agent-rules/` vs
-   `git log -1 --format=%ct <metadata_branch> -- memory-bank/agent-rules-index.md`.
+   `git log -1 --format=%ct <metadata_branch> -- .sparkle/agent-rules/` vs
+   `git log -1 --format=%ct <metadata_branch> -- .sparkle/agent-rules-index.md`.
    - If any rule file is newer than the index: Run the `/sparkle:rules-index` workflow inline.
    - Otherwise: Agent rules index is current.
 
@@ -282,7 +282,7 @@ From this point on, `memory-bank/tasks/<slug>.md` (and the roadmap-link edit) ma
 
 **FIRST ACTION**: Check if planning was previously interrupted.
 
-**Read**: `memory-bank/tasks/<slug>.md` Execution State section (from the feature-branch checkout)
+**Read**: `.sparkle/tasks/<slug>.md` Execution State section (from the feature-branch checkout)
 
 ```
 IF tasks/<slug>.md Execution State shows "Build Status: RUNNING" AND "Current Phase: PLAN":
@@ -314,15 +314,15 @@ ELSE:
 
 ```
 1. LIST features from the metadata branch:
-   ├─> git ls-tree --name-only <metadata_branch> memory-bank/roadmap/
+   ├─> git ls-tree --name-only <metadata_branch> .sparkle/roadmap/
    │   (per-feature files; exclude the versions/ subdirectory)
    ├─> Determine "next" and "active" versions from
-   │   git show <metadata_branch>:memory-bank/roadmap/versions/<version-slug>.md
+   │   git show <metadata_branch>:.sparkle/roadmap/versions/<version-slug>.md
    └─> IF no roadmap/ directory exists: log "📋 No roadmap features yet"
 
 2. DISPLAY available features from "next" and "active" versions
    └─> List: slug, name, version, status — read each feature's frontmatter via
-       git show <metadata_branch>:memory-bank/roadmap/<feat-slug>.md (exclude released)
+       git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md (exclude released)
 
 3. PROMPT user:
    ├─> [1-N] Select existing feature
@@ -334,8 +334,8 @@ ELSE:
    ├─> Selected existing: Add feature: <feat-slug> frontmatter + Roadmap/Branch
    │   header fields to tasks/<slug>.md (Work-Specific, always commits on
    │   feature/<slug>), AND update linked_tasks in
-   │   memory-bank/roadmap/<feat-slug>.md — roadmap/** is Core State, so
-   │   ROUTE that edit per branch-routing.md § Memory-Bank File Taxonomy:
+   │   .sparkle/roadmap/<feat-slug>.md — roadmap/** is Core State, so
+   │   ROUTE that edit per branch-routing.md § Memory File Taxonomy:
    │     - COLLAPSED (pr_target == metadata_branch): commit on the feature
    │       branch (rides the feature PR, as before — spec §4.1)
    │     - SPLIT (distinct pr_target): commit on chore/sparkle-admin
@@ -359,15 +359,15 @@ This step runs implicitly before the planning-agent dispatch. Its purpose: enfor
 
 **Procedure**:
 
-If `git show <metadata_branch>:memory-bank/c4/c4-glossary.md` fails (file absent on the metadata branch):
+If `git show <metadata_branch>:.sparkle/c4/c4-glossary.md` fails (file absent on the metadata branch):
 - Log: "ℹ Glossary not built. Proceeding without Naming Conventions context."
 - Skip this step.
 
 Otherwise:
 
-1. **Read** the glossary via `git show <metadata_branch>:memory-bank/c4/c4-glossary.md`.
+1. **Read** the glossary via `git show <metadata_branch>:.sparkle/c4/c4-glossary.md`.
 2. **Scope resolution**:
-   - **Read** the task file (`memory-bank/tasks/<slug>.md`) for any component-scope hint
+   - **Read** the task file (`.sparkle/tasks/<slug>.md`) for any component-scope hint
    - If hint names component(s): scope = those components
    - Else: system-wide
 3. **Build the Term Pack** capped at ~2KB:
@@ -461,7 +461,7 @@ Generate a draft specification for: [SLUG] - [TASK_NAME]
 Complexity: Level [N]
 
 ## Task Context
-[PASTE from memory-bank/tasks/<slug>.md]:
+[PASTE from .sparkle/tasks/<slug>.md]:
 - Full task description
 - Feature name and linked roadmap item
 
@@ -474,12 +474,12 @@ already loaded; do NOT read it from disk. Per
 `${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md` Rule 1, your FIRST action
 issues ALL of the following reads TOGETHER in a single message (parallel calls), never
 one-per-turn — none of their paths depend on another's contents:
-1. git show <metadata_branch>:memory-bank/product.md — personas, user flows, NFRs
-2. git show <metadata_branch>:memory-bank/standards.md — guiding principles, conventions
-2b. git show <metadata_branch>:memory-bank/architecture.md — architecture patterns
-3. git show <metadata_branch>:memory-bank/technology.md — tech stack, components, APIs
-4. git show <metadata_branch>:memory-bank/roadmap/<feat-slug>.md — feature context
-   (and its version file: git show <metadata_branch>:memory-bank/roadmap/versions/<version-slug>.md)
+1. git show <metadata_branch>:.sparkle/product.md — personas, user flows, NFRs
+2. git show <metadata_branch>:.sparkle/standards.md — guiding principles, conventions
+2b. git show <metadata_branch>:.sparkle/architecture.md — architecture patterns
+3. git show <metadata_branch>:.sparkle/technology.md — tech stack, components, APIs
+4. git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md — feature context
+   (and its version file: git show <metadata_branch>:.sparkle/roadmap/versions/<version-slug>.md)
 
 Then explore the codebase to find:
 - Existing UI components, pages, navigation structure
@@ -489,7 +489,7 @@ Then explore the codebase to find:
 
 ## Output
 Write the Specification section following your methodology template.
-Save directly to: memory-bank/tasks/<slug>.md
+Save directly to: .sparkle/tasks/<slug>.md
 (in the active feature/<slug> checkout — the orchestrator commits it;
 add the ## Specification section after the Task Description section)
 
@@ -509,7 +509,7 @@ After the Spec Writer Agent writes the draft, immediately run the taxonomy linte
 
 **Linter invocation:**
 
-Apply all rules in `taxonomy-linter.md` against `memory-bank/tasks/<slug>.md`. Produce the structured violation output.
+Apply all rules in `taxonomy-linter.md` against `.sparkle/tasks/<slug>.md`. Produce the structured violation output.
 
 **If result is CLEAN (zero errors, zero warnings):**
 
@@ -580,7 +580,7 @@ SPECIFICATION DRAFT COMPLETE
 Task: <slug> - [TASK_NAME]
 Spec Writer: [model used]
 
-Please review the specification in memory-bank/tasks/<slug>.md:
+Please review the specification in .sparkle/tasks/<slug>.md:
 
 Key fields to validate:
   - Invocation Method: [summary]
@@ -656,7 +656,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 
 ### Step 4: Analyze Codebase
 
-1. **Read standards** (`git show <metadata_branch>:memory-bank/standards.md`) to understand established patterns and Guiding Principles
+1. **Read standards** (`git show <metadata_branch>:.sparkle/standards.md`) to understand established patterns and Guiding Principles
 2. **Identify relevant files and components**
 3. **Understand existing patterns** and verify they align with standards.md
 4. **Note integration points for user journey**
@@ -687,7 +687,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 
 4. **Plan test strategy (REQUIRED — fills the Test Strategy section in task file):**
 
-   a. **Read the Testing Patterns section** of `git show <metadata_branch>:memory-bank/standards.md` to understand project conventions
+   a. **Read the Testing Patterns section** of `git show <metadata_branch>:.sparkle/standards.md` to understand project conventions
    b. **Identify existing test files** for the components being modified — prefer extending these over creating new files
    c. **Fill the Test Strategy section** in `tasks/<slug>.md`:
       - Set overall emphasis and target test count (guided by standards.md defaults)
@@ -706,7 +706,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 
 4b. **Pin new source files (REQUIRED — fills the "New Source Files" list in the Implementation Roadmap):**
 
-   a. **Read the Code Organization Patterns section** of `git show <metadata_branch>:memory-bank/standards.md` (and `architecture.md` → component **Source extensions**) to learn the binding extension for each target directory/role.
+   a. **Read the Code Organization Patterns section** of `git show <metadata_branch>:.sparkle/standards.md` (and `architecture.md` → component **Source extensions**) to learn the binding extension for each target directory/role.
    b. **List EVERY new source file** the plan will create — including hooks, utilities, types, and schemas, not just components — each with its **explicit path AND extension** resolved from that convention. Mark files being modified as "extend".
    c. **Never leave a new file's extension to be guessed at build time.** If the convention is silent for a directory, resolve it as the **dominant extension of that directory** (`git ls-files <dir>` mode) and record that — do NOT defer to "match nearby files," which can anchor on a wrong-role neighbor (e.g. a `.jsx` component next to a `.ts` hook).
 
@@ -759,8 +759,8 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
    ```
 
 5. **Commit and push the plan (invariant 5 — see branch-routing.md):**
-   - On `feature/<slug>` (Work-Specific), commit `memory-bank/tasks/<slug>.md` with a conventional message, e.g. `plan(<slug>): planning complete (Level [X], [N] phases)`
-   - The `linked_tasks` edit to `memory-bank/roadmap/<feat-slug>.md` is Core State — ROUTE it per branch-routing.md § Memory-Bank File Taxonomy, same as Step 2:
+   - On `feature/<slug>` (Work-Specific), commit `.sparkle/tasks/<slug>.md` with a conventional message, e.g. `plan(<slug>): planning complete (Level [X], [N] phases)`
+   - The `linked_tasks` edit to `.sparkle/roadmap/<feat-slug>.md` is Core State — ROUTE it per branch-routing.md § Memory File Taxonomy, same as Step 2:
      - COLLAPSED (pr_target == metadata_branch): commit alongside the plan on `feature/<slug>` (rides the feature PR, as before — spec §4.1)
      - SPLIT (distinct pr_target): commit on `chore/sparkle-admin` (stash-around-checkout flow) — a feature-branch edit would land on pr_target/dev and be invisible to discovery
    - Push to origin

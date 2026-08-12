@@ -69,7 +69,7 @@ After Code Reviewer completes, parse the Security Section from the review output
    - Re-run Code Reviewer to verify fixes
 
 2. **DEDICATED-TASK Upgrades:**
-   - For each DEDICATED-TASK recommendation, append to `memory-bank/product.md` — **Core State** (branch-routing.md § Memory-Bank File Taxonomy). When collapsed (`pr_target == metadata_branch`), write it in the feature-branch checkout; it rides the feature branch to `metadata_branch` via the archive PR. When split, route this append to `metadata_branch` (via `chore/sparkle-admin`) so it does not land on `pr_target`/dev where product truth is not read:
+   - For each DEDICATED-TASK recommendation, append to `.sparkle/product.md` — **Core State** (branch-routing.md § Memory File Taxonomy). When collapsed (`pr_target == metadata_branch`), write it in the feature-branch checkout; it rides the feature branch to `metadata_branch` via the archive PR. When split, route this append to `metadata_branch` (via `chore/sparkle-admin`) so it does not land on `pr_target`/dev where product truth is not read:
      ```markdown
      ## Security Debt (Auto-Generated)
 

@@ -46,7 +46,7 @@ PREPARE → FRAMEWORK → ROADMAP → PHASED IMPL → INTEGRATION → SYSTEM TES
 3. Identify dependencies between phases
 4. Set verification gates between phases
 
-**Document in `memory-bank/tasks/<slug>.md`:**
+**Document in `.sparkle/tasks/<slug>.md`:**
 ```markdown
 ### Implementation Roadmap
 
@@ -90,7 +90,7 @@ For EACH phase:
 ```
 
 ### 4e. Update Memory
-- Update `memory-bank/tasks/<slug>.md` with phase completion
+- Update `.sparkle/tasks/<slug>.md` with phase completion
 - Commit the phase to the feature branch with a descriptive message (the branch's `git log` is the implementation timeline — there is no progress log in v2)
 
 **Repeat for all phases**
@@ -144,7 +144,7 @@ npm run lint
 
 Update throughout:
 
-1. **`memory-bank/tasks/<slug>.md`** (in the active feature-branch checkout):
+1. **`.sparkle/tasks/<slug>.md`** (in the active feature-branch checkout):
    - Phase completion status
    - Milestone achievements
    - Issues and resolutions

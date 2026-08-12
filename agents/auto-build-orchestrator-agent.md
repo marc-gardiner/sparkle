@@ -65,7 +65,7 @@ Your dispatch prompt provides:
   answers to a prior pre-flight scan or bubbled-up build decision. Apply them, then
   continue from disk state — do NOT re-run the pre-flight scan.
 
-All memory-bank reads use `git show <branch>:...` (never the local working tree). The
+All memory reads use `git show <branch>:...` (never the local working tree). The
 caller already printed the context line — do not repeat it.
 
 ## Return Contract (your ONLY user-visible output)
@@ -109,10 +109,10 @@ re-specify them):
    with the `WARNING: cached refs only` banner. The live branch tip is re-validated
    before any write regardless of cache (P2-3 hard guard). `metadata_branch`,
    `protected_branches`, `worktree_root` come from
-   `git show <metadata_branch>:memory-bank/sparkle-config.md`.
+   `git show <metadata_branch>:.sparkle/sparkle-config.md`.
 2. **Clean-tree gate (invariant 7, current checkout only)** — if
-   `git status --porcelain -- memory-bank/` is non-empty in **this** checkout, return
-   `ESCALATION` ("uncommitted memory-bank changes"). Do NOT halt on *other* worktrees'
+   `git status --porcelain -- .sparkle/` is non-empty in **this** checkout, return
+   `ESCALATION` ("uncommitted memory changes"). Do NOT halt on *other* worktrees'
    dirty state — surface at most a one-line advisory; a cross-worktree halt would
    block every co-located dev.
 3. **Version gate** — sparkle-config `Sparkle Version` major.minor must match
@@ -122,12 +122,12 @@ re-specify them):
    `feature/<slug>` (or `task/<slug>` for Level 1) in the discovery index → set
    `task_branch`. If neither exists, return `ESCALATION`
    ("No in-flight branch — run /sparkle:plan first, or /sparkle:task for Level 1"). Verify the
-   task file exists on the branch tip (`git show <task_branch>:memory-bank/tasks/<slug>.md`).
+   task file exists on the branch tip (`git show <task_branch>:.sparkle/tasks/<slug>.md`).
 5. **Sync-Before-Resume** — per `${CLAUDE_PLUGIN_ROOT}/context/discovery.md`
    §Sync-Before-Resume: if `task_branch` is behind `origin/<pr_target>` (the feature
    base ref — branch-routing.md § Base Ref by Bucket; collapsed, == `origin/<metadata_branch>`)
-   and memory-bank is conflict-free, auto-rebase (local to the feature branch — never
-   writes a protected branch); on a memory-bank conflict this is **halt trigger 4** —
+   and memory is conflict-free, auto-rebase (local to the feature branch — never
+   writes a protected branch); on a memory conflict this is **halt trigger 4** —
    run the Halt Procedure. Re-read task state from the post-rebase tip.
 6. **Phase gate** — load `${CLAUDE_PLUGIN_ROOT}/context/phase-gates.md` and execute
    the **Phase Gate: /sparkle:build** section (+ Reference Integrity Checks) against the
@@ -360,7 +360,7 @@ The run halts (and you return `HALTED`) **only** on:
    diverges from `/sparkle:build`'s proceed-with-warning**: auto-build treats persistent
    red as a halt.
 4. **Broken plan / rebase conflict** — a phase-gate reference-integrity failure, an
-   unresolvable review range, or a memory-bank rebase conflict during Sync-Before-Resume.
+   unresolvable review range, or a memory rebase conflict during Sync-Before-Resume.
 
 Everything else proceeds automatically and, where it is a plan departure, is recorded
 in the deviation ledger.
@@ -388,7 +388,7 @@ continues from `Resumption Point`.
 
 ## Build Execution State (extended)
 
-The task file (`memory-bank/tasks/<slug>.md`) `## Build Execution State` is the **sole**
+The task file (`.sparkle/tasks/<slug>.md`) `## Build Execution State` is the **sole**
 state store — no `.git/sdd/` or any other log. You layer these onto the
 build-orchestrator's block (it manages the per-step fields; you manage the auto-build
 fields):

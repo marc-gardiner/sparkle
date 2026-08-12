@@ -119,7 +119,7 @@ spawned (the former 3-deep tree is gone). The agent:
 
 ```
 Batch Test Agent (self-escalates on hard failures)
-    ├── Runs affected tests (P0-1), tees FULL output to memory-bank/.test-logs/
+    ├── Runs affected tests (P0-1), tees FULL output to .sparkle/.test-logs/
     ├── Fixes failures in its own context (it already holds the batch's files)
     ├── Masks raw output between iterations (P1-4); keeps reasoning + fix summaries
     ├── Pre-generation model routing on observable difficulty (P2-1)

@@ -17,14 +17,14 @@ re-grade — you only summarize what the artifact already decided.
 
 ## Input
 
-The just-written artifact `memory-bank/research/<work-slug>-<artifact-slug>-spike.md`. Read it (its
+The just-written artifact `.sparkle/research/<work-slug>-<artifact-slug>-spike.md`. Read it (its
 Verdict Table, Decision Register, Unknowns → Path to Known, Minimum Viable Experiments, Provenance). The
 verdicts there are **post-review** (Step 6.5 reconciled) — carry them verbatim, including any DEFER that
 resulted from an adversarial Revised. Never resurrect an ADOPT the artifact demoted.
 
 ## Output Contract
 
-Write `memory-bank/research/<work-slug>-<artifact-slug>-handoff.md`:
+Write `.sparkle/research/<work-slug>-<artifact-slug>-handoff.md`:
 
 ```markdown
 # Spike Handoff → /sparkle:plan — <work-slug> (<artifact-slug>)

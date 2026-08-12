@@ -55,19 +55,19 @@ The orchestrator provides:
 2. **For master mode**:
    - **All per-component doc paths**
    - **IaC file inventory** — paths to every IaC file the orchestrator discovered, grouped by adapter type (Terraform, CDK, Pulumi, Bicep, SAM, CloudFormation, K8s manifests, Helm charts, Kustomize, docker-compose, Dockerfiles, Serverless Framework, PaaS shorthand, CI workflows). The orchestrator pre-globs using the patterns in `c4-iac-adapters.md`.
-   - **`memory-bank/architecture.md`** — for the Component Structure section
-   - **`memory-bank/technology.md`** — for Development Commands
-   - **`memory-bank/product.md`** § Key Personas — for relationships-diagram persons
+   - **`.sparkle/architecture.md`** — for the Component Structure section
+   - **`.sparkle/technology.md`** — for Development Commands
+   - **`.sparkle/product.md`** § Key Personas — for relationships-diagram persons
    - **Output paths** (TWO files):
-     - `memory-bank/c4/c4-container.md` (the master index)
-     - `memory-bank/c4/c4-container-relationships.md` (system-wide diagram + cross-container matrix + boundary infra)
+     - `.sparkle/c4/c4-container.md` (the master index)
+     - `.sparkle/c4/c4-container-relationships.md` (system-wide diagram + cross-container matrix + boundary infra)
 3. **For per-container mode**:
    - **Container name** — pre-decided by the master pass
    - **Constituent components** — the components mapped to this container
    - **Backing IaC declarations** — the rows from the master pass's Infrastructure Inventory that map to this container (primary + secondary)
-   - **Output path** — `memory-bank/c4/containers/c4-container-<name>.md`
+   - **Output path** — `.sparkle/c4/containers/c4-container-<name>.md`
    - **Inferred-flag** — boolean indicating whether the container was synthesized without backing IaC (no-IaC fallback per master Step 8). Used in the Overview rendering.
-   - **Entity list for this container** — array of `{ entity_name, attribute_count, aggregate_root, compliance_scope, source_doc_path }` filtered from `memory-bank/c4/c4-entities.md` (the orchestrator extracts the rows whose container_hint resolves to this container's resource_id). May be an empty list when the container is stateless or has no entities resolved to it.
+   - **Entity list for this container** — array of `{ entity_name, attribute_count, aggregate_root, compliance_scope, source_doc_path }` filtered from `.sparkle/c4/c4-entities.md` (the orchestrator extracts the rows whose container_hint resolves to this container's resource_id). May be an empty list when the container is stateless or has no entities resolved to it.
 4. **Run metadata** — `run_id`, plugin version, timestamp
 5. **Methodology / template paths**:
    - **`${CLAUDE_PLUGIN_ROOT}/context/c4-iac-adapters.md`** — IaC adapter rules (REQUIRED in master mode; load this first before touching any IaC file)
@@ -94,9 +94,9 @@ Build an in-memory map: component → source directory → tech stack → depend
 
 **Also read for explicit external-integration evidence** (sources in priority order per `c4-external-integrations.md` § Discovery Sources):
 
-1. `memory-bank/product.md` § Integration Points — canonical user-curated list. Pull every entry verbatim.
-2. `memory-bank/architecture.md` § Integration Patterns — architectural-pattern descriptions. Cross-reference against product.
-3. `memory-bank/technology.md` § External Services AND § API & Communication — concrete service integrations + the system's exposed APIs (which are inbound integration boundaries for programmatic personas).
+1. `.sparkle/product.md` § Integration Points — canonical user-curated list. Pull every entry verbatim.
+2. `.sparkle/architecture.md` § Integration Patterns — architectural-pattern descriptions. Cross-reference against product.
+3. `.sparkle/technology.md` § External Services AND § API & Communication — concrete service integrations + the system's exposed APIs (which are inbound integration boundaries for programmatic personas).
 
 These are AUTHORITATIVE. Anything in product.md that the agents don't otherwise detect must still appear in the C4 output, attributed to `Source: product.md`. Do not silently drop user-curated entries.
 
@@ -197,7 +197,7 @@ For each container in the inventory + each inferred container, distill ONE LINE 
 - Type (Web Application | API | Worker | Database | Cache | Message Queue | Job | Static Assets — derived from the IaC class + image hints)
 - Technology (high-level: "Node.js / Next.js", "PostgreSQL 16", "Redis (managed)")
 - Deployment (Docker | K8s Deployment | Lambda | RDS | ElastiCache | etc. — derived from the inventory's `type`)
-- IaC Resource — the inventory `resource_id` in inline code, followed by the IaC file location wrapped as a markdown link in parentheses (with `(inferred)` suffix when synthetic). The master index lives at `memory-bank/c4/c4-container.md` (two dirs below repo root), so links use `../../<path>` (with `#L<line>` when the line number is known):
+- IaC Resource — the inventory `resource_id` in inline code, followed by the IaC file location wrapped as a markdown link in parentheses (with `(inferred)` suffix when synthetic). The master index lives at `.sparkle/c4/c4-container.md` (two dirs below repo root), so links use `../../<path>` (with `#L<line>` when the line number is known):
   - Example: `` `aws_ecs_service.web` ([`terraform/web.tf:42`](../../terraform/web.tf#L42)) ``
   - For inferred containers: `` (inferred — no IaC) ``
 - Image (`traced | external | n/a`)
@@ -261,7 +261,7 @@ Fill:
 - Inferred Containers table — only when at least one container was inferred; populate with the inference basis from Step 8
 - API Specifications table — one row per container that exposes an API
 
-Use **Write** to emit `memory-bank/c4/c4-container.md`.
+Use **Write** to emit `.sparkle/c4/c4-container.md`.
 
 ### Step 12: Write the Relationships File — `c4-container-relationships.md`
 
@@ -272,7 +272,7 @@ Use **Write** to emit `memory-bank/c4/c4-container.md`.
 Use `C4Container` Mermaid syntax. Show:
 - All user-facing containers as `Container(...)`, `ContainerDb(...)`, or `Container_Queue(...)` nodes
 - All external systems as `System_Ext` / `SystemDb` nodes
-- Persons as `Person(...)` nodes (read from `memory-bank/product.md` § Key Personas if present)
+- Persons as `Person(...)` nodes (read from `.sparkle/product.md` § Key Personas if present)
 - Edges with explicit protocols (`Rel(api, db, "Reads/writes", "SQL")`)
 
 #### 12b: Supporting Containers Diagram (conditional — only when >10 containers)
@@ -299,7 +299,7 @@ Append a `## Boundary Infrastructure` section listing non-container IaC resource
 
 Pull these from Step 4's Boundary Infrastructure list. This section is informational — it surfaces operational/security concerns that would otherwise be invisible in C4. Sort alphabetically by resource type.
 
-Use **Write** to emit `memory-bank/c4/c4-container-relationships.md`.
+Use **Write** to emit `.sparkle/c4/c4-container-relationships.md`.
 
 ### Step 12.6: User-Edit Detection + Approval Gate
 
@@ -364,7 +364,7 @@ For each removed item:
 ### <Type>: <Name>
 - **Currently in**: <file>:<approx-line>
 - **Field values**: <key1: value1, key2: value2, ...>
-- **Reason for removal**: <why the new generation does not include this — e.g., "not detected in IaC, code, or memory-bank context files">
+- **Reason for removal**: <why the new generation does not include this — e.g., "not detected in IaC, code, or memory context files">
 - **Was this hand-added by a user?** Likely if not present in product.md / architecture.md / technology.md or any code/IaC source. The orchestrator will surface this question to the user.
 
 ## Material Alterations
@@ -411,8 +411,8 @@ APIs documented:        A
 Double-declared:        N
 IaC adapters used:      <list — e.g., terraform, k8s, dockerfile>
 Outputs:
-  memory-bank/c4/c4-container.md             [WROTE | DEFERRED]
-  memory-bank/c4/c4-container-relationships.md  [WROTE | DEFERRED]
+  .sparkle/c4/c4-container.md             [WROTE | DEFERRED]
+  .sparkle/c4/c4-container-relationships.md  [WROTE | DEFERRED]
 User-managed blocks preserved: N (across both files)
 Approval gate (per file):
   c4-container.md           : removals=N, material_alterations=N, additions=N, decision=<wrote | deferred — see .pending-approval.md>
@@ -430,7 +430,7 @@ Per-container mode runs **always**, once per container — there is no minimum-c
 
 ### Step 1: Read Master Doc + Backing IaC Declarations
 
-Read `memory-bank/c4/c4-container.md` (master) and each per-component doc assigned to this container. The orchestrator passes you the backing IaC declarations from the master pass's inventory — there's a primary declaration (the orchestrator-level resource: ECS service / K8s Deployment / Lambda / managed datastore / etc.) and potentially secondary declarations (Dockerfile, Helm overlay, CI workflow).
+Read `.sparkle/c4/c4-container.md` (master) and each per-component doc assigned to this container. The orchestrator passes you the backing IaC declarations from the master pass's inventory — there's a primary declaration (the orchestrator-level resource: ECS service / K8s Deployment / Lambda / managed datastore / etc.) and potentially secondary declarations (Dockerfile, Helm overlay, CI workflow).
 
 ### Step 2: Detail the Container
 
@@ -442,7 +442,7 @@ Fill each section of the per-container template:
 - Interfaces (per-API/topic/port: protocol, description, spec path, endpoints)
 - Dependencies (other containers + external systems)
 - **Infrastructure Resources** (NEW — multi-row table; see Step 3 below)
-- Local Development (commands; reference `memory-bank/technology.md` for the canonical list)
+- Local Development (commands; reference `.sparkle/technology.md` for the canonical list)
 
 ### Step 3: Fill the Infrastructure Resources Section
 
@@ -459,7 +459,7 @@ This is the canonical record of which IaC declarations back this container. Use 
 - **Primary**: the orchestrator-level declaration that creates the container at runtime. Exactly ONE primary per container. (For inferred containers, primary = "inferred — no IaC").
 - **Secondary**: supporting declarations that contribute to the container's lifecycle (image source, alternative environment overlays, CI build steps).
 
-**Link rendering (MANDATORY)** — per-container docs live at `memory-bank/c4/containers/c4-container-<name>.md` (three dirs below repo root). EVERY file reference in the table MUST be a markdown link:
+**Link rendering (MANDATORY)** — per-container docs live at `.sparkle/c4/containers/c4-container-<name>.md` (three dirs below repo root). EVERY file reference in the table MUST be a markdown link:
 - File: `` [`<path>`](../../../<path>) ``
 - File with line: `` [`<path>:<line>`](../../../<path>#L<line>) ``
 
@@ -543,7 +543,7 @@ When the container has 3+ components with non-trivial relationships, include a `
 
 ### Step 5: Emit Output
 
-**Read** `${CLAUDE_PLUGIN_ROOT}/templates/c4-container-template.md` for structure. Write to `memory-bank/c4/containers/c4-container-<name>.md` using **Write**.
+**Read** `${CLAUDE_PLUGIN_ROOT}/templates/c4-container-template.md` for structure. Write to `.sparkle/c4/containers/c4-container-<name>.md` using **Write**.
 
 ```
 C4-CONTAINER STATUS: <COMPLETE | APPROVAL_REQUIRED | APPROVAL_DEFERRED | WROTE_WITH_OVERRIDES>
@@ -555,14 +555,14 @@ Image trace: <traced | external | untraceable>
 Diagram: <included | omitted (trivial) | omitted (no components)>
 User-managed blocks preserved: N
 Approval gate: removals=N, material_alterations=N, additions=N, decision=<wrote | deferred — see .pending-approval.md>
-Output: memory-bank/c4/containers/c4-container-<name>.md (or .proposed.md when APPROVAL_REQUIRED)
+Output: .sparkle/c4/containers/c4-container-<name>.md (or .proposed.md when APPROVAL_REQUIRED)
 ```
 
 ## Critical Rules
 
 ### Tech Stack Goes Here
 
-Per the C4 model, **technology details belong at the Container level**, not at the Context level. Be explicit about runtimes, frameworks, datastores, and versions. Pull from `memory-bank/technology.md` first; fall back to per-component docs.
+Per the C4 model, **technology details belong at the Container level**, not at the Context level. Be explicit about runtimes, frameworks, datastores, and versions. Pull from `.sparkle/technology.md` first; fall back to per-component docs.
 
 ### Inventory-First Synthesis (master mode)
 
@@ -587,8 +587,8 @@ When you must infer a container (no deployment def exists), suffix the container
 ### Memory Scope
 
 You write to:
-- `memory-bank/c4/c4-container.md` AND `memory-bank/c4/c4-container-relationships.md` (master mode — both files in one dispatch)
-- `memory-bank/c4/containers/c4-container-<name>.md` (per-container mode)
+- `.sparkle/c4/c4-container.md` AND `.sparkle/c4/c4-container-relationships.md` (master mode — both files in one dispatch)
+- `.sparkle/c4/containers/c4-container-<name>.md` (per-container mode)
 
 You do NOT touch:
 - Any source code, code-level docs, or component docs
