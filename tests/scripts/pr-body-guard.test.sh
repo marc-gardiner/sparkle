@@ -151,6 +151,19 @@ t "B1: a body declaring no risk class at all FAILS"
   expect_exit 1
   expect_out "declares no risk class"
 
+t "B1: REGRESSION — prose mentioning the other class does not override the header"
+  # The guard once scanned the whole body, so a Decisions bullet discussing
+  # "the additive/mutating derivation" set the class and a body headed
+  # "additive" was read as "mutating". Found by running the gate on its own PR.
+  b=$( { additive_body; printf '
+## Decisions
+
+- The additive/mutating derivation is B1.
+'; } | mk_body "$MUT_REPO" b1f.md)
+  run_pr_guard "$MUT_REPO" "$b" "$MUT_BASE"
+  expect_exit 1
+  expect_out "body says 'additive' but the diff is 'mutating'"
+
 # --- B2: mandatory sections -------------------------------------------------
 
 t "B2: a body missing Limits FAILS"

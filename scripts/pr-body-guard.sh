@@ -106,15 +106,26 @@ while IFS= read -r st; do
   case "${st:0:1}" in R|D|M) ACTUAL=mutating; break ;; esac
 done < <(git diff --name-status "$BASE"...HEAD 2>/dev/null)
 
+# The declaration is read from the HEADER LINE ONLY — the first non-blank line.
+# Scanning the whole body was wrong: any prose mention of "mutating" (e.g. a
+# Decisions bullet discussing the additive/mutating derivation) set the class,
+# so a body whose header said "additive" was silently read as "mutating" and
+# agreed with a mutating diff by accident. Found by running this gate on its
+# own PR body.
+HEADER=""
+while IFS= read -r line; do
+  [ -n "${line//[[:space:]]/}" ] && { HEADER="$line"; break; }
+done <<< "$TEXT"
+
 DECLARED=""
-if [[ $TEXT == *mutating* ]]; then
+if [[ $HEADER == *mutating* ]]; then
   DECLARED=mutating
-elif [[ $TEXT == *additive* ]]; then
+elif [[ $HEADER == *additive* ]]; then
   DECLARED=additive
 fi
 
 if [ -z "$DECLARED" ]; then
-  fail B1 "body declares no risk class — expected '$ACTUAL' (from git diff --name-status $BASE...HEAD)"
+  fail B1 "header line declares no risk class — expected '$ACTUAL' (from git diff --name-status $BASE...HEAD)"
 elif [ "$DECLARED" != "$ACTUAL" ]; then
   fail B1 "body says '$DECLARED' but the diff is '$ACTUAL' (git diff --name-status $BASE...HEAD)"
 else
