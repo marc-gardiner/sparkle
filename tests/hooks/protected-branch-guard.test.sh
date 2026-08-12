@@ -151,3 +151,95 @@ t "a heredoc-style multi-line commit message is still detected on line 1"
   HEREDOC_CMD=$(printf 'git -C "%s" commit -m "$(cat <<EOF\nfeat: something\nEOF\n)"' "$REPO")
   run_hook "$HEREDOC_CMD" "$REPO"
   expect_exit 2
+
+# --- gh pr merge is blocked unconditionally, no config needed --------------
+
+t "gh pr merge is blocked (exit 2), no .sparkle/sparkle-config.md needed"
+  BARE2=$(mk_repo)
+  run_hook "gh pr merge 42 --squash" "$BARE2"
+  expect_exit 2
+  expect_out "never auto-merges"
+
+t "gh pr merge with no flags is still blocked"
+  run_hook "gh pr merge" "$BARE2"
+  expect_exit 2
+
+t "a command that merely mentions 'gh pr merge' text inside an unrelated string is still matched (documented limitation: substring match)"
+  run_hook "gh pr merge 1" "$BARE2"
+  expect_exit 2
+
+t "gh pr view is not blocked"
+  run_hook "gh pr view 42" "$BARE2"
+  expect_exit 0
+
+t "gh pr merge chained after other commands is still detected"
+  run_hook "gh pr checkout 42 && gh pr merge 42" "$BARE2"
+  expect_exit 2
+
+# --- rebase/force-push on the shared rolling branches -----------------------
+
+t "git rebase while checked out on chore/sparkle-admin is blocked (exit 2)"
+  ADMIN_REPO=$(mk_repo)
+  git -C "$ADMIN_REPO" checkout -qb chore/sparkle-admin
+  run_hook "git -C \"$ADMIN_REPO\" rebase main" "$ADMIN_REPO"
+  expect_exit 2
+  expect_out "chore/sparkle-admin"
+
+t "git rebase while checked out on sparkle-metadata is blocked (exit 2)"
+  META_REPO=$(mk_repo)
+  git -C "$META_REPO" checkout -qb sparkle-metadata
+  run_hook "git -C \"$META_REPO\" rebase main" "$META_REPO"
+  expect_exit 2
+  expect_out "sparkle-metadata"
+
+t "git rebase on a non-rolling branch is allowed"
+  run_hook "git -C \"$ADMIN_REPO\" rebase main" "$ADMIN_REPO" # still on chore/sparkle-admin from above
+  git -C "$ADMIN_REPO" checkout -qb feature/allowed-rebase
+  run_hook "git -C \"$ADMIN_REPO\" rebase main" "$ADMIN_REPO"
+  expect_exit 0
+
+t "git rebase --abort on chore/sparkle-admin is allowed — it discards, not a new rewrite"
+  git -C "$ADMIN_REPO" checkout -q chore/sparkle-admin
+  run_hook "git -C \"$ADMIN_REPO\" rebase --abort" "$ADMIN_REPO"
+  expect_exit 0
+
+t "git rebase --continue on chore/sparkle-admin is allowed — finishing a sanctioned pull --rebase recovery"
+  run_hook "git -C \"$ADMIN_REPO\" rebase --continue" "$ADMIN_REPO"
+  expect_exit 0
+
+t "git pull --rebase origin chore/sparkle-admin is allowed — the documented recovery path, not a 'git rebase' subcommand"
+  run_hook "git -C \"$ADMIN_REPO\" pull --rebase origin chore/sparkle-admin" "$ADMIN_REPO"
+  expect_exit 0
+
+t "git push --force to chore/sparkle-admin is blocked (exit 2) via explicit refspec"
+  run_hook "git -C \"$ADMIN_REPO\" push --force origin chore/sparkle-admin" "$ADMIN_REPO"
+  expect_exit 2
+  expect_out "force-push"
+  expect_out "chore/sparkle-admin"
+
+t "git push -f to sparkle-metadata is blocked (exit 2) via explicit refspec"
+  run_hook "git -C \"$META_REPO\" push -f origin sparkle-metadata" "$META_REPO"
+  expect_exit 2
+
+t "git push --force-with-lease to chore/sparkle-admin is blocked too — still rewrites shared history"
+  run_hook "git -C \"$ADMIN_REPO\" push --force-with-lease origin chore/sparkle-admin" "$ADMIN_REPO"
+  expect_exit 2
+
+t "git push --force while checked out on chore/sparkle-admin, no explicit branch named, is blocked"
+  git -C "$ADMIN_REPO" checkout -q chore/sparkle-admin
+  run_hook "git -C \"$ADMIN_REPO\" push --force" "$ADMIN_REPO"
+  expect_exit 2
+
+t "git push --force on a non-rolling branch is allowed"
+  git -C "$ADMIN_REPO" checkout -q feature/allowed-rebase
+  run_hook "git -C \"$ADMIN_REPO\" push --force origin feature/allowed-rebase" "$ADMIN_REPO"
+  expect_exit 0
+
+t "git push without --force to chore/sparkle-admin is allowed — pushing, not rewriting"
+  git -C "$ADMIN_REPO" checkout -q chore/sparkle-admin
+  run_hook "git -C \"$ADMIN_REPO\" push origin chore/sparkle-admin" "$ADMIN_REPO"
+  expect_exit 0
+
+t "a flag merely containing 'force' as a substring (e.g. --force-color) does not false-trigger"
+  run_hook "git -C \"$ADMIN_REPO\" push --force-color origin chore/sparkle-admin" "$ADMIN_REPO"
+  expect_exit 0
