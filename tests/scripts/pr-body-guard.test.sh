@@ -1,0 +1,215 @@
+#!/usr/bin/env bash
+# Tests for scripts/pr-body-guard.sh — the Tier 0 gate over a PR description.
+#
+# Same claim as commit-guard: this is trustworthy BECAUSE it is a script and
+# not a model judgment, which is worth nothing unless something checks the
+# script. The gate exists because a PR body was once published from the wrong
+# file and the "verification" was a character count — a claim presented instead
+# of settled.
+#
+# Everything here is a pure function of a diff and a markdown file: build a
+# throwaway repo, commit a known change, write a known body, assert the exit
+# code. No mocking, no model.
+#
+# The blocking/warning split is deliberate and load-bearing: B* are facts
+# (a missing section, a dead link, an unbacked breaking claim), W* are human
+# judgment. A gate that blocks a teammate's hand-written body on formatting is
+# a gate that gets disabled — taking B1-B3 with it.
+
+# shellcheck source=../lib/assert.sh
+. "$ASSERT"
+
+PR_GUARD="${PR_GUARD:-$(cd "$(dirname "$ASSERT")/../.." && pwd)/scripts/pr-body-guard.sh}"
+
+# --- helpers ----------------------------------------------------------------
+
+# run_pr_guard <repo> <args>... — the guard reads the CWD's git repo, so it must
+# run inside the fixture. Invoked via `bash` because that is how production
+# calls it; no script in this repo carries an exec bit.
+run_pr_guard() {
+  local repo="$1"; shift
+  OUTPUT=$(cd "$repo" && bash "$PR_GUARD" "$@" 2>&1)
+  STATUS=$?
+}
+
+# mk_body <repo> <name> — reads the body from stdin, echoes the path written.
+# Each case uses a unique name so a stale file from a previous case in the same
+# shared repo can never be read by accident.
+mk_body() {
+  local repo="$1" name="$2"
+  cat > "$repo/$name"
+  printf '%s' "$repo/$name"
+}
+
+# A body with all three mandatory sections filled, so a case can vary exactly
+# one thing.
+good_body() {
+  cat <<'EOF'
+## Intent
+
+One sentence of plain-language intent.
+
+## Story
+
+- 🎯 **Goal** — why this started.
+
+## Verification
+
+- ✅ Tests pass — `bash tests/run.sh`
+EOF
+}
+
+# --- shared fixtures --------------------------------------------------------
+
+ADD_REPO=$(mk_repo)
+commit_files "$ADD_REPO" src/brand-new.ts
+ADD_BASE=$(git -C "$ADD_REPO" rev-parse HEAD~1)
+
+BUMP_REPO=$(mk_repo)
+write_file "$BUMP_REPO" plugin.json '{ "version": "3.0.0" }'
+git -C "$BUMP_REPO" add -A
+git -C "$BUMP_REPO" commit -qm "bump"
+BUMP_BASE=$(git -C "$BUMP_REPO" rev-parse HEAD~1)
+
+# --- usage and error paths (exit 2) -----------------------------------------
+
+t "usage: no arguments exits 2"
+  run_pr_guard "$ADD_REPO"
+  expect_exit 2
+  expect_out "usage"
+
+t "usage: a body file that does not exist exits 2"
+  run_pr_guard "$ADD_REPO" "$ADD_REPO/nope.md"
+  expect_exit 2
+  expect_out "body file not found"
+
+t "usage: an unknown flag exits 2 — this gate has no override"
+  run_pr_guard "$ADD_REPO" --skip-checks
+  expect_exit 2
+  expect_out "no override flags"
+
+t "usage: a third argument exits 2 rather than being silently swallowed"
+  b=$(good_body | mk_body "$ADD_REPO" u1.md)
+  run_pr_guard "$ADD_REPO" "$b" "$ADD_BASE" extra
+  expect_exit 2
+
+t "usage: an unreadable base ref exits 2"
+  b=$(good_body | mk_body "$ADD_REPO" u2.md)
+  run_pr_guard "$ADD_REPO" "$b" does-not-exist
+  expect_exit 2
+  expect_out "base ref not found"
+
+# --- B1: the three mandatory sections ----------------------------------------
+
+t "B1: all three sections present and filled passes"
+  b=$(good_body | mk_body "$ADD_REPO" b1a.md)
+  run_pr_guard "$ADD_REPO" "$b" "$ADD_BASE"
+  expect_exit 0
+  expect_out "ok    B1"
+
+t "B1: a body missing Verification FAILS"
+  b=$(good_body | sed '/## Verification/,$d' | mk_body "$ADD_REPO" b1b.md)
+  run_pr_guard "$ADD_REPO" "$b" "$ADD_BASE"
+  expect_exit 1
+  expect_out "Verification(missing)"
+
+t "B1: a body missing Story FAILS"
+  b=$(good_body | sed '/## Story/,/## Verification/{/## Verification/!d}' | mk_body "$ADD_REPO" b1c.md)
+  run_pr_guard "$ADD_REPO" "$b" "$ADD_BASE"
+  expect_exit 1
+  expect_out "Story(missing)"
+
+t "B1: a body missing Intent FAILS"
+  b=$(good_body | sed '/## Intent/,/## Story/{/## Story/!d}' | mk_body "$ADD_REPO" b1d.md)
+  run_pr_guard "$ADD_REPO" "$b" "$ADD_BASE"
+  expect_exit 1
+  expect_out "Intent(missing)"
+
+t "B1: a section present but empty FAILS — a heading is not content"
+  b=$(printf '## Intent\n\nfilled\n\n## Story\n\n## Verification\n\n- ok\n' | mk_body "$ADD_REPO" b1e.md)
+  run_pr_guard "$ADD_REPO" "$b" "$ADD_BASE"
+  expect_exit 1
+  expect_out "Story(empty)"
+
+t "B1: HTML comments alone do not count as content"
+  b=$(printf '## Intent\n\n<!-- fill this in -->\n\n## Story\n\n- x\n\n## Verification\n\n- ok\n' | mk_body "$ADD_REPO" b1f.md)
+  run_pr_guard "$ADD_REPO" "$b" "$ADD_BASE"
+  expect_exit 1
+  expect_out "Intent(empty)"
+
+# --- B2: no account-gated session link --------------------------------------
+
+t "B2: a claude.ai session URL FAILS — dead link for every reviewer but the author"
+  b=$( { good_body; printf '\nClaude-Session: https://claude.ai/code/session_011Ng5\n'; } | mk_body "$ADD_REPO" b2a.md)
+  run_pr_guard "$ADD_REPO" "$b" "$ADD_BASE"
+  expect_exit 1
+  expect_out "B2"
+
+t "B2: a plain attribution footer is fine"
+  b=$( { good_body; printf '\nGenerated by Claude Code\n'; } | mk_body "$ADD_REPO" b2b.md)
+  run_pr_guard "$ADD_REPO" "$b" "$ADD_BASE"
+  expect_exit 0
+  expect_out "ok    B2"
+
+# --- B3: a breaking claim needs a version bump ------------------------------
+
+t "B3: claiming a breaking change with no version bump FAILS"
+  b=$( { good_body; printf '\n**Breaking**: renames a required file.\n'; } | mk_body "$ADD_REPO" b3a.md)
+  run_pr_guard "$ADD_REPO" "$b" "$ADD_BASE"
+  expect_exit 1
+  expect_out "no \"version\" bump"
+
+t "B3: a breaking change alongside a version bump passes"
+  b=$( { good_body; printf '\n**Breaking**: renames a required file.\n'; } | mk_body "$BUMP_REPO" b3b.md)
+  run_pr_guard "$BUMP_REPO" "$b" "$BUMP_BASE"
+  expect_exit 0
+  expect_out "ok    B3"
+
+t "B3: a body making no breaking claim never runs the check"
+  b=$(good_body | mk_body "$ADD_REPO" b3c.md)
+  run_pr_guard "$ADD_REPO" "$b" "$ADD_BASE"
+  expect_no_out "B3"
+
+t "B3: REGRESSION — incidental prose mentioning 'breaking' does not trip the check"
+  # A Story beat describing risk/breaking status as "a pure function of the
+  # diff" is not a claim that THIS PR is breaking. Only the bolded callout
+  # § 1.2 specifies ("**Breaking**: ...") should trigger B3.
+  b=$( { good_body; printf '\n- breaking status is a pure function of the diff\n'; } | mk_body "$ADD_REPO" b3d.md)
+  run_pr_guard "$ADD_REPO" "$b" "$ADD_BASE"
+  expect_no_out "B3"
+
+# --- W*: judgment checks warn, they never block -----------------------------
+
+t "W1: a heading with nothing under it warns but still exits 0"
+  b=$( { good_body; printf '\n## Rollout\n\n## Done\n'; } | mk_body "$ADD_REPO" w1a.md)
+  run_pr_guard "$ADD_REPO" "$b" "$ADD_BASE"
+  expect_exit 0
+  expect_out "WARN  W1"
+
+t "W1: no warning when every heading has content"
+  b=$(good_body | mk_body "$ADD_REPO" w1b.md)
+  run_pr_guard "$ADD_REPO" "$b" "$ADD_BASE"
+  expect_exit 0
+  expect_no_out "WARN  W1"
+
+t "W2: an unfilled template placeholder warns"
+  b=$( { good_body; printf '\n## Notes\n\n- <what>\n'; } | mk_body "$ADD_REPO" w2a.md)
+  run_pr_guard "$ADD_REPO" "$b" "$ADD_BASE"
+  expect_exit 0
+  expect_out "WARN  W2"
+
+t "warnings alone never fail the gate"
+  b=$( { good_body; printf '\n## Notes\n\nTODO\n'; } | mk_body "$ADD_REPO" w3a.md)
+  run_pr_guard "$ADD_REPO" "$b" "$ADD_BASE"
+  expect_exit 0
+  expect_out "VERDICT: PASS"
+
+# --- regressions -------------------------------------------------------------
+
+t "REGRESSION: a CRLF body does not false-fail every check"
+  # Same shape as the commit-guard anchor bug: correct input, one invisible
+  # character, gate fails closed. A body authored on Windows must pass.
+  b=$(good_body | sed 's/$/\r/' | mk_body "$ADD_REPO" r1.md)
+  run_pr_guard "$ADD_REPO" "$b" "$ADD_BASE"
+  expect_exit 0
+  expect_out "VERDICT: PASS"
