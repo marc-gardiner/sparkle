@@ -36,7 +36,7 @@ Phase 4  Artifact     → HUMAN GATE #2 (A/B/C) → write spike artifact
 - Phase 0 + Human Gate #1, Phase 1 lane fan-out, Phase 1b deep-research probes, Phase 2
   synthesis, Phase 3 adversarial / first-principles / peer-review, and Phase 4 artifact write
   are all implemented below with their dispatch contracts and agents authored.
-- Edge-case hardening (build Phase 5) is in place: uninitialized memory bank (AC-ERROR-3),
+- Edge-case hardening (build Phase 5) is in place: uninitialized sparkle state (AC-ERROR-3),
   unknown work slug (AC-ERROR-2), and interrupted-run detection with an explicit
   re-run/resume gate that never silently overwrites a partial run (AC-ASYNC-3, Step 1.5).
 

@@ -1,8 +1,8 @@
-# Memory Bank Manifest — Canonical v2 Structure
+# Sparkle State Manifest — Canonical v2 Structure
 
-The single source of truth for the canonical layout and filenames of a v2 memory bank. `/sparkle:doctor` (drift detection + `--normalize`) and `/sparkle:init` (creation) both read this file so the structure has exactly one definition and cannot drift between them.
+The single source of truth for the canonical layout and filenames of a v2 Sparkle State. `/sparkle:doctor` (drift detection + `--normalize`) and `/sparkle:init` (creation) both read this file so the structure has exactly one definition and cannot drift between them.
 
-Keep this list and `templates/CLAUDE-template.md` § "Memory Bank Files" in sync — if you add or rename a canonical file, change it here first.
+Keep this list and `templates/CLAUDE-template.md` § "Sparkle State Files" in sync — if you add or rename a canonical file, change it here first.
 
 ---
 

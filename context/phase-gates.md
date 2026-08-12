@@ -330,13 +330,13 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 **Checks** (hard blocks — STOP with the error block if any fail):
 
-1. **Memory bank initialized**
+1. **Sparkle State initialized**
    - Use **Glob** for `memory-bank/sparkle-config.md`
    - If NOT found:
      ```
      PHASE GATE FAILED: memory-bank/sparkle-config.md not found.
 
-     /sparkle:c4 requires a Sparkle-initialized memory bank.
+     /sparkle:c4 requires an initialized Sparkle State.
 
      Resolution: Run /sparkle:init first.
      ```

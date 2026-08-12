@@ -26,7 +26,7 @@ short form `[<repo> · <branch>]` and continue.
 
 ---
 
-## Memory Bank Integration
+## Sparkle State Integration
 
 **Reads:**
 - `${CLAUDE_PLUGIN_ROOT}/templates/ux-patterns-template.md` — base scaffold

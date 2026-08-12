@@ -86,7 +86,7 @@ Evaluate the workflow system itself:
 - Any tool limitations encountered?
 - Workflow automation opportunities?
 
-**Memory Bank Organization:**
+**Sparkle State Organization:**
 - Was the file structure adequate?
 - Any missing document types?
 - Was navigation and discovery efficient?
@@ -246,14 +246,14 @@ Create the reflection document with these sections:
 - **Gaps**: [What guidance was missing or unclear]
 - **Redundancy**: [Any overlapping or repetitive content]
 
-### Memory Bank Organization
+### Sparkle State Organization
 
 **Assessment**:
 - **Structure**: [Was the file organization intuitive?]
 - **Navigation**: [Was it easy to find information?]
 - **Completeness**: [Any missing document types?]
 
-### Memory-Bank Corrections (from Guardrail Misses) — ACT ON THESE
+### Sparkle State Corrections (from Guardrail Misses) — ACT ON THESE
 
 Concrete, high-priority corrections traced from this build's guard FAILs / re-invocations (see Guardrail Misses & Root-Cause Analysis). Each entry is a specific edit a memory-bank file needs so the systemic miss does not recur — applied at `/sparkle:archive` or by a human, NOT a generic "nice to have."
 

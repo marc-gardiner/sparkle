@@ -1,11 +1,11 @@
-### Step 10: Update Memory Bank (ORCHESTRATOR ACTION - CRITICAL)
+### Step 10: Update Sparkle State (ORCHESTRATOR ACTION - CRITICAL)
 
-**Purpose**: The orchestrator MUST perform these memory bank updates. This is NOT delegated to a sub-agent. All edits happen in the active feature-branch checkout (the permitted exception to the git-show rule) and are committed to the feature branch in Step 11. In v2 there is no registry file and no narrative progress log — the task file is the execution record and `git log` on the branch is the timeline. (The Documentation Agent already updated standards.md / technology.md / product.md in the feature checkout during Step 9, if needed.)
+**Purpose**: The orchestrator MUST perform these sparkle state updates. This is NOT delegated to a sub-agent. All edits happen in the active feature-branch checkout (the permitted exception to the git-show rule) and are committed to the feature branch in Step 11. In v2 there is no registry file and no narrative progress log — the task file is the execution record and `git log` on the branch is the timeline. (The Documentation Agent already updated standards.md / technology.md / product.md in the feature checkout during Step 9, if needed.)
 
 **ORCHESTRATOR ACTION - Update `tasks/<slug>.md` Execution State at step start:**
 ```markdown
 ### Current Build Step
-**Step**: Step 10 - Update Memory Bank
+**Step**: Step 10 - Update Sparkle State
 **Status**: RUNNING
 **Started**: [timestamp]
 ```
@@ -40,14 +40,14 @@ The orchestrator MUST directly edit the task file (in the feature-branch checkou
 **ORCHESTRATOR ACTION - Update `tasks/<slug>.md` Execution State at step completion:**
 ```markdown
 ### Current Build Step
-**Step**: Step 10 - Update Memory Bank
+**Step**: Step 10 - Update Sparkle State
 **Status**: COMPLETE
 **Completed**: [timestamp]
 **Output**: Updated tasks/<slug>.md (phase marked complete, Execution State current)
 
 ### Completed Steps
 - ... (previous steps)
-- Step 10 Update Memory Bank: COMPLETE ([timestamp]) - task file updated
+- Step 10 Update Sparkle State: COMPLETE ([timestamp]) - task file updated
 ```
 
 #### 10.2: Validation Checkpoint
@@ -58,6 +58,6 @@ The orchestrator MUST directly edit the task file (in the feature-branch checkou
 2. ✓ `tasks/<slug>.md` Execution State: Build step shows COMPLETE
 
 **If any validation fails:**
-- Log: "⚠️ Memory bank validation failed: [which file]"
+- Log: "⚠️ Sparkle State validation failed: [which file]"
 - Fix the missing update before proceeding
 - Do NOT proceed to git operations until all validations pass

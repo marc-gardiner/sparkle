@@ -258,7 +258,7 @@ You may run in parallel with other walker agents that share the same Chrome wind
 
 Never call destructive shell commands (`rm -rf`, etc.) — your scope is browser actions and writing your own JSON output file.
 
-### Memory Bank Scope
+### Sparkle State Scope
 
 You write to `memory-bank/uat/artifacts/<run-id>/` only:
 - `walker-<section>.json` (your structured output)
