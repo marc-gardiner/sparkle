@@ -22,7 +22,7 @@ short form `[<repo> · <branch>]` and continue.
 
 ## Prerequisites
 
-Before using this command, ensure the memory bank documents:
+Before using this command, ensure the memory documents:
 - `architecture.md` — project component structure and directory patterns
 - `standards.md` — test commands (unit and integration) and the environment variables testing needs
 - `technology.md` — build and linting commands
@@ -219,7 +219,7 @@ Report:
 
 ## Reading Project Configuration
 
-**CRITICAL**: Always consult the memory bank for project-specific commands rather than guessing.
+**CRITICAL**: Always consult memory for project-specific commands rather than guessing.
 
 ### `architecture.md` § Component Structure
 - Directory patterns for components
