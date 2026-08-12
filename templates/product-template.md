@@ -2,11 +2,10 @@
 
 > This document captures the **product and project context** for development teams.
 > It ensures all agents understand the product's purpose, users, constraints, **and the project's foundation**.
-> (Project foundation — formerly a separate `projectbrief.md` — now lives in the section below.)
 
 ## Project Foundation
 
-The engineering-facing "what is this repository" — formerly `projectbrief.md`.
+The engineering-facing "what is this repository."
 
 - **Project Name**: [Repository / project name]
 - **Objectives**: [Primary engineering objectives and success criteria for the project]
