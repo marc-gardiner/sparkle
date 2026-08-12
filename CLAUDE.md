@@ -318,7 +318,7 @@ Sparkle is distributed as a `github`-source plugin (`marc-gardiner/claude-market
 
 ### PRs opened against this repo
 
-**Use the body shape in [`context/pr-conventions.md`](context/pr-conventions.md) § 1** — `Start here` → `Scrutinize` → `Decisions` → `Proof` → `Limits`, with `Rollout & Security` when it applies. Run the gate before publishing:
+**Use the body shape in [`context/pr-conventions.md`](context/pr-conventions.md) § 1** — `Intent` → `Story` → `Verification`. Run the gate before publishing:
 
 ```bash
 gh pr view <n> --json body -q .body > /tmp/body.md   # or the file you are about to publish
