@@ -1,13 +1,13 @@
 # Agent Rules Examples
 
-This document provides example rule files for common use cases. Copy and adapt these for your project's `memory-bank/agent-rules/` directory.
+This document provides example rule files for common use cases. `base-standards.md` below is scaffolded automatically by `/sparkle:init` (from `templates/base-standards-template.md`) — edit the copy already sitting in your project rather than re-copying this one. The rest are copy-and-adapt starting points for your project's `memory-bank/agent-rules/` directory.
 
 ## Directory Setup
 
 ```
 memory-bank/
 └── agent-rules/
-    ├── base-standards.md      # Your base coding standards
+    ├── base-standards.md      # Base coding standards — scaffolded by /sparkle:init
     ├── typescript.md          # TypeScript-specific rules
     ├── python.md              # Python-specific rules
     ├── testing.md             # Testing conventions
@@ -54,11 +54,46 @@ These standards apply to ALL code in this project.
 - Validate all external input at system boundaries
 - Use parameterized queries for database operations
 
+## Comments
+
+Default to no comments. Well-named identifiers and small functions make code
+self-explanatory; a comment that restates what the code does is dead weight
+the moment the code changes underneath it.
+
+Write a comment only when the WHY is not recoverable from the code itself:
+- A non-obvious constraint or invariant the implementation depends on (e.g.
+  "list must stay sorted — binary search below assumes it").
+- A workaround for a specific bug, quirk, or external limitation. Cite the
+  ticket/issue if one exists, but write the comment to stand on its own —
+  the citation will go stale, the reasoning shouldn't.
+- A deliberate rejection of the obvious approach, and why.
+- An escape hatch (`any`, `# type: ignore`, `@ts-ignore`, unchecked casts,
+  `eslint-disable`) — justify it inline, one line, at the point of use.
+
+Never write a comment that:
+- Explains WHAT the code does when the code already says so
+  (`// increment counter` above `counter++`).
+- References the current task, ticket, PR, or author ("added for the login
+  fix", "per #482", "@jsmith requested this"). Comments outlive the change
+  that produced them — that context belongs in the commit message and PR
+  description, not the source file.
+- Narrates code history ("// old version removed", "// TODO: clean up
+  later" with no owner or condition for revisiting).
+- Restates the function or parameter names in prose.
+
+Public API surfaces (exported functions, classes, module entry points) get a
+docstring even when no inline comment is warranted. Describe the contract —
+inputs, outputs, side effects, error conditions — not the implementation.
+Write only what a caller needs to use it correctly without reading the body.
+
+**Prose style, when a comment is warranted:** one complete sentence, present
+tense, no hedging. If it needs a second sentence, treat that as a signal to
+simplify the code first and explain second — most of the time simplifying
+removes the need for the comment entirely.
+
 ## Documentation
 
-- All public functions must have docstrings/JSDoc
-- Complex logic requires inline comments explaining "why"
-- Update README when adding new features
+- Update the README when adding new features.
 
 ## Git
 

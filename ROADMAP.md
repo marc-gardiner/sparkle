@@ -1119,6 +1119,17 @@ These four are one finding at two altitudes, not four independent ones: **the ch
 
 ---
 
+### `base-standards-template.md`'s comment-style prose — needs Marc's voice, not a generic one
+
+**Unblocks when:** Marc supplies a voice sample to write to — existing prose of his the section should sound like, or a direct description of register/tone — so the rewrite has something concrete to match instead of guessing.
+
+Added 2026-08-12. `templates/base-standards-template.md` (scaffolded into every project by `/sparkle:init` as of this same change) states a formal WHY-not-WHAT comment policy — the previous `## Documentation` section was three generic bullets and said nothing about when a comment is warranted or what it should read like. The replacement fixes the substance gap but is written in a generic formal-standards voice, not Marc's. He asked for it in his own voice and deferred that specifically to this item rather than blocking the scaffolding work on it.
+
+- [ ] Capture a voice sample from Marc (pointer to existing prose he wants mirrored, or an explicit tone/register description).
+- [ ] Rewrite `templates/base-standards-template.md`'s `## Comments` section to match; re-sync `docs/agent-rules-examples.md`'s copy of the same block so the two don't drift.
+
+---
+
 ## Open questions
 
 Carried from `.untracked/sparkle-determinism-design-2026-08-05.md`; each blocks a specific item above.

@@ -88,6 +88,7 @@ IF probe memory_bank_exists: true AND probe porcelain_memory_bank is non-empty
 - `memory-bank/.local/` - Gitignored advisory cache (discovery's `feature-index.json` lives here)
 - `memory-bank/sparkle-config.md` - Machine-config only: version tracking, Git & Branching (v2) keys, team roster, UAT defaults (no reference/prose content — see `${CLAUDE_PLUGIN_ROOT}/context/memory-bank-manifest.md`)
 - `memory-bank/agent-rules/_learned/` - Directory for auto-generated learned rules (continuous learning)
+- `memory-bank/agent-rules/base-standards.md` - Base coding standards (typing, error handling, security, comments, git), scaffolded once from `templates/base-standards-template.md`; never overwritten on re-init
 - `.gitignore` - Gains `memory-bank/.local/` and `.untracked/` entries
 - `.agent-logs/` - Session logging scripts (copied from plugin; the logs they generate write to `.untracked/agent-logs/`, not here)
 - `.claude/settings.local.json` - Hook configuration for session logging
@@ -208,6 +209,17 @@ touch memory-bank/tasks/.gitkeep \
 ```
 
 (Remove each `.gitkeep` lazily once its directory has real tracked content, or leave it — it is inert.)
+
+**Scaffold `memory-bank/agent-rules/base-standards.md`** (both paths, idempotent — skip if the
+file already exists, so a re-init never clobbers project-specific edits): copy
+`${CLAUDE_PLUGIN_ROOT}/templates/base-standards-template.md` to
+`memory-bank/agent-rules/base-standards.md` using the Read and Write tools (not `cp` — the plugin
+root is an env-var path, which would trigger a permission prompt as a bash command). This gives
+every initialized project a starting coding-standards rule file (typing, error handling, security,
+comment style, git) at `high` priority instead of relying on `docs/agent-rules-examples.md` as a
+manual copy-paste step. The next `/sparkle:plan`/`/sparkle:creative`/`/sparkle:build` picks it up
+automatically via their existing agent-rules auto-reindex check — init does not need to run
+`/sparkle:rules-index` itself.
 
 Do **NOT** create `tasks.md`, `roadmap.md`, `progress.md`, `learning-log.md`, or `learning-metrics.md` — v2 has no mutable registry or narrative log files. The registry is `git ls-tree <metadata_branch> memory-bank/tasks/`; the timeline is `git log` on `metadata_branch`; learning metadata lives in `_learned/*.md` frontmatter (see `docs/parallelization-redesign-v0.4.md` §2).
 
@@ -477,6 +489,7 @@ Memory Bank Files Created/Updated:
 - memory-bank/creative/, reflection/, archive/
 - memory-bank/.local/           (gitignored advisory cache)
 - memory-bank/sparkle-config.md  (incl. Git & Branching v2 settings)
+- memory-bank/agent-rules/base-standards.md (base coding standards)
 
 Proceeding to configure session logging and CLAUDE.md...
 ```
@@ -939,6 +952,7 @@ After all setup steps complete (Memory Bank, Session Logging, CLAUDE.md), displa
 ║   ✓ .local/                - Advisory cache (gitignored)                      ║
 ║   ✓ sparkle-config.md      - Machine-config: version, git, team, UAT         ║
 ║   ✓ agent-rules/_learned/  - Continuous learning rules directory              ║
+║   ✓ agent-rules/base-standards.md - Base coding standards (edit freely)       ║
 ║                                                                               ║
 ║ Git:                                                                          ║
 ║   ✓ .gitignore             - memory-bank/.local/, .untracked/ entries added   ║
