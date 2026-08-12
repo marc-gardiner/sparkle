@@ -192,7 +192,7 @@ change, not this one.
 ### Changed
 
 - **~200 prose instances across 58 files** rewritten from "Memory Bank"/
-  "memory bank" to "Sparkle State," applying the capitalized-concept /
+  "memory bank" to "Memory," applying the capitalized-concept /
   lowercase-generic split consistently (closing the long-standing "112
   capitalized vs. 56 lowercase" inconsistency by retiring the term the
   inconsistency was about, rather than fixing it in place). Deliberately out
@@ -206,7 +206,7 @@ change, not this one.
 - **`commands/init.md`'s CLAUDE.md-merge detection was about to silently
   break.** Four spots grepped for the literal heading `"Memory Bank System"`
   in a project's `CLAUDE.md` to decide whether Sparkle config already existed;
-  `templates/CLAUDE-template.md`'s heading is now `## Sparkle State`. Caught
+  `templates/CLAUDE-template.md`'s heading is now `## Memory`. Caught
   during review, not by the sweep itself — the grep would have returned no
   match against every future template-based install, making `/sparkle:init`
   treat an already-configured project as unconfigured.

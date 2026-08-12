@@ -117,7 +117,7 @@ re-specify them):
    block every co-located dev.
 3. **Version gate** — sparkle-config `Sparkle Version` major.minor must match
    `plugin.json`; on mismatch return `ESCALATION` ("run /sparkle:init to refresh the
-   Sparkle State").
+   Memory").
 4. **Resolve slug** — `$slug` from input. Locate the in-flight branch
    `feature/<slug>` (or `task/<slug>` for Level 1) in the discovery index → set
    `task_branch`. If neither exists, return `ESCALATION`

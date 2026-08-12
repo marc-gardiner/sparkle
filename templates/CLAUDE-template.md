@@ -2,11 +2,11 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Sparkle State
+## Memory
 
-This project uses the **Sparkle** system for structured development and task management. All Sparkle State files are located in the `memory-bank/` directory at the project root.
+This project uses the **Sparkle** system for structured development and task management. All Memory files are located in the `memory-bank/` directory at the project root.
 
-### Core Sparkle State Files
+### Core Memory Files
 
 - **`memory-bank/tasks/<slug>.md`** - Per-task file: full plan, user journey, implementation roadmap, and live execution state for one task. The slug **is** the task ID (kebab-case, derived from the task title — there are no numeric task IDs)
 - **`memory-bank/sparkle-config.md`** - Machine-config only (auto-managed by `/sparkle:init`): version stamp and the v2 git keys `metadata_branch`, `protected_branches`, `pr_target`, `archive_strategy`, `worktree_root`, plus the team roster and UAT defaults. No prose
@@ -52,7 +52,7 @@ Three invariants govern every memory-bank interaction:
 2. **Memory-bank reads use `git show <branch>:...`, never the local working tree.** Core State / baseline comes from `<metadata_branch>`; in-flight Work-Specific task state from the `feature/<slug>` (or `task/<slug>`) branch tip. (Exception: a file the command is itself about to write, inside the active checkout it was routed to.)
 3. **Sparkle refuses to run with uncommitted memory-bank edits.** If `git status --porcelain -- memory-bank/` is non-empty in the current checkout or any worktree, commands HALT until you commit or stash.
 
-### Sparkle State Workflow
+### Memory Workflow
 
 When starting work:
 1. **Discover in-flight work from git branches** — in-flight tasks/features live on `feature/*`, `task/*`, and `chore/*` branches (local + remote) per the discovery model (`${CLAUDE_PLUGIN_ROOT}/context/discovery.md`); completed state lives on the metadata branch
@@ -166,7 +166,7 @@ The **product.md** file captures the business and product context that all agent
 - **Creative phases**: Architecture, UI/UX, and algorithm decisions MUST align with product.md
 - **Build phase**: Documentation agent updates product.md when capabilities change
 
-#### Sparkle State Refresh
+#### Memory Refresh
 
 When running `/sparkle:init` on existing repos, a Product Brief Refresh agent reviews the codebase and updates product.md with any changes to:
 - New features or capabilities
@@ -285,7 +285,7 @@ Every finding carries `confidence: high | medium | low`. Low-confidence findings
 
 ### C4 Architecture Documentation (`/sparkle:c4`)
 
-`/sparkle:c4` builds robust [C4 model](https://c4model.com/) documentation into Sparkle State using a bottom-up approach: it walks every source directory (Code level) → synthesizes logical components (Component level) → maps to deployment topology (Container level) → distills system context with personas (Context level). Designed for **enterprise-scale brownfield codebases** where a complete file-level mapping unlocks better planning, creative, and build decisions.
+`/sparkle:c4` builds robust [C4 model](https://c4model.com/) documentation into Memory using a bottom-up approach: it walks every source directory (Code level) → synthesizes logical components (Component level) → maps to deployment topology (Container level) → distills system context with personas (Context level). Designed for **enterprise-scale brownfield codebases** where a complete file-level mapping unlocks better planning, creative, and build decisions.
 
 **When to run:**
 - After `/sparkle:init` on a large brownfield (auto-prompted in init Step 4.6)
@@ -351,7 +351,7 @@ For entries OUTSIDE marker blocks, the agent compares old vs new and prompts bef
 
 ### Progressive Discovery
 
-Do not attempt to load all Sparkle State files at once. Use **progressive discovery**:
+Do not attempt to load all Memory files at once. Use **progressive discovery**:
 1. Start with the discovery index (in-flight branches) and the relevant `tasks/<slug>.md` read from its branch tip
 2. Load other files as needed based on the task
 3. Check for task-specific creative or archive docs if referenced
@@ -398,7 +398,7 @@ This project uses structured workflow commands with **progressive context loadin
 |---------|-------------|-------------|
 | `/sparkle:go` | Entrypoint — infers the next action from git state (`status`, `continue`, `cd <slug>`, `cleanup`) | Anytime; the only command new team members need |
 | `/sparkle:brainstorm` | Conversational idea → build-ready task (roadmap + plan + creative in one dialogue) | When you have an idea but no task yet; an alternative to running roadmap/plan/creative separately |
-| `/sparkle:init` | Sparkle State setup | Initialize Sparkle State for a new project |
+| `/sparkle:init` | Memory setup | Initialize Memory for a new project |
 | `/sparkle:task` | Quick task execution | Level 1 tasks (bug fixes, typos, simple changes) |
 | `/sparkle:roadmap` | Product roadmap management | Create features, manage versions (includes complexity evaluation) |
 | `/sparkle:plan` | Task planning | Level 2-4 tasks after feature creation |

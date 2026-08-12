@@ -39,7 +39,7 @@ Run every check; never stop at the first failure. Collect results, then render t
 ### C1: sparkle-config validity
 
 - Use Glob to check `memory-bank/sparkle-config.md` exists. Missing → RED, fix: `Run /sparkle:init to create sparkle-config.md`.
-- Use Grep for `\*\*Sparkle Version\*\*`. Missing → RED, fix: `Run /sparkle:init to stamp the sparkle state version`.
+- Use Grep for `\*\*Sparkle Version\*\*`. Missing → RED, fix: `Run /sparkle:init to stamp the memory version`.
 - Validate the git keys (`metadata_branch`, `protected_branches`, `pr_target`, `worktree_root`) — each is required:
   - `metadata_branch` names an existing branch (`git show-ref --verify refs/heads/<branch>` or `refs/remotes/origin/<branch>`) → else RED, fix: `metadata_branch '<value>' does not exist`.
   - `pr_target` is listed in `protected_branches` or equals `metadata_branch` → else YELLOW, fix: `pr_target should normally equal metadata_branch`.

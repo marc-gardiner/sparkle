@@ -350,7 +350,7 @@ For features involving backend services/workers/AI:
 
 ---
 
-## Integration with Sparkle State
+## Integration with Memory
 
 Acceptance criteria are initially generated in: `memory-bank/tasks/<slug>.md` (Specification section, by Spec Writer Agent)
 

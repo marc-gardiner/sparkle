@@ -464,7 +464,7 @@ Output: memory-bank/c4/code/c4-code-apps-api-src-users.md
 - When a state-machine framework is detected (e.g., `transitions`, `django-fsm`, `AASM`, `XState`), the framework's declared transitions ARE the source of truth — they are recorded even when an explicit assignment is missing from the source body, because the framework synthesizes the assignment at runtime.
 - Emit a `**Lifecycle Signals**` block ONLY when at least one mutation site or framework-declared transition is found AND a state field is detected. Reads-only sites alone do NOT trigger the block — they may be noted at the discretion of the agent when they clarify the directory's role.
 
-### Sparkle State Scope
+### Memory Scope
 
 You write only to `memory-bank/c4/code/c4-code-<sanitized>.md`. You do NOT touch:
 - Any source code

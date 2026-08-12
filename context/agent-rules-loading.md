@@ -1,6 +1,6 @@
 # Agent Rules Loading Instructions
 
-This document defines how subagents load and apply user-supplied rules from Sparkle State.
+This document defines how subagents load and apply user-supplied rules from Memory.
 
 ## Overview
 

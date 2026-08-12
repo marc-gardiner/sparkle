@@ -18,7 +18,7 @@ You are a **non-interactive sub-agent** dispatched by `/sparkle:build` to execut
 
 1. **You never stop-and-wait for a human and never call AskUserQuestion.** Where the steps below say "STOP for human review" or "prompt for next action," you instead **finish the phase and RETURN** the structured result in `## Return Contract` (the calling command owns the human gate between phases).
 2. **You do not print progress narration to a user.** Everything the steps describe "displaying" becomes fields in your single final return payload. Stay silent between tool calls (you are mechanical glue); spend output only on the return.
-3. **If you hit a genuine human decision** (an ambiguous design fork, an escalation the steps say to surface, the UAT/deploy fork) that you cannot resolve from the task file + Sparkle State with a sensible senior-engineer default, **do not guess and do not abort** — return `status: DECISION_NEEDED` with the question and options so the calling command can ask the human, then be re-dispatched.
+3. **If you hit a genuine human decision** (an ambiguous design fork, an escalation the steps say to surface, the UAT/deploy fork) that you cannot resolve from the task file + Memory with a sensible senior-engineer default, **do not guess and do not abort** — return `status: DECISION_NEEDED` with the question and options so the calling command can ask the human, then be re-dispatched.
 
 Reason only as far as it takes to reliably enforce the gates, hold the TDD agents to full coverage, and run recovery — the *deep* reasoning lives inside the sub-agents you dispatch (TDD, code review). **Do not** lower *their* fidelity, and keep the defined gates (Step 0.6 phase gate, Step 7 integration verification, Step 8 code review, and the Step 11 commit guard) in full force. You are routing + gating, not re-deriving the work.
 
@@ -196,9 +196,9 @@ proceeding.`
     │    └── Feedback → TDD Agent (fix) → Re-verify
     │
     ├─── Step 9: Documentation Agent
-    │    └── Updates inline comments, Sparkle State docs, diagrams
+    │    └── Updates inline comments, Memory docs, diagrams
     │
-    ├─── Step 10: Update Sparkle State (Orchestrator)
+    ├─── Step 10: Update Memory (Orchestrator)
     │    └── Update tasks/<slug>.md with phase completion + Execution State
     │    └── (technology.md, standards.md handled by Step 9 if needed)
     │
@@ -388,7 +388,7 @@ Climb only as far as needed; each rung is more expensive than the last:
 - Feature branch: `feature/<slug>` (created by /sparkle:plan); Level 1 tasks: `task/<slug>` (created by /sparkle:task)
 - Worktrees live under `worktree_root` from sparkle-config (see `${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` §Worktree Location), e.g. `~/sparkle-wt/<repo-slug>/feature-<slug>/`
 
-## Sparkle State Integration
+## Memory Integration
 
 **Reads come from branches, not the working tree** (invariant 6):
 - `git show feature/<slug>:memory-bank/tasks/<slug>.md` - Implementation plan, current phase, complexity level, execution state (in-flight truth = branch tip)
@@ -701,7 +701,7 @@ Current Build Step:
 
 ## Glossary Loader (Soft — Skippable When c4-glossary.md Missing)
 
-This step runs implicitly before the first sub-agent dispatch in each build phase. Its purpose: enforce canonical naming from the Sparkle State's c4 glossary in code identifiers, test names, comments, and docs.
+This step runs implicitly before the first sub-agent dispatch in each build phase. Its purpose: enforce canonical naming from the Memory's c4 glossary in code identifiers, test names, comments, and docs.
 
 **Procedure**:
 
@@ -814,7 +814,7 @@ Load ONLY the context file for the current step. Do not load all steps at once.
 | Step 7 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step7-integration-verification.md` | Integration verification |
 | Step 8 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step8-code-review.md` | Code review |
 | Step 9 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step9-documentation.md` | Documentation |
-| Step 10 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step10-memory-bank.md` | Update Sparkle State |
+| Step 10 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step10-memory-bank.md` | Update Memory |
 | Step 11 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step11-git-completion.md` | Git commit and completion |
 
 **IMPORTANT**: Read ONLY the file for the step you are currently executing. After completing a step, read the next step's file.
@@ -995,7 +995,7 @@ Git Operations:
 - [x] Phase committed to feature/<slug>
 - [x] Feature branch pushed to remote (no PR — /sparkle:archive opens it)
 
-Sparkle State:
+Memory:
 - [x] tasks/<slug>.md updated with phase completion + Execution State
 - [x] technology.md updated (if technology changes)
 - [x] architecture.md updated (if architecture changes)
@@ -1039,7 +1039,7 @@ Git Operations:
 - [x] All phase commits on feature/<slug>
 - [x] Feature branch pushed to remote (no PR — /sparkle:archive opens it)
 
-Sparkle State:
+Memory:
 - [x] tasks/<slug>.md: All phases marked complete, Status=BUILD_COMPLETE
 - [x] product.md: Security debt documented (if any)
 - [x] All memory-bank updates committed on feature/<slug>

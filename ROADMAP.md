@@ -792,7 +792,7 @@ tense, and correct punctuation. The defects are a different class than expected:
 sentence length and terminology drift.
 
 - [ ] **`subagent` is spelled three ways**: `sub-agent` (110), `subagent` (76), `Sub-agent` (8). Claude Code's own documentation uses `subagent` — standardize on that and the prose matches the platform it targets.
-- [x] **`Memory Bank` vs `memory bank`** — 112 capitalized against 56 lowercase. ~~Pick one: capitalized when naming the product concept, lowercase when describing the directory, applied consistently.~~ Moot: `docs/rebrand-memory-bank-to-sparkle-state` (2026-08-12) retired the term itself in favor of "Sparkle State," applying the same capitalized-concept/lowercase-generic split to the replacement rather than fixing the original's inconsistency in place.
+- [x] **`Memory Bank` vs `memory bank`** — 112 capitalized against 56 lowercase. ~~Pick one: capitalized when naming the product concept, lowercase when describing the directory, applied consistently.~~ Moot: `docs/rebrand-memory-bank-to-sparkle-state` (2026-08-12) retired the term itself in favor of "Memory," applying the same capitalized-concept/lowercase-generic split to the replacement rather than fixing the original's inconsistency in place.
 
 - [ ] **95 sentences run over 60 words**, concentrated in `commands/c4.md` — the worst is line 991 at **169 words**, with three more above 75 in the same file. These are grammatical, which is why no mechanical check flags them, but they are instructions a model has to parse precisely and a human has to maintain. Split the worst offenders in `c4.md`, `archive.md`, and `build.md`; leave the merely long ones alone.
 
@@ -1045,7 +1045,7 @@ breaking on the scale of Phase 1's file rename (arguably larger, since
 project references).
 
 - [ ] **The directory itself**: `memory-bank/` → a new canonical path (name TBD —
-      pick one consistent with "Sparkle State," e.g. `sparkle-state/` or
+      pick one consistent with "Memory," e.g. `sparkle-state/` or
       `.sparkle/`). Every command, agent, and template that hardcodes
       `memory-bank/...` needs the same sweep Phase 1 already did once for the
       files inside it — this is that sweep one level up, for the directory name
@@ -1056,7 +1056,7 @@ project references).
       never touched, because these describe the directory (a memory-bank *read*
       is a read *of* `memory-bank/`), not the branded concept. Convert these in
       the same commit as the directory rename, not before — a name for the
-      concept ("Sparkle State") and a name for the path it lives at
+      concept ("Memory") and a name for the path it lives at
       (`sparkle-state/`, or whatever Phase 36 picks) are two different strings,
       and this population is grammatically tied to the path, not the concept.
 - [ ] **Code-level identifiers, not just the path.** `templates/sparkle-probe.sh`

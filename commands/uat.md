@@ -51,7 +51,7 @@ short form `[<repo> · <branch>]` and continue.
     └─ Step 8    Report completion (do NOT auto-invoke /sparkle:build)
 ```
 
-## Sparkle State Integration
+## Memory Integration
 
 **Reads from:**
 - `memory-bank/tasks/<slug>.md` — task → journey resolution; execution state. Read from the task's branch tip: `git show feature/<slug>:memory-bank/tasks/<slug>.md`

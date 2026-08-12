@@ -152,7 +152,7 @@ You will be tempted to write things like "Color: primary #4F46E5, destructive #D
 
 If you can't log in, you can't walk. Don't pretend; write a stub with the auth-failure note and return. The user re-runs after fixing credentials.
 
-### Sparkle State Scope
+### Memory Scope
 
 You write to:
 - `memory-bank/ux-patterns.md` (the draft)

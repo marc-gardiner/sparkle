@@ -119,7 +119,7 @@ Default when `--sections` is omitted: `happy,mobile`.
 
 ---
 
-## 5. Sparkle State Integration
+## 5. Memory Integration
 
 ### 5.1 Reads
 

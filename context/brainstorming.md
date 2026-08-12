@@ -27,7 +27,7 @@ brainstorming skill for the Sparkle.
    first and help decompose into sub-projects; brainstorm the first one. Do not
    refine details of something that needs decomposition.
 2. **Clarifying questions**, one at a time — purpose, constraints, success
-   criteria. Prefer multiple choice. Reference what Sparkle State already
+   criteria. Prefer multiple choice. Reference what Memory already
    knows.
 3. **Propose 2–3 approaches** with trade-offs; lead with a recommendation and
    say why, grounded in standards.md/architecture.md/technology.md.

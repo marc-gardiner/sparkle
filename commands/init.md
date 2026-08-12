@@ -1,10 +1,10 @@
 ---
-description: Initialize Sparkle State for the project
+description: Initialize Memory for the project
 ---
 
-# INIT Command - Initialization & Sparkle State Setup
+# INIT Command - Initialization & Memory Setup
 
-Initializes Sparkle State for the project. This command sets up the knowledge base that powers all other workflow commands.
+Initializes Memory for the project. This command sets up the knowledge base that powers all other workflow commands.
 
 **This command does NOT:**
 - Create tasks (use `/sparkle:task` for Level 1 tasks)
@@ -74,7 +74,7 @@ IF probe memory_bank_exists: true AND probe porcelain_memory_bank is non-empty
 
 ---
 
-## Sparkle State Integration
+## Memory Integration
 
 **Creates/Updates:**
 - `CLAUDE.md` - **Project guidance for Claude Code** (Sparkle workflow configuration)
@@ -99,7 +99,7 @@ IF probe memory_bank_exists: true AND probe porcelain_memory_bank is non-empty
 
 ## Workflow
 
-### Step 1: Verify Sparkle State Exists
+### Step 1: Verify Memory Exists
 
 Check if `memory-bank/` directory and core files exist.
 
@@ -108,7 +108,7 @@ Check if `memory-bank/` directory and core files exist.
 - Proceed to **Step 1.1: Brownfield Detection** (full discovery)
 
 **If memory-bank/ exists with populated files:**
-- Proceed to **Step 1.2: Sparkle State Refresh** (update existing files)
+- Proceed to **Step 1.2: Memory Refresh** (update existing files)
 
 ```
 memory-bank/
@@ -129,7 +129,7 @@ memory-bank/
 
 ---
 
-### Step 1.1: Brownfield Detection & Sparkle State Bootstrap
+### Step 1.1: Brownfield Detection & Memory Bootstrap
 
 **Load**: `${CLAUDE_PLUGIN_ROOT}/context/init/brownfield-exploration.md`
 
@@ -137,11 +137,11 @@ This file contains the full brownfield detection workflow: codebase maturity ass
 
 **Reuse the probe output**: the cheap classification signals — `source_file_count`, `commit_count`, `contributor_count` (from the probe's `MATURITY ===` section) and the `ECOSYSTEM ===` manifest list — were already gathered in Discovery. Use them directly for greenfield/brownfield classification rather than re-running `find`/`git rev-list`. The 5 parallel explorer sub-agents (which read code in depth) still run as before for brownfield projects.
 
-If classified as **greenfield**, skip to **Step 1.3: Create Minimal Sparkle State**.
+If classified as **greenfield**, skip to **Step 1.3: Create Minimal Memory**.
 
 ---
 
-### Step 1.2: Sparkle State Refresh (Existing Repos)
+### Step 1.2: Memory Refresh (Existing Repos)
 
 **Load**: `${CLAUDE_PLUGIN_ROOT}/context/init/memory-bank-refresh.md`
 
@@ -149,7 +149,7 @@ This file contains the 3 parallel refresh agents (Tech Stack, System Patterns, P
 
 ---
 
-### Step 1.3: Create Minimal Sparkle State (Greenfield) + v2 Directory Structure (Both Paths)
+### Step 1.3: Create Minimal Memory (Greenfield) + v2 Directory Structure (Both Paths)
 
 For greenfield projects, create minimal placeholder files (the blocks immediately below). The three blocks at the end of this step — **v2 directory structure**, **.gitignore entry**, and **sparkle-config.md** — run for BOTH greenfield and brownfield paths (brownfield runs them after the Step 1.1 synthesis writes the content files).
 
@@ -258,7 +258,7 @@ The `## Git & Branching (v2)` section is added in Step 1.4 after git detection a
 
 **Purpose**: Detect git repository and provider information for automated git workflow integration.
 
-**Note**: This step runs for BOTH greenfield and brownfield projects after their respective Sparkle State setup.
+**Note**: This step runs for BOTH greenfield and brownfield projects after their respective Memory setup.
 
 **Reuse the probe output (Discovery) — do not re-run these detections as fresh bash.** The probe already gathered every signal below; read them from its report:
 
@@ -439,7 +439,7 @@ The `## Git & Branching (v2)` section is added in Step 1.4 after git detection a
 
 ### Step 1.5: Stamp Plugin Version
 
-**Purpose**: Record which version of Sparkle manages this project's Sparkle State.
+**Purpose**: Record which version of Sparkle manages this project's Memory.
 
 Read `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json` to get the current plugin version.
 
@@ -469,17 +469,17 @@ This step runs for BOTH greenfield and brownfield paths, ensuring the version is
 
 ### Step 2: Finalize and Display Summary
 
-After Sparkle State setup is complete (but before Step 3 and 4), display intermediate summary:
+After Memory setup is complete (but before Step 3 and 4), display intermediate summary:
 
 ```
-SPARKLE STATE INITIALIZED
+MEMORY INITIALIZED
 
 Project: [Project Name]
 Type: [Brownfield/Greenfield]
 Repository: [Mono-repo (Tool) / Poly-repo]
 Git Provider: [GitHub/GitLab/Bitbucket/None]
 
-Sparkle State Files Created/Updated:
+Memory Files Created/Updated:
 - memory-bank/product.md
 - memory-bank/standards.md
 - memory-bank/architecture.md
@@ -513,14 +513,14 @@ This file contains the full session logging setup workflow: fresh install vs upg
 The `CLAUDE.md` file is **critical** for proper Sparkle workflow operation:
 
 1. **Provides Project Context to Claude Code** - When Claude Code opens a project, it reads `CLAUDE.md` to understand how to work with the codebase
-2. **Documents Sparkle State** - Explains where task tracking, context, and progress files are located
+2. **Documents Memory** - Explains where task tracking, context, and progress files are located
 3. **Defines Complexity Levels & Workflows** - Guides Claude through the correct workflow for each task type
 4. **Establishes Standards** - 12-Factor App, Observability, API conventions
 5. **Enables Interruption Recovery** - Explains how state tracking and resumption work
 6. **Configures Model Selection** - Documents which models to use for which operations
 
 **Without a properly configured CLAUDE.md:**
-- Claude Code won't know about Sparkle State
+- Claude Code won't know about the project's Memory
 - Workflows like `/sparkle:build` may not function correctly
 - Context files won't be loaded properly
 - Quality standards won't be enforced
@@ -555,7 +555,7 @@ A new CLAUDE.md file has been created for this project with Sparkle
 configuration. This file tells Claude Code how to work with this codebase.
 
 Key sections included:
-- Sparkle State (file locations, workflow)
+- Memory (file locations, workflow)
 - Complexity Levels (Level 1-4 workflows)
 - Product Roadmap Management
 - Progressive Context Loading
@@ -576,13 +576,13 @@ When a `CLAUDE.md` already exists, we need to merge the Sparkle-specific section
 **Step 4.3.1: Analyze Existing CLAUDE.md**
 
 Read the existing `CLAUDE.md` and check for:
-1. Does it already contain a "Sparkle State" section?
+1. Does it already contain a "## Memory" section?
 2. Does it already contain Sparkle command references?
 3. What project-specific content exists that must be preserved?
 
 ```bash
 # Check if already has Sparkle content
-grep -l "Sparkle State" CLAUDE.md 2>/dev/null
+grep -l "^## Memory" CLAUDE.md 2>/dev/null
 grep -l "sparkle-" CLAUDE.md 2>/dev/null
 ```
 
@@ -741,7 +741,7 @@ Copy the template contents into your CLAUDE.md, or append it to preserve
 your existing documentation.
 
 ⚠️  Warning: Some Sparkle workflow commands may not function correctly
-    until CLAUDE.md contains the Sparkle State configuration.
+    until CLAUDE.md contains the Memory configuration.
 ```
 
 ---
@@ -752,7 +752,7 @@ After installation or merge, verify the file contains required sections.
 
 **IMPORTANT**: Use the **Grep** tool (not Bash) for each check below:
 
-1. Grep for `Sparkle State` in `CLAUDE.md`
+1. Grep for `^## Memory` in `CLAUDE.md`
 2. Grep for `Complexity Levels` in `CLAUDE.md`
 3. Grep for `sparkle:build` in `CLAUDE.md`
 4. Grep for `Progressive Context Loading` in `CLAUDE.md`
@@ -873,13 +873,13 @@ Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, `/sp
 **Decide the path:**
 
 - **Protected-branch project** (a remote exists AND the current branch is in `protected_branches` from Step 1.5 — typically `main` or `dev`): route through `chore/sparkle-init`.
-- **Unprotected / solo project** (no git repo → skip this step entirely; no remote; fresh repo with no commits; or current branch is not protected): a direct commit on the current branch is acceptable. Stage the init writes, commit with `chore: initialize sparkle state (v2)`, and continue to Step 5.
+- **Unprotected / solo project** (no git repo → skip this step entirely; no remote; fresh repo with no commits; or current branch is not protected): a direct commit on the current branch is acceptable. Stage the init writes, commit with `chore: initialize memory (v2)`, and continue to Step 5.
 
 **Protected-branch path** (follows the auto-branching sequence in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` — chore branches skip worktrees and use stash-around-checkout):
 
 1. Create `chore/sparkle-init` off `origin/<metadata_branch>` if it doesn't exist; switch to it. Init's writes are new/untracked files plus `CLAUDE.md`/`.gitignore` edits — they carry across the checkout.
 2. Stage the init writes: `memory-bank/`, `CLAUDE.md`, `.gitignore`, and the session-logging scripts (`.agent-logs/*.sh`, `.agent-logs/*.py` — these stay tracked; only what they generate under `.untracked/` does not). (Respect the project's ignore rules — `memory-bank/.local/` and `.claude/settings.local.json` stay uncommitted.)
-3. Commit: `chore: initialize sparkle state (v2)`
+3. Commit: `chore: initialize memory (v2)`
 4. Push to origin.
 5. **Provision the full `sparkle:*` label set** (idempotent; once, up front so every future sparkle PR can attach its category label — `gh` silently drops `--label` for a non-existent label). Skip silently if no PR CLI. Run the `ensure_label` batch from `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § Label provisioning:
    ```bash
@@ -895,7 +895,7 @@ Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, `/sp
 
 **If the PR CLI is missing or unauthenticated**: halt before PR creation, leave the branch pushed, and print the branch URL so the user can open the PR manually. **Never silently fall back to a direct commit on a protected branch.**
 
-**Note**: until the init PR merges into `<metadata_branch>`, other sparkle commands won't see the sparkle state on the metadata branch. Tell the user to merge the `[sparkle:init]` PR before starting their first task.
+**Note**: until the init PR merges into `<metadata_branch>`, other sparkle commands won't see the memory on the metadata branch. Tell the user to merge the `[sparkle:init]` PR before starting their first task.
 
 ---
 
@@ -912,7 +912,7 @@ Write a starter .github/CODEOWNERS entry for memory-bank/? [y/N]:
 
 - If **Y**: prompt for the reviewer handle or team (e.g., `@your-team/sparkle-reviewers`), then create/append `.github/CODEOWNERS`:
   ```
-  # Sparkle State — review all sparkle state changes
+  # Memory — review all memory changes
   memory-bank/ <handle>
   ```
   Include the file in the Step 4.7 commit (or commit it the same way if Step 4.7 already ran).
@@ -922,11 +922,11 @@ Write a starter .github/CODEOWNERS entry for memory-bank/? [y/N]:
 
 ### Step 5: Final Summary and Next Steps
 
-After all setup steps complete (Sparkle State, Session Logging, CLAUDE.md), display final summary:
+After all setup steps complete (Memory, Session Logging, CLAUDE.md), display final summary:
 
 ```
 ╔═══════════════════════════════════════════════════════════════════════════════╗
-║                           SPARKLE STATE INITIALIZED                            ║
+║                           MEMORY INITIALIZED                            ║
 ╠═══════════════════════════════════════════════════════════════════════════════╣
 ║                                                                               ║
 ║ Project: [Project Name]                                                       ║
@@ -941,7 +941,7 @@ After all setup steps complete (Sparkle State, Session Logging, CLAUDE.md), disp
 ║ Project Root:                                                                 ║
 ║   ✓ CLAUDE.md              - Claude Code guidance (Sparkle workflows)          ║
 ║                                                                               ║
-║ Sparkle State (memory-bank/):                                                 ║
+║ Memory (memory-bank/):                                                 ║
 ║   ✓ product.md             - Product & project context (foundation, NFRs)    ║
 ║   ✓ standards.md           - Principles, code org, testing, test execution   ║
 ║   ✓ architecture.md        - Component structure, architecture, patterns     ║
@@ -994,7 +994,7 @@ Next likely: /sparkle:roadmap feature create <name>
 
 No arguments needed. The command will:
 1. Detect and analyze the codebase (brownfield vs greenfield)
-2. Create or refresh the Sparkle State files (v2 structure — slug files, no registries)
+2. Create or refresh the Memory files (v2 structure — slug files, no registries)
 3. Set up git integration (detect provider, CLI tools, branching model, rolling admin branch)
 4. Configure session logging hooks (if not already set up)
 5. **Install or merge CLAUDE.md** (critical for workflow operation)
@@ -1005,9 +1005,9 @@ No arguments needed. The command will:
 
 ## When to Run
 
-- **First time on a project**: Creates full Sparkle State
-- **After significant codebase changes**: Refreshes Sparkle State
-- **Starting fresh session**: Verifies Sparkle State is current
+- **First time on a project**: Creates full Memory
+- **After significant codebase changes**: Refreshes Memory
+- **Starting fresh session**: Verifies Memory is current
 - **User requests refresh**: Forces full refresh
 
 ---

@@ -91,7 +91,7 @@ Level 4 tasks provide the best opportunity to evaluate the Claude Code ecosystem
 - Inter-agent coordination
 - Agent output consistency
 
-**Sparkle State Architecture Evaluation:**
+**Memory Architecture Evaluation:**
 - Document lifecycle management
 - Cross-referencing effectiveness
 - Archive retrieval utility
@@ -260,7 +260,7 @@ Create `memory-bank/reflection/<slug>-reflection.md` (in the active feature-bran
 **New Agent Types Needed:**
 - [Agent type]: [Use case and rationale]
 
-### Sparkle State Architecture Assessment
+### Memory Architecture Assessment
 
 | Document Type | Created | Utility | Maintenance Burden |
 |---------------|---------|---------|-------------------|
@@ -337,7 +337,7 @@ Ecosystem Reflection:
 - Context system assessed? [YES/NO]
 - Tool utilization analyzed? [YES/NO]
 - Subagent architecture assessed? [YES/NO]
-- Sparkle State architecture assessed? [YES/NO]
+- Memory architecture assessed? [YES/NO]
 - Scalability assessed? [YES/NO]
 - Strategic recommendations documented? [YES/NO]
 - Patterns identified for codification? [YES/NO]
