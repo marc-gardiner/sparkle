@@ -38,22 +38,25 @@ The guard does **NOT** activate when:
 
 When the guard activates:
 
-**Step 1 — Scan for non-canonical tokens**
+**Step 1 — Scan for non-canonical tokens (deterministic — run the script, do not re-derive the scan)**
 
-Before applying any edits from the paste, run the taxonomy linter (rules from `context/taxonomy-linter.md`) against the tokens in the paste as if they were written to the target file.
+Save the pasted content to a temp file and run:
 
-Specifically:
-- Check every `AC-*` identifier against `taxonomy://AC_PREFIX`.
-- Check every `Feature Type:` value against `taxonomy://FEATURE_TYPE`.
-- Check every `## ` / `### ` heading against `taxonomy://SPEC_SECTION_HEADERS` and `taxonomy://TEST_STRATEGY_HEADERS`.
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/critique-paste-guard.sh <temp-file>
+```
+
+This is a **Tier 0 check, not a judgment call** — exit 0 means every `AC-*` prefix, `Feature Type:` value, and `## `/`### ` heading in the paste is canonical; exit 1 prints the exact list of non-canonical tokens found (never a suggested fix — that stays a model job, see Step 2); exit 2 is a usage error. There is no override flag. The script reads its allow-lists from `context/canonical-taxonomy.md` at run time, so it cannot drift from the taxonomy linter's own source of truth.
+
+Do not re-implement this scan by reading `context/taxonomy-linter.md` and applying the rules yourself — that is exactly the model-judgment step this script replaces (ROADMAP.md Phase 2).
 
 **Step 2 — Handle findings**
 
-*If all tokens are canonical (or already in the file):*
+*If the script exits 0 (all tokens canonical, or already in the file):*
 Apply the paste normally. No user-visible message needed.
 
-*If non-canonical tokens are found:*
-DO NOT apply the paste verbatim. Instead, output a **Canonical Mapping Report**:
+*If the script exits 1 (non-canonical tokens found):*
+DO NOT apply the paste verbatim. Using the script's violation list, propose the canonical replacement for each one — **this mapping is the model's job**; the script only detects, it never suggests. Output a **Canonical Mapping Report**:
 
 ```
 CRITIQUE-PASTE GUARD TRIGGERED
