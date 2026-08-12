@@ -172,7 +172,7 @@ GitHub silently drops `gh pr create --label <x>` when the label does not already
 ensure_label() { gh label create "$1" --color "$2" --description "$3" 2>/dev/null || true; }
 ```
 
-Provision the **single category label** a command is about to attach, immediately before `gh pr create --label`. `/sparkle:init` and `/sparkle:doctor --normalize` provision the whole set up front (see check C9). GitLab/Bitbucket: `glab label create` / `bb` — provision where the CLI supports it, skip silently otherwise. If provisioning is impossible, degrade gracefully: the title prefix still conveys the category.
+Provision the **single category label** a command is about to attach, immediately before `gh pr create --label`. `/sparkle:init` and `/sparkle:doctor --normalize` provision the whole set up front (see check C9). If provisioning is impossible, degrade gracefully: the title prefix still conveys the category.
 
 The full set, for batch provisioning:
 

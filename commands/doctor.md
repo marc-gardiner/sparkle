@@ -66,12 +66,11 @@ Run every check; never stop at the first failure. Collect results, then render t
 ### C4: PR CLI installed and authenticated
 
 - Only when `.sparkle/sparkle-config.md` declares `pr_target` (Grep). Absent → ℹ INFO skip.
-- Detect provider per `${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` (remote URL mapping), then check the matching CLI as a separate Bash call:
+- Detect provider per `${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` (remote URL mapping; GitHub only), then check the CLI as a separate Bash call:
   ```bash
   gh auth status
   ```
-  (or `glab auth status` / `bb auth status` per provider)
-- CLI missing or unauthenticated → RED, fix: `Install/authenticate <cli> — sparkle halts before PR creation without it (no silent direct-commit fallback)`.
+- CLI missing or unauthenticated → RED, fix: `Install/authenticate gh — sparkle halts before PR creation without it (no silent direct-commit fallback)`.
 
 ### C5: Orphan branches / worktrees
 
@@ -136,8 +135,6 @@ Sparkle attaches a `sparkle:*` category label to every PR it opens; `gh` silentl
 - Any missing → YELLOW, fix: `Run /sparkle:doctor --normalize to provision the sparkle:* label set` (or `/sparkle:init` on a fresh project).
 - All present → GREEN.
 
-(GitLab/Bitbucket: check via `glab label list` / the provider equivalent; if the CLI can't list labels, ℹ INFO skip.)
-
 ### C10: dedicated-lane integrity
 
 Applies **only in dedicated-lane mode** (`metadata_branch` set and ∉ `protected_branches`;
@@ -161,9 +158,8 @@ skip (`not in dedicated-lane mode`).
 
 Applies only in dedicated-lane mode (same gate as C10) → else ℹ INFO skip.
 
-- The workflow matching `sync_automation` exists: GitHub → `.github/workflows/sparkle-metadata-sync.yml`
-  (Glob); GitLab → `.gitlab-ci.yml` references the sync include; Azure → the pipeline YAML.
-  Missing → RED, fix: `Run /sparkle:doctor --normalize to scaffold the sync automation`.
+- The workflow matching `sync_automation` exists: `.github/workflows/sparkle-metadata-sync.yml`
+  (Glob). Missing → RED, fix: `Run /sparkle:doctor --normalize to scaffold the sync automation`.
 - `sync_automation: none` while in dedicated-lane mode → YELLOW, fix:
   `No sync automation scaffolded — run /sparkle:doctor --normalize`.
 - Labels `sparkle:sync` and `needs-manual-review` exist (PR CLI; reuse C9 vocabulary; no CLI →

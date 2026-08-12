@@ -82,8 +82,6 @@ Run /sparkle:archive again after resolving.
 
 Detect the provider CLI (`${CLAUDE_PLUGIN_ROOT}/context/git-operations.md`):
 - GitHub: `gh` CLI
-- GitLab: `glab` CLI
-- Bitbucket: `bb` CLI (if exists)
 
 **If the CLI is missing or unauthenticated: HALT before PR creation.** The branch stays pushed — there is **no silent fallback to a direct commit** on the target branch. Display and STOP (do not continue to 5A.3–5A.5; Step 7's preserved-worktree note still applies):
 
@@ -101,7 +99,6 @@ Suggested body:   [Generated PR description from Step 5A.3]
 
 Install/auth the CLI for automated PR creation:
 - GitHub: https://cli.github.com/  (gh auth login)
-- GitLab: https://docs.gitlab.com/ee/editor_extensions/gitlab_cli/
 ```
 
 #### 5A.3: Generate PR Description
@@ -169,11 +166,18 @@ REVIEW: mutating change — learning consolidation modified/retired existing _le
 
 **If an open PR exists**: the push in 5A.1 already extended it. Update the PR body with the Step 5A.3 description (e.g., `gh pr edit`), ensure labels are present, and skip to 5A.5.
 
-**If no open PR exists**, create one:
+**If no open PR exists**, create one (GitHub only — see CHANGELOG.md for the removal of
+GitLab/Bitbucket support):
 
-**GitHub (gh):**
 ```bash
-PR_TITLE="[sparkle:feature] <slug>: [task description from tasks/<slug>.md]"
+# The task description is free text and must never be interpolated into a
+# double-quoted assignment (backticks/$() in it would execute during the
+# assignment). Route it through the same quoted heredoc the body uses below —
+# command substitution captures heredoc output literally, no re-evaluation.
+PR_TITLE=$(cat <<'EOF'
+[sparkle:feature] <slug>: [task description from tasks/<slug>.md]
+EOF
+)
 
 # Provision the label before attaching — gh silently drops --label for a
 # non-existent label (see context/pr-conventions.md § Label provisioning).
@@ -196,32 +200,6 @@ gh label create "sparkle:learning-consolidation" --color 5319e7 --description "S
 # add: --label "sparkle:learning-consolidation"
 ```
 (If the CLI genuinely can't manage labels, proceed without — the title prefix still conveys the category.)
-
-**GitLab (glab):**
-```bash
-MR_TITLE="[sparkle:feature] <slug>: [task description from tasks/<slug>.md]"
-
-glab mr create \
-  --target-branch "${TARGET_BRANCH}" \
-  --source-branch "${BRANCH}" \
-  --title "${MR_TITLE}" \
-  --description "$(cat <<'EOF'
-[Generated PR description from Step 5A.3]
-EOF
-)"
-```
-
-**Bitbucket (bb):**
-```bash
-PR_TITLE="[sparkle:feature] <slug>: [task description from tasks/<slug>.md]"
-
-bb pr create \
-  --title "${PR_TITLE}" \
-  --description "$(cat <<'EOF'
-[Generated PR description from Step 5A.3]
-EOF
-)"
-```
 
 CODEOWNERS routing happens automatically if `.github/CODEOWNERS` declares owners for `.sparkle/` paths.
 

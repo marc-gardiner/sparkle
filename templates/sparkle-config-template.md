@@ -21,7 +21,7 @@ metadata_branch: main            # canonical branch for project state
 protected_branches: [main]       # sparkle never commits to these — all writes go via PR
 pr_target: main                  # sparkle PRs target this (normally = metadata_branch)
 sync_automation: none            # status record for /sparkle:doctor (NOT a mode switch):
-                                 # none | github-actions | gitlab-ci | azure-pipelines
+                                 # none | github-actions
 archive_strategy: push-and-pr
 worktree_root: ~/sparkle-wt/<repo-slug>/
 ```

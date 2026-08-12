@@ -264,10 +264,9 @@ The `## Git & Branching (v2)` section is added in Step 1.4 after git detection a
 
 1. **Is it a git repository** — probe `is_git_repo:` (`false` → skip git workflow features).
 
-2. **Git hosting provider** (only if git repo) — derive from the probe's `PRCLI ===` section (`gh`/`glab`/`bb` availability + auth) and `remote_url:`:
+2. **Git hosting provider** (only if git repo; Sparkle supports GitHub only — see CHANGELOG.md) —
+   derive from the probe's `PRCLI ===` section (`gh` availability + auth) and `remote_url:`:
    - `remote_url` contains `github.com` → GitHub
-   - contains `gitlab.com` or `gitlab.` → GitLab
-   - contains `bitbucket.org` → Bitbucket
    - other/none → Unknown or Local-only
 
 3. **Default branch** — probe `default_branch:` (falls back to current branch / `main` when there's no remote).
@@ -343,21 +342,14 @@ The `## Git & Branching (v2)` section is added in Step 1.4 after git detection a
        ```
        Do NOT switch to it or push yet; the first bookkeeping command pushes it.
 
-    b. **Render the sync automation for the detected host** (provider from sub-step 2 of this
-       step). Generate the workflow file live from the contract's two-job spec + provider
-       rendering map — `Guard` (revert out-of-scope, no-retrigger token) then `Sync`
-       (`merge --no-ff` into `pr_target`, safety-assert, agentic resolver + validation gate).
-       Per the provider map:
+    b. **Render the sync automation for GitHub** (Sparkle's only supported host — see
+       CHANGELOG.md). Generate the workflow file live from the contract's two-job spec —
+       `Guard` (revert out-of-scope, no-retrigger token) then `Sync` (`merge --no-ff` into
+       `pr_target`, safety-assert, agentic resolver + validation gate):
        - **GitHub** → `.github/workflows/sparkle-metadata-sync.yml`, `GITHUB_TOKEN`,
-         `anthropics/claude-code-action`, `concurrency:` group.
-       - **GitLab** → `.gitlab-ci.yml` include, `CI_JOB_TOKEN`, `claude` CLI in a job,
-         `resource_group`.
-       - **Azure DevOps** → pipeline YAML, `System.AccessToken`, `claude` CLI in a job,
-         pipeline lock.
-       - **Other host / no PR CLI** → scaffold nothing; print the contract as guidance.
+         `anthropics/claude-code-action`, `concurrency:` group. `sync_automation: github-actions`.
+       - **No PR CLI / no remote** → scaffold nothing; print the contract as guidance.
          Record `sync_automation: none`.
-       Set `sync_automation` to the rendered provider (`github-actions` / `gitlab-ci` /
-       `azure-pipelines`), else `none`.
 
     c. **Best-effort deploy circuit breaker.** Detect the project's deploy workflow(s). If the
        shape is recognized, inject the `memory_only` gate (always-green required-check
@@ -370,12 +362,11 @@ The `## Git & Branching (v2)` section is added in Step 1.4 after git detection a
        gh label create "sparkle:sync" --color 0e8a16 --description "Sparkle: metadata sync" 2>/dev/null || true
        gh label create "needs-manual-review" --color d93f0b --description "Sparkle: manual review required" 2>/dev/null || true
        ```
-       (GitLab: the `glab` equivalent; other hosts: skip.)
 
     e. **Print the secret instruction** (sparkle cannot set secrets):
        ```
        ACTION REQUIRED: add an ANTHROPIC_API_KEY secret to this repo so the sync workflow can
-       resolve memory conflicts agentically. <provider-specific path>
+       resolve memory conflicts agentically. Settings → Secrets and variables → Actions.
        ```
 
 6. **Write the Git & Branching (v2) section to sparkle-config.md**
@@ -386,7 +377,7 @@ The `## Git & Branching (v2)` section is added in Step 1.4 after git detection a
    metadata_branch: [main | dev | sparkle-metadata — from steps 5/5b]
    protected_branches: [[main] | [dev, main] — from step 5]
    pr_target: [main | dev — from step 5]
-   sync_automation: [none | github-actions | gitlab-ci | azure-pipelines — from step 5b]
+   sync_automation: [none | github-actions — from step 5b]
    archive_strategy: [push-and-pr or local-merge — from step 4]
    worktree_root: ~/sparkle-wt/<repo-slug>/
    ```
@@ -413,13 +404,13 @@ The `## Git & Branching (v2)` section is added in Step 1.4 after git detection a
    ```markdown
    ## Git Configuration
    - **Repository**: Yes/No
-   - **Provider**: GitHub/GitLab/Bitbucket/Unknown/None
-   - **CLI Available**: gh/glab/bb/none
+   - **Provider**: GitHub/Unknown/None
+   - **CLI Available**: gh/none
    - **Remote URL**: [url or "none"]
    - **Default Branch**: [main/master/other]
    - **Metadata Branch**: [main/dev/sparkle-metadata]
    - **Routing Mode**: classic | dedicated-lane (sparkle-metadata)
-   - **Sync Automation**: none | github-actions | gitlab-ci | azure-pipelines
+   - **Sync Automation**: none | github-actions
    - **Archive Strategy**: push-and-pr / local-merge
    ```
 
@@ -477,7 +468,7 @@ MEMORY INITIALIZED
 Project: [Project Name]
 Type: [Brownfield/Greenfield]
 Repository: [Mono-repo (Tool) / Poly-repo]
-Git Provider: [GitHub/GitLab/Bitbucket/None]
+Git Provider: [GitHub/None]
 
 Memory Files Created/Updated:
 - .sparkle/product.md
@@ -890,7 +881,7 @@ Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, `/sp
    ensure_label "sparkle:init"                   c5def5 "Sparkle: state initialization"
    ensure_label "sparkle:migration"              d93f0b "Sparkle: structural migration"
    ```
-6. Open a PR to `<metadata_branch>` via `gh`/`glab`/`bb`, title prefixed `[sparkle:init]`, following `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` (`--label sparkle:init`, risk class `additive`).
+6. Open a PR to `<metadata_branch>` via `gh`, title prefixed `[sparkle:init]`, following `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` (`--label sparkle:init`, risk class `additive`).
 7. Print the PR URL, then switch back to the previous branch.
 
 **If the PR CLI is missing or unauthenticated**: halt before PR creation, leave the branch pushed, and print the branch URL so the user can open the PR manually. **Never silently fall back to a direct commit on a protected branch.**
@@ -932,7 +923,7 @@ After all setup steps complete (Memory, Session Logging, CLAUDE.md), display fin
 ║ Project: [Project Name]                                                       ║
 ║ Type: [Brownfield/Greenfield]                                                 ║
 ║ Repository: [Mono-repo (Tool) / Poly-repo]                                    ║
-║ Git Provider: [GitHub/GitLab/Bitbucket/None]                                  ║
+║ Git Provider: [GitHub/None]                                                   ║
 ║                                                                               ║
 ╠═══════════════════════════════════════════════════════════════════════════════╣
 ║ FILES CREATED/UPDATED                                                         ║

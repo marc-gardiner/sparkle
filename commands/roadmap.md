@@ -160,7 +160,7 @@ Every mutating operation in this command (except `feature link`/`unlink` of an i
 5. Append-only: NEVER rebase or force-push chore/sparkle-admin.
 6. Push to origin.
 7. If no PR from chore/sparkle-admin to <metadata_branch> is open: create it
-   via gh/glab/bb. If one is open: the push extends it.
+   via gh. If one is open: the push extends it.
    (PR CLI missing/unauthed: halt here, leave the branch pushed, print the
    branch URL — never fall back to a direct commit.)
 8. Update the PR description's running "## Changes" list with this
