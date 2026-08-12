@@ -1,50 +1,138 @@
 #!/bin/bash
-# PreToolUse backstop for the single riskiest invariant in Sparkle: never
-# commit OR merge locally into a branch in protected_branches. That rule
-# used to be prose in 17+ files and nowhere else -- nothing failed closed on
-# it. See ROADMAP.md Phase 2 and ${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md.
+# PreToolUse backstop for three of Sparkle's riskiest invariants, all in the
+# same file family and none of them enforced anywhere else. See ROADMAP.md
+# Phase 2 and ${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md.
 #
-# Two verbs, not one: `git commit` while HEAD is on a protected branch, and
-# `git merge` while HEAD is on a protected branch (a merge commit lands
-# without ever invoking `git commit` as its own subcommand). Several files
-# state "never merge locally into a protected branch" specifically
-# (commands/archive.md, context/git-operations.md) -- catching only `commit`
-# would leave that half of the documented invariant unenforced while the
-# prose claims it is. `git merge --abort` is exempted: it discards a merge
-# in progress rather than landing one, so it is the safe case, not the risk.
+# 1. Never commit OR merge locally into a branch in protected_branches.
+#    Two verbs, not one: `git commit` while HEAD is on a protected branch,
+#    and `git merge` while HEAD is on a protected branch (a merge commit
+#    lands without ever invoking `git commit` as its own subcommand).
+#    Several files state "never merge locally into a protected branch"
+#    specifically (commands/archive.md, context/git-operations.md) --
+#    catching only `commit` would leave that half of the documented
+#    invariant unenforced while the prose claims it is. `git merge --abort`
+#    is exempted: it discards a merge in progress rather than landing one,
+#    so it is the safe case, not the risk.
+#
+# 2. Never `gh pr merge` -- unconditional, no config lookup. commands/archive.md
+#    and context/archive/merge-and-pr.md both state "never auto-merge the PR
+#    under any condition." Auto-merging bypasses human review entirely, the
+#    single most consequential unsupervised action Sparkle could take.
+#
+# 3. Never rebase or force-push the shared rolling branches -- fixed names
+#    (chore/sparkle-admin, sparkle-metadata; see context/branch-routing.md
+#    and context/metadata-branch-sync.md), not read from config: multiple
+#    writers may already have pushed to these branches, so rewriting their
+#    history (rebase while checked out on one of them) or force-pushing over
+#    it (--force/-f/--force-with-lease -- "safer" force-with-lease still
+#    rewrites shared history) can silently drop someone else's commit.
+#    `git rebase --abort/--continue/--skip` are exempted: they finish or
+#    discard a rebase already in flight rather than starting a new rewrite --
+#    this is what the sanctioned recovery in branch-routing.md ("git pull
+#    --rebase origin chore/sparkle-admin to replay your own un-pushed
+#    commits") can legitimately need mid-conflict.
 #
 # Defense in depth, not a replacement for GitHub branch protection (see
 # CHANGELOG.md's "local backstop" reframe): this fires locally, before the
 # write exists, and does not assume any given consumer repo has server-side
-# branch protection configured at all.
+# branch protection or required-reviewer rules configured at all.
 #
 # Claude Code PreToolUse hook contract: stdin carries tool_input.command;
 # exit 2 blocks unconditionally, regardless of any JSON printed.
 # https://code.claude.com/docs/en/hooks
 #
-# Scoped to `git commit`/`git merge` only, and fast-exits on every other
-# Bash call before any filesystem or git I/O -- a hook on the hottest path
-# costs more than it catches and gets disabled (the same caution
-# hooks/hooks.json and ROADMAP.md Phase 6 already state for this event: do
-# NOT scope to Read).
+# Scoped to `git commit`/`git merge`/`git rebase`/`git push`/`gh pr merge`
+# only, and fast-exits on every other Bash call before any filesystem or git
+# I/O -- a hook on the hottest path costs more than it catches and gets
+# disabled (the same caution hooks/hooks.json and ROADMAP.md Phase 6 already
+# state for this event: do NOT scope to Read).
 #
 # There is deliberately NO override -- same no-override convention as
 # scripts/commit-guard.sh and scripts/pr-body-guard.sh.
 
 set -o pipefail
 
+ROLLING_BRANCHES="chore/sparkle-admin sparkle-metadata"
+
 HOOK_INPUT=$(cat)
 COMMAND=$(printf '%s' "$HOOK_INPUT" | jq -r '.tool_input.command // empty' 2>/dev/null)
 
-# Fast path: not a `git commit`/`git merge` invocation. No I/O below this
-# line for the overwhelming majority of Bash calls.
-VERB_MATCH=$(printf '%s' "$COMMAND" | grep -oE '(^|[;&|]|[[:space:]])git([[:space:]]+-C[[:space:]]+("[^"]+"|[^[:space:]]+))?[[:space:]]+(commit|merge)([[:space:]]|$)')
+# --- 2. `gh pr merge` -- unconditional, no I/O, checked first -------------
+if printf '%s' "$COMMAND" | grep -qE '(^|[;&|]|[[:space:]])gh[[:space:]]+pr[[:space:]]+merge([[:space:]]|$)'; then
+  {
+    echo "protected-branch-guard: blocked 'gh pr merge' -- Sparkle never auto-merges a PR under any condition."
+    echo "See \${CLAUDE_PLUGIN_ROOT}/commands/archive.md and \${CLAUDE_PLUGIN_ROOT}/context/archive/merge-and-pr.md."
+    echo "Merge it yourself once you're satisfied, or ask a human to."
+  } >&2
+  exit 2
+fi
+
+# Fast path: not a `git commit`/`git merge`/`git rebase`/`git push` invocation.
+# No I/O below this line for the overwhelming majority of Bash calls.
+VERB_MATCH=$(printf '%s' "$COMMAND" | grep -oE '(^|[;&|]|[[:space:]])git([[:space:]]+-C[[:space:]]+("[^"]+"|[^[:space:]]+))?[[:space:]]+(commit|merge|rebase|push)([[:space:]]|$)')
 [ -z "$VERB_MATCH" ] && exit 0
 
+VERB="commit"
+printf '%s' "$VERB_MATCH" | grep -q 'merge' && VERB="merge"
+printf '%s' "$VERB_MATCH" | grep -q 'rebase' && VERB="rebase"
+printf '%s' "$VERB_MATCH" | grep -q 'push' && VERB="push"
+
 # `git merge --abort` discards, it does not land -- not the risk this guards.
-if printf '%s' "$VERB_MATCH" | grep -q 'merge' && printf '%s' "$COMMAND" | grep -q -- '--abort'; then
+if [ "$VERB" = "merge" ] && printf '%s' "$COMMAND" | grep -q -- '--abort'; then
   exit 0
 fi
+
+# `git rebase --abort/--continue/--skip` finish or discard a rebase already
+# in flight -- not the risk this guards, and blocking them would break the
+# sanctioned `git pull --rebase` recovery mid-conflict.
+if [ "$VERB" = "rebase" ] && printf '%s' "$COMMAND" | grep -qE -- '--(abort|continue|skip)'; then
+  exit 0
+fi
+
+# --- 3. rebase/force-push on a shared rolling branch -----------------------
+if [ "$VERB" = "rebase" ] || [ "$VERB" = "push" ]; then
+  IS_FORCE_PUSH=0
+  if [ "$VERB" = "push" ]; then
+    printf '%s' "$COMMAND" | grep -qE -- '(^|[[:space:]])(-f|--force|--force-with-lease)([[:space:]=]|$)' && IS_FORCE_PUSH=1
+  fi
+
+  if [ "$VERB" = "rebase" ] || [ "$IS_FORCE_PUSH" -eq 1 ]; then
+    # An explicit rolling-branch name in the command (e.g. a refspec target)
+    # is enough to block a force-push without needing to resolve HEAD.
+    ROLLING_HIT=""
+    if [ "$IS_FORCE_PUSH" -eq 1 ]; then
+      for b in $ROLLING_BRANCHES; do
+        printf '%s' "$COMMAND" | grep -qF "$b" && ROLLING_HIT="$b"
+      done
+    fi
+
+    if [ -z "$ROLLING_HIT" ]; then
+      TARGET_DIR=$(printf '%s' "$COMMAND" | grep -oE -- '-C[[:space:]]+("[^"]+"|[^[:space:]]+)' | head -1 | sed -E 's/^-C[[:space:]]+//; s/^"(.*)"$/\1/')
+      [ -z "$TARGET_DIR" ] && TARGET_DIR=$(printf '%s' "$HOOK_INPUT" | jq -r '.cwd // empty' 2>/dev/null)
+      [ -z "$TARGET_DIR" ] && TARGET_DIR="."
+      CURRENT_BRANCH=$(git -C "$TARGET_DIR" symbolic-ref --quiet --short HEAD 2>/dev/null)
+      for b in $ROLLING_BRANCHES; do
+        [ "$b" = "$CURRENT_BRANCH" ] && ROLLING_HIT="$b"
+      done
+    fi
+
+    if [ -n "$ROLLING_HIT" ]; then
+      VERB_DESC="rebase"
+      [ "$IS_FORCE_PUSH" -eq 1 ] && VERB_DESC="force-push"
+      {
+        echo "protected-branch-guard: blocked a $VERB_DESC on '$ROLLING_HIT', a shared rolling branch."
+        echo "It is append-only -- other writers may already have pushed to it -- see \${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md."
+        echo "If your own push was rejected non-fast-forward, 'git pull --rebase origin $ROLLING_HIT' to replay your un-pushed commits is the sanctioned recovery."
+      } >&2
+      exit 2
+    fi
+  fi
+
+  [ "$VERB" = "rebase" ] && exit 0
+  [ "$VERB" = "push" ] && exit 0
+fi
+
+# --- 1. commit/merge on a protected branch ----------------------------------
 
 # Which worktree does this commit target? Prefer an explicit `-C <path>`;
 # fall back to the hook's own cwd.
@@ -64,9 +152,6 @@ PROTECTED_RAW=$(grep -oE 'protected_branches:[[:space:]]*\[[^]]*\]' "$CONFIG" | 
 
 # "protected_branches: [dev, main]" -> "dev main"
 PROTECTED_LIST=$(printf '%s' "$PROTECTED_RAW" | sed -E 's/^protected_branches:[[:space:]]*\[//; s/\]$//; s/,[[:space:]]*/ /g')
-
-VERB="commit"
-printf '%s' "$VERB_MATCH" | grep -q 'merge' && VERB="merge"
 
 for b in $PROTECTED_LIST; do
   b=$(printf '%s' "$b" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')

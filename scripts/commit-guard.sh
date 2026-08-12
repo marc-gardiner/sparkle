@@ -12,13 +12,20 @@
 #
 # There is deliberately NO override/skip flag: a gate the caller can self-waive is not a gate.
 #
-# Checks (filenames only, no content reads):
+# Checks:
 #   C1 clean-tree       no uncommitted changes to TRACKED files remain (else a tracked file was
 #                       modified outside the phase commit). Untracked files are ignored on purpose:
 #                       pre-existing operator scratch (?? entries) is not the phase's signal, and
 #                       conflating it caused a 100% false-positive rate. C3 --expect still catches
 #                       an expected-but-missing (forgotten git add) file.
 #   C3 reported-present every --expect file appears in the commit
+#   C5 no-session-link  the commit message carries no account-gated claude.ai/code/session_
+#                       link (ROADMAP.md Phase 2). scripts/pr-body-guard.sh B2 already checks PR
+#                       bodies for this; a commit message is more permanent -- baked into history
+#                       rather than editable after the fact -- so it gets the same check. (C2 and
+#                       C4 are deliberately not reused here: C2 was the removed test-presence
+#                       check, see the note below; C4 is reserved in ROADMAP.md for the
+#                       not-yet-built characterization check, so this is C5 to avoid a collision.)
 # Exit 0 = PASS, 1 = FAIL (prints offending files), 2 = usage/error.
 #
 # NOTE (2026-08-08, Marc): the prior C2 check ("any production file in the commit
@@ -59,6 +66,11 @@ if [ -n "$EXPECT" ] && [ -f "$EXPECT" ]; then
     printf '%s\n' "$changed" | grep -Fxq "$ef" || add_fail "C3 reported-present: expected file not in commit: $ef"
   done < "$EXPECT"
 fi
+
+commit_msg=$(git -C "$WT" log -1 --format=%B "$REF" 2>/dev/null)
+case "$commit_msg" in
+  *"claude.ai/code/session_"*) add_fail "C5 no-session-link: commit message contains an account-gated claude.ai/code/session_ link -- dead for every reviewer but the author, and permanent once merged" ;;
+esac
 
 echo "commit-guard: ref=$REF"
 if [ "$fail" -eq 1 ]; then

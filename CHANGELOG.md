@@ -7,6 +7,52 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.4.0] - 2026-08-12
+
+### Added
+
+- **`hooks/protected-branch-guard.sh` now blocks two more never-allowed
+  actions, and `scripts/commit-guard.sh` gains a fifth check** (ROADMAP.md
+  Phase 2 — the three items filed 2026-08-12 alongside the guard's initial
+  ship, same file family, same shape of work):
+  - **`gh pr merge` is blocked unconditionally.** `commands/archive.md` and
+    `context/archive/merge-and-pr.md` both state "never auto-merge the PR
+    under any condition," but nothing enforced it — the hook only guarded
+    local `commit`/`merge`. Pure command-pattern detection, no config lookup:
+    any `gh pr merge` invocation blocks with exit 2. Auto-merging bypasses
+    human review entirely, the single most consequential unsupervised action
+    Sparkle could take.
+  - **`rebase`/force-push on the shared rolling branches is blocked.**
+    `commands/roadmap.md`, `context/branch-routing.md`, and
+    `docs/parallelization-redesign-v0.4.md` all state `chore/sparkle-admin`
+    (and the dedicated `sparkle-metadata` lane) is append-only — never
+    rebased, never force-pushed, because other writers may already have
+    pushed to it — but nothing checked. Blocks `git rebase` while checked
+    out on either branch, and `git push --force`/`-f`/`--force-with-lease`
+    targeting either (by explicit refspec or by current branch) — all three
+    force forms, since even "safer" `--force-with-lease` still rewrites
+    shared history. `git rebase --abort`/`--continue`/`--skip` are exempted:
+    they finish or discard a rebase already in flight, which the sanctioned
+    `git pull --rebase origin chore/sparkle-admin` recovery
+    (`context/branch-routing.md`) can legitimately need mid-conflict — and
+    that recovery command itself is untouched, since its verb is `pull`, not
+    `rebase`.
+  - **`scripts/commit-guard.sh` gains C5: no leaked session link in the
+    commit message.** `scripts/pr-body-guard.sh` B2 only inspected PR
+    *bodies* for an account-gated `claude.ai/code/session_...` link; nothing
+    inspected the *commit message* for the same thing, and a commit message
+    is more permanent — baked into history rather than editable after the
+    fact. Reuses B2's substring match against `git log -1 --format=%B`
+    instead of a body file. (Numbered C5, not C4 — C4 is reserved in
+    ROADMAP.md Phase 2 for the not-yet-built characterization check.)
+
+  23 new test cases in `tests/hooks/protected-branch-guard.test.sh` (43
+  total) and 9 new in `tests/scripts/commit-guard.test.sh` (71 total), same
+  no-mocking convention as the rest of the suite — real throwaway git repos,
+  real command strings piped through the hook/script, asserted on exit code.
+  No override flag on any of the three, same no-override convention as the
+  rest of this file family.
+
 ## [4.3.0] - 2026-08-12
 
 ### Added
