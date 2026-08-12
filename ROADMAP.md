@@ -792,7 +792,7 @@ tense, and correct punctuation. The defects are a different class than expected:
 sentence length and terminology drift.
 
 - [ ] **`subagent` is spelled three ways**: `sub-agent` (110), `subagent` (76), `Sub-agent` (8). Claude Code's own documentation uses `subagent` — standardize on that and the prose matches the platform it targets.
-- [ ] **`Memory Bank` vs `memory bank`** — 112 capitalized against 56 lowercase. Pick one: capitalized when naming the product concept, lowercase when describing the directory, applied consistently.
+- [x] **`Memory Bank` vs `memory bank`** — 112 capitalized against 56 lowercase. ~~Pick one: capitalized when naming the product concept, lowercase when describing the directory, applied consistently.~~ Moot: `docs/rebrand-memory-bank-to-sparkle-state` (2026-08-12) retired the term itself in favor of "Sparkle State," applying the same capitalized-concept/lowercase-generic split to the replacement rather than fixing the original's inconsistency in place.
 
 - [ ] **95 sentences run over 60 words**, concentrated in `commands/c4.md` — the worst is line 991 at **169 words**, with three more above 75 in the same file. These are grammatical, which is why no mechanical check flags them, but they are instructions a model has to parse precisely and a human has to maintain. Split the worst offenders in `c4.md`, `archive.md`, and `build.md`; leave the merely long ones alone.
 
@@ -1034,10 +1034,69 @@ on Phase 21** — do not wire self-reported evidence to a validator.
 
 ---
 
+## Phase 36 — Retire `memory-bank/` as a name, not just as prose
+
+Added 2026-08-12 (Marc), sequenced after the prose rebrand landed (this same date):
+`docs/rebrand-memory-bank-to-sparkle-state` replaced "Memory Bank" with "Sparkle
+State" everywhere it was human-readable text. It deliberately left every literal
+path and identifier untouched — this phase is that remainder, and it is
+breaking on the scale of Phase 1's file rename (arguably larger, since
+`memory-bank/` is the one path name every command, template, and consumer
+project references).
+
+- [ ] **The directory itself**: `memory-bank/` → a new canonical path (name TBD —
+      pick one consistent with "Sparkle State," e.g. `sparkle-state/` or
+      `.sparkle/`). Every command, agent, and template that hardcodes
+      `memory-bank/...` needs the same sweep Phase 1 already did once for the
+      files inside it — this is that sweep one level up, for the directory name
+      itself.
+- [ ] **The hyphenated adjectival form, deliberately left alone this pass**:
+      "memory-bank reads," "memory-bank file," "memory-bank conflict," and
+      similar — roughly 150+ occurrences across dozens of files the prose sweep
+      never touched, because these describe the directory (a memory-bank *read*
+      is a read *of* `memory-bank/`), not the branded concept. Convert these in
+      the same commit as the directory rename, not before — a name for the
+      concept ("Sparkle State") and a name for the path it lives at
+      (`sparkle-state/`, or whatever Phase 36 picks) are two different strings,
+      and this population is grammatically tied to the path, not the concept.
+- [ ] **Code-level identifiers, not just the path.** `templates/sparkle-probe.sh`
+      emits `memory_bank_exists:` and `porcelain_memory_bank:` — real output keys
+      that `commands/init.md` and others parse by exact string. These are
+      functional, not prose; renaming them requires updating the probe and every
+      reader in lockstep, and needs its own test coverage, not a doc sweep.
+- [ ] **Sparkle's own internal filenames**: `context/memory-bank-manifest.md`,
+      `context/init/memory-bank-refresh.md`, `context/build-steps/step10-memory-bank.md`
+      still carry the old name in the plugin's own repo (not a consumer-project
+      concern, but still worth closing out in the same pass).
+- [ ] **A migration path for existing installs**, the same shape as Phase 1's
+      `/sparkle:doctor --normalize` — an existing project's `memory-bank/` has to
+      keep resolving, or move, without silent data loss.
+- [ ] **Decide the actual replacement path name** before scoping the rest — the
+      items above assume one but don't pick it.
+
+---
+
 ## Blocked — real work, no order number until a prerequisite is settled
 
 These are not deprioritized and not dropped. Each is blocked on a decision or an artifact that
 does not exist, and giving them a queue position would imply they are ready.
+
+### PR descriptions need a more human voice
+
+**Unblocks when:** Marc names the other project with the pre-existing solution, so this can
+port an approach that's already proven rather than re-deriving one.
+
+Added 2026-08-12. `context/pr-conventions.md` § 1's `Intent` → `Story` → `Verification` shape
+fixed the structural complaint (jargon checklist, buried intent) but Marc flagged separately
+that the voice itself — the actual prose register the sections are written in — still isn't
+where he wants it. Same shape as the `templates/base-standards-template.md` comment-style
+item already in this file: a real requirement, not yet actionable without something concrete
+to match against.
+
+- [ ] Identify the specific other project and what its solution actually does (a prompt, a
+      style guide, a worked example) — Marc has one in mind but it isn't named here yet.
+- [ ] Decide what "port" means: adopt its voice wholesale, extract a reusable technique, or
+      use it only as a calibration reference while keeping `pr-conventions.md`'s own structure.
 
 ### NFR INVEST criteria — needs a task-native rewrite
 

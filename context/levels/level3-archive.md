@@ -29,7 +29,7 @@ If the task is linked to a roadmap feature:
 - If all linked tasks are complete, set the feature's `status` to `completed`
 - Routing: rides the feature branch + PR when collapsed (`pr_target == metadata_branch`); routes to `chore/sparkle-admin` → `metadata_branch` when split
 
-### 4. Update Memory Bank
+### 4. Update Sparkle State
 - Mark task COMPLETE in `tasks/<slug>.md` header and Execution State — on the
   feature branch, so COMPLETE lands on `metadata_branch` via the PR
   (no registry file: the registry is `git ls-tree <metadata_branch> memory-bank/tasks/`)

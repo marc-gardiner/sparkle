@@ -37,7 +37,7 @@ Immediately after discovery: if `git status --porcelain -- memory-bank/` is non-
 
 ---
 
-## Memory Bank Integration
+## Sparkle State Integration
 
 **Reads (via `git show` — never the local working tree, invariant 6):**
 - `git show feature/<slug>:memory-bank/tasks/<slug>.md` - In-flight task state (requirements, complexity level, execution state)
@@ -60,12 +60,12 @@ There is no registry file to update: the task registry **is** `git ls-tree <meta
 ## Prerequisites
 
 For Level 2-4 tasks, the typical flow is:
-1. `/sparkle:init` - Memory Bank setup (if not already done)
+1. `/sparkle:init` - Sparkle State setup (if not already done)
 2. `/sparkle:roadmap feature create` - Create feature with complexity evaluation
 3. `/sparkle:plan` - This command (creates task linked to feature)
 
 **Required state:**
-- Memory Bank exists (`/sparkle:init` completed)
+- Sparkle State exists (`/sparkle:init` completed)
 - Feature created in roadmap with complexity (for new tasks) — visible at `<metadata_branch>:memory-bank/roadmap/<feat-slug>.md`, or pending merge on `chore/sparkle-admin`
 - OR: Task file already has `feature: <feat-slug>` frontmatter (resuming an existing task)
 
@@ -86,16 +86,16 @@ For Level 2-4 tasks, the typical flow is:
 
 ### Version Gate
 
-Before processing, verify memory bank compatibility.
+Before processing, verify sparkle state compatibility.
 
 1. Use **Glob** to check if `memory-bank/sparkle-config.md` exists.
 
 2. **If sparkle-config.md does not exist:**
    ```
-   MEMORY BANK VERSION UNKNOWN
+   SPARKLE STATE VERSION UNKNOWN
 
    No memory-bank/sparkle-config.md found.
-   Run /sparkle:init to initialize or update your memory bank.
+   Run /sparkle:init to initialize or update your sparkle state.
    ```
    **STOP** — do not proceed.
 
@@ -107,13 +107,13 @@ Before processing, verify memory bank compatibility.
    - If project major.minor matches plugin major.minor: **Continue**.
    - If project version is older:
      ```
-     MEMORY BANK VERSION MISMATCH
+     SPARKLE STATE VERSION MISMATCH
 
-     Project memory bank: v[project_version]
-     Installed plugin:    v[plugin_version]
+     Project sparkle state: v[project_version]
+     Installed plugin:      v[plugin_version]
 
-     Your memory bank was created with an older version of Sparkle.
-     Run /sparkle:init to refresh your memory bank to the latest format.
+     This project's Sparkle State predates the current release.
+     Run /sparkle:init to refresh your sparkle state to the latest format.
      ```
      **STOP** — do not proceed until the refresh is complete.
 

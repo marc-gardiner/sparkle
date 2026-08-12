@@ -77,7 +77,7 @@ IF git status --porcelain -- memory-bank/ is non-empty
 
 ---
 
-## Memory Bank Integration
+## Sparkle State Integration
 
 **Reads from:**
 - Discovery index — in-flight `task/*`/`feature/*` branches and their slugs (creation-time collision check)
@@ -104,7 +104,7 @@ All baseline/completed memory-bank state is read via `git show <metadata_branch>
 
 ## Glossary Loader (Soft — Skippable When c4-glossary.md Missing)
 
-This step runs implicitly before any task-creation or dispatch step. Its purpose: enforce canonical naming from the memory bank's C4 glossary in task descriptions and build dispatch context.
+This step runs implicitly before any task-creation or dispatch step. Its purpose: enforce canonical naming from the sparkle state's C4 glossary in task descriptions and build dispatch context.
 
 **Procedure**:
 
@@ -163,12 +163,12 @@ The flag is informational — does NOT block the workflow.
 
 ---
 
-## Step 0: Check Memory Bank Exists
+## Step 0: Check Sparkle State Exists
 
 ```
 IF memory-bank/ directory does NOT exist:
     STOP with message:
-    "Memory Bank not initialized. Run /sparkle:init first to set up the Memory Bank system."
+    "Sparkle State not initialized. Run /sparkle:init first to set up Sparkle State."
 ```
 
 ---
@@ -514,10 +514,10 @@ User: /sparkle:task Update database timeout to 30 seconds
 
 ## Error Handling
 
-### No Memory Bank
+### No Sparkle State
 ```
-ERROR: Memory Bank not initialized.
-Run /sparkle:init first to set up the Memory Bank system for this project.
+ERROR: Sparkle State not initialized.
+Run /sparkle:init first to set up Sparkle State for this project.
 ```
 
 ### Uncommitted Memory-Bank Changes

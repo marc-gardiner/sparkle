@@ -43,15 +43,15 @@ Do **not** HALT on other worktrees' dirty memory-bank state — those are other 
 
 ### Version Gate
 
-Before processing, verify memory bank compatibility.
+Before processing, verify sparkle state compatibility.
 
 1. Use **Glob** to check if `memory-bank/sparkle-config.md` exists.
 2. **If sparkle-config.md does not exist:**
    ```
-   MEMORY BANK VERSION UNKNOWN
+   SPARKLE STATE VERSION UNKNOWN
 
    No memory-bank/sparkle-config.md found.
-   Run /sparkle:init to initialize or update your memory bank.
+   Run /sparkle:init to initialize or update your sparkle state.
    ```
    **STOP** — do not proceed.
 3. **If sparkle-config.md exists**: Read it and extract the `**Sparkle Version**` value.
@@ -60,15 +60,15 @@ Before processing, verify memory bank compatibility.
    - If project major.minor matches plugin major.minor: **Continue**.
    - If project version is older:
      ```
-     MEMORY BANK VERSION MISMATCH
+     SPARKLE STATE VERSION MISMATCH
 
-     Run /sparkle:init to refresh your memory bank to the latest format.
+     Run /sparkle:init to refresh your sparkle state to the latest format.
      ```
      **STOP** — do not proceed until the refresh is complete.
 
 ---
 
-## Memory Bank Knowledge Load (run before any question)
+## Sparkle State Knowledge Load (run before any question)
 
 Read the following from the metadata branch via `git show <metadata_branch>:...`
 (never the working tree — invariant 6). Use what you load to shape every

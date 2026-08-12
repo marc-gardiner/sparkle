@@ -79,7 +79,7 @@ Run the discovery sequence per `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` (syn
 4. **NO IMPLEMENTATION** - Do NOT implement ecosystem improvement suggestions
 5. **NO RULE MUTATION** - Do NOT touch `memory-bank/agent-rules/_learned/` — learnings stay in the reflection document's Extractable Learnings section; rule extraction/consolidation happens at `/sparkle:archive` (spec §2)
 
-## Memory Bank Integration
+## Sparkle State Integration
 
 **Reads (via `git show`, invariant 6 — never from a working tree other than files this command writes):**
 - `git show feature/<slug>:memory-bank/tasks/<slug>.md` - Task details, implementation roadmap, complexity level, git workspace info (post-rebase tip)
@@ -346,7 +346,7 @@ Your reflection must evaluate BOTH dimensions:
 - Context file usefulness
 - Sub-agent performance
 - Tool effectiveness
-- Memory Bank organization
+- Sparkle State organization
 - Suggested improvements to the Claude Code system itself
 
 ## Output Requirements
@@ -599,7 +599,7 @@ Git Operations (if repository):
 - [x] Reflection committed to the active feature branch
 - [x] Branch pushed to remote
 
-Memory Bank:
+Sparkle State:
 - [x] tasks/<slug>.md status: REFLECTION_COMPLETE
 - [x] tasks/<slug>.md Execution State: IDLE, ready for /sparkle:archive
 

@@ -39,7 +39,7 @@ Run every check; never stop at the first failure. Collect results, then render t
 ### C1: sparkle-config validity
 
 - Use Glob to check `memory-bank/sparkle-config.md` exists. Missing → RED, fix: `Run /sparkle:init to create sparkle-config.md`.
-- Use Grep for `\*\*Sparkle Version\*\*`. Missing → RED, fix: `Run /sparkle:init to stamp the memory bank version`.
+- Use Grep for `\*\*Sparkle Version\*\*`. Missing → RED, fix: `Run /sparkle:init to stamp the sparkle state version`.
 - Validate the git keys (`metadata_branch`, `protected_branches`, `pr_target`, `worktree_root`) — each is required:
   - `metadata_branch` names an existing branch (`git show-ref --verify refs/heads/<branch>` or `refs/remotes/origin/<branch>`) → else RED, fix: `metadata_branch '<value>' does not exist`.
   - `pr_target` is listed in `protected_branches` or equals `metadata_branch` → else YELLOW, fix: `pr_target should normally equal metadata_branch`.
@@ -228,7 +228,7 @@ Reconciles drift back to the canonical state: **C8** structure/naming drift, the
    ensure_label "sparkle:feature"                0e8a16 "Sparkle: feature/task work"
    ensure_label "sparkle:chore-admin"            1d76db "Sparkle: rolling admin operations"
    ensure_label "sparkle:learning-consolidation" 5319e7 "Sparkle: learned-rule consolidation"
-   ensure_label "sparkle:init"                   c5def5 "Sparkle: Memory Bank initialization"
+   ensure_label "sparkle:init"                   c5def5 "Sparkle: state initialization"
    ensure_label "sparkle:migration"              d93f0b "Sparkle: structural migration"
    ```
 4. **CODEOWNERS backfill (C3)** — only when there is >1 contributor (`git shortlog -sn --all | wc -l`) AND `.github/CODEOWNERS` is absent. Offer to write the starter entry from `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § CODEOWNERS Routing (confirm the review group; treat `--dry-run`/non-interactive as "show, don't write"). This is a tracked file, so it rides the same admin PR as the C8 changes.

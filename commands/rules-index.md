@@ -22,11 +22,11 @@ short form `[<repo> · <branch>]` and continue.
 
 ## Purpose
 
-Allow users to supply project-specific agent instructions that get loaded contextually based on file patterns, paths, or topics - similar to Cursor rules but integrated with the Memory Bank workflow.
+Allow users to supply project-specific agent instructions that get loaded contextually based on file patterns, paths, or topics - similar to Cursor rules but integrated with the Sparkle State workflow.
 
 ## Prerequisites
 
-- Memory Bank initialized (`/sparkle:init` completed)
+- Sparkle State initialized (`/sparkle:init` completed)
 - Optional: `memory-bank/agent-rules/` directory with rule files
 
 ## Rule File Format

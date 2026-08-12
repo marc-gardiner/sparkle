@@ -180,6 +180,37 @@ released — no consumer ever saw the checklist shape.
 
 - **`/sparkle:init` scaffolds `memory-bank/agent-rules/base-standards.md`.** Previously the base coding-standards rule file was a manual copy-paste from `docs/agent-rules-examples.md`; now `templates/base-standards-template.md` is copied in automatically (idempotent — skipped if the file already exists, so re-init never clobbers project edits). Ships with a proper comment-style policy (WHY not WHAT, no task/PR references, no restating identifiers, docstrings for public surfaces over inline comments) replacing the previous three-bullet `## Documentation` stub.
 
+## [2.1.0] - 2026-08-12
+
+"Memory Bank" is retired as prose — every human-readable reference to the
+per-project knowledge base Sparkle creates and maintains now reads "Sparkle
+State." The literal `memory-bank/` directory, its code-level identifiers
+(`memory_bank_exists`, `porcelain_memory_bank`), and Sparkle's own internal
+filenames are unchanged — that's ROADMAP.md Phase 36, a separate breaking
+change, not this one.
+
+### Changed
+
+- **~200 prose instances across 58 files** rewritten from "Memory Bank"/
+  "memory bank" to "Sparkle State," applying the capitalized-concept /
+  lowercase-generic split consistently (closing the long-standing "112
+  capitalized vs. 56 lowercase" inconsistency by retiring the term the
+  inconsistency was about, rather than fixing it in place). Deliberately out
+  of scope: literal `memory-bank/...` paths, code identifiers, file names, and
+  the ~150 hyphenated-adjectival uses ("memory-bank reads," "memory-bank
+  file") that describe the directory rather than the branded concept — those
+  are grammatically tied to the path name and move with it in Phase 36.
+
+### Fixed
+
+- **`commands/init.md`'s CLAUDE.md-merge detection was about to silently
+  break.** Four spots grepped for the literal heading `"Memory Bank System"`
+  in a project's `CLAUDE.md` to decide whether Sparkle config already existed;
+  `templates/CLAUDE-template.md`'s heading is now `## Sparkle State`. Caught
+  during review, not by the sweep itself — the grep would have returned no
+  match against every future template-based install, making `/sparkle:init`
+  treat an already-configured project as unconfigured.
+
 ## [2.0.0] - 2026-08-08
 
 `plugin.json`'s `version` had sat at `1.0.0` since the manifest was created —

@@ -1,8 +1,8 @@
-# Memory Bank Refresh (Existing Repos)
+# Sparkle State Refresh (Existing Repos)
 
-**Purpose**: When memory bank already exists, launch parallel explorer sub-agents to review the current codebase and update key memory bank files.
+**Purpose**: When Sparkle State already exists, launch parallel explorer sub-agents to review the current codebase and update key Sparkle State files.
 
-**When to run**: Memory bank exists AND any of these conditions:
+**When to run**: Sparkle State exists AND any of these conditions:
 - Last refresh was more than 7 days ago (check `## Last Refreshed` in files)
 - User explicitly requests refresh
 - Significant changes detected (many new files, new dependencies)
@@ -78,7 +78,7 @@ After all refresh agents complete:
 
 2. **Log refresh summary**:
    ```
-   MEMORY BANK REFRESH COMPLETE
+   SPARKLE STATE REFRESH COMPLETE
    - technology.md: [Updated/No changes]
    - standards.md: [Updated/No changes]
    - architecture.md: [Updated/No changes]
