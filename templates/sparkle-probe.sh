@@ -67,9 +67,9 @@ q git ls-remote --heads origin "feature/*" "chore/*" "task/*" 2>/dev/null | awk 
 echo "=== WORKTREES ==="
 q git worktree list --porcelain | sed 's/^/  /'
 
-# ---- Memory bank presence / structure version ----
+# ---- Memory presence / structure version ----
 echo "=== MB ==="
-[ -d memory ] && echo "memory_exists: true" || echo "memory_exists: false"
+[ -d .sparkle ] && echo "memory_exists: true" || echo "memory_exists: false"
 [ -f CLAUDE.md ] && echo "claude_md_exists: true" || echo "claude_md_exists: false"
 [ -f .sparkle/sparkle-config.md ] && echo "project_config_present: true" || echo "project_config_present: false"
 [ -f .github/CODEOWNERS ] && echo "codeowners_present: true" || echo "codeowners_present: false"

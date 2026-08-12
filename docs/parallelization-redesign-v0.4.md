@@ -437,7 +437,7 @@ Migration 1.8.0 → 2.0.0: COMPLETE
 
 2. **Active worktrees.** A worktree at `~/wt/feature-foo/` was checked out at a pre-migration commit. After migration merges, the worktree's checkout is on a branch with the old file structure. Next sync rebase will rewrite many files. Document: post-migration, every active feature branch needs an explicit rebase (or deletion + recreation).
 
-3. **CI/scripts referencing memory paths.** Uncommon but real. `grep -r ".sparkle/tasks.md"` in the repo before migrating; flag any matches.
+3. **CI/scripts referencing memory paths.** Uncommon but real. `grep -r "\.sparkle/tasks.md"` in the repo before migrating; flag any matches.
 
 4. **The migration PR is enormous.** Hundreds of file renames, content rewrites. Reviewing it commit-by-commit is unrealistic. Mitigations:
    - Migration runs in `--dry-run` mode first, prints summary diff (counts, samples, no actual changes). User reads and confirms.
