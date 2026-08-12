@@ -4,7 +4,7 @@
 
 Read the **Worktree** field from the `tasks/<slug>.md` header (branch tip). If no worktree, skip this step.
 
-Worktrees live under the centralized `worktree_root` from `memory-bank/sparkle-config.md` (default `~/sparkle-wt/<repo-slug>/`), one directory per branch with slashes flattened to hyphens — e.g., `~/sparkle-wt/myrepo/feature-fix-auth-null-pointer/` for `feature/fix-auth-null-pointer`.
+Worktrees live under the centralized `worktree_root` from `.sparkle/sparkle-config.md` (default `~/sparkle-wt/<repo-slug>/`), one directory per branch with slashes flattened to hyphens — e.g., `~/sparkle-wt/myrepo/feature-fix-auth-null-pointer/` for `feature/fix-auth-null-pointer`.
 
 Read the **archive strategy** determined in Step 5.1.
 

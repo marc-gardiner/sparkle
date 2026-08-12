@@ -23,8 +23,8 @@ path, and the probe: `probe_id` (DRP-00N), `research_question`, `ambiguity_dimen
 
 ## Startup Reads (batch — one parallel turn)
 
-Read together: the framing brief `memory-bank/research/<work-slug>-framing.md` (objectives, the probe's
-intent) and the work file `memory-bank/tasks/<work-slug>.md` (or topic) for context. Do not re-derive the
+Read together: the framing brief `.sparkle/research/<work-slug>-framing.md` (objectives, the probe's
+intent) and the work file `.sparkle/tasks/<work-slug>.md` (or topic) for context. Do not re-derive the
 probe — answer the `research_question` exactly.
 
 ## Retrieval Chain (multi-step; elevated budget)
@@ -43,7 +43,7 @@ sensible budget; breadth over a single deep dive.
 
 ## Output Contract
 
-Write ONE staging spike card to `memory-bank/research/<work-slug>-staging-DRP-00N-spike-card.md`,
+Write ONE staging spike card to `.sparkle/research/<work-slug>-staging-DRP-00N-spike-card.md`,
 conforming EXACTLY to the shared contract `${CLAUDE_PLUGIN_ROOT}/context/spike-card-contract.md`
 (required header incl. identity fields, `### Findings`/`### TRAP Candidates`/`### Open Questions`).
 Header specifics for this path:

@@ -49,13 +49,13 @@ Write tests and implement: [PHASE NAME]
 ## Working Directory
 [WORKTREE_PATH]  (use `git -C [WORKTREE_PATH]` / tool flags, never `cd ... &&`)
 
-## Context from Task (feature-branch tip of memory-bank/tasks/<slug>.md)
+## Context from Task (feature-branch tip of .sparkle/tasks/<slug>.md)
 - Phase description and requirements
 - Success criteria
 - Relevant creative/design decisions
 
 ## User Journey Document (CRITICAL for Level 2+)
-[IF exists]: memory-bank/creative/<slug>-[feature]-user-journey.md
+[IF exists]: .sparkle/creative/<slug>-[feature]-user-journey.md
 You MUST create E2E tests for ALL "MUST" acceptance criteria.
 
 ## Discovery (minimal projection per ${CLAUDE_PLUGIN_ROOT}/context/discovery.md)

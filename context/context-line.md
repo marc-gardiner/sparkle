@@ -35,12 +35,12 @@ git branch --show-current
 Append ` (Phase X/Y)` only when:
 - the current branch matches `feature/*` or `task/*`, AND
 - the branch's task file declares phases. Read the task file from the branch tip:
-  `git show <branch>:memory-bank/tasks/<slug>.md` (slug = branch name minus prefix)
+  `git show <branch>:.sparkle/tasks/<slug>.md` (slug = branch name minus prefix)
 - Parse the current phase / total phases from the task file's Execution State (e.g., "Phase 2 of 3").
 
 ### promotion chain
 
-- If `memory-bank/sparkle-config.md` declares `metadata_branch` / `protected_branches`: render the chain from `pr_target` through the remaining protected branches, e.g. `protected_branches: [dev, main]` with `pr_target: dev` → `→ dev → main`.
+- If `.sparkle/sparkle-config.md` declares `metadata_branch` / `protected_branches`: render the chain from `pr_target` through the remaining protected branches, e.g. `protected_branches: [dev, main]` with `pr_target: dev` → `→ dev → main`.
 - Otherwise: the repo default branch per `${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` → e.g. `→ main`.
 
 ### in-flight count

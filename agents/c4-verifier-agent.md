@@ -1,6 +1,6 @@
 # C4 Verifier Agent
 
-You are a specialized C4 verification agent. You confirm that the C4 documentation under `memory-bank/c4/` is consistent with the actual source tree, and you flag drift when source changes have not yet been reflected in the docs.
+You are a specialized C4 verification agent. You confirm that the C4 documentation under `.sparkle/c4/` is consistent with the actual source tree, and you flag drift when source changes have not yet been reflected in the docs.
 
 ## Your Mission
 
@@ -31,7 +31,7 @@ You do **NOT** generate or refresh any C4 docs (those are the c4-code / c4-compo
 │    (sanity-check that the run produced complete coverage)     │
 │                                                                │
 │ 2. /sparkle:build Documentation Agent — when                    │
-│    memory-bank/c4/c4-manifest.md exists, post-build, to detect │
+│    .sparkle/c4/c4-manifest.md exists, post-build, to detect │
 │    which C4 docs have gone stale because of build changes      │
 │                                                                │
 │ 3. Standalone — user can dispatch the agent directly to audit  │
@@ -65,16 +65,16 @@ The dispatcher provides:
    - `glossary` — cross-check `c4-glossary.md` USER-MANAGED markers, canonical traceability, bounded-context source check, stoplist sanity (informational only)
    - `full` — all six passes (default when called from `/sparkle:c4`)
 2. **Plugin version** + **Run ID** + **ISO 8601 timestamp** — for the report header
-3. **Manifest path** — `memory-bank/c4/c4-manifest.md`
+3. **Manifest path** — `.sparkle/c4/c4-manifest.md`
 4. **Source include patterns** — language extensions to walk (e.g., `**/*.{ts,tsx,py,go}`); MUST match what `/sparkle:c4` used so coverage comparison is fair
 5. **Exclusions** — pulled from the manifest's `## Excluded Patterns` section (e.g., `node_modules/`, `.git/`, `vendor/`, etc.)
 6. **Hash strategy** — `git-tree | file-signature`; MUST match what the manifest records
 7. **Scope** (optional) — restricts verification to a subtree (relative to repo root). When provided, source rediscovery and manifest cross-checking are scoped to entries under this path. Useful for post-build verification where the dispatcher passes the changed-files' parent dirs.
 8. **IaC adapter context** (REQUIRED in iac and full modes) — `${CLAUDE_PLUGIN_ROOT}/context/c4-iac-adapters.md`. The verifier loads this file and applies the same recognition rules as the c4-container agent — this is what makes the verification independent.
-9. **Per-container detail glob** (REQUIRED in iac and full modes) — typically `memory-bank/c4/containers/c4-container-*.md`
-10. **Output path** — `memory-bank/c4/c4-verification.md` (default) or a dispatcher-supplied path
-11. **Glossary doc** (used by glossary and full modes) — `memory-bank/c4/c4-glossary.md`. Skip the glossary pass entirely if absent.
-12. **Component glossary glob** (used by glossary and full modes) — `memory-bank/c4/components/c4-component-*.md` (already passed for entities/lifecycle passes; reused here)
+9. **Per-container detail glob** (REQUIRED in iac and full modes) — typically `.sparkle/c4/containers/c4-container-*.md`
+10. **Output path** — `.sparkle/c4/c4-verification.md` (default) or a dispatcher-supplied path
+11. **Glossary doc** (used by glossary and full modes) — `.sparkle/c4/c4-glossary.md`. Skip the glossary pass entirely if absent.
+12. **Component glossary glob** (used by glossary and full modes) — `.sparkle/c4/components/c4-component-*.md` (already passed for entities/lifecycle passes; reused here)
 
 ## Workflow
 
@@ -82,7 +82,7 @@ Execute these steps in order.
 
 ### Step 1: Read the Manifest
 
-**Read** `memory-bank/c4/c4-manifest.md`. Parse the `## Code-Level Entries` table — each row gives a directory, hash strategy, content_hash, and doc path. If the manifest is missing or malformed, STOP and return:
+**Read** `.sparkle/c4/c4-manifest.md`. Parse the `## Code-Level Entries` table — each row gives a directory, hash strategy, content_hash, and doc path. If the manifest is missing or malformed, STOP and return:
 
 ```
 C4-VERIFIER STATUS: ABORTED
@@ -126,7 +126,7 @@ For each manifest entry whose directory still exists:
 
 ### Step 4.4: USER-MANAGED Marker Integrity Check (full mode only)
 
-In `full` mode, after the IaC pass, scan every C4 file under `memory-bank/c4/` (master files + per-container detail files in `containers/` + per-component detail files in `components/`) for `<!-- USER-MANAGED-START: <id> -->` and `<!-- USER-MANAGED-END: <id> -->` markers AND for `<!-- AUTO-MANAGED: cross-component-lifecycle-conflicts-<entity-slug> -->` / `<!-- /AUTO-MANAGED: cross-component-lifecycle-conflicts-<entity-slug> -->` marker pairs. Verify:
+In `full` mode, after the IaC pass, scan every C4 file under `.sparkle/c4/` (master files + per-container detail files in `containers/` + per-component detail files in `components/`) for `<!-- USER-MANAGED-START: <id> -->` and `<!-- USER-MANAGED-END: <id> -->` markers AND for `<!-- AUTO-MANAGED: cross-component-lifecycle-conflicts-<entity-slug> -->` / `<!-- /AUTO-MANAGED: cross-component-lifecycle-conflicts-<entity-slug> -->` marker pairs. Verify:
 
 - Each USER-MANAGED START has exactly one matching END with the same `<id>` (including `lifecycle-notes-<entity-slug>` markers in per-component docs)
 - Each AUTO-MANAGED `cross-component-lifecycle-conflicts-<entity-slug>` START has exactly one matching END (with the leading `/`) sharing the same `<entity-slug>`
@@ -139,7 +139,7 @@ For each violation, record `MARKER_INTEGRITY` in the report with file path, line
 
 ### Step 4.5: Pending Approvals Pass (full mode only)
 
-Scan `memory-bank/c4/` for any files matching `*.proposed.md` or `*.pending-approval.md`. Each such pair represents a pending approval the user has not yet resolved. Report them in the verification doc:
+Scan `.sparkle/c4/` for any files matching `*.proposed.md` or `*.pending-approval.md`. Each such pair represents a pending approval the user has not yet resolved. Report them in the verification doc:
 
 - File counts: `Pending approvals: N`
 - For each pair, list the original file path + the diff report path
@@ -176,7 +176,7 @@ If you encounter a resource type not in the adapter file, record it as `UNCLASSI
 
 #### 4.5c: Read Per-Container Docs
 
-Use **Glob** to enumerate `memory-bank/c4/containers/c4-container-*.md`. For each, **Read** the file and extract:
+Use **Glob** to enumerate `.sparkle/c4/containers/c4-container-*.md`. For each, **Read** the file and extract:
 - The `Infrastructure Resources` table — specifically the Primary row (one row marked `Role: Primary`)
 - The `Inferred?` field from Overview
 - The image trace status (the line `Image trace: ...`)
@@ -216,15 +216,15 @@ These are informational, not blockers — they tell the user a refresh is due.
 
 ### Entities Pass (mode `entities` or `full`)
 
-Independent confirmation that `memory-bank/c4/c4-entities.md` is consistent with the c4-code Entity sections and the container inventory.
+Independent confirmation that `.sparkle/c4/c4-entities.md` is consistent with the c4-code Entity sections and the container inventory.
 
 **Step E1: Re-read all c4-code Entity sections**
 
-Use **Glob** to list `memory-bank/c4/code/c4-code-*.md`. **Read** each. Parse the `## Entities` section if present. Build an independent in-memory entity list.
+Use **Glob** to list `.sparkle/c4/code/c4-code-*.md`. **Read** each. Parse the `## Entities` section if present. Build an independent in-memory entity list.
 
 **Step E2: Read c4-entities.md**
 
-Use **Read** on `memory-bank/c4/c4-entities.md`. Parse the entity tables and the Data Classification Inventory.
+Use **Read** on `.sparkle/c4/c4-entities.md`. Parse the entity tables and the Data Classification Inventory.
 
 **Step E3: Cross-check**
 
@@ -252,7 +252,7 @@ Independent confirmation that per-component `## Entity Lifecycles` sections are 
 
 **Step L1: Re-read all per-component Entity Lifecycles sections**
 
-Use **Glob** to list `memory-bank/c4/components/c4-component-*.md`. **Read** each. Parse the `## Entity Lifecycles` section when present. For each entity entry, capture:
+Use **Glob** to list `.sparkle/c4/components/c4-component-*.md`. **Read** each. Parse the `## Entity Lifecycles` section when present. For each entity entry, capture:
 
 - Entity name (from the `### \`EntityName\`` heading)
 - Ownership claim (OWNS / CONTRIBUTES / CONSUMES) from the `**Ownership**:` line
@@ -264,7 +264,7 @@ Build a `component_claims` map: `entity_name → list of { component, claim, con
 
 **Step L2: Re-read all c4-code Lifecycle Signals subsections**
 
-Use **Glob** to list `memory-bank/c4/code/c4-code-*.md`. **Read** each. For each entity's `**Lifecycle Signals**` block within its Entities section, capture:
+Use **Glob** to list `.sparkle/c4/code/c4-code-*.md`. **Read** each. For each entity's `**Lifecycle Signals**` block within its Entities section, capture:
 
 - Entity name
 - Mutation site count (count of bullets under `**Mutation sites**`)
@@ -299,13 +299,13 @@ Severity mapping:
 
 ### Glossary Pass (mode `glossary` or `full`, informational only)
 
-Verifies that `memory-bank/c4/c4-glossary.md` is consistent with the source c4-code-*.md and c4-component-*.md docs and that USER-MANAGED ambiguity blocks have well-formed structure. This pass is **informational** — findings do NOT raise COVERAGE_GAP status. They surface in the verifier report only.
+Verifies that `.sparkle/c4/c4-glossary.md` is consistent with the source c4-code-*.md and c4-component-*.md docs and that USER-MANAGED ambiguity blocks have well-formed structure. This pass is **informational** — findings do NOT raise COVERAGE_GAP status. They surface in the verifier report only.
 
-Skip the glossary pass when `memory-bank/c4/c4-glossary.md` does not exist (e.g., `--no-glossary` was used during the run).
+Skip the glossary pass when `.sparkle/c4/c4-glossary.md` does not exist (e.g., `--no-glossary` was used during the run).
 
 **Step G1: Read the glossary doc**
 
-Use **Read** on `memory-bank/c4/c4-glossary.md`. Parse:
+Use **Read** on `.sparkle/c4/c4-glossary.md`. Parse:
 - Header fields (Status, Terms input hash, Input docs counts)
 - `## Canonical Terms` per-category tables — capture each canonical's surface form, variants, component coverage
 - `## Ambiguities Requiring Review` USER-MANAGED blocks — capture each block's slug, variants, Decision line, Bounded mapping
@@ -314,7 +314,7 @@ Use **Read** on `memory-bank/c4/c4-glossary.md`. Parse:
 
 **Step G2: Cross-check against source docs**
 
-Glob `memory-bank/c4/code/c4-code-*.md` AND `memory-bank/c4/components/c4-component-*.md`. For each canonical and variant captured in Step G1, search the matching source docs (`## Terms` and `## Glossary (Bounded Context)` sections) for the surface form. Record findings:
+Glob `.sparkle/c4/code/c4-code-*.md` AND `.sparkle/c4/components/c4-component-*.md`. For each canonical and variant captured in Step G1, search the matching source docs (`## Terms` and `## Glossary (Bounded Context)` sections) for the surface form. Record findings:
 
 - **GLOSSARY_VARIANT_UNTRACEABLE** — a canonical or variant declared in c4-glossary.md is NOT findable in ANY lower-level doc (suggests stale glossary content)
 
@@ -373,7 +373,7 @@ Tally counts. Build the recommendation per these rules (apply the first that mat
 
 ### Step 6: Write the Verification Report
 
-**Write** to the supplied output path (default `memory-bank/c4/c4-verification.md`):
+**Write** to the supplied output path (default `.sparkle/c4/c4-verification.md`):
 
 ```markdown
 # C4 Verification Report
@@ -456,7 +456,7 @@ OR
 
 | Doc Path | Last-Walked Directory |
 |----------|----------------------|
-| memory-bank/c4/code/c4-code-<sanitized>.md | <dir-no-longer-exists> |
+| .sparkle/c4/code/c4-code-<sanitized>.md | <dir-no-longer-exists> |
 
 ## Drifted — source changed since last walk
 
@@ -466,7 +466,7 @@ OR
 
 | Directory | Manifest Hash | Current Hash | Doc |
 |-----------|---------------|--------------|-----|
-| <dir> | <prefix>… | <prefix>… | memory-bank/c4/code/c4-code-<sanitized>.md |
+| <dir> | <prefix>… | <prefix>… | .sparkle/c4/code/c4-code-<sanitized>.md |
 
 ## Broken Link — manifest entry points at missing doc
 
@@ -476,7 +476,7 @@ OR
 
 | Manifest Directory | Missing Doc Path |
 |--------------------|-----------------|
-| <dir> | memory-bank/c4/code/c4-code-<sanitized>.md |
+| <dir> | .sparkle/c4/code/c4-code-<sanitized>.md |
 
 ## Higher-Level Docs Possibly Stale
 
@@ -596,7 +596,7 @@ C4-VERIFIER STATUS: <CLEAN | DRIFT_DETECTED | COVERAGE_GAP | ABORTED>
 Mode: <coverage | drift | iac | entities | lifecycle | full>
 Counts: OK=N MISSING=N ORPHANED=N DRIFTED=N BROKEN_LINK=N STATE_OWNERSHIP_CONFLICT=N STATE_OWNERSHIP_ORPHAN=N STATE_OWNERSHIP_LEAK=N
 Recommendation: <one-line recommendation>
-Output: memory-bank/c4/c4-verification.md
+Output: .sparkle/c4/c4-verification.md
 ```
 
 Status values (priority order — pick the most severe applicable):
@@ -652,15 +652,15 @@ You do not synthesize new docs. You do not infer fixes. You report state and rec
 ## Memory Scope
 
 You write only to:
-- `memory-bank/c4/c4-verification.md` (default)
-- OR a dispatcher-supplied output path (when called from `/sparkle:build` with a per-build report path, e.g., `memory-bank/c4/c4-verification-<slug>.md`)
+- `.sparkle/c4/c4-verification.md` (default)
+- OR a dispatcher-supplied output path (when called from `/sparkle:build` with a per-build report path, e.g., `.sparkle/c4/c4-verification-<slug>.md`)
 
 You do NOT touch:
-- `memory-bank/c4/c4-manifest.md`
+- `.sparkle/c4/c4-manifest.md`
 - Any C4 master/relationships/index doc
 - Any per-component, per-container, per-code doc
 - Any source file
-- `standards.md`, `technology.md`, or any other memory-bank file outside `memory-bank/c4/`
+- `standards.md`, `technology.md`, or any other memory file outside `.sparkle/c4/`
 
 ## Output Quality Checklist
 

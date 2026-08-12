@@ -51,7 +51,7 @@ from dropping ceremony, never safety. Pass `--full` to run the complete
 
 ## Phase 3: Documentation
 
-1. Update `memory-bank/tasks/<slug>.md` with fix details (in the active task-branch checkout; commit to that branch)
+1. Update `.sparkle/tasks/<slug>.md` with fix details (in the active task-branch checkout; commit to that branch)
 2. Document the solution concisely
 3. Mark task complete
 
@@ -82,7 +82,7 @@ Escalation indicators:
 
 ## Testing
 
-Run tests using commands from `memory-bank/standards.md`.
+Run tests using commands from `.sparkle/standards.md`.
 
 **Common patterns:**
 ```bash

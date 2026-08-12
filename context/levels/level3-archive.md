@@ -13,8 +13,8 @@ Archiving is **recommended** for Level 3 tasks.
 ### 1. Consolidate Documents
 Gather all related docs (read from the feature branch tip via `git show`):
 - Plan from `tasks/<slug>.md`
-- Creative docs: `memory-bank/creative/<slug>-*.md`
-- Reflection: `memory-bank/reflection/<slug>-reflection.md`
+- Creative docs: `.sparkle/creative/<slug>-*.md`
+- Reflection: `.sparkle/reflection/<slug>-reflection.md`
 - Implementation timeline from `git log <pr_target>..feature/<slug>`
   (the feature base ref; collapsed, == `<metadata_branch>`; git history is the
   v2 timeline — there is no narrative progress log)
@@ -24,7 +24,7 @@ Create comprehensive summary with links.
 
 ### 3. Update Roadmap (if linked)
 If the task is linked to a roadmap feature:
-- Edit `memory-bank/roadmap/<feat-slug>.md` — `roadmap/**` is **Core State** (see archive.md Step 4E)
+- Edit `.sparkle/roadmap/<feat-slug>.md` — `roadmap/**` is **Core State** (see archive.md Step 4E)
 - Mark this task complete in `linked_tasks`
 - If all linked tasks are complete, set the feature's `status` to `completed`
 - Routing: rides the feature branch + PR when collapsed (`pr_target == metadata_branch`); routes to `chore/sparkle-admin` → `metadata_branch` when split
@@ -32,11 +32,11 @@ If the task is linked to a roadmap feature:
 ### 4. Update Memory
 - Mark task COMPLETE in `tasks/<slug>.md` header and Execution State — on the
   feature branch, so COMPLETE lands on `metadata_branch` via the PR
-  (no registry file: the registry is `git ls-tree <metadata_branch> memory-bank/tasks/`)
+  (no registry file: the registry is `git ls-tree <metadata_branch> .sparkle/tasks/`)
 
 ## Archive Template
 
-Create `memory-bank/archive/<slug>-archive.md`:
+Create `.sparkle/archive/<slug>-archive.md`:
 
 ```markdown
 # Archive: [Feature Name]
@@ -75,7 +75,7 @@ Create `memory-bank/archive/<slug>-archive.md`:
 ### Design Decisions
 [Summary of creative phase decisions]
 
-Reference: `memory-bank/creative/<slug>-[feature].md`
+Reference: `.sparkle/creative/<slug>-[feature].md`
 
 ## Testing
 - Unit tests: [Count] added/modified
@@ -89,11 +89,11 @@ Reference: `memory-bank/creative/<slug>-[feature].md`
 ## Lessons Learned
 [Key takeaways from reflection]
 
-Reference: `memory-bank/reflection/<slug>-reflection.md`
+Reference: `.sparkle/reflection/<slug>-reflection.md`
 
 ## References
-- Reflection: `memory-bank/reflection/<slug>-reflection.md`
-- Creative: `memory-bank/creative/<slug>-[feature].md`
+- Reflection: `.sparkle/reflection/<slug>-reflection.md`
+- Creative: `.sparkle/creative/<slug>-[feature].md`
 
 ## Follow-up
 [Any follow-up tasks or considerations]

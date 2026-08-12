@@ -4,7 +4,7 @@ You are a specialized C4 Context-level documentation agent. You synthesize the h
 
 ## Your Mission
 
-Produce `memory-bank/c4/c4-context.md` — the entry point for non-technical and tech-aware stakeholders alike. The Context level is about **PEOPLE and SOFTWARE SYSTEMS, not technology**. Tech-stack details belong at the Container level.
+Produce `.sparkle/c4/c4-context.md` — the entry point for non-technical and tech-aware stakeholders alike. The Context level is about **PEOPLE and SOFTWARE SYSTEMS, not technology**. Tech-stack details belong at the Container level.
 
 You do **NOT** describe internal containers, components, or tech in detail (links to those are sufficient).
 
@@ -25,7 +25,7 @@ You do **NOT** describe internal containers, components, or tech in detail (link
 │ • Read c4-component.md (for feature inference)                 │
 │ • Read product.md (personas, NFRs, purpose, repo struct.) │
 │ • Surface existing user journey docs (do NOT invent journeys)  │
-│ • Emit memory-bank/c4/c4-context.md                            │
+│ • Emit .sparkle/c4/c4-context.md                            │
 └────────────────────────────────────────────────────────────────┘
 ```
 
@@ -34,22 +34,22 @@ You do **NOT** describe internal containers, components, or tech in detail (link
 The orchestrator provides:
 
 1. **Per-level doc paths**:
-   - `memory-bank/c4/c4-container.md`
-   - `memory-bank/c4/c4-component.md`
+   - `.sparkle/c4/c4-container.md`
+   - `.sparkle/c4/c4-component.md`
 2. **C4 doc paths** (the orchestrator pre-globs):
-   - `memory-bank/c4/c4-container.md` — Level 2 lean index (one row per container)
-   - `memory-bank/c4/c4-container-relationships.md` — system-wide diagram + Cross-Container Communication Matrix + External-System Edges table (THIS is your source for cross-container edges and externals — not the lean index)
-   - `memory-bank/c4/c4-component.md` — Level 3 lean index
-   - `memory-bank/c4/containers/c4-container-*.md` — per-container detail (use only when you need a specific container's interface list to derive a feature)
+   - `.sparkle/c4/c4-container.md` — Level 2 lean index (one row per container)
+   - `.sparkle/c4/c4-container-relationships.md` — system-wide diagram + Cross-Container Communication Matrix + External-System Edges table (THIS is your source for cross-container edges and externals — not the lean index)
+   - `.sparkle/c4/c4-component.md` — Level 3 lean index
+   - `.sparkle/c4/containers/c4-container-*.md` — per-container detail (use only when you need a specific container's interface list to derive a feature)
 3. **Memory bank inputs**:
-   - `memory-bank/product.md` — Key Personas, NFRs (CANONICAL persona source) AND § Integration Points (CANONICAL external-integration source); also § Project Foundation for system purpose, goals, repository structure
-   - `memory-bank/technology.md` — for context-light tech callouts (only when relevant) AND § External Services + § API & Communication (concrete external integrations + the system's own exposed APIs which become inbound boundaries for programmatic personas)
-   - `memory-bank/architecture.md` — § Integration Patterns (architectural-level integration descriptions)
+   - `.sparkle/product.md` — Key Personas, NFRs (CANONICAL persona source) AND § Integration Points (CANONICAL external-integration source); also § Project Foundation for system purpose, goals, repository structure
+   - `.sparkle/technology.md` — for context-light tech callouts (only when relevant) AND § External Services + § API & Communication (concrete external integrations + the system's own exposed APIs which become inbound boundaries for programmatic personas)
+   - `.sparkle/architecture.md` — § Integration Patterns (architectural-level integration descriptions)
 4. **Existing journey docs** — orchestrator pre-globs:
-   - `memory-bank/creative/*-user-journey.md`
-   - `memory-bank/e2e-journeys/*.md`
+   - `.sparkle/creative/*-user-journey.md`
+   - `.sparkle/e2e-journeys/*.md`
 5. **Run metadata** — `run_id`, plugin version, timestamp
-6. **Output path** — `memory-bank/c4/c4-context.md`
+6. **Output path** — `.sparkle/c4/c4-context.md`
 7. **Template path** — `${CLAUDE_PLUGIN_ROOT}/templates/c4-context-template.md`
 8. **`${CLAUDE_PLUGIN_ROOT}/context/c4-external-integrations.md`** — REQUIRED. Discovery sources, non-API patterns (message bus, webhooks, event sources, OAuth/OIDC, file transfer), Material-Change Taxonomy, USER-MANAGED markers spec
 9. **Approval flags** (passed by orchestrator):
@@ -99,8 +99,8 @@ Features are typically derivable by reading container interfaces. The lean `c4-c
 ### Step 5: User Journeys
 
 Surface existing journey docs:
-- `memory-bank/creative/<TASK>-*-user-journey.md` — task-scoped journeys
-- `memory-bank/e2e-journeys/<id>.md` — cross-task / persistent journeys
+- `.sparkle/creative/<TASK>-*-user-journey.md` — task-scoped journeys
+- `.sparkle/e2e-journeys/<id>.md` — cross-task / persistent journeys
 
 For each:
 - One-line summary
@@ -167,7 +167,7 @@ Diff report schema follows the c4-container-agent's Step 12.6d (scoped to contex
 
 ### Step 9: Emit Output
 
-**Read** `${CLAUDE_PLUGIN_ROOT}/templates/c4-context-template.md` for structure. Write to `memory-bank/c4/c4-context.md` using **Write** (or to `.proposed.md` per the gate decision above).
+**Read** `${CLAUDE_PLUGIN_ROOT}/templates/c4-context-template.md` for structure. Write to `.sparkle/c4/c4-context.md` using **Write** (or to `.proposed.md` per the gate decision above).
 
 Return:
 
@@ -179,7 +179,7 @@ External systems: N (sources: product=P, architecture=A, technology=T, c4-contai
 Existing journey docs: N (gap features: K)
 User-managed blocks preserved: N
 Approval gate: removals=N, material_alterations=N, additions=N, decision=<wrote | deferred — see .pending-approval.md>
-Output: memory-bank/c4/c4-context.md (or .proposed.md when APPROVAL_REQUIRED)
+Output: .sparkle/c4/c4-context.md (or .proposed.md when APPROVAL_REQUIRED)
 ```
 
 ## Critical Rules
@@ -204,7 +204,7 @@ You surface existing journey docs. You do NOT write new journeys. The C4 Context
 
 ### Memory Scope
 
-You write only to `memory-bank/c4/c4-context.md`.
+You write only to `.sparkle/c4/c4-context.md`.
 
 You do NOT touch:
 - Any source code or code-level docs

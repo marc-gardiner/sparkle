@@ -175,7 +175,7 @@ vendor/
 | Ambiguity count (ratified this run via carryover) | |
 | Bounded-context exclusions | |
 | USER-MANAGED decisions carried over | |
-| Doc path | memory-bank/c4/c4-glossary.md |
+| Doc path | .sparkle/c4/c4-glossary.md |
 
 <!-- /AUTO-MANAGED: glossary-entry -->
 
@@ -251,9 +251,9 @@ When any of the following inputs change, the orchestrator marks the correspondin
 
 | Input | Affects | Reason |
 |-------|---------|--------|
-| `memory-bank/product.md` (personas, NFRs) | Context | Personas drive context-level diagrams |
+| `.sparkle/product.md` (personas, NFRs) | Context | Personas drive context-level diagrams |
 | **All IaC files** (per the adapter glob in `${CLAUDE_PLUGIN_ROOT}/context/c4-iac-adapters.md`) | Container + IaC Inventory | Container topology = IaC inventory; any IaC change can add/remove/rename containers |
-| `memory-bank/architecture.md` (component structure) | Container | Tech-stack mapping |
+| `.sparkle/architecture.md` (component structure) | Container | Tech-stack mapping |
 | Any constituent code-level entry | Component | Component is a synthesis of its code docs |
 | Any constituent component | Container | Container groups components (and their per-component "Likely deployment" hints feed inferred-container detection) |
 | Any constituent c4-code Entities section | Entity-Aggregation Entry | Entity rollup is regenerated when any source entity changes |

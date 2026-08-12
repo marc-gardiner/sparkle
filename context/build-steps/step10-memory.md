@@ -12,7 +12,7 @@
 
 **ORCHESTRATOR ACTIONS (perform in order):**
 
-#### 10.1: Update `memory-bank/tasks/<slug>.md`
+#### 10.1: Update `.sparkle/tasks/<slug>.md`
 
 The orchestrator MUST directly edit the task file (in the feature-branch checkout):
 

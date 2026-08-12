@@ -75,7 +75,7 @@ Your dispatch prompt provides (variable task context — your methodology is thi
 - **flags** — `--offline` / `--fresh` pass-through (if any)
 - **Discovery projection** (if the caller ran discovery): in-flight index, worktree map, `metadata_branch`, `protected_branches`, `worktree_root`. If it is not supplied, run the Discovery sequence yourself (below).
 
-All memory-bank reads use `git show <branch>:...` (never the local working tree), per the steps below. The caller already printed the context line — do not repeat it.
+All memory reads use `git show <branch>:...` (never the local working tree), per the steps below. The caller already printed the context line — do not repeat it.
 
 ## Return Contract (your ONLY user-visible output)
 
@@ -89,7 +89,7 @@ commit: <sha pushed to feature/<slug>>     # empty if nothing committed
 summary: <2–4 lines: tests added/passing, build+lint, review verdict, security>
 checklist: |
   <the Phase Completion Checklist (or the Final Phase Completion Checklist when BUILD_COMPLETE)>
-memory_bank: <task file + any technology/architecture/standards updates committed>
+memory: <task file + any technology/architecture/standards updates committed>
 next: /sparkle:build <slug>                     # or /sparkle:reflect <slug> when status=BUILD_COMPLETE
 decision: <only when DECISION_NEEDED/ESCALATION: exact question + 2–4 options + recommended default>
 ```
@@ -119,17 +119,17 @@ the dispatch prompt. `--offline` skips the fetch with a `WARNING: cached refs on
 banner.
 
 `metadata_branch`, `protected_branches`, and `worktree_root` come from
-`memory-bank/sparkle-config.md` (read via
-`git show <metadata_branch>:memory-bank/sparkle-config.md`; bootstrap from the
+`.sparkle/sparkle-config.md` (read via
+`git show <metadata_branch>:.sparkle/sparkle-config.md`; bootstrap from the
 repo default branch).
 
 ---
 
 ## Clean-Tree Gate (invariant 7)
 
-After discovery: if `git status --porcelain -- memory-bank/` is non-empty in
+After discovery: if `git status --porcelain -- .sparkle/` is non-empty in
 the current checkout **or any worktree** (`git worktree list` from discovery):
-HALT — `Uncommitted memory-bank changes: <files>. Commit or stash before
+HALT — `Uncommitted memory changes: <files>. Commit or stash before
 proceeding.`
 
 ---
@@ -230,7 +230,7 @@ proceeding.`
 
 ## State Tracking Requirements (MANDATORY)
 
-**CRITICAL**: The orchestrator holds per-step status in its working context and writes the `## Execution State` section of `memory-bank/tasks/<slug>.md` to disk ONLY at checkpoints — build start, each phase boundary, and before git operations or a crash-recovery pause. It does NOT Edit the task file at the start/end of every step (that produced dozens of redundant writes). The last on-disk checkpoint is sufficient for crash recovery. These edits happen in the active feature-branch checkout (the permitted exception to the git-show rule) and are committed to the feature branch at Step 11 — the task file is the only execution-state record; there is no separate registry or progress log in v2 (`git log` on the branch is the timeline).
+**CRITICAL**: The orchestrator holds per-step status in its working context and writes the `## Execution State` section of `.sparkle/tasks/<slug>.md` to disk ONLY at checkpoints — build start, each phase boundary, and before git operations or a crash-recovery pause. It does NOT Edit the task file at the start/end of every step (that produced dozens of redundant writes). The last on-disk checkpoint is sufficient for crash recovery. These edits happen in the active feature-branch checkout (the permitted exception to the git-show rule) and are committed to the feature branch at Step 11 — the task file is the only execution-state record; there is no separate registry or progress log in v2 (`git log` on the branch is the timeline).
 
 **Output-token discipline (lever 3, `${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md`)**: these state-tracking updates are mechanical bookkeeping on the critical path. Emit them as **compact deltas** — a short line or a targeted Edit to the changed fields (`Step 6 → COMPLETE · 2 batches · 14 tests`) — NOT by re-printing the whole `## Execution State` block in chat each step. Write/commit the full block at phase boundaries and crash-recovery checkpoints (the templates below define the canonical on-disk shape; they are the file's structure, not a per-step chat re-print). Likewise compress the completion checklists to a status line plus the fields that vary. Do not apply this terseness to the reasoning agents' output (TDD/review/design) — only to mechanical bookkeeping.
 
@@ -391,13 +391,13 @@ Climb only as far as needed; each rung is more expensive than the last:
 ## Memory Integration
 
 **Reads come from branches, not the working tree** (invariant 6):
-- `git show feature/<slug>:memory-bank/tasks/<slug>.md` - Implementation plan, current phase, complexity level, execution state (in-flight truth = branch tip)
-- `git show feature/<slug>:memory-bank/creative/<slug>-*.md` - Design decisions (Level 3-4; ride the feature branch)
-- Baseline docs (`standards.md`, `technology.md`, `product.md`, `c4/c4-glossary.md`, agent rules): `git show <metadata_branch>:memory-bank/...`
+- `git show feature/<slug>:.sparkle/tasks/<slug>.md` - Implementation plan, current phase, complexity level, execution state (in-flight truth = branch tip)
+- `git show feature/<slug>:.sparkle/creative/<slug>-*.md` - Design decisions (Level 3-4; ride the feature branch)
+- Baseline docs (`standards.md`, `technology.md`, `product.md`, `c4/c4-glossary.md`, agent rules): `git show <metadata_branch>:.sparkle/...`
 
 **Updates** (edited in the active feature-branch checkout/worktree — the permitted exception — and committed to the feature branch at Step 11):
-- `memory-bank/tasks/<slug>.md` - Execution State section (step tracking, sub-agent IDs, phase completion)
-- `memory-bank/technology.md`, `memory-bank/architecture.md` - if technology/architecture changed (Step 9)
+- `.sparkle/tasks/<slug>.md` - Execution State section (step tracking, sub-agent IDs, phase completion)
+- `.sparkle/technology.md`, `.sparkle/architecture.md` - if technology/architecture changed (Step 9)
 
 There is no task registry file and no narrative progress log in v2 — the task file plus `git log` on the branch carry that information.
 
@@ -415,12 +415,12 @@ IF $ARGUMENTS is empty:
 
 ELSE:
     SET slug = first word of $ARGUMENTS
-    SET task_file = "memory-bank/tasks/<slug>.md"
+    SET task_file = ".sparkle/tasks/<slug>.md"
     LOCATE feature/<slug> (or task/<slug> for Level 1) in the discovery index
         IF no such branch: STOP with
         "No in-flight branch feature/<slug>. Run /sparkle:plan first (or /sparkle:task for Level 1)."
     VERIFY the task file exists on the branch tip:
-        git show feature/<slug>:memory-bank/tasks/<slug>.md
+        git show feature/<slug>:.sparkle/tasks/<slug>.md
     STOP if not.
 ```
 
@@ -439,11 +439,11 @@ sequence per `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` §Sync-Before-Resume:
    (the feature base ref — branch-routing.md § Base Ref by Bucket;
     collapsed, == origin/<metadata_branch>)
 2. If behind:
-     - If memory-bank/ has no conflicts: auto-rebase the feature branch,
+     - If .sparkle/ has no conflicts: auto-rebase the feature branch,
        log "Auto-rebased feature/<slug> onto origin/<pr_target>", continue
-     - If memory-bank/ has conflicts: HALT with rebase instructions
+     - If .sparkle/ has conflicts: HALT with rebase instructions
 3. Re-read task state from the feature branch tip (post-rebase):
-     git show feature/<slug>:memory-bank/tasks/<slug>.md
+     git show feature/<slug>:.sparkle/tasks/<slug>.md
 ```
 
 Auto-rebase is local to the feature branch — it never writes to a protected
@@ -455,7 +455,7 @@ branch.
 
 **FIRST ACTION**: Before starting any work, check if there's an interrupted build to resume.
 
-**Read**: the Execution State section of `memory-bank/tasks/<slug>.md` (from the post-rebase branch-tip content read in Step 0.02)
+**Read**: the Execution State section of `.sparkle/tasks/<slug>.md` (from the post-rebase branch-tip content read in Step 0.02)
 
 **Check the following:**
 1. **Build Status** in task file Execution State: Is it "RUNNING"?
@@ -508,15 +508,15 @@ ELSE IF tasks/<slug>.md Execution State shows "Build Status: IDLE" OR no build s
 
 **IMPORTANT**: Use the **Glob** and **Read** tools for all checks below. Do NOT use Bash commands (ls, find, test -d, etc.) for existence checks.
 
-1. Use **Glob** with pattern `memory-bank/agent-rules/*.md` to check if any rule files exist.
+1. Use **Glob** with pattern `.sparkle/agent-rules/*.md` to check if any rule files exist.
    - If no matches: No agent rules configured (optional). Skip to next step.
    - If matches found: Continue.
 
-2. Use **Glob** with pattern `memory-bank/agent-rules-index.md` to check if the index exists.
+2. Use **Glob** with pattern `.sparkle/agent-rules-index.md` to check if the index exists.
    - If no match: Agent rules found but not indexed. Run `/sparkle:rules-index` workflow inline, then continue.
    - If match found: Agent rules index exists. Continue.
 
-3. Check if reindex is needed by comparing file modification times. Use **Glob** to list `memory-bank/agent-rules/*.md` (sorted by modification time) and compare the most recent rule file's modification time against `memory-bank/agent-rules-index.md`.
+3. Check if reindex is needed by comparing file modification times. Use **Glob** to list `.sparkle/agent-rules/*.md` (sorted by modification time) and compare the most recent rule file's modification time against `.sparkle/agent-rules-index.md`.
    - If any rule file is newer than the index: Run `/sparkle:rules-index` workflow inline.
    - Otherwise: Agent rules index is current.
 
@@ -649,7 +649,7 @@ Also execute any **Reference Integrity Checks** that apply when reading the task
 
 ### Step 1: Read Task Context and Identify Current Phase
 
-From the `memory-bank/tasks/<slug>.md` content (branch tip, Step 0.02), identify:
+From the `.sparkle/tasks/<slug>.md` content (branch tip, Step 0.02), identify:
 1. **Check if there's an "Implementation Roadmap" section** with multiple phases (e.g., Phase 1, Phase 2, etc.)
 2. If multi-phase: Find the FIRST unchecked `[ ]` phase in the Implementation Roadmap
 3. If single-phase: Work on the single implementation described in the task
@@ -706,7 +706,7 @@ This step runs implicitly before the first sub-agent dispatch in each build phas
 **Procedure**:
 
 Read the glossary from the metadata branch:
-`git show <metadata_branch>:memory-bank/c4/c4-glossary.md`
+`git show <metadata_branch>:.sparkle/c4/c4-glossary.md`
 
 If the file does NOT exist on `<metadata_branch>` (git show errors):
 - Log: "ℹ Glossary not built. Proceeding without Naming Conventions context."
@@ -715,7 +715,7 @@ If the file does NOT exist on `<metadata_branch>` (git show errors):
 Otherwise:
 
 1. Use the glossary content read above.
-2. **Scope resolution**: read the task file's Execution State for the primary component (or `git show <metadata_branch>:memory-bank/c4/c4-component.md` if the task scope hint names a component). Component-scoped when resolvable; else system-wide.
+2. **Scope resolution**: read the task file's Execution State for the primary component (or `git show <metadata_branch>:.sparkle/c4/c4-component.md` if the task scope hint names a component). Component-scoped when resolvable; else system-wide.
 3. **Build the Term Pack** capped at ~2KB:
    - In-scope component glossary (full) + system-wide top 30 canonicals + all bounded-context rows for in-scope components
    - Never drop bounded-context entries or `is_canonical_persona=true` roles
@@ -769,7 +769,7 @@ the same file (`${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md` Rule 2
 
 **Procedure**:
 
-1. Read once: `git show <metadata_branch>:memory-bank/standards.md` (batch this
+1. Read once: `git show <metadata_branch>:.sparkle/standards.md` (batch this
    read together with the Glossary Loader's `c4-glossary.md` read — one parallel
    turn, per batched-context-loading.md Rule 1). If the file does not exist, log
    `ℹ standards.md not found — agents will skip the SYSTEM PATTERNS block` and
@@ -785,7 +785,7 @@ the same file (`${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md` Rule 2
 
 ```
 SYSTEM PATTERNS — authoritative; overrides generic agent defaults. Do NOT re-read
-memory-bank/standards.md (this is its current content):
+.sparkle/standards.md (this is its current content):
 
 GUIDING PRINCIPLES:
   - <principle> …
@@ -814,7 +814,7 @@ Load ONLY the context file for the current step. Do not load all steps at once.
 | Step 7 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step7-integration-verification.md` | Integration verification |
 | Step 8 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step8-code-review.md` | Code review |
 | Step 9 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step9-documentation.md` | Documentation |
-| Step 10 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step10-memory-bank.md` | Update Memory |
+| Step 10 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step10-memory.md` | Update Memory |
 | Step 11 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step11-git-completion.md` | Git commit and completion |
 
 **IMPORTANT**: Read ONLY the file for the step you are currently executing. After completing a step, read the next step's file.
@@ -1000,7 +1000,7 @@ Memory:
 - [x] technology.md updated (if technology changes)
 - [x] architecture.md updated (if architecture changes)
 - [x] product.md updated with security debt (if any deferred)
-- [x] All memory-bank updates committed on feature/<slug>
+- [x] All memory updates committed on feature/<slug>
 
 Status: PHASE_COMPLETE
 Next: Review commit → /sparkle:build for next phase
@@ -1042,7 +1042,7 @@ Git Operations:
 Memory:
 - [x] tasks/<slug>.md: All phases marked complete, Status=BUILD_COMPLETE
 - [x] product.md: Security debt documented (if any)
-- [x] All memory-bank updates committed on feature/<slug>
+- [x] All memory updates committed on feature/<slug>
 
 Status: BUILD_COMPLETE
 Next: /sparkle:reflect to create task reflection, then /sparkle:archive

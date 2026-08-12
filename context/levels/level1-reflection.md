@@ -12,7 +12,7 @@ Quick review with minimal documentation.
    - Was the fix verified?
 
 2. **Document Solution**
-   - Update `memory-bank/tasks/<slug>.md` (in the active task-branch checkout; commit to that branch) with:
+   - Update `.sparkle/tasks/<slug>.md` (in the active task-branch checkout; commit to that branch) with:
      - Issue description
      - Solution description
      - Files changed
@@ -31,7 +31,7 @@ Quick review with minimal documentation.
 
 ## Task Entry Update
 
-Update this section in `memory-bank/tasks/<slug>.md`:
+Update this section in `.sparkle/tasks/<slug>.md`:
 
 ```markdown
 ## Completed Bug Fixes

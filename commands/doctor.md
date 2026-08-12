@@ -38,21 +38,21 @@ Run every check; never stop at the first failure. Collect results, then render t
 
 ### C1: sparkle-config validity
 
-- Use Glob to check `memory-bank/sparkle-config.md` exists. Missing → RED, fix: `Run /sparkle:init to create sparkle-config.md`.
+- Use Glob to check `.sparkle/sparkle-config.md` exists. Missing → RED, fix: `Run /sparkle:init to create sparkle-config.md`.
 - Use Grep for `\*\*Sparkle Version\*\*`. Missing → RED, fix: `Run /sparkle:init to stamp the memory version`.
 - Validate the git keys (`metadata_branch`, `protected_branches`, `pr_target`, `worktree_root`) — each is required:
   - `metadata_branch` names an existing branch (`git show-ref --verify refs/heads/<branch>` or `refs/remotes/origin/<branch>`) → else RED, fix: `metadata_branch '<value>' does not exist`.
   - `pr_target` is listed in `protected_branches` or equals `metadata_branch` → else YELLOW, fix: `pr_target should normally equal metadata_branch`.
   - `worktree_root` is present and a writable-looking path (no validation beyond non-empty) → else RED, fix: `worktree_root is required — run /sparkle:init to set it`.
 
-### C2: .gitignore covers memory-bank/.local/
+### C2: .gitignore covers .sparkle/.local/
 
-- Use Glob to check whether `memory-bank/.local/` exists. Absent → ℹ INFO skip.
+- Use Glob to check whether `.sparkle/.local/` exists. Absent → ℹ INFO skip.
 - If present:
   ```bash
-  grep -E '(^|/)memory-bank/\.local' .gitignore
+  grep -E '(^|/)\.sparkle/\.local' .gitignore
   ```
-  No match → YELLOW, fix: `Add 'memory-bank/.local/' to .gitignore`.
+  No match → YELLOW, fix: `Add '.sparkle/.local/' to .gitignore`.
 
 ### C3: CODEOWNERS for multi-dev projects
 
@@ -60,12 +60,12 @@ Run every check; never stop at the first failure. Collect results, then render t
   ```bash
   git shortlog -sn --all | wc -l
   ```
-- If >1 contributor AND `.github/CODEOWNERS` does not exist (Glob) → YELLOW, fix: `Create .github/CODEOWNERS routing memory-bank/ paths to a review group (offered by /sparkle:init)`.
+- If >1 contributor AND `.github/CODEOWNERS` does not exist (Glob) → YELLOW, fix: `Create .github/CODEOWNERS routing .sparkle/ paths to a review group (offered by /sparkle:init)`.
 - Single contributor or CODEOWNERS present → GREEN.
 
 ### C4: PR CLI installed and authenticated
 
-- Only when `memory-bank/sparkle-config.md` declares `pr_target` (Grep). Absent → ℹ INFO skip.
+- Only when `.sparkle/sparkle-config.md` declares `pr_target` (Grep). Absent → ℹ INFO skip.
 - Detect provider per `${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` (remote URL mapping), then check the matching CLI as a separate Bash call:
   ```bash
   gh auth status
@@ -98,24 +98,24 @@ Run every check; never stop at the first failure. Collect results, then render t
   ```
 - Any miss → YELLOW, fix: `git fetch origin <metadata_branch> — local metadata branch is stale`.
 
-### C7: No uncommitted memory-bank edits anywhere
+### C7: No uncommitted memory edits anywhere
 
 - For the current checkout AND every worktree from `git worktree list --porcelain`:
   ```bash
-  git -C <worktree-path> status --porcelain -- memory-bank/
+  git -C <worktree-path> status --porcelain -- .sparkle/
   ```
-- Any non-empty output → RED, fix: `Commit or stash memory-bank edits in <path> before running sparkle commands` (v2 invariant 7 — sparkle refuses to operate over uncommitted memory-bank state).
+- Any non-empty output → RED, fix: `Commit or stash memory edits in <path> before running sparkle commands` (v2 invariant 7 — sparkle refuses to operate over uncommitted memory state).
 - All clean → GREEN.
 
-### C8: memory-bank structure / naming drift
+### C8: memory structure / naming drift
 
-Detects files that have drifted from the canonical layout (`${CLAUDE_PLUGIN_ROOT}/context/memory-bank-manifest.md`) — case/name collisions like `product.md` vs `Product.md`, mis-cased or misplaced files, and missing required files. **Report-only** (like every other check); the fix is `/sparkle:doctor --normalize`.
+Detects files that have drifted from the canonical layout (`${CLAUDE_PLUGIN_ROOT}/context/memory-manifest.md`) — case/name collisions like `product.md` vs `Product.md`, mis-cased or misplaced files, and missing required files. **Report-only** (like every other check); the fix is `/sparkle:doctor --normalize`.
 
-- Enumerate tracked memory-bank paths with **git, not a working-tree glob** (git is case-sensitive; a case-insensitive filesystem can hide one side of a collision):
+- Enumerate tracked memory paths with **git, not a working-tree glob** (git is case-sensitive; a case-insensitive filesystem can hide one side of a collision):
   ```bash
-  git ls-files -- memory-bank/
+  git ls-files -- .sparkle/
   ```
-  Also list working-tree entries (`git status --porcelain -- memory-bank/` + a plain listing) so untracked drift is caught too.
+  Also list working-tree entries (`git status --porcelain -- .sparkle/` + a plain listing) so untracked drift is caught too.
 - Classify every basename against the manifest using its **Drift Classification Rule** (case-fold based, general — never hard-code individual filenames). Severities:
   - **COLLISION** (two paths case-fold to the same canonical name, both content-bearing) → **RED**, fix: `/sparkle:doctor --normalize` (keeps canonical, archives the variant for manual merge).
   - **VARIANT** (single mis-cased file, e.g. `Product.md` → `product.md`) or **MISPLACED** → **YELLOW**, fix: `/sparkle:doctor --normalize`.
@@ -148,12 +148,12 @@ skip (`not in dedicated-lane mode`).
   `Run /sparkle:doctor --normalize to create the sparkle-metadata branch`.
 - `metadata_branch` is **not** listed in `protected_branches` → else RED, fix:
   `sparkle-metadata must be unprotected — remove it from protected_branches`.
-- **Memory-bank-only invariant** holds — the branch differs from `pr_target` only under
-  `memory-bank/`:
+- **Memory-only invariant** holds — the branch differs from `pr_target` only under
+  `.sparkle/`:
   ```bash
-  git diff --name-only origin/<pr_target>...sparkle-metadata | grep -v '^memory-bank/' | head
+  git diff --name-only origin/<pr_target>...sparkle-metadata | grep -v '^\.sparkle/' | head
   ```
-  Any output (paths outside `memory-bank/`) → RED, fix:
+  Any output (paths outside `.sparkle/`) → RED, fix:
   `Out-of-scope files on sparkle-metadata — the Guard job reverts these; investigate <path>`.
 - All hold → GREEN.
 
@@ -184,12 +184,12 @@ Applies only in dedicated-lane mode (same gate as C10) → else ℹ INFO skip.
 SPARKLE DOCTOR
 
   C1 sparkle-config validity .......... GREEN
-  C2 .gitignore covers .local/ ....... ℹ INFO  (memory-bank/.local/ not present)
-  C3 CODEOWNERS ...................... YELLOW  Create .github/CODEOWNERS routing memory-bank/ paths
+  C2 .gitignore covers .local/ ....... ℹ INFO  (.sparkle/.local/ not present)
+  C3 CODEOWNERS ...................... YELLOW  Create .github/CODEOWNERS routing .sparkle/ paths
   C4 PR CLI authenticated ............ ℹ INFO  (no pr_target configured)
   C5 orphan branches/worktrees ....... GREEN
   C6 metadata branch current ......... ℹ INFO  (no PR CLI)
-  C7 no uncommitted memory-bank edits  GREEN
+  C7 no uncommitted memory edits  GREEN
   C8 structure/naming drift .......... RED     product.md + Product.md collide — run /sparkle:doctor --normalize
   C9 sparkle PR labels defined ........ YELLOW  3 of 5 sparkle:* labels missing — run /sparkle:doctor --normalize
   C10 dedicated-lane integrity ....... ℹ INFO  (not in dedicated-lane mode)
@@ -207,7 +207,7 @@ Every YELLOW/RED line carries its one-line fix. End with the summary line `DOCTO
 Reconciles drift back to the canonical state: **C8** structure/naming drift, the **C9** label set, (multi-contributor) the **C3** CODEOWNERS starter, and (dedicated-lane mode) **C10/C11** the `sparkle-metadata` branch + sync automation. Unlike the read-only report, this **writes** — file writes route through a PR exactly like every other mutating command (never a direct commit to a protected branch); label provisioning is a repo-API operation (`gh label create`) and happens directly.
 
 **Pre-conditions** (halt if unmet):
-- Run discovery + the clean-tree gate first (invariant 7). Uncommitted memory-bank edits → HALT.
+- Run discovery + the clean-tree gate first (invariant 7). Uncommitted memory edits → HALT.
 
 **Sequence:**
 
@@ -215,7 +215,7 @@ Reconciles drift back to the canonical state: **C8** structure/naming drift, the
 2. **Preview** every planned change and require confirmation before writing (treat as a dry-run when `--dry-run` is passed — print and stop):
    - **VARIANT / MISPLACED** → `git mv <actual> <canonical>` (rename to canonical casing / correct directory). On a case-insensitive filesystem, rename via a temp name (`git mv Product.md _tmp && git mv _tmp product.md`) so the case-only change takes.
    - **COLLISION, only one side content-bearing** → keep the content-bearing file under the canonical name; delete the empty one.
-   - **COLLISION, both content-bearing** → keep the canonical-cased file; move the variant to `memory-bank/.archive-drift/<name>.<n>` (committed, not deleted) and flag it **RED** in the summary as needing a manual merge. Never auto-merge prose.
+   - **COLLISION, both content-bearing** → keep the canonical-cased file; move the variant to `.sparkle/.archive-drift/<name>.<n>` (committed, not deleted) and flag it **RED** in the summary as needing a manual merge. Never auto-merge prose.
    - **MISSING** → report only (normalize never fabricates content); point to `/sparkle:init`.
    - **STRAY** → never touched; reported with its C8 guidance.
 3. **Provision the C9 label set** (idempotent; runs directly, not via the admin PR — labels are repo-side, not files). Skip silently if no PR CLI. Using the `ensure_label` helper from `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § Label provisioning, ensure all five `sparkle:*` labels exist:
@@ -227,8 +227,13 @@ Reconciles drift back to the canonical state: **C8** structure/naming drift, the
    ensure_label "sparkle:init"                   c5def5 "Sparkle: state initialization"
    ensure_label "sparkle:migration"              d93f0b "Sparkle: structural migration"
    ```
-4. **CODEOWNERS backfill (C3)** — only when there is >1 contributor (`git shortlog -sn --all | wc -l`) AND `.github/CODEOWNERS` is absent. Offer to write the starter entry from `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § CODEOWNERS Routing (confirm the review group; treat `--dry-run`/non-interactive as "show, don't write"). This is a tracked file, so it rides the same admin PR as the C8 changes.
-5. Route the **file** writes (C8 renames/moves, CODEOWNERS) per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`: make the changes on `chore/sparkle-admin`, commit with a conventional message (`chore(memory-bank): normalize structure drift`), push, and open/extend the rolling admin PR. If the PR CLI is missing/unauthed: halt, leave the branch pushed, print the URL (no direct commit). (Label provisioning in step 3 already happened directly and needs no PR.)
+4. **CODEOWNERS backfill (C3)** — only when there is >1 contributor (`git shortlog -sn --all | wc -l`) AND `.github/CODEOWNERS` is absent. Offer to write the same starter entry `/sparkle:init` Step 4.8 offers (confirm the review group; treat `--dry-run`/non-interactive as "show, don't write"):
+   ```
+   # Memory — review all memory changes
+   .sparkle/ <handle>
+   ```
+   This is a tracked file, so it rides the same admin PR as the C8 changes.
+5. Route the **file** writes (C8 renames/moves, CODEOWNERS) per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`: make the changes on `chore/sparkle-admin`, commit with a conventional message (`chore(memory): normalize structure drift`), push, and open/extend the rolling admin PR. If the PR CLI is missing/unauthed: halt, leave the branch pushed, print the URL (no direct commit). (Label provisioning in step 3 already happened directly and needs no PR.)
 6. Print a summary: per-file action taken, labels provisioned, CODEOWNERS status, plus any RED manual-merge items the user must resolve.
 7. **Dedicated-lane reconciliation** (only in dedicated-lane mode): create `sparkle-metadata` off
    `pr_target` if missing; scaffold the sync automation for the detected host and best-effort

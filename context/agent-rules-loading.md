@@ -4,14 +4,14 @@ This document defines how subagents load and apply user-supplied rules from Memo
 
 ## Overview
 
-Users can supply project-specific instructions in `memory-bank/agent-rules/`. These rules are indexed in `memory-bank/agent-rules-index.md` and loaded contextually based on file patterns, paths, or topics.
+Users can supply project-specific instructions in `.sparkle/agent-rules/`. These rules are indexed in `.sparkle/agent-rules-index.md` and loaded contextually based on file patterns, paths, or topics.
 
 ## Loading Workflow (REQUIRED FOR ALL SUBAGENTS)
 
 ### Step 1: Check for Index
 
 ```
-IF memory-bank/agent-rules-index.md exists:
+IF .sparkle/agent-rules-index.md exists:
     → Read the index file
     → Continue to Step 2
 ELSE:
@@ -48,7 +48,7 @@ FOR your task description:
 ```
 1. Collect all matching rules
 2. Sort by priority (critical > high > medium > low)
-3. Read each rule file from memory-bank/agent-rules/
+3. Read each rule file from .sparkle/agent-rules/
 4. Note any conflicts from the index's Conflict Resolutions section
 ```
 
@@ -112,7 +112,7 @@ Add this to subagent prompts:
 ```markdown
 ## Agent Rules (Load Before Working)
 
-1. **Check**: Does `memory-bank/agent-rules-index.md` exist?
+1. **Check**: Does `.sparkle/agent-rules-index.md` exist?
    - If NO: Skip agent rules, proceed with task
    - If YES: Continue
 

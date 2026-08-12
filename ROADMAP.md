@@ -1034,46 +1034,6 @@ on Phase 21** — do not wire self-reported evidence to a validator.
 
 ---
 
-## Phase 36 — Retire `memory-bank/` as a name, not just as prose
-
-Added 2026-08-12 (Marc), sequenced after the prose rebrand landed (this same date):
-`docs/rebrand-memory-bank-to-sparkle-state` replaced "Memory Bank" with "Sparkle
-State" everywhere it was human-readable text. It deliberately left every literal
-path and identifier untouched — this phase is that remainder, and it is
-breaking on the scale of Phase 1's file rename (arguably larger, since
-`memory-bank/` is the one path name every command, template, and consumer
-project references).
-
-- [ ] **The directory itself**: `memory-bank/` → a new canonical path (name TBD —
-      pick one consistent with "Memory," e.g. `sparkle-state/` or
-      `.sparkle/`). Every command, agent, and template that hardcodes
-      `memory-bank/...` needs the same sweep Phase 1 already did once for the
-      files inside it — this is that sweep one level up, for the directory name
-      itself.
-- [ ] **The hyphenated adjectival form, deliberately left alone this pass**:
-      "memory-bank reads," "memory-bank file," "memory-bank conflict," and
-      similar — roughly 150+ occurrences across dozens of files the prose sweep
-      never touched, because these describe the directory (a memory-bank *read*
-      is a read *of* `memory-bank/`), not the branded concept. Convert these in
-      the same commit as the directory rename, not before — a name for the
-      concept ("Memory") and a name for the path it lives at
-      (`sparkle-state/`, or whatever Phase 36 picks) are two different strings,
-      and this population is grammatically tied to the path, not the concept.
-- [ ] **Code-level identifiers, not just the path.** `templates/sparkle-probe.sh`
-      emits `memory_bank_exists:` and `porcelain_memory_bank:` — real output keys
-      that `commands/init.md` and others parse by exact string. These are
-      functional, not prose; renaming them requires updating the probe and every
-      reader in lockstep, and needs its own test coverage, not a doc sweep.
-- [ ] **Sparkle's own internal filenames**: `context/memory-bank-manifest.md`,
-      `context/init/memory-bank-refresh.md`, `context/build-steps/step10-memory-bank.md`
-      still carry the old name in the plugin's own repo (not a consumer-project
-      concern, but still worth closing out in the same pass).
-- [ ] **A migration path for existing installs**, the same shape as Phase 1's
-      `/sparkle:doctor --normalize` — an existing project's `memory-bank/` has to
-      keep resolving, or move, without silent data loss.
-- [ ] **Decide the actual replacement path name** before scoping the rest — the
-      items above assume one but don't pick it.
-
 ---
 
 ## Blocked — real work, no order number until a prerequisite is settled

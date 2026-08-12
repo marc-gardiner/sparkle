@@ -12,7 +12,7 @@ Sparkle's parallelization workflow is structurally broken: shared mutable state 
 
 ## Goals
 
-- Eliminate merge conflicts on memory-bank state during parallel feature development
+- Eliminate merge conflicts on memory state during parallel feature development
 - Enforce protected-branch hygiene (no direct commits to main/dev)
 - Support multi-stage promotion (feature → dev → main) as a first-class case
 - Compress administrative PR overhead so reviewers aren't drowned
@@ -35,8 +35,8 @@ Sparkle's parallelization workflow is structurally broken: shared mutable state 
 3. **`metadata_branch` is the single source of truth for baseline/completed state.**
 4. **`feature/*` and `chore/*` branch tips are the source of truth for in-flight state.**
 5. **No commits to protected branches.** Everything goes via PR to `pr_target`.
-6. **No reading memory-bank files from local working trees.** All reads use `git show <branch>:...`.
-7. **No uncommitted memory-bank edits permitted at command start.** Sparkle refuses to operate.
+6. **No reading memory files from local working trees.** All reads use `git show <branch>:...`.
+7. **No uncommitted memory edits permitted at command start.** Sparkle refuses to operate.
 8. **Always fetch + discovery at every command boundary** for mutating commands; read-only commands background-fetch.
 9. **Single rolling `chore/sparkle-admin` PR** absorbs all admin operations between merges.
 
@@ -48,17 +48,17 @@ Notably absent: there is no "append-only event log" invariant. We deliberately d
 
 | Today (v1.x) | After (v2.0) |
 |---|---|
-| `memory-bank/tasks.md` (mutable registry) | **removed** — registry is `git ls-tree metadata_branch memory-bank/tasks/` |
-| `memory-bank/tasks/TASK-001.md` | `memory-bank/tasks/<slug>.md` |
-| `memory-bank/roadmap.md` (one big file) | **removed** |
-| *(new)* | `memory-bank/roadmap/<feat-slug>.md` (frontmatter: `version`, `linked_tasks`, `status`) |
-| *(new)* | `memory-bank/roadmap/versions/<version-slug>.md` (lists feature slugs) |
-| `memory-bank/progress.md` | **removed** — `git log` on `metadata_branch` is the timeline |
-| `memory-bank/learning-log.md` | **removed** — `git log -- memory-bank/agent-rules/_learned/` is the timeline |
-| `memory-bank/learning-metrics.md` | **removed** — frontmatter on `_learned/*.md` carries the effectiveness signal |
-| `memory-bank/agent-rules/_learned/*.md` | unchanged location; only mutated by `/sparkle-archive`. Frontmatter enriched (see below) |
-| `memory-bank/creative/`, `reflection/`, `archive/` | unchanged structure; filename pattern updates (`TASK-XXX-*.md` → `<slug>-*.md`) |
-| *(new)* | `memory-bank/.local/` — gitignored; advisory cache only |
+| `.sparkle/tasks.md` (mutable registry) | **removed** — registry is `git ls-tree metadata_branch .sparkle/tasks/` |
+| `.sparkle/tasks/TASK-001.md` | `.sparkle/tasks/<slug>.md` |
+| `.sparkle/roadmap.md` (one big file) | **removed** |
+| *(new)* | `.sparkle/roadmap/<feat-slug>.md` (frontmatter: `version`, `linked_tasks`, `status`) |
+| *(new)* | `.sparkle/roadmap/versions/<version-slug>.md` (lists feature slugs) |
+| `.sparkle/progress.md` | **removed** — `git log` on `metadata_branch` is the timeline |
+| `.sparkle/learning-log.md` | **removed** — `git log -- .sparkle/agent-rules/_learned/` is the timeline |
+| `.sparkle/learning-metrics.md` | **removed** — frontmatter on `_learned/*.md` carries the effectiveness signal |
+| `.sparkle/agent-rules/_learned/*.md` | unchanged location; only mutated by `/sparkle-archive`. Frontmatter enriched (see below) |
+| `.sparkle/creative/`, `reflection/`, `archive/` | unchanged structure; filename pattern updates (`TASK-XXX-*.md` → `<slug>-*.md`) |
+| *(new)* | `.sparkle/.local/` — gitignored; advisory cache only |
 
 ### Enriched frontmatter on `_learned/*.md`
 
@@ -147,9 +147,9 @@ Runs once at the start of every `/sparkle-*` invocation. Result is held in memor
 3. git ls-remote origin "feature/*" "chore/*" "task/*"       # remote in-flight
 4. git worktree list --porcelain                             # local worktree map
 5. For each in-flight branch:
-     git show <branch>:memory-bank/tasks/<slug>.md           (or roadmap path)
+     git show <branch>:.sparkle/tasks/<slug>.md           (or roadmap path)
 6. Build in-memory index: { slug → (branch, worktree?, phase, last-commit, owner) }
-7. Refresh memory-bank/.local/feature-index.json (advisory cache)
+7. Refresh .sparkle/.local/feature-index.json (advisory cache)
 ```
 
 ### 5.2 Truth source per question
@@ -158,10 +158,10 @@ Runs once at the start of every `/sparkle-*` invocation. Result is held in memor
 |---|---|
 | Which tasks/features are in-flight? | `feature/*`, `chore/*`, `task/*` branches (local + remote) |
 | Where is feature `<slug>` checked out? | `git worktree list` |
-| What phase is feature `<slug>` at? | `git show feature/<slug>:memory-bank/tasks/<slug>.md` |
-| What tasks are complete? | `metadata_branch:memory-bank/tasks/*` (status COMPLETE) |
-| Roadmap | `metadata_branch:memory-bank/roadmap/*` |
-| Learned rules | `metadata_branch:memory-bank/agent-rules/_learned/*` |
+| What phase is feature `<slug>` at? | `git show feature/<slug>:.sparkle/tasks/<slug>.md` |
+| What tasks are complete? | `metadata_branch:.sparkle/tasks/*` (status COMPLETE) |
+| Roadmap | `metadata_branch:.sparkle/roadmap/*` |
+| Learned rules | `metadata_branch:.sparkle/agent-rules/_learned/*` |
 
 ### 5.3 Fetch policy
 
@@ -176,8 +176,8 @@ For commands that resume work on an existing feature branch (`build`, `creative`
 ```
 1. Compare HEAD of current feature branch to origin/metadata_branch
 2. If behind:
-     - If memory-bank/ has no conflicts: auto-rebase, log it, continue
-     - If memory-bank/ has conflicts: HALT with rebase instructions
+     - If .sparkle/ has no conflicts: auto-rebase, log it, continue
+     - If .sparkle/ has conflicts: HALT with rebase instructions
 3. Re-read task state from feature branch tip (post-rebase)
 ```
 
@@ -265,11 +265,11 @@ Every sparkle-opened PR gets:
 - **Title prefix by category**: `[sparkle:feature]`, `[sparkle:chore-admin]`, `[sparkle:learning]`, `[sparkle:init]`, `[sparkle:upgrade]`, `[sparkle:migration]`
 - **Auto-generated body**: change summary, scope (paths touched), risk class (additive vs mutating), related slugs, CI status placeholder
 - **Labels**: `sparkle:feature`, `sparkle:chore-admin`, `sparkle:learning-consolidation`, etc.
-- **CODEOWNERS routing** if `.github/CODEOWNERS` declares owners for `memory-bank/` paths
+- **CODEOWNERS routing** if `.github/CODEOWNERS` declares owners for `.sparkle/` paths
 
 Mutating changes (feature moves, learning consolidation deletes) are tagged in the PR body with a `REVIEW: mutating change` callout. Additive changes (new feature, new task) don't get the callout.
 
-`/sparkle-init` offers to write a starter `CODEOWNERS` routing memory-bank PRs to a configurable group.
+`/sparkle-init` offers to write a starter `CODEOWNERS` routing memory PRs to a configurable group.
 
 ---
 
@@ -288,12 +288,12 @@ Mutating changes (feature moves, learning consolidation deletes) are tagged in t
 A single command, runs:
 
 - Validate `sparkle-config.md` (required keys, sane values)
-- Verify `.gitignore` covers `memory-bank/.local/`
+- Verify `.gitignore` covers `.sparkle/.local/`
 - Verify `CODEOWNERS` exists if multi-dev signals (>1 contributor in git log)
 - Verify `gh`/`glab`/`bb` CLI is authed if `pr_target` is set
 - Verify no orphan branches/worktrees
 - Verify `metadata_branch` reflects merged state of all closed sparkle PRs
-- Verify no uncommitted memory-bank edits anywhere
+- Verify no uncommitted memory edits anywhere
 
 Outputs green/yellow/red with one-line fix per issue.
 
@@ -314,7 +314,7 @@ The existing framework needs three additions to handle this and any future struc
 **Addition 1: Pre-flight git state check.**
 Before the first migration step, run a check (equivalent to `/sparkle-doctor`):
 - List in-flight feature branches; count > 0 → prompt drain/include/abort
-- Detect uncommitted memory-bank edits anywhere → halt
+- Detect uncommitted memory edits anywhere → halt
 
 **Addition 2: Dry-run mode.**
 Migration accepts `--dry-run`. Prints planned actions (sample renames, document splits) without writing. User reviews, then re-runs without the flag.
@@ -362,29 +362,29 @@ the full design.
 0. Run /sparkle-doctor or equivalent to detect in-flight features.
    - 0 in-flight: proceed
    - >0 in-flight: prompt for drain / include / abort
-   - Uncommitted memory-bank edits anywhere: halt
+   - Uncommitted memory edits anywhere: halt
 
 **Steps:**
 
 1. Create chore/sparkle-v2-migration branch off metadata_branch.
 
-2. For each memory-bank/tasks/TASK-*.md:
+2. For each .sparkle/tasks/TASK-*.md:
    - Generate slug from **Title** (kebab-case, ≤60 chars)
    - On collision: prompt for override or abort
-   - Rename file → memory-bank/tasks/<slug>.md
+   - Rename file → .sparkle/tasks/<slug>.md
    - Add legacy_id: TASK-XXX to frontmatter
    - Rewrite cross-references in body from TASK-XXX to <slug>
 
-3. Parse memory-bank/roadmap.md:
-   - Extract each feature → write memory-bank/roadmap/<feat-slug>.md
-   - Extract version sections → write memory-bank/roadmap/versions/<version>.md
+3. Parse .sparkle/roadmap.md:
+   - Extract each feature → write .sparkle/roadmap/<feat-slug>.md
+   - Extract version sections → write .sparkle/roadmap/versions/<version>.md
    - Add legacy_id: FEAT-XXX to frontmatter
    - Delete roadmap.md
 
 4. Delete narrative log files (replaced by git history + rule frontmatter):
-   - rm memory-bank/progress.md
-   - rm memory-bank/learning-log.md
-   - rm memory-bank/learning-metrics.md
+   - rm .sparkle/progress.md
+   - rm .sparkle/learning-log.md
+   - rm .sparkle/learning-metrics.md
 
 5. Enrich agent-rules/_learned/*.md frontmatter where missing:
    - derived_from: []                  (best-effort backfill from old learning-log if parseable; else empty)
@@ -392,14 +392,14 @@ the full design.
    - last_validated: <today>            (today's date if missing)
    - superseded_by: <unset>             (only set during future archive consolidations)
 
-6. Update memory-bank/sparkle-config.md:
+6. Update .sparkle/sparkle-config.md:
    - Add metadata_branch: <main|dev — prompt user>
    - Add protected_branches: [<list — prompt user>]
    - Add pr_target: <metadata_branch>
    - Add worktree_root: ~/sparkle-wt/<repo-slug>/
    - Stamp **Sparkle Version**: 2.0.0
 
-7. Add memory-bank/.local/ to .gitignore.
+7. Add .sparkle/.local/ to .gitignore.
 
 8. Rename per-task files in creative/, reflection/, archive/:
    - TASK-XXX-*.md → <slug>-*.md
@@ -437,7 +437,7 @@ Migration 1.8.0 → 2.0.0: COMPLETE
 
 2. **Active worktrees.** A worktree at `~/wt/feature-foo/` was checked out at a pre-migration commit. After migration merges, the worktree's checkout is on a branch with the old file structure. Next sync rebase will rewrite many files. Document: post-migration, every active feature branch needs an explicit rebase (or deletion + recreation).
 
-3. **CI/scripts referencing memory-bank paths.** Uncommon but real. `grep -r "memory-bank/tasks.md"` in the repo before migrating; flag any matches.
+3. **CI/scripts referencing memory paths.** Uncommon but real. `grep -r "\.sparkle/tasks.md"` in the repo before migrating; flag any matches.
 
 4. **The migration PR is enormous.** Hundreds of file renames, content rewrites. Reviewing it commit-by-commit is unrealistic. Mitigations:
    - Migration runs in `--dry-run` mode first, prints summary diff (counts, samples, no actual changes). User reads and confirms.
@@ -448,7 +448,7 @@ Migration 1.8.0 → 2.0.0: COMPLETE
 
 6. **Idempotency.** If migration is interrupted (network failure mid-push, reviewer rejects, partial run), `/sparkle migrate-v2` must be re-runnable. It checks current state file-by-file: already-migrated entries are skipped.
 
-7. **Auto-detection in `/sparkle-upgrade`.** When a user runs `/sparkle-upgrade` from a v1.x project, it detects old structure (`memory-bank/tasks.md` exists). Refuses normal upgrade chain past 1.8.0 without explicit confirmation: "v2.0.0 requires structural migration. Continue?"
+7. **Auto-detection in `/sparkle-upgrade`.** When a user runs `/sparkle-upgrade` from a v1.x project, it detects old structure (`.sparkle/tasks.md` exists). Refuses normal upgrade chain past 1.8.0 without explicit confirmation: "v2.0.0 requires structural migration. Continue?"
 
 ---
 
@@ -458,9 +458,9 @@ Failure scenario: Phase 0a shipped via `feature/fix-roles → dev → main`. Wor
 
 User runs `/sparkle build fix-roles` post-merge:
 
-1. **Invariant 7** fires: "Uncommitted memory-bank changes in dev checkout: tasks/fix-roles.md. Resolve before proceeding." User stashes or commits via sparkle.
+1. **Invariant 7** fires: "Uncommitted memory changes in dev checkout: tasks/fix-roles.md. Resolve before proceeding." User stashes or commits via sparkle.
 2. **Invariant 8 + sync-before-resume** fire: "feature/fix-roles is 4 commits behind origin/dev. Auto-rebasing… done."
-3. **Invariant 6** fires: sparkle reads `tasks/fix-roles.md` from `git show feature/fix-roles:memory-bank/tasks/fix-roles.md` (post-rebase tip), correctly sees Phase 0a complete and Phase 1 next.
+3. **Invariant 6** fires: sparkle reads `tasks/fix-roles.md` from `git show feature/fix-roles:.sparkle/tasks/fix-roles.md` (post-rebase tip), correctly sees Phase 0a complete and Phase 1 next.
 4. Persistent context line tells user: `[myrepo · feature/fix-roles (Phase 1/3) · → dev → main · 2 in-flight by team]`. No silent stale-read possible.
 
 The class of bug becomes structurally impossible.
@@ -528,13 +528,13 @@ Goal: switch all commands to operate on v0.4 file structure with v0.4 invariants
 - Discovery as mandatory pre-step on mutating commands (Section 5.3)
 - Invariant 5 enforcement: no commits to protected branches; auto-branching mechanics (Section 4.2)
 - Invariant 6 enforcement: all reads via `git show <branch>:...` (Section 5.2)
-- Invariant 7 enforcement: refuse uncommitted memory-bank edits at command start
+- Invariant 7 enforcement: refuse uncommitted memory edits at command start
 - Sync-before-resume on `build`, `creative`, `reflect`, `archive` (Section 5.4)
 - Single rolling `chore/sparkle-admin` PR for admin operations (Section 4.3)
 - Per-archive learning consolidation rides on the active feature branch
 - `/sparkle-init` updated to ask for `metadata_branch`, set defaults, write CODEOWNERS
 
-**Success criteria:** all commands work on a freshly-migrated v2.0 project; parallel features run without merge conflicts on memory-bank files; protected-branch invariants hold under adversarial testing (concurrent admin operations, stale worktrees, mid-flight crashes).
+**Success criteria:** all commands work on a freshly-migrated v2.0 project; parallel features run without merge conflicts on memory files; protected-branch invariants hold under adversarial testing (concurrent admin operations, stale worktrees, mid-flight crashes).
 
 **Ships as:** v2.0.0
 
@@ -545,7 +545,7 @@ Goal: reduce cognitive load and speed up team adoption.
 - Single `/sparkle` entrypoint with state-based inference (Section 7.1)
 - Centralized worktree root + `bcd` shell helper (Section 10)
 - PR conventions: title prefixes, auto-generated bodies, labels (Section 9)
-- CODEOWNERS routing for memory-bank PRs
+- CODEOWNERS routing for memory PRs
 - Team-aware status display (Section 8)
 - `/sparkle cd <slug>` and `/sparkle cleanup` helpers
 

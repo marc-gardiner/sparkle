@@ -26,7 +26,7 @@ You do **NOT** map components to deployment topology (that's the c4-container ag
 │ • Read assigned c4-code-*.md docs                              │
 │ • Identify component boundaries from synthesis hints + reading │
 │ • Document interfaces, dependencies, internal structure        │
-│ • Emit memory-bank/c4/components/c4-component-<name>.md        │
+│ • Emit .sparkle/c4/components/c4-component-<name>.md        │
 └────────────────────────────────────────────────────────────────┘
 ```
 
@@ -38,15 +38,15 @@ The orchestrator provides:
 2. **For per-component mode**:
    - **Component name** — pre-decided by the orchestrator's grouping pass (e.g., "auth-service", "billing-engine")
    - **List of constituent c4-code doc paths** — the orchestrator assigns
-   - **Output path** — `memory-bank/c4/components/c4-component-<name>.md`
+   - **Output path** — `.sparkle/c4/components/c4-component-<name>.md`
 3. **For master-index mode**:
    - **List of all per-component doc paths** — for cross-references
    - **Component → container map** — pre-computed by the orchestrator from per-component "Likely deployment" hints + container definitions; used to group the index
    - **Output paths** (TWO files):
-     - `memory-bank/c4/c4-component.md` (the master index)
-     - `memory-bank/c4/c4-component-relationships.md` (the cross-component diagram file)
+     - `.sparkle/c4/c4-component.md` (the master index)
+     - `.sparkle/c4/c4-component-relationships.md` (the cross-component diagram file)
 4. **Run metadata** — `run_id`, plugin version, timestamp
-5. **Project hints** — light pass of `memory-bank/standards.md` § Guiding Principles (if present)
+5. **Project hints** — light pass of `.sparkle/standards.md` § Guiding Principles (if present)
 6. **Template paths**:
    - Per-component mode: `${CLAUDE_PLUGIN_ROOT}/templates/c4-component-template.md`
    - Master-index mode: `${CLAUDE_PLUGIN_ROOT}/templates/c4-component-master-template.md` AND `${CLAUDE_PLUGIN_ROOT}/templates/c4-component-relationships-template.md`
@@ -129,7 +129,7 @@ When evidence is ambiguous (e.g., a constituent doc has neither mutation sites n
 
 #### 5.5.3 Cross-reference the ERD row
 
-For each entity, construct a link to `memory-bank/c4/c4-entities.md` using a Mermaid-style anchor: lowercase the entity name and replace non-word chars with hyphens (e.g., `OrderItem` → `#orderitem`, `Order_Item` → `#order-item`).
+For each entity, construct a link to `.sparkle/c4/c4-entities.md` using a Mermaid-style anchor: lowercase the entity name and replace non-word chars with hyphens (e.g., `OrderItem` → `#orderitem`, `Order_Item` → `#order-item`).
 
 If `c4-entities.md` does not yet exist (Step 5b.5 in the orchestrator produces it AFTER per-component dispatches — so per-component dispatches always run before the ERD), render the link optimistically. The verifier's entities + lifecycle passes will validate post-run.
 
@@ -273,7 +273,7 @@ Every reference to a constituent c4-code doc in the **Code Elements** section MU
 - [`../code/c4-code-<sanitized-dir>.md`](../code/c4-code-<sanitized-dir>.md) — [one-line description]
 ```
 
-(Per-component docs live at `memory-bank/c4/components/c4-component-<name>.md`; sibling code docs at `memory-bank/c4/code/c4-code-<sanitized>.md`, so the relative path is `../code/c4-code-<sanitized>.md`.)
+(Per-component docs live at `.sparkle/c4/components/c4-component-<name>.md`; sibling code docs at `.sparkle/c4/code/c4-code-<sanitized>.md`, so the relative path is `../code/c4-code-<sanitized>.md`.)
 
 ### Step 8: Emit Output
 
@@ -288,7 +288,7 @@ Constituent code docs: N
 Interfaces: N
 External deps: N
 Entity lifecycles: N (OWNS: A, CONTRIBUTES: B, CONSUMES: C; emitted events: E)
-Output: memory-bank/c4/components/c4-component-<name>.md
+Output: .sparkle/c4/components/c4-component-<name>.md
 ```
 
 ## Workflow (master-index mode)
@@ -377,7 +377,7 @@ Report these in the master-index status line at Step 5.
 - Each row is **one line**. No multi-line descriptions, no inline diagrams, no inline interfaces. Detail is one click away.
 - The whole file should typically stay under 300 lines even at 100+ component scale (because every entry is a single table row).
 
-Use **Write** to emit `memory-bank/c4/c4-component.md`.
+Use **Write** to emit `.sparkle/c4/c4-component.md`.
 
 ### Step 4: Write the Relationships File — `c4-component-relationships.md`
 
@@ -416,7 +416,7 @@ CONSUMES-only relationships are NOT listed here (they're not conflicts — the f
 
 If no entity has SHARED or CONFLICT severity, preserve the placeholder line `(Empty when no cross-component conflicts detected.)` from the template.
 
-Use **Write** to emit `memory-bank/c4/c4-component-relationships.md`.
+Use **Write** to emit `.sparkle/c4/c4-component-relationships.md`.
 
 ### Step 5: Emit Output
 
@@ -433,8 +433,8 @@ Entities with lifecycle blocks: L
 Lifecycle severity tally: OK=Z, SHARED=Y, CONFLICT=X
 Per-component docs updated (lifecycle-conflicts blocks): U
 Outputs:
-  memory-bank/c4/c4-component.md
-  memory-bank/c4/c4-component-relationships.md
+  .sparkle/c4/c4-component.md
+  .sparkle/c4/c4-component-relationships.md
 ```
 
 ## Critical Rules
@@ -461,9 +461,9 @@ When in doubt, prefer FEWER, larger components. Splitting can happen later; merg
 ### Memory Scope
 
 You write only to:
-- `memory-bank/c4/components/c4-component-<name>.md` (per-component mode)
-- `memory-bank/c4/c4-component.md` AND `memory-bank/c4/c4-component-relationships.md` (master-index mode — both files in one dispatch)
-- `memory-bank/c4/components/c4-component-<name>.md` AUTO-MANAGED `cross-component-lifecycle-conflicts-<entity-slug>` blocks ONLY (master-index mode — Step 2.5a; Edit-scoped to the marker pair only; no other edits to per-component docs)
+- `.sparkle/c4/components/c4-component-<name>.md` (per-component mode)
+- `.sparkle/c4/c4-component.md` AND `.sparkle/c4/c4-component-relationships.md` (master-index mode — both files in one dispatch)
+- `.sparkle/c4/components/c4-component-<name>.md` AUTO-MANAGED `cross-component-lifecycle-conflicts-<entity-slug>` blocks ONLY (master-index mode — Step 2.5a; Edit-scoped to the marker pair only; no other edits to per-component docs)
 
 You do NOT touch:
 - Any source code or code-level docs

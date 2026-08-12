@@ -1,6 +1,6 @@
 ### Step 5.1: Determine Archive Strategy
 
-Read `archive_strategy`, `pr_target`, `protected_branches`, and `metadata_branch` from `git show <metadata_branch>:memory-bank/sparkle-config.md` (Git & Branching section).
+Read `archive_strategy`, `pr_target`, `protected_branches`, and `metadata_branch` from `git show <metadata_branch>:.sparkle/sparkle-config.md` (Git & Branching section).
 
 **Protected-branch override (invariant 5 — checked FIRST):**
 
@@ -33,7 +33,7 @@ How would you like to handle completed tasks?
 How would you like to proceed? [1/2]:
 ```
 
-- Record the user's choice as `archive_strategy: push-and-pr` (or `local-merge`) in `memory-bank/sparkle-config.md` **edited in the active feature-branch checkout**, so the setting rides this archive's PR (never commit it directly to a protected branch).
+- Record the user's choice as `archive_strategy: push-and-pr` (or `local-merge`) in `.sparkle/sparkle-config.md` **edited in the active feature-branch checkout**, so the setting rides this archive's PR (never commit it directly to a protected branch).
 
 - Use the chosen strategy. Continue to Step 5.2.
 
@@ -151,8 +151,8 @@ REVIEW: mutating change — learning consolidation modified/retired existing _le
 
 ## Documentation
 
-- Reflection: `memory-bank/reflection/<slug>-reflection.md`
-- Archive: `memory-bank/archive/<slug>-archive.md`
+- Reflection: `.sparkle/reflection/<slug>-reflection.md`
+- Archive: `.sparkle/archive/<slug>-archive.md`
 
 ## Technical Decisions
 
@@ -223,7 +223,7 @@ EOF
 )"
 ```
 
-CODEOWNERS routing happens automatically if `.github/CODEOWNERS` declares owners for `memory-bank/` paths.
+CODEOWNERS routing happens automatically if `.github/CODEOWNERS` declares owners for `.sparkle/` paths.
 
 #### 5A.5: Capture PR URL
 

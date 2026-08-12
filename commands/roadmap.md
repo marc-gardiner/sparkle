@@ -30,17 +30,17 @@ short form `[<repo> · <branch>]` and continue.
 Classify the subcommand from `$ARGUMENTS` first (if `$ARGUMENTS` is empty, skip discovery — Step 0.1 displays usage and stops):
 
 - **Mutating subcommands** (`feature create/update/move/link/unlink`, `version create/activate/release`): run the discovery sequence per `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` with a **synchronous fetch**. Hold the result in memory for the duration of this command and pass it to any sub-agent dispatched below.
-- **`view`** (read-only): display from cached refs and `memory-bank/.local/feature-index.json` immediately, fetch in the background, and refresh the display when the fetch completes (show a "syncing…" indicator in between) — per the Fetch Policy in discovery.md.
+- **`view`** (read-only): display from cached refs and `.sparkle/.local/feature-index.json` immediately, fetch in the background, and refresh the display when the fetch completes (show a "syncing…" indicator in between) — per the Fetch Policy in discovery.md.
 
 `--offline` on any subcommand skips the fetch with a `WARNING: cached refs only` banner.
 
-Discovery also establishes `metadata_branch` (from `memory-bank/sparkle-config.md`; this config bootstrap is the one permitted working-tree read). All other memory-bank reads in this command go through `git show` / `git ls-tree` per the Truth Source table in discovery.md.
+Discovery also establishes `metadata_branch` (from `.sparkle/sparkle-config.md`; this config bootstrap is the one permitted working-tree read). All other memory reads in this command go through `git show` / `git ls-tree` per the Truth Source table in discovery.md.
 
 ### Clean-Tree Gate (invariant 7 — mutating subcommands only)
 
-Immediately after discovery: if `git status --porcelain -- memory-bank/` is non-empty in the current checkout **or any worktree** (iterate `git worktree list --porcelain`):
+Immediately after discovery: if `git status --porcelain -- .sparkle/` is non-empty in the current checkout **or any worktree** (iterate `git worktree list --porcelain`):
 
-**HALT** — `Uncommitted memory-bank changes: <files>. Commit or stash before proceeding.`
+**HALT** — `Uncommitted memory changes: <files>. Commit or stash before proceeding.`
 
 `view` skips this gate (it writes nothing).
 
@@ -112,25 +112,25 @@ Use `/sparkle:roadmap` to:
 
 ## Memory Integration
 
-There is no monolithic roadmap file and no task registry file. The roadmap is **per-entity files** read from the metadata branch; the task registry **is** `git ls-tree <metadata_branch> memory-bank/tasks/` plus in-flight branch tips from discovery.
+There is no monolithic roadmap file and no task registry file. The roadmap is **per-entity files** read from the metadata branch; the task registry **is** `git ls-tree <metadata_branch> .sparkle/tasks/` plus in-flight branch tips from discovery.
 
 **Reads (via `git show` / `git ls-tree` — never the local working tree, invariant 6):**
-- `git ls-tree --name-only <metadata_branch> memory-bank/roadmap/` - Feature listing (the `versions/` subdirectory holds version files)
-- `git show <metadata_branch>:memory-bank/roadmap/<feat-slug>.md` - Feature details (frontmatter: `version`, `linked_tasks`, `status`, plus `priority`, `complexity`)
-- `git show <metadata_branch>:memory-bank/roadmap/versions/<version-slug>.md` - Version status + feature slug list
-- `git show <metadata_branch>:memory-bank/tasks/<task-slug>.md` - Completed-task lookups for linking; in-flight task state comes from `git show feature/<task-slug>:memory-bank/tasks/<task-slug>.md` (discovery index)
-- `memory-bank/sparkle-config.md` - `metadata_branch`, `protected_branches`, plugin version (config bootstrap)
+- `git ls-tree --name-only <metadata_branch> .sparkle/roadmap/` - Feature listing (the `versions/` subdirectory holds version files)
+- `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` - Feature details (frontmatter: `version`, `linked_tasks`, `status`, plus `priority`, `complexity`)
+- `git show <metadata_branch>:.sparkle/roadmap/versions/<version-slug>.md` - Version status + feature slug list
+- `git show <metadata_branch>:.sparkle/tasks/<task-slug>.md` - Completed-task lookups for linking; in-flight task state comes from `git show feature/<task-slug>:.sparkle/tasks/<task-slug>.md` (discovery index)
+- `.sparkle/sparkle-config.md` - `metadata_branch`, `protected_branches`, plugin version (config bootstrap)
 - `${CLAUDE_PLUGIN_ROOT}/context/complexity-evaluation.md` - Complexity decision tree
 
 **Read order for roadmap entities (mutating ops):** read from the `chore/sparkle-admin` tip when that branch exists — it is `metadata_branch` plus any not-yet-merged admin commits — otherwise from `<metadata_branch>`. `view` reads both and marks admin-only entries *(pending merge)*.
 
 **Updates (one commit per operation on `chore/sparkle-admin`, pushed; the rolling admin PR to `metadata_branch` is opened or extended — see Admin Write Path below):**
-- `memory-bank/roadmap/<feat-slug>.md` - Created/updated feature files
-- `memory-bank/roadmap/versions/<version-slug>.md` - Created/updated version files (feature slug lists, status transitions)
+- `.sparkle/roadmap/<feat-slug>.md` - Created/updated feature files
+- `.sparkle/roadmap/versions/<version-slug>.md` - Created/updated version files (feature slug lists, status transitions)
 
 **Exception — `feature link` / `feature unlink` of an in-flight task (rides the active `feature/<task-slug>` branch, no PR — spec §4.1):**
-- `memory-bank/roadmap/<feat-slug>.md` - `linked_tasks` frontmatter gains/loses `<task-slug>`
-- `memory-bank/tasks/<task-slug>.md` - `feature:` frontmatter + Roadmap/Branch header fields
+- `.sparkle/roadmap/<feat-slug>.md` - `linked_tasks` frontmatter gains/loses `<task-slug>`
+- `.sparkle/tasks/<task-slug>.md` - `feature:` frontmatter + Roadmap/Branch header fields
 
 ---
 
@@ -149,7 +149,7 @@ Every mutating operation in this command (except `feature link`/`unlink` of an i
    was merged or closed, reset chore/sparkle-admin to the new
    origin/<metadata_branch> HEAD and open a fresh PR before writing.
 2. Chore ops skip worktrees — stash-around-checkout in the primary checkout:
-   stash (only if dirty with NON-memory-bank changes; dirty memory-bank state
+   stash (only if dirty with NON-memory changes; dirty memory state
    already halted at the Clean-Tree Gate), checkout chore/sparkle-admin
    (create off origin/<metadata_branch> if missing).
 3. Make this operation's edits.
@@ -180,13 +180,13 @@ This step runs implicitly before any roadmap-edit work-dispatch step. Its purpos
 
 **Procedure**:
 
-If `git show <metadata_branch>:memory-bank/c4/c4-glossary.md` fails (file absent on the metadata branch):
+If `git show <metadata_branch>:.sparkle/c4/c4-glossary.md` fails (file absent on the metadata branch):
 - Log: "ℹ Glossary not built (run /sparkle:c4 to enable canonical-term enforcement). Proceeding without Naming Conventions context."
 - Skip this step.
 
 Otherwise:
 
-1. **Read** the glossary via `git show <metadata_branch>:memory-bank/c4/c4-glossary.md` and parse `## Canonical Terms` per-category tables + `## Bounded Contexts` table.
+1. **Read** the glossary via `git show <metadata_branch>:.sparkle/c4/c4-glossary.md` and parse `## Canonical Terms` per-category tables + `## Bounded Contexts` table.
 2. **Scope**: system-wide (roadmap entries touch global vocabulary).
 3. **Build the Term Pack** capped at ~2KB:
    - Top 30 most-frequent canonicals across all categories combined
@@ -236,13 +236,13 @@ The flag is informational — does NOT block the workflow.
 
 Before processing any operation, verify memory compatibility.
 
-1. Use **Glob** to check if `memory-bank/sparkle-config.md` exists.
+1. Use **Glob** to check if `.sparkle/sparkle-config.md` exists.
 
 2. **If sparkle-config.md does not exist:**
    ```
    MEMORY VERSION UNKNOWN
 
-   No memory-bank/sparkle-config.md found.
+   No .sparkle/sparkle-config.md found.
    Run /sparkle:init to initialize or update your memory.
    ```
    **STOP** — do not proceed.
@@ -279,10 +279,10 @@ Before processing any operation, verify memory compatibility.
 
 `view` aggregates the per-entity files at read time — there is no stored summary to keep in sync:
 
-1. **List entities**: `git ls-tree --name-only <metadata_branch> memory-bank/roadmap/` (feature files) and `git ls-tree --name-only <metadata_branch> memory-bank/roadmap/versions/` (version files)
-2. **Read frontmatter** of each version file and each feature file via `git show <metadata_branch>:memory-bank/roadmap/...`
+1. **List entities**: `git ls-tree --name-only <metadata_branch> .sparkle/roadmap/` (feature files) and `git ls-tree --name-only <metadata_branch> .sparkle/roadmap/versions/` (version files)
+2. **Read frontmatter** of each version file and each feature file via `git show <metadata_branch>:.sparkle/roadmap/...`
 3. **Pending admin changes**: run the same listing against the `chore/sparkle-admin` tip; entries present there but not on `<metadata_branch>` display with *(pending merge — chore/sparkle-admin)*
-4. **Linked-task status**: in-flight tasks from the discovery index (`feature/*` branch tips); completed tasks from `git show <metadata_branch>:memory-bank/tasks/<task-slug>.md` (status COMPLETE)
+4. **Linked-task status**: in-flight tasks from the discovery index (`feature/*` branch tips); completed tasks from `git show <metadata_branch>:.sparkle/tasks/<task-slug>.md` (status COMPLETE)
 5. **Compute summary statistics** (total features, versions by status, progress percentages) from what was read
 
 Displays:
@@ -305,7 +305,7 @@ Examples:
 - `/sparkle:roadmap view next` - Show planning backlog
 - `/sparkle:roadmap view v1.0.0` - Show specific version
 
-Read `git show <metadata_branch>:memory-bank/roadmap/versions/<version-slug>.md`, then each listed feature's file. Same *(pending merge)* marking and `Next likely:` breadcrumb as the full view.
+Read `git show <metadata_branch>:.sparkle/roadmap/versions/<version-slug>.md`, then each listed feature's file. Same *(pending merge)* marking and `Next likely:` breadcrumb as the full view.
 
 ---
 
@@ -334,7 +334,7 @@ Read `git show <metadata_branch>:memory-bank/roadmap/versions/<version-slug>.md`
 
 1. **Derive the feature slug** per `${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md`:
    - `<feat-slug>` = kebab-case of the feature name (≤ 60 chars); `--slug <value>` overrides (validate charset `[a-z0-9-]`, length ≤ 60)
-   - **Creation-time collision policy**: check the derived slug against `git ls-tree <metadata_branch> memory-bank/roadmap/`, the `chore/sparkle-admin` tip (pending features), and in-flight branches from discovery — on conflict offer (a) resume/reuse the existing entry, (b) a different slug with suggestions, (c) abort. **Under `--yes`** (non-interactive), do not auto-pick — abort with `slug '<x>' already exists — pass --slug <new> to create under a different identifier` so scripted runs never silently reuse or mutate the wrong entry.
+   - **Creation-time collision policy**: check the derived slug against `git ls-tree <metadata_branch> .sparkle/roadmap/`, the `chore/sparkle-admin` tip (pending features), and in-flight branches from discovery — on conflict offer (a) resume/reuse the existing entry, (b) a different slug with suggestions, (c) abort. **Under `--yes`** (non-interactive), do not auto-pick — abort with `slug '<x>' already exists — pass --slug <new> to create under a different identifier` so scripted runs never silently reuse or mutate the wrong entry.
    - No numeric FEAT ID is generated — the slug *is* the identifier
 
 2. **Gather information**:
@@ -389,7 +389,7 @@ Read `git show <metadata_branch>:memory-bank/roadmap/versions/<version-slug>.md`
    - Allow override with justification
    - Record the override reason
 
-4. **Write the per-feature file** `memory-bank/roadmap/<feat-slug>.md` and add `<feat-slug>` to the `features:` list in `memory-bank/roadmap/versions/next.md` (create the version file with `status: planning` if missing) — via the **Admin Write Path** (one commit, e.g. `roadmap(feature): create <feat-slug>`, push, rolling PR updated)
+4. **Write the per-feature file** `.sparkle/roadmap/<feat-slug>.md` and add `<feat-slug>` to the `features:` list in `.sparkle/roadmap/versions/next.md` (create the version file with `status: planning` if missing) — via the **Admin Write Path** (one commit, e.g. `roadmap(feature): create <feat-slug>`, push, rolling PR updated)
 
 **Examples:**
 ```
@@ -402,7 +402,7 @@ Creates `newsletter-distribution-system`, prompts for description, evaluates com
 ```
 Creates "Newsletter System" (`newsletter-system`) with description "Automated email distribution for subscriber lists with scheduling".
 
-**Creates** `memory-bank/roadmap/newsletter-distribution.md`:
+**Creates** `.sparkle/roadmap/newsletter-distribution.md`:
 ```markdown
 ---
 version: next
@@ -531,10 +531,10 @@ Next likely: /sparkle:roadmap view <version>
 **EXCEPTION to the Admin Write Path**: this is a multi-write operation that touches the task file, so it **rides on the active `feature/<task-slug>` branch** — no PR is opened (the edits land on `metadata_branch` via the task's eventual `/sparkle:archive` PR). See branch-routing.md routing table (spec §4.1).
 
 1. Verify feature exists (`chore/sparkle-admin` tip or `<metadata_branch>`) and is not in a released version
-2. Verify task exists: in-flight via discovery (`git show feature/<task-slug>:memory-bank/tasks/<task-slug>.md`) or completed on `<metadata_branch>`. Linking requires an active feature branch — if the task has none, STOP and suggest `/sparkle:plan <task-slug>` first.
+2. Verify task exists: in-flight via discovery (`git show feature/<task-slug>:.sparkle/tasks/<task-slug>.md`) or completed on `<metadata_branch>`. Linking requires an active feature branch — if the task has none, STOP and suggest `/sparkle:plan <task-slug>` first.
 3. Switch to the active `feature/<task-slug>` branch (or its worktree, per `git worktree list`). From here the files below may be edited directly in this checkout (the invariant-6 exception).
-4. Copy `memory-bank/roadmap/<feat-slug>.md` from the metadata branch into the checkout (`git show > file`) if not already present; add `<task-slug>` to its `linked_tasks` frontmatter
-5. Update `memory-bank/tasks/<task-slug>.md`: set `feature: <feat-slug>` frontmatter and add header fields:
+4. Copy `.sparkle/roadmap/<feat-slug>.md` from the metadata branch into the checkout (`git show > file`) if not already present; add `<task-slug>` to its `linked_tasks` frontmatter
+5. Update `.sparkle/tasks/<task-slug>.md`: set `feature: <feat-slug>` frontmatter and add header fields:
    ```markdown
    **Roadmap**: <feat-slug>
    **Branch**: feature/<task-slug>
@@ -554,8 +554,8 @@ Next likely: /sparkle:roadmap view <version>
 ```
 
 Updates (all on `feature/distribution-system`):
-- `memory-bank/roadmap/newsletter-distribution.md`: `linked_tasks` gains `distribution-system`
-- `memory-bank/tasks/distribution-system.md`: roadmap link + branch header, inherits complexity
+- `.sparkle/roadmap/newsletter-distribution.md`: `linked_tasks` gains `distribution-system`
+- `.sparkle/tasks/distribution-system.md`: roadmap link + branch header, inherits complexity
 
 There is no registry file to update — the link is visible to everyone via the feature branch tip (discovery) and, post-archive, the metadata branch.
 
@@ -574,7 +574,7 @@ Mirror of `link`. Routing follows the task's state:
 - **Task already merged to `<metadata_branch>`**: both edits go through the **Admin Write Path** (one commit on `chore/sparkle-admin`)
 
 1. Remove `<task-slug>` from the feature file's `linked_tasks` frontmatter
-2. Remove the `feature:` frontmatter and `**Roadmap**` header from `memory-bank/tasks/<task-slug>.md`
+2. Remove the `feature:` frontmatter and `**Roadmap**` header from `.sparkle/tasks/<task-slug>.md`
 3. Remove `**Branch**` from the task header (reset to task-based branch)
 4. Recalculate feature status
 
@@ -592,18 +592,18 @@ Next likely: /sparkle:roadmap view
 /sparkle:roadmap version create [name]
 ```
 
-**Version naming**: Semantic versioning recommended (v1.0.0, v1.1.0, v2.0.0). The version slug is the version name (e.g., `v1.0.0` → `memory-bank/roadmap/versions/v1.0.0.md`; the planning backlog is `versions/next.md`).
+**Version naming**: Semantic versioning recommended (v1.0.0, v1.1.0, v2.0.0). The version slug is the version name (e.g., `v1.0.0` → `.sparkle/roadmap/versions/v1.0.0.md`; the planning backlog is `versions/next.md`).
 
 1. Validate version name format
 2. Verify no version file with this slug exists (`git ls-tree` on the admin tip / metadata branch)
-3. Write `memory-bank/roadmap/versions/<version-slug>.md` with `planning` status — via the **Admin Write Path** (one commit, e.g. `roadmap(version): create <version>`)
+3. Write `.sparkle/roadmap/versions/<version-slug>.md` with `planning` status — via the **Admin Write Path** (one commit, e.g. `roadmap(version): create <version>`)
 
 **Example:**
 ```
 /sparkle:roadmap version create v1.0.0
 ```
 
-Creates `memory-bank/roadmap/versions/v1.0.0.md`:
+Creates `.sparkle/roadmap/versions/v1.0.0.md`:
 ```markdown
 ---
 status: planning
@@ -674,7 +674,7 @@ Next likely: /sparkle:plan <feat-slug>   (first planned feature in <version>)
 /sparkle:roadmap version release v1.0.0
 ```
 
-Result (`memory-bank/roadmap/versions/v1.0.0.md`):
+Result (`.sparkle/roadmap/versions/v1.0.0.md`):
 ```markdown
 ---
 status: released
@@ -731,7 +731,7 @@ Computed at `view` time from the per-entity files — never stored:
 ```
 feature_progress = (completed_linked_tasks / total_linked_tasks) * 100
 ```
-Linked-task status: COMPLETE if `git show <metadata_branch>:memory-bank/tasks/<task-slug>.md` shows status COMPLETE; otherwise the in-flight phase from the discovery index (`feature/<task-slug>` branch tip).
+Linked-task status: COMPLETE if `git show <metadata_branch>:.sparkle/tasks/<task-slug>.md` shows status COMPLETE; otherwise the in-flight phase from the discovery index (`feature/<task-slug>` branch tip).
 
 ### Version Progress
 ```
@@ -751,7 +751,7 @@ version_progress = (complete_features / total_features) * 100
 ## Integration with Other Commands
 
 ### `/sparkle:init` Integration
-- Creates the `memory-bank/roadmap/` and `memory-bank/roadmap/versions/` directories (no monolithic roadmap file)
+- Creates the `.sparkle/roadmap/` and `.sparkle/roadmap/versions/` directories (no monolithic roadmap file)
 - Displays next steps including `/sparkle:roadmap` options
 - Does NOT create tasks (that's `/sparkle:task`'s job)
 
@@ -760,7 +760,7 @@ version_progress = (complete_features / total_features) * 100
 - If complexity evaluates higher, redirects to `/sparkle:roadmap feature create`
 
 ### `/sparkle:plan` Integration (Mandatory for Level 2-4)
-`/sparkle:plan <feat-slug>` reads the feature file via `git show <metadata_branch>:memory-bank/roadmap/<feat-slug>.md` (falling back to the `chore/sparkle-admin` tip for features pending merge), auto-provisions the task, and performs the link edit on its own `feature/<task-slug>` branch.
+`/sparkle:plan <feat-slug>` reads the feature file via `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (falling back to the `chore/sparkle-admin` tip for features pending merge), auto-provisions the task, and performs the link edit on its own `feature/<task-slug>` branch.
 
 Tasks inherit complexity from their linked feature.
 
@@ -782,10 +782,10 @@ When archiving a task (all on the task's feature branch, landing via its PR):
 
 ## Roadmap File Structure
 
-The roadmap is per-entity files on the metadata branch — listing is `git ls-tree <metadata_branch> memory-bank/roadmap/`:
+The roadmap is per-entity files on the metadata branch — listing is `git ls-tree <metadata_branch> .sparkle/roadmap/`:
 
 ```
-memory-bank/roadmap/
+.sparkle/roadmap/
 ├── <feat-slug>.md              # one file per feature
 ├── <another-feat-slug>.md
 └── versions/
@@ -793,7 +793,7 @@ memory-bank/roadmap/
     └── <version-slug>.md       # one file per version (v1.0.0.md, ...)
 ```
 
-**Feature file** (`memory-bank/roadmap/<feat-slug>.md`):
+**Feature file** (`.sparkle/roadmap/<feat-slug>.md`):
 ```markdown
 ---
 version: next | <version-slug>
@@ -811,7 +811,7 @@ Description...
 **Complexity rationale**: ...
 ```
 
-**Version file** (`memory-bank/roadmap/versions/<version-slug>.md`):
+**Version file** (`.sparkle/roadmap/versions/<version-slug>.md`):
 ```markdown
 ---
 status: planning | active | released
@@ -851,7 +851,7 @@ All rows except `view` and `feature link`/`unlink`-of-in-flight write one commit
 
 - **Existing tasks without roadmap**: Continue working normally
 - **Level 1 tasks**: Can use `/sparkle:task` without roadmap, or create feature if tracking desired
-- **Missing `memory-bank/roadmap/` directory**: Created by the first `feature create` / `version create` (on the admin branch)
+- **Missing `.sparkle/roadmap/` directory**: Created by the first `feature create` / `version create` (on the admin branch)
 - **Features without complexity**: Will prompt for complexity evaluation on first access
 
 ---

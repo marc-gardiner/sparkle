@@ -33,7 +33,7 @@ the contract verbatim.
 - **Lane Name** in the card title: `OSS / Production`.
 - Append your lane-specific `### Libraries/Repos Evaluated` table AFTER `### Open Questions`.
 - Add a `source_tool:` annotation to each Findings row's source (which tool retrieved it).
-- Write the card to `memory-bank/research/<work-slug>-oss-production-card.md`.
+- Write the card to `.sparkle/research/<work-slug>-oss-production-card.md`.
 - Return a distilled summary to the orchestrator (status, sources_consulted, #TRAP
   candidates, fallback_used) — **not** the full card body.
 
@@ -42,14 +42,14 @@ the contract verbatim.
 Your first action issues BOTH of these reads together in a single message (parallel
 calls) — neither depends on the other's contents:
 
-1. The work file: `memory-bank/tasks/<work-slug>.md` (requirements, scope, constraints).
+1. The work file: `.sparkle/tasks/<work-slug>.md` (requirements, scope, constraints).
    If a bare topic slug was passed instead, frame from the topic string the orchestrator gave you.
-2. The framing brief: `memory-bank/research/<work-slug>-framing.md` (Research Objectives,
+2. The framing brief: `.sparkle/research/<work-slug>-framing.md` (Research Objectives,
    Research Questions, and the MCP Availability table that tells you whether GitHub Search
    MCP is present or you start on fallback).
 
 If a referenced file is missing, proceed with what you have and record the gap as an Open
-Question — never hard-fail the lane on a missing memory-bank file.
+Question — never hard-fail the lane on a missing memory file.
 
 ## Tool Chain — try primary, fall through, NEVER hard-fail
 

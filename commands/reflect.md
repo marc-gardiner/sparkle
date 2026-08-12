@@ -25,7 +25,7 @@ short form `[<repo> · <branch>]` and continue.
 
 Run the discovery sequence per `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` (synchronous fetch). Hold the result for this command; pass it to sub-agents. `--offline` skips fetch with a `WARNING: cached refs only` banner.
 
-**Clean-tree gate (invariant 7)**: After discovery, if `git status --porcelain -- memory-bank/` is non-empty in the current checkout or any worktree: HALT — `Uncommitted memory-bank changes: <files>. Commit or stash before proceeding.`
+**Clean-tree gate (invariant 7)**: After discovery, if `git status --porcelain -- .sparkle/` is non-empty in the current checkout or any worktree: HALT — `Uncommitted memory changes: <files>. Commit or stash before proceeding.`
 
 ---
 
@@ -36,7 +36,7 @@ Run the discovery sequence per `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` (syn
     │
     ├─── Step 0: Resolve Task Reference (REQUIRED)
     │    └── Resolve <slug> argument
-    │    └── Verify feature/<slug> branch tip carries memory-bank/tasks/<slug>.md
+    │    └── Verify feature/<slug> branch tip carries .sparkle/tasks/<slug>.md
     │
     ├─── Step 0.1: Sync-Before-Resume
     │    └── Auto-rebase feature branch if behind origin/<pr_target>
@@ -77,21 +77,21 @@ Run the discovery sequence per `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` (syn
 2. **DUAL EVALUATION** - Must evaluate both task quality AND Claude Code ecosystem
 3. **DOCUMENTATION** - Reflection document must be created
 4. **NO IMPLEMENTATION** - Do NOT implement ecosystem improvement suggestions
-5. **NO RULE MUTATION** - Do NOT touch `memory-bank/agent-rules/_learned/` — learnings stay in the reflection document's Extractable Learnings section; rule extraction/consolidation happens at `/sparkle:archive` (spec §2)
+5. **NO RULE MUTATION** - Do NOT touch `.sparkle/agent-rules/_learned/` — learnings stay in the reflection document's Extractable Learnings section; rule extraction/consolidation happens at `/sparkle:archive` (spec §2)
 
 ## Memory Integration
 
 **Reads (via `git show`, invariant 6 — never from a working tree other than files this command writes):**
-- `git show feature/<slug>:memory-bank/tasks/<slug>.md` - Task details, implementation roadmap, complexity level, git workspace info (post-rebase tip)
-- `git show feature/<slug>:memory-bank/creative/<slug>-*.md` - Design decisions (Level 3-4; list via `git ls-tree feature/<slug> memory-bank/creative/`)
+- `git show feature/<slug>:.sparkle/tasks/<slug>.md` - Task details, implementation roadmap, complexity level, git workspace info (post-rebase tip)
+- `git show feature/<slug>:.sparkle/creative/<slug>-*.md` - Design decisions (Level 3-4; list via `git ls-tree feature/<slug> .sparkle/creative/`)
 - `git log <pr_target>..feature/<slug>` - Phase completion timeline, commit history (the feature base ref is `pr_target` — branch-routing.md § Base Ref by Bucket; collapsed, == `<metadata_branch>..feature/<slug>`; git history is the v2 timeline source — there is no narrative progress log)
-- `.untracked/agent-logs/claude/by-task/<slug>/` - Task-specific session logs for metrics (local logs, not memory-bank; if available)
+- `.untracked/agent-logs/claude/by-task/<slug>/` - Task-specific session logs for metrics (local logs, not memory; if available)
 
 **Creates (in the active feature-branch checkout):**
-- `memory-bank/reflection/<slug>-reflection.md`
+- `.sparkle/reflection/<slug>-reflection.md`
 
 **Updates (in the active feature-branch checkout):**
-- `memory-bank/tasks/<slug>.md` - Status to REFLECTION_COMPLETE, Execution State
+- `.sparkle/tasks/<slug>.md` - Status to REFLECTION_COMPLETE, Execution State
 
 **Branch routing (R5)**: All writes ride the active `feature/<slug>` branch — no PR yet (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`). The PR to `pr_target` is opened or extended at `/sparkle:archive`.
 
@@ -112,15 +112,15 @@ IF $ARGUMENTS is empty:
     Example: /sparkle:reflect fix-auth-null-pointer
 
     In-flight tasks: see the discovery index above, or
-    git ls-tree <metadata_branch> memory-bank/tasks/"
+    git ls-tree <metadata_branch> .sparkle/tasks/"
 
 ELSE:
     SET slug = first word of $ARGUMENTS
-    SET task_file = "memory-bank/tasks/<slug>.md"
+    SET task_file = ".sparkle/tasks/<slug>.md"
     SET task_branch = the in-flight branch for <slug> from discovery
         (the active feature/<slug> branch; task/<slug> for Level 1 tasks)
     VERIFY the task file exists on the branch tip:
-        git show <task_branch>:memory-bank/tasks/<slug>.md
+        git show <task_branch>:.sparkle/tasks/<slug>.md
         IF missing: STOP with "Task file not found on <task_branch>: [task_file].
         Create the task first with /sparkle:plan or /sparkle:task."
 ```
@@ -135,10 +135,10 @@ Per `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` (Sync-Before-Resume):
 1. Compare HEAD of <task_branch> to origin/<pr_target>
    (the feature base ref — branch-routing.md § Base Ref by Bucket; collapsed, == origin/<metadata_branch>)
 2. If behind:
-     - memory-bank/ has no conflicts → auto-rebase the feature branch, log it, continue
-     - memory-bank/ has conflicts → HALT with rebase instructions
+     - .sparkle/ has no conflicts → auto-rebase the feature branch, log it, continue
+     - .sparkle/ has conflicts → HALT with rebase instructions
 3. Re-read task state from the branch tip (post-rebase):
-   git show <task_branch>:memory-bank/tasks/<slug>.md
+   git show <task_branch>:.sparkle/tasks/<slug>.md
 ```
 
 Auto-rebase is local to the feature branch — it never writes to a protected branch.
@@ -149,7 +149,7 @@ Auto-rebase is local to the feature branch — it never writes to a protected br
 
 **FIRST ACTION**: Before starting any work, check if there's an interrupted reflection to resume.
 
-**Read**: the Execution State section from `git show <task_branch>:memory-bank/tasks/<slug>.md` (post-rebase tip from Step 0.1)
+**Read**: the Execution State section from `git show <task_branch>:.sparkle/tasks/<slug>.md` (post-rebase tip from Step 0.1)
 
 **Check the following:**
 1. **Build Status** in task file Execution State: Is it "RUNNING"?
@@ -202,7 +202,7 @@ Also execute any **Reference Integrity Checks** that apply when reading the task
 
 ### Step 1: Verify Prerequisites
 
-From the task state read in Step 0.1 (`git show <task_branch>:memory-bank/tasks/<slug>.md`), verify:
+From the task state read in Step 0.1 (`git show <task_branch>:.sparkle/tasks/<slug>.md`), verify:
 
 1. **Check Implementation Roadmap**
    - All implementation phases must be marked `[x]` complete
@@ -287,7 +287,7 @@ You are a Reflection Agent analyzing a completed task implementation.
 Reflect on the ENTIRE implementation for: [SLUG] - [TASK_NAME]
 
 ## Task Context
-[PASTE from git show <task_branch>:memory-bank/tasks/<slug>.md]:
+[PASTE from git show <task_branch>:.sparkle/tasks/<slug>.md]:
 - Full task description
 - All implementation phases
 - Success criteria
@@ -301,7 +301,7 @@ the commit history: git log --oneline <pr_target>..<task_branch>  (the feature b
 - Issues encountered and resolved
 
 ## Creative Decisions (if Level 3-4)
-[LIST all memory-bank/creative/<slug>-*.md files via git ls-tree <task_branch> memory-bank/creative/]
+[LIST all .sparkle/creative/<slug>-*.md files via git ls-tree <task_branch> .sparkle/creative/]
 - Read each creative decision document via git show <task_branch>:<path>
 
 ## Build Session Analysis (if available)
@@ -350,14 +350,14 @@ Your reflection must evaluate BOTH dimensions:
 - Suggested improvements to the Claude Code system itself
 
 ## Output Requirements
-1. Create reflection document: `memory-bank/reflection/<slug>-reflection.md`
+1. Create reflection document: `.sparkle/reflection/<slug>-reflection.md`
    (write it in the active feature-branch checkout: [worktree_path])
 2. Follow the reflection template structure from your methodology
 3. Provide specific, actionable insights for both dimensions
 4. Include build session metrics if available
 5. Include the Extractable Learnings section per your methodology — these
    learnings stay in the reflection document; /sparkle:archive consolidates
-   them into memory-bank/agent-rules/_learned/ later. Do NOT modify
+   them into .sparkle/agent-rules/_learned/ later. Do NOT modify
    _learned/ files yourself.
 
 Begin reflection now.
@@ -369,7 +369,7 @@ polling, no notification wait, no agent ID to record).
 **After completion, update `tasks/<slug>.md` Completed Steps:**
 ```markdown
 ### Completed Steps
-- Reflection Agent: COMPLETE ([timestamp]) - Output: memory-bank/reflection/<slug>-reflection.md
+- Reflection Agent: COMPLETE ([timestamp]) - Output: .sparkle/reflection/<slug>-reflection.md
 ```
 
 (Phase-completion narrative lives in git history — there is no separate progress log to update.)
@@ -396,8 +396,8 @@ Read the task file header for **Worktree** path and **Branch** info.
 
 2. **Stage reflection and task file updates:**
    ```bash
-   git add memory-bank/reflection/<slug>-reflection.md
-   git add memory-bank/tasks/<slug>.md
+   git add .sparkle/reflection/<slug>-reflection.md
+   git add .sparkle/tasks/<slug>.md
    ```
 
 3. **Read the reflection document** and extract key insights for commit message.
@@ -417,7 +417,7 @@ Read the task file header for **Worktree** path and **Branch** info.
    - Ecosystem Effectiveness: [rating from reflection]
 
    ## Documentation
-   Reflection: memory-bank/reflection/<slug>-reflection.md
+   Reflection: .sparkle/reflection/<slug>-reflection.md
 
    Co-Authored-By: Claude <executing model name> <noreply@anthropic.com>
    EOF
@@ -440,7 +440,7 @@ Read the task file header for **Worktree** path and **Branch** info.
 **Update `tasks/<slug>.md` header (status lives only here — there is no registry file):**
 ```markdown
 **Status**: REFLECTION_COMPLETE
-**Reflection**: memory-bank/reflection/<slug>-reflection.md
+**Reflection**: .sparkle/reflection/<slug>-reflection.md
 ```
 
 **Update `tasks/<slug>.md` Execution State:**
@@ -473,7 +473,7 @@ Read the task file header for **Worktree** path and **Branch** info.
 ║ Complexity: Level [N]                                              ║
 ║                                                                    ║
 ║ Reflection Document:                                               ║
-║   memory-bank/reflection/<slug>-reflection.md                      ║
+║   .sparkle/reflection/<slug>-reflection.md                      ║
 ║                                                                    ║
 ║ Evaluation Summary:                                                ║
 ║   Task Quality: [rating]                                           ║
@@ -499,7 +499,7 @@ Next likely: /sparkle:archive <slug>
 ║ Complexity: Level [N]                                              ║
 ║                                                                    ║
 ║ Reflection Document:                                               ║
-║   memory-bank/reflection/<slug>-reflection.md                      ║
+║   .sparkle/reflection/<slug>-reflection.md                      ║
 ║                                                                    ║
 ║ Evaluation Summary:                                                ║
 ║   Task Quality: [rating]                                           ║
@@ -546,11 +546,11 @@ If commit cannot be created:
 ⚠️ WARNING: Could not create git commit
 
 Reason: [error message]
-Reflection document saved: memory-bank/reflection/<slug>-reflection.md
+Reflection document saved: .sparkle/reflection/<slug>-reflection.md
 
 Manual commit:
   cd [worktree_path]
-  git add memory-bank/reflection/
+  git add .sparkle/reflection/
   git commit -m "<slug>: Add task reflection"
 ```
 
@@ -563,7 +563,7 @@ Manual commit:
 ```
 
 This will:
-1. Run discovery, halt on uncommitted memory-bank edits, and resolve the task slug
+1. Run discovery, halt on uncommitted memory edits, and resolve the task slug
 2. Sync-before-resume: auto-rebase the feature branch if behind origin/<pr_target> (collapsed, == origin/<metadata_branch>)
 3. Check for interrupted reflection and resume if needed
 4. Verify all implementation phases are complete
@@ -593,7 +593,7 @@ Continuous Learning:
       (consolidated into agent-rules/_learned/ at /sparkle:archive — not here)
 
 Documentation:
-- [x] Reflection document: memory-bank/reflection/<slug>-reflection.md
+- [x] Reflection document: .sparkle/reflection/<slug>-reflection.md
 
 Git Operations (if repository):
 - [x] Reflection committed to the active feature branch

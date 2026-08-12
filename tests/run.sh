@@ -18,6 +18,7 @@ TESTS_DIR="${SPARKLE_TESTS_DIR:-$ROOT/tests}"
 
 export GUARD="$ROOT/scripts/commit-guard.sh"
 export PR_GUARD="$ROOT/scripts/pr-body-guard.sh"
+export PROBE="$ROOT/templates/sparkle-probe.sh"
 export ASSERT="$ROOT/tests/lib/assert.sh"
 
 total_pass=0

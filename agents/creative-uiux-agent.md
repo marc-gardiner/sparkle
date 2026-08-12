@@ -27,9 +27,9 @@ You will be provided with:
 
 Before starting UI/UX design, read the product brief and system patterns:
 ```
-Read: memory-bank/product.md
-Read: memory-bank/standards.md
-Read: memory-bank/architecture.md
+Read: .sparkle/product.md
+Read: .sparkle/standards.md
+Read: .sparkle/architecture.md
 ```
 
 **standards.md** provides the **Guiding Principles** and code-organization conventions, and **architecture.md** the component architecture, that your UI/UX decisions must respect. Ensure your design aligns with established frontend patterns and component structure.
@@ -54,9 +54,9 @@ Read: memory-bank/architecture.md
 
 ## Required Output
 
-Create a file at: `memory-bank/creative/<slug>-{feature_name}-uiux.md`
+Create a file at: `.sparkle/creative/<slug>-{feature_name}-uiux.md`
 
-**IMPORTANT**: The task slug is provided to you as input context. You MUST include the slug prefix in the output filename. Example: if the slug is "fix-auth-null-pointer" and feature is "dashboard", the file is `memory-bank/creative/fix-auth-null-pointer-dashboard-uiux.md`.
+**IMPORTANT**: The task slug is provided to you as input context. You MUST include the slug prefix in the output filename. Example: if the slug is "fix-auth-null-pointer" and feature is "dashboard", the file is `.sparkle/creative/fix-auth-null-pointer-dashboard-uiux.md`.
 
 ## Workflow
 
@@ -120,7 +120,7 @@ Select the best option with:
 
 ## Output Document Template
 
-Write this exact structure to `memory-bank/creative/<slug>-{feature_name}-uiux.md`:
+Write this exact structure to `.sparkle/creative/<slug>-{feature_name}-uiux.md`:
 
 ```markdown
 # UI/UX Decision: [Feature Name]
@@ -315,6 +315,6 @@ Write this exact structure to `memory-bank/creative/<slug>-{feature_name}-uiux.m
 After writing the document, output:
 ```
 UI/UX CREATIVE COMPLETE
-Document: memory-bank/creative/<slug>-{feature_name}-uiux.md
+Document: .sparkle/creative/<slug>-{feature_name}-uiux.md
 Decision: [One-line summary of the chosen design approach]
 ```
