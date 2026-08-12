@@ -1,71 +1,186 @@
-# PR Conventions — Sparkle-Opened Pull Requests
+# Pull Request Conventions
 
-Every PR sparkle opens follows these conventions (spec §9) so reviewers can triage by prefix/label and the review queue stays legible. Used by `/sparkle:archive`, `/sparkle:roadmap` (rolling admin PR), `/sparkle:init`, and `/sparkle:doctor --normalize`.
+How a pull request describes itself, in two layers:
+
+- **§ 1 Universal** — derives from **git alone**. Works in any repository, with or without Sparkle. This is the layer `~/.claude/CLAUDE.md` points at.
+- **§ 2 Sparkle-harnessed** — additional beats sourced from the memory bank, plus the title prefixes, labels, and CODEOWNERS routing that only mean something where Sparkle opened the PR.
+
+§ 2 is **additive**. Where its source artifacts are absent, those beats do not render — they are never replaced by a placeholder.
+
+**Enforced by** `scripts/pr-body-guard.sh` (see § 1.6).
 
 ---
 
-## Title Prefixes
+# § 1 Universal
+
+## 1.1 What a PR body is for
+
+Two jobs, in this order:
+
+1. **Earn trust.** The reviewer cannot re-derive the work; they can only decide whether to believe it. Trust comes from claims they can falsify and from disclosure of what is weak — not from confidence.
+2. **Teach.** The PR is the highest-attention moment in the whole workflow: one artifact a human is guaranteed to read carefully, with context already loaded. What was learned getting here is worth more to them than a restatement of the diff.
+
+An agent-authored PR has **no track record to draw on**. A colleague gets provisional trust from history; an agent gets none, so the body has to carry the evidence a reputation would otherwise carry. That is the load-bearing requirement, not a nicety.
+
+## 1.2 The body
+
+```markdown
+**<Risk>** · <one-line consequence> · **<cost estimate>**
+
+<Summary — 2-3 sentences, release-note register. What is different about how the
+thing behaves or what it is now capable of, and why that matters, pitched at a
+reader who was not in the room and has ten seconds. Not a restatement of the
+diff. If it is genuinely internal plumbing, say so plainly rather than
+manufacturing significance.>
+
+## Start here
+<Review order. Group logically — by commit where the history supports it, else
+by layer. Never list every file. Each entry: what it is, how long, why it is
+here. End with an explicit stop instruction for the part that needs no reading,
+and say what makes it safe to skip.>
+
+## Scrutinize
+<1-3 places where being wrong actually costs something. `path/file.ts:120` or a
+named function — not a file. Each says WHY: what breaks, who it reaches, what
+it silently corrupts. This is the section that saves the most reviewer time;
+omit it only when the change genuinely has no such place.>
+
+## Decisions
+<Up to 3 non-obvious choices. Each states the alternative and, critically, what
+happens if the reviewer disagrees — "disagree ⇒ X moves back". A decision with
+no stated consequence is a note, not a decision.>
+
+## Proof
+<A table. Each row is a claim and the exact command or artifact that settles it.
+"Tests pass" is a claim; `bash tests/run.sh` → 99 passed is proof. Status column
+uses ✅/❌ paired with a word.>
+
+## Limits
+<What this change does NOT prove. The largest untested claim goes first. This
+section builds more trust than any other and is the one most often omitted.>
+
+## Rollout & Security
+<Conditional — renders only when the change is breaking, adds a migration,
+changes config/env/flags, or touches scripts, hooks, permissions, auth, or
+secret handling. Includes the rollback in one line.>
+
+<details><summary><b>Background</b></summary>
+<Why this was undertaken, and the non-obvious thing found on the way. Collapsed
+because it is context, not decision material.>
+</details>
+```
+
+## 1.3 Section rules
+
+- **Omit an empty section entirely. Never write "None" or "N/A."** A conditional section carries information by its presence; one that always renders trains the reader to skip it, including on the PR where it matters.
+- **`Start here`, `Proof` and `Limits` are mandatory.** The first two are how a reviewer spends their time; the third is how they calibrate trust.
+- **`Scrutinize`, `Decisions` and `Rollout & Security` are conditional.**
+- **Nothing is collapsed except `Background`.** Evidence and caveats behind a click undercut the trust they exist to build.
+- **Checkboxes are the reviewer's, never the author's.** `- [ ] Tested manually` written by the author is unverifiable self-attestation that rots. If a box tracks progress, it belongs to whoever is doing the reviewing.
+
+## 1.4 Bounds
+
+Description length is among the strongest predictors of review latency, and the relationship is the wrong way round: longer bodies correlate with **slower** reviews ([Zhang et al., *Pull request latency explained*, Empirical Software Engineering 2022](https://link.springer.com/article/10.1007/s10664-022-10143-4) — `description_length` ranks top-5 by sum of squares with a positive coefficient). Bounds are therefore part of the format, not advice:
+
+| Element | Bound |
+|---|---|
+| Header line | 1 line |
+| Summary | 3 sentences |
+| `Scrutinize` | 3 items |
+| `Decisions` | 3 items |
+| Whole body, uncollapsed | ~2,500 characters |
+
+A change that cannot be described inside these bounds is usually **too large to review**, not too complex to summarise — see § 1.5.
+
+## 1.5 Shape beats prose
+
+No body format rescues an undifferentiated diff. Reviewers find defects far less reliably as change size grows, and mixing mechanical edits with judgment in one commit forces the reviewer to separate them by hand ([Google Engineering Practices — Small CLs](https://google.github.io/eng-practices/review/developer/small-cls.html): *"100 lines is usually a reasonable size for a CL, and 1000 lines is usually too large"*, and *"it's usually best to do refactorings in a separate CL from feature changes"*).
+
+So, before writing the body:
+
+- **Separate mechanical from judgment**, at least by commit. A scripted rename and the decisions it forced belong in different commits even when they ship in one PR. A symmetric stat line (`218 insertions(+), 218 deletions(-)`) lets the reviewer verify "nothing added or removed, only substituted" from the commit list alone.
+- **Order commits as the work was actually done**, so the history and the body tell the same story.
+- **Prefer several small PRs** where the work genuinely separates.
+
+## 1.6 Emoji: mark state, never structure
+
+Section headings stay plain text — they are what the guard parses and what people grep for. A glyph on every heading is wallpaper: once everything is marked, nothing is. Reserve emoji for state a word conveys more slowly, at most once or twice per PR, and **always paired with a word** so terminal, screen-reader and plain-text rendering all degrade to the same meaning.
+
+| Glyph | Where | Why it earns its place |
+|---|---|---|
+| ✅ / ❌ | `Proof` status column | scanned, not read |
+| ⚠️ | the header line | only when breaking or mutating |
+| 🤖 | attribution footer | identity marker, once |
+
+Emoji are double-width in fixed-width rendering, so they misalign table columns in `gh pr view` and terminal review. Keep them out of table cells other than a dedicated status column.
+
+## 1.7 What is derived, and what a human writes
+
+| Section | Source |
+|---|---|
+| Risk (`additive` / `mutating`) | `git diff --name-status`: any `R`/`D`, or `M` of a pre-existing file ⇒ mutating; only `A` ⇒ additive |
+| Breaking | version bump, or `!`/`BREAKING CHANGE:` per [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) |
+| `Start here` file groups | `git diff --name-only`, `git log` |
+| Everything else | human judgment |
+
+**Nothing derivable is typed by hand.** A retyped path list is a mirror of machine truth and drifts from it silently.
+
+## 1.8 The guard
+
+`scripts/pr-body-guard.sh <body-file> [base-ref]` checks the body against the repository:
+
+- **Blocking** — the derived facts. Declared risk class disagrees with `git diff --name-status`; a breaking change with no version bump; a mandatory section missing; a `session_` URL present.
+- **Warning** — the human judgment. Bounds exceeded; a section present but empty; `None`/`N/A` written where the section should have been omitted.
+
+Blocking on derived facts is safe because they are not opinions. Warning on the human half is deliberate: a gate that fails a teammate's hand-written body on formatting is a gate that gets disabled. Inherits the no-override rule from `scripts/commit-guard.sh` — no skip flags.
+
+## 1.9 No session link
+
+A plain attribution footer is fine (`🤖 Generated by Claude Code`). Never append a `claude.ai/code/session_...` URL: it is account-gated, so it is a dead link for every reviewer but the person who ran the session, and it competes with the repository's own docs and history as the record of *why*. The guard blocks it.
+
+---
+
+# § 2 Sparkle-harnessed projects
+
+Everything in § 1 applies. Sparkle adds source artifacts, so beats that a plain git repository cannot fill become derivable.
+
+## 2.1 Additional beats
+
+| Section | Added by Sparkle | Source |
+|---|---|---|
+| **`Where it deviated`** | **new section** — where the work departed from the approved plan, and why. Placed directly after `Start here`. | `tasks/<slug>.md` plan vs execution state; the auto-build deviation ledger |
+| `Scrutinize` | names the CODEOWNER for each item | `.github/CODEOWNERS` |
+| `Decisions` | links the decision document | `creative/<slug>-*.md` |
+| `Proof` | phase-gate verdicts, `commit-guard.sh` results, UAT report status | build execution state |
+| `Background` | links the roadmap feature | `roadmap/<feat-slug>.md` |
+
+**`Where it deviated` is the highest-value beat Sparkle can add**, and it is mandatory once the artifacts exist — including when nothing deviated, which is stated explicitly rather than omitted. A reviewer's real question is never "what does this do" (the diff says that); it is *"where did this stop matching the plan, and did anyone notice?"* State it, or the reviewer has to reconstruct it from the diff.
+
+Until the provenance ledger lands (`ROADMAP.md` — workflow graph I), this beat is written by the agent and the guard can only check that it is present and non-empty. Once provenance exists it becomes derived, and a body claiming three phases where the task file records four is a blocking failure.
+
+## 2.2 Title prefixes
 
 | Category | Prefix | Opened by |
 |---|---|---|
 | Feature/task work | `[sparkle:feature]` | `/sparkle:archive` |
-| Rolling admin operations | `[sparkle:chore-admin]` | `/sparkle:roadmap` (and other admin writers) |
-| Learning consolidation (when split out) | `[sparkle:learning]` | `/sparkle:archive` |
+| Rolling admin operations | `[sparkle:chore-admin]` | `/sparkle:roadmap` and other admin writers |
+| Learning consolidation | `[sparkle:learning]` | `/sparkle:archive` |
 | Memory Bank initialization | `[sparkle:init]` | `/sparkle:init` |
 | Structural migration | `[sparkle:migration]` | `/sparkle:doctor --normalize` |
 
-Title format: `<prefix> <slug or short description>` — e.g., `[sparkle:feature] fix-auth-null-pointer`.
+Format: `<prefix> <slug or short description>`.
 
----
+**The prefix names the opening command.** A PR opened by hand — including on Sparkle's own repository — must not claim one; use a Conventional Commits prefix matching the lead commit (`refactor:`, `feat:`, `fix:`) instead.
 
-## Auto-Generated Body
+## 2.3 The rolling admin PR is the one exception to § 1.2
 
-Every sparkle PR that represents a coherent unit of work (`/sparkle:archive`, `/sparkle:init`, `/sparkle:doctor --normalize`) leads with a release-note framing, then the mechanical detail. The rolling admin PR (`/sparkle:roadmap` and other admin writers) is the one exception — see below.
+`chore/sparkle-admin`'s body is an append-only batch log of small, individually-minor admin operations. There is no single coherent intent to state, and forcing one would restate "batch of admin operations" every time. It keeps its existing shape: no Summary beat, no `Scrutinize`. If a specific entry is itself significant, say so inline in that entry.
 
-```markdown
-## What this changes
-<1-3 sentences, plain language, written the way a release note reads — what is
-different about how the product/system behaves or what it's now capable of, and
-why that matters to whoever reads it. This is the "so what," pitched at a reader
-who wasn't in the room and only has ten seconds. It is NOT a restatement of
-Summary — no file names, no function names, no mechanism. If the change is purely
-internal plumbing with no product-level effect (a refactor, a dependency bump),
-say so plainly rather than manufacturing significance: "No product-level change —
-internal refactor of X for Y reason.">
+The body is **regenerated on every push** — the operation list is append-only, newest last, so the description always reflects the full pending change set. Never rewrite or reorder prior entries, matching the branch's append-only commit policy (`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Rolling).
 
-## Summary
-<what changed, 1-5 bullets — the mechanical detail "What this changes" deliberately
-left out>
+## 2.4 Labels
 
-## Scope
-<paths touched, grouped: memory-bank/tasks/, memory-bank/roadmap/, src/..., tests/...>
-
-## Risk class
-<additive | mutating>
-
-## Related
-<task/feature slugs involved; linked journeys/specs>
-
-## CI
-<placeholder line for CI status — e.g., "CI: pending">
-```
-
-**No session link in the body.** A plain attribution footer is fine (`🤖 Generated by Claude Code`, as `context/archive/merge-and-pr.md` already does), but never append a `claude.ai/code/session_...` URL — it's account-gated, so it's a dead link for anyone reviewing but the person who ran the session, and it competes with the repo's own docs and commit history as the actual record of *why*.
-
-**The rolling admin PR keeps its existing shape — no "What this changes" section.** Its body is an append-only batch log of small, individually-minor admin operations (see § below); there is no single coherent intent to state as a release note, and forcing one would just restate "batch of admin operations" every time. If a specific entry in that batch is itself product-significant, say so inline in that entry rather than promoting it to the top-level section.
-
-- **Risk class**: *additive* = new files/sections only (new feature, new task, new rule). *mutating* = renames, moves, deletions, or edits of existing entries (feature moved between versions, learning consolidation that retires rules, migration renames).
-- **Mutating changes** additionally get a callout at the top of the body:
-  ```
-  > **REVIEW: mutating change** — <one line on what is being mutated and why>
-  ```
-  Additive changes never get the callout.
-
----
-
-## Labels
-
-Every sparkle PR carries exactly one `sparkle:*` category label so teams can route review and filter the queue by label (not just title prefix). The label set:
+Every sparkle PR carries exactly one `sparkle:*` category label so teams can route review and filter the queue by label, not just title prefix.
 
 | Label | Color (hex) | Description | Applied by |
 |---|---|---|---|
@@ -77,14 +192,14 @@ Every sparkle PR carries exactly one `sparkle:*` category label so teams can rou
 
 ### Label provisioning (idempotent)
 
-GitHub silently drops `gh pr create --label <x>` when the label does not already exist — the PR still opens, but the label never attaches, so label-based routing/automation breaks invisibly. **Always ensure the label exists before attaching it.** `gh label create` is idempotent-by-construction here: `2>/dev/null || true` swallows the "already exists" error.
+GitHub silently drops `gh pr create --label <x>` when the label does not already exist — the PR still opens, but the label never attaches, so label-based routing breaks invisibly. **Always ensure the label exists before attaching it.**
 
 ```bash
 # Provision one label (safe to run repeatedly). $1=name $2=hex $3=desc
 ensure_label() { gh label create "$1" --color "$2" --description "$3" 2>/dev/null || true; }
 ```
 
-Provision the **single category label** a command is about to attach, immediately before `gh pr create --label`. `/sparkle:init` and `/sparkle:doctor --normalize` provision the **whole set** up front (see those commands and check C9). GitLab/Bitbucket: `glab label create` / `bb` — provision when the CLI supports it; skip silently otherwise. If label provisioning is genuinely impossible (CLI can't manage labels), degrade gracefully — the title prefix still conveys the category.
+Provision the **single category label** a command is about to attach, immediately before `gh pr create --label`. `/sparkle:init` and `/sparkle:doctor --normalize` provision the whole set up front (see check C9). GitLab/Bitbucket: `glab label create` / `bb` — provision where the CLI supports it, skip silently otherwise. If provisioning is impossible, degrade gracefully: the title prefix still conveys the category.
 
 The full set, for batch provisioning:
 
@@ -96,19 +211,13 @@ ensure_label "sparkle:init"                   c5def5 "Sparkle: Memory Bank initi
 ensure_label "sparkle:migration"              d93f0b "Sparkle: structural migration"
 ```
 
----
+## 2.5 CODEOWNERS routing
 
-## CODEOWNERS Routing
-
-If `.github/CODEOWNERS` declares owners for `memory-bank/` paths, the provider auto-requests review from them — sparkle does not need to assign reviewers itself. `/sparkle:init` offers to write a starter entry:
+If `.github/CODEOWNERS` declares owners for `memory-bank/` paths, the provider auto-requests review from them — sparkle does not assign reviewers itself. `/sparkle:init` offers to write a starter entry:
 
 ```
 # Memory Bank — review all sparkle state changes
 memory-bank/ @your-team/sparkle-reviewers
 ```
 
----
-
-## Rolling Admin PR Description Maintenance
-
-The `chore/sparkle-admin` PR's body is **regenerated on every push**: the Summary section is the append-only list of admin operations since branch creation (newest last), so the PR description always reflects the full pending change set. Never rewrite or reorder prior entries — append only, matching the branch's append-only commit policy (`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` §Rolling).
+Where owners are declared, `Scrutinize` names the owner alongside each item so a multi-reviewer team knows who is being asked to look at what.
