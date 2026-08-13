@@ -98,7 +98,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **33** | Large-codebase remainder | Larger, and worth doing once a real run has shown which parts bite. |
 | **34** | Vendor neutrality | Annotations on files the graph phases restructure — land them after 24, or write them twice. |
 | **35** | Glossary as a graph invariant | Needs the graph from Seam 1. Promotes naming from convention to invariant. |
-| **36** | GitHub Issues integration | No dependency on anything above — independent, adoption-motivated, and cheap now that Phase 2 made GitHub the only supported host. |
+| **37** | GitHub Issues integration | No dependency on anything above — independent, adoption-motivated, and cheap now that Phase 2 made GitHub the only supported host. 36 stays skipped — it's the already-shipped memory-bank rename, cited by that number in `CHANGELOG.md`. |
 
 **Phases 27–34 have no ordering constraint among themselves.** They are numbered so the file has
 one sequence, but any of them can be taken in any order once Phase 14 (the harness) and the
@@ -109,7 +109,7 @@ characterization check reuses the 16a fixtures · 6 → 7 → 20 → 24 · 15 si
 recorded) and behind 14 · nothing measurable happens before 14 *and* 15 · 23's deletions want
 18's gate first · 35 needs Seam 1 · **19's rule promotion is blocked on 22.**
 
-**What needs no integration at all:** Phases 1b, 2, 4, 5, 8, 9, 12, 13, 36 and 11's lossless half. They
+**What needs no integration at all:** Phases 1b, 2, 4, 5, 8, 9, 12, 13, 37 and 11's lossless half. They
 are the honest way to test the determinism ladder — and to bank real token savings — before
 betting the architecture on it.
 
@@ -1039,7 +1039,12 @@ Scope is naming the seams, not building an abstraction layer over them.
 
 ---
 
-## Phase 36 — GitHub Issues integration (one-way, GitHub only)
+## Phase 37 — GitHub Issues integration (one-way, GitHub only)
+
+*(36 is the memory-bank → `.sparkle/` rename — shipped and removed per the ROADMAP/CHANGELOG
+convention; see `CHANGELOG.md` 4.0.0, which still cites it by that number three times. This phase
+stays unrelated and keeps the next fresh number, including through the 2026-08-13 resequence —
+reusing 36 here would collide with an already-published reference.)*
 
 Added 2026-08-12, from Marc directly challenging the standing non-goal in
 `docs/parallelization-redesign-v0.4.md:27` ("Replicate state to Linear/Jira/etc. — plugin
@@ -1256,25 +1261,29 @@ The real findings are about **fit to the current models**, not legacy cruft.
 
 ## Where the old numbers went
 
-Resequenced 2026-08-11. Before that date, phase numbers recorded discovery order and a separate
+Resequenced 2026-08-11, and lightly again 2026-08-13 (Story Complete's two seam phases pulled
+forward to 18–19). Before 2026-08-11, phase numbers recorded discovery order and a separate
 Execution-order table held the real sequence; two audits had also collided on the same numbers
-(two Phase 19s, two Phase 20s). Numbers are now positions in the queue. This table exists so
-references in `CHANGELOG.md`, git history, PRs, and `docs/` still resolve.
+(two Phase 19s, two Phase 20s). Numbers are now positions in the queue. **This table always maps
+straight to the current numbers — update these rows in place on the next resequence rather than
+adding a parallel table**, so a reader never has to chain through more than one lookup to land on
+what a reference means today. This table exists so references in `CHANGELOG.md`, git history,
+PRs, and `docs/` still resolve.
 
 | Old | New |
 |---|---|
-| 0.5 (prose contradictions) | 25 — Prose polish |
+| 0.5 (prose contradictions) | 26 — Prose polish |
 | 1 (model tiering) | 3 — Register the agents and bound their tools |
-| 2 (effort levels) | 20 — Effort sweep and cache measurement |
-| 3 (Opus 5 behaviors) | 22 — Behavioral prompt edits |
+| 2 (effort levels) | 21 — Effort sweep and cache measurement |
+| 3 (Opus 5 behaviors) | 23 — Behavioral prompt edits |
 | 4a (lossless tokens) | 11 — Cut context weight |
-| 4b (lossy tokens) | 20 — Effort sweep and cache measurement |
+| 4b (lossy tokens) | 21 — Effort sweep and cache measurement |
 | 5 (prove it works) | 15 — Prove it works |
-| 6 (large-codebase) | 17 — Telemetry · 32 — Large-codebase remainder |
+| 6 (large-codebase) | 17 — Telemetry · 33 — Large-codebase remainder |
 | 6b (context engineering) | 11 — Cut context weight |
-| 7 (agent descriptions) | 27 — Agent descriptions |
-| 7b (copy quality) | 4 — Broken paths and stale references · 25 — Prose polish |
-| 8 (Story Complete) | 19 — Seam 2 · 34 — Seams 1 and 4 |
+| 7 (agent descriptions) | 28 — Agent descriptions |
+| 7b (copy quality) | 4 — Broken paths and stale references · 26 — Prose polish |
+| 8 (Story Complete) | 18 — Seam 2 · 19 — Seams 1 and 4 |
 | 9 (taxonomy linter) | 8 — The taxonomy linter as code |
 | 10 (INVEST/SPIDR) | Blocked — NFR INVEST criteria |
 | 11a (characterization) | 2 — Deterministic guardrails |
@@ -1282,11 +1291,11 @@ references in `CHANGELOG.md`, git history, PRs, and `docs/` still resolve.
 | 12a (glossary teeth) | 16 — Glossary teeth |
 | 12b (glossary invariant) | 35 — Glossary adherence as a graph invariant |
 | 13a (eval harness) | 14 — The benchmark harness |
-| 13b (self-report laundering) | 21 — Outcome-based evidence |
-| 13c (harvest reality) | 6 — Workflow graph I (item 1) · 21 — Outcome-based evidence |
-| 13d (subagent metric) | 26 — Subagent roster audit |
+| 13b (self-report laundering) | 22 — Outcome-based evidence |
+| 13c (harvest reality) | 6 — Workflow graph I (item 1) · 22 — Outcome-based evidence |
+| 13d (subagent metric) | 27 — Subagent roster audit |
 | 14a (benchmark harness) | 14 — The benchmark harness |
-| 14b (journey template) | 31 — The journey template |
+| 14b (journey template) | 32 — The journey template |
 | 15 (permissions) | 12 — Permission posture |
 | 16a (guard tests) | Shipped — see `CHANGELOG.md` |
 | 16b / 16d | Dropped — see § Dropped |
@@ -1295,45 +1304,14 @@ references in `CHANGELOG.md`, git history, PRs, and `docs/` still resolve.
 | 17a (test weakening) | Dropped — see § Dropped |
 | 17b (futures ledger) | 5 — The futures ledger |
 | 17c (reflect promotion) | 10 — Structural feedback in `/sparkle:reflect` |
-| 17d (domain health) | 28 — Domain health at version boundaries |
+| 17d (domain health) | 29 — Domain health at version boundaries |
 | 17e (taxonomy slot) | 8 — The taxonomy linter as code |
-| 17f (archive naming) | 23 — Workflow graph IV |
-| 17g (reversibility) | 30 — Reversibility decay |
-| 18a / 18b / 18c / 18d | 6 / 7 / 18 / 23 — Workflow graph I–IV |
+| 17f (archive naming) | 24 — Workflow graph IV |
+| 17g (reversibility) | 31 — Reversibility decay |
+| 18a / 18b / 18c / 18d | 6 / 7 / 20 / 24 — Workflow graph I–IV |
 | 19 (file naming) | 1 — Canonical memory-bank file names *(shipped 2026-08-11; see `CHANGELOG.md`)* |
-| 19 (agent security) | 2 — Deterministic guardrails · 3 — Register the agents · 4 · 22 · Blocked |
-| 20 (C4 / DDD / Structurizr) | 29 — Top-down C4 and the Structurizr spike |
+| 19 (agent security) | 2 — Deterministic guardrails · 3 — Register the agents · 4 · 23 · Blocked |
+| 20 (C4 / DDD / Structurizr) | 30 — Top-down C4 and the Structurizr spike |
 | 20 (NFR quality) | Blocked — NFR quality dimensions |
-| 21 (mutation testing) | 24 — Mutation check in `build-tdd-agent` |
-| 22 (vendor neutrality) | 33 — Vendor neutrality |
-
-### Resequenced again 2026-08-13
-
-Marc's stated driving goal shifted to getting Sparkle ready to integrate with Story Complete.
-Phases 19 (Seam 2 — the gate) and 34 (Seams 1 and 4) had no stated dependency on the guardrail/
-workflow-graph/harness phases queued ahead of them — they were sequenced there, not blocked
-there — so they moved to positions 18–19, immediately after Phase 17, and everything from the
-old Phase 18 onward shifted down to make room. This table maps the 2026-08-11 numbers (used in
-`CHANGELOG.md`, git history, and PRs up to this date) to their 2026-08-13 positions.
-
-| Old (2026-08-11) | New (2026-08-13) |
-|---|---|
-| 18 (workflow graph III) | 20 — Workflow graph III |
-| 19 (Story Complete seam 2) | 18 — Story Complete seam 2 — the gate |
-| 20 (effort sweep) | 21 — Effort sweep and cache measurement |
-| 21 (outcome-based evidence) | 22 — Outcome-based evidence |
-| 22 (behavioral prompt edits) | 23 — Behavioral prompt edits |
-| 23 (workflow graph IV) | 24 — Workflow graph IV |
-| 24 (mutation check) | 25 — Mutation check in `build-tdd-agent` |
-| 25 (prose polish) | 26 — Prose polish |
-| 26 (subagent roster audit) | 27 — Subagent roster audit |
-| 27 (agent descriptions) | 28 — Agent descriptions |
-| 28 (domain health) | 29 — Domain health at version boundaries |
-| 29 (top-down C4 / Structurizr) | 30 — Top-down C4 and the Structurizr spike |
-| 30 (reversibility decay) | 31 — Reversibility decay |
-| 31 (journey template) | 32 — The journey template |
-| 32 (large-codebase remainder) | 33 — Large-codebase features: the remainder |
-| 33 (vendor neutrality) | 34 — Vendor neutrality |
-| 34 (Story Complete seams 1 and 4) | 19 — Story Complete seams 1 and 4 |
-| 35 (glossary as graph invariant) | 35 — unchanged |
-| 37 (GitHub Issues integration) | 36 — GitHub Issues integration |
+| 21 (mutation testing) | 25 — Mutation check in `build-tdd-agent` |
+| 22 (vendor neutrality) | 34 — Vendor neutrality |
