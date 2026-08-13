@@ -323,7 +323,6 @@ Every finding carries `confidence: high | medium | low`. Low-confidence findings
 /sparkle:c4 --scope apps/api             # restrict walk to a subtree
 /sparkle:c4 --levels container,context   # build only these levels
 /sparkle:c4 --no-annotate                # skip architecture/technology updates
-/sparkle:c4 --no-verify                  # skip the post-run c4-verifier sanity check
 /sparkle:c4 --accept-all                 # bypass approval gate; auto-overwrite (CI)
 /sparkle:c4 --reject-all                 # never overwrite when removals/alterations exist; defer to user
 /sparkle:c4 --dry-run                    # print plan without dispatching
