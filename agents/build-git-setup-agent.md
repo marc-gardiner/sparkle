@@ -139,34 +139,21 @@ Proceed to create worktree.
 
 ### Step 3a: Create Git Worktree
 
-```bash
-SLUG="<slug>"
-BRANCH="feature/${SLUG}"                          # or task/${SLUG}
-WORKTREE_PATH="${WORKTREE_ROOT}/$(echo "${BRANCH}" | tr '/' '-')"
+Delegate to `scripts/worktree-setup.sh` rather than constructing `mkdir -p`/`git worktree add` by hand — it resolves local-vs-remote-vs-new-branch itself (ROADMAP.md Phase 2: the same class of operation `commit-guard.sh` exists to make deterministic, extended past commits).
 
-# Ensure the worktree root exists
-mkdir -p "${WORKTREE_ROOT}"
-```
-
-**If the branch exists locally**:
-```bash
-git worktree add "${WORKTREE_PATH}" "${BRANCH}"
-```
-
-**If the branch exists only on the remote**:
-```bash
-git worktree add -b "${BRANCH}" "${WORKTREE_PATH}" "origin/${BRANCH}"
-```
-
-**If the orchestrator explicitly instructed this agent to create a new branch** (rare — branch creation normally happens at plan/task time): a `feature/*` or `task/*` branch is cut off `origin/<pr_target>` (the Work-Specific base ref — branch-routing.md § Base Ref by Bucket; collapsed, == `origin/<metadata_branch>`), **never** off local main:
 ```bash
 git fetch origin
-git worktree add -b "${BRANCH}" "${WORKTREE_PATH}" "origin/${PR_TARGET}"   # PR_TARGET from projection; == METADATA_BRANCH when collapsed
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/worktree-setup.sh" "$(pwd)" "${WORKTREE_ROOT}" "${BRANCH}"
 ```
 
-**Capture result**:
-- If successful: Note the worktree path and branch name
-- If failed: Return error with git output
+**If the orchestrator explicitly instructed this agent to create a new branch** (rare — branch creation normally happens at plan/task time): pass a fourth argument, the base ref to cut it from. A `feature/*` or `task/*` branch is cut off `origin/<pr_target>` (the Work-Specific base ref — branch-routing.md § Base Ref by Bucket; collapsed, == `origin/<metadata_branch>`), **never** off local main — the script itself rejects any base-ref not prefixed `origin/`:
+```bash
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/worktree-setup.sh" "$(pwd)" "${WORKTREE_ROOT}" "${BRANCH}" "origin/${PR_TARGET}"   # PR_TARGET from projection; == METADATA_BRANCH when collapsed
+```
+
+**Capture result** (exit 0 = success, stdout has `WORKTREE_PATH=...`/`BRANCH=...`; exit 1 = `git worktree add` itself failed, stderr has git's error; exit 2 = usage error — should not happen given the inputs above, but if it does, treat it as a bug in this agent's invocation, not a retryable condition):
+- If successful: parse `WORKTREE_PATH`/`BRANCH` from stdout
+- If failed: Return error with the script's output
 
 **On success, return**:
 ```json
