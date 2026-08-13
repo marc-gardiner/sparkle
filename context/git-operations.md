@@ -132,24 +132,20 @@ Worktrees are reserved for `feature/*` and `task/*` branches — chore branches 
 
 ### Create Worktree
 
+Use `scripts/worktree-setup.sh` rather than constructing `mkdir -p`/`git worktree add` by hand — it resolves local-vs-remote-vs-new-branch itself and rejects any base ref not prefixed `origin/` (never off local main). See `agents/build-git-setup-agent.md` Step 3a for the calling convention.
+
 ```bash
 SLUG="[slug]"
 BRANCH="feature/${SLUG}"
 WORKTREE_ROOT="$(eval echo "$(grep -oP 'worktree_root:\s*\K.*' .sparkle/sparkle-config.md)")"
-WORKTREE_PATH="${WORKTREE_ROOT}/feature-${SLUG}"
 
-# Create worktree directory if needed
-mkdir -p "${WORKTREE_ROOT}"
-
-# Create worktree with new branch off the feature base ref (pr_target).
+git fetch origin
 # branch-routing.md § Base Ref by Bucket: feature/task → origin/<pr_target>
 # (collapsed, == origin/<metadata_branch>); chore/* → origin/<metadata_branch>.
-git worktree add -b "${BRANCH}" "${WORKTREE_PATH}" "origin/${PR_TARGET}"
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/worktree-setup.sh" "$(pwd)" "${WORKTREE_ROOT}" "${BRANCH}" "origin/${PR_TARGET}"
 ```
 
-**Error Handling:**
-- If branch already exists: Use `git worktree add "${WORKTREE_PATH}" "${BRANCH}"` (without `-b`)
-- If worktree path exists: Remove stale worktree first
+Omit the fourth argument (base ref) when `${BRANCH}` already exists locally or on `origin` — the script only needs it to cut a genuinely new branch. Exit 0 prints `WORKTREE_PATH=`/`BRANCH=` on stdout; exit 1 is a `git worktree add` failure (e.g. a stale worktree path already exists — `git worktree prune` then retry); exit 2 is a usage error.
 
 ---
 
