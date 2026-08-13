@@ -17,10 +17,12 @@ FILTER="${1:-}"
 TESTS_DIR="${SPARKLE_TESTS_DIR:-$ROOT/tests}"
 
 export GUARD="$ROOT/scripts/commit-guard.sh"
+export WORKTREE_SETUP="$ROOT/scripts/worktree-setup.sh"
 export PR_GUARD="$ROOT/scripts/pr-body-guard.sh"
 export RULES_GUARD="$ROOT/scripts/rules-safety-guard.sh"
 export CPG="$ROOT/scripts/critique-paste-guard.sh"
 export HOOK="$ROOT/hooks/protected-branch-guard.sh"
+export SECRETS_HOOK="$ROOT/hooks/secrets-scan-guard.sh"
 export PROBE="$ROOT/templates/sparkle-probe.sh"
 export ASSERT="$ROOT/tests/lib/assert.sh"
 

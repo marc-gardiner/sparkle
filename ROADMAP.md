@@ -187,12 +187,6 @@ it as a `KNOWN GAP` or `CHARACTERIZATION` case, mutation-checked so none can be 
 Ordered by severity. The PR-title shell-injection bug that used to head this list shipped its
 fix 2026-08-12 — see `CHANGELOG.md` — ahead of the rest of the phase.
 
-### Bugs and missing backstops in shipped code
-
-- [ ] **Add a local secrets/credential scan before any auto-commit or auto-push — defense in depth, not a replacement for GitHub secret scanning.** Confirmed absent: no hit anywhere in `scripts/` or `context/git-operations.md` for secret/credential/leak patterns. GitHub's own secret scanning + push protection catches known credential formats server-side, but push protection is a paid GitHub Advanced Security feature on private repos, so it cannot be assumed for Sparkle's downstream consumers, and it still only fires at push time — after Sparkle has auto-committed task files, learned rules, spike research cards, and user-pasted critique locally, and after any local history already carries the secret. A local pre-commit check catches that earlier and covers repos with no GHAS entitlement. **Ride the `PreToolUse`/`Bash` hook `hooks/protected-branch-guard.sh` already registers** rather than inventing a second one — same matcher, same exit-2 contract, one more command-pattern check inside it (or a sibling hook alongside it in `hooks/hooks.json`, whichever keeps each check's blast radius easiest to reason about). Phase 6 (workflow graph I)'s planned graph-transition bypass backstop is a third candidate for this same event.
-- [ ] **Wrap worktree creation the way `commit-guard.sh` wraps commits.** `agents/build-git-setup-agent.md:148-164` has the model construct and run `mkdir -p "${WORKTREE_ROOT}"` / `git worktree add "${WORKTREE_PATH}" "${BRANCH}"` with string-interpolated paths, freehand, every time. `scripts/` has no `worktree-setup.sh` — this is the same class of operation the commit gate exists to prevent, just never extended past commits.
-- [ ] **Apply `commit-guard.sh`'s no-override rule where it's currently missing.** `commands/c4.md:65,136,808` ships `--no-verify` to skip Step 8.5, the c4-verifier sanity check — the same flag name the git-safety convention singles out as dangerous. Minor next to the items above, but a real inconsistency: one gate in the plugin has an explicit no-override rule (with an incident in its own comments, see § Dropped), another ships the override as a documented feature.
-
 ### The characterization check
 
 *(Framing: `agents/build-batch-test-agent.md` Step 2 observes failures and Step 3 is titled

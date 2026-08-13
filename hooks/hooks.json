@@ -8,6 +8,11 @@
             "type": "command",
             "command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/protected-branch-guard.sh",
             "description": "Block a git commit on a branch listed in protected_branches (defense in depth, not a replacement for GitHub branch protection)"
+          },
+          {
+            "type": "command",
+            "command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/secrets-scan-guard.sh",
+            "description": "Block a git commit/push whose added content matches a known credential shape (defense in depth, not a replacement for GitHub secret scanning)"
           }
         ]
       }

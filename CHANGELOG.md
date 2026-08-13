@@ -7,6 +7,54 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.6.0] - 2026-08-13
+
+### Added
+
+- **`scripts/worktree-setup.sh` — deterministic worktree creation, the same class of operation `commit-guard.sh` exists for, just never extended past commits** (ROADMAP.md Phase 2). `agents/build-git-setup-agent.md` and `context/git-operations.md` had the model construct and run `mkdir -p "${WORKTREE_ROOT}"` / `git worktree add "${WORKTREE_PATH}" "${BRANCH}"` freehand every time, with no check that a genuinely new branch is cut from `origin/<base>` rather than local `main` — the invariant `context/branch-routing.md` states. The script resolves all three creation paths itself (branch exists locally / exists only on origin / exists nowhere and needs a `<base-ref>`), rejects any `<base-ref>` not prefixed `origin/`, and prints `WORKTREE_PATH=`/`BRANCH=` on success. No override flag. `agents/build-git-setup-agent.md` Step 3a and `context/git-operations.md`'s Create Worktree section now delegate to it instead of constructing the commands inline. 31 new test cases in `tests/scripts/worktree-setup.test.sh`, real throwaway repos (including a bare "origin" and a clone, to exercise the remote-only-branch path), no mocking.
+
+### Changed
+
+- **`/sparkle:c4`'s `--no-verify` flag is gone — Step 8.5 (the c4-verifier sanity check) is now mandatory unless `--dry-run`** (ROADMAP.md Phase 2). It was the one place in the plugin where a gate shipped its own override as a documented feature, inconsistent with the no-override convention every other gate in this file family follows (`commit-guard.sh`, `pr-body-guard.sh`, `protected-branch-guard.sh`, `secrets-scan-guard.sh`) — and the flag name doubled as a collision with the git-safety convention that singles out `--no-verify` as dangerous (it's also the flag name for skipping git's own commit hooks). Removed from `commands/c4.md` (the ASCII pipeline diagram, the flag list, and Step 8.5's own skip condition) and from the flag list in `templates/CLAUDE-template.md`, which ships into every consumer project.
+
+## [4.5.0] - 2026-08-13
+
+### Added
+
+- **`hooks/secrets-scan-guard.sh` — a new sibling hook that blocks a `git
+  commit`/`git push` whose added content matches a known credential shape**
+  (ROADMAP.md Phase 2). GitHub's own secret scanning + push protection is a
+  paid GitHub Advanced Security feature on private repos, so it cannot be
+  assumed for Sparkle's downstream consumers, and it only fires at push
+  time — after Sparkle has auto-committed task files, learned rules, spike
+  research cards, and user-pasted critique locally, and after any local
+  history already carries the secret. This fires before either write lands.
+  Built as its own hook file rather than folded into
+  `hooks/protected-branch-guard.sh` (both were sanctioned by the roadmap
+  item) — different question (what content is entering history, not which
+  branch/verb), and scanning diff content is real I/O on every commit,
+  worth being able to reason about, test, and disable independently.
+  Registered as a second entry under the same `PreToolUse`/`Bash` matcher in
+  `hooks/hooks.json`, so both hooks fire on every `git` invocation and
+  either can block independently.
+
+  Scope is deliberately narrow: for a commit, scans only the *added* lines
+  of `git diff --cached` — exactly the content about to enter history, so
+  removing a secret never blocks. For a push, scans `git log -p
+  <upstream>..HEAD`, resolved via `@{u}`; no resolvable upstream (e.g. the
+  first `git push -u`) or an outgoing range over 200 commits allows rather
+  than guesses a range or risks hanging the hook. Pattern set covers
+  well-known credential shapes — AWS access key IDs, private-key blocks,
+  GitHub tokens (classic and fine-grained PAT), Slack tokens, Stripe live
+  keys, Google API keys, and a generic case-insensitive
+  `secret`/`password`/`api_key`-style quoted assignment — not a general
+  entropy scanner; false negatives are expected, this is a narrow local
+  backstop, not a replacement for GitHub's broader scanning. No override
+  flag, same convention as the rest of this file family. 20 new test cases
+  in `tests/hooks/secrets-scan-guard.test.sh` (279 total across the suite,
+  0 failing), same no-mocking convention — real throwaway git repos, real
+  command strings piped through the hook, asserted on exit code.
+
 ## [4.4.0] - 2026-08-12
 
 ### Added
