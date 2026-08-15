@@ -27,10 +27,14 @@
    - Batches: [count] executed
    - Code Review: [status]
 
-   Co-Authored-By: Claude Sonnet 4 <noreply@anthropic.com>
+   Co-Authored-By: Claude <executing model name> <noreply@anthropic.com>
    EOF
    )"
    ```
+
+   Fill `<executing model name>` with whichever model is actually running this
+   session (e.g. `Claude Sonnet 5`) — never hardcode a specific model name here,
+   since this template outlives any one model generation.
 
 3. **Push to feature branch:**
    ```bash

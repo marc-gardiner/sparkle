@@ -250,10 +250,16 @@ git commit -m "$(cat <<'EOF'
 ## Details
 More context here.
 
-Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+Co-Authored-By: Claude <executing model name> <noreply@anthropic.com>
 EOF
 )"
 ```
+
+Fill `<executing model name>` with whichever model is actually running the session
+(e.g. `Claude Sonnet 5`). Never hardcode one: this template outlives any single model
+generation, and a stale name in a commit trailer is permanent once merged. Same rule as
+the identity the team roster already sources rather than guesses (`git config user.email`,
+`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`).
 
 **Why Heredoc?**
 - Preserves multi-line formatting

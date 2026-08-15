@@ -19,6 +19,8 @@ This project uses the **Sparkle** system for structured development and task man
 - **`.sparkle/creative/<slug>-[feature].md`** - Design decisions, prefixed with the task slug
 - **`.sparkle/reflection/<slug>-reflection.md`** - Task reviews and learnings
 - **`.sparkle/archive/`** - Completed task archives (`<slug>-*.md`)
+- **`.sparkle/agent-rules/`** - User-authored rule files, loaded contextually by file pattern, path, or topic; `_learned/` under it holds the rules `/sparkle:reflect` extracts
+- **`.sparkle/agent-rules-index.md`** - Generated index of `agent-rules/`, written by `/sparkle:rules-index` and read by every sub-agent. Regenerate it rather than hand-editing
 - **`.sparkle/.local/`** - Gitignored advisory cache (e.g., `feature-index.json`); never a truth source, safe to delete at any time
 
 There are **no mutable registry files** — git itself carries that state:
@@ -76,7 +78,7 @@ This project follows [12-Factor App](https://12factor.net/) methodology. Key pri
 - **No Hardcoded Values** - URLs, credentials, feature flags, and settings must be configurable
 - **Dev/Prod Parity** - Use the same configuration approach across all environments
 
-**Detailed instructions** are in the build sub-agent files (`${CLAUDE_PLUGIN_ROOT}/context/agents/build-*.md`) which are loaded during `/sparkle:build` execution. This keeps context lean until needed.
+**Detailed instructions** are in the build sub-agent files (`${CLAUDE_PLUGIN_ROOT}/agents/build-*.md`) — each is a registered agent whose file IS its system prompt, framework-loaded when `/sparkle:build` dispatches it. This keeps context lean until needed.
 
 ### Observability Standards
 
