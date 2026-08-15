@@ -10,17 +10,14 @@ The interview gathers project-specific UAT infrastructure: base URLs, auth strat
 
 **Note**: This command does NOT touch `sparkle-config.md` `## UAT` (project-wide ergonomics). That section is added by `/sparkle:init` and edited freely by users.
 
-## Context Line (always first)
+## Entry
 
-Before any other output, print the one-line context header per
-`${CLAUDE_PLUGIN_ROOT}/context/context-line.md`:
-
-```
-[<repo> · <branch>[ (<node-id> X/Y)] · → <promotion chain> · <N> in-flight by team]
-```
-
-Computing the line must never block the command — on any error, print the
-short form `[<repo> · <branch>]` and continue.
+**Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.** This
+command has no lifecycle node — it configures a repo rather than advancing a work
+item — so it records no provenance. `entry.slug-check`, `entry.sync-check` and
+`entry.branch-check` all skip. `entry.phase-gate` executes the **Phase Gate:
+/sparkle:uat-init** section of `phase-gates.md`, whose only behaviour is the soft
+overwrite prompt below.
 
 ---
 
@@ -53,11 +50,10 @@ $ARGUMENTS:
   (no args)    # standard interactive run
 ```
 
-### Step 0.1: Phase Gate (Soft Check)
+### Step 0.1: Overwrite Prompt
 
-**Load**: `${CLAUDE_PLUGIN_ROOT}/context/phase-gates.md` — execute the **Phase Gate: /sparkle:uat-init** section.
-
-The gate has no hard checks. The only behavior is the soft check: if `.sparkle/uat-config.md` already exists, prompt:
+`entry.phase-gate` has no hard checks here. Its only behaviour: if
+`.sparkle/uat-config.md` already exists, prompt:
 
 ```
 .sparkle/uat-config.md already exists.

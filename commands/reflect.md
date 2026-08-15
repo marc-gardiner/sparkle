@@ -7,25 +7,19 @@ argument-hint: <slug> [--offline]
 
 Creates a comprehensive reflection document analyzing the completed task implementation and Claude Code ecosystem effectiveness. Run this command after all `/sparkle:build` phases are complete.
 
-## Context Line (always first)
+## Entry
 
-Before any other output, print the one-line context header per
-`${CLAUDE_PLUGIN_ROOT}/context/context-line.md`:
+**Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`**, then
+enter `learn.reflect`. Deltas for this command:
 
-```
-[<repo> · <branch>[ (<node-id> X/Y)] · → <promotion chain> · <N> in-flight by team]
-```
-
-Computing the line must never block the command — on any error, print the
-short form `[<repo> · <branch>]` and continue.
-
----
-
-## Discovery (mandatory)
-
-Run the discovery sequence per `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` (synchronous fetch). Hold the result for this command; pass it to sub-agents. `--offline` skips fetch with a `WARNING: cached refs only` banner.
-
-**Clean-tree gate (invariant 7)**: After discovery, if `git status --porcelain -- .sparkle/` is non-empty in the current checkout or any worktree: HALT — `Uncommitted memory changes: <files>. Commit or stash before proceeding.`
+- `entry.slug-check` requires a slug: `Usage: /sparkle:reflect <slug>`. The
+  branch is `feature/<slug>`, or `task/<slug>` for a Level 1 task.
+- `entry.sync-check` is live — reflection resumes an existing branch.
+- `entry.phase-gate` executes the **Phase Gate: /sparkle:reflect** section of
+  `phase-gates.md`, plus any Reference Integrity Checks that apply to the task
+  file (creative-phase references marked complete, for instance).
+- `--offline` skips `entry.discovery-check`'s fetch with a
+  `WARNING: cached refs only` banner.
 
 ---
 
@@ -34,20 +28,8 @@ Run the discovery sequence per `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` (syn
 ```
 /sparkle:reflect <slug> (Orchestrator)
     │
-    ├─── Step 0: Resolve Task Reference (REQUIRED)
-    │    └── Resolve <slug> argument
-    │    └── Verify feature/<slug> branch tip carries .sparkle/tasks/<slug>.md
-    │
-    ├─── Step 0.1: Sync-Before-Resume
-    │    └── Auto-rebase feature branch if behind origin/<pr_target>
-    │        (the feature base ref — collapsed, == origin/<metadata_branch>)
-    │    └── Re-read task state from the post-rebase branch tip
-    │
-    ├─── Step 0.2: Check for Interrupted Reflection (RESUMPTION LOGIC)
-    │    └── Check tasks/<slug>.md Execution State for running reflection
-    │    └── Resume from last incomplete step if interrupted
-    │
-    ├─── Step 0.3: Phase Gate (MANDATORY)
+    ├─── Entry lane (context-line.md → discovery → clean tree → slug →
+    │    sync → branch → phase gate → rules index)   [entry-lane.md]
     │
     ├─── Step 1: Verify Prerequisites (Orchestrator)
     │    └── Check all implementation phases complete
@@ -91,126 +73,29 @@ Run the discovery sequence per `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` (syn
 - `.sparkle/reflection/<slug>-reflection.md`
 
 **Updates (in the active feature-branch checkout):**
-- `.sparkle/tasks/<slug>.md` - Status to REFLECTION_COMPLETE, Execution State
+- `.sparkle/tasks/<slug>.md` - the `learn.reflect` ledger entry, closed
 
 **Branch routing (R5)**: All writes ride the active `feature/<slug>` branch — no PR yet (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`). The PR to `pr_target` is opened or extended at `/sparkle:archive`.
 
-**Removed in v2** (spec §2): the v1 registry and narrative log files no longer exist — git history + `_learned/*.md` frontmatter replace them. Task status lives only in the task file's frontmatter/fields.
+**Removed in v2** (spec §2): the v1 registry and narrative log files no longer exist — git history + `_learned/*.md` frontmatter replace them. **Position** lives in the task file's `## Workflow Provenance` ledger; the header `**Status**` field is only the coarse `INITIALIZED` → `COMPLETE` marker `/sparkle:archive` flips, and is advisory.
 
 ---
 
 ## Orchestration Workflow
 
-### Step 0: Resolve Task Reference (REQUIRED)
-
-**Arguments provided**: `$ARGUMENTS`
-
-```
-IF $ARGUMENTS is empty:
-    STOP with: "Usage: /sparkle:reflect <slug>
-
-    Example: /sparkle:reflect fix-auth-null-pointer
-
-    In-flight tasks: see the discovery index above, or
-    git ls-tree <metadata_branch> .sparkle/tasks/"
-
-ELSE:
-    SET slug = first word of $ARGUMENTS
-    SET task_file = ".sparkle/tasks/<slug>.md"
-    SET task_branch = the in-flight branch for <slug> from discovery
-        (the active feature/<slug> branch; task/<slug> for Level 1 tasks)
-    VERIFY the task file exists on the branch tip:
-        git show <task_branch>:.sparkle/tasks/<slug>.md
-        IF missing: STOP with "Task file not found on <task_branch>: [task_file].
-        Create the task first with /sparkle:plan or /sparkle:task."
-```
-
----
-
-### Step 0.1: Sync-Before-Resume
-
-Per `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` (Sync-Before-Resume):
-
-```
-1. Compare HEAD of <task_branch> to origin/<pr_target>
-   (the feature base ref — branch-routing.md § Base Ref by Bucket; collapsed, == origin/<metadata_branch>)
-2. If behind:
-     - .sparkle/ has no conflicts → auto-rebase the feature branch, log it, continue
-     - .sparkle/ has conflicts → HALT with rebase instructions
-3. Re-read task state from the branch tip (post-rebase):
-   git show <task_branch>:.sparkle/tasks/<slug>.md
-```
-
-Auto-rebase is local to the feature branch — it never writes to a protected branch.
-
----
-
-### Step 0.2: Check for Interrupted Reflection (RESUMPTION LOGIC)
-
-**FIRST ACTION**: Before starting any work, check if there's an interrupted reflection to resume.
-
-**Read**: the Execution State section from `git show <task_branch>:.sparkle/tasks/<slug>.md` (post-rebase tip from Step 0.1)
-
-**Check the following:**
-1. **Build Status** in task file Execution State: Is it "RUNNING"?
-2. **Can Resume**: Is this flag set to "YES"?
-3. **Current Phase**: Is it showing REFLECT?
-4. **Current Step**: What was the last step being worked on?
-
-**Resumption Decision Tree:**
-
-```
-IF tasks/<slug>.md Execution State shows "Build Status: RUNNING" AND "Current Phase: REFLECT":
-    ├─> READ the task file completely (from the branch tip)
-    ├─> IDENTIFY last completed step from Execution State
-    ├─> UPDATE task file Execution State with "RESUMING" note
-    ├─> RE-DISPATCH the first incomplete step from clean state
-    └─> CONTINUE workflow from that step
-    # Dispatch is synchronous (context/subagent-dispatch.md): no Reflection Agent is
-    # left "RUNNING" across a resume — the crash killed it. Do NOT hold an agent ID or
-    # TaskOutput-poll; re-dispatch the step.
-ELSE IF no RUNNING reflect state in task file:
-    ├─> This is a NEW reflection
-    ├─> INITIALIZE task file Execution State
-    └─> PROCEED to Step 1
-```
-
-**If Resuming:**
-- Log: "🔄 RESUMING INTERRUPTED REFLECTION"
-- Log: "Last completed step: [step name from Execution State]"
-- Log: "Resuming from: [next step name]"
-- Update task file Execution State to show resumption in progress
-
-**If Starting New:**
-- Log: "▶️  STARTING REFLECTION"
-- Initialize task file Execution State section
-- Proceed to Step 1
-
-Note: the task file is a file this command writes — edit it in the active feature-branch checkout (worktree), where Step 0.1 left HEAD at the post-rebase tip.
-
----
-
-### Step 0.3: Phase Gate (MANDATORY)
-
-**Load**: `${CLAUDE_PLUGIN_ROOT}/context/phase-gates.md` — execute the **Phase Gate: /sparkle:reflect** section.
-
-This is a **hard block**. If any check fails, STOP and display the error. Do not proceed.
-
-Also execute any **Reference Integrity Checks** that apply when reading the task file (e.g., creative phase references marked complete).
-
----
-
 ### Step 1: Verify Prerequisites
 
-From the task state read in Step 0.1 (`git show <task_branch>:.sparkle/tasks/<slug>.md`), verify:
+From the task state read at `entry.branch-check`, verify:
 
 1. **Check Implementation Roadmap**
    - All implementation phases must be marked `[x]` complete
    - If any phases are `[ ]` incomplete, display error and STOP
 
-2. **Check Task Status**
-   - Status should be "IN PROGRESS" or "BUILD_COMPLETE"
-   - If already "REFLECTION_COMPLETE", warn and ask to confirm re-run
+2. **Check the ledger**
+   - The item should sit at `prove.uat-fork` or `prove.uat-gate`, handing to
+     `learn.reflect`. `entry.phase-gate` has already checked this; the point here
+     is to notice a re-run — if `learn.reflect` is already closed, warn and ask
+     the human to confirm before entering it again.
 
 **If Prerequisites NOT Met:**
 ```
@@ -229,14 +114,8 @@ Resolution: Run /sparkle:build <slug> to complete remaining implementation phase
 
 **If Prerequisites Met:**
 
-Update `tasks/<slug>.md` Execution State (in the feature-branch checkout):
-```markdown
-**Build Status**: RUNNING
-**Current Phase**: REFLECT
-**Current Step**: Step 1 - Verify Prerequisites - COMPLETE
-**Step Started**: [timestamp]
-**Can Resume**: YES
-```
+Open `learn.reflect` on the ledger — `--can-enter`, then append the entry with
+`entered` set. It stays open for the rest of this command.
 
 Log: "✅ Prerequisites verified - all [N] implementation phases complete"
 
@@ -253,22 +132,11 @@ Based on complexity level from `tasks/<slug>.md`, load the appropriate reflectio
 | Level 3 | `${CLAUDE_PLUGIN_ROOT}/context/levels/level3-reflection.md` |
 | Level 4 | `${CLAUDE_PLUGIN_ROOT}/context/levels/level4-reflection.md` |
 
-**Update `tasks/<slug>.md` Execution State:**
-```markdown
-**Current Step**: Step 2 - Load Complexity Context - COMPLETE
-```
-
 ---
 
 ### Step 3: Spawn Reflection Agent
 
 **Purpose**: Analyze the entire task implementation and create reflection document.
-
-**Before spawning, update `tasks/<slug>.md` Execution State:**
-```markdown
-**Current Step**: Step 3 - Spawn Reflection Agent - RUNNING
-**Step Started**: [timestamp]
-```
 
 **Task tool call** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
 ```
@@ -294,7 +162,7 @@ Reflect on the ENTIRE implementation for: [SLUG] - [TASK_NAME]
 - Complexity level
 
 ## Implementation Artifacts
-[PASTE from the task file's phase completion summaries / Execution State, plus
+[PASTE from the task file's phase completion summaries, plus
 the commit history: git log --oneline <pr_target>..<task_branch>  (the feature base ref; collapsed, == <metadata_branch>)]:
 - All phase completion summaries
 - Test results
@@ -366,13 +234,9 @@ Begin reflection now.
 **The dispatch blocks and returns the agent's result** — consume it directly (no
 polling, no notification wait, no agent ID to record).
 
-**After completion, update `tasks/<slug>.md` Completed Steps:**
-```markdown
-### Completed Steps
-- Reflection Agent: COMPLETE ([timestamp]) - Output: .sparkle/reflection/<slug>-reflection.md
-```
-
-(Phase-completion narrative lives in git history — there is no separate progress log to update.)
+The reflection document existing is the record that the agent completed.
+Phase-completion narrative lives in git history — there is no separate progress
+log to update, and nothing to write down about the dispatch.
 
 ---
 
@@ -437,30 +301,23 @@ Read the task file header for **Worktree** path and **Branch** info.
    git rev-parse --short HEAD
    ```
 
-**Update `tasks/<slug>.md` header (status lives only here — there is no registry file):**
+**Update `tasks/<slug>.md` header:**
 ```markdown
-**Status**: REFLECTION_COMPLETE
 **Reflection**: .sparkle/reflection/<slug>-reflection.md
 ```
 
-**Update `tasks/<slug>.md` Execution State:**
-```markdown
-**Current Step**: Step 4 - Git Commit - COMPLETE
-**Latest Commit**: [short_sha]
-```
+**Close `learn.reflect` on the ledger**: set `completed` and
+`next: learn.rules-extract`.
 
-(Commit and push the header/Execution State update with the same commit, or amend before pushing.)
+(Commit and push the header and ledger update with the same commit, or amend
+before pushing.)
 
 ---
 
 ### Step 5: Report Completion
 
-**Update `tasks/<slug>.md` Execution State:**
-```markdown
-**Build Status**: IDLE
-**Current Phase**: REFLECT → ARCHIVE
-**Can Resume**: NO
-```
+`learn.reflect` was closed with `next: learn.rules-extract` in Step 4. Nothing
+further needs recording.
 
 **Output:**
 
@@ -564,14 +421,13 @@ Manual commit:
 
 This will:
 1. Run discovery, halt on uncommitted memory edits, and resolve the task slug
-2. Sync-before-resume: auto-rebase the feature branch if behind origin/<pr_target> (collapsed, == origin/<metadata_branch>)
-3. Check for interrupted reflection and resume if needed
-4. Verify all implementation phases are complete
-5. Load complexity-specific reflection rules
-6. Spawn Reflection Agent to create reflection document
-7. Commit reflection to the active feature branch (if repository)
-8. Update the task file status to REFLECTION_COMPLETE
-9. Suggest /sparkle:archive <slug>
+2. Run the entry lane (entry-lane.md) — sync, phase gate, and resumption included
+3. Verify all implementation phases are complete
+4. Load complexity-specific reflection rules
+5. Spawn Reflection Agent to create reflection document
+6. Commit reflection to the active feature branch (if repository)
+7. Close learn.reflect on the ledger
+8. Suggest /sparkle:archive <slug>
 
 ---
 
@@ -600,10 +456,9 @@ Git Operations (if repository):
 - [x] Branch pushed to remote
 
 Memory:
-- [x] tasks/<slug>.md status: REFLECTION_COMPLETE
-- [x] tasks/<slug>.md Execution State: IDLE, ready for /sparkle:archive
+- [x] tasks/<slug>.md carries the reflection link
+- [x] learn.reflect closed → learn.rules-extract
 
-Status: REFLECTION_COMPLETE
 Next likely: /sparkle:archive <slug>
 ```
 

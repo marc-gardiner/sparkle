@@ -45,10 +45,18 @@ function words(s,   a) { return split(s, a, /[ \t]+/) }
 # Forward edges are the ones the acyclicity check runs over. A loop back-edge
 # and a gate failure edge are legal cycles by construction (design §4: a gate
 # "may route backward"), so they are recorded but kept out of the forward set.
+#
+# They still count for REACHABILITY, though, which is why a non-forward edge
+# lands in `extra` — the set reach() walks and dfs() does not. A node a run can
+# only arrive at by failing a gate is genuinely reachable; treating it as dead
+# would force every failure edge to point at somewhere the happy path also goes,
+# and `entry.phase-gate`'s does not: a precondition that is not met stops the
+# run at `entry.halt-end`, which nothing else leads to.
 function edge(from, to, forward) {
   inbound[to]++
   nedge++; all_from[nedge] = from; all_to[nedge] = to
   if (forward) fwd[from] = fwd[from] " " to
+  else         extra[from] = extra[from] " " to
 }
 
 function dfs(u,   parts, i, m, v) {

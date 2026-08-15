@@ -9,25 +9,26 @@ The one command a team member needs to know. With no argument, `/sparkle:go` ins
 
 ---
 
-## Context Line (always first)
+## Entry
 
-Before any other output, print the one-line context header per
-`${CLAUDE_PLUGIN_ROOT}/context/context-line.md`:
+**Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.** `/sparkle:go`
+is a query — it reports where work is, it does not move it — so it **records no
+provenance** (`entry-lane.md` § The lane is per-invocation). Deltas:
 
-```
-[<repo> · <branch>[ (<node-id> X/Y)] · → <promotion chain> · <N> in-flight by team]
-```
+- `entry.discovery-check` fetches in the **background** and shows a "syncing…"
+  indicator, displaying cached results immediately (`discovery.md` § Fetch
+  Policy). `--offline` skips it with a `WARNING: cached refs only` banner.
+- `entry.clean-tree-check` skips — bare `go` and `status` write nothing.
+- `cleanup` is the exception: it performs `land.worktree-clean`, so it runs the
+  full lane and records that node.
 
-Computing the line must never block the command — on any error, print the
-short form `[<repo> · <branch>]` and continue.
+When inference dispatches to a mutating command (build/reflect/archive), that
+command runs its own entry lane — do not skip it on the grounds that this one
+already ran. `entry.discovery-check`'s `skip_when: discovery_ran_this_session`
+covers the fetch; the rest of the lane is about the work item, which `go` did not
+resolve.
 
 ---
-
-## Discovery (read-only fetch policy)
-
-Bare `/sparkle:go` and `status` are read-only: display cached discovery results immediately, fetch in the background, and refresh the display when the fetch completes (show a "syncing…" indicator in between) per `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` §Fetch Policy. `--offline` skips the background fetch with a `WARNING: cached refs only` banner.
-
-When inference dispatches to a mutating command (build/reflect/archive), that command runs its own mandatory synchronous discovery — do not skip it.
 
 ## Inference (no argument)
 

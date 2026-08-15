@@ -29,4 +29,4 @@ Affected-test selection is a fast-path optimizer, NOT a correctness guarantee
 - **Phase boundary (before Step 7 passes / before `/sparkle:archive`):** run the
   FULL suite once to catch what selection missed.
 
-Document which mode ran in the task file's Execution State.
+Report which mode ran in the batch agent's return. It is per-step state inside `make.build`, so it is held in working context, not written to the task file.

@@ -12,17 +12,12 @@ Scaffolds `.sparkle/ux-patterns.md` so `/sparkle:uat`'s UX-conformance pass has 
 
 A hand-written `ux-patterns.md` is a **first-class supported input** to `/sparkle:uat`. Teams that prefer to author by hand can skip this command entirely; the scaffolded template leads with the cross-file consistency guardrail so hand authors see the rule on first contact.
 
-## Context Line (always first)
+## Entry
 
-Before any other output, print the one-line context header per
-`${CLAUDE_PLUGIN_ROOT}/context/context-line.md`:
-
-```
-[<repo> · <branch>[ (<node-id> X/Y)] · → <promotion chain> · <N> in-flight by team]
-```
-
-Computing the line must never block the command — on any error, print the
-short form `[<repo> · <branch>]` and continue.
+**Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.** This
+command has no lifecycle node — the `map` lane is unmodelled until Stage 4 — so
+it records no provenance and the work-item guards skip. `entry.phase-gate`
+executes the **Phase Gate: /sparkle:ux-ingest** section of `phase-gates.md`.
 
 ---
 
@@ -57,11 +52,9 @@ If no mode flag is given, treat as `--scaffold`.
 
 If both `--scaffold` and `--live-walk` are given, STOP with usage error.
 
-### Step 0.1: Phase Gate
+### Step 0.1: What the Phase Gate Covers
 
-**Load**: `${CLAUDE_PLUGIN_ROOT}/context/phase-gates.md` — execute the **Phase Gate: /sparkle:ux-ingest** section.
-
-The gate covers:
+`entry.phase-gate` checks:
 
 1. **Mode-specific input** — `--live-walk` requires a URL AND `.sparkle/uat-config.md` (for persona credential resolution); STOPs if missing.
 2. **Existing file protection** — if `.sparkle/ux-patterns.md` exists AND `--force` is not set, STOPs with options.

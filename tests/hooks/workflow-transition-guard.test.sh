@@ -60,6 +60,88 @@ EOF
     case "$state" in
       open)    printf '  - node: shape.complexity-fork\n    entered: 2026-08-15T09:10:01Z\n' ;;
       invalid) printf '  - node: land.pr\n    entered: 2026-08-15T09:10:01Z\n' ;;
+      done)    cat <<'EOF'
+  - node: shape.complexity-fork
+    entered: 2026-08-15T09:10:01Z
+    completed: 2026-08-15T09:10:02Z
+    input: {class: observed, result: level_2_plus}
+    next: shape.plan
+  - node: shape.plan
+    entered: 2026-08-15T09:11:00Z
+    completed: 2026-08-15T09:12:00Z
+    input: {class: state, result: phases_1}
+    next: shape.plan-gate
+  - node: shape.plan-gate
+    entered: 2026-08-15T09:13:00Z
+    completed: 2026-08-15T09:14:00Z
+    input: {class: human, result: pass}
+    next: shape.creative-fork
+  - node: shape.creative-fork
+    entered: 2026-08-15T09:15:00Z
+    completed: 2026-08-15T09:16:00Z
+    input: {class: state, result: creative_not_required}
+    next: make.phase-each
+  - node: make.phase-each
+    entered: 2026-08-15T09:17:00Z
+    completed: 2026-08-15T09:18:00Z
+    input: {class: observed, result: continue}
+    next: make.build
+  - node: make.build
+    entered: 2026-08-15T09:19:00Z
+    completed: 2026-08-15T09:20:00Z
+    input: {class: observed, result: green}
+    next: make.phase-gate
+  - node: make.phase-gate
+    entered: 2026-08-15T09:21:00Z
+    completed: 2026-08-15T09:22:00Z
+    input: {class: human, result: pass}
+    next: make.phase-each
+  - node: make.phase-each
+    entered: 2026-08-15T09:23:00Z
+    completed: 2026-08-15T09:24:00Z
+    input: {class: observed, result: all_phases_complete}
+    next: prove.verify-gate
+  - node: prove.verify-gate
+    entered: 2026-08-15T09:25:00Z
+    completed: 2026-08-15T09:26:00Z
+    input: {class: observed, result: pass}
+    next: prove.uat-fork
+  - node: prove.uat-fork
+    entered: 2026-08-15T09:27:00Z
+    completed: 2026-08-15T09:28:00Z
+    input: {class: config, result: uat_not_configured}
+    next: learn.reflect
+  - node: learn.reflect
+    entered: 2026-08-15T09:29:00Z
+    completed: 2026-08-15T09:30:00Z
+    input: {class: state, result: written}
+    next: learn.rules-extract
+  - node: learn.rules-extract
+    entered: 2026-08-15T09:31:00Z
+    completed: 2026-08-15T09:32:00Z
+    input: {class: state, result: promoted}
+    next: land.archive
+  - node: land.archive
+    entered: 2026-08-15T09:33:00Z
+    completed: 2026-08-15T09:34:00Z
+    input: {class: state, result: archived}
+    next: land.pr
+  - node: land.pr
+    entered: 2026-08-15T09:35:00Z
+    completed: 2026-08-15T09:36:00Z
+    input: {class: state, result: opened}
+    next: land.worktree-clean
+  - node: land.worktree-clean
+    entered: 2026-08-15T09:37:00Z
+    completed: 2026-08-15T09:38:00Z
+    input: {class: state, result: removed}
+    next: land.done-end
+  - node: land.done-end
+    entered: 2026-08-15T09:39:00Z
+    completed: 2026-08-15T09:40:00Z
+    input: {class: state, result: done}
+EOF
+               ;;
     esac
     printf '```\n'
   } > "$f"
@@ -136,34 +218,59 @@ t "an open node authorises a graph-attributed agent dispatch"
 # When it must fire — the bypass
 # ---------------------------------------------------------------------------
 
-t "KNOWN GAP: a commit with no node open is NOT blocked at Stage 1"
-  # The design's bypass signal is "no node is open, so nothing authorised this".
-  # It is not enforced yet: Stage 1 models the graph but does not rewire the
-  # commands to enter nodes, so "no node is open" is true almost always and this
-  # would block ordinary commits on every graph-tracked branch — the
-  # fires-constantly-so-it-gets-disabled failure the design warns about.
-  # ROADMAP.md Phase 7 wires the commands and flips these three cases to exit 2.
-  repo=$(mk_item feature/fix-auth closed)
-  fire "$repo" "$bash_commit"
-  expect_exit 0
-
-t "KNOWN GAP: a .sparkle/ write with no node open is NOT blocked at Stage 1"
+t "a .sparkle/ write with no node open is blocked — nothing authorised it"
+  # The design's bypass signal, live since Stage 2 (ROADMAP.md Phase 7). It could
+  # not be enforced before: Stage 1 modelled the graph without making the commands
+  # enter nodes, so "no node is open" was true almost always. Now every command
+  # runs the entry lane and opens the node it performs.
   repo=$(mk_item feature/fix-auth closed)
   fire "$repo" '{"tool_name":"Write","tool_input":{"file_path":".sparkle/tasks/fix-auth.md"}}'
-  expect_exit 0
+  expect_exit 2
+  expect_out "no workflow node is open"
 
-t "KNOWN GAP: a graph-attributed dispatch with no node open is NOT blocked at Stage 1"
+t "the refusal points at the command that would open a node, not just at the rule"
+  # A hook that says only "no" gets disabled. The message has to carry the way out.
+  repo=$(mk_item feature/fix-auth closed)
+  fire "$repo" '{"tool_name":"Write","tool_input":{"file_path":".sparkle/tasks/fix-auth.md"}}'
+  expect_out "workflow-position.sh"
+
+t "a graph-attributed dispatch with no node open is blocked"
   repo=$(mk_item feature/fix-auth closed)
   fire "$repo" '{"tool_name":"Task","tool_input":{"subagent_type":"sparkle:build-orchestrator-agent"}}'
-  expect_exit 0
+  expect_exit 2
+  expect_out "no workflow node is open"
 
-t "a task file straight from the template does not block a commit"
-  # The regression that found the gap: a work item sits with no open node for
-  # most of its life, and blocking that made the hook unusable.
+t "a COMMIT with no node open is NOT blocked, and that is not an oversight"
+  # PreToolUse fires BEFORE the tool runs, and that timing is the whole reason
+  # the check is decidable on writes and undecidable on commits. The Edit that
+  # CLOSES a node still sees it open, so it passes correctly. The commit of that
+  # same closure sees it closed with nothing else open — which is how EVERY
+  # command ends, as it hands off to the next one. There is no way to tell that
+  # hand-off commit from a real bypass by reading the file, so commits keep the
+  # ledger-validates check only. See the header of the hook, ROADMAP.md Phase 7,
+  # and design §9c.
   repo=$(mk_item feature/fix-auth closed)
   fire "$repo" "$bash_commit"
   expect_exit 0
-  expect_no_out "blocked"
+
+t "an item that has FINISHED its run is still blocked from new work, deliberately"
+  # A complete, VALID ledger ending at land.done-end — so this cannot pass or fail
+  # for a ledger-validity reason, only for the open-node one. Nothing is open
+  # because nothing is left to do. Blocking is right: new work on a finished
+  # item's branch needs a new item, not another node on this one. Pinned because
+  # it is the one case where "no node open" is not a mistake, and someone will
+  # eventually read it as a false positive.
+  repo=$(mk_item feature/fix-auth done)
+  fire "$repo" '{"tool_name":"Write","tool_input":{"file_path":".sparkle/tasks/fix-auth.md"}}'
+  expect_exit 2
+  expect_out "no workflow node is open"
+
+t "the finished-run fixture is a ledger that actually validates"
+  # Guards the case above: if the fixture were malformed it would block for the
+  # wrong reason and the assertion would still pass.
+  repo=$(mk_item feature/fix-auth done)
+  fire "$repo" "$bash_commit"
+  expect_exit 0
 
 t "a ledger that does not validate blocks, and says so distinctly"
   # land.pr is not reachable from shape.intake in one step. The ledger is

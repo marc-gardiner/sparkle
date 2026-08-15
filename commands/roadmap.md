@@ -11,38 +11,21 @@ This is the **admin-operations hub**: every mutating roadmap operation lands as 
 
 ---
 
-## Context Line (always first)
+## Entry
 
-Before any other output, print the one-line context header per
-`${CLAUDE_PLUGIN_ROOT}/context/context-line.md`:
+**Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.** Roadmap
+manages features and versions rather than work items, so it has no lifecycle node
+and records no provenance, and `entry.slug-check` / `entry.sync-check` /
+`entry.branch-check` skip. Deltas:
 
-```
-[<repo> · <branch>[ (<node-id> X/Y)] · → <promotion chain> · <N> in-flight by team]
-```
-
-Computing the line must never block the command — on any error, print the
-short form `[<repo> · <branch>]` and continue.
-
----
-
-## Discovery (mandatory)
-
-Classify the subcommand from `$ARGUMENTS` first (if `$ARGUMENTS` is empty, skip discovery — Step 0.1 displays usage and stops):
-
-- **Mutating subcommands** (`feature create/update/move/link/unlink`, `version create/activate/release`): run the discovery sequence per `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` with a **synchronous fetch**. Hold the result in memory for the duration of this command and pass it to any sub-agent dispatched below.
-- **`view`** (read-only): display from cached refs and `.sparkle/.local/feature-index.json` immediately, fetch in the background, and refresh the display when the fetch completes (show a "syncing…" indicator in between) — per the Fetch Policy in discovery.md.
-
-`--offline` on any subcommand skips the fetch with a `WARNING: cached refs only` banner.
-
-Discovery also establishes `metadata_branch` (from `.sparkle/sparkle-config.md`; this config bootstrap is the one permitted working-tree read). All other memory reads in this command go through `git show` / `git ls-tree` per the Truth Source table in discovery.md.
-
-### Clean-Tree Gate (invariant 7 — mutating subcommands only)
-
-Immediately after discovery: if `git status --porcelain -- .sparkle/` is non-empty in the current checkout **or any worktree** (iterate `git worktree list --porcelain`):
-
-**HALT** — `Uncommitted memory changes: <files>. Commit or stash before proceeding.`
-
-`view` skips this gate (it writes nothing).
+- **Classify the subcommand first.** If `$ARGUMENTS` is empty, skip the lane
+  entirely — Step 0.1 displays usage and stops.
+- `view` is read-only: `entry.discovery-check` fetches in the background behind a
+  "syncing…" indicator, and `entry.clean-tree-check` skips
+  (`command_writes_no_memory`). Every mutating subcommand
+  (`feature create/update/move/link/unlink`, `version create/activate/release`)
+  runs both for real.
+- `--offline` skips the fetch with a `WARNING: cached refs only` banner.
 
 ---
 

@@ -6,17 +6,13 @@ description: Index user-supplied agent rules for progressive context loading
 
 Scans `.sparkle/agent-rules/` and generates `.sparkle/agent-rules-index.md` with validation.
 
-## Context Line (always first)
+## Entry
 
-Before any other output, print the one-line context header per
-`${CLAUDE_PLUGIN_ROOT}/context/context-line.md`:
-
-```
-[<repo> · <branch>[ (<node-id> X/Y)] · → <promotion chain> · <N> in-flight by team]
-```
-
-Computing the line must never block the command — on any error, print the
-short form `[<repo> · <branch>]` and continue.
+**Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.** This
+command *is* what `entry.rules-check` runs when the index is stale, so it does
+not run that node itself — that would recurse. `entry.slug-check`,
+`entry.sync-check` and `entry.branch-check` skip; there is no lifecycle node and
+no provenance to record.
 
 ---
 

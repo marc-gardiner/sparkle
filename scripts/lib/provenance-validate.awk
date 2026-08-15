@@ -25,6 +25,29 @@
 #   P10 an entry was abandoned — `entered` with no `completed`, and not last
 #   P11 the itinerary set itself is inconsistent
 #
+# THE ENTRY LANE IS PER-INVOCATION, AND THAT CHANGES THREE CHECKS.
+#
+# A work item walks `entry.*` once per COMMAND, not once per item: plan, build,
+# reflect and archive each run the prologue again. So the ledger is not one path
+# but a series of SEGMENTS, each beginning at a declared entry point, with the
+# lifecycle spine threaded through them. Three consequences:
+#
+#   P3  adjacency is judged on the lifecycle. A lifecycle node is checked against
+#       the last non-`entry` node, not against `entry.dispatch-fork` which
+#       happens to precede it. The prologue is a preamble, not a lifecycle
+#       transition, and treating it as one would make every second command a
+#       violation. The prologue's OWN chain is still checked, link by link.
+#   P5  a declared entry point may always be entered. That is what "entry point"
+#       means, and it is what lets the next command start. It is not a hole: the
+#       first LIFECYCLE node on the ledger is checked against the entry-point
+#       list too, so the prologue cannot be used to drop an item into
+#       `land.archive` — and `entry.dispatch-fork` hands off only along an edge
+#       that is legal from where the item actually is.
+#   P8  conformance ignores `entry.*`. The itinerary is a template of the
+#       LIFECYCLE path — which phases, which optional nodes, which order. The
+#       prologue is neither optional nor a planning decision, so listing it would
+#       add sixteen nodes to every itinerary that no one ever chose.
+#
 # Flags: -v require_complete=1   the run must have reached an `end` node
 #        -v can_enter=<node-id>  transition check; prints PERMIT/REFUSE
 #        -v item=<label>         what to call the work item in output
@@ -38,6 +61,10 @@ function in_list(needle, hay,   a, i, m) {
   for (i = 1; i <= m; i++) if (a[i] == needle) return 1
   return 0
 }
+
+# The prologue lane. Read off the id rather than configured: `<lane>.<name>` is
+# validated by the graph validator (G4), so the prefix is already load-bearing.
+function is_prologue(id) { return (id ~ /^entry\./) }
 
 # --- graph ------------------------------------------------------------------
 $1 == "G" && $2 == "PARSE"  { report("P1", "graph line " $3 ": " $4); next }
@@ -100,7 +127,8 @@ END {
 
   # --- walk the ledger ------------------------------------------------------
   cur = (nitin > 0) ? itin_order[1] : ""
-  prev = ""          # last node entry index
+  prev = ""          # last node entry index, prologue included
+  prev_life = ""     # last node entry index that is NOT in the prologue lane
   for (e = 1; e <= nent; e++) {
 
     if (etype[e] == "event") {
@@ -121,7 +149,7 @@ END {
     }
 
     id = eval[e]
-    if (!isnode[id]) { report("P2", "entry " e ": '" id "' is not a node in the graph"); prev = ""; continue }
+    if (!isnode[id]) { report("P2", "entry " e ": '" id "' is not a node in the graph"); prev = ""; prev_life = ""; continue }
     if (ef[e, "entered"] == "") report("P10", "entry " e " (" id "): no 'entered' timestamp")
 
     # --- P5 the path starts at a declared entry point ------------------------
@@ -130,8 +158,20 @@ END {
       if (!is_entry[id]) report("P5", "the path starts at " id ", which is not a declared entry point")
     }
 
+    # The prologue must not be able to launder an item into the middle of the
+    # lifecycle, so the FIRST lifecycle node is held to the entry-point list too.
+    if (!is_prologue(id) && !started_life) {
+      started_life = 1
+      if (!is_entry[id])
+        report("P5", "the lifecycle starts at " id ", which is not a declared entry point — the prologue is a way in, not a way past")
+    }
+
+    # --- P5 a segment may follow an end node only by starting over ------------
+    if (prev != "" && gf[eval[prev], "kind"] == "end" && !is_entry[id])
+      report("P5", "entry " prev " (" eval[prev] ") is an end node, so the ledger may only continue by re-entering at a declared entry point — got " id)
+
     # --- P8 conformance -------------------------------------------------------
-    if (cur != "" && !in_list(id, itnodes[cur]))
+    if (cur != "" && !is_prologue(id) && !in_list(id, itnodes[cur]))
       report("P8", "entry " e ": " id " is not in itinerary v" cur " — any step outside the template fails the run")
     # Visits are tracked globally, not per itinerary version: a replan
     # supersedes the template but does not un-traverse the nodes already
@@ -169,19 +209,29 @@ END {
       report("P10", "entry " e " (" id "): entered but never completed, and it is not the last entry — an interruption is the last thing on the ledger or it is a hole")
 
     # --- P3 adjacency ----------------------------------------------------------
-    if (prev != "") {
-      pid = eval[prev]
-      declared = ef[prev, "next"]
+    # Which entry this one has to follow on from. Inside the prologue it is the
+    # previous link; for a lifecycle node it is the last LIFECYCLE node, because
+    # the prologue that ran in between belongs to the invocation, not to the
+    # path. Entering a declared entry point answers to nothing — that is the
+    # command boundary, and it is where every segment begins.
+    ref = ""
+    if (!is_entry[id]) ref = is_prologue(id) ? prev : prev_life
+    if (ref != "") {
+      pid = eval[ref]
+      declared = ef[ref, "next"]
       if (declared != "" && declared != id)
-        report("P3", "entry " prev " (" pid ") recorded next=" declared " but entry " e " is " id)
+        report("P3", "entry " ref " (" pid ") recorded next=" declared " but entry " e " is " id)
     }
 
     if (ef[e, "completed"] != "") {
       nx = ef[e, "next"]
       if (kd == "end") {
         if (nx != "") report("P5", "entry " e " (" id "): an end node has no next")
-        if (e != nent) report("P5", "entry " e " (" id "): the run reached an end node but the ledger continues")
-        reached_end = 1
+        # An `end` that the itinerary never committed to is a stopped INVOCATION,
+        # not a finished item — `entry.halt-end` is where a failed precondition
+        # lands, and the work item is still exactly where it was.
+        if (cur != "" && in_list(id, itnodes[cur])) reached_end = 1
+        else if (cur == "") reached_end = 1
       } else if (nx == "") {
         report("P3", "entry " e " (" id "): completed without recording which edge it took")
       } else if (!in_list(nx, succ(id))) {
@@ -190,6 +240,7 @@ END {
     }
 
     prev = e
+    if (!is_prologue(id)) prev_life = e
   }
 
   # --- P7 budgets -------------------------------------------------------------
@@ -232,7 +283,7 @@ function succ(id,   s) {
 # The transition check (design §3d): the primary enforcement, and it fails
 # closed. Writing the provenance entry IS the gate, so an entry that would not
 # be permitted is never written.
-function transition(   last, i, why, L, ceil) {
+function transition(   last, lastlife, i, why, L, ceil) {
   permitted = 0
   if (fail) {
     printf "REFUSE %s -> %s\n", label(), can_enter
@@ -246,15 +297,32 @@ function transition(   last, i, why, L, ceil) {
   }
   last = 0
   for (i = nent; i >= 1; i--) if (etype[i] == "node") { last = i; break }
+  lastlife = 0
+  for (i = nent; i >= 1; i--) if (etype[i] == "node" && !is_prologue(eval[i])) { lastlife = i; break }
 
-  if (last == 0) {
-    if (!is_entry[can_enter]) { why = "the ledger is empty, so only a declared entry point may be entered" }
-  } else if (ef[last, "completed"] == "") {
+  if (last != 0 && ef[last, "completed"] == "") {
+    # An open node outranks everything below: it is the interruption, and
+    # re-entry at it is what resumption IS. Starting the next command's prologue
+    # on top of it would bury the signal.
     if (can_enter != eval[last]) why = "entry " last " (" eval[last] ") is still open — resume it, or complete it first"
+  } else if (is_entry[can_enter]) {
+    # A declared entry point may always be entered. This is the command
+    # boundary: the previous invocation finished its node and this one starts
+    # its prologue. Nothing before it constrains it.
+    why = ""
+  } else if (last == 0) {
+    why = "the ledger is empty, so only a declared entry point may be entered"
   } else if (!in_list(can_enter, succ(eval[last]))) {
     why = "not a legal edge out of " eval[last] " (legal:" succ(eval[last]) " )"
+  } else if (is_prologue(eval[last]) && !is_prologue(can_enter) && lastlife != 0 &&
+             !in_list(can_enter, succ(eval[lastlife]))) {
+    # Handing off out of the prologue: legal as a fork branch, but it must also
+    # be somewhere the item can actually go from where it actually is. This is
+    # the check that stops `entry.dispatch-fork` becoming a way to reach any
+    # lifecycle node from any other.
+    why = "the prologue hands off to " can_enter ", which is not a legal edge out of " eval[lastlife] " (legal:" succ(eval[lastlife]) " )"
   }
-  if (why == "" && cur != "" && !in_list(can_enter, itnodes[cur]))
+  if (why == "" && cur != "" && !is_prologue(can_enter) && !in_list(can_enter, itnodes[cur]))
     why = "itinerary v" cur " does not include it — amend or replan first"
   if (why == "" && firstbody_owner(can_enter) != "") {
     L = firstbody_owner(can_enter)

@@ -18,7 +18,7 @@ Archive if:
 
 2. **Mark task COMPLETE**
    - Update `tasks/<slug>.md` header status to COMPLETE
-   - Update `tasks/<slug>.md` Execution State to IDLE
+   - Close the remaining `land.*` nodes on the task file's ledger
    - `tasks/<slug>.md` is **Work-Specific** → the COMPLETE marker rides the
      feature/task branch to `pr_target` via the PR (collapsed, `pr_target ==
      metadata_branch`). The `archive/<slug>-archive.md` doc below is **Core State**

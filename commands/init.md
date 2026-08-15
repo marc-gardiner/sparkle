@@ -13,17 +13,14 @@ Initializes Memory for the project. This command sets up the knowledge base that
 
 ---
 
-## Context Line (always first)
+## Entry
 
-Before any other output, print the one-line context header per
-`${CLAUDE_PLUGIN_ROOT}/context/context-line.md`:
-
-```
-[<repo> · <branch>[ (<node-id> X/Y)] · → <promotion chain> · <N> in-flight by team]
-```
-
-Computing the line must never block the command — on any error, print the
-short form `[<repo> · <branch>]` and continue.
+**Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`** — but
+**after** Step 0 below, which is the one ordering exception in the plugin:
+permissions are pre-provisioned before any bash runs, and `entry.discovery-check`
+runs bash. Init creates the memory a work item would live in, so it has no
+lifecycle node and records no provenance; `entry.slug-check`,
+`entry.sync-check` and `entry.branch-check` skip.
 
 ---
 
