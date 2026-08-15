@@ -15,7 +15,7 @@ Before any other output, print the one-line context header per
 `${CLAUDE_PLUGIN_ROOT}/context/context-line.md`:
 
 ```
-[<repo> · <branch>[ (Phase X/Y)] · → <promotion chain> · <N> in-flight by team]
+[<repo> · <branch>[ (<node-id> X/Y)] · → <promotion chain> · <N> in-flight by team]
 ```
 
 Computing the line must never block the command — on any error, print the
@@ -31,26 +31,57 @@ When inference dispatches to a mutating command (build/reflect/archive), that co
 
 ## Inference (no argument)
 
-Determine the current state from discovery + the current branch, then act per this table (spec §7.1):
+**Ask the graph. Do not keep a routing table here.** Guidance is derived from
+`graph/workflow-graph.yaml` plus the item's own ledger, per
+`${CLAUDE_PLUGIN_ROOT}/context/workflow-graph.md`. This used to be a five-row table
+whose own footnote said "if a future command changes a status token, update this
+table in lockstep" — a hand-maintained mirror of machine-readable truth, and the
+reason guidance could only ever be command-granular.
 
-| Discovery state | Action |
-|---|---|
-| Not in a feature branch, no in-flight context | Show team status (see `status` below) |
-| In a `feature/<slug>` (or `task/<slug>`) branch, task at `PLANNING_COMPLETE` (or `CREATIVE_COMPLETE`; build not started) | Run `/sparkle:build <slug>` |
-| In a `feature/<slug>` branch, task at `BUILD_COMPLETE` | Run `/sparkle:reflect <slug>` |
-| In a `feature/<slug>` branch, task at `REFLECTION_COMPLETE` | Run `/sparkle:archive <slug>` |
-| In `chore/sparkle-admin` | Show: "Currently editing roadmap; commit and push when ready (the rolling admin PR auto-updates)." |
+1. **Not on a `feature/<slug>` or `task/<slug>` branch** → show team status
+   (see `status` below). On `chore/sparkle-admin`, show instead: "Currently editing
+   roadmap; commit and push when ready (the rolling admin PR auto-updates)."
 
-- The task's phase comes from `git show <branch>:.sparkle/tasks/<slug>.md` (Status field / Execution State).
-- A task mid-build (phases remaining) routes to `/sparkle:build <slug>` for the next phase.
-- If the state is ambiguous (e.g., task file missing on the branch), fall back to team status and say why.
-- Every status token in the table above must be one a command actually writes: `PLANNING_COMPLETE`/`CREATIVE_COMPLETE` (`/sparkle:plan`, `/sparkle:creative`), `BUILD_COMPLETE` (`/sparkle:build`), `REFLECTION_COMPLETE` (`/sparkle:reflect`). If a future command changes a status token, update this table in lockstep.
+2. **On a work-item branch** → read the position and the next step:
 
-When dispatching, announce which command is being run and why, e.g.:
+   ```bash
+   bash "${CLAUDE_PLUGIN_ROOT}/scripts/workflow-position.sh" .sparkle/tasks/<slug>.md
+   ```
+
+   Print that report verbatim — it *is* the answer to "where am I / what's next /
+   what's left / where do I go back to". Then dispatch the command it names:
+
+   ```bash
+   bash "${CLAUDE_PLUGIN_ROOT}/scripts/workflow-position.sh" .sparkle/tasks/<slug>.md --mode command
+   ```
+
+   - Exit 0 → run that command for `<slug>`, announcing it and why.
+   - Exit 1 → a fork decides first, and the report already lists the ways out and
+     what decides each. Ask the user to choose rather than guessing; a fork with a
+     `human` decider is a decision that belongs to them.
+
+3. **The item has no `## Workflow Provenance` section** (it predates the graph, or
+   was started outside Sparkle) → fall back to team status and say why. Do not
+   infer a position from prose.
+
+Reading the task file off the branch tip (`git show <branch>:.sparkle/tasks/<slug>.md`)
+is fine when the worktree is not checked out; pass the extracted file to the script.
+
+Announce dispatches with the position, not just the verdict:
 
 ```
-fix-auth-null-pointer is at REFLECTION_COMPLETE → running /sparkle:archive fix-auth-null-pointer
+fix-auth-null-pointer · make.phase-each (6 of 16) → running /sparkle:build fix-auth-null-pointer
 ```
+
+**Domain routing is a considered non-goal, not a missing feature.** This inference
+routes on git and workflow *state* — never on user *intent*. There is deliberately
+no front door that takes an arbitrary request and picks among the commands the way a
+lead agent picks among domain specialists. Staged software workflows are not parallel
+domains the way support-agent categories are, so a deterministic state router is the
+correct shape here (`docs/guiding-principles.md` Lens 2 §1 asks for exactly this to
+be decided on purpose rather than left unexamined). `/sparkle:brainstorm`'s
+complexity inference is the one place intent is read, and it feeds the graph rather
+than replacing it.
 
 ---
 
@@ -62,9 +93,9 @@ Also the default display when there is no in-flight context. Format (spec §8):
 [myrepo · main · 3 in-flight by team]
 
 In-flight features:
-  feature/newsletter-distribution     @sarah   Phase 2/3   updated 2h ago
-  feature/payment-integration         @kevin   Phase 1/3   updated 4h ago
-  feature/fix-auth-null-pointer       @you     Phase 1/3   updated 12m ago
+  feature/newsletter-distribution     @sarah   make.phase-each 6/16   updated 2h ago
+  feature/payment-integration         @kevin   shape.plan-gate 4/16   updated 4h ago
+  feature/fix-auth-null-pointer       @you     make.build 7/16        updated 12m ago
 
 Pending review:
   [sparkle:feature] feature/payment-integration #234   awaiting review
@@ -75,7 +106,7 @@ Admin branch: merged & deleted — will recreate fresh off main on the next admi
 Next likely: /sparkle:go continue (resume your fix-auth-null-pointer)
 ```
 
-- **In-flight features**: from the discovery index — every `feature/*`/`task/*` branch (local + remote), owner = most recent committer (`git log -1 --format='%an' <branch>`; render the current git user as `@you`), phase from the branch-tip task file, updated-ago from the last commit date.
+- **In-flight features**: from the discovery index — every `feature/*`/`task/*` branch (local + remote), owner = most recent committer (`git log -1 --format='%an' <branch>`; render the current git user as `@you`), position from `scripts/workflow-position.sh` against the branch-tip task file (blank for items with no ledger), updated-ago from the last commit date.
 - **Pending review**: open sparkle PRs via the provider CLI, e.g. `gh pr list --state open --search "[sparkle:" --json number,title,headRefName`. For the rolling admin PR, show the count of commits since branch creation as "N changes since last review". Skip the section silently if no PR CLI.
 - **Admin branch line**: show a single standing line for the `chore/sparkle-admin` lifecycle so a returning user never reads the post-merge deleted state as an error. Pick the one that applies:
   - rolling PR open → `Admin branch: chore/sparkle-admin #<n> open — N changes pending review` (this is also the Pending-review row; omit the duplicate line when shown there).
@@ -88,7 +119,9 @@ Next likely: /sparkle:go continue (resume your fix-auth-null-pointer)
 
 ## `continue`
 
-Resume the user's own most recently updated in-flight feature: pick the in-flight branch whose last committer is the current git user with the newest commit date, then apply the Inference table to it (cd guidance + dispatch). If the user has no in-flight work, show team status.
+Resume the user's own most recently updated in-flight feature: pick the in-flight branch whose last committer is the current git user with the newest commit date, then apply the Inference steps above to it (cd guidance + dispatch). If the user has no in-flight work, show team status.
+
+An item whose last ledger entry is `entered` with no `completed` was interrupted mid-node; `workflow-position.sh` says so and names the node to resume at. Resumption needs no separate check — it is the same query.
 
 ---
 

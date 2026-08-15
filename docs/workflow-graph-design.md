@@ -1,7 +1,7 @@
 # Sparkle Workflow Graph — Design
 
-**Status**: Design, pre-implementation
-**Date**: 2026-08-06
+**Status**: Stage 1 shipped 2026-08-15 — see §9b for where the build departed from this document. Stages 2-4 remain design.
+**Date**: 2026-08-06, amended 2026-08-15
 **Roadmap**: `ROADMAP.md` Phases 6, 7, 18, 23 (workflow graph I-IV)
 **Decision driver**: Sparkle is not yet adopted. **Simplification is the goal, not capability.** Every choice below is resolved toward less surface area, and any new construct must earn its complexity cost explicitly.
 
@@ -118,6 +118,8 @@ Four required fields. Everything else appears only when a node actually needs it
 
 Eleven fields total, six of them kind-specific. The schema is small so that **a node is readable in isolation** — which is what lets the graph answer questions one node at a time. This is not a claim that anyone memorises the graph; it is what makes not memorising it workable.
 
+> **As built this table is incomplete — see §9b.** Stage 1 added `decided_by`, `on_fail`, and `command`, and `next` turned out to be required on a `loop` rather than absent. The authoritative field list is the validator, `scripts/lib/graph-validate.awk`.
+
 ---
 
 ## 3b. The GPS contract
@@ -205,7 +207,7 @@ Deterministic, exit-code decidable, no model judgment. Same class as `commit-gua
 
 **The graph guarantees the route, not the cargo.** A deterministic path says nothing about the reproducibility of the work product — the same path run twice will produce different code, because the agents doing the work are not deterministic. What is guaranteed is that the *sequence of nodes* is explained, replayable, and auditable. Stating this plainly so the property is not oversold.
 
-### Convergence with Phase 21 (outcome-based evidence)
+### Convergence with Phase 22 (outcome-based evidence)
 
 **Phase 13c item 1 — "capture the human verdict at the phase gate" — is the first entry of this ledger**, not a separate mechanism. It is scheduled ahead of Phase 5 because a first run whose verdicts go uncaptured produces an anecdote instead of a baseline. Build it as `input: {class: human, ...}` on a provenance entry so it is not implemented twice and then reconciled. Nothing records fork inputs today; this is the first thing that will.
 
@@ -283,7 +285,7 @@ Human judgment is the strongest signal but not the only one. The graph produces 
 | skip violation | a guard was bypassed without justification (§3c) |
 | **`replan`** | **the planning stage produced a plan that did not survive contact** |
 
-**This is the signal Phase 21 is waiting for.** It flags that `evidence_count` is currently incremented by the reflecting agent reporting that a rule it was operating under was "relevant" — a self-report — and that promoting a self-report to a validator-enforced invariant is unsound. Everything in the table above is **observed rather than self-reported**: an exit code, a budget counter, a missing file, a human approving a replan. It is the higher-quality evidence base Phase 21 requires, and it is already being generated — just discarded.
+**This is the signal Phase 22 is waiting for.** It flags that `evidence_count` is currently incremented by the reflecting agent reporting that a rule it was operating under was "relevant" — a self-report — and that promoting a self-report to a validator-enforced invariant is unsound. Everything in the table above is **observed rather than self-reported**: an exit code, a budget counter, a missing file, a human approving a replan. It is the higher-quality evidence base Phase 22 requires, and it is already being generated — just discarded.
 
 **A `replan` is a learning event about the planner, not the builder.** Sparkle extracts learnings at reflection time, after a task completes. A replan is earlier, more specific, and points upstream at `/sparkle:plan` and `spec-writer-agent` rather than at the code. That class of feedback does not exist anywhere in the system today, and mid-flight is exactly when the evidence is freshest.
 
@@ -431,7 +433,77 @@ Deliberately incremental. A big-bang rename across 19 commands before the conven
 | **3** | Model `make` at node granularity — `batch-each`, `fix-each`, the recovery ladder, explicit failure edges. | Loops-as-declarations survive the hardest case | GPS gets fine-grained: *"4 of 9 in make"* and real re-routing |
 | **4** | Remaining lanes. Retire step numbers from the command surface. | — | One vocabulary across the whole workflow |
 
+**Stage 1 shipped 2026-08-15** — `graph/workflow-graph.yaml`, `scripts/graph-validator.sh`, `scripts/provenance-validator.sh`, `scripts/workflow-position.sh`, `hooks/workflow-transition-guard.sh`, and the contract in `context/workflow-graph.md`. See §9b.
+
 **Stage 1 is worth doing alone and is cheap to abandon.** If the schema cannot express the lifecycle spine without growing, or if the four GPS questions cannot be answered from it, the design is wrong and should be revised before it spreads. Note that Stage 1 deliberately models the spine *coarsely* — command-granularity nodes — so that the navigation claim is tested before the expensive decomposition work begins.
+
+---
+
+## 9b. Stage 1 as built — where the implementation departed from this document
+
+Stage 1 shipped 2026-08-15. It held: the spine is expressible, and the four GPS
+questions are answerable from it, so the abandon clause was not triggered. Six
+things differ from the design as written above, recorded here so the next stage
+works from what exists rather than from what was sketched.
+
+**The schema grew by three fields, from eleven to fourteen.** §3's table predates
+§7's validation list and did not enumerate everything §7 requires.
+
+| Field | Why | Status |
+|---|---|---|
+| `decided_by` | §7 already demands that "every `fork`, `gate`, and `loop` exit names the input class that decides it". There was no field to put it in. | required on fork/gate/loop |
+| `on_fail` | §7 demands every `gate` declare its failure edge, and §3b makes re-routing the difference between a GPS and a map. `next` carries the pass edge. | required on gate |
+| `command` | Without it, deleting `go.md`'s routing table just moves the hand-maintenance into `go.md`'s prose. The graph has to name the command that performs a node, or "nothing the graph can derive may be hand-maintained" is not actually satisfied. | optional, any kind |
+
+The abandon clause in §9 is about the schema growing to express *the spine*. It did
+not: the spine needed nothing new. These three are the cost of the validator and the
+GPS being real rather than described, and the schema is still small enough that a
+node reads in isolation, which is the property §3 was protecting.
+
+**`next` is required on a `loop`, not absent.** §3 says `next` is "absent only on
+`fork`, `loop`, and `end`", but §5's own loop example carries `next: make.verify-gate`
+— and it has to: the exit edge is what makes "what's left" traversable from inside a
+loop. §5 is right and §3's parenthesis was wrong. Only `fork` and `end` omit `next`.
+
+**A gate's failure edge is a legal cycle.** §7 says "no cycles outside declared
+`loop` bodies", but §4 also says a gate "may route backward" — and three do in the
+shipped spine (`shape.plan-gate → shape.plan`, `make.phase-gate → make.build`,
+`prove.verify-gate → make.phase-each`). Taken literally the two rules contradict.
+The validator resolves it as: **a cycle is legal only if it contains a declared loop
+back-edge or a gate `on_fail` edge**; a cycle made entirely of `next`/`branches`
+edges is a bug. Acyclicity is checked over the forward edges alone.
+
+**§10's "how much of the route does a user see at once" is settled.** Default output
+is the current node, its `does`, the loop budget when one is in play, the command to
+run, and the distance to the nearest `end` — the next turn, not the trip. The full
+remaining path is `--mode remaining`, on request. At a fork *or a loop*, the report
+names what decides it and lists the ways out rather than picking one; collapsing a
+loop to its `next` sent the GPS to the loop's exit while phases remained.
+
+**The `PreToolUse` backstop judges Task dispatches narrowly.** The subagent question
+§3d flagged was checked before the hook was relied on, and the answer is yes: "When
+a subagent calls a tool, tool events such as `PreToolUse` and `PostToolUse` fire the
+same configured hooks as in the main conversation"
+([hooks reference](https://code.claude.com/docs/en/hooks)). But enforcing *every*
+dispatch would fire on `/sparkle:c4` and `/sparkle:doctor`, which legitimately run
+with no node open because the `map` and `ops` lanes are unmodelled at Stage 1 — the
+false-positive-on-the-hottest-path failure this design explicitly warns about. So a
+dispatch is judged only when the graph names that agent in a node's `agent:` field.
+Coverage grows as later stages declare more agents; there is no second list.
+
+**And the backstop's own signal is narrower than §3d's at Stage 1.** §3d's bypass
+condition is *no node is open, so nothing authorised this action*. That is right, and it
+is not enforced yet: Stage 1 models the graph but does not rewire the commands to enter
+nodes, so no node is open almost always — enforcing it would block ordinary commits on
+every graph-tracked branch, which is the same fires-constantly failure one paragraph up.
+At Stage 1 the hook blocks only a work item whose ledger does not validate, which is
+always meaningful and cannot false-positive. The open-node enforcement lands with the
+stage that wires the commands, and is deliberately absent until then rather than shipped
+inert.
+
+**Still open, deliberately.** §10's provenance-branch question (does the completed
+ledger migrate to `metadata_branch` at archive time, or is it copied?) is untouched:
+it only bites at archive, and Stage 1 has no run history to fragment yet.
 
 ---
 
