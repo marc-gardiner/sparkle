@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.9.0] - 2026-08-15
+
+### Added
+
+- **The futures ledger — sparkle now asks what shipping a task cost the structure, not only whether it works** (ROADMAP.md Phase 5). Every existing gate answers *does it work?*: TDD RED→GREEN, the test suite, build and lint, the commit guard, code review, the phase gates, UAT. None asked the other half of Kent Beck's features-vs-futures split, and the evidence was visible in the repo — `agents/reflection-agent.md` emitted a `### Technical Debt & Future Work` section that **nothing read**, while its sibling `### Extractable Learnings` fed `agent-rules/_learned/` and was referenced by a dozen files. Sparkle promoted behavioural learnings into reusable assets and dropped structural ones on the floor.
+  - **`scripts/structure-scan.sh`** — deterministic, language-agnostic measurement of a repo: production files over a line limit, the largest file, the worst import count, test:source ratio, TODO markers, and a health score that is a headline *over* those components rather than a replacement for them (a composite that only ever moves down cannot tell you which dimension is drifting). Only tracked files are measured, so vendored trees and build output are excluded by construction rather than by a pattern list needing a new entry per ecosystem. ~0.2s on this repo. 51 tests.
+  - **`scripts/futures-ledger.sh`** — appends one reading per archived task to `.sparkle/futures-ledger.md` and evaluates five leverage thresholds against the accumulated series: the large-file count rising between archives, a file reaching ~900 lines, imports on one file passing 15, health sliding 10+ points across 5 archives, and the same production file appearing in 3 consecutive archives. 55 tests, each threshold pinned from both sides — it fires when it should, and stays quiet when it should, because a threshold that cries wolf gets ignored and then deleted.
+  - **`/sparkle:archive` Step 4C.5** runs both and routes the row as Core State alongside `archive/<slug>-archive.md`. `context/memory-manifest.md` and `templates/CLAUDE-template.md` list `futures-ledger.md` as canonical, so `/sparkle:doctor` does not classify it as STRAY drift.
+
+### Changed
+
+- **`agents/reflection-agent.md`'s `### Technical Debt & Future Work` section is now scoped to what a measurement cannot make.** It asked for technical debt in general, and nothing consumed the answer. It now asks for structural observations the ledger *cannot* see — a missing seam, a leaked abstraction, two features fighting over one place — on the grounds that repeating "this file is getting long" adds nothing once a script records file lengths every archive. Automating the promotion of these into roadmap items remains ROADMAP Phase 10; this gives that phase somewhere to promote to.
+
+### Notes
+
+- **Why the ledger is not a gate, and cannot become one by accident.** Both scripts exit 0 or 2 and never 1, and a test pins that a repo full of structural problems still exits 0. Structural drift is not a defect in the commit that carries it, and the first false positive to block an archive is the day the mechanism gets switched off — taking with it the only record that spans months. A threshold crossing opens a **roadmap item, not a task**: the point of a threshold is that it fires when the fix has *become* worth doing (splitting a file at 340 lines is churn; splitting it at 900, when four people are colliding in it, is leverage), so it belongs in front of a human at planning time rather than interrupting a build.
+- **Test-file classification is back, and the distinction from the removed C2 check is deliberate.** `scripts/commit-guard.sh` stopped classifying files by type because that classification was being used as a *gate*, and a gate that misfires on a naming convention is worse than no gate. In the scanner it is advisory measurement: a misclassified file skews a ratio slightly and blocks nothing. Both scripts record this reasoning inline so the apparent inconsistency is not "fixed" later.
+- **A threshold crossing currently files as `NFR/Infrastructure`, which is the closest available slot and not the right one.** `context/canonical-taxonomy.md` permits exactly two `Feature Type` values, so structural work files identically to "add rate limiting" — the observation that motivated this phase. Adding a value is a taxonomy change owned by Phase 8 (the taxonomy linter), and was not made here.
+
 ## [4.8.0] - 2026-08-15
 
 ### Added
