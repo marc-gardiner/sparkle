@@ -82,7 +82,57 @@ status: INITIALIZED
 
 ---
 
+## Workflow Provenance
+
+<!--
+  The item's committed path through the workflow graph, and the path it actually
+  took. Contract: ${CLAUDE_PLUGIN_ROOT}/context/workflow-graph.md.
+
+  `itineraries` is written once at the plan-approval gate and only ever changed
+  by a recorded amend/replan/restart. `provenance` is APPEND-ONLY: one entry per
+  node entered, `entered` when you start it, `completed` + `next` when you finish.
+
+  Before entering a node, check that it is permitted — this is the gate, and it
+  fails closed:
+    scripts/provenance-validator.sh .sparkle/tasks/<slug>.md --can-enter <node-id>
+
+  An entry with `entered` and no `completed` is an interruption, not an error.
+  That is the resumption signal, and it is why nothing here needs a "can resume"
+  flag. Do not hand-edit to tidy it: this block is the evidence the run was legal.
+-->
+
+```yaml
+itineraries:
+  - version: 1
+    status: active
+    confirmed_by: [who approved the plan]
+    confirmed_at: [ISO-8601 UTC]
+    nodes: [shape.intake, shape.complexity-fork, shape.plan, shape.plan-gate, shape.creative-fork, make.phase-each, make.build, make.phase-gate, prove.verify-gate, prove.uat-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]
+    budgets:
+      make.phase-each: [phase count from the Implementation Roadmap]
+provenance:
+  - node: shape.intake
+    entered: [ISO-8601 UTC]
+    completed: [ISO-8601 UTC]
+    input: {class: state, result: created}
+    next: shape.complexity-fork
+```
+
+---
+
 ## Execution State
+
+<!--
+  SUPERSEDED — the ledger above is the truth source for position.
+
+  Read position from `## Workflow Provenance`, never from here: it is a node id,
+  which carries lane, purpose, and place in one value and cannot drift, because
+  the validator rejects an id that is not a node. The fields below are a legacy
+  mirror kept only because ~11 commands and agents still write them by string
+  match. ROADMAP.md Phase 7 deletes them along with the rest of the restated
+  prologue prose; do not add new readers, and do not reconcile the two by hand
+  if they disagree — the ledger wins.
+-->
 
 **Build Status**: IDLE
 **Last Completed**: N/A

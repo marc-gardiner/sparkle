@@ -24,6 +24,10 @@ export CPG="$ROOT/scripts/critique-paste-guard.sh"
 export HOOK="$ROOT/hooks/protected-branch-guard.sh"
 export SECRETS_HOOK="$ROOT/hooks/secrets-scan-guard.sh"
 export PROBE="$ROOT/templates/sparkle-probe.sh"
+export GRAPH_VALIDATOR="$ROOT/scripts/graph-validator.sh"
+export PROVENANCE_VALIDATOR="$ROOT/scripts/provenance-validator.sh"
+export WORKFLOW_POSITION="$ROOT/scripts/workflow-position.sh"
+export TRANSITION_HOOK="$ROOT/hooks/workflow-transition-guard.sh"
 export ASSERT="$ROOT/tests/lib/assert.sh"
 
 total_pass=0
