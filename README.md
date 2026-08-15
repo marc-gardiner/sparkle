@@ -540,6 +540,12 @@ The ledger is also a *contract*: the plan commits to an itinerary, and
 `scripts/provenance-validator.sh --can-enter` refuses a step the itinerary does not
 permit next. See `context/workflow-graph.md`.
 
+Every command reaches its node through the same prologue — context line, discovery,
+clean-tree gate, slug, sync, branch, phase gate, rules index — modelled as the graph's
+`entry.*` lane and written down once in `context/entry-lane.md`. Each guard declares a
+`skip_when`, so an invocation that does not need one records the skip and moves on
+rather than re-running work it cannot otherwise prove is redundant.
+
 ---
 
 ## Installation Guide
@@ -708,6 +714,7 @@ sparkle/
 │   └── reflection-agent.md
 ├── context/                # Progressive context files
 │   ├── levels/             # Level-specific instructions
+│   ├── entry-lane.md           # The prologue every command runs, authored once
 │   ├── agent-rules-loading.md  # Rule loading instructions for sub-agents
 │   ├── phase-gates.md      # Hard-block precondition checks per command
 │   ├── spike-card-contract.md  # Shared evidence grading and spike-card schema

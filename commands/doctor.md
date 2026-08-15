@@ -9,17 +9,14 @@ Validates the project's Sparkle git and configuration state and reports green/ye
 
 **On-demand only.** Doctor is never auto-run on shell open or as the first command of the day — it runs when the user invokes it.
 
-## Context Line (always first)
+## Entry
 
-Before any other output, print the one-line context header per
-`${CLAUDE_PLUGIN_ROOT}/context/context-line.md`:
-
-```
-[<repo> · <branch>[ (<node-id> X/Y)] · → <promotion chain> · <N> in-flight by team]
-```
-
-Computing the line must never block the command — on any error, print the
-short form `[<repo> · <branch>]` and continue.
+**Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.** Doctor
+is read-only and names no work item, so most of the lane skips:
+`entry.clean-tree-check` (`command_writes_no_memory` — doctor *reports* dirty
+memory rather than refusing over it), and `entry.slug-check` /
+`entry.sync-check` / `entry.branch-check` (`invocation_names_no_work_item`). It
+has no lifecycle node and records no provenance.
 
 ---
 

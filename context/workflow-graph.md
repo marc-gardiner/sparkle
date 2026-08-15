@@ -40,8 +40,9 @@ which is checked:
 | `-each` | loop | a repeated body with an exit condition and a ceiling |
 | `-end` | end | the run stops here |
 
-Lanes: `entry` `shape` `make` `prove` `learn` `land` `map` `ops`. Stage 1 models
-`shape → make → prove → learn → land`; the rest are declared and empty.
+Lanes: `entry` `shape` `make` `prove` `learn` `land` `map` `ops`. Modelled today:
+`entry` (the prologue) and `shape → make → prove → learn → land` (the lifecycle
+spine). `map` and `ops` are declared and empty until Stage 4.
 
 ---
 
@@ -81,6 +82,44 @@ resumption signal. It is not an error, and it is how re-entry works without
 resumption being a step anyone writes.
 
 **The graph validates the provenance; the provenance never overrides the graph.**
+
+---
+
+## The entry lane is per-invocation
+
+Every command runs the same prologue before it does anything: print the context
+line, fetch and index branches, refuse over uncommitted memory edits, resolve the
+slug, sync the branch, read task state, check preconditions, refresh the rules
+index, hand off. That is the `entry.*` lane, authored once in
+[`entry-lane.md`](entry-lane.md) and modelled in the graph.
+
+**A work item walks it once per COMMAND, not once per item.** A task that runs
+plan, build, reflect and archive walks it four times, so a ledger is not one path
+but a series of **segments**, each beginning at `entry.context-check`, with the
+lifecycle spine threaded through them. Three consequences the validator encodes:
+
+- **Adjacency is judged on the lifecycle.** `shape.complexity-fork` recording
+  `next: shape.plan` is satisfied by `shape.plan`, however many prologue entries
+  sit between them. The prologue's own chain is still checked link by link.
+- **A declared entry point may always be entered.** That is what lets the next
+  command start. It is not a hole: the first *lifecycle* node on a ledger is held
+  to the entry-point list too, and `entry.dispatch-fork` must hand off along an
+  edge that is legal from where the item actually is — so the prologue cannot be
+  used to reach `land.archive` from `shape.plan`.
+- **Conformance ignores the lane.** The itinerary is a template of the lifecycle
+  path. The prologue is neither optional nor a planning decision.
+
+**A read-only invocation records nothing.** `/sparkle:go` reporting status,
+`/sparkle:doctor`, `/sparkle:verify` without a slug — they walk the same guards
+and append no entries. The ledger is evidence that *work* was authorised, and a
+query authorises nothing.
+
+**A skip is still an entry.** Every guard in the lane declares `skip_when`; a
+guard whose condition holds records
+`input: {class: state, result: skipped, skip_when: <the declared condition>}` and
+does not run. P4 rejects a skip whose condition is not the one the graph declares.
+*"The guard ran and passed"* and *"the guard never ran"* must not look the same
+afterwards.
 
 ---
 
@@ -151,13 +190,22 @@ than it catches and gets disabled.
 > The hook catches the **bypass**. The transition check catches the **deviation**.
 > Neither substitutes for the other.
 
-**What the backstop enforces today is narrower than that.** It blocks one thing: work
-recorded against a ledger that does not validate. The design's full bypass signal —
-*no node is open, so nothing authorised this* — needs the commands to enter nodes, and
-Stage 1 models the graph without rewiring them. Enforcing it now would block ordinary
-commits on every graph-tracked branch, which is the fires-constantly-so-it-gets-disabled
-failure the design warns about. It lands with the stage that wires the commands
-(ROADMAP Phase 7).
+**It blocks two things, and they are scoped differently.**
+
+| Check | Applies to |
+|---|---|
+| the ledger does not validate | every watched tool |
+| **no node is open** — nothing authorised this | `.sparkle/` writes and graph-attributed dispatches, **not** `git commit` |
+
+The second is the design's actual bypass signal. Commits are excluded because
+`PreToolUse` fires *before* the tool runs: a write that *closes* a node still sees it
+open and passes correctly, but the **commit of that same closure** sees it closed with
+nothing else open — which is how every command ends as it hands off to the next one.
+Nothing in the file tells that apart from a real bypass, so enforcing it would fire on
+the last commit of every phase of every task.
+
+It is a `PreToolUse` hook, so it fires on the agent's tool calls, not on a human typing
+`git commit`. It never stands between a person and their own repository.
 
 Full validation of an item's ledger:
 

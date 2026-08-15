@@ -7,15 +7,7 @@
 
 **IMPORTANT - Responsibility Split:**
 - **Documentation Agent (Step 9)**: Inline comments, technology.md, standards.md, diagrams, READMEs (all edited in the feature-branch checkout; committed to the feature branch at Step 11)
-- **Orchestrator (Step 10)**: tasks/<slug>.md phase completion and Execution State
-
-**ORCHESTRATOR ACTION - Update `tasks/<slug>.md` Execution State BEFORE spawning:**
-```markdown
-### Current Build Step
-**Step**: Step 9 - Documentation Agent
-**Status**: RUNNING
-**Started**: [timestamp]
-```
+- **Orchestrator (Step 10)**: tasks/<slug>.md phase completion and the ledger
 
 **Task tool call** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
 ```
@@ -62,8 +54,8 @@ conventions or architecture changed
 5. **README Updates** - If new commands or setup steps added
 
 ## NOT YOUR SCOPE (Orchestrator handles these in Step 10)
-- DO NOT update tasks/<slug>.md phase completion checkboxes
-- DO NOT update tasks/<slug>.md Execution State build status
+- DO NOT touch tasks/<slug>.md at all — neither its phase checkboxes nor its
+  workflow ledger. Both are the orchestrator's
 
 ## Output Requirements
 1. Add appropriate inline documentation
@@ -76,21 +68,3 @@ Document the implementation now.
 
 **The dispatch blocks and returns the agent's result** — consume it directly (no
 agent ID to capture, no polling, no notification wait).
-
-**ORCHESTRATOR ACTION - After agent completes, update `tasks/<slug>.md` Execution State:**
-```markdown
-### Current Build Step
-**Step**: Step 9 - Documentation Agent
-**Status**: COMPLETE
-**Completed**: [timestamp]
-
-### Sub-Agent: Documentation Agent
-**Agent Type**: Documentation Agent
-**Status**: COMPLETE
-**Completed**: [timestamp]
-**Output**: [Summary: inline comments added to N files, technology updated: YES/NO, architecture updated: YES/NO]
-
-### Completed Steps
-- ... (previous steps)
-- Step 9 Documentation Agent: COMPLETE ([timestamp]) - [summary]
-```

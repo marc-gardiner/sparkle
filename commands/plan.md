@@ -7,33 +7,25 @@ argument-hint: <task-slug | feat-slug> [--slug <task-slug>] [--offline]
 
 Creates detailed implementation plans based on complexity level.
 
-## Context Line (always first)
+## Entry
 
-Before any other output, print the one-line context header per
-`${CLAUDE_PLUGIN_ROOT}/context/context-line.md`:
+**Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`**, then
+enter `shape.plan`. Deltas for this command:
 
-```
-[<repo> · <branch>[ (<node-id> X/Y)] · → <promotion chain> · <N> in-flight by team]
-```
+- `entry.slug-check` resolves an argument that may be **either** a task slug or a
+  feature slug, and may have to create the task — see Step 0.0 and Step 0.1,
+  which are this command's own work and are not part of the shared lane.
+- `entry.phase-gate` executes the **Phase Gate: /sparkle:plan** section of
+  `phase-gates.md`.
+- `entry.rules-check` reads the metadata branch rather than the working tree
+  here, because planning runs before the feature checkout is necessarily
+  populated: compare `git log -1 --format=%ct <metadata_branch> -- .sparkle/agent-rules/`
+  against the same for `agent-rules-index.md`.
+- `--offline` skips `entry.discovery-check`'s fetch with a
+  `WARNING: cached refs only` banner.
 
-Computing the line must never block the command — on any error, print the
-short form `[<repo> · <branch>]` and continue.
-
----
-
-## Discovery (mandatory)
-
-Run the discovery sequence per `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` (synchronous fetch — `/sparkle:plan` is a mutating command). Hold the result in memory for the duration of this command and pass it to every sub-agent dispatched below (Spec Writer, etc.).
-
-`--offline` skips the fetch with a `WARNING: cached refs only` banner.
-
-Discovery also establishes `metadata_branch` (from `.sparkle/sparkle-config.md`; this config bootstrap is the one permitted working-tree read). All other memory reads in this command go through `git show` per the Truth Source table in discovery.md.
-
-### Clean-Tree Gate (invariant 7)
-
-Immediately after discovery: if `git status --porcelain -- .sparkle/` is non-empty in the current checkout **or any worktree** (iterate `git worktree list --porcelain`):
-
-**HALT** — `Uncommitted memory changes: <files>. Commit or stash before proceeding.`
+Hold the discovery index in memory and pass it to every sub-agent dispatched
+below (Spec Writer, etc.).
 
 ---
 
@@ -228,21 +220,17 @@ ELSE:
     Branch: feature/<slug>"
 ```
 
-**CONTINUE** to Step 0.2 (Phase Gate) with the newly created task.
-
----
-
-### Step 0.2: Phase Gate (MANDATORY)
-
-**Load**: `${CLAUDE_PLUGIN_ROOT}/context/phase-gates.md` — execute the **Phase Gate: /sparkle:plan** section.
-
-This is a **hard block**. If any check fails, STOP and display the error. Do not proceed.
+**CONTINUE** to `entry.phase-gate` with the newly created task.
 
 ---
 
 ### Step 0.3: Branch Setup (invariant 5)
 
-Work-Specific writes (the plan in `tasks/<slug>.md`) land on `feature/<slug>` — never on a protected branch. The Core State roadmap-link edit (Step 5 above) routes per the taxonomy. Routing and mechanics: `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (`/sparkle:plan` row: `feature/<slug>`, created at plan time off `origin/<pr_target>`, holds the plan and later the implementation; PR target `pr_target`, but **no PR is opened by this command** — `/sparkle:archive` opens it).
+`entry.branch-check` routes reads and the checkout; this is the one piece of
+branch handling that is specific to planning, because `/sparkle:plan` is where
+`feature/<slug>` first comes into existence.
+
+Work-Specific writes (the plan in `tasks/<slug>.md`) land on `feature/<slug>` — never on a protected branch. The Core State roadmap-link edit (Step 0.1 item 5) routes per the taxonomy. Routing and mechanics: `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (`/sparkle:plan` row: `feature/<slug>`, created at plan time off `origin/<pr_target>`, holds the plan and later the implementation; PR target `pr_target`, but **no PR is opened by this command** — `/sparkle:archive` opens it).
 
 ```
 IF feature/<slug> already exists (discovery index):
@@ -257,52 +245,16 @@ From this point on, `.sparkle/tasks/<slug>.md` (and the roadmap-link edit) may b
 
 ---
 
-### Step 0.5: Agent Rules Index Check
+### Step 1: Open the Planning Node
 
-**Purpose**: Ensure user-supplied agent rules are indexed and current before planning.
+Check `--can-enter shape.plan`, then append the ledger entry with `entered` set.
 
-1. Check if any rule files exist on the metadata branch:
-   `git ls-tree -r --name-only <metadata_branch> .sparkle/agent-rules/` (filter `*.md`).
-   - If no matches: No agent rules configured (optional). Skip to next step.
-   - If matches found: Continue.
-
-2. Check if the index exists: `git show <metadata_branch>:.sparkle/agent-rules-index.md`.
-   - If missing: Agent rules found but not indexed. Run the `/sparkle:rules-index` workflow inline (its writes route per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`), then continue.
-   - If present: Agent rules index exists. Continue.
-
-3. Check if reindex is needed by comparing last-commit times on the metadata branch:
-   `git log -1 --format=%ct <metadata_branch> -- .sparkle/agent-rules/` vs
-   `git log -1 --format=%ct <metadata_branch> -- .sparkle/agent-rules-index.md`.
-   - If any rule file is newer than the index: Run the `/sparkle:rules-index` workflow inline.
-   - Otherwise: Agent rules index is current.
-
----
-
-### Step 1: Check for Interrupted Planning (RESUMPTION)
-
-**FIRST ACTION**: Check if planning was previously interrupted.
-
-**Read**: `.sparkle/tasks/<slug>.md` Execution State section (from the feature-branch checkout)
-
-```
-IF tasks/<slug>.md Execution State shows "Build Status: RUNNING" AND "Current Phase: PLAN":
-    ├─> READ the task file completely
-    ├─> CHECK if task file already has a partial plan (Implementation Roadmap section)
-    ├─> IF partial plan exists:
-    │   ├─> Log: "🔄 RESUMING INTERRUPTED PLANNING"
-    │   ├─> Review what's already documented
-    │   └─> Continue from where planning left off
-    └─> ELSE: Start fresh planning
-ELSE:
-    └─> This is a NEW planning session → PROCEED to Step 2
-```
-
-**Update `tasks/<slug>.md` Execution State section:**
-```markdown
-**Build Status**: RUNNING
-**Current Phase**: PLAN
-**Current Step**: Planning in progress
-```
+**If `shape.plan` is already open** — entered on a previous invocation and never
+completed — that is an interrupted planning session, and re-entering it is the
+resumption. Read what the task file already carries (an Implementation Roadmap
+section means partial work), review it, and continue from there rather than
+starting over. There is no separate check to run and no status to interpret;
+`workflow-position.sh` says so directly.
 
 ---
 
@@ -428,12 +380,6 @@ The flag is informational — does NOT block the workflow.
 ---
 
 #### 3.1: Spawn Spec Writer Agent
-
-**Before spawning, update `tasks/<slug>.md` Execution State:**
-```markdown
-**Current Step**: Step 3 - Spec Writer Agent - RUNNING
-**Step Started**: [timestamp]
-```
 
 **Model selection by complexity:**
 
@@ -646,12 +592,6 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 [In scope, out of scope, dependencies, NFR implications]
 ```
 
-**Update `tasks/<slug>.md` Execution State:**
-```markdown
-**Current Step**: Step 3 - Spec Writer Agent - COMPLETE
-**Completed**: [timestamp]
-```
-
 ---
 
 ### Step 4: Analyze Codebase
@@ -722,7 +662,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 
 1. **VALIDATION GATE - Verify Specification is Concrete (BLOCKING)**
 
-   > ⛔ **DO NOT mark PLANNING_COMPLETE** until this checklist passes:
+   > ⛔ **DO NOT close `shape.plan`** until this checklist passes:
 
    **For End-User Features:**
    - [ ] Invocation Location is concrete (exact page/screen, not "in the UI")
@@ -756,7 +696,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
      budget ceiling. It does **not** fix how many times a loop body runs — a phase
      that fails its tests once is not a deviation.
    - Include `shape.creative` only if Step 2 below flags a creative phase; include
-     `prove.uat` only if this repo has UAT configured and the task ships an
+     `prove.uat-gate` only if this repo has UAT configured and the task ships an
      end-user journey. Those are the optional nodes, and what you choose here is
      what conformance is judged against.
    - Set `make.phase-each`'s budget to the phase count from the Implementation
@@ -784,16 +724,15 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
    - Level 3: REQUIRED if Spec Writer flagged LOW confidence or human flagged creative
    - Level 2: REQUIRED only if Spec Writer flagged LOW confidence on critical fields
 
-4. **Mark status**: `**Status**: PLANNING_COMPLETE` in the `tasks/<slug>.md` header and `status: PLANNING_COMPLETE` in its frontmatter
+4. **Close the planning nodes on the ledger.** `shape.plan` completes with
+   `next: shape.plan-gate`; `shape.plan-gate` records the human's verdict
+   (`input: {class: human, approved_by: <who>, result: pass}`) and hands to
+   `shape.creative-fork`; the fork records `creative_required` or
+   `creative_not_required` per item 3 above and routes to `shape.creative` or
+   `make.phase-each`. That fork entry is the whole answer to "what happens next",
+   so there is nothing else to mark.
 
-5. **Update `tasks/<slug>.md` Execution State:**
-   ```markdown
-   **Build Status**: IDLE
-   **Current Phase**: [CREATIVE if flagged, BUILD if not]
-   **Can Resume**: NO
-   ```
-
-6. **Commit and push the plan (invariant 5 — see branch-routing.md):**
+5. **Commit and push the plan (invariant 5 — see branch-routing.md):**
    - On `feature/<slug>` (Work-Specific), commit `.sparkle/tasks/<slug>.md` with a conventional message, e.g. `plan(<slug>): planning complete (Level [X], [N] phases)`
    - The `linked_tasks` edit to `.sparkle/roadmap/<feat-slug>.md` is Core State — ROUTE it per branch-routing.md § Memory File Taxonomy, same as Step 2:
      - COLLAPSED (pr_target == metadata_branch): commit alongside the plan on `feature/<slug>` (rides the feature PR, as before — spec §4.1)
@@ -801,7 +740,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
    - Push to origin
    - **Do NOT open a PR** for the feature branch — the plan rides on it with the later implementation; `/sparkle:archive` opens (or extends) the PR to `pr_target`
 
-7. **Final display:**
+6. **Final display:**
    ```
    PLANNING COMPLETE
 

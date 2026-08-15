@@ -88,14 +88,33 @@ t "G5: an edge to a node that does not exist fails"
   expect_out "edge points at 'shape.nowhere'"
 
 t "G6: an unreachable node fails"
-  run_gv "$(mutate 's/^    next: learn.rules-extract$/    next: land.archive/')"
+  # land.pr is orphaned by routing land.archive straight past it. It has to be a
+  # node entry.dispatch-fork does not name: the fork gives every command's first
+  # lifecycle node an inbound edge, so those cannot be orphaned by one edit.
+  run_gv "$(mutate 's/^    next: land.pr$/    next: land.worktree-clean/')"
   expect_exit 1
-  expect_out "unreachable from any entry point"
+  expect_out "land.pr: unreachable from any entry point"
 
 t "G6: an entry point that is not a node fails"
-  run_gv "$(mutate 's/^entry_points: \[shape.intake\]$/entry_points: [shape.imaginary]/')"
+  run_gv "$(mutate 's/^entry_points: .*$/entry_points: [shape.imaginary]/')"
   expect_exit 1
   expect_out "is not a node"
+
+t "G6: a node reachable only through a gate failure edge is reachable"
+  # entry.halt-end is where a failed entry.phase-gate stops the run, and nothing
+  # on the happy path leads there. If reachability walked forward edges only, the
+  # graph could not express "this precondition failing ends the run" without
+  # inventing a fake forward edge to a node no successful run ever visits.
+  run_gv
+  expect_exit 0
+  expect_no_out "entry.halt-end"
+
+t "G6: dropping the failure edge into it makes entry.halt-end unreachable again"
+  # Pins the reason the case above passes. Without this, deleting the on_fail
+  # handling from the reachability walk would still leave the suite green.
+  run_gv "$(mutate 's/^    on_fail: entry.halt-end$/    on_fail: shape.plan/')"
+  expect_exit 1
+  expect_out "entry.halt-end: unreachable from any entry point"
 
 # ---------------------------------------------------------------------------
 # G7 cycles — a declared loop and a gate failure edge are legal; nothing else is

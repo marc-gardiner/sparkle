@@ -5,10 +5,29 @@
 # Validated by: scripts/graph-validator.sh (run by tests/run.sh, so a malformed
 # graph fails CI rather than failing a developer mid-run).
 #
-# This is Stage 1 of the design: the lifecycle spine at COMMAND granularity,
-# deliberately coarse. `entry.*` (Stage 2), node-granular `make` (Stage 3), and
-# the remaining lanes (Stage 4) are not modelled here yet — which is why the
-# `entry`, `map`, and `ops` lanes below are declared with no nodes in them.
+# Stages 1 and 2 of the design are modelled here: the lifecycle spine at COMMAND
+# granularity (Stage 1, deliberately coarse) and the `entry` lane every command
+# traverses before it does anything (Stage 2). Node-granular `make` (Stage 3) and
+# the remaining lanes (Stage 4) are not modelled yet — which is why the `map` and
+# `ops` lanes below are declared with no nodes in them.
+#
+# TWO THINGS ABOUT THE `entry` LANE ARE WORTH KNOWING BEFORE READING IT.
+#
+# It is traversed ONCE PER COMMAND INVOCATION, not once per work item. A task
+# that runs through plan, build, reflect and archive walks the entry chain four
+# times. That is why `entry.context-check` is a declared entry point and why the
+# provenance validator treats the lane as adjacency-transparent: the lifecycle
+# path is judged on the lifecycle nodes, and the prologue in between is a
+# preamble, not a lifecycle transition. See context/workflow-graph.md
+# § "The entry lane is per-invocation".
+#
+# `entry.dispatch-fork` names only the commands with a lifecycle node TODAY.
+# /sparkle:c4, :init, :doctor, :roadmap, :brainstorm, :spike, :rules-index,
+# :ux-ingest and :uat-init honour the same prologue contract
+# (context/entry-lane.md) but have no work item to record against, because the
+# `map` and `ops` lanes are unmodelled until Stage 4. They are absent from the
+# fork rather than routed at a placeholder: a branch pointing nowhere real would
+# be exactly the hand-maintained fiction the graph exists to delete.
 #
 # THE FILE FORMAT IS A STRICT YAML SUBSET, not general YAML. The validator
 # parses it with awk and rejects anything outside the subset rather than
@@ -30,10 +49,111 @@ version: 1
 lanes: [entry, shape, make, prove, learn, land, map, ops]
 
 # A path is complete only if it starts at one of these (provenance completeness
-# check, design §3c). Stage 2 adds one entry point per command.
-entry_points: [shape.intake]
+# check, design §3c), and a path SEGMENT may always begin at one — which is what
+# makes re-entering the prologue on the next command legal rather than a skip.
+#
+# `shape.intake` stays declared because it is where the LIFECYCLE begins: the
+# first lifecycle node on a ledger is checked against this list too, so the entry
+# chain cannot be used to drop a work item straight into `land.archive`.
+entry_points: [entry.context-check, shape.intake]
 
 nodes:
+
+  # --- entry --------------------------------------------------------------
+  #
+  # The prologue, authored once. Every command used to restate some subset of
+  # this in its own numbering scheme; the prose that did so is deleted and the
+  # commands now reference context/entry-lane.md, which is this chain in words.
+  #
+  # Every guard here carries `skip_when`, and that is the point of the lane
+  # rather than a decoration: a guard whose condition holds is recorded as
+  # skipped and does not run. Before, a command could not prove the prologue was
+  # redundant, so it ran all of it every time. A skip is still an ENTRY on the
+  # ledger — `input: {result: skipped, skip_when: <condition>}` — because an
+  # unrecorded skip is an omission, not an optimisation (design §3c).
+
+  - id: entry.context-check
+    kind: guard
+    does: Print the one-line context header — repo, branch, node, promotion chain, in-flight count.
+    context: [context-line.md]
+    skip_when: header_already_printed_this_invocation
+    next: entry.discovery-check
+
+  - id: entry.discovery-check
+    kind: guard
+    does: Fetch refs and index the in-flight branches, so every later read is answered from a branch rather than a stale working tree.
+    context: [discovery.md]
+    skip_when: discovery_ran_this_session
+    next: entry.clean-tree-check
+
+  - id: entry.clean-tree-check
+    kind: guard
+    does: Refuse to run over uncommitted memory edits — commit or stash them, then start again.
+    halt_on_fail: true
+    skip_when: command_writes_no_memory
+    next: entry.slug-check
+
+  - id: entry.slug-check
+    kind: guard
+    does: Resolve which work item this invocation is about, and confirm its branch and task file both exist.
+    context: [slug-rules.md]
+    skip_when: invocation_names_no_work_item
+    next: entry.sync-check
+
+  - id: entry.sync-check
+    kind: guard
+    does: Rebase the work item branch onto its base ref before resuming, so the run does not build on stale memory.
+    skip_when: branch_not_behind_its_base
+    next: entry.branch-check
+
+  - id: entry.branch-check
+    kind: guard
+    does: Read task state from the branch tip and move into the work item checkout — never the ambient working tree.
+    context: [branch-routing.md]
+    skip_when: invocation_names_no_work_item
+    next: entry.phase-gate
+
+  - id: entry.phase-gate
+    kind: gate
+    does: Check this command's preconditions against the task state, before any work is done that would have to be undone.
+    decided_by: state
+    context: [phase-gates.md]
+    next: entry.rules-check
+    on_fail: entry.halt-end
+
+  - id: entry.rules-check
+    kind: guard
+    does: Rebuild the agent-rules index if a rule file is newer than it, so dispatched agents load current rules.
+    skip_when: no_agent_rules_configured
+    next: entry.dispatch-fork
+
+  - id: entry.dispatch-fork
+    kind: fork
+    does: Hand off to the lifecycle node the invoked command performs.
+    decided_by: config
+    # Each branch names the FIRST lifecycle node that command enters, which is
+    # not always the node the command is named after. `/sparkle:build` builds one
+    # phase, so it enters the loop head `make.phase-each` and `make.build` is the
+    # body it runs; `/sparkle:archive` does the rules extraction before it
+    # archives. Getting this wrong is caught rather than tolerated: the ledger's
+    # adjacency check judges the hand-off against the last LIFECYCLE node, so a
+    # branch that lands somewhere unreachable from where the item actually is
+    # fails the run.
+    branches:
+      task: shape.intake
+      plan: shape.plan
+      creative: shape.creative
+      build: make.phase-each
+      auto_build: make.phase-each
+      verify: prove.verify-gate
+      uat: prove.uat-gate
+      reflect: learn.reflect
+      archive: learn.rules-extract
+      go: land.worktree-clean
+
+  - id: entry.halt-end
+    kind: end
+    does: Stop here. A precondition this command needs is not met, and the gate message names which one.
 
   # --- shape --------------------------------------------------------------
 
@@ -123,14 +243,20 @@ nodes:
     does: Walk the journey in a browser if this repo has UAT configured. Infrastructure work skips it.
     decided_by: config
     branches:
-      uat_configured: prove.uat
+      uat_configured: prove.uat-gate
       uat_not_configured: learn.reflect
 
-  - id: prove.uat
-    kind: work
-    does: Drive the user journey in a browser and record what a user actually sees.
+  - id: prove.uat-gate
+    kind: gate
+    does: Drive the user journey in a browser and judge it on what a user actually sees.
     command: sparkle:uat
+    decided_by: observed
     next: learn.reflect
+    # A Required finding is the journey not working, which is a build problem —
+    # so UAT is a gate rather than a step that happens to produce a document.
+    # Modelled as `work` at Stage 1, which left a run that failed UAT with no
+    # legal edge anywhere: the item had to go back and could not.
+    on_fail: make.phase-each
 
   # --- learn --------------------------------------------------------------
 

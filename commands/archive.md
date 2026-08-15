@@ -15,25 +15,23 @@ When `pr_target == metadata_branch` (collapsed — the default), both land on th
 
 ---
 
-## Context Line (always first)
+## Entry
 
-Before any other output, print the one-line context header per
-`${CLAUDE_PLUGIN_ROOT}/context/context-line.md`:
+**Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`**, then
+enter `learn.rules-extract` and walk on through `land.archive` and `land.pr`.
+Deltas for this command:
 
-```
-[<repo> · <branch>[ (<node-id> X/Y)] · → <promotion chain> · <N> in-flight by team]
-```
+- `entry.slug-check` requires a slug: `Usage: /sparkle:archive <slug>`. The
+  branch is `feature/<slug>`, or `task/<slug>` for a Level 1 task.
+- `entry.sync-check` is live — archive resumes an existing branch.
+- `entry.phase-gate` executes the **Phase Gate: /sparkle:archive** section of
+  `phase-gates.md` plus any Reference Integrity Checks. For a Task Archive
+  (Mode B) that includes verifying the reflection document exists.
+- `--offline` skips `entry.discovery-check`'s fetch with a
+  `WARNING: cached refs only` banner.
 
-Computing the line must never block the command — on any error, print the
-short form `[<repo> · <branch>]` and continue.
-
----
-
-## Discovery (mandatory)
-
-Run the discovery sequence per `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` (synchronous fetch). Hold the result for this command; pass it to sub-agents. `--offline` skips fetch with a `WARNING: cached refs only` banner.
-
-**Clean-tree gate (invariant 7)**: After discovery, if `git status --porcelain -- .sparkle/` is non-empty in the current checkout or any worktree: HALT — `Uncommitted memory changes: <files>. Commit or stash before proceeding.`
+**Mode A does not advance the ledger.** A phase archive is bookkeeping inside
+`make.phase-each`; only Mode B enters the `learn` and `land` nodes.
 
 ---
 
@@ -84,7 +82,7 @@ Archives the ENTIRE task after all implementation phases and reflection are comp
 - `.sparkle/archive/<slug>-archive.md`
 
 **Updates — routed by taxonomy bucket:**
-- `.sparkle/tasks/<slug>.md` (Work-Specific) — Header status to COMPLETE, Execution State to IDLE → rides the feature branch → feature PR to `pr_target`
+- `.sparkle/tasks/<slug>.md` (Work-Specific) — header status to COMPLETE and the `learn`/`land` ledger entries → rides the feature branch → feature PR to `pr_target`
 - `.sparkle/roadmap/<feat-slug>.md` (Core State) — Feature status update (if linked) → `metadata_branch` (via `chore/sparkle-admin` when split; rides the feature branch when collapsed)
 - `.sparkle/agent-rules/_learned/*.md` (Core State) — Learning consolidation → `metadata_branch` (same routing)
 
@@ -108,7 +106,7 @@ Archives the ENTIRE task after all implementation phases and reflection are comp
 - **Task Archive**: `.sparkle/archive/<slug>-archive.md`
 
 **Updates (Task Archive only — routed by taxonomy bucket, see Step 4E):**
-- `.sparkle/tasks/<slug>.md` (Work-Specific) - Header status to COMPLETE, Execution State to IDLE → feature branch
+- `.sparkle/tasks/<slug>.md` (Work-Specific) - header status to COMPLETE and the `learn`/`land` ledger entries → feature branch
 - `.sparkle/roadmap/<feat-slug>.md` (Core State) - Feature status (if linked) → Core State target
 - `.sparkle/agent-rules/_learned/*.md` (Core State) - Merged, retired, or promoted rules with enriched frontmatter (consolidation) → Core State target
 
@@ -151,54 +149,9 @@ Read: ${CLAUDE_PLUGIN_ROOT}/context/levels/level4-archive.md
 
 ## Workflow
 
-### Step 0: Resolve Task Reference (REQUIRED)
+### Step 0: Determine Archive Mode
 
-**Arguments provided**: `$ARGUMENTS`
-
-```
-IF $ARGUMENTS is empty:
-    STOP with: "Usage: /sparkle:archive <slug>
-
-    Example: /sparkle:archive fix-auth-null-pointer
-
-    In-flight tasks: see the discovery index above, or
-    git ls-tree <metadata_branch> .sparkle/tasks/"
-
-ELSE:
-    SET slug = first word of $ARGUMENTS
-    SET task_file = ".sparkle/tasks/<slug>.md"
-    SET task_branch = the in-flight branch for <slug> from discovery
-        (the active feature/<slug> branch; task/<slug> for Level 1 tasks)
-    VERIFY the task file exists on the branch tip:
-        git show <task_branch>:.sparkle/tasks/<slug>.md
-        IF missing: STOP with "Task file not found on <task_branch>: [task_file].
-        Create the task first with /sparkle:plan or /sparkle:task."
-```
-
----
-
-### Step 0.1: Sync-Before-Resume
-
-Per `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` (Sync-Before-Resume):
-
-```
-1. Compare HEAD of <task_branch> to origin/<pr_target>
-   (the feature branch's base ref — branch-routing.md § Base Ref by Bucket;
-    collapsed, pr_target == metadata_branch)
-2. If behind:
-     - .sparkle/ has no conflicts → auto-rebase the feature branch, log it, continue
-     - .sparkle/ has conflicts → HALT with rebase instructions
-3. Re-read task state from the branch tip (post-rebase):
-   git show <task_branch>:.sparkle/tasks/<slug>.md
-```
-
-Auto-rebase is local to the feature branch — it never writes to a protected branch. (Distinct from auto-merge, which is forbidden under all conditions.)
-
----
-
-### Step 0.2: Determine Archive Mode
-
-From the task state read in Step 0.1 (`git show <task_branch>:.sparkle/tasks/<slug>.md`):
+From the task state read at `entry.branch-check`:
 
 1. **Check Implementation Roadmap** in `tasks/<slug>.md`
    - Are there multiple implementation phases?
@@ -230,21 +183,11 @@ From the task state read in Step 0.1 (`git show <task_branch>:.sparkle/tasks/<sl
 
 ---
 
-### Step 0.3: Phase Gate (MANDATORY)
-
-**Load**: `${CLAUDE_PLUGIN_ROOT}/context/phase-gates.md` — execute the **Phase Gate: /sparkle:archive** section.
-
-This is a **hard block**. For Task Archive (Mode B), verify the reflection document exists. If the check fails, STOP and display the error. Do not proceed.
-
-Also execute any **Reference Integrity Checks** that apply when reading the task file.
-
----
-
 ### Mode A: Phase Archive Workflow
 
 1. **Identify Phase**
    - Determine which phase number was just completed
-   - Get phase name and scope from the task state read in Step 0.1
+   - Get phase name and scope from the task state read at `entry.branch-check`
 
 2. **Load Archive Context**
    - Get complexity level
@@ -291,7 +234,7 @@ Also execute any **Reference Integrity Checks** that apply when reading the task
    - Merge overlapping rules, retire superseded ones, promote validated ones — tracked via enriched frontmatter
 
 5. **Mark Task Complete + Update Roadmap** - See Step 4D below
-   - **Mark `tasks/<slug>.md` as COMPLETE** (Work-Specific) in header and Execution State **on the feature branch** → feature PR to `pr_target`
+   - **Mark `tasks/<slug>.md` as COMPLETE** (Work-Specific) in the header, and close the `land` nodes on its ledger, **on the feature branch** → feature PR to `pr_target`
    - Update `.sparkle/roadmap/<feat-slug>.md` status (Core State, if linked) → Core State target (Step 4E)
    - **Important**: Do this BEFORE git operations so the updated files are in the commits each PR carries
 
@@ -551,12 +494,10 @@ Update `tasks/<slug>.md` header:
 **Completed**: [current date]
 ```
 
-Update `tasks/<slug>.md` Execution State:
-```markdown
-**Build Status**: IDLE
-**Current Phase**: COMPLETE
-**Can Resume**: NO
-```
+Close the ledger's `learn.rules-extract` and `land.archive` entries as they are
+done, each with the `next` it hands to. `land.pr` closes in Step 5 once the PR
+exists, and `land.worktree-clean` is `/sparkle:go cleanup`'s node, not this
+command's.
 
 #### 4D.2: Update Roadmap Feature (if linked)
 
@@ -608,7 +549,7 @@ ELSE  (SPLIT — distinct pr_target such as dev):
 
 If not a git repository, skip to Step 8 (Report).
 
-Read git config from `git show <metadata_branch>:.sparkle/sparkle-config.md`: `metadata_branch`, `protected_branches`, `pr_target`, `archive_strategy`. Read the task header (Step 0.1 state) for **Latest Commit** SHA, **Branch**, and **Worktree** path. If no commit SHA exists, display error and STOP:
+Read git config from `git show <metadata_branch>:.sparkle/sparkle-config.md`: `metadata_branch`, `protected_branches`, `pr_target`, `archive_strategy`. Read the task header (the branch-tip state from `entry.branch-check`) for **Latest Commit** SHA, **Branch**, and **Worktree** path. If no commit SHA exists, display error and STOP:
 ```
 ⚠️  ERROR: No git commit found
 

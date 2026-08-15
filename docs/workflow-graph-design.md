@@ -1,6 +1,6 @@
 # Sparkle Workflow Graph — Design
 
-**Status**: Stage 1 shipped 2026-08-15 — see §9b for where the build departed from this document. Stages 2-4 remain design.
+**Status**: Stages 1 and 2 shipped 2026-08-15 — see §9b and §9c for where the build departed from this document. Stages 3-4 remain design.
 **Date**: 2026-08-06, amended 2026-08-15
 **Roadmap**: `ROADMAP.md` Phases 6, 7, 18, 23 (workflow graph I-IV)
 **Decision driver**: Sparkle is not yet adopted. **Simplification is the goal, not capability.** Every choice below is resolved toward less surface area, and any new construct must earn its complexity cost explicitly.
@@ -429,7 +429,7 @@ Deliberately incremental. A big-bang rename across 19 commands before the conven
 | Stage | Scope | Proves | Visible payoff |
 |---|---|---|---|
 | **1** | Schema + validator + tests. Model the **lifecycle spine at command granularity** (~15 nodes: `shape → make → prove → learn → land`). Point `/sparkle:go` at it and **delete its routing table**. | The schema is sufficient, and the GPS contract (§3b) is answerable | `go` guidance is derived instead of hand-synced — one known-fragile table gone |
-| **2** | Model `entry.*`; route the 15 commands sharing the prologue through it; delete the restated prose. | Entry points work; guards and `skip_when` hold up | The **1,552-line deletion**, and resumption stops being a step |
+| **2** | Model `entry.*`; route the 15 commands sharing the prologue through it; delete the restated prose. | Entry points work; guards and `skip_when` hold up | The prologue deletion (**net −920** as measured, §9c), and resumption stops being a step |
 | **3** | Model `make` at node granularity — `batch-each`, `fix-each`, the recovery ladder, explicit failure edges. | Loops-as-declarations survive the hardest case | GPS gets fine-grained: *"4 of 9 in make"* and real re-routing |
 | **4** | Remaining lanes. Retire step numbers from the command surface. | — | One vocabulary across the whole workflow |
 
@@ -507,11 +507,81 @@ it only bites at archive, and Stage 1 has no run history to fragment yet.
 
 ---
 
+## 9c. Stage 2 as built — where the implementation departed from this document
+
+Stage 2 shipped 2026-08-15: `entry.*` is modelled, every command references
+`context/entry-lane.md` instead of restating the prologue, resumption is no longer
+a step anywhere, and the backstop's open-node enforcement is live. Four things
+differ from §6 and §10 as written above.
+
+**§10's "does `entry` stay one path?" is answered: yes, one path, subset by
+`skip_when`.** The question was whether a command needing three of five guards
+would be better served by a second entry point. It is not — the guards are
+genuinely shared, and what varies is which of them are *redundant on this
+invocation*, which is exactly what `skip_when` expresses. A second entry point
+would have duplicated the chain to encode a fact the first one can already carry.
+
+**The lane is per-invocation, and the ledger had to learn that.** §6 says
+"19 commands are 19 entry points into one graph" without saying how often a work
+item passes through them. The answer is: once per command. A task that runs plan,
+build, reflect and archive walks the entry chain four times, so a ledger is a
+series of **segments** rather than one path. Three checks in §3c needed
+qualifying, and none of them was a weakening:
+
+| Check | As written | As built |
+|---|---|---|
+| adjacency | every recorded transition is a legal edge | a *lifecycle* node answers to the last **non-entry** node; the prologue's own chain is checked separately |
+| completeness | the path starts at a declared entry point | so does every **segment** — and the first *lifecycle* node is held to the same list, so the prologue cannot be used to enter mid-spine |
+| conformance | every node entered is in the itinerary | `entry.*` is exempt: the itinerary is a template of the **lifecycle** path, and the prologue is neither optional nor a planning decision |
+
+Without the first of those, the second command run against any work item would
+have failed its own validator. The hole the second and third might open is closed
+by `entry.dispatch-fork` having to hand off along an edge that is legal from where
+the item actually is — a test pins that arm specifically, using a hand-off that is
+both a declared fork branch and an itinerary node, so nothing *else* can catch it.
+
+**`prove.uat` was the wrong `kind`, and Stage 2 is where that showed.** A UAT run
+with Required findings means the journey does not work, which is a build problem —
+but §3's `work` kind has no failure edge, so a failed run had nowhere legal to go.
+It is now `prove.uat-gate` with `on_fail: make.phase-each`. This also retires the
+`UAT_PASS` / `UAT_FAIL` / `BUILD_COMPLETE` status vocabulary: the recorded edge
+says exactly what the tokens said, in a form the GPS can read. Stage 1 did not
+catch it because nothing was entering nodes, so no edge was ever taken.
+
+**The open-node backstop is decidable on writes and undecidable on commits.**
+§3d says the hook catches "a commit, a memory write, or an agent dispatch that no
+node authorised", treating the three as equivalent. They are not, and the reason
+is the hook's own timing: `PreToolUse` fires *before* the tool runs. A write that
+*closes* a node still sees it open, so it passes correctly. The **commit of that
+same closure** sees it closed with nothing else open — and every command ends
+that way, handing off to the next one. Nothing in the file distinguishes that
+hand-off from a real bypass. So the open-node check lands on `.sparkle/` writes
+and agent dispatches; commits keep the ledger-validates check, which is always
+meaningful. This is the same failure mode §9b records for Stage 1, found the same
+way — by running the hook rather than reasoning about it — and it is scoped
+rather than overridden for the same reason.
+
+**Reachability had to count a gate's failure edge as an arrival.** §7's "no
+unreachable nodes" was implemented over forward edges only, which was invisible
+while every `on_fail` target happened to sit on the happy path too.
+`entry.halt-end` does not: it is where a failed precondition stops the run, and
+nothing else leads there. Taken literally, §7 would force every failure edge to
+point somewhere the happy path also goes — which is not what a halt is.
+
+**On the 1,552 lines.** The measured deletion is **net −920** across `commands/`,
+`agents/`, `context/build-steps/`, `context/levels/` and `templates/`. §1's figure
+counted prologue lines; some of what it counted is argument parsing and
+slug-resolution logic that is genuinely per-command and stayed, and the reference
+blocks that replaced the prose are not free. The deletion is real and the
+single-source property is the point; the estimate was optimistic.
+
+---
+
 ## 10. Open questions
 
 - **Where does node prose live?** Options: stay in command markdown keyed by node id, or move to `graph/nodes/<lane>/<name>.md`. Staying put is cheaper and is the Stage 1–2 assumption; moving is better for reuse and is deferrable until Stage 3 shows whether nodes are genuinely shared.
 - **Are eight lanes right?** Derived from reading the command surface, not from a model of the SDLC. Revisable without schema change — deliberately so.
-- **Does `entry` stay one path?** It currently assumes every command needs the same prologue. If a command needs three of five guards, `skip_when` may be doing work that a second entry point would express more honestly.
+- ~~**Does `entry` stay one path?**~~ **Settled in Stage 2 (§9c): yes, one path, subset by `skip_when`.** The guards are genuinely shared; what varies is which are redundant on a given invocation, which is what `skip_when` says. A second entry point would duplicate the chain to encode a fact the first can already carry.
 - **How much of the route does a user see at once?** A GPS shows the next turn, not the whole trip. The likely answer is: current node + `does` + distance to the next `end`, with the full path available on request. Worth settling in Stage 1, since it determines how much `go` prints on every invocation.
 - **Which branch carries the provenance?** Settled that it lives on the work item (§3c), but `context/branch-routing.md` splits memory writes into **Work-Specific** (rides `feature/<slug>`) and **Core State** (flows to `metadata_branch`). Provenance is work-specific during the run, but the completed ledger is exactly the kind of history the archive should preserve. Decide whether it migrates at archive time or is copied — fragmenting it across two branches is the outcome to avoid.
 - **What happens when a developer goes off-graph** — edits by hand, runs commands out of order, or resumes work Sparkle did not start? Detection is already solved: the adjacency check (§3c) fires on an illegal transition. What is undecided is the **response** — repair the provenance and re-anchor, or refuse and ask. Currently `go.md` falls back to team status and says why; that fallback stays until the graph can do better.

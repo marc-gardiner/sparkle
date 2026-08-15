@@ -121,6 +121,7 @@ sparkle/
 │   ├── init/                    # /sparkle:init sub-flows (brownfield, permissions, memory refresh)
 │   ├── archive/                 # Superseded context kept for reference — NOT loaded by any command
 │   ├── workflow-graph.md        # THE contract for the workflow graph, its ledger, and how to query it
+│   ├── entry-lane.md            # THE prologue every command runs — authored once, not restated
 │   ├── branch-routing.md        # v2 branch routing, auto-branching, rolling admin PR
 │   ├── metadata-branch-sync.md  # dedicated sparkle-metadata lane + CI auto-sync contract
 │   ├── pr-conventions.md        # PR title prefixes, bodies, labels, CODEOWNERS
@@ -293,6 +294,15 @@ Tests are written before implementation. The build workflow enforces:
 1. TDD Agent writes tests first and confirms they fail (RED), then implements to pass them (GREEN) — RED gates GREEN inside the agent
 2. Batch Test Agents run affected tests (and fix) in batches
 3. Code Reviewer approves before commit
+
+### One Prologue, Not Fifteen
+
+Every command runs the same entry sequence before it does anything — context line,
+discovery, clean-tree gate, slug resolution, branch sync, checkout, phase gate,
+agent-rules index. It is the graph's `entry.*` lane and it is authored once in
+`context/entry-lane.md`; a command's own file carries only what is true of that command
+and not the others. Each guard declares a `skip_when`, so a redundant guard records the
+skip and does not run — an unrecorded skip is an omission, not an optimisation.
 
 ### Interruption Recovery
 A work item's position is a **node id on the workflow graph**, recorded in the append-only ledger in `tasks/<slug>.md` § Workflow Provenance and committed to the task's branch. An entry with `entered` and no `completed` *is* the interruption — resumption is re-entry at that node, not a separate check. Multiple tasks can be in-progress simultaneously. See `context/workflow-graph.md`.

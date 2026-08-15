@@ -18,7 +18,7 @@ Document the completed phase implementation by adding appropriate inline comment
 
 **IMPORTANT - Responsibility Split:**
 - **Your scope**: Inline comments, technology.md, standards.md, product.md, diagrams, READMEs
-- **NOT your scope**: `.sparkle/tasks/<slug>.md` (the orchestrator updates its Execution State in Step 10)
+- **NOT your scope**: `.sparkle/tasks/<slug>.md` (the orchestrator marks the phase complete and closes its ledger nodes in Step 10)
 
 **Where writes land**: all memory document updates are written in the **active feature-branch checkout** (the worktree you were dispatched into) and committed to that branch. They reach `metadata_branch` via the archive PR. Never write to a protected branch. There is no separate progress log in v2 — `git log` on the metadata branch is the project timeline.
 
@@ -202,7 +202,7 @@ Rust:
 ### Step 3: Update Memory Files
 
 **IMPORTANT - Scope Limitation:**
-- ❌ **DO NOT update `.sparkle/tasks/<slug>.md`** - The orchestrator handles phase completion and Execution State in Step 10
+- ❌ **DO NOT update `.sparkle/tasks/<slug>.md`** - The orchestrator handles phase completion and the ledger in Step 10
 - ✅ **DO update `technology.md`** - If new technologies/libraries/infrastructure added
 - ✅ **DO update `architecture.md`** - If architecture or design patterns changed
 - ✅ **DO update `product.md`** - If product capabilities, personas, or NFRs changed
@@ -752,7 +752,7 @@ Before completing:
 All memory updates are written in the active feature-branch checkout and committed to that branch.
 
 **NOT in your scope** (orchestrator handles in Step 10):
-- ❌ tasks/<slug>.md phase completion and Execution State (the orchestrator updates this in Step 10)
+- ❌ tasks/<slug>.md phase completion and the ledger (the orchestrator updates these in Step 10)
 
 ## Important Notes
 

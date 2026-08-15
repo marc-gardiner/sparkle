@@ -26,10 +26,12 @@ This is **not** a planner. It consumes an already-planned task (a `tasks/<slug>.
 with a populated Implementation Roadmap from `/sparkle:plan`, `/sparkle:task`, or
 `/sparkle:brainstorm`) and builds it.
 
-## Step 1: Context line (always first)
-Print the one-line context header per `${CLAUDE_PLUGIN_ROOT}/context/context-line.md`.
-Computing it must never block — on any error, print the short form `[<repo> · <branch>]`
-and continue.
+## Step 1: Context line
+Print the one-line context header per `${CLAUDE_PLUGIN_ROOT}/context/context-line.md` —
+this is `entry.context-check`, and it is the only part of the entry lane this dispatcher
+runs. The orchestrator agent runs the rest
+(`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`). Computing the line must never block —
+on any error, print the short form `[<repo> · <branch>]` and continue.
 
 ## Step 2: Validate argument
 IF `$ARGUMENTS` is empty: STOP with `Usage: /sparkle:auto-build <slug>`.

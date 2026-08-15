@@ -11,35 +11,21 @@ artifacts and meeting the same standard as `/sparkle:roadmap feature create` →
 `/sparkle:plan` → `/sparkle:creative`, with complexity inferred silently (no L1–L4
 prompt). The conversational engine is `${CLAUDE_PLUGIN_ROOT}/context/brainstorming.md`.
 
-## Context Line (always first)
+## Entry
 
-Before any other output, print the one-line context header per
-`${CLAUDE_PLUGIN_ROOT}/context/context-line.md`:
+**Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.**
+Brainstorm has no lifecycle node — it ends by handing to `/sparkle:task` or
+`/sparkle:plan`, which enter `shape.intake` or `shape.plan` themselves — so it
+records no provenance. Deltas:
 
-```
-[<repo> · <branch>[ (<node-id> X/Y)] · → <promotion chain> · <N> in-flight by team]
-```
-
-Computing the line must never block the command — on any error, print the
-short form `[<repo> · <branch>]` and continue.
+- `entry.clean-tree-check` checks **the current checkout only**, not every
+  worktree. Other worktrees are other people's in-flight branches, read via
+  `git show`; halting on their dirty state would block every co-located dev.
+- `entry.slug-check` skips — there is no work item until the design is approved.
+- `--offline` skips `entry.discovery-check`'s fetch with a
+  `WARNING: cached refs only` banner.
 
 ---
-
-## Discovery (mandatory)
-
-Run the discovery sequence per `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` (synchronous fetch — `/sparkle:brainstorm` is a mutating command once the design is approved). Hold the result in memory for the duration of this command.
-
-`--offline` skips the fetch with a `WARNING: cached refs only` banner.
-
-Discovery also establishes `metadata_branch` (from `.sparkle/sparkle-config.md`; this config bootstrap is the one permitted working-tree read). All other memory reads in this command go through `git show` per the Truth Source table in discovery.md.
-
-### Clean-Tree Gate (invariant 7)
-
-Immediately after discovery: if `git status --porcelain -- .sparkle/` is non-empty in **the current worktree/checkout only**:
-
-**HALT** — `Uncommitted memory changes: <files>. Commit or stash before proceeding.`
-
-Do **not** HALT on other worktrees' dirty memory state — those are other people's in-flight branches, which invariant 6 reads via `git show` (their working tree never feeds this command). At most surface a one-line advisory (`note: feature/<other> has uncommitted memory edits in <worktree>`); a cross-worktree HALT would block every co-located dev and defeat the parallel-dev goal.
 
 ### Version Gate
 
@@ -92,7 +78,7 @@ the conversation. Do **NOT** run the `/sparkle:rules-index` workflow here — it
 and commits `.sparkle/agent-rules-index.md` via `branch-routing.md`, which would
 violate this command's HARD GATE (no branch, no file write, no commit before
 approval). If the index is missing or stale, just note it; index currency is
-(re)established later by `/sparkle:build` Step 0.1 (Agent Rules Index Check), which runs
+(re)established later by `entry.rules-check`, which runs
 before any subagent actually consumes the index — so deferring is safe.
 
 After loading, briefly tell the user what relevant knowledge you found (e.g.
@@ -164,10 +150,10 @@ Create `.sparkle/tasks/<slug>.md` from
 `${CLAUDE_PLUGIN_ROOT}/templates/task-template.md`, populated from the approved
 design with everything **except** the `## Specification` section (that is
 authored by the Spec Writer Agent in Step E' — leave its placeholder in place):
-frontmatter (`slug`, `feature: <feat-slug>`, `status: PLANNING_COMPLETE`),
-header (Complexity, Status, Roadmap, Branch), Task Description, User Journey
-Definition, Test Strategy, Implementation Roadmap (phases), Creative Phases
-(marked complete), Execution State (`Build Status: IDLE`, `Current Phase: BUILD`).
+frontmatter (`slug`, `feature: <feat-slug>`), header (Complexity, Roadmap,
+Branch), Task Description, User Journey Definition, Test Strategy,
+Implementation Roadmap (phases), Creative Phases (marked complete), and the
+`## Workflow Provenance` block.
 
 ### E'. Dispatch the Spec Writer Agent to author `## Specification`
 Delegate `## Specification` authoring to the Spec Writer Agent — the single owner
@@ -233,9 +219,16 @@ equivalent of a `/sparkle:creative` output).
 
 ## Finalize & Handoff
 
-1. Set `**Status**: PLANNING_COMPLETE` (and `status: PLANNING_COMPLETE` in
-   frontmatter) on the task file; set its Execution State to
-   `Build Status: IDLE`, `Current Phase: BUILD`, `Can Resume: NO`.
+1. Write the itinerary into the task file's `## Workflow Provenance` block and
+   record the path the design already walked: `shape.intake` →
+   `shape.complexity-fork` → `shape.plan` → `shape.plan-gate` (the human's
+   approval of the design **is** that gate — record it as
+   `input: {class: human, approved_by: <who>, result: pass}`) →
+   `shape.creative-fork`. Then run
+   `provenance-validator.sh .sparkle/tasks/<slug>.md` and obey the exit code.
+   Brainstorm is the one path where planning and its approval happen in the same
+   conversation, so it closes those nodes itself rather than handing to
+   `/sparkle:plan`.
 2. **Commit and push** per the Auto-Branching Sequence in
    `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, routing by bucket (Step D):
    - **COLLAPSED** — everything rides `feature/<slug>` in one commit:

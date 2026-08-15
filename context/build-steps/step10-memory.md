@@ -1,14 +1,6 @@
 ### Step 10: Update Memory (ORCHESTRATOR ACTION - CRITICAL)
 
-**Purpose**: The orchestrator MUST perform these memory updates. This is NOT delegated to a sub-agent. All edits happen in the active feature-branch checkout (the permitted exception to the git-show rule) and are committed to the feature branch in Step 11. In v2 there is no registry file and no narrative progress log — the task file is the execution record and `git log` on the branch is the timeline. (The Documentation Agent already updated standards.md / technology.md / product.md in the feature checkout during Step 9, if needed.)
-
-**ORCHESTRATOR ACTION - Update `tasks/<slug>.md` Execution State at step start:**
-```markdown
-### Current Build Step
-**Step**: Step 10 - Update Memory
-**Status**: RUNNING
-**Started**: [timestamp]
-```
+**Purpose**: The orchestrator MUST perform these memory updates. This is NOT delegated to a sub-agent. All edits happen in the active feature-branch checkout (the permitted exception to the git-show rule) and are committed to the feature branch in Step 11. In v2 there is no registry file and no narrative progress log — the task file's ledger is the execution record and `git log` on the branch is the timeline. (The Documentation Agent already updated standards.md / technology.md / product.md in the feature checkout during Step 9, if needed.)
 
 **ORCHESTRATOR ACTIONS (perform in order):**
 
@@ -37,25 +29,14 @@ The orchestrator MUST directly edit the task file (in the feature-branch checkou
 **Code Review**: APPROVED
 ```
 
-**ORCHESTRATOR ACTION - Update `tasks/<slug>.md` Execution State at step completion:**
-```markdown
-### Current Build Step
-**Step**: Step 10 - Update Memory
-**Status**: COMPLETE
-**Completed**: [timestamp]
-**Output**: Updated tasks/<slug>.md (phase marked complete, Execution State current)
-
-### Completed Steps
-- ... (previous steps)
-- Step 10 Update Memory: COMPLETE ([timestamp]) - task file updated
-```
-
 #### 10.2: Validation Checkpoint
 
 **BEFORE proceeding to Step 11, VERIFY:**
 
 1. ✓ `tasks/<slug>.md`: Phase checkbox changed from `[ ]` to `[x]` in Implementation Roadmap
-2. ✓ `tasks/<slug>.md` Execution State: Build step shows COMPLETE
+2. ✓ `tasks/<slug>.md` ledger: `make.build` is still open (Step 11 closes it, after
+     the commit lands) and the ledger validates:
+     `bash ${CLAUDE_PLUGIN_ROOT}/scripts/provenance-validator.sh .sparkle/tasks/<slug>.md`
 
 **If any validation fails:**
 - Log: "⚠️ Memory validation failed: [which file]"

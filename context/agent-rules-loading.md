@@ -105,6 +105,25 @@ Skip rule loading if:
 - No rules match your files/paths/topics
 - You're doing non-file work (pure planning, documentation only)
 
+## Index Freshness — `entry.rules-check`
+
+The graph node `entry.rules-check` runs this before any command dispatches an
+agent, in the active work item checkout (a regenerated index is a file the
+command writes, so it rides the work branch). It was restated in four places
+before Phase 7; this is the only copy.
+
+**Use Glob and Read for every existence check below.** Not `ls`, `find`, or
+`test -d` — a Bash existence check costs a subprocess and a permission prompt
+for something the tools answer directly.
+
+1. Glob `.sparkle/agent-rules/*.md`. No matches → **skip the node**
+   (`skip_when: no_agent_rules_configured`); agent rules are optional.
+2. Glob `.sparkle/agent-rules-index.md`. No match → rules exist but are not
+   indexed: run the `/sparkle:rules-index` workflow inline, then continue.
+3. Compare modification times: Glob `.sparkle/agent-rules/*.md` sorted by mtime
+   and compare the newest against the index. Any rule file newer than the index
+   → run `/sparkle:rules-index` inline. Otherwise the index is current.
+
 ## Integration Template
 
 Add this to subagent prompts:

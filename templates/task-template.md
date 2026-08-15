@@ -7,6 +7,11 @@ status: INITIALIZED
 # [slug]: [Task Title]
 
 **Complexity**: Level [1-4]
+<!-- Status is COARSE and binary: INITIALIZED until /sparkle:archive flips it to
+     COMPLETE. It is NOT the item's position — that is a node id in the
+     ## Workflow Provenance ledger below. Do not reintroduce intermediate
+     tokens here; ROADMAP.md Phase 7 deleted them for being a second, driftable
+     copy of what the ledger already says. -->
 **Status**: INITIALIZED
 **Roadmap**: [feat-slug or N/A]
 **Branch**: [task/<slug> or feature/<slug>]
@@ -107,6 +112,10 @@ itineraries:
     status: active
     confirmed_by: [who approved the plan]
     confirmed_at: [ISO-8601 UTC]
+    # Add shape.creative if a creative phase was flagged, and prove.uat-gate if
+    # this repo has UAT configured and the task ships an end-user journey. Those
+    # are the optional nodes — including one you do not visit fails the run just
+    # as surely as visiting one you did not list.
     nodes: [shape.intake, shape.complexity-fork, shape.plan, shape.plan-gate, shape.creative-fork, make.phase-each, make.build, make.phase-gate, prove.verify-gate, prove.uat-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]
     budgets:
       make.phase-each: [phase count from the Implementation Roadmap]
@@ -117,29 +126,3 @@ provenance:
     input: {class: state, result: created}
     next: shape.complexity-fork
 ```
-
----
-
-## Execution State
-
-<!--
-  SUPERSEDED — the ledger above is the truth source for position.
-
-  Read position from `## Workflow Provenance`, never from here: it is a node id,
-  which carries lane, purpose, and place in one value and cannot drift, because
-  the validator rejects an id that is not a node. The fields below are a legacy
-  mirror kept only because ~11 commands and agents still write them by string
-  match. ROADMAP.md Phase 7 deletes them along with the rest of the restated
-  prologue prose; do not add new readers, and do not reconcile the two by hand
-  if they disagree — the ledger wins.
--->
-
-**Build Status**: IDLE
-**Last Completed**: N/A
-**Can Resume**: NO
-
-### Active Sub-Agents
-(none)
-
-### Completed Steps
-(none)

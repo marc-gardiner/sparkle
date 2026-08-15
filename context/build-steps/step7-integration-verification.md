@@ -2,14 +2,6 @@
 
 After all batches complete, run FULL verification including tests, build, and linting. **All three must pass.**
 
-**ORCHESTRATOR ACTION - Update `tasks/<slug>.md` Execution State BEFORE running verification:**
-```markdown
-### Current Build Step
-**Step**: Step 7 - Integration Verification
-**Status**: RUNNING
-**Started**: [timestamp]
-```
-
 #### Step 7.1: Run Tests (affected in-loop, FULL suite at this phase boundary)
 
 Per `${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md`:
@@ -188,24 +180,6 @@ Spawning TDD Agent to fix acceptance criteria failures...
 | Build | PASS | ✅ Mandatory |
 | Lint | PASS | ✅ Mandatory |
 | Acceptance Criteria | PASS | ✅ Mandatory (Level 2+) |
-
-**ORCHESTRATOR ACTION - Update `tasks/<slug>.md` Execution State AFTER verification:**
-```markdown
-### Current Build Step
-**Step**: Step 7 - Integration Verification
-**Status**: COMPLETE
-**Completed**: [timestamp]
-**Output**: Tests: [N]/[N] passing, Build: PASS, Lint: PASS
-
-### Integration Verification Results
-- **Tests**: [N]/[N] passing ✅
-- **Build**: PASS ✅ (command: [command used])
-- **Lint**: PASS ✅ (command: [command used])
-
-### Completed Steps
-- ... (previous steps)
-- Step 7 Integration Verification: COMPLETE ([timestamp]) - Tests: [N] passing, Build: PASS, Lint: PASS
-```
 
 **If any verification fails after max iterations:**
 ```markdown

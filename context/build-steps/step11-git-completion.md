@@ -54,14 +54,9 @@ Read the Implementation Roadmap in `.sparkle/tasks/<slug>.md` (feature-branch ch
 
 **CASE A: More Phases Remaining (Multi-Phase Task)**
 
-**Update `tasks/<slug>.md` Execution State:**
-```markdown
-**Build Status**: IDLE
-**Last Completed**: Phase [N]: [phase name]
-**Can Resume**: NO
-```
-
-(Commit this state update on the feature branch — amend or follow-up commit. The task file is the only execution-state record in v2.)
+Close `make.build` with `next: make.phase-gate` on the ledger, and close
+`make.phase-gate` once the human returns, with `next: make.phase-each`. Commit
+both on the feature branch — amend, or a follow-up commit.
 
 Output:
 ```
@@ -100,14 +95,11 @@ Next likely: /sparkle:build <slug>
 
 **CASE B: All Phases Complete (or Single-Phase Task)**
 
-**Update `tasks/<slug>.md` Execution State:**
-```markdown
-**Build Status**: COMPLETE
-**Last Completed**: Phase [N/N]: [phase name]
-**Can Resume**: NO
-```
-
-(Commit this state update on the feature branch — amend or follow-up commit. The task file is the only execution-state record in v2.)
+Close `make.build` and `make.phase-gate` as in Case A, then close the loop head
+`make.phase-each` taking its exit: `input: {class: observed, result:
+all_phases_complete}`, `next: prove.verify-gate`. **That recorded exit is what
+tells every later command the build is done** — leave it out and the item still
+looks like it has phases remaining. Commit on the feature branch.
 
 Output:
 ```
