@@ -6,20 +6,6 @@ description: Run linting, tests, and verification on code changes
 
 Verify code changes by detecting modified components, running linting, type checking, building, and testing. Ensure all changes are properly tested before integration.
 
-## Context Line (always first)
-
-Before any other output, print the one-line context header per
-`${CLAUDE_PLUGIN_ROOT}/context/context-line.md`:
-
-```
-[<repo> · <branch>[ (<node-id> X/Y)] · → <promotion chain> · <N> in-flight by team]
-```
-
-Computing the line must never block the command — on any error, print the
-short form `[<repo> · <branch>]` and continue.
-
----
-
 ## Prerequisites
 
 Before using this command, ensure the memory documents:
@@ -27,13 +13,25 @@ Before using this command, ensure the memory documents:
 - `standards.md` — test commands (unit and integration) and the environment variables testing needs
 - `technology.md` — build and linting commands
 
-## Discovery (read-only fetch policy)
+## Entry
 
-`/sparkle:verify` is a read-only command: it never writes memory state. Per
-`${CLAUDE_PLUGIN_ROOT}/context/discovery.md` §Fetch Policy, display cached
-discovery results immediately and fetch in the background (no synchronous fetch
-tax). `--offline` skips the background fetch with a `WARNING: cached refs only`
-banner. Verify works on both v1 and v2 memory structures — no v1 guard.
+**Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.** With a
+task slug, this enters `prove.verify-gate`; without one it is an ad-hoc check
+that enters no node. Deltas:
+
+- `entry.discovery-check` fetches in the **background**, not synchronously —
+  verify is read-only, so it displays cached results immediately rather than
+  paying the fetch tax (`discovery.md` § Fetch Policy). `--offline` skips it with
+  a `WARNING: cached refs only` banner.
+- `entry.clean-tree-check` **skips** — `skip_when: command_writes_no_memory`.
+  Verify never writes memory state, so uncommitted memory edits cannot corrupt
+  anything it does.
+- `entry.slug-check`, `entry.sync-check` and `entry.branch-check` **skip** when
+  no slug argument was given — `skip_when: invocation_names_no_work_item`.
+- `entry.phase-gate` executes the **Phase Gate: /sparkle:verify** section of
+  `phase-gates.md`, and only when a slug was provided.
+
+Verify works on both v1 and v2 memory structures — no v1 guard.
 
 ## When to Use
 
@@ -106,14 +104,6 @@ ELSE:
 | FAIL (errors) | Full violation report | **HARD BLOCK** — print: "TAXONOMY GATE FAILED: fix ERRORs before running /sparkle:build." |
 
 After reporting, return. Do not run Steps 1–5.
-
----
-
-### Step 0.1: Phase Gate (MANDATORY - only when a task slug argument is provided)
-
-**Load**: `${CLAUDE_PLUGIN_ROOT}/context/phase-gates.md` — execute the **Phase Gate: /sparkle:verify** section.
-
-This is a **hard block**. If a task slug was provided and the check fails, STOP and display the error. Do not proceed. Skip this step if no task argument was provided.
 
 ---
 

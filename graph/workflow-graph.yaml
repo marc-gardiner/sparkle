@@ -146,7 +146,7 @@ nodes:
       build: make.phase-each
       auto_build: make.phase-each
       verify: prove.verify-gate
-      uat: prove.uat
+      uat: prove.uat-gate
       reflect: learn.reflect
       archive: learn.rules-extract
       go: land.worktree-clean
@@ -243,14 +243,20 @@ nodes:
     does: Walk the journey in a browser if this repo has UAT configured. Infrastructure work skips it.
     decided_by: config
     branches:
-      uat_configured: prove.uat
+      uat_configured: prove.uat-gate
       uat_not_configured: learn.reflect
 
-  - id: prove.uat
-    kind: work
-    does: Drive the user journey in a browser and record what a user actually sees.
+  - id: prove.uat-gate
+    kind: gate
+    does: Drive the user journey in a browser and judge it on what a user actually sees.
     command: sparkle:uat
+    decided_by: observed
     next: learn.reflect
+    # A Required finding is the journey not working, which is a build problem —
+    # so UAT is a gate rather than a step that happens to produce a document.
+    # Modelled as `work` at Stage 1, which left a run that failed UAT with no
+    # legal edge anywhere: the item had to go back and could not.
+    on_fail: make.phase-each
 
   # --- learn --------------------------------------------------------------
 

@@ -9,8 +9,8 @@ Implements ONE phase of a task via TDD with batched testing, then STOPS for huma
 
 > **Why this shape:** the orchestration is mechanical glue (dispatch → gate → commit). Running it in a cheaper sub-agent tier with a fresh per-phase context cuts cost on two axes (lower rate + no cross-phase context accumulation) without changing *what* runs — the gates, TDD RED→GREEN, code review, and integration verification all execute in full inside the agent and its sub-agents. See `docs/performance-optimization-2.0.md` Part 8.
 
-## Step 1: Context line (always first)
-Print the one-line context header per `${CLAUDE_PLUGIN_ROOT}/context/context-line.md`. Computing it must never block — on any error, print the short form `[<repo> · <branch>]` and continue.
+## Step 1: Context line
+Print the one-line context header per `${CLAUDE_PLUGIN_ROOT}/context/context-line.md` — this is `entry.context-check`, and it is the only part of the entry lane this dispatcher runs. The orchestrator agent runs the rest (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`), because the lane resolves the slug and enters the work item's checkout, which is its job and not this command's. Computing the line must never block — on any error, print the short form `[<repo> · <branch>]` and continue.
 
 ## Step 2: Validate argument
 IF `$ARGUMENTS` is empty: STOP with `Usage: /sparkle:build <slug>`.
@@ -25,8 +25,8 @@ Spawn the orchestrator agent to build the **next incomplete phase**. Pass only t
 - prompt: |
     slug: <$ARGUMENTS, minus flags>
     flags: <--offline / --fresh if present>
-    Execute your methodology: run discovery (the clean-tree gate, the Step 0.6
-    phase gate) and the next incomplete phase's pipeline (Steps 0.5–11),
+    Execute your methodology: run the entry lane (discovery, clean tree,
+    sync, phase gate) and the next incomplete phase's pipeline (Steps 0.5–11),
     delegating Step 7 integration verification to sparkle:build-verifier-agent.
     Build exactly ONE phase, commit + push to feature/<slug>, and return per
     your Return Contract. Do not stop for a human — I (the calling command) own

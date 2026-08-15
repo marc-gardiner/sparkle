@@ -16,7 +16,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 ## Phase Gate: /sparkle:plan
 
-**Execute after**: Step 0.1 (Create Task for Feature, if applicable), before Step 0.5 (Agent Rules Index Check)
+**Runs at**: `entry.phase-gate` (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
 
 **Note**: `/sparkle:plan` auto-provisions tasks in Step 0/0.1 when given a feature slug or when the task file is missing. The phase gate runs AFTER auto-provisioning, so the task file should exist by this point.
 
@@ -29,7 +29,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      PHASE GATE FAILED: .sparkle/tasks/<slug>.md does not exist on <branch>.
 
      This is unexpected after auto-provisioning. The task file should have been
-     created and committed in Step 0.1.
+     created and committed in Step 0.1 of /sparkle:plan.
 
      Resolution: Re-run /sparkle:plan <slug>, or run /sparkle:roadmap feature create
      to set up the feature first.
@@ -40,7 +40,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 ## Phase Gate: /sparkle:creative
 
-**Execute after**: Step 0 (Parse Task Slug), before Step 0.1 (Resumption Logic)
+**Runs at**: `entry.phase-gate` (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
 
 **Checks:**
 
@@ -76,7 +76,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 ## Phase Gate: /sparkle:build
 
-**Execute after**: Step 0.5 (Git Setup), before Step 1 (Read Task Context)
+**Runs at**: `entry.phase-gate` (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
 
 **Checks:**
 
@@ -131,19 +131,21 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 ## Phase Gate: /sparkle:reflect
 
-**Execute after**: Step 0.1 (Resumption Logic), before Step 1 (Verify Prerequisites)
+**Runs at**: `entry.phase-gate` (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
 
 > Note: `/sparkle:reflect` Step 1 already checks implementation completion. This gate adds reference integrity.
 
 **Checks:**
 
 1. **Task has been through build phase**
-   - Read the `**Status**` field from the task file header on the branch tip: `git show <branch>:.sparkle/tasks/<slug>.md`
-   - If status is `INITIALIZED` or `PLANNING_COMPLETE` or `CREATIVE_COMPLETE`:
+   - Ask the ledger whether reflection is even reachable from here:
+     ```bash
+     bash "${CLAUDE_PLUGIN_ROOT}/scripts/provenance-validator.sh" .sparkle/tasks/<slug>.md --can-enter learn.reflect
+     ```
+   - Exit 1 → the item has not finished building. Print the validator's own
+     refusal (it names the node the item is actually at) followed by:
      ```
      PHASE GATE FAILED: <slug> has not been through the build phase yet.
-
-     Current status: [status]
 
      Resolution: Run /sparkle:build <slug> to implement the task first.
      ```
@@ -153,7 +155,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 ## Phase Gate: /sparkle:archive
 
-**Execute after**: Step 0.1 (Determine Archive Mode), before Mode A/B workflow
+**Runs at**: `entry.phase-gate` (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
 
 **Checks (Task Archive / Mode B only):**
 
@@ -175,7 +177,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 ## Phase Gate: /sparkle:uat
 
-**Execute after**: Step 0.1 (Resumption Logic), before Step 1 (Load All Inputs)
+**Runs at**: `entry.phase-gate` (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
 
 **Checks** (hard blocks — STOP with the error block if any fail):
 
@@ -254,17 +256,21 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
    - **Note**: `isolation_strategy: auto` NEVER fails this gate; it silently degrades to `same-persona-only` if incognito is unavailable.
 
 6. **Task readiness** (only when a task slug provided, not `--journey <id>`)
-   - Read the Status field from the task file on the branch tip: `git show <branch>:.sparkle/tasks/<slug>.md`
-   - Required values: `BUILD_COMPLETE`, `UAT_FAIL`, `UAT_PASS`, or `REFLECTION_COMPLETE`
-   - If status is `INITIALIZED`, `PLANNING_COMPLETE`, `CREATIVE_COMPLETE`, or `IN PROGRESS`:
+   ```bash
+   bash "${CLAUDE_PLUGIN_ROOT}/scripts/provenance-validator.sh" .sparkle/tasks/<slug>.md --can-enter prove.uat-gate
+   ```
+   - Exit 1 → print the validator's refusal (it names where the item actually is)
+     followed by:
      ```
-     PHASE GATE FAILED: <slug> has not been built yet (status: [current_status]).
+     PHASE GATE FAILED: <slug> has not been built yet.
 
      UAT requires a working implementation to walk.
 
      Resolution: Run /sparkle:build <slug> first.
      ```
      **STOP** — do not proceed.
+   - A re-run after a UAT failure passes this check, because `prove.uat-gate`'s
+     own `on_fail` edge routes back through the build loop and out again.
 
 7. **No prod environment** (always)
    - Read the resolved environment from `uat-config.md` (per `default_environment` in `sparkle-config.md` UAT section, fallback to first env marked Default)
@@ -283,7 +289,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 ## Phase Gate: /sparkle:uat-init
 
-**Execute after**: Step 0 (Parse Args)
+**Runs at**: `entry.phase-gate` (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
 
 **Checks**: None — always runnable.
 
@@ -293,7 +299,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 ## Phase Gate: /sparkle:ux-ingest (v1.8 stub)
 
-**Execute after**: Step 0 (Parse Args)
+**Runs at**: `entry.phase-gate` (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
 
 **Checks**:
 
@@ -326,7 +332,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 ## Phase Gate: /sparkle:c4
 
-**Execute after**: Step 0.1 (Resumption Check), before Step 1 (Discover Source Directories)
+**Runs at**: `entry.phase-gate` (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
 
 **Checks** (hard blocks — STOP with the error block if any fail):
 
@@ -389,7 +395,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 ## Phase Gate: /sparkle:verify
 
-**Execute after**: Step 0 (Determine Working Directory)
+**Runs at**: `entry.phase-gate` (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
 
 **Checks (only when `--taxonomy` mode NOT active and a task slug argument is provided):**
 
@@ -448,18 +454,19 @@ Resolution options:
 
 ### Task File → Reflection Document
 
-**When**: A command reads a task file with status `REFLECTION_COMPLETE` and needs the reflection.
+**When**: A command finds `learn.reflect` closed on the ledger and needs the reflection document.
 
 **Check**: Verify the document exists on the branch tip: `git show <branch>:.sparkle/reflection/<slug>-reflection.md`.
 
 **If missing**:
 ```
-REFERENCE ERROR: <slug> status is REFLECTION_COMPLETE but no reflection
-document found at .sparkle/reflection/<slug>-reflection.md on <branch>.
+REFERENCE ERROR: <slug> has learn.reflect closed on its ledger but no
+reflection document at .sparkle/reflection/<slug>-reflection.md on <branch>.
 
 Resolution options:
 - Re-run reflection: /sparkle:reflect <slug>
-- Update task status if reflection was not actually completed
+- Record an amend if reflection was not actually completed — do not hand-edit
+  the ledger to match
 ```
 **STOP** — do not proceed.
 

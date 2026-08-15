@@ -73,7 +73,7 @@ Either the dispatch returned (its work is captured, and â€” for build workers â€
 artifacts were committed at the phase boundary) or the orchestrator was killed
 mid-dispatch, in which case the child died with it and left **no committed
 artifacts**. Resumption therefore never reattaches to a live child and never polls an
-agent ID: it reads the last on-disk checkpoint (the task file's Execution State) and
+agent ID: it reads the last on-disk state (the task file's ledger, plus which output files exist) and
 **re-dispatches the interrupted step** from clean state. There are no live agent
 handles to recover.
 

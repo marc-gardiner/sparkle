@@ -42,11 +42,18 @@ Phase 4  Artifact     → HUMAN GATE #2 (A/B/C) → write spike artifact
 
 ---
 
-## Context Line (always first)
+## Entry
 
-Before any other output, print the one-line context header per
-`${CLAUDE_PLUGIN_ROOT}/context/context-line.md`. Computing it must never block the command —
-on any error, print the short form `[<repo>]` and continue.
+**Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.** A spike
+is research that happens *before* a plan exists, so it has no lifecycle node and
+records no provenance; `entry.sync-check` and `entry.branch-check` skip. On any
+error computing the context line, print the short form `[<repo>]` and continue.
+
+`entry.slug-check` here resolves either a work slug or, with `--topic`, a free
+topic — see Step 1, which is this command's own work. Its interrupted-run
+detection (Step 1.5) is about a partial **research artifact**, not a partial
+workflow node, so it stays a step: the resumption-is-re-entry rule covers the
+graph, and a half-written spike artifact is not on the graph.
 
 ---
 
@@ -133,7 +140,7 @@ IF a -spike.md exists with `status: approved`:
       (A different artifact_slug is a fresh re-spike — fall through to Step 2.)
 ```
 
-**3. Read the resumable phase.** If `source = work`, read `## Execution State` →
+**3. Read the resumable phase.** If `source = work`, read `## Spike State` →
 `Spike Phase: N` from the work file. The "last completed phase" is the max of the
 Execution-State phase and the highest phase implied by the signal files above.
 
@@ -142,7 +149,7 @@ Execution-State phase and the highest phase implied by the signal files above.
 
 ```
 A previous spike run for <work_slug> was not completed.
-  Last completed phase: <Phase N — name>   (from <Execution State | staging files>)
+  Last completed phase: <Phase N — name>   (from <Spike State | staging files>)
   Partial files: <list of matched signal files>
 
 Options:
@@ -158,14 +165,14 @@ IF A (re-run):
       .sparkle/research/_interrupted/<work_slug>-<run_date>/ (create if absent) — never delete;
       the human can recover them. Then CONTINUE to Step 2 as a clean run.
 IF B (resume):
-    → Set a `resume_from_phase: <N+1>` flag in Execution State and CONTINUE. Downstream steps
+    → Set a `resume_from_phase: <N+1>` flag in Spike State and CONTINUE. Downstream steps
       reuse staging files only when valid: lane/DRP cards are honored solely if their header
       `framing_sha` + `approved_depth` + `approved_lanes` match the current run (Step 4 reuse
       rule); any mismatch makes a card stale → it is re-dispatched, not silently consumed.
       Resume skips re-framing only if the framing brief is intact; otherwise it re-runs Phase 0.
 ```
 
-If **no** partial signal exists and Execution State shows no in-progress `Spike Phase` (or none
+If **no** partial signal exists and Spike State shows no in-progress `Spike Phase` (or none
 at all), this is a normal new run — CONTINUE to Step 2 without prompting.
 
 *(Satisfies AC-ASYNC-3: partial-run detection by checking `.sparkle/research/`, an explicit
@@ -198,7 +205,7 @@ stable-prefix-first per `${CLAUDE_PLUGIN_ROOT}/context/cacheable-prompt-layout.m
 The agent writes `.sparkle/research/<work_slug>-framing.md` and returns a distilled
 summary. The orchestrator holds the workflow state; it does **not** inline the full brief.
 
-**Initialize Execution State** in the work file (if `source = work`) per the interruption-recovery
+**Initialize Spike State** in the work file (if `source = work`) per the interruption-recovery
 pattern (`${CLAUDE_PLUGIN_ROOT}/context/...`): `Spike Phase: 0 — framing` so a context reset
 resumes from the gate. For ad-hoc topics (no work file), state lives only in the staging file.
 
@@ -249,7 +256,7 @@ IF narrow:
     → Apply the human's narrowing (lanes/depth/objectives, or a probe's question/disposition),
       update the framing staging file, and RE-DISPLAY this gate. Loop until proceed or abort.
 IF proceed:
-    → Record the approved lane set + depth + per-probe gate_dispositions in Execution State, then
+    → Record the approved lane set + depth + per-probe gate_dispositions in Spike State, then
       CONTINUE to Step 4 (Research Fan-Out). Approved probes run in Step 4b (Phase 1b); the lane
       agents ship as of build Phase 2 and the build-status guard now sits before Phase 2 synthesis.
 ```
@@ -292,10 +299,10 @@ a distilled summary (the orchestrator does not inline card bodies).
   `Status` is COMPLETE/EMPTY. Any mismatch (framing brief changed, re-scoped depth/lanes, different run)
   or a non-terminal status makes the card **stale** → ignore it and re-dispatch the lane. Dispatch only
   lanes whose cards are missing, incomplete, or stale — so a later `/sparkle:spike` on the same slug never
-  silently consumes an out-of-date card. `## Execution State` (`Spike Phase: 1 — fan-out`, with `run_id`)
+  silently consumes an out-of-date card. `## Spike State` (`Spike Phase: 1 — fan-out`, with `run_id`)
   tracks which lanes have returned this run.
 
-After all activated lanes return, record the lane summaries in Execution State and CONTINUE.
+After all activated lanes return, record the lane summaries in Spike State and CONTINUE.
 
 ---
 
@@ -316,7 +323,7 @@ For each probe with `gate_disposition: approve` and `run_mode: human-assist`:
 2. **Pause for the human**: "Approved human-assist probe(s) DRP-00N: copy each `-prompt.md` into
    Claude.ai Deep Research, paste the report into the matching `-pasteback.md` under
    `## Raw Deep Research Output`, set `Status: COMPLETE`, then reply `proceed`." Record
-   `Spike Phase: 1b — awaiting pasteback` in Execution State (resumable).
+   `Spike Phase: 1b — awaiting pasteback` in Spike State (resumable).
 3. **Normalize** each `COMPLETE` pasteback into a staging spike card conforming to the shared contract
    (`${CLAUDE_PLUGIN_ROOT}/context/spike-card-contract.md`) with `source_tool: deep-research-human`,
    stamping `run_id`/`framing_sha`/`approved_depth`/`approved_lanes` (reuse-safe like a lane card). Write
@@ -342,7 +349,7 @@ The Phase 4 artifact's `## Activated Lanes` lists each probe's gate disposition 
 (COMPLETE/SKIPPED/DEGRADED/PENDING) — *AC-VERIFY-6A*. Both paths emit the same staging-card shape Phase 2
 synthesis consumes; synthesis does not branch on probe path, only on card content + grades.
 
-After Step 4 + Step 4b complete, record results in Execution State and CONTINUE to Step 5.
+After Step 4 + Step 4b complete, record results in Spike State and CONTINUE to Step 5.
 
 ---
 
@@ -359,7 +366,7 @@ each rationale cites findings — AC-INTEGRATION-2), `## Knowns` / `## Unknowns 
 (≥1 per top-3 Unknown — AC-VERIFY-10); and it flags high-stakes ADOPTs (≤3) to
 `.sparkle/research/<work_slug>-decisions-pending.md`. The **ADOPT evidence gate** (≥1 A or ≥2 independent
 B — AC-VERIFY-8) is enforced **excluding** `OUT-OF-WINDOW`/`[SOURCE UNVERIFIED]` rows (contract guard).
-Record `Spike Phase: 2 — synthesis` in Execution State.
+Record `Spike Phase: 2 — synthesis` in Spike State.
 
 ## Step 6: Phase 3 — Adversarial + Phase 3b first-principles + peer-review  (build Phase 3 — IMPLEMENTED)
 
@@ -397,7 +404,7 @@ single point that guarantees no review is lost:
   **explicitly accept** at the Phase 4 gate. **The final artifact must never contain an unchanged ADOPT
   after a Revised / hard-reject / FATAL disposition** (no silent ADOPT).
 - A first-principles **Unsupported** assumption under an ADOPT is added to `## Phase 4 Overrides` too.
-- Record the reconciliation (verdicts changed; overrides pending) in Execution State, then CONTINUE to Step 7.
+- Record the reconciliation (verdicts changed; overrides pending) in Spike State, then CONTINUE to Step 7.
 
 ## Step 7: Phase 4 — Human Gate #2 + Artifact write + handoff  (build Phase 4 — IMPLEMENTED)
 
@@ -443,7 +450,7 @@ On **option A** only, dispatch `sparkle:spike-planning-handoff` over the written
 `.sparkle/research/<work_slug>-<artifact_slug>-handoff.md` (top-3 ADOPTs / Unknowns / MVEs + narrative)
 for `/sparkle:plan`'s Spec Writer. **Option C** writes nothing and re-enters Phase 0 with narrowed angles.
 
-Record `Spike Phase: 4 — complete` in Execution State. `/sparkle:spike` now runs end-to-end.
+Record `Spike Phase: 4 — complete` in Spike State. `/sparkle:spike` now runs end-to-end.
 
 ---
 
@@ -455,14 +462,14 @@ Record `Spike Phase: 4 — complete` in Execution State. `/sparkle:spike` now ru
 | 2 Synthesis, 3 Adversarial | Opus | same |
 
 **There is no automatic downgrade.** If a phase's model is unavailable, STOP and tell the
-user; the spike resumes from its `## Execution State` when the model is back. Phases 2 and
+user; the spike resumes from its `## Spike State` when the model is back. Phases 2 and
 3 assign the verdicts and then try to refute them — a weaker model produces output in the
 same shape, so a downgrade is invisible at the point where it matters most. Only an
 explicit override in `sparkle-config.md` changes a phase's model.
 
 ## Interruption Recovery
 
-Each phase boundary updates the work file's `## Execution State` (`Spike Phase: N`). On
+Each phase boundary updates the work file's `## Spike State` (`Spike Phase: N`). On
 re-invocation, **Step 1.5 detects a partial run** (staging files in `.sparkle/research/` +
 the Execution-State phase) and gives the human an explicit **[A] re-run / [B] resume** choice
 before any work — a partial artifact is never silently overwritten (AC-ASYNC-3). On resume,

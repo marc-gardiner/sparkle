@@ -2,14 +2,6 @@
 
 Group tests by file/component for focused execution. The orchestrator performs this grouping.
 
-**ORCHESTRATOR ACTION - Update `tasks/<slug>.md` Execution State BEFORE batching:**
-```markdown
-### Current Build Step
-**Step**: Step 5 - Create Test Batches
-**Status**: RUNNING
-**Started**: [timestamp]
-```
-
 **Batching Strategy:**
 ```
 1. Collect all test files from TDD Agent output
@@ -45,23 +37,3 @@ Batches Created:
 - Batch 3: "Resolvers (TypeScript)" - user-resolver.test.ts, auth-resolver.test.ts (13 tests)
 ```
 
-**ORCHESTRATOR ACTION - Update `tasks/<slug>.md` Execution State AFTER batching completes:**
-```markdown
-### Current Build Step
-**Step**: Step 5 - Create Test Batches
-**Status**: COMPLETE
-**Completed**: [timestamp]
-**Output**: Created [N] batches with [N] parallel groups
-
-### Test Batch Configuration
-**Total Batches**: [N]
-**Parallel Groups**: [M]
-**Batches**:
-- Batch 1: [name] ([N] tests) → [source files]
-- Batch 2: [name] ([N] tests) → [source files]
-- ...
-
-### Completed Steps
-- ... (previous steps)
-- Step 5 Create Test Batches: COMPLETE ([timestamp]) - [N] batches, [M] groups
-```

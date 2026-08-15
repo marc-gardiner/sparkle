@@ -38,42 +38,27 @@ ceremony, never safety.
 
 ---
 
-## Context Line (always first)
+## Entry
 
-Before any other output, print the one-line context header per
-`${CLAUDE_PLUGIN_ROOT}/context/context-line.md`:
+**Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`**, then
+enter `shape.intake`. Deltas for this command:
 
-```
-[<repo> · <branch>[ (<node-id> X/Y)] · → <promotion chain> · <N> in-flight by team]
-```
+- `entry.discovery-check` serves from the short-TTL cache on the Level 1 fast
+  path (`discovery.md` § Async / Cached Discovery) rather than fetching;
+  `--fresh` forces a fetch, and the live branch tip is re-validated before any
+  write regardless (P2-3 hard guard). `--offline` skips the fetch with a
+  `WARNING: cached refs only` banner. The index supplies the in-flight slugs the
+  collision check in Step 3 needs.
+- `entry.slug-check` **skips** — `skip_when: invocation_names_no_work_item`.
+  This command's argument is a task *description*, not a slug; deriving the slug
+  is Step 3, and it is this command's own work because `shape.intake` is where a
+  work item comes into existence.
+- `entry.sync-check` **skips** — `skip_when: branch_not_behind_its_base`. There
+  is no prior branch to be behind.
+- `entry.phase-gate` has nothing to check: the item has no ledger yet.
 
-Computing the line must never block the command — on any error, print the
-short form `[<repo> · <branch>]` and continue.
-
----
-
-## Discovery (mandatory)
-
-Run the discovery sequence per `${CLAUDE_PLUGIN_ROOT}/context/discovery.md`. On the
-Level 1 fast path, discovery serves from the short-TTL cache (§ Async / Cached
-Discovery) rather than a synchronous fetch; `--fresh` forces a fetch and the live
-branch tip is always re-validated before any write (P2-3 hard guard). Hold the
-result in memory for the duration of this command; pass any sub-agent only its
-minimal projection (§ Minimal Projection). `--offline` skips the fetch with a
-`WARNING: cached refs only` banner.
-
-The discovery index supplies the in-flight slugs needed by the collision check in Step 3 and the in-flight count for the context line.
-
-### Clean-Tree Gate
-
-After discovery, enforce invariant 7:
-
-```
-IF git status --porcelain -- .sparkle/ is non-empty
-   in the current checkout OR any worktree (iterate git worktree list --porcelain):
-    HALT with message:
-    "Uncommitted memory changes: <files>. Commit or stash before proceeding."
-```
+Pass any sub-agent only its minimal projection of the discovery index
+(`discovery.md` § Minimal Projection).
 
 ---
 
@@ -302,18 +287,28 @@ work to exclude."]
 
 ---
 
-## Execution State
+## Workflow Provenance
 
-**Build Status**: IDLE
-**Current Phase**: INITIALIZED
-**Can Resume**: NO
-
-### Active Sub-Agents
-(none)
-
-### Completed Steps
-(none)
+```yaml
+provenance:
+  - node: shape.intake
+    entered: [ISO-8601 UTC]
+    completed: [ISO-8601 UTC]
+    input: {class: state, result: created}
+    next: shape.complexity-fork
 ```
+```
+
+**No `itineraries` block for a Level 1 task, deliberately.** An itinerary is a
+commitment confirmed at the plan-approval gate, and a Level 1 task has no plan
+to approve — inventing a `confirmed_by` for a gate nobody stood at would make the
+ledger claim something untrue. Adjacency and completeness still apply; only
+conformance is absent, because there is nothing to conform to. If the work turns
+out to need a plan after all, that is `/sparkle:plan`, and the itinerary is
+written then.
+
+Then record the complexity fork taking `level_1`, which routes to
+`make.phase-each` — that is what `/sparkle:go` reads to say "build next".
 
 ### Step 4.3: Commit and Push
 
