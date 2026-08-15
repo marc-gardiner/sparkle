@@ -120,6 +120,7 @@ sparkle/
 │   ├── build-steps/             # Per-step detail for /sparkle:build (step3-tdd … step11-git-completion)
 │   ├── init/                    # /sparkle:init sub-flows (brownfield, permissions, memory refresh)
 │   ├── archive/                 # Superseded context kept for reference — NOT loaded by any command
+│   ├── workflow-graph.md        # THE contract for the workflow graph, its ledger, and how to query it
 │   ├── branch-routing.md        # v2 branch routing, auto-branching, rolling admin PR
 │   ├── metadata-branch-sync.md  # dedicated sparkle-metadata lane + CI auto-sync contract
 │   ├── pr-conventions.md        # PR title prefixes, bodies, labels, CODEOWNERS
@@ -183,6 +184,13 @@ sparkle/
 │   ├── claude_hook_session_end.sh    # Session logging hook (copied to .agent-logs/ on init)
 │   ├── claude_transcript_to_md.py    # Transcript→Markdown converter (copied to .agent-logs/ on init)
 │   └── sparkle-probe.sh                  # Consolidated read-only env probe (run once by /sparkle:init discovery)
+├── graph/
+│   └── workflow-graph.yaml # THE workflow graph — lifecycle spine, validated by scripts/graph-validator.sh
+├── scripts/                # Tier 0 gates (exit codes, no override flags)
+│   ├── graph-validator.sh       # structural gate on the graph itself
+│   ├── provenance-validator.sh  # a work item's ledger + the fail-closed transition check
+│   ├── workflow-position.sh     # the GPS query behind /sparkle:go
+│   └── lib/*.awk                # shared strict-subset parsers for the graph and the ledger
 ├── hooks/
 │   └── hooks.json          # Hook configuration
 └── README.md
@@ -287,7 +295,7 @@ Tests are written before implementation. The build workflow enforces:
 3. Code Reviewer approves before commit
 
 ### Interruption Recovery
-All commands track state in the per-task file (`tasks/<slug>.md` Execution State section, committed to the task's branch) enabling automatic resumption after crashes or timeouts. Multiple tasks can be in-progress simultaneously.
+A work item's position is a **node id on the workflow graph**, recorded in the append-only ledger in `tasks/<slug>.md` § Workflow Provenance and committed to the task's branch. An entry with `entered` and no `completed` *is* the interruption — resumption is re-entry at that node, not a separate check. Multiple tasks can be in-progress simultaneously. See `context/workflow-graph.md`.
 
 ### Protected-Branch Hygiene (v2)
 Sparkle never commits or merges locally into a protected branch (invariant 5), backed by `hooks/protected-branch-guard.sh` as a local defense-in-depth backstop — not a replacement for GitHub branch protection, which a given consumer repo may or may not have configured. Every command runs discovery (fetch + in-flight branch index) first, refuses to operate over uncommitted memory edits, reads memory state via `git show <branch>:...`, and routes writes per `context/branch-routing.md` — feature work on `feature/<slug>`, admin operations on the rolling `chore/sparkle-admin` PR.

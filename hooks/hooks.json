@@ -13,6 +13,21 @@
             "type": "command",
             "command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/secrets-scan-guard.sh",
             "description": "Block a git commit/push whose added content matches a known credential shape (defense in depth, not a replacement for GitHub secret scanning)"
+          },
+          {
+            "type": "command",
+            "command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/workflow-transition-guard.sh",
+            "description": "Block a git commit on a graph-tracked work item whose workflow ledger does not validate (backstop for the transition check; catches the bypass, not the deviation)"
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/workflow-transition-guard.sh",
+            "description": "Block a .sparkle/ write or a graph-attributed agent dispatch on a work item whose workflow ledger does not validate. Deliberately NOT scoped to Read — a hook on the hottest path costs more than it catches and gets disabled"
           }
         ]
       }
