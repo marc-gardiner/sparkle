@@ -218,44 +218,59 @@ t "an open node authorises a graph-attributed agent dispatch"
 # When it must fire — the bypass
 # ---------------------------------------------------------------------------
 
-t "a commit with no node open is blocked — nothing authorised it"
+t "a .sparkle/ write with no node open is blocked — nothing authorised it"
   # The design's bypass signal, live since Stage 2 (ROADMAP.md Phase 7). It could
   # not be enforced before: Stage 1 modelled the graph without making the commands
-  # enter nodes, so "no node is open" was true almost always and this would have
-  # blocked ordinary commits on every graph-tracked branch. Now every command runs
-  # the entry lane and opens the node it performs, so the absence of an open node
-  # means what the design says it means.
+  # enter nodes, so "no node is open" was true almost always. Now every command
+  # runs the entry lane and opens the node it performs.
   repo=$(mk_item feature/fix-auth closed)
-  fire "$repo" "$bash_commit"
+  fire "$repo" '{"tool_name":"Write","tool_input":{"file_path":".sparkle/tasks/fix-auth.md"}}'
   expect_exit 2
   expect_out "no workflow node is open"
 
 t "the refusal points at the command that would open a node, not just at the rule"
   # A hook that says only "no" gets disabled. The message has to carry the way out.
   repo=$(mk_item feature/fix-auth closed)
-  fire "$repo" "$bash_commit"
-  expect_out "workflow-position.sh"
-
-t "a .sparkle/ write with no node open is blocked"
-  repo=$(mk_item feature/fix-auth closed)
   fire "$repo" '{"tool_name":"Write","tool_input":{"file_path":".sparkle/tasks/fix-auth.md"}}'
-  expect_exit 2
+  expect_out "workflow-position.sh"
 
 t "a graph-attributed dispatch with no node open is blocked"
   repo=$(mk_item feature/fix-auth closed)
   fire "$repo" '{"tool_name":"Task","tool_input":{"subagent_type":"sparkle:build-orchestrator-agent"}}'
   expect_exit 2
+  expect_out "no workflow node is open"
 
-t "an item that has FINISHED its run is still blocked, and that is deliberate"
-  # A complete, valid ledger ending at land.done-end. There is no open node,
-  # because there is nothing left to do — so the hook blocks, and it should:
-  # new work on a finished item's branch needs a new item, not another commit
-  # on this one. Pinned because it is the one case where "no node open" is not
-  # a mistake, and someone will eventually read it as a false positive.
+t "a COMMIT with no node open is NOT blocked, and that is not an oversight"
+  # PreToolUse fires BEFORE the tool runs, and that timing is the whole reason
+  # the check is decidable on writes and undecidable on commits. The Edit that
+  # CLOSES a node still sees it open, so it passes correctly. The commit of that
+  # same closure sees it closed with nothing else open — which is how EVERY
+  # command ends, as it hands off to the next one. There is no way to tell that
+  # hand-off commit from a real bypass by reading the file, so commits keep the
+  # ledger-validates check only. See the header of the hook, ROADMAP.md Phase 7,
+  # and design §9c.
+  repo=$(mk_item feature/fix-auth closed)
+  fire "$repo" "$bash_commit"
+  expect_exit 0
+
+t "an item that has FINISHED its run is still blocked from new work, deliberately"
+  # A complete, VALID ledger ending at land.done-end — so this cannot pass or fail
+  # for a ledger-validity reason, only for the open-node one. Nothing is open
+  # because nothing is left to do. Blocking is right: new work on a finished
+  # item's branch needs a new item, not another node on this one. Pinned because
+  # it is the one case where "no node open" is not a mistake, and someone will
+  # eventually read it as a false positive.
+  repo=$(mk_item feature/fix-auth done)
+  fire "$repo" '{"tool_name":"Write","tool_input":{"file_path":".sparkle/tasks/fix-auth.md"}}'
+  expect_exit 2
+  expect_out "no workflow node is open"
+
+t "the finished-run fixture is a ledger that actually validates"
+  # Guards the case above: if the fixture were malformed it would block for the
+  # wrong reason and the assertion would still pass.
   repo=$(mk_item feature/fix-auth done)
   fire "$repo" "$bash_commit"
-  expect_exit 2
-  expect_out "no workflow node is open" 
+  expect_exit 0
 
 t "a ledger that does not validate blocks, and says so distinctly"
   # land.pr is not reachable from shape.intake in one step. The ledger is

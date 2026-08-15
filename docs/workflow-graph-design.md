@@ -429,7 +429,7 @@ Deliberately incremental. A big-bang rename across 19 commands before the conven
 | Stage | Scope | Proves | Visible payoff |
 |---|---|---|---|
 | **1** | Schema + validator + tests. Model the **lifecycle spine at command granularity** (~15 nodes: `shape → make → prove → learn → land`). Point `/sparkle:go` at it and **delete its routing table**. | The schema is sufficient, and the GPS contract (§3b) is answerable | `go` guidance is derived instead of hand-synced — one known-fragile table gone |
-| **2** | Model `entry.*`; route the 15 commands sharing the prologue through it; delete the restated prose. | Entry points work; guards and `skip_when` hold up | The prologue deletion (**net −935** as measured, §9c), and resumption stops being a step |
+| **2** | Model `entry.*`; route the 15 commands sharing the prologue through it; delete the restated prose. | Entry points work; guards and `skip_when` hold up | The prologue deletion (**net −920** as measured, §9c), and resumption stops being a step |
 | **3** | Model `make` at node granularity — `batch-each`, `fix-each`, the recovery ladder, explicit failure edges. | Loops-as-declarations survive the hardest case | GPS gets fine-grained: *"4 of 9 in make"* and real re-routing |
 | **4** | Remaining lanes. Retire step numbers from the command surface. | — | One vocabulary across the whole workflow |
 
@@ -548,6 +548,19 @@ It is now `prove.uat-gate` with `on_fail: make.phase-each`. This also retires th
 says exactly what the tokens said, in a form the GPS can read. Stage 1 did not
 catch it because nothing was entering nodes, so no edge was ever taken.
 
+**The open-node backstop is decidable on writes and undecidable on commits.**
+§3d says the hook catches "a commit, a memory write, or an agent dispatch that no
+node authorised", treating the three as equivalent. They are not, and the reason
+is the hook's own timing: `PreToolUse` fires *before* the tool runs. A write that
+*closes* a node still sees it open, so it passes correctly. The **commit of that
+same closure** sees it closed with nothing else open — and every command ends
+that way, handing off to the next one. Nothing in the file distinguishes that
+hand-off from a real bypass. So the open-node check lands on `.sparkle/` writes
+and agent dispatches; commits keep the ledger-validates check, which is always
+meaningful. This is the same failure mode §9b records for Stage 1, found the same
+way — by running the hook rather than reasoning about it — and it is scoped
+rather than overridden for the same reason.
+
 **Reachability had to count a gate's failure edge as an arrival.** §7's "no
 unreachable nodes" was implemented over forward edges only, which was invisible
 while every `on_fail` target happened to sit on the happy path too.
@@ -555,7 +568,7 @@ while every `on_fail` target happened to sit on the happy path too.
 nothing else leads there. Taken literally, §7 would force every failure edge to
 point somewhere the happy path also goes — which is not what a halt is.
 
-**On the 1,552 lines.** The measured deletion is **net −935** across `commands/`,
+**On the 1,552 lines.** The measured deletion is **net −920** across `commands/`,
 `agents/`, `context/build-steps/`, `context/levels/` and `templates/`. §1's figure
 counted prologue lines; some of what it counted is argument parsing and
 slug-resolution logic that is genuinely per-command and stayed, and the reference

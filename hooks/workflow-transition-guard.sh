@@ -11,30 +11,45 @@
 #             honours the transition. This catches the BYPASS -- a commit, a
 #             memory write, or an agent dispatch that no node authorised.
 #
-# WHAT IT ENFORCES. Two things, and the second one only became safe at Stage 2:
+# WHAT IT ENFORCES. Two checks, and they are scoped to different tools.
 #
-#   1. The ledger does not validate. You may not record more work on a ledger
-#      that is already evidence of an illegal run.
-#   2. No node is OPEN (entered, not completed). Nothing authorised this action.
+#   1. THE LEDGER DOES NOT VALIDATE -- on every watched tool. You may not record
+#      more work on a ledger that is already evidence of an illegal run.
+#   2. NO NODE IS OPEN (entered, not completed) -- on `.sparkle/` writes and
+#      agent dispatches ONLY, never on `git commit`. This is the design's bypass
+#      signal: nothing authorised this action.
 #
-# Check 2 is the design's actual bypass signal, and it was deliberately absent
-# at Stage 1 rather than shipped inert. Stage 1 modelled the graph without
-# rewiring the commands to enter nodes -- only /sparkle:plan touched the ledger,
-# to write the itinerary -- so "no node is open" was true almost always and this
-# hook would have blocked ordinary commits on every graph-tracked branch. That
-# is the fires-constantly-so-it-gets-disabled failure the design warns about,
-# and a disabled hook takes the checks that DO work down with it.
+# Check 2 was deliberately absent at Stage 1 rather than shipped inert. Stage 1
+# modelled the graph without rewiring the commands to enter nodes -- only
+# /sparkle:plan touched the ledger, to write the itinerary -- so "no node is
+# open" was true almost always and enforcing it blocked ordinary work on every
+# graph-tracked branch. Stage 2 (ROADMAP.md Phase 7) routes every command
+# through the `entry.*` lane and makes each open the lifecycle node it performs,
+# so an open node is now the normal state during any Sparkle command.
 #
-# Stage 2 (ROADMAP.md Phase 7) routes every command through the `entry.*` lane
-# and makes each of them open the lifecycle node it performs, so a node being
-# open is now the normal state during any Sparkle command and its absence means
-# what the design says it means.
+# WHY `git commit` IS EXCLUDED FROM CHECK 2, WHICH IS NOT AN OVERSIGHT.
+# PreToolUse fires BEFORE the tool runs, and that timing is what makes the check
+# decidable on writes and undecidable on commits:
 #
-# NOTE ON WHAT THIS DOES NOT CATCH, WHICH IS ALSO WHY IT IS TOLERABLE. This is a
-# PreToolUse hook: it fires on the agent's tool calls, not on a human typing
-# `git commit` in a terminal. So it never stands between a person and their own
-# repository. What it blocks is the agent committing on a work item's branch
-# with nothing on the graph accounting for it.
+#   Write/Edit that CLOSES a node -- at hook time the file on disk still shows
+#   the node open. Permitted, correctly.
+#   Task dispatch -- always happens inside a node that is doing the work.
+#   Permitted, correctly.
+#   `git commit` of that same closure -- by then the node is closed and the
+#   command is handing off to the next one, so NOTHING is open. Every command
+#   ends this way (build closes make.build, archive closes land.pr), so check 2
+#   on commits would fire on the last commit of every phase of every task.
+#
+# There is no way to tell that hand-off commit from a genuine bypass by reading
+# the file, because they leave the same file. Enforcing it anyway would be the
+# fires-constantly-so-it-gets-disabled failure the design warns about, and a
+# disabled hook takes the checks that DO work down with it. So commits keep
+# check 1, which is always meaningful, and check 2 lands on the two tools where
+# it cannot false-positive. See ROADMAP.md Phase 7 and design §9c.
+#
+# NOTE ON REACH. This is a PreToolUse hook: it fires on the agent's tool calls,
+# not on a human typing `git commit` in a terminal. It never stands between a
+# person and their own repository.
 #
 # SCOPE, and why it stops where it does. High-signal tools only. A hook that
 # inspected every Read would fire constantly, add latency to the hottest path,
@@ -79,11 +94,12 @@ case "$TOOL" in
     CMD=$(printf '%s' "$HOOK_INPUT" | jq -r '.tool_input.command // empty' 2>/dev/null)
     printf '%s' "$CMD" | grep -qE '(^|[;&|]|[[:space:]])git[[:space:]]+([-a-zA-Z0-9=_/.]+[[:space:]]+)*commit([[:space:]]|$)' || exit 0
     ACTION="a commit"
+    NEEDS_OPEN_NODE=0        # see "WHY git commit IS EXCLUDED FROM CHECK 2"
     ;;
   Write|Edit|MultiEdit|NotebookEdit)
     FP=$(printf '%s' "$HOOK_INPUT" | jq -r '.tool_input.file_path // empty' 2>/dev/null)
     case "$FP" in
-      */.sparkle/*|.sparkle/*) ACTION="a write to $FP" ;;
+      */.sparkle/*|.sparkle/*) ACTION="a write to $FP"; NEEDS_OPEN_NODE=1 ;;
       *) exit 0 ;;
     esac
     ;;
@@ -98,6 +114,7 @@ case "$TOOL" in
     # match agents it should not, which fails OPEN.
     case "$AGENT" in *[!a-z0-9-]*) exit 0 ;; esac
     ACTION="dispatching $AGENT"
+    NEEDS_OPEN_NODE=1
     ;;
   *) exit 0 ;;
 esac
@@ -136,6 +153,8 @@ if ! PV_OUT=$(bash "$PV" "$TASK_FILE" --graph "$GRAPH" 2>&1); then
   } >&2
   exit 2
 fi
+
+[ "$NEEDS_OPEN_NODE" = "1" ] || exit 0
 
 # An OPEN node is what authorises work. The validator already told us: its PASS
 # line reads "in flight at <node>" when the last entry has `entered` and no
