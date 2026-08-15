@@ -16,7 +16,8 @@ enter `prove.uat-gate`. Deltas for this command:
 - `entry.slug-check` accepts **either** a task slug or a journey id, and the
   resolution order is command-specific — see Step 0, which stays here.
 - `entry.phase-gate` executes the **Phase Gate: /sparkle:uat** section of
-  `phase-gates.md`. Listed below because the checks are unusually specific.
+  `phase-gates.md` — its checks are summarised under Step 0.5, because they are
+  unusually specific to this command.
 - In `journey` mode there is no work item, so `entry.slug-check`,
   `entry.sync-check` and `entry.branch-check` all skip and nothing is recorded.
 
@@ -30,6 +31,7 @@ enter `prove.uat-gate`. Deltas for this command:
     ├─ Entry     entry-lane.md — context line, discovery, slug, sync, branch,
     │            phase gate. Resumption is re-entry at the open node.
     ├─ Step 0    Parse args + resolve journey source
+    ├─ Step 0.5  Open prove.uat-gate; resolve or resume the run id
     ├─ Step 1    Load all inputs (journey, uat-config, ux-patterns, etc.)
     ├─ Step 2    Bootstrap browser session (tabs_context_mcp, capability probe)
     │
@@ -89,7 +91,7 @@ enter `prove.uat-gate`. Deltas for this command:
 4. **NO AUTO-INVOCATION** — on PASS, do NOT auto-invoke `/sparkle:build`. Report and exit; the user drives the next step.
 5. **DO NOT TRIGGER NATIVE BROWSER DIALOGS** — `window.alert/confirm/prompt` lock the MCP session. Walkers must detect these affordances and emit a Required finding instead.
 6. **SAME-PERSONA-ONLY isolation by default** — walkers under different personas serialize (cookie jar collision risk). Auto-strategy probes for incognito and falls back; full incognito is reserved for a future Claude-in-Chrome release.
-7. **STATE TRACKING** — open `prove.uat-gate` on the ledger before Step 2 and close it at the end, in the active feature-branch checkout, committed to the task's branch. Per-step state is not tracked: within one node, the run artifacts under `.sparkle/uat/artifacts/<run-id>/` are the progress record, and unlike a status line they can be checked.
+7. **STATE TRACKING** — open `prove.uat-gate` on the ledger in Step 0.5 and close it in Step 5 or Step 6, in the active feature-branch checkout, committed to the task's branch. Per-step state is not tracked: within one node, the run artifacts under `.sparkle/uat/artifacts/<run-id>/` are the progress record, and unlike a status line they can be checked.
 
 ## Orchestration Workflow
 
@@ -150,7 +152,11 @@ If `mode == journey` there is no ledger, so **Glob** the most recent
 
 Log `🔄 RESUMING UAT RUN <run-id>` or `▶️  STARTING UAT RUN <run-id>`.
 
-The gate the phase gate applies is in `phase-gates.md`; the checks it covers are:
+#### What `entry.phase-gate` checked before you got here
+
+It has already run — this list is here because these checks are unusually
+specific to UAT, not because this step performs them. They live in
+`phase-gates.md` § Phase Gate: /sparkle:uat.
 
 1. Journey file exists (creative or e2e-journeys path resolved)
 2. `.sparkle/uat-config.md` exists (else: "Run /sparkle:uat-init")
@@ -174,8 +180,6 @@ Read into orchestrator context:
 - `architecture.md` (light pass for cross-references)
 - `standards.md` — extract E2E framework for spec writer use
 - All of `.sparkle/uat/artifacts/<prior-run-id>/walker-*.json` for selector cache (when re-running)
-
-
 
 ---
 

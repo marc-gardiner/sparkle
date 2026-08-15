@@ -54,8 +54,8 @@ conventions or architecture changed
 5. **README Updates** - If new commands or setup steps added
 
 ## NOT YOUR SCOPE (Orchestrator handles these in Step 10)
-- DO NOT update tasks/<slug>.md phase completion checkboxes
-- DO NOT touch tasks/<slug>.md at all — the ledger is the orchestrator's
+- DO NOT touch tasks/<slug>.md at all — neither its phase checkboxes nor its
+  workflow ledger. Both are the orchestrator's
 
 ## Output Requirements
 1. Add appropriate inline documentation

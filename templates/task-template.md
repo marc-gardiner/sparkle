@@ -7,6 +7,11 @@ status: INITIALIZED
 # [slug]: [Task Title]
 
 **Complexity**: Level [1-4]
+<!-- Status is COARSE and binary: INITIALIZED until /sparkle:archive flips it to
+     COMPLETE. It is NOT the item's position — that is a node id in the
+     ## Workflow Provenance ledger below. Do not reintroduce intermediate
+     tokens here; ROADMAP.md Phase 7 deleted them for being a second, driftable
+     copy of what the ledger already says. -->
 **Status**: INITIALIZED
 **Roadmap**: [feat-slug or N/A]
 **Branch**: [task/<slug> or feature/<slug>]

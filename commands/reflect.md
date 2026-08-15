@@ -77,7 +77,7 @@ enter `learn.reflect`. Deltas for this command:
 
 **Branch routing (R5)**: All writes ride the active `feature/<slug>` branch — no PR yet (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`). The PR to `pr_target` is opened or extended at `/sparkle:archive`.
 
-**Removed in v2** (spec §2): the v1 registry and narrative log files no longer exist — git history + `_learned/*.md` frontmatter replace them. Task status lives only in the task file's frontmatter/fields.
+**Removed in v2** (spec §2): the v1 registry and narrative log files no longer exist — git history + `_learned/*.md` frontmatter replace them. **Position** lives in the task file's `## Workflow Provenance` ledger; the header `**Status**` field is only the coarse `INITIALIZED` → `COMPLETE` marker `/sparkle:archive` flips, and is advisory.
 
 ---
 

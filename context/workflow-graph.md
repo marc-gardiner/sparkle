@@ -190,12 +190,19 @@ than it catches and gets disabled.
 > The hook catches the **bypass**. The transition check catches the **deviation**.
 > Neither substitutes for the other.
 
-**It blocks two things.** A ledger that does not validate, and an action taken while
-**no node is open** — that second one is the design's actual bypass signal, and it only
-became safe at Stage 2. Stage 1 modelled the graph without making the commands enter
-nodes, so "no node is open" was true almost always and enforcing it would have blocked
-ordinary commits on every graph-tracked branch. Now every command runs the entry lane and
-opens the lifecycle node it performs, so its absence means what the design says it means.
+**It blocks two things, and they are scoped differently.**
+
+| Check | Applies to |
+|---|---|
+| the ledger does not validate | every watched tool |
+| **no node is open** — nothing authorised this | `.sparkle/` writes and graph-attributed dispatches, **not** `git commit` |
+
+The second is the design's actual bypass signal. Commits are excluded because
+`PreToolUse` fires *before* the tool runs: a write that *closes* a node still sees it
+open and passes correctly, but the **commit of that same closure** sees it closed with
+nothing else open — which is how every command ends as it hands off to the next one.
+Nothing in the file tells that apart from a real bypass, so enforcing it would fire on
+the last commit of every phase of every task.
 
 It is a `PreToolUse` hook, so it fires on the agent's tool calls, not on a human typing
 `git commit`. It never stands between a person and their own repository.

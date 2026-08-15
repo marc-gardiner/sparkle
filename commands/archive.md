@@ -149,7 +149,7 @@ Read: ${CLAUDE_PLUGIN_ROOT}/context/levels/level4-archive.md
 
 ## Workflow
 
-### Step 0.2: Determine Archive Mode
+### Step 0: Determine Archive Mode
 
 From the task state read at `entry.branch-check`:
 
