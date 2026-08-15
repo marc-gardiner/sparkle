@@ -1,8 +1,19 @@
 # Sparkle — Parallelization Redesign, Spec v0.4
 
-**Status**: Approved for implementation
+**Status**: Implemented — shipped in 2.0.0; still cited from the live surface as the design
+rationale of record for v2 branch routing and the removal of shared mutable state.
 **Targets plugin version**: 2.0.0
 **Last updated**: 2026-05-01
+
+> **Reading note (2026-08-15).** This is a design record, so it names the v1 files it
+> *removes* (`tasks.md`, `progress.md`, `roadmap.md`, `learning-log.md`) and the v1 IDs it
+> migrates away from (`TASK-XXX`, `FEAT-XXX`). Those references are the point and are left
+> as written. **One part did not survive: the `legacy_id` back-compat path** (§ migration,
+> steps 6 and 8 below) — accepting a `TASK-XXX` argument and resolving it to a slug through
+> a `legacy_id` frontmatter key. Phase 0 deleted backwards compatibility wholesale in
+> 2026-08-05 (see `CHANGELOG.md`); `legacy_id` appears nowhere in `commands/`, `agents/`,
+> `context/` or `templates/` today, and a slug is the only accepted task identifier. Do not
+> implement against those steps.
 
 ---
 
@@ -56,7 +67,7 @@ Notably absent: there is no "append-only event log" invariant. We deliberately d
 | `.sparkle/progress.md` | **removed** — `git log` on `metadata_branch` is the timeline |
 | `.sparkle/learning-log.md` | **removed** — `git log -- .sparkle/agent-rules/_learned/` is the timeline |
 | `.sparkle/learning-metrics.md` | **removed** — frontmatter on `_learned/*.md` carries the effectiveness signal |
-| `.sparkle/agent-rules/_learned/*.md` | unchanged location; only mutated by `/sparkle-archive`. Frontmatter enriched (see below) |
+| `.sparkle/agent-rules/_learned/*.md` | unchanged location; only mutated by `/sparkle:archive`. Frontmatter enriched (see below) |
 | `.sparkle/creative/`, `reflection/`, `archive/` | unchanged structure; filename pattern updates (`TASK-XXX-*.md` → `<slug>-*.md`) |
 | *(new)* | `.sparkle/.local/` — gitignored; advisory cache only |
 
@@ -73,14 +84,14 @@ superseded_by: <slug>                      # set if this rule was merged into an
 ---
 ```
 
-`/sparkle-archive` consolidation reads these fields directly when deciding whether to merge, retire, or promote a rule. `git log -- <file>` provides the full audit trail of who-changed-what-and-when.
+`/sparkle:archive` consolidation reads these fields directly when deciding whether to merge, retire, or promote a rule. `git log -- <file>` provides the full audit trail of who-changed-what-and-when.
 
 ---
 
 ## 3. Slug rules
 
 - Kebab-case, ≤ 60 chars, derived from human-supplied title at creation.
-- User may override: `/sparkle task "fix auth" --slug fix-auth-google-oauth`.
+- User may override: `/sparkle:task "fix auth" --slug fix-auth-google-oauth`.
 - **Collision policy at creation time**: discovery shows existing in-flight slugs; on conflict, sparkle offers (a) resume the existing branch, (b) pick a different slug with suggestions, (c) abort. Suggestions come from `git log` of the existing branch (recent commits surface scope).
 - **Collision policy at PR merge time**: if two parallel chore PRs created the same slug, the second PR's merge errors on file-already-exists. The user resolves by renaming. We don't auto-disambiguate — collisions usually mean genuine duplication.
 - The slug is the display label everywhere. No more `TASK-007` references in command output.
@@ -95,14 +106,14 @@ superseded_by: <slug>                      # set if this rule was merged into an
 
 | Operation | Branch | PR target |
 |---|---|---|
-| `/sparkle-init` | `chore/sparkle-init` | `metadata_branch` |
-| `/sparkle task <title>` (Level 1) | `task/<slug>` (created at task time) | `metadata_branch` |
-| `/sparkle plan <title-or-feat>` | `feature/<slug>` (created at plan time, holds plan + later impl) | `metadata_branch` |
-| `/sparkle creative`, `build`, `reflect` | the active `feature/<slug>` branch | (no PR yet) |
-| `/sparkle archive` | the active `feature/<slug>` branch | `metadata_branch` (PR opened or extended) |
-| `/sparkle roadmap *` (all admin operations) | **`chore/sparkle-admin`** (long-lived rolling) | `metadata_branch` |
-| `/sparkle roadmap link <feat> <slug>` | rides on the active `feature/<slug>` branch | n/a (rides along) |
-| `/sparkle upgrade` | `chore/sparkle-upgrade-<version>` | `metadata_branch` |
+| `/sparkle:init` | `chore/sparkle:init` | `metadata_branch` |
+| `/sparkle:task <title>` (Level 1) | `task/<slug>` (created at task time) | `metadata_branch` |
+| `/sparkle:plan <title-or-feat>` | `feature/<slug>` (created at plan time, holds plan + later impl) | `metadata_branch` |
+| `/sparkle:creative`, `build`, `reflect` | the active `feature/<slug>` branch | (no PR yet) |
+| `/sparkle:archive` | the active `feature/<slug>` branch | `metadata_branch` (PR opened or extended) |
+| `/sparkle:roadmap *` (all admin operations) | **`chore/sparkle-admin`** (long-lived rolling) | `metadata_branch` |
+| `/sparkle:roadmap link <feat> <slug>` | rides on the active `feature/<slug>` branch | n/a (rides along) |
+| `/sparkle:upgrade` | `chore/sparkle-upgrade-<version>` | `metadata_branch` |
 
 ### 4.2 Auto-branching mechanics
 
@@ -197,7 +208,7 @@ archive_strategy: push-and-pr
 worktree_root: ~/sparkle-wt/<repo-slug>/
 ```
 
-Defaults for new projects: `metadata_branch: main`, `protected_branches: [main]`, `pr_target: main`. `/sparkle-init` asks "do you have a dev branch you promote through?" and sets the multi-stage values if yes.
+Defaults for new projects: `metadata_branch: main`, `protected_branches: [main]`, `pr_target: main`. `/sparkle:init` asks "do you have a dev branch you promote through?" and sets the multi-stage values if yes.
 
 The `dev → main` promotion is the team's release process — sparkle does not manage it.
 
@@ -212,12 +223,12 @@ Top-level: `/sparkle [arg]`. With no arg, sparkle inspects discovery state and r
 | Discovery state | Action |
 |---|---|
 | Not in a feature branch, no in-flight | Show team status (Section 8) |
-| In a `feature/<slug>` branch, task at `PLAN` | Run `/sparkle-build` |
-| In a `feature/<slug>` branch, task at `BUILD_COMPLETE` | Run `/sparkle-reflect` |
-| In a `feature/<slug>` branch, task at `REFLECTION_COMPLETE` | Run `/sparkle-archive` |
+| In a `feature/<slug>` branch, task at `PLAN` | Run `/sparkle:build` |
+| In a `feature/<slug>` branch, task at `BUILD_COMPLETE` | Run `/sparkle:reflect` |
+| In a `feature/<slug>` branch, task at `REFLECTION_COMPLETE` | Run `/sparkle:archive` |
 | In `chore/sparkle-admin` | Show "currently editing roadmap; commit and push when ready" |
 
-Original commands (`/sparkle-task`, `/sparkle-plan`, `/sparkle-build`, etc.) remain as explicit aliases for muscle memory and scripting.
+Original commands (`/sparkle:task`, `/sparkle:plan`, `/sparkle:build`, etc.) remain as explicit aliases for muscle memory and scripting.
 
 Every command's output ends with a `Next likely:` breadcrumb.
 
@@ -251,7 +262,7 @@ Pending review:
   [sparkle:feature] feature/payment-integration #234   awaiting review
   [sparkle:chore-admin] chore/sparkle-admin #240        12 changes since last review
 
-Next likely: /sparkle continue (resume your fix-auth-null-pointer)
+Next likely: /sparkle:continue (resume your fix-auth-null-pointer)
 ```
 
 Owner attribution comes from the most recent committer on each branch.
@@ -269,7 +280,7 @@ Every sparkle-opened PR gets:
 
 Mutating changes (feature moves, learning consolidation deletes) are tagged in the PR body with a `REVIEW: mutating change` callout. Additive changes (new feature, new task) don't get the callout.
 
-`/sparkle-init` offers to write a starter `CODEOWNERS` routing memory PRs to a configurable group.
+`/sparkle:init` offers to write a starter `CODEOWNERS` routing memory PRs to a configurable group.
 
 ---
 
@@ -277,13 +288,13 @@ Mutating changes (feature moves, learning consolidation deletes) are tagged in t
 
 - `sparkle-config.md` declares `worktree_root` (default `~/sparkle-wt/<repo-slug>/`).
 - All worktrees live there: `~/sparkle-wt/myrepo/feature-fix-auth/`, etc.
-- `/sparkle cd <slug>` prints the path the user should `cd` to. (Slash commands can't change the user's shell.) Documented `bcd <slug>` shell helper does the cd directly.
+- `/sparkle:cd <slug>` prints the path the user should `cd` to. (Slash commands can't change the user's shell.) Documented `bcd <slug>` shell helper does the cd directly.
 - **Auto-cleanup post-merge**: when a feature's PR merges, sparkle removes the worktree at next discovery and prunes.
-- `/sparkle cleanup` removes orphans (worktree without branch, branch without worktree).
+- `/sparkle:cleanup` removes orphans (worktree without branch, branch without worktree).
 
 ---
 
-## 11. `/sparkle-doctor`
+## 11. `/sparkle:doctor`
 
 A single command, runs:
 
@@ -305,14 +316,14 @@ Doubles as the **pre-flight check for migration** (Section 12).
 
 ## 12. Migration plan
 
-This is the first **structural** migration sparkle has shipped. Prior migrations (1.0.4 → 1.2.0 → 1.4.0 → 1.5.0 → 1.6.0 → 1.7.2 → 1.8.0) were all *additive* — a new section, a casing fix, an appended row. The existing migration framework in `commands/sparkle-upgrade.md` carries over with three small additions to handle structural changes.
+This is the first **structural** migration sparkle has shipped. Prior migrations (1.0.4 → 1.2.0 → 1.4.0 → 1.5.0 → 1.6.0 → 1.7.2 → 1.8.0) were all *additive* — a new section, a casing fix, an appended row. The existing migration framework in `commands/sparkle:upgrade.md` carries over with three small additions to handle structural changes.
 
 ### 12.1 Migration framework additions
 
 The existing framework needs three additions to handle this and any future structural migration:
 
 **Addition 1: Pre-flight git state check.**
-Before the first migration step, run a check (equivalent to `/sparkle-doctor`):
+Before the first migration step, run a check (equivalent to `/sparkle:doctor`):
 - List in-flight feature branches; count > 0 → prompt drain/include/abort
 - Detect uncommitted memory edits anywhere → halt
 
@@ -332,20 +343,20 @@ These three additions become permanent capabilities of the framework.
 How invasive migration is depends on what's in flight when it runs.
 
 **Scenario 1: No in-flight features.**
-Trivial. Run `/sparkle-upgrade` → it chains 1.x → 2.0.0 automatically. Single afternoon for an entire team.
+Trivial. Run `/sparkle:upgrade` → it chains 1.x → 2.0.0 automatically. Single afternoon for an entire team.
 
 **Scenario 2: In-flight features, team can drain.**
-Recommended path. Announce migration date a week out. Drive in-flight features to archive under v1.x. On migration day: drain complete → run `/sparkle-upgrade` → done. Slight feature-velocity hit for one week; clean cutover.
+Recommended path. Announce migration date a week out. Drive in-flight features to archive under v1.x. On migration day: drain complete → run `/sparkle:upgrade` → done. Slight feature-velocity hit for one week; clean cutover.
 
 **Scenario 3: In-flight features that can't drain (long-running work).**
 Two paths:
 
-- **3a. Pause + post-migration replan (recommended).** Long-running features pause at a clean phase boundary. Migration runs. Post-migration, paused features resume by re-running `/sparkle plan` — generating a new slug-based task file. Implementation commits preserved (same feature branch, same code). `legacy_id` frontmatter ensures cross-references still resolve.
+- **3a. Pause + post-migration replan (recommended).** Long-running features pause at a clean phase boundary. Migration runs. Post-migration, paused features resume by re-running `/sparkle:plan` — generating a new slug-based task file. Implementation commits preserved (same feature branch, same code). `legacy_id` frontmatter ensures cross-references still resolve.
 - **3b. Migrate in-flight features individually (`--include-in-flight`).** Migration rewrites task files in place on each feature branch. One commit per branch, pushed, reviewers notified. Riskier but no work pause.
 
 Document (3a) as standard; (3b) is an escape hatch.
 
-### 12.3 Migration block (slots into commands/sparkle-upgrade.md)
+### 12.3 Migration block (slots into commands/sparkle:upgrade.md)
 
 Add as `Migration: 1.8.0 → 2.0.0`:
 
@@ -359,7 +370,7 @@ the full design.
 
 **Pre-flight (new for structural migrations):**
 
-0. Run /sparkle-doctor or equivalent to detect in-flight features.
+0. Run /sparkle:doctor or equivalent to detect in-flight features.
    - 0 in-flight: proceed
    - >0 in-flight: prompt for drain / include / abort
    - Uncommitted memory edits anywhere: halt
@@ -446,9 +457,9 @@ Migration 1.8.0 → 2.0.0: COMPLETE
 
 5. **Rollback window.** Pre-migration, sparkle creates `pre-sparkle-v2-migration` tag on `metadata_branch`. If migration is wrong, user can `git revert` the merge or hard-reset to the tag — but only viable for ~7 days, before new commits build on top. After that, rollback is effectively impossible.
 
-6. **Idempotency.** If migration is interrupted (network failure mid-push, reviewer rejects, partial run), `/sparkle migrate-v2` must be re-runnable. It checks current state file-by-file: already-migrated entries are skipped.
+6. **Idempotency.** If migration is interrupted (network failure mid-push, reviewer rejects, partial run), `/sparkle:migrate-v2` must be re-runnable. It checks current state file-by-file: already-migrated entries are skipped.
 
-7. **Auto-detection in `/sparkle-upgrade`.** When a user runs `/sparkle-upgrade` from a v1.x project, it detects old structure (`.sparkle/tasks.md` exists). Refuses normal upgrade chain past 1.8.0 without explicit confirmation: "v2.0.0 requires structural migration. Continue?"
+7. **Auto-detection in `/sparkle:upgrade`.** When a user runs `/sparkle:upgrade` from a v1.x project, it detects old structure (`.sparkle/tasks.md` exists). Refuses normal upgrade chain past 1.8.0 without explicit confirmation: "v2.0.0 requires structural migration. Continue?"
 
 ---
 
@@ -456,7 +467,7 @@ Migration 1.8.0 → 2.0.0: COMPLETE
 
 Failure scenario: Phase 0a shipped via `feature/fix-roles → dev → main`. Worktree was stale, dev checkout had uncommitted task-file edits. Sparkle inferred wrong next phase from a stale local copy.
 
-User runs `/sparkle build fix-roles` post-merge:
+User runs `/sparkle:build fix-roles` post-merge:
 
 1. **Invariant 7** fires: "Uncommitted memory changes in dev checkout: tasks/fix-roles.md. Resolve before proceeding." User stashes or commits via sparkle.
 2. **Invariant 8 + sync-before-resume** fire: "feature/fix-roles is 4 commits behind origin/dev. Auto-rebasing… done."
@@ -482,7 +493,7 @@ The class of bug becomes structurally impossible.
 ## 15. Open / decide-later
 
 - **Worktree implementation for chore branches**: spinning a worktree for one-file admin edits is heavyweight. Recommend chore commands skip worktrees and use `git checkout -B` in a temp clone or stash-around-checkout. Worktrees stay reserved for `feature/*`.
-- **CI integration**: a workflow that runs `/sparkle doctor` on PRs touching sparkle-config.md. Useful but not required for v0.4.
+- **CI integration**: a workflow that runs `/sparkle:doctor` on PRs touching sparkle-config.md. Useful but not required for v0.4.
 - **gh CLI fallback**: when missing/unauthed, push branch + print URL for manual PR. No silent fallback (locked).
 - **Cross-task narrative reporting**: if anyone ever wants a "what did the team accomplish this week" digest, write it as a one-shot script over `git log` rather than reintroducing a narrative log file.
 
@@ -496,7 +507,7 @@ Implementation breaks into four phases. Each is independently shippable.
 
 Goal: ship the supporting infrastructure that v2.0 depends on, without breaking anything.
 
-- `/sparkle-doctor` command (Section 11)
+- `/sparkle:doctor` command (Section 11)
 - Discovery sequence as a helper utility (not yet mandatory) (Section 5.1)
 - Persistent context line on existing commands (Section 7.2)
 - Migration framework additions: `--dry-run`, pre-flight git check, branch-aware finalize (Section 12.1)
@@ -509,7 +520,7 @@ Goal: ship the supporting infrastructure that v2.0 depends on, without breaking 
 
 Goal: build the migration so users can preview and prepare without committing to v2.0.
 
-- Migration block `1.8.0 → 2.0.0` added to `commands/sparkle-upgrade.md` (Section 12.3)
+- Migration block `1.8.0 → 2.0.0` added to `commands/sparkle:upgrade.md` (Section 12.3)
 - Slug generation + collision handling (Section 3, used by migration)
 - `legacy_id` frontmatter writing
 - `pre-sparkle-v2-migration` tag creation
@@ -532,7 +543,7 @@ Goal: switch all commands to operate on v0.4 file structure with v0.4 invariants
 - Sync-before-resume on `build`, `creative`, `reflect`, `archive` (Section 5.4)
 - Single rolling `chore/sparkle-admin` PR for admin operations (Section 4.3)
 - Per-archive learning consolidation rides on the active feature branch
-- `/sparkle-init` updated to ask for `metadata_branch`, set defaults, write CODEOWNERS
+- `/sparkle:init` updated to ask for `metadata_branch`, set defaults, write CODEOWNERS
 
 **Success criteria:** all commands work on a freshly-migrated v2.0 project; parallel features run without merge conflicts on memory files; protected-branch invariants hold under adversarial testing (concurrent admin operations, stale worktrees, mid-flight crashes).
 
@@ -547,7 +558,7 @@ Goal: reduce cognitive load and speed up team adoption.
 - PR conventions: title prefixes, auto-generated bodies, labels (Section 9)
 - CODEOWNERS routing for memory PRs
 - Team-aware status display (Section 8)
-- `/sparkle cd <slug>` and `/sparkle cleanup` helpers
+- `/sparkle:cd <slug>` and `/sparkle:cleanup` helpers
 
 **Success criteria:** a new team member can complete a full task lifecycle (plan → build → reflect → archive) using only `/sparkle` with no other commands; review queue for chore PRs is reduced ≥75% versus pre-redesign baseline.
 
@@ -557,7 +568,7 @@ Goal: reduce cognitive load and speed up team adoption.
 
 Phases 1 and 2 ship as 1.x point releases — purely additive, prepare the ground without forcing anything on users.
 
-Phase 3 is the v2.0 release — the breaking change. Users who haven't run migration get a clear error pointing to `/sparkle-upgrade`.
+Phase 3 is the v2.0 release — the breaking change. Users who haven't run migration get a clear error pointing to `/sparkle:upgrade`.
 
 Phase 4 lands in v2.0 if schedule permits; otherwise deferred to v2.1 without blocking the breaking-change release.
 
@@ -581,12 +592,12 @@ For traceability when implementation questions arise:
 | Question | Decision | Rationale |
 |---|---|---|
 | Numeric IDs vs slug-only | Slug-only | Eliminates ID-collision races entirely |
-| Auto-create branches vs stage for user | Auto-create | Matches existing `/sparkle-archive` pattern |
+| Auto-create branches vs stage for user | Auto-create | Matches existing `/sparkle:archive` pattern |
 | Auto-merge for trivial PRs | No | If branch is protected, all merges go through human review |
 | Per-archive vs batched learning consolidation | Per-archive | Simpler; rides on the feature branch's PR |
 | Multi-write operations (e.g., link feat to task) | Commit to active feature branch | One PR with all related changes |
 | Rolling chore branch: rebase vs append | Append-only | Avoids force-push hazards on shared branch |
-| `/sparkle-doctor` auto-run vs on-demand | On-demand only | Respects user attention; opt-in via sparkle-config if desired |
+| `/sparkle:doctor` auto-run vs on-demand | On-demand only | Respects user attention; opt-in via sparkle-config if desired |
 | Fetch policy | Always-fetch on mutating commands; background on read-only | Safety on writes, snappiness on reads |
 | Discovery cadence | Once per slash-command invocation | Per-turn would be absurd; per-command is sufficient |
 | Default `metadata_branch` | `main` | Multi-stage opt-in via init prompt |

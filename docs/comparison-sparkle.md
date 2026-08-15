@@ -96,23 +96,23 @@
 Sparkle implements a **linear, gated workflow** where each command represents a phase in a task's lifecycle:
 
 ```
-/sparkle-init → /sparkle-roadmap → /sparkle-plan → /sparkle-creative → /sparkle-build → /sparkle-reflect → /sparkle-archive
+/sparkle:init → /sparkle:roadmap → /sparkle:plan → /sparkle:creative → /sparkle:build → /sparkle:reflect → /sparkle:archive
 ```
 
 **Key characteristics:**
-- **Phase gates**: Hard blocks prevent skipping prerequisites (e.g., can't `/sparkle-build` without a completed plan)
+- **Phase gates**: Hard blocks prevent skipping prerequisites (e.g., can't `/sparkle:build` without a completed plan)
 - **Complexity-driven routing**: Level 1 tasks skip planning/creative phases; Level 4 tasks must complete all phases including mandatory archiving
-- **One phase at a time**: `/sparkle-build` completes one implementation phase, then STOPS for human review before the next phase
+- **One phase at a time**: `/sparkle:build` completes one implementation phase, then STOPS for human review before the next phase
 - **Human checkpoints**: Explicit gates between phases ensure humans stay in the loop
 
 **Workflow by complexity:**
 
 | Level | Path |
 |-------|------|
-| L1 | `/sparkle-task` → `/sparkle-build` → (optional reflect/archive) |
-| L2 | `/sparkle-plan` → `/sparkle-build` → (optional reflect/archive) |
-| L3 | `/sparkle-plan` → `/sparkle-creative` → `/sparkle-build` (per phase) → `/sparkle-reflect` → `/sparkle-archive` (recommended) |
-| L4 | `/sparkle-plan` → `/sparkle-creative` → `/sparkle-build` (per phase) → `/sparkle-reflect` → `/sparkle-archive` (mandatory) |
+| L1 | `/sparkle:task` → `/sparkle:build` → (optional reflect/archive) |
+| L2 | `/sparkle:plan` → `/sparkle:build` → (optional reflect/archive) |
+| L3 | `/sparkle:plan` → `/sparkle:creative` → `/sparkle:build` (per phase) → `/sparkle:reflect` → `/sparkle:archive` (recommended) |
+| L4 | `/sparkle:plan` → `/sparkle:creative` → `/sparkle:build` (per phase) → `/sparkle:reflect` → `/sparkle:archive` (mandatory) |
 
 #### ECC: 57 Commands, Modular Toolkit
 
@@ -194,7 +194,7 @@ Sparkle uses a **two-tier orchestration model**:
 | Algorithm Design | Opus | Algorithmic approach with complexity analysis |
 | Reflection | Sonnet | Dual-dimensional analysis (task quality + ecosystem effectiveness) |
 
-**Orchestration pattern**: Pipeline with conditional branching. Each `/sparkle-build` invocation follows a fixed 11-step sequence (Git Setup → Read Context → Test Writer → Coding Agent → Test Batching → Test Execution → Integration Verification → Code Review → Documentation → Memory Update → Git Completion).
+**Orchestration pattern**: Pipeline with conditional branching. Each `/sparkle:build` invocation follows a fixed 11-step sequence (Git Setup → Read Context → Test Writer → Coding Agent → Test Batching → Test Execution → Integration Verification → Code Review → Documentation → Memory Update → Git Completion).
 
 **Model escalation**: Sparkle implements a **progressive escalation** strategy:
 - Start with cheapest model (Haiku for routing)
@@ -317,30 +317,36 @@ Sparkle creates a **project-scoped, file-based knowledge base** that persists ac
 
 ```
 .sparkle/
-├── tasks.md              # Registry table (all tasks, statuses)
-├── tasks/TASK-XXX.md     # Per-task single source of truth (plan + execution state)
-├── progress.md           # Append-only implementation history
-├── sparkle-config.md      # Plugin version, project configuration
-├── projectbrief.md       # Project overview
-├── product.md       # Personas, markets, NFRs, accessibility
-├── standards.md      # Principles, code organization, testing, test execution
-├── architecture.md   # Component structure, architecture, patterns
-├── technology.md     # Tech stack, external services, dev commands
-├── roadmap.md            # Version-based feature roadmap (FEAT-XXX)
+├── tasks/<slug>.md       # Per-task single source of truth (plan + execution state)
+├── sparkle-config.md     # Plugin version, git keys, team roster
+├── product.md            # Project foundation, personas, markets, NFRs
+├── standards.md          # Principles, code organization, testing, test execution
+├── architecture.md       # Component structure, architecture, patterns
+├── technology.md         # Tech stack, external services, dev commands
+├── roadmap/<feat-slug>.md            # One file per feature
+├── roadmap/versions/<version-slug>.md # One file per version
 ├── creative/             # Design decision documents
 ├── reflection/           # Task quality assessments
 ├── archive/              # Completed task documentation
-└── agent-rules/          # Custom per-project agent rules
+├── agent-rules/          # Custom per-project agent rules (+ _learned/)
+└── agent-rules-index.md  # Generated index of the above
 ```
+
+There are **no mutable registry files** — git carries that state. The task registry is
+`git ls-tree <metadata_branch> .sparkle/tasks/`, the progress timeline is `git log` on the
+metadata branch, and the learning timeline is `git log -- .sparkle/agent-rules/_learned/`.
+Shared mutable files (`tasks.md`, `progress.md`, `roadmap.md`) were removed in v2 precisely
+because every parallel feature wrote to them, producing chronic merge conflicts — see
+`parallelization-redesign-v0.4.md`.
 
 **Memory characteristics:**
 - **Queryable**: Plain markdown, searchable by file/grep
-- **Auditable**: Complete history in progress.md (append-only)
+- **Auditable**: Complete history in git, not in an append-only file that must be maintained
 - **Structured**: Each document type has a defined schema (templates/)
-- **Versioned**: sparkle-config.md tracks plugin version; `/sparkle-upgrade` handles migrations
+- **Versioned**: sparkle-config.md tracks plugin version
 - **Human-readable**: All memory is plain markdown, inspectable and editable
 
-**Single source of truth**: Each task has ONE canonical file (`tasks/TASK-XXX.md`) containing plan, implementation roadmap, execution state, and all tracking. Other files reference or summarize it.
+**Single source of truth**: Each task has ONE canonical file (`tasks/<slug>.md`) containing plan, implementation roadmap, execution state, and all tracking. Other files reference or summarize it. The slug **is** the task ID — there are no numeric task IDs.
 
 #### ECC: Session Persistence + Dynamic Injection
 
@@ -361,7 +367,7 @@ ECC uses a **lighter, hook-driven memory approach**:
 - Pattern types: error resolution, user corrections, workarounds, debugging techniques, project-specific
 - Patterns become reusable skills for future sessions
 
-**No structured project knowledge base**: ECC does not create a persistent, structured project model (no equivalent of projectbrief.md, product.md, standards.md, etc.)
+**No structured project knowledge base**: ECC does not create a persistent, structured project model (no equivalent of product.md, standards.md, architecture.md, etc.)
 
 #### SK: Spec Files as Memory
 
@@ -379,12 +385,12 @@ SK uses **spec artifacts as persistent memory**:
 | Persistence scope | Project-level (survives across all sessions) | Session-level + learned patterns | Per-feature (spec files) |
 | Structure | Highly structured (8+ document types with schemas) | Unstructured (session summaries) | Semi-structured (spec + plan + tasks) |
 | Project modeling | Deep (personas, NFRs, architecture patterns, tech stack) | None (relies on codebase inspection each time) | Constitution + per-feature specs |
-| Auditability | Full (append-only progress.md, task archives) | Partial (session summaries) | Partial (spec files versioned in git) |
+| Auditability | Full (git history on the metadata branch, task archives) | Partial (session summaries) | Partial (spec files versioned in git) |
 | Cross-session continuity | Full (task state preserved, resumable) | Partial (summaries + learned patterns) | Per-feature (spec files persist) |
 | Self-improvement | Per-task reflection (Reflection Agent) | Auto-pattern extraction (continuous learning v2) | None |
 | Semantic search | None (file/grep only) | None (file-based patterns) | None |
 
-**Industry context**: The academic taxonomy of agent memory (arxiv:2512.13564) identifies three key functions: **factual** (what the agent knows about the world), **experiential** (what the agent has learned from actions), and **working** (active task state). Sparkle covers all three: factual (projectbrief, technology, standards), experiential (reflection, archive), working (tasks/TASK-XXX.md execution state). ECC covers experiential (learned patterns) and partial working (session summaries) but lacks structured factual memory.
+**Industry context**: The academic taxonomy of agent memory (arxiv:2512.13564) identifies three key functions: **factual** (what the agent knows about the world), **experiential** (what the agent has learned from actions), and **working** (active task state). Sparkle covers all three: factual (product, technology, standards), experiential (reflection, archive), working (tasks/<slug>.md execution state). ECC covers experiential (learned patterns) and partial working (session summaries) but lacks structured factual memory.
 
 **MemGPT** (arxiv:2310.08560) introduced virtual memory management for LLMs — treating context as RAM and external storage as disk, with agents autonomously paging data in/out. Neither Sparkle nor ECC implements this, but Sparkle's progressive context loading is a manual approximation. Both projects could benefit from semantic search/retrieval (vector embeddings) over their memory stores.
 
@@ -530,7 +536,7 @@ Sparkle's explicit routing is more **predictable and auditable** — you always 
 
 Sparkle's crash recovery is a **first-class architectural feature**:
 
-**Execution State** (in `tasks/TASK-XXX.md`):
+**Execution State** (in `tasks/<slug>.md`):
 ```markdown
 ## Execution State
 **Build Status**: RUNNING
@@ -551,7 +557,7 @@ Sparkle's crash recovery is a **first-class architectural feature**:
 - Step 5 Test Batching: COMPLETE (10:30:00Z) - 3 batches
 ```
 
-**Resumption logic** (in `/sparkle-build`, `/sparkle-reflect`, `/sparkle-creative`):
+**Resumption logic** (in `/sparkle:build`, `/sparkle:reflect`, `/sparkle:creative`):
 1. Check Build Status = RUNNING
 2. Check Can Resume = YES
 3. Identify last completed step
@@ -695,7 +701,7 @@ SK wins on portability but at the cost of depth — it cannot leverage agent-spe
 - **Templates** (6 files) — Starter templates for memory documents
 - **Context files** — Serve as both documentation and runtime instructions
 
-**Onboarding path**: Install → `/sparkle-init` → follow complexity-based workflow
+**Onboarding path**: Install → `/sparkle:init` → follow complexity-based workflow
 
 #### ECC: Comprehensive, Multi-Language
 
@@ -777,15 +783,15 @@ ECC is the most extensible. SK's extension system is more formal (RFC-based) but
 
 #### Sparkle: Per-Task Reflection
 
-Sparkle's learning mechanism is the **Reflection Agent** (`/sparkle-reflect`):
+Sparkle's learning mechanism is the **Reflection Agent** (`/sparkle:reflect`):
 
 **Dual-dimensional analysis:**
 1. **Task Implementation Quality**: Requirements achievement, code quality, testing thoroughness, technical decisions, performance
 2. **Claude Code Ecosystem Effectiveness**: Command workflow gaps, context file usefulness, sub-agent performance, tool effectiveness, memory organization, progressive context loading efficiency
 
-**Metrics extraction**: Analyzes agent logs by task (`.agent-logs/claude/by-task/[task_id]/`), counts tool usage, sub-agent invocations, error recovery events, build sessions, test iterations.
+**Metrics extraction**: Analyzes agent logs by task (`.agent-logs/claude/by-task/<slug>/`), counts tool usage, sub-agent invocations, error recovery events, build sessions, test iterations.
 
-**Output**: `.sparkle/reflection/reflection-TASK-XXX.md` — a comprehensive assessment stored in Memory.
+**Output**: `.sparkle/reflection/<slug>-reflection.md` — a comprehensive assessment stored in Memory.
 
 **Limitation**: Reflections are stored but not automatically fed back into future behavior. A human must read reflections and update standards.md or agent rules to close the feedback loop.
 
@@ -811,7 +817,7 @@ SK has no learning or reflection mechanism. Each feature spec is independent —
 
 | Aspect | Sparkle | ECC | SK |
 |--------|-----|-----|----|
-| Trigger | Manual (`/sparkle-reflect`) | Automatic (every session end) | None |
+| Trigger | Manual (`/sparkle:reflect`) | Automatic (every session end) | None |
 | Analysis depth | Deep (dual-dimensional, metrics extraction) | Shallow (pattern matching) | None |
 | Feedback loop | Open (human must act on reflections) | Closed (patterns auto-applied) | None |
 | Scope | Per-task | Per-session | None |
@@ -830,7 +836,7 @@ Sparkle provides deeper analysis; ECC provides automated feedback loops. SK has 
 | **TDFlow** (4-agent TDD, 94.3% SWE-Bench Verified) | Strong — same agent decomposition (Test Writer, Coder, Runner, Fixer) | Moderate — TDD enforced but not as structurally decomposed | Weak — TDD optional |
 | **Observation Masking** (JetBrains, 50%+ cost reduction) | Strong — step-by-step context loading displaces old observations | Weak — relies on periodic compaction | Weak — full spec loaded |
 | **MemGPT** (virtual memory management) | Partial — file-based memory is a manual approximation | Weak — session summaries only | Weak — spec files only |
-| **Agent Memory Taxonomy** (factual/experiential/working) | Full coverage (projectbrief=factual, reflection=experiential, task state=working) | Partial (learned patterns=experiential, session state=working) | Partial (constitution=factual, specs=working) |
+| **Agent Memory Taxonomy** (factual/experiential/working) | Full coverage (product/standards/architecture=factual, reflection=experiential, task state=working) | Partial (learned patterns=experiential, session state=working) | Partial (constitution=factual, specs=working) |
 | **AgentCoder** (role specialization) | Strong — 15 specialized agents with clear roles | Moderate — 25 agents but less tightly orchestrated | None — single-agent |
 | **SWE-bench patterns** (test-driven, iterative) | Strong — mandatory TDD, iterative test fixing with escalation | Moderate — TDD encouraged, build error resolvers available | Weak — spec-driven, not test-driven |
 

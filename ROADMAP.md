@@ -65,7 +65,6 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | # | Phase | Why here |
 |---:|---|---|
 | **2** | Deterministic guardrails | Contains a live shell-injection path in PR creation. Tier 0, no dependencies, and the fixture suite it needs already exists. |
-| **4** | Broken paths and stale references | Small, and it misdirects agents today. Correctness only; prose polish waits for Phase 26. |
 | **5** | The futures ledger | The only item whose cost of delay is strictly monotonic — worthless the day you build it, load-bearing in three months. Waits for nothing. |
 | **6** | Workflow graph I — schema, validator, derived `/sparkle:go` | Adoption is the blocker and this is the phase that attacks it. Deletes `go.md`'s hand-maintained routing table. Carries the human-verdict capture that Phase 15 needs recorded before its first run. |
 | **7** | Workflow graph II — the `entry` lane | The 1,552-line deletion, and where resumption stops being a step in 15 files. Gated on 6 proving the schema. |
@@ -288,30 +287,45 @@ a registration pass would have been a silent cost change. Flagged in that file f
 
 ## Phase 4 — Broken paths and stale references
 
-Correctness only — the places where prose points at something that is not there, or asserts a
-value the harness already owns. Prose *quality* (sentence length, terminology, capitalization)
-is Phase 25, deliberately after the graph phases restructure the files.
+**Shipped 2026-08-15 — see `CHANGELOG.md`.** All six items. `scripts/reference-guard.sh` is
+the repeatable half: it resolves every `${CLAUDE_PLUGIN_ROOT}/...` and backticked
+`scripts|hooks|templates|skills|agents|commands|benchmark/...` path in the live surface, and it
+reads `skills/` — the omission this phase named as the reason Phase 14's missing harness went
+unnoticed.
 
-- [ ] **Two broken `${CLAUDE_PLUGIN_ROOT}/context/agents/` paths** — agents live at `agents/`, not under `context/`. `context/ecosystem-evaluation-guide.md:90` and `templates/CLAUDE-template.md:78` (the latter ships into every consumer project). These are the only broken plugin-root paths; a scripted check of all 330 references confirmed every other one resolves.
+Three things worth carrying forward:
 
-Phase 0 cleared `task_id`, `TASK-XXX`/`FEAT-XXX`, and `activeContext` from `commands/`, `agents/`, `context/`, and `templates/`. One item survives, because it is a live naming question rather than back-compat:
+**The `agent-rules-index` item was filed on a false premise, and the real defect was elsewhere.**
+It read as a naming contradiction — 26 references to `agent-rules-index.md` against a documented
+structure of `agent-rules/_learned/`. They are not in conflict: the index is a generated root
+file written by `/sparkle:rules-index` and read by every sub-agent through
+`context/agent-rules-loading.md`, and `_learned/` is a subdirectory of the rules directory it
+indexes. Both are real. What was actually wrong is that `context/memory-manifest.md` — the
+canonical structure `/sparkle:doctor` classifies drift against — listed neither
+`agent-rules-index.md` nor `agent-rules/` itself, so doctor would class a legitimate generated
+artifact as **STRAY**. The manifest and `templates/CLAUDE-template.md` were fixed; the 26
+references were correct as written.
 
-- [ ] `agent-rules-index` — 26 occurrences pointing at `memory-bank/agent-rules-index.md`, while the documented structure is `memory-bank/agent-rules/_learned/`. Confirm which is real and make the prose match. (`/sparkle:rules-index` is a shipped command, so this is not simply stale — decide what the file is before editing the prose.)
+**The `docs/` audit split three ways rather than one.** `sparkle-uat-spec.md` is a live spec for
+a shipped command and was simply wrong (30 `TASK-XXX`, and every command written in the
+`/sparkle-x` form); it was rewritten to slugs and the `/sparkle:` form — 132 command-form
+corrections in that file alone. `comparison-sparkle.md` described Sparkle's memory to a reader
+using the v1 layout — `tasks.md`, `progress.md`, `projectbrief.md` — and was rewritten to v2.
+`parallelization-redesign-v0.4.md` names those same v1 files *because it is the record of
+removing them*, so its prose was left intact and given a reading note; the one part of it that
+genuinely died is the `legacy_id` back-compat path, which Phase 0 deleted, and the note says so.
+`performance-optimization-2.0.md`'s `FEAT-013` is the identifier of a real benchmark run, not
+stale vocabulary — left alone. The `/sparkle-<cmd>` → `/sparkle:<cmd>` correction ran across all
+of `docs/` (210 occurrences), since a doc teaching the wrong invocation syntax misdirects
+whether or not the command is hypothetical.
 
-The v1 vocabulary that used to live in `docs/` left the repo on 2026-08-06 with the archive of the superseded design records — see `CHANGELOG.md`. The five docs that remain are live: two of them (`performance-optimization-2.0.md`, `parallelization-redesign-v0.4.md`) are cited 20 times across `commands/`, `agents/`, and `context/` as the design rationale of record, so they are load-bearing prose, not history.
-
-- [ ] **Audit the five surviving `docs/` files for v1 vocabulary.** They were exempt while the whole directory was a historical record; now that the record has moved out, that exemption no longer covers them, and two of them are cited from the live surface.
-
-- [ ] **The structure block in `CLAUDE.md` is missing a large share of `context/` and three entire subdirectories** — `context/build-steps/`, `context/init/`, `context/archive/`, plus `acceptance-criteria-requirements.md`, `affected-test-selection.md`, `agent-rules-loading.md`, `batched-context-loading.md`, `brainstorming.md`, `c4-external-integrations.md`, `c4-iac-adapters.md`, `c4-term-extraction.md`, `cacheable-prompt-layout.md`, `canonical-taxonomy.md`, `critique-paste-guard.md`, `output-token-discipline.md`, `phase-gates.md`, `process-management.md`, `subagent-dispatch.md`, `taxonomy-linter.md`. This file loads into context every session and is the map agents navigate by; when it omits a third of the territory, an agent asked to add context has no reason to know `context/build-steps/step7-integration-verification.md` exists and writes a duplicate instead. Verified clean on the other two axes 2026-08-06: every agent is listed, and **no context file is orphaned** — every one is referenced by something.
-
-- [ ] **Stop hardcoding what the harness already knows, beyond the one instance already fixed.** `commands/reflect.md:422`'s hardcoded `Co-Authored-By: Claude Sonnet 4` is fixed (see `CHANGELOG.md`) — the one clear counter-example to the identity-injection pattern the team roster already gets right (`git config user.email`, self-registered per `context/branch-routing.md:91-104`, never asked of the model). The item here is the broader one: audit for other places a template guesses at runtime identity instead of sourcing it, e.g. the same hardcoded trailer still present in `context/build-steps/step11-git-completion.md:30` and `context/git-operations.md:271` (different stale versions of the same claim).
-
-### Make the sweep repeatable
-
-- [ ] **Add referenced-but-absent path detection to the consistency check** so a missing
-      component fails loudly instead of being discovered by a reader a year later. The existing
-      check only validates `${CLAUDE_PLUGIN_ROOT}` references and does not look inside `skills/` —
-      which is how Phase 14's missing harness went unnoticed.
+**A declared-missing list is not a skip list, and the difference is checked.** `benchmark/` is
+referenced from the shipped `skills/benchmark-compare/SKILL.md` and has never existed
+(Phase 14). Rather than leave the guard red or silently ignore the path, the script carries a
+`DECLARED_MISSING` block: each entry names a path prefix and the roadmap item that owns it, the
+guard reports the references on every run, and — the part that matters — **the guard FAILS if a
+declared-missing path turns up on disk**, so the list cannot quietly outlive the gap it
+describes. It is in-repo and reviewed with the diff, never a caller-supplied flag.
 
 ---
 
