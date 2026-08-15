@@ -11,6 +11,14 @@
 #     --expect <file>   newline list of files the phase's sub-agents reported writing (C3)
 #
 # There is deliberately NO override/skip flag: a gate the caller can self-waive is not a gate.
+# That property is only real if every unusable argument is REJECTED rather than absorbed, so
+# each of these exits 2 rather than running a weakened check (ROADMAP.md Phase 2):
+#   * a flag in --expect's value position (`--expect --test-optional` once set EXPECT to the
+#     flag, found no such file, skipped C3, and printed PASS — the self-waive the design forbids)
+#   * --expect with no value at all
+#   * an --expect manifest that does not exist
+#   * a third positional argument (it used to silently replace the ref, so the guard checked a
+#     commit the caller never named)
 #
 # Checks:
 #   C1 clean-tree       no uncommitted changes to TRACKED files remain (else a tracked file was
@@ -38,18 +46,44 @@
 
 set -o pipefail
 
-WT=""; REF="HEAD"; EXPECT=""
+WT=""; REF="HEAD"; EXPECT=""; wt_set=0; ref_set=0
 while [ $# -gt 0 ]; do
   case "$1" in
-    --expect) EXPECT="${2:-}"; shift ;;
+    --expect)
+      # Never absorb the next argument blindly: a flag here is a caller trying to disable C3.
+      case "${2:-}" in
+        "") echo "commit-guard: --expect requires a file path" >&2; exit 2 ;;
+        -*) echo "commit-guard: --expect requires a file path, got flag $2" >&2; exit 2 ;;
+      esac
+      EXPECT="$2"; shift ;;
     -*) echo "commit-guard: unknown flag $1" >&2; exit 2 ;;
-    *) if [ -z "$WT" ]; then WT="$1"; else REF="$1"; fi ;;
+    *)
+      if [ "$wt_set" -eq 0 ]; then WT="$1"; wt_set=1
+      elif [ "$ref_set" -eq 0 ]; then REF="$1"; ref_set=1
+      else echo "commit-guard: unexpected extra argument: $1 (usage: <worktree> [ref] [--expect <file>])" >&2; exit 2
+      fi ;;
   esac
   shift
 done
 [ -z "$WT" ] && { echo "commit-guard: usage: commit-guard.sh <worktree> [ref] [--expect <file>]" >&2; exit 2; }
 
-changed=$(git -C "$WT" diff-tree --no-commit-id --name-only -r "$REF" 2>/dev/null) || { echo "commit-guard: cannot read commit $REF in $WT" >&2; exit 2; }
+# Parent count first: it validates the ref (a bad one exits 2 here) AND decides how to read the
+# commit. `git diff-tree <merge>` prints NOTHING for a merge commit, so every check downstream
+# would see an empty file list — C3 would fail every --expect entry, or check nothing at all.
+# Sparkle lands work through PR merges, so that is normal operation, not an edge case. For a
+# merge, diff against the FIRST parent: the files the merge actually brought in. (`-m` is not
+# the fix — it prints the union of the diffs against every parent, i.e. the other side's files
+# too. The explicit two-tree diff is the one that answers "what did this commit land?".)
+parents=$(git -C "$WT" rev-list --parents -n 1 "$REF" 2>/dev/null) || { echo "commit-guard: cannot read commit $REF in $WT" >&2; exit 2; }
+[ -z "$parents" ] && { echo "commit-guard: cannot read commit $REF in $WT" >&2; exit 2; }
+# One word is the commit itself; the rest are parents.
+nparents=$(( $(printf '%s' "$parents" | wc -w) - 1 ))
+
+if [ "$nparents" -gt 1 ]; then
+  changed=$(git -C "$WT" diff-tree --no-commit-id --name-only -r "$REF^1" "$REF" 2>/dev/null) || { echo "commit-guard: cannot read commit $REF in $WT" >&2; exit 2; }
+else
+  changed=$(git -C "$WT" diff-tree --no-commit-id --name-only -r "$REF" 2>/dev/null) || { echo "commit-guard: cannot read commit $REF in $WT" >&2; exit 2; }
+fi
 # --untracked-files=no: C1 fails only on uncommitted changes to TRACKED files. Pre-existing untracked
 # scratch (?? entries) is unrelated operator noise, not the phase's signal, and was a 100% false-positive.
 dirty=$(git -C "$WT" status --porcelain --untracked-files=no 2>/dev/null)
@@ -60,8 +94,17 @@ add_fail() { fail=1; reasons="$reasons
 
 [ -n "$dirty" ] && add_fail "C1 clean-tree: uncommitted changes to tracked files remain after the phase commit (modified outside the phase commit?): $(printf '%s' "$dirty" | tr '\n' ' ' | cut -c1-200)"
 
-if [ -n "$EXPECT" ] && [ -f "$EXPECT" ]; then
-  while IFS= read -r ef; do
+if [ -n "$EXPECT" ]; then
+  # A manifest written to the wrong path used to skip C3 silently and print PASS — the check
+  # disappearing rather than failing. An unusable argument is an error, like any other.
+  [ -f "$EXPECT" ] || { echo "commit-guard: --expect file not found: $EXPECT" >&2; exit 2; }
+  # `|| [ -n "$ef" ]`: a manifest with no trailing newline otherwise drops its last line, which
+  # is the same disappearing-check failure one line at a time.
+  while IFS= read -r ef || [ -n "$ef" ]; do
+    # grep -Fxq matches the WHOLE line, trailing \r included, so a CRLF manifest (Windows)
+    # false-fails every entry of a phase whose files are all present. Fail closed on a real
+    # miss, never on a line ending.
+    ef="${ef%$'\r'}"
     [ -z "$ef" ] && continue
     printf '%s\n' "$changed" | grep -Fxq "$ef" || add_fail "C3 reported-present: expected file not in commit: $ef"
   done < "$EXPECT"

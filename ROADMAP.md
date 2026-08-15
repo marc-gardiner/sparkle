@@ -187,6 +187,13 @@ it as a `KNOWN GAP` or `CHARACTERIZATION` case, mutation-checked so none can be 
 Ordered by severity. The PR-title shell-injection bug that used to head this list shipped its
 fix 2026-08-12 — see `CHANGELOG.md` — ahead of the rest of the phase.
 
+**What is left of this phase is the characterization check alone.** Everything else has
+shipped: the PR-title injection fix, the protected-branch hook, the secrets scan, deterministic
+worktree creation, the mandatory C4 verification in `/sparkle:c4`, and (2026-08-15) all five
+argument-parser and C3 holes below. The characterization check is the one item that is not a
+hardening of an existing check but a new one, and it carries an unanswered design question
+(below) rather than a known fix.
+
 ### The characterization check
 
 *(Framing: `agents/build-batch-test-agent.md` Step 2 observes failures and Step 3 is titled
@@ -198,15 +205,41 @@ fix 2026-08-12 — see `CHANGELOG.md` — ahead of the rest of the phase.
 - [ ] **Scope it to changed test files only, never the full suite** — cost is one extra test run per fix commit for unit tests, but unbounded if the fix touches an integration suite.
 - [ ] Inherit the no-override convention: no `--skip-characterization`.
 
+**Three questions to settle before writing it (raised 2026-08-15, while the rest of the phase
+shipped).** They are why this item did not land with the others — it is not a hardening of an
+existing check, and none of these has an obvious answer that the other Phase 2 items had:
+
+1. **How does the guard learn the test command?** `commit-guard.sh` is deliberately
+   project-agnostic: every check it runs today is a pure function of filenames, git metadata,
+   and the commit message. C4 is the first that must *execute the project's tests*, which means
+   a `--test-cmd` argument or a config read. A `--test-cmd` the caller supplies is also a
+   caller-controlled input to a gate — decide what stops it being pointed at `true`.
+2. **How does it decide a file is a test?** C2 was removed specifically to stop the guard
+   classifying files by type (`scripts/commit-guard.sh:31-37`), and C4 needs exactly that
+   classification to know which files to re-run. Either that decision is revisited on the record
+   or the file set comes from the caller, with the same trust question as (1).
+3. **What does it run the test *against*?** A fresh worktree at the parent commit has no
+   installed dependencies, so `npm test` / `pytest` fail there for reasons unrelated to the
+   bug — and a check that cannot tell "failed because it characterizes the bug" from "failed
+   because nothing is installed" is not deterministic, it just always says RED. Reusing the
+   operator's worktree solves the dependencies and mutates state the guard is supposed to only
+   observe.
+
 ### Remaining holes the 16a suite surfaced
 
-Every one is pinned in `tests/scripts/commit-guard.test.sh` as a `KNOWN GAP` or `CHARACTERIZATION` case, and each pin was mutation-checked: applying the fix turns the pinned case red, so none of them can be closed silently. **Two of the original seven items were about the removed test-presence check and are gone with it** (non-ASCII paths misclassifying production-vs-test; whether a deletion should require a test file — both moot once nothing requires a paired test at all). The rest are about C1/C3 and the argument parser, and are untouched by the 2026-08-08 decision:
+**All five shipped 2026-08-15 — see `CHANGELOG.md`.** Each was pinned in
+`tests/scripts/commit-guard.test.sh` as a `KNOWN GAP` or `CHARACTERIZATION` case, and each pin
+was mutation-checked in both directions: the pin was red before the fix, and reverting the fix
+turns the new case red, so none of them could be closed silently. **Two of the original seven
+items were about the removed test-presence check and went with it** (non-ASCII paths
+misclassifying production-vs-test; whether a deletion should require a test file — both moot
+once nothing requires a paired test at all).
 
-- [ ] **A flag after `--expect` is swallowed, never rejected.** `--expect` takes the next argument unconditionally, so `commit-guard.sh <wt> --expect --test-optional` sets `EXPECT=--test-optional`, skips C3 silently (no such file), and prints **`VERDICT: PASS`, exit 0**. The property the no-override design asks for is "any unknown flag exits 2", and that is false in this position. Reject a `-*` value inside the `--expect` branch.
-- [ ] **A merge commit reports no files, so C3 can't see it either.** `git diff-tree` prints nothing for a merge without `-m`/`-c`. With the test-presence check gone this is no longer a silent-untested-code risk, but it's still a live blind spot for C3 — an `--expect` list checked against a merge commit would find nothing present and fail every entry, or (with no `--expect`) simply never check anything. Sparkle lands work through PR merges, so this is normal-operation, not an edge case.
-- [ ] **A CRLF `--expect` manifest false-fails every line.** C3 uses `grep -Fxq`, a whole-line match that includes the trailing `\r`. A manifest written on Windows blocks a phase whose files are all present. Same shape and blast radius as the anchor bug this suite exists for: correct code, one invisible character, gate fails closed. Strip `\r` when reading the manifest.
-- [ ] **A missing `--expect` file is skipped silently** (`[ -f "$EXPECT" ]`). A caller that writes its manifest to the wrong path gets a PASS with C3 never having run — the check disappears rather than failing. Should exit 2, like any other unusable argument.
-- [ ] **A third positional silently replaces the ref.** The `*)` branch reassigns `REF` for every positional after the first, so a caller passing one argument too many checks a commit it never named, with no warning. Exit 2 on a third positional.
+One behaviour changed that was *not* on the list, and is recorded here because it flipped a
+test pinned as correct: `--expect` with no value at all now exits 2, where it used to be "a
+no-op, not an error". It was harmless while a missing manifest was also a silent no-op; once
+that exits 2, leaving it passing hands back exactly the self-waive the rest of the phase
+removed — a caller wanting to skip C3 need only drop the path.
 
 ---
 
