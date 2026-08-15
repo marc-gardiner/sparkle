@@ -14,7 +14,7 @@ Before any other output, print the one-line context header per
 `${CLAUDE_PLUGIN_ROOT}/context/context-line.md`:
 
 ```
-[<repo> · <branch>[ (Phase X/Y)] · → <promotion chain> · <N> in-flight by team]
+[<repo> · <branch>[ (<node-id> X/Y)] · → <promotion chain> · <N> in-flight by team]
 ```
 
 Computing the line must never block the command — on any error, print the
