@@ -65,9 +65,6 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | # | Phase | Why here |
 |---:|---|---|
 | **2** | Deterministic guardrails | Contains a live shell-injection path in PR creation. Tier 0, no dependencies, and the fixture suite it needs already exists. |
-| **3** | Register the agents, bound their tools | One frontmatter pass over `agents/`. Removes a read turn per dispatch **and** closes the unbounded-tool gap — same edit, so do it once. |
-| **4** | Broken paths and stale references | Small, and it misdirects agents today. Correctness only; prose polish waits for Phase 26. |
-| **5** | The futures ledger | The only item whose cost of delay is strictly monotonic — worthless the day you build it, load-bearing in three months. Waits for nothing. |
 | **6** | Workflow graph I — schema, validator, derived `/sparkle:go` | Adoption is the blocker and this is the phase that attacks it. Deletes `go.md`'s hand-maintained routing table. Carries the human-verdict capture that Phase 15 needs recorded before its first run. |
 | **7** | Workflow graph II — the `entry` lane | The 1,552-line deletion, and where resumption stops being a step in 15 files. Gated on 6 proving the schema. |
 | **8** | The taxonomy linter as code | The clearest Tier-0-implemented-as-Tier-3 case in the repo, and it gates the build. Permanent mechanism for `NFR/Infrastructure` work, which never routes through Story Complete. |
@@ -187,6 +184,13 @@ it as a `KNOWN GAP` or `CHARACTERIZATION` case, mutation-checked so none can be 
 Ordered by severity. The PR-title shell-injection bug that used to head this list shipped its
 fix 2026-08-12 — see `CHANGELOG.md` — ahead of the rest of the phase.
 
+**What is left of this phase is the characterization check alone.** Everything else has
+shipped: the PR-title injection fix, the protected-branch hook, the secrets scan, deterministic
+worktree creation, the mandatory C4 verification in `/sparkle:c4`, and (2026-08-15) all five
+argument-parser and C3 holes below. The characterization check is the one item that is not a
+hardening of an existing check but a new one, and it carries an unanswered design question
+(below) rather than a known fix.
+
 ### The characterization check
 
 *(Framing: `agents/build-batch-test-agent.md` Step 2 observes failures and Step 3 is titled
@@ -198,110 +202,176 @@ fix 2026-08-12 — see `CHANGELOG.md` — ahead of the rest of the phase.
 - [ ] **Scope it to changed test files only, never the full suite** — cost is one extra test run per fix commit for unit tests, but unbounded if the fix touches an integration suite.
 - [ ] Inherit the no-override convention: no `--skip-characterization`.
 
+**Three questions to settle before writing it (raised 2026-08-15, while the rest of the phase
+shipped).** They are why this item did not land with the others — it is not a hardening of an
+existing check, and none of these has an obvious answer that the other Phase 2 items had:
+
+1. **How does the guard learn the test command?** `commit-guard.sh` is deliberately
+   project-agnostic: every check it runs today is a pure function of filenames, git metadata,
+   and the commit message. C4 is the first that must *execute the project's tests*, which means
+   a `--test-cmd` argument or a config read. A `--test-cmd` the caller supplies is also a
+   caller-controlled input to a gate — decide what stops it being pointed at `true`.
+2. **How does it decide a file is a test?** C2 was removed specifically to stop the guard
+   classifying files by type (`scripts/commit-guard.sh:31-37`), and C4 needs exactly that
+   classification to know which files to re-run. Either that decision is revisited on the record
+   or the file set comes from the caller, with the same trust question as (1).
+3. **What does it run the test *against*?** A fresh worktree at the parent commit has no
+   installed dependencies, so `npm test` / `pytest` fail there for reasons unrelated to the
+   bug — and a check that cannot tell "failed because it characterizes the bug" from "failed
+   because nothing is installed" is not deterministic, it just always says RED. Reusing the
+   operator's worktree solves the dependencies and mutates state the guard is supposed to only
+   observe.
+
 ### Remaining holes the 16a suite surfaced
 
-Every one is pinned in `tests/scripts/commit-guard.test.sh` as a `KNOWN GAP` or `CHARACTERIZATION` case, and each pin was mutation-checked: applying the fix turns the pinned case red, so none of them can be closed silently. **Two of the original seven items were about the removed test-presence check and are gone with it** (non-ASCII paths misclassifying production-vs-test; whether a deletion should require a test file — both moot once nothing requires a paired test at all). The rest are about C1/C3 and the argument parser, and are untouched by the 2026-08-08 decision:
+**All five shipped 2026-08-15 — see `CHANGELOG.md`.** Each was pinned in
+`tests/scripts/commit-guard.test.sh` as a `KNOWN GAP` or `CHARACTERIZATION` case, and each pin
+was mutation-checked in both directions: the pin was red before the fix, and reverting the fix
+turns the new case red, so none of them could be closed silently. **Two of the original seven
+items were about the removed test-presence check and went with it** (non-ASCII paths
+misclassifying production-vs-test; whether a deletion should require a test file — both moot
+once nothing requires a paired test at all).
 
-- [ ] **A flag after `--expect` is swallowed, never rejected.** `--expect` takes the next argument unconditionally, so `commit-guard.sh <wt> --expect --test-optional` sets `EXPECT=--test-optional`, skips C3 silently (no such file), and prints **`VERDICT: PASS`, exit 0**. The property the no-override design asks for is "any unknown flag exits 2", and that is false in this position. Reject a `-*` value inside the `--expect` branch.
-- [ ] **A merge commit reports no files, so C3 can't see it either.** `git diff-tree` prints nothing for a merge without `-m`/`-c`. With the test-presence check gone this is no longer a silent-untested-code risk, but it's still a live blind spot for C3 — an `--expect` list checked against a merge commit would find nothing present and fail every entry, or (with no `--expect`) simply never check anything. Sparkle lands work through PR merges, so this is normal-operation, not an edge case.
-- [ ] **A CRLF `--expect` manifest false-fails every line.** C3 uses `grep -Fxq`, a whole-line match that includes the trailing `\r`. A manifest written on Windows blocks a phase whose files are all present. Same shape and blast radius as the anchor bug this suite exists for: correct code, one invisible character, gate fails closed. Strip `\r` when reading the manifest.
-- [ ] **A missing `--expect` file is skipped silently** (`[ -f "$EXPECT" ]`). A caller that writes its manifest to the wrong path gets a PASS with C3 never having run — the check disappears rather than failing. Should exit 2, like any other unusable argument.
-- [ ] **A third positional silently replaces the ref.** The `*)` branch reassigns `REF` for every positional after the first, so a caller passing one argument too many checks a commit it never named, with no warning. Exit 2 on a third positional.
+One behaviour changed that was *not* on the list, and is recorded here because it flipped a
+test pinned as correct: `--expect` with no value at all now exits 2, where it used to be "a
+no-op, not an error". It was harmless while a missing manifest was also a silent no-op; once
+that exits 2, leaving it passing hands back exactly the self-waive the rest of the phase
+removed — a caller wanting to skip C3 need only drop the path.
 
 ---
 
 ## Phase 3 — Register the agents and bound their tools
 
-The `tools:` half was audited 2026-08-08 against a production support-agent architecture (domain
-routing, bounded tool access, agent-safe tool interfaces, deterministic guardrails, explicit human
-handoffs, controlled scope) — a lens no earlier audit applied, none of which asked what a
-sub-agent is *allowed* to do rather than how cheaply it runs. Phase 2 carries the same audit's
-script-shaped findings.
+**Shipped 2026-08-15 — see `CHANGELOG.md`.** All 13 unregistered agents carry frontmatter and
+dispatch as `sparkle:<name>`; all 40 declare `tools:`; `scripts/agent-registry-guard.sh` plus
+`tests/scripts/agent-registry-guard.test.sh` keep both properties from regressing, and the
+"cannot carry an effort setting" note in `context/model-selection-strategy.md` is gone with the
+constraint it described.
 
-Two findings, one edit. The 13 non-native agents need frontmatter to stop costing a read turn
-per dispatch; **all 40 agents** need a `tools:` declaration to stop dispatching with the full
-tool surface. Both are the same block at the top of the same files, so writing it twice is pure
-waste.
+Two things the phase discovered are worth keeping, because both change what a future pass
+should do rather than merely recording that this one happened.
 
-The costliest gap, and the cheapest to close.
+**The command-layer half of this item asked for the wrong field, and doing it would have
+widened the surface it meant to narrow.** The original text said no file in `commands/*.md`
+uses `allowed-tools`, and treated that as the same gap one layer up. It is not:
+`allowed-tools` is a *pre-approval* grant, not a restriction — per [Extend Claude with
+skills](https://code.claude.com/docs/en/skills.md), *"It does not restrict which tools are
+available: every tool remains callable"*, and the grant clears on the next user message.
+Adding it to Sparkle's commands would have let them run listed tools **without a permission
+prompt** while restricting nothing. The restricting field at that layer is `disallowed-tools`,
+which is also per-turn. So the command layer was deliberately left alone: the agent layer is
+where `tools:`/`disallowedTools:` genuinely bound a pool, and that is where the fix landed.
 
-- [ ] **Migrate the 13 non-native agents to registered agents.** *Verified against `commands/c4.md:286–296`.* The nine `c4-*` and four `uat-*` files carry no frontmatter (`agents/c4-code-agent.md:1` opens with a heading), so they dispatch as `subagent_type: "general-purpose"` with the prompt instructing them to **read** `${CLAUDE_PLUGIN_ROOT}/agents/<agent>.md` from disk.
+**`tools:` cannot fully back the read-only agents' prose, and the gap that remains is `Bash`.**
+`auto-build-final-reviewer-agent`, `c4-verifier-agent`, and `build-verifier-agent` all state in
+prose that they must not mutate the tree, and all three need `Bash` to do their jobs (`git
+diff`, `git ls-tree`, running the test/build/lint commands). `Write`/`Edit`/`Task` are now
+denied, so the casual path is closed — but `Bash` is granted whole, and a `git checkout`
+through it is still available. Closing that needs permission rules scoping `Bash(git diff:*)`
+and friends, which **a plugin cannot ship**: `permissionMode`, `hooks`, and `mcpServers` are
+silently ignored on plugin-shipped agents ([Plugins
+reference](https://code.claude.com/docs/en/plugins-reference.md)). The honest options are a
+consumer-side permission rule, or a read-only git wrapper script the agents call instead of
+`Bash` directly. Not attempted here; noted so the next pass starts from the real constraint
+rather than re-deriving it.
 
-  The cost is **not** the model tier — that is set at the dispatch site (`model: "haiku"`), so the README's Haiku claim is honored. The cost is the **extra read turn on every dispatch**, which is exactly the round-trip the 2.0 native-agent work eliminated for every natively-registered agent. On a C4 run that dispatches once per source directory, that hop multiplies by directory count. Secondary: no `description` field, which is the interface surface Claude uses to select an agent.
-
-  Fix: add the frontmatter block the build agents use (`agents/build-tdd-agent.md:1–6`) to all thirteen, switch the dispatches to named `subagent_type`, and delete the "read your methodology" prompt lines.
-
-  **When this lands, delete the "cannot carry an effort setting" note under the routing table in `context/model-selection-strategy.md`** — it asserts a constraint that this item removes, and the Phase 20 (effort sweep) bullet says the same thing. Both go stale the moment the frontmatter exists.
-
-  **This is also the only subagent-cost item that is safe without the harness.** Per Phase 26 (subagent roster audit), a subagent earns its place by removing more parent turns than it adds — and an extra read turn per dispatch inflates exactly that denominator. Removing it strictly improves the trade for all thirteen with no capability bet, so it does not wait on Phase 14 (the benchmark harness).
-- [ ] Add a consistency check that every agent dispatched as `sparkle:<name>` resolves to an agent file declaring that `name`. This was written ad hoc during the rename and caught nothing — worth keeping as a permanent script precisely because nothing else checks the pairing.
-
-- [ ] **Give every agent a `tools:` allow-list.** Confirmed against every file in `agents/*.md` and the live agent-type registry: zero of 40 agents declare a `tools:` restriction, so each dispatches with the full tool surface — a glossary-merging agent, a doc-writer, and a git-setup agent all get the same unrestricted set as the orchestrator that dispatches them. Claude Code supports agent-scoped `tools:`/`disallowedTools:` today, documented at [Create custom subagents](https://code.claude.com/docs/en/sub-agents.md); the built-in `Explore` agent uses it ("all tools except Agent, Edit, Write…"). Start with the mechanical/Haiku tier (`build-git-setup-agent`, `build-documentation-agent`, the `c4-*` aggregators) — narrowest blast radius, easiest to scope correctly, and the same tier Phase 11 (cut context weight)'s output-token-discipline item already targets. **Same gap one layer up, confirmed 2026-08-09:** none of the 19 files in `commands/*.md` use the parallel `allowed-tools`/`disallowed-tools` frontmatter documented at [Extend Claude with skills](https://code.claude.com/docs/en/skills.md) — no command pre-scopes its own tool surface either, so this item should cover both layers, not just `agents/*.md`. Note also that plugin-shipped agents cannot carry `hooks`/`mcpServers`/`permissionMode` at all — Claude Code silently ignores those fields on plugin agents ([Plugins reference](https://code.claude.com/docs/en/plugins-reference.md)) — so `tools:`/`disallowedTools:` is the only lever this fix has to work with; there is no fallback to a permission-mode override shipped inside the plugin.
-- [ ] **Scope the browser-automation agents' tools — they're the sharpest miss.** `agents/uat-walker-agent.md:48-60` hands the model real capability against a live app — navigation, form input, clicks, and `javascript_tool` for *"token injection, axe-core injection, storage reads/clears."* No `tools:` restriction limits it to that browser toolset, and per Phase 1 it dispatches as `general-purpose`, not a registered agent — so the agent injecting arbitrary JS into a real session also carries full filesystem/git/Bash access with nothing scoping it down. Highest-severity instance of this phase's first item; fix it first if the item is done incrementally.
-- [ ] **Back the self-declared read-only agents with an actual restriction.** `auto-build-final-reviewer-agent.md:17-19` ("Do NOT mutate the working tree, the index, HEAD, or branch state"), `c4-verifier-agent.md:632-634` ("do NOT modify the manifest... do NOT touch source code"), and `c4-backlink-agent.md:207-209` (write-scoped to specific markers only) each impose this in prose alone — none carries a `tools:` restriction, so nothing actually prevents any of them from calling `Edit`/`Write`/`Bash`. The final-reviewer is the sharpest instance: it's the single highest-authority gate in the autonomous pipeline, and the action it's explicitly forbidden from taking is exactly what an unrestricted tool grant leaves available if it misbehaves.
+**One decision this surfaced and did not make:** `c4-entity-aggregator`'s tier. Registering an
+agent gives it a frontmatter `model`, which forced a contradiction into the open —
+`context/model-selection-strategy.md` argued Sonnet on a judgment rationale, while
+`commands/c4.md` has always dispatched it as Haiku, and the dispatch site wins at runtime. The
+frontmatter was set to `haiku` to match what actually ran; promoting a tier as a side effect of
+a registration pass would have been a silent cost change. Flagged in that file for a call.
 
 ---
 
 ## Phase 4 — Broken paths and stale references
 
-Correctness only — the places where prose points at something that is not there, or asserts a
-value the harness already owns. Prose *quality* (sentence length, terminology, capitalization)
-is Phase 25, deliberately after the graph phases restructure the files.
+**Shipped 2026-08-15 — see `CHANGELOG.md`.** All six items. `scripts/reference-guard.sh` is
+the repeatable half: it resolves every `${CLAUDE_PLUGIN_ROOT}/...` and backticked
+`scripts|hooks|templates|skills|agents|commands|benchmark/...` path in the live surface, and it
+reads `skills/` — the omission this phase named as the reason Phase 14's missing harness went
+unnoticed.
 
-- [ ] **Two broken `${CLAUDE_PLUGIN_ROOT}/context/agents/` paths** — agents live at `agents/`, not under `context/`. `context/ecosystem-evaluation-guide.md:90` and `templates/CLAUDE-template.md:78` (the latter ships into every consumer project). These are the only broken plugin-root paths; a scripted check of all 330 references confirmed every other one resolves.
+Three things worth carrying forward:
 
-Phase 0 cleared `task_id`, `TASK-XXX`/`FEAT-XXX`, and `activeContext` from `commands/`, `agents/`, `context/`, and `templates/`. One item survives, because it is a live naming question rather than back-compat:
+**The `agent-rules-index` item was filed on a false premise, and the real defect was elsewhere.**
+It read as a naming contradiction — 26 references to `agent-rules-index.md` against a documented
+structure of `agent-rules/_learned/`. They are not in conflict: the index is a generated root
+file written by `/sparkle:rules-index` and read by every sub-agent through
+`context/agent-rules-loading.md`, and `_learned/` is a subdirectory of the rules directory it
+indexes. Both are real. What was actually wrong is that `context/memory-manifest.md` — the
+canonical structure `/sparkle:doctor` classifies drift against — listed neither
+`agent-rules-index.md` nor `agent-rules/` itself, so doctor would class a legitimate generated
+artifact as **STRAY**. The manifest and `templates/CLAUDE-template.md` were fixed; the 26
+references were correct as written.
 
-- [ ] `agent-rules-index` — 26 occurrences pointing at `memory-bank/agent-rules-index.md`, while the documented structure is `memory-bank/agent-rules/_learned/`. Confirm which is real and make the prose match. (`/sparkle:rules-index` is a shipped command, so this is not simply stale — decide what the file is before editing the prose.)
+**The `docs/` audit split three ways rather than one.** `sparkle-uat-spec.md` is a live spec for
+a shipped command and was simply wrong (30 `TASK-XXX`, and every command written in the
+`/sparkle-x` form); it was rewritten to slugs and the `/sparkle:` form — 132 command-form
+corrections in that file alone. `comparison-sparkle.md` described Sparkle's memory to a reader
+using the v1 layout — `tasks.md`, `progress.md`, `projectbrief.md` — and was rewritten to v2.
+`parallelization-redesign-v0.4.md` names those same v1 files *because it is the record of
+removing them*, so its prose was left intact and given a reading note; the one part of it that
+genuinely died is the `legacy_id` back-compat path, which Phase 0 deleted, and the note says so.
+`performance-optimization-2.0.md`'s `FEAT-013` is the identifier of a real benchmark run, not
+stale vocabulary — left alone. The `/sparkle-<cmd>` → `/sparkle:<cmd>` correction ran across all
+of `docs/` (210 occurrences), since a doc teaching the wrong invocation syntax misdirects
+whether or not the command is hypothetical.
 
-The v1 vocabulary that used to live in `docs/` left the repo on 2026-08-06 with the archive of the superseded design records — see `CHANGELOG.md`. The five docs that remain are live: two of them (`performance-optimization-2.0.md`, `parallelization-redesign-v0.4.md`) are cited 20 times across `commands/`, `agents/`, and `context/` as the design rationale of record, so they are load-bearing prose, not history.
-
-- [ ] **Audit the five surviving `docs/` files for v1 vocabulary.** They were exempt while the whole directory was a historical record; now that the record has moved out, that exemption no longer covers them, and two of them are cited from the live surface.
-
-- [ ] **The structure block in `CLAUDE.md` is missing a large share of `context/` and three entire subdirectories** — `context/build-steps/`, `context/init/`, `context/archive/`, plus `acceptance-criteria-requirements.md`, `affected-test-selection.md`, `agent-rules-loading.md`, `batched-context-loading.md`, `brainstorming.md`, `c4-external-integrations.md`, `c4-iac-adapters.md`, `c4-term-extraction.md`, `cacheable-prompt-layout.md`, `canonical-taxonomy.md`, `critique-paste-guard.md`, `output-token-discipline.md`, `phase-gates.md`, `process-management.md`, `subagent-dispatch.md`, `taxonomy-linter.md`. This file loads into context every session and is the map agents navigate by; when it omits a third of the territory, an agent asked to add context has no reason to know `context/build-steps/step7-integration-verification.md` exists and writes a duplicate instead. Verified clean on the other two axes 2026-08-06: every agent is listed, and **no context file is orphaned** — every one is referenced by something.
-
-- [ ] **Stop hardcoding what the harness already knows, beyond the one instance already fixed.** `commands/reflect.md:422`'s hardcoded `Co-Authored-By: Claude Sonnet 4` is fixed (see `CHANGELOG.md`) — the one clear counter-example to the identity-injection pattern the team roster already gets right (`git config user.email`, self-registered per `context/branch-routing.md:91-104`, never asked of the model). The item here is the broader one: audit for other places a template guesses at runtime identity instead of sourcing it, e.g. the same hardcoded trailer still present in `context/build-steps/step11-git-completion.md:30` and `context/git-operations.md:271` (different stale versions of the same claim).
-
-### Make the sweep repeatable
-
-- [ ] **Add referenced-but-absent path detection to the consistency check** so a missing
-      component fails loudly instead of being discovered by a reader a year later. The existing
-      check only validates `${CLAUDE_PLUGIN_ROOT}` references and does not look inside `skills/` —
-      which is how Phase 14's missing harness went unnoticed.
+**A declared-missing list is not a skip list, and the difference is checked.** `benchmark/` is
+referenced from the shipped `skills/benchmark-compare/SKILL.md` and has never existed
+(Phase 14). Rather than leave the guard red or silently ignore the path, the script carries a
+`DECLARED_MISSING` block: each entry names a path prefix and the roadmap item that owns it, the
+guard reports the references on every run, and — the part that matters — **the guard FAILS if a
+declared-missing path turns up on disk**, so the list cannot quietly outlive the gap it
+describes. It is in-repo and reviewed with the diff, never a caller-supplied flag.
 
 ---
 
 ## Phase 5 — The futures ledger
 
-Added 2026-08-06. Phase 13 (test the shipped executable surface) asks whether Sparkle's own gates work. This phase asks a question Sparkle has never asked at all.
+**Shipped 2026-08-15 — see `CHANGELOG.md`.** All five items. `scripts/structure-scan.sh`
+measures, `scripts/futures-ledger.sh` appends and evaluates thresholds, and
+`/sparkle:archive` Step 4C.5 runs both and routes the row as Core State. 106 tests across the
+two scripts, mutation-checked twelve ways.
 
-**Every gate in the plugin asks "does it work?"** TDD RED→GREEN, tests green, build/lint, commit-guard C1–C3, code review, phase gates, UAT. Not one asks **"what did shipping this cost the structure?"** That is Kent Beck's features-vs-futures split, and Sparkle currently implements only the left half.
+The design decisions worth keeping, because each is a place the obvious choice was wrong:
 
-Two pieces of evidence, both verified on disk 2026-08-06:
+**Repo-wide snapshot plus per-task hotspots, not a diff scan.** The phase's own argument is
+that a per-branch scan is a unit test for structure and cannot see cross-branch accumulation.
+So the numbers are repo-wide (comparable across archives, which is what makes a series mean
+anything), and the task's own touched production files ride along in a `Hotspots` column —
+which is what makes T5, "the same file in K consecutive archives", answerable at all.
 
-- **`agents/reflection-agent.md:190` emits a `### Technical Debt & Future Work` section, and `grep -rn "Technical Debt"` across the whole plugin returns exactly one hit — the template that writes it.** Nothing reads it. Compare the sibling section in the same document: `### Extractable Learnings` is referenced by 12 files and feeds `memory-bank/agent-rules/_learned/`. **Sparkle promotes behavioural learnings into reusable assets and drops structural ones on the floor.**
-- **`context/canonical-taxonomy.md:30–33` permits exactly two `Feature Type` values** — `End-User Feature` and `NFR/Infrastructure`. Structural work has no slot, so "split this 400-line file" files identically to "add rate limiting."
+**Not a gate, and the scripts cannot become one by accident.** Both exit 0 or 2 and never 1,
+and a test pins that a repo full of structural problems still exits 0. Structural drift is not
+a defect in the commit that carries it; the first false positive to block an archive is the day
+the mechanism gets switched off, taking with it the only record that spans months.
 
-A per-branch scan is a **unit test for structure**: it sees only its own diff. But structure damage accumulates *across* PRs, and the accumulation is invisible to every individual scan. A file that grows 40 lines per PR for ten PRs never trips a size threshold on any single one. An import count creeping 15 → 22 crosses the God-object line without any one diff adding more than two imports. Three PRs each adding a near-duplicate helper are three clean diffs and one duplication problem.
+**The thresholds are constants in the script, not arguments.** A threshold the caller picks per
+run is not a threshold — the same reasoning as the no-override rule on the guards. Changing one
+is a reviewed diff.
 
-**That damage is also not worth fixing early.** Splitting a file at 340 lines is churn; splitting it at 900, when four people are colliding in it, is leverage. The signal that matters is *accumulated drift crossing a leverage threshold* — which is exactly what a per-PR check can never see, and exactly what nothing in Sparkle currently records.
+**Test-file classification came back, and the distinction from C2 is the whole point.**
+`commit-guard.sh` deliberately stopped classifying files by type because that classification was
+being used as a *gate*, and a gate that misfires on a naming convention is worse than none. Here
+it is advisory measurement: a misclassified file skews a ratio slightly and blocks nothing. The
+reasoning is recorded in both scripts so the next reader does not "fix" the apparent
+inconsistency.
 
-| Altitude | Scope | Cadence | Tier | Testing analogue |
-|---|---|---|---|---|
-| Commit | one commit's filenames | every phase | 0 | assertion |
-| **Branch** | one branch diff | `/sparkle:archive` | 0 + 3 | **unit test** |
-| **Cumulative** | ledger trend across N tasks | threshold-triggered | 0 | **integration test** |
-| **Version** | whole repo, domain model | version boundary | 3 | **system test** |
+**What this phase deliberately did not do.** It did not add a `Structural` value to
+`context/canonical-taxonomy.md`'s two permitted `Feature Type` values — the evidence bullet that
+motivated this phase noted structural work has no slot, so "split this 400-line file" files
+identically to "add rate limiting", but that is a taxonomy change and Phase 8 owns the linter
+that enforces it. **A threshold crossing currently opens a roadmap item typed as
+`NFR/Infrastructure`, which is the closest available slot and not the right one.** Take it with
+Phase 8.
 
-The bottom row already exists (commit-guard). Rows 2–4 are this phase.
-
-The scanner already emits a ledger line and deliberately does not write it (`2026-08-06  ~90  no-changes change on main`). **Writing it is what makes the Cumulative row possible** — a single health number is noise; a series is a trend.
-
-- [ ] **Append one ledger line per archived task**, on `metadata_branch`. This fits the existing state model exactly: **no mutable registry file** — the ledger is append-only and `git log` is the timeline, the same shape the task registry and progress timeline already use.
-- [ ] **Record the components, not just the score.** Files over 500 lines, max import count, test:source ratio, TODO delta — per task. A composite that only ever moves down cannot tell you *which* dimension is drifting, and the whole value here is knowing which lever to pull.
-- [ ] **Define the leverage thresholds that promote drift into work.** Not per-PR severity — *accumulated* delta since the last time the item was actioned. Candidates: a file crossing 500/900 lines, an import count crossing 15, a health score down N points over M tasks, the same file appearing in K consecutive ledger entries.
-- [ ] **On threshold crossing, open a roadmap item, not a task.** The point of a threshold is that it fires when the fix is finally worth doing; routing it to `roadmap/` puts it in front of a human at planning time rather than interrupting a build.
-- [ ] **Build it before it is useful.** A ledger started today is worthless today and load-bearing in three months. Every task archived before it exists is a data point that cannot be recovered — this is the one item in the roadmap whose cost of delay is strictly monotonic.
+**Phase 10 now has a destination.** The orphaned `### Technical Debt & Future Work` section in
+`agents/reflection-agent.md` — written by one file, read by none — is now scoped in that file to
+the half a measurement cannot make (*why* a seam is missing), since the ledger records the
+measurable half. Automating the promotion is still Phase 10's item; it just has somewhere to
+promote to now.
 
 ---
 
@@ -725,7 +795,7 @@ The repo tops out at `effort: high`. Opus 5 and Sonnet 5 both support `xhigh`, a
 **Two constraints the sweep has to route around** *(both fixed or recorded 2026-08-06)*:
 
 - **Haiku takes no `effort`.** The parameter is rejected on Haiku 4.5, the only Haiku in the current lineup, so the Haiku agents are already out of the sweep — the tier *is* their cost control, and "make it cheaper" means a shorter prompt, not a lower knob.
-- **The C4 and UAT agents cannot be swept, and Phase 3 is why.** They have **no frontmatter at all** and are dispatched as `subagent_type: "general-purpose"` with their methodology read from disk — the definition file is never used as an agent definition, so `model` comes from the dispatch site and `effort` has nowhere to live. **Phase 3 is therefore a prerequisite for this phase**, not just the token optimization it was filed as. Until it lands they run at the session default, which on an Opus session means the C4 fan-out runs at default `high` — the opposite of the cheap mechanical workers the design intends.
+- **The C4 and UAT agents are now sweepable — Phase 3 unblocked them (shipped 2026-08-15).** They had no frontmatter at all and dispatched as `subagent_type: "general-purpose"`, so the definition file was never used as an agent definition: `model` came from the dispatch site, `effort` had nowhere to live, and on an Opus session the C4 fan-out ran at default `high` — the opposite of the cheap mechanical workers the design intends. They now carry `model` in their own frontmatter and dispatch as `sparkle:<name>`. Most of them are Haiku, which takes no `effort` at all, so the sweep's real surface here is smaller than this item assumed: the sonnet-tier C4 synthesis agents (`component`, `container`, `context`) and the two sonnet UAT walkers.
 
 - [ ] Audit conditional loading of the four largest context files — `c4-iac-adapters.md` (21 KB), `observability-requirements.md` (20 KB), `phase-gates.md` (20 KB), `c4-term-extraction.md` (19 KB). Confirm each loads only for the commands that need it. **Removing a load is a capability bet** — it needs a before/after quality comparison, not inspection.
 - [ ] Verify cache hits empirically rather than by inspection — `usage.cache_read_input_tokens` at zero across repeated runs means a silent invalidator, and the existing `cacheable-prompt-layout.md` convention has never been measured against a live run. Needs a live run (Phase 15) and the harness (Phase 14).

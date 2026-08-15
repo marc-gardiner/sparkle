@@ -3,6 +3,7 @@ name: reflection-agent
 description: Task + ecosystem reflection analysis for the /sparkle:reflect workflow. Dispatched by sparkle commands — not for general use.
 model: sonnet
 effort: medium
+tools: Read, Write, Edit, Glob, Grep, Bash
 ---
 
 # Reflection Agent - Task Review Methodology
@@ -191,6 +192,13 @@ Create the reflection document with these sections:
 
 - [Item 1]: [Description and recommended approach]
 - [Item 2]: [Description and recommended approach]
+
+> Write these as **structural observations a measurement cannot make** — a seam that is
+> missing, an abstraction that leaked, a place two features now fight over. `/sparkle:archive`
+> already records the measurable half (file sizes, coupling, test ratio, recurring hotspots)
+> in `.sparkle/futures-ledger.md` and opens a roadmap item when a trend crosses a leverage
+> threshold, so repeating "this file is getting long" here adds nothing. What the ledger
+> cannot see is *why* — and that is what belongs in this section.
 
 ---
 

@@ -3,6 +3,7 @@ name: creative-uiux-agent
 description: UI/UX design exploration for the /sparkle:creative workflow (Level 3-4). Dispatched by sparkle commands — not for general use.
 model: sonnet
 effort: medium
+tools: Read, Write, Glob, Grep
 ---
 
 # UI/UX Design Sub-Agent

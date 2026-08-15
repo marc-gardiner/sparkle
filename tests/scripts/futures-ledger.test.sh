@@ -1,0 +1,337 @@
+#!/usr/bin/env bash
+# Tests for scripts/futures-ledger.sh — the append-only structural ledger and its
+# leverage thresholds (ROADMAP.md Phase 5).
+#
+# The thresholds are the reason this exists, and every one of them is a claim about
+# something NO per-PR check can see: drift that accumulates across branches. Each is
+# pinned here from both sides — it fires when it should, and it stays quiet when it
+# should, because a threshold that cries wolf gets ignored and then removed, taking
+# the whole ledger with it.
+#
+# Ledger rows are written directly in most cases rather than produced by a scan: the
+# unit under test is the trend arithmetic, and building N real repos at N sizes to
+# drive it would test the scanner again instead.
+
+# shellcheck source=../lib/assert.sh
+. "$ASSERT"
+
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+LEDGER_SH="$ROOT/scripts/futures-ledger.sh"
+SCAN_SH="$ROOT/scripts/structure-scan.sh"
+
+run_ledger() { run_cmd bash "$LEDGER_SH" "$@"; }
+
+# mk_ledger <path> — a ledger with only its header rows.
+mk_ledger() {
+  printf '| Date | Task | Health | Large | MaxLines | MaxImports | Test%% | TODOs | Hotspots |\n' > "$1"
+  printf '|------|------|-------:|------:|---------:|-----------:|------:|------:|----------|\n' >> "$1"
+}
+
+# row <path> <health> <large> <maxlines> <imports> [hotspots]
+row() {
+  printf '| 2026-08-15 | task-x | %s | %s | %s | %s | 80 | 3 | %s |\n' \
+    "$2" "$3" "$4" "$5" "${6:-}" >> "$1"
+}
+
+# mk_scan <path> — a synthetic scanner output file.
+mk_scan() {
+  local f="$1"
+  cat > "$f" <<EOF
+SCAN_DATE=2026-08-15
+HEALTH=${2:-90}
+LARGE_FILES=${3:-0}
+HUGE_FILES=0
+MAX_LINES=${4:-100}
+MAX_IMPORTS=${5:-5}
+TEST_RATIO_PCT=80
+TODO_MARKERS=3
+HOTSPOTS=${6:-}
+EOF
+}
+
+# ---------------------------------------------------------------------------
+# Usage
+# ---------------------------------------------------------------------------
+
+t "usage: no arguments exits 2"
+  run_ledger
+  expect_exit 2
+  expect_out "usage"
+
+t "usage: an unknown mode exits 2"
+  run_ledger "$TEST_TMP/l.md" frobnicate
+  expect_exit 2
+  expect_out "unknown mode"
+
+t "usage: append without a slug exits 2"
+  run_ledger "$TEST_TMP/l.md" append
+  expect_exit 2
+  expect_out "requires a task slug"
+
+t "usage: append without a scan file exits 2"
+  run_ledger "$TEST_TMP/l.md" append my-slug
+  expect_exit 2
+  expect_out "requires a scan output file"
+
+t "usage: a missing scan file exits 2"
+  run_ledger "$TEST_TMP/l.md" append my-slug "$TEST_TMP/no-such-scan"
+  expect_exit 2
+  expect_out "scan file not found"
+
+# A file that is not scanner output must be rejected rather than producing a row of
+# blanks that looks like a real reading forever after.
+t "usage: a file that is not scanner output exits 2"
+  printf 'hello\n' > "$TEST_TMP/notascan"
+  run_ledger "$TEST_TMP/l2.md" append my-slug "$TEST_TMP/notascan"
+  expect_exit 2
+  expect_out "not a structure-scan output"
+
+# ---------------------------------------------------------------------------
+# Appending
+# ---------------------------------------------------------------------------
+
+t "append: the first append creates the ledger with its header and explanation"
+  led="$TEST_TMP/new-ledger.md"
+  mk_scan "$TEST_TMP/s1" 95 1 600 9 ""
+  run_ledger "$led" append first-task "$TEST_TMP/s1"
+  expect_exit 0
+  expect_out "appended reading for first-task"
+  run_cmd cat "$led"
+  expect_out "# Futures Ledger"
+  expect_out "Append-only"
+  expect_out "| 2026-08-15 | first-task | 95 | 1 | 600 | 9 | 80 | 3 |"
+
+t "append: a second append adds a row and keeps the first"
+  led="$TEST_TMP/two-ledger.md"
+  mk_scan "$TEST_TMP/s2" 95 1 600 9 ""
+  run_ledger "$led" append task-one "$TEST_TMP/s2"
+  run_ledger "$led" append task-two "$TEST_TMP/s2"
+  run_cmd cat "$led"
+  expect_out "task-one"
+  expect_out "task-two"
+
+# The count is load-bearing for every window threshold, and the obvious `printf '%s'`
+# spelling undercounts by one — a two-row ledger reporting as one silently disables
+# the very comparisons the file exists for.
+t "append: the reading count is right (a two-row ledger reports two)"
+  led="$TEST_TMP/count-ledger.md"
+  mk_scan "$TEST_TMP/s3" 95 1 600 9 ""
+  run_ledger "$led" append task-one "$TEST_TMP/s3"
+  expect_out "1 reading(s)"
+  run_ledger "$led" append task-two "$TEST_TMP/s3"
+  expect_out "2 reading(s)"
+
+t "append: it consumes real scanner output, not just synthetic fixtures"
+  repo=$(mk_repo)
+  mkdir -p "$repo/src"
+  printf 'import a from "a";\nconst x = 1;\n' > "$repo/src/a.ts"
+  git -C "$repo" add -A; git -C "$repo" commit -qm fixture
+  run_cmd bash "$SCAN_SH" "$repo"
+  printf '%s\n' "$OUTPUT" > "$TEST_TMP/real-scan"
+  led="$TEST_TMP/real-ledger.md"
+  run_ledger "$led" append real-task "$TEST_TMP/real-scan"
+  expect_exit 0
+  expect_out "appended reading for real-task"
+
+t "check: an empty ledger reports no trend rather than erroring"
+  run_ledger "$TEST_TMP/never-written.md" check
+  expect_exit 0
+  expect_out "no readings yet"
+
+# ---------------------------------------------------------------------------
+# T1 — large-file count rising between consecutive archives
+# ---------------------------------------------------------------------------
+
+t "T1: fires when the large-file count rose since the previous archive"
+  led="$TEST_TMP/t1.md"; mk_ledger "$led"
+  row "$led" 90 2 600 9
+  row "$led" 88 4 620 9
+  run_ledger "$led" check
+  expect_exit 0
+  expect_out "THRESHOLD T1-large-file-count"
+  expect_out "2 → 4"
+
+t "T1: stays quiet when the count is unchanged"
+  led="$TEST_TMP/t1b.md"; mk_ledger "$led"
+  row "$led" 90 4 600 9
+  row "$led" 90 4 600 9
+  run_ledger "$led" check
+  expect_no_out "T1-large-file-count"
+
+t "T1: stays quiet when the count FELL — cleanup is not a finding"
+  led="$TEST_TMP/t1c.md"; mk_ledger "$led"
+  row "$led" 90 6 600 9
+  row "$led" 92 3 600 9
+  run_ledger "$led" check
+  expect_no_out "T1-large-file-count"
+
+t "T1: cannot fire on a single reading (there is nothing to compare against)"
+  led="$TEST_TMP/t1d.md"; mk_ledger "$led"
+  row "$led" 90 9 600 9
+  run_ledger "$led" check
+  expect_no_out "T1-large-file-count"
+
+# ---------------------------------------------------------------------------
+# T2 — a file has reached the size where splitting is leverage, not churn
+# ---------------------------------------------------------------------------
+
+t "T2: fires on a file at or past 900 lines"
+  led="$TEST_TMP/t2.md"; mk_ledger "$led"
+  row "$led" 70 3 940 9
+  run_ledger "$led" check
+  expect_out "THRESHOLD T2-file-at-leverage-size"
+  expect_out "940 lines"
+
+# The phase's own argument: splitting a file at 340 lines is churn. A threshold that
+# fires early is the failure mode, not a conservative default.
+t "T2: stays quiet at 600 lines — big, but not yet worth the split"
+  led="$TEST_TMP/t2b.md"; mk_ledger "$led"
+  row "$led" 80 3 600 9
+  run_ledger "$led" check
+  expect_no_out "T2-file-at-leverage-size"
+
+# ---------------------------------------------------------------------------
+# T3 — import count crossing the God-object line
+# ---------------------------------------------------------------------------
+
+t "T3: fires when one file's imports pass the limit"
+  led="$TEST_TMP/t3.md"; mk_ledger "$led"
+  row "$led" 70 1 300 22
+  run_ledger "$led" check
+  expect_out "THRESHOLD T3-import-count"
+  expect_out "22 modules"
+
+t "T3: stays quiet exactly at the limit"
+  led="$TEST_TMP/t3b.md"; mk_ledger "$led"
+  row "$led" 70 1 300 15
+  run_ledger "$led" check
+  expect_no_out "T3-import-count"
+
+# ---------------------------------------------------------------------------
+# T4 — a sustained health slide
+#
+# The point of the window: any single drop is noise, and the trend is the signal.
+# ---------------------------------------------------------------------------
+
+t "T4: fires when health slid 10+ points across the window"
+  led="$TEST_TMP/t4.md"; mk_ledger "$led"
+  for h in 95 91 87 83 79; do row "$led" "$h" 1 300 9; done
+  run_ledger "$led" check
+  expect_out "THRESHOLD T4-health-slide"
+  expect_out "95 → 79"
+
+t "T4: stays quiet for a small drift across the same window"
+  led="$TEST_TMP/t4b.md"; mk_ledger "$led"
+  for h in 95 94 94 93 92; do row "$led" "$h" 1 300 9; done
+  run_ledger "$led" check
+  expect_no_out "T4-health-slide"
+
+t "T4: a big one-archive drop alone does not fire it — the window is the point"
+  led="$TEST_TMP/t4c.md"; mk_ledger "$led"
+  row "$led" 95 1 300 9
+  row "$led" 60 1 300 9
+  run_ledger "$led" check
+  expect_no_out "T4-health-slide"
+
+t "T4: recovery inside the window does not fire it"
+  led="$TEST_TMP/t4d.md"; mk_ledger "$led"
+  for h in 95 80 70 85 96; do row "$led" "$h" 1 300 9; done
+  run_ledger "$led" check
+  expect_no_out "T4-health-slide"
+
+# ---------------------------------------------------------------------------
+# T5 — the same file in K consecutive archives
+#
+# Three PRs each adding a near-duplicate helper are three clean diffs and one
+# duplication problem. This is the only reading that can notice.
+# ---------------------------------------------------------------------------
+
+t "T5: fires when one file appears in three consecutive archives"
+  led="$TEST_TMP/t5.md"; mk_ledger "$led"
+  row "$led" 90 1 300 9 "src/god.ts src/a.ts"
+  row "$led" 90 1 300 9 "src/god.ts src/b.ts"
+  row "$led" 90 1 300 9 "src/god.ts src/c.ts"
+  run_ledger "$led" check
+  expect_out "THRESHOLD T5-recurring-hotspot"
+  expect_out "src/god.ts"
+
+t "T5: stays quiet at two consecutive appearances"
+  led="$TEST_TMP/t5b.md"; mk_ledger "$led"
+  row "$led" 90 1 300 9 "src/a.ts"
+  row "$led" 90 1 300 9 "src/god.ts"
+  row "$led" 90 1 300 9 "src/god.ts"
+  run_ledger "$led" check
+  expect_no_out "T5-recurring-hotspot"
+
+t "T5: a file touched three times but NOT consecutively does not fire"
+  led="$TEST_TMP/t5c.md"; mk_ledger "$led"
+  row "$led" 90 1 300 9 "src/god.ts"
+  row "$led" 90 1 300 9 "src/other.ts"
+  row "$led" 90 1 300 9 "src/other.ts"
+  row "$led" 90 1 300 9 "src/god.ts"
+  run_ledger "$led" check
+  expect_no_out "T5-recurring-hotspot"
+
+# Matching must be on the whole path. Under substring matching the bare `a.ts` in
+# the newest row would match the `src/a.ts` in the two before it, inventing a
+# three-archive streak out of two different files — and a threshold that invents
+# findings is the one failure mode that gets the whole ledger switched off.
+t "T5: matching is whole-path — a bare filename does not match a path ending in it"
+  led="$TEST_TMP/t5d.md"; mk_ledger "$led"
+  row "$led" 90 1 300 9 "src/a.ts"
+  row "$led" 90 1 300 9 "src/a.ts"
+  row "$led" 90 1 300 9 "a.ts"
+  run_ledger "$led" check
+  expect_no_out "T5-recurring-hotspot"
+
+# The other direction: the same path really repeated must still fire, so the fix for
+# the case above cannot be "never match anything".
+t "T5: the whole-path rule still fires on a genuine three-archive streak"
+  led="$TEST_TMP/t5e.md"; mk_ledger "$led"
+  row "$led" 90 1 300 9 "src/a.ts other.ts"
+  row "$led" 90 1 300 9 "src/a.ts"
+  row "$led" 90 1 300 9 "src/a.ts"
+  run_ledger "$led" check
+  expect_out "THRESHOLD T5-recurring-hotspot"
+
+# ---------------------------------------------------------------------------
+# check with a pending reading
+# ---------------------------------------------------------------------------
+
+# So a caller can see what an archive WOULD report before committing the row.
+t "check: a pending scan is evaluated as if it were the newest row"
+  led="$TEST_TMP/pend.md"; mk_ledger "$led"
+  row "$led" 90 2 300 9
+  mk_scan "$TEST_TMP/pending-scan" 85 5 300 9 ""
+  run_ledger "$led" check "$TEST_TMP/pending-scan"
+  expect_out "THRESHOLD T1-large-file-count"
+  expect_out "2 → 5"
+
+t "check: a pending scan is NOT written to the ledger"
+  led="$TEST_TMP/pend2.md"; mk_ledger "$led"
+  row "$led" 90 2 300 9
+  mk_scan "$TEST_TMP/pending-scan2" 85 5 300 9 ""
+  run_ledger "$led" check "$TEST_TMP/pending-scan2"
+  run_cmd cat "$led"
+  expect_no_out "(pending)"
+  expect_no_out "| 85 |"
+
+# ---------------------------------------------------------------------------
+# The ledger is not a gate
+# ---------------------------------------------------------------------------
+
+# A crossing is a finding, not a failure. If a threshold could fail an archive, the
+# first false positive would get the whole mechanism switched off — and the ledger's
+# value is entirely in being uninterrupted across months.
+t "not-a-gate: every threshold crossing still exits 0"
+  led="$TEST_TMP/nogate.md"; mk_ledger "$led"
+  for h in 95 91 87 83 60; do row "$led" "$h" 9 2000 40 "src/god.ts"; done
+  run_ledger "$led" check
+  expect_exit 0
+  expect_out "threshold(s) crossed"
+
+t "not-a-gate: a crossing routes to a roadmap item, not a task"
+  led="$TEST_TMP/route.md"; mk_ledger "$led"
+  row "$led" 70 1 940 9
+  run_ledger "$led" check
+  expect_out "open a roadmap item per crossing"

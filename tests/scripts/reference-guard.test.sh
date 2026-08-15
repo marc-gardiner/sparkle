@@ -1,0 +1,183 @@
+#!/usr/bin/env bash
+# Tests for scripts/reference-guard.sh — the Tier 0 check that every path the
+# plugin's prose points at actually exists.
+#
+# The failure this guards is quiet by construction: a step says "read
+# ${CLAUDE_PLUGIN_ROOT}/context/foo.md", the file isn't there, and the agent
+# improvises instead of erroring. Two such paths sat in the repo long enough to
+# be found by a human reading carefully (ROADMAP.md Phase 4), and the benchmark
+# harness a shipped skill drives has never existed at all.
+#
+# Fixtures are throwaway repo roots. One case at the end runs against the real
+# repo, because "every path Sparkle's prose names resolves" is the property.
+
+# shellcheck source=../lib/assert.sh
+. "$ASSERT"
+
+REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+GUARD_SH="$REPO_ROOT/scripts/reference-guard.sh"
+
+run_ref() { run_cmd bash "$GUARD_SH" "$@"; }
+
+# mk_root — a fixture repo root with the directories the guard knows about.
+mk_root() {
+  local d
+  d=$(mktemp -d "$TEST_TMP/root.XXXXXX")
+  mkdir -p "$d/context" "$d/agents" "$d/commands" "$d/scripts" "$d/templates"
+  printf '# Placeholder\n' > "$d/context/real.md"
+  printf '%s' "$d"
+}
+
+md() { printf '%s\n' "$3" > "$1/$2"; }
+
+# ---------------------------------------------------------------------------
+# Usage
+# ---------------------------------------------------------------------------
+
+t "usage: a nonexistent root exits 2"
+  run_ref "$TEST_TMP/no-such-root"
+  expect_exit 2
+  expect_out "not a directory"
+
+t "usage: a root with no markdown at all exits 2"
+  empty=$(mktemp -d "$TEST_TMP/empty.XXXXXX")
+  run_ref "$empty"
+  expect_exit 2
+  expect_out "no markdown files"
+
+# ---------------------------------------------------------------------------
+# R1 — ${CLAUDE_PLUGIN_ROOT} references
+# ---------------------------------------------------------------------------
+
+t "R1: a reference to a file that exists passes"
+  root=$(mk_root)
+  md "$root" commands/go.md 'Read `${CLAUDE_PLUGIN_ROOT}/context/real.md` first.'
+  run_ref "$root"
+  expect_exit 0
+  expect_out "VERDICT: PASS"
+
+t "R1: a reference to a file that does not exist fails"
+  root=$(mk_root)
+  md "$root" commands/go.md 'Read `${CLAUDE_PLUGIN_ROOT}/context/ghost.md` first.'
+  run_ref "$root"
+  expect_exit 1
+  expect_out "context/ghost.md does not exist"
+
+# The exact shape of both bugs Phase 4 named: agents live at agents/, and prose
+# pointed at context/agents/ — a directory that has never existed.
+t "R1: a reference to a directory that does not exist fails"
+  root=$(mk_root)
+  md "$root" context/eco.md '### Subagents (`${CLAUDE_PLUGIN_ROOT}/context/agents/`)'
+  run_ref "$root"
+  expect_exit 1
+  expect_out "context/agents/ does not exist"
+
+t "R1: a glob reference passes when at least one file matches"
+  root=$(mk_root)
+  printf '# a\n' > "$root/agents/build-tdd-agent.md"
+  md "$root" templates/CLAUDE-template.md 'See (`${CLAUDE_PLUGIN_ROOT}/agents/build-*.md`).'
+  run_ref "$root"
+  expect_exit 0
+
+t "R1: a glob reference matching nothing fails"
+  root=$(mk_root)
+  md "$root" templates/CLAUDE-template.md 'See (`${CLAUDE_PLUGIN_ROOT}/context/agents/build-*.md`).'
+  run_ref "$root"
+  expect_exit 1
+  expect_out "does not exist"
+
+# Prose puts references mid-sentence, so the trailing punctuation must not become
+# part of the path — otherwise every reference at the end of a sentence false-fails,
+# which is the failure mode that gets a check deleted.
+t "R1: trailing sentence punctuation is not treated as part of the path"
+  root=$(mk_root)
+  md "$root" commands/go.md 'Load ${CLAUDE_PLUGIN_ROOT}/context/real.md, then continue. Also ${CLAUDE_PLUGIN_ROOT}/context/real.md.'
+  run_ref "$root"
+  expect_exit 0
+  expect_no_out "does not exist"
+
+t "R1: every offending reference is reported, not just the first"
+  root=$(mk_root)
+  md "$root" commands/go.md 'Read `${CLAUDE_PLUGIN_ROOT}/context/ghost-one.md` and `${CLAUDE_PLUGIN_ROOT}/context/ghost-two.md`.'
+  run_ref "$root"
+  expect_exit 1
+  expect_out "ghost-one.md"
+  expect_out "ghost-two.md"
+
+# ---------------------------------------------------------------------------
+# R2 — repo-relative backticked paths
+# ---------------------------------------------------------------------------
+
+t "R2: a backticked script path that exists passes"
+  root=$(mk_root)
+  printf '#!/bin/sh\n' > "$root/scripts/real-guard.sh"
+  md "$root" commands/go.md 'Run `scripts/real-guard.sh` and obey the exit code.'
+  run_ref "$root"
+  expect_exit 0
+
+t "R2: a backticked script path that does not exist fails"
+  root=$(mk_root)
+  md "$root" commands/go.md 'Run `scripts/ghost-guard.sh` and obey the exit code.'
+  run_ref "$root"
+  expect_exit 1
+  expect_out "scripts/ghost-guard.sh\` does not exist"
+
+# ---------------------------------------------------------------------------
+# Scope — which files are read
+#
+# docs/, ROADMAP.md and CHANGELOG.md name paths that are gone or not yet built.
+# That is what those files are FOR, so scanning them would make the guard fire on
+# correct prose and force it to be turned off.
+# ---------------------------------------------------------------------------
+
+t "scope: a dangling reference inside docs/ is not a failure"
+  root=$(mk_root); mkdir -p "$root/docs"
+  md "$root" docs/design-record.md 'We removed `scripts/old-thing.sh` in v2.'
+  run_ref "$root"
+  expect_exit 0
+
+t "scope: a dangling reference inside ROADMAP.md is not a failure"
+  root=$(mk_root)
+  md "$root" ROADMAP.md 'Build `scripts/not-yet-written.sh` in Phase 9.'
+  run_ref "$root"
+  expect_exit 0
+
+t "scope: skills/ IS scanned — the omission that hid the missing harness"
+  root=$(mk_root); mkdir -p "$root/skills/thing"
+  md "$root" skills/thing/SKILL.md 'Run `scripts/ghost-tool.sh` to compare.'
+  run_ref "$root"
+  expect_exit 1
+  expect_out "ghost-tool.sh"
+
+# ---------------------------------------------------------------------------
+# DECLARED_MISSING — a tracked absence, not a skip list
+# ---------------------------------------------------------------------------
+
+# The shipped benchmark-compare skill points at a harness that has never been
+# written (ROADMAP Phase 14). The guard reports it rather than failing, so the
+# absence is visible on every run instead of being rediscovered years later.
+t "declared-missing: the benchmark harness is reported, and does not fail the run"
+  run_ref "$REPO_ROOT"
+  expect_exit 0
+  expect_out "declared-missing"
+  expect_out "benchmark/"
+
+# The property that stops the list becoming an override: an entry is a claim about
+# the repo, and a false claim fails. Asserted against a fixture whose root DOES
+# contain benchmark/, so the stale-entry branch fires.
+t "declared-missing: an entry whose path now exists fails as stale"
+  root=$(mk_root); mkdir -p "$root/benchmark"
+  md "$root" commands/go.md 'See `context/real.md`.'
+  run_ref "$root"
+  expect_exit 1
+  expect_out "declared-missing entry is stale"
+
+# ---------------------------------------------------------------------------
+# The shipped plugin
+# ---------------------------------------------------------------------------
+
+t "shipped: every path Sparkle's live prose points at resolves"
+  run_ref "$REPO_ROOT"
+  expect_exit 0
+  expect_out "VERDICT: PASS"
+  expect_no_out "does not exist"

@@ -483,6 +483,61 @@ to false in sparkle-config.md if you want to archive without UAT.
 
 ---
 
+### Step 4C.5: Futures Ledger (TASK ARCHIVE ONLY — measurement, never a gate)
+
+**Purpose**: append one structural reading for this task to `.sparkle/futures-ledger.md`,
+and report any accumulated trend that has crossed a leverage threshold.
+
+Every other gate in this workflow asks *does it work?* — TDD RED→GREEN, the test suite,
+build and lint, the commit guard, code review, the phase gates, UAT. None asks **what did
+shipping this cost the structure?** This step is that question. It is Kent Beck's
+features-vs-futures split, and until now sparkle implemented only the left half.
+
+**This step CANNOT fail the archive.** Both scripts exit 0 or 2 and never 1; a threshold
+crossing is a finding, not a failure. That is deliberate: structural drift is not a defect
+in the commit that carries it, and the first time a false positive blocked an archive is
+the day the whole mechanism gets switched off — taking with it the only record that spans
+months.
+
+**Skip if**: the repo has no tracked source files the scanner recognises (the scan reports
+`SOURCE_FILES=0`), or `git` is unavailable. Never skip because the reading looks bad.
+
+```bash
+# 1. Measure. --touched makes this task's production files the row's Hotspots, which is
+#    what later makes "the same file, K archives running" answerable.
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/structure-scan.sh <repoPath> \
+     --touched "origin/<pr_target>...HEAD" > /tmp/sparkle-scan-<slug>.txt
+
+# 2. Append + evaluate. Creates the ledger with its header on first use.
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/futures-ledger.sh \
+     <coreStateCheckout>/.sparkle/futures-ledger.md append <slug> /tmp/sparkle-scan-<slug>.txt
+```
+
+**Routing**: `futures-ledger.md` is **Core State** → it is written in the Core State target
+checkout chosen in Step 4E, exactly like `archive/<slug>-archive.md`. Baseline it from
+`git show <metadata_branch>:.sparkle/futures-ledger.md` when it already exists.
+
+**Append-only — never edit or delete a row**, including one you believe is wrong. The
+series *is* the signal; a corrected row destroys the trend it was correcting. If a reading
+is wrong, the fix is to fix the scanner and let the next reading show it.
+
+#### On a threshold crossing → open a ROADMAP ITEM, not a task
+
+Each crossing prints as `THRESHOLD <id> | <suggested-feat-slug> | <what and why>`. For each
+one, create or update `.sparkle/roadmap/<feat-slug>.md` (Core State, same routing as above)
+with `status: proposed`, the threshold id, and the printed rationale verbatim.
+
+**Do not open a task, and do not fix it now.** The entire point of a threshold is that it
+fires when the fix has *become* worth doing — splitting a file at 340 lines is churn,
+splitting it at 900 when four people are colliding in it is leverage. Routing it to
+`roadmap/` puts it in front of a human at planning time instead of interrupting a build.
+If a crossing repeats across several archives without being scheduled, that is information
+about priorities, not a reason to escalate it into the current task.
+
+Report the crossings in Step 8 so the human sees them at the end of the archive.
+
+---
+
 ### Step 4D: Mark Task Complete + Update Roadmap (TASK ARCHIVE ONLY)
 
 These edits span both taxonomy buckets (routing applied in Step 4E): 4D.1 (the task file COMPLETE marker) is **Work-Specific** → feature branch; 4D.2 (the roadmap feature status) is **Core State** → Core State target. There is no registry file or progress log to update.
@@ -519,7 +574,7 @@ This step decides **where** the artifacts produced in Steps 3, 4B, and 4D are co
 
 **Classify the writes (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Memory File Taxonomy):**
 - **Work-Specific** → the feature branch (feature PR to `pr_target`): `tasks/<slug>.md` COMPLETE marker (Step 4D.1). The `creative/` and `reflection/` docs are already on the branch from earlier commands.
-- **Core State** → `metadata_branch`: `archive/<slug>-archive.md` (Step 3), `_learned/**` consolidation (Step 4B), `roadmap/<feat>.md` status (Step 4D.2).
+- **Core State** → `metadata_branch`: `archive/<slug>-archive.md` (Step 3), `_learned/**` consolidation (Step 4B), `futures-ledger.md` row (Step 4C.5) plus any `roadmap/<feat>.md` a threshold crossing opened, `roadmap/<feat>.md` status (Step 4D.2).
 
 ```
 IF pr_target == metadata_branch  (COLLAPSED — single-branch default):
@@ -531,6 +586,7 @@ ELSE  (SPLIT — distinct pr_target such as dev):
     1. Work-Specific: ensure the tasks/<slug>.md COMPLETE marker is committed on
        the feature branch (it is pushed + PR'd in Step 5).
     2. Core State: write archive/<slug>-archive.md, the _learned/** consolidation,
+       the futures-ledger.md row (and any roadmap item a threshold crossing opened),
        and the roadmap/<feat>.md status change onto chore/sparkle-admin using the
        Chore Branches and Worktrees flow (stash-around-checkout) in
        branch-routing.md. Baseline each Core State file from
@@ -627,12 +683,20 @@ This file contains: final safety verification before worktree removal, worktree 
 ║ Task: <slug>                            Status: COMPLETE (on PR)   ║
 ║ Archive: .sparkle/archive/<slug>-archive.md                     ║
 ║ Learning consolidation: [N] rules updated / [M] merged or retired  ║
+║ Futures ledger: health [N] ([+/-N] since last archive)             ║
 ║ Feature PR: [PR URL]  →  [pr_target]   (code + work-specific docs)  ║
 ║ [SPLIT ONLY] Admin PR: [URL] → [metadata_branch] (bookkeeping)      ║
 ║ Worktree: preserved; auto-removed at next discovery after merge    ║
 ╚═══════════════════════════════════════════════════════════════════╝
 
 (Omit the Admin PR line when collapsed — everything rode the feature PR.)
+
+[When Step 4C.5 reported one or more crossings, list them here — verbatim, one per
+line, followed by the roadmap item each was written to. They are findings for planning
+time, not blockers; the archive has already succeeded by the time this prints.]
+
+  ⚑ THRESHOLD <id> — <what and why>
+    → roadmap item: .sparkle/roadmap/<feat-slug>.md (status: proposed)
 
 Next likely: merge the PR(s), then /sparkle:task or /sparkle:plan for the next item
 ```

@@ -3,6 +3,7 @@ name: build-tdd-agent
 description: TDD implementation (RED→GREEN) for the /sparkle:build workflow — writes failing tests then minimal code in one context. Dispatched by sparkle commands — not for general use.
 model: sonnet
 effort: medium
+tools: Read, Write, Edit, Glob, Grep, Bash
 ---
 
 # Build TDD Agent (fused test-writer + coding)

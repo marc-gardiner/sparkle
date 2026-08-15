@@ -19,6 +19,8 @@ Exact names — all lower-case, kebab-case where multi-word, `.md` extension:
 | `technology.md` | **What we build it with**: technology stack, external services, API & communication, development commands, C4 references | yes |
 | `uat-config.md` | `/sparkle:uat` configuration | optional (UAT projects) |
 | `ux-patterns.md` | Component-usage / behavioral-UI rules | optional (UI projects) |
+| `futures-ledger.md` | Append-only structural reading per archived task, written by `/sparkle:archive` Step 4C.5. Never edit or delete a row — the series is the signal. | optional (generated; present once a task has been archived) |
+| `agent-rules-index.md` | Generated index of `agent-rules/` — written by `/sparkle:rules-index`, read by every sub-agent via `context/agent-rules-loading.md`. Regenerate rather than hand-edit. | optional (generated; present once `/sparkle:rules-index` has run) |
 
 > **Single-home rules — one subject, one file (no duplication):**
 > - **Anything about tests lives in `standards.md`** — how they are written, organized, named, grouped, isolated, discovered, **and the commands that run them**. There is no "how tests run" / "how tests are written" split; that split had no filename carrying it and agents guessed which side a fact belonged on.
@@ -39,6 +41,7 @@ Exact names — all lower-case, kebab-case where multi-word, `.md` extension:
 | `creative/` | `<slug>-<feature>.md` design docs | `.gitkeep` |
 | `reflection/` | `<slug>-reflection.md` | `.gitkeep` |
 | `archive/` | `<slug>-*.md` completed-task archives | `.gitkeep` |
+| `agent-rules/` | user-authored rule files (`<topic>.md`) | `.gitkeep` |
 | `agent-rules/_learned/` | auto-learned rule files | `.gitkeep` |
 | `c4/` | C4 docs + `c4-manifest.md` | optional (C4 projects) |
 | `.local/` | advisory cache | **gitignored** — never tracked, no `.gitkeep` |

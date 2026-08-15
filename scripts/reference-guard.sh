@@ -1,0 +1,131 @@
+#!/usr/bin/env bash
+# Deterministic check that every path the plugin's prose points at actually exists.
+#
+# Sparkle's commands and agents navigate by prose: a step says "read
+# ${CLAUDE_PLUGIN_ROOT}/context/foo.md" and an agent reads it. A reference to a file
+# that isn't there does not fail loudly — the agent improvises, or writes a duplicate
+# of something it had no reason to know existed. That is a correctness bug in the
+# instructions, and it is checkable, so it is a check (ROADMAP.md Phase 4).
+#
+# Two reference kinds, both resolved against the repo root this script ships in:
+#
+#   R1  ${CLAUDE_PLUGIN_ROOT}/<path>  — the plugin-root form used across commands/,
+#       agents/, context/, templates/ and skills/. A trailing glob segment (build-*.md)
+#       passes when at least one file matches; a bare directory must exist as one.
+#   R2  scripts/<name>.sh, hooks/<name>.sh, templates/<name>  — repo-relative paths
+#       named in backticks. Same failure, written a different way.
+#
+# Scanned: every tracked *.md outside docs/ and the archive. docs/ is design-record
+# prose that deliberately cites files as they stood at the time; ROADMAP.md and
+# CHANGELOG.md name paths that are gone or not yet built, which is their job.
+#
+# Usage: reference-guard.sh [repo-root]
+# No override flag, per scripts/commit-guard.sh. Exit 0 = PASS, 1 = FAIL, 2 = usage.
+
+set -o pipefail
+
+ROOT="${1:-}"
+if [ -z "$ROOT" ]; then
+  ROOT=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd) || { echo "reference-guard: cannot resolve repo root" >&2; exit 2; }
+fi
+[ -d "$ROOT" ] || { echo "reference-guard: not a directory: $ROOT" >&2; exit 2; }
+
+fail=0
+report() { fail=1; printf '  - %s\n' "$1"; }
+
+# --- Declared-missing components -------------------------------------------------
+#
+# A path the plugin's prose points at that does NOT exist yet, and is known not to.
+# Every entry is `<path-prefix>|<why>`, and the entry is a claim that gets checked:
+# if a declared-missing path turns up on disk, the guard FAILS on the stale entry
+# rather than quietly passing. That is what keeps this from being a skip list.
+#
+# This is not the caller-supplied override the no-override convention forbids: it is
+# in-repo, reviewed with the diff, and names a roadmap item. A NEW dangling reference
+# is still a hard failure — which is the whole point, because the one entry below went
+# unnoticed for months precisely because nothing checked.
+DECLARED_MISSING="
+benchmark/|ROADMAP.md Phase 14 — the benchmark harness skills/benchmark-compare/SKILL.md drives has never been written
+"
+
+declared_missing() {
+  local path="$1" line prefix
+  while IFS= read -r line; do
+    [ -z "$line" ] && continue
+    prefix=${line%%|*}
+    case "$path" in "$prefix"*) return 0 ;; esac
+  done <<EOF
+$DECLARED_MISSING
+EOF
+  return 1
+}
+
+# A reference resolves if the path exists, or (for a glob) if anything matches it.
+resolves() {
+  local target="$ROOT/$1"
+  [ -e "$target" ] && return 0
+  case "$1" in
+    *'*'*)
+      # Word splitting is the point here: an unmatched glob stays literal and fails -e.
+      # shellcheck disable=SC2086
+      for m in $target; do [ -e "$m" ] && return 0; done ;;
+  esac
+  return 1
+}
+
+scanned=0
+checked=0
+missing_hits=0
+while IFS= read -r f; do
+  rel="${f#"$ROOT"/}"
+  case "$rel" in
+    docs/*|ROADMAP.md|CHANGELOG.md|context/archive/*|tests/*) continue ;;
+  esac
+  scanned=$((scanned + 1))
+
+  # R1 — ${CLAUDE_PLUGIN_ROOT}/<path>. Strip trailing punctuation prose leaves behind.
+  while IFS= read -r ref; do
+    [ -z "$ref" ] && continue
+    path=${ref#'${CLAUDE_PLUGIN_ROOT}/'}
+    path=${path%%[.,:;\`\)]}
+    checked=$((checked + 1))
+    resolves "$path" || report "R1 $rel: \${CLAUDE_PLUGIN_ROOT}/$path does not exist"
+  done < <(grep -oh '\${CLAUDE_PLUGIN_ROOT}/[A-Za-z0-9._*/-]*' "$f" | sort -u)
+
+  # R2 — repo-relative paths in backticks, limited to the directories that hold
+  # executables and templates. Prose names these constantly and they move.
+  while IFS= read -r ref; do
+    [ -z "$ref" ] && continue
+    checked=$((checked + 1))
+    resolves "$ref" && continue
+    declared_missing "$ref" && { missing_hits=$((missing_hits + 1)); continue; }
+    report "R2 $rel: \`$ref\` does not exist"
+  done < <(grep -oh '`\(scripts\|hooks\|templates\|skills\|agents\|commands\|benchmark\)/[A-Za-z0-9._*/-]*`' "$f" | tr -d '`' | sort -u)
+done < <(find "$ROOT" -name '*.md' -type f -not -path '*/.git/*' -not -path '*/node_modules/*')
+
+# A declared-missing entry is a claim about the repo, so it is checked like any other.
+# Once the component lands, the entry is stale and must go — otherwise the list slowly
+# becomes the skip list it is written not to be.
+while IFS= read -r line; do
+  [ -z "$line" ] && continue
+  prefix=${line%%|*}
+  if [ -e "$ROOT/$prefix" ]; then
+    report "D1 declared-missing entry is stale: $prefix now exists — remove it from DECLARED_MISSING in $(basename "$0")"
+  fi
+done <<EOF
+$DECLARED_MISSING
+EOF
+
+[ "$scanned" -eq 0 ] && { echo "reference-guard: no markdown files found under $ROOT" >&2; exit 2; }
+
+if [ "$fail" -eq 1 ]; then
+  echo "VERDICT: FAIL"
+  exit 1
+fi
+if [ "$missing_hits" -gt 0 ]; then
+  echo "reference-guard: $missing_hits reference(s) point at declared-missing components (see DECLARED_MISSING):"
+  printf '%s\n' "$DECLARED_MISSING" | sed '/^$/d; s/^/  ! /'
+fi
+echo "reference-guard: $checked references across $scanned files, all resolve"
+echo "VERDICT: PASS"
+exit 0

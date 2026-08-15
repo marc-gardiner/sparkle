@@ -87,7 +87,7 @@ During reflection (especially Levels 3-4), evaluate the Claude Code ecosystem it
 - ❌ "Tools worked fine" (no insight)
 - ❌ "Need better tools" (which operations? why?)
 
-### 5. Subagents (`${CLAUDE_PLUGIN_ROOT}/context/agents/`)
+### 5. Subagents (`${CLAUDE_PLUGIN_ROOT}/agents/`)
 
 **Questions to ask:**
 - Were subagents spawned appropriately?

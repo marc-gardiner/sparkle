@@ -3,6 +3,7 @@ name: build-code-reviewer-agent
 description: Code quality + security review for the /sparkle:build workflow. Dispatched by sparkle commands — not for general use.
 model: sonnet
 effort: medium
+tools: Read, Glob, Grep, Bash
 ---
 
 # Code Reviewer Agent

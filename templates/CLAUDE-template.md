@@ -19,6 +19,9 @@ This project uses the **Sparkle** system for structured development and task man
 - **`.sparkle/creative/<slug>-[feature].md`** - Design decisions, prefixed with the task slug
 - **`.sparkle/reflection/<slug>-reflection.md`** - Task reviews and learnings
 - **`.sparkle/archive/`** - Completed task archives (`<slug>-*.md`)
+- **`.sparkle/futures-ledger.md`** - One structural reading per archived task (health score plus its components, and the files that task touched). Append-only: never edit or delete a row, because the series is the signal. Written by `/sparkle:archive`; a threshold crossing opens a roadmap item, never a task
+- **`.sparkle/agent-rules/`** - User-authored rule files, loaded contextually by file pattern, path, or topic; `_learned/` under it holds the rules `/sparkle:reflect` extracts
+- **`.sparkle/agent-rules-index.md`** - Generated index of `agent-rules/`, written by `/sparkle:rules-index` and read by every sub-agent. Regenerate it rather than hand-editing
 - **`.sparkle/.local/`** - Gitignored advisory cache (e.g., `feature-index.json`); never a truth source, safe to delete at any time
 
 There are **no mutable registry files** — git itself carries that state:
@@ -38,7 +41,7 @@ Every memory path falls into exactly one bucket. When unsure what to branch off 
 
 | Bucket | Files | Base ref → flows to |
 |---|---|---|
-| **Core State** (global truth) | `sparkle-config.md`, `product.md`, `standards.md`, `architecture.md`, `technology.md`, `roadmap/**`, `agent-rules/**` (incl. `_learned/**`), `archive/**`, `c4/**`, `ux-patterns.md`, `uat-config.md`, `agent-rules-index.md` | `origin/<metadata_branch>` → `metadata_branch` via `chore/sparkle-admin` |
+| **Core State** (global truth) | `sparkle-config.md`, `product.md`, `standards.md`, `architecture.md`, `technology.md`, `roadmap/**`, `agent-rules/**` (incl. `_learned/**`), `archive/**`, `c4/**`, `ux-patterns.md`, `uat-config.md`, `agent-rules-index.md`, `futures-ledger.md` | `origin/<metadata_branch>` → `metadata_branch` via `chore/sparkle-admin` |
 | **Work-Specific** (one task) | `tasks/<slug>.md`, `creative/<slug>-*.md`, `reflection/<slug>-*.md` | `origin/<pr_target>` → `pr_target` riding `feature/<slug>` (`task/<slug>` for L1) with the code |
 
 **Collapse rule:** when `pr_target == metadata_branch` (the single-branch default), both buckets resolve to the same branch/target and everything rides one PR — today's behavior. The split (a separate `dev` `pr_target`) makes archive emit **two PRs**: the feature PR (code + Work-Specific docs → `pr_target`) and the rolling `chore/sparkle-admin` PR (Core State bookkeeping → `metadata_branch`).
@@ -76,7 +79,7 @@ This project follows [12-Factor App](https://12factor.net/) methodology. Key pri
 - **No Hardcoded Values** - URLs, credentials, feature flags, and settings must be configurable
 - **Dev/Prod Parity** - Use the same configuration approach across all environments
 
-**Detailed instructions** are in the build sub-agent files (`${CLAUDE_PLUGIN_ROOT}/context/agents/build-*.md`) which are loaded during `/sparkle:build` execution. This keeps context lean until needed.
+**Detailed instructions** are in the build sub-agent files (`${CLAUDE_PLUGIN_ROOT}/agents/build-*.md`) — each is a registered agent whose file IS its system prompt, framework-loaded when `/sparkle:build` dispatches it. This keeps context lean until needed.
 
 ### Observability Standards
 

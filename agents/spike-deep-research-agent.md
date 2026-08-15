@@ -3,6 +3,7 @@ name: spike-deep-research-agent
 description: Phase 1b agent-run Deep Research Probe for /sparkle:spike — runs one approved probe via a multi-step academic→practitioner retrieval chain and synthesizes a single graded staging spike card. Dispatched by sparkle commands — not for general use.
 model: sonnet
 effort: high
+tools: Read, Write, Glob, WebSearch, WebFetch
 ---
 
 # Spike Deep Research Agent — Phase 1b (agent-run probe)

@@ -115,24 +115,43 @@ sparkle/
 │   ├── uat-synthesizer-agent.md
 │   ├── uat-ux-walker-agent.md
 │   └── uat-walker-agent.md
-├── context/                # Progressive context files
-│   ├── levels/                  # Level-specific instructions
+├── context/                # Progressive context files (loaded on demand, never all at once)
+│   ├── levels/                  # Level 1-4 planning / implementation / reflection / archive
+│   ├── build-steps/             # Per-step detail for /sparkle:build (step3-tdd … step11-git-completion)
+│   ├── init/                    # /sparkle:init sub-flows (brownfield, permissions, memory refresh)
+│   ├── archive/                 # Superseded context kept for reference — NOT loaded by any command
 │   ├── branch-routing.md        # v2 branch routing, auto-branching, rolling admin PR
 │   ├── metadata-branch-sync.md  # dedicated sparkle-metadata lane + CI auto-sync contract
 │   ├── pr-conventions.md        # PR title prefixes, bodies, labels, CODEOWNERS
-│   ├── complexity-evaluation.md
-│   ├── complexity-decision.md
-│   ├── context-line.md          # Persistent context line (printed by every command)
+│   ├── git-operations.md        # commit/push/worktree mechanics
 │   ├── discovery.md             # In-flight work index from git refs
-│   ├── memory-manifest.md  # Canonical memory structure + drift classification (doctor C8/--normalize, init)
-│   ├── git-operations.md
+│   ├── memory-manifest.md       # Canonical memory structure + drift classification (doctor C8/--normalize, init)
 │   ├── slug-rules.md            # Canonical slug IDs (generation, collisions, immutability)
-│   ├── model-selection-strategy.md
+│   ├── context-line.md          # Persistent context line (printed by every command)
+│   ├── complexity-evaluation.md # Level 1-4 scoring
+│   ├── complexity-decision.md   # Routing the score to a workflow
+│   ├── canonical-taxonomy.md    # Task-type vocabulary the linter enforces
+│   ├── taxonomy-linter.md       # Taxonomy conformance rules
+│   ├── acceptance-criteria-requirements.md  # What a testable AC must contain
+│   ├── phase-gates.md           # The gate each build phase must clear
+│   ├── model-selection-strategy.md          # Which tier + effort each agent runs at
+│   ├── subagent-dispatch.md     # Synchronous dispatch discipline (no polling, no agent IDs)
+│   ├── batched-context-loading.md           # Collapse an agent's startup reads into one wave
+│   ├── cacheable-prompt-layout.md           # Stable-prefix-first dispatch prompts
+│   ├── output-token-discipline.md           # Terse mechanical output, delta state-tracking
+│   ├── affected-test-selection.md           # Run the tests a change can affect, not the suite
+│   ├── agent-rules-loading.md   # How agent-rules/ + agent-rules-index.md reach a sub-agent
+│   ├── process-management.md    # Long-running process handling
+│   ├── brainstorming.md         # /sparkle:brainstorm conversational flow
+│   ├── spike-card-contract.md   # Spike research-card shape
+│   ├── critique-paste-guard.md  # Handling user-pasted external critique
 │   ├── observability-requirements.md
-│   ├── spike-card-contract.md
 │   ├── api-rest-requirements.md
 │   ├── api-graphql-requirements.md
 │   ├── environment-management.md
+│   ├── c4-term-extraction.md    # Per-language term extraction for c4-code
+│   ├── c4-external-integrations.md          # External-integration discovery + approval gate
+│   ├── c4-iac-adapters.md       # IaC → container inventory adapters
 │   └── ecosystem-evaluation-guide.md
 ├── templates/              # Memory document templates + distributed scripts
 │   ├── CLAUDE-template.md

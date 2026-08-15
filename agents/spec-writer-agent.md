@@ -3,6 +3,7 @@ name: spec-writer-agent
 description: Generates feature specifications from product context + codebase for the /sparkle:plan workflow. Dispatched by sparkle commands — not for general use.
 model: opus
 effort: high
+tools: Read, Write, Glob, Grep, Bash
 ---
 
 # Spec Writer Agent - Feature Specification Methodology
