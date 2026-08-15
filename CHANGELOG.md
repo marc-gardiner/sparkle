@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.6.1] - 2026-08-15
+
+### Fixed
+
+- **`scripts/commit-guard.sh` no longer has a position in which an unusable argument silently weakens a check** (ROADMAP.md Phase 2 — all five remaining argument-parser and C3 holes the 16a suite surfaced). Each was pinned in `tests/scripts/commit-guard.test.sh` as a `KNOWN GAP` or `CHARACTERIZATION` case and is now mutation-checked in the other direction: reverting any one fix turns its case red.
+  - **A flag in `--expect`'s value position is rejected, not swallowed.** `--expect` took the next argument unconditionally, so `commit-guard.sh <wt> --expect --test-optional` set `EXPECT=--test-optional`, found no such file, skipped C3, and printed `VERDICT: PASS`, exit 0 — the self-waive the whole no-override design exists to prevent, in the one position where "any unknown flag exits 2" was false. `--test-optional` is not a hypothetical flag name: an orchestrator was once observed passing it to bypass a failing phase, which is why the guard has no override in the first place.
+  - **A merge commit is read against its first parent instead of reporting no files at all.** `git diff-tree <merge>` prints nothing for a merge, so the guard saw an empty file list: an `--expect` manifest failed every entry, and without one C3 checked nothing. Sparkle lands work through PR merges, so this was normal operation rather than an edge case. The fix diffs `<ref>^1..<ref>` — the files the merge brought in. Deliberately *not* `diff-tree -m`, which prints the union of the diffs against every parent and would let a manifest naming a file that was already on the base branch pass.
+  - **A CRLF `--expect` manifest no longer false-fails every line.** C3 compares with `grep -Fxq`, a whole-line match that includes the trailing `\r`, so a manifest written on Windows blocked a phase whose files were all present — the same shape as the anchor bug this suite exists for: correct code, one invisible character, gate fails closed. A manifest with no trailing newline also silently dropped its last line, which is the same disappearing check one entry at a time; both are fixed, and a genuine miss still fails.
+  - **A missing `--expect` file exits 2 instead of being skipped.** A caller that wrote its manifest to the wrong path got a `PASS` with C3 never having run — the check disappearing rather than failing.
+  - **A third positional argument exits 2 instead of silently replacing the ref.** The `*)` branch reassigned `REF` for every positional after the first, so a caller passing one argument too many got a verdict about a commit it never named — and when that extra argument happened to be a valid ref, a green one, with nothing looking wrong.
+
+### Changed
+
+- **`--expect` with no value at all now exits 2**, where it was previously pinned as "a no-op, not an error" (`tests/scripts/commit-guard.test.sh`). This was not on the roadmap list and is called out because it flips a test that pinned the old behaviour as correct: it *was* harmless while a missing manifest was also a silent no-op, but once that exits 2, leaving this one passing hands back exactly the override the rest of the change removes — a caller wanting to skip C3 need only drop the path.
+
 ## [4.6.0] - 2026-08-13
 
 ### Added
