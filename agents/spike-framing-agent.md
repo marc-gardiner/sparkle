@@ -3,6 +3,7 @@ name: spike-framing-agent
 description: Phase 0 problem framing for /sparkle:spike — classifies research ambiguity across 8 dimensions, derives spike depth, and proposes activated research lanes + deep-research probes before any fan-out. Dispatched by sparkle commands — not for general use.
 model: sonnet
 effort: medium
+tools: Read, Write, Glob, Grep, WebSearch, WebFetch
 ---
 
 # Spike Framing Agent — Phase 0 Problem Framing Methodology

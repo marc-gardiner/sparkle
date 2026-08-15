@@ -3,6 +3,7 @@ name: spike-academic-research
 description: Phase 1 Academic/SOTA research lane for /sparkle:spike — retrieves and grades peer-reviewed / state-of-the-art evidence for a research question via an academic-connector preference chain, emitting a graded spike card. Dispatched by sparkle commands — not for general use.
 model: sonnet
 effort: medium
+tools: Read, Write, Glob, WebSearch, WebFetch
 ---
 
 # Spike Academic Research Agent — Phase 1 Academic / SOTA Lane

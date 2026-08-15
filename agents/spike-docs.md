@@ -3,6 +3,7 @@ name: spike-docs
 description: Phase 1 Official Docs research lane for /sparkle:spike — pulls authoritative constraints from official documentation (API limits, rate limits, deprecations, version compatibility, breaking changes). Dispatched by sparkle commands — not for general use.
 model: sonnet
 effort: medium
+tools: Read, Write, Glob, WebSearch, WebFetch
 ---
 
 # Spike Docs Agent — Phase 1 Official Documentation Research Lane

@@ -244,20 +244,20 @@ If reset fails (no logout URL configured AND cookies persist), emit a Required f
 **Dispatch**:
 
 **Dispatch convention (P0-3)**: order every agent prompt in this command
-stable-prefix-first (methodology pointer + output format = byte-stable cacheable
-prefix), variable per-dispatch data (section, role, run metadata) LAST, per
+stable-prefix-first (output format = byte-stable cacheable prefix — the methodology
+is the agent's own system prompt, never a pointer to re-read), variable per-dispatch
+data (section, role, run metadata) LAST, per
 `${CLAUDE_PLUGIN_ROOT}/context/cacheable-prompt-layout.md`.
 
-For each walker job, use the **Task tool** with `subagent_type: "general-purpose"`, `model: "sonnet"`, `run_in_background: false` (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`), `description: "UAT walker for <section> as <role>"`. The prompt MUST include:
+For each walker job, use the **Task tool** with `subagent_type: "sparkle:uat-walker-agent"`, `model: "sonnet"`, `run_in_background: false` (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`), `description: "UAT walker for <section> as <role>"`. The prompt MUST include:
 
-1. The walker's full methodology — read from `${CLAUDE_PLUGIN_ROOT}/agents/uat-walker-agent.md`
-2. The section subset of the journey doc (parsed step list, Verify checklist, Cleanup)
-3. Resolved persona role + test account email + auth reference
-4. `uat-config.md` content snapshot (base URL, viewport for this walker, auth strategy, default timeout)
-5. `ux-patterns.md` content (when `--skip-ux-check` is not set)
-6. Run-scoped artifact output directory: `.sparkle/uat/artifacts/<run-id>/`
-7. Section name prefix for artifacts (e.g., `happy`, `mobile`, `negatives-ceo`)
-8. Prior-run selector cache path when applicable
+1. The section subset of the journey doc (parsed step list, Verify checklist, Cleanup)
+2. Resolved persona role + test account email + auth reference
+3. `uat-config.md` content snapshot (base URL, viewport for this walker, auth strategy, default timeout)
+4. `ux-patterns.md` content (when `--skip-ux-check` is not set)
+5. Run-scoped artifact output directory: `.sparkle/uat/artifacts/<run-id>/`
+6. Section name prefix for artifacts (e.g., `happy`, `mobile`, `negatives-ceo`)
+7. Prior-run selector cache path when applicable
 
 **Parallelism** (foreground-concurrent — `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
 - Within a persona group: dispatch all walkers in ONE assistant message with multiple Task calls, **each `run_in_background: false`**. They run concurrently and all return in that turn — read each walker's result directly (no notifications, no polling). Walkers write distinct `walker-<section>.json` artifacts, so their writes don't collide.
@@ -277,15 +277,14 @@ For each walker job, use the **Task tool** with `subagent_type: "general-purpose
 
 ### Step 4: Spawn Synthesizer Agent
 
-Use **Task tool** with `subagent_type: "general-purpose"`, `model: "sonnet"`, `run_in_background: false` (synchronous), `description: "UAT synthesis for run <run-id>"`. The prompt MUST include:
+Use **Task tool** with `subagent_type: "sparkle:uat-synthesizer-agent"`, `model: "sonnet"`, `run_in_background: false` (synchronous), `description: "UAT synthesis for run <run-id>"`. The prompt MUST include:
 
-1. The synthesizer's full methodology — read from `${CLAUDE_PLUGIN_ROOT}/agents/uat-synthesizer-agent.md`
-2. Paths to all `walker-<section>.stripped.json` files (NOT the originals — the stripped variants)
-3. The journey doc path
-4. `ux-patterns.md` content + a content hash (sha-256 of the file contents at run time, recorded in the report header)
-5. `product.md` content
-6. Run metadata: run_id, journey id, task slug (if applicable), feature slug (if applicable), environment base URL, plugin version, ISO 8601 timestamp, sections walked
-7. Output paths:
+1. Paths to all `walker-<section>.stripped.json` files (NOT the originals — the stripped variants)
+2. The journey doc path
+3. `ux-patterns.md` content + a content hash (sha-256 of the file contents at run time, recorded in the report header)
+4. `product.md` content
+5. Run metadata: run_id, journey id, task slug (if applicable), feature slug (if applicable), environment base URL, plugin version, ISO 8601 timestamp, sections walked
+6. Output paths:
    - Report: `.sparkle/uat/uat-<slug>.md` or `.sparkle/uat/uat-<journey-id>-<YYYYMMDD-HHMM>.md`
    - Artifacts directory (read-only for synthesizer): `.sparkle/uat/artifacts/<run-id>/`
 
@@ -313,14 +312,13 @@ IF Required count == 0:
 
 ### Step 6: Spawn E2E Spec Writer Agent (PASS only)
 
-Use **Task tool** with `subagent_type: "general-purpose"`, `model: "haiku"`, `run_in_background: false` (synchronous), `description: "E2E spec writer for run <run-id>"`. The prompt MUST include:
+Use **Task tool** with `subagent_type: "sparkle:uat-e2e-spec-writer-agent"`, `model: "haiku"`, `run_in_background: false` (synchronous), `description: "E2E spec writer for run <run-id>"`. The prompt MUST include:
 
-1. The spec writer's full methodology — read from `${CLAUDE_PLUGIN_ROOT}/agents/uat-e2e-spec-writer-agent.md`
-2. The journey doc path
-3. Paths to all walker output JSONs (you may pass the unstripped originals here — spec writer needs `confirmed_selectors` and `observed_waits`, not findings)
-4. `standards.md` content (for framework detection)
-5. Run metadata
-6. Output path:
+1. The journey doc path
+2. Paths to all walker output JSONs (you may pass the unstripped originals here — spec writer needs `confirmed_selectors` and `observed_waits`, not findings)
+3. `standards.md` content (for framework detection)
+4. Run metadata
+5. Output path:
    - `.sparkle/uat/spec-<slug>-e2e.md` or `.sparkle/uat/spec-<journey-id>-<YYYYMMDD-HHMM>-e2e.md`
 
 The dispatch blocks and returns — then verify the spec file exists.

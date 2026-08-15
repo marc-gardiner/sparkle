@@ -3,6 +3,7 @@ name: spike-planning-handoff
 description: Phase 4 planning-handoff for /sparkle:spike — on option A, distills the approved spike artifact into a compact handoff (top ADOPTs, top Unknowns, top MVEs, narrative) that /sparkle:plan's Spec Writer reads as supplemental context. Dispatched by sparkle commands — not for general use.
 model: sonnet
 effort: medium
+tools: Read, Write, Glob, Grep
 ---
 
 # Spike Planning-Handoff Agent — Phase 4 (option A)

@@ -3,6 +3,7 @@ name: auto-build-phase-reviewer-agent
 description: Thin per-phase spec-compliance gate for the /sparkle:auto-build workflow. Dispatched by sparkle commands — not for general use.
 model: sonnet
 effort: medium
+tools: Read, Glob, Grep, Bash
 ---
 
 # Auto-Build Phase Reviewer Agent

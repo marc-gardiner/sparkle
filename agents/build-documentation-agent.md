@@ -2,6 +2,7 @@
 name: build-documentation-agent
 description: Inline comments + memory doc updates for the /sparkle:build workflow. Mechanical templating. Dispatched by sparkle commands — not for general use.
 model: haiku
+tools: Read, Write, Edit, Glob, Grep, Bash
 ---
 
 # Documentation Agent
@@ -644,13 +645,12 @@ These MUST match what the verifier uses or it will produce false positives.
 #### Step 8.4: Dispatch c4-verifier in `drift` Mode
 
 Use the **Task tool** with (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
-- `subagent_type: "general-purpose"`
+- `subagent_type: "sparkle:c4-verifier-agent"`  # methodology = system prompt (cached)
 - `model: "haiku"`
 - `run_in_background: false`   # blocks; consume the verifier's return directly (no polling, no notification wait)
 - `description: "C4 drift check for phase <phase_name>"`
 - prompt MUST include:
-  1. Methodology: read `${CLAUDE_PLUGIN_ROOT}/agents/c4-verifier-agent.md`
-  2. Mode: `drift` (don't recompute coverage — only check if hashes drifted on existing entries; faster than `full`)
+  1. Mode: `drift` (don't recompute coverage — only check if hashes drifted on existing entries; faster than `full`)
   3. Plugin version + a build-scoped run_id (`build-<slug>-<phase_name>-<ISO8601>`) + ISO 8601 timestamp
   4. Manifest path: `.sparkle/c4/c4-manifest.md`
   5. Source include patterns: read from `.sparkle/architecture.md` § Component Structure if present, else use `**/*.{ts,tsx,js,jsx,py,go,rs,java,kt,rb,php,cs,swift,scala,clj,ex,erl,c,cpp,h,hpp}`

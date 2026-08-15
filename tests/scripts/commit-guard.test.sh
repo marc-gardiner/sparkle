@@ -95,18 +95,27 @@ t "no-override: the flag is rejected wherever it sits in the argument list"
   expect_exit 2
   expect_out "unknown flag"
 
-# KNOWN GAP — ROADMAP 16e. `--expect` takes the NEXT argument unconditionally
-# ("${2:-}"), so a flag placed after it is swallowed as a filename and never
-# reaches the -*) rejection branch. EXPECT then names a nonexistent file, which
-# C3 skips silently, and the run reports PASS — so "any unknown flag exits 2"
-# is simply false in this position. Expected to flip to exit 2 when 16e lands.
-t "no-override: KNOWN GAP — a flag after --expect is swallowed, and the run passes"
+# WAS A KNOWN GAP, closed 2026-08-15 (ROADMAP Phase 2). `--expect` used to take
+# the next argument unconditionally ("${2:-}"), so a flag placed after it was
+# swallowed as a filename and never reached the -*) rejection branch. EXPECT
+# then named a nonexistent file, C3 skipped it silently, and the run printed
+# PASS — "any unknown flag exits 2" was simply false in this position, which is
+# the self-waive the whole no-override design exists to prevent.
+t "no-override: a flag in --expect's value position is rejected, not swallowed"
   repo=$(mk_repo)
   commit_files "$repo" README.md
   run_guard "$repo" --expect --test-optional
-  expect_exit 0
-  expect_out "VERDICT: PASS"
-  expect_no_out "unknown flag"
+  expect_exit 2
+  expect_out "--expect requires a file path"
+  expect_no_out "VERDICT: PASS"
+
+t "no-override: a short flag in --expect's value position is rejected too"
+  repo=$(mk_repo)
+  commit_files "$repo" README.md
+  run_guard "$repo" --expect -f
+  expect_exit 2
+  expect_out "--expect requires a file path"
+  expect_no_out "VERDICT"
 
 # ---------------------------------------------------------------------------
 # C1 — clean tree
@@ -206,35 +215,124 @@ t "C3: blank lines in the expect file are ignored"
   run_guard "$repo" --expect "$TEST_TMP/expect4"
   expect_exit 0
 
-t "C3: --expect with no file path is a no-op, not an error"
+# Changed 2026-08-15 (ROADMAP Phase 2), from "a no-op, not an error". It was
+# pinned as harmless when a missing manifest was also a silent no-op; once that
+# exits 2, leaving this one passing is incoherent — a caller wanting to skip C3
+# would just drop the path and get the override the design refuses to give it.
+t "C3: --expect with no file path is an error, not a silent skip"
   repo=$(mk_repo)
   commit_files "$repo" README.md
   run_guard "$repo" --expect
-  expect_exit 0
+  expect_exit 2
+  expect_out "--expect requires a file path"
+  expect_no_out "VERDICT: PASS"
 
-# KNOWN GAP — ROADMAP 16e. C3 compares with `grep -Fxq`, which is a whole-line
-# match including the trailing \r a CRLF manifest carries. A manifest written
-# on Windows therefore false-fails EVERY line, blocking a phase whose files are
-# all present. Same shape and same blast radius as the anchor bug this suite
-# exists for: correct code, one invisible character, gate fails closed.
-t "C3: KNOWN GAP — a CRLF manifest false-fails every expected file"
+# WAS A KNOWN GAP, closed 2026-08-15 (ROADMAP Phase 2). C3 compares with
+# `grep -Fxq`, a whole-line match that includes the trailing \r a CRLF manifest
+# carries, so a manifest written on Windows false-failed EVERY line and blocked
+# a phase whose files were all present. Same shape and blast radius as the
+# anchor bug this suite exists for: correct code, one invisible character, gate
+# fails closed. The \r is stripped now; a genuine miss must still fail.
+t "C3: a CRLF manifest whose files are all present passes"
   repo=$(mk_repo)
   commit_files "$repo" src/a.py tests/test_a.py
   printf 'src/a.py\r\ntests/test_a.py\r\n' > "$TEST_TMP/expect-crlf"
   run_guard "$repo" --expect "$TEST_TMP/expect-crlf"
-  expect_exit 1
-  expect_out "C3 reported-present"
+  expect_exit 0
+  expect_no_out "C3 reported-present"
 
-# CHARACTERIZATION, not endorsement: a missing --expect file is skipped
-# silently ([ -f "$EXPECT" ]), so a caller that writes the manifest to the
-# wrong path gets a PASS with C3 never running. Not in 16a's scope to fix;
-# pinned so the behaviour is at least known.
-t "C3: CHARACTERIZATION — a nonexistent expect file is silently skipped"
+t "C3: a CRLF manifest still fails on a genuinely missing file"
+  repo=$(mk_repo)
+  commit_files "$repo" src/a.py
+  printf 'src/a.py\r\nsrc/forgotten.py\r\n' > "$TEST_TMP/expect-crlf-miss"
+  run_guard "$repo" --expect "$TEST_TMP/expect-crlf-miss"
+  expect_exit 1
+  expect_out "src/forgotten.py"
+
+# A manifest with no trailing newline used to drop its last line entirely —
+# the same disappearing-check failure as the missing-manifest case below, one
+# line at a time, and the line most likely to be dropped is the last file the
+# phase wrote.
+t "C3: a manifest with no trailing newline still checks its last line"
+  repo=$(mk_repo)
+  commit_files "$repo" src/a.py
+  printf 'src/a.py\nsrc/forgotten.py' > "$TEST_TMP/expect-no-eol"
+  run_guard "$repo" --expect "$TEST_TMP/expect-no-eol"
+  expect_exit 1
+  expect_out "src/forgotten.py"
+
+# WAS A CHARACTERIZATION, closed 2026-08-15 (ROADMAP Phase 2). A missing
+# --expect file was skipped silently ([ -f "$EXPECT" ]), so a caller that wrote
+# its manifest to the wrong path got a PASS with C3 never having run — the
+# check disappearing rather than failing.
+t "C3: a nonexistent expect file exits 2, it does not disappear"
   repo=$(mk_repo)
   commit_files "$repo" README.md
   run_guard "$repo" --expect "$TEST_TMP/no-such-manifest"
+  expect_exit 2
+  expect_out "--expect file not found"
+  expect_no_out "VERDICT: PASS"
+
+# ---------------------------------------------------------------------------
+# Merge commits (ROADMAP.md Phase 2)
+#
+# `git diff-tree <merge>` prints NO files for a merge commit, so the guard used
+# to see an empty file list for one: an --expect manifest failed every entry,
+# and with no manifest C3 checked nothing at all. Sparkle lands work through PR
+# merges, so this is normal operation, not an edge case. The fix diffs a merge
+# against its FIRST parent — the files the merge brought in. Merges are built
+# with raw git here because the shape of the history IS what is under test.
+# ---------------------------------------------------------------------------
+
+# mk_merge <repo> — commits src/side.py on a side branch, src/main.py on the
+# default branch, and merges the side branch back with --no-ff.
+mk_merge() {
+  local repo="$1" base
+  base=$(git -C "$repo" rev-parse --abbrev-ref HEAD)
+  git -C "$repo" checkout -q -b side
+  commit_files "$repo" src/side.py
+  git -C "$repo" checkout -q "$base"
+  commit_files "$repo" src/main.py
+  git -C "$repo" merge --no-ff -q side -m "merge side"
+}
+
+t "merge: an --expect file the merge brought in is seen, not reported missing"
+  repo=$(mk_repo)
+  mk_merge "$repo"
+  printf 'src/side.py\n' > "$TEST_TMP/expect-merge"
+  run_guard "$repo" --expect "$TEST_TMP/expect-merge"
   expect_exit 0
-  expect_no_out "C3"
+  expect_no_out "C3 reported-present"
+
+t "merge: an --expect file absent from the merge still fails"
+  repo=$(mk_repo)
+  mk_merge "$repo"
+  printf 'src/side.py\nsrc/forgotten.py\n' > "$TEST_TMP/expect-merge-miss"
+  run_guard "$repo" --expect "$TEST_TMP/expect-merge-miss"
+  expect_exit 1
+  expect_out "C3 reported-present"
+  expect_out "src/forgotten.py"
+
+# The first-parent diff, specifically — not `diff-tree -m`, which prints the
+# union of the diffs against every parent. Under -m, src/main.py (already on
+# the base branch before the merge) would read as a file the merge landed, so a
+# manifest naming it would wrongly pass.
+t "merge: the diff is against the first parent, not the union of all parents"
+  repo=$(mk_repo)
+  mk_merge "$repo"
+  printf 'src/main.py\n' > "$TEST_TMP/expect-merge-union"
+  run_guard "$repo" --expect "$TEST_TMP/expect-merge-union"
+  expect_exit 1
+  expect_out "C3 reported-present"
+  expect_out "src/main.py"
+
+t "merge: C1 and C5 still apply to a merge commit"
+  repo=$(mk_repo)
+  mk_merge "$repo"
+  write_file "$repo" src/main.py "modified after the merge"
+  run_guard "$repo"
+  expect_exit 1
+  expect_out "C1 clean-tree"
 
 # ---------------------------------------------------------------------------
 # Argument handling and ref selection
@@ -273,16 +371,31 @@ t "args: a branch name is accepted as the ref"
   run_guard "$repo" "$branch"
   expect_exit 0
 
-t "args: CHARACTERIZATION — a third positional silently replaces the ref"
-  # The *) branch reassigns REF on every positional after the first, so a
-  # caller passing one argument too many checks a different commit than it
-  # named, with no warning. ROADMAP 16e.
+# WAS A CHARACTERIZATION, closed 2026-08-15 (ROADMAP Phase 2). The *) branch
+# reassigned REF on every positional after the first, so a caller passing one
+# argument too many checked a commit it never named — and, unlike this fixture,
+# silently PASSED whenever that extra argument happened to be a valid ref.
+t "args: a third positional is rejected, not treated as the ref"
   repo=$(mk_repo)
   commit_files "$repo" src/a.py tests/test_a.py
   good=$(git -C "$repo" rev-parse HEAD)
   run_guard "$repo" "$good" "no-such-ref"
   expect_exit 2
-  expect_out "cannot read commit no-such-ref"
+  expect_out "unexpected extra argument"
+
+# The case the old behaviour hid: both refs valid, so nothing looked wrong. The
+# guard reported on the SECOND ref while the caller believed it had checked the
+# first — a green verdict about the wrong commit.
+t "args: a third positional that is itself a valid ref is still rejected"
+  repo=$(mk_repo)
+  commit_files "$repo" src/a.py
+  first=$(git -C "$repo" rev-parse HEAD)
+  commit_files "$repo" src/b.py
+  second=$(git -C "$repo" rev-parse HEAD)
+  run_guard "$repo" "$first" "$second"
+  expect_exit 2
+  expect_out "unexpected extra argument"
+  expect_no_out "VERDICT: PASS"
 
 t "worktree: a path containing a space is handled"
   repo=$(mk_repo_spacey)

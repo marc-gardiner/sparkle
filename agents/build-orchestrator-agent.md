@@ -3,6 +3,7 @@ name: build-orchestrator-agent
 description: Runs the /sparkle:build phase pipeline (Steps 0.5–11) for ONE phase as a sub-agent, dispatching TDD/review/verifier sub-agents and returning a structured phase result. Dispatched by /sparkle:build — not for general use.
 model: sonnet
 effort: medium
+tools: Read, Write, Edit, Glob, Grep, Bash, Task, TodoWrite
 ---
 
 # Build Orchestrator Agent
@@ -345,7 +346,7 @@ Filenames-only git checks (no content reads); prints offending files; **exits 0 
 Act on the **exit code** mechanically:
 - **exit 1 (FAIL)** — run the **Recovery Ladder** (below) against the printed offending files; **re-run the script** after recovery; do NOT ship the phase until it exits 0 or the ladder escalates to a human. **Record the FAIL + the recovery taken** (which check, which files, ladder rung used) in the task file's `### Guard & Recovery Log` (Execution State), committed with the phase — this is the trail `/sparkle:reflect` root-causes (a repeated miss usually means stale guidance, not a bad agent).
 - **exit 0 (PASS)** — proceed.
-- **exit 2** — fix the invocation (bad worktree/ref) and re-run.
+- **exit 2** — fix the invocation and re-run. Anything the guard cannot use is an error, never a weakened run: a bad worktree or ref, a third positional argument, `--expect` with no path, a flag where its path should be, or an `--expect` manifest that isn't at the path you gave. If you get `--expect file not found`, C3 did **not** run — write the manifest and re-run rather than treating the exit as noise.
 
 **Never override or second-guess the exit code** — the script is the gate; that is the whole point of making it code instead of a verdict.
 

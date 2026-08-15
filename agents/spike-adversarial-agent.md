@@ -3,6 +3,7 @@ name: spike-adversarial-agent
 description: Phase 3 adversarial refutation of high-stakes ADOPTs for /sparkle:spike — procedurally independent, evidence-anchored, returns Upheld/Revised. Dispatched by sparkle commands — not for general use.
 model: opus
 effort: high
+tools: Read, Write, Glob, Grep
 ---
 
 # Spike Adversarial Agent — Phase 3 Refutation Methodology

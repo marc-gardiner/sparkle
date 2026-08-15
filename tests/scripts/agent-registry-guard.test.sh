@@ -1,0 +1,252 @@
+#!/usr/bin/env bash
+# Tests for scripts/agent-registry-guard.sh — the Tier 0 check that every agent
+# file is a complete registration and every dispatch resolves to one.
+#
+# The guard's whole value is catching a pairing nothing else looks at: an agent
+# that silently dispatches as something other than itself. No test of an agent's
+# own behaviour can see that, so the guard has to be right — which means it needs
+# tests of its own.
+#
+# Fixtures are throwaway agents/ + commands/ trees, never the real ones: a test
+# that asserted against the shipped files would pass or fail for reasons that
+# have nothing to do with the guard. One case at the end DOES run against the
+# real repo, because "the plugin as shipped is consistent" is the property the
+# guard exists to hold.
+
+# shellcheck source=../lib/assert.sh
+. "$ASSERT"
+
+REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+GUARD_SH="$REPO_ROOT/scripts/agent-registry-guard.sh"
+
+run_registry() { run_cmd bash "$GUARD_SH" "$@"; }
+
+# mk_tree — a fixture repo root with agents/ and commands/.
+mk_tree() {
+  local d
+  d=$(mktemp -d "$TEST_TMP/tree.XXXXXX")
+  mkdir -p "$d/agents" "$d/commands"
+  printf '%s' "$d"
+}
+
+# add_agent <tree> <name> [frontmatter-body] — a well-formed agent unless overridden.
+add_agent() {
+  local tree="$1" name="$2" fm="${3:-}"
+  if [ -z "$fm" ]; then
+    fm="name: $name
+description: A fixture agent.
+model: haiku
+tools: Read, Glob"
+  fi
+  printf -- '---\n%s\n---\n\n# %s\n' "$fm" "$name" > "$tree/agents/$name.md"
+}
+
+add_command() {
+  printf '%s\n' "$3" > "$1/commands/$2.md"
+}
+
+# ---------------------------------------------------------------------------
+# Usage and error paths
+# ---------------------------------------------------------------------------
+
+t "usage: a root with no agents/ directory exits 2"
+  run_registry "$TEST_TMP"
+  expect_exit 2
+  expect_out "no agents/ directory"
+
+t "usage: an agents/ directory with no agent files exits 2"
+  tree=$(mk_tree)
+  run_registry "$tree"
+  expect_exit 2
+  expect_out "no agent files"
+
+# ---------------------------------------------------------------------------
+# A1 — the agent file is a complete registration
+# ---------------------------------------------------------------------------
+
+t "A1: a well-formed agent passes"
+  tree=$(mk_tree)
+  add_agent "$tree" alpha-agent
+  run_registry "$tree"
+  expect_exit 0
+  expect_out "VERDICT: PASS"
+
+# The exact state all 13 c4-*/uat-* agents were in before ROADMAP Phase 3: a
+# methodology file with no frontmatter, dispatched as general-purpose.
+t "A1: an agent with no frontmatter at all fails"
+  tree=$(mk_tree)
+  printf '# Alpha Agent\n\nYou are a fixture.\n' > "$tree/agents/alpha-agent.md"
+  run_registry "$tree"
+  expect_exit 1
+  expect_out "no YAML frontmatter"
+
+# The failure the guard was originally written for during the agent rename: the
+# file is named one thing and declares another, so sparkle:<file> resolves to
+# nothing and the dispatch silently falls back.
+t "A1: a name that does not match the filename fails"
+  tree=$(mk_tree)
+  add_agent "$tree" alpha-agent "name: beta-agent
+description: A fixture agent.
+model: haiku
+tools: Read"
+  run_registry "$tree"
+  expect_exit 1
+  expect_out "frontmatter name is 'beta-agent'"
+
+# Omitting tools: is not a small lapse — Claude Code then inherits EVERY tool
+# available to subagents, which is exactly the unbounded surface Phase 3 closed.
+t "A1: a missing tools: line fails"
+  tree=$(mk_tree)
+  add_agent "$tree" alpha-agent "name: alpha-agent
+description: A fixture agent.
+model: haiku"
+  run_registry "$tree"
+  expect_exit 1
+  expect_out "no 'tools:' in frontmatter"
+
+t "A1: a missing description: line fails"
+  tree=$(mk_tree)
+  add_agent "$tree" alpha-agent "name: alpha-agent
+model: haiku
+tools: Read"
+  run_registry "$tree"
+  expect_exit 1
+  expect_out "no 'description:' in frontmatter"
+
+t "A1: a missing model: line fails"
+  tree=$(mk_tree)
+  add_agent "$tree" alpha-agent "name: alpha-agent
+description: A fixture agent.
+tools: Read"
+  run_registry "$tree"
+  expect_exit 1
+  expect_out "no 'model:' in frontmatter"
+
+# A present-but-empty key is the copy-paste failure a `grep -q "^tools:"` would
+# wave through, so the check requires a non-blank value.
+t "A1: a tools: key with an empty value fails"
+  tree=$(mk_tree)
+  add_agent "$tree" alpha-agent "name: alpha-agent
+description: A fixture agent.
+model: haiku
+tools:"
+  run_registry "$tree"
+  expect_exit 1
+  expect_out "no 'tools:' in frontmatter"
+
+# The frontmatter ends at the second ---. A `tools:` written in the body is not
+# a registration, and must not satisfy the check.
+t "A1: a tools: line in the body does not satisfy the frontmatter check"
+  tree=$(mk_tree)
+  printf -- '---\nname: alpha-agent\ndescription: A fixture agent.\nmodel: haiku\n---\n\n# Alpha\n\ntools: Read, Write\n' > "$tree/agents/alpha-agent.md"
+  run_registry "$tree"
+  expect_exit 1
+  expect_out "no 'tools:' in frontmatter"
+
+t "A1: every offending agent is reported, not just the first"
+  tree=$(mk_tree)
+  add_agent "$tree" alpha-agent "name: alpha-agent
+description: A fixture agent.
+model: haiku"
+  add_agent "$tree" beta-agent "name: wrong-name
+description: A fixture agent.
+model: haiku
+tools: Read"
+  run_registry "$tree"
+  expect_exit 1
+  expect_out "alpha-agent"
+  expect_out "beta-agent"
+
+# ---------------------------------------------------------------------------
+# A2 — dispatches resolve, and no command re-reads a system prompt
+# ---------------------------------------------------------------------------
+
+t "A2: a dispatch naming a real agent passes"
+  tree=$(mk_tree)
+  add_agent "$tree" alpha-agent
+  add_command "$tree" go '- `subagent_type: "sparkle:alpha-agent"`'
+  run_registry "$tree"
+  expect_exit 0
+
+t "A2: a dispatch naming no agent fails"
+  tree=$(mk_tree)
+  add_agent "$tree" alpha-agent
+  add_command "$tree" go '- `subagent_type: "sparkle:ghost-agent"`'
+  run_registry "$tree"
+  expect_exit 1
+  expect_out "dispatches sparkle:ghost-agent"
+
+# The per-dispatch read turn Phase 3 removed: the agent already HAS this file as
+# its system prompt, so the instruction buys a round-trip for nothing.
+t "A2: a prompt telling an agent to read its own methodology file fails"
+  tree=$(mk_tree)
+  add_agent "$tree" alpha-agent
+  add_command "$tree" go '  1. Methodology: read `${CLAUDE_PLUGIN_ROOT}/agents/alpha-agent.md`'
+  run_registry "$tree"
+  expect_exit 1
+  expect_out "already that agent's system prompt"
+
+t "A2: the 'read from' phrasing is caught too, not just 'read'"
+  tree=$(mk_tree)
+  add_agent "$tree" alpha-agent
+  add_command "$tree" go '  1. The full methodology — read from `${CLAUDE_PLUGIN_ROOT}/agents/alpha-agent.md`'
+  run_registry "$tree"
+  expect_exit 1
+  expect_out "already that agent's system prompt"
+
+# Several commands legitimately tell an agent NOT to read its file. Flagging
+# those would make the guard fire on the very fix it is enforcing.
+t "A2: a 'do NOT read' note is not flagged"
+  tree=$(mk_tree)
+  add_agent "$tree" alpha-agent
+  add_command "$tree" go '**Your methodology is your system prompt** — do NOT read `${CLAUDE_PLUGIN_ROOT}/agents/alpha-agent.md` from disk.'
+  run_registry "$tree"
+  expect_exit 0
+
+# Agents dispatch agents (build-documentation-agent dispatches c4-verifier), and that
+# site sat unmigrated through the whole Phase 3 prose pass precisely because it is not
+# in commands/. A guard that only reads commands/ would have blessed it.
+t "A2: a dangling dispatch inside an AGENT file is caught, not just in commands/"
+  tree=$(mk_tree)
+  add_agent "$tree" alpha-agent
+  printf -- '---\nname: caller-agent\ndescription: A fixture agent.\nmodel: haiku\ntools: Task\n---\n\n# Caller\n\n- `subagent_type: "sparkle:ghost-agent"`\n' > "$tree/agents/caller-agent.md"
+  run_registry "$tree"
+  expect_exit 1
+  expect_out "dispatches sparkle:ghost-agent"
+
+t "A2: a methodology-read line inside an AGENT file is caught too"
+  tree=$(mk_tree)
+  add_agent "$tree" alpha-agent
+  printf -- '---\nname: caller-agent\ndescription: A fixture agent.\nmodel: haiku\ntools: Task\n---\n\n# Caller\n\n  1. Methodology: read `${CLAUDE_PLUGIN_ROOT}/agents/alpha-agent.md`\n' > "$tree/agents/caller-agent.md"
+  run_registry "$tree"
+  expect_exit 1
+  expect_out "already that agent's system prompt"
+
+# Every registered agent carries this line, so a false positive here would fail the
+# shipped repo on all 40 files at once.
+t "A2: an agent's own 'Do NOT read this file from disk' callout is not flagged"
+  tree=$(mk_tree)
+  printf -- '---\nname: alpha-agent\ndescription: A fixture agent.\nmodel: haiku\ntools: Read\n---\n\n# Alpha\n\n> This file IS your system prompt (dispatched as `sparkle:alpha-agent`).\n> Do NOT read this file from disk — begin work directly.\n' > "$tree/agents/alpha-agent.md"
+  run_registry "$tree"
+  expect_exit 0
+
+t "A2: a tree with no commands/ directory is fine (agents can ship alone)"
+  tree=$(mk_tree)
+  rmdir "$tree/commands"
+  add_agent "$tree" alpha-agent
+  run_registry "$tree"
+  expect_exit 0
+
+# ---------------------------------------------------------------------------
+# The shipped plugin
+#
+# The one case that runs against the real agents/ and commands/. "Sparkle as
+# shipped is internally consistent" is the property the guard exists to hold, so
+# it is worth one assertion — and it is what turns a future unregistered agent
+# or dangling dispatch into a red test rather than a silent runtime fallback.
+# ---------------------------------------------------------------------------
+
+t "shipped: every agent in this repo is registered and every dispatch resolves"
+  run_registry "$REPO_ROOT"
+  expect_exit 0
+  expect_out "VERDICT: PASS"

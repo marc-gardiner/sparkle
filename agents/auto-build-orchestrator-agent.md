@@ -3,6 +3,7 @@ name: auto-build-orchestrator-agent
 description: Drives ALL remaining phases of a planned Sparkle task to completion in one continuous run as a sub-agent — dispatching a fresh build-orchestrator sub-agent per phase, gating each with a thin compliance review, and returning a structured run result. Dispatched by /sparkle:auto-build — not for general use.
 model: sonnet
 effort: medium
+tools: Read, Write, Edit, Glob, Grep, Bash, Task, TodoWrite
 ---
 
 # Auto-Build Orchestrator Agent

@@ -9,7 +9,10 @@ cached and the varying data never invalidates it. Basis: P0-3 in
 Order every dispatch prompt as:
 
 1. **STABLE PREFIX (cacheable, byte-identical per agent type):**
-   - Role line + methodology pointer (`Read your methodology from ${CLAUDE_PLUGIN_ROOT}/agents/<agent>.md`)
+   - Role line. **No methodology pointer** — every agent in `agents/` is a registered
+     agent whose file IS its system prompt, framework-loaded when it is dispatched as
+     `sparkle:<name>`. A `Read your methodology from ${CLAUDE_PLUGIN_ROOT}/agents/<agent>.md`
+     line buys an extra read turn per dispatch for content the agent already has.
    - The startup-reads / batched-loading directive
      (`${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md`)
    - Tool/output-format definitions

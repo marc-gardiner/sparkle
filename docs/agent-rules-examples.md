@@ -15,7 +15,7 @@ This document provides example rule files for common use cases. `base-standards.
     └── [module]-rules.md      # Module-specific rules
 ```
 
-After adding rules, run `/sparkle-rules-index` to generate the index.
+After adding rules, run `/sparkle:rules-index` to generate the index.
 
 ---
 
@@ -425,7 +425,7 @@ priority: high
 2. **Be specific**: Vague rules are ignored; concrete rules are followed
 3. **Prioritize carefully**: Most rules should be `medium`; reserve `high` and `critical`
 4. **Watch context load**: Keep total lines reasonable (< 300 per file pattern)
-5. **Update regularly**: Run `/sparkle-rules-index` after changes
+5. **Update regularly**: Run `/sparkle:rules-index` after changes
 
 ## Anti-Patterns to Avoid
 
