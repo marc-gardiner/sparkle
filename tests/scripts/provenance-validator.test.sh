@@ -165,10 +165,10 @@ t "P5: a path that does not start at a declared entry point fails"
   expect_exit 1
   expect_out "is not a declared entry point"
 
-t "P5: an end node that is not the last thing on the ledger fails"
+t "P5: an end node followed by anything but a fresh entry point fails"
   run_pv "$(broken 's/^  - node: land.archive$/  - node: land.done-end/')"
   expect_exit 1
-  expect_out "the ledger continues"
+  expect_out "may only continue by re-entering at a declared entry point"
 
 # ---------------------------------------------------------------------------
 # P6 — the input class that decided each fork/gate/loop edge is recorded
@@ -371,6 +371,167 @@ t "--can-enter on an empty ledger REFUSES a node in the middle of the graph"
   run_pv "$TEST_TMP/empty.yaml" --can-enter make.build
   expect_exit 1
   expect_out "only a declared entry point may be entered"
+
+# ---------------------------------------------------------------------------
+# The entry lane — walked once per COMMAND, not once per work item
+# ---------------------------------------------------------------------------
+#
+# The fixtures above are lifecycle-only, which is deliberate: a ledger written
+# before Stage 2 still validates. These cases add the prologue, and what they
+# are pinning is that it stays a PREAMBLE. If the prologue ever counted as a
+# lifecycle transition, the second command run against an item would fail; if it
+# counted for nothing at all, entry.dispatch-fork would be a way to reach any
+# node in the graph from any other. Both directions are tested.
+
+# prologue <command> <handoff> — one full pass down the entry chain, ending with
+# the dispatch fork handing off to <handoff>.
+prologue() {
+  entry entry.context-check    state  printed    entry.discovery-check
+  entry entry.discovery-check  state  fetched    entry.clean-tree-check
+  entry entry.clean-tree-check state  clean      entry.slug-check
+  entry entry.slug-check       state  resolved   entry.sync-check
+  entry entry.sync-check       state  rebased    entry.branch-check
+  entry entry.branch-check     state  read       entry.phase-gate
+  entry entry.phase-gate       state  pass       entry.rules-check
+  entry entry.rules-check      state  current    entry.dispatch-fork
+  entry entry.dispatch-fork    config "$1"       "$2"
+}
+
+# A two-command item: /sparkle:task creates it, then /sparkle:plan plans it.
+# Each command runs the whole prologue again — that is the shape being pinned.
+two_commands() {
+  local out; out=$(mktemp "$TEST_TMP/ledger.XXXXXX")
+  { itinerary
+    prologue task shape.intake
+    entry shape.intake          state    created       shape.complexity-fork
+    entry shape.complexity-fork observed level_2_plus  shape.plan
+    prologue plan shape.plan
+    entry shape.plan            state    phases_2      shape.plan-gate
+  } > "$out"
+  printf '%s\n' "$out"
+}
+
+t "a run with the prologue walked once per command passes"
+  run_pv "$(two_commands)"
+  expect_exit 0
+  expect_out "PASS"
+
+t "the prologue does not break lifecycle adjacency across a command boundary"
+  # shape.complexity-fork recorded next=shape.plan, and nine prologue entries sit
+  # between it and shape.plan. Judged against the last LIFECYCLE node, that is
+  # exactly the edge it declared.
+  run_pv "$(two_commands)"
+  expect_no_out "P3"
+
+t "the prologue's own chain is still checked link by link"
+  run_pv "$(sed 's/^    next: entry.slug-check$/    next: entry.sync-check/' "$(two_commands)" > "$TEST_TMP/p1.yaml"; printf '%s\n' "$TEST_TMP/p1.yaml")"
+  expect_exit 1
+  expect_out "P3"
+
+t "the dispatch fork may not hand off somewhere the item cannot go from where it is"
+  # The hand-off is to learn.reflect, which IS a declared branch of the fork and
+  # IS in the itinerary — so neither the fork's own edge check nor conformance
+  # catches it. Only judging the hand-off against the last lifecycle node does,
+  # and that is the check that stops the fork becoming a wormhole between lanes.
+  { itinerary
+    prologue task shape.intake
+    entry shape.intake          state    created       shape.complexity-fork
+    entry shape.complexity-fork observed level_2_plus  shape.plan
+    prologue reflect learn.reflect
+    entry learn.reflect         state    written       learn.rules-extract; } > "$TEST_TMP/p2.yaml"
+  run_pv "$TEST_TMP/p2.yaml"
+  expect_exit 1
+  expect_out "recorded next=shape.plan but entry"
+
+t "the prologue cannot be used to start an item in the middle of the lifecycle"
+  { itinerary; prologue archive learn.rules-extract
+    entry learn.rules-extract state promoted land.archive; } > "$TEST_TMP/p3.yaml"
+  run_pv "$TEST_TMP/p3.yaml"
+  expect_exit 1
+  expect_out "the prologue is a way in, not a way past"
+
+t "prologue nodes are not required to appear in the itinerary"
+  # The itinerary is a template of the lifecycle path. The prologue is neither
+  # optional nor a planning decision, so demanding it be listed would add nine
+  # nodes per command to something a human is asked to approve.
+  run_pv "$(two_commands)"
+  expect_no_out "P8"
+
+t "--require-complete does not demand the prologue, only the lifecycle"
+  { cat "$(ledger)"; } > "$TEST_TMP/p4.yaml"
+  run_pv "$TEST_TMP/p4.yaml" --require-complete
+  expect_exit 0
+
+t "a guard skipped on the condition the graph declares is legal"
+  { itinerary
+    entry entry.context-check state printed entry.discovery-check
+    printf '  - node: entry.discovery-check\n'
+    printf '    entered: 2026-08-15T09:00:00Z\n'
+    printf '    completed: 2026-08-15T09:00:01Z\n'
+    printf '    input: {class: state, result: skipped, skip_when: discovery_ran_this_session}\n'
+    printf '    next: entry.clean-tree-check\n'; } > "$TEST_TMP/p5.yaml"
+  run_pv "$TEST_TMP/p5.yaml"
+  expect_exit 0
+  expect_out "PASS"
+
+t "P4: a guard skipped on a condition the graph does not declare fails"
+  sed 's/skip_when: discovery_ran_this_session/skip_when: i_was_in_a_hurry/' \
+    "$TEST_TMP/p5.yaml" > "$TEST_TMP/p6.yaml"
+  run_pv "$TEST_TMP/p6.yaml"
+  expect_exit 1
+  expect_out "P4"
+
+t "a halted invocation may be followed by another attempt"
+  # entry.phase-gate failing routes to entry.halt-end. The work item has not
+  # finished — it has not moved at all — so the next command must be able to
+  # start its own prologue on top of it.
+  { itinerary
+    entry entry.context-check    state printed entry.discovery-check
+    entry entry.discovery-check  state fetched entry.clean-tree-check
+    entry entry.clean-tree-check state clean   entry.slug-check
+    entry entry.slug-check       state resolved entry.sync-check
+    entry entry.sync-check       state rebased entry.branch-check
+    entry entry.branch-check     state read    entry.phase-gate
+    entry entry.phase-gate       state fail    entry.halt-end
+    entry entry.halt-end         state halted
+    entry entry.context-check    state printed entry.discovery-check; } > "$TEST_TMP/p7.yaml"
+  run_pv "$TEST_TMP/p7.yaml"
+  expect_exit 0
+  expect_out "PASS"
+
+t "--require-complete is not satisfied by halting in the prologue"
+  # entry.halt-end is an end node, but it is not one the itinerary committed to.
+  # Treating it as the finish line would let any item declare itself done by
+  # failing its own precondition check.
+  run_pv "$TEST_TMP/p7.yaml" --require-complete
+  expect_exit 1
+  expect_out "has not reached an end node"
+
+t "--can-enter permits re-entering the prologue after a completed lifecycle node"
+  run_pv "$(ledger 8)" --can-enter entry.context-check
+  expect_exit 0
+  expect_out "PERMIT"
+
+t "--can-enter REFUSES a hand-off the last lifecycle node does not lead to"
+  # An item that has just forked to level_2_plus, with a completed prologue
+  # sitting on top of it, asking to enter learn.reflect. That is a legal fork
+  # branch and an itinerary node, so the refusal can only come from the
+  # lifecycle-adjacency arm.
+  { itinerary
+    prologue task shape.intake
+    entry shape.intake          state    created       shape.complexity-fork
+    entry shape.complexity-fork observed level_2_plus  shape.plan
+    prologue reflect learn.reflect; } > "$TEST_TMP/p8.yaml"
+  run_pv "$TEST_TMP/p8.yaml" --can-enter learn.reflect
+  expect_exit 1
+  expect_out "not a legal edge out of shape.complexity-fork"
+
+t "--can-enter still REFUSES starting a prologue while a node is open"
+  # Resumption outranks the command boundary: an open node is the interruption,
+  # and burying it under the next command's prologue would lose the signal.
+  run_pv "$(open_run)" --can-enter entry.context-check
+  expect_exit 1
+  expect_out "is still open"
 
 # ---------------------------------------------------------------------------
 # Failing closed on unusable input

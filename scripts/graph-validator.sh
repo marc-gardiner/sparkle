@@ -14,7 +14,9 @@
 #   G3  an unknown kind
 #   G4  an id whose lane is undeclared, or whose suffix disagrees with its kind
 #   G5  an edge pointing at a node that does not exist
-#   G6  an unreachable node, or an entry point that is not a node
+#   G6  an unreachable node, or an entry point that is not a node. A gate's
+#       failure edge counts as an arrival: a node a run can only reach by
+#       failing a gate is reachable, not dead
 #   G7  a cycle that is neither a declared loop back-edge nor a gate failure edge
 #   G8  a loop with no `until` or no `budget` — an unbounded loop makes
 #       "was this traversal legal?" unanswerable (design §3c)
