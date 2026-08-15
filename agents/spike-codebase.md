@@ -3,6 +3,7 @@ name: spike-codebase
 description: Internal/Codebase Phase 1 research lane for /sparkle:spike — retrieves existing patterns to reuse, conventions to honor, and compatibility constraints that could demote a candidate approach in THIS repo. Dispatched by sparkle commands — not for general use.
 model: sonnet
 effort: medium
+tools: Read, Write, Glob, Grep, Bash
 ---
 
 # Spike Codebase Lane — Phase 1 Internal/Codebase Research Methodology

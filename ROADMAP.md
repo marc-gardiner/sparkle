@@ -65,7 +65,6 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | # | Phase | Why here |
 |---:|---|---|
 | **2** | Deterministic guardrails | Contains a live shell-injection path in PR creation. Tier 0, no dependencies, and the fixture suite it needs already exists. |
-| **3** | Register the agents, bound their tools | One frontmatter pass over `agents/`. Removes a read turn per dispatch **and** closes the unbounded-tool gap — same edit, so do it once. |
 | **4** | Broken paths and stale references | Small, and it misdirects agents today. Correctness only; prose polish waits for Phase 26. |
 | **5** | The futures ledger | The only item whose cost of delay is strictly monotonic — worthless the day you build it, load-bearing in three months. Waits for nothing. |
 | **6** | Workflow graph I — schema, validator, derived `/sparkle:go` | Adoption is the blocker and this is the phase that attacks it. Deletes `go.md`'s hand-maintained routing table. Carries the human-verdict capture that Phase 15 needs recorded before its first run. |
@@ -245,33 +244,45 @@ removed — a caller wanting to skip C3 need only drop the path.
 
 ## Phase 3 — Register the agents and bound their tools
 
-The `tools:` half was audited 2026-08-08 against a production support-agent architecture (domain
-routing, bounded tool access, agent-safe tool interfaces, deterministic guardrails, explicit human
-handoffs, controlled scope) — a lens no earlier audit applied, none of which asked what a
-sub-agent is *allowed* to do rather than how cheaply it runs. Phase 2 carries the same audit's
-script-shaped findings.
+**Shipped 2026-08-15 — see `CHANGELOG.md`.** All 13 unregistered agents carry frontmatter and
+dispatch as `sparkle:<name>`; all 40 declare `tools:`; `scripts/agent-registry-guard.sh` plus
+`tests/scripts/agent-registry-guard.test.sh` keep both properties from regressing, and the
+"cannot carry an effort setting" note in `context/model-selection-strategy.md` is gone with the
+constraint it described.
 
-Two findings, one edit. The 13 non-native agents need frontmatter to stop costing a read turn
-per dispatch; **all 40 agents** need a `tools:` declaration to stop dispatching with the full
-tool surface. Both are the same block at the top of the same files, so writing it twice is pure
-waste.
+Two things the phase discovered are worth keeping, because both change what a future pass
+should do rather than merely recording that this one happened.
 
-The costliest gap, and the cheapest to close.
+**The command-layer half of this item asked for the wrong field, and doing it would have
+widened the surface it meant to narrow.** The original text said no file in `commands/*.md`
+uses `allowed-tools`, and treated that as the same gap one layer up. It is not:
+`allowed-tools` is a *pre-approval* grant, not a restriction — per [Extend Claude with
+skills](https://code.claude.com/docs/en/skills.md), *"It does not restrict which tools are
+available: every tool remains callable"*, and the grant clears on the next user message.
+Adding it to Sparkle's commands would have let them run listed tools **without a permission
+prompt** while restricting nothing. The restricting field at that layer is `disallowed-tools`,
+which is also per-turn. So the command layer was deliberately left alone: the agent layer is
+where `tools:`/`disallowedTools:` genuinely bound a pool, and that is where the fix landed.
 
-- [ ] **Migrate the 13 non-native agents to registered agents.** *Verified against `commands/c4.md:286–296`.* The nine `c4-*` and four `uat-*` files carry no frontmatter (`agents/c4-code-agent.md:1` opens with a heading), so they dispatch as `subagent_type: "general-purpose"` with the prompt instructing them to **read** `${CLAUDE_PLUGIN_ROOT}/agents/<agent>.md` from disk.
+**`tools:` cannot fully back the read-only agents' prose, and the gap that remains is `Bash`.**
+`auto-build-final-reviewer-agent`, `c4-verifier-agent`, and `build-verifier-agent` all state in
+prose that they must not mutate the tree, and all three need `Bash` to do their jobs (`git
+diff`, `git ls-tree`, running the test/build/lint commands). `Write`/`Edit`/`Task` are now
+denied, so the casual path is closed — but `Bash` is granted whole, and a `git checkout`
+through it is still available. Closing that needs permission rules scoping `Bash(git diff:*)`
+and friends, which **a plugin cannot ship**: `permissionMode`, `hooks`, and `mcpServers` are
+silently ignored on plugin-shipped agents ([Plugins
+reference](https://code.claude.com/docs/en/plugins-reference.md)). The honest options are a
+consumer-side permission rule, or a read-only git wrapper script the agents call instead of
+`Bash` directly. Not attempted here; noted so the next pass starts from the real constraint
+rather than re-deriving it.
 
-  The cost is **not** the model tier — that is set at the dispatch site (`model: "haiku"`), so the README's Haiku claim is honored. The cost is the **extra read turn on every dispatch**, which is exactly the round-trip the 2.0 native-agent work eliminated for every natively-registered agent. On a C4 run that dispatches once per source directory, that hop multiplies by directory count. Secondary: no `description` field, which is the interface surface Claude uses to select an agent.
-
-  Fix: add the frontmatter block the build agents use (`agents/build-tdd-agent.md:1–6`) to all thirteen, switch the dispatches to named `subagent_type`, and delete the "read your methodology" prompt lines.
-
-  **When this lands, delete the "cannot carry an effort setting" note under the routing table in `context/model-selection-strategy.md`** — it asserts a constraint that this item removes, and the Phase 20 (effort sweep) bullet says the same thing. Both go stale the moment the frontmatter exists.
-
-  **This is also the only subagent-cost item that is safe without the harness.** Per Phase 26 (subagent roster audit), a subagent earns its place by removing more parent turns than it adds — and an extra read turn per dispatch inflates exactly that denominator. Removing it strictly improves the trade for all thirteen with no capability bet, so it does not wait on Phase 14 (the benchmark harness).
-- [ ] Add a consistency check that every agent dispatched as `sparkle:<name>` resolves to an agent file declaring that `name`. This was written ad hoc during the rename and caught nothing — worth keeping as a permanent script precisely because nothing else checks the pairing.
-
-- [ ] **Give every agent a `tools:` allow-list.** Confirmed against every file in `agents/*.md` and the live agent-type registry: zero of 40 agents declare a `tools:` restriction, so each dispatches with the full tool surface — a glossary-merging agent, a doc-writer, and a git-setup agent all get the same unrestricted set as the orchestrator that dispatches them. Claude Code supports agent-scoped `tools:`/`disallowedTools:` today, documented at [Create custom subagents](https://code.claude.com/docs/en/sub-agents.md); the built-in `Explore` agent uses it ("all tools except Agent, Edit, Write…"). Start with the mechanical/Haiku tier (`build-git-setup-agent`, `build-documentation-agent`, the `c4-*` aggregators) — narrowest blast radius, easiest to scope correctly, and the same tier Phase 11 (cut context weight)'s output-token-discipline item already targets. **Same gap one layer up, confirmed 2026-08-09:** none of the 19 files in `commands/*.md` use the parallel `allowed-tools`/`disallowed-tools` frontmatter documented at [Extend Claude with skills](https://code.claude.com/docs/en/skills.md) — no command pre-scopes its own tool surface either, so this item should cover both layers, not just `agents/*.md`. Note also that plugin-shipped agents cannot carry `hooks`/`mcpServers`/`permissionMode` at all — Claude Code silently ignores those fields on plugin agents ([Plugins reference](https://code.claude.com/docs/en/plugins-reference.md)) — so `tools:`/`disallowedTools:` is the only lever this fix has to work with; there is no fallback to a permission-mode override shipped inside the plugin.
-- [ ] **Scope the browser-automation agents' tools — they're the sharpest miss.** `agents/uat-walker-agent.md:48-60` hands the model real capability against a live app — navigation, form input, clicks, and `javascript_tool` for *"token injection, axe-core injection, storage reads/clears."* No `tools:` restriction limits it to that browser toolset, and per Phase 1 it dispatches as `general-purpose`, not a registered agent — so the agent injecting arbitrary JS into a real session also carries full filesystem/git/Bash access with nothing scoping it down. Highest-severity instance of this phase's first item; fix it first if the item is done incrementally.
-- [ ] **Back the self-declared read-only agents with an actual restriction.** `auto-build-final-reviewer-agent.md:17-19` ("Do NOT mutate the working tree, the index, HEAD, or branch state"), `c4-verifier-agent.md:632-634` ("do NOT modify the manifest... do NOT touch source code"), and `c4-backlink-agent.md:207-209` (write-scoped to specific markers only) each impose this in prose alone — none carries a `tools:` restriction, so nothing actually prevents any of them from calling `Edit`/`Write`/`Bash`. The final-reviewer is the sharpest instance: it's the single highest-authority gate in the autonomous pipeline, and the action it's explicitly forbidden from taking is exactly what an unrestricted tool grant leaves available if it misbehaves.
+**One decision this surfaced and did not make:** `c4-entity-aggregator`'s tier. Registering an
+agent gives it a frontmatter `model`, which forced a contradiction into the open —
+`context/model-selection-strategy.md` argued Sonnet on a judgment rationale, while
+`commands/c4.md` has always dispatched it as Haiku, and the dispatch site wins at runtime. The
+frontmatter was set to `haiku` to match what actually ran; promoting a tier as a side effect of
+a registration pass would have been a silent cost change. Flagged in that file for a call.
 
 ---
 
@@ -758,7 +769,7 @@ The repo tops out at `effort: high`. Opus 5 and Sonnet 5 both support `xhigh`, a
 **Two constraints the sweep has to route around** *(both fixed or recorded 2026-08-06)*:
 
 - **Haiku takes no `effort`.** The parameter is rejected on Haiku 4.5, the only Haiku in the current lineup, so the Haiku agents are already out of the sweep — the tier *is* their cost control, and "make it cheaper" means a shorter prompt, not a lower knob.
-- **The C4 and UAT agents cannot be swept, and Phase 3 is why.** They have **no frontmatter at all** and are dispatched as `subagent_type: "general-purpose"` with their methodology read from disk — the definition file is never used as an agent definition, so `model` comes from the dispatch site and `effort` has nowhere to live. **Phase 3 is therefore a prerequisite for this phase**, not just the token optimization it was filed as. Until it lands they run at the session default, which on an Opus session means the C4 fan-out runs at default `high` — the opposite of the cheap mechanical workers the design intends.
+- **The C4 and UAT agents are now sweepable — Phase 3 unblocked them (shipped 2026-08-15).** They had no frontmatter at all and dispatched as `subagent_type: "general-purpose"`, so the definition file was never used as an agent definition: `model` came from the dispatch site, `effort` had nowhere to live, and on an Opus session the C4 fan-out ran at default `high` — the opposite of the cheap mechanical workers the design intends. They now carry `model` in their own frontmatter and dispatch as `sparkle:<name>`. Most of them are Haiku, which takes no `effort` at all, so the sweep's real surface here is smaller than this item assumed: the sonnet-tier C4 synthesis agents (`component`, `container`, `context`) and the two sonnet UAT walkers.
 
 - [ ] Audit conditional loading of the four largest context files — `c4-iac-adapters.md` (21 KB), `observability-requirements.md` (20 KB), `phase-gates.md` (20 KB), `c4-term-extraction.md` (19 KB). Confirm each loads only for the commands that need it. **Removing a load is a capability bet** — it needs a before/after quality comparison, not inspection.
 - [ ] Verify cache hits empirically rather than by inspection — `usage.cache_read_input_tokens` at zero across repeated runs means a silent invalidator, and the existing `cacheable-prompt-layout.md` convention has never been measured against a live run. Needs a live run (Phase 15) and the harness (Phase 14).

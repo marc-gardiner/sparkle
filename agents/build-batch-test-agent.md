@@ -3,6 +3,7 @@ name: build-batch-test-agent
 description: Runs AND fixes one test batch end-to-end in a warm context for the /sparkle:build workflow. Dispatched by sparkle commands — not for general use.
 model: sonnet
 effort: medium
+tools: Read, Write, Edit, Glob, Grep, Bash
 ---
 
 # Build Batch Test Agent (run + fix in one warm context)

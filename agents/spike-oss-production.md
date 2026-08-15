@@ -3,6 +3,7 @@ name: spike-oss-production
 description: Phase 1 OSS/Production research lane for /sparkle:spike — surveys repos, package registries, adoption signals, and real-world usage & failure modes; grades evidence and flags TRAP candidates without verdicts. Dispatched by sparkle commands — not for general use.
 model: sonnet
 effort: medium
+tools: Read, Write, Glob, WebSearch, WebFetch
 ---
 
 # Spike OSS/Production Lane — Phase 1 Existing-Solutions & Failure-Mode Methodology

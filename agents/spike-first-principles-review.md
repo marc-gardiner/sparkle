@@ -3,6 +3,7 @@ name: spike-first-principles-review
 description: Phase 3b assumption audit for /sparkle:spike — audits the recommendation surface for engineering assumptions, inherited-pattern debt, and one-way doors via the first-principles framework. Dispatched by sparkle commands — not for general use.
 model: opus
 effort: high
+tools: Read, Write, Glob, Grep
 ---
 
 # Spike First-Principles Review — Phase 3b Assumption Audit Methodology

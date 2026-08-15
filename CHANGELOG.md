@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.7.0] - 2026-08-15
+
+### Added
+
+- **`scripts/agent-registry-guard.sh` — a Tier 0 check that every agent file is a complete registration and every dispatch resolves to one** (ROADMAP.md Phase 3). Two failures, both silent at runtime rather than loud: an agent whose frontmatter `name` doesn't match its filename (so `sparkle:<file>` resolves to nothing and the dispatch falls back), and a command or agent dispatching a `sparkle:<name>` nobody declares. It also fails any dispatch prompt still pointing at a file under `agents/` — the per-dispatch read turn this phase removed. The roadmap asked for this as an ad-hoc script written during the agent rename that "caught nothing"; it is kept as a permanent check precisely because the failure mode is invisible to any test of an agent's own behaviour. No override flag, per `scripts/commit-guard.sh`. 39 cases in `tests/scripts/agent-registry-guard.test.sh` against throwaway `agents/`+`commands/` fixtures, plus one that asserts the shipped plugin is self-consistent.
+
+### Changed
+
+- **The 13 unregistered agents are registered agents** (ROADMAP.md Phase 3). The nine `c4-*` and four `uat-*` files carried no frontmatter at all, so each dispatched as `subagent_type: "general-purpose"` with a prompt instructing it to **read its own methodology from disk** — an extra round-trip on every dispatch, multiplied by directory count on a C4 run that dispatches once per source directory. They now carry `name`/`description`/`model`/`tools`, dispatch as `sparkle:<name>` from `commands/c4.md`, `commands/uat.md`, `commands/ux-ingest.md` and `agents/build-documentation-agent.md`, and the 15 methodology-pointer lines are deleted. Each agent's `model` records the tier its dispatch site was already passing, so the migration changes routing for nobody.
+- **All 40 agents declare `tools:`.** Zero did before: Claude Code inherits every tool available to subagents when the field is absent ([Create custom subagents](https://code.claude.com/docs/en/sub-agents.md)), so a glossary merger, a doc writer and a git-setup agent all dispatched with the same unrestricted surface as the orchestrator dispatching them. The lists are grouped by what an agent actually does — reviewers get no `Write`/`Edit`/`Task`, document producers get no `Bash`, research lanes get the web but not the shell, and the two browser walkers are scoped to the `mcp__claude-in-chrome__*` toolset plus `Read`/`Write`/`Glob`. Two prose constraints are now real restrictions rather than requests: both orchestrators state "you never stop-and-wait for a human and never call `AskUserQuestion`", so `AskUserQuestion` is not in their lists.
+- **`context/cacheable-prompt-layout.md` no longer tells dispatchers to open their prompt with a methodology pointer.** That line described the stable prefix as `Read your methodology from ${CLAUDE_PLUGIN_ROOT}/agents/<agent>.md` — the exact round-trip this phase removes, prescribed as a convention. The stable prefix is now the role line and output format; the methodology is the agent's system prompt.
+- **`context/model-selection-strategy.md` drops the "the C4 and UAT agents cannot carry an effort setting at all" note**, which asserted a constraint this change removes, and its dispatch example now shows `subagent_type: "sparkle:<agent-name>"` rather than `general-purpose` + a pasted methodology.
+
+### Fixed
+
+- **`agents/build-documentation-agent.md` Step 8.4 dispatched `c4-verifier` as `general-purpose` with a methodology pointer.** Missed by every prose pass over this item because it is the one dispatch site that does not live in `commands/` — an agent dispatching an agent. `scripts/agent-registry-guard.sh` scans `agents/` as well as `commands/` for exactly this reason, and a test pins that it does.
+
+### Known
+
+- **`tools:` cannot fully back the read-only agents' prose, and the residue is `Bash`.** `auto-build-final-reviewer-agent`, `c4-verifier-agent` and `build-verifier-agent` each state they must not mutate the tree, and each needs `Bash` to do its job (`git diff`, `git ls-tree`, running test/build/lint). `Write`/`Edit`/`Task` are denied now, so the casual path is shut, but `Bash` is granted whole and a `git checkout` through it remains reachable. Scoping that needs permission rules a plugin cannot ship — `permissionMode`, `hooks` and `mcpServers` are silently ignored on plugin-shipped agents ([Plugins reference](https://code.claude.com/docs/en/plugins-reference.md)). Recorded in `ROADMAP.md` Phase 3 with the two options that remain.
+- **`c4-entity-aggregator`'s tier is contradictory and was not silently resolved.** `context/model-selection-strategy.md` argued Sonnet on a judgment rationale; `commands/c4.md` has always dispatched it as Haiku, and the dispatch site wins at runtime — so the documented tier never ran. Its frontmatter is set to `haiku` to match observed behaviour rather than promoting a tier as a side effect of a registration pass. Flagged in that file for a deliberate decision.
+
 ## [4.6.1] - 2026-08-15
 
 ### Fixed

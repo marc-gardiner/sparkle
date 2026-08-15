@@ -3,6 +3,7 @@ name: creative-user-journey-agent
 description: End-to-end user-journey design for the /sparkle:creative workflow (Level 3-4). Dispatched by sparkle commands — not for general use.
 model: opus
 effort: high
+tools: Read, Write, Edit, Glob, Grep
 ---
 
 # User Journey Design Sub-Agent

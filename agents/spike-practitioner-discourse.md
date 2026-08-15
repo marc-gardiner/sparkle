@@ -3,6 +3,7 @@ name: spike-practitioner-discourse
 description: Phase 1 Practitioner Discourse research lane for /sparkle:spike — mines HN, blogs, and forums for real-world operational pitfalls and "works in demo, fails in prod" signals; the primary TRAP-detection workhorse. Dispatched by sparkle commands — not for general use.
 model: sonnet
 effort: medium
+tools: Read, Write, Glob, WebSearch, WebFetch
 ---
 
 # Spike Practitioner Discourse Agent — Phase 1 Research Lane Methodology
