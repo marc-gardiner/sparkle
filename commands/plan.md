@@ -13,7 +13,7 @@ Before any other output, print the one-line context header per
 `${CLAUDE_PLUGIN_ROOT}/context/context-line.md`:
 
 ```
-[<repo> · <branch>[ (Phase X/Y)] · → <promotion chain> · <N> in-flight by team]
+[<repo> · <branch>[ (<node-id> X/Y)] · → <promotion chain> · <N> in-flight by team]
 ```
 
 Computing the line must never block the command — on any error, print the
@@ -744,21 +744,56 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 
    **IF ANY checkbox fails**: Return to Step 3 and resolve, or flag Creative Phase.
 
-2. **Set Creative phases** (from Step 3.3 decision):
+2. **Emit the itinerary and confirm it at THIS gate** (no new approval step — the
+   plan approval the human is already giving is the confirmation).
+
+   The itinerary is the path this work item commits to taking through the workflow
+   graph. See `${CLAUDE_PLUGIN_ROOT}/context/workflow-graph.md` for the full
+   contract; the rules that bind here:
+
+   - It is a **path template, not an unrolled sequence.** It fixes which nodes are
+     visited, their order, which optional nodes are in or out, and every loop's
+     budget ceiling. It does **not** fix how many times a loop body runs — a phase
+     that fails its tests once is not a deviation.
+   - Include `shape.creative` only if Step 2 below flags a creative phase; include
+     `prove.uat` only if this repo has UAT configured and the task ships an
+     end-user journey. Those are the optional nodes, and what you choose here is
+     what conformance is judged against.
+   - Set `make.phase-each`'s budget to the phase count from the Implementation
+     Roadmap. The graph declares that ceiling as `plan:phase_count` precisely
+     because only planning knows it.
+   - Record `confirmed_by` as the human who approved the plan. An itinerary nobody
+     confirmed is not a commitment, and the validator rejects it.
+
+   Write it into the task file's `## Workflow Provenance` section (the template
+   ships the section, so fill it rather than inventing a shape), then check it:
+
+   ```bash
+   bash "${CLAUDE_PLUGIN_ROOT}/scripts/provenance-validator.sh" .sparkle/tasks/<slug>.md
+   ```
+
+   **Obey the exit code.** There is no override flag. From here on, every node
+   entered is checked against this itinerary, and any step outside it fails the
+   run rather than being absorbed. If the plan turns out to be wrong mid-flight,
+   that is an `amend` / `replan` / `restart` — recorded, human-approved, and with
+   the lesson captured in all three cases. It is not something to quietly diverge
+   from.
+
+3. **Set Creative phases** (from Step 3.3 decision):
    - Level 4: Creative phase REQUIRED (at minimum User Journey or Architecture Design)
    - Level 3: REQUIRED if Spec Writer flagged LOW confidence or human flagged creative
    - Level 2: REQUIRED only if Spec Writer flagged LOW confidence on critical fields
 
-3. **Mark status**: `**Status**: PLANNING_COMPLETE` in the `tasks/<slug>.md` header and `status: PLANNING_COMPLETE` in its frontmatter
+4. **Mark status**: `**Status**: PLANNING_COMPLETE` in the `tasks/<slug>.md` header and `status: PLANNING_COMPLETE` in its frontmatter
 
-4. **Update `tasks/<slug>.md` Execution State:**
+5. **Update `tasks/<slug>.md` Execution State:**
    ```markdown
    **Build Status**: IDLE
    **Current Phase**: [CREATIVE if flagged, BUILD if not]
    **Can Resume**: NO
    ```
 
-5. **Commit and push the plan (invariant 5 — see branch-routing.md):**
+6. **Commit and push the plan (invariant 5 — see branch-routing.md):**
    - On `feature/<slug>` (Work-Specific), commit `.sparkle/tasks/<slug>.md` with a conventional message, e.g. `plan(<slug>): planning complete (Level [X], [N] phases)`
    - The `linked_tasks` edit to `.sparkle/roadmap/<feat-slug>.md` is Core State — ROUTE it per branch-routing.md § Memory File Taxonomy, same as Step 2:
      - COLLAPSED (pr_target == metadata_branch): commit alongside the plan on `feature/<slug>` (rides the feature PR, as before — spec §4.1)
@@ -766,7 +801,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
    - Push to origin
    - **Do NOT open a PR** for the feature branch — the plan rides on it with the later implementation; `/sparkle:archive` opens (or extends) the PR to `pr_target`
 
-6. **Final display:**
+7. **Final display:**
    ```
    PLANNING COMPLETE
 

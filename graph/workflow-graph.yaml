@@ -1,0 +1,174 @@
+# Sparkle workflow graph — the lifecycle spine.
+#
+# Specification: docs/workflow-graph-design.md (§3 schema, §4 naming, §7 validation).
+# Contract for consumers: context/workflow-graph.md.
+# Validated by: scripts/graph-validator.sh (run by tests/run.sh, so a malformed
+# graph fails CI rather than failing a developer mid-run).
+#
+# This is Stage 1 of the design: the lifecycle spine at COMMAND granularity,
+# deliberately coarse. `entry.*` (Stage 2), node-granular `make` (Stage 3), and
+# the remaining lanes (Stage 4) are not modelled here yet — which is why the
+# `entry`, `map`, and `ops` lanes below are declared with no nodes in them.
+#
+# THE FILE FORMAT IS A STRICT YAML SUBSET, not general YAML. The validator
+# parses it with awk and rejects anything outside the subset rather than
+# guessing, so the graph cannot mean one thing to the validator and another to
+# a reader. The rules:
+#
+#   - top-level keys at column 0
+#   - a node begins with exactly `  - id: <value>`
+#   - node fields are indented exactly 4 spaces
+#   - `branches:` sub-keys are indented exactly 6 spaces
+#   - lists are inline: `[a, b, c]`
+#   - a value may not contain `: ` (that is ambiguous YAML; rephrase with `—`)
+#   - `#` starts a comment only at the start of a line or after whitespace
+
+version: 1
+
+# Lanes are a revisable starting point (design §4), not a model of the SDLC.
+# Changing this list needs no schema change.
+lanes: [entry, shape, make, prove, learn, land, map, ops]
+
+# A path is complete only if it starts at one of these (provenance completeness
+# check, design §3c). Stage 2 adds one entry point per command.
+entry_points: [shape.intake]
+
+nodes:
+
+  # --- shape --------------------------------------------------------------
+
+  - id: shape.intake
+    kind: work
+    does: Write the task file — slug, complexity level, and acceptance criteria that name what a user can observe.
+    command: sparkle:task
+    context: [complexity-evaluation.md, acceptance-criteria-requirements.md]
+    next: shape.complexity-fork
+
+  - id: shape.complexity-fork
+    kind: fork
+    does: Level 1 goes straight to building. Level 2 and up gets a plan first.
+    decided_by: observed
+    branches:
+      level_1: make.phase-each
+      level_2_plus: shape.plan
+
+  - id: shape.plan
+    kind: work
+    does: Break the task into phases, each with its own acceptance criteria and test guidance.
+    command: sparkle:plan
+    context: [complexity-decision.md, taxonomy-linter.md, phase-gates.md]
+    next: shape.plan-gate
+
+  - id: shape.plan-gate
+    kind: gate
+    does: Get a human to approve the plan and the itinerary it commits to, before any code exists.
+    decided_by: human
+    next: shape.creative-fork
+    on_fail: shape.plan
+
+  - id: shape.creative-fork
+    kind: fork
+    does: Take the creative lane if the plan flagged a design decision. Otherwise start building.
+    decided_by: state
+    branches:
+      creative_required: shape.creative
+      creative_not_required: make.phase-each
+
+  - id: shape.creative
+    kind: work
+    does: Explore the flagged design decision and write down the option you chose and why.
+    command: sparkle:creative
+    next: make.phase-each
+
+  # --- make ---------------------------------------------------------------
+
+  - id: make.phase-each
+    kind: loop
+    does: Build the next phase. One phase per iteration, each gated before the next begins.
+    body: [make.build, make.phase-gate]
+    until: all_phases_complete
+    budget: plan:phase_count
+    escalate: human
+    decided_by: observed
+    next: prove.verify-gate
+
+  - id: make.build
+    kind: work
+    does: Build this phase — failing tests first, then the code that passes them, then review, then commit.
+    command: sparkle:build
+    agent: build-orchestrator-agent
+    context: [phase-gates.md, affected-test-selection.md]
+    next: make.phase-gate
+
+  - id: make.phase-gate
+    kind: gate
+    does: Show a human the finished phase against its acceptance criteria before the next phase starts.
+    decided_by: human
+    next: make.phase-each
+    on_fail: make.build
+
+  # --- prove --------------------------------------------------------------
+
+  - id: prove.verify-gate
+    kind: gate
+    does: Run the whole suite, the build, and the linter against the finished work item.
+    command: sparkle:verify
+    decided_by: observed
+    gate_script: project
+    next: prove.uat-fork
+    on_fail: make.phase-each
+
+  - id: prove.uat-fork
+    kind: fork
+    does: Walk the journey in a browser if this repo has UAT configured. Infrastructure work skips it.
+    decided_by: config
+    branches:
+      uat_configured: prove.uat
+      uat_not_configured: learn.reflect
+
+  - id: prove.uat
+    kind: work
+    does: Drive the user journey in a browser and record what a user actually sees.
+    command: sparkle:uat
+    next: learn.reflect
+
+  # --- learn --------------------------------------------------------------
+
+  - id: learn.reflect
+    kind: work
+    does: Write down what worked, what did not, and what the next task should do differently.
+    command: sparkle:reflect
+    agent: reflection-agent
+    next: learn.rules-extract
+
+  - id: learn.rules-extract
+    kind: work
+    does: Promote findings that have now recurred into learned agent rules.
+    command: sparkle:archive
+    next: land.archive
+
+  # --- land ---------------------------------------------------------------
+
+  - id: land.archive
+    kind: work
+    does: Archive the task documents and route each memory update to the branch that owns it.
+    command: sparkle:archive
+    context: [branch-routing.md]
+    next: land.pr
+
+  - id: land.pr
+    kind: work
+    does: Open or update the pull request and hand it to a human reviewer. Never merge it yourself.
+    command: sparkle:archive
+    context: [pr-conventions.md]
+    next: land.worktree-clean
+
+  - id: land.worktree-clean
+    kind: work
+    does: Remove the worktree and the local branch once the pull request has landed.
+    command: sparkle:go
+    next: land.done-end
+
+  - id: land.done-end
+    kind: end
+    does: Done. Nothing further is required for this work item.

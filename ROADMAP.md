@@ -65,7 +65,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | # | Phase | Why here |
 |---:|---|---|
 | **2** | Deterministic guardrails | Contains a live shell-injection path in PR creation. Tier 0, no dependencies, and the fixture suite it needs already exists. |
-| **6** | Workflow graph I — schema, validator, derived `/sparkle:go` | Adoption is the blocker and this is the phase that attacks it. Deletes `go.md`'s hand-maintained routing table. Carries the human-verdict capture that Phase 15 needs recorded before its first run. |
+| **6** | Workflow graph I — schema, validator, derived `/sparkle:go` | **Shipped 2026-08-15.** Adoption is the blocker and this is the phase that attacked it. `go.md`'s hand-maintained routing table is deleted, and the human-verdict capture Phase 15 needs before its first run is now recorded on every work item's ledger. |
 | **7** | Workflow graph II — the `entry` lane | The 1,552-line deletion, and where resumption stops being a step in 15 files. Gated on 6 proving the schema. |
 | **8** | The taxonomy linter as code | The clearest Tier-0-implemented-as-Tier-3 case in the repo, and it gates the build. Permanent mechanism for `NFR/Infrastructure` work, which never routes through Story Complete. |
 | **9** | The Iron Law fix loop | Pairs with Phase 2's characterization check. Removes institutionalised guess-and-check. No integration needed. |
@@ -377,6 +377,22 @@ promote to now.
 
 ## Phase 6 — Workflow graph I — schema, validator, and a derived `/sparkle:go`
 
+**Shipped 2026-08-15 — see `CHANGELOG.md`.** All items. Stage 1 of the design held:
+the lifecycle spine is expressible without growing the schema to fit it, and the four
+GPS questions are answerable from it, so the abandon clause did not fire. What landed:
+`graph/workflow-graph.yaml` (18 nodes, `shape → make → prove → learn → land`),
+`scripts/graph-validator.sh` (checks G1-G13), `scripts/provenance-validator.sh`
+(checks P1-P11, plus the fail-closed `--can-enter` transition check),
+`scripts/workflow-position.sh` (the GPS query), `hooks/workflow-transition-guard.sh`
+(the `PreToolUse` bypass backstop), the contract in `context/workflow-graph.md`, and
+178 assertions across 107 cases in four test files. `/sparkle:go`'s five-row routing table is **deleted** —
+it is a graph query now — and so is the `Phase X/Y` parse in `context/context-line.md`.
+**Three of the design's own statements turned out to be wrong or incomplete on
+contact and were corrected in `docs/workflow-graph-design.md` §9b** (the schema needed
+three more fields, `next` is required on a `loop`, and a gate's failure edge is a legal
+cycle); the subagent-hook caveat below was checked before the hook was relied on, and
+hooks do fire inside subagents. The `Execution State` status tokens are marked SUPERSEDED rather than deleted — that sweep moved to Phase 7, see its list.
+
 **Full design: [`docs/workflow-graph-design.md`](docs/workflow-graph-design.md).** This section is the roadmap entry; the design doc is the specification and is where changes belong.
 
 **The driver is adoption, not architecture.** Sparkle is not yet in real use, and the blocker is cognitive overhead rather than missing capability. Every phase before this one added power. This one removes surface area, and any construct it introduces has to earn its complexity cost explicitly.
@@ -419,24 +435,24 @@ promote to now.
 
 Staged for **earliest navigation, not cheapest first step** — GPS is the point, so stage 1 must produce working guidance or the central claim goes untested while cost accumulates.
 
-- [ ] **Author the node schema** — four required fields (`id`, `kind`, `does`, `next`) plus six kind-specific ones. Small enough that **a node is readable in isolation**, which is what makes not-memorising-the-graph workable.
-- [ ] **Write `does` as the GPS instruction**, not documentation — present tense, addressed to whoever is about to do the work, written to be read aloud when it fires. Any node may be the one a developer lands on, so **a node with no usable `does` is a missing road sign**; the validator should flag the obvious cases (empty, or merely restating the id).
-- [ ] **Adopt `<lane>.<name><kind-suffix>` naming**, carrying position and purpose in one identifier — `Step 0.03` becomes `entry.branch-check`, `Step 8` becomes `make.review-gate`.
-- [ ] **Model the lifecycle spine at command granularity** (~15 nodes, `shape → make → prove → learn → land`). Deliberately coarse: test the navigation claim before paying for decomposition.
-- [ ] **Point `/sparkle:go` at the graph and delete its routing table.** Deleted, not updated — it becomes a query. This is the stage's visible payoff: one known-fragile hand-synced table gone.
-- [ ] **Write the graph validator as a Tier 0 script** — targets resolve, no unreachable nodes, no cycles outside declared loops, suffix agrees with `kind`, **every loop declares both `until` and `budget`** (an unbounded loop fails the build), every `gate` declares its failure edge, and **every fork/gate/loop-exit names the input class that decides it** — an edge with no named decider cannot be recorded, so it cannot be replayed or skip-checked.
-- [ ] **Write the provenance validator** — adjacency, justified-skip, completeness. Same Tier 0 shape, different input: it runs against a work item's ledger rather than the graph.
-- [ ] **Emit the itinerary at plan time and confirm it at the existing plan-approval gate.** A path template, not an unrolled sequence. No new approval step.
-- [ ] **Make the transition check fail closed.** Entering a node not permitted next by the itinerary halts the run. This is the primary enforcement and it is Tier 0.
-- [ ] **Add a `PreToolUse` hook as the bypass backstop**, scoped to `git commit`, `memory-bank/` writes, and `Task` dispatch. Do **not** scope it to `Read` — a hook on the hottest path costs more than it catches and gets disabled. *(Verify subagent tool calls actually reach the hook before relying on it; if they do not, the transition check has to carry the load alone and that changes the design.)*
-- [ ] **Model `amend` / `replan` / `restart` as recorded, human-approved provenance events.** An item that finished differently than it planned must be able to prove it did so legitimately.
-- [ ] **Record observed error signals** — gate failures, budget exhaustion, recovery-ladder invocations, skip violations, and replans. **All are observed rather than self-reported, which is precisely what Phase 21 (outcome-based evidence) requires** before evidence may feed a validator: 13b's objection is that `evidence_count` is currently a reflecting agent reporting on itself. These signals are generated today and discarded.
-- [ ] **Treat a `replan` as a learning event about the *planner*.** It points upstream at `/sparkle:plan` and `spec-writer-agent` rather than at the code, and it fires mid-flight when the evidence is freshest. **No feedback of this class exists anywhere in Sparkle today** — reflection only fires after a task completes.
-- [ ] **Fold in Phase 21 (outcome-based evidence) item 1.** *"Capture the human verdict at the phase gate"* **is the first entry of this ledger**, not a separate mechanism — build it as `input: {class: human, …}` on a provenance entry rather than a standalone field that later needs reconciling. It is scheduled ahead of Phase 5 because a first run with uncaptured verdicts yields an anecdote instead of a baseline, and **nothing records fork inputs today**, so this is the first thing that will.
-- [ ] **Ship the validator with tests.** It is a structural gate, and a gate nothing verifies is precisely the defect Phase 13 exists to fix. Do not reintroduce it here.
-- [ ] **Abandon if it does not hold.** If the spine cannot be expressed without growing the schema, or the four GPS questions cannot be answered from it, revise the design before it spreads.
+- [x] **Author the node schema** — four required fields (`id`, `kind`, `does`, `next`) plus six kind-specific ones. Small enough that **a node is readable in isolation**, which is what makes not-memorising-the-graph workable.
+- [x] **Write `does` as the GPS instruction**, not documentation — present tense, addressed to whoever is about to do the work, written to be read aloud when it fires. Any node may be the one a developer lands on, so **a node with no usable `does` is a missing road sign**; the validator should flag the obvious cases (empty, or merely restating the id).
+- [x] **Adopt `<lane>.<name><kind-suffix>` naming**, carrying position and purpose in one identifier — `Step 0.03` becomes `entry.branch-check`, `Step 8` becomes `make.review-gate`.
+- [x] **Model the lifecycle spine at command granularity** (~15 nodes, `shape → make → prove → learn → land`). Deliberately coarse: test the navigation claim before paying for decomposition.
+- [x] **Point `/sparkle:go` at the graph and delete its routing table.** Deleted, not updated — it becomes a query. This is the stage's visible payoff: one known-fragile hand-synced table gone.
+- [x] **Write the graph validator as a Tier 0 script** — targets resolve, no unreachable nodes, no cycles outside declared loops, suffix agrees with `kind`, **every loop declares both `until` and `budget`** (an unbounded loop fails the build), every `gate` declares its failure edge, and **every fork/gate/loop-exit names the input class that decides it** — an edge with no named decider cannot be recorded, so it cannot be replayed or skip-checked.
+- [x] **Write the provenance validator** — adjacency, justified-skip, completeness. Same Tier 0 shape, different input: it runs against a work item's ledger rather than the graph.
+- [x] **Emit the itinerary at plan time and confirm it at the existing plan-approval gate.** A path template, not an unrolled sequence. No new approval step.
+- [x] **Make the transition check fail closed.** Entering a node not permitted next by the itinerary halts the run. This is the primary enforcement and it is Tier 0.
+- [x] **Add a `PreToolUse` hook as the bypass backstop**, scoped to `git commit`, `memory-bank/` writes, and `Task` dispatch. Do **not** scope it to `Read` — a hook on the hottest path costs more than it catches and gets disabled. *(Verify subagent tool calls actually reach the hook before relying on it; if they do not, the transition check has to carry the load alone and that changes the design.)*
+- [x] **Model `amend` / `replan` / `restart` as recorded, human-approved provenance events.** An item that finished differently than it planned must be able to prove it did so legitimately.
+- [x] **Record observed error signals** — gate failures, budget exhaustion, recovery-ladder invocations, skip violations, and replans. **All are observed rather than self-reported, which is precisely what Phase 21 (outcome-based evidence) requires** before evidence may feed a validator: 13b's objection is that `evidence_count` is currently a reflecting agent reporting on itself. These signals are generated today and discarded.
+- [x] **Treat a `replan` as a learning event about the *planner*.** It points upstream at `/sparkle:plan` and `spec-writer-agent` rather than at the code, and it fires mid-flight when the evidence is freshest. **No feedback of this class exists anywhere in Sparkle today** — reflection only fires after a task completes.
+- [x] **Fold in Phase 21 (outcome-based evidence) item 1.** *"Capture the human verdict at the phase gate"* **is the first entry of this ledger**, not a separate mechanism — build it as `input: {class: human, …}` on a provenance entry rather than a standalone field that later needs reconciling. It is scheduled ahead of Phase 5 because a first run with uncaptured verdicts yields an anecdote instead of a baseline, and **nothing records fork inputs today**, so this is the first thing that will.
+- [x] **Ship the validator with tests.** It is a structural gate, and a gate nothing verifies is precisely the defect Phase 13 exists to fix. Do not reintroduce it here.
+- [x] **Abandon if it does not hold.** If the spine cannot be expressed without growing the schema, or the four GPS questions cannot be answered from it, revise the design before it spreads.
 
-- [ ] **Record domain routing as a considered non-goal, not a missing feature.** `/sparkle:go`'s inference table (`commands/go.md:36–42`) routes on git/task *state*, never on user *intent* — there is no front door that takes an arbitrary request and picks among the 14 commands the way a lead agent picks among domain specialists. Staged software workflows aren't parallel domains the way support-agent categories are, so this is a legitimate design difference, not an oversight. Write it down so it isn't re-discovered as a bug later — unless `/sparkle:brainstorm`'s complexity-inference (`commands/brainstorm.md` §B "Infer complexity") is meant to grow into that role, in which case it belongs in Phase 18 instead of here.
+- [x] **Record domain routing as a considered non-goal, not a missing feature.** `/sparkle:go`'s inference table (`commands/go.md:36–42`) routes on git/task *state*, never on user *intent* — there is no front door that takes an arbitrary request and picks among the 14 commands the way a lead agent picks among domain specialists. Staged software workflows aren't parallel domains the way support-agent categories are, so this is a legitimate design difference, not an oversight. Write it down so it isn't re-discovered as a bug later — unless `/sparkle:brainstorm`'s complexity-inference (`commands/brainstorm.md` §B "Infer complexity") is meant to grow into that role, in which case it belongs in Phase 18 instead of here.
 
 ---
 
@@ -446,6 +462,7 @@ Stage 2 of the design in `docs/workflow-graph-design.md`. Gated on Phase 6 provi
 the GPS contract.
 
 - [ ] **Model `entry.*`, then route the 15 commands sharing the prologue through it** and delete the restated prose. This is the 1,552-line deletion.
+- [ ] **Retire the `Execution State` status tokens.** Phase 6 made the ledger the truth source for position and marked the block SUPERSEDED in `templates/task-template.md`, but left the fields in place because ~11 commands and agents still write `Build Status` / `Completed Steps` / `PLANNING_COMPLETE` and friends by string match. Deleting them is the same sweep as the prologue prose, and doing it half-way — a template without the fields while the commands still write them — would be worse than either end, which is why Phase 6 stopped.
 - [ ] **Make resumption a graph property, not a step.** It is currently authored into every command as "Step 0.1: Resumption Check"; in a graph it is re-entry at the last incomplete node. Sync and the phase gate go the same way — an entire class of prose stops existing.
 - [ ] **Make skipping computable** via `skip_when` on guards. Today every command re-runs the discovery prologue because nothing can prove it is redundant. **This is the "avoid work that need not be done at all" payoff** — deletion, not compression.
 

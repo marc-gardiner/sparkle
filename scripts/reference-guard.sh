@@ -100,7 +100,7 @@ while IFS= read -r f; do
     resolves "$ref" && continue
     declared_missing "$ref" && { missing_hits=$((missing_hits + 1)); continue; }
     report "R2 $rel: \`$ref\` does not exist"
-  done < <(grep -oh '`\(scripts\|hooks\|templates\|skills\|agents\|commands\|benchmark\)/[A-Za-z0-9._*/-]*`' "$f" | tr -d '`' | sort -u)
+  done < <(grep -oh '`\(scripts\|hooks\|templates\|skills\|agents\|commands\|benchmark\|graph\)/[A-Za-z0-9._*/-]*`' "$f" | tr -d '`' | sort -u)
 done < <(find "$ROOT" -name '*.md' -type f -not -path '*/.git/*' -not -path '*/node_modules/*')
 
 # A declared-missing entry is a claim about the repo, so it is checked like any other.
