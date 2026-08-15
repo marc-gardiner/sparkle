@@ -17,7 +17,7 @@
           {
             "type": "command",
             "command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/workflow-transition-guard.sh",
-            "description": "Block a git commit on a graph-tracked work item when no workflow node is open (backstop for the transition check; catches the bypass, not the deviation)"
+            "description": "Block a git commit on a graph-tracked work item whose workflow ledger does not validate (backstop for the transition check; catches the bypass, not the deviation)"
           }
         ]
       },
@@ -27,7 +27,7 @@
           {
             "type": "command",
             "command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/workflow-transition-guard.sh",
-            "description": "Block a .sparkle/ write or a graph-attributed agent dispatch that no workflow node authorised. Deliberately NOT scoped to Read — a hook on the hottest path costs more than it catches and gets disabled"
+            "description": "Block a .sparkle/ write or a graph-attributed agent dispatch on a work item whose workflow ledger does not validate. Deliberately NOT scoped to Read — a hook on the hottest path costs more than it catches and gets disabled"
           }
         ]
       }

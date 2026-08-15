@@ -207,7 +207,7 @@ Deterministic, exit-code decidable, no model judgment. Same class as `commit-gua
 
 **The graph guarantees the route, not the cargo.** A deterministic path says nothing about the reproducibility of the work product — the same path run twice will produce different code, because the agents doing the work are not deterministic. What is guaranteed is that the *sequence of nodes* is explained, replayable, and auditable. Stating this plainly so the property is not oversold.
 
-### Convergence with Phase 21 (outcome-based evidence)
+### Convergence with Phase 22 (outcome-based evidence)
 
 **Phase 13c item 1 — "capture the human verdict at the phase gate" — is the first entry of this ledger**, not a separate mechanism. It is scheduled ahead of Phase 5 because a first run whose verdicts go uncaptured produces an anecdote instead of a baseline. Build it as `input: {class: human, ...}` on a provenance entry so it is not implemented twice and then reconciled. Nothing records fork inputs today; this is the first thing that will.
 
@@ -285,7 +285,7 @@ Human judgment is the strongest signal but not the only one. The graph produces 
 | skip violation | a guard was bypassed without justification (§3c) |
 | **`replan`** | **the planning stage produced a plan that did not survive contact** |
 
-**This is the signal Phase 21 is waiting for.** It flags that `evidence_count` is currently incremented by the reflecting agent reporting that a rule it was operating under was "relevant" — a self-report — and that promoting a self-report to a validator-enforced invariant is unsound. Everything in the table above is **observed rather than self-reported**: an exit code, a budget counter, a missing file, a human approving a replan. It is the higher-quality evidence base Phase 21 requires, and it is already being generated — just discarded.
+**This is the signal Phase 22 is waiting for.** It flags that `evidence_count` is currently incremented by the reflecting agent reporting that a rule it was operating under was "relevant" — a self-report — and that promoting a self-report to a validator-enforced invariant is unsound. Everything in the table above is **observed rather than self-reported**: an exit code, a budget counter, a missing file, a human approving a replan. It is the higher-quality evidence base Phase 22 requires, and it is already being generated — just discarded.
 
 **A `replan` is a learning event about the planner, not the builder.** Sparkle extracts learnings at reflection time, after a task completes. A replan is earlier, more specific, and points upstream at `/sparkle:plan` and `spec-writer-agent` rather than at the code. That class of feedback does not exist anywhere in the system today, and mid-flight is exactly when the evidence is freshest.
 
@@ -490,6 +490,16 @@ with no node open because the `map` and `ops` lanes are unmodelled at Stage 1 �
 false-positive-on-the-hottest-path failure this design explicitly warns about. So a
 dispatch is judged only when the graph names that agent in a node's `agent:` field.
 Coverage grows as later stages declare more agents; there is no second list.
+
+**And the backstop's own signal is narrower than §3d's at Stage 1.** §3d's bypass
+condition is *no node is open, so nothing authorised this action*. That is right, and it
+is not enforced yet: Stage 1 models the graph but does not rewire the commands to enter
+nodes, so no node is open almost always — enforcing it would block ordinary commits on
+every graph-tracked branch, which is the same fires-constantly failure one paragraph up.
+At Stage 1 the hook blocks only a work item whose ledger does not validate, which is
+always meaningful and cannot false-positive. The open-node enforcement lands with the
+stage that wires the commands, and is deliberately absent until then rather than shipped
+inert.
 
 **Still open, deliberately.** §10's provenance-branch question (does the completed
 ledger migrate to `metadata_branch` at archive time, or is it copied?) is untouched:

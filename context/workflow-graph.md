@@ -145,12 +145,19 @@ is no override flag. Then append the entry with `entered` set, do the work, and 
 
 **Backstop — `hooks/workflow-transition-guard.sh`.** A `PreToolUse` hook scoped to
 `git commit`, `.sparkle/` writes, and agent dispatches the graph attributes to a node.
-It catches work that bypasses the transition entirely. It is deliberately **not**
-scoped to `Read` — a hook on the hottest path costs more than it catches and gets
-disabled.
+It is deliberately **not** scoped to `Read` — a hook on the hottest path costs more
+than it catches and gets disabled.
 
 > The hook catches the **bypass**. The transition check catches the **deviation**.
 > Neither substitutes for the other.
+
+**What the backstop enforces today is narrower than that.** It blocks one thing: work
+recorded against a ledger that does not validate. The design's full bypass signal —
+*no node is open, so nothing authorised this* — needs the commands to enter nodes, and
+Stage 1 models the graph without rewiring them. Enforcing it now would block ordinary
+commits on every graph-tracked branch, which is the fires-constantly-so-it-gets-disabled
+failure the design warns about. It lands with the stage that wires the commands
+(ROADMAP Phase 7).
 
 Full validation of an item's ledger:
 

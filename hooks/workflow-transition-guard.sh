@@ -11,9 +11,22 @@
 #             honours the transition. This catches the BYPASS -- a commit, a
 #             memory write, or an agent dispatch that no node authorised.
 #
-# The signal is deliberately simple and deterministic: on a graph-tracked work
-# item, real work happens while some node is OPEN (entered, not completed). If
-# the ledger shows no open node, nothing authorised the action.
+# WHAT IT ENFORCES AT STAGE 1, AND WHY THAT IS LESS THAN THE DESIGN DESCRIBES.
+# The design's bypass signal is "no node is OPEN (entered, not completed), so
+# nothing authorised this action." That signal is correct and it is NOT enforced
+# here yet, because Stage 1 models the graph but does not rewire the commands to
+# enter nodes -- only /sparkle:plan touches the ledger, to write the itinerary.
+# With nothing opening nodes, "no node is open" is true almost always, and this
+# hook would block ordinary commits on every graph-tracked branch. That is the
+# fires-constantly-so-it-gets-disabled failure the design explicitly warns
+# about, and a disabled hook takes the checks that DO work down with it.
+#
+# So at Stage 1 it blocks one thing, which is always meaningful and cannot
+# false-positive: a work item whose ledger does not validate. You may not record
+# more work on a ledger that is already evidence of an illegal run. The
+# open-node enforcement lands with the stage that makes commands enter nodes
+# (ROADMAP.md Phase 7), and the code for it is deliberately absent until then
+# rather than shipped inert.
 #
 # SCOPE, and why it stops where it does. High-signal tools only. A hook that
 # inspected every Read would fire constantly, add latency to the hottest path,
@@ -112,36 +125,6 @@ if ! PV_OUT=$(bash "$PV" "$TASK_FILE" --graph "$GRAPH" 2>&1); then
     echo
     echo "The ledger is the evidence that this run was legal. Fix it before recording more work:"
     echo "  bash \${CLAUDE_PLUGIN_ROOT}/scripts/provenance-validator.sh .sparkle/tasks/$SLUG.md"
-  } >&2
-  exit 2
-fi
-
-# An open node -- `entered` with no `completed` -- is what authorises work.
-# It is also the interruption signal (design §3c), so this single condition
-# covers "nothing started this" and "something started it and is still here".
-OPEN=$(awk '
-  /^## Workflow Provenance/ { seeking = 1; next }
-  seeking && /^```/         { seeking = 0; inblock = 1; next }
-  inblock && /^```/         { exit }
-  inblock && /^  - node: /  { node = $3; open = 1; next }
-  inblock && /^  - event: / { node = ""; open = 0; next }
-  inblock && /^    completed: / { open = 0 }
-  END { if (open) print node }
-' "$TASK_FILE")
-
-if [ -z "$OPEN" ]; then
-  {
-    echo "workflow-transition-guard: blocked $ACTION on $SLUG -- no workflow node is open."
-    echo
-    echo "Work is authorised by entering a node, which is what records why it happened."
-    echo "Nothing on this item's ledger is currently in progress, so this action would"
-    echo "leave no trace of what asked for it."
-    echo
-    echo "Where the item actually is:"
-    bash "$HERE/../scripts/workflow-position.sh" "$TASK_FILE" --graph "$GRAPH" 2>&1 | sed 's/^/  /'
-    echo
-    echo "Enter the node first (this also checks the step is permitted):"
-    echo "  bash \${CLAUDE_PLUGIN_ROOT}/scripts/provenance-validator.sh .sparkle/tasks/$SLUG.md --can-enter <node-id>"
   } >&2
   exit 2
 fi

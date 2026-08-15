@@ -147,13 +147,21 @@ Each phase produces a working, tested increment. You review real code, not plans
 
 ### Crash-Resilient State Tracking
 
-Every command continuously writes its state to the per-task file (`tasks/<slug>.md` Execution State section, committed to the task's branch). Terminal crash? Session timeout? Network hiccup? Just run the command again—Sparkle detects the incomplete state and **resumes from exactly where it stopped**, re-querying any still-running sub-agents.
+Every command records its position as a **node id on the workflow graph**, in an append-only ledger on the per-task file (`tasks/<slug>.md` § Workflow Provenance, committed to the task's branch). Terminal crash? Session timeout? Network hiccup? Just run the command again—Sparkle re-enters the node that never completed and **resumes from exactly where it stopped**.
 
-```markdown
-## Execution State
-**Build Status**: RUNNING
-**Can Resume**: YES
-**Current Step**: 3/6 (Batch Test Agent - Batch 2)
+```yaml
+provenance:
+  - node: make.build
+    entered: 2026-08-15T09:44:05Z      # no `completed` — this IS the interruption
+```
+
+An entry with `entered` and no `completed` is the resumption signal, so nothing has to
+track a separate "can resume" flag and get it wrong. `/sparkle:go` reads it back to you:
+
+```
+fix-auth  ·  make.build  (7 of 16)
+→ Build this phase — failing tests first, then the code that passes them, then review, then commit.
+  (entered but not completed — this is where the run was interrupted; resume here)
 ```
 
 ---
@@ -523,15 +531,14 @@ See `docs/agent-rules-examples.md` for example rules.
 
 ### State Management
 
-All commands track state in the per-task file (`tasks/<slug>.md` Execution State section) enabling automatic resumption after crashes or timeouts. Multiple tasks can be in-progress simultaneously:
+Position is a node id on the workflow graph, recorded in the task file's append-only
+`## Workflow Provenance` ledger — see **Crash-Resilient State Tracking** above for the
+shape and why interruption needs no separate flag. Multiple tasks can be in-progress
+simultaneously; each carries its own ledger on its own branch.
 
-```markdown
-## Execution State
-**Build Status**: RUNNING
-**Current Phase**: BUILD
-**Current Step**: 3/6 (Batch Test Agent)
-**Can Resume**: YES
-```
+The ledger is also a *contract*: the plan commits to an itinerary, and
+`scripts/provenance-validator.sh --can-enter` refuses a step the itinerary does not
+permit next. See `context/workflow-graph.md`.
 
 ---
 
@@ -736,6 +743,14 @@ sparkle/
 │   └── claude_transcript_to_md.py                # Transcript→Markdown converter (copied to .agent-logs/ on init)
 ├── vendor/                 # Vendored third-party assets
 │   └── axe.min.js          # axe-core 4.10.2 — injected by UAT walker for a11y checks
+├── graph/
+│   └── workflow-graph.yaml # THE workflow graph — the lifecycle spine
+├── scripts/                # Tier 0 gates: exit codes, no override flags
+│   ├── graph-validator.sh       # structural gate on the graph itself
+│   ├── provenance-validator.sh  # a work item's ledger + the transition check
+│   ├── workflow-position.sh     # the GPS query behind /sparkle:go
+│   └── *.sh                     # commit, PR-body, reference and rules guards
+├── tests/                  # bash + git only — `bash tests/run.sh`
 ├── hooks/
 │   └── hooks.json          # Hook configuration
 ├── CLAUDE.md               # Plugin documentation

@@ -136,31 +136,34 @@ t "an open node authorises a graph-attributed agent dispatch"
 # When it must fire — the bypass
 # ---------------------------------------------------------------------------
 
-t "a commit with NO node open is blocked"
+t "KNOWN GAP: a commit with no node open is NOT blocked at Stage 1"
+  # The design's bypass signal is "no node is open, so nothing authorised this".
+  # It is not enforced yet: Stage 1 models the graph but does not rewire the
+  # commands to enter nodes, so "no node is open" is true almost always and this
+  # would block ordinary commits on every graph-tracked branch — the
+  # fires-constantly-so-it-gets-disabled failure the design warns about.
+  # ROADMAP.md Phase 7 wires the commands and flips these three cases to exit 2.
   repo=$(mk_item feature/fix-auth closed)
   fire "$repo" "$bash_commit"
-  expect_exit 2
-  expect_out "no workflow node is open"
+  expect_exit 0
 
-t "the block says where the item actually is, not just that it failed"
-  repo=$(mk_item feature/fix-auth closed)
-  fire "$repo" "$bash_commit"
-  expect_out "shape.complexity-fork"
-
-t "the block names the command that records the step properly"
-  repo=$(mk_item feature/fix-auth closed)
-  fire "$repo" "$bash_commit"
-  expect_out "--can-enter"
-
-t "a .sparkle/ write with no node open is blocked"
+t "KNOWN GAP: a .sparkle/ write with no node open is NOT blocked at Stage 1"
   repo=$(mk_item feature/fix-auth closed)
   fire "$repo" '{"tool_name":"Write","tool_input":{"file_path":".sparkle/tasks/fix-auth.md"}}'
-  expect_exit 2
+  expect_exit 0
 
-t "a graph-attributed agent dispatch with no node open is blocked"
+t "KNOWN GAP: a graph-attributed dispatch with no node open is NOT blocked at Stage 1"
   repo=$(mk_item feature/fix-auth closed)
   fire "$repo" '{"tool_name":"Task","tool_input":{"subagent_type":"sparkle:build-orchestrator-agent"}}'
-  expect_exit 2
+  expect_exit 0
+
+t "a task file straight from the template does not block a commit"
+  # The regression that found the gap: a work item sits with no open node for
+  # most of its life, and blocking that made the hook unusable.
+  repo=$(mk_item feature/fix-auth closed)
+  fire "$repo" "$bash_commit"
+  expect_exit 0
+  expect_no_out "blocked"
 
 t "a ledger that does not validate blocks, and says so distinctly"
   # land.pr is not reachable from shape.intake in one step. The ledger is
@@ -171,9 +174,10 @@ t "a ledger that does not validate blocks, and says so distinctly"
   expect_out "does not validate"
 
 t "a task/<slug> branch is tracked the same as feature/<slug>"
-  repo=$(mk_item task/quick-fix closed)
+  repo=$(mk_item task/quick-fix invalid)
   fire "$repo" "$bash_commit"
   expect_exit 2
+  expect_out "quick-fix"
 
 t "the guard has no override flag"
   OUTPUT=$(grep -c -- '--force\|--no-verify\|SKIP_' "$HOOK" || true); STATUS=0
