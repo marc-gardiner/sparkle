@@ -1,0 +1,203 @@
+#!/usr/bin/env bash
+# Deterministic structural measurement of a repository — the Tier 0 half of the
+# futures ledger (ROADMAP.md Phase 5).
+#
+# WHAT THIS IS FOR. Every other gate in Sparkle asks "does it work?" — tests green,
+# build/lint, commit-guard, code review, phase gates, UAT. None asks "what did
+# shipping this cost the structure?" That is Kent Beck's features-vs-futures split,
+# and this script measures the futures half so a series of measurements can exist.
+#
+# WHAT IT IS NOT. It is not a gate and has no pass/fail: it always exits 0 when it
+# can measure, because structural drift is not a defect in the commit that carries
+# it. It also does not classify a change as good or bad — it reports numbers, and
+# scripts/futures-ledger.sh decides whether a trend has crossed a leverage
+# threshold. A single reading here is noise; the value is in the series.
+#
+# WHY REPO-WIDE, NOT PER-DIFF. A per-branch scan is a unit test for structure: it
+# sees only its own diff. But structure damage accumulates ACROSS branches and is
+# invisible to every individual scan — a file growing 40 lines per PR for ten PRs
+# never trips a size threshold on any single one. So the measurements below are
+# repo-wide snapshots, comparable across archives, and the task's own touched files
+# are reported separately as HOTSPOTS so "the same file keeps appearing" is
+# answerable later.
+#
+# Usage:
+#   structure-scan.sh <repo> [--touched <ref-range>] [--source-line-limit N]
+#     <repo>                 repo to measure (must be a git worktree)
+#     --touched <range>      git range (e.g. origin/main..HEAD) whose changed files
+#                            are reported as HOTSPOTS. Omit for a snapshot only.
+#     --source-line-limit N  the "large file" line threshold (default 500)
+#
+# Only tracked files are measured (`git ls-files`), so vendored trees, build output
+# and anything gitignored are excluded by construction rather than by a pattern list
+# that would need maintaining per ecosystem.
+#
+# Output is KEY=VALUE lines on stdout, one per line, stable key order. Exit 0 = a
+# measurement was produced, 2 = usage/error. There is no exit 1: nothing here fails.
+
+set -o pipefail
+
+REPO=""; TOUCHED=""; LIMIT=500
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --touched)
+      case "${2:-}" in
+        ""|-*) echo "structure-scan: --touched requires a git range" >&2; exit 2 ;;
+      esac
+      TOUCHED="$2"; shift ;;
+    --source-line-limit)
+      case "${2:-}" in
+        ''|*[!0-9]*) echo "structure-scan: --source-line-limit requires a number" >&2; exit 2 ;;
+      esac
+      LIMIT="$2"; shift ;;
+    -*) echo "structure-scan: unknown flag $1" >&2; exit 2 ;;
+    *) if [ -z "$REPO" ]; then REPO="$1"
+       else echo "structure-scan: unexpected extra argument: $1" >&2; exit 2; fi ;;
+  esac
+  shift
+done
+[ -z "$REPO" ] && { echo "structure-scan: usage: structure-scan.sh <repo> [--touched <range>] [--source-line-limit N]" >&2; exit 2; }
+git -C "$REPO" rev-parse --git-dir >/dev/null 2>&1 || { echo "structure-scan: not a git worktree: $REPO" >&2; exit 2; }
+
+# --- what counts as source, and what counts as a test ------------------------------
+#
+# Both rules are stated here rather than inferred, because a measurement whose
+# definition drifts is not comparable across entries — and comparability is the
+# entire point of a ledger.
+#
+# NOTE on test classification: scripts/commit-guard.sh deliberately does NOT classify
+# files by type, because that classification was being used as a GATE (the removed C2
+# check) and a gate that misfires on a naming convention is worse than no gate. Here
+# the same classification is advisory measurement, never a pass/fail, so the trade is
+# different: a misclassified file skews a ratio by a little, and blocks nothing.
+is_source() {
+  case "$1" in
+    *.ts|*.tsx|*.js|*.jsx|*.mjs|*.cjs|*.py|*.go|*.rs|*.java|*.kt|*.rb|*.php|*.cs\
+    |*.swift|*.scala|*.clj|*.ex|*.exs|*.erl|*.c|*.cc|*.cpp|*.h|*.hpp|*.m|*.sh|*.bash) return 0 ;;
+  esac
+  return 1
+}
+
+is_test() {
+  case "$1" in
+    */test/*|*/tests/*|*/spec/*|*/specs/*|*/__tests__/*|test/*|tests/*|spec/*) return 0 ;;
+    *_test.*|*_spec.*|*.test.*|*.spec.*|test_*.py|*Test.java|*Tests.cs|*Spec.scala) return 0 ;;
+  esac
+  return 1
+}
+
+# An import line, across the ecosystems Sparkle's own c4 walker already covers. This
+# is an approximation on purpose: an exact per-language parser is not worth its weight
+# for a number whose job is to say "this file reaches into a lot of places, and is
+# reaching into more than it used to".
+IMPORT_RE='^[[:space:]]*(import[[:space:]]|from[[:space:]].*[[:space:]]import[[:space:]]|#include[[:space:]]|use[[:space:]]|using[[:space:]]|require[[:space:]]*\(|const[[:space:]].*=[[:space:]]*require[[:space:]]*\()'
+
+files=$(git -C "$REPO" ls-files) || { echo "structure-scan: cannot list files in $REPO" >&2; exit 2; }
+
+source_files=0; source_lines=0
+test_files=0; test_lines=0
+large_files=0; huge_files=0
+max_lines=0; max_lines_file=""
+max_imports=0; max_imports_file=""
+large_list=""
+todo_count=0
+
+while IFS= read -r f; do
+  [ -z "$f" ] && continue
+  is_source "$f" || continue
+  [ -f "$REPO/$f" ] || continue          # a tracked-but-deleted path in a dirty tree
+  n=$(wc -l < "$REPO/$f" 2>/dev/null | tr -d ' ') || continue
+  [ -z "$n" ] && continue
+
+  if is_test "$f"; then
+    test_files=$((test_files + 1)); test_lines=$((test_lines + n))
+  else
+    source_files=$((source_files + 1)); source_lines=$((source_lines + n))
+    # Size and imports are production-code questions. A 2,000-line table-driven test
+    # file is not the structural problem a 2,000-line service class is.
+    if [ "$n" -gt "$LIMIT" ]; then
+      large_files=$((large_files + 1))
+      large_list="$large_list $f:$n"
+    fi
+    [ "$n" -gt $((LIMIT * 2 - 100)) ] && huge_files=$((huge_files + 1))
+    if [ "$n" -gt "$max_lines" ]; then max_lines=$n; max_lines_file="$f"; fi
+
+    imp=$(grep -cE "$IMPORT_RE" "$REPO/$f" 2>/dev/null) || imp=0
+    if [ "$imp" -gt "$max_imports" ]; then max_imports=$imp; max_imports_file="$f"; fi
+  fi
+  t=$(grep -cE '(TODO|FIXME|HACK|XXX)' "$REPO/$f" 2>/dev/null) || t=0
+  todo_count=$((todo_count + t))
+done <<EOF
+$files
+EOF
+
+# test:source as a percentage of test LINES to production LINES, integer, so the
+# ledger stays greppable and diffable without a float dependency.
+if [ "$source_lines" -gt 0 ]; then
+  test_ratio_pct=$(( test_lines * 100 / source_lines ))
+else
+  test_ratio_pct=0
+fi
+
+# --- health score -------------------------------------------------------------------
+#
+# A headline over the components, NOT a replacement for them: a composite that only
+# ever moves down cannot tell you WHICH dimension is drifting, and knowing which lever
+# to pull is the whole value. Every term is printed as its own key above, and the
+# formula is stated here so a score is reproducible from the components alone.
+#
+#   100
+#   − 2 per file over the line limit                    (capped at 20)
+#   − 3 per file at roughly twice the limit             (capped at 15)
+#   − 1 per import above 15 on the worst file           (capped at 15)
+#   − 1 per 2 percentage points of test:source below 50 (capped at 20)
+#   − 1 per 10 TODO/FIXME/HACK/XXX markers              (capped at 10)
+cap() { [ "$1" -gt "$2" ] && echo "$2" || echo "$1"; }
+p_large=$(cap $((large_files * 2)) 20)
+p_huge=$(cap $((huge_files * 3)) 15)
+p_imports=0
+[ "$max_imports" -gt 15 ] && p_imports=$(cap $((max_imports - 15)) 15)
+p_tests=0
+[ "$test_ratio_pct" -lt 50 ] && p_tests=$(cap $(( (50 - test_ratio_pct) / 2 )) 20)
+p_todo=$(cap $((todo_count / 10)) 10)
+health=$((100 - p_large - p_huge - p_imports - p_tests - p_todo))
+[ "$health" -lt 0 ] && health=0
+
+# --- hotspots: the files THIS task touched -------------------------------------------
+# Recorded so a later reading can ask "has the same file shown up in K consecutive
+# entries?" — the cross-branch question no single diff can answer.
+hotspots=""
+if [ -n "$TOUCHED" ]; then
+  hs=$(git -C "$REPO" diff --name-only "$TOUCHED" 2>/dev/null) || {
+    echo "structure-scan: cannot read range $TOUCHED in $REPO" >&2; exit 2; }
+  while IFS= read -r f; do
+    [ -z "$f" ] && continue
+    is_source "$f" || continue
+    is_test "$f" && continue
+    hotspots="$hotspots $f"
+  done <<EOF
+$hs
+EOF
+fi
+
+# Deliberately stable key order — a ledger consumer greps by key, and a diff of two
+# scans should show only the numbers that moved.
+echo "SCAN_DATE=$(date -u +%Y-%m-%d)"
+echo "SOURCE_LINE_LIMIT=$LIMIT"
+echo "SOURCE_FILES=$source_files"
+echo "SOURCE_LINES=$source_lines"
+echo "TEST_FILES=$test_files"
+echo "TEST_LINES=$test_lines"
+echo "TEST_RATIO_PCT=$test_ratio_pct"
+echo "LARGE_FILES=$large_files"
+echo "HUGE_FILES=$huge_files"
+echo "MAX_LINES=$max_lines"
+echo "MAX_LINES_FILE=$max_lines_file"
+echo "MAX_IMPORTS=$max_imports"
+echo "MAX_IMPORTS_FILE=$max_imports_file"
+echo "TODO_MARKERS=$todo_count"
+echo "HEALTH=$health"
+echo "PENALTIES=large:$p_large huge:$p_huge imports:$p_imports tests:$p_tests todo:$p_todo"
+echo "LARGE_LIST=${large_list# }"
+echo "HOTSPOTS=${hotspots# }"
+exit 0

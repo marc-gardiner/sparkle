@@ -1,0 +1,210 @@
+#!/usr/bin/env bash
+# The futures ledger: append one structural reading per archived task, and report
+# which accumulated trends have crossed a leverage threshold (ROADMAP.md Phase 5).
+#
+# WHY A SERIES. A single structural reading is noise. Structure damage accumulates
+# across branches and is invisible to every individual scan: a file growing 40 lines
+# per PR for ten PRs never trips a size threshold on any one of them; an import count
+# creeping 15 → 22 crosses the God-object line with no diff adding more than two.
+# The signal that matters is accumulated drift crossing a threshold, which is exactly
+# what a per-PR check can never see.
+#
+# WHY THRESHOLDS RATHER THAN SEVERITY. Structural damage is not worth fixing early.
+# Splitting a file at 340 lines is churn; splitting it at 900, when four people are
+# colliding in it, is leverage. A threshold fires when the fix is finally worth doing
+# — which is why a crossing opens a ROADMAP ITEM (a human decides at planning time)
+# rather than a task (interrupting a build).
+#
+# The ledger fits the existing state model exactly: no mutable registry file, one
+# append-only document, and `git log` is the timeline — the same shape the task
+# registry and progress timeline already use.
+#
+# Usage:
+#   futures-ledger.sh <ledger-file> append <slug> <scan-output-file>
+#   futures-ledger.sh <ledger-file> check [<scan-output-file>]
+#     append  — add one row for <slug> from a scripts/structure-scan.sh output file,
+#               creating the ledger with its header if absent. Then report crossings.
+#     check   — report crossings without writing. With a scan file, the pending
+#               reading is evaluated as if it were the newest row.
+#
+# Crossings print as `THRESHOLD <id> | <suggested-feat-slug> | <what and why>`.
+# This script does NOT create the roadmap item: writing to `roadmap/` is a memory
+# write with branch routing, which belongs in /sparkle:archive where those rules live.
+#
+# Exit 0 = ran (whether or not thresholds fired — a crossing is a finding, not a
+# failure), 2 = usage/error. There is deliberately no exit 1: this is a ledger, not
+# a gate, and nothing here may block an archive.
+
+set -o pipefail
+
+LEDGER="${1:-}"; MODE="${2:-}"
+[ -z "$LEDGER" ] && { echo "futures-ledger: usage: futures-ledger.sh <ledger-file> append <slug> <scan-file> | <ledger-file> check [scan-file]" >&2; exit 2; }
+
+# Tunables, stated as constants so a threshold change is a reviewed diff rather than
+# a caller-supplied argument. Same reasoning as the no-override rule on the guards:
+# a threshold the caller picks per run is not a threshold.
+HEALTH_DROP_POINTS=10     # health falling this far...
+HEALTH_DROP_WINDOW=5      # ...across this many entries
+IMPORT_LIMIT=15           # max imports on one file before it reads as a God object
+HOTSPOT_STREAK=3          # same file touched in this many consecutive archives
+
+HEADER_1='| Date | Task | Health | Large | MaxLines | MaxImports | Test% | TODOs | Hotspots |'
+HEADER_2='|------|------|-------:|------:|---------:|-----------:|------:|------:|----------|'
+
+read_scan() {
+  # Sets SCAN_<KEY> for each KEY=VALUE the scanner emitted. Only known keys are
+  # accepted: a scan file is machine output, and silently absorbing an unexpected
+  # key would let a malformed reading enter the ledger looking well-formed.
+  local file="$1" line key val
+  [ -f "$file" ] || { echo "futures-ledger: scan file not found: $file" >&2; exit 2; }
+  while IFS= read -r line; do
+    case "$line" in
+      HEALTH=*|LARGE_FILES=*|HUGE_FILES=*|MAX_LINES=*|MAX_IMPORTS=*|TEST_RATIO_PCT=*|TODO_MARKERS=*|HOTSPOTS=*|MAX_LINES_FILE=*|MAX_IMPORTS_FILE=*)
+        key=${line%%=*}; val=${line#*=}
+        eval "SCAN_$key=\$val" ;;
+    esac
+  done < "$file"
+  [ -z "${SCAN_HEALTH:-}" ] && { echo "futures-ledger: $file is not a structure-scan output (no HEALTH= line)" >&2; exit 2; }
+  return 0
+}
+
+# Every ledger row, oldest first, as raw pipe-delimited text.
+ledger_rows() {
+  [ -f "$LEDGER" ] || return 0
+  grep '^| 2' "$LEDGER" 2>/dev/null
+}
+
+# field <row> <n> — the nth cell, trimmed.
+field() {
+  printf '%s' "$1" | awk -F'|' -v n="$2" '{gsub(/^[ \t]+|[ \t]+$/,"",$(n+1)); print $(n+1)}'
+}
+
+case "$MODE" in
+  append)
+    SLUG="${3:-}"; SCAN="${4:-}"
+    [ -z "$SLUG" ] && { echo "futures-ledger: append requires a task slug" >&2; exit 2; }
+    [ -z "$SCAN" ] && { echo "futures-ledger: append requires a scan output file" >&2; exit 2; }
+    read_scan "$SCAN"
+    if [ ! -f "$LEDGER" ]; then
+      mkdir -p "$(dirname "$LEDGER")" 2>/dev/null
+      {
+        echo "# Futures Ledger"
+        echo
+        echo "One structural reading per archived task, appended by \`/sparkle:archive\`."
+        echo "Append-only: never edit or delete a row — the series IS the signal, and a"
+        echo "corrected row destroys the trend it was correcting. \`git log\` is the timeline."
+        echo
+        echo "Every gate in sparkle asks *does it work?*. This file is the other half of the"
+        echo "question — *what did shipping it cost the structure?* — and it is worthless on"
+        echo "the day it starts, load-bearing three months later."
+        echo
+        echo "Columns are the components, not just the score: a composite that only ever moves"
+        echo "down cannot tell you which dimension is drifting. \`Large\` counts production files"
+        echo "over the scanner's line limit; \`Hotspots\` are the production files that task"
+        echo "touched, which is what makes \"the same file, K archives running\" answerable."
+        echo
+        echo "$HEADER_1"
+        echo "$HEADER_2"
+      } > "$LEDGER"
+    fi
+    printf '| %s | %s | %s | %s | %s | %s | %s | %s | %s |\n' \
+      "$(date -u +%Y-%m-%d)" "$SLUG" "$SCAN_HEALTH" "${SCAN_LARGE_FILES:-0}" \
+      "${SCAN_MAX_LINES:-0}" "${SCAN_MAX_IMPORTS:-0}" "${SCAN_TEST_RATIO_PCT:-0}" \
+      "${SCAN_TODO_MARKERS:-0}" "${SCAN_HOTSPOTS:-}" >> "$LEDGER"
+    echo "futures-ledger: appended reading for $SLUG (health=$SCAN_HEALTH)"
+    PENDING=""
+    ;;
+  check)
+    SCAN="${3:-}"
+    PENDING=""
+    if [ -n "$SCAN" ]; then read_scan "$SCAN"; PENDING="yes"; fi
+    ;;
+  *)
+    echo "futures-ledger: unknown mode '${MODE:-}' (expected append or check)" >&2; exit 2 ;;
+esac
+
+# --- threshold evaluation -----------------------------------------------------------
+rows=$(ledger_rows)
+if [ -n "$PENDING" ]; then
+  rows=$(printf '%s\n| %s | (pending) | %s | %s | %s | %s | %s | %s | %s |\n' \
+    "$rows" "$(date -u +%Y-%m-%d)" "$SCAN_HEALTH" "${SCAN_LARGE_FILES:-0}" \
+    "${SCAN_MAX_LINES:-0}" "${SCAN_MAX_IMPORTS:-0}" "${SCAN_TEST_RATIO_PCT:-0}" \
+    "${SCAN_TODO_MARKERS:-0}" "${SCAN_HOTSPOTS:-}" | sed '/^$/d')
+fi
+
+# printf with a trailing newline: `wc -l` counts newlines, so the bare-%s form
+# undercounts by one and a two-row ledger reports as one.
+count=$(printf '%s\n' "$rows" | sed '/^$/d' | wc -l | tr -d ' ')
+if [ "$count" -eq 0 ]; then
+  echo "futures-ledger: no readings yet — a ledger with one entry has no trend to report"
+  exit 0
+fi
+
+last=$(printf '%s\n' "$rows" | sed '/^$/d' | tail -n 1)
+prev=$(printf '%s\n' "$rows" | sed '/^$/d' | tail -n 2 | head -n 1)
+l_health=$(field "$last" 3); l_large=$(field "$last" 4)
+l_maxlines=$(field "$last" 5); l_imports=$(field "$last" 6)
+l_hotspots=$(field "$last" 9)
+
+fired=0
+fire() { fired=$((fired + 1)); printf 'THRESHOLD %s | %s | %s\n' "$1" "$2" "$3"; }
+
+# T1 — a new file has crossed the large-file line since the previous archive.
+if [ "$count" -ge 2 ]; then
+  p_large=$(field "$prev" 4)
+  if [ "${l_large:-0}" -gt "${p_large:-0}" ]; then
+    fire T1-large-file-count "split-oversized-files" \
+      "production files over the line limit rose ${p_large} → ${l_large} since the last archive; the largest is now ${l_maxlines} lines"
+  fi
+fi
+
+# T2 — a file is at roughly twice the limit. This is the leverage point the phase is
+# built around: not "a file is biggish", but "a file is now expensive to work in".
+if [ "${l_maxlines:-0}" -ge 900 ]; then
+  fire T2-file-at-leverage-size "split-oversized-files" \
+    "the largest production file is ${l_maxlines} lines — past the point where splitting is leverage rather than churn"
+fi
+
+# T3 — import count on the worst file crosses the God-object line.
+if [ "${l_imports:-0}" -gt "$IMPORT_LIMIT" ]; then
+  fire T3-import-count "reduce-module-coupling" \
+    "one production file now imports ${l_imports} modules (limit ${IMPORT_LIMIT}) — the coupling that makes a file hard to move"
+fi
+
+# T4 — health falling over a window. Any single drop is noise; a sustained slide is
+# the trend a per-PR check structurally cannot see.
+if [ "$count" -ge "$HEALTH_DROP_WINDOW" ]; then
+  base=$(printf '%s\n' "$rows" | sed '/^$/d' | tail -n "$HEALTH_DROP_WINDOW" | head -n 1)
+  b_health=$(field "$base" 3)
+  drop=$(( ${b_health:-0} - ${l_health:-0} ))
+  if [ "$drop" -ge "$HEALTH_DROP_POINTS" ]; then
+    fire T4-health-slide "structural-health-review" \
+      "health fell ${b_health} → ${l_health} (−${drop}) across the last ${HEALTH_DROP_WINDOW} archives; read the component columns to see which dimension moved"
+  fi
+fi
+
+# T5 — the same production file in K consecutive archives. Three PRs each adding a
+# near-duplicate helper are three clean diffs and one duplication problem; this is the
+# only reading that can notice.
+if [ "$count" -ge "$HOTSPOT_STREAK" ] && [ -n "$l_hotspots" ]; then
+  recent=$(printf '%s\n' "$rows" | sed '/^$/d' | tail -n "$HOTSPOT_STREAK")
+  for f in $l_hotspots; do
+    hits=0
+    while IFS= read -r r; do
+      case " $(field "$r" 9) " in *" $f "*) hits=$((hits + 1)) ;; esac
+    done <<EOF
+$recent
+EOF
+    if [ "$hits" -ge "$HOTSPOT_STREAK" ]; then
+      fire T5-recurring-hotspot "refactor-$(printf '%s' "$f" | tr '/.' '--' | tr -cd 'A-Za-z0-9-' | cut -c1-40)" \
+        "$f was touched in ${hits} consecutive archives — repeated edits to one file are the shape of a missing seam"
+    fi
+  done
+fi
+
+if [ "$fired" -eq 0 ]; then
+  echo "futures-ledger: $count reading(s), no threshold crossed"
+else
+  echo "futures-ledger: $count reading(s), $fired threshold(s) crossed — open a roadmap item per crossing (not a task: a threshold fires when the fix is finally worth scheduling)"
+fi
+exit 0

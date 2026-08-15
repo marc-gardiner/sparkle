@@ -19,6 +19,7 @@ Exact names — all lower-case, kebab-case where multi-word, `.md` extension:
 | `technology.md` | **What we build it with**: technology stack, external services, API & communication, development commands, C4 references | yes |
 | `uat-config.md` | `/sparkle:uat` configuration | optional (UAT projects) |
 | `ux-patterns.md` | Component-usage / behavioral-UI rules | optional (UI projects) |
+| `futures-ledger.md` | Append-only structural reading per archived task, written by `/sparkle:archive` Step 4C.5. Never edit or delete a row — the series is the signal. | optional (generated; present once a task has been archived) |
 | `agent-rules-index.md` | Generated index of `agent-rules/` — written by `/sparkle:rules-index`, read by every sub-agent via `context/agent-rules-loading.md`. Regenerate rather than hand-edit. | optional (generated; present once `/sparkle:rules-index` has run) |
 
 > **Single-home rules — one subject, one file (no duplication):**

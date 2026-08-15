@@ -65,7 +65,6 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | # | Phase | Why here |
 |---:|---|---|
 | **2** | Deterministic guardrails | Contains a live shell-injection path in PR creation. Tier 0, no dependencies, and the fixture suite it needs already exists. |
-| **5** | The futures ledger | The only item whose cost of delay is strictly monotonic — worthless the day you build it, load-bearing in three months. Waits for nothing. |
 | **6** | Workflow graph I — schema, validator, derived `/sparkle:go` | Adoption is the blocker and this is the phase that attacks it. Deletes `go.md`'s hand-maintained routing table. Carries the human-verdict capture that Phase 15 needs recorded before its first run. |
 | **7** | Workflow graph II — the `entry` lane | The 1,552-line deletion, and where resumption stops being a step in 15 files. Gated on 6 proving the schema. |
 | **8** | The taxonomy linter as code | The clearest Tier-0-implemented-as-Tier-3 case in the repo, and it gates the build. Permanent mechanism for `NFR/Infrastructure` work, which never routes through Story Complete. |
@@ -331,35 +330,48 @@ describes. It is in-repo and reviewed with the diff, never a caller-supplied fla
 
 ## Phase 5 — The futures ledger
 
-Added 2026-08-06. Phase 13 (test the shipped executable surface) asks whether Sparkle's own gates work. This phase asks a question Sparkle has never asked at all.
+**Shipped 2026-08-15 — see `CHANGELOG.md`.** All five items. `scripts/structure-scan.sh`
+measures, `scripts/futures-ledger.sh` appends and evaluates thresholds, and
+`/sparkle:archive` Step 4C.5 runs both and routes the row as Core State. 106 tests across the
+two scripts, mutation-checked twelve ways.
 
-**Every gate in the plugin asks "does it work?"** TDD RED→GREEN, tests green, build/lint, commit-guard C1–C3, code review, phase gates, UAT. Not one asks **"what did shipping this cost the structure?"** That is Kent Beck's features-vs-futures split, and Sparkle currently implements only the left half.
+The design decisions worth keeping, because each is a place the obvious choice was wrong:
 
-Two pieces of evidence, both verified on disk 2026-08-06:
+**Repo-wide snapshot plus per-task hotspots, not a diff scan.** The phase's own argument is
+that a per-branch scan is a unit test for structure and cannot see cross-branch accumulation.
+So the numbers are repo-wide (comparable across archives, which is what makes a series mean
+anything), and the task's own touched production files ride along in a `Hotspots` column —
+which is what makes T5, "the same file in K consecutive archives", answerable at all.
 
-- **`agents/reflection-agent.md:190` emits a `### Technical Debt & Future Work` section, and `grep -rn "Technical Debt"` across the whole plugin returns exactly one hit — the template that writes it.** Nothing reads it. Compare the sibling section in the same document: `### Extractable Learnings` is referenced by 12 files and feeds `memory-bank/agent-rules/_learned/`. **Sparkle promotes behavioural learnings into reusable assets and drops structural ones on the floor.**
-- **`context/canonical-taxonomy.md:30–33` permits exactly two `Feature Type` values** — `End-User Feature` and `NFR/Infrastructure`. Structural work has no slot, so "split this 400-line file" files identically to "add rate limiting."
+**Not a gate, and the scripts cannot become one by accident.** Both exit 0 or 2 and never 1,
+and a test pins that a repo full of structural problems still exits 0. Structural drift is not
+a defect in the commit that carries it; the first false positive to block an archive is the day
+the mechanism gets switched off, taking with it the only record that spans months.
 
-A per-branch scan is a **unit test for structure**: it sees only its own diff. But structure damage accumulates *across* PRs, and the accumulation is invisible to every individual scan. A file that grows 40 lines per PR for ten PRs never trips a size threshold on any single one. An import count creeping 15 → 22 crosses the God-object line without any one diff adding more than two imports. Three PRs each adding a near-duplicate helper are three clean diffs and one duplication problem.
+**The thresholds are constants in the script, not arguments.** A threshold the caller picks per
+run is not a threshold — the same reasoning as the no-override rule on the guards. Changing one
+is a reviewed diff.
 
-**That damage is also not worth fixing early.** Splitting a file at 340 lines is churn; splitting it at 900, when four people are colliding in it, is leverage. The signal that matters is *accumulated drift crossing a leverage threshold* — which is exactly what a per-PR check can never see, and exactly what nothing in Sparkle currently records.
+**Test-file classification came back, and the distinction from C2 is the whole point.**
+`commit-guard.sh` deliberately stopped classifying files by type because that classification was
+being used as a *gate*, and a gate that misfires on a naming convention is worse than none. Here
+it is advisory measurement: a misclassified file skews a ratio slightly and blocks nothing. The
+reasoning is recorded in both scripts so the next reader does not "fix" the apparent
+inconsistency.
 
-| Altitude | Scope | Cadence | Tier | Testing analogue |
-|---|---|---|---|---|
-| Commit | one commit's filenames | every phase | 0 | assertion |
-| **Branch** | one branch diff | `/sparkle:archive` | 0 + 3 | **unit test** |
-| **Cumulative** | ledger trend across N tasks | threshold-triggered | 0 | **integration test** |
-| **Version** | whole repo, domain model | version boundary | 3 | **system test** |
+**What this phase deliberately did not do.** It did not add a `Structural` value to
+`context/canonical-taxonomy.md`'s two permitted `Feature Type` values — the evidence bullet that
+motivated this phase noted structural work has no slot, so "split this 400-line file" files
+identically to "add rate limiting", but that is a taxonomy change and Phase 8 owns the linter
+that enforces it. **A threshold crossing currently opens a roadmap item typed as
+`NFR/Infrastructure`, which is the closest available slot and not the right one.** Take it with
+Phase 8.
 
-The bottom row already exists (commit-guard). Rows 2–4 are this phase.
-
-The scanner already emits a ledger line and deliberately does not write it (`2026-08-06  ~90  no-changes change on main`). **Writing it is what makes the Cumulative row possible** — a single health number is noise; a series is a trend.
-
-- [ ] **Append one ledger line per archived task**, on `metadata_branch`. This fits the existing state model exactly: **no mutable registry file** — the ledger is append-only and `git log` is the timeline, the same shape the task registry and progress timeline already use.
-- [ ] **Record the components, not just the score.** Files over 500 lines, max import count, test:source ratio, TODO delta — per task. A composite that only ever moves down cannot tell you *which* dimension is drifting, and the whole value here is knowing which lever to pull.
-- [ ] **Define the leverage thresholds that promote drift into work.** Not per-PR severity — *accumulated* delta since the last time the item was actioned. Candidates: a file crossing 500/900 lines, an import count crossing 15, a health score down N points over M tasks, the same file appearing in K consecutive ledger entries.
-- [ ] **On threshold crossing, open a roadmap item, not a task.** The point of a threshold is that it fires when the fix is finally worth doing; routing it to `roadmap/` puts it in front of a human at planning time rather than interrupting a build.
-- [ ] **Build it before it is useful.** A ledger started today is worthless today and load-bearing in three months. Every task archived before it exists is a data point that cannot be recovered — this is the one item in the roadmap whose cost of delay is strictly monotonic.
+**Phase 10 now has a destination.** The orphaned `### Technical Debt & Future Work` section in
+`agents/reflection-agent.md` — written by one file, read by none — is now scoped in that file to
+the half a measurement cannot make (*why* a seam is missing), since the ledger records the
+measurable half. Automating the promotion is still Phase 10's item; it just has somewhere to
+promote to now.
 
 ---
 
