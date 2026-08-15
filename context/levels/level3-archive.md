@@ -30,7 +30,7 @@ If the task is linked to a roadmap feature:
 - Routing: rides the feature branch + PR when collapsed (`pr_target == metadata_branch`); routes to `chore/sparkle-admin` → `metadata_branch` when split
 
 ### 4. Update Memory
-- Mark task COMPLETE in `tasks/<slug>.md` header and Execution State — on the
+- Mark task COMPLETE in the `tasks/<slug>.md` header and close its `land.*` ledger nodes — on the
   feature branch, so COMPLETE lands on `metadata_branch` via the PR
   (no registry file: the registry is `git ls-tree <metadata_branch> .sparkle/tasks/`)
 

@@ -5,14 +5,6 @@
 
 **Purpose**: Review all code quality after tests pass.
 
-**ORCHESTRATOR ACTION - Update `tasks/<slug>.md` Execution State BEFORE spawning:**
-```markdown
-### Current Build Step
-**Step**: Step 8 - Code Reviewer Agent
-**Status**: RUNNING
-**Started**: [timestamp]
-```
-
 **Task tool call** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
 ```
 - subagent_type: "sparkle:build-code-reviewer-agent"  # methodology = system prompt (cached)
@@ -86,22 +78,3 @@ After Code Reviewer completes, parse the Security Section from the review output
 
 3. **No Security Issues:**
    - Log: "✅ Security review passed - no upgrades required"
-
-**ORCHESTRATOR ACTION - Update `tasks/<slug>.md` Execution State AFTER review completes:**
-```markdown
-### Current Build Step
-**Step**: Step 8 - Code Reviewer Agent
-**Status**: COMPLETE
-**Completed**: [timestamp]
-**Output**: Code Review: APPROVED, Security Review: PASS
-
-### Sub-Agent: Code Reviewer Agent
-**Agent Type**: Code Reviewer
-**Status**: COMPLETE
-**Completed**: [timestamp]
-**Output**: APPROVED [or APPROVED WITH NOTES], [N] blocking issues, [N] deferred upgrades
-
-### Completed Steps
-- ... (previous steps)
-- Step 8 Code Reviewer: COMPLETE ([timestamp]) - APPROVED, Security: PASS
-```

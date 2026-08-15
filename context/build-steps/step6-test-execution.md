@@ -49,25 +49,6 @@ WHILE remainingBatches not empty:
 
 For EACH parallel group (sequentially), spawn Batch Test Agents IN PARALLEL within the group.
 
-**ORCHESTRATOR ACTION - Update `tasks/<slug>.md` Execution State BEFORE starting batches:**
-```markdown
-### Current Build Step
-**Step**: Step 6 - Execute Test Batches
-**Status**: RUNNING
-**Started**: [timestamp]
-
-### Parallelization Analysis
-**Total Batches**: [N]
-**Parallel Groups**: [M]
-- Group 1: [Batch A, Batch B] (parallel)
-- Group 2: [Batch C] (sequential after Group 1)
-
-### Test Batch Execution
-**Total**: [N]
-**Completed**: 0
-**Running**: [List of batch names being launched]
-```
-
 **For each parallel group (execute groups sequentially):**
 
 1. **Log the group being executed:**
@@ -161,45 +142,11 @@ Active branch: [BRANCH]
 - Batches with shared source files → Run sequentially (different parallel groups)
 - When in doubt → Run sequentially (safer approach)
 
-**After each parallel group returns, update `tasks/<slug>.md` Execution State**
-(the group's Task calls all returned together — record their results, no agent IDs):
-```
-Test Batches:
-  Total: [N]
-  Parallel Group [M]:
-    - Batch A: [result]
-    - Batch B: [result]
-  Completed: [running count]
-```
-
-**Also record each completion in the `tasks/<slug>.md` Test Batch Execution section** (there is no separate progress log in v2 — the task file is the execution record):
-```
-##### Batch [N]: [Component Name]
-- Status: COMPLETE
-- Tests: [count] passed
-- Iterations: [count]
-- Fixes: [count]
-- Files modified: [list]
-```
+**Hold each group's results in working context** — the group's Task calls all
+returned together, so there are no agent IDs and nothing to poll. Batch results
+are not written to the task file: they are per-step state inside `make.build`,
+and the phase either reaches its commit or it does not. `git log` on the branch
+is the timeline.
 
 **All groups have returned once the last concurrent message completes** — there is
 nothing to wait on out-of-band.
-
-**ORCHESTRATOR ACTION - Update `tasks/<slug>.md` Execution State AFTER all batches complete:**
-```markdown
-### Current Build Step
-**Step**: Step 6 - Execute Test Batches
-**Status**: COMPLETE
-**Completed**: [timestamp]
-**Output**: All [N] batches complete, [N] tests passing
-
-### Test Batch Results
-- Batch 1 ([name]): [N]/[N] passing
-- Batch 2 ([name]): [N]/[N] passing
-- ...
-**Total**: [N]/[N] tests passing
-
-### Completed Steps
-- ... (previous steps)
-- Step 6 Execute Test Batches: COMPLETE ([timestamp]) - [N] batches, [N] tests passing
-```

@@ -11,22 +11,30 @@
 #             honours the transition. This catches the BYPASS -- a commit, a
 #             memory write, or an agent dispatch that no node authorised.
 #
-# WHAT IT ENFORCES AT STAGE 1, AND WHY THAT IS LESS THAN THE DESIGN DESCRIBES.
-# The design's bypass signal is "no node is OPEN (entered, not completed), so
-# nothing authorised this action." That signal is correct and it is NOT enforced
-# here yet, because Stage 1 models the graph but does not rewire the commands to
-# enter nodes -- only /sparkle:plan touches the ledger, to write the itinerary.
-# With nothing opening nodes, "no node is open" is true almost always, and this
-# hook would block ordinary commits on every graph-tracked branch. That is the
-# fires-constantly-so-it-gets-disabled failure the design explicitly warns
-# about, and a disabled hook takes the checks that DO work down with it.
+# WHAT IT ENFORCES. Two things, and the second one only became safe at Stage 2:
 #
-# So at Stage 1 it blocks one thing, which is always meaningful and cannot
-# false-positive: a work item whose ledger does not validate. You may not record
-# more work on a ledger that is already evidence of an illegal run. The
-# open-node enforcement lands with the stage that makes commands enter nodes
-# (ROADMAP.md Phase 7), and the code for it is deliberately absent until then
-# rather than shipped inert.
+#   1. The ledger does not validate. You may not record more work on a ledger
+#      that is already evidence of an illegal run.
+#   2. No node is OPEN (entered, not completed). Nothing authorised this action.
+#
+# Check 2 is the design's actual bypass signal, and it was deliberately absent
+# at Stage 1 rather than shipped inert. Stage 1 modelled the graph without
+# rewiring the commands to enter nodes -- only /sparkle:plan touched the ledger,
+# to write the itinerary -- so "no node is open" was true almost always and this
+# hook would have blocked ordinary commits on every graph-tracked branch. That
+# is the fires-constantly-so-it-gets-disabled failure the design warns about,
+# and a disabled hook takes the checks that DO work down with it.
+#
+# Stage 2 (ROADMAP.md Phase 7) routes every command through the `entry.*` lane
+# and makes each of them open the lifecycle node it performs, so a node being
+# open is now the normal state during any Sparkle command and its absence means
+# what the design says it means.
+#
+# NOTE ON WHAT THIS DOES NOT CATCH, WHICH IS ALSO WHY IT IS TOLERABLE. This is a
+# PreToolUse hook: it fires on the agent's tool calls, not on a human typing
+# `git commit` in a terminal. So it never stands between a person and their own
+# repository. What it blocks is the agent committing on a work item's branch
+# with nothing on the graph accounting for it.
 #
 # SCOPE, and why it stops where it does. High-signal tools only. A hook that
 # inspected every Read would fire constantly, add latency to the hottest path,
@@ -117,7 +125,7 @@ if [ "$TOOL" = "Task" ]; then
   grep -q "^    agent: $AGENT\$" "$GRAPH" || exit 0
 fi
 
-# --- the check -------------------------------------------------------------
+# --- the checks ------------------------------------------------------------
 if ! PV_OUT=$(bash "$PV" "$TASK_FILE" --graph "$GRAPH" 2>&1); then
   {
     echo "workflow-transition-guard: blocked $ACTION on $SLUG -- its workflow ledger does not validate."
@@ -129,4 +137,24 @@ if ! PV_OUT=$(bash "$PV" "$TASK_FILE" --graph "$GRAPH" 2>&1); then
   exit 2
 fi
 
-exit 0
+# An OPEN node is what authorises work. The validator already told us: its PASS
+# line reads "in flight at <node>" when the last entry has `entered` and no
+# `completed`, and says something else in every other case. Reusing that string
+# rather than re-parsing the ledger keeps one parser in play -- a second reader
+# of the same file is a second thing that can disagree with it.
+case "$PV_OUT" in
+  *"in flight at "*) exit 0 ;;
+esac
+
+{
+  echo "workflow-transition-guard: blocked $ACTION on $SLUG -- no workflow node is open, so nothing authorised it."
+  printf '%s\n' "$PV_OUT"
+  echo
+  echo "Every /sparkle:* command opens the node it performs before doing work like this."
+  echo "Where the item is, and what comes next:"
+  echo "  bash \${CLAUDE_PLUGIN_ROOT}/scripts/workflow-position.sh .sparkle/tasks/$SLUG.md"
+  echo
+  echo "Then run the command it names. If you are deliberately working off-graph,"
+  echo "the work does not belong on this branch."
+} >&2
+exit 2

@@ -160,22 +160,28 @@ the path from the refreshed worktree map after that dispatch. Never select a
 
 ## Step 1: Resumption Check
 
-Read the `## Build Execution State` of the branch-tip task file:
+Ask the graph, not a status field:
+
+```bash
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/workflow-position.sh" .sparkle/tasks/<slug>.md
+```
 
 ```
-IF Build Status == RUNNING or HALTED (Can Resume: YES):
-    LOG (internal) "RESUMING AUTO-BUILD from <Resumption Point>"
+IF it reports a node entered-but-not-completed, OR a ## Halt Record exists:
+    LOG (internal) "RESUMING AUTO-BUILD from <the open node / the halt record>"
     Skip the Pre-Flight Plan Scan (Step 2) — contradictions were already
     resolved/accepted before the original run went autonomous.
     Rebuild phase_queue = unchecked "[ ]" phases remaining (those still unbuilt).
-    Reload the running ### Deviations ledger so the final report is complete.
+    Reload the running ## Deviations ledger so the final report is complete.
     GO TO Step 3 (the loop) at the first unbuilt phase.
-ELSE (IDLE / no state):
-    Initialize Build Execution State (Auto-Build Mode: YES, Build Status: RUNNING).
+ELSE:
     PROCEED to Step 2.
 ```
 
-A prior HALT is just a resumption point — re-dispatch resumes from where it stopped.
+A prior halt is just a resumption point — re-dispatch resumes from where it
+stopped. There is no `Auto-Build Mode` flag to set: whether a human or this agent
+is driving does not change where the work item **is**, and a second position
+record that could disagree with the first is exactly what Phase 7 deleted.
 
 ---
 
@@ -280,7 +286,7 @@ The reviewer returns `SPEC COMPLIANCE: …`, `MISSING/EXTRA/MISUNDERSTOOD`,
 ### 3.3 Proceed or Halt
 
 **DECISION: PROCEED** — append each `DEVIATIONS:` entry (Phase | file:line | rationale)
-to the `### Deviations` ledger in the task file (Bucket 1); if `DEVIATIONS: none`,
+to the `## Deviations` ledger in the task file (Bucket 1); if `DEVIATIONS: none`,
 skip. Set `prev_head = head`. The phase is already `[x]` (the build-orchestrator marked
 it). If the build-orchestrator returned BUILD_COMPLETE, go to Step 4; else loop to 3.1
 for the next phase.
@@ -321,7 +327,7 @@ After the last phase passes its gate, dispatch the single deep cross-phase revie
     ## Input
     Slug: <slug>
     Commit Range: <git -C <worktreePath> merge-base HEAD origin/<pr_target>>..HEAD
-    Deviation Log (from task file Execution State ### Deviations): <verbatim>
+    Deviation Log (from the task file's ## Deviations section): <verbatim>
     ## Discovery Context
     metadata_branch, protected_branches, worktree_root
 ```
@@ -335,12 +341,14 @@ return** — they do NOT trigger further autonomous building (the run has ended)
 
 ## Step 5: Assemble the result and return
 
-The build-orchestrator already set the task header `Status: BUILD_COMPLETE` and
-`Build Status: COMPLETE` on the last phase. Confirm (read the branch tip); if missing,
-set + commit it on `feature/<slug>` (the header `Status` is `/sparkle:reflect`'s
-prerequisite gate — `PLANNING_COMPLETE` silently blocks reflection).
+The build-orchestrator already closed the last phase's `make.phase-gate`, and the
+loop head exits on `all_phases_complete` to `prove.verify-gate`. Confirm on the
+branch tip that the loop exit is recorded; if it is missing, record + commit it on
+`feature/<slug>`. That recorded exit edge is what `/sparkle:reflect`'s phase gate
+reads — an unrecorded exit leaves the item looking like it still has phases to
+build, and reflection is silently blocked.
 
-Build the **deviation_report** from the `### Deviations` ledger (§ Deviation Report),
+Build the **deviation_report** from the `## Deviations` ledger (§ Deviation Report),
 set `phases: <built>/<total>` and `last_commit`, and **return**
 `status: AUTO_BUILD_COMPLETE` with `next: /sparkle:reflect <slug>`.
 
@@ -368,67 +376,55 @@ in the deviation ledger.
 
 ### Halt Procedure
 
-1. Write halt state into `## Build Execution State` of `tasks/<slug>.md` in
-   `worktreePath`:
+1. Leave the current node **open** on the ledger — that is already the halt
+   signal and it is what `workflow-position.sh` reports — then write the reason
+   into a `## Halt Record` section of `tasks/<slug>.md` in `worktreePath`:
+   ```markdown
+   ## Halt Record
+   **Trigger**: <trigger # and description>
+   **At Phase**: <phase_name>
+   **At Step**: <step within the phase>
+   **Timestamp**: <ISO timestamp>
    ```
-   Build Status: HALTED
-   Halt Trigger: <trigger # and description>
-   Halted At Phase: <phase_name>
-   Halted At Step: <step within the phase>
-   Resumption Point: <exact phase/step to restart from>
-   Halt Timestamp: <timestamp>
-   ```
+   The record carries *why*; the open ledger entry carries *where*. Do not write
+   a resumption point — the open node **is** the resumption point, and a second
+   copy of it is a second thing that can be wrong.
 2. Commit + push the task file to `feature/<slug>` (halt state durable on the remote).
 3. **Return** `status: HALTED` with `halt:` populated and
    `next: /sparkle:auto-build <slug>  (resume)  ·  /sparkle:build <slug>  (manual, single-phase)`.
 
-A prior halt is a resumption point: re-dispatch reads the Execution State (Step 1) and
-continues from `Resumption Point`.
+A prior halt is a resumption point: re-dispatch reads the ledger position
+(Step 1) and re-enters the open node.
 
 ---
 
-## Build Execution State (extended)
+## What this agent writes to the task file
 
-The task file (`.sparkle/tasks/<slug>.md`) `## Build Execution State` is the **sole**
-state store — no `.git/sdd/` or any other log. You layer these onto the
-build-orchestrator's block (it manages the per-step fields; you manage the auto-build
-fields):
+**Position is not one of them.** It lives in `## Workflow Provenance`, the
+build-orchestrator opens and closes the `make.*` nodes as it goes, and you read
+them. Two sections are yours, because they carry what the ledger does not:
 
 ```markdown
-## Build Execution State
+## Halt Record
+<!-- Populated only on a halt trigger; absent during a normal run. See § Halt
+     Procedure. The open ledger entry says WHERE; this says WHY. -->
 
-**Build Status**: [IDLE | RUNNING | HALTED | COMPLETE]
-**Current Phase**: [N] of [TOTAL]
-**Auto-Build Mode**: YES
-
-### Resumption Notes
-**Can Resume**: [YES | NO]
-**Resume From**: [phase name if resumable]
-**Notes**: [context for resumption]
-
-### Halt State (populated only on a halt trigger — blank during normal RUNNING)
-**Halt Trigger**: [trigger # and one-line description]
-**Halted At Phase**: [phase_name]
-**Halted At Step**: [step within the phase]
-**Resumption Point**: [exact phase/step to restart from]
-**Halt Timestamp**: [ISO timestamp]
-
-### Deviations
+## Deviations
 <!-- Appended on each PROCEED with a non-empty DEVIATIONS list, on each
      DONE_WITH_CONCERNS note, and on each non-empty flagged_for_review field.
      Per entry: - Phase <N> | <file:line/artifact> | <rationale>.
      Empty until the first deviation. -->
 ```
 
-Write at checkpoints only (run start, each phase boundary, before git ops / halt) —
-not on every step. The per-step churn is the build-orchestrator's concern, inside its
-own context.
+No `.git/sdd/` and no other log. Write at checkpoints only (run start, each phase
+boundary, before git ops / halt) — the per-step churn is the build-orchestrator's
+concern, inside its own context.
 
 ---
 
 ## Deviation Report
 
-Assemble from the `### Deviations` ledger into three buckets:
+Assemble from the `## Deviations` ledger into three buckets:
 
 ```
 DEVIATIONS TO REVIEW — <slug>

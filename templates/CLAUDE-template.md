@@ -65,7 +65,7 @@ When starting work:
 5. Consult task-specific creative or reflection docs if they exist
 
 When working:
-- Update `.sparkle/tasks/<slug>.md` Execution State section as you complete work items or phases, committing to the active feature branch — there is no registry row to update
+- Append to `.sparkle/tasks/<slug>.md`'s `## Workflow Provenance` ledger as you enter and complete workflow nodes, committing to the active feature branch — there is no registry row to update, and no status field to keep in step
 - Update `.sparkle/technology.md` when adding new technologies, libraries, or infrastructure
 - Update `.sparkle/architecture.md` when introducing new architectural or design patterns, and `.sparkle/standards.md` when conventions change (should be done by Document subagent during build iterations)
 - Update `.sparkle/product.md` when adding features, personas, or changing NFRs (should be done by Document subagent during build iterations)
@@ -360,7 +360,11 @@ Do not attempt to load all Memory files at once. Use **progressive discovery**:
 
 ### Interruption Recovery System
 
-All workflow commands include automatic resumption logic. The `## Execution State` section of `tasks/<slug>.md` is continuously updated with current phase, step, sub-agent statuses, and resumption notes (committed to the active feature branch). Commands check this state on startup — reading from the branch tip — and resume from the last incomplete step. See command files for step-by-step state tracking requirements.
+Resumption is not a step any command performs — it is a property of the workflow graph. A work item's position is the tail of the append-only ledger in `tasks/<slug>.md`'s `## Workflow Provenance` section, and **an entry with `entered` and no `completed` is the interruption**. Re-running the command re-enters that node; the transition check refuses to enter any other while one is open. Ask where an item is with:
+
+```bash
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/workflow-position.sh" .sparkle/tasks/<slug>.md
+```
 
 ### Phase Gates & Reference Integrity
 
@@ -376,7 +380,7 @@ Commands enforce workflow prerequisites before proceeding. These are **hard bloc
 | `/sparkle:reflect` | Build phase completed |
 | `/sparkle:archive` | Reflection document exists (Task Archive mode) |
 | `/sparkle:verify` | Implementation present (when a task slug is provided) |
-| `/sparkle:uat` | Journey doc + uat-config.md + ux-patterns.md (or `--skip-ux-check`) + Claude-in-Chrome MCP reachable + task status >= BUILD_COMPLETE |
+| `/sparkle:uat` | Journey doc + uat-config.md + ux-patterns.md (or `--skip-ux-check`) + Claude-in-Chrome MCP reachable + the item's ledger at `prove.uat-fork` or later |
 
 **Reference Integrity (fail-fast):**
 

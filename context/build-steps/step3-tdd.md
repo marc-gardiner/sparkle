@@ -4,14 +4,6 @@
 implement minimal code to make them pass (GREEN) — in ONE warm context. This
 replaces the former separate Test Writer (Step 3) and Coding Agent (Step 4) (P1-1).
 
-**ORCHESTRATOR ACTION - Update `tasks/<slug>.md` Execution State BEFORE spawning:**
-```markdown
-### Current Build Step
-**Step**: Step 3 - TDD Agent
-**Status**: RUNNING
-**Started**: [timestamp]
-```
-
 **Task tool call** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
 ```
 - subagent_type: "sparkle:build-tdd-agent"  # methodology = this agent's system prompt (framework-cached)
@@ -67,25 +59,6 @@ You MUST create E2E tests for ALL "MUST" acceptance criteria.
 Capture test files, source files, and the source→test mapping (needed for Step 5
 batching). Do NOT poll the agent's output file for a completion marker and do NOT wait
 for a background notification — the blocking dispatch already delivered the result.
-
-**ORCHESTRATOR ACTION - Update `tasks/<slug>.md` Execution State AFTER agent completes:**
-```markdown
-### Current Build Step
-**Step**: Step 3 - TDD Agent
-**Status**: COMPLETE
-**Completed**: [timestamp]
-**Output**: [N] tests across [M] files (RED confirmed); initial implementation [N]/[N] passing
-
-### Sub-Agent: TDD Agent
-**Agent Type**: TDD Agent
-**Status**: COMPLETE
-**Completed**: [timestamp]
-**Output**: [N] tests, [M] test files, [K] source files
-
-### Completed Steps
-- ... (previous steps)
-- Step 3 TDD Agent: COMPLETE ([timestamp]) - [N] tests (RED→GREEN), [K] source files
-```
 
 **Next**: proceed to Step 5 (Test Batching). There is no separate Step 4 — the TDD
 agent already produced the initial implementation.

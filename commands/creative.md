@@ -7,40 +7,22 @@ argument-hint: <slug> [--offline]
 
 Orchestrates structured design exploration using specialized sub-agents. Each creative phase runs in its own sub-agent to prevent context window overflow.
 
-## Context Line (always first)
+## Entry
 
-Before any other output, print the one-line context header per
-`${CLAUDE_PLUGIN_ROOT}/context/context-line.md`:
+**Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`**, then
+enter `shape.creative`. Deltas for this command:
 
-```
-[<repo> · <branch>[ (<node-id> X/Y)] · → <promotion chain> · <N> in-flight by team]
-```
+- **Skips nothing.** Creative resumes an existing feature branch, so
+  `entry.sync-check` is live and `entry.slug-check` requires a slug argument:
+  `Usage: /sparkle:creative <slug>`.
+- `entry.phase-gate` executes the **Phase Gate: /sparkle:creative** section of
+  `phase-gates.md`, plus any Reference Integrity Checks that apply to the task
+  file.
+- `--offline` skips `entry.discovery-check`'s fetch with a
+  `WARNING: cached refs only` banner. The rest of the lane still runs.
 
-Computing the line must never block the command — on any error, print the
-short form `[<repo> · <branch>]` and continue.
-
----
-
-## Discovery (mandatory)
-
-Run the discovery sequence per `${CLAUDE_PLUGIN_ROOT}/context/discovery.md`
-(synchronous fetch — creative is a mutating command). Hold the result in
-memory for the duration of this command and pass it to every sub-agent in its
-dispatch prompt. `--offline` skips the fetch with a `WARNING: cached refs only`
-banner.
-
-`metadata_branch` comes from `.sparkle/sparkle-config.md` (read via
-`git show <metadata_branch>:.sparkle/sparkle-config.md`; bootstrap from the
-repo default branch).
-
----
-
-## Clean-Tree Gate (invariant 7)
-
-After discovery: if `git status --porcelain -- .sparkle/` is non-empty in
-the current checkout **or any worktree** (`git worktree list` from discovery):
-HALT — `Uncommitted memory changes: <files>. Commit or stash before
-proceeding.`
+Hold the discovery index in memory for the duration of this command and pass it
+to every sub-agent in its dispatch prompt.
 
 ---
 
@@ -64,9 +46,10 @@ proceeding.`
 
 ## Prerequisites
 
-- `/sparkle:plan <slug>` command completed — the `feature/<slug>` branch exists and carries the plan
+- `/sparkle:plan <slug>` completed — the `feature/<slug>` branch exists and carries the plan
 - Creative phases identified in `.sparkle/tasks/<slug>.md` (read from the `feature/<slug>` branch tip)
-- Status: PLANNING_COMPLETE or PLANNING
+- The item's ledger sits at `shape.creative-fork`, having taken the
+  `creative_required` branch. `entry.phase-gate` is what checks this.
 
 ## Branch Routing
 
@@ -78,153 +61,14 @@ committed to `feature/<slug>`; the PR to `pr_target` opens later at
 
 ## Orchestration Workflow
 
-### Step 0.01: Resolve Slug (REQUIRED)
-
-**Arguments provided**: `$ARGUMENTS`
-
-```
-IF $ARGUMENTS is empty:
-    STOP with: "Usage: /sparkle:creative <slug>"
-
-ELSE:
-    SET slug = first word of $ARGUMENTS
-    SET task_file = ".sparkle/tasks/<slug>.md"
-    LOCATE feature/<slug> in the discovery index
-        IF no such branch: STOP with
-        "No in-flight branch feature/<slug>. Run /sparkle:plan first."
-    VERIFY the task file exists on the branch tip:
-        git show feature/<slug>:.sparkle/tasks/<slug>.md
-    STOP if not.
-```
-
-The slug is the display label everywhere in this command's output — never a
-numeric label.
-
----
-
-### Step 0.02: Sync-Before-Resume (MANDATORY)
-
-This command resumes an existing feature branch. Run the Sync-Before-Resume
-sequence per `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` §Sync-Before-Resume:
-
-```
-1. Compare HEAD of feature/<slug> to origin/<pr_target>
-   (the feature base ref — branch-routing.md § Base Ref by Bucket;
-    collapsed, == origin/<metadata_branch>)
-2. If behind:
-     - If .sparkle/ has no conflicts: auto-rebase the feature branch,
-       log "Auto-rebased feature/<slug> onto origin/<pr_target>", continue
-     - If .sparkle/ has conflicts: HALT with rebase instructions
-3. Re-read task state from the feature branch tip (post-rebase):
-     git show feature/<slug>:.sparkle/tasks/<slug>.md
-```
-
-Auto-rebase is local to the feature branch — it never writes to a protected
-branch.
-
----
-
-### Step 0.03: Read Task State, Then Enter the Feature Branch Checkout
-
-**Reads come from branches, not the working tree** (invariant 6):
-
-- In-flight task state: `git show feature/<slug>:.sparkle/tasks/<slug>.md` (post-rebase tip — already in hand from Step 0.02)
-- Baseline docs (product.md, standards.md, architecture.md, technology.md, c4 glossary, ...): `git show <metadata_branch>:.sparkle/...`
-
-Then switch into the `feature/<slug>` checkout for writes: if discovery shows
-a worktree for `feature/<slug>`, operate there; otherwise check out
-`feature/<slug>` in the current clone. Files this command writes (creative
-documents, task-file updates) are edited in this active feature-branch
-checkout — that is the one permitted exception to the git-show rule.
-
----
-
-### Step 0.05: Phase Gate (MANDATORY)
-
-**Load**: `${CLAUDE_PLUGIN_ROOT}/context/phase-gates.md` — execute the **Phase Gate: /sparkle:creative** section, using the task-file content read from the `feature/<slug>` branch tip.
-
-This is a **hard block**. If any check fails, STOP and display the error. Do not proceed.
-
-Also execute any **Reference Integrity Checks** that apply when reading the task file.
-
----
-
-### Step 0.1: Check for Interrupted Creative Session (RESUMPTION LOGIC)
-
-**FIRST ACTION**: Before starting any work, check if there's an interrupted creative session to resume.
-
-**Read**: the Execution State section of `.sparkle/tasks/<slug>.md` (from the branch-tip content read in Step 0.03)
-
-**Check the following:**
-1. **Build Status** in task file Execution State: Is it "RUNNING"?
-2. **Active Creative Sub-Agents**: Are there agents with RUNNING status listed?
-3. **Current Phase**: Is it showing CREATIVE?
-
-**Resumption Decision Tree:**
-
-```
-IF tasks/<slug>.md Execution State shows "Build Status: RUNNING" AND "Current Phase: CREATIVE":
-    ├─> READ the task file completely (branch-tip content)
-    ├─> READ the task file's Completed Steps section to see which creative phases completed
-    ├─> IDENTIFY which creative phases are complete (output file exists) vs incomplete
-    ├─> UPDATE task file Execution State with "RESUMING" note
-    ├─> RE-DISPATCH agents for the incomplete phases only (from clean state)
-    └─> CONTINUE workflow
-    # Dispatch is synchronous (context/subagent-dispatch.md): no design agent is left
-    # "RUNNING" across a resume — the crash killed it. Do NOT hold agent IDs or
-    # TaskOutput-poll; a phase is done iff its output file exists, else re-dispatch it.
-ELSE IF no RUNNING creative state in task file:
-    ├─> This is a NEW creative session
-    ├─> INITIALIZE task file Execution State
-    └─> PROCEED to Step 1
-```
-
-**If Resuming:**
-- Log: "🔄 RESUMING INTERRUPTED CREATIVE SESSION"
-- Log: "Completed phases: [list from task file Completed Steps]"
-- Log: "Remaining phases: [list]"
-- Verify outputs exist for completed phases in `.sparkle/creative/` (in the feature-branch checkout)
-- Update task file Execution State to show resumption
-
-**If Starting New:**
-- Log: "▶️  STARTING NEW CREATIVE SESSION"
-- Initialize task file Execution State section
-- Proceed to Step 0.5
-
----
-
-### Step 0.5: Agent Rules Index Check
-
-**Purpose**: Ensure user-supplied agent rules are indexed and current before creative exploration. This step operates in the active `feature/<slug>` checkout (the index, if regenerated, is a file this command writes and rides the feature branch).
-
-**IMPORTANT**: Use the **Glob** and **Read** tools for all checks below. Do NOT use Bash commands (ls, find, test -d, etc.) for existence checks.
-
-1. Use **Glob** with pattern `.sparkle/agent-rules/*.md` to check if any rule files exist.
-   - If no matches: No agent rules configured (optional). Skip to next step.
-   - If matches found: Continue.
-
-2. Use **Glob** with pattern `.sparkle/agent-rules-index.md` to check if the index exists.
-   - If no match: Agent rules found but not indexed. Run `/sparkle:rules-index` workflow inline, then continue.
-   - If match found: Agent rules index exists. Continue.
-
-3. Check if reindex is needed by comparing file modification times. Use **Glob** to list `.sparkle/agent-rules/*.md` (sorted by modification time) and compare the most recent rule file's modification time against `.sparkle/agent-rules-index.md`.
-   - If any rule file is newer than the index: Run `/sparkle:rules-index` workflow inline.
-   - Otherwise: Agent rules index is current.
-
----
-
 ### Step 1: Read Task Context
 
-**Update the `tasks/<slug>.md` Execution State (in the feature-branch checkout):**
-```markdown
-**Build Status**: RUNNING
-**Current Phase**: CREATIVE
-**Current Step**: Reading task context
-**Step Started**: [timestamp]
-**Can Resume**: YES
-```
+Open `shape.creative` on the ledger — check `--can-enter`, then append the entry
+with `entered` set (`${CLAUDE_PLUGIN_ROOT}/context/workflow-graph.md`). That open
+entry is the resumption signal and the thing that authorises the writes below;
+nothing else needs to record that creative work is under way.
 
-From the task-file content (branch tip, Step 0.03), identify:
+From the task-file content read at `entry.branch-check`, identify:
 1. The current task description
 2. Which creative phases are required (look for "Creative Phases" section)
 3. The specific components needing design
@@ -320,11 +164,10 @@ document + return come back as the tool result. Independent creative phases writ
 (each `run_in_background: false`) **in ONE assistant message** and they all return that
 turn. Do NOT background them and rejoin, do NOT poll output files, do NOT hold agent IDs.
 
-**Before spawning, update the `tasks/<slug>.md` Active Sub-Agents section:**
-```markdown
-### Active Sub-Agents
-- [Agent type] (e.g., "Architecture Design"): DISPATCHED, Started: [timestamp]
-```
+Do **not** record dispatches anywhere. Dispatch is synchronous, so an agent
+never outlives the turn that started it: a phase is complete if its output file
+exists and is re-dispatched if it does not. A written-down roster of running
+agents can only ever be wrong after a crash.
 
 #### For User Journey Design:
 
@@ -379,29 +222,18 @@ After each sub-agent completes:
 2. Verify it contains a decision (look for "**Chosen**:" or "## Decision")
 3. Report any issues
 
-**After each agent completes (the dispatch returned), update `tasks/<slug>.md`:**
-```markdown
-### Active Sub-Agents
-- [Agent type]: COMPLETE
-
-### Completed Steps
-- [Agent type] Creative Design: COMPLETE ([timestamp]) - Output: .sparkle/creative/<slug>-[name]-[type].md
-```
-
-(The task file's Completed Steps section is the resumption record — there is no separate progress log in v2; `git log` on the branch is the timeline.)
+The output files are the progress record. A phase is done iff its document
+exists and carries a decision — which is checkable, unlike a status line
+somebody had to remember to write. `git log` on the branch is the timeline.
 
 ### Step 5: Update Task Status and Commit to the Feature Branch
 
 Update `.sparkle/tasks/<slug>.md` (in the feature-branch checkout):
 - Mark completed creative phases in the Creative Phases section
-- Set header `**Status**: CREATIVE_COMPLETE` when all phases done
 
-**Update the `tasks/<slug>.md` Execution State when all creative work done:**
-```markdown
-**Build Status**: IDLE
-**Current Phase**: CREATIVE → BUILD
-**Can Resume**: NO
-```
+Then close `shape.creative` on the ledger: set `completed` and
+`next: make.phase-each`. That is what moves the item on, and `/sparkle:go` reads
+it directly.
 
 **Commit and push** the creative documents and task-file updates on
 `feature/<slug>` per the Auto-Branching Sequence in
@@ -594,7 +426,7 @@ For most tasks, run all creative phases in parallel using multiple Task tool cal
 
 6. Update .sparkle/tasks/report-generation-system.md:
    → Mark creative phases complete
-   → Status: CREATIVE_COMPLETE
+   → Close shape.creative on the ledger, next: make.phase-each
    Commit + push on feature/report-generation-system (no PR)
 ```
 
@@ -620,7 +452,7 @@ Validation:
 - [ ] tasks/<slug>.md Creative Phases marked complete
 - [ ] Creative docs + task file committed and pushed on feature/<slug>
 
-Status: CREATIVE_COMPLETE
+Ledger: shape.creative closed → make.phase-each
 
 Next likely: /sparkle:build <slug>
 ```

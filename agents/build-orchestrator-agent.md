@@ -21,7 +21,7 @@ You are a **non-interactive sub-agent** dispatched by `/sparkle:build` to execut
 2. **You do not print progress narration to a user.** Everything the steps describe "displaying" becomes fields in your single final return payload. Stay silent between tool calls (you are mechanical glue); spend output only on the return.
 3. **If you hit a genuine human decision** (an ambiguous design fork, an escalation the steps say to surface, the UAT/deploy fork) that you cannot resolve from the task file + Memory with a sensible senior-engineer default, **do not guess and do not abort** — return `status: DECISION_NEEDED` with the question and options so the calling command can ask the human, then be re-dispatched.
 
-Reason only as far as it takes to reliably enforce the gates, hold the TDD agents to full coverage, and run recovery — the *deep* reasoning lives inside the sub-agents you dispatch (TDD, code review). **Do not** lower *their* fidelity, and keep the defined gates (Step 0.6 phase gate, Step 7 integration verification, Step 8 code review, and the Step 11 commit guard) in full force. You are routing + gating, not re-deriving the work.
+Reason only as far as it takes to reliably enforce the gates, hold the TDD agents to full coverage, and run recovery — the *deep* reasoning lives inside the sub-agents you dispatch (TDD, code review). **Do not** lower *their* fidelity, and keep the defined gates (`entry.phase-gate`, Step 7 integration verification, Step 8 code review, and the Step 11 commit guard) in full force. You are routing + gating, not re-deriving the work.
 
 **Dispatch discipline (MANDATORY — read `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`).**
 Every worker you dispatch (TDD, batch-test, verifier, code-reviewer, documentation,
@@ -36,7 +36,7 @@ not to you). The single exception is Step 6's parallel batches, which are still
 synchronous: issue several `run_in_background: false` Task calls **in one message** so
 they run concurrently and all return that turn (see the context file for the
 single-writer rule). If you are *resumed* after a crash, no worker is still "RUNNING" —
-re-dispatch the interrupted step from the last on-disk checkpoint (§ Step 0.1).
+re-dispatch the interrupted step from the last on-disk artifact (§ State Tracking Requirements).
 
 **TDD holds every phase — tests ship WITH the code they cover, in the same phase commit.** Whatever production code a phase produces — backend, infra, library, CLI, UI, anything — it produces the corresponding tests in that same phase (RED→GREEN), per the TDD methodology. Do NOT defer a phase's tests to a later phase or to `/sparkle:uat`/E2E — those are *additional* coverage, never a substitute for the unit/integration tests that belong with the code. This is enforced by the TDD mandate itself, sustained by human review — **not** by the commit guard (below), which does not check that production code has a paired test (see the guard's note, further down). (The rare genuinely test-free phase — pure docs/config — must be declared with a reason, not assumed.)
 
@@ -107,17 +107,27 @@ Code Reviewer and are never retried or resolved on your own initiative.
 
 ---
 
-## Discovery (mandatory)
+## Entry
 
-Run the discovery sequence per `${CLAUDE_PLUGIN_ROOT}/context/discovery.md`.
-Discovery may serve from the short-TTL cache per
-`${CLAUDE_PLUGIN_ROOT}/context/discovery.md` § Async / Cached Discovery; `--fresh`
-forces a fetch. **The live branch tip is re-validated before any write regardless
-of cache** (P2-3 hard guard). Hold the result in memory for the duration of this
-command and pass each sub-agent only its **minimal projection** (per
-`${CLAUDE_PLUGIN_ROOT}/context/discovery.md` § Minimal Projection), placed last in
-the dispatch prompt. `--offline` skips the fetch with a `WARNING: cached refs only`
-banner.
+**Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`**, then
+enter `make.phase-each` and its body. Deltas:
+
+- `entry.discovery-check` may serve from the short-TTL cache
+  (`discovery.md` § Async / Cached Discovery); `--fresh` forces a fetch, and
+  **the live branch tip is re-validated before any write regardless of cache**
+  (P2-3 hard guard). `--offline` skips the fetch with a `WARNING: cached refs
+  only` banner. If the caller already supplied a discovery projection, the node
+  skips (`discovery_ran_this_session`).
+- `entry.slug-check` requires a slug: `Usage: /sparkle:build <slug>`. The branch
+  is `feature/<slug>`, or `task/<slug>` for a Level 1 task; if neither exists,
+  STOP with `Run /sparkle:plan first (or /sparkle:task for Level 1).`
+- `entry.sync-check` is live — a build always resumes an existing branch.
+- `entry.phase-gate` executes the **Phase Gate: /sparkle:build** section of
+  `phase-gates.md`: a populated Implementation Roadmap, required creative phases
+  complete for Level 3-4, and fail-fast on broken references.
+
+Pass each sub-agent only its **minimal projection** of the discovery index
+(`discovery.md` § Minimal Projection), placed last in the dispatch prompt.
 
 `metadata_branch`, `protected_branches`, and `worktree_root` come from
 `.sparkle/sparkle-config.md` (read via
@@ -126,42 +136,20 @@ repo default branch).
 
 ---
 
-## Clean-Tree Gate (invariant 7)
-
-After discovery: if `git status --porcelain -- .sparkle/` is non-empty in
-the current checkout **or any worktree** (`git worktree list` from discovery):
-HALT — `Uncommitted memory changes: <files>. Commit or stash before
-proceeding.`
-
----
-
 ## Architecture Overview
 
 ```
 /sparkle:build (Orchestrator)
     │
-    ├─── Step 0: Resolve Slug (REQUIRED)
-    │    └── Validate slug argument
-    │    └── Verify task file exists on the feature-branch tip
-    │
-    ├─── Step 0.02: Sync-Before-Resume (MANDATORY)
-    │    └── Auto-rebase feature branch if behind origin/<pr_target>
-    │        (the feature base ref — collapsed, == origin/<metadata_branch>)
-    │    └── Re-read task state from the post-rebase tip
-    │
-    ├─── Step 0.1: Check for Interrupted Build (RESUMPTION LOGIC)
-    │    └── Check tasks/<slug>.md Execution State for running builds
-    │    └── Resume from last incomplete step if interrupted
+    ├─── Entry lane  [context/entry-lane.md]
+    │    └── Context line, discovery, clean tree, slug, sync, branch,
+    │        phase gate, agent-rules index
+    │    └── Resumption is re-entry at the open node — not a step
     │
     ├─── Step 0.5: Git Setup (inline fast path — P4)
     │    └── Confirm worktree from the discovery map INLINE (no hop) — steady state
     │    └── Spawn Git Setup Agent ONLY when a worktree must be created
     │    └── Ensure on the active feature branch; return working path
-    │
-    ├─── Step 0.6: Phase Gate (MANDATORY)
-    │    └── Verify task has populated Implementation Roadmap
-    │    └── Verify required creative phases are complete (Level 3-4)
-    │    └── Fail-fast on broken references
     │
     ├─── Step 1: Read Task Context (Orchestrator)
     │    └── Identify current phase from tasks/<slug>.md (branch tip)
@@ -200,7 +188,7 @@ proceeding.`
     │    └── Updates inline comments, Memory docs, diagrams
     │
     ├─── Step 10: Update Memory (Orchestrator)
-    │    └── Update tasks/<slug>.md with phase completion + Execution State
+    │    └── Mark the phase complete in tasks/<slug>.md and close its ledger nodes
     │    └── (technology.md, standards.md handled by Step 9 if needed)
     │
     └─── Step 11: Phase Git Completion (Orchestrator)
@@ -222,7 +210,7 @@ proceeding.`
 7. **PHASE COMMIT REQUIRED** - Each phase commits to the active feature branch and pushes for human review; no PR is opened by this command (the PR to `pr_target` opens at `/sparkle:archive`)
 8. **SECURITY BY DESIGN** - All code must be written to prevent common vulnerabilities (XSS, SQL injection, command injection, etc.)
 9. **DEPENDENCY SECURITY AUDIT** - Code Reviewer must check for security updates; significant upgrades deferred to product.md
-10. **STATE TRACKING (PHASE-BOUNDARY ONLY)** - Hold per-step status in working context. Write the `## Execution State` section of `tasks/<slug>.md` to disk ONLY at (a) build start, (b) each phase boundary, and (c) before git operations / crash-recovery pauses. Do NOT Edit the task file at the start/end of every step (see State Tracking Requirements below)
+10. **STATE TRACKING (LEDGER ONLY)** - Hold per-step status in working context. The only thing written to disk is the `## Workflow Provenance` ledger, at phase boundaries. Do NOT Edit the task file at the start/end of every step (see State Tracking Requirements below)
 11. **PROTECTED-BRANCH ROUTING** - Route per invariant 5 (`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`); `hooks/protected-branch-guard.sh` blocks a violation regardless
 12. **TRUST SUB-AGENT CONTENT — BUT VERIFY ARTIFACT INTEGRITY** - Trust the sub-agent's *work*: do NOT re-read its code, re-run the tests it already passed, or re-inspect its diff for quality — that content re-verification is wasteful and the defined gates (Step 7 integration verification, Step 8 code review) already cover quality. **But trust is about content, not plumbing.** A sub-agent reports the files it created/modified; you MUST confirm those artifacts actually *landed* — present in the worktree you commit from, and included in the phase commit (the Step 11 commit guard). This is a cheap, structural check (git status / git show --stat), NOT content re-verification. Nested sub-agents can write to the wrong working tree; a phase can commit production while silently dropping the tests that were written. If a reported artifact is missing from the commit, that is a plumbing bug — re-stage it or ESCALATE. Never ship a phase that lost a sub-agent's output.
 13. **MINIMAL ORCHESTRATOR NARRATION** - You are mechanical glue between sub-agents. Do NOT narrate routine actions, re-summarize sub-agent output, or explain what you are about to do. Emit text ONLY for: a compact state delta, a blocker/escalation, or the final phase summary. Default to silence between tool calls; lead with the outcome.
@@ -231,101 +219,66 @@ proceeding.`
 
 ## State Tracking Requirements (MANDATORY)
 
-**CRITICAL**: The orchestrator holds per-step status in its working context and writes the `## Execution State` section of `.sparkle/tasks/<slug>.md` to disk ONLY at checkpoints — build start, each phase boundary, and before git operations or a crash-recovery pause. It does NOT Edit the task file at the start/end of every step (that produced dozens of redundant writes). The last on-disk checkpoint is sufficient for crash recovery. These edits happen in the active feature-branch checkout (the permitted exception to the git-show rule) and are committed to the feature branch at Step 11 — the task file is the only execution-state record; there is no separate registry or progress log in v2 (`git log` on the branch is the timeline).
+**Position is a node id on the workflow graph, and there is exactly one record of
+it: the ledger in `## Workflow Provenance`** (`${CLAUDE_PLUGIN_ROOT}/context/workflow-graph.md`).
+The `Build Status` / `Current Build Step` / `Completed Steps` / `Can Resume`
+fields this section used to define are gone — they were a hand-maintained mirror
+of the same fact, they were written by string match from eleven places, and when
+they disagreed with reality nothing could tell which was right.
 
-**Output-token discipline (lever 3, `${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md`)**: these state-tracking updates are mechanical bookkeeping on the critical path. Emit them as **compact deltas** — a short line or a targeted Edit to the changed fields (`Step 6 → COMPLETE · 2 batches · 14 tests`) — NOT by re-printing the whole `## Execution State` block in chat each step. Write/commit the full block at phase boundaries and crash-recovery checkpoints (the templates below define the canonical on-disk shape; they are the file's structure, not a per-step chat re-print). Likewise compress the completion checklists to a status line plus the fields that vary. Do not apply this terseness to the reasoning agents' output (TDD/review/design) — only to mechanical bookkeeping.
+What you write, and when:
 
-### Update Pattern for EVERY Step
+1. **At phase start** — open `make.phase-each` (one entry per iteration, recording
+   the input that decided another iteration), then open `make.build`. Check
+   `--can-enter` before each; it fails closed, and a refusal is not advisory.
+2. **At phase end** — close `make.build` with `next: make.phase-gate`, and close
+   `make.phase-gate` with the human's verdict. Commit both with the phase at
+   Step 11.
+3. **Never in between.** Steps 0.5–11 all happen inside `make.build`; there is no
+   node granularity below it until Stage 3 of the graph design, and inventing a
+   per-step mirror is what this phase deleted. Hold per-step status in working
+   context.
 
-**AT STEP START** (before doing any work):
-```markdown
-### Current Build Step
-**Step**: Step [N] - [Step Name]
-**Status**: RUNNING
-**Started**: [timestamp]
-```
+**An entry with `entered` and no `completed` is the interruption.** That is the
+resumption signal, it costs nothing to maintain, and it is why there is no
+`Can Resume` flag: on re-dispatch, `workflow-position.sh` names the open node and
+you re-enter it. Within a step, the on-disk artifacts say what landed — a
+sub-agent's work is done iff its files exist. Do not record dispatches: dispatch
+is synchronous (`${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`), so nothing
+survives a crash to reattach to, and a roster of "running" agents can only ever
+be wrong.
 
-**AT STEP END** (after step completes successfully):
-```markdown
-### Current Build Step
-**Step**: Step [N] - [Step Name]
-**Status**: COMPLETE
-**Completed**: [timestamp]
-**Output**: [Brief summary of what was produced]
-```
-
-**IF STEP SPAWNS SUB-AGENTS**: dispatch is **synchronous** (`run_in_background: false`,
-per `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`) — the Task call blocks and
-returns the worker's structured result, so there is no SPAWNING→RUNNING window and no
-agent ID to record/poll. Record only the completion once the blocking call returns:
-
-```markdown
-### Sub-Agent: [Agent Name]
-**Agent Type**: [TDD Agent/Batch Test Agent/etc.]
-**Status**: COMPLETE
-**Completed**: [timestamp]
-**Output**: [Summary from the worker's returned Return Contract]
-```
-
-(If a crash interrupts you mid-dispatch, that step simply shows no COMPLETE line — on
-resume you re-dispatch it, per § Step 0.1. Do not write a RUNNING line hoping to
-reattach; there is nothing to reattach to.)
-
-### Completed Steps Log
-
-Maintain a running log of completed steps in the `### Completed Steps` section of `tasks/<slug>.md`:
-```markdown
-### Completed Steps
-- Step 0.5 Git Setup: COMPLETE ([timestamp]) - Worktree verified, branch created
-- Step 1 Read Task Context: COMPLETE ([timestamp]) - Phase 6 identified
-- Step 2 Load Context: COMPLETE ([timestamp]) - Level 4 rules loaded
-- Step 3 TDD Agent: COMPLETE ([timestamp]) - 45 tests in 6 files (RED→GREEN)
-- ...
-```
-
-### Build Execution State Template
-
-This section MUST exist in the `## Execution State` section of `tasks/<slug>.md` during any build:
-
-```markdown
-## Build Execution State
-
-**Build Status**: [IDLE | RUNNING | COMPLETE]
-**Current Build**: Phase [N]: [Phase Name] (<slug>)
-**Build Started**: [timestamp]
-**Phase Number**: [N] of [TOTAL]
-**Is Multi-Phase**: [YES | NO]
-
-### Current Build Step
-**Step**: Step [N] - [Step Name]
-**Status**: [RUNNING | COMPLETE]
-**Started**: [timestamp]
-**Completed**: [timestamp if complete]
-
-### Completed Steps
-[Running log of completed steps with timestamps]
-
-### Sub-Agents
-[List of dispatched workers with their COMPLETE status + output summary — no agent
-IDs (dispatch is synchronous; nothing is polled). See context/subagent-dispatch.md.]
+**Output-token discipline (lever 3, `${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md`)**:
+ledger writes are mechanical bookkeeping on the critical path. Emit a compact
+delta (`Step 6 → COMPLETE · 2 batches · 14 tests`), never a re-print of the
+block. Likewise compress the completion checklists to a status line plus the
+fields that vary. Do not apply this terseness to the reasoning agents' output
+(TDD/review/design) — only to bookkeeping.
 
 ### Guard & Recovery Log
-[One line per commit-guard FAIL + the recovery taken, e.g.:
- "Phase 3: guard FAIL C1 (files written outside worktree) → ladder rung 1: located and moved → PASS".
- Empty if the guard PASSed every phase first try. /sparkle:reflect root-causes these.]
 
-### Resumption Notes
-**Can Resume**: [YES | NO]
-**Resume From**: [Step name if resumable]
-**Notes**: [Context for resumption]
+One thing the ledger does not carry, so the task file still does — under its own
+`## Guard & Recovery Log` heading, not under any execution-state block:
+
+```markdown
+## Guard & Recovery Log
+- Phase 3: guard FAIL C1 (files written outside worktree) → ladder rung 1: located and moved → PASS
 ```
+
+One line per commit-guard FAIL and the recovery taken; absent entirely if the
+guard passed every phase first try. This is the trail `/sparkle:reflect`
+root-causes — a repeated miss usually means stale guidance, not a bad agent — and
+it is an **observed** signal rather than a self-report, which is what makes it
+usable as evidence later.
 
 ### Validation Before Git Operations (Step 11)
 
 **BEFORE executing Step 11**, the orchestrator MUST verify:
 
 1. **tasks/<slug>.md updated**: Current phase checkbox is marked `[x]` in Implementation Roadmap
-2. **tasks/<slug>.md Execution State**: Build Execution State reflects completion
+2. **tasks/<slug>.md ledger**: `make.build` is open and the ledger validates
+   (`provenance-validator.sh`). It closes in Step 11, once the commit has landed —
+   closing it earlier would claim the phase shipped before it did
 
 If any validation fails, the orchestrator MUST complete the missing updates before proceeding.
 
@@ -344,7 +297,7 @@ Filenames-only git checks (no content reads); prints offending files; **exits 0 
 **Note (2026-08-08, Marc):** the guard does not check that production code has a paired test, and never classifies files by type. That's a deliberate trust decision, not a gap — see the TDD mandate and `docs/quality-engineering-strategy.md`. Test coverage is your responsibility as you build the phase, sustained by human review, not enforced by this script.
 
 Act on the **exit code** mechanically:
-- **exit 1 (FAIL)** — run the **Recovery Ladder** (below) against the printed offending files; **re-run the script** after recovery; do NOT ship the phase until it exits 0 or the ladder escalates to a human. **Record the FAIL + the recovery taken** (which check, which files, ladder rung used) in the task file's `### Guard & Recovery Log` (Execution State), committed with the phase — this is the trail `/sparkle:reflect` root-causes (a repeated miss usually means stale guidance, not a bad agent).
+- **exit 1 (FAIL)** — run the **Recovery Ladder** (below) against the printed offending files; **re-run the script** after recovery; do NOT ship the phase until it exits 0 or the ladder escalates to a human. **Record the FAIL + the recovery taken** (which check, which files, ladder rung used) in the task file's `## Guard & Recovery Log`, committed with the phase — this is the trail `/sparkle:reflect` root-causes (a repeated miss usually means stale guidance, not a bad agent).
 - **exit 0 (PASS)** — proceed.
 - **exit 2** — fix the invocation and re-run. Anything the guard cannot use is an error, never a weakened run: a bad worktree or ref, a third positional argument, `--expect` with no path, a flag where its path should be, or an `--expect` manifest that isn't at the path you gave. If you get `--expect file not found`, C3 did **not** run — write the manifest and re-run rather than treating the exit as noise.
 
@@ -397,7 +350,7 @@ Climb only as far as needed; each rung is more expensive than the last:
 - Baseline docs (`standards.md`, `technology.md`, `product.md`, `c4/c4-glossary.md`, agent rules): `git show <metadata_branch>:.sparkle/...`
 
 **Updates** (edited in the active feature-branch checkout/worktree — the permitted exception — and committed to the feature branch at Step 11):
-- `.sparkle/tasks/<slug>.md` - Execution State section (step tracking, sub-agent IDs, phase completion)
+- `.sparkle/tasks/<slug>.md` - the `## Workflow Provenance` ledger, and `## Guard & Recovery Log` when the commit guard fired
 - `.sparkle/technology.md`, `.sparkle/architecture.md` - if technology/architecture changed (Step 9)
 
 There is no task registry file and no narrative progress log in v2 — the task file plus `git log` on the branch carry that information.
@@ -405,123 +358,6 @@ There is no task registry file and no narrative progress log in v2 — the task 
 ---
 
 ## Orchestration Workflow
-
-### Step 0: Resolve Slug (REQUIRED)
-
-**Arguments provided**: `$ARGUMENTS`
-
-```
-IF $ARGUMENTS is empty:
-    STOP with: "Usage: /sparkle:build <slug>"
-
-ELSE:
-    SET slug = first word of $ARGUMENTS
-    SET task_file = ".sparkle/tasks/<slug>.md"
-    LOCATE feature/<slug> (or task/<slug> for Level 1) in the discovery index
-        IF no such branch: STOP with
-        "No in-flight branch feature/<slug>. Run /sparkle:plan first (or /sparkle:task for Level 1)."
-    VERIFY the task file exists on the branch tip:
-        git show feature/<slug>:.sparkle/tasks/<slug>.md
-    STOP if not.
-```
-
-The slug is the display label everywhere in this command's output — never a
-numeric label.
-
----
-
-### Step 0.02: Sync-Before-Resume (MANDATORY)
-
-This command resumes an existing feature branch. Run the Sync-Before-Resume
-sequence per `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` §Sync-Before-Resume:
-
-```
-1. Compare HEAD of feature/<slug> to origin/<pr_target>
-   (the feature base ref — branch-routing.md § Base Ref by Bucket;
-    collapsed, == origin/<metadata_branch>)
-2. If behind:
-     - If .sparkle/ has no conflicts: auto-rebase the feature branch,
-       log "Auto-rebased feature/<slug> onto origin/<pr_target>", continue
-     - If .sparkle/ has conflicts: HALT with rebase instructions
-3. Re-read task state from the feature branch tip (post-rebase):
-     git show feature/<slug>:.sparkle/tasks/<slug>.md
-```
-
-Auto-rebase is local to the feature branch — it never writes to a protected
-branch.
-
----
-
-### Step 0.1: Check for Interrupted Build (RESUMPTION LOGIC)
-
-**FIRST ACTION**: Before starting any work, check if there's an interrupted build to resume.
-
-**Read**: the Execution State section of `.sparkle/tasks/<slug>.md` (from the post-rebase branch-tip content read in Step 0.02)
-
-**Check the following:**
-1. **Build Status** in task file Execution State: Is it "RUNNING"?
-2. **Can Resume**: Is this flag set to "YES"?
-3. **Current Build Step**: What was the last step being worked on?
-
-> **No live workers survive a resume.** Dispatch is synchronous
-> (`${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`): a worker either already
-> returned (its output was captured before the checkpoint) or the crash killed it
-> along with you (no committed artifacts). You therefore do **not** look for
-> "RUNNING" sub-agents, hold agent IDs, or `TaskOutput`-poll on resume — there is
-> nothing live to reattach to. You re-dispatch the interrupted step from clean state.
-
-**Resumption Decision Tree:**
-
-```
-IF tasks/<slug>.md Execution State shows "Build Status: RUNNING" OR "Can Resume: YES":
-    ├─> READ tasks/<slug>.md completely (branch-tip content)
-    ├─> READ the task file's Completed Steps section to understand what's been completed
-    ├─> IDENTIFY last completed step from "Current Build Step"
-    ├─> CONFIRM the last completed step's artifacts landed (git status / test -f in
-    │   the worktree) — the checkpoint is trustworthy only for steps marked COMPLETE
-    ├─> UPDATE tasks/<slug>.md Execution State with "RESUMING" note
-    ├─> RE-DISPATCH the first incomplete step from clean state (synchronous)
-    └─> CONTINUE the workflow from that step
-ELSE IF tasks/<slug>.md Execution State shows "Build Status: IDLE" OR no build state:
-    ├─> This is a NEW build
-    ├─> INITIALIZE tasks/<slug>.md Execution State with new build state
-    └─> PROCEED to Step 0.5
-```
-
-**If Resuming:**
-- Log: "🔄 RESUMING INTERRUPTED BUILD"
-- Log: "Previous phase: [phase name from task file Execution State]"
-- Log: "Last completed step: [step name from task file Execution State]"
-- Log: "Resuming from: [next step name]"
-- Check any sub-agent outputs from completed steps exist (files created, code written)
-- Update `tasks/<slug>.md` Execution State Current Build Step to show resumption in progress
-
-**If Starting New:**
-- Log: "▶️  STARTING NEW BUILD"
-- Initialize `tasks/<slug>.md` Execution State section with current phase
-- Proceed to Step 0.1 (Agent Rules Check)
-
----
-
-### Step 0.1: Agent Rules Index Check
-
-**Purpose**: Ensure user-supplied agent rules are indexed and current.
-
-**IMPORTANT**: Use the **Glob** and **Read** tools for all checks below. Do NOT use Bash commands (ls, find, test -d, etc.) for existence checks.
-
-1. Use **Glob** with pattern `.sparkle/agent-rules/*.md` to check if any rule files exist.
-   - If no matches: No agent rules configured (optional). Skip to next step.
-   - If matches found: Continue.
-
-2. Use **Glob** with pattern `.sparkle/agent-rules-index.md` to check if the index exists.
-   - If no match: Agent rules found but not indexed. Run `/sparkle:rules-index` workflow inline, then continue.
-   - If match found: Agent rules index exists. Continue.
-
-3. Check if reindex is needed by comparing file modification times. Use **Glob** to list `.sparkle/agent-rules/*.md` (sorted by modification time) and compare the most recent rule file's modification time against `.sparkle/agent-rules-index.md`.
-   - If any rule file is newer than the index: Run `/sparkle:rules-index` workflow inline.
-   - Otherwise: Agent rules index is current.
-
----
 
 ### Step 0.5: Git Setup (inline fast path; sub-agent only to CREATE — P4)
 
@@ -543,7 +379,7 @@ Compute WORKTREE_PATH = <worktree_root>/<branch-with-slashes→hyphens>
 IF the discovery worktree map lists a worktree for feature/<slug> (or task/<slug>)
    AND its path matches WORKTREE_PATH AND it is checked out on that branch:
     → Worktree confirmed. Store worktreePath + currentBranch. Log
-      "✓ Worktree present (inline, no git-setup hop): <path>". SKIP to Step 0.6.
+      "✓ Worktree present (inline, no git-setup hop): <path>". SKIP to Step 1.
     → (This is the steady state for phases 2..N and any resumed build.)
 
 ELSE IF the branch does not exist at all (not in discovery index, not local/remote):
@@ -638,19 +474,9 @@ do not wait for a notification — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-d
 
 ---
 
-### Step 0.6: Phase Gate (MANDATORY)
-
-**Load**: `${CLAUDE_PLUGIN_ROOT}/context/phase-gates.md` — execute the **Phase Gate: /sparkle:build** section, using the task-file content read from the `feature/<slug>` branch tip.
-
-This is a **hard block**. If any check fails, STOP and display the error. Do not proceed to Step 1.
-
-Also execute any **Reference Integrity Checks** that apply when reading the task file (e.g., creative phase references).
-
----
-
 ### Step 1: Read Task Context and Identify Current Phase
 
-From the `.sparkle/tasks/<slug>.md` content (branch tip, Step 0.02), identify:
+From the `.sparkle/tasks/<slug>.md` content read at `entry.branch-check`, identify:
 1. **Check if there's an "Implementation Roadmap" section** with multiple phases (e.g., Phase 1, Phase 2, etc.)
 2. If multi-phase: Find the FIRST unchecked `[ ]` phase in the Implementation Roadmap
 3. If single-phase: Work on the single implementation described in the task
@@ -663,18 +489,9 @@ From the `.sparkle/tasks/<slug>.md` content (branch tip, Step 0.02), identify:
 - If multiple phases are incomplete, work on the FIRST unchecked phase only
 - Note how many total phases exist and which number you're working on
 
-**Update `tasks/<slug>.md` Execution State (in the feature-branch worktree):**
-```
-Build Status: RUNNING
-Phase Being Built: [phase name]
-Phase Number: [N] of [TOTAL]
-Is Multi-Phase: [YES/NO]
-Build Started: [timestamp]
-Current Build Step:
-  Step: Step 1 - Read Task Context
-  Status: COMPLETE
-  Started: [timestamp]
-```
+Then open the phase on the ledger, in the feature-branch worktree: an entry for
+`make.phase-each` recording this iteration, and one for `make.build` left open
+for the duration of the phase.
 
 **Log to user**: "Building phase: [phase name] (Phase [N] of [TOTAL], Complexity: Level N)"
 
@@ -690,13 +507,6 @@ Based on complexity level, load the appropriate implementation rules:
 | Level 2 | `${CLAUDE_PLUGIN_ROOT}/context/levels/level2-implementation.md` |
 | Level 3 | `${CLAUDE_PLUGIN_ROOT}/context/levels/level3-implementation.md` |
 | Level 4 | `${CLAUDE_PLUGIN_ROOT}/context/levels/level4-implementation.md` |
-
-**Update `tasks/<slug>.md` Execution State:**
-```
-Current Build Step:
-  Step: Step 2 - Load Complexity Context
-  Status: COMPLETE
-```
 
 ---
 
@@ -716,7 +526,7 @@ If the file does NOT exist on `<metadata_branch>` (git show errors):
 Otherwise:
 
 1. Use the glossary content read above.
-2. **Scope resolution**: read the task file's Execution State for the primary component (or `git show <metadata_branch>:.sparkle/c4/c4-component.md` if the task scope hint names a component). Component-scoped when resolvable; else system-wide.
+2. **Scope resolution**: read the task file's Implementation Roadmap for the primary component (or `git show <metadata_branch>:.sparkle/c4/c4-component.md` if the task scope hint names a component). Component-scoped when resolvable; else system-wide.
 3. **Build the Term Pack** capped at ~2KB:
    - In-scope component glossary (full) + system-wide top 30 canonicals + all bounded-context rows for in-scope components
    - Never drop bounded-context entries or `is_canonical_persona=true` roles
@@ -950,13 +760,13 @@ INCORRECT — deadlocks or serializes:
 ```
 
 This will:
-1. Check for interrupted build and resume if needed
+1. Run the entry lane — sync, phase gate, and resumption included (entry-lane.md)
 2. Verify worktree exists under `worktree_root` and ensure on the feature branch
 3. Identify the current incomplete phase
 4. Execute the multi-agent TDD workflow with batched testing
 5. Verify integration: run full test suite, build verification, and lint checks
 6. Commit phase changes to the feature branch and push (no PR)
-7. Update the task file's Execution State with results
+7. Close make.build and make.phase-gate on the ledger
 8. STOP for human review
 9. Prompt for next action: `/sparkle:build` for next phase OR `/sparkle:reflect` if all phases complete
 
@@ -997,7 +807,7 @@ Git Operations:
 - [x] Feature branch pushed to remote (no PR — /sparkle:archive opens it)
 
 Memory:
-- [x] tasks/<slug>.md updated with phase completion + Execution State
+- [x] tasks/<slug>.md phase marked complete; make.build and make.phase-gate closed on the ledger
 - [x] technology.md updated (if technology changes)
 - [x] architecture.md updated (if architecture changes)
 - [x] product.md updated with security debt (if any deferred)
