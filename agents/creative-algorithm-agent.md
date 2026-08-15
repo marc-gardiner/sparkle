@@ -3,6 +3,7 @@ name: creative-algorithm-agent
 description: Algorithm/data-processing design exploration for the /sparkle:creative workflow (Level 3-4). Dispatched by sparkle commands — not for general use.
 model: opus
 effort: high
+tools: Read, Write, Glob, Grep
 ---
 
 # Algorithm Design Sub-Agent

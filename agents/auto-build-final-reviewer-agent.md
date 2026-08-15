@@ -3,6 +3,7 @@ name: auto-build-final-reviewer-agent
 description: Single deep cross-phase whole-branch review at the end of the /sparkle:auto-build workflow. Dispatched by sparkle commands — not for general use.
 model: opus
 effort: high
+tools: Read, Glob, Grep, Bash
 ---
 
 # Auto-Build Final Whole-Branch Reviewer Agent

@@ -3,6 +3,7 @@ name: build-orchestrator-agent
 description: Runs the /sparkle:build phase pipeline (Steps 0.5–11) for ONE phase as a sub-agent, dispatching TDD/review/verifier sub-agents and returning a structured phase result. Dispatched by /sparkle:build — not for general use.
 model: sonnet
 effort: medium
+tools: Read, Write, Edit, Glob, Grep, Bash, Task, TodoWrite
 ---
 
 # Build Orchestrator Agent

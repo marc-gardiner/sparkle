@@ -95,13 +95,23 @@ starting cheap and waiting for failed iterations:
 |-----------|-------|-----------|
 | **c4-code** | **Haiku** | Per-directory mechanical extraction of function/class signatures, file:line refs, dependencies. No synthesis, no judgment. ~5x cost savings on the highest-volume agent in the workflow (one dispatch per source directory). Identical pattern to Documentation Agent and UAT E2E Spec Writer. |
 | **c4-component** | **Sonnet** | Component-boundary identification requires judgment (domain vs technical vs ownership boundaries). Synthesizes per-directory code docs into logical components. Also synthesizes per-component Entity Lifecycles and Glossary (Bounded Context) sections (added in 1.8.3). |
-| **c4-entity-aggregator** | **Sonnet** | Synthesizes per-code-doc entity entries into a system-wide ERD rollup at `.sparkle/c4/c4-entities.md`. Requires judgment on domain-boundary grouping, cross-container reference reconciliation, and aggregate-root identification. Dispatched once per `/sparkle:c4` run (Step 5b.5) between component synthesis and per-container detail. (Added in 1.8.3.) |
+| **c4-entity-aggregator** | **Haiku** (see note) | Synthesizes per-code-doc entity entries into a system-wide ERD rollup at `.sparkle/c4/c4-entities.md`. Requires judgment on domain-boundary grouping, cross-container reference reconciliation, and aggregate-root identification. Dispatched once per `/sparkle:c4` run (Step 5b.5) between component synthesis and per-container detail. (Added in 1.8.3.) |
 | **c4-glossary-aggregator** | **Haiku** | Clusters per-code-doc terms into a system-wide `.sparkle/c4/c4-glossary.md` with auto-canonicalization of high-confidence clusters, USER-MANAGED ambiguity blocks for medium-confidence ones, and carryover of prior decisions across runs. High-volume mechanical clustering — same economic pattern as c4-code and the Documentation Agent. Dispatched once per `/sparkle:c4` run (Step 5b.7) after entity aggregation. (Added in 1.8.3.) |
 | **c4-container** | **Sonnet** | Tech-stack mapping, deployment-def parsing, API spec discovery; reconciles per-component tech with deployment manifests. Per-container mode also consumes the entity list and writes an `Entities Backed Here` section (added in 1.8.3). |
 | **c4-context** | **Sonnet** | High-level synthesis with persona inference and gap detection; cross-references product.md and surfaces existing journey docs. |
 | **c4-annotator** | **Haiku** | Idempotently adds AUTO-MANAGED sections to architecture.md and technology.md. Pure templating with timestamp + version substitution. |
 | **c4-backlink** | **Haiku** | Reads c4-manifest.md and fills AUTO-MANAGED `parent-*` blocks in lower-level docs (code → component, component → container, container → context). Pure lookup + in-place block replacement; no synthesis, no source reading. Dispatched once at the end of every `/sparkle:c4` run. |
 | **c4-verifier** | **Haiku** | Read-only sanity check: re-discovers source dirs, recomputes hashes, compares against manifest. No synthesis, no judgment — pure file-existence checks and hash arithmetic. Dispatched at end of every `/sparkle:c4` run and from `/sparkle:build`'s Documentation Agent (drift detection after source changes). |
+
+> **Unresolved: c4-entity-aggregator's tier.** This table argued **Sonnet**, on a judgment
+> rationale (domain-boundary grouping, cross-container reconciliation, aggregate-root
+> identification). `commands/c4.md` has always dispatched it with `model: "haiku"`, and the
+> dispatch site wins at runtime — so the tier this table specified has never actually run.
+> Registering the agent (ROADMAP Phase 3) forced the contradiction into the open, because the
+> agent now has a frontmatter `model` of its own. It was set to `haiku` to match observed
+> behaviour rather than silently promoting a tier as a side effect of a registration pass.
+> **Decide it deliberately:** if the rationale above is right, raise both the frontmatter and
+> the dispatch site; if the work is really mechanical merging, rewrite the rationale.
 
 **Why Haiku for c4-code:**
 - The c4-code agent is dispatched once per source directory. On a 200-directory codebase, that's 200 dispatches per refresh — the cost dimension that dominates.
@@ -152,17 +162,17 @@ Commands should specify the model when spawning sub-agents via the Task tool:
 
 ```markdown
 Task tool call:
-- subagent_type: "general-purpose"
-- model: "haiku" | "sonnet" | "opus"
+- subagent_type: "sparkle:<agent-name>"   # the agent file IS its system prompt
+- model: "haiku" | "sonnet" | "opus"   # overrides the agent's frontmatter model for this dispatch
 - description: "[Agent type] for [component]"
-- prompt: [Full methodology + context]
+- prompt: [variable task context ONLY — never the methodology]
 ```
 
 ### Cacheable Prompt Layout (MANDATORY)
 
 Structure every dispatch prompt stable-prefix-first, variable-data-last, per
 `${CLAUDE_PLUGIN_ROOT}/context/cacheable-prompt-layout.md`. The methodology
-pointer and tool/output definitions form the byte-stable cacheable prefix; the
+tool/output definitions form the byte-stable cacheable prefix; the
 task specifics and the minimal discovery projection go LAST. Naive caching
 without this ordering can *regress* TTFT (P0-3).
 
@@ -214,12 +224,12 @@ the current lineup — so a Haiku agent runs at the model's own default and the 
 the cost control. Do not set it on a Haiku agent: "make it cheaper" there means
 shortening the prompt, not lowering a knob that does not exist.
 
-**The C4 and UAT agents cannot carry an effort setting at all.** These agents
-(`agents/c4-*.md`, `agents/uat-*.md`) have **no frontmatter** and are dispatched as
-`subagent_type: "general-purpose"` with their methodology read from disk, so their
-definition file is never used as an agent definition — `model` comes from the dispatch
-site and `effort` has nowhere to live. Registering them (ROADMAP Phase 3) is the
-prerequisite for routing them at all; until then they run at the session default.
+**The C4 and UAT agents are registered agents like every other** (ROADMAP Phase 3, shipped
+2026-08-15). They previously had no frontmatter and dispatched as
+`subagent_type: "general-purpose"` with their methodology read from disk, so `effort` had
+nowhere to live. They now carry `name`/`description`/`model`/`tools` and dispatch as
+`sparkle:<name>`, which makes them routable on the same terms as the rest — subject to the
+Haiku rule above, which is what actually governs most of them.
 
 `effort` is the mechanical half of output reduction; the prompt-content half is
 `${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md` (lever 3) — terse mechanical

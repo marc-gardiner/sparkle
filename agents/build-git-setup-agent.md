@@ -2,6 +2,7 @@
 name: build-git-setup-agent
 description: Worktree create/verify for the /sparkle:build workflow. Mechanical git/bash only. Dispatched by sparkle commands — not for general use.
 model: haiku
+tools: Read, Glob, Grep, Bash
 ---
 
 # Build Git Setup Agent

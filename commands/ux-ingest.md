@@ -124,18 +124,17 @@ Resolve the persona's email + auth reference per the same logic `/sparkle:uat` u
 #### Step 2b: Spawn UX Walker Agent
 
 Use the **Task tool** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
-- `subagent_type: "general-purpose"`
+- `subagent_type: "sparkle:uat-ux-walker-agent"`
 - `model: "sonnet"`
 - `run_in_background: false`   # blocks; consume the agent's return directly (no polling, no notification wait)
 - `description: "UX walker scaffolding ux-patterns.md from <base-url>"`
 - prompt MUST include:
-  1. The walker's full methodology — read from `${CLAUDE_PLUGIN_ROOT}/agents/uat-ux-walker-agent.md`
-  2. Live-walk URL (from `--live-walk <base-url>`)
-  3. Resolved persona role + test account email + auth reference
-  4. `uat-config.md` content (auth strategy, login selectors, default timeout)
-  5. **Full content of** `technology.md`, `standards.md`, `product.md` — for guardrail enforcement (the agent reads these and emits reference lines instead of copying)
-  6. Output path: `.sparkle/ux-patterns.md`
-  7. Template path: `${CLAUDE_PLUGIN_ROOT}/templates/ux-patterns-template.md`
+  1. Live-walk URL (from `--live-walk <base-url>`)
+  2. Resolved persona role + test account email + auth reference
+  3. `uat-config.md` content (auth strategy, login selectors, default timeout)
+  4. **Full content of** `technology.md`, `standards.md`, `product.md` — for guardrail enforcement (the agent reads these and emits reference lines instead of copying)
+  5. Output path: `.sparkle/ux-patterns.md`
+  6. Template path: `${CLAUDE_PLUGIN_ROOT}/templates/ux-patterns-template.md`
 
 The dispatch returns synchronously — verify the file exists.
 

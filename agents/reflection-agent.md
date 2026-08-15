@@ -3,6 +3,7 @@ name: reflection-agent
 description: Task + ecosystem reflection analysis for the /sparkle:reflect workflow. Dispatched by sparkle commands — not for general use.
 model: sonnet
 effort: medium
+tools: Read, Write, Edit, Glob, Grep, Bash
 ---
 
 # Reflection Agent - Task Review Methodology
