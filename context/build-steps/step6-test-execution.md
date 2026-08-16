@@ -92,6 +92,19 @@ For EACH parallel group (sequentially), spawn Batch Test Agents IN PARALLEL with
    Contract directly, then proceed to the next group. (There is no separate "wait";
    the concurrent foreground calls already blocked until all completed.)
 
+5. **Gate the group on its investigation records before proceeding:**
+   ```bash
+   bash ${CLAUDE_PLUGIN_ROOT}/scripts/investigation-guard.sh \
+     [WORKTREE_PATH]/.sparkle/.test-logs/batch-*-iter-*.md
+   ```
+   Exit 0 proceeds; exit 1 fails the group. **You run this, not the batch agent** — a
+   gate the checked party runs on itself is not a gate, the same reason
+   `scripts/commit-guard.sh` sits with you and not with the agent it checks. It is
+   Tier 2: the agent generates the root cause, the script verifies one exists. On
+   exit 1 the batch fixed something it never diagnosed — re-dispatch that batch with
+   the guard's output in the prompt, once, then escalate. Do not accept the result
+   and do not delete the logs.
+
 **IMPORTANT - One Batch Agent per batch (flattened, P0-2):**
 
 Each batch is handled by ONE `build-batch-test-agent` that runs AND fixes in a
@@ -101,6 +114,8 @@ spawned (the former 3-deep tree is gone). The agent:
 ```
 Batch Test Agent (self-escalates on hard failures)
     ├── Runs affected tests (P0-1), tees FULL output to .sparkle/.test-logs/
+    ├── Investigates to a root cause before editing (the Iron Law), recording the
+    │   falsifying observation in the iteration log
     ├── Fixes failures in its own context (it already holds the batch's files)
     ├── Masks raw output between iterations (P1-4); keeps reasoning + fix summaries
     ├── Pre-generation model routing on observable difficulty (P2-1)

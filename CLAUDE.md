@@ -78,7 +78,7 @@ sparkle/
 │   ├── build-orchestrator-agent.md   # runs one /sparkle:build phase pipeline as a sub-agent
 │   ├── build-git-setup-agent.md
 │   ├── build-tdd-agent.md            # fused test-writer + coding (RED→GREEN)
-│   ├── build-batch-test-agent.md     # runs + fixes a batch in one warm context
+│   ├── build-batch-test-agent.md     # investigates then fixes a batch in one warm context
 │   ├── build-verifier-agent.md       # Step 7 integration verify (test/build/lint)
 │   ├── build-code-reviewer-agent.md
 │   ├── build-documentation-agent.md
@@ -194,6 +194,7 @@ sparkle/
 │   ├── workflow-position.sh     # the GPS query behind /sparkle:go
 │   ├── taxonomy-lint.sh         # T-001…T-010 over a task file; gates plan and build
 │   ├── placeholder-scan.sh      # how much of a memory file is still its template (advisory)
+│   ├── investigation-guard.sh   # I1…I6 over a batch's iteration logs; gates build Step 6
 │   ├── lib/taxonomy-sets.sh     # shared reader for canonical-taxonomy.md's closed sets
 │   └── lib/*.awk                # shared strict-subset parsers for the graph and the ledger
 ├── hooks/
@@ -237,7 +238,7 @@ The plugin spawns specialized sub-agents for complex work:
 - **Build Orchestrator** - Runs one `/sparkle:build` phase pipeline (Steps 0.5–11) as a sub-agent, dispatching the workers below; supports a Remediation Mode for the auto-build fix loop
 - **Git Setup** - Worktree management
 - **TDD Agent** - Writes tests (RED) then implements (GREEN) in one warm context
-- **Batch Test Agent** - Runs affected tests and fixes failures per batch in one context; observation masking + pre-generation routing
+- **Batch Test Agent** - Runs affected tests per batch in one context, investigates each failure to a root cause before editing, then fixes; observation masking + pre-generation routing
 - **Verifier** - Step 7 integration verification (full test suite + build + lint), returns a structured verdict
 - **Code Reviewer** - Quality gate
 - **Documentation** - Memory updates

@@ -78,7 +78,7 @@ sparkle/
 │   ├── build-orchestrator-agent.md   # Sonnet — runs one /sparkle:build phase pipeline as a sub-agent
 │   ├── build-git-setup-agent.md
 │   ├── build-tdd-agent.md            # fused test-writer + coding (RED→GREEN)
-│   ├── build-batch-test-agent.md     # runs + fixes a batch in one warm context
+│   ├── build-batch-test-agent.md     # investigates then fixes a batch in one warm context
 │   ├── build-verifier-agent.md       # Haiku — Step 7 integration verify (test/build/lint)
 │   ├── build-code-reviewer-agent.md
 │   ├── build-documentation-agent.md
