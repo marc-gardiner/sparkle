@@ -28,6 +28,10 @@ recency** guard). Treat each card's graded Findings as your evidence base.
 
 ## Verdict assignment — canonical definitions (use these exact tokens, nothing else)
 
+> The closed set is `taxonomy://SPIKE_VERDICT` in `${CLAUDE_PLUGIN_ROOT}/context/canonical-taxonomy.md`.
+> The semantics below are the canonical source; that block is the token list other files read
+> so they do not re-derive it from this prose.
+
 - **ADOPT** — use directly. Evidence converges **and passes the evidence gate**, it fits our constraints,
   and no disqualifying pitfall surfaced. Default implementation recommendation.
 - **BORROW** — take a specific idea/pattern/API, not the whole thing (wrong scale/license/stack/too heavy).

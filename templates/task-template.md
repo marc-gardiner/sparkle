@@ -6,6 +6,8 @@ status: INITIALIZED
 
 # [slug]: [Task Title]
 
+<!-- Level is a closed set — taxonomy://COMPLEXITY_LEVEL. Scoring:
+     context/complexity-evaluation.md. Routing: context/complexity-decision.md. -->
 **Complexity**: Level [1-4]
 <!-- Status is COARSE and binary: INITIALIZED until /sparkle:archive flips it to
      COMPLETE. It is NOT the item's position — that is a node id in the
@@ -112,6 +114,10 @@ status: INITIALIZED
 - [ ] Phase 2: [phase name]
 
 ## Creative Phases
+
+<!-- Type is a closed set — taxonomy://CREATIVE_PHASE_TYPE. It selects which agent
+     /sparkle:creative dispatches, so a token outside the set is a routing failure,
+     not a naming preference. -->
 
 - [ ] [Architecture | User Journey | UI/UX | Algorithm] design → pending
 
