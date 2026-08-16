@@ -99,7 +99,11 @@ t "append: the first append creates the ledger with its header and explanation"
   run_cmd cat "$led"
   expect_out "# Futures Ledger"
   expect_out "Append-only"
-  expect_out "| 2026-08-15 | first-task | 95 | 1 | 600 | 9 | 80 | 3 |"
+  # The row is stamped with `date -u` by futures-ledger.sh, so the expectation
+  # has to be computed too. Hardcoding the authoring date passed on 2026-08-15
+  # and failed every day after it — unrelated to this file's subject, fixed here
+  # because a red suite makes every other case unprovable.
+  expect_out "| $(date -u +%Y-%m-%d) | first-task | 95 | 1 | 600 | 9 | 80 | 3 |"
 
 t "append: a second append adds a row and keeps the first"
   led="$TEST_TMP/two-ledger.md"

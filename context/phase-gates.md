@@ -80,10 +80,18 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 **Checks:**
 
-0. **Taxonomy is clean** *(HARD — added in v1.8.2)*
-   - Load `${CLAUDE_PLUGIN_ROOT}/context/taxonomy-linter.md`
-   - Run the linter against the task file read from the branch tip: `git show <branch>:.sparkle/tasks/<slug>.md`
-   - If ANY errors (severity = ERROR) are found:
+0. **Taxonomy is clean** *(HARD — added in v1.8.2; a script since ROADMAP.md Phase 8)*
+   - The task file is read from the branch tip, so materialize it before linting —
+     `scripts/taxonomy-lint.sh` takes a path, not a git ref:
+     ```bash
+     git show <branch>:.sparkle/tasks/<slug>.md > "${TMPDIR:-/tmp}/<slug>.lint.md"
+     bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh "${TMPDIR:-/tmp}/<slug>.lint.md"
+     ```
+   - Contract: `${CLAUDE_PLUGIN_ROOT}/context/taxonomy-linter.md`. Obey the exit code;
+     do not apply the rules by reading them.
+   - Exit `2` blocks exactly as exit `1` does — a linter that could not read its
+     allow-lists has not found the file clean.
+   - If exit `1` (ANY errors, severity = ERROR):
      ```
      PHASE GATE FAILED: <slug> has taxonomy violations.
 

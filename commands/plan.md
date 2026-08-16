@@ -449,23 +449,28 @@ Be honest about confidence levels — flag LOW confidence for creative explorati
 
 #### 3.2a: Taxonomy Lint Gate (HARD GATE — runs before human review)
 
-> **Load before this step**: `${CLAUDE_PLUGIN_ROOT}/context/taxonomy-linter.md`
-
 After the Spec Writer Agent writes the draft, immediately run the taxonomy linter against the just-written task file **before** presenting it to the human.
 
-**Linter invocation:**
+**Linter invocation** — run the script and obey its exit code. Do not read
+`taxonomy-linter.md` and apply the rules yourself; that is the model-judgment step this
+script replaces (ROADMAP.md Phase 8).
 
-Apply all rules in `taxonomy-linter.md` against `.sparkle/tasks/<slug>.md`. Produce the structured violation output.
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh .sparkle/tasks/<slug>.md
+```
 
-**If result is CLEAN (zero errors, zero warnings):**
+**If exit 0 and the report says CLEAN:**
 
 Continue to Step 3.2 (Human Review) without comment. Append `[Taxonomy: CLEAN]` to the spec summary header.
 
-**If result is PASS WITH WARNINGS (zero errors, warnings only):**
+**If exit 0 and the report says PASS WITH WARNINGS:**
 
 Continue to Step 3.2, but surface the warnings in the human review block so the human can decide whether to accept them.
 
-**If result is FAIL (any errors):**
+**If exit 2:** the linter could not read its allow-lists. STOP and report the script's
+own stderr — an unreadable taxonomy is not a clean one.
+
+**If exit 1 (FAIL, one or more errors):**
 
 DO NOT present the draft to the human yet. Initiate the re-prompt loop:
 
@@ -506,6 +511,8 @@ Remaining violations:
 Resolution options:
   A. Accept the suggested canonical mappings by replying "apply mappings" — the
      orchestrator will apply the Hint suggestions and re-run the linter once more.
+     The linter still decides; applying a hint is a new draft to be re-checked,
+     never a waiver of the violation it came from.
   B. Amend canonical-taxonomy.md to add a new prefix (for genuinely novel categories)
      then re-run /sparkle:plan <slug>.
 
