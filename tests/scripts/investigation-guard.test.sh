@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Tests for scripts/investigation-guard.sh — the presence gate on a batch-test
-# iteration's investigation record.
+# Tests for scripts/investigation-guard.sh — the presence gate on a fix loop's
+# iteration record.
 #
 # The properties pinned hardest, because each is a way the gate could look like
 # it works while enforcing nothing:
@@ -12,6 +12,9 @@
 #      non-fix while carrying a record.
 #   3. An evasion is a WHOLE-value match. "unknown ordering in the fixture map"
 #      is a real root cause; rejecting it teaches padding, not investigating.
+#   4. I7 holds independently of I2/I3. "Evidence first" is the principle most
+#      easily satisfied on paper — a diagnosis with no reproduction behind it is
+#      exactly the shape a plausible-sounding guess takes.
 
 # shellcheck source=../lib/assert.sh
 . "$ASSERT"
@@ -30,7 +33,7 @@ mk() {
   LOG="$TEST_TMP/$1"
 }
 
-PASSING_FIX=$'BATCH 3 - Iteration 2/5\n\nFix Applied: yes\nRoot Cause: parse_window() truncates on a 0-length span because the guard clause tests > rather than >=\nFalsifying Observation: a 1-element span would also truncate if the cause were the loop bound; it does not\n'
+PASSING_FIX=$'BATCH 3 - Iteration 2/5\n\nFix Applied: yes\nReproduction: npx vitest run src/window.test.ts -t "0-length span"\nRoot Cause: parse_window() truncates on a 0-length span because the guard clause tests > rather than >=\nFalsifying Observation: a 1-element span would also truncate if the cause were the loop bound; it does not\n'
 
 # --- usage and error paths (exit 2) -----------------------------------------
 
@@ -84,51 +87,77 @@ t "a complete fix record passes"
   expect_out "PASS"
 
 t "I2: a fix with no Root Cause fails"
-  mk "i2.md" $'Fix Applied: yes\nFalsifying Observation: the 1-element span does not truncate\n'
+  mk "i2.md" $'Fix Applied: yes\nReproduction: npx vitest run src/window.test.ts -t "0-length span"\nFalsifying Observation: the 1-element span does not truncate\n'
   run_guard "$LOG"
   expect_exit 1
   expect_out "I2 root-cause"
 
 t "I3: a fix with no Falsifying Observation fails"
-  mk "i3.md" $'Fix Applied: yes\nRoot Cause: the guard clause tests > rather than >=\n'
+  mk "i3.md" $'Fix Applied: yes\nReproduction: npx vitest run src/window.test.ts -t "0-length span"\nRoot Cause: the guard clause tests > rather than >=\n'
   run_guard "$LOG"
   expect_exit 1
   expect_out "I3 falsifiable"
 
 t "I2: a present-but-blank Root Cause is the same finding as an absent one"
-  mk "i2-blank.md" $'Fix Applied: yes\nRoot Cause:\nFalsifying Observation: the 1-element span does not truncate\n'
+  mk "i2-blank.md" $'Fix Applied: yes\nReproduction: npx vitest run src/window.test.ts -t "0-length span"\nRoot Cause:\nFalsifying Observation: the 1-element span does not truncate\n'
   run_guard "$LOG"
   expect_exit 1
   expect_out "I2 root-cause"
 
 t "bold markdown labels are read — the log template writes them emphasised"
-  mk "bold.md" $'**Fix Applied**: yes\n**Root Cause**: off-by-one in the window guard\n**Falsifying Observation**: a 1-element span does not truncate\n'
+  mk "bold.md" $'**Fix Applied**: yes\n**Reproduction**: npx vitest run src/window.test.ts\n**Root Cause**: off-by-one in the window guard\n**Falsifying Observation**: a 1-element span does not truncate\n'
   run_guard "$LOG"
   expect_exit 0
 
 # --- I4 not-evasive ---------------------------------------------------------
 
 t "I4: 'N/A' as a root cause fails"
-  mk "i4-na.md" $'Fix Applied: yes\nRoot Cause: N/A\nFalsifying Observation: the 1-element span does not truncate\n'
+  mk "i4-na.md" $'Fix Applied: yes\nReproduction: npx vitest run src/window.test.ts -t "0-length span"\nRoot Cause: N/A\nFalsifying Observation: the 1-element span does not truncate\n'
   run_guard "$LOG"
   expect_exit 1
   expect_out "I4 not-evasive"
 
 t "I4: 'see log' as a falsifying observation fails"
-  mk "i4-see.md" $'Fix Applied: yes\nRoot Cause: off-by-one in the window guard\nFalsifying Observation: see log\n'
+  mk "i4-see.md" $'Fix Applied: yes\nReproduction: npx vitest run src/window.test.ts -t "0-length span"\nRoot Cause: off-by-one in the window guard\nFalsifying Observation: see log\n'
   run_guard "$LOG"
   expect_exit 1
   expect_out "I4 not-evasive"
 
 t "I4: a real cause ENDING in an evasion word passes — both anchors are load-bearing"
-  mk "i4-tail.md" $'Fix Applied: yes\nRoot Cause: the retry timeout is set to -1, which the config loader reads as none\nFalsifying Observation: setting it to 30 makes the failure disappear\n'
+  mk "i4-tail.md" $'Fix Applied: yes\nReproduction: npx vitest run src/window.test.ts -t "0-length span"\nRoot Cause: the retry timeout is set to -1, which the config loader reads as none\nFalsifying Observation: setting it to 30 makes the failure disappear\n'
   run_guard "$LOG"
   expect_exit 0
 
 t "I4: an evasion is a whole-value match, so a real cause starting with 'unknown' passes"
-  mk "i4-real.md" $'Fix Applied: yes\nRoot Cause: unknown ordering in the fixture map lets the second insert win\nFalsifying Observation: sorting the fixture keys makes the failure disappear\n'
+  mk "i4-real.md" $'Fix Applied: yes\nReproduction: npx vitest run src/window.test.ts -t "0-length span"\nRoot Cause: unknown ordering in the fixture map lets the second insert win\nFalsifying Observation: sorting the fixture keys makes the failure disappear\n'
   run_guard "$LOG"
   expect_exit 0
+
+# --- I7 reproduced ----------------------------------------------------------
+
+t "I7: a fix with a root cause but no Reproduction fails — evidence first"
+  mk "i7.md" $'Fix Applied: yes\nRoot Cause: the guard clause tests > rather than >=\nFalsifying Observation: a 1-element span does not truncate\n'
+  run_guard "$LOG"
+  expect_exit 1
+  expect_out "I7 reproduced"
+
+t "I7: a present-but-blank Reproduction is the same finding as an absent one"
+  mk "i7-blank.md" $'Fix Applied: yes\nReproduction:\nRoot Cause: the guard clause tests > rather than >=\nFalsifying Observation: a 1-element span does not truncate\n'
+  run_guard "$LOG"
+  expect_exit 1
+  expect_out "I7 reproduced"
+
+t "I4: an evasive Reproduction fails — 'see log' is not a command"
+  mk "i7-evasive.md" $'Fix Applied: yes\nReproduction: see log\nRoot Cause: the guard clause tests > rather than >=\nFalsifying Observation: a 1-element span does not truncate\n'
+  run_guard "$LOG"
+  expect_exit 1
+  expect_out "names no command"
+
+t "I7 is independent of I2/I3 — a record can satisfy those and still miss this"
+  mk "i7-only.md" $'Fix Applied: yes\nRoot Cause: the guard clause tests > rather than >=\nFalsifying Observation: a 1-element span does not truncate\n'
+  run_guard "$LOG"
+  expect_no_out "I2 root-cause"
+  expect_no_out "I3 falsifiable"
 
 # --- I5 omitted-when-no -----------------------------------------------------
 
@@ -149,31 +178,37 @@ t "I5: a no-fix log carrying a real Root Cause fails too — a fix logged as a n
   expect_exit 1
   expect_out "I5 omitted-when-no"
 
+t "I5: Reproduction is covered too — all four fields are omitted, not just the two"
+  mk "i5-repro.md" $'Fix Applied: no\nReproduction: npx vitest run src/window.test.ts\n'
+  run_guard "$LOG"
+  expect_exit 1
+  expect_out "carries 'Reproduction:'"
+
 # --- I6 eliminated-shape ----------------------------------------------------
 
 t "I6: an eliminated hypothesis naming its observation passes"
-  mk "i6-good.md" $'Fix Applied: yes\nRoot Cause: the guard clause tests > rather than >=\nFalsifying Observation: a 1-element span does not truncate\nHypotheses Eliminated:\n- the loop bound is off -> a 1-element span truncates too, and it does not\n- the fixture is stale -> regenerating it reproduces the failure\n'
+  mk "i6-good.md" $'Fix Applied: yes\nReproduction: npx vitest run src/window.test.ts -t "0-length span"\nRoot Cause: the guard clause tests > rather than >=\nFalsifying Observation: a 1-element span does not truncate\nHypotheses Eliminated:\n- the loop bound is off -> a 1-element span truncates too, and it does not\n- the fixture is stale -> regenerating it reproduces the failure\n'
   run_guard "$LOG"
   expect_exit 0
 
 t "I6: a bare patch description with no eliminating observation fails"
-  mk "i6-bad.md" $'Fix Applied: yes\nRoot Cause: the guard clause tests > rather than >=\nFalsifying Observation: a 1-element span does not truncate\nHypotheses Eliminated:\n- tried widening the buffer\n'
+  mk "i6-bad.md" $'Fix Applied: yes\nReproduction: npx vitest run src/window.test.ts -t "0-length span"\nRoot Cause: the guard clause tests > rather than >=\nFalsifying Observation: a 1-element span does not truncate\nHypotheses Eliminated:\n- tried widening the buffer\n'
   run_guard "$LOG"
   expect_exit 1
   expect_out "I6 eliminated-shape"
 
 t "I6: the unicode arrow the log template uses is accepted"
-  mk "i6-uni.md" $'Fix Applied: yes\nRoot Cause: the guard clause tests > rather than >=\nFalsifying Observation: a 1-element span does not truncate\nHypotheses Eliminated:\n- the loop bound is off → a 1-element span truncates too, and it does not\n'
+  mk "i6-uni.md" $'Fix Applied: yes\nReproduction: npx vitest run src/window.test.ts -t "0-length span"\nRoot Cause: the guard clause tests > rather than >=\nFalsifying Observation: a 1-element span does not truncate\nHypotheses Eliminated:\n- the loop bound is off → a 1-element span truncates too, and it does not\n'
   run_guard "$LOG"
   expect_exit 0
 
 t "I6: the list ends at a blank line — a later bullet is not judged as a hypothesis"
-  mk "i6-scope.md" $'Fix Applied: yes\nRoot Cause: the guard clause tests > rather than >=\nFalsifying Observation: a 1-element span does not truncate\nHypotheses Eliminated:\n- the loop bound is off -> a 1-element span truncates too\n\nFiles Modified:\n- src/window.ts\n'
+  mk "i6-scope.md" $'Fix Applied: yes\nReproduction: npx vitest run src/window.test.ts -t "0-length span"\nRoot Cause: the guard clause tests > rather than >=\nFalsifying Observation: a 1-element span does not truncate\nHypotheses Eliminated:\n- the loop bound is off -> a 1-element span truncates too\n\nFiles Modified:\n- src/window.ts\n'
   run_guard "$LOG"
   expect_exit 0
 
 t "I6: the list ends at the next label too"
-  mk "i6-label.md" $'Fix Applied: yes\nHypotheses Eliminated:\n- the loop bound is off -> a 1-element span truncates too\nRoot Cause: the guard clause tests > rather than >=\nFalsifying Observation: a 1-element span does not truncate\n'
+  mk "i6-label.md" $'Fix Applied: yes\nReproduction: npx vitest run src/window.test.ts -t "0-length span"\nHypotheses Eliminated:\n- the loop bound is off -> a 1-element span truncates too\nRoot Cause: the guard clause tests > rather than >=\nFalsifying Observation: a 1-element span does not truncate\n'
   run_guard "$LOG"
   expect_exit 0
 
@@ -181,14 +216,14 @@ t "I6: the list ends at the next label too"
 
 t "every log is checked, not just the first"
   mk "multi-ok.md" "$PASSING_FIX"; OK="$LOG"
-  mk "multi-bad.md" $'Fix Applied: yes\nRoot Cause: off-by-one\n'
+  mk "multi-bad.md" $'Fix Applied: yes\nReproduction: npx vitest run src/window.test.ts -t "0-length span"\nRoot Cause: off-by-one\n'
   run_guard "$OK" "$LOG"
   expect_exit 1
   expect_out "I3 falsifiable"
 
 t "the failure names the offending log, so a 5-iteration batch is navigable"
   mk "multi-ok2.md" "$PASSING_FIX"; OK="$LOG"
-  mk "batch-7-iter-4.md" $'Fix Applied: yes\nRoot Cause: off-by-one\n'
+  mk "batch-7-iter-4.md" $'Fix Applied: yes\nReproduction: npx vitest run src/window.test.ts -t "0-length span"\nRoot Cause: off-by-one\n'
   run_guard "$OK" "$LOG"
   expect_out "batch-7-iter-4.md"
 

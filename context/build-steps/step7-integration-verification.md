@@ -43,6 +43,34 @@ Any fix-loop re-dispatch below (a focused Batch Test Agent or the TDD Agent) is 
 **synchronous** sub-agent dispatch (`run_in_background: false`) whose structured
 return you consume directly — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`.
 
+#### The fix-loop investigation gate (applies to every TDD-Agent re-dispatch below, and in Step 8)
+
+A re-dispatched TDD Agent is debugging, so `${CLAUDE_PLUGIN_ROOT}/context/iron-law.md`
+governs it and its iteration records are gated the same way Step 6's batches are. Pass
+the phase slug in the dispatch prompt (`PHASE_SLUG: <slug>`), and when the agent
+returns:
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/investigation-guard.sh \
+  [WORKTREE_PATH]/.sparkle/.test-logs/tdd-[PHASE_SLUG]-iter-*.md
+```
+
+**You run this, not the agent** — same placement, and same reason, as
+`scripts/commit-guard.sh`. Exit 0 proceeds. Exit 1 means source changed with no
+diagnosis behind it: re-dispatch once with the guard's output in the prompt, then
+escalate. There is no override flag.
+
+**A return that reports source changes but carries no `Fix Loop Logs:` line is the same
+failure** — the record was never written, so treat it as exit 1 rather than as an
+absence. The one legitimate no-log return is a re-dispatch that only *built something
+absent* (a missing acceptance criterion, a review finding naming an unimplemented case);
+that is not debugging and the Iron Law does not apply to it.
+
+**The iteration budgets below are ceilings, not targets.** If the agent reports an Iron
+Law escalation signal — the failure will not reproduce, hypotheses are exhausted, the
+cause is outside the phase's files — escalate then, rather than spending the remaining
+attempts to reach the number.
+
 #### Step 7.2: Run Build Verification (parallel with 7.3 Lint)
 
 Code must compile/build successfully. This catches issues that tests may not.

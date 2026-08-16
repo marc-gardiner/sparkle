@@ -317,7 +317,7 @@ When creating unit tests:
 - **Type errors**: Fix all type errors before proceeding
 - **Missing tests**: Create tests before running test suite
 - **Failing tests**: Fix implementation or tests
-- **Integration test failures**: Investigate and fix root cause
+- **Integration test failures**: investigate to a root cause before editing, per `${CLAUDE_PLUGIN_ROOT}/context/iron-law.md`
 
 ## Usage
 

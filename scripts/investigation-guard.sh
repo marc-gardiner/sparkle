@@ -1,32 +1,41 @@
 #!/usr/bin/env bash
-# Deterministic presence gate on the investigation record a batch-test iteration
+# Deterministic presence gate on the investigation record a fix loop's iteration
 # leaves behind (ROADMAP.md Phase 9 — the Iron Law fix loop).
 #
-# What it is for: agents/build-batch-test-agent.md used to observe a failure and
-# then "Fix" it, with nothing in between and one structural requirement on the
-# next attempt — that it DIFFER from the last one. That is guess-and-check with a
-# deduplication list. The loop now has to reach a root cause and name an
+# What it is for: Sparkle's fix loops used to observe a failure and then "Fix" it,
+# with nothing in between and one structural requirement on the next attempt —
+# that it DIFFER from the last one. That is guess-and-check with a deduplication
+# list. A loop now has to reproduce the failure, reach a root cause, and name an
 # observation that would falsify it before touching source. This script does not
 # judge whether the root cause is right; it checks that one was recorded at all,
 # which is the difference between a skipped investigation being visible and being
 # silent. Tier 2 on the determinism ladder: the model generates, the script
 # verifies the generation exists.
 #
+# The discipline itself is context/iron-law.md; this is its check. Consumers today
+# are agents/build-batch-test-agent.md (build Step 6) and agents/build-tdd-agent.md
+# (the fix loop re-entered from Steps 7 and 8).
+#
 # Usage:
 #   investigation-guard.sh <iteration-log> [<iteration-log> ...]
-#     each argument is a .sparkle/.test-logs/batch-<ID>-iter-<N>.md file
+#     each argument is a .sparkle/.test-logs/<loop>-iter-<N>.md file
 #
 # There is deliberately NO override/skip flag, and no "no logs is fine" path: a
 # gate the caller can self-waive is not a gate (scripts/commit-guard.sh). Being
-# handed zero files exits 2 rather than printing PASS, because "the batch wrote
-# no logs" and "the batch investigated everything" must not render alike.
+# handed zero files exits 2 rather than printing PASS, because "the loop wrote no
+# logs" and "the loop investigated everything" must not render alike.
 #
 # Checks (I-prefixed; C* is commit-guard's namespace and C4 is reserved there):
 #   I1 fix-declared     exactly one `Fix Applied: yes|no` line per log
 #   I2 root-cause       `Fix Applied: yes` carries a non-empty `Root Cause:`
 #   I3 falsifiable      ... and a non-empty `Falsifying Observation:`
-#   I4 not-evasive      neither field is a placeholder (N/A, TBD, unknown, ...)
-#   I5 omitted-when-no  `Fix Applied: no` carries NEITHER field — an always-rendered
+#   I7 reproduced       ... and a non-empty `Reproduction:` — the narrowest command that
+#                       re-triggers the failure. Evidence first: an observation you cannot
+#                       re-take is an anecdote, and a fix you cannot re-test is a hope.
+#                       Numbered last because it was added after I1-I6 shipped; the record
+#                       itself reads reproduce -> diagnose -> falsify.
+#   I4 not-evasive      no field is a placeholder (N/A, TBD, unknown, ...)
+#   I5 omitted-when-no  `Fix Applied: no` carries NONE of them — an always-rendered
 #                       block that says "N/A" trains the reader to skip the heading,
 #                       including on the instance that mattered (docs/guiding-principles.md
 #                       Lens 4). It also stops a fix being logged as a non-fix while
@@ -54,7 +63,7 @@ done
 
 # field <file> <label> — the text after `Label:`, trimmed. Empty when the label
 # is absent, which is indistinguishable from present-but-blank ON PURPOSE: both
-# mean nobody recorded anything, and I2/I3 report them identically.
+# mean nobody recorded anything, and I2/I3/I7 report them identically.
 field() {
   sed -n "s/^[[:space:]]*\*\{0,2\}$2\*\{0,2\}:[[:space:]]*//p" "$1" | head -1 |
     sed -E 's/[[:space:]]+$//'
@@ -97,21 +106,26 @@ for log in "$@"; do
 
   cause=$(field "$log" "Root Cause")
   falsifier=$(field "$log" "Falsifying Observation")
+  repro=$(field "$log" "Reproduction")
 
   if [ "$applied" = "yes" ]; then
     [ -n "$cause" ]     || report "I2 root-cause: $log applied a fix with no 'Root Cause:'"
     [ -n "$falsifier" ] || report "I3 falsifiable: $log applied a fix with no 'Falsifying Observation:'"
+    [ -n "$repro" ]     || report "I7 reproduced: $log applied a fix with no 'Reproduction:'"
     if [ -n "$cause" ] && is_evasive "$cause"; then
       report "I4 not-evasive: $log 'Root Cause: $cause' records no cause"
     fi
     if [ -n "$falsifier" ] && is_evasive "$falsifier"; then
       report "I4 not-evasive: $log 'Falsifying Observation: $falsifier' names no observation"
     fi
+    if [ -n "$repro" ] && is_evasive "$repro"; then
+      report "I4 not-evasive: $log 'Reproduction: $repro' names no command"
+    fi
   else
-    has_label "$log" "Root Cause" &&
-      report "I5 omitted-when-no: $log declares no fix but carries 'Root Cause:' — omit the field, do not fill it"
-    has_label "$log" "Falsifying Observation" &&
-      report "I5 omitted-when-no: $log declares no fix but carries 'Falsifying Observation:' — omit the field, do not fill it"
+    for label in "Root Cause" "Falsifying Observation" "Reproduction"; do
+      has_label "$log" "$label" &&
+        report "I5 omitted-when-no: $log declares no fix but carries '$label:' — omit the field, do not fill it"
+    done
   fi
 
   # I6 reads only the list's own block: entries stop at the next label or blank
