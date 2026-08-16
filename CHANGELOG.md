@@ -7,6 +7,90 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.19.5] - 2026-08-16
+
+ROADMAP.md Phase 11's "wire `output-token-discipline.md` into the agents it already names"
+item — the convention existed and named its targets, but only 2 of 59 command/agent files
+actually referenced it.
+
+### Changed
+
+- **Wired `context/output-token-discipline.md`** into its 13 named-but-not-loading targets:
+  `build-git-setup-agent.md`, `build-documentation-agent.md`, `build-batch-test-agent.md`,
+  `build-verifier-agent.md`, and all nine `c4-*` agents.
+- **Reshaped `build-code-reviewer-agent.md`'s Observability and API review sections** to be
+  omitted entirely when not applicable, instead of printed in full with every field set to
+  `N/A` — the exact pattern output-token-discipline.md's rule 2 exists to forbid.
+
+## [4.19.4] - 2026-08-16
+
+ROADMAP.md Phase 11's per-language example dump and self-fighting metric, in
+`agents/build-documentation-agent.md`.
+
+### Changed
+
+- **Deleted the 85-line per-language comment-syntax dump** (Python/JS/Go/Rust examples) from
+  `agents/build-documentation-agent.md`, replaced with one line: follow the documentation
+  convention already used in the file being edited. Also converted the file's decorative
+  `┌─┐│└┘` principles box to a plain numbered list. File dropped from 780 to 739 lines.
+- **Dropped the `Added [N] comments` count field** from the same agent's completion signal —
+  it directly rewarded the behavior the agent's own "don't over-document" / "don't comment
+  obvious code" principles forbid. Replaced with a one-line description of what was documented.
+
+## [4.19.3] - 2026-08-16
+
+ROADMAP.md Phase 11's "split the four files over 1,000 lines" item. Three of the four named
+files had already dropped under 1,000 lines in earlier phases; only `commands/c4.md` (1,053
+lines) still qualified.
+
+### Changed
+
+- **Extracted `commands/c4.md` Step 5** (Phase 3, Container Level — IaC globbing, master
+  container dispatch, entity aggregation, glossary aggregation, per-container detail docs; 252
+  lines) into new `context/c4-steps/step5-container.md`, following the same
+  `context/build-steps/step*.md` progressive-disclosure pattern already used by
+  `/sparkle:build`. `commands/c4.md` left with a `Read: ... — execute this section in full`
+  pointer in its place. `commands/c4.md` is now 805 lines; all four files the item named are
+  under 1,000.
+
+## [4.19.2] - 2026-08-16
+
+ROADMAP.md Phase 11's "delete the ASCII box art" item, re-scoped: the original audit's counts
+(9,730 glyphs / 39 files) were generated under the `POSIX` locale, where `grep -P`'s Unicode
+character classes silently degrade to byte-level matching, so every multi-byte UTF-8 sequence
+false-matched as a box-drawing glyph. Re-run under `LC_ALL=C.utf8`, the real number is 1,296
+glyphs across 44 files, and most of those are directory-tree/table-border diagrams that carry
+real structural information, not decoration.
+
+### Changed
+
+- **Removed decorative full-rectangle box banners** (`╔═…═╗` / `║ … ║` / `╚═…═╝`) from
+  `commands/init.md`, `commands/archive.md`, `commands/reflect.md`,
+  `context/build-steps/step11-git-completion.md` (loaded on every build phase), and
+  `context/archive/orphaned-files-cleanup.md`, replacing each with plain text (a markdown
+  table where a banner embedded real tabular data). Directory-tree and table-border glyphs
+  elsewhere in the repo were deliberately left alone — they carry real nesting/tabular
+  information a markdown table wouldn't improve on.
+
+## [4.19.1] - 2026-08-16
+
+`templates/CLAUDE-template.md` ships into every consumer project and sits in context on every
+turn of every session, whether or not Sparkle is being used that session. (ROADMAP.md Phase 11,
+lossless half.)
+
+### Changed
+
+- **Cut `templates/CLAUDE-template.md` from 631 lines to 93.** Kept the memory-bank file map,
+  the three git invariants, and the complexity routing table. Everything else — the full C4
+  flag reference, UAT severity rubric, roadmap CLI table, observability env-var table,
+  agent-rules frontmatter spec, and a 70-line Bash-usage lecture — was already duplicated in
+  the command/agent/context file that owns it, so those sections were replaced with a "Where
+  everything else lives" pointer table instead of restated.
+- **Added `context/tool-usage-conventions.md`.** The Bash-usage lecture had no existing home
+  outside the template, so it moved there lossless rather than being deleted, and is now
+  referenced from `agents/build-orchestrator-agent.md`, `agents/build-tdd-agent.md`, and
+  `agents/build-batch-test-agent.md` — the three heaviest bash users in the build pipeline.
+
 ## [4.19.0] - 2026-08-16
 
 The reflection document's `### Technical Debt & Future Work` section was written by one file

@@ -28,7 +28,8 @@ Your dispatch prompt provides:
 4. Do **not** attempt fixes. Do **not** modify source. Read-only except the `.claude-logs/` files.
 
 ## Return Contract (your ONLY output)
-Emit nothing but tool calls during the run, then a single block:
+Emit nothing but tool calls during the run, then a single block. Terse, structured,
+mechanical — per `${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md`.
 
 ```
 verdict: PASS | FAIL
