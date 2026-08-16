@@ -12,7 +12,7 @@
 #   taxonomy://VERIFICATION_METHOD_FIELDS
 #
 # Version: 1.0 (introduced in plugin v1.8.2)
-# How to extend: amend this file AND the week3-storyline.md appendix.
+# How to extend: amend this file — see § Project Extension Block.
 #                Never invent a new token directly in a task file.
 ---
 
@@ -184,9 +184,13 @@ REQUIRED FIELDS (exact bold-key strings):
 Projects with genuinely domain-specific AC categories (beyond the eight in `taxonomy://AC_PREFIX`) may extend the taxonomy here. Extensions declared in this block are treated as allowed prefixes by the taxonomy linter for that project's task files.
 
 To add an extension:
-1. Amend this block in the project's copy of `canonical-taxonomy.md`.
-2. Add an entry to the `week3-storyline.md` appendix noting the extension.
-3. Do NOT modify the global `AC_PREFIX` block above — the extension block is project-local.
+1. Amend the block below in the project's copy of `canonical-taxonomy.md`. One prefix per
+   line, `AC-<NAME>` first on the line; anything after it on the same line is a comment.
+2. Do NOT modify the global `AC_PREFIX` block above — the extension block is project-local,
+   and keeping the global set untouched is what lets a project take plugin updates cleanly.
+
+`scripts/taxonomy-lint.sh` reads this block at run time, so a prefix added here is accepted
+by T-001 on the next run with nothing to rebuild.
 
 ```
 PROJECT EXTENSIONS (add per-project entries here):
