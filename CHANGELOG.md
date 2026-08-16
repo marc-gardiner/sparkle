@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.17.0] - 2026-08-16
+
+The last release left auto-build's remediation loop as a Blocked item needing a
+defect-vs-spec-gap decision. The decision turned out to be already made, one agent upstream.
+
+### Changed
+
+- **auto-build's remediation loop routes Missing and Misunderstood findings differently, because they are different kinds of work.** `agents/auto-build-phase-reviewer-agent.md` has always emitted `MISSING:` and `MISUNDERSTOOD:` as separate lists; the auto-build orchestrator flattened them into one free-text `findings:` block, so the classification was **discarded rather than absent**. The `remediation:` block now carries both keys, and `agents/build-orchestrator-agent.md` routes them:
+  - **`missing:` → build it.** Nothing was built, so there is no defect to diagnose. The plain TDD path applies and **no investigation record is expected** — `context/iron-law.md` explicitly does not cover absent code, and demanding a root cause for it produces a sentence written to satisfy a field.
+  - **`misunderstood:` → diagnose it first.** Code exists and is wrong, which is debugging: the TDD Agent runs under the Iron Law and its records are gated by the Step 7 fix-loop gate. The root cause is a *misreading*, so the record names which reading was taken and what in the criterion permitted it.
+- **Misunderstood findings halt at 2 remediation attempts; Missing keeps 3.** A comprehension failure is not a defect. Attempt 1 failing means the requirement was read wrong; attempt 2 failing means it is still read wrong after being told; a third cannot help, because the missing input is the author's intent and no investigation the agent runs can observe it. Auto-build is unattended, so a misread requirement compounds into every later phase and the cheapest place to stop is early. A phase carrying both lists is bounded by whichever budget it exhausts first.
+- **The budget is a ceiling, not a target.** When the build-orchestrator returns `DECISION_NEEDED` for a criterion that genuinely admits both readings, the run halts then — on attempt 1 if that is when it arrives — rather than spending the remaining attempt to confirm what it was already told. Same discipline as the Step 7 gate; halt trigger 2 now says so.
+- **The phase reviewer's boundary case is stated: a partially-implemented criterion is Misunderstood, not Missing.** Code exists and is wrong about the criterion. `Missing` is reserved for a criterion with no implementation at all. Deliberately written without mentioning the downstream budgets — a reviewer told that one label halts sooner has a reason to avoid that label, and the classification has to stay a judgment about the diff.
+
+### Notes
+
+- **The Blocked item this closes was filed on a wrong premise, and that is the transferable part.** It read as "someone must decide how a remediation attempt classifies its own findings" when the classification already existed upstream and was being thrown away in transit. Worth checking, before recording something as blocked on a decision, whether the artifact that decision would produce is already being produced by something else.
+- **No script changed, so no new tests.** The whole change is routing and budgets across four agent files; `scripts/investigation-guard.sh` gates the Misunderstood half unmodified, which was the point of extracting `context/iron-law.md` in 4.16.0. Full suite still green at 970.
+- **The 2-vs-3 split is reasoned, not measured** — same standing caveat as the rest of Phase 9. Nothing has run auto-build end to end (ROADMAP.md Phase 15), so the budgets rest on the argument above rather than on observed remediation outcomes.
+
 ## [4.16.0] - 2026-08-16
 
 4.15.0 put the Iron Law into one of Sparkle's fix loops. Audited against the law's three
