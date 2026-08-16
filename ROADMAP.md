@@ -155,9 +155,10 @@ a rule against it), **Verification** last (completed facts, not reviewer
 homework). No numeric length bound; a real story is not truncated to hit a
 target. The guard and template were rewritten to match, tests included.
 
-- [x] **Wire the guard into CI.** *(Shipped 2026-08-16.)* A `pr-body` job in
-      `.github/workflows/tests.yml`, separate from `tests` so a body failure and a
-      test failure are distinguishable from the check list. The body comes from
+- [x] **Wire the guard into CI.** *(Shipped 2026-08-16.)* `.github/workflows/pr-body.yml`,
+      its own workflow so it can listen for `edited` — not in the default trigger
+      set, and without it a failing body is only re-checkable by pushing a dummy
+      commit. The body comes from
       the event payload (`github.event.pull_request.body`) rather than
       `gh pr view` — no token, no API call, and it works on fork PRs. It reaches
       the runner through `env:` and is quoted on use: a PR body is

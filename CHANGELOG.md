@@ -16,8 +16,17 @@ it was built to replace. This wires it into both places it was always meant to r
 
 ### Added
 
-- **A `pr-body` CI job (`.github/workflows/tests.yml`).** Every PR against this repository
-  now has its description checked by the guard. Three decisions worth recording:
+- **A `pr-body` CI workflow (`.github/workflows/pr-body.yml`).** Every PR against this
+  repository now has its description checked by the guard. Four decisions worth recording:
+  - **It listens for `edited`, which is not in the default trigger set**
+    (`opened`/`synchronize`/`reopened`). Without it a body that fails the gate can only be
+    re-checked by pushing a commit — so the remedy for a bad description would be a dummy
+    commit, and a gate whose remedy is noise is a gate people route around. **Found by this
+    workflow's own first run**, which failed correctly, was fixed in place, and then never
+    re-checked.
+  - **Its own file, not a job in `tests.yml`.** The two want different triggers — re-running
+    the full suite on every description edit is waste — and a body failure and a test
+    failure are different problems that should not share one red X.
   - **The body comes from the event payload (`github.event.pull_request.body`), not
     `gh pr view --json body`** as the roadmap item originally proposed. No token, no API
     call, and it works unchanged on fork PRs where `GITHUB_TOKEN` is read-only.
@@ -25,9 +34,6 @@ it was built to replace. This wires it into both places it was always meant to r
     attacker-controlled text — anyone who can open a PR writes it — and `${{ }}` inside a
     `run:` block splices its value into the script before bash ever parses it. Same class
     of bug as the PR-title shell injection fixed in Phase 2.
-  - **A separate job, not a step in `tests`.** A body failure and a test failure are
-    different problems; making a reviewer open the log to find out which one turned the
-    check red is the ambiguity the check exists to remove.
   - **`fetch-depth: 0`, and `ref:` deliberately left at its default.** B3 diffs against the
     base branch, and at depth 0 checkout fetches `+refs/heads/*:refs/remotes/origin/*`,
     which is what creates the `origin/<base>` the guard is handed. An earlier draft pinned
@@ -70,6 +76,12 @@ it was built to replace. This wires it into both places it was always meant to r
   conventions file and its only in-repo consumer drifted for four days without a check
   between them. Worth assuming, when wiring a gate to a producer, that the producer was
   never updated to match the gate.
+- **The gate's first live run failed, correctly, and on something outside the diff.** The
+  publishing platform appended an attribution footer carrying a `claude.ai/code/session_`
+  URL — exactly what § 1.6 forbids — and B2 blocked it. Two findings came out of that: the
+  gate works end to end on a real PR, and an agent-authored body cannot be trusted to be
+  what was composed, because the platform may append to it after the check has run. The
+  read-back-and-compare step in `CLAUDE.md` is what caught it.
 - **The template's own instructions had to stop spelling the breaking-change token
   literally.** It illustrated the bolded form inline, which B3 keys off — so every body
   generated from it would have claimed a breaking change and demanded a version bump. Same
