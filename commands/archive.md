@@ -94,7 +94,7 @@ Archives the ENTIRE task after all implementation phases and reflection are comp
 
 **Reads (via `git show`, invariant 6 — never from a working tree other than files this command writes):**
 - `git show feature/<slug>:.sparkle/tasks/<slug>.md` - Task details, Implementation Roadmap, git workspace info (post-rebase tip)
-- `git show feature/<slug>:.sparkle/reflection/<slug>-reflection.md` - Reflection incl. Extractable Learnings (for task archive)
+- `git show feature/<slug>:.sparkle/reflection/<slug>-reflection.md` - Reflection incl. Extractable Learnings (Step 4B.1) and Technical Debt & Future Work (Step 4C.6) — one read serves both (for task archive)
 - `git show feature/<slug>:.sparkle/reflection/<slug>-phase[N]-reflection.md` - Phase reflection (for phase archive, if it exists)
 - `git show feature/<slug>:.sparkle/creative/<slug>-*.md` - Creative phase documents (list via `git ls-tree feature/<slug> .sparkle/creative/`)
 - `git log <pr_target>..feature/<slug>` - Phase completion timeline (the feature's base ref is `pr_target` — branch-routing.md § Base Ref by Bucket; collapsed, this equals `<metadata_branch>..feature/<slug>`)
@@ -107,7 +107,7 @@ Archives the ENTIRE task after all implementation phases and reflection are comp
 
 **Updates (Task Archive only — routed by taxonomy bucket, see Step 4E):**
 - `.sparkle/tasks/<slug>.md` (Work-Specific) - header status to COMPLETE and the `learn`/`land` ledger entries → feature branch
-- `.sparkle/roadmap/<feat-slug>.md` (Core State) - Feature status (if linked) → Core State target
+- `.sparkle/roadmap/<feat-slug>.md` (Core State) - Feature status (if linked); plus items opened or appended to by a threshold crossing (Step 4C.5) or a promoted structural observation (Step 4C.6) → Core State target
 - `.sparkle/agent-rules/_learned/*.md` (Core State) - Merged, retired, or promoted rules with enriched frontmatter (consolidation) → Core State target
 
 **Branch routing (R5)**: Work-Specific writes ride the active `feature/<slug>` branch (`task/<slug>` for Level 1) → feature PR to `pr_target`; Core State writes route to `metadata_branch` (via `chore/sparkle-admin` when `pr_target != metadata_branch`, else they ride the feature branch). Follow the auto-branching sequence and § Memory File Taxonomy in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (invariant 5). No auto-merge under any condition.
@@ -481,6 +481,116 @@ Report the crossings in Step 8 so the human sees them at the end of the archive.
 
 ---
 
+### Step 4C.6: Promote Structural Observations (TASK ARCHIVE ONLY — advisory, never a gate)
+
+**Purpose**: give the reflection document's `### Technical Debt & Future Work` section the
+same promotion path `### Extractable Learnings` has had since v2 — read it, judge it, and
+route what survives to `.sparkle/roadmap/` as `status: proposed`.
+
+4C.5 records the measurable half of what shipping cost the structure and fires a threshold
+when a *trend* crosses a leverage point. It cannot see **why** a seam is missing, and no
+scanner can. That half is written by the Reflection Agent and, until now, was read by
+nothing — one file wrote the section and no file consumed it. This step consumes it.
+
+**Runs after 4C.5, and depends on it having run.** That order is what lets the ledger's
+numbers and the reflection's reasons land in one roadmap item instead of two.
+
+**This step CANNOT fail the archive.** Same posture as 4C.5, and for a stronger reason:
+these items are taste. A blocking structure gate at the branch altitude would stall shipping
+on an opinion, which is the one thing the no-override doctrine is *not* for. Gate the
+guardrails; advise the plan.
+
+**Skip if**: the reflection document has no `### Technical Debt & Future Work` section, or it
+reads "None — no structural observations this task."
+
+#### 4C.6.1: Read and judge
+
+Read the section from `git show <task_branch>:.sparkle/reflection/<slug>-reflection.md` — the
+same read Step 4B.1 makes for Extractable Learnings, so no second fetch.
+
+For each item, apply the one judgment this step makes (**Tier 3 — it stays a judgment**; see
+`${CLAUDE_PLUGIN_ROOT}/context/model-selection-strategy.md`):
+
+```
+Does the item name a FUTURE COST — something a named change will make
+expensive, slow, or risky, and for whom?
+
+NO  (it restates the code: "low cohesion", "tightly coupled", "duplication")
+    → DO NOT PROMOTE. Leave it in the reflection document.
+      Report it in Step 8 as not-promoted with the reason, so the gap is
+      visible rather than silent.
+
+YES → continue to 4C.6.2.
+```
+
+Two competent reviewers can disagree about whether a cost is worth paying, which is why this
+is not a check. They cannot disagree about whether a sentence names one at all — so if you
+find yourself arguing the item's merits, you have already passed the test and should promote.
+
+#### 4C.6.2: Reuse the scan — do not re-derive it
+
+The facts are already measured. **Read `/tmp/sparkle-scan-<slug>.txt` from 4C.5**; never
+re-run `structure-scan.sh`, and never count lines, imports, or files by hand.
+
+If the item names a production file that appears in the scan's `HOTSPOTS`, `LARGE_LIST`, or
+`MAX_LINES_FILE`, quote that file's reading in the roadmap item verbatim (`MAX_LINES`,
+`MAX_IMPORTS`, or the hotspot streak). If it names no file the scan knows, promote it with no
+numbers — an unmeasurable observation is exactly what this section exists to carry, and
+inventing a metric for it is worse than having none.
+
+#### 4C.6.3: Merge with this run's crossings, then route
+
+```
+FOR each promotable item:
+    IF a crossing from 4C.5 in THIS run covers the same file or seam:
+        → DO NOT open a second item. Append the observation to that
+          crossing's roadmap file under "## Why it matters", and report
+          it in Step 8 as merged into <feat-slug>.
+          (The ledger contributed the what; the reflection the why.
+          Two items for one problem is how a roadmap stops being read.)
+
+    ELSE IF .sparkle/roadmap/<feat-slug>.md already exists with
+            status: proposed for the same concern:
+        → Append under "## Why it matters" and add <slug> to the
+          "Observed in" list. Do not restate an existing bullet.
+
+    ELSE:
+        → Create .sparkle/roadmap/<feat-slug>.md (slug per
+          ${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md):
+
+          ---
+          version: next
+          status: proposed
+          priority: low
+          linked_tasks: []
+          created: <today>
+          ---
+
+          # <Title>
+
+          ## Why it matters
+          <the item verbatim — the cost it names is the content>
+
+          ## Measurement
+          <the scan reading from 4C.6.2, or "not measurable — structural
+           observation from <slug>'s reflection">
+
+          **Observed in**: <slug>
+```
+
+Leave `complexity` unset. It is evaluated by `/sparkle:roadmap feature update` when a human
+schedules the item — guessing it here would put a number a nobody-reviewed judgment produced
+in front of planning as though it were assessed.
+
+**Do not open a task, and do not fix it now** — the same rule as a threshold crossing, for the
+same reason. An observation promoted at archive time is an input to planning, not an
+interruption of the archive that surfaced it.
+
+**Routing**: `roadmap/<feat-slug>.md` is **Core State** → written in the Core State target
+checkout chosen in Step 4E, exactly like a 4C.5 crossing. Report the promotions in Step 8.
+
+---
+
 ### Step 4D: Mark Task Complete + Update Roadmap (TASK ARCHIVE ONLY)
 
 These edits span both taxonomy buckets (routing applied in Step 4E): 4D.1 (the task file COMPLETE marker) is **Work-Specific** → feature branch; 4D.2 (the roadmap feature status) is **Core State** → Core State target. There is no registry file or progress log to update.
@@ -515,7 +625,7 @@ This step decides **where** the artifacts produced in Steps 3, 4B, and 4D are co
 
 **Classify the writes (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Memory File Taxonomy):**
 - **Work-Specific** → the feature branch (feature PR to `pr_target`): `tasks/<slug>.md` COMPLETE marker (Step 4D.1). The `creative/` and `reflection/` docs are already on the branch from earlier commands.
-- **Core State** → `metadata_branch`: `archive/<slug>-archive.md` (Step 3), `_learned/**` consolidation (Step 4B), `futures-ledger.md` row (Step 4C.5) plus any `roadmap/<feat>.md` a threshold crossing opened, `roadmap/<feat>.md` status (Step 4D.2).
+- **Core State** → `metadata_branch`: `archive/<slug>-archive.md` (Step 3), `_learned/**` consolidation (Step 4B), `futures-ledger.md` row (Step 4C.5) plus any `roadmap/<feat>.md` a threshold crossing opened, any `roadmap/<feat>.md` a structural observation opened or appended to (Step 4C.6), `roadmap/<feat>.md` status (Step 4D.2).
 
 ```
 IF pr_target == metadata_branch  (COLLAPSED — single-branch default):
@@ -527,7 +637,8 @@ ELSE  (SPLIT — distinct pr_target such as dev):
     1. Work-Specific: ensure the tasks/<slug>.md COMPLETE marker is committed on
        the feature branch (it is pushed + PR'd in Step 5).
     2. Core State: write archive/<slug>-archive.md, the _learned/** consolidation,
-       the futures-ledger.md row (and any roadmap item a threshold crossing opened),
+       the futures-ledger.md row (and any roadmap item a threshold crossing or a
+       promoted structural observation opened or appended to),
        and the roadmap/<feat>.md status change onto chore/sparkle-admin using the
        Chore Branches and Worktrees flow (stash-around-checkout) in
        branch-routing.md. Baseline each Core State file from
@@ -640,6 +751,16 @@ time, not blockers; the archive has already succeeded by the time this prints.]
 
   ⚑ THRESHOLD <id> — <what and why>
     → roadmap item: .sparkle/roadmap/<feat-slug>.md (status: proposed)
+
+[When Step 4C.6 promoted or declined anything, list it here. Promotions are findings for
+planning time, same as a crossing. A declined item is printed too — the reflection wrote it
+and nobody would otherwise learn it went nowhere.]
+
+  ⚑ PROMOTED — <the observation's future cost, one line>
+    → roadmap item: .sparkle/roadmap/<feat-slug>.md (status: proposed)
+      [or: → merged into .sparkle/roadmap/<feat-slug>.md (THRESHOLD <id> this run)]
+  ⚑ NOT PROMOTED — <the observation, one line>
+      names a code smell, not a future cost — left in the reflection document
 
 Next likely: merge the PR(s), then /sparkle:task or /sparkle:plan for the next item
 ```

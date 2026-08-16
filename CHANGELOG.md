@@ -7,6 +7,68 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.19.0] - 2026-08-16
+
+The reflection document's `### Technical Debt & Future Work` section was written by one file
+and read by none — `git grep` found exactly one occurrence in the repo, the line that emits
+it. Every reflection since v2 has produced structural observations that went nowhere. Phase 5
+gave the section a destination (a roadmap item, the same one a futures-ledger threshold
+crossing opens) and left the promotion itself to this phase. (ROADMAP.md Phase 10.)
+
+### Added
+
+- **`/sparkle:archive` Step 4C.6 — Promote Structural Observations.** Reads
+  `### Technical Debt & Future Work` from the reflection document and routes what survives to
+  `.sparkle/roadmap/<feat-slug>.md` at `status: proposed`, giving the section the promotion
+  path `### Extractable Learnings` has had since v2. Four decisions worth recording:
+  - **It runs after 4C.5 and depends on it having run.** The ledger measures *what* shipping
+    cost the structure; the reflection says *why*. Ordering the promotion second is what lets
+    both land in one roadmap item — when an observation covers a file a crossing already
+    fired on, it is appended as that item's `## Why it matters` rather than opening a second
+    item for the same problem. Two items for one problem is how a roadmap stops being read.
+  - **The one judgment it makes is whether the item names a future cost.** "Reduces coupling"
+    is a restatement of the code; "every new report type means editing this one 400-line file,
+    so two people can't add reports without colliding" is a decision input. An item naming no
+    cost is not promoted. This deliberately stays Tier 3 — no scanner can say what the next
+    change will run into — but the test is narrow enough to be applied consistently: two
+    reviewers can disagree about whether a cost is worth paying, not about whether a sentence
+    names one.
+  - **It reuses 4C.5's scan output and never re-derives it.** The step reads
+    `/tmp/sparkle-scan-<slug>.txt` to attach a measurement when the observation names a file
+    the scan knows, and promotes with no numbers when it doesn't. An unmeasurable observation
+    is precisely what the section exists to carry; inventing a metric for it would be worse
+    than having none.
+  - **It cannot fail the archive**, matching 4C.5 — and for a stronger reason. These items are
+    taste, and a blocking structure gate at the branch altitude would stall shipping on an
+    opinion, which is what the no-override doctrine is *not* for. Gate the guardrails, advise
+    the plan. Declined items are still reported in Step 8, so an observation going nowhere is
+    visible rather than silent.
+
+### Changed
+
+- **`agents/reflection-agent.md`'s Technical Debt section now states a format and a bar.**
+  A required `**[observation]** — [the future cost]` shape, a three-row smell-vs-cost table,
+  and the fact that an item naming no cost is dropped at promotion — so a real concern written
+  as a smell is a concern thrown away. It also now tells the agent to name a file and let the
+  promotion step attach the measurement rather than counting lines itself.
+- **`/sparkle:reflect` gained a sixth mandatory behavior, NO ROADMAP MUTATION**, alongside the
+  existing NO RULE MUTATION. Reflection still writes nothing outside its own document; the
+  promotion is `/sparkle:archive`'s. Its dispatch prompt, flow diagram, and completion
+  checklist name the section for the first time.
+- **`context/levels/level1-reflection.md` sets the expected answer to "None".** A one-file bug
+  fix rarely reveals a missing seam, and without this the new promotion path turns filler into
+  roadmap items at the level that produces the most archives.
+
+### Fixed
+
+- **`status: proposed` is now part of the documented feature-file vocabulary.** Phase 5 shipped
+  4C.5 writing that value and never added it to `/sparkle:roadmap`'s status list
+  (`planned | in_progress | complete`), so the only writer of a status was a command that had
+  never heard of it. It now means *machine-suggested, unassessed* — carries no `complexity`
+  because nothing evaluated one, displays in `view` as *(proposed — unassessed)* counted apart
+  from the backlog, and is never named in the `Next likely:` breadcrumb. Found while wiring
+  4C.6 to the same destination, which doubled the number of writers.
+
 ## [4.18.0] - 2026-08-16
 
 `scripts/pr-body-guard.sh` has shipped with tests since 3.1.0, and nothing ran it. A gate
