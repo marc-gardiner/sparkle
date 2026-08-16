@@ -28,36 +28,28 @@ git log origin/$(git rev-parse --abbrev-ref HEAD)..HEAD --oneline 2>/dev/null ||
 
 **ALWAYS display the full status to the user:**
 ```
-╔═══════════════════════════════════════════════════════════════════════════════╗
-║                    ⚠️  WORKTREE STATUS CHECK - ARCHIVE GATE                    ║
-╠═══════════════════════════════════════════════════════════════════════════════╣
-║ Worktree: ${WORKTREE}                                                         ║
-║ Branch: ${CURRENT_BRANCH}                                                     ║
-╠═══════════════════════════════════════════════════════════════════════════════╣
-║                                                                               ║
-║ UNCOMMITTED CHANGES: [count] files                                            ║
-║ ──────────────────────────────────────────────────────────                    ║
-║ [List ALL files - M=modified, D=deleted, A=added, R=renamed]                  ║
-║   M  src/components/Button.tsx                                                ║
-║   M  src/utils/helpers.ts                                                     ║
-║   D  src/old-file.ts                                                          ║
-║                                                                               ║
-║ UNTRACKED FILES: [count] files                                                ║
-║ ──────────────────────────────────────────────────────────                    ║
-║ [List ALL files - these are NOT in git at all]                                ║
-║   ?? src/new-feature.ts                                                       ║
-║   ?? tests/new-test.spec.ts                                                   ║
-║   ?? docs/notes.md                                                            ║
-║                                                                               ║
-║ STASHED CHANGES: [count] stashes                                              ║
-║ ──────────────────────────────────────────────────────────                    ║
-║ [List any stashes that might be forgotten]                                    ║
-║                                                                               ║
-║ UNPUSHED COMMITS: [count] commits                                             ║
-║ ──────────────────────────────────────────────────────────                    ║
-║ [List commits on branch not yet pushed to remote]                             ║
-║                                                                               ║
-╚═══════════════════════════════════════════════════════════════════════════════╝
+WORKTREE STATUS CHECK - ARCHIVE GATE
+
+Worktree: ${WORKTREE}
+Branch: ${CURRENT_BRANCH}
+
+UNCOMMITTED CHANGES: [count] files
+[List ALL files - M=modified, D=deleted, A=added, R=renamed]
+  M  src/components/Button.tsx
+  M  src/utils/helpers.ts
+  D  src/old-file.ts
+
+UNTRACKED FILES: [count] files
+[List ALL files - these are NOT in git at all]
+  ?? src/new-feature.ts
+  ?? tests/new-test.spec.ts
+  ?? docs/notes.md
+
+STASHED CHANGES: [count] stashes
+[List any stashes that might be forgotten]
+
+UNPUSHED COMMITS: [count] commits
+[List commits on branch not yet pushed to remote]
 ```
 
 ---

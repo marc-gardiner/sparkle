@@ -329,45 +329,40 @@ further needs recording.
 
 **If git repository:**
 ```
-╔═══════════════════════════════════════════════════════════════════╗
-║                    REFLECTION COMPLETE                             ║
-╠═══════════════════════════════════════════════════════════════════╣
-║ Task: <slug>                                                       ║
-║ Complexity: Level [N]                                              ║
-║                                                                    ║
-║ Reflection Document:                                               ║
-║   .sparkle/reflection/<slug>-reflection.md                      ║
-║                                                                    ║
-║ Evaluation Summary:                                                ║
-║   Task Quality: [rating]                                           ║
-║   Ecosystem Effectiveness: [rating]                                ║
-║                                                                    ║
-║ Git Status:                                                        ║
-║   Branch: [current_branch]                                         ║
-║   Commit: [short_sha]                                              ║
-║                                                                    ║
-║ /sparkle:archive consolidates learnings and opens the PR to        ║
-║ [pr_target]                                                        ║
-╚═══════════════════════════════════════════════════════════════════╝
+REFLECTION COMPLETE
+
+Task: <slug>
+Complexity: Level [N]
+
+Reflection Document:
+  .sparkle/reflection/<slug>-reflection.md
+
+Evaluation Summary:
+  Task Quality: [rating]
+  Ecosystem Effectiveness: [rating]
+
+Git Status:
+  Branch: [current_branch]
+  Commit: [short_sha]
+
+/sparkle:archive consolidates learnings and opens the PR to [pr_target]
 
 Next likely: /sparkle:archive <slug>
 ```
 
 **If NOT git repository:**
 ```
-╔═══════════════════════════════════════════════════════════════════╗
-║                    REFLECTION COMPLETE                             ║
-╠═══════════════════════════════════════════════════════════════════╣
-║ Task: <slug>                                                       ║
-║ Complexity: Level [N]                                              ║
-║                                                                    ║
-║ Reflection Document:                                               ║
-║   .sparkle/reflection/<slug>-reflection.md                      ║
-║                                                                    ║
-║ Evaluation Summary:                                                ║
-║   Task Quality: [rating]                                           ║
-║   Ecosystem Effectiveness: [rating]                                ║
-╚═══════════════════════════════════════════════════════════════════╝
+REFLECTION COMPLETE
+
+Task: <slug>
+Complexity: Level [N]
+
+Reflection Document:
+  .sparkle/reflection/<slug>-reflection.md
+
+Evaluation Summary:
+  Task Quality: [rating]
+  Ecosystem Effectiveness: [rating]
 
 Next likely: /sparkle:archive <slug>
 ```
