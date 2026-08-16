@@ -10,6 +10,10 @@
 #   taxonomy://SPEC_SECTION_HEADERS
 #   taxonomy://TEST_STRATEGY_HEADERS
 #   taxonomy://VERIFICATION_METHOD_FIELDS
+#   taxonomy://CREATIVE_PHASE_TYPE
+#   taxonomy://SPIKE_VERDICT
+#   taxonomy://UAT_SEVERITY
+#   taxonomy://COMPLEXITY_LEVEL
 #
 # Version: 1.0 (introduced in plugin v1.8.2)
 # How to extend: amend this file — see § Project Extension Block.
@@ -175,6 +179,72 @@ REQUIRED FIELDS (exact bold-key strings):
   - **Success metrics**:
   - **Observable at**:
   - **Verification frequency**:
+```
+
+---
+
+## `taxonomy://CREATIVE_PHASE_TYPE` — Creative Phase Types
+
+The value in a task file's `## Creative Phases` entry and in `**Creative Phase Required**:`.
+This set is a **dispatch table**, not a label: the value selects which agent `/sparkle:creative`
+runs, so a token outside the set is a routing failure, not a naming preference.
+
+```
+ALLOWED VALUES (exact strings, case-sensitive):
+  Architecture     → agents/creative-architecture-agent.md
+  User Journey     → agents/creative-user-journey-agent.md
+  UI/UX            → agents/creative-uiux-agent.md
+  Algorithm        → agents/creative-algorithm-agent.md
+```
+
+Written in a task file as `[Type] design`, e.g. `- [ ] User Journey design → pending`.
+`User Journey` is required for Level 3-4 and normally runs first — see `commands/creative.md`.
+
+---
+
+## `taxonomy://SPIKE_VERDICT` — Spike Synthesis Verdicts
+
+Assigned by `agents/spike-synthesis-agent.md` to every candidate a spike evaluates. That file
+carries the full semantics and the ADOPT evidence gate; this block is the closed set itself, so
+consumers read one list rather than re-deriving it from prose.
+
+```
+ALLOWED VALUES (exact strings, case-sensitive):
+  ADOPT     use directly; evidence converges and passes the evidence gate
+  BORROW    take a specific idea/pattern/API, not the whole thing
+  TRAP      attractive but evidence reveals a disqualifying pitfall — always name it
+  DEFER     promising but evidence insufficient to commit
+```
+
+---
+
+## `taxonomy://UAT_SEVERITY` — UAT Finding Severity
+
+Applied by the UAT agents to every finding in a `/sparkle:uat` report.
+
+```
+ALLOWED VALUES (exact strings, case-sensitive):
+  Required      the journey does not work; blocks the run
+  Recommended   serious/moderate accessibility impact, ux-pattern violation, visual regression
+  Optional      minor impact, polish
+```
+
+`Required` is the blocking tier: a run with Required findings routes back to the build via
+`prove.uat-gate`'s failure edge (`graph/workflow-graph.yaml`).
+
+---
+
+## `taxonomy://COMPLEXITY_LEVEL` — Task Complexity Levels
+
+The value of a task file's `**Complexity**: Level [N]` field. Scoring is
+`context/complexity-evaluation.md`; routing is `context/complexity-decision.md`.
+
+```
+ALLOWED VALUES (exact strings, case-sensitive):
+  1    bug fix, typo, config change, single file
+  2    simple enhancement, requirements clear, no design decision
+  3    design decision needed, multiple components
+  4    architectural / system-wide / phased / multi-creative
 ```
 
 ---
