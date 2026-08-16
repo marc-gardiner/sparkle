@@ -421,7 +421,62 @@ t "T-008: AC-HAPPY in an NFR task is an ERROR"
   run_lint "$TASK_PATH"
   expect_exit 1
   expect_out "T-008"
-  expect_out "Replace AC-HAPPY with AC-VERIFY-1"
+  expect_out "AC-HAPPY is legal only in: End-User Feature"
+
+t "T-008: the hint is derived from the allow-list, not a fixed suggestion"
+  mk_task "t008-hint.md" "$(clean_nfr | sed 's/#### AC-VERIFY-1:/#### AC-HAPPY-1:/')"
+  run_lint "$TASK_PATH"
+  # Every prefix legal in an NFR task, and none that is not.
+  expect_out "AC-VERIFY"
+  expect_out "AC-INTEGRATION"
+  expect_out "numbered -1"
+
+t "T-008: the reverse direction — AC-VERIFY in an End-User task — is an ERROR"
+  # The hardcoded AC-ENTRY/AC-HAPPY pair never looked for this; reading
+  # applicability as data is what makes the rule symmetric.
+  mk_task "t008-reverse.md" "$(clean_enduser | sed 's/#### AC-ENTRY-1:/#### AC-VERIFY-1:/')"
+  run_lint "$TASK_PATH"
+  expect_exit 1
+  expect_out "T-008"
+  expect_out "AC-VERIFY is legal only in: NFR/Infrastructure"
+
+t "T-008: a file with no recognisable Feature Type is not judged on applicability"
+  mk_task "t008-noft.md" $'## Specification\n\n### Acceptance Criteria\n\n#### AC-VERIFY-1: x\n**Priority**: MUST\n**Given** a\n**When** b\n**Then** c\n'
+  run_lint "$TASK_PATH"
+  expect_no_out "T-008"
+
+# --- T-010: canonical sub-header in the wrong Feature Type (WARNING) --------
+
+t "T-010: Invocation Method in an NFR task is a WARNING"
+  mk_task "t010.md" "$(clean_nfr | sed 's|^### Scope Boundaries$|### Invocation Method|')"
+  run_lint "$TASK_PATH"
+  expect_exit 0
+  expect_out "T-010"
+  expect_out "Invocation Method is legal only in: End-User Feature"
+
+t "T-010: Verification Method in an End-User task is a WARNING"
+  mk_task "t010-rev.md" "$(clean_enduser | sed 's|^### Invocation Method$|### Verification Method|')"
+  run_lint "$TASK_PATH"
+  expect_exit 0
+  expect_out "T-010"
+  expect_out "Verification Method is legal only in: NFR/Infrastructure"
+
+t "T-010: a sub-header legal in both Feature Types is never flagged"
+  mk_task "t010-both.md" "$(clean_nfr)"
+  run_lint "$TASK_PATH"
+  expect_no_out "T-010"
+
+t "T-010: warnings only — a misplaced heading never blocks the build"
+  mk_task "t010-soft.md" "$(clean_nfr | sed 's|^### Scope Boundaries$|### Invocation Method|')"
+  run_lint "$TASK_PATH"
+  expect_exit 0
+  expect_out "PASS WITH WARNINGS"
+
+t "T-010: a non-canonical heading is T-006's, not T-010's"
+  mk_task "t010-unknown.md" "$(clean_nfr | sed 's|^### Scope Boundaries$|### Made Up|')"
+  run_lint "$TASK_PATH"
+  expect_out "T-006"
+  expect_no_out "T-010"
 
 t "T-008: AC-ENTRY in an End-User task is fine"
   mk_task "t008-eu.md" "$(clean_enduser)"
@@ -607,10 +662,34 @@ from_template() {  # <name> [sed-expr] — template with the Feature Type filled
   TASK_PATH="$TEST_TMP/$name"
 }
 
-t "a task file derived from templates/task-template.md is taxonomy-clean"
-  # Filling the Feature Type field is all a real task does before the linter
-  # first runs, so the shipped template must survive that and nothing more.
+t "a task file derived from templates/task-template.md carries no ERRORS"
+  # The template ships BOTH feature-type branches — Invocation Method + Success
+  # Criteria for End-User, Verification Method for NFR — with an instruction to
+  # delete the pair that does not apply. So filling in the Feature Type alone
+  # can never be error-free-and-warning-free, and T-010 firing here is the
+  # template's own instruction being enforced rather than a defect.
   from_template "from-template.md"
+  run_lint "$TASK_PATH"
+  expect_exit 0
+  expect_out "Errors (hard):   0"
+
+t "the template's End-User branch warns on exactly the NFR-only block"
+  from_template "from-template-eu.md"
+  run_lint "$TASK_PATH"
+  expect_out "T-010"
+  expect_out "### Verification Method (End-User Feature task)"
+  expect_no_out "### Invocation Method (End-User Feature task)"
+
+t "the template's NFR branch warns on exactly the End-User-only blocks"
+  from_template "from-template-nfr.md" 's|^\*\*Feature Type\*\*.*$|**Feature Type**: NFR/Infrastructure|'
+  run_lint "$TASK_PATH"
+  expect_out "### Invocation Method (NFR/Infrastructure task)"
+  expect_out "### Success Criteria (NFR/Infrastructure task)"
+  expect_no_out "### Verification Method (NFR/Infrastructure task)"
+
+t "deleting the inapplicable block makes a template-derived file fully clean"
+  # The end state the template's instruction is asking for.
+  from_template "from-template-clean.md" '/^### Verification Method$/,/^### Acceptance Criteria$/{/^### Acceptance Criteria$/!d;}'
   run_lint "$TASK_PATH"
   expect_exit 0
   expect_out "TAXONOMY LINT CLEAN"

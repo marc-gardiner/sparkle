@@ -32,6 +32,7 @@
 
 declare -A AC_HINTS
 declare -A HEADER_HINTS
+declare -A APPLICABILITY
 
 # _tx_extract <section-anchor> <block-marker> — the lines inside the fenced
 # block that follows <block-marker>, itself inside the "## ..." section named
@@ -155,6 +156,20 @@ taxonomy_load() {
       return 1
     fi
   done
+
+  # APPLICABILITY is a map, not a set, and a token absent from it is unconstrained —
+  # so an empty parse is legal here and is NOT a load failure. Constraints are
+  # opt-in by design (see the block's own note).
+  local ap_key ap_val ap_line
+  while IFS= read -r ap_line; do
+    [ -z "$ap_line" ] && continue
+    ap_key="${ap_line%%  *}"                       # up to the first 2-space run
+    ap_val="${ap_line#"$ap_key"}"
+    ap_key="$(printf '%s' "$ap_key" | taxonomy_trim_ws)"
+    ap_val="$(printf '%s' "$ap_val" | taxonomy_trim_ws)"
+    [ -n "$ap_key" ] && [ -n "$ap_val" ] && APPLICABILITY["$ap_key"]="$ap_val"
+  done < <(_tx_extract "taxonomy://APPLICABILITY" "APPLICABILITY (token → the Feature Types it is legal in):" \
+    | sed -E 's/^[[:space:]]+//' | grep -v '^[[:space:]]*$')
 
   local kind key val
   while IFS=$'\t' read -r kind key val; do
