@@ -117,6 +117,11 @@ betting the architecture on it.
 Shipped 2026-08-12 alongside Lens 4. Recorded here because the remaining items
 are real and unbuilt, not because the phase is open.
 
+**The two enforcement items shipped 2026-08-16** — the guard now runs in CI and
+inside `/sparkle:archive`, so it is no longer opt-in. The two that remain are
+both blocked on later phases (22 for provenance-derived deviations, 21 for
+reviewer-correction capture) and are not startable work.
+
 **What landed**: `context/pr-conventions.md` restructured into § 1 Universal
 — a three-section body, `Intent` → `Story` → `Verification`, derives from git
 alone, works in any repository — and § 2 Sparkle-harnessed (the `Where it
@@ -150,13 +155,23 @@ a rule against it), **Verification** last (completed facts, not reviewer
 homework). No numeric length bound; a real story is not truncated to hit a
 target. The guard and template were rewritten to match, tests included.
 
-- [ ] **Wire the guard into CI.** It ships with tests but nothing runs it on a
-      real PR yet. `.github/workflows/tests.yml` is the obvious home; the body
-      comes from `gh pr view --json body`. Until this lands the gate is opt-in,
-      which is the same "documented but unenforced" state it was built to fix.
-- [ ] **Make `/sparkle:archive` run it before `gh pr create`.** The command
-      composes a body today and publishes it unchecked. Same no-override rule as
-      `commit-guard.sh` — no `--skip-body-check`.
+- [x] **Wire the guard into CI.** *(Shipped 2026-08-16.)* A `pr-body` job in
+      `.github/workflows/tests.yml`, separate from `tests` so a body failure and a
+      test failure are distinguishable from the check list. The body comes from
+      the event payload (`github.event.pull_request.body`) rather than
+      `gh pr view` — no token, no API call, and it works on fork PRs. It reaches
+      the runner through `env:` and is quoted on use: a PR body is
+      attacker-controlled text, and `${{ }}` inside `run:` would splice it into
+      the shell.
+- [x] **Make `/sparkle:archive` run it before `gh pr create`.** *(Shipped
+      2026-08-16.)* Step 5A.3b in `context/archive/merge-and-pr.md`, no
+      `--skip-body-check`. **The body shape had to move first** — 5A.3 was still
+      composing the pre-Phase-1b body (`What this changes` / `Summary` /
+      `Implementation Phases` / `Risk Class`), which fails B1 outright, so the
+      command would have gated itself into a permanent halt. It now composes
+      § 1.2's three sections plus § 2.1's `Where it deviated`, and `gh` publishes
+      that same file via `--body-file` so the checked bytes and the published
+      bytes cannot diverge.
 - [ ] **Fill `Where it deviated` from provenance, not from the agent.** § 2.1
       makes the beat mandatory for Sparkle-harnessed projects but it is currently
       self-reported, which Phase 22 (outcome-based evidence) explicitly objects
