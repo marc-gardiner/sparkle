@@ -175,6 +175,21 @@ target. The guard and template were rewritten to match, tests included.
       § 1.2's three sections plus § 2.1's `Where it deviated`, and `gh` publishes
       that same file via `--body-file` so the checked bytes and the published
       bytes cannot diverge.
+- [ ] **Narrow B2 so prose about a session link does not trip it.** *(Found
+      2026-08-16, by the CI job above failing on its own PR description.)* B2 is a
+      bare substring match on the session-URL prefix, so a body that *discusses*
+      the convention — a changelog entry, a PR explaining why the link is banned,
+      this roadmap item quoted back — fails a blocking check with no link
+      present. **B3 already has the fix pattern**: it was deliberately narrowed to
+      the bolded callout form for exactly this reason and carries a pinned
+      regression test (`REGRESSION: incidental prose mentioning 'breaking' does
+      not trip the check`). B2 never got the same treatment.
+      **The decision, which is why this is not already done:** narrowing changes
+      what a blocking check means. Requiring a scheme (`https://`) is the obvious
+      move and the one B3's precedent supports, but a bare host-and-path pasted
+      without a scheme is still a dead link for every reviewer, and that is the
+      case B2 exists for. Settle whether B2 blocks *links* or blocks *mentions*
+      before editing it, and pin whichever answer wins.
 - [ ] **Fill `Where it deviated` from provenance, not from the agent.** § 2.1
       makes the beat mandatory for Sparkle-harnessed projects but it is currently
       self-reported, which Phase 22 (outcome-based evidence) explicitly objects

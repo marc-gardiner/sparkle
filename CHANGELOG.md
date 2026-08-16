@@ -82,6 +82,14 @@ it was built to replace. This wires it into both places it was always meant to r
   gate works end to end on a real PR, and an agent-authored body cannot be trusted to be
   what was composed, because the platform may append to it after the check has run. The
   read-back-and-compare step in `CLAUDE.md` is what caught it.
+- **A B2 defect found the same way, and deliberately left unfixed.** The third live failure
+  was on a description that *narrated* the footer incident and quoted the offending URL
+  prefix inline — B2 is a bare substring match, so it fired on prose about a session link
+  with no link in the body. B3 was narrowed to its bolded callout form for exactly this
+  reason and carries a pinned regression; B2 never got the same treatment. Not patched
+  here: narrowing a blocking check changes what it means, and "does B2 block links or block
+  mentions?" is a real decision rather than an oversight. Filed under ROADMAP.md Phase 1b
+  with the decision stated.
 - **The template's own instructions had to stop spelling the breaking-change token
   literally.** It illustrated the bolded form inline, which B3 keys off — so every body
   generated from it would have claimed a breaking change and demanded a version bump. Same
