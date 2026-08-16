@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.15.0] - 2026-08-16
+
+The batch-test agent used to observe a failure and then "Fix" it, with nothing in between and
+one structural requirement on the next attempt — that it *differ* from the last one. That is
+guess-and-check with a deduplication list. This makes a diagnosis the precondition for an edit,
+and adds the check that reports when one was skipped. (ROADMAP.md Phase 9 — the Iron Law.)
+
+### Added
+
+- **`scripts/investigation-guard.sh` — I1–I6 over a batch's iteration logs, run by the build orchestrator at Step 6.** For every iteration that edited source, it requires a non-empty `Root Cause:` and `Falsifying Observation:`; a `Fix Applied: yes|no` declaration on every log (a missing one FAILS, so the silent path is a violation rather than an absence); no evasions (`N/A`, `TBD`, `see log`) in either field; and each `Hypotheses Eliminated` entry to name the observation that killed it. 45 assertions, mutation-checked six ways. **Tier 2, not Tier 0** — the model generates the diagnosis and the script verifies one *exists*; nothing here can tell whether a root cause is correct, only that a skipped investigation is visible.
+  - **The record lives in the iteration log on disk, not in the Return Contract.** Phase 9 said "in the return contract," which reads naturally and cannot be gated: the contract is a string returned into the orchestrator's context, so checking it means asking the model to check the model. The agent already tees every iteration to `.sparkle/.test-logs/batch-<ID>-iter-<N>.md` for recovery, so the record rides that file and the guard takes a path like every other check in the repo.
+  - **The orchestrator runs it, not the batch agent** — a gate the checked party runs on itself is not a gate, the same placement as `scripts/commit-guard.sh`. No override flag; being handed zero logs exits 2 rather than printing PASS.
+
+### Changed
+
+- **`agents/build-batch-test-agent.md` carries the Iron Law: no fix without a root cause first.** A new Step 3 (investigate) sits between observing a failure and editing anything, in four phases — root cause investigation → pattern analysis → hypothesis with a falsifying observation *made before the edit* → implementation. If the observation fires, the hypothesis is dead and no source file was touched.
+- **`fixes_attempted` is now `hypotheses_eliminated`, and holds different things** — a hypothesis and the observation that killed it, not a summary of a patch. This is the edit that converts the loop: discarding a patch tells you one edit didn't work; discarding a hypothesis tells you where the defect is *not*, which is the only one of the two that narrows anything. Observation masking is what makes it load-bearing — once the raw output is dropped, this list is the entire record of where the agent has already looked.
+- **Escalation keys on investigation difficulty, not attempt count.** "Escalate to Opus after iteration 3" is the right lever for a hard *diagnosis* and the wrong one for an undiagnosed failure. The signals are now: two hypotheses eliminated with no third surviving its observation (raise effort), or a root cause outside the agent's writable scope, or evidence it cannot obtain — the last two are not difficulty at all but the wrong agent holding the problem, and they escalate immediately rather than spending the remaining iterations.
+- **The ESCALATE contract carries hypotheses instead of a fix history.** A list of edits that failed tells the next reader that five things didn't work; a list of eliminated causes tells them where not to look.
+- **`Fix Applied: no` must OMIT the investigation fields, not fill them with "N/A"** (I5). A block that always renders trains the reader to skip the heading, including on the instance that carried a real diagnosis (`docs/guiding-principles.md` Lens 4). It also closes a hole: without it a fix can be logged as a non-fix while still carrying a record.
+
+### Notes
+
+- **Phase 23's "delete verification scaffolding" does not conflict with this, and the roadmap now says so in place.** Phase 23 deletes an instruction to confirm something the model just did; this adds an instruction to find something out *before* it acts, when there is no output to re-check. Where they touch — replacing the prose "address root cause not symptoms" with a script that checks the record — they agree, since that is Phase 23's own "the gate stays, the double-check goes."
+- **This costs an extra pre-edit observation per failing iteration and is expected to pay for itself in iterations not spent, but that is judgment, not measurement.** No benchmark exists to price it (ROADMAP.md Phase 14), so it is recorded as a reasoned trade rather than a proven one — the same caution `docs/guiding-principles.md` Lens 2 principle 6 raises elsewhere.
+
 ## [4.14.0] - 2026-08-16
 
 An unfilled placeholder and a deliberate decision used to render identically. This separates

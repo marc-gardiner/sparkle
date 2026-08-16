@@ -1,0 +1,200 @@
+#!/usr/bin/env bash
+# Tests for scripts/investigation-guard.sh — the presence gate on a batch-test
+# iteration's investigation record.
+#
+# The properties pinned hardest, because each is a way the gate could look like
+# it works while enforcing nothing:
+#   1. A missing `Fix Applied:` line FAILS. The whole check keys off that line;
+#      if its absence passed, an agent could skip the record entirely by not
+#      declaring anything, which is precisely the silent skip this exists to end.
+#   2. `Fix Applied: no` must NOT carry the fields. An always-rendered block is
+#      how "N/A" gets normalised, and it would also let a fix be logged as a
+#      non-fix while carrying a record.
+#   3. An evasion is a WHOLE-value match. "unknown ordering in the fixture map"
+#      is a real root cause; rejecting it teaches padding, not investigating.
+
+# shellcheck source=../lib/assert.sh
+. "$ASSERT"
+
+ROOT=$(cd "$(dirname "$ASSERT")/../.." && pwd)
+IGUARD="${INVESTIGATION_GUARD:-$ROOT/scripts/investigation-guard.sh}"
+
+run_guard() {
+  OUTPUT=$(bash "$IGUARD" "$@" 2>&1)
+  STATUS=$?
+}
+
+# mk <name> <content> — writes an iteration log, sets LOG to its path.
+mk() {
+  printf '%s\n' "$2" > "$TEST_TMP/$1"
+  LOG="$TEST_TMP/$1"
+}
+
+PASSING_FIX=$'BATCH 3 - Iteration 2/5\n\nFix Applied: yes\nRoot Cause: parse_window() truncates on a 0-length span because the guard clause tests > rather than >=\nFalsifying Observation: a 1-element span would also truncate if the cause were the loop bound; it does not\n'
+
+# --- usage and error paths (exit 2) -----------------------------------------
+
+t "usage: no arguments exits 2 — zero logs is not a pass"
+  run_guard
+  expect_exit 2
+  expect_out "usage"
+
+t "usage: a flag exits 2 — the gate has no override"
+  run_guard --skip-investigation
+  expect_exit 2
+  expect_out "no override flags"
+
+t "usage: a missing log exits 2 rather than being skipped"
+  run_guard "$TEST_TMP/nope.md"
+  expect_exit 2
+  expect_out "log not found"
+
+# --- I1 fix-declared --------------------------------------------------------
+
+t "I1: a log with no 'Fix Applied' line fails"
+  mk "i1-absent.md" $'BATCH 1 - Iteration 1/5\nRun: FAIL (3 passed, 1 failed)\n'
+  run_guard "$LOG"
+  expect_exit 1
+  expect_out "I1 fix-declared"
+
+t "I1: two 'Fix Applied' lines fail — the guard reads the first and would miss the second"
+  mk "i1-dup.md" $'Fix Applied: no\nFix Applied: yes\n'
+  run_guard "$LOG"
+  expect_exit 1
+  expect_out "expected exactly 1"
+
+t "I1: a value other than yes/no fails"
+  mk "i1-maybe.md" $'Fix Applied: partially\n'
+  run_guard "$LOG"
+  expect_exit 1
+  expect_out "expected yes or no"
+
+t "I1: a malformed log is reported once, not cascaded into I2/I3 as well"
+  mk "i1-once.md" $'Fix Applied: partially\n'
+  run_guard "$LOG"
+  expect_no_out "I2 root-cause"
+  expect_no_out "I3 falsifiable"
+
+# --- I2 / I3 presence -------------------------------------------------------
+
+t "a complete fix record passes"
+  mk "good.md" "$PASSING_FIX"
+  run_guard "$LOG"
+  expect_exit 0
+  expect_out "PASS"
+
+t "I2: a fix with no Root Cause fails"
+  mk "i2.md" $'Fix Applied: yes\nFalsifying Observation: the 1-element span does not truncate\n'
+  run_guard "$LOG"
+  expect_exit 1
+  expect_out "I2 root-cause"
+
+t "I3: a fix with no Falsifying Observation fails"
+  mk "i3.md" $'Fix Applied: yes\nRoot Cause: the guard clause tests > rather than >=\n'
+  run_guard "$LOG"
+  expect_exit 1
+  expect_out "I3 falsifiable"
+
+t "I2: a present-but-blank Root Cause is the same finding as an absent one"
+  mk "i2-blank.md" $'Fix Applied: yes\nRoot Cause:\nFalsifying Observation: the 1-element span does not truncate\n'
+  run_guard "$LOG"
+  expect_exit 1
+  expect_out "I2 root-cause"
+
+t "bold markdown labels are read — the log template writes them emphasised"
+  mk "bold.md" $'**Fix Applied**: yes\n**Root Cause**: off-by-one in the window guard\n**Falsifying Observation**: a 1-element span does not truncate\n'
+  run_guard "$LOG"
+  expect_exit 0
+
+# --- I4 not-evasive ---------------------------------------------------------
+
+t "I4: 'N/A' as a root cause fails"
+  mk "i4-na.md" $'Fix Applied: yes\nRoot Cause: N/A\nFalsifying Observation: the 1-element span does not truncate\n'
+  run_guard "$LOG"
+  expect_exit 1
+  expect_out "I4 not-evasive"
+
+t "I4: 'see log' as a falsifying observation fails"
+  mk "i4-see.md" $'Fix Applied: yes\nRoot Cause: off-by-one in the window guard\nFalsifying Observation: see log\n'
+  run_guard "$LOG"
+  expect_exit 1
+  expect_out "I4 not-evasive"
+
+t "I4: a real cause ENDING in an evasion word passes — both anchors are load-bearing"
+  mk "i4-tail.md" $'Fix Applied: yes\nRoot Cause: the retry timeout is set to -1, which the config loader reads as none\nFalsifying Observation: setting it to 30 makes the failure disappear\n'
+  run_guard "$LOG"
+  expect_exit 0
+
+t "I4: an evasion is a whole-value match, so a real cause starting with 'unknown' passes"
+  mk "i4-real.md" $'Fix Applied: yes\nRoot Cause: unknown ordering in the fixture map lets the second insert win\nFalsifying Observation: sorting the fixture keys makes the failure disappear\n'
+  run_guard "$LOG"
+  expect_exit 0
+
+# --- I5 omitted-when-no -----------------------------------------------------
+
+t "a no-fix log with neither field passes — the final passing run"
+  mk "i5-clean.md" $'BATCH 3 - Iteration 3/5\nRun: PASS (4 passed, 0 failed)\nFix Applied: no\n'
+  run_guard "$LOG"
+  expect_exit 0
+
+t "I5: a no-fix log carrying 'Root Cause: N/A' fails — omit the field, do not fill it"
+  mk "i5-na.md" $'Fix Applied: no\nRoot Cause: N/A\n'
+  run_guard "$LOG"
+  expect_exit 1
+  expect_out "I5 omitted-when-no"
+
+t "I5: a no-fix log carrying a real Root Cause fails too — a fix logged as a non-fix"
+  mk "i5-real.md" $'Fix Applied: no\nFalsifying Observation: the 1-element span does not truncate\n'
+  run_guard "$LOG"
+  expect_exit 1
+  expect_out "I5 omitted-when-no"
+
+# --- I6 eliminated-shape ----------------------------------------------------
+
+t "I6: an eliminated hypothesis naming its observation passes"
+  mk "i6-good.md" $'Fix Applied: yes\nRoot Cause: the guard clause tests > rather than >=\nFalsifying Observation: a 1-element span does not truncate\nHypotheses Eliminated:\n- the loop bound is off -> a 1-element span truncates too, and it does not\n- the fixture is stale -> regenerating it reproduces the failure\n'
+  run_guard "$LOG"
+  expect_exit 0
+
+t "I6: a bare patch description with no eliminating observation fails"
+  mk "i6-bad.md" $'Fix Applied: yes\nRoot Cause: the guard clause tests > rather than >=\nFalsifying Observation: a 1-element span does not truncate\nHypotheses Eliminated:\n- tried widening the buffer\n'
+  run_guard "$LOG"
+  expect_exit 1
+  expect_out "I6 eliminated-shape"
+
+t "I6: the unicode arrow the log template uses is accepted"
+  mk "i6-uni.md" $'Fix Applied: yes\nRoot Cause: the guard clause tests > rather than >=\nFalsifying Observation: a 1-element span does not truncate\nHypotheses Eliminated:\n- the loop bound is off → a 1-element span truncates too, and it does not\n'
+  run_guard "$LOG"
+  expect_exit 0
+
+t "I6: the list ends at a blank line — a later bullet is not judged as a hypothesis"
+  mk "i6-scope.md" $'Fix Applied: yes\nRoot Cause: the guard clause tests > rather than >=\nFalsifying Observation: a 1-element span does not truncate\nHypotheses Eliminated:\n- the loop bound is off -> a 1-element span truncates too\n\nFiles Modified:\n- src/window.ts\n'
+  run_guard "$LOG"
+  expect_exit 0
+
+t "I6: the list ends at the next label too"
+  mk "i6-label.md" $'Fix Applied: yes\nHypotheses Eliminated:\n- the loop bound is off -> a 1-element span truncates too\nRoot Cause: the guard clause tests > rather than >=\nFalsifying Observation: a 1-element span does not truncate\n'
+  run_guard "$LOG"
+  expect_exit 0
+
+# --- multiple logs ----------------------------------------------------------
+
+t "every log is checked, not just the first"
+  mk "multi-ok.md" "$PASSING_FIX"; OK="$LOG"
+  mk "multi-bad.md" $'Fix Applied: yes\nRoot Cause: off-by-one\n'
+  run_guard "$OK" "$LOG"
+  expect_exit 1
+  expect_out "I3 falsifiable"
+
+t "the failure names the offending log, so a 5-iteration batch is navigable"
+  mk "multi-ok2.md" "$PASSING_FIX"; OK="$LOG"
+  mk "batch-7-iter-4.md" $'Fix Applied: yes\nRoot Cause: off-by-one\n'
+  run_guard "$OK" "$LOG"
+  expect_out "batch-7-iter-4.md"
+
+t "a clean multi-log batch passes and says how many it read"
+  mk "m1.md" "$PASSING_FIX"; A="$LOG"
+  mk "m2.md" $'Fix Applied: no\n'
+  run_guard "$A" "$LOG"
+  expect_exit 0
+  expect_out "PASS (2 log(s))"

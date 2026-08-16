@@ -1,0 +1,138 @@
+#!/usr/bin/env bash
+# Deterministic presence gate on the investigation record a batch-test iteration
+# leaves behind (ROADMAP.md Phase 9 — the Iron Law fix loop).
+#
+# What it is for: agents/build-batch-test-agent.md used to observe a failure and
+# then "Fix" it, with nothing in between and one structural requirement on the
+# next attempt — that it DIFFER from the last one. That is guess-and-check with a
+# deduplication list. The loop now has to reach a root cause and name an
+# observation that would falsify it before touching source. This script does not
+# judge whether the root cause is right; it checks that one was recorded at all,
+# which is the difference between a skipped investigation being visible and being
+# silent. Tier 2 on the determinism ladder: the model generates, the script
+# verifies the generation exists.
+#
+# Usage:
+#   investigation-guard.sh <iteration-log> [<iteration-log> ...]
+#     each argument is a .sparkle/.test-logs/batch-<ID>-iter-<N>.md file
+#
+# There is deliberately NO override/skip flag, and no "no logs is fine" path: a
+# gate the caller can self-waive is not a gate (scripts/commit-guard.sh). Being
+# handed zero files exits 2 rather than printing PASS, because "the batch wrote
+# no logs" and "the batch investigated everything" must not render alike.
+#
+# Checks (I-prefixed; C* is commit-guard's namespace and C4 is reserved there):
+#   I1 fix-declared     exactly one `Fix Applied: yes|no` line per log
+#   I2 root-cause       `Fix Applied: yes` carries a non-empty `Root Cause:`
+#   I3 falsifiable      ... and a non-empty `Falsifying Observation:`
+#   I4 not-evasive      neither field is a placeholder (N/A, TBD, unknown, ...)
+#   I5 omitted-when-no  `Fix Applied: no` carries NEITHER field — an always-rendered
+#                       block that says "N/A" trains the reader to skip the heading,
+#                       including on the instance that mattered (docs/guiding-principles.md
+#                       Lens 4). It also stops a fix being logged as a non-fix while
+#                       still carrying a record.
+#   I6 eliminated-shape every `Hypotheses Eliminated:` entry names the observation
+#                       that killed it (`- <hypothesis> -> <observation>`). A
+#                       discarded hypothesis is evidence; a discarded patch is not,
+#                       and without the observation the list is the old
+#                       fixes_attempted under a new name.
+#
+# Exit 0 = PASS, 1 = FAIL (prints every violation), 2 = usage/error.
+
+set -uo pipefail
+
+die() { printf 'investigation-guard: %s\n' "$1" >&2; exit 2; }
+
+[ $# -gt 0 ] || die "usage: investigation-guard.sh <iteration-log> [<iteration-log> ...]"
+
+for arg in "$@"; do
+  case "$arg" in
+    -*) die "unknown flag '$arg' — this gate has no override flags" ;;
+  esac
+  [ -f "$arg" ] || die "log not found: $arg"
+done
+
+# field <file> <label> — the text after `Label:`, trimmed. Empty when the label
+# is absent, which is indistinguishable from present-but-blank ON PURPOSE: both
+# mean nobody recorded anything, and I2/I3 report them identically.
+field() {
+  sed -n "s/^[[:space:]]*\*\{0,2\}$2\*\{0,2\}:[[:space:]]*//p" "$1" | head -1 |
+    sed -E 's/[[:space:]]+$//'
+}
+
+has_label() {
+  grep -qE "^[[:space:]]*\*{0,2}$2\*{0,2}:" "$1"
+}
+
+# An evasion is a whole-value match only. "unknown ordering in the fixture map"
+# is a real root cause that happens to start with the word; rejecting it would
+# teach the agent to pad the field rather than fill it.
+is_evasive() {
+  printf '%s' "$1" | grep -qiE '^(n/?a|none|unknown|tbd|todo|see above|see log|-+|\.+|\?+)$'
+}
+
+printf 'investigation-guard: %s iteration log(s)\n' "$#"
+
+violations=0
+report() { violations=$((violations + 1)); printf '  %s\n' "$1"; }
+
+for log in "$@"; do
+  declared=$(grep -cE '^[[:space:]]*\*{0,2}Fix Applied\*{0,2}:' "$log")
+
+  if [ "$declared" -eq 0 ]; then
+    report "I1 fix-declared: $log has no 'Fix Applied: yes|no' line"
+    continue
+  fi
+  if [ "$declared" -gt 1 ]; then
+    report "I1 fix-declared: $log has $declared 'Fix Applied:' lines, expected exactly 1"
+    continue
+  fi
+
+  applied=$(field "$log" "Fix Applied")
+  case "$applied" in
+    yes|no) ;;
+    *) report "I1 fix-declared: $log has 'Fix Applied: $applied' — expected yes or no"
+       continue ;;
+  esac
+
+  cause=$(field "$log" "Root Cause")
+  falsifier=$(field "$log" "Falsifying Observation")
+
+  if [ "$applied" = "yes" ]; then
+    [ -n "$cause" ]     || report "I2 root-cause: $log applied a fix with no 'Root Cause:'"
+    [ -n "$falsifier" ] || report "I3 falsifiable: $log applied a fix with no 'Falsifying Observation:'"
+    if [ -n "$cause" ] && is_evasive "$cause"; then
+      report "I4 not-evasive: $log 'Root Cause: $cause' records no cause"
+    fi
+    if [ -n "$falsifier" ] && is_evasive "$falsifier"; then
+      report "I4 not-evasive: $log 'Falsifying Observation: $falsifier' names no observation"
+    fi
+  else
+    has_label "$log" "Root Cause" &&
+      report "I5 omitted-when-no: $log declares no fix but carries 'Root Cause:' — omit the field, do not fill it"
+    has_label "$log" "Falsifying Observation" &&
+      report "I5 omitted-when-no: $log declares no fix but carries 'Falsifying Observation:' — omit the field, do not fill it"
+  fi
+
+  # I6 reads only the list's own block: entries stop at the next label or blank
+  # line, so an unrelated bullet later in the log is not judged as a hypothesis.
+  while IFS= read -r entry; do
+    case "$entry" in
+      *'->'*|*'→'*) ;;
+      *) report "I6 eliminated-shape: $log entry '$entry' names no eliminating observation (use '- <hypothesis> -> <observation>')" ;;
+    esac
+  done < <(awk '
+    /^[[:space:]]*\*{0,2}Hypotheses Eliminated\*{0,2}:/ { inlist = 1; next }
+    !inlist { next }
+    /^[[:space:]]*$/ { inlist = 0; next }
+    /^[[:space:]]*[-*][[:space:]]/ { sub(/^[[:space:]]*[-*][[:space:]]+/, ""); print; next }
+    { inlist = 0 }
+  ' "$log")
+done
+
+if [ "$violations" -gt 0 ]; then
+  printf 'investigation-guard: FAIL (%s violation(s) across %s log(s))\n' "$violations" "$#"
+  exit 1
+fi
+printf 'investigation-guard: PASS (%s log(s))\n' "$#"
+exit 0
