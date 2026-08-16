@@ -272,12 +272,21 @@ Displays:
 - Summary statistics (total features, versions by status)
 - All versions with their features
 - All features with their status, **complexity level**, and linked tasks
+- Features at `status: proposed` marked *(proposed — unassessed)* and counted
+  separately from the backlog. `/sparkle:archive` opened them (a threshold crossing or a
+  promoted structural observation) and no human has ranked one yet, so they have no
+  `complexity` to display; showing them as ordinary backlog would present a machine
+  suggestion as an accepted plan.
 
 End the display with:
 ```
 Next likely: /sparkle:plan <feat-slug>   (top planned feature in the active/next version)
              — or /sparkle:roadmap feature create [name] if the backlog is empty
 ```
+
+**Never name a `proposed` feature in that breadcrumb** — it is the top *planned* feature, and
+a proposed item has not been assessed. When the backlog is empty but proposed items exist,
+point at them instead: `— or /sparkle:roadmap feature update <feat-slug>` to assess one.
 
 #### View Specific Version
 ```
@@ -780,9 +789,9 @@ The roadmap is per-entity files on the metadata branch — listing is `git ls-tr
 ```markdown
 ---
 version: next | <version-slug>
-status: planned | in_progress | complete
+status: proposed | planned | in_progress | complete
 priority: high | medium | low
-complexity: 1 | 2 | 3 | 4
+complexity: 1 | 2 | 3 | 4      # unset while status is proposed
 linked_tasks: [<task-slug>, ...]
 created: YYYY-MM-DD
 ---
@@ -793,6 +802,15 @@ Description...
 
 **Complexity rationale**: ...
 ```
+
+**`proposed` is what `/sparkle:archive` writes, and no human has read it yet.** Steps 4C.5
+(a futures-ledger threshold crossing) and 4C.6 (a structural observation promoted from a
+reflection) both open items at this status, so it means *machine-suggested, unassessed* —
+distinct from `planned`, which is a human saying yes. Such an item carries no `complexity`
+because nothing has evaluated one; `/sparkle:roadmap feature update` evaluates it and moves
+the item to `planned` when someone schedules it. Do not treat a `proposed` item as backlog
+in `view` output without marking it as unassessed, and never let one satisfy a `feature link`
+without that evaluation happening first.
 
 **Version file** (`.sparkle/roadmap/versions/<version-slug>.md`):
 ```markdown

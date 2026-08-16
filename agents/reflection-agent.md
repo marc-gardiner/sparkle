@@ -190,15 +190,39 @@ Create the reflection document with these sections:
 
 ### Technical Debt & Future Work
 
-- [Item 1]: [Description and recommended approach]
-- [Item 2]: [Description and recommended approach]
+Structural observations a measurement cannot make — a seam that is missing, an abstraction
+that leaked, a place two features now fight over. **`/sparkle:archive` Step 4C.6 promotes the
+items in this section to `.sparkle/roadmap/` as `status: proposed`**, so what you write here
+reaches planning time rather than being filed. Write it for the person deciding what to
+schedule next quarter.
 
-> Write these as **structural observations a measurement cannot make** — a seam that is
-> missing, an abstraction that leaked, a place two features now fight over. `/sparkle:archive`
-> already records the measurable half (file sizes, coupling, test ratio, recurring hotspots)
-> in `.sparkle/futures-ledger.md` and opens a roadmap item when a trend crosses a leverage
-> threshold, so repeating "this file is getting long" here adds nothing. What the ledger
-> cannot see is *why* — and that is what belongs in this section.
+**Format**: `- **[observation]** — [the future cost]`
+
+**Every item MUST name a future cost, not a code smell.** A smell restates the code; a cost
+is a decision input. This is the whole reason the section is worth reading — and it is why
+the section stays judgment rather than becoming a check: no scanner can say what the *next*
+change will run into.
+
+| Not this (a smell) | This (a cost) |
+|---|---|
+| `ReportBuilder` has low cohesion | Every new report type means editing this one 400-line file, so two people cannot add reports without colliding |
+| The auth middleware is coupled to Express | Moving any endpoint to the queue worker means re-implementing auth — which is why the export job still runs in-process |
+| Duplication between the two importers | The CSV and XLSX importers have drifted twice already; the next column added to one will be silently missing from the other |
+
+An item that names no cost is **not promoted**. It stays here as a note and reaches nobody,
+so a real concern written as a smell is a concern you have thrown away.
+
+**Do not repeat what the ledger already measures.** `/sparkle:archive` Step 4C.5 records file
+sizes, coupling, test ratio and recurring hotspots in `.sparkle/futures-ledger.md`, and opens
+a roadmap item on its own when a trend crosses a leverage threshold — so "this file is getting
+long" adds nothing. What the ledger cannot see is *why*. If a number is genuinely load-bearing
+to your point, **name the file and let the promotion step attach the measurement**; do not
+count lines yourself.
+
+- [Item 1]
+- [Item 2]
+
+If none, write "None — no structural observations this task."
 
 ---
 
