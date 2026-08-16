@@ -68,7 +68,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **6** | Workflow graph I — schema, validator, derived `/sparkle:go` | **Shipped 2026-08-15.** Adoption is the blocker and this is the phase that attacked it. `go.md`'s hand-maintained routing table is deleted, and the human-verdict capture Phase 15 needs before its first run is now recorded on every work item's ledger. |
 | **7** | Workflow graph II — the `entry` lane | **Shipped 2026-08-15.** The prologue deletion (net −920 lines), and where resumption stops being a step in 15 files. Gated on 6 proving the schema. |
 | **8** | The taxonomy linter as code | **Shipped 2026-08-16.** The clearest Tier-0-implemented-as-Tier-3 case in the repo, and it gated the build. The port found the shipped task template made four of the eight rules match nothing at all, so the gate had been passing files it never read. |
-| **9** | The Iron Law fix loop | Pairs with Phase 2's characterization check. Removes institutionalised guess-and-check. No integration needed. |
+| **9** | The Iron Law fix loop | **Shipped 2026-08-16.** Removed institutionalised guess-and-check from the batch-test loop: a fix now needs a root cause and the observation that would have falsified it, checked by `scripts/investigation-guard.sh`. Pairs with Phase 2's characterization check, which remains the phase's one open item. |
 | **10** | Structural feedback in `/sparkle:reflect` | The machinery exists and points at the wrong section. Smallest edit in the structural set, and it is what makes Phase 5's ledger entries carry reasons rather than only numbers. |
 | **11** | Cut context weight | `CLAUDE-template.md` ships into every consumer project and sits in context every turn. Mostly deletion, so it survives the vocabulary change Phases 7 and 24 bring. |
 | **12** | Permission posture | ~590 lines of context removed, and the allow list was never a safety boundary. The `Bash(bash -c *)` deletion is worth doing on its own merits. |
@@ -106,7 +106,7 @@ characterization check reuses the 16a fixtures · 6 → 7 → 20 → 24 · 15 si
 recorded) and behind 14 · nothing measurable happens before 14 *and* 15 · 23's deletions want
 18's gate first · 35 needs Seam 1 · **19's rule promotion is blocked on 22.**
 
-**What needs no integration at all:** Phases 1b, 2, 4, 5, 8, 9, 12, 13, 37 and 11's lossless half. They
+**What needs no integration at all:** Phases 1b, 2, 12, 13, 37 and 11's lossless half (4, 5, 8 and 9 have shipped). They
 are the honest way to test the determinism ladder — and to bank real token savings — before
 betting the architecture on it.
 
@@ -193,8 +193,10 @@ hardening of an existing check but a new one, and it carries an unanswered desig
 
 ### The characterization check
 
-*(Framing: `agents/build-batch-test-agent.md` Step 2 observes failures and Step 3 is titled
-"Fix," with no investigation between them — see Phase 9, which restructures that loop.)*
+*(Framing: the batch-test agent used to observe a failure and go straight to "Fix" with no
+investigation between the two. Phase 9 closed that 2026-08-16; this item is the same question
+asked of the resulting **test** rather than of the fix — a recorded root cause does not prove the
+test that ships with it would have caught the bug.)*
 
 **Reframed 2026-08-08 — no longer rides on C2, which was removed.** The original framing was "closes a hole in C2's enforcement" (C2 checked that a test file was *touched*, on filenames only, so a fix could pass by touching any test — not necessarily one related to the bug). C2 is gone, so there's no invariant left for this to patch a hole in. What survives is independent of that: a fix commit that *does* include a test is worth checking that the test actually catches the bug, regardless of whether any check requires a test to exist at all.
 
@@ -546,19 +548,85 @@ re-checking once Phase 14's harness exists.
 
 ## Phase 9 — The Iron Law fix loop
 
-The [Iron Law](https://www.kevinz.ai/post/systematic-debugging-iron-law) — *no fixes without root cause investigation first* — from [obra/superpowers' systematic-debugging](https://deepwiki.com/obra/superpowers/7.6-systematic-debugging), the same body of work `docs/superpowers/` already borrows from.
+**Shipped 2026-08-16 — see `CHANGELOG.md`.** All five items, then extended the same day past
+the phase's own scope after an audit against the law's three principles found the phase had
+hardened one of Sparkle's fix loops and left the others alone. The
+[Iron Law](https://www.kevinz.ai/post/systematic-debugging-iron-law) — *no fixes without root
+cause investigation first* — now lives in `context/iron-law.md` as one canonical discipline,
+runs in **both** fix loops (`build-batch-test-agent` at Step 6, `build-tdd-agent` re-entered
+from Steps 7 and 8), and `scripts/investigation-guard.sh` (I1–I7, 55 tests, mutation-checked
+nine ways) is what stops a skipped investigation being silent.
 
-**The hole, verified on disk.** `agents/build-batch-test-agent.md` Step 2 observes failures; **Step 3 is titled "Fix."** No investigation between them. Root-cause discipline appears twice, both as prose (`:94` *"address root cause not symptoms"*, `:105` anti-pattern *"surface-level fixes"*). And `:95` requires:
+**The audit that drove the extension, kept because it is the reusable part.** Scored against
+the law's three principles — *symptom fixes are failure*, *no guesswork*, *evidence first* —
+the first pass covered principles 1 and 2 in one loop and principle 3 nowhere. "Evidence
+first" is the one that reads as satisfied when it is not: a diagnosis with no reproduction
+behind it is exactly the shape a plausible guess takes, which is why I7 exists and why it is
+checked independently of I2/I3. The other fix paths were bounded by attempt count alone
+(3, 3, 3), which is the same defect Phase 9 removed from Step 6, wearing a different number.
 
-> **"your fix MUST differ from `fixes_attempted`"**
+**What the law deliberately does NOT cover, now stated so it is not re-litigated:** building
+something absent. A missing acceptance criterion, an unimplemented phase, a reviewer finding
+that names a case nobody wrote — there is no defect to diagnose, and demanding a root cause
+for absent code produces a sentence written to satisfy a field. Same for a mechanical failure
+whose cause arrives with it: a linter names the rule and the location, so reading it *is* the
+investigation. Both carve-outs are in `context/iron-law.md` § When this applies, and the Step 7
+gate treats a no-record return as legitimate exactly when the re-dispatch only built something
+absent.
 
-That is guess-and-check with a deduplication list, written into an agent's methodology. The only structural requirement on the next attempt is that it be *different* — not *informed*. The escalation ladder (`:87–89`) reinforces it: after iteration 3, switch to a bigger model. That is "try harder," not "find out why."
+**auto-build's remediation loop was filed as Blocked and then unblocked the same day** — the
+premise was wrong. It read as "someone must decide how findings get classified," but
+`agents/auto-build-phase-reviewer-agent.md` already emits `MISSING:` and `MISUNDERSTOOD:` as
+separate lists; the auto-build orchestrator was flattening them into one free-text
+`findings:` block, so the tag was **discarded, not absent**. Carrying it through was
+plumbing, not a decision. The lesson worth keeping: before recording something as blocked on
+a decision, check whether the artifact the decision would produce already exists upstream.
 
-- [ ] **Insert an investigation step before Step 3**, following the four-phase shape: root cause investigation → pattern analysis → hypothesis with a falsifying observation → implementation.
-- [ ] **Rename `fixes_attempted` to `hypotheses_eliminated`** and change what it holds. A discarded hypothesis is evidence; a discarded patch is not. This is the single edit that converts the loop from guess-and-check to investigation.
-- [ ] **Require a non-empty `root_cause` and `falsifying_observation` in the return contract** before a diff is accepted. *Tier 2* — a script checks presence, making a skipped investigation visible instead of silent.
-- [ ] **Revisit the escalation ladder.** "Escalate to Opus after iteration 3" is the right lever for a hard *diagnosis*; it is the wrong lever for an undiagnosed one. Escalate on investigation difficulty, not attempt count.
-- [ ] Confirm this does not conflict with Phase 23's "delete verification scaffolding" — see Open Questions.
+The routing that resulted: `missing:` builds on the plain TDD path with **no** investigation
+record expected (nothing was built, so there is no defect); `misunderstood:` is debugging and
+runs under `context/iron-law.md`, gated by the Step 7 fix-loop gate.
+
+**And Misunderstood halts at 2 attempts, not 3** (Marc, 2026-08-16). It is a comprehension
+failure, not a defect: attempt 1 failing means the requirement was read wrong, attempt 2
+failing means it is *still* read wrong after being told, and a third cannot help because the
+missing input is the author's intent — which no investigation the agent runs can observe. That
+is the Iron Law's own "evidence unavailable to you" signal, arriving at a budget boundary. The
+ceiling is 2; the ambiguity signal fires earlier, at whichever attempt the build-orchestrator
+returns `DECISION_NEEDED` for a criterion that genuinely admits both readings.
+
+Four things worth carrying forward, because each is a place the obvious version was weaker:
+
+**The record lives in the iteration log on disk, not in the Return Contract.** The item as
+written said "in the return contract," which reads naturally but cannot be gated: the contract
+is a string returned into the orchestrator's context, so checking it means asking the model to
+check the model. The agent already tees every iteration to
+`.sparkle/.test-logs/batch-<ID>-iter-<N>.md` for recovery, so the investigation record rides
+that file and the guard reads it as a file, the same way every other Tier 0/2 check in the repo
+takes a path.
+
+**The guard keys off a `Fix Applied: yes|no` line the agent must write, and a missing line
+fails.** The alternative — infer "a fix happened" from the diff — sounds more deterministic and
+is worse: it re-introduces exactly the file-classification problem that got the commit guard's
+C2 removed, and it fails open on the one case that matters (an agent that edits nothing it was
+supposed to and reports success). Requiring the declaration means the silent path is a
+violation rather than an absence.
+
+**One discipline, two consumers — `context/iron-law.md` rather than the methodology restated in each agent.** The first pass wrote the four phases inline in `build-batch-test-agent.md`; adding the second consumer would have made it a behavioural fact with two sources that drift independently, which `docs/guiding-principles.md` Lens 1 names as worse than waste. Extracting it *shrank* the batch agent (250 → 220 lines) while adding a field, and the TDD agent loads the file only on fix-loop re-entry so the normal RED→GREEN path pays nothing for it.
+
+**`Fix Applied: no` must OMIT the investigation fields, not fill them with N/A** (I5). Same reasoning as
+`docs/guiding-principles.md` Lens 4's bound principle: a block that always renders trains the
+reader to skip the heading, including on the instance that carried a real diagnosis. It also
+closes a hole — without it, a fix could be logged as a non-fix while still carrying a record,
+which is the self-waive shape the no-override rule exists to prevent.
+
+**On the Phase 23 confirmation (the fifth item): no conflict, and the two are complementary.**
+Phase 23 deletes instructions to *re-check work already done* — over-verification of a completed
+edit — while keeping the gate. Phase 9 adds a *precondition on acting at all*: evidence gathered
+before the edit, which is not verification of anything, because nothing has been produced yet.
+The one place they touch is item 3, and there they agree: replacing a prose "address root cause
+not symptoms" self-report with a script that checks the record is precisely Phase 23's "the gate
+stays, the instruction to double-check goes." Recorded as a note in Phase 23 so the deletion
+pass does not have to re-derive it.
 
 ---
 
@@ -917,6 +985,12 @@ The cheapest reality is what the system already generates and discards. Ranked:
 ## Phase 23 — Behavioral prompt edits
 
 These are the ones where guidance written for an earlier model now pushes the wrong way. Each is a prompt edit, not a code change.
+
+> **Settled by Phase 9 (2026-08-16): the batch-test agent's investigation step is not
+> verification scaffolding and is out of scope for the deletion below.** It is a precondition on
+> acting — evidence gathered *before* an edit exists — not a re-check of work already produced.
+> The distinction to apply while working this phase: delete an instruction to confirm something
+> the model just did; keep an instruction to find something out before it acts.
 
 - [ ] **Delete verification scaffolding.** Opus 5 verifies its own work unprompted, and instructions telling it to verify now cause over-verification — removing them is documented as a straight win with no capability regression. Sparkle has verification woven through `build-orchestrator-agent`, `auto-build-orchestrator-agent`, `commands/build.md`, and the whole `c4-verifier-agent`. Audit each: the *gate* (tests pass / build succeeds) stays, the *instruction to double-check* goes.
 - [ ] **Re-examine `build-code-reviewer-agent` specifically.** The current Opus 5 delegation guidance says not to use subagents for review or verification, on the rationale that a cold critic re-derives context and returns *plausible* rather than *confirmed* findings. Most of Sparkle's reviewers survive that test on independence — the phase reviewer reads the committed diff and is told **not to trust any report**, the final reviewer reviews a whole-branch artifact no phase ever saw, and the spike adversarial agent reads only the file handoff. The code reviewer is the one that does not: it is by far the longest agent in the repo yet barely mentions running anything, so it is a read-only critic re-reading the diff its own pipeline just produced. Either give it the ability to execute — a reviewer that can run things earns its dispatch under any reading of the guidance — or shrink it and move the checks it performs into the deterministic gate. Settle it with 13d rather than in isolation.
@@ -1327,7 +1401,7 @@ Carried from `.untracked/sparkle-determinism-design-2026-08-05.md`; each blocks 
 - [ ] **Does the graph carry enough to answer "Independent"?** Node-set intersection assumes tasks declare their nodes up front. Needs a re-check at phase boundaries if nodes are discovered mid-build. *(Blocks § Blocked — NFR INVEST criteria.)*
 - [ ] **What is the "Small" threshold and who sets it?** Blast radius gives a number; the cut-off is policy. Config key, or derived from telemetry once Phases 15 and 17 land. *(Blocks § Blocked — NFR INVEST criteria.)*
 - [ ] **C4's cost on large suites.** Cheap for unit tests, expensive if a fix touches an integration suite. *(Blocks Phase 2 (deterministic guardrails) scoping.)*
-- [ ] **Does the Iron Law restructure fight Phase 23's "delete verification scaffolding"?** Probably not, for the same reason seam 2 doesn't: Phase 23 removes prose asking the model to double-check *itself*; Phase 11 adds a structured investigation phase with a deterministic check on its output. This is the closest call in the roadmap — decide it explicitly rather than discovering it later. *(Blocks sequencing of Phase 23 against Phase 9.)*
+- [x] **Does the Iron Law restructure fight Phase 23's "delete verification scaffolding"?** **Settled 2026-08-16, no.** The line that decides it: Phase 23 deletes an instruction to confirm something the model *just did*; Phase 9 adds an instruction to find something out *before it acts*, when there is no output to re-check yet. Where the two touch — replacing the prose "address root cause not symptoms" with a script that checks the record — they agree, because that is Phase 23's own "the gate stays, the double-check goes." Recorded as a scoping note at the head of Phase 23 so the deletion pass reads it in place.
 
 ---
 

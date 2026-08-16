@@ -294,19 +294,34 @@ for the next phase.
 **DECISION: HALT** with fixable Critical/Important findings (Missing/Misunderstood that
 break an acceptance criterion):
 1. Re-dispatch `sparkle:build-orchestrator-agent` in **Remediation Mode** — append to the
-   prompt:
+   prompt, **carrying the reviewer's own MISSING and MISUNDERSTOOD lists as separate
+   keys**. You already have the split; flattening it into one list throws away the only
+   signal that says which findings are debugging:
    ```
    remediation:
      phase: <phase_name>     # the just-committed phase to amend (do NOT advance)
-     findings:
-       - <reviewer finding 1 — file:line + what's missing/misunderstood>
-       - ...
+     missing:                # from the reviewer's MISSING list, or omit the key
+       - <file:line + what is absent>
+     misunderstood:          # from the reviewer's MISUNDERSTOOD list, or omit the key
+       - <file:line + what was built vs what the criterion asked for>
    ```
    It addresses the findings on the current phase via TDD + re-verify + amend/extend
    commit, and returns PHASE_COMPLETE with a new `head`.
 2. Re-run 3.2 over the new `prev_head..head`.
-3. Budget: **3** remediation attempts. If Critical/Important survive all 3, run the
-   **Halt Procedure** (halt trigger 2).
+3. **Two budgets, because the two kinds of finding fail differently:**
+   - **Missing: 3 attempts.** Absent code is ordinary build work; a retry is genuinely
+     a fresh attempt at the same tractable task.
+   - **Misunderstood: 2 attempts, then the Halt Procedure.** This is a comprehension
+     failure, not a defect. Attempt 1 failing means the requirement was read wrong;
+     attempt 2 failing means it is *still* read wrong after being told. A third attempt
+     cannot help, because the missing input is the author's intent and no investigation
+     the agent runs can observe it. Auto-build is unattended, so a misread requirement
+     compounds into every later phase — the cheapest place to stop is early.
+   - A phase carrying both is bounded by whichever budget it exhausts first.
+4. **The budget is a ceiling, not a target.** If the build-orchestrator returns
+   `DECISION_NEEDED` because a criterion genuinely admits both readings, halt then —
+   on attempt 1 if that is when it comes — rather than spending the second attempt to
+   confirm what it already told you. Same discipline as the Step 7 fix-loop gate.
 
 **DECISION: HALT** with a departure the fix loop cannot address (scope ambiguity,
 contradictory acceptance criteria) — run the **Halt Procedure** immediately (do not
@@ -361,9 +376,11 @@ The run halts (and you return `HALTED`) **only** on:
 1. **A build sub-agent reports BLOCKED / NEEDS_CONTEXT** — i.e., the build-orchestrator
    returned `ESCALATION` for architectural ambiguity / missing context. Halt
    immediately; do not consume the fix budget.
-2. **Unresolvable Critical/Important after the fix-loop budget of 3** — the phase
-   reviewer's findings survive 3 remediation attempts, or the build-orchestrator's own
-   code-review escalation exhausted its budget (its `ESCALATION`).
+2. **Unresolvable Critical/Important after the fix-loop budget** — the phase reviewer's
+   findings survive remediation (**3** attempts for Missing, **2** for Misunderstood —
+   see 3.2's two budgets), or the build-orchestrator's own code-review escalation
+   exhausted its budget (its `ESCALATION`). A `DECISION_NEEDED` naming an ambiguous
+   acceptance criterion halts here immediately, without consuming the remaining budget.
 3. **Tests still red after the build escalation limit** — the build-orchestrator
    returned `ESCALATION` for a batch still failing after its 5-attempt limit. **This
    diverges from `/sparkle:build`'s proceed-with-warning**: auto-build treats persistent

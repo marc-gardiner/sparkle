@@ -7,6 +7,82 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.17.0] - 2026-08-16
+
+The last release left auto-build's remediation loop as a Blocked item needing a
+defect-vs-spec-gap decision. The decision turned out to be already made, one agent upstream.
+
+### Changed
+
+- **auto-build's remediation loop routes Missing and Misunderstood findings differently, because they are different kinds of work.** `agents/auto-build-phase-reviewer-agent.md` has always emitted `MISSING:` and `MISUNDERSTOOD:` as separate lists; the auto-build orchestrator flattened them into one free-text `findings:` block, so the classification was **discarded rather than absent**. The `remediation:` block now carries both keys, and `agents/build-orchestrator-agent.md` routes them:
+  - **`missing:` → build it.** Nothing was built, so there is no defect to diagnose. The plain TDD path applies and **no investigation record is expected** — `context/iron-law.md` explicitly does not cover absent code, and demanding a root cause for it produces a sentence written to satisfy a field.
+  - **`misunderstood:` → diagnose it first.** Code exists and is wrong, which is debugging: the TDD Agent runs under the Iron Law and its records are gated by the Step 7 fix-loop gate. The root cause is a *misreading*, so the record names which reading was taken and what in the criterion permitted it.
+- **Misunderstood findings halt at 2 remediation attempts; Missing keeps 3.** A comprehension failure is not a defect. Attempt 1 failing means the requirement was read wrong; attempt 2 failing means it is still read wrong after being told; a third cannot help, because the missing input is the author's intent and no investigation the agent runs can observe it. Auto-build is unattended, so a misread requirement compounds into every later phase and the cheapest place to stop is early. A phase carrying both lists is bounded by whichever budget it exhausts first.
+- **The budget is a ceiling, not a target.** When the build-orchestrator returns `DECISION_NEEDED` for a criterion that genuinely admits both readings, the run halts then — on attempt 1 if that is when it arrives — rather than spending the remaining attempt to confirm what it was already told. Same discipline as the Step 7 gate; halt trigger 2 now says so.
+- **The phase reviewer's boundary case is stated: a partially-implemented criterion is Misunderstood, not Missing.** Code exists and is wrong about the criterion. `Missing` is reserved for a criterion with no implementation at all. Deliberately written without mentioning the downstream budgets — a reviewer told that one label halts sooner has a reason to avoid that label, and the classification has to stay a judgment about the diff.
+
+### Notes
+
+- **The Blocked item this closes was filed on a wrong premise, and that is the transferable part.** It read as "someone must decide how a remediation attempt classifies its own findings" when the classification already existed upstream and was being thrown away in transit. Worth checking, before recording something as blocked on a decision, whether the artifact that decision would produce is already being produced by something else.
+- **No script changed, so no new tests.** The whole change is routing and budgets across four agent files; `scripts/investigation-guard.sh` gates the Misunderstood half unmodified, which was the point of extracting `context/iron-law.md` in 4.16.0. Full suite still green at 970.
+- **The 2-vs-3 split is reasoned, not measured** — same standing caveat as the rest of Phase 9. Nothing has run auto-build end to end (ROADMAP.md Phase 15), so the budgets rest on the argument above rather than on observed remediation outcomes.
+
+## [4.16.0] - 2026-08-16
+
+4.15.0 put the Iron Law into one of Sparkle's fix loops. Audited against the law's three
+principles — *symptom fixes are failure*, *no guesswork*, *evidence first* — that pass covered
+the first two in one loop and the third nowhere. This makes the discipline canonical, runs it
+in both fix loops, and adds the missing principle. (ROADMAP.md Phase 9, extended past its own
+scope.)
+
+### Added
+
+- **`context/iron-law.md` — the debugging discipline as one canonical file.** The four phases (reproduce → investigate → analyse the pattern → hypothesise and try to break it), the escalation signals, the iteration record, and the two anti-patterns a presence check cannot catch. 4.15.0 wrote this inline in `build-batch-test-agent.md`; a second consumer would have made it a behavioural fact with two sources that drift independently — the defect `docs/guiding-principles.md` Lens 1 calls worse than waste. Extracting it **shrank the batch agent from 250 to 220 lines while adding a field**.
+- **I7 `reproduced` in `scripts/investigation-guard.sh` — a fix must record the narrowest command that re-triggers the failure.** This is "evidence first," the principle most easily satisfied on paper: a diagnosis with no reproduction behind it is exactly the shape a plausible guess takes. Checked independently of I2/I3 and pinned as such, because a record can satisfy both of those and still be a story. 55 assertions, mutation-checked nine ways.
+- **The fix-loop investigation gate at build Step 7**, applying to every TDD-Agent re-dispatch there and in Step 8. The orchestrator runs the guard over `tdd-<phase>-iter-*.md`; **a return that changed source but carries no `Fix Loop Logs:` line is treated as a failure, not an absence** — otherwise the way to skip the record is to not write one.
+
+### Changed
+
+- **`agents/build-tdd-agent.md`'s fix loop is now an Iron Law loop.** It was three arrows of prose — *"analyze → identify root cause → apply the MINIMAL fix"* — with no falsifying observation, no record, and no check, and it is the path **Steps 7 and 8 both dispatch into**, so it likely ran more often than the loop 4.15.0 hardened. It now reads `iron-law.md` on re-entry only, so the normal RED→GREEN path pays nothing for it.
+- **The law's scope is stated, and it excludes building something absent.** A missing acceptance criterion or a reviewer finding naming an unimplemented case is not debugging; demanding a root cause there produces a sentence written to satisfy a field, which teaches the loop that the record is a formality. Same carve-out for a failure whose cause arrives with it — a linter names the rule and the location, so reading it *is* the investigation.
+- **Iteration budgets are ceilings, not targets** (Step 7). Escalate when the agent reports an Iron Law signal — the failure will not reproduce, hypotheses are exhausted, the cause is outside the phase's files — rather than spending the remaining attempts to reach the number.
+- **`commands/verify.md`'s "Investigate and fix root cause"** now points at the discipline instead of asserting it, which is the difference between a rule and a reminder.
+
+### Fixed
+
+- **A stale citation introduced by 4.15.0.** `agents/build-orchestrator-agent.md`'s Recovery Ladder said its escalated re-dispatch *"mirrors the batch-test-agent sonnet→Opus escalation"* — an escalation that had just stopped firing on attempt count. The ladder now says why it is *not* Iron Law territory: a missing artifact is a lost file, not a defect, so attempt count is the right bound there and the wrong one in a fix loop.
+
+### Notes
+
+- **auto-build's remediation loop is deliberately not covered, and is now a Blocked roadmap item.** It re-dispatches on reviewer findings with a 3-attempt budget and no diagnosis contract — the same shape Phase 9 removed — but most of its findings are spec gaps rather than defects. It needs a Missing-vs-Misunderstood split before an investigation contract means anything; the phase reviewer may already produce that tag, in which case the work is carrying it through rather than deriving it again.
+- **Still unmeasured.** Two fix loops now pay for a reproduction and an observation before each edit, expected to be repaid in iterations not spent. No benchmark exists to price it (ROADMAP.md Phase 14), so this remains a reasoned trade rather than a proven one.
+
+## [4.15.0] - 2026-08-16
+
+The batch-test agent used to observe a failure and then "Fix" it, with nothing in between and
+one structural requirement on the next attempt — that it *differ* from the last one. That is
+guess-and-check with a deduplication list. This makes a diagnosis the precondition for an edit,
+and adds the check that reports when one was skipped. (ROADMAP.md Phase 9 — the Iron Law.)
+
+### Added
+
+- **`scripts/investigation-guard.sh` — I1–I6 over a batch's iteration logs, run by the build orchestrator at Step 6.** For every iteration that edited source, it requires a non-empty `Root Cause:` and `Falsifying Observation:`; a `Fix Applied: yes|no` declaration on every log (a missing one FAILS, so the silent path is a violation rather than an absence); no evasions (`N/A`, `TBD`, `see log`) in either field; and each `Hypotheses Eliminated` entry to name the observation that killed it. 45 assertions, mutation-checked six ways. **Tier 2, not Tier 0** — the model generates the diagnosis and the script verifies one *exists*; nothing here can tell whether a root cause is correct, only that a skipped investigation is visible.
+  - **The record lives in the iteration log on disk, not in the Return Contract.** Phase 9 said "in the return contract," which reads naturally and cannot be gated: the contract is a string returned into the orchestrator's context, so checking it means asking the model to check the model. The agent already tees every iteration to `.sparkle/.test-logs/batch-<ID>-iter-<N>.md` for recovery, so the record rides that file and the guard takes a path like every other check in the repo.
+  - **The orchestrator runs it, not the batch agent** — a gate the checked party runs on itself is not a gate, the same placement as `scripts/commit-guard.sh`. No override flag; being handed zero logs exits 2 rather than printing PASS.
+
+### Changed
+
+- **`agents/build-batch-test-agent.md` carries the Iron Law: no fix without a root cause first.** A new Step 3 (investigate) sits between observing a failure and editing anything, in four phases — root cause investigation → pattern analysis → hypothesis with a falsifying observation *made before the edit* → implementation. If the observation fires, the hypothesis is dead and no source file was touched.
+- **`fixes_attempted` is now `hypotheses_eliminated`, and holds different things** — a hypothesis and the observation that killed it, not a summary of a patch. This is the edit that converts the loop: discarding a patch tells you one edit didn't work; discarding a hypothesis tells you where the defect is *not*, which is the only one of the two that narrows anything. Observation masking is what makes it load-bearing — once the raw output is dropped, this list is the entire record of where the agent has already looked.
+- **Escalation keys on investigation difficulty, not attempt count.** "Escalate to Opus after iteration 3" is the right lever for a hard *diagnosis* and the wrong one for an undiagnosed failure. The signals are now: two hypotheses eliminated with no third surviving its observation (raise effort), or a root cause outside the agent's writable scope, or evidence it cannot obtain — the last two are not difficulty at all but the wrong agent holding the problem, and they escalate immediately rather than spending the remaining iterations.
+- **The ESCALATE contract carries hypotheses instead of a fix history.** A list of edits that failed tells the next reader that five things didn't work; a list of eliminated causes tells them where not to look.
+- **`Fix Applied: no` must OMIT the investigation fields, not fill them with "N/A"** (I5). A block that always renders trains the reader to skip the heading, including on the instance that carried a real diagnosis (`docs/guiding-principles.md` Lens 4). It also closes a hole: without it a fix can be logged as a non-fix while still carrying a record.
+
+### Notes
+
+- **Phase 23's "delete verification scaffolding" does not conflict with this, and the roadmap now says so in place.** Phase 23 deletes an instruction to confirm something the model just did; this adds an instruction to find something out *before* it acts, when there is no output to re-check. Where they touch — replacing the prose "address root cause not symptoms" with a script that checks the record — they agree, since that is Phase 23's own "the gate stays, the double-check goes."
+- **This costs an extra pre-edit observation per failing iteration and is expected to pay for itself in iterations not spent, but that is judgment, not measurement.** No benchmark exists to price it (ROADMAP.md Phase 14), so it is recorded as a reasoned trade rather than a proven one — the same caution `docs/guiding-principles.md` Lens 2 principle 6 raises elsewhere.
+
 ## [4.14.0] - 2026-08-16
 
 An unfilled placeholder and a deliberate decision used to render identically. This separates

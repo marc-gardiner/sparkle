@@ -54,8 +54,9 @@ for the assignment, which is what goes stale slowly.
 | **Build Orchestrator** (runs Steps 0.5–11 for one phase) | The whole phase pipeline runs inside `sparkle:build-orchestrator-agent`, so orchestration runs at that agent's own tier **regardless of the session model**; it dispatches the agents below. Its effort is set above the floor so it reliably enforces the gates + drives full coverage; deep reasoning still stays in the dispatched agents. |
 | **Integration Verifier** (Step 7 run-and-report) | `sparkle:build-verifier-agent` runs full suite + build + lint off the orchestrator loop, returns a structured verdict (the orchestrator owns the gate decision). Mechanical I/O, so the cheapest tier. |
 | **Commit Guard** (Step 11 integrity check) | **No model at all — a deterministic script.** `${CLAUDE_PLUGIN_ROOT}/scripts/commit-guard.sh` runs the git filename checks (clean-tree, reported-present) and **exits 0/1**. The orchestrator runs it and obeys the exit code — there is no LLM in the pass/fail decision (a dedicated guard agent was once observed to rubber-stamp a hard invariant it was supposed to enforce). Hard gates are code, not judgments; test coverage itself is a trust decision, not something this script checks — see the note in `commit-guard.sh` and `docs/quality-engineering-strategy.md`. |
-| **TDD Agent** (tests + code) | Escalate a tier if the Code Reviewer flags complex refactoring. |
-| **Batch Test Agent** (run + fix) | Pre-generation routing, escalating on hard failures (see below). |
+| **TDD Agent** (tests + code) | Escalate a tier if the Code Reviewer flags complex refactoring. When re-entered in the fix loop (Steps 7/8) it is debugging, so it runs under `context/iron-law.md` and its records are gated by the Investigation Guard below. |
+| **Batch Test Agent** (investigate + fix) | Pre-generation routing, escalating on **investigation difficulty** — hypotheses exhausted, or a root cause outside its writable scope — rather than on attempt count (see below). |
+| **Investigation Guard** (Step 6 record check) | **No model at all — a deterministic script**, same reason as the Commit Guard. `${CLAUDE_PLUGIN_ROOT}/scripts/investigation-guard.sh` checks that each iteration that edited source recorded a reproduction, a root cause, and the observation that would have falsified it. It covers both fix loops — the batch agent at Step 6 and the TDD agent at Steps 7/8. Tier 2: the agent generates the diagnosis, the script verifies one exists — it cannot check that a root cause is *right*, only that a skipped investigation is visible rather than silent. The orchestrator runs it, not the batch agent. |
 
 > **`/sparkle:build` is a thin dispatcher** (`commands/build.md`): it prints the context line, validates the slug, then dispatches the Build Orchestrator for ONE phase and owns the human gate on its return. The command therefore costs the session model only ~2 turns; the orchestration cost lands on a cheaper tier. (See `docs/performance-optimization-2.0.md` Part 8 — orchestrator cost ≈ turns × cached-prefix, so moving it down a tier + a fresh per-phase context attacks both rate and prefix.)
 
@@ -204,7 +205,7 @@ reduction, fine for mechanical work, risky for hard reasoning):
 | build-git-setup-agent | mechanical bash; no reasoning |
 | build-documentation-agent | structured templating |
 | build-tdd-agent | agentic coding default |
-| build-batch-test-agent | run+fix debugging loop |
+| build-batch-test-agent | investigate-then-fix debugging loop |
 | build-code-reviewer-agent | judgment, but bounded by criteria |
 | auto-build-phase-reviewer-agent | thin spec-compliance gate |
 | auto-build-final-reviewer-agent | deep cross-phase whole-branch review |
