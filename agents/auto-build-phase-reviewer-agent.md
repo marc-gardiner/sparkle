@@ -29,6 +29,11 @@ acceptance criteria on three axes only:
 - **Extra** — work delivered the phase/spec did not call for (genuine scope creep).
 - **Misunderstood** — the right requirement built the wrong way.
 
+**The boundary case, because these two lists are routed differently downstream:** a
+criterion that is *partially* implemented is **Misunderstood**, not Missing — code
+exists and is wrong about the criterion. Reserve **Missing** for a criterion with no
+implementation at all. Classify on what the diff shows, nothing else.
+
 **Out of scope (do NOT review):** code complexity, security, 12-factor, observability,
 API docs, dependency audits, architecture/Guiding-Principle compliance, naming. Those
 are the `/sparkle:build` code-reviewer's responsibility and already ran.
