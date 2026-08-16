@@ -152,34 +152,25 @@ For greenfield projects, create minimal placeholder files (the blocks immediatel
 
 **Note**: Even greenfield projects should have repository structure recorded (from Step 1.1.2) — it goes in `product.md` § Project Foundation (there is no separate `projectbrief.md`; see `${CLAUDE_PLUGIN_ROOT}/context/memory-manifest.md`).
 
-```markdown
-# .sparkle/technology.md
-## Technology Stack
-[To be discovered as project evolves]
+**All four root files are scaffolded from their templates** — copy each with the Read and Write
+tools (not `cp` — the plugin root is an env-var path, which would trigger a permission prompt as
+a bash command), leaving every value as a placeholder:
 
-## Development Commands
-[To be added]
-```
+| Write to | Copy from (under `${CLAUDE_PLUGIN_ROOT}/`) |
+|---|---|
+| `.sparkle/product.md` | `templates/product-template.md` |
+| `.sparkle/standards.md` | `templates/standards-template.md` |
+| `.sparkle/architecture.md` | `templates/architecture-template.md` |
+| `.sparkle/technology.md` | `templates/technology-template.md` |
 
-```markdown
-# .sparkle/standards.md
-## Guiding Principles
-[To be recorded as the project's conventions emerge]
+Then record the detected repository structure (Step 1.1.2) under `product.md`'s
+`## Project Foundation` section.
 
-## Test Execution Strategy
-[To be added]
-```
-
-```markdown
-# .sparkle/architecture.md
-## Component Structure
-[To be discovered as project evolves]
-
-## System Architecture
-[To be added]
-```
-
-**For product.md**: Copy from `${CLAUDE_PLUGIN_ROOT}/templates/product-template.md` and leave all values as placeholders. Record the detected repository structure (Step 1.1.2) under its `## Project Foundation` section.
+> **These were three inline four-line stubs until 2026-08-16**, while the templates they
+> duplicate sat unused — 374 lines of section scaffolding no project ever received. The stub
+> gave `architecture.md` a `## Component Structure` heading and nothing else, so every agent
+> that later wrote to it arrived with no section vocabulary to conform to, which is how
+> structure gets bolted on ad hoc. Scaffold the shape; leave the content empty.
 
 **Create the v2 directory structure (no registry files):**
 
