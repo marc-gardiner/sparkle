@@ -686,6 +686,8 @@ All memory updates are written in the active feature-branch checkout and committ
 
 ## Completion Signal
 
+Terse, structured, mechanical — per `${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md`.
+
 ```
 DOCUMENTATION AGENT COMPLETE ✅
 

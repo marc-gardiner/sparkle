@@ -276,6 +276,8 @@ Output final status to orchestrator in JSON format:
 
 ## Output Format
 
+Terse, structured, mechanical — per `${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md`.
+
 Always output a JSON object with these fields:
 ```typescript
 {

@@ -674,6 +674,9 @@ You do NOT touch:
 
 ## Output Quality Checklist
 
+Your return status line stays terse, structured, mechanical — per
+`${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md`.
+
 - [ ] Report header records mode, scope, hash strategy, plugin version, run ID, timestamp
 - [ ] Summary table is correct (counts sum to total entries verified)
 - [ ] Each non-OK row identifies the specific directory or doc path

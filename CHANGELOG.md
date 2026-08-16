@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.19.5] - 2026-08-16
+
+ROADMAP.md Phase 11's "wire `output-token-discipline.md` into the agents it already names"
+item — the convention existed and named its targets, but only 2 of 59 command/agent files
+actually referenced it.
+
+### Changed
+
+- **Wired `context/output-token-discipline.md`** into its 13 named-but-not-loading targets:
+  `build-git-setup-agent.md`, `build-documentation-agent.md`, `build-batch-test-agent.md`,
+  `build-verifier-agent.md`, and all nine `c4-*` agents.
+- **Reshaped `build-code-reviewer-agent.md`'s Observability and API review sections** to be
+  omitted entirely when not applicable, instead of printed in full with every field set to
+  `N/A` — the exact pattern output-token-discipline.md's rule 2 exists to forbid.
+
 ## [4.19.4] - 2026-08-16
 
 ROADMAP.md Phase 11's per-language example dump and self-fighting metric, in

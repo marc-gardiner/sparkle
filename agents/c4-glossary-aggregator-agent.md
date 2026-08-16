@@ -275,6 +275,9 @@ Status mapping:
 
 ## Output Quality Checklist
 
+Your return status line stays terse, structured, mechanical — per
+`${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md`.
+
 Before emitting, verify:
 
 - [ ] Header fields populated (Run ID, Generated timestamp, Status, Input docs count, Terms input hash)

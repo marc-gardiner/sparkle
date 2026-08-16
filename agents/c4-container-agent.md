@@ -608,6 +608,9 @@ You do NOT touch:
 
 ## Output Quality Checklist
 
+Your return status line stays terse, structured, mechanical — per
+`${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md`.
+
 ### Master mode
 - [ ] Every IaC compute / stateful / messaging resource has exactly one C4 container in the inventory
 - [ ] No two C4 containers reference the same primary IaC resource (no DOUBLE_MAPPED)

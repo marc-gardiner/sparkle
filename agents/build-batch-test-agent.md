@@ -196,6 +196,8 @@ four investigation fields are omitted, never filled with "N/A".
 
 ## Completion Signal
 
+Terse, structured, mechanical — per `${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md`.
+
 End with one of:
 
 ```
