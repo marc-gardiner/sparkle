@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.19.3] - 2026-08-16
+
+ROADMAP.md Phase 11's "split the four files over 1,000 lines" item. Three of the four named
+files had already dropped under 1,000 lines in earlier phases; only `commands/c4.md` (1,053
+lines) still qualified.
+
+### Changed
+
+- **Extracted `commands/c4.md` Step 5** (Phase 3, Container Level — IaC globbing, master
+  container dispatch, entity aggregation, glossary aggregation, per-container detail docs; 252
+  lines) into new `context/c4-steps/step5-container.md`, following the same
+  `context/build-steps/step*.md` progressive-disclosure pattern already used by
+  `/sparkle:build`. `commands/c4.md` left with a `Read: ... — execute this section in full`
+  pointer in its place. `commands/c4.md` is now 805 lines; all four files the item named are
+  under 1,000.
+
 ## [4.19.2] - 2026-08-16
 
 ROADMAP.md Phase 11's "delete the ASCII box art" item, re-scoped: the original audit's counts
