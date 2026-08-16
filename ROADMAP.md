@@ -64,7 +64,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 
 | # | Phase | Why here |
 |---:|---|---|
-| **2** | Deterministic guardrails | Contains a live shell-injection path in PR creation. Tier 0, no dependencies, and the fixture suite it needs already exists. |
+| **2** | Deterministic guardrails | **Shipped 2026-08-16.** Contains a live shell-injection path in PR creation. Tier 0, no dependencies, and the fixture suite it needs already exists. Its last open item, the characterization check, is folded into Phase 25 rather than built standalone. |
 | **6** | Workflow graph I — schema, validator, derived `/sparkle:go` | **Shipped 2026-08-15.** Adoption is the blocker and this is the phase that attacked it. `go.md`'s hand-maintained routing table is deleted, and the human-verdict capture Phase 15 needs before its first run is now recorded on every work item's ledger. |
 | **7** | Workflow graph II — the `entry` lane | **Shipped 2026-08-15.** The prologue deletion (net −920 lines), and where resumption stops being a step in 15 files. Gated on 6 proving the schema. |
 | **8** | The taxonomy linter as code | **Shipped 2026-08-16.** The clearest Tier-0-implemented-as-Tier-3 case in the repo, and it gated the build. The port found the shipped task template made four of the eight rules match nothing at all, so the gate had been passing files it never read. |
@@ -84,7 +84,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **22** | Outcome-based evidence | Needs a run's worth of history to correlate against. **Blocks Phase 19's rule promotion** — do not wire self-reported evidence to a validator. |
 | **23** | Behavioral prompt edits | Deleting verification scaffolding is safer once Phase 18 has installed a deterministic gate to replace it. |
 | **24** | Workflow graph IV — remaining lanes | Ends the numbering scheme on the command surface. The `learn`/`land` split answers the `/sparkle:archive` naming question structurally rather than by taste. |
-| **25** | Mutation check in `build-tdd-agent` | No hard dependency, but its own thesis is cost-boundedness — so measure it with the harness rather than asserting it. |
+| **25** | Mutation check in both Iron Law fix loops | No hard dependency, but its own thesis is cost-boundedness — so measure it with the harness rather than asserting it. Absorbs Phase 2's characterization check as its parent-commit-revert special case. |
 | **26** | Prose polish | **Deliberately after the graph phases.** Polishing files 7 and 24 are about to restructure is rework; 194 terminology occurrences sit in text Phase 7 deletes. |
 | **27** | Subagent roster audit | Needs the harness. Settles which agents earn their dispatch, and whether `/sparkle:auto-build`'s unbenchmarked fourth tier holds up. |
 | **28** | Agent descriptions | Written once, against the final roster — after Phase 27 says which agents survive. |
@@ -101,12 +101,12 @@ ordering to keep in sync, which is what the old Execution-order table became.
 one sequence, but any of them can be taken in any order once Phase 14 (the harness) and the
 graph phases have landed. Everything before 27 does have a stated reason to sit where it does.
 
-**The dependency spine, stated plainly:** 1 is done, so 6/7/11/24 now rewrite final names · 2's
-characterization check reuses the 16a fixtures · 6 → 7 → 20 → 24 · 15 sits behind 6 (fork inputs
-recorded) and behind 14 · nothing measurable happens before 14 *and* 15 · 23's deletions want
-18's gate first · 35 needs Seam 1 · **19's rule promotion is blocked on 22.**
+**The dependency spine, stated plainly:** 1 is done, so 6/7/11/24 now rewrite final names ·
+2 is shipped, its characterization check folded into 25 · 6 → 7 → 20 → 24 · 15 sits behind 6
+(fork inputs recorded) and behind 14 · nothing measurable happens before 14 *and* 15 · 23's
+deletions want 18's gate first · 35 needs Seam 1 · **19's rule promotion is blocked on 22.**
 
-**What needs no integration at all:** Phases 1b, 2, 12, 13, 37 and 11's lossless half (4, 5, 8 and 9 have shipped). They
+**What needs no integration at all:** Phases 1b, 12, 13, 37 and 11's lossless half (2, 4, 5, 8 and 9 have shipped). They
 are the honest way to test the determinism ladder — and to bank real token savings — before
 betting the architecture on it.
 
@@ -217,45 +217,40 @@ it as a `KNOWN GAP` or `CHARACTERIZATION` case, mutation-checked so none can be 
 Ordered by severity. The PR-title shell-injection bug that used to head this list shipped its
 fix 2026-08-12 — see `CHANGELOG.md` — ahead of the rest of the phase.
 
-**What is left of this phase is the characterization check alone.** Everything else has
-shipped: the PR-title injection fix, the protected-branch hook, the secrets scan, deterministic
-worktree creation, the mandatory C4 verification in `/sparkle:c4`, and (2026-08-15) all five
-argument-parser and C3 holes below. The characterization check is the one item that is not a
-hardening of an existing check but a new one, and it carries an unanswered design question
-(below) rather than a known fix.
+**Nothing is left open in this phase as of 2026-08-16.** The PR-title injection fix, the
+protected-branch hook, the secrets scan, deterministic worktree creation, the mandatory C4
+verification in `/sparkle:c4`, and all five argument-parser and C3 holes below have all shipped.
+The one item that was still open — the characterization check — was not a hardening of an
+existing check but a new one, and rather than build it standalone it has been folded into Phase 25
+(mutation testing), which generalizes it. See the retired section below for why.
 
-### The characterization check
+### The characterization check — retired into Phase 25
 
 *(Framing: the batch-test agent used to observe a failure and go straight to "Fix" with no
 investigation between the two. Phase 9 closed that 2026-08-16; this item is the same question
 asked of the resulting **test** rather than of the fix — a recorded root cause does not prove the
 test that ships with it would have caught the bug.)*
 
-**Reframed 2026-08-08 — no longer rides on C2, which was removed.** The original framing was "closes a hole in C2's enforcement" (C2 checked that a test file was *touched*, on filenames only, so a fix could pass by touching any test — not necessarily one related to the bug). C2 is gone, so there's no invariant left for this to patch a hole in. What survives is independent of that: a fix commit that *does* include a test is worth checking that the test actually catches the bug, regardless of whether any check requires a test to exist at all.
+**Reframed 2026-08-16 — folded into Phase 25 rather than built here.** C4 (revert the fix, require
+the touched test to fail against the parent commit) is one hand-picked mutant — the revert — of
+the general question Phase 25's mutation check already asks: does the test just written catch a
+small break in the code just written? Building C4 as separate `commit-guard.sh` machinery would
+mean shipping mutation testing twice. Phase 25 already names this relationship
+(`ROADMAP.md`, Phase 25, "Family resemblance") without acting on it; acting on it means Phase 2
+contributes no new script here — see Phase 25 for the check, its scope, and its open contract
+question. The three design questions raised 2026-08-15 (test-command trust boundary, test-file
+classification, what to run the parent state against) transfer there unresolved; Phase 25's own
+design pass settles them once, for both the general mutation case and this specific one, instead
+of twice.
 
-- [ ] **Add a characterization check, C4** — C2 is retired and deliberately not reused (see the note at the top of `scripts/commit-guard.sh`). For a fix commit that touches a test file: check out that test file, run it against the **parent** commit's source, and require that it **fail** there. A test that passes without the fix does not characterize the bug. Fully deterministic, no model in the pass/fail decision. Only fires when a test file was already touched — it does not require one, since nothing does anymore.
-- [ ] **Scope it to changed test files only, never the full suite** — cost is one extra test run per fix commit for unit tests, but unbounded if the fix touches an integration suite.
-- [ ] Inherit the no-override convention: no `--skip-characterization`.
-
-**Three questions to settle before writing it (raised 2026-08-15, while the rest of the phase
-shipped).** They are why this item did not land with the others — it is not a hardening of an
-existing check, and none of these has an obvious answer that the other Phase 2 items had:
-
-1. **How does the guard learn the test command?** `commit-guard.sh` is deliberately
-   project-agnostic: every check it runs today is a pure function of filenames, git metadata,
-   and the commit message. C4 is the first that must *execute the project's tests*, which means
-   a `--test-cmd` argument or a config read. A `--test-cmd` the caller supplies is also a
-   caller-controlled input to a gate — decide what stops it being pointed at `true`.
-2. **How does it decide a file is a test?** C2 was removed specifically to stop the guard
-   classifying files by type (`scripts/commit-guard.sh:31-37`), and C4 needs exactly that
-   classification to know which files to re-run. Either that decision is revisited on the record
-   or the file set comes from the caller, with the same trust question as (1).
-3. **What does it run the test *against*?** A fresh worktree at the parent commit has no
-   installed dependencies, so `npm test` / `pytest` fail there for reasons unrelated to the
-   bug — and a check that cannot tell "failed because it characterizes the bug" from "failed
-   because nothing is installed" is not deterministic, it just always says RED. Reusing the
-   operator's worktree solves the dependencies and mutates state the guard is supposed to only
-   observe.
+**What makes the fold sound, not just convenient:** Phase 25 mutates code *live*, inside the
+authoring loop, while the agent that just wrote the test still holds context — which is strictly
+more useful than C4's post-hoc revert-and-recheck on a committed diff, and subsumes it exactly
+when a fix goes through a fix loop the mutation check reaches (see Phase 25's extension to both
+Iron Law consumers, added in this same edit). A fix that lands outside any fix loop — a hand-authored
+commit that never went through `build-tdd-agent` or `build-batch-test-agent` — would not get
+either check; that gap is pre-existing (Iron Law itself doesn't reach such a commit) and not
+something this fold makes worse.
 
 ### Remaining holes the 16a suite surfaced
 
@@ -1101,16 +1096,17 @@ These are the ones where guidance written for an earlier model now pushes the wr
 
 ---
 
-## Phase 25 — Prove tests have teeth: a mutation check inside `build-tdd-agent`
+## Phase 25 — Prove tests have teeth: a mutation check in both Iron Law fix loops
 
 Follows directly from the NFR quality-dimensions conversation (2026-08-08; see § Blocked). Mutation testing has no presence anywhere in Sparkle — confirmed by search — and appears exactly once in Story Complete's bug-hunt notes as "considered, not run" (`docs/plans/bug-hunt-remediation-2026-07-21.md:590`). The original framing treated it as too expensive for anything but a version-boundary sweep. That's wrong once the scope is corrected: a full-codebase sweep is expensive; checking whether the tests a single TDD cycle just wrote would catch a fault in the code that same cycle just wrote is not — the same shape as `context/affected-test-selection.md`'s already-adopted pattern of running only affected tests inside a phase's fix loop, not the full suite.
 
 **Why authorship time, not release time.** `docs/quality-engineering-strategy.md` bets that the TDD mandate plus a human review cadence catch thin tests, and names "a build that 'just works' with suspiciously thin tests" as a judgment call, not a check. Per this roadmap's own determinism ladder: *"if two competent reviewers would always agree on the answer, it is not judgment — it is a check nobody has written yet."* Whether a mutant survives is exactly that kind of question, and fixing a weak assertion is cheap while the agent that wrote it still holds the context — expensive once the phase has closed and someone else has to reconstruct why the test was written that way.
 
-**Family resemblance to two existing items — do not duplicate their machinery.** Phase 2 (deterministic guardrails)'s characterization check (C4) proves one specific mutation — reverting a fix — makes its test fail on the parent commit. the dropped test-weakening check (§ Dropped) (flagged, not built) wanted to catch tests being weakened after the fact — deletions, added skips. A scoped mutation check generalizes both: instead of one hand-picked revert or watching a diff for deletions, it directly measures whether the test just written would catch an arbitrary small break in the code just written, at the moment both exist together.
+**Family resemblance to two existing items — this absorbs one of them, do not duplicate machinery.** Phase 2 (deterministic guardrails)'s characterization check (C4) proved one specific mutation — reverting a fix — makes its test fail on the parent commit; **folded into this phase 2026-08-16** rather than built as separate `commit-guard.sh` machinery (see Phase 2's retired characterization section for the transferred design questions). The dropped test-weakening check (§ Dropped) (flagged, not built) wanted to catch tests being weakened after the fact — deletions, added skips. A scoped mutation check generalizes both: instead of one hand-picked revert or watching a diff for deletions, it directly measures whether the test just written would catch an arbitrary small break in the code just written, at the moment both exist together.
 
+- [ ] **Reach both Iron Law fix-loop consumers, not just the RED→GREEN authoring path** — mirrors Phase 9's own same-day extension from one fix loop to both. `build-tdd-agent` gets the mutation step below on its normal RED→GREEN sequence *and* on fix-loop re-entry (Steps 7/8); `build-batch-test-agent` (Step 6) gets the equivalent step after its own fix is confirmed passing. This is what makes the C4 fold sound rather than a coverage regression: C4 fired on any fix commit touching a test file, so the mutation check needs to fire everywhere a fix can originate, not only on first-pass TDD authorship. A fix-loop re-entry's "parent state" — the code before this iteration's fix — is the same parent-commit revert C4 checked; no separate mutant needs generating for it.
 - [ ] **Add a step 5 to `agents/build-tdd-agent.md`'s RED→GREEN sequence** (`:24-28`): after GREEN is confirmed, mutate the implementation just written and re-run only the tests just written against each mutant. Report `MUTATION: [N]/[M] mutants killed`, the same shape as the existing `RED CONFIRMED` / `GREEN` lines (`:36,39`) — one more deterministic fact about the code before the phase closes.
-- [ ] **Scope strictly to the diff — never the full module or the full suite.** Mutate only the lines the TDD agent just implemented; run only the tests it just wrote (or the smallest test file(s) covering them). This is what keeps the cost bounded to "one extra scoped test run per mutant," the same order of magnitude Phase 2 (deterministic guardrails) already accepts for its single-mutant check, not a full-suite sweep repeated per mutant.
+- [ ] **Scope strictly to the diff — never the full module or the full suite.** Mutate only the lines just implemented; run only the tests just written for it (or the smallest test file(s) covering them). This keeps the cost bounded to "one extra scoped test run per mutant" even summed across every mutant a fix or a TDD cycle generates, not a full-suite sweep repeated per mutant.
 - [ ] **Pick the mutation tool per language, the same way Step 7 already resolves build/lint commands.** `mutmut` (Python) is the candidate Story Complete's own notes already name; Stryker (JS/TS), PIT (Java), `cargo-mutants` (Rust), `go-mutesting`/`gremlins` (Go) cover the rest. Discover by the same convention `context/build-steps/step7-integration-verification.md`'s language table already uses — do not invent a second lookup mechanism.
 - [ ] **Decide the survived-mutant contract before wiring it in.** Candidates: block GREEN from being reported complete until survivors are addressed (Tier 0, no-override, matches commit-guard's own doctrine); or log survivors into the phase's Execution State as a code-review finding, non-blocking at first pass. The no-override precedent (`scripts/commit-guard.sh:13`, *"a gate the caller can self-waive is not a gate"*) argues for the former; the cost of a wrong call this early argues for proving it non-blocking first. Settle explicitly, don't default into either.
 - [ ] **Keep this separate from the NFR quality-dimensions work in § Blocked.** That release report is about undeclared NFR dimensions across an entire version; this is a per-phase, per-test check that exists whether or not Phase 20 is ever built. Do not gate this item's progress on Phase 20's prerequisite decision.
