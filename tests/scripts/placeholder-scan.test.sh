@@ -1,0 +1,159 @@
+#!/usr/bin/env bash
+# Tests for scripts/placeholder-scan.sh — the advisory check that reports how
+# much of a memory file is still its template.
+#
+# Runs against the REAL templates/product-template.md by default, so a change to
+# the template's shape shows up here rather than as a silently empty report.
+#
+# The two properties that matter and are pinned hardest:
+#   1. A project's OWN bracketed prose is not a placeholder. The check compares
+#      against the template rather than grepping for brackets precisely so this
+#      holds; without it the check fires on real content and gets ignored.
+#   2. `**Assessed**: no` is NOT unfilled. It is a recorded decision, and
+#      conflating the two would undo the reason it was introduced.
+
+# shellcheck source=../lib/assert.sh
+. "$ASSERT"
+
+ROOT=$(cd "$(dirname "$ASSERT")/../.." && pwd)
+SCAN="${PLACEHOLDER_SCAN:-$ROOT/scripts/placeholder-scan.sh}"
+TPL="$ROOT/templates/product-template.md"
+
+run_scan() {
+  OUTPUT=$(bash "$SCAN" "$@" 2>&1)
+  STATUS=$?
+}
+
+mk() {  # mk <name> <content>
+  printf '%s\n' "$2" > "$TEST_TMP/$1"
+  TARGET="$TEST_TMP/$1"
+}
+
+# --- usage and error paths (exit 2) -----------------------------------------
+
+t "usage: no arguments exits 2"
+  run_scan
+  expect_exit 2
+  expect_out "usage"
+
+t "usage: a flag exits 2 — the check is advisory and has none"
+  run_scan --fix
+  expect_exit 2
+  expect_out "no flags"
+
+t "usage: missing file exits 2"
+  run_scan "$TEST_TMP/nope.md"
+  expect_exit 2
+  expect_out "file not found"
+
+t "usage: too many arguments exits 2"
+  mk "a.md" "x"
+  run_scan "$TARGET" "$TPL" extra
+  expect_exit 2
+  expect_out "too many arguments"
+
+t "usage: an unresolvable template exits 2 rather than reporting nothing"
+  mk "orphan.md" "x"
+  run_scan "$TARGET" "$TEST_TMP/no-such-template.md"
+  expect_exit 2
+  expect_out "template not found"
+
+t "the template is inferred from the file's basename"
+  cp "$TPL" "$TEST_TMP/product.md"
+  run_scan "$TEST_TMP/product.md"
+  expect_exit 1
+  expect_out "product-template.md"
+
+# --- the core signal --------------------------------------------------------
+
+t "a verbatim template copy reports unfilled lines and exits 1"
+  cp "$TPL" "$TEST_TMP/fresh.md"
+  run_scan "$TEST_TMP/fresh.md" "$TPL"
+  expect_exit 1
+  expect_out "unfilled template line(s)"
+
+t "unfilled lines are attributed to their section"
+  cp "$TPL" "$TEST_TMP/sec.md"
+  run_scan "$TEST_TMP/sec.md" "$TPL"
+  expect_out "§ Project Foundation"
+
+t "the section label carries no leading hashes"
+  cp "$TPL" "$TEST_TMP/sec2.md"
+  run_scan "$TEST_TMP/sec2.md" "$TPL"
+  expect_out "§ Primary Users"
+  expect_no_out "§ ### Primary Users"
+
+t "a filled-in line stops being counted"
+  cp "$TPL" "$TEST_TMP/filled-one.md"
+  before=$(bash "$SCAN" "$TEST_TMP/filled-one.md" "$TPL" | sed -nE 's/^VERDICT: ([0-9]+) unfilled.*/\1/p')
+  sed -i.bak -E 's/^- \*\*Project Name\*\*.*/- **Project Name**: acme-api/' "$TEST_TMP/filled-one.md"
+  after=$(bash "$SCAN" "$TEST_TMP/filled-one.md" "$TPL" | sed -nE 's/^VERDICT: ([0-9]+) unfilled.*/\1/p')
+  if [ -n "$before" ] && [ -n "$after" ] && [ "$after" -eq $((before - 1)) ]; then
+    OUTPUT="counted down"; STATUS=0
+  else
+    OUTPUT="before=$before after=$after"; STATUS=1
+  fi
+  expect_exit 0
+
+t "a fully-filled file exits 0"
+  # Every template line replaced, so nothing is byte-identical any more.
+  sed -E 's/\[[^]]*\]/real value/g' "$TPL" > "$TEST_TMP/done.md"
+  run_scan "$TEST_TMP/done.md" "$TPL"
+  expect_exit 0
+  expect_out "no unfilled template lines"
+
+# --- false-positive resistance ----------------------------------------------
+
+t "a project's own bracketed prose is not a placeholder"
+  mk "own.md" $'# Product Brief\n\n## Product Overview\n\n- **Name**: Acme [internal codename Bluebird]\n'
+  run_scan "$TARGET" "$TPL"
+  expect_exit 0
+
+t "a markdown link is not a placeholder"
+  mk "link.md" $'## Product Overview\n\n- See the [rollout plan](https://example.invalid/plan).\n'
+  run_scan "$TARGET" "$TPL"
+  expect_exit 0
+
+t "a list item starting with '-' does not abort the scan"
+  # Regression: the template-membership test shelled out to grep, which parsed
+  # a leading "-" in the line as a flag and killed the run mid-file.
+  mk "dash.md" $'## Key Functionality\n\n- [Core capability 1]\n'
+  run_scan "$TARGET" "$TPL"
+  expect_exit 1
+  expect_no_out "invalid option"
+  expect_no_out "Usage: grep"
+
+t "a line matching the template but carrying no placeholder is not counted"
+  mk "heading-only.md" $'## Product Overview\n\n## Key Functionality\n'
+  run_scan "$TARGET" "$TPL"
+  expect_exit 0
+
+# --- the Assessed distinction -----------------------------------------------
+
+t "'**Assessed**: no' is reported as recorded, not as unfilled"
+  mk "assessed.md" $'## Non-Functional Requirements\n\n### Performance\n\n**Assessed**: no\n'
+  run_scan "$TARGET" "$TPL"
+  expect_exit 0
+  expect_out "recorded, not missing"
+
+t "the shipped template's NFR groups are all recorded, none unfilled"
+  # B's whole point: the NFR block contributes 0 unfilled lines because its
+  # exemplars are commented, and 8 recorded 'Assessed: no' groups instead.
+  cp "$TPL" "$TEST_TMP/nfr.md"
+  run_scan "$TEST_TMP/nfr.md" "$TPL"
+  expect_out "8 group(s) explicitly marked"
+  expect_no_out "Uptime Target"
+
+t "commented-out exemplars are not counted as unfilled content"
+  mk "commented.md" $'## Non-Functional Requirements\n\n### Performance\n\n**Assessed**: no\n\n<!--\n- **Response Time**: [Target latency, e.g., p95 < 200ms, p99 < 500ms]\n-->\n'
+  run_scan "$TARGET" "$TPL"
+  expect_exit 0
+  expect_no_out "Response Time"
+
+t "uncommenting an exemplar without filling it DOES count"
+  # The other direction: once a field is live in the document, an unreplaced
+  # exemplar is a real gap again.
+  mk "uncommented.md" $'## Non-Functional Requirements\n\n### Performance\n\n**Assessed**: yes\n\n- **Response Time**: [Target latency, e.g., p95 < 200ms, p99 < 500ms]\n'
+  run_scan "$TARGET" "$TPL"
+  expect_exit 1
+  expect_out "Response Time"

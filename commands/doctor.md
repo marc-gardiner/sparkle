@@ -171,6 +171,35 @@ Applies only in dedicated-lane mode (same gate as C10) → else ℹ INFO skip.
 
 ---
 
+### C12: memory files still carrying their template
+
+**The only script-backed check here** — run it and report its output; do not re-derive the
+answer by reading the files:
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/placeholder-scan.sh .sparkle/<file>.md
+```
+
+for each of `product.md`, `standards.md`, `architecture.md`, `technology.md` (skip any absent —
+that is C8's MISSING, not this). Exit 0 = filled in, 1 = unfilled lines found, 2 = usage.
+
+Why it exists: agents read these files as *ambient context*, so an unfilled
+`**Uptime Target**: [SLA, e.g., 99.9%]` is indistinguishable from a decision — a reader cannot
+tell "nobody assessed this" from "this has no requirement". `agents/c4-context-agent.md:73`
+already works around it by hand for one file; this is that workaround as a check, for all of
+them.
+
+- Any unfilled lines → **ℹ INFO**, advisory. A project legitimately leaves sections unfilled
+  for a long time, and this reports distance from a *starting point*, not a defect — so it
+  never blocks and there is nothing to override. Report the count per file and name the
+  sections, not every line.
+- `**Assessed**: no` groups are **not** unfilled; the script counts them separately and so
+  should the report. They are a recorded decision, which is the entire reason that marker
+  exists.
+- All four filled (or absent) → GREEN.
+
+---
+
 ## Output Format
 
 ```
@@ -187,6 +216,7 @@ SPARKLE DOCTOR
   C9 sparkle PR labels defined ........ YELLOW  3 of 5 sparkle:* labels missing — run /sparkle:doctor --normalize
   C10 dedicated-lane integrity ....... ℹ INFO  (not in dedicated-lane mode)
   C11 sync automation present ........ ℹ INFO  (not in dedicated-lane mode)
+  C12 memory still templated ......... ℹ INFO  product.md 54 unfilled (Personas, User Flows, Integration Points)
 
 DOCTOR: 3 green, 2 yellow, 1 red
 ```

@@ -27,7 +27,10 @@
 #
 # Allow-lists are read from context/canonical-taxonomy.md at run time — never
 # duplicated here — so this script cannot drift from the single source of
-# truth every other taxonomy consumer already reads.
+# truth every other taxonomy consumer already reads. The reader itself lives in
+# lib/taxonomy-sets.sh, shared with scripts/taxonomy-lint.sh: two copies of the
+# parser is how the paste scan and the lint gate would come to disagree about
+# what "canonical" means.
 #
 # Exit 0 = CLEAN, 1 = NON-CANONICAL TOKENS FOUND (prints each, one per line),
 # 2 = usage/error.
@@ -46,50 +49,13 @@ case "$FILE" in
 esac
 [ -f "$FILE" ] || die "file not found: $FILE"
 [ $# -le 1 ] || die "too many arguments (got $#, expected 1)"
-[ -f "$TAXONOMY" ] || die "canonical-taxonomy.md not found: $TAXONOMY"
 
-# extract_after <section-anchor> <block-marker> — lines inside the fenced
-# block that follows <block-marker>, itself inside the "## `taxonomy://X`"
-# section named by <section-anchor>. Anchor match is restricted to lines
-# starting with "## " so the file's own frontmatter comment (which lists
-# every taxonomy:// anchor as a plain "# " line, ahead of the real sections)
-# can never be mistaken for the section heading.
-extract_after() {
-  local anchor="$1" marker="$2"
-  awk -v a="$anchor" -v m="$marker" '
-    !seen_anchor && $0 ~ /^## / && index($0, a) { seen_anchor=1; next }
-    !seen_anchor { next }
-    found && /^```/ { exit }
-    found { print }
-    seen_anchor && index($0, m) { found=1; next }
-  ' "$TAXONOMY"
-}
+# shellcheck source=lib/taxonomy-sets.sh
+. "$SCRIPT_DIR/lib/taxonomy-sets.sh"
+taxonomy_load "$TAXONOMY" "critique-paste-guard" \
+  AC_PREFIXES FEATURE_TYPES SPEC_HEADERS TEST_HEADERS || exit 2
 
-# trim — leading whitespace, a trailing " (...)" annotation, and trailing
-# whitespace. Turns "  Invocation Method            (End-User features only)"
-# into "Invocation Method".
-trim() {
-  sed -E 's/^[[:space:]]+//; s/[[:space:]]*\([^)]*\)[[:space:]]*$//; s/[[:space:]]+$//'
-}
-
-mapfile -t AC_PREFIXES < <(extract_after "taxonomy://AC_PREFIX" "ALLOWED PREFIXES:" \
-  | grep -oE '^  AC-[A-Z]+' | sed 's/^  //')
-mapfile -t FEATURE_TYPES < <(extract_after "taxonomy://FEATURE_TYPE" "ALLOWED VALUES (exact strings, case-sensitive):" \
-  | grep -v '^[[:space:]]*$' | trim)
-mapfile -t SPEC_HEADERS < <(extract_after "taxonomy://SPEC_SECTION_HEADERS" "ALLOWED SUB-HEADERS (exact strings):" \
-  | grep -v '^[[:space:]]*$' | trim)
-mapfile -t TEST_HEADERS < <(extract_after "taxonomy://TEST_STRATEGY_HEADERS" "ALLOWED SUB-HEADERS (exact strings):" \
-  | grep -v '^[[:space:]]*$' | trim)
-
-[ "${#AC_PREFIXES[@]}" -eq 0 ] && die "parsed zero AC prefixes from $TAXONOMY — taxonomy file format may have changed"
-
-in_list() {  # in_list <needle> <haystack-array-name>
-  local needle="$1" name="$2[@]" item
-  for item in "${!name}"; do
-    [ "$item" = "$needle" ] && return 0
-  done
-  return 1
-}
+in_list() { taxonomy_in_list "$@"; }
 
 violations=()
 
@@ -98,12 +64,12 @@ while IFS= read -r tok; do
   [ -z "$tok" ] && continue
   prefix="${tok%-*}"   # AC-DATA-3 -> AC-DATA
   in_list "$prefix" AC_PREFIXES || violations+=("AC prefix: \"$tok\" ($prefix is not in taxonomy://AC_PREFIX)")
-done < <(grep -oE 'AC-[A-Z]+-[0-9]+' "$FILE" | sort -u)
+done < <(grep -oE 'AC-[A-Z0-9]+-[0-9]+' "$FILE" | sort -u)
 
 # --- Feature Type value check -------------------------------------------------
 ft_line=$(grep -m1 -oE 'Feature Type\*{0,2}:.*' "$FILE" || true)
 if [ -n "$ft_line" ]; then
-  ft_val=$(printf '%s' "$ft_line" | sed -E 's/^Feature Type\*{0,2}:[[:space:]]*//; s/\*+$//' | trim)
+  ft_val=$(printf '%s' "$ft_line" | sed -E 's/^Feature Type\*{0,2}:[[:space:]]*//; s/\*+$//' | taxonomy_trim_ws)
   in_list "$ft_val" FEATURE_TYPES || violations+=("Feature Type: \"$ft_val\" is not in taxonomy://FEATURE_TYPE")
 fi
 

@@ -6,6 +6,8 @@ status: INITIALIZED
 
 # [slug]: [Task Title]
 
+<!-- Level is a closed set — taxonomy://COMPLEXITY_LEVEL. Scoring:
+     context/complexity-evaluation.md. Routing: context/complexity-decision.md. -->
 **Complexity**: Level [1-4]
 <!-- Status is COARSE and binary: INITIALIZED until /sparkle:archive flips it to
      COMPLETE. It is NOT the item's position — that is a node id in the
@@ -21,32 +23,62 @@ status: INITIALIZED
 
 [Full task description and context]
 
-## User Journey Definition
+## Specification
+
+<!-- Section and sub-header names are a closed set, and so are AC prefixes and
+     Priority values: ${CLAUDE_PLUGIN_ROOT}/context/canonical-taxonomy.md. The
+     gate is scripts/taxonomy-lint.sh, which reads that file — it is not a
+     style preference, it blocks /sparkle:build. Keep the two blocks below that
+     do NOT apply to this task's Feature Type deleted, not emptied: an
+     End-User feature has Invocation Method + Success Criteria, an
+     NFR/Infrastructure one has Verification Method instead. -->
 
 **Feature Type**: [End-User Feature | NFR/Infrastructure]
 **Creative Phase Required**: [Yes - Type | No]
 
-### Invocation Method (End-User Features)
+### Invocation Method
 - **Location**: [exact page/screen/component]
 - **Element**: [exact button/link/command]
 - **Visibility**: [always visible | conditional]
 - **Navigation**: [steps from entry to feature]
 
-### Success Criteria (End-User Features)
+### Success Criteria
 - **User sees**: [exact message/screen/feedback]
 - **User can verify at**: [exact location]
 - **Data persisted**: [what and where]
 - **Observable within**: [timeframe]
 
-### NFR Verification (Infrastructure Features)
+### Verification Method
+<!-- NFR/Infrastructure only. All four fields are required — taxonomy-lint.sh
+     T-005 fails the task file if any is missing. -->
 - **Test method**: [exact command/tool]
 - **Success metrics**: [specific thresholds]
 - **Observable at**: [dashboard/log location]
+- **Verification frequency**: [one-time | continuous | on-deploy]
 
 ### Acceptance Criteria
-- AC-ENTRY-1: [user can find the feature]
-- AC-HAPPY-1: [user completes primary journey]
-- AC-ERROR-1: [error handling]
+
+<!-- One `#### AC-<TYPE>-<n>:` block each, with a Priority and a Given/When/Then
+     body. The block form is load-bearing: T-003 and T-004 have nothing to check
+     in a one-line list item. AC-ENTRY and AC-HAPPY are End-User only (T-008). -->
+
+#### AC-ENTRY-1: [user can find the feature]
+**Priority**: MUST
+**Given** [starting state]
+**When** [user navigates to the feature]
+**Then** [they see the entry point at the specified location]
+
+#### AC-HAPPY-1: [user completes primary journey]
+**Priority**: MUST
+**Given** [user at entry point]
+**When** [they complete the primary journey]
+**Then** [they see the success indicator and data is persisted]
+
+#### AC-ERROR-1: [error handling]
+**Priority**: MUST
+**Given** [user in journey]
+**When** [error condition]
+**Then** [user sees the error and can recover]
 
 ## Test Strategy
 
@@ -82,6 +114,10 @@ status: INITIALIZED
 - [ ] Phase 2: [phase name]
 
 ## Creative Phases
+
+<!-- Type is a closed set — taxonomy://CREATIVE_PHASE_TYPE. It selects which agent
+     /sparkle:creative dispatches, so a token outside the set is a routing failure,
+     not a naming preference. -->
 
 - [ ] [Architecture | User Journey | UI/UX | Algorithm] design → pending
 

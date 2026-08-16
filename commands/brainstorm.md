@@ -185,13 +185,14 @@ equivalent of a `/sparkle:creative` output).
 
 ### G. Run the quality gates (must pass before commit)
 1. **Taxonomy lint gate** — reuse `/sparkle:plan` §3.2a verbatim (`commands/plan.md`,
-   "Taxonomy Lint Gate"): load `${CLAUDE_PLUGIN_ROOT}/context/taxonomy-linter.md`,
-   run it against the just-authored `.sparkle/tasks/<slug>.md`, and on FAIL
+   "Taxonomy Lint Gate"): run
+   `bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh .sparkle/tasks/<slug>.md`
+   against the just-authored task file and obey its exit code. On exit 1
    **re-prompt the Spec Writer Agent** (same context + the violation list) up to 2
    retries. If still failing after retry 2, STOP per §3.2a's `TAXONOMY
-   ENFORCEMENT FAILURE` block — do not commit. The Spec Writer owns AC prefixes
-   and section headers, so taxonomy fixes are made by re-dispatching it, never by
-   editing the spec inline here.
+   ENFORCEMENT FAILURE` block — do not commit. Exit 2 stops immediately, with the
+   script's stderr. The Spec Writer owns AC prefixes and section headers, so taxonomy
+   fixes are made by re-dispatching it, never by editing the spec inline here.
 2. **Concrete-spec validation gate** — load
    `${CLAUDE_PLUGIN_ROOT}/context/acceptance-criteria-requirements.md` and apply the
    same BLOCKING checklist as `/sparkle:plan` Step 6, **keyed off the task's Feature

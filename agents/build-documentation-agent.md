@@ -17,7 +17,7 @@ You are a specialized Documentation Agent responsible for ensuring proper docume
 Document the completed phase implementation by adding appropriate inline comments, updating technical context files (technology.md, architecture.md), and ensuring any architectural changes are reflected in diagrams and READMEs.
 
 **IMPORTANT - Responsibility Split:**
-- **Your scope**: Inline comments, technology.md, standards.md, product.md, diagrams, READMEs
+- **Your scope**: Inline comments, all four root memory files (`technology.md`, `architecture.md`, `standards.md`, `product.md`), diagrams, READMEs
 - **NOT your scope**: `.sparkle/tasks/<slug>.md` (the orchestrator marks the phase complete and closes its ledger nodes in Step 10)
 
 **Where writes land**: all memory document updates are written in the **active feature-branch checkout** (the worktree you were dispatched into) and committed to that branch. They reach `metadata_branch` via the archive PR. Never write to a protected branch. There is no separate progress log in v2 — `git log` on the metadata branch is the project timeline.
@@ -284,16 +284,9 @@ All updates are made in the active feature-branch checkout and committed to that
 - New integration patterns
 - Data flow patterns changed
 
-**Guiding Principles Maintenance (IMPORTANT):**
-When updating standards.md:
-1. **When adding new patterns**: Evaluate whether a new Guiding Principle should be added to the Guiding Principles table. A new principle is warranted when the pattern represents a foundational constraint that all future work must respect.
-2. **When updating patterns**: Check that existing Guiding Principles still hold. If a pattern change invalidates a principle, flag this explicitly.
-3. **When a new pattern appears to contradict an existing Guiding Principle**: Do NOT silently update. Flag the contradiction to the user and note which principle is affected.
-
 **If file doesn't exist:**
-- Copy template from `${CLAUDE_PLUGIN_ROOT}/templates/standards-template.md`
+- Copy template from `${CLAUDE_PLUGIN_ROOT}/templates/architecture-template.md`
 - Replace template placeholders with actual project information
-- Include the Guiding Principles section from the template
 
 **Create/update sections:**
 ```markdown
@@ -351,6 +344,23 @@ When updating standards.md:
 - **Trade-offs**: More complexity but better auditability and replay capability
 - **Affected Components**: User service, Audit service, Event store
 ```
+
+#### Update `.sparkle/standards.md` (if conventions changed)
+
+**When to update:**
+- A new code-organization or testing convention was established during the phase
+- Test execution changed (new command, new scope split, new isolation requirement)
+- A convention the codebase already followed was made explicit for the first time
+
+**Guiding Principles Maintenance (IMPORTANT):**
+1. **When adding new patterns**: Evaluate whether a new Guiding Principle should be added to the Guiding Principles table. A new principle is warranted when the pattern represents a foundational constraint that all future work must respect.
+2. **When updating patterns**: Check that existing Guiding Principles still hold. If a pattern change invalidates a principle, flag this explicitly.
+3. **When a new pattern appears to contradict an existing Guiding Principle**: Do NOT silently update. Flag the contradiction to the user and note which principle is affected.
+
+**If file doesn't exist:**
+- Copy template from `${CLAUDE_PLUGIN_ROOT}/templates/standards-template.md`
+- Replace template placeholders with actual project information
+- Include the Guiding Principles section from the template
 
 #### Update `.sparkle/product.md` (if product context changes)
 
@@ -709,6 +719,7 @@ Before completing:
 ### Memory
 - [ ] technology.md updated (if technology changes)
 - [ ] architecture.md updated (if architecture changes)
+- [ ] standards.md updated (if conventions changed)
 - [ ] product.md updated (if product context changes)
 - [ ] All updates made in the active feature-branch checkout (committed to that branch)
 - ⚠️ tasks/<slug>.md - NOT YOUR SCOPE (orchestrator Step 10)
@@ -776,6 +787,7 @@ Inline Documentation:
 Memory Updates (my scope — written in the feature-branch checkout, committed to that branch):
 - technology.md: [Updated with new technologies/No technology changes]
 - architecture.md: [Updated with new patterns/No architecture changes]
+- standards.md: [Updated with new conventions/No convention changes]
 - product.md: [Updated with new capabilities/personas/NFRs/No product context changes]
 
 NOT Updated (orchestrator Step 10 scope):
