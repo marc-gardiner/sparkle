@@ -162,7 +162,9 @@ target. The guard and template were rewritten to match, tests included.
       `gh pr view` — no token, no API call, and it works on fork PRs. It reaches
       the runner through `env:` and is quoted on use: a PR body is
       attacker-controlled text, and `${{ }}` inside `run:` would splice it into
-      the shell.
+      the shell. `fetch-depth: 0` supplies the `origin/<base>` B3 needs; `ref:`
+      stays at its merge-commit default, which is fork-safe and is the state
+      GitHub would actually land.
 - [x] **Make `/sparkle:archive` run it before `gh pr create`.** *(Shipped
       2026-08-16.)* Step 5A.3b in `context/archive/merge-and-pr.md`, no
       `--skip-body-check`. **The body shape had to move first** — 5A.3 was still

@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [4.18.0] - 2026-08-16
 
-`scripts/pr-body-guard.sh` has shipped with tests since 4.x, and nothing ran it. A gate
+`scripts/pr-body-guard.sh` has shipped with tests since 3.1.0, and nothing ran it. A gate
 whose invocation is a documented suggestion is the same "documented but unenforced" state
 it was built to replace. This wires it into both places it was always meant to run.
 (ROADMAP.md Phase 1b, the two unblocked items.)
@@ -27,8 +27,13 @@ it was built to replace. This wires it into both places it was always meant to r
     of bug as the PR-title shell injection fixed in Phase 2.
   - **A separate job, not a step in `tests`.** A body failure and a test failure are
     different problems; making a reviewer open the log to find out which one turned the
-    check red is the ambiguity the check exists to remove. `fetch-depth: 0` and an explicit
-    head-sha checkout because B3 diffs against the base branch.
+    check red is the ambiguity the check exists to remove.
+  - **`fetch-depth: 0`, and `ref:` deliberately left at its default.** B3 diffs against the
+    base branch, and at depth 0 checkout fetches `+refs/heads/*:refs/remotes/origin/*`,
+    which is what creates the `origin/<base>` the guard is handed. An earlier draft pinned
+    `ref:` to the PR head SHA; that was dropped on review, because a fork PR's head commit
+    is on no branch of this repository and the default merge-commit checkout is both
+    fork-safe and a truer subject — it is the state GitHub would actually land.
 - **Six cases pinning the shipped archive template against the guard**
   (`tests/scripts/pr-body-guard.test.sh`). The template is now a dependency of a
   no-override gate, so a shape regression halts every archive run rather than degrading
