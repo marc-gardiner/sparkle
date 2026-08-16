@@ -46,9 +46,9 @@ Save the pasted content to a temp file and run:
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/critique-paste-guard.sh <temp-file>
 ```
 
-This is a **Tier 0 check, not a judgment call** — exit 0 means every `AC-*` prefix, `Feature Type:` value, and `## `/`### ` heading in the paste is canonical; exit 1 prints the exact list of non-canonical tokens found (never a suggested fix — that stays a model job, see Step 2); exit 2 is a usage error. There is no override flag. The script reads its allow-lists from `context/canonical-taxonomy.md` at run time, so it cannot drift from the taxonomy linter's own source of truth.
+This is a **Tier 0 check, not a judgment call** — exit 0 means every `AC-*` prefix, `Feature Type:` value, and `## `/`### ` heading in the paste is canonical; exit 1 prints the exact list of non-canonical tokens found (never a suggested fix — that stays a model job, see Step 2); exit 2 is a usage error. There is no override flag. The script reads its allow-lists from `context/canonical-taxonomy.md` at run time **through `scripts/lib/taxonomy-sets.sh`, the same reader `scripts/taxonomy-lint.sh` uses**, so the paste scan and the lint gate cannot drift into disagreeing about the same token — which they did until 2026-08-16, when a `Feature Type` carrying a trailing parenthetical passed this scan while failing the gate's T-002.
 
-Do not re-implement this scan by reading `context/taxonomy-linter.md` and applying the rules yourself — that is exactly the model-judgment step this script replaces (ROADMAP.md Phase 2).
+Do not re-implement this scan by reading `context/taxonomy-linter.md` and applying the rules yourself — that is exactly the model-judgment step this script replaces (ROADMAP.md Phase 2). For a whole task file, rather than a paste, the fuller gate is `scripts/taxonomy-lint.sh` (ROADMAP.md Phase 8).
 
 **Step 2 — Handle findings**
 

@@ -1,199 +1,79 @@
 # Taxonomy Linter
 
-This file defines the deterministic ruleset executed by the `/sparkle:plan` lint gate (Step 3.3) and the `/sparkle:verify --taxonomy` mode. Any agent invoking the linter reads this file and applies the rules below in order against the target task file.
+The taxonomy lint gate is **`scripts/taxonomy-lint.sh`**, a Tier 0 check. It is not a
+reading protocol, and no agent applies these rules by hand.
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh .sparkle/tasks/<slug>.md
+```
+
+| Exit | Meaning | Blocks? |
+|---|---|---|
+| `0` | PASS, or PASS WITH WARNINGS | No |
+| `1` | FAIL — one or more ERROR-severity violations | **Yes** |
+| `2` | Usage error, or `canonical-taxonomy.md` missing/unparseable | **Yes** |
+
+There is **no override flag**. Exit 2 blocks as surely as exit 1: a linter that cannot
+read its own allow-lists has not found the file clean, it has failed to look.
+
+> **Until 2026-08-16 this file was the linter** — 274 lines of rules an agent read into
+> context and applied by eye, and `/sparkle:build` was gated on the result. Every rule
+> below is closed-set membership, field presence, or a regex capture; two competent
+> reviewers would always agree on every one. That is the definition of a check nobody
+> had written yet (`ROADMAP.md`, the determinism ladder), and Phase 8 wrote it.
 
 ---
 
-## How to Run the Linter
+## What the script checks
 
-The linter is a structured reading protocol, not a Bash script. An agent executes it by:
+Allow-lists are read from `context/canonical-taxonomy.md` **at run time** — the closed
+sets stay editable per project, including the `PROJECT EXTENSIONS` block, and the script
+holds no second copy of them.
 
-1. Reading the target task file (`.sparkle/tasks/<slug>.md`) with the **Read** tool.
-2. Applying each rule below against the content.
-3. Accumulating violations in the output schema defined in **§ Violation Output Schema**.
-4. Returning the full violation list; an empty list means CLEAN.
+| Rule | Checks | Severity |
+|---|---|---|
+| **T-001** | Every AC declaration's prefix is in `taxonomy://AC_PREFIX` (plus project extensions) | ERROR |
+| **T-002** | `Feature Type` is exactly one of `taxonomy://FEATURE_TYPE` — no trailing parentheticals | ERROR |
+| **T-003** | Every `#### AC-*` block has a `**Priority**` from `taxonomy://AC_PRIORITY` | ERROR |
+| **T-004** | Every `#### AC-*` block has all of Given / When / Then | WARNING |
+| **T-005** | An NFR task has `### Verification Method` with all of `taxonomy://VERIFICATION_METHOD_FIELDS` | ERROR |
+| **T-006** | `###` sub-headers under `## Specification` are in `taxonomy://SPEC_SECTION_HEADERS` | WARNING |
+| **T-007** | `###` sub-headers under `## Test Strategy` are in `taxonomy://TEST_STRATEGY_HEADERS` | WARNING |
+| **T-008** | An NFR task declares no `AC-ENTRY` / `AC-HAPPY` (End-User only) | ERROR |
 
-The linter MUST load `context/canonical-taxonomy.md` before running (to get the closed sets) unless the sets are already in its context from the plan step.
+**ERROR blocks `/sparkle:build` and the `/sparkle:plan` lint gate. WARNING is surfaced
+and does not block** — that split is the shipped behaviour and the script preserves it.
 
----
+### Five scope decisions, stated because the prose was ambiguous and code cannot be
 
-## Rule Set
-
-### Rule T-001 — AC prefix must be in canonical allow-list
-
-**Applies to:** Every line matching the pattern `^#### AC-([A-Z0-9]+)-\d+:`
-
-**Check:** The captured prefix (group 1) must be one of:
-`ENTRY`, `HAPPY`, `ERROR`, `ASYNC`, `VERIFY`, `INTEGRATION`, `NAV`, `PERF`
-
-(NAV and PERF are permitted only if declared in the project's `canonical-taxonomy.md` extension block.)
-
-**On violation:**
-```
-(line, ERROR, T-001,
-  found:    "AC-[FOUND_PREFIX]-N",
-  expected: "One of: AC-ENTRY, AC-HAPPY, AC-ERROR, AC-ASYNC, AC-VERIFY, AC-INTEGRATION, AC-NAV*, AC-PERF*",
-  hint:     "[Mapping suggestion from taxonomy://AC_PREFIX forbidden-patterns table]"
-)
-```
-
----
-
-### Rule T-002 — Feature Type must be a canonical value
-
-**Applies to:** Every line matching `^\*\*Feature Type\*\*:` or `^Feature Type:`
-
-**Check:** The value after the colon, trimmed, must be exactly:
-- `End-User Feature`, or
-- `NFR/Infrastructure`
-
-Trailing parentheticals (e.g. `NFR/Infrastructure (analytical deliverable)`) are a violation.
-
-**On violation:**
-```
-(line, ERROR, T-002,
-  found:    "[FOUND VALUE]",
-  expected: '"End-User Feature" or "NFR/Infrastructure"',
-  hint:     "Move any sub-classification to a *Note:* line below the field."
-)
-```
+1. **An AC declaration is line-anchored**: `#### AC-X-1:` (what `agents/spec-writer-agent.md`
+   emits) or `- AC-X-1:` (hand-written shorthand). A mid-sentence mention of `AC-VERIFY-3`
+   is a reference, not a declaration, and is not flagged. Flagging prose is how a gate
+   earns a reputation for false positives and gets routed around.
+2. **T-003 and T-004 apply to the `####` block form only.** A one-line list item has no
+   body, so there is nothing to check — and pretending otherwise would fire on every
+   file that used the shorthand legitimately.
+3. **`##`-level headings are not checked.** A task file legitimately carries
+   `## Task Description`, `## Implementation Roadmap` and `## Workflow Provenance`, none
+   of which are in any allow-list. The old rule text said "every `## ` and `### ` heading
+   inside the `## Specification` section (up to the next `## ` heading)", which scopes the
+   `##` check to the section terminator and nothing else — incoherent as written.
+4. **A malformed `Feature Type` still classifies the task.**
+   `NFR/Infrastructure (analytical deliverable)` is a T-002 violation *and* an NFR task,
+   so T-005 and T-008 report in the same run rather than one rerun later.
+5. **`AC-NAV` / `AC-PERF` are accepted wherever the closed set lists them.** This file
+   used to say they were legal "only if declared in the project's extension block", while
+   `canonical-taxonomy.md` lists them among the allowed prefixes outright. The closed set
+   wins, because it is the source of truth both the lint gate and
+   `scripts/critique-paste-guard.sh` read — and the two must not disagree about what
+   "canonical" means. Removing them from the allow-list is how a project opts out.
 
 ---
 
-### Rule T-003 — Every AC block must contain a Priority field
+## Output schema
 
-**Applies to:** Every `#### AC-*` block (bounded by the next `####` or `###` heading or end-of-file).
-
-**Check:** The block must contain a line matching `^\*\*Priority\*\*:` with a value of `MUST`, `SHOULD`, or `COULD`.
-
-**On violation (missing):**
-```
-(line_of_AC_header, ERROR, T-003,
-  found:    "(no **Priority** field)",
-  expected: "**Priority**: MUST | SHOULD | COULD",
-  hint:     "Add **Priority**: MUST immediately after the AC header."
-)
-```
-
-**On violation (invalid value):**
-```
-(line_of_priority, ERROR, T-003,
-  found:    "**Priority**: [FOUND VALUE]",
-  expected: "MUST | SHOULD | COULD",
-  hint:     "Correct the priority value."
-)
-```
-
----
-
-### Rule T-004 — Every AC block must contain Given / When / Then
-
-**Applies to:** Every `#### AC-*` block.
-
-**Check:** The block must contain all three of:
-- A line starting with `**Given**` or `Given`
-- A line starting with `**When**` or `When`
-- A line starting with `**Then**` or `Then`
-
-**On violation:**
-```
-(line_of_AC_header, WARNING, T-004,
-  found:    "(missing: [Given | When | Then])",
-  expected: "All three: Given / When / Then",
-  hint:     "Expand the AC body with concrete Given/When/Then clauses."
-)
-```
-
----
-
-### Rule T-005 — NFR tasks must include a Verification Method section
-
-**Applies to:** Task files where `**Feature Type**: NFR/Infrastructure` is present.
-
-**Check:** The file must contain a `### Verification Method` sub-section (under `## Specification`) with all four required fields:
-- `**Test method**:`
-- `**Success metrics**:`
-- `**Observable at**:`
-- `**Verification frequency**:`
-
-**On violation (section missing):**
-```
-(line_of_feature_type, ERROR, T-005,
-  found:    "(no ### Verification Method section)",
-  expected: "### Verification Method with all four fields",
-  hint:     "Add ### Verification Method after ## Specification."
-)
-```
-
-**On violation (field missing):**
-```
-(line_of_verification_method, ERROR, T-005,
-  found:    "(missing field: [field name])",
-  expected: "All four: Test method, Success metrics, Observable at, Verification frequency",
-  hint:     "Add the missing field to ### Verification Method."
-)
-```
-
----
-
-### Rule T-006 — Section headers must be from the canonical spec-section allow-list
-
-**Applies to:** Every `## ` and `### ` heading inside the `## Specification` section (up to the next `## ` heading).
-
-**Check — `##` level:** May only be `Specification` itself or `Test Strategy`.
-
-**Check — `### ` level inside `## Specification`:** Must be one of:
-`Invocation Method`, `Verification Method`, `Success Criteria`, `Acceptance Criteria`, `Scope Boundaries`, `Creative Exploration Needed`, `Implementation Guide Required`
-
-**On violation:**
-```
-(line, WARNING, T-006,
-  found:    "### [FOUND HEADER]",
-  expected: "One of the canonical spec sub-headers (see taxonomy://SPEC_SECTION_HEADERS)",
-  hint:     "[Mapping suggestion, e.g. 'Deliverable Definition → Verification Method']"
-)
-```
-
----
-
-### Rule T-007 — Test Strategy sub-headers must be canonical
-
-**Applies to:** Every `### ` heading inside the `## Test Strategy` section.
-
-**Check:** Must be one of:
-`Approach`, `File Organization`, `What NOT to Test`, `Per-Phase Test Guidance`
-
-**On violation:**
-```
-(line, WARNING, T-007,
-  found:    "### [FOUND HEADER]",
-  expected: "One of: Approach, File Organization, What NOT to Test, Per-Phase Test Guidance",
-  hint:     "[Mapping suggestion, e.g. 'Verification Steps → Per-Phase Test Guidance']"
-)
-```
-
----
-
-### Rule T-008 — NFR tasks must not use End-User-only ACs
-
-**Applies to:** Task files where `**Feature Type**: NFR/Infrastructure` is present.
-
-**Check:** The file must NOT contain `AC-ENTRY-` or `AC-HAPPY-` prefixes (those are End-User only).
-
-**On violation:**
-```
-(line, ERROR, T-008,
-  found:    "AC-[ENTRY|HAPPY]-N (NFR task)",
-  expected: "AC-VERIFY or AC-INTEGRATION for structural checks; AC-ERROR or AC-ASYNC as appropriate",
-  hint:     "Replace AC-ENTRY / AC-HAPPY with AC-VERIFY-N for NFR deliverables."
-)
-```
-
----
-
-## Violation Output Schema
-
-Each violation is a structured record. When multiple violations exist, output as a numbered list. When zero violations exist, output `TAXONOMY LINT CLEAN`.
+Unchanged from the prose linter, so downstream consumers are unaffected. Violations are
+ordered **by line**, so a human fixes down the file once.
 
 ```
 TAXONOMY LINT [CLEAN | VIOLATIONS FOUND: N]
@@ -208,68 +88,38 @@ Violations:
      Expected: [what was expected]
      Hint:     [suggested fix]
 
-  2. ...
-
 Summary:
   Errors (hard):   [N]
   Warnings (soft): [N]
 
-[If errors > 0:]
-RESULT: FAIL — task file has taxonomy errors that must be fixed before proceeding.
-        Fix all ERRORs and re-run the linter.
-
-[If errors == 0 and warnings > 0:]
-RESULT: PASS WITH WARNINGS — no hard errors; review warnings before /sparkle:build.
-
-[If errors == 0 and warnings == 0:]
-RESULT: PASS — task file is taxonomy-clean.
+RESULT: [FAIL | PASS WITH WARNINGS | PASS]
 ```
 
+### The `Hint:` field is the one place a model may still add value
+
+The script emits a hint for every violation, looked up from the forbidden-pattern tables
+in `canonical-taxonomy.md` where a mapping exists (`AC-DATA` → `AC-VERIFY-N: ...`), and a
+generic one where none does. That is a deterministic default, not a judgment.
+
+An agent handling a FAIL **may** phrase a better suggestion on top of a hint — that is
+legitimate Tier 2, *model proposes, script verifies*. What it may not do is treat the
+hint, or its own reading of the task file, as grounds to proceed: the verdict is the exit
+code and nothing else changes it.
+
 ---
 
-## Severity Levels
+## Invocation points
 
-| Severity | Meaning | Blocks? |
+| Where | File | On FAIL |
 |---|---|---|
-| `ERROR` | Hard violation — non-canonical token or missing mandatory field | YES — blocks `/sparkle:build` and the `/sparkle:plan` lint gate |
-| `WARNING` | Soft violation — structural recommendation (e.g. missing GWT, non-canonical header) | NO — surfaced but does not block build |
+| `/sparkle:plan` § 3.2a lint gate | `commands/plan.md` | Re-prompt the Spec Writer with the violation list, 2 retries |
+| `/sparkle:brainstorm` § G.1 quality gate | `commands/brainstorm.md` | Same re-prompt loop; do not commit |
+| `/sparkle:verify --taxonomy` | `commands/verify.md` | Report and hard-block |
+| Phase gate before `/sparkle:build` | `context/phase-gates.md` | Refuse to enter the build |
 
----
+The critique-paste guard (`context/critique-paste-guard.md`) runs a narrower scan over
+*pasted* content via `scripts/critique-paste-guard.sh`. Both read their allow-lists
+through `scripts/lib/taxonomy-sets.sh`, so the paste scan and this gate cannot drift into
+disagreeing about the same token.
 
-## Linter Invocation Points
-
-1. **`/sparkle:plan` Step 3.3** (auto-runs after Spec Writer Agent) — see `commands/plan.md`
-2. **`/sparkle:verify --taxonomy [<slug>]`** — explicit taxonomy-only mode
-3. **Phase gate before `/sparkle:build`** — runs from `context/phase-gates.md` taxonomy gate entry
-4. **Critique-paste guard** — runs against user-pasted content before it is applied
-
----
-
-## Quick-Reference Mapping Table
-
-For use when formulating the `Hint:` field in violations:
-
-| Non-canonical prefix | Recommended mapping |
-|---|---|
-| `AC-DATA-N` | `AC-VERIFY-N` |
-| `AC-MODEL-N` | `AC-VERIFY-N` |
-| `AC-MATH-N` | `AC-VERIFY-N` |
-| `AC-CITE-N` | `AC-VERIFY-N` |
-| `AC-SUMMARY-N` | `AC-VERIFY-N` |
-| `AC-DROPIN-N` | `AC-VERIFY-N` |
-| `AC-DELTA-N` | `AC-VERIFY-N` |
-| `AC-SCOPE-N` | `AC-VERIFY-N` |
-| `AC-CAVEAT-N` | `AC-VERIFY-N` |
-| `AC-D3-N` | `AC-VERIFY-N` |
-| `AC-BLOCKER-N` | `AC-ERROR-N` |
-| `AC-SPOT-N` | `AC-INTEGRATION-N` |
-
-| Non-canonical section header | Recommended mapping |
-|---|---|
-| `Deliverable Definition` | `Verification Method` |
-| `Output Specification` | body of `Verification Method` |
-| `Definition of Done` | individual AC bodies |
-| `Quality Checks` | `Test Strategy` (top-level `##`) |
-| `Tests / Validation` | `Test Strategy` |
-| `Verification Steps (per AC)` | `Per-Phase Test Guidance` |
-| `What NOT to Verify` | `What NOT to Test` |
+Tests: `tests/scripts/taxonomy-lint.test.sh`.

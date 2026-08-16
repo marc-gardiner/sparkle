@@ -66,8 +66,8 @@ ordering to keep in sync, which is what the old Execution-order table became.
 |---:|---|---|
 | **2** | Deterministic guardrails | Contains a live shell-injection path in PR creation. Tier 0, no dependencies, and the fixture suite it needs already exists. |
 | **6** | Workflow graph I — schema, validator, derived `/sparkle:go` | **Shipped 2026-08-15.** Adoption is the blocker and this is the phase that attacked it. `go.md`'s hand-maintained routing table is deleted, and the human-verdict capture Phase 15 needs before its first run is now recorded on every work item's ledger. |
-| **7** | Workflow graph II — the `entry` lane | The 1,552-line deletion, and where resumption stops being a step in 15 files. Gated on 6 proving the schema. |
-| **8** | The taxonomy linter as code | The clearest Tier-0-implemented-as-Tier-3 case in the repo, and it gates the build. Permanent mechanism for `NFR/Infrastructure` work, which never routes through Story Complete. |
+| **7** | Workflow graph II — the `entry` lane | **Shipped 2026-08-15.** The prologue deletion (net −920 lines), and where resumption stops being a step in 15 files. Gated on 6 proving the schema. |
+| **8** | The taxonomy linter as code | **Shipped 2026-08-16.** The clearest Tier-0-implemented-as-Tier-3 case in the repo, and it gated the build. The port found the shipped task template made four of the eight rules match nothing at all, so the gate had been passing files it never read. |
 | **9** | The Iron Law fix loop | Pairs with Phase 2's characterization check. Removes institutionalised guess-and-check. No integration needed. |
 | **10** | Structural feedback in `/sparkle:reflect` | The machinery exists and points at the wrong section. Smallest edit in the structural set, and it is what makes Phase 5's ledger entries carry reasons rather than only numbers. |
 | **11** | Cut context weight | `CLAUDE-template.md` ships into every consumer project and sits in context every turn. Mostly deletion, so it survives the vocabulary change Phases 7 and 24 bring. |
@@ -479,21 +479,25 @@ the GPS contract.
 
 > **Corrected 2026-08-08 — not deferred after all.** A pass earlier this session deferred this phase on the theory that Phase 34's Seam 4 deletes the prose acceptance criteria it lints. That assumed Seam 4 converts *all* task authoring to graph nodes. It doesn't — Seam 4 is scoped to `End-User Feature` tasks only (Story Complete's own `docs/PRINCIPLES.md` disclaims implementation/execution work as out of scope, and Sparkle's own `context/canonical-taxonomy.md` already carries NFR-specific AC types — `AC-VERIFY`, `AC-INTEGRATION` — with no narrative shape at all). `NFR/Infrastructure` tasks will never become graph nodes, tool-call or not, because there is no story to author for a git-hook regex fix or a roadmap resequencing — the actual shape of most of this session's own work. For that slice, `context/taxonomy-linter.md`'s prose-AC rules are the **permanent** enforcement mechanism, not a stopgap waiting on Seam 4. Un-deferred; restored to the execution order.
 
-`context/taxonomy-linter.md:9` states it plainly:
+**Shipped 2026-08-16 — see `CHANGELOG.md`.** `context/taxonomy-linter.md:9` had stated it
+plainly — *"The linter is a structured reading protocol, not a Bash script"* — for 274 lines
+defining eight rules that gate `/sparkle:plan` and **block `/sparkle:build`**, every one of
+them mechanically checkable. It is now `scripts/taxonomy-lint.sh`, 121 assertions, no
+override flag.
 
-> **"The linter is a structured reading protocol, not a Bash script."**
+- [x] **Port T-001 … T-008 to `scripts/taxonomy-lint.sh`**, preserving the violation output schema and the ERROR/WARNING severity split verbatim. Exit 0 / 1 / 2, and **exit 2 blocks as hard as exit 1**: a linter that cannot read its own allow-lists has not found the file clean.
+- [x] **Keep `context/canonical-taxonomy.md` as the data source**, read at run time via the new `scripts/lib/taxonomy-sets.sh` — shared with `critique-paste-guard.sh`, so the paste scan and the lint gate cannot disagree about the same token.
+- [x] **Reduce `context/taxonomy-linter.md` to the contract** — 274 lines to 125.
+- [x] **Update the invocation points.** There were **five, not four**: the list omitted `/sparkle:brainstorm` § G.1, and named the critique-paste guard, which had been a script since Phase 2 — the real work there was making it share this one's reader.
+- [x] Keep the `Hint:` field open to the model. The script emits a deterministic hint looked up from the taxonomy's own forbidden-pattern tables; an agent may phrase a better one on top, but never treat it as grounds to proceed.
 
-274 lines defining eight rules (T-001 … T-008) that gate `/sparkle:plan` Step 3.3 and **block `/sparkle:build`** — and every one of them is mechanically checkable. Rule T-001 is closed-set membership on a regex capture. T-003 is field presence in a bounded block. T-006/T-007 are allow-list matches on headings. There is no judgment anywhere in the ruleset, and it is executed entirely by an agent reading rules and self-reporting.
+- [x] **Decided: `Feature Type` does NOT gain a third value.** Nothing queries the field today, so a third value adds a token whose only consumer does not exist yet, while touching the template, the taxonomy, the spec writer, and the NFR branching in T-005/T-008. The port also changed the economics of waiting: adding a value is now a data edit plus one rule branch, not a rewrite of 274 lines of prose. **The trigger to revisit is the first query that wants to size structural debt** — when something reads the field, the argument for splitting it becomes real rather than anticipated.
 
-This is the clearest Tier-0-implemented-as-Tier-3 case in the repo, and it gates the build.
+**What the port found, which is the part worth carrying forward.**
 
-- [ ] **Port T-001 … T-008 to `scripts/taxonomy-lint.sh`**, exit 0/1, preserving the existing violation output schema and ERROR/WARNING severity split verbatim so downstream consumers are unaffected. No override flag.
-- [ ] **Keep `context/canonical-taxonomy.md` as the data source**, read by the script rather than restated in it — the closed sets stay editable per project, including the NAV/PERF extension block.
-- [ ] **Reduce `context/taxonomy-linter.md` to the contract**: what the script checks, the output schema, and the mapping table used for hints. Delete the how-to-apply-each-rule prose — it exists only because a model was executing the rules.
-- [ ] **Update the four invocation points** (`/sparkle:plan` Step 3.3, `/sparkle:verify --taxonomy`, the `context/phase-gates.md` taxonomy gate, the critique-paste guard) to run the script and obey the exit code.
-- [ ] Keep the `Hint:` field model-generated where a mapping suggestion needs phrasing — that is legitimate Tier 2: the script rules, the model explains.
-
-- [ ] **Decide whether `Feature Type` gains a third value.** Everything above generates work that is neither an end-user feature nor infrastructure. Filing it as `NFR/Infrastructure` is what the taxonomy forces today, and it makes structural debt invisible to any query that would let you see how much of it you are carrying. Weigh against the cost: the two-value rule is enforced by `context/taxonomy-linter.md` and a third value touches the spec template, the linter, and the linter-as-code work above — **do this alongside that port, not before it.**
+- **The shipped template made the rules vacuous, and the prose linter could not have noticed.** `templates/task-template.md` carried one-line list ACs (`- AC-ENTRY-1: …`) under a section named `## User Journey Definition`, so on any file built from it **T-001, T-003, T-004 and T-006 matched nothing at all** — no `#### AC-*` block to inspect, no `## Specification` to scope to. Those files were reported clean for the only reason a reading protocol ever can be: it found nothing to read. The template now matches what `agents/spec-writer-agent.md` actually emits, including the fourth Verification Method field (`Verification frequency`) it had been shipping without. The two tests that pin this assert the **teeth**, not the greenness: deleting a Priority line from a template-derived file must FAIL, which against the old template is a no-op that stays green.
+- **Two sources disagreed about the same rule and had to be reconciled on the record.** `canonical-taxonomy.md:41` gave T-001's pattern as `^AC-([A-Z]+)-\d+:` while the linter gave `^#### AC-([A-Z0-9]+)-\d+:` — different anchor, different character class, and the narrower class read the taxonomy's own `AC-D3` example as canonical. The linter also called `AC-NAV`/`AC-PERF` extension-gated while the taxonomy listed them as allowed outright; the closed set wins, because it is what both scripts read. **A rule stated in two places was already drifting** — which is the argument for the port stated as evidence rather than as principle.
+- **`critique-paste-guard.sh` and the gate disagreed in production.** The guard trimmed trailing `(...)` annotations off the *document* side as well as the taxonomy side, so `NFR/Infrastructure (analytical deliverable)` — the exact string the taxonomy names as forbidden — passed the paste scan while failing T-002. Two copies of a parser is how that happens; there is now one.
 
 ---
 
