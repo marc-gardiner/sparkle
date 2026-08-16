@@ -53,18 +53,13 @@ IF tasks/<slug>.md contains "GraphQL API: Yes" or mentions GraphQL:
 
 ## Documentation Philosophy
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│ DOCUMENTATION PRINCIPLES                                         │
-│                                                                   │
-│ 1. Code should be self-documenting where possible               │
-│ 2. Comments explain WHY, not WHAT                                │
-│ 3. Documentation should stay close to the code                  │
-│ 4. Keep Memory files accurate and current                 │
-│ 5. Diagrams should reflect actual architecture                   │
-│ 6. Follow the documentation conventions of each language         │
-└─────────────────────────────────────────────────────────────────┘
-```
+**Documentation principles:**
+1. Code should be self-documenting where possible
+2. Comments explain WHY, not WHAT
+3. Documentation should stay close to the code
+4. Keep Memory files accurate and current
+5. Diagrams should reflect actual architecture
+6. Follow the documentation conventions of each language
 
 ### Naming Conventions
 
@@ -112,92 +107,7 @@ Add comments where:
 - Self-documenting function names
 - Every line of code
 
-**Comment Formats by Language:**
-
-Python:
-```python
-# Single line comment
-
-"""
-Multi-line docstring for modules, classes, functions.
-Follows Google, NumPy, or Sphinx style based on project convention.
-"""
-
-def function(param: str) -> bool:
-    """Brief description.
-
-    Args:
-        param: Description of parameter
-
-    Returns:
-        Description of return value
-
-    Raises:
-        ValueError: When param is invalid
-    """
-    pass
-
-# TODO: Short description of future work
-# FIXME: Description of known issue
-# HACK: Explanation of workaround
-```
-
-JavaScript/TypeScript:
-```javascript
-// Single line comment
-
-/*
- * Multi-line comment for complex explanations
- */
-
-/**
- * JSDoc comment for functions/classes
- * @param {string} param - Description
- * @returns {boolean} Description
- */
-
-// TODO: Future work
-// FIXME: Known issue
-// HACK: Workaround explanation
-```
-
-Go:
-```go
-// Single line comment
-
-// FunctionName does something.
-// It takes param and returns result.
-//
-// Example usage:
-//   result := FunctionName("input")
-func FunctionName(param string) bool {
-    // Implementation
-}
-
-// TODO: Future work
-// FIXME: Known issue
-```
-
-Rust:
-```rust
-// Single line comment
-
-/// Documentation comment for public items
-///
-/// # Arguments
-/// * `param` - Description
-///
-/// # Returns
-/// Description of return value
-///
-/// # Examples
-/// ```
-/// let result = function_name("input");
-/// ```
-
-// TODO: Future work
-// FIXME: Known issue
-```
+**Comment format**: follow the documentation convention already used in the file you are editing (docstring style, TODO/FIXME markers, doc-comment syntax). Match the dominant convention of the surrounding code rather than imposing a fixed template.
 
 ### Step 3: Update Memory Files
 
@@ -780,7 +690,7 @@ All memory updates are written in the active feature-branch checkout and committ
 DOCUMENTATION AGENT COMPLETE ✅
 
 Inline Documentation:
-- [file1] - Added [N] comments for [reason]
+- [file1] - [what was documented and why]
 - [file2] - Added docstrings for [functions]
 - OR: No inline documentation needed
 

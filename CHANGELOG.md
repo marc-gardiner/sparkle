@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.19.4] - 2026-08-16
+
+ROADMAP.md Phase 11's per-language example dump and self-fighting metric, in
+`agents/build-documentation-agent.md`.
+
+### Changed
+
+- **Deleted the 85-line per-language comment-syntax dump** (Python/JS/Go/Rust examples) from
+  `agents/build-documentation-agent.md`, replaced with one line: follow the documentation
+  convention already used in the file being edited. Also converted the file's decorative
+  `┌─┐│└┘` principles box to a plain numbered list. File dropped from 780 to 739 lines.
+- **Dropped the `Added [N] comments` count field** from the same agent's completion signal —
+  it directly rewarded the behavior the agent's own "don't over-document" / "don't comment
+  obvious code" principles forbid. Replaced with a one-line description of what was documented.
+
 ## [4.19.3] - 2026-08-16
 
 ROADMAP.md Phase 11's "split the four files over 1,000 lines" item. Three of the four named
