@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.14.0] - 2026-08-16
+
+An unfilled placeholder and a deliberate decision used to render identically. This separates
+them, and adds the check that reports the difference.
+
+### Added
+
+- **`scripts/placeholder-scan.sh` and `/sparkle:doctor` C12 — how much of a memory file is still its template.** Six agents read `product.md` as *ambient context* — `agents/spec-writer-agent.md:254` emits an `NFR implications` line into every spec from it, and `c4-context`, `spike-framing`, `uat-ux-walker` and the documentation agent all consult it — and **none of them reads an NFR group by name**. So an unfilled `**Uptime Target**: [SLA, e.g., 99.9%]` is worse than absent: it looks like data, and a reader cannot tell *"nobody assessed availability"* from *"availability has no requirement here"*. Those are opposite facts. `agents/c4-context-agent.md:73` already worked around this by hand for one file (*"If `product.md` ... contains template placeholders, note this"*); this is that workaround as a check, for all of them.
+  - **It compares against the template rather than grepping for brackets**, which is what keeps it usable: a project's own prose may legitimately contain `[bracketed]` text or markdown links, and only an unedited template line is evidence that nobody has been here. 34 assertions, mutation-checked four ways.
+  - **Advisory, and the first script-backed check in `/sparkle:doctor`.** It reports distance from a *starting point*, not a defect — a project legitimately leaves sections unfilled for a long time. No override flag, because there is nothing to override.
+
+### Changed
+
+- **Every NFR group in `templates/product-template.md` starts at `**Assessed**: no`, with its field exemplars commented out until someone has actually decided.** The visible NFR surface drops from 68 lines to 17, and — the point — **none of the 17 can be mistaken for a decision**. Filling a group in means setting `Assessed: yes`, uncommenting the fields, and deleting any field with no requirement, so *"no requirement"* and *"not yet decided"* stop looking alike too.
+- **The Spec Writer is told what `Assessed: no` means** — write "not assessed" rather than inferring a target, because an invented threshold reads as a requirement and gets built to.
+- **`/sparkle:init`'s list of files NOT to create is gone.** It named five v1 memory-bank files, twice, plus a third negative in another shape — while `memory-manifest.md`'s Drift Classification Rule already classifies any unknown `.sparkle/` path as STRAY under a heading that reads *"(general — do not special-case individual files)"*, and `doctor.md` C8 repeats *"never hard-code individual filenames"*. It was also already incomplete: five names against the eight v1 files this repo's history mentions, missing `projectbrief.md`, `techContext.md` and `systemPatterns.md` — precisely the ones a model carrying Memory Bank priors would reach for. Replaced with the principle, once: v2 has no state files because state is git, so a mutable registry under `.sparkle/` is a category error rather than a missing feature.
+
+### Notes
+
+- **The template grew 225 → 268 lines (+176 tokens per read) and that is the deliberate cost.** Moving exemplars into comments does not delete them, and this file is read repeatedly by six consumers. The trade taken: ~176 tokens against agents reading fabricated thresholds as requirements and the Spec Writer emitting them into specs. An earlier draft of the rationale comment cost twice that and was cut — the reasoning belongs here, not in a file agents load every time.
+- **This is a behavioural change across six agents with no benchmark behind it.** Only the Spec Writer was updated explicitly; the other five simply stop seeing plausible-looking values. The expectation is that their output improves, but that is judgment, not measurement — the same caution `docs/guiding-principles.md` Lens 2 principle 6 raises about capability shipping ahead of evidence. Recorded as judgment rather than presented as proven.
+- **Option A was considered and dropped: conditional NFR scaffolding.** There is no signal at init time — a greenfield project does not know whether it needs i18n or an RTO — so "conditional" collapses into interrogating the user during init, which is worse than the problem.
+
 ## [4.13.0] - 2026-08-16
 
 A cohesion pass over the closed sets and the templates, following the Phase 8 port. The port

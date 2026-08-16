@@ -89,47 +89,79 @@ Core capabilities this product provides:
 
 ## Non-Functional Requirements
 
+<!--
+  To assess a group: set `**Assessed**: yes`, uncomment its fields, replace the
+  exemplars with real values, and delete any field with no requirement.
+  Agents read this file as ambient context and none of them reads an NFR group
+  by name, so an unfilled `[SLA, e.g., 99.9%]` reads as a decision — which is
+  why the exemplars stay commented until someone has actually decided.
+  Unfilled state: `bash scripts/placeholder-scan.sh .sparkle/product.md`.
+-->
+
 ### Performance
 
+**Assessed**: no
+
+<!--
 - **Response Time**: [Target latency, e.g., p95 < 200ms, p99 < 500ms]
 - **Throughput**: [Expected load, e.g., 1000 req/s]
 - **Concurrent Users**: [Expected simultaneous users]
 - **Page Load Time**: [If web app - e.g., < 3s on 3G]
+-->
 
 ### Scalability
 
+**Assessed**: no
+
+<!--
 - **Users**: [Current and projected user count]
 - **Data Volume**: [Current and projected data size]
 - **Growth Rate**: [Expected growth trajectory]
 - **Peak Load**: [Expected peak vs average ratio]
+-->
 
 ### Security
 
+**Assessed**: no
+
+<!--
 - **Authentication**: [Method - OAuth 2.0, SAML, API keys, MFA, etc.]
 - **Authorization**: [Model - RBAC, ABAC, ACL, etc.]
 - **Compliance**: [Standards - SOC2, HIPAA, GDPR, PCI-DSS, FedRAMP, etc.]
 - **Data Classification**: [Sensitivity levels handled - Public, Internal, Confidential, Restricted]
 - **Encryption**: [At rest, in transit requirements]
+-->
 
 ### Availability & Reliability
 
+**Assessed**: no
+
+<!--
 - **Uptime Target**: [SLA, e.g., 99.9%, 99.99%]
 - **Recovery Time Objective (RTO)**: [Max acceptable downtime]
 - **Recovery Point Objective (RPO)**: [Max acceptable data loss]
 - **Disaster Recovery**: [DR strategy - active-active, active-passive, etc.]
 - **Backup Strategy**: [Backup frequency and retention]
+-->
 
 ### Data & Privacy
 
+**Assessed**: no
+
+<!--
 - **Data Residency**: [Where data must be stored - regions/countries]
 - **Data Retention**: [How long data is kept, deletion policies]
 - **Privacy Requirements**: [GDPR, CCPA, LGPD, etc.]
 - **PII Handling**: [How personal data is collected, stored, processed]
 - **Data Portability**: [Export requirements]
 - **Right to Deletion**: [Data deletion process]
+-->
 
 ### Accessibility
 
+**Assessed**: no
+
+<!--
 - **Target Compliance**: [WCAG level - A, AA, AAA]
 - **Key Requirements**:
   - [ ] Screen reader compatibility
@@ -138,9 +170,13 @@ Core capabilities this product provides:
   - [ ] Focus indicators
   - [ ] Alt text for images
   - [ ] Captions for video/audio
+-->
 
 ### Internationalization (i18n)
 
+**Assessed**: no
+
+<!--
 - **Supported Languages**: [List of languages]
 - **Localization Needs**:
   - [ ] Currency formatting
@@ -148,12 +184,19 @@ Core capabilities this product provides:
   - [ ] Number formatting
   - [ ] RTL support
   - [ ] Cultural considerations
+-->
 
 ### Browser/Platform Support
 
+**Assessed**: no
+
+<!--
 - **Browsers**: [Chrome, Firefox, Safari, Edge - versions]
 - **Mobile**: [iOS, Android - versions]
 - **Desktop**: [Windows, macOS, Linux - if applicable]
+-->
+
+<!-- END NFR GROUPS -->
 
 ## Integration Points
 

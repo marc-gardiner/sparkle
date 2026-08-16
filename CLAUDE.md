@@ -192,7 +192,8 @@ sparkle/
 │   ├── graph-validator.sh       # structural gate on the graph itself
 │   ├── provenance-validator.sh  # a work item's ledger + the fail-closed transition check
 │   ├── workflow-position.sh     # the GPS query behind /sparkle:go
-│   ├── taxonomy-lint.sh         # T-001…T-008 over a task file; gates plan and build
+│   ├── taxonomy-lint.sh         # T-001…T-010 over a task file; gates plan and build
+│   ├── placeholder-scan.sh      # how much of a memory file is still its template (advisory)
 │   ├── lib/taxonomy-sets.sh     # shared reader for canonical-taxonomy.md's closed sets
 │   └── lib/*.awk                # shared strict-subset parsers for the graph and the ledger
 ├── hooks/

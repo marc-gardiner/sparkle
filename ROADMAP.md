@@ -523,6 +523,25 @@ the real asymmetry — task files have a closed set and a gate, memory files hav
 memory files are edited by humans, the documentation agent and `/sparkle:c4` across a project's
 life, so the manifest has to exist and settle before anything gates on it.
 
+### Phase 8c — an unfilled placeholder stops looking like a decision
+
+**Shipped 2026-08-16 — see `CHANGELOG.md`.** The last item from the same pass, taken after the
+measurement corrected its framing: the NFR block is not unused bloat (six consumers read it), so
+the defect is not length. It is that `**Uptime Target**: [SLA, e.g., 99.9%]` and a real target
+render identically to a reader, and every consumer reads this file as ambient context rather than
+by section.
+
+- [x] **`**Assessed**: no` on every NFR group**, exemplars commented until someone decides. Visible NFR surface 68 → 17 lines, none of which can be read as data.
+- [x] **`scripts/placeholder-scan.sh` + `/sparkle:doctor` C12** — the first script-backed doctor check. Compares against the template rather than grepping for brackets, so a project's own bracketed prose is not a false positive.
+- [x] **The Spec Writer is told what the marker means**, since it is the consumer that writes NFR claims into every spec.
+
+**Rejected:** conditional NFR scaffolding. No signal exists at init time to condition on, so it
+degrades into interviewing the user during init.
+
+**Carried as a known unknown:** this changes what six agents read, and only one was updated
+explicitly. The expectation that their output improves is judgment, not measurement — worth
+re-checking once Phase 14's harness exists.
+
 ---
 
 ## Phase 9 — The Iron Law fix loop
