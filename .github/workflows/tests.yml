@@ -13,3 +13,45 @@ jobs:
       # The suite depends on bash and git only, so there is nothing to install
       # — and CI runs the same command a human runs locally.
       - run: bash tests/run.sh
+
+  # The same gate CLAUDE.md tells a human to run before publishing a body, run
+  # where it cannot be forgotten. Until this existed the guard was opt-in, which
+  # is the "documented but unenforced" state it was built to fix.
+  #
+  # Separate job, not a step in `tests`: a body failure and a test failure are
+  # different problems, and reading which one happened off a single red X is
+  # exactly the ambiguity a reviewer should not have to resolve.
+  pr-body:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # B3 diffs the body's breaking claim against the branch's own changes,
+          # so it needs history and the base branch — neither is present in the
+          # default single-commit checkout.
+          fetch-depth: 0
+          # The PR head itself, not the synthetic merge commit, so the guard sees
+          # the same two refs a human passes it locally.
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      # A PR body is attacker-controlled text: anyone who can open a PR writes
+      # it. It reaches the runner through the environment and is quoted on use,
+      # never interpolated into the script — `${{ }}` inside `run:` would splice
+      # it into the shell before bash ever sees it.
+      - name: Write the PR body to a file
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: printf '%s' "$PR_BODY" > "$RUNNER_TEMP/pr-body.md"
+
+      # No skip flag, no continue-on-error, no `if:` escape hatch — a gate the
+      # caller can self-waive is not a gate (scripts/commit-guard.sh:13). An
+      # empty body fails B1 here, which is the intended verdict and not an edge
+      # case to special-case around.
+      - name: Check it against the conventions
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          bash scripts/pr-body-guard.sh \
+            "$RUNNER_TEMP/pr-body.md" \
+            "origin/$BASE_REF"
