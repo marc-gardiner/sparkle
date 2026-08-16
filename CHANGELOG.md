@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.19.1] - 2026-08-16
+
+`templates/CLAUDE-template.md` ships into every consumer project and sits in context on every
+turn of every session, whether or not Sparkle is being used that session. (ROADMAP.md Phase 11,
+lossless half.)
+
+### Changed
+
+- **Cut `templates/CLAUDE-template.md` from 631 lines to 93.** Kept the memory-bank file map,
+  the three git invariants, and the complexity routing table. Everything else — the full C4
+  flag reference, UAT severity rubric, roadmap CLI table, observability env-var table,
+  agent-rules frontmatter spec, and a 70-line Bash-usage lecture — was already duplicated in
+  the command/agent/context file that owns it, so those sections were replaced with a "Where
+  everything else lives" pointer table instead of restated.
+- **Added `context/tool-usage-conventions.md`.** The Bash-usage lecture had no existing home
+  outside the template, so it moved there lossless rather than being deleted, and is now
+  referenced from `agents/build-orchestrator-agent.md`, `agents/build-tdd-agent.md`, and
+  `agents/build-batch-test-agent.md` — the three heaviest bash users in the build pipeline.
+
 ## [4.19.0] - 2026-08-16
 
 The reflection document's `### Technical Debt & Future Work` section was written by one file

@@ -169,7 +169,9 @@ Check liveness with `kill -0 $TEST_PID`, never `pgrep -f "npm test"`.
 ## Working Directory & Paths
 
 All work in `[WORKTREE_PATH]`. Use tool flags (`git -C [WORKTREE_PATH]`,
-`terraform -chdir=[WORKTREE_PATH]`), never `cd [WORKTREE_PATH] && ...`.
+`terraform -chdir=[WORKTREE_PATH]`), never `cd [WORKTREE_PATH] && ...`. Full
+bash/file-creation/log-preservation discipline:
+`${CLAUDE_PLUGIN_ROOT}/context/tool-usage-conventions.md`.
 
 ## Iteration record
 
