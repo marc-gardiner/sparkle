@@ -548,13 +548,35 @@ re-checking once Phase 14's harness exists.
 
 ## Phase 9 — The Iron Law fix loop
 
-**Shipped 2026-08-16 — see `CHANGELOG.md`.** All five items. The
+**Shipped 2026-08-16 — see `CHANGELOG.md`.** All five items, then extended the same day past
+the phase's own scope after an audit against the law's three principles found the phase had
+hardened one of Sparkle's fix loops and left the others alone. The
 [Iron Law](https://www.kevinz.ai/post/systematic-debugging-iron-law) — *no fixes without root
-cause investigation first* — now holds in `agents/build-batch-test-agent.md`, and
-`scripts/investigation-guard.sh` (I1–I6, 45 tests, mutation-checked six ways) is what stops a
-skipped investigation being silent.
+cause investigation first* — now lives in `context/iron-law.md` as one canonical discipline,
+runs in **both** fix loops (`build-batch-test-agent` at Step 6, `build-tdd-agent` re-entered
+from Steps 7 and 8), and `scripts/investigation-guard.sh` (I1–I7, 55 tests, mutation-checked
+nine ways) is what stops a skipped investigation being silent.
 
-Three things worth carrying forward, because each is a place the obvious version was weaker:
+**The audit that drove the extension, kept because it is the reusable part.** Scored against
+the law's three principles — *symptom fixes are failure*, *no guesswork*, *evidence first* —
+the first pass covered principles 1 and 2 in one loop and principle 3 nowhere. "Evidence
+first" is the one that reads as satisfied when it is not: a diagnosis with no reproduction
+behind it is exactly the shape a plausible guess takes, which is why I7 exists and why it is
+checked independently of I2/I3. The other fix paths were bounded by attempt count alone
+(3, 3, 3), which is the same defect Phase 9 removed from Step 6, wearing a different number.
+
+**What the law deliberately does NOT cover, now stated so it is not re-litigated:** building
+something absent. A missing acceptance criterion, an unimplemented phase, a reviewer finding
+that names a case nobody wrote — there is no defect to diagnose, and demanding a root cause
+for absent code produces a sentence written to satisfy a field. Same for a mechanical failure
+whose cause arrives with it: a linter names the rule and the location, so reading it *is* the
+investigation. Both carve-outs are in `context/iron-law.md` § When this applies, and the Step 7
+gate treats a no-record return as legitimate exactly when the re-dispatch only built something
+absent. **auto-build's remediation loop is the open case** — it mixes spec gaps and defects
+under one 3-attempt budget, so it needs that split before an investigation contract means
+anything there. Not done here; recorded as a Blocked item.
+
+Four things worth carrying forward, because each is a place the obvious version was weaker:
 
 **The record lives in the iteration log on disk, not in the Return Contract.** The item as
 written said "in the return contract," which reads naturally but cannot be gated: the contract
@@ -571,7 +593,9 @@ C2 removed, and it fails open on the one case that matters (an agent that edits 
 supposed to and reports success). Requiring the declaration means the silent path is a
 violation rather than an absence.
 
-**`Fix Applied: no` must OMIT the two fields, not fill them with N/A** (I5). Same reasoning as
+**One discipline, two consumers — `context/iron-law.md` rather than the methodology restated in each agent.** The first pass wrote the four phases inline in `build-batch-test-agent.md`; adding the second consumer would have made it a behavioural fact with two sources that drift independently, which `docs/guiding-principles.md` Lens 1 names as worse than waste. Extracting it *shrank* the batch agent (250 → 220 lines) while adding a field, and the TDD agent loads the file only on fix-loop re-entry so the normal RED→GREEN path pays nothing for it.
+
+**`Fix Applied: no` must OMIT the investigation fields, not fill them with N/A** (I5). Same reasoning as
 `docs/guiding-principles.md` Lens 4's bound principle: a block that always renders trains the
 reader to skip the heading, including on the instance that carried a real diagnosis. It also
 closes a hole — without it, a fix could be logged as a non-fix while still carrying a record,
@@ -1243,6 +1267,32 @@ asks, the same adoption-evidence bar Phase 15 already applies elsewhere.
 
 These are not deprioritized and not dropped. Each is blocked on a decision or an artifact that
 does not exist, and giving them a queue position would imply they are ready.
+
+### auto-build's remediation loop needs a defect-vs-spec-gap split
+
+**Unblocks when:** someone decides how a remediation attempt classifies its own findings —
+by the phase reviewer tagging each finding at source, or by the build orchestrator
+classifying on receipt.
+
+Added 2026-08-16, from the Iron Law audit. `agents/auto-build-orchestrator-agent.md:296-308`
+re-dispatches the build orchestrator in Remediation Mode with the reviewer's Critical/Important
+findings and a **budget of 3 attempts**, and nothing requires attempt N+1 to be informed by
+attempt N — the guess-and-check shape Phase 9 removed from the Step 6 loop.
+
+It cannot simply inherit `context/iron-law.md`, and that is the whole difficulty: a spec
+compliance finding is usually *"this acceptance criterion was never built"*, which is not
+debugging. Demanding a root cause there produces a sentence written to satisfy a field, which
+is worse than no field — it teaches the loop that the record is a formality. Some findings in
+the same batch genuinely are defects (*"built, but wrong"* — the reviewer's Misunderstood
+bucket, as against Missing). The split is real and the loop does not currently make it.
+
+- [ ] Decide where classification happens — the phase reviewer already separates Missing from
+      Misunderstood, so the tag may already exist and only need to be carried through the
+      `remediation:` block rather than derived a second time.
+- [ ] Apply the Iron Law to the Misunderstood half only, reusing `scripts/investigation-guard.sh`
+      unchanged; leave Missing on the plain build path with no investigation record expected.
+- [ ] Re-examine the 3-attempt budget for the Misunderstood half once it has escalation signals
+      of its own — a ceiling is fine, a ceiling as the *only* exit is what Phase 9 replaced.
 
 ### PR descriptions need a more human voice
 

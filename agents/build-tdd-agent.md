@@ -340,9 +340,50 @@ matches implementation.
 
 ## Handling Test Failures (fix loop, when re-entered with failure details)
 
-Analyze the failing test (expected vs actual) → identify root cause (logic vs
-missing impl; typos; type mismatches; mock setup) → apply the MINIMAL fix (don't
-refactor unrelated code) → document what changed and flag concerns for the reviewer.
+You are re-entered here from Step 7 (integration verify: a test regression, a build
+error, an acceptance-criterion miss) or Step 8 (a code-review finding). **This is
+debugging, and the Iron Law governs it: no fix without a root cause first.**
+
+**FIRST action on re-entry: read `${CLAUDE_PLUGIN_ROOT}/context/iron-law.md`.** It is
+not loaded on the normal RED→GREEN path — you only pay for it when you are actually
+fixing something — and it is the authority on the four phases, the escalation signals,
+and the record below. Do not work from the summary in this section.
+
+**Which findings it applies to.** A failure whose cause you cannot already read off the
+message — a test failing for a reason you did not predict, a regression another phase's
+change caused, a review finding describing a defect. It does **not** apply to building
+something absent: an acceptance criterion that was never implemented, a review finding
+that says "this case is missing." There is no defect to diagnose there, so write the
+code. A compiler or linter error that names the rule and the location is the mechanical
+case — reading it *is* the investigation, and the record stays short and honest rather
+than being inflated to look like one.
+
+**Per iteration, append the record to `.sparkle/.test-logs/tdd-[PHASE_SLUG]-iter-[N].md`**
+(create the directory if needed). The build orchestrator runs
+`scripts/investigation-guard.sh` over these logs before accepting your return, so a fix
+with no diagnosis behind it fails the step rather than passing quietly. The shape is
+`iron-law.md`'s; nothing here overrides it:
+
+```
+TDD FIX - [PHASE_SLUG] - Iteration [N]
+Trigger: [Step 7 regression | Step 7 build | Step 7 acceptance criterion | Step 8 review finding]
+Fix Applied: yes
+Reproduction: [the single-test or single-command invocation that re-triggers it]
+Root Cause: [what actually produced it]
+Falsifying Observation: [what you checked that would have proved this wrong, and didn't]
+Hypotheses Eliminated:
+- [hypothesis] → [the observation that killed it]
+Fix: [one-line summary]
+```
+
+An iteration that built something absent rather than fixing a defect, or one that ends
+green, is `Fix Applied: no` and nothing else — the four investigation fields are
+omitted, never filled with "N/A".
+
+**Then apply the MINIMAL fix** the root cause implies (don't refactor unrelated code),
+document what changed, and flag concerns for the reviewer. Escalate on the Iron Law's
+signals — the failure will not reproduce, hypotheses are exhausted, or the cause lies
+outside this phase's files — rather than on how many attempts you have made.
 
 ---
 
@@ -424,6 +465,8 @@ Observability Notes: logger/tracing/spans/metrics [or N/A]
 API Documentation (if applicable): context loaded; OpenAPI/GraphQL updated at [path]
 NEW_TERMS_INTRODUCED: [block if any]
 FLAGGED_FOR_REVIEW: [block if any]
+Fix Loop Logs: [.sparkle/.test-logs/tdd-<PHASE_SLUG>-iter-*.md — omit this line
+  entirely when you were not re-entered in the fix loop]
 
 Ready for batched test execution / code review.
 ```

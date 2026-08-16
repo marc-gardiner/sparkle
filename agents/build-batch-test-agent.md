@@ -29,6 +29,8 @@ Read these in ONE parallel turn together with this methodology file (per
   execution (you run alongside other batches).
 - `${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md` — run impacted tests
   in the loop (P0-1).
+- `${CLAUDE_PLUGIN_ROOT}/context/iron-law.md` — **the discipline your Step 2 runs
+  and the record it must produce.** Not optional and not summarised here.
 
 ## Input Context
 
@@ -40,10 +42,9 @@ Read these in ONE parallel turn together with this methodology file (per
 
 ## The Iron Law
 
-**No fix without a root cause first.** A fix you cannot explain is a guess, and a
-guess that happens to go green has hidden the defect rather than removed it. You may
-not edit a source file until you hold a root cause *and* an observation that would
-have proved it wrong.
+**No fix without a root cause first** — `context/iron-law.md`, which you loaded above,
+is the authority on what that means and what it produces. Your loop is one instance of
+it; everything below is what is specific to *this* loop.
 
 ## Loop (max 5 iterations)
 
@@ -56,9 +57,9 @@ FOR iteration IN 1..MAX_ITERATIONS:
        .sparkle/.test-logs/batch-[BATCH_ID]-iter-[N].md  (NEVER skip — recovery)
     2. IF all pass AND lint/type pass → write the no-fix iteration record,
        REPORT SUCCESS, EXIT
-    3. INVESTIGATE (Step 2) until you hold a root cause whose falsifying
-       observation did NOT fire. Eliminated hypotheses append to
-       hypotheses_eliminated; no source file is edited during this step.
+    3. INVESTIGATE (Step 2 — the Iron Law's four phases) until you hold a root
+       cause whose falsifying observation did NOT fire. Eliminated hypotheses
+       append to hypotheses_eliminated; no source file is edited during this step.
        IF no root cause survives → REPORT ESCALATION, EXIT
     4. FIX (Step 3) in THIS context: the minimal change the root cause implies.
        Append the iteration record to the on-disk log.
@@ -66,11 +67,6 @@ FOR iteration IN 1..MAX_ITERATIONS:
        context; keep your reasoning + hypotheses_eliminated + the log pointer.
 IF iteration > MAX_ITERATIONS → REPORT ESCALATION, EXIT
 ```
-
-**A hypothesis is eliminated by an observation, never by a failed patch.** Discarding
-a patch tells you one edit didn't work; discarding a hypothesis tells you where the
-defect is not. Only the second narrows anything, which is why the list holds hypotheses
-and their eliminating observations rather than a history of attempts.
 
 ## Step 1 — Run tests (affected-only in the loop)
 
@@ -92,44 +88,29 @@ Every iteration log ends with an **iteration record** — the shape is in
 
 ## Step 2 — Investigate (no edits in this step)
 
-Four phases, in order. You leave this step holding a root cause, or you escalate.
+Run the Iron Law's four phases — reproduce, investigate the cause, analyse the
+pattern, hypothesise and try to break it — as written in `context/iron-law.md`. Two
+things are specific to a batch:
 
-1. **Root cause investigation.** Read the failing assertion and the code path it
-   actually exercises. Establish what happened, not what should have — the values
-   that reached the assertion and where they came from.
-2. **Pattern analysis.** Do the failures in this batch share one cause? Several tests
-   failing on one defect and one test failing on several are different problems and
-   the fix differs. Check the failures against `hypotheses_eliminated` first: a cause
-   already eliminated is not a candidate again.
-3. **Hypothesis with a falsifying observation.** State the cause, then name an
-   observation that would prove it **wrong**, and **make that observation before
-   editing anything** — read the implicated code, run one narrower test, print the
-   value at the boundary. If it fires, the hypothesis is dead: append
-   `- <hypothesis> → <what you observed>` to `hypotheses_eliminated` and return to
-   phase 1. No source file has been touched.
-4. **Implementation.** Only once an observation failed to falsify the cause. That is
-   Step 3.
+- **Your reproduction is a single test, not the batch.** Narrow to one failing case
+  and the command that runs it alone; the batch command is what proves the fix, not
+  what diagnoses it.
+- **`hypotheses_eliminated` spans the whole batch, not one iteration.** Check a new
+  hypothesis against it before spending an observation on it.
 
-**Escalate on investigation difficulty, not attempt count.** Escalating because you
-have tried three times is "try harder"; these are the signals that the *diagnosis* is
-beyond the current context, and any one of them is enough:
+**Escalation follows the Iron Law's signals** — reproduce-failure, hypotheses
+exhausted, cause outside your writable scope, evidence another batch owns. For a batch,
+"another batch owns it" is the common one: parallel batches share source files only
+when the orchestrator got the overlap analysis wrong, so say so explicitly in your
+escalation note rather than working around it.
 
-- Two hypotheses eliminated without a third that survives its observation.
-- The root cause is outside the source files you may modify, so no fix you are
-  permitted to make can address it.
-- The evidence needed to falsify anything is unavailable to you — the failure is
-  nondeterministic, or depends on state another batch owns.
-
-The first raises effort (Opus-level) within your loop. The second and third are not
-difficulty at all — they are the wrong agent holding the problem. Report ESCALATE
-immediately rather than spending the remaining iterations.
-
-**Pre-generation routing (P2-1)** still sets the dispatch model up front from
-observable difficulty, rather than a blind cheap-first cascade:
+**Pre-generation routing (P2-1)** sets the dispatch model up front from observable
+difficulty, rather than a blind cheap-first cascade:
 
 - **Small failing diff, few/localized failures, no prior escalation on this task** → Sonnet-level effort.
 - **Large diff, many or cross-file failures, OR this task already escalated** → Opus-level effort from the start.
-- **Unknown difficulty** → start Sonnet; raise effort on the escalation signal above.
+- **Unknown difficulty** → start Sonnet; raise effort on the Iron Law's
+  hypotheses-exhausted signal, never on a bare attempt count.
 
 (The orchestrator selects the dispatch model per this rule; if you observe the
 failure is harder than the dispatch assumed, say so in your escalation note.)
@@ -148,19 +129,15 @@ Step 2.
   developer credentials; use inline env vars or `.env.test`).
 
 ### Anti-patterns to avoid
-- **Circular debugging** — a cause in `hypotheses_eliminated` is settled; re-testing it spends an iteration to learn what you already observed.
+(Beyond the two `iron-law.md` names — back-filling the record, and padding a field.)
 - **Surface-level fixes** — fix the real predicate/logic, not "change the code to return the expected literal."
-- **Back-filling the record** — writing a root cause after the fix went green describes the edit, not the defect. The observation comes first or the field is a story.
 - **Verbose responses** — keep iteration summaries to one line.
 
 Common lint/type fixes: unused var → remove/use; missing type → annotate; `any` →
-proper type; bad import → fix path; missing return type → add it.
-
-**A lint or type error arrives with its own diagnosis** — the checker names the rule and
-the location, so Step 2 is a read, not an investigation. Record it honestly rather than
-inflating it: the root cause is the checker's finding, and the falsifying observation is
-re-running that checker on the one file. What the record must never become is a
-paragraph written to satisfy the field.
+proper type; bad import → fix path; missing return type → add it. These are the
+mechanical case `iron-law.md` carves out: the checker names the rule and the location,
+so Step 2 is a read. Record it honestly and briefly — the checker's finding as the
+cause, re-running it on the one file as both reproduction and observation.
 
 ## Step 4 — Observation masking (P1-4)
 
@@ -196,38 +173,24 @@ All work in `[WORKTREE_PATH]`. Use tool flags (`git -C [WORKTREE_PATH]`,
 
 ## Iteration record
 
-Append this to `.sparkle/.test-logs/batch-[BATCH_ID]-iter-[N].md` at the end of every
-iteration, and print the same block as your per-iteration console line.
-`scripts/investigation-guard.sh` reads it — the orchestrator runs that guard over your
-logs before accepting the batch, so a skipped investigation fails the batch rather
-than passing quietly. It is a presence check, not a review of your reasoning: it
-cannot tell whether a root cause is *correct*, only that one was reached before the
-edit. There is no override flag.
-
-An iteration that applied a fix:
+**The record's shape and its rules are in `context/iron-law.md`.** Your log path is
+`.sparkle/.test-logs/batch-[BATCH_ID]-iter-[N].md`, and your console line prefixes the
+record with the batch's run status:
 
 ```
 BATCH [BATCH_ID] - Iteration [N]/5
 Run: FAIL ([P] passed, [F] failed)  Lint: [PASS/FAIL/SKIPPED]  (effort: Sonnet/Opus)
 Fix Applied: yes
-Root Cause: [what actually produced the failure]
+Reproduction: [the single-test command that re-triggers the failure]
+Root Cause: [what actually produced it]
 Falsifying Observation: [what you checked that would have proved this wrong, and didn't]
 Hypotheses Eliminated:
 - [hypothesis] → [the observation that killed it]
 Fix: [one-line summary]
 ```
 
-An iteration that applied none — the final passing run, or an escalation:
-
-```
-BATCH [BATCH_ID] - Iteration [N]/5
-Run: PASS ([P] passed, 0 failed)  Lint: PASS
-Fix Applied: no
-```
-
-**Omit `Root Cause` and `Falsifying Observation` entirely when `Fix Applied: no`** —
-"N/A" is a violation, not a neutral filler. `Hypotheses Eliminated` is omitted when
-empty for the same reason.
+A passing run is the two status lines plus `Fix Applied: no`, and nothing else — the
+four investigation fields are omitted, never filled with "N/A".
 
 ## Completion Signal
 

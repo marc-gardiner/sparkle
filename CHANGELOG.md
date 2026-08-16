@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.16.0] - 2026-08-16
+
+4.15.0 put the Iron Law into one of Sparkle's fix loops. Audited against the law's three
+principles — *symptom fixes are failure*, *no guesswork*, *evidence first* — that pass covered
+the first two in one loop and the third nowhere. This makes the discipline canonical, runs it
+in both fix loops, and adds the missing principle. (ROADMAP.md Phase 9, extended past its own
+scope.)
+
+### Added
+
+- **`context/iron-law.md` — the debugging discipline as one canonical file.** The four phases (reproduce → investigate → analyse the pattern → hypothesise and try to break it), the escalation signals, the iteration record, and the two anti-patterns a presence check cannot catch. 4.15.0 wrote this inline in `build-batch-test-agent.md`; a second consumer would have made it a behavioural fact with two sources that drift independently — the defect `docs/guiding-principles.md` Lens 1 calls worse than waste. Extracting it **shrank the batch agent from 250 to 220 lines while adding a field**.
+- **I7 `reproduced` in `scripts/investigation-guard.sh` — a fix must record the narrowest command that re-triggers the failure.** This is "evidence first," the principle most easily satisfied on paper: a diagnosis with no reproduction behind it is exactly the shape a plausible guess takes. Checked independently of I2/I3 and pinned as such, because a record can satisfy both of those and still be a story. 55 assertions, mutation-checked nine ways.
+- **The fix-loop investigation gate at build Step 7**, applying to every TDD-Agent re-dispatch there and in Step 8. The orchestrator runs the guard over `tdd-<phase>-iter-*.md`; **a return that changed source but carries no `Fix Loop Logs:` line is treated as a failure, not an absence** — otherwise the way to skip the record is to not write one.
+
+### Changed
+
+- **`agents/build-tdd-agent.md`'s fix loop is now an Iron Law loop.** It was three arrows of prose — *"analyze → identify root cause → apply the MINIMAL fix"* — with no falsifying observation, no record, and no check, and it is the path **Steps 7 and 8 both dispatch into**, so it likely ran more often than the loop 4.15.0 hardened. It now reads `iron-law.md` on re-entry only, so the normal RED→GREEN path pays nothing for it.
+- **The law's scope is stated, and it excludes building something absent.** A missing acceptance criterion or a reviewer finding naming an unimplemented case is not debugging; demanding a root cause there produces a sentence written to satisfy a field, which teaches the loop that the record is a formality. Same carve-out for a failure whose cause arrives with it — a linter names the rule and the location, so reading it *is* the investigation.
+- **Iteration budgets are ceilings, not targets** (Step 7). Escalate when the agent reports an Iron Law signal — the failure will not reproduce, hypotheses are exhausted, the cause is outside the phase's files — rather than spending the remaining attempts to reach the number.
+- **`commands/verify.md`'s "Investigate and fix root cause"** now points at the discipline instead of asserting it, which is the difference between a rule and a reminder.
+
+### Fixed
+
+- **A stale citation introduced by 4.15.0.** `agents/build-orchestrator-agent.md`'s Recovery Ladder said its escalated re-dispatch *"mirrors the batch-test-agent sonnet→Opus escalation"* — an escalation that had just stopped firing on attempt count. The ladder now says why it is *not* Iron Law territory: a missing artifact is a lost file, not a defect, so attempt count is the right bound there and the wrong one in a fix loop.
+
+### Notes
+
+- **auto-build's remediation loop is deliberately not covered, and is now a Blocked roadmap item.** It re-dispatches on reviewer findings with a 3-attempt budget and no diagnosis contract — the same shape Phase 9 removed — but most of its findings are spec gaps rather than defects. It needs a Missing-vs-Misunderstood split before an investigation contract means anything; the phase reviewer may already produce that tag, in which case the work is carrying it through rather than deriving it again.
+- **Still unmeasured.** Two fix loops now pay for a reproduction and an observation before each edit, expected to be repaid in iterations not spent. No benchmark exists to price it (ROADMAP.md Phase 14), so this remains a reasoned trade rather than a proven one.
+
 ## [4.15.0] - 2026-08-16
 
 The batch-test agent used to observe a failure and then "Fix" it, with nothing in between and
