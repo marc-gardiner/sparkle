@@ -46,8 +46,9 @@ Use the **Given/When/Then** format for each criterion:
 > **Closed-set rule (ENFORCEMENT):** The canonical set of AC prefixes is defined in
 > `context/canonical-taxonomy.md` (anchor: `taxonomy://AC_PREFIX`) and is **CLOSED**.
 > The Spec Writer Agent MUST NOT emit any AC prefix outside this set.
-> New categories require amending `canonical-taxonomy.md` AND the workshop doctrine in
-> `week3-storyline.md` first — they must never be invented directly in a task file.
+> New categories require amending `canonical-taxonomy.md` § Project Extension Block first —
+> they must never be invented directly in a task file. Enforcement is
+> `scripts/taxonomy-lint.sh` rule T-001, which reads that block at run time.
 >
 > See `taxonomy://AC_PREFIX` for the complete allow-list, forbidden patterns, and
 > canonical mapping table.
