@@ -7,6 +7,7 @@
 #   taxonomy://FEATURE_TYPE
 #   taxonomy://AC_PREFIX
 #   taxonomy://AC_PRIORITY
+#   taxonomy://TASK_SECTIONS
 #   taxonomy://SPEC_SECTION_HEADERS
 #   taxonomy://TEST_STRATEGY_HEADERS
 #   taxonomy://VERIFICATION_METHOD_FIELDS
@@ -116,6 +117,32 @@ ALLOWED VALUES (exact strings, case-sensitive):
   SHOULD   Strong preference; may be deferred under explicit time pressure
   COULD    Nice-to-have; defer if necessary
 ```
+
+---
+
+## `taxonomy://TASK_SECTIONS` — Task-File Top-Level Sections
+
+The `##`-level sections a task file may contain. Not every task file has every one — most
+are written by the command that owns them, and are absent until it runs.
+
+```
+ALLOWED SECTIONS (exact strings):
+  Task Description        the ask, in prose
+  Specification           the spec — sub-headers are taxonomy://SPEC_SECTION_HEADERS
+  Test Strategy           sub-headers are taxonomy://TEST_STRATEGY_HEADERS
+  Implementation Roadmap  new source files and the phase list
+  Creative Phases         one entry per taxonomy://CREATIVE_PHASE_TYPE
+  Workflow Provenance     the committed itinerary and the append-only ledger
+  Guard & Recovery Log    written by /sparkle:build — observed guard/recovery signals
+  Halt Record             written by /sparkle:auto-build — why a run stopped
+  Spike State             written by /sparkle:spike — the resumable spike phase
+```
+
+**FORBIDDEN:** `Execution State` and any per-command status block. ROADMAP.md Phase 7 deleted
+it: position is a node id in the `## Workflow Provenance` ledger, and a second copy of it in
+prose is a copy that drifts. `Guard & Recovery Log`, `Halt Record` and `Spike State` are the
+three things that lived in that block and are *not* position — which is why they survived it
+with homes of their own.
 
 ---
 

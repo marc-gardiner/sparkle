@@ -152,13 +152,29 @@ for ((i = 0; i < ${#LINES[@]}; i++)); do
     fi
   fi
 
+  # --- T-009: canonical top-level sections (WARNING) -------------------------
+  #
+  # The "## " level went unchecked until TASK_SECTIONS was declared, because the
+  # sections a task file legitimately carries — Task Description, Implementation
+  # Roadmap, Workflow Provenance — were in no allow-list, and a rule with no set
+  # to check against fires on every file ever written. Declaring the set is what
+  # made the rule possible; it is not a rule that was overlooked.
+  if [[ "$line" == '## '* ]]; then
+    section_name="$(trim_ws "${line#\#\# }")"
+    if ! taxonomy_in_list "$section_name" TASK_SECTIONS; then
+      if [ "$section_name" = "Execution State" ]; then
+        hint="Deleted by ROADMAP.md Phase 7 — position is the ## Workflow Provenance ledger. Guard & Recovery Log, Halt Record and Spike State are the parts of it that were not position."
+      else
+        hint="Use an existing section, or add the new one to taxonomy://TASK_SECTIONS first."
+      fi
+      add "$lineno" WARNING T-009 "## $section_name" \
+        "One of: $(taxonomy_join TASK_SECTIONS)" "$hint"
+    fi
+  fi
+
   # --- T-006 / T-007: canonical sub-headers (WARNING) ------------------------
   #
-  # Scoped to "### " inside "## Specification" / "## Test Strategy". The "## "
-  # level is deliberately NOT checked: a task file legitimately carries
-  # ## Task Description, ## Implementation Roadmap and ## Workflow Provenance,
-  # none of which are in any allow-list, and flagging them would fire on every
-  # file ever written. See the note in context/taxonomy-linter.md.
+  # Scoped to "### " inside "## Specification" / "## Test Strategy".
   if [[ "$line" == '### '* ]]; then
     heading="$(trim_ws "${line#\#\#\# }")"
     case "${SECTION_OF[i]}" in
