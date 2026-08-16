@@ -117,6 +117,11 @@ betting the architecture on it.
 Shipped 2026-08-12 alongside Lens 4. Recorded here because the remaining items
 are real and unbuilt, not because the phase is open.
 
+**The two enforcement items shipped 2026-08-16** — the guard now runs in CI and
+inside `/sparkle:archive`, so it is no longer opt-in. The two that remain are
+both blocked on later phases (22 for provenance-derived deviations, 21 for
+reviewer-correction capture) and are not startable work.
+
 **What landed**: `context/pr-conventions.md` restructured into § 1 Universal
 — a three-section body, `Intent` → `Story` → `Verification`, derives from git
 alone, works in any repository — and § 2 Sparkle-harnessed (the `Where it
@@ -150,13 +155,41 @@ a rule against it), **Verification** last (completed facts, not reviewer
 homework). No numeric length bound; a real story is not truncated to hit a
 target. The guard and template were rewritten to match, tests included.
 
-- [ ] **Wire the guard into CI.** It ships with tests but nothing runs it on a
-      real PR yet. `.github/workflows/tests.yml` is the obvious home; the body
-      comes from `gh pr view --json body`. Until this lands the gate is opt-in,
-      which is the same "documented but unenforced" state it was built to fix.
-- [ ] **Make `/sparkle:archive` run it before `gh pr create`.** The command
-      composes a body today and publishes it unchecked. Same no-override rule as
-      `commit-guard.sh` — no `--skip-body-check`.
+- [x] **Wire the guard into CI.** *(Shipped 2026-08-16.)* `.github/workflows/pr-body.yml`,
+      its own workflow so it can listen for `edited` — not in the default trigger
+      set, and without it a failing body is only re-checkable by pushing a dummy
+      commit. The body comes from
+      the event payload (`github.event.pull_request.body`) rather than
+      `gh pr view` — no token, no API call, and it works on fork PRs. It reaches
+      the runner through `env:` and is quoted on use: a PR body is
+      attacker-controlled text, and `${{ }}` inside `run:` would splice it into
+      the shell. `fetch-depth: 0` supplies the `origin/<base>` B3 needs; `ref:`
+      stays at its merge-commit default, which is fork-safe and is the state
+      GitHub would actually land.
+- [x] **Make `/sparkle:archive` run it before `gh pr create`.** *(Shipped
+      2026-08-16.)* Step 5A.3b in `context/archive/merge-and-pr.md`, no
+      `--skip-body-check`. **The body shape had to move first** — 5A.3 was still
+      composing the pre-Phase-1b body (`What this changes` / `Summary` /
+      `Implementation Phases` / `Risk Class`), which fails B1 outright, so the
+      command would have gated itself into a permanent halt. It now composes
+      § 1.2's three sections plus § 2.1's `Where it deviated`, and `gh` publishes
+      that same file via `--body-file` so the checked bytes and the published
+      bytes cannot diverge.
+- [ ] **Narrow B2 so prose about a session link does not trip it.** *(Found
+      2026-08-16, by the CI job above failing on its own PR description.)* B2 is a
+      bare substring match on the session-URL prefix, so a body that *discusses*
+      the convention — a changelog entry, a PR explaining why the link is banned,
+      this roadmap item quoted back — fails a blocking check with no link
+      present. **B3 already has the fix pattern**: it was deliberately narrowed to
+      the bolded callout form for exactly this reason and carries a pinned
+      regression test (`REGRESSION: incidental prose mentioning 'breaking' does
+      not trip the check`). B2 never got the same treatment.
+      **The decision, which is why this is not already done:** narrowing changes
+      what a blocking check means. Requiring a scheme (`https://`) is the obvious
+      move and the one B3's precedent supports, but a bare host-and-path pasted
+      without a scheme is still a dead link for every reviewer, and that is the
+      case B2 exists for. Settle whether B2 blocks *links* or blocks *mentions*
+      before editing it, and pin whichever answer wins.
 - [ ] **Fill `Where it deviated` from provenance, not from the agent.** § 2.1
       makes the beat mandatory for Sparkle-harnessed projects but it is currently
       self-reported, which Phase 22 (outcome-based evidence) explicitly objects

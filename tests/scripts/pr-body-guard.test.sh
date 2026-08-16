@@ -213,3 +213,59 @@ t "REGRESSION: a CRLF body does not false-fail every check"
   run_pr_guard "$ADD_REPO" "$b" "$ADD_BASE"
   expect_exit 0
   expect_out "VERDICT: PASS"
+
+# --- the shipped archive template --------------------------------------------
+#
+# /sparkle:archive is now REQUIRED to run this guard over the body it composes
+# (context/archive/merge-and-pr.md Step 5A.3b), with no override. That makes the
+# template it composes from a dependency of the gate: if the shipped shape
+# cannot pass, every archive run halts on a body the command itself wrote.
+#
+# The template's placeholders are prose in square brackets, which the guard is
+# indifferent to — it checks structure, not content. What this pins is that the
+# structure is the § 1.2 structure, so the pre-Phase-1b shape (What this changes
+# / Summary / Implementation Phases / Risk Class) cannot come back unnoticed.
+
+REPO_ROOT=$(cd "$(dirname "$ASSERT")/../.." && pwd)
+TEMPLATE_SRC="$REPO_ROOT/context/archive/merge-and-pr.md"
+
+# The first fenced markdown block after the 5A.3 heading — the body template.
+extract_archive_template() {
+  awk '
+    /^#### 5A\.3: Generate PR Description/ { seen = 1 }
+    seen && /^```markdown$/ && !grabbing { grabbing = 1; next }
+    grabbing && /^```$/ { exit }
+    grabbing { print }
+  ' "$TEMPLATE_SRC"
+}
+
+t "archive template: the 5A.3 block is still extractable"
+  TEMPLATE=$(extract_archive_template)
+  OUTPUT="$TEMPLATE"; STATUS=0
+  expect_out "## Intent"
+
+t "archive template: the shipped body shape PASSES the gate archive must run"
+  b=$(extract_archive_template | mk_body "$ADD_REPO" tmpl1.md)
+  run_pr_guard "$ADD_REPO" "$b" "$ADD_BASE"
+  expect_exit 0
+
+t "archive template: carries § 2.1's Where it deviated beat"
+  OUTPUT=$(extract_archive_template); STATUS=0
+  expect_out "## Where it deviated"
+
+t "archive template: no session URL — B2 would block the body it generates"
+  OUTPUT=$(extract_archive_template); STATUS=0
+  expect_no_out "claude.ai/code/session_"
+
+t "archive template: the retired pre-Phase-1b sections are gone"
+  OUTPUT=$(extract_archive_template); STATUS=0
+  expect_no_out "## Implementation Phases"
+  expect_no_out "## Risk Class"
+  expect_no_out "## What this changes"
+
+t "archive template: its breaking-change instructions do not themselves trip B3"
+  # The template explains how to write the bolded Breaking sentence. If it spells
+  # the literal token out, B3 fires on every body generated from it and demands a
+  # version bump that most tasks have no reason to make.
+  OUTPUT=$(extract_archive_template); STATUS=0
+  expect_no_out "**Breaking**:"

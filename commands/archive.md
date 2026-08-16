@@ -590,7 +590,9 @@ Title, body, labels, and callouts follow `${CLAUDE_PLUGIN_ROOT}/context/pr-conve
 
 - **Title prefix**: `[sparkle:feature]` — e.g., `[sparkle:feature] fix-auth-null-pointer: <task description>`
 - **Labels**: `sparkle:feature`; add `sparkle:learning-consolidation` if Step 4B changed `_learned/` files
-- **Risk class / callout**: `mutating` (+ `REVIEW: mutating change` callout) if Step 4B merged/retired/expired/pruned rules; otherwise `additive`
+- **Body**: § 1.2's three sections (`Intent` → `Story` → `Verification`) plus § 2.1's `Where it deviated`, which is mandatory here because Sparkle's artifacts make it derivable
+- **Mutating callout**: add the `REVIEW: mutating change` line if Step 4B merged/retired/expired/pruned rules. The callout is a line in the body, not a `## Risk Class` section — § 1.3 bans header-line risk declarations
+- **The body is gated, not trusted**: Step 5A.3b runs `scripts/pr-body-guard.sh` over the composed body and `gh` publishes that same file via `--body-file`. A failing body is fixed and re-checked; there is no `--skip-body-check` and no unchecked-publish path
 
 ---
 
