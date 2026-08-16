@@ -731,17 +731,15 @@ This file contains: final safety verification before worktree removal, worktree 
 
 **Mode B output (push-and-pr):**
 ```
-╔═══════════════════════════════════════════════════════════════════╗
-║                      TASK ARCHIVED                                 ║
-╠═══════════════════════════════════════════════════════════════════╣
-║ Task: <slug>                            Status: COMPLETE (on PR)   ║
-║ Archive: .sparkle/archive/<slug>-archive.md                     ║
-║ Learning consolidation: [N] rules updated / [M] merged or retired  ║
-║ Futures ledger: health [N] ([+/-N] since last archive)             ║
-║ Feature PR: [PR URL]  →  [pr_target]   (code + work-specific docs)  ║
-║ [SPLIT ONLY] Admin PR: [URL] → [metadata_branch] (bookkeeping)      ║
-║ Worktree: preserved; auto-removed at next discovery after merge    ║
-╚═══════════════════════════════════════════════════════════════════╝
+TASK ARCHIVED
+
+Task: <slug>                            Status: COMPLETE (on PR)
+Archive: .sparkle/archive/<slug>-archive.md
+Learning consolidation: [N] rules updated / [M] merged or retired
+Futures ledger: health [N] ([+/-N] since last archive)
+Feature PR: [PR URL]  →  [pr_target]   (code + work-specific docs)
+[SPLIT ONLY] Admin PR: [URL] → [metadata_branch] (bookkeeping)
+Worktree: preserved; auto-removed at next discovery after merge
 
 (Omit the Admin PR line when collapsed — everything rode the feature PR.)
 

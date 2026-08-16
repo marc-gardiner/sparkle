@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.19.2] - 2026-08-16
+
+ROADMAP.md Phase 11's "delete the ASCII box art" item, re-scoped: the original audit's counts
+(9,730 glyphs / 39 files) were generated under the `POSIX` locale, where `grep -P`'s Unicode
+character classes silently degrade to byte-level matching, so every multi-byte UTF-8 sequence
+false-matched as a box-drawing glyph. Re-run under `LC_ALL=C.utf8`, the real number is 1,296
+glyphs across 44 files, and most of those are directory-tree/table-border diagrams that carry
+real structural information, not decoration.
+
+### Changed
+
+- **Removed decorative full-rectangle box banners** (`╔═…═╗` / `║ … ║` / `╚═…═╝`) from
+  `commands/init.md`, `commands/archive.md`, `commands/reflect.md`,
+  `context/build-steps/step11-git-completion.md` (loaded on every build phase), and
+  `context/archive/orphaned-files-cleanup.md`, replacing each with plain text (a markdown
+  table where a banner embedded real tabular data). Directory-tree and table-border glyphs
+  elsewhere in the repo were deliberately left alone — they carry real nesting/tabular
+  information a markdown table wouldn't improve on.
+
 ## [4.19.1] - 2026-08-16
 
 `templates/CLAUDE-template.md` ships into every consumer project and sits in context on every

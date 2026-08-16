@@ -60,33 +60,28 @@ both on the feature branch — amend, or a follow-up commit.
 
 Output:
 ```
-╔═══════════════════════════════════════════════════════════════════╗
-║                    PHASE COMPLETE - BUILD PAUSED                   ║
-╠═══════════════════════════════════════════════════════════════════╣
-║ Phase: [N/TOTAL] - [PHASE NAME]                                    ║
-║ Status: COMPLETE ✅                                                ║
-║                                                                    ║
-║ Test Execution Summary:                                            ║
-║   ┌──────────────────────┬───────┬────────┬──────────┐            ║
-║   │ Batch                │ Tests │ Status │ Fixes    │            ║
-║   ├──────────────────────┼───────┼────────┼──────────┤            ║
-║   │ [Component A]        │ [N]   │ PASS   │ [N]      │            ║
-║   │ [Component B]        │ [N]   │ PASS   │ [N]      │            ║
-║   └──────────────────────┴───────┴────────┴──────────┘            ║
-║                                                                    ║
-║ Integration Verification: PASS                                     ║
-║ Code Review: [APPROVED/APPROVED WITH NOTES]                        ║
-║                                                                    ║
-║ Git Status:                                                        ║
-║   Feature Branch: [feature_branch]                                 ║
-║   Commit: "Phase [N]: [phase name]"                                ║
-║                                                                    ║
-║ Implementation Progress: [N/TOTAL] phases complete                 ║
-║ Next Phase: Phase [N+1]: [next phase name]                         ║
-║                                                                    ║
-║ ⏭️  READY FOR NEXT PHASE                                           ║
-║     Review the commit, then run /sparkle:build for next phase       ║
-╚═══════════════════════════════════════════════════════════════════╝
+PHASE COMPLETE - BUILD PAUSED
+
+Phase: [N/TOTAL] - [PHASE NAME]
+Status: COMPLETE
+
+Test Execution Summary:
+| Batch | Tests | Status | Fixes |
+|---|---|---|---|
+| [Component A] | [N] | PASS | [N] |
+| [Component B] | [N] | PASS | [N] |
+
+Integration Verification: PASS
+Code Review: [APPROVED/APPROVED WITH NOTES]
+
+Git Status:
+  Feature Branch: [feature_branch]
+  Commit: "Phase [N]: [phase name]"
+
+Implementation Progress: [N/TOTAL] phases complete
+Next Phase: Phase [N+1]: [next phase name]
+
+READY FOR NEXT PHASE — review the commit, then run /sparkle:build for next phase
 
 Next likely: /sparkle:build <slug>
 ```
@@ -103,25 +98,22 @@ looks like it has phases remaining. Commit on the feature branch.
 
 Output:
 ```
-╔═══════════════════════════════════════════════════════════════════╗
-║              ALL IMPLEMENTATION PHASES COMPLETE                    ║
-╠═══════════════════════════════════════════════════════════════════╣
-║ Final Phase: Phase [N/N] - [PHASE NAME]                            ║
-║ Status: COMPLETE ✅                                                ║
-║                                                                    ║
-║ Implementation Progress: [N/N] phases complete ✅                  ║
-║                                                                    ║
-║ Total Tests: [count] passing                                       ║
-║ Total Files: [count] created/modified                              ║
-║                                                                    ║
-║ Git Status:                                                        ║
-║   Feature Branch: [feature_branch]                                 ║
-║   All phase commits on feature branch                              ║
-║                                                                    ║
-║ Next Steps:                                                        ║
-║   1. Run /sparkle:reflect to create task reflection                 ║
-║   2. Then run /sparkle:archive to open the PR to pr_target          ║
-╚═══════════════════════════════════════════════════════════════════╝
+ALL IMPLEMENTATION PHASES COMPLETE
+
+Final Phase: Phase [N/N] - [PHASE NAME]
+Status: COMPLETE
+
+Implementation Progress: [N/N] phases complete
+Total Tests: [count] passing
+Total Files: [count] created/modified
+
+Git Status:
+  Feature Branch: [feature_branch]
+  All phase commits on feature branch
+
+Next Steps:
+  1. Run /sparkle:reflect to create task reflection
+  2. Then run /sparkle:archive to open the PR to pr_target
 
 Next likely: /sparkle:reflect <slug>
 ```
