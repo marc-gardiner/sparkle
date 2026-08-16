@@ -251,7 +251,7 @@ Write the specification directly into the task file. This becomes the "User Jour
 - **In scope**: [what this feature DOES — be specific]
 - **Out of scope**: [what this feature does NOT do — prevents scope creep]
 - **Dependencies**: [other features/services this requires]
-- **NFR implications**: [from product.md — performance, security, accessibility]
+- **NFR implications**: [from product.md — performance, security, accessibility. A group marked `**Assessed**: no` has NOT been assessed; write "not assessed" for it rather than inferring a target. An invented threshold reads as a requirement and gets built to.]
 
 ### Creative Exploration Needed
 [If NO: "Specification is concrete — proceed to implementation planning."]
