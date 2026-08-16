@@ -23,6 +23,10 @@ Quick review with minimal documentation.
    - **Format for extraction**: Use the Extractable Learnings format from the Reflection Agent methodology:
      `- **[category]** ([scope hint]): [1-line actionable directive]`
    - Only extract if the learning is genuinely reusable — most Level 1 tasks won't produce learnings
+   - Same bar for **Technical Debt & Future Work**: a one-file bug fix rarely reveals a
+     missing seam, and "None — no structural observations this task." is the expected answer.
+     `/sparkle:archive` promotes what you write there to `roadmap/`, so a filler item becomes
+     a roadmap item nobody wanted.
 
 4. **Ecosystem Notes** (optional)
    - Did any command/tool not work as expected?

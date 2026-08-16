@@ -41,7 +41,8 @@ enter `learn.reflect`. Deltas for this command:
     ├─── Step 3: Reflection Agent
     │    └── Analyze implementation quality
     │    └── Evaluate Claude Code ecosystem
-    │    └── Create reflection document (incl. Extractable Learnings section)
+    │    └── Create reflection document (incl. Extractable Learnings and
+    │        Technical Debt & Future Work — both promoted at /sparkle:archive)
     │
     ├─── Step 4: Git Commit (Orchestrator)
     │    └── Commit reflection document to the active feature branch
@@ -60,6 +61,7 @@ enter `learn.reflect`. Deltas for this command:
 3. **DOCUMENTATION** - Reflection document must be created
 4. **NO IMPLEMENTATION** - Do NOT implement ecosystem improvement suggestions
 5. **NO RULE MUTATION** - Do NOT touch `.sparkle/agent-rules/_learned/` — learnings stay in the reflection document's Extractable Learnings section; rule extraction/consolidation happens at `/sparkle:archive` (spec §2)
+6. **NO ROADMAP MUTATION** - Do NOT touch `.sparkle/roadmap/` — structural observations stay in the reflection document's Technical Debt & Future Work section; promotion to `roadmap/` happens at `/sparkle:archive` Step 4C.6. Reflection writes nothing outside its own document.
 
 ## Memory Integration
 
@@ -227,6 +229,10 @@ Your reflection must evaluate BOTH dimensions:
    learnings stay in the reflection document; /sparkle:archive consolidates
    them into .sparkle/agent-rules/_learned/ later. Do NOT modify
    _learned/ files yourself.
+6. Include the Technical Debt & Future Work section per your methodology, with
+   every item naming a future cost rather than a code smell — /sparkle:archive
+   promotes these to .sparkle/roadmap/ as status: proposed, and drops any item
+   that names no cost. Do NOT write to roadmap/ yourself.
 
 Begin reflection now.
 ```
@@ -447,6 +453,9 @@ Evaluation:
 Continuous Learning:
 - [x] Extractable Learnings captured in the reflection document
       (consolidated into agent-rules/_learned/ at /sparkle:archive — not here)
+- [x] Technical Debt & Future Work captured, each item naming a future cost
+      (promoted to roadmap/ as status: proposed at /sparkle:archive — not here;
+       an item naming only a code smell is dropped there, so write the cost)
 
 Documentation:
 - [x] Reflection document: .sparkle/reflection/<slug>-reflection.md

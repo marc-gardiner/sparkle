@@ -69,7 +69,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **7** | Workflow graph II — the `entry` lane | **Shipped 2026-08-15.** The prologue deletion (net −920 lines), and where resumption stops being a step in 15 files. Gated on 6 proving the schema. |
 | **8** | The taxonomy linter as code | **Shipped 2026-08-16.** The clearest Tier-0-implemented-as-Tier-3 case in the repo, and it gated the build. The port found the shipped task template made four of the eight rules match nothing at all, so the gate had been passing files it never read. |
 | **9** | The Iron Law fix loop | **Shipped 2026-08-16.** Removed institutionalised guess-and-check from the batch-test loop: a fix now needs a root cause and the observation that would have falsified it, checked by `scripts/investigation-guard.sh`. Pairs with Phase 2's characterization check, which remains the phase's one open item. |
-| **10** | Structural feedback in `/sparkle:reflect` | The machinery exists and points at the wrong section. Smallest edit in the structural set, and it is what makes Phase 5's ledger entries carry reasons rather than only numbers. |
+| **10** | Structural feedback in `/sparkle:reflect` | **Shipped 2026-08-16.** The machinery existed and pointed at nothing; Step 4C.6 now points it at `### Technical Debt & Future Work`, so Phase 5's ledger entries carry reasons rather than only numbers. |
 | **11** | Cut context weight | `CLAUDE-template.md` ships into every consumer project and sits in context every turn. Mostly deletion, so it survives the vocabulary change Phases 7 and 24 bring. |
 | **12** | Permission posture | ~590 lines of context removed, and the allow list was never a safety boundary. The `Bash(bash -c *)` deletion is worth doing on its own merits. |
 | **13** | Test the shipped executable surface | ~1,155 lines that run on other people's machines with no test behind them. The convention is already set by the 16a suite. |
@@ -406,7 +406,7 @@ Phase 8.
 `agents/reflection-agent.md` — written by one file, read by none — is now scoped in that file to
 the half a measurement cannot make (*why* a seam is missing), since the ledger records the
 measurable half. Automating the promotion is still Phase 10's item; it just has somewhere to
-promote to now.
+promote to now. *(Shipped 2026-08-16 as `/sparkle:archive` Step 4C.6 — see Phase 10.)*
 
 ---
 
@@ -665,15 +665,34 @@ pass does not have to re-derive it.
 
 ## Phase 10 — Structural feedback in `/sparkle:reflect`
 
-The judgment half of the futures pass — justifications, ranking, altitude — has an existing home
-that is currently a dead end. See Phase 5 for the altitude ladder this sits on.
+**Shipped 2026-08-16 — see `CHANGELOG.md`.** All four items. `/sparkle:archive` Step 4C.6
+reads `### Technical Debt & Future Work` and routes what survives to `.sparkle/roadmap/` at
+`status: proposed`, so the section is read by something for the first time since v2.
 
-The judgment half — justifications, ranking, altitude — has an existing home that is currently a dead end.
+Three things the phase found that a future pass should not re-derive:
 
-- [ ] **Give `### Technical Debt & Future Work` the promotion path `### Extractable Learnings` already has.** The machinery is built; it simply was never pointed at this section. This is the smallest edit in the phase and closes the asymmetry named above.
-- [ ] **Require the justification to name a future cost, not a code smell.** "Reduces coupling" is a restatement; "every new report type means editing this one 400-line file, so two people can't add reports without colliding" is a decision input. This is the entire reason the section is worth reading, and the reason it must stay Tier 3.
-- [ ] **Keep it advisory at the branch altitude.** A blocking structure gate in archive would stall shipping on taste — precisely what the no-override doctrine is *not* for. Gate the guardrail (17a), advise the plan.
-- [ ] **Reuse the scan, do not re-derive it.** Facts come from a deterministic scanner; the model spends effort only on ranking and justification. Same division of labour as the ladder everywhere else.
+**Ordering the promotion after 4C.5 is the whole design, not a sequencing detail.** The
+obvious build is a standalone step that reads the reflection and opens items. Run second and
+it can instead *merge*: an observation covering a file a threshold already fired on becomes
+that item's `## Why it matters` rather than a second item for the same problem. The ledger
+contributed the what, the reflection the why, and the roadmap gets one row. This is also what
+made "reuse the scan" free — `/tmp/sparkle-scan-<slug>.txt` is already on disk from 4C.5, so
+attaching a measurement costs a read rather than a second scan.
+
+**The Tier 3 boundary landed narrower than the item implied.** "Does this justification name a
+future cost?" reads like taste but is close to checkable — two reviewers disagree about whether
+a cost is worth paying, not about whether a sentence names one. It stays Tier 3 because no
+scanner can say what the *next* change will run into, but the instruction is written as a test
+with a worked smell-vs-cost table rather than as a standard to uphold, which is what makes it
+apply consistently. **A future determinism pass should not try to promote this to Tier 0** —
+the checkable part is phrasing, and pinning phrasing would just teach agents the phrasing.
+
+**A dead section had taken a second defect with it.** `status: proposed` was written by 4C.5
+since Phase 5 and was absent from `/sparkle:roadmap`'s documented status set, so the only
+writer of that value was a command that had never heard of it — invisible for as long as
+nothing else wrote it. Wiring a second writer surfaced it. Worth generalising: **when
+connecting an orphaned artifact, check the destination's vocabulary actually admits what the
+existing writer has been putting there.**
 
 ---
 
@@ -1383,7 +1402,7 @@ prerequisite the NFR INVEST criteria above are blocked on. Solve it once, not tw
 
 Surfaced 2026-08-08, from a stakeholder-reporting question. Nothing in Sparkle, or in Story Complete's Continuity arm once Phases 18 and 19 land, produces evidence of software quality across the dimensions a release actually has to answer for — security, performance, accessibility, reliability. `docs/quality-engineering-strategy.md` documents how Sparkle verifies *correctness* (the TDD mandate plus a human review cadence); Continuity (Phase 8 Seam 4) will produce an audited coverage/pass report per story. Both are scoped to functional conformance against a spec. Neither is a security scan, a performance budget, an accessibility check, or a reliability measure, and neither produces anything a stakeholder could read as proof of craftsmanship for a given version.
 
-The gap is real on both sides of the Story Complete seam, not just Sparkle's. Story Complete's own principles disclaim `NFR/Infrastructure` work ("does not manage implementation... does not manage code"), and Phase 10's `[NFR]` INVEST criteria are already flagged "not yet buildable as drafted" for the identical reason. There is currently no mechanism, on either side, for declaring that a release was checked for security, performance, accessibility, or reliability — let alone proving it after the fact.
+The gap is real on both sides of the Story Complete seam, not just Sparkle's. Story Complete's own principles disclaim `NFR/Infrastructure` work ("does not manage implementation... does not manage code"), and the `[NFR]`-tagged criteria in § Blocked — *NFR INVEST criteria, needs a task-native rewrite* — are already flagged "not yet buildable as drafted" for the identical reason. There is currently no mechanism, on either side, for declaring that a release was checked for security, performance, accessibility, or reliability — let alone proving it after the fact.
 
 - [ ] **Decide where each NFR dimension gets declared as a checkable rule, before building any report.** Continuity's Layer 3 already covers `rules_in_effect` NFR checks *if* a spec declares them (`object.test-continuity.md`) — but nothing today defines what a security, performance, accessibility, or reliability rule looks like as a spec-checkable artifact, on the Sparkle side or the Story Complete side. This is the same prerequisite the NFR INVEST criteria above are already blocked on; solve it once, not twice.
 - [ ] **Do not build a health score before the underlying checks are deterministic.** A composite number over undeclared, unmeasured dimensions is exactly the impressive-looking-but-ungrounded report the original stakeholder question was probing for. If a score ever ships, it must decompose to its components — the same discipline 17b's futures ledger already insists on ("record the components, not just the score") — not hide them behind one number.
