@@ -29,11 +29,17 @@ jobs:
         with:
           # B3 diffs the body's breaking claim against the branch's own changes,
           # so it needs history and the base branch — neither is present in the
-          # default single-commit checkout.
+          # default single-commit checkout. At depth 0 checkout fetches
+          # `+refs/heads/*:refs/remotes/origin/*`, which is what creates the
+          # `origin/<base>` the guard is handed below.
+          #
+          # `ref:` is deliberately NOT overridden. The default on a pull_request
+          # is the merge commit, and that is the state GitHub would actually
+          # land — checking the body against it is more truthful than checking
+          # against the head commit. It is also the only form that needs no
+          # assumption about fork PRs, whose head commit is on no branch of this
+          # repository at all.
           fetch-depth: 0
-          # The PR head itself, not the synthetic merge commit, so the guard sees
-          # the same two refs a human passes it locally.
-          ref: ${{ github.event.pull_request.head.sha }}
 
       # A PR body is attacker-controlled text: anyone who can open a PR writes
       # it. It reaches the runner through the environment and is quoted on use,
@@ -48,10 +54,10 @@ jobs:
       # caller can self-waive is not a gate (scripts/commit-guard.sh:13). An
       # empty body fails B1 here, which is the intended verdict and not an edge
       # case to special-case around.
+      # GITHUB_BASE_REF is set by Actions itself on a pull_request event, so the
+      # base branch needs no `${{ }}` interpolation either.
       - name: Check it against the conventions
-        env:
-          BASE_REF: ${{ github.base_ref }}
         run: |
           bash scripts/pr-body-guard.sh \
             "$RUNNER_TEMP/pr-body.md" \
-            "origin/$BASE_REF"
+            "origin/$GITHUB_BASE_REF"
