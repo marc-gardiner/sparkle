@@ -349,6 +349,65 @@ t "T-006: #### AC headers are not judged as section sub-headers"
   run_lint "$TASK_PATH"
   expect_no_out "AC-VERIFY-1 is not"
 
+# --- T-009: canonical top-level sections (WARNING) --------------------------
+
+t "T-009: a non-canonical ## section is a WARNING"
+  mk_task "t009.md" "$(clean_nfr)
+## Invented Section
+"
+  run_lint "$TASK_PATH"
+  expect_exit 0
+  expect_out "T-009"
+  expect_out "## Invented Section"
+
+t "T-009: the retired Execution State block gets its own hint"
+  mk_task "t009-exec.md" "$(clean_nfr)
+## Execution State
+
+Build Status: IN_PROGRESS
+"
+  run_lint "$TASK_PATH"
+  expect_out "T-009"
+  expect_out "Workflow Provenance ledger"
+
+t "T-009: every section the shipped surface writes is accepted"
+  # The three that survived Execution State's deletion are the ones most likely
+  # to be forgotten when the set is edited, so they are named explicitly.
+  mk_task "t009-all.md" "$(clean_nfr)
+## Task Description
+## Implementation Roadmap
+## Creative Phases
+## Workflow Provenance
+## Guard & Recovery Log
+## Halt Record
+## Spike State
+"
+  run_lint "$TASK_PATH"
+  expect_exit 0
+  expect_out "TAXONOMY LINT CLEAN"
+
+t "T-009: does not fire on ### or #### headings"
+  mk_task "t009-depth.md" "$(clean_nfr)"
+  run_lint "$TASK_PATH"
+  expect_no_out "T-009"
+
+t "T-009: warnings only — a bad section never blocks the build"
+  mk_task "t009-soft.md" "$(clean_nfr)
+## Invented Section
+"
+  run_lint "$TASK_PATH"
+  expect_exit 0
+  expect_out "PASS WITH WARNINGS"
+
+t "reader: an empty TASK_SECTIONS set is exit 2, not a warning on every section"
+  NO_TS="$TEST_TMP/no-task-sections.md"
+  sed '/^  Task Description /,/^  Spike State /d' "$ROOT/context/canonical-taxonomy.md" > "$NO_TS"
+  mk_task "no-ts.md" "$(clean_nfr)"
+  OUTPUT=$(TAXONOMY="$NO_TS" bash "$LINT" "$TASK_PATH" 2>&1)
+  STATUS=$?
+  expect_exit 2
+  expect_out "parsed zero entries for TASK_SECTIONS"
+
 # --- T-008: NFR tasks must not use End-User-only ACs (ERROR) ----------------
 
 t "T-008: AC-ENTRY in an NFR task is an ERROR"
@@ -452,6 +511,13 @@ ALLOWED PREFIXES:
 ```
 ALLOWED VALUES (exact strings, case-sensitive):
   MUST     required
+```
+
+## `taxonomy://TASK_SECTIONS` — Task-File Top-Level Sections
+
+```
+ALLOWED SECTIONS (exact strings):
+  Specification    the spec
 ```
 
 ## `taxonomy://SPEC_SECTION_HEADERS` — Specification Section Headers

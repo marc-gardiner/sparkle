@@ -40,6 +40,7 @@ holds no second copy of them.
 | **T-006** | `###` sub-headers under `## Specification` are in `taxonomy://SPEC_SECTION_HEADERS` | WARNING |
 | **T-007** | `###` sub-headers under `## Test Strategy` are in `taxonomy://TEST_STRATEGY_HEADERS` | WARNING |
 | **T-008** | An NFR task declares no `AC-ENTRY` / `AC-HAPPY` (End-User only) | ERROR |
+| **T-009** | `##` sections are in `taxonomy://TASK_SECTIONS` | WARNING |
 
 **ERROR blocks `/sparkle:build` and the `/sparkle:plan` lint gate. WARNING is surfaced
 and does not block** — that split is the shipped behaviour and the script preserves it.
@@ -53,11 +54,14 @@ and does not block** — that split is the shipped behaviour and the script pres
 2. **T-003 and T-004 apply to the `####` block form only.** A one-line list item has no
    body, so there is nothing to check — and pretending otherwise would fire on every
    file that used the shorthand legitimately.
-3. **`##`-level headings are not checked.** A task file legitimately carries
-   `## Task Description`, `## Implementation Roadmap` and `## Workflow Provenance`, none
-   of which are in any allow-list. The old rule text said "every `## ` and `### ` heading
-   inside the `## Specification` section (up to the next `## ` heading)", which scopes the
-   `##` check to the section terminator and nothing else — incoherent as written.
+3. **`##`-level headings are checked against `taxonomy://TASK_SECTIONS` (T-009), which did
+   not exist until 2026-08-16.** Before that there was no set to check them against: a task
+   file legitimately carries `## Task Description`, `## Implementation Roadmap` and
+   `## Workflow Provenance`, so a rule without the set would have fired on every file ever
+   written. Declaring the set is what made the rule possible. The old rule text — "every
+   `## ` and `### ` heading inside the `## Specification` section (up to the next `## `
+   heading)" — remains incoherent as written and is not what T-009 does: T-009 is
+   file-scoped, not Specification-scoped.
 4. **A malformed `Feature Type` still classifies the task.**
    `NFR/Infrastructure (analytical deliverable)` is a T-002 violation *and* an NFR task,
    so T-005 and T-008 report in the same run rather than one rerun later.

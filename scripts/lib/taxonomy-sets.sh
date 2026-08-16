@@ -20,6 +20,7 @@
 #   AC_PREFIXES          AC-ENTRY, AC-HAPPY, ... plus any project extensions
 #   AC_PRIORITIES        MUST, SHOULD, COULD
 #   FEATURE_TYPES        End-User Feature, NFR/Infrastructure
+#   TASK_SECTIONS        ## sections a task file may carry
 #   SPEC_HEADERS         ### sub-headers legal under ## Specification
 #   TEST_HEADERS         ### sub-headers legal under ## Test Strategy
 #   VERIFICATION_FIELDS  the four required Verification Method field names
@@ -113,7 +114,7 @@ taxonomy_load() {
     required=("$@")
   fi
   [ "${#required[@]}" -eq 0 ] && required=(AC_PREFIXES FEATURE_TYPES AC_PRIORITIES \
-    SPEC_HEADERS TEST_HEADERS VERIFICATION_FIELDS)
+    TASK_SECTIONS SPEC_HEADERS TEST_HEADERS VERIFICATION_FIELDS)
 
   if [ ! -f "$_TX_FILE" ]; then
     printf '%s: canonical-taxonomy.md not found: %s\n' "$prog" "$_TX_FILE" >&2
@@ -126,6 +127,8 @@ taxonomy_load() {
     | grep -v '^[[:space:]]*$' | _tx_trim)
   mapfile -t AC_PRIORITIES < <(_tx_extract "taxonomy://AC_PRIORITY" "ALLOWED VALUES (exact strings, case-sensitive):" \
     | awk 'NF { print $1 }')
+  mapfile -t TASK_SECTIONS < <(_tx_extract "taxonomy://TASK_SECTIONS" "ALLOWED SECTIONS (exact strings):" \
+    | grep -v '^[[:space:]]*$' | sed -E 's/^[[:space:]]+//; s/[[:space:]]{2,}.*$//; s/[[:space:]]+$//')
   mapfile -t SPEC_HEADERS < <(_tx_extract "taxonomy://SPEC_SECTION_HEADERS" "ALLOWED SUB-HEADERS (exact strings):" \
     | grep -v '^[[:space:]]*$' | _tx_trim)
   mapfile -t TEST_HEADERS < <(_tx_extract "taxonomy://TEST_STRATEGY_HEADERS" "ALLOWED SUB-HEADERS (exact strings):" \
