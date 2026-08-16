@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.13.0] - 2026-08-16
+
+A cohesion pass over the closed sets and the templates, following the Phase 8 port. The port
+made one thing obvious: `canonical-taxonomy.md` called itself *"the single source of truth for
+all token allow-lists enforced by the Sparkle framework"* while several allow-lists lived
+elsewhere as prose, and the templates the vocabulary describes had drifted from it.
+
+### Added
+
+- **`taxonomy://TASK_SECTIONS` and rule T-009 (WARNING)** — the nine `##` sections a task file may carry. Phase 8 shipped a scope decision saying the `##` level "is not checked", justified by `## Task Description` / `## Implementation Roadmap` / `## Workflow Provenance` being in no allow-list. True, and the wrong conclusion: that argues for declaring the set, not for having none. Three of the nine are the parts of the retired `Execution State` block that were never position — `Guard & Recovery Log`, `Halt Record`, `Spike State` — and `Execution State` itself is FORBIDDEN in the set with its own hint, because "unknown section" is unhelpful for a block that was deliberately deleted.
+- **`taxonomy://APPLICABILITY` and rule T-010 (WARNING)** — which Feature Type each token is legal in, as data. A token absent from the map is unconstrained, deliberately: `AC-ERROR`/`AC-ASYNC` are documented for both and `AC-NAV`/`AC-PERF` never had a stated restriction, so inventing one to make the list look complete would assert a rule nobody wrote. T-010 applies it to spec sub-headers — an NFR task carrying `### Invocation Method` describes something the task does not have.
+- **Four closed sets that were closed in practice but declared nowhere** — `CREATIVE_PHASE_TYPE`, `SPIKE_VERDICT`, `UAT_SEVERITY`, `COMPLEXITY_LEVEL`. `CREATIVE_PHASE_TYPE` is the one that mattered: it existed in exactly one place, a placeholder line in `task-template.md`, and its value **selects which agent `/sparkle:creative` dispatches** — so a token outside the set is a routing failure, not a naming preference. It is declared with the agent each value routes to, making the mapping data rather than something a reader reconstructs. No enforcement yet; declaring makes each one a lookup instead of N copies, which is the prerequisite.
+- **`.sparkle/standards.md` has a section in `build-documentation-agent.md`** — it was named in the agent's scope line and never given one.
+
+### Changed
+
+- **T-008 reads applicability instead of hardcoding it.** It carried its own copy of `AC-ENTRY`/`AC-HAPPY` — a rule enforcing a taxonomy fact while duplicating it, which is the drift this file family exists to prevent. **This makes the rule stricter in a way that can newly fail a previously-passing task file**: the reverse direction is now caught, so `AC-VERIFY` in an End-User feature is an ERROR where it used to pass silently, though the taxonomy has always called it NFR-only. Its hint is derived too, listing the prefixes actually legal in the file's Feature Type.
+- **The applicability annotations are deleted from `AC_PREFIX` and `SPEC_SECTION_HEADERS`, not kept beside the new map.** Two sources for one fact is the defect being fixed; leaving the sentences in would have reproduced it.
+- **`/sparkle:init` scaffolds all four root memory files from their templates.** Three were inline four-line stubs while `architecture-template.md` (124 lines), `standards-template.md` (143) and `technology-template.md` (107) sat unused — 374 lines of section scaffolding no project ever received. The stub gave `architecture.md` one heading, so every agent that later wrote to it arrived with no section vocabulary to conform to. The template paths are written in the form `reference-guard.sh` resolves, so deleting one now fails the guard.
+- **The shipped `task-template.md` points at the closed sets it instantiates** — complexity, creative phase type — as comments at the field, rather than leaving the reader to discover that the bracketed alternatives are a closed set at all.
+
+### Fixed
+
+- **`canonical-taxonomy.md`'s extension procedure named a file that has never existed.** It told anyone adding an AC prefix to "amend this file AND the `week3-storyline.md` appendix", and `acceptance-criteria-requirements.md` repeated it as a hard requirement. There is no `week3-storyline.md` — not in the plugin, not in a consumer project, nowhere in this repo. The documented procedure for extending the closed set was impossible to complete. `reference-guard.sh` missed it because it resolves paths carrying a directory prefix, and a bare backticked filename matches nothing it scans.
+- **`build-documentation-agent.md` rebuilt `architecture.md` from `standards-template.md`.** A missing `architecture.md` would have been recreated with Engineering Standards' headings — Guiding Principles, Testing Patterns, Test Execution Strategy — under a filename the manifest reserves for component structure. Worse than no repair path, because it produces a plausible-looking file nothing flags. It also explains why `architecture-template.md` had no consumer: its slot was taken by the wrong file. The agent's scope line named three root files while its opening sentence named two others; it names all four now.
+- `base-standards-template.md` was missing from `CLAUDE.md`'s templates listing.
+
+### Notes
+
+- **One recommendation from this pass was investigated and NOT built: a `reference-guard.sh` check for bare-filename references**, which would have caught the `week3-storyline.md` ghost automatically. The data killed it. Bare backticked `*.md` references resolve nowhere on disk in ~40 distinct cases, and nearly all are legitimate — consumer-project artifacts (`standards.md` ×52, `product.md` ×48), C4 outputs, UAT config. Worse, `commands/init.md` names `tasks.md`, `progress.md` and `learning-log.md` in **negative** instructions ("Do NOT create these — v2 has no mutable registry files"), and no guard can distinguish "referenced because it should exist" from "referenced because it must not". The check would need a skip list larger than its findings, which is the shape `DECLARED_MISSING` is explicitly written not to become. `week3-storyline.md` was the only true ghost; it was fixed by hand.
+- **A memory-file section linter was considered and deliberately deferred.** Task files are authored by one agent against one spec; memory files are edited by humans, the documentation agent, and `/sparkle:c4` across a project's whole life. A closed set there needs a section manifest to exist and settle first, or it becomes a gate that fires on legitimate human edits — the fires-constantly-so-it-gets-disabled failure the graph phases hit twice.
+
 ## [4.12.0] - 2026-08-16
 
 ### Added

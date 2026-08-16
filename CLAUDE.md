@@ -169,6 +169,7 @@ sparkle/
 │   ├── c4-glossary-template.md
 │   ├── c4-index-template.md
 │   ├── architecture-template.md
+│   ├── base-standards-template.md   # scaffolded into agent-rules/ by /sparkle:init
 │   ├── c4-manifest-template.md
 │   ├── e2e-spec-template.md
 │   ├── product-template.md
