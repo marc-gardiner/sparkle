@@ -58,6 +58,21 @@ trim_ws() {
   printf '%s' "$s"
 }
 
+# applicability_hint <token> <feature-type> <n> — names the AC prefixes actually
+# legal in this Feature Type, derived from the allow-list and the applicability
+# map rather than a fixed suggestion. A prefix added to the taxonomy shows up in
+# the hint on the next run with nothing to edit here.
+applicability_hint() {
+  local tok="$1" ft="$2" n="$3" p legal out=""
+  for p in "${AC_PREFIXES[@]}"; do
+    legal="${APPLICABILITY[$p]:-}"
+    if [ -z "$legal" ] || [[ "$legal" == *"$ft"* ]]; then
+      out="${out:+$out, }$p"
+    fi
+  done
+  printf 'Replace %s with one legal in a %s task (numbered -%s): %s' "$tok" "$ft" "$n" "$out"
+}
+
 # Violations are collected as TAB-separated records and sorted by line at the
 # end, so the report reads top-to-bottom down the file rather than in rule
 # order — a human fixing them works down the file once.
@@ -83,6 +98,7 @@ mapfile -t LINES < "$FILE"
 
 IS_NFR=0
 FT_LINE=0
+FT_CANON=""   # "" when the file declares no recognisable Feature Type
 declare -a SECTION_OF
 section=""
 
@@ -101,7 +117,8 @@ for ((i = 0; i < ${#LINES[@]}; i++)); do
     # is a T-002 violation, but it is still an NFR task, and the author should
     # see T-005 and T-008 in the SAME run rather than discovering them one
     # rerun later after fixing the parenthetical.
-    [[ "$ft_val" == "NFR/Infrastructure"* ]] && IS_NFR=1
+    [[ "$ft_val" == "NFR/Infrastructure"* ]] && { IS_NFR=1; FT_CANON="NFR/Infrastructure"; }
+    [[ "$ft_val" == "End-User Feature"* ]] && FT_CANON="End-User Feature"
 
     # --- T-002: Feature Type must be a canonical value (ERROR) ---------------
     if ! taxonomy_in_list "$ft_val" FEATURE_TYPES; then
@@ -144,11 +161,18 @@ for ((i = 0; i < ${#LINES[@]}; i++)); do
         "One of: $(taxonomy_join AC_PREFIXES)" "$hint"
     fi
 
-    # --- T-008: NFR tasks must not use End-User-only ACs (ERROR) -------------
-    if [ "$IS_NFR" -eq 1 ] && { [ "$prefix" = "AC-ENTRY" ] || [ "$prefix" = "AC-HAPPY" ]; }; then
-      add "$lineno" ERROR T-008 "$token (NFR task)" \
-        "AC-VERIFY or AC-INTEGRATION for structural checks; AC-ERROR or AC-ASYNC as appropriate" \
-        "Replace ${prefix} with AC-VERIFY-${acnum} for NFR deliverables."
+    # --- T-008: an AC prefix must be legal in this Feature Type (ERROR) ------
+    #
+    # Read from taxonomy://APPLICABILITY rather than hardcoding AC-ENTRY/AC-HAPPY,
+    # which is what this rule did until the applicability data existed. Two
+    # consequences: a new End-User-only prefix is covered without touching this
+    # script, and the reverse direction — AC-VERIFY in an End-User feature — is
+    # caught, which the hardcoded pair never looked for.
+    legal_in="${APPLICABILITY[$prefix]:-}"
+    if [ -n "$FT_CANON" ] && [ -n "$legal_in" ] && [[ "$legal_in" != *"$FT_CANON"* ]]; then
+      add "$lineno" ERROR T-008 "$token ($FT_CANON task)" \
+        "$prefix is legal only in: $legal_in" \
+        "$(applicability_hint "$prefix" "$FT_CANON" "$acnum")"
     fi
   fi
 
@@ -185,6 +209,20 @@ for ((i = 0; i < ${#LINES[@]}; i++)); do
                          || hint="Use the closest canonical sub-header, or move the content into one."
           add "$lineno" WARNING T-006 "### $heading" \
             "One of: $(taxonomy_join SPEC_HEADERS)" "$hint"
+        else
+          # --- T-010: a canonical sub-header in the wrong Feature Type -------
+          #
+          # T-008's logic for headings. An NFR task has a Verification Method
+          # where an End-User feature has an Invocation Method; carrying the
+          # other one means the spec describes something the task does not have.
+          # WARNING, not ERROR, because headings are soft throughout the linter
+          # — a misplaced heading misleads a reader, it does not misdirect a test.
+          legal_in="${APPLICABILITY[$heading]:-}"
+          if [ -n "$FT_CANON" ] && [ -n "$legal_in" ] && [[ "$legal_in" != *"$FT_CANON"* ]]; then
+            add "$lineno" WARNING T-010 "### $heading ($FT_CANON task)" \
+              "$heading is legal only in: $legal_in" \
+              "Delete this block — it belongs to the other Feature Type."
+          fi
         fi
         ;;
       "Test Strategy")
