@@ -7,6 +7,96 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.18.0] - 2026-08-16
+
+`scripts/pr-body-guard.sh` has shipped with tests since 3.1.0, and nothing ran it. A gate
+whose invocation is a documented suggestion is the same "documented but unenforced" state
+it was built to replace. This wires it into both places it was always meant to run.
+(ROADMAP.md Phase 1b, the two unblocked items.)
+
+### Added
+
+- **A `pr-body` CI workflow (`.github/workflows/pr-body.yml`).** Every PR against this
+  repository now has its description checked by the guard. Four decisions worth recording:
+  - **It listens for `edited`, which is not in the default trigger set**
+    (`opened`/`synchronize`/`reopened`). Without it a body that fails the gate can only be
+    re-checked by pushing a commit — so the remedy for a bad description would be a dummy
+    commit, and a gate whose remedy is noise is a gate people route around. **Found by this
+    workflow's own first run**, which failed correctly, was fixed in place, and then never
+    re-checked.
+  - **Its own file, not a job in `tests.yml`.** The two want different triggers — re-running
+    the full suite on every description edit is waste — and a body failure and a test
+    failure are different problems that should not share one red X.
+  - **The body comes from the event payload (`github.event.pull_request.body`), not
+    `gh pr view --json body`** as the roadmap item originally proposed. No token, no API
+    call, and it works unchanged on fork PRs where `GITHUB_TOKEN` is read-only.
+  - **It reaches the runner through `env:` and is quoted on use.** A PR body is
+    attacker-controlled text — anyone who can open a PR writes it — and `${{ }}` inside a
+    `run:` block splices its value into the script before bash ever parses it. Same class
+    of bug as the PR-title shell injection fixed in Phase 2.
+  - **`fetch-depth: 0`, and `ref:` deliberately left at its default.** B3 diffs against the
+    base branch, and at depth 0 checkout fetches `+refs/heads/*:refs/remotes/origin/*`,
+    which is what creates the `origin/<base>` the guard is handed. An earlier draft pinned
+    `ref:` to the PR head SHA; that was dropped on review, because a fork PR's head commit
+    is on no branch of this repository and the default merge-commit checkout is both
+    fork-safe and a truer subject — it is the state GitHub would actually land.
+- **Six cases pinning the shipped archive template against the guard**
+  (`tests/scripts/pr-body-guard.test.sh`). The template is now a dependency of a
+  no-override gate, so a shape regression halts every archive run rather than degrading
+  quietly. All four mutants checked red: renaming `Intent`, renaming `Verification`,
+  dropping `Where it deviated`, and reintroducing the literal breaking-change token.
+
+### Changed
+
+- **`/sparkle:archive` checks its PR body before publishing it** — Step 5A.3b in
+  `context/archive/merge-and-pr.md` runs the guard and obeys the exit code. No
+  `--skip-body-check`, no unchecked-publish path, and a missing script HALTs rather than
+  falling through, matching how the missing-`gh` path already behaved.
+- **The archive PR body moved to the § 1.2 shape, which the wiring forced.** 5A.3 was still
+  composing the pre-Phase-1b body — `What this changes` / `Summary` / `Implementation
+  Phases` / `Scope` / `Risk Class` / `Related Slugs` / `Test Results` / `Documentation` /
+  `Technical Decisions`. That body has no `Intent`, `Story` or `Verification` heading, so
+  **B1 fails it outright**: wiring the gate in without this would have gated `/sparkle:archive`
+  into a permanent halt on a body the command itself wrote. It now composes `Intent` →
+  `Where it deviated` (§ 2.1) → `Story` → `Verification`, and the retired `Risk Class`
+  section is a `REVIEW: mutating change` line instead, per § 1.3's ban on header-line risk
+  declarations.
+- **`gh` publishes with `--body-file`, not `--body`.** The checked bytes and the published
+  bytes are now the same file. Re-inlining the body into the `gh pr create` heredoc would
+  have recreated the exact incident the guard was built for — a body published from the
+  wrong file, "verified" by a character count.
+
+### Notes
+
+- **The gap that made this more than a two-line wiring change was invisible from the
+  roadmap.** The item read as "make archive run the guard"; the finding was that the body
+  archive generates and the body the guard checks had been two unrelated shapes since
+  Phase 1b landed. Phase 1b restructured `context/pr-conventions.md` and wrote the guard,
+  but nothing propagated the new shape into the one command that composes a body — the
+  conventions file and its only in-repo consumer drifted for four days without a check
+  between them. Worth assuming, when wiring a gate to a producer, that the producer was
+  never updated to match the gate.
+- **The gate's first live run failed, correctly, and on something outside the diff.** The
+  publishing platform appended an attribution footer carrying a `claude.ai/code/session_`
+  URL — exactly what § 1.6 forbids — and B2 blocked it. Two findings came out of that: the
+  gate works end to end on a real PR, and an agent-authored body cannot be trusted to be
+  what was composed, because the platform may append to it after the check has run. The
+  read-back-and-compare step in `CLAUDE.md` is what caught it.
+- **A B2 defect found the same way, and deliberately left unfixed.** The third live failure
+  was on a description that *narrated* the footer incident and quoted the offending URL
+  prefix inline — B2 is a bare substring match, so it fired on prose about a session link
+  with no link in the body. B3 was narrowed to its bolded callout form for exactly this
+  reason and carries a pinned regression; B2 never got the same treatment. Not patched
+  here: narrowing a blocking check changes what it means, and "does B2 block links or block
+  mentions?" is a real decision rather than an oversight. Filed under ROADMAP.md Phase 1b
+  with the decision stated.
+- **The template's own instructions had to stop spelling the breaking-change token
+  literally.** It illustrated the bolded form inline, which B3 keys off — so every body
+  generated from it would have claimed a breaking change and demanded a version bump. Same
+  shape as the regression already pinned for incidental prose; found by the new template
+  test, not by review.
+- Full suite green at 978, up from 970.
+
 ## [4.17.0] - 2026-08-16
 
 The last release left auto-build's remediation loop as a Blocked item needing a

@@ -103,68 +103,101 @@ Install/auth the CLI for automated PR creation:
 
 #### 5A.3: Generate PR Description
 
-Read the reflection and archive documents (branch tip) to create the PR body per the PR conventions (spec §9). Per `context/pr-conventions.md`, lead with **"What this changes"** — release-note framing, not a mechanical restatement of Summary:
+Read the reflection and archive documents (branch tip) to compose the body in the shape
+`${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § 1.2 specifies, plus the § 2.1
+`Where it deviated` beat that Sparkle's artifacts make derivable. **Write it to a file** —
+Step 5A.3b checks that file and Step 5A.4 publishes from it, so the body is never
+retyped between being checked and being published:
+
+```bash
+BODY_FILE="$(mktemp -t sparkle-pr-body.XXXXXX)"   # write the composed body here
+```
+
+The three sections are mandatory and their order is fixed — Intent first, Verification
+last. `Story` is the main content: do not compress a real narrative into three bullets.
 
 ```markdown
-## What this changes
+## Intent
 
-[1-3 sentences, plain language: what is different about how the product/system
-behaves or what it's now capable of, and why that matters — pitched at a reader
-who wasn't in the room. Derive this from the task's Specification / acceptance
-criteria and the reflection's summary, not from the file list. If the task was
-purely internal (a refactor, a dependency bump, no behavior change), say so
-plainly: "No product-level change — internal refactor of X for Y reason."]
+[2-4 sentences, plain language: what this change is trying to do and why it
+matters, pitched at a reader who wasn't in the room. Derive it from the task's
+Specification / acceptance criteria and the reflection's summary — not from the
+file list. If the task was purely internal, say so plainly: "No product-level
+change — internal refactor of X for Y reason." If this is a breaking change,
+say so here in one sentence carrying the consequence and the migration, opening
+with the word Breaking in bold — see § 1.2 for the exact form. Write that
+sentence only when the change really is breaking: B3 keys off the bolded token
+and will then require a version bump to appear in the diff.]
 
-## Summary
+## Where it deviated
 
-[Extract 3-5 key accomplishments from reflection summary]
+[Where the work departed from the approved plan, and why. Source: the plan vs.
+execution state in `tasks/<slug>.md`, or the auto-build deviation ledger.
+MANDATORY — including when nothing deviated, which is stated ("No deviations —
+all N phases built as planned"), never omitted.]
 
-## Implementation Phases
+## Story
 
-- Phase 1: [Name] - [Status]
-- Phase 2: [Name] - [Status]
-- Phase N: [Name] - [Status]
+[Chronological, oldest first — the order the work actually happened. One bullet
+per beat that mattered, each opening with a glyph from § 1.4 paired with its
+word. Skip beats that didn't happen. A 💡 Decided beat that came from a creative
+phase links its decision document (§ 2.2).]
 
-## Scope
+- 🎯 **Goal** — [what kicked this off — the task's Specification]
+- 🔍 **Found** — [a constraint or conflict hit during build, from the reflection]
+- 🔀 **Pivot** — [direction changed once new information came in, and why]
+- 💡 **Decided** — [a choice with a real alternative; link `creative/<slug>-*.md` where one exists]
+- 📌 **Deferred** — [something explicitly punted, and where it's tracked]
+- 🚀 **Impact** — [what this means now that it's done]
 
-[Paths touched — from git diff --name-only origin/<pr_target>...HEAD (the feature's base ref — branch-routing.md § Base Ref by Bucket; collapsed, == origin/<metadata_branch>), summarized by directory]
+## Verification
 
-## Risk Class
+[✅-prefixed completed facts with the evidence inline — never homework assigned
+to the reviewer, never an author-written checkbox. Cite the phase-gate verdicts,
+`commit-guard.sh` results and UAT report status directly rather than
+re-describing them (§ 2.2). If something was NOT verified, say that plainly
+instead of omitting it.]
 
-[additive | mutating]
-[IF learning consolidation merged/retired/expired/pruned rules, add:]
-REVIEW: mutating change — learning consolidation modified/retired existing _learned/ rules.
+- ✅ [claim] — [what confirmed it]
 
-## Related Slugs
+[IF learning consolidation merged, retired, expired, or pruned rules, add this line:]
+REVIEW: mutating change — learning consolidation modified/retired existing `_learned/` rules.
 
-- Task: <slug>
-- Feature: <feat-slug or none>
+Related: `roadmap/<feat-slug>.md` (task: `<slug>`)
 
-## Test Results
-
-- Total Tests: [count] passing
-- Code Review: [status from reflection]
-- CI: _pending_ (placeholder — populated by CI)
-
-## Documentation
-
-- Reflection: `.sparkle/reflection/<slug>-reflection.md`
-- Archive: `.sparkle/archive/<slug>-archive.md`
-
-## Technical Decisions
-
-[Extract 2-3 key technical decisions from creative docs or reflection]
-
----
-
-🤖 Generated by [Claude Code](https://claude.com/claude-code)
+🤖 Generated by Claude Code
 ```
+
+**The mutating callout is a line, not a section.** § 1.3 bans header-line risk declarations,
+so the retired `Risk Class` heading does not come back — the `REVIEW:` line carries the same
+fact where a reader is already looking.
+
+**No session URL.** § 1.6 — a `claude.ai/code/session_...` link is account-gated, so it is
+dead for every reviewer but the author. B2 blocks it.
+
+#### 5A.3b: Check the Body Before Publishing It (MANDATORY GATE)
+
+```bash
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/pr-body-guard.sh" "$BODY_FILE" "origin/${TARGET_BRANCH}"
+```
+
+**Obey the exit code — this command does not decide.** Exit 0 proceeds (warnings may have
+printed and never block). Exit 1 means a blocking check failed: fix the body and re-run.
+Exit 2 is a usage or environment error — HALT and report it rather than publishing unchecked.
+
+There is **no `--skip-body-check`**, and no path where a failing body is published anyway.
+Same no-override rule as `commit-guard.sh`: a gate the caller can self-waive is not a gate.
+If the guard cannot run at all (script missing), HALT — leave the branch pushed and report
+it, exactly as the missing-`gh` path does. Do not fall back to publishing unchecked.
 
 #### 5A.4: Open or Extend the PR
 
 **First check whether the branch already has an open PR** (e.g., `gh pr list --head "${BRANCH}" --state open`).
 
-**If an open PR exists**: the push in 5A.1 already extended it. Update the PR body with the Step 5A.3 description (e.g., `gh pr edit`), ensure labels are present, and skip to 5A.5.
+**If an open PR exists**: the push in 5A.1 already extended it. Update the PR body from the
+checked file — `gh pr edit --body-file "$BODY_FILE"` — ensure labels are present, and skip to
+5A.5. An extended PR gets its body re-checked by 5A.3b like any other; a body is never
+published unchecked because the PR already existed.
 
 **If no open PR exists**, create one (GitHub only — see CHANGELOG.md for the removal of
 GitLab/Bitbucket support):
@@ -183,15 +216,16 @@ EOF
 # non-existent label (see context/pr-conventions.md § Label provisioning).
 gh label create "sparkle:feature" --color 0e8a16 --description "Sparkle: feature/task work" 2>/dev/null || true
 
+# --body-file, not --body: publish the exact bytes 5A.3b checked. Re-inlining
+# the body here would mean the published text and the checked text are two
+# artifacts that can differ — which is the failure the guard was built for (a
+# body published from the wrong file, "verified" by a character count).
 gh pr create \
   --base "${TARGET_BRANCH}" \
   --head "${BRANCH}" \
   --title "${PR_TITLE}" \
   --label "sparkle:feature" \
-  --body "$(cat <<'EOF'
-[Generated PR description from Step 5A.3]
-EOF
-)"
+  --body-file "$BODY_FILE"
 ```
 
 If learning consolidation changed `_learned/` files, also provision and attach the learning label:
