@@ -484,6 +484,9 @@ You do NOT touch:
 
 ## Output Quality Checklist
 
+Your return status line stays terse, structured, mechanical — per
+`${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md`.
+
 - [ ] Component name is business-meaningful, not technical jargon alone
 - [ ] Features section has 3-7 entries — not too few, not exhaustive
 - [ ] Every interface lists protocol, operations, and contract location

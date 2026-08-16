@@ -243,4 +243,4 @@ Read-only outside `.sparkle/c4/c4-entities.md`. Reads allowed:
 
 ## Completion
 
-End your run by returning the structured status line. The orchestrator parses it and updates the manifest's entity-aggregation-entry block.
+End your run by returning the structured status line. The orchestrator parses it and updates the manifest's entity-aggregation-entry block. Keep it terse, structured, mechanical — per `${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md`.

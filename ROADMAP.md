@@ -730,7 +730,22 @@ lossy half is Phase 20.
   table-border glyphs were deliberately left alone — `scripts/reference-guard.sh` and the full
   test suite (978 cases) still pass.
 - [x] **Split the four files over 1,000 lines**, applying the same per-section pattern as the item above. **Shipped, partially by the time this ran.** Of the four named (`agents/build-orchestrator-agent.md` 1,059, `commands/c4.md` 1,054, `commands/init.md` 991, `agents/build-code-reviewer-agent.md` 990), three had already dropped under 1,000 lines in earlier phases — `init.md` and `build-code-reviewer-agent.md` were never actually over the line by current content (991/990 < 1,000; the audit's own numbers said so). Only `commands/c4.md` (1,053 lines, confirmed) still qualified. Extracted its largest section — Step 5 (Phase 3, Container Level: IaC globbing, master container dispatch, entity aggregation, glossary aggregation, per-container detail docs; 252 lines) — into new `context/c4-steps/step5-container.md`, following the exact `context/build-steps/step*.md` pattern this item cites, with a `Read: ... — execute this section in full` pointer left in `c4.md`. `commands/c4.md` is now 805 lines; all four named files are under 1,000. `scripts/reference-guard.sh` and the full test suite (978 cases) pass. The 22-files-over-500-lines remainder and the c4.md sentence-length overlap with Phase 25 are unstarted — this item's literal ask (the four files over 1,000) is what shipped.
-- [ ] **Wire the `output-token-discipline.md` lever into the agents it already names.** The convention exists and is precisely scoped — its own "Where it applies in Sparkle" section names `build-orchestrator-agent`, the Haiku/mechanical agents (git-setup, documentation), and instructs "extend the same terseness to all reports" — but only 2 of 59 command/agent files reference the file at all (`build-orchestrator-agent.md`, `model-selection-strategy.md`); its own named targets (`build-git-setup-agent.md`, `build-documentation-agent.md`, `build-batch-test-agent.md`, `build-verifier-agent.md`, every `c4-*` agent) never load it. Concrete cost: `build-code-reviewer-agent.md:815–903` mandates a fixed Security/Observability/API Return template that prints every section in full — "N/A" fields included — even when a section doesn't apply, which is the exact pattern the lever's rule 2 ("compress checklists/reports to a one-line status + only the fields that vary") exists to forbid, and the review loop can re-print that template up to 3 times (`:905–918`) before escalating. Fix is a one-line reference add per targeted file, plus reshaping the reviewer's N/A sections to omit rather than print — lossless, no eval gate needed.
+- [x] **Wire the `output-token-discipline.md` lever into the agents it already names.** **Shipped.**
+  Added a one-line reference to `${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md` at
+  each named target's completion-signal/return-contract section: `build-git-setup-agent.md`,
+  `build-documentation-agent.md`, `build-batch-test-agent.md`, `build-verifier-agent.md`, and
+  all nine `c4-*` agents (`c4-annotator`, `c4-backlink`, `c4-code`, `c4-component`,
+  `c4-container`, `c4-context`, `c4-entity-aggregator`, `c4-glossary-aggregator`,
+  `c4-verifier`) — 13 files, up from the 2 that referenced it before this item
+  (`build-orchestrator-agent.md`, `model-selection-strategy.md`). Also fixed the concrete cost
+  the item named: `build-code-reviewer-agent.md`'s Security/Observability/API Return template
+  printed every section in full — "N/A" fields included — even when a section didn't apply.
+  Reshaped the Observability and API sections to be **omitted entirely** when not applicable
+  (no service code / no API work), removed their internal `N/A` field values, and added an
+  explicit rule pointing at output-token-discipline.md's rule 2 ("a section's absence is the
+  signal; printing it with every field set to N/A restates nothing while costing the same
+  tokens as the real content"). `scripts/reference-guard.sh` and the full test suite (978
+  cases) pass.
 - [ ] Re-check what is cacheable. Opus 5 halves the minimum cacheable prefix to **512 tokens** (from 1024 on Opus 4.8), so prompt prefixes previously too short to cache now create entries with no code change.
 
 > **Note on the shelf life of the two loading items:** the first two items dissolve under Phase 19's seam 1 — a derived pack cannot carry a stale load list. If seam 1 is near, do the box art and preamble items only and leave the loading items alone; if seam 1 is far, all of 4a is worth doing now.

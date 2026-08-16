@@ -815,7 +815,13 @@ For dependencies with available security updates:
 
 ### Security Report Format
 
-**REQUIRED in every review output:**
+**REQUIRED in every review output:** the Security Review section below. The Observability
+Review and API Documentation & Testing Review sections are conditional — **omit each
+entirely** when it doesn't apply (no service code touched; no API work in this phase). Do
+not print a section filled with `N/A` placeholders — per
+`${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md` rule 2, a section's absence is
+the signal; printing it with every field set to `N/A` restates nothing while costing the
+same tokens as the real content.
 
 ```
 ## Security Review
@@ -849,22 +855,21 @@ For dependencies with available security updates:
 ### Security Verdict
 [PASS / PASS WITH DEFERRED UPGRADES / BLOCKING ISSUES]
 
-## Observability Review (MANDATORY for services)
+## Observability Review — OMIT THIS ENTIRE SECTION when the change touches no service code
 - Context Loaded: `${CLAUDE_PLUGIN_ROOT}/context/observability-requirements.md`
-- Applies To: [YES - service code / NO - utility/library only]
 
 ### Logger Compliance
-- Logger Implementation: [Common logger / console.log (BLOCKING) / N/A]
-- Structured Logging: [YES / NO (BLOCKING) / N/A]
+- Logger Implementation: [Common logger / console.log (BLOCKING)]
+- Structured Logging: [YES / NO (BLOCKING)]
 - Sensitive Data: [NONE / FOUND (BLOCKING) - list file:line]
 
 ### Tracing Compliance
-- Context Extraction: [Implemented / Missing (BLOCKING) / N/A]
-- Context Propagation: [Implemented / Missing (BLOCKING) / N/A]
-- Span Management: [Correct / Issues found - details / N/A]
+- Context Extraction: [Implemented / Missing (BLOCKING)]
+- Context Propagation: [Implemented / Missing (BLOCKING)]
+- Span Management: [Correct / Issues found - details]
 
 ### Metrics Compliance
-- Standard Metrics: [Exposed / Missing / N/A]
+- Standard Metrics: [Exposed / Missing]
 - Label Cardinality: [OK / High-cardinality found (BLOCKING)]
 
 ### Configuration Compliance
@@ -872,27 +877,27 @@ For dependencies with available security updates:
 - Files with Issues: [list file:line or "None"]
 
 ### Observability Verdict
-[PASS / BLOCKING - list issues / N/A - not service code]
+[PASS / BLOCKING - list issues]
 
-## API Documentation & Testing Review (if applicable)
-- Context Loaded: [api-rest-requirements.md / api-graphql-requirements.md / N/A]
-- API Type: [REST / GraphQL / Both / N/A]
+## API Documentation & Testing Review — OMIT THIS ENTIRE SECTION when this phase has no API work
+- Context Loaded: [api-rest-requirements.md / api-graphql-requirements.md]
+- API Type: [REST / GraphQL / Both]
 
-### REST API Review (if applicable)
-- OpenAPI Spec: [EXISTS at path / MISSING / N/A]
+### REST API Review — omit this subsection if the API is not REST
+- OpenAPI Spec: [EXISTS at path / MISSING]
 - Spec Completeness: [COMPLETE / INCOMPLETE - list missing items]
 - Spec Validation: [PASSED / FAILED - errors]
-- Integration Tests: [YES - N tests / NO - only unit tests / N/A]
+- Integration Tests: [YES - N tests / NO - only unit tests]
 - Test Coverage:
   - Happy path: [YES/NO]
   - Validation errors: [YES/NO]
   - Auth tests: [YES/NO]
   - Error format tests: [YES/NO]
 
-### GraphQL API Review (if applicable)
-- Schema Location: [path / MISSING / N/A]
+### GraphQL API Review — omit this subsection if the API is not GraphQL
+- Schema Location: [path / MISSING]
 - Schema Descriptions: [COMPLETE / INCOMPLETE - list missing]
-- Integration Tests: [YES - N tests / NO - only resolver tests / N/A]
+- Integration Tests: [YES - N tests / NO - only resolver tests]
 - Test Coverage:
   - Happy path: [YES/NO]
   - Validation errors: [YES/NO]

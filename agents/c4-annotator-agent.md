@@ -232,6 +232,9 @@ You do NOT touch:
 
 ## Output Quality Checklist
 
+Your return status line stays terse, structured, mechanical — per
+`${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md`.
+
 - [ ] Both files have exactly one start marker and one end marker each
 - [ ] Timestamp and plugin version are filled in (not literal `[version]` placeholders)
 - [ ] No content outside the markers was modified
