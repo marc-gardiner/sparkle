@@ -572,9 +572,27 @@ for absent code produces a sentence written to satisfy a field. Same for a mecha
 whose cause arrives with it: a linter names the rule and the location, so reading it *is* the
 investigation. Both carve-outs are in `context/iron-law.md` § When this applies, and the Step 7
 gate treats a no-record return as legitimate exactly when the re-dispatch only built something
-absent. **auto-build's remediation loop is the open case** — it mixes spec gaps and defects
-under one 3-attempt budget, so it needs that split before an investigation contract means
-anything there. Not done here; recorded as a Blocked item.
+absent.
+
+**auto-build's remediation loop was filed as Blocked and then unblocked the same day** — the
+premise was wrong. It read as "someone must decide how findings get classified," but
+`agents/auto-build-phase-reviewer-agent.md` already emits `MISSING:` and `MISUNDERSTOOD:` as
+separate lists; the auto-build orchestrator was flattening them into one free-text
+`findings:` block, so the tag was **discarded, not absent**. Carrying it through was
+plumbing, not a decision. The lesson worth keeping: before recording something as blocked on
+a decision, check whether the artifact the decision would produce already exists upstream.
+
+The routing that resulted: `missing:` builds on the plain TDD path with **no** investigation
+record expected (nothing was built, so there is no defect); `misunderstood:` is debugging and
+runs under `context/iron-law.md`, gated by the Step 7 fix-loop gate.
+
+**And Misunderstood halts at 2 attempts, not 3** (Marc, 2026-08-16). It is a comprehension
+failure, not a defect: attempt 1 failing means the requirement was read wrong, attempt 2
+failing means it is *still* read wrong after being told, and a third cannot help because the
+missing input is the author's intent — which no investigation the agent runs can observe. That
+is the Iron Law's own "evidence unavailable to you" signal, arriving at a budget boundary. The
+ceiling is 2; the ambiguity signal fires earlier, at whichever attempt the build-orchestrator
+returns `DECISION_NEEDED` for a criterion that genuinely admits both readings.
 
 Four things worth carrying forward, because each is a place the obvious version was weaker:
 
@@ -1267,32 +1285,6 @@ asks, the same adoption-evidence bar Phase 15 already applies elsewhere.
 
 These are not deprioritized and not dropped. Each is blocked on a decision or an artifact that
 does not exist, and giving them a queue position would imply they are ready.
-
-### auto-build's remediation loop needs a defect-vs-spec-gap split
-
-**Unblocks when:** someone decides how a remediation attempt classifies its own findings —
-by the phase reviewer tagging each finding at source, or by the build orchestrator
-classifying on receipt.
-
-Added 2026-08-16, from the Iron Law audit. `agents/auto-build-orchestrator-agent.md:296-308`
-re-dispatches the build orchestrator in Remediation Mode with the reviewer's Critical/Important
-findings and a **budget of 3 attempts**, and nothing requires attempt N+1 to be informed by
-attempt N — the guess-and-check shape Phase 9 removed from the Step 6 loop.
-
-It cannot simply inherit `context/iron-law.md`, and that is the whole difficulty: a spec
-compliance finding is usually *"this acceptance criterion was never built"*, which is not
-debugging. Demanding a root cause there produces a sentence written to satisfy a field, which
-is worse than no field — it teaches the loop that the record is a formality. Some findings in
-the same batch genuinely are defects (*"built, but wrong"* — the reviewer's Misunderstood
-bucket, as against Missing). The split is real and the loop does not currently make it.
-
-- [ ] Decide where classification happens — the phase reviewer already separates Missing from
-      Misunderstood, so the tag may already exist and only need to be carried through the
-      `remediation:` block rather than derived a second time.
-- [ ] Apply the Iron Law to the Misunderstood half only, reusing `scripts/investigation-guard.sh`
-      unchanged; leave Missing on the plain build path with no investigation record expected.
-- [ ] Re-examine the 3-attempt budget for the Misunderstood half once it has escalation signals
-      of its own — a ceiling is fine, a ceiling as the *only* exit is what Phase 9 replaced.
 
 ### PR descriptions need a more human voice
 

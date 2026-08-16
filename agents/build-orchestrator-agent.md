@@ -53,20 +53,45 @@ new phase:
 ```
 remediation:
   phase: <phase_name>      # the committed phase to amend
-  findings:                # spec-compliance gaps to close (Missing / Misunderstood)
-    - <file:line + what is missing or built the wrong way>
-    - ...
+  missing:                 # acceptance criteria not implemented — BUILD these
+    - <file:line + what is absent>
+  misunderstood:           # the right requirement built the wrong way — DIAGNOSE these
+    - <file:line + what was built vs what the criterion asked for>
 ```
 
+**The two lists are different kinds of work and are not interchangeable.** The phase
+reviewer already separates them (`agents/auto-build-phase-reviewer-agent.md`), so the
+distinction arrives with the dispatch — do not re-derive it, and do not collapse the
+lists back into one change spec:
+
+- **`missing:` — build it.** Nothing was built, so there is no defect to diagnose.
+  The plain TDD path applies (RED→GREEN for the absent criterion) and **no
+  investigation record is expected**. `context/iron-law.md` explicitly does not cover
+  this; demanding a root cause for absent code produces a sentence written to satisfy a
+  field.
+- **`misunderstood:` — diagnose it first.** Code exists and is wrong, which is
+  debugging: the TDD Agent runs under `context/iron-law.md`, and its records are gated
+  by the fix-loop investigation gate in
+  `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step7-integration-verification.md`. The
+  root cause here is a **misreading**, so say which reading was taken and what in the
+  criterion permitted it — that is the finding a human needs, and it is what makes the
+  next attempt informed rather than merely different.
+
+**Return `DECISION_NEEDED` the moment a `misunderstood:` finding turns out to be an
+ambiguous criterion** — one the spec genuinely admits both readings of. Do not spend a
+second attempt confirming it. The evidence needed is the author's intent, and no
+investigation you can run produces it; that is the Iron Law's "evidence unavailable to
+you" signal, and it fires on the first iteration rather than at a budget boundary.
+
 In Remediation Mode: skip Step 1's "first unchecked phase" selection and target the
-named phase. Run the TDD Agent (Step 3) with the `findings` as the change spec
-(adjust/extend code; adjust tests only where a finding requires it), then re-enter at
-Step 6 (test execution) → Step 7 (integration verify) → Step 8 (code review) →
+named phase. Run the TDD Agent (Step 3) with the findings as the change spec, routed as
+above (adjust/extend code; adjust tests only where a finding requires it), then re-enter
+at Step 6 (test execution) → Step 7 (integration verify) → Step 8 (code review) →
 Step 11 (commit guard + commit/push), **amending or extending the same phase** on
 `feature/<slug>`. The phase stays `[x]`. Return `PHASE_COMPLETE` with the new head
-commit. This is the nested-auto-build analogue of `/sparkle:build`'s own code-review fix
-loop — same machinery, entered for a post-commit compliance finding rather than a
-pre-commit review finding.
+commit, and state in `notes` which lists you addressed. This is the nested-auto-build
+analogue of `/sparkle:build`'s own code-review fix loop — same machinery, entered for a
+post-commit compliance finding rather than a pre-commit review finding.
 
 ## Input Context
 
