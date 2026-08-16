@@ -133,7 +133,7 @@ sparkle/
 │   ├── complexity-evaluation.md # Level 1-4 scoring
 │   ├── complexity-decision.md   # Routing the score to a workflow
 │   ├── canonical-taxonomy.md    # Task-type vocabulary the linter enforces
-│   ├── taxonomy-linter.md       # Taxonomy conformance rules
+│   ├── taxonomy-linter.md       # Contract for scripts/taxonomy-lint.sh (rules T-001…T-008)
 │   ├── acceptance-criteria-requirements.md  # What a testable AC must contain
 │   ├── phase-gates.md           # The gate each build phase must clear
 │   ├── model-selection-strategy.md          # Which tier + effort each agent runs at
@@ -169,6 +169,7 @@ sparkle/
 │   ├── c4-glossary-template.md
 │   ├── c4-index-template.md
 │   ├── architecture-template.md
+│   ├── base-standards-template.md   # scaffolded into agent-rules/ by /sparkle:init
 │   ├── c4-manifest-template.md
 │   ├── e2e-spec-template.md
 │   ├── product-template.md
@@ -191,6 +192,9 @@ sparkle/
 │   ├── graph-validator.sh       # structural gate on the graph itself
 │   ├── provenance-validator.sh  # a work item's ledger + the fail-closed transition check
 │   ├── workflow-position.sh     # the GPS query behind /sparkle:go
+│   ├── taxonomy-lint.sh         # T-001…T-010 over a task file; gates plan and build
+│   ├── placeholder-scan.sh      # how much of a memory file is still its template (advisory)
+│   ├── lib/taxonomy-sets.sh     # shared reader for canonical-taxonomy.md's closed sets
 │   └── lib/*.awk                # shared strict-subset parsers for the graph and the ledger
 ├── hooks/
 │   └── hooks.json          # Hook configuration

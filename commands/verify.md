@@ -78,7 +78,7 @@ All git commands below run from the `working_directory`.
 
 This mode runs the taxonomy linter against a task file and reports violations. It is a **spec gate** — it does not run code verification. It is also registered as a **hard phase gate before `/sparkle:build`** (see `context/phase-gates.md`).
 
-**Load**: `${CLAUDE_PLUGIN_ROOT}/context/taxonomy-linter.md`
+**Contract**: `${CLAUDE_PLUGIN_ROOT}/context/taxonomy-linter.md`
 
 **Determine target file:**
 ```
@@ -91,17 +91,23 @@ ELSE:
     STOP with: "Usage: /sparkle:verify --taxonomy <slug>"
 ```
 
-**Run linter:** Apply all rules from `taxonomy-linter.md` against the target file.
+**Run linter:**
 
-**Output the full violation report** (structured format from `taxonomy-linter.md` §Violation Output Schema).
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh <target-file>
+```
+
+**Output the script's report verbatim.** Do not re-derive, summarize, or second-guess it —
+the verdict is the exit code.
 
 **Exit conditions:**
 
-| Linter result | Output | Action |
+| Exit | Output | Action |
 |---|---|---|
-| CLEAN | `TAXONOMY LINT CLEAN — <slug> is ready for /sparkle:build` | Done |
-| PASS WITH WARNINGS | Full report with warnings | Done (build not blocked) |
-| FAIL (errors) | Full violation report | **HARD BLOCK** — print: "TAXONOMY GATE FAILED: fix ERRORs before running /sparkle:build." |
+| `0`, report CLEAN | The report, plus `<slug> is ready for /sparkle:build` | Done |
+| `0`, report PASS WITH WARNINGS | The full report | Done (build not blocked) |
+| `1` | The full violation report | **HARD BLOCK** — print: "TAXONOMY GATE FAILED: fix ERRORs before running /sparkle:build." |
+| `2` | The script's stderr | **HARD BLOCK** — the allow-lists could not be read, which is not a pass |
 
 After reporting, return. Do not run Steps 1–5.
 
