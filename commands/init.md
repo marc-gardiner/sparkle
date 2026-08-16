@@ -90,7 +90,7 @@ IF probe memory_exists: true AND probe porcelain_memory is non-empty
 - `.agent-logs/` - Session logging scripts (copied from plugin; the logs they generate write to `.untracked/agent-logs/`, not here)
 - `.claude/settings.local.json` - Hook configuration for session logging
 
-**Does NOT create** (removed in v2 — see `docs/parallelization-redesign-v0.4.md` §2): `tasks.md`, `roadmap.md`, `progress.md`, `learning-log.md`, `learning-metrics.md`. The task registry is `git ls-tree`, the progress timeline is `git log` on `metadata_branch`, and learning metadata lives in `_learned/*.md` frontmatter.
+**Does NOT create any state file, because v2 has none** (see `docs/parallelization-redesign-v0.4.md` §2). The task registry is `git ls-tree <metadata_branch> .sparkle/tasks/`, the progress timeline is `git log` on `metadata_branch`, and learning metadata lives in `_learned/*.md` frontmatter. A mutable registry or narrative log under `.sparkle/` is a category error, not a missing feature — anything outside the canonical set in `${CLAUDE_PLUGIN_ROOT}/context/memory-manifest.md` is drift, classified by its **Drift Classification Rule** and reported by `/sparkle:doctor` C8.
 
 ---
 
@@ -150,7 +150,7 @@ This file contains the 3 parallel refresh agents (Tech Stack, System Patterns, P
 
 For greenfield projects, create minimal placeholder files (the blocks immediately below). The three blocks at the end of this step — **v2 directory structure**, **.gitignore entry**, and **sparkle-config.md** — run for BOTH greenfield and brownfield paths (brownfield runs them after the Step 1.1 synthesis writes the content files).
 
-**Note**: Even greenfield projects should have repository structure recorded (from Step 1.1.2) — it goes in `product.md` § Project Foundation (there is no separate `projectbrief.md`; see `${CLAUDE_PLUGIN_ROOT}/context/memory-manifest.md`).
+**Note**: Even greenfield projects should have repository structure recorded (from Step 1.1.2) — it goes in `product.md` § Project Foundation, per `${CLAUDE_PLUGIN_ROOT}/context/memory-manifest.md`.
 
 **All four root files are scaffolded from their templates** — copy each with the Read and Write
 tools (not `cp` — the plugin root is an env-var path, which would trigger a permission prompt as
@@ -208,8 +208,6 @@ comment style, git) at `high` priority instead of relying on `docs/agent-rules-e
 manual copy-paste step. The next `/sparkle:plan`/`/sparkle:creative`/`/sparkle:build` picks it up
 automatically via their existing agent-rules auto-reindex check — init does not need to run
 `/sparkle:rules-index` itself.
-
-Do **NOT** create `tasks.md`, `roadmap.md`, `progress.md`, `learning-log.md`, or `learning-metrics.md` — v2 has no mutable registry or narrative log files. The registry is `git ls-tree <metadata_branch> .sparkle/tasks/`; the timeline is `git log` on `metadata_branch`; learning metadata lives in `_learned/*.md` frontmatter (see `docs/parallelization-redesign-v0.4.md` §2).
 
 **Add `.sparkle/.local/` to `.gitignore`:**
 
