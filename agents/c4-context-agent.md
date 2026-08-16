@@ -226,6 +226,9 @@ The c4-annotator agent (separate, runs after you) updates `architecture.md` and 
 
 ## Output Quality Checklist
 
+Your return status line stays terse, structured, mechanical — per
+`${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md`.
+
 - [ ] Long description has zero tech terms
 - [ ] Every persona has a Type (Human/Programmatic/External System)
 - [ ] Programmatic personas are present (other systems calling APIs)

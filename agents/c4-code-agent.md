@@ -488,6 +488,9 @@ You don't spawn other agents. You don't read other agents' output. You don't rec
 
 ## Output Quality Checklist
 
+Your return status line stays terse, structured, mechanical — per
+`${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md`.
+
 Before emitting, verify:
 - [ ] Every code element has a `<file>:<line>` reference
 - [ ] Every file/dir reference is rendered as a markdown link per Step 3.5 (zero plain-text source paths in the output)

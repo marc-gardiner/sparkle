@@ -259,6 +259,9 @@ You do NOT touch:
 
 ## Output Quality Checklist
 
+Your return status line stays terse, structured, mechanical — per
+`${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md`.
+
 - [ ] Every `code-entries` row had a matching code doc on disk AND a parent-component block updated (or its absence reported as marker repair / orphan)
 - [ ] Every per-component doc had its parent-container block populated with linked container(s)
 - [ ] Every per-container doc had its parent-context block populated with the system short description (or the explicit "not yet synthesized" fallback)

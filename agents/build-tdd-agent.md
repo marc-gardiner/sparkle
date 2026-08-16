@@ -432,7 +432,9 @@ that print filler instead of being omitted are the same defect as restating).
 
 All work must be done in `[WORKTREE_PATH]`. Use absolute paths or tool flags
 (`git -C [WORKTREE_PATH]`, `terraform -chdir=[WORKTREE_PATH]`) instead of
-`cd [WORKTREE_PATH] && ...` — chained commands break permission matching.
+`cd [WORKTREE_PATH] && ...` — chained commands break permission matching. Full
+bash/file-creation/log-preservation discipline:
+`${CLAUDE_PLUGIN_ROOT}/context/tool-usage-conventions.md`.
 
 ## Completion Signal
 

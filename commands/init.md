@@ -902,59 +902,46 @@ Write a starter .github/CODEOWNERS entry for .sparkle/? [y/N]:
 After all setup steps complete (Memory, Session Logging, CLAUDE.md), display final summary:
 
 ```
-╔═══════════════════════════════════════════════════════════════════════════════╗
-║                           MEMORY INITIALIZED                            ║
-╠═══════════════════════════════════════════════════════════════════════════════╣
-║                                                                               ║
-║ Project: [Project Name]                                                       ║
-║ Type: [Brownfield/Greenfield]                                                 ║
-║ Repository: [Mono-repo (Tool) / Poly-repo]                                    ║
-║ Git Provider: [GitHub/None]                                                   ║
-║                                                                               ║
-╠═══════════════════════════════════════════════════════════════════════════════╣
-║ FILES CREATED/UPDATED                                                         ║
-╠═══════════════════════════════════════════════════════════════════════════════╣
-║                                                                               ║
-║ Project Root:                                                                 ║
-║   ✓ CLAUDE.md              - Claude Code guidance (Sparkle workflows)          ║
-║                                                                               ║
-║ Memory (.sparkle/):                                                 ║
-║   ✓ product.md             - Product & project context (foundation, NFRs)    ║
-║   ✓ standards.md           - Principles, code org, testing, test execution   ║
-║   ✓ architecture.md        - Component structure, architecture, patterns     ║
-║   ✓ technology.md          - Tech stack, services, API, dev commands         ║
-║   ✓ tasks/                 - Per-task slug files (git ls-tree = registry)     ║
-║   ✓ roadmap/ + versions/   - Per-feature & per-version roadmap files          ║
-║   ✓ creative/, reflection/, archive/ - Artifact directories                   ║
-║   ✓ .local/                - Advisory cache (gitignored)                      ║
-║   ✓ sparkle-config.md      - Machine-config: version, git, team, UAT         ║
-║   ✓ agent-rules/_learned/  - Continuous learning rules directory              ║
-║   ✓ agent-rules/base-standards.md - Base coding standards (edit freely)       ║
-║                                                                               ║
-║ Git:                                                                          ║
-║   ✓ .gitignore             - .sparkle/.local/, .untracked/ entries added   ║
-║   ✓ chore/sparkle-admin     - Rolling admin branch [created / already exists]  ║
-║   ✓ sparkle:* PR labels     - Provisioned (6) [or: skipped — no PR CLI]        ║
-║   ✓ Init PR: [URL]         - [sparkle:init] → <metadata_branch>                ║
-║     (or: committed directly to [branch] — unprotected/solo project)           ║
-║                                                                               ║
-║ Session Logging:                                                              ║
-║   ✓ .agent-logs/           - Session logging scripts                          ║
-║   ✓ .claude/settings.local.json - Hook configuration                          ║
-║                                                                               ║
-╠═══════════════════════════════════════════════════════════════════════════════╣
-║ NEXT STEPS                                                                    ║
-╠═══════════════════════════════════════════════════════════════════════════════╣
-║                                                                               ║
-║ [If a PR was opened] Merge the [sparkle:init] PR first: [URL]                  ║
-║                                                                               ║
-║ For features requiring planning (Level 2-4):                                  ║
-║   /sparkle:roadmap feature create [name]                                       ║
-║                                                                               ║
-║ For quick bug fixes or simple tasks (Level 1):                                ║
-║   /sparkle:task [description]                                                  ║
-║                                                                               ║
-╚═══════════════════════════════════════════════════════════════════════════════╝
+MEMORY INITIALIZED
+
+Project: [Project Name]
+Type: [Brownfield/Greenfield]
+Repository: [Mono-repo (Tool) / Poly-repo]
+Git Provider: [GitHub/None]
+
+Files created/updated:
+  Project Root:
+    - CLAUDE.md              - Claude Code guidance (Sparkle workflows)
+  Memory (.sparkle/):
+    - product.md             - Product & project context (foundation, NFRs)
+    - standards.md           - Principles, code org, testing, test execution
+    - architecture.md        - Component structure, architecture, patterns
+    - technology.md          - Tech stack, services, API, dev commands
+    - tasks/                 - Per-task slug files (git ls-tree = registry)
+    - roadmap/ + versions/   - Per-feature & per-version roadmap files
+    - creative/, reflection/, archive/ - Artifact directories
+    - .local/                - Advisory cache (gitignored)
+    - sparkle-config.md      - Machine-config: version, git, team, UAT
+    - agent-rules/_learned/  - Continuous learning rules directory
+    - agent-rules/base-standards.md - Base coding standards (edit freely)
+  Git:
+    - .gitignore             - .sparkle/.local/, .untracked/ entries added
+    - chore/sparkle-admin    - Rolling admin branch [created / already exists]
+    - sparkle:* PR labels    - Provisioned (6) [or: skipped — no PR CLI]
+    - Init PR: [URL]         - [sparkle:init] → <metadata_branch>
+      (or: committed directly to [branch] — unprotected/solo project)
+  Session Logging:
+    - .agent-logs/           - Session logging scripts
+    - .claude/settings.local.json - Hook configuration
+
+Next steps:
+  [If a PR was opened] Merge the [sparkle:init] PR first: [URL]
+
+  For features requiring planning (Level 2-4):
+    /sparkle:roadmap feature create [name]
+
+  For quick bug fixes or simple tasks (Level 1):
+    /sparkle:task [description]
 
 Next likely: /sparkle:roadmap feature create <name>
 ```
