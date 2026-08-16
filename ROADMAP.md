@@ -499,6 +499,30 @@ override flag.
 - **Two sources disagreed about the same rule and had to be reconciled on the record.** `canonical-taxonomy.md:41` gave T-001's pattern as `^AC-([A-Z]+)-\d+:` while the linter gave `^#### AC-([A-Z0-9]+)-\d+:` — different anchor, different character class, and the narrower class read the taxonomy's own `AC-D3` example as canonical. The linter also called `AC-NAV`/`AC-PERF` extension-gated while the taxonomy listed them as allowed outright; the closed set wins, because it is what both scripts read. **A rule stated in two places was already drifting** — which is the argument for the port stated as evidence rather than as principle.
 - **`critique-paste-guard.sh` and the gate disagreed in production.** The guard trimmed trailing `(...)` annotations off the *document* side as well as the taxonomy side, so `NFR/Infrastructure (analytical deliverable)` — the exact string the taxonomy names as forbidden — passed the paste scan while failing T-002. Two copies of a parser is how that happens; there is now one.
 
+### Phase 8b — the cohesion pass the port made possible
+
+**Shipped 2026-08-16 — see `CHANGELOG.md`.** Filed here rather than as its own phase because
+every item is the same finding as Phase 8's, one level up: the vocabulary and the templates that
+instantiate it had drifted from each other, and the port is what made the gaps visible.
+
+- [x] **`taxonomy://TASK_SECTIONS` + T-009.** Phase 8's "the `##` level is not checked" was an argument for declaring the set, not for having none.
+- [x] **`taxonomy://APPLICABILITY` + T-010, and T-008 de-hardcoded.** The applicability data existed as prose annotation on every token, so the rule enforcing it kept its own copy of one pair — and the equivalent rule for headings could not be written at all.
+- [x] **Four undeclared closed sets declared** — `CREATIVE_PHASE_TYPE` (a dispatch table nothing validated), `SPIKE_VERDICT`, `UAT_SEVERITY`, `COMPLEXITY_LEVEL`.
+- [x] **`week3-storyline.md` deleted from the extension procedure** — three references to a file that has never existed, making the documented way to extend the closed set impossible to complete.
+- [x] **`/sparkle:init` scaffolds from the templates**, and `build-documentation-agent.md` stopped rebuilding `architecture.md` from the *standards* template.
+
+**Rejected after investigation, with the evidence, so it is not re-proposed:** a
+`reference-guard.sh` rule for bare-filename references. ~40 distinct bare `*.md` names resolve
+nowhere and nearly all are legitimate consumer-project artifacts; `commands/init.md` additionally
+names three in *negative* instructions ("Do NOT create these"), which no guard can tell apart
+from a dangling reference. It would need a skip list larger than its findings — the shape
+`DECLARED_MISSING` is written not to become.
+
+**Deferred, deliberately:** a section manifest and linter for the four root memory files. That is
+the real asymmetry — task files have a closed set and a gate, memory files have neither — but
+memory files are edited by humans, the documentation agent and `/sparkle:c4` across a project's
+life, so the manifest has to exist and settle before anything gates on it.
+
 ---
 
 ## Phase 9 — The Iron Law fix loop
