@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # The suite depends on bash and git only, so there is nothing to install
-      # — and CI runs the same command a human runs locally.
+      # The shell suite depends on bash and git only. tests/python/ (ROADMAP.md
+      # Phase 13) needs pytest — the one install step in this workflow, gating
+      # only that second stage of tests/run.sh.
+      - run: pip install pytest
       - run: bash tests/run.sh

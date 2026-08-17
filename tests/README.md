@@ -19,20 +19,25 @@ everything else inherits.
 | **Naming** | `*.test.sh` for shell. The runner discovers by that suffix; nothing is registered by hand |
 | **Runner** | `tests/run.sh` — plain bash |
 | **Helpers** | `tests/lib/assert.sh`, sourced via `$ASSERT` (the runner exports it) |
-| **Dependencies** | bash and git. Nothing else, ever |
+| **Dependencies** | bash and git for the shell suite. `tests/python/` additionally needs `pytest` |
 
-**Why not bats-core, or pytest driving subprocesses.** The repo has no
-`package.json`, no `pyproject.toml`, and no `Makefile`. Either choice would
-make the test suite the first thing in Sparkle to need an install step, on a
-plugin whose whole shipped surface is markdown plus a handful of scripts. The
-thing under test is bash; the tests are bash; there is nothing to bootstrap.
+**Why not bats-core for the shell suite, or pytest driving subprocesses instead
+of a plain runner.** The repo has no `package.json` and no `Makefile`. The
+thing under test is bash; the tests are bash; there is nothing to bootstrap
+for that half of the suite.
 
 Tests must **not** live under `templates/` or `hooks/` — `/sparkle:init` copies
 those directories into consumer projects.
 
-**Python** (`templates/*.py`, ROADMAP Phase 13) goes in `tests/python/` under pytest
-when it is written. `run.sh` will invoke it as a second step; the entry point
-stays `bash tests/run.sh`.
+**Python** (`templates/*.py`, ROADMAP Phase 13) lives in `tests/python/` under
+pytest — the one dependency the suite has, needed because the code under test
+(`claude_transcript_to_md.py`) is itself Python with real logic worth unit
+testing, not a shell wrapper. `run.sh` invokes it as a second step, gated
+behind the same filter argument as the shell loop; the entry point stays
+`bash tests/run.sh`. `tests/python/conftest.py` puts `templates/` on
+`sys.path` so a module there can be imported without turning `templates/`
+into a package (it ships verbatim into consumer projects and must stay
+plain scripts). Install with `pip install pytest`; CI does the same.
 
 ## Writing a test
 
