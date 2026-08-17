@@ -24,18 +24,18 @@ lifecycle node and records no provenance; `entry.slug-check`,
 
 ---
 
-## Step 0: Pre-Provision Permissions (FIRST — before any bash) ⚡
+## Step 0: Pre-Provision the Deny List and Confirm `defaultMode` (FIRST — before any bash) ⚡
 
-**Why first**: init's discovery, brownfield, and git-environment gather all run shell commands. If the permission allowlist is written *last* (the old order), every one of those compound commands triggers a "Do you want to proceed?" prompt and init becomes approval-heavy. Writing the base allowlist **first** — and routing the whole gather through a single consolidated script (Step "Discovery" below) — collapses ~7 prompts down to at most one.
+**Why first**: init's discovery, brownfield, and git-environment gather all run shell commands. Under `permissions.defaultMode: auto`, those already run prompt-free — an allowlist adds nothing (see `context/init/permissions-setup.md` § Step 3.3 for why Sparkle stops writing one, ROADMAP.md Phase 12). What *is* worth doing before any bash runs is the deny list (a real boundary, not a convenience) and the one question this step needs an answer to before it can promise a low-prompt gather: is this project in `auto` mode at all.
 
 Do this **using the Read and Write tools only — never bash** (so this step itself costs zero permission prompts):
 
 1. **Read** `.claude/settings.local.json` if it exists (it may be absent on a fresh project).
-2. **Deep-merge the `permissions` block** (the `allow` + `deny` arrays only — *not* the `SessionEnd` hook, which waits for the logging decision in Step 3) from `${CLAUDE_PLUGIN_ROOT}/context/init/permissions-setup.md` §3.3 into it, following the deep-merge rules there (strict superset; never remove or overwrite an existing entry; preserve `defaultMode`, `env`, and all unknown keys).
+2. **Deep-merge the deny list + `defaultMode` handling** from `${CLAUDE_PLUGIN_ROOT}/context/init/permissions-setup.md` §3.3 into it (deny-only; never write an `allow` array), following the deep-merge rules there (strict superset; never remove or overwrite an existing entry; preserve `env` and all unknown keys). This includes the `defaultMode` question in §3.3 step 1 — ask it now, before the gather, not after.
 3. **Write** the merged result back with the Write tool.
 4. **Place the probe script for the gather**: **Read** `${CLAUDE_PLUGIN_ROOT}/templates/sparkle-probe.sh` and **Write** it to `.agent-logs/sparkle-probe.sh` (the Write tool creates `.agent-logs/` if needed). Using Read+Write here avoids a `cp "${CLAUDE_PLUGIN_ROOT}/…"` bash call (the env-var expansion would otherwise force a prompt).
 
-This is the same allowlist Step 3 would write; doing it now is idempotent — Step 3's merge becomes a no-op for the permission arrays and only adds the `SessionEnd` hook + ecosystem dev-tool patterns. The allowlist includes `Bash(bash .agent-logs/*)`, which pre-approves the probe in the next step. (Claude Code hot-reloads `settings.local.json`; if for any reason the reload hasn't landed, the probe is a single non-compound `bash .agent-logs/...` call, so it costs at most one prompt instead of one-per-discovery-command.)
+This is the same deny-list + `defaultMode` write Step 3 would perform; doing it now is idempotent — Step 3's merge becomes a no-op here and only adds the `SessionEnd` hook. If the user set `defaultMode: auto` in step 2 above, the probe call in the next step (and the rest of the gather) runs prompt-free; if they declined, the gather prompts like any other command — an accepted cost of a choice the project already made, not something Sparkle should route around.
 
 Not a git repository → still do steps 1–4 (they're git-agnostic); the probe simply reports `is_git_repo: false`.
 
@@ -51,7 +51,7 @@ bash .agent-logs/sparkle-probe.sh <metadata_branch>
 
 This one script implements the `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` sequence (synchronous fetch — init is a mutating command) **plus** init's cheap detection signals, all in one invocation: repo/branch/remote, clean-tree porcelain, `fetch --prune`, in-flight `feature/*`/`chore/*`/`task/*` branches (local + remote), worktrees, .sparkle/CLAUDE.md presence, codebase-maturity counts (source files, commits, contributors), PR-CLI availability, and ecosystem manifests. Parse its `KEY: value` / `SECTION ===` output and hold it in memory for the rest of the command; pass it to sub-agents (brownfield explorers, refresh agents) in their dispatch prompts. `--offline` → run the probe but skip its fetch (it degrades to cached refs with `fetched: false`).
 
-Because Step 0 pre-approved `Bash(bash .agent-logs/*)`, this call should run without a prompt; the per-command discovery in `discovery.md` remains the canonical contract (the probe is just the consolidated mechanism init uses).
+If Step 0 confirmed (or the project already had) `defaultMode: auto`, this call runs without a prompt; otherwise it prompts once, same as any other bash call in this session. The per-command discovery in `discovery.md` remains the canonical contract — the probe is just the consolidated mechanism init uses.
 
 **Init-specific tolerances** (init often runs on brand-new projects):
 - Not a git repository → probe reports `is_git_repo: false`; continue with init (git workflow features are skipped later in Step 1.4).
@@ -257,7 +257,7 @@ The `## Git & Branching (v2)` section is added in Step 1.4 after git detection a
 
 3. **Default branch** — probe `default_branch:` (falls back to current branch / `main` when there's no remote).
 
-   (If you genuinely need a value the probe didn't capture, run a single targeted command — it matches the Step 0 allowlist — rather than re-running the whole detection battery.)
+   (If you genuinely need a value the probe didn't capture, run a single targeted command rather than re-running the whole detection battery.)
 
 4. **Determine Archive Strategy** (only if git repo)
 
