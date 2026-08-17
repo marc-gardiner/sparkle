@@ -7,6 +7,97 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.21.0] - 2026-08-17
+
+ROADMAP.md Phase 13 — the repo shipped 1,245 lines of shell/Python with zero
+automated tests, and `templates/` + `hooks/` copy verbatim into consumer
+projects, so a defect here escapes the repo and runs on someone else's
+machine. Covers the two highest-value named targets: the largest, most
+logic-dense script, and two of the four remaining shell scripts.
+
+### Added
+
+- **`tests/python/`, pytest-based, wired into `tests/run.sh` as a second step**
+  behind the same `FILTER` argument the shell loop uses. `tests/python/conftest.py`
+  puts `templates/` on `sys.path` so its scripts stay importable without becoming
+  a package (`/sparkle:init` copies `templates/` verbatim into consumer projects).
+  `.github/workflows/tests.yml` gained one `pip install pytest` step.
+- **`tests/python/test_claude_transcript_to_md.py`** — 45 cases covering every
+  pure function in `templates/claude_transcript_to_md.py` (505 lines): output
+  trimming at and past the line-count boundary, all three task-slug regex
+  patterns plus the bare-kebab-word negative case, tool-call/tool-result
+  formatting, transcript parsing (including malformed-line and missing-file
+  error events), turn-grouping (including the tool-result-with-no-open-turn
+  edge case), Markdown generation, and home-path shortening. `get_repo_root`/
+  `get_git_metadata` run against real throwaway git repos — no mocking,
+  matching the convention `tests/lib/assert.sh` already sets for the shell
+  suite.
+- **`tests/hooks/auto-approve-plugin-reads.test.sh`** (7 cases) and
+  **`tests/templates/claude_hook_session_end.test.sh`** (4 cases, including a
+  real transcript through to a generated `.untracked/agent-logs/` log).
+
+### Fixed
+
+- **`hooks/auto-approve-plugin-reads.sh` auto-approved reads outside the
+  plugin's own directory.** The path check (`"$PATH" == "$ROOT"*`) was a bare
+  string prefix with no path-separator boundary, so a sibling directory like
+  `/plugin/root-evil/secret` string-prefix-matched plugin root `/plugin/root`
+  and got auto-approved. Found by the new test suite, not hypothetically —
+  same class of bug as the `commit-guard.sh` regression Phase 13's own
+  rationale cites. Fixed to require a `/` boundary or exact equality; a
+  regression case pins it.
+
+`bash tests/run.sh`: 1,042 shell assertions + 45 pytest cases, 23 files, all
+green. `scripts/reference-guard.sh` (447 references, 157 files) passes.
+
+## [4.20.0] - 2026-08-17
+
+ROADMAP.md Phase 12 — `/sparkle:init` wrote ~55 allow entries into every project's
+`.claude/settings.local.json`. Under `defaultMode: auto`, an allowlist is redundant
+(auto already suppresses prompts); outside `auto`, the project opted into being asked,
+and writing ~55 grants overrides that choice more than the prompts inconvenience it.
+Deny is the part `auto` can't replace — evaluated first, it beats auto-approval — so it
+stays.
+
+### Changed
+
+- **`/sparkle:init` no longer writes a `permissions.allow` array.** `context/init/permissions-setup.md`
+  Step 3.3 now merges only the 7-entry deny list (`rm -rf`, `sudo`, `curl`, `wget`, `.env`,
+  `.env.*`, `~/.ssh/**`) plus the `SessionEnd` hook, using the same strict-superset deep-merge
+  mechanics as before.
+- **Deleted `context/init/dev-tool-permissions.md`** (366 lines) — the ecosystem-detection
+  step (Node/Python/Go/Rust/… manifest sniffing to generate per-ecosystem allow patterns) that
+  populated the dropped allow list. `commands/init.md` no longer references a Step 3.4.
+- **`/sparkle:init` Step 0 now asks about `permissions.defaultMode`** before running any bash:
+  already `auto` → proceed; `permissions.disableAutoMode: true` (org forbids auto) → proceed,
+  say plainly that operations will prompt; anything else → ask whether to set `defaultMode: auto`,
+  and honor a "no" without silently writing an allowlist to route around it.
+- **`Bash(bash -c *)` is gone** — it was one of the removed allow entries. Claude Code decomposes
+  shell operators (`&&`, `||`, `;`, `|`, …) per subcommand and strips a fixed wrapper set, but
+  `bash -c` was in neither list, so `bash -c "<anything>"` matched the rule as written with the
+  inner command never decomposed — a plausible path around the `Bash(sudo *)` deny. No rule to
+  exploit once the allow list is gone.
+- `scripts/reference-guard.sh` (447 references, 156 files) passes.
+
+## [4.19.6] - 2026-08-17
+
+ROADMAP.md Phase 11's "give section-scoped references section-scoped reads" item.
+`context/phase-gates.md` already showed the correct pattern (`Load: ... — execute the
+Phase Gate: X section`); most `branch-routing.md`/`git-operations.md` citations already
+named a `§` section, but a few discrete load points named the whole file with none.
+
+### Changed
+
+- **Scoped `context/entry-lane.md`'s `entry.branch-check` row** to `branch-routing.md`
+  § Routing Table + § Auto-Branching Sequence — the two sections that step actually uses —
+  instead of the bare file name. This is the front-door instance: every mutating command
+  walks this row once per invocation, and `discovery.md`'s three entry-lane rows already
+  carried this scoping while `branch-routing.md`'s did not.
+- **Scoped the two remaining bare `git-operations.md` load points**: `commands/doctor.md`'s
+  PR-CLI check now cites § Detect Git Provider, and `context/context-line.md`'s
+  default-branch fallback now cites § Detect Default Branch.
+- `scripts/reference-guard.sh` (448 references, 157 files) passes.
+
 ## [4.19.5] - 2026-08-16
 
 ROADMAP.md Phase 11's "wire `output-token-discipline.md` into the agents it already names"

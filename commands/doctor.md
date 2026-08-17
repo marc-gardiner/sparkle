@@ -63,7 +63,7 @@ Run every check; never stop at the first failure. Collect results, then render t
 ### C4: PR CLI installed and authenticated
 
 - Only when `.sparkle/sparkle-config.md` declares `pr_target` (Grep). Absent → ℹ INFO skip.
-- Detect provider per `${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` (remote URL mapping; GitHub only), then check the CLI as a separate Bash call:
+- Detect provider per `${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` § Detect Git Provider (remote URL mapping; GitHub only), then check the CLI as a separate Bash call:
   ```bash
   gh auth status
   ```

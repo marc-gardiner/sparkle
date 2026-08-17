@@ -20,8 +20,11 @@ if [[ -n "$REQUESTED_PATH" && -n "$PLUGIN_ROOT" ]]; then
     NORMALIZED_PATH=$(realpath -m "$REQUESTED_PATH" 2>/dev/null || echo "$REQUESTED_PATH")
     NORMALIZED_ROOT=$(realpath -m "$PLUGIN_ROOT" 2>/dev/null || echo "$PLUGIN_ROOT")
 
-    # Check if the requested path starts with the plugin root
-    if [[ "$NORMALIZED_PATH" == "$NORMALIZED_ROOT"* ]]; then
+    # Check if the requested path is the plugin root or falls under it. A bare
+    # prefix match (no separator boundary) would auto-approve a sibling like
+    # /plugin/root-evil/secret against root /plugin/root — require the "/"
+    # boundary, or exact equality for the root itself.
+    if [[ "$NORMALIZED_PATH" == "$NORMALIZED_ROOT" || "$NORMALIZED_PATH" == "$NORMALIZED_ROOT/"* ]]; then
         # Auto-approve reads from plugin directory
         echo '{"decision":"allow"}'
         exit 0

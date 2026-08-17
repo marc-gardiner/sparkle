@@ -55,7 +55,7 @@ segment. Omit it rather than guessing — per Graceful Degradation below.
 ### promotion chain
 
 - If `.sparkle/sparkle-config.md` declares `metadata_branch` / `protected_branches`: render the chain from `pr_target` through the remaining protected branches, e.g. `protected_branches: [dev, main]` with `pr_target: dev` → `→ dev → main`.
-- Otherwise: the repo default branch per `${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` → e.g. `→ main`.
+- Otherwise: the repo default branch per `${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` § Detect Default Branch → e.g. `→ main`.
 
 ### in-flight count
 
