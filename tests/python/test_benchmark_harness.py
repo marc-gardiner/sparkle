@@ -147,6 +147,32 @@ class TestStageTeardown:
 
 
 # ---------------------------------------------------------------------------
+# _default_permission_mode — root-aware, so a normal (non-root) local run
+# gets the deterministic bypassPermissions instead of being forced onto the
+# classifier-driven "auto" mode that exists only to work around
+# bypassPermissions being refused under root.
+# ---------------------------------------------------------------------------
+
+class TestDefaultPermissionMode:
+    def test_bypass_permissions_when_not_root(self, monkeypatch):
+        monkeypatch.setattr(bh.os, "geteuid", lambda: 1000, raising=False)
+        assert bh._default_permission_mode() == "bypassPermissions"
+
+    def test_auto_when_root(self, monkeypatch):
+        monkeypatch.setattr(bh.os, "geteuid", lambda: 0, raising=False)
+        assert bh._default_permission_mode() == "auto"
+
+    def test_bypass_permissions_when_geteuid_unavailable(self, monkeypatch):
+        monkeypatch.delattr(bh.os, "geteuid", raising=False)
+        assert bh._default_permission_mode() == "bypassPermissions"
+
+    def test_runconfig_uses_it_as_the_default(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(bh.os, "geteuid", lambda: 0, raising=False)
+        config = make_config(tmp_path)
+        assert config.permission_mode == "auto"
+
+
+# ---------------------------------------------------------------------------
 # _clean_subprocess_env — the child `claude` process must not inherit the
 # host session's CLAUDE_CODE_*/CLAUDECODE vars. Confirmed live: a real
 # auto-build run ESCALATED because the host's
