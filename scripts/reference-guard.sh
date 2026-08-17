@@ -44,8 +44,11 @@ report() { fail=1; printf '  - %s\n' "$1"; }
 # in-repo, reviewed with the diff, and names a roadmap item. A NEW dangling reference
 # is still a hard failure — which is the whole point, because the one entry below went
 # unnoticed for months precisely because nothing checked.
+#
+# benchmark/ itself was declared-missing here (ROADMAP.md Phase 14) until it was
+# built — removed rather than left stale once the path existed for real.
 DECLARED_MISSING="
-benchmark/|ROADMAP.md Phase 14 — the benchmark harness skills/benchmark-compare/SKILL.md drives has never been written
+benchmark/baselines/hello-world-|ROADMAP.md Phase 14 — no live run has happened yet, so no baseline has been established (see benchmark/README.md)
 "
 
 declared_missing() {

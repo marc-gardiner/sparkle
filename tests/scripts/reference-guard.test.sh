@@ -5,8 +5,9 @@
 # The failure this guards is quiet by construction: a step says "read
 # ${CLAUDE_PLUGIN_ROOT}/context/foo.md", the file isn't there, and the agent
 # improvises instead of erroring. Two such paths sat in the repo long enough to
-# be found by a human reading carefully (ROADMAP.md Phase 4), and the benchmark
-# harness a shipped skill drives has never existed at all.
+# be found by a human reading carefully (ROADMAP.md Phase 4) — one of them was
+# the benchmark harness a shipped skill drove, which didn't exist until
+# ROADMAP.md Phase 14 built it.
 #
 # Fixtures are throwaway repo roots. One case at the end runs against the real
 # repo, because "every path Sparkle's prose names resolves" is the property.
@@ -153,22 +154,19 @@ t "scope: skills/ IS scanned — the omission that hid the missing harness"
 # DECLARED_MISSING — a tracked absence, not a skip list
 # ---------------------------------------------------------------------------
 
-# The shipped benchmark-compare skill points at a harness that has never been
-# written (ROADMAP Phase 14). The guard reports it rather than failing, so the
-# absence is visible on every run instead of being rediscovered years later.
-t "declared-missing: the benchmark harness is reported, and does not fail the run"
-  run_ref "$REPO_ROOT"
-  expect_exit 0
-  expect_out "declared-missing"
-  expect_out "benchmark/"
-
-# The property that stops the list becoming an override: an entry is a claim about
-# the repo, and a false claim fails. Asserted against a fixture whose root DOES
-# contain benchmark/, so the stale-entry branch fires.
+# ROADMAP.md Phase 14's benchmark harness is built now, so DECLARED_MISSING
+# in scripts/reference-guard.sh is empty (a stale claim isn't kept around for
+# nostalgia). The stale-detection mechanism itself still needs exercising
+# though: an entry is a claim about the repo, and a false claim must fail, or
+# this stops being anything but a skip list. Tested against a throwaway copy
+# of the guard with one fixture entry injected, rather than depending on the
+# real (currently empty) list always having something to go stale.
 t "declared-missing: an entry whose path now exists fails as stale"
-  root=$(mk_root); mkdir -p "$root/benchmark"
+  root=$(mk_root); mkdir -p "$root/sentinel-dir"
   md "$root" commands/go.md 'See `context/real.md`.'
-  run_ref "$root"
+  guard_copy="$TEST_TMP/guard-with-entry.sh"
+  sed 's#^DECLARED_MISSING="$#DECLARED_MISSING="\nsentinel-dir/|test fixture entry#' "$GUARD_SH" > "$guard_copy"
+  run_cmd bash "$guard_copy" "$root"
   expect_exit 1
   expect_out "declared-missing entry is stale"
 

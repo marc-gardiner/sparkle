@@ -1,59 +1,100 @@
 ---
 name: benchmark-compare
-description: Use when evaluating whether a change to Sparkle (a new version, a prompt/command tweak, a token-performance optimization) actually improves outcomes — runs the same feature build through the developer-emulating harness and compares cost / tokens / wall-clock / per-agent metrics against an established baseline, with a quality gate so a token win can't hide a quality loss.
+description: Use when evaluating whether a change to Sparkle (a new version, a prompt/command tweak, a token-performance optimization) actually improves outcomes — runs the real Hello World fixture through the harness and compares cost / tokens / turns / per-agent metrics against a stored baseline, with a quality gate so a token win can't hide a quality loss. Also covers the fast mechanical smoke check (no cost analysis) for confirming Sparkle's command → agent → worktree → commit → PR-gate handoffs still work.
 ---
 
 # Benchmark & compare a Sparkle change against a baseline
 
-Use this to answer: **"did my change make Sparkle faster/cheaper *without* reducing the quality of what it builds?"** It drives the real phased workflow (no shortcut prompts), measures per-phase / per-agent / per-turn cost, and diffs against a stored baseline.
+Use this to answer: **"did my change make Sparkle faster/cheaper *without*
+reducing the quality of what it builds?"** — or the cheaper adjacent
+question, **"do the mechanical handoffs still work at all?"**
 
-The tooling lives in the repo's `benchmark/` directory; baselines in `benchmark/baselines/`. Read `benchmark/README.md` for harness internals.
+The tooling lives in `benchmark/`; read `benchmark/README.md` for internals,
+including what's still unverified (pricing rates, transcript-location
+assumption — see its "What's still open" section before trusting a cost
+number).
 
-## When to use
-- You changed a command, agent prompt, model routing, or the context layout and want to know the token-performance impact.
-- You're comparing two plugin versions (e.g. 1.8.4 vs 2.0.0) on the same feature.
-- You want to confirm an optimization (e.g. orchestrator context-pruning) lowered cost while tests/coverage held.
+## Which mode
+
+- **Mechanical check, no cost analysis** — fast, cheap, run before a PR
+  against this repo that touches `commands/`, `agents/`, or `context/`:
+  ```
+  bash scripts/hello-world-check.sh
+  ```
+  Drives `/sparkle:task` → `/sparkle:auto-build` → `/sparkle:archive`
+  against the Hello World fixture and asserts each reached its expected
+  terminal state (including the PR-creation gate halting as expected when
+  `gh` isn't authenticated locally — that halt with the branch pushed IS
+  the pass condition, per `docs/automation-notes.md` §3).
+
+- **Cost comparison against a baseline** — see below.
 
 ## Inputs you need
-1. **A candidate config** (copy `benchmark/config.example.json`): points at a SUT project clone, the **plugin build under test** (`--plugin-dir`), a settings file (`benchmark/settings.template.json`), the phase list with `repeat_phases: ["build"]`, a **feature brief** (WHAT only — never workflow-spanning text), and `feature_ref`.
-2. **A baseline** to compare against, from `benchmark/baselines/` (e.g. `2.0.0-feat013-phased.json`). For an apples-to-apples result the candidate must build the **same feature** the baseline did.
+
+1. **A candidate config** (copy `benchmark/config.example.json`): the
+   plugin build under test (`plugin_dir`), a settings file
+   (`benchmark/settings.template.json`), the SUT fixture (defaults to
+   `benchmark/fixtures/hello-world`), and the command sequence to drive
+   (defaults to `task` → `auto-build` → `archive`).
+2. **A baseline** to compare against, from `benchmark/baselines/`. For an
+   apples-to-apples result the candidate must run against the **same
+   fixture** the baseline did.
 
 ## Procedure
 
-1. **Stage the project** to a clean, identical starting point (same as the baseline used) — e.g. reset the SUT clone to the agreed baseline commit/snapshot, and archive prior Claude transcripts so token accounting is clean. Run **sequentially** with any other version (no contention).
-
-2. **Run the workflow** (developer-emulating, full delegation):
-   ```
-   python benchmark/harness.py develop --config <candidate>.json
-   ```
-   It issues `…:plan <brief>` → `…:creative <ref>` → `…:build <ref>` (build re-issued until `BUILD_COMPLETE`), answering the assistant's questions via the Haiku classifier. Watch `<log_dir>/<label>.harness.log` for phase boundaries / `build_iter` / `FINISH`.
-
-3. **Collect metrics:**
-   ```
-   python benchmark/metrics.py --config <candidate>.json --out runs/<candidate>.metrics.json
-   ```
-   (If the run drifted past `BUILD_COMPLETE` into reflect/archive, set `final_end_iso` in the config to the BUILD_COMPLETE timestamp so the scope stays plan→creative→build.)
-
-4. **Compare to the baseline:**
-   ```
-   python benchmark/compare.py benchmark/baselines/<baseline>.json runs/<candidate>.metrics.json
-   ```
-   Reports cost / output tokens / total billed / active wall-clock deltas, the **build main-loop cost share** (the optimization target — the Opus orchestrator is usually 65–85% of build cost), per-phase cost, and a verdict. Lower cost/wall = better.
-
-5. **Quality gate — REQUIRED before calling it a win.** `compare.py` measures tokens/cost/turns only, *not* correctness or coverage. A cost drop is a real improvement **only if quality held**. Confirm, vs the baseline's deliverable:
-   - the feature is **complete** (all phases built; the same surfaces exist — e.g. both the widget and the admin page),
-   - **tests pass** (run the suite) and **test/E2E coverage did not shrink** (`git diff --numstat` on the feature branch, categorized — production code + tests should not drop),
-   - no convention regressions (e.g. file-extension conventions).
-   If quality dropped, a lower cost is a regression, not a win.
-
-6. **Verdict:** the change improved outcomes iff **cost and/or wall-clock fell AND the quality gate passed**. Record the result; if it's a new reference point, save the metrics JSON into `benchmark/baselines/` and note it in `benchmark/baselines/README.md`.
+1. `python benchmark/harness.py --config <candidate>.json` — stages a
+   clean, disposable copy of the fixture, drives the command sequence via
+   `claude -p`/`--resume`, writes `benchmark/.runs/<label>/<label>.harness.log`.
+2. `python benchmark/metrics.py --run-dir benchmark/.runs/<label> --label <label> --cwd benchmark/.runs/<label>/sut --out runs/<label>.metrics.json`
+3. `python benchmark/compare.py benchmark/baselines/<baseline>.json runs/<label>.metrics.json --quality-gate --sut-dir benchmark/.runs/<label>/sut`
+   Reports cost / turns / `$/turn` deltas, main-loop cost share, a
+   deterministic quality gate (test-suite exit code + a config-driven
+   production-vs-test LOC delta — no model judgment in the pass/fail), and
+   a verdict.
+4. **N=1 is not enough.** Part 8 of `docs/performance-optimization-2.0.md`
+   measured ±25–35% single-run variance from planner/topology
+   nondeterminism — `compare.py`'s output carries a standing reminder of
+   this. Repeat before trusting a small delta; the Hello World fixture is
+   deliberately cheap enough to make that affordable.
+5. **Verdict:** the change improved outcomes iff cost and/or wall-clock
+   fell **and** `quality_gate.gate_passed` is `true`. If it's a new
+   reference point, save the metrics JSON into `benchmark/baselines/` per
+   that directory's `README.md` (repeat runs + verified rates required
+   first).
 
 ## Interpreting / where to optimize
-- **Cost is dominated by the Opus main-loop orchestrator** (cost ≈ `turns` × `cached-prefix`; ~$0.19–0.24/turn vs ~$0.04–0.10 for sub-agents). Watch `build main-loop cost share`, `turns`, and `$/turn` in the compare output.
-- **The lever is TURN COUNT, not prefix size.** The prefix is ~96% `cache_read` (billed at 0.1×), so it's cheap *per turn* — shrinking it barely moves `$/turn`. Real wins came from **fewer orchestrator turns** (trust sub-agents, minimal narration, phase-boundary-only state writes: 347→262 turns, −6% cost — shipped) and from the **uncached/static** prefix (command-body size, cache *writes*). **Do NOT** chase a smaller cached prefix via "gather discipline" / context pruning (targeted reads, tee-and-summarize): it was tried and **regressed +125%** because finer-grained gathering *adds* turns (see `docs/performance-optimization-2.0.md` Part 8).
-- **Consolidating agents** (e.g. fusing test+code) speeds up wall-clock but can *raise* cost if it adds orchestrator turns — verify with `compare.py`, don't assume.
+
+- **Cost is dominated by turn count, not prefix size.** The orchestrator's
+  context prefix is ~96% `cache_read` (billed at 0.1×) — cheap per turn.
+  Real wins come from **fewer turns**: trust sub-agents, minimal
+  narration, phase-boundary-only state writes. **Do NOT** chase a smaller
+  cached prefix via finer-grained gathering (targeted reads,
+  tee-and-summarize) — it was tried and regressed +125% cost, because
+  finer-grained gathering *adds* turns. See
+  `docs/performance-optimization-2.0.md` Part 8 for the full account.
+- **`main_loop_cost_share_pct`** is the metric that showed the ~−55% win
+  from moving orchestration off the main loop into
+  `build-orchestrator-agent` (Sonnet rate + fresh per-phase context) —
+  watch it move on a change that touches dispatch structure.
+- **Consolidating agents** speeds up wall-clock but can *raise* cost if it
+  adds orchestrator turns — verify with `compare.py`, don't assume.
 
 ## Caveats
-- **N is small.** A single run carries model nondeterminism; repeat (snapshots make it cheap) before trusting a small delta.
-- Keep conditions identical to the baseline: same model, same `settings` (allow-list + plugin isolation), same feature brief, sequential execution.
-- Retail cost assumes 5-min cache writes (1.25×); adjust `RATES` in `metrics.py` if pricing changes.
+
+- **Runs against your Claude subscription, not a metered API key** — see
+  `benchmark/README.md` § How it drives Claude Code. `harness.py` refuses to
+  run if `ANTHROPIC_API_KEY`/`ANTHROPIC_AUTH_TOKEN` is set unless you opt in
+  explicitly. Repeat runs cost nothing in dollars but still consume your
+  plan's usage/rate-limit window; a rate-limit hit halts with its own
+  distinct message rather than a generic error.
+- **`benchmark/metrics.py`'s `RATES` are placeholders** until verified
+  against current published pricing — `rates_verified: false` in the
+  output means don't trust the cost figure yet, and even once verified it's
+  a modeled comparison unit, not a real invoice line, under subscription
+  auth.
+- Keep conditions identical to the baseline: same model, same fixture,
+  same command sequence, sequential execution (no contention with another
+  run).
+- A `DECISION_NEEDED` mid-run halts the harness rather than guessing an
+  answer — see `benchmark/README.md`. Pre-declare a `resolutions` entry in
+  the config if the answer is genuinely known ahead of time.

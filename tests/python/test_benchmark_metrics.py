@@ -1,0 +1,178 @@
+"""Tests for benchmark/metrics.py (ROADMAP.md Phase 14).
+
+Same tmp_path/no-mocking convention as test_claude_transcript_to_md.py:
+synthetic JSONL fixtures on disk, no mocking of the module's own logic.
+"""
+
+import json
+
+import metrics as bm
+
+
+def write_jsonl(path, records):
+    with open(path, "w", encoding="utf-8") as f:
+        for r in records:
+            f.write(json.dumps(r) + "\n")
+
+
+# ---------------------------------------------------------------------------
+# usage accounting
+# ---------------------------------------------------------------------------
+
+class TestUsageAccounting:
+    def test_empty_bucket_shape(self):
+        b = bm.empty_bucket()
+        assert b == {"turns": 0, "input": 0, "cache_read": 0, "cache_creation": 0, "output": 0}
+
+    def test_add_usage_accumulates(self):
+        b = bm.empty_bucket()
+        bm.add_usage(b, {"input_tokens": 10, "output_tokens": 5})
+        bm.add_usage(b, {"input_tokens": 3, "cache_read_input_tokens": 100})
+        assert b["turns"] == 2
+        assert b["input"] == 13
+        assert b["output"] == 5
+        assert b["cache_read"] == 100
+
+    def test_add_usage_ignores_non_numeric(self):
+        b = bm.empty_bucket()
+        bm.add_usage(b, {"input_tokens": "not-a-number"})
+        assert b["input"] == 0
+        assert b["turns"] == 1
+
+    def test_bucket_cost_uses_default_rate_for_unknown_model(self):
+        b = bm.empty_bucket()
+        b["input"] = 1_000_000
+        b["output"] = 1_000_000
+        cost = bm.bucket_cost(b, "some-unrecognized-model")
+        expected = bm.RATES["_default"]["input"] + bm.RATES["_default"]["output"]
+        assert cost == expected
+
+
+# ---------------------------------------------------------------------------
+# transcript discovery
+# ---------------------------------------------------------------------------
+
+class TestFindTranscript:
+    def test_direct_path_found(self, tmp_path):
+        root = tmp_path / "projects"
+        cwd = tmp_path / "some" / "sut"
+        encoded = str(cwd).replace("/", "-")
+        session_dir = root / encoded
+        session_dir.mkdir(parents=True)
+        target = session_dir / "abc123.jsonl"
+        target.write_text("{}\n")
+
+        found = bm.find_transcript("abc123", cwd, transcript_root=root)
+        assert found == target
+
+    def test_glob_fallback_when_encoding_assumption_wrong(self, tmp_path):
+        root = tmp_path / "projects"
+        odd_dir = root / "totally-different-encoding"
+        odd_dir.mkdir(parents=True)
+        target = odd_dir / "xyz789.jsonl"
+        target.write_text("{}\n")
+
+        found = bm.find_transcript("xyz789", tmp_path / "some" / "sut", transcript_root=root)
+        assert found == target
+
+    def test_missing_root_returns_none(self, tmp_path):
+        assert bm.find_transcript("nope", tmp_path, transcript_root=tmp_path / "does-not-exist") is None
+
+    def test_no_match_returns_none(self, tmp_path):
+        root = tmp_path / "projects"
+        root.mkdir()
+        assert bm.find_transcript("nope", tmp_path, transcript_root=root) is None
+
+
+# ---------------------------------------------------------------------------
+# parse_transcript / phase_windows
+# ---------------------------------------------------------------------------
+
+class TestParseTranscript:
+    def test_valid_jsonl(self, tmp_path):
+        path = tmp_path / "t.jsonl"
+        write_jsonl(path, [{"a": 1}, {"b": 2}])
+        assert bm.parse_transcript(path) == [{"a": 1}, {"b": 2}]
+
+    def test_blank_lines_and_malformed_lines_skipped(self, tmp_path):
+        path = tmp_path / "t.jsonl"
+        path.write_text('{"a": 1}\n\n not json \n{"b": 2}\n', encoding="utf-8")
+        assert bm.parse_transcript(path) == [{"a": 1}, {"b": 2}]
+
+
+class TestPhaseWindows:
+    def test_pairs_start_and_end(self):
+        records = [
+            {"event": "phase_start", "phase": "task", "timestamp": "t0"},
+            {"event": "phase_end", "phase": "task", "timestamp": "t1", "status_marker": "TASK SLUG:", "is_error": False},
+            {"event": "phase_start", "phase": "auto-build", "timestamp": "t2"},
+            {"event": "phase_end", "phase": "auto-build", "timestamp": "t3", "status_marker": "AUTO_BUILD_COMPLETE", "is_error": False},
+        ]
+        windows = bm.phase_windows(records)
+        assert windows == [
+            {"phase": "task", "start": "t0", "end": "t1", "status_marker": "TASK SLUG:", "is_error": False},
+            {"phase": "auto-build", "start": "t2", "end": "t3", "status_marker": "AUTO_BUILD_COMPLETE", "is_error": False},
+        ]
+
+
+# ---------------------------------------------------------------------------
+# summarize_run (end-to-end over synthetic fixtures)
+# ---------------------------------------------------------------------------
+
+class TestSummarizeRun:
+    def _stage(self, tmp_path):
+        run_dir = tmp_path / "run"
+        run_dir.mkdir()
+        cwd = tmp_path / "sut"
+        cwd.mkdir()
+        return run_dir, cwd
+
+    def test_end_to_end_aggregates_main_loop_and_subagents(self, tmp_path):
+        run_dir, cwd = self._stage(tmp_path)
+        label = "candidate"
+        session_id = "sess-1"
+
+        write_jsonl(run_dir / f"{label}.harness.log", [
+            {"event": "phase_start", "phase": "task", "timestamp": "t0", "session_id": session_id},
+            {"event": "phase_end", "phase": "task", "timestamp": "t1", "session_id": session_id,
+             "status_marker": "TASK SLUG:", "is_error": False},
+        ])
+
+        transcript_root = tmp_path / "projects"
+        encoded = str(cwd).replace("/", "-")
+        (transcript_root / encoded).mkdir(parents=True)
+        write_jsonl(transcript_root / encoded / f"{session_id}.jsonl", [
+            {
+                "isSidechain": False,
+                "message": {
+                    "model": "claude-sonnet-5",
+                    "usage": {"input_tokens": 100, "output_tokens": 50},
+                    "content": [{"type": "tool_use", "name": "Task", "input": {"subagent_type": "sparkle:build-orchestrator-agent"}}],
+                },
+            },
+            {
+                "isSidechain": True,
+                "message": {
+                    "model": "claude-sonnet-5",
+                    "usage": {"input_tokens": 20, "output_tokens": 10},
+                },
+            },
+        ])
+
+        summary = bm.summarize_run(run_dir, label, cwd, transcript_root=transcript_root)
+
+        assert summary["main_loop"]["turns"] == 1
+        assert summary["subagents_aggregate"]["turns"] == 1
+        assert summary["subagent_dispatches"] == {"sparkle:build-orchestrator-agent": 1}
+        assert summary["totals"]["turns"] == 2
+        assert summary["totals"]["sub_agent_dispatch_count"] == 1
+        assert summary["phases"][0]["status_marker"] == "TASK SLUG:"
+        assert summary["turns_removed_per_dispatch"] is None
+        assert summary["grounding_ratio"] is None
+
+    def test_missing_harness_log_yields_empty_phases(self, tmp_path):
+        run_dir, cwd = self._stage(tmp_path)
+        summary = bm.summarize_run(run_dir, "nolog", cwd, transcript_root=tmp_path / "projects")
+        assert summary["phases"] == []
+        assert summary["totals"]["turns"] == 0
+        assert summary["totals"]["cost_per_turn_usd"] is None
