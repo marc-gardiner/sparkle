@@ -24,7 +24,7 @@ detail is repeated here.
 | `entry.clean-tree-check` | Refuse to run over uncommitted memory edits. | `discovery.md` § Invariants Enforced (7) |
 | `entry.slug-check` | Resolve which work item this is about. | `slug-rules.md` |
 | `entry.sync-check` | Rebase the work item branch onto its base ref. | `discovery.md` § Sync-Before-Resume |
-| `entry.branch-check` | Read task state from the branch tip; move into the checkout. | `branch-routing.md` |
+| `entry.branch-check` | Read task state from the branch tip; move into the checkout. | `branch-routing.md` § Routing Table + § Auto-Branching Sequence |
 | `entry.phase-gate` | Check this command's preconditions. | `phase-gates.md` |
 | `entry.rules-check` | Rebuild the agent-rules index if it is stale. | `agent-rules-loading.md` |
 | `entry.dispatch-fork` | Hand off to the lifecycle node this command performs. | the graph |
