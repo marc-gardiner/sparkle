@@ -33,7 +33,7 @@ numbers this harness would produce.
   (`benchmark/smoke.py`), for confirming the command → agent → worktree →
   commit → PR-gate handoff chain still works before a PR touching
   `commands/`, `agents/`, or `context/`.
-- **`tests/python/test_benchmark_{harness,metrics,compare}.py`** — 41 cases
+- **`tests/python/test_benchmark_{harness,metrics,compare}.py`** — 48 cases
   against synthetic transcript/harness-log fixtures, no live API calls in
   this pass.
 
@@ -42,6 +42,15 @@ numbers this harness would produce.
 - `scripts/reference-guard.sh`'s `DECLARED_MISSING` — the `benchmark/`
   entry removed (it's real now); a new entry added for
   `benchmark/baselines/hello-world-` (no live run has produced one yet).
+- **`harness.py` runs against a Claude subscription only, never a metered
+  API key.** `_check_subscription_auth()` refuses to run if
+  `ANTHROPIC_API_KEY`/`ANTHROPIC_AUTH_TOKEN` is present in the environment
+  unless `allow_api_key_billing: true` is set explicitly, and `--bare` is
+  never passed to `claude`. `--max-budget-usd` (an API-billing-specific
+  concept) is only sent to `claude` under that same explicit opt-in.
+  `metrics.py`'s `$` figures are documented as a modeled comparison unit
+  computed from token counts, not a real invoice line — nothing is billed
+  per-token under subscription auth.
 
 ### Known gaps (tracked in `benchmark/README.md` and ROADMAP.md Phase 14)
 

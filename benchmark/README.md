@@ -42,11 +42,31 @@ Both call `harness.py`'s `run_lifecycle()`.
 Headless `claude -p`, not the tmux/capture-pane pattern
 `docs/automation-notes.md` documents for TUI automation — confirmed via
 `claude --help` that `-p`, `--output-format json`, `--resume`,
-`--plugin-dir`, `--session-id`, `--permission-mode`, and `--max-budget-usd`
-all exist. This avoids the ghost-text failure mode `automation-notes.md`
-warns about, and gives structured JSON per turn instead of scraped terminal
-text. Every command uses the qualified `/sparkle:<command>` form per
+`--plugin-dir`, `--session-id`, and `--permission-mode` all exist. This
+avoids the ghost-text failure mode `automation-notes.md` warns about, and
+gives structured JSON per turn instead of scraped terminal text. Every
+command uses the qualified `/sparkle:<command>` form per
 `automation-notes.md` §1 — required for scripted/verbatim input.
+
+**Runs against your Claude subscription, never a metered API key.**
+Confirmed via `claude --help`: only `--bare` mode restricts auth to
+`ANTHROPIC_API_KEY`/`apiKeyHelper` ("OAuth and keychain are never read") —
+plain `-p` reads the same OAuth session an interactive `claude` login uses,
+and `harness.py` never passes `--bare`. `harness.py` actively refuses to run
+if `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN` is present in the
+environment, unless `allow_api_key_billing: true` is set in the config — a
+stray env var should never silently switch billing modes. Two consequences:
+
+- **A run costs nothing beyond your plan's usage window.** It counts against
+  the same 5-hour/weekly rate limit an interactive session shares, not a
+  metered dollar amount — `--max-budget-usd` (an API-billing-specific flag,
+  "maximum dollar amount to spend on **API calls**" per `claude --help`) is
+  only ever passed when `allow_api_key_billing` is explicitly set.
+- **`metrics.py`'s `$` figures are a modeled comparison unit**, not a real
+  invoice line. They're computed from token counts against published API
+  rates purely so two runs are comparable on a common yardstick — nothing is
+  actually billed per-token under a subscription. Treat `cost_usd` as "what
+  this would cost on the API," not "what this cost."
 
 **`DECISION_NEEDED` fails closed.** The original design's surviving
 `SKILL.md` described "answering the assistant's questions via a Haiku
@@ -92,3 +112,9 @@ bash scripts/hello-world-check.sh
 - **`compare.py`'s quality gate** only knows Python glob patterns
   (`*.py` / `test_*.py`) — a non-Python fixture needs its `coverage_paths`
   made configurable rather than hardcoded in `main()`.
+- **Repeat runs are free of $ but not free of quota.** Running the fixture
+  several times to resolve the noise floor still consumes your
+  subscription's usage/rate-limit window, same as running that many
+  interactive sessions would. `harness.py` detects a rate-limit hit mid-run
+  and halts with a distinct message rather than a generic error — if you see
+  it, wait for the window to reset rather than treating it as a bug.

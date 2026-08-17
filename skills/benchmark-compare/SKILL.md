@@ -81,9 +81,17 @@ number).
 
 ## Caveats
 
+- **Runs against your Claude subscription, not a metered API key** — see
+  `benchmark/README.md` § How it drives Claude Code. `harness.py` refuses to
+  run if `ANTHROPIC_API_KEY`/`ANTHROPIC_AUTH_TOKEN` is set unless you opt in
+  explicitly. Repeat runs cost nothing in dollars but still consume your
+  plan's usage/rate-limit window; a rate-limit hit halts with its own
+  distinct message rather than a generic error.
 - **`benchmark/metrics.py`'s `RATES` are placeholders** until verified
   against current published pricing — `rates_verified: false` in the
-  output means don't trust the cost figure yet.
+  output means don't trust the cost figure yet, and even once verified it's
+  a modeled comparison unit, not a real invoice line, under subscription
+  auth.
 - Keep conditions identical to the baseline: same model, same fixture,
   same command sequence, sequential execution (no contention with another
   run).

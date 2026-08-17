@@ -7,6 +7,19 @@ than the tmux/capture-pane pattern `docs/automation-notes.md` describes for
 TUI automation — headless mode gives structured JSON per turn and avoids the
 ghost-text failure mode that pattern exists to work around.
 
+**Subscription auth only, never a metered API key.** Confirmed via
+`claude --help`: only `--bare` mode restricts auth to `ANTHROPIC_API_KEY`/
+`apiKeyHelper` ("OAuth and keychain are never read") — plain `-p` reads the
+same OAuth session an interactive `claude` login uses. This module never
+passes `--bare` and refuses to run at all if `ANTHROPIC_API_KEY` (or another
+known API-key env var) is present, unless `RunConfig.allow_api_key_billing`
+is explicitly set — see `_check_subscription_auth()`. A run against a real
+subscription counts against its usage/rate-limit window (the same 5-hour/
+weekly limits an interactive session shares), not a metered dollar amount;
+`metrics.py`'s `$` figures are a modeled comparison unit computed from token
+counts against published rates, not a real invoice line — see
+`benchmark/README.md`.
+
 Two consumers share this module: `benchmark/metrics.py`/`compare.py` (cost
 comparison) and `benchmark/smoke.py` (mechanical pass/fail check, no cost
 analysis). Both call `run_lifecycle()`.
@@ -21,6 +34,7 @@ real keys against a live run and tighten `_parse_result` if they differ.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -32,6 +46,17 @@ from typing import Optional
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_FIXTURE = REPO_ROOT / "benchmark" / "fixtures" / "hello-world"
+
+# Env vars that make `claude` bill a metered API key instead of the ambient
+# OAuth subscription session. Presence of any of these halts the run unless
+# the caller opts in explicitly (RunConfig.allow_api_key_billing) — a stray
+# var in the environment should never silently switch billing modes.
+API_KEY_ENV_VARS = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"]
+
+# Result-text substrings indicating a subscription usage/rate limit was hit
+# mid-run — reported distinctly from a generic error so it isn't confused
+# with a Sparkle-side bug.
+RATE_LIMIT_MARKERS = ["rate limit", "usage limit", "quota exceeded"]
 
 # Status markers surfaced in a command's final result text. Matched against
 # the raw text case-sensitively (these are the literal tokens the commands
@@ -61,7 +86,13 @@ class RunConfig:
     settings_file: Optional[Path] = None
     model: Optional[str] = None
     permission_mode: str = "bypassPermissions"
+    # API-billing-specific concept ("Maximum dollar amount to spend on API
+    # calls" per `claude --help`) — meaningless under subscription auth and
+    # only ever passed to `claude` when allow_api_key_billing is True.
     max_budget_usd: Optional[float] = None
+    # Opt-in escape hatch: only set this to knowingly bill a metered API key
+    # instead of a subscription (e.g. CI with its own Anthropic API budget).
+    allow_api_key_billing: bool = False
     slug: str = "hello-world-greeting-arg"
     feature_brief: str = "Add an optional --shout flag to hello.py that uppercases the greeting"
     # Command sequence as (command, args-template) pairs. `{slug}` and
@@ -95,7 +126,8 @@ class RunConfig:
             kwargs["plugin_dir"] = Path(data["plugin_dir"])
         if data.get("settings_file"):
             kwargs["settings_file"] = Path(data["settings_file"])
-        for key in ("label", "model", "permission_mode", "max_budget_usd", "slug", "feature_brief", "resolutions"):
+        for key in ("label", "model", "permission_mode", "max_budget_usd", "slug", "feature_brief",
+                    "resolutions", "allow_api_key_billing"):
             if key in data and data[key] is not None:
                 kwargs[key] = data[key]
         if data.get("commands"):
@@ -115,6 +147,23 @@ class PhaseResult:
     num_turns: Optional[int]
     duration_ms: Optional[int]
     raw_result_text: str
+
+
+def _check_subscription_auth(config: RunConfig) -> None:
+    """Refuse to run if a metered-API-key env var is present, unless the
+    caller explicitly opted into API-key billing. No override flag on the
+    `claude` invocation itself — this check happens before any subprocess
+    is spawned, same no-override spirit as scripts/commit-guard.sh."""
+    if config.allow_api_key_billing:
+        return
+    present = [v for v in API_KEY_ENV_VARS if os.environ.get(v)]
+    if present:
+        raise HarnessHalt(
+            f"{', '.join(present)} set in the environment — this would bill a metered "
+            "API key instead of your Claude subscription. Unset it, or set "
+            "RunConfig.allow_api_key_billing=True / --allow-api-key-billing if that's "
+            "genuinely intended (see benchmark/harness.py module docstring)."
+        )
 
 
 def stage(config: RunConfig) -> Path:
@@ -191,7 +240,7 @@ def build_claude_argv(
     if config.model:
         argv += ["--model", config.model]
     argv += ["--permission-mode", config.permission_mode]
-    if config.max_budget_usd is not None:
+    if config.max_budget_usd is not None and config.allow_api_key_billing:
         argv += ["--max-budget-usd", str(config.max_budget_usd)]
     return argv
 
@@ -227,6 +276,7 @@ def run_lifecycle(config: RunConfig, *, execute=subprocess.run) -> list:
     `execute` is injected so tests can stub the subprocess call; production
     callers should leave it as `subprocess.run`.
     """
+    _check_subscription_auth(config)
     sut_dir = stage(config)
     run_dir = config.run_dir()
     session_id = str(uuid.uuid4())
@@ -270,7 +320,13 @@ def run_lifecycle(config: RunConfig, *, execute=subprocess.run) -> list:
             "cost_usd": phase.cost_usd, "num_turns": phase.num_turns,
         })
 
-        if marker == "DECISION_NEEDED":
+        rate_limited = any(m in text.lower() for m in RATE_LIMIT_MARKERS)
+        if rate_limited:
+            raise HarnessHalt(
+                f"'{command}' hit a subscription usage/rate limit — not a Sparkle bug. "
+                f"Wait for the window to reset and re-run. See {run_dir}"
+            )
+        elif marker == "DECISION_NEEDED":
             resolution = config.resolutions.get(command)
             if resolution is None:
                 raise HarnessHalt(
@@ -294,6 +350,11 @@ def main() -> int:
     parser.add_argument("--label", help="overrides the config's label; required without --config")
     parser.add_argument("--slug", default="hello-world-greeting-arg")
     parser.add_argument("--keep", action="store_true", help="keep the scratch dir even on success")
+    parser.add_argument(
+        "--allow-api-key-billing", action="store_true",
+        help="opt in to a metered ANTHROPIC_API_KEY instead of refusing to run when one is set "
+             "(default: subscription-only, see module docstring)",
+    )
     args = parser.parse_args()
 
     if args.config:
@@ -304,6 +365,8 @@ def main() -> int:
         if not args.label:
             parser.error("--label is required without --config")
         config = RunConfig(label=args.label, slug=args.slug)
+    if args.allow_api_key_billing:
+        config.allow_api_key_billing = True
     failed = False
     try:
         results = run_lifecycle(config)
