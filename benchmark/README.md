@@ -1,0 +1,122 @@
+# benchmark/ — Sparkl​e's cost + mechanical-handoff harness
+
+Implements ROADMAP.md Phase 14. Answers one question:
+**did a change to Sparkle make it cheaper/faster without reducing the
+quality of what it builds?** — and a cheaper adjacent question, **do the
+command → agent → worktree → commit → PR-gate handoffs still work at all?**
+
+## Why Hello World, not the original FEAT-013/`ai-portal` anchor
+
+The original harness (never actually built — see ROADMAP.md Phase 14 for the
+audit that found this) was measured against an external `ai-portal` project
+this repo has no access to. Rather than block on that, this rebuild is
+anchored on a small, disposable fixture checked into this repo:
+`benchmark/fixtures/hello-world/` — a one-function CLI with two tests, pinned
+at a fixed base commit.
+
+**This orphans the old $119.94 FEAT-013 anchor.** That's a deliberate
+trade, not an oversight: a Level-1 fixture is cheap enough to run *repeatedly*,
+which the original design needed and never had — Part 8 of
+`docs/performance-optimization-2.0.md` recorded ±25–35% single-run variance
+that only repeat runs can resolve. A fixture too expensive to repeat can't
+fix that. A heavier Level 3+ fixture can be added later under
+`benchmark/fixtures/` for work the Hello World fixture is too small to
+exercise (`/sparkle:creative`, multi-phase plans) — swap `commands` in the
+config for that fixture's sequence.
+
+## Two consumers, one harness core
+
+- **`smoke.py`** (+ `scripts/hello-world-check.sh`) — fast, no cost
+  analysis. Drives `/sparkle:task` → `/sparkle:auto-build` →
+  `/sparkle:archive` and asserts each reached its expected terminal state.
+  Meant to run before a PR against this repo that touches `commands/`,
+  `agents/`, or `context/` — the surfaces most likely to break a handoff
+  silently.
+- **`metrics.py` + `compare.py`** — the cost-comparison side. Same drive
+  mechanism, plus token/cost accounting and a baseline diff.
+
+Both call `harness.py`'s `run_lifecycle()`.
+
+## How it drives Claude Code
+
+Headless `claude -p`, not the tmux/capture-pane pattern
+`docs/automation-notes.md` documents for TUI automation — confirmed via
+`claude --help` that `-p`, `--output-format json`, `--resume`,
+`--plugin-dir`, `--session-id`, and `--permission-mode` all exist. This
+avoids the ghost-text failure mode `automation-notes.md` warns about, and
+gives structured JSON per turn instead of scraped terminal text. Every
+command uses the qualified `/sparkle:<command>` form per
+`automation-notes.md` §1 — required for scripted/verbatim input.
+
+**Runs against your Claude subscription only — the Anthropic API is not,
+and will not be, a supported path.** Confirmed via `claude --help`: only
+`--bare` mode restricts auth to `ANTHROPIC_API_KEY`/`apiKeyHelper` ("OAuth
+and keychain are never read") — plain `-p` reads the same OAuth session an
+interactive `claude` login uses, and `harness.py` never passes `--bare`.
+`harness.py` unconditionally refuses to run if `ANTHROPIC_API_KEY` or
+`ANTHROPIC_AUTH_TOKEN` is present in the environment — no config flag or CLI
+flag bypasses this, same no-override spirit as `scripts/commit-guard.sh`. If
+you hit it, unset the var; there is no other fix. Two consequences:
+
+- **A run costs nothing beyond your plan's usage window.** It counts against
+  the same 5-hour/weekly rate limit an interactive session shares, not a
+  metered dollar amount. There is no `max_budget_usd` field or
+  `--max-budget-usd` flag anywhere in this harness — that's an
+  API-billing-specific concept ("maximum dollar amount to spend on **API
+  calls**" per `claude --help`) that doesn't apply here.
+- **`metrics.py`'s `$` figures are a modeled comparison unit**, not a real
+  invoice line. They're computed from token counts against published API
+  rates purely so two runs are comparable on a common yardstick — nothing is
+  actually billed per-token under a subscription. Treat `cost_usd` as "what
+  this would cost on the API," not "what this cost."
+
+**`DECISION_NEEDED` fails closed.** The original design's surviving
+`SKILL.md` described "answering the assistant's questions via a Haiku
+classifier." This rebuild drops that: for an unattended run, guessing an
+answer to a decision point is exactly the kind of self-waived gate
+`scripts/commit-guard.sh`'s no-override principle exists to forbid. A
+`DECISION_NEEDED` with no pre-declared `resolutions` entry in the config
+halts the run visibly instead. Since the Hello World fixture is
+deliberately single-phase and trivial, this should rarely trigger.
+
+## Procedure (cost comparison)
+
+1. `cp benchmark/config.example.json benchmark/config.json` and edit —
+   `plugin_dir` should point at the Sparkle build under test.
+2. `python benchmark/harness.py --config benchmark/config.json` — stages a
+   clean copy of the fixture into `benchmark/.runs/<label>/`, drives the
+   command sequence, writes `<label>.harness.log`.
+3. `python benchmark/metrics.py --run-dir benchmark/.runs/<label> --label <label> --cwd benchmark/.runs/<label>/sut --out runs/<label>.metrics.json`
+4. `python benchmark/compare.py benchmark/baselines/<baseline>.json runs/<label>.metrics.json --quality-gate --sut-dir benchmark/.runs/<label>/sut`
+
+## Procedure (mechanical check)
+
+```
+bash scripts/hello-world-check.sh
+```
+
+## What's still open (see ROADMAP.md Phase 14)
+
+- **`RATES` in `metrics.py` are placeholders**, not verified current
+  pricing — `metrics_schema`'s `rates_verified` flag stays `false` until
+  someone checks them against published pricing and flips it. Don't trust a
+  cost figure produced before that.
+- **No live run has happened yet.** This pass built and unit-tested the
+  tooling against synthetic transcript fixtures only (no API spend) — the
+  first live run, and the first real `benchmark/baselines/hello-world-*.json`,
+  is a follow-up.
+- **The transcript-location assumption in `metrics.py`'s `find_transcript`**
+  (`~/.claude/projects/<encoded-cwd>/<session_id>.jsonl`) is unconfirmed
+  against a live run — the glob fallback exists precisely because of that.
+- **`turns_removed_per_dispatch` and `grounding_ratio`** are documented
+  stubs, not implemented — the former needs a paired delegated/non-delegated
+  run to diff against, the latter needs ROADMAP.md Phase 22's machinery.
+- **`compare.py`'s quality gate** only knows Python glob patterns
+  (`*.py` / `test_*.py`) — a non-Python fixture needs its `coverage_paths`
+  made configurable rather than hardcoded in `main()`.
+- **Repeat runs are free of $ but not free of quota.** Running the fixture
+  several times to resolve the noise floor still consumes your
+  subscription's usage/rate-limit window, same as running that many
+  interactive sessions would. `harness.py` detects a rate-limit hit mid-run
+  and halts with a distinct message rather than a generic error — if you see
+  it, wait for the window to reset rather than treating it as a bug.

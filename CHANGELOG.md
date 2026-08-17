@@ -7,6 +7,60 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.22.0] - 2026-08-17
+
+ROADMAP.md Phase 14 — `skills/benchmark-compare/SKILL.md`, the only skill
+Sparkle ships, pointed at `benchmark/harness.py`/`metrics.py`/`compare.py`,
+none of which existed or ever had. It was the gate on all measurement:
+Phases 15, 17, 20, 22, 25, 27 and Phase 11's single-rule test all rest on
+numbers this harness would produce.
+
+### Added
+
+- **`benchmark/`** — `harness.py` (drives real `/sparkle:*` commands via
+  headless `claude -p`/`--resume`, staged into a disposable scratch copy of
+  a fixture and torn down after), `metrics.py` (parses the run into
+  cost/turn/phase metrics from `usage` blocks, never model self-report),
+  `compare.py` (baseline diff + a deterministic `--quality-gate`), and
+  `smoke.py` (fast mechanical pass/fail check, no cost analysis).
+- **`benchmark/fixtures/hello-world/`** — a pinned, deliberately trivial
+  fixture (one function, two tests) the harness drives end to end. Replaces
+  the original design's `ai-portal`/FEAT-013 anchor, which isn't reachable
+  from this repo; the fixture's smallness also makes repeat runs cheap
+  enough to actually resolve the ±25–35% single-run variance
+  `docs/performance-optimization-2.0.md` Part 8 measured.
+- **`scripts/hello-world-check.sh`** — local pre-PR mechanical check
+  (`benchmark/smoke.py`), for confirming the command → agent → worktree →
+  commit → PR-gate handoff chain still works before a PR touching
+  `commands/`, `agents/`, or `context/`.
+- **`tests/python/test_benchmark_{harness,metrics,compare}.py`** — 48 cases
+  against synthetic transcript/harness-log fixtures, no live API calls in
+  this pass.
+
+### Changed
+
+- `scripts/reference-guard.sh`'s `DECLARED_MISSING` — the `benchmark/`
+  entry removed (it's real now); a new entry added for
+  `benchmark/baselines/hello-world-` (no live run has produced one yet).
+- **`harness.py` runs against a Claude subscription only — the Anthropic
+  API is not a supported path.** `_check_subscription_auth()`
+  unconditionally refuses to run if `ANTHROPIC_API_KEY`/
+  `ANTHROPIC_AUTH_TOKEN` is present in the environment (no override flag,
+  no config escape hatch), `--bare` is never passed to `claude`, and there
+  is no `max_budget_usd`/`--max-budget-usd` anywhere (an
+  API-billing-specific concept that doesn't apply here). `metrics.py`'s `$`
+  figures are documented as a modeled comparison unit computed from token
+  counts, not a real invoice line — nothing is billed per-token under
+  subscription auth.
+
+### Known gaps (tracked in `benchmark/README.md` and ROADMAP.md Phase 14)
+
+- No live run has happened — this pass spent no API budget; the first real
+  baseline is a follow-up.
+- `metrics.py`'s `RATES` are placeholders, not verified current pricing.
+- `turns_removed_per_dispatch` and `grounding_ratio` are documented `null`
+  stubs (need a paired run and Phase 22's machinery, respectively).
+
 ## [4.21.0] - 2026-08-17
 
 ROADMAP.md Phase 13 — the repo shipped 1,245 lines of shell/Python with zero
