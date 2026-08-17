@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.19.6] - 2026-08-17
+
+ROADMAP.md Phase 11's "give section-scoped references section-scoped reads" item.
+`context/phase-gates.md` already showed the correct pattern (`Load: ... — execute the
+Phase Gate: X section`); most `branch-routing.md`/`git-operations.md` citations already
+named a `§` section, but a few discrete load points named the whole file with none.
+
+### Changed
+
+- **Scoped `context/entry-lane.md`'s `entry.branch-check` row** to `branch-routing.md`
+  § Routing Table + § Auto-Branching Sequence — the two sections that step actually uses —
+  instead of the bare file name. This is the front-door instance: every mutating command
+  walks this row once per invocation, and `discovery.md`'s three entry-lane rows already
+  carried this scoping while `branch-routing.md`'s did not.
+- **Scoped the two remaining bare `git-operations.md` load points**: `commands/doctor.md`'s
+  PR-CLI check now cites § Detect Git Provider, and `context/context-line.md`'s
+  default-branch fallback now cites § Detect Default Branch.
+- `scripts/reference-guard.sh` (448 references, 157 files) passes.
+
 ## [4.19.5] - 2026-08-16
 
 ROADMAP.md Phase 11's "wire `output-token-discipline.md` into the agents it already names"

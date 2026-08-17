@@ -70,7 +70,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **8** | The taxonomy linter as code | **Shipped 2026-08-16.** The clearest Tier-0-implemented-as-Tier-3 case in the repo, and it gated the build. The port found the shipped task template made four of the eight rules match nothing at all, so the gate had been passing files it never read. |
 | **9** | The Iron Law fix loop | **Shipped 2026-08-16.** Removed institutionalised guess-and-check from the batch-test loop: a fix now needs a root cause and the observation that would have falsified it, checked by `scripts/investigation-guard.sh`. Pairs with Phase 2's characterization check, which remains the phase's one open item. |
 | **10** | Structural feedback in `/sparkle:reflect` | **Shipped 2026-08-16.** The machinery existed and pointed at nothing; Step 4C.6 now points it at `### Technical Debt & Future Work`, so Phase 5's ledger entries carry reasons rather than only numbers. |
-| **11** | Cut context weight | `CLAUDE-template.md` ships into every consumer project and sits in context every turn. Mostly deletion, so it survives the vocabulary change Phases 7 and 24 bring. |
+| **11** | Cut context weight | **Lossless half shipped 2026-08-16/17.** `CLAUDE-template.md` cut 631→93 lines, box art deleted, the four >1,000-line files split, `output-token-discipline.md` wired to its 13 targets, and section-scoped reads given to the remaining bare `branch-routing.md`/`git-operations.md` load points. Open: re-rank the conditional-loading audit by exposure (size × frequency), and re-check cacheability under Opus 5's 512-token floor. The lossy half is Phase 20. |
 | **12** | Permission posture | ~590 lines of context removed, and the allow list was never a safety boundary. The `Bash(bash -c *)` deletion is worth doing on its own merits. |
 | **13** | Test the shipped executable surface | ~1,155 lines that run on other people's machines with no test behind them. The convention is already set by the 16a suite. |
 | **14** | The benchmark harness | **The gate on all measurement.** Phases 21, 22, 25, 27 and Phase 11's single-rule test all rest on it. The only skill Sparkle ships currently points at scripts that do not exist. |
@@ -705,7 +705,21 @@ cost that carries no information; there is nothing to regress, so it needs no me
 lossy half is Phase 20.
 
 - [ ] **Re-rank the conditional-loading audit by size × load frequency, not size.** Exposure is how big a file is times how often it loads. The three highest-exposure context files are **absent from the original audit** because they are not top-4 by size: `branch-routing.md` (16 KB, referenced by 12 files), `discovery.md` (12 KB, 12 files), `git-operations.md` (16 KB, 6 files). The first two are the **front door** — every mutating command runs discovery and routes writes before doing any useful work, so they are pure fixed cost paid before the first productive token.
-- [ ] **Give section-scoped references section-scoped reads.** `context/phase-gates.md` already shows the correct pattern: *"**Load**: …/phase-gates.md — execute the **Phase Gate: /sparkle:build** section."* `branch-routing.md` does not: it is cited by section twelve times (`§ Base Ref by Bucket`, `§ Memory-Bank File Taxonomy`, `§ Team Roster`) with no instruction to read only that section, so an agent reads **16 KB to reach a 15-line table**. Same shape in `git-operations.md`.
+- [x] **Give section-scoped references section-scoped reads.** **Shipped.** `context/phase-gates.md`
+  already showed the correct pattern: *"**Load**: …/phase-gates.md — execute the **Phase Gate:
+  /sparkle:build** section."* Most `branch-routing.md` and `git-operations.md` citations already
+  named a `§` section (that's what "cited by section twelve times" meant); the actual gap was the
+  handful of **discrete load points** that named the file with no section at all, forcing a full
+  read to reach one table. Fixed the real front-door instance: `context/entry-lane.md`'s
+  `entry.branch-check` row named bare `branch-routing.md` for every mutating command's prologue —
+  now scoped to `§ Routing Table + § Auto-Branching Sequence`, the two sections that step actually
+  uses (`discovery.md`'s three entry-lane rows already had this scoping; `branch-routing.md`'s did
+  not). Also scoped the two remaining bare `git-operations.md` load points:
+  `commands/doctor.md`'s PR-CLI check (`§ Detect Git Provider`) and `context/context-line.md`'s
+  default-branch fallback (`§ Detect Default Branch`). `scripts/reference-guard.sh` (448
+  references, 157 files) still passes. **Not done**: a physical multi-file split — the cited
+  "correct pattern" (`phase-gates.md`) is itself a single 20 KB file using annotation, not a
+  split, so this item didn't require one either.
   **Split the files; do not use line ranges.** Line refs rot — see the warning at the top of this document, where Phase 0 invalidated them repo-wide. Per-section files match the `context/build-steps/` pattern already in use.
 - [x] **Delete the ASCII box art.** **Shipped, with a correction.** The original audit's counts
   (9,730 glyphs / 39 files, `commands/init.md` alone at 1,130) were generated in a shell running
