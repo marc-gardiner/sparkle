@@ -90,10 +90,20 @@ class RunConfig:
     # bypassPermissions / --dangerously-skip-permissions outright when
     # running as root/sudo ("cannot be used with root/sudo privileges for
     # security reasons") -- confirmed by the first live run, which failed
-    # in <2s with no useful error captured in the harness log (see
-    # ROADMAP.md Phase 14 / CHANGELOG). acceptEdits works under both root
-    # and non-root, so it's the portable default.
-    permission_mode: str = "acceptEdits"
+    # in <2s with no useful error captured in the harness log.
+    #
+    # NOT "acceptEdits" either: it only auto-approves file edits, not Bash --
+    # confirmed by the second live run, where /sparkle:task's `git checkout
+    # -b` stalled waiting for an approval no one could give in a headless
+    # session (27 turns spent narrating the block, no error, no halt marker,
+    # nothing actually created). A blanket `--allowedTools "Bash"` allowlist
+    # fixed that mechanically but is coarser than necessary.
+    #
+    # "auto" is the classifier-driven mode this very harness's own host
+    # session runs under -- verified live it runs `git checkout -b`
+    # unattended with no extra flags, works under root, and evaluates each
+    # action rather than blanket-allowing a whole tool category.
+    permission_mode: str = "auto"
     slug: str = "hello-world-greeting-arg"
     feature_brief: str = "Add an optional --shout flag to hello.py that uppercases the greeting"
     # Command sequence as (command, args-template) pairs. `{slug}` and
@@ -237,13 +247,6 @@ def build_claude_argv(
     if config.model:
         argv += ["--model", config.model]
     argv += ["--permission-mode", config.permission_mode]
-    # acceptEdits only auto-approves file edits, NOT Bash — confirmed by the
-    # first live run, where `/sparkle:task`'s `git checkout -b` stalled
-    # waiting for an approval no one could give in a headless session and
-    # silently produced nothing (no error, no halt marker; 27 turns spent
-    # narrating the block). Sparkle's git workflow is all Bash, so it needs
-    # an explicit allowlist alongside acceptEdits, not acceptEdits alone.
-    argv += ["--allowedTools", "Bash"]
     return argv
 
 
