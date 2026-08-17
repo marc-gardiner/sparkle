@@ -2,15 +2,23 @@
 """Fast mechanical check: does the Sparkle command -> agent -> worktree ->
 commit -> PR-gate handoff chain still work end to end?
 
-Drives the Hello World fixture through task -> auto-build -> archive and
-asserts each phase reached its expected terminal state. No cost/token
-analysis (that's benchmark/metrics.py + compare.py) — this is a pass/fail
-check, meant to run before a PR against the Sparkle repo itself
-(`scripts/hello-world-check.sh`).
+Drives the Hello World fixture through task -> auto-build -> reflect ->
+archive. No cost/token analysis (that's benchmark/metrics.py + compare.py)
+— this is a pass/fail check, meant to run before a PR against the Sparkle
+repo itself (`scripts/hello-world-check.sh`).
 
-The archive phase is expected to halt at the PR-creation gate (`gh`
-unauthenticated / no remote) per docs/automation-notes.md §3 — that halt,
-with the branch pushed, IS the pass condition for that phase, not a failure.
+Success is `run_lifecycle()` completing without raising `HarnessHalt` —
+`archive` is in `expected_halt_commands` below, since it's expected to halt
+at the PR-creation gate (`gh` unauthenticated / no remote, see
+docs/automation-notes.md §3) on a local-only fixture. That halt, with the
+branch pushed, IS the pass condition for that phase, not a failure.
+
+Earlier versions of this script re-matched literal marker text per phase
+("TASK SLUG:", "HALTED") independently of run_lifecycle()'s own halt
+logic — that duplicated, weaker check produced false FAILs on live runs
+that had actually succeeded, because a model's free-form final summary
+doesn't reliably echo an exact string. run_lifecycle() already has the
+real halt/error detection; trust it instead of re-deriving a worse copy.
 """
 
 from __future__ import annotations
@@ -20,36 +28,21 @@ import uuid
 
 from harness import RunConfig, HarnessHalt, run_lifecycle, teardown
 
-EXPECTED_TERMINAL = {
-    "task": "TASK SLUG:",
-    "auto-build": "AUTO_BUILD_COMPLETE",
-    # archive halting at the PR gate is success for a local-only fixture —
-    # matched on HALTED plus the phase having pushed a branch, not on a
-    # clean completion marker.
-    "archive": "HALTED",
-}
-
 
 def run_smoke(label: str = None) -> bool:
     label = label or f"smoke-{uuid.uuid4().hex[:8]}"
-    config = RunConfig(label=label)
+    config = RunConfig(label=label, expected_halt_commands=frozenset({"archive"}))
     ok = True
     try:
         results = run_lifecycle(config)
     except HarnessHalt as e:
         print(f"FAIL: unexpected halt — {e}", file=sys.stderr)
-        return False
+        ok = False
+        results = []
 
     for phase in results:
-        expected = EXPECTED_TERMINAL.get(phase.command)
-        got = phase.status_marker
-        if phase.command == "archive":
-            passed = got == "HALTED" or got == "AUTO_BUILD_COMPLETE"
-        else:
-            passed = got == expected
-        status = "PASS" if passed else "FAIL"
-        print(f"{status}: {phase.command} -> {got}", file=sys.stderr)
-        ok = ok and passed
+        print(f"phase: {phase.command} -> marker={phase.status_marker} "
+              f"turns={phase.num_turns} cost=${phase.cost_usd}", file=sys.stderr)
 
     teardown(config, keep=not ok)
     return ok
