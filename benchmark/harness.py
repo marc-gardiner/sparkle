@@ -1,0 +1,323 @@
+#!/usr/bin/env python3
+"""Drive a real, non-interactive Claude Code session through a Sparkle task
+lifecycle against a disposable SUT (ROADMAP.md Phase 14).
+
+Reuses `claude -p`/`--resume` (confirmed present via `claude --help`) rather
+than the tmux/capture-pane pattern `docs/automation-notes.md` describes for
+TUI automation — headless mode gives structured JSON per turn and avoids the
+ghost-text failure mode that pattern exists to work around.
+
+Two consumers share this module: `benchmark/metrics.py`/`compare.py` (cost
+comparison) and `benchmark/smoke.py` (mechanical pass/fail check, no cost
+analysis). Both call `run_lifecycle()`.
+
+Schema note: the exact JSON shape of `claude -p --output-format json`'s
+result object is not formally documented here (matching the defensive-parse
+convention `templates/claude_telemetry.py` already uses for the transcript
+schema). Every field is read with `.get(...)` and a fallback; confirm the
+real keys against a live run and tighten `_parse_result` if they differ.
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+import sys
+import uuid
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Optional
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_FIXTURE = REPO_ROOT / "benchmark" / "fixtures" / "hello-world"
+
+# Status markers surfaced in a command's final result text. Matched against
+# the raw text case-sensitively (these are the literal tokens the commands
+# themselves print, per commands/auto-build.md and commands/build.md).
+STATUS_MARKERS = [
+    "AUTO_BUILD_COMPLETE",
+    "BUILD_COMPLETE",
+    "DECISION_NEEDED",
+    "HALTED",
+    "ESCALATION",
+    "TASK SLUG:",
+]
+
+WORKTREE_ROOT_PLACEHOLDER = "{{WORKTREE_ROOT}}"
+
+
+class HarnessHalt(RuntimeError):
+    """Raised when a run hits a point it cannot proceed past unattended."""
+
+
+@dataclass
+class RunConfig:
+    label: str
+    fixture_dir: Path = DEFAULT_FIXTURE
+    scratch_root: Path = REPO_ROOT / "benchmark" / ".runs"
+    plugin_dir: Path = REPO_ROOT
+    settings_file: Optional[Path] = None
+    model: Optional[str] = None
+    permission_mode: str = "bypassPermissions"
+    max_budget_usd: Optional[float] = None
+    slug: str = "hello-world-greeting-arg"
+    feature_brief: str = "Add an optional --shout flag to hello.py that uppercases the greeting"
+    # Command sequence as (command, args-template) pairs. `{slug}` and
+    # `{brief}` are substituted. Swap this for a heavier sequence
+    # (roadmap/plan/creative/auto-build/archive) for a Level 2+ fixture.
+    commands: list = field(
+        default_factory=lambda: [
+            ("task", '"{brief}" --slug {slug}'),
+            ("auto-build", "{slug}"),
+            ("archive", "{slug}"),
+        ]
+    )
+    # Pre-declared answers for a known DECISION_NEEDED point, keyed by the
+    # command during which it's expected. Empty by default — an
+    # undeclared decision point fails the run closed (see run_lifecycle).
+    resolutions: dict = field(default_factory=dict)
+
+    def run_dir(self) -> Path:
+        return self.scratch_root / self.label
+
+    @classmethod
+    def from_json(cls, path: Path) -> "RunConfig":
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        data.pop("_comment", None)
+        kwargs = {}
+        if "fixture_dir" in data:
+            kwargs["fixture_dir"] = Path(data["fixture_dir"])
+        if "scratch_root" in data:
+            kwargs["scratch_root"] = Path(data["scratch_root"])
+        if "plugin_dir" in data:
+            kwargs["plugin_dir"] = Path(data["plugin_dir"])
+        if data.get("settings_file"):
+            kwargs["settings_file"] = Path(data["settings_file"])
+        for key in ("label", "model", "permission_mode", "max_budget_usd", "slug", "feature_brief", "resolutions"):
+            if key in data and data[key] is not None:
+                kwargs[key] = data[key]
+        if data.get("commands"):
+            kwargs["commands"] = [tuple(c) for c in data["commands"]]
+        return cls(**kwargs)
+
+
+@dataclass
+class PhaseResult:
+    command: str
+    session_id: str
+    started_at: str
+    ended_at: str
+    status_marker: Optional[str]
+    is_error: bool
+    cost_usd: Optional[float]
+    num_turns: Optional[int]
+    duration_ms: Optional[int]
+    raw_result_text: str
+
+
+def stage(config: RunConfig) -> Path:
+    """Copy the pinned fixture into a fresh scratch dir and commit it.
+
+    Deliberately plain copy + `git init` rather than `git worktree add`
+    against a checked-in template repo: at this fixture's size (a handful of
+    files) the two give the same properties (fast, clean, isolated,
+    disposable) and a plain copy avoids the complexity of maintaining a
+    nested/bundled git repo inside benchmark/fixtures/.
+    """
+    run_dir = config.run_dir()
+    if run_dir.exists():
+        shutil.rmtree(run_dir)
+    run_dir.mkdir(parents=True)
+    sut_dir = run_dir / "sut"
+    shutil.copytree(
+        config.fixture_dir,
+        sut_dir,
+        ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".pytest_cache"),
+    )
+
+    sparkle_config = sut_dir / ".sparkle" / "sparkle-config.md"
+    worktree_root = run_dir / "worktrees"
+    worktree_root.mkdir(parents=True, exist_ok=True)
+    text = sparkle_config.read_text(encoding="utf-8")
+    sparkle_config.write_text(
+        text.replace(WORKTREE_ROOT_PLACEHOLDER, str(worktree_root) + "/"),
+        encoding="utf-8",
+    )
+
+    _run(["git", "init", "-q", "-b", "main"], cwd=sut_dir)
+    _run(["git", "add", "-A"], cwd=sut_dir)
+    _run(
+        ["git", "-c", "user.email=benchmark@sparkle.local", "-c", "user.name=sparkle-benchmark",
+         "commit", "-q", "-m", "chore: pinned hello-world baseline"],
+        cwd=sut_dir,
+    )
+    return sut_dir
+
+
+def teardown(config: RunConfig, *, keep: bool) -> None:
+    """Remove the run's scratch dir unless `keep` is set — e.g. a HALT
+    should survive for post-mortem, same as a real build halt leaves its
+    worktree in place for resumption rather than deleting it."""
+    if keep:
+        return
+    run_dir = config.run_dir()
+    if run_dir.exists():
+        shutil.rmtree(run_dir)
+
+
+def _run(argv: list, cwd: Path) -> subprocess.CompletedProcess:
+    return subprocess.run(argv, cwd=cwd, check=True, capture_output=True, text=True)
+
+
+def build_claude_argv(
+    config: RunConfig,
+    prompt: str,
+    *,
+    session_id: str,
+    resume: bool,
+) -> list:
+    """Pure argv builder — kept separate from execution so it's unit-testable
+    without spawning a real `claude` process."""
+    argv = ["claude", "-p", prompt, "--output-format", "json"]
+    if resume:
+        argv += ["--resume", session_id]
+    else:
+        argv += ["--session-id", session_id]
+    argv += ["--plugin-dir", str(config.plugin_dir)]
+    if config.settings_file:
+        argv += ["--settings", str(config.settings_file)]
+    if config.model:
+        argv += ["--model", config.model]
+    argv += ["--permission-mode", config.permission_mode]
+    if config.max_budget_usd is not None:
+        argv += ["--max-budget-usd", str(config.max_budget_usd)]
+    return argv
+
+
+def _parse_result(stdout: str) -> dict:
+    try:
+        data = json.loads(stdout)
+    except json.JSONDecodeError:
+        return {"result": stdout, "is_error": True, "_parse_error": True}
+    return data
+
+
+def _find_status_marker(text: str) -> Optional[str]:
+    for marker in STATUS_MARKERS:
+        if marker in text:
+            return marker
+    return None
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _append_log(run_dir: Path, label: str, record: dict) -> None:
+    log_path = run_dir / f"{label}.harness.log"
+    with open(log_path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(record) + "\n")
+
+
+def run_lifecycle(config: RunConfig, *, execute=subprocess.run) -> list:
+    """Drive `config.commands` in sequence via `claude -p`/`--resume`.
+
+    `execute` is injected so tests can stub the subprocess call; production
+    callers should leave it as `subprocess.run`.
+    """
+    sut_dir = stage(config)
+    run_dir = config.run_dir()
+    session_id = str(uuid.uuid4())
+    results: list = []
+
+    for i, (command, args_template) in enumerate(config.commands):
+        args = args_template.format(slug=config.slug, brief=config.feature_brief)
+        prompt = f"/sparkle:{command} {args}".strip()
+        resume = i > 0
+        argv = build_claude_argv(config, prompt, session_id=session_id, resume=resume)
+
+        started_at = _now()
+        _append_log(run_dir, config.label, {
+            "event": "phase_start", "phase": command, "timestamp": started_at,
+            "session_id": session_id,
+        })
+
+        proc = execute(argv, cwd=sut_dir, capture_output=True, text=True)
+        ended_at = _now()
+        result = _parse_result(proc.stdout)
+        text = result.get("result", "") if isinstance(result, dict) else str(result)
+        marker = _find_status_marker(text)
+        is_error = bool(result.get("is_error")) if isinstance(result, dict) else True
+
+        phase = PhaseResult(
+            command=command,
+            session_id=session_id,
+            started_at=started_at,
+            ended_at=ended_at,
+            status_marker=marker,
+            is_error=is_error,
+            cost_usd=result.get("total_cost_usd") if isinstance(result, dict) else None,
+            num_turns=result.get("num_turns") if isinstance(result, dict) else None,
+            duration_ms=result.get("duration_ms") if isinstance(result, dict) else None,
+            raw_result_text=text,
+        )
+        results.append(phase)
+        _append_log(run_dir, config.label, {
+            "event": "phase_end", "phase": command, "timestamp": ended_at,
+            "session_id": session_id, "status_marker": marker, "is_error": is_error,
+            "cost_usd": phase.cost_usd, "num_turns": phase.num_turns,
+        })
+
+        if marker == "DECISION_NEEDED":
+            resolution = config.resolutions.get(command)
+            if resolution is None:
+                raise HarnessHalt(
+                    f"DECISION_NEEDED during '{command}' with no pre-declared resolution — "
+                    "failing closed rather than guessing an answer (see benchmark/README.md)."
+                )
+            # Re-dispatch with the resolution appended, per commands/auto-build.md Step 4.
+            argv2 = build_claude_argv(config, f"resolutions: {resolution}", session_id=session_id, resume=True)
+            execute(argv2, cwd=sut_dir, capture_output=True, text=True)
+        elif marker in ("HALTED", "ESCALATION") or is_error:
+            raise HarnessHalt(f"'{command}' ended with {marker or 'an error'} — see {run_dir}")
+
+    return results
+
+
+def main() -> int:
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", type=Path, help="JSON config, see benchmark/config.example.json")
+    parser.add_argument("--label", help="overrides the config's label; required without --config")
+    parser.add_argument("--slug", default="hello-world-greeting-arg")
+    parser.add_argument("--keep", action="store_true", help="keep the scratch dir even on success")
+    args = parser.parse_args()
+
+    if args.config:
+        config = RunConfig.from_json(args.config)
+        if args.label:
+            config.label = args.label
+    else:
+        if not args.label:
+            parser.error("--label is required without --config")
+        config = RunConfig(label=args.label, slug=args.slug)
+    failed = False
+    try:
+        results = run_lifecycle(config)
+        for phase in results:
+            print(f"{phase.command}: {phase.status_marker or '(no marker)'} "
+                  f"turns={phase.num_turns} cost=${phase.cost_usd}", file=sys.stderr)
+    except HarnessHalt as e:
+        failed = True
+        print(f"HALT: {e}", file=sys.stderr)
+        return 1
+    finally:
+        teardown(config, keep=args.keep or failed)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,19 @@
+{
+  "_comment": "Copy to config.json (gitignored) and edit. Fields map 1:1 onto benchmark.harness.RunConfig.",
+  "label": "candidate-2026-08-17",
+  "fixture_dir": "benchmark/fixtures/hello-world",
+  "scratch_root": "benchmark/.runs",
+  "plugin_dir": ".",
+  "settings_file": "benchmark/settings.template.json",
+  "model": null,
+  "permission_mode": "bypassPermissions",
+  "max_budget_usd": 5.0,
+  "slug": "hello-world-greeting-arg",
+  "feature_brief": "Add an optional --shout flag to hello.py that uppercases the greeting",
+  "commands": [
+    ["task", "\"{brief}\" --slug {slug}"],
+    ["auto-build", "{slug}"],
+    ["archive", "{slug}"]
+  ],
+  "resolutions": {}
+}

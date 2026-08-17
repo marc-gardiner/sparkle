@@ -1,3 +1,6 @@
 .untracked/
 __pycache__/
 *.pyc
+benchmark/.runs/
+benchmark/config.json
+runs/*.metrics.json

@@ -1,0 +1,6 @@
+{
+  "_comment": "Passed to `claude -p --settings <file>`. Copy and adjust before a run that shouldn't inherit your normal user/project settings (isolation from your own hooks, other plugins, etc).",
+  "permissions": {
+    "defaultMode": "bypassPermissions"
+  }
+}
