@@ -59,16 +59,28 @@ API_KEY_ENV_VARS = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"]
 # with a Sparkle-side bug.
 RATE_LIMIT_MARKERS = ["rate limit", "usage limit", "quota exceeded"]
 
-# Status markers surfaced in a command's final result text. Matched against
-# the raw text case-sensitively (these are the literal tokens the commands
-# themselves print, per commands/auto-build.md and commands/build.md).
+# Status markers surfaced in a command's final result text. Matched
+# case-insensitively as substrings (order matters: AUTO_BUILD_COMPLETE
+# before BUILD_COMPLETE, since the former contains the latter).
+#
+# Only the structured protocol tokens auto-build's own vocabulary echoes
+# back verbatim belong here (commands/auto-build.md's own status enum:
+# AUTO_BUILD_COMPLETE / DECISION_NEEDED / HALTED / ESCALATION) -- confirmed
+# live these appear reliably. "TASK SLUG:" was removed after the first
+# real /sparkle:task run's final summary never contained it (that string is
+# an internal step label in commands/task.md, not something the model's
+# reply is guaranteed to echo) -- task-phase success is judged by
+# `is_error` alone instead, not a marker match. "HALT" (not "HALTED") is
+# commands/archive.md's actual vocabulary word for the PR-gate stop
+# (confirmed via `grep -n HALT commands/archive.md`); case-insensitive
+# substring matching covers HALT/HALTED/halting/etc. without needing to
+# predict the model's exact tense.
 STATUS_MARKERS = [
     "AUTO_BUILD_COMPLETE",
     "BUILD_COMPLETE",
     "DECISION_NEEDED",
-    "HALTED",
+    "HALT",
     "ESCALATION",
-    "TASK SLUG:",
 ]
 
 WORKTREE_ROOT_PLACEHOLDER = "{{WORKTREE_ROOT}}"
@@ -109,10 +121,16 @@ class RunConfig:
     # Command sequence as (command, args-template) pairs. `{slug}` and
     # `{brief}` are substituted. Swap this for a heavier sequence
     # (roadmap/plan/creative/auto-build/archive) for a Level 2+ fixture.
+    #
+    # `reflect` before `archive`: the fourth live run's `archive` correctly
+    # halted with "PHASE GATE FAILED: No reflection document found" —
+    # /sparkle:archive requires a reflection doc to exist first. Missing
+    # from the sequence originally, not a Sparkle bug.
     commands: list = field(
         default_factory=lambda: [
             ("task", '"{brief}" --slug {slug}'),
             ("auto-build", "{slug}"),
+            ("reflect", "{slug}"),
             ("archive", "{slug}"),
         ]
     )
@@ -120,6 +138,12 @@ class RunConfig:
     # command during which it's expected. Empty by default — an
     # undeclared decision point fails the run closed (see run_lifecycle).
     resolutions: dict = field(default_factory=dict)
+    # Commands where a HALT/ESCALATION marker is an expected, graceful stop
+    # rather than a failure — e.g. "archive" hitting the PR-creation gate on
+    # a local-only fixture with no `gh`/remote (docs/automation-notes.md
+    # §3). Empty by default: a HALT/ESCALATION is a failure unless the
+    # caller explicitly says otherwise for that command.
+    expected_halt_commands: frozenset = field(default_factory=frozenset)
 
     def run_dir(self) -> Path:
         return self.scratch_root / self.label
@@ -142,6 +166,8 @@ class RunConfig:
                 kwargs[key] = data[key]
         if data.get("commands"):
             kwargs["commands"] = [tuple(c) for c in data["commands"]]
+        if data.get("expected_halt_commands"):
+            kwargs["expected_halt_commands"] = frozenset(data["expected_halt_commands"])
         return cls(**kwargs)
 
 
@@ -280,8 +306,9 @@ def _parse_result(stdout: str) -> dict:
 
 
 def _find_status_marker(text: str) -> Optional[str]:
+    upper = text.upper()
     for marker in STATUS_MARKERS:
-        if marker in text:
+        if marker in upper:
             return marker
     return None
 
@@ -368,8 +395,10 @@ def run_lifecycle(config: RunConfig, *, execute=subprocess.run) -> list:
             # Re-dispatch with the resolution appended, per commands/auto-build.md Step 4.
             argv2 = build_claude_argv(config, f"resolutions: {resolution}", session_id=session_id, resume=True)
             execute(argv2, cwd=sut_dir, env=child_env, capture_output=True, text=True)
-        elif marker in ("HALTED", "ESCALATION") or is_error:
-            raise HarnessHalt(f"'{command}' ended with {marker or 'an error'} — see {run_dir}")
+        elif is_error:
+            raise HarnessHalt(f"'{command}' ended with an error — see {run_dir}")
+        elif marker in ("HALT", "ESCALATION") and command not in config.expected_halt_commands:
+            raise HarnessHalt(f"'{command}' ended with {marker} — see {run_dir}")
 
     return results
 

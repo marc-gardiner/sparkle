@@ -242,14 +242,16 @@ class TestRunLifecycle:
             ("auto-build", "{slug}"),
         ])
         execute = fake_execute_factory([
-            {"result": "TASK SLUG: hello-world-greeting-arg", "is_error": False, "total_cost_usd": 0.01, "num_turns": 2},
+            # A real /sparkle:task final summary doesn't reliably contain any
+            # literal marker -- task-phase success is judged by is_error alone.
+            {"result": "Task complete. Slug: hello-world-greeting-arg", "is_error": False, "total_cost_usd": 0.01, "num_turns": 2},
             {"result": "run summary ... AUTO_BUILD_COMPLETE", "is_error": False, "total_cost_usd": 0.20, "num_turns": 30},
         ])
 
         results = bh.run_lifecycle(config, execute=execute)
 
         assert [r.command for r in results] == ["task", "auto-build"]
-        assert results[0].status_marker == "TASK SLUG:"
+        assert results[0].status_marker is None
         assert results[1].status_marker == "AUTO_BUILD_COMPLETE"
         assert results[1].cost_usd == 0.20
 
@@ -285,7 +287,30 @@ class TestRunLifecycle:
         execute = fake_execute_factory([
             {"result": "HALTED: gh not authenticated", "is_error": False},
         ])
-        with pytest.raises(bh.HarnessHalt, match="HALTED"):
+        with pytest.raises(bh.HarnessHalt, match="HALT"):
+            bh.run_lifecycle(config, execute=execute)
+
+    def test_halted_marker_allowed_for_expected_halt_commands(self, tmp_path):
+        # e.g. smoke.py's archive->PR-gate halt: expected, not a failure.
+        config = make_config(
+            tmp_path, commands=[("archive", "{slug}")],
+            expected_halt_commands=frozenset({"archive"}),
+        )
+        execute = fake_execute_factory([
+            {"result": "HALT before PR creation, branch pushed", "is_error": False},
+        ])
+        results = bh.run_lifecycle(config, execute=execute)
+        assert results[0].status_marker == "HALT"
+
+    def test_escalation_still_raises_even_if_command_is_in_expected_halt_for_a_different_phase(self, tmp_path):
+        config = make_config(
+            tmp_path, commands=[("auto-build", "{slug}")],
+            expected_halt_commands=frozenset({"archive"}),  # not "auto-build"
+        )
+        execute = fake_execute_factory([
+            {"result": "ESCALATION: cannot proceed", "is_error": False},
+        ])
+        with pytest.raises(bh.HarnessHalt, match="ESCALATION"):
             bh.run_lifecycle(config, execute=execute)
 
     def test_is_error_without_marker_raises(self, tmp_path):
