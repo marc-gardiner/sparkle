@@ -227,6 +227,27 @@ def _run(argv: list, cwd: Path) -> subprocess.CompletedProcess:
     return subprocess.run(argv, cwd=cwd, check=True, capture_output=True, text=True)
 
 
+def _clean_subprocess_env() -> dict:
+    """Strip inherited CLAUDE_CODE_*/CLAUDECODE vars before spawning the
+    child `claude` process.
+
+    Confirmed live: when this harness itself runs inside a Claude Code
+    session (e.g. a maintainer or agent using it interactively rather than
+    from a plain shell), the child inherits vars like
+    `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` from the HOST session — which
+    caused a real live run's `/sparkle:auto-build` to ESCALATE ("that tool
+    is disabled in this session for sub-agents") because the *nested*
+    session's own sub-agent dispatches were being counted against the
+    host's depth limit. The child should be a fully independent top-level
+    session, not artificially constrained by whatever session happens to be
+    spawning it. Verified live that stripping these does not break OAuth
+    auth in this environment — `claude` reads credentials from disk/keychain,
+    not from these env vars. A no-op when run from a plain shell (a normal
+    maintainer's terminal has none of these set to begin with).
+    """
+    return {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE")}
+
+
 def build_claude_argv(
     config: RunConfig,
     prompt: str,
@@ -286,6 +307,7 @@ def run_lifecycle(config: RunConfig, *, execute=subprocess.run) -> list:
     run_dir = config.run_dir()
     session_id = str(uuid.uuid4())
     results: list = []
+    child_env = _clean_subprocess_env()
 
     for i, (command, args_template) in enumerate(config.commands):
         args = args_template.format(slug=config.slug, brief=config.feature_brief)
@@ -299,7 +321,7 @@ def run_lifecycle(config: RunConfig, *, execute=subprocess.run) -> list:
             "session_id": session_id,
         })
 
-        proc = execute(argv, cwd=sut_dir, capture_output=True, text=True)
+        proc = execute(argv, cwd=sut_dir, env=child_env, capture_output=True, text=True)
         ended_at = _now()
         result = _parse_result(proc.stdout)
         text = result.get("result", "") if isinstance(result, dict) else str(result)
@@ -345,7 +367,7 @@ def run_lifecycle(config: RunConfig, *, execute=subprocess.run) -> list:
                 )
             # Re-dispatch with the resolution appended, per commands/auto-build.md Step 4.
             argv2 = build_claude_argv(config, f"resolutions: {resolution}", session_id=session_id, resume=True)
-            execute(argv2, cwd=sut_dir, capture_output=True, text=True)
+            execute(argv2, cwd=sut_dir, env=child_env, capture_output=True, text=True)
         elif marker in ("HALTED", "ESCALATION") or is_error:
             raise HarnessHalt(f"'{command}' ended with {marker or 'an error'} — see {run_dir}")
 
