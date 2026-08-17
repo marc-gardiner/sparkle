@@ -86,17 +86,26 @@ When the installed `SCHEMA_VERSION` is older than the plugin's version, upgrade 
 
 ---
 
-#### Step 3.3: Configure `.claude/settings.local.json` (Hooks + Permissions)
+#### Step 3.3: Configure `.claude/settings.local.json` (Hooks + Deny List + `defaultMode`)
 
-**Purpose**: Set up both the SessionEnd hook and pre-approved permission patterns so that routine operations (git, file edits, tests) don't require constant human approval. This is critical for sub-agent workflows where permission prompts would block parallel execution.
+**Purpose**: Set up the SessionEnd hook and the boundary (`deny`) list, and make sure the project's `defaultMode` is one the user actually chose.
 
-> **Note — base patterns already provisioned.** `/sparkle:init` Step 0 ("Pre-Provision Permissions") already deep-merges the `permissions.allow` / `permissions.deny` arrays below into `.claude/settings.local.json` *before* discovery, so init runs without per-command prompts. When init reaches this step, re-applying the same deep-merge is therefore **idempotent** for the permission arrays (every entry is already present) — the only net-new additions here are the `hooks.SessionEnd` entry and (in Step 3.4) the ecosystem dev-tool patterns. Other entrypoints that load this file standalone (e.g. a re-run with logging newly enabled) still perform the full merge. Always re-run the merge as written — it is safe by construction.
+**Why no `allow` list.** Under `defaultMode: auto`, Claude Code *"auto-approves tool calls with background safety checks that verify actions align with your request"* — an allowlist adds nothing under that mode, since prompts are already suppressed. Under any other mode, the project has opted into being asked, and writing ~55 grants into the user's own settings file overrides that choice more than the prompts it saves inconveniences them. That is not Sparkle's call to make. **`deny` is the part `auto` cannot replace** — it is evaluated first (deny → ask → allow, first match wins) and blocks specific actions regardless of mode, so it stays.
 
 > **NEVER overwrite an existing `.claude/settings.local.json`.** This file is user-authored — it may hold the user's own permissions, hooks, MCP config, and enabled plugins. A wholesale rewrite (or a "replace the whole file? [y/N]" prompt) is **prohibited**. Always perform a true deep-merge that *adds* sparkle's missing entries and *preserves everything already there*. If you cannot merge programmatically, show the user a diff of **only the additions** and ask to apply just those — never present the full file for replacement.
 
 **Read existing `.claude/settings.local.json`** if it exists (parse it as JSON; if it's malformed, do not overwrite — report the parse error and show the additions for the user to merge by hand).
 
-**Deep-merge the following configuration** into the existing object, preserving every existing user-added entry (extra `allow` patterns, custom `deny` rules, other hooks, enabled plugins, `defaultMode`, any unknown keys):
+**1. Detect `permissions.defaultMode`** in the parsed object (absent means the platform default, which is *not* `auto`):
+
+- **Already `"auto"`** → nothing to do here; continue to step 2.
+- **`permissions.disableAutoMode` is `true`** (an organization forbids auto mode) → this project cannot use `auto`. Continue to step 2 and, in the summary, say plainly that routine operations will prompt — an honest "expect prompts," not a broken allowlist standing in for a mode the org has disabled.
+- **Anything else (unset, or set to `default`/`plan`/`acceptEdits`/`bypassPermissions`)** → this project has not opted into `auto`. **Ask the user**:
+  > `permissions.defaultMode` is not `auto`, so routine operations (git, edits, tests) will prompt for approval — this can stall autonomous sub-agent workflows. Set `permissions.defaultMode: "auto"` for this project? [y/N]
+  - **Yes** → set `permissions.defaultMode: "auto"` in the merged object.
+  - **No** → leave `defaultMode` exactly as found. Do not write an allowlist to route around the choice; say in the summary that routine operations will prompt.
+
+**2. Deep-merge the following configuration** into the existing object, preserving every existing user-added entry (extra `allow`/`deny` patterns, other hooks, enabled plugins, and any unknown keys):
 
 ```json
 {
@@ -114,65 +123,6 @@ When the installed `SCHEMA_VERSION` is older than the plugin's version, upgrade 
     ]
   },
   "permissions": {
-    "allow": [
-      "Read",
-
-      "Edit(.sparkle/**)",
-      "Edit(.claude/settings.json)",
-      "Edit(.claude/settings.local.json)",
-      "Edit(.gitignore)",
-      "Edit(README.md)",
-      "Edit(CLAUDE.md)",
-
-      "Bash(git status *)",
-      "Bash(git status)",
-      "Bash(git log *)",
-      "Bash(git add *)",
-      "Bash(git commit *)",
-      "Bash(git diff *)",
-      "Bash(git branch *)",
-      "Bash(git checkout *)",
-      "Bash(git switch *)",
-      "Bash(git merge *)",
-      "Bash(git stash *)",
-      "Bash(git push *)",
-      "Bash(git pull *)",
-      "Bash(git fetch *)",
-      "Bash(git worktree *)",
-      "Bash(git rev-parse *)",
-      "Bash(git -C *)",
-      "Bash(git show *)",
-      "Bash(git tag *)",
-
-      "Bash(ls *)",
-      "Bash(ls)",
-      "Bash(mkdir -p *)",
-      "Bash(find *)",
-      "Bash(grep *)",
-      "Bash(echo *)",
-      "Bash(cat *)",
-      "Bash(head *)",
-      "Bash(tail *)",
-      "Bash(tee *)",
-      "Bash(wc *)",
-      "Bash(sort *)",
-      "Bash(diff *)",
-      "Bash(cp *)",
-      "Bash(mv *)",
-      "Bash(rm /tmp/*)",
-      "Bash(rm -r /tmp/*)",
-      "Bash(rm -rf /tmp/*)",
-      "Bash(pwd)",
-      "Bash(python3 *)",
-      "Bash(bash tests/*)",
-      "Bash(bash .agent-logs/*)",
-      "Bash(bash -c *)",
-      "Bash(bash -n *)",
-      "Bash(cd *)",
-      "Bash(chmod +x *)",
-
-      "WebSearch"
-    ],
     "deny": [
       "Bash(rm -rf *)",
       "Bash(sudo *)",
@@ -189,43 +139,30 @@ When the installed `SCHEMA_VERSION` is older than the plugin's version, upgrade 
 **Deep-merge rules** (the result must be a strict superset of the existing file — no existing key, array element, or value is ever removed or replaced):
 
 1. **hooks.SessionEnd**: If the file already has a `SessionEnd` hook running `.agent-logs/claude_hook_session_end.sh`, leave it untouched. If `SessionEnd` exists with *other* hooks, **append** sparkle's hook entry to the array rather than replacing it. Never overwrite an existing `hooks` block. Preserve all other hook events (`PreToolUse`, `PostToolUse`, `Stop`, etc.) exactly.
-2. **permissions.allow**: Union with the existing array — add only entries from the list above that are not already present (compare verbatim). Never remove user-added entries (e.g., project-specific `Edit(src/**)`, framework commands like `Bash(terraform *)`, MCP tools).
-3. **permissions.deny**: Union with the existing array — add missing entries; never remove existing ones.
-4. **defaultMode** and any other `permissions.*` keys: preserve the existing value; do not change it.
+2. **permissions.deny**: Union with the existing array — add missing entries; never remove existing ones.
+3. **permissions.allow**: never touched by this merge — an existing user-authored allowlist is left exactly as found, and none is added.
+4. **defaultMode**: set only per step 1 above (only on explicit user "yes"); otherwise preserve the existing value untouched.
 5. **All other top-level keys** (e.g., `enabledPlugins`, `model`, `env`, custom keys): preserve as-is, untouched.
 
 **How to apply the merge:**
 - **Preferred** — compute the merged object in memory (start from the parsed existing object, add only the missing pieces per the rules above) and write the complete merged result back. Do not drop keys you didn't recognize.
-- **If the file does not exist** — write the configuration above as the new file.
-- **If you can't safely merge** (malformed JSON, ambiguous structure, or the user declines an automated merge) — present a diff of **only the additions** (the specific `allow`/`deny` lines and the `SessionEnd` hook that are missing) and ask the user to apply those. Do **not** offer to replace the file.
+- **If the file does not exist** — write the configuration above as the new file (plus `defaultMode` if the user agreed to it in step 1).
+- **If you can't safely merge** (malformed JSON, ambiguous structure, or the user declines an automated merge) — present a diff of **only the additions** (the specific `deny` lines and the `SessionEnd` hook that are missing) and ask the user to apply those. Do **not** offer to replace the file.
 
-**After merge, proceed to Step 3.4 (Dev Tool Permissions).**
-
-**Why these defaults:**
-- **Read** always allowed — agents need to explore the codebase
-- **Edit(.sparkle/**)** — agents update task state, progress, and docs continuously
-- **Git commands** — branching, committing, and worktree operations are core to the workflow
-- **Shell utilities** — `ls`, `mkdir`, `find`, `grep`, etc. are needed for codebase exploration
-- **Deny rm -rf, sudo, curl, wget** — prevents destructive or network operations without explicit approval
-- **Deny .env, SSH** — prevents accidental exposure of secrets
-
----
-
-#### Step 3.4: Add Development Tool Permissions (CRITICAL for sub-agent workflows)
-
-**Load**: `${CLAUDE_PLUGIN_ROOT}/context/init/dev-tool-permissions.md`
-
-This step detects the project's ecosystems (Node.js, Python, Go, Rust, etc.) from manifest files and adds permission patterns for their test runners, build tools, linters, and type checkers. It also detects source directories and adds `Edit()` patterns so sub-agents can modify source and test files without prompts.
-
-**Why this matters**: Without these permissions, every `npx jest`, `npm test`, `pytest`, `go test`, etc. triggers a "Do you want to proceed?" prompt that stalls autonomous sub-agent workflows. This is the #1 cause of agent workflow interruptions.
-
-**After dev tool permissions are applied, display combined summary:**
+**Display summary:**
 ```
 PERMISSIONS CONFIGURED (.claude/settings.local.json)
-  Base:  [N] patterns (Read, Edit .sparkle/**, git, shell utilities)
-  Dev:   [N] patterns (test runners, build tools, linters, source edits)
+  defaultMode: auto (routine operations run without prompts)
   Deny:  [N] patterns (rm -rf, sudo, curl, wget, .env files, SSH keys)
-  Total: [N] allow patterns
 
-  To customize: Edit .claude/settings.local.json → permissions.allow
+  To customize: Edit .claude/settings.local.json → permissions
 ```
+When the user declined `auto` (or `disableAutoMode` forbids it), replace the first line with:
+```
+  defaultMode: <value> (routine operations will prompt for approval — this is your project's choice)
+```
+
+**Why these defaults:**
+- **Deny rm -rf, sudo, curl, wget** — prevents destructive or network operations without explicit approval, regardless of mode
+- **Deny .env, SSH** — prevents accidental exposure of secrets, regardless of mode
+- **No allow list** — `auto` mode already suppresses prompts for everything not denied; outside `auto`, prompting is the user's own choice and Sparkle does not override it

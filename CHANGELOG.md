@@ -7,6 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.20.0] - 2026-08-17
+
+ROADMAP.md Phase 12 — `/sparkle:init` wrote ~55 allow entries into every project's
+`.claude/settings.local.json`. Under `defaultMode: auto`, an allowlist is redundant
+(auto already suppresses prompts); outside `auto`, the project opted into being asked,
+and writing ~55 grants overrides that choice more than the prompts inconvenience it.
+Deny is the part `auto` can't replace — evaluated first, it beats auto-approval — so it
+stays.
+
+### Changed
+
+- **`/sparkle:init` no longer writes a `permissions.allow` array.** `context/init/permissions-setup.md`
+  Step 3.3 now merges only the 7-entry deny list (`rm -rf`, `sudo`, `curl`, `wget`, `.env`,
+  `.env.*`, `~/.ssh/**`) plus the `SessionEnd` hook, using the same strict-superset deep-merge
+  mechanics as before.
+- **Deleted `context/init/dev-tool-permissions.md`** (366 lines) — the ecosystem-detection
+  step (Node/Python/Go/Rust/… manifest sniffing to generate per-ecosystem allow patterns) that
+  populated the dropped allow list. `commands/init.md` no longer references a Step 3.4.
+- **`/sparkle:init` Step 0 now asks about `permissions.defaultMode`** before running any bash:
+  already `auto` → proceed; `permissions.disableAutoMode: true` (org forbids auto) → proceed,
+  say plainly that operations will prompt; anything else → ask whether to set `defaultMode: auto`,
+  and honor a "no" without silently writing an allowlist to route around it.
+- **`Bash(bash -c *)` is gone** — it was one of the removed allow entries. Claude Code decomposes
+  shell operators (`&&`, `||`, `;`, `|`, …) per subcommand and strips a fixed wrapper set, but
+  `bash -c` was in neither list, so `bash -c "<anything>"` matched the rule as written with the
+  inner command never decomposed — a plausible path around the `Bash(sudo *)` deny. No rule to
+  exploit once the allow list is gone.
+- `scripts/reference-guard.sh` (447 references, 156 files) passes.
+
 ## [4.19.6] - 2026-08-17
 
 ROADMAP.md Phase 11's "give section-scoped references section-scoped reads" item.
