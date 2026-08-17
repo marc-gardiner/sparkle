@@ -237,6 +237,13 @@ def build_claude_argv(
     if config.model:
         argv += ["--model", config.model]
     argv += ["--permission-mode", config.permission_mode]
+    # acceptEdits only auto-approves file edits, NOT Bash — confirmed by the
+    # first live run, where `/sparkle:task`'s `git checkout -b` stalled
+    # waiting for an approval no one could give in a headless session and
+    # silently produced nothing (no error, no halt marker; 27 turns spent
+    # narrating the block). Sparkle's git workflow is all Bash, so it needs
+    # an explicit allowlist alongside acceptEdits, not acceptEdits alone.
+    argv += ["--allowedTools", "Bash"]
     return argv
 
 
@@ -313,6 +320,11 @@ def run_lifecycle(config: RunConfig, *, execute=subprocess.run) -> list:
             "event": "phase_end", "phase": command, "timestamp": ended_at,
             "session_id": session_id, "status_marker": marker, "is_error": is_error,
             "cost_usd": phase.cost_usd, "num_turns": phase.num_turns,
+            # Truncated so a stalled/narrating phase (no marker, no error —
+            # exactly what happened on the first live run) is diagnosable
+            # from the harness log alone, without archaeology through
+            # ~/.claude/projects/*.jsonl to find the actual result text.
+            "result_excerpt": text[:500],
         })
 
         rate_limited = any(m in text.lower() for m in RATE_LIMIT_MARKERS)
