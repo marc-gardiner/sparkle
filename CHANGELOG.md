@@ -42,15 +42,16 @@ numbers this harness would produce.
 - `scripts/reference-guard.sh`'s `DECLARED_MISSING` — the `benchmark/`
   entry removed (it's real now); a new entry added for
   `benchmark/baselines/hello-world-` (no live run has produced one yet).
-- **`harness.py` runs against a Claude subscription only, never a metered
-  API key.** `_check_subscription_auth()` refuses to run if
-  `ANTHROPIC_API_KEY`/`ANTHROPIC_AUTH_TOKEN` is present in the environment
-  unless `allow_api_key_billing: true` is set explicitly, and `--bare` is
-  never passed to `claude`. `--max-budget-usd` (an API-billing-specific
-  concept) is only sent to `claude` under that same explicit opt-in.
-  `metrics.py`'s `$` figures are documented as a modeled comparison unit
-  computed from token counts, not a real invoice line — nothing is billed
-  per-token under subscription auth.
+- **`harness.py` runs against a Claude subscription only — the Anthropic
+  API is not a supported path.** `_check_subscription_auth()`
+  unconditionally refuses to run if `ANTHROPIC_API_KEY`/
+  `ANTHROPIC_AUTH_TOKEN` is present in the environment (no override flag,
+  no config escape hatch), `--bare` is never passed to `claude`, and there
+  is no `max_budget_usd`/`--max-budget-usd` anywhere (an
+  API-billing-specific concept that doesn't apply here). `metrics.py`'s `$`
+  figures are documented as a modeled comparison unit computed from token
+  counts, not a real invoice line — nothing is billed per-token under
+  subscription auth.
 
 ### Known gaps (tracked in `benchmark/README.md` and ROADMAP.md Phase 14)
 

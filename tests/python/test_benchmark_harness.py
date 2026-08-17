@@ -62,19 +62,25 @@ class TestBuildClaudeArgv:
         assert argv[2] == "/sparkle:archive some-slug"
 
     def test_optional_flags_only_included_when_set(self, tmp_path):
-        config = make_config(tmp_path, model=None, settings_file=None, max_budget_usd=None)
+        config = make_config(tmp_path, model=None, settings_file=None)
         argv = bh.build_claude_argv(config, "p", session_id="x", resume=False)
         assert "--model" not in argv
         assert "--settings" not in argv
-        assert "--max-budget-usd" not in argv
 
     def test_optional_flags_included_when_set(self, tmp_path):
-        # max_budget_usd is deliberately NOT covered here — see
-        # TestMaxBudgetGating, it's gated on allow_api_key_billing.
         config = make_config(tmp_path, model="sonnet", settings_file=tmp_path / "s.json")
         argv = bh.build_claude_argv(config, "p", session_id="x", resume=False)
         assert "--model" in argv and "sonnet" in argv
         assert "--settings" in argv
+
+    def test_max_budget_usd_never_supported(self, tmp_path):
+        # The Anthropic API is not a supported path — there is no
+        # max_budget_usd field on RunConfig at all, and --max-budget-usd is
+        # never emitted (it's an API-billing-specific flag per `claude --help`).
+        config = make_config(tmp_path)
+        assert not hasattr(config, "max_budget_usd")
+        argv = bh.build_claude_argv(config, "p", session_id="x", resume=False)
+        assert "--max-budget-usd" not in argv
 
 
 # ---------------------------------------------------------------------------
@@ -141,33 +147,27 @@ class TestStageTeardown:
 
 
 # ---------------------------------------------------------------------------
-# _check_subscription_auth — refuse metered API-key billing by default
+# _check_subscription_auth — unconditionally refuse metered API-key billing.
+# The Anthropic API is not, and will not be, a supported path for this
+# harness — no opt-in, no --allow-api-key-billing flag.
 # ---------------------------------------------------------------------------
 
 class TestCheckSubscriptionAuth:
-    def test_raises_when_api_key_env_var_present(self, tmp_path, monkeypatch):
+    def test_raises_when_api_key_env_var_present(self, monkeypatch):
         monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-fake")
-        config = make_config(tmp_path)
         with pytest.raises(bh.HarnessHalt, match="ANTHROPIC_API_KEY"):
-            bh._check_subscription_auth(config)
+            bh._check_subscription_auth()
 
-    def test_raises_for_auth_token_var_too(self, tmp_path, monkeypatch):
+    def test_raises_for_auth_token_var_too(self, monkeypatch):
         monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
         monkeypatch.setenv("ANTHROPIC_AUTH_TOKEN", "fake")
-        config = make_config(tmp_path)
         with pytest.raises(bh.HarnessHalt, match="ANTHROPIC_AUTH_TOKEN"):
-            bh._check_subscription_auth(config)
+            bh._check_subscription_auth()
 
-    def test_passes_when_no_api_key_env_vars_present(self, tmp_path, monkeypatch):
+    def test_passes_when_no_api_key_env_vars_present(self, monkeypatch):
         for var in bh.API_KEY_ENV_VARS:
             monkeypatch.delenv(var, raising=False)
-        config = make_config(tmp_path)
-        bh._check_subscription_auth(config)  # does not raise
-
-    def test_opt_in_override_allows_api_key_billing(self, tmp_path, monkeypatch):
-        monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-fake")
-        config = make_config(tmp_path, allow_api_key_billing=True)
-        bh._check_subscription_auth(config)  # does not raise
+        bh._check_subscription_auth()  # does not raise
 
     def test_run_lifecycle_checks_before_staging_or_executing(self, tmp_path, monkeypatch):
         monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-fake")
@@ -177,22 +177,6 @@ class TestCheckSubscriptionAuth:
             bh.run_lifecycle(config, execute=execute)
         assert execute.calls == []
         assert not config.run_dir().exists()  # never staged
-
-
-# ---------------------------------------------------------------------------
-# max-budget-usd only passed under explicit API-key billing
-# ---------------------------------------------------------------------------
-
-class TestMaxBudgetGating:
-    def test_not_passed_by_default_even_if_set(self, tmp_path):
-        config = make_config(tmp_path, max_budget_usd=5.0, allow_api_key_billing=False)
-        argv = bh.build_claude_argv(config, "p", session_id="x", resume=False)
-        assert "--max-budget-usd" not in argv
-
-    def test_passed_when_api_key_billing_explicitly_allowed(self, tmp_path):
-        config = make_config(tmp_path, max_budget_usd=5.0, allow_api_key_billing=True)
-        argv = bh.build_claude_argv(config, "p", session_id="x", resume=False)
-        assert "--max-budget-usd" in argv
 
 
 # ---------------------------------------------------------------------------
