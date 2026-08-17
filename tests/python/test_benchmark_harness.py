@@ -147,6 +147,45 @@ class TestStageTeardown:
 
 
 # ---------------------------------------------------------------------------
+# _clean_subprocess_env — the child `claude` process must not inherit the
+# host session's CLAUDE_CODE_*/CLAUDECODE vars. Confirmed live: a real
+# auto-build run ESCALATED because the host's
+# CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH leaked into the child and got counted
+# against the *nested* session's own sub-agent dispatches.
+# ---------------------------------------------------------------------------
+
+class TestCleanSubprocessEnv:
+    def test_strips_claude_prefixed_vars(self, monkeypatch):
+        monkeypatch.setenv("CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH", "1")
+        monkeypatch.setenv("CLAUDECODE", "1")
+        monkeypatch.setenv("CLAUDE_PID", "123")
+        env = bh._clean_subprocess_env()
+        assert "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH" not in env
+        assert "CLAUDECODE" not in env
+        assert "CLAUDE_PID" not in env
+
+    def test_preserves_non_claude_vars(self, monkeypatch):
+        monkeypatch.setenv("PATH", "/usr/bin")
+        monkeypatch.setenv("HOME", "/root")
+        env = bh._clean_subprocess_env()
+        assert env.get("PATH") == "/usr/bin"
+        assert env.get("HOME") == "/root"
+
+    def test_run_lifecycle_passes_clean_env_to_execute(self, tmp_path, monkeypatch):
+        monkeypatch.setenv("CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH", "1")
+        config = make_config(tmp_path, commands=[("task", '"{brief}" --slug {slug}')])
+        seen_envs = []
+
+        def _execute(argv, cwd, env, capture_output, text):
+            seen_envs.append(env)
+            return SimpleNamespace(stdout=json.dumps({"result": "TASK SLUG: x", "is_error": False}), stderr="", returncode=0)
+
+        bh.run_lifecycle(config, execute=_execute)
+        assert len(seen_envs) == 1
+        assert "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH" not in seen_envs[0]
+
+
+# ---------------------------------------------------------------------------
 # _check_subscription_auth — unconditionally refuse metered API-key billing.
 # The Anthropic API is not, and will not be, a supported path for this
 # harness — no opt-in, no --allow-api-key-billing flag.
@@ -187,7 +226,7 @@ def fake_execute_factory(responses):
     """responses: list of dicts to json-dump as successive stdout results."""
     calls = []
 
-    def _execute(argv, cwd, capture_output, text):
+    def _execute(argv, cwd, env, capture_output, text):
         calls.append(argv)
         payload = responses[len(calls) - 1]
         return SimpleNamespace(stdout=json.dumps(payload), stderr="", returncode=0)
