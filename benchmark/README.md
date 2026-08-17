@@ -48,20 +48,22 @@ gives structured JSON per turn instead of scraped terminal text. Every
 command uses the qualified `/sparkle:<command>` form per
 `automation-notes.md` §1 — required for scripted/verbatim input.
 
-**Runs against your Claude subscription, never a metered API key.**
-Confirmed via `claude --help`: only `--bare` mode restricts auth to
-`ANTHROPIC_API_KEY`/`apiKeyHelper` ("OAuth and keychain are never read") —
-plain `-p` reads the same OAuth session an interactive `claude` login uses,
-and `harness.py` never passes `--bare`. `harness.py` actively refuses to run
-if `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN` is present in the
-environment, unless `allow_api_key_billing: true` is set in the config — a
-stray env var should never silently switch billing modes. Two consequences:
+**Runs against your Claude subscription only — the Anthropic API is not,
+and will not be, a supported path.** Confirmed via `claude --help`: only
+`--bare` mode restricts auth to `ANTHROPIC_API_KEY`/`apiKeyHelper` ("OAuth
+and keychain are never read") — plain `-p` reads the same OAuth session an
+interactive `claude` login uses, and `harness.py` never passes `--bare`.
+`harness.py` unconditionally refuses to run if `ANTHROPIC_API_KEY` or
+`ANTHROPIC_AUTH_TOKEN` is present in the environment — no config flag or CLI
+flag bypasses this, same no-override spirit as `scripts/commit-guard.sh`. If
+you hit it, unset the var; there is no other fix. Two consequences:
 
 - **A run costs nothing beyond your plan's usage window.** It counts against
   the same 5-hour/weekly rate limit an interactive session shares, not a
-  metered dollar amount — `--max-budget-usd` (an API-billing-specific flag,
-  "maximum dollar amount to spend on **API calls**" per `claude --help`) is
-  only ever passed when `allow_api_key_billing` is explicitly set.
+  metered dollar amount. There is no `max_budget_usd` field or
+  `--max-budget-usd` flag anywhere in this harness — that's an
+  API-billing-specific concept ("maximum dollar amount to spend on **API
+  calls**" per `claude --help`) that doesn't apply here.
 - **`metrics.py`'s `$` figures are a modeled comparison unit**, not a real
   invoice line. They're computed from token counts against published API
   rates purely so two runs are comparable on a common yardstick — nothing is

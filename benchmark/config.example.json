@@ -1,5 +1,5 @@
 {
-  "_comment": "Copy to config.json (gitignored) and edit. Fields map 1:1 onto benchmark.harness.RunConfig. Runs against your Claude subscription (ambient `claude` OAuth login) by default -- see benchmark/README.md. Do NOT set max_budget_usd or allow_api_key_billing unless you deliberately want metered API-key billing instead.",
+  "_comment": "Copy to config.json (gitignored) and edit. Fields map 1:1 onto benchmark.harness.RunConfig. Runs against your Claude subscription (ambient `claude` OAuth login) only -- the Anthropic API is not a supported path (see benchmark/README.md). harness.py refuses to run if ANTHROPIC_API_KEY/ANTHROPIC_AUTH_TOKEN is set in the environment; unset them rather than looking for a config flag to bypass this.",
   "label": "candidate-2026-08-17",
   "fixture_dir": "benchmark/fixtures/hello-world",
   "scratch_root": "benchmark/.runs",
@@ -7,8 +7,6 @@
   "settings_file": "benchmark/settings.template.json",
   "model": null,
   "permission_mode": "bypassPermissions",
-  "max_budget_usd": null,
-  "allow_api_key_billing": false,
   "slug": "hello-world-greeting-arg",
   "feature_brief": "Add an optional --shout flag to hello.py that uppercases the greeting",
   "commands": [
