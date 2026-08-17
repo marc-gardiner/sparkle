@@ -20,7 +20,11 @@ Sparkle's own executable code (now Phase 13), the first to ask what shipping cos
 (Phases 5, 10, 28, 30), and the first to *remove* surface area rather than add capability — the
 workflow graph, now Phases 6, 7, 18, 23, designed in `docs/workflow-graph-design.md`. 2026-08-08
 added agent security (Phases 2, 3) and mutation testing (Phase 24); 2026-08-10 added vendor
-neutrality (Phase 33).
+neutrality (Phase 33). 2026-08-17 checked an external quality-engineering article (Osmani,
+"Agentic Code Quality") against the existing roadmap: three of its four high-leverage claims
+already had a home and got a corroborating citation (Phase 23's code-reviewer item, Phase 25,
+§ Blocked's NFR quality dimensions); the fourth — back-pressure earlier in the TDD loop, not
+only at Step 7 — was a genuine unclaimed gap and became Phase 38.
 
 **Phase 0 (delete backwards compatibility) and the first test suite shipped 2026-08-05/08** —
 see `CHANGELOG.md`. Phase 0 removed 1,353 net lines across 51 files, which invalidated line
@@ -96,6 +100,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **34** | Vendor neutrality | Annotations on files the graph phases restructure — land them after 24, or write them twice. |
 | **35** | Glossary as a graph invariant | Needs the graph from Seam 1. Promotes naming from convention to invariant. |
 | **37** | GitHub Issues integration | No dependency on anything above — independent, adoption-motivated, and cheap now that Phase 2 made GitHub the only supported host. 36 stays skipped — it's the already-shipped memory-bank rename, cited by that number in `CHANGELOG.md`. |
+| **38** | Per-cycle lint/typecheck back-pressure in the TDD loop | Independent — same touch points as Phases 9 and 25 (`build-tdd-agent.md`, `build-batch-test-agent.md`) but a different check with no shared machinery to build once. No dependency on anything above. |
 
 **Phases 27–34 have no ordering constraint among themselves.** They are numbered so the file has
 one sequence, but any of them can be taken in any order once Phase 14 (the harness) and the
@@ -1073,7 +1078,7 @@ These are the ones where guidance written for an earlier model now pushes the wr
 > the model just did; keep an instruction to find something out before it acts.
 
 - [ ] **Delete verification scaffolding.** Opus 5 verifies its own work unprompted, and instructions telling it to verify now cause over-verification — removing them is documented as a straight win with no capability regression. Sparkle has verification woven through `build-orchestrator-agent`, `auto-build-orchestrator-agent`, `commands/build.md`, and the whole `c4-verifier-agent`. Audit each: the *gate* (tests pass / build succeeds) stays, the *instruction to double-check* goes.
-- [ ] **Re-examine `build-code-reviewer-agent` specifically.** The current Opus 5 delegation guidance says not to use subagents for review or verification, on the rationale that a cold critic re-derives context and returns *plausible* rather than *confirmed* findings. Most of Sparkle's reviewers survive that test on independence — the phase reviewer reads the committed diff and is told **not to trust any report**, the final reviewer reviews a whole-branch artifact no phase ever saw, and the spike adversarial agent reads only the file handoff. The code reviewer is the one that does not: it is by far the longest agent in the repo yet barely mentions running anything, so it is a read-only critic re-reading the diff its own pipeline just produced. Either give it the ability to execute — a reviewer that can run things earns its dispatch under any reading of the guidance — or shrink it and move the checks it performs into the deterministic gate. Settle it with 13d rather than in isolation.
+- [ ] **Re-examine `build-code-reviewer-agent` specifically.** The current Opus 5 delegation guidance says not to use subagents for review or verification, on the rationale that a cold critic re-derives context and returns *plausible* rather than *confirmed* findings. Most of Sparkle's reviewers survive that test on independence — the phase reviewer reads the committed diff and is told **not to trust any report**, the final reviewer reviews a whole-branch artifact no phase ever saw, and the spike adversarial agent reads only the file handoff. The code reviewer is the one that does not: it is by far the longest agent in the repo yet barely mentions running anything, so it is a read-only critic re-reading the diff its own pipeline just produced. Either give it the ability to execute — a reviewer that can run things earns its dispatch under any reading of the guidance — or shrink it and move the checks it performs into the deterministic gate. Settle it with 13d rather than in isolation. **External corroboration, 2026-08-17:** Addy Osmani's ["Agentic Code Quality"](https://addyo.substack.com/p/agentic-code-quality) makes the identical argument from the outside — a re-run of an agent-based review disagreeing with itself is "a coin flip," and a merge gate cannot be gated on one; the fix is the same one this item already proposes, moving the checkable subset into a deterministic gate and reserving the model for what only judgment can do.
 - [ ] **Cap delegation.** This one reversed direction: Opus 4.8 under-reached for subagents and needed encouragement; Opus 5 reaches for them freely. `build-orchestrator-agent` carries ~50 delegation references and `commands/creative.md` ~27. Any "delegate more" framing should come out, and an explicit spawn ceiling should go in.
 - [ ] **Add a scope-discipline instruction** to the build and TDD agents. Opus 5 can widen a task beyond what was asked; the documented instruction reduces this to near zero without provoking excessive clarifying questions.
 - [ ] **Add a corrections instruction** where output is user-facing. Opus 5 narrates its own self-corrections at length, which reads as thrash in a build log.
@@ -1098,7 +1103,7 @@ These are the ones where guidance written for an earlier model now pushes the wr
 
 ## Phase 25 — Prove tests have teeth: a mutation check in both Iron Law fix loops
 
-Follows directly from the NFR quality-dimensions conversation (2026-08-08; see § Blocked). Mutation testing has no presence anywhere in Sparkle — confirmed by search — and appears exactly once in Story Complete's bug-hunt notes as "considered, not run" (`docs/plans/bug-hunt-remediation-2026-07-21.md:590`). The original framing treated it as too expensive for anything but a version-boundary sweep. That's wrong once the scope is corrected: a full-codebase sweep is expensive; checking whether the tests a single TDD cycle just wrote would catch a fault in the code that same cycle just wrote is not — the same shape as `context/affected-test-selection.md`'s already-adopted pattern of running only affected tests inside a phase's fix loop, not the full suite.
+Follows directly from the NFR quality-dimensions conversation (2026-08-08; see § Blocked). **External corroboration, 2026-08-17:** Addy Osmani's ["Agentic Code Quality"](https://addyo.substack.com/p/agentic-code-quality) names mutation testing directly as one of the constraint types that make agent-generated code trustworthy ("generate variations of code, run it against the same tests, and make sure that people aren't sneaking bugs in"), checked here against Sparkle's own scoping rather than taken on the article's authority. Mutation testing has no presence anywhere in Sparkle — confirmed by search — and appears exactly once in Story Complete's bug-hunt notes as "considered, not run" (`docs/plans/bug-hunt-remediation-2026-07-21.md:590`). The original framing treated it as too expensive for anything but a version-boundary sweep. That's wrong once the scope is corrected: a full-codebase sweep is expensive; checking whether the tests a single TDD cycle just wrote would catch a fault in the code that same cycle just wrote is not — the same shape as `context/affected-test-selection.md`'s already-adopted pattern of running only affected tests inside a phase's fix loop, not the full suite.
 
 **Why authorship time, not release time.** `docs/quality-engineering-strategy.md` bets that the TDD mandate plus a human review cadence catch thin tests, and names "a build that 'just works' with suspiciously thin tests" as a judgment call, not a check. Per this roadmap's own determinism ladder: *"if two competent reviewers would always agree on the answer, it is not judgment — it is a check nobody has written yet."* Whether a mutant survives is exactly that kind of question, and fixing a weak assertion is cheap while the agent that wrote it still holds the context — expensive once the phase has closed and someone else has to reconstruct why the test was written that way.
 
@@ -1364,6 +1369,56 @@ asks, the same adoption-evidence bar Phase 15 already applies elsewhere.
 
 ---
 
+## Phase 38 — Per-cycle back-pressure: lint/typecheck inside the TDD loop, not only at Step 7
+
+Added 2026-08-17, from Addy Osmani's ["Agentic Code Quality"](https://addyo.substack.com/p/agentic-code-quality) —
+its "back-pressure throughout the loop, not a single review at the very end" claim, checked
+against Sparkle's own build loop rather than taken on the article's authority. Three of the
+article's other claims already have a home and needed a citation added, not a new phase: the
+nondeterminism of agent-as-sole-reviewer (Phase 23's `build-code-reviewer-agent` item), scoped
+mutation testing (Phase 25, in detail), and quality as multiple checkable dimensions rather than
+one gate (§ Blocked — NFR quality dimensions). This is the one claim that checked out as a real,
+unclaimed gap.
+
+**The gap, verified on disk.** `agents/build-tdd-agent.md`'s RED→GREEN sequence runs tests only;
+lint and typecheck are not mentioned anywhere in the file. `agents/build-verifier-agent.md`
+(Step 7) is the first point in a phase where either runs — after the TDD agent has already
+finished, and in Batch Test Agent's case, after a fix loop has already iterated. A style or
+type violation introduced on iteration 1 of a 3-iteration fix loop is invisible until the whole
+phase closes, exactly the "one review at the end" shape the article calls out — the opposite of
+`context/affected-test-selection.md`'s already-adopted principle of running the narrowest
+relevant check as early as it can run.
+
+**Why now and not folded into Phase 25.** Same touch point — `build-tdd-agent.md`'s RED→GREEN
+sequence and `build-batch-test-agent.md`'s fix-confirmation step — but a different check with a
+different failure mode (a mutant surviving is a test-quality question; a lint/type violation is
+a style/correctness question already fully specified by the project's own tool). Phase 25 itself
+warns against merging unrelated checks into one mechanism; this sits beside it, not inside it.
+
+- [ ] **Add a scoped lint/typecheck step to `build-tdd-agent.md`'s RED→GREEN sequence**, immediately
+      after GREEN is confirmed: run the project's lint and typecheck commands (already resolved
+      once per build and injected, per `context/build-steps/step7-integration-verification.md`'s
+      language table — do not re-derive them) scoped to the files just touched, not the full
+      tree. Report `LINT: PASS|FAIL`, `TYPECHECK: PASS|FAIL|n/a`, the same terse shape as the
+      existing `RED CONFIRMED` / `GREEN` lines.
+- [ ] **Add the equivalent step to `build-batch-test-agent.md`** after its own fix is confirmed
+      passing, mirroring how Phase 9 and Phase 25 both reached both Iron Law fix-loop consumers,
+      not just the first-pass authoring path.
+- [ ] **Scope strictly to files changed in this cycle** — never a full-tree lint/typecheck run
+      inside the TDD loop. Full-tree stays Step 7's job; this step exists to catch a violation
+      while the agent that introduced it still holds the context, not to duplicate the
+      integration verification pass.
+- [ ] **Decide the failure contract before wiring it in**, the same open question Phase 25 poses
+      for a survived mutant: block GREEN from being reported complete until the violation is
+      fixed (Tier 0, no-override, matches `commit-guard.sh`'s own doctrine), or surface it as a
+      Code Reviewer finding and let severity route it. Settle explicitly per Phase 25's own
+      precedent — don't default into either.
+- [ ] **Do not treat this as a reason to shrink Step 7.** The full-suite/full-tree pass stays;
+      this step reduces how late a violation is caught, it does not replace the integration gate
+      that also has to run against the whole phase's diff.
+
+---
+
 ## Blocked — real work, no order number until a prerequisite is settled
 
 These are not deprioritized and not dropped. Each is blocked on a decision or an artifact that
@@ -1427,7 +1482,7 @@ Today a task goes from `/sparkle:plan` to `/sparkle:build` with **no quality bar
 **Unblocks when:** the first bullet's prerequisite decision is made — and it is the same
 prerequisite the NFR INVEST criteria above are blocked on. Solve it once, not twice.
 
-Surfaced 2026-08-08, from a stakeholder-reporting question. Nothing in Sparkle, or in Story Complete's Continuity arm once Phases 18 and 19 land, produces evidence of software quality across the dimensions a release actually has to answer for — security, performance, accessibility, reliability. `docs/quality-engineering-strategy.md` documents how Sparkle verifies *correctness* (the TDD mandate plus a human review cadence); Continuity (Phase 8 Seam 4) will produce an audited coverage/pass report per story. Both are scoped to functional conformance against a spec. Neither is a security scan, a performance budget, an accessibility check, or a reliability measure, and neither produces anything a stakeholder could read as proof of craftsmanship for a given version.
+Surfaced 2026-08-08, from a stakeholder-reporting question. **External corroboration, 2026-08-17:** Addy Osmani's ["Agentic Code Quality"](https://addyo.substack.com/p/agentic-code-quality) — "software quality isn't a single metric... think of it as a collection of signals of varying importance to you and your team" — names the same gap from the outside: correctness is one dimension among several (maintainability, performance, security, efficiency, comprehensibility), and none of them collapse into one check. Nothing in Sparkle, or in Story Complete's Continuity arm once Phases 18 and 19 land, produces evidence of software quality across the dimensions a release actually has to answer for — security, performance, accessibility, reliability. `docs/quality-engineering-strategy.md` documents how Sparkle verifies *correctness* (the TDD mandate plus a human review cadence); Continuity (Phase 8 Seam 4) will produce an audited coverage/pass report per story. Both are scoped to functional conformance against a spec. Neither is a security scan, a performance budget, an accessibility check, or a reliability measure, and neither produces anything a stakeholder could read as proof of craftsmanship for a given version.
 
 The gap is real on both sides of the Story Complete seam, not just Sparkle's. Story Complete's own principles disclaim `NFR/Infrastructure` work ("does not manage implementation... does not manage code"), and the `[NFR]`-tagged criteria in § Blocked — *NFR INVEST criteria, needs a task-native rewrite* — are already flagged "not yet buildable as drafted" for the identical reason. There is currently no mechanism, on either side, for declaring that a release was checked for security, performance, accessibility, or reliability — let alone proving it after the fact.
 
