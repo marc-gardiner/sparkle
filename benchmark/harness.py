@@ -86,7 +86,14 @@ class RunConfig:
     plugin_dir: Path = REPO_ROOT
     settings_file: Optional[Path] = None
     model: Optional[str] = None
-    permission_mode: str = "bypassPermissions"
+    # NOT "bypassPermissions": `claude` refuses --permission-mode
+    # bypassPermissions / --dangerously-skip-permissions outright when
+    # running as root/sudo ("cannot be used with root/sudo privileges for
+    # security reasons") -- confirmed by the first live run, which failed
+    # in <2s with no useful error captured in the harness log (see
+    # ROADMAP.md Phase 14 / CHANGELOG). acceptEdits works under both root
+    # and non-root, so it's the portable default.
+    permission_mode: str = "acceptEdits"
     slug: str = "hello-world-greeting-arg"
     feature_brief: str = "Add an optional --shout flag to hello.py that uppercases the greeting"
     # Command sequence as (command, args-template) pairs. `{slug}` and
