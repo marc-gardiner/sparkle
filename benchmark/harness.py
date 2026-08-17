@@ -86,6 +86,29 @@ STATUS_MARKERS = [
 WORKTREE_ROOT_PLACEHOLDER = "{{WORKTREE_ROOT}}"
 
 
+def _default_permission_mode() -> str:
+    """Root-aware default, so a normal (non-root) local run gets the
+    simpler, fully deterministic mode instead of being forced onto the
+    classifier-driven one that exists only to work around a root-specific
+    restriction.
+
+    `claude --permission-mode bypassPermissions` / `--dangerously-skip-
+    permissions` is refused outright when running as root/sudo ("cannot be
+    used with root/sudo privileges for security reasons") — confirmed live
+    in this sandbox, which runs as root. Most local dev machines don't run
+    as root, so `bypassPermissions` should just work there — untested,
+    since every live run so far has been in this (root) sandbox; that gap
+    is exactly why this function exists rather than hardcoding one mode for
+    every environment. Falls back to "auto" (this harness's own host
+    session's mode, confirmed live to run Bash unattended without the root
+    restriction) only when actually running as root, or on a platform
+    without `os.geteuid` (Windows) where root-ness can't be checked at all.
+    """
+    if not hasattr(os, "geteuid"):
+        return "bypassPermissions"
+    return "auto" if os.geteuid() == 0 else "bypassPermissions"
+
+
 class HarnessHalt(RuntimeError):
     """Raised when a run hits a point it cannot proceed past unattended."""
 
@@ -98,38 +121,36 @@ class RunConfig:
     plugin_dir: Path = REPO_ROOT
     settings_file: Optional[Path] = None
     model: Optional[str] = None
-    # NOT "bypassPermissions": `claude` refuses --permission-mode
-    # bypassPermissions / --dangerously-skip-permissions outright when
-    # running as root/sudo ("cannot be used with root/sudo privileges for
-    # security reasons") -- confirmed by the first live run, which failed
-    # in <2s with no useful error captured in the harness log.
-    #
-    # NOT "acceptEdits" either: it only auto-approves file edits, not Bash --
-    # confirmed by the second live run, where /sparkle:task's `git checkout
-    # -b` stalled waiting for an approval no one could give in a headless
-    # session (27 turns spent narrating the block, no error, no halt marker,
-    # nothing actually created). A blanket `--allowedTools "Bash"` allowlist
-    # fixed that mechanically but is coarser than necessary.
-    #
-    # "auto" is the classifier-driven mode this very harness's own host
-    # session runs under -- verified live it runs `git checkout -b`
-    # unattended with no extra flags, works under root, and evaluates each
-    # action rather than blanket-allowing a whole tool category.
-    permission_mode: str = "auto"
+    # See _default_permission_mode(): "bypassPermissions" is refused
+    # outright under root ("cannot be used with root/sudo privileges for
+    # security reasons"), so this only falls back to the classifier-driven
+    # "auto" mode when actually running as root (or on Windows, where
+    # root-ness can't be checked). "acceptEdits" was tried and rejected —
+    # it only auto-approves file edits, not Bash, so /sparkle:task's `git
+    # checkout -b` stalled waiting for an approval no one could give in a
+    # headless session (confirmed live: 27 turns narrating the block, no
+    # error, no halt marker, nothing actually created).
+    permission_mode: str = field(default_factory=_default_permission_mode)
     slug: str = "hello-world-greeting-arg"
     feature_brief: str = "Add an optional --shout flag to hello.py that uppercases the greeting"
     # Command sequence as (command, args-template) pairs. `{slug}` and
     # `{brief}` are substituted. Swap this for a heavier sequence
     # (roadmap/plan/creative/auto-build/archive) for a Level 2+ fixture.
     #
-    # `reflect` before `archive`: the fourth live run's `archive` correctly
-    # halted with "PHASE GATE FAILED: No reflection document found" —
-    # /sparkle:archive requires a reflection doc to exist first. Missing
-    # from the sequence originally, not a Sparkle bug.
+    # NOT auto-build: per CLAUDE.md's own routing table, Level 1 is
+    # `/sparkle:task` -> `/sparkle:build` -> `/sparkle:archive` — auto-build
+    # never belongs in this sequence. Confirmed live: /sparkle:task's Level-1
+    # fast path already does the full TDD implementation inline (no
+    # /sparkle:plan phases, no Implementation Roadmap for anything to
+    # iterate over), so /sparkle:auto-build correctly HALTs with "nothing to
+    # dispatch" when pointed at it. It was in the sequence originally by a
+    # mistaken assumption, not because Sparkle needed it.
+    #
+    # `reflect` before `archive`: /sparkle:archive requires a reflection doc
+    # to exist first (confirmed live via its own phase-gate halt message).
     commands: list = field(
         default_factory=lambda: [
             ("task", '"{brief}" --slug {slug}'),
-            ("auto-build", "{slug}"),
             ("reflect", "{slug}"),
             ("archive", "{slug}"),
         ]
