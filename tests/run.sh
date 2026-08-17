@@ -5,8 +5,10 @@
 #   bash tests/run.sh commit-guard # only files whose path matches the filter
 #
 # Discovers tests/**/*.test.sh, runs each in its own process, and exits
-# non-zero if any case failed. Bash and git only — no framework to install,
-# which is why this is also exactly what CI runs.
+# non-zero if any case failed. Bash and git only for the shell suite — no
+# framework to install, which is why this is also exactly what CI runs. A
+# second step then runs tests/python/ under pytest (ROADMAP.md Phase 13),
+# gated behind the same FILTER.
 set -uo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -27,6 +29,10 @@ export TAXONOMY_LINT="$ROOT/scripts/taxonomy-lint.sh"
 export HOOK="$ROOT/hooks/protected-branch-guard.sh"
 export SECRETS_HOOK="$ROOT/hooks/secrets-scan-guard.sh"
 export PROBE="$ROOT/templates/sparkle-probe.sh"
+export AUTO_APPROVE_HOOK="$ROOT/hooks/auto-approve-plugin-reads.sh"
+export SESSION_END_HOOK="$ROOT/templates/claude_hook_session_end.sh"
+export TRANSCRIPT_TO_MD_PY="$ROOT/templates/claude_transcript_to_md.py"
+export TELEMETRY_PY="$ROOT/templates/claude_telemetry.py"
 export GRAPH_VALIDATOR="$ROOT/scripts/graph-validator.sh"
 export PROVENANCE_VALIDATOR="$ROOT/scripts/provenance-validator.sh"
 export WORKFLOW_POSITION="$ROOT/scripts/workflow-position.sh"
@@ -86,8 +92,45 @@ done <<EOF
 $(find "$TESTS_DIR" -name '*.test.sh' -type f | sort)
 EOF
 
+# Step 2: tests/python/ under pytest (ROADMAP.md Phase 13). Same FILTER
+# convention as the shell loop above — skip entirely if the filter doesn't
+# touch the python tree, rather than let `pytest -k` fail on zero collected.
+py_ran=0
+py_dir="$TESTS_DIR/python"
+run_py=1
+if [ -n "$FILTER" ]; then
+  case "python" in *"$FILTER"*) ;; *) run_py=0 ;; esac
+fi
+if [ "$run_py" -eq 1 ] && [ -d "$py_dir" ] && find "$py_dir" -name 'test_*.py' -type f | grep -q .; then
+  if command -v pytest >/dev/null 2>&1; then
+    PYTEST_BIN="pytest"
+  elif python3 -c 'import pytest' >/dev/null 2>&1; then
+    PYTEST_BIN="python3 -m pytest"
+  else
+    PYTEST_BIN=""
+  fi
+
+  if [ -z "$PYTEST_BIN" ]; then
+    echo "tests/python: FAIL  <pytest not installed — run: pip install pytest>"
+    total_fail=$((total_fail + 1))
+    py_ran=1
+  else
+    py_output=$($PYTEST_BIN "$py_dir" -q 2>&1)
+    py_status=$?
+    echo "$py_output"
+    py_ran=1
+    py_pass=$(printf '%s\n' "$py_output" | grep -oE '[0-9]+ passed' | grep -oE '[0-9]+' | tail -1)
+    py_fail=$(printf '%s\n' "$py_output" | grep -oE '[0-9]+ failed' | grep -oE '[0-9]+' | tail -1)
+    total_pass=$((total_pass + ${py_pass:-0}))
+    if [ "$py_status" -ne 0 ]; then
+      total_fail=$((total_fail + ${py_fail:-1}))
+      failed_files="$failed_files tests/python"
+    fi
+  fi
+fi
+
 echo
-if [ "$files_run" -eq 0 ]; then
+if [ "$files_run" -eq 0 ] && [ "$py_ran" -eq 0 ]; then
   echo "no test files matched${FILTER:+ filter '$FILTER'}"
   exit 1
 fi
