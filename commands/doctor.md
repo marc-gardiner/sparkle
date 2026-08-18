@@ -231,6 +231,28 @@ coincidence: the check below is real, not a placeholder that leaves the name amb
   content, only a fact worth surfacing (Lens 1, `docs/guiding-principles.md`).
 - No CLAUDE.md drift and no file over the byte cutoff → GREEN.
 
+### C14: Glossary staleness
+
+Applies only when `.sparkle/c4/c4-glossary.md` exists on the metadata branch
+(`git show <metadata_branch>:.sparkle/c4/c4-glossary.md` succeeds) → else ℹ
+INFO skip (`no glossary yet — run /sparkle:c4`). A missing glossary is
+correctly silent everywhere it's consulted (ROADMAP.md Phase 16 item 4); this
+check is the one place a glossary that **exists but no longer reflects the
+source** stops being silent too.
+
+- Read the recorded hash: `**Terms input hash**:` field from the glossary
+  (Grep).
+- Recompute the current hash the identical way the aggregator wrote it —
+  same script, not a re-derivation, so the two can never independently drift:
+  ```bash
+  bash ${CLAUDE_PLUGIN_ROOT}/scripts/glossary-hash.sh .
+  ```
+  (run from the project root, same as every other doctor check)
+- Recorded hash ≠ recomputed hash → YELLOW, fix: `c4-glossary.md is stale —
+  code/component docs changed since the last glossary refresh. Run
+  /sparkle:c4 --refresh-from glossary.`
+- Hashes match → GREEN.
+
 ---
 
 ## Output Format
@@ -251,8 +273,9 @@ SPARKLE DOCTOR
   C11 sync automation present ........ ℹ INFO  (not in dedicated-lane mode)
   C12 memory still templated ......... ℹ INFO  product.md 54 unfilled (Personas, User Flows, Integration Points)
   C13 context weight ................. GREEN
+  C14 glossary staleness ............. ℹ INFO  (no glossary yet — run /sparkle:c4)
 
-DOCTOR: 4 green, 2 yellow, 1 red
+DOCTOR: 5 green, 2 yellow, 1 red
 ```
 
 Every YELLOW/RED line carries its one-line fix. End with the summary line `DOCTOR: <N> green, <M> yellow, <K> red`. When C8 finds drift, list each affected file under it with its classification (COLLISION/VARIANT/MISPLACED/MISSING).

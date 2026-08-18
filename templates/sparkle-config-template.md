@@ -79,6 +79,21 @@ Project-wide defaults for `/sparkle:uat`. Edit freely — these are read at the 
 - **uat_required_for_archive**: false         # When true, /sparkle:archive surfaces a warning unless a
                                               # PASS report exists for the task
 
+## Glossary
+
+Naming-drift enforcement policy for the code review naming check
+(`agents/build-code-reviewer-agent.md`, backed by `scripts/glossary-lint.sh`).
+Read once `.sparkle/c4/c4-glossary.md` exists — absent glossary always skips
+regardless of this key (nothing to check against yet).
+
+- **glossary_enforcement**: warn    # off | warn | block
+                                     #   off   - naming findings are never surfaced, even informationally
+                                     #   warn  - default on adoption. RENAME findings surface as `naming`,
+                                     #           severity info — never blocks
+                                     #   block - RENAME findings are `naming`, severity BLOCKING.
+                                     #           AMBIGUOUS findings (unratified clusters) are always info,
+                                     #           in every mode — there is no canonical decision yet to enforce
+
 ## Notes
 
 Add any additional context:
