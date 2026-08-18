@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# Smoke tests for tools/context-status-line/status-helper.sh (ROADMAP.md Phase 13).
+#
+# Reads $HOME/.claude/sessions/*.json to find the calling session (by walking
+# the process tree) and $TMPDIR/claude-ctx-<id>.json for its cached usage, and
+# prints one "Context: ..." line. Never touches a live Claude Code session —
+# fixtured entirely under a scratch $HOME/$TMPDIR, per the smoke bar this
+# phase set for the rest of the shell surface (runs, exits 0, emits the
+# expected shape).
+
+# shellcheck source=../../lib/assert.sh
+. "$ASSERT"
+
+# A scratch $HOME with an empty .claude/ tree, and a scratch $TMPDIR sibling
+# to it so cache files never leak into the real /tmp. Printed as "home tmp".
+mk_home() {
+  local h
+  h=$(mktemp -d "$TEST_TMP/home.XXXXXX")
+  mkdir -p "$h/.claude/sessions"
+  mkdir -p "$h/tmp"
+  printf '%s %s' "$h" "$h/tmp"
+}
+
+# Registers the CALLING TEST FILE's own PID as the session's owning process.
+# status-helper.sh walks $PPID looking for a session file matching that PID;
+# `bash "$CSL_STATUS_HELPER" > out` (no command substitution) forks status-helper
+# directly off this script, so $PPID inside it equals this file's own $$ —
+# unlike `$(...)`, which would insert an extra subshell PID in between.
+register_session() {
+  local home="$1" sid="$2"
+  printf '{"pid":%s,"sessionId":"%s"}' "$$" "$sid" > "$home/.claude/sessions/test-session.json"
+}
+
+# Runs status-helper.sh with HOME/TMPDIR set, via redirection (not `$(...)`)
+# so the PID chain register_session relies on holds. Sets STATUS and OUTPUT.
+run_status_helper() {
+  local home="$1" tmp="$2"
+  local out
+  out=$(mktemp "$TEST_TMP/out.XXXXXX")
+  HOME="$home" TMPDIR="$tmp" bash "$CSL_STATUS_HELPER" > "$out" 2>&1
+  STATUS=$?
+  OUTPUT=$(cat "$out")
+  rm -f "$out"
+}
+
+t "no matching session and no cache: falls back to the time-based estimate, exits 0"
+  read -r home tmp <<< "$(mk_home)"
+  run_status_helper "$home" "$tmp"
+  expect_exit 0
+  expect_out "Context: ~"
+  expect_out "?/200k"
+  expect_out "⏱️"
+
+t "settings.json model is reflected in the display name"
+  read -r home tmp <<< "$(mk_home)"
+  printf '{"model":"claude-sonnet-4-6"}' > "$home/.claude/settings.json"
+  run_status_helper "$home" "$tmp"
+  expect_exit 0
+  expect_out "Sonnet 4.6"
+
+t "malformed settings.json does not crash the helper"
+  read -r home tmp <<< "$(mk_home)"
+  printf 'not json' > "$home/.claude/settings.json"
+  run_status_helper "$home" "$tmp"
+  expect_exit 0
+  expect_out "Context: "
+
+t "a matched session with a fresh session-sourced cache shows the real reading and the fresh indicator"
+  read -r home tmp <<< "$(mk_home)"
+  sid="sess-fresh-abc"
+  register_session "$home" "$sid"
+  jq -n --arg ts "$(date +%s)" \
+    '{timestamp: ($ts|tonumber), percent: 42, tokens_used: "50k", tokens_total: "200k", model: "claude-sonnet-4-6", source: "session"}' \
+    > "$tmp/claude-ctx-${sid}.json"
+  run_status_helper "$home" "$tmp"
+  expect_exit 0
+  expect_out "Context: 42% | 50k/200k |"
+  expect_out "🎯"
+
+t "a matched session with a slightly-stale cache shows the slightly-stale indicator"
+  read -r home tmp <<< "$(mk_home)"
+  sid="sess-stale-abc"
+  register_session "$home" "$sid"
+  jq -n --arg ts "$(( $(date +%s) - 60 ))" \
+    '{timestamp: ($ts|tonumber), percent: 10, tokens_used: "5k", tokens_total: "200k", model: "claude-sonnet-4-6", source: "session"}' \
+    > "$tmp/claude-ctx-${sid}.json"
+  touch -d "@$(( $(date +%s) - 60 ))" "$tmp/claude-ctx-${sid}.json" 2>/dev/null \
+    || touch -t "$(date -v-60S +%Y%m%d%H%M.%S 2>/dev/null)" "$tmp/claude-ctx-${sid}.json" 2>/dev/null
+  run_status_helper "$home" "$tmp"
+  expect_exit 0
+  expect_out "Context: 10% | 5k/200k |"
+  expect_out "📍"
+
+t "no sessions directory at all does not crash the helper"
+  read -r home tmp <<< "$(mk_home)"
+  rm -rf "$home/.claude/sessions"
+  run_status_helper "$home" "$tmp"
+  expect_exit 0
+  expect_out "Context: "
