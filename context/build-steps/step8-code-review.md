@@ -1,5 +1,11 @@
 ### Step 8: Spawn Code Reviewer Agent
 
+Graph position: `make.review-gate` — `docs/workflow-graph-design.md` §9d, §4's
+own "what this replaces" table. A BLOCKING verdict routes to
+`make.review-fix-each` (loop, budget 3, escalates to human:
+`make.review-apply-fix → make.review-gate`); a clean verdict goes straight to
+`make.phase-gate`.
+
 > May be invoked speculatively on already-green batches (P1-2, read-only). If a
 > covered file changes afterward, this step re-runs on the final code.
 

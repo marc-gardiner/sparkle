@@ -1,5 +1,12 @@
 ### Step 7: Integration Verification (Tests + Build + Lint)
 
+Graph position: `make.integration-fix-each` (loop, budget 3, escalates to
+human) — `docs/workflow-graph-design.md` §9d. Bundles all three checks below
+into one loop (`make.integration-run → make.integration-gate → [on_fail]
+make.integration-fix → make.integration-run`) rather than three, mirroring how
+`prove.verify-gate` already bundles the same three checks at the outer lane —
+matches build ∥ lint actually running concurrently, not sequentially.
+
 After all batches complete, run FULL verification including tests, build, and linting. **All three must pass.**
 
 #### Step 7.1: Run Tests (affected in-loop, FULL suite at this phase boundary)

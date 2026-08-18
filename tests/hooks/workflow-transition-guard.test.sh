@@ -47,7 +47,7 @@ itineraries:
     status: active
     confirmed_by: marc
     confirmed_at: 2026-08-15T09:12:00Z
-    nodes: [shape.intake, shape.complexity-fork, shape.plan, shape.plan-gate, shape.creative-fork, make.phase-each, make.build, make.phase-gate, prove.verify-gate, prove.uat-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]
+    nodes: [shape.intake, shape.complexity-fork, shape.plan, shape.plan-gate, shape.creative-fork, make.phase-each, make.build, make.batch-each, make.batch-run, make.batch-gate, make.integration-fix-each, make.integration-run, make.integration-gate, make.review-gate, make.phase-gate, prove.verify-gate, prove.uat-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]
     budgets:
       make.phase-each: 2
 provenance:
@@ -88,8 +88,53 @@ EOF
     next: make.build
   - node: make.build
     entered: 2026-08-15T09:19:00Z
-    completed: 2026-08-15T09:20:00Z
+    completed: 2026-08-15T09:19:10Z
     input: {class: observed, result: green}
+    next: make.batch-each
+  - node: make.batch-each
+    entered: 2026-08-15T09:19:10Z
+    completed: 2026-08-15T09:19:20Z
+    input: {class: observed, result: continue}
+    next: make.batch-run
+  - node: make.batch-run
+    entered: 2026-08-15T09:19:20Z
+    completed: 2026-08-15T09:19:30Z
+    input: {class: observed, result: green}
+    next: make.batch-gate
+  - node: make.batch-gate
+    entered: 2026-08-15T09:19:30Z
+    completed: 2026-08-15T09:19:40Z
+    input: {class: observed, result: pass}
+    next: make.batch-each
+  - node: make.batch-each
+    entered: 2026-08-15T09:19:40Z
+    completed: 2026-08-15T09:19:50Z
+    input: {class: observed, result: batch_green}
+    next: make.integration-fix-each
+  - node: make.integration-fix-each
+    entered: 2026-08-15T09:19:50Z
+    completed: 2026-08-15T09:20:00Z
+    input: {class: observed, result: continue}
+    next: make.integration-run
+  - node: make.integration-run
+    entered: 2026-08-15T09:20:00Z
+    completed: 2026-08-15T09:20:10Z
+    input: {class: observed, result: clean}
+    next: make.integration-gate
+  - node: make.integration-gate
+    entered: 2026-08-15T09:20:10Z
+    completed: 2026-08-15T09:20:20Z
+    input: {class: observed, result: pass}
+    next: make.integration-fix-each
+  - node: make.integration-fix-each
+    entered: 2026-08-15T09:20:20Z
+    completed: 2026-08-15T09:20:30Z
+    input: {class: observed, result: integration_clean}
+    next: make.review-gate
+  - node: make.review-gate
+    entered: 2026-08-15T09:20:30Z
+    completed: 2026-08-15T09:20:40Z
+    input: {class: observed, result: pass}
     next: make.phase-gate
   - node: make.phase-gate
     entered: 2026-08-15T09:21:00Z
@@ -237,6 +282,17 @@ t "the refusal points at the command that would open a node, not just at the rul
 t "a graph-attributed dispatch with no node open is blocked"
   repo=$(mk_item feature/fix-auth closed)
   fire "$repo" '{"tool_name":"Task","tool_input":{"subagent_type":"sparkle:build-orchestrator-agent"}}'
+  expect_exit 2
+  expect_out "no workflow node is open"
+
+t "coverage grows on its own — a Stage-3 agent the graph now attributes is blocked too"
+  # hooks/workflow-transition-guard.sh's own header claims "there is no second
+  # list to maintain": any agent a make-lane node newly declares in `agent:`
+  # comes under the guard for free. build-batch-test-agent didn't carry that
+  # field before Stage 3 (docs/workflow-graph-design.md §9d) added it to
+  # make.batch-run.
+  repo=$(mk_item feature/fix-auth closed)
+  fire "$repo" '{"tool_name":"Task","tool_input":{"subagent_type":"sparkle:build-batch-test-agent"}}'
   expect_exit 2
   expect_out "no workflow node is open"
 

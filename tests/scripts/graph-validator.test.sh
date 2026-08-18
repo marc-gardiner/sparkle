@@ -159,6 +159,14 @@ t "G8: a loop body that does not close back to its head fails"
   expect_exit 1
   expect_out "must close"
 
+t "G8: the same failure on a Stage-3 make-lane loop, not just the shipped Stage-1 one"
+  # make.batch-each's back-edge is inferred the same structural way as
+  # make.phase-each's: make.batch-gate (bodylast) must next/on_fail the loop
+  # id. Dropping it from the body list breaks that inference here too.
+  run_gv "$(mutate 's/^    body: \[make.batch-run, make.batch-gate\]$/    body: [make.batch-run]/')"
+  expect_exit 1
+  expect_out "must close"
+
 # ---------------------------------------------------------------------------
 # G9/G10 — re-routing and recorded deciders
 # ---------------------------------------------------------------------------

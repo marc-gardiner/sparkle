@@ -191,7 +191,7 @@ repo default branch).
     │    └── Groups tests by file/component
     │    └── Creates focused batches for execution
     │
-    ├─── Step 6: Batched Test Execution (Parallel-capable)
+    ├─── Step 6: Batched Test Execution (Parallel-capable)  [make.batch-each ⟲, budget 5]
     │    │
     │    ├── Batch Test Agent [Batch 1: Component A] (escalates on hard failures)
     │    │   └── Runs affected tests + fixes in one warm context (P0-2)
@@ -200,12 +200,12 @@ repo default branch).
     │    └── Batch Test Agent [Batch N: Component N] (escalates on hard failures)
     │        └── Runs affected tests + fixes in one warm context
     │
-    ├─── Step 7: Integration Verification (Orchestrator)
+    ├─── Step 7: Integration Verification (Orchestrator)  [make.integration-fix-each ⟲, budget 3]
     │    └── Run FULL suite ONCE at the phase boundary (P0-1)
     │    └── Run BUILD ∥ LINT concurrently (independent — P1-2)
     │    └── May speculatively run review/docs on green batches (P1-2)
     │
-    ├─── Step 8: Code Reviewer Agent
+    ├─── Step 8: Code Reviewer Agent  [make.review-gate, on_fail → make.review-fix-each ⟲, budget 3]
     │    └── Reviews code quality, complexity, patterns
     │    └── Feedback → TDD Agent (fix) → Re-verify
     │
@@ -257,13 +257,23 @@ What you write, and when:
 1. **At phase start** — open `make.phase-each` (one entry per iteration, recording
    the input that decided another iteration), then open `make.build`. Check
    `--can-enter` before each; it fails closed, and a refusal is not advisory.
-2. **At phase end** — close `make.build` with `next: make.phase-gate`, and close
-   `make.phase-gate` with the human's verdict. Commit both with the phase at
-   Step 11.
-3. **Never in between.** Steps 0.5–11 all happen inside `make.build`; there is no
-   node granularity below it until Stage 3 of the graph design, and inventing a
-   per-step mirror is what this phase deleted. Hold per-step status in working
-   context.
+2. **Through Steps 6–8** — Stage 3 (`docs/workflow-graph-design.md` §9d) modelled
+   the fine-grained chain `make.build → make.batch-each ⟲ →
+   make.integration-fix-each ⟲ → make.review-gate [→ make.review-fix-each ⟲] →
+   make.phase-gate`. Open and close each node as you enter/exit it — one ledger
+   entry per node, same shape as the phase-level entries above (`input:` names
+   the deciding class, `next:` the edge taken). A loop node (`make.batch-each`,
+   `make.integration-fix-each`, `make.review-fix-each`) gets one entry per
+   iteration, exactly like `make.phase-each` already does — the loop closes when
+   `until` is satisfied and you record its own `next:` out. Do NOT invent a
+   finer mirror below these 11 nodes (e.g. per-Iron-Law-hypothesis entries) —
+   that granularity stays in the batch/TDD agents' own iteration logs
+   (`.sparkle/.test-logs/`), not the ledger.
+3. **At phase end** — close `make.phase-gate` with the human's verdict. Commit
+   the whole chain's entries with the phase at Step 11.
+4. **Never below node granularity.** Everything inside one node (the actual
+   test run, the actual diagnosis) stays in working context and the iteration
+   logs; the ledger records positions, not narration.
 
 **An entry with `entered` and no `completed` is the interruption.** That is the
 resumption signal, it costs nothing to maintain, and it is why there is no
@@ -334,6 +344,13 @@ Act on the **exit code** mechanically:
 Don't wait for the commit guard to discover lost work. **Immediately after each sub-agent returns**, before you proceed to the next step, confirm the files it reported writing are actually present in `<worktreePath>` (`git -C <worktreePath> status --porcelain` should show them, or `test -f` each). If any reported artifact is absent → run the **Recovery Ladder** now, before downstream steps build on a phantom. (This is the cheap, Rule-12 plumbing check at the seam; the commit guard remains the backstop.)
 
 ### Recovery Ladder (a sub-agent-reported artifact is missing from `<worktreePath>`)
+
+**Deliberately not a workflow-graph node** (Stage 3, `docs/workflow-graph-design.md`
+§9d). It fires from any of the fine-grained `make` nodes above and each firing
+must resume the *specific* node that lost its artifact — the graph's provenance
+model is a flat sequence of entered nodes, not a call stack, so it has no
+"return to caller" edge to express that. This stays prose-governed; log every
+firing to the task file's `## Guard & Recovery Log` as today.
 
 Climb only as far as needed; each rung is more expensive than the last:
 
