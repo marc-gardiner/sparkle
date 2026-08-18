@@ -198,6 +198,61 @@ them.
   exists.
 - All four filled (or absent) → GREEN.
 
+### C13: Context weight
+
+**Why this check exists, explicitly:** doctor occupies the name the context-engineering
+article Phase 11 cites (`docs/performance-optimization-2.0.md`) uses for exactly this
+purpose — rightsizing what loads into context — and every other check here is git/config
+health, not context sizing. This is the deliberate fix for that collision, not a
+coincidence: the check below is real, not a placeholder that leaves the name ambiguous.
+
+- **CLAUDE.md weight.** Use Glob for the project's root `CLAUDE.md`. Absent → ℹ INFO skip
+  (`no CLAUDE.md — run /sparkle:init`). Present: count lines (`wc -l`). CLAUDE.md loads on
+  every turn of every session regardless of whether Sparkle is in use that session
+  (the same cost Phase 11 cut `templates/CLAUDE-template.md` from 631 to 93 lines to
+  address) — a project copy that has grown back past the shipped template's ~93-line
+  target is the same drift recurring locally.
+  - `> 280` lines (3× the shipped template) → YELLOW, fix: `CLAUDE.md is <N> lines
+    (shipped template target: ~93) — move project detail into .sparkle/standards.md or
+    .sparkle/architecture.md and keep CLAUDE.md to codebase-specific gotchas a competent
+    reader would not already infer`.
+  - `<= 280` lines → GREEN.
+- **Ambient memory-file weight.** `product.md`, `standards.md`, `architecture.md`,
+  `technology.md` are read as ambient context by agents on every command that touches them
+  (C12's framing). Unlike CLAUDE.md these are expected to grow with a real project, so
+  there is no universal "too big" line — report exposure, don't gate on it:
+  ```bash
+  wc -c .sparkle/product.md .sparkle/standards.md .sparkle/architecture.md .sparkle/technology.md 2>/dev/null
+  ```
+  Any file `> 20000` bytes (the size Phase 11's own audit used as its "worth auditing"
+  cutoff for Sparkle's own context files) → ℹ INFO, `<file> is <N> KB — no fix implied;
+  worth a conditional-loading pass if commands that don't need all of it still read it
+  whole`. Never YELLOW/RED — size alone isn't a defect in a file meant to hold real
+  content, only a fact worth surfacing (Lens 1, `docs/guiding-principles.md`).
+- No CLAUDE.md drift and no file over the byte cutoff → GREEN.
+
+### C14: Glossary staleness
+
+Applies only when `.sparkle/c4/c4-glossary.md` exists on the metadata branch
+(`git show <metadata_branch>:.sparkle/c4/c4-glossary.md` succeeds) → else ℹ
+INFO skip (`no glossary yet — run /sparkle:c4`). A missing glossary is
+correctly silent everywhere it's consulted (ROADMAP.md Phase 16 item 4); this
+check is the one place a glossary that **exists but no longer reflects the
+source** stops being silent too.
+
+- Read the recorded hash: `**Terms input hash**:` field from the glossary
+  (Grep).
+- Recompute the current hash the identical way the aggregator wrote it —
+  same script, not a re-derivation, so the two can never independently drift:
+  ```bash
+  bash ${CLAUDE_PLUGIN_ROOT}/scripts/glossary-hash.sh .
+  ```
+  (run from the project root, same as every other doctor check)
+- Recorded hash ≠ recomputed hash → YELLOW, fix: `c4-glossary.md is stale —
+  code/component docs changed since the last glossary refresh. Run
+  /sparkle:c4 --refresh-from glossary.`
+- Hashes match → GREEN.
+
 ---
 
 ## Output Format
@@ -217,8 +272,10 @@ SPARKLE DOCTOR
   C10 dedicated-lane integrity ....... ℹ INFO  (not in dedicated-lane mode)
   C11 sync automation present ........ ℹ INFO  (not in dedicated-lane mode)
   C12 memory still templated ......... ℹ INFO  product.md 54 unfilled (Personas, User Flows, Integration Points)
+  C13 context weight ................. GREEN
+  C14 glossary staleness ............. ℹ INFO  (no glossary yet — run /sparkle:c4)
 
-DOCTOR: 3 green, 2 yellow, 1 red
+DOCTOR: 5 green, 2 yellow, 1 red
 ```
 
 Every YELLOW/RED line carries its one-line fix. End with the summary line `DOCTOR: <N> green, <M> yellow, <K> red`. When C8 finds drift, list each affected file under it with its classification (COLLISION/VARIANT/MISPLACED/MISSING).

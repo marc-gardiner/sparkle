@@ -162,13 +162,19 @@ Verify `.sparkle/c4/c4-entities.md` exists on disk before proceeding.
 
 #### Step 5b.7: Glossary Aggregation
 
+Pre-dispatch:
+
+Compute the current input hash deterministically — the orchestrator runs
+`bash ${CLAUDE_PLUGIN_ROOT}/scripts/glossary-hash.sh <worktree-path>` itself
+(the aggregator has no Bash tool and never computes this value). This is the
+one canonical hash definition — `/sparkle:doctor`'s C14 staleness check runs
+the identical script, so the two can never independently drift.
+
 Skip if:
 - `--no-glossary` is set, OR
-- No code-level Terms-section changes AND no component-level Glossary-section changes (compare `terms_input_hash` to manifest's prior hash) AND `--refresh-from` is not `code | component | glossary`.
+- The freshly-computed hash equals the manifest's prior `terms_input_hash` AND `--refresh-from` is not `code | component | glossary`.
 
 `--refresh-from glossary` forces dispatch even when the input hash is unchanged (useful after the user fills in ambiguity decisions).
-
-Pre-dispatch:
 
 The orchestrator reads `.sparkle/product.md § Key Personas` (if the file exists) and extracts the slug/identifier of each persona. The orchestrator does this read so the dispatched agent stays locality-bound to `.sparkle/c4/`. Pass `[]` if product.md is missing or has no Key Personas section.
 
@@ -187,6 +193,7 @@ Dispatch ONE c4-glossary-aggregator agent via Task tool:
   7. Template path: `${CLAUDE_PLUGIN_ROOT}/templates/c4-glossary-template.md`
   8. Manifest path: `.sparkle/c4/c4-manifest.md`
   9. Approval flags: `accept_all = <bool>`, `reject_all = <bool>` (from `--accept-all` / `--reject-all` / default-interactive)
+  10. Terms input hash: the value computed pre-dispatch, above
 
 The dispatch returns synchronously — parse the `C4-GLOSSARY-AGGREGATOR STATUS` line for:
 - Status: `COMPLETE | PENDING_AMBIGUITY_REVIEW | COMPLETE_WITH_OVERRIDES | ABORTED`
