@@ -236,14 +236,19 @@ nodes:
     next: make.batch-each
 
   # make.batch-each: Step 6, one TDD Agent RED->GREEN pass per phase, then a
-  # per-batch run/investigate/fix loop. Budget 5 matches
-  # build-batch-test-agent.md's MAX_ITERATIONS.
+  # per-batch run/investigate/fix loop. Budget 3 matches
+  # build-batch-test-agent.md's MAX_ITERATIONS — lowered from 5 (2026-08-18):
+  # a wide budget is exactly how repeated guessing gets mistaken for progress.
+  # scripts/investigation-guard.sh's I8 check is the real backstop against
+  # that (escalate the moment the identical failure repeats, regardless of
+  # budget remaining); the lower ceiling bounds the cost of everything I8
+  # doesn't catch, not a replacement for it.
   - id: make.batch-each
     kind: loop
     does: Run and fix one test batch until it passes.
     body: [make.batch-run, make.batch-gate]
     until: batch_green
-    budget: 5
+    budget: 3
     escalate: human
     decided_by: observed
     next: make.integration-fix-each
@@ -270,14 +275,15 @@ nodes:
   # boundary, plus build and lint. Bundled into one loop rather than three —
   # prove.verify-gate already bundles the same three checks at the outer
   # lane, and build/lint run concurrently, so three sequential loop nodes
-  # would misrepresent them as ordered. Budget 3 matches each of Step 7's
-  # three independent "Maximum 3 ... fix iterations" lines.
+  # would misrepresent them as ordered. Budget 2 matches Step 7's three
+  # independent "Maximum 2 ... fix iterations" lines — lowered from 3
+  # (2026-08-18), same reasoning as make.batch-each above.
   - id: make.integration-fix-each
     kind: loop
     does: Run the full suite, build, and lint at the phase boundary; fix and re-check until clean.
     body: [make.integration-run, make.integration-gate]
     until: integration_clean
-    budget: 3
+    budget: 2
     escalate: human
     decided_by: observed
     next: make.review-gate
@@ -316,12 +322,14 @@ nodes:
     next: make.phase-gate
     on_fail: make.review-fix-each
 
+  # Budget 2, lowered from 3 (2026-08-18) — same reasoning as
+  # make.batch-each above.
   - id: make.review-fix-each
     kind: loop
     does: Fix the reviewer's blocking findings and re-review, until clean or the budget runs out.
     body: [make.review-apply-fix, make.review-gate]
     until: no_blocking_findings
-    budget: 3
+    budget: 2
     escalate: human
     decided_by: observed
     next: make.phase-gate

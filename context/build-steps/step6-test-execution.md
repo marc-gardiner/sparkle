@@ -1,6 +1,6 @@
 ### Step 6: Execute Test Batches (With Parallelization Logic)
 
-Graph position: `make.batch-each` (loop, budget 5, escalates to human) —
+Graph position: `make.batch-each` (loop, budget 3, escalates to human) —
 `docs/workflow-graph-design.md` §9d. Each batch's run/investigate/fix cycle is
 `make.batch-run → make.batch-gate → [on_fail] make.batch-fix → make.batch-run`.
 
@@ -104,10 +104,21 @@ For EACH parallel group (sequentially), spawn Batch Test Agents IN PARALLEL with
    Exit 0 proceeds; exit 1 fails the group. **You run this, not the batch agent** — a
    gate the checked party runs on itself is not a gate, the same reason
    `scripts/commit-guard.sh` sits with you and not with the agent it checks. It is
-   Tier 2: the agent generates the root cause, the script verifies one exists. On
-   exit 1 the batch fixed something it never diagnosed — re-dispatch that batch with
-   the guard's output in the prompt, once, then escalate. Do not accept the result
-   and do not delete the logs.
+   Tier 2: the agent generates the root cause, the script verifies one exists.
+
+   **Read which check failed before deciding what to do — the two failure shapes get
+   different responses:**
+   - **I1–I7 (a missing or evasive field)** — the batch fixed something it never
+     diagnosed. Re-dispatch that batch with the guard's output in the prompt, once,
+     then escalate.
+   - **I8 (same-failure)** — the batch already produced a complete-looking
+     investigation on a prior iteration and the identical failure came back anyway.
+     **Escalate immediately. Do not re-dispatch first.** A second dispatch under the
+     same instructions is exactly the "throw more tokens at it" response
+     `context/iron-law.md`'s I8 signal exists to stop — the one retry-then-escalate
+     grace given to I1–I7 does not apply here.
+
+   Do not accept the result and do not delete the logs, whichever check failed.
 
 **IMPORTANT - One Batch Agent per batch (flattened, P0-2):**
 
@@ -123,7 +134,9 @@ Batch Test Agent (self-escalates on hard failures)
     ├── Fixes failures in its own context (it already holds the batch's files)
     ├── Masks raw output between iterations (P1-4); keeps reasoning + fix summaries
     ├── Pre-generation model routing on observable difficulty (P2-1)
-    └── Repeats until success or max iterations (5), then escalates to human
+    └── Repeats until success or max iterations (3), then escalates to human
+    └── Escalates immediately on a same-failure recurrence, regardless of budget
+        (context/iron-law.md; scripts/investigation-guard.sh's I8 backstop)
 ```
 
 **Model Selection:**

@@ -2,7 +2,7 @@
 
 Graph position: `make.review-gate` — `docs/workflow-graph-design.md` §9d, §4's
 own "what this replaces" table. A BLOCKING verdict routes to
-`make.review-fix-each` (loop, budget 3, escalates to human:
+`make.review-fix-each` (loop, budget 2, escalates to human:
 `make.review-apply-fix → make.review-gate`); a clean verdict goes straight to
 `make.phase-gate`.
 
@@ -55,7 +55,7 @@ Your output MUST include:
 **LOOP LOGIC:**
 - If BLOCKING issues → Spawn TDD Agent with fixes → Re-run affected test batch → Integration verify
 - If no BLOCKING issues → Proceed to handle security recommendations, then Documentation Agent
-- Maximum 3 review iterations
+- Maximum 2 review iterations, then escalate — or immediately on a same-failure recurrence (context/iron-law.md), regardless of iterations remaining
 
 **A blocking finding that describes a defect is debugging** — the TDD Agent's
 re-dispatch runs under `${CLAUDE_PLUGIN_ROOT}/context/iron-law.md` and its records are
