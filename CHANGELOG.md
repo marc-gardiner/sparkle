@@ -7,6 +7,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.25.0] - 2026-08-18
+
+ROADMAP.md Phase 20 — `make.build` was one opaque `work` node covering all of
+`/sparkle:build`'s Steps 0.5–11; the batch-test loop's 5-iteration budget, Step
+7's three independent "max 3" fix budgets, and Step 8's 3-iteration review
+budget all lived as scattered prose. This stage gives `make` node granularity
+below the phase level, and proves loops-as-declarations against the hardest
+real case in the design.
+
+### Added
+
+- **11 new `make`-lane nodes** in `graph/workflow-graph.yaml`:
+  `make.batch-each` (Step 6's per-batch loop, budget 5, matching
+  `build-batch-test-agent.md`'s `MAX_ITERATIONS`), `make.integration-fix-each`
+  (Step 7's tests+build+lint, bundled into one loop rather than three —
+  mirroring how `prove.verify-gate` already bundles the same three checks at
+  the outer lane — budget 3), and `make.review-gate`/`make.review-fix-each`
+  (Step 8's review and its fix loop, budget 3, named per the design doc's own
+  §4 table). `make.build`'s `next` now leads into this chain instead of
+  straight to `make.phase-gate`. `agents/build-orchestrator-agent.md`'s State
+  Tracking Requirements and Recovery Ladder sections, and
+  `context/build-steps/step6/7/8-*.md`, cross-reference the new node ids.
+- **`docs/workflow-graph-design.md` §9d** — the as-built record: the
+  structural (not declared) loop back-edge inference the validator actually
+  uses, the Step-7 bundling decision, the deliberate `next`/`on_fail`
+  asymmetry between `make.review-gate` and the other two gates, and why the
+  Recovery Ladder stays prose rather than becoming a node (it needs a
+  "return to caller" edge no static graph has, since it can fire from any of
+  the new dispatch points and must resume the specific one that lost its
+  artifact — a genuine, evidence-backed result from stress-testing the schema,
+  not a shortfall).
+
+### Changed
+
+- `tests/scripts/provenance-validator.test.sh`,
+  `tests/scripts/workflow-position.test.sh`, and
+  `tests/hooks/workflow-transition-guard.test.sh` — their fixture itineraries
+  and ledger walks now route through the new chain; new coverage confirms
+  `hooks/workflow-transition-guard.sh` picks up a newly graph-attributed agent
+  (`build-batch-test-agent`) automatically, with no second list to update.
+
 ## [4.24.0] - 2026-08-18
 
 ROADMAP.md Phase 16 — the C4 Ubiquitous Language glossary existed and was

@@ -30,7 +30,7 @@ itineraries:
     status: active
     confirmed_by: marc
     confirmed_at: 2026-08-15T09:12:00Z
-    nodes: [shape.intake, shape.complexity-fork, shape.plan, shape.plan-gate, shape.creative-fork, make.phase-each, make.build, make.phase-gate, prove.verify-gate, prove.uat-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]
+    nodes: [shape.intake, shape.complexity-fork, shape.plan, shape.plan-gate, shape.creative-fork, make.phase-each, make.build, make.batch-each, make.batch-run, make.batch-gate, make.integration-fix-each, make.integration-run, make.integration-gate, make.review-gate, make.phase-gate, prove.verify-gate, prove.uat-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]
     budgets:
       make.phase-each: 2
 provenance:
@@ -47,6 +47,23 @@ entry() {
   return 0
 }
 
+# make_chain — one clean pass through Stage 3's fine-grained make lane: the
+# batch loop succeeds first try, the bundled integration/build/lint loop
+# succeeds first try, and the review gate passes with no findings. Used twice
+# in full_run (once per phase) — see docs/workflow-graph-design.md §9d.
+make_chain() {
+  entry make.build                observed green              make.batch-each
+  entry make.batch-each           observed continue           make.batch-run
+  entry make.batch-run            observed green              make.batch-gate
+  entry make.batch-gate           observed pass                make.batch-each
+  entry make.batch-each           observed batch_green        make.integration-fix-each
+  entry make.integration-fix-each observed continue           make.integration-run
+  entry make.integration-run      observed clean               make.integration-gate
+  entry make.integration-gate     observed pass                make.integration-fix-each
+  entry make.integration-fix-each observed integration_clean  make.review-gate
+  entry make.review-gate          observed pass                make.phase-gate
+}
+
 # The canonical legal run, in full. Every fixture below is a prefix of this or
 # a copy of it with one edit.
 full_run() {
@@ -57,10 +74,10 @@ full_run() {
   entry shape.plan-gate       human    pass                   shape.creative-fork
   entry shape.creative-fork   state    creative_not_required  make.phase-each
   entry make.phase-each       observed continue               make.build
-  entry make.build            observed green                  make.phase-gate
+  make_chain
   entry make.phase-gate       human    pass                   make.phase-each
   entry make.phase-each       observed continue               make.build
-  entry make.build            observed green                  make.phase-gate
+  make_chain
   entry make.phase-gate       human    pass                   make.phase-each
   entry make.phase-each       observed all_phases_complete    prove.verify-gate
   entry prove.verify-gate     observed pass                   prove.uat-fork
@@ -109,17 +126,17 @@ t "a legal, complete run passes --require-complete"
   expect_exit 0
 
 t "a partial run passes on its own, because being in flight is not a violation"
-  run_pv "$(ledger 8)"
+  run_pv "$(ledger 17)"
   expect_exit 0
   expect_out "PASS"
 
 t "a partial run FAILS --require-complete"
-  run_pv "$(ledger 8)" --require-complete
+  run_pv "$(ledger 17)" --require-complete
   expect_exit 1
   expect_out "has not reached an end node"
 
 t "--require-complete names an itinerary node that was never entered"
-  run_pv "$(ledger 8)" --require-complete
+  run_pv "$(ledger 17)" --require-complete
   expect_out "which was never entered"
 
 # ---------------------------------------------------------------------------
@@ -218,7 +235,7 @@ replan_run() {
   local out; out=$(mktemp "$TEST_TMP/ledger.XXXXXX")
   {
     full_run \
-      | awk -v n=8 '/^  - node: /{c++; if (c > n) exit} {print}' \
+      | awk -v n=17 '/^  - node: /{c++; if (c > n) exit} {print}' \
       | sed -e 's/^    status: active$/    status: superseded/' \
             -e 's/^      make.phase-each: 2$/      make.phase-each: 1/' \
       | awk '/^provenance:/{
@@ -226,7 +243,7 @@ replan_run() {
                print "    status: active"
                print "    confirmed_by: marc"
                print "    confirmed_at: 2026-08-15T10:36:00Z"
-               print "    nodes: [shape.intake, shape.complexity-fork, shape.plan, shape.plan-gate, shape.creative-fork, make.phase-each, make.build, make.phase-gate, prove.verify-gate, prove.uat-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]"
+               print "    nodes: [shape.intake, shape.complexity-fork, shape.plan, shape.plan-gate, shape.creative-fork, make.phase-each, make.build, make.batch-each, make.batch-run, make.batch-gate, make.integration-fix-each, make.integration-run, make.integration-gate, make.review-gate, make.phase-gate, prove.verify-gate, prove.uat-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]"
                print "    budgets:"
                print "      make.phase-each: 3"
              } {print}'
@@ -320,17 +337,17 @@ t "P10: an entry with no completed that is NOT last is a hole in the ledger"
 # ---------------------------------------------------------------------------
 
 t "--can-enter permits a legal next node"
-  run_pv "$(ledger 8)" --can-enter make.phase-each
+  run_pv "$(ledger 17)" --can-enter make.phase-each
   expect_exit 0
   expect_out "PERMIT"
 
 t "--can-enter REFUSES a node that is not a legal edge from here"
-  run_pv "$(ledger 8)" --can-enter prove.verify-gate
+  run_pv "$(ledger 17)" --can-enter prove.verify-gate
   expect_exit 1
   expect_out "REFUSE"
 
 t "--can-enter REFUSES a node that is not in the graph at all"
-  run_pv "$(ledger 8)" --can-enter make.nonsense
+  run_pv "$(ledger 17)" --can-enter make.nonsense
   expect_exit 1
   expect_out "is not a node in the graph"
 
@@ -348,7 +365,7 @@ t "--can-enter REFUSES another iteration once the loop budget is used up"
   # One iteration done, ceiling of one. The ledger so far is legal — the point
   # is that the NEXT step is refused, not that the past was illegal.
   tight="$TEST_TMP/tight.yaml"
-  sed 's/^      make.phase-each: 2$/      make.phase-each: 1/' "$(ledger 8)" > "$tight"
+  sed 's/^      make.phase-each: 2$/      make.phase-each: 1/' "$(ledger 17)" > "$tight"
   run_pv "$tight"
   expect_exit 0
   run_pv "$tight" --can-enter make.build
@@ -508,7 +525,7 @@ t "--require-complete is not satisfied by halting in the prologue"
   expect_out "has not reached an end node"
 
 t "--can-enter permits re-entering the prologue after a completed lifecycle node"
-  run_pv "$(ledger 8)" --can-enter entry.context-check
+  run_pv "$(ledger 17)" --can-enter entry.context-check
   expect_exit 0
   expect_out "PERMIT"
 

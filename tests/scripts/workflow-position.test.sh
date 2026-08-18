@@ -25,7 +25,7 @@ itineraries:
     status: active
     confirmed_by: marc
     confirmed_at: 2026-08-15T09:12:00Z
-    nodes: [shape.intake, shape.complexity-fork, shape.plan, shape.plan-gate, shape.creative-fork, make.phase-each, make.build, make.phase-gate, prove.verify-gate, prove.uat-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]
+    nodes: [shape.intake, shape.complexity-fork, shape.plan, shape.plan-gate, shape.creative-fork, make.phase-each, make.build, make.batch-each, make.batch-run, make.batch-gate, make.integration-fix-each, make.integration-run, make.integration-gate, make.review-gate, make.phase-gate, prove.verify-gate, prove.uat-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]
     budgets:
       make.phase-each: 2
 provenance:
@@ -41,6 +41,22 @@ entry() {
   return 0
 }
 
+# make_chain — one clean pass through Stage 3's fine-grained make lane. See
+# tests/scripts/provenance-validator.test.sh for the same helper; kept
+# duplicated rather than shared since these test files don't share fixtures.
+make_chain() {
+  entry make.build                observed green              make.batch-each
+  entry make.batch-each           observed continue           make.batch-run
+  entry make.batch-run            observed green              make.batch-gate
+  entry make.batch-gate           observed pass                make.batch-each
+  entry make.batch-each           observed batch_green        make.integration-fix-each
+  entry make.integration-fix-each observed continue           make.integration-run
+  entry make.integration-run      observed clean               make.integration-gate
+  entry make.integration-gate     observed pass                make.integration-fix-each
+  entry make.integration-fix-each observed integration_clean  make.review-gate
+  entry make.review-gate          observed pass                make.phase-gate
+}
+
 full_run() {
   itinerary
   entry shape.intake          state    created                shape.complexity-fork
@@ -49,10 +65,10 @@ full_run() {
   entry shape.plan-gate       human    pass                   shape.creative-fork
   entry shape.creative-fork   state    creative_not_required  make.phase-each
   entry make.phase-each       observed continue               make.build
-  entry make.build            observed green                  make.phase-gate
+  make_chain
   entry make.phase-gate       human    pass                   make.phase-each
   entry make.phase-each       observed continue               make.build
-  entry make.build            observed green                  make.phase-gate
+  make_chain
   entry make.phase-gate       human    pass                   make.phase-each
   entry make.phase-each       observed all_phases_complete    prove.verify-gate
   entry prove.verify-gate     observed pass                   prove.uat-fork
@@ -80,13 +96,13 @@ ledger() {
 # ---------------------------------------------------------------------------
 
 t "where am I: names the node the item is at"
-  run_wp "$(ledger 8)"
+  run_wp "$(ledger 17)"
   expect_exit 0
   expect_out "make.phase-each"
 
 t "where am I: gives a position within the committed itinerary"
-  run_wp "$(ledger 8)"
-  expect_out "(6 of 16)"
+  run_wp "$(ledger 17)"
+  expect_out "(6 of 23)"
 
 t "where am I: an unstarted item says so instead of guessing"
   none="$TEST_TMP/none.yaml"; printf 'provenance:\n' > "$none"
@@ -105,11 +121,11 @@ t "where am I: a finished item reads as done, not as a blank position"
 # ---------------------------------------------------------------------------
 
 t "what's next: prints the node's does line, which is the instruction"
-  run_wp "$(ledger 8)"
+  run_wp "$(ledger 17)"
   expect_out "Build the next phase"
 
 t "what's next: --mode next is the bare node id, for scripting"
-  run_wp "$(ledger 8)" --mode next
+  run_wp "$(ledger 17)" --mode next
   expect_exit 0
   expect_out "make.phase-each"
 
@@ -120,7 +136,7 @@ t "what's next: names the slash command to run"
 t "what's next: at a LOOP, offers the body and the exit rather than only the exit"
   # The loop's `next` is its EXIT. Reporting that while phases remain sent the
   # user to /sparkle:verify in the middle of a build.
-  run_wp "$(ledger 8)"
+  run_wp "$(ledger 17)"
   expect_out "another iteration → make.build"
   expect_out "all_phases_complete → prove.verify-gate"
 
@@ -146,17 +162,17 @@ t "an interrupted node is reported as the place to resume"
 # ---------------------------------------------------------------------------
 
 t "what's left: a count of nodes to the end"
-  run_wp "$(ledger 8)"
-  expect_out "left: 10 node(s) to land.done-end"
+  run_wp "$(ledger 17)"
+  expect_out "left: 17 node(s) to land.done-end"
 
 t "what's left: --mode remaining is the full route, on request"
-  run_wp "$(ledger 8)" --mode remaining
+  run_wp "$(ledger 17)" --mode remaining
   expect_exit 0
   expect_out "prove.verify-gate"
   expect_out "land.done-end"
 
 t "what's left: the full route starts at where you are, not at the beginning"
-  run_wp "$(ledger 8)" --mode remaining
+  run_wp "$(ledger 17)" --mode remaining
   expect_no_out "shape.intake"
 
 # ---------------------------------------------------------------------------
@@ -164,7 +180,7 @@ t "what's left: the full route starts at where you are, not at the beginning"
 # ---------------------------------------------------------------------------
 
 t "off course: a gate reports where a failure routes back to"
-  run_wp "$(ledger 7)"
+  run_wp "$(ledger 16)"
   expect_out "if it fails: back to make.build"
 
 t "off course: --mode on-fail is the bare failure edge"
@@ -181,7 +197,7 @@ t "off course: --mode on-fail answers for a node that is a gate"
 # ---------------------------------------------------------------------------
 
 t "reports how much of a loop's budget is used"
-  run_wp "$(ledger 8)"
+  run_wp "$(ledger 17)"
   expect_out "budget: 1 of 2 used in make.phase-each"
 
 # ---------------------------------------------------------------------------
@@ -193,13 +209,13 @@ t "a missing task file is an error"
   expect_exit 2
 
 t "an unknown mode is an error, not a silent default"
-  run_wp "$(ledger 8)" --mode sideways
+  run_wp "$(ledger 17)" --mode sideways
   expect_exit 2
 
 t "reads the ledger from a task file's Workflow Provenance section"
   taskfile="$TEST_TMP/fix-auth.md"
   { printf '# fix-auth\n\n## Workflow Provenance\n\n```yaml\n'
-    cat "$(ledger 8)"
+    cat "$(ledger 17)"
     printf '```\n'; } > "$taskfile"
   run_wp "$taskfile"
   expect_exit 0

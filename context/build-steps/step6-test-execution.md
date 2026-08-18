@@ -1,5 +1,9 @@
 ### Step 6: Execute Test Batches (With Parallelization Logic)
 
+Graph position: `make.batch-each` (loop, budget 5, escalates to human) —
+`docs/workflow-graph-design.md` §9d. Each batch's run/investigate/fix cycle is
+`make.batch-run → make.batch-gate → [on_fail] make.batch-fix → make.batch-run`.
+
 **IMPORTANT**: Before spawning agents, analyze batches to detect which can run in parallel.
 
 #### Step 6.1: Analyze Batch Overlap
