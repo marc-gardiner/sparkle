@@ -1,8 +1,8 @@
 # Sparkle Workflow Graph — Design
 
-**Status**: Stages 1 and 2 shipped 2026-08-15 — see §9b and §9c for where the build departed from this document. Stages 3-4 remain design.
-**Date**: 2026-08-06, amended 2026-08-15
-**Roadmap**: `ROADMAP.md` Phases 6, 7, 18, 23 (workflow graph I-IV)
+**Status**: Stages 1 and 2 shipped 2026-08-15, Stage 3 shipped 2026-08-18 — see §9b, §9c, §9d. Stage 4 shipped 2026-08-18 for `map`/`ops` lanes and dispatch; the `/sparkle:archive` → `/sparkle:ship` rename and step-number retirement are the other half — see §9e.
+**Date**: 2026-08-06, amended 2026-08-18
+**Roadmap**: `ROADMAP.md` Phases 6, 7, 20, 24 (workflow graph I-IV)
 **Decision driver**: Sparkle is not yet adopted. **Simplification is the goal, not capability.** Every choice below is resolved toward less surface area, and any new construct must earn its complexity cost explicitly.
 
 **What the graph is for**: it is a **GPS for a work item** — it tells a developer where this piece of work is and what happens next. Nobody is expected to hold the graph in their head; that expectation is the problem being solved, not the goal. The design target is therefore **navigability, not smallness**: at any position, the answer to *"what now?"* must be one line, and the whole map should never need to be read.
@@ -321,6 +321,16 @@ map     c4 · ux-ingest · glossary
 ops     init · doctor · rules-index
 ```
 
+> **As built, this sketch is superseded — see §9b (`shape`/`make`/`prove`/`learn`/`land`)
+> and §9e (`map`/`ops`).** Two placements changed on contact: `roadmap` and `spike` were
+> sketched under `shape` here but shipped under `ops`/`map` respectively — both are
+> task-independent (no work-item lifecycle to advance), which only became the deciding
+> test once Stage 4 had to draw the `map`/`ops` boundary for real. `rules-index` moved
+> from `ops` (here) to `map` (as built) — indexing agent-rules is knowledge generation
+> about the repo's own rule set, the same shape as `c4`/`ux-ingest`, not repo
+> configuration. Kept here rather than edited in place: it is the record of the
+> question this design started with, and the divergence is itself informative.
+
 **What this replaces**
 
 | Today | Becomes |
@@ -330,7 +340,7 @@ ops     init · doctor · rules-index
 | `Step 4B: Consolidate Learned Rules` | `learn.rules-extract` |
 | `Step 8: Code Review` | `make.review-gate` |
 
-Note that `learn` and `land` separate cleanly — which independently answers the open question carried into Phase 23. `/sparkle:archive` is doing `learn` work and `land` work under a single name taken from neither.
+Note that `learn` and `land` separate cleanly — which independently answers the open question carried into Phase 23. `/sparkle:ship` is doing `learn` work and `land` work under a single name taken from neither.
 
 ---
 
@@ -440,6 +450,11 @@ Deliberately incremental. A big-bang rename across 19 commands before the conven
 their run/gate/fix bodies), proving loops-as-declarations against real
 budgets pulled from `agents/build-batch-test-agent.md` and the Step 7/8 prose,
 and finding the recovery ladder does not fit the schema. See §9d.
+
+**Stage 4 shipped 2026-08-18** — 10 new `map`/`ops` nodes for the 8
+previously node-less commands, `entry.dispatch-fork` routed to all of them,
+and `/sparkle:archive` renamed to `/sparkle:ship` with its Mode B restructured
+around the graph nodes it already walks. See §9e.
 
 **Stage 1 is worth doing alone and is cheap to abandon.** If the schema cannot express the lifecycle spine without growing, or if the four GPS questions cannot be answered from it, the design is wrong and should be revised before it spreads. Note that Stage 1 deliberately models the spine *coarsely* — command-granularity nodes — so that the navigation claim is tested before the expensive decomposition work begins.
 
@@ -658,6 +673,76 @@ about the schema failing to express the *spine*; here the schema correctly
 tells us one specific loop shape (dynamic, caller-relative resumption) is
 outside what a static node graph can express, and that finding is worth having
 before Stage 4 tries to model anything shaped like it.
+
+---
+
+## 9e. Stage 4 as built — where the implementation departed from this document
+
+Stage 4 shipped 2026-08-18, and turned out narrower than §9's own summary
+("remaining lanes... retire step numbers... one vocabulary across the whole
+workflow") suggested. Two findings, both discovered by checking the claim
+against the actual command surface rather than assuming it:
+
+**`shape`, `prove`, `learn`, and `land` were already modelled — Stage 1 did
+that.** Only `map` and `ops` were genuinely empty. Rereading Phase 24's own
+bullet ("Model `shape`, `prove`, `learn`, `land`, `map`, `ops`") against
+`graph/workflow-graph.yaml` shows four of those six lanes already carrying
+nodes since 2026-08-15; the bullet was written before Stage 1 shipped and
+never updated. Stage 4's real scope was the two empty lanes.
+
+**`map`/`ops` nodes are declared but carry no provenance, and that split needed
+a decision this document didn't make.** The 8 commands routed here
+(`map.c4`, `map.spike`, `map.rules-index`, `map.ux-ingest`, `ops.init`,
+`ops.doctor`, `ops.roadmap`, `ops.uat-init`) are all task-independent — no
+slug, no `.sparkle/tasks/<slug>.md` — so there is no ledger to append an entry
+to, regardless of whether they get a graph node. The decision: model them
+anyway, for GPS/vocabulary completeness (the graph is now the one canonical
+map of the *whole* command surface, not only the work-item lifecycle subset),
+but generalize the existing "a read-only invocation records nothing... a query
+authorises nothing" carve-out (`context/workflow-graph.md`) from *read-only*
+to *no work item exists* — several of these commands write real files
+(`map.c4` writes architecture docs, `ops.init` writes the memory bank), so
+"read-only" was never the actual reason they were provenance-exempt.
+`/sparkle:brainstorm` — the ninth previously-node-less command — got no
+`map`/`ops` node: it already writes a task file and closes `shape.*` nodes
+itself (see `shape.intake`), so a `map`/`ops` branch for it would compete with
+a real entry point rather than fill a gap.
+
+**Each `map`/`ops` work node needed a `next`, and the fix was one shared `-end`
+per lane, not a call-stack.** `scripts/lib/graph-validate.awk`'s G2 check
+requires every non-fork, non-`end` node to declare `next` — there is no
+"terminal work node" shape in the schema. Rather than invent one, `map.done-end`
+and `ops.done-end` were added as ordinary end nodes, mirroring `land.done-end`:
+every `map`/`ops` command's single node points at its lane's shared end. This
+is also what surfaced a genuine, pre-existing validator gap: G13's command-name
+regex (`^sparkle:[a-z][a-z-]*$`) rejected `sparkle:c4` outright — no lane
+before this one had a `command:` field containing a digit. Fixed to
+`^sparkle:[a-z][a-z0-9-]*$`.
+
+**"Retire step numbers from the command surface" only had real
+graph-correspondence work in one place: `commands/ship.md`, renamed to
+`commands/ship.md`** (resolving 17f — see ROADMAP.md Phase 24). Its Mode B
+already conceptually spanned four graph nodes
+(`learn.rules-extract` / `land.archive` / `land.pr` / `land.worktree-clean`)
+under insertion-order step labels (`Step A`, `0`, `4B`, `4C.5`, `4D`, `4E`...)
+— exactly the defect Phase 6 exists to delete, and the one lifecycle command
+that never got `build.md`'s Stage-3 treatment (Steps 0.5–11 collapsing to node
+references once `make.*` absorbed the detail). The other six lifecycle
+commands (`task`, `plan`, `creative`, `verify`, `reflect`, `uat`) each map to
+exactly *one* opaque graph node, so their internal `Step N` numbering restates
+no graph fact and was left alone — Lens 1's test ("a fact about behavior has
+exactly one canonical source") doesn't fire when there's no second source to
+restate. That numbering is ordinary command-internal procedure, Phase 26
+(prose polish) territory, not a Stage 4 defect.
+
+**Naming `/sparkle:archive` → `/sparkle:ship` was a human decision, not a
+derived one — same as every other Tier 3 judgment call in this design.** The
+graph's `learn`/`land` split made the mismatch visible (the command's name
+describes the bookkeeping side-effect; the reason a human invokes it is "ship
+this") but did not resolve which way to go — keeping the name and documenting
+the altitude was an equally coherent option. Settled by asking rather than
+guessing, given ~174 existing references and no reversibility once consumers
+adopt either name.
 
 ---
 

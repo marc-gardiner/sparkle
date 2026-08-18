@@ -102,7 +102,7 @@ Please resolve the issue manually:
   cd ${WORKTREE}
   git status
 
-Then run /sparkle:archive again.
+Then run /sparkle:ship again.
 ```
 **STOP** - Do not proceed. Never use `--force` as it could destroy uncommitted work.
 

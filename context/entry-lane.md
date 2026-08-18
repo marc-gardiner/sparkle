@@ -112,14 +112,18 @@ lifecycle node.
 
 ---
 
-## Commands with no lifecycle node
+## Commands with no work item to record against
 
-`/sparkle:c4`, `:init`, `:doctor`, `:roadmap`, `:brainstorm`, `:spike`,
-`:rules-index`, `:ux-ingest` and `:uat-init` honour this contract but record no
-provenance — the `map` and `ops` lanes are unmodelled until Stage 4, so there is
-no node for them to enter and no work item ledger to enter it on. They are absent
-from `entry.dispatch-fork` rather than routed at a placeholder: a branch pointing
-at nothing real would be the hand-maintained fiction the graph exists to delete.
+`/sparkle:c4`, `:init`, `:doctor`, `:roadmap`, `:spike`, `:rules-index`,
+`:ux-ingest` and `:uat-init` honour this contract but record no provenance.
+Since Stage 4 (`docs/workflow-graph-design.md` §9e) each has a real `map.*` or
+`ops.*` node — `entry.dispatch-fork` routes to it — but entering it still writes
+no ledger entry: these commands are task-independent (no slug, no
+`.sparkle/tasks/<slug>.md`), so there is no ledger to append to. The same "a
+query authorises nothing" reasoning above generalizes from *read-only* to *no
+work item exists*. `/sparkle:brainstorm` stays absent from the fork entirely —
+it writes a task file and closes `shape.*` nodes itself, so it needs no
+`map`/`ops` node of its own.
 
 ---
 

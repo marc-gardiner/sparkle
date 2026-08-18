@@ -120,7 +120,7 @@ git commit -m "$(cat <<'EOF'
 chore: include all uncommitted work before archive
 
 This commit includes work that was not previously committed
-before running /sparkle:archive.
+before running /sparkle:ship.
 
 Co-Authored-By: Claude <noreply@anthropic.com>
 EOF
@@ -177,7 +177,7 @@ To commit manually:
   git add -A
   git commit -m "your message"
 
-Run /sparkle:archive again when ready.
+Run /sparkle:ship again when ready.
 ```
 **STOP** - Do not proceed.
 
@@ -239,7 +239,7 @@ git commit -m "$(cat <<'EOF'
 chore: include untracked files before archive
 
 This commit includes files that were not previously tracked
-before running /sparkle:archive.
+before running /sparkle:ship.
 
 Co-Authored-By: Claude <noreply@anthropic.com>
 EOF
@@ -314,7 +314,7 @@ To add files manually:
   git add [files]
   git commit -m "your message"
 
-Run /sparkle:archive again when ready.
+Run /sparkle:ship again when ready.
 ```
 **STOP** - Do not proceed.
 

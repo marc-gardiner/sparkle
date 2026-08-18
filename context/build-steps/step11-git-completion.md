@@ -1,6 +1,6 @@
 ### Step 11: Phase Git Completion
 
-**Purpose**: Commit phase changes to the **active feature branch** (`feature/<slug>`, or `task/<slug>` for Level 1). No phase branches or PRs - one commit per phase (invariant 5) — the PR to `pr_target` is opened by `/sparkle:archive`, not by the build.
+**Purpose**: Commit phase changes to the **active feature branch** (`feature/<slug>`, or `task/<slug>` for Level 1). No phase branches or PRs - one commit per phase (invariant 5) — the PR to `pr_target` is opened by `/sparkle:ship`, not by the build.
 
 #### Step 11.1: Commit Phase Changes
 
@@ -41,7 +41,7 @@
    git push origin [feature_branch]
    ```
 
-**Note**: All phases commit directly to the feature branch. No phase branches or phase PRs are created. The single PR to `pr_target` is opened (or extended) by `/sparkle:archive` after all phases are complete.
+**Note**: All phases commit directly to the feature branch. No phase branches or phase PRs are created. The single PR to `pr_target` is opened (or extended) by `/sparkle:ship` after all phases are complete.
 
 #### Step 11.3: Determine Next Action
 
@@ -113,7 +113,7 @@ Git Status:
 
 Next Steps:
   1. Run /sparkle:reflect to create task reflection
-  2. Then run /sparkle:archive to open the PR to pr_target
+  2. Then run /sparkle:ship to open the PR to pr_target
 
 Next likely: /sparkle:reflect <slug>
 ```

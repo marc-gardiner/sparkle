@@ -28,7 +28,7 @@ config for that fixture's sequence.
 
 - **`smoke.py`** (+ `scripts/hello-world-check.sh`) — fast, no cost
   analysis. Drives `/sparkle:task` → `/sparkle:auto-build` →
-  `/sparkle:archive` and asserts each reached its expected terminal state.
+  `/sparkle:ship` and asserts each reached its expected terminal state.
   Meant to run before a PR against this repo that touches `commands/`,
   `agents/`, or `context/` — the surfaces most likely to break a handoff
   silently.

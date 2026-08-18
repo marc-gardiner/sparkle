@@ -43,7 +43,7 @@ below (Spec Writer, etc.).
 - `git show <metadata_branch>:.sparkle/agent-rules/_learned/*.md` - Learned patterns (read by Spec Writer Agent)
 - `.sparkle/sparkle-config.md` - `metadata_branch`, `protected_branches`, plugin version (config bootstrap)
 
-**Updates (on the `feature/<slug>` branch — committed and pushed, no PR yet; `/sparkle:archive` opens it):**
+**Updates (on the `feature/<slug>` branch — committed and pushed, no PR yet; `/sparkle:ship` opens it):**
 - `.sparkle/tasks/<slug>.md` - Created/updated with Specification section (via Spec Writer Agent), implementation plan, roadmap link
 - `.sparkle/roadmap/<feat-slug>.md` - `linked_tasks` frontmatter gains `<slug>` (this edit rides on the feature branch — spec §4.1)
 
@@ -230,7 +230,7 @@ ELSE:
 branch handling that is specific to planning, because `/sparkle:plan` is where
 `feature/<slug>` first comes into existence.
 
-Work-Specific writes (the plan in `tasks/<slug>.md`) land on `feature/<slug>` — never on a protected branch. The Core State roadmap-link edit (Step 0.1 item 5) routes per the taxonomy. Routing and mechanics: `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (`/sparkle:plan` row: `feature/<slug>`, created at plan time off `origin/<pr_target>`, holds the plan and later the implementation; PR target `pr_target`, but **no PR is opened by this command** — `/sparkle:archive` opens it).
+Work-Specific writes (the plan in `tasks/<slug>.md`) land on `feature/<slug>` — never on a protected branch. The Core State roadmap-link edit (Step 0.1 item 5) routes per the taxonomy. Routing and mechanics: `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (`/sparkle:plan` row: `feature/<slug>`, created at plan time off `origin/<pr_target>`, holds the plan and later the implementation; PR target `pr_target`, but **no PR is opened by this command** — `/sparkle:ship` opens it).
 
 ```
 IF feature/<slug> already exists (discovery index):
@@ -745,7 +745,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
      - COLLAPSED (pr_target == metadata_branch): commit alongside the plan on `feature/<slug>` (rides the feature PR, as before — spec §4.1)
      - SPLIT (distinct pr_target): commit on `chore/sparkle-admin` (stash-around-checkout flow) — a feature-branch edit would land on pr_target/dev and be invisible to discovery
    - Push to origin
-   - **Do NOT open a PR** for the feature branch — the plan rides on it with the later implementation; `/sparkle:archive` opens (or extends) the PR to `pr_target`
+   - **Do NOT open a PR** for the feature branch — the plan rides on it with the later implementation; `/sparkle:ship` opens (or extends) the PR to `pr_target`
 
 6. **Final display:**
    ```

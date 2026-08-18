@@ -5,13 +5,21 @@
 # Validated by: scripts/graph-validator.sh (run by tests/run.sh, so a malformed
 # graph fails CI rather than failing a developer mid-run).
 #
-# Stages 1, 2, and 3 of the design are modelled here: the lifecycle spine at
-# COMMAND granularity (Stage 1), the `entry` lane every command traverses
-# before it does anything (Stage 2), and node-granular `make` — the batch-test
-# loop, the bundled integration/build/lint fix loop, and the code-review fix
-# loop (Stage 3, docs/workflow-graph-design.md §9d). The remaining lanes
-# (Stage 4) are not modelled yet — which is why the `map` and `ops` lanes below
-# are declared with no nodes in them.
+# Stages 1-4 of the design are modelled here: the lifecycle spine at COMMAND
+# granularity (Stage 1), the `entry` lane every command traverses before it
+# does anything (Stage 2), node-granular `make` — the batch-test loop, the
+# bundled integration/build/lint fix loop, and the code-review fix loop
+# (Stage 3, docs/workflow-graph-design.md §9d) — and `map`/`ops` (Stage 4,
+# §9e): the 8 commands that generate knowledge about the codebase or configure
+# the repo, rather than advancing a work item.
+#
+# MAP/OPS NODES CARRY NO PROVENANCE, BY DESIGN — not because they're
+# read-only (several write real files) but because they are task-independent:
+# no slug, no `.sparkle/tasks/<slug>.md`, so there is no ledger to append an
+# entry to. This generalises the existing "a query authorises nothing" carve-out
+# (context/workflow-graph.md) from "read-only" to "no work item to record
+# against" — the actual condition every one of these commands' own `skip_when:
+# invocation_names_no_work_item` guards already tests for. See §9e.
 #
 # STAGE 3 DELIBERATELY DOES NOT MODEL THE RECOVERY LADDER AS A GRAPH NODE.
 # It is a real loop (agents/build-orchestrator-agent.md's Recovery Ladder,
@@ -36,13 +44,14 @@
 # preamble, not a lifecycle transition. See context/workflow-graph.md
 # § "The entry lane is per-invocation".
 #
-# `entry.dispatch-fork` names only the commands with a lifecycle node TODAY.
-# /sparkle:c4, :init, :doctor, :roadmap, :brainstorm, :spike, :rules-index,
-# :ux-ingest and :uat-init honour the same prologue contract
-# (context/entry-lane.md) but have no work item to record against, because the
-# `map` and `ops` lanes are unmodelled until Stage 4. They are absent from the
-# fork rather than routed at a placeholder: a branch pointing nowhere real would
-# be exactly the hand-maintained fiction the graph exists to delete.
+# `entry.dispatch-fork` now routes 8 of the 9 previously-node-less commands to
+# real `map`/`ops` nodes (Stage 4). `/sparkle:brainstorm` stays absent from the
+# fork: it writes `.sparkle/tasks/<slug>.md` and closes `shape.*` nodes itself
+# (see shape.intake's context and docs/workflow-graph-design.md §9e), so a
+# `map`/`ops` branch for it would be a second, competing entry point rather
+# than a real one. Every `map`/`ops` node honours the same prologue contract
+# (context/entry-lane.md) but records no provenance — see the file-header note
+# above.
 #
 # THE FILE FORMAT IS A STRICT YAML SUBSET, not general YAML. The validator
 # parses it with awk and rejects anything outside the subset rather than
@@ -149,7 +158,7 @@ nodes:
     # Each branch names the FIRST lifecycle node that command enters, which is
     # not always the node the command is named after. `/sparkle:build` builds one
     # phase, so it enters the loop head `make.phase-each` and `make.build` is the
-    # body it runs; `/sparkle:archive` does the rules extraction before it
+    # body it runs; `/sparkle:ship` does the rules extraction before it
     # archives. Getting this wrong is caught rather than tolerated: the ledger's
     # adjacency check judges the hand-off against the last LIFECYCLE node, so a
     # branch that lands somewhere unreachable from where the item actually is
@@ -163,8 +172,16 @@ nodes:
       verify: prove.verify-gate
       uat: prove.uat-gate
       reflect: learn.reflect
-      archive: learn.rules-extract
+      ship: learn.rules-extract
       go: land.worktree-clean
+      c4: map.c4
+      spike: map.spike
+      rules_index: map.rules-index
+      ux_ingest: map.ux-ingest
+      init: ops.init
+      doctor: ops.doctor
+      roadmap: ops.roadmap
+      uat_init: ops.uat-init
 
   - id: entry.halt-end
     kind: end
@@ -390,7 +407,7 @@ nodes:
   - id: learn.rules-extract
     kind: work
     does: Promote findings that have now recurred into learned agent rules.
-    command: sparkle:archive
+    command: sparkle:ship
     next: land.archive
 
   # --- land ---------------------------------------------------------------
@@ -398,14 +415,14 @@ nodes:
   - id: land.archive
     kind: work
     does: Archive the task documents and route each memory update to the branch that owns it.
-    command: sparkle:archive
+    command: sparkle:ship
     context: [branch-routing.md]
     next: land.pr
 
   - id: land.pr
     kind: work
     does: Open or update the pull request and hand it to a human reviewer. Never merge it yourself.
-    command: sparkle:archive
+    command: sparkle:ship
     context: [pr-conventions.md]
     next: land.worktree-clean
 
@@ -418,3 +435,71 @@ nodes:
   - id: land.done-end
     kind: end
     does: Done. Nothing further is required for this work item.
+
+  # --- map ------------------------------------------------------------------
+  #
+  # Knowledge/terrain generation about the codebase or system. Task-independent
+  # — no slug, no ledger, no provenance (see file header). Declared for GPS and
+  # vocabulary completeness: the graph is the one canonical map of the whole
+  # command surface, not only the work-item lifecycle subset.
+
+  - id: map.c4
+    kind: work
+    does: Generate or refresh C4 architecture documentation bottom-up (Code -> Component -> Container -> Context).
+    command: sparkle:c4
+    next: map.done-end
+
+  - id: map.spike
+    kind: work
+    does: Run an evidence-driven research spike and write a planning-ready ADOPT/BORROW/TRAP/DEFER verdict artifact.
+    command: sparkle:spike
+    next: map.done-end
+
+  - id: map.rules-index
+    kind: work
+    does: Rebuild the agent-rules index from .sparkle/agent-rules/ so dispatched agents load current rules.
+    command: sparkle:rules-index
+    next: map.done-end
+
+  - id: map.ux-ingest
+    kind: work
+    does: Scaffold ux-patterns.md so UAT's UX-conformance pass has a baseline to check against.
+    command: sparkle:ux-ingest
+    next: map.done-end
+
+  - id: map.done-end
+    kind: end
+    does: Done. The knowledge artifact is written; nothing further is required for this invocation.
+
+  # --- ops --------------------------------------------------------------
+  #
+  # Repo/process configuration and maintenance. Task-independent — same
+  # no-provenance reasoning as map.
+
+  - id: ops.init
+    kind: work
+    does: Initialize the memory bank and git branching config for the project.
+    command: sparkle:init
+    next: ops.done-end
+
+  - id: ops.doctor
+    kind: work
+    does: Check git and config health against every doctor check and report a one-line fix for each issue found.
+    command: sparkle:doctor
+    next: ops.done-end
+
+  - id: ops.roadmap
+    kind: work
+    does: Manage roadmap features, versions, and releases.
+    command: sparkle:roadmap
+    next: ops.done-end
+
+  - id: ops.uat-init
+    kind: work
+    does: Interview-driven setup of UAT infrastructure config (base URLs, auth, personas, viewports).
+    command: sparkle:uat-init
+    next: ops.done-end
+
+  - id: ops.done-end
+    kind: end
+    does: Done. The repo or config change is written; nothing further is required for this invocation.

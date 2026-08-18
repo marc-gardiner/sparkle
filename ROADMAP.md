@@ -73,7 +73,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **7** | Workflow graph II — the `entry` lane | **Shipped 2026-08-15.** The prologue deletion (net −920 lines), and where resumption stops being a step in 15 files. Gated on 6 proving the schema. |
 | **8** | The taxonomy linter as code | **Shipped 2026-08-16.** The clearest Tier-0-implemented-as-Tier-3 case in the repo, and it gated the build. The port found the shipped task template made four of the eight rules match nothing at all, so the gate had been passing files it never read. |
 | **9** | The Iron Law fix loop | **Shipped 2026-08-16.** Removed institutionalised guess-and-check from the batch-test loop: a fix now needs a root cause and the observation that would have falsified it, checked by `scripts/investigation-guard.sh`. Pairs with Phase 2's characterization check, which remains the phase's one open item. |
-| **10** | Structural feedback in `/sparkle:reflect` | **Shipped 2026-08-16.** The machinery existed and pointed at nothing; Step 4C.6 now points it at `### Technical Debt & Future Work`, so Phase 5's ledger entries carry reasons rather than only numbers. |
+| **10** | Structural feedback in `/sparkle:reflect` | **Shipped 2026-08-16.** The machinery existed and pointed at nothing; `/sparkle:ship`'s `land.archive` § Promote Structural Observations now points it at `### Technical Debt & Future Work`, so Phase 5's ledger entries carry reasons rather than only numbers. |
 | **11** | Cut context weight | **Lossless half shipped 2026-08-16/17/18.** `CLAUDE-template.md` cut 631→93 lines, box art deleted, the four >1,000-line files split, `output-token-discipline.md` wired to its 13 targets, section-scoped reads given to every bare `branch-routing.md`/`discovery.md`/`git-operations.md` load point (the exposure re-ranking's own methodology found two more the first pass missed), the Opus 5 cacheable-prefix floor audited (no actionable gap — already stable-prefix-first everywhere it applies), and `/sparkle:doctor` gained a real context-rightsizing check (C13). Open: the two bigger monolith-file refactors and the single-rule judgment test (blocked on Phase 14/15's eval gate). The lossy half is Phase 21. |
 | **12** | Permission posture | **Shipped 2026-08-17.** ~365 lines of context removed (`dev-tool-permissions.md` deleted), and the allow list was never a safety boundary — `/sparkle:init` now writes only the 7-entry deny list and asks about `defaultMode` instead. The `Bash(bash -c *)` deletion rode along, since it was one of the removed allow entries. |
 | **13** | Test the shipped executable surface | **Shipped 2026-08-18** (the shell/Python surface named by this phase; the separate `evals/` wiring-smoke item is still open). `claude_transcript_to_md.py` (505 lines, 45 pytest cases) and every named shell script now have coverage, including `tools/context-status-line/*.sh` (294 lines, 57 cases, session/HOME fixtures via a stub `claude` on a pinned `PATH` rather than a live session) — the earlier pass's path-boundary bug fix in `auto-approve-plugin-reads.sh` still stands. `claude_telemetry.py` (191 lines) stays the one deliberate gap, deferred to pair with Phase 17's OTEL work. |
@@ -87,7 +87,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **21** | Effort sweep and cache measurement | Now has a baseline *and* a harness to sweep against. Both items are lossy — neither is safe before Phase 14. |
 | **22** | Outcome-based evidence | Needs a run's worth of history to correlate against. **Blocks Phase 19's rule promotion** — do not wire self-reported evidence to a validator. |
 | **23** | Behavioral prompt edits | Deleting verification scaffolding is safer once Phase 18 has installed a deterministic gate to replace it. |
-| **24** | Workflow graph IV — remaining lanes | Ends the numbering scheme on the command surface. The `learn`/`land` split answers the `/sparkle:archive` naming question structurally rather than by taste. |
+| **24** | Workflow graph IV — remaining lanes | **Shipped 2026-08-18.** Ended the numbering scheme on the command surface for the one command it applied to. The `learn`/`land` split answered the `/sparkle:archive` naming question structurally rather than by taste — renamed to `/sparkle:ship`. |
 | **25** | Mutation check in both Iron Law fix loops | No hard dependency, but its own thesis is cost-boundedness — so measure it with the harness rather than asserting it. Absorbs Phase 2's characterization check as its parent-commit-revert special case. |
 | **26** | Prose polish | **Deliberately after the graph phases.** Polishing files 7 and 24 are about to restructure is rework; 194 terminology occurrences sit in text Phase 7 deletes. |
 | **27** | Subagent roster audit | Needs the harness. Settles which agents earn their dispatch, and whether `/sparkle:auto-build`'s unbenchmarked fourth tier holds up. |
@@ -123,7 +123,7 @@ Shipped 2026-08-12 alongside Lens 4. Recorded here because the remaining items
 are real and unbuilt, not because the phase is open.
 
 **The two enforcement items shipped 2026-08-16** — the guard now runs in CI and
-inside `/sparkle:archive`, so it is no longer opt-in. The two that remain are
+inside `/sparkle:ship`, so it is no longer opt-in. The two that remain are
 both blocked on later phases (22 for provenance-derived deviations, 21 for
 reviewer-correction capture) and are not startable work.
 
@@ -171,7 +171,7 @@ target. The guard and template were rewritten to match, tests included.
       the shell. `fetch-depth: 0` supplies the `origin/<base>` B3 needs; `ref:`
       stays at its merge-commit default, which is fork-safe and is the state
       GitHub would actually land.
-- [x] **Make `/sparkle:archive` run it before `gh pr create`.** *(Shipped
+- [x] **Make `/sparkle:ship` run it before `gh pr create`.** *(Shipped
       2026-08-16.)* Step 5A.3b in `context/archive/merge-and-pr.md`, no
       `--skip-body-check`. **The body shape had to move first** — 5A.3 was still
       composing the pre-Phase-1b body (`What this changes` / `Summary` /
@@ -367,7 +367,7 @@ describes. It is in-repo and reviewed with the diff, never a caller-supplied fla
 
 **Shipped 2026-08-15 — see `CHANGELOG.md`.** All five items. `scripts/structure-scan.sh`
 measures, `scripts/futures-ledger.sh` appends and evaluates thresholds, and
-`/sparkle:archive` Step 4C.5 runs both and routes the row as Core State. 106 tests across the
+`/sparkle:ship`'s `land.archive` § Futures Ledger runs both and routes the row as Core State. 106 tests across the
 two scripts, mutation-checked twelve ways.
 
 The design decisions worth keeping, because each is a place the obvious choice was wrong:
@@ -406,7 +406,7 @@ Phase 8.
 `agents/reflection-agent.md` — written by one file, read by none — is now scoped in that file to
 the half a measurement cannot make (*why* a seam is missing), since the ledger records the
 measurable half. Automating the promotion is still Phase 10's item; it just has somewhere to
-promote to now. *(Shipped 2026-08-16 as `/sparkle:archive` Step 4C.6 — see Phase 10.)*
+promote to now. *(Shipped 2026-08-16 as `/sparkle:ship`'s `land.archive` § Promote Structural Observations — see Phase 10.)*
 
 ---
 
@@ -497,7 +497,7 @@ Stage 2 of the design in `docs/workflow-graph-design.md`. Gated on Phase 6 provi
 the GPS contract.
 
 - [x] **Model `entry.*`, then route the 15 commands sharing the prologue through it** and delete the restated prose. Nine nodes (`context-check` → `discovery-check` → `clean-tree-check` → `slug-check` → `sync-check` → `branch-check` → `phase-gate` → `rules-check` → `dispatch-fork`, plus `halt-end`), authored once in `context/entry-lane.md` and modelled in the graph. **Net −920 lines** across `commands/`, `agents/`, `context/build-steps/`, `context/levels/` and `templates/`, against a headline figure of 1,552 — the gap is real and worth recording: some of that 1,552 was argument parsing and slug-resolution logic that is genuinely per-command and stayed, and the replacement reference blocks are not free. The deletion is real; the estimate was optimistic.
-- [x] **Turn on the backstop hook's open-node enforcement** — **on `.sparkle/` writes and agent dispatches, and deliberately not on `git commit`.** Two of the three `KNOWN GAP` cases flipped to exit 2. The third did not, and the reason is worth keeping: `PreToolUse` fires *before* the tool runs, which is what makes the check decidable on a write and undecidable on a commit. The Edit that *closes* a node still sees it open, so it passes correctly; the **commit of that same closure** sees it closed with nothing else open — and that is how every command ends, as it hands off to the next one (`/sparkle:build` closes `make.build`, `/sparkle:archive` closes `land.pr`). Nothing in the file distinguishes that hand-off commit from a real bypass, so enforcing it would have fired on the last commit of every phase of every task: the fires-constantly-so-it-gets-disabled failure the design warns about, for the second time in two stages. Commits keep the ledger-validates check, which is always meaningful. Three cases pin the outcome — the write and dispatch blocks, the commit exemption *as an exemption*, and a **finished** run still blocked from new work (nothing is open because nothing is left; new work needs a new item).
+- [x] **Turn on the backstop hook's open-node enforcement** — **on `.sparkle/` writes and agent dispatches, and deliberately not on `git commit`.** Two of the three `KNOWN GAP` cases flipped to exit 2. The third did not, and the reason is worth keeping: `PreToolUse` fires *before* the tool runs, which is what makes the check decidable on a write and undecidable on a commit. The Edit that *closes* a node still sees it open, so it passes correctly; the **commit of that same closure** sees it closed with nothing else open — and that is how every command ends, as it hands off to the next one (`/sparkle:build` closes `make.build`, `/sparkle:ship` closes `land.pr`). Nothing in the file distinguishes that hand-off commit from a real bypass, so enforcing it would have fired on the last commit of every phase of every task: the fires-constantly-so-it-gets-disabled failure the design warns about, for the second time in two stages. Commits keep the ledger-validates check, which is always meaningful. Three cases pin the outcome — the write and dispatch blocks, the commit exemption *as an exemption*, and a **finished** run still blocked from new work (nothing is open because nothing is left; new work needs a new item).
 - [x] **Retire the `Execution State` status tokens.** The block is gone from `templates/task-template.md` and every `Build Status` / `Completed Steps` / `Can Resume` / `Active Sub-Agents` write with it. Two things that were living in there turned out not to be position at all and got their own homes rather than being deleted: the build's `## Guard & Recovery Log` (an observed signal Phase 22 wants) and auto-build's `## Halt Record` (the *why*; the open ledger entry is the *where*). `/sparkle:spike`'s block was renamed `## Spike State` — it tracked spike phases, never workflow position.
 - [x] **Make resumption a graph property, not a step.** Every "Step 0.1: Resumption Check" decision tree is deleted. An entry with `entered` and no `completed` is the interruption; the transition check enforces it by refusing to enter anything else while one is open.
 - [x] **Make skipping computable** via `skip_when` on guards. Every guard in the lane declares one, and a skip is recorded as an entry carrying the condition — P4 rejects a skip whose condition is not the one the graph declares.
@@ -665,7 +665,7 @@ pass does not have to re-derive it.
 
 ## Phase 10 — Structural feedback in `/sparkle:reflect`
 
-**Shipped 2026-08-16 — see `CHANGELOG.md`.** All four items. `/sparkle:archive` Step 4C.6
+**Shipped 2026-08-16 — see `CHANGELOG.md`.** All four items. `/sparkle:ship` Step 4C.6
 reads `### Technical Debt & Future Work` and routes what survives to `.sparkle/roadmap/` at
 `status: proposed`, so the section is read by something for the first time since v2.
 
@@ -762,7 +762,7 @@ lossy half is Phase 21 (effort sweep and cache measurement).
   that carry real nesting/tabular information — not the decorative full-rectangle banners
   (`╔═…═╗` / `║ … ║` / `╚═…═╝`) the item actually targets. Converted every decorative banner to
   plain text (a markdown table replaced the one banner that embedded a real data table):
-  `commands/init.md` (Step 5 final summary), `commands/archive.md` (Step 8 report),
+  `commands/init.md` (Step 5 final summary), `commands/archive.md` (Step 8 report — renamed `ship.md` at Phase 24, after this shipped),
   `commands/reflect.md` (both REFLECTION COMPLETE variants), `context/build-steps/step11-git-completion.md`
   (both phase-completion banners — loaded on every build phase), and
   `context/archive/orphaned-files-cleanup.md` (never loaded by any command, so zero runtime
@@ -846,7 +846,7 @@ What it hasn't revisited is **how much constraint each loaded file carries**. Sp
 
 **Also worth keeping:** `context/model-selection-strategy.md:50` moves the commit gate into `scripts/commit-guard.sh` with the rationale *"hard gates are code, not judgments"* — written after observing a model rubber-stamp the invariant. That is the article's "prefer code-based specs over markdown" recommendation, arrived at independently and from evidence.
 
-Confirmed clean 2026-08-05: **no cache-busting volatile content in prefixes** (every timestamp / `run_id` found is in *output* templates, not cached prefixes); **`batched-context-loading.md` already handles the largest multiplier** (the orchestrator reads `standards.md` once and injects it, so N agents per phase do not each pay a cold read); **no unbounded memory-bank reads** (nothing reads all of `archive/**`; `_learned/` is capped); **retry paths are bounded** (recovery ladder once per artifact, remediation budget 3). `context/archive/` is live step files for `/sparkle:archive`, not dead weight.
+Confirmed clean 2026-08-05: **no cache-busting volatile content in prefixes** (every timestamp / `run_id` found is in *output* templates, not cached prefixes); **`batched-context-loading.md` already handles the largest multiplier** (the orchestrator reads `standards.md` once and injects it, so N agents per phase do not each pay a cold read); **no unbounded memory-bank reads** (nothing reads all of `archive/**`; `_learned/` is capped); **retry paths are bounded** (recovery ladder once per artifact, remediation budget 3). `context/archive/` is live step files for `/sparkle:ship`, not dead weight.
 
 ---
 
@@ -922,7 +922,7 @@ Phase 4 — agents live at `agents/`.
 - [ ] Reconcile the mandate with reality: `context/model-selection-strategy.md:183` requires an *"eval-gate before lowering any agent"*, and Phase 11 (cut context weight) cites that gate approvingly as an instinct to extend. **Phase 21's effort sweep and cache work, and Phase 11's single-rule test, are all measurement work resting on it.** The harness exists now, but no live run has produced a real number yet — see the still-open items below before treating this as unblocked.
 - [ ] Add a check that paths referenced *inside skill bodies* resolve, not only `${CLAUDE_PLUGIN_ROOT}` references. The existing consistency check does not look inside `skills/`. **Generalised in Phase 4 (broken paths and stale references)** — the same sweep found a second missing component, now Phase 31.
 
-> **Deviation from the rebuild spec below, decided during implementation:** the FEAT-013/`ai-portal` anchor is not reachable from this repo (external project, no access). Rather than block on it, the harness is anchored on a new fixture, `benchmark/fixtures/hello-world/` — a one-function CLI pinned at a fixed base commit, driven via `/sparkle:task` → `/sparkle:auto-build` → `/sparkle:archive`. This **orphans the $119.94 FEAT-013 anchor** (see below) but makes repeat runs cheap enough to actually resolve the noise floor, which the original design needed and never had. See `benchmark/README.md` for the full rationale. The same fixture also backs a second, cheaper consumer this phase didn't originally ask for: `benchmark/smoke.py` / `scripts/hello-world-check.sh`, a fast mechanical pass/fail check (no cost analysis) for the command → agent → worktree → commit → PR-gate handoff chain, meant to run before a PR against this repo.
+> **Deviation from the rebuild spec below, decided during implementation:** the FEAT-013/`ai-portal` anchor is not reachable from this repo (external project, no access). Rather than block on it, the harness is anchored on a new fixture, `benchmark/fixtures/hello-world/` — a one-function CLI pinned at a fixed base commit, driven via `/sparkle:task` → `/sparkle:auto-build` → `/sparkle:ship`. This **orphans the $119.94 FEAT-013 anchor** (see below) but makes repeat runs cheap enough to actually resolve the noise floor, which the original design needed and never had. See `benchmark/README.md` for the full rationale. The same fixture also backs a second, cheaper consumer this phase didn't originally ask for: `benchmark/smoke.py` / `scripts/hello-world-check.sh`, a fast mechanical pass/fail check (no cost analysis) for the command → agent → worktree → commit → PR-gate handoff chain, meant to run before a PR against this repo.
 
 **Purpose, reverse-engineered from `skills/benchmark-compare/SKILL.md` and `docs/performance-optimization-2.0.md` Part 8:**
 
@@ -1193,14 +1193,14 @@ Two lines make the case:
 - **`commands/uat.md:82` — *"UAT findings are not pattern-extraction targets."*** Sparkle's most grounded observation — real Chromium, real DOM, real axe-core violations — is explicitly barred from the learning loop, while agent self-reports drive it.
 - **`context/observability-requirements.md`** is 24 KB loaded by 9 files, mandating OTel signals, tracing, and structured logging, and `commands/plan.md:730` requires *"Observable Location is concrete (exact dashboard/log, not 'in metrics')"*. **Nothing ever reads it back.** Sparkle makes you name the dashboard, then never looks at it.
 
-The chain, verified on disk: `context/agent-rules-loading.md` loads rules into the agents (REQUIRED FOR ALL SUBAGENTS) → those agents do the work → `agents/reflection-agent.md:309` has the reflection list rules *"relevant to this task's implementation"* → `commands/archive.md:344–348` treats that listing as confirmation and **increments `evidence_count`** → `commands/archive.md:362` resolves merges into the file with the **higher `evidence_count`** → Phase 8 promotes sufficient evidence into a `rule.` node **the validator then enforces**.
+The chain, verified on disk: `context/agent-rules-loading.md` loads rules into the agents (REQUIRED FOR ALL SUBAGENTS) → those agents do the work → `agents/reflection-agent.md:309` has the reflection list rules *"relevant to this task's implementation"* → `commands/ship.md:263` treats that listing as confirmation and **increments `evidence_count`** → `commands/ship.md:278` resolves merges into the file with the **higher `evidence_count`** → Phase 8 promotes sufficient evidence into a `rule.` node **the validator then enforces**. *(Line refs current as of the Phase 24 rename/restructure — verify before acting; `commands/archive.md`'s equivalent lines were `:344–348`/`:362`.)*
 
 Nothing in that chain tests whether following the rule produced a better outcome. `evidence_count` measures salience, not validity — a rule that is wrong but conspicuous outscores one that is right but quiet. The expiry rule compounds it: *"unreinforced rules expire after 90 days"* selects for **unused**, not **wrong**, so a wrong-but-followed rule is immortal.
 
 - [ ] **Do not wire rule promotion to the validator until `evidence_count` has an external signal.** This is the sequencing constraint on Phase 19's rule-promotion item, which the unification analysis calls the most defensible novel claim in the combined system.
 - [ ] Re-base `evidence_count` on outcomes (13c) rather than on the reflecting agent's self-report.
 - [ ] **Delete the `uat.md:82` exclusion.** UAT findings are the most grounded signal available and are currently the only one explicitly barred from learning.
-- [ ] Confirm the injection scan in `/sparkle:rules-index` runs as a **write gate**, not a post-hoc index refresh (`commands/archive.md:405` runs it *after* the rules are written).
+- [ ] Confirm the injection scan in `/sparkle:rules-index` runs as a **write gate**, not a post-hoc index refresh (`commands/ship.md:321` runs it *after* the rules are written).
 
 The cheapest reality is what the system already generates and discards. Ranked:
 
@@ -1242,14 +1242,46 @@ These are the ones where guidance written for an earlier model now pushes the wr
 
 ## Phase 24 — Workflow graph IV — remaining lanes
 
-- [ ] **Model `shape`, `prove`, `learn`, `land`, `map`, `ops`** and retire step numbers from the command surface.
-- [ ] **Resolve 17f here.** `learn` and `land` separate cleanly, which answers the `/sparkle:archive` naming question structurally rather than by taste.
+**Shipped 2026-08-18.** Rereading this phase's own bullet against the graph found `shape`,
+`prove`, `learn`, and `land` already modelled since Stage 1 (2026-08-15) — the bullet was
+written before Stage 1 shipped and never updated. The real remaining scope was `map`/`ops`
+(genuinely empty) and the naming question. See `docs/workflow-graph-design.md` §9e for the
+full as-built record, including where this reading departed from the phase's own summary.
 
-- [ ] **Decide whether the command keeps its name.** *(This phase's `learn` / `land` lane split answers it structurally rather than by taste.)* `commands/archive.md:8` does six things: write archive docs, consolidate `_learned/` rules, mark the task COMPLETE and update roadmap status, route bookkeeping by taxonomy bucket, **open or extend the PR**, and clean up the worktree. The name comes from one of them — the memory-bank document lifecycle (`creative/` → `reflection/` → `archive/`). PR creation attached itself because invariant 5 means whatever runs last must produce a PR, not because archiving and shipping are the same act. The name describes the bookkeeping side-effect; the reason a human invokes it is *"ship this."* That mismatch is why the natural home for a pre-PR structural check is not obvious from the command list — and why 17a/17c had to be placed by reading the file rather than the name. Renaming is cheap now and expensive after adoption; the alternative is to keep the name and document the altitude explicitly.
+- [x] **Model `map`, `ops`** — 10 new nodes in `graph/workflow-graph.yaml`
+  (`map.c4`, `map.spike`, `map.rules-index`, `map.ux-ingest`, `ops.init`,
+  `ops.doctor`, `ops.roadmap`, `ops.uat-init`, plus a shared `map.done-end` /
+  `ops.done-end` per lane), `entry.dispatch-fork` routed to all 8 commands.
+  Carry no provenance by design — task-independent, no ledger to append to.
+  `/sparkle:brainstorm` stays outside the fork; it already closes `shape.*`
+  nodes itself. `shape`/`prove`/`learn`/`land` needed no work — already
+  modelled at Stage 1.
+- [x] **Retire step numbers, scoped to graph-correspondence.** Only
+  `commands/archive.md` (renamed `ship.md`) had step numbers restating a
+  graph fact — its Mode B already spanned four nodes
+  (`learn.rules-extract` / `land.archive` / `land.pr` / `land.worktree-clean`)
+  under insertion-order labels (`Step A`, `0`, `4B`, `4C.5`, `4D`, `4E`...),
+  the one lifecycle command that never got `build.md`'s Stage-3 treatment.
+  Restructured into four node-keyed sections. The other six lifecycle
+  commands (`task`, `plan`, `creative`, `verify`, `reflect`, `uat`) each map
+  to one opaque node — their internal numbering restates nothing and was left
+  alone (Phase 26 territory, not this phase's defect).
+- [x] **Resolve 17f — decide whether the command keeps its name.** *(This
+  phase's `learn` / `land` lane split answered it structurally rather than by
+  taste.)* `/sparkle:archive` did six things — write archive docs, consolidate
+  `_learned/` rules, mark the task COMPLETE and update roadmap status, route
+  bookkeeping by taxonomy bucket, **open or extend the PR**, and clean up the
+  worktree — but its name came from only one of them, the memory-bank
+  document lifecycle. PR creation attached itself because invariant 5 means
+  whatever runs last must produce a PR, not because archiving and shipping
+  are the same act. **Decided (human call, not derived): renamed to
+  `/sparkle:ship`.** ~174 references updated repo-wide; the memory-bank
+  vocabulary (`.sparkle/archive/`, "archive doc", "Phase Archive"/"Task
+  Archive") is unchanged — only the invocation name moved.
 
-- [ ] **Do not build a second context loader.** Phase 19's seam 1 replaces per-command loading with a spec-graph traversal pack. The workflow graph and the spec graph are **different graphs** — this one describes *how Sparkle runs*, seam 1's describes *what is being built*. The split to hold: **the workflow graph says which node is running, the spec graph says what the work is about; context = f(node, spec-subgraph).** The `context:` field supplies the node half and must be an input to seam 1, never a parallel mechanism. Building both independently is the duplicate-implementation mistake seam 3 already warns about.
-- [ ] **Do not model `shape.level-fork` as permanent.** Phase 19's seam 3 derives complexity from blast radius, removing the L1–L4 decision entirely.
-- [ ] **Do not big-bang the rename.** Four stages, each proving the convention before it spreads. Renaming 19 commands before the schema survives contact is the structural mistake this phase exists to prevent.
+- [x] **Did not build a second context loader.** Phase 19's seam 1 still owns per-command loading via a spec-graph traversal pack; `map`/`ops` nodes' `does` lines are documentation only, not a competing loader.
+- [x] **Did not model `shape.level-fork` as permanent.** Untouched by this phase; Phase 19's seam 3 still owns deriving complexity from blast radius.
+- [x] **Did not big-bang the rename.** Scoped to one command (`archive` → `ship`) and one lane pair (`map`/`ops`) — the other 17 commands' internal step numbering is untouched.
 
 ---
 
@@ -1311,7 +1343,7 @@ The field's advice on subagents reads as contradictory because two different mov
 
 - [ ] **Adopt the metric: does a subagent remove more parent turns than it adds?** Prefix size is nearly free (~96% `cache_read` at 0.1×); turn count is the cost driver. A dispatch replacing eight parent turns wins even with a fat cold start; one replacing a single turn is pure loss. This is measurable via the harness's `$/turn` × `turns` split (Phase 14 (the benchmark harness)) and is the honest answer to "is this agent worth it."
 - [ ] **Audit the roster against it** once the harness exists. Clear passes today: `build-batch-test-agent` (observation-heavy, returns a one-line summary — textbook), `build-verifier-agent`, the spike lanes, `c4-code-agent`, the UAT walkers. Questionable: the deliberately *thin* `auto-build-phase-reviewer-agent`, and `build-documentation-agent`.
-- [ ] **Evaluate `/sparkle:archive` as a decomposition candidate once the metric exists.** `commands/archive.md` (656 lines) is a mechanical, well-defined pipeline that dispatches no sub-agent at all — Step 4B (`:314–410`) extracts learnings from a reflection doc, merges overlapping rule files, expires stale bullets, promotes validated rules, prunes long files, and reindexes, entirely inline in the main conversation. That is the same shape of work already isolated elsewhere (`c4-glossary-aggregator-agent` for file-merging, `build-documentation-agent` for doc updates) — archive just never got one. A real candidate by the metric above (batch text-processing, easy to summarize on return), but **do not build it without the measurement** — same discipline as the line below.
+- [ ] **Evaluate `/sparkle:ship` as a decomposition candidate once the metric exists.** `commands/ship.md` (745 lines as of the Phase 24 rename/restructure — verify current count before acting) is a mechanical, well-defined pipeline that dispatches no sub-agent at all — its `learn.rules-extract` section (`:230–319`) extracts learnings from a reflection doc, merges overlapping rule files, expires stale bullets, promotes validated rules, prunes long files, and reindexes, entirely inline in the main conversation. That is the same shape of work already isolated elsewhere (`c4-glossary-aggregator-agent` for file-merging, `build-documentation-agent` for doc updates) — ship just never got one. A real candidate by the metric above (batch text-processing, easy to summarize on return), but **do not build it without the measurement** — same discipline as the line below.
 - [ ] **Do not decompose further** without a measurement. Adding specialists is the move the evidence is against; adding tiers is the move it supports.
 - [ ] **Benchmark `/sparkle:auto-build` before trusting its cost thesis.** Part 8 labels the tier extension *"projected, not yet benchmarked"* — it adds a **fourth** level (command → auto-build orchestrator → build orchestrator → workers, the documented nesting ceiling) on an argument by analogy from the single-phase result. The single-phase −52% to −61% is measured; this is not. It is also the run where a mis-sized tier costs the most, because the whole point is that no human sees it until the end.
 
@@ -1515,7 +1547,7 @@ asks, the same adoption-evidence bar Phase 15 already applies elsewhere.
 - [ ] **Add an `issue_tracking` config key** to `.sparkle/sparkle-config.md` (`templates/sparkle-config-template.md`), default `none`, alternative `github-issues`. Opt-in per project — this must not fire for every Sparkle user, only ones who choose it, the same pattern `archive_strategy` already uses.
 - [ ] **Add an `Issue` header field to the task file** (`templates/task-template.md`), alongside the existing `Roadmap`/`Branch` fields — `**Issue**: [github issue #/url or N/A]`.
 - [ ] **At task creation (`commands/task.md` for Level 1, `commands/plan.md` for Level 2-4), offer to create or link a GitHub Issue** when `issue_tracking: github-issues` — create via `gh issue create`, or accept an existing issue number/URL from the user. Skip the prompt entirely when `issue_tracking: none` (the default) — no behavior change for anyone who hasn't opted in.
-- [ ] **At archive (`commands/archive.md` / `context/archive/merge-and-pr.md`), include `Closes #<issue>` in the generated PR body** when the task has a linked issue, so GitHub's native auto-close does the completion sync — no polling, no webhook, no new failure mode to handle.
+- [ ] **At archive (`commands/ship.md` / `context/archive/merge-and-pr.md`), include `Closes #<issue>` in the generated PR body** when the task has a linked issue, so GitHub's native auto-close does the completion sync — no polling, no webhook, no new failure mode to handle.
 - [ ] **Add a doctor check** (`commands/doctor.md`) verifying a task file's `Issue` field, if set, actually resolves (`gh issue view <n>`) — catches a typo'd or deleted issue number the same way existing checks catch other drift, at the same Tier 0 cost as the rest of Phase 2's provider checks.
 - [ ] **Explicitly not building**: Linear/Jira support, roadmap-feature-level issues or milestones, two-way sync, comment mirroring, label sync beyond what `context/pr-conventions.md` already provisions. Write these as a `Deferred` note at the top of whatever file ends up owning this, so a later pass doesn't have to re-derive the scoping conversation from scratch.
 

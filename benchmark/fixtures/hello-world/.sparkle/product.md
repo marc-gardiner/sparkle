@@ -41,7 +41,7 @@ N/A.
 ## User Flows
 
 1. Harness stages a clean copy of this fixture.
-2. Harness issues `/sparkle:task`, `/sparkle:auto-build`, `/sparkle:archive`.
+2. Harness issues `/sparkle:task`, `/sparkle:auto-build`, `/sparkle:ship`.
 3. Harness/smoke-check asserts each reached its expected terminal state.
 
 ## Success Metrics & KPIs

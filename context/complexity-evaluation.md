@@ -56,7 +56,7 @@ Q5: Does it have system-wide impact?
 - Fix a CSS alignment issue
 - Update environment variable names
 
-**Workflow:** `/sparkle:task` → `/sparkle:build` → (optional: `/sparkle:reflect` → `/sparkle:archive`)
+**Workflow:** `/sparkle:task` → `/sparkle:build` → (optional: `/sparkle:reflect` → `/sparkle:ship`)
 
 **Does NOT require:** Roadmap feature, planning phase
 
@@ -76,7 +76,7 @@ Q5: Does it have system-wide impact?
 - Implement a basic filter or sort feature
 - Add logging to existing functions
 
-**Workflow:** `/sparkle:plan` → `/sparkle:build` → (optional: `/sparkle:reflect` → `/sparkle:archive`)
+**Workflow:** `/sparkle:plan` → `/sparkle:build` → (optional: `/sparkle:reflect` → `/sparkle:ship`)
 
 **Requires:** Roadmap feature, planning phase
 
@@ -96,7 +96,7 @@ Q5: Does it have system-wide impact?
 - Implement a search feature with filters
 - Add real-time collaboration features
 
-**Workflow:** `/sparkle:plan` → `/sparkle:creative` → `/sparkle:build` (per phase) → `/sparkle:reflect` → (recommended: `/sparkle:archive`)
+**Workflow:** `/sparkle:plan` → `/sparkle:creative` → `/sparkle:build` (per phase) → `/sparkle:reflect` → (recommended: `/sparkle:ship`)
 
 **Requires:** Roadmap feature, planning phase, creative phase(s)
 
@@ -118,7 +118,7 @@ Q5: Does it have system-wide impact?
 - Microservices decomposition
 - i18n/l10n implementation
 
-**Workflow:** `/sparkle:plan` → `/sparkle:creative` → `/sparkle:build` (per phase) → `/sparkle:reflect` → `/sparkle:archive` (mandatory)
+**Workflow:** `/sparkle:plan` → `/sparkle:creative` → `/sparkle:build` (per phase) → `/sparkle:reflect` → `/sparkle:ship` (mandatory)
 
 **Requires:** Roadmap feature, planning phase, creative phase(s), mandatory archiving
 

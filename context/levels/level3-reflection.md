@@ -207,7 +207,7 @@ Level 3
   - Suggestions documented? [YES/NO]
 - Reflection doc created? [YES/NO]
 
-→ Recommended: /sparkle:archive
+→ Recommended: /sparkle:ship
 → Then: Use /sparkle:task for quick tasks, or /sparkle:roadmap for features.
 ```
 

@@ -248,7 +248,7 @@ Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, Leve
 
 Follow the auto-branching sequence in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (discovery already ran in this command). Branch `task/<slug>` off `origin/<pr_target>` if it doesn't exist locally, and switch to it. Never check out or commit to a branch listed in `protected_branches`.
 
-**Note on the PR step**: `/sparkle:task` stops after the push (sequence step 6). The PR to `pr_target` is typically opened later by `/sparkle:archive`, when the work is complete.
+**Note on the PR step**: `/sparkle:task` stops after the push (sequence step 6). The PR to `pr_target` is typically opened later by `/sparkle:ship`, when the work is complete.
 
 ### Step 4.2: Create the Task File
 
@@ -349,7 +349,7 @@ reachable — until then, teammates' discovery will not see this task.
 TASK READY
 Slug: <slug>
 Branch: task/<slug>
-PR target (later, via /sparkle:archive): <metadata_branch>
+PR target (later, via /sparkle:ship): <metadata_branch>
 Mode: fast path (default) — one TDD agent + one affected-test run
 ```
 
@@ -439,7 +439,7 @@ fast path   --full
 (optional) /sparkle:reflect
     |
     v
-/sparkle:archive  →  PR to <metadata_branch>
+/sparkle:ship  →  PR to <metadata_branch>
 ```
 
 ---
