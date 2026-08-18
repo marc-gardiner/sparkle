@@ -198,6 +198,39 @@ them.
   exists.
 - All four filled (or absent) → GREEN.
 
+### C13: Context weight
+
+**Why this check exists, explicitly:** doctor occupies the name the context-engineering
+article Phase 11 cites (`docs/performance-optimization-2.0.md`) uses for exactly this
+purpose — rightsizing what loads into context — and every other check here is git/config
+health, not context sizing. This is the deliberate fix for that collision, not a
+coincidence: the check below is real, not a placeholder that leaves the name ambiguous.
+
+- **CLAUDE.md weight.** Use Glob for the project's root `CLAUDE.md`. Absent → ℹ INFO skip
+  (`no CLAUDE.md — run /sparkle:init`). Present: count lines (`wc -l`). CLAUDE.md loads on
+  every turn of every session regardless of whether Sparkle is in use that session
+  (the same cost Phase 11 cut `templates/CLAUDE-template.md` from 631 to 93 lines to
+  address) — a project copy that has grown back past the shipped template's ~93-line
+  target is the same drift recurring locally.
+  - `> 280` lines (3× the shipped template) → YELLOW, fix: `CLAUDE.md is <N> lines
+    (shipped template target: ~93) — move project detail into .sparkle/standards.md or
+    .sparkle/architecture.md and keep CLAUDE.md to codebase-specific gotchas a competent
+    reader would not already infer`.
+  - `<= 280` lines → GREEN.
+- **Ambient memory-file weight.** `product.md`, `standards.md`, `architecture.md`,
+  `technology.md` are read as ambient context by agents on every command that touches them
+  (C12's framing). Unlike CLAUDE.md these are expected to grow with a real project, so
+  there is no universal "too big" line — report exposure, don't gate on it:
+  ```bash
+  wc -c .sparkle/product.md .sparkle/standards.md .sparkle/architecture.md .sparkle/technology.md 2>/dev/null
+  ```
+  Any file `> 20000` bytes (the size Phase 11's own audit used as its "worth auditing"
+  cutoff for Sparkle's own context files) → ℹ INFO, `<file> is <N> KB — no fix implied;
+  worth a conditional-loading pass if commands that don't need all of it still read it
+  whole`. Never YELLOW/RED — size alone isn't a defect in a file meant to hold real
+  content, only a fact worth surfacing (Lens 1, `docs/guiding-principles.md`).
+- No CLAUDE.md drift and no file over the byte cutoff → GREEN.
+
 ---
 
 ## Output Format
@@ -217,8 +250,9 @@ SPARKLE DOCTOR
   C10 dedicated-lane integrity ....... ℹ INFO  (not in dedicated-lane mode)
   C11 sync automation present ........ ℹ INFO  (not in dedicated-lane mode)
   C12 memory still templated ......... ℹ INFO  product.md 54 unfilled (Personas, User Flows, Integration Points)
+  C13 context weight ................. GREEN
 
-DOCTOR: 3 green, 2 yellow, 1 red
+DOCTOR: 4 green, 2 yellow, 1 red
 ```
 
 Every YELLOW/RED line carries its one-line fix. End with the summary line `DOCTOR: <N> green, <M> yellow, <K> red`. When C8 finds drift, list each affected file under it with its classification (COLLISION/VARIANT/MISPLACED/MISSING).
