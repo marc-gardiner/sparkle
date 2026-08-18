@@ -762,7 +762,7 @@ lossy half is Phase 21 (effort sweep and cache measurement).
   that carry real nesting/tabular information — not the decorative full-rectangle banners
   (`╔═…═╗` / `║ … ║` / `╚═…═╝`) the item actually targets. Converted every decorative banner to
   plain text (a markdown table replaced the one banner that embedded a real data table):
-  `commands/init.md` (Step 5 final summary), `commands/ship.md` (Step 8 report),
+  `commands/init.md` (Step 5 final summary), `commands/archive.md` (Step 8 report — renamed `ship.md` at Phase 24, after this shipped),
   `commands/reflect.md` (both REFLECTION COMPLETE variants), `context/build-steps/step11-git-completion.md`
   (both phase-completion banners — loaded on every build phase), and
   `context/archive/orphaned-files-cleanup.md` (never loaded by any command, so zero runtime
@@ -1193,14 +1193,14 @@ Two lines make the case:
 - **`commands/uat.md:82` — *"UAT findings are not pattern-extraction targets."*** Sparkle's most grounded observation — real Chromium, real DOM, real axe-core violations — is explicitly barred from the learning loop, while agent self-reports drive it.
 - **`context/observability-requirements.md`** is 24 KB loaded by 9 files, mandating OTel signals, tracing, and structured logging, and `commands/plan.md:730` requires *"Observable Location is concrete (exact dashboard/log, not 'in metrics')"*. **Nothing ever reads it back.** Sparkle makes you name the dashboard, then never looks at it.
 
-The chain, verified on disk: `context/agent-rules-loading.md` loads rules into the agents (REQUIRED FOR ALL SUBAGENTS) → those agents do the work → `agents/reflection-agent.md:309` has the reflection list rules *"relevant to this task's implementation"* → `commands/ship.md:344–348` treats that listing as confirmation and **increments `evidence_count`** → `commands/ship.md:362` resolves merges into the file with the **higher `evidence_count`** → Phase 8 promotes sufficient evidence into a `rule.` node **the validator then enforces**.
+The chain, verified on disk: `context/agent-rules-loading.md` loads rules into the agents (REQUIRED FOR ALL SUBAGENTS) → those agents do the work → `agents/reflection-agent.md:309` has the reflection list rules *"relevant to this task's implementation"* → `commands/ship.md:263` treats that listing as confirmation and **increments `evidence_count`** → `commands/ship.md:278` resolves merges into the file with the **higher `evidence_count`** → Phase 8 promotes sufficient evidence into a `rule.` node **the validator then enforces**. *(Line refs current as of the Phase 24 rename/restructure — verify before acting; `commands/archive.md`'s equivalent lines were `:344–348`/`:362`.)*
 
 Nothing in that chain tests whether following the rule produced a better outcome. `evidence_count` measures salience, not validity — a rule that is wrong but conspicuous outscores one that is right but quiet. The expiry rule compounds it: *"unreinforced rules expire after 90 days"* selects for **unused**, not **wrong**, so a wrong-but-followed rule is immortal.
 
 - [ ] **Do not wire rule promotion to the validator until `evidence_count` has an external signal.** This is the sequencing constraint on Phase 19's rule-promotion item, which the unification analysis calls the most defensible novel claim in the combined system.
 - [ ] Re-base `evidence_count` on outcomes (13c) rather than on the reflecting agent's self-report.
 - [ ] **Delete the `uat.md:82` exclusion.** UAT findings are the most grounded signal available and are currently the only one explicitly barred from learning.
-- [ ] Confirm the injection scan in `/sparkle:rules-index` runs as a **write gate**, not a post-hoc index refresh (`commands/ship.md:405` runs it *after* the rules are written).
+- [ ] Confirm the injection scan in `/sparkle:rules-index` runs as a **write gate**, not a post-hoc index refresh (`commands/ship.md:321` runs it *after* the rules are written).
 
 The cheapest reality is what the system already generates and discards. Ranked:
 
