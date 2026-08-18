@@ -7,6 +7,76 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.24.0] - 2026-08-18
+
+ROADMAP.md Phase 16 — the C4 Ubiquitous Language glossary existed and was
+deliberately non-blocking; enforcement was switched off in three places
+(`plan.md`/`task.md`'s Glossary Loader is correctly soft, but
+`build-code-reviewer-agent.md` hardcoded naming drift to severity `info` and
+"never blocking," with no config to change it). This phase gives the
+existing glossary teeth without building a second one.
+
+### Added
+
+- **`scripts/glossary-lint.sh`** — deterministic (Tier 0, exit 0/1/2, no
+  override flag) check of changed files' identifiers and doc terminology
+  against `.sparkle/c4/c4-glossary.md`'s own tables. Two finding classes:
+  `RENAME` (a known non-canonical variant of an already-canonicalized term)
+  and `AMBIGUOUS` (a term inside an unratified cluster — never fails,
+  regardless of policy, since there is no ratified canonical yet to
+  enforce). Bounded-context surface forms and Local Implementation
+  Identifiers are read into an exemption set that always wins, so a term
+  the glossary already marked locally legitimate is never flattened into
+  the global RENAME list. Deliberately does not attempt open-set detection
+  of a genuinely new term — that stays where it already happens, the
+  existing `NEW_TERMS_INTRODUCED:` flow in `plan.md`/`task.md`. 34 test
+  cases (`tests/scripts/glossary-lint.test.sh`), synthetic glossary
+  fixture.
+- **`scripts/glossary-hash.sh`** — the one canonical `terms_input_hash`
+  computation (sha-256 of every `c4-code-*.md` `## Terms` section +
+  `c4-component-*.md` `## Glossary (Bounded Context)` section, sorted by
+  tracked path). `agents/c4-glossary-aggregator-agent.md` no longer
+  computes this value itself (it has no Bash tool, and widening a Haiku
+  mechanical-merge agent's tool grant just to run one script would be its
+  own scope-creep problem) — the `/sparkle:c4` orchestrator now runs the
+  script pre-dispatch and hands the value in. `/sparkle:doctor`'s new
+  **C14: Glossary staleness** runs the identical script and compares
+  against the recorded hash, so the two sides cannot independently drift
+  into different algorithms. 10 test cases
+  (`tests/scripts/glossary-hash.test.sh`).
+- **`/sparkle:doctor` C14: Glossary staleness** (`commands/doctor.md`) —
+  skips silently when no glossary exists yet (correct, per the existing
+  "Soft — Skippable" convention); reports YELLOW when one exists but no
+  longer reflects the source, with a `/sparkle:c4 --refresh-from glossary`
+  fix.
+- **`glossary_enforcement` config key** (`templates/sparkle-config-template.md`
+  § Glossary) — `off` \| `warn` \| `block`, default `warn`.
+
+### Changed
+
+- **`agents/build-code-reviewer-agent.md`** — new Step 0.5 runs
+  `glossary-lint.sh` before the agent's own naming judgment and translates
+  its findings into the `naming` review category per `glossary_enforcement`:
+  `RENAME` findings are `info` under `warn`, **BLOCKING** under `block`;
+  `AMBIGUOUS` findings are always `info`. Replaces the hardcoded "Do NOT
+  treat naming drift as a blocking issue... severity `info`" /
+  "informational, never blocking" text (`:53`, `:381` as of the item that
+  named them) with the policy-driven version. The agent's own judgment
+  (using the existing NAMING CONVENTIONS block) still supplements the
+  script for drift it cannot tokenize (comment phrasing, doc terminology),
+  always at severity `info`.
+- **`commands/plan.md` / `commands/task.md`** — each Glossary Loader section
+  now names itself as the ratification path the build-time check points
+  at, so `NEW_TERMS_INTRODUCED:` reads as one mechanism with Step 0.5
+  rather than two unrelated ones.
+
+`bash tests/run.sh`: full shell suite green (44 new cases across the two new
+scripts' test files), plus the pre-existing suite unaffected. One
+pre-existing, environment-caused pytest failure in
+`test_benchmark_compare.py` is unrelated (`python3 -m pytest` unavailable in
+this container's subprocess; reproduces identically on the pre-change tree).
+`scripts/reference-guard.sh` passes.
+
 ## [4.23.0] - 2026-08-18
 
 ROADMAP.md Phase 11/13 leftovers — three small Phase 11 items (re-rank the

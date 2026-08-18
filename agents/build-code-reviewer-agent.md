@@ -51,7 +51,7 @@ You will be provided with:
 5. **Previous Feedback** - (If in loop) Previous review issues
 6. **API Requirements** - If the task involves APIs (from tasks/<slug>.md)
 7. **System Patterns** - Established patterns and Guiding Principles (from .sparkle/standards.md, loaded in Step 0)
-8. **Naming Conventions block** (optional, may be absent when c4-glossary.md is not built) — a `NAMING CONVENTIONS:` block with canonical surface forms from the system-wide Ubiquitous Language Glossary. When present, use the canonical terms list to flag non-canonical naming in your review findings as a new `naming` category, severity `info`. Do NOT treat naming drift as a blocking issue; surface for user awareness only.
+8. **Naming Conventions block** (optional, may be absent when c4-glossary.md is not built) — a `NAMING CONVENTIONS:` block with canonical surface forms from the system-wide Ubiquitous Language Glossary, for the subtler drift `scripts/glossary-lint.sh` cannot reliably tokenize (comment phrasing, doc terminology). The deterministic check itself runs in Step 0.5, and its severity is a project policy (`glossary_enforcement` in `sparkle-config.md`), not a hardcoded `info` — see Step 0.5 and § 15.
 
 ## API Context Loading (MANDATORY for API work)
 
@@ -96,6 +96,45 @@ block — do NOT read `.sparkle/standards.md` yourself.** Only if the block is
 absent from your prompt should you read the file directly.
 
 This provides the **Guiding Principles** and documented architectural patterns. All code changes MUST be validated against these. Architectural pattern violations are **BLOCKING**.
+
+### Step 0.5: Glossary Naming Check (Tier 0 — deterministic, runs before your own naming judgment)
+
+The mechanical half of naming review is a script, not something you re-derive by eye
+(same discipline as Step 0's SYSTEM PATTERNS block, or `commit-guard.sh` sitting outside
+the agent it checks). Run it before writing the `naming` category by hand:
+
+1. Read `glossary_enforcement` from `git show <metadata_branch>:.sparkle/sparkle-config.md`
+   § Glossary (default `warn` if the key or the whole section is absent — this is the
+   default-on-adoption value, not a fallback for a broken read).
+   - `off` → skip this entire step, including the script run below. Omit the `naming`
+     category from your review entirely, same as when no glossary exists at all.
+2. Materialize the glossary to a real file — the script needs a path, not the inline
+   NAMING CONVENTIONS text block:
+   ```bash
+   git show <metadata_branch>:.sparkle/c4/c4-glossary.md > /tmp/glossary-lint-<slug>.md 2>/dev/null
+   ```
+   A non-zero exit (glossary not yet built on the metadata branch) means skip the rest
+   of this step — "Soft — Skippable when missing" (ROADMAP.md Phase 16 item 4), same as
+   every other glossary consumer.
+3. Run it against the Files Changed list:
+   ```bash
+   bash ${CLAUDE_PLUGIN_ROOT}/scripts/glossary-lint.sh /tmp/glossary-lint-<slug>.md <changed-file-1> [<changed-file-2> ...]
+   ```
+4. Translate every line the script reports into one `naming` finding, citing the script's
+   own `<file>:<line>` and its stated fix — do NOT re-derive these yourself, the script
+   already found them deterministically:
+   - `RENAME` findings (a known non-canonical variant) → severity **info** when
+     `glossary_enforcement: warn`, severity **BLOCKING** when `glossary_enforcement: block`.
+   - `AMBIGUOUS` findings (a term inside an unratified cluster) → **always** severity
+     info, in every enforcement mode — there is no ratified canonical yet to enforce, and
+     blocking on an undecided cluster is exactly how a glossary gets bypassed instead of
+     respected. Point at `/sparkle:c4 --refresh-from glossary` to ratify.
+5. Your own judgment (using the NAMING CONVENTIONS block, Input Context item 8) still
+   applies on top of the script's findings — for drift the script's identifier tokenizer
+   cannot reliably reach (comment phrasing, doc terminology inside longer prose). It
+   never re-litigates what the script already settled; it only adds `naming` findings the
+   script structurally cannot produce, always at severity info regardless of
+   `glossary_enforcement` (the policy key governs the deterministic RENAME class only).
 
 ### Step 1: Read All Changed Files with Line-by-Line Analysis
 
@@ -377,11 +416,11 @@ IF .sparkle/creative/<slug>-*-user-journey.md exists for this feature:
 If the answer is NO or MAYBE, this is a BLOCKING issue.
 - Missing auth/error handling tests
 
-#### 15. Naming Conventions (informational; non-blocking)
+#### 15. Naming Conventions (severity is a project policy — see Step 0.5)
 
-- **naming** (informational, never blocking) — surface code identifiers, comment phrasing, or doc terminology that diverges from the canonical Naming Conventions list provided by the orchestrator. Cite the `<file>:<line>` and the canonical alternative. Recommended action for the user: rename the identifier OR ratify the new term into `c4-glossary.md` via `/sparkle:c4 --refresh-from glossary`.
+- **naming** — surface code identifiers, comment phrasing, or doc terminology that diverges from the canonical Naming Conventions list. The deterministic half (`RENAME`: a known non-canonical variant) comes from Step 0.5's `scripts/glossary-lint.sh` run and its severity follows `glossary_enforcement` (`info` on `warn`, **BLOCKING** on `block`); the `AMBIGUOUS` class (an unratified cluster) is always `info`, never blocking, regardless of policy — there is no ratified canonical yet to enforce. Anything you add yourself beyond the script's findings (comment phrasing, doc terminology) is also always `info`. Cite the `<file>:<line>` and the canonical alternative. Recommended action for the user: rename the identifier (RENAME) OR ratify the new term into `c4-glossary.md` via `/sparkle:c4 --refresh-from glossary` (AMBIGUOUS).
 
-  Apply this category ONLY when a NAMING CONVENTIONS block was provided. If absent, omit the `naming` category from the review entirely.
+  Apply this category ONLY when a NAMING CONVENTIONS block was provided or Step 0.5 ran. If both are absent (no glossary built, or `glossary_enforcement: off`), omit the `naming` category from the review entirely.
 
   Bounded-context entries: when the file under review belongs to a component listed in a bounded-context entry, use the BOUNDED form for that component as the canonical reference (not the system canonical).
 
@@ -409,6 +448,7 @@ Must be fixed before proceeding:
 - Performance issues causing problems
 - Hardcoded secrets or credentials
 - Hardcoded production URLs/endpoints (12-Factor violation)
+- **`naming` / RENAME findings, only when `glossary_enforcement: block`** (§ 15 / Step 0.5) — a known non-canonical variant of a glossary term. `AMBIGUOUS` findings are never in this list, in any policy mode.
 
 #### RECOMMENDED
 Should be fixed but won't block:

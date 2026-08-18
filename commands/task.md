@@ -89,7 +89,7 @@ All baseline/completed memory state is read via `git show <metadata_branch>:.spa
 
 ## Glossary Loader (Soft — Skippable When c4-glossary.md Missing)
 
-This step runs implicitly before any task-creation or dispatch step. Its purpose: enforce canonical naming from the memory's C4 glossary in task descriptions and build dispatch context.
+This step runs implicitly before any task-creation or dispatch step. Its purpose: enforce canonical naming from the memory's C4 glossary in task descriptions and build dispatch context. It is the **ratification path** the build-time enforcement (`agents/build-code-reviewer-agent.md` Step 0.5, `scripts/glossary-lint.sh`) points at for a genuinely new term — `NEW_TERMS_INTRODUCED:` below is where a new term gets surfaced and, via `/sparkle:c4 --refresh-from glossary`, ratified into the glossary, rather than being blocked at review time with no way forward (ROADMAP.md Phase 16 item 3).
 
 **Procedure**:
 
