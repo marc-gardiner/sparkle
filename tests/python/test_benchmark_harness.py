@@ -365,3 +365,34 @@ class TestRunConfigFromJson:
         assert config.label == "from-json"
         assert config.slug == "my-slug"
         assert config.commands == [("task", '"{brief}" --slug {slug}')]
+
+    def test_resolves_relative_plugin_dir_and_settings_file_against_repo_root(self, tmp_path):
+        # plugin_dir/settings_file end up in a `claude` subprocess argv whose
+        # cwd is the scratch SUT dir, not wherever config.json was loaded
+        # from -- a relative value must resolve against REPO_ROOT (where
+        # config.example.json's paths are written relative to), or `claude`
+        # looks for them in the wrong place. Confirmed live: "." resolved
+        # against the SUT dir made `claude` report "Settings file not
+        # found: benchmark/settings.template.json".
+        cfg_path = tmp_path / "config.json"
+        cfg_path.write_text(json.dumps({
+            "label": "from-json",
+            "plugin_dir": ".",
+            "settings_file": "benchmark/settings.template.json",
+        }))
+        config = bh.RunConfig.from_json(cfg_path)
+        assert config.plugin_dir == bh.REPO_ROOT
+        assert config.settings_file == bh.REPO_ROOT / "benchmark" / "settings.template.json"
+
+    def test_leaves_absolute_plugin_dir_and_settings_file_unchanged(self, tmp_path):
+        abs_plugin = tmp_path / "some-plugin-dir"
+        abs_settings = tmp_path / "settings.json"
+        cfg_path = tmp_path / "config.json"
+        cfg_path.write_text(json.dumps({
+            "label": "from-json",
+            "plugin_dir": str(abs_plugin),
+            "settings_file": str(abs_settings),
+        }))
+        config = bh.RunConfig.from_json(cfg_path)
+        assert config.plugin_dir == abs_plugin
+        assert config.settings_file == abs_settings

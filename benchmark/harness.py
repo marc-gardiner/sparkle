@@ -173,15 +173,30 @@ class RunConfig:
     def from_json(cls, path: Path) -> "RunConfig":
         data = json.loads(Path(path).read_text(encoding="utf-8"))
         data.pop("_comment", None)
+
+        def _resolve(value: str) -> Path:
+            # config.example.json's paths are written relative to the repo
+            # root (where the procedure says to invoke harness.py from), but
+            # plugin_dir/settings_file end up in a `claude` subprocess argv
+            # whose cwd is the scratch SUT dir, not the repo root -- a
+            # relative path left unresolved here silently points `claude` at
+            # the wrong directory. Confirmed live: "." resolved against the
+            # SUT dir made `claude` report "Settings file not found:
+            # benchmark/settings.template.json". fixture_dir/scratch_root
+            # don't need this: stage() consumes them in harness.py's own
+            # process, whose cwd is wherever the caller invoked it from.
+            p = Path(value)
+            return p if p.is_absolute() else (REPO_ROOT / p)
+
         kwargs = {}
         if "fixture_dir" in data:
             kwargs["fixture_dir"] = Path(data["fixture_dir"])
         if "scratch_root" in data:
             kwargs["scratch_root"] = Path(data["scratch_root"])
         if "plugin_dir" in data:
-            kwargs["plugin_dir"] = Path(data["plugin_dir"])
+            kwargs["plugin_dir"] = _resolve(data["plugin_dir"])
         if data.get("settings_file"):
-            kwargs["settings_file"] = Path(data["settings_file"])
+            kwargs["settings_file"] = _resolve(data["settings_file"])
         for key in ("label", "model", "permission_mode", "slug", "feature_brief", "resolutions"):
             if key in data and data[key] is not None:
                 kwargs[key] = data[key]
