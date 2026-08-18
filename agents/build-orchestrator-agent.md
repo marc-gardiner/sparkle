@@ -191,7 +191,7 @@ repo default branch).
     │    └── Groups tests by file/component
     │    └── Creates focused batches for execution
     │
-    ├─── Step 6: Batched Test Execution (Parallel-capable)  [make.batch-each ⟲, budget 5]
+    ├─── Step 6: Batched Test Execution (Parallel-capable)  [make.batch-each ⟲, budget 3]
     │    │
     │    ├── Batch Test Agent [Batch 1: Component A] (escalates on hard failures)
     │    │   └── Runs affected tests + fixes in one warm context (P0-2)
@@ -200,12 +200,12 @@ repo default branch).
     │    └── Batch Test Agent [Batch N: Component N] (escalates on hard failures)
     │        └── Runs affected tests + fixes in one warm context
     │
-    ├─── Step 7: Integration Verification (Orchestrator)  [make.integration-fix-each ⟲, budget 3]
+    ├─── Step 7: Integration Verification (Orchestrator)  [make.integration-fix-each ⟲, budget 2]
     │    └── Run FULL suite ONCE at the phase boundary (P0-1)
     │    └── Run BUILD ∥ LINT concurrently (independent — P1-2)
     │    └── May speculatively run review/docs on green batches (P1-2)
     │
-    ├─── Step 8: Code Reviewer Agent  [make.review-gate, on_fail → make.review-fix-each ⟲, budget 3]
+    ├─── Step 8: Code Reviewer Agent  [make.review-gate, on_fail → make.review-fix-each ⟲, budget 2]
     │    └── Reviews code quality, complexity, patterns
     │    └── Feedback → TDD Agent (fix) → Re-verify
     │
@@ -711,12 +711,15 @@ If Step 0.5 cannot find or create the worktree:
 ```
 **STOP** - Do not proceed with build.
 
-### Batch Test Failures After Max Iterations
-If a batch still fails after 5 iterations:
+### Batch Test Failures After Max Iterations (or a same-failure recurrence, whichever comes first)
+If a batch still fails after 3 iterations — or escalates earlier because the identical
+failure reproduced right after a claimed fix (`context/iron-law.md`; the "no re-dispatch
+first" case in `context/build-steps/step6-test-execution.md`):
 ```
-⚠️ ESCALATION: Batch [BATCH_NAME] failing after 5 attempts
+⚠️ ESCALATION: Batch [BATCH_NAME] failing after [N] attempt(s)
 - Failing tests: [list]
 - Attempted fixes: [list]
+- Same-failure recurrence: [yes — <reproduction> repeated after a claimed fix | no — budget exhausted]
 - Proceeding with other batches
 - Human intervention required for this batch
 ```

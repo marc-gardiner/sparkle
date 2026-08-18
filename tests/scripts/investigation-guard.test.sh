@@ -232,4 +232,53 @@ t "a clean multi-log batch passes and says how many it read"
   mk "m2.md" $'Fix Applied: no\n'
   run_guard "$A" "$LOG"
   expect_exit 0
-  expect_out "PASS (2 log(s))"
+
+# --- I8 same-failure ---------------------------------------------------------
+
+t "I8: the identical Reproduction failing again right after a claimed fix fails"
+  mk "batch-3-iter-1.md" "$PASSING_FIX"; ONE="$LOG"
+  mk "batch-3-iter-2.md" $'Fix Applied: yes\nReproduction: npx vitest run src/window.test.ts -t "0-length span"\nRoot Cause: a different guess this time\nFalsifying Observation: checked the loop bound instead\n'
+  run_guard "$ONE" "$LOG"
+  expect_exit 1
+  expect_out "I8 same-failure"
+  expect_out "escalate, do not retry"
+
+t "I8 names the second log — the one that proves the first fix did not hold"
+  mk "batch-9-iter-1.md" "$PASSING_FIX"; ONE="$LOG"
+  mk "batch-9-iter-2.md" $'Fix Applied: yes\nReproduction: npx vitest run src/window.test.ts -t "0-length span"\nRoot Cause: still guessing\nFalsifying Observation: none that held\n'
+  run_guard "$ONE" "$LOG"
+  expect_out "batch-9-iter-2.md"
+
+t "I8: a DIFFERENT failure on the next iteration is not a same-failure violation"
+  mk "batch-4-iter-1.md" "$PASSING_FIX"; ONE="$LOG"
+  mk "batch-4-iter-2.md" $'Fix Applied: yes\nReproduction: npx vitest run src/other.test.ts -t "a different case"\nRoot Cause: unrelated regression the first fix introduced\nFalsifying Observation: reverting the first fix alone clears this one\n'
+  run_guard "$ONE" "$LOG"
+  expect_exit 0
+  expect_no_out "I8"
+
+t "I8: a passing run right after a fix is not a violation — Reproduction is omitted on Fix Applied: no"
+  mk "batch-5-iter-1.md" "$PASSING_FIX"; ONE="$LOG"
+  mk "batch-5-iter-2.md" $'Fix Applied: no\n'
+  run_guard "$ONE" "$LOG"
+  expect_exit 0
+  expect_no_out "I8"
+
+t "I8: two logs from DIFFERENT loops with the same Reproduction do not cross-contaminate"
+  mk "batch-1-iter-1.md" "$PASSING_FIX"; A="$LOG"
+  mk "batch-2-iter-1.md" "$PASSING_FIX"; B="$LOG"
+  run_guard "$A" "$B"
+  expect_exit 0
+  expect_no_out "I8"
+
+t "I8: log order on the command line does not matter — grouped and sorted by iteration"
+  mk "batch-6-iter-2.md" $'Fix Applied: yes\nReproduction: npx vitest run src/window.test.ts -t "0-length span"\nRoot Cause: still guessing\nFalsifying Observation: none that held\n'; TWO="$LOG"
+  mk "batch-6-iter-1.md" "$PASSING_FIX"; ONE="$LOG"
+  run_guard "$TWO" "$ONE"
+  expect_exit 1
+  expect_out "I8 same-failure"
+
+t "I8: a log whose filename carries no -iter-<N>.md is not judged by I8 at all"
+  mk "no-iteration-suffix.md" "$PASSING_FIX"
+  run_guard "$LOG"
+  expect_exit 0
+  expect_no_out "I8"

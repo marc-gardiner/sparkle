@@ -46,23 +46,37 @@ Read these in ONE parallel turn together with this methodology file (per
 is the authority on what that means and what it produces. Your loop is one instance of
 it; everything below is what is specific to *this* loop.
 
-## Loop (max 5 iterations)
+## Loop (max 3 iterations)
 
 ```
-MAX_ITERATIONS = 5
+MAX_ITERATIONS = 3
 hypotheses_eliminated = []   # each: a hypothesis AND the observation that killed it
+prior_fix_applied = false
+prior_reproduction = ""
 
 FOR iteration IN 1..MAX_ITERATIONS:
     1. RUN the batch's tests (affected-test selection). Tee FULL output to
        .sparkle/.test-logs/batch-[BATCH_ID]-iter-[N].md  (NEVER skip — recovery)
     2. IF all pass AND lint/type pass → write the no-fix iteration record,
        REPORT SUCCESS, EXIT
+    2a. SAME-FAILURE CHECK (context/iron-law.md — do this BEFORE step 3, not
+        after): IF prior_fix_applied AND this failure's narrowest reproducing
+        command equals prior_reproduction → the fix you just applied did not
+        hold. This is stronger evidence the diagnosis is wrong than attempt
+        count is — REPORT ESCALATION, EXIT now, regardless of iterations
+        remaining. Do not spend this iteration on a "different" fix; a fix
+        that isn't informed by why the last one failed is guesswork, and
+        continuing is masking non-deterministic behaviour with tokens rather
+        than surfacing it. (scripts/investigation-guard.sh's I8 check is the
+        backstop if this step is skipped — do not rely on it catching what
+        you should catch here.)
     3. INVESTIGATE (Step 2 — the Iron Law's four phases) until you hold a root
        cause whose falsifying observation did NOT fire. Eliminated hypotheses
        append to hypotheses_eliminated; no source file is edited during this step.
        IF no root cause survives → REPORT ESCALATION, EXIT
     4. FIX (Step 3) in THIS context: the minimal change the root cause implies.
-       Append the iteration record to the on-disk log.
+       Append the iteration record to the on-disk log. Set prior_fix_applied =
+       true, prior_reproduction = this iteration's Reproduction value.
     5. MASK (Step 4): drop the prior raw test output from your working
        context; keep your reasoning + hypotheses_eliminated + the log pointer.
 IF iteration > MAX_ITERATIONS → REPORT ESCALATION, EXIT
