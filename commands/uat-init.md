@@ -13,7 +13,7 @@ The interview gathers project-specific UAT infrastructure: base URLs, auth strat
 ## Entry
 
 **Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.** This
-command has no lifecycle node — it configures a repo rather than advancing a work
+command enters `ops.uat-init` — it configures a repo rather than advancing a work
 item — so it records no provenance. `entry.slug-check`, `entry.sync-check` and
 `entry.branch-check` all skip. `entry.phase-gate` executes the **Phase Gate:
 /sparkle:uat-init** section of `phase-gates.md`, whose only behaviour is the soft

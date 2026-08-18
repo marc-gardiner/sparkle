@@ -260,9 +260,9 @@ After installation, initialize Memory in your project:
 Sparkle routes tasks through complexity-appropriate workflows:
 
 ```
-Level 1 (Quick fixes):     /sparkle:task → /sparkle:build → /sparkle:archive
-Level 2 (Enhancements):    /sparkle:roadmap → /sparkle:plan → /sparkle:build → (recommended) /sparkle:uat → /sparkle:archive
-Level 3-4 (Features):      /sparkle:roadmap → /sparkle:plan → /sparkle:creative → /sparkle:build (×N) → /sparkle:uat → /sparkle:build (E2E impl) → /sparkle:reflect → /sparkle:archive
+Level 1 (Quick fixes):     /sparkle:task → /sparkle:build → /sparkle:ship
+Level 2 (Enhancements):    /sparkle:roadmap → /sparkle:plan → /sparkle:build → (recommended) /sparkle:uat → /sparkle:ship
+Level 3-4 (Features):      /sparkle:roadmap → /sparkle:plan → /sparkle:creative → /sparkle:build (×N) → /sparkle:uat → /sparkle:build (E2E impl) → /sparkle:reflect → /sparkle:ship
 ```
 
 **Core Principles:**
@@ -303,7 +303,7 @@ Level 3-4 (Features):      /sparkle:roadmap → /sparkle:plan → /sparkle:creat
 | `/sparkle:ux-ingest` | Scaffold ux-patterns.md (v1.8 stub) | - |
 | `/sparkle:c4` | C4 architecture documentation (Code → Component → Container → Context) | Recommended after /sparkle:init on large brownfield codebases |
 | `/sparkle:reflect` | Task reflection and analysis | All levels |
-| `/sparkle:archive` | Archive task + create PR | All levels |
+| `/sparkle:ship` | Archive task + create PR | All levels |
 | `/sparkle:verify` | Ad-hoc verification | All levels |
 | `/sparkle:doctor` | Git/config health check (on-demand) | - |
 
@@ -319,7 +319,7 @@ On approval — and only on approval — it creates the same artifacts as the th
 - `.sparkle/tasks/<slug>.md` — Specification, Test Strategy, Implementation Roadmap
 - `.sparkle/creative/<slug>-design.md` — the agreed design
 
-No PR is opened — work rides the feature branch; `/sparkle:archive` opens it later. Ends with `Next likely: /sparkle:build <slug>`.
+No PR is opened — work rides the feature branch; `/sparkle:ship` opens it later. Ends with `Next likely: /sparkle:build <slug>`.
 
 #### `/sparkle:init`
 Initializes Memory for a new or existing project. For existing codebases, spawns explorer agents to discover tech stack, architecture, and patterns.
@@ -404,7 +404,7 @@ The run uses **two tiers of Sonnet orchestration**: the command is a thin dispat
 
 **Halts only when a human is genuinely needed:** a build sub-agent is blocked, Critical/Important spec findings survive the fix-loop budget (3 remediation attempts), tests are still red after the build escalation limit, or a broken plan / rebase conflict. A mid-run design fork bubbles up as a single question and resumes on answer; otherwise the run is uninterrupted. A halt is a resumption point — re-invoke to continue.
 
-State is Sparkle-native (the task file's `## Build Execution State`, including a running deviation log) — crash-resumable and visible through normal Memory tooling. On completion it prints a **Deviations to Review** report (accepted spec departures / implementer self-reported doubts — `DONE_WITH_CONCERNS` notes and `FLAGGED_FOR_REVIEW` judgment calls — / deferred items) followed by the whole-branch review verdict. No PR is opened — `/sparkle:archive` opens it. Ends with `Next likely: /sparkle:reflect <slug>`.
+State is Sparkle-native (the task file's `## Build Execution State`, including a running deviation log) — crash-resumable and visible through normal Memory tooling. On completion it prints a **Deviations to Review** report (accepted spec departures / implementer self-reported doubts — `DONE_WITH_CONCERNS` notes and `FLAGGED_FOR_REVIEW` judgment calls — / deferred items) followed by the whole-branch review verdict. No PR is opened — `/sparkle:ship` opens it. Ends with `Next likely: /sparkle:reflect <slug>`.
 
 #### `/sparkle:uat`
 Drives a real Chromium instance (via the Claude-in-Chrome MCP) through a documented user journey, taking on the persona of a real user. Emits a categorized findings report and, on PASS, generates a framework-agnostic E2E test specification that the next `/sparkle:build` cycle implements.
@@ -475,7 +475,7 @@ Post-implementation analysis after all build phases complete:
 
 Output: `.sparkle/reflection/reflection-[task_id].md` + updated learned rules
 
-#### `/sparkle:archive`
+#### `/sparkle:ship`
 Finalizes completed tasks:
 - Creates archive document
 - Merges feature branch to main

@@ -7,6 +7,61 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.26.0] - 2026-08-18
+
+ROADMAP.md Phase 24 (workflow graph Stage 4) — the last stage of the workflow-graph
+rollout. `shape`/`make`/`prove`/`learn`/`land` were already modelled (Stages 1-3);
+this stage modelled the two lanes that were still empty (`map`/`ops`), and resolved
+the open naming question the `learn`/`land` split had made visible for
+`/sparkle:archive`.
+
+### Added
+
+- **10 new `map`/`ops` nodes** in `graph/workflow-graph.yaml` — `map.c4`,
+  `map.spike`, `map.rules-index`, `map.ux-ingest`, `ops.init`, `ops.doctor`,
+  `ops.roadmap`, `ops.uat-init`, plus one shared `-end` node per lane
+  (`map.done-end`, `ops.done-end`). `entry.dispatch-fork` now routes all 8
+  commands to real nodes. These nodes carry no provenance by design: all 8
+  commands are task-independent (no slug, no ledger to append to) — declared
+  for GPS/vocabulary completeness, not lifecycle tracking. `/sparkle:brainstorm`
+  stays outside the fork; it already closes `shape.*` nodes itself. See
+  `docs/workflow-graph-design.md` §9e.
+- **`docs/workflow-graph-design.md` §9e** — Stage 4 as-built record, matching
+  the §9b/§9c/§9d pattern for the earlier stages.
+
+### Changed
+
+- **`/sparkle:archive` renamed to `/sparkle:ship`** (`commands/archive.md` →
+  `commands/ship.md`, git history preserved via `git mv`). Resolves ROADMAP
+  17f: the command has always done six things (archive docs, consolidate
+  learned rules, mark COMPLETE, route bookkeeping, open/extend the PR, clean
+  the worktree), and its old name described only the memory-bank bookkeeping
+  side-effect — the reason a human invokes it is "ship this." Scope is the
+  invocation name only: `.sparkle/archive/`, "archive doc", and "Phase
+  Archive"/"Task Archive" mode names are unchanged. ~174 references updated
+  repo-wide; historical CHANGELOG entries and the two files already flagged as
+  deliberate historical records (`docs/parallelization-redesign-v0.4.md`,
+  `docs/superpowers/specs/2026-06-18-sparkle-brainstorm-command-design.md`)
+  were left as period-accurate.
+- **`commands/ship.md`'s Mode B restructured around graph nodes** instead of
+  insertion-order step labels (`Step A`, `0`, `4B`, `4C.5`, `4D`, `4E`...) — now
+  four sections keyed to the nodes it already walks:
+  `learn.rules-extract` (rule consolidation), `land.archive` (archive doc,
+  freshness checks, futures ledger, structural-observation promotion, mark
+  complete, route bookkeeping), `land.pr` (safety gate, push/PR), and
+  `land.worktree-clean`. Mirrors the Stage 3 treatment `commands/build.md`
+  already got. The other six lifecycle commands (`task`, `plan`, `creative`,
+  `verify`, `reflect`, `uat`) each map to exactly one opaque graph node, so
+  their internal step numbering restates no graph fact and was left alone —
+  Phase 26 (prose polish) territory, not a Stage 4 defect.
+
+### Fixed
+
+- **`scripts/lib/graph-validate.awk` G13's command-name regex** rejected
+  `sparkle:c4` outright (`^sparkle:[a-z][a-z-]*$` has no digit class) — no
+  `command:` field before this stage contained a digit. Fixed to
+  `^sparkle:[a-z][a-z0-9-]*$`.
+
 ## [4.25.0] - 2026-08-18
 
 ROADMAP.md Phase 20 — `make.build` was one opaque `work` node covering all of

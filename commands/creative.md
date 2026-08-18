@@ -57,7 +57,7 @@ Creative work rides **the active `feature/<slug>` branch — no PR yet** (see
 `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, invariant 5). All writes (creative
 documents, task-file updates) happen in the feature-branch checkout and are
 committed to `feature/<slug>`; the PR to `pr_target` opens later at
-`/sparkle:archive`.
+`/sparkle:ship`.
 
 ## Orchestration Workflow
 
@@ -239,7 +239,7 @@ it directly.
 `feature/<slug>` per the Auto-Branching Sequence in
 `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (write → conventional
 commit → push). **No PR is opened by this command** — creative rides the
-feature branch; the PR opens at `/sparkle:archive`.
+feature branch; the PR opens at `/sparkle:ship`.
 
 ```
 git add .sparkle/creative/ .sparkle/tasks/<slug>.md

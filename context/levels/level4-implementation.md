@@ -166,7 +166,7 @@ LEVEL 4 COMPLETE
 - All documentation complete? [YES/NO]
 
 -> Next: /sparkle:reflect <slug> (MANDATORY) to create reflection document
--> Then: /sparkle:archive <slug> (MANDATORY for Level 4)
+-> Then: /sparkle:ship <slug> (MANDATORY for Level 4)
 ```
 
-**Note**: For Level 4 tasks, both `/sparkle:reflect` and `/sparkle:archive` are MANDATORY for complete documentation and knowledge preservation.
+**Note**: For Level 4 tasks, both `/sparkle:reflect` and `/sparkle:ship` are MANDATORY for complete documentation and knowledge preservation.

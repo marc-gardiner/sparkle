@@ -16,7 +16,7 @@ is read-only and names no work item, so most of the lane skips:
 `entry.clean-tree-check` (`command_writes_no_memory` — doctor *reports* dirty
 memory rather than refusing over it), and `entry.slug-check` /
 `entry.sync-check` / `entry.branch-check` (`invocation_names_no_work_item`). It
-has no lifecycle node and records no provenance.
+enters `ops.doctor`, task-independent, so it records no provenance.
 
 ---
 

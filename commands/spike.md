@@ -45,8 +45,9 @@ Phase 4  Artifact     → HUMAN GATE #2 (A/B/C) → write spike artifact
 ## Entry
 
 **Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.** A spike
-is research that happens *before* a plan exists, so it has no lifecycle node and
-records no provenance; `entry.sync-check` and `entry.branch-check` skip. On any
+is research that happens *before* a plan exists — it enters `map.spike`,
+task-independent, so it records no provenance; `entry.sync-check` and
+`entry.branch-check` skip. On any
 error computing the context line, print the short form `[<repo>]` and continue.
 
 `entry.slug-check` here resolves either a work slug or, with `--topic`, a free

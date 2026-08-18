@@ -25,5 +25,5 @@ belongs in a different, heavier fixture, not here.
 ### Commands
 
 Standard Sparkle commands apply: `/sparkle:task`, `/sparkle:auto-build`,
-`/sparkle:archive`, `/sparkle:doctor`. See the Sparkle plugin's own
+`/sparkle:ship`, `/sparkle:doctor`. See the Sparkle plugin's own
 `CLAUDE.md` for the full command/agent roster.

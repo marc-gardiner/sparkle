@@ -74,7 +74,7 @@ Options:
 2. Force push (DANGEROUS - only if you're sure):
    git push origin ${BRANCH} --force-with-lease
 
-Run /sparkle:archive again after resolving.
+Run /sparkle:ship again after resolving.
 ```
 **STOP** - Do not proceed.
 
@@ -293,7 +293,7 @@ Your local ${TARGET_BRANCH} is [N] commits behind origin/${TARGET_BRANCH}.
 Please update:
   git pull origin ${TARGET_BRANCH}
 
-Then run /sparkle:archive again.
+Then run /sparkle:ship again.
 ```
 **STOP** - Do not proceed.
 
@@ -321,25 +321,25 @@ Resolution options:
    - Resolve conflicts
    - git add .
    - git commit
-   - Run /sparkle:archive again
+   - Run /sparkle:ship again
 
 2. Accept Target Branch (Discard Feature Changes):
    - git checkout --theirs .
    - git add .
    - git commit
-   - Run /sparkle:archive again
+   - Run /sparkle:ship again
 
 3. Accept Feature (Override Target):
    - git checkout --ours .
    - git add .
    - git commit
-   - Run /sparkle:archive again
+   - Run /sparkle:ship again
 
 4. Abort Merge:
    - git merge --abort
    - Reconsider merge strategy
 
-Please resolve conflicts and run /sparkle:archive again.
+Please resolve conflicts and run /sparkle:ship again.
 ```
 **STOP** - Do not proceed.
 

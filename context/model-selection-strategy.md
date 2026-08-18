@@ -19,7 +19,7 @@ This document defines which Claude models should be used for different commands 
 | `/sparkle:creative` | **Sonnet** | Orchestration logic (delegates to sub-agents) |
 | `/sparkle:build` | **Sonnet** | Orchestration logic (delegates to sub-agents) |
 | `/sparkle:reflect` | **Sonnet** | Orchestration logic; spawns the Reflection Agent |
-| `/sparkle:archive` | **Haiku** | Structured documentation following templates |
+| `/sparkle:ship` | **Haiku** | Structured documentation following templates |
 | `/sparkle:verify` | **Haiku** | Running tests, linting, basic validation |
 | `/sparkle:roadmap` | **Sonnet** | Product planning and feature management |
 | `/sparkle:uat` | **Sonnet** | Orchestration logic (delegates to UAT walker, synthesizer, spec writer) |

@@ -14,9 +14,9 @@ This is the **admin-operations hub**: every mutating roadmap operation lands as 
 ## Entry
 
 **Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.** Roadmap
-manages features and versions rather than work items, so it has no lifecycle node
-and records no provenance, and `entry.slug-check` / `entry.sync-check` /
-`entry.branch-check` skip. Deltas:
+manages features and versions rather than work items — it enters `ops.roadmap`,
+task-independent, so it records no provenance, and `entry.slug-check` /
+`entry.sync-check` / `entry.branch-check` skip. Deltas:
 
 - **Classify the subcommand first.** If `$ARGUMENTS` is empty, skip the lane
   entirely — Step 0.1 displays usage and stops.
@@ -273,7 +273,7 @@ Displays:
 - All versions with their features
 - All features with their status, **complexity level**, and linked tasks
 - Features at `status: proposed` marked *(proposed — unassessed)* and counted
-  separately from the backlog. `/sparkle:archive` opened them (a threshold crossing or a
+  separately from the backlog. `/sparkle:ship` opened them (a threshold crossing or a
   promoted structural observation) and no human has ranked one yet, so they have no
   `complexity` to display; showing them as ordinary backlog would present a machine
   suggestion as an accepted plan.
@@ -371,7 +371,7 @@ Read `git show <metadata_branch>:.sparkle/roadmap/versions/<version-slug>.md`, t
    - Level 1: /sparkle:task → /sparkle:build
    - Level 2: /sparkle:plan → /sparkle:build
    - Level 3: /sparkle:plan → /sparkle:creative → /sparkle:build
-   - Level 4: /sparkle:plan → /sparkle:creative → /sparkle:build → /sparkle:archive
+   - Level 4: /sparkle:plan → /sparkle:creative → /sparkle:build → /sparkle:ship
 
    Is this complexity level correct? (yes/adjust)
    ```
@@ -520,7 +520,7 @@ Next likely: /sparkle:roadmap view <version>
 /sparkle:roadmap feature link [feat-slug] [task-slug]
 ```
 
-**EXCEPTION to the Admin Write Path**: this is a multi-write operation that touches the task file, so it **rides on the active `feature/<task-slug>` branch** — no PR is opened (the edits land on `metadata_branch` via the task's eventual `/sparkle:archive` PR). See branch-routing.md routing table (spec §4.1).
+**EXCEPTION to the Admin Write Path**: this is a multi-write operation that touches the task file, so it **rides on the active `feature/<task-slug>` branch** — no PR is opened (the edits land on `metadata_branch` via the task's eventual `/sparkle:ship` PR). See branch-routing.md routing table (spec §4.1).
 
 1. Verify feature exists (`chore/sparkle-admin` tip or `<metadata_branch>`) and is not in a released version
 2. Verify task exists: in-flight via discovery (`git show feature/<task-slug>:.sparkle/tasks/<task-slug>.md`) or completed on `<metadata_branch>`. Linking requires an active feature branch — if the task has none, STOP and suggest `/sparkle:plan <task-slug>` first.
@@ -732,7 +732,7 @@ version_progress = (complete_features / total_features) * 100
 
 ### Auto-Status Updates
 
-**Feature status auto-updates based on linked tasks** (written by the operation that observes the change — `link` on the feature branch, `/sparkle:archive` via its PR):
+**Feature status auto-updates based on linked tasks** (written by the operation that observes the change — `link` on the feature branch, `/sparkle:ship` via its PR):
 - `planned` → `in_progress`: When first linked task starts
 - `in_progress` → `complete`: When all linked tasks are complete
 
@@ -764,7 +764,7 @@ Complexity level from the feature informs:
 - Required creative phases (Level 3-4)
 - Documentation requirements (Level 4 mandatory archive)
 
-### `/sparkle:archive` Integration
+### `/sparkle:ship` Integration
 When archiving a task (all on the task's feature branch, landing via its PR):
 1. Update feature's linked task status
 2. Recalculate feature progress
@@ -803,7 +803,7 @@ Description...
 **Complexity rationale**: ...
 ```
 
-**`proposed` is what `/sparkle:archive` writes, and no human has read it yet.** Steps 4C.5
+**`proposed` is what `/sparkle:ship` writes, and no human has read it yet.** Steps 4C.5
 (a futures-ledger threshold crossing) and 4C.6 (a structural observation promoted from a
 reflection) both open items at this status, so it means *machine-suggested, unassessed* —
 distinct from `planned`, which is a human saying yes. Such an item carries no `complexity`
@@ -864,6 +864,6 @@ All rows except `view` and `feature link`/`unlink`-of-in-flight write one commit
 | Level 1 | Quick task, bug fix | `/sparkle:task` → `/sparkle:build` |
 | Level 2 | Simple enhancement | `/sparkle:plan` → `/sparkle:build` |
 | Level 3 | Intermediate feature | `/sparkle:plan` → `/sparkle:creative` → `/sparkle:build` |
-| Level 4 | Enterprise/architectural | `/sparkle:plan` → `/sparkle:creative` → `/sparkle:build` → `/sparkle:archive` |
+| Level 4 | Enterprise/architectural | `/sparkle:plan` → `/sparkle:creative` → `/sparkle:build` → `/sparkle:ship` |
 
 For detailed complexity decision tree, see: `${CLAUDE_PLUGIN_ROOT}/context/complexity-evaluation.md`

@@ -92,7 +92,7 @@ Mark reflection complete in `.sparkle/tasks/<slug>.md` (on the feature branch) a
 - Ecosystem evaluated? [YES/NO]
 - Reflection doc created? [YES/NO]
 
-→ Optional: /sparkle:archive
+→ Optional: /sparkle:ship
 → Or: Task Complete. Use /sparkle:task for quick tasks, or /sparkle:roadmap for features.
 ```
 
