@@ -7,6 +7,71 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.25.0] - 2026-08-18
+
+ROADMAP.md Phase 20 — `make.build` was one opaque `work` node covering all of
+`/sparkle:build`'s Steps 0.5–11; the batch-test loop's iteration budget, Step
+7's three independent fix budgets, and Step 8's review budget all lived as
+scattered prose, with no check for a fix loop retrying past the point where a
+"different" attempt stopped being informed by the last one. This stage gives
+`make` node granularity below the phase level, proves loops-as-declarations
+against the hardest real case in the design, and tightens every retry budget
+to pair with a real circuit breaker instead of relying on the ceiling alone.
+
+### Added
+
+- **11 new `make`-lane nodes** in `graph/workflow-graph.yaml`:
+  `make.batch-each` (Step 6's per-batch loop, budget 3, matching
+  `build-batch-test-agent.md`'s `MAX_ITERATIONS`), `make.integration-fix-each`
+  (Step 7's tests+build+lint, bundled into one loop rather than three —
+  mirroring how `prove.verify-gate` already bundles the same three checks at
+  the outer lane — budget 2), and `make.review-gate`/`make.review-fix-each`
+  (Step 8's review and its fix loop, budget 2, named per the design doc's own
+  §4 table). `make.build`'s `next` now leads into this chain instead of
+  straight to `make.phase-gate`. `agents/build-orchestrator-agent.md`'s State
+  Tracking Requirements and Recovery Ladder sections, and
+  `context/build-steps/step6/7/8-*.md`, cross-reference the new node ids.
+- **`scripts/investigation-guard.sh` I8 (same-failure)** — a fix loop's
+  iteration logs already carry a `Reproduction:` command per the Iron Law
+  record; I8 compares it across consecutive iterations of the same loop and
+  fails when a `Fix Applied: yes` iteration is immediately followed by the
+  identical `Reproduction:` failing again. Two logs can each individually
+  pass I1–I7 (a real root cause, a real falsifying observation, a real fix)
+  and still be exactly the guess-and-check the Iron Law exists to end — an
+  attempt that is "different" only in its prose, not in what it predicts, is
+  not informed by the failure it claims to fix. `context/iron-law.md` gains
+  the same signal in prose (recognising it yourself, mid-iteration, is the
+  point; the script is the backstop for when that's missed), and
+  `agents/build-batch-test-agent.md`'s loop checks it explicitly before
+  investigating a new iteration. An I8 finding means escalate immediately —
+  `context/build-steps/step6-test-execution.md` and
+  `step7-integration-verification.md` now distinguish it from an I1–I7
+  finding, which still gets one re-dispatch first.
+- **`docs/workflow-graph-design.md` §9d** — the as-built record: the
+  structural (not declared) loop back-edge inference the validator actually
+  uses, the Step-7 bundling decision, the deliberate `next`/`on_fail`
+  asymmetry between `make.review-gate` and the other two gates, and why the
+  Recovery Ladder stays prose rather than becoming a node (it needs a
+  "return to caller" edge no static graph has, since it can fire from any of
+  the new dispatch points and must resume the specific one that lost its
+  artifact — a genuine, evidence-backed result from stress-testing the schema,
+  not a shortfall).
+
+### Changed
+
+- **Retry budgets lowered** — `make.batch-each` 5→3, `make.integration-fix-each`
+  and `make.review-fix-each` 3→2 (graph, `build-batch-test-agent.md`, and the
+  matching `context/build-steps/step6/7/8-*.md` prose). A wide ceiling is
+  exactly how repeated guessing gets mistaken for progress; the lower numbers
+  bound the cost of whatever I8 doesn't catch, they don't replace it.
+- `tests/scripts/provenance-validator.test.sh`,
+  `tests/scripts/workflow-position.test.sh`, and
+  `tests/hooks/workflow-transition-guard.test.sh` — their fixture itineraries
+  and ledger walks now route through the new chain; new coverage confirms
+  `hooks/workflow-transition-guard.sh` picks up a newly graph-attributed agent
+  (`build-batch-test-agent`) automatically, with no second list to update.
+- `tests/scripts/investigation-guard.test.sh` — 8 new I8 cases.
+
 ## [4.24.0] - 2026-08-18
 
 ROADMAP.md Phase 16 — the C4 Ubiquitous Language glossary existed and was
