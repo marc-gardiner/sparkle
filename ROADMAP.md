@@ -74,9 +74,9 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **8** | The taxonomy linter as code | **Shipped 2026-08-16.** The clearest Tier-0-implemented-as-Tier-3 case in the repo, and it gated the build. The port found the shipped task template made four of the eight rules match nothing at all, so the gate had been passing files it never read. |
 | **9** | The Iron Law fix loop | **Shipped 2026-08-16.** Removed institutionalised guess-and-check from the batch-test loop: a fix now needs a root cause and the observation that would have falsified it, checked by `scripts/investigation-guard.sh`. Pairs with Phase 2's characterization check, which remains the phase's one open item. |
 | **10** | Structural feedback in `/sparkle:reflect` | **Shipped 2026-08-16.** The machinery existed and pointed at nothing; Step 4C.6 now points it at `### Technical Debt & Future Work`, so Phase 5's ledger entries carry reasons rather than only numbers. |
-| **11** | Cut context weight | **Lossless half shipped 2026-08-16/17.** `CLAUDE-template.md` cut 631→93 lines, box art deleted, the four >1,000-line files split, `output-token-discipline.md` wired to its 13 targets, and section-scoped reads given to the remaining bare `branch-routing.md`/`git-operations.md` load points. Open: re-rank the conditional-loading audit by exposure (size × frequency), and re-check cacheability under Opus 5's 512-token floor. The lossy half is Phase 20. |
+| **11** | Cut context weight | **Lossless half shipped 2026-08-16/17/18.** `CLAUDE-template.md` cut 631→93 lines, box art deleted, the four >1,000-line files split, `output-token-discipline.md` wired to its 13 targets, section-scoped reads given to every bare `branch-routing.md`/`discovery.md`/`git-operations.md` load point (the exposure re-ranking's own methodology found two more the first pass missed), the Opus 5 cacheable-prefix floor audited (no actionable gap — already stable-prefix-first everywhere it applies), and `/sparkle:doctor` gained a real context-rightsizing check (C13). Open: the two bigger monolith-file refactors and the single-rule judgment test (blocked on Phase 14/15's eval gate). The lossy half is Phase 20. |
 | **12** | Permission posture | **Shipped 2026-08-17.** ~365 lines of context removed (`dev-tool-permissions.md` deleted), and the allow list was never a safety boundary — `/sparkle:init` now writes only the 7-entry deny list and asks about `defaultMode` instead. The `Bash(bash -c *)` deletion rode along, since it was one of the removed allow entries. |
-| **13** | Test the shipped executable surface | **Partially shipped 2026-08-17.** `claude_transcript_to_md.py` (505 lines, 45 pytest cases) and two of the four remaining shell scripts now have coverage — the latter caught and fixed a real path-boundary bug in `auto-approve-plugin-reads.sh`. `claude_telemetry.py` stays deferred to Phase 17; `tools/context-status-line/*.sh` needs a session/HOME fixture design not reached this pass. |
+| **13** | Test the shipped executable surface | **Shipped 2026-08-18** (the shell/Python surface named by this phase; the separate `evals/` wiring-smoke item is still open). `claude_transcript_to_md.py` (505 lines, 45 pytest cases) and every named shell script now have coverage, including `tools/context-status-line/*.sh` (294 lines, 57 cases, session/HOME fixtures via a stub `claude` on a pinned `PATH` rather than a live session) — the earlier pass's path-boundary bug fix in `auto-approve-plugin-reads.sh` still stands. `claude_telemetry.py` (191 lines) stays the one deliberate gap, deferred to pair with Phase 17's OTEL work. |
 | **14** | The benchmark harness | **Built 2026-08-17, first live run 2026-08-18, not yet baselined.** Phases 21, 22, 25, 27 and Phase 11's single-rule test all rest on it. The harness/metrics/compare tooling exists and is unit-tested, anchored on a new `hello-world` fixture (the `ai-portal` anchor is unreachable). The first live run (`task`→`reflect`→`archive`, 91 turns, ~14 min) uncovered and fixed a real bug — `RunConfig.from_json`'s `plugin_dir`/`settings_file` weren't resolved against the repo root, so `config.example.json`'s own documented values broke immediately (`claude` looked for them relative to the scratch SUT dir it runs in) — then completed clean end to end, confirming the command→agent→worktree→commit→archive chain and `metrics.py`'s transcript-location assumption both hold for real. Still open before promotion: a second run (`benchmark/baselines/README.md` requires ≥2, ±25–35% single-run noise per `docs/performance-optimization-2.0.md` Part 8) and verified `RATES` pricing (`rates_verified` still `false`). |
 | **15** | Prove it works | Nothing has ever run Sparkle end to end. Needs Phase 6 first, so the first run's fork inputs are captured rather than thrown away. |
 | **16** | Glossary teeth | **Shipped 2026-08-18.** `scripts/glossary-lint.sh` (Tier 0, RENAME vs AMBIGUOUS) and `scripts/glossary-hash.sh` (the one canonical `terms_input_hash`, shared by the aggregator and doctor's new C14 staleness check) plus a `glossary_enforcement` config key (`off`/`warn`/`block`) wired into `build-code-reviewer-agent.md`'s new Step 0.5. Bounded-context exemption has a dedicated regression test. |
@@ -709,7 +709,34 @@ the same four files, and doing them in separate passes means opening `c4.md` and
 cost that carries no information; there is nothing to regress, so it needs no measurement. The
 lossy half is Phase 20.
 
-- [ ] **Re-rank the conditional-loading audit by size × load frequency, not size.** Exposure is how big a file is times how often it loads. The three highest-exposure context files are **absent from the original audit** because they are not top-4 by size: `branch-routing.md` (16 KB, referenced by 12 files), `discovery.md` (12 KB, 12 files), `git-operations.md` (16 KB, 6 files). The first two are the **front door** — every mutating command runs discovery and routes writes before doing any useful work, so they are pure fixed cost paid before the first productive token.
+- [x] **Re-rank the conditional-loading audit by size × load frequency, not size.** **Shipped.** Recomputed exposure (bytes × distinct referencing files, `context/*.md` and `context/*/*.md`, excluding `context/archive/`) directly rather than by inspection:
+
+  | Exposure | Size | Refs | File |
+  |---:|---:|---:|---|
+  | 282,618 | 20,187 | 14 | `context/phase-gates.md` |
+  | 278,065 | 14,635 | 19 | `context/branch-routing.md` |
+  | 184,482 | 20,498 | 9 | `context/observability-requirements.md` |
+  | 171,088 | 21,386 | 8 | `context/c4-iac-adapters.md` |
+  | 151,624 | 6,892 | 22 | `context/entry-lane.md` |
+  | 144,130 | 14,413 | 10 | `context/canonical-taxonomy.md` |
+  | 138,905 | 10,685 | 13 | `context/discovery.md` |
+  | 98,368 | 12,296 | 8 | `context/git-operations.md` |
+
+  Confirms the item's premise: `branch-routing.md` and `discovery.md` are legitimately top-tier
+  by exposure (#2, #7), and `git-operations.md` (#9) is close behind — all three were invisible
+  to a size-only audit. It also surfaces two files the original audit never named at all
+  (`phase-gates.md` — already fixed, see the entry below; `observability-requirements.md`,
+  `c4-iac-adapters.md` — not in this item's scope, flagged for a future pass instead of
+  fixed here). Acted on the three named files: the prior item in this phase fixed the
+  *entry-lane* front door but missed two more bare (unscoped) load points this ranking's
+  own methodology turned up — `commands/task.md`'s References list cited all three files with
+  no `§` section (forcing a full read to find one table), and `context/branch-routing.md`
+  itself cited `git-operations.md` bare. Both now scoped
+  (`task.md` → `§ Routing Table + § Auto-Branching Sequence` / `§ Discovery Sequence + §
+  Fetch Policy` / `§ Commit Operations`; `branch-routing.md` → `§ Worktree Operations`).
+  `scripts/reference-guard.sh` (465 references, 165 files) still passes. **Not done**: a
+  physical split of `phase-gates.md`/`observability-requirements.md`/`c4-iac-adapters.md` —
+  out of scope for this item, which named only the three under-ranked files.
 - [x] **Give section-scoped references section-scoped reads.** **Shipped.** `context/phase-gates.md`
   already showed the correct pattern: *"**Load**: …/phase-gates.md — execute the **Phase Gate:
   /sparkle:build** section."* Most `branch-routing.md` and `git-operations.md` citations already
@@ -760,7 +787,30 @@ lossy half is Phase 20.
   signal; printing it with every field set to N/A restates nothing while costing the same
   tokens as the real content"). `scripts/reference-guard.sh` and the full test suite (978
   cases) pass.
-- [ ] Re-check what is cacheable. Opus 5 halves the minimum cacheable prefix to **512 tokens** (from 1024 on Opus 4.8), so prompt prefixes previously too short to cache now create entries with no code change.
+- [x] Re-check what is cacheable. **Shipped as an audit; no code change required.** Confirmed
+  against Anthropic's prompt-caching docs
+  ([platform.claude.com/docs/en/build-with-claude/prompt-caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)):
+  Opus 5 drops the minimum cacheable prefix to **512 tokens**; Opus 4.8/Sonnet 5 stay at
+  **1,024** (unchanged for Sonnet — most of Sparkle's dispatch volume); Haiku 4.5 is
+  **4,096**, *up* from Haiku 3.5's 2,048 — the opposite direction, noted for completeness,
+  not actioned (vendor behavior, not a layout defect). Every dispatch's stable prefix splits
+  into two parts: **(1)** the registered agent's own methodology file — framework-cached
+  regardless of this floor, since every `agents/*.md` file is already far larger than 1,024
+  tokens (unaffected by either threshold). **(2)** the per-dispatch `prompt` field's own
+  stable-prefix segment, defined by `context/cacheable-prompt-layout.md` — measured directly:
+  `build-tdd-agent`'s fixed text (`context/build-steps/step3-tdd.md:20-33`, before its
+  injected SYSTEM PATTERNS/NAMING CONVENTIONS blocks) is ~150-200 tokens; with those
+  project-sized injected blocks added it can land in the 512-1024 gap, and its rare Opus
+  escalation path (Code-Reviewer-flagged complex refactoring) is exactly where the new floor
+  can newly turn caching on — already stable-prefix-first, so the win is automatic, no edit
+  needed. `build-batch-test-agent`'s own stable prefix
+  (`context/build-steps/step6-test-execution.md:132-140`) is ~100-150 tokens with no injected
+  block at all — below even the new 512 floor, so its Opus escalation path (pre-generation
+  routing to hard failures) sees no benefit from this change; that's a size problem the floor
+  change doesn't reach, not a layout defect (already correctly ordered). No dispatch prompt
+  in `commands/` or `agents/` was found violating stable-prefix-first ordering, so there is no
+  "wire it in" action available — the convention is already applied everywhere it's used, and
+  the floor change is a free win where it applies and a non-event elsewhere.
 
 > **Note on the shelf life of the two loading items:** the first two items dissolve under Phase 19's seam 1 — a derived pack cannot carry a stale load list. If seam 1 is near, do the box art and preamble items only and leave the loading items alone; if seam 1 is far, all of 4a is worth doing now.
 
@@ -775,7 +825,18 @@ What it hasn't revisited is **how much constraint each loaded file carries**. Sp
 - [x] **Resolve the metric that fights its own principle.** **Shipped.** The same agent was told "code should be self-documenting" and "don't comment obvious code" (`:60–61`, `:110–113`), then required to report `Added [N] comments` in its output contract (`:773`). A count metric rewarded exactly the behavior the principle forbids. Dropped the count, replaced with a one-line description of what was documented and why.
 - [ ] **Rightsize the monolithic entry files.** `agents/build-orchestrator-agent.md` is 1,059 lines loaded in full as a system prompt for *every* phase; `c4.md` (1,054) and `init.md` (991) load whole on invocation. Progressive disclosure applies downstream of these files but not *to* them. Apply the orchestrator's own pattern to itself: move the error-handling ladder (`:841–882`), the parallel-vs-sequential section (`:884–937`), and the two completion checklists (`:958–1059`) into `context/build-steps/` files read at point of use.
 - [ ] **Collapse `build-orchestrator-agent.md`'s state-tracking section, not just relocate it.** `:232–315` states the same "Current Build Step" / "Completed Steps" shape three times in ~90 lines — once as an at-start example, once as an at-end example, once more inside "Build Execution State Template" — inside the file that loads whole for every build phase. One canonical block plus a one-line note on when each field updates says the same thing once.
-- [ ] **Reconsider `/sparkle:doctor`.** It is 249 lines of git and config health checking, with no context-sizing checks — while occupying the `doctor` name that the article uses for exactly that purpose. Either add context-rightsizing checks or accept the collision knowingly.
+- [x] **Reconsider `/sparkle:doctor`.** **Shipped — added real context-rightsizing checks**
+  rather than only documenting the collision. New **C13: Context weight**
+  (`commands/doctor.md`): (1) flags a consumer project's root `CLAUDE.md` once it grows past
+  280 lines (3× the shipped template's ~93-line target from this same phase's
+  `CLAUDE-template.md` cut) — YELLOW, with a fix pointing excess detail at
+  `.sparkle/standards.md`/`architecture.md`; (2) reports (ℹ INFO, never blocking) any of the
+  four ambient memory files (`product.md`/`standards.md`/`architecture.md`/`technology.md`,
+  read on every command per C12's own framing) over 20 KB — the same "worth auditing" cutoff
+  this phase's own exposure ranking used — since size alone isn't a defect in files meant to
+  hold real content, only a fact worth surfacing (Lens 1, `docs/guiding-principles.md`). The
+  check's own header states explicitly why it exists (the naming collision this item named),
+  so the ambiguity is resolved in the file itself, not left for a reader to infer.
 
 **On rule density — a deliberate narrowing.** The audit counts 233 `NEVER`/`ALWAYS`/`MUST`/`FORBIDDEN` directives across 69 files and grades this a violation of the article's rules-to-judgment shift. Phase 27 (agent descriptions) reached the opposite conclusion from a different lens: without provenance you cannot distinguish a tested, scoped emphasis from a first-draft one, so a blanket de-emphasis pass is unjustified. **Both hold.** The density itself isn't the defect; specific places where a categorical rule replaced judgment *in an agent that needs judgment* are. So:
 
@@ -831,11 +892,11 @@ That matters more here than in a normal project, for two reasons. The determinis
 
 **The guard suite is done** — `tests/scripts/commit-guard.test.sh` and the test home it needed (`tests/`, `bash tests/run.sh`, CI) along with it. See `CHANGELOG.md`.
 
-~1,155 lines, none of it tested, most of it running in someone else's project. **~570 of those now are** (`claude_transcript_to_md.py` 505 + `auto-approve-plugin-reads.sh` 33 + `claude_hook_session_end.sh` 32), as of 2026-08-17.
+~1,155 lines, none of it tested, most of it running in someone else's project. **~964 of those now are** (`claude_transcript_to_md.py` 505 + `sparkle-probe.sh` 100 + `tools/context-status-line/*.sh` 294 + `auto-approve-plugin-reads.sh` 33 + `claude_hook_session_end.sh` 32), as of 2026-08-18. The one remaining gap is `templates/claude_telemetry.py` (191 lines), deliberately deferred to pair with Phase 17's OTEL work rather than tested standalone.
 
 - [x] **`templates/claude_transcript_to_md.py` (505 lines)** — parses a JSON transcript format Anthropic controls and can change without notice. Highest-value target after the guard: it is the largest, the most logic-dense, and the one with an external dependency that moves. Its slug-detection logic was already fixed once (see `CHANGELOG.md` Unreleased → Fixed). **Shipped.** `tests/python/test_claude_transcript_to_md.py`, 45 cases covering every pure function (`trim_long_output`, `extract_task_slugs` against all three slug patterns plus the bare-kebab-word negative case, `format_tool_call`/`format_tool_result`, `parse_transcript` including malformed-line and missing-file error events, `group_into_turns` including the tool-result-with-no-current-turn edge, `generate_markdown`, `make_relative_to_home`) plus `get_repo_root`/`get_git_metadata` against real throwaway git repos (no mocking, matching the shell suite's own convention). `tests/python/conftest.py` puts `templates/` on `sys.path` without turning it into a package. `tests/run.sh` now runs pytest as a second step (same `FILTER` convention as the shell loop), and `.github/workflows/tests.yml` gained one `pip install pytest` line.
 - [ ] **`templates/claude_telemetry.py` (191 lines)** — pairs with the Phase 17 (telemetry) OTEL work; test alongside it rather than separately. **Not done** — still deferred to Phase 17 as written.
-- [x] **The shell surface (~459 lines)** — `tools/context-status-line/*.sh` (294), `templates/sparkle-probe.sh` (100), `hooks/auto-approve-plugin-reads.sh` (33), `templates/claude_hook_session_end.sh` (32). Smoke-level is enough: runs, exits 0, emits the expected shape. `sparkle-probe.sh` is the one worth more than smoke — `/sparkle:init` reads its output as fact. **Partially shipped.** `hooks/auto-approve-plugin-reads.sh` (7 cases) and `templates/claude_hook_session_end.sh` (4 cases, real transcripts through to a generated `.untracked/` log) now have smoke coverage — and the new suite caught a real bug in the former: `"$PATH" == "$ROOT"*` had no path-separator boundary, so `/plugin/root-evil/secret` string-prefix-matched `/plugin/root` and was auto-approved to read outside the plugin's own directory. Fixed to require a `/` boundary or exact equality; regression case pins it. `sparkle-probe.sh` already had 4 cases pre-existing this pass (`tests/templates/sparkle-probe.test.sh`) — not deepened further here, it still deserves more than smoke per the note above. **Not done**: `tools/context-status-line/*.sh` — it drives a live `claude --fork-session` and reads `$HOME/.claude/sessions/`, which needs a session/HOME fixture design this pass didn't reach.
+- [x] **The shell surface (~459 lines)** — `tools/context-status-line/*.sh` (294), `templates/sparkle-probe.sh` (100), `hooks/auto-approve-plugin-reads.sh` (33), `templates/claude_hook_session_end.sh` (32). Smoke-level is enough: runs, exits 0, emits the expected shape. `sparkle-probe.sh` is the one worth more than smoke — `/sparkle:init` reads its output as fact. **Shipped.** `hooks/auto-approve-plugin-reads.sh` (7 cases) and `templates/claude_hook_session_end.sh` (4 cases, real transcripts through to a generated `.untracked/` log) had smoke coverage from the earlier pass — and that suite caught a real bug in the former: `"$PATH" == "$ROOT"*` had no path-separator boundary, so `/plugin/root-evil/secret` string-prefix-matched `/plugin/root` and was auto-approved to read outside the plugin's own directory. Fixed to require a `/` boundary or exact equality; regression case pins it. `sparkle-probe.sh` already had 4 cases pre-existing (`tests/templates/sparkle-probe.test.sh`) — not deepened further, it still deserves more than smoke per the note above. **`tools/context-status-line/*.sh` now covered** (57 cases, `tests/tools/context-status-line/{status-helper,context-poller,install}.test.sh`), closing the fixture gap this item named: `status-helper.sh`'s PID-walk session match is exercised by registering the *test file's own* `$$` in a scratch `$HOME/.claude/sessions/*.json` and invoking via redirection rather than `$(...)` (command substitution inserts an extra subshell PID between the test and the script, which would otherwise break the match) — no real Claude Code session involved. `context-poller.sh`'s one genuinely live dependency (`claude --resume <id> --fork-session --print`) is fixtured with a stub `claude` on a pinned `PATH` (stub bin + `/usr/bin` + `/bin`, so a real `claude` on the host is never reachable) that returns canned `Tokens:`/`**Model:**` text, covering the parse-success, dead-session-falls-back-to-plain-call, no-output, and unparseable-output paths, plus the deterministic bail/fresh-cache/held-lock/stale-lock branches that need no stub at all. `install.sh` gets a scratch-`$HOME` install/uninstall/backup-merge round trip. `bash tests/run.sh` — full shell suite (1,051 shell cases across 55 files, unrelated to the one pre-existing, environment-caused Python failure in `test_benchmark_compare.py`) — passes.
 The test home is settled — `tests/`, `bash tests/run.sh`, `tests/README.md`. Python goes in `tests/python/` under pytest, invoked as a second step by the same runner.
 
 - [ ] **A mechanical wiring smoke test, distinct from the above.** Everything else in this phase tests standalone scripts run outside Claude Code; nothing checks that the plugin's own surface — command → context load → agent dispatch — actually wires together when Claude Code loads it. `claude plugin eval` (early access) is the intended vehicle: a case is a `prompt.md` ("run `/sparkle:task` against a trivial fixture repo") plus a grader (`tool_used` — did it invoke the command at all), run in an isolated sandbox with only the plugin under test loaded. Grade for wiring, not build quality — a loose/zero threshold is correct here, since the point is "does it load and dispatch," not "is the output good." Route through `/sparkle:task` (Level 1, the simplest entrypoint), not `/sparkle:auto-build` — auto-build is a slow, non-deterministic multi-phase production workflow, not a test harness, and a failure inside it wouldn't localize to which layer broke. Lives in a new `evals/` directory, additive to `tests/run.sh` rather than replacing it — the two check different layers (shell mechanics vs. plugin loading).

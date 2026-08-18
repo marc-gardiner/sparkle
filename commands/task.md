@@ -81,9 +81,9 @@ All baseline/completed memory state is read via `git show <metadata_branch>:.spa
 **References:**
 - `${CLAUDE_PLUGIN_ROOT}/context/complexity-evaluation.md` - Complexity decision tree
 - `${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md` - Slug generation, `--slug` override, collision policy
-- `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` - Routing table + auto-branching sequence
-- `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` - Discovery sequence and fetch policy
-- `${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` - Git conventions
+- `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Routing Table + § Auto-Branching Sequence
+- `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` § Discovery Sequence + § Fetch Policy
+- `${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` § Commit Operations (heredoc message, Step 4.3's convention)
 
 ---
 

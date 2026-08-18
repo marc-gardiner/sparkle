@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [4.23.0] - 2026-08-18
+## [4.24.0] - 2026-08-18
 
 ROADMAP.md Phase 16 — the C4 Ubiquitous Language glossary existed and was
 deliberately non-blocking; enforcement was switched off in three places
@@ -77,6 +77,61 @@ pre-existing, environment-caused pytest failure in
 this container's subprocess; reproduces identically on the pre-change tree).
 `scripts/reference-guard.sh` passes.
 
+## [4.23.0] - 2026-08-18
+
+ROADMAP.md Phase 11/13 leftovers — three small Phase 11 items (re-rank the
+conditional-loading audit by exposure, audit cacheability under Opus 5's
+lower cache-prefix floor, give `/sparkle:doctor` a real context-rightsizing
+check) plus Phase 13's last named gap (smoke coverage for
+`tools/context-status-line/*.sh`).
+
+### Added
+
+- **`/sparkle:doctor` C13: Context weight.** Flags a consumer project's root
+  `CLAUDE.md` once it grows past 280 lines (3× the shipped template's
+  ~93-line target) — YELLOW, pointing excess detail at
+  `.sparkle/standards.md`/`architecture.md`. Reports (ℹ INFO, never
+  blocking) any of the four ambient memory files
+  (`product.md`/`standards.md`/`architecture.md`/`technology.md`) over
+  20 KB, since size alone isn't a defect in a file meant to hold real
+  content. Gives the `doctor` name real context-rightsizing teeth instead of
+  leaving the collision with the context-engineering article's use of that
+  name silently ambiguous.
+- **`tests/tools/context-status-line/`** — 57 smoke cases across
+  `status-helper.test.sh`, `context-poller.test.sh`, `install.test.sh`,
+  closing Phase 13's last named gap. `status-helper.sh`'s PID-walk session
+  match is exercised by registering the test file's own `$$` in a scratch
+  `$HOME/.claude/sessions/*.json` and invoking via redirection rather than
+  `$(...)` (command substitution inserts an extra subshell PID that would
+  otherwise break the match). `context-poller.sh`'s one live dependency
+  (`claude --resume <id> --fork-session --print`) is fixtured with a stub
+  `claude` on a pinned `PATH`, covering the parse-success,
+  dead-session-falls-back-to-plain-call, no-output, and
+  unparseable-output paths, plus the deterministic bail/fresh-cache/
+  held-lock/stale-lock branches. `install.sh` gets a scratch-`$HOME`
+  install/uninstall/backup-merge round trip. No real Claude Code session
+  is touched anywhere in the suite.
+
+### Changed
+
+- **Re-ranked Phase 11's conditional-loading audit by exposure** (byte size
+  × distinct referencing files, not size alone), confirming
+  `branch-routing.md` (#2) and `discovery.md` (#7) were legitimately
+  under-ranked by the original size-only audit and `git-operations.md` (#9)
+  close behind. The re-ranking's own methodology turned up two more bare
+  (unscoped) load points the prior pass missed: `commands/task.md`'s
+  References list cited all three files with no `§` section, and
+  `context/branch-routing.md` itself cited `git-operations.md` bare — both
+  now scoped to the specific sections each site actually uses.
+- **Audited cacheability under Opus 5's lower minimum-cacheable-prefix**
+  (512 tokens, down from 1,024 on Opus 4.8 per Anthropic's prompt-caching
+  docs; Sonnet 5 is unchanged at 1,024). No code change: every dispatch's
+  stable prefix already follows `context/cacheable-prompt-layout.md`'s
+  stable-prefix-first ordering, so the lower floor is a free win wherever a
+  prefix now clears it and a non-event where a prefix (like
+  `build-batch-test-agent`'s, ~100-150 tokens) is too small for either
+  floor.
+
 ### Fixed
 
 - `benchmark/harness.py`'s `RunConfig.from_json` now resolves `plugin_dir`/
@@ -86,6 +141,13 @@ this container's subprocess; reproduces identically on the pre-change tree).
   scratch SUT dir, not wherever `config.json` was loaded from, so the
   relative path silently pointed at the wrong directory
   (`Error: Settings file not found: benchmark/settings.template.json`).
+
+`bash tests/run.sh`: 1,051 shell assertions across 26 files + 101 pytest
+cases, all green (one pre-existing, environment-caused pytest failure in
+`test_benchmark_compare.py` is unrelated to this change — reproduces
+identically on the pre-change tree). `scripts/reference-guard.sh` (494
+references, 176 files) and `bash scripts/hello-world-check.sh` (mechanical
+command→agent→worktree→commit→archive smoke check) both pass.
 
 ## [4.22.0] - 2026-08-17
 
