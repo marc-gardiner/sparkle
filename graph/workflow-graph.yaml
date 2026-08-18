@@ -5,11 +5,26 @@
 # Validated by: scripts/graph-validator.sh (run by tests/run.sh, so a malformed
 # graph fails CI rather than failing a developer mid-run).
 #
-# Stages 1 and 2 of the design are modelled here: the lifecycle spine at COMMAND
-# granularity (Stage 1, deliberately coarse) and the `entry` lane every command
-# traverses before it does anything (Stage 2). Node-granular `make` (Stage 3) and
-# the remaining lanes (Stage 4) are not modelled yet — which is why the `map` and
-# `ops` lanes below are declared with no nodes in them.
+# Stages 1, 2, and 3 of the design are modelled here: the lifecycle spine at
+# COMMAND granularity (Stage 1), the `entry` lane every command traverses
+# before it does anything (Stage 2), and node-granular `make` — the batch-test
+# loop, the bundled integration/build/lint fix loop, and the code-review fix
+# loop (Stage 3, docs/workflow-graph-design.md §9d). The remaining lanes
+# (Stage 4) are not modelled yet — which is why the `map` and `ops` lanes below
+# are declared with no nodes in them.
+#
+# STAGE 3 DELIBERATELY DOES NOT MODEL THE RECOVERY LADDER AS A GRAPH NODE.
+# It is a real loop (agents/build-orchestrator-agent.md's Recovery Ladder,
+# ~3 rungs, triggered when a sub-agent-reported artifact is missing) but it
+# fires from any of six dispatch points across the make lane and each firing
+# must resume the SPECIFIC step that lost its artifact — there is no
+# "return to caller" edge in a graph whose provenance model is a flat
+# sequence of entered nodes, not a call stack. A fixed `next` would
+# misrepresent it as always leading to one place. It stays exactly as
+# documented today: prose in build-orchestrator-agent.md, logged to the task
+# file's `## Guard & Recovery Log`. See docs/workflow-graph-design.md §9d for
+# the full reasoning — this is the "hardest case" §9 asked Stage 3 to prove
+# loops-as-declarations against, and the proof is that this one doesn't fit.
 #
 # TWO THINGS ABOUT THE `entry` LANE ARE WORTH KNOWING BEFORE READING IT.
 #
@@ -218,7 +233,112 @@ nodes:
     command: sparkle:build
     agent: build-orchestrator-agent
     context: [phase-gates.md, affected-test-selection.md]
+    next: make.batch-each
+
+  # make.batch-each: Step 6, one TDD Agent RED->GREEN pass per phase, then a
+  # per-batch run/investigate/fix loop. Budget 3 matches
+  # build-batch-test-agent.md's MAX_ITERATIONS — lowered from 5 (2026-08-18):
+  # a wide budget is exactly how repeated guessing gets mistaken for progress.
+  # scripts/investigation-guard.sh's I8 check is the real backstop against
+  # that (escalate the moment the identical failure repeats, regardless of
+  # budget remaining); the lower ceiling bounds the cost of everything I8
+  # doesn't catch, not a replacement for it.
+  - id: make.batch-each
+    kind: loop
+    does: Run and fix one test batch until it passes.
+    body: [make.batch-run, make.batch-gate]
+    until: batch_green
+    budget: 3
+    escalate: human
+    decided_by: observed
+    next: make.integration-fix-each
+
+  - id: make.batch-run
+    kind: work
+    does: Run this batch's affected tests, teed to the batch iteration log.
+    agent: build-batch-test-agent
+    next: make.batch-gate
+
+  - id: make.batch-gate
+    kind: gate
+    does: Check whether the batch's tests are green.
+    decided_by: observed
+    next: make.batch-each
+    on_fail: make.batch-fix
+
+  - id: make.batch-fix
+    kind: work
+    does: Investigate the failure to a root cause under the Iron Law, then fix it.
+    next: make.batch-run
+
+  # make.integration-fix-each: Step 7, the full suite once at the phase
+  # boundary, plus build and lint. Bundled into one loop rather than three —
+  # prove.verify-gate already bundles the same three checks at the outer
+  # lane, and build/lint run concurrently, so three sequential loop nodes
+  # would misrepresent them as ordered. Budget 2 matches Step 7's three
+  # independent "Maximum 2 ... fix iterations" lines — lowered from 3
+  # (2026-08-18), same reasoning as make.batch-each above.
+  - id: make.integration-fix-each
+    kind: loop
+    does: Run the full suite, build, and lint at the phase boundary; fix and re-check until clean.
+    body: [make.integration-run, make.integration-gate]
+    until: integration_clean
+    budget: 2
+    escalate: human
+    decided_by: observed
+    next: make.review-gate
+
+  - id: make.integration-run
+    kind: work
+    does: Run the full test suite once, then build and lint concurrently.
+    next: make.integration-gate
+
+  - id: make.integration-gate
+    kind: gate
+    does: Check whether tests, build, and lint are all clean.
+    decided_by: observed
+    next: make.integration-fix-each
+    on_fail: make.integration-fix
+
+  - id: make.integration-fix
+    kind: work
+    does: Diagnose the failing check under the Iron Law and fix it without breaking the others.
+    agent: build-tdd-agent
+    next: make.integration-run
+
+  # make.review-gate: Step 8. Reached two ways — directly from
+  # make.integration-fix-each on the first review, and as this loop's own
+  # bodylast on a re-review — so PASS always exits past the loop
+  # (next: make.phase-gate) regardless of which way it was entered, and only
+  # FAIL threads through the retry loop (on_fail: make.review-fix-each). This
+  # is the opposite mapping from make.batch-gate/make.integration-gate, whose
+  # PASS closes their loop via `next` — those two are only ever reached from
+  # inside their own body, so PASS naturally means "re-evaluate `until` at
+  # the loop head." Do not "fix" this to match; see design doc §9d.
+  - id: make.review-gate
+    kind: gate
+    does: Have the code reviewer judge the phase's diff for quality, security, and pattern compliance.
+    decided_by: observed
     next: make.phase-gate
+    on_fail: make.review-fix-each
+
+  # Budget 2, lowered from 3 (2026-08-18) — same reasoning as
+  # make.batch-each above.
+  - id: make.review-fix-each
+    kind: loop
+    does: Fix the reviewer's blocking findings and re-review, until clean or the budget runs out.
+    body: [make.review-apply-fix, make.review-gate]
+    until: no_blocking_findings
+    budget: 2
+    escalate: human
+    decided_by: observed
+    next: make.phase-gate
+
+  - id: make.review-apply-fix
+    kind: work
+    does: Dispatch the TDD agent to fix a blocking finding, under the Iron Law if it names a defect.
+    agent: build-tdd-agent
+    next: make.review-gate
 
   - id: make.phase-gate
     kind: gate

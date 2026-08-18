@@ -435,6 +435,12 @@ Deliberately incremental. A big-bang rename across 19 commands before the conven
 
 **Stage 1 shipped 2026-08-15** — `graph/workflow-graph.yaml`, `scripts/graph-validator.sh`, `scripts/provenance-validator.sh`, `scripts/workflow-position.sh`, `hooks/workflow-transition-guard.sh`, and the contract in `context/workflow-graph.md`. See §9b.
 
+**Stage 3 shipped 2026-08-18** — 11 new `make`-lane nodes (`make.batch-each`,
+`make.integration-fix-each`, `make.review-gate`/`make.review-fix-each`, and
+their run/gate/fix bodies), proving loops-as-declarations against real
+budgets pulled from `agents/build-batch-test-agent.md` and the Step 7/8 prose,
+and finding the recovery ladder does not fit the schema. See §9d.
+
 **Stage 1 is worth doing alone and is cheap to abandon.** If the schema cannot express the lifecycle spine without growing, or if the four GPS questions cannot be answered from it, the design is wrong and should be revised before it spreads. Note that Stage 1 deliberately models the spine *coarsely* — command-granularity nodes — so that the navigation claim is tested before the expensive decomposition work begins.
 
 ---
@@ -574,6 +580,84 @@ counted prologue lines; some of what it counted is argument parsing and
 slug-resolution logic that is genuinely per-command and stayed, and the reference
 blocks that replaced the prose are not free. The deletion is real and the
 single-source property is the point; the estimate was optimistic.
+
+---
+
+## 9d. Stage 3 as built — where the implementation departed from this document
+
+Stage 3 shipped 2026-08-18: `make.build`'s opaque interior (Steps 0.5–11, one
+work node since Stage 1) now has 11 declared nodes for the batch-test loop, the
+bundled integration/build/lint fix loop, and the code-review fix loop. Four
+things differ from §5's sketch and from what a literal reading of "the seven
+loops" (ROADMAP.md line 443: lifecycle, phase, batch, fix, recover, remediate,
+re-entry) would predict.
+
+**Only three of the seven were new work, and the other four turned out to be
+either already shipped or out of scope.** *Lifecycle* is the already-shipped
+`prove.verify-gate.on_fail → make.phase-each` cycle. *Phase* is the
+already-shipped `make.phase-each` itself. *Re-entry* is a documented
+**behavior** of `build-tdd-agent` (it reads `context/iron-law.md` and gets
+re-dispatched with failure details), not a distinct graph position — it
+already happens inside whichever fix node dispatches it, and giving it its own
+node would double-count the same event. *Remediate* (auto-build's own
+re-open-a-committed-phase loop, its own 3/2 budget, in
+`auto-build-orchestrator-agent.md`) is auto-build territory — a fourth
+orchestration tier Phase 27 flags as unbenchmarked, same unmodelled bucket as
+the `map`/`ops` lanes. That left exactly *batch*, *fix*, and *recover* —
+matching Phase 20's own checklist verbatim, not the full seven.
+
+**The loop-closing rule turned out to be structural, inferred from the body
+list, not a separately declared field.** §5's example implies the back-edge is
+just "part of the body," but the validator (`scripts/lib/graph-validate.awk`)
+actually infers it from one specific place: the **last** entry in a loop's
+`body:` list must have its own `next` (or a gate's `on_fail`) point at the
+loop's id, or the build fails G8 ("must close"). Only the first and last body
+entries are mechanically load-bearing — middle entries just have to exist as
+real nodes (G5). This is worth stating plainly because it is easy to assume
+every body entry is checked for adjacency the way `next`/`branches` are
+elsewhere; it isn't.
+
+**Step 7's three independent fix loops (test-regression, build, lint — each
+"max 3 iterations" in the old prose) became one loop, `make.integration-fix-each`,
+not three.** `prove.verify-gate` already bundles the same three checks into one
+outer-lane gate; modelling three sequential loop positions for checks that
+literally run build ∥ lint *concurrently* (§ Step 7.2/7.3) would misrepresent
+them as ordered, for no navigational benefit — "you are fixing the integration
+verification" is the useful GPS answer, not "you are specifically in the lint
+sub-loop." The orchestrator's own per-check bookkeeping stays in working
+context, the same place `make.build`'s un-modelled sub-steps already lived.
+
+**`make.review-gate` closes its retry loop on the opposite edge from
+`make.batch-gate`/`make.integration-gate`, and that asymmetry is deliberate, not
+a defect.** The batch and integration gates are only ever reached from inside
+their own loop body, so a PASS naturally means "re-evaluate `until` at the loop
+head" (`next: <loop id>`), exactly mirroring `make.phase-gate`'s own shipped
+shape. `make.review-gate` is reached **two** ways — directly from
+`make.integration-fix-each` on the first review, and as `make.review-fix-each`'s
+own bodylast on a re-review — so PASS has to skip past the loop unconditionally
+(`next: make.phase-gate`) regardless of which way it was entered, and only FAIL
+threads through the retry loop (`on_fail: make.review-fix-each`, which is what
+satisfies G8's "closes the body" requirement here). A future reader should not
+"fix" this to match the other two gates.
+
+**The recovery ladder does not fit the schema, and that is the "hardest case"
+result §9 asked Stage 3 to prove against.** Its three rungs
+(`agents/build-orchestrator-agent.md` § Recovery Ladder) fire from any of the
+new fine-grained dispatch points and each firing must resume the *specific*
+node that lost its artifact. The graph's provenance model is a flat sequence of
+entered nodes — there is no "return to caller" edge, because nothing in the
+design ever needed one before. Forcing a fixed `next` onto a recovery node
+would misrepresent it as always leading to one place when it actually has to
+resume any of ~6 different ones. Rather than distort the schema to fit
+(inventing a call-stack concept for one loop) or distort the ladder to fit the
+schema (collapsing its rungs into a single fixed resume point, which would be
+wrong), it stays exactly as documented today: prose in
+`build-orchestrator-agent.md`, logged to the task file's `## Guard & Recovery
+Log`. This is a proof, not a shortfall — Stage 3's abandon clause (§9) was
+about the schema failing to express the *spine*; here the schema correctly
+tells us one specific loop shape (dynamic, caller-relative resumption) is
+outside what a static node graph can express, and that finding is worth having
+before Stage 4 tries to model anything shaped like it.
 
 ---
 

@@ -1,5 +1,12 @@
 ### Step 7: Integration Verification (Tests + Build + Lint)
 
+Graph position: `make.integration-fix-each` (loop, budget 2, escalates to
+human) — `docs/workflow-graph-design.md` §9d. Bundles all three checks below
+into one loop (`make.integration-run → make.integration-gate → [on_fail]
+make.integration-fix → make.integration-run`) rather than three, mirroring how
+`prove.verify-gate` already bundles the same three checks at the outer lane —
+matches build ∥ lint actually running concurrently, not sequentially.
+
 After all batches complete, run FULL verification including tests, build, and linting. **All three must pass.**
 
 #### Step 7.1: Run Tests (affected in-loop, FULL suite at this phase boundary)
@@ -33,7 +40,7 @@ recorded in the same section; run them per what it says rather than assuming.
 2. Spawn a focused Batch Test Agent for the conflicting tests
 3. Agent must fix without breaking other tests
 4. Re-run full suite
-5. Maximum 3 integration fix iterations
+5. Maximum 2 integration fix iterations, then escalate — or immediately on a same-failure recurrence (context/iron-law.md), regardless of iterations remaining
 
 **Build ∥ Lint run CONCURRENTLY (P1-2):** Steps 7.2 (Build) and 7.3 (Lint) are
 independent — only the test gate (7.1) precedes them. Run them in parallel as two
@@ -56,9 +63,17 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/investigation-guard.sh \
 ```
 
 **You run this, not the agent** — same placement, and same reason, as
-`scripts/commit-guard.sh`. Exit 0 proceeds. Exit 1 means source changed with no
-diagnosis behind it: re-dispatch once with the guard's output in the prompt, then
-escalate. There is no override flag.
+`scripts/commit-guard.sh`. Exit 0 proceeds. On exit 1, **read which check failed**:
+
+- **I1–I7 (a missing or evasive field)** — source changed with no diagnosis behind
+  it. Re-dispatch once with the guard's output in the prompt, then escalate.
+- **I8 (same-failure)** — the identical failure reproduced right after a prior
+  iteration claimed to fix it. **Escalate immediately, no re-dispatch first.** The
+  agent already produced a complete-looking investigation and it was wrong; a second
+  attempt under the same instructions is the masking behaviour
+  `context/iron-law.md`'s I8 signal exists to stop, not a second chance.
+
+There is no override flag either way.
 
 **A return that reports source changes but carries no `Fix Loop Logs:` line is the same
 failure** — the record was never written, so treat it as exit 1 rather than as an
@@ -68,8 +83,8 @@ that is not debugging and the Iron Law does not apply to it.
 
 **The iteration budgets below are ceilings, not targets.** If the agent reports an Iron
 Law escalation signal — the failure will not reproduce, hypotheses are exhausted, the
-cause is outside the phase's files — escalate then, rather than spending the remaining
-attempts to reach the number.
+cause is outside the phase's files, **or the identical failure came back after a claimed
+fix** — escalate then, rather than spending the remaining attempts to reach the number.
 
 #### Step 7.2: Run Build Verification (parallel with 7.3 Lint)
 
@@ -102,7 +117,7 @@ discover it by checking:
 2. Spawn TDD Agent to fix build issues
 3. Re-run tests to ensure fixes don't break functionality
 4. Re-run build verification
-5. Maximum 3 build fix iterations
+5. Maximum 2 build fix iterations, then escalate — or immediately on a same-failure recurrence (context/iron-law.md), regardless of iterations remaining
 
 #### Step 7.3: Run Linting (parallel with 7.2 Build)
 
@@ -138,7 +153,7 @@ still at their placeholders, discover them by checking:
 3. For manual fixes: Spawn TDD Agent to fix lint issues
 4. Re-run tests to ensure fixes don't break functionality
 5. Re-run lint verification
-6. Maximum 3 lint fix iterations
+6. Maximum 2 lint fix iterations, then escalate — or immediately on a same-failure recurrence (context/iron-law.md), regardless of iterations remaining
 
 #### Step 7.4: Acceptance Criteria Verification (Level 2+ Tasks)
 

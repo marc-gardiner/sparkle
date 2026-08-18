@@ -45,6 +45,21 @@
 #                       discarded hypothesis is evidence; a discarded patch is not,
 #                       and without the observation the list is the old
 #                       fixes_attempted under a new name.
+#   I8 same-failure     a "fix" that is followed, on the very next iteration of the
+#                       SAME loop, by the identical `Reproduction:` command failing
+#                       again. Two logs can each individually pass I1-I7 — a real
+#                       root cause, a real falsifying observation, a real fix — and
+#                       still be exactly the guess-and-check this file exists to
+#                       end: an attempt that is "different" from the last only in
+#                       its prose, not in what it predicts, is not informed by the
+#                       failure it claims to fix. This is caught by string equality
+#                       on `Reproduction:` across consecutive iterations, not model
+#                       judgment — Tier 0 once the fields exist. FAILING here means
+#                       ESCALATE, not "re-dispatch once more": the loop already
+#                       produced a complete-looking investigation and it was wrong,
+#                       which is exactly the signal context/iron-law.md names as
+#                       beyond the current context, not a reason to spend another
+#                       attempt on it.
 #
 # Exit 0 = PASS, 1 = FAIL (prints every violation), 2 = usage/error.
 
@@ -143,6 +158,34 @@ for log in "$@"; do
     { inlist = 0 }
   ' "$log")
 done
+
+# I8 same-failure — group logs by loop (filename minus its trailing
+# -iter-<N>.md), order by N, and compare each Fix-Applied:yes log's
+# Reproduction against the very next iteration's. A log whose filename does
+# not carry -iter-<N>.md is skipped here (I8 needs the ordering; I1-I7 above
+# already judged its own content regardless of naming).
+i8_rows=$(
+  for log in "$@"; do
+    base=$(basename "$log")
+    n=$(printf '%s' "$base" | sed -nE 's/.*-iter-([0-9]+)\.md$/\1/p')
+    [ -n "$n" ] || continue
+    key=$(printf '%s' "$base" | sed -E 's/-iter-[0-9]+\.md$//')
+    applied=$(field "$log" "Fix Applied")
+    repro=$(field "$log" "Reproduction")
+    printf '%s\t%05d\t%s\t%s\t%s\n' "$key" "$n" "$applied" "$repro" "$log"
+  done | sort
+)
+
+prev_key="" prev_applied="" prev_repro=""
+if [ -n "$i8_rows" ]; then
+  while IFS=$'\t' read -r key n applied repro log; do
+    if [ "$key" = "$prev_key" ] && [ "$prev_applied" = "yes" ] &&
+       [ -n "$prev_repro" ] && [ "$repro" = "$prev_repro" ]; then
+      report "I8 same-failure: $log reproduces the identical failure ($repro) the previous iteration already claimed to fix — escalate, do not retry"
+    fi
+    prev_key="$key"; prev_applied="$applied"; prev_repro="$repro"
+  done <<< "$i8_rows"
+fi
 
 if [ "$violations" -gt 0 ]; then
   printf 'investigation-guard: FAIL (%s violation(s) across %s log(s))\n' "$violations" "$#"

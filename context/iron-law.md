@@ -76,10 +76,20 @@ the *diagnosis* is beyond the current context, and any one of them is enough:
 - The root cause lies outside the files you may modify, so no fix you are permitted to
   make can address it.
 - The evidence needed depends on state another agent or batch owns.
+- **The exact failure you just applied a fix for reproduces again on the very next
+  attempt.** A "different" fix that predicts nothing different from the last one is not
+  a new hypothesis — it is guesswork wearing a root-cause template. This is stronger
+  evidence than attempt count that the diagnosis is wrong, not weaker: it means the
+  falsifying observation you recorded did not actually falsify anything.
+  `scripts/investigation-guard.sh`'s I8 check catches this mechanically (identical
+  `Reproduction:` on consecutive iterations of the same loop) as a backstop for when
+  this signal is missed — but do not wait for the script. Recognising it yourself, on
+  the iteration it happens, is the whole point; the check exists for when it isn't.
 
-The second raises effort (Opus-level) within your own loop. The others are not difficulty
-at all — they are the wrong agent holding the problem. Escalate immediately rather than
-spending the remaining iterations.
+The second raises effort (Opus-level) within your own loop. The others — including the
+new one — are not difficulty at all; they are the wrong agent holding the problem, or
+the loop being asked to mask non-deterministic behaviour by spending tokens on it rather
+than surfacing it. Escalate immediately rather than spending the remaining iterations.
 
 ## The iteration record
 
