@@ -79,7 +79,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **13** | Test the shipped executable surface | **Partially shipped 2026-08-17.** `claude_transcript_to_md.py` (505 lines, 45 pytest cases) and two of the four remaining shell scripts now have coverage — the latter caught and fixed a real path-boundary bug in `auto-approve-plugin-reads.sh`. `claude_telemetry.py` stays deferred to Phase 17; `tools/context-status-line/*.sh` needs a session/HOME fixture design not reached this pass. |
 | **14** | The benchmark harness | **Built 2026-08-17, first live run 2026-08-18, not yet baselined.** Phases 21, 22, 25, 27 and Phase 11's single-rule test all rest on it. The harness/metrics/compare tooling exists and is unit-tested, anchored on a new `hello-world` fixture (the `ai-portal` anchor is unreachable). The first live run (`task`→`reflect`→`archive`, 91 turns, ~14 min) uncovered and fixed a real bug — `RunConfig.from_json`'s `plugin_dir`/`settings_file` weren't resolved against the repo root, so `config.example.json`'s own documented values broke immediately (`claude` looked for them relative to the scratch SUT dir it runs in) — then completed clean end to end, confirming the command→agent→worktree→commit→archive chain and `metrics.py`'s transcript-location assumption both hold for real. Still open before promotion: a second run (`benchmark/baselines/README.md` requires ≥2, ±25–35% single-run noise per `docs/performance-optimization-2.0.md` Part 8) and verified `RATES` pricing (`rates_verified` still `false`). |
 | **15** | Prove it works | Nothing has ever run Sparkle end to end. Needs Phase 6 first, so the first run's fork inputs are captured rather than thrown away. |
-| **16** | Glossary teeth | Enforcement is a config flip plus a Tier 0 check, not new machinery. |
+| **16** | Glossary teeth | **Shipped 2026-08-18.** `scripts/glossary-lint.sh` (Tier 0, RENAME vs AMBIGUOUS) and `scripts/glossary-hash.sh` (the one canonical `terms_input_hash`, shared by the aggregator and doctor's new C14 staleness check) plus a `glossary_enforcement` config key (`off`/`warn`/`block`) wired into `build-code-reviewer-agent.md`'s new Step 0.5. Bounded-context exemption has a dedicated regression test. |
 | **17** | Telemetry | Same setup session as Phase 15. Answers which agents ever fire, and which context files actually load. |
 | **18** | Story Complete seam 2 — the gate | **Pulled forward 2026-08-13** (Marc): the driving goal right now is getting Sparkle ready to integrate with Story Complete, and this seam has no stated dependency on Phases 2–17 ahead of it — it was sequenced there, not blocked there. The highest-value structural change in the roadmap and one of the smallest. The whole enforcement thesis in one edit. |
 | **19** | Story Complete seams 1 and 4 | **Pulled forward with 18, same reason.** Staged, each proven on real work before the next. Seam 1 supersedes Phase 11's loading fix — measure there, replace here. Seam 3 rides Seam 4's tool call. **Seam 4's authoring half stays blocked on Phase 22** even at this position — the move changes where the phase sits in the queue, not what it's allowed to start before. |
@@ -900,22 +900,89 @@ The audit can only inspect. Everything above is a hypothesis until Sparkle runs.
 
 What is already built: `agents/c4-glossary-aggregator-agent.md` (Haiku) generates `memory-bank/c4/c4-glossary.md` — a Ubiquitous Language glossary with canonical terms by category, ambiguity clusters, bounded-context exclusivity, and user-ratified decisions carried across runs. A Glossary Loader threads it into `/sparkle:plan` (`:349`), `/sparkle:task` (`:105`), and `/sparkle:brainstorm` (`:225`), and it reaches the TDD agent as a `NAMING CONVENTIONS:` block (`context/build-steps/step3-tdd.md:43`).
 
-Then the enforcement is switched off, in three places:
+Then the enforcement was switched off, in three places — **fixed by this phase, table kept for the historical record**:
 
-| Location | Wording |
-|---|---|
-| `commands/plan.md:349` | *"Glossary Loader (**Soft — Skippable** When c4-glossary.md Missing)"* |
-| `commands/task.md:105` | same |
-| `agents/build-code-reviewer-agent.md:53` | *"**Do NOT treat naming drift as a blocking issue**; surface for user awareness only"* — severity `info` |
-| `agents/build-code-reviewer-agent.md:381` | *"**naming** (informational, **never blocking**)"* |
+| Location | Wording (as of 2026-08-06, before this phase) | Now |
+|---|---|---|
+| `commands/plan.md:349` | *"Glossary Loader (**Soft — Skippable** When c4-glossary.md Missing)"* | Unchanged (correct — see item 4 below); now cross-references the build-time check it feeds. |
+| `commands/task.md:105` | same | same |
+| `agents/build-code-reviewer-agent.md:53` | *"**Do NOT treat naming drift as a blocking issue**; surface for user awareness only"* — severity `info` | Reads `glossary_enforcement` from `sparkle-config.md`; `RENAME` findings can block under `block` mode. |
+| `agents/build-code-reviewer-agent.md:381` | *"**naming** (informational, **never blocking**)"* | Same policy-driven behavior; `AMBIGUOUS` findings stay `info` in every mode by design. |
 
-Sparkle builds a Ubiquitous Language, carries it through planning and into the coding agent's system prompt, and then instructs the reviewer never to act on a violation. That is generation without enforcement — the same shape as the phase gate that checks test runners instead of specifications.
+Sparkle built a Ubiquitous Language, carried it through planning and into the coding agent's system prompt, and then instructed the reviewer never to act on a violation. That was generation without enforcement — the same shape as the phase gate that checks test runners instead of specifications.
 
-- [ ] **Add `scripts/glossary-lint.sh`** — check changed source files' identifiers and doc terminology against the canonical term list, exit 0/1. Deterministic: the canonical list is a closed set and identifiers are extractable. No model in the pass/fail decision.
-- [ ] **Make severity a project policy, not a hardcoded `info`.** A `glossary_enforcement` key in `sparkle-config.md`: `off` | `warn` | `block`. Default `warn` on adoption, `block` once a project has ratified its ambiguity clusters. The current hardcoded "never blocking" removes the choice from the user.
-- [ ] **Distinguish the two failure modes**, because they need opposite responses: a **non-canonical variant of a known term** (rename the identifier) versus a **genuinely new term** (ratify it into the glossary via `/sparkle:c4 --refresh-from glossary`). Blocking on the second without an easy ratification path is how a glossary gets bypassed.
-- [ ] **Decide what "Soft — Skippable when missing" should mean under enforcement.** Skipping when no glossary exists is correct. Skipping silently when one exists but is stale is not — `/sparkle:doctor` should report glossary staleness against the terms input hash the aggregator already records.
-- [ ] **Bounded contexts must survive enforcement.** The glossary already models per-component exclusivity; a term canonical in one bounded context and forbidden in another must not be flattened into one global list by the linter. This is the check most likely to be got wrong.
+- [x] **Add `scripts/glossary-lint.sh`** — **Shipped.** Deterministic (Tier 0, exit
+  0/1/2, no override flag), same pattern as `scripts/taxonomy-lint.sh`. Parses
+  `.sparkle/c4/c4-glossary.md`'s own tables — `## Canonical Terms`'s Variants
+  columns, `## Ambiguities Requiring Review`'s USER-MANAGED blocks, `##
+  Bounded Contexts`, `## Local Implementation Identifiers` — into lookup
+  sets at run time; nothing about a specific project's vocabulary is
+  hardcoded. Tokenizes changed files (source or doc — extension-agnostic,
+  same splitter for both) at snake_case/kebab-case/camelCase boundaries and
+  checks both the whole identifier and its constituent words. Two finding
+  classes matching item 3 below: `RENAME` (known non-canonical variant,
+  exit 1) and `AMBIGUOUS` (unratified cluster, never fails). Deliberately
+  does **not** attempt open-set new-term detection — flagging every
+  identifier the glossary has never seen would flood reviews with generic
+  non-domain names and get the check routed around; new-term surfacing
+  stays where it already happens (`NEW_TERMS_INTRODUCED:`, see item 3).
+  34 test cases (`tests/scripts/glossary-lint.test.sh`), synthetic glossary
+  fixture (this repo has no real one — Sparkle isn't dogfooded on itself).
+- [x] **Make severity a project policy, not a hardcoded `info`.** **Shipped.**
+  `glossary_enforcement` key added to `templates/sparkle-config-template.md`
+  § Glossary (`off` \| `warn` \| `block`, default `warn`). Neither the lint
+  script nor the aggregator reads this key — per the item's own architecture,
+  the **caller** decides what a fact means. `agents/build-code-reviewer-agent.md`
+  reads it (new Step 0.5) and translates `glossary-lint.sh`'s exit/findings
+  into severity: `RENAME` findings are `info` under `warn`, **BLOCKING**
+  under `block`; `AMBIGUOUS` findings are **always** `info`, in every mode
+  (see next item). `:53`/`:381`'s hardcoded "never blocking" / severity
+  `info` text is gone, replaced with the policy-driven language.
+- [x] **Distinguish the two failure modes.** **Shipped**, and it drove the
+  script's own design rather than being bolted on after: `RENAME`
+  (non-canonical variant of an already-canonicalized term — fix: rename)
+  and `AMBIGUOUS` (term inside an unratified cluster — fix: ratify via
+  `/sparkle:c4 --refresh-from glossary`) are structurally different lookup
+  tables in `glossary-lint.sh`, and `AMBIGUOUS` never fails the script
+  regardless of policy — there is no ratified canonical yet to enforce.
+  `commands/plan.md` and `commands/task.md`'s Glossary Loader sections
+  (the existing `NEW_TERMS_INTRODUCED:` flow) now each carry one sentence
+  naming themselves as the ratification path the build-time check points
+  at, so the two ends of the loop read as one mechanism, not two unrelated
+  ones.
+- [x] **Decide what "Soft — Skippable when missing" should mean under
+  enforcement.** **Shipped.** Skipping when no glossary exists is unchanged
+  (still correct, still silent). Staleness is no longer silent: new
+  `scripts/glossary-hash.sh` is the **one** canonical `terms_input_hash`
+  computation — both `agents/c4-glossary-aggregator-agent.md` (which now
+  receives the hash pre-computed by the `/sparkle:c4` orchestrator, since
+  the aggregator has no Bash tool and widening a Haiku mechanical-merge
+  agent's tool grant just to run one script would be its own Lens 2
+  violation) and `/sparkle:doctor`'s new **C14: Glossary staleness**
+  (`commands/doctor.md`) call the identical script, so the two sides cannot
+  independently drift into different algorithms the way two prose
+  restatements of "sha-256 of the Terms sections" could have. C14 recomputes
+  and compares against the recorded `**Terms input hash**` field; a mismatch
+  is YELLOW with a `/sparkle:c4 --refresh-from glossary` fix, matching
+  every other doctor check's shape. 10 test cases
+  (`tests/scripts/glossary-hash.test.sh`) pin determinism, that only
+  committed (not merely written) changes to the `## Terms`/`## Glossary
+  (Bounded Context)` sections move the hash, and that edits outside those
+  sections do not.
+- [x] **Bounded contexts must survive enforcement.** **Shipped**, with a
+  dedicated test proving the specific failure mode the item warned about:
+  a term (`Ticket`) that is *simultaneously* a `## Bounded Contexts` surface
+  form *and* a listed variant of an unrelated canonical elsewhere in the
+  glossary is exempt — the exemption set built from `## Bounded Contexts`
+  and `## Local Implementation Identifiers` is checked and short-circuits
+  *before* any RENAME/AMBIGUOUS lookup, at both the whole-identifier and
+  per-word level, so a bounded term can never be flattened into the global
+  RENAME list regardless of what else the glossary claims about it
+  elsewhere. Conservative by design: the linter never attempts cross-component
+  semantic reasoning (e.g. "this component shouldn't use the OTHER
+  component's meaning of Order") — it only guarantees it never
+  false-positives on a term the glossary itself already marked locally
+  legitimate.
 
 ---
 
