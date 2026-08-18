@@ -321,6 +321,16 @@ map     c4 · ux-ingest · glossary
 ops     init · doctor · rules-index
 ```
 
+> **As built, this sketch is superseded — see §9b (`shape`/`make`/`prove`/`learn`/`land`)
+> and §9e (`map`/`ops`).** Two placements changed on contact: `roadmap` and `spike` were
+> sketched under `shape` here but shipped under `ops`/`map` respectively — both are
+> task-independent (no work-item lifecycle to advance), which only became the deciding
+> test once Stage 4 had to draw the `map`/`ops` boundary for real. `rules-index` moved
+> from `ops` (here) to `map` (as built) — indexing agent-rules is knowledge generation
+> about the repo's own rule set, the same shape as `c4`/`ux-ingest`, not repo
+> configuration. Kept here rather than edited in place: it is the record of the
+> question this design started with, and the divergence is itself informative.
+
 **What this replaces**
 
 | Today | Becomes |

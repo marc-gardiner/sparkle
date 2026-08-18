@@ -147,7 +147,20 @@ Each phase produces a working, tested increment. You review real code, not plans
 
 ### Crash-Resilient State Tracking
 
-Every command records its position as a **node id on the workflow graph**, in an append-only ledger on the per-task file (`tasks/<slug>.md` § Workflow Provenance, committed to the task's branch). Terminal crash? Session timeout? Network hiccup? Just run the command again—Sparkle re-enters the node that never completed and **resumes from exactly where it stopped**.
+Every command enters a **node on the workflow graph** — eight lanes cover the whole
+command surface, not just the build lifecycle: `shape → make → prove → learn → land`
+tracks a work item from intake to shipped PR, and `map`/`ops` cover the commands that
+generate knowledge about the codebase or configure the repo (`c4`, `spike`,
+`rules-index`, `ux-ingest`, `init`, `doctor`, `roadmap`, `uat-init`). A command that
+advances a work item records its node as an append-only entry on that task's file
+(`tasks/<slug>.md` § Workflow Provenance, committed to the task's branch). Terminal
+crash? Session timeout? Network hiccup? Just run the command again—Sparkle re-enters
+the node that never completed and **resumes from exactly where it stopped**.
+
+`map`/`ops` commands are task-independent — no slug, no task file — so they enter a
+real node but write no ledger entry; there is nothing to resume because there is no
+task to resume against. The distinction is *has a work item*, not *read vs. write*:
+`/sparkle:c4` and `/sparkle:init` both write real files and still record nothing.
 
 ```yaml
 provenance:
