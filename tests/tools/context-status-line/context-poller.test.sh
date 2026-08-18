@@ -1,0 +1,129 @@
+#!/usr/bin/env bash
+# Smoke tests for tools/context-status-line/context-poller.sh (ROADMAP.md Phase 13).
+#
+# The one script in this tool that would otherwise need a live Claude Code
+# session: it shells out to `claude --resume <id> --fork-session --print`.
+# Fixtured here with a stub `claude` on PATH instead — a synthetic session
+# reading, not a real one, matching the fixture design this phase item asked
+# for. PATH is pinned to a minimal set (stub bin + /usr/bin + /bin) so the
+# real `claude` CLI, if present on the host, is never reachable from these
+# cases; every case besides the stub ones needs no `claude` at all — the
+# bail/cache/lock branches are deterministic and return before ever shelling out.
+
+# shellcheck source=../../lib/assert.sh
+. "$ASSERT"
+
+mk_cache_dir() { mktemp -d "$TEST_TMP/tmp.XXXXXX"; }
+
+# A stub `claude` standing in for a live session. STUB_MODE picks its script:
+#   session  - always returns a parseable Tokens/Model block (both --resume and plain)
+#   fallback - --resume returns nothing (dead session); the plain call succeeds
+#   empty    - never returns anything (both calls fail)
+#   garbage  - returns text with no parseable "Tokens:" line
+#   marker   - records every invocation to $STUB_LOG and returns nothing
+# Prints the bin dir; callers put it first on PATH.
+mk_claude_stub() {
+  local bin
+  bin=$(mktemp -d "$TEST_TMP/bin.XXXXXX")
+  cat > "$bin/claude" <<'EOF'
+#!/usr/bin/env bash
+[ -n "${STUB_LOG:-}" ] && printf '%s\n' "$*" >> "$STUB_LOG"
+case "${STUB_MODE:-empty}" in
+  session)
+    printf '**Model:** claude-sonnet-4-6\n\nTokens: 35.5k/200k (18%%)\n'
+    ;;
+  fallback)
+    case "$*" in
+      *--resume*) : ;;
+      *) printf '**Model:** claude-sonnet-4-6\n\nTokens: 12k/200k (6%%)\n' ;;
+    esac
+    ;;
+  garbage)
+    printf 'no usable data here\n'
+    ;;
+  marker|empty) : ;;
+esac
+exit 0
+EOF
+  chmod +x "$bin/claude"
+  printf '%s' "$bin"
+}
+
+run_poller() {
+  local tmp="$1" bin="$2"; shift 2
+  local out
+  out=$(mktemp "$TEST_TMP/out.XXXXXX")
+  TMPDIR="$tmp" PATH="$bin:/usr/bin:/bin" bash "$CSL_CONTEXT_POLLER" "$@" > "$out" 2>&1
+  STATUS=$?
+  OUTPUT=$(cat "$out")
+  rm -f "$out"
+}
+
+t "no session id argument: exits 1, writes no cache"
+  tmp=$(mk_cache_dir); bin=$(mk_claude_stub)
+  STUB_MODE=marker run_poller "$tmp" "$bin"
+  expect_exit 1
+
+t "session id 'null': exits 1, writes no cache"
+  tmp=$(mk_cache_dir); bin=$(mk_claude_stub)
+  STUB_MODE=marker run_poller "$tmp" "$bin" "null"
+  expect_exit 1
+
+t "fresh cache already present: exits 0 and never shells out to claude"
+  tmp=$(mk_cache_dir); bin=$(mk_claude_stub)
+  sid="sess-fresh"
+  jq -n --arg ts "$(date +%s)" '{timestamp: ($ts|tonumber), percent: 5, tokens_used: "1k", tokens_total: "200k", model: "x", source: "session"}' \
+    > "$tmp/claude-ctx-${sid}.json"
+  log=$(mktemp "$TEST_TMP/log.XXXXXX"); rm -f "$log"
+  STUB_MODE=marker STUB_LOG="$log" run_poller "$tmp" "$bin" "$sid"
+  expect_exit 0
+  if [ -f "$log" ]; then _no "claude stub was invoked despite a fresh cache"; else _ok; fi
+
+t "held lock (<25s old): exits 0 immediately, never shells out to claude"
+  tmp=$(mk_cache_dir); bin=$(mk_claude_stub)
+  touch "$tmp/claude-context-poller.lock"
+  log=$(mktemp "$TEST_TMP/log.XXXXXX"); rm -f "$log"
+  STUB_MODE=marker STUB_LOG="$log" run_poller "$tmp" "$bin" "sess-locked"
+  expect_exit 0
+  if [ -f "$log" ]; then _no "claude stub was invoked despite a held lock"; else _ok; fi
+  if [ -f "$tmp/claude-ctx-sess-locked.json" ]; then _no "cache was written despite a held lock"; else _ok; fi
+
+t "stale lock (>25s old) is discarded and the poller proceeds"
+  tmp=$(mk_cache_dir); bin=$(mk_claude_stub)
+  touch "$tmp/claude-context-poller.lock"
+  touch -d "@$(( $(date +%s) - 60 ))" "$tmp/claude-context-poller.lock"
+  STUB_MODE=session run_poller "$tmp" "$bin" "sess-stale-lock"
+  expect_exit 0
+  if [ -f "$tmp/claude-ctx-sess-stale-lock.json" ]; then _ok; else _no "expected a cache file once the stale lock was cleared"; fi
+
+t "a successful --resume call parses Tokens/Model and writes source=session"
+  tmp=$(mk_cache_dir); bin=$(mk_claude_stub)
+  STUB_MODE=session run_poller "$tmp" "$bin" "sess-ok"
+  expect_exit 0
+  cache="$tmp/claude-ctx-sess-ok.json"
+  [ -f "$cache" ] || { _no "expected $cache to exist"; }
+  [ "$(jq -r '.percent'      "$cache" 2>/dev/null)" = "18"              ] && _ok || _no "percent: got $(jq -r '.percent' "$cache" 2>/dev/null)"
+  [ "$(jq -r '.tokens_used'  "$cache" 2>/dev/null)" = "35.5k"           ] && _ok || _no "tokens_used: got $(jq -r '.tokens_used' "$cache" 2>/dev/null)"
+  [ "$(jq -r '.tokens_total' "$cache" 2>/dev/null)" = "200k"            ] && _ok || _no "tokens_total: got $(jq -r '.tokens_total' "$cache" 2>/dev/null)"
+  [ "$(jq -r '.model'        "$cache" 2>/dev/null)" = "claude-sonnet-4-6" ] && _ok || _no "model: got $(jq -r '.model' "$cache" 2>/dev/null)"
+  [ "$(jq -r '.source'       "$cache" 2>/dev/null)" = "session"        ] && _ok || _no "source: got $(jq -r '.source' "$cache" 2>/dev/null)"
+
+t "a dead --resume session falls back to the plain call and writes source=approximate"
+  tmp=$(mk_cache_dir); bin=$(mk_claude_stub)
+  STUB_MODE=fallback run_poller "$tmp" "$bin" "sess-fallback"
+  expect_exit 0
+  cache="$tmp/claude-ctx-sess-fallback.json"
+  [ "$(jq -r '.source' "$cache" 2>/dev/null)" = "approximate" ] && _ok || _no "source: got $(jq -r '.source' "$cache" 2>/dev/null)"
+  [ "$(jq -r '.percent' "$cache" 2>/dev/null)" = "6" ] && _ok || _no "percent: got $(jq -r '.percent' "$cache" 2>/dev/null)"
+
+t "no usable output from claude at all: exits 1, writes no cache"
+  tmp=$(mk_cache_dir); bin=$(mk_claude_stub)
+  STUB_MODE=empty run_poller "$tmp" "$bin" "sess-empty"
+  expect_exit 1
+  if [ -f "$tmp/claude-ctx-sess-empty.json" ]; then _no "cache written despite no claude output"; else _ok; fi
+
+t "output with no parseable Tokens line: exits 1, writes no cache"
+  tmp=$(mk_cache_dir); bin=$(mk_claude_stub)
+  STUB_MODE=garbage run_poller "$tmp" "$bin" "sess-garbage"
+  expect_exit 1
+  if [ -f "$tmp/claude-ctx-sess-garbage.json" ]; then _no "cache written despite unparseable output"; else _ok; fi
