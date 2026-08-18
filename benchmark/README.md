@@ -101,10 +101,12 @@ bash scripts/hello-world-check.sh
   pricing — `metrics_schema`'s `rates_verified` flag stays `false` until
   someone checks them against published pricing and flips it. Don't trust a
   cost figure produced before that.
-- **No live run has happened yet.** This pass built and unit-tested the
-  tooling against synthetic transcript fixtures only (no API spend) — the
-  first live run, and the first real `benchmark/baselines/hello-world-*.json`,
-  is a follow-up.
+- **First live run completed 2026-08-18** (`task`→`reflect`→`archive`, 91
+  turns, ~14 min, no errors or unexpected halts) — confirms the mechanical
+  chain and `metrics.py`'s transcript-location assumption both work for
+  real, but it is not yet a promoted baseline: `benchmark/baselines/README.md`
+  requires ≥2 runs (single-run noise, see below) and `rates_verified: true`,
+  neither of which this one run satisfies alone.
 - **The transcript-location assumption in `metrics.py`'s `find_transcript`**
   (`~/.claude/projects/<encoded-cwd>/<session_id>.jsonl`) is unconfirmed
   against a live run — the glob fallback exists precisely because of that.

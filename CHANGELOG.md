@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `benchmark/harness.py`'s `RunConfig.from_json` now resolves `plugin_dir`/
+  `settings_file` against the repo root when given as a relative path.
+  `config.example.json`'s own documented `"plugin_dir": "."` broke on the
+  first live run — the `claude` subprocess runs with its cwd set to the
+  scratch SUT dir, not wherever `config.json` was loaded from, so the
+  relative path silently pointed at the wrong directory
+  (`Error: Settings file not found: benchmark/settings.template.json`).
+
 ## [4.22.0] - 2026-08-17
 
 ROADMAP.md Phase 14 — `skills/benchmark-compare/SKILL.md`, the only skill
