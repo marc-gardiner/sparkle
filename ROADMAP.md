@@ -1571,6 +1571,59 @@ warns against merging unrelated checks into one mechanism; this sits beside it, 
 
 ---
 
+## Phase 39 — Citation staleness: cheap drift detection between docs/comments and the code they cite
+
+Added 2026-08-18, from a conversation about managing coherent truth across an AI-engineered
+codebase. Phase 22 names the constraint at the gate level — deciding what to build and learning
+whether it worked run almost entirely on inference — but a comment or a memory-doc claim isn't a
+gate at all. It's written once, at commit time, and nothing ever asks later whether the code it
+describes has since moved. Re-grounding every such claim on every change isn't viable at any
+scale; re-grounding *none* of them until a human happens to notice is what Sparkle does today.
+
+**The gap, verified on disk.** `agents/build-documentation-agent.md` writes memory-doc updates
+scoped to the task's own diff, at commit time — push-based grounding on the way in, with no
+pass that later checks whether those claims are still true. `/sparkle:c4` is the closest thing
+to a staleness check Sparkle has, and it works by full regenerate-and-diff (bottom-up from
+code), on demand only — not incremental, not triggered by drift, and not something a comment or
+a `standards.md` claim participates in at all.
+
+The fix doesn't need a model for the detection step, only for the fix step, and the two should
+stay separate:
+
+- [ ] **Formalize the citation convention this repo already uses informally** — `ROADMAP.md`
+      already cites claims as `path/to/file:N` in prose (e.g. `commands/uat.md:82`,
+      `commands/plan.md:730`). Make it grep-reliable enough to index: a bare `file:N` or
+      `file:N-M` token, usable in Markdown prose and in any language's inline comments.
+- [ ] **Build a citation index, regenerated rather than hand-edited** — same pattern as
+      `agent-rules-index.md`: one pass over the corpus mapping `target file:line-range →
+      citing locations`, refreshed incrementally rather than re-derived by every consumer.
+- [ ] **Scope the check to the diff, not the corpus** — apply
+      `context/affected-test-selection.md`'s already-adopted principle ("run the tests a change
+      can affect, not the suite") to citations: for files touched in the current change, look up
+      the index for citations pointing into the touched ranges. Cost is proportional to the
+      diff, not the repo, which is what makes running this on every change affordable.
+- [ ] **Detect staleness with `git blame`, not an LLM** — for each in-scope citation, compare the
+      last-commit date of the cited line against the last-commit date of the citing line. Cited
+      line touched more recently than the citing line → `POSSIBLY STALE`. Pure git, no model
+      call, matches Phase 22's cheapest-evidence-class preference (`filesystem/git` over
+      `inference`).
+- [ ] **Advisory only, no override flag** — same posture as `placeholder-scan.sh`: this reports
+      drift, nothing blocks on it, and there is nothing to override. `/sparkle:doctor` prints the
+      flagged list.
+- [ ] **Route Tier 2 (the actual re-grounding) narrowly, never as a full-repo sweep.** A flagged
+      citation inside a task's own diff goes to `build-documentation-agent`, which is already
+      dispatched against that diff — feed it the flagged list instead of adding a new agent. A
+      flagged citation from drift introduced outside a Sparkle task (manual edits, external PRs)
+      queues for a periodic sweep, not a per-commit one.
+- [ ] **Name the proxy's known weakness before shipping it**: "citing line touched more
+      recently" is gameable by an unrelated edit (whitespace, a typo fix) to the citing line,
+      which resets its clock without re-verifying the claim. A v2 — an explicit re-verification
+      marker carrying a content hash of the cited line, refreshed only on deliberate
+      re-confirmation — is the fix if the git-date proxy proves too noisy in practice. Don't
+      build the v2 speculatively; measure false-negative rate on the v1 proxy first.
+
+---
+
 ## Blocked — real work, no order number until a prerequisite is settled
 
 These are not deprioritized and not dropped. Each is blocked on a decision or an artifact that
