@@ -110,7 +110,7 @@ LEVEL 1 COMPLETE
 - tasks/<slug>.md updated? [YES/NO]
 
 -> Next: /sparkle:reflect <slug> (optional) to create reflection document
--> Then: /sparkle:archive <slug> (optional) to open the PR
+-> Then: /sparkle:ship <slug> (optional) to open the PR
 ```
 
-**Note**: For Level 1 tasks, `/sparkle:reflect` and `/sparkle:archive` are optional but recommended for tracking learnings.
+**Note**: For Level 1 tasks, `/sparkle:reflect` and `/sparkle:ship` are optional but recommended for tracking learnings.

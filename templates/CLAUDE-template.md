@@ -23,7 +23,7 @@ when read.
 - **`.sparkle/creative/<slug>-[feature].md`** - Design decisions, prefixed with the task slug
 - **`.sparkle/reflection/<slug>-reflection.md`** - Task reviews and learnings
 - **`.sparkle/archive/`** - Completed task archives (`<slug>-*.md`)
-- **`.sparkle/futures-ledger.md`** - One structural reading per archived task (health score plus its components, and the files that task touched). Append-only. Written by `/sparkle:archive`; a threshold crossing opens a roadmap item, never a task
+- **`.sparkle/futures-ledger.md`** - One structural reading per archived task (health score plus its components, and the files that task touched). Append-only. Written by `/sparkle:ship`; a threshold crossing opens a roadmap item, never a task
 - **`.sparkle/agent-rules/`** - User-authored rule files, loaded contextually by file pattern, path, or topic; `_learned/` under it holds the rules `/sparkle:reflect` extracts
 - **`.sparkle/agent-rules-index.md`** - Generated index of `agent-rules/`, written by `/sparkle:rules-index`. Regenerate it rather than hand-editing
 - **`.sparkle/.local/`** - Gitignored advisory cache; never a truth source, safe to delete at any time
@@ -47,8 +47,8 @@ Full routing table (which file bucket flows to which branch/PR): `${CLAUDE_PLUGI
 
 Tasks are classified into 4 complexity levels — see `${CLAUDE_PLUGIN_ROOT}/context/complexity-evaluation.md` for the decision tree.
 
-- **Level 1**: `/sparkle:task` → `/sparkle:build` → (optional UAT/reflect) → `/sparkle:archive`. No roadmap feature required.
-- **Level 2**: `/sparkle:roadmap feature create` → `/sparkle:plan` → `/sparkle:build` → (recommended UAT) → `/sparkle:archive`.
+- **Level 1**: `/sparkle:task` → `/sparkle:build` → (optional UAT/reflect) → `/sparkle:ship`. No roadmap feature required.
+- **Level 2**: `/sparkle:roadmap feature create` → `/sparkle:plan` → `/sparkle:build` → (recommended UAT) → `/sparkle:ship`.
 - **Level 3**: Add `/sparkle:creative` before build; **`/sparkle:uat`** between phase builds and E2E implementation.
 - **Level 4**: Same as Level 3; mandatory archiving.
 
@@ -67,7 +67,7 @@ This file stays short by design; detail loads on demand from the files that alre
 | Bash/file-creation/log-preservation discipline | `${CLAUDE_PLUGIN_ROOT}/context/tool-usage-conventions.md` |
 | Model selection strategy | `${CLAUDE_PLUGIN_ROOT}/context/model-selection-strategy.md` |
 | Agent-rules format & loading | `${CLAUDE_PLUGIN_ROOT}/context/agent-rules-loading.md` |
-| Continuous learning (`_learned/` rules) | `/sparkle:reflect` and `/sparkle:archive` (where it's implemented) |
+| Continuous learning (`_learned/` rules) | `/sparkle:reflect` and `/sparkle:ship` (where it's implemented) |
 | Roadmap CLI reference, version lifecycle | `/sparkle:roadmap` (self-documenting) |
 | C4 architecture docs, flags | `/sparkle:c4` (self-documenting) |
 | UAT setup, severity rubric | `/sparkle:uat-init`, `/sparkle:uat` (self-documenting) |
@@ -86,7 +86,7 @@ This file stays short by design; detail loads on demand from the files that alre
 | `/sparkle:build` | TDD implementation, one phase at a time |
 | `/sparkle:auto-build` | Autonomous multi-phase build |
 | `/sparkle:reflect` | Task reflection |
-| `/sparkle:archive` | Archive + PR |
+| `/sparkle:ship` | Archive + PR |
 | `/sparkle:verify` | Ad-hoc verification |
 | `/sparkle:doctor` | Git/config health check |
 | `/sparkle:uat` | Browser-based acceptance testing |

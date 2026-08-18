@@ -218,7 +218,7 @@ repo default branch).
     │
     └─── Step 11: Phase Git Completion (Orchestrator)
          └── Commit phase changes to the active feature branch
-         └── Push to remote (no PR — /sparkle:archive opens it)
+         └── Push to remote (no PR — /sparkle:ship opens it)
          └── STOP for human review
          └── Prompt for next action (/sparkle:build for next phase OR /sparkle:reflect if all complete)
 ```
@@ -232,7 +232,7 @@ repo default branch).
 4. **BATCHED EXECUTION** - Tests are grouped by component for focused context
 5. **INTEGRATION VERIFICATION** - Full test suite, build, AND linting must pass after batches complete
 6. **QUALITY GATE** - Code Reviewer feedback must be addressed before completion
-7. **PHASE COMMIT REQUIRED** - Each phase commits to the active feature branch and pushes for human review; no PR is opened by this command (the PR to `pr_target` opens at `/sparkle:archive`)
+7. **PHASE COMMIT REQUIRED** - Each phase commits to the active feature branch and pushes for human review; no PR is opened by this command (the PR to `pr_target` opens at `/sparkle:ship`)
 8. **SECURITY BY DESIGN** - All code must be written to prevent common vulnerabilities (XSS, SQL injection, command injection, etc.)
 9. **DEPENDENCY SECURITY AUDIT** - Code Reviewer must check for security updates; significant upgrades deferred to product.md
 10. **STATE TRACKING (LEDGER ONLY)** - Hold per-step status in working context. The only thing written to disk is the `## Workflow Provenance` ledger, at phase boundaries. Do NOT Edit the task file at the start/end of every step (see State Tracking Requirements below)
@@ -372,7 +372,7 @@ Climb only as far as needed; each rung is more expensive than the last:
         ├── commit: "Phase 3: [phase_name]"      ←── /sparkle:build phase 3
         └── ...
               │
-              └── /sparkle:archive: PR feature/<slug> → <pr_target>
+              └── /sparkle:ship: PR feature/<slug> → <pr_target>
 ```
 
 **Benefits:**
@@ -850,7 +850,7 @@ Security Summary:
 
 Git Operations:
 - [x] Phase committed to feature/<slug>
-- [x] Feature branch pushed to remote (no PR — /sparkle:archive opens it)
+- [x] Feature branch pushed to remote (no PR — /sparkle:ship opens it)
 
 Memory:
 - [x] tasks/<slug>.md phase marked complete; make.build and make.phase-gate closed on the ledger
@@ -894,7 +894,7 @@ Security Summary (All Phases):
 
 Git Operations:
 - [x] All phase commits on feature/<slug>
-- [x] Feature branch pushed to remote (no PR — /sparkle:archive opens it)
+- [x] Feature branch pushed to remote (no PR — /sparkle:ship opens it)
 
 Memory:
 - [x] tasks/<slug>.md: All phases marked complete, Status=BUILD_COMPLETE
@@ -902,7 +902,7 @@ Memory:
 - [x] All memory updates committed on feature/<slug>
 
 Status: BUILD_COMPLETE
-Next: /sparkle:reflect to create task reflection, then /sparkle:archive
+Next: /sparkle:reflect to create task reflection, then /sparkle:ship
 
 Next likely: /sparkle:reflect <slug>
 ```
@@ -917,7 +917,7 @@ phases are complete.
 
 After completing all phases:
 1. Run `/sparkle:reflect <slug>` to create the task reflection document
-2. Then run `/sparkle:archive <slug>` to open the PR from `feature/<slug>` to `pr_target`
+2. Then run `/sparkle:ship <slug>` to open the PR from `feature/<slug>` to `pr_target`
 
-- For Level 4: Both `/sparkle:reflect` and `/sparkle:archive` are mandatory
-- For Level 1-3: `/sparkle:reflect` is recommended, `/sparkle:archive` is optional
+- For Level 4: Both `/sparkle:reflect` and `/sparkle:ship` are mandatory
+- For Level 1-3: `/sparkle:reflect` is recommended, `/sparkle:ship` is optional

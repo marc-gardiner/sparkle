@@ -96,7 +96,7 @@
 Sparkle implements a **linear, gated workflow** where each command represents a phase in a task's lifecycle:
 
 ```
-/sparkle:init → /sparkle:roadmap → /sparkle:plan → /sparkle:creative → /sparkle:build → /sparkle:reflect → /sparkle:archive
+/sparkle:init → /sparkle:roadmap → /sparkle:plan → /sparkle:creative → /sparkle:build → /sparkle:reflect → /sparkle:ship
 ```
 
 **Key characteristics:**
@@ -111,8 +111,8 @@ Sparkle implements a **linear, gated workflow** where each command represents a 
 |-------|------|
 | L1 | `/sparkle:task` → `/sparkle:build` → (optional reflect/archive) |
 | L2 | `/sparkle:plan` → `/sparkle:build` → (optional reflect/archive) |
-| L3 | `/sparkle:plan` → `/sparkle:creative` → `/sparkle:build` (per phase) → `/sparkle:reflect` → `/sparkle:archive` (recommended) |
-| L4 | `/sparkle:plan` → `/sparkle:creative` → `/sparkle:build` (per phase) → `/sparkle:reflect` → `/sparkle:archive` (mandatory) |
+| L3 | `/sparkle:plan` → `/sparkle:creative` → `/sparkle:build` (per phase) → `/sparkle:reflect` → `/sparkle:ship` (recommended) |
+| L4 | `/sparkle:plan` → `/sparkle:creative` → `/sparkle:build` (per phase) → `/sparkle:reflect` → `/sparkle:ship` (mandatory) |
 
 #### ECC: 57 Commands, Modular Toolkit
 

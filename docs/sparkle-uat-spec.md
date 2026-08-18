@@ -605,7 +605,7 @@ Project-wide defaults for `/sparkle:uat`. Edit freely — these are read at the 
                                               # When "commit", run-scoped artifacts (screenshots, GIFs)
                                               # are added to the feature branch alongside reports.
                                               # When "ignore", only the markdown reports are committed.
-- **uat_required_for_archive**: false         # When true, /sparkle:archive blocks unless a PASS report exists.
+- **uat_required_for_archive**: false         # When true, /sparkle:ship blocks unless a PASS report exists.
                                               # Soft enforcement (advisory in v1.8; consider promoting to a
                                               # phase gate in v1.9 once teams have run UAT for a few cycles).
 ```
@@ -1110,9 +1110,9 @@ Re-running `/sparkle:ux-ingest` diffs against the existing file:
 
 | Complexity | Workflow with UAT                                                                                                |
 |------------|------------------------------------------------------------------------------------------------------------------|
-| Level 1    | `/sparkle:task` → `/sparkle:build` → (optional) `/sparkle:uat` → `/sparkle:archive`                                 |
-| Level 2    | `/sparkle:roadmap feature create` → `/sparkle:plan` → `/sparkle:build` → (recommended) `/sparkle:uat` → (optional) `/sparkle:reflect` → `/sparkle:archive` |
-| Level 3    | `/sparkle:roadmap` → `/sparkle:plan` → `/sparkle:creative` → `/sparkle:build` (per phase) → **`/sparkle:uat`** → `/sparkle:build` (implement E2E spec) → `/sparkle:reflect` → `/sparkle:archive` |
+| Level 1    | `/sparkle:task` → `/sparkle:build` → (optional) `/sparkle:uat` → `/sparkle:ship`                                 |
+| Level 2    | `/sparkle:roadmap feature create` → `/sparkle:plan` → `/sparkle:build` → (recommended) `/sparkle:uat` → (optional) `/sparkle:reflect` → `/sparkle:ship` |
+| Level 3    | `/sparkle:roadmap` → `/sparkle:plan` → `/sparkle:creative` → `/sparkle:build` (per phase) → **`/sparkle:uat`** → `/sparkle:build` (implement E2E spec) → `/sparkle:reflect` → `/sparkle:ship` |
 | Level 4    | Same as Level 3, with UAT **strongly recommended**                                                               |
 
 ### 12.2 Hand-offs
@@ -1125,7 +1125,7 @@ User invokes `/sparkle:build <slug>`. Build reads `.sparkle/uat/spec-<slug>-e2e.
 
 **Neither path is auto-invoked** by `/sparkle:uat`. UAT reports and exits; user drives the next step.
 
-### 12.3 `/sparkle:archive` does NOT depend on UAT
+### 12.3 `/sparkle:ship` does NOT depend on UAT
 UAT is advisory. Archive proceeds on `REFLECTION_COMPLETE` regardless of UAT status. Teams that want UAT-as-gate can enforce it via external CI (check that `.sparkle/uat/uat-<slug>.md` exists with `Result: PASS*`).
 
 ---
@@ -1354,7 +1354,7 @@ Following Sparkle observability standards:
 - Synthesizer log: `.claude-logs/uat-<run-id>-synth.log`.
 - E2E Spec Writer log: `.claude-logs/uat-<run-id>-spec.log`.
 - Each log entry includes: `runId`, `section`, `stepNumber`, `persona`, `traceId` (W3C).
-- `.claude-logs/` is cleaned at the end of `/sparkle:archive` (existing Sparkle behavior).
+- `.claude-logs/` is cleaned at the end of `/sparkle:ship` (existing Sparkle behavior).
 
 ---
 
@@ -1402,7 +1402,7 @@ These are scoped, prioritized future-work items with enough design detail to spi
 
 5. **Drift detection report** — alongside the patterns file, emit `.sparkle/ux-patterns-drift.md` with a freshness score (days since last full ingest, count of UI-touching commits since), per-source last-ingest timestamps, and a list of orphan rules (sourced from a now-removed source).
 
-6. **`/sparkle:archive` integration** — when archiving a task whose changes touched UI files (heuristic: changes under `components/`, `pages/`, `app/`, `*.tsx`, `*.vue`, `*.scss`, `tailwind.config.*`), the archive step checks `ux-patterns-drift.md` freshness and surfaces a recommendation to re-ingest if stale beyond a threshold (default: 30 days or 50 UI commits).
+6. **`/sparkle:ship` integration** — when archiving a task whose changes touched UI files (heuristic: changes under `components/`, `pages/`, `app/`, `*.tsx`, `*.vue`, `*.scss`, `tailwind.config.*`), the archive step checks `ux-patterns-drift.md` freshness and surfaces a recommendation to re-ingest if stale beyond a threshold (default: 30 days or 50 UI commits).
 
 **Sub-agents** (estimated)
 
@@ -1514,7 +1514,7 @@ If this spec is adopted into sparkle:
   - `context/model-selection-strategy.md` — add UAT sub-agent rows: walker=Sonnet, synthesizer=Sonnet, spec-writer=**Haiku** (templating, not synthesis), ux-walker=Sonnet
   - `commands/sparkle:init.md` — add optional UAT-init interview stage for greenfield (only when user opts in)
   - `commands/sparkle:upgrade.md` — add migration step to prompt for UAT setup on version bump from <1.8 → 1.8.x
-  - `commands/sparkle:archive.md` — add `ux-patterns.md` freshness check when changeset touches UI files (heuristic: any file under `components/`, `pages/`, `app/`, or matching `*.tsx`, `*.vue`, `*.scss`, `tailwind.config.*`)
+  - `commands/sparkle:ship.md` — add `ux-patterns.md` freshness check when changeset touches UI files (heuristic: any file under `components/`, `pages/`, `app/`, or matching `*.tsx`, `*.vue`, `*.scss`, `tailwind.config.*`)
   - `templates/CLAUDE-template.md` — document UAT workflow for projects using Sparkle
   - `templates/sparkle-config-template.md` — add `## UAT` section per §9.4 (default_sections, default_skip_ux_check, default_environment, artifact_git_policy, uat_required_for_archive)
   - `README.md` — document the new commands and v1.8 scope

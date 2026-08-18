@@ -229,9 +229,12 @@ t "a commit on an item whose task file has no ledger passes — it predates the 
   expect_exit 0
 
 t "an agent the graph does not attribute to a node is not judged"
-  # /sparkle:c4 and /sparkle:doctor dispatch with no node open, legitimately:
-  # the map and ops lanes are unmodelled at Stage 1. Blocking them would be the
-  # false positive that gets the hook disabled.
+  # /sparkle:c4 dispatches with no node open, legitimately: map.c4 (Stage 4)
+  # records only the top-level `command: sparkle:c4`, not the sub-agents it
+  # fans out to internally (c4-container-agent, c4-code-agent, ...) — none of
+  # those carry an `agent:` field on any node. Judging them would be the false
+  # positive that gets the hook disabled. Same reasoning covers /sparkle:doctor
+  # and the other map/ops commands, which carry no `agent:` field at all.
   repo=$(mk_item feature/fix-auth closed)
   fire "$repo" '{"tool_name":"Task","tool_input":{"subagent_type":"sparkle:c4-container-agent"}}'
   expect_exit 0

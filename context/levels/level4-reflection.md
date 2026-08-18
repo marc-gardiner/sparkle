@@ -193,7 +193,7 @@ Create `.sparkle/reflection/<slug>-reflection.md` (in the active feature-branch 
 | /sparkle:creative | [List] | [1-5] | [Assessment] |
 | /sparkle:build | [List] | [1-5] | [Assessment] |
 | /sparkle:reflect | [List] | [1-5] | [Assessment] |
-| /sparkle:archive | [List] | [1-5] | [Assessment] |
+| /sparkle:ship | [List] | [1-5] | [Assessment] |
 | /sparkle:verify | [List] | [1-5] | [Assessment] |
 
 **Command Gap Analysis:**
@@ -342,7 +342,7 @@ Ecosystem Reflection:
 - Strategic recommendations documented? [YES/NO]
 - Patterns identified for codification? [YES/NO]
 
-→ MANDATORY: /sparkle:archive
+→ MANDATORY: /sparkle:ship
 ```
 
 ## Ecosystem Evaluation Governance

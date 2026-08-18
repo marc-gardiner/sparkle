@@ -7,7 +7,7 @@ places that could drift apart.
 
 - **The graph**: `graph/workflow-graph.yaml`
 - **The design and its rationale**: [`docs/workflow-graph-design.md`](../docs/workflow-graph-design.md)
-- **Roadmap**: `ROADMAP.md` Phase 6 (Stage 1, shipped), Phases 7 / 20 / 24 (Stages 2-4)
+- **Roadmap**: `ROADMAP.md` Phases 6 / 7 / 20 / 24 (Stages 1-4, all shipped)
 
 ---
 
@@ -41,8 +41,13 @@ which is checked:
 | `-end` | end | the run stops here |
 
 Lanes: `entry` `shape` `make` `prove` `learn` `land` `map` `ops`. Modelled today:
-`entry` (the prologue) and `shape → make → prove → learn → land` (the lifecycle
-spine). `map` and `ops` are declared and empty until Stage 4.
+`entry` (the prologue), `shape → make → prove → learn → land` (the lifecycle
+spine), and `map`/`ops` (the 8 commands that generate knowledge about the
+codebase or configure the repo rather than advancing a work item — `map.c4`,
+`map.spike`, `map.rules-index`, `map.ux-ingest`, `ops.init`, `ops.doctor`,
+`ops.roadmap`, `ops.uat-init`). `map`/`ops` nodes are entered but never write a
+provenance entry — see "Commands with no work item to record against" in
+`entry-lane.md`.
 
 ---
 

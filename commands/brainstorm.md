@@ -247,7 +247,7 @@ equivalent of a `/sparkle:creative` output).
      # then, via the chore/sparkle-admin stash-around-checkout flow (Core State):
      #   commit .sparkle/roadmap/ and push/extend the admin PR
      ```
-   **Do NOT open a feature PR** — the Work-Specific work rides the feature branch; `/sparkle:archive`
+   **Do NOT open a feature PR** — the Work-Specific work rides the feature branch; `/sparkle:ship`
    opens (or extends) the PR to `pr_target` (invariant 5).
 3. **Final display:**
    ```

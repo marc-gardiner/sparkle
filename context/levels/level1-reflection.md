@@ -25,7 +25,7 @@ Quick review with minimal documentation.
    - Only extract if the learning is genuinely reusable — most Level 1 tasks won't produce learnings
    - Same bar for **Technical Debt & Future Work**: a one-file bug fix rarely reveals a
      missing seam, and "None — no structural observations this task." is the expected answer.
-     `/sparkle:archive` promotes what you write there to `roadmap/`, so a filler item becomes
+     `/sparkle:ship` promotes what you write there to `roadmap/`, so a filler item becomes
      a roadmap item nobody wanted.
 
 4. **Ecosystem Notes** (optional)

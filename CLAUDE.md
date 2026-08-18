@@ -218,7 +218,7 @@ sparkle/
 | `/sparkle:creative` | Design exploration | Level 3-4 |
 | `/sparkle:build` | TDD implementation (one phase) | All levels |
 | `/sparkle:reflect` | Task reflection and analysis | All levels |
-| `/sparkle:archive` | Archive task + create PR | All levels |
+| `/sparkle:ship` | Archive task + create PR | All levels |
 | `/sparkle:verify` | Ad-hoc verification | All levels |
 | `/sparkle:doctor` | Git/config health check (on-demand) | - |
 
@@ -226,8 +226,8 @@ sparkle/
 
 | Level | Characteristics | Workflow |
 |-------|-----------------|----------|
-| **Level 1** | Bug fixes, typos, single file | `/sparkle:task` -> `/sparkle:build` -> `/sparkle:archive` |
-| **Level 2** | Simple enhancements, clear requirements | `/sparkle:roadmap` -> `/sparkle:plan` -> `/sparkle:build` -> `/sparkle:archive` |
+| **Level 1** | Bug fixes, typos, single file | `/sparkle:task` -> `/sparkle:build` -> `/sparkle:ship` |
+| **Level 2** | Simple enhancements, clear requirements | `/sparkle:roadmap` -> `/sparkle:plan` -> `/sparkle:build` -> `/sparkle:ship` |
 | **Level 3** | Design decisions needed, multiple components | Add `/sparkle:creative` before build |
 | **Level 4** | Architectural changes, multi-phase | Same as L3, mandatory archiving |
 
@@ -311,7 +311,7 @@ and not the others. Each guard declares a `skip_when`, so a redundant guard reco
 skip and does not run — an unrecorded skip is an omission, not an optimisation.
 
 ### Interruption Recovery
-A work item's position is a **node id on the workflow graph**, recorded in the append-only ledger in `tasks/<slug>.md` § Workflow Provenance and committed to the task's branch. An entry with `entered` and no `completed` *is* the interruption — resumption is re-entry at that node, not a separate check. Multiple tasks can be in-progress simultaneously. See `context/workflow-graph.md`.
+A work item's position is a **node id on the workflow graph**, recorded in the append-only ledger in `tasks/<slug>.md` § Workflow Provenance and committed to the task's branch. An entry with `entered` and no `completed` *is* the interruption — resumption is re-entry at that node, not a separate check. Multiple tasks can be in-progress simultaneously. The graph's eight lanes cover the whole command surface, not just work items: `shape → make → prove → learn → land` is the tracked lifecycle, while `map`/`ops` (Stage 4) give the knowledge-generation and repo-configuration commands — `c4`, `spike`, `rules-index`, `ux-ingest`, `init`, `doctor`, `roadmap`, `uat-init` — a real node each without a ledger entry, since they're task-independent and there is nothing to resume. See `context/workflow-graph.md`.
 
 ### Protected-Branch Hygiene (v2)
 Sparkle never commits or merges locally into a protected branch (invariant 5), backed by `hooks/protected-branch-guard.sh` as a local defense-in-depth backstop — not a replacement for GitHub branch protection, which a given consumer repo may or may not have configured. Every command runs discovery (fetch + in-flight branch index) first, refuses to operate over uncommitted memory edits, reads memory state via `git show <branch>:...`, and routes writes per `context/branch-routing.md` — feature work on `feature/<slug>`, admin operations on the rolling `chore/sparkle-admin` PR.

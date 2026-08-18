@@ -167,7 +167,7 @@ END {
     # from a hand-maintained table. A malformed one would silently route a
     # user at nothing, which is the failure the table already had.
     cm = f[id, "command"]
-    if (cm != "" && cm !~ /^sparkle:[a-z][a-z-]*$/)
+    if (cm != "" && cm !~ /^sparkle:[a-z][a-z0-9-]*$/)
       report("G13 " id ": command '" cm "' is not of the form sparkle:<name>")
 
     # --- G11 fields that have no meaning on this kind ---------------------
