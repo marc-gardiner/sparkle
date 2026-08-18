@@ -6,7 +6,7 @@ description: Browser-based User Acceptance Testing — walks a documented user j
 
 Drives a real Chromium instance (via Claude-in-Chrome MCP) through a documented user journey under a specific persona. Emits a categorized findings report and, on PASS, a framework-agnostic E2E test specification that `/sparkle:build` implements.
 
-This is a validation phase, not a phase-completion milestone. UAT is advisory — `/sparkle:archive` proceeds regardless of UAT status (teams that want UAT-as-gate enforce it via external CI).
+This is a validation phase, not a phase-completion milestone. UAT is advisory — `/sparkle:ship` proceeds regardless of UAT status (teams that want UAT-as-gate enforce it via external CI).
 
 ## Entry
 
@@ -337,7 +337,7 @@ Sections walked: <list>
 
 If the project uses a worktree (per `tasks/<slug>.md` `**Worktree**` field), commit there. Otherwise commit at repo root.
 
-Do NOT push. Pushing happens during `/sparkle:archive` (or per the team's convention).
+Do NOT push. Pushing happens during `/sparkle:ship` (or per the team's convention).
 
 ---
 
@@ -421,7 +421,7 @@ Per Sparkle observability standards:
 - Synthesizer log: `.claude-logs/uat-<run-id>-synth.log`
 - E2E Spec Writer log: `.claude-logs/uat-<run-id>-spec.log`
 - Each entry includes: `runId`, `section`, `stepNumber`, `persona`, `traceId` (W3C)
-- `.claude-logs/` is cleaned at the end of `/sparkle:archive` (existing Sparkle behavior)
+- `.claude-logs/` is cleaned at the end of `/sparkle:ship` (existing Sparkle behavior)
 
 ---
 
@@ -431,9 +431,9 @@ Per-complexity recommended placement:
 
 | Complexity | Workflow with UAT                                                                                                                  |
 |------------|------------------------------------------------------------------------------------------------------------------------------------|
-| Level 1    | `/sparkle:task` → `/sparkle:build` → (optional) `/sparkle:uat` → `/sparkle:archive`                                                    |
-| Level 2    | `/sparkle:roadmap feature create` → `/sparkle:plan` → `/sparkle:build` → (recommended) `/sparkle:uat` → (optional) `/sparkle:reflect` → `/sparkle:archive` |
-| Level 3    | `/sparkle:roadmap` → `/sparkle:plan` → `/sparkle:creative` → `/sparkle:build` → **`/sparkle:uat`** → `/sparkle:build` (E2E impl) → `/sparkle:reflect` → `/sparkle:archive` |
+| Level 1    | `/sparkle:task` → `/sparkle:build` → (optional) `/sparkle:uat` → `/sparkle:ship`                                                    |
+| Level 2    | `/sparkle:roadmap feature create` → `/sparkle:plan` → `/sparkle:build` → (recommended) `/sparkle:uat` → (optional) `/sparkle:reflect` → `/sparkle:ship` |
+| Level 3    | `/sparkle:roadmap` → `/sparkle:plan` → `/sparkle:creative` → `/sparkle:build` → **`/sparkle:uat`** → `/sparkle:build` (E2E impl) → `/sparkle:reflect` → `/sparkle:ship` |
 | Level 4    | Same as Level 3, with UAT **strongly recommended**                                                                                 |
 
 **UAT FAIL → Build**: User invokes `/sparkle:build <slug>`. Build reads the report and treats Required findings as task work. Re-run `/sparkle:uat` after build completes.
@@ -442,7 +442,7 @@ Per-complexity recommended placement:
 
 **Neither path is auto-invoked by `/sparkle:uat`.** Report and exit; user drives next.
 
-`/sparkle:archive` does NOT depend on UAT — it proceeds on `REFLECTION_COMPLETE` regardless of UAT status (advisory). Teams that want UAT-as-gate enforce it via external CI or by setting `uat_required_for_archive: true` in `sparkle-config.md` (soft warning in v1.8).
+`/sparkle:ship` does NOT depend on UAT — it proceeds on `REFLECTION_COMPLETE` regardless of UAT status (advisory). Teams that want UAT-as-gate enforce it via external CI or by setting `uat_required_for_archive: true` in `sparkle-config.md` (soft warning in v1.8).
 
 ---
 
@@ -479,4 +479,4 @@ says everything the old `UAT_PASS` / `UAT_FAIL` tokens did, and says it in a for
 After `/sparkle:uat`:
 - **FAIL**: `/sparkle:build <slug>` to address Required findings, then re-run `/sparkle:uat`
 - **PASS**: `/sparkle:build <slug>` to implement the E2E spec
-- Then continue with `/sparkle:reflect` (optional Level 1-3, mandatory Level 4) and `/sparkle:archive`
+- Then continue with `/sparkle:reflect` (optional Level 1-3, mandatory Level 4) and `/sparkle:ship`

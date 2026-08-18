@@ -23,7 +23,8 @@ Archive if:
      feature/task branch to `pr_target` via the PR (collapsed, `pr_target ==
      metadata_branch`). The `archive/<slug>-archive.md` doc below is **Core State**
      → `metadata_branch` (via `chore/sparkle-admin` when split; rides the branch when
-     collapsed — see `${CLAUDE_PLUGIN_ROOT}/commands/archive.md` Step 4E). Completion
+     collapsed — see `${CLAUDE_PLUGIN_ROOT}/commands/ship.md`'s `land.archive` §
+     Route Bookkeeping by Taxonomy Bucket). Completion
      is recorded by the archive entry on `metadata_branch`, not the task-file marker.
 
 ## Archive Template

@@ -76,7 +76,7 @@ Project-wide defaults for `/sparkle:uat`. Edit freely — these are read at the 
 - **default_environment**: dev                # Which `environments[*].name` from uat-config.md to use
 - **artifact_git_policy**: ignore             # ignore | commit — controls whether run-scoped artifacts
                                               # (screenshots, GIFs) are committed alongside the markdown report
-- **uat_required_for_archive**: false         # When true, /sparkle:archive surfaces a warning unless a
+- **uat_required_for_archive**: false         # When true, /sparkle:ship surfaces a warning unless a
                                               # PASS report exists for the task
 
 ## Glossary

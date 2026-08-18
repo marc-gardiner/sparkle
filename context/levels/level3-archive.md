@@ -24,7 +24,7 @@ Create comprehensive summary with links.
 
 ### 3. Update Roadmap (if linked)
 If the task is linked to a roadmap feature:
-- Edit `.sparkle/roadmap/<feat-slug>.md` — `roadmap/**` is **Core State** (see archive.md Step 4E)
+- Edit `.sparkle/roadmap/<feat-slug>.md` — `roadmap/**` is **Core State** (see `ship.md`'s `land.archive` § Route Bookkeeping by Taxonomy Bucket)
 - Mark this task complete in `linked_tasks`
 - If all linked tasks are complete, set the feature's `status` to `completed`
 - Routing: rides the feature branch + PR when collapsed (`pr_target == metadata_branch`); routes to `chore/sparkle-admin` → `metadata_branch` when split

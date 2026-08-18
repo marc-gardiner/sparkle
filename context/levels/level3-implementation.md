@@ -119,7 +119,7 @@ LEVEL 3 COMPLETE
 - Memory updated? [YES/NO]
 
 -> Next: /sparkle:reflect <slug> to create reflection document
--> Then: /sparkle:archive <slug> (recommended)
+-> Then: /sparkle:ship <slug> (recommended)
 ```
 
-**Note**: For Level 3 tasks, `/sparkle:reflect` is recommended and `/sparkle:archive` is recommended for comprehensive documentation.
+**Note**: For Level 3 tasks, `/sparkle:reflect` is recommended and `/sparkle:ship` is recommended for comprehensive documentation.

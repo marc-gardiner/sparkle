@@ -61,7 +61,7 @@ re-run its work** (the agents already did; its return is authoritative):
 - **AUTO_BUILD_COMPLETE** — display the run summary, then the `deviation_report` and the
   full `final_review`. If the final review lists Critical/Important findings, surface
   them prominently with `⚠ ACTION REQUIRED: human review before merging — not addressed
-  autonomously.` End with `Next likely: /sparkle:reflect <slug>` then `/sparkle:archive <slug>`
+  autonomously.` End with `Next likely: /sparkle:reflect <slug>` then `/sparkle:ship <slug>`
   (no PR is opened by this command). Do NOT auto-run reflect/archive.
 - **DECISION_NEEDED** — present the orchestrator's `decision` (question + options +
   recommended default) to the human via **AskUserQuestion**, then **re-dispatch Step 3**
@@ -80,4 +80,4 @@ re-run its work** (the agents already did; its return is authoritative):
 
 One invocation builds **all** remaining phases and stops only on completion, a halt
 trigger, or a decision that needs you. A prior halt is a resumption point — re-invoke
-to continue. No PR is opened — `/sparkle:archive` opens it.
+to continue. No PR is opened — `/sparkle:ship` opens it.

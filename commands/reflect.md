@@ -42,7 +42,7 @@ enter `learn.reflect`. Deltas for this command:
     │    └── Analyze implementation quality
     │    └── Evaluate Claude Code ecosystem
     │    └── Create reflection document (incl. Extractable Learnings and
-    │        Technical Debt & Future Work — both promoted at /sparkle:archive)
+    │        Technical Debt & Future Work — both promoted at /sparkle:ship)
     │
     ├─── Step 4: Git Commit (Orchestrator)
     │    └── Commit reflection document to the active feature branch
@@ -50,7 +50,7 @@ enter `learn.reflect`. Deltas for this command:
     │
     └─── Step 5: Report Completion (Orchestrator)
          └── Display summary
-         └── Next likely: /sparkle:archive <slug>
+         └── Next likely: /sparkle:ship <slug>
 ```
 
 ## Critical Rules
@@ -60,8 +60,8 @@ enter `learn.reflect`. Deltas for this command:
 2. **DUAL EVALUATION** - Must evaluate both task quality AND Claude Code ecosystem
 3. **DOCUMENTATION** - Reflection document must be created
 4. **NO IMPLEMENTATION** - Do NOT implement ecosystem improvement suggestions
-5. **NO RULE MUTATION** - Do NOT touch `.sparkle/agent-rules/_learned/` — learnings stay in the reflection document's Extractable Learnings section; rule extraction/consolidation happens at `/sparkle:archive` (spec §2)
-6. **NO ROADMAP MUTATION** - Do NOT touch `.sparkle/roadmap/` — structural observations stay in the reflection document's Technical Debt & Future Work section; promotion to `roadmap/` happens at `/sparkle:archive` Step 4C.6. Reflection writes nothing outside its own document.
+5. **NO RULE MUTATION** - Do NOT touch `.sparkle/agent-rules/_learned/` — learnings stay in the reflection document's Extractable Learnings section; rule extraction/consolidation happens at `/sparkle:ship` (spec §2)
+6. **NO ROADMAP MUTATION** - Do NOT touch `.sparkle/roadmap/` — structural observations stay in the reflection document's Technical Debt & Future Work section; promotion to `roadmap/` happens at `/sparkle:ship`'s `land.archive` § Promote Structural Observations. Reflection writes nothing outside its own document.
 
 ## Memory Integration
 
@@ -77,9 +77,9 @@ enter `learn.reflect`. Deltas for this command:
 **Updates (in the active feature-branch checkout):**
 - `.sparkle/tasks/<slug>.md` - the `learn.reflect` ledger entry, closed
 
-**Branch routing (R5)**: All writes ride the active `feature/<slug>` branch — no PR yet (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`). The PR to `pr_target` is opened or extended at `/sparkle:archive`.
+**Branch routing (R5)**: All writes ride the active `feature/<slug>` branch — no PR yet (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`). The PR to `pr_target` is opened or extended at `/sparkle:ship`.
 
-**Removed in v2** (spec §2): the v1 registry and narrative log files no longer exist — git history + `_learned/*.md` frontmatter replace them. **Position** lives in the task file's `## Workflow Provenance` ledger; the header `**Status**` field is only the coarse `INITIALIZED` → `COMPLETE` marker `/sparkle:archive` flips, and is advisory.
+**Removed in v2** (spec §2): the v1 registry and narrative log files no longer exist — git history + `_learned/*.md` frontmatter replace them. **Position** lives in the task file's `## Workflow Provenance` ledger; the header `**Status**` field is only the coarse `INITIALIZED` → `COMPLETE` marker `/sparkle:ship` flips, and is advisory.
 
 ---
 
@@ -226,11 +226,11 @@ Your reflection must evaluate BOTH dimensions:
 3. Provide specific, actionable insights for both dimensions
 4. Include build session metrics if available
 5. Include the Extractable Learnings section per your methodology — these
-   learnings stay in the reflection document; /sparkle:archive consolidates
+   learnings stay in the reflection document; /sparkle:ship consolidates
    them into .sparkle/agent-rules/_learned/ later. Do NOT modify
    _learned/ files yourself.
 6. Include the Technical Debt & Future Work section per your methodology, with
-   every item naming a future cost rather than a code smell — /sparkle:archive
+   every item naming a future cost rather than a code smell — /sparkle:ship
    promotes these to .sparkle/roadmap/ as status: proposed, and drops any item
    that names no cost. Do NOT write to roadmap/ yourself.
 
@@ -248,7 +248,7 @@ log to update, and nothing to write down about the dispatch.
 
 ### Step 4: Git Commit
 
-**Purpose**: Commit the reflection document to the active feature branch. Per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, reflect rides the active `feature/<slug>` branch — no PR yet; `/sparkle:archive` opens or extends the PR to `pr_target`.
+**Purpose**: Commit the reflection document to the active feature branch. Per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, reflect rides the active `feature/<slug>` branch — no PR yet; `/sparkle:ship` opens or extends the PR to `pr_target`.
 
 Read the task file header for **Worktree** path and **Branch** info.
 
@@ -345,9 +345,9 @@ Git Status:
   Branch: [current_branch]
   Commit: [short_sha]
 
-/sparkle:archive consolidates learnings and opens the PR to [pr_target]
+/sparkle:ship consolidates learnings and opens the PR to [pr_target]
 
-Next likely: /sparkle:archive <slug>
+Next likely: /sparkle:ship <slug>
 ```
 
 **If NOT git repository:**
@@ -364,10 +364,10 @@ Evaluation Summary:
   Task Quality: [rating]
   Ecosystem Effectiveness: [rating]
 
-Next likely: /sparkle:archive <slug>
+Next likely: /sparkle:ship <slug>
 ```
 
-**STOP HERE** - Do not proceed to /sparkle:archive automatically.
+**STOP HERE** - Do not proceed to /sparkle:ship automatically.
 
 ---
 
@@ -428,7 +428,7 @@ This will:
 5. Spawn Reflection Agent to create reflection document
 6. Commit reflection to the active feature branch (if repository)
 7. Close learn.reflect on the ledger
-8. Suggest /sparkle:archive <slug>
+8. Suggest /sparkle:ship <slug>
 
 ---
 
@@ -447,9 +447,9 @@ Evaluation:
 
 Continuous Learning:
 - [x] Extractable Learnings captured in the reflection document
-      (consolidated into agent-rules/_learned/ at /sparkle:archive — not here)
+      (consolidated into agent-rules/_learned/ at /sparkle:ship — not here)
 - [x] Technical Debt & Future Work captured, each item naming a future cost
-      (promoted to roadmap/ as status: proposed at /sparkle:archive — not here;
+      (promoted to roadmap/ as status: proposed at /sparkle:ship — not here;
        an item naming only a code smell is dropped there, so write the cost)
 
 Documentation:
@@ -463,7 +463,7 @@ Memory:
 - [x] tasks/<slug>.md carries the reflection link
 - [x] learn.reflect closed → learn.rules-extract
 
-Next likely: /sparkle:archive <slug>
+Next likely: /sparkle:ship <slug>
 ```
 
 ---
@@ -471,6 +471,6 @@ Next likely: /sparkle:archive <slug>
 ## Next Steps
 
 After reflection completes:
-- Proceed to `/sparkle:archive <slug>` to consolidate learnings and open or extend the PR to `pr_target`
-- For Level 4: `/sparkle:archive` is mandatory
-- For Level 1-3: `/sparkle:archive` is optional but recommended
+- Proceed to `/sparkle:ship <slug>` to consolidate learnings and open or extend the PR to `pr_target`
+- For Level 4: `/sparkle:ship` is mandatory
+- For Level 1-3: `/sparkle:ship` is optional but recommended

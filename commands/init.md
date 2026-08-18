@@ -18,8 +18,8 @@ Initializes Memory for the project. This command sets up the knowledge base that
 **Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`** — but
 **after** Step 0 below, which is the one ordering exception in the plugin:
 permissions are pre-provisioned before any bash runs, and `entry.discovery-check`
-runs bash. Init creates the memory a work item would live in, so it has no
-lifecycle node and records no provenance; `entry.slug-check`,
+runs bash. Init creates the memory a work item would live in — it enters
+`ops.init`, task-independent, so it records no provenance; `entry.slug-check`,
 `entry.sync-check` and `entry.branch-check` skip.
 
 ---

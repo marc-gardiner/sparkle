@@ -218,7 +218,7 @@ sparkle/
 | `/sparkle:creative` | Design exploration | Level 3-4 |
 | `/sparkle:build` | TDD implementation (one phase) | All levels |
 | `/sparkle:reflect` | Task reflection and analysis | All levels |
-| `/sparkle:archive` | Archive task + create PR | All levels |
+| `/sparkle:ship` | Archive task + create PR | All levels |
 | `/sparkle:verify` | Ad-hoc verification | All levels |
 | `/sparkle:doctor` | Git/config health check (on-demand) | - |
 
@@ -226,8 +226,8 @@ sparkle/
 
 | Level | Characteristics | Workflow |
 |-------|-----------------|----------|
-| **Level 1** | Bug fixes, typos, single file | `/sparkle:task` -> `/sparkle:build` -> `/sparkle:archive` |
-| **Level 2** | Simple enhancements, clear requirements | `/sparkle:roadmap` -> `/sparkle:plan` -> `/sparkle:build` -> `/sparkle:archive` |
+| **Level 1** | Bug fixes, typos, single file | `/sparkle:task` -> `/sparkle:build` -> `/sparkle:ship` |
+| **Level 2** | Simple enhancements, clear requirements | `/sparkle:roadmap` -> `/sparkle:plan` -> `/sparkle:build` -> `/sparkle:ship` |
 | **Level 3** | Design decisions needed, multiple components | Add `/sparkle:creative` before build |
 | **Level 4** | Architectural changes, multi-phase | Same as L3, mandatory archiving |
 

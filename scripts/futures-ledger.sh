@@ -29,7 +29,7 @@
 #
 # Crossings print as `THRESHOLD <id> | <suggested-feat-slug> | <what and why>`.
 # This script does NOT create the roadmap item: writing to `roadmap/` is a memory
-# write with branch routing, which belongs in /sparkle:archive where those rules live.
+# write with branch routing, which belongs in /sparkle:ship where those rules live.
 #
 # Exit 0 = ran (whether or not thresholds fired — a crossing is a finding, not a
 # failure), 2 = usage/error. There is deliberately no exit 1: this is a ledger, not
@@ -90,7 +90,7 @@ case "$MODE" in
       {
         echo "# Futures Ledger"
         echo
-        echo "One structural reading per archived task, appended by \`/sparkle:archive\`."
+        echo "One structural reading per archived task, appended by \`/sparkle:ship\`."
         echo "Append-only: never edit or delete a row — the series IS the signal, and a"
         echo "corrected row destroys the trend it was correcting. \`git log\` is the timeline."
         echo

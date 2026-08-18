@@ -15,8 +15,8 @@ A hand-written `ux-patterns.md` is a **first-class supported input** to `/sparkl
 ## Entry
 
 **Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.** This
-command has no lifecycle node — the `map` lane is unmodelled until Stage 4 — so
-it records no provenance and the work-item guards skip. `entry.phase-gate`
+command enters `map.ux-ingest`, but the node is task-independent, so it records
+no provenance and the work-item guards skip. `entry.phase-gate`
 executes the **Phase Gate: /sparkle:ux-ingest** section of `phase-gates.md`.
 
 ---
@@ -192,7 +192,7 @@ The following are deferred to v1.9 (see `docs/sparkle-uat-spec.md` §18 roadmap 
 - **Conflict blocks** — auto-emitted `## Conflicts Requiring Resolution` entries
 - **Drift detection** — `.sparkle/ux-patterns-drift.md` with freshness scoring and orphan-rule flagging
 - **Provenance per rule** — `{source, source_hash, captured_at, confidence}` block per rule
-- **`/sparkle:archive` integration** — staleness check on UI-touching change sets
+- **`/sparkle:ship` integration** — staleness check on UI-touching change sets
 
 ---
 

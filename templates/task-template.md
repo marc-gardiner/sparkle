@@ -9,7 +9,7 @@ status: INITIALIZED
 <!-- Level is a closed set — taxonomy://COMPLEXITY_LEVEL. Scoring:
      context/complexity-evaluation.md. Routing: context/complexity-decision.md. -->
 **Complexity**: Level [1-4]
-<!-- Status is COARSE and binary: INITIALIZED until /sparkle:archive flips it to
+<!-- Status is COARSE and binary: INITIALIZED until /sparkle:ship flips it to
      COMPLETE. It is NOT the item's position — that is a node id in the
      ## Workflow Provenance ledger below. Do not reintroduce intermediate
      tokens here; ROADMAP.md Phase 7 deleted them for being a second, driftable

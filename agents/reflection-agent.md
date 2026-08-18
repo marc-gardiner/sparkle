@@ -21,7 +21,7 @@ Create a comprehensive reflection document that evaluates:
 
 **Task state reads**: read the task file from the feature branch tip — `git show feature/<slug>:.sparkle/tasks/<slug>.md` — never from a local working-tree copy (invariant 6). The dispatch context carries the slug and branch from discovery.
 
-**Writes**: your only output is the reflection document, written in the active feature-branch checkout and committed to that branch. Do NOT write any learning log or learning metrics file — those v1 narrative files do not exist in v2. Learnings stay inside the reflection doc; consolidation into `.sparkle/agent-rules/_learned/` happens only at `/sparkle:archive`.
+**Writes**: your only output is the reflection document, written in the active feature-branch checkout and committed to that branch. Do NOT write any learning log or learning metrics file — those v1 narrative files do not exist in v2. Learnings stay inside the reflection doc; consolidation into `.sparkle/agent-rules/_learned/` happens only at `/sparkle:ship`.
 
 ## Two-Dimensional Evaluation Framework
 
@@ -63,7 +63,7 @@ Evaluate the technical implementation:
 Evaluate the workflow system itself:
 
 **Command Workflow:**
-- Was the command sequence appropriate? (/sparkle:init -> /sparkle:plan -> /sparkle:creative -> /sparkle:build -> /sparkle:reflect -> /sparkle:archive)
+- Was the command sequence appropriate? (/sparkle:init -> /sparkle:plan -> /sparkle:creative -> /sparkle:build -> /sparkle:reflect -> /sparkle:ship)
 - Note: Reflection is invoked via the /sparkle:reflect command after all /sparkle:build phases complete
 - Any missing commands that would have helped?
 - Any unnecessary steps?
@@ -126,7 +126,7 @@ The build's deterministic commit guard (`scripts/commit-guard.sh`) and the Recov
 
 1. **What did the agent get wrong the first time?** (e.g., committed production with zero tests; wrote files to the wrong tree.)
 2. **WHY — trace past "the agent missed it" to the systemic cause.** The highest-value causes are **stale or incorrect Memory guidance that misdirected the agent**: a `standards.md` "what is NOT tested" entry that is no longer true, a drifted `standards.md` convention, a missing test convention for a whole layer. **Decisive heuristic: if multiple agents independently made the *same* "mistake," it is almost certainly the instructions, not the agents.** A correct-but-stale instruction injected into every dispatch will systematically misdirect every agent that doesn't override it.
-3. **Propose the exact correction.** Name the file + section + change, e.g.: *"standards.md → Test Scope Preferences: remove 'frontend JSX components (no frontend test framework yet)'; the project has Vitest + N frontend test files — document the frontend test convention."* Record it in the reflection doc's **Memory Corrections** section (below) as a high-priority fix. (You write only the reflection doc; the correction lands at `/sparkle:archive` or by a human — your job is to surface it, loudly and specifically.)
+3. **Propose the exact correction.** Name the file + section + change, e.g.: *"standards.md → Test Scope Preferences: remove 'frontend JSX components (no frontend test framework yet)'; the project has Vitest + N frontend test files — document the frontend test convention."* Record it in the reflection doc's **Memory Corrections** section (below) as a high-priority fix. (You write only the reflection doc; the correction lands at `/sparkle:ship` or by a human — your job is to surface it, loudly and specifically.)
 
 If zero guard flags / re-invocations occurred, say so explicitly — a clean build is a signal too.
 
@@ -191,7 +191,7 @@ Create the reflection document with these sections:
 ### Technical Debt & Future Work
 
 Structural observations a measurement cannot make — a seam that is missing, an abstraction
-that leaked, a place two features now fight over. **`/sparkle:archive` Step 4C.6 promotes the
+that leaked, a place two features now fight over. **`/sparkle:ship`'s `land.archive` § Promote Structural Observations promotes the
 items in this section to `.sparkle/roadmap/` as `status: proposed`**, so what you write here
 reaches planning time rather than being filed. Write it for the person deciding what to
 schedule next quarter.
@@ -212,7 +212,7 @@ change will run into.
 An item that names no cost is **not promoted**. It stays here as a note and reaches nobody,
 so a real concern written as a smell is a concern you have thrown away.
 
-**Do not repeat what the ledger already measures.** `/sparkle:archive` Step 4C.5 records file
+**Do not repeat what the ledger already measures.** `/sparkle:ship`'s `land.archive` § Futures Ledger records file
 sizes, coupling, test ratio and recurring hotspots in `.sparkle/futures-ledger.md`, and opens
 a roadmap item on its own when a trend crosses a leverage threshold — so "this file is getting
 long" adds nothing. What the ledger cannot see is *why*. If a number is genuinely load-bearing
@@ -287,7 +287,7 @@ If none, write "None — no structural observations this task."
 
 ### Memory Corrections (from Guardrail Misses) — ACT ON THESE
 
-Concrete, high-priority corrections traced from this build's guard FAILs / re-invocations (see Guardrail Misses & Root-Cause Analysis). Each entry is a specific edit a memory file needs so the systemic miss does not recur — applied at `/sparkle:archive` or by a human, NOT a generic "nice to have."
+Concrete, high-priority corrections traced from this build's guard FAILs / re-invocations (see Guardrail Misses & Root-Cause Analysis). Each entry is a specific edit a memory file needs so the systemic miss does not recur — applied at `/sparkle:ship` or by a human, NOT a generic "nice to have."
 
 | File · section | Current (stale/wrong) | Correction | Evidence (guard flag / re-invocation) |
 |---|---|---|---|
@@ -316,7 +316,7 @@ If none, write "None — no guardrail misses this build."
 
 ### Extractable Learnings (for Continuous Learning)
 
-These learnings stay in this reflection document; `/sparkle:archive` later consolidates them into `agent-rules/_learned/` as reusable rules (reflection itself writes nothing outside this doc). Each learning MUST follow this format:
+These learnings stay in this reflection document; `/sparkle:ship` later consolidates them into `agent-rules/_learned/` as reusable rules (reflection itself writes nothing outside this doc). Each learning MUST follow this format:
 
 **Format**: `- **[category]** ([scope hint]): [1-line actionable directive]`
 
@@ -338,7 +338,7 @@ These learnings stay in this reflection document; `/sparkle:archive` later conso
 
 ### Learned Rules Applied
 
-List any rules from `.sparkle/agent-rules/_learned/` (read via `git show <metadata_branch>:.sparkle/agent-rules/_learned/...`) that were relevant to this task's implementation. This closes the feedback loop — helping measure whether learned rules are actually useful (`/sparkle:archive` uses it when updating rule frontmatter `evidence_count` / `last_validated`).
+List any rules from `.sparkle/agent-rules/_learned/` (read via `git show <metadata_branch>:.sparkle/agent-rules/_learned/...`) that were relevant to this task's implementation. This closes the feedback loop — helping measure whether learned rules are actually useful (`/sparkle:ship` uses it when updating rule frontmatter `evidence_count` / `last_validated`).
 
 - [rule file]: [how it helped, or "loaded but not applicable"]
 - (If no learned rules exist yet, write "No learned rules available")
