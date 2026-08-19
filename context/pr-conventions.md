@@ -183,3 +183,37 @@ ensure_label "sparkle:learning-consolidation" 5319e7 "Sparkle: learned-rule cons
 ensure_label "sparkle:init"                   c5def5 "Sparkle: state initialization"
 ensure_label "sparkle:migration"              d93f0b "Sparkle: structural migration"
 ```
+
+## 2.6 Architecture impact (altitude-scaled, C4)
+
+**Renders in the body directly after `Where it deviated` (2.1) and before `Story`** — both are quick-orientation facts a reviewer wants before the narrative, not part of it. Source: the `/sparkle:c4` manifest's before/after content hashes (`ROADMAP.md` Phase 30), never hand-typed — the claim "Container: unchanged" is exactly as falsifiable as any other fact in this body, per § 1.1's trust requirement.
+
+**A C4 level renders only when the change actually reached it — omitted, not stubbed, otherwise**, the same convention `templates/task-template.md` uses for its Feature-Type-conditional blocks ("Keep the two blocks below that do NOT apply to this task's Feature Type deleted, not emptied"). A routine bugfix that never leaves one directory renders nothing here at all; the section heading itself is absent, not present-and-empty. This is deliberately narrower than the four-heading, always-rendered shape § 1.3 already rejects once (see `ROADMAP.md` Phase 1b's history) — the difference that keeps it from being the same mistake relabeled is that most PRs render zero or one row, never four.
+
+| Level | Renders when | Minimum content |
+|---|---|---|
+| Component | a `c4-component-*.md` doc's hash changed | 1-2 sentences: which component(s), and whether a responsibility or interface boundary moved |
+| Container | a `c4-container-*.md` doc's hash changed | 1-2 sentences: runtime/deployment impact — a new container, or a changed inter-container contract |
+| Context | `c4-context.md`'s hash changed | One sentence: system-boundary, external-integration, or persona impact |
+
+Code-level impact is deliberately excluded from this table — it is what the existing diff and `Story` already cover, and repeating it here would be the restatement Lens 1's Reduce principle already warns against.
+
+**Example — a change confined to one component:**
+
+```markdown
+## Architecture Impact
+
+- **Component** — `auth-service`: added token-refresh responsibility; no interface change.
+```
+
+**Example — a change that reaches Context:**
+
+```markdown
+## Architecture Impact
+
+- **Component** — `billing-service`: new `RefundRequest` aggregate.
+- **Container** — new `refunds-worker` container (async queue consumer).
+- **Context** — new external integration: Stripe Refunds API.
+```
+
+**Enforcement is staged, same posture as 2.1 before the provenance ledger existed.** Informational only until Phase 30's `shape.c4-gate` and the manifest-diff plumbing exist end-to-end. `pr-body-guard.sh` gains a blocking check — a claimed level must match the manifest diff, an omitted level must correspond to an actual unchanged hash — only once that data is reliably derivable. Shipping the block before its check exists would be exactly the self-attested-claim problem § 1.3 already rules out for author-written checkboxes.
