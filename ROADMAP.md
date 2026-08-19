@@ -101,6 +101,8 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **35** | Glossary as a graph invariant | Needs the graph from Seam 1. Promotes naming from convention to invariant. |
 | **37** | GitHub Issues integration | No dependency on anything above — independent, adoption-motivated, and cheap now that Phase 2 made GitHub the only supported host. 36 stays skipped — it's the already-shipped memory-bank rename, cited by that number in `CHANGELOG.md`. |
 | **38** | Per-cycle lint/typecheck back-pressure in the TDD loop | Independent — same touch points as Phases 9 and 25 (`build-tdd-agent.md`, `build-batch-test-agent.md`) but a different check with no shared machinery to build once. No dependency on anything above. |
+| **39** | Citation staleness | Independent — pure git-date proxy, no dependency on the graph or benchmark phases. Reuses `affected-test-selection.md`'s diff-scoping principle rather than building a new one. |
+| **40** | Progressive C4-tiered verification | Independent — the schema-validation item sits beside Phase 38 in `build-verifier-agent` Step 7 (same file, different check); the layering-rules item is a template field plus a `technology.md`-resolved command, no shared machinery to build first. |
 
 **Phases 27–34 have no ordering constraint among themselves.** They are numbered so the file has
 one sequence, but any of them can be taken in any order once Phase 14 (the harness) and the
@@ -1653,6 +1655,98 @@ stay separate:
       marker carrying a content hash of the cited line, refreshed only on deliberate
       re-confirmation — is the fix if the git-date proxy proves too noisy in practice. Don't
       build the v2 speculatively; measure false-negative rate on the v1 proxy first.
+
+---
+
+## Phase 40 — Progressive C4-tiered verification: two real gaps, one optional, the rest already covered
+
+Added 2026-08-19, from an external framework pairing each C4 level (Context → Container →
+Component → Code) with a shift-left verification gate at that altitude — the claim being that
+PR review becomes a confirmation instead of a discovery phase when every layer below it already
+passed a mechanical check. Checked claim-by-claim against Sparkle's own roadmap and code, same
+treatment Phase 38 gave the Osmani article: most of it already has a home and needs a citation,
+not new machinery.
+
+**Context level (problem/boundary verification) — already covered, cite don't build.** The
+framework's "validate the spec against domain boundaries before generating a solution" is
+`scripts/taxonomy-lint.sh` gating `entry.phase-gate` before `/sparkle:build`
+(`context/phase-gates.md` § Phase Gate: `/sparkle:build`, item 0), fed by `spec-writer-agent`
+and `acceptance-criteria-requirements.md`'s mandatory Given/When/Then ACs. Tier 0, already a hard
+block, already fail-closed. Nothing to add.
+
+**Container level (contract testing, schema linting) — one real gap, cleanly Tier 0.**
+`context/api-rest-requirements.md:355` and `agents/build-code-reviewer-agent.md:332` both list
+"Spec validates (`swagger-cli validate` or equivalent)" as a **checkbox the reviewer
+self-reports**, not a script that runs. `context/api-graphql-requirements.md:486-498`'s schema
+validation is marked "Recommended" with a code sample, wired into nothing. Both are exactly the
+determinism ladder's placement test (`ROADMAP.md` organizing principle, above): two competent
+reviewers would always agree whether a spec validates — that is a Tier 0 check nobody has
+written yet, sitting right next to `taxonomy-lint.sh`, a script this repo already knows how to
+build and gate with.
+
+**Component level (dependency-direction / layering enforcement) — the other real gap, and the
+larger one.** The framework's ArchUnit/NetArchTest example — "domain logic does not depend
+directly on infrastructure adapters" — has **no equivalent anywhere in Sparkle.**
+`templates/architecture-template.md:88` has a per-integration `Direction` field (inbound/
+outbound/bidirectional for external systems), not a layering rule; grepping the whole plugin for
+`layer|dependency rule|coupling direction` turns up nothing else. Every other component-level
+claim in the framework already has a home: executable BDD/Gherkin from sequence diagrams is
+functionally subsumed by `acceptance-criteria-requirements.md`'s Given/When/Then ACs, which
+already flow into E2E tests via the `/sparkle:uat` pipeline (a second literal-Gherkin authoring
+path would duplicate, not add); coupling/duplication analysis across components is Phase 29
+(domain health at version boundaries), which already consumes the same C4 artifacts this
+framework would have it read; and forward-declared bounded-context boundaries before code exists
+are Phase 30 (top-down C4), already scoped and unbuilt. Layering enforcement is the one piece
+none of those cover — Phase 29 evaluates architecture *after* code exists, at a version boundary;
+this catches a specific violation *inside* the TDD loop, same altitude as Phase 38's lint/
+typecheck back-pressure but a different check (an architectural rule, not a style/type rule).
+
+**Code level (SAST, property-based testing) — already covered by existing mechanisms, not a
+gap worth a new one.** `agents/build-code-reviewer-agent.md:735-848`'s "Security Review
+(MANDATORY)" section already makes security evaluation blocking on every review; the framework's
+SAST suggestion would harden that judgment with tooling, which is a `technology.md`-resolved lint
+command a consumer project can already wire into `/sparkle:verify` Step 2a — no new Sparkle
+mechanism needed, same reasoning Phase 33 applies to project-specific tooling generally.
+Property-based testing is genuinely absent, but deciding *which* functions warrant a property
+test (versus example-based) is a per-case judgment call, the kind this document's own placement
+test reserves for Tier 3 — already `build-tdd-agent`'s and the code reviewer's job, not a new
+gate. Real-time test generation before implementation is, verbatim, what `build-tdd-agent`'s
+RED→GREEN sequence already does.
+
+- [ ] **Promote OpenAPI/GraphQL schema validation from a self-reported checkbox to a Tier 0
+      script check.** Resolve the validation command from `technology.md` (same resolution
+      pattern `/sparkle:verify` Step 2 already uses for lint/build/test), run it in
+      `build-verifier-agent`'s Step 7 pass, hard-block on non-zero exit — no override flag, same
+      no-override convention as every other Tier 0 gate in this roadmap. Delete the two
+      checkbox lines this replaces (`api-rest-requirements.md:355`,
+      `build-code-reviewer-agent.md:332`) rather than leaving them to duplicate the script.
+- [ ] **Add a dependency-direction check as a new, opt-in convention**, not a hardwired script —
+      unlike file-existence or taxonomy checks, layering rules are project-specific (which
+      layer may import which) and language-specific (dependency-cruiser for JS/TS,
+      import-linter for Python, ArchUnit for Java, `go vet`/depguard for Go). Add a `## Layering
+      Rules` field to `architecture-template.md` for a project to declare its rule and the tool
+      that enforces it; when populated, `/sparkle:verify` and `build-verifier-agent` Step 7 run
+      that project's own configured command exactly like lint/build/test, per the existing
+      `technology.md`-resolution pattern — Sparkle does not ship or pick the tool. Absent
+      config, the check is silently skipped (there is no rule to enforce), same posture as
+      `/sparkle:uat`'s `isolation_strategy: auto` degrading silently rather than failing closed
+      on an unconfigured feature.
+- [ ] **Document IaC static analysis (Checkov/tfsec) as a recommended-not-mandatory practice**,
+      mirroring how `api-rest-requirements.md` documents OpenAPI for REST work — a sibling
+      `context/iac-requirements.md`, loaded when deployment-def files change (same trigger
+      `c4-container-agent` already keys off), recommending a scan step resolved from
+      `technology.md` if the project has IaC. Optional because, unlike REST/GraphQL, most tasks
+      never touch IaC at all — this is the framework's third Container-level claim and the
+      weakest fit: worth documenting, not worth a hard gate.
+
+**Not worth building:** a literal Gherkin/Cucumber authoring path (the Given/When/Then ACs
+already do the same job through the pipeline that consumes them); a new component-relationship
+notation beyond what Phase 29/30 already scope (same reasoning Phase 30 Finding 5 already gives
+for declining Wardley Mapping — a third notation needs a concrete recurring question the spike
+system can't already answer, not a hypothetical one); and bundling a specific SAST or
+property-testing tool into Sparkle itself, for the same reason Phase 33 declines to bundle any
+other project-specific tool — `technology.md`'s resolution pattern already gives a consumer
+project the seam to wire one in.
 
 ---
 
