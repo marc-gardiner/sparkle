@@ -44,7 +44,7 @@ Phases 9–12 share one move, and it governs how any new gate in this roadmap sh
 
 > **Replace a judgment with a check.**
 
-Sparkle already holds the principle — `context/model-selection-strategy.md:50`: *"hard gates are code, not judgments"* — and has applied it exactly once, to `scripts/commit-guard.sh`. Everything else that could be a check is currently an agent reading a prose rule and self-reporting.
+Sparkle already holds the principle — `context/model-selection-strategy.md:56`: *"hard gates are code, not judgments"* — and has applied it exactly once, to `scripts/commit-guard.sh`. Everything else that could be a check is currently an agent reading a prose rule and self-reporting.
 
 | Tier | Mechanism | Model involvement | Use when |
 |---|---|---|---|
@@ -705,7 +705,7 @@ Merged here because their targets overlap: the box-art deletion and the monolith
 the same four files, and doing them in separate passes means opening `c4.md` and `init.md` twice.
 
 **Split by safety.** Lossy work trades capability for tokens and needs the eval gate
-`context/model-selection-strategy.md:183` mandates — which is Phase 14. Lossless work removes
+`context/model-selection-strategy.md:200` mandates — which is Phase 14. Lossless work removes
 cost that carries no information; there is nothing to regress, so it needs no measurement. The
 lossy half is Phase 21 (effort sweep and cache measurement).
 
@@ -840,11 +840,11 @@ What it hasn't revisited is **how much constraint each loaded file carries**. Sp
 
 **On rule density — a deliberate narrowing.** The audit counts 233 `NEVER`/`ALWAYS`/`MUST`/`FORBIDDEN` directives across 69 files and grades this a violation of the article's rules-to-judgment shift. Phase 27 (agent descriptions) reached the opposite conclusion from a different lens: without provenance you cannot distinguish a tested, scoped emphasis from a first-draft one, so a blanket de-emphasis pass is unjustified. **Both hold.** The density itself isn't the defect; specific places where a categorical rule replaced judgment *in an agent that needs judgment* are. So:
 
-- [ ] **Test one rule, not all 233.** Take the highest-friction case — the categorical file-extension resolution ladder at `agents/build-tdd-agent.md:227–248` — restate it as judgment ("match the dominant convention of the target directory for files of the same role"), and check whether the regression it was written to prevent actually recurs. Sparkle already has the right instinct here: `model-selection-strategy.md:183–186` requires an eval gate before *lowering* an agent's model. The same gate should apply to *removing* a constraint.
+- [ ] **Test one rule, not all 233.** Take the highest-friction case — the categorical file-extension resolution ladder at `agents/build-tdd-agent.md:227–248` — restate it as judgment ("match the dominant convention of the target directory for files of the same role"), and check whether the regression it was written to prevent actually recurs. Sparkle already has the right instinct here: `model-selection-strategy.md:200-201` requires an eval gate before *lowering* an agent's model. The same gate should apply to *removing* a constraint.
 
 **Where the article should not win.** Its recommendation to move from manual project memory to session auto-memory does not apply: Sparkle's git-backed memory bank is multi-user, branch-routed, and auditable, and auto-memory is none of those. That is a deliberate divergence, not a gap. The honest tradeoff is that maintaining it costs real context — which is exactly why the template and monolith items above matter more here than they would in a lighter tool.
 
-**Also worth keeping:** `context/model-selection-strategy.md:50` moves the commit gate into `scripts/commit-guard.sh` with the rationale *"hard gates are code, not judgments"* — written after observing a model rubber-stamp the invariant. That is the article's "prefer code-based specs over markdown" recommendation, arrived at independently and from evidence.
+**Also worth keeping:** `context/model-selection-strategy.md:56` moves the commit gate into `scripts/commit-guard.sh` with the rationale *"hard gates are code, not judgments"* — written after observing a model rubber-stamp the invariant. That is the article's "prefer code-based specs over markdown" recommendation, arrived at independently and from evidence.
 
 Confirmed clean 2026-08-05: **no cache-busting volatile content in prefixes** (every timestamp / `run_id` found is in *output* templates, not cached prefixes); **`batched-context-loading.md` already handles the largest multiplier** (the orchestrator reads `standards.md` once and injects it, so N agents per phase do not each pay a cold read); **no unbounded memory-bank reads** (nothing reads all of `archive/**`; `_learned/` is capped); **retry paths are bounded** (recovery ladder once per artifact, remediation budget 3). `context/archive/` is live step files for `/sparkle:ship`, not dead weight.
 
@@ -919,7 +919,7 @@ belongs to Story Complete, not this repo. `context/agents/` is the known bad pat
 Phase 4 — agents live at `agents/`.
 
 - [x] **Build the benchmark harness.** `benchmark/harness.py`, `metrics.py`, `compare.py`, `smoke.py`, `config.example.json`, `settings.template.json`, `README.md`, and `baselines/README.md` now exist and are unit-tested (`tests/python/test_benchmark_{harness,metrics,compare}.py`, 48 cases, synthetic fixtures, no live API calls). Runs against a Claude subscription only — the Anthropic API is not a supported path: `harness.py` unconditionally refuses to run under a stray `ANTHROPIC_API_KEY`/`ANTHROPIC_AUTH_TOKEN` (no override), never passes `--bare`, and has no `max_budget_usd`/`--max-budget-usd` (an API-billing-only concept). `skills/benchmark-compare/SKILL.md` rewritten to match the rebuilt interface.
-- [ ] Reconcile the mandate with reality: `context/model-selection-strategy.md:183` requires an *"eval-gate before lowering any agent"*, and Phase 11 (cut context weight) cites that gate approvingly as an instinct to extend. **Phase 21's effort sweep and cache work, and Phase 11's single-rule test, are all measurement work resting on it.** The harness exists now, but no live run has produced a real number yet — see the still-open items below before treating this as unblocked.
+- [ ] Reconcile the mandate with reality: `context/model-selection-strategy.md:200` requires an *"eval-gate before lowering any agent"*, and Phase 11 (cut context weight) cites that gate approvingly as an instinct to extend. **Phase 21's effort sweep and cache work, and Phase 11's single-rule test, are all measurement work resting on it.** The harness exists now, but no live run has produced a real number yet — see the still-open items below before treating this as unblocked.
 - [ ] Add a check that paths referenced *inside skill bodies* resolve, not only `${CLAUDE_PLUGIN_ROOT}` references. The existing consistency check does not look inside `skills/`. **Generalised in Phase 4 (broken paths and stale references)** — the same sweep found a second missing component, now Phase 31.
 
 > **Deviation from the rebuild spec below, decided during implementation:** the FEAT-013/`ai-portal` anchor is not reachable from this repo (external project, no access). Rather than block on it, the harness is anchored on a new fixture, `benchmark/fixtures/hello-world/` — a one-function CLI pinned at a fixed base commit, driven via `/sparkle:task` → `/sparkle:auto-build` → `/sparkle:ship`. This **orphans the $119.94 FEAT-013 anchor** (see below) but makes repeat runs cheap enough to actually resolve the noise floor, which the original design needed and never had. See `benchmark/README.md` for the full rationale. The same fixture also backs a second, cheaper consumer this phase didn't originally ask for: `benchmark/smoke.py` / `scripts/hello-world-check.sh`, a fast mechanical pass/fail check (no cost analysis) for the command → agent → worktree → commit → PR-gate handoff chain, meant to run before a PR against this repo.
@@ -941,7 +941,7 @@ That question is why the component existed, and it is the thing that got rebuilt
 
 - [ ] **Turns removed per dispatch**, so subagent value is measurable rather than argued. `metrics.py` has the field (`turns_removed_per_dispatch`) but leaves it `null` — it needs a paired delegated/non-delegated run to diff against, which doesn't exist yet. See Phase 26 (subagent roster audit).
 - [ ] **Grounding ratio per run** (Phase 22 — outcome-based evidence). `metrics.py` has the field (`grounding_ratio`) but leaves it `null` — it needs Phase 22's machinery, which doesn't exist yet.
-- [ ] **Serve as the eval gate** that `context/model-selection-strategy.md:183` already mandates, unblocking Phase 21's effort sweep and cache work and Phase 11's single-rule test. The mechanism exists; it hasn't produced a trustworthy number yet (rates unverified, no baseline) so nothing should cite it as unblocked until those close.
+- [ ] **Serve as the eval gate** that `context/model-selection-strategy.md:200` already mandates, unblocking Phase 21's effort sweep and cache work and Phase 11's single-rule test. The mechanism exists; it hasn't produced a trustworthy number yet (rates unverified, no baseline) so nothing should cite it as unblocked until those close.
 
 ---
 
@@ -959,7 +959,7 @@ The audit can only inspect. Everything above is a hypothesis until Sparkle runs.
 
 **The glossary already exists and is deliberately non-blocking.** This phase is not "build a glossary." It is "give the one you have teeth."
 
-What is already built: `agents/c4-glossary-aggregator-agent.md` (Haiku) generates `memory-bank/c4/c4-glossary.md` — a Ubiquitous Language glossary with canonical terms by category, ambiguity clusters, bounded-context exclusivity, and user-ratified decisions carried across runs. A Glossary Loader threads it into `/sparkle:plan` (`:349`), `/sparkle:task` (`:105`), and `/sparkle:brainstorm` (`:225`), and it reaches the TDD agent as a `NAMING CONVENTIONS:` block (`context/build-steps/step3-tdd.md:43`).
+What is already built: `agents/c4-glossary-aggregator-agent.md` (Haiku) generates `memory-bank/c4/c4-glossary.md` — a Ubiquitous Language glossary with canonical terms by category, ambiguity clusters, bounded-context exclusivity, and user-ratified decisions carried across runs. A Glossary Loader threads it into `/sparkle:plan` (`:349`), `/sparkle:task` (`:105`), and `/sparkle:brainstorm` (`:225`), and it reaches the TDD agent as a `NAMING CONVENTIONS:` block (`context/build-steps/step3-tdd.md:35`).
 
 Then the enforcement was switched off, in three places — **fixed by this phase, table kept for the historical record**:
 
@@ -1190,16 +1190,16 @@ Phases 9–12 make gates deterministic. This phase asks a prior question: **wher
 
 Two lines make the case:
 
-- **`commands/uat.md:82` — *"UAT findings are not pattern-extraction targets."*** Sparkle's most grounded observation — real Chromium, real DOM, real axe-core violations — is explicitly barred from the learning loop, while agent self-reports drive it.
-- **`context/observability-requirements.md`** is 24 KB loaded by 9 files, mandating OTel signals, tracing, and structured logging, and `commands/plan.md:730` requires *"Observable Location is concrete (exact dashboard/log, not 'in metrics')"*. **Nothing ever reads it back.** Sparkle makes you name the dashboard, then never looks at it.
+- **`commands/uat.md:84` — *"UAT findings are not pattern-extraction targets."*** Sparkle's most grounded observation — real Chromium, real DOM, real axe-core violations — is explicitly barred from the learning loop, while agent self-reports drive it.
+- **`context/observability-requirements.md`** is 24 KB loaded by 9 files, mandating OTel signals, tracing, and structured logging, and `commands/plan.md:685` requires *"Observable Location is concrete (exact dashboard/log, not 'in metrics')"*. **Nothing ever reads it back.** Sparkle makes you name the dashboard, then never looks at it.
 
-The chain, verified on disk: `context/agent-rules-loading.md` loads rules into the agents (REQUIRED FOR ALL SUBAGENTS) → those agents do the work → `agents/reflection-agent.md:309` has the reflection list rules *"relevant to this task's implementation"* → `commands/ship.md:263` treats that listing as confirmation and **increments `evidence_count`** → `commands/ship.md:278` resolves merges into the file with the **higher `evidence_count`** → Phase 8 promotes sufficient evidence into a `rule.` node **the validator then enforces**. *(Line refs current as of the Phase 24 rename/restructure — verify before acting; `commands/archive.md`'s equivalent lines were `:344–348`/`:362`.)*
+The chain, verified on disk: `context/agent-rules-loading.md` loads rules into the agents (REQUIRED FOR ALL SUBAGENTS) → those agents do the work → `agents/reflection-agent.md:341` has the reflection list rules *"relevant to this task's implementation"* → `commands/ship.md:263` treats that listing as confirmation and **increments `evidence_count`** → `commands/ship.md:278` resolves merges into the file with the **higher `evidence_count`** → Phase 8 promotes sufficient evidence into a `rule.` node **the validator then enforces**. *(Line refs current as of the Phase 24 rename/restructure — verify before acting; `commands/archive.md`'s equivalent lines were `:344–348`/`:362`.)*
 
 Nothing in that chain tests whether following the rule produced a better outcome. `evidence_count` measures salience, not validity — a rule that is wrong but conspicuous outscores one that is right but quiet. The expiry rule compounds it: *"unreinforced rules expire after 90 days"* selects for **unused**, not **wrong**, so a wrong-but-followed rule is immortal.
 
 - [ ] **Do not wire rule promotion to the validator until `evidence_count` has an external signal.** This is the sequencing constraint on Phase 19's rule-promotion item, which the unification analysis calls the most defensible novel claim in the combined system.
 - [ ] Re-base `evidence_count` on outcomes (13c) rather than on the reflecting agent's self-report.
-- [ ] **Delete the `uat.md:82` exclusion.** UAT findings are the most grounded signal available and are currently the only one explicitly barred from learning.
+- [ ] **Delete the `uat.md:84` exclusion.** UAT findings are the most grounded signal available and are currently the only one explicitly barred from learning.
 - [ ] Confirm the injection scan in `/sparkle:rules-index` runs as a **write gate**, not a post-hoc index refresh (`commands/ship.md:321` runs it *after* the rules are written).
 
 The cheapest reality is what the system already generates and discards. Ranked:
@@ -1211,7 +1211,7 @@ The cheapest reality is what the system already generates and discards. Ranked:
 | 3 | **UAT findings** | one line | Already generated, explicitly excluded |
 | 4 | **Production telemetry** | real work | Needs a query path and a timing fix |
 
-- [ ] **Capture the human verdict at the phase gate.** `commands/build.md:39` stops for human review and nothing records the outcome; meanwhile `agents/reflection-agent.md:326` grades the task `Success / Partial / Needs Rework` — the agent grading itself. A field on the task file. **This is the smallest change in the roadmap with the largest downstream effect**: those verdicts are the labels that make 13a meaningful and give 13b an external signal.
+- [ ] **Capture the human verdict at the phase gate.** `commands/build.md:39` stops for human review and nothing records the outcome; meanwhile `agents/reflection-agent.md:358` grades the task `Success / Partial / Needs Rework` — the agent grading itself. A field on the task file. **This is the smallest change in the roadmap with the largest downstream effect**: those verdicts are the labels that make 13a meaningful and give 13b an external signal.
 - [ ] **Ask git the outcome questions.** Sparkle already treats git as its database and never queries outcomes: was the commit reverted, hotfixed, or were the same files re-touched by a fix commit within N days? One `git log`, no new infrastructure, and a usable proxy for "we got it wrong."
 - [ ] **Close the observability loop.** The task file already carries the Observable Location. Something must come back *later* and check whether the expected signal appeared — `/sparkle:reflect` runs before merge and deploy, so production data does not exist yet. This needs a deferred check (`/sparkle:outcome <slug>` or a scheduled sweep), not a tweak to reflect.
 - [ ] **Make the ratio visible.** Each gate records an `evidence:` class alongside its verdict; `/sparkle:doctor` reports the run's grounding ratio; a task completing with zero grounded gates outside the test loop is flagged. A metric only changes behaviour when it is shown.
@@ -1397,7 +1397,7 @@ Descriptions and behavioral prose are different surfaces and should not be edite
 
 The system-test altitude of the futures ladder in Phase 5.
 
-**Sparkle already builds the inventory this needs.** The C4 pipeline produces the ontological spine — entities, glossary, bounded contexts, component relationships. What it does not do is stated in its own header (`commands/c4.md:13`): *"This is a documentation phase."* C4 **describes** structure; the c4-verifier checks coverage, drift, and marker integrity — *"is the documentation faithful?"*, never *"is the architecture good?"*
+**Sparkle already builds the inventory this needs.** The C4 pipeline produces the ontological spine — entities, glossary, bounded contexts, component relationships. What it does not do is stated in its own header (`commands/c4.md:12`): *"This is a documentation phase."* C4 **describes** structure; the c4-verifier checks coverage, drift, and marker integrity — *"is the documentation faithful?"*, never *"is the architecture good?"*
 
 - [ ] **Add an evaluative pass over `memory-bank/c4/*`** — duplication and near-duplication across components, conceptual unbundling candidates, shared-substrate opportunities, capability decomposition, Ubiquitous Language drift. A **consumer of existing artifacts, not a new codebase walker**; the expensive walking is already done and cached by content hash.
 - [ ] **Emit markdown into the memory bank**, not HTML. A report Sparkle writes has to be readable by `/sparkle:plan`, diffable in a PR, and greppable — HTML is none of those. (The standalone skill's HTML form stays as-is; that is a human-consumption format and a different product.)
@@ -1632,9 +1632,19 @@ a `standards.md` claim participates in at all.
 The fix doesn't need a model for the detection step, only for the fix step, and the two should
 stay separate:
 
+**Manual sweep, 2026-08-20 — sizes the problem this phase would automate.** Checked
+`ROADMAP.md`'s ~30 `file:line` citations by hand against current file content (2 skipped as
+unverifiable: one names an external repo this one can't see, one is a self-contained quote from
+an archived doc). Of the 28 checked, 10 had drifted — wrong line, in a few cases pointing at
+unrelated or blank content — concentrated in citations sitting inside still-open items rather
+than shipped-phase historical narrative (which correctly isn't held to this; it's describing a
+past state on purpose). All 10 corrected in this pass. A ~36% hand-checked drift rate over one
+file, done once, is the case for building the automated version rather than repeating this by
+hand at the next resequence.
+
 - [ ] **Formalize the citation convention this repo already uses informally** — `ROADMAP.md`
-      already cites claims as `path/to/file:N` in prose (e.g. `commands/uat.md:82`,
-      `commands/plan.md:730`). Make it grep-reliable enough to index: a bare `file:N` or
+      already cites claims as `path/to/file:N` in prose (e.g. `commands/uat.md:84`,
+      `commands/plan.md:685`). Make it grep-reliable enough to index: a bare `file:N` or
       `file:N-M` token, usable in Markdown prose and in any language's inline comments.
 - [ ] **Build a citation index, regenerated rather than hand-edited** — same pattern as
       `agent-rules-index.md`: one pass over the corpus mapping `target file:line-range →
@@ -1758,9 +1768,9 @@ this note only says Sparkle isn't building toward it yet.
 **Fourth pass, 2026-08-08 — `/sparkle:auto-build` assessed against `docs/guiding-principles.md` Lens 2 §7 (human-in-the-loop cadence), added this pass:**
 
 - [ ] **No checkpoint mode exists at all — the gap is the option, not the default.** `commands/auto-build.md:3` — `argument-hint: <slug> [--offline] [--fresh]`, no flag to opt into a per-phase pause. `auto-build-orchestrator-agent.md` Step 3 states the design outright: *"No human pause between phases."* This sharpens the second-pass item above ("default auto-build to a mode with a checkpoint between phases rather than none") — there is currently nothing to default *to*; the mode itself doesn't exist yet.
-- [ ] **The one proactive human touchpoint fires before the run goes autonomous, never during.** `auto-build-orchestrator-agent.md:181` names Step 2 (the pre-flight plan scan) *"the one human touch-point"* — and it only catches contradictions in the plan, not anything discovered while building. After that, Step 3 is explicit: *"No human pause between phases."*
+- [ ] **The one proactive human touchpoint fires before the run goes autonomous, never during.** `auto-build-orchestrator-agent.md:188` names Step 2 (the pre-flight plan scan) *"the one human touch-point"* — and it only catches contradictions in the plan, not anything discovered while building. After that, Step 3 is explicit: *"No human pause between phases."*
 - [ ] **A halt with fixable Critical/Important findings burns its full retry budget before reaching a human, regardless of severity.** `auto-build-orchestrator-agent.md:284–299` (Step 3.3, Halt Trigger 2): the phase-review gate always spends 3 remediation attempts before escalating — a credential leak found on remediation attempt 1 gets the identical three-strikes treatment as a formatting nit. This is the same defect the third pass already named for `build-code-reviewer-agent.md:955-964`, recurring one layer up: the auto-build phase-review gate has the identical non-severity-aware retry-before-escalate shape, so fixing the inner agent alone won't close it at the orchestration layer.
-- [ ] **Final review reaches the human only after the entire run is over.** `auto-build-orchestrator-agent.md:327-328`: Critical/Important findings from the whole-branch review are *"surfaced to the human in the return... they do NOT trigger further autonomous building (the run has ended)."* Consistent with the already-flagged missing anomaly circuit breaker — cadence is zero until full completion in every mode that exists today, which is the terminal case Lens 2 §7 names directly.
+- [ ] **Final review reaches the human only after the entire run is over.** `auto-build-orchestrator-agent.md:352-353`: Critical/Important findings from the whole-branch review are *"surfaced to the human in the return... they do NOT trigger further autonomous building (the run has ended)."* Consistent with the already-flagged missing anomaly circuit breaker — cadence is zero until full completion in every mode that exists today, which is the terminal case Lens 2 §7 names directly.
 
 These four are one finding at two altitudes, not four independent ones: **the checkpoint mode itself needs building** (item 1) **and severity needs a lane that bypasses it once built** (items 2–4) — sequence accordingly, checkpoint mode first.
 
