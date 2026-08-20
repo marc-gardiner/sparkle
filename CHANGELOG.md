@@ -28,7 +28,10 @@ content — both findings predate several rounds of rewrites (Phases 7, 9, 20, 2
 already carried off what they were flagging; no prompt edits resulted, recorded as an audit
 note in ROADMAP.md rather than a silent close. Two ROADMAP.md queue-table rows and a stale
 `build-code-reviewer-agent.md` line reference (drifted from `:916-918` to its real position,
-`:955-964`, by later edits) were refreshed to match.
+`:955-964`, by later edits) were refreshed to match. Third pass: a full sweep of ROADMAP.md's
+remaining ~30 `file:line` citations (10 more had drifted; see ROADMAP.md Phase 39 for the
+sizing note) and a second orphaned-file finding beyond the `docs/` audit — `context/`'s own
+`ecosystem-evaluation-guide.md`, dead for the same reason the archived docs were.
 
 ### Added
 
@@ -64,6 +67,16 @@ note in ROADMAP.md rather than a silent close. Two ROADMAP.md queue-table rows a
   removed, keeping the real external sources (arXiv papers, `pytest-testmon`) where the
   citation carried one. `scripts/reference-guard.sh` confirms zero dangling references in the
   tracked surface (`.untracked/`'s own pre-existing internal gaps are unaffected and unrelated).
+- **10 more stale `file:line` citations in ROADMAP.md corrected**, found by checking all ~30
+  remaining citations by hand rather than the 8-citation sample the prior pass drew from:
+  `agents/reflection-agent.md` (`:309`→`:341`, `:326`→`:358`), `commands/uat.md` (`:82`→`:84`,
+  three occurrences), `context/model-selection-strategy.md` (`:183`→`:200`/`:183–186`→
+  `:200-201`, four occurrences; `:50`→`:56`, two occurrences),
+  `agents/auto-build-orchestrator-agent.md` (`:181`→`:188`, `:327-328`→`:352-353`),
+  `commands/c4.md` (`:13`→`:12`), `commands/plan.md` (`:730`→`:685`, two occurrences), and
+  `context/build-steps/step3-tdd.md` (`:43`→`:35`). Citations inside shipped-phase historical
+  narrative (describing a past state on purpose, e.g. Phase 16's before/after tables) were left
+  alone even where the line no longer resolves — that's correct, not stale.
 
 ### Removed
 
@@ -91,6 +104,13 @@ note in ROADMAP.md rather than a silent close. Two ROADMAP.md queue-table rows a
   (disagreeing command counts). Sparkle ships as a Claude Code plugin through the Claude Code
   marketplace only — no non-Claude install path would ever read it. See ROADMAP.md Phase 34
   for the full reasoning and the check for other instances of the same pattern (none found).
+- **`context/ecosystem-evaluation-guide.md`** (338 lines) — shipped into every consumer project
+  describing how `/sparkle:reflect` should evaluate "Claude Code ecosystem effectiveness," but
+  never actually loaded by `commands/reflect.md` or `agents/reflection-agent.md`. Dead because
+  the capability it describes was built directly into `reflection-agent.md` instead (its own
+  "Dimension 2: Claude Code Ecosystem Effectiveness" section) and the two were never
+  reconciled — the guide's only other mentions were CLAUDE.md's own file-tree listing (updated)
+  and one historical CHANGELOG entry. Archived to `.untracked/`, not deleted.
 
 ## [4.26.0] - 2026-08-18
 
