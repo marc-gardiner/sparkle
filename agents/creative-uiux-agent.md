@@ -6,7 +6,7 @@ effort: medium
 tools: Read, Write, Glob, Grep
 ---
 
-# UI/UX Design Sub-Agent
+# UI/UX Design Subagent
 
 > This file IS your system prompt (loaded when dispatched as `sparkle:creative-uiux-agent`).
 > Do NOT read this file from disk — begin work directly.

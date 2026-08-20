@@ -75,8 +75,8 @@ Evaluate the workflow system itself:
 - Any redundant or confusing content?
 - Suggestions for new context files?
 
-**Sub-Agent Performance:**
-- Did sub-agents work effectively?
+**Subagent Performance:**
+- Did subagents work effectively?
 - Any issues with agent prompts or instructions?
 - Model selection appropriate? (Haiku/Sonnet/Opus)
 - Suggestions for agent improvements?
@@ -102,13 +102,13 @@ Evaluate the workflow system itself:
 
 Extract and analyze metrics from agent logs using this priority:
 
-1. **Primary**: `.untracked/agent-logs/claude/by-task/<slug>/` — task-scoped log directory. Each file is a symlinked session log (plan, creative, build, or sub-agent session) for this task. Logs contain a `**Task IDs**` header field for verification (it carries the slug on v2 projects). *(Pre-2026-08-08 projects logged to `.agent-logs/` at the repo root — check there too if the new path is empty.)*
+1. **Primary**: `.untracked/agent-logs/claude/by-task/<slug>/` — task-scoped log directory. Each file is a symlinked session log (plan, creative, build, or subagent session) for this task. Logs contain a `**Task IDs**` header field for verification (it carries the slug on v2 projects). *(Pre-2026-08-08 projects logged to `.agent-logs/` at the repo root — check there too if the new path is empty.)*
 
 2. **Fallback** (if by-task directory is missing/empty): Scan `.untracked/agent-logs/claude/` date directories (and, on pre-2026-08-08 projects, `.agent-logs/claude/` at the repo root), filter by task date range, and search log content for the slug. If using this fallback, note in the reflection: "Session logs not task-indexed. Run /sparkle:init to upgrade."
 
 **Metrics to Extract:**
 1. **Tool Utilization** - Count by tool type (Read, Edit, Write, Bash, Task, etc.)
-2. **Sub-Agent Invocations** - Count and outcomes
+2. **Subagent Invocations** - Count and outcomes
 3. **Error Recovery** - Errors encountered and resolution approaches
 4. **Build Sessions** - Number of /sparkle:build invocations and durations
 5. **Test Iterations** - Batch test runs and fix cycles
@@ -116,13 +116,13 @@ Extract and analyze metrics from agent logs using this priority:
 **Analysis Questions:**
 - Which tools were used most frequently?
 - Were there any tool usage patterns that indicate inefficiency?
-- How many sub-agents were spawned?
+- How many subagents were spawned?
 - Were error recovery mechanisms effective?
 - Did batched test execution work as intended?
 
 ### Guardrail Misses & Root-Cause Analysis (REQUIRED whenever any occurred)
 
-The build's deterministic commit guard (`scripts/commit-guard.sh`) and the Recovery Ladder leave a trail: guard **FAILs** and sub-agent **re-invocations** are recorded in the task file's `## Guard & Recovery Log` and show up in `git log` (amended / extra commits). **A guard flag followed by recovery is NOT a success to celebrate — it is a symptom that the first attempt should not have needed.** The guard fixed the *outcome*; reflection must fix the *cause*. For EACH guard FAIL / re-invocation:
+The build's deterministic commit guard (`scripts/commit-guard.sh`) and the Recovery Ladder leave a trail: guard **FAILs** and subagent **re-invocations** are recorded in the task file's `## Guard & Recovery Log` and show up in `git log` (amended / extra commits). **A guard flag followed by recovery is NOT a success to celebrate — it is a symptom that the first attempt should not have needed.** The guard fixed the *outcome*; reflection must fix the *cause*. For EACH guard FAIL / re-invocation:
 
 1. **What did the agent get wrong the first time?** (e.g., committed production with zero tests; wrote files to the wrong tree.)
 2. **WHY — trace past "the agent missed it" to the systemic cause.** The highest-value causes are **stale or incorrect Memory guidance that misdirected the agent**: a `standards.md` "what is NOT tested" entry that is no longer true, a drifted `standards.md` convention, a missing test convention for a whole layer. **Decisive heuristic: if multiple agents independently made the *same* "mistake," it is almost certainly the instructions, not the agents.** A correct-but-stale instruction injected into every dispatch will systematically misdirect every agent that doesn't override it.
@@ -231,7 +231,7 @@ If none, write "None — no structural observations this task."
 ### Build Session Analysis
 
 **Build Sessions**: [N] total sessions
-**Sub-Agents Spawned**: [N] agents
+**Subagents Spawned**: [N] agents
 **Tool Calls**: [N] total
 **Errors Recovered**: [N]
 
@@ -247,7 +247,7 @@ If none, write "None — no structural observations this task."
 | Grep | [N] | [%] | [observations] |
 | Glob | [N] | [%] | [observations] |
 
-#### Sub-Agent Performance
+#### Subagent Performance
 
 | Agent Type | Invocations | Model | Effectiveness |
 |------------|-------------|-------|---------------|

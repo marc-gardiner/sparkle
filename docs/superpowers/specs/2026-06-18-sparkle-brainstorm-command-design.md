@@ -21,9 +21,9 @@ The current path from idea to a build-ready task requires three structured comma
 
 1. `/sparkle:roadmap feature create` — name the feature, confirm priority, walk the L1–L4 complexity decision tree.
 2. `/sparkle:plan` — auto-provision the task, dispatch the **Spec Writer Agent** to draft a specification from product context, review it, decide whether creative is needed.
-3. `/sparkle:creative` — spawn specialized Opus sub-agents (architecture, UI/UX, algorithm, user-journey) that each write a creative doc.
+3. `/sparkle:creative` — spawn specialized Opus subagents (architecture, UI/UX, algorithm, user-journey) that each write a creative doc.
 
-This is rigorous but front-loads a lot of ceremony: the user must pick a complexity level, the spec is drafted by an agent rather than discovered in dialogue, and design exploration is delegated to sub-agents rather than worked out collaboratively. For users who want the **superpowers brainstorming experience** — natural, one-question-at-a-time dialogue that turns an idea into an approved design — there is no entry point that produces Sparkle-conformant artifacts.
+This is rigorous but front-loads a lot of ceremony: the user must pick a complexity level, the spec is drafted by an agent rather than discovered in dialogue, and design exploration is delegated to subagents rather than worked out collaboratively. For users who want the **superpowers brainstorming experience** — natural, one-question-at-a-time dialogue that turns an idea into an approved design — there is no entry point that produces Sparkle-conformant artifacts.
 
 ## 2. Goals & Non-Goals
 
@@ -32,7 +32,7 @@ This is rigorous but front-loads a lot of ceremony: the user must pick a complex
 1. Add a single command, `/sparkle:_brainstorm`, that delivers the superpowers brainstorming UX: explore context, ask one question at a time, propose 2–3 approaches, present the design section by section, get explicit approval before writing anything.
 2. Produce artifacts **identical in standard** to running `roadmap create` → `plan` → `creative`: a roadmap feature file, a fully-populated task file, and a creative design doc, on a `feature/<slug>` branch ready for `/sparkle:build`.
 3. Drop the L1–L4 complexity prompt and routing from the user-facing experience — complexity is **inferred silently** and recorded for downstream compatibility.
-4. Replace the automated Spec Writer Agent Q&A and the specialized creative sub-agents with **conversational** spec and design exploration, run on the active model.
+4. Replace the automated Spec Writer Agent Q&A and the specialized creative subagents with **conversational** spec and design exploration, run on the active model.
 5. **Actively leverage existing project knowledge** — product.md, standards.md (incl. Guiding Principles), architecture.md, technology.md, agent rules (incl. `_learned/`), existing roadmap, c4 glossary, and prior tasks/archives — to inform the questions, the proposed approaches, and the final design. This is the primary value-add over plain superpowers.
 6. Retain **all** of Sparkle's planning-quality gates: concrete-spec validation, Test Strategy population, soft glossary/naming loader, and the taxonomy lint gate.
 7. Retain Sparkle's git hygiene: discovery, clean-tree gate, version gate, protected-branch routing.
@@ -41,7 +41,7 @@ This is rigorous but front-loads a lot of ceremony: the user must pick a complex
 
 - Mid-conversation resumption. If interrupted before approval, nothing is written — re-run from scratch. After approval, the task exists and the user proceeds with `/sparkle:build`.
 - A separate `docs/superpowers/specs/` design doc for the *target* project. The task file is the spec; the creative doc captures the design. (This spec doc is for building the command itself.)
-- Spawning the specialized Opus creative sub-agents. Design exploration is conversational.
+- Spawning the specialized Opus creative subagents. Design exploration is conversational.
 - A separate admin PR for the new feature. The feature file and the `next.md` backlog edit ride the feature branch (single PR), matching `/sparkle:plan`'s auto-provisioning precedent.
 - Changing any existing command or downstream behavior. `/sparkle:build`, `/sparkle:archive`, etc. consume the artifacts unchanged.
 

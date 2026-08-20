@@ -3,13 +3,13 @@
 Aggregate token + latency telemetry from a Claude Code session transcript.
 
 Reads the SessionEnd hook JSON from stdin, parses the transcript JSONL (main loop
-+ inline sub-agent sidechain messages), and appends one authoritative per-session
++ inline subagent sidechain messages), and appends one authoritative per-session
 record to .untracked/agent-logs/telemetry.jsonl (gitignored via .untracked/). This is OUT-OF-BAND telemetry:
 token counts come from each message's `usage` block (what the harness recorded),
 NOT from any model self-report — so it is reliable to trend over time.
 
 Why this exists: wall-clock here is dominated by the COUNT of sequential turns/hops.
-This record captures turns, sub-agent dispatch (hop) counts, the cached/uncached
+This record captures turns, subagent dispatch (hop) counts, the cached/uncached
 input + output token split, and per-model usage so a turn-reduction / effort /
 output-discipline change can be measured against a real baseline.
 
@@ -160,9 +160,9 @@ def main():
             "wall_clock_includes_idle_and_tools": True,
             "messages_with_unrecognized_usage": unrecognized_usage,
             "sidechain_attribution": (
-                "main-loop vs sub-agent split via isSidechain; per-dispatch token "
+                "main-loop vs subagent split via isSidechain; per-dispatch token "
                 "attribution not resolved (transcript sidechain->dispatch linkage "
-                "is undocumented). If sub-agent messages live in separate files, the "
+                "is undocumented). If subagent messages live in separate files, the "
                 "subagents bucket may read 0 while dispatch counts still reflect hops."
             ),
         },
@@ -176,7 +176,7 @@ def main():
         (base / f"{session_id}.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
         t = record["totals"]
         print(
-            f"Telemetry: {t['turns']} turns · {t['sub_agent_dispatch_count']} sub-agent dispatches · "
+            f"Telemetry: {t['turns']} turns · {t['sub_agent_dispatch_count']} subagent dispatches · "
             f"{t['output_tokens']} output tokens · wall "
             f"{('%.0fs' % wall_seconds) if wall_seconds is not None else 'n/a'} (incl. idle)",
             file=sys.stderr,

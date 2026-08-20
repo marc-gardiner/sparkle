@@ -51,7 +51,7 @@ number).
    deterministic quality gate (test-suite exit code + a config-driven
    production-vs-test LOC delta — no model judgment in the pass/fail), and
    a verdict.
-4. **N=1 is not enough.** Part 8 of `docs/performance-optimization-2.0.md`
+4. **N=1 is not enough.** `docs/orchestrator-cost-findings.md`
    measured ±25–35% single-run variance from planner/topology
    nondeterminism — `compare.py`'s output carries a standing reminder of
    this. Repeat before trusting a small delta; the Hello World fixture is
@@ -66,12 +66,12 @@ number).
 
 - **Cost is dominated by turn count, not prefix size.** The orchestrator's
   context prefix is ~96% `cache_read` (billed at 0.1×) — cheap per turn.
-  Real wins come from **fewer turns**: trust sub-agents, minimal
+  Real wins come from **fewer turns**: trust subagents, minimal
   narration, phase-boundary-only state writes. **Do NOT** chase a smaller
   cached prefix via finer-grained gathering (targeted reads,
   tee-and-summarize) — it was tried and regressed +125% cost, because
   finer-grained gathering *adds* turns. See
-  `docs/performance-optimization-2.0.md` Part 8 for the full account.
+  `docs/orchestrator-cost-findings.md` for the full account.
 - **`main_loop_cost_share_pct`** is the metric that showed the ~−55% win
   from moving orchestration off the main loop into
   `build-orchestrator-agent` (Sonnet rate + fresh per-phase context) —

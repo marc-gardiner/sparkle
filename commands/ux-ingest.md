@@ -8,7 +8,7 @@ Scaffolds `.sparkle/ux-patterns.md` so `/sparkle:uat`'s UX-conformance pass has 
 
 > **v1.8 ships a STUB**. This stub does ONE thing: scaffold the template (always) and optionally drive a single-source live-walk to draft the Dialogs / Drawer / Tabs / Forms / Empty-States / Toasts / Loading sections.
 >
-> The full multi-source ingest — Figma + Storybook + design-doc parsing, ambiguity-resolution interview, conflict blocks, drift detection — is the **v1.9 roadmap item** (see CHANGELOG and `docs/sparkle-uat-spec.md` §18).
+> The full multi-source ingest — Figma + Storybook + design-doc parsing, ambiguity-resolution interview, conflict blocks, drift detection — is the **v1.9 roadmap item** (see `docs/ux-ingest-roadmap.md`).
 
 A hand-written `ux-patterns.md` is a **first-class supported input** to `/sparkle:uat`. Teams that prefer to author by hand can skip this command entirely; the scaffolded template leads with the cross-file consistency guardrail so hand authors see the rule on first contact.
 
@@ -184,7 +184,7 @@ this command (or hand-edit) when:
 
 ## Out of Scope (v1.8)
 
-The following are deferred to v1.9 (see `docs/sparkle-uat-spec.md` §18 roadmap items):
+The following are deferred to v1.9 (see `docs/ux-ingest-roadmap.md`):
 
 - **Multi-source ingestion** — Figma REST, Storybook crawl, design-doc parsing, token-file parsing
 - **Merge precedence** — design-doc > Figma > Storybook > live walk

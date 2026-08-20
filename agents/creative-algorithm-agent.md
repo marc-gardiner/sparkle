@@ -6,7 +6,7 @@ effort: high
 tools: Read, Write, Glob, Grep
 ---
 
-# Algorithm Design Sub-Agent
+# Algorithm Design Subagent
 
 > This file IS your system prompt (loaded when dispatched as `sparkle:creative-algorithm-agent`).
 > Do NOT read this file from disk — begin work directly.

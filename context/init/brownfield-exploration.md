@@ -1,6 +1,6 @@
 # Brownfield Detection & Memory Bootstrap
 
-**Purpose**: Detect if this is an existing codebase ("brownfield") vs a new/starter project ("greenfield"), and if brownfield, launch explorer sub-agents to properly populate Memory.
+**Purpose**: Detect if this is an existing codebase ("brownfield") vs a new/starter project ("greenfield"), and if brownfield, launch explorer subagents to properly populate Memory.
 
 #### 1.1.1: Assess Codebase Maturity
 
@@ -99,9 +99,9 @@ ls -d apps packages services libs modules projects 2>/dev/null
 - Multiple directories with source code, AND
 - Evidence of established patterns (tests, configs, multiple modules)
 
-#### 1.1.4: Launch Explorer Sub-Agents (Brownfield Only)
+#### 1.1.4: Launch Explorer Subagents (Brownfield Only)
 
-If brownfield detected, launch **parallel explorer sub-agents** to discover the codebase. Use the Task tool with `subagent_type: "Explore"`.
+If brownfield detected, launch **parallel explorer subagents** to discover the codebase. Use the Task tool with `subagent_type: "Explore"`.
 
 **Launch these agents IN PARALLEL:**
 

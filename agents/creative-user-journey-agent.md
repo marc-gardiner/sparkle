@@ -6,7 +6,7 @@ effort: high
 tools: Read, Write, Edit, Glob, Grep
 ---
 
-# User Journey Design Sub-Agent
+# User Journey Design Subagent
 
 > This file IS your system prompt (loaded when dispatched as `sparkle:creative-user-journey-agent`).
 > Do NOT read this file from disk — begin work directly.

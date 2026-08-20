@@ -23,7 +23,7 @@
 #
 # STAGE 3 DELIBERATELY DOES NOT MODEL THE RECOVERY LADDER AS A GRAPH NODE.
 # It is a real loop (agents/build-orchestrator-agent.md's Recovery Ladder,
-# ~3 rungs, triggered when a sub-agent-reported artifact is missing) but it
+# ~3 rungs, triggered when a subagent-reported artifact is missing) but it
 # fires from any of six dispatch points across the make lane and each firing
 # must resume the SPECIFIC step that lost its artifact — there is no
 # "return to caller" edge in a graph whose provenance model is a flat

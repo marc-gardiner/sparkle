@@ -45,9 +45,9 @@ recorded in the same section; run them per what it says rather than assuming.
 **Build ∥ Lint run CONCURRENTLY (P1-2):** Steps 7.2 (Build) and 7.3 (Lint) are
 independent — only the test gate (7.1) precedes them. Run them in parallel as two
 concurrent **bash** invocations with PID-based management (build and lint are
-shell commands, not sub-agents). BOTH must pass; do not serialize lint behind build.
+shell commands, not subagents). BOTH must pass; do not serialize lint behind build.
 Any fix-loop re-dispatch below (a focused Batch Test Agent or the TDD Agent) is a
-**synchronous** sub-agent dispatch (`run_in_background: false`) whose structured
+**synchronous** subagent dispatch (`run_in_background: false`) whose structured
 return you consume directly — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`.
 
 #### The fix-loop investigation gate (applies to every TDD-Agent re-dispatch below, and in Step 8)
@@ -255,7 +255,7 @@ Human intervention required before proceeding.
 
 While remaining batches still fix in Step 6, you MAY speculatively start Code
 Review (Step 8) and Documentation (Step 9) on batches that are **ALREADY GREEN** —
-these stages are read-only, so speculation is safe (`docs/performance-optimization-2.0.md` §2.3).
+these stages are read-only, so speculation is safe.
 
 Rules:
 - Speculate ONLY on read-only stages (review, docs, verification reads). NEVER

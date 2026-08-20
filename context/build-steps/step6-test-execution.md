@@ -123,7 +123,7 @@ For EACH parallel group (sequentially), spawn Batch Test Agents IN PARALLEL with
 **IMPORTANT - One Batch Agent per batch (flattened, P0-2):**
 
 Each batch is handled by ONE `build-batch-test-agent` that runs AND fixes in a
-single warm context — no separate coordinator, runner, or fixer sub-agents are
+single warm context — no separate coordinator, runner, or fixer subagents are
 spawned (the former 3-deep tree is gone). The agent:
 
 ```

@@ -101,7 +101,7 @@ When the installed `SCHEMA_VERSION` is older than the plugin's version, upgrade 
 - **Already `"auto"`** → nothing to do here; continue to step 2.
 - **`permissions.disableAutoMode` is `true`** (an organization forbids auto mode) → this project cannot use `auto`. Continue to step 2 and, in the summary, say plainly that routine operations will prompt — an honest "expect prompts," not a broken allowlist standing in for a mode the org has disabled.
 - **Anything else (unset, or set to `default`/`plan`/`acceptEdits`/`bypassPermissions`)** → this project has not opted into `auto`. **Ask the user**:
-  > `permissions.defaultMode` is not `auto`, so routine operations (git, edits, tests) will prompt for approval — this can stall autonomous sub-agent workflows. Set `permissions.defaultMode: "auto"` for this project? [y/N]
+  > `permissions.defaultMode` is not `auto`, so routine operations (git, edits, tests) will prompt for approval — this can stall autonomous subagent workflows. Set `permissions.defaultMode: "auto"` for this project? [y/N]
   - **Yes** → set `permissions.defaultMode: "auto"` in the merged object.
   - **No** → leave `defaultMode` exactly as found. Do not write an allowlist to route around the choice; say in the summary that routine operations will prompt.
 

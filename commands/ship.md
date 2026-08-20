@@ -229,9 +229,9 @@ Does not advance the ledger — bookkeeping inside `make.phase-each`, not a life
 
 ### `learn.rules-extract` — Consolidate Learned Rules (TASK ARCHIVE ONLY - Continuous Learning)
 
-**Purpose**: Fold this task's learnings into `.sparkle/agent-rules/_learned/` and prevent rule bloat by merging, retiring, and promoting rules. This is a lightweight inline operation — no sub-agent needed. **`/sparkle:ship` is the only command that mutates `_learned/`.**
+**Purpose**: Fold this task's learnings into `.sparkle/agent-rules/_learned/` and prevent rule bloat by merging, retiring, and promoting rules. This is a lightweight inline operation — no subagent needed. **`/sparkle:ship` is the only command that mutates `_learned/`.**
 
-`_learned/**` is **Core State**, so consolidation edits are written in the Core State target checkout (`land.archive` § Route Bookkeeping by Taxonomy Bucket): the active feature-branch checkout when collapsed (they ride the feature PR, as in spec §17 — no separate learning PR), or `chore/sparkle-admin` when `pr_target != metadata_branch` (they reach `metadata_branch` on the admin PR). Either way it remains per-ship consolidation in a single commit — `/sparkle:ship` is still the only command that mutates `_learned/`.
+`_learned/**` is **Core State**, so consolidation edits are written in the Core State target checkout (`land.archive` § Route Bookkeeping by Taxonomy Bucket). When collapsed, that's the active feature-branch checkout — they ride the feature PR, as in spec §17, with no separate learning PR. When `pr_target != metadata_branch`, that's `chore/sparkle-admin` instead — they reach `metadata_branch` on the admin PR. Either way it remains per-ship consolidation in a single commit; `/sparkle:ship` is still the only command that mutates `_learned/`.
 
 **Baseline reads**: list rules via `git ls-tree <metadata_branch> .sparkle/agent-rules/_learned/` and read each via `git show <metadata_branch>:.sparkle/agent-rules/_learned/<file>.md`. If the feature branch tip already carries `_learned/` edits (e.g., a rebase brought them in), prefer the branch-tip version.
 

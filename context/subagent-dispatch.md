@@ -1,4 +1,4 @@
-# Sub-Agent Dispatch Discipline (control-flow contract)
+# Subagent Dispatch Discipline (control-flow contract)
 
 **All Sparkle orchestration is synchronous.** Every tier — `/sparkle:auto-build` →
 auto-build-orchestrator → build-orchestrator → workers — dispatches a child, the
@@ -14,7 +14,7 @@ deadlocks the whole chain silently — no error, no forward progress (see § Why
 1. **Pin `run_in_background: false` on EVERY orchestration dispatch.** The Agent/Task
    tool **backgrounds by default**; a backgrounded child does NOT return to its
    dispatcher. Every dispatch block in this plugin therefore sets
-   `run_in_background: false` explicitly. The blocking call returns the sub-agent's
+   `run_in_background: false` explicitly. The blocking call returns the subagent's
    final message (its Return Contract) as the tool result — that IS the handoff.
 
 2. **The return value is the ONLY completion signal.** Read the returned Return
@@ -68,7 +68,7 @@ it **without** backgrounding:
 
 ## Resume / interruption
 
-Because dispatch is synchronous, **a sub-agent is never "RUNNING" across a resume.**
+Because dispatch is synchronous, **a subagent is never "RUNNING" across a resume.**
 Either the dispatch returned (its work is captured, and — for build workers — its
 artifacts were committed at the phase boundary) or the orchestrator was killed
 mid-dispatch, in which case the child died with it and left **no committed

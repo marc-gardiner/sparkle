@@ -49,7 +49,7 @@ Run the discovery + environment gather as a **single call** to the probe placed 
 bash .agent-logs/sparkle-probe.sh <metadata_branch>
 ```
 
-This one script implements the `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` sequence (synchronous fetch — init is a mutating command) **plus** init's cheap detection signals, all in one invocation: repo/branch/remote, clean-tree porcelain, `fetch --prune`, in-flight `feature/*`/`chore/*`/`task/*` branches (local + remote), worktrees, .sparkle/CLAUDE.md presence, codebase-maturity counts (source files, commits, contributors), PR-CLI availability, and ecosystem manifests. Parse its `KEY: value` / `SECTION ===` output and hold it in memory for the rest of the command; pass it to sub-agents (brownfield explorers, refresh agents) in their dispatch prompts. `--offline` → run the probe but skip its fetch (it degrades to cached refs with `fetched: false`).
+This one script implements the `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` sequence (synchronous fetch — init is a mutating command) **plus** init's cheap detection signals, all in one invocation: repo/branch/remote, clean-tree porcelain, `fetch --prune`, in-flight `feature/*`/`chore/*`/`task/*` branches (local + remote), worktrees, .sparkle/CLAUDE.md presence, codebase-maturity counts (source files, commits, contributors), PR-CLI availability, and ecosystem manifests. Parse its `KEY: value` / `SECTION ===` output and hold it in memory for the rest of the command; pass it to subagents (brownfield explorers, refresh agents) in their dispatch prompts. `--offline` → run the probe but skip its fetch (it degrades to cached refs with `fetched: false`).
 
 If Step 0 confirmed (or the project already had) `defaultMode: auto`, this call runs without a prompt; otherwise it prompts once, same as any other bash call in this session. The per-command discovery in `discovery.md` remains the canonical contract — the probe is just the consolidated mechanism init uses.
 
@@ -90,7 +90,7 @@ IF probe memory_exists: true AND probe porcelain_memory is non-empty
 - `.agent-logs/` - Session logging scripts (copied from plugin; the logs they generate write to `.untracked/agent-logs/`, not here)
 - `.claude/settings.local.json` - Hook configuration for session logging
 
-**Does NOT create any state file, because v2 has none** (see `docs/parallelization-redesign-v0.4.md` §2). The task registry is `git ls-tree <metadata_branch> .sparkle/tasks/`, the progress timeline is `git log` on `metadata_branch`, and learning metadata lives in `_learned/*.md` frontmatter. A mutable registry or narrative log under `.sparkle/` is a category error, not a missing feature — anything outside the canonical set in `${CLAUDE_PLUGIN_ROOT}/context/memory-manifest.md` is drift, classified by its **Drift Classification Rule** and reported by `/sparkle:doctor` C8.
+**Does NOT create any state file, because v2 has none.** The task registry is `git ls-tree <metadata_branch> .sparkle/tasks/`, the progress timeline is `git log` on `metadata_branch`, and learning metadata lives in `_learned/*.md` frontmatter. A mutable registry or narrative log under `.sparkle/` is a category error, not a missing feature — anything outside the canonical set in `${CLAUDE_PLUGIN_ROOT}/context/memory-manifest.md` is drift, classified by its **Drift Classification Rule** and reported by `/sparkle:doctor` C8.
 
 ---
 
@@ -130,9 +130,9 @@ Check if `.sparkle/` directory and core files exist.
 
 **Load**: `${CLAUDE_PLUGIN_ROOT}/context/init/brownfield-exploration.md`
 
-This file contains the full brownfield detection workflow: codebase maturity assessment, repository structure detection (mono-repo vs poly-repo), classification criteria, 5 parallel explorer sub-agents, and result synthesis.
+This file contains the full brownfield detection workflow: codebase maturity assessment, repository structure detection (mono-repo vs poly-repo), classification criteria, 5 parallel explorer subagents, and result synthesis.
 
-**Reuse the probe output**: the cheap classification signals — `source_file_count`, `commit_count`, `contributor_count` (from the probe's `MATURITY ===` section) and the `ECOSYSTEM ===` manifest list — were already gathered in Discovery. Use them directly for greenfield/brownfield classification rather than re-running `find`/`git rev-list`. The 5 parallel explorer sub-agents (which read code in depth) still run as before for brownfield projects.
+**Reuse the probe output**: the cheap classification signals — `source_file_count`, `commit_count`, `contributor_count` (from the probe's `MATURITY ===` section) and the `ECOSYSTEM ===` manifest list — were already gathered in Discovery. Use them directly for greenfield/brownfield classification rather than re-running `find`/`git rev-list`. The 5 parallel explorer subagents (which read code in depth) still run as before for brownfield projects.
 
 If classified as **greenfield**, skip to **Step 1.3: Create Minimal Memory**.
 
@@ -280,7 +280,7 @@ The `## Git & Branching (v2)` section is added in Step 1.4 after git detection a
    - If user selects 2: Archive Strategy = `local-merge`
    - If no remote URL detected: Default to `local-merge` (skip prompt)
 
-5. **Multi-stage promotion question** (only if git repo; see `docs/parallelization-redesign-v0.4.md` §6)
+5. **Multi-stage promotion question** (only if git repo)
 
    Ask the user:
    ```
@@ -537,7 +537,7 @@ Key sections included:
 - Product Roadmap Management
 - Progressive Context Loading
 - Model Selection Strategy
-- Sub-Agent Architecture
+- Subagent Architecture
 
 Review and customize CLAUDE.md as needed for your project-specific requirements.
 ```

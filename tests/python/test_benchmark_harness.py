@@ -177,7 +177,7 @@ class TestDefaultPermissionMode:
 # host session's CLAUDE_CODE_*/CLAUDECODE vars. Confirmed live: a real
 # auto-build run ESCALATED because the host's
 # CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH leaked into the child and got counted
-# against the *nested* session's own sub-agent dispatches.
+# against the *nested* session's own subagent dispatches.
 # ---------------------------------------------------------------------------
 
 class TestCleanSubprocessEnv:
