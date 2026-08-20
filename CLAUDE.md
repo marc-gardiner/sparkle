@@ -154,8 +154,7 @@ sparkle/
 │   ├── environment-management.md
 │   ├── c4-term-extraction.md    # Per-language term extraction for c4-code
 │   ├── c4-external-integrations.md          # External-integration discovery + approval gate
-│   ├── c4-iac-adapters.md       # IaC → container inventory adapters
-│   └── ecosystem-evaluation-guide.md
+│   └── c4-iac-adapters.md       # IaC → container inventory adapters
 ├── templates/              # Memory document templates + distributed scripts
 │   ├── CLAUDE-template.md
 │   ├── c4-code-template.md
