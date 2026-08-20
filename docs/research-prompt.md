@@ -22,7 +22,7 @@ the leading agentic coding workflow projects. Specifically compare against:
 For each project (including ours), analyze and compare how they address:
 
 - **Workflows & Commands** - What lifecycle do tasks follow? What commands exist?
-- **Agent Architecture** - Sub-agents, model selection, orchestration patterns
+- **Agent Architecture** - Subagents, model selection, orchestration patterns
 - **Context Optimization** - How are context windows managed? Progressive loading?
 - **Memory & Persistence** - How does project knowledge persist across sessions?
 - **TDD Enforcement** - How is testing discipline maintained?

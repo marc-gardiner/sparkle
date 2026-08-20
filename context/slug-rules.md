@@ -1,6 +1,6 @@
 # Slug Rules — Canonical Entity Identifiers
 
-File slugs *are* the identifier for tasks and roadmap features (see `docs/parallelization-redesign-v0.4.md` §3). There are no numeric IDs in v2 — no ID-allocation step means no ID-collision races between parallel workers.
+File slugs *are* the identifier for tasks and roadmap features. There are no numeric IDs in v2 — no ID-allocation step means no ID-collision races between parallel workers.
 
 ---
 

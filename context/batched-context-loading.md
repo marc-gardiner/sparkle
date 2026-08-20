@@ -3,9 +3,9 @@
 Wall-clock in this workflow is dominated by the COUNT of sequential model turns,
 not token volume — each turn pays a fresh round-trip (prefill + serial decode +
 orchestration overhead), and 30–50% of API latency originates *outside* inference.
-Reducing serial round-trips is the highest-leverage latency lever
-(`docs/performance-optimization-2.0.md` §"turn reduction"; Anthropic/OpenAI latency
-guidance). This convention encodes two rules every orchestrator and sub-agent follows.
+Reducing serial round-trips is the highest-leverage latency lever (Anthropic/OpenAI
+latency guidance). This convention encodes two rules every orchestrator and subagent
+follows.
 
 ## Rule 1 — Batch independent reads into ONE turn
 
@@ -19,12 +19,12 @@ never one read per turn.
   read's result (e.g. you must read the methodology + task file before you know
   which `api-*-requirements.md` to load). Batch within each such wave.
 
-This applies inside every sub-agent AND to the orchestrator's own pre-flight reads.
+This applies inside every subagent AND to the orchestrator's own pre-flight reads.
 
 ## Rule 2 — Consume orchestrator-provided context; do NOT re-read its source
 
 When a dispatch prompt already contains a shared-context block (e.g.
-`SYSTEM PATTERNS`, `NAMING CONVENTIONS`, a task-section excerpt), the sub-agent
+`SYSTEM PATTERNS`, `NAMING CONVENTIONS`, a task-section excerpt), the subagent
 MUST use that inline copy and MUST NOT re-read the source file.
 
 The orchestrator reads each stable, widely-needed document **once per command** and
@@ -46,7 +46,7 @@ per Rule 1) because whether/which one is needed depends on the task.
 
 ## Net effect
 
-With Rules 1–2, a build sub-agent's startup collapses from ~6 serial reads
+With Rules 1–2, a build subagent's startup collapses from ~6 serial reads
 (methodology → rules → standards → task-strategy → journey → taxonomy) to:
 its methodology read + one batched wave of any remaining task-specific docs. The
 methodology read is the one mandatory remaining round-trip.

@@ -80,7 +80,7 @@ open, the only node you may enter is that one. Nothing needs a `Can Resume`
 flag, a `RESUMING` marker, or a decision tree, and a command that re-derives
 resumption from status strings is reading a mirror instead of the truth source.
 
-Dispatch is synchronous (`subagent-dispatch.md`), so no sub-agent survives an
+Dispatch is synchronous (`subagent-dispatch.md`), so no subagent survives an
 interruption: an artifact is done if its output file exists, and re-dispatched
 otherwise. Never hold agent ids across a resume.
 

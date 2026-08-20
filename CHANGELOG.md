@@ -7,6 +7,111 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+ROADMAP.md Phase 26 (prose polish, complete) plus a `docs/` redundancy audit that went further
+than the roadmap named. First pass: an inconsistently spelled term the model has to reconcile
+against its own training data, a stale competitor-comparison doc nothing was regenerating, and
+a couple of sentences dense enough that even grammatical prose takes real work to parse
+correctly. Second pass, prompted by a direct challenge to the "genuinely live" call the first
+pass made on two large docs: `docs/parallelization-redesign-v0.4.md` and
+`docs/performance-optimization-2.0.md` both carried real citation counts, but every citation
+turned out to be a footnote (`(see docs/X.md §N)` after the rule was already stated in full),
+never a runtime dependency — and both docs' own status lines already said the underlying work
+was implemented. Archived both, same treatment as the 18 files retired 2026-08-06, after
+extracting the one part of each that wasn't redundant with the shipped implementation: a
+specific empirical finding (an optimization that looked obviously good and regressed cost
++125% when tried) and a still-open v1.9 feature roadmap. `docs/sparkle-uat-spec.md` (1,557
+lines, the largest file in `docs/`) got the same treatment — one live citation, pointing at one
+131-line section of still-open v1.9 planning; the other ~1,400 lines restate what
+`commands/uat.md`/`uat-init.md` and four shipped agents already implement. Also audited Phase
+23's "delete verification scaffolding" and "cap delegation" items against the current file
+content — both findings predate several rounds of rewrites (Phases 7, 9, 20, 24) that had
+already carried off what they were flagging; no prompt edits resulted, recorded as an audit
+note in ROADMAP.md rather than a silent close. Two ROADMAP.md queue-table rows and a stale
+`build-code-reviewer-agent.md` line reference (drifted from `:916-918` to its real position,
+`:955-964`, by later edits) were refreshed to match. Third pass: a full sweep of ROADMAP.md's
+remaining ~30 `file:line` citations (10 more had drifted; see ROADMAP.md Phase 39 for the
+sizing note) and a second orphaned-file finding beyond the `docs/` audit — `context/`'s own
+`ecosystem-evaluation-guide.md`, dead for the same reason the archived docs were.
+
+### Added
+
+- **`docs/orchestrator-cost-findings.md`** — the empirical part of the now-archived
+  `performance-optimization-2.0.md` (its Part 8): the measured ~−55% tiered-orchestration win,
+  the three enforcement-hardening lessons behind it, and a specific negative result kept
+  because it's nowhere else in the repo — an "orchestrator gather-discipline" optimization that
+  looked obviously good and regressed cost +125% when actually tried, marked do-not-re-explore.
+- **`docs/ux-ingest-roadmap.md`** — the still-open v1.9 planning §18 of the now-archived
+  `sparkle-uat-spec.md`: robust multi-source `/sparkle:ux-ingest`, a Healer companion agent,
+  Playwright Test Agents generator handoff, a visual-diff layer, and nine open design
+  questions. The only part of that 1,557-line spec still cited live (from `commands/ux-ingest.md`).
+
+### Changed
+
+- **`sub-agent`/`Sub-agent`/`Sub-Agent` standardized to `subagent`/`Subagent`** across 53 files
+  (243 occurrences) — matches Claude Code's own documentation spelling. `docs/user-guide.md`'s
+  `## 9.` heading and its TOC anchor moved together, since both were the same literal
+  substring. Left untouched, deliberately: `scripts/agent-registry-guard.sh`'s citation of the
+  real doc URL `.../sub-agents.md` (renaming would break the link) and `CHANGELOG.md`'s own
+  past entries (historical record, not rewritten for style).
+- **Two run-on sentences split**, same meaning, shorter sentences: `commands/c4.md`'s Step 4
+  lifecycle-reconciliation bullet (56 words, four sequential actions run together) and
+  `commands/ship.md`'s `learn.rules-extract` Core-State-routing sentence (55 words, two
+  branching cases run together). `commands/build.md` had none over the threshold. Most of
+  ROADMAP.md's original "95 sentences over 60 words" finding had already been carried off as a
+  side effect of Phase 11's file-splitting and Phase 7's prologue deletion, not fixed here.
+- **18 citations to the two archived design docs, across `commands/`, `agents/`, `context/`,
+  `benchmark/`, `skills/`, and `docs/`, repointed or stripped.** Every one turned out to be a
+  footnote (the actual rule was already stated in full in the citing file) — citations to
+  content that moved to the two new docs were repointed there; citations to content that's now
+  archived (already-shipped recommendations, already-implemented research) had the dead pointer
+  removed, keeping the real external sources (arXiv papers, `pytest-testmon`) where the
+  citation carried one. `scripts/reference-guard.sh` confirms zero dangling references in the
+  tracked surface (`.untracked/`'s own pre-existing internal gaps are unaffected and unrelated).
+- **10 more stale `file:line` citations in ROADMAP.md corrected**, found by checking all ~30
+  remaining citations by hand rather than the 8-citation sample the prior pass drew from:
+  `agents/reflection-agent.md` (`:309`→`:341`, `:326`→`:358`), `commands/uat.md` (`:82`→`:84`,
+  three occurrences), `context/model-selection-strategy.md` (`:183`→`:200`/`:183–186`→
+  `:200-201`, four occurrences; `:50`→`:56`, two occurrences),
+  `agents/auto-build-orchestrator-agent.md` (`:181`→`:188`, `:327-328`→`:352-353`),
+  `commands/c4.md` (`:13`→`:12`), `commands/plan.md` (`:730`→`:685`, two occurrences), and
+  `context/build-steps/step3-tdd.md` (`:43`→`:35`). Citations inside shipped-phase historical
+  narrative (describing a past state on purpose, e.g. Phase 16's before/after tables) were left
+  alone even where the line no longer resolves — that's correct, not stale.
+
+### Removed
+
+- **`docs/comparison-sparkle.md`** (990 lines) — a March-2026 snapshot comparing Sparkle (then
+  11 commands / 15 agents) against two other tools, flagged in ROADMAP.md § Deferred as a
+  hand-maintained doc that had already drifted ("regenerate it or delete it; do not
+  hand-patch"). Deleted rather than regenerated — accurately refreshing it needs live research
+  against two external projects' current state, out of scope for a prose-fix pass. Its two
+  references in `docs/performance-optimization-2.0.md` were removed along with it.
+- **`docs/parallelization-redesign-v0.4.md`** (603 lines) — status line already read
+  "Implemented — shipped in 2.0.0"; kept only as citation-footnote rationale for invariants
+  every citing file already stated as canonical in its own text. Archived to `.untracked/`
+  (gitignored, local record only — same as the 2026-08-06 archive), not deleted.
+- **`docs/performance-optimization-2.0.md`** (407 lines) — Parts 1-7 (research background, the
+  P0-P2/P-TR/L1-L5 recommendation tables) are redundant with the shipped implementation every
+  item in them produced; Part 8 survives as `docs/orchestrator-cost-findings.md`. Archived to
+  `.untracked/`.
+- **`docs/sparkle-uat-spec.md`** (1,557 lines) — the pre-implementation design spec for
+  `/sparkle:uat`/`/sparkle:uat-init`, both shipped long ago as `commands/uat.md` (481 lines),
+  `commands/uat-init.md` (340), and four UAT agents (~880 combined). §18 survives as
+  `docs/ux-ingest-roadmap.md`. Archived to `.untracked/`.
+- **`AGENTS.md`** (329 lines) — a hand-maintained mirror of `CLAUDE.md` for non-Claude tools
+  (Codex and others following the open `agents.md` convention) that read that filename
+  instead. Nothing in the repo referenced it and it had already drifted from `CLAUDE.md`
+  (disagreeing command counts). Sparkle ships as a Claude Code plugin through the Claude Code
+  marketplace only — no non-Claude install path would ever read it. See ROADMAP.md Phase 34
+  for the full reasoning and the check for other instances of the same pattern (none found).
+- **`context/ecosystem-evaluation-guide.md`** (338 lines) — shipped into every consumer project
+  describing how `/sparkle:reflect` should evaluate "Claude Code ecosystem effectiveness," but
+  never actually loaded by `commands/reflect.md` or `agents/reflection-agent.md`. Dead because
+  the capability it describes was built directly into `reflection-agent.md` instead (its own
+  "Dimension 2: Claude Code Ecosystem Effectiveness" section) and the two were never
+  reconciled — the guide's only other mentions were CLAUDE.md's own file-tree listing (updated)
+  and one historical CHANGELOG entry. Archived to `.untracked/`, not deleted.
+
 ## [4.26.0] - 2026-08-18
 
 ROADMAP.md Phase 24 (workflow graph Stage 4) — the last stage of the workflow-graph

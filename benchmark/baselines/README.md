@@ -8,7 +8,7 @@ a candidate run against one of these.
 None yet. `hello-world-<sparkle-version>.json` will be added here once the
 first live run has completed — see `benchmark/README.md` § What's still
 open. The prior FEAT-013/`ai-portal` anchor ($119.94, referenced in
-`docs/performance-optimization-2.0.md` Part 8) is orphaned, not reproduced —
+`docs/orchestrator-cost-findings.md`) is orphaned, not reproduced —
 that project isn't reachable from this repo. Do not try to recreate its
 exact numbers against the Hello World fixture; they measure different
 projects at different scopes and were never comparable to begin with.

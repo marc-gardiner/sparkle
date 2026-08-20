@@ -1,6 +1,6 @@
 # Discovery — In-Flight Work Index
 
-Helper utility that builds an in-memory index of all in-flight sparkle work from git refs. Git branches — not local files — are the source of truth for what is in flight (see `docs/parallelization-redesign-v0.4.md` §5).
+Helper utility that builds an in-memory index of all in-flight sparkle work from git refs. Git branches — not local files — are the source of truth for what is in flight.
 
 **Status**: **mandatory** pre-step for every mutating command (`task`, `brainstorm`, `plan`, `build`, `auto-build`, `creative`, `reflect`, `archive`, `roadmap *`, `init`); read-only commands (`status`, bare `/sparkle:go`, `doctor`, `verify`) background-fetch instead (see Fetch Policy).
 
@@ -8,7 +8,7 @@ Helper utility that builds an in-memory index of all in-flight sparkle work from
 
 ## Discovery Sequence
 
-Runs once at the start of a `/sparkle:*` invocation. The result is held in memory for the duration of that command (sub-agents reuse it — pass the index in dispatch prompts). The next slash-command invocation runs discovery fresh.
+Runs once at the start of a `/sparkle:*` invocation. The result is held in memory for the duration of that command (subagents reuse it — pass the index in dispatch prompts). The next slash-command invocation runs discovery fresh.
 
 ```
 1. git fetch origin --prune
@@ -56,7 +56,7 @@ Notes:
 
 ## Minimal Projection (per-agent field subset) — P0-4
 
-Do NOT ship the full discovery blob to every sub-agent. Pass each agent only the
+Do NOT ship the full discovery blob to every subagent. Pass each agent only the
 fields it uses, placed LAST in the dispatch prompt (after the cacheable prefix —
 see `${CLAUDE_PLUGIN_ROOT}/context/cacheable-prompt-layout.md`).
 

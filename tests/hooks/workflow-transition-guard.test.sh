@@ -230,7 +230,7 @@ t "a commit on an item whose task file has no ledger passes — it predates the 
 
 t "an agent the graph does not attribute to a node is not judged"
   # /sparkle:c4 dispatches with no node open, legitimately: map.c4 (Stage 4)
-  # records only the top-level `command: sparkle:c4`, not the sub-agents it
+  # records only the top-level `command: sparkle:c4`, not the subagents it
   # fans out to internally (c4-container-agent, c4-code-agent, ...) — none of
   # those carry an `agent:` field on any node. Judging them would be the false
   # positive that gets the hook disabled. Same reasoning covers /sparkle:doctor
