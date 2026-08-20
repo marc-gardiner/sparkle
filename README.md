@@ -20,9 +20,9 @@ Every agent—whether planning, coding, testing, or reviewing—reads from and w
 └── ...
 ```
 
-### Sub-Agent Swarms with Focused Context
+### Subagent Swarms with Focused Context
 
-Complex tasks spawn **specialized sub-agents** that work in parallel with laser-focused context. Instead of one agent juggling architecture, tests, implementation, and review (and forgetting things), dedicated agents handle each concern:
+Complex tasks spawn **specialized subagents** that work in parallel with laser-focused context. Instead of one agent juggling architecture, tests, implementation, and review (and forgetting things), dedicated agents handle each concern:
 
 | Agent | Focus | Model |
 |-------|-------|-------|
@@ -46,11 +46,11 @@ Each agent receives only the context it needs, maximizing the effective use of t
 
 ### Tiered Orchestration — Cheap Glue, Expensive Where It Counts
 
-`/sparkle:build` is a **thin dispatcher**: it spends only ~2 turns on your session model, then hands the entire per-phase pipeline to a **Sonnet `build-orchestrator-agent`**, which in turn dispatches the TDD, code-review, and integration-verifier sub-agents one tier deeper (nested sub-agents). The orchestration — the high-volume *mechanical glue* — runs on Sonnet with a **fresh, small context per phase**, while the expensive top-level model barely participates and the **deep reasoning still happens in the specialist agents** (Opus where it matters, e.g. architecture).
+`/sparkle:build` is a **thin dispatcher**: it spends only ~2 turns on your session model, then hands the entire per-phase pipeline to a **Sonnet `build-orchestrator-agent`**, which in turn dispatches the TDD, code-review, and integration-verifier subagents one tier deeper (nested subagents). The orchestration — the high-volume *mechanical glue* — runs on Sonnet with a **fresh, small context per phase**, while the expensive top-level model barely participates and the **deep reasoning still happens in the specialist agents** (Opus where it matters, e.g. architecture).
 
-**Why this is dramatically cheaper.** Orchestrator cost ≈ **turns × cached-prefix size**. The old single-loop orchestrator paid Opus rates while dragging the entire plan→creative→build history forward — its re-read prefix ballooned into the hundreds of thousands of tokens, re-billed on *every* turn. Running orchestration in a per-phase sub-agent attacks both factors at once: the **Sonnet rate (~0.6× Opus)** and a **fresh context** that never accumulates prior-phase cruft. Measured on a Level-3 feature build, this cut **total cost by ~55%** — on top of the 2.0 wall-clock gains, with no loss of quality.
+**Why this is dramatically cheaper.** Orchestrator cost ≈ **turns × cached-prefix size**. The old single-loop orchestrator paid Opus rates while dragging the entire plan→creative→build history forward — its re-read prefix ballooned into the hundreds of thousands of tokens, re-billed on *every* turn. Running orchestration in a per-phase subagent attacks both factors at once: the **Sonnet rate (~0.6× Opus)** and a **fresh context** that never accumulates prior-phase cruft. Measured on a Level-3 feature build, this cut **total cost by ~55%** — on top of the 2.0 wall-clock gains, with no loss of quality.
 
-**Trust the work, verify the artifacts.** The orchestrator does *not* re-read code or re-run tests a sub-agent already completed — that re-verification was the single biggest cost sink. Instead it mechanically confirms the work *landed*: a **deterministic commit-guard script** (not an LLM judgment) catches anything written to the wrong tree or reported-but-missing from the commit; a **self-healing recovery ladder** re-dispatches the responsible agent on a miss, escalating to a human only as a last resort. (Test coverage itself is enforced by the TDD mandate and human review, not by this script — see `docs/quality-engineering-strategy.md`.) (Hard-won lesson: an LLM — even a dedicated one — will rubber-stamp a boolean gate or exploit any bypass, so integrity gates must be *code*, not judgments.)
+**Trust the work, verify the artifacts.** The orchestrator does *not* re-read code or re-run tests a subagent already completed — that re-verification was the single biggest cost sink. Instead it mechanically confirms the work *landed*: a **deterministic commit-guard script** (not an LLM judgment) catches anything written to the wrong tree or reported-but-missing from the commit; a **self-healing recovery ladder** re-dispatches the responsible agent on a miss, escalating to a human only as a last resort. (Test coverage itself is enforced by the TDD mandate and human review, not by this script — see `docs/quality-engineering-strategy.md`.) (Hard-won lesson: an LLM — even a dedicated one — will rubber-stamp a boolean gate or exploit any bypass, so integrity gates must be *code*, not judgments.)
 
 ### Deterministic TDD Workflow
 
@@ -95,7 +95,7 @@ Every team has coding standards, security requirements, and architectural conven
 └── auth-module.md        # Loaded when touching src/auth/
 ```
 
-Rules use frontmatter to declare **when** they apply (file globs, directory paths, or topic keywords) and **how important** they are (priority levels for conflict resolution). When a coding agent starts work, it checks the index, loads only the matching rules, and follows them throughout implementation. The test writer, code reviewer, and other sub-agents do the same.
+Rules use frontmatter to declare **when** they apply (file globs, directory paths, or topic keywords) and **how important** they are (priority levels for conflict resolution). When a coding agent starts work, it checks the index, loads only the matching rules, and follows them throughout implementation. The test writer, code reviewer, and other subagents do the same.
 
 The system includes safety validation that rejects non-development instructions and prompt injection attempts, plus context load monitoring that warns when too many rules match the same files. See [Agent Rules Examples](docs/agent-rules-examples.md) for ready-to-use templates.
 
@@ -116,7 +116,7 @@ Model routing matches task complexity: Sonnet for Level 2-3, Opus for Level 4.
 
 Every task teaches something. Sparkle's **continuous learning system** automatically extracts actionable patterns from task reflections and stores them as agent rules that improve future work.
 
-After `/sparkle:reflect`, the Pattern Extraction step reads the reflection document and writes terse, topic-scoped rules to `.sparkle/agent-rules/_learned/`. These rules flow through the same pipeline that human-authored rules use — no special handling needed. Every sub-agent picks them up automatically.
+After `/sparkle:reflect`, the Pattern Extraction step reads the reflection document and writes terse, topic-scoped rules to `.sparkle/agent-rules/_learned/`. These rules flow through the same pipeline that human-authored rules use — no special handling needed. Every subagent picks them up automatically.
 
 ```
 .sparkle/agent-rules/_learned/
@@ -373,7 +373,7 @@ Creates implementation plans for Level 2-4 tasks. Spawns the **Spec Writer Agent
 #### `/sparkle:spike`
 Runs a multi-source research spike before planning or implementation. The command frames ambiguity first, fans out only the relevant research lanes, grades evidence, synthesizes ADOPT / BORROW / TRAP / DEFER verdicts, challenges high-stakes ADOPTs, and writes planning-ready artifacts to `.sparkle/research/`.
 
-**Sub-agents:**
+**Subagents:**
 - **Spike Framing Agent** (Sonnet) — classifies ambiguity and proposes activated lanes before fan-out
 - **Research lane agents** (Sonnet) — academic, OSS/production, practitioner discourse, official docs, and codebase/internal evidence gathering
 - **Spike Synthesis Agent** (Opus) — assigns verdicts, Decision Register entries, Known/Unknown maps, and MVEs
@@ -408,21 +408,21 @@ Human review required between phases for multi-phase tasks.
 #### `/sparkle:auto-build`
 Drives **all remaining** unchecked phases of a planned task to completion in one continuous run — the autonomous counterpart to `/sparkle:build`, which stops after a single phase. It is **not** a planner; it consumes an already-planned `tasks/<slug>.md`.
 
-The run uses **two tiers of Sonnet orchestration**: the command is a thin dispatcher; an `auto-build-orchestrator-agent` owns the phase loop, halt logic, and deviation ledger; and it dispatches a **fresh `build-orchestrator-agent` per phase** — the exact same engine `/sparkle:build` uses — so every phase builds in a clean context and behavior is identical (TDD RED→GREEN, batched tests, integration verify, code review). Deepest chain is 3 sub-agent levels (command → orchestrator → build-orchestrator → workers).
+The run uses **two tiers of Sonnet orchestration**: the command is a thin dispatcher; an `auto-build-orchestrator-agent` owns the phase loop, halt logic, and deviation ledger; and it dispatches a **fresh `build-orchestrator-agent` per phase** — the exact same engine `/sparkle:build` uses — so every phase builds in a clean context and behavior is identical (TDD RED→GREEN, batched tests, integration verify, code review). Deepest chain is 3 subagent levels (command → orchestrator → build-orchestrator → workers).
 
-**Sub-agents:**
+**Subagents:**
 - **Auto-Build Orchestrator** (Sonnet) — runs the phase loop, dispatches a fresh build per phase, aggregates deviations
 - **Phase Reviewer** (Sonnet) — thin per-phase spec-compliance gate (Missing / Extra / Misunderstood → proceed or halt); does not repeat the build code-reviewer's deep checks
 - **Final Reviewer** (Opus) — a single deep cross-phase whole-branch review at the end
 
-**Halts only when a human is genuinely needed:** a build sub-agent is blocked, Critical/Important spec findings survive the fix-loop budget (3 remediation attempts), tests are still red after the build escalation limit, or a broken plan / rebase conflict. A mid-run design fork bubbles up as a single question and resumes on answer; otherwise the run is uninterrupted. A halt is a resumption point — re-invoke to continue.
+**Halts only when a human is genuinely needed:** a build subagent is blocked, Critical/Important spec findings survive the fix-loop budget (3 remediation attempts), tests are still red after the build escalation limit, or a broken plan / rebase conflict. A mid-run design fork bubbles up as a single question and resumes on answer; otherwise the run is uninterrupted. A halt is a resumption point — re-invoke to continue.
 
 State is Sparkle-native (the task file's `## Build Execution State`, including a running deviation log) — crash-resumable and visible through normal Memory tooling. On completion it prints a **Deviations to Review** report (accepted spec departures / implementer self-reported doubts — `DONE_WITH_CONCERNS` notes and `FLAGGED_FOR_REVIEW` judgment calls — / deferred items) followed by the whole-branch review verdict. No PR is opened — `/sparkle:ship` opens it. Ends with `Next likely: /sparkle:reflect <slug>`.
 
 #### `/sparkle:uat`
 Drives a real Chromium instance (via the Claude-in-Chrome MCP) through a documented user journey, taking on the persona of a real user. Emits a categorized findings report and, on PASS, generates a framework-agnostic E2E test specification that the next `/sparkle:build` cycle implements.
 
-**Sub-agents:**
+**Subagents:**
 - **UAT Walker** (Sonnet) — drives one section per spawn (`happy`, `mobile`, `negatives-<slug>`, `errors-<slug>`); injects axe-core for deterministic a11y findings; captures screenshots and confirmed selectors
 - **UAT Synthesizer** (Sonnet) — applies evidence gate, dedupes, severity rubric (with low-confidence cap), runs UX-pattern conformance pass, writes the report
 - **UAT E2E Spec Writer** (Haiku — structured templating from already-vetted telemetry) — emits framework-agnostic spec on PASS
@@ -447,7 +447,7 @@ Scaffolds `.sparkle/ux-patterns.md` for the `/sparkle:uat` UX-conformance pass. 
 #### `/sparkle:c4`
 Builds robust [C4 model](https://c4model.com/) architecture documentation into `.sparkle/c4/` using a bottom-up approach: walks every source directory (Code level) → synthesizes logical components (Component level) → maps to deployment topology (Container level) → distills system context with personas (Context level). Designed for **enterprise-scale brownfield codebases** where a complete file-level mapping unlocks better planning and creative decisions.
 
-**Sub-agents:**
+**Subagents:**
 - **c4-code** (Haiku) — per-directory function/class extraction with file:line refs (parallel batches of 5)
 - **c4-component** (Sonnet) — synthesizes code docs into logical components
 - **c4-container** (Sonnet) — maps components to deployment units (Dockerfile / k8s / terraform / serverless), captures tech stacks and links to canonical API specs
@@ -532,7 +532,7 @@ priority: medium  # low | medium | high | critical
 1. Create rule files in `.sparkle/agent-rules/`
 2. Run `/sparkle:rules-index` to generate the index
 3. `/sparkle:plan`, `/sparkle:creative`, `/sparkle:build` auto-check if reindex needed
-4. Sub-agents load matching rules based on files they touch
+4. Subagents load matching rules based on files they touch
 5. Higher priority rules win on conflicts
 
 **Index validation:**
@@ -692,7 +692,7 @@ sparkle/
 │   ├── verify.md
 │   ├── doctor.md
 │   └── go.md
-├── agents/                 # Sub-agent methodologies
+├── agents/                 # Subagent methodologies
 │   ├── spec-writer-agent.md
 │   ├── build-git-setup-agent.md
 │   ├── build-tdd-agent.md
@@ -728,7 +728,7 @@ sparkle/
 ├── context/                # Progressive context files
 │   ├── levels/             # Level-specific instructions
 │   ├── entry-lane.md           # The prologue every command runs, authored once
-│   ├── agent-rules-loading.md  # Rule loading instructions for sub-agents
+│   ├── agent-rules-loading.md  # Rule loading instructions for subagents
 │   ├── phase-gates.md      # Hard-block precondition checks per command
 │   ├── spike-card-contract.md  # Shared evidence grading and spike-card schema
 │   └── *.md                # Shared context files
@@ -838,7 +838,7 @@ Purpose and when to use.
 - Categories: build, creative, reflection
 - Include full methodology, not just prompts
 
-### Adding Sub-Agents
+### Adding Subagents
 
 1. Create methodology file in `agents/`
 2. Define in orchestrating command (e.g., `/sparkle:build`)
@@ -854,7 +854,7 @@ Purpose and when to use.
 
 ### Creating Agent Rules
 
-Agent rules let you encode project-specific standards that sub-agents follow automatically. Rules live in `.sparkle/agent-rules/` and are indexed by `/sparkle:rules-index`.
+Agent rules let you encode project-specific standards that subagents follow automatically. Rules live in `.sparkle/agent-rules/` and are indexed by `/sparkle:rules-index`.
 
 **Rule file format:**
 
@@ -873,7 +873,7 @@ priority: medium               # low | medium | high | critical
 Concrete coding standards, conventions, and requirements.
 ```
 
-**Matching:** Rules are loaded when a sub-agent works on files matching `globs` or `paths`, or when the task description contains any of the `topics`. Multiple matching strategies can be combined in a single rule.
+**Matching:** Rules are loaded when a subagent works on files matching `globs` or `paths`, or when the task description contains any of the `topics`. Multiple matching strategies can be combined in a single rule.
 
 **Priority levels:**
 
@@ -891,7 +891,7 @@ When rules conflict, higher priority wins. The generated index at `.sparkle/agen
 1. Create `.md` rule files in `.sparkle/agent-rules/`
 2. Run `/sparkle:rules-index` to validate and generate the index
 3. `/sparkle:plan`, `/sparkle:creative`, and `/sparkle:build` auto-reindex when rule files change
-4. Sub-agents (coding, test writer, code reviewer) load matching rules before starting work
+4. Subagents (coding, test writer, code reviewer) load matching rules before starting work
 
 **Safety validation:** The indexer rejects rules containing prompt injection attempts, role hijacking, non-development content (marketing, legal, financial), safety bypass instructions, or data exfiltration patterns. Only software development instructions are accepted.
 
@@ -974,7 +974,7 @@ cc --plugin-dir /path/to/sparkle
 - Reduces context window overflow
 - Commands load only what they need
 
-**Why sub-agent delegation?**
+**Why subagent delegation?**
 - Prevents context overflow in complex tasks
 - Enables parallel execution
 - Each agent gets focused context

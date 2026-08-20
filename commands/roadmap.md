@@ -175,7 +175,7 @@ Otherwise:
    - Top 30 most-frequent canonicals across all categories combined
    - All rows in `## Bounded Contexts`
    - Never drop bounded-context entries or `is_canonical_persona=true` roles when truncating
-4. **Inject** into all roadmap-edit prompts (or, if the command edits the roadmap directly without a sub-agent, prepend this Naming Conventions reminder to your own working context):
+4. **Inject** into all roadmap-edit prompts (or, if the command edits the roadmap directly without a subagent, prepend this Naming Conventions reminder to your own working context):
 
 ```
 NAMING CONVENTIONS — use these exact forms in code, plans, specs, designs, tests:

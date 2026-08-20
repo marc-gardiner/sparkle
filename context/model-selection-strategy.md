@@ -1,6 +1,6 @@
 # Model Selection Strategy
 
-This document defines which Claude models should be used for different commands and sub-agents to optimize for both cost and performance.
+This document defines which Claude models should be used for different commands and subagents to optimize for both cost and performance.
 
 ## Model Capabilities Overview
 
@@ -16,8 +16,8 @@ This document defines which Claude models should be used for different commands 
 |---------|-------|-----------|
 | `/sparkle:init` | **Haiku** | Simple file reading, task analysis, routing logic |
 | `/sparkle:plan` | **Opus** | Complex planning requiring deep strategic thinking |
-| `/sparkle:creative` | **Sonnet** | Orchestration logic (delegates to sub-agents) |
-| `/sparkle:build` | **Sonnet** | Orchestration logic (delegates to sub-agents) |
+| `/sparkle:creative` | **Sonnet** | Orchestration logic (delegates to subagents) |
+| `/sparkle:build` | **Sonnet** | Orchestration logic (delegates to subagents) |
 | `/sparkle:reflect` | **Sonnet** | Orchestration logic; spawns the Reflection Agent |
 | `/sparkle:ship` | **Haiku** | Structured documentation following templates |
 | `/sparkle:verify` | **Haiku** | Running tests, linting, basic validation |
@@ -27,13 +27,13 @@ This document defines which Claude models should be used for different commands 
 | `/sparkle:ux-ingest` | **Sonnet** | Orchestration (v1.8 stub: spawns UX walker for live-walk mode) |
 | `/sparkle:c4` | **Sonnet** | Orchestration (delegates to c4-code, c4-component, c4-entity-aggregator, c4-glossary-aggregator, c4-container, c4-context, c4-annotator, c4-backlink, c4-verifier); makes grouping judgments between code-level docs and component synthesis |
 
-## Sub-Agent Model Selection
+## Subagent Model Selection
 
-### Creative Phase Sub-Agents
+### Creative Phase Subagents
 
 These are registered agents; their tier is in their own frontmatter. The rationale:
 
-| Sub-Agent | Rationale |
+| Subagent | Rationale |
 |-----------|-----------|
 | **Architecture Design** | Complex system design requiring deep architectural thinking |
 | **UI/UX Design** | Design exploration but more structured than architecture |
@@ -43,13 +43,13 @@ These are registered agents; their tier is in their own frontmatter. The rationa
 trade-offs, and system-wide implications, so they take the strongest tier; UI/UX follows
 established patterns and frameworks and is more structured, so it sits a tier below.
 
-### Build Phase Sub-Agents
+### Build Phase Subagents
 
 Each agent's tier and `effort` live in its own frontmatter (`agents/*.md`) — that is the
 value, and this table deliberately does not repeat it. What follows is the *reasoning*
 for the assignment, which is what goes stale slowly.
 
-| Sub-Agent | Routing |
+| Subagent | Routing |
 |-----------|---------|
 | **Build Orchestrator** (runs Steps 0.5–11 for one phase) | The whole phase pipeline runs inside `sparkle:build-orchestrator-agent`, so orchestration runs at that agent's own tier **regardless of the session model**; it dispatches the agents below. Its effort is set above the floor so it reliably enforces the gates + drives full coverage; deep reasoning still stays in the dispatched agents. |
 | **Integration Verifier** (Step 7 run-and-report) | `sparkle:build-verifier-agent` runs full suite + build + lint off the orchestrator loop, returns a structured verdict (the orchestrator owns the gate decision). Mechanical I/O, so the cheapest tier. |
@@ -58,7 +58,7 @@ for the assignment, which is what goes stale slowly.
 | **Batch Test Agent** (investigate + fix) | Pre-generation routing, escalating on **investigation difficulty** — hypotheses exhausted, or a root cause outside its writable scope — rather than on attempt count (see below). |
 | **Investigation Guard** (Step 6 record check) | **No model at all — a deterministic script**, same reason as the Commit Guard. `${CLAUDE_PLUGIN_ROOT}/scripts/investigation-guard.sh` checks that each iteration that edited source recorded a reproduction, a root cause, and the observation that would have falsified it. It covers both fix loops — the batch agent at Step 6 and the TDD agent at Steps 7/8. Tier 2: the agent generates the diagnosis, the script verifies one exists — it cannot check that a root cause is *right*, only that a skipped investigation is visible rather than silent. The orchestrator runs it, not the batch agent. |
 
-> **`/sparkle:build` is a thin dispatcher** (`commands/build.md`): it prints the context line, validates the slug, then dispatches the Build Orchestrator for ONE phase and owns the human gate on its return. The command therefore costs the session model only ~2 turns; the orchestration cost lands on a cheaper tier. (See `docs/performance-optimization-2.0.md` Part 8 — orchestrator cost ≈ turns × cached-prefix, so moving it down a tier + a fresh per-phase context attacks both rate and prefix.)
+> **`/sparkle:build` is a thin dispatcher** (`commands/build.md`): it prints the context line, validates the slug, then dispatches the Build Orchestrator for ONE phase and owns the human gate on its return. The command therefore costs the session model only ~2 turns; the orchestration cost lands on a cheaper tier. (See `docs/orchestrator-cost-findings.md` — orchestrator cost ≈ turns × cached-prefix, so moving it down a tier + a fresh per-phase context attacks both rate and prefix.)
 
 **Batch Test Agent — pre-generation routing (P2-1):**
 
@@ -76,9 +76,9 @@ starting cheap and waiting for failed iterations:
 - The Batch Test Agent runs AND fixes in one warm context, so the model applies to
   both the run and the fix — no separate runner/fixer split (P0-2).
 
-### UAT Phase Sub-Agents
+### UAT Phase Subagents
 
-| Sub-Agent | Model | Rationale |
+| Subagent | Model | Rationale |
 |-----------|-------|-----------|
 | **UAT Walker** | **Sonnet** | Multi-turn judgment, in-line UX flagging, recovery from unexpected page state |
 | **UAT Synthesizer** | **Sonnet** | LLM-as-judge with rubric application, deduplication, conformance scoring |
@@ -90,9 +90,9 @@ starting cheap and waiting for failed iterations:
 - Spec writing is mechanical: render scenarios, build a selector registry, build a network-waits table, append framework hints.
 - No synthesis, no re-evaluation. Identical pattern to the existing Documentation Agent.
 
-### C4 Architecture Phase Sub-Agents
+### C4 Architecture Phase Subagents
 
-| Sub-Agent | Model | Rationale |
+| Subagent | Model | Rationale |
 |-----------|-------|-----------|
 | **c4-code** | **Haiku** | Per-directory mechanical extraction of function/class signatures, file:line refs, dependencies. No synthesis, no judgment. ~5x cost savings on the highest-volume agent in the workflow (one dispatch per source directory). Identical pattern to Documentation Agent and UAT E2E Spec Writer. |
 | **c4-component** | **Sonnet** | Component-boundary identification requires judgment (domain vs technical vs ownership boundaries). Synthesizes per-directory code docs into logical components. Also synthesizes per-component Entity Lifecycles and Glossary (Bounded Context) sections (added in 1.8.3). |
@@ -133,9 +133,9 @@ starting cheap and waiting for failed iterations:
 - No content generation, no judgment, no synthesis.
 - Dispatched on every `/sparkle:c4` run (post-manifest sanity check) and on every `/sparkle:build` phase (drift detection) — keeping it on the cheapest model is critical given dispatch frequency.
 
-### Reflect Phase Sub-Agents
+### Reflect Phase Subagents
 
-| Sub-Agent | Rationale |
+| Subagent | Rationale |
 |-----------|-----------|
 | **Reflection Agent** | Task analysis and ecosystem evaluation |
 
@@ -144,9 +144,9 @@ starting cheap and waiting for failed iterations:
 - Evaluates both task quality and Claude Code ecosystem
 - Creates documentation with specific formats
 
-### Verify Phase Sub-Agents
+### Verify Phase Subagents
 
-| Sub-Agent | Model | Rationale |
+| Subagent | Model | Rationale |
 |-----------|-------|-----------|
 | **Main Verification** | **Haiku** | Running commands, checking outputs |
 | **Test Creation** (if needed) | **Sonnet** | Creating comprehensive unit tests |
@@ -159,7 +159,7 @@ starting cheap and waiting for failed iterations:
 
 ### Command Files
 
-Commands should specify the model when spawning sub-agents via the Task tool:
+Commands should specify the model when spawning subagents via the Task tool:
 
 ```markdown
 Task tool call:
@@ -181,11 +181,11 @@ without this ordering can *regress* TTFT (P0-3).
 
 Wall-clock is dominated by the COUNT of sequential model turns, not tokens. Every
 dispatch and every agent follows `${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md`:
-sub-agents batch independent reads into one parallel turn (Rule 1), and the
+subagents batch independent reads into one parallel turn (Rule 1), and the
 orchestrator reads shared stable docs (`standards.md`, the glossary term pack)
 **once per command** and injects them into the cacheable prefix of the agents that
 need them rather than having each agent cold-read the same file (Rule 2). Orchestrators
-also avoid spawning a sub-agent merely to read state already in hand — e.g. the build
+also avoid spawning a subagent merely to read state already in hand — e.g. the build
 confirms an existing worktree inline from the discovery map and spawns the Git Setup
 agent only to CREATE one (P4).
 

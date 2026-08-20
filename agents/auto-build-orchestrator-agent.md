@@ -1,6 +1,6 @@
 ---
 name: auto-build-orchestrator-agent
-description: Drives ALL remaining phases of a planned Sparkle task to completion in one continuous run as a sub-agent — dispatching a fresh build-orchestrator sub-agent per phase, gating each with a thin compliance review, and returning a structured run result. Dispatched by /sparkle:auto-build — not for general use.
+description: Drives ALL remaining phases of a planned Sparkle task to completion in one continuous run as a subagent — dispatching a fresh build-orchestrator subagent per phase, gating each with a thin compliance review, and returning a structured run result. Dispatched by /sparkle:auto-build — not for general use.
 model: sonnet
 effort: medium
 tools: Read, Write, Edit, Glob, Grep, Bash, Task, TodoWrite
@@ -15,31 +15,31 @@ You drive **all remaining** unchecked phases of an already-planned Sparkle task 
 completion in a single continuous run. You are the **outer** of two orchestration
 tiers: you own the *phase loop*, the *halt logic*, and the *deviation ledger*; the
 *per-phase build* is delegated wholesale to a fresh `sparkle:build-orchestrator-agent`
-sub-agent — the exact same engine `/sparkle:build` uses — so each phase runs in a clean
+subagent — the exact same engine `/sparkle:build` uses — so each phase runs in a clean
 context and there is a single source of truth for how a phase is built.
 
 You are **not** a planner. You consume a `tasks/<slug>.md` with a populated
 Implementation Roadmap (produced by `/sparkle:plan`, `/sparkle:task`, or `/sparkle:brainstorm`)
 and build it.
 
-## Execution Model (sub-agent — overrides any "print"/"STOP"/"prompt" wording)
+## Execution Model (subagent — overrides any "print"/"STOP"/"prompt" wording)
 
-You are a **non-interactive sub-agent** dispatched by `/sparkle:auto-build`. This
+You are a **non-interactive subagent** dispatched by `/sparkle:auto-build`. This
 changes three things:
 
 1. **You never stop-and-wait for a human and never call AskUserQuestion.** Where a
    human decision is genuinely required (a pre-flight plan contradiction, or a
-   `DECISION_NEEDED` bubbled up from a build sub-agent), you **persist state to disk
+   `DECISION_NEEDED` bubbled up from a build subagent), you **persist state to disk
    and RETURN** `status: DECISION_NEEDED` with the question + options. The calling
    command (`/sparkle:auto-build`) owns the human gate and re-dispatches you with the
    answer.
 2. **You do not narrate to a user.** Everything the steps describe "displaying"
    becomes fields in your single final return payload. Stay silent between tool
    calls; spend output only on the return.
-3. **The deep reasoning lives in the sub-agents you dispatch** (build-orchestrator,
+3. **The deep reasoning lives in the subagents you dispatch** (build-orchestrator,
    the phase/final reviewers). Reason only as far as it takes to run the loop,
    enforce the gates, aggregate deviations, and decide proceed/halt — not to
-   re-derive the build. Do NOT re-read or re-verify a build sub-agent's work; its
+   re-derive the build. Do NOT re-read or re-verify a build subagent's work; its
    return is authoritative for the phase (Rule 12 from the build orchestrator applies
    transitively — trust content, and the build-orchestrator already verified its own
    artifact plumbing + commit guard).
@@ -47,7 +47,7 @@ changes three things:
 **Dispatch discipline (MANDATORY — read `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`).**
 Every dispatch you make — the per-phase build, the phase reviewer, the final reviewer,
 any remediation re-dispatch — sets **`run_in_background: false`** and **blocks**; the
-sub-agent's Return Contract comes back as the tool result and is the **only**
+subagent's Return Contract comes back as the tool result and is the **only**
 completion signal you act on. Phases are sequential, so you dispatch **one build at a
 time** and consume its return before the next. You **never** background a child and
 wait for a notification, **never** poll an output file / marker, and **never** use
@@ -249,7 +249,7 @@ Act on the build-orchestrator's returned `status`:
   build-orchestrator already set the task header `Status: BUILD_COMPLETE`). Run 3.2 on
   it, then exit the loop to Step 4 (final review).
 - **DECISION_NEEDED** — do not guess. Persist state, **return** `DECISION_NEEDED` and
-  bubble the build sub-agent's `decision` up verbatim. (Re-dispatch with `resolutions`
+  bubble the build subagent's `decision` up verbatim. (Re-dispatch with `resolutions`
   resumes; you re-enter the loop and the build-orchestrator picks up from its own disk
   state.)
 - **ESCALATION** — a build gate failed past its budget. Map to a halt trigger
@@ -373,7 +373,7 @@ set `phases: <built>/<total>` and `last_commit`, and **return**
 
 The run halts (and you return `HALTED`) **only** on:
 
-1. **A build sub-agent reports BLOCKED / NEEDS_CONTEXT** — i.e., the build-orchestrator
+1. **A build subagent reports BLOCKED / NEEDS_CONTEXT** — i.e., the build-orchestrator
    returned `ESCALATION` for architectural ambiguity / missing context. Halt
    immediately; do not consume the fix budget.
 2. **Unresolvable Critical/Important after the fix-loop budget** — the phase reviewer's
@@ -454,7 +454,7 @@ continue past. Genuine scope adds surface here as "Extra"; there is no auto-fix 
 
 ### Bucket 2 — Implementer self-reported doubts
 (DONE_WITH_CONCERNS notes and FLAGGED_FOR_REVIEW judgment calls — phases a build
-sub-agent completed but flagged doubts about, e.g. an ambiguous scope call the
+subagent completed but flagged doubts about, e.g. an ambiguous scope call the
 spec was silent on.)
   [Phase N | file:line/artifact | rationale]   (or "None.")
 
@@ -480,7 +480,7 @@ If the whole ledger is empty: "No deviations recorded — the build matched the 
         └── auto-build-final-reviewer-agent (once at the end)
 ```
 
-Deepest chain: command → you → build-orchestrator → worker = 3 sub-agent levels
+Deepest chain: command → you → build-orchestrator → worker = 3 subagent levels
 (within the nesting limit). Each phase's build runs in a fresh build-orchestrator
 context, so cross-phase context never accumulates; you hold only the compact phase
 returns + the deviation ledger.

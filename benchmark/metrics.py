@@ -2,15 +2,15 @@
 """Turn a harness.py run into a metrics JSON (ROADMAP.md Phase 14).
 
 Reuses templates/claude_telemetry.py's usage-extraction shape (usage-key
-names, main-loop vs. sub-agent bucketing via `isSidechain`) rather than
+names, main-loop vs. subagent bucketing via `isSidechain`) rather than
 reinventing it — duplicated here in miniature, not imported, so this dev
 tool doesn't create a path dependency on templates/ (which ships verbatim
 into consumer projects and must stay standalone).
 
-Durable principles this preserves from docs/performance-optimization-2.0.md
-Part 8: turn count, not prefix size, is the cost driver, so cost/turns are
+Durable principles this preserves from docs/orchestrator-cost-findings.md:
+turn count, not prefix size, is the cost driver, so cost/turns are
 reported separately (never collapsed into one number) and per-phase, per
-sub-agent-dispatch. Grounding ratio (ROADMAP.md Phase 22) is a documented
+subagent-dispatch. Grounding ratio (ROADMAP.md Phase 22) is a documented
 stub here, not implemented — it needs Phase 22's machinery first.
 
 Schema note: like harness.py, the `claude -p --output-format json` result

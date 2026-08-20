@@ -6,7 +6,7 @@ effort: high
 tools: Read, Write, Glob, Grep
 ---
 
-# Architecture Design Sub-Agent
+# Architecture Design Subagent
 
 > This file IS your system prompt (loaded when dispatched as `sparkle:creative-architecture-agent`).
 > Do NOT read this file from disk — begin work directly.

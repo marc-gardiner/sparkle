@@ -1,6 +1,6 @@
 # Branch Routing — Where Sparkle Writes Land
 
-Sparkle never commits or merges locally into a **protected** branch (invariant 5 — see `docs/parallelization-redesign-v0.4.md` §1, §4). **This is the canonical statement of invariant 5** — every other file states it as "invariant 5," not by repeating the sentence. Enforced by `hooks/protected-branch-guard.sh` (a `PreToolUse` hook, no override) as a local backstop; not a replacement for GitHub branch protection, since Sparkle is installed into downstream repos whose server-side configuration it cannot assume. Every memory write happens on a routed branch; **which** target it reaches, and **how**, follow two orthogonal dimensions:
+Sparkle never commits or merges locally into a **protected** branch (invariant 5). **This is the canonical statement of invariant 5** — every other file states it as "invariant 5," not by repeating the sentence. Enforced by `hooks/protected-branch-guard.sh` (a `PreToolUse` hook, no override) as a local backstop; not a replacement for GitHub branch protection, since Sparkle is installed into downstream repos whose server-side configuration it cannot assume. Every memory write happens on a routed branch; **which** target it reaches, and **how**, follow two orthogonal dimensions:
 
 - **The file's taxonomy bucket** (below) decides the *target*: work-specific artifacts ride the code to `pr_target`; global Core State flows to `metadata_branch`.
 - **The routing mode**, derived from config (`dedicated-lane ⇔ metadata_branch ∉ protected_branches`; see `${CLAUDE_PLUGIN_ROOT}/context/metadata-branch-sync.md`), decides *how* a Core State write reaches truth:
@@ -103,7 +103,7 @@ Step 5 of the auto-branching sequence (and the chore-branch flow below), run **b
 4. Otherwise add `  <id_email>: <friendly name>`:
      - friendly name default = first token of `git config user.name`
      - if interactive, confirm/override the name with that default pre-filled;
-       if non-interactive (sub-agent / --yes), use the default without prompting
+       if non-interactive (subagent / --yes), use the default without prompting
    Include the edit in the command's existing commit (step 6). Never open a
    separate PR or block the command on it.
 ```

@@ -5,7 +5,7 @@ argument-hint: <slug> [--offline]
 
 # CREATIVE Command - Design Decisions
 
-Orchestrates structured design exploration using specialized sub-agents. Each creative phase runs in its own sub-agent to prevent context window overflow.
+Orchestrates structured design exploration using specialized subagents. Each creative phase runs in its own subagent to prevent context window overflow.
 
 ## Entry
 
@@ -22,7 +22,7 @@ enter `shape.creative`. Deltas for this command:
   `WARNING: cached refs only` banner. The rest of the lane still runs.
 
 Hold the discovery index in memory for the duration of this command and pass it
-to every sub-agent in its dispatch prompt.
+to every subagent in its dispatch prompt.
 
 ---
 
@@ -144,7 +144,7 @@ The flag is informational — does NOT block the workflow.
 
 ---
 
-### Step 3: For Each Required Creative Phase, Spawn a Sub-Agent
+### Step 3: For Each Required Creative Phase, Spawn a Subagent
 
 Use the **Task tool** with the native `subagent_type: "sparkle:creative-<phase>-agent"` (see each phase below) to spawn specialized design agents. Each agent's methodology is its **system prompt** (framework-loaded and cached) — the orchestrator does NOT paste or read it.
 
@@ -217,7 +217,7 @@ Task tool call:
 
 ### Step 4: Validate Outputs
 
-After each sub-agent completes:
+After each subagent completes:
 1. Verify the output file exists in `.sparkle/creative/` (feature-branch checkout)
 2. Verify it contains a decision (look for "**Chosen**:" or "## Decision")
 3. Report any issues
@@ -253,7 +253,7 @@ git push origin feature/<slug>
 
 ### User Journey Agent Prompt
 
-When spawning a user journey design sub-agent, construct this prompt:
+When spawning a user journey design subagent, construct this prompt:
 
 ```
 You are a User Journey Design specialist. Design the complete end-to-end journey that delivers value to users.
@@ -295,7 +295,7 @@ Begin by reading the methodology file, then read the personas from the metadata 
 
 ### Architecture Agent Prompt
 
-When spawning an architecture design sub-agent, construct this prompt:
+When spawning an architecture design subagent, construct this prompt:
 
 ```
 You are an Architecture Design specialist. Perform structured design exploration and document your decision.
@@ -326,7 +326,7 @@ Begin by reading the methodology file, then read existing patterns from the meta
 
 ### UI/UX Agent Prompt
 
-When spawning a UI/UX design sub-agent, construct this prompt:
+When spawning a UI/UX design subagent, construct this prompt:
 
 ```
 You are a UI/UX Design specialist. Perform structured design exploration and document your decision.
@@ -356,7 +356,7 @@ Begin by reading the methodology file, then read relevant codebase files to unde
 
 ### Algorithm Agent Prompt
 
-When spawning an algorithm design sub-agent, construct this prompt:
+When spawning an algorithm design subagent, construct this prompt:
 
 ```
 You are an Algorithm Design specialist. Perform structured design exploration and document your decision.
@@ -389,7 +389,7 @@ Begin by reading the methodology file, then read relevant codebase files to unde
 
 ## Parallel vs Sequential Execution
 
-**Run sub-agents in parallel when:**
+**Run subagents in parallel when:**
 - Creative phases are independent (most common)
 - No decision depends on another
 
@@ -439,7 +439,7 @@ After orchestrating all creative phases:
 ```
 ✓ CREATIVE PHASE ORCHESTRATION COMPLETE
 
-Sub-agents spawned:
+Subagents spawned:
 - [ ] User Journey: [feature] → [output file] (Level 3-4 required)
 - [ ] Architecture: [component] → [output file]
 - [ ] UI/UX: [component] → [output file]
@@ -463,14 +463,14 @@ The final display always ends with the `Next likely: /sparkle:build <slug>` brea
 
 ## Troubleshooting
 
-**Sub-agent didn't create output file:**
+**Subagent didn't create output file:**
 - Check if the agent completed successfully
 - Manually create the file with the agent's decision if output was in response
 
-**Sub-agent created incomplete document:**
+**Subagent created incomplete document:**
 - Re-dispatch a fresh agent (same subagent_type, synchronous — dispatch discipline above)
   carrying the existing document plus the list of missing sections to complete
 
 **Need to revise a decision:**
-- Spawn a new sub-agent with updated context
+- Spawn a new subagent with updated context
 - Or edit the creative document directly (in the feature-branch checkout, then commit on feature/<slug>)

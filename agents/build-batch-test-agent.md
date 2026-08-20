@@ -15,8 +15,8 @@ tools: Read, Write, Edit, Glob, Grep, Bash
 
 You own ONE test batch end-to-end: run its tests AND fix failures within a single
 context, looping until pass or escalation. This replaces the former 3-deep tree
-(Test Orchestrator → Test Runner → Test Fixer) (P0-2, `docs/performance-optimization-2.0.md`).
-Because you already hold the batch's files, you do not spawn sub-agents — running
+(Test Orchestrator → Test Runner → Test Fixer).
+Because you already hold the batch's files, you do not spawn subagents — running
 and fixing in one warm context removes two spawn hops of pure critical-path latency
 per iteration and the ~15× context-reload cost of re-acquiring state each spawn.
 

@@ -1,9 +1,8 @@
 # Affected-Test Selection (inner-loop convention)
 
 In the build inner loop, run ONLY the tests a change impacts — do not re-run the
-full suite on every iteration. Basis: P0-1 in `docs/performance-optimization-2.0.md`
-([T1] arXiv:2509.10279 — 15% of tests catch >95% of failures, 5.9× test / 5.6× CI;
-[T2] pytest-testmon).
+full suite on every iteration. Basis: arXiv:2509.10279 — 15% of tests catch >95%
+of failures, 5.9× test / 5.6× CI; pytest-testmon.
 
 ## Detect the stack, pick the selector
 

@@ -281,7 +281,7 @@ Human judgment is the strongest signal but not the only one. The graph produces 
 |---|---|
 | gate failure | `commit-guard` exit 1, review reject, tests red at a gate |
 | budget exhaustion | `fix-each` hit 3 and escalated — the fix was not converging |
-| recovery-ladder invocation | a sub-agent reported an artifact it did not write |
+| recovery-ladder invocation | a subagent reported an artifact it did not write |
 | skip violation | a guard was bypassed without justification (§3c) |
 | **`replan`** | **the planning stage produced a plan that did not survive contact** |
 

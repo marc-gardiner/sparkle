@@ -298,8 +298,8 @@ def _clean_subprocess_env() -> dict:
     from a plain shell), the child inherits vars like
     `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` from the HOST session — which
     caused a real live run's `/sparkle:auto-build` to ESCALATE ("that tool
-    is disabled in this session for sub-agents") because the *nested*
-    session's own sub-agent dispatches were being counted against the
+    is disabled in this session for subagents") because the *nested*
+    session's own subagent dispatches were being counted against the
     host's depth limit. The child should be a fully independent top-level
     session, not artificially constrained by whatever session happens to be
     spawning it. Verified live that stripping these does not break OAuth

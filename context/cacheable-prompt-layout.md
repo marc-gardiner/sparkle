@@ -1,8 +1,8 @@
 # Cacheable Prompt Layout (dispatch convention)
 
-Every sub-agent dispatch prompt MUST be ordered so the byte-stable prefix can be
-cached and the varying data never invalidates it. Basis: P0-3 in
-`docs/performance-optimization-2.0.md` ([C1] arXiv:2601.06007, [C2] prompt-caching).
+Every subagent dispatch prompt MUST be ordered so the byte-stable prefix can be
+cached and the varying data never invalidates it. Basis: arXiv:2601.06007 and
+Anthropic's prompt-caching documentation.
 
 ## The rule
 

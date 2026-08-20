@@ -15,7 +15,7 @@ A script that classifies files and blocks a commit is cheap and it fails in one 
 Removing the test-presence check didn't remove everything. Unaffected by the 2026-08-08 decision:
 
 - **`scripts/commit-guard.sh` C1** — the working tree is clean after a phase commit. No judgment involved; still no override.
-- **`scripts/commit-guard.sh` C3** — every file a sub-agent reported writing is actually in the commit. Catches the propagation bug (work written outside the worktree), not test coverage.
+- **`scripts/commit-guard.sh` C3** — every file a subagent reported writing is actually in the commit. Catches the propagation bug (work written outside the worktree), not test coverage.
 - **`build-verifier-agent`** (Step 7) — runs the full test suite, the build, and lint, and returns a structured PASS/FAIL. This is the check that actually exercises the code; it was never a file-classification exercise, and nothing here removed it.
 - **`build-code-reviewer-agent`** — reads the diff for correctness, security, and pattern compliance before commit.
 
