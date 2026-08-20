@@ -1,6 +1,6 @@
 ### Step 10: Update Memory (ORCHESTRATOR ACTION - CRITICAL)
 
-**Purpose**: The orchestrator MUST perform these memory updates. This is NOT delegated to a sub-agent. All edits happen in the active feature-branch checkout (the permitted exception to the git-show rule) and are committed to the feature branch in Step 11. In v2 there is no registry file and no narrative progress log — the task file's ledger is the execution record and `git log` on the branch is the timeline. (The Documentation Agent already updated standards.md / technology.md / product.md in the feature checkout during Step 9, if needed.)
+**Purpose**: The orchestrator MUST perform these memory updates. This is NOT delegated to a subagent. All edits happen in the active feature-branch checkout (the permitted exception to the git-show rule) and are committed to the feature branch in Step 11. In v2 there is no registry file and no narrative progress log — the task file's ledger is the execution record and `git log` on the branch is the timeline. (The Documentation Agent already updated standards.md / technology.md / product.md in the feature checkout during Step 9, if needed.)
 
 **ORCHESTRATOR ACTIONS (perform in order):**
 

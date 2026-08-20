@@ -201,8 +201,8 @@ them.
 ### C13: Context weight
 
 **Why this check exists, explicitly:** doctor occupies the name the context-engineering
-article Phase 11 cites (`docs/performance-optimization-2.0.md`) uses for exactly this
-purpose — rightsizing what loads into context — and every other check here is git/config
+research Phase 11 audited against (archived 2026-08-20; see CHANGELOG.md) uses for exactly
+this purpose — rightsizing what loads into context — and every other check here is git/config
 health, not context sizing. This is the deliberate fix for that collision, not a
 coincidence: the check below is real, not a placeholder that leaves the name ambiguous.
 

@@ -30,19 +30,19 @@ New prose — a code comment, an agent instruction, a skill's markdown — state
 
 ### Offload — keep information out of the prompt, not just short within it
 
-**Principle**: State lives on disk or in git and is re-read on demand; it is not threaded through the conversation for longer than the step that needs it. A sub-agent's detailed output lives in a written artifact; the parent holds only a summary.
+**Principle**: State lives on disk or in git and is re-read on demand; it is not threaded through the conversation for longer than the step that needs it. A subagent's detailed output lives in a written artifact; the parent holds only a summary.
 
 **Why**: Context that could be a file reference instead of inline text pays its cost on every subsequent turn, not just once.
 
-**How to check it holds**: Confirm state is checkpointed at boundaries (phase start/end), not reprinted every step. Confirm a sub-agent that produces a long report writes it somewhere and returns a summary, not the report itself. Ask, for any file being read into context: would a script produce the same answer without holding the file's content at all?
+**How to check it holds**: Confirm state is checkpointed at boundaries (phase start/end), not reprinted every step. Confirm a subagent that produces a long report writes it somewhere and returns a summary, not the report itself. Ask, for any file being read into context: would a script produce the same answer without holding the file's content at all?
 
 ### Isolate — delegate token-heavy or mechanical work, but only when it pays for itself
 
-**Principle**: A sub-agent exists because it removes more parent turns than it adds, not because a file or a step is long. New decomposition is justified by that measurement, not by inspection.
+**Principle**: A subagent exists because it removes more parent turns than it adds, not because a file or a step is long. New decomposition is justified by that measurement, not by inspection.
 
-**Why**: Decomposition and tiering are opposite economics (Sparkle's own `docs/performance-optimization-2.0.md` documents both sides) — multi-agent fan-out can run ~15× the tokens of doing the same work in one context when the work isn't independent enough to summarize cheaply on return. Isolating the wrong thing is a net loss dressed up as good architecture.
+**Why**: Decomposition and tiering are opposite economics — multi-agent fan-out can run ~15× the tokens of doing the same work in one context when the work isn't independent enough to summarize cheaply on return. Isolating the wrong thing is a net loss dressed up as good architecture.
 
-**How to check it holds**: Compare a command with no sub-agent dispatches against already-isolated work of the same shape elsewhere in the plugin — mechanical, multi-step, well-defined work is the right candidate; a single long judgment call is not. Any proposal for a new agent should name the turns-removed measurement it rests on, or be recorded as a candidate pending that measurement rather than built.
+**How to check it holds**: Compare a command with no subagent dispatches against already-isolated work of the same shape elsewhere in the plugin — mechanical, multi-step, well-defined work is the right candidate; a single long judgment call is not. Any proposal for a new agent should name the turns-removed measurement it rests on, or be recorded as a candidate pending that measurement rather than built.
 
 ---
 

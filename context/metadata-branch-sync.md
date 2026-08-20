@@ -2,8 +2,8 @@
 
 This is the GitHub-only contract for the dedicated memory write lane (Sparkle supports GitHub
 only — see CHANGELOG.md). `/sparkle:init` renders it; `/sparkle:doctor` verifies it. It
-realizes the "dedicated metadata-only branch + CI gate" deferred in
-`docs/parallelization-redesign-v0.4.md` §15.
+realizes the "dedicated metadata-only branch + CI gate" first proposed as an open item in the
+now-archived v0.4 parallelization redesign (2026-05-01; see CHANGELOG.md).
 
 ---
 

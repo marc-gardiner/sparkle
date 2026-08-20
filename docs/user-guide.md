@@ -16,7 +16,7 @@ This guide assumes Claude Code, Git, and GitHub already work on your machine (so
 6. [Your First Task, Start to Finish](#6-your-first-task-start-to-finish)
 7. [A Bigger Example: Building a Real Feature](#7-a-bigger-example-building-a-real-feature)
 8. [Complete Command Reference](#8-complete-command-reference)
-9. [What's Happening Behind the Scenes (Sub-Agents)](#9-whats-happening-behind-the-scenes-sub-agents)
+9. [What's Happening Behind the Scenes (Subagents)](#9-whats-happening-behind-the-scenes-subagents)
 10. [Teaching Sparkle Your Own Rules](#10-teaching-sparkle-your-own-rules)
 11. [Checking on Project Health](#11-checking-on-project-health)
 12. [Troubleshooting and FAQ](#12-troubleshooting-and-faq)
@@ -369,9 +369,9 @@ Or, for any level: skip straight to `/sparkle:brainstorm` and let the conversati
 
 ---
 
-## 9. What's Happening Behind the Scenes (Sub-Agents)
+## 9. What's Happening Behind the Scenes (Subagents)
 
-When you run a command like `/sparkle:build`, Sparkle doesn't do everything in one continuous thread of thought. It hands off specific jobs to focused **sub-agents** — smaller, specialized AI helpers that get only the information they need for their one job, then report back. You never talk to these directly; think of them as a small internal team Sparkle manages for you.
+When you run a command like `/sparkle:build`, Sparkle doesn't do everything in one continuous thread of thought. It hands off specific jobs to focused **subagents** — smaller, specialized AI helpers that get only the information they need for their one job, then report back. You never talk to these directly; think of them as a small internal team Sparkle manages for you.
 
 This matters for two reasons you'll actually notice:
 
@@ -464,7 +464,7 @@ In the Pull Request that `/sparkle:ship` opens — the link is printed for you. 
 
 | Term | Meaning |
 |---|---|
-| **Agent / sub-agent** | A focused AI helper Sparkle spins up for one specific job (writing tests, reviewing code, designing a screen). Managed automatically — you don't talk to these directly. |
+| **Agent / subagent** | A focused AI helper Sparkle spins up for one specific job (writing tests, reviewing code, designing a screen). Managed automatically — you don't talk to these directly. |
 | **Branch** | A separate, safe copy of the project for making changes without affecting the main version. |
 | **Commit** | A saved checkpoint of changes, with a short description of what changed. |
 | **Complexity Level** | A 1–4 rating (see [§2](#2-five-ideas-worth-understanding-before-you-start)) that decides how much process a piece of work goes through. |

@@ -308,10 +308,10 @@ Always output a JSON object with these fields:
 
 ## Notes
 
-- This agent is spawned ONLY when a worktree must be **created** (P4): the orchestrator
+- This agent is spawned ONLY when a worktree must be **created**: the orchestrator
   confirms an existing worktree inline from the discovery map and skips this hop on the
-  steady-state path (`docs/performance-optimization-2.0.md` §"turn reduction"). So in a
-  multi-phase build it typically runs on the first phase (create) and not on phases 2..N.
+  steady-state path. So in a multi-phase build it typically runs on the first phase
+  (create) and not on phases 2..N.
 - When it does run, it still verifies-or-creates defensively (a pruned/removed worktree
   is recreated from the existing branch)
 - All git operations happen in the MAIN repository (not inside a worktree)

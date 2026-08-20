@@ -8,7 +8,7 @@
 #   commit-guard.sh <worktree> [ref] [--expect <file-with-newline-list>]
 #     <worktree>        absolute path to the feature worktree
 #     ref               commit to check (default HEAD)
-#     --expect <file>   newline list of files the phase's sub-agents reported writing (C3)
+#     --expect <file>   newline list of files the phase's subagents reported writing (C3)
 #
 # There is deliberately NO override/skip flag: a gate the caller can self-waive is not a gate.
 # That property is only real if every unusable argument is REJECTED rather than absorbed, so

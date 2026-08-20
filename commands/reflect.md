@@ -179,7 +179,7 @@ Analyze task-specific agent logs using this priority:
 
 1. **Primary**: Check .untracked/agent-logs/claude/by-task/<slug>/ directory
    - If this directory exists and contains files, use ONLY these logs
-   - Each file is a session log for this task (plan, creative, build, or sub-agent session)
+   - Each file is a session log for this task (plan, creative, build, or subagent session)
 
 2. **Fallback**: If by-task directory is missing or empty, scan .untracked/agent-logs/claude/ date directories (and, on pre-2026-08-08 projects, .agent-logs/claude/ at the repo root instead)
    - Filter logs by task date range (from task file timestamps)
@@ -188,7 +188,7 @@ Analyze task-specific agent logs using this priority:
 
 Extract metrics from whichever source is used:
   - Total tool calls by type
-  - Sub-agent invocations and outcomes
+  - Subagent invocations and outcomes
   - Errors encountered and recovery actions
   - Build session counts
 
@@ -214,7 +214,7 @@ Your reflection must evaluate BOTH dimensions:
 ### Dimension 2: Claude Code Ecosystem Effectiveness
 - Command workflow efficiency
 - Context file usefulness
-- Sub-agent performance
+- Subagent performance
 - Tool effectiveness
 - Memory organization
 - Suggested improvements to the Claude Code system itself
@@ -437,7 +437,7 @@ This will:
 ```
 ✓ REFLECTION COMPLETE
 
-Sub-agents executed:
+Subagents executed:
 - [x] Reflection Agent: Created reflection document
 
 Evaluation:

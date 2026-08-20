@@ -1,6 +1,6 @@
 # Memory Refresh (Existing Repos)
 
-**Purpose**: When Memory already exists, launch parallel explorer sub-agents to review the current codebase and update key Memory files.
+**Purpose**: When Memory already exists, launch parallel explorer subagents to review the current codebase and update key Memory files.
 
 **When to run**: Memory exists AND any of these conditions:
 - Last refresh was more than 7 days ago (check `## Last Refreshed` in files)

@@ -13,11 +13,10 @@ Execute quick, Level 1 tasks without requiring roadmap features or extensive pla
 
 ---
 
-## Fast Path (default for Level 1) — P2-2
+## Fast Path (default for Level 1)
 
 Level 1 tasks run a **collapsed pipeline by default** — the full 11-step build
-gauntlet is overkill for a one-file fix (`docs/performance-optimization-2.0.md`
-§4.1, §1.4). The fast path:
+gauntlet is overkill for a one-file fix. The fast path:
 
 - **Lazy/cached discovery** — use the short-TTL discovery cache (per
   `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` § Async / Cached Discovery) instead
@@ -57,7 +56,7 @@ enter `shape.intake`. Deltas for this command:
   is no prior branch to be behind.
 - `entry.phase-gate` has nothing to check: the item has no ledger yet.
 
-Pass any sub-agent only its minimal projection of the discovery index
+Pass any subagent only its minimal projection of the discovery index
 (`discovery.md` § Minimal Projection).
 
 ---
@@ -108,7 +107,7 @@ Otherwise:
    - Component-scoped: top 30 canonicals from in-scope component's glossary + all `## Bounded Contexts` rows for that component
    - System-wide: top 30 canonicals across all categories + all bounded-context rows
    - Never drop bounded-context entries or `is_canonical_persona=true` roles when truncating
-4. **Inject** into the task-creation dispatch prompt (and any downstream sub-agent prompts) using this block:
+4. **Inject** into the task-creation dispatch prompt (and any downstream subagent prompts) using this block:
 
 ```
 NAMING CONVENTIONS — use these exact forms in code, plans, specs, designs, tests:

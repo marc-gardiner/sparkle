@@ -16,8 +16,8 @@ at a fixed base commit.
 
 **This orphans the old $119.94 FEAT-013 anchor.** That's a deliberate
 trade, not an oversight: a Level-1 fixture is cheap enough to run *repeatedly*,
-which the original design needed and never had — Part 8 of
-`docs/performance-optimization-2.0.md` recorded ±25–35% single-run variance
+which the original design needed and never had — `docs/orchestrator-cost-findings.md`
+recorded ±25–35% single-run variance
 that only repeat runs can resolve. A fixture too expensive to repeat can't
 fix that. A heavier Level 3+ fixture can be added later under
 `benchmark/fixtures/` for work the Hello World fixture is too small to

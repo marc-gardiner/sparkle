@@ -1,6 +1,6 @@
 # Persistent Context Line
 
-Every `/sparkle:*` command prints a one-line context header **before any other output** (see `docs/parallelization-redesign-v0.4.md` §7.2). It gives constant ambient orientation: repo, current branch and phase, promotion chain, team-wide in-flight count.
+Every `/sparkle:*` command prints a one-line context header **before any other output**. It gives constant ambient orientation: repo, current branch and phase, promotion chain, team-wide in-flight count.
 
 ```
 [myrepo · feature/fix-auth (make.phase-each 6/16) · → dev → main · 3 in-flight by team]

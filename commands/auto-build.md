@@ -1,9 +1,9 @@
 ---
-description: Autonomously build all remaining phases of a planned Sparkle task — orchestrated by a sub-agent that dispatches a fresh build per phase
+description: Autonomously build all remaining phases of a planned Sparkle task — orchestrated by a subagent that dispatches a fresh build per phase
 argument-hint: <slug> [--offline] [--fresh]
 ---
 
-# SPARKLE-AUTO-BUILD Command — Autonomous Multi-Phase Build (sub-agent orchestrated)
+# SPARKLE-AUTO-BUILD Command — Autonomous Multi-Phase Build (subagent orchestrated)
 
 Drives **all remaining** unchecked phases of a planned task to completion in one
 continuous run, proceeding automatically after a thin per-phase compliance review —
@@ -15,11 +15,11 @@ exact same engine `/sparkle:build` uses. This command is a thin dispatcher that 
 the **human gate** (the pre-flight clarification and any bubbled-up decision).
 
 > **Why this shape:** the orchestration is mechanical glue (loop → gate → proceed).
-> Running it in a cheaper sub-agent tier, with each phase's build in its own fresh
-> sub-agent context, cuts cost (lower rate + no cross-phase context accumulation)
+> Running it in a cheaper subagent tier, with each phase's build in its own fresh
+> subagent context, cuts cost (lower rate + no cross-phase context accumulation)
 > and keeps your main session clean — without changing *what* runs: TDD RED→GREEN,
 > code review, integration verification, and the compliance/whole-branch reviews all
-> execute in full inside the agents. Two orchestration tiers, max 3 sub-agent levels
+> execute in full inside the agents. Two orchestration tiers, max 3 subagent levels
 > deep (command → orchestrator → build-orchestrator → workers).
 
 This is **not** a planner. It consumes an already-planned task (a `tasks/<slug>.md`

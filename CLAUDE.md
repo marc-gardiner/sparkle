@@ -7,7 +7,7 @@ A Claude Code plugin implementing an agentic build workflow with structured task
 This plugin provides a complete development workflow system for Claude Code with:
 - **Slash commands** for task lifecycle management (one `/sparkle:go` entrypoint, one `/sparkle:brainstorm` conversational entrypoint, one `/sparkle:auto-build` autonomous build entrypoint + explicit aliases)
 - **Complexity-driven routing** (Levels 1-4) to match workflow to task scope
-- **Sub-agent delegation** to specialized agents, to prevent context window overflow
+- **Subagent delegation** to specialized agents, to prevent context window overflow
 - **TDD enforcement** with batched test execution
 - **Progressive context loading** to minimize token usage
 - **Interruption recovery** for crash-resilient workflows
@@ -56,7 +56,7 @@ sparkle/
 │   └── plugin.json         # Plugin manifest
 ├── commands/               # slash commands
 │   ├── archive.md         # Task archiving + PR creation
-│   ├── auto-build.md      # Autonomous multi-phase build (sub-agent orchestrated)
+│   ├── auto-build.md      # Autonomous multi-phase build (subagent orchestrated)
 │   ├── brainstorm.md      # Conversational front-end (roadmap+plan+creative)
 │   ├── build.md           # TDD implementation
 │   ├── c4.md              # C4 architecture documentation
@@ -74,8 +74,8 @@ sparkle/
 │   ├── uat.md             # Browser-based user acceptance testing
 │   ├── ux-ingest.md       # UX pattern scaffolding
 │   └── verify.md          # Code verification
-├── agents/                 # Sub-agent methodologies
-│   ├── build-orchestrator-agent.md   # runs one /sparkle:build phase pipeline as a sub-agent
+├── agents/                 # Subagent methodologies
+│   ├── build-orchestrator-agent.md   # runs one /sparkle:build phase pipeline as a subagent
 │   ├── build-git-setup-agent.md
 │   ├── build-tdd-agent.md            # fused test-writer + coding (RED→GREEN); Iron Law on fix-loop re-entry
 │   ├── build-batch-test-agent.md     # investigates then fixes a batch in one warm context
@@ -143,7 +143,7 @@ sparkle/
 │   ├── cacheable-prompt-layout.md           # Stable-prefix-first dispatch prompts
 │   ├── output-token-discipline.md           # Terse mechanical output, delta state-tracking
 │   ├── affected-test-selection.md           # Run the tests a change can affect, not the suite
-│   ├── agent-rules-loading.md   # How agent-rules/ + agent-rules-index.md reach a sub-agent
+│   ├── agent-rules-loading.md   # How agent-rules/ + agent-rules-index.md reach a subagent
 │   ├── process-management.md    # Long-running process handling
 │   ├── brainstorming.md         # /sparkle:brainstorm conversational flow
 │   ├── spike-card-contract.md   # Spike research-card shape
@@ -154,8 +154,7 @@ sparkle/
 │   ├── environment-management.md
 │   ├── c4-term-extraction.md    # Per-language term extraction for c4-code
 │   ├── c4-external-integrations.md          # External-integration discovery + approval gate
-│   ├── c4-iac-adapters.md       # IaC → container inventory adapters
-│   └── ecosystem-evaluation-guide.md
+│   └── c4-iac-adapters.md       # IaC → container inventory adapters
 ├── templates/              # Memory document templates + distributed scripts
 │   ├── CLAUDE-template.md
 │   ├── c4-code-template.md
@@ -209,7 +208,7 @@ sparkle/
 |---------|---------|------------|
 | `/sparkle:go` | Entrypoint — infers next action; `status`, `continue`, `cd`, `cleanup` | All levels |
 | `/sparkle:brainstorm` | Brainstorm an idea into a build-ready task (conversational) | All levels |
-| `/sparkle:auto-build` | Autonomously build all remaining phases (sub-agent orchestrated) | All levels |
+| `/sparkle:auto-build` | Autonomously build all remaining phases (subagent orchestrated) | All levels |
 | `/sparkle:init` | Initialize Memory for a project | - |
 | `/sparkle:task` | Quick task execution | Level 1 only |
 | `/sparkle:roadmap` | Manage features and versions | All levels |
@@ -231,12 +230,12 @@ sparkle/
 | **Level 3** | Design decisions needed, multiple components | Add `/sparkle:creative` before build |
 | **Level 4** | Architectural changes, multi-phase | Same as L3, mandatory archiving |
 
-## Sub-Agents
+## Subagents
 
-The plugin spawns specialized sub-agents for complex work:
+The plugin spawns specialized subagents for complex work:
 
 ### Build Agents
-- **Build Orchestrator** - Runs one `/sparkle:build` phase pipeline (Steps 0.5–11) as a sub-agent, dispatching the workers below; supports a Remediation Mode for the auto-build fix loop
+- **Build Orchestrator** - Runs one `/sparkle:build` phase pipeline (Steps 0.5–11) as a subagent, dispatching the workers below; supports a Remediation Mode for the auto-build fix loop
 - **Git Setup** - Worktree management
 - **TDD Agent** - Writes tests (RED) then implements (GREEN) in one warm context; on fix-loop re-entry it investigates to a root cause before editing
 - **Batch Test Agent** - Runs affected tests per batch in one context, investigates each failure to a root cause before editing, then fixes; observation masking + pre-generation routing

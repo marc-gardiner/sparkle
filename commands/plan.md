@@ -24,7 +24,7 @@ enter `shape.plan`. Deltas for this command:
 - `--offline` skips `entry.discovery-check`'s fetch with a
   `WARNING: cached refs only` banner.
 
-Hold the discovery index in memory and pass it to every sub-agent dispatched
+Hold the discovery index in memory and pass it to every subagent dispatched
 below (Spec Writer, etc.).
 
 ---
