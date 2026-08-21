@@ -131,7 +131,7 @@ Validate sections are in the vocabulary; unknown values STOP with usage error.
    a. Read the task file from the task's branch tip: `git show feature/<slug>:.sparkle/tasks/<slug>.md`; if it references a journey doc by path, use that path
    b. Otherwise, **Glob** `.sparkle/creative/<slug>-*-user-journey.md` — if exactly one match, use it
    c. Otherwise, resolve the task's `feature:` frontmatter and read `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md`, then check `.sparkle/e2e-journeys/<feature-slug>.md` (**Glob**)
-   d. Otherwise: STOP with creation instructions (run `/sparkle:creative` for task-scoped journey, or hand-author in `e2e-journeys/`)
+   d. Otherwise: STOP with creation instructions (run `/sparkle:creative` for task-scoped journey, or hand-author one from `${CLAUDE_PLUGIN_ROOT}/templates/journey-template.md` at `.sparkle/e2e-journeys/<id>.md`)
 3. Positional value matches `^\d+-` → treat as journey-id; **Glob** `.sparkle/e2e-journeys/<id>.md`. Anything else is treated as a task slug per step 2; if no in-flight branch or task file exists for it, fall back to the `e2e-journeys/` lookup before erroring
 
 Set `mode = task | journey` for downstream artifact naming.
