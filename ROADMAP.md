@@ -95,7 +95,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **29** | Domain health at version boundaries | Needs C4 artifacts to consume and a version boundary to hang on. Feeds Phase 16's ratification path. The walking is already done — do not build a new walker. |
 | **30** | C4 as the SDLC spine (progressive artifacts + Structurizr spike) | Pairs with 29 — both consume and reconcile C4 artifacts. "Reconcile against the glossary" only means something once the glossary is enforced (16), not advisory. The advisory-only `shape.c4-gate` can ship independently; its promotion to a hard block is blocked on 14. |
 | **31** | Reversibility decay | Rides Phase 5's ledger and Phase 10's promotion path, both of which land earlier. No new command, so no independent blocker. |
-| **32** | The journey template | Small, independent. Restores the only human-authored input to the UAT pipeline, whose documented path currently dead-ends. |
+| **32** | The journey template | **Shipped 2026-08-21.** Restored the only human-authored input to the UAT pipeline, whose documented path had dead-ended. |
 | **33** | Large-codebase remainder | Larger, and worth doing once a real run has shown which parts bite. |
 | **34** | Vendor neutrality | Annotations on files the graph phases restructure — land them after 24, or write them twice. |
 | **35** | Glossary as a graph invariant | Needs the graph from Seam 1. Promotes naming from convention to invariant. |
@@ -1493,17 +1493,9 @@ Added 2026-08-10, source: [fffej, "Two-way doors sometimes lock behind you"](htt
 
 ## Phase 32 — The journey template
 
-The second of the two missing components found by the sweep in Phase 14.
-
-**Missing:** `templates/journey-template.md` — `commands/uat.md`'s journey resolution (`--journey <id>` / feature-slug fallback / config) and the c4-context agent both consume `.sparkle/e2e-journeys/<id>.md`, but nothing ships a template for authoring one.
-
-**Purpose, reverse-engineered:** `memory-bank/e2e-journeys/<id>.md` is a consumed artifact — `/sparkle:uat` resolves it three ways (`--journey <id>`, feature-slug fallback, config) and the c4-context agent surfaces it. Journeys arrive by two routes: **task-scoped and agent-generated** (`creative/*-user-journey.md`, from `/sparkle:creative`), or **reusable, cross-task, and hand-authored** at `e2e-journeys/<id>.md`. The template serves the second route only.
-
-> It is **the only human-authored input to the UAT pipeline** — a person declaring which journey through the product is worth walking.
-
-- [ ] **Recreate the template** for hand-authored cross-task journeys. Distinct from `templates/e2e-spec-template.md`, which is the pipeline's *output* (a framework-agnostic E2E spec written from vetted telemetry) — not its input.
-- [ ] **Fix the dead end it creates.** The UAT spec's own error path tells a user to hand-author a journey *using a template that is not there*, then STOPs. Today that instruction cannot be followed.
-- [ ] Treat this as a **Phase 22 (outcome-based evidence) contact point**: a hand-authored journey is a human specifying what reality to check. It is currently unreachable, which is the same failure class as the discarded gate verdict — a human input the system invites and then cannot accept.
+**Shipped 2026-08-21.** `templates/journey-template.md` recreated for hand-authored, cross-task
+journeys, and `commands/uat.md`'s journey-resolution dead end now names it directly. See
+`CHANGELOG.md`.
 
 ---
 
