@@ -1871,6 +1871,108 @@ cited evidence, no fixes applied — is worth borrowing; its mechanism and timin
 
 ---
 
+## Phase 42 — Spend circuit breaker: a budget kill switch for dispatched agent work, not just for `auto-build`
+
+Added 2026-08-22, from a direct question about runaway subscription spend: does it make sense to
+kill a task once it crosses a token budget, and what does the industry already do here. Checked
+against what Claude Code and the Claude API actually ship today rather than designed from first
+principles — most of the mechanism already exists; the gap is that Sparkle doesn't use it.
+
+**This is not the deprioritized "unattended `auto-build` hardening" item** (§ Blocked, below),
+though it shares Lens 2 §5's vocabulary. That blocked entry is a *blast-radius* circuit
+breaker — files touched/deleted looking anomalous mid-run — scoped to `/sparkle:auto-build`'s
+no-human-until-the-end mode, and Marc deliberately deprioritized it 2026-08-08 because the
+default is human-in-the-loop, not unattended autonomy. This phase is a *spend* circuit breaker,
+and it applies even when a human is watching the top-level conversation: a dispatched subagent
+(`build-tdd-agent`, `build-batch-test-agent`, any spike lane) can loop for many turns burning
+tokens before it returns control and the human sees anything — which is Lens 2 §7's gap
+("a run that only reports at the end has deferred every checkpoint to the point where reversing
+course is most expensive") applying *per dispatch*, not only across a whole unattended run.
+Different axis, different trigger condition, no shared machinery with the blocked item beyond
+both being circuit breakers in the Lens 2 §5 sense.
+
+**What already exists and is directly usable, not merely analogous:**
+
+- The `claude` CLI's print-mode flags already implement the two-tier shape this phase would
+  otherwise have to invent: `--max-turns` bounds agentic turns, and **`--max-budget-usd` is a
+  hard dollar ceiling that already counts subagent spend** — "spend from subagents counts toward
+  the cap... spawning another subagent fails with `Budget limit reached`, and Claude Code stops
+  background subagents that are still running" (requires Claude Code v2.1.217+) — [CLI
+  reference](https://code.claude.com/docs/en/cli-reference.md). This is the actual kill switch,
+  already shipped, already subagent-aware. `benchmark/harness.py:322` already shells out to
+  `claude -p ... --output-format json`, so wiring `--max-budget-usd` into that `argv` builder is
+  a one-line, no-new-machinery change. **Open question, not settled by this reading:** whether
+  either flag can be set as a persistent default for an *interactive* session (`settings.json` or
+  a wrapper alias) rather than only passed at a one-off `-p` launch — print-mode-only is
+  confirmed, interactive is not, and that's the harder half of this phase.
+- `PreToolUse` hooks can already deny a specific tool call outright — exit code 2, or JSON
+  `{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", ...}}`
+  ([Hooks reference](https://code.claude.com/docs/en/hooks.md)) — the same mechanism
+  `hooks/workflow-transition-guard.sh` already uses as a backstop. A budget guard for the
+  interactive case is a `PreToolUse` hook of this same shape, not a new hook system.
+- The two-tier split this phase proposes — an **advisory** budget the agent paces itself
+  against, and a **hard** budget that stops the run — is not a novel design; it is what Anthropic
+  ships at two different layers today. The Messages API's `task_budget` is explicitly advisory
+  ("a suggestion the model is aware of," not enforced — [Task
+  budgets](https://platform.claude.com/docs/en/build-with-claude/task-budgets)), while Managed
+  Agents' session `budget` is a hard, dollar-denominated, platform-enforced cap. One load-bearing
+  detail for how Sparkle's own hard-kill should *behave*, not just trigger: a Managed Agents
+  session at its cap **pauses to `idle` with `stop_reason: budget_reached` — it does not
+  terminate** — preserving history and the sandbox, and resumes automatically once the budget is
+  raised or cleared ([Session budgets](https://platform.claude.com/docs/en/managed-agents/budgets)).
+  That is the same "position is recorded, not lost" property Sparkle's own workflow-graph
+  provenance ledger already gives every interruption (`context/workflow-graph.md`) — a
+  budget-triggered halt should be that, not a bare process kill.
+- The general pattern this phase is an instance of — trip on a threshold, fail fast, stop feeding
+  a doomed call — is Fowler's Circuit Breaker
+  ([martinfowler.com/bliki/CircuitBreaker.html](https://martinfowler.com/bliki/CircuitBreaker.html)),
+  already the vocabulary `docs/guiding-principles.md` Lens 2 §5 and §7 use for this exact gap
+  ("is there any circuit breaker for an anomalous blast radius mid-run").
+
+**What a Sparkle-native check would actually be, following the determinism ladder:** absolute
+spend is the wrong Tier 0 signal on its own — a legitimately large phase and a runaway loop both
+look like "many tokens" at any single instant, and a static ceiling either fires too late on a
+fast loop or kills a slow legitimate one. The check worth building is **spend since the last
+recorded state change**, which Sparkle can already compute without new infrastructure: every
+workflow-graph node entry is timestamped in the work item's provenance ledger (Phase 6), so "N
+turns or $X spent since the last `entered`/`completed` row" is a Tier 0 query over data that
+already exists, not a new tracking system. High spend *with* ledger movement is a large phase;
+high spend *without* it is the runaway signature — the same "replace a judgment with a check"
+move this roadmap's organizing principle already names, applied to cost instead of correctness.
+
+- [ ] **Wire `--max-budget-usd` (and `--max-turns` as a fallback where a dollar figure isn't
+      resolvable) into `benchmark/harness.py`'s `argv` builder**, config-driven per `RunConfig`,
+      not hardcoded — the harness is the one place today that already launches `claude -p`
+      programmatically, so this is the cheapest real deployment of the flag and doubles as the
+      first evidence of what a sane default ceiling looks like.
+- [ ] **Settle whether `--max-budget-usd`/`--max-turns` (or an equivalent) can be set for an
+      interactive session**, not only a one-off `-p` launch — check `settings.json` and any
+      session-scoped config surface before assuming a wrapper script is the only option. This is
+      the harder half, and it blocks recommending the practice for Marc's own day-to-day
+      interactive use, which is most of Sparkle's actual usage today.
+- [ ] **Add the "spend since last ledger movement" check as a Tier 0 script**, reading the same
+      provenance list `scripts/provenance-validator.sh` already parses — advisory first (log to
+      the futures ledger, Phase 5's precedent for "measure before gating"), promoted to a hard
+      `PreToolUse` block once the false-positive rate is known, the same promotion path Phase 5
+      itself declined to skip.
+- [ ] **On a hard trip, halt the same way an interruption already halts** — an `entered`-no-
+      `completed` provenance row, not a bare kill — so `/sparkle:go` resumption picks it up for
+      free rather than needing a second recovery path.
+- [ ] **Declare a per-agent-dispatch advisory turn budget in agent frontmatter** (mirroring
+      `tools:`/`model:`), surfaced through Phase 17's telemetry once it lands rather than gating
+      on it — an agent that reliably overruns its own declared budget is itself a finding worth a
+      roadmap item, the same way Phase 27's subagent roster audit already treats turn count as
+      evidence.
+
+**Not worth building:** a bespoke token-counting/accounting layer inside Sparkle — the CLI and
+API already report usage (`--output-format json`'s cost fields, `response.usage`), and
+duplicating that is the same mistake Phase 33 already declines elsewhere (don't bundle what the
+platform already gives you). Also not worth building: tripping on every individual tool call
+inside a subagent's own turn — the granularity that matches how Sparkle actually loses money is
+per-dispatch and per-phase, not per-`Bash`-call.
+
+---
+
 ## Blocked — real work, no order number until a prerequisite is settled
 
 These are not deprioritized and not dropped. Each is blocked on a decision or an artifact that
