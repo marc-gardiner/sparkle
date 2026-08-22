@@ -104,6 +104,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **39** | Citation staleness | Independent — pure git-date proxy, no dependency on the graph or benchmark phases. Reuses `affected-test-selection.md`'s diff-scoping principle rather than building a new one. |
 | **40** | Progressive C4-tiered verification | Independent — the schema-validation item sits beside Phase 38 in `build-verifier-agent` Step 7 (same file, different check); the layering-rules item is a template field plus a `technology.md`-resolved command, no shared machinery to build first. |
 | **41** | Schedule by locality, not just priority | Needs Phase 30's `**C4 Constructs**` field to exist before it has anything to sort by. |
+| **42** | Adversarial constraint review | Independent — reuses `shape.creative-fork`'s already-shipped fork pattern (Phase 20/24) and `spike-adversarial-agent`'s already-shipped methodology (`map.spike`); no new machinery to build first, and no dependency on Phase 23 settling `build-code-reviewer-agent`, a different lifecycle point. |
 
 **Phases 27–34 have no ordering constraint among themselves.** They are numbered so the file has
 one sequence, but any of them can be taken in any order once Phase 14 (the harness) and the
@@ -1850,6 +1851,69 @@ phase ends and the next begins. Whether decomposition itself should be drawn alo
 boundaries (so a plan never produces a phase straddling two containers in the first place) is a
 related but separate question, closer to Phase 30's plan-authoring seam than to this one's
 scheduling comparator — noted here so it isn't lost, not attempted here.
+
+---
+
+## Phase 42 — Adversarial constraint review: attack the plan's constraints before the human gate, not just spike's ADOPTs
+
+Added 2026-08-22, from a conversation about Sparkle's own adversarial-review posture. Phase 3 of
+`/sparkle:spike` (`spike-adversarial-agent`) is the one place in the repo doing real adversarial
+review — procedurally independent, evidence-anchored, and a hard reject blocks an unchanged
+ADOPT (AC-RISK-1). But it only ever attacks a *research* verdict inside `map.spike`, a lane that
+sits outside the tracked lifecycle by design. Nothing on the `shape → make` path attacks the
+plan itself — the document that states the constraints, acceptance criteria, and assumptions
+`make.phase-each` is about to build against — before code exists.
+
+**The gap, verified on disk.** `shape.plan-gate` (`graph/workflow-graph.yaml:214-219`) is
+`decided_by: human`, but the human reads the plan cold — nothing surfaces a counter-argument
+first. `agents/auto-build-phase-reviewer-agent.md:26` has one throwaway line — "read the diff
+adversarially" — but it runs on the committed diff inside `make`, after code exists, and isn't
+procedurally independent (same context, told to be skeptical rather than structurally separated
+from the plan's own reasoning). `build-code-reviewer-agent.md` is the same shape, later still.
+Both are Phase 23's open item, and both stay post-implementation regardless of how that item
+resolves — this phase is about the moment *before*, which nothing currently covers.
+
+**Distinguish from the two things this is not.** The `futures` ledger (Phase 5/17b,
+`land.archive`) measures structural drift in code that already exists — a scan, not an argument,
+run at ship time. The generic `/futures` skill is the same shape at a different point (pre-PR,
+still post-code). This phase is pre-*implementation*: it attacks the plan's stated constraints,
+the same temporal slot spike's Phase 3 occupies relative to Phase 4's human gate, just moved from
+`map.spike` onto the `shape` lane. `/futures`'s output style — read-only, judgment layered on
+cited evidence, no fixes applied — is worth borrowing; its mechanism and timing are not.
+
+- [ ] **Place the node between `shape.plan` and `shape.plan-gate`**, gated the same way
+      `shape.creative-fork` already is: a `shape.constraint-fork` (`decided_by: state`) deciding
+      whether the plan carries a load-bearing constraint worth attacking — an irreversible
+      choice, a security/compliance boundary, or an assumption the plan states as settled fact.
+      Flagged → `shape.constraint-check`; not flagged → straight to `shape.plan-gate`, the same
+      cost discipline `shape.creative-fork` already applies (Level 1 never reaches `shape.plan`
+      at all, so this only ever runs on Level 2+ work, and only the fraction of that whose plan
+      actually makes a load-bearing claim).
+- [ ] **Build the agent by adapting `spike-adversarial-agent`'s methodology, not inventing a new
+      one**: fresh dispatch, reads only the plan's stated constraints/ACs from the task file —
+      not the plan-writer's reasoning or scratch notes — and anchors every challenge to a cited
+      constraint, a concrete named check, or an explicit rule violation. Same four challenge
+      strands (worst failure mode, hidden cost, breaking scenario, skeptical-senior objection),
+      same `Upheld`/`Revised` disposition, same refusal to run on a substitute model
+      (`spike-adversarial-agent.md:121-124`'s reasoning applies unchanged: a challenge that
+      failed to land because the model was weak is indistinguishable from a claim that genuinely
+      survived).
+- [ ] **Route `Revised` through the existing human gate, not a new backward edge.**
+      `shape.plan-gate` already has `on_fail: shape.plan` and is `decided_by: human` — a
+      `Revised` disposition is exactly the input that gate needs to weigh, following the "no skip
+      flags, human escalation only" doctrine already governing every gate in the graph
+      (`ROADMAP.md`, organizing principle above). Do not add a second routing path around it.
+- [ ] **Decide the trigger for `constraint_flagged` explicitly**, mirroring how Phase 25 and
+      Phase 38 both refused to default a similarly open question. Candidates: an explicit
+      `## Constraints`/`## Assumptions` section in the task template, the complexity level (3-4
+      only), or a keyword/pattern scan — pick one and record why, don't inherit
+      `shape.creative-fork`'s trigger by assumption just because the fork shape matches.
+- [ ] **Out of scope for this phase.** Renaming `/sparkle:spike` or `/sparkle:creative` — a
+      smaller, separate, naming-only question, worth doing only if a future structural change
+      reveals a genuine name/lane mismatch, per Phase 24's precedent (resolved "structurally
+      rather than by taste"). Also out of scope: any change to the `futures` ledger scripts or
+      the generic `/futures` skill, and resolving Phase 23's `build-code-reviewer-agent` item —
+      that is a different lifecycle point with its own open decision.
 
 ---
 
