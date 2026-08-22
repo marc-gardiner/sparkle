@@ -1916,6 +1916,27 @@ cited evidence, no fixes applied — is worth borrowing; its mechanism and timin
       the generic `/futures` skill, and resolving Phase 23's `build-code-reviewer-agent` item —
       that is a different lifecycle point with its own open decision.
 
+**A cost/scope axis rides the existing "hidden cost" strand, not a fifth one.** Phase 43 (spend
+circuit breaker) is reactive — it trips during or after a dispatch. What Marc separately asked
+for is the prospective half: does the plan's *declared* scope already look too large before
+anything runs. Two distinct claims, both already fit the four inherited strands above without
+inventing a fifth:
+
+- **"Too large in scope"** is the INVEST **Small** criterion, not a new check — it already has an
+  entry (§ Blocked, "NFR INVEST criteria — needs a task-native rewrite") that names blast radius
+  under a threshold and is blocked on exactly one open question: what the threshold is and who
+  sets it. A plan that fails Small is a "worst failure mode" finding once that threshold exists.
+  Settle it there; this phase should cite it, not re-derive it.
+- **"Too large in estimated tokens" is the existing "hidden cost" strand, given something to cite
+  instead of argue.** Today that strand has no quantitative basis — it's opinion, not evidence,
+  same defect the organizing principle names everywhere else in this roadmap. Once Phase 14's
+  benchmark harness has more than one baseline run (its own stated blocker), a plan's declared
+  shape (phase count, AC count, complexity level) can be checked against historical token cost
+  for work of that shape, and a real outlier becomes a concrete, citable "hidden cost" finding
+  instead of a vague one. **Blocked on the same prerequisite Phase 21 already names — a baseline,
+  not just a working harness — so this is a follow-on refinement, not a Day 1 requirement of the
+  phase above.**
+
 ---
 
 ## Phase 43 — Spend circuit breaker: a budget kill switch for dispatched agent work, not just for `auto-build`
@@ -2029,6 +2050,22 @@ move this roadmap's organizing principle already names, applied to cost instead 
       on it — an agent that reliably overruns its own declared budget is itself a finding worth a
       roadmap item, the same way Phase 27's subagent roster audit already treats turn count as
       evidence.
+- [ ] **Feed `/sparkle:reflect` an efficiency check grounded in `/usage`'s per-agent attribution,
+      not a self-report.** `agents/reflection-agent.md` already asks the question — "Was
+      navigation and discovery efficient?" (:93), "Were there any tool usage patterns that
+      indicate inefficiency?" (:118), and a `Workflow Efficiency: Excellent / Good / Fair / Needs
+      Improvement` rating (:264) — but the answer today is the reflecting agent's own impression
+      of a session it just ran, with no data behind it. Once `/usage`'s per-skill/subagent/plugin
+      breakdown is confirmed reachable (the open question two bullets above), reflect can compare
+      *this task's* attribution against the historical norm for tasks of its shape and replace
+      that self-rating with a measured one — the same "replace a judgment with a check" move the
+      organizing principle names, and the same self-report-vs-evidence distinction Phase 22
+      already draws, applied here to *efficiency* rather than *correctness*: Phase 22 objects to
+      self-reported evidence backing agent-rule promotion; this objects to self-reported evidence
+      backing a workflow-quality rating. Different consumer, same defect. **Scope this as
+      efficiency signal only** — feeding it into the futures ledger (structural drift) or into
+      agent-rule promotion (Phase 19/22) is a separate decision for whichever of those phases
+      lands second, not an assumption to bake in here.
 
 **Not worth building:** a bespoke token-counting/accounting layer inside Sparkle — the CLI and
 API already report usage (`--output-format json`'s cost fields, `response.usage`), and
