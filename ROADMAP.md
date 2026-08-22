@@ -105,6 +105,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **40** | Progressive C4-tiered verification | Independent — the schema-validation item sits beside Phase 38 in `build-verifier-agent` Step 7 (same file, different check); the layering-rules item is a template field plus a `technology.md`-resolved command, no shared machinery to build first. |
 | **41** | Schedule by locality, not just priority | Needs Phase 30's `**C4 Constructs**` field to exist before it has anything to sort by. |
 | **42** | Adversarial constraint review | Independent — reuses `shape.creative-fork`'s already-shipped fork pattern (Phase 20/24) and `spike-adversarial-agent`'s already-shipped methodology (`map.spike`); no new machinery to build first, and no dependency on Phase 23 settling `build-code-reviewer-agent`, a different lifecycle point. |
+| **43** | Spend circuit breaker | Independent — `--max-budget-usd` is a shipped CLI flag and `benchmark/harness.py` already launches `claude -p` programmatically, so the cheapest item has no prerequisite; the ledger-based "spend since last movement" check rides Phase 6 (shipped); the frontmatter turn-budget item feeds, but doesn't block on, Phase 17 (telemetry). |
 
 **Phases 27–34 have no ordering constraint among themselves.** They are numbered so the file has
 one sequence, but any of them can be taken in any order once Phase 14 (the harness) and the
@@ -1917,7 +1918,7 @@ cited evidence, no fixes applied — is worth borrowing; its mechanism and timin
 
 ---
 
-## Phase 42 — Spend circuit breaker: a budget kill switch for dispatched agent work, not just for `auto-build`
+## Phase 43 — Spend circuit breaker: a budget kill switch for dispatched agent work, not just for `auto-build`
 
 Added 2026-08-22, from a direct question about runaway subscription spend: does it make sense to
 kill a task once it crosses a token budget, and what does the industry already do here. Checked
@@ -1951,6 +1952,25 @@ both being circuit breakers in the Lens 2 §5 sense.
   either flag can be set as a persistent default for an *interactive* session (`settings.json` or
   a wrapper alias) rather than only passed at a one-off `-p` launch — print-mode-only is
   confirmed, interactive is not, and that's the harder half of this phase.
+- **Correction: the dollar figure is a list-rate token estimate, not a real invoice — say so
+  plainly, since most of Sparkle's actual usage (Marc's own) is subscription-billed, not
+  pay-per-token.** Claude Code's own docs state this outright for the equivalent `/usage` figure
+  `--max-budget-usd` is compared against: *"Claude Max and Pro subscribers have usage included in
+  their subscription, so the session cost figure isn't relevant for billing purposes"* — [Manage
+  costs effectively](https://code.claude.com/docs/en/costs.md) § Track your costs. The underlying
+  token count is real and the flag still caps it; the dollar conversion is not what a subscription
+  is actually billed on. Frame this phase as "cap token/turn consumption," not "protect
+  subscription dollars" — related, not identical, and the earlier framing overstated it.
+- **The metric that actually maps to "eating my subscription" already exists, and it isn't a
+  dollar figure.** A Pro/Max plan is rate-limited on rolling 5-hour and weekly usage windows, and
+  `/usage`'s plan-usage breakdown already attributes recent usage by **skill, subagent, plugin,
+  and MCP server** (Claude Code v2.1.222+) — [Manage costs
+  effectively](https://code.claude.com/docs/en/costs.md) § Track your costs. That is a closer
+  match to "which of Sparkle's agents is burning my allowance" than any dollar figure: per-
+  subagent, already built, denominated in the thing a subscription plan is actually limited by.
+  Unconfirmed and worth checking before this is build-ready: whether that breakdown (or the
+  Team/Enterprise Analytics API / OpenTelemetry export the same doc names) is reachable
+  programmatically, or only ever interactive.
 - `PreToolUse` hooks can already deny a specific tool call outright — exit code 2, or JSON
   `{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", ...}}`
   ([Hooks reference](https://code.claude.com/docs/en/hooks.md)) — the same mechanism
