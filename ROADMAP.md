@@ -95,7 +95,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **29** | Domain health at version boundaries | Needs C4 artifacts to consume and a version boundary to hang on. Feeds Phase 16's ratification path. The walking is already done — do not build a new walker. |
 | **30** | C4 as the SDLC spine (progressive artifacts + Structurizr spike) | Pairs with 29 — both consume and reconcile C4 artifacts. "Reconcile against the glossary" only means something once the glossary is enforced (16), not advisory. The advisory-only `shape.c4-gate` can ship independently; its promotion to a hard block is blocked on 14. |
 | **31** | Reversibility decay | Rides Phase 5's ledger and Phase 10's promotion path, both of which land earlier. No new command, so no independent blocker. |
-| **32** | The journey template | Small, independent. Restores the only human-authored input to the UAT pipeline, whose documented path currently dead-ends. |
+| **32** | The journey template | **Shipped 2026-08-21.** Restored the only human-authored input to the UAT pipeline, whose documented path had dead-ended. |
 | **33** | Large-codebase remainder | Larger, and worth doing once a real run has shown which parts bite. |
 | **34** | Vendor neutrality | Annotations on files the graph phases restructure — land them after 24, or write them twice. |
 | **35** | Glossary as a graph invariant | Needs the graph from Seam 1. Promotes naming from convention to invariant. |
@@ -103,8 +103,8 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **38** | Per-cycle lint/typecheck back-pressure in the TDD loop | Independent — same touch points as Phases 9 and 25 (`build-tdd-agent.md`, `build-batch-test-agent.md`) but a different check with no shared machinery to build once. No dependency on anything above. |
 | **39** | Citation staleness | Independent — pure git-date proxy, no dependency on the graph or benchmark phases. Reuses `affected-test-selection.md`'s diff-scoping principle rather than building a new one. |
 | **40** | Progressive C4-tiered verification | Independent — the schema-validation item sits beside Phase 38 in `build-verifier-agent` Step 7 (same file, different check); the layering-rules item is a template field plus a `technology.md`-resolved command, no shared machinery to build first. |
-| **41** | Adversarial constraint review | Independent — reuses `shape.creative-fork`'s already-shipped fork pattern (Phase 20/24) and `spike-adversarial-agent`'s already-shipped methodology (`map.spike`); no new machinery to build first, and no dependency on Phase 23 settling `build-code-reviewer-agent`, a different lifecycle point. |
-| **42** | Spend circuit breaker for dispatched agent work | Independent — the CLI flags it wires already exist and `benchmark/harness.py` already launches `claude -p` programmatically, so the cheapest item has no prerequisite; the ledger-based "no progress" check rides Phase 6 (shipped); the frontmatter-budget item feeds, but doesn't block on, Phase 17 (telemetry). |
+| **41** | Schedule by locality, not just priority | Needs Phase 30's `**C4 Constructs**` field to exist before it has anything to sort by. |
+| **42** | Adversarial constraint review | Independent — reuses `shape.creative-fork`'s already-shipped fork pattern (Phase 20/24) and `spike-adversarial-agent`'s already-shipped methodology (`map.spike`); no new machinery to build first, and no dependency on Phase 23 settling `build-code-reviewer-agent`, a different lifecycle point. |
 
 **Phases 27–34 have no ordering constraint among themselves.** They are numbered so the file has
 one sequence, but any of them can be taken in any order once Phase 14 (the harness) and the
@@ -114,7 +114,7 @@ graph phases have landed. Everything before 27 does have a stated reason to sit 
 2 is shipped, its characterization check folded into 25 · 6 → 7 → 20 → 24 · 15 sits behind 6
 (fork inputs recorded) and behind 14 · nothing measurable happens before 14 *and* 15 · 23's
 deletions want 18's gate first · 35 needs Seam 1 · **19's rule promotion is blocked on 22.**
-**30's hard-gate promotion is blocked on 14.**
+**30's hard-gate promotion is blocked on 14. 41 needs 30's field before it has anything to read.**
 
 **What needs no integration at all:** Phases 1b, 12, 13, 37 and 11's lossless half (2, 4, 5, 8 and 9 have shipped). They
 are the honest way to test the determinism ladder — and to bank real token savings — before
@@ -1495,17 +1495,9 @@ Added 2026-08-10, source: [fffej, "Two-way doors sometimes lock behind you"](htt
 
 ## Phase 32 — The journey template
 
-The second of the two missing components found by the sweep in Phase 14.
-
-**Missing:** `templates/journey-template.md` — `commands/uat.md`'s journey resolution (`--journey <id>` / feature-slug fallback / config) and the c4-context agent both consume `.sparkle/e2e-journeys/<id>.md`, but nothing ships a template for authoring one.
-
-**Purpose, reverse-engineered:** `memory-bank/e2e-journeys/<id>.md` is a consumed artifact — `/sparkle:uat` resolves it three ways (`--journey <id>`, feature-slug fallback, config) and the c4-context agent surfaces it. Journeys arrive by two routes: **task-scoped and agent-generated** (`creative/*-user-journey.md`, from `/sparkle:creative`), or **reusable, cross-task, and hand-authored** at `e2e-journeys/<id>.md`. The template serves the second route only.
-
-> It is **the only human-authored input to the UAT pipeline** — a person declaring which journey through the product is worth walking.
-
-- [ ] **Recreate the template** for hand-authored cross-task journeys. Distinct from `templates/e2e-spec-template.md`, which is the pipeline's *output* (a framework-agnostic E2E spec written from vetted telemetry) — not its input.
-- [ ] **Fix the dead end it creates.** The UAT spec's own error path tells a user to hand-author a journey *using a template that is not there*, then STOPs. Today that instruction cannot be followed.
-- [ ] Treat this as a **Phase 22 (outcome-based evidence) contact point**: a hand-authored journey is a human specifying what reality to check. It is currently unreachable, which is the same failure class as the discarded gate verdict — a human input the system invites and then cannot accept.
+**Shipped 2026-08-21.** `templates/journey-template.md` recreated for hand-authored, cross-task
+journeys, and `commands/uat.md`'s journey-resolution dead end now names it directly. See
+`CHANGELOG.md`.
 
 ---
 
@@ -1808,7 +1800,61 @@ project the seam to wire one in.
 
 ---
 
-## Phase 41 — Adversarial constraint review: attack the plan's constraints before the human gate, not just spike's ADOPTs
+## Phase 41 — Schedule by locality, not just priority: batch same-construct work to cut context-switching cost
+
+Raised by Marc 2026-08-20, checked against the repo rather than taken on the premise. Phase 30
+gives every task a `**C4 Constructs**` field, but nothing downstream reads it as an ordering
+signal — only as a gate value. `agents/auto-build-orchestrator-agent.md:144` collects a task's
+phase list *"in order"* straight from whatever sequence the Implementation Roadmap was authored
+in, and `commands/roadmap.md` exposes exactly two ordering inputs for the feature queue —
+`priority` (high/medium/low) and `complexity` — neither construct-aware. A plan or a queue can
+legally sequence an auth-container phase, then a billing-container phase, then back to auth:
+three full mental-model reloads for whatever executes the sequence, priced nowhere. This is the
+same "switching cost" Lens 3 (`docs/guiding-principles.md`) already names as a tracked concern —
+but Lens 3 scopes it to vendor/host switching only (`context/subagent-dispatch.md` is named as
+that seam). Nothing applies the same discipline to a project's own architectural areas, at the
+exact altitude Phase 30 tags but never uses for sequencing.
+
+**Two distinct places this bites, worth naming separately because they have different owners and
+different queues:**
+- **Within one task's plan.** `shape.plan` (via `spec-writer-agent` or a human author) orders
+  phases however they happened to get written; `make.phase-each` then just walks that list in
+  order. A plan touching three components in scattered order costs the build loop three reloads
+  it didn't have to.
+- **Across the feature backlog.** `/sparkle:roadmap` and `/sparkle:auto-build` choosing what to
+  pick up next — currently priority-and-complexity only.
+
+- [ ] **Use `**C4 Constructs**` as a secondary sort key, not just a gate value.** Wherever a plan
+      or a queue has latitude (phases/tasks tied on priority, or with no declared dependency
+      ordering them), prefer the ordering that groups shared Container/Component work together
+      over one that scatters it.
+- [ ] **Priority still wins the tie — this is not a free reorder.** Locality batching resolves
+      ties *within* a priority tier only; a lower-priority same-construct item must never jump
+      ahead of a higher-priority different-construct one. State the rule here so it isn't
+      re-litigated per implementation site.
+- [ ] **Add a `locality_grouping: off|advisory|strict` sparkle-config key**, defaulting to
+      `advisory`: `advisory` breaks same-priority ties toward locality and logs the count of
+      reloads avoided (or would-have-avoided, if `off`); `strict` would let locality outrank an
+      *unstated* priority difference, which needs the harness's evidence before it is ever the
+      default — same posture Phase 30 already takes with `shape.c4-gate`'s own advisory-first
+      rollout.
+- [ ] **Measure before defaulting on, per Lens 1's own measurement requirement.** Phase 14's
+      harness should show batching actually reduces reload cost (wall-clock, or a proxy for
+      reviewer/agent context reloads) before `advisory` becomes anything stronger than a logged
+      count.
+- [ ] **Blocked on Phase 30 landing.** The `**C4 Constructs**` field this reads does not exist
+      until Phase 30 ships it.
+
+**Not in scope, and worth stating why.** This phase reorders phases/tasks that are already
+decomposed — it does not touch *how* `spec-writer-agent` or `/sparkle:plan` decides where one
+phase ends and the next begins. Whether decomposition itself should be drawn along C4 construct
+boundaries (so a plan never produces a phase straddling two containers in the first place) is a
+related but separate question, closer to Phase 30's plan-authoring seam than to this one's
+scheduling comparator — noted here so it isn't lost, not attempted here.
+
+---
+
+## Phase 42 — Adversarial constraint review: attack the plan's constraints before the human gate, not just spike's ADOPTs
 
 Added 2026-08-22, from a conversation about Sparkle's own adversarial-review posture. Phase 3 of
 `/sparkle:spike` (`spike-adversarial-agent`) is the one place in the repo doing real adversarial

@@ -44,6 +44,12 @@ sizing note) and a second orphaned-file finding beyond the `docs/` audit — `co
   `sparkle-uat-spec.md`: robust multi-source `/sparkle:ux-ingest`, a Healer companion agent,
   Playwright Test Agents generator handoff, a visual-diff layer, and nine open design
   questions. The only part of that 1,557-line spec still cited live (from `commands/ux-ingest.md`).
+- **`templates/journey-template.md`** (ROADMAP.md Phase 32) — the only human-authored input to
+  the UAT pipeline, missing since `commands/uat.md` and the c4-context agent were written to
+  consume `.sparkle/e2e-journeys/<id>.md` but nothing ever shipped a template for authoring one.
+  Covers the happy/mobile/negatives/errors section shape `/sparkle:uat` parses (steps, a Verify
+  checklist, Cleanup, and per-section Actor), plus a Test Accounts Used table `/sparkle:uat`
+  checks before falling back to `uat-config.md`'s project-wide persona map.
 
 ### Changed
 
@@ -77,6 +83,10 @@ sizing note) and a second orphaned-file finding beyond the `docs/` audit — `co
   `context/build-steps/step3-tdd.md` (`:43`→`:35`). Citations inside shipped-phase historical
   narrative (describing a past state on purpose, e.g. Phase 16's before/after tables) were left
   alone even where the line no longer resolves — that's correct, not stale.
+
+- **`commands/uat.md`'s journey-resolution dead end fixed.** Its STOP instruction told a user to
+  hand-author a journey "using a template that is not there" — it now names
+  `${CLAUDE_PLUGIN_ROOT}/templates/journey-template.md` directly.
 
 ### Removed
 

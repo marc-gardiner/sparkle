@@ -172,6 +172,7 @@ sparkle/
 │   ├── base-standards-template.md   # scaffolded into agent-rules/ by /sparkle:init
 │   ├── c4-manifest-template.md
 │   ├── e2e-spec-template.md
+│   ├── journey-template.md
 │   ├── product-template.md
 │   ├── sparkle-config-template.md
 │   ├── standards-template.md
