@@ -6,9 +6,8 @@ argument-hint: <slug> [--offline] [--fresh]
 # SPARKLE-AUTO-BUILD Command — Autonomous Multi-Phase Build (subagent orchestrated)
 
 Drives **all remaining** unchecked phases of a planned task to completion in one
-continuous run, proceeding automatically after a thin per-phase compliance review —
-the way superpowers' subagent-driven-development executes a plan without pausing
-between tasks. The whole run (discovery, gates, pre-flight scan, the phase loop, halt
+continuous run, proceeding automatically after a thin per-phase compliance review,
+without pausing between tasks. The whole run (discovery, gates, pre-flight scan, the phase loop, halt
 logic, deviation ledger) executes inside **`sparkle:auto-build-orchestrator-agent`**,
 which dispatches a **fresh `sparkle:build-orchestrator-agent` per phase** — the
 exact same engine `/sparkle:build` uses. This command is a thin dispatcher that owns only
