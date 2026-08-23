@@ -1105,8 +1105,9 @@ never checks whether the thing built is the thing specified.
 **Layer, don't merge.** Story Complete stays an independent engine; Sparkle becomes a consumer
 that requires a universe and refuses to build without one. The seam already exists —
 `tools/mcp_server.py` exposes validation and serialization over stdio to any MCP client — so this
-is wiring, not a codebase merge. Full reasoning, including why merging is the wrong move:
-`.untracked/unification-analysis-2026-08-05.md`.
+is wiring, not a codebase merge. Full reasoning, including why merging is the wrong move, the
+seam-by-seam gain/risk breakdown, and the 2026-08-08 cross-check against real Chronium usage:
+`docs/story-complete-integration-design.md`.
 
 Build one seam at a time and use it on real work before starting the next. **Seam 2 is the one to
 reach for if only one thing gets built.** Seams 1 and 4 are Phase 19.
@@ -2305,7 +2306,8 @@ what they depended on.
 may touch the workflow graph's `make.phase-each` loop — and Phase 20 already proved once that a
 loop can fail to fit the graph's provenance model (the recovery ladder stayed prose rather than
 being forced into schema). Any change here follows that same caution, and needs Marc's sign-off
-before it goes near `graph/workflow-graph.yaml`.
+before it goes near `graph/workflow-graph.yaml`. Problem statement, the borrowed vocabulary, and
+the staged path if the spike below confirms a real case: `docs/level4-fog-of-war-design.md`.
 
 - [ ] **Spike first, don't design directly** — route through `/sparkle:spike`, the same
       evidence-gated pattern Phase 30's Finding 5 already used for a comparable "should we adopt a
