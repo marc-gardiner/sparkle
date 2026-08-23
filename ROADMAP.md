@@ -24,7 +24,12 @@ neutrality (Phase 33). 2026-08-17 checked an external quality-engineering articl
 "Agentic Code Quality") against the existing roadmap: three of its four high-leverage claims
 already had a home and got a corroborating citation (Phase 23's code-reviewer item, Phase 25,
 § Blocked's NFR quality dimensions); the fourth — back-pressure earlier in the TDD loop, not
-only at Step 7 — was a genuine unclaimed gap and became Phase 38.
+only at Step 7 — was a genuine unclaimed gap and became Phase 38. 2026-08-23 checked
+[mattpocock/skills](https://github.com/mattpocock/skills) against the current roadmap across six
+of its skills plus its issue-tracker pattern: three findings extended already-open phases in
+place (Phase 19's vocabulary routing, Phase 30's relocated open item, Phase 37's citation) and
+five became new phases (44-49, one of which — 49 — bundles two related findings). Full source
+comparison in `.untracked/sparkle-vs-mattpocock-skills-2026-08-23.md`.
 
 **Phase 0 (delete backwards compatibility) and the first test suite shipped 2026-08-05/08** —
 see `CHANGELOG.md`. Phase 0 removed 1,353 net lines across 51 files, which invalidated line
@@ -106,6 +111,12 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **41** | Schedule by locality, not just priority | Needs Phase 30's `**C4 Constructs**` field to exist before it has anything to sort by. |
 | **42** | Adversarial constraint review | Independent — reuses `shape.creative-fork`'s already-shipped fork pattern (Phase 20/24) and `spike-adversarial-agent`'s already-shipped methodology (`map.spike`); no new machinery to build first, and no dependency on Phase 23 settling `build-code-reviewer-agent`, a different lifecycle point. |
 | **43** | Spend circuit breaker | Independent — `--max-budget-usd` is a shipped CLI flag and `benchmark/harness.py` already launches `claude -p` programmatically, so the cheapest item has no prerequisite; the ledger-based "spend since last movement" check rides Phase 6 (shipped); the frontmatter turn-budget item feeds, but doesn't block on, Phase 17 (telemetry). |
+| **44** | Agent-facing prose craft (Lens 5) | Independent — one new lens doc, following the exact Lens 1-4 template already in `docs/guiding-principles.md`. Feeds Phase 26's still-open remaining shards, but doesn't block on them landing first. |
+| **45** | Code review smell baseline — the missing nine | Loosely sequenced after Phase 23's `build-code-reviewer-agent` independence decision (same file, redesign risk) — otherwise independent and small. |
+| **46** | Grilling — a shared batched-frontier interview primitive | Independent to build; full validation (turns-to-plan, before/after) rides Phase 14's harness once baselined. |
+| **47** | Diagnosing-bugs — a loop-construction catalog for the Iron Law | Independent, additive to already-shipped Phase 9. No blocker. |
+| **48** | Wayfinder — fog of war for Level 4 planning | Independent but explicitly not a quick win — gated behind its own spike, and any graph-schema question follows Phase 20's own caution against forcing a loop that doesn't fit the schema. |
+| **49** | Human-centered docs — verification signals, honest limitations, a generated reference | Content half is independent and cheap; the generator half is more machinery, staged after — same lossless/lossy split as Phase 11. |
 
 **Phases 27–34 have no ordering constraint among themselves.** They are numbered so the file has
 one sequence, but any of them can be taken in any order once Phase 14 (the harness) and the
@@ -116,10 +127,23 @@ graph phases have landed. Everything before 27 does have a stated reason to sit 
 (fork inputs recorded) and behind 14 · nothing measurable happens before 14 *and* 15 · 23's
 deletions want 18's gate first · 35 needs Seam 1 · **19's rule promotion is blocked on 22.**
 **30's hard-gate promotion is blocked on 14. 41 needs 30's field before it has anything to read.**
+45 loosely follows 23 (same file, redesign risk) · 46's benchmark half rides 14 · 48 starts with
+a spike, not a design, and only touches the graph schema if that spike finds a real case.
 
-**What needs no integration at all:** Phases 1b, 12, 13, 37 and 11's lossless half (2, 4, 5, 8 and 9 have shipped). They
-are the honest way to test the determinism ladder — and to bank real token savings — before
-betting the architecture on it.
+**What needs no integration at all:** Phases 1b, 12, 13, 37, 44, 47 and 11's lossless half (2, 4,
+5, 8 and 9 have shipped). They are the honest way to test the determinism ladder — and to bank
+real token savings — before betting the architecture on it.
+
+**New from the 2026-08-23 mattpocock/skills review — worth pulling forward alongside the list
+above, not left at their number.** Phase 44 (one lens doc, following an existing template),
+Phase 47 (additive content to an already-shipped file), and Phase 49's first two items (prose
+only, no new machinery) share the same profile as the "no integration" list: no dependency on
+the harness or the graph, cheap, safe to do before Phases 27–35. Phase 45's content addition
+joins them once Phase 23's `build-code-reviewer-agent` question is settled — or standalone, if
+that stalls. Phase 46's rewire and Phase 49's generator are real value but not free the same way;
+do them after the items above, not because they're blocked, but because they cost more than one
+sitting. Phase 48 is the one item from this review that is **not** a quick win — see its own
+entry for why it starts with a spike rather than a design.
 
 ---
 
@@ -1129,6 +1153,34 @@ on Phase 22** — do not wire self-reported evidence to a validator.
       it yet. Largest and most invasive of the four seams. Its existing `TAXONOMY_GAP` halt
       survives the change — it just becomes a schema failure the tool call surfaces, rather than a
       self-reported one.
+- [ ] **Vocabulary challenge, routed by task type, not a new glossary.** Added 2026-08-23, from a
+      review of [mattpocock/skills' `domain-modeling`
+      skill](https://github.com/mattpocock/skills/blob/main/skills/engineering/domain-modeling/SKILL.md),
+      which actively challenges conflicting terminology mid-conversation rather than only linting
+      it after the fact. Sparkle's nearest artifact, the C4 glossary (Phase 16), is generated and
+      advisory — it never pushes back on a term as the user is typing it. The tempting move is to
+      graft that live-challenge behavior onto `/sparkle:brainstorm` and `/sparkle:plan` against
+      Sparkle's own C4 glossary. **That's the wrong target for half of Sparkle's work.** Once this
+      seam lands, `spec-writer-agent` calls Story Complete's MCP tools for `End-User Feature`
+      tasks and gets back nodes validated against Story Complete's own
+      `nsm/meta.domain-vocabulary.yaml` — a versioned, machine-readable glossary with
+      `definition`/`usage`/`do_not_confuse_with`/`review_trigger` fields per term, already more
+      rigorous than either mattpocock's `CONTEXT.md` convention or Sparkle's own C4 glossary.
+      Building a second live-challenge authority against Sparkle's glossary in isolation would
+      compete with the "library of interfaces it calls, not a schema it internalizes" boundary
+      this phase already commits to. **Route the behavior by task type instead:** for
+      `End-User Feature` tasks, the challenge fires against Story Complete's domain-vocabulary via
+      the same Seam 4 tool call `spec-writer-agent` already makes; for `NFR/Infrastructure` tasks
+      (which Story Complete's own `docs/PRINCIPLES.md` explicitly disclaims), Sparkle's C4
+      glossary stays sole authority, and that is the only place a Sparkle-native live-challenge
+      discipline is actually warranted. This is also the mechanism, not a separate pass, that
+      would surface Phase 30's open question below in real time rather than needing a dedicated
+      reconciliation effort.
+- [ ] **The Story Complete/C4 vocabulary question, relocated from Phase 30.** Phase 30's own audit
+      (Finding 4) flagged and asked that this be recorded here rather than there: whether a C4
+      `bounded context` and a Story Complete `arc.` boundary name the same partition or two
+      different ones. Unresolved until Seam 4 exists to check it against — tracked here, not as a
+      Phase 30 deliverable.
 - [ ] **Later — rule promotion.** A `_learned/` entry with sufficient `evidence_count` graduates
       into a `rule.` node, at which point the validator enforces what was previously a suggestion.
       The most novel mechanism in the combined system, and the best argument for the whole design —
@@ -1139,6 +1191,16 @@ on Phase 22** — do not wire self-reported evidence to a validator.
       candidate fix** — gate failures, budget exhaustion, recovery-ladder invocations, skip
       violations, and replans are exit codes and counters rather than an agent's opinion of its own
       work. They are generated today and discarded.
+      **Once the signal is fixed, filter promotion with mattpocock's ADR test** ([`domain-modeling`
+      SKILL.md](https://github.com/mattpocock/skills/blob/main/skills/engineering/domain-modeling/SKILL.md)):
+      offer promotion only when all three hold — hard to reverse, surprising without context, and
+      the result of a real trade-off with genuine alternatives. A `_learned/` entry that is easy to
+      revert, unsurprising, or has no real alternative it was weighed against doesn't earn
+      validator enforcement even with sufficient `evidence_count`; it stays a suggestion. This is
+      a filter on top of the outcome-based signal Phase 22 fixes, not a replacement for it — a rule
+      can be well-evidenced and still fail this test, and vice versa is not true (a rule failing
+      the ADR test with strong evidence is still a candidate for *documentation*, just not for
+      *enforcement*).
 
 ---
 
@@ -1473,7 +1535,7 @@ Either way the task file's declared construct resolves to a real doc before the 
 - [ ] **Wire body composition to actually populate § 2.6** once `shape.c4-gate`'s manifest-diff plumbing exists — `/sparkle:ship`'s body-assembly step (`context/archive/merge-and-pr.md`) reads the pre/post manifest hashes for the task's linked C4 Constructs and renders only the rows that changed.
 - [ ] **Add the `pr-body-guard.sh` blocking check** — a claimed level must match the manifest diff, an omitted level must correspond to an actually-unchanged hash — only after the above is reliably derivable. Do not ship a checkable field before the thing that checks it exists.
 - [ ] **Ship `shape.c4-gate` advisory-only first** (`halt_on_fail: false`); do not flip to a hard block until Phase 14 has measured it. This is the phase's single biggest cost risk, and the rollout is the mitigation, not a footnote.
-- [ ] **Record the Story Complete/C4 vocabulary question as an open item under Phase 19**, not a Phase 30 deliverable — resolve whether `bounded context` (C4) and `arc.` boundaries (Story Complete) are the same concept once seam 4 exists to check it against.
+- [x] **Record the Story Complete/C4 vocabulary question as an open item under Phase 19**, not a Phase 30 deliverable. **Done 2026-08-23** — relocated to Phase 19's own checklist; the resolution itself still waits on Seam 4 landing, tracked there now, not here.
 - [ ] **Do not start Wardley Mapping work.** No open item here; Finding 5 is the recorded reasoning so the question isn't re-raised without new evidence that ADOPT/BORROW/TRAP/DEFER is insufficient for a specific recurring build-vs-buy case.
 
 **Not in scope:** rewriting the bottom-up brownfield pipeline (Finding 1's brownfield justification holds on its own merits) or building a new cross-context-mapping notation — DDD's *sequencing* is the gap, not DDD's *vocabulary*, which the glossary already carries. Also not in scope: making the Container/Context gate universal across all complexity levels — the graduated table above is the considered answer to that question, not an oversight.
@@ -1586,6 +1648,21 @@ Linear, Jira, and two-way sync (reading external edits, comments, or reopens bac
 state — a real distributed-state problem: webhooks, drift detection, conflict resolution) are
 explicitly **out of scope for this phase** — revisit only if a real user on one of those trackers
 asks, the same adoption-evidence bar Phase 15 already applies elsewhere.
+
+**Counter-evidence worth citing, added 2026-08-23.** This phase's rationale rejects a generic
+multi-tracker abstraction on the strength of the GitLab/Bitbucket removal — three provider paths
+that had never been exercised. [mattpocock/skills' `setup-matt-pocock-skills`
+pattern](https://github.com/mattpocock/skills/blob/main/skills/engineering/setup-matt-pocock-skills/issue-tracker-github.md)
+is a working counter-example of the same shape this phase declined: it supports GitHub, GitLab,
+Linear, and local markdown, but avoids per-skill provider logic by resolving everything through
+**one indirection pointer** (`docs/agents/issue-tracker.md`, written once by a setup skill) that
+every tracker-touching skill reads at runtime — the skills themselves never change, only the
+pointer's target does. That doesn't overturn this phase's GitHub-only scoping — the adoption-
+evidence bar above still applies, and a pointer file is still a second provider surface to test
+even if it's a thin one — but it does mean "a generic abstraction always rots like GitLab support
+did" isn't quite the right lesson to draw; the shape that rotted was per-skill provider branching,
+not indirection through a single pointer. Worth a citation here so the next person to reconsider
+scope starts from this counter-example instead of re-deriving it.
 
 - [ ] **Add an `issue_tracking` config key** to `.sparkle/sparkle-config.md` (`templates/sparkle-config-template.md`), default `none`, alternative `github-issues`. Opt-in per project — this must not fire for every Sparkle user, only ones who choose it, the same pattern `archive_strategy` already uses.
 - [ ] **Add an `Issue` header field to the task file** (`templates/task-template.md`), alongside the existing `Roadmap`/`Branch` fields — `**Issue**: [github issue #/url or N/A]`.
@@ -2073,6 +2150,207 @@ duplicating that is the same mistake Phase 33 already declines elsewhere (don't 
 platform already gives you). Also not worth building: tripping on every individual tool call
 inside a subagent's own turn — the granularity that matches how Sparkle actually loses money is
 per-dispatch and per-phase, not per-`Bash`-call.
+
+---
+
+## Phase 44 — Agent-facing prose craft (Lens 5) and its lens for Phase 26's remaining shards
+
+Added 2026-08-23, from a review of [mattpocock/skills'
+`writing-for-agents`](https://github.com/mattpocock/skills/blob/main/skills/productivity/writing-for-agents/SKILL.md),
+its reference for writing any document an agent consumes — a skill, a `CLAUDE.md`, a doc reached
+by a pointer. Checked against `docs/guiding-principles.md` rather than adopted on the source's
+authority: four lenses already exist there (Context Economy, Agent-Security Posture, Vendor
+Neutrality, Reviewer Load), each with a Principle/Why/How-to-check-it-holds template, each feeding
+a named phase per the doc's own § Applying these principles. None of the four covers what this
+source covers: not *should this load at all* (Lens 1) or *does the reader know where to look*
+(Lens 4), but *given that a passage is in the file, is it placed correctly, and does every
+sentence earn its place*.
+
+- [ ] **Add Lens 5 — Agent-Facing Prose Craft to `docs/guiding-principles.md`**, following the
+      exact Lens 1-4 template. Cover: **Context Pointers** (a pointer's wording, not its target,
+      decides whether the agent reaches the material, and how reliably); **Information Hierarchy**
+      (in-file step / in-file reference / disclosed reference — when a section has earned a split
+      into its own `context/` file, tested by whether every branch needs it or only some do); the
+      **no-op test** (does this sentence change behavior versus the model's default — if not,
+      delete the sentence, not just trim it); and the **negation pitfall** (steering by
+      prohibition drags the forbidden behavior into context and makes it more available, not
+      less — state the positive target, reserve a prohibition for a hard guardrail paired with
+      one). Cite the source skill directly.
+- [ ] **Update § Applying these principles' step 6** (the lens-to-phase mapping) to add Lens 5 →
+      Phase 26.
+- [ ] **Apply Lens 5 as the analytical lens for Phase 26's still-open remaining shards**
+      (`agents/` ~12,200 lines, `context/` ~9,600, `templates/`) rather than a plain grammar read.
+      Phase 26's own text already draws this line: *"A genuine full-prose read... is a separate,
+      larger job"* — the no-op test and information-hierarchy questions are structural findings a
+      grammar pass cannot surface, and are the reason that larger job is worth doing rather than
+      stopping at mechanical correctness.
+- [ ] **Do not duplicate Lens 1.** Lens 1 asks *should this load at all, for this command*; Lens 5
+      asks *given that it loads, is it placed correctly and is every sentence earning its place* —
+      a finer-grained question inside files Lens 1 has already scoped in, not a second pass over
+      the same question.
+
+---
+
+## Phase 45 — Code review smell baseline: the missing nine
+
+Added 2026-08-23, from a review of [mattpocock/skills'
+`code-review`](https://github.com/mattpocock/skills/blob/main/skills/engineering/code-review/SKILL.md),
+which carries a fixed 12-item Fowler smell baseline (citing *Refactoring* ch.3) as a fallback
+whenever a repo documents no standards of its own. `agents/build-code-reviewer-agent.md`'s own
+"Code Smell Detection" section carries 6 (God Object/Function, Shotgun Surgery, Feature Envy,
+Primitive Obsession, Dead Code, Magic Numbers/Strings), three of which overlap the source's
+dozen — leaving nine genuinely missing: Mysterious Name, Duplicated Code, Data Clumps, Repeated
+Switches, Divergent Change, Speculative Generality, Message Chains, Middle Man, Refused Bequest.
+
+- [ ] **Add the nine missing smells**, each phrased symptom → fix in the file's existing format.
+      Cite the source skill (and, through it, *Refactoring* ch.3) as the catalog.
+- [ ] **Make the judgement-call / repo-override framing explicit at the section's head, not
+      implicit.** The source skill states both rules plainly: a baseline smell is *"a labelled
+      heuristic, never a hard violation,"* and *"a documented repo standard always wins"* — where
+      it endorses something the baseline would flag, the baseline is suppressed. This mirrors the
+      file's own existing Step 0 framing (a documented `standards.md` pattern already overrides
+      bare judgment elsewhere in the same agent) rather than inventing new severity vocabulary.
+- [ ] **Sequence after Phase 23's `build-code-reviewer-agent` independence item settles** (give it
+      exec ability, or shrink it and move its checks into a deterministic gate) rather than before
+      — content added to a section that might get restructured is wasted work if Phase 23 lands
+      first. If Phase 23 stalls, do the content addition standalone; it is additive to whatever
+      shape the file ends up in either way.
+
+---
+
+## Phase 46 — Grilling: a shared batched-frontier interview primitive
+
+Added 2026-08-23, from a review of [mattpocock/skills'
+`grilling`](https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md).
+`commands/brainstorm.md:8` states its clarifying-question step runs *"one-question-at-a-time"* —
+every question is a separate round-trip. The source pattern asks every currently-answerable
+question in one numbered round, each with a recommended default, waits for the user, recomputes
+what's newly answerable from the answers, and repeats until nothing is left unsettled.
+
+- [ ] **Author `context/grilling.md`**: the round/frontier primitive as its own reusable context
+      file. A question belongs to the current round only if every fact it depends on is already
+      known; recompute the frontier after each round's answers land; the session is done when the
+      frontier is empty. Modeled directly on the source skill's round format and recommended-
+      answer convention.
+- [ ] **Rewire `commands/brainstorm.md`'s clarifying-question step** to load `context/grilling.md`
+      and batch by round instead of one question at a time. Preserve the existing "multiple-choice
+      preferred, grounded in the knowledge just loaded" framing — that constraint is unrelated to
+      the frontier pattern and stays as-is.
+- [ ] **Route fact-finding, not decisions, to a subagent**, per the source skill's own division of
+      labor: *"finding facts is your job, never the user's."* If a frontier question needs
+      something only discoverable by reading the repo, `brainstorm.md` should dispatch rather than
+      ask the user something Sparkle could look up itself.
+- [ ] **Benchmark before/after via Phase 14's harness once it's baselined.** This is a behavioral
+      change to the main conversational entrypoint, not a pure content addition — it earns the
+      same "measure, don't assert" discipline Phase 21's effort sweep already requires: turns-to-
+      plan and human back-and-forth, compared on a `hello-world`-scale brainstorm run on each side
+      of the change.
+
+---
+
+## Phase 47 — Diagnosing-bugs: a loop-construction catalog for the Iron Law
+
+Added 2026-08-23, from a review of [mattpocock/skills'
+`diagnosing-bugs`](https://github.com/mattpocock/skills/blob/main/skills/engineering/diagnosing-bugs/SKILL.md).
+`context/iron-law.md`'s Reproduce phase states the goal — narrow to the smallest command that
+re-triggers the failure — but not a catalog of *how* to build one when none exists yet, which is
+exactly where the source skill spends most of its own weight: *"Spend disproportionate effort
+here... everything else is mechanical"* once the loop exists. This is additive to an already-
+shipped phase, not a rewrite: the Iron Law's four-phase structure and its falsifying-observation
+discipline are unchanged, and already stronger on hypothesis-elimination rigor than the source.
+
+- [ ] **Add a numbered loop-construction menu** to the Reproduce phase, in roughly the source
+      skill's own preference order: failing test at the nearest seam, curl/HTTP script, CLI +
+      snapshot diff, headless-browser script, replayed capture, throwaway harness, property/fuzz
+      loop, bisection harness, differential loop, human-in-the-loop script as last resort.
+- [ ] **Add non-deterministic-bug guidance**: the target is a higher reproduction rate, not a
+      clean repro — loop the trigger, parallelize, add stress, narrow timing windows, until the
+      flake rate is high enough to debug against.
+- [ ] **Add the perf-regression branch** as a named exception to "logs first": establish a
+      baseline measurement, then bisect — logs are usually the wrong tool for a timing regression.
+- [ ] **Add the tagged-debug-log convention** (a `[DEBUG-xxxx]`-style prefix on every debug log,
+      so cleanup is one grep) and a **redaction discipline** for any captured artifact (HAR file,
+      log dump, core dump) shown inside a fix loop's own record — write `<REDACTED>` in place of
+      secrets, build against env vars so a credential never appears in captured output. This is
+      genuinely new: nothing in the current Iron Law addresses secrets riding along in a captured
+      artifact.
+
+---
+
+## Phase 48 — Wayfinder: fog of war for Level 4 planning
+
+Added 2026-08-23, from a review of [mattpocock/skills'
+`wayfinder`](https://github.com/mattpocock/skills/blob/main/skills/engineering/wayfinder/SKILL.md).
+`context/levels/level4-planning.md` and `level4-implementation.md` (Phase 3: *"Break down into
+sequential phases,"* *"Define milestones for each phase"*) pre-enumerate every phase before any
+implementation begins. The source skill's **fog of war** handles work whose later shape genuinely
+can't be known upfront: an explicit "not yet specified" holding area for questions that are
+in-scope but not sharp enough to plan yet, graduating into real tickets as earlier work resolves
+what they depended on.
+
+**This is the one item from this review that is not a quick win.** It is a design question that
+may touch the workflow graph's `make.phase-each` loop — and Phase 20 already proved once that a
+loop can fail to fit the graph's provenance model (the recovery ladder stayed prose rather than
+being forced into schema). Any change here follows that same caution, and needs Marc's sign-off
+before it goes near `graph/workflow-graph.yaml`.
+
+- [ ] **Spike first, don't design directly** — route through `/sparkle:spike`, the same
+      evidence-gated pattern Phase 30's Finding 5 already used for a comparable "should we adopt a
+      planning notation" question. Does a real Level 4 task in this repo's own history actually
+      hit the shape where later phases couldn't be scoped at plan time? If not, this solves a
+      problem Sparkle hasn't had yet — defer.
+- [ ] **If the spike finds a real case, prototype fog as prose first**: a `§ Not Yet Specified`
+      section in `templates/task-template.md`, no graph change, mirroring the source skill's own
+      map-body section of the same name.
+- [ ] **Define the fog-or-phase test explicitly**, adapted from the source skill's fog-or-ticket
+      test: a later phase gets planned now if its scope is already sharp even though it's blocked;
+      it stays fog if the question can't yet be phrased precisely, regardless of how coarse or
+      fine the eventual phase turns out to be.
+- [ ] **Only after the prose-only version has been used on a real task**, evaluate whether
+      `make.phase-each` needs a schema change to formally support graduating fog into a new phase
+      mid-build — following Phase 20's exact precedent: a loop that doesn't fit the graph's
+      provenance model stays prose, correctly, rather than being forced in.
+
+---
+
+## Phase 49 — Human-centered docs: verification signals, honest limitations, a generated reference
+
+Added 2026-08-23, from a review of mattpocock/skills' per-skill human-facing docs (see
+[`docs/engineering/diagnosing-bugs.md`](https://github.com/mattpocock/skills/blob/main/docs/engineering/diagnosing-bugs.md)
+for the concrete template: What it does / When to reach for it / Common questions / It's working
+if / Where it fits) and against `story-complete/docs/AUTHORING-GUIDE.generated.md`, which is
+generated by `tools/nsm_context.py` directly from `nsm/meta.*.yaml` rather than hand-written —
+proof the "derive human docs from the schema, don't hand-maintain them" pattern already works on
+the other side of the unification.
+
+`docs/user-guide.md` §8 is one hand-maintained table per command group. Two gaps matter more than
+whether Sparkle should have 19 new per-command pages: nothing tells a human what correct operation
+*looks like* for a command (no "It's working if"), and the FAQ is purely mechanical troubleshooting
+with no candid limitations content — even though `ROADMAP.md` already records plenty (e.g. that
+`/sparkle:auto-build`'s fourth tier is unbenchmarked, Phase 27; that UAT findings don't yet feed
+the learning loop, Phase 22) that a reader of the user guide never sees.
+
+- [ ] **Add an "It's working if" subsection under each command group** in `user-guide.md` §8: 2-4
+      observable signals a human can check without reading source. E.g. for `/sparkle:build`: it
+      stopped for your review before committing; the task file's Workflow Provenance ledger shows
+      `entered`-then-`completed` rows, not `entered` with no `completed`; TDD showed RED before
+      GREEN in the transcript.
+- [ ] **Add a "Common questions" subsection per command group, sourced from `ROADMAP.md`'s own
+      recorded findings, not invented.** Surfacing that `/sparkle:auto-build`'s fourth tier is
+      unbenchmarked (Phase 27) or that `/sparkle:uat` findings don't yet feed the learning loop
+      (Phase 22, until fixed) is the same kind of candid limitation mattpocock's docs cite by
+      GitHub issue number — Sparkle's equivalent citation is a `ROADMAP.md` phase name, which
+      already exists for nearly every open gap worth admitting to a reader.
+- [ ] **Build a generator** — mirroring `story-complete/tools/nsm_context.py`'s derivation of
+      `docs/AUTHORING-GUIDE.generated.md` from `nsm/meta.*.yaml` — that produces §8's command-
+      reference table from `commands/*.md` frontmatter descriptions plus `graph/workflow-graph.yaml`'s
+      `does` lines, so the table can't drift from the commands it describes. Stage this after the
+      two content items above: the generator's job is keeping already-good content in sync, not
+      writing it the first time.
+- [ ] **Do not build 19 separate per-command pages.** The four-section template earns its place as
+      a subsection within the existing single-file `user-guide.md` — matches this repo's own
+      preference for removing surface area over adding it, and the content value (verification
+      signals, honest limitations) is independent of whether it lives in one file or nineteen.
 
 ---
 
