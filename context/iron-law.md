@@ -6,10 +6,6 @@ expect loads this file and follows it; the agent's own methodology carries only 
 specific to *its* loop — where its logs go, what its iteration budget is, what it is
 allowed to edit.
 
-Adapted from the [Iron Law](https://www.kevinz.ai/post/systematic-debugging-iron-law) and
-[obra/superpowers' systematic-debugging](https://deepwiki.com/obra/superpowers/7.6-systematic-debugging),
-the body of work `docs/superpowers/` already borrows from.
-
 **Three principles, and what each one forbids:**
 
 1. **A symptom fix is a failure.** Changing code until the error message disappears,

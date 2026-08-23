@@ -6,8 +6,8 @@ argument-hint: [idea or feat-slug] [--offline]
 # SPARKLE-_BRAINSTORM Command — Conversational Front-End
 
 Turns an idea into a build-ready task through natural, one-question-at-a-time
-dialogue — the superpowers brainstorming experience — producing the same
-artifacts and meeting the same standard as `/sparkle:roadmap feature create` →
+dialogue, producing the same artifacts and meeting the same standard as
+`/sparkle:roadmap feature create` →
 `/sparkle:plan` → `/sparkle:creative`, with complexity inferred silently (no L1–L4
 prompt). The conversational engine is `${CLAUDE_PLUGIN_ROOT}/context/brainstorming.md`.
 
@@ -87,7 +87,7 @@ the dialogue is visibly informed.
 
 ---
 
-## Conversation (superpowers brainstorming UX)
+## Conversation
 
 **Load the engine:** read `${CLAUDE_PLUGIN_ROOT}/context/brainstorming.md` and
 follow it exactly. In summary:
@@ -142,7 +142,7 @@ Write `.sparkle/roadmap/<feat-slug>.md` with the exact shape in
 description + `**Complexity rationale**`). Add `<feat-slug>` to the `features:`
 list in `.sparkle/roadmap/versions/next.md` (create it with `status: planning`
 if absent). **Routing (roadmap/** is Core State — branch-routing.md § Memory File Taxonomy):**
-- **COLLAPSED** (`pr_target == metadata_branch`, the default): these ride the feature branch (the spec §4.1 link exception — single PR). This is the accepted decision in `docs/superpowers/specs/2026-06-18-sparkle-brainstorm-command-design.md`: do not re-route feature creation through `chore/sparkle-admin`.
+- **COLLAPSED** (`pr_target == metadata_branch`, the default): these ride the feature branch (the spec §4.1 link exception — single PR). This is the accepted decision: do not re-route feature creation through `chore/sparkle-admin`.
 - **SPLIT** (distinct `pr_target` such as `dev`): the single-PR decision was made for the collapsed case; under a split the roadmap file MUST reach `metadata_branch` (discovery reads the roadmap from there, so a feature-branch edit landing on `pr_target`/dev would be invisible). Commit `roadmap/<feat-slug>.md` and `roadmap/versions/next.md` on `chore/sparkle-admin` (stash-around-checkout flow) instead; the task + creative docs still ride `feature/<slug>`.
 
 ### E. Write the conversational sections of the task file

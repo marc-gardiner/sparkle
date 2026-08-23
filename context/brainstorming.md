@@ -2,8 +2,7 @@
 
 The conversational engine for `/sparkle:brainstorm`. Turns an idea into an approved
 design through natural, one-question-at-a-time dialogue, then hands the approved
-design to the command's artifact-production step. Adapted from the superpowers
-brainstorming skill for the Sparkle.
+design to the command's artifact-production step.
 
 ## Conversation Principles
 
