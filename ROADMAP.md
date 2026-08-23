@@ -29,7 +29,12 @@ only at Step 7 — was a genuine unclaimed gap and became Phase 38. 2026-08-23 c
 of its skills plus its issue-tracker pattern: three findings extended already-open phases in
 place (Phase 19's vocabulary routing, Phase 30's relocated open item, Phase 37's citation) and
 five became new phases (44-49, one of which — 49 — bundles two related findings). Full source
-comparison in `.untracked/sparkle-vs-mattpocock-skills-2026-08-23.md`.
+comparison in `.untracked/sparkle-vs-mattpocock-skills-2026-08-23.md`. 2026-08-24 followed up on
+`to-spec` (the skill formerly `to-prd`) and `writing-for-agents`' leading-words technique
+specifically: found `seam` had no Sparkle equivalent (Phase 50, renamed `test seam` to avoid
+colliding with Phase 18/19's capitalized `Seam 1`–`4`) and that mattpocock/skills' own leading
+words are held in a canonical, cross-linked dictionary Sparkle has no counterpart for (Phase 51,
+deliberately kept separate from Phase 44 per Marc's own scoping call).
 
 **Phase 0 (delete backwards compatibility) and the first test suite shipped 2026-08-05/08** —
 see `CHANGELOG.md`. Phase 0 removed 1,353 net lines across 51 files, which invalidated line
@@ -117,6 +122,8 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **47** | Diagnosing-bugs — a loop-construction catalog for the Iron Law | Independent, additive to already-shipped Phase 9. No blocker. |
 | **48** | Wayfinder — fog of war for Level 4 planning | Independent but explicitly not a quick win — gated behind its own spike, and any graph-schema question follows Phase 20's own caution against forcing a loop that doesn't fit the schema. |
 | **49** | Human-centered docs — verification signals, honest limitations, a generated reference | Content half is independent and cheap; the generator half is more machinery, staged after — same lossless/lossy split as Phase 11. |
+| **50** | Test seam — a declared, human-confirmed test boundary | Independent — touches `spec-writer-agent`, `build-tdd-agent`, and the reviewer's Spec axis, but adds one field and one checkpoint to each rather than a new mechanism. Feeds Phase 44's Leading Words worked example once shipped. |
+| **51** | A canonical registry of Sparkle's own leading words | Independent and deliberately small — a hand-maintained file plus an advisory lint check, kept separate from Phase 44 so the lens document doesn't grow into a second deliverable. |
 
 **Phases 27–34 have no ordering constraint among themselves.** They are numbered so the file has
 one sequence, but any of them can be taken in any order once Phase 14 (the harness) and the
@@ -2172,10 +2179,16 @@ sentence earn its place*.
       (in-file step / in-file reference / disclosed reference — when a section has earned a split
       into its own `context/` file, tested by whether every branch needs it or only some do); the
       **no-op test** (does this sentence change behavior versus the model's default — if not,
-      delete the sentence, not just trim it); and the **negation pitfall** (steering by
-      prohibition drags the forbidden behavior into context and makes it more available, not
-      less — state the positive target, reserve a prohibition for a hard guardrail paired with
-      one). Cite the source skill directly.
+      delete the sentence, not just trim it); the **negation pitfall** (steering by prohibition
+      drags the forbidden behavior into context and makes it more available, not less — state the
+      positive target, reserve a prohibition for a hard guardrail paired with one); and **Leading
+      Words** (a compact, pretrained-recognizable token — `tight`, `frontier`, `seam` — reused as a
+      token everywhere the same behavior applies, never re-explained in a sentence each time; a
+      coined word works only if defined clearly, so reach for a pretrained one first). Use `test
+      seam` as the worked example — see Phase 50 below for where Sparkle would gain one it doesn't
+      have today, and for the naming collision that worked example surfaced (its own "seam" versus
+      Phase 18/19's capitalized `Seam 1`–`4`) as a live instance of Leading Words' own failure mode
+      when a token doesn't recruit a clean prior. Cite the source skill directly.
 - [ ] **Update § Applying these principles' step 6** (the lens-to-phase mapping) to add Lens 5 →
       Phase 26.
 - [ ] **Apply Lens 5 as the analytical lens for Phase 26's still-open remaining shards**
@@ -2351,6 +2364,98 @@ the learning loop, Phase 22) that a reader of the user guide never sees.
       a subsection within the existing single-file `user-guide.md` — matches this repo's own
       preference for removing surface area over adding it, and the content value (verification
       signals, honest limitations) is independent of whether it lives in one file or nineteen.
+
+---
+
+## Phase 50 — Test seam: a declared, human-confirmed test boundary
+
+Added 2026-08-24, from a review of [mattpocock/skills'
+`to-spec`](https://github.com/mattpocock/skills/blob/main/skills/engineering/to-spec/SKILL.md)
+(the skill formerly named `to-prd`, renamed in the source repo's v1.1 — same content, dead old
+slug). Before writing a word of prose, `to-spec` sketches the **seams** a feature will be tested
+at, prefers an existing seam over a new one, takes the highest seam it can ("the ideal number
+across a change is one"), and checks the choice with the user before writing anything else. That
+agreed seam then travels: its own `tdd` skill tests only at pre-agreed seams, and `code-review`
+treats a seam nobody agreed to as a review finding — the binding runs through the spec document,
+which is why the conversation happens up front rather than getting deferred to implementation.
+
+**`seam` does not exist anywhere in Sparkle today** — confirmed by grep across
+`agents/spec-writer-agent.md`, `agents/build-tdd-agent.md`, `context/iron-law.md`, and
+`commands/plan.md`, zero hits. `spec-writer-agent` goes straight from reading context to writing
+Given/When/Then acceptance criteria; the test boundary each AC implies is never made an explicit,
+separately-confirmed decision.
+
+**Naming collision, resolved before it ships.** `ROADMAP.md` Phase 18/19 already use capitalized
+`Seam 1`–`Seam 4` for the Story Complete integration stages — a genuinely different concept
+(where Sparkle's own pipeline plugs into Story Complete's engine, not where a test asserts). A
+leading word only works if it recruits one clean prior; two unrelated meanings for the same token
+in the same document defeats the point of adopting it. **Resolution: always write "test seam"
+(lowercase, two words) in Sparkle's own prose and field names, never bare "seam."** The source
+skill's own term stays "seam" in citations of it; Sparkle's adopted term is "test seam"
+throughout — the field below is named accordingly.
+
+- [ ] **Add a `**Test Seam**` field to `spec-writer-agent`'s output**, declared per feature (or per
+      AC where they genuinely differ): the exact boundary a test will assert at — an existing
+      test seam, cited by file/component, preferred over a new one; the highest test seam that
+      still catches the behavior. Mirrors the source skill's own preference order and its "the
+      ideal number is one" framing.
+- [ ] **Surface the declared test seam(s) for human confirmation before the spec is finalized** —
+      the same checkpoint `to-spec` inserts before writing prose, not after. This is a cheap human
+      gate, not a redesign of `/sparkle:plan`'s existing review step; it adds one specific thing
+      for the human to confirm rather than a new round of the process.
+- [ ] **Bind `build-tdd-agent` to the declared test seam.** Tests get written at the test seam the
+      spec named, not wherever is most convenient once the agent is in the code — the same
+      discipline the source skill's `tdd` neighbor exercises.
+- [ ] **Bind `build-code-reviewer-agent`'s Spec axis to the declared test seam.** A test at a
+      different seam than the one the spec agreed to is a review finding, the same way Sparkle's
+      Missing/Extra/Misunderstood check already treats other spec departures — this is a new
+      instance of an existing check category, not a new category.
+- [ ] **Route Lens 5's Leading Words worked example (Phase 44) here** once this ships — `test seam`
+      becomes a real, checkable instance of the technique rather than a borrowed one described in
+      the abstract.
+
+---
+
+## Phase 51 — A canonical registry of Sparkle's own leading words
+
+Added 2026-08-24, from the same review, extended beyond Phase 50's single term. mattpocock/skills
+maintains its leading-word vocabulary (`tight`, `frontier`, `fog of war`, `handoff`, `harness`,
+`human-in-the-loop`, `spec`, `ticket`, `session`, `seam`, and more) as a canonical, hyperlinked
+dictionary (`aihero.dev/ai-coding-dictionary`) — every doc page across every skill links its
+leading words to the same one-time definition, so a term's meaning can't drift between the 19
+files that reach for it. Sparkle has no equivalent for its own vocabulary. It already coins and
+reuses terms across 40+ agent files — `phase gate`, `blast radius`, `root cause`,
+`falsifying observation`, `frontier` (once Phase 46 lands) — with nothing centrally defining them
+or checking a file's usage against a canonical meaning. This is distinct from the C4 glossary
+(Phase 16/35), which governs a *consumer project's* domain vocabulary, not Sparkle's own
+meta-vocabulary for talking about its own workflow.
+
+**Deliberately scoped smaller than Phase 44 or Phase 50** — a registry file and a lint check, not
+a new subsystem. Marc asked for this to sit separately from Phase 44 specifically so the lens
+document doesn't grow into a second deliverable.
+
+- [ ] **Author `context/leading-words.md`**: one entry per term Sparkle already treats as a leading
+      word (start from the four named above, plus `test seam` once Phase 50 ships), each with a
+      short definition and the files that currently use it. Modeled on the source repo's dictionary
+      entries, not copied verbatim — Sparkle's terms are its own. **Disambiguate `test seam` from
+      Phase 18/19's capitalized `Seam 1`–`4` explicitly in its entry** — the one instance in this
+      registry where Sparkle's own vocabulary collides with itself, and exactly the kind of drift
+      this file exists to catch before it spreads further than the two roadmap phases that already
+      have it.
+- [ ] **Add a lint check, in the spirit of `scripts/glossary-lint.sh` (Phase 16) but scoped to this
+      file rather than a consumer project's C4 glossary**: flag a term used in `agents/` or
+      `context/` with a definition that contradicts (not merely doesn't cite) the registry entry.
+      Advisory first, per this roadmap's own rollout discipline for every new gate — do not ship
+      this as a hard block on the first pass.
+- [ ] **Do not build a second glossary aggregator.** The C4 glossary already has one
+      (`c4-glossary-aggregator-agent`); this registry is small enough, and changes rarely enough,
+      to stay hand-maintained — building automation for it before it has ever drifted would be
+      exactly the kind of unrequested infrastructure the maturity-not-factory instinct argues
+      against.
+- [ ] **Seed the first five entries from what this review already found**: `test seam` (Phase 50),
+      `phase gate`, `blast radius`, `root cause`, and `frontier` (once Phase 46 ships) — five real
+      terms already load-bearing across the agent surface, not five terms invented to fill the
+      registry.
 
 ---
 
