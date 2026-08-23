@@ -9,6 +9,20 @@ completion signal, and you never stop-and-wait for one.
 This is the single most important control-flow rule in the plugin. Getting it wrong
 deadlocks the whole chain silently — no error, no forward progress (see § Why below).
 
+## This is the named vendor-coupling seam
+
+This file is `docs/guiding-principles.md` Lens 3's positive example (§ Isolate): the
+one place a Claude-Code-specific behavior — the Agent/Task tool's background-by-default
+scheduling — is written down as a dependency instead of assumed. It is also the single
+largest surface a port to another harness would have to rebuild: the blocking-dispatch
++ structured-Return-Contract pattern this file specifies threads through
+`agents/build-orchestrator-agent.md`, `agents/auto-build-orchestrator-agent.md`, and
+every `context/build-steps/*.md` worker dispatch (§ Applies to below). A future audit
+or port starts here instead of rediscovering the pattern site-by-site.
+`benchmark/harness.py`'s external-driver design — shelling out to the CLI per phase
+from outside the harness — is the reference shape for what a host with no native
+blocking-subagent primitive would need to hand-build in place of this contract.
+
 ## The rule
 
 1. **Pin `run_in_background: false` on EVERY orchestration dispatch.** The Agent/Task
