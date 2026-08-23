@@ -4,6 +4,13 @@ Every subagent dispatch prompt MUST be ordered so the byte-stable prefix can be
 cached and the varying data never invalidates it. Basis: arXiv:2601.06007 and
 Anthropic's prompt-caching documentation.
 
+**This is a deliberate vendor trade** (`docs/guiding-principles.md` Lens 3 § Declare),
+not incidental coupling: it exploits Anthropic's specific prompt-caching mechanics —
+cache hits keyed on a byte-identical prefix — and the 41–80% cost win below only
+materializes because of that. Porting to a provider with a different (or no)
+prompt-caching model would forfeit that win and need this ordering rule rebuilt
+around whatever caching semantics that provider offers, if any.
+
 ## The rule
 
 Order every dispatch prompt as:

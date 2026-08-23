@@ -325,6 +325,30 @@ Different models are used for different tasks:
 - **Sonnet** - General coding, orchestration
 - **Opus** - Complex planning, architecture, hard debugging
 
+### Claude Code Coupling (the vendor seam)
+Three mechanics below are Claude Code's own, not neutral plumbing — see
+`docs/guiding-principles.md` Lens 3 (Isolate/Route/Declare) for the standard this
+follows, and `ROADMAP.md` Phase 34 for the audit that named them.
+
+- **`${CLAUDE_PLUGIN_ROOT}`** — an environment variable populated by Claude Code's
+  plugin loader at dispatch time, pointing at the installed plugin's root directory.
+  Used as a path-resolution primitive throughout `commands/`, `agents/`, and
+  `context/` (455 references across 87 files, per a 2026-08-10 grep); there is no
+  documented fallback or equivalent for a host without that loader convention.
+- **`hooks/hooks.json`** — the `PreToolUse`, `PermissionRequest`, and `SessionEnd`
+  events are Claude Code's own hook system. No other harness is known to expose an
+  equivalent contract.
+- **The marketplace install flow** (`claude plugin marketplace add` / `install` /
+  `enable`, see Installation above) and `.claude-plugin/plugin.json` — Claude Code's
+  packaging and distribution mechanism. A port to another harness needs its own
+  distribution story, not a drop-in replacement for this one.
+
+See also `context/subagent-dispatch.md` for the dispatch-scheduling seam (the
+largest single one), `context/cacheable-prompt-layout.md` for the deliberate
+prompt-caching trade, and `vendor/README.md` for the same class of coupling one
+layer down — axe-core is bundled at package time (not fetched at runtime) as a
+Claude-Code-plugin-distribution trade, not a dispatch-layer one.
+
 ## Development
 
 **This repo is not built using Sparkle.** It has no Memory directory of its own and isn't dogfooded on itself, so `CLAUDE.md` — not a `/sparkle:*` workflow — is what governs how work on this codebase actually happens. Read [`docs/guiding-principles.md`](docs/guiding-principles.md) before making non-trivial changes to `commands/`, `agents/`, or `context/`, and before any audit/analysis pass over the plugin itself (context-economy or agent-security review, a `/futures`-style structural pass, etc.). It documents the lenses used to find the issues tracked in `ROADMAP.md` (Lens 1 in Phase 11, Lens 2 in Phases 2-3, Lens 3 in Phase 33), written so they can be re-applied rather than re-derived each time.

@@ -33,6 +33,16 @@ remaining ~30 `file:line` citations (10 more had drifted; see ROADMAP.md Phase 3
 sizing note) and a second orphaned-file finding beyond the `docs/` audit — `context/`'s own
 `ecosystem-evaluation-guide.md`, dead for the same reason the archived docs were.
 
+ROADMAP.md Phase 34 (vendor neutrality), eight of nine items. The 2026-08-10 audit had already
+found the plugin's actual workflow content — git-based state, the memory-bank schema, TDD/C4/UAT
+methodology prose — vendor-neutral; what wasn't was real but unmarked: a dispatch-scheduling
+contract, a plugin-loader path variable, a prompt-caching trade, and a directory named after an
+unrelated external tool. Each seam now says what it depends on and what a port would have to
+rebuild, recorded in the file closest to where the dependency actually lives rather than left for
+a future audit to rediscover. Scope stayed naming, not abstraction — no runtime behavior changed.
+One item stays open, deliberately: auditing the Skills mechanism the same way isn't worth doing
+until Skills usage in the plugin grows past the single file it's in today.
+
 ### Added
 
 - **`docs/orchestrator-cost-findings.md`** — the empirical part of the now-archived
@@ -87,6 +97,32 @@ sizing note) and a second orphaned-file finding beyond the `docs/` audit — `co
 - **`commands/uat.md`'s journey-resolution dead end fixed.** Its STOP instruction told a user to
   hand-author a journey "using a template that is not there" — it now names
   `${CLAUDE_PLUGIN_ROOT}/templates/journey-template.md` directly.
+- **`context/subagent-dispatch.md` now names itself as the vendor-coupling seam**, not just a
+  usage guide — a new § states it is Lens 3's positive example (the one host-specific behavior
+  already written down instead of assumed) and the single largest surface a port to another
+  harness would have to rebuild, cross-linked to `benchmark/harness.py`'s external-driver
+  pattern as the reference shape for that rebuild.
+- **`context/model-selection-strategy.md` now states explicitly that its table is the canonical
+  source for model-tier assignment**, and that the ~107 `sonnet`/`opus`/`haiku` literals typed
+  independently across 49 agent-frontmatter and prose sites are not derived from it — so a
+  rationale change here is a reminder to check those sites, not an automatic update to them.
+- **`context/cacheable-prompt-layout.md` now declares its stable-prefix-first mandate as a
+  deliberate vendor trade**, naming the Anthropic prompt-caching mechanic it exploits and what
+  porting to a different (or no) caching model would cost.
+- **`CLAUDE.md` gained a "Claude Code Coupling" section** centralizing what `${CLAUDE_PLUGIN_ROOT}`
+  resolves to (Claude Code's plugin-loader path variable, 455 references across 87 files with no
+  documented fallback), naming `hooks/hooks.json` and `.claude-plugin/plugin.json` as Claude
+  Code's own packaging mechanics, and cross-linking `vendor/README.md`'s axe-core bundling as
+  the same class of trade one layer down — one place an audit of vendor coupling now finds all
+  of it, instead of marking 455 individual call sites.
+- **`docs/guiding-principles.md`'s Related line now cites Phase 34 alongside Phase 33 for Lens
+  3** — it previously named only Phase 33, which predates this phase's findings.
+- **`docs/superpowers/` renamed to `docs/design-records/`.** Down to one file (a superseded,
+  already-banner-marked design spec) and, as of this pass, cited by nothing live — the prior
+  citation from `commands/brainstorm.md` this phase's ROADMAP item assumed still existed had
+  already been removed by an earlier pass. A directory named after an external tool inviting a
+  "why is this here" question was the actual finding; the file's content was already correctly
+  marked historical.
 
 ### Removed
 

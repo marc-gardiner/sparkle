@@ -2,7 +2,7 @@
 
 **Status**: Active — read before non-trivial changes to `commands/`, `agents/`, or `context/`, and before any audit or analysis pass over the plugin itself
 **Scope**: Four lenses for judging whether Sparkle's own prompts, agents, and command surface are engineered soundly, independent of whether any given feature works. None of the lenses asks "does this accomplish the task" — each asks "is this built the way a harness at this scale should be built."
-**Related**: [`ROADMAP.md`](../ROADMAP.md) carries the current findings against these principles (Phase 11 and Phase 26 for Lens 1, Phases 2-3 for Lens 2, Phase 33 for Lens 3, the PR-conventions phase for Lens 4). This document is the standard; the roadmap is the punch list against it. When a roadmap item lands, it moves to `CHANGELOG.md` as usual — this document does not change.
+**Related**: [`ROADMAP.md`](../ROADMAP.md) carries the current findings against these principles (Phase 11 and Phase 26 for Lens 1, Phases 2-3 for Lens 2, Phases 33-34 for Lens 3, the PR-conventions phase for Lens 4). This document is the standard; the roadmap is the punch list against it. When a roadmap item lands, it moves to `CHANGELOG.md` as usual — this document does not change.
 
 ---
 
