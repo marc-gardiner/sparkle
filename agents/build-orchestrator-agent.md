@@ -114,7 +114,9 @@ phase: <N> of <TOTAL> — <phase name>      # the phase you just built
 commit: <sha pushed to feature/<slug>>     # empty if nothing committed
 summary: <2–4 lines: tests added/passing, build+lint, review verdict, security>
 checklist: |
-  <the Phase Completion Checklist (or the Final Phase Completion Checklist when BUILD_COMPLETE)>
+  <the Phase Completion Checklist (or the Final Phase Completion Checklist when
+  BUILD_COMPLETE) — templates in
+  ${CLAUDE_PLUGIN_ROOT}/context/build-steps/completion-checklists.md>
 memory: <task file + any technology/architecture/standards updates committed>
 next: /sparkle:build <slug>                     # or /sparkle:reflect <slug> when status=BUILD_COMPLETE
 decision: <only when DECISION_NEEDED/ESCALATION: exact question + 2–4 options + recommended default>
@@ -700,102 +702,19 @@ Documentation dispatches so those agents do not each cold-read `standards.md`
 
 ## Error Handling
 
-### Worktree Not Found
-If Step 0.5 cannot find or create the worktree:
-```
-❌ ERROR: Worktree not found at expected path
-- Expected: <worktree_root>/feature-<slug>/
-- Resolution: Verify feature/<slug> exists (run /sparkle:plan if not), then
-  re-run /sparkle:build — the Git Setup Agent creates the worktree per
-  context/git-operations.md §Create Worktree
-```
-**STOP** - Do not proceed with build.
-
-### Batch Test Failures After Max Iterations (or a same-failure recurrence, whichever comes first)
-If a batch still fails after 3 iterations — or escalates earlier because the identical
-failure reproduced right after a claimed fix (`context/iron-law.md`; the "no re-dispatch
-first" case in `context/build-steps/step6-test-execution.md`):
-```
-⚠️ ESCALATION: Batch [BATCH_NAME] failing after [N] attempt(s)
-- Failing tests: [list]
-- Attempted fixes: [list]
-- Same-failure recurrence: [yes — <reproduction> repeated after a claimed fix | no — budget exhausted]
-- Proceeding with other batches
-- Human intervention required for this batch
-```
-
-### Integration Regression After Batch Completion
-If full suite fails after batches pass:
-```
-⚠️ INTEGRATION REGRESSION DETECTED
-- Passing batches caused conflict
-- Conflicting tests: [list]
-- Spawning focused fix agent...
-```
-
-### Code Review Blocking Issues Persist
-If blocking issues remain after 3 iterations:
-```
-⚠️ ESCALATION: Code review issues unresolved
-- Remaining issues: [list]
-- Proceeding with issues noted
-- Human review recommended before next phase
-```
+Read `${CLAUDE_PLUGIN_ROOT}/context/build-steps/error-handling.md` — the four
+escalation templates (worktree not found, batch failures after max iterations,
+integration regression, code review issues persisting). Read only the template
+for the escalation actually triggered.
 
 ---
 
 ## Parallel vs Sequential Execution
 
-| Step | Execution | Reason |
-|------|-----------|--------|
-| Step 0-0.6 | Sequential | Setup, phase gate, and context loading |
-| TDD Agent | Sequential | Writes tests (RED) → implements (GREEN) in one context |
-| Test Batches | **PARALLEL** (when safe) | Independent components can run concurrently |
-| Integration Verify (Tests) | Sequential | Full suite once, needs all batches complete |
-| Integration Verify (Build) | **PARALLEL** with Lint | Build and Lint are independent (P1-2) |
-| Integration Verify (Lint) | **PARALLEL** with Build | Build and Lint are independent (P1-2) |
-| Code Reviewer | Sequential (may run speculatively on green batches — P1-2) | Needs verification to pass |
-| Documentation | Sequential (may run speculatively on green batches — P1-2) | Needs final code state |
-| Git Operations | Sequential | Needs all previous steps complete |
-
-**Batch Parallelization Rules:**
-```
-CAN parallelize when:
-- Batches have NO overlapping source files
-- Batches test independent components
-- Algorithm: Group batches with disjoint source file sets
-
-MUST run sequentially when:
-- Batches share source files (file conflict risk)
-- One component depends on another
-- Uncertain about independence (safer to serialize)
-
-Implementation:
-1. Analyze all batches for source file overlap
-2. Create parallel execution groups (batches within a group have no overlap)
-3. Execute groups sequentially
-4. Execute batches within each group in parallel (single message, multiple Task calls)
-```
-
-**How to Spawn Parallel Batches (foreground-concurrent — the ONLY sanctioned form of
-parallelism; see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):**
-```
-CORRECT (concurrent AND synchronous):
-  ONE assistant message with multiple Task tool calls, EACH run_in_background: false:
-  - Task call for Batch A   (run_in_background: false)
-  - Task call for Batch B   (run_in_background: false)
-  - Task call for Batch C   (run_in_background: false)
-  → All three run concurrently and ALL return in this same turn (a true barrier).
-    You read all three Return Contracts directly — no notifications, no polling.
-  → Only co-schedule batches with DISJOINT source-file sets (Step 6 overlap analysis);
-    shared-file batches go in separate, sequential messages (single-writer safety).
-
-INCORRECT — deadlocks or serializes:
-  - Backgrounding batches (run_in_background: true) and waiting to rejoin → the
-    completion notification routes to the top-active leaf, not you → hang.
-  - Polling a batch's output/log file for a "done" marker → may never be written → hang.
-  - One batch per message, waiting between → correct but slow (loses the concurrency).
-```
+Read `${CLAUDE_PLUGIN_ROOT}/context/build-steps/parallel-execution.md` — the
+per-step parallel/sequential map, the batch parallelization rules, and the
+sanctioned concurrent-dispatch pattern. Read at Step 6, the only step this
+decision governs.
 
 ---
 
@@ -818,98 +737,13 @@ This will:
 
 ---
 
-## Phase Completion Checklist
+## Completion Checklists
 
-```
-✓ PHASE [X] BUILD COMPLETE
-
-Subagents executed:
-- [x] TDD Agent: [N] tests across [M] files (RED→GREEN), initial implementation complete (secure by design)
-- [x] Test Batches:
-      - Batch 1 [Component A]: [N] tests, [F] fixes, lint: PASS
-      - Batch 2 [Component B]: [N] tests, [F] fixes, lint: PASS
-- [x] Integration Verification:
-      - Tests: PASS ([N]/[N] passing)
-      - Build: PASS
-      - Lint: PASS
-- [x] Code Reviewer: Approved
-- [x] Security Review: PASS [or DEFERRED UPGRADES: N]
-- [x] Documentation: Updated
-
-Build & Quality Summary:
-- [x] All tests passing: [N] tests
-- [x] Build verification: PASS (command: [build command])
-- [x] Lint verification: PASS (command: [lint command])
-- [x] Type checking: PASS (if applicable)
-
-Security Summary:
-- [x] Code-level security: Verified (XSS, SQL injection, etc.)
-- [x] Dependency audit: [N] dependencies reviewed
-- [x] IN-SPRINT upgrades: [N] applied (or "None needed")
-- [x] DEDICATED-TASK upgrades: [N] deferred to product (or "None")
-
-Git Operations:
-- [x] Phase committed to feature/<slug>
-- [x] Feature branch pushed to remote (no PR — /sparkle:ship opens it)
-
-Memory:
-- [x] tasks/<slug>.md phase marked complete; make.build and make.phase-gate closed on the ledger
-- [x] technology.md updated (if technology changes)
-- [x] architecture.md updated (if architecture changes)
-- [x] product.md updated with security debt (if any deferred)
-- [x] All memory updates committed on feature/<slug>
-
-Status: PHASE_COMPLETE
-Next: Review commit → /sparkle:build for next phase
-
-Next likely: /sparkle:build <slug>
-```
-
----
-
-## Final Phase Completion Checklist (All Phases Done)
-
-```
-✓ ALL IMPLEMENTATION PHASES COMPLETE
-
-Implementation:
-- [x] All [N] phases complete
-- [x] All tests passing: [count]
-- [x] All builds passing: verified each phase
-- [x] All linting passing: verified each phase
-- [x] All code reviews approved
-- [x] All security reviews passed
-
-Build & Quality Summary (All Phases):
-- [x] Tests: [count] total tests passing
-- [x] Build: All phases verified
-- [x] Lint: All phases verified
-- [x] Type checking: All phases verified (if applicable)
-
-Security Summary (All Phases):
-- [x] Code-level vulnerabilities: None (verified each phase)
-- [x] Total dependencies audited: [count]
-- [x] IN-SPRINT upgrades applied: [count]
-- [x] DEDICATED-TASK upgrades deferred: [count] (see product.md)
-
-Git Operations:
-- [x] All phase commits on feature/<slug>
-- [x] Feature branch pushed to remote (no PR — /sparkle:ship opens it)
-
-Memory:
-- [x] tasks/<slug>.md: All phases marked complete, Status=BUILD_COMPLETE
-- [x] product.md: Security debt documented (if any)
-- [x] All memory updates committed on feature/<slug>
-
-Status: BUILD_COMPLETE
-Next: /sparkle:reflect to create task reflection, then /sparkle:ship
-
-Next likely: /sparkle:reflect <slug>
-```
-
-The final display always ends with the `Next likely:` breadcrumb —
-`/sparkle:build <slug>` when phases remain, `/sparkle:reflect <slug>` when all
-phases are complete.
+Read `${CLAUDE_PLUGIN_ROOT}/context/build-steps/completion-checklists.md` at
+Step 11 — the Phase Completion Checklist (more phases remain) and Final Phase
+Completion Checklist (all phases done) templates that fill the Return
+Contract's `checklist:` field, plus the `Next likely:` breadcrumb rule that
+governs both.
 
 ---
 
