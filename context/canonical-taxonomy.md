@@ -169,12 +169,12 @@ ALLOWED SECTIONS (exact strings):
   Specification           the spec — sub-headers are taxonomy://SPEC_SECTION_HEADERS
   Test Strategy           sub-headers are taxonomy://TEST_STRATEGY_HEADERS
   Implementation Roadmap  new source files and the phase list
+  Completed Bug Fixes     Level 1 only — /sparkle:task's record, in place of Implementation Roadmap
   Creative Phases         one entry per taxonomy://CREATIVE_PHASE_TYPE
   Workflow Provenance     the committed itinerary and the append-only ledger
   Guard & Recovery Log    written by /sparkle:build — observed guard/recovery signals
   Halt Record             written by /sparkle:auto-build — why a run stopped
   Spike State             written by /sparkle:spike — the resumable spike phase
-  Completed Bug Fixes     Level 1 only — /sparkle:task's record, in place of Implementation Roadmap
 ```
 
 **FORBIDDEN:** `Execution State` and any per-command status block. ROADMAP.md Phase 7 deleted
