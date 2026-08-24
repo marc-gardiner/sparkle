@@ -20,13 +20,13 @@ re-run.
 
 ## Error Handling
 
-- Never swallow exceptions silently
+- Handle every exception explicitly — log it with context or re-raise it; never let one disappear silently
 - Always log errors with context (what operation, what input)
 - Use custom error classes for domain-specific errors
 
 ## Security
 
-- Never commit secrets, API keys, or credentials
+- Store secrets, API keys, and credentials in environment variables or a secrets manager — never commit them to the repository
 - Validate all external input at system boundaries
 - Use parameterized queries for database operations
 

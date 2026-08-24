@@ -447,7 +447,7 @@ Test Summary: Total [N] — [N] happy, [N] error, [N] edge, [N] integration
   Justification: [1 sentence]
 Deliberately NOT Tested:
 - [Thing] — [reason]
-Acceptance Criteria Covered (Level 2+): [AC-id → test] or N/A
+Acceptance Criteria Covered (Level 2+): [AC-id → test]  ← omit this line for a Level 1 task
 
 Source Files Created/Modified:
 - [file] - [description] → [test_file]
@@ -458,7 +458,7 @@ Dependencies Added: [package or None]
 Security Notes: input validation [where]; sensitive-data handling [approach];
   dependencies [concerns]; potential concerns for reviewer [list]
 Configuration Notes: env vars [list]; config files [updated]; required secrets [list]
-Observability Notes: logger/tracing/spans/metrics [or N/A]
+Observability Notes: logger/tracing/spans/metrics  ← omit this line if the phase touches no service code
 API Documentation (if applicable): context loaded; OpenAPI/GraphQL updated at [path]
 NEW_TERMS_INTRODUCED: [block if any]
 FLAGGED_FOR_REVIEW: [block if any]

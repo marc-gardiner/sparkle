@@ -6,8 +6,8 @@ status: INITIALIZED
 
 # [slug]: [Task Title]
 
-<!-- Level is a closed set — taxonomy://COMPLEXITY_LEVEL. Scoring:
-     context/complexity-evaluation.md. Routing: context/complexity-decision.md. -->
+<!-- Level is a closed set — taxonomy://COMPLEXITY_LEVEL. Scoring and routing:
+     context/complexity-evaluation.md. -->
 **Complexity**: Level [1-4]
 <!-- Status is COARSE and binary: INITIALIZED until /sparkle:ship flips it to
      COMPLETE. It is NOT the item's position — that is a node id in the

@@ -118,7 +118,7 @@ For EACH parallel group (sequentially), spawn Batch Test Agents IN PARALLEL with
      `context/iron-law.md`'s I8 signal exists to stop — the one retry-then-escalate
      grace given to I1–I7 does not apply here.
 
-   Do not accept the result and do not delete the logs, whichever check failed.
+   Keep the batch marked failed and preserve its logs, whichever check failed.
 
 **IMPORTANT - One Batch Agent per batch (flattened, P0-2):**
 

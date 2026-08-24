@@ -142,7 +142,7 @@ If classified as **greenfield**, skip to **Step 1.3: Create Minimal Memory**.
 
 **Load**: `${CLAUDE_PLUGIN_ROOT}/context/init/memory-refresh.md`
 
-This file contains the 3 parallel refresh agents (Tech Stack, System Patterns, Product Brief) and the apply/log workflow. After refresh, proceed to **Step 1.4: Git Environment Detection**.
+This file contains the 3 parallel refresh agents (Tech Stack, Standards + Architecture, Product Brief) and the apply/log workflow. After refresh, proceed to **Step 1.4: Git Environment Detection**.
 
 ---
 

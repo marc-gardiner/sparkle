@@ -14,7 +14,7 @@ The orchestrator MUST directly edit the task file (in the feature-branch checkou
    **Test Results**: [total] tests passing
    **Code Review**: APPROVED
    ```
-3. **DO NOT** mark the overall task status as "COMPLETE" unless ALL implementation phases are done
+3. Mark the overall task status `COMPLETE` only once all implementation phases are done
 
 **Example edit:**
 ```markdown
@@ -41,4 +41,4 @@ The orchestrator MUST directly edit the task file (in the feature-branch checkou
 **If any validation fails:**
 - Log: "⚠️ Memory validation failed: [which file]"
 - Fix the missing update before proceeding
-- Do NOT proceed to git operations until all validations pass
+- Proceed to Step 11 (git operations) only after all validations above pass

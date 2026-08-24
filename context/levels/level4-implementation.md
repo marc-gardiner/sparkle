@@ -1,16 +1,5 @@
 # Level 4 Implementation: Enterprise/Architectural
 
-## Governance Principle
-
-```
-┌─────────────────────────────────────────────────────┐
-│ Level 4 tasks represent ENTERPRISE-CRITICAL work.   │
-│ RIGOROUS governance, comprehensive documentation,   │
-│ and thorough verification are MANDATORY at each     │
-│ phase. NO EXCEPTIONS.                               │
-└─────────────────────────────────────────────────────┘
-```
-
 ## Workflow Overview
 
 ```
@@ -126,19 +115,11 @@ For EACH phase:
 
 ## Testing Commands
 
-```bash
-# Run all unit tests
-npm run test:unit
-
-# Run integration tests
-SKIP_OLLAMA_TESTS=1 npm run test:integration
-
-# Build all
-npm run build
-
-# Linting
-npm run lint
-```
+Take the unit test, integration test, build, and lint commands from `.sparkle/standards.md`
+§ Test Execution Strategy and `.sparkle/technology.md` § Development Commands when they
+record them; otherwise use the per-language fallbacks in those files (see
+`${CLAUDE_PLUGIN_ROOT}/context/build-steps/step7-integration-verification.md` for the
+standards.md-first pattern this follows).
 
 ## Documentation Requirements
 

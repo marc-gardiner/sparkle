@@ -1,13 +1,5 @@
 # Level 4 Planning: Enterprise/Architectural
 
-## Governance Principle
-
-```
-Level 4 requires COMPREHENSIVE planning.
-Architectural decisions must be documented and justified.
-NO shortcuts in planning phase.
-```
-
 ## Context Loading (MANDATORY for Level 4)
 
 Level 4 tasks require deep understanding of product context. Read the product brief first (baseline state — read from the metadata branch, never a local working-tree copy):
@@ -204,7 +196,7 @@ If any GraphQL work:
 - [ ] Authentication documented
 - [ ] Integration tests required (not just unit tests)
 
-### 10. Implementation Roadmap
+### 11. Implementation Roadmap
 Phased approach with milestones:
 
 ```markdown

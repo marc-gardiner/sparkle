@@ -175,7 +175,10 @@ IF .sparkle/creative/<slug>-*-user-journey.md exists for this feature (in the fe
 | AC-HAPPY | E2E Test | Complete journey works from entry to success |
 | AC-ERROR | E2E Test | Error messages appear, recovery works |
 | AC-ASYNC | E2E + Manual | Notification sent/shown, results accessible |
-| AC-NAV | E2E Test | State preserved/reset on navigation |
+| AC-NAV¹ | E2E Test | State preserved/reset on navigation |
+
+¹ `AC-NAV` only applies if the project's `canonical-taxonomy.md` Project Extension Block
+declares it (none do by default) — see `taxonomy://AC_PREFIX`.
 
 **If E2E tests exist for acceptance criteria:**
 ```bash
@@ -211,7 +214,7 @@ These must pass for the feature to work for users.
 Spawning TDD Agent to fix acceptance criteria failures...
 ```
 
-**CRITICAL**: Do NOT proceed to Code Review if "MUST" acceptance criteria fail. A feature that passes unit tests but fails acceptance criteria is NOT COMPLETE.
+**CRITICAL**: Proceed to Code Review only once all "MUST" acceptance criteria pass — passing unit tests alone does not make a feature complete.
 
 #### Step 7.5: Verification Summary
 
@@ -258,8 +261,8 @@ Review (Step 8) and Documentation (Step 9) on batches that are **ALREADY GREEN**
 these stages are read-only, so speculation is safe.
 
 Rules:
-- Speculate ONLY on read-only stages (review, docs, verification reads). NEVER
-  speculate on the write path — do not pre-apply fixes.
+- Speculate only on read-only stages (review, docs, verification reads); leave fix
+  application until a batch's inputs are final.
 - **Discard and re-run** a speculative result if a later fix touches a file it
   covered (the review/docs would be stale).
 - Wasted speculation is the only cost; correctness is preserved because nothing

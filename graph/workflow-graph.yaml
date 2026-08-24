@@ -208,7 +208,7 @@ nodes:
     kind: work
     does: Break the task into phases, each with its own acceptance criteria and test guidance.
     command: sparkle:plan
-    context: [complexity-decision.md, taxonomy-linter.md, phase-gates.md]
+    context: [taxonomy-linter.md, phase-gates.md]
     next: shape.plan-gate
 
   - id: shape.plan-gate

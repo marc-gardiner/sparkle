@@ -48,7 +48,7 @@ For each subtask:
 
 ## Phase 3: Verification
 
-1. Run all unit tests: `npm run test:unit`
+1. Run the project's unit test command (see `.sparkle/standards.md` § Test Execution Strategy; fall back to the patterns in this file's Testing and Quality Commands section below)
 2. Verify complete implementation
 3. Self-review code changes
 
