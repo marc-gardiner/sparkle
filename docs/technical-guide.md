@@ -1,0 +1,324 @@
+# Sparkle Technical Guide
+
+How Sparkle is built, in pictures. This is an orientation map for anyone reading the
+codebase for the first time — a contributor, an integrator, someone deciding whether to
+adopt it — not a replacement for the documents it points to. If a diagram here and the
+doc it links to ever disagree, the linked doc is correct; open an issue against this one.
+
+**Not this document:**
+- **How to use Sparkle day to day** → [`docs/user-guide.md`](user-guide.md) (written for
+  non-developers; if you just want to run `/sparkle:build`, start there instead).
+- **The standard Sparkle's own code is held to** →
+  [`docs/guiding-principles.md`](guiding-principles.md) (context economy, agent-security
+  posture, vendor neutrality, reviewer load, agent-facing prose craft — read before a
+  non-trivial change to `commands/`, `agents/`, or `context/`).
+- **The full rationale behind any one diagram** — each section below names its canonical
+  source; that file carries the "why," this one only carries the "what" and the "how it
+  connects."
+
+---
+
+## 1. System at a glance
+
+Sparkle is a Claude Code plugin: markdown command definitions, markdown subagent
+methodologies, markdown context files loaded on demand, one YAML workflow graph, and a
+set of deterministic bash gates — no compiled code, no server. It ships once
+(`marc-gardiner/claude-marketplace`) and runs inside every project that installs it.
+
+```mermaid
+flowchart LR
+    subgraph Host["Claude Code (host CLI)"]
+        CLI["/sparkle:* slash commands"]
+    end
+
+    subgraph Plugin["Sparkle plugin — this repo"]
+        Commands["commands/*.md"]
+        Agents["agents/*.md<br/>subagent methodologies"]
+        Context["context/*.md<br/>progressive context, loaded on demand"]
+        Graph["graph/workflow-graph.yaml<br/>the lifecycle spine"]
+        Scripts["scripts/*.sh<br/>deterministic Tier 0 gates"]
+        Hooks["hooks/hooks.json<br/>PreToolUse backstops"]
+    end
+
+    subgraph Project["Consumer project"]
+        Memory[".sparkle/ Memory<br/>tasks, roadmap, standards, architecture..."]
+        Code["Source code"]
+    end
+
+    GitHub["GitHub<br/>Pull Requests"]
+
+    CLI --> Commands
+    Commands -->|dispatches| Agents
+    Commands -->|"Read:"| Context
+    Agents -->|"Read:"| Context
+    Commands -->|query| Graph
+    Commands -->|invoke| Scripts
+    Hooks -.->|watches| Commands
+    Agents -->|read / write| Memory
+    Agents -->|read / write| Code
+    Commands -->|open / update| GitHub
+```
+
+Three things worth noticing here before the rest of the guide:
+
+- **Commands are thin.** A command file is a dispatcher — it runs the shared `entry.*`
+  prologue (§5), then hands off to a subagent or a script. The reasoning happens one
+  level down, in `agents/`, where context is fresh and focused.
+- **Context is pulled, not pushed.** Nothing loads `context/` wholesale. A command or
+  agent reads exactly the files its current branch through the workflow graph needs —
+  see §5.
+- **Memory is the only shared state.** There is no database and no server-side session.
+  Everything Sparkle "remembers" between commands, between tasks, and between
+  contributors is a file in `.sparkle/`, committed to git like any other change.
+
+---
+
+## 2. The lifecycle spine
+
+Every unit of work — a Level 1 fix, a Level 4 feature — moves through the same five
+lifecycle lanes, modelled as a graph so the question *"where is this, and what happens
+next"* has one answer instead of nineteen commands each half-implying their own. Canonical
+source: [`context/workflow-graph.md`](../context/workflow-graph.md); full design and
+rationale: [`docs/workflow-graph-design.md`](workflow-graph-design.md).
+
+```mermaid
+flowchart LR
+    Entry["entry.*<br/>prologue every command runs first"] --> Shape
+
+    subgraph Shape["shape — decide what to build"]
+        SI["shape.intake"] --> SCF{"shape.complexity-fork"}
+        SCF -->|"Level 1"| SkipToMake["straight to make"]
+        SCF -->|"Level 2-4"| SP["shape.plan"] --> SPG{"shape.plan-gate"}
+        SPG --> SCF2{"shape.creative-fork"}
+        SCF2 -->|"design decision needed"| SC["shape.creative"]
+    end
+
+    Shape --> Make
+
+    subgraph Make["make — build it, one phase at a time"]
+        MPE["make.phase-each — loop, one iteration per phase<br/>(detail: §2b)"]
+    end
+
+    Make --> Prove
+
+    subgraph Prove["prove — verify it actually works"]
+        PVG{"prove.verify-gate"} --> PUF{"prove.uat-fork"} --> PUG{"prove.uat-gate"}
+    end
+
+    Prove --> Learn
+
+    subgraph Learn["learn — capture what it taught"]
+        LR["learn.reflect"] --> LRE["learn.rules-extract"]
+    end
+
+    Learn --> Land
+
+    subgraph Land["land — ship it"]
+        LA["land.archive"] --> LP["land.pr"] --> LWC["land.worktree-clean"] --> LDE(["land.done-end"])
+    end
+```
+
+A node id (`make.phase-each`, `shape.plan-gate`) is not a status label — it is a position
+on this graph, and the suffix tells you what kind of node it is: `-check` is a guard,
+`-fork` picks one path with no side effects, `-gate` judges finished work and can route
+backward, `-each` is a bounded loop, no suffix means real side effects, `-end` means the
+run stops there. A work item's position is recorded as an append-only ledger entry in its
+own `.sparkle/tasks/<slug>.md`, so interruption recovery is just "re-enter the last
+`entered`-with-no-`completed` node" — not a separate recovery mechanism.
+
+Two lanes sit outside this spine and carry **no ledger entry**, because they generate
+knowledge or configure the repo rather than advancing a work item: `map` (`/sparkle:c4`,
+`/sparkle:spike`, `/sparkle:rules-index`, `/sparkle:ux-ingest`) and `ops` (`/sparkle:init`,
+`/sparkle:doctor`, `/sparkle:roadmap`, `/sparkle:uat-init`).
+
+### 2b. Inside `make.phase-each` — the three fix loops
+
+This is the part of the graph the design doc calls the hardest case, because one phase's
+build is itself three nested retry loops, each with its own budget and its own gate. It is
+the same engine whether it's dispatched by `/sparkle:build` (one phase, human reviews
+after) or by `/sparkle:auto-build` (every remaining phase, back-to-back — see §3).
+
+```mermaid
+flowchart TD
+    Start(["one phase begins"]) --> Build["make.build<br/>TDD Agent: tests RED, then GREEN"]
+
+    Build --> BatchEach["make.batch-each — loop"]
+    subgraph BatchLoop["per test batch"]
+        BR["make.batch-run"] --> BG{"make.batch-gate"}
+        BG -->|"fail"| BF["make.batch-fix"] --> BR
+    end
+
+    BatchEach --> IntEach["make.integration-fix-each — loop"]
+    subgraph IntLoop["Step 7 — full suite + build + lint"]
+        IR["make.integration-run"] --> IG{"make.integration-gate"}
+        IG -->|"fail"| IF["make.integration-fix"] --> IR
+    end
+
+    IntEach --> ReviewGate{"make.review-gate"}
+    subgraph ReviewLoop["Step 8 — code review"]
+        ReviewGate -->|"findings"| RFE["make.review-fix-each — loop"] --> RAF["make.review-apply-fix"] --> ReviewGate
+    end
+
+    ReviewGate -->|"clean"| PhaseGate{"make.phase-gate"}
+    PhaseGate --> Commit(["phase committed — human reviews before the next phase"])
+```
+
+Every loop here carries a **ceiling** fixed by the itinerary at plan time (the graph
+itself can't know, e.g., how many phases a plan needs) — a loop hitting its budget with
+the gate still failing is a halt, not silent retries forever. The one loop deliberately
+*not* modelled as a graph node is the **Recovery Ladder** (a subagent-reported artifact
+that turns out to be missing from the commit): it fires from six different dispatch points
+and resumes the specific step that lost its artifact, which doesn't fit a flat
+"entered → completed" ledger. It's real, it's documented in
+`agents/build-orchestrator-agent.md`, and it's logged to the task file's
+`## Guard & Recovery Log` — see `docs/workflow-graph-design.md` §9d for why it stays prose.
+
+---
+
+## 3. Tiered orchestration — cheap glue, expensive where it counts
+
+`/sparkle:build` and `/sparkle:auto-build` share the exact same phase engine (§2b); the
+difference is how many phases run before a human looks at the result, and that difference
+is one more orchestration tier, not a second implementation.
+
+```mermaid
+flowchart TD
+    User(["/sparkle:auto-build &lt;slug&gt;"]) --> ABO["auto-build-orchestrator-agent<br/>Sonnet — owns the phase loop + deviation ledger"]
+
+    ABO -->|"phase 1: fresh dispatch"| BO1["build-orchestrator-agent<br/>Sonnet — fresh context"]
+    ABO -->|"phase 2: fresh dispatch"| BO2["build-orchestrator-agent<br/>Sonnet — fresh context"]
+    ABO -->|"phase N: fresh dispatch"| BON["build-orchestrator-agent<br/>Sonnet — fresh context"]
+
+    BO1 --> W1["TDD Agent / Batch-Test Agent /<br/>Verifier / Code Reviewer / Documentation Agent"]
+
+    ABO -->|"gate after each phase"| PhaseR["auto-build-phase-reviewer-agent<br/>Sonnet — spec-compliance only, proceed or halt"]
+    ABO -->|"once, at the end"| FinalR["auto-build-final-reviewer-agent<br/>Opus — deep cross-phase whole-branch review"]
+```
+
+`/sparkle:build` alone is the same right-hand side with only one `build-orchestrator-agent`
+dispatch and no outer loop — a human runs it again for the next phase. Deepest chain in the
+autonomous path is three subagent levels: command → `auto-build-orchestrator-agent` →
+`build-orchestrator-agent` → workers. Full halt conditions and the deviation-report shape:
+`README.md` § `/sparkle:auto-build`, `agents/auto-build-orchestrator-agent.md`.
+
+The other multi-agent commands fan out rather than nest — one dispatcher, several
+same-tier specialists, no second orchestration layer:
+
+| Command | Fans out to | Model tier(s) |
+|---|---|---|
+| `/sparkle:creative` | Architecture, User Journey, UI/UX, Algorithm design agents | Opus (Architecture, Journey, Algorithm) / Sonnet (UI/UX) |
+| `/sparkle:spike` | Framing → 5 research lane agents → Synthesis → Adversarial / First-Principles → Planning Handoff | Sonnet (framing, lanes, handoff) / Opus (synthesis, adversarial) |
+| `/sparkle:c4` | code → component → container → context → annotator → backlink → verifier, plus entity/glossary aggregators | Haiku (code, annotator, verifier) / Sonnet (component, container, context) |
+| `/sparkle:uat` | Walker (one per journey section) → Synthesizer → E2E Spec Writer | Sonnet (walker, synthesizer) / Haiku (spec writer) |
+
+Full rationale for every tier assignment lives in one place —
+[`context/model-selection-strategy.md`](../context/model-selection-strategy.md) — and
+every agent's `model:` frontmatter should trace back to a row in that table, not to a
+sibling agent it happened to be copied from.
+
+---
+
+## 4. Memory and where writes land
+
+`.sparkle/` is the only shared state (§1). Every path in it falls into exactly one of two
+buckets, and the bucket decides which branch a write rides and which branch it's PR'd
+against. Canonical source: [`context/branch-routing.md`](../context/branch-routing.md).
+
+```mermaid
+flowchart LR
+    subgraph Buckets["Every .sparkle/ path is exactly one of these"]
+        CS["Core State — global, cross-task<br/>product.md, standards.md, architecture.md,<br/>technology.md, roadmap/, agent-rules/, archive/, c4/"]
+        WS["Work-Specific — one task's artifacts<br/>tasks/&lt;slug&gt;.md, creative/, reflection/"]
+    end
+
+    CS -->|"chore/sparkle-admin<br/>rolling PR"| MB(("metadata_branch"))
+    WS -->|"feature/&lt;slug&gt; or task/&lt;slug&gt;<br/>rides with the code diff"| PT(("pr_target"))
+    MB -.->|"collapses to one branch when<br/>pr_target == metadata_branch (the default)"| PT
+```
+
+Two things this diagram can't show but matter in practice:
+
+- **Sparkle never commits or merges locally into a protected branch** (invariant 5) —
+  every write above lands on a routed branch first; only a merged PR reaches
+  `metadata_branch` or `pr_target`. `hooks/protected-branch-guard.sh` is the local
+  backstop; it is not a substitute for the consuming repo's own GitHub branch protection.
+- **Teams can route Core State through a dedicated `sparkle-metadata` branch** instead of
+  the rolling admin PR — bookkeeping pushes directly there and CI auto-syncs it to
+  `pr_target`, keeping protected branches free of doc-only churn. See
+  [`context/metadata-branch-sync.md`](../context/metadata-branch-sync.md).
+
+---
+
+## 5. Progressive context loading
+
+No command or agent reads `context/` wholesale. The mechanism that keeps that true has two
+parts:
+
+- **The `entry.*` prologue is authored once.** Every command used to restate its own
+  version of "check preconditions, sync the branch, resolve the slug" in its own numbering
+  scheme; that's gone. It's one chain now — context line, discovery, clean-tree gate, slug
+  resolution, branch sync, phase gate, agent-rules index — written once in
+  [`context/entry-lane.md`](../context/entry-lane.md) and modelled as the graph's `entry`
+  lane (§2). Every guard in it declares a `skip_when`, so a command that doesn't need a
+  guard *records the skip* rather than silently omitting it — an unrecorded skip reads as
+  an omission, not an optimization.
+- **Everything past the prologue is branch-scoped.** A build step reads
+  `context/build-steps/step<N>.md` only for the step it's currently executing; a C4 agent
+  reads `context/c4-term-extraction.md` only if the directory it's walking has
+  extractable terms. The test for whether something belongs inline versus behind a
+  pointer is *branching*, not length: inline what every invocation needs, push behind a
+  pointer what only some invocations reach.
+
+This is Lens 1 of `docs/guiding-principles.md` ("Reduce, Offload, Isolate") in practice —
+that document is the standard this mechanism is held to; this section is only the
+mechanism.
+
+---
+
+## 6. Deterministic gates vs. model judgment
+
+A recurring design choice across the plugin: **anything two competent reviewers would
+always agree on is a script, not a prose instruction asking the model to notice and
+self-report.** A sample of the load-bearing ones — not the complete set, which is
+`scripts/*.sh` and `hooks/*.sh` with a header comment on every file:
+
+| Gate | Fires at | Checks |
+|---|---|---|
+| `scripts/graph-validator.sh` | CI, after any graph edit | The workflow graph itself is well-formed |
+| `scripts/provenance-validator.sh` | Every node transition | A work item's ledger — can this node be entered next; is the ledger complete at archive |
+| `scripts/workflow-position.sh` | `/sparkle:go` and on demand | The GPS query: where a work item is, what's next, what's left |
+| `scripts/taxonomy-lint.sh` | `/sparkle:plan`, `/sparkle:build` | A task file's taxonomy fields (rules T-001…T-008) |
+| `scripts/investigation-guard.sh` | Build Steps 6-8 | A fix loop recorded a real root-cause investigation before editing, not just a re-edit |
+| `scripts/commit-guard.sh` | `/sparkle:build` Step 11 | Every file a subagent reported writing is actually in the commit; the working tree is clean after |
+| `scripts/reference-guard.sh` | CI | Every path the plugin's own prose points at actually exists |
+| `scripts/rules-safety-guard.sh` | `/sparkle:rules-index` | A user-supplied agent rule contains no prompt injection, role hijacking, or non-dev content |
+| `scripts/pr-body-guard.sh` | Before any PR is opened by this repo's own contributors | The PR body follows `context/pr-conventions.md` § 1 |
+| `hooks/protected-branch-guard.sh` | `PreToolUse` | Blocks a local commit/merge into a protected branch |
+| `hooks/workflow-transition-guard.sh` | `PreToolUse` | Backstop for the same transition check `provenance-validator.sh` runs — catches a *bypass*, not a *deviation* |
+| `hooks/secrets-scan-guard.sh` | `PreToolUse` on commit/push | Blocks a commit that would introduce a credential |
+
+None of these ship with an override flag. Where a check *can't* be reduced to a script —
+whether code is well-designed, whether a design document reasons soundly — that's where
+an agent (the Code Reviewer, the Spike Synthesis Agent) is deliberately doing judgment
+work a script structurally cannot. `docs/quality-engineering-strategy.md` is the fuller
+argument for where that line sits and why it moved there.
+
+---
+
+## 7. Where to go deeper
+
+This guide only orients. Each of these is the actual source of truth for its topic:
+
+| Topic | Read |
+|---|---|
+| Using Sparkle day to day, no engineering background assumed | [`docs/user-guide.md`](user-guide.md) |
+| The workflow graph — full schema, validation rules, naming | [`docs/workflow-graph-design.md`](workflow-graph-design.md) |
+| Branch/PR routing, protected-branch hygiene, the metadata lane | [`context/branch-routing.md`](../context/branch-routing.md), [`context/metadata-branch-sync.md`](../context/metadata-branch-sync.md) |
+| Which model tier an agent should run at, and why | [`context/model-selection-strategy.md`](../context/model-selection-strategy.md) |
+| Why subagents are dispatched the way they are (no polling, no background) | [`context/subagent-dispatch.md`](../context/subagent-dispatch.md) |
+| The prompt-caching trade behind dispatch-prompt layout | [`context/cacheable-prompt-layout.md`](../context/cacheable-prompt-layout.md) |
+| Why TDD enforcement isn't a file-classifying script | [`docs/quality-engineering-strategy.md`](quality-engineering-strategy.md) |
+| The standard this plugin's own code is held to | [`docs/guiding-principles.md`](guiding-principles.md) |
+| Measured cost/performance findings from real builds | [`docs/orchestrator-cost-findings.md`](orchestrator-cost-findings.md) |
+| Open questions, known gaps, planned work | [`ROADMAP.md`](../ROADMAP.md) |
+| What shipped and when | [`CHANGELOG.md`](../CHANGELOG.md) |
