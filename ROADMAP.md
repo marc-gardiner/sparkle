@@ -217,21 +217,6 @@ target. The guard and template were rewritten to match, tests included.
       § 1.2's three sections plus § 2.1's `Where it deviated`, and `gh` publishes
       that same file via `--body-file` so the checked bytes and the published
       bytes cannot diverge.
-- [ ] **Narrow B2 so prose about a session link does not trip it.** *(Found
-      2026-08-16, by the CI job above failing on its own PR description.)* B2 is a
-      bare substring match on the session-URL prefix, so a body that *discusses*
-      the convention — a changelog entry, a PR explaining why the link is banned,
-      this roadmap item quoted back — fails a blocking check with no link
-      present. **B3 already has the fix pattern**: it was deliberately narrowed to
-      the bolded callout form for exactly this reason and carries a pinned
-      regression test (`REGRESSION: incidental prose mentioning 'breaking' does
-      not trip the check`). B2 never got the same treatment.
-      **The decision, which is why this is not already done:** narrowing changes
-      what a blocking check means. Requiring a scheme (`https://`) is the obvious
-      move and the one B3's precedent supports, but a bare host-and-path pasted
-      without a scheme is still a dead link for every reviewer, and that is the
-      case B2 exists for. Settle whether B2 blocks *links* or blocks *mentions*
-      before editing it, and pin whichever answer wins.
 - [ ] **Fill `Where it deviated` from provenance, not from the agent.** § 2.1
       makes the beat mandatory for Sparkle-harnessed projects but it is currently
       self-reported, which Phase 22 (outcome-based evidence) explicitly objects
@@ -346,6 +331,18 @@ reference](https://code.claude.com/docs/en/plugins-reference.md)). The honest op
 consumer-side permission rule, or a read-only git wrapper script the agents call instead of
 `Bash` directly. Not attempted here; noted so the next pass starts from the real constraint
 rather than re-deriving it.
+
+**Resolved 2026-08-24 (Marc): accepted, no wrapper built.** Neither the consumer-side
+permission rule nor the read-only git wrapper is being pursued — the residual `Bash`-level
+mutation risk (e.g. `git checkout` through a permitted command) is accepted rather than
+engineered around. Separately, the tool grant had drifted from the prose for one of the
+three: `c4-verifier-agent`'s own § Memory Scope already committed it to writing
+`.sparkle/c4/c4-verification.md`, but its `tools:` list carried no `Write`, meaning that
+write could only have happened through a `Bash` redirect — a freehand construction, not the
+hardened interface Lens 2 Principle 3 asks for. Fixed by adding `Write` to that one agent's
+tool grant, scoped in prose to its own report path; `build-verifier-agent`'s `.claude-logs/`
+output is a `tee` of command output, not authored content, so it stays as-is.
+`scripts/agent-registry-guard.sh` still passes.
 
 **One decision this surfaced and did not make:** `c4-entity-aggregator`'s tier. Registering an
 agent gives it a frontmatter `model`, which forced a contradiction into the open —
@@ -875,9 +872,17 @@ What it hasn't revisited is **how much constraint each loaded file carries**. Sp
   check's own header states explicitly why it exists (the naming collision this item named),
   so the ambiguity is resolved in the file itself, not left for a reader to infer.
 
-**On rule density — a deliberate narrowing.** The audit counts 233 `NEVER`/`ALWAYS`/`MUST`/`FORBIDDEN` directives across 69 files and grades this a violation of the article's rules-to-judgment shift. Phase 27 (agent descriptions) reached the opposite conclusion from a different lens: without provenance you cannot distinguish a tested, scoped emphasis from a first-draft one, so a blanket de-emphasis pass is unjustified. **Both hold.** The density itself isn't the defect; specific places where a categorical rule replaced judgment *in an agent that needs judgment* are. So:
+**On rule density — a deliberate narrowing.** The audit counts 233 `NEVER`/`ALWAYS`/`MUST`/`FORBIDDEN` directives across 69 files and grades this a violation of the article's rules-to-judgment shift. Phase 27 (agent descriptions) reached the opposite conclusion from a different lens: without provenance you cannot distinguish a tested, scoped emphasis from a first-draft one, so a blanket de-emphasis pass is unjustified. **Both hold.** The density itself isn't the defect; specific places where a categorical rule replaced judgment *in an agent that needs judgment* are.
 
-- [ ] **Test one rule, not all 233.** Take the highest-friction case — the categorical file-extension resolution ladder at `agents/build-tdd-agent.md:227–248` — restate it as judgment ("match the dominant convention of the target directory for files of the same role"), and check whether the regression it was written to prevent actually recurs. Sparkle already has the right instinct here: `model-selection-strategy.md:200-201` requires an eval gate before *lowering* an agent's model. The same gate should apply to *removing* a constraint.
+**The one-rule test shipped 2026-08-24 (Marc's call) — see `CHANGELOG.md`.** The highest-friction
+case, `build-tdd-agent.md`'s categorical file-extension resolution ladder, is now judgment
+framed ("match the dominant convention of the target directory for files of the same role"),
+with the anti-pattern it exists to prevent kept as guidance rather than a hard-stop rule. **Not
+yet settled: whether the regression it was written to prevent actually recurs.**
+`model-selection-strategy.md:200-201`'s eval-gate precedent (required before *lowering* a
+model tier) is named here as the standard this should be held to before it's trusted as safe —
+that observation window hasn't happened yet, so treat the rewrite as a directional decision, not
+a proven-safe one, until enough `build-tdd-agent` runs have gone by to check.
 
 **Where the article should not win.** Its recommendation to move from manual project memory to session auto-memory does not apply: Sparkle's git-backed memory bank is multi-user, branch-routed, and auditable, and auto-memory is none of those. That is a deliberate divergence, not a gap. The honest tradeoff is that maintaining it costs real context — which is exactly why the template and monolith items above matter more here than they would in a lighter tool.
 

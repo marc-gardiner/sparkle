@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.26.1] - 2026-08-24
+
 ROADMAP.md Phase 26 (prose polish, complete) plus a `docs/` redundancy audit that went further
 than the roadmap named. First pass: an inconsistently spelled term the model has to reconcile
 against its own training data, a stale competitor-comparison doc nothing was regenerating, and
@@ -123,6 +125,33 @@ until Skills usage in the plugin grows past the single file it's in today.
   already been removed by an earlier pass. A directory named after an external tool inviting a
   "why is this here" question was the actual finding; the file's content was already correctly
   marked historical.
+- **`c4-verifier-agent`'s tool grant now matches its own prose.** Its § Memory Scope has always
+  committed it to writing `.sparkle/c4/c4-verification.md`, but its `tools:` list carried no
+  `Write` — the only route to that file was a freehand `Bash` redirect, exactly the unhardened
+  construction Lens 2 Principle 3 (`docs/guiding-principles.md`) warns against. Added `Write`,
+  scoped in prose to that one report path. `build-verifier-agent`'s `.claude-logs/` output stays
+  as a `Bash` `tee` of command output — that's captured process output, not authored content, so
+  it doesn't need the same fix. Closes the ROADMAP.md Phase 3 tool-grant gap: accepted the
+  residual `Bash`-level mutation risk on all three read-only reviewer agents rather than building
+  a consumer-side permission rule or a read-only git wrapper (Marc's call, 2026-08-24).
+- **`build-tdd-agent.md`'s file-extension resolution ladder rewritten as judgment.** Was a strict
+  3-step priority order with "STOP at the first that applies"; now states the goal directly
+  ("match the dominant convention of the target directory for files of the same role") with the
+  same signals offered as guidance, not a hard sequence. The anti-pattern it exists to prevent
+  (a new file matching an adjacent file's *different* role instead of its own directory's
+  convention) is kept intact. Ships the experiment ROADMAP.md Phase 11 named — take the
+  highest-friction categorical rule and see whether the regression it guards against actually
+  recurs without it — but not yet the eval-gate observation that would prove it safe; that
+  needs runs to accumulate first.
+
+### Fixed
+
+- **`scripts/pr-body-guard.sh`'s B2 check no longer blocks prose that merely discusses the
+  banned session-link pattern.** It was a bare substring match, so a changelog entry or a PR
+  explaining the convention (quoting `claude.ai/code/session_...` without a scheme) failed a
+  blocking check with no actual link present. Now requires `://` immediately before the host —
+  an actual link, not a mention — matching the narrowing already applied to B3's bolded-callout
+  check. Regression test added: `tests/scripts/pr-body-guard.test.sh` (51 cases, all passing).
 
 ### Removed
 
