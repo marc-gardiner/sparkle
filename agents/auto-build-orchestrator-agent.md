@@ -90,7 +90,9 @@ next: /sparkle:reflect <slug>           # or the resume hint when HALTED
 
 - **AUTO_BUILD_COMPLETE** — every unchecked phase built, reviewed, committed, pushed;
   final whole-branch review done; deviation report assembled. The build-orchestrator
-  set the task header `Status: BUILD_COMPLETE` on the last phase.
+  marked the final phase `[x]` in the Implementation Roadmap and returned
+  `status: BUILD_COMPLETE` — the task file's own `Status:` field stays `INITIALIZED`
+  until `/sparkle:ship` flips it.
 - **HALTED** — a halt trigger fired (see § Halt Triggers). Halt state is written to
   disk and committed; the run is resumable by re-dispatch.
 - **DECISION_NEEDED** — a human choice is required (pre-flight contradiction or a
@@ -246,8 +248,10 @@ For each phase until the build-orchestrator reports `BUILD_COMPLETE`:
 Act on the build-orchestrator's returned `status`:
 - **PHASE_COMPLETE** — `head = <returned commit>`. GO TO 3.2 (review gate).
 - **BUILD_COMPLETE** — `head = <returned commit>`; this was the **last** phase (the
-  build-orchestrator already set the task header `Status: BUILD_COMPLETE`). Run 3.2 on
-  it, then exit the loop to Step 4 (final review).
+  build-orchestrator already marked it `[x]` in the Implementation Roadmap and returned
+  `status: BUILD_COMPLETE` — the task file's own `Status:` field is untouched here; it
+  stays `INITIALIZED` until `/sparkle:ship`). Run 3.2 on it, then exit the loop to Step 4
+  (final review).
 - **DECISION_NEEDED** — do not guess. Persist state, **return** `DECISION_NEEDED` and
   bubble the build subagent's `decision` up verbatim. (Re-dispatch with `resolutions`
   resumes; you re-enter the loop and the build-orchestrator picks up from its own disk
@@ -382,9 +386,9 @@ The run halts (and you return `HALTED`) **only** on:
    exhausted its budget (its `ESCALATION`). A `DECISION_NEEDED` naming an ambiguous
    acceptance criterion halts here immediately, without consuming the remaining budget.
 3. **Tests still red after the build escalation limit** — the build-orchestrator
-   returned `ESCALATION` for a batch still failing after its 5-attempt limit. **This
-   diverges from `/sparkle:build`'s proceed-with-warning**: auto-build treats persistent
-   red as a halt.
+   returned `ESCALATION` for a batch still failing after its 3-attempt limit
+   (`make.batch-each`'s budget). **This diverges from `/sparkle:build`'s
+   proceed-with-warning**: auto-build treats persistent red as a halt.
 4. **Broken plan / rebase conflict** — a phase-gate reference-integrity failure, an
    unresolvable review range, or a memory rebase conflict during Sync-Before-Resume.
 

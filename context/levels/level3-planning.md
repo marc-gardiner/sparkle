@@ -137,14 +137,14 @@ If any checked:
 - **Build Phase**: Load `${CLAUDE_PLUGIN_ROOT}/context/api-graphql-requirements.md`
 ```
 
-### 6. Creative Phase Identification
+### 7. Creative Phase Identification
 
 **Flag components requiring design decisions:**
 - Architecture decisions needed? → CREATIVE
 - UI/UX decisions needed? → CREATIVE
 - Algorithm decisions needed? → CREATIVE
 
-### 7. Work Items
+### 8. Work Items
 
 Create work items for parallelization:
 

@@ -12,7 +12,7 @@ Level 3 builds significant features. Balance detailed planning with efficient ex
 
 1. Review feature plan in `.sparkle/tasks/<slug>.md` (in the active feature-branch checkout)
 2. Review ALL `.sparkle/creative/<slug>-*.md` decision documents
-3. Review `.sparkle/style-guide.md` (if exists)
+3. Review `.sparkle/standards.md` § Code Organization Patterns / Guiding Principles (if UI conventions are recorded there)
 4. Understand component interactions
 
 **Checkpoint:**
@@ -83,17 +83,14 @@ For each module/component in the plan:
 - Validate against requirements
 - Test user scenarios
 
-```bash
-# Run all unit tests
-npm run test:unit
-
-# Run integration tests
-SKIP_OLLAMA_TESTS=1 npm run test:integration
-```
+Take the unit and integration test commands from `.sparkle/standards.md` § Test Execution
+Strategy when it records them; otherwise use the per-language fallback in that file (see
+`${CLAUDE_PLUGIN_ROOT}/context/build-steps/step7-integration-verification.md` for the
+standards.md-first pattern this follows).
 
 ## Phase 6: Accessibility & Style (if UI involved)
 
-- Ensure UI adheres to `.sparkle/style-guide.md`
+- Ensure UI adheres to `.sparkle/standards.md` § Code Organization Patterns / Guiding Principles
 - Check responsiveness
 - Verify accessibility
 

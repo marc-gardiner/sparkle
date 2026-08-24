@@ -1185,7 +1185,26 @@ Shard 1 of the full prose read (`commands/`, 19 files) completed 2026-08-05. **F
 
 That distribution is the useful result. The writing is not the problem — **the files disagree with each other**, and each disagreement is a place an agent picks the wrong branch and does the wrong work. Fix these before any prose-polish pass.
 
-Shard 1 of the full prose read (`commands/`, 19 files) completed 2026-08-05; its five contradiction findings are fixed — see `CHANGELOG.md`. **Remaining shards:** `agents/` (~12,200 lines), `context/` (~9,600), `templates/`. Per `.untracked/full-prose-read-brief.md`.
+Shard 1 of the full prose read (`commands/`, 19 files) completed 2026-08-05; its five contradiction findings are fixed — see `CHANGELOG.md`.
+
+**The remaining surface (`agents/`, `context/`, `templates/`) is done, under Lens 5 (Phase 44) rather
+than the original plain-grammar brief** — `.untracked/lens5-prose-read-brief.md` superseded
+`.untracked/full-prose-read-brief.md` for these shards once the lens shipped, adding the no-op test,
+negation pitfall, information hierarchy, context-pointer wording, and leading-words checks on top of
+Shard 1's class-1 (grammatical-but-wrong) check. Four shards, all complete, none of their findings fixed
+yet:
+
+- [x] **Shard 1 (Lens 5) — `agents/`, 40 files.** 12 findings, all fixed. **Shipped 2026-08-24** — see
+      `CHANGELOG.md`. Full findings (historical): `.untracked/lens5-shard1-agents-report.md`.
+- [x] **Shard 2 (Lens 5) — `context/*.md` top-level, 36 files.** 8 findings, all fixed. **Shipped
+      2026-08-24** — see `CHANGELOG.md`. Full findings (historical):
+      `.untracked/lens5-shard2-context-top-report.md`.
+- [x] **Shard 3 (Lens 5) — `context/{levels,build-steps,init,c4-steps}/`, 29 files.** 18 findings, all
+      fixed. **Shipped 2026-08-24** — see `CHANGELOG.md`. Full findings (historical):
+      `.untracked/lens5-shard3-context-subdirs-report.md`.
+- [x] **Shard 4 (Lens 5) — `templates/`, 28 Markdown + 4 non-Markdown files.** 5 findings, all fixed.
+      **Shipped 2026-08-24** — see `CHANGELOG.md`. Full findings (historical):
+      `.untracked/lens5-shard4-templates-report.md`.
 
 ---
 
@@ -1967,12 +1986,13 @@ sentence earn its place*.
       Phase 26. **Shipped**, and also updated the header's `Related` line and Scope sentence to
       match (both were the same mapping restated a second place — left out of sync would have been
       the exact defect Lens 1's own Reduce principle flags).
-- [ ] **Apply Lens 5 as the analytical lens for Phase 26's still-open remaining shards**
+- [x] **Apply Lens 5 as the analytical lens for Phase 26's still-open remaining shards**
       (`agents/` ~12,200 lines, `context/` ~9,600, `templates/`) rather than a plain grammar read.
-      Phase 26's own text already draws this line: *"A genuine full-prose read... is a separate,
-      larger job"* — the no-op test and information-hierarchy questions are structural findings a
-      grammar pass cannot surface, and are the reason that larger job is worth doing rather than
-      stopping at mechanical correctness.
+      **Shipped 2026-08-24.** Four shards run per `.untracked/lens5-prose-read-brief.md`:
+      `agents/`, `context/*.md` top-level, `context/{levels,build-steps,init,c4-steps}/`, and
+      `templates/` — 43 findings total (30 class 1, 4 class 2, 5 class 3, 2 class 4, 0 class 5,
+      0 class 6), logged against Phase 26 with per-shard summaries and pointers to the full reports.
+      None of the findings are fixed yet — that is separate follow-up work, tracked in Phase 26.
 - [x] **Do not duplicate Lens 1.** Lens 1 asks *should this load at all, for this command*; Lens 5
       asks *given that it loads, is it placed correctly and is every sentence earning its place* —
       a finer-grained question inside files Lens 1 has already scoped in, not a second pass over

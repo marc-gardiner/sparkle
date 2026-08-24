@@ -21,6 +21,11 @@ first, not by copying a nearby sibling's literal.
 
 ## Command-Level Model Selection
 
+The following names the model tier of the **primary subagent each command dispatches
+to**, not the session model the command itself runs under — no command carries its own
+`model:` field; see § Build Phase Subagents for why this distinction matters for
+thin-dispatcher commands like `/sparkle:build` and `/sparkle:ship`.
+
 | Command | Model | Rationale |
 |---------|-------|-----------|
 | `/sparkle:init` | **Haiku** | Simple file reading, task analysis, routing logic |
@@ -45,12 +50,15 @@ These are registered agents; their tier is in their own frontmatter. The rationa
 | Subagent | Rationale |
 |-----------|-----------|
 | **Architecture Design** | Complex system design requiring deep architectural thinking |
+| **User Journey Design** | End-to-end UX reasoning across the whole flow; grounds acceptance criteria and Level 3-4's mandatory first creative phase |
 | **UI/UX Design** | Design exploration but more structured than architecture |
 | **Algorithm Design** | Complex algorithmic thinking, performance analysis |
 
 **Why they differ:** architecture and algorithms involve high complexity, multiple
 trade-offs, and system-wide implications, so they take the strongest tier; UI/UX follows
 established patterns and frameworks and is more structured, so it sits a tier below.
+User Journey Design reasons about the end-to-end flow rather than one design surface,
+closer to Architecture in scope.
 
 ### Build Phase Subagents
 

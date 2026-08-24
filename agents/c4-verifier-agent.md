@@ -157,15 +157,15 @@ Scan `.sparkle/c4/` for any files matching `*.proposed.md` or `*.pending-approva
 
 These are informational, not blockers. They do not change status priority but appear in the report.
 
-### Step 4.5: IaC Pass (iac and full modes)
+### Step 4.6: IaC Pass (iac and full modes)
 
 This pass is the IaC-aware safety net. It re-walks the project's IaC files independently of the manifest and cross-checks against per-container docs.
 
-#### 4.5a: Load Adapter Rules
+#### 4.6a: Load Adapter Rules
 
 **Read** `${CLAUDE_PLUGIN_ROOT}/context/c4-iac-adapters.md`. Use the same recognition rules and resource taxonomies as the c4-container agent.
 
-#### 4.5b: Build Independent Inventory
+#### 4.6b: Build Independent Inventory
 
 Apply the adapter recognition order (CI files → Dockerfile → PaaS → K8s/Helm/Kustomize → SAM/CDK/CFN/Pulumi → Bicep → Terraform). For each match, classify as Compute / Stateful / Messaging / Boundary using the adapter rules. Emit an in-memory inventory list:
 
@@ -184,7 +184,7 @@ If no IaC files are found at all, emit status `IaC_NOT_PRESENT` and skip to Step
 
 If you encounter a resource type not in the adapter file, record it as `UNCLASSIFIED_RESOURCE` and continue with the rest. Surface in the recommendation.
 
-#### 4.5c: Read Per-Container Docs
+#### 4.6c: Read Per-Container Docs
 
 Use **Glob** to enumerate `.sparkle/c4/containers/c4-container-*.md`. For each, **Read** the file and extract:
 - The `Infrastructure Resources` table — specifically the Primary row (one row marked `Role: Primary`)
@@ -193,7 +193,7 @@ Use **Glob** to enumerate `.sparkle/c4/containers/c4-container-*.md`. For each, 
 
 Build a map: `iac_resource_id → per-container-doc-path`.
 
-#### 4.5d: Cross-Check (the four error states)
+#### 4.6d: Cross-Check (the four error states)
 
 For each row in your independent inventory:
 - **Is the resource_id present in any per-container doc as Primary?**
@@ -215,7 +215,7 @@ For each compute container's image trace:
 - `traced` or `external` → continue
 - `untraceable` → record as `UNTRACEABLE_IMAGE`
 
-#### 4.5e: Manifest Inventory Sanity Check
+#### 4.6e: Manifest Inventory Sanity Check
 
 **Read** the manifest's `## Infrastructure Resources` section (when present). Compare row-by-row against your independent inventory:
 - Resource appears in your inventory but NOT in the manifest → record as `INVENTORY_DRIFT` (manifest is stale)
