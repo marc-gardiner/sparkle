@@ -55,7 +55,6 @@ sparkle/
 ├── .claude-plugin/
 │   └── plugin.json         # Plugin manifest
 ├── commands/               # slash commands
-│   ├── archive.md         # Task archiving + PR creation
 │   ├── auto-build.md      # Autonomous multi-phase build (subagent orchestrated)
 │   ├── brainstorm.md      # Conversational front-end (roadmap+plan+creative)
 │   ├── build.md           # TDD implementation
@@ -68,6 +67,7 @@ sparkle/
 │   ├── reflect.md         # Task reflection
 │   ├── roadmap.md         # Product roadmap management
 │   ├── rules-index.md     # Agent-rules index generation
+│   ├── ship.md            # Archive completed task + create pull request
 │   ├── spike.md           # Evidence-driven research spike
 │   ├── task.md            # Quick task execution (Level 1)
 │   ├── uat-init.md        # UAT configuration setup

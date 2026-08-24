@@ -449,170 +449,52 @@ promote to now. *(Shipped 2026-08-16 as `/sparkle:ship`'s `land.archive` § Prom
 
 ## Phase 6 — Workflow graph I — schema, validator, and a derived `/sparkle:go`
 
-**Shipped 2026-08-15 — see `CHANGELOG.md`.** All items. Stage 1 of the design held:
-the lifecycle spine is expressible without growing the schema to fit it, and the four
-GPS questions are answerable from it, so the abandon clause did not fire. What landed:
-`graph/workflow-graph.yaml` (18 nodes, `shape → make → prove → learn → land`),
-`scripts/graph-validator.sh` (checks G1-G13), `scripts/provenance-validator.sh`
-(checks P1-P11, plus the fail-closed `--can-enter` transition check),
-`scripts/workflow-position.sh` (the GPS query), `hooks/workflow-transition-guard.sh`
-(the `PreToolUse` bypass backstop), the contract in `context/workflow-graph.md`, and
-178 assertions across 106 cases in four test files. `/sparkle:go`'s five-row routing table is **deleted** —
-it is a graph query now — and so is the `Phase X/Y` parse in `context/context-line.md`.
-**Three of the design's own statements turned out to be wrong or incomplete on
-contact and were corrected in `docs/workflow-graph-design.md` §9b** (the schema needed
-three more fields, `next` is required on a `loop`, and a gate's failure edge is a legal
-cycle); the subagent-hook caveat below was checked before the hook was relied on, and
-hooks do fire inside subagents. **Two things moved to Phase 7 rather than shipping half-done**: the `Execution State` status tokens are marked SUPERSEDED rather than deleted, and the backstop hook blocks only on an invalid ledger — its open-node enforcement needs commands that enter nodes, which Stage 1 does not build. See Phase 7's list.
-
-**Full design: [`docs/workflow-graph-design.md`](docs/workflow-graph-design.md).** This section is the roadmap entry; the design doc is the specification and is where changes belong.
-
-**The driver is adoption, not architecture.** Sparkle is not yet in real use, and the blocker is cognitive overhead rather than missing capability. Every phase before this one added power. This one removes surface area, and any construct it introduces has to earn its complexity cost explicitly.
-
-**The graph is a GPS for a work item** — it tells a developer where this piece of work is and what happens next. Nobody is expected to hold the workflow in their head; that expectation *is* the problem. The target is **navigability, not smallness**: at any position, "what now?" must be one line, and the whole map should never need reading.
-
-**The GPS already exists and its map is hand-drawn.** `/sparkle:go` is the entrypoint in intent, but it routes from a **hand-maintained five-row table** (`commands/go.md:36–42`) whose own line 47 says: *"If a future command changes a status token, update this table in lockstep."* That is a hand-maintained mirror of machine-readable truth — the same defect already recorded against `docs/comparison-sparkle.md`, which drifted for exactly that reason. It is also why guidance is coarse: the table only knows command-granularity transitions, never *"you are 4 of 9 through `make`."* **Navigation currently lives in three hand-synced places** — the routing table, `Execution State` in `tasks/<slug>.md` (read and written by **29 files**), and the `Phase X/Y` display in `context-line.md`. None is derived from the others; unifying them is most of the value here.
-
-**What is wrong, measured 2026-08-06.** The workflow is numbered steps inside 19 independent command files, and that construct has failed three ways:
-
-- **73 distinct step labels**, including **ten different ways to say "before step 1"** (`0`, `0.0`, `0.01`, `0.02`, `0.03`, `0.05`, `0.1`, `0.2`, `0.3`, `0.5`). `commands/creative.md` runs `0.01 → 0.02 → 0.03 → 0.05 → 0.1 → 0.5` because each new precondition was wedged in front of the last. The same operation is numbered differently in every file — "Phase Gate" is step `0.05`, `0.1`, `0.2`, *or* `0.3`. **The number encodes insertion order, never meaning.**
-- **One construct is doing five jobs** — guard, work, fork, loop body, terminal. A number cannot distinguish them, so a reader must open the body to learn the kind and **an agent cannot skip what it cannot classify.** Legibility failure and token failure, same defect.
-- **Seven loops are flattened into one line** — lifecycle, phase, batch, fix, recover, remediate, and re-entry. Sub-lettering (`4a`, `5b.5`, `4B/4C/4D/4E`) is what appears when a loop or a fan-out is forced into linear numbering.
-
-**The measured cost: 1,552 lines of duplicated prologue** across 12 commands doing the same five things under ten numbering schemes (the four commands with different shapes are excluded, so the real figure is higher).
-
-**Decisions taken** (2026-08-06, recorded so they are not relitigated): a **machine-readable graph** that is legible to a developer in the same artifact; **one graph**, with segmentation required to earn its complexity cost before it happens; structure in the graph, prose in markdown, **no generation step**; the eight lanes are a revisable starting point; and **nothing the graph can derive may be hand-maintained**.
-
-**Determinism and provenance (decided 2026-08-06).** A work item follows a **deterministic path** through the graph — but "the only non-determinism is the human" is too narrow, and the difference changes what must be recorded. **Four input classes select an edge:** human decision, observed outcome (tests, gate exit codes, review verdicts), config (`pr_target`, `archive_strategy`), and repo state. Record only the human ones and a path that forked on a test failure cannot be replayed, and skip detection breaks — *"the guard ran and passed"* and *"the guard never ran"* both leave no trace. The governing rule:
-
-> **The path is a pure function of the graph plus a recorded input at every fork.** Determinism is not "no branching" — it is **"every branch is explained by a recorded value."**
-
-**Position is the tail of an append-only provenance list on the work item** — one entry per node entered, carrying `entered` / `completed`, the deciding input and its class, and the edge taken. It lives with the work item rather than in a runtime store, matching the git-backed no-mutable-registry model: it survives interruption for free, diffs in a PR, and needs no new state system. **The graph validates the provenance; the provenance never overrides the graph.**
-
-**Skip detection is three Tier 0 checks** over that list — *adjacency* (every transition is a legal edge), *justified skip* (**a skip is legal only if the node declares `skip_when` and the provenance records that condition true** — an unrecorded skip is an omission, not an optimisation, and without this rule `skip_when` and skip detection are in direct conflict), and *completeness* (a full legal path from a declared entry point). Two wrinkles handled explicitly: **declared loop back-edges are legal transitions** (a second reason `until`/`budget` are mandatory — an unbounded loop makes "was this legal?" unanswerable), and **interruption is visible for free** as `entered` with no `completed`, which is the resumption signal.
-
-**What this does not claim:** the graph guarantees the route, not the cargo. A deterministic path says nothing about reproducibility of the work product — the agents doing the work are not deterministic. Stated so the property is not oversold.
-
-**The committed itinerary (decided 2026-08-06).** Provenance is not only a record — it is a **contract**. A work item declares its path up front, has it confirmed at the existing plan-approval gate (**no new ceremony** — adoption is the scarce currency), and must then traverse it. Deviation fails the run rather than being discovered afterwards.
-
-**The plan is a path *template*; the provenance is its *unrolling*; conformance means the unrolling is a legal expansion of the template.** The exact sequence cannot be computed up front — `fix-each` runs one to three times on an `observed` input unknown at plan time — so freezing an unrolled sequence would mark every build with a flaky first run as a deviation. The template fixes the node set, the order, which optional nodes are in or out, and every loop's budget ceiling; it does not fix iteration counts.
-
-**What is guaranteed is conformance, not path-identity.** Two runs cannot be guaranteed the same path — if the second hits a test failure the first did not, they legitimately differ, and forbidding that is wrong rather than strict. Guaranteed unconditionally: every node entered is permitted next, every loop stays inside budget, every optional node matches what was confirmed, and **any step outside the template fails the run**.
-
-**Enforcement is two layers.** *Primary* — the transition check: a node cannot be entered unless the itinerary permits it next, so writing the provenance entry **is** the gate and it fails closed. *Backstop* — a `PreToolUse` hook scoped to **high-signal tools only** (`git commit`, `memory-bank/` writes, `Task` dispatch), catching work that bypasses the transition entirely. A hook inspecting every `Read` would fire constantly, slow the hottest path, and train people to disable it. **The hook catches the bypass; the transition check catches the deviation.**
-
-**Deviation has three shapes, not one.** `amend` (a *step* was wrong — change nodes ahead, version the itinerary), `replan` (the *plan* was wrong — supersede it, close the prior with a reason), `restart` (a replan with no salvageable work). **Restart is one option, not the default** — discarding six conformant phases of eight because phase seven needs a different approach destroys work that passed its gates. All three are human-approved and recorded, and **the lesson is captured in all three cases**; learning does not depend on throwing the work away.
-
-**The GPS contract — the acceptance criteria for the whole phase.** The graph earns its place only if it answers four questions cheaply, for one work item at a time: **where am I** (the item's stored node id), **what's next** (`next`/`branches` plus that node's `does` line), **what's left** (remaining nodes to the nearest `end` — no current equivalent exists), and **where do I go back to** (the gate's failure edge, today scattered as recovery-ladder prose). Position becomes **a node id** on the work item, replacing the ad-hoc `PLANNING_COMPLETE` / `BUILD_COMPLETE` / `REFLECTION_COMPLETE` tokens that 29 files match on by string — a node id carries lane, purpose, and place in one value, and cannot drift, because the validator rejects an id that is not a node.
-
-Staged for **earliest navigation, not cheapest first step** — GPS is the point, so stage 1 must produce working guidance or the central claim goes untested while cost accumulates.
-
-- [x] **Author the node schema** — four required fields (`id`, `kind`, `does`, `next`) plus six kind-specific ones. Small enough that **a node is readable in isolation**, which is what makes not-memorising-the-graph workable.
-- [x] **Write `does` as the GPS instruction**, not documentation — present tense, addressed to whoever is about to do the work, written to be read aloud when it fires. Any node may be the one a developer lands on, so **a node with no usable `does` is a missing road sign**; the validator should flag the obvious cases (empty, or merely restating the id).
-- [x] **Adopt `<lane>.<name><kind-suffix>` naming**, carrying position and purpose in one identifier — `Step 0.03` becomes `entry.branch-check`, `Step 8` becomes `make.review-gate`.
-- [x] **Model the lifecycle spine at command granularity** (~15 nodes, `shape → make → prove → learn → land`). Deliberately coarse: test the navigation claim before paying for decomposition.
-- [x] **Point `/sparkle:go` at the graph and delete its routing table.** Deleted, not updated — it becomes a query. This is the stage's visible payoff: one known-fragile hand-synced table gone.
-- [x] **Write the graph validator as a Tier 0 script** — targets resolve, no unreachable nodes, no cycles outside declared loops, suffix agrees with `kind`, **every loop declares both `until` and `budget`** (an unbounded loop fails the build), every `gate` declares its failure edge, and **every fork/gate/loop-exit names the input class that decides it** — an edge with no named decider cannot be recorded, so it cannot be replayed or skip-checked.
-- [x] **Write the provenance validator** — adjacency, justified-skip, completeness. Same Tier 0 shape, different input: it runs against a work item's ledger rather than the graph.
-- [x] **Emit the itinerary at plan time and confirm it at the existing plan-approval gate.** A path template, not an unrolled sequence. No new approval step.
-- [x] **Make the transition check fail closed.** Entering a node not permitted next by the itinerary halts the run. This is the primary enforcement and it is Tier 0.
-- [x] **Add a `PreToolUse` hook as the bypass backstop**, scoped to `git commit`, `memory-bank/` writes, and `Task` dispatch — **but blocking only on a ledger that does not validate.** The subagent question below was checked and the answer is yes, hooks do fire inside subagents. The narrowing has a different cause, found by testing the shipped hook against a task file in template shape: the design's bypass signal is *no node is open*, and Stage 1 models the graph without rewiring the commands to enter nodes, so that condition is true almost always and the hook blocked ordinary commits on every graph-tracked branch. Enforcing it landed exactly on the failure this item warns about. The open-node half moved to Phase 7, with the commands that make it true. Do **not** scope it to `Read` — a hook on the hottest path costs more than it catches and gets disabled. *(Verify subagent tool calls actually reach the hook before relying on it; if they do not, the transition check has to carry the load alone and that changes the design.)*
-- [x] **Model `amend` / `replan` / `restart` as recorded, human-approved provenance events.** An item that finished differently than it planned must be able to prove it did so legitimately.
-- [x] **Record observed error signals** — gate failures, budget exhaustion, recovery-ladder invocations, skip violations, and replans. **All are observed rather than self-reported, which is precisely what Phase 22 (outcome-based evidence) requires** before evidence may feed a validator: 13b's objection is that `evidence_count` is currently a reflecting agent reporting on itself. These signals are generated today and discarded.
-- [x] **Treat a `replan` as a learning event about the *planner*.** It points upstream at `/sparkle:plan` and `spec-writer-agent` rather than at the code, and it fires mid-flight when the evidence is freshest. **No feedback of this class exists anywhere in Sparkle today** — reflection only fires after a task completes.
-- [x] **Fold in Phase 22 (outcome-based evidence) item 1.** *"Capture the human verdict at the phase gate"* **is the first entry of this ledger**, not a separate mechanism — build it as `input: {class: human, …}` on a provenance entry rather than a standalone field that later needs reconciling. It is scheduled ahead of Phase 5 because a first run with uncaptured verdicts yields an anecdote instead of a baseline, and **nothing records fork inputs today**, so this is the first thing that will.
-- [x] **Ship the validator with tests.** It is a structural gate, and a gate nothing verifies is precisely the defect Phase 13 exists to fix. Do not reintroduce it here.
-- [x] **Abandon if it does not hold.** If the spine cannot be expressed without growing the schema, or the four GPS questions cannot be answered from it, revise the design before it spreads.
-
-- [x] **Record domain routing as a considered non-goal, not a missing feature.** `/sparkle:go`'s inference table (`commands/go.md:36–42`) routes on git/task *state*, never on user *intent* — there is no front door that takes an arbitrary request and picks among the 14 commands the way a lead agent picks among domain specialists. Staged software workflows aren't parallel domains the way support-agent categories are, so this is a legitimate design difference, not an oversight. Write it down so it isn't re-discovered as a bug later — unless `/sparkle:brainstorm`'s complexity-inference (`commands/brainstorm.md` §B "Infer complexity") is meant to grow into that role, in which case it belongs in Phase 18 instead of here.
+**Shipped 2026-08-15 — see `CHANGELOG.md`.** Replaced 19 command files' 73 hand-numbered step
+labels (ten different ways to say "before step 1") with `graph/workflow-graph.yaml` (18 nodes,
+`shape → make → prove → learn → land`), `scripts/graph-validator.sh`, `scripts/provenance-validator.sh`
+(the fail-closed `--can-enter` transition check), `scripts/workflow-position.sh` (the GPS query),
+and `hooks/workflow-transition-guard.sh` (the `PreToolUse` bypass backstop). `/sparkle:go`'s
+hand-maintained five-row routing table is **deleted**, not updated — it's a graph query now.
+Two things moved to Phase 7 rather than shipping half-done: the `Execution State` status tokens
+(marked SUPERSEDED, not yet deleted) and the backstop hook's open-node enforcement (needs
+commands that enter nodes, which this stage doesn't build). Full design and the decision
+record (determinism, provenance, the committed-itinerary contract, the GPS acceptance
+criteria): [`docs/workflow-graph-design.md`](docs/workflow-graph-design.md) — that document is
+the specification; this entry is not.
 
 ---
 
 ## Phase 7 — Workflow graph II — the `entry` lane and commands as entry points
 
-Stage 2 of the design in `docs/workflow-graph-design.md`. Gated on Phase 6 proving the schema and
-the GPS contract.
-
-- [x] **Model `entry.*`, then route the 15 commands sharing the prologue through it** and delete the restated prose. Nine nodes (`context-check` → `discovery-check` → `clean-tree-check` → `slug-check` → `sync-check` → `branch-check` → `phase-gate` → `rules-check` → `dispatch-fork`, plus `halt-end`), authored once in `context/entry-lane.md` and modelled in the graph. **Net −920 lines** across `commands/`, `agents/`, `context/build-steps/`, `context/levels/` and `templates/`, against a headline figure of 1,552 — the gap is real and worth recording: some of that 1,552 was argument parsing and slug-resolution logic that is genuinely per-command and stayed, and the replacement reference blocks are not free. The deletion is real; the estimate was optimistic.
-- [x] **Turn on the backstop hook's open-node enforcement** — **on `.sparkle/` writes and agent dispatches, and deliberately not on `git commit`.** Two of the three `KNOWN GAP` cases flipped to exit 2. The third did not, and the reason is worth keeping: `PreToolUse` fires *before* the tool runs, which is what makes the check decidable on a write and undecidable on a commit. The Edit that *closes* a node still sees it open, so it passes correctly; the **commit of that same closure** sees it closed with nothing else open — and that is how every command ends, as it hands off to the next one (`/sparkle:build` closes `make.build`, `/sparkle:ship` closes `land.pr`). Nothing in the file distinguishes that hand-off commit from a real bypass, so enforcing it would have fired on the last commit of every phase of every task: the fires-constantly-so-it-gets-disabled failure the design warns about, for the second time in two stages. Commits keep the ledger-validates check, which is always meaningful. Three cases pin the outcome — the write and dispatch blocks, the commit exemption *as an exemption*, and a **finished** run still blocked from new work (nothing is open because nothing is left; new work needs a new item).
-- [x] **Retire the `Execution State` status tokens.** The block is gone from `templates/task-template.md` and every `Build Status` / `Completed Steps` / `Can Resume` / `Active Subagents` write with it. Two things that were living in there turned out not to be position at all and got their own homes rather than being deleted: the build's `## Guard & Recovery Log` (an observed signal Phase 22 wants) and auto-build's `## Halt Record` (the *why*; the open ledger entry is the *where*). `/sparkle:spike`'s block was renamed `## Spike State` — it tracked spike phases, never workflow position.
-- [x] **Make resumption a graph property, not a step.** Every "Step 0.1: Resumption Check" decision tree is deleted. An entry with `entered` and no `completed` is the interruption; the transition check enforces it by refusing to enter anything else while one is open.
-- [x] **Make skipping computable** via `skip_when` on guards. Every guard in the lane declares one, and a skip is recorded as an entry carrying the condition — P4 rejects a skip whose condition is not the one the graph declares.
-
-**Three things the build changed that the plan did not anticipate.**
-
-- **The ledger had to learn that the entry lane is per-invocation.** A work item walks `entry.*` once per *command*, not once per item, so the ledger is a series of segments rather than one path. Three checks moved: adjacency judges a lifecycle node against the last *non-entry* node, a declared entry point may always be entered, and conformance ignores the lane (the itinerary is a template of the *lifecycle* path; the prologue is neither optional nor a planning decision). Without this, every second command run against an item would have failed its own validator.
-- **`prove.uat` was modelled as the wrong kind.** A UAT run with Required findings is the journey not working, which is a build problem — but a `work` node has no failure edge, so a failed run had nowhere legal to go. It is now `prove.uat-gate` with `on_fail: make.phase-each`, which also retires the `UAT_PASS` / `UAT_FAIL` / `BUILD_COMPLETE` status vocabulary: the recorded edge says what the tokens said, in a form `/sparkle:go` can read.
-- **Reachability had to count a gate's failure edge.** `entry.halt-end` is where a failed precondition stops the run and nothing on the happy path leads there. Walking forward edges only, the validator called it dead — which would have forced every failure edge to point somewhere the happy path also goes, and that is not what a halt is.
+**Shipped 2026-08-15 — see `CHANGELOG.md`.** Stage 2 of `docs/workflow-graph-design.md`.
+Routed the 15 commands sharing the prologue through nine `entry.*` nodes authored once in
+`context/entry-lane.md` (net −920 lines, against a 1,552-line headline estimate — some of that
+was genuinely per-command argument parsing that stayed). Retired the `Execution State` status
+tokens, made resumption a graph property instead of a step, and turned on the backstop hook's
+open-node enforcement — scoped to `.sparkle/` writes and agent dispatches, deliberately **not**
+`git commit`: testing found the hand-off commit that closes every phase looks identical to a
+real bypass, so enforcing it there would have fired on every command's routine last commit.
 
 ---
 
 ## Phase 8 — The taxonomy linter as code
 
-> **Corrected 2026-08-08 — not deferred after all.** A pass earlier this session deferred this phase on the theory that Phase 34's Seam 4 deletes the prose acceptance criteria it lints. That assumed Seam 4 converts *all* task authoring to graph nodes. It doesn't — Seam 4 is scoped to `End-User Feature` tasks only (Story Complete's own `docs/PRINCIPLES.md` disclaims implementation/execution work as out of scope, and Sparkle's own `context/canonical-taxonomy.md` already carries NFR-specific AC types — `AC-VERIFY`, `AC-INTEGRATION` — with no narrative shape at all). `NFR/Infrastructure` tasks will never become graph nodes, tool-call or not, because there is no story to author for a git-hook regex fix or a roadmap resequencing — the actual shape of most of this session's own work. For that slice, `context/taxonomy-linter.md`'s prose-AC rules are the **permanent** enforcement mechanism, not a stopgap waiting on Seam 4. Un-deferred; restored to the execution order.
+**Shipped 2026-08-16, plus the 8b/8c cohesion passes — see `CHANGELOG.md`.** Ported
+`context/taxonomy-linter.md`'s eight prose rules (274 lines, applied by eye) to
+`scripts/taxonomy-lint.sh` (Tier 0, no override flag) — the port found the shipped task
+template made four of the eight rules match nothing at all, since its ACs had no `#### AC-*`
+block for them to inspect. Also declared four previously-undeclared closed sets
+(`CREATIVE_PHASE_TYPE`, `SPIKE_VERDICT`, `UAT_SEVERITY`, `COMPLEXITY_LEVEL`) and gave
+`/sparkle:init` template-based scaffolding.
 
-**Shipped 2026-08-16 — see `CHANGELOG.md`.** `context/taxonomy-linter.md:9` had stated it
-plainly — *"The linter is a structured reading protocol, not a Bash script"* — for 274 lines
-defining eight rules that gate `/sparkle:plan` and **block `/sparkle:build`**, every one of
-them mechanically checkable. It is now `scripts/taxonomy-lint.sh`, 121 assertions, no
-override flag.
+**Still open, deliberately deferred:** a section manifest and linter for the four root memory
+files — the same closed-set-plus-gate treatment task files got. Memory files are edited by
+humans, the documentation agent, and `/sparkle:c4` across a project's life, so the manifest
+needs to settle before anything can gate on it.
 
-- [x] **Port T-001 … T-008 to `scripts/taxonomy-lint.sh`**, preserving the violation output schema and the ERROR/WARNING severity split verbatim. Exit 0 / 1 / 2, and **exit 2 blocks as hard as exit 1**: a linter that cannot read its own allow-lists has not found the file clean.
-- [x] **Keep `context/canonical-taxonomy.md` as the data source**, read at run time via the new `scripts/lib/taxonomy-sets.sh` — shared with `critique-paste-guard.sh`, so the paste scan and the lint gate cannot disagree about the same token.
-- [x] **Reduce `context/taxonomy-linter.md` to the contract** — 274 lines to 125.
-- [x] **Update the invocation points.** There were **five, not four**: the list omitted `/sparkle:brainstorm` § G.1, and named the critique-paste guard, which had been a script since Phase 2 — the real work there was making it share this one's reader.
-- [x] Keep the `Hint:` field open to the model. The script emits a deterministic hint looked up from the taxonomy's own forbidden-pattern tables; an agent may phrase a better one on top, but never treat it as grounds to proceed.
-
-- [x] **Decided: `Feature Type` does NOT gain a third value.** Nothing queries the field today, so a third value adds a token whose only consumer does not exist yet, while touching the template, the taxonomy, the spec writer, and the NFR branching in T-005/T-008. The port also changed the economics of waiting: adding a value is now a data edit plus one rule branch, not a rewrite of 274 lines of prose. **The trigger to revisit is the first query that wants to size structural debt** — when something reads the field, the argument for splitting it becomes real rather than anticipated.
-
-**What the port found, which is the part worth carrying forward.**
-
-- **The shipped template made the rules vacuous, and the prose linter could not have noticed.** `templates/task-template.md` carried one-line list ACs (`- AC-ENTRY-1: …`) under a section named `## User Journey Definition`, so on any file built from it **T-001, T-003, T-004 and T-006 matched nothing at all** — no `#### AC-*` block to inspect, no `## Specification` to scope to. Those files were reported clean for the only reason a reading protocol ever can be: it found nothing to read. The template now matches what `agents/spec-writer-agent.md` actually emits, including the fourth Verification Method field (`Verification frequency`) it had been shipping without. The two tests that pin this assert the **teeth**, not the greenness: deleting a Priority line from a template-derived file must FAIL, which against the old template is a no-op that stays green.
-- **Two sources disagreed about the same rule and had to be reconciled on the record.** `canonical-taxonomy.md:41` gave T-001's pattern as `^AC-([A-Z]+)-\d+:` while the linter gave `^#### AC-([A-Z0-9]+)-\d+:` — different anchor, different character class, and the narrower class read the taxonomy's own `AC-D3` example as canonical. The linter also called `AC-NAV`/`AC-PERF` extension-gated while the taxonomy listed them as allowed outright; the closed set wins, because it is what both scripts read. **A rule stated in two places was already drifting** — which is the argument for the port stated as evidence rather than as principle.
-- **`critique-paste-guard.sh` and the gate disagreed in production.** The guard trimmed trailing `(...)` annotations off the *document* side as well as the taxonomy side, so `NFR/Infrastructure (analytical deliverable)` — the exact string the taxonomy names as forbidden — passed the paste scan while failing T-002. Two copies of a parser is how that happens; there is now one.
-
-### Phase 8b — the cohesion pass the port made possible
-
-**Shipped 2026-08-16 — see `CHANGELOG.md`.** Filed here rather than as its own phase because
-every item is the same finding as Phase 8's, one level up: the vocabulary and the templates that
-instantiate it had drifted from each other, and the port is what made the gaps visible.
-
-- [x] **`taxonomy://TASK_SECTIONS` + T-009.** Phase 8's "the `##` level is not checked" was an argument for declaring the set, not for having none.
-- [x] **`taxonomy://APPLICABILITY` + T-010, and T-008 de-hardcoded.** The applicability data existed as prose annotation on every token, so the rule enforcing it kept its own copy of one pair — and the equivalent rule for headings could not be written at all.
-- [x] **Four undeclared closed sets declared** — `CREATIVE_PHASE_TYPE` (a dispatch table nothing validated), `SPIKE_VERDICT`, `UAT_SEVERITY`, `COMPLEXITY_LEVEL`.
-- [x] **`week3-storyline.md` deleted from the extension procedure** — three references to a file that has never existed, making the documented way to extend the closed set impossible to complete.
-- [x] **`/sparkle:init` scaffolds from the templates**, and `build-documentation-agent.md` stopped rebuilding `architecture.md` from the *standards* template.
-
-**Rejected after investigation, with the evidence, so it is not re-proposed:** a
-`reference-guard.sh` rule for bare-filename references. ~40 distinct bare `*.md` names resolve
-nowhere and nearly all are legitimate consumer-project artifacts; `commands/init.md` additionally
-names three in *negative* instructions ("Do NOT create these"), which no guard can tell apart
-from a dangling reference. It would need a skip list larger than its findings — the shape
-`DECLARED_MISSING` is written not to become.
-
-**Deferred, deliberately:** a section manifest and linter for the four root memory files. That is
-the real asymmetry — task files have a closed set and a gate, memory files have neither — but
-memory files are edited by humans, the documentation agent and `/sparkle:c4` across a project's
-life, so the manifest has to exist and settle before anything gates on it.
-
-### Phase 8c — an unfilled placeholder stops looking like a decision
-
-**Shipped 2026-08-16 — see `CHANGELOG.md`.** The last item from the same pass, taken after the
-measurement corrected its framing: the NFR block is not unused bloat (six consumers read it), so
-the defect is not length. It is that `**Uptime Target**: [SLA, e.g., 99.9%]` and a real target
-render identically to a reader, and every consumer reads this file as ambient context rather than
-by section.
-
-- [x] **`**Assessed**: no` on every NFR group**, exemplars commented until someone decides. Visible NFR surface 68 → 17 lines, none of which can be read as data.
-- [x] **`scripts/placeholder-scan.sh` + `/sparkle:doctor` C12** — the first script-backed doctor check. Compares against the template rather than grepping for brackets, so a project's own bracketed prose is not a false positive.
-- [x] **The Spec Writer is told what the marker means**, since it is the consumer that writes NFR claims into every spec.
-
-**Rejected:** conditional NFR scaffolding. No signal exists at init time to condition on, so it
-degrades into interviewing the user during init.
-
-**Carried as a known unknown:** this changes what six agents read, and only one was updated
-explicitly. The expectation that their output improves is judgment, not measurement — worth
-re-checking once Phase 14's harness exists.
+**Rejected, so it isn't re-proposed:** a `reference-guard.sh` rule for bare-filename
+references — ~40 legitimate consumer-project references resolve nowhere, more than the rule
+would ever catch; and conditional NFR scaffolding — no init-time signal exists to condition on.
 
 ---
 
@@ -994,93 +876,16 @@ The audit can only inspect. Everything above is a hypothesis until Sparkle runs.
 
 ## Phase 16 — Glossary teeth
 
-**The glossary already exists and is deliberately non-blocking.** This phase is not "build a glossary." It is "give the one you have teeth."
-
-What is already built: `agents/c4-glossary-aggregator-agent.md` (Haiku) generates `memory-bank/c4/c4-glossary.md` — a Ubiquitous Language glossary with canonical terms by category, ambiguity clusters, bounded-context exclusivity, and user-ratified decisions carried across runs. A Glossary Loader threads it into `/sparkle:plan` (`:349`), `/sparkle:task` (`:105`), and `/sparkle:brainstorm` (`:225`), and it reaches the TDD agent as a `NAMING CONVENTIONS:` block (`context/build-steps/step3-tdd.md:35`).
-
-Then the enforcement was switched off, in three places — **fixed by this phase, table kept for the historical record**:
-
-| Location | Wording (as of 2026-08-06, before this phase) | Now |
-|---|---|---|
-| `commands/plan.md:349` | *"Glossary Loader (**Soft — Skippable** When c4-glossary.md Missing)"* | Unchanged (correct — see item 4 below); now cross-references the build-time check it feeds. |
-| `commands/task.md:105` | same | same |
-| `agents/build-code-reviewer-agent.md:53` | *"**Do NOT treat naming drift as a blocking issue**; surface for user awareness only"* — severity `info` | Reads `glossary_enforcement` from `sparkle-config.md`; `RENAME` findings can block under `block` mode. |
-| `agents/build-code-reviewer-agent.md:381` | *"**naming** (informational, **never blocking**)"* | Same policy-driven behavior; `AMBIGUOUS` findings stay `info` in every mode by design. |
-
-Sparkle built a Ubiquitous Language, carried it through planning and into the coding agent's system prompt, and then instructed the reviewer never to act on a violation. That was generation without enforcement — the same shape as the phase gate that checks test runners instead of specifications.
-
-- [x] **Add `scripts/glossary-lint.sh`** — **Shipped.** Deterministic (Tier 0, exit
-  0/1/2, no override flag), same pattern as `scripts/taxonomy-lint.sh`. Parses
-  `.sparkle/c4/c4-glossary.md`'s own tables — `## Canonical Terms`'s Variants
-  columns, `## Ambiguities Requiring Review`'s USER-MANAGED blocks, `##
-  Bounded Contexts`, `## Local Implementation Identifiers` — into lookup
-  sets at run time; nothing about a specific project's vocabulary is
-  hardcoded. Tokenizes changed files (source or doc — extension-agnostic,
-  same splitter for both) at snake_case/kebab-case/camelCase boundaries and
-  checks both the whole identifier and its constituent words. Two finding
-  classes matching item 3 below: `RENAME` (known non-canonical variant,
-  exit 1) and `AMBIGUOUS` (unratified cluster, never fails). Deliberately
-  does **not** attempt open-set new-term detection — flagging every
-  identifier the glossary has never seen would flood reviews with generic
-  non-domain names and get the check routed around; new-term surfacing
-  stays where it already happens (`NEW_TERMS_INTRODUCED:`, see item 3).
-  34 test cases (`tests/scripts/glossary-lint.test.sh`), synthetic glossary
-  fixture (this repo has no real one — Sparkle isn't dogfooded on itself).
-- [x] **Make severity a project policy, not a hardcoded `info`.** **Shipped.**
-  `glossary_enforcement` key added to `templates/sparkle-config-template.md`
-  § Glossary (`off` \| `warn` \| `block`, default `warn`). Neither the lint
-  script nor the aggregator reads this key — per the item's own architecture,
-  the **caller** decides what a fact means. `agents/build-code-reviewer-agent.md`
-  reads it (new Step 0.5) and translates `glossary-lint.sh`'s exit/findings
-  into severity: `RENAME` findings are `info` under `warn`, **BLOCKING**
-  under `block`; `AMBIGUOUS` findings are **always** `info`, in every mode
-  (see next item). `:53`/`:381`'s hardcoded "never blocking" / severity
-  `info` text is gone, replaced with the policy-driven language.
-- [x] **Distinguish the two failure modes.** **Shipped**, and it drove the
-  script's own design rather than being bolted on after: `RENAME`
-  (non-canonical variant of an already-canonicalized term — fix: rename)
-  and `AMBIGUOUS` (term inside an unratified cluster — fix: ratify via
-  `/sparkle:c4 --refresh-from glossary`) are structurally different lookup
-  tables in `glossary-lint.sh`, and `AMBIGUOUS` never fails the script
-  regardless of policy — there is no ratified canonical yet to enforce.
-  `commands/plan.md` and `commands/task.md`'s Glossary Loader sections
-  (the existing `NEW_TERMS_INTRODUCED:` flow) now each carry one sentence
-  naming themselves as the ratification path the build-time check points
-  at, so the two ends of the loop read as one mechanism, not two unrelated
-  ones.
-- [x] **Decide what "Soft — Skippable when missing" should mean under
-  enforcement.** **Shipped.** Skipping when no glossary exists is unchanged
-  (still correct, still silent). Staleness is no longer silent: new
-  `scripts/glossary-hash.sh` is the **one** canonical `terms_input_hash`
-  computation — both `agents/c4-glossary-aggregator-agent.md` (which now
-  receives the hash pre-computed by the `/sparkle:c4` orchestrator, since
-  the aggregator has no Bash tool and widening a Haiku mechanical-merge
-  agent's tool grant just to run one script would be its own Lens 2
-  violation) and `/sparkle:doctor`'s new **C14: Glossary staleness**
-  (`commands/doctor.md`) call the identical script, so the two sides cannot
-  independently drift into different algorithms the way two prose
-  restatements of "sha-256 of the Terms sections" could have. C14 recomputes
-  and compares against the recorded `**Terms input hash**` field; a mismatch
-  is YELLOW with a `/sparkle:c4 --refresh-from glossary` fix, matching
-  every other doctor check's shape. 10 test cases
-  (`tests/scripts/glossary-hash.test.sh`) pin determinism, that only
-  committed (not merely written) changes to the `## Terms`/`## Glossary
-  (Bounded Context)` sections move the hash, and that edits outside those
-  sections do not.
-- [x] **Bounded contexts must survive enforcement.** **Shipped**, with a
-  dedicated test proving the specific failure mode the item warned about:
-  a term (`Ticket`) that is *simultaneously* a `## Bounded Contexts` surface
-  form *and* a listed variant of an unrelated canonical elsewhere in the
-  glossary is exempt — the exemption set built from `## Bounded Contexts`
-  and `## Local Implementation Identifiers` is checked and short-circuits
-  *before* any RENAME/AMBIGUOUS lookup, at both the whole-identifier and
-  per-word level, so a bounded term can never be flattened into the global
-  RENAME list regardless of what else the glossary claims about it
-  elsewhere. Conservative by design: the linter never attempts cross-component
-  semantic reasoning (e.g. "this component shouldn't use the OTHER
-  component's meaning of Order") — it only guarantees it never
-  false-positives on a term the glossary itself already marked locally
-  legitimate.
+**Shipped 2026-08-18 — see `CHANGELOG.md`.** The Ubiquitous Language glossary already existed
+and reached planning and the TDD agent's system prompt, but the code reviewer was explicitly
+told never to act on a violation — generation without enforcement. Added
+`scripts/glossary-lint.sh` (Tier 0, `RENAME` vs `AMBIGUOUS` findings) and
+`scripts/glossary-hash.sh` (one canonical staleness check, shared by the aggregator and
+`/sparkle:doctor`'s new C14), plus a `glossary_enforcement` config policy
+(`off`/`warn`/`block`) wired into `build-code-reviewer-agent.md` Step 0.5. Bounded-context
+terms are exempted from the RENAME list, with a dedicated regression test proving a term that
+is both a bounded-context surface form *and* an unrelated canonical's variant elsewhere stays
+exempt.
 
 ---
 
@@ -1214,22 +1019,17 @@ on Phase 22** — do not wire self-reported evidence to a validator.
 
 ## Phase 20 — Workflow graph III — the `make` lane and loops-as-declarations
 
-**Shipped 2026-08-18.** Both items landed, and the second one's answer is the
-finding worth keeping.
-
-- [x] **Model `make` at node granularity — `batch-each`, `fix-each`, the recovery ladder — each with an explicit body, exit condition, budget, and failure edge.** 11 new nodes: `make.batch-each` (Step 6, budget 3), `make.integration-fix-each` (Step 7's tests+build+lint **bundled into one loop**, not three — mirrors how `prove.verify-gate` already bundles the same three checks at the outer lane, and matches build ∥ lint actually running concurrently; budget 2), and `make.review-gate`/`make.review-fix-each` (Step 8, budget 2, named per the design doc's own §4 table). `make.build`'s `next` now chains through them instead of jumping straight to `make.phase-gate`.
-- [x] **A budget alone was masking, not bounding, non-deterministic retries** (Marc, 2026-08-18) — the original 5/3/3 gave a fix loop room to keep guessing past the point where a "different" attempt was actually informed by the last one. Two changes: the ceilings dropped to 3/2/2, and `scripts/investigation-guard.sh` gained **I8 (same-failure)** — a Tier 0 string-equality check across a loop's consecutive iteration logs that fails when the identical `Reproduction:` command fails again immediately after a `Fix Applied: yes` iteration claimed to have addressed it. `context/iron-law.md` carries the same signal in prose (recognising it yourself, mid-iteration, is the point — I8 is the backstop for when that's missed), and an I8 finding means escalate immediately rather than the one-retry grace `context/build-steps/step6-test-execution.md`/`step7-integration-verification.md` still give an I1–I7 finding.
-- [x] **Prove loops-as-declarations on the hardest case** before extending further. If `make` needs schema changes, stop and revise. **The recovery ladder is that hardest case, and it does not fit.** Its rungs fire from any of the new dispatch points and each firing must resume the *specific* node that lost its artifact — the graph's provenance model is a flat sequence of entered nodes, not a call stack, so there is no "return to caller" edge to express that. Forcing one in would have meant either inventing call-stack semantics for one loop or collapsing the ladder's rungs to a single wrong resume point. It stays prose (`agents/build-orchestrator-agent.md` § Recovery Ladder, logged to `## Guard & Recovery Log`), which is the schema correctly telling us where its limits are rather than a shortfall — see `docs/workflow-graph-design.md` §9d for the full record, including the structural (not declared) back-edge-inference finding and the deliberate `next`/`on_fail` asymmetry on `make.review-gate`.
-
-Also settled while scoping this phase: three of ROADMAP.md line 443's original
-"seven loops" (lifecycle, phase, batch, fix, recover, remediate, re-entry)
-were not new work here. *Lifecycle* and *phase* are the already-shipped
-`prove.verify-gate.on_fail → make.phase-each` cycle and `make.phase-each`
-itself. *Re-entry* is a behavior of `build-tdd-agent` (it reads
-`context/iron-law.md` on re-dispatch), not a distinct graph position. *Remediate*
-(auto-build's own re-open-a-committed-phase loop) is auto-build territory —
-Phase 27 flags that whole tier as unbenchmarked, and it stays unmodelled
-alongside the `map`/`ops` lanes rather than being folded in here.
+**Shipped 2026-08-18 — see `CHANGELOG.md`.** Modelled `make` at node granularity
+(`make.batch-each`, a bundled `make.integration-fix-each` for Step 7's tests+build+lint rather
+than three separate loops, and `make.review-gate`/`make.review-fix-each`). Tightened fix-loop
+budgets from 5/3/3 to 3/2/2 and added `investigation-guard.sh`'s **I8 (same-failure)** check,
+which catches a loop guessing past the point where a retry is actually informed by the last
+one. **The one negative finding worth keeping:** the recovery ladder — proved here as the
+hardest case for loops-as-declarations — does not fit the schema. Each rung must resume the
+*specific* node that lost its artifact, and the graph's provenance model is a flat sequence,
+not a call stack, so there's no "return to caller" edge to express that. It correctly stays
+prose (`agents/build-orchestrator-agent.md` § Recovery Ladder) rather than being forced into a
+loop node — see `docs/workflow-graph-design.md` §9d for the full record.
 
 ---
 
@@ -1318,46 +1118,16 @@ These are the ones where guidance written for an earlier model now pushes the wr
 
 ## Phase 24 — Workflow graph IV — remaining lanes
 
-**Shipped 2026-08-18.** Rereading this phase's own bullet against the graph found `shape`,
-`prove`, `learn`, and `land` already modelled since Stage 1 (2026-08-15) — the bullet was
-written before Stage 1 shipped and never updated. The real remaining scope was `map`/`ops`
-(genuinely empty) and the naming question. See `docs/workflow-graph-design.md` §9e for the
-full as-built record, including where this reading departed from the phase's own summary.
-
-- [x] **Model `map`, `ops`** — 10 new nodes in `graph/workflow-graph.yaml`
-  (`map.c4`, `map.spike`, `map.rules-index`, `map.ux-ingest`, `ops.init`,
-  `ops.doctor`, `ops.roadmap`, `ops.uat-init`, plus a shared `map.done-end` /
-  `ops.done-end` per lane), `entry.dispatch-fork` routed to all 8 commands.
-  Carry no provenance by design — task-independent, no ledger to append to.
-  `/sparkle:brainstorm` stays outside the fork; it already closes `shape.*`
-  nodes itself. `shape`/`prove`/`learn`/`land` needed no work — already
-  modelled at Stage 1.
-- [x] **Retire step numbers, scoped to graph-correspondence.** Only
-  `commands/archive.md` (renamed `ship.md`) had step numbers restating a
-  graph fact — its Mode B already spanned four nodes
-  (`learn.rules-extract` / `land.archive` / `land.pr` / `land.worktree-clean`)
-  under insertion-order labels (`Step A`, `0`, `4B`, `4C.5`, `4D`, `4E`...),
-  the one lifecycle command that never got `build.md`'s Stage-3 treatment.
-  Restructured into four node-keyed sections. The other six lifecycle
-  commands (`task`, `plan`, `creative`, `verify`, `reflect`, `uat`) each map
-  to one opaque node — their internal numbering restates nothing and was left
-  alone (Phase 26 territory, not this phase's defect).
-- [x] **Resolve 17f — decide whether the command keeps its name.** *(This
-  phase's `learn` / `land` lane split answered it structurally rather than by
-  taste.)* `/sparkle:archive` did six things — write archive docs, consolidate
-  `_learned/` rules, mark the task COMPLETE and update roadmap status, route
-  bookkeeping by taxonomy bucket, **open or extend the PR**, and clean up the
-  worktree — but its name came from only one of them, the memory-bank
-  document lifecycle. PR creation attached itself because invariant 5 means
-  whatever runs last must produce a PR, not because archiving and shipping
-  are the same act. **Decided (human call, not derived): renamed to
-  `/sparkle:ship`.** ~174 references updated repo-wide; the memory-bank
-  vocabulary (`.sparkle/archive/`, "archive doc", "Phase Archive"/"Task
-  Archive") is unchanged — only the invocation name moved.
-
-- [x] **Did not build a second context loader.** Phase 19's seam 1 still owns per-command loading via a spec-graph traversal pack; `map`/`ops` nodes' `does` lines are documentation only, not a competing loader.
-- [x] **Did not model `shape.level-fork` as permanent.** Untouched by this phase; Phase 19's seam 3 still owns deriving complexity from blast radius.
-- [x] **Did not big-bang the rename.** Scoped to one command (`archive` → `ship`) and one lane pair (`map`/`ops`) — the other 17 commands' internal step numbering is untouched.
+**Shipped 2026-08-18 — see `CHANGELOG.md`.** Modelled the genuinely-empty `map`/`ops` lanes
+(10 nodes across `map.c4`, `map.spike`, `map.rules-index`, `map.ux-ingest`, `ops.init`,
+`ops.doctor`, `ops.roadmap`, `ops.uat-init` — no provenance by design, since these are
+task-independent). Retired `commands/archive.md`'s insertion-order step numbers (its Mode B
+was the one lifecycle command that never got the Stage-3 restructuring). **Resolved the
+command's naming question structurally, not by taste:** the `learn`/`land` lane split showed
+`/sparkle:archive` did six things under a name describing only one of them (the memory-bank
+document lifecycle), so it was renamed **`/sparkle:ship`** — ~174 references updated
+repo-wide, with the memory-bank vocabulary itself (`.sparkle/archive/`, "archive doc")
+unchanged. See `docs/workflow-graph-design.md` §9e for the full as-built record.
 
 ---
 
