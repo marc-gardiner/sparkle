@@ -45,7 +45,7 @@ Perform a thorough evaluation of the Claude Code ecosystem components used durin
 - Any commands that were confusing or redundant?
 
 **Workflow Evaluation:**
-- Was the 6-phase workflow (INIT→PLAN→CREATIVE→BUILD→REFLECT→ARCHIVE) appropriate?
+- Was the PLAN→CREATIVE→BUILD→REFLECT→SHIP sequence appropriate?
 - Were phase transitions smooth?
 - Any phases that felt unnecessary or missing?
 

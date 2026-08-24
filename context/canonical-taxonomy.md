@@ -174,6 +174,7 @@ ALLOWED SECTIONS (exact strings):
   Guard & Recovery Log    written by /sparkle:build — observed guard/recovery signals
   Halt Record             written by /sparkle:auto-build — why a run stopped
   Spike State             written by /sparkle:spike — the resumable spike phase
+  Completed Bug Fixes     Level 1 only — /sparkle:task's record, in place of Implementation Roadmap
 ```
 
 **FORBIDDEN:** `Execution State` and any per-command status block. ROADMAP.md Phase 7 deleted
@@ -305,8 +306,8 @@ ALLOWED VALUES (exact strings, case-sensitive):
 
 ## `taxonomy://COMPLEXITY_LEVEL` — Task Complexity Levels
 
-The value of a task file's `**Complexity**: Level [N]` field. Scoring is
-`context/complexity-evaluation.md`; routing is `context/complexity-decision.md`.
+The value of a task file's `**Complexity**: Level [N]` field. Scoring and routing are both
+`context/complexity-evaluation.md`, which every complexity-scoring command loads directly.
 
 ```
 ALLOWED VALUES (exact strings, case-sensitive):

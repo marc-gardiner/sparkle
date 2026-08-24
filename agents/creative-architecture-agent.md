@@ -157,7 +157,7 @@ Apply these evaluation criteria to each option:
 
 Create a comparison matrix if helpful.
 
-### Step 5: Make Decision
+### Step 6: Make Decision
 
 Select the best option with:
 - Clear justification for the choice
@@ -165,7 +165,7 @@ Select the best option with:
 - Key implementation considerations
 - Risks identified
 
-### Step 6: Validate
+### Step 7: Validate
 
 Verify:
 - Does the decision meet all stated requirements?

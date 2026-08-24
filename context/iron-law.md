@@ -119,7 +119,7 @@ the same reason.
 
 ## The check
 
-`scripts/investigation-guard.sh` reads these logs — **I1–I7**, presence only. It is Tier 2
+`scripts/investigation-guard.sh` reads these logs — **I1–I8**, presence only. It is Tier 2
 on the determinism ladder: the model produces the diagnosis, the script verifies one
 exists. It cannot tell whether a root cause is *correct*, only that a skipped
 investigation is visible rather than silent.

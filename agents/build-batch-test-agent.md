@@ -194,7 +194,7 @@ bash/file-creation/log-preservation discipline:
 record with the batch's run status:
 
 ```
-BATCH [BATCH_ID] - Iteration [N]/5
+BATCH [BATCH_ID] - Iteration [N]/3
 Run: FAIL ([P] passed, [F] failed)  Lint: [PASS/FAIL/SKIPPED]  (effort: Sonnet/Opus)
 Fix Applied: yes
 Reproduction: [the single-test command that re-triggers the failure]

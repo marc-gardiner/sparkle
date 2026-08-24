@@ -131,8 +131,7 @@ sparkle/
 │   ├── memory-manifest.md       # Canonical memory structure + drift classification (doctor C8/--normalize, init)
 │   ├── slug-rules.md            # Canonical slug IDs (generation, collisions, immutability)
 │   ├── context-line.md          # Persistent context line (printed by every command)
-│   ├── complexity-evaluation.md # Level 1-4 scoring
-│   ├── complexity-decision.md   # Routing the score to a workflow
+│   ├── complexity-evaluation.md # Level 1-4 scoring, routing, and per-level workflow sequence
 │   ├── canonical-taxonomy.md    # Task-type vocabulary the linter enforces
 │   ├── taxonomy-linter.md       # Contract for scripts/taxonomy-lint.sh (rules T-001…T-008)
 │   ├── acceptance-criteria-requirements.md  # What a testable AC must contain

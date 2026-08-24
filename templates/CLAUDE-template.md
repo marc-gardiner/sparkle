@@ -13,7 +13,7 @@ when read.
 ### Core Memory Files
 
 - **`.sparkle/tasks/<slug>.md`** - Per-task file: full plan, user journey, implementation roadmap, and live execution state for one task. The slug **is** the task ID (kebab-case, derived from the task title — there are no numeric task IDs)
-- **`.sparkle/sparkle-config.md`** - Machine-config only (auto-managed by `/sparkle:init`): version stamp and the v2 git keys `metadata_branch`, `protected_branches`, `pr_target`, `archive_strategy`, `worktree_root`, plus the team roster and UAT defaults. No prose
+- **`.sparkle/sparkle-config.md`** - Machine-config only (auto-managed by `/sparkle:init`): version stamp and the v2 git keys `metadata_branch`, `protected_branches`, `pr_target`, `archive_strategy`, `worktree_root`, `sync_automation`, plus the team roster and UAT defaults. No prose
 - **`.sparkle/product.md`** - Product & project context: project foundation, objectives, repository structure, key functionality, markets, personas, NFRs, and integrations
 - **`.sparkle/standards.md`** - How we build and how we test: guiding principles, code organization, testing patterns, and test execution (including the test commands)
 - **`.sparkle/architecture.md`** - How the system is shaped: component structure, system architecture, design and integration patterns, C4 architecture
@@ -82,6 +82,7 @@ This file stays short by design; detail loads on demand from the files that alre
 | `/sparkle:task` | Quick Level 1 execution |
 | `/sparkle:roadmap` | Feature/version management |
 | `/sparkle:plan` | Task planning (Level 2-4) |
+| `/sparkle:spike` | Evidence-driven research spike for high-ambiguity decisions |
 | `/sparkle:creative` | Design decisions (Level 3-4) |
 | `/sparkle:build` | TDD implementation, one phase at a time |
 | `/sparkle:auto-build` | Autonomous multi-phase build |
@@ -89,5 +90,8 @@ This file stays short by design; detail loads on demand from the files that alre
 | `/sparkle:ship` | Archive + PR |
 | `/sparkle:verify` | Ad-hoc verification |
 | `/sparkle:doctor` | Git/config health check |
+| `/sparkle:uat-init` | Interview-driven UAT config setup |
 | `/sparkle:uat` | Browser-based acceptance testing |
+| `/sparkle:ux-ingest` | Scaffold ux-patterns.md |
 | `/sparkle:c4` | C4 architecture documentation |
+| `/sparkle:rules-index` | Regenerate the agent-rules index |

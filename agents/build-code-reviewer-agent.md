@@ -409,12 +409,12 @@ IF .sparkle/creative/<slug>-*-user-journey.md exists for this feature:
 - Error messages don't match specification
 - Async operations complete but user isn't notified
 - Navigation breaks the journey
+- Missing auth/error handling tests
 
 **Review Question:**
 > "Can a user actually USE this feature by following the journey from entry to success?"
 
 If the answer is NO or MAYBE, this is a BLOCKING issue.
-- Missing auth/error handling tests
 
 #### 15. Naming Conventions (severity is a project policy — see Step 0.5)
 
@@ -952,7 +952,7 @@ same tokens as the real content.
 
 ### Continue Loop (back to TDD Agent)
 - Blocking issues remain
-- Iteration count < 3
+- Iteration count < 2
 
 ### Exit Loop (proceed to Documentation)
 - No blocking issues
@@ -960,7 +960,7 @@ same tokens as the real content.
 - Recommended items noted for future
 
 ### Escalate
-- 3 iterations without resolution
+- 2 iterations without resolution
 - Fundamental design flaw discovered
 
 ## Output Requirements
@@ -1002,19 +1002,18 @@ Security Summary:
 - IN-SPRINT Upgrades: [N or "None needed"]
 - DEDICATED-TASK Upgrades: [N or "None"] (see details above)
 
-Observability Summary:
-- Applies: [YES - service code / NO - utility only]
-- Logger: [Common logger used / N/A]
-- Tracing: [Context propagation implemented / N/A]
-- Metrics: [Standard metrics exposed / N/A]
-- Configuration: [Environment variables used / N/A]
-- Verdict: [PASS / N/A]
+Observability Summary — omit this block entirely when the change touches no service code:
+- Logger: [Common logger used / missing (BLOCKING)]
+- Tracing: [Context propagation implemented / missing (BLOCKING)]
+- Metrics: [Standard metrics exposed / missing]
+- Configuration: [Environment variables used / hardcoded values (BLOCKING)]
+- Verdict: [PASS / BLOCKING]
 
-API Review Summary (if applicable):
-- API Type: [REST / GraphQL / Both / N/A]
-- Documentation: [COMPLETE / N/A]
-- Integration Tests: [PASS - N tests covering N endpoints / N/A]
-- OpenAPI/Schema: [Validated / N/A]
+API Review Summary — omit this block entirely when this phase has no API work:
+- API Type: [REST / GraphQL / Both]
+- Documentation: [COMPLETE / INCOMPLETE]
+- Integration Tests: [PASS - N tests covering N endpoints / MISSING]
+- OpenAPI/Schema: [Validated / MISSING]
 
 Code quality, security, observability, and API standards meet requirements.
 Proceeding to Documentation Agent.
@@ -1033,5 +1032,5 @@ Review Summary:
 - Naming findings: <N> (informational; non-blocking)
 
 Returning to TDD Agent for fixes.
-Iteration: [X] of 3
+Iteration: [X] of 2
 ```
