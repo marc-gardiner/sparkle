@@ -4,6 +4,8 @@ A complete guide to using Sparkle — written for people who have never written 
 
 This guide assumes Claude Code, Git, and GitHub already work on your machine (someone set them up, or you followed their setup guides already). Sparkle is a *plugin* for Claude Code — it adds a structured way of working, but it doesn't replace any of those tools.
 
+Want to know how Sparkle itself is built, rather than how to use it — the workflow graph, the subagent tiers, where memory writes land? See [`docs/technical-guide.md`](technical-guide.md).
+
 ---
 
 ## Table of Contents
