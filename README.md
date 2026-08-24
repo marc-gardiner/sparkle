@@ -2,6 +2,11 @@
 
 An agentic build workflow plugin for Claude Code with structured task management, TDD enforcement, and intelligent context loading.
 
+**New here?**
+- Using Sparkle, no engineering background assumed → [`docs/user-guide.md`](docs/user-guide.md)
+- How it's built, with diagrams → [`docs/technical-guide.md`](docs/technical-guide.md)
+- Contributing to Sparkle itself → [`docs/guiding-principles.md`](docs/guiding-principles.md)
+
 ## Why Sparkle?
 
 Building software with AI agents is powerful, but naive approaches hit walls quickly: context windows overflow, agents lose track of decisions, work gets duplicated, and quality becomes inconsistent. Sparkle solves these problems through battle-tested architectural patterns.
@@ -670,111 +675,29 @@ After updating, run `/sparkle:init` in your project to refresh Memory, session l
 
 ### Plugin Structure
 
+The full, current breakdown — every command, agent, and context file, kept current
+because it's the single place that lists them — lives in
+[`CLAUDE.md`](CLAUDE.md#plugin-structure). What follows here is the top-level shape only,
+so it can't go stale the way a second full copy would:
+
 ```
 sparkle/
-├── .claude-plugin/
-│   └── plugin.json         # Plugin manifest
-├── commands/               # Slash command definitions (markdown)
-│   ├── init.md
-│   ├── task.md
-│   ├── roadmap.md
-│   ├── plan.md
-│   ├── spike.md
-│   ├── creative.md
-│   ├── build.md
-│   ├── uat.md
-│   ├── uat-init.md
-│   ├── ux-ingest.md
-│   ├── c4.md
-│   ├── reflect.md
-│   ├── archive.md
-│   ├── rules-index.md
-│   ├── verify.md
-│   ├── doctor.md
-│   └── go.md
-├── agents/                 # Subagent methodologies
-│   ├── spec-writer-agent.md
-│   ├── build-git-setup-agent.md
-│   ├── build-tdd-agent.md
-│   ├── build-batch-test-agent.md
-│   ├── build-code-reviewer-agent.md
-│   ├── build-documentation-agent.md
-│   ├── creative-architecture-agent.md
-│   ├── creative-uiux-agent.md
-│   ├── creative-algorithm-agent.md
-│   ├── creative-user-journey-agent.md
-│   ├── uat-walker-agent.md
-│   ├── uat-synthesizer-agent.md
-│   ├── uat-e2e-spec-writer-agent.md
-│   ├── uat-ux-walker-agent.md
-│   ├── c4-code-agent.md
-│   ├── c4-component-agent.md
-│   ├── c4-container-agent.md
-│   ├── c4-context-agent.md
-│   ├── c4-annotator-agent.md
-│   ├── c4-verifier-agent.md
-│   ├── spike-framing-agent.md
-│   ├── spike-academic-research.md
-│   ├── spike-oss-production.md
-│   ├── spike-practitioner-discourse.md
-│   ├── spike-docs.md
-│   ├── spike-codebase.md
-│   ├── spike-deep-research-agent.md
-│   ├── spike-synthesis-agent.md
-│   ├── spike-adversarial-agent.md
-│   ├── spike-first-principles-review.md
-│   ├── spike-planning-handoff.md
-│   └── reflection-agent.md
-├── context/                # Progressive context files
-│   ├── levels/             # Level-specific instructions
-│   ├── entry-lane.md           # The prologue every command runs, authored once
-│   ├── agent-rules-loading.md  # Rule loading instructions for subagents
-│   ├── phase-gates.md      # Hard-block precondition checks per command
-│   ├── spike-card-contract.md  # Shared evidence grading and spike-card schema
-│   └── *.md                # Shared context files
-├── docs/                   # Detailed documentation
-│   └── agent-rules-examples.md # Ready-to-use rule templates
-├── templates/              # Memory document templates
-│   ├── CLAUDE-template.md
-│   ├── task-template.md
-│   ├── architecture-template.md
-│   ├── product-template.md
-│   ├── sparkle-config-template.md
-│   ├── standards-template.md
-│   ├── technology-template.md
-│   ├── uat-config-template.md      # /sparkle:uat-init output
-│   ├── uat-report-template.md      # /sparkle:uat findings report
-│   ├── e2e-spec-template.md        # /sparkle:uat PASS spec for next /sparkle:build
-│   ├── ux-patterns-template.md     # /sparkle:ux-ingest scaffold
-│   ├── c4-index-template.md                      # /sparkle:c4 index entry point
-│   ├── c4-manifest-template.md                   # /sparkle:c4 idempotency manifest
-│   ├── c4-code-template.md                       # /sparkle:c4 per-directory code-level doc
-│   ├── c4-component-template.md                  # /sparkle:c4 per-component detail
-│   ├── c4-component-master-template.md           # /sparkle:c4 component-level lean index
-│   ├── c4-component-relationships-template.md    # /sparkle:c4 component-relationships diagram
-│   ├── c4-container-template.md                  # /sparkle:c4 per-container detail (always-on)
-│   ├── c4-container-master-template.md           # /sparkle:c4 container-level lean index
-│   ├── c4-container-relationships-template.md    # /sparkle:c4 container-relationships diagram
-│   ├── c4-context-template.md                    # /sparkle:c4 context-level doc
-│   ├── spike-artifact-template.md                # /sparkle:spike final artifact
-│   ├── spike-deep-research-probe-prompt-template.md
-│   ├── spike-deep-research-pasteback-template.md
-│   ├── claude_hook_session_end.sh                # Session logging hook (copied to .agent-logs/ on init)
-│   └── claude_transcript_to_md.py                # Transcript→Markdown converter (copied to .agent-logs/ on init)
-├── vendor/                 # Vendored third-party assets
-│   └── axe.min.js          # axe-core 4.10.2 — injected by UAT walker for a11y checks
-├── graph/
-│   └── workflow-graph.yaml # THE workflow graph — the lifecycle spine
-├── scripts/                # Tier 0 gates: exit codes, no override flags
-│   ├── graph-validator.sh       # structural gate on the graph itself
-│   ├── provenance-validator.sh  # a work item's ledger + the transition check
-│   ├── workflow-position.sh     # the GPS query behind /sparkle:go
-│   └── *.sh                     # commit, PR-body, reference and rules guards
-├── tests/                  # bash + git only — `bash tests/run.sh`
-├── hooks/
-│   └── hooks.json          # Hook configuration
-├── CLAUDE.md               # Plugin documentation
-└── README.md               # This file
+├── .claude-plugin/plugin.json  # Plugin manifest
+├── commands/     # Slash command definitions — one file per /sparkle:* command
+├── agents/       # Subagent methodologies dispatched by commands
+├── context/      # Progressive context, loaded on demand — see docs/technical-guide.md §5
+├── graph/        # workflow-graph.yaml — the lifecycle spine (docs/technical-guide.md §2)
+├── scripts/      # Deterministic Tier 0 gates — exit codes, no override flags
+├── hooks/        # PreToolUse backstops (hooks.json)
+├── templates/    # Memory document templates, scaffolded by /sparkle:init
+├── skills/       # Claude Code skills this plugin ships (e.g. benchmark-compare)
+├── tools/        # Opt-in developer tooling (e.g. the context-status-line shell prompt)
+├── benchmark/    # The cost/quality benchmark harness — bash benchmark/harness.py
+├── tests/        # bash + git only — `bash tests/run.sh`
+├── docs/         # This guide, the technical guide, the user guide, design records
+├── vendor/       # Vendored third-party assets (axe-core, see License below)
+├── CLAUDE.md     # Full plugin structure + contributor guidance
+└── README.md     # This file
 ```
 
 ### Adding a New Command
@@ -789,17 +712,21 @@ Purpose and when to use.
 
 ---
 
+## Entry
+
+Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`, then enter this
+command's first node on the workflow graph. List only the deltas from the shared
+prologue that are true of THIS command (a guard that skips here, a value only this
+command supplies) — the prologue itself is authored once and lives in entry-lane.md,
+not restated per command.
+
+---
+
 ## Memory Integration
 
 **Reads from:** [list files]
 **Updates:** [list files]
 **References:** [list context files]
-
----
-
-## Step 0: Check Prerequisites
-
-[Validation logic]
 
 ---
 
@@ -821,7 +748,11 @@ Purpose and when to use.
 ```
 
 3. Reference context files with: `Read: ${CLAUDE_PLUGIN_ROOT}/context/[file].md`
-4. Update `templates/CLAUDE-template.md` to document the new command
+4. If the command advances a work item's lifecycle (rather than being a `map`/`ops`
+   query or config command), add its nodes to `graph/workflow-graph.yaml` and validate
+   with `bash scripts/graph-validator.sh` — see `docs/technical-guide.md` §2 and
+   `context/workflow-graph.md` before inventing a new status scheme by hand.
+5. Update `templates/CLAUDE-template.md` to document the new command
 
 ### Adding Context Files
 
@@ -938,7 +869,10 @@ cc --plugin-dir /path/to/sparkle
 ### Code Style
 
 **Command files:**
-- Use clear step numbering (Step 0, 1, 2...)
+- Run the shared prologue via `## Entry` (see § Adding a New Command above) — never
+  hand-roll a "Step 0: Check Prerequisites"; that's `context/entry-lane.md`'s job
+- Number the command's own remaining steps (Step 1, 2...) for anything the graph
+  doesn't already track as a node
 - Include decision trees as code blocks
 - Provide example outputs
 - Document error cases

@@ -7,6 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+A documentation pass over `README.md`, `CLAUDE.md`, and `docs/`: a new diagram-first
+technical guide gives a first-time reader (or a fresh Claude Code session) a way to
+orient on how Sparkle is built in a few minutes instead of piecing it together from
+`context/workflow-graph.md`, `context/branch-routing.md`, and `context/model-selection-strategy.md`
+independently; the existing `docs/user-guide.md` — already a complete, current
+getting-started guide — was previously unlinked from `README.md` entirely. `README.md`'s
+Developer Guide also carried a stale second copy of the plugin's file tree (missing
+`go.md`, `brainstorm.md`, `auto-build.md`; still listing the retired `archive.md`) and a
+command-authoring template that taught the numbered `Step 0/1/N` scheme the workflow graph
+replaced (`ROADMAP.md` Phase 7/20).
+
+### Added
+
+- **`docs/technical-guide.md`** — a diagram-first architecture guide: the lifecycle spine
+  and its three nested fix loops, tiered subagent orchestration
+  (`/sparkle:build`/`/sparkle:auto-build`), memory/branch routing, progressive context
+  loading, and deterministic gates vs. model judgment, each pointing to its canonical
+  source doc rather than restating it.
+
+### Changed
+
+- **`README.md`** — added a "New here?" pointer to `docs/user-guide.md`,
+  `docs/technical-guide.md`, and `docs/guiding-principles.md` right under the title;
+  replaced the Developer Guide's full, drifted plugin-structure tree with a short
+  top-level shape plus a pointer to `CLAUDE.md`'s tree as the single canonical copy
+  (per `docs/guiding-principles.md` Lens 1 — the file tree was itself a live instance of
+  the "restated fact across files" defect that lens documents); updated the "Adding a New
+  Command" template and the Code Style section to teach the current `## Entry` /
+  `context/entry-lane.md` prologue convention instead of the retired `Step 0` scheme.
+- **`CLAUDE.md`** — the Development section now points to `docs/technical-guide.md` for
+  orientation before `docs/guiding-principles.md`'s standards.
+- **`docs/user-guide.md`** — added a pointer to `docs/technical-guide.md` for readers who
+  want to know how Sparkle is built rather than how to use it.
+
 ## [4.26.2] - 2026-08-24
 
 ROADMAP.md Phase 26 (Lens 5 prose-read fixes, all four shards). An agent reading `agents/`,
