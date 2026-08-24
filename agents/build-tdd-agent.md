@@ -230,28 +230,23 @@ NOT Testing" section) before writing.
 then nearby code) → plan files/dependencies/order → implement (YAGNI, DRY, KISS) →
 verify imports/types/error handling/compiles.
 
-### Choosing a new file's path & extension (resolve CATEGORICALLY, never SPATIALLY)
+### Choosing a new file's path & extension (use judgment, anchored to the directory's own convention)
 
-A new file's language/extension is NEVER an ad-hoc guess from whatever file sits
-next to it. Resolve in this strict priority order and STOP at the first that applies:
+Match the dominant convention of the target directory for files of the same
+role — not whatever file happens to sit visually next to it. In practice that
+usually means checking, roughly in this order: an explicit pin (the task's
+Implementation Roadmap / File Organization, or the creative file-tree), a
+recorded convention (`standards.md` → **Code Organization Patterns**, or
+`architecture.md` → component **Source extensions**), or — absent either —
+the modal extension among the target directory's existing files of the same
+role (`git -C [WORKTREE_PATH] ls-files <target-dir>`).
 
-1. **Explicit pin** — the task's Implementation Roadmap / File Organization or the
-   creative file-tree gives the exact path + extension. Use it verbatim.
-2. **Recorded convention** — `standards.md` → **Code Organization Patterns**
-   (extension-by-directory/role table) or `architecture.md` → component **Source
-   extensions**. Use the extension bound to the target directory/role.
-3. **Dominant extension of the TARGET directory** — `git -C [WORKTREE_PATH] ls-files <target-dir>`,
-   take the modal extension among files of the *same role*. A new hook inherits the
-   dominant extension of the hooks directory (its categorical siblings), NOT the
-   extension of a visually-adjacent file of a *different* role (e.g. a `.jsx`
-   component that imports it).
-
-❌ **Anti-pattern (the regression this rule exists to prevent):** writing a hook as
-`.js` "to match the JSX component next to it." The component is a different role;
-match the 79 sibling `.ts` hooks, not the one adjacent `.jsx`. If a directory's
-history is mixed, the dominant extension wins — a handful of legacy deviations do
-NOT license a new deviation. If the convention is genuinely ambiguous after steps
-1–3, flag it for the Code Reviewer rather than guessing.
+❌ **The regression this guidance exists to prevent:** writing a new hook as
+`.js` "to match the JSX component next to it." The component is a different
+role; the 79 sibling `.ts` hooks are the actual convention. A handful of
+legacy deviations in a mixed directory doesn't license a new one. If the
+convention is genuinely ambiguous, flag it for the Code Reviewer rather than
+guessing.
 
 ## Code Quality Standards
 

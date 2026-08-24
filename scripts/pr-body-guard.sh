@@ -106,7 +106,11 @@ else
 fi
 
 # --- B2 no account-gated session link ---------------------------------------
-if [[ $TEXT == *"claude.ai/code/session_"* ]]; then
+# Matches only an actual link (a scheme immediately before the host), not
+# incidental prose that mentions the pattern — a changelog entry or a PR
+# explaining why the link is banned must not itself trip this check. Same
+# precedent as B3's bolded-callout narrowing below.
+if [[ $TEXT == *"://claude.ai/code/session_"* ]]; then
   fail B2 "session URL present — account-gated, so it is a dead link for every reviewer but the author"
 else
   pass B2 "no session link"
