@@ -1,8 +1,8 @@
 # Sparkle — Harness Engineering Guiding Principles
 
 **Status**: Active — read before non-trivial changes to `commands/`, `agents/`, or `context/`, and before any audit or analysis pass over the plugin itself
-**Scope**: Four lenses for judging whether Sparkle's own prompts, agents, and command surface are engineered soundly, independent of whether any given feature works. None of the lenses asks "does this accomplish the task" — each asks "is this built the way a harness at this scale should be built."
-**Related**: [`ROADMAP.md`](../ROADMAP.md) carries the current findings against these principles (Phase 11 and Phase 26 for Lens 1, Phases 2-3 for Lens 2, Phases 33-34 for Lens 3, the PR-conventions phase for Lens 4). This document is the standard; the roadmap is the punch list against it. When a roadmap item lands, it moves to `CHANGELOG.md` as usual — this document does not change.
+**Scope**: Five lenses for judging whether Sparkle's own prompts, agents, and command surface are engineered soundly, independent of whether any given feature works. None of the lenses asks "does this accomplish the task" — each asks "is this built the way a harness at this scale should be built."
+**Related**: [`ROADMAP.md`](../ROADMAP.md) carries the current findings against these principles (Phase 11 and Phase 26 for Lens 1, Phases 2-3 for Lens 2, Phases 33-34 for Lens 3, the PR-conventions phase for Lens 4, Phase 26 for Lens 5). This document is the standard; the roadmap is the punch list against it. When a roadmap item lands, it moves to `CHANGELOG.md` as usual — this document does not change.
 
 ---
 
@@ -158,6 +158,135 @@ The governing asymmetry: **an agent-authored artifact has no track record to dra
 
 ---
 
+## Lens 5 — Agent-Facing Prose Craft
+
+Five properties, adapted from mattpocock/skills'
+[`writing-for-agents`](https://github.com/mattpocock/skills/blob/main/skills/productivity/writing-for-agents/SKILL.md)
+skill — its own reference for writing any document an agent consumes — applied here to
+Sparkle's instruction surface specifically. This lens does not ask *should this passage
+load at all*; that is Lens 1's question. It asks, given that a passage already sits in a
+file some command or agent loads, whether it sits at the right place in that file and
+whether every sentence in it earns its place.
+
+### 1. A context pointer is judged by its wording, not its target
+
+**Principle**: A context pointer — a `Read: ...` line, a skill description, a row in
+`entry-lane.md` naming a doc — is judged by whether its wording gets the right reader to
+the right material, not by whether the target file itself is well organized. A pointer
+does two jobs: state what the material is, and name the distinct branches (cases) that
+should trigger reaching it. Two pointers naming different words for the same branch are
+one branch written twice, not two.
+
+**Why**: The source skill calls a weakly worded pointer to a must-have target a variance
+bug — sharpen the wording first, and inline the material only if sharpening fails.
+Sparkle already runs the structural half of this well (`context/entry-lane.md`'s
+per-node scoping, `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step*.md`'s "read ONLY the
+file for the step you are executing"), but a pointer's *wording* has never been the
+audited thing on its own terms, separately from whether the target exists and resolves
+(already covered by `scripts/reference-guard.sh`).
+
+**How to check it holds**: For a pointer that always loads (a skill description, an
+entry-lane row, a step-table cell), does its wording front-load the trigger word rather
+than bury it in a subordinate clause? Does it name one branch per distinct case, or
+repeat one case under two phrasings? For a `Read: ${CLAUDE_PLUGIN_ROOT}/context/...`
+instruction, does the surrounding sentence say what is at the target and why to go
+there, or just "see X"?
+
+### 2. Information hierarchy: in-file step, in-file reference, or disclosed reference
+
+**Principle**: Every passage sits at one of three tiers, ranked by how immediately the
+agent needs it: **in-file step** (the ordered actions), **in-file reference** (rules or
+facts consulted on demand — often a legitimately flat peer-set, which is a fine
+arrangement, not a smell), or **disclosed reference** (pushed into a separate file,
+reached by a pointer, loaded only when that pointer fires). The test for whether a
+section has earned the third tier is branching: inline what every branch needs; push
+behind a pointer what only some branches reach.
+
+**Why**: Push too little down and the file's top bloats past what any single run needs;
+push too much down and the agent never sees material it actually needed inline. Sparkle
+already applies this instinctively — `context/build-steps/` is exactly the
+disclosed-reference tier for `build-orchestrator-agent.md`'s per-step detail — but the
+branching test itself (does *every* invocation need this, or only some) has not been the
+stated criterion for a split; raw size has (`ROADMAP.md` Phase 26/4a's "files over 1,000
+lines").
+
+**How to check it holds**: For an in-file reference section over a screenful, does every
+branch through this file need it, or only some? If only some, it belongs behind a
+pointer regardless of length. For a section already behind a pointer, confirm the file
+holding it keeps a concept's definition, rules, and caveats together (co-location)
+rather than scattering them between the disclosed file and the file that loads it.
+
+### 3. The no-op test
+
+**Principle**: For any instruction sentence, ask whether it changes the model's behavior
+versus what it would already do by default. If not, delete the whole sentence — not
+trim it, not soften it, delete it.
+
+**Why**: The test is model-relative, not reader-relative: two people disagreeing whether
+a sentence is a no-op are really disagreeing about the model's default, and that is
+settled by running the instruction, not by debating it. A no-op sentence still costs
+load on every future read while producing nothing — the same tax Lens 1's Reduce
+principle already names for a restated *fact*, applied here to an individual *sentence*
+instead.
+
+**How to check it holds**: For a candidate sentence, can you name the specific wrong
+action the model would take without it? If not, it is a no-op candidate. Watch for the
+weak-word version of the same defect: an instruction using a word too weak to beat the
+default (`be thorough` when the agent is already thorough-ish) is a no-op wearing a
+stronger word's clothes — the fix is a stronger word, not a longer sentence.
+
+### 4. The negation pitfall
+
+**Principle**: Steering by prohibition ("don't do X") drags the forbidden behavior into
+the model's context and makes it *more* available, not less. State the positive target
+instead ("do Y") so the banned behavior is never spoken. Reserve a bare prohibition for a
+hard guardrail the positive framing genuinely cannot express, and even then pair it with
+the positive target in the same sentence.
+
+**Why**: A negation is a weak modifier riding on a strongly activated concept, and the
+concept tends to win — instruction prose across `agents/` and `commands/` is dense with
+imperatives, which makes this the single highest-leverage check in this lens: a "never
+X" that could instead be phrased "always Y" is not a style nit, it is a live risk that
+the sentence backfires on exactly the runs where it matters most.
+
+**How to check it holds**: Grep an agent or command file for `never`, `don't`, `do NOT`,
+`must not`. For each hit, can the same constraint be stated as what *to* do instead? If
+yes, rewrite it positive. If the prohibition is a genuine hard guardrail (an irreversible
+or unsafe action), confirm it is paired with the positive alternative in the same
+breath, not left standing alone.
+
+### 5. Leading words
+
+**Principle**: A leading word is a compact, already-pretrained concept (`tight`,
+`frontier`, `phase gate`) reused as the same token everywhere the behavior it names
+applies — never re-explained in a full sentence each time it recurs. It anchors twice: in
+the body, the agent reaches for the same behavior every time the word appears; in a
+pointer, the shared word links the pointer to its target and makes the target more
+reliably reached. A coined word can work, but only if defined clearly once — a made-up
+term recruits no priors, so a pretrained word is worth reaching for first.
+
+**Why**: A triad spelled out at three separate sites, or a pointer spending a full
+sentence gesturing at one idea, is the same restatement Lens 1 already taxes — a leading
+word collapses it to one token, paid once at definition and cheaply everywhere after.
+The lever has a live failure mode worth naming here specifically: **`test seam`**
+(`ROADMAP.md` Phase 50, not yet shipped) is Sparkle's own forward-looking worked
+example — a token for "the boundary a test asserts at," borrowed from the source skill's
+own `seam`. But bare `seam` was already taken: `ROADMAP.md` Phase 18/19 use capitalized
+`Seam 1`–`4` for an unrelated concept (where Sparkle's own pipeline plugs into Story
+Complete's engine). Two unrelated meanings on one token defeats the point of adopting
+it, which is why Phase 50 settled on the two-word, lowercase `test seam` throughout
+Sparkle's own prose rather than bare `seam` — a leading word only pays off if it recruits
+one clean prior, and a colliding token recruits the wrong one.
+
+**How to check it holds**: For a concept restated in full at more than one site, is there
+a short, pretrained-recognizable word already carrying that meaning (in English, or in a
+well-known engineering vocabulary)? If a candidate word already names something else in
+this repo (check `ROADMAP.md` and the C4 glossary), it fails this check the way bare
+`seam` did — pick a different word, or scope it the way `test seam` was scoped, rather
+than let two meanings share one token.
+
+---
+
 ## Applying these principles
 
 1. **Pick the surface** — a file, a command, an agent, or the whole plugin.
@@ -165,5 +294,5 @@ The governing asymmetry: **an agent-authored artifact has no track record to dra
 3. **Run Lens 2 against it** if the concern is trust: work each of the six principles as a standing question, using the checks above — grep for the specific pattern implied by each check rather than reasoning about what the codebase probably does.
 4. **Run Lens 4 against it** if the concern is human cost: take one artifact a person actually reads to decide something — a PR body, a command's terminal output, a report — and ask what it makes them do that a script could have done for them.
 5. **Run Lens 3 against it** if the concern is switching cost: for each host- or vendor-specific mechanic the surface relies on, confirm it is isolated behind a named seam, routed through one canonical lookup rather than copied as a literal, and — if it is a deliberate trade — declared as one in writing.
-6. **Log findings against `ROADMAP.md`**, in the phase the finding matches (Phase 11 and Phase 26 for Lens 1, Phases 2-3 for Lens 2, Phase 33 for Lens 3, the PR-conventions phase for Lens 4), not in this document.
+6. **Log findings against `ROADMAP.md`**, in the phase the finding matches (Phase 11 and Phase 26 for Lens 1, Phases 2-3 for Lens 2, Phase 33 for Lens 3, the PR-conventions phase for Lens 4, Phase 26 for Lens 5), not in this document.
 7. **Know when a pass is done.** Returns on this kind of review decline predictably: broad passes find structural absences, narrower follow-ups find specific instances of the same absences, and eventually a targeted search mostly rediscovers findings already tracked. That's the signal a pass is complete — not a failure of the method. Stop, fix what's found, and return to it later once enough has changed to be worth re-checking.

@@ -1954,34 +1954,31 @@ source covers: not *should this load at all* (Lens 1) or *does the reader know w
 (Lens 4), but *given that a passage is in the file, is it placed correctly, and does every
 sentence earn its place*.
 
-- [ ] **Add Lens 5 — Agent-Facing Prose Craft to `docs/guiding-principles.md`**, following the
-      exact Lens 1-4 template. Cover: **Context Pointers** (a pointer's wording, not its target,
-      decides whether the agent reaches the material, and how reliably); **Information Hierarchy**
-      (in-file step / in-file reference / disclosed reference — when a section has earned a split
-      into its own `context/` file, tested by whether every branch needs it or only some do); the
-      **no-op test** (does this sentence change behavior versus the model's default — if not,
-      delete the sentence, not just trim it); the **negation pitfall** (steering by prohibition
-      drags the forbidden behavior into context and makes it more available, not less — state the
-      positive target, reserve a prohibition for a hard guardrail paired with one); and **Leading
-      Words** (a compact, pretrained-recognizable token — `tight`, `frontier`, `seam` — reused as a
-      token everywhere the same behavior applies, never re-explained in a sentence each time; a
-      coined word works only if defined clearly, so reach for a pretrained one first). Use `test
-      seam` as the worked example — see Phase 50 below for where Sparkle would gain one it doesn't
-      have today, and for the naming collision that worked example surfaced (its own "seam" versus
-      Phase 18/19's capitalized `Seam 1`–`4`) as a live instance of Leading Words' own failure mode
-      when a token doesn't recruit a clean prior. Cite the source skill directly.
-- [ ] **Update § Applying these principles' step 6** (the lens-to-phase mapping) to add Lens 5 →
-      Phase 26.
+- [x] **Add Lens 5 — Agent-Facing Prose Craft to `docs/guiding-principles.md`**, following the
+      exact Lens 1-4 template. **Shipped.** Covers all five named checks — Context Pointers,
+      Information Hierarchy, the no-op test, the negation pitfall, and Leading Words — each with
+      the standard Principle/Why/How-to-check-it-holds template, plus the Scope line's lens count.
+      Verified the source skill's actual text (not just the ROADMAP summary above) via
+      `gh api repos/mattpocock/skills/contents/skills/productivity/writing-for-agents/SKILL.md`
+      before writing each check, per `CLAUDE.md`'s citation rule. Leading Words uses `test seam`
+      as the worked example, cites `Phase 50` (not yet shipped) as the forward-looking instance,
+      and names the `Seam 1`–`4` collision explicitly as a live failure-mode example.
+- [x] **Update § Applying these principles' step 6** (the lens-to-phase mapping) to add Lens 5 →
+      Phase 26. **Shipped**, and also updated the header's `Related` line and Scope sentence to
+      match (both were the same mapping restated a second place — left out of sync would have been
+      the exact defect Lens 1's own Reduce principle flags).
 - [ ] **Apply Lens 5 as the analytical lens for Phase 26's still-open remaining shards**
       (`agents/` ~12,200 lines, `context/` ~9,600, `templates/`) rather than a plain grammar read.
       Phase 26's own text already draws this line: *"A genuine full-prose read... is a separate,
       larger job"* — the no-op test and information-hierarchy questions are structural findings a
       grammar pass cannot surface, and are the reason that larger job is worth doing rather than
       stopping at mechanical correctness.
-- [ ] **Do not duplicate Lens 1.** Lens 1 asks *should this load at all, for this command*; Lens 5
+- [x] **Do not duplicate Lens 1.** Lens 1 asks *should this load at all, for this command*; Lens 5
       asks *given that it loads, is it placed correctly and is every sentence earning its place* —
       a finer-grained question inside files Lens 1 has already scoped in, not a second pass over
-      the same question.
+      the same question. **Satisfied by construction**: Lens 5's own opening paragraph states this
+      distinction explicitly, and Context Pointers/Information Hierarchy build directly on Lens 1's
+      Reduce/Offload rather than restating them.
 
 ---
 
