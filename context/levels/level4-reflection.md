@@ -1,13 +1,5 @@
 # Level 4 Reflection: Enterprise/Architectural
 
-## Governance Principle
-
-```
-Level 4 reflection must be COMPREHENSIVE.
-Document everything for institutional knowledge.
-This informs future enterprise work.
-```
-
 ## Workflow
 
 Complete system review with strategic insights.
@@ -68,7 +60,7 @@ Level 4 tasks provide the best opportunity to evaluate the Claude Code ecosystem
 - Command documentation quality assessment
 
 **Workflow Architecture Evaluation:**
-- Was the INIT→PLAN→CREATIVE→BUILD→REFLECT→ARCHIVE workflow optimal for enterprise work?
+- Was the PLAN→CREATIVE→BUILD→REFLECT→SHIP workflow optimal for enterprise work?
 - Phase gate effectiveness
 - Handoff quality between phases
 - Workflow flexibility assessment
@@ -203,12 +195,11 @@ Create `.sparkle/reflection/<slug>-reflection.md` (in the active feature-branch 
 
 | Phase | Duration | Friction Level | Value Delivered |
 |-------|----------|----------------|-----------------|
-| INIT | [Time] | [Low/Med/High] | [Assessment] |
 | PLAN | [Time] | [Low/Med/High] | [Assessment] |
 | CREATIVE | [Time] | [Low/Med/High] | [Assessment] |
 | BUILD | [Time] | [Low/Med/High] | [Assessment] |
 | REFLECT | [Time] | [Low/Med/High] | [Assessment] |
-| ARCHIVE | [Time] | [Low/Med/High] | [Assessment] |
+| SHIP | [Time] | [Low/Med/High] | [Assessment] |
 
 **Workflow Recommendations:**
 - [Recommendation]: [Rationale]
@@ -364,13 +355,8 @@ All ecosystem recommendations must be:
 3. **Justified**: Tied to specific pain points encountered
 4. **Prioritized**: Ranked by impact and urgency
 5. **Scoped**: Estimated complexity (Level 1-3 task to implement)
-
-### What NOT to Do
-
-- ❌ Implement changes during reflection
-- ❌ Make vague suggestions ("improve the workflow")
-- ❌ Recommend changes without rationale
-- ❌ Skip ecosystem evaluation for Level 4 tasks
+6. **Complete**: cover every evaluation area listed above, every time — reflection is
+   documentation only; implement nothing during this step
 
 ### Follow-up Process
 

@@ -521,7 +521,7 @@ When the container is stateless (compute-class with no embedded storage):
 
 OMIT the `## Entities Backed Here` section entirely. Stateless containers do not host entities.
 
-### Step 3.6: Preserve Parent-Context AUTO-MANAGED Block
+### Step 3.5: Preserve Parent-Context AUTO-MANAGED Block
 
 The per-container template includes an `AUTO-MANAGED: parent-context` block at the bottom. Emit those markers verbatim with the placeholder body intact — the c4-backlink agent fills in the system short description from `c4-context.md` after the main passes complete:
 
@@ -534,7 +534,7 @@ The per-container template includes an `AUTO-MANAGED: parent-context` block at t
 <!-- /AUTO-MANAGED: parent-context -->
 ```
 
-### Step 3.5: User-Edit Detection + Approval Gate (per-container)
+### Step 3.6: User-Edit Detection + Approval Gate (per-container)
 
 Apply the same approval-gate logic as master mode Step 12.6 to your assigned `containers/c4-container-<sanitized-name>.md` output:
 

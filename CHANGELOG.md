@@ -7,6 +7,149 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.26.2] - 2026-08-24
+
+ROADMAP.md Phase 26 (Lens 5 prose-read fixes, all four shards). An agent reading `agents/`,
+`context/`, or `templates/` now gets one answer instead of two: the batch-retry and
+review-fix-loop budgets agents state match the orchestrator's actual dispatch budgets, the
+per-level workflow sequence named in planning/reflection files matches what `/sparkle:plan`
+and `/sparkle:ship` actually run, and a handful of duplicate/missing step numbers in
+dispatch-prompt checklists no longer read as edit-history residue. Five bare prohibitions in
+agent-facing and consumer-facing prose (`base-standards-template.md`'s scaffolded rules, two
+build-step files) now lead with the positive target and keep the prohibition only as the
+closing guard — the same phrasing pattern already used everywhere else in the codebase. Two
+oversized agent files (`build-documentation-agent.md`, `c4-code-agent.md`) had a conditional,
+branch-only reference section — reached by at most one or two dispatches in five/six — pulled
+out into a disclosed-reference file, the same pattern `c4-term-extraction.md` already used for
+term extraction. `context/complexity-decision.md`, a stale predecessor nothing actually routed
+through, is retired in favor of `complexity-evaluation.md`, which already carried the correct
+routing.
+
+### Added
+
+- **`context/build-steps/documentation-templates.md`** — the five conditional per-target
+  update templates (`technology.md`, `architecture.md`, `standards.md`, `product.md`,
+  Observability, API) previously inlined in full in `agents/build-documentation-agent.md`
+  regardless of which applied to a given dispatch. Loaded the same way
+  `context/build-steps/step*.md` files already are.
+- **`context/c4-entity-extraction.md`** — the entity-detection signal table,
+  PII/sensitive-data classification tables, and state-machine-framework marker table
+  previously inlined in full in `agents/c4-code-agent.md` Steps 3.7–3.8, fired only for
+  directories containing persisted entities or state machines. Loaded the same way
+  `c4-code-agent.md` already loads `context/c4-term-extraction.md` for Step 3.6.
+
+### Changed
+
+- **`agents/build-code-reviewer-agent.md`** — the review fix-loop's Loop Termination Criteria
+  and Completion Signal template both said "3 iterations"; the orchestrator's own dispatch
+  (`agents/build-orchestrator-agent.md`) and `context/build-steps/step8-code-review.md`
+  independently agree the budget is 2. Also: the Completion Signal's Observability/API summary
+  blocks filled every field with `N/A` instead of being omitted, contradicting the same file's
+  own "omit, don't print N/A" instruction stated three paragraphs earlier for the main-body
+  sections; and a stray bullet under the Journey Compliance review question is now the sixth
+  item of the "BLOCKING if" list it structurally belongs to.
+- **`agents/build-tdd-agent.md`** — the Completion Signal template's two `or N/A` /
+  `[or N/A]` fields now say to omit the line instead, matching the file's own stated
+  "omit, don't print N/A" principle.
+- **`agents/build-batch-test-agent.md`**, **`agents/auto-build-orchestrator-agent.md`** — the
+  batch-retry budget was stated as `/5` and "5-attempt limit" in two files; the orchestrator's
+  own dispatch, `context/build-steps/step6-test-execution.md`, and
+  `context/build-steps/error-handling.md` all independently agree on 3.
+- **`agents/auto-build-orchestrator-agent.md`** — dropped the claim that the build-orchestrator
+  writes `Status: BUILD_COMPLETE` into the task file header; `templates/task-template.md`
+  documents `Status` as a closed binary set (`INITIALIZED`/`COMPLETE`) that ROADMAP.md Phase 7
+  deliberately emptied of intermediate tokens. The value that does exist is the
+  build-orchestrator's own ephemeral Return Contract field.
+- **`agents/c4-container-agent.md`** — swapped the labels on two per-container steps that
+  physically appeared in the order build-content-then-gate (Step 3.6 before Step 3.5 in
+  document order) so the numbers match reading order; updated the one cross-reference in
+  `context/c4-steps/step5-container.md`.
+- **`agents/c4-verifier-agent.md`** — two unrelated steps both numbered "Step 4.5"; renumbered
+  the IaC Pass (and its 4.5a–4.5e sub-steps) to Step 4.6.
+- **`agents/creative-architecture-agent.md`** — two unrelated steps both numbered "Step 5";
+  renumbered "Make Decision" and "Validate" to Steps 6 and 7, matching the sibling
+  `creative-algorithm-agent.md`/`creative-uiux-agent.md` files' clean 1→5 numbering.
+- **`context/canonical-taxonomy.md`** — `taxonomy://TASK_SECTIONS` now allows
+  `Completed Bug Fixes`, the section `context/levels/level1-implementation.md` and
+  `level1-reflection.md` both already instruct writing (Level 1 has no Implementation
+  Roadmap, since it skips planning); previously the section wasn't in the closed set, so a
+  linted Level 1 task file raised a spurious T-009 warning against Sparkle's own prescribed
+  template. Also fixed the `taxonomy://COMPLEXITY_LEVEL` routing clause (see Removed).
+- **`context/iron-law.md`** — `scripts/investigation-guard.sh` reads I1–I8, not I1–I7 as
+  stated; the script and the same file two paragraphs earlier both already said I8.
+- **`context/model-selection-strategy.md`** — added the missing `creative-user-journey-agent`
+  row to the "Creative Phase Subagents" table (the same file's later "Reasoning Effort per
+  Agent" table already listed it correctly); added a lead sentence to "Command-Level Model
+  Selection" clarifying the table names the dispatched subagent's tier, not the command's own
+  session model — no command carries a `model:` field.
+- **`context/git-operations.md`** — `### ARCHIVE Phase` renamed to `### SHIP Phase`, matching
+  `commands/ship.md`'s own rename note (`/sparkle:archive` → `/sparkle:ship`, Phase 24); the
+  memory-bank vocabulary (`.sparkle/archive/`, "archive doc") is unaffected and unchanged.
+  Reworded the two no-op Best Practices items ("provide clear guidance", "update Memory") —
+  the second now points at `context/branch-routing.md` instead of restating it.
+- **`context/init/brownfield-exploration.md`** — § 1.1.5 instructed creating
+  `.sparkle/product.md` twice in the same numbered list, with two different, non-overlapping
+  content specs. Merged into a single step.
+- **`context/levels/level3-implementation.md`**, **`level4-implementation.md`** — dropped a
+  leaked consumer-project env var (`SKIP_OLLAMA_TESTS=1`, found nowhere else in the repo) from
+  the bare hardcoded Node.js test commands; both files now point at `.sparkle/standards.md` §
+  Test Execution Strategy first, per `step7-integration-verification.md`'s existing pattern.
+  Also fixed two dead `.sparkle/style-guide.md` references (no command ever creates that file)
+  to point at `.sparkle/standards.md` instead.
+- **`context/levels/level2-implementation.md`** — Phase 3's "Run all unit tests:
+  `npm run test:unit`" is now standards.md-first, consistent with the same file's own later
+  per-language command tables.
+- **`context/levels/level3-planning.md`**, **`level4-planning.md`** — each reused a section
+  number for two distinct headings (`### 6` twice, `### 10` twice); renumbered for contiguity.
+- **`context/levels/level2-reflection.md`**, **`level3-reflection.md`**, **`level4-reflection.md`**
+  — the workflow-sequence banners named phases (`INIT`, `ARCHIVE`) with no corresponding
+  `/sparkle:*` command and included `/sparkle:reflect` as unconditional; replaced with the
+  actual per-level command sequence from `context/complexity-evaluation.md`
+  (`PLAN→BUILD→REFLECT` for L2, `PLAN→CREATIVE→BUILD→REFLECT→SHIP` for L3/L4). The
+  "What NOT to Do" negation block in `level4-reflection.md` — three of its four bullets
+  duplicated the positively-phrased "Quality Standards for Recommendations" list a few lines
+  above — is folded into that list as a sixth "Complete" item instead.
+- **`context/build-steps/step7-integration-verification.md`** — added a footnote clarifying
+  `AC-NAV` only applies when a project's `canonical-taxonomy.md` extension block declares it
+  (none do by default); reworded two double-negative instructions to lead with the positive
+  action.
+- **`context/build-steps/step10-memory.md`**, **`step6-test-execution.md`** — reworded three
+  more bare prohibitions to lead with the positive action, keeping the prohibition only as the
+  closing guard.
+- **`context/build-steps/step11-git-completion.md`** — renumbered `Step 11.3` to `Step 11.2`
+  (no `Step 11.2` existed).
+- **`context/c4-steps/step5-container.md`** — closed two numbering gaps in dispatch-prompt
+  field lists (items 11 and 7 were missing from two separate lists).
+- **`context/levels/level4-planning.md`**, **`level4-implementation.md`**,
+  **`level4-reflection.md`**, **`level4-archive.md`** — deleted the "Governance Principle"
+  banner repeated near-verbatim at the top of all four files; it named no action the
+  per-section `MANDATORY` markers weren't already enforcing.
+- **`commands/init.md`** — fixed a stale reference to memory-refresh Agent R2 as "System
+  Patterns"; the agent is "Standards + Architecture Refresh".
+- **`templates/sparkle-probe.sh`** — its header comment claimed a `Bash(bash .agent-logs/*)`
+  allow pattern suppresses its permission prompt; Sparkle never writes an allow list — the
+  actual no-prompt condition is `permissions.defaultMode: "auto"`, per
+  `context/init/permissions-setup.md`.
+- **`templates/CLAUDE-template.md`** — the consumer-facing Commands table (copied into every
+  project `/sparkle:init` runs on) was missing 4 of the 19 real commands (`/sparkle:spike`,
+  `/sparkle:rules-index`, `/sparkle:uat-init`, `/sparkle:ux-ingest`); added all four. Also
+  added the missing `sync_automation` key to the `sparkle-config.md` v2 git keys list.
+- **`templates/base-standards-template.md`** — scaffolded verbatim into every new project's
+  `agent-rules/base-standards.md`; its two un-paired `Never` rules ("swallow exceptions
+  silently", "commit secrets") now lead with the positive target, keeping the prohibition only
+  as the closing guard.
+
+### Removed
+
+- **`context/complexity-decision.md`** — a stale predecessor to `complexity-evaluation.md`
+  with wrong `**Workflow:**` lines (no `/sparkle:ship`, `/sparkle:reflect` shown as
+  unconditional at every level) and, per a repo-wide grep, nothing actually routing through it:
+  no command's own prose reads it, and `graph/workflow-graph.yaml`'s one reference
+  (`shape.plan`'s context list) has been dropped along with the four other references
+  (`CLAUDE.md`, `context/canonical-taxonomy.md`, `templates/task-template.md`).
+  `complexity-evaluation.md` already carries the correct scoring and routing and is now the
+  sole source for both.
+
 ## [4.26.1] - 2026-08-24
 
 ROADMAP.md Phase 26 (prose polish, complete) plus a `docs/` redundancy audit that went further

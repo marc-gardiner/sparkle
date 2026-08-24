@@ -4,9 +4,10 @@
 # Read-only. Runs the entire init/discovery gather in ONE invocation so the
 # whole sequence costs at most a single permission prompt instead of one per
 # compound command. /sparkle:init runs this after pre-provisioning permission
-# patterns (see commands/init.md Step 0); it matches the pre-approved
-# `Bash(bash .agent-logs/*)` allow pattern, so on a hot-reloaded settings file
-# it runs with no prompt at all.
+# patterns (see commands/init.md Step 0); it runs with no prompt when the
+# project has `permissions.defaultMode: "auto"` set (see
+# context/init/permissions-setup.md) — otherwise it prompts once like any
+# other bash call.
 #
 # Output is a flat, grep-friendly `KEY: value` / `SECTION ===` report. It never
 # writes to the repo and never exits non-zero — every probe is best-effort and

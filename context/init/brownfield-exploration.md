@@ -245,12 +245,11 @@ Output a structured summary following the product-template.md format."
 
 After all explorer agents complete:
 
-1. **Create `.sparkle/product.md`** with:
-   - Project name and description
-   - Core purpose and goals
-   - Key stakeholders (if discoverable)
-   - High-level scope
-   - **Repository Structure section** (from Step 1.1.2)
+1. **Create `.sparkle/product.md`**: copy the template from
+   `${CLAUDE_PLUGIN_ROOT}/templates/product-template.md`, then populate it with Agent 5's
+   discovery — project name and description, core purpose and goals, key stakeholders (if
+   discoverable), high-level scope — plus the **Repository Structure section** (from Step
+   1.1.2). Mark any section Agent 5 could not determine as `[To be determined]`.
 
 2. **Create `.sparkle/technology.md`** with:
    - Technology stack summary
@@ -270,9 +269,3 @@ After all explorer agents complete:
    - Architecture overview and directory structure explanation
    - Key design and integration patterns, component relationships
    - **Mono-repo Architecture section** (if applicable)
-
-4. **Create `.sparkle/product.md`**:
-   - Copy template from `${CLAUDE_PLUGIN_ROOT}/templates/product-template.md`
-   - Populate with discovered information from Agent 5
-   - Replace placeholder values with actual findings
-   - Mark unknown sections as `[To be determined]`

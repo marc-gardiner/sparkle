@@ -97,8 +97,8 @@ Otherwise dispatch via Task tool. This single dispatch produces TWO files (lean 
   10. Output paths (TWO files):
      - `.sparkle/c4/c4-container.md` (master index — one-line-per-container table with IaC Resource column)
      - `.sparkle/c4/c4-container-relationships.md` (system-wide diagram + cross-container matrix + external-system edges + boundary infrastructure)
-  12. Run metadata
-  13. Template paths:
+  11. Run metadata
+  12. Template paths:
      - `${CLAUDE_PLUGIN_ROOT}/templates/c4-container-master-template.md`
      - `${CLAUDE_PLUGIN_ROOT}/templates/c4-container-relationships-template.md`
 
@@ -236,7 +236,7 @@ For `[D]Defer`: the file remains in `PENDING_AMBIGUITY_REVIEW` status; Step 9's 
 For **every** container in the inventory (including managed/external resources with no source code AND inferred containers), dispatch a per-container c4-container agent in `per-container` mode. There is no minimum-component threshold — even zero-component containers (managed databases, queues, caches) get their own detail file.
 
 Dispatch in parallel batches within a single assistant message (cap at 8 concurrent dispatches), each with `subagent_type: "sparkle:c4-container-agent"` and `model: "sonnet"`. Each dispatch's prompt MUST include:
-1. **External-integration discovery rules**: `${CLAUDE_PLUGIN_ROOT}/context/c4-external-integrations.md` (used by per-container Step 3.5 approval gate logic — Material-Change Taxonomy + USER-MANAGED markers spec)
+1. **External-integration discovery rules**: `${CLAUDE_PLUGIN_ROOT}/context/c4-external-integrations.md` (used by per-container Step 3.6 approval gate logic — Material-Change Taxonomy + USER-MANAGED markers spec)
 2. Mode: `per-container`
 3. Container name (humanized from inventory `resource_id`)
 4. Sanitized filename slug
@@ -244,12 +244,12 @@ Dispatch in parallel batches within a single assistant message (cap at 8 concurr
 6. **Backing IaC declarations** — the inventory rows for this container with all secondary attribution:
    - Primary row: `{resource_id, type, class, iac_source.file, iac_source.line, image.string, image.trace, ports, runtime, replicas}`
    - Secondary rows: `{role: dockerfile|helm|kustomize|ci, file, ...}` — Dockerfile path (if image traced), Helm/Kustomize overlay paths (if any), CI workflow line (if image-emitter found)
-8. Inferred-flag: `true | false` (carried through from inventory)
-9. **Entity list for this container** — array of `{ entity_name, attribute_count, aggregate_root, compliance_scope, source_doc_path }` extracted by the orchestrator from `.sparkle/c4/c4-entities.md` for entities whose canonical container_hint resolves to this container's `resource_id`. May be `[]` when none. The orchestrator pre-extracts; do NOT pass the full c4-entities.md content.
-10. Approval flags: `accept_all = <bool>`, `reject_all = <bool>`
-11. Output path: `.sparkle/c4/containers/c4-container-<sanitized-name>.md`
-12. Run metadata
-13. Template path: `${CLAUDE_PLUGIN_ROOT}/templates/c4-container-template.md`
+7. Inferred-flag: `true | false` (carried through from inventory)
+8. **Entity list for this container** — array of `{ entity_name, attribute_count, aggregate_root, compliance_scope, source_doc_path }` extracted by the orchestrator from `.sparkle/c4/c4-entities.md` for entities whose canonical container_hint resolves to this container's `resource_id`. May be `[]` when none. The orchestrator pre-extracts; do NOT pass the full c4-entities.md content.
+9. Approval flags: `accept_all = <bool>`, `reject_all = <bool>`
+10. Output path: `.sparkle/c4/containers/c4-container-<sanitized-name>.md`
+11. Run metadata
+12. Template path: `${CLAUDE_PLUGIN_ROOT}/templates/c4-container-template.md`
 
 All per-container dispatches were issued `run_in_background: false` in one message, so they all return together in that turn — verify each final output exists (either at the canonical path or as `.proposed.md` for any container with `APPROVAL_REQUIRED`).
 

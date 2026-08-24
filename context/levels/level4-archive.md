@@ -2,14 +2,6 @@
 
 Archiving is **mandatory** for Level 4 tasks.
 
-## Governance Principle
-
-```
-Level 4 archives are PERMANENT INSTITUTIONAL KNOWLEDGE.
-Future enterprise work will reference this.
-Complete, comprehensive documentation required.
-```
-
 ## Archive Steps
 
 ### 1. System Documentation

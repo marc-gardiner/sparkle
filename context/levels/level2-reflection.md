@@ -31,7 +31,7 @@ Review enhancement with lessons learned.
 
 ### 6. Evaluate Claude Code Ecosystem
 - **Commands**: Were `/sparkle:init`, `/sparkle:plan`, `/sparkle:build` effective for this task?
-- **Workflow**: Was the 4-phase workflow appropriate?
+- **Workflow**: Was the PLAN→BUILD→REFLECT sequence appropriate?
 - **Context Files**: Were the context files helpful or missing information?
 - **Tools**: Which tools worked well? Any limitations?
 - **Suggestions**: What could be improved? (Do NOT implement - just document)
@@ -103,7 +103,7 @@ For Level 2 tasks, evaluate these areas:
 | Area | Questions to Ask |
 |------|------------------|
 | Commands | Did the commands provide clear guidance? Was anything missing? |
-| Workflow | Was INIT→PLAN→BUILD→REFLECT appropriate? Any wasted steps? |
+| Workflow | Was PLAN→BUILD→REFLECT appropriate? Any wasted steps? |
 | Context Files | Were level2-*.md files helpful? Any gaps? |
 | Tools | Grep, Glob, Read, Edit - were they sufficient? |
 | Memory | Was the per-task file (tasks/<slug>.md) structure adequate? |

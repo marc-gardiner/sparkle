@@ -43,7 +43,7 @@
 
 **Note**: All phases commit directly to the feature branch. No phase branches or phase PRs are created. The single PR to `pr_target` is opened (or extended) by `/sparkle:ship` after all phases are complete.
 
-#### Step 11.3: Determine Next Action
+#### Step 11.2: Determine Next Action
 
 **Check if more phases remain:**
 
