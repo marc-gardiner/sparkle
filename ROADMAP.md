@@ -1388,9 +1388,10 @@ pointer folded in), and `docs/superpowers/` renamed to `docs/design-records/` (n
 cited it by the time this landed — the assumed `commands/brainstorm.md` citation had already
 been removed by an earlier pass).
 
-One item remains, genuinely not yet actionable:
+Two items remain:
 
 - [ ] **Audit `skills/benchmark-compare/SKILL.md` and the Skills mechanism generally against the same standard**, once Skills usage grows beyond the one file it's in today — currently a single instance, not yet worth a dedicated item, but the same unmarked-coupling pattern as hooks/plugin.json if it expands.
+- [ ] **Enforce the model-tier route, not just document it.** Revises this phase's own scope decision ("naming the seams, not building an abstraction layer over them") for this one seam specifically: `context/model-selection-strategy.md` is framed as canonical, but the `model:` literal an agent actually runs at is typed independently in each of ~107 sites across 49 files, so the table can go stale against reality with nothing to notice — exactly what happened to `c4-entity-aggregator` (Phase 3: table argued Sonnet, `commands/c4.md` dispatched Haiku, nobody caught the disagreement until registration forced a frontmatter value to exist). `scripts/agent-registry-guard.sh` already solves the adjacent problem — declared tool grant vs. actual use — so add a `model-tier-lint.sh` in the same family: read each agent's frontmatter `model` and diff it against `model-selection-strategy.md`'s table, failing when they disagree. A drift *detector*, not a runtime lookup layer — cheap, reuses a pattern already trusted, and turns "canonical source" from a claim into something checked.
 
 Scope is naming the seams, not building an abstraction layer over them.
 
