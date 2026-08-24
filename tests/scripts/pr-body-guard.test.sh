@@ -151,6 +151,15 @@ t "B2: a plain attribution footer is fine"
   expect_exit 0
   expect_out "ok    B2"
 
+t "B2: REGRESSION — incidental prose mentioning the pattern does not trip the check"
+  # A changelog entry, or a PR explaining why the link is banned, quotes the
+  # bare host+path back without a scheme. Only an actual clickable link
+  # (scheme immediately before the host) should trigger B2.
+  b=$( { good_body; printf '\nNo session link (claude.ai/code/session_...) should appear in the body.\n'; } | mk_body "$ADD_REPO" b2c.md)
+  run_pr_guard "$ADD_REPO" "$b" "$ADD_BASE"
+  expect_exit 0
+  expect_out "ok    B2"
+
 # --- B3: a breaking claim needs a version bump ------------------------------
 
 t "B3: claiming a breaking change with no version bump FAILS"
