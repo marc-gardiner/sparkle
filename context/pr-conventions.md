@@ -72,6 +72,7 @@ presented as proven is worse than admitting it wasn't checked.>
 - **`Story` is not collapsed and not length-capped.** It is the point of the body. Compressing a real narrative into three bullets to hit a target length defeats the reason it exists.
 - **No engineering-review scaffolding beyond these three** — no separate `Scrutinize`/`Decisions`/`Proof`/`Limits`/`Rollout` sections, no header-line risk declaration, no per-item character bounds. If something needs calling out (a risky file, a real alternative considered, a breaking change), it goes in `Story` as a beat or in `Intent`'s breaking-change sentence — narrated, not tabulated.
 - **Checkboxes are the reviewer's, never the author's.** `- [ ] Tested manually` written by the author is unverifiable self-attestation that rots. `Verification`'s bullets are completed facts stated by the author (`✅ Tests pass — 99 passed`), which is a different thing from an open checkbox assigned to someone else.
+- **Plain language throughout.** `Intent` already requires it; `Verification` and `Architecture Impact` (2.6) carry the same requirement — state what was checked, or what changed, in language a reviewer without deep context on the tooling involved can follow. A tool's internal jargon belongs in the linked evidence, not the sentence describing it.
 
 ## 1.4 The beat vocabulary
 
@@ -125,9 +126,10 @@ Its own section, placed directly after `Intent` and before `Story`: where the wo
 
 It is not the same beat as `Story`: `Where it deviated` is one specific fact placed where a reviewer looks for it first; `Story` is the fuller narrative. Until the provenance ledger lands (`ROADMAP.md` — workflow graph I), this beat is written by the agent and the guard can only check that it is present and non-empty. Once provenance exists it becomes derived, and a body claiming three phases where the task file records four is a blocking failure.
 
-## 2.2 Beats that gain a link
+## 2.2 Beats that gain a link or citation
 
 - A 💡 **Decided** beat that corresponds to a creative-phase decision links the decision document (`creative/<slug>-*.md`).
+- A beat driven by a specific `/sparkle:*` command cites that command, sourced from the workflow provenance ledger (`tasks/<slug>.md` § Workflow Provenance) — e.g. "🔀 **Pivot** — after `/sparkle:build` phase 2 surfaced X." The citation is derived from the ledger, never asserted freehand; if the ledger doesn't tie a command to that beat, the beat states the fact without inventing one.
 - `Verification` bullets sourced from build execution state cite phase-gate verdicts, `commit-guard.sh` results, and UAT report status directly rather than re-describing them.
 - A closing line — `Related: roadmap/<feat-slug>.md` — names the roadmap feature or task slug, when one exists.
 
