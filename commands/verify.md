@@ -17,21 +17,20 @@ graph node you enter — depends on it, and classification is pure argument pars
 it costs no bash and no tool call.
 
 **Then run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.**
-Deltas shared by every branch:
+One delta is shared by every branch:
 
-- `entry.discovery-check` fetches in the **background**, not synchronously — verify
-  reads far more than it writes, so it displays cached results immediately rather
-  than paying the fetch tax (`discovery.md` § Fetch Policy). `--offline` skips it
-  with a `WARNING: cached refs only` banner.
 - `entry.slug-check`, `entry.sync-check` and `entry.branch-check` **skip** when the
   invocation names no work item — `skip_when: invocation_names_no_work_item`.
+- `--offline` on any branch skips the fetch with a `WARNING: cached refs only` banner.
 
-Per-branch deltas:
+The rest differ by branch, and the difference is real rather than cosmetic: the
+default and `--taxonomy` branches write nothing, `uat` writes a report and a ledger
+entry.
 
 | Branch | Node | Entry-lane delta |
 |---|---|---|
-| *(none)* / `--taxonomy` | `prove.verify-gate` with a task slug; no node at all without one | `entry.clean-tree-check` **skips** (`skip_when: command_writes_no_memory`) — neither branch writes memory state, so uncommitted memory edits cannot corrupt anything they do. `entry.phase-gate` executes **Phase Gate: /sparkle:verify** in `phase-gates.md`, and only when a slug was provided. |
-| `uat` | `prove.uat-gate` | `entry.slug-check` accepts **either** a task slug or a journey id, and the resolution order is command-specific — see § Step 0 of `context/verify/uat.md`. `entry.phase-gate` executes **Phase Gate: /sparkle:verify uat** in `phase-gates.md`. In `journey` mode there is no work item, so `entry.slug-check`, `entry.sync-check` and `entry.branch-check` all skip and nothing is recorded. UAT writes memory state (its ledger entry and report), so `entry.clean-tree-check` runs for real. |
+| *(none)* / `--taxonomy` | `prove.verify-gate` with a task slug; no node at all without one | `entry.discovery-check` fetches in the **background** — these branches read far more than they write, so they display cached results immediately rather than paying the fetch tax (`discovery.md` § Fetch Policy, read-only commands). `entry.clean-tree-check` **skips** (`skip_when: command_writes_no_memory`) — neither branch writes memory state, so uncommitted memory edits cannot corrupt anything they do. `entry.phase-gate` executes **Phase Gate: /sparkle:verify** in `phase-gates.md`, and only when a slug was provided. |
+| `uat` | `prove.uat-gate` | A mutating invocation, so `entry.discovery-check` follows the mutating-command policy (cache-eligible, `--fresh` forces a fetch) and `entry.clean-tree-check` runs for real. `entry.slug-check` accepts **either** a task slug or a journey id, and the resolution order is command-specific — see § Step 0 of `context/verify/uat.md`. `entry.phase-gate` executes **Phase Gate: /sparkle:verify uat** in `phase-gates.md`. In `journey` mode there is no work item, so `entry.slug-check`, `entry.sync-check` and `entry.branch-check` all skip and nothing is recorded. |
 
 Verify works on both v1 and v2 memory structures — no v1 guard.
 
