@@ -2,7 +2,7 @@
 
 Helper utility that builds an in-memory index of all in-flight sparkle work from git refs. Git branches — not local files — are the source of truth for what is in flight.
 
-**Status**: **mandatory** pre-step for every mutating command (`task`, `brainstorm`, `plan`, `build`, `creative`, `reflect`, `archive`, `roadmap *`, `init`); read-only commands (`status`, bare `/sparkle:go`, `doctor`, `verify`) background-fetch instead (see Fetch Policy).
+**Status**: **mandatory** pre-step for every mutating command (`task`, `brainstorm`, `plan`, `build`, `creative`, `reflect`, `archive`, `roadmap *`, `init`); read-only commands (`status`, bare `/sparkle:go`, `doctor`, `verify` without its `uat` subcommand) background-fetch instead (see Fetch Policy).
 
 ---
 
@@ -77,7 +77,7 @@ cacheable prefix stable across dispatches.
 ## Fetch Policy
 
 - **Mutating commands** (`task`, `brainstorm`, `plan`, `build`, `creative`, `reflect`, `archive`, `roadmap *`, `init`): may serve discovery from the short-TTL cache (see § Async / Cached Discovery) instead of paying a synchronous fetch on every invocation; `--fresh` forces a fetch.
-- **Read-only commands** (`status`, bare `/sparkle:go`, `doctor`, `verify`): display cached results immediately, fetch in the background, refresh the display when the fetch completes (show a "syncing…" indicator in between).
+- **Read-only commands** (`status`, bare `/sparkle:go`, `doctor`, `verify` — but not `verify uat`, which writes a report and a ledger entry and follows the mutating policy above): display cached results immediately, fetch in the background, refresh the display when the fetch completes (show a "syncing…" indicator in between).
 - `--offline` flag on any command skips the fetch with a `WARNING: cached refs only` banner.
 
 ---
