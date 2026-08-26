@@ -47,7 +47,7 @@ Any range/diff/merged check **must** use the branch's own base ref. Using `metad
 | `/sparkle:ship` (Core State bookkeeping: `archive/<slug>-*`, `_learned/**` consolidation, `roadmap/<feat>` status) | **`chore/sparkle-admin`** when split; rides the feature branch when collapsed | `metadata_branch` (admin PR) when split |
 | `/sparkle:roadmap *` (all admin operations) | **`chore/sparkle-admin`** (long-lived rolling, off `origin/<metadata_branch>`) | `metadata_branch` |
 | `/sparkle:roadmap feature link <feat> <slug>` | Core State → `chore/sparkle-admin` when split; rides the active `feature/<slug>` branch when collapsed | `metadata_branch` (or rides along when collapsed) |
-| Other memory-writing commands (`/sparkle:c4`, `/sparkle:rules-index`, `/sparkle:ux-ingest`, UAT artifacts when `artifact_git_policy: commit`) | `chore/sparkle-admin` (off `origin/<metadata_branch>`) | `metadata_branch` |
+| Other memory-writing commands (`/sparkle:c4`, `/sparkle:rules-index`, `/sparkle:init ux`, UAT artifacts when `artifact_git_policy: commit`) | `chore/sparkle-admin` (off `origin/<metadata_branch>`) | `metadata_branch` |
 
 > **Archive splits into two PRs only when `pr_target != metadata_branch`.** The feature PR (to `pr_target`) carries the code + Work-Specific docs; a second commit on the rolling `chore/sparkle-admin` PR carries the Core State bookkeeping to `metadata_branch`. When collapsed, all of it rides the single feature PR exactly as before. See `${CLAUDE_PLUGIN_ROOT}/commands/ship.md`'s `land.archive` § Route Bookkeeping by Taxonomy Bucket.
 
@@ -143,7 +143,7 @@ When `metadata_branch = sparkle-metadata` and it is **not** in `protected_branch
 `${CLAUDE_PLUGIN_ROOT}/context/metadata-branch-sync.md`), routing changes for **bookkeeping
 only**:
 
-- **Bookkeeping writes** (`/sparkle:roadmap *`, `/sparkle:c4`, `/sparkle:rules-index`, `/sparkle:ux-ingest`,
+- **Bookkeeping writes** (`/sparkle:roadmap *`, `/sparkle:c4`, `/sparkle:rules-index`, `/sparkle:init ux`,
   UAT artifacts when committed, learning curation) push **directly** to `sparkle-metadata` — the
   rolling `chore/sparkle-admin` PR collapses to a direct push; **no bookkeeping PR is opened**.
   The auto-branching sequence still runs discovery, self-registers the roster, commits with a

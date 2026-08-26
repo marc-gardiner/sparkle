@@ -290,7 +290,7 @@ ALLOWED VALUES (exact strings, case-sensitive):
 
 ## `taxonomy://UAT_SEVERITY` — UAT Finding Severity
 
-Applied by the UAT agents to every finding in a `/sparkle:uat` report.
+Applied by the UAT agents to every finding in a `/sparkle:verify uat` report.
 
 ```
 ALLOWED VALUES (exact strings, case-sensitive):

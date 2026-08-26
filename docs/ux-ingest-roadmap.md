@@ -1,10 +1,10 @@
-# `/sparkle:ux-ingest` and UAT — Roadmap Items & Open Questions
+# `/sparkle:init ux` and UAT — Roadmap Items & Open Questions
 
 **Status**: Forward-looking design notes, not yet built.
 **Origin**: Extracted 2026-08-20 from `docs/sparkle-uat-spec.md` §18 (the rest of that spec —
-the v1.8 design for `/sparkle:uat` and `/sparkle:uat-init`, both fully shipped — is archived;
+the v1.8 design for `/sparkle:verify uat` and `/sparkle:init uat`, both fully shipped — is archived;
 this section is the one part of it that was never implemented and is still cited live from
-`commands/ux-ingest.md`).
+`context/init/ux-ingest.md`).
 
 ## Roadmap items (planned)
 
@@ -13,7 +13,7 @@ discrete specs when their cycle comes up.
 
 ---
 
-### v1.9 — Robust `/sparkle:ux-ingest`
+### v1.9 — Robust `/sparkle:init ux`
 
 **Driver**: The current stub only scaffolds a template and does a single-source live-walk.
 Real teams need `ux-patterns.md` to stay in sync with multi-source design system inputs
@@ -21,7 +21,7 @@ Real teams need `ux-patterns.md` to stay in sync with multi-source design system
 interactively rather than by silent precedence rules. Without this, `ux-patterns.md` drifts
 and either becomes noise (false positives in UAT) or gets ignored.
 
-**Goal**: A `/sparkle:ux-ingest` command that ingests from any combination of supported
+**Goal**: A `/sparkle:init ux` command that ingests from any combination of supported
 sources, surfaces ambiguities and conflicts, runs a structured user-interview to resolve
 them, and writes a `ux-patterns.md` with full provenance and freshness tracking.
 
@@ -41,7 +41,7 @@ them, and writes a `ux-patterns.md` with full provenance and freshness tracking.
    - **Drift signals**: a rule from a previous `ux-patterns.md` no longer appears in any current source
    - **Cross-file reference candidates**: a topic whose canonical source is `technology.md` or `standards.md` — the interviewer asks whether to reference or override, default and recommended answer is "reference"
 
-   Uses the same one-question-at-a-time pattern as `/sparkle:uat-init` and `/sparkle:init`.
+   Uses the same one-question-at-a-time pattern as `/sparkle:init uat` and `/sparkle:init`.
    Each answer is recorded in `ux-patterns.md` with provenance (`source: user-interview`,
    timestamp, question text). The interviewer never asks the user to confirm facts whose
    canonical source is `technology.md`, `standards.md`, or `product.md` — those are emitted
@@ -77,7 +77,7 @@ them, and writes a `ux-patterns.md` with full provenance and freshness tracking.
 
 `ux-patterns.md` gains a per-rule `provenance` block (`{source, source_hash, captured_at,
 confidence}`, `source: user-interview` allowed), a `## Drift Signals` section, and an
-`## Open Interview Questions` section (`/sparkle:uat` warns if non-empty). A new
+`## Open Interview Questions` section (`/sparkle:verify uat` warns if non-empty). A new
 `ux-ingest-state.md` tracks open/answered questions, source content hashes, and the
 re-ask schedule.
 
@@ -88,12 +88,12 @@ than overwrite.
 **Acceptance**: a team can run ingestion against any combination of sources and end with a
 `ux-patterns.md` whose rules carry provenance, with unresolved conflicts surfaced as
 interview questions; re-running merges rather than replaces; a teammate can trust the file
-without re-running ingestion; `/sparkle:uat`'s synthesizer pass works identically against
+without re-running ingestion; `/sparkle:verify uat`'s synthesizer pass works identically against
 hand-written, stub-generated, and full-ingested `ux-patterns.md` — this work changes how the
 file is *populated*, not how it's *consumed*.
 
 **Open design questions**
-- Should the interview run interactively in `/sparkle:ux-ingest`, or be deferred to a
+- Should the interview run interactively in `/sparkle:init ux`, or be deferred to a
   separate `/sparkle:ux-resolve` so ingestion can be unattended in CI? Recommended: optional
   `--interactive` flag, default on for local invocation, default off for CI with conflicts
   written to file for later human pass.
@@ -136,7 +136,7 @@ but semantic — they're complements. Once UAT walker artifacts include consiste
 screenshots, adding a Chromatic/Lost-Pixel-style baseline pass is a `--baseline <run-id>`
 flag away.
 
-**Scope**: A `--baseline` flag on `/sparkle:uat`; baseline management in
+**Scope**: A `--baseline` flag on `/sparkle:verify uat`; baseline management in
 `.sparkle/uat/baselines/`; per-step diff with an LLM noise filter; diff findings emit at
 `severity: Recommended` with `confidence: medium`.
 

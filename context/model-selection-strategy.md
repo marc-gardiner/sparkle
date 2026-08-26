@@ -26,19 +26,23 @@ to**, not the session model the command itself runs under — no command carries
 `model:` field; see § Build Phase Subagents for why this distinction matters for
 thin-dispatcher commands like `/sparkle:build` and `/sparkle:ship`.
 
+Rows are **invocations, not files.** `/sparkle:verify` and `/sparkle:verify uat` are one
+command file dispatching to different work, so they carry different tiers; the same holds
+for the three `/sparkle:init` rows.
+
 | Command | Model | Rationale |
 |---------|-------|-----------|
 | `/sparkle:init` | **Haiku** | Simple file reading, task analysis, routing logic |
+| `/sparkle:init uat` | **Sonnet** | Interview-driven setup — structured but conversational |
+| `/sparkle:init ux` | **Sonnet** | Orchestration (v1.8 stub: spawns UX walker for live-walk mode) |
 | `/sparkle:plan` | **Opus** | Complex planning requiring deep strategic thinking |
 | `/sparkle:creative` | **Sonnet** | Orchestration logic (delegates to subagents) |
 | `/sparkle:build` | **Sonnet** | Orchestration logic (delegates to subagents) |
 | `/sparkle:reflect` | **Sonnet** | Orchestration logic; spawns the Reflection Agent |
 | `/sparkle:ship` | **Haiku** | Structured documentation following templates |
 | `/sparkle:verify` | **Haiku** | Running tests, linting, basic validation |
+| `/sparkle:verify uat` | **Sonnet** | Orchestration logic (delegates to UAT walker, synthesizer, spec writer) |
 | `/sparkle:roadmap` | **Sonnet** | Product planning and feature management |
-| `/sparkle:uat` | **Sonnet** | Orchestration logic (delegates to UAT walker, synthesizer, spec writer) |
-| `/sparkle:uat-init` | **Sonnet** | Interview-driven setup — structured but conversational |
-| `/sparkle:ux-ingest` | **Sonnet** | Orchestration (v1.8 stub: spawns UX walker for live-walk mode) |
 | `/sparkle:c4` | **Sonnet** | Orchestration (delegates to c4-code, c4-component, c4-entity-aggregator, c4-glossary-aggregator, c4-container, c4-context, c4-annotator, c4-backlink, c4-verifier); makes grouping judgments between code-level docs and component synthesis |
 
 ## Subagent Model Selection
