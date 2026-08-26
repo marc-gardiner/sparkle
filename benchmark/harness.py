@@ -60,23 +60,26 @@ API_KEY_ENV_VARS = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"]
 RATE_LIMIT_MARKERS = ["rate limit", "usage limit", "quota exceeded"]
 
 # Status markers surfaced in a command's final result text. Matched
-# case-insensitively as substrings (order matters: AUTO_BUILD_COMPLETE
-# before BUILD_COMPLETE, since the former contains the latter).
+# case-insensitively as substrings.
 #
-# Only the structured protocol tokens auto-build's own vocabulary echoes
-# back verbatim belong here (commands/auto-build.md's own status enum:
-# AUTO_BUILD_COMPLETE / DECISION_NEEDED / HALTED / ESCALATION) -- confirmed
-# live these appear reliably. "TASK SLUG:" was removed after the first
-# real /sparkle:task run's final summary never contained it (that string is
+# Only the structured protocol tokens a command's own vocabulary echoes
+# back verbatim belong here (commands/build.md's status enum:
+# BUILD_COMPLETE / DECISION_NEEDED / ESCALATION) -- confirmed live these
+# appear reliably. "TASK SLUG:" was removed after the first real
+# /sparkle:task run's final summary never contained it (that string is
 # an internal step label in commands/task.md, not something the model's
 # reply is guaranteed to echo) -- task-phase success is judged by
 # `is_error` alone instead, not a marker match. "HALT" (not "HALTED") is
-# commands/archive.md's actual vocabulary word for the PR-gate stop
-# (confirmed via `grep -n HALT commands/archive.md`); case-insensitive
-# substring matching covers HALT/HALTED/halting/etc. without needing to
-# predict the model's exact tense.
+# commands/ship.md's actual vocabulary word for the PR-gate stop
+# (`commands/ship.md:658`); case-insensitive substring matching covers
+# HALT/HALTED/halting/etc. without needing to predict the model's exact
+# tense.
+#
+# `AUTO_BUILD_COMPLETE` was removed with /sparkle:auto-build itself
+# (ROADMAP.md Phase 52, PR1) -- it was the one token in this list no
+# surviving command emits, and it existed only to be matched ahead of
+# BUILD_COMPLETE, which it contained as a substring.
 STATUS_MARKERS = [
-    "AUTO_BUILD_COMPLETE",
     "BUILD_COMPLETE",
     "DECISION_NEEDED",
     "HALT",
@@ -135,24 +138,27 @@ class RunConfig:
     feature_brief: str = "Add an optional --shout flag to hello.py that uppercases the greeting"
     # Command sequence as (command, args-template) pairs. `{slug}` and
     # `{brief}` are substituted. Swap this for a heavier sequence
-    # (roadmap/plan/creative/auto-build/archive) for a Level 2+ fixture.
+    # (roadmap/plan/creative/build) for a Level 2+ fixture.
     #
-    # NOT auto-build: per CLAUDE.md's own routing table, Level 1 is
-    # `/sparkle:task` -> `/sparkle:build` -> `/sparkle:archive` — auto-build
-    # never belongs in this sequence. Confirmed live: /sparkle:task's Level-1
-    # fast path already does the full TDD implementation inline (no
+    # Per CLAUDE.md's own routing table, Level 1 is `/sparkle:task` ->
+    # `/sparkle:build` -> `/sparkle:ship`. Confirmed live: /sparkle:task's
+    # Level-1 fast path already does the full TDD implementation inline (no
     # /sparkle:plan phases, no Implementation Roadmap for anything to
-    # iterate over), so /sparkle:auto-build correctly HALTs with "nothing to
-    # dispatch" when pointed at it. It was in the sequence originally by a
-    # mistaken assumption, not because Sparkle needed it.
+    # iterate over), so the fixture goes straight from `task` to reflection.
     #
-    # `reflect` before `archive`: /sparkle:archive requires a reflection doc
-    # to exist first (confirmed live via its own phase-gate halt message).
+    # `reflect` before `ship`: /sparkle:ship requires a reflection doc to
+    # exist first (confirmed live via its own phase-gate halt message;
+    # `commands/ship.md:127-128` still states the same precondition).
+    #
+    # `ship` replaced `archive` here in ROADMAP.md Phase 52 PR1. Phase 24
+    # folded /sparkle:archive into /sparkle:ship and this sequence was never
+    # updated, so every default run since has ended by invoking a command
+    # that does not exist.
     commands: list = field(
         default_factory=lambda: [
             ("task", '"{brief}" --slug {slug}'),
             ("reflect", "{slug}"),
-            ("archive", "{slug}"),
+            ("ship", "{slug}"),
         ]
     )
     # Pre-declared answers for a known DECISION_NEEDED point, keyed by the
@@ -160,7 +166,7 @@ class RunConfig:
     # undeclared decision point fails the run closed (see run_lifecycle).
     resolutions: dict = field(default_factory=dict)
     # Commands where a HALT/ESCALATION marker is an expected, graceful stop
-    # rather than a failure — e.g. "archive" hitting the PR-creation gate on
+    # rather than a failure — e.g. "ship" hitting the PR-creation gate on
     # a local-only fixture with no `gh`/remote (docs/automation-notes.md
     # §3). Empty by default: a HALT/ESCALATION is a failure unless the
     # caller explicitly says otherwise for that command.
@@ -297,10 +303,9 @@ def _clean_subprocess_env() -> dict:
     session (e.g. a maintainer or agent using it interactively rather than
     from a plain shell), the child inherits vars like
     `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` from the HOST session — which
-    caused a real live run's `/sparkle:auto-build` to ESCALATE ("that tool
-    is disabled in this session for subagents") because the *nested*
-    session's own subagent dispatches were being counted against the
-    host's depth limit. The child should be a fully independent top-level
+    caused a real live run to ESCALATE ("that tool is disabled in this
+    session for subagents") because the *nested* session's own subagent
+    dispatches were being counted against the host's depth limit. The child should be a fully independent top-level
     session, not artificially constrained by whatever session happens to be
     spawning it. Verified live that stripping these does not break OAuth
     auth in this environment — `claude` reads credentials from disk/keychain,
@@ -428,7 +433,8 @@ def run_lifecycle(config: RunConfig, *, execute=subprocess.run) -> list:
                     f"DECISION_NEEDED during '{command}' with no pre-declared resolution — "
                     "failing closed rather than guessing an answer (see benchmark/README.md)."
                 )
-            # Re-dispatch with the resolution appended, per commands/auto-build.md Step 4.
+            # Re-dispatch with the resolution appended, per commands/build.md's
+            # DECISION_NEEDED handling (`commands/build.md:41`).
             argv2 = build_claude_argv(config, f"resolutions: {resolution}", session_id=session_id, resume=True)
             execute(argv2, cwd=sut_dir, env=child_env, capture_output=True, text=True)
         elif is_error:

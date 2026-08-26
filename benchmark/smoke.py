@@ -2,13 +2,14 @@
 """Fast mechanical check: does the Sparkle command -> agent -> worktree ->
 commit -> PR-gate handoff chain still work end to end?
 
-Drives the Hello World fixture through task -> auto-build -> reflect ->
-archive. No cost/token analysis (that's benchmark/metrics.py + compare.py)
-— this is a pass/fail check, meant to run before a PR against the Sparkle
-repo itself (`scripts/hello-world-check.sh`).
+Drives the Hello World fixture through `harness.RunConfig`'s default
+sequence — task -> reflect -> ship. No cost/token analysis (that's
+benchmark/metrics.py + compare.py) — this is a pass/fail check, meant to
+run before a PR against the Sparkle repo itself
+(`scripts/hello-world-check.sh`).
 
 Success is `run_lifecycle()` completing without raising `HarnessHalt` —
-`archive` is in `expected_halt_commands` below, since it's expected to halt
+`ship` is in `expected_halt_commands` below, since it's expected to halt
 at the PR-creation gate (`gh` unauthenticated / no remote, see
 docs/automation-notes.md §3) on a local-only fixture. That halt, with the
 branch pushed, IS the pass condition for that phase, not a failure.
@@ -31,7 +32,7 @@ from harness import RunConfig, HarnessHalt, run_lifecycle, teardown
 
 def run_smoke(label: str = None) -> bool:
     label = label or f"smoke-{uuid.uuid4().hex[:8]}"
-    config = RunConfig(label=label, expected_halt_commands=frozenset({"archive"}))
+    config = RunConfig(label=label, expected_halt_commands=frozenset({"ship"}))
     ok = True
     try:
         results = run_lifecycle(config)

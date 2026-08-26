@@ -27,7 +27,7 @@ config for that fixture's sequence.
 ## Two consumers, one harness core
 
 - **`smoke.py`** (+ `scripts/hello-world-check.sh`) — fast, no cost
-  analysis. Drives `/sparkle:task` → `/sparkle:auto-build` →
+  analysis. Drives `/sparkle:task` → `/sparkle:reflect` →
   `/sparkle:ship` and asserts each reached its expected terminal state.
   Meant to run before a PR against this repo that touches `commands/`,
   `agents/`, or `context/` — the surfaces most likely to break a handoff

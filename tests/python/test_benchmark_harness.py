@@ -50,7 +50,7 @@ class TestBuildClaudeArgv:
 
     def test_resumed_call_uses_resume(self, tmp_path):
         config = make_config(tmp_path)
-        argv = bh.build_claude_argv(config, "/sparkle:auto-build foo", session_id="abc", resume=True)
+        argv = bh.build_claude_argv(config, "/sparkle:build foo", session_id="abc", resume=True)
         assert "--resume" in argv
         assert argv[argv.index("--resume") + 1] == "abc"
         assert "--session-id" not in argv
@@ -58,8 +58,8 @@ class TestBuildClaudeArgv:
     def test_qualified_command_form_used_in_prompt(self, tmp_path):
         # automation-notes.md §1: scripted input must use /sparkle:<command>
         config = make_config(tmp_path)
-        argv = bh.build_claude_argv(config, "/sparkle:archive some-slug", session_id="x", resume=True)
-        assert argv[2] == "/sparkle:archive some-slug"
+        argv = bh.build_claude_argv(config, "/sparkle:ship some-slug", session_id="x", resume=True)
+        assert argv[2] == "/sparkle:ship some-slug"
 
     def test_optional_flags_only_included_when_set(self, tmp_path):
         config = make_config(tmp_path, model=None, settings_file=None)
@@ -98,9 +98,6 @@ class TestParseResult:
 
 
 class TestFindStatusMarker:
-    def test_auto_build_complete_not_shadowed_by_build_complete(self):
-        assert bh._find_status_marker("...AUTO_BUILD_COMPLETE...") == "AUTO_BUILD_COMPLETE"
-
     def test_plain_build_complete(self):
         assert bh._find_status_marker("Phase done: BUILD_COMPLETE") == "BUILD_COMPLETE"
 
@@ -175,7 +172,7 @@ class TestDefaultPermissionMode:
 # ---------------------------------------------------------------------------
 # _clean_subprocess_env — the child `claude` process must not inherit the
 # host session's CLAUDE_CODE_*/CLAUDECODE vars. Confirmed live: a real
-# auto-build run ESCALATED because the host's
+# live run ESCALATED because the host's
 # CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH leaked into the child and got counted
 # against the *nested* session's own subagent dispatches.
 # ---------------------------------------------------------------------------
@@ -265,20 +262,20 @@ class TestRunLifecycle:
     def test_happy_path_records_phases_and_logs(self, tmp_path):
         config = make_config(tmp_path, commands=[
             ("task", '"{brief}" --slug {slug}'),
-            ("auto-build", "{slug}"),
+            ("build", "{slug}"),
         ])
         execute = fake_execute_factory([
             # A real /sparkle:task final summary doesn't reliably contain any
             # literal marker -- task-phase success is judged by is_error alone.
             {"result": "Task complete. Slug: hello-world-greeting-arg", "is_error": False, "total_cost_usd": 0.01, "num_turns": 2},
-            {"result": "run summary ... AUTO_BUILD_COMPLETE", "is_error": False, "total_cost_usd": 0.20, "num_turns": 30},
+            {"result": "run summary ... BUILD_COMPLETE", "is_error": False, "total_cost_usd": 0.20, "num_turns": 30},
         ])
 
         results = bh.run_lifecycle(config, execute=execute)
 
-        assert [r.command for r in results] == ["task", "auto-build"]
+        assert [r.command for r in results] == ["task", "build"]
         assert results[0].status_marker is None
-        assert results[1].status_marker == "AUTO_BUILD_COMPLETE"
+        assert results[1].status_marker == "BUILD_COMPLETE"
         assert results[1].cost_usd == 0.20
 
         log_path = config.run_dir() / f"{config.label}.harness.log"
@@ -287,7 +284,7 @@ class TestRunLifecycle:
         assert json.loads(lines[0])["event"] == "phase_start"
 
     def test_undeclared_decision_needed_halts_closed(self, tmp_path):
-        config = make_config(tmp_path, commands=[("auto-build", "{slug}")])
+        config = make_config(tmp_path, commands=[("build", "{slug}")])
         execute = fake_execute_factory([
             {"result": "status: DECISION_NEEDED", "is_error": False},
         ])
@@ -297,19 +294,19 @@ class TestRunLifecycle:
     def test_declared_resolution_re_dispatches_instead_of_halting(self, tmp_path):
         config = make_config(
             tmp_path,
-            commands=[("auto-build", "{slug}")],
-            resolutions={"auto-build": "use default"},
+            commands=[("build", "{slug}")],
+            resolutions={"build": "use default"},
         )
         execute = fake_execute_factory([
             {"result": "status: DECISION_NEEDED", "is_error": False},
-            {"result": "AUTO_BUILD_COMPLETE", "is_error": False},
+            {"result": "BUILD_COMPLETE", "is_error": False},
         ])
         results = bh.run_lifecycle(config, execute=execute)
         assert len(execute.calls) == 2
         assert results[0].status_marker == "DECISION_NEEDED"
 
     def test_halted_marker_raises(self, tmp_path):
-        config = make_config(tmp_path, commands=[("archive", "{slug}")])
+        config = make_config(tmp_path, commands=[("ship", "{slug}")])
         execute = fake_execute_factory([
             {"result": "HALTED: gh not authenticated", "is_error": False},
         ])
@@ -317,10 +314,10 @@ class TestRunLifecycle:
             bh.run_lifecycle(config, execute=execute)
 
     def test_halted_marker_allowed_for_expected_halt_commands(self, tmp_path):
-        # e.g. smoke.py's archive->PR-gate halt: expected, not a failure.
+        # e.g. smoke.py's ship->PR-gate halt: expected, not a failure.
         config = make_config(
-            tmp_path, commands=[("archive", "{slug}")],
-            expected_halt_commands=frozenset({"archive"}),
+            tmp_path, commands=[("ship", "{slug}")],
+            expected_halt_commands=frozenset({"ship"}),
         )
         execute = fake_execute_factory([
             {"result": "HALT before PR creation, branch pushed", "is_error": False},
@@ -330,8 +327,8 @@ class TestRunLifecycle:
 
     def test_escalation_still_raises_even_if_command_is_in_expected_halt_for_a_different_phase(self, tmp_path):
         config = make_config(
-            tmp_path, commands=[("auto-build", "{slug}")],
-            expected_halt_commands=frozenset({"archive"}),  # not "auto-build"
+            tmp_path, commands=[("build", "{slug}")],
+            expected_halt_commands=frozenset({"ship"}),  # not "build"
         )
         execute = fake_execute_factory([
             {"result": "ESCALATION: cannot proceed", "is_error": False},
