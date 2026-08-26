@@ -2283,29 +2283,44 @@ unbenchmarked tier.
 50 all touch `commands/` and `agents/` file references; running them before the rename means
 paying for those references twice.
 
-- [ ] **Settle D1–D3 in the design doc before any PR.** Whether the lane prefixes ship at all
-      given `/sparkle:go` is the documented entrypoint (D1); whether a shipped prefix scheme is
-      total or declared-partial (D2); and whether Phase 3's reorg targets lane folders or the
-      plugin `skills/` layout's per-command directories (D3). Each changes what gets built, not
-      just how — do not start PR1 with them open.
-- [ ] **PR1 — cut `/sparkle:auto-build`** and its three dedicated agents; drop the `auto_build`
-      branch from `entry.dispatch-fork`; remove the harness coupling (`benchmark/harness.py`'s
-      `AUTO_BUILD_COMPLETE` marker and its Step 4 re-dispatch path) and repair the already-broken
-      `archive` → `ship` sequence while in there; major version bump with the removal called a
-      breaking change.
-- [ ] **Track auto-build's compliant rebuild as an explicit open item, not an implied one.** The
-      principles argue for hardening rather than prohibition; the call was to cut now. It does not
-      come back in any form without the blast-radius circuit breaker (Lens 2 P7) and benchmarking
-      (P6) that Phase 27 says it never had.
+**D1–D3 settled 2026-08-26 (Marc), before PR1.** D1: **the lane prefixes do not ship.**
+`/sparkle:go` is already the documented entrypoint that infers the next action, so per-command
+name discoverability is a second-order problem, and prefixes trade a one-time gain for
+permanently longer names on every invocation. PR3 therefore shrinks to the two jargon fixes and
+the graph lane renames they need; the prefixes become a separate, later decision judged on
+whether the slash menu is actually the surface people use. D2: **if a prefix scheme ever ships
+it is declared-partial** — a grouping affordance for the crowded lanes, not a total function,
+and the design doc has to say so rather than leave the asymmetry looking like an oversight.
+D3: **time-box a `skills/`-layout test before Phase 3 is scheduled** — PR1–PR3 do not depend on
+the answer, Phase 3 entirely does, so it is a blocking prerequisite on that phase and nothing
+earlier.
+
+**PR1 shipped in v5.0.0 (2026-08-26)** — `/sparkle:auto-build` and its three agents are gone,
+the `auto_build` branch is out of `entry.dispatch-fork`, and the benchmark harness runs again.
+See `CHANGELOG.md` § [5.0.0].
+
+- [ ] **Auto-build does not come back without the two things it never had.** The guiding
+      principles argue for hardening rather than prohibition, and the call in PR1 was to cut
+      now and rebuild compliant later — so this is the standing condition on any rebuild, in
+      any form, under any name: a **blast-radius circuit breaker** that can stop an in-progress
+      run when a phase's actual diff looks anomalous against the phase plan
+      (`docs/guiding-principles.md` Lens 2 P7), and a **benchmark** showing the autonomous tier
+      does better work than repeated `/sparkle:build`, not merely faster work (P6, and Phase 27's
+      own "projected, not yet benchmarked"). The punch list from the four 2026-08-08 audit passes
+      is preserved below in § *Auto-build rebuild — the punch list, kept*; it is the starting
+      spec, not a separate effort.
 - [ ] **PR2 — the two merges, built as dispatchers.** `uat` becomes `verify uat`; `uat-init` and
       `ux-ingest` become `init uat` / `init ux`. Bodies move to `context/verify/` and
       `context/init/`; the merged command files must end up shorter than `init.md` is today, not
       longer. Keep `ops.ux-ingest` and `ops.uat-init` as distinct graph nodes — merging how a
       command is typed is not a claim the three do the same thing.
-- [ ] **PR3 — the renames and the graph rewrite** (skip or defer per D1). Includes the `spec.research`
-      mechanics the reclassification needs to be legal — conditional provenance for `--topic` mode,
-      an `entry_points` declaration, and a real edge — and the `.sparkle/creative/` directory
-      decision hiding inside the `creative`→`design` rename.
+- [ ] **PR3 — the jargon fixes and the graph lane renames** (scoped down by D1: no lane prefixes).
+      `creative`→`design` and `spike`→`research` in the command files, the agent files, and their
+      `name:` frontmatter; `shape`→`spec`, `make`→`build`, `prove`→`verify` and the elimination of
+      `map` in the graph. Includes the `spec.research` mechanics the reclassification needs to be
+      legal — conditional provenance for `--topic` mode, an `entry_points` declaration, and a real
+      edge — and the `.sparkle/creative/` directory decision hiding inside the `creative`→`design`
+      rename.
 - [ ] **Sweep twice, not once.** The `sparkle:<old-name>` grep cannot reach lane or node ids: 61
       references to `shape.*` in `tests/` alone, plus hardcoded ids in
       `scripts/lib/ledger-parse.awk` and `scripts/lib/provenance-validate.awk`. Add a
@@ -2315,7 +2330,13 @@ paying for those references twice.
       checked rather than failing — the worse of the two outcomes, and invisible at runtime.
 - [ ] **Record the reversal of Phase 24's naming decision in `docs/workflow-graph-design.md`**, so
       naming commands for lane rather than human intent reads as a decision rather than a
-      contradiction.
+      contradiction. Narrower than originally scoped, since D1 dropped the prefixes: what reverses
+      is the lane naming in the graph, not the command names themselves.
+- [ ] **Time-box a `skills/`-layout test before scheduling Phase 3 (D3's blocking prerequisite).**
+      One hour: move one low-traffic command to `skills/<name>/SKILL.md`, confirm Claude Code
+      registers it and that it can bundle its own supporting files. If per-command directories
+      win, Phase 3's reorg is a different shape entirely and the lane-folder classification never
+      happens. Do not schedule Phase 3 on a guess.
 
 ---
 
@@ -2395,9 +2416,14 @@ No queue position until the first bullet's prerequisite decision is made.
 
 ---
 
-### Unattended `auto-build` hardening — deprioritized by decision, not blocked
+### Auto-build rebuild — the punch list, kept
 
-**Deprioritized 2026-08-08 (Marc).** The default operating assumption going forward is a **human
+**The command itself was removed in v5.0.0 (Phase 52, PR1).** These findings are the reason it
+was cut and the specification for bringing it back, so they are kept verbatim rather than
+deleted with the code. Every item below still describes a gap a rebuilt unattended mode would
+have to close before it ships; nothing here is scheduled.
+
+**Original note, 2026-08-08 (Marc).** The default operating assumption going forward is a **human
 in the loop**, not unattended autonomy — "we can always do [the nobody's-watching case] later."
 These items apply specifically to `/sparkle:auto-build`'s no-human-until-the-end mode and are
 real, but they are not being built now. Left in place rather than deleted because the findings
@@ -2405,6 +2431,10 @@ don't expire — they are the punch list for whenever unattended-mode hardening 
 again, and re-deriving them cold would cost more than leaving them here. `docs/guiding-principles.md`
 Lens 2 §7 is unaffected — the principle still states what *should* be true of an unattended run;
 this note only says Sparkle isn't building toward it yet.
+
+*File references below (`commands/auto-build.md`, `auto-build-orchestrator-agent.md`) point at
+files v5.0.0 deleted. They are line-accurate against the code as it stood when the findings were
+made; read them there via `git show v4.26.2:<path>`.*
 
 - [ ] **Gate `/sparkle:auto-build`'s fourth tier behind the benchmark it's missing.** Phase 26 (subagent roster audit) already records the tier as *"projected, not yet benchmarked"* and as the run where *"no human sees it until the end."* Until Phase 5/13a produce that measurement, default `auto-build` to a mode with a checkpoint between phases rather than none — the inverse of shipping an unproven capability as the autonomous flagship with no human checkpoint mid-run.
 - [ ] **Add an anomaly circuit breaker to unattended `auto-build` runs.** Checked `auto-build-orchestrator-agent.md` and `context/phase-gates.md` for any blast-radius/diff-size check — none exists. Combined with the earlier finding that "no human sees it until the end" is by design, nothing would pause an in-progress run early if a phase's actual diff looked anomalous (far more files touched or deleted than the phase plan implied).
