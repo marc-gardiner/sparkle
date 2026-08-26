@@ -124,6 +124,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **49** | Human-centered docs — verification signals, honest limitations, a generated reference | Content half is independent and cheap; the generator half is more machinery, staged after — same lossless/lossy split as Phase 11. |
 | **50** | Test seam — a declared, human-confirmed test boundary | Independent — touches `spec-writer-agent`, `build-tdd-agent`, and the reviewer's Spec axis, but adds one field and one checkpoint to each rather than a new mechanism. Feeds Phase 44's Leading Words worked example once shipped. |
 | **51** | A canonical registry of Sparkle's own leading words | Independent and deliberately small — a hand-maintained file plus an advisory lint check, kept separate from Phase 44 so the lens document doesn't grow into a second deliverable. |
+| **52** | Lane-mirrored command structure | **Next up — pulled to the front of the queue 2026-08-26 (Marc), following Phase 18/19's precedent.** Its number is its arrival order, not its position; nothing above it is a prerequisite. Cuts `/sparkle:auto-build`, merges 19 command files to 15, and renames the jargon commands, so it changes the surface every later phase edits — doing it after them means doing those phases' file references twice. Design record: `docs/lane-mirrored-command-structure-design.md`. |
 
 **Phases 27–34 have no ordering constraint among themselves.** They are numbered so the file has
 one sequence, but any of them can be taken in any order once Phase 14 (the harness) and the
@@ -2255,6 +2256,66 @@ document doesn't grow into a second deliverable.
       `phase gate`, `blast radius`, `root cause`, and `frontier` (once Phase 46 ships) — five real
       terms already load-bearing across the agent surface, not five terms invented to fill the
       registry.
+
+---
+
+## Phase 52 — Lane-mirrored command structure
+
+**Next up.** Added 2026-08-26 and pulled to the front of the queue in the same edit (Marc),
+following the precedent Phases 18 and 19 set: the number records when it arrived, not where it
+sits. Nothing above it is a prerequisite.
+
+The full design, its three open decisions, and the PR-by-PR execution plan live in
+[`docs/lane-mirrored-command-structure-design.md`](docs/lane-mirrored-command-structure-design.md)
+— written as the design record so this section stays a queue entry rather than a second copy that
+drifts. What follows is only what the queue needs to know.
+
+Sparkle's workflow graph already models the command surface as lanes, but nothing in the file
+system or the command names reflects it. What began as a rename pass became a taxonomy redesign
+once each command was checked against what it actually does: `creative` and `spike` are jargon,
+`uat-init` and `ux-ingest` exist as separate commands only because `/sparkle:init` never grew
+subcommands, `verify` and `uat` are the same "prove it works" check in two files, and
+`/sparkle:auto-build` has a real conflict with this repo's own guiding principles
+(`docs/guiding-principles.md` Lens 2 Principles 6 and 7) that Phase 27 already records as an
+unbenchmarked tier.
+
+**Why it goes first:** it changes the surface every later phase edits. Phases 23, 26, 44, 45 and
+50 all touch `commands/` and `agents/` file references; running them before the rename means
+paying for those references twice.
+
+- [ ] **Settle D1–D3 in the design doc before any PR.** Whether the lane prefixes ship at all
+      given `/sparkle:go` is the documented entrypoint (D1); whether a shipped prefix scheme is
+      total or declared-partial (D2); and whether Phase 3's reorg targets lane folders or the
+      plugin `skills/` layout's per-command directories (D3). Each changes what gets built, not
+      just how — do not start PR1 with them open.
+- [ ] **PR1 — cut `/sparkle:auto-build`** and its three dedicated agents; drop the `auto_build`
+      branch from `entry.dispatch-fork`; remove the harness coupling (`benchmark/harness.py`'s
+      `AUTO_BUILD_COMPLETE` marker and its Step 4 re-dispatch path) and repair the already-broken
+      `archive` → `ship` sequence while in there; major version bump with the removal called a
+      breaking change.
+- [ ] **Track auto-build's compliant rebuild as an explicit open item, not an implied one.** The
+      principles argue for hardening rather than prohibition; the call was to cut now. It does not
+      come back in any form without the blast-radius circuit breaker (Lens 2 P7) and benchmarking
+      (P6) that Phase 27 says it never had.
+- [ ] **PR2 — the two merges, built as dispatchers.** `uat` becomes `verify uat`; `uat-init` and
+      `ux-ingest` become `init uat` / `init ux`. Bodies move to `context/verify/` and
+      `context/init/`; the merged command files must end up shorter than `init.md` is today, not
+      longer. Keep `ops.ux-ingest` and `ops.uat-init` as distinct graph nodes — merging how a
+      command is typed is not a claim the three do the same thing.
+- [ ] **PR3 — the renames and the graph rewrite** (skip or defer per D1). Includes the `spec.research`
+      mechanics the reclassification needs to be legal — conditional provenance for `--topic` mode,
+      an `entry_points` declaration, and a real edge — and the `.sparkle/creative/` directory
+      decision hiding inside the `creative`→`design` rename.
+- [ ] **Sweep twice, not once.** The `sparkle:<old-name>` grep cannot reach lane or node ids: 61
+      references to `shape.*` in `tests/` alone, plus hardcoded ids in
+      `scripts/lib/ledger-parse.awk` and `scripts/lib/provenance-validate.awk`. Add a
+      `\b(shape|make|prove|map)\.` pass.
+- [ ] **Make `scripts/agent-registry-guard.sh` recursive before any agent moves into a subfolder.**
+      It globs `agents/*.md` non-recursively today, so moved agents would silently stop being
+      checked rather than failing — the worse of the two outcomes, and invisible at runtime.
+- [ ] **Record the reversal of Phase 24's naming decision in `docs/workflow-graph-design.md`**, so
+      naming commands for lane rather than human intent reads as a decision rather than a
+      contradiction.
 
 ---
 
