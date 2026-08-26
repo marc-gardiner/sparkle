@@ -18,6 +18,10 @@
 # Scanned: every tracked *.md outside docs/ and the archive. docs/ is design-record
 # prose that deliberately cites files as they stood at the time; ROADMAP.md and
 # CHANGELOG.md name paths that are gone or not yet built, which is their job.
+# `.untracked/` is gitignored local scratch — never part of the repo, so a stale
+# path in there is not a defect in the plugin's instructions. It was being scanned
+# anyway until ROADMAP.md Phase 52 PR1, which is why this guard reported FAIL on a
+# clean checkout.
 #
 # Usage: reference-guard.sh [repo-root]
 # No override flag, per scripts/commit-guard.sh. Exit 0 = PASS, 1 = FAIL, 2 = usage.
@@ -82,7 +86,7 @@ missing_hits=0
 while IFS= read -r f; do
   rel="${f#"$ROOT"/}"
   case "$rel" in
-    docs/*|ROADMAP.md|CHANGELOG.md|context/archive/*|tests/*) continue ;;
+    docs/*|ROADMAP.md|CHANGELOG.md|context/archive/*|tests/*|.untracked/*) continue ;;
   esac
   scanned=$((scanned + 1))
 
