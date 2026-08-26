@@ -120,7 +120,7 @@ Everything in § 1 applies. Sparkle adds source artifacts, so one beat that a pl
 
 ## 2.1 `Where it deviated`
 
-Its own section, placed directly after `Intent` and before `Story`: where the work departed from the approved plan, and why. Source: `tasks/<slug>.md` plan vs execution state, or the auto-build deviation ledger.
+Its own section, placed directly after `Intent` and before `Story`: where the work departed from the approved plan, and why. Source: `tasks/<slug>.md` plan vs execution state.
 
 **This is the highest-value beat Sparkle can add**, and it is mandatory once the artifacts exist — including when nothing deviated, which is stated explicitly rather than omitted. A reviewer's real question is never "what does this do" (the diff says that); it is *"where did this stop matching the plan, and did anyone notice?"* State it, or the reviewer has to reconstruct it from the diff.
 

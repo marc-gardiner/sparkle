@@ -25,7 +25,7 @@ TASK_SLUG_PATTERNS = [
     re.compile(r'\.sparkle/tasks/(' + _SLUG + r')\.md'),
     re.compile(r'\b(?:feature|task)/(' + _SLUG + r')\b'),
     re.compile(
-        r'/sparkle:(?:build|auto-build|plan|task|creative|reflect|archive'
+        r'/sparkle:(?:build|plan|task|creative|reflect|archive'
         r'|verify|uat|spike|brainstorm)\s+(' + _SLUG + r')\b'
     ),
 ]
