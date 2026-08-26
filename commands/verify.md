@@ -17,7 +17,7 @@ graph node you enter — depends on it, and classification is pure argument pars
 it costs no bash and no tool call.
 
 **Then run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.**
-One delta is shared by every branch:
+Two deltas are shared by every branch:
 
 - `entry.slug-check`, `entry.sync-check` and `entry.branch-check` **skip** when the
   invocation names no work item — `skip_when: invocation_names_no_work_item`.
