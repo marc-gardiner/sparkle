@@ -143,6 +143,15 @@ t "scope: a dangling reference inside ROADMAP.md is not a failure"
   run_ref "$root"
   expect_exit 0
 
+t "scope: a dangling reference inside .untracked/ is not a failure"
+  # .untracked/ is gitignored local scratch, so a stale path in there is not a
+  # defect in the plugin's instructions. The guard was walking it anyway, which
+  # is why it reported FAIL on a clean checkout (ROADMAP.md Phase 52, PR1).
+  root=$(mk_root); mkdir -p "$root/.untracked"
+  md "$root" .untracked/scratch-notes.md 'Old analysis of `commands/auto-build.md`.'
+  run_ref "$root"
+  expect_exit 0
+
 t "scope: skills/ IS scanned — the omission that hid the missing harness"
   root=$(mk_root); mkdir -p "$root/skills/thing"
   md "$root" skills/thing/SKILL.md 'Run `scripts/ghost-tool.sh` to compare.'
