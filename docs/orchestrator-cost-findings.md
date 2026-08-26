@@ -86,6 +86,11 @@ loop fixes the cause instead of letting the guardrail paper over it forever.
 
 ## `/sparkle:auto-build` — extending the tier one level up (projected, not yet benchmarked)
 
+> **The command was removed in v5.0.0** (`ROADMAP.md` Phase 52, PR1). This section is kept as
+> the dated record of what was projected for it — and the "not yet benchmarked" in its own
+> heading is one of the two reasons it was cut. The section describes a capability Sparkle no
+> longer has; it is not a recommendation to use one.
+
 `/sparkle:auto-build` applies the same tiered move **one level higher**: the command is a thin
 dispatcher that hands the *whole multi-phase run* to a **Sonnet `auto-build-orchestrator-agent`**
 (the outer tier), which dispatches a **fresh `build-orchestrator-agent` per phase** (the proven

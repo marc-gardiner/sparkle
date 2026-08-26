@@ -315,7 +315,6 @@ Level 3-4 (Features):      /sparkle:roadmap → /sparkle:plan → /sparkle:creat
 | `/sparkle:spike` | Evidence-driven research spike for high-ambiguity decisions | Level 2-4 / pre-planning |
 | `/sparkle:creative` | Design exploration | Level 3-4 |
 | `/sparkle:build` | TDD implementation (one phase) | All levels |
-| `/sparkle:auto-build` | Autonomously build all remaining phases (Sonnet-orchestrated, one fresh build per phase) | All levels |
 | `/sparkle:uat` | Browser-based User Acceptance Testing | Level 2-4 (after build) |
 | `/sparkle:uat-init` | UAT configuration setup (one-time) | - |
 | `/sparkle:ux-ingest` | Scaffold ux-patterns.md (v1.8 stub) | - |
@@ -409,20 +408,6 @@ TDD implementation workflow executing **one phase at a time**:
 6. **Git Commit** - Commit phase changes
 
 Human review required between phases for multi-phase tasks.
-
-#### `/sparkle:auto-build`
-Drives **all remaining** unchecked phases of a planned task to completion in one continuous run — the autonomous counterpart to `/sparkle:build`, which stops after a single phase. It is **not** a planner; it consumes an already-planned `tasks/<slug>.md`.
-
-The run uses **two tiers of Sonnet orchestration**: the command is a thin dispatcher; an `auto-build-orchestrator-agent` owns the phase loop, halt logic, and deviation ledger; and it dispatches a **fresh `build-orchestrator-agent` per phase** — the exact same engine `/sparkle:build` uses — so every phase builds in a clean context and behavior is identical (TDD RED→GREEN, batched tests, integration verify, code review). Deepest chain is 3 subagent levels (command → orchestrator → build-orchestrator → workers).
-
-**Subagents:**
-- **Auto-Build Orchestrator** (Sonnet) — runs the phase loop, dispatches a fresh build per phase, aggregates deviations
-- **Phase Reviewer** (Sonnet) — thin per-phase spec-compliance gate (Missing / Extra / Misunderstood → proceed or halt); does not repeat the build code-reviewer's deep checks
-- **Final Reviewer** (Opus) — a single deep cross-phase whole-branch review at the end
-
-**Halts only when a human is genuinely needed:** a build subagent is blocked, Critical/Important spec findings survive the fix-loop budget (3 remediation attempts), tests are still red after the build escalation limit, or a broken plan / rebase conflict. A mid-run design fork bubbles up as a single question and resumes on answer; otherwise the run is uninterrupted. A halt is a resumption point — re-invoke to continue.
-
-State is Sparkle-native (the task file's `## Build Execution State`, including a running deviation log) — crash-resumable and visible through normal Memory tooling. On completion it prints a **Deviations to Review** report (accepted spec departures / implementer self-reported doubts — `DONE_WITH_CONCERNS` notes and `FLAGGED_FOR_REVIEW` judgment calls — / deferred items) followed by the whole-branch review verdict. No PR is opened — `/sparkle:ship` opens it. Ends with `Next likely: /sparkle:reflect <slug>`.
 
 #### `/sparkle:uat`
 Drives a real Chromium instance (via the Claude-in-Chrome MCP) through a documented user journey, taking on the persona of a real user. Emits a categorized findings report and, on PASS, generates a framework-agnostic E2E test specification that the next `/sparkle:build` cycle implements.

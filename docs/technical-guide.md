@@ -135,8 +135,7 @@ knowledge or configure the repo rather than advancing a work item: `map` (`/spar
 
 This is the part of the graph the design doc calls the hardest case, because one phase's
 build is itself three nested retry loops, each with its own budget and its own gate. It is
-the same engine whether it's dispatched by `/sparkle:build` (one phase, human reviews
-after) or by `/sparkle:auto-build` (every remaining phase, back-to-back — see §3).
+dispatched by `/sparkle:build` — one phase, human reviews after (see §3).
 
 ```mermaid
 flowchart TD
@@ -177,29 +176,29 @@ and resumes the specific step that lost its artifact, which doesn't fit a flat
 
 ## 3. Tiered orchestration — cheap glue, expensive where it counts
 
-`/sparkle:build` and `/sparkle:auto-build` share the exact same phase engine (§2b); the
-difference is how many phases run before a human looks at the result, and that difference
-is one more orchestration tier, not a second implementation.
+`/sparkle:build` nests: the command is a thin dispatcher, a `build-orchestrator-agent` owns
+one phase's whole pipeline (§2b), and that orchestrator dispatches the workers. Two
+orchestration levels, then leaves.
 
 ```mermaid
 flowchart TD
-    User(["/sparkle:auto-build &lt;slug&gt;"]) --> ABO["auto-build-orchestrator-agent<br/>Sonnet — owns the phase loop + deviation ledger"]
+    User(["/sparkle:build &lt;slug&gt;"]) --> BO["build-orchestrator-agent<br/>Sonnet — owns one phase, Steps 0.5–11"]
 
-    ABO -->|"phase 1: fresh dispatch"| BO1["build-orchestrator-agent<br/>Sonnet — fresh context"]
-    ABO -->|"phase 2: fresh dispatch"| BO2["build-orchestrator-agent<br/>Sonnet — fresh context"]
-    ABO -->|"phase N: fresh dispatch"| BON["build-orchestrator-agent<br/>Sonnet — fresh context"]
+    BO --> W1["TDD Agent<br/>Sonnet — RED then GREEN"]
+    BO --> W2["Batch-Test Agent<br/>Sonnet, Opus on hard failures"]
+    BO --> W3["Verifier<br/>Haiku — run and report"]
+    BO --> W4["Code Reviewer<br/>Opus — quality gate"]
+    BO --> W5["Documentation Agent<br/>Haiku — Memory updates"]
 
-    BO1 --> W1["TDD Agent / Batch-Test Agent /<br/>Verifier / Code Reviewer / Documentation Agent"]
-
-    ABO -->|"gate after each phase"| PhaseR["auto-build-phase-reviewer-agent<br/>Sonnet — spec-compliance only, proceed or halt"]
-    ABO -->|"once, at the end"| FinalR["auto-build-final-reviewer-agent<br/>Opus — deep cross-phase whole-branch review"]
+    BO --> Done(["PHASE_COMPLETE — a human runs the next phase"])
 ```
 
-`/sparkle:build` alone is the same right-hand side with only one `build-orchestrator-agent`
-dispatch and no outer loop — a human runs it again for the next phase. Deepest chain in the
-autonomous path is three subagent levels: command → `auto-build-orchestrator-agent` →
-`build-orchestrator-agent` → workers. Full halt conditions and the deviation-report shape:
-`README.md` § `/sparkle:auto-build`, `agents/auto-build-orchestrator-agent.md`.
+The phase boundary is where a human looks at real code, and there is no mode that skips it.
+An outer tier that drove every remaining phase back-to-back — `/sparkle:auto-build`, plus its
+own phase-review and final-review agents — was removed in ROADMAP Phase 52: it never got the
+blast-radius circuit breaker or the benchmarking that would justify running unattended, and
+carrying an unproven autonomous tier contradicted this repo's own guiding principles
+([`docs/guiding-principles.md`](guiding-principles.md) Lens 2, Principles 6 and 7).
 
 The other multi-agent commands fan out rather than nest — one dispatcher, several
 same-tier specialists, no second orchestration layer:
