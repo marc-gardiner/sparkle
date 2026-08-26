@@ -1,10 +1,10 @@
 # Subagent Dispatch Discipline (control-flow contract)
 
-**All Sparkle orchestration is synchronous.** Every tier — `/sparkle:auto-build` →
-auto-build-orchestrator → build-orchestrator → workers — dispatches a child, the
-dispatch call **blocks**, and the child's structured **Return Contract comes back as
-the tool result**. You consume that return value directly. There is no other
-completion signal, and you never stop-and-wait for one.
+**All Sparkle orchestration is synchronous.** Every tier — `/sparkle:build` →
+build-orchestrator → workers — dispatches a child, the dispatch call **blocks**, and
+the child's structured **Return Contract comes back as the tool result**. You consume
+that return value directly. There is no other completion signal, and you never
+stop-and-wait for one.
 
 This is the single most important control-flow rule in the plugin. Getting it wrong
 deadlocks the whole chain silently — no error, no forward progress (see § Why below).
@@ -16,9 +16,9 @@ one place a Claude-Code-specific behavior — the Agent/Task tool's background-b
 scheduling — is written down as a dependency instead of assumed. It is also the single
 largest surface a port to another harness would have to rebuild: the blocking-dispatch
 + structured-Return-Contract pattern this file specifies threads through
-`agents/build-orchestrator-agent.md`, `agents/auto-build-orchestrator-agent.md`, and
-every `context/build-steps/*.md` worker dispatch (§ Applies to below). A future audit
-or port starts here instead of rediscovering the pattern site-by-site.
+`agents/build-orchestrator-agent.md` and every `context/build-steps/*.md` worker
+dispatch (§ Applies to below). A future audit or port starts here instead of
+rediscovering the pattern site-by-site.
 `benchmark/harness.py`'s external-driver design — shelling out to the CLI per phase
 from outside the harness — is the reference shape for what a host with no native
 blocking-subagent primitive would need to hand-build in place of this contract.
@@ -106,9 +106,9 @@ the original contract and removes every fragile bridge at once.
 
 ## Applies to
 
-Every dispatch in `agents/auto-build-orchestrator-agent.md`,
-`agents/build-orchestrator-agent.md`, and every `context/build-steps/*.md` worker
-dispatch (step3 TDD, step6 batch tests, step7 verifier, step8 code review, step9
-documentation, plus the Step 0.5 git-setup and Recovery-Ladder re-dispatches). When
+Every dispatch in `agents/build-orchestrator-agent.md` and every
+`context/build-steps/*.md` worker dispatch (step3 TDD, step6 batch tests, step7
+verifier, step8 code review, step9 documentation, plus the Step 0.5 git-setup and
+Recovery-Ladder re-dispatches). When
 editing or adding any dispatch block, set `run_in_background: false` and consume the
 structured return — never introduce a forbidden completion signal above.

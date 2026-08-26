@@ -224,8 +224,6 @@ reduction, fine for mechanical work, risky for hard reasoning):
 | build-tdd-agent | agentic coding default |
 | build-batch-test-agent | investigate-then-fix debugging loop |
 | build-code-reviewer-agent | judgment, but bounded by criteria |
-| auto-build-phase-reviewer-agent | thin spec-compliance gate |
-| auto-build-final-reviewer-agent | deep cross-phase whole-branch review |
 | reflection-agent | structured analysis |
 | creative-uiux-agent | structured design exploration |
 | spec-writer-agent | planning / strategy |

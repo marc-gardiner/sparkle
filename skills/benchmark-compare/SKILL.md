@@ -21,7 +21,7 @@ number).
   ```
   bash scripts/hello-world-check.sh
   ```
-  Drives `/sparkle:task` → `/sparkle:auto-build` → `/sparkle:ship`
+  Drives `/sparkle:task` → `/sparkle:reflect` → `/sparkle:ship`
   against the Hello World fixture and asserts each reached its expected
   terminal state (including the PR-creation gate halting as expected when
   `gh` isn't authenticated locally — that halt with the branch pushed IS
@@ -35,7 +35,7 @@ number).
    plugin build under test (`plugin_dir`), a settings file
    (`benchmark/settings.template.json`), the SUT fixture (defaults to
    `benchmark/fixtures/hello-world`), and the command sequence to drive
-   (defaults to `task` → `auto-build` → `archive`).
+   (defaults to `task` → `reflect` → `ship`).
 2. **A baseline** to compare against, from `benchmark/baselines/`. For an
    apples-to-apples result the candidate must run against the **same
    fixture** the baseline did.

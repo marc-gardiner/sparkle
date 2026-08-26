@@ -379,7 +379,6 @@ t "T-009: every section the shipped surface writes is accepted"
 ## Creative Phases
 ## Workflow Provenance
 ## Guard & Recovery Log
-## Halt Record
 ## Spike State
 "
   run_lint "$TASK_PATH"

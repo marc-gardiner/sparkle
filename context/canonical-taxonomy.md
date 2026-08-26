@@ -173,15 +173,15 @@ ALLOWED SECTIONS (exact strings):
   Creative Phases         one entry per taxonomy://CREATIVE_PHASE_TYPE
   Workflow Provenance     the committed itinerary and the append-only ledger
   Guard & Recovery Log    written by /sparkle:build — observed guard/recovery signals
-  Halt Record             written by /sparkle:auto-build — why a run stopped
   Spike State             written by /sparkle:spike — the resumable spike phase
 ```
 
 **FORBIDDEN:** `Execution State` and any per-command status block. ROADMAP.md Phase 7 deleted
 it: position is a node id in the `## Workflow Provenance` ledger, and a second copy of it in
-prose is a copy that drifts. `Guard & Recovery Log`, `Halt Record` and `Spike State` are the
-three things that lived in that block and are *not* position — which is why they survived it
-with homes of their own.
+prose is a copy that drifts. `Guard & Recovery Log` and `Spike State` are the things that
+lived in that block and are *not* position — which is why they survived it with homes of
+their own. (`Halt Record` was a third; it left with `/sparkle:auto-build`, the only command
+that ever wrote it — ROADMAP.md Phase 52, PR1.)
 
 ---
 
