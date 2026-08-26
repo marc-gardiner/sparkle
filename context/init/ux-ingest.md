@@ -1,23 +1,25 @@
----
-description: Scaffold ux-patterns.md (v1.8 stub — template + optional single-source live-walk; full multi-source ingest is v1.9)
----
+# Init — the `ux` subcommand
 
-# SPARKLE-UX-INGEST Command — UX Patterns Scaffolding (v1.8 stub)
+**Loaded by** `${CLAUDE_PLUGIN_ROOT}/commands/init.md` when `/sparkle:init ux` is
+invoked. Scaffolds `.sparkle/ux-patterns.md` so `/sparkle:verify uat`'s
+UX-conformance pass has something to check against.
 
-Scaffolds `.sparkle/ux-patterns.md` so `/sparkle:uat`'s UX-conformance pass has something to check against.
-
-> **v1.8 ships a STUB**. This stub does ONE thing: scaffold the template (always) and optionally drive a single-source live-walk to draft the Dialogs / Drawer / Tabs / Forms / Empty-States / Toasts / Loading sections.
+> **v1.8 ships a STUB**. This stub does ONE thing: scaffold the template (always)
+> and optionally drive a single-source live-walk to draft the Dialogs / Drawer /
+> Tabs / Forms / Empty-States / Toasts / Loading sections.
 >
-> The full multi-source ingest — Figma + Storybook + design-doc parsing, ambiguity-resolution interview, conflict blocks, drift detection — is the **v1.9 roadmap item** (see `docs/ux-ingest-roadmap.md`).
+> The full multi-source ingest — Figma + Storybook + design-doc parsing,
+> ambiguity-resolution interview, conflict blocks, drift detection — is the **v1.9
+> roadmap item** (see `docs/ux-ingest-roadmap.md`).
 
-A hand-written `ux-patterns.md` is a **first-class supported input** to `/sparkle:uat`. Teams that prefer to author by hand can skip this command entirely; the scaffolded template leads with the cross-file consistency guardrail so hand authors see the rule on first contact.
+A hand-written `ux-patterns.md` is a **first-class supported input** to
+`/sparkle:verify uat`. Teams that prefer to author by hand can skip this subcommand
+entirely; the scaffolded template leads with the cross-file consistency guardrail so
+hand authors see the rule on first contact.
 
-## Entry
-
-**Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.** This
-command enters `map.ux-ingest`, but the node is task-independent, so it records
-no provenance and the work-item guards skip. `entry.phase-gate`
-executes the **Phase Gate: /sparkle:ux-ingest** section of `phase-gates.md`.
+**Graph node**: `map.ux-ingest`. `commands/init.md` has already run the entry lane
+and classified the subcommand before loading this file; `entry.phase-gate` executed
+the **Phase Gate: /sparkle:init ux** section of `phase-gates.md`.
 
 ---
 
@@ -38,6 +40,8 @@ executes the **Phase Gate: /sparkle:ux-ingest** section of `phase-gates.md`.
 ## Workflow
 
 ### Step 0: Parse Args
+
+`commands/init.md` has already consumed the `ux` token. What remains:
 
 ```
 Modes (mutually exclusive):
@@ -81,7 +85,7 @@ read it before adding content. The short version:
   - Tech stack, design tokens, architecture, personas — REFERENCE the canonical
     source (technology.md, standards.md, product.md), don't copy
 
-The /sparkle:uat synthesizer follows references and applies the resolved
+The /sparkle:verify uat synthesizer follows references and applies the resolved
 content as the rule. Missing references become Recommended findings.
 
 Next:
@@ -112,7 +116,7 @@ Available roles (from uat-config.md):
 Choose [1-N]:
 ```
 
-Resolve the persona's email + auth reference per the same logic `/sparkle:uat` uses (token path OR env var).
+Resolve the persona's email + auth reference per the same logic `/sparkle:verify uat` uses (token path OR env var).
 
 #### Step 2b: Spawn UX Walker Agent
 
@@ -136,7 +140,7 @@ The dispatch returns synchronously — verify the file exists.
 ```
 ✓ .sparkle/ux-patterns.md drafted from live walk.
 
-This is a DRAFT. Review by hand before relying on it for /sparkle:uat
+This is a DRAFT. Review by hand before relying on it for /sparkle:verify uat
 UX-conformance findings.
 
 Pages walked: <N>
@@ -149,7 +153,7 @@ Next:
   - Convert any remaining TODO placeholders to real rules
   - Verify cross-file references resolve to actual sections in
     technology.md / standards.md / product.md
-  - Then run /sparkle:uat to validate against the patterns
+  - Then run /sparkle:verify uat to validate against the patterns
 
 Full multi-source ingest (Figma + Storybook + design-doc + interview loop) is
 on the v1.9 roadmap.
@@ -165,8 +169,8 @@ this command (or hand-edit) when:
 
   - You introduce a new component pattern (new dialog kind, new layout shape)
   - You ship a redesign that changes layout primitives
-  - You catch yourself overriding /sparkle:uat findings because "the rule is
-    wrong" — that's a sign the rule needs an update, not a workaround
+  - You catch yourself overriding /sparkle:verify uat findings because "the rule
+    is wrong" — that's a sign the rule needs an update, not a workaround
 ```
 
 ---
@@ -174,10 +178,10 @@ this command (or hand-edit) when:
 ## Usage
 
 ```
-/sparkle:ux-ingest                                       # scaffold (default)
-/sparkle:ux-ingest --scaffold                            # explicit scaffold
-/sparkle:ux-ingest --live-walk https://dev.example.com   # scaffold + live-walk draft
-/sparkle:ux-ingest --scaffold --force                    # overwrite existing
+/sparkle:init ux                                       # scaffold (default)
+/sparkle:init ux --scaffold                            # explicit scaffold
+/sparkle:init ux --live-walk https://dev.example.com   # scaffold + live-walk draft
+/sparkle:init ux --scaffold --force                    # overwrite existing
 ```
 
 ---
@@ -200,7 +204,7 @@ The following are deferred to v1.9 (see `docs/ux-ingest-roadmap.md`):
 
 | Situation                                                 | Behavior                                                                          |
 |-----------------------------------------------------------|------------------------------------------------------------------------------------|
-| `--live-walk` without `uat-config.md`                     | Phase gate STOPs with: "Run /sparkle:uat-init first"                               |
+| `--live-walk` without `uat-config.md`                     | Phase gate STOPs with: "Run /sparkle:init uat first"                               |
 | `ux-patterns.md` exists and no `--force`                  | Phase gate STOPs with options                                                     |
 | Live-walk auth fails                                      | Walker writes a stub file with the auth-failure note; user re-runs after fixing  |
 | Both `--scaffold` and `--live-walk`                       | STOP with usage error                                                              |
