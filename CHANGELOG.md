@@ -5,6 +5,83 @@ All notable changes to Sparkle will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.1.0] - 2026-08-26
+
+Three commands become subcommands. `/sparkle:uat` is now `/sparkle:verify uat`,
+`/sparkle:uat-init` is `/sparkle:init uat`, and `/sparkle:ux-ingest` is
+`/sparkle:init ux`. Nothing was dropped — every flag, every prompt and every agent
+dispatch survives verbatim under the new invocation — but the command surface is
+three files smaller and, more usefully, `verify` now reads as one question asked at
+three altitudes (does the spec hold, does the code hold, does the journey hold) and
+`init` as one place a project gets set up.
+
+`ROADMAP.md` Phase 52 (lane-mirrored command structure), PR2 of 3. The design record is
+[`docs/lane-mirrored-command-structure-design.md`](docs/lane-mirrored-command-structure-design.md).
+
+**Migration.** No compatibility aliases — the old names stop resolving the moment an
+installed copy updates.
+
+| Old invocation | New invocation |
+|---|---|
+| `/sparkle:uat <slug>` | `/sparkle:verify uat <slug>` |
+| `/sparkle:uat <journey-id>` | `/sparkle:verify uat <journey-id>` |
+| `/sparkle:uat-init` | `/sparkle:init uat` |
+| `/sparkle:uat-init --force` | `/sparkle:init uat --force` |
+| `/sparkle:ux-ingest` | `/sparkle:init ux` |
+| `/sparkle:ux-ingest --live-walk <url>` | `/sparkle:init ux --live-walk <url>` |
+
+Every flag keeps its name and meaning. No memory file, no config key and no agent is
+renamed, so an initialized project needs no migration of its own.
+
+### Added
+
+- **`context/verify/`** — a sub-flow directory for `/sparkle:verify`, mirroring the
+  `context/init/` pattern that already existed. `code-verification.md` (251 lines) holds
+  the default lint/build/test flow; `uat.md` (474) holds the browser walk.
+- **`context/init/init-flow.md`** (936 lines) — `/sparkle:init`'s own bootstrap, moved out
+  of the command file so a subcommand does not load it. `/sparkle:doctor` cites it as
+  § Step 1.4 sub-step 5b.
+- **`context/init/uat-init.md`** (341) and **`context/init/ux-ingest.md`** (210) — the two
+  merged setup flows.
+- **G13 accepts a subcommand token** (`scripts/lib/graph-validate.awk`) — a node's
+  `command` names the invocation, so `sparkle:verify uat` is legal and
+  `sparkle:verify one two` is not. Without this, `/sparkle:go` would print
+  `/sparkle:verify` at a work item sitting on `prove.uat-gate` and route it into code
+  verification instead of the browser walk.
+
+### Changed
+
+- **`commands/init.md` is 115 lines, down from 986; `commands/verify.md` is 137, down from
+  344.** Both are now dispatchers: classify the subcommand, load exactly one sub-flow. This
+  is the whole point of the merge rather than a side effect of it — pasting `uat-init.md`
+  and `ux-ingest.md` into a 986-line `init.md` would have made `/sparkle:init ux` load
+  ~1,500 lines to do 200 lines of work, which is progressive context loading run backwards.
+  `/sparkle:verify --taxonomy` now loads 137 lines where it used to load 344.
+- **`entry.dispatch-fork`'s branch keys are invocations, not commands**
+  (`graph/workflow-graph.yaml`). A single `verify` key cannot route to
+  `prove.verify-gate` or `prove.uat-gate` depending on an argument, so the keys are now
+  `verify` / `verify_uat` and `init` / `init_ux` / `init_uat`. The branch comment that
+  asserted one key per command is rewritten to say so — left as it was, it would have read
+  the rekey as a mistake.
+- **`prove.uat-gate`, `ops.uat-init` and `map.ux-ingest` stay distinct nodes**, now naming
+  `sparkle:verify uat`, `sparkle:init uat` and `sparkle:init ux`. Merging how a behaviour
+  is *typed* is not a claim the behaviours are the same thing; collapsing three nodes into
+  one would have cost three GPS positions. This is the N-nodes-to-one-command-file pattern
+  `ship` already proves works (it performs three).
+- **Reference sweep** across `README.md`, `CLAUDE.md`, `docs/`, `templates/`, `context/`,
+  `agents/` and the four UAT agent files — 23 files, every `/sparkle:uat`,
+  `/sparkle:uat-init` and `/sparkle:ux-ingest` in live prose rewritten to its new
+  invocation. `CHANGELOG.md` and `ROADMAP.md` are dated records and were left alone.
+- **`context/phase-gates.md`** — the `/sparkle:uat`, `/sparkle:uat-init` and
+  `/sparkle:ux-ingest` gate sections are renamed to their new invocations, and the
+  file's "exempt command: `/sparkle:init`" note now says only the *bare* invocation is
+  exempt.
+
+### Removed
+
+- **`commands/uat.md`, `commands/uat-init.md`, `commands/ux-ingest.md`** — 1,027 lines of
+  command file, re-homed as sub-flows. The command surface is 15 command files, down from 18.
+
 ## [5.0.0] - 2026-08-26
 
 `/sparkle:auto-build` is removed. A task is built one phase at a time with `/sparkle:build`,
