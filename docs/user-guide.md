@@ -265,10 +265,10 @@ Run it again for the next phase:
 **5. Test it like a real user (recommended).**
 
 ```
-/sparkle:uat password-reset-via-email
+/sparkle:verify uat password-reset-via-email
 ```
 
-Sparkle drives an actual browser through the feature — clicking, typing, checking what appears on screen — playing the role of a real user, including checking accessibility. It reports anything broken or confusing, categorized by severity. On a full pass, it also writes an automated test that future builds can re-run to catch regressions. (One-time setup: run `/sparkle:uat-init` the first time you use this in a project.)
+Sparkle drives an actual browser through the feature — clicking, typing, checking what appears on screen — playing the role of a real user, including checking accessibility. It reports anything broken or confusing, categorized by severity. On a full pass, it also writes an automated test that future builds can re-run to catch regressions. (One-time setup: run `/sparkle:init uat` the first time you use this in a project.)
 
 **6. Reflect.**
 
@@ -334,11 +334,11 @@ Every command starts with `/sparkle:`. Arguments in `<angle brackets>` are requi
 
 | Command | What it does |
 |---|---|
-| `/sparkle:uat <slug>` | Drive a real browser through a finished feature as a test user would, checking functionality and accessibility. |
-| `/sparkle:uat-init` | One-time setup for `/sparkle:uat` — records your site's URL, login details, and test personas. |
-| `/sparkle:ux-ingest` | One-time (and periodic refresh) setup that teaches Sparkle your project's UI conventions, so `/sparkle:uat` can flag inconsistencies. |
-| `/sparkle:c4` | Builds a detailed, navigable map of a codebase's structure — useful mainly for large, pre-existing projects so planning has accurate ground truth to work from. |
 | `/sparkle:verify` | Run your tests/linting/build checks on demand, any time, without going through the full build process. |
+| `/sparkle:verify uat <slug>` | Drive a real browser through a finished feature as a test user would, checking functionality and accessibility. |
+| `/sparkle:init uat` | One-time setup for `/sparkle:verify uat` — records your site's URL, login details, and test personas. |
+| `/sparkle:init ux` | One-time (and periodic refresh) setup that teaches Sparkle your project's UI conventions, so `/sparkle:verify uat` can flag inconsistencies. |
+| `/sparkle:c4` | Builds a detailed, navigable map of a codebase's structure — useful mainly for large, pre-existing projects so planning has accurate ground truth to work from. |
 
 ### Wrapping up
 
@@ -359,11 +359,11 @@ Every command starts with `/sparkle:`. Arguments in `<angle brackets>` are requi
 Level 1:  /sparkle:task → (build happens automatically) → /sparkle:ship
 
 Level 2:  /sparkle:roadmap feature create → /sparkle:plan → /sparkle:build
-              → (recommended) /sparkle:uat → /sparkle:ship
+              → (recommended) /sparkle:verify uat → /sparkle:ship
 
 Level 3-4: /sparkle:roadmap feature create → /sparkle:plan → /sparkle:creative
               → /sparkle:build (repeated per phase)
-              → /sparkle:uat → /sparkle:reflect → /sparkle:ship
+              → /sparkle:verify uat → /sparkle:reflect → /sparkle:ship
 ```
 
 Or, for any level: skip straight to `/sparkle:brainstorm` and let the conversation figure out the right path.
@@ -386,7 +386,7 @@ Roughly, the helpers group into:
 | **Build team** | Sets up the workspace, writes tests then code (in that order — this is the TDD rule from [§1](#1-what-sparkle-actually-does)), runs the tests and fixes failures, reviews the code for quality, and updates Memory with what changed. |
 | **Design team** | Explores structural, interface, user-journey, and algorithm decisions during `/sparkle:creative`, and drafts specifications during `/sparkle:plan`. |
 | **Research team** | Used by `/sparkle:spike` — gathers evidence from documentation, real-world usage, and expert discussion before you commit to a risky approach, and stress-tests the strongest candidates before recommending one. |
-| **Testing team** | Drives the browser during `/sparkle:uat`, checks for accessibility problems, and (on success) writes an automated regression test. |
+| **Testing team** | Drives the browser during `/sparkle:verify uat`, checks for accessibility problems, and (on success) writes an automated regression test. |
 | **Mapping team** | Used by `/sparkle:c4` — reads through the whole codebase directory by directory and builds up an increasingly high-level map of how the system fits together. |
 | **Wrap-up team** | Reviews finished work after all phases are done and extracts lessons for `/sparkle:reflect`. |
 

@@ -1,6 +1,6 @@
 # UAT Configuration
 
-This file is created and maintained by `/sparkle:uat-init`. It carries project-specific UAT infrastructure (base URLs, persona credentials, auth strategy, viewport presets, isolation strategy).
+This file is created and maintained by `/sparkle:init uat`. It carries project-specific UAT infrastructure (base URLs, persona credentials, auth strategy, viewport presets, isolation strategy).
 
 **Companion file**: `.sparkle/sparkle-config.md` `## UAT` section carries project-wide *ergonomic* defaults (default sections, artifact git policy). Keep secrets/infra here; keep ergonomics there.
 
@@ -16,7 +16,7 @@ This file is created and maintained by `/sparkle:uat-init`. It carries project-s
 | dev      | https://dev.example.com             | yes     |
 | staging  | https://staging.example.com         | no      |
 
-> `/sparkle:uat` refuses to run against environments where `name == "prod"`. There is no override flag — production UAT must be intentionally invoked via a separate (future) command.
+> `/sparkle:verify uat` refuses to run against environments where `name == "prod"`. There is no override flag — production UAT must be intentionally invoked via a separate (future) command.
 
 ## Auth
 

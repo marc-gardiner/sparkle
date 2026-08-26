@@ -317,7 +317,7 @@ Reconciles drift back to the canonical state: **C8** structure/naming drift, the
 6. Print a summary: per-file action taken, labels provisioned, CODEOWNERS status, plus any RED manual-merge items the user must resolve.
 7. **Dedicated-lane reconciliation** (only in dedicated-lane mode): create `sparkle-metadata` off
    `pr_target` if missing; scaffold the sync automation for the detected host and best-effort
-   circuit-breaker patch (reuse `${CLAUDE_PLUGIN_ROOT}/commands/init.md` § 5b steps b–c);
+   circuit-breaker patch (reuse `${CLAUDE_PLUGIN_ROOT}/context/init/init-flow.md` § Step 1.4 sub-step 5b steps b–c);
    provision `sparkle:sync` + `needs-manual-review` (repo-API, direct). Print the
    `ANTHROPIC_API_KEY` instruction if the probe in C11 found it absent. File writes route
    through the normalize PR; label provisioning is direct.
