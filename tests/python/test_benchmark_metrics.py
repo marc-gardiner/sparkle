@@ -105,13 +105,13 @@ class TestPhaseWindows:
         records = [
             {"event": "phase_start", "phase": "task", "timestamp": "t0"},
             {"event": "phase_end", "phase": "task", "timestamp": "t1", "status_marker": "TASK SLUG:", "is_error": False},
-            {"event": "phase_start", "phase": "auto-build", "timestamp": "t2"},
-            {"event": "phase_end", "phase": "auto-build", "timestamp": "t3", "status_marker": "AUTO_BUILD_COMPLETE", "is_error": False},
+            {"event": "phase_start", "phase": "build", "timestamp": "t2"},
+            {"event": "phase_end", "phase": "build", "timestamp": "t3", "status_marker": "BUILD_COMPLETE", "is_error": False},
         ]
         windows = bm.phase_windows(records)
         assert windows == [
             {"phase": "task", "start": "t0", "end": "t1", "status_marker": "TASK SLUG:", "is_error": False},
-            {"phase": "auto-build", "start": "t2", "end": "t3", "status_marker": "AUTO_BUILD_COMPLETE", "is_error": False},
+            {"phase": "build", "start": "t2", "end": "t3", "status_marker": "BUILD_COMPLETE", "is_error": False},
         ]
 
 

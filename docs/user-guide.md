@@ -260,7 +260,7 @@ Run it again for the next phase:
 
 ...and keep going until it tells you `BUILD_COMPLETE`.
 
-> **Want it to just run through all the phases without stopping each time?** Use `/sparkle:auto-build password-reset-via-email` instead of repeating `/sparkle:build`. It builds every remaining phase back-to-back and only stops if it genuinely needs a human decision (a build is stuck, tests won't pass, or the plan turns out to be broken). At the end it prints a report of anything it had to deviate on, so you can review the whole run at once instead of phase by phase.
+> **One phase at a time is the only mode.** There used to be an `/sparkle:auto-build` that ran every remaining phase back-to-back without stopping; it was removed because it never got the two things an unattended run needs — a way to stop itself mid-run when a phase's blast radius looks wrong, and any measurement of whether it did better work than the phase-by-phase path. Repeat `/sparkle:build` and look at each phase's real code.
 
 **5. Test it like a real user (recommended).**
 
@@ -329,7 +329,6 @@ Every command starts with `/sparkle:`. Arguments in `<angle brackets>` are requi
 | Command | What it does |
 |---|---|
 | `/sparkle:build <slug>` | Build one phase: write tests, write code to pass them, review it, update Memory. Stops after each phase for you to look at real code. |
-| `/sparkle:auto-build <slug>` | Build every remaining phase back-to-back without stopping, only pausing if it genuinely needs a human decision. Prints a full deviation report at the end. |
 
 ### Testing & documentation
 
@@ -363,7 +362,7 @@ Level 2:  /sparkle:roadmap feature create → /sparkle:plan → /sparkle:build
               → (recommended) /sparkle:uat → /sparkle:ship
 
 Level 3-4: /sparkle:roadmap feature create → /sparkle:plan → /sparkle:creative
-              → /sparkle:build (repeated per phase, or /sparkle:auto-build)
+              → /sparkle:build (repeated per phase)
               → /sparkle:uat → /sparkle:reflect → /sparkle:ship
 ```
 

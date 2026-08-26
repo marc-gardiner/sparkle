@@ -4,7 +4,11 @@
 factual claim (the benchmark harness's command sequence), resolved one open question (where
 the lane list is declared), added mechanics the reclassification of `spike` needs to be
 legal, re-sliced the execution plan by risk, and surfaced three decisions that were being
-made implicitly — now D1–D3 below.*
+made implicitly — D1–D3, **settled the same day** and recorded below.*
+
+*Status: **PR1 landed** 2026-08-26 as v5.0.0 (auto-build cut). PR2 and PR3 open. The command
+table below still shows the full lane-prefix scheme; D1 deferred the prefixes, so read those
+`spec-`/`ops-`/`learn-` names as the design's original shape, not as what PR3 will ship.*
 
 ## Context
 
@@ -59,35 +63,41 @@ Constraints and decisions established this session:
   now and track a compliant rebuild later rather than carry the gap forward under a new
   name.
 
-## Open decisions — settle these before PR1
+## Decisions D1–D3 — settled 2026-08-26
 
-Three questions a design review surfaced that change what gets built, not just how. Each
-carries a recommendation; none is decided.
+A design review surfaced three questions that change what gets built, not just how. Marc
+settled all three before PR1 opened. Recorded here with the reasoning, so a later reader sees a
+decision rather than an omission.
 
-**D1. Do the lane prefixes ship at all, or only the cut, the merges, and the jargon fixes?**
-`/sparkle:go` is documented as *the* entrypoint that infers the next action. If that works,
-per-command name discoverability is a second-order problem — and prefixes trade a one-time
-discoverability gain for permanently longer names on every invocation, paid for with a
-major version break. The cut (auto-build), the merges (19 → 15 files) and the jargon fixes
-(`creative`→`design`, `spike`→`research`) carry nearly all the value here and none of that
-cost. *Recommendation: land those three first and treat the prefixes as a separate,
-later decision, judged on whether the slash menu is actually the surface people use.*
+**D1. Do the lane prefixes ship at all? — No.** Only the cut, the merges and the jargon fixes
+ship. `/sparkle:go` is already documented as *the* entrypoint that infers the next action, which
+makes per-command name discoverability a second-order problem; prefixes would trade a one-time
+discoverability gain for permanently longer names on every invocation, paid for with a major
+version break. The cut (auto-build), the merges (19 → 15 files becomes 19 → 15 without the
+renames) and the jargon fixes (`creative`→`design`, `spike`→`research`) carry nearly all the
+value and none of that cost. **Consequence:** PR3 does not disappear — it shrinks to the two
+jargon renames plus the graph lane renames those need (`shape`→`spec`, `make`→`build`,
+`prove`→`verify`, `map` eliminated). The command table below still describes the full scheme;
+read the `spec-`/`ops-`/`learn-` prefixes in it as *deferred*, not adopted. The prefixes become
+a separate, later decision, judged on whether the slash menu is actually the surface people use.
 
-**D2. If prefixes ship, is the scheme total or partial?** As tabled it is partial: five of
-fifteen commands carry no lane. `ship` → `land` is the one nobody can guess and it is the
-one left unprefixed; `learn-reflect` takes a prefix while `ship` does not, though each is
-the only command in its lane — that asymmetry has no rule behind it. Node ids also stutter
-(`build.build`, `verify.verify-gate`). Either go total (`land-ship`, `verify-run`,
-`build-phase`) or say plainly in the doc that the prefix is a grouping affordance for the
-crowded lanes and not a total function. *Recommendation: say it plainly — a partial scheme
-is defensible, an undeclared one reads as an oversight.*
+**D2. If prefixes ship, is the scheme total or partial? — Declared-partial, stated plainly.**
+The scheme as tabled is partial: `build`, `verify`, `ship` and `go` carry no lane. That is
+defensible — the prefix is a **grouping affordance for the crowded lanes (`spec`, `ops`), not a
+total function** — but it was never said out loud, which is what made `learn-reflect` taking a
+prefix while `ship` does not read as an oversight rather than a rule. It is now said out loud.
+Going total (`land-ship`, `verify-run`, `build-phase`) was rejected: it renames the commands
+nobody was confused about and makes `ship`, the clearest name in the set, worse. Node-id stutter
+(`build.build`, `verify.verify-gate`) is accepted as a known cost. This decision is dormant
+while D1 holds; it applies whenever prefixes are revisited.
 
-**D3. Lane folders, or one directory per command?** Phase 3 assumes `context/<lane>/`. If
-Sparkle migrates to the plugin `skills/` layout (see the first constraint above), each
-command becomes a directory that bundles its own supporting files, and per-command
-co-location may beat lane grouping — files would sit next to their single consumer instead
-of being classified by grep. *Recommendation: spend an hour testing the skills layout
-before Phase 3 is scheduled. PR1–PR3 do not depend on the answer; Phase 3 entirely does.*
+**D3. Lane folders, or one directory per command? — Neither yet; test first.** Phase 3 assumes
+`context/<lane>/`, but if Sparkle migrates to the plugin `skills/` layout each command becomes a
+directory that bundles its own supporting files, and per-command co-location may beat lane
+grouping — files would sit next to their single consumer instead of being classified by grep.
+PR1–PR3 do not depend on the answer; Phase 3 entirely does. **Consequence:** a time-boxed
+one-hour `skills/`-layout test is a blocking prerequisite on Phase 3 and is tracked as its own
+ROADMAP item. Phase 3 is not scheduled until it returns an answer.
 
 ## The approved design
 
@@ -277,10 +287,16 @@ part.** Each of PR1–PR3 is independently revertable and independently green.
 
 **Step 0 (before any PR):** save this plan into the repo as this file, alongside
 `docs/workflow-graph-design.md`, so it survives as the design record. *(Done — this file.)*
-Settle D1–D3. If D1 says the prefixes wait, PR3 is deferred and PR1–PR2 stand alone.
+Settle D1–D3. *(Done — see § Decisions D1–D3 above. D1 said the prefixes wait, so PR3 is
+rescoped to the jargon fixes and the graph lane renames rather than deferred outright.)*
 
-**PR1 — cut auto-build.** Self-contained, breaking, and verifiable without touching
-anything else.
+**PR1 — cut auto-build.** *(Landed 2026-08-26 as v5.0.0.)* Self-contained, breaking, and
+verifiable without touching anything else. Two things the plan below did not anticipate came out
+with it: `build-orchestrator-agent.md`'s **Remediation Mode**, dead once its only dispatcher was
+deleted, and `Halt Record` in `taxonomy://TASK_SECTIONS`, which auto-build was the only command
+to write. `scripts/reference-guard.sh` also turned out to be red on a clean `main` — it walked
+the gitignored `.untracked/` folder despite its own header claiming tracked files only — and was
+scoped to match its contract.
 1. Delete `commands/auto-build.md` and the three dedicated agents
    (`auto-build-orchestrator-agent`, `auto-build-phase-reviewer-agent`,
    `auto-build-final-reviewer-agent`).
@@ -311,10 +327,14 @@ effort. Built as dispatchers per "A merge is a dispatcher, not a concatenation" 
    still called `/sparkle:init`.
 5. Guards + `tests/run.sh`.
 
-**PR3 — renames and the graph rewrite.** A huge diff, but a mechanical one the scripts can
-actually verify. Skip or defer per D1.
-1. Rename the command files per the table (including the `creative`→`design` and
-   `spike`→`research` prose rewrites inside them, and the `.sparkle/creative/` decision).
+**PR3 — jargon fixes and the graph lane renames.** A huge diff, but a mechanical one the
+scripts can actually verify. **Rescoped by D1: no lane prefixes.** What remains is
+`creative`→`design`, `spike`→`research`, and `shape`/`make`/`prove`/`map` →
+`spec`/`build`/`verify`/(eliminated) in the graph. The command files keep their current names
+apart from those two.
+1. Rename `commands/creative.md` → `design.md` and `commands/spike.md` → `research.md`, with
+   the prose rewrites inside them, the `creative-*`/`spike-*` agent renames and their `name:`
+   frontmatter, and the `.sparkle/creative/` decision. Every other command file keeps its name.
 2. Rewrite `graph/workflow-graph.yaml` per the node-change list; run
    `bash scripts/graph-validator.sh`.
 3. **Two sweeps, not one.** The command sweep (`sparkle:<old-name>` across `commands/`,
@@ -341,7 +361,8 @@ phase's diff, not a follow-up). Then move + rename the `spike-*`/`creative-*` ag
 and the rest, or flat-rename if the test says nesting doesn't work, and update their path
 references.
 
-**Follow-up sessions — Phase 3:** blocked on D3. If lane folders win, classify and move the
+**Follow-up sessions — Phase 3:** blocked on D3's one-hour `skills/`-layout test, which is
+now a tracked ROADMAP item rather than an assumption. If lane folders win, classify and move the
 100+ `context/` and `templates/` files per the grep-classification rule above; if
 per-command directories win, the reorg is a different shape entirely. Either way, update
 the remaining `${CLAUDE_PLUGIN_ROOT}` references and sweep
@@ -369,7 +390,7 @@ Per-PR, beyond the guards:
   branches correctly, and each subcommand loads only its own context file (check the
   loaded-file list, not just the outcome: a merge that works by pasting everything inline
   passes a behavioural test and fails the point of the merge)
-- **PR3:** invoke a renamed command (`/sparkle:spec-plan`) in a scratch project to confirm
+- **PR3:** invoke a renamed command (`/sparkle:design`) in a scratch project to confirm
   Claude Code registers the new flat filenames. Grep for surviving `shape.`/`make.`/
   `prove.`/`map.` node ids outside `context/archive/` — the second sweep either found
   everything or it did not

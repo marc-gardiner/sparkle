@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Local pre-PR mechanical check (ROADMAP.md Phase 14): drives the Hello
-# World fixture through /sparkle:task -> /sparkle:auto-build ->
+# World fixture through /sparkle:task -> /sparkle:reflect ->
 # /sparkle:ship via a real, non-interactive `claude` session, and fails
 # if any handoff doesn't reach its expected terminal state.
 #

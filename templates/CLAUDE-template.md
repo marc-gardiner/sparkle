@@ -85,7 +85,6 @@ This file stays short by design; detail loads on demand from the files that alre
 | `/sparkle:spike` | Evidence-driven research spike for high-ambiguity decisions |
 | `/sparkle:creative` | Design decisions (Level 3-4) |
 | `/sparkle:build` | TDD implementation, one phase at a time |
-| `/sparkle:auto-build` | Autonomous multi-phase build |
 | `/sparkle:reflect` | Task reflection |
 | `/sparkle:ship` | Archive + PR |
 | `/sparkle:verify` | Ad-hoc verification |

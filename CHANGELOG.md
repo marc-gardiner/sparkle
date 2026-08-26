@@ -5,7 +5,15 @@ All notable changes to Sparkle will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [5.0.0] - 2026-08-26
+
+`/sparkle:auto-build` is removed. A task is built one phase at a time with `/sparkle:build`,
+and the phase boundary — where a human sees real code — is no longer optional. Alongside it,
+the benchmark harness runs again after being pointed at a command that stopped existing at
+Phase 24.
+
+`ROADMAP.md` Phase 52 (lane-mirrored command structure), PR1 of 3. The design record is
+[`docs/lane-mirrored-command-structure-design.md`](docs/lane-mirrored-command-structure-design.md).
 
 A documentation pass over `README.md`, `CLAUDE.md`, and `docs/`: a new diagram-first
 technical guide gives a first-time reader (or a fresh Claude Code session) a way to
@@ -14,17 +22,16 @@ orient on how Sparkle is built in a few minutes instead of piecing it together f
 independently; the existing `docs/user-guide.md` — already a complete, current
 getting-started guide — was previously unlinked from `README.md` entirely. `README.md`'s
 Developer Guide also carried a stale second copy of the plugin's file tree (missing
-`go.md`, `brainstorm.md`, `auto-build.md`; still listing the retired `archive.md`) and a
+`go.md`, `brainstorm.md`; still listing the retired `archive.md`) and a
 command-authoring template that taught the numbered `Step 0/1/N` scheme the workflow graph
 replaced (`ROADMAP.md` Phase 7/20).
 
 ### Added
 
 - **`docs/technical-guide.md`** — a diagram-first architecture guide: the lifecycle spine
-  and its three nested fix loops, tiered subagent orchestration
-  (`/sparkle:build`/`/sparkle:auto-build`), memory/branch routing, progressive context
-  loading, and deterministic gates vs. model judgment, each pointing to its canonical
-  source doc rather than restating it.
+  and its three nested fix loops, tiered subagent orchestration, memory/branch routing,
+  progressive context loading, and deterministic gates vs. model judgment, each pointing
+  to its canonical source doc rather than restating it.
 
 ### Changed
 
@@ -40,6 +47,66 @@ replaced (`ROADMAP.md` Phase 7/20).
   orientation before `docs/guiding-principles.md`'s standards.
 - **`docs/user-guide.md`** — added a pointer to `docs/technical-guide.md` for readers who
   want to know how Sparkle is built rather than how to use it.
+
+### Fixed
+
+- **`benchmark/harness.py`** — the default command sequence ended with `/sparkle:archive`, a
+  command Phase 24 folded into `/sparkle:ship`, and was never updated. Every default run since
+  has finished by invoking a command that does not exist, so `benchmark/smoke.py` and
+  `scripts/hello-world-check.sh` have both been unrunnable that whole time. The sequence is now
+  `task → reflect → ship`. Also: `AUTO_BUILD_COMPLETE` is out of `STATUS_MARKERS` (no surviving
+  command emits it, and it existed only to be matched ahead of the `BUILD_COMPLETE` it contains
+  as a substring), and the `DECISION_NEEDED` re-dispatch path now cites `commands/build.md`,
+  which carries the same protocol auto-build did.
+- **`benchmark/smoke.py`** — `expected_halt_commands` is `{"ship"}`, matching the PR-creation
+  gate that actually halts on a local-only fixture (`commands/ship.md:658`).
+- **`benchmark/config.example.json`**, **`benchmark/README.md`**,
+  **`benchmark/fixtures/hello-world/`**, **`scripts/hello-world-check.sh`**,
+  **`skills/benchmark-compare/SKILL.md`** — every one described a `task → auto-build → ship`
+  or `task → auto-build → archive` chain the harness has not run since auto-build was
+  deliberately dropped from it. Corrected to the real sequence.
+- **`scripts/reference-guard.sh`** — now scans tracked markdown only, as its own header always
+  claimed. It was walking the gitignored `.untracked/` scratch folder, so it reported
+  `VERDICT: FAIL` on a clean checkout of `main`.
+
+### Removed
+
+- **`/sparkle:auto-build` and its three dedicated agents — BREAKING.** Deleted:
+  `commands/auto-build.md`, `agents/auto-build-orchestrator-agent.md`,
+  `agents/auto-build-phase-reviewer-agent.md`, `agents/auto-build-final-reviewer-agent.md`.
+
+  `docs/guiding-principles.md` Lens 2 sets two conditions on an autonomous capability:
+  Principle 6 says an unproven one defaults to a reduced-autonomy path until it has evidence,
+  and Principle 7 asks whether an unattended run has a circuit breaker for anomalous blast
+  radius. Auto-build met neither. `ROADMAP.md` Phase 27 already recorded its subagent tier as
+  *"projected, not yet benchmarked"* and as the run where *"no human sees it until the end"*;
+  the blast-radius breaker scoped for that mode was deprioritized in 2026-08 and never built.
+  Rather than carry the gap forward under a new name, the command is cut. `ROADMAP.md` Phase
+  52 tracks the conditions for a compliant rebuild — it does not return in any form without
+  both.
+
+  **Migration:** replace `/sparkle:auto-build <slug>` with repeated `/sparkle:build <slug>`,
+  one invocation per remaining phase. Every phase behaves identically — same
+  `build-orchestrator-agent`, same TDD RED→GREEN, batched tests, integration verify, code
+  review. There is no compatibility alias.
+- **`graph/workflow-graph.yaml`** — the `auto_build` branch is gone from
+  `entry.dispatch-fork`. `make.phase-each` stays: it is the general phase-loop structure
+  `/sparkle:build` already drives one phase at a time. Only the unattended, all-phases
+  automation on top of it was removed.
+- **`agents/build-orchestrator-agent.md`** — Remediation Mode is removed. It re-opened an
+  already-committed phase from a `remediation:` block, and `auto-build-orchestrator-agent`
+  was the only thing that ever sent one.
+- **`context/canonical-taxonomy.md`** — `Halt Record` leaves `taxonomy://TASK_SECTIONS`.
+  Auto-build was the only command that wrote it. `Guard & Recovery Log` and `Spike State`,
+  the other two survivors of the deleted `Execution State` block, are unaffected.
+- **Auto-build removed from command tables, agent rosters, dispatch chains and diagrams** in
+  `CLAUDE.md`, `README.md`, `docs/user-guide.md`, `docs/technical-guide.md`,
+  `context/model-selection-strategy.md`, `context/subagent-dispatch.md`,
+  `context/discovery.md`, `context/pr-conventions.md`, `templates/CLAUDE-template.md`, and
+  `templates/claude_transcript_to_md.py`. `docs/workflow-graph-design.md` and
+  `docs/orchestrator-cost-findings.md` keep theirs: they are dated design records of what was
+  true when written, and the repo already leaves them naming `archive.md` after Phase 24
+  retired it.
 
 ## [4.26.2] - 2026-08-24
 

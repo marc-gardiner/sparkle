@@ -168,7 +168,6 @@ nodes:
       plan: shape.plan
       creative: shape.creative
       build: make.phase-each
-      auto_build: make.phase-each
       verify: prove.verify-gate
       uat: prove.uat-gate
       reflect: learn.reflect

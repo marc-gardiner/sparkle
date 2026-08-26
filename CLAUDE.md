@@ -5,7 +5,7 @@ A Claude Code plugin implementing an agentic build workflow with structured task
 ## Overview
 
 This plugin provides a complete development workflow system for Claude Code with:
-- **Slash commands** for task lifecycle management (one `/sparkle:go` entrypoint, one `/sparkle:brainstorm` conversational entrypoint, one `/sparkle:auto-build` autonomous build entrypoint + explicit aliases)
+- **Slash commands** for task lifecycle management (one `/sparkle:go` entrypoint, one `/sparkle:brainstorm` conversational entrypoint + explicit aliases)
 - **Complexity-driven routing** (Levels 1-4) to match workflow to task scope
 - **Subagent delegation** to specialized agents, to prevent context window overflow
 - **TDD enforcement** with batched test execution
@@ -55,7 +55,6 @@ sparkle/
 ├── .claude-plugin/
 │   └── plugin.json         # Plugin manifest
 ├── commands/               # slash commands
-│   ├── auto-build.md      # Autonomous multi-phase build (subagent orchestrated)
 │   ├── brainstorm.md      # Conversational front-end (roadmap+plan+creative)
 │   ├── build.md           # TDD implementation
 │   ├── c4.md              # C4 architecture documentation
@@ -82,9 +81,6 @@ sparkle/
 │   ├── build-verifier-agent.md       # Step 7 integration verify (test/build/lint)
 │   ├── build-code-reviewer-agent.md
 │   ├── build-documentation-agent.md
-│   ├── auto-build-orchestrator-agent.md    # drives all phases; dispatches build-orchestrator per phase
-│   ├── auto-build-phase-reviewer-agent.md  # thin per-phase spec-compliance gate (auto-build)
-│   ├── auto-build-final-reviewer-agent.md  # deep cross-phase whole-branch review (auto-build)
 │   ├── c4-annotator-agent.md
 │   ├── c4-backlink-agent.md
 │   ├── c4-code-agent.md
@@ -208,7 +204,6 @@ sparkle/
 |---------|---------|------------|
 | `/sparkle:go` | Entrypoint — infers next action; `status`, `continue`, `cd`, `cleanup` | All levels |
 | `/sparkle:brainstorm` | Brainstorm an idea into a build-ready task (conversational) | All levels |
-| `/sparkle:auto-build` | Autonomously build all remaining phases (subagent orchestrated) | All levels |
 | `/sparkle:init` | Initialize Memory for a project | - |
 | `/sparkle:task` | Quick task execution | Level 1 only |
 | `/sparkle:roadmap` | Manage features and versions | All levels |
@@ -235,18 +230,13 @@ sparkle/
 The plugin spawns specialized subagents for complex work:
 
 ### Build Agents
-- **Build Orchestrator** - Runs one `/sparkle:build` phase pipeline (Steps 0.5–11) as a subagent, dispatching the workers below; supports a Remediation Mode for the auto-build fix loop
+- **Build Orchestrator** - Runs one `/sparkle:build` phase pipeline (Steps 0.5–11) as a subagent, dispatching the workers below
 - **Git Setup** - Worktree management
 - **TDD Agent** - Writes tests (RED) then implements (GREEN) in one warm context; on fix-loop re-entry it investigates to a root cause before editing
 - **Batch Test Agent** - Runs affected tests per batch in one context, investigates each failure to a root cause before editing, then fixes; observation masking + pre-generation routing
 - **Verifier** - Step 7 integration verification (full test suite + build + lint), returns a structured verdict
 - **Code Reviewer** - Quality gate
 - **Documentation** - Memory updates
-
-### Auto-Build Agents (autonomous multi-phase)
-- **Auto-Build Orchestrator** - Drives all remaining phases; dispatches a fresh Build Orchestrator per phase, gates each with the phase reviewer, and aggregates the deviation ledger
-- **Phase Reviewer** - Thin per-phase spec-compliance gate (proceed/halt + deviation capture)
-- **Final Reviewer** - Single deep cross-phase whole-branch review at end of run
 
 ### Creative Agents
 - **Architecture Design** - System design
