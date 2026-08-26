@@ -166,9 +166,16 @@ END {
     # `command` is what lets /sparkle:go dispatch from the graph instead of
     # from a hand-maintained table. A malformed one would silently route a
     # user at nothing, which is the failure the table already had.
+    #
+    # It names the INVOCATION, not the file — one optional subcommand token is
+    # allowed after the command name, because since the v5.1.0 merges several
+    # nodes share one command file and are told apart only by a subcommand
+    # (`sparkle:verify uat`, `sparkle:init ux`). Printing the bare command for
+    # those would route a user at the wrong branch of the file, which is the
+    # same silent misroute this rule exists to catch.
     cm = f[id, "command"]
-    if (cm != "" && cm !~ /^sparkle:[a-z][a-z0-9-]*$/)
-      report("G13 " id ": command '" cm "' is not of the form sparkle:<name>")
+    if (cm != "" && cm !~ /^sparkle:[a-z][a-z0-9-]*( [a-z][a-z0-9-]*)?$/)
+      report("G13 " id ": command '" cm "' is not of the form sparkle:<name> or sparkle:<name> <subcommand>")
 
     # --- G11 fields that have no meaning on this kind ---------------------
     for (key in allow) {
