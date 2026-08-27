@@ -160,7 +160,7 @@ bash "${CLAUDE_PLUGIN_ROOT}/scripts/workflow-position.sh" .sparkle/tasks/<slug>.
 
 # Scriptable single answers.
 … --mode next        # the node id to enter next
-… --mode command     # the slash command that performs it (empty if a fork decides first)
+… --mode command     # the slash invocation that performs it (empty if a fork decides first)
 … --mode remaining   # the full remaining route, on request
 … --mode on-fail     # where the current gate routes on failure
 ```
@@ -171,6 +171,13 @@ distance to the end. `--mode remaining` is the full route when someone asks for 
 
 At a fork or a loop the report names **what decides it** and lists the ways out,
 rather than picking one. That is the `decided_by` field doing its job.
+
+**What `--mode command` prints is an invocation, not a file name.** Several nodes may
+be performed by one command file — `ship` performs three, `verify` performs
+`prove.verify-gate` and `prove.uat-gate`, `init` performs `ops.init`, `ops.uat-init`
+and `map.ux-ingest` — and those are told apart only by a subcommand. So the node
+carries `sparkle:verify uat`, not `sparkle:verify`; printing the bare command would
+route the reader at the wrong branch of the right file.
 
 ---
 

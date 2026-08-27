@@ -1,30 +1,29 @@
----
-description: Interview-driven setup for /sparkle:uat (creates uat-config.md)
----
+# Init — the `uat` subcommand
 
-# SPARKLE-UAT-INIT Command — UAT Configuration Setup
+**Loaded by** `${CLAUDE_PLUGIN_ROOT}/commands/init.md` when `/sparkle:init uat` is
+invoked. Populates `.sparkle/uat-config.md` via a one-question-at-a-time interview.
+This is a one-time setup per project (re-runnable when the env or persona map
+changes).
 
-Populates `.sparkle/uat-config.md` via a one-question-at-a-time interview. This is a one-time setup per project (re-runnable when the env or persona map changes).
+The interview gathers project-specific UAT infrastructure: base URLs, auth strategy,
+credential vault location, persona-role → test-account map, viewport presets,
+parallelism cap, isolation strategy, and screenshot retention.
 
-The interview gathers project-specific UAT infrastructure: base URLs, auth strategy, credential vault location, persona-role → test-account map, viewport presets, parallelism cap, isolation strategy, and screenshot retention.
+**Note**: this subcommand does NOT touch `sparkle-config.md` `## UAT` (project-wide
+ergonomics). That section is written by `/sparkle:init`'s default flow and edited
+freely by users.
 
-**Note**: This command does NOT touch `sparkle-config.md` `## UAT` (project-wide ergonomics). That section is added by `/sparkle:init` and edited freely by users.
-
-## Entry
-
-**Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.** This
-command enters `ops.uat-init` — it configures a repo rather than advancing a work
-item — so it records no provenance. `entry.slug-check`, `entry.sync-check` and
-`entry.branch-check` all skip. `entry.phase-gate` executes the **Phase Gate:
-/sparkle:uat-init** section of `phase-gates.md`, whose only behaviour is the soft
-overwrite prompt below.
+**Graph node**: `ops.uat-init`. `commands/init.md` has already run the entry lane
+and classified the subcommand before loading this file; `entry.phase-gate` executed
+the **Phase Gate: /sparkle:init uat** section of `phase-gates.md`, whose only
+behaviour is the soft overwrite prompt in Step 0.1 below.
 
 ---
 
 ## When It Runs
 
-- Auto-invoked during `/sparkle:init` on greenfield projects (after `technology.md` is drafted) — only when the user opts in
-- Invokable directly any time to update config (re-run prompts before overwriting)
+- Auto-invoked by `/sparkle:init`'s default flow on greenfield projects (after `technology.md` is drafted) — only when the user opts in
+- Invokable directly any time to update config (`/sparkle:init uat`; re-run prompts before overwriting)
 
 ## Memory Integration
 
@@ -36,16 +35,18 @@ overwrite prompt below.
 - `.sparkle/uat-config.md` — full config per `${CLAUDE_PLUGIN_ROOT}/templates/uat-config-template.md`
 
 **Does not touch:**
-- `.auth/` — credential vault is the user's job; this command only records its path
-- `sparkle-config.md` — `## UAT` section is `/sparkle:init`'s domain
-- `ux-patterns.md` — UX patterns belong to `/sparkle:ux-ingest`
+- `.auth/` — credential vault is the user's job; this subcommand only records its path
+- `sparkle-config.md` — `## UAT` section belongs to `/sparkle:init`'s default flow
+- `ux-patterns.md` — UX patterns belong to `/sparkle:init ux`
 
 ## Workflow
 
 ### Step 0: Parse Args
 
+`commands/init.md` has already consumed the `uat` token. What remains:
+
 ```
-$ARGUMENTS:
+Remaining $ARGUMENTS:
   --force      # skip the "config already exists" prompt
   (no args)    # standard interactive run
 ```
@@ -303,12 +304,12 @@ Next steps:
        - Export localStorage + cookies to .auth/<persona>.json
        (Specific tooling varies by app — see your team's runbook.)
 
-  2. Optionally run /sparkle:ux-ingest --scaffold to scaffold ux-patterns.md
+  2. Optionally run /sparkle:init ux to scaffold ux-patterns.md
      (UAT's UX-conformance pass requires this file unless you pass
      --skip-ux-check).
 
   3. When you have a Level 3-4 task with a journey doc, run:
-       /sparkle:uat <task-slug>
+       /sparkle:verify uat <task-slug>
 ```
 
 ---
@@ -316,8 +317,8 @@ Next steps:
 ## Usage
 
 ```
-/sparkle:uat-init           # standard interactive setup
-/sparkle:uat-init --force   # overwrite an existing uat-config.md without prompting
+/sparkle:init uat           # standard interactive setup
+/sparkle:init uat --force   # overwrite an existing uat-config.md without prompting
 ```
 
 ---
@@ -329,13 +330,12 @@ Next steps:
 | User cancels mid-interview                         | Discard partial answers; do not write a half-built config             |
 | Vault path is not in `.gitignore`                  | Prompt to add; user can decline (warned but not blocked)              |
 | `product.md` is missing                       | Default persona prompt to `admin` + `user`; user can add more         |
-| User selects `incognito` isolation strategy        | Allow; warn that today the `/sparkle:uat` phase gate will fail; record |
+| User selects `incognito` isolation strategy        | Allow; warn that today the `/sparkle:verify uat` phase gate will fail; record |
 |                                                    | (forward-compatible — works once Claude-in-Chrome adds support)       |
 
 ---
 
 ## Notes
 
-- This command is **idempotent**: re-running with the same answers produces the same `uat-config.md`. Use `--force` to skip the overwrite prompt in CI.
+- This subcommand is **idempotent**: re-running with the same answers produces the same `uat-config.md`. Use `--force` to skip the overwrite prompt in CI.
 - Persona roles are case-sensitive throughout Sparkle. Match what `product.md` declares.
-- The Persona Map auth-reference field accepts either a token path (`.auth/admin.json`) OR an env var name with `$` prefix (`$TEST_ADMIN_PW`). UAT picks at run time based on auth strategy.

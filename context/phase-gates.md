@@ -4,11 +4,11 @@
 
 Phase gates are **hard blocks** that prevent a command from proceeding without prerequisites. Reference integrity checks are **fail-fast** validations that stop when a broken reference is encountered during normal operation.
 
-**Exempt command**: `/sparkle:init` — it bootstraps state and is exempt from all checks.
+**Exempt invocation**: bare `/sparkle:init` — it bootstraps state and is exempt from all checks. Its `uat` and `ux` subcommands are not exempt; each has its own section below.
 
 ## How to Use This File
 
-Each command loads this file at its Phase Gate step and executes ONLY the section relevant to that command. Checks on memory state read from branch tips via `git show <branch>:.sparkle/...` (invariant 6 — never from a local working-tree copy); use **Glob** and **Read** only for files outside that source of truth (plugin context files, working-tree artifacts).
+Each command loads this file at its Phase Gate step and executes ONLY the section relevant to that **invocation** — a subcommand has its own section, so classify the subcommand before picking one. Checks on memory state read from branch tips via `git show <branch>:.sparkle/...` (invariant 6 — never from a local working-tree copy); use **Glob** and **Read** only for files outside that source of truth (plugin context files, working-tree artifacts).
 
 `<branch>` below means the task's routed branch from discovery: `feature/<slug>` (Level 2-4) or `task/<slug>` (Level 1). `<metadata_branch>` comes from `.sparkle/sparkle-config.md`.
 
@@ -183,7 +183,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 ---
 
-## Phase Gate: /sparkle:uat
+## Phase Gate: /sparkle:verify uat
 
 **Runs at**: `entry.phase-gate` (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
 
@@ -191,7 +191,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 1. **Journey file exists**
    - If `--journey <id>` passed: use **Glob** for `.sparkle/e2e-journeys/<id>.md`
-   - If a task slug passed: per `/sparkle:uat` Step 0 resolution order — check `creative/<slug>-*-user-journey.md`, then `e2e-journeys/<feat-slug>.md`
+   - If a task slug passed: per `/sparkle:verify uat` Step 0 resolution order — check `creative/<slug>-*-user-journey.md`, then `e2e-journeys/<feat-slug>.md`
    - If NOT found:
      ```
      PHASE GATE FAILED: No journey file found for [<slug> | journey-id].
@@ -214,7 +214,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
      UAT requires a project-specific config (base URL, persona map, auth strategy).
 
-     Resolution: Run /sparkle:uat-init
+     Resolution: Run /sparkle:init uat
      ```
      **STOP** — do not proceed.
 
@@ -227,7 +227,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      UAT's UX-conformance synthesizer pass requires a patterns file.
 
      Resolution options:
-       - Run /sparkle:ux-ingest (v1.8 stub: scaffolds template + optional live-walk)
+       - Run /sparkle:init ux (v1.8 stub: scaffolds template + optional live-walk)
        - Hand-author from ${CLAUDE_PLUGIN_ROOT}/templates/ux-patterns-template.md
        - Pass --skip-ux-check to bypass (UX-conformance pass will be skipped)
      ```
@@ -284,7 +284,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
    - Read the resolved environment from `uat-config.md` (per `default_environment` in `sparkle-config.md` UAT section, fallback to first env marked Default)
    - If the environment row's `name` is `prod`:
      ```
-     PHASE GATE FAILED: /sparkle:uat refuses to run against environments named 'prod'.
+     PHASE GATE FAILED: /sparkle:verify uat refuses to run against environments named 'prod'.
 
      There is no override flag — production UAT must be intentionally invoked
      via a separate command (future work).
@@ -295,7 +295,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 ---
 
-## Phase Gate: /sparkle:uat-init
+## Phase Gate: /sparkle:init uat
 
 **Runs at**: `entry.phase-gate` (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
 
@@ -305,7 +305,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 ---
 
-## Phase Gate: /sparkle:ux-ingest (v1.8 stub)
+## Phase Gate: /sparkle:init ux (v1.8 stub)
 
 **Runs at**: `entry.phase-gate` (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
 
@@ -318,7 +318,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      ```
      PHASE GATE FAILED: --live-walk requires .sparkle/uat-config.md for persona resolution.
 
-     Resolution: Run /sparkle:uat-init first.
+     Resolution: Run /sparkle:init uat first.
      ```
      **STOP** — do not proceed.
 
@@ -405,7 +405,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 **Runs at**: `entry.phase-gate` (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
 
-**Checks (only when `--taxonomy` mode NOT active and a task slug argument is provided):**
+**Checks (only when neither `--taxonomy` mode nor the `uat` subcommand is active — `uat` has its own gate above — and a task slug argument is provided):**
 
 1. **Task file exists and has implementation**
    - Read the task file from the branch tip: `git show <branch>:.sparkle/tasks/<slug>.md`

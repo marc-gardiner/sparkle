@@ -53,6 +53,16 @@
 # (context/entry-lane.md) but records no provenance — see the file-header note
 # above.
 #
+# SEVERAL NODES MAY NAME ONE COMMAND FILE, AND THAT IS NOT A DUPLICATE. `ship`
+# performs three (`learn.rules-extract`, `land.archive`, `land.pr`); since the
+# v5.1.0 merges, `verify` performs `prove.verify-gate` and `prove.uat-gate`, and
+# `init` performs `ops.init`, `ops.uat-init` and `map.ux-ingest`. A node's
+# `command` is therefore the full INVOCATION — `sparkle:verify uat`, not
+# `sparkle:verify` — because that is what /sparkle:go has to print for the
+# routing to be usable. Merging how a behaviour is TYPED is not a claim that the
+# behaviours are the same thing; collapsing them into one node would lose one GPS
+# position per behaviour.
+#
 # THE FILE FORMAT IS A STRICT YAML SUBSET, not general YAML. The validator
 # parses it with awk and rejects anything outside the subset rather than
 # guessing, so the graph cannot mean one thing to the validator and another to
@@ -155,32 +165,37 @@ nodes:
     kind: fork
     does: Hand off to the lifecycle node the invoked command performs.
     decided_by: config
-    # Each branch names the FIRST lifecycle node that command enters, which is
-    # not always the node the command is named after. `/sparkle:build` builds one
-    # phase, so it enters the loop head `make.phase-each` and `make.build` is the
-    # body it runs; `/sparkle:ship` does the rules extraction before it
-    # archives. Getting this wrong is caught rather than tolerated: the ledger's
-    # adjacency check judges the hand-off against the last LIFECYCLE node, so a
-    # branch that lands somewhere unreachable from where the item actually is
-    # fails the run.
+    # A branch key is an INVOCATION, not a command. It used to be one key per
+    # command file, and the merges broke that: `verify` and `verify uat` are one
+    # file, `init`, `init ux` and `init uat` are another, and a single `verify`
+    # key cannot route to two different nodes depending on an argument. So the
+    # key is the whole typed invocation with its subcommand, `_`-joined, and one
+    # command file may own several keys. What the branch VALUE names is
+    # unchanged: the FIRST lifecycle node that invocation enters, which is not
+    # always the node it is named after. `/sparkle:build` builds one phase, so it
+    # enters the loop head `make.phase-each` and `make.build` is the body it
+    # runs; `/sparkle:ship` does the rules extraction before it archives. Getting
+    # this wrong is caught rather than tolerated: the ledger's adjacency check
+    # judges the hand-off against the last LIFECYCLE node, so a branch that lands
+    # somewhere unreachable from where the item actually is fails the run.
     branches:
       task: shape.intake
       plan: shape.plan
       creative: shape.creative
       build: make.phase-each
       verify: prove.verify-gate
-      uat: prove.uat-gate
+      verify_uat: prove.uat-gate
       reflect: learn.reflect
       ship: learn.rules-extract
       go: land.worktree-clean
       c4: map.c4
       spike: map.spike
       rules_index: map.rules-index
-      ux_ingest: map.ux-ingest
       init: ops.init
+      init_ux: map.ux-ingest
+      init_uat: ops.uat-init
       doctor: ops.doctor
       roadmap: ops.roadmap
-      uat_init: ops.uat-init
 
   - id: entry.halt-end
     kind: end
@@ -385,7 +400,7 @@ nodes:
   - id: prove.uat-gate
     kind: gate
     does: Drive the user journey in a browser and judge it on what a user actually sees.
-    command: sparkle:uat
+    command: sparkle:verify uat
     decided_by: observed
     next: learn.reflect
     # A Required finding is the journey not working, which is a build problem —
@@ -463,7 +478,7 @@ nodes:
   - id: map.ux-ingest
     kind: work
     does: Scaffold ux-patterns.md so UAT's UX-conformance pass has a baseline to check against.
-    command: sparkle:ux-ingest
+    command: sparkle:init ux
     next: map.done-end
 
   - id: map.done-end
@@ -496,7 +511,7 @@ nodes:
   - id: ops.uat-init
     kind: work
     does: Interview-driven setup of UAT infrastructure config (base URLs, auth, personas, viewports).
-    command: sparkle:uat-init
+    command: sparkle:init uat
     next: ops.done-end
 
   - id: ops.done-end

@@ -6,9 +6,10 @@ the lane list is declared), added mechanics the reclassification of `spike` need
 legal, re-sliced the execution plan by risk, and surfaced three decisions that were being
 made implicitly — D1–D3, **settled the same day** and recorded below.*
 
-*Status: **PR1 landed** 2026-08-26 as v5.0.0 (auto-build cut). PR2 and PR3 open. The command
-table below still shows the full lane-prefix scheme; D1 deferred the prefixes, so read those
-`spec-`/`ops-`/`learn-` names as the design's original shape, not as what PR3 will ship.*
+*Status: **PR1 landed** 2026-08-26 as v5.0.0 (auto-build cut). **PR2 landed** 2026-08-26 as
+v5.1.0 (the two merges). PR3 open. The command table below still shows the full lane-prefix
+scheme; D1 deferred the prefixes, so read those `spec-`/`ops-`/`learn-` names as the design's
+original shape, not as what PR3 will ship.*
 
 ## Context
 
@@ -314,8 +315,9 @@ scoped to match its contract.
    P6/P7, before it is reintroduced in any form).
 7. `bash scripts/agent-registry-guard.sh`, `bash scripts/reference-guard.sh`, `tests/run.sh`.
 
-**PR2 — the merges.** Behavioural, needs live testing, and the highest-risk work in the
-effort. Built as dispatchers per "A merge is a dispatcher, not a concatenation" above.
+**PR2 — the merges.** *(Landed 2026-08-26 as v5.1.0.)* Behavioural, needs live testing, and the
+highest-risk work in the effort. Built as dispatchers per "A merge is a dispatcher, not a
+concatenation" above.
 1. `uat.md` → a `verify uat` subcommand of `verify.md`, its body moved to
    `context/verify/uat.md`.
 2. `uat-init.md` and `ux-ingest.md` → `init uat` / `init ux` subcommands of `init.md`,
@@ -326,6 +328,16 @@ effort. Built as dispatchers per "A merge is a dispatcher, not a concatenation" 
    renames land on top of them — a parsing bug is much easier to see when the command is
    still called `/sparkle:init`.
 5. Guards + `tests/run.sh`.
+
+*Two things the plan above did not anticipate came out with it.* **The default flows had to
+move out too**, not just the merged-in ones: leaving `init.md`'s own 950-line bootstrap inline
+would have made `/sparkle:init ux` load ~1,150 lines to do 200 lines of work — the exact
+failure this section names, arriving through the door it was not watching. So
+`context/init/init-flow.md` and `context/verify/code-verification.md` exist alongside the two
+merged sub-flows, and the dispatchers are 115 and 137 lines. **And G13 needed relaxing**: a
+node's `command` had to become the whole invocation (`sparkle:verify uat`), because
+`/sparkle:go` reads that field to tell a user what to run, and a bare `sparkle:verify` at
+`prove.uat-gate` routes them into code verification instead of the browser walk.
 
 **PR3 — jargon fixes and the graph lane renames.** A huge diff, but a mechanical one the
 scripts can actually verify. **Rescoped by D1: no lane prefixes.** What remains is

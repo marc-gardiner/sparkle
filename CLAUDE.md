@@ -5,7 +5,7 @@ A Claude Code plugin implementing an agentic build workflow with structured task
 ## Overview
 
 This plugin provides a complete development workflow system for Claude Code with:
-- **Slash commands** for task lifecycle management (one `/sparkle:go` entrypoint, one `/sparkle:brainstorm` conversational entrypoint + explicit aliases)
+- **Slash commands** for task lifecycle management (one `/sparkle:go` entrypoint, one `/sparkle:brainstorm` conversational entrypoint + explicit aliases; `/sparkle:init` and `/sparkle:verify` carry subcommands)
 - **Complexity-driven routing** (Levels 1-4) to match workflow to task scope
 - **Subagent delegation** to specialized agents, to prevent context window overflow
 - **TDD enforcement** with batched test execution
@@ -61,7 +61,7 @@ sparkle/
 │   ├── creative.md        # Design decisions (Level 3-4)
 │   ├── doctor.md          # Git/config health check (on-demand)
 │   ├── go.md              # Single entrypoint (inference, status, cd, cleanup)
-│   ├── init.md            # Memory initialization
+│   ├── init.md            # Memory initialization (+ `uat` / `ux` setup subcommands)
 │   ├── plan.md            # Task planning (Level 2-4)
 │   ├── reflect.md         # Task reflection
 │   ├── roadmap.md         # Product roadmap management
@@ -69,10 +69,7 @@ sparkle/
 │   ├── ship.md            # Archive completed task + create pull request
 │   ├── spike.md           # Evidence-driven research spike
 │   ├── task.md            # Quick task execution (Level 1)
-│   ├── uat-init.md        # UAT configuration setup
-│   ├── uat.md             # Browser-based user acceptance testing
-│   ├── ux-ingest.md       # UX pattern scaffolding
-│   └── verify.md          # Code verification
+│   └── verify.md          # Code verification (+ `uat` subcommand)
 ├── agents/                 # Subagent methodologies
 │   ├── build-orchestrator-agent.md   # runs one /sparkle:build phase pipeline as a subagent
 │   ├── build-git-setup-agent.md
@@ -114,7 +111,8 @@ sparkle/
 ├── context/                # Progressive context files (loaded on demand, never all at once)
 │   ├── levels/                  # Level 1-4 planning / implementation / reflection / archive
 │   ├── build-steps/             # Per-step detail for /sparkle:build (step3-tdd … step11-git-completion)
-│   ├── init/                    # /sparkle:init sub-flows (brownfield, permissions, memory refresh)
+│   ├── init/                    # /sparkle:init sub-flows (default flow, brownfield, permissions, memory refresh, uat-init, ux-ingest)
+│   ├── verify/                  # /sparkle:verify sub-flows (code-verification, uat)
 │   ├── archive/                 # Superseded context kept for reference — NOT loaded by any command
 │   ├── workflow-graph.md        # THE contract for the workflow graph, its ledger, and how to query it
 │   ├── entry-lane.md            # THE prologue every command runs — authored once, not restated
@@ -204,7 +202,7 @@ sparkle/
 |---------|---------|------------|
 | `/sparkle:go` | Entrypoint — infers next action; `status`, `continue`, `cd`, `cleanup` | All levels |
 | `/sparkle:brainstorm` | Brainstorm an idea into a build-ready task (conversational) | All levels |
-| `/sparkle:init` | Initialize Memory for a project | - |
+| `/sparkle:init` | Initialize Memory for a project; `uat` / `ux` set up browser UAT | - |
 | `/sparkle:task` | Quick task execution | Level 1 only |
 | `/sparkle:roadmap` | Manage features and versions | All levels |
 | `/sparkle:plan` | Create implementation plans | Level 2-4 |
@@ -213,7 +211,7 @@ sparkle/
 | `/sparkle:build` | TDD implementation (one phase) | All levels |
 | `/sparkle:reflect` | Task reflection and analysis | All levels |
 | `/sparkle:ship` | Archive task + create PR | All levels |
-| `/sparkle:verify` | Ad-hoc verification | All levels |
+| `/sparkle:verify` | Ad-hoc verification; `--taxonomy` spec gate; `uat` browser walk | All levels |
 | `/sparkle:doctor` | Git/config health check (on-demand) | - |
 
 ## Complexity Levels
@@ -300,7 +298,7 @@ and not the others. Each guard declares a `skip_when`, so a redundant guard reco
 skip and does not run — an unrecorded skip is an omission, not an optimisation.
 
 ### Interruption Recovery
-A work item's position is a **node id on the workflow graph**, recorded in the append-only ledger in `tasks/<slug>.md` § Workflow Provenance and committed to the task's branch. An entry with `entered` and no `completed` *is* the interruption — resumption is re-entry at that node, not a separate check. Multiple tasks can be in-progress simultaneously. The graph's eight lanes cover the whole command surface, not just work items: `shape → make → prove → learn → land` is the tracked lifecycle, while `map`/`ops` (Stage 4) give the knowledge-generation and repo-configuration commands — `c4`, `spike`, `rules-index`, `ux-ingest`, `init`, `doctor`, `roadmap`, `uat-init` — a real node each without a ledger entry, since they're task-independent and there is nothing to resume. See `context/workflow-graph.md`.
+A work item's position is a **node id on the workflow graph**, recorded in the append-only ledger in `tasks/<slug>.md` § Workflow Provenance and committed to the task's branch. An entry with `entered` and no `completed` *is* the interruption — resumption is re-entry at that node, not a separate check. Multiple tasks can be in-progress simultaneously. The graph's eight lanes cover the whole command surface, not just work items: `shape → make → prove → learn → land` is the tracked lifecycle, while `map`/`ops` (Stage 4) give the knowledge-generation and repo-configuration commands — `c4`, `spike`, `rules-index`, `init ux`, `init`, `doctor`, `roadmap`, `init uat` — a real node each without a ledger entry, since they're task-independent and there is nothing to resume. See `context/workflow-graph.md`.
 
 ### Protected-Branch Hygiene (v2)
 Sparkle never commits or merges locally into a protected branch (invariant 5), backed by `hooks/protected-branch-guard.sh` as a local defense-in-depth backstop — not a replacement for GitHub branch protection, which a given consumer repo may or may not have configured. Every command runs discovery (fetch + in-flight branch index) first, refuses to operate over uncommitted memory edits, reads memory state via `git show <branch>:...`, and routes writes per `context/branch-routing.md` — feature work on `feature/<slug>`, admin operations on the rolling `chore/sparkle-admin` PR.
