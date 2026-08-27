@@ -34,7 +34,11 @@ comparison in `.untracked/sparkle-vs-mattpocock-skills-2026-08-23.md`. 2026-08-2
 specifically: found `seam` had no Sparkle equivalent (Phase 50, renamed `test seam` to avoid
 colliding with Phase 18/19's capitalized `Seam 1`–`4`) and that mattpocock/skills' own leading
 words are held in a canonical, cross-linked dictionary Sparkle has no counterpart for (Phase 51,
-deliberately kept separate from Phase 44 per Marc's own scoping call).
+deliberately kept separate from Phase 44 per Marc's own scoping call). 2026-08-26 added Phase 53
+(Agentic Archaeology) from an external framing Marc brought in, checked against the existing
+command surface: the investigation pipeline it describes is largely `/sparkle:spike` already, and
+the entry records only the delta — see `docs/agentic-archaeology-design.md` § 2 for the reuse
+inventory that the scoping rests on.
 
 **Phase 0 (delete backwards compatibility) and the first test suite shipped 2026-08-05/08** —
 see `CHANGELOG.md`. Phase 0 removed 1,353 net lines across 51 files, which invalidated line
@@ -125,6 +129,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **50** | Test seam — a declared, human-confirmed test boundary | Independent — touches `spec-writer-agent`, `build-tdd-agent`, and the reviewer's Spec axis, but adds one field and one checkpoint to each rather than a new mechanism. Feeds Phase 44's Leading Words worked example once shipped. |
 | **51** | A canonical registry of Sparkle's own leading words | Independent and deliberately small — a hand-maintained file plus an advisory lint check, kept separate from Phase 44 so the lens document doesn't grow into a second deliverable. |
 | **52** | Lane-mirrored command structure | **Next up — pulled to the front of the queue 2026-08-26 (Marc), following Phase 18/19's precedent.** Its number is its arrival order, not its position; nothing above it is a prerequisite. Cuts `/sparkle:auto-build`, merges 19 command files to 15, and renames the jargon commands, so it changes the surface every later phase edits — doing it after them means doing those phases' file references twice. Design record: `docs/lane-mirrored-command-structure-design.md`. |
+| **53** | Agentic Archaeology — why the code is shaped this way | **The next new capability (Marc, 2026-08-26)**, and the first Sparkle command useful on day one in a repo that has never run Sparkle — every other command needs a task, a plan, or a completed build before it does anything. Sits directly behind Phase 52 rather than ahead of it: it declares a command name and a graph node that Phase 52's PR3 would immediately rename, which is Phase 52's own "pay for those references twice" argument applied to itself. Design record: `docs/agentic-archaeology-design.md`. |
 
 **Phases 27–34 have no ordering constraint among themselves.** They are numbered so the file has
 one sequence, but any of them can be taken in any order once Phase 14 (the harness) and the
@@ -2339,6 +2344,79 @@ invocations now, not command names. See `CHANGELOG.md` § [5.1.0].
       registers it and that it can bundle its own supporting files. If per-command directories
       win, Phase 3's reorg is a different shape entirely and the lane-folder classification never
       happens. Do not schedule Phase 3 on a guess.
+
+---
+
+## Phase 53 — Agentic Archaeology: why the code is shaped this way
+
+Added 2026-08-26 (Marc) as the next new capability, from an external framing of the problem:
+teams build faster than ever, then inherit code nobody can explain. The clues are all present —
+code, tests, commit history, PRs, docs — but reassembling them is slow manual work nobody has time
+for at the moment they need it, and the failure mode is misclassification under pressure. What
+looks like overengineering may be protecting a live constraint; what looks like debt may be a
+deliberate compatibility layer.
+
+The full design, its five open decisions, and the PR-by-PR plan live in
+[`docs/agentic-archaeology-design.md`](docs/agentic-archaeology-design.md) — written as the design
+record so this section stays a queue entry rather than a second copy that drifts. What follows is
+only what the queue needs to know.
+
+**Most of it already exists.** `/sparkle:spike` runs an evidence-graded, adversarially-challenged,
+uncertainty-recording investigation pipeline — it just points *forward*, at "should we adopt X."
+The same controller pointed backward is one new research lane, one new verdict taxonomy, and an
+inverted evidence gate. The spike-card contract's traceability rule (every finding carries an
+A/B/C/D grade **and** a resolvable source), the procedurally-independent adversarial pass, the
+Step 6.5 no-silent-survival reconciliation, and `## Unknowns → Path to Known` all carry over
+unchanged.
+
+**The three real gaps**: git history is not a gradable evidence source today (`spike-codebase`
+reads files on disk and has no tier for "the commit message says why"); the ADOPT/BORROW/TRAP/DEFER
+tokens answer the wrong question; and archaeological uncertainty needs to stay attached to the code
+rather than to a decision.
+
+**The gate inverts, and that is the design's load-bearing idea.** Spike gates `ADOPT` because
+adopting on weak evidence is the expensive mistake. Here the verdicts that license *deletion* —
+`DEBT` and `DRIFT` — carry the strong gate, because they are claims about **absence** and you
+cannot grep for the absence of a reason. Without positive evidence of absence (a commit calling it
+temporary, a dated TODO, a closing issue, or an exhausted search naming what was checked), the
+verdict is `UNKNOWN`. An investigation that returns mostly `UNKNOWN` on a squash-merged repo has
+succeeded, not failed.
+
+**Why it sits behind Phase 52 rather than ahead of it:** it declares a command name and a graph
+node that PR3 renames. Landing first means renaming the command, the agents, the node and every
+test reference twice — Phase 52's own argument, applied to Phase 52.
+
+- [ ] **PR1 — the history lane, standalone.** A new research agent treating `git log`/`log -S`/
+      `blame`/`gh pr`/`gh issue` as graded evidence, with its own A–D rubric and its own
+      degradation detection (shallow clone, squash-merge, no `gh`, vendored code — all detected at
+      framing, never mid-run). Dispatchable from the existing `/sparkle:spike` as a sixth lane, so
+      **the whole bet is testable before any new command exists**: if git history doesn't yield
+      gradable evidence in practice, nothing after this is founded — and the lane still earns its
+      place in the forward pipeline.
+- [ ] **PR2 — the taxonomy, the gate, and the command.** `CONSTRAINT` / `SCAR` / `DEBT` / `DRIFT` /
+      `UNKNOWN`, the inverted evidence gate, the artifact template ordered by risk-if-changed-blind
+      (Lens 4 *Route*), the graph node, and the `entry.dispatch-fork` branch key.
+- [ ] **Fix the memory-manifest hole while adding to it.** `context/memory-manifest.md`
+      § Canonical Directories does not list `.sparkle/research/` — verified by grep, no match — so
+      every spike artifact already classifies as **STRAY** under the drift rule. It is advisory
+      only, which is why nothing has failed and nobody has noticed. Adding an archaeology directory
+      without fixing `research/` doubles the hole; both go in together.
+- [ ] **PR3 — retarget the adversarial pass and feed the forward loop.** Point
+      `spike-adversarial-agent` at the deletion-licensing verdicts, and write the `/sparkle:plan`
+      handoff (the `spike-planning-handoff` shape) so a plan touching archaeologically-marked code
+      inherits its `CONSTRAINT` rows automatically. **This is the payoff** — without it the artifact
+      is a report nobody reads at the moment it matters.
+- [ ] **Confirm the git-query path is shared with Phase 22, not duplicated.** Phase 22 already
+      lists *"post-merge git archaeology"* as a ~zero-cost external signal ("git already knows").
+      Same source, different question — one helper, not two.
+- [ ] **Settle D1–D5 before PR1.** Distinct command vs. a mode of `research`; the command name
+      (the design record recommends `/sparkle:why`, since Phase 52 is actively *removing* jargon
+      names and shipping `archaeology` would contradict that in the same release); whether
+      `UNKNOWN` counts as success (it must, and no later metric may reward verdict density);
+      write-back scope; and the cost bound.
+- [ ] **Code-annotation write-back stays deferred behind Phase 39 (citation staleness).** An
+      annotation pointing from a code site at a finding is a citation like any other, and drifts
+      like one.
 
 ---
 
