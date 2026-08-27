@@ -5,6 +5,56 @@ All notable changes to Sparkle will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.0.1] - 2026-08-27
+
+Every command's one-line description is rewritten. Nothing about behaviour changes —
+this is the text the slash menu shows you when you are deciding which command to run,
+and it was answering the wrong question.
+
+### Fixed
+
+- **Command descriptions now say what the command does for you, not how it is built.**
+  Four problems, across all fifteen:
+
+  1. **Machinery instead of outcome.** "TDD implementation workflow — orchestrated by a
+     subagent (one phase per invocation)" leads with an implementation detail nobody
+     picking a command cares about. So did "using specialized agents" and "for
+     progressive context loading."
+  2. **Private vocabulary first.** "Level 3-4 tasks", "Memory", "discovery state",
+     "taxonomy lint", "ADOPT/BORROW/TRAP/DEFER". A description exists for the reader who
+     does *not* already know the system; these assumed the opposite.
+  3. **Restating the name.** `go` read "Sparkle entrypoint (go) — …"; `brainstorm` began
+     "Brainstorm an idea…"; `init` began "Initialize…". A wasted line each.
+  4. **No help choosing.** `task`, `plan`, `brainstorm` and `research` are all "before
+     you build" and nothing distinguished them. Meanwhile `research` ran past 180
+     characters and `rules-index` was a fragment.
+
+  The replacements lead with the outcome in plain language and name the moment you would
+  reach for that command. The clearest single gain: `/sparkle:go` now reads **"Start
+  here. Works out where your work stands and what to run next."** — which is what it is,
+  and what no previous wording said.
+
+- **`/sparkle:rules-index` has an `argument-hint`.** It was the only command without one.
+  It takes no arguments, so it now says so rather than showing nothing.
+
+- **`CLAUDE.md`'s command table had silently lost `/sparkle:c4` and
+  `/sparkle:rules-index`.** It carried a second, independently-worded set of descriptions
+  — two sources for one fact, which is the drift `docs/guiding-principles.md` Lens 1
+  exists to catch, and it had already drifted into omitting two commands entirely. The
+  table is restored to all fifteen rows, reworded to match the frontmatter verbatim, and
+  reordered to follow the graph's lanes. A note above it says which source wins. Removing
+  the duplication rather than syncing it is tracked in `ROADMAP.md`.
+
+### Note
+
+This is the cheap half of what ROADMAP Phase 52's **D1** deferred. D1 declined the
+`spec-`/`ops-`/`learn-` command prefixes on the grounds that `/sparkle:go` is the
+documented entrypoint, so per-command name discoverability is second-order — prefixes
+would buy a one-time gain and charge permanently longer names plus a breaking release.
+If the slash menu is a surface people actually use, the *description* is what does that
+job, and it costs a patch release and breaks nothing. D1 itself is unchanged and still
+deferred.
+
 ## [6.0.0] - 2026-08-26
 
 The two jargon commands get honest names. `/sparkle:creative` is `/sparkle:design`

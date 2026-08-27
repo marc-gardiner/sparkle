@@ -1,5 +1,5 @@
 ---
-description: TDD implementation workflow — orchestrated by a subagent (one phase per invocation)
+description: Write the failing tests, then the code that passes them — one phase per run
 argument-hint: <slug> [--offline] [--fresh]
 ---
 

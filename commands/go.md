@@ -1,5 +1,5 @@
 ---
-description: Sparkle entrypoint (go) — infers the right action from discovery state
+description: Start here. Works out where your work stands and what to run next.
 argument-hint: [continue | status | cd <slug> | cleanup]
 ---
 

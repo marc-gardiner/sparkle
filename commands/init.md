@@ -1,5 +1,5 @@
 ---
-description: Initialize Memory for the project (subcommands: uat, ux)
+description: Set up Sparkle in this project — memory files, git config, optional browser UAT
 argument-hint: [uat|ux] [args...]
 ---
 
