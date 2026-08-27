@@ -2299,6 +2299,13 @@ earlier.
 the `auto_build` branch is out of `entry.dispatch-fork`, and the benchmark harness runs again.
 See `CHANGELOG.md` § [5.0.0].
 
+**PR2 shipped in v5.1.0 (2026-08-26)** — `/sparkle:uat` is `/sparkle:verify uat`,
+`/sparkle:uat-init` is `/sparkle:init uat`, `/sparkle:ux-ingest` is `/sparkle:init ux`. Both
+merged commands are dispatchers into `context/verify/` and `context/init/`, so `init.md` fell
+from 986 lines to 115 and `verify.md` from 344 to 137 rather than growing. `prove.uat-gate`,
+`ops.uat-init` and `map.ux-ingest` stay distinct nodes; `entry.dispatch-fork`'s branch keys are
+invocations now, not command names. See `CHANGELOG.md` § [5.1.0].
+
 - [ ] **Auto-build does not come back without the two things it never had.** The guiding
       principles argue for hardening rather than prohibition, and the call in PR1 was to cut
       now and rebuild compliant later — so this is the standing condition on any rebuild, in
@@ -2309,11 +2316,6 @@ See `CHANGELOG.md` § [5.0.0].
       own "projected, not yet benchmarked"). The punch list from the four 2026-08-08 audit passes
       is preserved below in § *Auto-build rebuild — the punch list, kept*; it is the starting
       spec, not a separate effort.
-- [ ] **PR2 — the two merges, built as dispatchers.** `uat` becomes `verify uat`; `uat-init` and
-      `ux-ingest` become `init uat` / `init ux`. Bodies move to `context/verify/` and
-      `context/init/`; the merged command files must end up shorter than `init.md` is today, not
-      longer. Keep `ops.ux-ingest` and `ops.uat-init` as distinct graph nodes — merging how a
-      command is typed is not a claim the three do the same thing.
 - [ ] **PR3 — the jargon fixes and the graph lane renames** (scoped down by D1: no lane prefixes).
       `creative`→`design` and `spike`→`research` in the command files, the agent files, and their
       `name:` frontmatter; `shape`→`spec`, `make`→`build`, `prove`→`verify` and the elimination of

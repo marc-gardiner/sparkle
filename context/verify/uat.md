@@ -1,32 +1,24 @@
----
-description: Browser-based User Acceptance Testing — walks a documented user journey, emits findings, generates an E2E spec on PASS
----
+# Verify — the `uat` subcommand
 
-# SPARKLE-UAT Command — Agentic User Acceptance Testing
+**Loaded by** `${CLAUDE_PLUGIN_ROOT}/commands/verify.md` when `/sparkle:verify uat`
+is invoked. Drives a real Chromium instance (via Claude-in-Chrome MCP) through a
+documented user journey under a specific persona. Emits a categorized findings report
+and, on PASS, a framework-agnostic E2E test specification that `/sparkle:build`
+implements.
 
-Drives a real Chromium instance (via Claude-in-Chrome MCP) through a documented user journey under a specific persona. Emits a categorized findings report and, on PASS, a framework-agnostic E2E test specification that `/sparkle:build` implements.
+This is a validation phase, not a phase-completion milestone. UAT is advisory —
+`/sparkle:ship` proceeds regardless of UAT status (teams that want UAT-as-gate
+enforce it via external CI).
 
-This is a validation phase, not a phase-completion milestone. UAT is advisory — `/sparkle:ship` proceeds regardless of UAT status (teams that want UAT-as-gate enforce it via external CI).
-
-## Entry
-
-**Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`**, then
-enter `prove.uat-gate`. Deltas for this command:
-
-- `entry.slug-check` accepts **either** a task slug or a journey id, and the
-  resolution order is command-specific — see Step 0, which stays here.
-- `entry.phase-gate` executes the **Phase Gate: /sparkle:uat** section of
-  `phase-gates.md` — its checks are summarised under Step 0.5, because they are
-  unusually specific to this command.
-- In `journey` mode there is no work item, so `entry.slug-check`,
-  `entry.sync-check` and `entry.branch-check` all skip and nothing is recorded.
-
----
+**Graph node**: `prove.uat-gate` — a distinct node from `prove.verify-gate`, sharing
+one command file. `commands/verify.md` has already run the entry lane and classified
+the subcommand before loading this file; its UAT deltas (slug-or-journey resolution,
+the UAT phase gate, journey mode recording nothing) are stated there.
 
 ## Architecture Overview
 
 ```
-/sparkle:uat (Orchestrator — Sonnet)
+/sparkle:verify uat (Orchestrator — Sonnet)
     │
     ├─ Entry     entry-lane.md — context line, discovery, slug, sync, branch,
     │            phase gate. Resumption is re-entry at the open node.
@@ -97,11 +89,12 @@ enter `prove.uat-gate`. Deltas for this command:
 
 ### Step 0: Parse Args + Resolve Journey
 
-**Arguments**: `$ARGUMENTS`
+**Arguments**: `$ARGUMENTS`. `commands/verify.md` has already consumed the `uat`
+token; everything below reads the remainder.
 
 ```
-IF $ARGUMENTS is empty:
-    STOP with: "Usage: /sparkle:uat <slug | journey-id> [--sections csv] [--skip-ux-check] [--max-tabs N] [--persona-override role=email,...]"
+IF no argument remains after the `uat` token:
+    STOP with: "Usage: /sparkle:verify uat <slug | journey-id> [--sections csv] [--skip-ux-check] [--max-tabs N] [--persona-override role=email,...]"
 ```
 
 Parse:
@@ -156,10 +149,10 @@ Log `🔄 RESUMING UAT RUN <run-id>` or `▶️  STARTING UAT RUN <run-id>`.
 
 It has already run — this list is here because these checks are unusually
 specific to UAT, not because this step performs them. They live in
-`phase-gates.md` § Phase Gate: /sparkle:uat.
+`phase-gates.md` § Phase Gate: /sparkle:verify uat.
 
 1. Journey file exists (creative or e2e-journeys path resolved)
-2. `.sparkle/uat-config.md` exists (else: "Run /sparkle:uat-init")
+2. `.sparkle/uat-config.md` exists (else: "Run /sparkle:init uat")
 3. `.sparkle/ux-patterns.md` exists (skipped if `--skip-ux-check`)
 3.1. ux-patterns.md cross-file duplication soft-warning (non-blocking — injects a Recommended finding)
 4. Claude-in-Chrome MCP reachable (`tabs_context_mcp` ping with 10s timeout)
@@ -362,7 +355,7 @@ Recommended next step:
 Feed this report path to the build cycle:
   .sparkle/uat/uat-<id>.md
 
-After the build, re-run /sparkle:uat to validate the fixes.
+After the build, re-run /sparkle:verify uat to validate the fixes.
 ```
 
 **On PASS / PASS_WITH_RECOMMENDATIONS**:
@@ -431,16 +424,16 @@ Per-complexity recommended placement:
 
 | Complexity | Workflow with UAT                                                                                                                  |
 |------------|------------------------------------------------------------------------------------------------------------------------------------|
-| Level 1    | `/sparkle:task` → `/sparkle:build` → (optional) `/sparkle:uat` → `/sparkle:ship`                                                    |
-| Level 2    | `/sparkle:roadmap feature create` → `/sparkle:plan` → `/sparkle:build` → (recommended) `/sparkle:uat` → (optional) `/sparkle:reflect` → `/sparkle:ship` |
-| Level 3    | `/sparkle:roadmap` → `/sparkle:plan` → `/sparkle:creative` → `/sparkle:build` → **`/sparkle:uat`** → `/sparkle:build` (E2E impl) → `/sparkle:reflect` → `/sparkle:ship` |
+| Level 1    | `/sparkle:task` → `/sparkle:build` → (optional) `/sparkle:verify uat` → `/sparkle:ship`                                                    |
+| Level 2    | `/sparkle:roadmap feature create` → `/sparkle:plan` → `/sparkle:build` → (recommended) `/sparkle:verify uat` → (optional) `/sparkle:reflect` → `/sparkle:ship` |
+| Level 3    | `/sparkle:roadmap` → `/sparkle:plan` → `/sparkle:creative` → `/sparkle:build` → **`/sparkle:verify uat`** → `/sparkle:build` (E2E impl) → `/sparkle:reflect` → `/sparkle:ship` |
 | Level 4    | Same as Level 3, with UAT **strongly recommended**                                                                                 |
 
-**UAT FAIL → Build**: User invokes `/sparkle:build <slug>`. Build reads the report and treats Required findings as task work. Re-run `/sparkle:uat` after build completes.
+**UAT FAIL → Build**: User invokes `/sparkle:build <slug>`. Build reads the report and treats Required findings as task work. Re-run `/sparkle:verify uat` after build completes.
 
 **UAT PASS → Build (E2E implementation)**: User invokes `/sparkle:build <slug>`. Build reads the spec and implements it as runnable E2E tests using the project's existing test-writer agent + detected framework.
 
-**Neither path is auto-invoked by `/sparkle:uat`.** Report and exit; user drives next.
+**Neither path is auto-invoked by `/sparkle:verify uat`.** Report and exit; user drives next.
 
 `/sparkle:ship` does NOT depend on UAT — it proceeds on `REFLECTION_COMPLETE` regardless of UAT status (advisory). Teams that want UAT-as-gate enforce it via external CI or by setting `uat_required_for_archive: true` in `sparkle-config.md` (soft warning in v1.8).
 
@@ -449,13 +442,13 @@ Per-complexity recommended placement:
 ## Usage
 
 ```
-/sparkle:uat add-newsletter-distribution           # task-scoped; resolves journey from task or feature
-/sparkle:uat 18-admin-comms-workshops              # journey-id direct
-/sparkle:uat add-newsletter-distribution --sections happy,mobile   # explicit sections
-/sparkle:uat add-newsletter-distribution --sections all            # full walkthrough (~12-16 min)
-/sparkle:uat add-newsletter-distribution --sections errors         # only error scenarios
-/sparkle:uat --skip-ux-check                       # bypass ux-patterns.md gate (first-time setup)
-/sparkle:uat add-newsletter-distribution --persona-override admin=test@example.com,ceo=ceo@example.com
+/sparkle:verify uat add-newsletter-distribution           # task-scoped; resolves journey from task or feature
+/sparkle:verify uat 18-admin-comms-workshops              # journey-id direct
+/sparkle:verify uat add-newsletter-distribution --sections happy,mobile   # explicit sections
+/sparkle:verify uat add-newsletter-distribution --sections all            # full walkthrough (~12-16 min)
+/sparkle:verify uat add-newsletter-distribution --sections errors         # only error scenarios
+/sparkle:verify uat --skip-ux-check                       # bypass ux-patterns.md gate (first-time setup)
+/sparkle:verify uat add-newsletter-distribution --persona-override admin=test@example.com,ceo=ceo@example.com
 ```
 
 ---
@@ -470,13 +463,12 @@ says everything the old `UAT_PASS` / `UAT_FAIL` tokens did, and says it in a for
 |---|---|---|
 | `next: learn.reflect` | no Required findings; the E2E spec is written | `/sparkle:reflect` |
 | `next: make.phase-each` (the `on_fail` edge) | Required findings; the journey does not work | `/sparkle:build` |
-| entry still open | the run was interrupted | re-run `/sparkle:uat`; it resumes |
+| entry still open | the run was interrupted | re-run `/sparkle:verify uat`; it resumes |
 
 ---
 
 ## Next Steps
 
-After `/sparkle:uat`:
-- **FAIL**: `/sparkle:build <slug>` to address Required findings, then re-run `/sparkle:uat`
+After `/sparkle:verify uat`:
+- **FAIL**: `/sparkle:build <slug>` to address Required findings, then re-run `/sparkle:verify uat`
 - **PASS**: `/sparkle:build <slug>` to implement the E2E spec
-- Then continue with `/sparkle:reflect` (optional Level 1-3, mandatory Level 4) and `/sparkle:ship`

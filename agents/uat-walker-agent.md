@@ -1,6 +1,6 @@
 ---
 name: uat-walker-agent
-description: Walks one journey section against the live app for /sparkle:uat — browser-driven, emits walker-<section>.json findings. Dispatched by sparkle commands — not for general use.
+description: Walks one journey section against the live app for /sparkle:verify uat — browser-driven, emits walker-<section>.json findings. Dispatched by sparkle commands — not for general use.
 model: sonnet
 tools: Read, Write, Glob, mcp__claude-in-chrome__navigate, mcp__claude-in-chrome__read_page, mcp__claude-in-chrome__find, mcp__claude-in-chrome__computer, mcp__claude-in-chrome__form_input, mcp__claude-in-chrome__javascript_tool, mcp__claude-in-chrome__take_screenshot, mcp__claude-in-chrome__read_console_messages, mcp__claude-in-chrome__tabs_context_mcp, mcp__claude-in-chrome__tabs_create_mcp, mcp__claude-in-chrome__gif_creator
 ---
@@ -22,7 +22,7 @@ You do **NOT** synthesize across sections (that's the synthesizer agent), you do
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│ /sparkle:uat ORCHESTRATOR                                        │
+│ /sparkle:verify uat ORCHESTRATOR                                        │
 │ └── Dispatches you per section (parallel where safe)            │
 │ └── Strips your reasoning text before handing to synthesizer    │
 └─────────────────────────────────────────────────────────────────┘

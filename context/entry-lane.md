@@ -27,7 +27,7 @@ detail is repeated here.
 | `entry.branch-check` | Read task state from the branch tip; move into the checkout. | `branch-routing.md` § Routing Table + § Auto-Branching Sequence |
 | `entry.phase-gate` | Check this command's preconditions. | `phase-gates.md` |
 | `entry.rules-check` | Rebuild the agent-rules index if it is stale. | `agent-rules-loading.md` |
-| `entry.dispatch-fork` | Hand off to the lifecycle node this command performs. | the graph |
+| `entry.dispatch-fork` | Hand off to the lifecycle node this **invocation** performs — a subcommand routes to its own node, so classify it before running the lane. | the graph |
 
 A failed `entry.phase-gate` routes to `entry.halt-end`: the invocation stops and
 the work item has not moved. It is not the end of the item, and the next attempt
@@ -114,8 +114,8 @@ lifecycle node.
 
 ## Commands with no work item to record against
 
-`/sparkle:c4`, `:init`, `:doctor`, `:roadmap`, `:spike`, `:rules-index`,
-`:ux-ingest` and `:uat-init` honour this contract but record no provenance.
+`/sparkle:c4`, `:init`, `:init ux`, `:init uat`, `:doctor`, `:roadmap`, `:spike`
+and `:rules-index` honour this contract but record no provenance.
 Since Stage 4 (`docs/workflow-graph-design.md` §9e) each has a real `map.*` or
 `ops.*` node — `entry.dispatch-fork` routes to it — but entering it still writes
 no ledger entry: these commands are task-independent (no slug, no

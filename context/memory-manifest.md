@@ -17,7 +17,7 @@ Exact names — all lower-case, kebab-case where multi-word, `.md` extension:
 | `standards.md` | **How we build and how we test**: guiding principles, code organization, testing patterns, and test execution | yes |
 | `architecture.md` | **How the system is shaped**: component structure, system architecture, design/integration patterns, C4 architecture | yes |
 | `technology.md` | **What we build it with**: technology stack, external services, API & communication, development commands, C4 references | yes |
-| `uat-config.md` | `/sparkle:uat` configuration | optional (UAT projects) |
+| `uat-config.md` | `/sparkle:verify uat` configuration | optional (UAT projects) |
 | `ux-patterns.md` | Component-usage / behavioral-UI rules | optional (UI projects) |
 | `futures-ledger.md` | Append-only structural reading per archived task, written by `/sparkle:ship`'s `land.archive` § Futures Ledger. Never edit or delete a row — the series is the signal. | optional (generated; present once a task has been archived) |
 | `agent-rules-index.md` | Generated index of `agent-rules/` — written by `/sparkle:rules-index`, read by every subagent via `context/agent-rules-loading.md`. Regenerate rather than hand-edit. | optional (generated; present once `/sparkle:rules-index` has run) |

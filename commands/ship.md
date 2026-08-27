@@ -334,7 +334,7 @@ If any files were changed, run `/sparkle:rules-index` to update the agent-rules 
 
 #### ux-patterns.md Freshness Check (soft warning)
 
-**Purpose**: Surface a recommendation to refresh `.sparkle/ux-patterns.md` when this task touched UI files. The patterns file drifts as the UI evolves; without a nudge, teams silently lose UX-conformance signal in `/sparkle:uat`.
+**Purpose**: Surface a recommendation to refresh `.sparkle/ux-patterns.md` when this task touched UI files. The patterns file drifts as the UI evolves; without a nudge, teams silently lose UX-conformance signal in `/sparkle:verify uat`.
 
 **Soft check only — does NOT block shipping.**
 
@@ -373,10 +373,10 @@ If this task introduced or shifted any of the following:
   - new mobile breakpoints or responsive behavior
   - new toast or banner styles
 
-…consider refreshing ux-patterns.md so future /sparkle:uat runs catch
+…consider refreshing ux-patterns.md so future /sparkle:verify uat runs catch
 regressions accurately:
 
-  /sparkle:ux-ingest --live-walk <dev-base-url>      # v1.8 stub
+  /sparkle:init ux --live-walk <dev-base-url>      # v1.8 stub
   (or hand-edit .sparkle/ux-patterns.md directly)
 
 This is advisory — shipping proceeds either way.
@@ -391,7 +391,7 @@ Display:
 
 No PASS UAT report found for <slug> at .sparkle/uat/uat-<slug>.md.
 
-Run /sparkle:uat <slug> before shipping, OR set uat_required_for_archive
+Run /sparkle:verify uat <slug> before shipping, OR set uat_required_for_archive
 to false in sparkle-config.md if you want to ship without UAT.
 ```
 

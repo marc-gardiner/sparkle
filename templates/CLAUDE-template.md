@@ -49,7 +49,7 @@ Tasks are classified into 4 complexity levels — see `${CLAUDE_PLUGIN_ROOT}/con
 
 - **Level 1**: `/sparkle:task` → `/sparkle:build` → (optional UAT/reflect) → `/sparkle:ship`. No roadmap feature required.
 - **Level 2**: `/sparkle:roadmap feature create` → `/sparkle:plan` → `/sparkle:build` → (recommended UAT) → `/sparkle:ship`.
-- **Level 3**: Add `/sparkle:creative` before build; **`/sparkle:uat`** between phase builds and E2E implementation.
+- **Level 3**: Add `/sparkle:creative` before build; **`/sparkle:verify uat`** between phase builds and E2E implementation.
 - **Level 4**: Same as Level 3; mandatory archiving.
 
 The current task's complexity level is documented in `.sparkle/tasks/<slug>.md`.
@@ -70,7 +70,7 @@ This file stays short by design; detail loads on demand from the files that alre
 | Continuous learning (`_learned/` rules) | `/sparkle:reflect` and `/sparkle:ship` (where it's implemented) |
 | Roadmap CLI reference, version lifecycle | `/sparkle:roadmap` (self-documenting) |
 | C4 architecture docs, flags | `/sparkle:c4` (self-documenting) |
-| UAT setup, severity rubric | `/sparkle:uat-init`, `/sparkle:uat` (self-documenting) |
+| UAT setup, severity rubric | `/sparkle:init uat`, `/sparkle:verify uat` (self-documenting) |
 
 ### Commands
 
@@ -79,6 +79,8 @@ This file stays short by design; detail loads on demand from the files that alre
 | `/sparkle:go` | Entrypoint — infers next action from git state |
 | `/sparkle:brainstorm` | Conversational idea → build-ready task |
 | `/sparkle:init` | Memory setup |
+| `/sparkle:init uat` | Interview-driven UAT config setup |
+| `/sparkle:init ux` | Scaffold ux-patterns.md |
 | `/sparkle:task` | Quick Level 1 execution |
 | `/sparkle:roadmap` | Feature/version management |
 | `/sparkle:plan` | Task planning (Level 2-4) |
@@ -88,9 +90,7 @@ This file stays short by design; detail loads on demand from the files that alre
 | `/sparkle:reflect` | Task reflection |
 | `/sparkle:ship` | Archive + PR |
 | `/sparkle:verify` | Ad-hoc verification |
+| `/sparkle:verify uat` | Browser-based acceptance testing |
 | `/sparkle:doctor` | Git/config health check |
-| `/sparkle:uat-init` | Interview-driven UAT config setup |
-| `/sparkle:uat` | Browser-based acceptance testing |
-| `/sparkle:ux-ingest` | Scaffold ux-patterns.md |
 | `/sparkle:c4` | C4 architecture documentation |
 | `/sparkle:rules-index` | Regenerate the agent-rules index |

@@ -20,7 +20,7 @@
     | Persona definitions, user roles, NFRs          | product.md        |
 
   REFERENCE syntax — write `see technology.md → Design Tokens`, NOT inline copies.
-  The /sparkle:uat synthesizer follows references when checking conformance; a
+  The /sparkle:verify uat synthesizer follows references when checking conformance; a
   missing reference target itself becomes a finding.
 
   Why: duplicate facts drift. When ux-patterns.md, standards.md, and
@@ -119,7 +119,7 @@
 ## Conflicts Requiring Resolution
 
 <!--
-  Populated by /sparkle:ux-ingest when sources disagree (v1.9 multi-source ingest).
+  Populated by /sparkle:init ux when sources disagree (v1.9 multi-source ingest).
   Hand-authored files start with this section empty.
 
   Example:

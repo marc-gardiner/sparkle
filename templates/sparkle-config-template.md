@@ -64,9 +64,9 @@ If the map is absent or has no entry for an author, displays fall back to the ra
 
 ## UAT
 
-Project-wide defaults for `/sparkle:uat`. Edit freely — these are read at the start of every UAT run. All keys are optional; omitted keys fall back to plugin defaults.
+Project-wide defaults for `/sparkle:verify uat`. Edit freely — these are read at the start of every UAT run. All keys are optional; omitted keys fall back to plugin defaults.
 
-- **default_sections**: happy,mobile         # Default for `/sparkle:uat` when --sections is not passed.
+- **default_sections**: happy,mobile         # Default for `/sparkle:verify uat` when --sections is not passed.
                                               # Vocabulary: happy | mobile | negatives | errors | all
                                               # Examples:
                                               #   happy,mobile         (fastest signal — recommended for most teams)
