@@ -55,19 +55,19 @@ sparkle/
 ├── .claude-plugin/
 │   └── plugin.json         # Plugin manifest
 ├── commands/               # slash commands
-│   ├── brainstorm.md      # Conversational front-end (roadmap+plan+creative)
+│   ├── brainstorm.md      # Conversational front-end (roadmap+plan+design)
 │   ├── build.md           # TDD implementation
 │   ├── c4.md              # C4 architecture documentation
-│   ├── creative.md        # Design decisions (Level 3-4)
+│   ├── design.md          # Design decisions (Level 3-4)
 │   ├── doctor.md          # Git/config health check (on-demand)
 │   ├── go.md              # Single entrypoint (inference, status, cd, cleanup)
 │   ├── init.md            # Memory initialization (+ `uat` / `ux` setup subcommands)
 │   ├── plan.md            # Task planning (Level 2-4)
 │   ├── reflect.md         # Task reflection
+│   ├── research.md        # Evidence-driven research spike
 │   ├── roadmap.md         # Product roadmap management
 │   ├── rules-index.md     # Agent-rules index generation
 │   ├── ship.md            # Archive completed task + create pull request
-│   ├── spike.md           # Evidence-driven research spike
 │   ├── task.md            # Quick task execution (Level 1)
 │   └── verify.md          # Code verification (+ `uat` subcommand)
 ├── agents/                 # Subagent methodologies
@@ -92,7 +92,6 @@ sparkle/
 │   ├── design-algorithm-agent.md
 │   ├── design-user-journey-agent.md
 │   ├── reflection-agent.md
-│   ├── spec-writer-agent.md
 │   ├── research-academic-research.md
 │   ├── research-adversarial-agent.md
 │   ├── research-codebase.md
@@ -104,6 +103,7 @@ sparkle/
 │   ├── research-planning-handoff.md
 │   ├── research-practitioner-discourse.md
 │   ├── research-synthesis-agent.md
+│   ├── spec-writer-agent.md
 │   ├── uat-e2e-spec-writer-agent.md
 │   ├── uat-synthesizer-agent.md
 │   ├── uat-ux-walker-agent.md
@@ -236,18 +236,18 @@ The plugin spawns specialized subagents for complex work:
 - **Code Reviewer** - Quality gate
 - **Documentation** - Memory updates
 
-### Creative Agents
+### Design Agents
 - **Architecture Design** - System design
 - **User Journey Design** - End-to-end user experience
 - **UI/UX Design** - Design exploration
 - **Algorithm Design** - Algorithmic thinking
 
-### Spike Agents
-- **Spike Framing Agent** - Classifies ambiguity and selects research lanes before fan-out
+### Research Agents
+- **Research Framing Agent** - Classifies ambiguity and selects research lanes before fan-out
 - **Research Lane Agents** - Academic, OSS/production, practitioner discourse, official docs, and codebase evidence gathering
-- **Spike Synthesis Agent** - Assigns ADOPT / BORROW / TRAP / DEFER verdicts and builds the decision surface
-- **Spike Adversarial / First-Principles Agents** - Challenge high-stakes ADOPTs and audit assumptions
-- **Spike Planning Handoff Agent** - Produces concise `/sparkle:plan` handoff context
+- **Research Synthesis Agent** - Assigns ADOPT / BORROW / TRAP / DEFER verdicts and builds the decision surface
+- **Research Adversarial / First-Principles Agents** - Challenge high-stakes ADOPTs and audit assumptions
+- **Research Planning Handoff Agent** - Produces concise `/sparkle:plan` handoff context
 
 ### Other Agents
 - **Reflection Agent** - Task and ecosystem evaluation
@@ -269,7 +269,8 @@ When initialized, the plugin creates:
 ├── architecture.md       # Component structure, system architecture, design/integration patterns, C4
 ├── technology.md         # Tech stack, external services, API, development commands
 ├── agent-rules/_learned/ # Auto-learned rules (frontmatter: derived_from, evidence_count, last_validated, superseded_by)
-├── creative/             # Design decision documents (<slug>-feature-type.md)
+├── creative/             # Design decision documents (<slug>-feature-type.md), written by /sparkle:design
+├── research/             # /sparkle:research spike artifacts (<work-slug>-*)
 ├── reflection/           # Task reflection documents (<slug>-reflection.md)
 ├── archive/              # Completed task archives (<slug>-*.md)
 └── .local/               # Gitignored advisory cache (never a truth source)

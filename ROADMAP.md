@@ -2314,6 +2314,16 @@ from 986 lines to 115 and `verify.md` from 344 to 137 rather than growing. `prov
 `ops.uat-init` and `map.ux-ingest` stay distinct nodes; `entry.dispatch-fork`'s branch keys are
 invocations now, not command names. See `CHANGELOG.md` § [5.1.0].
 
+**PR3 shipped in v6.0.0 (2026-08-26)** — `/sparkle:creative` is `/sparkle:design`,
+`/sparkle:spike` is `/sparkle:research`, and fifteen agent files moved with them. The graph
+lanes are `entry` · `spec` · `build` · `verify` · `learn` · `land` · `ops`: `map` is
+eliminated, and `map.spike` is now the lifecycle node `spec.research` with conditional
+provenance, an `entry_points` declaration and `next: spec.intake`. Breaking twice over —
+the old command names do not resolve, and every ledger recorded against a `shape.*` /
+`make.*` / `prove.*` / `map.*` node fails check P2 until its ids are updated. See
+`CHANGELOG.md` § [6.0.0] for the rename tables and the migration note. **Phase 52 closes
+with PR3; the items below are what it deliberately did not do.**
+
 - [ ] **Auto-build does not come back without the two things it never had.** The guiding
       principles argue for hardening rather than prohibition, and the call in PR1 was to cut
       now and rebuild compliant later — so this is the standing condition on any rebuild, in
@@ -2324,24 +2334,21 @@ invocations now, not command names. See `CHANGELOG.md` § [5.1.0].
       own "projected, not yet benchmarked"). The punch list from the four 2026-08-08 audit passes
       is preserved below in § *Auto-build rebuild — the punch list, kept*; it is the starting
       spec, not a separate effort.
-- [ ] **PR3 — the jargon fixes and the graph lane renames** (scoped down by D1: no lane prefixes).
-      `creative`→`design` and `spike`→`research` in the command files, the agent files, and their
-      `name:` frontmatter; `shape`→`spec`, `make`→`build`, `prove`→`verify` and the elimination of
-      `map` in the graph. Includes the `spec.research` mechanics the reclassification needs to be
-      legal — conditional provenance for `--topic` mode, an `entry_points` declaration, and a real
-      edge — and the `.sparkle/creative/` directory decision hiding inside the `creative`→`design`
-      rename.
-- [ ] **Sweep twice, not once.** The `sparkle:<old-name>` grep cannot reach lane or node ids: 61
-      references to `shape.*` in `tests/` alone, plus hardcoded ids in
-      `scripts/lib/ledger-parse.awk` and `scripts/lib/provenance-validate.awk`. Add a
-      `\b(shape|make|prove|map)\.` pass.
+- [ ] **Finish the `creative` → `design` rename in the task-file schema, or decide it never
+      moves.** PR3 renamed the command, its four agents and its graph node, and deliberately
+      stopped at the schema: `## Creative Phases` and `**Creative Phase Required**` are entries
+      in `taxonomy://TASK_SECTIONS` and `taxonomy://CREATIVE_PHASE_TYPE`, and `.sparkle/creative/`
+      is the directory they name. Those three move together or not at all — renaming the
+      directory alone splits one vocabulary across two names. The cost is what kept it out of
+      PR3: `scripts/taxonomy-lint.sh` gates `/sparkle:plan` and `/sparkle:build`, so renaming a
+      required section invalidates **every task file ever written**, not just in-flight ones —
+      a strictly harder migration than the ledger one PR3 already imposed, and through a hard
+      gate rather than an advisory one. Worth doing only alongside a migration helper, or worth
+      recording as permanent. The reasoning is in `context/memory-manifest.md`; do not let a
+      future rename sweep decide it by accident.
 - [ ] **Make `scripts/agent-registry-guard.sh` recursive before any agent moves into a subfolder.**
       It globs `agents/*.md` non-recursively today, so moved agents would silently stop being
       checked rather than failing — the worse of the two outcomes, and invisible at runtime.
-- [ ] **Record the reversal of Phase 24's naming decision in `docs/workflow-graph-design.md`**, so
-      naming commands for lane rather than human intent reads as a decision rather than a
-      contradiction. Narrower than originally scoped, since D1 dropped the prefixes: what reverses
-      is the lane naming in the graph, not the command names themselves.
 - [ ] **Time-box a `skills/`-layout test before scheduling Phase 3 (D3's blocking prerequisite).**
       One hour: move one low-traffic command to `skills/<name>/SKILL.md`, confirm Claude Code
       registers it and that it can bundle its own supporting files. If per-command directories

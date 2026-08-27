@@ -6,10 +6,26 @@ the lane list is declared), added mechanics the reclassification of `spike` need
 legal, re-sliced the execution plan by risk, and surfaced three decisions that were being
 made implicitly — D1–D3, **settled the same day** and recorded below.*
 
-*Status: **PR1 landed** 2026-08-26 as v5.0.0 (auto-build cut). **PR2 landed** 2026-08-26 as
-v5.1.0 (the two merges). PR3 open. The command table below still shows the full lane-prefix
+*Status: **complete.** **PR1 landed** 2026-08-26 as v5.0.0 (auto-build cut). **PR2 landed**
+2026-08-26 as v5.1.0 (the two merges). **PR3 landed** 2026-08-26 as v6.0.0 (the jargon fixes
+and the graph lane renames). The command table below still shows the full lane-prefix
 scheme; D1 deferred the prefixes, so read those `spec-`/`ops-`/`learn-` names as the design's
-original shape, not as what PR3 will ship.*
+original shape, not as what shipped — the only command files that changed name are
+`creative.md` -> `design.md` and `spike.md` -> `research.md`. Node ids elsewhere in this
+document are as-written at design time and are deliberately not swept forward;
+`graph/workflow-graph.yaml` is the live truth.*
+
+*Three things PR3 settled that this document left open. **`spec.research` took the
+lifecycle-lane path, not the `ops.research` fallback** — with conditional provenance stated
+per-invocation, an `entry_points` declaration, and `next: spec.intake` rather than a
+`research_required` branch on `spec.complexity-fork` (that fork asks how big the work is;
+whether it needs research first is a different question). **`map` was eliminated rather than
+kept for `c4`/`rules-index`/`ux-ingest`** — the knowledge-vs-configuration split decided
+nothing the graph acts on. **`.sparkle/creative/` keeps its name**, because it is one member
+of a task-file schema cluster (`taxonomy://TASK_SECTIONS`, `taxonomy://CREATIVE_PHASE_TYPE`)
+that `scripts/taxonomy-lint.sh` gates `/sparkle:plan` and `/sparkle:build` on; renaming the
+directory alone splits one vocabulary across two names, and renaming the cluster invalidates
+every task file ever written. Tracked as its own ROADMAP item under Phase 52.*
 
 ## Context
 
