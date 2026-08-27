@@ -544,7 +544,7 @@ Key fields to validate:
 Options:
   [A] Approve — specification is concrete, proceed to codebase analysis
   [B] Adjust — I'll make changes, then approve
-  [C] Creative needed — flag for /sparkle:creative to explore design questions
+  [C] Creative needed — flag for /sparkle:design to explore design questions
 ```
 
 **If human approves (A)**: Proceed to Step 4.
@@ -566,10 +566,10 @@ Based on the Spec Writer Agent's confidence assessment AND human review:
 | **Level 4** | Any status | **REQUIRED**: Creative phase (at minimum User Journey or Architecture) |
 
 **Creative phases that may be flagged:**
-- `User Journey Design` → `${CLAUDE_PLUGIN_ROOT}/agents/creative-user-journey-agent.md` — when invocation or success criteria need design exploration
-- `Architecture Design` → `${CLAUDE_PLUGIN_ROOT}/agents/creative-architecture-agent.md` — when system design decisions are needed
-- `Algorithm Design` → `${CLAUDE_PLUGIN_ROOT}/agents/creative-algorithm-agent.md` — when algorithmic approach needs exploration
-- `UI/UX Design` → `${CLAUDE_PLUGIN_ROOT}/agents/creative-uiux-agent.md` — when interface design needs exploration
+- `User Journey Design` → `${CLAUDE_PLUGIN_ROOT}/agents/design-user-journey-agent.md` — when invocation or success criteria need design exploration
+- `Architecture Design` → `${CLAUDE_PLUGIN_ROOT}/agents/design-architecture-agent.md` — when system design decisions are needed
+- `Algorithm Design` → `${CLAUDE_PLUGIN_ROOT}/agents/design-algorithm-agent.md` — when algorithmic approach needs exploration
+- `UI/UX Design` → `${CLAUDE_PLUGIN_ROOT}/agents/design-uiux-agent.md` — when interface design needs exploration
 
 > When creative IS needed, the specification makes the creative phase **faster and more focused** — instead of "design the whole journey", it becomes "resolve these specific design questions identified in the spec."
 
@@ -757,7 +757,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
    Phases: [N]
    Creative: [flagged type(s) | not required]
 
-   Next likely: [/sparkle:creative <slug> if a creative phase was flagged (Level 3-4,
+   Next likely: [/sparkle:design <slug> if a creative phase was flagged (Level 3-4,
                  or Level 2 with LOW confidence), otherwise /sparkle:build <slug>]
    ```
 
@@ -771,6 +771,6 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 ## Next Steps
 
 - **Level 2 (journey clear):** `/sparkle:build <slug>`
-- **Level 2 (journey unclear):** `/sparkle:creative <slug>` (optional, recommended)
-- **Level 3:** `/sparkle:creative <slug>` (required for user journey design)
-- **Level 4:** `/sparkle:creative <slug>` (required)
+- **Level 2 (journey unclear):** `/sparkle:design <slug>` (optional, recommended)
+- **Level 3:** `/sparkle:design <slug>` (required for user journey design)
+- **Level 4:** `/sparkle:design <slug>` (required)

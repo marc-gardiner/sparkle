@@ -116,7 +116,7 @@ status: INITIALIZED
 ## Creative Phases
 
 <!-- Type is a closed set — taxonomy://CREATIVE_PHASE_TYPE. It selects which agent
-     /sparkle:creative dispatches, so a token outside the set is a routing failure,
+     /sparkle:design dispatches, so a token outside the set is a routing failure,
      not a naming preference. -->
 
 - [ ] [Architecture | User Journey | UI/UX | Algorithm] design → pending

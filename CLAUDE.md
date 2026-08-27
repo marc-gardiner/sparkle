@@ -87,23 +87,23 @@ sparkle/
 │   ├── c4-entity-aggregator-agent.md
 │   ├── c4-glossary-aggregator-agent.md
 │   ├── c4-verifier-agent.md
-│   ├── creative-architecture-agent.md
-│   ├── creative-uiux-agent.md
-│   ├── creative-algorithm-agent.md
-│   ├── creative-user-journey-agent.md
+│   ├── design-architecture-agent.md
+│   ├── design-uiux-agent.md
+│   ├── design-algorithm-agent.md
+│   ├── design-user-journey-agent.md
 │   ├── reflection-agent.md
 │   ├── spec-writer-agent.md
-│   ├── spike-academic-research.md
-│   ├── spike-adversarial-agent.md
-│   ├── spike-codebase.md
-│   ├── spike-deep-research-agent.md
-│   ├── spike-docs.md
-│   ├── spike-first-principles-review.md
-│   ├── spike-framing-agent.md
-│   ├── spike-oss-production.md
-│   ├── spike-planning-handoff.md
-│   ├── spike-practitioner-discourse.md
-│   ├── spike-synthesis-agent.md
+│   ├── research-academic-research.md
+│   ├── research-adversarial-agent.md
+│   ├── research-codebase.md
+│   ├── research-deep-research-agent.md
+│   ├── research-docs.md
+│   ├── research-first-principles-review.md
+│   ├── research-framing-agent.md
+│   ├── research-oss-production.md
+│   ├── research-planning-handoff.md
+│   ├── research-practitioner-discourse.md
+│   ├── research-synthesis-agent.md
 │   ├── uat-e2e-spec-writer-agent.md
 │   ├── uat-synthesizer-agent.md
 │   ├── uat-ux-walker-agent.md
@@ -206,8 +206,8 @@ sparkle/
 | `/sparkle:task` | Quick task execution | Level 1 only |
 | `/sparkle:roadmap` | Manage features and versions | All levels |
 | `/sparkle:plan` | Create implementation plans | Level 2-4 |
-| `/sparkle:spike` | Evidence-driven research spike for high-ambiguity decisions | Level 2-4 / pre-planning |
-| `/sparkle:creative` | Design exploration | Level 3-4 |
+| `/sparkle:research` | Evidence-driven research spike for high-ambiguity decisions | Level 2-4 / pre-planning |
+| `/sparkle:design` | Design exploration | Level 3-4 |
 | `/sparkle:build` | TDD implementation (one phase) | All levels |
 | `/sparkle:reflect` | Task reflection and analysis | All levels |
 | `/sparkle:ship` | Archive task + create PR | All levels |
@@ -220,7 +220,7 @@ sparkle/
 |-------|-----------------|----------|
 | **Level 1** | Bug fixes, typos, single file | `/sparkle:task` -> `/sparkle:build` -> `/sparkle:ship` |
 | **Level 2** | Simple enhancements, clear requirements | `/sparkle:roadmap` -> `/sparkle:plan` -> `/sparkle:build` -> `/sparkle:ship` |
-| **Level 3** | Design decisions needed, multiple components | Add `/sparkle:creative` before build |
+| **Level 3** | Design decisions needed, multiple components | Add `/sparkle:design` before build |
 | **Level 4** | Architectural changes, multi-phase | Same as L3, mandatory archiving |
 
 ## Subagents

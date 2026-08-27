@@ -3,7 +3,7 @@
 **Canonical source for what every `/sparkle:*` command does before it does
 anything.** Commands reference this file; they do not restate it. Until Phase 7
 each command carried its own copy under its own numbering — `Step 0.01`,
-`0.02`, `0.03`, `0.05`, `0.1`, `0.5` in `creative.md` alone — and the same
+`0.02`, `0.03`, `0.05`, `0.1`, `0.5` in `design.md` alone — and the same
 operation had a different number in every file.
 
 The lane is **modelled in the graph**, not just described here:

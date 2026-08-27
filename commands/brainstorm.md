@@ -8,7 +8,7 @@ argument-hint: [idea or feat-slug] [--offline]
 Turns an idea into a build-ready task through natural, one-question-at-a-time
 dialogue, producing the same artifacts and meeting the same standard as
 `/sparkle:roadmap feature create` →
-`/sparkle:plan` → `/sparkle:creative`, with complexity inferred silently (no L1–L4
+`/sparkle:plan` → `/sparkle:design`, with complexity inferred silently (no L1–L4
 prompt). The conversational engine is `${CLAUDE_PLUGIN_ROOT}/context/brainstorming.md`.
 
 ## Entry
@@ -181,7 +181,7 @@ Step B.
 ### F. Write the creative design doc
 Write `.sparkle/creative/<slug>-design.md` capturing the conversational
 design: approaches considered, the decision, and rationale (the conversational
-equivalent of a `/sparkle:creative` output).
+equivalent of a `/sparkle:design` output).
 
 ### G. Run the quality gates (must pass before commit)
 1. **Taxonomy lint gate** — reuse `/sparkle:plan` §3.2a verbatim (`commands/plan.md`,

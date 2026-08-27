@@ -280,7 +280,7 @@ Sparkle routes tasks through complexity-appropriate workflows:
 ```
 Level 1 (Quick fixes):     /sparkle:task → /sparkle:build → /sparkle:ship
 Level 2 (Enhancements):    /sparkle:roadmap → /sparkle:plan → /sparkle:build → (recommended) /sparkle:verify uat → /sparkle:ship
-Level 3-4 (Features):      /sparkle:roadmap → /sparkle:plan → /sparkle:creative → /sparkle:build (×N) → /sparkle:verify uat → /sparkle:build (E2E impl) → /sparkle:reflect → /sparkle:ship
+Level 3-4 (Features):      /sparkle:roadmap → /sparkle:plan → /sparkle:design → /sparkle:build (×N) → /sparkle:verify uat → /sparkle:build (E2E impl) → /sparkle:reflect → /sparkle:ship
 ```
 
 **Core Principles:**
@@ -314,8 +314,8 @@ Level 3-4 (Features):      /sparkle:roadmap → /sparkle:plan → /sparkle:creat
 | `/sparkle:task` | Quick task execution | Level 1 only |
 | `/sparkle:roadmap` | Manage features and versions | All levels |
 | `/sparkle:plan` | Create implementation plans | Level 2-4 |
-| `/sparkle:spike` | Evidence-driven research spike for high-ambiguity decisions | Level 2-4 / pre-planning |
-| `/sparkle:creative` | Design exploration | Level 3-4 |
+| `/sparkle:research` | Evidence-driven research spike for high-ambiguity decisions | Level 2-4 / pre-planning |
+| `/sparkle:design` | Design exploration | Level 3-4 |
 | `/sparkle:build` | TDD implementation (one phase) | All levels |
 | `/sparkle:c4` | C4 architecture documentation (Code → Component → Container → Context) | Recommended after /sparkle:init on large brownfield codebases |
 | `/sparkle:reflect` | Task reflection and analysis | All levels |
@@ -327,7 +327,7 @@ Level 3-4 (Features):      /sparkle:roadmap → /sparkle:plan → /sparkle:creat
 ### Command Details
 
 #### `/sparkle:brainstorm`
-Turns an idea into a build-ready task through a guided, one-question-at-a-time conversation — combining what `/sparkle:roadmap feature create`, `/sparkle:plan`, and `/sparkle:creative` do into a single dialogue. Complexity is inferred from the conversation (no L1–L4 prompt) and recorded silently for downstream compatibility.
+Turns an idea into a build-ready task through a guided, one-question-at-a-time conversation — combining what `/sparkle:roadmap feature create`, `/sparkle:plan`, and `/sparkle:design` do into a single dialogue. Complexity is inferred from the conversation (no L1–L4 prompt) and recorded silently for downstream compatibility.
 
 It loads saved knowledge up front (`product.md`, `standards.md` incl. Guiding Principles, `technology.md`, agent rules including `_learned/`, the roadmap, the c4 glossary, prior tasks/archives) to ground its questions and the final design. The `## Specification` is authored by the **Spec Writer Agent** (the single owner of the spec standard, fed an approved-design block), so brainstorm and `/sparkle:plan` stay in lockstep. All planning-quality gates (concrete-spec validation, Test Strategy, glossary/naming, taxonomy lint) and git hygiene (discovery, clean-tree gate, version gate, protected-branch routing) are retained.
 
@@ -374,7 +374,7 @@ Manages the product roadmap with versions and features.
 #### `/sparkle:plan`
 Creates implementation plans for Level 2-4 tasks. Spawns the **Spec Writer Agent** to generate a draft feature specification from product context and codebase analysis, then links task to roadmap feature, analyzes codebase patterns, and generates phased implementation roadmap.
 
-#### `/sparkle:spike`
+#### `/sparkle:research`
 Runs a multi-source research spike before planning or implementation. The command frames ambiguity first, fans out only the relevant research lanes, grades evidence, synthesizes ADOPT / BORROW / TRAP / DEFER verdicts, challenges high-stakes ADOPTs, and writes planning-ready artifacts to `.sparkle/research/`.
 
 **Subagents:**
@@ -388,7 +388,7 @@ Runs a multi-source research spike before planning or implementation. The comman
 - `.sparkle/research/<work-slug>-<artifact-slug>-spike.md`
 - `.sparkle/research/<work-slug>-<artifact-slug>-handoff.md` when the user chooses the planning handoff option
 
-#### `/sparkle:creative`
+#### `/sparkle:design`
 Spawns specialized design agents for Level 3-4 tasks:
 - **Architecture Agent** (Opus) - System design, component boundaries
 - **User Journey Agent** (Opus) - End-to-end user experience design
@@ -521,7 +521,7 @@ priority: medium  # low | medium | high | critical
 **How it works:**
 1. Create rule files in `.sparkle/agent-rules/`
 2. Run `/sparkle:rules-index` to generate the index
-3. `/sparkle:plan`, `/sparkle:creative`, `/sparkle:build` auto-check if reindex needed
+3. `/sparkle:plan`, `/sparkle:design`, `/sparkle:build` auto-check if reindex needed
 4. Subagents load matching rules based on files they touch
 5. Higher priority rules win on conflicts
 
@@ -806,7 +806,7 @@ When rules conflict, higher priority wins. The generated index at `.sparkle/agen
 
 1. Create `.md` rule files in `.sparkle/agent-rules/`
 2. Run `/sparkle:rules-index` to validate and generate the index
-3. `/sparkle:plan`, `/sparkle:creative`, and `/sparkle:build` auto-reindex when rule files change
+3. `/sparkle:plan`, `/sparkle:design`, and `/sparkle:build` auto-reindex when rule files change
 4. Subagents (coding, test writer, code reviewer) load matching rules before starting work
 
 **Safety validation:** The indexer rejects rules containing prompt injection attempts, role hijacking, non-development content (marketing, legal, financial), safety bypass instructions, or data exfiltration patterns. Only software development instructions are accepted.

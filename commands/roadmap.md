@@ -370,8 +370,8 @@ Read `git show <metadata_branch>:.sparkle/roadmap/versions/<version-slug>.md`, t
    This feature will require:
    - Level 1: /sparkle:task → /sparkle:build
    - Level 2: /sparkle:plan → /sparkle:build
-   - Level 3: /sparkle:plan → /sparkle:creative → /sparkle:build
-   - Level 4: /sparkle:plan → /sparkle:creative → /sparkle:build → /sparkle:ship
+   - Level 3: /sparkle:plan → /sparkle:design → /sparkle:build
+   - Level 4: /sparkle:plan → /sparkle:design → /sparkle:build → /sparkle:ship
 
    Is this complexity level correct? (yes/adjust)
    ```
@@ -863,7 +863,7 @@ All rows except `view` and `feature link`/`unlink`-of-in-flight write one commit
 |-------|-------------|------------------|
 | Level 1 | Quick task, bug fix | `/sparkle:task` → `/sparkle:build` |
 | Level 2 | Simple enhancement | `/sparkle:plan` → `/sparkle:build` |
-| Level 3 | Intermediate feature | `/sparkle:plan` → `/sparkle:creative` → `/sparkle:build` |
-| Level 4 | Enterprise/architectural | `/sparkle:plan` → `/sparkle:creative` → `/sparkle:build` → `/sparkle:ship` |
+| Level 3 | Intermediate feature | `/sparkle:plan` → `/sparkle:design` → `/sparkle:build` |
+| Level 4 | Enterprise/architectural | `/sparkle:plan` → `/sparkle:design` → `/sparkle:build` → `/sparkle:ship` |
 
 For detailed complexity decision tree, see: `${CLAUDE_PLUGIN_ROOT}/context/complexity-evaluation.md`

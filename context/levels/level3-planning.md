@@ -228,6 +228,6 @@ Create work items for parallelization:
 - Creative phases flagged? [YES/NO]
 - Work items created? [YES/NO]
 
-→ If creative phases flagged: /sparkle:creative
+→ If creative phases flagged: /sparkle:design
 → If no creative phases: /sparkle:build
 ```

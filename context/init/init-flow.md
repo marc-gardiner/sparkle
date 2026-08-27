@@ -191,7 +191,7 @@ file already exists, so a re-init never clobbers project-specific edits): copy
 root is an env-var path, which would trigger a permission prompt as a bash command). This gives
 every initialized project a starting coding-standards rule file (typing, error handling, security,
 comment style, git) at `high` priority instead of relying on `docs/agent-rules-examples.md` as a
-manual copy-paste step. The next `/sparkle:plan`/`/sparkle:creative`/`/sparkle:build` picks it up
+manual copy-paste step. The next `/sparkle:plan`/`/sparkle:design`/`/sparkle:build` picks it up
 automatically via their existing agent-rules auto-reindex check — init does not need to run
 `/sparkle:rules-index` itself.
 
@@ -786,7 +786,7 @@ If **Y**:
 
 ### Step 4.6: Optional C4 Architecture Documentation (Brownfield Only)
 
-After UAT setup, recommend `/sparkle:c4` for **large brownfield codebases**. C4 documentation is purely additive — projects that don't run `/sparkle:c4` are unaffected — but for enterprise-scale codebases it provides the file-level mapping that lets `/sparkle:plan`, `/sparkle:creative`, and `/sparkle:build` ground decisions in the existing system.
+After UAT setup, recommend `/sparkle:c4` for **large brownfield codebases**. C4 documentation is purely additive — projects that don't run `/sparkle:c4` are unaffected — but for enterprise-scale codebases it provides the file-level mapping that lets `/sparkle:plan`, `/sparkle:design`, and `/sparkle:build` ground decisions in the existing system.
 
 **Skip this step entirely when:**
 - The project was classified as **greenfield** in Step 1.1 (too small to need C4)
