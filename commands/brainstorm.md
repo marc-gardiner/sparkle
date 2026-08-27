@@ -1,5 +1,5 @@
 ---
-description: Brainstorm an idea into a build-ready Sparkle task through conversation
+description: Talk a rough idea into a task that's ready to build
 argument-hint: [idea or feat-slug] [--offline]
 ---
 

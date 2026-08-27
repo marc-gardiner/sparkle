@@ -1,5 +1,5 @@
 ---
-description: Verify code changes — linting, tests, taxonomy lint, and browser-based UAT
+description: Check the work holds up — tests, build and lint; add uat to walk the journey in a browser
 argument-hint: [uat] [slug] [--taxonomy] [--sections csv] [--skip-ux-check]
 ---
 

@@ -1,5 +1,5 @@
 ---
-description: Evidence-driven R&D research spike — classifies ambiguity, fans out research lanes, synthesizes ADOPT/BORROW/TRAP/DEFER verdicts, and writes a planning-ready spike artifact
+description: Settle an open question with graded evidence before you commit to an approach
 argument-hint: <work-slug | topic-slug> [--topic] [--mode landscape|architecture|build-vs-buy|evaluation|implementation-scope|deep]
 ---
 
