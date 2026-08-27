@@ -7,24 +7,36 @@
 #
 # Stages 1-4 of the design are modelled here: the lifecycle spine at COMMAND
 # granularity (Stage 1), the `entry` lane every command traverses before it
-# does anything (Stage 2), node-granular `make` — the batch-test loop, the
+# does anything (Stage 2), node-granular `build` — the batch-test loop, the
 # bundled integration/build/lint fix loop, and the code-review fix loop
-# (Stage 3, docs/workflow-graph-design.md §9d) — and `map`/`ops` (Stage 4,
-# §9e): the 8 commands that generate knowledge about the codebase or configure
+# (Stage 3, docs/workflow-graph-design.md §9d) — and `ops` (Stage 4,
+# §9e): the 7 commands that generate knowledge about the codebase or configure
 # the repo, rather than advancing a work item.
 #
-# MAP/OPS NODES CARRY NO PROVENANCE, BY DESIGN — not because they're
-# read-only (several write real files) but because they are task-independent:
-# no slug, no `.sparkle/tasks/<slug>.md`, so there is no ledger to append an
-# entry to. This generalises the existing "a query authorises nothing" carve-out
+# NO PROVENANCE IS RECORDED WHERE THERE IS NO WORK ITEM TO RECORD AGAINST.
+# That is the rule, and it is a property of the INVOCATION, not of the lane.
+# It holds for every `ops` node — not because they're read-only (several write
+# real files) but because they are task-independent: no slug, no
+# `.sparkle/tasks/<slug>.md`, so there is no ledger to append an entry to. It
+# generalises the existing "a query authorises nothing" carve-out
 # (context/workflow-graph.md) from "read-only" to "no work item to record
 # against" — the actual condition every one of these commands' own `skip_when:
 # invocation_names_no_work_item` guards already tests for. See §9e.
 #
+# ONE LIFECYCLE NODE MEETS THAT CONDITION TOO, AND IT IS NOT AN EXCEPTION.
+# `spec.research` runs both ways: `/sparkle:research <work-slug>` has a work
+# item and records an entry like any other lifecycle node, while
+# `/sparkle:research <topic> --topic` explicitly has none
+# (commands/research.md Step 1) and so records nothing. Stating the rule
+# per-invocation rather than per-lane is what makes that a single rule applied
+# twice instead of a lane-shaped carve-out with a hole in it. Before v6.0.0
+# this node lived in a `map` lane and the question never arose; see the ops
+# lane comment below for why that lane is gone.
+#
 # STAGE 3 DELIBERATELY DOES NOT MODEL THE RECOVERY LADDER AS A GRAPH NODE.
 # It is a real loop (agents/build-orchestrator-agent.md's Recovery Ladder,
 # ~3 rungs, triggered when a subagent-reported artifact is missing) but it
-# fires from any of six dispatch points across the make lane and each firing
+# fires from any of six dispatch points across the build lane and each firing
 # must resume the SPECIFIC step that lost its artifact — there is no
 # "return to caller" edge in a graph whose provenance model is a flat
 # sequence of entered nodes, not a call stack. A fixed `next` would
@@ -45,18 +57,18 @@
 # § "The entry lane is per-invocation".
 #
 # `entry.dispatch-fork` now routes 8 of the 9 previously-node-less commands to
-# real `map`/`ops` nodes (Stage 4). `/sparkle:brainstorm` stays absent from the
-# fork: it writes `.sparkle/tasks/<slug>.md` and closes `shape.*` nodes itself
-# (see shape.intake's context and docs/workflow-graph-design.md §9e), so a
-# `map`/`ops` branch for it would be a second, competing entry point rather
-# than a real one. Every `map`/`ops` node honours the same prologue contract
+# real `ops` nodes (Stage 4). `/sparkle:brainstorm` stays absent from the
+# fork: it writes `.sparkle/tasks/<slug>.md` and closes `spec.*` nodes itself
+# (see spec.intake's context and docs/workflow-graph-design.md §9e), so an
+# `ops` branch for it would be a second, competing entry point rather
+# than a real one. Every `ops` node honours the same prologue contract
 # (context/entry-lane.md) but records no provenance — see the file-header note
 # above.
 #
 # SEVERAL NODES MAY NAME ONE COMMAND FILE, AND THAT IS NOT A DUPLICATE. `ship`
 # performs three (`learn.rules-extract`, `land.archive`, `land.pr`); since the
-# v5.1.0 merges, `verify` performs `prove.verify-gate` and `prove.uat-gate`, and
-# `init` performs `ops.init`, `ops.uat-init` and `map.ux-ingest`. A node's
+# v5.1.0 merges, `verify` performs `verify.verify-gate` and `verify.uat-gate`, and
+# `init` performs `ops.init`, `ops.uat-init` and `ops.ux-ingest`. A node's
 # `command` is therefore the full INVOCATION — `sparkle:verify uat`, not
 # `sparkle:verify` — because that is what /sparkle:go has to print for the
 # routing to be usable. Merging how a behaviour is TYPED is not a claim that the
@@ -80,16 +92,21 @@ version: 1
 
 # Lanes are a revisable starting point (design §4), not a model of the SDLC.
 # Changing this list needs no schema change.
-lanes: [entry, shape, make, prove, learn, land, map, ops]
+lanes: [entry, spec, build, verify, learn, land, ops]
 
 # A path is complete only if it starts at one of these (provenance completeness
 # check, design §3c), and a path SEGMENT may always begin at one — which is what
 # makes re-entering the prologue on the next command legal rather than a skip.
 #
-# `shape.intake` stays declared because it is where the LIFECYCLE begins: the
+# `spec.intake` stays declared because it is where the LIFECYCLE begins: the
 # first lifecycle node on a ledger is checked against this list too, so the entry
 # chain cannot be used to drop a work item straight into `land.archive`.
-entry_points: [entry.context-check, shape.intake]
+#
+# `spec.research` is declared for the same reason and not a weaker one: research
+# that runs BEFORE a task file exists is the ordinary way to use it, so a ledger
+# whose first lifecycle node is `spec.research` is a legal run, and without the
+# declaration the completeness check would reject it.
+entry_points: [entry.context-check, spec.research, spec.intake]
 
 nodes:
 
@@ -173,26 +190,26 @@ nodes:
     # command file may own several keys. What the branch VALUE names is
     # unchanged: the FIRST lifecycle node that invocation enters, which is not
     # always the node it is named after. `/sparkle:build` builds one phase, so it
-    # enters the loop head `make.phase-each` and `make.build` is the body it
+    # enters the loop head `build.phase-each` and `build.build` is the body it
     # runs; `/sparkle:ship` does the rules extraction before it archives. Getting
     # this wrong is caught rather than tolerated: the ledger's adjacency check
     # judges the hand-off against the last LIFECYCLE node, so a branch that lands
     # somewhere unreachable from where the item actually is fails the run.
     branches:
-      task: shape.intake
-      plan: shape.plan
-      creative: shape.creative
-      build: make.phase-each
-      verify: prove.verify-gate
-      verify_uat: prove.uat-gate
+      task: spec.intake
+      plan: spec.plan
+      design: spec.design
+      research: spec.research
+      build: build.phase-each
+      verify: verify.verify-gate
+      verify_uat: verify.uat-gate
       reflect: learn.reflect
       ship: learn.rules-extract
       go: land.worktree-clean
-      c4: map.c4
-      spike: map.spike
-      rules_index: map.rules-index
+      c4: ops.c4
+      rules_index: ops.rules-index
       init: ops.init
-      init_ux: map.ux-ingest
+      init_ux: ops.ux-ingest
       init_uat: ops.uat-init
       doctor: ops.doctor
       roadmap: ops.roadmap
@@ -201,72 +218,89 @@ nodes:
     kind: end
     does: Stop here. A precondition this command needs is not met, and the gate message names which one.
 
-  # --- shape --------------------------------------------------------------
+  # --- spec ---------------------------------------------------------------
+  #
+  # spec.research sits ahead of spec.intake rather than hanging off
+  # spec.complexity-fork. The fork asks how big the work is; whether the work
+  # needs research first is a different question, and answering both at one
+  # branch point would make the fork mean two things. Ahead of intake is also
+  # where it actually runs: research is what a task file gets WRITTEN FROM, so
+  # the common case is that no task file exists yet — which is why it is a
+  # declared entry point and why its `next` is intake. Running it against an
+  # existing slug still works; that path enters at the fork's `research` branch
+  # and the ledger records it like any other lifecycle node. See the file header
+  # for why `--topic` mode records nothing.
 
-  - id: shape.intake
+  - id: spec.research
+    kind: work
+    does: Run an evidence-driven research spike and write a planning-ready ADOPT/BORROW/TRAP/DEFER verdict artifact.
+    command: sparkle:research
+    next: spec.intake
+
+  - id: spec.intake
     kind: work
     does: Write the task file — slug, complexity level, and acceptance criteria that name what a user can observe.
     command: sparkle:task
     context: [complexity-evaluation.md, acceptance-criteria-requirements.md]
-    next: shape.complexity-fork
+    next: spec.complexity-fork
 
-  - id: shape.complexity-fork
+  - id: spec.complexity-fork
     kind: fork
     does: Level 1 goes straight to building. Level 2 and up gets a plan first.
     decided_by: observed
     branches:
-      level_1: make.phase-each
-      level_2_plus: shape.plan
+      level_1: build.phase-each
+      level_2_plus: spec.plan
 
-  - id: shape.plan
+  - id: spec.plan
     kind: work
     does: Break the task into phases, each with its own acceptance criteria and test guidance.
     command: sparkle:plan
     context: [taxonomy-linter.md, phase-gates.md]
-    next: shape.plan-gate
+    next: spec.plan-gate
 
-  - id: shape.plan-gate
+  - id: spec.plan-gate
     kind: gate
     does: Get a human to approve the plan and the itinerary it commits to, before any code exists.
     decided_by: human
-    next: shape.creative-fork
-    on_fail: shape.plan
+    next: spec.design-fork
+    on_fail: spec.plan
 
-  - id: shape.creative-fork
+  - id: spec.design-fork
     kind: fork
-    does: Take the creative lane if the plan flagged a design decision. Otherwise start building.
+    does: Take the design lane if the plan flagged a design decision. Otherwise start building.
     decided_by: state
     branches:
-      creative_required: shape.creative
-      creative_not_required: make.phase-each
+      design_required: spec.design
+      design_not_required: build.phase-each
 
-  - id: shape.creative
+  - id: spec.design
     kind: work
     does: Explore the flagged design decision and write down the option you chose and why.
     command: sparkle:design
-    next: make.phase-each
+    next: build.phase-each
 
   # --- make ---------------------------------------------------------------
 
-  - id: make.phase-each
+  - id: build.phase-each
     kind: loop
     does: Build the next phase. One phase per iteration, each gated before the next begins.
-    body: [make.build, make.phase-gate]
+    body: [build.build, build.phase-gate]
     until: all_phases_complete
     budget: plan:phase_count
     escalate: human
     decided_by: observed
-    next: prove.verify-gate
+    next: verify.verify-gate
 
-  - id: make.build
+  - id: build.build
     kind: work
     does: Build this phase — failing tests first, then the code that passes them, then review, then commit.
     command: sparkle:build
     agent: build-orchestrator-agent
     context: [phase-gates.md, affected-test-selection.md]
-    next: make.batch-each
+    next: build.batch-each
 
-  # make.batch-each: Step 6, one TDD Agent RED->GREEN pass per phase, then a
+  # build.batch-each: Step 6, one TDD Agent RED->GREEN pass per phase, then a
   # per-batch run/investigate/fix loop. Budget 3 matches
   # build-batch-test-agent.md's MAX_ITERATIONS — lowered from 5 (2026-08-18):
   # a wide budget is exactly how repeated guessing gets mistaken for progress.
@@ -274,130 +308,130 @@ nodes:
   # that (escalate the moment the identical failure repeats, regardless of
   # budget remaining); the lower ceiling bounds the cost of everything I8
   # doesn't catch, not a replacement for it.
-  - id: make.batch-each
+  - id: build.batch-each
     kind: loop
     does: Run and fix one test batch until it passes.
-    body: [make.batch-run, make.batch-gate]
+    body: [build.batch-run, build.batch-gate]
     until: batch_green
     budget: 3
     escalate: human
     decided_by: observed
-    next: make.integration-fix-each
+    next: build.integration-fix-each
 
-  - id: make.batch-run
+  - id: build.batch-run
     kind: work
     does: Run this batch's affected tests, teed to the batch iteration log.
     agent: build-batch-test-agent
-    next: make.batch-gate
+    next: build.batch-gate
 
-  - id: make.batch-gate
+  - id: build.batch-gate
     kind: gate
     does: Check whether the batch's tests are green.
     decided_by: observed
-    next: make.batch-each
-    on_fail: make.batch-fix
+    next: build.batch-each
+    on_fail: build.batch-fix
 
-  - id: make.batch-fix
+  - id: build.batch-fix
     kind: work
     does: Investigate the failure to a root cause under the Iron Law, then fix it.
-    next: make.batch-run
+    next: build.batch-run
 
-  # make.integration-fix-each: Step 7, the full suite once at the phase
+  # build.integration-fix-each: Step 7, the full suite once at the phase
   # boundary, plus build and lint. Bundled into one loop rather than three —
-  # prove.verify-gate already bundles the same three checks at the outer
+  # verify.verify-gate already bundles the same three checks at the outer
   # lane, and build/lint run concurrently, so three sequential loop nodes
   # would misrepresent them as ordered. Budget 2 matches Step 7's three
   # independent "Maximum 2 ... fix iterations" lines — lowered from 3
-  # (2026-08-18), same reasoning as make.batch-each above.
-  - id: make.integration-fix-each
+  # (2026-08-18), same reasoning as build.batch-each above.
+  - id: build.integration-fix-each
     kind: loop
     does: Run the full suite, build, and lint at the phase boundary; fix and re-check until clean.
-    body: [make.integration-run, make.integration-gate]
+    body: [build.integration-run, build.integration-gate]
     until: integration_clean
     budget: 2
     escalate: human
     decided_by: observed
-    next: make.review-gate
+    next: build.review-gate
 
-  - id: make.integration-run
+  - id: build.integration-run
     kind: work
     does: Run the full test suite once, then build and lint concurrently.
-    next: make.integration-gate
+    next: build.integration-gate
 
-  - id: make.integration-gate
+  - id: build.integration-gate
     kind: gate
     does: Check whether tests, build, and lint are all clean.
     decided_by: observed
-    next: make.integration-fix-each
-    on_fail: make.integration-fix
+    next: build.integration-fix-each
+    on_fail: build.integration-fix
 
-  - id: make.integration-fix
+  - id: build.integration-fix
     kind: work
     does: Diagnose the failing check under the Iron Law and fix it without breaking the others.
     agent: build-tdd-agent
-    next: make.integration-run
+    next: build.integration-run
 
-  # make.review-gate: Step 8. Reached two ways — directly from
-  # make.integration-fix-each on the first review, and as this loop's own
+  # build.review-gate: Step 8. Reached two ways — directly from
+  # build.integration-fix-each on the first review, and as this loop's own
   # bodylast on a re-review — so PASS always exits past the loop
-  # (next: make.phase-gate) regardless of which way it was entered, and only
-  # FAIL threads through the retry loop (on_fail: make.review-fix-each). This
-  # is the opposite mapping from make.batch-gate/make.integration-gate, whose
+  # (next: build.phase-gate) regardless of which way it was entered, and only
+  # FAIL threads through the retry loop (on_fail: build.review-fix-each). This
+  # is the opposite mapping from build.batch-gate/build.integration-gate, whose
   # PASS closes their loop via `next` — those two are only ever reached from
   # inside their own body, so PASS naturally means "re-evaluate `until` at
   # the loop head." Do not "fix" this to match; see design doc §9d.
-  - id: make.review-gate
+  - id: build.review-gate
     kind: gate
     does: Have the code reviewer judge the phase's diff for quality, security, and pattern compliance.
     decided_by: observed
-    next: make.phase-gate
-    on_fail: make.review-fix-each
+    next: build.phase-gate
+    on_fail: build.review-fix-each
 
   # Budget 2, lowered from 3 (2026-08-18) — same reasoning as
-  # make.batch-each above.
-  - id: make.review-fix-each
+  # build.batch-each above.
+  - id: build.review-fix-each
     kind: loop
     does: Fix the reviewer's blocking findings and re-review, until clean or the budget runs out.
-    body: [make.review-apply-fix, make.review-gate]
+    body: [build.review-apply-fix, build.review-gate]
     until: no_blocking_findings
     budget: 2
     escalate: human
     decided_by: observed
-    next: make.phase-gate
+    next: build.phase-gate
 
-  - id: make.review-apply-fix
+  - id: build.review-apply-fix
     kind: work
     does: Dispatch the TDD agent to fix a blocking finding, under the Iron Law if it names a defect.
     agent: build-tdd-agent
-    next: make.review-gate
+    next: build.review-gate
 
-  - id: make.phase-gate
+  - id: build.phase-gate
     kind: gate
     does: Show a human the finished phase against its acceptance criteria before the next phase starts.
     decided_by: human
-    next: make.phase-each
-    on_fail: make.build
+    next: build.phase-each
+    on_fail: build.build
 
   # --- prove --------------------------------------------------------------
 
-  - id: prove.verify-gate
+  - id: verify.verify-gate
     kind: gate
     does: Run the whole suite, the build, and the linter against the finished work item.
     command: sparkle:verify
     decided_by: observed
     gate_script: project
-    next: prove.uat-fork
-    on_fail: make.phase-each
+    next: verify.uat-fork
+    on_fail: build.phase-each
 
-  - id: prove.uat-fork
+  - id: verify.uat-fork
     kind: fork
     does: Walk the journey in a browser if this repo has UAT configured. Infrastructure work skips it.
     decided_by: config
     branches:
-      uat_configured: prove.uat-gate
+      uat_configured: verify.uat-gate
       uat_not_configured: learn.reflect
 
-  - id: prove.uat-gate
+  - id: verify.uat-gate
     kind: gate
     does: Drive the user journey in a browser and judge it on what a user actually sees.
     command: sparkle:verify uat
@@ -407,7 +441,7 @@ nodes:
     # so UAT is a gate rather than a step that happens to produce a document.
     # Modelled as `work` at Stage 1, which left a run that failed UAT with no
     # legal edge anywhere: the item had to go back and could not.
-    on_fail: make.phase-each
+    on_fail: build.phase-each
 
   # --- learn --------------------------------------------------------------
 
@@ -450,45 +484,43 @@ nodes:
     kind: end
     does: Done. Nothing further is required for this work item.
 
-  # --- map ------------------------------------------------------------------
+  # --- ops ------------------------------------------------------------------
   #
-  # Knowledge/terrain generation about the codebase or system. Task-independent
-  # — no slug, no ledger, no provenance (see file header). Declared for GPS and
+  # Everything task-independent, in one lane: knowledge generation about the
+  # codebase (`c4`, `rules-index`, `ux-ingest`) and repo/process configuration
+  # (`init`, `doctor`, `roadmap`, `uat-init`).
+  #
+  # These were two lanes until v6.0.0 — `map` and `ops`. The split classified
+  # nodes by what their OUTPUT was about, which is not something the graph does
+  # anything with: every node in both lanes carried the same no-provenance rule,
+  # the same prologue contract, and its own copy of the same terminal. So it
+  # bought a second lane name and no navigation, and a reader asking "which lane
+  # is rules-index in" had to guess at a boundary that decided nothing.
+  # `map`'s one member with a real lifecycle role was research, and it moved to
+  # `spec.research`; the rest are here, and `ops.done-end` is now the single
+  # terminal for all of them.
+  #
+  # No slug, no ledger, no provenance (see file header). Declared for GPS and
   # vocabulary completeness: the graph is the one canonical map of the whole
   # command surface, not only the work-item lifecycle subset.
 
-  - id: map.c4
+  - id: ops.c4
     kind: work
     does: Generate or refresh C4 architecture documentation bottom-up (Code -> Component -> Container -> Context).
     command: sparkle:c4
-    next: map.done-end
+    next: ops.done-end
 
-  - id: map.spike
-    kind: work
-    does: Run an evidence-driven research spike and write a planning-ready ADOPT/BORROW/TRAP/DEFER verdict artifact.
-    command: sparkle:research
-    next: map.done-end
-
-  - id: map.rules-index
+  - id: ops.rules-index
     kind: work
     does: Rebuild the agent-rules index from .sparkle/agent-rules/ so dispatched agents load current rules.
     command: sparkle:rules-index
-    next: map.done-end
+    next: ops.done-end
 
-  - id: map.ux-ingest
+  - id: ops.ux-ingest
     kind: work
     does: Scaffold ux-patterns.md so UAT's UX-conformance pass has a baseline to check against.
     command: sparkle:init ux
-    next: map.done-end
-
-  - id: map.done-end
-    kind: end
-    does: Done. The knowledge artifact is written; nothing further is required for this invocation.
-
-  # --- ops --------------------------------------------------------------
-  #
-  # Repo/process configuration and maintenance. Task-independent — same
-  # no-provenance reasoning as map.
+    next: ops.done-end
 
   - id: ops.init
     kind: work
@@ -516,4 +548,4 @@ nodes:
 
   - id: ops.done-end
     kind: end
-    does: Done. The repo or config change is written; nothing further is required for this invocation.
+    does: Done. The knowledge artifact or config change is written; nothing further is required for this invocation.
