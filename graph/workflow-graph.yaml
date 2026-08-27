@@ -243,7 +243,7 @@ nodes:
   - id: shape.creative
     kind: work
     does: Explore the flagged design decision and write down the option you chose and why.
-    command: sparkle:creative
+    command: sparkle:design
     next: make.phase-each
 
   # --- make ---------------------------------------------------------------
@@ -466,7 +466,7 @@ nodes:
   - id: map.spike
     kind: work
     does: Run an evidence-driven research spike and write a planning-ready ADOPT/BORROW/TRAP/DEFER verdict artifact.
-    command: sparkle:spike
+    command: sparkle:research
     next: map.done-end
 
   - id: map.rules-index

@@ -313,5 +313,5 @@ All of these typically need CREATIVE exploration:
 - API requirements documented? [YES/NO/N/A]
 - Implementation roadmap defined? [YES/NO]
 
-→ Proceed to /sparkle:creative (mandatory for L4)
+→ Proceed to /sparkle:design (mandatory for L4)
 ```

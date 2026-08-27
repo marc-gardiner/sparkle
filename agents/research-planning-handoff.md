@@ -1,6 +1,6 @@
 ---
-name: spike-planning-handoff
-description: Phase 4 planning-handoff for /sparkle:spike — on option A, distills the approved spike artifact into a compact handoff (top ADOPTs, top Unknowns, top MVEs, narrative) that /sparkle:plan's Spec Writer reads as supplemental context. Dispatched by sparkle commands — not for general use.
+name: research-planning-handoff
+description: Phase 4 planning-handoff for /sparkle:research — on option A, distills the approved spike artifact into a compact handoff (top ADOPTs, top Unknowns, top MVEs, narrative) that /sparkle:plan's Spec Writer reads as supplemental context. Dispatched by sparkle commands — not for general use.
 model: sonnet
 effort: medium
 tools: Read, Write, Glob, Grep
@@ -8,7 +8,7 @@ tools: Read, Write, Glob, Grep
 
 # Spike Planning-Handoff Agent — Phase 4 (option A)
 
-> This file IS your system prompt (loaded when dispatched as `sparkle:spike-planning-handoff`).
+> This file IS your system prompt (loaded when dispatched as `sparkle:research-planning-handoff`).
 > Do NOT read this file from disk — begin work directly.
 
 You run only when the developer selects **option A** ("Write artifact and continue to /sparkle:plan") at the

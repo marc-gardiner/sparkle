@@ -21,7 +21,7 @@ recorded ±25–35% single-run variance
 that only repeat runs can resolve. A fixture too expensive to repeat can't
 fix that. A heavier Level 3+ fixture can be added later under
 `benchmark/fixtures/` for work the Hello World fixture is too small to
-exercise (`/sparkle:creative`, multi-phase plans) — swap `commands` in the
+exercise (`/sparkle:design`, multi-phase plans) — swap `commands` in the
 config for that fixture's sequence.
 
 ## Two consumers, one harness core

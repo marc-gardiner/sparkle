@@ -50,7 +50,7 @@ the UAT phase gate, journey mode recording nothing) are stated there.
 **Reads from:**
 - `.sparkle/tasks/<slug>.md` — task → journey resolution; execution state. Read from the task's branch tip: `git show feature/<slug>:.sparkle/tasks/<slug>.md`
 - `.sparkle/roadmap/<feat-slug>.md` — feature → journey resolution. Resolve the task's `feature:` frontmatter, then `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (`metadata_branch` from `.sparkle/sparkle-config.md`)
-- `.sparkle/creative/<slug>-*-user-journey.md` — primary journey location (creative-user-journey-agent output)
+- `.sparkle/creative/<slug>-*-user-journey.md` — primary journey location (design-user-journey-agent output)
 - `.sparkle/e2e-journeys/<journey-id>.md` — secondary journey location (cross-task / persistent journeys)
 - `.sparkle/sparkle-config.md` — `## UAT` section (default_sections, default_skip_ux_check, etc.)
 - `.sparkle/uat-config.md` — base URL, persona map, auth, isolation strategy
@@ -124,7 +124,7 @@ Validate sections are in the vocabulary; unknown values STOP with usage error.
    a. Read the task file from the task's branch tip: `git show feature/<slug>:.sparkle/tasks/<slug>.md`; if it references a journey doc by path, use that path
    b. Otherwise, **Glob** `.sparkle/creative/<slug>-*-user-journey.md` — if exactly one match, use it
    c. Otherwise, resolve the task's `feature:` frontmatter and read `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md`, then check `.sparkle/e2e-journeys/<feature-slug>.md` (**Glob**)
-   d. Otherwise: STOP with creation instructions (run `/sparkle:creative` for task-scoped journey, or hand-author one from `${CLAUDE_PLUGIN_ROOT}/templates/journey-template.md` at `.sparkle/e2e-journeys/<id>.md`)
+   d. Otherwise: STOP with creation instructions (run `/sparkle:design` for task-scoped journey, or hand-author one from `${CLAUDE_PLUGIN_ROOT}/templates/journey-template.md` at `.sparkle/e2e-journeys/<id>.md`)
 3. Positional value matches `^\d+-` → treat as journey-id; **Glob** `.sparkle/e2e-journeys/<id>.md`. Anything else is treated as a task slug per step 2; if no in-flight branch or task file exists for it, fall back to the `e2e-journeys/` lookup before erroring
 
 Set `mode = task | journey` for downstream artifact naming.
@@ -426,7 +426,7 @@ Per-complexity recommended placement:
 |------------|------------------------------------------------------------------------------------------------------------------------------------|
 | Level 1    | `/sparkle:task` → `/sparkle:build` → (optional) `/sparkle:verify uat` → `/sparkle:ship`                                                    |
 | Level 2    | `/sparkle:roadmap feature create` → `/sparkle:plan` → `/sparkle:build` → (recommended) `/sparkle:verify uat` → (optional) `/sparkle:reflect` → `/sparkle:ship` |
-| Level 3    | `/sparkle:roadmap` → `/sparkle:plan` → `/sparkle:creative` → `/sparkle:build` → **`/sparkle:verify uat`** → `/sparkle:build` (E2E impl) → `/sparkle:reflect` → `/sparkle:ship` |
+| Level 3    | `/sparkle:roadmap` → `/sparkle:plan` → `/sparkle:design` → `/sparkle:build` → **`/sparkle:verify uat`** → `/sparkle:build` (E2E impl) → `/sparkle:reflect` → `/sparkle:ship` |
 | Level 4    | Same as Level 3, with UAT **strongly recommended**                                                                                 |
 
 **UAT FAIL → Build**: User invokes `/sparkle:build <slug>`. Build reads the report and treats Required findings as task work. Re-run `/sparkle:verify uat` after build completes.

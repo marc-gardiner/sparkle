@@ -1,7 +1,7 @@
-# Spike Card Contract — shared output schema for `/sparkle:spike` Phase 1 lane agents
+# Spike Card Contract — shared output schema for `/sparkle:research` Phase 1 lane agents
 
-All Phase 1 research-lane agents (`spike-academic-research`, `spike-oss-production`,
-`spike-practitioner-discourse`, `spike-docs`, `spike-codebase`) and the Phase 1b
+All Phase 1 research-lane agents (`research-academic-research`, `research-oss-production`,
+`research-practitioner-discourse`, `research-docs`, `research-codebase`) and the Phase 1b
 deep-research paths emit a **spike card** in this exact shape. The Phase 2 synthesis agent
 parses these cards deterministically, so the schema is binding — a lane may *add*
 lane-specific sections but must never rename, drop, or reorder the required ones.
@@ -100,7 +100,7 @@ to reuse across a *changed* one:
 `approved_depth`, **and** `approved_lanes` all match the current run. Any mismatch (the framing brief
 changed, the human re-scoped depth/lanes, or it is a different run) makes the card **stale** — it is
 ignored and the lane is re-dispatched. A card with `Status` other than COMPLETE/EMPTY is also never
-reused. This prevents a later `/sparkle:spike` on the same work slug from silently consuming a stale card.
+reused. This prevents a later `/sparkle:research` on the same work slug from silently consuming a stale card.
 
 ## Provenance fields the orchestrator collects (for the Phase 4 artifact)
 

@@ -128,7 +128,7 @@ own `.sparkle/tasks/<slug>.md`, so interruption recovery is just "re-enter the l
 
 Two lanes sit outside this spine and carry **no ledger entry**, because they generate
 knowledge or configure the repo rather than advancing a work item: `map` (`/sparkle:c4`,
-`/sparkle:spike`, `/sparkle:rules-index`, `/sparkle:init ux`) and `ops` (`/sparkle:init`,
+`/sparkle:research`, `/sparkle:rules-index`, `/sparkle:init ux`) and `ops` (`/sparkle:init`,
 `/sparkle:doctor`, `/sparkle:roadmap`, `/sparkle:init uat`).
 
 ### 2b. Inside `make.phase-each` — the three fix loops
@@ -205,8 +205,8 @@ same-tier specialists, no second orchestration layer:
 
 | Command | Fans out to | Model tier(s) |
 |---|---|---|
-| `/sparkle:creative` | Architecture, User Journey, UI/UX, Algorithm design agents | Opus (Architecture, Journey, Algorithm) / Sonnet (UI/UX) |
-| `/sparkle:spike` | Framing → 5 research lane agents → Synthesis → Adversarial / First-Principles → Planning Handoff | Sonnet (framing, lanes, handoff) / Opus (synthesis, adversarial) |
+| `/sparkle:design` | Architecture, User Journey, UI/UX, Algorithm design agents | Opus (Architecture, Journey, Algorithm) / Sonnet (UI/UX) |
+| `/sparkle:research` | Framing → 5 research lane agents → Synthesis → Adversarial / First-Principles → Planning Handoff | Sonnet (framing, lanes, handoff) / Opus (synthesis, adversarial) |
 | `/sparkle:c4` | code → component → container → context → annotator → backlink → verifier, plus entity/glossary aggregators | Haiku (code, annotator, verifier) / Sonnet (component, container, context) |
 | `/sparkle:verify uat` | Walker (one per journey section) → Synthesizer → E2E Spec Writer | Sonnet (walker, synthesizer) / Haiku (spec writer) |
 

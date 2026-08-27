@@ -36,7 +36,7 @@ for the three `/sparkle:init` rows.
 | `/sparkle:init uat` | **Sonnet** | Interview-driven setup — structured but conversational |
 | `/sparkle:init ux` | **Sonnet** | Orchestration (v1.8 stub: spawns UX walker for live-walk mode) |
 | `/sparkle:plan` | **Opus** | Complex planning requiring deep strategic thinking |
-| `/sparkle:creative` | **Sonnet** | Orchestration logic (delegates to subagents) |
+| `/sparkle:design` | **Sonnet** | Orchestration logic (delegates to subagents) |
 | `/sparkle:build` | **Sonnet** | Orchestration logic (delegates to subagents) |
 | `/sparkle:reflect` | **Sonnet** | Orchestration logic; spawns the Reflection Agent |
 | `/sparkle:ship` | **Haiku** | Structured documentation following templates |
@@ -229,11 +229,11 @@ reduction, fine for mechanical work, risky for hard reasoning):
 | build-batch-test-agent | investigate-then-fix debugging loop |
 | build-code-reviewer-agent | judgment, but bounded by criteria |
 | reflection-agent | structured analysis |
-| creative-uiux-agent | structured design exploration |
+| design-uiux-agent | structured design exploration |
 | spec-writer-agent | planning / strategy |
-| creative-architecture-agent | deep system design |
-| creative-algorithm-agent | algorithmic trade-offs |
-| creative-user-journey-agent | end-to-end UX reasoning |
+| design-architecture-agent | deep system design |
+| design-algorithm-agent | algorithmic trade-offs |
+| design-user-journey-agent | end-to-end UX reasoning |
 
 The batch agent's **model** is raised per-dispatch for predictably-hard batches
 (pre-generation routing); its `effort` cannot be overridden per-dispatch and stays at the

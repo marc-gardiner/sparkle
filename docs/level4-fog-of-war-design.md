@@ -43,7 +43,7 @@ yet. A phase 4 that depends on what phase 2 discovers cannot honestly get a targ
 verification gate at plan time — those fields get filled in with a guess, and the guess either
 turns out right by luck or gets silently revised later with no record that it was ever a guess.
 
-**The case that it's not:** Sparkle's Level 4 workflow already includes `/sparkle:creative`
+**The case that it's not:** Sparkle's Level 4 workflow already includes `/sparkle:design`
 (mandatory for L4) as a place where a specific unresolved design decision gets settled before the
 phase that depends on it is built — and phases can, in practice, get added or revised at any point
 via a normal roadmap edit, since `ROADMAP.md` itself is a living document, not a frozen contract.
@@ -107,7 +107,7 @@ step only after.
 ## 5. Open questions this sketch deliberately leaves open
 
 - Does the fog-or-phase test hold up against a real task, or does Level 4 planning's existing
-  `/sparkle:creative` step already cover the same ground under a different name? (§ 2's "milder
+  `/sparkle:design` step already cover the same ground under a different name? (§ 2's "milder
   failure mode" possibility.)
 - If a graph change is eventually warranted, does provenance recording for a graduated phase reuse
   `make.phase-each`'s existing entered/completed row shape, or does graduation need its own

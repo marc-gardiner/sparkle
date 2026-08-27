@@ -3,9 +3,9 @@ description: Evidence-driven R&D research spike — classifies ambiguity, fans o
 argument-hint: <work-slug | topic-slug> [--topic] [--mode landscape|architecture|build-vs-buy|evaluation|implementation-scope|deep]
 ---
 
-# SPIKE Command — Multi-Source Research Spike
+# RESEARCH Command — Multi-Source Research Spike
 
-`/sparkle:spike` is a repeatable, evidence-driven R&D command — an **uncertainty-reduction
+`/sparkle:research` is a repeatable, evidence-driven R&D command — an **uncertainty-reduction
 pipeline controller**. It classifies the ambiguity of a research question *first*, then
 routes to the right research lanes, grades every piece of evidence by source quality
 (A/B/C/D), synthesizes verdicts (ADOPT / BORROW / TRAP / DEFER), adversarially challenges
@@ -24,7 +24,7 @@ questions, evaluating an unfamiliar space. The artifact feeds directly into `/sp
 ## Pipeline Overview
 
 ```
-Phase 0  Framing      → spike-framing-agent → HUMAN GATE #1 (proceed / narrow / abort)
+Phase 0  Framing      → research-framing-agent → HUMAN GATE #1 (proceed / narrow / abort)
 Phase 1  Fan-out      → 5 lane agents in one message (concurrent)
 Phase 1b Deep probes  → 0–3 approved probes (human-assist or agent-run)   [optional]
 Phase 2  Synthesis    → verdict tables + Decision Register + Knowns/Unknowns + MVEs
@@ -72,8 +72,8 @@ graph, and a half-written spike artifact is not on the graph.
 2. **Argument required.** If no argument was provided, **STOP** with:
 
    ```
-   Usage: /sparkle:spike <work-slug>           # research scoped to an existing task
-          /sparkle:spike <topic-slug> --topic  # ad-hoc research on a free topic
+   Usage: /sparkle:research <work-slug>           # research scoped to an existing task
+          /sparkle:research <topic-slug> --topic  # ad-hoc research on a free topic
    ```
 
 ---
@@ -97,7 +97,7 @@ ELSE (ARG is interpreted as a work slug):
 
         <ARG> not found in .sparkle/tasks/. Create a work file at
         tasks/<ARG>.md (via /sparkle:task or roadmap linking) or pass a topic
-        slug directly: /sparkle:spike <ARG> --topic
+        slug directly: /sparkle:research <ARG> --topic
 ```
 
 *(Satisfies AC-ERROR-2.)*
@@ -109,7 +109,7 @@ Derive `artifact_slug` from the work/topic (kebab-case, ≤60 chars). Re-spikes 
 
 ## Step 1.5: Interrupted-Run Detection (REQUIRED — AC-ASYNC-3)
 
-A prior `/sparkle:spike <work_slug>` may have been interrupted mid-phase (context reset, timeout,
+A prior `/sparkle:research <work_slug>` may have been interrupted mid-phase (context reset, timeout,
 Ctrl-C). Before any framing or fan-out runs, detect a partial run and let the human choose —
 **never silently overwrite a partial artifact.**
 
@@ -136,7 +136,7 @@ IF a -spike.md exists with `status: approved`:
         An approved spike artifact already exists at
         .sparkle/research/<work_slug>-<artifact_slug>-spike.md.
         Approved artifacts are immutable — re-spike with a new artifact slug
-        or a -v2 suffix (e.g. /sparkle:spike <work_slug>  → derive <artifact_slug>-v2).
+        or a -v2 suffix (e.g. /sparkle:research <work_slug>  → derive <artifact_slug>-v2).
 
       (A different artifact_slug is a fresh re-spike — fall through to Step 2.)
 ```
@@ -188,7 +188,7 @@ Dispatch the framing agent (its methodology is its system prompt; pass only vari
 stable-prefix-first per `${CLAUDE_PLUGIN_ROOT}/context/cacheable-prompt-layout.md`):
 
 ```
-- subagent_type: "sparkle:spike-framing-agent"
+- subagent_type: "sparkle:research-framing-agent"
 - model: sonnet      # tiered routing default; overridable via sparkle-config § Research Spike
 - description: "Frame spike: <work_slug>"
 - prompt: |
@@ -283,11 +283,11 @@ a distilled summary (the orchestrator does not inline card bodies).
 
 | Lane (dispatch only if ACTIVATE) | Agent | Card file |
 |----------------------------------|-------|-----------|
-| Academic / SOTA        | `sparkle:spike-academic-research`       | `…-academic-card.md` |
-| OSS / Production       | `sparkle:spike-oss-production`          | `…-oss-production-card.md` |
-| Practitioner Discourse | `sparkle:spike-practitioner-discourse` | `…-practitioner-discourse-card.md` |
-| Official Docs          | `sparkle:spike-docs`                   | `…-docs-card.md` |
-| Internal / Codebase    | `sparkle:spike-codebase`               | `…-codebase-card.md` |
+| Academic / SOTA        | `sparkle:research-academic-research`       | `…-academic-card.md` |
+| OSS / Production       | `sparkle:research-oss-production`          | `…-oss-production-card.md` |
+| Practitioner Discourse | `sparkle:research-practitioner-discourse` | `…-practitioner-discourse-card.md` |
+| Official Docs          | `sparkle:research-docs`                   | `…-docs-card.md` |
+| Internal / Codebase    | `sparkle:research-codebase`               | `…-codebase-card.md` |
 
 - **Evidence grading (AC-VERIFY-7)**: every card carries A/B/C/D grades per source via the shared
   contract `${CLAUDE_PLUGIN_ROOT}/context/spike-card-contract.md`.
@@ -299,7 +299,7 @@ a distilled summary (the orchestrator does not inline card bodies).
   the card header's `framing_sha` + `approved_depth` + `approved_lanes` all match the current run AND its
   `Status` is COMPLETE/EMPTY. Any mismatch (framing brief changed, re-scoped depth/lanes, different run)
   or a non-terminal status makes the card **stale** → ignore it and re-dispatch the lane. Dispatch only
-  lanes whose cards are missing, incomplete, or stale — so a later `/sparkle:spike` on the same slug never
+  lanes whose cards are missing, incomplete, or stale — so a later `/sparkle:research` on the same slug never
   silently consumes an out-of-date card. `## Spike State` (`Spike Phase: 1 — fan-out`, with `run_id`)
   tracks which lanes have returned this run.
 
@@ -335,7 +335,7 @@ For each probe with `gate_disposition: approve` and `run_mode: human-assist`:
 
 For each probe with `gate_disposition: approve` and `run_mode: agent-run` (build Phase 2b — IMPLEMENTED):
 
-5. **Dispatch** one `sparkle:spike-deep-research-agent` per agent-run probe (in the lane fan-out message when
+5. **Dispatch** one `sparkle:research-deep-research-agent` per agent-run probe (in the lane fan-out message when
    safe, or just after it), passing `work_slug`, `artifact_slug`, the probe
    (`probe_id`/`research_question`/`ambiguity_dimension`/`expected_output_shape`), `run_id`, `framing_sha`,
    `approved_depth`, `approved_lanes`, and the framing-brief path. The agent runs the academic→practitioner
@@ -356,7 +356,7 @@ After Step 4 + Step 4b complete, record results in Spike State and CONTINUE to S
 
 ## Step 5: Phase 2 — Synthesis  (build Phase 3 — IMPLEMENTED)
 
-Dispatch `sparkle:spike-synthesis-agent`. If its model is unavailable, **STOP and tell the
+Dispatch `sparkle:research-synthesis-agent`. If its model is unavailable, **STOP and tell the
 user** — do not dispatch it on a weaker one. Synthesis assigns the verdicts the whole
 spike is for, and a downgraded run returns verdicts that look identical and are not.
 Waiting is cheap; a silently weaker decision surface is not. It reads
@@ -375,13 +375,13 @@ Run the passes that apply; all are evidence-anchored and **procedurally independ
 staging file / draft surface, not the synthesis agent's reasoning):
 
 1. **Adversarial (Phase 3)** — for each high-stakes ADOPT in `decisions-pending.md`, dispatch one
-   `sparkle:spike-adversarial-agent` (≤3; batch if more, noting it), each on its entry index, in one message.
+   `sparkle:research-adversarial-agent` (≤3; batch if more, noting it), each on its entry index, in one message.
    Each returns **Upheld** / **Revised** and appends a `### Challenge:` block to `## Adversarial Challenges`
    — a refutation exists for **every** high-stakes ADOPT (AC-VERIFY-4); fresh instance + file handoff +
    evidence anchor (AC-VERIFY-4A). **AC-RISK-1**: a `Revised`/hard-reject disposition means that ADOPT
    **cannot** be written unchanged — it becomes BORROW/TRAP/DEFER, or is surfaced at the Phase 4 gate as an
    explicit human override. Skip entirely if 0 high-stakes ADOPTs ("Adversarial: 0 challenges").
-2. **First-principles (Phase 3b)** — dispatch `sparkle:spike-first-principles-review` over the recommendation
+2. **First-principles (Phase 3b)** — dispatch `sparkle:research-first-principles-review` over the recommendation
    surface; it writes `## First-Principles Review` (Earned/Revised/Unsupported). Any **Unsupported**
    assumption under an ADOPT is surfaced at the Phase 4 gate.
 3. **Peer-review** — for any **academic ADOPT** (resting on Academic-lane A-grade evidence), apply the
@@ -447,11 +447,11 @@ re-spike uses a new artifact slug or `-v2`.
 
 ### Step 7c — Option A handoff (AC-ASYNC-4)
 
-On **option A** only, dispatch `sparkle:spike-planning-handoff` over the written artifact; it writes
+On **option A** only, dispatch `sparkle:research-planning-handoff` over the written artifact; it writes
 `.sparkle/research/<work_slug>-<artifact_slug>-handoff.md` (top-3 ADOPTs / Unknowns / MVEs + narrative)
 for `/sparkle:plan`'s Spec Writer. **Option C** writes nothing and re-enters Phase 0 with narrowed angles.
 
-Record `Spike Phase: 4 — complete` in Spike State. `/sparkle:spike` now runs end-to-end.
+Record `Spike Phase: 4 — complete` in Spike State. `/sparkle:research` now runs end-to-end.
 
 ---
 
@@ -480,7 +480,7 @@ current run** (Step 4 reuse rule); stale cards are re-dispatched, not regenerate
 ## Usage
 
 ```
-/sparkle:spike <work-slug>                     # spike scoped to an existing task file
-/sparkle:spike <topic-slug> --topic            # ad-hoc research on a free topic
-/sparkle:spike <work-slug> --mode architecture # force a mode (depth/lane preset); classifier still runs
+/sparkle:research <work-slug>                     # spike scoped to an existing task file
+/sparkle:research <topic-slug> --topic            # ad-hoc research on a free topic
+/sparkle:research <work-slug> --mode architecture # force a mode (depth/lane preset); classifier still runs
 ```

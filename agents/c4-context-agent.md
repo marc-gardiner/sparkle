@@ -118,7 +118,7 @@ For each:
 - Persona it serves
 - Feature it covers
 
-**Do NOT invent journeys.** If a feature has no journey doc, list it as a "gap" (Recommended next step: `/sparkle:creative` or hand-author).
+**Do NOT invent journeys.** If a feature has no journey doc, list it as a "gap" (Recommended next step: `/sparkle:design` or hand-author).
 
 ### Step 6: External Systems and Dependencies
 

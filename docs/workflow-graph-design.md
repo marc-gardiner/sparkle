@@ -21,7 +21,7 @@ Sparkle's workflow is expressed as numbered steps inside 19 independent command 
 0    0.0    0.01    0.02    0.03    0.05    0.1    0.2    0.3    0.5
 ```
 
-`commands/creative.md` runs `0.01 → 0.02 → 0.03 → 0.05 → 0.1 → 0.5` because each new precondition had to be wedged in front of the previous one. These are sedimentary layers, not a taxonomy.
+`commands/design.md` runs `0.01 → 0.02 → 0.03 → 0.05 → 0.1 → 0.5` because each new precondition had to be wedged in front of the previous one. These are sedimentary layers, not a taxonomy.
 
 The same operation carries a different number in every file. **"Phase Gate" is step `0.05`, `0.1`, `0.2`, or `0.3`** depending on which command you are reading. `4a/4b/4c` and `4B/4C/4D/4E` coexist in the same plugin meaning different things.
 

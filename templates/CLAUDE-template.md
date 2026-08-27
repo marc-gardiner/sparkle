@@ -49,7 +49,7 @@ Tasks are classified into 4 complexity levels — see `${CLAUDE_PLUGIN_ROOT}/con
 
 - **Level 1**: `/sparkle:task` → `/sparkle:build` → (optional UAT/reflect) → `/sparkle:ship`. No roadmap feature required.
 - **Level 2**: `/sparkle:roadmap feature create` → `/sparkle:plan` → `/sparkle:build` → (recommended UAT) → `/sparkle:ship`.
-- **Level 3**: Add `/sparkle:creative` before build; **`/sparkle:verify uat`** between phase builds and E2E implementation.
+- **Level 3**: Add `/sparkle:design` before build; **`/sparkle:verify uat`** between phase builds and E2E implementation.
 - **Level 4**: Same as Level 3; mandatory archiving.
 
 The current task's complexity level is documented in `.sparkle/tasks/<slug>.md`.
@@ -84,8 +84,8 @@ This file stays short by design; detail loads on demand from the files that alre
 | `/sparkle:task` | Quick Level 1 execution |
 | `/sparkle:roadmap` | Feature/version management |
 | `/sparkle:plan` | Task planning (Level 2-4) |
-| `/sparkle:spike` | Evidence-driven research spike for high-ambiguity decisions |
-| `/sparkle:creative` | Design decisions (Level 3-4) |
+| `/sparkle:research` | Evidence-driven research spike for high-ambiguity decisions |
+| `/sparkle:design` | Design decisions (Level 3-4) |
 | `/sparkle:build` | TDD implementation, one phase at a time |
 | `/sparkle:reflect` | Task reflection |
 | `/sparkle:ship` | Archive + PR |

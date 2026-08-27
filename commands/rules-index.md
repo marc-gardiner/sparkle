@@ -235,13 +235,13 @@ Index written to: .sparkle/agent-rules-index.md
 
 Run this command:
 - After adding or modifying rule files
-- The command is automatically triggered by `/sparkle:plan`, `/sparkle:creative`, and `/sparkle:build` if rules have changed
+- The command is automatically triggered by `/sparkle:plan`, `/sparkle:design`, and `/sparkle:build` if rules have changed
 
 ## Auto-Reindex Check
 
 The following commands check if reindexing is needed:
 - `/sparkle:plan`
-- `/sparkle:creative`
+- `/sparkle:design`
 - `/sparkle:build`
 
 **Check logic:**
