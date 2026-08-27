@@ -228,7 +228,7 @@ So the node is `spec.<name>` — the retrospective sibling of `spec.research`, b
 planning — and **Phase 53 lands after Phase 52's PR3**. This is Phase 52's own argument applied to
 itself; ignoring it here would be inconsistent.
 
-`entry.dispatch-fork` gains one branch key. Provenance follows `map.spike`'s existing precedent:
+`entry.dispatch-fork` gains one branch key. Provenance follows `spec.research`'s existing precedent:
 task-independent, no ledger entry.
 
 ### 6.2 The memory manifest has a pre-existing hole

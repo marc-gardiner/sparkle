@@ -152,24 +152,26 @@ Each phase produces a working, tested increment. You review real code, not plans
 
 ### Crash-Resilient State Tracking
 
-Every command enters a **node on the workflow graph** — eight lanes cover the whole
-command surface, not just the build lifecycle: `shape → make → prove → learn → land`
-tracks a work item from intake to shipped PR, and `map`/`ops` cover the commands that
-generate knowledge about the codebase or configure the repo (`c4`, `spike`,
+Every command enters a **node on the workflow graph** — seven lanes cover the whole
+command surface, not just the build lifecycle: `spec → build → verify → learn → land`
+tracks a work item from intake to shipped PR, and `ops` covers the commands that
+generate knowledge about the codebase or configure the repo (`c4`,
 `rules-index`, `init ux`, `init`, `doctor`, `roadmap`, `init uat`). A command that
 advances a work item records its node as an append-only entry on that task's file
 (`tasks/<slug>.md` § Workflow Provenance, committed to the task's branch). Terminal
 crash? Session timeout? Network hiccup? Just run the command again—Sparkle re-enters
 the node that never completed and **resumes from exactly where it stopped**.
 
-`map`/`ops` commands are task-independent — no slug, no task file — so they enter a
+`ops` commands are task-independent — no slug, no task file — so they enter a
 real node but write no ledger entry; there is nothing to resume because there is no
 task to resume against. The distinction is *has a work item*, not *read vs. write*:
 `/sparkle:c4` and `/sparkle:init` both write real files and still record nothing.
+`/sparkle:research` sits on either side depending on how it is invoked — with a work
+slug it records an entry, with `--topic` it has no work file and records none.
 
 ```yaml
 provenance:
-  - node: make.build
+  - node: build.build
     entered: 2026-08-15T09:44:05Z      # no `completed` — this IS the interruption
 ```
 
@@ -177,7 +179,7 @@ An entry with `entered` and no `completed` is the resumption signal, so nothing 
 track a separate "can resume" flag and get it wrong. `/sparkle:go` reads it back to you:
 
 ```
-fix-auth  ·  make.build  (7 of 16)
+fix-auth  ·  build.build  (7 of 16)
 → Build this phase — failing tests first, then the code that passes them, then review, then commit.
   (entered but not completed — this is where the run was interrupted; resume here)
 ```
@@ -733,7 +735,7 @@ not restated per command.
 ```
 
 3. Reference context files with: `Read: ${CLAUDE_PLUGIN_ROOT}/context/[file].md`
-4. If the command advances a work item's lifecycle (rather than being a `map`/`ops`
+4. If the command advances a work item's lifecycle (rather than being an `ops`
    query or config command), add its nodes to `graph/workflow-graph.yaml` and validate
    with `bash scripts/graph-validator.sh` — see `docs/technical-guide.md` §2 and
    `context/workflow-graph.md` before inventing a new status scheme by hand.

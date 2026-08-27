@@ -83,29 +83,30 @@ rationale: [`docs/workflow-graph-design.md`](workflow-graph-design.md).
 
 ```mermaid
 flowchart LR
-    Entry["entry.*<br/>prologue every command runs first"] --> Shape
+    Entry["entry.*<br/>prologue every command runs first"] --> Spec
 
-    subgraph Shape["shape — decide what to build"]
-        SI["shape.intake"] --> SCF{"shape.complexity-fork"}
-        SCF -->|"Level 1"| SkipToMake["straight to make"]
-        SCF -->|"Level 2-4"| SP["shape.plan"] --> SPG{"shape.plan-gate"}
-        SPG --> SCF2{"shape.creative-fork"}
-        SCF2 -->|"design decision needed"| SC["shape.creative"]
+    subgraph Spec["spec — decide what to build"]
+        SR["spec.research<br/>(optional, also an entry point)"] --> SI["spec.intake"]
+        SI --> SCF{"spec.complexity-fork"}
+        SCF -->|"Level 1"| SkipToBuild["straight to build"]
+        SCF -->|"Level 2-4"| SP["spec.plan"] --> SPG{"spec.plan-gate"}
+        SPG --> SCF2{"spec.design-fork"}
+        SCF2 -->|"design decision needed"| SC["spec.design"]
     end
 
-    Shape --> Make
+    Spec --> Build
 
-    subgraph Make["make — build it, one phase at a time"]
-        MPE["make.phase-each — loop, one iteration per phase<br/>(detail: §2b)"]
+    subgraph Build["build — build it, one phase at a time"]
+        MPE["build.phase-each — loop, one iteration per phase<br/>(detail: §2b)"]
     end
 
-    Make --> Prove
+    Build --> Verify
 
-    subgraph Prove["prove — verify it actually works"]
-        PVG{"prove.verify-gate"} --> PUF{"prove.uat-fork"} --> PUG{"prove.uat-gate"}
+    subgraph Verify["verify — prove it actually works"]
+        PVG{"verify.verify-gate"} --> PUF{"verify.uat-fork"} --> PUG{"verify.uat-gate"}
     end
 
-    Prove --> Learn
+    Verify --> Learn
 
     subgraph Learn["learn — capture what it taught"]
         LR["learn.reflect"] --> LRE["learn.rules-extract"]
@@ -118,7 +119,7 @@ flowchart LR
     end
 ```
 
-A node id (`make.phase-each`, `shape.plan-gate`) is not a status label — it is a position
+A node id (`build.phase-each`, `spec.plan-gate`) is not a status label — it is a position
 on this graph, and the suffix tells you what kind of node it is: `-check` is a guard,
 `-fork` picks one path with no side effects, `-gate` judges finished work and can route
 backward, `-each` is a bounded loop, no suffix means real side effects, `-end` means the
@@ -126,12 +127,18 @@ run stops there. A work item's position is recorded as an append-only ledger ent
 own `.sparkle/tasks/<slug>.md`, so interruption recovery is just "re-enter the last
 `entered`-with-no-`completed` node" — not a separate recovery mechanism.
 
-Two lanes sit outside this spine and carry **no ledger entry**, because they generate
-knowledge or configure the repo rather than advancing a work item: `map` (`/sparkle:c4`,
-`/sparkle:research`, `/sparkle:rules-index`, `/sparkle:init ux`) and `ops` (`/sparkle:init`,
+One lane sits outside this spine and carries **no ledger entry**, because its commands
+generate knowledge or configure the repo rather than advancing a work item: `ops`
+(`/sparkle:c4`, `/sparkle:rules-index`, `/sparkle:init ux`, `/sparkle:init`,
 `/sparkle:doctor`, `/sparkle:roadmap`, `/sparkle:init uat`).
 
-### 2b. Inside `make.phase-each` — the three fix loops
+`/sparkle:research` is the one command that can go either way. It is a lifecycle node
+(`spec.research`, ahead of `spec.intake`) because research is what a task file gets
+written from — but `/sparkle:research <topic> --topic` has no work file, so there is no
+ledger to append to and it records nothing. The no-provenance rule is stated about the
+invocation, not the lane, which is what lets one node cover both modes.
+
+### 2b. Inside `build.phase-each` — the three fix loops
 
 This is the part of the graph the design doc calls the hardest case, because one phase's
 build is itself three nested retry loops, each with its own budget and its own gate. It is
@@ -139,26 +146,26 @@ dispatched by `/sparkle:build` — one phase, human reviews after (see §3).
 
 ```mermaid
 flowchart TD
-    Start(["one phase begins"]) --> Build["make.build<br/>TDD Agent: tests RED, then GREEN"]
+    Start(["one phase begins"]) --> Build["build.build<br/>TDD Agent: tests RED, then GREEN"]
 
-    Build --> BatchEach["make.batch-each — loop"]
+    Build --> BatchEach["build.batch-each — loop"]
     subgraph BatchLoop["per test batch"]
-        BR["make.batch-run"] --> BG{"make.batch-gate"}
-        BG -->|"fail"| BF["make.batch-fix"] --> BR
+        BR["build.batch-run"] --> BG{"build.batch-gate"}
+        BG -->|"fail"| BF["build.batch-fix"] --> BR
     end
 
-    BatchEach --> IntEach["make.integration-fix-each — loop"]
+    BatchEach --> IntEach["build.integration-fix-each — loop"]
     subgraph IntLoop["Step 7 — full suite + build + lint"]
-        IR["make.integration-run"] --> IG{"make.integration-gate"}
-        IG -->|"fail"| IF["make.integration-fix"] --> IR
+        IR["build.integration-run"] --> IG{"build.integration-gate"}
+        IG -->|"fail"| IF["build.integration-fix"] --> IR
     end
 
-    IntEach --> ReviewGate{"make.review-gate"}
+    IntEach --> ReviewGate{"build.review-gate"}
     subgraph ReviewLoop["Step 8 — code review"]
-        ReviewGate -->|"findings"| RFE["make.review-fix-each — loop"] --> RAF["make.review-apply-fix"] --> ReviewGate
+        ReviewGate -->|"findings"| RFE["build.review-fix-each — loop"] --> RAF["build.review-apply-fix"] --> ReviewGate
     end
 
-    ReviewGate -->|"clean"| PhaseGate{"make.phase-gate"}
+    ReviewGate -->|"clean"| PhaseGate{"build.phase-gate"}
     PhaseGate --> Commit(["phase committed — human reviews before the next phase"])
 ```
 

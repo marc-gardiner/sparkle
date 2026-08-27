@@ -10,7 +10,7 @@ Creates detailed implementation plans based on complexity level.
 ## Entry
 
 **Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`**, then
-enter `shape.plan`. Deltas for this command:
+enter `spec.plan`. Deltas for this command:
 
 - `entry.slug-check` resolves an argument that may be **either** a task slug or a
   feature slug, and may have to create the task — see Step 0.0 and Step 0.1,
@@ -247,9 +247,9 @@ From this point on, `.sparkle/tasks/<slug>.md` (and the roadmap-link edit) may b
 
 ### Step 1: Open the Planning Node
 
-Check `--can-enter shape.plan`, then append the ledger entry with `entered` set.
+Check `--can-enter spec.plan`, then append the ledger entry with `entered` set.
 
-**If `shape.plan` is already open** — entered on a previous invocation and never
+**If `spec.plan` is already open** — entered on a previous invocation and never
 completed — that is an interrupted planning session, and re-entering it is the
 resumption. Read what the task file already carries (an Implementation Roadmap
 section means partial work), review it, and continue from there rather than
@@ -669,7 +669,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 
 1. **VALIDATION GATE - Verify Specification is Concrete (BLOCKING)**
 
-   > ⛔ **DO NOT close `shape.plan`** until this checklist passes:
+   > ⛔ **DO NOT close `spec.plan`** until this checklist passes:
 
    **For End-User Features:**
    - [ ] Invocation Location is concrete (exact page/screen, not "in the UI")
@@ -702,11 +702,11 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
      visited, their order, which optional nodes are in or out, and every loop's
      budget ceiling. It does **not** fix how many times a loop body runs — a phase
      that fails its tests once is not a deviation.
-   - Include `shape.creative` only if Step 2 below flags a creative phase; include
-     `prove.uat-gate` only if this repo has UAT configured and the task ships an
+   - Include `spec.design` only if Step 2 below flags a creative phase; include
+     `verify.uat-gate` only if this repo has UAT configured and the task ships an
      end-user journey. Those are the optional nodes, and what you choose here is
      what conformance is judged against.
-   - Set `make.phase-each`'s budget to the phase count from the Implementation
+   - Set `build.phase-each`'s budget to the phase count from the Implementation
      Roadmap. The graph declares that ceiling as `plan:phase_count` precisely
      because only planning knows it.
    - Record `confirmed_by` as the human who approved the plan. An itinerary nobody
@@ -731,12 +731,12 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
    - Level 3: REQUIRED if Spec Writer flagged LOW confidence or human flagged creative
    - Level 2: REQUIRED only if Spec Writer flagged LOW confidence on critical fields
 
-4. **Close the planning nodes on the ledger.** `shape.plan` completes with
-   `next: shape.plan-gate`; `shape.plan-gate` records the human's verdict
+4. **Close the planning nodes on the ledger.** `spec.plan` completes with
+   `next: spec.plan-gate`; `spec.plan-gate` records the human's verdict
    (`input: {class: human, approved_by: <who>, result: pass}`) and hands to
-   `shape.creative-fork`; the fork records `creative_required` or
-   `creative_not_required` per item 3 above and routes to `shape.creative` or
-   `make.phase-each`. That fork entry is the whole answer to "what happens next",
+   `spec.design-fork`; the fork records `design_required` or
+   `design_not_required` per item 3 above and routes to `spec.design` or
+   `build.phase-each`. That fork entry is the whole answer to "what happens next",
    so there is nothing else to mark.
 
 5. **Commit and push the plan (invariant 5 — see branch-routing.md):**
