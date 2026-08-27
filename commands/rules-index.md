@@ -1,5 +1,6 @@
 ---
-description: Index user-supplied agent rules for progressive context loading
+description: Rebuild your agent-rules index so dispatched agents pick up recent edits
+argument-hint: (no arguments)
 ---
 
 # SPARKLE-RULES-INDEX Command

@@ -1,5 +1,5 @@
 ---
-description: Archive completed task and create pull request
+description: Archive the finished task, promote what it taught, and open the PR
 argument-hint: <slug> [--offline]
 ---
 

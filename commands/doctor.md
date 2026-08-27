@@ -1,5 +1,5 @@
 ---
-description: Health check for Sparkle git/config state (on-demand; --normalize reconciles structure drift, PR labels, and CODEOWNERS)
+description: Check git and config health, with a one-line fix for each problem found
 argument-hint: [--normalize] [--dry-run]
 ---
 
