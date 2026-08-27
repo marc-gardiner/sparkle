@@ -8,14 +8,14 @@ argument-hint: [idea or feat-slug] [--offline]
 Turns an idea into a build-ready task through natural, one-question-at-a-time
 dialogue, producing the same artifacts and meeting the same standard as
 `/sparkle:roadmap feature create` →
-`/sparkle:plan` → `/sparkle:creative`, with complexity inferred silently (no L1–L4
+`/sparkle:plan` → `/sparkle:design`, with complexity inferred silently (no L1–L4
 prompt). The conversational engine is `${CLAUDE_PLUGIN_ROOT}/context/brainstorming.md`.
 
 ## Entry
 
 **Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.**
 Brainstorm has no lifecycle node — it ends by handing to `/sparkle:task` or
-`/sparkle:plan`, which enter `shape.intake` or `shape.plan` themselves — so it
+`/sparkle:plan`, which enter `spec.intake` or `spec.plan` themselves — so it
 records no provenance. Deltas:
 
 - `entry.clean-tree-check` checks **the current checkout only**, not every
@@ -181,7 +181,7 @@ Step B.
 ### F. Write the creative design doc
 Write `.sparkle/creative/<slug>-design.md` capturing the conversational
 design: approaches considered, the decision, and rationale (the conversational
-equivalent of a `/sparkle:creative` output).
+equivalent of a `/sparkle:design` output).
 
 ### G. Run the quality gates (must pass before commit)
 1. **Taxonomy lint gate** — reuse `/sparkle:plan` §3.2a verbatim (`commands/plan.md`,
@@ -221,11 +221,11 @@ equivalent of a `/sparkle:creative` output).
 ## Finalize & Handoff
 
 1. Write the itinerary into the task file's `## Workflow Provenance` block and
-   record the path the design already walked: `shape.intake` →
-   `shape.complexity-fork` → `shape.plan` → `shape.plan-gate` (the human's
+   record the path the design already walked: `spec.intake` →
+   `spec.complexity-fork` → `spec.plan` → `spec.plan-gate` (the human's
    approval of the design **is** that gate — record it as
    `input: {class: human, approved_by: <who>, result: pass}`) →
-   `shape.creative-fork`. Then run
+   `spec.design-fork`. Then run
    `provenance-validator.sh .sparkle/tasks/<slug>.md` and obey the exit code.
    Brainstorm is the one path where planning and its approval happen in the same
    conversation, so it closes those nodes itself rather than handing to

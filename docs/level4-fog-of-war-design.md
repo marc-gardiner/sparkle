@@ -30,7 +30,7 @@ date, component list, milestone, and verification gate:
 
 The checkpoint that gates leaving planning (`level4-planning.md`, "Checkpoint") asks *"Implementation
 roadmap defined? [YES/NO]"* as a single yes/no — there's no provision for "phase 3 onward is not
-yet knowable," only complete or incomplete. Once building starts, `make.phase-each`
+yet knowable," only complete or incomplete. Once building starts, `build.phase-each`
 (`graph/workflow-graph.yaml`, landed in Phase 20) iterates that pre-enumerated list one phase at a
 time. Nothing in the graph or the level-4 templates represents a phase that is real, in scope, and
 deliberately not yet specified.
@@ -43,7 +43,7 @@ yet. A phase 4 that depends on what phase 2 discovers cannot honestly get a targ
 verification gate at plan time — those fields get filled in with a guess, and the guess either
 turns out right by luck or gets silently revised later with no record that it was ever a guess.
 
-**The case that it's not:** Sparkle's Level 4 workflow already includes `/sparkle:creative`
+**The case that it's not:** Sparkle's Level 4 workflow already includes `/sparkle:design`
 (mandatory for L4) as a place where a specific unresolved design decision gets settled before the
 phase that depends on it is built — and phases can, in practice, get added or revised at any point
 via a normal roadmap edit, since `ROADMAP.md` itself is a living document, not a frozen contract.
@@ -97,7 +97,7 @@ step only after.
 2. **Use it on one real Level 4 task.** Confirm the fog-or-phase test is actually decidable in
    practice, not just in the abstract — does a person (or the planning agent) reliably know which
    bucket a given later phase belongs in?
-3. **Only then, evaluate `make.phase-each`.** Whether `graph/workflow-graph.yaml` needs a schema
+3. **Only then, evaluate `build.phase-each`.** Whether `graph/workflow-graph.yaml` needs a schema
    change to formally support graduating a fog entry into a new phase mid-build is a separate,
    later question — and it inherits Phase 20's own finding on the recovery ladder: a loop that
    doesn't cleanly fit the graph's flat, provenance-ledger model stays prose, correctly, rather
@@ -107,10 +107,10 @@ step only after.
 ## 5. Open questions this sketch deliberately leaves open
 
 - Does the fog-or-phase test hold up against a real task, or does Level 4 planning's existing
-  `/sparkle:creative` step already cover the same ground under a different name? (§ 2's "milder
+  `/sparkle:design` step already cover the same ground under a different name? (§ 2's "milder
   failure mode" possibility.)
 - If a graph change is eventually warranted, does provenance recording for a graduated phase reuse
-  `make.phase-each`'s existing entered/completed row shape, or does graduation need its own
+  `build.phase-each`'s existing entered/completed row shape, or does graduation need its own
   ledger event distinct from a normal phase transition?
 - Is "not yet specified" scoped per-task (this Level 4 effort's own fog) or could it ever apply
   across tasks (a roadmap-level fog, closer to wayfinder's original scope)? Nothing in § 2's

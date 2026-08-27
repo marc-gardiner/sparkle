@@ -40,7 +40,7 @@ ceremony, never safety.
 ## Entry
 
 **Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`**, then
-enter `shape.intake`. Deltas for this command:
+enter `spec.intake`. Deltas for this command:
 
 - `entry.discovery-check` serves from the short-TTL cache on the Level 1 fast
   path (`discovery.md` § Async / Cached Discovery) rather than fetching;
@@ -50,7 +50,7 @@ enter `shape.intake`. Deltas for this command:
   collision check in Step 3 needs.
 - `entry.slug-check` **skips** — `skip_when: invocation_names_no_work_item`.
   This command's argument is a task *description*, not a slug; deriving the slug
-  is Step 3, and it is this command's own work because `shape.intake` is where a
+  is Step 3, and it is this command's own work because `spec.intake` is where a
   work item comes into existence.
 - `entry.sync-check` **skips** — `skip_when: branch_not_behind_its_base`. There
   is no prior branch to be behind.
@@ -290,11 +290,11 @@ work to exclude."]
 
 ```yaml
 provenance:
-  - node: shape.intake
+  - node: spec.intake
     entered: [ISO-8601 UTC]
     completed: [ISO-8601 UTC]
     input: {class: state, result: created}
-    next: shape.complexity-fork
+    next: spec.complexity-fork
 ```
 ```
 
@@ -307,7 +307,7 @@ out to need a plan after all, that is `/sparkle:plan`, and the itinerary is
 written then.
 
 Then record the complexity fork taking `level_1`, which routes to
-`make.phase-each` — that is what `/sparkle:go` reads to say "build next".
+`build.phase-each` — that is what `/sparkle:go` reads to say "build next".
 
 ### Step 4.3: Commit and Push
 

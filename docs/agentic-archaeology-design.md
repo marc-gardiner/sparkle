@@ -4,7 +4,7 @@
 shipped.
 **Date**: 2026-08-26
 **Roadmap**: `ROADMAP.md` Phase 53 (Agentic Archaeology — why the code is shaped this way)
-**Decision driver**: `/sparkle:spike` already runs an evidence-graded, adversarially-challenged,
+**Decision driver**: `/sparkle:research` already runs an evidence-graded, adversarially-challenged,
 uncertainty-recording investigation pipeline — but it points *forward*, at "should we adopt X."
 The same controller pointed *backward*, at "why is this code shaped like this," is one new
 research lane, one new verdict taxonomy, and an inverted evidence gate. This document exists so
@@ -40,11 +40,11 @@ system:
 
 | Capability needed | Where it already exists | Reusable as-is? |
 |---|---|---|
-| Concurrent evidence-gathering agents | `commands/spike.md` Step 4 — 5 lanes dispatched in one message, orchestrator blocks on the synthesis barrier | Yes — the controller is direction-agnostic |
-| Findings traceable to artifacts | `context/spike-card-contract.md` — every findings row carries an A/B/C/D grade **and** a resolvable source; `agents/spike-codebase.md` requires `file:line`, never "the codebase does X" | Yes — this is the load-bearing piece |
+| Concurrent evidence-gathering agents | `commands/research.md` Step 4 — 5 lanes dispatched in one message, orchestrator blocks on the synthesis barrier | Yes — the controller is direction-agnostic |
+| Findings traceable to artifacts | `context/spike-card-contract.md` — every findings row carries an A/B/C/D grade **and** a resolvable source; `agents/research-codebase.md` requires `file:line`, never "the codebase does X" | Yes — this is the load-bearing piece |
 | Unverifiable citations handled | Contract § *Source verifiability & recency* — an unfetchable citation caps at C; a fabricated identifier is D or dropped; `[SOURCE UNVERIFIED]` rows are excluded from the gate entirely | Yes |
-| Assumptions challenged | `agents/spike-adversarial-agent.md` (procedurally independent refutation) + `spike-first-principles-review` (Earned / Revised / Unsupported) | Yes — retarget, don't rebuild |
-| No silent survival of a challenged claim | `commands/spike.md` Step 6.5 — verdict-merge reconciliation, "the final artifact must never contain an unchanged ADOPT after a Revised disposition" | Yes |
+| Assumptions challenged | `agents/research-adversarial-agent.md` (procedurally independent refutation) + `research-first-principles-review` (Earned / Revised / Unsupported) | Yes — retarget, don't rebuild |
+| No silent survival of a challenged claim | `commands/research.md` Step 6.5 — verdict-merge reconciliation, "the final artifact must never contain an unchanged ADOPT after a Revised disposition" | Yes |
 | Uncertainty as a first-class output | `## Knowns` / `## Unknowns → Path to Known`, plus Minimum Viable Experiments — one per top Unknown | Yes |
 | Human gates around an expensive run | Two gates (post-framing, pre-write), abort path, immutable approved artifacts | Yes |
 | Interrupted-run safety | `run_id` / `framing_sha` / `approved_depth` card identity; stale cards re-dispatched rather than silently consumed | Yes |
@@ -56,7 +56,7 @@ system:
 
 ### 3.1 Git history is not a graded evidence source
 
-`agents/spike-codebase.md` reads files on disk — Glob, Grep, Read, and Bash only "when scale
+`agents/research-codebase.md` reads files on disk — Glob, Grep, Read, and Bash only "when scale
 demands it." Its grading rubric has tiers for *documented convention*, *observed in code*, and
 *inferred pattern*. It has no tier for **"introduced in `a1b2c3d` to fix issue #98, and the
 commit message says why."**
@@ -107,7 +107,7 @@ Phase 3  Adversarial    → refute every deletion-licensing verdict (§ 5.3)
 Phase 4  Artifact       → HUMAN GATE #2 → write findings + optional write-back
 ```
 
-Structurally identical to `/sparkle:spike`. Phases 0, 2, 3 and 4 are the same controller with a
+Structurally identical to `/sparkle:research`. Phases 0, 2, 3 and 4 are the same controller with a
 different token set and template. Phase 1 gains one new lane and repurposes three.
 
 ### 5.2 Verdict taxonomy
@@ -154,7 +154,7 @@ as a first-class, gradable evidence source.
 
 **Tools**: `git log`, `git log -S` (pickaxe — when did this string appear), `git log --follow`,
 `git blame`, `gh pr view` / `gh issue view` where a remote and auth exist. Local and read-only, in
-the same shape as `spike-codebase`'s local-only contract.
+the same shape as `research-codebase`'s local-only contract.
 
 **Evidence rubric** — this lane's mapping of the shared A/B/C/D scale:
 
@@ -173,9 +173,9 @@ per-commit reasoning is gone and the PR body is the only A-grade source — whic
 availability a material input to how much this command can conclude, not an optional enrichment.
 Phase 0 must detect and report this **before** the fan-out, not discover it midway (§ 5.6).
 
-**The three repurposed lanes**: `spike-codebase` runs nearly unchanged (it already produces
-`file:line`-cited findings and compatibility constraints); `spike-docs` retargets from vendor API
-docs to *this repo's* docs, ADRs, and comments; `spike-practitioner-discourse` earns its place
+**The three repurposed lanes**: `research-codebase` runs nearly unchanged (it already produces
+`file:line`-cited findings and compatibility constraints); `research-docs` retargets from vendor API
+docs to *this repo's* docs, ADRs, and comments; `research-practitioner-discourse` earns its place
 only when the shape looks like a known workaround for a named third-party defect — otherwise it
 is skipped, and Phase 0 decides.
 
@@ -193,7 +193,7 @@ touch that code will be reading the code. Three ways to close that, in increasin
    is exactly what `ROADMAP.md` Phase 39 (citation staleness) builds the detector for — so this
    option is cheap **after** 39 and a liability before it.
 3. **Feed the forward loop.** `/sparkle:plan`'s spec writer already consumes a spike handoff
-   (`spike-planning-handoff`). The same shape here means a plan that touches archaeologically
+   (`research-planning-handoff`). The same shape here means a plan that touches archaeologically
    marked code inherits its `CONSTRAINT` rows as plan constraints — automatically, without
    anyone remembering the investigation happened.
 
@@ -228,7 +228,7 @@ So the node is `spec.<name>` — the retrospective sibling of `spec.research`, b
 planning — and **Phase 53 lands after Phase 52's PR3**. This is Phase 52's own argument applied to
 itself; ignoring it here would be inconsistent.
 
-`entry.dispatch-fork` gains one branch key. Provenance follows `map.spike`'s existing precedent:
+`entry.dispatch-fork` gains one branch key. Provenance follows `spec.research`'s existing precedent:
 task-independent, no ledger entry.
 
 ### 6.2 The memory manifest has a pre-existing hole
@@ -310,7 +310,7 @@ to hide a regression. *Recommendation: depth ladder mirroring spike's light/stan
 Sliced so each PR is independently useful and independently abandonable.
 
 **PR1 — the history lane, standalone.** The new agent, its rubric, its degradation detection, and
-its spike-card output. Dispatchable from the *existing* `/sparkle:spike` as a sixth lane. No new
+its spike-card output. Dispatchable from the *existing* `/sparkle:research` as a sixth lane. No new
 command, no new taxonomy. **This is the whole bet in one testable piece**: if git history doesn't
 produce gradable evidence in practice, everything after it is unfounded, and the lane is still
 useful to the existing spike on its own.

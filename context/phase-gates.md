@@ -38,7 +38,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 ---
 
-## Phase Gate: /sparkle:creative
+## Phase Gate: /sparkle:design
 
 **Runs at**: `entry.phase-gate` (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
 
@@ -131,7 +131,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
        Incomplete creative phases:
        - [list incomplete phases]
 
-       Resolution: Run /sparkle:creative <slug> to complete design exploration.
+       Resolution: Run /sparkle:design <slug> to complete design exploration.
        ```
        **STOP** — do not proceed.
 
@@ -201,7 +201,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
        - .sparkle/e2e-journeys/<feat-slug>.md
 
      Resolution:
-       - For task-scoped journey: run /sparkle:creative <slug>
+       - For task-scoped journey: run /sparkle:design <slug>
        - For reusable cross-task journey: hand-author .sparkle/e2e-journeys/<id>.md
      ```
      **STOP** — do not proceed.
@@ -265,7 +265,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 6. **Task readiness** (only when a task slug provided, not `--journey <id>`)
    ```bash
-   bash "${CLAUDE_PLUGIN_ROOT}/scripts/provenance-validator.sh" .sparkle/tasks/<slug>.md --can-enter prove.uat-gate
+   bash "${CLAUDE_PLUGIN_ROOT}/scripts/provenance-validator.sh" .sparkle/tasks/<slug>.md --can-enter verify.uat-gate
    ```
    - Exit 1 → print the validator's refusal (it names where the item actually is)
      followed by:
@@ -277,7 +277,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      Resolution: Run /sparkle:build <slug> first.
      ```
      **STOP** — do not proceed.
-   - A re-run after a UAT failure passes this check, because `prove.uat-gate`'s
+   - A re-run after a UAT failure passes this check, because `verify.uat-gate`'s
      own `on_fail` edge routes back through the build loop and out again.
 
 7. **No prod environment** (always)
@@ -455,7 +455,7 @@ but no corresponding document found in .sparkle/creative/ on <branch>.
 Expected pattern: .sparkle/creative/<slug>-*-[type].md
 
 Resolution options:
-- Re-run the creative phase: /sparkle:creative <slug>
+- Re-run the creative phase: /sparkle:design <slug>
 - Unmark the phase in the task file if it was not actually completed
 ```
 **STOP** — do not proceed.

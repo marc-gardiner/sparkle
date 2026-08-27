@@ -24,7 +24,7 @@ writing a table of "status X → run command Y", the graph already knows; query 
 
 ## Position is a node id
 
-A work item's position is a node id such as `make.phase-each`, not a status token.
+A work item's position is a node id such as `build.phase-each`, not a status token.
 The id carries lane, purpose, and place in one value, and it cannot drift, because
 the validator rejects an id that is not a node.
 
@@ -40,14 +40,19 @@ which is checked:
 | `-each` | loop | a repeated body with an exit condition and a ceiling |
 | `-end` | end | the run stops here |
 
-Lanes: `entry` `shape` `make` `prove` `learn` `land` `map` `ops`. Modelled today:
-`entry` (the prologue), `shape → make → prove → learn → land` (the lifecycle
-spine), and `map`/`ops` (the 8 commands that generate knowledge about the
-codebase or configure the repo rather than advancing a work item — `map.c4`,
-`map.spike`, `map.rules-index`, `map.ux-ingest`, `ops.init`, `ops.doctor`,
-`ops.roadmap`, `ops.uat-init`). `map`/`ops` nodes are entered but never write a
-provenance entry — see "Commands with no work item to record against" in
-`entry-lane.md`.
+Lanes: `entry` `spec` `build` `verify` `learn` `land` `ops`. Modelled today:
+`entry` (the prologue), `spec → build → verify → learn → land` (the lifecycle
+spine), and `ops` (the 7 commands that generate knowledge about the codebase or
+configure the repo rather than advancing a work item — `ops.c4`,
+`ops.rules-index`, `ops.ux-ingest`, `ops.init`, `ops.doctor`, `ops.roadmap`,
+`ops.uat-init`). `ops` nodes are entered but never write a provenance entry —
+see "Commands with no work item to record against" in `entry-lane.md`.
+
+`spec.research` is the one node outside `ops` that may also record nothing, and
+the condition is the invocation's rather than the lane's: `/sparkle:research
+<work-slug>` records an entry like any other lifecycle node, while
+`/sparkle:research <topic> --topic` has no work file and so has no ledger to
+append to. Same rule, applied per-invocation.
 
 ---
 
@@ -66,11 +71,11 @@ for free, it diffs in a PR, and it needs no new state system.
 
 ```yaml
 provenance:
-  - node: make.phase-each
+  - node: build.phase-each
     entered: 2026-08-15T09:44:03Z
     completed: 2026-08-15T09:44:04Z
     input: {class: observed, iteration: 1, result: continue}
-    next: make.build
+    next: build.build
 ```
 
 **Every fork records the input that decided it**, and there are four classes —
@@ -103,14 +108,14 @@ plan, build, reflect and archive walks it four times, so a ledger is not one pat
 but a series of **segments**, each beginning at `entry.context-check`, with the
 lifecycle spine threaded through them. Three consequences the validator encodes:
 
-- **Adjacency is judged on the lifecycle.** `shape.complexity-fork` recording
-  `next: shape.plan` is satisfied by `shape.plan`, however many prologue entries
+- **Adjacency is judged on the lifecycle.** `spec.complexity-fork` recording
+  `next: spec.plan` is satisfied by `spec.plan`, however many prologue entries
   sit between them. The prologue's own chain is still checked link by link.
 - **A declared entry point may always be entered.** That is what lets the next
   command start. It is not a hole: the first *lifecycle* node on a ledger is held
   to the entry-point list too, and `entry.dispatch-fork` must hand off along an
   edge that is legal from where the item actually is — so the prologue cannot be
-  used to reach `land.archive` from `shape.plan`.
+  used to reach `land.archive` from `spec.plan`.
 - **Conformance ignores the lane.** The itinerary is a template of the lifecycle
   path. The prologue is neither optional nor a planning decision.
 
@@ -146,7 +151,7 @@ budget, every optional node matches what was confirmed, and any step outside the
 template fails the run.
 
 A node's `budget` of `plan:<key>` means the ceiling is fixed by the itinerary at plan
-time rather than by the graph — `make.phase-each` cannot know the phase count.
+time rather than by the graph — `build.phase-each` cannot know the phase count.
 
 ---
 
@@ -174,8 +179,8 @@ rather than picking one. That is the `decided_by` field doing its job.
 
 **What `--mode command` prints is an invocation, not a file name.** Several nodes may
 be performed by one command file — `ship` performs three, `verify` performs
-`prove.verify-gate` and `prove.uat-gate`, `init` performs `ops.init`, `ops.uat-init`
-and `map.ux-ingest` — and those are told apart only by a subcommand. So the node
+`verify.verify-gate` and `verify.uat-gate`, `init` performs `ops.init`, `ops.uat-init`
+and `ops.ux-ingest` — and those are told apart only by a subcommand. So the node
 carries `sparkle:verify uat`, not `sparkle:verify`; printing the bare command would
 route the reader at the wrong branch of the right file.
 

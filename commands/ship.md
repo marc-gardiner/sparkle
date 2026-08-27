@@ -33,7 +33,7 @@ Deltas for this command:
   `WARNING: cached refs only` banner.
 
 **Mode A does not advance the ledger.** A phase archive is bookkeeping inside
-`make.phase-each`; only Mode B enters the `learn` and `land` nodes.
+`build.phase-each`; only Mode B enters the `learn` and `land` nodes.
 
 ---
 
@@ -185,7 +185,7 @@ From the task state read at `entry.branch-check`:
 
 ## Mode A: Phase Archive
 
-Does not advance the ledger — bookkeeping inside `make.phase-each`, not a lifecycle transition.
+Does not advance the ledger — bookkeeping inside `build.phase-each`, not a lifecycle transition.
 
 1. **Identify Phase**
    - Determine which phase number was just completed

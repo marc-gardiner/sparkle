@@ -10,7 +10,7 @@ This is a validation phase, not a phase-completion milestone. UAT is advisory �
 `/sparkle:ship` proceeds regardless of UAT status (teams that want UAT-as-gate
 enforce it via external CI).
 
-**Graph node**: `prove.uat-gate` — a distinct node from `prove.verify-gate`, sharing
+**Graph node**: `verify.uat-gate` — a distinct node from `verify.verify-gate`, sharing
 one command file. `commands/verify.md` has already run the entry lane and classified
 the subcommand before loading this file; its UAT deltas (slug-or-journey resolution,
 the UAT phase gate, journey mode recording nothing) are stated there.
@@ -23,7 +23,7 @@ the UAT phase gate, journey mode recording nothing) are stated there.
     ├─ Entry     entry-lane.md — context line, discovery, slug, sync, branch,
     │            phase gate. Resumption is re-entry at the open node.
     ├─ Step 0    Parse args + resolve journey source
-    ├─ Step 0.5  Open prove.uat-gate; resolve or resume the run id
+    ├─ Step 0.5  Open verify.uat-gate; resolve or resume the run id
     ├─ Step 1    Load all inputs (journey, uat-config, ux-patterns, etc.)
     ├─ Step 2    Bootstrap browser session (tabs_context_mcp, capability probe)
     │
@@ -50,7 +50,7 @@ the UAT phase gate, journey mode recording nothing) are stated there.
 **Reads from:**
 - `.sparkle/tasks/<slug>.md` — task → journey resolution; execution state. Read from the task's branch tip: `git show feature/<slug>:.sparkle/tasks/<slug>.md`
 - `.sparkle/roadmap/<feat-slug>.md` — feature → journey resolution. Resolve the task's `feature:` frontmatter, then `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (`metadata_branch` from `.sparkle/sparkle-config.md`)
-- `.sparkle/creative/<slug>-*-user-journey.md` — primary journey location (creative-user-journey-agent output)
+- `.sparkle/creative/<slug>-*-user-journey.md` — primary journey location (design-user-journey-agent output)
 - `.sparkle/e2e-journeys/<journey-id>.md` — secondary journey location (cross-task / persistent journeys)
 - `.sparkle/sparkle-config.md` — `## UAT` section (default_sections, default_skip_ux_check, etc.)
 - `.sparkle/uat-config.md` — base URL, persona map, auth, isolation strategy
@@ -69,7 +69,7 @@ the UAT phase gate, journey mode recording nothing) are stated there.
 - `.sparkle/uat/artifacts/<run-id>/*.png` and `*.gif` — screenshots, GIFs
 
 **Updates:**
-- `.sparkle/tasks/<slug>.md` — the `prove.uat-gate` ledger entry and the report link, committed to the task's feature branch (no separate registry in v2)
+- `.sparkle/tasks/<slug>.md` — the `verify.uat-gate` ledger entry and the report link, committed to the task's feature branch (no separate registry in v2)
 
 **Never touches:**
 - `e2e/` (project E2E test directories) — `/sparkle:build` writes runnable tests
@@ -83,7 +83,7 @@ the UAT phase gate, journey mode recording nothing) are stated there.
 4. **NO AUTO-INVOCATION** — on PASS, do NOT auto-invoke `/sparkle:build`. Report and exit; the user drives the next step.
 5. **DO NOT TRIGGER NATIVE BROWSER DIALOGS** — `window.alert/confirm/prompt` lock the MCP session. Walkers must detect these affordances and emit a Required finding instead.
 6. **SAME-PERSONA-ONLY isolation by default** — walkers under different personas serialize (cookie jar collision risk). Auto-strategy probes for incognito and falls back; full incognito is reserved for a future Claude-in-Chrome release.
-7. **STATE TRACKING** — open `prove.uat-gate` on the ledger in Step 0.5 and close it in Step 5 or Step 6, in the active feature-branch checkout, committed to the task's branch. Per-step state is not tracked: within one node, the run artifacts under `.sparkle/uat/artifacts/<run-id>/` are the progress record, and unlike a status line they can be checked.
+7. **STATE TRACKING** — open `verify.uat-gate` on the ledger in Step 0.5 and close it in Step 5 or Step 6, in the active feature-branch checkout, committed to the task's branch. Per-step state is not tracked: within one node, the run artifacts under `.sparkle/uat/artifacts/<run-id>/` are the progress record, and unlike a status line they can be checked.
 
 ## Orchestration Workflow
 
@@ -124,7 +124,7 @@ Validate sections are in the vocabulary; unknown values STOP with usage error.
    a. Read the task file from the task's branch tip: `git show feature/<slug>:.sparkle/tasks/<slug>.md`; if it references a journey doc by path, use that path
    b. Otherwise, **Glob** `.sparkle/creative/<slug>-*-user-journey.md` — if exactly one match, use it
    c. Otherwise, resolve the task's `feature:` frontmatter and read `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md`, then check `.sparkle/e2e-journeys/<feature-slug>.md` (**Glob**)
-   d. Otherwise: STOP with creation instructions (run `/sparkle:creative` for task-scoped journey, or hand-author one from `${CLAUDE_PLUGIN_ROOT}/templates/journey-template.md` at `.sparkle/e2e-journeys/<id>.md`)
+   d. Otherwise: STOP with creation instructions (run `/sparkle:design` for task-scoped journey, or hand-author one from `${CLAUDE_PLUGIN_ROOT}/templates/journey-template.md` at `.sparkle/e2e-journeys/<id>.md`)
 3. Positional value matches `^\d+-` → treat as journey-id; **Glob** `.sparkle/e2e-journeys/<id>.md`. Anything else is treated as a task slug per step 2; if no in-flight branch or task file exists for it, fall back to the `e2e-journeys/` lookup before erroring
 
 Set `mode = task | journey` for downstream artifact naming.
@@ -133,7 +133,7 @@ Set `mode = task | journey` for downstream artifact naming.
 
 ### Step 0.5: Resolve the Run
 
-If `mode == task`, open `prove.uat-gate` on the ledger. **If it is already open** —
+If `mode == task`, open `verify.uat-gate` on the ledger. **If it is already open** —
 entered on a previous invocation and never completed — that is an interrupted
 run: recover its `run_id` from the most recent `.sparkle/uat/artifacts/<run-id>/`
 for this journey, re-aggregate every walker whose `walker-<section>.json` exists,
@@ -158,7 +158,7 @@ specific to UAT, not because this step performs them. They live in
 4. Claude-in-Chrome MCP reachable (`tabs_context_mcp` ping with 10s timeout)
 5. Isolation strategy feasibility (only when `incognito` is the configured strategy)
 6. Task readiness (only when a task slug is provided): the item's ledger must sit
-   at `prove.uat-fork` handing to `prove.uat-gate`, or at `prove.uat-gate` itself for a
+   at `verify.uat-fork` handing to `verify.uat-gate`, or at `verify.uat-gate` itself for a
    re-run after a failure
 
 ---
@@ -274,9 +274,9 @@ The dispatch blocks and returns the synthesizer's result — parse its `SYNTHESI
 
 ```
 IF Required count > 0:
-    ├─> Close prove.uat-gate on the ledger (when mode == task) taking its
+    ├─> Close verify.uat-gate on the ledger (when mode == task) taking its
     │     FAILURE edge:  input: {class: observed, result: required_findings}
-    │                    next: make.phase-each
+    │                    next: build.phase-each
     │     That edge is why UAT is a gate and not a step — a journey a user
     │     cannot complete is a build problem, and the item has to be able to
     │     go back.
@@ -302,7 +302,7 @@ Use **Task tool** with `subagent_type: "sparkle:uat-e2e-spec-writer-agent"`, `mo
 
 The dispatch blocks and returns — then verify the spec file exists.
 
-When `mode == task`, close `prove.uat-gate` on the ledger taking its pass edge:
+When `mode == task`, close `verify.uat-gate` on the ledger taking its pass edge:
 `input: {class: observed, result: pass}`, `next: learn.reflect`.
 
 ---
@@ -426,7 +426,7 @@ Per-complexity recommended placement:
 |------------|------------------------------------------------------------------------------------------------------------------------------------|
 | Level 1    | `/sparkle:task` → `/sparkle:build` → (optional) `/sparkle:verify uat` → `/sparkle:ship`                                                    |
 | Level 2    | `/sparkle:roadmap feature create` → `/sparkle:plan` → `/sparkle:build` → (recommended) `/sparkle:verify uat` → (optional) `/sparkle:reflect` → `/sparkle:ship` |
-| Level 3    | `/sparkle:roadmap` → `/sparkle:plan` → `/sparkle:creative` → `/sparkle:build` → **`/sparkle:verify uat`** → `/sparkle:build` (E2E impl) → `/sparkle:reflect` → `/sparkle:ship` |
+| Level 3    | `/sparkle:roadmap` → `/sparkle:plan` → `/sparkle:design` → `/sparkle:build` → **`/sparkle:verify uat`** → `/sparkle:build` (E2E impl) → `/sparkle:reflect` → `/sparkle:ship` |
 | Level 4    | Same as Level 3, with UAT **strongly recommended**                                                                                 |
 
 **UAT FAIL → Build**: User invokes `/sparkle:build <slug>`. Build reads the report and treats Required findings as task work. Re-run `/sparkle:verify uat` after build completes.
@@ -455,14 +455,14 @@ Per-complexity recommended placement:
 
 ## Where a UAT run leaves the item
 
-There is no UAT-specific status vocabulary — `prove.uat-gate`'s recorded edge
+There is no UAT-specific status vocabulary — `verify.uat-gate`'s recorded edge
 says everything the old `UAT_PASS` / `UAT_FAIL` tokens did, and says it in a form
 `/sparkle:go` can read:
 
 | Recorded edge | Meaning | What comes next |
 |---|---|---|
 | `next: learn.reflect` | no Required findings; the E2E spec is written | `/sparkle:reflect` |
-| `next: make.phase-each` (the `on_fail` edge) | Required findings; the journey does not work | `/sparkle:build` |
+| `next: build.phase-each` (the `on_fail` edge) | Required findings; the journey does not work | `/sparkle:build` |
 | entry still open | the run was interrupted | re-run `/sparkle:verify uat`; it resumes |
 
 ---

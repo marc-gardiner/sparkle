@@ -30,9 +30,9 @@ itineraries:
     status: active
     confirmed_by: marc
     confirmed_at: 2026-08-15T09:12:00Z
-    nodes: [shape.intake, shape.complexity-fork, shape.plan, shape.plan-gate, shape.creative-fork, make.phase-each, make.build, make.batch-each, make.batch-run, make.batch-gate, make.integration-fix-each, make.integration-run, make.integration-gate, make.review-gate, make.phase-gate, prove.verify-gate, prove.uat-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]
+    nodes: [spec.intake, spec.complexity-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.batch-each, build.batch-run, build.batch-gate, build.integration-fix-each, build.integration-run, build.integration-gate, build.review-gate, build.phase-gate, verify.verify-gate, verify.uat-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]
     budgets:
-      make.phase-each: 2
+      build.phase-each: 2
 provenance:
 EOF
 }
@@ -52,36 +52,36 @@ entry() {
 # succeeds first try, and the review gate passes with no findings. Used twice
 # in full_run (once per phase) — see docs/workflow-graph-design.md §9d.
 make_chain() {
-  entry make.build                observed green              make.batch-each
-  entry make.batch-each           observed continue           make.batch-run
-  entry make.batch-run            observed green              make.batch-gate
-  entry make.batch-gate           observed pass                make.batch-each
-  entry make.batch-each           observed batch_green        make.integration-fix-each
-  entry make.integration-fix-each observed continue           make.integration-run
-  entry make.integration-run      observed clean               make.integration-gate
-  entry make.integration-gate     observed pass                make.integration-fix-each
-  entry make.integration-fix-each observed integration_clean  make.review-gate
-  entry make.review-gate          observed pass                make.phase-gate
+  entry build.build                observed green              build.batch-each
+  entry build.batch-each           observed continue           build.batch-run
+  entry build.batch-run            observed green              build.batch-gate
+  entry build.batch-gate           observed pass                build.batch-each
+  entry build.batch-each           observed batch_green        build.integration-fix-each
+  entry build.integration-fix-each observed continue           build.integration-run
+  entry build.integration-run      observed clean               build.integration-gate
+  entry build.integration-gate     observed pass                build.integration-fix-each
+  entry build.integration-fix-each observed integration_clean  build.review-gate
+  entry build.review-gate          observed pass                build.phase-gate
 }
 
 # The canonical legal run, in full. Every fixture below is a prefix of this or
 # a copy of it with one edit.
 full_run() {
   itinerary
-  entry shape.intake          state    created                shape.complexity-fork
-  entry shape.complexity-fork observed level_2_plus           shape.plan
-  entry shape.plan            state    phases_2               shape.plan-gate
-  entry shape.plan-gate       human    pass                   shape.creative-fork
-  entry shape.creative-fork   state    creative_not_required  make.phase-each
-  entry make.phase-each       observed continue               make.build
+  entry spec.intake          state    created                spec.complexity-fork
+  entry spec.complexity-fork observed level_2_plus           spec.plan
+  entry spec.plan            state    phases_2               spec.plan-gate
+  entry spec.plan-gate       human    pass                   spec.design-fork
+  entry spec.design-fork   state    design_not_required  build.phase-each
+  entry build.phase-each       observed continue               build.build
   make_chain
-  entry make.phase-gate       human    pass                   make.phase-each
-  entry make.phase-each       observed continue               make.build
+  entry build.phase-gate       human    pass                   build.phase-each
+  entry build.phase-each       observed continue               build.build
   make_chain
-  entry make.phase-gate       human    pass                   make.phase-each
-  entry make.phase-each       observed all_phases_complete    prove.verify-gate
-  entry prove.verify-gate     observed pass                   prove.uat-fork
-  entry prove.uat-fork        config   uat_not_configured     learn.reflect
+  entry build.phase-gate       human    pass                   build.phase-each
+  entry build.phase-each       observed all_phases_complete    verify.verify-gate
+  entry verify.verify-gate     observed pass                   verify.uat-fork
+  entry verify.uat-fork        config   uat_not_configured     learn.reflect
   entry learn.reflect         state    written                learn.rules-extract
   entry learn.rules-extract   state    promoted               land.archive
   entry land.archive          state    archived               land.pr
@@ -144,9 +144,9 @@ t "--require-complete names an itinerary node that was never entered"
 # ---------------------------------------------------------------------------
 
 t "P3: a transition that is not an edge in the graph fails"
-  run_pv "$(broken 's/^    next: shape.plan-gate$/    next: land.pr/')"
+  run_pv "$(broken 's/^    next: spec.plan-gate$/    next: land.pr/')"
   expect_exit 1
-  expect_out "is not a legal edge out of shape.plan"
+  expect_out "is not a legal edge out of spec.plan"
 
 t "P3: a recorded next that disagrees with the entry that follows it fails"
   run_pv "$(broken '0,/^    next: learn.rules-extract$/s//    next: land.archive/')"
@@ -154,7 +154,7 @@ t "P3: a recorded next that disagrees with the entry that follows it fails"
   expect_out "but entry"
 
 t "P3: a completed entry that records no edge at all fails"
-  run_pv "$(broken '0,/^    next: shape.plan-gate$/s///')"
+  run_pv "$(broken '0,/^    next: spec.plan-gate$/s///')"
   expect_exit 1
   expect_out "completed without recording which edge it took"
 
@@ -178,7 +178,7 @@ t "P4: a node recorded as skipped that declares no skip_when fails"
 # ---------------------------------------------------------------------------
 
 t "P5: a path that does not start at a declared entry point fails"
-  run_pv "$(broken '/^  - node: shape.intake$/,/^    next: shape.complexity-fork$/d')"
+  run_pv "$(broken '/^  - node: spec.intake$/,/^    next: spec.complexity-fork$/d')"
   expect_exit 1
   expect_out "is not a declared entry point"
 
@@ -192,7 +192,7 @@ t "P5: an end node followed by anything but a fresh entry point fails"
 # ---------------------------------------------------------------------------
 
 t "P6: a gate traversed without recording its deciding class fails"
-  run_pv "$(broken '/^  - node: shape.plan-gate$/,/^    next: /{/^    input: /d}')"
+  run_pv "$(broken '/^  - node: spec.plan-gate$/,/^    next: /{/^    input: /d}')"
   expect_exit 1
   expect_out "records no input class"
 
@@ -210,7 +210,7 @@ t "P6: a work node needs no recorded class, because nothing forks there"
 # ---------------------------------------------------------------------------
 
 t "P7: a loop that ran past its ceiling fails"
-  run_pv "$(broken 's/^      make.phase-each: 2$/      make.phase-each: 1/')"
+  run_pv "$(broken 's/^      build.phase-each: 2$/      build.phase-each: 1/')"
   expect_exit 1
   expect_out "over the ceiling of 1"
 
@@ -237,15 +237,15 @@ replan_run() {
     full_run \
       | awk -v n=17 '/^  - node: /{c++; if (c > n) exit} {print}' \
       | sed -e 's/^    status: active$/    status: superseded/' \
-            -e 's/^      make.phase-each: 2$/      make.phase-each: 1/' \
+            -e 's/^      build.phase-each: 2$/      build.phase-each: 1/' \
       | awk '/^provenance:/{
                print "  - version: 2"
                print "    status: active"
                print "    confirmed_by: marc"
                print "    confirmed_at: 2026-08-15T10:36:00Z"
-               print "    nodes: [shape.intake, shape.complexity-fork, shape.plan, shape.plan-gate, shape.creative-fork, make.phase-each, make.build, make.batch-each, make.batch-run, make.batch-gate, make.integration-fix-each, make.integration-run, make.integration-gate, make.review-gate, make.phase-gate, prove.verify-gate, prove.uat-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]"
+               print "    nodes: [spec.intake, spec.complexity-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.batch-each, build.batch-run, build.batch-gate, build.integration-fix-each, build.integration-run, build.integration-gate, build.review-gate, build.phase-gate, verify.verify-gate, verify.uat-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]"
                print "    budgets:"
-               print "      make.phase-each: 3"
+               print "      build.phase-each: 3"
              } {print}'
     printf '  - event: %s\n' "${1:-replan}"
     printf '    at: 2026-08-15T10:36:00Z\n'
@@ -309,20 +309,20 @@ t "P11: an itinerary nobody confirmed is not a commitment"
 open_run() {
   local out; out=$(mktemp "$TEST_TMP/ledger.XXXXXX")
   { ledger_body=$(ledger 6); cat "$ledger_body"
-    printf '  - node: make.build\n    entered: 2026-08-15T09:44:05Z\n'; } > "$out"
+    printf '  - node: build.build\n    entered: 2026-08-15T09:44:05Z\n'; } > "$out"
   printf '%s\n' "$out"
 }
 
 t "an entry with no completed is legal as the LAST entry — that is an interruption"
   run_pv "$(open_run)"
   expect_exit 0
-  expect_out "in flight at make.build"
+  expect_out "in flight at build.build"
 
 t "P6: an OPEN fork needs no recorded class — the decision has not been made yet"
   # Regression: this flagged every interruption at a fork as a violation, which
   # the transition-guard hook then turned into a blocked commit.
   openfork="$TEST_TMP/openfork.yaml"
-  { cat "$(ledger 1)"; printf '  - node: shape.complexity-fork\n    entered: 2026-08-15T09:10:01Z\n'; } > "$openfork"
+  { cat "$(ledger 1)"; printf '  - node: spec.complexity-fork\n    entered: 2026-08-15T09:10:01Z\n'; } > "$openfork"
   run_pv "$openfork"
   expect_exit 0
   expect_no_out "records no input class"
@@ -337,27 +337,27 @@ t "P10: an entry with no completed that is NOT last is a hole in the ledger"
 # ---------------------------------------------------------------------------
 
 t "--can-enter permits a legal next node"
-  run_pv "$(ledger 17)" --can-enter make.phase-each
+  run_pv "$(ledger 17)" --can-enter build.phase-each
   expect_exit 0
   expect_out "PERMIT"
 
 t "--can-enter REFUSES a node that is not a legal edge from here"
-  run_pv "$(ledger 17)" --can-enter prove.verify-gate
+  run_pv "$(ledger 17)" --can-enter verify.verify-gate
   expect_exit 1
   expect_out "REFUSE"
 
 t "--can-enter REFUSES a node that is not in the graph at all"
-  run_pv "$(ledger 17)" --can-enter make.nonsense
+  run_pv "$(ledger 17)" --can-enter build.nonsense
   expect_exit 1
   expect_out "is not a node in the graph"
 
 t "--can-enter REFUSES moving on while a node is still open"
-  run_pv "$(open_run)" --can-enter make.phase-gate
+  run_pv "$(open_run)" --can-enter build.phase-gate
   expect_exit 1
   expect_out "still open"
 
 t "--can-enter permits resuming the node that is still open"
-  run_pv "$(open_run)" --can-enter make.build
+  run_pv "$(open_run)" --can-enter build.build
   expect_exit 0
   expect_out "PERMIT"
 
@@ -365,27 +365,27 @@ t "--can-enter REFUSES another iteration once the loop budget is used up"
   # One iteration done, ceiling of one. The ledger so far is legal — the point
   # is that the NEXT step is refused, not that the past was illegal.
   tight="$TEST_TMP/tight.yaml"
-  sed 's/^      make.phase-each: 2$/      make.phase-each: 1/' "$(ledger 17)" > "$tight"
+  sed 's/^      build.phase-each: 2$/      build.phase-each: 1/' "$(ledger 17)" > "$tight"
   run_pv "$tight"
   expect_exit 0
-  run_pv "$tight" --can-enter make.build
+  run_pv "$tight" --can-enter build.build
   expect_exit 1
   expect_out "has used its ceiling"
 
 t "--can-enter fails CLOSED when the ledger itself does not validate"
   # The check must never permit a step out of a state it cannot vouch for.
-  run_pv "$(broken 's/^    next: shape.plan-gate$/    next: land.pr/')" --can-enter make.build
+  run_pv "$(broken 's/^    next: spec.plan-gate$/    next: land.pr/')" --can-enter build.build
   expect_exit 1
   expect_out "REFUSE"
 
 t "--can-enter on an empty ledger permits only a declared entry point"
   empty="$TEST_TMP/empty.yaml"; printf 'provenance:\n' > "$empty"
-  run_pv "$empty" --can-enter shape.intake
+  run_pv "$empty" --can-enter spec.intake
   expect_exit 0
   expect_out "PERMIT"
 
 t "--can-enter on an empty ledger REFUSES a node in the middle of the graph"
-  run_pv "$TEST_TMP/empty.yaml" --can-enter make.build
+  run_pv "$TEST_TMP/empty.yaml" --can-enter build.build
   expect_exit 1
   expect_out "only a declared entry point may be entered"
 
@@ -419,11 +419,11 @@ prologue() {
 two_commands() {
   local out; out=$(mktemp "$TEST_TMP/ledger.XXXXXX")
   { itinerary
-    prologue task shape.intake
-    entry shape.intake          state    created       shape.complexity-fork
-    entry shape.complexity-fork observed level_2_plus  shape.plan
-    prologue plan shape.plan
-    entry shape.plan            state    phases_2      shape.plan-gate
+    prologue task spec.intake
+    entry spec.intake          state    created       spec.complexity-fork
+    entry spec.complexity-fork observed level_2_plus  spec.plan
+    prologue plan spec.plan
+    entry spec.plan            state    phases_2      spec.plan-gate
   } > "$out"
   printf '%s\n' "$out"
 }
@@ -434,8 +434,8 @@ t "a run with the prologue walked once per command passes"
   expect_out "PASS"
 
 t "the prologue does not break lifecycle adjacency across a command boundary"
-  # shape.complexity-fork recorded next=shape.plan, and nine prologue entries sit
-  # between it and shape.plan. Judged against the last LIFECYCLE node, that is
+  # spec.complexity-fork recorded next=spec.plan, and nine prologue entries sit
+  # between it and spec.plan. Judged against the last LIFECYCLE node, that is
   # exactly the edge it declared.
   run_pv "$(two_commands)"
   expect_no_out "P3"
@@ -451,14 +451,14 @@ t "the dispatch fork may not hand off somewhere the item cannot go from where it
   # catches it. Only judging the hand-off against the last lifecycle node does,
   # and that is the check that stops the fork becoming a wormhole between lanes.
   { itinerary
-    prologue task shape.intake
-    entry shape.intake          state    created       shape.complexity-fork
-    entry shape.complexity-fork observed level_2_plus  shape.plan
+    prologue task spec.intake
+    entry spec.intake          state    created       spec.complexity-fork
+    entry spec.complexity-fork observed level_2_plus  spec.plan
     prologue reflect learn.reflect
     entry learn.reflect         state    written       learn.rules-extract; } > "$TEST_TMP/p2.yaml"
   run_pv "$TEST_TMP/p2.yaml"
   expect_exit 1
-  expect_out "recorded next=shape.plan but entry"
+  expect_out "recorded next=spec.plan but entry"
 
 t "the prologue cannot be used to start an item in the middle of the lifecycle"
   { itinerary; prologue archive learn.rules-extract
@@ -535,13 +535,13 @@ t "--can-enter REFUSES a hand-off the last lifecycle node does not lead to"
   # branch and an itinerary node, so the refusal can only come from the
   # lifecycle-adjacency arm.
   { itinerary
-    prologue task shape.intake
-    entry shape.intake          state    created       shape.complexity-fork
-    entry shape.complexity-fork observed level_2_plus  shape.plan
+    prologue task spec.intake
+    entry spec.intake          state    created       spec.complexity-fork
+    entry spec.complexity-fork observed level_2_plus  spec.plan
     prologue reflect learn.reflect; } > "$TEST_TMP/p8.yaml"
   run_pv "$TEST_TMP/p8.yaml" --can-enter learn.reflect
   expect_exit 1
-  expect_out "not a legal edge out of shape.complexity-fork"
+  expect_out "not a legal edge out of spec.complexity-fork"
 
 t "--can-enter still REFUSES starting a prologue while a node is open"
   # Resumption outranks the command boundary: an open node is the interruption,
@@ -555,7 +555,7 @@ t "--can-enter still REFUSES starting a prologue while a node is open"
 # ---------------------------------------------------------------------------
 
 t "a ledger that does not parse fails rather than reporting an empty run"
-  bad="$TEST_TMP/bad.yaml"; printf 'provenance:\n  - node: shape.intake\n   entered: x\n' > "$bad"
+  bad="$TEST_TMP/bad.yaml"; printf 'provenance:\n  - node: spec.intake\n   entered: x\n' > "$bad"
   run_pv "$bad"
   expect_exit 1
   expect_out "ledger line"

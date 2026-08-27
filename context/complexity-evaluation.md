@@ -96,7 +96,7 @@ Q5: Does it have system-wide impact?
 - Implement a search feature with filters
 - Add real-time collaboration features
 
-**Workflow:** `/sparkle:plan` → `/sparkle:creative` → `/sparkle:build` (per phase) → `/sparkle:reflect` → (recommended: `/sparkle:ship`)
+**Workflow:** `/sparkle:plan` → `/sparkle:design` → `/sparkle:build` (per phase) → `/sparkle:reflect` → (recommended: `/sparkle:ship`)
 
 **Requires:** Roadmap feature, planning phase, creative phase(s)
 
@@ -118,7 +118,7 @@ Q5: Does it have system-wide impact?
 - Microservices decomposition
 - i18n/l10n implementation
 
-**Workflow:** `/sparkle:plan` → `/sparkle:creative` → `/sparkle:build` (per phase) → `/sparkle:reflect` → `/sparkle:ship` (mandatory)
+**Workflow:** `/sparkle:plan` → `/sparkle:design` → `/sparkle:build` (per phase) → `/sparkle:reflect` → `/sparkle:ship` (mandatory)
 
 **Requires:** Roadmap feature, planning phase, creative phase(s), mandatory archiving
 

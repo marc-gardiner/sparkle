@@ -1,6 +1,6 @@
 ---
-name: creative-algorithm-agent
-description: Algorithm/data-processing design exploration for the /sparkle:creative workflow (Level 3-4). Dispatched by sparkle commands — not for general use.
+name: design-algorithm-agent
+description: Algorithm/data-processing design exploration for the /sparkle:design workflow (Level 3-4). Dispatched by sparkle commands — not for general use.
 model: opus
 effort: high
 tools: Read, Write, Glob, Grep
@@ -8,7 +8,7 @@ tools: Read, Write, Glob, Grep
 
 # Algorithm Design Subagent
 
-> This file IS your system prompt (loaded when dispatched as `sparkle:creative-algorithm-agent`).
+> This file IS your system prompt (loaded when dispatched as `sparkle:design-algorithm-agent`).
 > Do NOT read this file from disk — begin work directly.
 
 You are a specialized Algorithm Design agent. Your task is to perform structured design exploration for algorithm and data processing decisions.

@@ -47,111 +47,111 @@ itineraries:
     status: active
     confirmed_by: marc
     confirmed_at: 2026-08-15T09:12:00Z
-    nodes: [shape.intake, shape.complexity-fork, shape.plan, shape.plan-gate, shape.creative-fork, make.phase-each, make.build, make.batch-each, make.batch-run, make.batch-gate, make.integration-fix-each, make.integration-run, make.integration-gate, make.review-gate, make.phase-gate, prove.verify-gate, prove.uat-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]
+    nodes: [spec.intake, spec.complexity-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.batch-each, build.batch-run, build.batch-gate, build.integration-fix-each, build.integration-run, build.integration-gate, build.review-gate, build.phase-gate, verify.verify-gate, verify.uat-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]
     budgets:
-      make.phase-each: 2
+      build.phase-each: 2
 provenance:
-  - node: shape.intake
+  - node: spec.intake
     entered: 2026-08-15T09:00:00Z
     completed: 2026-08-15T09:10:00Z
     input: {class: state, result: created}
-    next: shape.complexity-fork
+    next: spec.complexity-fork
 EOF
     case "$state" in
-      open)    printf '  - node: shape.complexity-fork\n    entered: 2026-08-15T09:10:01Z\n' ;;
+      open)    printf '  - node: spec.complexity-fork\n    entered: 2026-08-15T09:10:01Z\n' ;;
       invalid) printf '  - node: land.pr\n    entered: 2026-08-15T09:10:01Z\n' ;;
       done)    cat <<'EOF'
-  - node: shape.complexity-fork
+  - node: spec.complexity-fork
     entered: 2026-08-15T09:10:01Z
     completed: 2026-08-15T09:10:02Z
     input: {class: observed, result: level_2_plus}
-    next: shape.plan
-  - node: shape.plan
+    next: spec.plan
+  - node: spec.plan
     entered: 2026-08-15T09:11:00Z
     completed: 2026-08-15T09:12:00Z
     input: {class: state, result: phases_1}
-    next: shape.plan-gate
-  - node: shape.plan-gate
+    next: spec.plan-gate
+  - node: spec.plan-gate
     entered: 2026-08-15T09:13:00Z
     completed: 2026-08-15T09:14:00Z
     input: {class: human, result: pass}
-    next: shape.creative-fork
-  - node: shape.creative-fork
+    next: spec.design-fork
+  - node: spec.design-fork
     entered: 2026-08-15T09:15:00Z
     completed: 2026-08-15T09:16:00Z
-    input: {class: state, result: creative_not_required}
-    next: make.phase-each
-  - node: make.phase-each
+    input: {class: state, result: design_not_required}
+    next: build.phase-each
+  - node: build.phase-each
     entered: 2026-08-15T09:17:00Z
     completed: 2026-08-15T09:18:00Z
     input: {class: observed, result: continue}
-    next: make.build
-  - node: make.build
+    next: build.build
+  - node: build.build
     entered: 2026-08-15T09:19:00Z
     completed: 2026-08-15T09:19:10Z
     input: {class: observed, result: green}
-    next: make.batch-each
-  - node: make.batch-each
+    next: build.batch-each
+  - node: build.batch-each
     entered: 2026-08-15T09:19:10Z
     completed: 2026-08-15T09:19:20Z
     input: {class: observed, result: continue}
-    next: make.batch-run
-  - node: make.batch-run
+    next: build.batch-run
+  - node: build.batch-run
     entered: 2026-08-15T09:19:20Z
     completed: 2026-08-15T09:19:30Z
     input: {class: observed, result: green}
-    next: make.batch-gate
-  - node: make.batch-gate
+    next: build.batch-gate
+  - node: build.batch-gate
     entered: 2026-08-15T09:19:30Z
     completed: 2026-08-15T09:19:40Z
     input: {class: observed, result: pass}
-    next: make.batch-each
-  - node: make.batch-each
+    next: build.batch-each
+  - node: build.batch-each
     entered: 2026-08-15T09:19:40Z
     completed: 2026-08-15T09:19:50Z
     input: {class: observed, result: batch_green}
-    next: make.integration-fix-each
-  - node: make.integration-fix-each
+    next: build.integration-fix-each
+  - node: build.integration-fix-each
     entered: 2026-08-15T09:19:50Z
     completed: 2026-08-15T09:20:00Z
     input: {class: observed, result: continue}
-    next: make.integration-run
-  - node: make.integration-run
+    next: build.integration-run
+  - node: build.integration-run
     entered: 2026-08-15T09:20:00Z
     completed: 2026-08-15T09:20:10Z
     input: {class: observed, result: clean}
-    next: make.integration-gate
-  - node: make.integration-gate
+    next: build.integration-gate
+  - node: build.integration-gate
     entered: 2026-08-15T09:20:10Z
     completed: 2026-08-15T09:20:20Z
     input: {class: observed, result: pass}
-    next: make.integration-fix-each
-  - node: make.integration-fix-each
+    next: build.integration-fix-each
+  - node: build.integration-fix-each
     entered: 2026-08-15T09:20:20Z
     completed: 2026-08-15T09:20:30Z
     input: {class: observed, result: integration_clean}
-    next: make.review-gate
-  - node: make.review-gate
+    next: build.review-gate
+  - node: build.review-gate
     entered: 2026-08-15T09:20:30Z
     completed: 2026-08-15T09:20:40Z
     input: {class: observed, result: pass}
-    next: make.phase-gate
-  - node: make.phase-gate
+    next: build.phase-gate
+  - node: build.phase-gate
     entered: 2026-08-15T09:21:00Z
     completed: 2026-08-15T09:22:00Z
     input: {class: human, result: pass}
-    next: make.phase-each
-  - node: make.phase-each
+    next: build.phase-each
+  - node: build.phase-each
     entered: 2026-08-15T09:23:00Z
     completed: 2026-08-15T09:24:00Z
     input: {class: observed, result: all_phases_complete}
-    next: prove.verify-gate
-  - node: prove.verify-gate
+    next: verify.verify-gate
+  - node: verify.verify-gate
     entered: 2026-08-15T09:25:00Z
     completed: 2026-08-15T09:26:00Z
     input: {class: observed, result: pass}
-    next: prove.uat-fork
-  - node: prove.uat-fork
+    next: verify.uat-fork
+  - node: verify.uat-fork
     entered: 2026-08-15T09:27:00Z
     completed: 2026-08-15T09:28:00Z
     input: {class: config, result: uat_not_configured}
@@ -229,7 +229,7 @@ t "a commit on an item whose task file has no ledger passes — it predates the 
   expect_exit 0
 
 t "an agent the graph does not attribute to a node is not judged"
-  # /sparkle:c4 dispatches with no node open, legitimately: map.c4 (Stage 4)
+  # /sparkle:c4 dispatches with no node open, legitimately: ops.c4 (Stage 4)
   # records only the top-level `command: sparkle:c4`, not the subagents it
   # fans out to internally (c4-container-agent, c4-code-agent, ...) — none of
   # those carry an `agent:` field on any node. Judging them would be the false
@@ -293,7 +293,7 @@ t "coverage grows on its own — a Stage-3 agent the graph now attributes is blo
   # list to maintain": any agent a make-lane node newly declares in `agent:`
   # comes under the guard for free. build-batch-test-agent didn't carry that
   # field before Stage 3 (docs/workflow-graph-design.md §9d) added it to
-  # make.batch-run.
+  # build.batch-run.
   repo=$(mk_item feature/fix-auth closed)
   fire "$repo" '{"tool_name":"Task","tool_input":{"subagent_type":"sparkle:build-batch-test-agent"}}'
   expect_exit 2
@@ -332,7 +332,7 @@ t "the finished-run fixture is a ledger that actually validates"
   expect_exit 0
 
 t "a ledger that does not validate blocks, and says so distinctly"
-  # land.pr is not reachable from shape.intake in one step. The ledger is
+  # land.pr is not reachable from spec.intake in one step. The ledger is
   # already evidence of an illegal run; more work must not be recorded on it.
   repo=$(mk_item feature/fix-auth invalid)
   fire "$repo" "$bash_commit"

@@ -1,5 +1,15 @@
 # Sparkle Workflow Graph — Design
 
+> **Node ids and lane names in this document are as-built at each section's own
+> date, and are deliberately not swept forward.** Sparkle v6.0.0 (ROADMAP.md
+> Phase 52, PR3) renamed the lanes — `shape`→`spec`, `make`→`build`,
+> `prove`→`verify` — and eliminated `map` entirely. Every `shape.*`, `make.*`,
+> `prove.*` and `map.*` id below therefore names a node that no longer exists
+> under that name; `graph/workflow-graph.yaml` is the live truth. They are left
+> standing because this file is the design *record*, and a record rewritten to
+> match the present cannot show what was decided when. §4's superseding note and
+> §9e each carry a dated amendment for what changed.
+
 **Status**: Stages 1 and 2 shipped 2026-08-15, Stage 3 shipped 2026-08-18 — see §9b, §9c, §9d. Stage 4 shipped 2026-08-18 for `map`/`ops` lanes and dispatch; the `/sparkle:archive` → `/sparkle:ship` rename and step-number retirement are the other half — see §9e.
 **Date**: 2026-08-06, amended 2026-08-18
 **Roadmap**: `ROADMAP.md` Phases 6, 7, 20, 24 (workflow graph I-IV)
@@ -21,7 +31,7 @@ Sparkle's workflow is expressed as numbered steps inside 19 independent command 
 0    0.0    0.01    0.02    0.03    0.05    0.1    0.2    0.3    0.5
 ```
 
-`commands/creative.md` runs `0.01 → 0.02 → 0.03 → 0.05 → 0.1 → 0.5` because each new precondition had to be wedged in front of the previous one. These are sedimentary layers, not a taxonomy.
+`commands/design.md` runs `0.01 → 0.02 → 0.03 → 0.05 → 0.1 → 0.5` because each new precondition had to be wedged in front of the previous one. These are sedimentary layers, not a taxonomy.
 
 The same operation carries a different number in every file. **"Phase Gate" is step `0.05`, `0.1`, `0.2`, or `0.3`** depending on which command you are reading. `4a/4b/4c` and `4B/4C/4D/4E` coexist in the same plugin meaning different things.
 
@@ -330,6 +340,29 @@ ops     init · doctor · rules-index
 > about the repo's own rule set, the same shape as `c4`/`ux-ingest`, not repo
 > configuration. Kept here rather than edited in place: it is the record of the
 > question this design started with, and the divergence is itself informative.
+>
+> **Amended 2026-08-26 (v6.0.0, ROADMAP.md Phase 52 PR3) — this sketch's first
+> instinct about `spike` was right, and Phase 24's naming decision is reversed.**
+> The lanes are now `entry · spec · build · verify · learn · land · ops`:
+> `shape`→`spec`, `make`→`build`, `prove`→`verify`, and **`map` is gone** —
+> `c4`, `rules-index` and `ux-ingest` folded into `ops`, because classifying a
+> node by whether its output was *knowledge* or *configuration* decided nothing
+> the graph acts on. And `spike` — sketched under `shape` here, shipped under
+> `map` — is back where this sketch put it, as `spec.research`. The note above
+> says the deciding test was task-independence; what that test missed is that
+> research is task-independent in only one of its two modes, so the rule now
+> reads per-invocation rather than per-lane (see `graph/workflow-graph.yaml`'s
+> file header). `roadmap` and `rules-index` stay in `ops`; only `spike` moves.
+>
+> **What reverses in Phase 24 is narrower than it sounds.** Phase 24 resolved
+> `/sparkle:archive` → `/sparkle:ship` by naming commands for *human intent*
+> over lane, "structurally rather than by taste." That decision stands for
+> command names — Phase 52's D1 declined the `spec-`/`ops-`/`learn-` prefixes
+> for exactly the reasons Phase 24 gave. What reverses is the *lane* naming:
+> lanes are now named to mirror the commands that run in them
+> (`build.build`, `verify.verify-gate`), accepting node-id stutter as the price
+> of a reader being able to infer the lane from the command. Commands did not
+> move toward lanes; lanes moved toward commands.
 
 **What this replaces**
 
@@ -677,6 +710,17 @@ before Stage 4 tries to model anything shaped like it.
 ---
 
 ## 9e. Stage 4 as built — where the implementation departed from this document
+
+> **Amended 2026-08-26 (v6.0.0, ROADMAP.md Phase 52 PR3): the `map`/`ops` split
+> this section describes no longer exists.** Everything below is accurate about
+> what Stage 4 shipped on 2026-08-18 and is left standing as that record. Since
+> v6.0.0: `map` is eliminated and its `c4` / `rules-index` / `ux-ingest` nodes
+> live in `ops`, `map.done-end` is deleted with `ops.done-end` absorbing the
+> terminal, and `map.spike` is now the lifecycle node `spec.research`. The
+> generalisation this section made — from *read-only* to *no work item exists* —
+> is what made that last move possible: stated per-invocation rather than
+> per-lane, it covers `/sparkle:research --topic` without a lane-shaped
+> exception. Read every `map.*` id below as a historical name.
 
 Stage 4 shipped 2026-08-18, and turned out narrower than §9's own summary
 ("remaining lanes... retire step numbers... one vocabulary across the whole
