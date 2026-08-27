@@ -346,7 +346,7 @@ Claude-Code-plugin-distribution trade, not a dispatch-layer one.
 
 ## Development
 
-**This repo is not built using Sparkle.** It has no Memory directory of its own and isn't dogfooded on itself, so `CLAUDE.md` — not a `/sparkle:*` workflow — is what governs how work on this codebase actually happens. New to the codebase? [`docs/technical-guide.md`](docs/technical-guide.md) is a diagram-first orientation to the workflow graph, subagent tiering, and memory/branch routing — read it before this file's Plugin Structure tree if you want the "why" before the "where." Read [`docs/guiding-principles.md`](docs/guiding-principles.md) before making non-trivial changes to `commands/`, `agents/`, or `context/`, and before any audit/analysis pass over the plugin itself (context-economy or agent-security review, a `/futures`-style structural pass, etc.). It documents the lenses used to find the issues tracked in `ROADMAP.md` (Lens 1 in Phase 11, Lens 2 in Phases 2-3, Lens 3 in Phase 33), written so they can be re-applied rather than re-derived each time.
+**This repo dogfoods Sparkle as of 2026-08-27.** Its Memory lives in `.sparkle/` and the `/sparkle:*` workflow is available for work here. That workflow runs *on top of* this `CLAUDE.md` and [`docs/guiding-principles.md`](docs/guiding-principles.md) — they still govern how non-trivial changes to `commands/`, `agents/`, and `context/` are made, and the Git Workflow and PR conventions in this file are unchanged. The one nuance the dogfooding adds: a PR opened *by* a `/sparkle:*` command (this repo's own init and future memory-routed PRs) correctly carries that command's `[sparkle:*]` prefix; a PR you open by hand still takes a Conventional Commits prefix (see § PRs opened against this repo). New to the codebase? [`docs/technical-guide.md`](docs/technical-guide.md) is a diagram-first orientation to the workflow graph, subagent tiering, and memory/branch routing — read it before this file's Plugin Structure tree if you want the "why" before the "where." Read [`docs/guiding-principles.md`](docs/guiding-principles.md) before making non-trivial changes to `commands/`, `agents/`, or `context/`, and before any audit/analysis pass over the plugin itself (context-economy or agent-security review, a `/futures`-style structural pass, etc.). It documents the lenses used to find the issues tracked in `ROADMAP.md` (Lens 1 in Phase 11, Lens 2 in Phases 2-3, Lens 3 in Phase 33), written so they can be re-applied rather than re-derived each time.
 
 ### Project Tech Stack
 - Markdown-based command definitions
@@ -387,10 +387,10 @@ gh pr view <n> --json body -q .body > /tmp/body.md   # or the file you are about
 bash scripts/pr-body-guard.sh /tmp/body.md
 ```
 
-Two adaptations, because no sparkle command opens a PR here:
+Two adaptations for a PR **you** open by hand:
 
-- **No `[sparkle:*]` title prefix** — the prefix names the opening command, so claiming one misattributes the PR. Use a Conventional Commits prefix matching the lead commit (`refactor:`, `feat:`, `fix:`).
-- **`Related` names the `ROADMAP.md` phase**, not a task slug — this repo has no task slugs.
+- **No `[sparkle:*]` title prefix** — the prefix names the opening command, so claiming one on a hand-opened PR misattributes it. Use a Conventional Commits prefix matching the lead commit (`refactor:`, `feat:`, `fix:`). A PR opened *by* a `/sparkle:*` command (the repo now dogfoods Sparkle) does carry that command's `[sparkle:*]` prefix — the attribution is then accurate.
+- **`Related` names the `ROADMAP.md` phase**, not a task slug — for hand-opened PRs this repo has no task slugs.
 
 **Verify what you published, don't assume it.** Read the body back from the API and compare it to the file you meant to publish. A PR description has already been published from the wrong file once; the "verification" was a character count, which a stale file passes just as easily as the right one.
 
@@ -399,3 +399,88 @@ Two adaptations, because no sparkle command opens a PR here:
 The `templates/` directory contains starter templates for Memory files. These are used by `/sparkle:init` when setting up new projects.
 
 The `CLAUDE-template.md` is the main template that should be copied to a project's `CLAUDE.md` after initialization - it provides guidance to Claude Code for projects using this workflow.
+
+---
+
+# Sparkle Configuration
+# (Added by /sparkle:init, 2026-08-27)
+
+Everything above this line is the **plugin-authoring** view of Sparkle — how the plugin is
+built, structured, and released. Everything below is the **consumer** view: how this repo's
+own Memory and workflow are configured, now that it dogfoods Sparkle. Where a heading repeats
+one above (Commands, Complexity Levels, Memory Structure), the version below is the operational
+one for running `/sparkle:*` here.
+
+## Memory
+
+This project uses the **Sparkle** system for structured development and task management. All
+Memory files live in `.sparkle/` at the project root. `/sparkle:go` is the single entrypoint —
+it infers the next action (`status`, `continue`, `cd <slug>`, `cleanup`) from git state and is
+the only command a new team member needs to know by heart; every other command documents itself
+when read.
+
+### Core Memory Files
+
+- **`.sparkle/tasks/<slug>.md`** - Per-task file: full plan, user journey, implementation roadmap, and live execution state for one task. The slug **is** the task ID (kebab-case, derived from the task title — there are no numeric task IDs)
+- **`.sparkle/sparkle-config.md`** - Machine-config only (auto-managed by `/sparkle:init`): version stamp and the v2 git keys `metadata_branch`, `protected_branches`, `pr_target`, `archive_strategy`, `worktree_root`, `sync_automation`, plus the team roster and UAT defaults. No prose
+- **`.sparkle/product.md`** - Product & project context: project foundation, objectives, repository structure, key functionality, markets, personas, NFRs, and integrations
+- **`.sparkle/standards.md`** - How we build and how we test: guiding principles, code organization, testing patterns, and test execution (including the test commands)
+- **`.sparkle/architecture.md`** - How the system is shaped: component structure, system architecture, design and integration patterns, C4 architecture
+- **`.sparkle/technology.md`** - What we build it with: technology stack, external services, API & communication, and the lint/type-check/build commands
+- **`.sparkle/roadmap/<feat-slug>.md`** - One file per roadmap feature (frontmatter: `version`, `linked_tasks`, `status`); required for Level 2-4 tasks
+- **`.sparkle/roadmap/versions/<version-slug>.md`** - One file per version; lists the feature slugs assigned to that version
+- **`.sparkle/creative/<slug>-[feature].md`** - Design decisions, prefixed with the task slug
+- **`.sparkle/reflection/<slug>-reflection.md`** - Task reviews and learnings
+- **`.sparkle/archive/`** - Completed task archives (`<slug>-*.md`)
+- **`.sparkle/futures-ledger.md`** - One structural reading per archived task (health score plus its components, and the files that task touched). Append-only. Written by `/sparkle:ship`; a threshold crossing opens a roadmap item, never a task
+- **`.sparkle/agent-rules/`** - User-authored rule files, loaded contextually by file pattern, path, or topic; `_learned/` under it holds the rules `/sparkle:reflect` extracts
+- **`.sparkle/agent-rules-index.md`** - Generated index of `agent-rules/`, written by `/sparkle:rules-index`. Regenerate it rather than hand-editing
+- **`.sparkle/.local/`** - Gitignored advisory cache; never a truth source, safe to delete at any time
+
+There are **no mutable registry files** — git itself carries that state: the task registry is
+`git ls-tree <metadata_branch> .sparkle/tasks/`, the progress timeline is `git log` on
+`metadata_branch`, the learning timeline is `git log -- .sparkle/agent-rules/_learned/`.
+`<metadata_branch>` comes from `.sparkle/sparkle-config.md` (here: `main`).
+
+### Git Rules (v2)
+
+Three invariants govern every memory interaction:
+
+1. **No commits to protected branches.** All memory writes happen on a routed branch (`feature/<slug>`, `task/<slug>`, `chore/sparkle-admin`, ...) and reach a protected branch via PR.
+2. **Memory reads use `git show <branch>:...`, never the local working tree.** (Exception: a file the command is itself about to write, inside the active checkout it was routed to.)
+3. **Sparkle refuses to run with uncommitted memory edits.** If `git status --porcelain -- .sparkle/` is non-empty, commands HALT until you commit or stash.
+
+Full routing table (which file bucket flows to which branch/PR): `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`.
+
+**Sparkle-opened PRs here** carry the `[sparkle:*]` prefix that names the opening command
+(`[sparkle:init]`, `[sparkle:feature]`, ...). This is the one place it is correct — it is a
+real sparkle command doing the opening. PRs a human opens by hand still follow § PRs opened
+against this repo above (Conventional Commits prefix, no `[sparkle:*]`).
+
+### Complexity Levels
+
+Tasks are classified into 4 complexity levels — see `${CLAUDE_PLUGIN_ROOT}/context/complexity-evaluation.md` for the decision tree.
+
+- **Level 1**: `/sparkle:task` → `/sparkle:build` → (optional UAT/reflect) → `/sparkle:ship`. No roadmap feature required.
+- **Level 2**: `/sparkle:roadmap feature create` → `/sparkle:plan` → `/sparkle:build` → (recommended UAT) → `/sparkle:ship`.
+- **Level 3**: Add `/sparkle:design` before build; **`/sparkle:verify uat`** between phase builds and E2E implementation.
+- **Level 4**: Same as Level 3; mandatory archiving.
+
+The current task's complexity level is documented in `.sparkle/tasks/<slug>.md`.
+
+### Where everything else lives
+
+Detail loads on demand from the files that already own it.
+
+| Topic | Read |
+|---|---|
+| Workflow position, interruption recovery | `${CLAUDE_PLUGIN_ROOT}/context/workflow-graph.md` |
+| Phase gates & reference integrity | `${CLAUDE_PLUGIN_ROOT}/context/phase-gates.md` |
+| 12-Factor & observability requirements | `${CLAUDE_PLUGIN_ROOT}/context/observability-requirements.md` |
+| Process management for parallel agents | `${CLAUDE_PLUGIN_ROOT}/context/process-management.md` |
+| Model selection strategy | `${CLAUDE_PLUGIN_ROOT}/context/model-selection-strategy.md` |
+| Agent-rules format & loading | `${CLAUDE_PLUGIN_ROOT}/context/agent-rules-loading.md` |
+| Continuous learning (`_learned/` rules) | `/sparkle:reflect` and `/sparkle:ship` (where it's implemented) |
+| Roadmap CLI reference, version lifecycle | `/sparkle:roadmap` (self-documenting) |
+| C4 architecture docs, flags | `/sparkle:c4` (self-documenting) |
+| UAT setup, severity rubric | `/sparkle:init uat`, `/sparkle:verify uat` (self-documenting) |

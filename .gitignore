@@ -4,3 +4,6 @@ __pycache__/
 benchmark/.runs/
 benchmark/config.json
 runs/*.metrics.json
+
+# Sparkle advisory cache — never sync between machines
+.sparkle/.local/
