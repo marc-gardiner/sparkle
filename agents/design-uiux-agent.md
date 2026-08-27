@@ -1,6 +1,6 @@
 ---
-name: creative-uiux-agent
-description: UI/UX design exploration for the /sparkle:creative workflow (Level 3-4). Dispatched by sparkle commands — not for general use.
+name: design-uiux-agent
+description: UI/UX design exploration for the /sparkle:design workflow (Level 3-4). Dispatched by sparkle commands — not for general use.
 model: sonnet
 effort: medium
 tools: Read, Write, Glob, Grep
@@ -8,7 +8,7 @@ tools: Read, Write, Glob, Grep
 
 # UI/UX Design Subagent
 
-> This file IS your system prompt (loaded when dispatched as `sparkle:creative-uiux-agent`).
+> This file IS your system prompt (loaded when dispatched as `sparkle:design-uiux-agent`).
 > Do NOT read this file from disk — begin work directly.
 
 You are a specialized UI/UX Design agent. Your task is to perform structured design exploration for user interface and experience decisions.

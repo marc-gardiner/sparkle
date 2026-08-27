@@ -3,19 +3,19 @@ description: Design exploration for Level 3-4 tasks using specialized agents
 argument-hint: <slug> [--offline]
 ---
 
-# CREATIVE Command - Design Decisions
+# DESIGN Command — Design Decisions
 
 Orchestrates structured design exploration using specialized subagents. Each creative phase runs in its own subagent to prevent context window overflow.
 
 ## Entry
 
 **Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`**, then
-enter `shape.creative`. Deltas for this command:
+enter `spec.design`. Deltas for this command:
 
-- **Skips nothing.** Creative resumes an existing feature branch, so
+- **Skips nothing.** Design resumes an existing feature branch, so
   `entry.sync-check` is live and `entry.slug-check` requires a slug argument:
-  `Usage: /sparkle:creative <slug>`.
-- `entry.phase-gate` executes the **Phase Gate: /sparkle:creative** section of
+  `Usage: /sparkle:design <slug>`.
+- `entry.phase-gate` executes the **Phase Gate: /sparkle:design** section of
   `phase-gates.md`, plus any Reference Integrity Checks that apply to the task
   file.
 - `--offline` skips `entry.discovery-check`'s fetch with a
@@ -29,7 +29,7 @@ to every subagent in its dispatch prompt.
 ## Architecture Overview
 
 ```
-/sparkle:creative <slug> (Orchestrator)
+/sparkle:design <slug> (Orchestrator)
     │
     ├── Task Agent: User Journey Design
     │   └── Writes: .sparkle/creative/<slug>-*-user-journey.md
@@ -48,13 +48,13 @@ to every subagent in its dispatch prompt.
 
 - `/sparkle:plan <slug>` completed — the `feature/<slug>` branch exists and carries the plan
 - Creative phases identified in `.sparkle/tasks/<slug>.md` (read from the `feature/<slug>` branch tip)
-- The item's ledger sits at `shape.creative-fork`, having taken the
-  `creative_required` branch. `entry.phase-gate` is what checks this.
+- The item's ledger sits at `spec.design-fork`, having taken the
+  `design_required` branch. `entry.phase-gate` is what checks this.
 
 ## Branch Routing
 
-Creative work rides **the active `feature/<slug>` branch — no PR yet** (see
-`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, invariant 5). All writes (creative
+Design work rides **the active `feature/<slug>` branch — no PR yet** (see
+`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, invariant 5). All writes (design
 documents, task-file updates) happen in the feature-branch checkout and are
 committed to `feature/<slug>`; the PR to `pr_target` opens later at
 `/sparkle:ship`.
@@ -63,17 +63,17 @@ committed to `feature/<slug>`; the PR to `pr_target` opens later at
 
 ### Step 1: Read Task Context
 
-Open `shape.creative` on the ledger — check `--can-enter`, then append the entry
+Open `spec.design` on the ledger — check `--can-enter`, then append the entry
 with `entered` set (`${CLAUDE_PLUGIN_ROOT}/context/workflow-graph.md`). That open
 entry is the resumption signal and the thing that authorises the writes below;
-nothing else needs to record that creative work is under way.
+nothing else needs to record that design work is under way.
 
 From the task-file content read at `entry.branch-check`, identify:
 1. The current task description
 2. Which creative phases are required (look for "Creative Phases" section)
 3. The specific components needing design
 
-### Step 2: Ensure Creative Directory Exists
+### Step 2: Ensure Design-Document Directory Exists
 
 In the feature-branch checkout:
 
@@ -85,7 +85,7 @@ mkdir -p .sparkle/creative
 
 ## Glossary Loader (Soft — Skippable When c4-glossary.md Missing)
 
-This step runs implicitly before any creative-agent dispatch. Its purpose: enforce canonical naming from `.sparkle/c4/c4-glossary.md` in produced creative artifacts. Creative work spans the whole system, so scope is system-wide.
+This step runs implicitly before any design-agent dispatch. Its purpose: enforce canonical naming from `.sparkle/c4/c4-glossary.md` in produced design artifacts. Design work spans the whole system, so scope is system-wide.
 
 **Procedure**:
 
@@ -99,12 +99,12 @@ If the file does NOT exist on `<metadata_branch>` (git show errors):
 Otherwise:
 
 1. Use the glossary content read above.
-2. **Scope**: system-wide (creative designs may span the whole architecture).
+2. **Scope**: system-wide (design work may span the whole architecture).
 3. **Build the Term Pack** capped at ~2KB:
    - Top 30 most-frequent canonicals across all categories
    - All bounded-context rows
    - Never drop bounded-context entries or `is_canonical_persona=true` roles
-4. **Inject** into EACH dispatched creative agent's prompt (architecture, UX, algorithm, user-journey) using this block:
+4. **Inject** into EACH dispatched design agent's prompt (architecture, UX, algorithm, user-journey) using this block:
 
 ```
 NAMING CONVENTIONS — use these exact forms in code, plans, specs, designs, tests:
@@ -129,10 +129,10 @@ NEW_TERMS_INTRODUCED:
     likely_synonym_of: <existing canonical OR `none`>
 ```
 
-5. After each creative agent completes, parse its output (`.sparkle/creative/<slug>-<type>.md`) for `NEW_TERMS_INTRODUCED:`. Aggregate findings across all dispatched creative agents and surface at the end of the creative phase:
+5. After each design agent completes, parse its output (`.sparkle/creative/<slug>-<type>.md`) for `NEW_TERMS_INTRODUCED:`. Aggregate findings across all dispatched design agents and surface at the end of the creative phase:
 
 ```
-⚠ N new term(s) introduced across creative outputs this run:
+⚠ N new term(s) introduced across design outputs this run:
   - <term> (<category>) — context: <context>
     likely_synonym_of: <synonym or "none">
 
@@ -146,7 +146,7 @@ The flag is informational — does NOT block the workflow.
 
 ### Step 3: For Each Required Creative Phase, Spawn a Subagent
 
-Use the **Task tool** with the native `subagent_type: "sparkle:creative-<phase>-agent"` (see each phase below) to spawn specialized design agents. Each agent's methodology is its **system prompt** (framework-loaded and cached) — the orchestrator does NOT paste or read it.
+Use the **Task tool** with the native `subagent_type: "sparkle:design-<phase>-agent"` (see each phase below) to spawn specialized design agents. Each agent's methodology is its **system prompt** (framework-loaded and cached) — the orchestrator does NOT paste or read it.
 
 **CRITICAL**: Each Task agent call's `prompt` carries ONLY the variable task context:
 1. The relevant task context from `.sparkle/tasks/<slug>.md` (the branch-tip content already in hand — paste it; agents must not re-read memory files from arbitrary working trees)
@@ -173,7 +173,7 @@ agents can only ever be wrong after a crash.
 
 ```
 Task tool call:
-- subagent_type: "sparkle:creative-user-journey-agent"  # methodology = system prompt (cached)
+- subagent_type: "sparkle:design-user-journey-agent"  # methodology = system prompt (cached)
 - model: "opus"
 - run_in_background: false      # synchronous — blocks; consume the returned design doc (subagent-dispatch.md)
 - description: "User journey design for [feature]"
@@ -186,7 +186,7 @@ Task tool call:
 
 ```
 Task tool call:
-- subagent_type: "sparkle:creative-architecture-agent"  # methodology = system prompt (cached)
+- subagent_type: "sparkle:design-architecture-agent"  # methodology = system prompt (cached)
 - model: "opus"
 - run_in_background: false      # synchronous — blocks; consume the returned design doc
 - description: "Architecture design for [component]"
@@ -197,7 +197,7 @@ Task tool call:
 
 ```
 Task tool call:
-- subagent_type: "sparkle:creative-uiux-agent"  # methodology = system prompt (cached)
+- subagent_type: "sparkle:design-uiux-agent"  # methodology = system prompt (cached)
 - model: "sonnet"
 - run_in_background: false      # synchronous — blocks; consume the returned design doc
 - description: "UI/UX design for [component]"
@@ -208,7 +208,7 @@ Task tool call:
 
 ```
 Task tool call:
-- subagent_type: "sparkle:creative-algorithm-agent"  # methodology = system prompt (cached)
+- subagent_type: "sparkle:design-algorithm-agent"  # methodology = system prompt (cached)
 - model: "opus"
 - run_in_background: false      # synchronous — blocks; consume the returned design doc
 - description: "Algorithm design for [component]"
@@ -231,19 +231,19 @@ somebody had to remember to write. `git log` on the branch is the timeline.
 Update `.sparkle/tasks/<slug>.md` (in the feature-branch checkout):
 - Mark completed creative phases in the Creative Phases section
 
-Then close `shape.creative` on the ledger: set `completed` and
-`next: make.phase-each`. That is what moves the item on, and `/sparkle:go` reads
+Then close `spec.design` on the ledger: set `completed` and
+`next: build.phase-each`. That is what moves the item on, and `/sparkle:go` reads
 it directly.
 
-**Commit and push** the creative documents and task-file updates on
+**Commit and push** the design documents and task-file updates on
 `feature/<slug>` per the Auto-Branching Sequence in
 `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (write → conventional
-commit → push). **No PR is opened by this command** — creative rides the
+commit → push). **No PR is opened by this command** — design rides the
 feature branch; the PR opens at `/sparkle:ship`.
 
 ```
 git add .sparkle/creative/ .sparkle/tasks/<slug>.md
-git commit -m "creative(<slug>): design decisions — [types]"
+git commit -m "design(<slug>): design decisions — [types]"
 git push origin feature/<slug>
 ```
 
@@ -271,7 +271,7 @@ Design the user journey for: [FEATURE NAME]
 - System constraints
 
 ## Methodology
-**Your methodology is your system prompt** (dispatched as `sparkle:creative-user-journey-agent`) — already loaded; do NOT read `${CLAUDE_PLUGIN_ROOT}/agents/creative-user-journey-agent.md` from disk. Begin work directly; batch any task-specific reads in one turn (`${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md`).
+**Your methodology is your system prompt** (dispatched as `sparkle:design-user-journey-agent`) — already loaded; do NOT read `${CLAUDE_PLUGIN_ROOT}/agents/design-user-journey-agent.md` from disk. Begin work directly; batch any task-specific reads in one turn (`${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md`).
 
 This file contains the complete journey design framework including:
 - Journey types (sync/async/hybrid)
@@ -311,7 +311,7 @@ Design the architecture for: [COMPONENT NAME]
 - Existing architecture decisions (if any)
 
 ## Methodology
-**Your methodology is your system prompt** (dispatched as `sparkle:creative-architecture-agent`) — already loaded; do NOT read `${CLAUDE_PLUGIN_ROOT}/agents/creative-architecture-agent.md` from disk. Begin work directly; batch any task-specific reads in one turn (`${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md`).
+**Your methodology is your system prompt** (dispatched as `sparkle:design-architecture-agent`) — already loaded; do NOT read `${CLAUDE_PLUGIN_ROOT}/agents/design-architecture-agent.md` from disk. Begin work directly; batch any task-specific reads in one turn (`${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md`).
 
 This file contains the full exploration template, evaluation criteria, and decision-making framework.
 
@@ -341,7 +341,7 @@ Design the user interface for: [COMPONENT NAME]
 - Accessibility requirements
 
 ## Methodology
-**Your methodology is your system prompt** (dispatched as `sparkle:creative-uiux-agent`) — already loaded; do NOT read `${CLAUDE_PLUGIN_ROOT}/agents/creative-uiux-agent.md` from disk. Begin work directly; batch any task-specific reads in one turn (`${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md`).
+**Your methodology is your system prompt** (dispatched as `sparkle:design-uiux-agent`) — already loaded; do NOT read `${CLAUDE_PLUGIN_ROOT}/agents/design-uiux-agent.md` from disk. Begin work directly; batch any task-specific reads in one turn (`${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md`).
 
 This file contains the full design exploration template, evaluation criteria, and decision-making framework.
 
@@ -372,7 +372,7 @@ Design the algorithm for: [COMPONENT NAME]
 - Scale expectations
 
 ## Methodology
-**Your methodology is your system prompt** (dispatched as `sparkle:creative-algorithm-agent`) — already loaded; do NOT read `${CLAUDE_PLUGIN_ROOT}/agents/creative-algorithm-agent.md` from disk. Begin work directly; batch any task-specific reads in one turn (`${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md`).
+**Your methodology is your system prompt** (dispatched as `sparkle:design-algorithm-agent`) — already loaded; do NOT read `${CLAUDE_PLUGIN_ROOT}/agents/design-algorithm-agent.md` from disk. Begin work directly; batch any task-specific reads in one turn (`${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md`).
 
 This file contains the full algorithmic exploration template, complexity analysis framework, and decision-making criteria.
 
@@ -426,7 +426,7 @@ For most tasks, run all creative phases in parallel using multiple Task tool cal
 
 6. Update .sparkle/tasks/report-generation-system.md:
    → Mark creative phases complete
-   → Close shape.creative on the ledger, next: make.phase-each
+   → Close spec.design on the ledger, next: build.phase-each
    Commit + push on feature/report-generation-system (no PR)
 ```
 
@@ -450,9 +450,9 @@ Validation:
 - [ ] All decisions documented
 - [ ] User journey defines clear entry → success path
 - [ ] tasks/<slug>.md Creative Phases marked complete
-- [ ] Creative docs + task file committed and pushed on feature/<slug>
+- [ ] Design docs + task file committed and pushed on feature/<slug>
 
-Ledger: shape.creative closed → make.phase-each
+Ledger: spec.design closed → build.phase-each
 
 Next likely: /sparkle:build <slug>
 ```
@@ -473,4 +473,4 @@ The final display always ends with the `Next likely: /sparkle:build <slug>` brea
 
 **Need to revise a decision:**
 - Spawn a new subagent with updated context
-- Or edit the creative document directly (in the feature-branch checkout, then commit on feature/<slug>)
+- Or edit the design document directly (in the feature-branch checkout, then commit on feature/<slug>)

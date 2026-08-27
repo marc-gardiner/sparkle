@@ -17,7 +17,7 @@ A hand-written `ux-patterns.md` is a **first-class supported input** to
 entirely; the scaffolded template leads with the cross-file consistency guardrail so
 hand authors see the rule on first contact.
 
-**Graph node**: `map.ux-ingest`. `commands/init.md` has already run the entry lane
+**Graph node**: `ops.ux-ingest`. `commands/init.md` has already run the entry lane
 and classified the subcommand before loading this file; `entry.phase-gate` executed
 the **Phase Gate: /sparkle:init ux** section of `phase-gates.md`.
 

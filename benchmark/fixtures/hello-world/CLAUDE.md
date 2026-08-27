@@ -19,7 +19,7 @@ code changes reach it via PR. See `.sparkle/sparkle-config.md`.
 ### Complexity Levels
 
 This fixture only ever runs Level 1 tasks (`/sparkle:task`) — it exists to
-stay small, so anything needing `/sparkle:plan` or `/sparkle:creative`
+stay small, so anything needing `/sparkle:plan` or `/sparkle:design`
 belongs in a different, heavier fixture, not here.
 
 ### Commands

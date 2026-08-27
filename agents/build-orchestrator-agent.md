@@ -86,7 +86,7 @@ Code Reviewer and are never retried or resolved on your own initiative.
 ## Entry
 
 **Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`**, then
-enter `make.phase-each` and its body. Deltas:
+enter `build.phase-each` and its body. Deltas:
 
 - `entry.discovery-check` may serve from the short-TTL cache
   (`discovery.md` § Async / Cached Discovery); `--fresh` forces a fetch, and
@@ -142,7 +142,7 @@ repo default branch).
     │    └── Groups tests by file/component
     │    └── Creates focused batches for execution
     │
-    ├─── Step 6: Batched Test Execution (Parallel-capable)  [make.batch-each ⟲, budget 3]
+    ├─── Step 6: Batched Test Execution (Parallel-capable)  [build.batch-each ⟲, budget 3]
     │    │
     │    ├── Batch Test Agent [Batch 1: Component A] (escalates on hard failures)
     │    │   └── Runs affected tests + fixes in one warm context (P0-2)
@@ -151,12 +151,12 @@ repo default branch).
     │    └── Batch Test Agent [Batch N: Component N] (escalates on hard failures)
     │        └── Runs affected tests + fixes in one warm context
     │
-    ├─── Step 7: Integration Verification (Orchestrator)  [make.integration-fix-each ⟲, budget 2]
+    ├─── Step 7: Integration Verification (Orchestrator)  [build.integration-fix-each ⟲, budget 2]
     │    └── Run FULL suite ONCE at the phase boundary (P0-1)
     │    └── Run BUILD ∥ LINT concurrently (independent — P1-2)
     │    └── May speculatively run review/docs on green batches (P1-2)
     │
-    ├─── Step 8: Code Reviewer Agent  [make.review-gate, on_fail → make.review-fix-each ⟲, budget 2]
+    ├─── Step 8: Code Reviewer Agent  [build.review-gate, on_fail → build.review-fix-each ⟲, budget 2]
     │    └── Reviews code quality, complexity, patterns
     │    └── Feedback → TDD Agent (fix) → Re-verify
     │
@@ -205,22 +205,22 @@ they disagreed with reality nothing could tell which was right.
 
 What you write, and when:
 
-1. **At phase start** — open `make.phase-each` (one entry per iteration, recording
-   the input that decided another iteration), then open `make.build`. Check
+1. **At phase start** — open `build.phase-each` (one entry per iteration, recording
+   the input that decided another iteration), then open `build.build`. Check
    `--can-enter` before each; it fails closed, and a refusal is not advisory.
 2. **Through Steps 6–8** — Stage 3 (`docs/workflow-graph-design.md` §9d) modelled
-   the fine-grained chain `make.build → make.batch-each ⟲ →
-   make.integration-fix-each ⟲ → make.review-gate [→ make.review-fix-each ⟲] →
-   make.phase-gate`. Open and close each node as you enter/exit it — one ledger
+   the fine-grained chain `build.build → build.batch-each ⟲ →
+   build.integration-fix-each ⟲ → build.review-gate [→ build.review-fix-each ⟲] →
+   build.phase-gate`. Open and close each node as you enter/exit it — one ledger
    entry per node, same shape as the phase-level entries above (`input:` names
-   the deciding class, `next:` the edge taken). A loop node (`make.batch-each`,
-   `make.integration-fix-each`, `make.review-fix-each`) gets one entry per
-   iteration, exactly like `make.phase-each` already does — the loop closes when
+   the deciding class, `next:` the edge taken). A loop node (`build.batch-each`,
+   `build.integration-fix-each`, `build.review-fix-each`) gets one entry per
+   iteration, exactly like `build.phase-each` already does — the loop closes when
    `until` is satisfied and you record its own `next:` out. Do NOT invent a
    finer mirror below these 11 nodes (e.g. per-Iron-Law-hypothesis entries) —
    that granularity stays in the batch/TDD agents' own iteration logs
    (`.sparkle/.test-logs/`), not the ledger.
-3. **At phase end** — close `make.phase-gate` with the human's verdict. Commit
+3. **At phase end** — close `build.phase-gate` with the human's verdict. Commit
    the whole chain's entries with the phase at Step 11.
 4. **Never below node granularity.** Everything inside one node (the actual
    test run, the actual diagnosis) stays in working context and the iteration
@@ -263,7 +263,7 @@ usable as evidence later.
 **BEFORE executing Step 11**, the orchestrator MUST verify:
 
 1. **tasks/<slug>.md updated**: Current phase checkbox is marked `[x]` in Implementation Roadmap
-2. **tasks/<slug>.md ledger**: `make.build` is open and the ledger validates
+2. **tasks/<slug>.md ledger**: `build.build` is open and the ledger validates
    (`provenance-validator.sh`). It closes in Step 11, once the commit has landed —
    closing it earlier would claim the phase shipped before it did
 
@@ -297,7 +297,7 @@ Don't wait for the commit guard to discover lost work. **Immediately after each 
 ### Recovery Ladder (a subagent-reported artifact is missing from `<worktreePath>`)
 
 **Deliberately not a workflow-graph node** (Stage 3, `docs/workflow-graph-design.md`
-§9d). It fires from any of the fine-grained `make` nodes above and each firing
+§9d). It fires from any of the fine-grained `build` nodes above and each firing
 must resume the *specific* node that lost its artifact — the graph's provenance
 model is a flat sequence of entered nodes, not a call stack, so it has no
 "return to caller" edge to express that. This stays prose-governed; log every
@@ -484,7 +484,7 @@ From the `.sparkle/tasks/<slug>.md` content read at `entry.branch-check`, identi
 - Note how many total phases exist and which number you're working on
 
 Then open the phase on the ledger, in the feature-branch worktree: an entry for
-`make.phase-each` recording this iteration, and one for `make.build` left open
+`build.phase-each` recording this iteration, and one for `build.build` left open
 for the duration of the phase.
 
 **Log to user**: "Building phase: [phase name] (Phase [N] of [TOTAL], Complexity: Level N)"
@@ -680,7 +680,7 @@ This will:
 4. Execute the multi-agent TDD workflow with batched testing
 5. Verify integration: run full test suite, build verification, and lint checks
 6. Commit phase changes to the feature branch and push (no PR)
-7. Close make.build and make.phase-gate on the ledger
+7. Close build.build and build.phase-gate on the ledger
 8. STOP for human review
 9. Prompt for next action: `/sparkle:build` for next phase OR `/sparkle:reflect` if all phases complete
 

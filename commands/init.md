@@ -32,7 +32,7 @@ skip. Per-branch deltas:
 |---|---|---|
 | *(none)* | `ops.init` | The entry lane runs **after** § Step 0 of `context/init/init-flow.md` — the one ordering exception in the plugin: permissions are pre-provisioned before any bash runs, and `entry.discovery-check` runs bash. |
 | `uat` | `ops.uat-init` | `entry.phase-gate` executes **Phase Gate: /sparkle:init uat** in `phase-gates.md` (soft overwrite prompt only). No ordering exception — the entry lane runs first. |
-| `ux` | `map.ux-ingest` | `entry.phase-gate` executes **Phase Gate: /sparkle:init ux** in `phase-gates.md`. No ordering exception — the entry lane runs first. |
+| `ux` | `ops.ux-ingest` | `entry.phase-gate` executes **Phase Gate: /sparkle:init ux** in `phase-gates.md`. No ordering exception — the entry lane runs first. |
 
 ---
 

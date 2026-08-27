@@ -2,7 +2,7 @@
 
 <!--
   Human-assist path: paste Claude.ai Deep Research output here, set Status: COMPLETE, signal proceed.
-  Agent path (v1.1b): spike-deep-research-agent writes the staging spike card directly.
+  Agent path (v1.1b): research-deep-research-agent writes the staging spike card directly.
   The orchestrator normalizes either into a standard spike card (per the shared contract,
   ${CLAUDE_PLUGIN_ROOT}/context/spike-card-contract.md) before Phase 2 synthesis.
 -->
@@ -11,7 +11,7 @@
 **Artifact slug**: `<artifact-slug>`
 **Probe ID**: `DRP-00N`
 **Run mode**: `human-pasted` | `agent-run`
-**Surface**: `claude.ai-deep-research` | `spike-deep-research-agent`
+**Surface**: `claude.ai-deep-research` | `research-deep-research-agent`
 **Run date**: `<YYYY-MM-DD>`
 **Status**: `PENDING` | `COMPLETE` | `SKIPPED` | `DEGRADED`
 
@@ -26,7 +26,7 @@
 ## Normalized Spike Card
 
 <!--
-  Orchestrator (human-assist) or spike-deep-research-agent (v1.1b) fills this block.
+  Orchestrator (human-assist) or research-deep-research-agent (v1.1b) fills this block.
   It MUST conform to the shared spike-card contract (${CLAUDE_PLUGIN_ROOT}/context/spike-card-contract.md),
   including the identity header. Synthesis reads ONLY this section, and only when Status=COMPLETE.
 -->
@@ -69,6 +69,6 @@
 | `deep_research_probes_run` | `DRP-00N` |
 | `probe_approval_gate` | Phase 0 Gate #1 — approved / narrowed / skipped |
 | `run_mode` | `human-pasted` \| `agent-run` |
-| `surface` | `claude.ai-deep-research` \| `spike-deep-research-agent` |
+| `surface` | `claude.ai-deep-research` \| `research-deep-research-agent` |
 | `human_operator` | `<name or "self">` (human-pasted) |
 | `agent_steps` | `<count>` (agent-run) |

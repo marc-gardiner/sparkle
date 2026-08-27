@@ -12,7 +12,7 @@
 
 <!-- Severity is a closed set — taxonomy://UAT_SEVERITY in
      context/canonical-taxonomy.md. Required is the blocking tier: a run with
-     Required findings takes prove.uat-gate's failure edge. -->
+     Required findings takes verify.uat-gate's failure edge. -->
 **Counts**: Required=N  Recommended=N  Optional=N
 **Confidence Distribution**: high=N  medium=N  low=N
 

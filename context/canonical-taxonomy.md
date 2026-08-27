@@ -173,7 +173,7 @@ ALLOWED SECTIONS (exact strings):
   Creative Phases         one entry per taxonomy://CREATIVE_PHASE_TYPE
   Workflow Provenance     the committed itinerary and the append-only ledger
   Guard & Recovery Log    written by /sparkle:build — observed guard/recovery signals
-  Spike State             written by /sparkle:spike — the resumable spike phase
+  Spike State             written by /sparkle:research — the resumable spike phase
 ```
 
 **FORBIDDEN:** `Execution State` and any per-command status block. ROADMAP.md Phase 7 deleted
@@ -256,25 +256,25 @@ REQUIRED FIELDS (exact bold-key strings):
 ## `taxonomy://CREATIVE_PHASE_TYPE` — Creative Phase Types
 
 The value in a task file's `## Creative Phases` entry and in `**Creative Phase Required**:`.
-This set is a **dispatch table**, not a label: the value selects which agent `/sparkle:creative`
+This set is a **dispatch table**, not a label: the value selects which agent `/sparkle:design`
 runs, so a token outside the set is a routing failure, not a naming preference.
 
 ```
 ALLOWED VALUES (exact strings, case-sensitive):
-  Architecture     → agents/creative-architecture-agent.md
-  User Journey     → agents/creative-user-journey-agent.md
-  UI/UX            → agents/creative-uiux-agent.md
-  Algorithm        → agents/creative-algorithm-agent.md
+  Architecture     → agents/design-architecture-agent.md
+  User Journey     → agents/design-user-journey-agent.md
+  UI/UX            → agents/design-uiux-agent.md
+  Algorithm        → agents/design-algorithm-agent.md
 ```
 
 Written in a task file as `[Type] design`, e.g. `- [ ] User Journey design → pending`.
-`User Journey` is required for Level 3-4 and normally runs first — see `commands/creative.md`.
+`User Journey` is required for Level 3-4 and normally runs first — see `commands/design.md`.
 
 ---
 
 ## `taxonomy://SPIKE_VERDICT` — Spike Synthesis Verdicts
 
-Assigned by `agents/spike-synthesis-agent.md` to every candidate a spike evaluates. That file
+Assigned by `agents/research-synthesis-agent.md` to every candidate a spike evaluates. That file
 carries the full semantics and the ADOPT evidence gate; this block is the closed set itself, so
 consumers read one list rather than re-deriving it from prose.
 
@@ -300,7 +300,7 @@ ALLOWED VALUES (exact strings, case-sensitive):
 ```
 
 `Required` is the blocking tier: a run with Required findings routes back to the build via
-`prove.uat-gate`'s failure edge (`graph/workflow-graph.yaml`).
+`verify.uat-gate`'s failure edge (`graph/workflow-graph.yaml`).
 
 ---
 

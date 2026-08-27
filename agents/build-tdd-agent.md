@@ -144,7 +144,7 @@ Run: /sparkle:verify --taxonomy <slug>
 If no user journey document exists for a Level 2+ task, STOP and report:
 ```
 ERROR: No user journey document found for Level 2+ task.
-Run /sparkle:creative with user journey design before proceeding.
+Run /sparkle:design with user journey design before proceeding.
 ```
 
 ## API Context Loading (MANDATORY for API work)

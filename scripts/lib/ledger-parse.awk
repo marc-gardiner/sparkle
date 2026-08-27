@@ -13,15 +13,15 @@
 #       status: active                    # active | superseded
 #       confirmed_by: marc
 #       confirmed_at: 2026-08-15T09:12:00Z
-#       nodes: [shape.intake, shape.plan]
+#       nodes: [spec.intake, spec.plan]
 #       budgets:
-#         make.phase-each: 3
+#         build.phase-each: 3
 #   provenance:
-#     - node: shape.intake
+#     - node: spec.intake
 #       entered: 2026-08-15T09:02:11Z
 #       completed: 2026-08-15T09:11:40Z
 #       input: {class: state, result: created}
-#       next: shape.complexity-fork
+#       next: spec.complexity-fork
 #     - event: replan
 #       at: 2026-08-15T16:00:00Z
 #       input: {class: human, approved_by: marc}

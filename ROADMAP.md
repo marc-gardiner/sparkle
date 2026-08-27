@@ -36,7 +36,7 @@ colliding with Phase 18/19's capitalized `Seam 1`–`4`) and that mattpocock/ski
 words are held in a canonical, cross-linked dictionary Sparkle has no counterpart for (Phase 51,
 deliberately kept separate from Phase 44 per Marc's own scoping call). 2026-08-26 added Phase 53
 (Agentic Archaeology) from an external framing Marc brought in, checked against the existing
-command surface: the investigation pipeline it describes is largely `/sparkle:spike` already, and
+command surface: the investigation pipeline it describes is largely `/sparkle:research` already, and
 the entry records only the delta — see `docs/agentic-archaeology-design.md` § 2 for the reuse
 inventory that the scoping rests on.
 
@@ -107,7 +107,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **27** | Subagent roster audit | Needs the harness. Settles which agents earn their dispatch, and whether `/sparkle:auto-build`'s unbenchmarked fourth tier holds up. |
 | **28** | Agent descriptions | Written once, against the final roster — after Phase 27 says which agents survive. |
 | **29** | Domain health at version boundaries | Needs C4 artifacts to consume and a version boundary to hang on. Feeds Phase 16's ratification path. The walking is already done — do not build a new walker. |
-| **30** | C4 as the SDLC spine (progressive artifacts + Structurizr spike) | Pairs with 29 — both consume and reconcile C4 artifacts. "Reconcile against the glossary" only means something once the glossary is enforced (16), not advisory. The advisory-only `shape.c4-gate` can ship independently; its promotion to a hard block is blocked on 14. |
+| **30** | C4 as the SDLC spine (progressive artifacts + Structurizr spike) | Pairs with 29 — both consume and reconcile C4 artifacts. "Reconcile against the glossary" only means something once the glossary is enforced (16), not advisory. The advisory-only `spec.c4-gate` can ship independently; its promotion to a hard block is blocked on 14. |
 | **31** | Reversibility decay | Rides Phase 5's ledger and Phase 10's promotion path, both of which land earlier. No new command, so no independent blocker. |
 | **32** | The journey template | **Shipped 2026-08-21.** Restored the only human-authored input to the UAT pipeline, whose documented path had dead-ended. |
 | **33** | Large-codebase remainder | Larger, and worth doing once a real run has shown which parts bite. |
@@ -118,7 +118,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **39** | Citation staleness | Independent — pure git-date proxy, no dependency on the graph or benchmark phases. Reuses `affected-test-selection.md`'s diff-scoping principle rather than building a new one. |
 | **40** | Progressive C4-tiered verification | Independent — the schema-validation item sits beside Phase 38 in `build-verifier-agent` Step 7 (same file, different check); the layering-rules item is a template field plus a `technology.md`-resolved command, no shared machinery to build first. |
 | **41** | Schedule by locality, not just priority | Needs Phase 30's `**C4 Constructs**` field to exist before it has anything to sort by. |
-| **42** | Adversarial constraint review | Independent — reuses `shape.creative-fork`'s already-shipped fork pattern (Phase 20/24) and `spike-adversarial-agent`'s already-shipped methodology (`map.spike`); no new machinery to build first, and no dependency on Phase 23 settling `build-code-reviewer-agent`, a different lifecycle point. |
+| **42** | Adversarial constraint review | Independent — reuses `spec.design-fork`'s already-shipped fork pattern (Phase 20/24) and `research-adversarial-agent`'s already-shipped methodology (`spec.research`); no new machinery to build first, and no dependency on Phase 23 settling `build-code-reviewer-agent`, a different lifecycle point. |
 | **43** | Spend circuit breaker | Independent — `--max-budget-usd` is a shipped CLI flag and `benchmark/harness.py` already launches `claude -p` programmatically, so the cheapest item has no prerequisite; the ledger-based "spend since last movement" check rides Phase 6 (shipped); the frontmatter turn-budget item feeds, but doesn't block on, Phase 17 (telemetry). |
 | **44** | Agent-facing prose craft (Lens 5) | Independent — one new lens doc, following the exact Lens 1-4 template already in `docs/guiding-principles.md`. Feeds Phase 26's still-open remaining shards, but doesn't block on them landing first. |
 | **45** | Code review smell baseline — the missing nine | Loosely sequenced after Phase 23's `build-code-reviewer-agent` independence decision (same file, redesign risk) — otherwise independent and small. |
@@ -1031,8 +1031,8 @@ on Phase 22** — do not wire self-reported evidence to a validator.
 ## Phase 20 — Workflow graph III — the `make` lane and loops-as-declarations
 
 **Shipped 2026-08-18 — see `CHANGELOG.md`.** Modelled `make` at node granularity
-(`make.batch-each`, a bundled `make.integration-fix-each` for Step 7's tests+build+lint rather
-than three separate loops, and `make.review-gate`/`make.review-fix-each`). Tightened fix-loop
+(`build.batch-each`, a bundled `build.integration-fix-each` for Step 7's tests+build+lint rather
+than three separate loops, and `build.review-gate`/`build.review-fix-each`). Tightened fix-loop
 budgets from 5/3/3 to 3/2/2 and added `investigation-guard.sh`'s **I8 (same-failure)** check,
 which catches a loop guessing past the point where a retry is actually informed by the last
 one. **The one negative finding worth keeping:** the recovery ladder — proved here as the
@@ -1118,7 +1118,7 @@ These are the ones where guidance written for an earlier model now pushes the wr
 
 - [x] **Delete verification scaffolding.** **Audited 2026-08-20 — nothing left to delete in the four named files.** All three prose surfaces (`build-orchestrator-agent.md`, `auto-build-orchestrator-agent.md`, `commands/build.md`) were already rewritten by the graph phases (7's −920-line prologue deletion, 9's Iron Law, 20's node-granular `make` lane, 24's rename/restructure) into fixed pipelines where every "verify" hit is either a deterministic, script-backed gate (Step 7's dispatch to `build-verifier-agent`, the commit guard, the provenance-validator checks before Step 11) or an explicit prohibition against re-verifying a subagent's work — `commands/build.md:37` ("do not re-verify or re-run its work — the agent and the verifier already did") and `auto-build-orchestrator-agent.md:42` ("Do NOT re-read or re-verify a build subagent's work; its return is authoritative"). No self-directed "double-check what you just wrote" prose survives to remove; both files already state the opposite instruction. `c4-verifier-agent.md`, flagged as "the whole agent" rather than a line range, is structurally an independent re-discovery agent — it re-walks the source tree from scratch and recomputes hashes rather than trusting another agent's report, the same "survives on independence" test the next item uses to separate a legitimate gate from a cold read-only critic — so it stays as designed. Nothing edited; the earlier graph phases had already done this item's work as a side effect.
 - [ ] **Re-examine `build-code-reviewer-agent` specifically.** The current Opus 5 delegation guidance says not to use subagents for review or verification, on the rationale that a cold critic re-derives context and returns *plausible* rather than *confirmed* findings. Most of Sparkle's reviewers survive that test on independence — the phase reviewer reads the committed diff and is told **not to trust any report**, the final reviewer reviews a whole-branch artifact no phase ever saw, and the spike adversarial agent reads only the file handoff. The code reviewer is the one that does not: it is by far the longest agent in the repo yet barely mentions running anything, so it is a read-only critic re-reading the diff its own pipeline just produced. Either give it the ability to execute — a reviewer that can run things earns its dispatch under any reading of the guidance — or shrink it and move the checks it performs into the deterministic gate. Settle it with 13d rather than in isolation. **External corroboration, 2026-08-17:** Addy Osmani's ["Agentic Code Quality"](https://addyo.substack.com/p/agentic-code-quality) makes the identical argument from the outside — a re-run of an agent-based review disagreeing with itself is "a coin flip," and a merge gate cannot be gated on one; the fix is the same one this item already proposes, moving the checkable subset into a deterministic gate and reserving the model for what only judgment can do.
-- [x] **Cap delegation.** **Audited 2026-08-20 — the finding predates the current file content.** The ~50/~27 counts were of the word "delegat*"; it now appears once in `build-orchestrator-agent.md` (a heading) and zero times in `commands/creative.md` — both files were rewritten since the original 2026-08-05 audit (same rewrites named in the item above) into fixed, closed-set dispatch pipelines: each step names its exact subagent, and `creative.md` Step 3 dispatches only the phases the task file's own "Creative Phases" section lists, never an open-ended "as many as helpful" call. No encouragement language ("feel free", "as needed", "spawn additional/more") found in either file. An explicit numeric spawn ceiling was considered and not added: the dispatch surface is already a prescribed list rather than a judgment call, so a ceiling would duplicate a constraint the pipeline shape already enforces, not close a real gap. `commands/auto-build.md`'s existing "max 3 subagent levels" is a *depth* limit (nesting tiers) and answers a different question than the *fan-out* cap this item asked for — noted so it isn't mistaken for the same thing later.
+- [x] **Cap delegation.** **Audited 2026-08-20 — the finding predates the current file content.** The ~50/~27 counts were of the word "delegat*"; it now appears once in `build-orchestrator-agent.md` (a heading) and zero times in `commands/design.md` — both files were rewritten since the original 2026-08-05 audit (same rewrites named in the item above) into fixed, closed-set dispatch pipelines: each step names its exact subagent, and `design.md` Step 3 dispatches only the phases the task file's own "Creative Phases" section lists, never an open-ended "as many as helpful" call. No encouragement language ("feel free", "as needed", "spawn additional/more") found in either file. An explicit numeric spawn ceiling was considered and not added: the dispatch surface is already a prescribed list rather than a judgment call, so a ceiling would duplicate a constraint the pipeline shape already enforces, not close a real gap. `commands/auto-build.md`'s existing "max 3 subagent levels" is a *depth* limit (nesting tiers) and answers a different question than the *fan-out* cap this item asked for — noted so it isn't mistaken for the same thing later.
 - [ ] **Add a scope-discipline instruction** to the build and TDD agents. Opus 5 can widen a task beyond what was asked; the documented instruction reduces this to near zero without provoking excessive clarifying questions.
 - [ ] **Add a corrections instruction** where output is user-facing. Opus 5 narrates its own self-corrections at length, which reads as thrash in a build log.
 - [ ] **Check for any path that disables thinking.** With thinking off, Opus 5 can emit a tool call as plain text — the turn succeeds, the call silently never runs, and in an agentic loop that text pollutes later turns. Preferred fix is thinking on at lower effort, not thinking off.
@@ -1132,7 +1132,8 @@ These are the ones where guidance written for an earlier model now pushes the wr
 **Shipped 2026-08-18 — see `CHANGELOG.md`.** Modelled the genuinely-empty `map`/`ops` lanes
 (10 nodes across `map.c4`, `map.spike`, `map.rules-index`, `map.ux-ingest`, `ops.init`,
 `ops.doctor`, `ops.roadmap`, `ops.uat-init` — no provenance by design, since these are
-task-independent). Retired `commands/archive.md`'s insertion-order step numbers (its Mode B
+task-independent). *Node ids as shipped; Phase 52's PR3 renamed the lanes and eliminated
+`map` — see the reversal note in `docs/workflow-graph-design.md` §4.* Retired `commands/archive.md`'s insertion-order step numbers (its Mode B
 was the one lifecycle command that never got the Stage-3 restructuring). **Resolved the
 command's naming question structurally, not by taste:** the `learn`/`land` lane split showed
 `/sparkle:archive` did six things under a name describing only one of them (the memory-bank
@@ -1286,7 +1287,7 @@ The system-test altitude of the futures ladder in Phase 5.
 
 Raised in review, checked against the repo rather than taken on the premise. Four claims to check: C4 pairs with DDD; the C4 creator advises Context/Container before Component/Code; existing tooling (Structurizr) should be seriously evaluated; C4 needs to be reasoned about alongside Sparkle, Story Complete, and Wardley Mapping. Verified 2026-08-09 — findings split two ways, and the split is the useful result.
 
-**Finding 1 — Sparkle's C4 is bottom-up by design, and that's the wrong direction for exactly the population it never runs against.** `commands/c4.md:2,8` states the order plainly: *"Code → Component → Container → Context) bottom-up"*, *"Designed for enterprise-scale brownfield codebases where a complete file-level mapping is needed before higher-level architectural understanding can land."* That's a defensible reversal of Simon Brown's advised Context-first order — you cannot accurately diagram a system's boundary from outside if nobody wrote it down and the only ground truth is the code. **But nothing runs the other direction.** `agents/creative-architecture-agent.md` — the one place Sparkle does forward design, before code exists — has **zero C4 references** and produces no Context/Container-level artifact (checked 2026-08-09, confirmed empty). A new feature's bounded context gets decided in prose during `/sparkle:creative`, never as a C4 Context/Container sketch, and the first C4 artifact for that code shows up later, inferred bottom-up from whatever got built. Brownfield reverse-engineering is the right call for existing code; greenfield/new-feature work is exactly where Brown's top-down order applies, and Sparkle has no seam there at all.
+**Finding 1 — Sparkle's C4 is bottom-up by design, and that's the wrong direction for exactly the population it never runs against.** `commands/c4.md:2,8` states the order plainly: *"Code → Component → Container → Context) bottom-up"*, *"Designed for enterprise-scale brownfield codebases where a complete file-level mapping is needed before higher-level architectural understanding can land."* That's a defensible reversal of Simon Brown's advised Context-first order — you cannot accurately diagram a system's boundary from outside if nobody wrote it down and the only ground truth is the code. **But nothing runs the other direction.** `agents/design-architecture-agent.md` — the one place Sparkle does forward design, before code exists — has **zero C4 references** and produces no Context/Container-level artifact (checked 2026-08-09, confirmed empty). A new feature's bounded context gets decided in prose during `/sparkle:design`, never as a C4 Context/Container sketch, and the first C4 artifact for that code shows up later, inferred bottom-up from whatever got built. Brownfield reverse-engineering is the right call for existing code; greenfield/new-feature work is exactly where Brown's top-down order applies, and Sparkle has no seam there at all.
 
 **Finding 2 — DDD's noun is present; DDD's practice isn't.** `bounded context` appears in 14 files, including a `c4-glossary-aggregator-agent.md`-generated "Bounded Contexts" table — but it is a byproduct of the bottom-up code walk, produced *after* the fact, never a strategic-design input decided *before* implementation. That's DDD's vocabulary without DDD's sequencing. `agents/spec-writer-agent.md` — the other place a bounded context would matter, since it authors the specs that become tasks — has zero DDD or bounded-context references either (checked 2026-08-09). The two ends that should bracket a bounded-context decision (spec authoring, architecture design) don't use the term; the one place that does (the C4 glossary) only observes it after code exists.
 
@@ -1297,52 +1298,52 @@ Raised in review, checked against the repo rather than taken on the premise. Fou
 What's still a real, non-zero cost: the export step needs a Java runtime in CI/local dev, and the workflow-graph phases already commit to *"structure in the graph, prose in markdown, **no generation step**"* for a structurally similar problem (the workflow graph) — specifically to avoid a generated artifact drifting from its source. Introducing a generation step for C4 while explicitly rejecting one for the workflow graph, in the same roadmap, needs a stated reason rather than silence. The reason available: `/sparkle:c4` is already idempotent and hash-gated (`commands/c4.md:10`, re-runs only re-walk directories whose content hashes changed), so a DSL→Mermaid export slots in as one more idempotent, hash-gated stage in a pipeline already built to be one — not the same category of risk a generation step would be inside the workflow graph, which Phase 20 deliberately keeps hand-authorable with no build step at all.
 
 - **Single-workspace-model.** Structurizr generates all 4 (now potentially 6, with Dynamic/Deployment) diagrams from one DSL source, so levels structurally cannot drift from each other — a stronger guarantee than Sparkle's current detect-after-the-fact approach: 4+ levels of markdown written separately, drift caught later by `c4-verifier-agent`'s content-hash comparison (`agents/build-orchestrator-agent.md` Step 8).
-- **The fit that matters most: this pairs directly with Finding 1's actual gap, not with the bottom-up pipeline.** `c4-code`/`c4-component` infer structure *from* code — Structurizr doesn't reverse-engineer, it authors structure prospectively. So the plausible integration isn't replacing the brownfield walk; it's giving `creative-architecture-agent` a DSL-authoring seam for **new** bounded contexts, exported to Mermaid for the docs, with the existing bottom-up walk + `c4-verifier` drift check becoming the mechanism that catches when built code diverges from declared design.
+- **The fit that matters most: this pairs directly with Finding 1's actual gap, not with the bottom-up pipeline.** `c4-code`/`c4-component` infer structure *from* code — Structurizr doesn't reverse-engineer, it authors structure prospectively. So the plausible integration isn't replacing the brownfield walk; it's giving `design-architecture-agent` a DSL-authoring seam for **new** bounded contexts, exported to Mermaid for the docs, with the existing bottom-up walk + `c4-verifier` drift check becoming the mechanism that catches when built code diverges from declared design.
 
 **Finding 4 — Story Complete and C4 have never been reconciled, and shouldn't be yet.** Story Complete's universe (`story.`/`arc.`/`rule.`/`scene.` nodes) explicitly *"forbids concrete technology in nodes"* (see Phase 19's boundary note) — the opposite pole from C4, which exists to document concrete architecture. Phase 29 already plans to consume C4 artifacts for a domain-health pass, and Phase 19's seam 4 will have `spec-writer-agent` author typed nodes against Story Complete's schema — but nothing states whether a C4 "bounded context" and a future Story Complete `arc.` boundary name the same partition or two different ones. Worth recording as an open question, not solving here: Phase 19's seam 4 hasn't landed, and reconciling terms against a schema that doesn't exist yet is a guess, not a design.
 
-**Finding 5 — Wardley Mapping: no existing reference, and no demonstrated gap it uniquely fills.** Being honest about merit rather than adding it because it was named: the judgment Wardley's evolution axis formalizes — genesis/custom-built/product/commodity, i.e. build vs. buy — is already made, qualitatively, by the spike system's **ADOPT / BORROW / TRAP / DEFER** verdicts (`agents/spike-synthesis-agent.md:30-37`, evidence-gated per `:39-41`). That machinery is exactly what Finding 3's Structurizr question should route through. Recommend **DEFER** on Wardley itself: adding a third mapping notation on top of C4 (structure) and the glossary (vocabulary) needs a concrete recurring question the spike system can't already answer, not a hypothetical one.
+**Finding 5 — Wardley Mapping: no existing reference, and no demonstrated gap it uniquely fills.** Being honest about merit rather than adding it because it was named: the judgment Wardley's evolution axis formalizes — genesis/custom-built/product/commodity, i.e. build vs. buy — is already made, qualitatively, by the spike system's **ADOPT / BORROW / TRAP / DEFER** verdicts (`agents/research-synthesis-agent.md:30-37`, evidence-gated per `:39-41`). That machinery is exactly what Finding 3's Structurizr question should route through. Recommend **DEFER** on Wardley itself: adding a third mapping notation on top of C4 (structure) and the glossary (vocabulary) needs a concrete recurring question the spike system can't already answer, not a hypothetical one.
 
-**Reframed 2026-08-19 — from a creative-phase enhancement to a lifecycle gate.** The items below (pre-reframe) treated the top-down seam as something `creative-architecture-agent` does when a design decision was flagged — additive, opt-in, invisible unless Level 3-4 routes through `/sparkle:creative` anyway. Raised in review again: the four C4 levels map cleanly onto Sparkle's two loops already — Context/Container answer *"what are we building and where does it sit"* (the discovery loop: `shape.intake` → `shape.plan` → `shape.creative`), Component/Code answer *"how is it actually built"* (the development loop: `make.phase-each` → `make.build`) — and a PR reviewed as a stack of four altitudes, each individually diffable, is a direct instance of Lens 4's Route principle (`docs/guiding-principles.md` § Lens 4): tell the reviewer which altitude actually moved instead of making them infer it from a code diff. That reframes the artifact from *documentation `/sparkle:c4` happens to produce* to *the thing the discovery and development loops are gated on reaching* — a materially bigger claim than the original spike scope, checked below rather than assumed.
+**Reframed 2026-08-19 — from a creative-phase enhancement to a lifecycle gate.** The items below (pre-reframe) treated the top-down seam as something `design-architecture-agent` does when a design decision was flagged — additive, opt-in, invisible unless Level 3-4 routes through `/sparkle:design` anyway. Raised in review again: the four C4 levels map cleanly onto Sparkle's two loops already — Context/Container answer *"what are we building and where does it sit"* (the discovery loop: `spec.intake` → `spec.plan` → `spec.design`), Component/Code answer *"how is it actually built"* (the development loop: `build.phase-each` → `build.build`) — and a PR reviewed as a stack of four altitudes, each individually diffable, is a direct instance of Lens 4's Route principle (`docs/guiding-principles.md` § Lens 4): tell the reviewer which altitude actually moved instead of making them infer it from a code diff. That reframes the artifact from *documentation `/sparkle:c4` happens to produce* to *the thing the discovery and development loops are gated on reaching* — a materially bigger claim than the original spike scope, checked below rather than assumed.
 
 **The linkage mechanism — link to an existing construct, or the gate builds one.** A task declares which C4 construct(s) it touches or introduces; the task file cannot enter build without linking to something that resolves in `.sparkle/c4/`. Two paths satisfy the link, and both are the SAME node — this is not a manual choice the task author makes and the gate checks separately:
 
 - **Existing code, undocumented** (the construct exists on disk, `/sparkle:c4` just hasn't walked it): the gate dispatches a scoped `/sparkle:c4 --scope <touched-path>` — already idempotent and hash-gated (`commands/c4.md:10`), so this is cheap even run per-task.
-- **Genuinely new bounded context, no code yet**: the gate dispatches `creative-architecture-agent`'s top-down DSL seam (the pre-reframe items below, unchanged) to author the Context/Container structure prospectively, exported to Mermaid into the same templates the bottom-up walk writes.
+- **Genuinely new bounded context, no code yet**: the gate dispatches `design-architecture-agent`'s top-down DSL seam (the pre-reframe items below, unchanged) to author the Context/Container structure prospectively, exported to Mermaid into the same templates the bottom-up walk writes.
 
 Either way the task file's declared construct resolves to a real doc before the discovery loop's gate passes — **"retroactively created" is not a fallback path, it is the same mechanism as "linked," just with one extra dispatch when the doc doesn't exist yet.** A task is never blocked waiting on a human to backfill documentation; the gate backfills it.
 
-**Scope, graduated by level — this is the one place a flat "all new tasks" reading would cost more than it buys.** `shape.complexity-fork` (`graph/workflow-graph.yaml:199`) already sends Level 1 straight to `make.build` with no plan at all — a Context/Container linkage requirement sitting in front of that would reintroduce exactly the ceremony-for-simple-work the level system exists to avoid (Phase 40's same objection, one altitude up). The C4 levels don't all cost the same to satisfy, so the gate doesn't apply to all of them uniformly:
+**Scope, graduated by level — this is the one place a flat "all new tasks" reading would cost more than it buys.** `spec.complexity-fork` (`graph/workflow-graph.yaml:199`) already sends Level 1 straight to `build.build` with no plan at all — a Context/Container linkage requirement sitting in front of that would reintroduce exactly the ceremony-for-simple-work the level system exists to avoid (Phase 40's same objection, one altitude up). The C4 levels don't all cost the same to satisfy, so the gate doesn't apply to all of them uniformly:
 
 | C4 level | Required at | Why this level |
 |---|---|---|
 | Code | **Every task, including Level 1** | The bottom-up walk is already near-free per directory (idempotent, hash-gated) — this is the part of the user's proposal that costs almost nothing to make universal. |
-| Component | Level 2+ (anything with a `shape.plan`) | Cheap, and Level 2+ already produces a plan the component-level construct can attach to. |
-| Container / Context | Level 3-4, and Level 2 only when `shape.creative-fork` flags it | The expensive path — a full bottom-up subtree walk or a prospective DSL authoring pass. Gated exactly where `/sparkle:creative` already gates today, so no task gains a NEW gate it didn't already clear; the gate that exists gets a C4 artifact requirement added to it. |
+| Component | Level 2+ (anything with a `spec.plan`) | Cheap, and Level 2+ already produces a plan the component-level construct can attach to. |
+| Container / Context | Level 3-4, and Level 2 only when `spec.design-fork` flags it | The expensive path — a full bottom-up subtree walk or a prospective DSL authoring pass. Gated exactly where `/sparkle:design` already gates today, so no task gains a NEW gate it didn't already clear; the gate that exists gets a C4 artifact requirement added to it. |
 
 **Where it sits on the graph.** Two new nodes, both schema-compatible with the already-shipped graph (`ROADMAP.md` Phases 6/7/20/24 — new node ids and edges, no change to the lane list or node-kind vocabulary in `docs/workflow-graph-design.md` §3):
 
-- `shape.c4-gate` (kind: `gate`) — inserted between `shape.plan-gate` and `shape.creative-fork`. Reads the task file's `**C4 Constructs**` field, resolves each slug against `.sparkle/c4/`. All resolve → continue. Any miss → route to `shape.c4-retrofit`. `skip_when: complexity_level_1` for the Container/Context check (Code-level linkage still runs, per the table above, but through `make.phase-gate`'s cheaper path, not this gate).
-- `shape.c4-retrofit` (kind: `work`) — dispatches the bottom-up scoped walk or the top-down DSL seam per the linkage mechanism above, then loops back to `shape.c4-gate` for re-resolution. Bounded like every other loop in the graph (a ceiling, not an unbounded retry — same discipline `make.batch-each` already applies).
-- `make.phase-gate` (existing node, `graph/workflow-graph.yaml:360`) gains a Component/Code-level refresh step: dispatch `/sparkle:c4 --refresh-from component --scope <phase's touched paths>` before the phase closes, piggybacking on `build-documentation-agent`'s existing post-phase memory-update dispatch rather than adding a new agent call.
+- `spec.c4-gate` (kind: `gate`) — inserted between `spec.plan-gate` and `spec.design-fork`. Reads the task file's `**C4 Constructs**` field, resolves each slug against `.sparkle/c4/`. All resolve → continue. Any miss → route to `spec.c4-retrofit`. `skip_when: complexity_level_1` for the Container/Context check (Code-level linkage still runs, per the table above, but through `build.phase-gate`'s cheaper path, not this gate).
+- `spec.c4-retrofit` (kind: `work`) — dispatches the bottom-up scoped walk or the top-down DSL seam per the linkage mechanism above, then loops back to `spec.c4-gate` for re-resolution. Bounded like every other loop in the graph (a ceiling, not an unbounded retry — same discipline `build.batch-each` already applies).
+- `build.phase-gate` (existing node, `graph/workflow-graph.yaml:360`) gains a Component/Code-level refresh step: dispatch `/sparkle:c4 --refresh-from component --scope <phase's touched paths>` before the phase closes, piggybacking on `build-documentation-agent`'s existing post-phase memory-update dispatch rather than adding a new agent call.
 
 **Review as a C4 stack — settled 2026-08-19, specified in `pr-conventions.md` § 2.6.** Not one summary beat but altitude-scaled, conditional content: each C4 level a change reached (Component / Container / Context — Code is what the existing diff already covers) gets its own minimum write-up, sourced from the `/sparkle:c4` manifest's before/after hashes, never hand-typed. A level the change never reached is **omitted, not stubbed** — the same convention `task-template.md` already uses for its Feature-Type-conditional blocks, which is what keeps this from being the four-heading-always-renders checklist shape `pr-conventions.md` § 1.3 already rejected once (`ROADMAP.md` Phase 1b's history). A routine bugfix renders nothing here; a new bounded context renders all three rows, deepest at whichever altitude the actual decision lived.
 
-**Rollout discipline — advisory before hard gate, per Lens 1's own measurement requirement.** `shape.c4-gate` ships first as `halt_on_fail: false` — it reports an unresolved construct in the run output and lets `shape.c4-retrofit` fire automatically, but does not block a task that skips linkage entirely during the rollout window. Flipping to `halt_on_fail: true` is a **separate, later decision**, made only after Phase 14's benchmark harness has measured the added cycle time against the reviewer-load reduction Lens 4's Route section predicts — the same "name the turns-removed measurement, or record it as a candidate pending that measurement" discipline `guiding-principles.md` § Lens 1 already requires of any new decomposition. Added to the dependency spine: **30's hard-gate promotion is blocked on 14.**
+**Rollout discipline — advisory before hard gate, per Lens 1's own measurement requirement.** `spec.c4-gate` ships first as `halt_on_fail: false` — it reports an unresolved construct in the run output and lets `spec.c4-retrofit` fire automatically, but does not block a task that skips linkage entirely during the rollout window. Flipping to `halt_on_fail: true` is a **separate, later decision**, made only after Phase 14's benchmark harness has measured the added cycle time against the reviewer-load reduction Lens 4's Route section predicts — the same "name the turns-removed measurement, or record it as a candidate pending that measurement" discipline `guiding-principles.md` § Lens 1 already requires of any new decomposition. Added to the dependency spine: **30's hard-gate promotion is blocked on 14.**
 
 - [ ] **Add a `**C4 Constructs**` header field to `task-template.md`**, alongside `**Roadmap**` — one or more slugs referencing `.sparkle/c4/c4-context.md` / `c4-container.md` / `c4-component-*.md` entries, or `N/A — Level 1 (code-level only)`.
 - [ ] **Add taxonomy rule T-011** (`context/taxonomy-linter.md`, next available slot after T-010): the field must be present and non-empty for Level 2+ tasks; ERROR severity, same enforcement path as T-002/T-005 — a script check, not a reviewer's judgment call, per the determinism ladder's placement test.
-- [ ] **Add `shape.c4-gate` and `shape.c4-retrofit` to `graph/workflow-graph.yaml`**, per the placement and `skip_when` rules above. Validate with `scripts/graph-validator.sh` before merging — the graph cannot mean one thing to the file and another to a reader.
-- [ ] **Extend `make.phase-gate`'s dispatch to include the scoped Component/Code refresh**, reusing `build-documentation-agent`'s existing post-phase call rather than adding a new dispatch point.
-- [ ] **Give `/sparkle:creative`'s architecture agent a top-down C4 seam, authored as Structurizr DSL.** When a task's blast radius touches a new or existing bounded context (per the glossary), have `creative-architecture-agent` draft or update the Context/Container structure for that work as DSL, **not** hand-written markdown — this is the direct fix for Finding 1/2 (decide the boundary before code) using the format Finding 3 identifies as the closest fit, rather than reinventing a second Context/Container authoring convention natively. This is `shape.c4-retrofit`'s top-down path.
+- [ ] **Add `spec.c4-gate` and `spec.c4-retrofit` to `graph/workflow-graph.yaml`**, per the placement and `skip_when` rules above. Validate with `scripts/graph-validator.sh` before merging — the graph cannot mean one thing to the file and another to a reader.
+- [ ] **Extend `build.phase-gate`'s dispatch to include the scoped Component/Code refresh**, reusing `build-documentation-agent`'s existing post-phase call rather than adding a new dispatch point.
+- [ ] **Give `/sparkle:design`'s architecture agent a top-down C4 seam, authored as Structurizr DSL.** When a task's blast radius touches a new or existing bounded context (per the glossary), have `design-architecture-agent` draft or update the Context/Container structure for that work as DSL, **not** hand-written markdown — this is the direct fix for Finding 1/2 (decide the boundary before code) using the format Finding 3 identifies as the closest fit, rather than reinventing a second Context/Container authoring convention natively. This is `spec.c4-retrofit`'s top-down path.
 - [ ] **Export DSL → Mermaid via `structurizr-cli` and embed the output in the existing C4 markdown templates.** No new format for any agent to read; the templates already contain the same Mermaid C4 macro vocabulary the exporter emits.
-- [ ] **Reconcile forward-declared boundaries against the bottom-up walk, using the mechanism that already exists.** When C4 re-walks a directory the task touched, diff the inferred container/bounded-context against the one `/sparkle:creative` declared going in via DSL. A mismatch is a real signal — feed it into `c4-verifier-agent`'s existing drift report rather than building a second one.
-- [ ] **Spike the specific pattern above, not a generic "evaluate Structurizr."** Per Finding 3, what needs checking is narrower than a tool-adoption call: (a) the CLI/Java footprint in CI and local dev, (b) whether an LLM agent authors correct, buildable DSL reliably, (c) whether the exported Mermaid is a drop-in match for the templates' existing macro usage. Route through `/sparkle:spike` and an ADOPT/BORROW/TRAP/DEFER verdict — this is exactly the evidence-gated decision that machinery exists for.
+- [ ] **Reconcile forward-declared boundaries against the bottom-up walk, using the mechanism that already exists.** When C4 re-walks a directory the task touched, diff the inferred container/bounded-context against the one `/sparkle:design` declared going in via DSL. A mismatch is a real signal — feed it into `c4-verifier-agent`'s existing drift report rather than building a second one.
+- [ ] **Spike the specific pattern above, not a generic "evaluate Structurizr."** Per Finding 3, what needs checking is narrower than a tool-adoption call: (a) the CLI/Java footprint in CI and local dev, (b) whether an LLM agent authors correct, buildable DSL reliably, (c) whether the exported Mermaid is a drop-in match for the templates' existing macro usage. Route through `/sparkle:research` and an ADOPT/BORROW/TRAP/DEFER verdict — this is exactly the evidence-gated decision that machinery exists for.
 - [ ] **Do not use Structurizr, or any generation step, on the bottom-up brownfield walk (`c4-code`/`c4-component`).** That pipeline infers structure from code that already exists; Structurizr authors structure prospectively. The two are complementary, not substitutable — scope the spike to the top-down/creative seam only.
 - [x] **Specify the altitude-scaled Architecture Impact block in `pr-conventions.md` § 2.6.** *(Documented 2026-08-19 — the convention, the per-level minimum-content table, and the omit-when-unreached rule are written; the generation source and the blocking check are not.)*
-- [ ] **Wire body composition to actually populate § 2.6** once `shape.c4-gate`'s manifest-diff plumbing exists — `/sparkle:ship`'s body-assembly step (`context/archive/merge-and-pr.md`) reads the pre/post manifest hashes for the task's linked C4 Constructs and renders only the rows that changed.
+- [ ] **Wire body composition to actually populate § 2.6** once `spec.c4-gate`'s manifest-diff plumbing exists — `/sparkle:ship`'s body-assembly step (`context/archive/merge-and-pr.md`) reads the pre/post manifest hashes for the task's linked C4 Constructs and renders only the rows that changed.
 - [ ] **Add the `pr-body-guard.sh` blocking check** — a claimed level must match the manifest diff, an omitted level must correspond to an actually-unchanged hash — only after the above is reliably derivable. Do not ship a checkable field before the thing that checks it exists.
-- [ ] **Ship `shape.c4-gate` advisory-only first** (`halt_on_fail: false`); do not flip to a hard block until Phase 14 has measured it. This is the phase's single biggest cost risk, and the rollout is the mitigation, not a footnote.
+- [ ] **Ship `spec.c4-gate` advisory-only first** (`halt_on_fail: false`); do not flip to a hard block until Phase 14 has measured it. This is the phase's single biggest cost risk, and the rollout is the mitigation, not a footnote.
 - [x] **Record the Story Complete/C4 vocabulary question as an open item under Phase 19**, not a Phase 30 deliverable. **Done 2026-08-23** — relocated to Phase 19's own checklist; the resolution itself still waits on Seam 4 landing, tracked there now, not here.
 - [ ] **Do not start Wardley Mapping work.** No open item here; Finding 5 is the recorded reasoning so the question isn't re-raised without new evidence that ADOPT/BORROW/TRAP/DEFER is insufficient for a specific recurring build-vs-buy case.
 
@@ -1354,7 +1355,7 @@ Either way the task file's declared construct resolves to a real doc before the 
 
 Added 2026-08-10, source: [fffej, "Two-way doors sometimes lock behind you"](https://fffej.substack.com/p/two-way-doors-sometimes-lock-behind). **The core claim: the cost of reversing a decision is not fixed at the moment it's made — it rises as the system evolves around it, and can cross from cheap to prohibitive without any single change being the cause.** A decision correctly called a two-way door on day one can be, in effect, a one-way door by month six, with nobody having decided to close it — every service that starts reading a flag directly, every dashboard that queries a "temporary" table, every integration that assumes today's shape, raises the price of walking it back. Framed as a futures liability rather than a fixed-strike option: it starts at zero and only ever accrues, so the option was never free, it was just unpriced. That is 17b/17c's argument (structure damage compounds invisibly across PRs) applied to a single class of decision instead of file size or import count.
 
-**Explicitly not a `/sparkle:creative` feature.** An earlier framing of this phase modeled it on ADRs living under `creative/`, but most of the reversibility-bearing decisions in *this repo* were never routed through a creative phase at all — the branch-per-task model, `agent-rules/_learned/`, the slug-as-task-ID convention (`context/slug-rules.md`) — so a mechanism that only fires when `/sparkle:creative` ran would miss the majority of what it's for. The note has to be attachable wherever a decision is actually recorded, not owned by one command.
+**Explicitly not a `/sparkle:design` feature.** An earlier framing of this phase modeled it on ADRs living under `creative/`, but most of the reversibility-bearing decisions in *this repo* were never routed through a creative phase at all — the branch-per-task model, `agent-rules/_learned/`, the slug-as-task-ID convention (`context/slug-rules.md`) — so a mechanism that only fires when `/sparkle:design` ran would miss the majority of what it's for. The note has to be attachable wherever a decision is actually recorded, not owned by one command.
 
 - [ ] **Define a Reversibility Note as a convention, not a new file type.** A short block — *assumption*, *condition that must hold for the exit to stay cheap*, `last-checked`, `status` — attachable to whichever document already carries the decision: `creative/<slug>-*.md` when a creative phase produced it, the existing **Trade-offs** field in `architecture.md`'s Design Patterns Used section (`templates/architecture-template.md`) when it's architectural but didn't route through creative, or `/sparkle:reflect`'s `### Technical Debt & Future Work` section (17c) when the decision was made ad hoc mid-build. One shape, three legal homes.
 - [ ] **`status` is three-valued: `still reversible` / `intentionally closed` / `needs review`.** The article's "accept strategic closure" point matters most here given the workflow-graph phases' whole thesis (adoption over capability, surface-area removal over addition): Sparkle already spends effort re-explaining conventions nobody intends to revisit. Flipping a note to `intentionally closed` is a one-line edit that stops future re-litigation; it is the mechanism, not a side effect of it.
@@ -1708,8 +1709,8 @@ exact altitude Phase 30 tags but never uses for sequencing.
 
 **Two distinct places this bites, worth naming separately because they have different owners and
 different queues:**
-- **Within one task's plan.** `shape.plan` (via `spec-writer-agent` or a human author) orders
-  phases however they happened to get written; `make.phase-each` then just walks that list in
+- **Within one task's plan.** `spec.plan` (via `spec-writer-agent` or a human author) orders
+  phases however they happened to get written; `build.phase-each` then just walks that list in
   order. A plan touching three components in scattered order costs the build loop three reloads
   it didn't have to.
 - **Across the feature backlog.** `/sparkle:roadmap` and `/sparkle:auto-build` choosing what to
@@ -1727,7 +1728,7 @@ different queues:**
       `advisory`: `advisory` breaks same-priority ties toward locality and logs the count of
       reloads avoided (or would-have-avoided, if `off`); `strict` would let locality outrank an
       *unstated* priority difference, which needs the harness's evidence before it is ever the
-      default — same posture Phase 30 already takes with `shape.c4-gate`'s own advisory-first
+      default — same posture Phase 30 already takes with `spec.c4-gate`'s own advisory-first
       rollout.
 - [ ] **Measure before defaulting on, per Lens 1's own measurement requirement.** Phase 14's
       harness should show batching actually reduces reload cost (wall-clock, or a proxy for
@@ -1748,14 +1749,14 @@ scheduling comparator — noted here so it isn't lost, not attempted here.
 ## Phase 42 — Adversarial constraint review: attack the plan's constraints before the human gate, not just spike's ADOPTs
 
 Added 2026-08-22, from a conversation about Sparkle's own adversarial-review posture. Phase 3 of
-`/sparkle:spike` (`spike-adversarial-agent`) is the one place in the repo doing real adversarial
+`/sparkle:research` (`research-adversarial-agent`) is the one place in the repo doing real adversarial
 review — procedurally independent, evidence-anchored, and a hard reject blocks an unchanged
-ADOPT (AC-RISK-1). But it only ever attacks a *research* verdict inside `map.spike`, a lane that
+ADOPT (AC-RISK-1). But it only ever attacks a *research* verdict inside `spec.research`, a lane that
 sits outside the tracked lifecycle by design. Nothing on the `shape → make` path attacks the
 plan itself — the document that states the constraints, acceptance criteria, and assumptions
-`make.phase-each` is about to build against — before code exists.
+`build.phase-each` is about to build against — before code exists.
 
-**The gap, verified on disk.** `shape.plan-gate` (`graph/workflow-graph.yaml:214-219`) is
+**The gap, verified on disk.** `spec.plan-gate` (`graph/workflow-graph.yaml:214-219`) is
 `decided_by: human`, but the human reads the plan cold — nothing surfaces a counter-argument
 first. `agents/auto-build-phase-reviewer-agent.md:26` has one throwaway line — "read the diff
 adversarially" — but it runs on the committed diff inside `make`, after code exists, and isn't
@@ -1768,29 +1769,29 @@ resolves — this phase is about the moment *before*, which nothing currently co
 `land.archive`) measures structural drift in code that already exists — a scan, not an argument,
 run at ship time. The generic `/futures` skill is the same shape at a different point (pre-PR,
 still post-code). This phase is pre-*implementation*: it attacks the plan's stated constraints,
-the same temporal slot spike's Phase 3 occupies relative to Phase 4's human gate, just moved from
-`map.spike` onto the `shape` lane. `/futures`'s output style — read-only, judgment layered on
+the same temporal slot the research spike's Phase 3 occupies relative to Phase 4's human gate,
+just moved off `spec.research` and onto `spec.plan`'s own gate. `/futures`'s output style — read-only, judgment layered on
 cited evidence, no fixes applied — is worth borrowing; its mechanism and timing are not.
 
-- [ ] **Place the node between `shape.plan` and `shape.plan-gate`**, gated the same way
-      `shape.creative-fork` already is: a `shape.constraint-fork` (`decided_by: state`) deciding
+- [ ] **Place the node between `spec.plan` and `spec.plan-gate`**, gated the same way
+      `spec.design-fork` already is: a `spec.constraint-fork` (`decided_by: state`) deciding
       whether the plan carries a load-bearing constraint worth attacking — an irreversible
       choice, a security/compliance boundary, or an assumption the plan states as settled fact.
-      Flagged → `shape.constraint-check`; not flagged → straight to `shape.plan-gate`, the same
-      cost discipline `shape.creative-fork` already applies (Level 1 never reaches `shape.plan`
+      Flagged → `spec.constraint-check`; not flagged → straight to `spec.plan-gate`, the same
+      cost discipline `spec.design-fork` already applies (Level 1 never reaches `spec.plan`
       at all, so this only ever runs on Level 2+ work, and only the fraction of that whose plan
       actually makes a load-bearing claim).
-- [ ] **Build the agent by adapting `spike-adversarial-agent`'s methodology, not inventing a new
+- [ ] **Build the agent by adapting `research-adversarial-agent`'s methodology, not inventing a new
       one**: fresh dispatch, reads only the plan's stated constraints/ACs from the task file —
       not the plan-writer's reasoning or scratch notes — and anchors every challenge to a cited
       constraint, a concrete named check, or an explicit rule violation. Same four challenge
       strands (worst failure mode, hidden cost, breaking scenario, skeptical-senior objection),
       same `Upheld`/`Revised` disposition, same refusal to run on a substitute model
-      (`spike-adversarial-agent.md:121-124`'s reasoning applies unchanged: a challenge that
+      (`research-adversarial-agent.md:121-124`'s reasoning applies unchanged: a challenge that
       failed to land because the model was weak is indistinguishable from a claim that genuinely
       survived).
 - [ ] **Route `Revised` through the existing human gate, not a new backward edge.**
-      `shape.plan-gate` already has `on_fail: shape.plan` and is `decided_by: human` — a
+      `spec.plan-gate` already has `on_fail: spec.plan` and is `decided_by: human` — a
       `Revised` disposition is exactly the input that gate needs to weigh, following the "no skip
       flags, human escalation only" doctrine already governing every gate in the graph
       (`ROADMAP.md`, organizing principle above). Do not add a second routing path around it.
@@ -1798,11 +1799,13 @@ cited evidence, no fixes applied — is worth borrowing; its mechanism and timin
       Phase 38 both refused to default a similarly open question. Candidates: an explicit
       `## Constraints`/`## Assumptions` section in the task template, the complexity level (3-4
       only), or a keyword/pattern scan — pick one and record why, don't inherit
-      `shape.creative-fork`'s trigger by assumption just because the fork shape matches.
-- [ ] **Out of scope for this phase.** Renaming `/sparkle:spike` or `/sparkle:creative` — a
+      `spec.design-fork`'s trigger by assumption just because the fork shape matches.
+- [ ] **Out of scope for this phase.** Renaming the research and design commands — a
       smaller, separate, naming-only question, worth doing only if a future structural change
       reveals a genuine name/lane mismatch, per Phase 24's precedent (resolved "structurally
-      rather than by taste"). Also out of scope: any change to the `futures` ledger scripts or
+      rather than by taste"). *Superseded 2026-08-26:* Phase 52's PR3 did exactly that — the
+      structural change was the lane rename, and it revealed the mismatch this item predicted.
+      `/sparkle:spike` is now `/sparkle:research` and `/sparkle:creative` is `/sparkle:design`. Also out of scope: any change to the `futures` ledger scripts or
       the generic `/futures` skill, and resolving Phase 23's `build-code-reviewer-agent` item —
       that is a different lifecycle point with its own open decision.
 
@@ -2106,13 +2109,13 @@ in-scope but not sharp enough to plan yet, graduating into real tickets as earli
 what they depended on.
 
 **This is the one item from this review that is not a quick win.** It is a design question that
-may touch the workflow graph's `make.phase-each` loop — and Phase 20 already proved once that a
+may touch the workflow graph's `build.phase-each` loop — and Phase 20 already proved once that a
 loop can fail to fit the graph's provenance model (the recovery ladder stayed prose rather than
 being forced into schema). Any change here follows that same caution, and needs Marc's sign-off
 before it goes near `graph/workflow-graph.yaml`. Problem statement, the borrowed vocabulary, and
 the staged path if the spike below confirms a real case: `docs/level4-fog-of-war-design.md`.
 
-- [ ] **Spike first, don't design directly** — route through `/sparkle:spike`, the same
+- [ ] **Spike first, don't design directly** — route through `/sparkle:research`, the same
       evidence-gated pattern Phase 30's Finding 5 already used for a comparable "should we adopt a
       planning notation" question. Does a real Level 4 task in this repo's own history actually
       hit the shape where later phases couldn't be scoped at plan time? If not, this solves a
@@ -2125,7 +2128,7 @@ the staged path if the spike below confirms a real case: `docs/level4-fog-of-war
       it stays fog if the question can't yet be phrased precisely, regardless of how coarse or
       fine the eventual phase turns out to be.
 - [ ] **Only after the prose-only version has been used on a real task**, evaluate whether
-      `make.phase-each` needs a schema change to formally support graduating fog into a new phase
+      `build.phase-each` needs a schema change to formally support graduating fog into a new phase
       mid-build — following Phase 20's exact precedent: a loop that doesn't fit the graph's
       provenance model stays prose, correctly, rather than being forced in.
 
@@ -2311,6 +2314,16 @@ from 986 lines to 115 and `verify.md` from 344 to 137 rather than growing. `prov
 `ops.uat-init` and `map.ux-ingest` stay distinct nodes; `entry.dispatch-fork`'s branch keys are
 invocations now, not command names. See `CHANGELOG.md` § [5.1.0].
 
+**PR3 shipped in v6.0.0 (2026-08-26)** — `/sparkle:creative` is `/sparkle:design`,
+`/sparkle:spike` is `/sparkle:research`, and fifteen agent files moved with them. The graph
+lanes are `entry` · `spec` · `build` · `verify` · `learn` · `land` · `ops`: `map` is
+eliminated, and `map.spike` is now the lifecycle node `spec.research` with conditional
+provenance, an `entry_points` declaration and `next: spec.intake`. Breaking twice over —
+the old command names do not resolve, and every ledger recorded against a `shape.*` /
+`make.*` / `prove.*` / `map.*` node fails check P2 until its ids are updated. See
+`CHANGELOG.md` § [6.0.0] for the rename tables and the migration note. **Phase 52 closes
+with PR3; the items below are what it deliberately did not do.**
+
 - [ ] **Auto-build does not come back without the two things it never had.** The guiding
       principles argue for hardening rather than prohibition, and the call in PR1 was to cut
       now and rebuild compliant later — so this is the standing condition on any rebuild, in
@@ -2321,24 +2334,21 @@ invocations now, not command names. See `CHANGELOG.md` § [5.1.0].
       own "projected, not yet benchmarked"). The punch list from the four 2026-08-08 audit passes
       is preserved below in § *Auto-build rebuild — the punch list, kept*; it is the starting
       spec, not a separate effort.
-- [ ] **PR3 — the jargon fixes and the graph lane renames** (scoped down by D1: no lane prefixes).
-      `creative`→`design` and `spike`→`research` in the command files, the agent files, and their
-      `name:` frontmatter; `shape`→`spec`, `make`→`build`, `prove`→`verify` and the elimination of
-      `map` in the graph. Includes the `spec.research` mechanics the reclassification needs to be
-      legal — conditional provenance for `--topic` mode, an `entry_points` declaration, and a real
-      edge — and the `.sparkle/creative/` directory decision hiding inside the `creative`→`design`
-      rename.
-- [ ] **Sweep twice, not once.** The `sparkle:<old-name>` grep cannot reach lane or node ids: 61
-      references to `shape.*` in `tests/` alone, plus hardcoded ids in
-      `scripts/lib/ledger-parse.awk` and `scripts/lib/provenance-validate.awk`. Add a
-      `\b(shape|make|prove|map)\.` pass.
+- [ ] **Finish the `creative` → `design` rename in the task-file schema, or decide it never
+      moves.** PR3 renamed the command, its four agents and its graph node, and deliberately
+      stopped at the schema: `## Creative Phases` and `**Creative Phase Required**` are entries
+      in `taxonomy://TASK_SECTIONS` and `taxonomy://CREATIVE_PHASE_TYPE`, and `.sparkle/creative/`
+      is the directory they name. Those three move together or not at all — renaming the
+      directory alone splits one vocabulary across two names. The cost is what kept it out of
+      PR3: `scripts/taxonomy-lint.sh` gates `/sparkle:plan` and `/sparkle:build`, so renaming a
+      required section invalidates **every task file ever written**, not just in-flight ones —
+      a strictly harder migration than the ledger one PR3 already imposed, and through a hard
+      gate rather than an advisory one. Worth doing only alongside a migration helper, or worth
+      recording as permanent. The reasoning is in `context/memory-manifest.md`; do not let a
+      future rename sweep decide it by accident.
 - [ ] **Make `scripts/agent-registry-guard.sh` recursive before any agent moves into a subfolder.**
       It globs `agents/*.md` non-recursively today, so moved agents would silently stop being
       checked rather than failing — the worse of the two outcomes, and invisible at runtime.
-- [ ] **Record the reversal of Phase 24's naming decision in `docs/workflow-graph-design.md`**, so
-      naming commands for lane rather than human intent reads as a decision rather than a
-      contradiction. Narrower than originally scoped, since D1 dropped the prefixes: what reverses
-      is the lane naming in the graph, not the command names themselves.
 - [ ] **Time-box a `skills/`-layout test before scheduling Phase 3 (D3's blocking prerequisite).**
       One hour: move one low-traffic command to `skills/<name>/SKILL.md`, confirm Claude Code
       registers it and that it can bundle its own supporting files. If per-command directories
@@ -2361,7 +2371,7 @@ The full design, its five open decisions, and the PR-by-PR plan live in
 record so this section stays a queue entry rather than a second copy that drifts. What follows is
 only what the queue needs to know.
 
-**Most of it already exists.** `/sparkle:spike` runs an evidence-graded, adversarially-challenged,
+**Most of it already exists.** `/sparkle:research` runs an evidence-graded, adversarially-challenged,
 uncertainty-recording investigation pipeline — it just points *forward*, at "should we adopt X."
 The same controller pointed backward is one new research lane, one new verdict taxonomy, and an
 inverted evidence gate. The spike-card contract's traceability rule (every finding carries an
@@ -2369,7 +2379,7 @@ A/B/C/D grade **and** a resolvable source), the procedurally-independent adversa
 Step 6.5 no-silent-survival reconciliation, and `## Unknowns → Path to Known` all carry over
 unchanged.
 
-**The three real gaps**: git history is not a gradable evidence source today (`spike-codebase`
+**The three real gaps**: git history is not a gradable evidence source today (`research-codebase`
 reads files on disk and has no tier for "the commit message says why"); the ADOPT/BORROW/TRAP/DEFER
 tokens answer the wrong question; and archaeological uncertainty needs to stay attached to the code
 rather than to a decision.
@@ -2389,7 +2399,7 @@ test reference twice — Phase 52's own argument, applied to Phase 52.
 - [ ] **PR1 — the history lane, standalone.** A new research agent treating `git log`/`log -S`/
       `blame`/`gh pr`/`gh issue` as graded evidence, with its own A–D rubric and its own
       degradation detection (shallow clone, squash-merge, no `gh`, vendored code — all detected at
-      framing, never mid-run). Dispatchable from the existing `/sparkle:spike` as a sixth lane, so
+      framing, never mid-run). Dispatchable from the existing `/sparkle:research` as a sixth lane, so
       **the whole bet is testable before any new command exists**: if git history doesn't yield
       gradable evidence in practice, nothing after this is founded — and the lane still earns its
       place in the forward pipeline.
@@ -2402,8 +2412,8 @@ test reference twice — Phase 52's own argument, applied to Phase 52.
       only, which is why nothing has failed and nobody has noticed. Adding an archaeology directory
       without fixing `research/` doubles the hole; both go in together.
 - [ ] **PR3 — retarget the adversarial pass and feed the forward loop.** Point
-      `spike-adversarial-agent` at the deletion-licensing verdicts, and write the `/sparkle:plan`
-      handoff (the `spike-planning-handoff` shape) so a plan touching archaeologically-marked code
+      `research-adversarial-agent` at the deletion-licensing verdicts, and write the `/sparkle:plan`
+      handoff (the `research-planning-handoff` shape) so a plan touching archaeologically-marked code
       inherits its `CONSTRAINT` rows automatically. **This is the payoff** — without it the artifact
       is a report nobody reads at the moment it matters.
 - [ ] **Confirm the git-query path is shared with Phase 22, not duplicated.** Phase 22 already
@@ -2471,7 +2481,7 @@ Today a task goes from `/sparkle:plan` to `/sparkle:build` with **no quality bar
 - [ ] **Negotiable stays Tier 3, both tracks.** It is about whether scope can still be discussed; there is no artifact to check. Do not mechanise it.
 - [ ] Decide the **"Small" threshold and who owns it**, per track — a project config key, or derived from historical phase sizes once Phase 15/17 telemetry exists. Open question, see below.
 
-`/sparkle:spike` is already SPIDR's **S**, built months ago and never named as one fifth of a system. Naming it completes the set and gives the other four cuts a home. Everything below is **[EUF]** — it enumerates cuts from graph structure, which `NFR/Infrastructure` tasks don't have. An NFR-native decomposition method, if one is worth building, is a separate open item.
+`/sparkle:research` is already SPIDR's **S**, built months ago and never named as one fifth of a system. Naming it completes the set and gives the other four cuts a home. Everything below is **[EUF]** — it enumerates cuts from graph structure, which `NFR/Infrastructure` tasks don't have. An NFR-native decomposition method, if one is worth building, is a separate open item.
 
 - [ ] **Enumerate candidate cuts from graph structure** rather than inventing a decomposition: **P**aths from `scene.`/journey nodes, **I**nterfaces from container boundaries, **D**ata from entity nodes, **R**ules from `rule.` nodes. *Tier 2 — traversal enumerates, the model chooses the seam.*
 - [ ] **Wire the loop**: INVEST fails Small → SPIDR enumerates → model picks the seam → re-check INVEST. A task cannot enter build until it passes.
@@ -2586,7 +2596,7 @@ is the same work twice.
 Recommended DEFER 2026-08-09, with the reasoning kept so the question isn't re-raised without new
 evidence. The judgment Wardley's evolution axis formalizes — genesis / custom-built / product /
 commodity, i.e. build vs. buy — is already made, qualitatively, by the spike system's **ADOPT /
-BORROW / TRAP / DEFER** verdicts (`agents/spike-synthesis-agent.md:30-37`, evidence-gated per
+BORROW / TRAP / DEFER** verdicts (`agents/research-synthesis-agent.md:30-37`, evidence-gated per
 `:39-41`). Adding a third mapping notation on top of C4 (structure) and the glossary (vocabulary)
 needs a concrete recurring question the spike system can't already answer, not a hypothetical one.
 

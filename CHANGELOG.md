@@ -5,6 +5,188 @@ All notable changes to Sparkle will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.0.0] - 2026-08-26
+
+The two jargon commands get honest names. `/sparkle:creative` is `/sparkle:design`
+and `/sparkle:spike` is `/sparkle:research` — "creative" was never a description of
+what that command does (it explores a flagged design decision), and "spike" is a
+term you have to already know. Fifteen agent files move with them. Underneath, the
+workflow graph's lanes are renamed to mirror the commands that run in them —
+`shape`→`spec`, `make`→`build`, `prove`→`verify` — and the `map` lane is gone
+entirely.
+
+`ROADMAP.md` Phase 52 (lane-mirrored command structure), PR3 of 3 — the last one.
+The design record is
+[`docs/lane-mirrored-command-structure-design.md`](docs/lane-mirrored-command-structure-design.md).
+
+**This release is breaking twice, and the second one is the one to read.**
+
+### Migration
+
+**1. The old command names stop resolving.** No compatibility aliases, per the
+standing no-compat-shim preference.
+
+| Old command | New command |
+|---|---|
+| `/sparkle:creative <slug>` | `/sparkle:design <slug>` |
+| `/sparkle:spike <work-slug>` | `/sparkle:research <work-slug>` |
+| `/sparkle:spike <topic> --topic` | `/sparkle:research <topic> --topic` |
+
+**2. Every in-flight work item's ledger stops validating until its node ids are
+updated.** This is the part that bites, and it is worth being explicit about because
+nothing warns you first.
+
+A work item records its position as literal node ids in
+`.sparkle/tasks/<slug>.md` § Workflow Provenance — both in the `provenance:` ledger
+and in the committed `itineraries:` list. Check **P2** in
+`scripts/lib/provenance-validator.sh` rejects a ledger naming a node that is not in
+the graph, and the transition check **fails closed**. So the moment `shape.*` stops
+being a node, any task mid-flight cannot move: `/sparkle:go` cannot answer where it
+is, and `/sparkle:build`, `/sparkle:verify` and `/sparkle:ship` refuse to advance it.
+
+**We accepted this rather than shipping a migration shim** — Sparkle has no known
+external installs, and a shim that translated old ids would have to live in the
+validator permanently to be worth anything. If you have in-flight work, pick one:
+
+- **Finish or abandon those items before updating.** A completed, archived task is
+  never re-validated, so archived history needs no change at all.
+- **Or hand-edit the ledger.** In each in-flight `.sparkle/tasks/<slug>.md`, apply
+  the lane table below to every id under `## Workflow Provenance` — both the
+  `nodes: [...]` itinerary and every `- node:` / `next:` line. Then
+  `bash scripts/provenance-validator.sh .sparkle/tasks/<slug>.md` to confirm.
+
+| Old lane | New lane | Note |
+|---|---|---|
+| `shape.*` | `spec.*` | `shape.creative` → `spec.design`, `shape.creative-fork` → `spec.design-fork` |
+| `make.*` | `build.*` | yes, `make.build` → `build.build` — stutter, accepted (design doc D2) |
+| `prove.*` | `verify.*` | `prove.verify-gate` → `verify.verify-gate` |
+| `map.c4` | `ops.c4` | |
+| `map.rules-index` | `ops.rules-index` | |
+| `map.ux-ingest` | `ops.ux-ingest` | |
+| `map.spike` | `spec.research` | changes lane *and* gains provenance — see below |
+| `map.done-end` | `ops.done-end` | `map.done-end` is deleted; `ops.done-end` absorbs the terminal |
+| `entry.*`, `learn.*`, `land.*` | unchanged | |
+
+`.sparkle/creative/` **is not renamed** and needs no migration — see *Not changed*
+below for why.
+
+### Changed
+
+- **`commands/creative.md` → `commands/design.md`, `commands/spike.md` →
+  `commands/research.md`.** Every other command file keeps its name; D1 (design doc,
+  settled 2026-08-26) declined the `spec-`/`ops-`/`learn-` lane prefixes, so `build`,
+  `verify`, `ship`, `go`, `init`, `doctor`, `roadmap`, `c4`, `rules-index`, `task`,
+  `plan`, `reflect` and `brainstorm` are untouched as names.
+
+- **Fifteen agents renamed**, `name:` frontmatter rewritten to match each filename
+  (which is what `scripts/agent-registry-guard.sh` A1 enforces, and what a dispatch
+  actually resolves against):
+
+  | Old agent | New agent |
+  |---|---|
+  | `creative-architecture-agent` | `design-architecture-agent` |
+  | `creative-user-journey-agent` | `design-user-journey-agent` |
+  | `creative-uiux-agent` | `design-uiux-agent` |
+  | `creative-algorithm-agent` | `design-algorithm-agent` |
+  | `spike-framing-agent` | `research-framing-agent` |
+  | `spike-academic-research` | `research-academic-research` |
+  | `spike-oss-production` | `research-oss-production` |
+  | `spike-practitioner-discourse` | `research-practitioner-discourse` |
+  | `spike-docs` | `research-docs` |
+  | `spike-codebase` | `research-codebase` |
+  | `spike-deep-research-agent` | `research-deep-research-agent` |
+  | `spike-synthesis-agent` | `research-synthesis-agent` |
+  | `spike-adversarial-agent` | `research-adversarial-agent` |
+  | `spike-first-principles-review` | `research-first-principles-review` |
+  | `spike-planning-handoff` | `research-planning-handoff` |
+
+- **The graph's lanes now mirror the commands that run in them.** 48 nodes, 76 edges,
+  3 entry points (was 49 / 76 / 2). Lanes are `entry · spec · build · verify · learn ·
+  land · ops`. Node-id stutter (`build.build`, `verify.verify-gate`) is a known,
+  accepted cost of naming the lane after its command rather than after an abstraction.
+
+- **`spec.design-fork`'s branch keys** are `design_required` / `design_not_required`.
+
+- **`entry.dispatch-fork`** keys `design:` and `research:` where it keyed `creative:`
+  and `spike:`. The v5.1.0 change that made these keys *invocations* rather than
+  command names (`verify_uat`, `init_ux`, `init_uat`) is untouched.
+
+### Removed
+
+- **The `map` lane.** `c4`, `rules-index` and `ux-ingest` are `ops` nodes now. The
+  split classified nodes by whether their output was *knowledge* or *configuration*,
+  which is not a distinction the graph acts on: every node in both lanes carried the
+  same no-provenance rule, the same prologue contract, and its own copy of the same
+  terminal. It bought a second lane name and no navigation. `map.done-end` is deleted
+  and `ops.done-end` is the single terminal for all of them.
+
+### Added
+
+- **`spec.research` is a lifecycle node, and provenance is now stated per-invocation
+  rather than per-lane.** Research feeds `/sparkle:plan` directly and never touches
+  code, so filing it under a task-independent lane was only ever describing one of its
+  two modes. `/sparkle:research <work-slug>` records a ledger entry like any other
+  lifecycle node; `/sparkle:research <topic> --topic` has no work file
+  (`commands/research.md` Step 1) and records none. That is the same "no work item to
+  record against" rule the graph header already stated — it just stated it about a
+  lane. Said about an invocation, it is one rule applied twice instead of a
+  lane-shaped carve-out with a hole in it, and it is the condition every command's own
+  `skip_when: invocation_names_no_work_item` guard already tests.
+
+  Two supporting changes make the node legal: it is a declared **entry point**
+  (researching before a task file exists is the ordinary way to use it, and the
+  completeness check would otherwise reject that run), and it sits **ahead of
+  `spec.intake`** with `next: spec.intake`. The alternative — a `research_required`
+  branch on `spec.complexity-fork` — was rejected: that fork asks how big the work is,
+  and one branch point answering two questions makes the fork mean two things.
+
+- **`.sparkle/research/` is declared in `context/memory-manifest.md`.** It never was,
+  so under the manifest's own Drift Classification Rule *every spike artifact any
+  project has ever written* classified as STRAY, and `/sparkle:doctor` C8 would have
+  said so. It went unnoticed because C8 is advisory. Found during the Phase 53 design
+  work, fixed here because this is the release that renames the command writing to it.
+
+### Fixed
+
+- **Comments naming nodes that no longer exist** — `scripts/lib/ledger-parse.awk:16-24`
+  and `hooks/workflow-transition-guard.sh`. Both were always comments; the awk parsers
+  are generic and hardcode no lane names. The latter also claimed the `map`/`ops` lanes
+  were empty, which stopped being true at Stage 4.
+
+- **`docs/workflow-graph-design.md` no longer reads as a contradiction.** §4's lane
+  sketch put `spike` under `shape` and its superseding note explained why it shipped
+  under `map` instead — a note this release makes wrong in a new way. Rather than
+  rewrite the record, §4 and §9e each gain a dated amendment, and the document gains a
+  note under its title saying its node ids are as-built at each section's date. This is
+  also where **Phase 24's naming decision is recorded as reversed** — narrowly: what
+  reverses is *lane* naming (lanes now mirror commands), not command naming. Phase 24's
+  actual call, naming commands for human intent, stands, and D1 declining the lane
+  prefixes is that same call applied again.
+
+### Not changed (deliberately)
+
+- **`.sparkle/creative/`, `## Creative Phases`, the `Creative Phase Required` field and
+  `taxonomy://CREATIVE_PHASE_TYPE` all keep their names.** The directory looks like a
+  loose end of the `creative`→`design` rename and is not: it is one member of a
+  task-file *schema* cluster, and `scripts/taxonomy-lint.sh` — which gates
+  `/sparkle:plan` and `/sparkle:build` — enforces those section names on every task
+  file. Renaming the directory alone splits one vocabulary across two names; renaming
+  the cluster invalidates **every task file ever written**, not just in-flight ones,
+  through a hard gate rather than an advisory one. That is a strictly larger migration
+  than the ledger one above, and it is tracked as its own ROADMAP item rather than
+  smuggled in behind a rename sweep. The reasoning is recorded in
+  `context/memory-manifest.md` so a future sweep does not decide it by accident.
+
+- **The word "spike" as domain vocabulary** — spike cards, the `-spike.md` artifact
+  suffix, `## Spike State`, `taxonomy://SPIKE_VERDICT`, and the `spike-*` context and
+  template filenames. A research spike is ordinary engineering English, not a name only
+  Sparkle uses; only the *command* was jargon.
+
+- **`CHANGELOG.md` and `docs/design-records/specs/`.** Historical records naming
+  `/sparkle:spike` are accurate about the versions they describe. `ROADMAP.md` did
+  sweep, being forward-looking by convention — except three dated "shipped" paragraphs,
+  which keep the ids they shipped with.
+
 ## [5.1.0] - 2026-08-26
 
 Three commands become subcommands. `/sparkle:uat` is now `/sparkle:verify uat`,

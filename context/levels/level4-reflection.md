@@ -182,7 +182,7 @@ Create `.sparkle/reflection/<slug>-reflection.md` (in the active feature-branch 
 |---------|-------------|---------------|-----------------|
 | /sparkle:init | [List] | [1-5] | [Assessment] |
 | /sparkle:plan | [List] | [1-5] | [Assessment] |
-| /sparkle:creative | [List] | [1-5] | [Assessment] |
+| /sparkle:design | [List] | [1-5] | [Assessment] |
 | /sparkle:build | [List] | [1-5] | [Assessment] |
 | /sparkle:reflect | [List] | [1-5] | [Assessment] |
 | /sparkle:ship | [List] | [1-5] | [Assessment] |

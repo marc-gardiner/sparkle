@@ -10,7 +10,7 @@ Creates detailed implementation plans based on complexity level.
 ## Entry
 
 **Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`**, then
-enter `shape.plan`. Deltas for this command:
+enter `spec.plan`. Deltas for this command:
 
 - `entry.slug-check` resolves an argument that may be **either** a task slug or a
   feature slug, and may have to create the task — see Step 0.0 and Step 0.1,
@@ -247,9 +247,9 @@ From this point on, `.sparkle/tasks/<slug>.md` (and the roadmap-link edit) may b
 
 ### Step 1: Open the Planning Node
 
-Check `--can-enter shape.plan`, then append the ledger entry with `entered` set.
+Check `--can-enter spec.plan`, then append the ledger entry with `entered` set.
 
-**If `shape.plan` is already open** — entered on a previous invocation and never
+**If `spec.plan` is already open** — entered on a previous invocation and never
 completed — that is an interrupted planning session, and re-entering it is the
 resumption. Read what the task file already carries (an Implementation Roadmap
 section means partial work), review it, and continue from there rather than
@@ -544,7 +544,7 @@ Key fields to validate:
 Options:
   [A] Approve — specification is concrete, proceed to codebase analysis
   [B] Adjust — I'll make changes, then approve
-  [C] Creative needed — flag for /sparkle:creative to explore design questions
+  [C] Creative needed — flag for /sparkle:design to explore design questions
 ```
 
 **If human approves (A)**: Proceed to Step 4.
@@ -566,10 +566,10 @@ Based on the Spec Writer Agent's confidence assessment AND human review:
 | **Level 4** | Any status | **REQUIRED**: Creative phase (at minimum User Journey or Architecture) |
 
 **Creative phases that may be flagged:**
-- `User Journey Design` → `${CLAUDE_PLUGIN_ROOT}/agents/creative-user-journey-agent.md` — when invocation or success criteria need design exploration
-- `Architecture Design` → `${CLAUDE_PLUGIN_ROOT}/agents/creative-architecture-agent.md` — when system design decisions are needed
-- `Algorithm Design` → `${CLAUDE_PLUGIN_ROOT}/agents/creative-algorithm-agent.md` — when algorithmic approach needs exploration
-- `UI/UX Design` → `${CLAUDE_PLUGIN_ROOT}/agents/creative-uiux-agent.md` — when interface design needs exploration
+- `User Journey Design` → `${CLAUDE_PLUGIN_ROOT}/agents/design-user-journey-agent.md` — when invocation or success criteria need design exploration
+- `Architecture Design` → `${CLAUDE_PLUGIN_ROOT}/agents/design-architecture-agent.md` — when system design decisions are needed
+- `Algorithm Design` → `${CLAUDE_PLUGIN_ROOT}/agents/design-algorithm-agent.md` — when algorithmic approach needs exploration
+- `UI/UX Design` → `${CLAUDE_PLUGIN_ROOT}/agents/design-uiux-agent.md` — when interface design needs exploration
 
 > When creative IS needed, the specification makes the creative phase **faster and more focused** — instead of "design the whole journey", it becomes "resolve these specific design questions identified in the spec."
 
@@ -669,7 +669,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 
 1. **VALIDATION GATE - Verify Specification is Concrete (BLOCKING)**
 
-   > ⛔ **DO NOT close `shape.plan`** until this checklist passes:
+   > ⛔ **DO NOT close `spec.plan`** until this checklist passes:
 
    **For End-User Features:**
    - [ ] Invocation Location is concrete (exact page/screen, not "in the UI")
@@ -702,11 +702,11 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
      visited, their order, which optional nodes are in or out, and every loop's
      budget ceiling. It does **not** fix how many times a loop body runs — a phase
      that fails its tests once is not a deviation.
-   - Include `shape.creative` only if Step 2 below flags a creative phase; include
-     `prove.uat-gate` only if this repo has UAT configured and the task ships an
+   - Include `spec.design` only if Step 2 below flags a creative phase; include
+     `verify.uat-gate` only if this repo has UAT configured and the task ships an
      end-user journey. Those are the optional nodes, and what you choose here is
      what conformance is judged against.
-   - Set `make.phase-each`'s budget to the phase count from the Implementation
+   - Set `build.phase-each`'s budget to the phase count from the Implementation
      Roadmap. The graph declares that ceiling as `plan:phase_count` precisely
      because only planning knows it.
    - Record `confirmed_by` as the human who approved the plan. An itinerary nobody
@@ -731,12 +731,12 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
    - Level 3: REQUIRED if Spec Writer flagged LOW confidence or human flagged creative
    - Level 2: REQUIRED only if Spec Writer flagged LOW confidence on critical fields
 
-4. **Close the planning nodes on the ledger.** `shape.plan` completes with
-   `next: shape.plan-gate`; `shape.plan-gate` records the human's verdict
+4. **Close the planning nodes on the ledger.** `spec.plan` completes with
+   `next: spec.plan-gate`; `spec.plan-gate` records the human's verdict
    (`input: {class: human, approved_by: <who>, result: pass}`) and hands to
-   `shape.creative-fork`; the fork records `creative_required` or
-   `creative_not_required` per item 3 above and routes to `shape.creative` or
-   `make.phase-each`. That fork entry is the whole answer to "what happens next",
+   `spec.design-fork`; the fork records `design_required` or
+   `design_not_required` per item 3 above and routes to `spec.design` or
+   `build.phase-each`. That fork entry is the whole answer to "what happens next",
    so there is nothing else to mark.
 
 5. **Commit and push the plan (invariant 5 — see branch-routing.md):**
@@ -757,7 +757,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
    Phases: [N]
    Creative: [flagged type(s) | not required]
 
-   Next likely: [/sparkle:creative <slug> if a creative phase was flagged (Level 3-4,
+   Next likely: [/sparkle:design <slug> if a creative phase was flagged (Level 3-4,
                  or Level 2 with LOW confidence), otherwise /sparkle:build <slug>]
    ```
 
@@ -771,6 +771,6 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 ## Next Steps
 
 - **Level 2 (journey clear):** `/sparkle:build <slug>`
-- **Level 2 (journey unclear):** `/sparkle:creative <slug>` (optional, recommended)
-- **Level 3:** `/sparkle:creative <slug>` (required for user journey design)
-- **Level 4:** `/sparkle:creative <slug>` (required)
+- **Level 2 (journey unclear):** `/sparkle:design <slug>` (optional, recommended)
+- **Level 3:** `/sparkle:design <slug>` (required for user journey design)
+- **Level 4:** `/sparkle:design <slug>` (required)

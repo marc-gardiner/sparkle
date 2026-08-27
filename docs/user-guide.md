@@ -239,7 +239,7 @@ Sparkle reads everything it knows about your product and codebase, then drafts a
 For Level 3+ features (or Level 2 features where something's still unclear), Sparkle runs a **creative phase**:
 
 ```
-/sparkle:creative password-reset-via-email
+/sparkle:design password-reset-via-email
 ```
 
 This spins up specialized design helpers — for the on-screen experience, for the overall structure, for tricky logic — and produces a written design document you approve before any code is touched.
@@ -308,8 +308,8 @@ Every command starts with `/sparkle:`. Arguments in `<angle brackets>` are requi
 | `/sparkle:task <description>` | Quick-start a Level 1 fix — no roadmap or planning ceremony. |
 | `/sparkle:roadmap [subcommand]` | Manage the running list of features and releases (see table below). |
 | `/sparkle:plan <slug>` | Write a detailed implementation plan for a Level 2-4 task already on the roadmap. |
-| `/sparkle:spike <question>` | Before committing to an approach on something genuinely uncertain, research it first — surveys documentation, real-world usage, and known pitfalls, then gives a verdict (adopt it / borrow the idea / treat it as a trap / decide later). Optional, used for higher-stakes unknowns. |
-| `/sparkle:creative <slug>` | Explore and settle a design decision (how a screen should work, how a system should be structured, how a tricky algorithm should behave) before building. |
+| `/sparkle:research <question>` | Before committing to an approach on something genuinely uncertain, research it first — surveys documentation, real-world usage, and known pitfalls, then gives a verdict (adopt it / borrow the idea / treat it as a trap / decide later). Optional, used for higher-stakes unknowns. |
+| `/sparkle:design <slug>` | Explore and settle a design decision (how a screen should work, how a system should be structured, how a tricky algorithm should behave) before building. |
 
 **`/sparkle:roadmap` subcommands:**
 
@@ -361,7 +361,7 @@ Level 1:  /sparkle:task → (build happens automatically) → /sparkle:ship
 Level 2:  /sparkle:roadmap feature create → /sparkle:plan → /sparkle:build
               → (recommended) /sparkle:verify uat → /sparkle:ship
 
-Level 3-4: /sparkle:roadmap feature create → /sparkle:plan → /sparkle:creative
+Level 3-4: /sparkle:roadmap feature create → /sparkle:plan → /sparkle:design
               → /sparkle:build (repeated per phase)
               → /sparkle:verify uat → /sparkle:reflect → /sparkle:ship
 ```
@@ -384,8 +384,8 @@ Roughly, the helpers group into:
 | Group | What they do |
 |---|---|
 | **Build team** | Sets up the workspace, writes tests then code (in that order — this is the TDD rule from [§1](#1-what-sparkle-actually-does)), runs the tests and fixes failures, reviews the code for quality, and updates Memory with what changed. |
-| **Design team** | Explores structural, interface, user-journey, and algorithm decisions during `/sparkle:creative`, and drafts specifications during `/sparkle:plan`. |
-| **Research team** | Used by `/sparkle:spike` — gathers evidence from documentation, real-world usage, and expert discussion before you commit to a risky approach, and stress-tests the strongest candidates before recommending one. |
+| **Design team** | Explores structural, interface, user-journey, and algorithm decisions during `/sparkle:design`, and drafts specifications during `/sparkle:plan`. |
+| **Research team** | Used by `/sparkle:research` — gathers evidence from documentation, real-world usage, and expert discussion before you commit to a risky approach, and stress-tests the strongest candidates before recommending one. |
 | **Testing team** | Drives the browser during `/sparkle:verify uat`, checks for accessibility problems, and (on success) writes an automated regression test. |
 | **Mapping team** | Used by `/sparkle:c4` — reads through the whole codebase directory by directory and builds up an increasingly high-level map of how the system fits together. |
 | **Wrap-up team** | Reviews finished work after all phases are done and extracts lessons for `/sparkle:reflect`. |

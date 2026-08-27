@@ -3,7 +3,7 @@
 Every `/sparkle:*` command prints a one-line context header **before any other output**. It gives constant ambient orientation: repo, current branch and phase, promotion chain, team-wide in-flight count.
 
 ```
-[myrepo · feature/fix-auth (make.phase-each 6/16) · → dev → main · 3 in-flight by team]
+[myrepo · feature/fix-auth (build.phase-each 6/16) · → dev → main · 3 in-flight by team]
 ```
 
 ---
@@ -32,7 +32,7 @@ basename "$(git rev-parse --show-toplevel)"
 git branch --show-current
 ```
 
-Append the item's position on the workflow graph — ` (make.phase-each 6/16)` — only when:
+Append the item's position on the workflow graph — ` (build.phase-each 6/16)` — only when:
 - the current branch matches `feature/*` or `task/*`, AND
 - the branch's task file carries a `## Workflow Provenance` section. Read it from the
   branch tip: `git show <branch>:.sparkle/tasks/<slug>.md` (slug = branch name minus prefix).

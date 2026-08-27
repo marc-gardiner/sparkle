@@ -4,7 +4,7 @@
 invoked with no subcommand and no `--taxonomy` flag. Detects modified components,
 runs linting, type checking, building, and testing, and adds missing unit tests.
 
-**Graph node**: `prove.verify-gate` (with a task slug) or no node at all (ad-hoc
+**Graph node**: `verify.verify-gate` (with a task slug) or no node at all (ad-hoc
 check). `commands/verify.md` has already run the entry lane before loading this file.
 
 ## Prerequisites

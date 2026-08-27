@@ -55,19 +55,19 @@ sparkle/
 ├── .claude-plugin/
 │   └── plugin.json         # Plugin manifest
 ├── commands/               # slash commands
-│   ├── brainstorm.md      # Conversational front-end (roadmap+plan+creative)
+│   ├── brainstorm.md      # Conversational front-end (roadmap+plan+design)
 │   ├── build.md           # TDD implementation
 │   ├── c4.md              # C4 architecture documentation
-│   ├── creative.md        # Design decisions (Level 3-4)
+│   ├── design.md          # Design decisions (Level 3-4)
 │   ├── doctor.md          # Git/config health check (on-demand)
 │   ├── go.md              # Single entrypoint (inference, status, cd, cleanup)
 │   ├── init.md            # Memory initialization (+ `uat` / `ux` setup subcommands)
 │   ├── plan.md            # Task planning (Level 2-4)
 │   ├── reflect.md         # Task reflection
+│   ├── research.md        # Evidence-driven research spike
 │   ├── roadmap.md         # Product roadmap management
 │   ├── rules-index.md     # Agent-rules index generation
 │   ├── ship.md            # Archive completed task + create pull request
-│   ├── spike.md           # Evidence-driven research spike
 │   ├── task.md            # Quick task execution (Level 1)
 │   └── verify.md          # Code verification (+ `uat` subcommand)
 ├── agents/                 # Subagent methodologies
@@ -87,23 +87,23 @@ sparkle/
 │   ├── c4-entity-aggregator-agent.md
 │   ├── c4-glossary-aggregator-agent.md
 │   ├── c4-verifier-agent.md
-│   ├── creative-architecture-agent.md
-│   ├── creative-uiux-agent.md
-│   ├── creative-algorithm-agent.md
-│   ├── creative-user-journey-agent.md
+│   ├── design-architecture-agent.md
+│   ├── design-uiux-agent.md
+│   ├── design-algorithm-agent.md
+│   ├── design-user-journey-agent.md
 │   ├── reflection-agent.md
+│   ├── research-academic-research.md
+│   ├── research-adversarial-agent.md
+│   ├── research-codebase.md
+│   ├── research-deep-research-agent.md
+│   ├── research-docs.md
+│   ├── research-first-principles-review.md
+│   ├── research-framing-agent.md
+│   ├── research-oss-production.md
+│   ├── research-planning-handoff.md
+│   ├── research-practitioner-discourse.md
+│   ├── research-synthesis-agent.md
 │   ├── spec-writer-agent.md
-│   ├── spike-academic-research.md
-│   ├── spike-adversarial-agent.md
-│   ├── spike-codebase.md
-│   ├── spike-deep-research-agent.md
-│   ├── spike-docs.md
-│   ├── spike-first-principles-review.md
-│   ├── spike-framing-agent.md
-│   ├── spike-oss-production.md
-│   ├── spike-planning-handoff.md
-│   ├── spike-practitioner-discourse.md
-│   ├── spike-synthesis-agent.md
 │   ├── uat-e2e-spec-writer-agent.md
 │   ├── uat-synthesizer-agent.md
 │   ├── uat-ux-walker-agent.md
@@ -206,8 +206,8 @@ sparkle/
 | `/sparkle:task` | Quick task execution | Level 1 only |
 | `/sparkle:roadmap` | Manage features and versions | All levels |
 | `/sparkle:plan` | Create implementation plans | Level 2-4 |
-| `/sparkle:spike` | Evidence-driven research spike for high-ambiguity decisions | Level 2-4 / pre-planning |
-| `/sparkle:creative` | Design exploration | Level 3-4 |
+| `/sparkle:research` | Evidence-driven research spike for high-ambiguity decisions | Level 2-4 / pre-planning |
+| `/sparkle:design` | Design exploration | Level 3-4 |
 | `/sparkle:build` | TDD implementation (one phase) | All levels |
 | `/sparkle:reflect` | Task reflection and analysis | All levels |
 | `/sparkle:ship` | Archive task + create PR | All levels |
@@ -220,7 +220,7 @@ sparkle/
 |-------|-----------------|----------|
 | **Level 1** | Bug fixes, typos, single file | `/sparkle:task` -> `/sparkle:build` -> `/sparkle:ship` |
 | **Level 2** | Simple enhancements, clear requirements | `/sparkle:roadmap` -> `/sparkle:plan` -> `/sparkle:build` -> `/sparkle:ship` |
-| **Level 3** | Design decisions needed, multiple components | Add `/sparkle:creative` before build |
+| **Level 3** | Design decisions needed, multiple components | Add `/sparkle:design` before build |
 | **Level 4** | Architectural changes, multi-phase | Same as L3, mandatory archiving |
 
 ## Subagents
@@ -236,18 +236,18 @@ The plugin spawns specialized subagents for complex work:
 - **Code Reviewer** - Quality gate
 - **Documentation** - Memory updates
 
-### Creative Agents
+### Design Agents
 - **Architecture Design** - System design
 - **User Journey Design** - End-to-end user experience
 - **UI/UX Design** - Design exploration
 - **Algorithm Design** - Algorithmic thinking
 
-### Spike Agents
-- **Spike Framing Agent** - Classifies ambiguity and selects research lanes before fan-out
+### Research Agents
+- **Research Framing Agent** - Classifies ambiguity and selects research lanes before fan-out
 - **Research Lane Agents** - Academic, OSS/production, practitioner discourse, official docs, and codebase evidence gathering
-- **Spike Synthesis Agent** - Assigns ADOPT / BORROW / TRAP / DEFER verdicts and builds the decision surface
-- **Spike Adversarial / First-Principles Agents** - Challenge high-stakes ADOPTs and audit assumptions
-- **Spike Planning Handoff Agent** - Produces concise `/sparkle:plan` handoff context
+- **Research Synthesis Agent** - Assigns ADOPT / BORROW / TRAP / DEFER verdicts and builds the decision surface
+- **Research Adversarial / First-Principles Agents** - Challenge high-stakes ADOPTs and audit assumptions
+- **Research Planning Handoff Agent** - Produces concise `/sparkle:plan` handoff context
 
 ### Other Agents
 - **Reflection Agent** - Task and ecosystem evaluation
@@ -269,7 +269,8 @@ When initialized, the plugin creates:
 ├── architecture.md       # Component structure, system architecture, design/integration patterns, C4
 ├── technology.md         # Tech stack, external services, API, development commands
 ├── agent-rules/_learned/ # Auto-learned rules (frontmatter: derived_from, evidence_count, last_validated, superseded_by)
-├── creative/             # Design decision documents (<slug>-feature-type.md)
+├── creative/             # Design decision documents (<slug>-feature-type.md), written by /sparkle:design
+├── research/             # /sparkle:research spike artifacts (<work-slug>-*)
 ├── reflection/           # Task reflection documents (<slug>-reflection.md)
 ├── archive/              # Completed task archives (<slug>-*.md)
 └── .local/               # Gitignored advisory cache (never a truth source)
@@ -298,7 +299,7 @@ and not the others. Each guard declares a `skip_when`, so a redundant guard reco
 skip and does not run — an unrecorded skip is an omission, not an optimisation.
 
 ### Interruption Recovery
-A work item's position is a **node id on the workflow graph**, recorded in the append-only ledger in `tasks/<slug>.md` § Workflow Provenance and committed to the task's branch. An entry with `entered` and no `completed` *is* the interruption — resumption is re-entry at that node, not a separate check. Multiple tasks can be in-progress simultaneously. The graph's eight lanes cover the whole command surface, not just work items: `shape → make → prove → learn → land` is the tracked lifecycle, while `map`/`ops` (Stage 4) give the knowledge-generation and repo-configuration commands — `c4`, `spike`, `rules-index`, `init ux`, `init`, `doctor`, `roadmap`, `init uat` — a real node each without a ledger entry, since they're task-independent and there is nothing to resume. See `context/workflow-graph.md`.
+A work item's position is a **node id on the workflow graph**, recorded in the append-only ledger in `tasks/<slug>.md` § Workflow Provenance and committed to the task's branch. An entry with `entered` and no `completed` *is* the interruption — resumption is re-entry at that node, not a separate check. Multiple tasks can be in-progress simultaneously. The graph's seven lanes cover the whole command surface, not just work items: `spec → build → verify → learn → land` is the tracked lifecycle, while `ops` (Stage 4) gives the knowledge-generation and repo-configuration commands — `c4`, `rules-index`, `init ux`, `init`, `doctor`, `roadmap`, `init uat` — a real node each without a ledger entry, since they're task-independent and there is nothing to resume. `/sparkle:research` is the one lifecycle node that records conditionally: with a work slug it appends an entry at `spec.research`, with `--topic` it has no work file and records none. See `context/workflow-graph.md`.
 
 ### Protected-Branch Hygiene (v2)
 Sparkle never commits or merges locally into a protected branch (invariant 5), backed by `hooks/protected-branch-guard.sh` as a local defense-in-depth backstop — not a replacement for GitHub branch protection, which a given consumer repo may or may not have configured. Every command runs discovery (fetch + in-flight branch index) first, refuses to operate over uncommitted memory edits, reads memory state via `git show <branch>:...`, and routes writes per `context/branch-routing.md` — feature work on `feature/<slug>`, admin operations on the rolling `chore/sparkle-admin` PR.
