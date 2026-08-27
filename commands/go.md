@@ -71,7 +71,7 @@ is fine when the worktree is not checked out; pass the extracted file to the scr
 Announce dispatches with the position, not just the verdict:
 
 ```
-fix-auth-null-pointer · make.phase-each (6 of 16) → running /sparkle:build fix-auth-null-pointer
+fix-auth-null-pointer · build.phase-each (6 of 16) → running /sparkle:build fix-auth-null-pointer
 ```
 
 **Domain routing is a considered non-goal, not a missing feature.** This inference
@@ -94,9 +94,9 @@ Also the default display when there is no in-flight context. Format (spec §8):
 [myrepo · main · 3 in-flight by team]
 
 In-flight features:
-  feature/newsletter-distribution     @sarah   make.phase-each 6/16   updated 2h ago
-  feature/payment-integration         @kevin   shape.plan-gate 4/16   updated 4h ago
-  feature/fix-auth-null-pointer       @you     make.build 7/16        updated 12m ago
+  feature/newsletter-distribution     @sarah   build.phase-each 6/16   updated 2h ago
+  feature/payment-integration         @kevin   spec.plan-gate 4/16   updated 4h ago
+  feature/fix-auth-null-pointer       @you     build.build 7/16        updated 12m ago
 
 Pending review:
   [sparkle:feature] feature/payment-integration #234   awaiting review

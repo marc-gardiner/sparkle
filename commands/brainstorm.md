@@ -15,7 +15,7 @@ prompt). The conversational engine is `${CLAUDE_PLUGIN_ROOT}/context/brainstormi
 
 **Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.**
 Brainstorm has no lifecycle node — it ends by handing to `/sparkle:task` or
-`/sparkle:plan`, which enter `shape.intake` or `shape.plan` themselves — so it
+`/sparkle:plan`, which enter `spec.intake` or `spec.plan` themselves — so it
 records no provenance. Deltas:
 
 - `entry.clean-tree-check` checks **the current checkout only**, not every
@@ -221,11 +221,11 @@ equivalent of a `/sparkle:design` output).
 ## Finalize & Handoff
 
 1. Write the itinerary into the task file's `## Workflow Provenance` block and
-   record the path the design already walked: `shape.intake` →
-   `shape.complexity-fork` → `shape.plan` → `shape.plan-gate` (the human's
+   record the path the design already walked: `spec.intake` →
+   `spec.complexity-fork` → `spec.plan` → `spec.plan-gate` (the human's
    approval of the design **is** that gate — record it as
    `input: {class: human, approved_by: <who>, result: pass}`) →
-   `shape.creative-fork`. Then run
+   `spec.design-fork`. Then run
    `provenance-validator.sh .sparkle/tasks/<slug>.md` and obey the exit code.
    Brainstorm is the one path where planning and its approval happen in the same
    conversation, so it closes those nodes itself rather than handing to

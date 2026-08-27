@@ -69,7 +69,7 @@ t "G1: a value containing ': ' is rejected rather than guessed at"
 # ---------------------------------------------------------------------------
 
 t "G4: an id suffix that disagrees with its kind fails"
-  run_gv "$(mutate 's/^  - id: shape.creative$/  - id: shape.creative-gate/')"
+  run_gv "$(mutate 's/^  - id: spec.design$/  - id: spec.design-gate/')"
   expect_exit 1
   expect_out "id suffix says 'gate' but kind is 'work'"
 
@@ -83,9 +83,9 @@ t "G4: a lane not in the declared lane list fails"
 # ---------------------------------------------------------------------------
 
 t "G5: an edge to a node that does not exist fails"
-  run_gv "$(mutate 's/^    next: shape.complexity-fork$/    next: shape.nowhere/')"
+  run_gv "$(mutate 's/^    next: spec.complexity-fork$/    next: spec.nowhere/')"
   expect_exit 1
-  expect_out "edge points at 'shape.nowhere'"
+  expect_out "edge points at 'spec.nowhere'"
 
 t "G6: an unreachable node fails"
   # land.pr is orphaned by routing land.archive straight past it. It has to be a
@@ -96,7 +96,7 @@ t "G6: an unreachable node fails"
   expect_out "land.pr: unreachable from any entry point"
 
 t "G6: an entry point that is not a node fails"
-  run_gv "$(mutate 's/^entry_points: .*$/entry_points: [shape.imaginary]/')"
+  run_gv "$(mutate 's/^entry_points: .*$/entry_points: [spec.imaginary]/')"
   expect_exit 1
   expect_out "is not a node"
 
@@ -112,7 +112,7 @@ t "G6: a node reachable only through a gate failure edge is reachable"
 t "G6: dropping the failure edge into it makes entry.halt-end unreachable again"
   # Pins the reason the case above passes. Without this, deleting the on_fail
   # handling from the reachability walk would still leave the suite green.
-  run_gv "$(mutate 's/^    on_fail: entry.halt-end$/    on_fail: shape.plan/')"
+  run_gv "$(mutate 's/^    on_fail: entry.halt-end$/    on_fail: spec.plan/')"
   expect_exit 1
   expect_out "entry.halt-end: unreachable from any entry point"
 
@@ -130,7 +130,7 @@ t "G7: the shipped graph's declared loop back-edge is NOT reported as a cycle"
   expect_no_out "G7"
 
 t "G7: the shipped graph's gate failure edges are NOT reported as cycles"
-  # shape.plan-gate routes back to shape.plan, and prove.verify-gate back into
+  # spec.plan-gate routes back to spec.plan, and verify.verify-gate back into
   # the phase loop. Both are backward edges the design requires a gate to have.
   run_gv
   expect_exit 0
@@ -155,15 +155,15 @@ t "G8: a budget that is neither an integer nor plan:<key> fails"
   expect_out "budget must be an integer or plan:<key>"
 
 t "G8: a loop body that does not close back to its head fails"
-  run_gv "$(mutate 's/^    body: \[make.build, make.phase-gate\]$/    body: [make.build]/')"
+  run_gv "$(mutate 's/^    body: \[build.build, build.phase-gate\]$/    body: [build.build]/')"
   expect_exit 1
   expect_out "must close"
 
 t "G8: the same failure on a Stage-3 make-lane loop, not just the shipped Stage-1 one"
-  # make.batch-each's back-edge is inferred the same structural way as
-  # make.phase-each's: make.batch-gate (bodylast) must next/on_fail the loop
+  # build.batch-each's back-edge is inferred the same structural way as
+  # build.phase-each's: build.batch-gate (bodylast) must next/on_fail the loop
   # id. Dropping it from the body list breaks that inference here too.
-  run_gv "$(mutate 's/^    body: \[make.batch-run, make.batch-gate\]$/    body: [make.batch-run]/')"
+  run_gv "$(mutate 's/^    body: \[build.batch-run, build.batch-gate\]$/    body: [build.batch-run]/')"
   expect_exit 1
   expect_out "must close"
 
@@ -172,7 +172,7 @@ t "G8: the same failure on a Stage-3 make-lane loop, not just the shipped Stage-
 # ---------------------------------------------------------------------------
 
 t "G9: a gate with no failure edge fails"
-  run_gv "$(mutate '/^    on_fail: shape.plan$/d')"
+  run_gv "$(mutate '/^    on_fail: spec.plan$/d')"
   expect_exit 1
   expect_out "must declare its failure edge"
 
@@ -216,8 +216,8 @@ t "G13: a malformed command would route a user at nothing, so it fails"
   expect_out "is not of the form sparkle:<name>"
 
 t "G13: a command may name a subcommand, because several nodes share one file"
-  # prove.uat-gate and prove.verify-gate are both /sparkle:verify; ops.init,
-  # ops.uat-init and map.ux-ingest are all /sparkle:init. Printing the bare
+  # verify.uat-gate and verify.verify-gate are both /sparkle:verify; ops.init,
+  # ops.uat-init and ops.ux-ingest are all /sparkle:init. Printing the bare
   # command would route the user at the wrong branch of the file.
   run_gv "$(mutate 's/^    command: sparkle:build$/    command: sparkle:build phase/')"
   expect_exit 0

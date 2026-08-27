@@ -11,7 +11,7 @@ Scans `.sparkle/agent-rules/` and generates `.sparkle/agent-rules-index.md` with
 **Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.** This
 command *is* what `entry.rules-check` runs when the index is stale, so it does
 not run that node itself — that would recurse. `entry.slug-check`,
-`entry.sync-check` and `entry.branch-check` skip; it enters `map.rules-index`,
+`entry.sync-check` and `entry.branch-check` skip; it enters `ops.rules-index`,
 task-independent, so there is no provenance to record.
 
 ---

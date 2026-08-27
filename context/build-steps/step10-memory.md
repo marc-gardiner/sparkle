@@ -34,7 +34,7 @@ The orchestrator MUST directly edit the task file (in the feature-branch checkou
 **BEFORE proceeding to Step 11, VERIFY:**
 
 1. ✓ `tasks/<slug>.md`: Phase checkbox changed from `[ ]` to `[x]` in Implementation Roadmap
-2. ✓ `tasks/<slug>.md` ledger: `make.build` is still open (Step 11 closes it, after
+2. ✓ `tasks/<slug>.md` ledger: `build.build` is still open (Step 11 closes it, after
      the commit lands) and the ledger validates:
      `bash ${CLAUDE_PLUGIN_ROOT}/scripts/provenance-validator.sh .sparkle/tasks/<slug>.md`
 

@@ -300,7 +300,7 @@ ALLOWED VALUES (exact strings, case-sensitive):
 ```
 
 `Required` is the blocking tier: a run with Required findings routes back to the build via
-`prove.uat-gate`'s failure edge (`graph/workflow-graph.yaml`).
+`verify.uat-gate`'s failure edge (`graph/workflow-graph.yaml`).
 
 ---
 

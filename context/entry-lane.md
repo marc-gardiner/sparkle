@@ -97,8 +97,8 @@ That is why:
 
 - `entry.context-check` is a declared entry point — it may always be entered, and
   that is what lets the next command start.
-- lifecycle adjacency skips over the lane. `shape.complexity-fork` recording
-  `next: shape.plan` is satisfied by `shape.plan`, however many prologue entries
+- lifecycle adjacency skips over the lane. `spec.complexity-fork` recording
+  `next: spec.plan` is satisfied by `spec.plan`, however many prologue entries
   sit between them.
 - the itinerary lists no `entry.*` nodes. It is a template of the **lifecycle**
   path — which phases, which optional nodes, which order — and the prologue is
@@ -114,16 +114,23 @@ lifecycle node.
 
 ## Commands with no work item to record against
 
-`/sparkle:c4`, `:init`, `:init ux`, `:init uat`, `:doctor`, `:roadmap`, `:spike`
-and `:rules-index` honour this contract but record no provenance.
-Since Stage 4 (`docs/workflow-graph-design.md` §9e) each has a real `map.*` or
-`ops.*` node — `entry.dispatch-fork` routes to it — but entering it still writes
+`/sparkle:c4`, `:init`, `:init ux`, `:init uat`, `:doctor`, `:roadmap` and
+`:rules-index` honour this contract but record no provenance.
+Since Stage 4 (`docs/workflow-graph-design.md` §9e) each has a real `ops.*`
+node — `entry.dispatch-fork` routes to it — but entering it still writes
 no ledger entry: these commands are task-independent (no slug, no
 `.sparkle/tasks/<slug>.md`), so there is no ledger to append to. The same "a
 query authorises nothing" reasoning above generalizes from *read-only* to *no
 work item exists*. `/sparkle:brainstorm` stays absent from the fork entirely —
-it writes a task file and closes `shape.*` nodes itself, so it needs no
-`map`/`ops` node of its own.
+it writes a task file and closes `spec.*` nodes itself, so it needs no
+`ops` node of its own.
+
+**`/sparkle:research` is on this list only half the time, and that is the rule
+working rather than an exception to it.** The condition is *no work item to
+record against*, which is a property of the invocation: `/sparkle:research
+<work-slug>` has one and records an entry at `spec.research` like any other
+lifecycle node; `/sparkle:research <topic> --topic` has no work file, so there
+is no ledger to append to and none is written.
 
 ---
 

@@ -148,17 +148,17 @@ itineraries:
     status: active
     confirmed_by: [who approved the plan]
     confirmed_at: [ISO-8601 UTC]
-    # Add shape.creative if a creative phase was flagged, and prove.uat-gate if
+    # Add spec.design if a creative phase was flagged, and verify.uat-gate if
     # this repo has UAT configured and the task ships an end-user journey. Those
     # are the optional nodes — including one you do not visit fails the run just
     # as surely as visiting one you did not list.
-    nodes: [shape.intake, shape.complexity-fork, shape.plan, shape.plan-gate, shape.creative-fork, make.phase-each, make.build, make.phase-gate, prove.verify-gate, prove.uat-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]
+    nodes: [spec.intake, spec.complexity-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.phase-gate, verify.verify-gate, verify.uat-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]
     budgets:
-      make.phase-each: [phase count from the Implementation Roadmap]
+      build.phase-each: [phase count from the Implementation Roadmap]
 provenance:
-  - node: shape.intake
+  - node: spec.intake
     entered: [ISO-8601 UTC]
     completed: [ISO-8601 UTC]
     input: {class: state, result: created}
-    next: shape.complexity-fork
+    next: spec.complexity-fork
 ```

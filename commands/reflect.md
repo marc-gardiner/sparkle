@@ -94,7 +94,7 @@ From the task state read at `entry.branch-check`, verify:
    - If any phases are `[ ]` incomplete, display error and STOP
 
 2. **Check the ledger**
-   - The item should sit at `prove.uat-fork` or `prove.uat-gate`, handing to
+   - The item should sit at `verify.uat-fork` or `verify.uat-gate`, handing to
      `learn.reflect`. `entry.phase-gate` has already checked this; the point here
      is to notice a re-run — if `learn.reflect` is already closed, warn and ask
      the human to confirm before entering it again.

@@ -10,7 +10,7 @@ Orchestrates structured design exploration using specialized subagents. Each cre
 ## Entry
 
 **Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`**, then
-enter `shape.creative`. Deltas for this command:
+enter `spec.design`. Deltas for this command:
 
 - **Skips nothing.** Design resumes an existing feature branch, so
   `entry.sync-check` is live and `entry.slug-check` requires a slug argument:
@@ -48,8 +48,8 @@ to every subagent in its dispatch prompt.
 
 - `/sparkle:plan <slug>` completed — the `feature/<slug>` branch exists and carries the plan
 - Creative phases identified in `.sparkle/tasks/<slug>.md` (read from the `feature/<slug>` branch tip)
-- The item's ledger sits at `shape.creative-fork`, having taken the
-  `creative_required` branch. `entry.phase-gate` is what checks this.
+- The item's ledger sits at `spec.design-fork`, having taken the
+  `design_required` branch. `entry.phase-gate` is what checks this.
 
 ## Branch Routing
 
@@ -63,7 +63,7 @@ committed to `feature/<slug>`; the PR to `pr_target` opens later at
 
 ### Step 1: Read Task Context
 
-Open `shape.creative` on the ledger — check `--can-enter`, then append the entry
+Open `spec.design` on the ledger — check `--can-enter`, then append the entry
 with `entered` set (`${CLAUDE_PLUGIN_ROOT}/context/workflow-graph.md`). That open
 entry is the resumption signal and the thing that authorises the writes below;
 nothing else needs to record that design work is under way.
@@ -231,8 +231,8 @@ somebody had to remember to write. `git log` on the branch is the timeline.
 Update `.sparkle/tasks/<slug>.md` (in the feature-branch checkout):
 - Mark completed creative phases in the Creative Phases section
 
-Then close `shape.creative` on the ledger: set `completed` and
-`next: make.phase-each`. That is what moves the item on, and `/sparkle:go` reads
+Then close `spec.design` on the ledger: set `completed` and
+`next: build.phase-each`. That is what moves the item on, and `/sparkle:go` reads
 it directly.
 
 **Commit and push** the design documents and task-file updates on
@@ -426,7 +426,7 @@ For most tasks, run all creative phases in parallel using multiple Task tool cal
 
 6. Update .sparkle/tasks/report-generation-system.md:
    → Mark creative phases complete
-   → Close shape.creative on the ledger, next: make.phase-each
+   → Close spec.design on the ledger, next: build.phase-each
    Commit + push on feature/report-generation-system (no PR)
 ```
 
@@ -452,7 +452,7 @@ Validation:
 - [ ] tasks/<slug>.md Creative Phases marked complete
 - [ ] Design docs + task file committed and pushed on feature/<slug>
 
-Ledger: shape.creative closed → make.phase-each
+Ledger: spec.design closed → build.phase-each
 
 Next likely: /sparkle:build <slug>
 ```

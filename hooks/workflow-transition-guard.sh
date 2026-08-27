@@ -37,7 +37,7 @@
 #   Permitted, correctly.
 #   `git commit` of that same closure -- by then the node is closed and the
 #   command is handing off to the next one, so NOTHING is open. Every command
-#   ends this way (build closes make.build, archive closes land.pr), so check 2
+#   ends this way (build closes build.build, archive closes land.pr), so check 2
 #   on commits would fire on the last commit of every phase of every task.
 #
 # There is no way to tell that hand-off commit from a genuine bypass by reading
@@ -60,9 +60,9 @@
 #   Write/Edit  only paths under .sparkle/
 #   Task        only agents the GRAPH itself attributes to a node
 #
-# That last line is the one worth reading twice. Stage 1 models the lifecycle
-# spine only; the `map` and `ops` lanes are empty, so /sparkle:c4 and
-# /sparkle:doctor legitimately dispatch agents with no node open. Blocking
+# That last line is the one worth reading twice. The `ops` lane's nodes carry no
+# provenance, so /sparkle:c4 and /sparkle:doctor legitimately dispatch agents
+# with no node open. Blocking
 # those would be a false positive on the hottest path -- the exact failure the
 # design warns about. So a Task dispatch is judged ONLY when the graph names
 # that agent in a node's `agent:` field. Coverage grows on its own as later

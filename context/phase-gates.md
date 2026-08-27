@@ -265,7 +265,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 6. **Task readiness** (only when a task slug provided, not `--journey <id>`)
    ```bash
-   bash "${CLAUDE_PLUGIN_ROOT}/scripts/provenance-validator.sh" .sparkle/tasks/<slug>.md --can-enter prove.uat-gate
+   bash "${CLAUDE_PLUGIN_ROOT}/scripts/provenance-validator.sh" .sparkle/tasks/<slug>.md --can-enter verify.uat-gate
    ```
    - Exit 1 → print the validator's refusal (it names where the item actually is)
      followed by:
@@ -277,7 +277,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      Resolution: Run /sparkle:build <slug> first.
      ```
      **STOP** — do not proceed.
-   - A re-run after a UAT failure passes this check, because `prove.uat-gate`'s
+   - A re-run after a UAT failure passes this check, because `verify.uat-gate`'s
      own `on_fail` edge routes back through the build loop and out again.
 
 7. **No prod environment** (always)
