@@ -1,5 +1,5 @@
 ---
-description: Create implementation plans for Level 2-4 tasks
+description: Break a task into phases, each with its own acceptance criteria and tests
 argument-hint: <task-slug | feat-slug> [--slug <task-slug>] [--offline]
 ---
 

@@ -1,5 +1,5 @@
 ---
-description: Manage product roadmap with features, versions, and releases
+description: Track what you're building and when — features, versions, releases
 argument-hint: [subcommand] [args...] [--slug <feat-slug>] [--level 1-4] [--priority high|medium|low] [--yes] [--offline]
 ---
 

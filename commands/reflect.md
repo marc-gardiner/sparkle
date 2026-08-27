@@ -1,5 +1,5 @@
 ---
-description: Analyze completed task implementation and capture learnings
+description: Look back at finished work and record what the next task should do differently
 argument-hint: <slug> [--offline]
 ---
 

@@ -1,5 +1,5 @@
 ---
-description: Design exploration for Level 3-4 tasks using specialized agents
+description: Explore a flagged design decision and record which option you chose, and why
 argument-hint: <slug> [--offline]
 ---
 

@@ -200,19 +200,26 @@ sparkle/
 
 | Command | Purpose | Complexity |
 |---------|---------|------------|
-| `/sparkle:go` | Entrypoint — infers next action; `status`, `continue`, `cd`, `cleanup` | All levels |
-| `/sparkle:brainstorm` | Brainstorm an idea into a build-ready task (conversational) | All levels |
-| `/sparkle:init` | Initialize Memory for a project; `uat` / `ux` set up browser UAT | - |
-| `/sparkle:task` | Quick task execution | Level 1 only |
-| `/sparkle:roadmap` | Manage features and versions | All levels |
-| `/sparkle:plan` | Create implementation plans | Level 2-4 |
-| `/sparkle:research` | Evidence-driven research spike for high-ambiguity decisions | Level 2-4 / pre-planning |
-| `/sparkle:design` | Design exploration | Level 3-4 |
-| `/sparkle:build` | TDD implementation (one phase) | All levels |
-| `/sparkle:reflect` | Task reflection and analysis | All levels |
-| `/sparkle:ship` | Archive task + create PR | All levels |
-| `/sparkle:verify` | Ad-hoc verification; `--taxonomy` spec gate; `uat` browser walk | All levels |
-| `/sparkle:doctor` | Git/config health check (on-demand) | - |
+| `/sparkle:go` | Start here. Works out where your work stands and what to run next. | All levels |
+| `/sparkle:task` | Fix a bug or make a small change — the short path, no planning step | Level 1 only |
+| `/sparkle:brainstorm` | Talk a rough idea into a task that's ready to build | All levels |
+| `/sparkle:research` | Settle an open question with graded evidence before you commit to an approach | Level 2-4 / pre-planning |
+| `/sparkle:roadmap` | Track what you're building and when — features, versions, releases | All levels |
+| `/sparkle:plan` | Break a task into phases, each with its own acceptance criteria and tests | Level 2-4 |
+| `/sparkle:design` | Explore a flagged design decision and record which option you chose, and why | Level 3-4 |
+| `/sparkle:build` | Write the failing tests, then the code that passes them — one phase per run | All levels |
+| `/sparkle:verify` | Check the work holds up — tests, build and lint; add `uat` to walk the journey in a browser | All levels |
+| `/sparkle:reflect` | Look back at finished work and record what the next task should do differently | All levels |
+| `/sparkle:ship` | Archive the finished task, promote what it taught, and open the PR | All levels |
+| `/sparkle:c4` | Map the codebase as C4 architecture docs, built up from the code. Safe to re-run. | - |
+| `/sparkle:rules-index` | Rebuild your agent-rules index so dispatched agents pick up recent edits | - |
+| `/sparkle:init` | Set up Sparkle in this project — memory files, git config, optional browser UAT | - |
+| `/sparkle:doctor` | Check git and config health, with a one-line fix for each problem found | - |
+
+**Purpose mirrors each command's own `description:` frontmatter, which is what the slash
+menu actually renders — this table is a copy, and copies drift.** It had already lost
+`c4` and `rules-index` entirely before v6.0.1 restored them. Change the frontmatter
+first, then this table. Removing the duplication outright is tracked in `ROADMAP.md`.
 
 ## Complexity Levels
 

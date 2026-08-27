@@ -1,5 +1,5 @@
 ---
-description: Quick task execution for Level 1 bug fixes and simple changes
+description: Fix a bug or make a small change — the short path, no planning step
 argument-hint: [task description] [--slug <slug>] [--full]
 ---
 

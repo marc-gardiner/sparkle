@@ -2346,6 +2346,18 @@ with PR3; the items below are what it deliberately did not do.**
       gate rather than an advisory one. Worth doing only alongside a migration helper, or worth
       recording as permanent. The reasoning is in `context/memory-manifest.md`; do not let a
       future rename sweep decide it by accident.
+- [ ] **Stop `CLAUDE.md`'s command table from carrying a second copy of every command's
+      description.** v6.0.1 rewrote all fifteen `description:` frontmatter lines and synced the
+      table to match, but syncing preserves the defect it just fixed: two sources for one fact,
+      which is exactly what `docs/guiding-principles.md` Lens 1 tracks. The proof it drifts is
+      that the table had already lost `/sparkle:c4` and `/sparkle:rules-index` entirely before
+      v6.0.1 restored them, and its wording had diverged from the frontmatter on all thirteen
+      rows it did carry. Either generate the table from `commands/*.md` frontmatter, or add a
+      guard check that fails when they disagree (the cross-check is ~15 lines of awk — a row per
+      command file, purpose matching `description:` verbatim). The `Complexity` column is genuine
+      extra information and has no home in the frontmatter, so deleting the table outright is not
+      the answer.
+
 - [ ] **Make `scripts/agent-registry-guard.sh` recursive before any agent moves into a subfolder.**
       It globs `agents/*.md` non-recursively today, so moved agents would silently stop being
       checked rather than failing — the worse of the two outcomes, and invisible at runtime.
