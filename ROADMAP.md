@@ -2442,6 +2442,108 @@ test reference twice — Phase 52's own argument, applied to Phase 52.
 
 ---
 
+## Phase 54 — Bug-hunt remediation: 30 verified defects in the executable surface
+
+Added 2026-08-28 from an adversarial sweep of `scripts/`, `hooks/`, `benchmark/` and
+`tools/`. **All 30 are verified by a failing test, none is a code-read guess**, and every
+repro is committed under `tests/bug-hunt/` and `tests/python/test_bughunt_*.py`, gated off
+behind `SPARKLE_BUGHUNT=1` so the normal suite stays green. Findings, failure scenarios,
+fix instructions and the two ⚑ decisions live in
+[`.untracked/bug-hunt-2026-08-28.md`](.untracked/bug-hunt-2026-08-28.md) — this entry is
+the queue position, not a second copy.
+
+**PR1 jumps the queue.** Phase numbers are execution order everywhere else in this file,
+but PR1 closes a bypass that lets a commit land on a protected branch and a credential land
+in history, on Sparkle's own happy path. It should be done before anything currently
+queued. PR2–PR5 take the position the number implies. This extends the family
+Phase 2 — Deterministic guardrails closed on 2026-08-16; the guards it hardened are the
+same three files, which is why the sweep started there.
+
+**The un-gating step is the point.** Each fix deletes its own `bug_gate` line (or `skipif`
+marker) so today's proof becomes tomorrow's regression test. When the last one is un-gated,
+`tests/bug-hunt/gate.sh` is deleted and the cases move into `tests/scripts/` and
+`tests/hooks/` beside their siblings.
+
+- [ ] **PR1 — the guard bypasses (BUG-01, 02, 03, 23).** All four let a watched operation
+      through unwatched. `VERB` in `protected-branch-guard.sh` and `secrets-scan-guard.sh`
+      is derived by grepping a match string that *includes the `-C <path>` argument*, so a
+      worktree path containing "push" or "rebase" — `task/add-push-notifications` is a
+      realistic slug — mis-types a commit and exits 0. `workflow-transition-guard.sh` reads
+      the branch from its own cwd and never looks at `-C` or the payload's `.cwd`, so it
+      skips every `git -C "$WT" commit` the build orchestrator makes. And
+      `secrets-scan-guard.sh`'s `^\+[^+]` line filter drops added lines whose own first
+      character is `+`. One fixture family covers all four: assert each verb and each repo
+      is resolved correctly when the path contains every other verb as a substring.
+- [ ] **PR2 — gates that fail open or measure nothing (BUG-13, 15, 18, 21, 22).** A gate
+      that cannot measure must fail closed, which is the rule the rest of this repo already
+      follows. `compare.py`'s quality gate reports PASS when `git diff HEAD~1` errors and
+      when the SUT is not Python (its globs are hardcoded at the call site despite a
+      docstring promising they are config-driven). `taxonomy-sets.sh`'s `_tx_extract` never
+      stops at its section boundary, so a taxonomy section with no block of its own adopts a
+      later section's allow-list — and the load *succeeds*, because the guard only fires on
+      an empty set, never a wrong one. `auto-approve-plugin-reads.sh` reads a payload shape
+      no other hook in `hooks.json` uses, so it never fires at all; and when `realpath` is
+      unavailable it approves `..` traversal out of the plugin root.
+- [ ] **PR3 — git path quoting, all three call sites (BUG-04, 05, 29).** `git ls-files` and
+      `git diff-tree` C-quote a non-ASCII path, and all three consumers then use the quoted
+      string as a filename. `commit-guard.sh` C3 false-*fails* a phase that touched an
+      accented file; `glossary-hash.sh` and `structure-scan.sh` silently *drop* it, so the
+      glossary staleness signal never moves and the futures ledger's numbers are quietly
+      wrong. Fix is the same everywhere — `-z` plus NUL-delimited reads — but three separate
+      files, and the third is the one that fails silently in a tool nobody re-checks.
+- [ ] **PR4 — the benchmark harness under-measures (BUG-24, 25, 26, 14).** This is the
+      cost-measurement tool, so a measurement bug here is the equivalent of a money bug.
+      `run_lifecycle` discards the DECISION_NEEDED re-dispatch's result entirely: its cost
+      and turns never reach the log, and an `is_error` on that turn is never checked, so a
+      failed run reports success. `_find_status_marker` substring-matches, so a summary
+      saying the run "did not halt" aborts it and "BUILD_COMPLETE was never reached" reads
+      as success. The rate-limit check misfires on any task whose *subject* is rate limiting.
+      And `compare.py` emits a bare `Infinity`, which is not valid JSON.
+- [ ] **PR5 — the workflow-GPS misroute (BUG-12), false positives on no-override gates
+      (BUG-06, 07, 10, 27), and the cosmetic tail (BUG-08, 09, 11, 16, 17, 19, 20, 28,
+      30).** A blocking gate with no override that fires on legal input is unusable, and
+      four do: a trailing space in a PR-body
+      heading, a bulleted `- **Priority**: MUST` in an AC block (T-005 in the same file
+      already tolerates the bullet — the fix landed on one rule and not its siblings), a
+      force-push to any branch whose name merely *contains* a rolling-branch name, and two
+      branches colliding on one flattened worktree path. **BUG-12 is not advisory and should
+      lead this PR**: `extract()`, duplicated byte-for-byte in `workflow-position.sh` and
+      `provenance-validator.sh`, reads a fenced block from an unrelated section when the
+      Workflow Provenance section has none — so `/sparkle:go` told a not-started task to run
+      `/sparkle:ship`, and the fail-closed gate judged a ledger the task does not have. The
+      genuinely cosmetic remainder (BUG-08, 09, 11, 16, 17, 19, 20, 28, 30) can follow in the
+      same PR or a later one.
+- [ ] **Add a `shellcheck` gate to `.github/workflows/tests.yml`.** Infrastructure finding,
+      not a defect: the repo is ~24 hand-written shell scripts, `# shellcheck` directives
+      already appear in the source, and the tool is consulted by hand but never run. It
+      would have caught BUG-17 outright (SC2064) and flagged BUG-20's vicinity (SC2086).
+      One line in the workflow; it is a continuous gate, which is why it belongs in CI
+      rather than in a hunt.
+- [ ] **The suite is not green on Windows at HEAD — 25 pre-existing failures.** A full run
+      reports `25 failed, 1229 passed (31 files)`, and every one of the 25 reproduces at a
+      clean HEAD: `context-poller.test.sh` 10 (`jq: command not found` — the test narrows
+      `PATH` to its stub dir, which resolves `jq` on a Linux layout but not on Windows),
+      `install.test.sh` 9 (same stubbed-environment cluster), and `tests/python/` 6 (path
+      separators — `metrics.find_transcript` does `str(cwd).replace("/", "-")`, a no-op on a
+      backslash-separated path). CI is `ubuntu-latest`, so nothing catches any of it. Found
+      while establishing the bug hunt's baseline, not by it, and listed separately so it is
+      not mistaken for one of the 30. Marc develops on Windows, so "run the tests" returns
+      25 red herrings there today. Either make the fixtures separator- and layout-agnostic,
+      or state plainly in `tests/README.md` that the suite is POSIX-only — but not neither.
+- [ ] **Settle the two ⚑ decisions before PR2.** Both are measured in the hunt document:
+      what the quality gate should do when a project supplies no coverage globs, and whether
+      the widened `subagent_type` pattern is a hard failure (measured: it changes no existing
+      site — all 18 `subagent_type` dispatches in the repo are already double-quoted).
+
+**Areas the sweep did not cover**, so a second pass has a starting point rather than
+re-deriving one: `scripts/lib/graph-validate.awk` and `provenance-validate.awk` (641 lines,
+the densest logic in the repo and the home of the fail-closed transition check),
+`templates/claude_transcript_to_md.py`, `taxonomy-lint.sh`'s rule bodies, `glossary-lint.sh`,
+and the `commands/`/`agents/` prose. Mutation testing was not run; scoped to `benchmark/` it
+is the highest-signal targeting data for that second pass.
+
+---
+
 ## Blocked — real work, no order number until a prerequisite is settled
 
 These are not deprioritized and not dropped. Each is blocked on a decision or an artifact that
