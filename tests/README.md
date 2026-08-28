@@ -81,3 +81,35 @@ Some cases assert current behaviour that is a known defect. Label them
 `KNOWN GAP` or `CHARACTERIZATION` in the test name, say which roadmap item
 flips them, and say why in a comment. They exist to make the change visible in
 a diff when someone makes it — not to bless it.
+
+## `tests/bug-hunt/` — repros for defects that are not fixed yet
+
+The opposite of the section above. A `KNOWN GAP` case pins behaviour that is
+wrong so a future change is visible; a bug-hunt case asserts the **correct**
+behaviour of a defect that still exists, so it is red today and becomes an
+ordinary regression test the moment the bug is fixed.
+
+Because they are red, the whole tree is gated behind one environment variable:
+
+```bash
+bash tests/run.sh                              # normal suite — green
+SPARKLE_BUGHUNT=1 bash tests/run.sh bug-hunt   # the repros — red
+SPARKLE_BUGHUNT=1 bash tests/run.sh python     # the Python repros — red
+```
+
+Shell cases call `bug_gate <BUG-id>` as the first line of the case
+(`tests/bug-hunt/gate.sh`, which also sources `$ASSERT` and adds the fixtures
+these need); Python cases carry a module-level `pytest.mark.skipif`. `bug_gate`
+records one passing assertion naming the skip, because `run.sh` fails a file
+that runs no assertions at all.
+
+Every case has a **control** beside it asserting the neighbouring correct
+behaviour. A fix that turns a control red is too broad.
+
+**Fixing one means deleting its gate.** Fix → watch the repro pass → delete that
+case's `bug_gate` line → run the full suite. When the last gate is gone, delete
+`gate.sh` and move the cases into `tests/scripts/` and `tests/hooks/` beside
+their siblings; the directory is a staging area, not a permanent home.
+
+Findings, failure scenarios and fix instructions live in
+`.untracked/bug-hunt-2026-08-28.md`; the queue entry is `ROADMAP.md` Phase 54.
