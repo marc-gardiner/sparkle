@@ -42,7 +42,12 @@ inventory that the scoping rests on. 2026-08-31 added Phase 55 (grounding the fe
 from a review of where Sparkle takes in signal from outside its own inference: it extends
 Phase 22's grounding-ratio thesis with a vertical-slice decomposition rule and the two loops
 — `verify` → `spec`, and promotion of the reflection's ecosystem dimension — that Phase 22
-did not cover.
+did not cover. 2026-08-31 also added Phase 56 (deterministic context selection for the agentic
+code review) from a discussion of the "push context to reviewers, let implementers pull it"
+heuristic: the point of the push is to take the context-selection decision away from the review
+sub-agent so it is reproducible and auditable, and the roadmap already had the pushed-block
+half (`SYSTEM PATTERNS`, `NAMING CONVENTIONS`) but left the conditional half to the agent's
+judgment by deliberate choice in `context/batched-context-loading.md`.
 
 **Phase 0 (delete backwards compatibility) and the first test suite shipped 2026-08-05/08** —
 see `CHANGELOG.md`. Phase 0 removed 1,353 net lines across 51 files, which invalidated line
@@ -135,6 +140,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **52** | Lane-mirrored command structure | **Next up — pulled to the front of the queue 2026-08-26 (Marc), following Phase 18/19's precedent.** Its number is its arrival order, not its position; nothing above it is a prerequisite. Cuts `/sparkle:auto-build`, merges 19 command files to 15, and renames the jargon commands, so it changes the surface every later phase edits — doing it after them means doing those phases' file references twice. Design record: `docs/lane-mirrored-command-structure-design.md`. |
 | **53** | Agentic Archaeology — why the code is shaped this way | **The next new capability (Marc, 2026-08-26)**, and the first Sparkle command useful on day one in a repo that has never run Sparkle — every other command needs a task, a plan, or a completed build before it does anything. Sits directly behind Phase 52 rather than ahead of it: it declares a command name and a graph node that Phase 52's PR3 would immediately rename, which is Phase 52's own "pay for those references twice" argument applied to itself. Design record: `docs/agentic-archaeology-design.md`. |
 | **55** | Grounding the feedback loops — vertical slices, `verify`→`spec`, ecosystem promotion | Extends Phase 22; its two cheapest items (human phase-gate verdict, delete the `uat.md` learning exclusion) are prerequisites, so it sits behind 22. The vertical-slice rule touches the same planning-context files as Phases 40 and 50 and adds one graph edge; take it after Phase 52's command-structure churn so the `verify`-reachability edge is not written twice. |
+| **56** | Deterministic context selection for the agentic code review | Independent. Applies the determinism ladder's "replace a judgment with a check" to *context selection* rather than to a gate verdict: the orchestrator resolves which conditional checklists/rule files the reviewer needs from structured signals already in the task file, instead of the sub-agent deciding. Shares `build-code-reviewer-agent.md` with Phases 23 and 45 — sequence loosely after both (redesign risk, same file). No dependency on the harness; validation can ride Phase 14 once baselined but the reproducibility claim does not need it. |
 
 **Phases 27–34 have no ordering constraint among themselves.** They are numbered so the file has
 one sequence, but any of them can be taken in any order once Phase 14 (the harness) and the
@@ -2618,6 +2624,75 @@ planner… [that] fires mid-flight when the evidence is freshest", gets cheaper 
 - [ ] **Adopt Phase 22's decision rule as a roadmap-wide principle, not a Phase 22 line item:**
       when choosing between two improvements, prefer the one that raises the grounding ratio.
       Every item in this phase was found by applying it.
+
+---
+
+## Phase 56 — Deterministic context selection for the agentic code review
+
+Added 2026-08-31 from a discussion of the heuristic *"push context to reviewers, let
+implementers pull it."* The value of the push is not volume — it is **removing the review
+sub-agent's discretion over what context to load**, so context selection becomes
+reproducible across runs and can be audited by something other than the agent itself. A
+reviewer that decides *"no service code here, skip the observability checklist"* is a
+reviewer that can silently drop a whole category of BLOCKING finding, and nothing downstream
+sees that it happened. This is the determinism ladder's **"replace a judgment with a
+check"** (§ The organizing principle) applied to the reviewer's *input selection* rather
+than to a gate verdict — Tier 0/1, since it is facts about the task file and about what
+exists on disk.
+
+### Where it already holds
+
+- `SYSTEM PATTERNS` (a `standards.md` excerpt) and the `NAMING CONVENTIONS` term pack are
+  injected into the reviewer's dispatch prefix by the orchestrator — no agent judgment
+  (`context/batched-context-loading.md` Rule 2, `context/build-steps/step8-code-review.md`).
+- The glossary naming check (Step 0.5) runs `scripts/glossary-lint.sh` against the
+  changed-files list — a script, not the agent's eye.
+
+### Where it does not — the deliberate gap to revisit
+
+`context/batched-context-loading.md` states the current choice explicitly: *"Conditional,
+task-specific docs (user-journey, `api-*-requirements.md`, `canonical-taxonomy.md`) are NOT
+pre-injected — the agent loads them itself because whether/which one is needed depends on the
+task."* So `build-code-reviewer-agent.md` today has the sub-agent decide:
+
+- which API checklist applies — it greps `tasks/<slug>.md` for `"REST API: Yes"` / GraphQL
+  mentions and loads `context/api-rest-requirements.md` (or not);
+- whether the observability checklist applies — *"any code that handles HTTP/GraphQL/gRPC…
+  background workers…"* is a judgment call;
+- which `agent-rules/` files match — *"based on file extensions, directory paths, topics
+  from the task description"*;
+- whether a `creative/<slug>-*-user-journey.md` doc exists and should gate the review.
+
+The signals under those calls are **already structured**: the task file carries a
+`REST API: Yes` line, the plan frontmatter records task type, a user-journey doc either
+exists at a known path or does not. The decision is delegated to the agent for prefix
+economy (`context/cacheable-prompt-layout.md` wants the injected block lean), not because
+the signal is ambiguous.
+
+### The move
+
+- [ ] **Resolve the conditional set upstream.** Have the build orchestrator read the
+      structured fields once (task type, `REST API` / `GraphQL` flags, user-journey doc
+      presence, matched rule files) and inject *exactly* the matching checklists and rule
+      files into the reviewer's dispatch prefix. The agent stops deciding what to load;
+      it reads what it was handed. Injecting only what applies keeps the prefix lean, so
+      this does not fight the cacheable-prompt-layout constraint — it is
+      deterministic-and-lean, not deterministic-by-bloat.
+- [ ] **Make the selection auditable.** The orchestrator emits the resolved context set
+      (which checklists, which rule files, why each) into the phase record, so a review's
+      inputs are inspectable after the fact and a missing checklist is a visible defect,
+      not an invisible one.
+- [ ] **Scope: the agentic reviewer specifically, not implementers.** An implementer
+      pulling its own context is lower-risk — its output is checked by the tests it must
+      pass and by the reviewer downstream. The reviewer is the last automated gate before a
+      human, so its input selection is where non-determinism costs the most. Do not extend
+      this to the TDD or batch-test agents without a separate reason.
+
+Relation to other phases: shares `build-code-reviewer-agent.md` with **Phase 23**
+(`build-code-reviewer-agent` independence, severity fast-path) and **Phase 45** (the missing
+nine code-review smells) — sequence loosely after both, same file, redesign risk. Loosely
+aligned with **Phase 22 / Phase 55**'s grounding thesis (a more grounded selection stage),
+but not dependent on them.
 
 ---
 
