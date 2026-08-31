@@ -38,7 +38,11 @@ deliberately kept separate from Phase 44 per Marc's own scoping call). 2026-08-2
 (Agentic Archaeology) from an external framing Marc brought in, checked against the existing
 command surface: the investigation pipeline it describes is largely `/sparkle:research` already, and
 the entry records only the delta — see `docs/agentic-archaeology-design.md` § 2 for the reuse
-inventory that the scoping rests on.
+inventory that the scoping rests on. 2026-08-31 added Phase 55 (grounding the feedback loops)
+from a review of where Sparkle takes in signal from outside its own inference: it extends
+Phase 22's grounding-ratio thesis with a vertical-slice decomposition rule and the two loops
+— `verify` → `spec`, and promotion of the reflection's ecosystem dimension — that Phase 22
+did not cover.
 
 **Phase 0 (delete backwards compatibility) and the first test suite shipped 2026-08-05/08** —
 see `CHANGELOG.md`. Phase 0 removed 1,353 net lines across 51 files, which invalidated line
@@ -130,6 +134,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **51** | A canonical registry of Sparkle's own leading words | Independent and deliberately small — a hand-maintained file plus an advisory lint check, kept separate from Phase 44 so the lens document doesn't grow into a second deliverable. |
 | **52** | Lane-mirrored command structure | **Next up — pulled to the front of the queue 2026-08-26 (Marc), following Phase 18/19's precedent.** Its number is its arrival order, not its position; nothing above it is a prerequisite. Cuts `/sparkle:auto-build`, merges 19 command files to 15, and renames the jargon commands, so it changes the surface every later phase edits — doing it after them means doing those phases' file references twice. Design record: `docs/lane-mirrored-command-structure-design.md`. |
 | **53** | Agentic Archaeology — why the code is shaped this way | **The next new capability (Marc, 2026-08-26)**, and the first Sparkle command useful on day one in a repo that has never run Sparkle — every other command needs a task, a plan, or a completed build before it does anything. Sits directly behind Phase 52 rather than ahead of it: it declares a command name and a graph node that Phase 52's PR3 would immediately rename, which is Phase 52's own "pay for those references twice" argument applied to itself. Design record: `docs/agentic-archaeology-design.md`. |
+| **55** | Grounding the feedback loops — vertical slices, `verify`→`spec`, ecosystem promotion | Extends Phase 22; its two cheapest items (human phase-gate verdict, delete the `uat.md` learning exclusion) are prerequisites, so it sits behind 22. The vertical-slice rule touches the same planning-context files as Phases 40 and 50 and adds one graph edge; take it after Phase 52's command-structure churn so the `verify`-reachability edge is not written twice. |
 
 **Phases 27–34 have no ordering constraint among themselves.** They are numbered so the file has
 one sequence, but any of them can be taken in any order once Phase 14 (the harness) and the
@@ -141,7 +146,8 @@ graph phases have landed. Everything before 27 does have a stated reason to sit 
 deletions want 18's gate first · 35 needs Seam 1 · **19's rule promotion is blocked on 22.**
 **30's hard-gate promotion is blocked on 14. 41 needs 30's field before it has anything to read.**
 45 loosely follows 23 (same file, redesign risk) · 46's benchmark half rides 14 · 48 starts with
-a spike, not a design, and only touches the graph schema if that spike finds a real case.
+a spike, not a design, and only touches the graph schema if that spike finds a real case ·
+**55 extends 22 (its two cheapest items are prerequisites) and rides 52's command-structure changes.**
 
 **What needs no integration at all:** Phases 1b, 12, 13, 37, 44, 47 and 11's lossless half (2, 4,
 5, 8 and 9 have shipped). They are the honest way to test the determinism ladder — and to bank
@@ -2541,6 +2547,77 @@ the densest logic in the repo and the home of the fail-closed transition check),
 `templates/claude_transcript_to_md.py`, `taxonomy-lint.sh`'s rule bodies, `glossary-lint.sh`,
 and the `commands/`/`agents/` prose. Mutation testing was not run; scoped to `benchmark/` it
 is the highest-signal targeting data for that second pass.
+
+---
+
+## Phase 55 — Grounding the feedback loops: vertical slices, and closing the open ends
+
+Added 2026-08-31 from a review of where Sparkle takes in information from outside its own
+inference. **This phase shares Phase 22 — Outcome-based evidence's thesis (the more grounded a
+gate's verdict, the better) and its metric (the grounding ratio).** Phase 22 named the two
+ungrounded ends — *deciding what to build* and *learning whether it worked* — and the cheap
+signals the system already generates and discards. This phase is the structural companion: it
+changes *when* the grounded signals become available, and wires the two loops Phase 22 did not
+cover.
+
+**Do Phase 22's two cheapest items first** — capture the human phase-gate verdict, and delete
+the UAT learning exclusion (`context/verify/uat.md`: *"UAT findings are not pattern-extraction
+targets"*). They are the external labels the items below assume exist; without them this phase
+has nothing grounded to feed.
+
+### Vertical slices as the default phase decomposition
+
+`commands/plan.md` Step 5 asks each phase for "testable, demonstrable progress" but only
+mandates that the *final* phase delivers the entry-to-success flow. `context/levels/level3-planning.md`
+then frames decomposition as Component Analysis plus Work Items with dependencies
+(`WI-001 → WI-002`), which invites horizontal layering — all the models, then all the
+endpoints, then the UI. When phases are horizontal, `/sparkle:verify`, `/sparkle:verify uat`,
+and any real "click it" human review cannot run until the last phase, so every grounded signal
+arrives at maximum blast radius.
+
+- [ ] **Make Phase 1 a full-stack slice by contract.** The thinnest working entry→success path
+      through every layer the feature touches, demoable on its own; each later phase widens or
+      deepens it. Planning-context edit — `context/levels/level{2,3,4}-planning.md`,
+      `commands/plan.md` Step 5, `context/acceptance-criteria-requirements.md` — plus a
+      `spec.plan-gate` check that Phase 1 names a
+      concrete entry point and success indicator it makes *real*, not "the schema" or
+      "scaffolding". SPIDR (the split INVEST's Negotiable is cut with, already cited in Phase 22
+      and the determinism-ladder section) is the reference for cutting a slice thin without
+      cutting it horizontal.
+- [ ] **Let `verify` run from inside `build.phase-each`.** Today `verify` is only reachable
+      after the build loop. Add an optional, budget-bounded per-slice checkpoint edge from the
+      phase loop to `verify` so a completed slice can be tested and UAT-walked before the next
+      one starts — not a second mandatory gate.
+- [ ] **Grow the UAT E2E spec incrementally.** `uat-e2e-spec-writer-agent` (`context/verify/uat.md`) runs once, PASS-only,
+      at the end of build. With per-slice verify available, each slice's walker telemetry can
+      extend the spec as it lands, so the E2E suite tracks the feature instead of being written
+      after it.
+
+Product framing (Sparkle is a maturity system, not a factory): this is not about shipping
+faster. It shrinks the distance between a decision and the evidence that it was wrong — the
+`replan` signal, which `context/workflow-graph.md` already calls "a learning event about the
+planner… [that] fires mid-flight when the evidence is freshest", gets cheaper and earlier.
+
+### The two loops Phase 22 did not cover
+
+- [ ] **A `verify` → `spec` channel.** `/sparkle:verify` returns a test/build/lint verdict. A
+      failure that is a *spec* defect — an untestable AC, a wrong success criterion — has
+      nowhere to go but an ad-hoc manual replan. The `amend`/`replan`/`restart` machinery
+      already exists and already points upstream at `/sparkle:plan`; it only fires from inside
+      `build`. Let `verify` emit the same structured "spec defect, not code defect" signal,
+      recorded as a deviation with the lesson captured.
+- [ ] **Promote the reflection's ecosystem dimension.** Every reflection rates "Claude Code
+      ecosystem effectiveness" (Dimension 2, `agents/reflection-agent.md`) into a document with
+      no promotion path — Dimension 1's task learnings flow to `agent-rules/_learned/`,
+      Dimension 2 flows nowhere. Aggregate Dimension 2 across tasks (a `git log` over
+      `.sparkle/reflection/`, the same proxy style as Phase 22's git archaeology) so a recurring
+      ecosystem complaint surfaces as a roadmap item instead of dying one reflection at a time.
+
+### Standing rule
+
+- [ ] **Adopt Phase 22's decision rule as a roadmap-wide principle, not a Phase 22 line item:**
+      when choosing between two improvements, prefer the one that raises the grounding ratio.
+      Every item in this phase was found by applying it.
 
 ---
 
