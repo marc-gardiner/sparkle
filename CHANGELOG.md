@@ -5,6 +5,75 @@ All notable changes to Sparkle will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.0.3] - 2026-09-01
+
+Five gates that returned a verdict they had not earned. Two reported PASS on
+nothing measured, one enforced the wrong list of allowed values while its load
+reported success, and two sat in a hook that has never once fired. A gate that
+cannot measure has to fail closed — that is the rule the rest of Sparkle
+already follows, and these five were the exceptions.
+
+### Fixed
+
+- **The permission hook that was supposed to stop prompting you for Sparkle's
+  own files now actually works.** `auto-approve-plugin-reads.sh` looked for the
+  requested path at the top level of the hook payload. Claude Code puts a
+  tool's arguments inside a `tool_input` object, so the hook saw an empty path
+  every single time, declined to decide, and handed every read back to the
+  normal permission flow. It has approved nothing since it shipped, and every
+  prompt it exists to suppress has been firing. It now reads
+  `.tool_input.file_path`, the key the real payload carries.
+
+- **A path that climbs out of the plugin directory is no longer auto-approved
+  on machines without GNU `realpath`.** The same hook resolved `..` segments
+  with `realpath -m`, and fell back to the raw, unresolved path whenever that
+  command was missing or failed — which is every macOS machine, since macOS
+  ships no GNU `realpath` and the BSD one has no `-m`. On the fallback path
+  `/plugin/root/../../etc/passwd` still started with the plugin root as a
+  string, so it was approved. There is no fallback to a raw path any more: the
+  hook resolves the path, or refuses to decide. Where `realpath` is absent it
+  collapses `.` and `..` itself rather than going inert. This was only ever
+  latent because the bug above stopped the hook running at all; fixing that one
+  made this one live, which is why both land together.
+
+- **A taxonomy section with no allowed-values block of its own no longer
+  borrows the next section's.** The parser behind `taxonomy-lint.sh` and
+  `critique-paste-guard.sh` found its section heading and then kept reading
+  past the following headings until it hit any matching block. In a
+  `canonical-taxonomy.md` whose Feature Type section spells its values out in
+  prose, "Feature Types" came back as `MUST`, `SHOULD`, `COULD` — the AC
+  priorities from further down the file. Nothing reported a problem, because
+  the load only checks for an *empty* list, never a wrong one, so both tools
+  quietly enforced the wrong vocabulary. `canonical-taxonomy.md` is meant to be
+  edited per project, so this needed no corruption to reach. Reading now stops
+  at the section boundary, and a missing block produces the empty list the
+  existing check already fails loudly on.
+
+- **The benchmark quality gate no longer passes a comparison it could not
+  measure.** `compare.py --quality-gate` asked git for the diff against the
+  previous commit and never checked whether git answered. On a project with a
+  single commit — what a freshly staged benchmark fixture looks like — there is
+  no previous commit, so the diff came back empty, both line counts stayed
+  zero, and the coverage check "held" on no evidence at all: `gate_passed:
+  true`, verdict `cheaper`. It now works out what to compare against
+  explicitly, checks that git succeeded, and reports a new `coverage_measured`
+  field that has to be true before the gate can pass.
+
+- **The same gate now knows what your project's production and test files look
+  like.** Its file patterns were hardcoded to Python at the call site, despite a
+  docstring promising they came from config. For a project written in anything
+  else, every changed file fell outside both patterns, so the "did tests keep
+  pace with production code" half of the gate scored nothing and passed —
+  verified against 40 lines of untested TypeScript. The patterns now come from
+  a `coverage_paths` field in the benchmark config (see
+  `benchmark/config.example.json`), passed with the new `--config` flag. A run
+  that supplies none reports `coverage_measured: false` and **fails**, rather
+  than passing on a check it never ran.
+
+All five were found by the same adversarial sweep as `[6.0.2]`, on 2026-08-28,
+and each was proven by a failing test before it was fixed. Those tests now run
+unconditionally, as regression tests.
+
 ## [6.0.2] - 2026-09-01
 
 Four ways a watched operation could slip past its guard unwatched -- two of them
