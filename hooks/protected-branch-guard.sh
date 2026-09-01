@@ -72,10 +72,25 @@ fi
 VERB_MATCH=$(printf '%s' "$COMMAND" | grep -oE '(^|[;&|]|[[:space:]])git([[:space:]]+-C[[:space:]]+("[^"]+"|[^[:space:]]+))?[[:space:]]+(commit|merge|rebase|push)([[:space:]]|$)')
 [ -z "$VERB_MATCH" ] && exit 0
 
+# The verb is the SUBCOMMAND token -- the last word of each match -- not any
+# verb-shaped word elsewhere in the matched fragment, which also spans the
+# `-C <path>` argument. Grepping the whole fragment let a worktree path such
+# as .sparkle/worktrees/task-add-push-notifications type a `commit` as a
+# `push`, which then took the section-3 branch and exited 0 -- invariant 1
+# was not enforced at all (bug hunt 2026-08-28, BUG-01). Reordering the greps
+# would not fix it: a path carrying two verb words would still mis-type.
+#
+# grep -oE emits one match per line and every match ENDS with its subcommand,
+# so anchoring at end-of-line picks the verb out of each. Precedence below is
+# unchanged, for a compound command naming more than one. If the extraction
+# somehow yields nothing, VERB stays "commit" -- the verb that blocks, so the
+# failure mode stays closed.
+VERBS=$(printf '%s\n' "$VERB_MATCH" | grep -oE '(commit|merge|rebase|push)[[:space:]]?$' | tr -d '[:space:]')
+
 VERB="commit"
-printf '%s' "$VERB_MATCH" | grep -q 'merge' && VERB="merge"
-printf '%s' "$VERB_MATCH" | grep -q 'rebase' && VERB="rebase"
-printf '%s' "$VERB_MATCH" | grep -q 'push' && VERB="push"
+printf '%s\n' "$VERBS" | grep -qx 'merge'  && VERB="merge"
+printf '%s\n' "$VERBS" | grep -qx 'rebase' && VERB="rebase"
+printf '%s\n' "$VERBS" | grep -qx 'push'   && VERB="push"
 
 # `git merge --abort` discards, it does not land -- not the risk this guards.
 if [ "$VERB" = "merge" ] && printf '%s' "$COMMAND" | grep -q -- '--abort'; then
