@@ -87,7 +87,13 @@ deliberately single-phase and trivial, this should rarely trigger.
    clean copy of the fixture into `benchmark/.runs/<label>/`, drives the
    command sequence, writes `<label>.harness.log`.
 3. `python benchmark/metrics.py --run-dir benchmark/.runs/<label> --label <label> --cwd benchmark/.runs/<label>/sut --out runs/<label>.metrics.json`
-4. `python benchmark/compare.py benchmark/baselines/<baseline>.json runs/<label>.metrics.json --quality-gate --sut-dir benchmark/.runs/<label>/sut`
+4. `python benchmark/compare.py benchmark/baselines/<baseline>.json runs/<label>.metrics.json --quality-gate --sut-dir benchmark/.runs/<label>/sut --config benchmark/config.json`
+
+`--config` is what supplies the quality gate's `coverage_paths` — which
+changed files count as production and which as tests, for the SUT's own
+language. Leave it off and the coverage half of the gate reports
+`coverage_measured: false` and **fails**, rather than passing on a check it
+never ran.
 
 ## Procedure (mechanical check)
 
@@ -113,9 +119,12 @@ bash scripts/hello-world-check.sh
 - **`turns_removed_per_dispatch` and `grounding_ratio`** are documented
   stubs, not implemented — the former needs a paired delegated/non-delegated
   run to diff against, the latter needs ROADMAP.md Phase 22's machinery.
-- **`compare.py`'s quality gate** only knows Python glob patterns
-  (`*.py` / `test_*.py`) — a non-Python fixture needs its `coverage_paths`
-  made configurable rather than hardcoded in `main()`.
+- **`compare.py`'s quality gate needs `coverage_paths` in the config to say
+  anything about coverage.** The globs are no longer hardcoded to Python in
+  `main()`, but nothing infers them from the SUT either: a project that does
+  not declare them gets `coverage_measured: false` and a failed gate. That is
+  deliberate (a gate that cannot measure must fail closed), but it does mean
+  a new fixture is one config field away from a red gate.
 - **Repeat runs are free of $ but not free of quota.** Running the fixture
   several times to resolve the noise floor still consumes your
   subscription's usage/rate-limit window, same as running that many

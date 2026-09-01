@@ -67,43 +67,125 @@ def compare(baseline: dict, candidate: dict) -> dict:
     }
 
 
+# Git's canonical empty tree. `HEAD~1` does not resolve on a single-commit
+# repository — the shape of a freshly staged benchmark fixture — and diffing a
+# root commit against the empty tree is what "everything here is new" means.
+EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+
+
+def _base_ref(sut_dir: Path) -> str | None:
+    """The ref the LOC delta is measured against, or None if git could not
+    answer. Resolved explicitly rather than assuming `HEAD~1` exists."""
+    parent = subprocess.run(
+        ["git", "rev-parse", "--verify", "--quiet", "HEAD~1"],
+        cwd=sut_dir, capture_output=True, text=True,
+    )
+    if parent.returncode == 0 and parent.stdout.strip():
+        return parent.stdout.strip()
+    head = subprocess.run(
+        ["git", "rev-parse", "--verify", "--quiet", "HEAD"],
+        cwd=sut_dir, capture_output=True, text=True,
+    )
+    if head.returncode == 0 and head.stdout.strip():
+        return EMPTY_TREE
+    return None
+
+
 def quality_gate(sut_dir: Path, test_command: list, coverage_paths: dict) -> dict:
     """Deterministic checks only — Tier 0/2 per CLAUDE.md's determinism
     ladder. `coverage_paths` maps {"production": [globs], "test": [globs]}
-    so the LOC-delta check is config-driven, not hardcoded to one language.
+    so the LOC-delta check is config-driven, not hardcoded to one language;
+    it comes from the benchmark config's `coverage_paths` field (see
+    benchmark/config.example.json).
+
+    The coverage half of this gate fails CLOSED. `coverage_measured` says
+    whether the LOC delta was actually computed — False when the project
+    supplied no globs, and False when git could not produce the diff — and
+    `coverage_held` can only be True when we looked. This gate exists so a
+    token win cannot hide a quality loss, which makes "measured nothing" the
+    one outcome it must never render as a pass; every sibling gate in this
+    repo fails closed on an unusable input the same way (commit-guard.sh
+    exits 2 on a missing --expect manifest rather than skipping C3).
     """
     test_proc = subprocess.run(test_command, cwd=sut_dir, capture_output=True, text=True)
     tests_passed = test_proc.returncode == 0
 
-    diff = subprocess.run(
-        ["git", "diff", "--numstat", "HEAD~1"], cwd=sut_dir, capture_output=True, text=True
-    )
+    production_globs = coverage_paths.get("production") or []
+    test_globs = coverage_paths.get("test") or []
+
     production_delta = 0
     test_delta = 0
-    for line in diff.stdout.splitlines():
-        parts = line.split("\t")
-        if len(parts) != 3:
-            continue
-        added, removed, path = parts
-        try:
-            net = int(added) - int(removed)
-        except ValueError:
-            continue
-        if any(Path(path).match(g) for g in coverage_paths.get("test", [])):
-            test_delta += net
-        elif any(Path(path).match(g) for g in coverage_paths.get("production", [])):
-            production_delta += net
+    coverage_measured = False
+    coverage_note = None
 
-    coverage_held = not (production_delta > 0 and test_delta <= 0)
+    if not production_globs and not test_globs:
+        coverage_note = (
+            "no coverage_paths configured — set `coverage_paths` in the benchmark "
+            "config (see benchmark/config.example.json) so the LOC-delta check knows "
+            "what production and test files look like in this project"
+        )
+    else:
+        base = _base_ref(sut_dir)
+        if base is None:
+            coverage_note = f"no commit to diff against in {sut_dir}"
+        else:
+            diff = subprocess.run(
+                ["git", "diff", "--numstat", base], cwd=sut_dir, capture_output=True, text=True
+            )
+            if diff.returncode != 0:
+                coverage_note = (
+                    f"`git diff --numstat {base}` failed (exit {diff.returncode}): "
+                    f"{diff.stderr.strip()}"
+                )
+            else:
+                coverage_measured = True
+                for line in diff.stdout.splitlines():
+                    parts = line.split("\t")
+                    if len(parts) != 3:
+                        continue
+                    added, removed, path = parts
+                    try:
+                        net = int(added) - int(removed)
+                    except ValueError:
+                        continue
+                    if any(Path(path).match(g) for g in test_globs):
+                        test_delta += net
+                    elif any(Path(path).match(g) for g in production_globs):
+                        production_delta += net
 
-    return {
+    coverage_held = coverage_measured and not (production_delta > 0 and test_delta <= 0)
+
+    result = {
         "tests_passed": tests_passed,
         "test_exit_code": test_proc.returncode,
         "production_loc_delta": production_delta,
         "test_loc_delta": test_delta,
+        "coverage_measured": coverage_measured,
         "coverage_held": coverage_held,
-        "gate_passed": tests_passed and coverage_held,
+        "gate_passed": tests_passed and coverage_measured and coverage_held,
     }
+    if coverage_note:
+        result["coverage_note"] = coverage_note
+    return result
+
+
+def _coverage_paths(config_path: Path | None) -> dict:
+    """The `coverage_paths` globs from the benchmark config, or {} when there
+    is no config or the field is absent.
+
+    Deliberately NOT defaulted to Python's globs. main() used to hand
+    quality_gate a literal {"production": ["*.py"], "test": [...]} whatever the
+    SUT was written in, so for every non-Python project each changed file fell
+    outside both glob sets, both deltas stayed 0, and the coverage check held
+    on nothing. Sparkle is language-agnostic, so that was most projects.
+    Returning {} makes the state visible instead: quality_gate reports
+    coverage_measured: false and the gate fails.
+    """
+    if config_path is None:
+        return {}
+    data = json.loads(Path(config_path).read_text(encoding="utf-8"))
+    paths = data.get("coverage_paths") or {}
+    return paths if isinstance(paths, dict) else {}
 
 
 def main() -> int:
@@ -113,6 +195,12 @@ def main() -> int:
     parser.add_argument("--quality-gate", action="store_true")
     parser.add_argument("--sut-dir", type=Path, help="required with --quality-gate")
     parser.add_argument("--test-command", nargs="+", default=["pytest"])
+    parser.add_argument(
+        "--config", type=Path,
+        help="benchmark config JSON (see benchmark/config.example.json); supplies "
+             "`coverage_paths` for --quality-gate. Without it the coverage check "
+             "reports coverage_measured: false and the gate fails.",
+    )
     args = parser.parse_args()
 
     baseline = json.loads(args.baseline.read_text())
@@ -124,8 +212,7 @@ def main() -> int:
             print("--quality-gate requires --sut-dir", file=sys.stderr)
             return 2
         report["quality_gate"] = quality_gate(
-            args.sut_dir, args.test_command,
-            {"production": ["*.py"], "test": ["test_*.py", "*_test.py"]},
+            args.sut_dir, args.test_command, _coverage_paths(args.config),
         )
         if not report["quality_gate"]["gate_passed"]:
             report["verdict"] = "regression (quality gate failed)"
