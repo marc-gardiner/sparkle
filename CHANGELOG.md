@@ -5,6 +5,50 @@ All notable changes to Sparkle will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.0.2] - 2026-09-01
+
+Four ways a watched operation could slip past its guard unwatched -- two of them
+on Sparkle's own happy path. If you have Sparkle's PreToolUse hooks installed,
+they were switched off for some of the commits Sparkle itself makes.
+
+### Fixed
+
+- **A worktree path containing "push" or "rebase" no longer switches off the
+  protected-branch guard.** Both `protected-branch-guard.sh` and
+  `secrets-scan-guard.sh` worked out which git subcommand was running by
+  searching the matched command fragment for the words `commit`/`merge`/
+  `rebase`/`push` -- and that fragment includes the `-C <path>` argument. So
+  `git -C .sparkle/worktrees/task-add-push-notifications commit` was typed as a
+  **push**: the branch guard took its force-push branch and exited clean, and
+  the secrets guard looked for an upstream that does not exist and exited clean.
+  A commit onto a protected branch was allowed, and the staged diff was never
+  scanned for credentials. `add-push-notifications` and `rebase-cleanup` are
+  ordinary task slugs, and the build orchestrator names worktrees after the
+  slug, so this was reachable without doing anything unusual. Both guards now
+  read the verb from the subcommand token itself.
+
+- **A credential on an added line that itself starts with `+` is now caught.**
+  `secrets-scan-guard.sh` selected added lines with `^\+[^+]`, meaning to skip
+  the `+++ b/file` diff header. An added line whose own first character is `+`
+  renders as `++...` and was dropped along with it -- so a file whose only line
+  was `+<AWS key>` committed clean. Both the staged-diff scan and the
+  outgoing-push scan now exclude the three-character `+++ ` header
+  specifically, through one shared helper so they cannot drift apart again.
+
+- **The workflow-transition backstop no longer skips every worktree commit.**
+  `workflow-transition-guard.sh` resolved the repository and branch from its own
+  working directory, and never looked at the command's `-C <dir>` or the hook
+  payload's `cwd` -- both of which its two sibling hooks already read. Sparkle
+  commits from a worktree with `git -C "$WT" commit` while the session sits in
+  the main repo, usually on a protected branch, so the guard saw a branch that
+  was neither `feature/*` nor `task/*` and allowed the commit. It was off for
+  exactly the commits it exists to watch. It now resolves `-C`, then the
+  payload's `cwd`, then its own directory.
+
+All four were found by an adversarial sweep on 2026-08-28 and each was proven by
+a failing test before it was fixed. Those tests now run unconditionally, as
+regression tests.
+
 ## [6.0.1] - 2026-08-27
 
 Every command's one-line description is rewritten. Nothing about behaviour changes —

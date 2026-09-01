@@ -2476,7 +2476,8 @@ marker) so today's proof becomes tomorrow's regression test. When the last one i
 `tests/bug-hunt/gate.sh` is deleted and the cases move into `tests/scripts/` and
 `tests/hooks/` beside their siblings.
 
-- [ ] **PR1 — the guard bypasses (BUG-01, 02, 03, 23).** All four let a watched operation
+- [x] **PR1 — the guard bypasses (BUG-01, 02, 03, 23).** **Shipped 2026-09-01** as
+      `6.0.2`; see `CHANGELOG.md`. All four let a watched operation
       through unwatched. `VERB` in `protected-branch-guard.sh` and `secrets-scan-guard.sh`
       is derived by grepping a match string that *includes the `-C <path>` argument*, so a
       worktree path containing "push" or "rebase" — `task/add-push-notifications` is a
@@ -2486,6 +2487,16 @@ marker) so today's proof becomes tomorrow's regression test. When the last one i
       `secrets-scan-guard.sh`'s `^\+[^+]` line filter drops added lines whose own first
       character is `+`. One fixture family covers all four: assert each verb and each repo
       is resolved correctly when the path contains every other verb as a substring.
+- [ ] **Lift the `-C`/`.cwd` repo resolution into one helper the three hooks
+      share.** The hunt document recommended this alongside BUG-23, on the
+      grounds that three copies is how they came to disagree in the first place.
+      PR1 did the per-file fix instead and left this open, for a reason worth
+      recording: `protected-branch-guard.sh` and `secrets-scan-guard.sh` both
+      state, in a comment, that there is deliberately no I/O above their fast
+      path, and sourcing a helper puts a file read on every Bash call the agent
+      makes. A shared helper has to be inlined at package time, or the fast path
+      has to move — either is a real design decision, not a tidy-up, and it does
+      not belong in a bug-fix PR.
 - [ ] **PR2 — gates that fail open or measure nothing (BUG-13, 15, 18, 21, 22).** A gate
       that cannot measure must fail closed, which is the rule the rest of this repo already
       follows. `compare.py`'s quality gate reports PASS when `git diff HEAD~1` errors and
