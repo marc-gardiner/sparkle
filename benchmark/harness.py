@@ -38,6 +38,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import stat
 import subprocess
 import sys
 import uuid
@@ -241,6 +242,34 @@ def _check_subscription_auth() -> None:
         )
 
 
+def _force_writable(func, target, _exc) -> None:
+    """rmtree error handler: clear the read-only bit and retry the removal.
+
+    Signature serves both `shutil.rmtree(onexc=)` (3.12+) and the older
+    `onerror=`, which pass (function, path, exception) and (function, path,
+    exc_info) respectively — the third argument is unused either way.
+    """
+    os.chmod(target, stat.S_IWRITE)
+    func(target)
+
+
+def _rmtree(path: Path) -> None:
+    """shutil.rmtree that survives a staged git repository on Windows.
+
+    git marks everything under .git/objects/ read-only, and Windows refuses to
+    unlink a read-only file — so a plain rmtree of a run dir dies with
+    `PermissionError: [WinError 5] Access is denied:
+    …\\.git\\objects\\0c\\1decc…` partway through. POSIX ignores the bit for
+    unlink (the containing directory's write permission is what governs), which
+    is why this only ever bites on Windows and CI never saw it. Without this,
+    neither stage() nor teardown() can remove a run dir there at all.
+    """
+    if sys.version_info >= (3, 12):
+        shutil.rmtree(path, onexc=_force_writable)
+    else:
+        shutil.rmtree(path, onerror=_force_writable)
+
+
 def stage(config: RunConfig) -> Path:
     """Copy the pinned fixture into a fresh scratch dir and commit it.
 
@@ -252,7 +281,7 @@ def stage(config: RunConfig) -> Path:
     """
     run_dir = config.run_dir()
     if run_dir.exists():
-        shutil.rmtree(run_dir)
+        _rmtree(run_dir)
     run_dir.mkdir(parents=True)
     sut_dir = run_dir / "sut"
     shutil.copytree(
@@ -288,7 +317,7 @@ def teardown(config: RunConfig, *, keep: bool) -> None:
         return
     run_dir = config.run_dir()
     if run_dir.exists():
-        shutil.rmtree(run_dir)
+        _rmtree(run_dir)
 
 
 def _run(argv: list, cwd: Path) -> subprocess.CompletedProcess:
