@@ -1,14 +1,16 @@
 """Repro tests for benchmark/compare.py. See .untracked/bug-hunt-2026-08-28.md.
 
-Each test asserts the CORRECT behaviour of a defect that is still unfixed, so
-each is RED. The whole module is gated behind SPARKLE_BUGHUNT=1 so the normal
-suite stays green:
+Each test asserts the CORRECT behaviour of a defect found by the 2026-08-28
+bug hunt. BUG-13 and BUG-15 are fixed and their cases now run unconditionally,
+as regression tests. BUG-14 is not fixed yet (it ships in PR4), so its one case
+keeps a skip marker of its own:
 
     bash tests/run.sh                             # normal suite, green
-    SPARKLE_BUGHUNT=1 bash tests/run.sh python    # these repros, red
+    SPARKLE_BUGHUNT=1 bash tests/run.sh python    # + the BUG-14 repro, red
 
-As each bug is fixed, delete its skip marker so the case becomes an ordinary
-regression test.
+The marker used to sit at module level and gate all four cases at once. It is
+per-test now so that fixing one bug does not force the still-broken one's repro
+into the green suite alongside it.
 """
 
 import contextlib
@@ -23,7 +25,7 @@ import pytest
 
 import compare as bc
 
-pytestmark = pytest.mark.skipif(
+bughunt_only = pytest.mark.skipif(
     os.environ.get("SPARKLE_BUGHUNT") != "1",
     reason="bug-hunt repro; set SPARKLE_BUGHUNT=1 to run",
 )
@@ -52,19 +54,21 @@ def _metrics(cost_usd, turns):
 
 
 # ---------------------------------------------------------------------------
-# BUG-13  compare.py:80-82
+# BUG-13  compare.py — FIXED, kept as a regression test
 #
-# `git diff --numstat HEAD~1` runs with no returncode check. In a SUT whose
-# history has a single commit -- exactly the shape of a fresh benchmark
-# fixture -- HEAD~1 does not resolve, git writes to stderr, stdout is empty,
-# and both LOC deltas stay 0. coverage_held is then computed from `0 > 0`, so
-# the gate reports PASS having measured nothing at all.
+# `git diff --numstat HEAD~1` used to run with no returncode check. In a SUT
+# whose history has a single commit -- exactly the shape of a fresh benchmark
+# fixture -- HEAD~1 does not resolve, git wrote to stderr, stdout was empty,
+# and both LOC deltas stayed 0. coverage_held was then computed from `0 > 0`,
+# so the gate reported PASS having measured nothing at all.
 #
 # The gate exists so a token win cannot hide a quality loss, which makes
 # "measured nothing" the one outcome it must never render as a pass. Every
 # sibling gate in this repo fails closed on an unusable input (commit-guard
 # exits 2 on a missing --expect manifest rather than skipping C3); this one
-# does the opposite.
+# did the opposite. It now resolves the base ref explicitly -- HEAD~1, else
+# the empty tree for a root commit -- checks the diff's exit status, and
+# reports coverage_measured so the report says WHY rather than just failing.
 # ---------------------------------------------------------------------------
 
 
@@ -113,7 +117,10 @@ def test_quality_gate_still_passes_a_genuinely_clean_change(tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# BUG-14  compare.py:22-24, 134
+# BUG-14  compare.py:22-24, 134 — STILL BROKEN, ships in PR4
+#
+# The one case in this file that is still a repro rather than a regression
+# test, hence the skip marker of its own below.
 #
 # _pct_change returns float("inf") when the baseline is 0, and that value is
 # handed straight to json.dumps, which emits a bare `Infinity` token. RFC 8259
@@ -124,6 +131,7 @@ def test_quality_gate_still_passes_a_genuinely_clean_change(tmp_path):
 # ---------------------------------------------------------------------------
 
 
+@bughunt_only
 def test_report_is_valid_json_when_a_baseline_value_is_zero():
     report = bc.compare(_metrics(0, 10), _metrics(2.5, 10))
     rendered = json.dumps(report, indent=2)
@@ -137,16 +145,20 @@ def test_report_is_valid_json_when_a_baseline_value_is_zero():
 
 
 # ---------------------------------------------------------------------------
-# BUG-15  compare.py:128-130
+# BUG-15  compare.py — FIXED, kept as a regression test
 #
-# quality_gate's docstring says coverage_paths is passed in "so the LOC-delta
-# check is config-driven, not hardcoded to one language" -- but main() hands it
-# a literal {"production": ["*.py"], "test": ["test_*.py", "*_test.py"]}, read
-# from nothing. For any SUT that is not Python, every changed file falls
-# outside both glob sets, both deltas stay 0, and coverage_held is always True.
+# quality_gate's docstring said coverage_paths is passed in "so the LOC-delta
+# check is config-driven, not hardcoded to one language" -- but main() handed
+# it a literal {"production": ["*.py"], "test": ["test_*.py", "*_test.py"]},
+# read from nothing. For any SUT that is not Python, every changed file fell
+# outside both glob sets, both deltas stayed 0, and coverage_held was always
+# True.
 #
 # Sparkle is language-agnostic by design, so for most projects the coverage
-# half of the quality gate is inert while still reporting PASS.
+# half of the quality gate was inert while still reporting PASS. main() now
+# reads the globs from the benchmark config's `coverage_paths` field, and a
+# run that supplies none -- as this one does -- reports coverage_measured:
+# false and fails rather than holding on a check it never ran.
 # ---------------------------------------------------------------------------
 
 

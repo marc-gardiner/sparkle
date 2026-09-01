@@ -2,61 +2,64 @@
 # Repro tests for the authorization/backstop hooks.
 # See .untracked/bug-hunt-2026-08-28.md.
 #
-# BUG-23 is fixed and its cases now run unconditionally; BUG-21 and BUG-22 are
-# still gated behind SPARKLE_BUGHUNT=1.
+# Every bug in this file — BUG-21, BUG-22 and BUG-23 — is fixed, so every case
+# here runs unconditionally as a regression test. tests/bug-hunt/gate.sh is
+# still sourced because the sibling files' PR3-PR5 cases need it.
 
 . "$(dirname "$0")/gate.sh"
 
 # ---------------------------------------------------------------------------
-# BUG-21  hooks/auto-approve-plugin-reads.sh:12
+# BUG-21  hooks/auto-approve-plugin-reads.sh — FIXED, kept as a regression test
 #
-# The hook reads the requested path from top-level `.path` / `.requestedPath` /
-# `.file`. Claude Code nests tool arguments under `tool_input` — every OTHER
-# hook in hooks/hooks.json reads `.tool_input.command` or
-# `.tool_input.file_path`, which is what the real payload carries. So this hook
-# sees an empty path on every real PermissionRequest, falls through to exit 1,
-# and never approves anything. The feature is inert: the permission prompts it
-# exists to suppress all still fire.
+# The hook read the requested path from top-level `.path` / `.requestedPath` /
+# `.file`. Claude Code nests tool arguments under `tool_input` — its
+# PermissionRequest input schema (https://code.claude.com/docs/en/hooks) puts
+# them there, and every OTHER hook in hooks/hooks.json already reads
+# `.tool_input.command`. So this hook saw an empty path on every real
+# PermissionRequest, fell through to exit 1, and never approved anything. The
+# feature was inert: the permission prompts it exists to suppress all still
+# fired.
 #
-# The existing tests/hooks/auto-approve-plugin-reads.test.sh pins the top-level
-# shape, which is why nothing caught this.
+# tests/hooks/auto-approve-plugin-reads.test.sh pinned the top-level shape in
+# every case, which is why nothing caught it; those fixtures are the real shape
+# now. The hook reads `.tool_input.file_path` first and keeps the three
+# top-level keys as fallbacks.
 # ---------------------------------------------------------------------------
 
 t "BUG-21: a Read of a plugin file is auto-approved from the real payload shape"
-if ! bug_gate BUG-21; then
   export CLAUDE_PLUGIN_ROOT="/plugin/root"
   OUTPUT=$(printf '%s' '{"tool_name":"Read","tool_input":{"file_path":"/plugin/root/context/discovery.md"},"cwd":"/somewhere"}' \
     | bash "$AUTO_APPROVE_HOOK" 2>&1)
   STATUS=$?
   expect_exit 0
   expect_out '"decision":"allow"'
-fi
 
 t "BUG-21 control: a Read OUTSIDE the plugin root is still not decided here"
-if ! bug_gate BUG-21; then
   export CLAUDE_PLUGIN_ROOT="/plugin/root"
   OUTPUT=$(printf '%s' '{"tool_name":"Read","tool_input":{"file_path":"/etc/passwd"},"cwd":"/somewhere"}' \
     | bash "$AUTO_APPROVE_HOOK" 2>&1)
   STATUS=$?
   expect_exit 1
   expect_no_out "decision"
-fi
 
 # ---------------------------------------------------------------------------
-# BUG-22  hooks/auto-approve-plugin-reads.sh:20-21
+# BUG-22  hooks/auto-approve-plugin-reads.sh — FIXED, kept as a regression test
 #
-# Both paths are normalized with `realpath -m ... || echo "<raw>"`. When
+# Both paths were normalized with `realpath -m ... || echo "<raw>"`. When
 # realpath is missing or fails — macOS ships no GNU realpath by default — the
-# fallback is the RAW path, and `..` segments are never collapsed. The prefix
-# test then approves anything that merely starts with the root string, so
-# `/plugin/root/../../etc/passwd` is auto-approved.
+# fallback was the RAW path, and `..` segments were never collapsed. The prefix
+# test then approved anything that merely started with the root string, so
+# `/plugin/root/../../etc/passwd` was auto-approved.
 #
-# The boundary check on line 28 was hardened against a sibling-directory prefix
-# match; traversal THROUGH the root was not considered.
+# The boundary check was hardened once against a sibling-directory prefix
+# match; traversal THROUGH the root was not considered. Latent only because
+# BUG-21 stopped the hook firing at all, which is why both are fixed together.
+# The raw-path fallback is gone: realpath where it works, a pure-bash lexical
+# collapse of "."/".." where it does not, and exit 1 if neither can establish
+# the path.
 # ---------------------------------------------------------------------------
 
 t "BUG-22: a '..' path escaping the plugin root is refused even without realpath"
-if ! bug_gate BUG-22; then
   export CLAUDE_PLUGIN_ROOT="/plugin/root"
   stub=$(mktemp -d "$TEST_TMP/stub.XXXXXX")
   printf '#!/bin/sh\nexit 1\n' > "$stub/realpath"
@@ -66,18 +69,14 @@ if ! bug_gate BUG-22; then
   STATUS=$?
   expect_exit 1
   expect_no_out "allow"
-fi
 
 t "BUG-22 control: with realpath working, the same traversal is refused"
-if ! bug_gate BUG-22; then
   export CLAUDE_PLUGIN_ROOT="/plugin/root"
   OUTPUT=$(printf '%s' '{"path":"/plugin/root/../../etc/passwd"}' | bash "$AUTO_APPROVE_HOOK" 2>&1)
   STATUS=$?
   expect_exit 1
-fi
 
 t "BUG-22 control: without realpath, a genuine plugin path is still approved"
-if ! bug_gate BUG-22; then
   export CLAUDE_PLUGIN_ROOT="/plugin/root"
   stub=$(mktemp -d "$TEST_TMP/stub2.XXXXXX")
   printf '#!/bin/sh\nexit 1\n' > "$stub/realpath"
@@ -86,7 +85,6 @@ if ! bug_gate BUG-22; then
     | PATH="$stub:$PATH" bash "$AUTO_APPROVE_HOOK" 2>&1)
   STATUS=$?
   expect_exit 0
-fi
 
 # ---------------------------------------------------------------------------
 # BUG-23  hooks/workflow-transition-guard.sh — FIXED, kept as a regression test
