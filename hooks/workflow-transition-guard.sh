@@ -119,15 +119,31 @@ case "$TOOL" in
   *) exit 0 ;;
 esac
 
+# --- which repo is this acting on? -----------------------------------------
+# An explicit `git -C <dir>` names it; otherwise the payload's cwd; otherwise
+# here. Both sibling hooks in this directory already resolve it this way
+# (protected-branch-guard.sh, secrets-scan-guard.sh) -- this one did not, and
+# read the branch from the HOOK's own cwd instead. Sparkle commits from a
+# worktree with `git -C "$WT" commit` (build-orchestrator-agent Step 11)
+# while the session sits in the main repo on a protected branch, so the
+# feature/|task/ test below failed and the backstop was off for exactly the
+# commits it exists to watch (bug hunt 2026-08-28, BUG-23).
+TARGET_DIR=""
+if [ "$TOOL" = "Bash" ]; then
+  TARGET_DIR=$(printf '%s' "$CMD" | grep -oE -- '-C[[:space:]]+("[^"]+"|[^[:space:]]+)' | head -1 | sed -E 's/^-C[[:space:]]+//; s/^"(.*)"$/\1/')
+fi
+[ -z "$TARGET_DIR" ] && TARGET_DIR=$(printf '%s' "$HOOK_INPUT" | jq -r '.cwd // empty' 2>/dev/null)
+[ -z "$TARGET_DIR" ] && TARGET_DIR="."
+
 # --- is this a graph-tracked work item at all? -----------------------------
-git rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 0
-BRANCH=$(git branch --show-current 2>/dev/null) || exit 0
+git -C "$TARGET_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 0
+BRANCH=$(git -C "$TARGET_DIR" branch --show-current 2>/dev/null) || exit 0
 case "$BRANCH" in
   feature/*|task/*) SLUG="${BRANCH#*/}" ;;
   *) exit 0 ;;
 esac
 
-ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+ROOT=$(git -C "$TARGET_DIR" rev-parse --show-toplevel 2>/dev/null) || exit 0
 TASK_FILE="$ROOT/.sparkle/tasks/$SLUG.md"
 [ -f "$TASK_FILE" ] || exit 0
 grep -q '^## Workflow Provenance' "$TASK_FILE" || exit 0
