@@ -297,18 +297,19 @@ if ! bug_gate BUG-12; then
 fi
 
 # ---------------------------------------------------------------------------
-# BUG-18  lib/taxonomy-sets.sh:47-55
+# BUG-18  lib/taxonomy-sets.sh — FIXED, kept as a regression test
 #
-# _tx_extract sets seen_anchor at its section heading and never clears it at
-# the NEXT heading, so a section that does not carry its own block marker
-# silently adopts the block of a LATER section. The load still succeeds --
+# _tx_extract set seen_anchor at its section heading and never cleared it at
+# the NEXT heading, so a section that did not carry its own block marker
+# silently adopted the block of a LATER section. The load still succeeded --
 # the "parsed zero entries" guard only fires on an EMPTY set, not a wrong one
-# -- so the gate quietly enforces the wrong allow-list. canonical-taxonomy.md
-# is documented as per-project editable, so this is reachable by design.
+# -- so the gate quietly enforced the wrong allow-list. canonical-taxonomy.md
+# is documented as per-project editable, so this was reachable by design.
+# Extraction now stops at the next "## ", which turns an absent block into an
+# empty set -- exactly what the existing guard is there to catch loudly.
 # ---------------------------------------------------------------------------
 
 t "BUG-18: a section with no block of its own does not inherit a later section's"
-if ! bug_gate BUG-18; then
   cat > "$TEST_TMP/tax.md" <<'EOF'
 # Canonical Taxonomy
 
@@ -333,7 +334,6 @@ EOF
   run_cmd bash "$TEST_TMP/tax-probe.sh"
   # MUST/SHOULD/COULD are AC priorities. They must never appear as Feature Types.
   expect_no_out "MUST"
-fi
 
 # ---------------------------------------------------------------------------
 # BUG-19  agent-registry-guard.sh:69

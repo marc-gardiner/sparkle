@@ -4,41 +4,37 @@
 # PermissionRequest hook for Read: allows a read whose requested path falls
 # under CLAUDE_PLUGIN_ROOT, and otherwise gets out of the way (exit 1, no
 # output) so the normal permission flow decides.
+#
+# The payloads below are the shape Claude Code actually sends. Its
+# PermissionRequest input schema (https://code.claude.com/docs/en/hooks) puts
+# the tool's own arguments in a `tool_input` object beside `tool_name`, so a
+# Read's path is `.tool_input.file_path`. Every case in this file used to pin a
+# top-level `.path`/`.requestedPath`/`.file` instead — a shape no real payload
+# carries — which is why the suite never noticed that the hook approved nothing
+# in production. Two cases at the bottom still exercise the top-level keys,
+# because the hook keeps them as fallbacks; they are labelled as fallbacks so
+# nothing reads them as the contract.
 
 # shellcheck source=../lib/assert.sh
 . "$ASSERT"
 
 t "path inside plugin root is auto-allowed"
   export CLAUDE_PLUGIN_ROOT="/plugin/root"
-  OUTPUT=$(printf '%s' '{"path":"/plugin/root/context/discovery.md"}' | bash "$AUTO_APPROVE_HOOK" 2>&1)
+  OUTPUT=$(printf '%s' '{"hook_event_name":"PermissionRequest","tool_name":"Read","tool_input":{"file_path":"/plugin/root/context/discovery.md"}}' | bash "$AUTO_APPROVE_HOOK" 2>&1)
   STATUS=$?
   expect_exit 0
   expect_out '"decision":"allow"'
 
 t "path outside plugin root is not decided here (exit 1, no output)"
   export CLAUDE_PLUGIN_ROOT="/plugin/root"
-  OUTPUT=$(printf '%s' '{"path":"/etc/passwd"}' | bash "$AUTO_APPROVE_HOOK" 2>&1)
+  OUTPUT=$(printf '%s' '{"hook_event_name":"PermissionRequest","tool_name":"Read","tool_input":{"file_path":"/etc/passwd"}}' | bash "$AUTO_APPROVE_HOOK" 2>&1)
   STATUS=$?
   expect_exit 1
   expect_no_out "decision"
 
-t "requestedPath field is also honored"
-  export CLAUDE_PLUGIN_ROOT="/plugin/root"
-  OUTPUT=$(printf '%s' '{"requestedPath":"/plugin/root/agents/build-tdd-agent.md"}' | bash "$AUTO_APPROVE_HOOK" 2>&1)
-  STATUS=$?
-  expect_exit 0
-  expect_out '"decision":"allow"'
-
-t "file field is also honored"
-  export CLAUDE_PLUGIN_ROOT="/plugin/root"
-  OUTPUT=$(printf '%s' '{"file":"/plugin/root/README.md"}' | bash "$AUTO_APPROVE_HOOK" 2>&1)
-  STATUS=$?
-  expect_exit 0
-  expect_out '"decision":"allow"'
-
 t "no CLAUDE_PLUGIN_ROOT set falls through (exit 1)"
   unset CLAUDE_PLUGIN_ROOT
-  OUTPUT=$(printf '%s' '{"path":"/anything"}' | bash "$AUTO_APPROVE_HOOK" 2>&1)
+  OUTPUT=$(printf '%s' '{"tool_name":"Read","tool_input":{"file_path":"/anything"}}' | bash "$AUTO_APPROVE_HOOK" 2>&1)
   STATUS=$?
   expect_exit 1
 
@@ -48,19 +44,49 @@ t "malformed JSON input does not crash the hook"
   STATUS=$?
   expect_exit 1
 
+t "a payload carrying no path at all falls through (exit 1)"
+  export CLAUDE_PLUGIN_ROOT="/plugin/root"
+  OUTPUT=$(printf '%s' '{"tool_name":"Read","tool_input":{}}' | bash "$AUTO_APPROVE_HOOK" 2>&1)
+  STATUS=$?
+  expect_exit 1
+  expect_no_out "decision"
+
 t "a sibling path that merely shares the plugin root as a string prefix is NOT allowed"
   # Regression case: the original comparison ("$PATH" == "$ROOT"*) had no
   # path-separator boundary, so /plugin/root-evil/secret string-prefix-matched
   # /plugin/root and was auto-approved. Fixed to require a "/" boundary.
   export CLAUDE_PLUGIN_ROOT="/plugin/root"
-  OUTPUT=$(printf '%s' '{"path":"/plugin/root-evil/secret"}' | bash "$AUTO_APPROVE_HOOK" 2>&1)
+  OUTPUT=$(printf '%s' '{"tool_name":"Read","tool_input":{"file_path":"/plugin/root-evil/secret"}}' | bash "$AUTO_APPROVE_HOOK" 2>&1)
   STATUS=$?
   expect_exit 1
   expect_no_out "decision"
 
 t "the plugin root path itself (no trailing content) is allowed"
   export CLAUDE_PLUGIN_ROOT="/plugin/root"
-  OUTPUT=$(printf '%s' '{"path":"/plugin/root"}' | bash "$AUTO_APPROVE_HOOK" 2>&1)
+  OUTPUT=$(printf '%s' '{"tool_name":"Read","tool_input":{"file_path":"/plugin/root"}}' | bash "$AUTO_APPROVE_HOOK" 2>&1)
+  STATUS=$?
+  expect_exit 0
+  expect_out '"decision":"allow"'
+
+t "tool_input.file_path wins over a top-level key carrying a different path"
+  # Order matters: the real key is read first, so a stray top-level field can
+  # never decide a request the tool arguments already answered.
+  export CLAUDE_PLUGIN_ROOT="/plugin/root"
+  OUTPUT=$(printf '%s' '{"tool_name":"Read","tool_input":{"file_path":"/etc/passwd"},"path":"/plugin/root/README.md"}' | bash "$AUTO_APPROVE_HOOK" 2>&1)
+  STATUS=$?
+  expect_exit 1
+  expect_no_out "decision"
+
+t "fallback: a top-level requestedPath is still honored"
+  export CLAUDE_PLUGIN_ROOT="/plugin/root"
+  OUTPUT=$(printf '%s' '{"requestedPath":"/plugin/root/agents/build-tdd-agent.md"}' | bash "$AUTO_APPROVE_HOOK" 2>&1)
+  STATUS=$?
+  expect_exit 0
+  expect_out '"decision":"allow"'
+
+t "fallback: a top-level file is still honored"
+  export CLAUDE_PLUGIN_ROOT="/plugin/root"
+  OUTPUT=$(printf '%s' '{"file":"/plugin/root/README.md"}' | bash "$AUTO_APPROVE_HOOK" 2>&1)
   STATUS=$?
   expect_exit 0
   expect_out '"decision":"allow"'

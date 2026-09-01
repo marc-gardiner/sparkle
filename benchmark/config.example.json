@@ -1,5 +1,5 @@
 {
-  "_comment": "Copy to config.json (gitignored) and edit. Fields map 1:1 onto benchmark.harness.RunConfig. Runs against your Claude subscription (ambient `claude` OAuth login) only -- the Anthropic API is not a supported path (see benchmark/README.md). harness.py refuses to run if ANTHROPIC_API_KEY/ANTHROPIC_AUTH_TOKEN is set in the environment; unset them rather than looking for a config flag to bypass this.",
+  "_comment": "Copy to config.json (gitignored) and edit. Fields map 1:1 onto benchmark.harness.RunConfig. Runs against your Claude subscription (ambient `claude` OAuth login) only -- the Anthropic API is not a supported path (see benchmark/README.md). harness.py refuses to run if ANTHROPIC_API_KEY/ANTHROPIC_AUTH_TOKEN is set in the environment; unset them rather than looking for a config flag to bypass this. One exception to the 1:1 mapping: `coverage_paths` is read by compare.py's --quality-gate, not by harness.py, and harness.py ignores it.",
   "label": "candidate-2026-08-17",
   "fixture_dir": "benchmark/fixtures/hello-world",
   "scratch_root": "benchmark/.runs",
@@ -8,6 +8,11 @@
   "model": null,
   "permission_mode": "bypassPermissions",
   "slug": "hello-world-greeting-arg",
+  "_coverage_paths_comment": "Which changed files count as production vs test, for compare.py --quality-gate's LOC-delta check. Match the SUT's language -- these are the globs for the Python hello-world fixture. Omit the field and the gate reports coverage_measured: false and FAILS rather than passing on nothing measured.",
+  "coverage_paths": {
+    "production": ["*.py"],
+    "test": ["test_*.py", "*_test.py"]
+  },
   "feature_brief": "Add an optional --shout flag to hello.py that uppercases the greeting",
   "commands": [
     ["task", "\"{brief}\" --slug {slug}"],
