@@ -46,7 +46,7 @@ number).
    clean, disposable copy of the fixture, drives the command sequence via
    `claude -p`/`--resume`, writes `benchmark/.runs/<label>/<label>.harness.log`.
 2. `python benchmark/metrics.py --run-dir benchmark/.runs/<label> --label <label> --cwd benchmark/.runs/<label>/sut --out runs/<label>.metrics.json`
-3. `python benchmark/compare.py benchmark/baselines/<baseline>.json runs/<label>.metrics.json --quality-gate --sut-dir benchmark/.runs/<label>/sut`
+3. `python benchmark/compare.py benchmark/baselines/<baseline>.json runs/<label>.metrics.json --quality-gate --sut-dir benchmark/.runs/<label>/sut --config benchmark/config.json`
    Reports cost / turns / `$/turn` deltas, main-loop cost share, a
    deterministic quality gate (test-suite exit code + a config-driven
    production-vs-test LOC delta — no model judgment in the pass/fail), and
