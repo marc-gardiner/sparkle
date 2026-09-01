@@ -2497,7 +2497,8 @@ marker) so today's proof becomes tomorrow's regression test. When the last one i
       makes. A shared helper has to be inlined at package time, or the fast path
       has to move — either is a real design decision, not a tidy-up, and it does
       not belong in a bug-fix PR.
-- [ ] **PR2 — gates that fail open or measure nothing (BUG-13, 15, 18, 21, 22).** A gate
+- [x] **PR2 — gates that fail open or measure nothing (BUG-13, 15, 18, 21, 22).**
+      **Shipped 2026-09-01** as `6.0.3`; see `CHANGELOG.md`. A gate
       that cannot measure must fail closed, which is the rule the rest of this repo already
       follows. `compare.py`'s quality gate reports PASS when `git diff HEAD~1` errors and
       when the SUT is not Python (its globs are hardcoded at the call site despite a
@@ -2553,10 +2554,12 @@ marker) so today's proof becomes tomorrow's regression test. When the last one i
       not mistaken for one of the 30. Marc develops on Windows, so "run the tests" returns
       25 red herrings there today. Either make the fixtures separator- and layout-agnostic,
       or state plainly in `tests/README.md` that the suite is POSIX-only — but not neither.
-- [ ] **Settle the two ⚑ decisions before PR2.** Both are measured in the hunt document:
-      what the quality gate should do when a project supplies no coverage globs, and whether
-      the widened `subagent_type` pattern is a hard failure (measured: it changes no existing
-      site — all 18 `subagent_type` dispatches in the repo are already double-quoted).
+- [ ] **Settle the remaining ⚑ decision, which gates PR5 rather than PR2.** Whether the
+      widened `subagent_type` pattern (BUG-19) is a hard failure or a warning — measured in
+      the hunt document: it changes no existing site, since all 18 `subagent_type`
+      dispatches in the repo are already double-quoted. The other ⚑ was settled in PR2:
+      when a project supplies no coverage globs the quality gate fails closed, reporting
+      `coverage_measured: false` rather than defaulting to Python's patterns.
 
 **Areas the sweep did not cover**, so a second pass has a starting point rather than
 re-deriving one: `scripts/lib/graph-validate.awk` and `provenance-validate.awk` (641 lines,
