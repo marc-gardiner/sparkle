@@ -54,18 +54,44 @@ COMMAND=$(printf '%s' "$HOOK_INPUT" | jq -r '.tool_input.command // empty' 2>/de
 VERB_MATCH=$(printf '%s' "$COMMAND" | grep -oE '(^|[;&|]|[[:space:]])git([[:space:]]+-C[[:space:]]+("[^"]+"|[^[:space:]]+))?[[:space:]]+(commit|push)([[:space:]]|$)')
 [ -z "$VERB_MATCH" ] && exit 0
 
+# The verb is the SUBCOMMAND token -- the last word of each match -- not any
+# verb-shaped word elsewhere in the matched fragment, which also spans the
+# `-C <path>` argument. Grepping the whole fragment meant `git -C
+# /repos/push-service commit` was scanned as a PUSH: @{u} does not resolve,
+# the hook exits 0, and the staged diff -- the content the commit is about to
+# introduce -- was never scanned at all (bug hunt 2026-08-28, BUG-02; the
+# same defect and the same fix as hooks/protected-branch-guard.sh, BUG-01).
+#
+# grep -oE emits one match per line and every match ENDS with its subcommand,
+# so anchoring at end-of-line picks the verb out of each. If the extraction
+# somehow yields nothing, VERB stays "commit" -- the branch that scans the
+# staged diff, so the failure mode stays closed.
+VERBS=$(printf '%s\n' "$VERB_MATCH" | grep -oE '(commit|push)[[:space:]]?$' | tr -d '[:space:]')
+
 VERB="commit"
-printf '%s' "$VERB_MATCH" | grep -q 'push' && VERB="push"
+printf '%s\n' "$VERBS" | grep -qx 'push' && VERB="push"
 
 TARGET_DIR=$(printf '%s' "$COMMAND" | grep -oE -- '-C[[:space:]]+("[^"]+"|[^[:space:]]+)' | head -1 | sed -E 's/^-C[[:space:]]+//; s/^"(.*)"$/\1/')
 [ -z "$TARGET_DIR" ] && TARGET_DIR=$(printf '%s' "$HOOK_INPUT" | jq -r '.cwd // empty' 2>/dev/null)
 [ -z "$TARGET_DIR" ] && TARGET_DIR="."
 
+# The added lines of a unified diff, minus the file headers.
+#
+# The header to exclude is the three-character '+++ ' one specifically. The
+# old filter, '^\+[^+]', excluded every line with two leading plusses -- and an
+# ADDED line whose OWN first character is '+' renders as '++...', so a
+# credential on such a line was silently skipped (bug hunt 2026-08-28,
+# BUG-03). Both the diff --cached and the log -p path read through here, so
+# they cannot drift apart again.
+added_lines() {
+  grep -E '^\+' | grep -vE '^\+\+\+ '
+}
+
 # Not a git repo at all: nothing this hook can enforce -- allow.
 git -C "$TARGET_DIR" rev-parse --show-toplevel >/dev/null 2>&1 || exit 0
 
 if [ "$VERB" = "commit" ]; then
-  ADDED=$(git -C "$TARGET_DIR" diff --cached -U0 2>/dev/null | grep -E '^\+[^+]')
+  ADDED=$(git -C "$TARGET_DIR" diff --cached -U0 2>/dev/null | added_lines)
 else
   UPSTREAM=$(git -C "$TARGET_DIR" rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null)
   # No upstream to diff against (e.g. the first `git push -u`): nothing safe
@@ -75,7 +101,7 @@ else
   [ -z "$COMMIT_COUNT" ] && exit 0
   [ "$COMMIT_COUNT" -eq 0 ] && exit 0
   [ "$COMMIT_COUNT" -gt "$MAX_PUSH_COMMITS" ] && exit 0
-  ADDED=$(git -C "$TARGET_DIR" log -p "$UPSTREAM..HEAD" 2>/dev/null | grep -E '^\+[^+]')
+  ADDED=$(git -C "$TARGET_DIR" log -p "$UPSTREAM..HEAD" 2>/dev/null | added_lines)
 fi
 
 [ -z "$ADDED" ] && exit 0
