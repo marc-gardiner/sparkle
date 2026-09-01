@@ -3,9 +3,18 @@
 quality_gate() shells out to git/pytest, so it's exercised against a real
 throwaway git repo (matching tests/README.md's convention for
 subprocess-backed functions) rather than mocked.
+
+The test command is `sys.executable`, never the literal "python3". On Windows
+"python3" resolves to the Microsoft Store's Python alias, which is a DIFFERENT
+interpreter from the one running this suite and has no pytest installed -- so
+`python3 -m pytest` failed with "No module named pytest" and the passing case
+below went red, while the two cases that assert FAILURE passed for the wrong
+reason. sys.executable is the interpreter actually running these tests, on
+every platform.
 """
 
 import subprocess
+import sys
 
 import compare as bc
 
@@ -75,7 +84,7 @@ class TestQualityGate:
         _git(["add", "-A"], cwd=repo)
         _git(["-c", "user.email=t@t.com", "-c", "user.name=t", "commit", "-q", "-m", "add greet"], cwd=repo)
 
-        gate = bc.quality_gate(repo, ["python3", "-m", "pytest", "-q"], {"production": ["*.py"], "test": ["test_*.py"]})
+        gate = bc.quality_gate(repo, [sys.executable, "-m", "pytest", "-q"], {"production": ["*.py"], "test": ["test_*.py"]})
         assert gate["tests_passed"] is True
         assert gate["production_loc_delta"] > 0
         assert gate["test_loc_delta"] > 0
@@ -88,7 +97,7 @@ class TestQualityGate:
         _git(["add", "-A"], cwd=repo)
         _git(["-c", "user.email=t@t.com", "-c", "user.name=t", "commit", "-q", "-m", "add greet, no tests"], cwd=repo)
 
-        gate = bc.quality_gate(repo, ["python3", "-c", "pass"], {"production": ["*.py"], "test": ["test_*.py"]})
+        gate = bc.quality_gate(repo, [sys.executable, "-c", "pass"], {"production": ["*.py"], "test": ["test_*.py"]})
         assert gate["coverage_held"] is False
         assert gate["gate_passed"] is False
 
@@ -99,6 +108,6 @@ class TestQualityGate:
         _git(["add", "-A"], cwd=repo)
         _git(["-c", "user.email=t@t.com", "-c", "user.name=t", "commit", "-q", "-m", "broken"], cwd=repo)
 
-        gate = bc.quality_gate(repo, ["python3", "-m", "pytest", "-q"], {"production": ["*.py"], "test": ["test_*.py"]})
+        gate = bc.quality_gate(repo, [sys.executable, "-m", "pytest", "-q"], {"production": ["*.py"], "test": ["test_*.py"]})
         assert gate["tests_passed"] is False
         assert gate["gate_passed"] is False
