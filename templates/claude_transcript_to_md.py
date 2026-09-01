@@ -94,11 +94,19 @@ def get_git_metadata() -> Dict[str, Any]:
 
 
 def make_relative_to_home(path: Path) -> str:
-    """Convert path to ~/ format if inside home directory."""
+    """Convert path to ~/ format if inside home directory.
+
+    The tail is rendered with as_posix() so the result cannot come out with
+    mixed separators. On Windows, interpolating the relative path directly
+    produced `~/sub\\file.md` — a "~/" prefix, which is POSIX notation, glued
+    to a backslash-separated tail. The whole point of this form is to be short
+    and readable in a generated log, and half a separator convention is
+    neither.
+    """
     try:
         home = Path.home()
         if path.is_relative_to(home):
-            return f"~/{path.relative_to(home)}"
+            return f"~/{path.relative_to(home).as_posix()}"
     except (ValueError, AttributeError):
         pass
     return str(path)
