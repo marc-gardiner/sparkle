@@ -39,6 +39,40 @@ behind the same filter argument as the shell loop; the entry point stays
 into a package (it ships verbatim into consumer projects and must stay
 plain scripts). Install with `pip install pytest`; CI does the same.
 
+## Platforms
+
+The suite runs on POSIX and on Windows under Git Bash. **CI verifies POSIX
+only** — `.github/workflows/tests.yml` runs on `ubuntu-latest` and nothing
+else, so a Windows-only break is invisible until someone runs the suite there
+by hand. That is not hypothetical: it is how 25 failures accumulated
+unnoticed, split across a `jq` lookup, a `python3` lookup, and three genuine
+Windows defects in shipped code (`ROADMAP.md` Phase 54).
+
+Two portability rules come out of that, and both have a helper so you do not
+have to remember the reasoning:
+
+| Don't | Do | Why |
+|---|---|---|
+| Pin `PATH` to `"$stub:/usr/bin:/bin"` and assume the tools you need are there | Append `$(bin_dir_of jq)` — `tests/lib/assert.sh` | Git Bash's `/bin` and `/usr/bin` are one mount, and `jq` is not in it. Narrow the pin for the binary you are *stubbing*, resolve the rest |
+| Name an interpreter `"python3"` | `sys.executable` | On Windows `python3` is the Microsoft Store alias — a **different** interpreter from the one running the suite, with different packages installed |
+
+The same trap in a third form: a fixture that mirrors a production expression
+inline can agree with a bug and stay green. `tests/python/test_benchmark_metrics.py`
+mirrored `str(cwd).replace("/", "-")` and pinned nothing. Call the production
+helper for staging, and pin the rule itself against a literal in a separate
+case.
+
+Two things that already work and should stay that way: `mk_repo_spacey`
+(`tests/lib/assert.sh`) covers the Windows spacey-path case, and `_init_repo`
+sets `core.autocrlf false` so fixture output is not drowned in line-ending
+warnings.
+
+**Editing a `.sh` file from Python rewrites its line endings.** `Path.write_text`
+translates `\n` to `os.linesep`, so a read/modify/write round trip turns a
+shell script CRLF in the working tree. `.gitattributes` (`*.sh text eol=lf`)
+keeps the committed blob correct, so this is invisible in a diff. Pass
+`newline="\n"`, or use `sed`; `file <path>` tells you which ending a file has.
+
 ## Writing a test
 
 ```bash
