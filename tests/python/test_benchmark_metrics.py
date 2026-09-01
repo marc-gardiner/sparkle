@@ -5,6 +5,7 @@ synthetic JSONL fixtures on disk, no mocking of the module's own logic.
 """
 
 import json
+from pathlib import PurePosixPath, PureWindowsPath
 
 import metrics as bm
 
@@ -52,11 +53,37 @@ class TestUsageAccounting:
 # transcript discovery
 # ---------------------------------------------------------------------------
 
+class TestEncodeCwd:
+    """The encoding is pinned against literals, not against the implementation.
+
+    The two staging tests below call encode_cwd() so they cannot drift from it
+    — which is exactly how the previous bug survived, with the test mirroring
+    `str(cwd).replace("/", "-")` inline and agreeing with the defect. That makes
+    them circular on their own, so these cases carry the rule independently.
+
+    Pure string work, so both cases run on both platforms.
+    """
+
+    def test_windows_path_encodes_drive_colon_and_backslashes(self):
+        # Ground truth: this directory exists as
+        # ~/.claude/projects/C--Users-marca-projects-sparkle on a real Windows
+        # install (checked 2026-09-01). The doubled dash is the colon plus the
+        # backslash that follows it, each mapping to one "-".
+        assert bm.encode_cwd(PureWindowsPath(r"C:\Users\marca\projects\sparkle")) == \
+            "C--Users-marca-projects-sparkle"
+
+    def test_posix_path_encoding_is_unchanged(self):
+        # The behaviour that already worked, pinned so the Windows fix cannot
+        # quietly alter it.
+        assert bm.encode_cwd(PurePosixPath("/home/me/projects/sparkle")) == \
+            "-home-me-projects-sparkle"
+
+
 class TestFindTranscript:
     def test_direct_path_found(self, tmp_path):
         root = tmp_path / "projects"
         cwd = tmp_path / "some" / "sut"
-        encoded = str(cwd).replace("/", "-")
+        encoded = bm.encode_cwd(cwd)
         session_dir = root / encoded
         session_dir.mkdir(parents=True)
         target = session_dir / "abc123.jsonl"
@@ -139,7 +166,7 @@ class TestSummarizeRun:
         ])
 
         transcript_root = tmp_path / "projects"
-        encoded = str(cwd).replace("/", "-")
+        encoded = bm.encode_cwd(cwd)
         (transcript_root / encoded).mkdir(parents=True)
         write_jsonl(transcript_root / encoded / f"{session_id}.jsonl", [
             {

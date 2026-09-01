@@ -5,9 +5,16 @@
 # scratch $HOME rather than the real one. PATH is pinned to a stub `claude`
 # (install.sh only checks `command -v claude`, never runs it) plus the real
 # `jq` and coreutils, so these never touch a live Claude Code install.
+#
+# "the real jq" is resolved, not assumed to be in /usr/bin: on a Git Bash
+# layout it is not, and the installer's own preflight then refuses with
+# "✗ jq is required" before doing anything. See bin_dir_of() in
+# tests/lib/assert.sh.
 
 # shellcheck source=../../lib/assert.sh
 . "$ASSERT"
+
+JQ_DIR=$(bin_dir_of jq)
 
 mk_claude_dir_stub() {
   local bin
@@ -30,7 +37,7 @@ run_install() {
   local home="$1" bin="$2"; shift 2
   local out
   out=$(mktemp "$TEST_TMP/out.XXXXXX")
-  HOME="$home" PATH="$bin:/usr/bin:/bin" bash "$CSL_INSTALL" "$@" > "$out" 2>&1
+  HOME="$home" PATH="$bin:/usr/bin:/bin${JQ_DIR:+:$JQ_DIR}" bash "$CSL_INSTALL" "$@" > "$out" 2>&1
   STATUS=$?
   OUTPUT=$(cat "$out")
   rm -f "$out"

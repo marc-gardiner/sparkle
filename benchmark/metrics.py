@@ -70,19 +70,46 @@ def bucket_cost(bucket: dict, model: str) -> float:
     )
 
 
+def encode_cwd(cwd: Path) -> str:
+    """Encode a working directory the way Claude Code names its transcript
+    directory under `~/.claude/projects/`.
+
+    Every path separator and the Windows drive colon become `-`. Confirmed
+    against a real install on 2026-09-01: `C:\\Users\\marca\\projects\\sparkle`
+    is stored as `C--Users-marca-projects-sparkle` (the doubled dash is the
+    colon and the following backslash, each mapping to one `-`), and 38 sibling
+    directories share that shape.
+
+    This used to be `str(cwd).replace("/", "-")` inlined at the call site,
+    which is a NO-OP on Windows — `str(cwd)` is backslash-separated there, so
+    the encoded name kept its separators and its drive colon and could not name
+    a directory at all. `root / encoded` then collapsed to the original
+    absolute path, because joining a drive-rooted string discards the left
+    operand. The direct lookup below has therefore never hit on Windows; every
+    call fell through to the recursive glob, which found the file anyway. So
+    this was a dead fast path and a false docstring rather than a total
+    failure — but it is neither confirmable nor correct as it stood.
+
+    Only the separators and the colon are known to map to `-`. If some other
+    character is also rewritten, the glob fallback in find_transcript still
+    finds the transcript by session id; this is an optimisation with a safety
+    net under it, not the only route.
+    """
+    return str(cwd).replace("\\", "-").replace("/", "-").replace(":", "-")
+
+
 def find_transcript(session_id: str, cwd: Path, transcript_root: Optional[Path] = None) -> Optional[Path]:
     """Locate the on-disk transcript JSONL for a `claude -p` session.
 
     Claude Code stores transcripts under `~/.claude/projects/<encoded-cwd>/
-    <session_id>.jsonl`, with `/` in the cwd replaced by `-`. That encoding
-    is ASSUMED here, not confirmed in this pass — if it's wrong, the glob
-    fallback below still finds the file by session id alone.
+    <session_id>.jsonl` — see encode_cwd() for the encoding and how it was
+    confirmed. The glob fallback below finds the file by session id alone if
+    the direct path misses.
     """
     root = transcript_root or (Path.home() / ".claude" / "projects")
     if not root.exists():
         return None
-    encoded_cwd = str(cwd).replace("/", "-")
-    direct = root / encoded_cwd / f"{session_id}.jsonl"
+    direct = root / encode_cwd(cwd) / f"{session_id}.jsonl"
     if direct.exists():
         return direct
     matches = list(root.glob(f"**/{session_id}.jsonl"))

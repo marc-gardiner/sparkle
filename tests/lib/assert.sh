@@ -148,6 +148,26 @@ write_file() {
   printf '%s\n' "$content" > "$repo/$p"
 }
 
+# bin_dir_of <command> — the directory holding <command>, or nothing if it is
+# not on PATH. For tests that pin a deliberately narrow PATH.
+#
+# A test pins PATH to "<stub dir>:/usr/bin:/bin" so the host's real `claude`
+# can never be reached in place of the stub — that part is deliberate and must
+# stay. But the pin also assumes every OTHER tool the script shells out to
+# lives in /usr/bin. That holds on the Linux runner and not under Git Bash,
+# where /bin and /usr/bin are one mount that does not carry `jq`; it sits
+# wherever the user installed it. Ten context-poller cases and nine install
+# cases failed on Windows for exactly that reason, every one of them reporting
+# `jq: command not found`.
+#
+# Append the result, never prepend it: the stub directory has to stay first so
+# it still wins for `claude`.
+bin_dir_of() {
+  local p
+  p=$(command -v "$1" 2>/dev/null) || return 0
+  dirname "$p"
+}
+
 # run_cmd <cmd> <args>... — sets STATUS and OUTPUT (stdout+stderr merged).
 run_cmd() {
   OUTPUT=$("$@" 2>&1)

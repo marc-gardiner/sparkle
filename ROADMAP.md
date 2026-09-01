@@ -2543,17 +2543,29 @@ marker) so today's proof becomes tomorrow's regression test. When the last one i
       would have caught BUG-17 outright (SC2064) and flagged BUG-20's vicinity (SC2086).
       One line in the workflow; it is a continuous gate, which is why it belongs in CI
       rather than in a hunt.
-- [ ] **The suite is not green on Windows at HEAD — 25 pre-existing failures.** A full run
-      reports `25 failed, 1229 passed (31 files)`, and every one of the 25 reproduces at a
-      clean HEAD: `context-poller.test.sh` 10 (`jq: command not found` — the test narrows
-      `PATH` to its stub dir, which resolves `jq` on a Linux layout but not on Windows),
-      `install.test.sh` 9 (same stubbed-environment cluster), and `tests/python/` 6 (path
-      separators — `metrics.find_transcript` does `str(cwd).replace("/", "-")`, a no-op on a
-      backslash-separated path). CI is `ubuntu-latest`, so nothing catches any of it. Found
-      while establishing the bug hunt's baseline, not by it, and listed separately so it is
-      not mistaken for one of the 30. Marc develops on Windows, so "run the tests" returns
-      25 red herrings there today. Either make the fixtures separator- and layout-agnostic,
-      or state plainly in `tests/README.md` that the suite is POSIX-only — but not neither.
+- [x] **The suite is not green on Windows at HEAD — 25 pre-existing failures.**
+      **Shipped 2026-09-01** as `6.0.4`; see `CHANGELOG.md`. `bash tests/run.sh` now
+      reports `all 1286 passed (33 files)` on Windows, from `25 failed, 1259 passed`.
+      The POSIX-only escape hatch this item offered turned out not to be available:
+      only 20 of the 25 were fixture problems (`jq` assumed to be in `/usr/bin`, 19;
+      the interpreter named `python3` rather than `sys.executable`, 1). The other five
+      were **three defects in shipped code** — `shutil.rmtree` unable to delete a staged
+      git repo on Windows, `find_transcript`'s cwd encoding a no-op there, and
+      `make_relative_to_home` emitting a mixed-separator home-relative path — and a suite
+      declared POSIX-only would simply have hidden them. This item's original diagnosis
+      ("`tests/python/` 6 — path separators") was right about two of the six.
+      `tests/README.md` gains the platform section either way, because the load-bearing
+      fact is that CI checks Linux only.
+- [ ] **Run the suite on Windows in CI, or accept that nothing does.** Fixing the 25 above
+      makes the suite green on Windows *today*; nothing keeps it that way. Every one of
+      those failures existed because `.github/workflows/tests.yml` runs `ubuntu-latest`
+      and nothing else. Adding `windows-latest` to a matrix is a few lines, but it was
+      deliberately **not** bundled into the fix: the suite was verified green on this
+      machine's Git Bash, and GitHub's Windows image is a different layout again
+      (its `jq`, its Git Bash, its Python), so a job added blind would likely land red on
+      the next PR — and a CI job people learn to ignore is worse than none. Verify the
+      suite against that image first, then add the job. Until then `tests/README.md`
+      states plainly that Windows is unverified by CI.
 - [ ] **Settle the remaining ⚑ decision, which gates PR5 rather than PR2.** Whether the
       widened `subagent_type` pattern (BUG-19) is a hard failure or a warning — measured in
       the hunt document: it changes no existing site, since all 18 `subagent_type`
