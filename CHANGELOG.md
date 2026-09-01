@@ -5,6 +5,48 @@ All notable changes to Sparkle will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.0.4] - 2026-09-01
+
+Three things Sparkle got wrong on Windows, and the test suite that could not
+tell you about them. The suite now passes on Windows for the first time — 25
+failures to zero — so "run the tests" finally answers the question it is asked.
+
+### Fixed
+
+- **Session transcripts render `~/` paths with one kind of slash.** The `~/`
+  shorthand in a generated transcript log was built by gluing a POSIX-style
+  `~/` prefix onto a Windows path, producing `~/sub\file.md`. The whole point
+  of that form is to be short and readable, and half a convention is neither.
+  This one ships into your project: `/sparkle:init` copies
+  `claude_transcript_to_md.py` into it.
+
+- **The benchmark harness can now clean up after itself on Windows.** It stages
+  each run into a scratch git repository and deletes it afterwards — but git
+  marks its object files read-only, and Windows refuses to delete a read-only
+  file. So both the "clear the previous run" step and the teardown step died
+  partway through with an access-denied error, and a second run was impossible
+  without deleting the directory by hand. Linux never saw it, because it
+  ignores that flag when deleting.
+
+- **The harness looks in the right place for a session's transcript.** It
+  derives the transcript directory from your working directory, using a rule
+  that only ever rewrote forward slashes — a no-op on Windows, where the
+  resulting name kept its backslashes and drive letter and could not name a
+  directory at all. Nothing broke visibly, because a slower search by session
+  id was already there to catch it; the fast path had simply never worked. The
+  encoding was documented as an unconfirmed guess. It is now confirmed against
+  a real install and pinned by a test.
+
+### Changed
+
+- **The test suite runs on Windows.** Two fixtures assumed a Linux layout —
+  one expected `jq` in `/usr/bin` (19 failures), the other named the Python
+  interpreter `python3`, which on Windows is a *different* interpreter from the
+  one running the tests (1 failure, plus two cases that were passing for the
+  wrong reason). `tests/README.md` gains a platform section recording both
+  rules and, more importantly, that CI checks Linux only — which is how these
+  went unnoticed.
+
 ## [6.0.3] - 2026-09-01
 
 Five gates that returned a verdict they had not earned. Two reported PASS on

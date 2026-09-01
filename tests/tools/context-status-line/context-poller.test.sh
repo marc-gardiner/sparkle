@@ -9,9 +9,15 @@
 # real `claude` CLI, if present on the host, is never reachable from these
 # cases; every case besides the stub ones needs no `claude` at all — the
 # bail/cache/lock branches are deterministic and return before ever shelling out.
+#
+# `jq` is appended to that pin rather than assumed to be in /usr/bin — the
+# poller writes its cache with `jq -n`, and on a Git Bash layout jq is not on
+# the pinned path. See bin_dir_of() in tests/lib/assert.sh.
 
 # shellcheck source=../../lib/assert.sh
 . "$ASSERT"
+
+JQ_DIR=$(bin_dir_of jq)
 
 mk_cache_dir() { mktemp -d "$TEST_TMP/tmp.XXXXXX"; }
 
@@ -53,7 +59,7 @@ run_poller() {
   local tmp="$1" bin="$2"; shift 2
   local out
   out=$(mktemp "$TEST_TMP/out.XXXXXX")
-  TMPDIR="$tmp" PATH="$bin:/usr/bin:/bin" bash "$CSL_CONTEXT_POLLER" "$@" > "$out" 2>&1
+  TMPDIR="$tmp" PATH="$bin:/usr/bin:/bin${JQ_DIR:+:$JQ_DIR}" bash "$CSL_CONTEXT_POLLER" "$@" > "$out" 2>&1
   STATUS=$?
   OUTPUT=$(cat "$out")
   rm -f "$out"
