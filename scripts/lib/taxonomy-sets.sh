@@ -40,13 +40,21 @@ declare -A APPLICABILITY
 # "## " so canonical-taxonomy.md's own frontmatter comment — which lists every
 # taxonomy:// anchor as a plain "# " line, ahead of the real sections — can
 # never be mistaken for the section heading.
+#
+# Extraction STOPS at the next "## " heading. Without that stop, a section
+# carrying no block of its own walked on and returned the next matching block
+# in the file — and because taxonomy_load's guard only fires on an EMPTY set,
+# never a wrong one, the load still succeeded and every caller then enforced
+# another section's allow-list. Confining extraction to its own section turns
+# an absent block into an empty set, which is what the guard is there to catch.
 _tx_extract() {
   local anchor="$1" marker="$2"
   awk -v a="$anchor" -v m="$marker" '
     !seen_anchor && $0 ~ /^## / && index($0, a) { seen_anchor=1; next }
     !seen_anchor { next }
     found && /^```/ { exit }
-    found { print }
+    found { print; next }
+    /^## / { exit }
     seen_anchor && index($0, m) { found=1; next }
   ' "$_TX_FILE"
 }
