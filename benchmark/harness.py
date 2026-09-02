@@ -472,6 +472,113 @@ def _append_log(run_dir: Path, label: str, record: dict) -> None:
         f.write(json.dumps(record) + "\n")
 
 
+# Phase name the DECISION_NEEDED resolution turn is logged under.
+#
+# A distinct name rather than a second `phase_end` for the same phase,
+# because `metrics.py`'s `phase_windows()` keys its `starts` dict by phase
+# name alone: a second `phase_end` for "task" would emit a second window
+# reusing the FIRST turn's start timestamp, so the report's `phases` array
+# would carry two overlapping entries with the same name. A
+# `phase_resolution` record would have been ignored by `phase_windows()`
+# entirely, which is tidier but leaves the resolution turn in no window at
+# all. A `phase_start`/`phase_end` pair under "<command>:resolution" gets
+# the turn its own correctly-bounded window, and needs no change to
+# `metrics.py`.
+RESOLUTION_PHASE_SUFFIX = ":resolution"
+
+
+def _is_rate_limited(text: str) -> bool:
+    return any(m in text.lower() for m in RATE_LIMIT_MARKERS)
+
+
+def _dispatch_turn(
+    config: RunConfig,
+    *,
+    phase: str,
+    prompt: str,
+    resume: bool,
+    sut_dir: Path,
+    run_dir: Path,
+    session_id: str,
+    child_env: dict,
+    execute,
+) -> PhaseResult:
+    """Run one `claude` turn, log its start and end, and return its result.
+
+    Extracted so the DECISION_NEEDED resolution turn goes through exactly
+    the same parse-record-check path as the turn that raised the decision;
+    it previously went through none of it (BUG-25).
+    """
+    argv = build_claude_argv(config, prompt, session_id=session_id, resume=resume)
+
+    started_at = _now()
+    _append_log(run_dir, config.label, {
+        "event": "phase_start", "phase": phase, "timestamp": started_at,
+        "session_id": session_id,
+    })
+
+    proc = execute(argv, cwd=sut_dir, env=child_env, capture_output=True, text=True)
+    ended_at = _now()
+    result = _parse_result(proc.stdout)
+    text = result.get("result", "") if isinstance(result, dict) else str(result)
+    marker = _find_status_marker(text)
+    is_error = bool(result.get("is_error")) if isinstance(result, dict) else True
+
+    phase_result = PhaseResult(
+        command=phase,
+        session_id=session_id,
+        started_at=started_at,
+        ended_at=ended_at,
+        status_marker=marker,
+        is_error=is_error,
+        cost_usd=result.get("total_cost_usd") if isinstance(result, dict) else None,
+        num_turns=result.get("num_turns") if isinstance(result, dict) else None,
+        duration_ms=result.get("duration_ms") if isinstance(result, dict) else None,
+        raw_result_text=text,
+    )
+    _append_log(run_dir, config.label, {
+        "event": "phase_end", "phase": phase, "timestamp": ended_at,
+        "session_id": session_id, "status_marker": marker, "is_error": is_error,
+        "cost_usd": phase_result.cost_usd, "num_turns": phase_result.num_turns,
+        # Truncated so a stalled/narrating phase (no marker, no error —
+        # exactly what happened on the first live run) is diagnosable
+        # from the harness log alone, without archaeology through
+        # ~/.claude/projects/*.jsonl to find the actual result text.
+        "result_excerpt": text[:500],
+    })
+    return phase_result
+
+
+def _guard_turn(
+    phase_result: PhaseResult,
+    *,
+    run_dir: Path,
+    command: str,
+    description: str,
+    expected_halt_commands: frozenset,
+) -> None:
+    """Raise HarnessHalt if this turn is one the run cannot proceed past.
+
+    DECISION_NEEDED returns without raising — resolving it is the caller's
+    job, and it must stay ahead of the `is_error` check, as it was before
+    this was a function.
+    """
+    if _is_rate_limited(phase_result.raw_result_text):
+        raise HarnessHalt(
+            f"{description} hit a subscription usage/rate limit — not a Sparkle bug. "
+            f"Wait for the window to reset and re-run. See {run_dir}"
+        )
+    if phase_result.status_marker == "DECISION_NEEDED":
+        return
+    if phase_result.is_error:
+        raise HarnessHalt(f"{description} ended with an error — see {run_dir}")
+    if (phase_result.status_marker in ("HALT", "ESCALATION")
+            and command not in expected_halt_commands):
+        raise HarnessHalt(
+            f"{description} ended with {phase_result.status_marker} — see {run_dir}"
+        )
+
+
 def run_lifecycle(config: RunConfig, *, execute=subprocess.run) -> list:
     """Drive `config.commands` in sequence via `claude -p`/`--resume`.
 
@@ -484,71 +591,55 @@ def run_lifecycle(config: RunConfig, *, execute=subprocess.run) -> list:
     session_id = str(uuid.uuid4())
     results: list = []
     child_env = _clean_subprocess_env()
+    turn = dict(
+        sut_dir=sut_dir, run_dir=run_dir, session_id=session_id,
+        child_env=child_env, execute=execute,
+    )
 
     for i, (command, args_template) in enumerate(config.commands):
         args = args_template.format(slug=config.slug, brief=config.feature_brief)
         prompt = f"/sparkle:{command} {args}".strip()
-        resume = i > 0
-        argv = build_claude_argv(config, prompt, session_id=session_id, resume=resume)
 
-        started_at = _now()
-        _append_log(run_dir, config.label, {
-            "event": "phase_start", "phase": command, "timestamp": started_at,
-            "session_id": session_id,
-        })
-
-        proc = execute(argv, cwd=sut_dir, env=child_env, capture_output=True, text=True)
-        ended_at = _now()
-        result = _parse_result(proc.stdout)
-        text = result.get("result", "") if isinstance(result, dict) else str(result)
-        marker = _find_status_marker(text)
-        is_error = bool(result.get("is_error")) if isinstance(result, dict) else True
-
-        phase = PhaseResult(
-            command=command,
-            session_id=session_id,
-            started_at=started_at,
-            ended_at=ended_at,
-            status_marker=marker,
-            is_error=is_error,
-            cost_usd=result.get("total_cost_usd") if isinstance(result, dict) else None,
-            num_turns=result.get("num_turns") if isinstance(result, dict) else None,
-            duration_ms=result.get("duration_ms") if isinstance(result, dict) else None,
-            raw_result_text=text,
-        )
+        phase = _dispatch_turn(config, phase=command, prompt=prompt, resume=i > 0, **turn)
         results.append(phase)
-        _append_log(run_dir, config.label, {
-            "event": "phase_end", "phase": command, "timestamp": ended_at,
-            "session_id": session_id, "status_marker": marker, "is_error": is_error,
-            "cost_usd": phase.cost_usd, "num_turns": phase.num_turns,
-            # Truncated so a stalled/narrating phase (no marker, no error —
-            # exactly what happened on the first live run) is diagnosable
-            # from the harness log alone, without archaeology through
-            # ~/.claude/projects/*.jsonl to find the actual result text.
-            "result_excerpt": text[:500],
-        })
+        _guard_turn(
+            phase, run_dir=run_dir, command=command, description=f"'{command}'",
+            expected_halt_commands=config.expected_halt_commands,
+        )
 
-        rate_limited = any(m in text.lower() for m in RATE_LIMIT_MARKERS)
-        if rate_limited:
+        if phase.status_marker != "DECISION_NEEDED":
+            continue
+
+        resolution = config.resolutions.get(command)
+        if resolution is None:
             raise HarnessHalt(
-                f"'{command}' hit a subscription usage/rate limit — not a Sparkle bug. "
-                f"Wait for the window to reset and re-run. See {run_dir}"
+                f"DECISION_NEEDED during '{command}' with no pre-declared resolution — "
+                "failing closed rather than guessing an answer (see benchmark/README.md)."
             )
-        elif marker == "DECISION_NEEDED":
-            resolution = config.resolutions.get(command)
-            if resolution is None:
-                raise HarnessHalt(
-                    f"DECISION_NEEDED during '{command}' with no pre-declared resolution — "
-                    "failing closed rather than guessing an answer (see benchmark/README.md)."
-                )
-            # Re-dispatch with the resolution appended, per commands/build.md's
-            # DECISION_NEEDED handling (`commands/build.md:41`).
-            argv2 = build_claude_argv(config, f"resolutions: {resolution}", session_id=session_id, resume=True)
-            execute(argv2, cwd=sut_dir, env=child_env, capture_output=True, text=True)
-        elif is_error:
-            raise HarnessHalt(f"'{command}' ended with an error — see {run_dir}")
-        elif marker in ("HALT", "ESCALATION") and command not in config.expected_halt_commands:
-            raise HarnessHalt(f"'{command}' ended with {marker} — see {run_dir}")
+        # Re-dispatch with the resolution appended, per commands/build.md's
+        # DECISION_NEEDED handling (`commands/build.md:41`). Its result used
+        # to be dropped on the floor — never parsed, never checked for
+        # `is_error`, never logged — so a resolution turn that failed
+        # outright left the run reporting the phase as a success.
+        resolution_phase = f"{command}{RESOLUTION_PHASE_SUFFIX}"
+        resolved = _dispatch_turn(
+            config, phase=resolution_phase, prompt=f"resolutions: {resolution}",
+            resume=True, **turn,
+        )
+        results.append(resolved)
+        _guard_turn(
+            resolved, run_dir=run_dir, command=command,
+            description=f"the resolution turn for '{command}'",
+            expected_halt_commands=config.expected_halt_commands,
+        )
+        if resolved.status_marker == "DECISION_NEEDED":
+            # One pre-declared answer, one re-dispatch. A second decision
+            # point has no declared answer, so it fails closed for the same
+            # reason the first one does rather than looping.
+            raise HarnessHalt(
+                f"the resolution turn for '{command}' raised a second DECISION_NEEDED — "
+                "failing closed rather than guessing an answer (see benchmark/README.md)."
+            )
 
     return results
 
