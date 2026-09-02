@@ -56,10 +56,47 @@ DEFAULT_FIXTURE = REPO_ROOT / "benchmark" / "fixtures" / "hello-world"
 # unconditionally, no opt-in. The Anthropic API is not a supported path here.
 API_KEY_ENV_VARS = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"]
 
-# Result-text substrings indicating a subscription usage/rate limit was hit
-# mid-run — reported distinctly from a generic error so it isn't confused
-# with a Sparkle-side bug.
-RATE_LIMIT_MARKERS = ["rate limit", "usage limit", "quota exceeded"]
+# A subscription usage/rate limit hit mid-run is reported distinctly from a
+# generic error so it isn't confused with a Sparkle-side bug.
+#
+# **The condition is not available structurally in this output mode.** The
+# documented `--output-format json` result subtypes are `success`,
+# `error_max_turns`, `error_max_budget_usd`, `error_during_execution` and
+# `error_max_structured_output_retries`
+# (https://code.claude.com/docs/en/agent-sdk/agent-loop, "Handle the
+# result"); a rate limit arrives as `error_during_execution`, which that
+# table defines as "an error interrupted the loop (for example, an API
+# failure or cancelled request)" — indistinguishable from any other API
+# failure. The one place the CLI reports it as its own category is the
+# `system/api_retry` event's `error: "rate_limit"` value, and that event
+# only exists under `--output-format stream-json`
+# (https://code.claude.com/docs/en/headless, "Handle API retries"). This
+# harness reads `json`, so keying on a subtype would mean inventing one.
+#
+# So the check stays textual, with two things the bare-substring version
+# lacked (BUG-26):
+#
+# 1. **It only looks at a turn that actually failed.** A phase that came
+#    back `is_error: false` cannot be a rate limit whatever its prose says,
+#    and `RunConfig.feature_brief` is caller-supplied — "Implemented the
+#    rate limit middleware; all tests pass" is an ordinary fixture result,
+#    not a limit report.
+# 2. **The phrasing is anchored to a limit being REPORTED** — a limit noun
+#    next to a reached/exceeded/hit verb — rather than to the words
+#    appearing anywhere in the text.
+RATE_LIMIT_PATTERNS = [
+    # "Claude usage limit reached", "API Error: Rate limit reached",
+    # "rate limit exceeded"
+    r"\b(?:rate|usage|quota|token|message|spend)\s+limits?\s+(?:reached|exceeded|hit)\b",
+    r"\bquota\s+exceeded\b",
+    # "You've hit your session limit · resets 3:45pm", "hit your weekly limit"
+    r"\bhit\s+(?:your|the)\s+(?:\w+\s+){0,2}limits?\b",
+    # "reached your usage limit", "exceeded your specified API usage limits"
+    r"\b(?:reached|exceeded)\s+(?:your|the)\s+(?:\w+\s+){0,3}limits?\b",
+    # "Your limit will reset at ..."
+    r"\blimits?\s+will\s+reset\b",
+]
+_RATE_LIMIT_RE = re.compile("|".join(RATE_LIMIT_PATTERNS), re.IGNORECASE)
 
 # Status markers surfaced in a command's final result text. Matched
 # case-SENSITIVELY and anchored to a line, by `_find_status_marker` — see
@@ -487,8 +524,15 @@ def _append_log(run_dir: Path, label: str, record: dict) -> None:
 RESOLUTION_PHASE_SUFFIX = ":resolution"
 
 
-def _is_rate_limited(text: str) -> bool:
-    return any(m in text.lower() for m in RATE_LIMIT_MARKERS)
+def _is_rate_limited(phase_result: PhaseResult) -> bool:
+    """Whether this turn failed *because of* a usage/rate limit.
+
+    The failure gate comes first and is the load-bearing half — see
+    `RATE_LIMIT_PATTERNS` for why the other half has to stay textual.
+    """
+    if not phase_result.is_error:
+        return False
+    return bool(_RATE_LIMIT_RE.search(phase_result.raw_result_text))
 
 
 def _dispatch_turn(
@@ -563,7 +607,7 @@ def _guard_turn(
     job, and it must stay ahead of the `is_error` check, as it was before
     this was a function.
     """
-    if _is_rate_limited(phase_result.raw_result_text):
+    if _is_rate_limited(phase_result):
         raise HarnessHalt(
             f"{description} hit a subscription usage/rate limit — not a Sparkle bug. "
             f"Wait for the window to reset and re-run. See {run_dir}"
