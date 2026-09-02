@@ -64,7 +64,21 @@ for f in "$ROOT"/commands/*.md "$ROOT"/agents/*.md; do
   cmd=$(basename "$f")
 
   # sparkle:<name> dispatches must name a real agent.
-  for ref in $(grep -oE 'subagent_type: "sparkle:[a-z0-9-]+"' "$f" | sed 's/.*sparkle://; s/"//' | sort -u); do
+  # All three spellings are valid yaml and all three dispatch: double-quoted,
+  # single-quoted, and bare. Only the first was scanned, so a typo'd agent name
+  # in either other form resolved to nothing and the guard reported PASS —
+  # exactly the silent failure it exists to catch (BUG-19, ROADMAP.md Phase 54).
+  #
+  # Each alternative is CLOSED — a quote, or end of line for the bare form.
+  # Without that anchor the pattern matches a prefix, and the documentation
+  # placeholder `subagent_type: "sparkle:design-<phase>-agent"` reports as a
+  # dispatch of the non-existent agent `design-`. It must fail the whole match,
+  # as it did before.
+  #
+  # This widening changes no existing site: all 18 dispatches in the repo today
+  # are double-quoted. It stays a hard failure, same as before.
+  for ref in $(grep -oE "subagent_type:[[:space:]]*(\"sparkle:[a-z0-9-]+\"|'sparkle:[a-z0-9-]+'|sparkle:[a-z0-9-]+[[:space:]]*\$)" "$f" \
+                 | sed "s/.*sparkle://; s/[\"']//g; s/[[:space:]]*\$//" | sort -u); do
     case " $names " in
       *" $ref "*) ;;
       *) report "A2 $cmd: dispatches sparkle:$ref, but agents/$ref.md declares no such name" ;;

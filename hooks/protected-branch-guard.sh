@@ -114,10 +114,21 @@ if [ "$VERB" = "rebase" ] || [ "$VERB" = "push" ]; then
   if [ "$VERB" = "rebase" ] || [ "$IS_FORCE_PUSH" -eq 1 ]; then
     # An explicit rolling-branch name in the command (e.g. a refspec target)
     # is enough to block a force-push without needing to resolve HEAD.
+    #
+    # Match the name as a whole token, never as a substring. `grep -qF` on the
+    # whole command blocked `git push --force origin sparkle-metadata-backup`
+    # as a force-push on `sparkle-metadata` -- a different branch, a legal
+    # operation, and no override to get past it (BUG-10, ROADMAP.md Phase 54).
+    # A rolling branch appears in a command bounded by whitespace, a `:` in a
+    # refspec, or a `/` in a fully-qualified ref, so those are the boundaries;
+    # `chore/sparkle-admin`'s own `/` is literal in an ERE and needs no
+    # escaping, but the name is escaped anyway so a config value carrying a
+    # regex metacharacter cannot widen the match.
     ROLLING_HIT=""
     if [ "$IS_FORCE_PUSH" -eq 1 ]; then
       for b in $ROLLING_BRANCHES; do
-        printf '%s' "$COMMAND" | grep -qF "$b" && ROLLING_HIT="$b"
+        b_re=$(printf '%s' "$b" | sed 's/[][\\.^$*+?(){}|]/\\&/g')
+        printf '%s' "$COMMAND" | grep -qE -- "(^|[[:space:]:/])${b_re}([[:space:]:]|\$)" && ROLLING_HIT="$b"
       done
     fi
 

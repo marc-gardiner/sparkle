@@ -67,7 +67,11 @@ strip_comments() {
 # has_placeholder — a [bracketed] span not immediately followed by "(", so a
 # markdown link [text](url) is not mistaken for one.
 has_placeholder() {
-  printf '%s' "$1" | grep -qE '\[[^]]+\](\(|$|[^(])'
+  # `([^(]|$)` — NOT `(\(|$|[^(])`, whose first alternative was the very `(`
+  # the comment above says to exclude, so the group matched anything and a
+  # plain markdown link was reported as an unfilled placeholder (BUG-09,
+  # ROADMAP.md Phase 54).
+  printf '%s' "$1" | grep -qE '\[[^]]+\]([^(]|$)'
 }
 
 # Comments are stripped from the TARGET but never from the TEMPLATE. The two
