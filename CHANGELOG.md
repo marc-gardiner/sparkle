@@ -5,6 +5,78 @@ All notable changes to Sparkle will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.0.7] - 2026-09-02
+
+A documentation pass over the repo's own docs, checking every structural claim
+against what is actually on disk. Two of the findings were the kind that get
+someone to do the wrong thing: the plugin structure described a directory
+`/sparkle:ship` depends on as dead weight nobody loads, and every top-level
+summary of the Level 1 workflow named a command that Level 1 does not run.
+
+### Fixed
+
+- **`context/archive/` is documented as live, because it is.** `CLAUDE.md`'s
+  plugin structure described it as *"superseded context kept for reference — NOT
+  loaded by any command."* `/sparkle:ship` loads all three files in it
+  (`merge-and-pr.md`, `worktree-cleanup.md`, `orphaned-files-cleanup.md`) — the
+  PR-creation flow, the worktree teardown, and the orphan sweep. Anyone acting on
+  the old description would have deleted the back half of shipping. The name is a
+  leftover from when the command was `/sparkle:archive`; the entry now says what
+  the directory is for and who reads it.
+
+- **Level 1 no longer claims a `/sparkle:build` step it does not take.**
+  `README.md`, `CLAUDE.md`, and `context/complexity-evaluation.md` all published
+  the sequence `/sparkle:task` → `/sparkle:build` → `/sparkle:ship`.
+  `/sparkle:task`'s fast path is the default and implements inline — one TDD
+  agent, one affected-test run, one commit — so by the time it returns there is no
+  build step left to invoke; `commands/task.md` says so directly. `--full` is what
+  hands off to `/sparkle:build`. The third of those files is a context file the
+  model reads, which is why this is a version bump rather than a docs-only change.
+
+### Changed
+
+- **The plugin structure tree matches the disk again.** It listed 6 of the 18
+  scripts in `scripts/`, named `hooks/hooks.json` while omitting all four guard
+  scripts beside it, and left out `docs/`, `tests/`, `benchmark/`, `skills/`,
+  `tools/`, and `vendor/` entirely — six top-level directories, unmentioned. Also
+  restored: `context/c4-steps/`, `context/c4-entity-extraction.md`,
+  `context/tool-usage-conventions.md`, and `templates/claude_telemetry.py`.
+
+- **The agent roster lists all 37 agents, not 22.** The ten C4 agents, the four
+  UAT agents, and the Spec Writer had no entry under `## Subagents`.
+
+- **`CLAUDE.md` now tells a contributor to run the tests.** The Development
+  section governs how work on this repo happens and had never mentioned
+  `bash tests/run.sh`, the CI workflow that runs the same command, the bug-hunt
+  gate, or `scripts/hello-world-check.sh` — the one check that covers
+  `commands/`, `agents/`, and `context/`, which the shell suite cannot see. The
+  Project Tech Stack list beside it (three bullets, no mention of pytest, the
+  benchmark harness, or the workflow graph) was rewritten to match.
+
+- **Stale references to the removed `/sparkle:auto-build` re-grounded.**
+  `README.md` and `ROADMAP.md` carried eight of them, including two open roadmap
+  items resting on evidence in agent files that no longer exist and a benchmark
+  fixture documented with the wrong command sequence. Corrections cite files that
+  are on disk today; where a removed thing was the whole point of an item, the
+  item now states the rule it left behind instead of the artifact.
+
+- **`docs/orchestrator-cost-findings.md` says its numbers are not reproducible.**
+  It opened by citing `benchmark/baselines/` as the reference for figures measured
+  on an external SUT this repo has no access to, with a harness since rebuilt from
+  scratch against a different fixture. `baselines/` holds only a README; there is
+  no committed baseline. The header now says so rather than implying a comparison
+  a reader cannot make.
+
+- **`README.md` and `tests/README.md` corrected on smaller points**: the benchmark
+  harness is run with `python`, not `bash`; the test suite is not "bash + git
+  only" now that `tests/python/` needs pytest, and that directory covers the
+  `benchmark/` harness and the bug-hunt repros as well as `templates/*.py`;
+  `/sparkle:rules-index` was missing from the command table; the table of contents
+  listed four of eight sections; and `/sparkle:init ux` was described by a `v1.8`
+  / `v1.9` version scheme that ended five majors ago.
+
+---
+
 ## [6.0.6] - 2026-09-02
 
 The benchmark harness is the tool that tells you whether a change to Sparkle
