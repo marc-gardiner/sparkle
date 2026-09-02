@@ -1,34 +1,19 @@
-"""Repro tests for benchmark/compare.py. See .untracked/bug-hunt-2026-08-28.md.
+"""Regression tests for benchmark/compare.py. See .untracked/bug-hunt-2026-08-28.md.
 
 Each test asserts the CORRECT behaviour of a defect found by the 2026-08-28
-bug hunt. BUG-13 and BUG-15 are fixed and their cases now run unconditionally,
-as regression tests. BUG-14 is not fixed yet (it ships in PR4), so its one case
-keeps a skip marker of its own:
-
-    bash tests/run.sh                             # normal suite, green
-    SPARKLE_BUGHUNT=1 bash tests/run.sh python    # + the BUG-14 repro, red
-
-The marker used to sit at module level and gate all four cases at once. It is
-per-test now so that fixing one bug does not force the still-broken one's repro
-into the green suite alongside it.
+bug hunt. BUG-13 and BUG-15 shipped in PR2 and BUG-14 in PR4, so all four cases
+now run unconditionally in the ordinary suite and no `SPARKLE_BUGHUNT` marker
+survives in this file.
 """
 
 import contextlib
 import io
 import json
-import os
 import subprocess
 import sys
 from unittest import mock
 
-import pytest
-
 import compare as bc
-
-bughunt_only = pytest.mark.skipif(
-    os.environ.get("SPARKLE_BUGHUNT") != "1",
-    reason="bug-hunt repro; set SPARKLE_BUGHUNT=1 to run",
-)
 
 
 def _git(args, cwd):
@@ -117,21 +102,22 @@ def test_quality_gate_still_passes_a_genuinely_clean_change(tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# BUG-14  compare.py:22-24, 134 — STILL BROKEN, ships in PR4
+# BUG-14  compare.py — FIXED, kept as a regression test
 #
-# The one case in this file that is still a repro rather than a regression
-# test, hence the skip marker of its own below.
+# _pct_change used to return float("inf") when the baseline was 0, and that
+# value was handed straight to json.dumps, which emits a bare `Infinity` token.
+# RFC 8259 has no such literal, so the report this tool exists to produce was
+# not JSON: every strict parser rejected it, and so did any consumer that is
+# not Python. A baseline cost of 0 is reachable -- it is what an unpriced or
+# fully cache-read run produces.
 #
-# _pct_change returns float("inf") when the baseline is 0, and that value is
-# handed straight to json.dumps, which emits a bare `Infinity` token. RFC 8259
-# has no such literal, so the report this tool exists to produce is not JSON:
-# every strict parser rejects it, and so does any consumer that is not Python.
-# A baseline cost of 0 is reachable -- it is what an unpriced or fully
-# cache-read run produces.
+# It returns None (JSON `null`) now, and the verdict is computed from the raw
+# costs rather than from the percentage -- `None < 0` is a TypeError, so
+# returning None without that rewrite would have swapped a wrong report for a
+# crash.
 # ---------------------------------------------------------------------------
 
 
-@bughunt_only
 def test_report_is_valid_json_when_a_baseline_value_is_zero():
     report = bc.compare(_metrics(0, 10), _metrics(2.5, 10))
     rendered = json.dumps(report, indent=2)

@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -55,13 +56,51 @@ DEFAULT_FIXTURE = REPO_ROOT / "benchmark" / "fixtures" / "hello-world"
 # unconditionally, no opt-in. The Anthropic API is not a supported path here.
 API_KEY_ENV_VARS = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"]
 
-# Result-text substrings indicating a subscription usage/rate limit was hit
-# mid-run — reported distinctly from a generic error so it isn't confused
-# with a Sparkle-side bug.
-RATE_LIMIT_MARKERS = ["rate limit", "usage limit", "quota exceeded"]
+# A subscription usage/rate limit hit mid-run is reported distinctly from a
+# generic error so it isn't confused with a Sparkle-side bug.
+#
+# **The condition is not available structurally in this output mode.** The
+# documented `--output-format json` result subtypes are `success`,
+# `error_max_turns`, `error_max_budget_usd`, `error_during_execution` and
+# `error_max_structured_output_retries`
+# (https://code.claude.com/docs/en/agent-sdk/agent-loop, "Handle the
+# result"); a rate limit arrives as `error_during_execution`, which that
+# table defines as "an error interrupted the loop (for example, an API
+# failure or cancelled request)" — indistinguishable from any other API
+# failure. The one place the CLI reports it as its own category is the
+# `system/api_retry` event's `error: "rate_limit"` value, and that event
+# only exists under `--output-format stream-json`
+# (https://code.claude.com/docs/en/headless, "Handle API retries"). This
+# harness reads `json`, so keying on a subtype would mean inventing one.
+#
+# So the check stays textual, with two things the bare-substring version
+# lacked (BUG-26):
+#
+# 1. **It only looks at a turn that actually failed.** A phase that came
+#    back `is_error: false` cannot be a rate limit whatever its prose says,
+#    and `RunConfig.feature_brief` is caller-supplied — "Implemented the
+#    rate limit middleware; all tests pass" is an ordinary fixture result,
+#    not a limit report.
+# 2. **The phrasing is anchored to a limit being REPORTED** — a limit noun
+#    next to a reached/exceeded/hit verb — rather than to the words
+#    appearing anywhere in the text.
+RATE_LIMIT_PATTERNS = [
+    # "Claude usage limit reached", "API Error: Rate limit reached",
+    # "rate limit exceeded"
+    r"\b(?:rate|usage|quota|token|message|spend)\s+limits?\s+(?:reached|exceeded|hit)\b",
+    r"\bquota\s+exceeded\b",
+    # "You've hit your session limit · resets 3:45pm", "hit your weekly limit"
+    r"\bhit\s+(?:your|the)\s+(?:\w+\s+){0,2}limits?\b",
+    # "reached your usage limit", "exceeded your specified API usage limits"
+    r"\b(?:reached|exceeded)\s+(?:your|the)\s+(?:\w+\s+){0,3}limits?\b",
+    # "Your limit will reset at ..."
+    r"\blimits?\s+will\s+reset\b",
+]
+_RATE_LIMIT_RE = re.compile("|".join(RATE_LIMIT_PATTERNS), re.IGNORECASE)
 
 # Status markers surfaced in a command's final result text. Matched
-# case-insensitively as substrings.
+# case-SENSITIVELY and anchored to a line, by `_find_status_marker` — see
+# its docstring for why each of those two words is load-bearing.
 #
 # Only the structured protocol tokens a command's own vocabulary echoes
 # back verbatim belong here (commands/build.md's status enum:
@@ -72,9 +111,10 @@ RATE_LIMIT_MARKERS = ["rate limit", "usage limit", "quota exceeded"]
 # reply is guaranteed to echo) -- task-phase success is judged by
 # `is_error` alone instead, not a marker match. "HALT" (not "HALTED") is
 # commands/ship.md's actual vocabulary word for the PR-gate stop
-# (`commands/ship.md:658`); case-insensitive substring matching covers
-# HALT/HALTED/halting/etc. without needing to predict the model's exact
-# tense.
+# (`commands/ship.md:658`); an upper-case tense suffix is allowed
+# (HALT/HALTED) so the model's exact tense doesn't have to be predicted.
+# It used to be matched case-INsensitively, which also swept up every
+# lower-case "halt"/"escalation" in ordinary prose — see BUG-24.
 #
 # `AUTO_BUILD_COMPLETE` was removed with /sparkle:auto-build itself
 # (ROADMAP.md Phase 52, PR1) -- it was the one token in this list no
@@ -86,6 +126,37 @@ STATUS_MARKERS = [
     "HALT",
     "ESCALATION",
 ]
+
+# Markdown decoration a status line may open with, before the marker itself:
+# a bullet, a blockquote, a heading, bold/emphasis asterisks.
+_LINE_DECORATION = re.compile(r"[\s>#*+\-•]*")
+
+# What a status line may trail off with, after the marker: whitespace, closing
+# emphasis, sentence punctuation.
+_TRAILING_PUNCTUATION = re.compile(r"[\s.!*:;,)\]\-—]*")
+
+# A marker named in order to DENY it is a mention, not a status.
+#
+# `_DENIAL_AFTER` deliberately does not skip a colon: after a colon the marker
+# is a LABEL and what follows is its message, so "ESCALATION: could not
+# proceed" is a real escalation, while "BUILD_COMPLETE was never reached" —
+# marker as the subject of a negated verb — is not a completion.
+_DENIAL_AFTER = re.compile(
+    r"^\s+(?:(?:was|were|is|are|has|have|had|did|does|do|will|would|could|can|should)"
+    r"\s+(?:not|never)\b|\w+n['’]t\b)",
+    re.IGNORECASE,
+)
+_DENIAL_BEFORE = re.compile(
+    r"\b(?:not|never|without|failed\s+to|unable\s+to)\s+(?:\w+\s+){0,3}$",
+    re.IGNORECASE,
+)
+
+
+def _marker_pattern(marker: str) -> str:
+    """Case-SENSITIVE match on the protocol token, allowing an upper-case
+    tense suffix (HALT -> HALTED) but not a longer surrounding token."""
+    return rf"(?<![A-Z0-9_]){re.escape(marker)}[A-Z]*(?![A-Z0-9_])"
+
 
 WORKTREE_ROOT_PLACEHOLDER = "{{WORKTREE_ROOT}}"
 
@@ -376,11 +447,56 @@ def _parse_result(stdout: str) -> dict:
 
 
 def _find_status_marker(text: str) -> Optional[str]:
-    upper = text.upper()
+    """The status marker a result text actually reports, or None.
+
+    Three rules, each of which exists because the previous
+    "upper-case the whole text and substring-match" version got a specific
+    case wrong:
+
+    1. **Case-sensitive.** These are protocol tokens a command echoes back
+       verbatim, always upper-case. Matching case-insensitively meant the
+       ordinary English words inside a success summary counted: "nothing
+       required an escalation and the run did not halt" was classified as
+       HALT, and `run_lifecycle` then aborted a run that had succeeded.
+       `HALT[A-Z]*` still covers the tense variation ("HALTED") the old
+       comment wanted case-insensitivity for.
+
+    2. **Anchored to its line.** A marker counts when it opens its line
+       (after optional markdown decoration -- bullet, quote, heading, bold)
+       or closes it. A token buried mid-sentence is prose about the marker,
+       not the marker.
+
+    3. **Not a denial.** A line that names a token in order to say it did
+       NOT happen -- "BUILD_COMPLETE was never reached", "the phase never
+       reached BUILD_COMPLETE" -- is a mention, not a status. Anchoring
+       alone does not catch this: the denial sits at the start of its own
+       line, so it anchors perfectly.
+
+    When more than one marker survives, the LAST one in the text wins. The
+    old loop returned the first entry of `STATUS_MARKERS`, which is a
+    hand-ordered constant, so a phase that escalated after printing
+    BUILD_COMPLETE (or the reverse) was resolved by list order rather than
+    by what the phase actually ended on -- and BUILD_COMPLETE leads the
+    list, so the accident always fell in the false-success direction.
+    """
+    best: Optional[tuple] = None
     for marker in STATUS_MARKERS:
-        if marker in upper:
-            return marker
-    return None
+        for m in re.finditer(_marker_pattern(marker), text):
+            line_start = text.rfind("\n", 0, m.start()) + 1
+            line_end = text.find("\n", m.end())
+            if line_end == -1:
+                line_end = len(text)
+            before = text[line_start:m.start()]
+            after = text[m.end():line_end]
+            opens_line = _LINE_DECORATION.fullmatch(before) is not None
+            closes_line = _TRAILING_PUNCTUATION.fullmatch(after) is not None
+            if not (opens_line or closes_line):
+                continue
+            if _DENIAL_BEFORE.search(before) or _DENIAL_AFTER.match(after):
+                continue
+            if best is None or m.start() > best[0]:
+                best = (m.start(), marker)
+    return best[1] if best else None
 
 
 def _now() -> str:
@@ -391,6 +507,120 @@ def _append_log(run_dir: Path, label: str, record: dict) -> None:
     log_path = run_dir / f"{label}.harness.log"
     with open(log_path, "a", encoding="utf-8") as f:
         f.write(json.dumps(record) + "\n")
+
+
+# Phase name the DECISION_NEEDED resolution turn is logged under.
+#
+# A distinct name rather than a second `phase_end` for the same phase,
+# because `metrics.py`'s `phase_windows()` keys its `starts` dict by phase
+# name alone: a second `phase_end` for "task" would emit a second window
+# reusing the FIRST turn's start timestamp, so the report's `phases` array
+# would carry two overlapping entries with the same name. A
+# `phase_resolution` record would have been ignored by `phase_windows()`
+# entirely, which is tidier but leaves the resolution turn in no window at
+# all. A `phase_start`/`phase_end` pair under "<command>:resolution" gets
+# the turn its own correctly-bounded window, and needs no change to
+# `metrics.py`.
+RESOLUTION_PHASE_SUFFIX = ":resolution"
+
+
+def _is_rate_limited(phase_result: PhaseResult) -> bool:
+    """Whether this turn failed *because of* a usage/rate limit.
+
+    The failure gate comes first and is the load-bearing half — see
+    `RATE_LIMIT_PATTERNS` for why the other half has to stay textual.
+    """
+    if not phase_result.is_error:
+        return False
+    return bool(_RATE_LIMIT_RE.search(phase_result.raw_result_text))
+
+
+def _dispatch_turn(
+    config: RunConfig,
+    *,
+    phase: str,
+    prompt: str,
+    resume: bool,
+    sut_dir: Path,
+    run_dir: Path,
+    session_id: str,
+    child_env: dict,
+    execute,
+) -> PhaseResult:
+    """Run one `claude` turn, log its start and end, and return its result.
+
+    Extracted so the DECISION_NEEDED resolution turn goes through exactly
+    the same parse-record-check path as the turn that raised the decision;
+    it previously went through none of it (BUG-25).
+    """
+    argv = build_claude_argv(config, prompt, session_id=session_id, resume=resume)
+
+    started_at = _now()
+    _append_log(run_dir, config.label, {
+        "event": "phase_start", "phase": phase, "timestamp": started_at,
+        "session_id": session_id,
+    })
+
+    proc = execute(argv, cwd=sut_dir, env=child_env, capture_output=True, text=True)
+    ended_at = _now()
+    result = _parse_result(proc.stdout)
+    text = result.get("result", "") if isinstance(result, dict) else str(result)
+    marker = _find_status_marker(text)
+    is_error = bool(result.get("is_error")) if isinstance(result, dict) else True
+
+    phase_result = PhaseResult(
+        command=phase,
+        session_id=session_id,
+        started_at=started_at,
+        ended_at=ended_at,
+        status_marker=marker,
+        is_error=is_error,
+        cost_usd=result.get("total_cost_usd") if isinstance(result, dict) else None,
+        num_turns=result.get("num_turns") if isinstance(result, dict) else None,
+        duration_ms=result.get("duration_ms") if isinstance(result, dict) else None,
+        raw_result_text=text,
+    )
+    _append_log(run_dir, config.label, {
+        "event": "phase_end", "phase": phase, "timestamp": ended_at,
+        "session_id": session_id, "status_marker": marker, "is_error": is_error,
+        "cost_usd": phase_result.cost_usd, "num_turns": phase_result.num_turns,
+        # Truncated so a stalled/narrating phase (no marker, no error —
+        # exactly what happened on the first live run) is diagnosable
+        # from the harness log alone, without archaeology through
+        # ~/.claude/projects/*.jsonl to find the actual result text.
+        "result_excerpt": text[:500],
+    })
+    return phase_result
+
+
+def _guard_turn(
+    phase_result: PhaseResult,
+    *,
+    run_dir: Path,
+    command: str,
+    description: str,
+    expected_halt_commands: frozenset,
+) -> None:
+    """Raise HarnessHalt if this turn is one the run cannot proceed past.
+
+    DECISION_NEEDED returns without raising — resolving it is the caller's
+    job, and it must stay ahead of the `is_error` check, as it was before
+    this was a function.
+    """
+    if _is_rate_limited(phase_result):
+        raise HarnessHalt(
+            f"{description} hit a subscription usage/rate limit — not a Sparkle bug. "
+            f"Wait for the window to reset and re-run. See {run_dir}"
+        )
+    if phase_result.status_marker == "DECISION_NEEDED":
+        return
+    if phase_result.is_error:
+        raise HarnessHalt(f"{description} ended with an error — see {run_dir}")
+    if (phase_result.status_marker in ("HALT", "ESCALATION")
+            and command not in expected_halt_commands):
+        raise HarnessHalt(
+            f"{description} ended with {phase_result.status_marker} — see {run_dir}"
+        )
 
 
 def run_lifecycle(config: RunConfig, *, execute=subprocess.run) -> list:
@@ -405,71 +635,55 @@ def run_lifecycle(config: RunConfig, *, execute=subprocess.run) -> list:
     session_id = str(uuid.uuid4())
     results: list = []
     child_env = _clean_subprocess_env()
+    turn = dict(
+        sut_dir=sut_dir, run_dir=run_dir, session_id=session_id,
+        child_env=child_env, execute=execute,
+    )
 
     for i, (command, args_template) in enumerate(config.commands):
         args = args_template.format(slug=config.slug, brief=config.feature_brief)
         prompt = f"/sparkle:{command} {args}".strip()
-        resume = i > 0
-        argv = build_claude_argv(config, prompt, session_id=session_id, resume=resume)
 
-        started_at = _now()
-        _append_log(run_dir, config.label, {
-            "event": "phase_start", "phase": command, "timestamp": started_at,
-            "session_id": session_id,
-        })
-
-        proc = execute(argv, cwd=sut_dir, env=child_env, capture_output=True, text=True)
-        ended_at = _now()
-        result = _parse_result(proc.stdout)
-        text = result.get("result", "") if isinstance(result, dict) else str(result)
-        marker = _find_status_marker(text)
-        is_error = bool(result.get("is_error")) if isinstance(result, dict) else True
-
-        phase = PhaseResult(
-            command=command,
-            session_id=session_id,
-            started_at=started_at,
-            ended_at=ended_at,
-            status_marker=marker,
-            is_error=is_error,
-            cost_usd=result.get("total_cost_usd") if isinstance(result, dict) else None,
-            num_turns=result.get("num_turns") if isinstance(result, dict) else None,
-            duration_ms=result.get("duration_ms") if isinstance(result, dict) else None,
-            raw_result_text=text,
-        )
+        phase = _dispatch_turn(config, phase=command, prompt=prompt, resume=i > 0, **turn)
         results.append(phase)
-        _append_log(run_dir, config.label, {
-            "event": "phase_end", "phase": command, "timestamp": ended_at,
-            "session_id": session_id, "status_marker": marker, "is_error": is_error,
-            "cost_usd": phase.cost_usd, "num_turns": phase.num_turns,
-            # Truncated so a stalled/narrating phase (no marker, no error —
-            # exactly what happened on the first live run) is diagnosable
-            # from the harness log alone, without archaeology through
-            # ~/.claude/projects/*.jsonl to find the actual result text.
-            "result_excerpt": text[:500],
-        })
+        _guard_turn(
+            phase, run_dir=run_dir, command=command, description=f"'{command}'",
+            expected_halt_commands=config.expected_halt_commands,
+        )
 
-        rate_limited = any(m in text.lower() for m in RATE_LIMIT_MARKERS)
-        if rate_limited:
+        if phase.status_marker != "DECISION_NEEDED":
+            continue
+
+        resolution = config.resolutions.get(command)
+        if resolution is None:
             raise HarnessHalt(
-                f"'{command}' hit a subscription usage/rate limit — not a Sparkle bug. "
-                f"Wait for the window to reset and re-run. See {run_dir}"
+                f"DECISION_NEEDED during '{command}' with no pre-declared resolution — "
+                "failing closed rather than guessing an answer (see benchmark/README.md)."
             )
-        elif marker == "DECISION_NEEDED":
-            resolution = config.resolutions.get(command)
-            if resolution is None:
-                raise HarnessHalt(
-                    f"DECISION_NEEDED during '{command}' with no pre-declared resolution — "
-                    "failing closed rather than guessing an answer (see benchmark/README.md)."
-                )
-            # Re-dispatch with the resolution appended, per commands/build.md's
-            # DECISION_NEEDED handling (`commands/build.md:41`).
-            argv2 = build_claude_argv(config, f"resolutions: {resolution}", session_id=session_id, resume=True)
-            execute(argv2, cwd=sut_dir, env=child_env, capture_output=True, text=True)
-        elif is_error:
-            raise HarnessHalt(f"'{command}' ended with an error — see {run_dir}")
-        elif marker in ("HALT", "ESCALATION") and command not in config.expected_halt_commands:
-            raise HarnessHalt(f"'{command}' ended with {marker} — see {run_dir}")
+        # Re-dispatch with the resolution appended, per commands/build.md's
+        # DECISION_NEEDED handling (`commands/build.md:41`). Its result used
+        # to be dropped on the floor — never parsed, never checked for
+        # `is_error`, never logged — so a resolution turn that failed
+        # outright left the run reporting the phase as a success.
+        resolution_phase = f"{command}{RESOLUTION_PHASE_SUFFIX}"
+        resolved = _dispatch_turn(
+            config, phase=resolution_phase, prompt=f"resolutions: {resolution}",
+            resume=True, **turn,
+        )
+        results.append(resolved)
+        _guard_turn(
+            resolved, run_dir=run_dir, command=command,
+            description=f"the resolution turn for '{command}'",
+            expected_halt_commands=config.expected_halt_commands,
+        )
+        if resolved.status_marker == "DECISION_NEEDED":
+            # One pre-declared answer, one re-dispatch. A second decision
+            # point has no declared answer, so it fails closed for the same
+            # reason the first one does rather than looping.
+            raise HarnessHalt(
+                f"the resolution turn for '{command}' raised a second DECISION_NEEDED — "
+                "failing closed rather than guessing an answer (see benchmark/README.md)."
+            )
 
     return results
 

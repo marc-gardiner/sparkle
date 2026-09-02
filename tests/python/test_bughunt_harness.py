@@ -1,25 +1,20 @@
-"""Repro tests for benchmark/harness.py. See .untracked/bug-hunt-2026-08-28.md.
+"""Regression tests for benchmark/harness.py. See .untracked/bug-hunt-2026-08-28.md.
 
-Gated behind SPARKLE_BUGHUNT=1, like tests/python/test_bughunt_compare.py:
-
-    SPARKLE_BUGHUNT=1 bash tests/run.sh python
+Each case asserts the correct behaviour of a defect found by the 2026-08-28
+bug hunt. BUG-24, BUG-25 and BUG-26 are all fixed (ROADMAP.md Phase 54, PR4),
+so the module-level `SPARKLE_BUGHUNT` skip marker that used to gate the whole
+file is gone and these run in the ordinary suite.
 
 `run_lifecycle` takes an injected `execute`, so none of this spawns a real
 `claude` process or spends any subscription usage.
 """
 
 import json
-import os
 import types
 
 import pytest
 
 import harness as h
-
-pytestmark = pytest.mark.skipif(
-    os.environ.get("SPARKLE_BUGHUNT") != "1",
-    reason="bug-hunt repro; set SPARKLE_BUGHUNT=1 to run",
-)
 
 
 @pytest.fixture(autouse=True)
@@ -57,20 +52,22 @@ def _stub(*bodies):
 
 
 # ---------------------------------------------------------------------------
-# BUG-24  harness.py:349-355
+# BUG-24  benchmark/harness.py — FIXED, kept as a regression test
 #
-# _find_status_marker upper-cases the result text and returns the first entry of
-# STATUS_MARKERS found as a bare SUBSTRING. Two consequences:
+# _find_status_marker used to upper-case the result text and return the first
+# entry of STATUS_MARKERS found as a bare SUBSTRING. Two consequences:
 #
 #   * "HALT" is four letters that occur inside ordinary English. A clean success
-#     summary saying the run "did not halt" is classified as a HALT, and
-#     run_lifecycle then raises HarnessHalt and aborts a run that succeeded.
-#   * A message that names a token in order to DENY it ("BUILD_COMPLETE was
-#     never reached") is classified as that token — a false success.
+#     summary saying the run "did not halt" was classified as a HALT, and
+#     run_lifecycle then raised HarnessHalt and aborted a run that succeeded.
+#   * A message that named a token in order to DENY it ("BUILD_COMPLETE was
+#     never reached") was classified as that token — a false success.
 #
-# The comment at :62-77 argues substring matching covers HALT/HALTED/halting
-# without predicting the model's tense. It also covers every other word that
-# contains those letters, which is the part not considered.
+# The old comment argued substring matching covers HALT/HALTED/halting without
+# predicting the model's tense. It also covered every other word containing
+# those letters, which was the part not considered. The matcher is now
+# case-sensitive and line-anchored, and skips a marker used as the subject of a
+# negated verb.
 # ---------------------------------------------------------------------------
 
 
@@ -98,22 +95,64 @@ def test_a_real_marker_is_still_found():
     assert h._find_status_marker("DECISION_NEEDED: pick one") == "DECISION_NEEDED"
 
 
+def test_a_labelled_marker_is_not_mistaken_for_a_denial():
+    """Control for the denial rule: after a colon the marker is a LABEL and
+    what follows is its message, so a negation there belongs to the message
+    and is not a denial of the marker."""
+    assert h._find_status_marker("ESCALATION: could not proceed") == "ESCALATION"
+    assert h._find_status_marker("HALTED: gh not authenticated") == "HALT"
+
+
 # ---------------------------------------------------------------------------
-# BUG-25  harness.py:436-437
+# BUG-24, second finding — marker precedence. FIXED, kept as a regression test.
+#
+# Found by reading the function rather than by a failing test, so this case was
+# written before the fix. The loop was `for marker in STATUS_MARKERS: if marker
+# in upper: return marker`, and STATUS_MARKERS is ordered BUILD_COMPLETE,
+# DECISION_NEEDED, HALT, ESCALATION. When a result legitimately carried two
+# markers, the winner was decided by the order of a hand-written constant
+# rather than by the text — and BUILD_COMPLETE leads that list, so the accident
+# always fell in the false-success direction. Line-anchoring alone does not
+# settle it: both markers below open their own line, so both anchor.
+#
+# The last marker in the text is the verdict the phase actually ended on.
+# ---------------------------------------------------------------------------
+
+
+def test_the_last_marker_in_the_text_wins_not_the_first_in_the_constant():
+    text = (
+        "BUILD_COMPLETE\n"
+        "...then the integration verify failed.\n"
+        "ESCALATION: the phase could not proceed."
+    )
+    assert h._find_status_marker(text) == "ESCALATION", (
+        "a phase that escalated after printing BUILD_COMPLETE was reported as "
+        "complete, because STATUS_MARKERS' hand-written order decided the "
+        "winner rather than what the phase actually ended on"
+    )
+
+
+def test_marker_precedence_is_positional_in_both_directions():
+    """Control: the rule is 'last in the text', not 'ESCALATION always wins'."""
+    text = "ESCALATION: the first attempt could not proceed.\nBUILD_COMPLETE"
+    assert h._find_status_marker(text) == "BUILD_COMPLETE"
+
+
+# ---------------------------------------------------------------------------
+# BUG-25  benchmark/harness.py — FIXED, kept as a regression test
 #
 #     argv2 = build_claude_argv(config, f"resolutions: {resolution}", ...)
 #     execute(argv2, cwd=sut_dir, env=child_env, capture_output=True, text=True)
 #
-# The return value is dropped on the floor. It is never parsed, never checked
+# The return value was dropped on the floor. It was never parsed, never checked
 # for `is_error`, never appended to `results`, and never written to the harness
-# log. So:
+# log — so a resolution turn that FAILED was reported as a successful phase,
+# and the turn appeared in no phase window in the metrics report.
 #
-#   * a resolution turn that FAILS is reported as a successful phase, and
-#   * its cost and turns vanish from the measurement entirely.
-#
-# The second is the serious one: this module exists to measure cost, and
-# metrics.py builds its per-phase windows from this log. Every DECISION_NEEDED
-# phase is therefore under-reported by a whole turn.
+# The report's `cost_usd` was NOT affected, contrary to the hunt's note: the
+# re-dispatch resumes the same session_id, so its usage lands in the same
+# transcript, and metrics.py sums cost from transcript buckets rather than from
+# this log.
 # ---------------------------------------------------------------------------
 
 
@@ -150,21 +189,51 @@ def test_the_resolution_turn_is_recorded_in_the_harness_log(tmp_path):
     assert logged_cost == pytest.approx(5.00), (
         f"the harness spent 5.00 across 2 `claude` invocations but logged "
         f"{logged_cost} — the DECISION_NEEDED resolution turn is discarded, so "
-        f"metrics.py under-reports every phase that hits one"
+        f"its turn is missing from the harness log"
     )
 
 
+def test_the_resolution_turn_gets_a_phase_window_of_its_own(tmp_path):
+    """The resolution turn is logged under `<command>:resolution`, not as a
+    second phase_end for the command itself.
+
+    metrics.py's phase_windows() keys its `starts` dict by phase name alone, so
+    a second phase_end for "task" would emit a second window reusing the FIRST
+    turn's start timestamp — two overlapping entries with the same name in the
+    report's `phases` array.
+    """
+    execute = _stub(
+        {"result": "DECISION_NEEDED: choose an option", "is_error": False},
+        {"result": "resolved, all good", "is_error": False},
+    )
+    config = _config(tmp_path, resolutions={"task": "pick option A"})
+    h.run_lifecycle(config, execute=execute)
+
+    log = config.run_dir() / f"{config.label}.harness.log"
+    records = [json.loads(l) for l in log.read_text(encoding="utf-8").splitlines() if l.strip()]
+
+    assert [(r["event"], r["phase"]) for r in records] == [
+        ("phase_start", "task"),
+        ("phase_end", "task"),
+        ("phase_start", "task:resolution"),
+        ("phase_end", "task:resolution"),
+    ]
+
+
 # ---------------------------------------------------------------------------
-# BUG-26  harness.py:60, 423-427
+# BUG-26  benchmark/harness.py — FIXED, kept as a regression test
 #
-# RATE_LIMIT_MARKERS are matched as bare substrings of the result text, so a
-# task whose own SUBJECT is rate limiting produces a result mentioning "rate
-# limit" and the harness aborts with "hit a subscription usage/rate limit — not
-# a Sparkle bug". The one thing this message asserts is the one thing that is
-# not true, and it sends the reader off to wait for a window that never closes.
+# Rate-limit markers were matched as bare substrings of the result text, so a
+# task whose own SUBJECT was rate limiting produced a result mentioning "rate
+# limit" and the harness aborted with "hit a subscription usage/rate limit —
+# not a Sparkle bug". The one thing that message asserts was the one thing that
+# was not true, and it sent the reader off to wait for a window that never
+# closes.
 #
-# The feature brief is caller-supplied (RunConfig.feature_brief), so this is
-# reachable by writing an ordinary benchmark fixture.
+# The feature brief is caller-supplied (RunConfig.feature_brief), so this was
+# reachable by writing an ordinary benchmark fixture. The check now only looks
+# at a turn that actually failed, and anchors the phrasing to a limit being
+# reported.
 # ---------------------------------------------------------------------------
 
 
@@ -179,3 +248,15 @@ def test_a_task_about_rate_limiting_is_not_mistaken_for_a_rate_limit(tmp_path):
     # subscription window that was never hit.
     results = h.run_lifecycle(config, execute=execute)
     assert len(results) == 1
+
+
+def test_a_real_usage_limit_still_halts_the_run(tmp_path):
+    """Control: the condition this check exists to catch is still caught."""
+    execute = _stub(
+        {"result": "Claude usage limit reached. Your limit will reset at 3:45pm.",
+         "is_error": True},
+    )
+    config = _config(tmp_path)
+
+    with pytest.raises(h.HarnessHalt, match="usage/rate limit"):
+        h.run_lifecycle(config, execute=execute)
