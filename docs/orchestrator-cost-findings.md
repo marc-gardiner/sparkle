@@ -7,8 +7,16 @@ is archived; every recommendation in it shipped and is now redundant with the im
 it produced. This part is kept in full because it carries results and a specific negative
 finding that aren't restated anywhere else in the repo.)
 
-Measured with the `benchmark/` harness building FEAT-013 (Level 3) on the `ai-portal`
-`sparkle-v2` SUT, plan→creative→build to `BUILD_COMPLETE`. Reference: `benchmark/baselines/`.
+Measured with the *original* `benchmark/` harness building FEAT-013 (Level 3) on the `ai-portal`
+`sparkle-v2` SUT, plan→creative→build to `BUILD_COMPLETE`.
+
+> **These numbers are not reproducible from this repo, and no baseline file backs them.** Both
+> the harness that produced them and the SUT it ran against are gone: `ai-portal` is an external
+> project this repo has no access to, and the harness was rebuilt from scratch in `ROADMAP.md`
+> Phase 14 against a new fixture (`benchmark/fixtures/hello-world/`), which orphans the $119.94
+> FEAT-013 anchor. `benchmark/baselines/` holds only a `README.md` stating what a run must show
+> before it is promoted to an anchor — there is no committed baseline yet. Treat everything below
+> as a dated record of what was observed once, not as a figure to compare a new run against.
 
 ## What worked — shipped
 
@@ -118,6 +126,6 @@ per-phase numbers × the loop structure; auto-build has **not** been run through
 harness end-to-end. The ±25–35% single-run noise floor applies, and a multi-phase autonomous run
 has its own risk surface (worktree propagation now spans *two* nested dispatch hops — the same
 plumbing failure mode hardened above, now with one more seam; the per-phase commit-guard remains
-the backstop). Treat the cost claim as a directional extension of a measured pattern until a
-head-to-head auto-build run is recorded in `benchmark/baselines/`. See ROADMAP.md Phase 27
-(subagent roster audit).
+the backstop). No head-to-head run will ever be recorded: the command was removed before one happened, which
+is the point. See ROADMAP.md Phase 27 (subagent roster audit) for the rule this left behind —
+benchmark a tier added by analogy before shipping it, not after.

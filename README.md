@@ -268,10 +268,14 @@ After installation, initialize Memory in your project:
 
 ## Table of Contents
 
+- [Why Sparkle?](#why-sparkle)
+- [Quick Start](#quick-start)
 - [Workflow Summary](#workflow-summary)
 - [Detailed Workflow](#detailed-workflow)
 - [Installation Guide](#installation-guide)
 - [Developer Guide](#developer-guide)
+- [License](#license)
+- [Support](#support)
 
 ---
 
@@ -280,7 +284,7 @@ After installation, initialize Memory in your project:
 Sparkle routes tasks through complexity-appropriate workflows:
 
 ```
-Level 1 (Quick fixes):     /sparkle:task → /sparkle:build → /sparkle:ship
+Level 1 (Quick fixes):     /sparkle:task (implements inline) → /sparkle:ship
 Level 2 (Enhancements):    /sparkle:roadmap → /sparkle:plan → /sparkle:build → (recommended) /sparkle:verify uat → /sparkle:ship
 Level 3-4 (Features):      /sparkle:roadmap → /sparkle:plan → /sparkle:design → /sparkle:build (×N) → /sparkle:verify uat → /sparkle:build (E2E impl) → /sparkle:reflect → /sparkle:ship
 ```
@@ -290,6 +294,10 @@ Level 3-4 (Features):      /sparkle:roadmap → /sparkle:plan → /sparkle:desig
 - **TDD-enforced** - Tests written before implementation
 - **Context-efficient** - Load only what's needed, when needed
 - **Crash-resilient** - Automatic state tracking enables resumption
+
+At Level 1 there is no separate build step: `/sparkle:task`'s default fast path runs one
+TDD agent and one affected-test run inline, so implementation has already happened when
+the command returns. `/sparkle:task --full` hands off to `/sparkle:build` instead.
 
 ---
 
@@ -312,7 +320,7 @@ Level 3-4 (Features):      /sparkle:roadmap → /sparkle:plan → /sparkle:desig
 | `/sparkle:brainstorm` | Turn an idea into a build-ready task through conversation (roadmap+plan+creative) | All levels |
 | `/sparkle:init` | Initialize Memory for a project | - |
 | `/sparkle:init uat` | UAT configuration setup (one-time) | - |
-| `/sparkle:init ux` | Scaffold ux-patterns.md (v1.8 stub) | - |
+| `/sparkle:init ux` | Scaffold ux-patterns.md (template + optional live walk) | - |
 | `/sparkle:task` | Quick task execution | Level 1 only |
 | `/sparkle:roadmap` | Manage features and versions | All levels |
 | `/sparkle:plan` | Create implementation plans | Level 2-4 |
@@ -324,6 +332,7 @@ Level 3-4 (Features):      /sparkle:roadmap → /sparkle:plan → /sparkle:desig
 | `/sparkle:ship` | Archive task + create PR | All levels |
 | `/sparkle:verify` | Ad-hoc verification; `--taxonomy` lints a task spec | All levels |
 | `/sparkle:verify uat` | Browser-based User Acceptance Testing | Level 2-4 (after build) |
+| `/sparkle:rules-index` | Rebuild the agent-rules index so dispatched agents see recent edits | - |
 | `/sparkle:doctor` | Git/config health check (on-demand) | - |
 
 ### Command Details
@@ -434,7 +443,7 @@ Drives a real Chromium instance (via the Claude-in-Chrome MCP) through a documen
 Interview-driven setup for `/sparkle:verify uat`. Populates `.sparkle/uat-config.md` (base URLs, auth strategy, credential vault, persona-role → test-account map, viewport presets, parallelism cap, isolation strategy, screenshot retention). Auto-prompted by `/sparkle:init` (greenfield).
 
 #### `/sparkle:init ux`
-Scaffolds `.sparkle/ux-patterns.md` for the `/sparkle:verify uat` UX-conformance pass. v1.8 ships a stub: template scaffold (default) plus optional single-source live-walk via `--live-walk <base-url>`. Hand-written `ux-patterns.md` is fully supported. Full multi-source ingest (Figma + Storybook + design-doc + interview loop) is on the v1.9 roadmap.
+Scaffolds `.sparkle/ux-patterns.md` for the `/sparkle:verify uat` UX-conformance pass. What ships today is deliberately a stub: a template scaffold (default) plus an optional single-source live walk via `--live-walk <base-url>`. Hand-written `ux-patterns.md` is a first-class supported input — teams who prefer to author by hand can skip this subcommand entirely. The full multi-source ingest (Figma + Storybook + design-doc + interview loop) is designed but unbuilt; it lives in [`docs/ux-ingest-roadmap.md`](docs/ux-ingest-roadmap.md), not in `ROADMAP.md`'s queue, so it has no scheduled position.
 
 #### `/sparkle:c4`
 Builds robust [C4 model](https://c4model.com/) architecture documentation into `.sparkle/c4/` using a bottom-up approach: walks every source directory (Code level) → synthesizes logical components (Component level) → maps to deployment topology (Container level) → distills system context with personas (Context level). Designed for **enterprise-scale brownfield codebases** where a complete file-level mapping unlocks better planning and creative decisions.
@@ -675,12 +684,12 @@ sparkle/
 ├── context/      # Progressive context, loaded on demand — see docs/technical-guide.md §5
 ├── graph/        # workflow-graph.yaml — the lifecycle spine (docs/technical-guide.md §2)
 ├── scripts/      # Deterministic Tier 0 gates — exit codes, no override flags
-├── hooks/        # PreToolUse backstops (hooks.json)
+├── hooks/        # PreToolUse / PermissionRequest / SessionEnd backstops (hooks.json)
 ├── templates/    # Memory document templates, scaffolded by /sparkle:init
 ├── skills/       # Claude Code skills this plugin ships (e.g. benchmark-compare)
 ├── tools/        # Opt-in developer tooling (e.g. the context-status-line shell prompt)
-├── benchmark/    # The cost/quality benchmark harness — bash benchmark/harness.py
-├── tests/        # bash + git only — `bash tests/run.sh`
+├── benchmark/    # The cost/quality benchmark harness — `python benchmark/harness.py`
+├── tests/        # `bash tests/run.sh` — shell suite (bash + git), then a pytest step
 ├── docs/         # This guide, the technical guide, the user guide, design records
 ├── vendor/       # Vendored third-party assets (axe-core, see License below)
 ├── CLAUDE.md     # Full plugin structure + contributor guidance

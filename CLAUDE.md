@@ -113,7 +113,8 @@ sparkle/
 │   ├── build-steps/             # Per-step detail for /sparkle:build (step3-tdd … step11-git-completion)
 │   ├── init/                    # /sparkle:init sub-flows (default flow, brownfield, permissions, memory refresh, uat-init, ux-ingest)
 │   ├── verify/                  # /sparkle:verify sub-flows (code-verification, uat)
-│   ├── archive/                 # Superseded context kept for reference — NOT loaded by any command
+│   ├── c4-steps/                # Per-step detail for /sparkle:c4 (step5-container)
+│   ├── archive/                 # /sparkle:ship's sub-flows (merge-and-pr, worktree + orphan cleanup) — LIVE, loaded by ship.md
 │   ├── workflow-graph.md        # THE contract for the workflow graph, its ledger, and how to query it
 │   ├── entry-lane.md            # THE prologue every command runs — authored once, not restated
 │   ├── iron-law.md              # THE debugging discipline every fix loop runs (+ its record)
@@ -145,7 +146,9 @@ sparkle/
 │   ├── api-rest-requirements.md
 │   ├── api-graphql-requirements.md
 │   ├── environment-management.md
+│   ├── tool-usage-conventions.md    # Tool-choice conventions handed to build subagents
 │   ├── c4-term-extraction.md    # Per-language term extraction for c4-code
+│   ├── c4-entity-extraction.md  # Per-language domain-entity extraction for c4-code
 │   ├── c4-external-integrations.md          # External-integration discovery + approval gate
 │   └── c4-iac-adapters.md       # IaC → container inventory adapters
 ├── templates/              # Memory document templates + distributed scripts
@@ -179,6 +182,7 @@ sparkle/
 │   ├── ux-patterns-template.md
 │   ├── claude_hook_session_end.sh    # Session logging hook (copied to .agent-logs/ on init)
 │   ├── claude_transcript_to_md.py    # Transcript→Markdown converter (copied to .agent-logs/ on init)
+│   ├── claude_telemetry.py               # Per-session token/latency aggregation from the same transcript
 │   └── sparkle-probe.sh                  # Consolidated read-only env probe (run once by /sparkle:init discovery)
 ├── graph/
 │   └── workflow-graph.yaml # THE workflow graph — lifecycle spine, validated by scripts/graph-validator.sh
@@ -187,12 +191,34 @@ sparkle/
 │   ├── provenance-validator.sh  # a work item's ledger + the fail-closed transition check
 │   ├── workflow-position.sh     # the GPS query behind /sparkle:go
 │   ├── taxonomy-lint.sh         # T-001…T-010 over a task file; gates plan and build
+│   ├── glossary-lint.sh         # glossary drift against a project's c4-glossary.md
+│   ├── glossary-hash.sh         # THE canonical terms_input_hash the glossary pair agrees on
 │   ├── placeholder-scan.sh      # how much of a memory file is still its template (advisory)
 │   ├── investigation-guard.sh   # I1…I7 over a fix loop's iteration logs; gates build Steps 6, 7, 8
+│   ├── commit-guard.sh          # commit-integrity gate for /sparkle:build Step 11
+│   ├── worktree-setup.sh        # worktree creation, as a gate rather than an agent's free-hand git
+│   ├── pr-body-guard.sh         # PR bodies against pr-conventions.md § 1; also run by CI
+│   ├── rules-safety-guard.sh    # safety scan over user-supplied agent-rule files
+│   ├── critique-paste-guard.sh  # non-canonical-token scan over pasted external critique
+│   ├── agent-registry-guard.sh  # agents/*.md frontmatter vs. their dispatch sites
+│   ├── reference-guard.sh       # every path the plugin's prose points at actually exists
+│   ├── structure-scan.sh        # structural measurement of a repo — Tier 0 half of the futures ledger
+│   ├── futures-ledger.sh        # appends one structural reading per archived task, reports trends
+│   ├── hello-world-check.sh     # pre-PR mechanical smoke over the Hello World benchmark fixture
 │   ├── lib/taxonomy-sets.sh     # shared reader for canonical-taxonomy.md's closed sets
 │   └── lib/*.awk                # shared strict-subset parsers for the graph and the ledger
-├── hooks/
-│   └── hooks.json          # Hook configuration
+├── hooks/                  # PreToolUse / PermissionRequest / SessionEnd backstops
+│   ├── hooks.json                    # which script runs on which event and tool matcher
+│   ├── protected-branch-guard.sh     # blocks a commit on a protected branch (invariant 5)
+│   ├── secrets-scan-guard.sh         # blocks a commit/push carrying a credential-shaped string
+│   ├── workflow-transition-guard.sh  # blocks a commit / .sparkle write whose ledger does not validate
+│   └── auto-approve-plugin-reads.sh  # suppresses permission prompts for the plugin's own files
+├── skills/                 # Claude Code skills this plugin ships (benchmark-compare)
+├── tools/                  # Opt-in developer tooling (context-status-line)
+├── vendor/                 # Vendored third-party assets (axe-core — see vendor/README.md)
+├── benchmark/              # Cost/quality harness — `python benchmark/harness.py` (see benchmark/README.md)
+├── tests/                  # `bash tests/run.sh` — shell suite + a pytest step (see tests/README.md)
+├── docs/                   # User guide, technical guide, guiding principles, design records
 └── README.md
 ```
 
@@ -225,10 +251,16 @@ first, then this table. Removing the duplication outright is tracked in `ROADMAP
 
 | Level | Characteristics | Workflow |
 |-------|-----------------|----------|
-| **Level 1** | Bug fixes, typos, single file | `/sparkle:task` -> `/sparkle:build` -> `/sparkle:ship` |
+| **Level 1** | Bug fixes, typos, single file | `/sparkle:task` (implements inline) -> `/sparkle:ship` |
 | **Level 2** | Simple enhancements, clear requirements | `/sparkle:roadmap` -> `/sparkle:plan` -> `/sparkle:build` -> `/sparkle:ship` |
 | **Level 3** | Design decisions needed, multiple components | Add `/sparkle:design` before build |
 | **Level 4** | Architectural changes, multi-phase | Same as L3, mandatory archiving |
+
+**Level 1 does not call `/sparkle:build`.** `/sparkle:task`'s fast path is the default:
+one TDD agent, one affected-test run, commit — implementation has already happened by
+the time the command returns, so there is no separate build step left to invoke. Pass
+`--full` and `/sparkle:task` hands off to `/sparkle:build` for the complete pipeline
+instead. `/sparkle:reflect` is optional at Levels 1-2 and expected at Levels 3-4.
 
 ## Subagents
 
@@ -256,7 +288,21 @@ The plugin spawns specialized subagents for complex work:
 - **Research Adversarial / First-Principles Agents** - Challenge high-stakes ADOPTs and audit assumptions
 - **Research Planning Handoff Agent** - Produces concise `/sparkle:plan` handoff context
 
+### C4 Agents
+Dispatched by `/sparkle:c4`, bottom-up: code → component → container → context.
+- **C4 Code / Component / Container / Context** - One level each; the code agent walks a single source directory, the rest synthesize upward
+- **Entity + Glossary Aggregators** - Mechanical merge of entities and extracted terms across code-level docs
+- **Annotator / Backlink** - Write the AUTO-MANAGED reference blocks into `architecture.md`/`technology.md`, and the parent/child cross-references between docs
+- **C4 Verifier** - Independent re-walk: coverage, manifest-vs-disk drift, IaC re-discovery
+
+### UAT Agents
+- **UAT Walker** - Walks one journey section against the live app in a browser
+- **UAT UX Walker** - Drafts `ux-patterns.md` from observed UI patterns, for `/sparkle:init ux`
+- **UAT Synthesizer** - Dedupes findings, classifies severity, runs the UX-conformance pass, writes the report
+- **UAT E2E Spec Writer** - Turns a PASS run's telemetry into a framework-agnostic E2E spec
+
 ### Other Agents
+- **Spec Writer** - Authors the `## Specification` for `/sparkle:plan` and `/sparkle:brainstorm` — the single owner of the spec standard
 - **Reflection Agent** - Task and ecosystem evaluation
 
 ## Memory Structure
@@ -328,7 +374,7 @@ follows, and `ROADMAP.md` Phase 34 for the audit that named them.
 - **`${CLAUDE_PLUGIN_ROOT}`** — an environment variable populated by Claude Code's
   plugin loader at dispatch time, pointing at the installed plugin's root directory.
   Used as a path-resolution primitive throughout `commands/`, `agents/`, and
-  `context/` (455 references across 87 files, per a 2026-08-10 grep); there is no
+  `context/` (468 references across 83 files, per a 2026-09-02 grep); there is no
   documented fallback or equivalent for a host without that loader convention.
 - **`hooks/hooks.json`** — the `PreToolUse`, `PermissionRequest`, and `SessionEnd`
   events are Claude Code's own hook system. No other harness is known to expose an
@@ -349,9 +395,33 @@ Claude-Code-plugin-distribution trade, not a dispatch-layer one.
 **This repo is not built using Sparkle.** It has no Memory directory of its own and isn't dogfooded on itself, so `CLAUDE.md` — not a `/sparkle:*` workflow — is what governs how work on this codebase actually happens. New to the codebase? [`docs/technical-guide.md`](docs/technical-guide.md) is a diagram-first orientation to the workflow graph, subagent tiering, and memory/branch routing — read it before this file's Plugin Structure tree if you want the "why" before the "where." Read [`docs/guiding-principles.md`](docs/guiding-principles.md) before making non-trivial changes to `commands/`, `agents/`, or `context/`, and before any audit/analysis pass over the plugin itself (context-economy or agent-security review, a `/futures`-style structural pass, etc.). It documents the lenses used to find the issues tracked in `ROADMAP.md` (Lens 1 in Phase 11, Lens 2 in Phases 2-3, Lens 3 in Phase 33), written so they can be re-applied rather than re-derived each time.
 
 ### Project Tech Stack
-- Markdown-based command definitions
-- Python for session logging hooks
-- Shell scripts for hook orchestration
+- **Markdown** — every command, agent, and context file. This is the product; the code exists to gate it
+- **YAML** — `graph/workflow-graph.yaml`, the lifecycle spine
+- **Bash** — the Tier 0 gates in `scripts/`, the `hooks/` backstops, and the test runner
+- **Python** — the `benchmark/` harness and the session telemetry/transcript tooling in `templates/`
+- **pytest** — the one installed dependency, and only for `tests/python/`
+
+### Running the Tests
+
+```bash
+bash tests/run.sh                 # everything — shell suite, then a pytest step
+bash tests/run.sh commit-guard    # only files whose path matches the filter
+```
+
+Same command CI runs (`.github/workflows/tests.yml`, `ubuntu-latest`). **CI verifies
+POSIX only**, so a Windows-only break stays invisible until someone runs the suite
+under Git Bash by hand — that is how 25 failures once accumulated unnoticed
+(`ROADMAP.md` Phase 54). The full suite is slow on Windows; use the filter argument
+while iterating. Conventions, helpers, and the portability rules that came out of
+Phase 54 are in [`tests/README.md`](tests/README.md).
+
+`tests/bug-hunt/` holds repros for defects that are **not fixed yet**, so they are red
+by design and gated: `SPARKLE_BUGHUNT=1 bash tests/run.sh bug-hunt`.
+
+Touching `commands/`, `agents/`, or `context/`? Those are the surfaces most likely to
+break a handoff silently and the shell suite cannot see them. `bash scripts/hello-world-check.sh`
+drives the Hello World fixture through a real `claude` session and checks the
+command → agent → worktree → commit → PR-gate chain end to end.
 
 ### Adding Commands
 1. Create new `.md` file in `commands/`
