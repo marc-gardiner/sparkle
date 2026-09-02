@@ -2549,8 +2549,8 @@ marker) so today's proof becomes tomorrow's regression test. When the last one i
       fixed at the level of the wrong assumption rather than the symptom: heading
       comparison right-trims, the rolling-branch check matches a whole token, T-003/T-004
       reuse T-005's bullet prefix, and the worktree path disambiguates on collision
-      instead of encoding around it. **Two fixes landed differently than the hunt
-      proposed**, both recorded in the changelog: the widened `subagent_type` pattern
+      instead of encoding around it. **Three fixes landed differently than the hunt
+      proposed**, all recorded in the changelog: the widened `subagent_type` pattern
       needs a *closing* anchor per alternative or it matches a prefix (it reported the
       documentation placeholder as a dispatch of the non-existent agent `design-`), and
       BUG-28's threshold is a proportional 1.8x rather than the proposed `LIMIT * 2` —
@@ -2558,6 +2558,15 @@ marker) so today's proof becomes tomorrow's regression test. When the last one i
       limit out of `huge` and fails `structure-scan.test.sh:176`, a test that predates the
       hunt. The `-100` was not a mistake; its being *affine* was, and 1.8x reproduces the
       default's 900 exactly while staying a strict subset of `large` at every limit.
+      And BUG-06 is deliberately NOT idempotent for a repeat request on the same branch:
+      the hunt proposed that half, an existing test pins the opposite (exit 1, with git's
+      own error, because git refuses one branch in two worktrees), and it was caught by a
+      full-suite run rather than in isolation — the occupant check only appeared to work
+      because `pwd` and `git worktree list --porcelain` spell Windows paths differently
+      (`/c/...` vs `C:/...`), so it silently fell through to git's error. **Three of the
+      hunt's proposed fixes were wrong in the same way**: each was checked against the
+      defect it targets and not against the behaviour already pinned around it. Worth
+      remembering before the next hunt's fixes are applied as written.
       The whole `tests/bug-hunt/` tree is green un-gated: `all 72 passed (5 files)`.
 - [ ] **Add a `shellcheck` gate to `.github/workflows/tests.yml`.** Infrastructure finding,
       not a defect: the repo is ~24 hand-written shell scripts, `# shellcheck` directives

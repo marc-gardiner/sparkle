@@ -57,9 +57,15 @@ and routed a task that had never started to `/sparkle:ship`.
   `feature/add-auth` and `feature-add-auth` both produce `feature-add-auth`. The
   second worktree failed with git's opaque "already exists", naming neither
   branch. A collision is now detected and disambiguated with a short branch
-  digest, and re-creating a worktree that already belongs to the same branch
-  succeeds instead of failing. Existing worktrees keep their paths: the
-  flattened name still belongs to whichever branch claimed it first.
+  digest. Existing worktrees keep their paths: the flattened name still belongs
+  to whichever branch claimed it first. **Departure from the plan:** the hunt
+  also proposed making a repeat request for the *same* branch succeed
+  idempotently. It does not, because an existing test pins the opposite — asking
+  twice still exits 1 with git's own error, since git refuses to check one
+  branch out in two worktrees. Dropping that half also keeps the script from
+  comparing its own idea of a path against git's, which on Windows disagree
+  (`/c/...` versus `C:/...`) and would have made the outcome depend on path
+  spelling rather than on fact.
 
 - **The agent registry checks all three dispatch spellings.** It grepped for the
   double-quoted form only, so a typo'd agent name written single-quoted or bare

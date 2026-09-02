@@ -74,41 +74,24 @@ fi
 # paths they have, and only a genuine second claimant is given a suffixed one.
 # `git hash-object` is the digest because git is already a hard dependency
 # here — no assumption about sha1sum/md5sum/shasum being installed.
+#
+# DELIBERATELY NOT IDEMPOTENT for the same branch. Asking twice for one
+# branch's worktree still fails, because git refuses to check a branch out in
+# two worktrees at once and says so in its own words — which is the existing
+# pinned contract (tests/scripts/worktree-setup.test.sh: "requesting the same
+# branch's worktree a second time fails (exit 1), and reports git's own
+# error"). Letting git enforce that also keeps this script off any comparison
+# between its own idea of a path and git's: on Windows `pwd` gives `/c/...`
+# where `git worktree list --porcelain` gives `C:/...`, so a check built on
+# matching them would be decided by path spelling rather than by fact.
 WORKTREE_PATH="${WORKTREE_ROOT}/$(printf '%s' "$BRANCH" | tr '/' '-')"
 
-# branch_at <path> — the branch checked out in the worktree registered at
-# <path>, or empty if no worktree is registered there. Compared on git's own
-# spelling of both paths so a Windows separator mismatch cannot read as a
-# collision.
-branch_at() {
-  git -C "$REPO" worktree list --porcelain 2>/dev/null | awk -v want="$1" '
-    /^worktree /  { path = substr($0, 10); next }
-    /^branch /    { if (path == want) { sub(/^branch refs\/heads\//, ""); print; exit } }
-  '
-}
-
-# Resolve both sides the way git prints them, when the path exists.
-canon() { [ -e "$1" ] && (cd "$1" 2>/dev/null && pwd) || printf '%s' "$1"; }
-
 if [ -e "$WORKTREE_PATH" ]; then
-  OCCUPANT=$(branch_at "$(canon "$WORKTREE_PATH")")
-  if [ "$OCCUPANT" = "$BRANCH" ]; then
-    # Already ours. Creating it again is not an error; report and stop.
-    echo "WORKTREE_PATH=$WORKTREE_PATH"
-    echo "BRANCH=$BRANCH"
-    exit 0
-  fi
   SUFFIX=$(printf '%s' "$BRANCH" | git hash-object --stdin 2>/dev/null | cut -c1-7)
   [ -n "$SUFFIX" ] || { echo "worktree-setup.sh: could not derive a disambiguating suffix for '$BRANCH'" >&2; exit 1; }
   CANDIDATE="${WORKTREE_PATH}-${SUFFIX}"
   if [ -e "$CANDIDATE" ]; then
-    OCCUPANT2=$(branch_at "$(canon "$CANDIDATE")")
-    if [ "$OCCUPANT2" = "$BRANCH" ]; then
-      echo "WORKTREE_PATH=$CANDIDATE"
-      echo "BRANCH=$BRANCH"
-      exit 0
-    fi
-    echo "worktree-setup.sh: '$CANDIDATE' is taken by branch '${OCCUPANT2:-<not a worktree>}', not '$BRANCH'" >&2
+    echo "worktree-setup.sh: both '$WORKTREE_PATH' and its disambiguated form '$CANDIDATE' already exist — resolve by hand" >&2
     exit 2
   fi
   WORKTREE_PATH="$CANDIDATE"
