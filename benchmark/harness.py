@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -61,7 +62,8 @@ API_KEY_ENV_VARS = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"]
 RATE_LIMIT_MARKERS = ["rate limit", "usage limit", "quota exceeded"]
 
 # Status markers surfaced in a command's final result text. Matched
-# case-insensitively as substrings.
+# case-SENSITIVELY and anchored to a line, by `_find_status_marker` — see
+# its docstring for why each of those two words is load-bearing.
 #
 # Only the structured protocol tokens a command's own vocabulary echoes
 # back verbatim belong here (commands/build.md's status enum:
@@ -72,9 +74,10 @@ RATE_LIMIT_MARKERS = ["rate limit", "usage limit", "quota exceeded"]
 # reply is guaranteed to echo) -- task-phase success is judged by
 # `is_error` alone instead, not a marker match. "HALT" (not "HALTED") is
 # commands/ship.md's actual vocabulary word for the PR-gate stop
-# (`commands/ship.md:658`); case-insensitive substring matching covers
-# HALT/HALTED/halting/etc. without needing to predict the model's exact
-# tense.
+# (`commands/ship.md:658`); an upper-case tense suffix is allowed
+# (HALT/HALTED) so the model's exact tense doesn't have to be predicted.
+# It used to be matched case-INsensitively, which also swept up every
+# lower-case "halt"/"escalation" in ordinary prose — see BUG-24.
 #
 # `AUTO_BUILD_COMPLETE` was removed with /sparkle:auto-build itself
 # (ROADMAP.md Phase 52, PR1) -- it was the one token in this list no
@@ -86,6 +89,37 @@ STATUS_MARKERS = [
     "HALT",
     "ESCALATION",
 ]
+
+# Markdown decoration a status line may open with, before the marker itself:
+# a bullet, a blockquote, a heading, bold/emphasis asterisks.
+_LINE_DECORATION = re.compile(r"[\s>#*+\-•]*")
+
+# What a status line may trail off with, after the marker: whitespace, closing
+# emphasis, sentence punctuation.
+_TRAILING_PUNCTUATION = re.compile(r"[\s.!*:;,)\]\-—]*")
+
+# A marker named in order to DENY it is a mention, not a status.
+#
+# `_DENIAL_AFTER` deliberately does not skip a colon: after a colon the marker
+# is a LABEL and what follows is its message, so "ESCALATION: could not
+# proceed" is a real escalation, while "BUILD_COMPLETE was never reached" —
+# marker as the subject of a negated verb — is not a completion.
+_DENIAL_AFTER = re.compile(
+    r"^\s+(?:(?:was|were|is|are|has|have|had|did|does|do|will|would|could|can|should)"
+    r"\s+(?:not|never)\b|\w+n['’]t\b)",
+    re.IGNORECASE,
+)
+_DENIAL_BEFORE = re.compile(
+    r"\b(?:not|never|without|failed\s+to|unable\s+to)\s+(?:\w+\s+){0,3}$",
+    re.IGNORECASE,
+)
+
+
+def _marker_pattern(marker: str) -> str:
+    """Case-SENSITIVE match on the protocol token, allowing an upper-case
+    tense suffix (HALT -> HALTED) but not a longer surrounding token."""
+    return rf"(?<![A-Z0-9_]){re.escape(marker)}[A-Z]*(?![A-Z0-9_])"
+
 
 WORKTREE_ROOT_PLACEHOLDER = "{{WORKTREE_ROOT}}"
 
@@ -376,11 +410,56 @@ def _parse_result(stdout: str) -> dict:
 
 
 def _find_status_marker(text: str) -> Optional[str]:
-    upper = text.upper()
+    """The status marker a result text actually reports, or None.
+
+    Three rules, each of which exists because the previous
+    "upper-case the whole text and substring-match" version got a specific
+    case wrong:
+
+    1. **Case-sensitive.** These are protocol tokens a command echoes back
+       verbatim, always upper-case. Matching case-insensitively meant the
+       ordinary English words inside a success summary counted: "nothing
+       required an escalation and the run did not halt" was classified as
+       HALT, and `run_lifecycle` then aborted a run that had succeeded.
+       `HALT[A-Z]*` still covers the tense variation ("HALTED") the old
+       comment wanted case-insensitivity for.
+
+    2. **Anchored to its line.** A marker counts when it opens its line
+       (after optional markdown decoration -- bullet, quote, heading, bold)
+       or closes it. A token buried mid-sentence is prose about the marker,
+       not the marker.
+
+    3. **Not a denial.** A line that names a token in order to say it did
+       NOT happen -- "BUILD_COMPLETE was never reached", "the phase never
+       reached BUILD_COMPLETE" -- is a mention, not a status. Anchoring
+       alone does not catch this: the denial sits at the start of its own
+       line, so it anchors perfectly.
+
+    When more than one marker survives, the LAST one in the text wins. The
+    old loop returned the first entry of `STATUS_MARKERS`, which is a
+    hand-ordered constant, so a phase that escalated after printing
+    BUILD_COMPLETE (or the reverse) was resolved by list order rather than
+    by what the phase actually ended on -- and BUILD_COMPLETE leads the
+    list, so the accident always fell in the false-success direction.
+    """
+    best: Optional[tuple] = None
     for marker in STATUS_MARKERS:
-        if marker in upper:
-            return marker
-    return None
+        for m in re.finditer(_marker_pattern(marker), text):
+            line_start = text.rfind("\n", 0, m.start()) + 1
+            line_end = text.find("\n", m.end())
+            if line_end == -1:
+                line_end = len(text)
+            before = text[line_start:m.start()]
+            after = text[m.end():line_end]
+            opens_line = _LINE_DECORATION.fullmatch(before) is not None
+            closes_line = _TRAILING_PUNCTUATION.fullmatch(after) is not None
+            if not (opens_line or closes_line):
+                continue
+            if _DENIAL_BEFORE.search(before) or _DENIAL_AFTER.match(after):
+                continue
+            if best is None or m.start() > best[0]:
+                best = (m.start(), marker)
+    return best[1] if best else None
 
 
 def _now() -> str:
