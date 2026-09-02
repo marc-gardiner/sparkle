@@ -79,10 +79,20 @@ parents=$(git -C "$WT" rev-list --parents -n 1 "$REF" 2>/dev/null) || { echo "co
 # One word is the commit itself; the rest are parents.
 nparents=$(( $(printf '%s' "$parents" | wc -w) - 1 ))
 
+# `-z`, and a temp file rather than a variable. git C-QUOTES any path carrying a non-ASCII
+# byte — café.md comes back as the literal string "caf\303\251.md", the surrounding
+# double quotes included — while the --expect manifest carries the raw UTF-8
+# name, so C3 reported a file that IS in the commit as missing, on a gate with no override
+# to escape through. `-z` emits raw NUL-terminated names, which also survives a path
+# containing a newline (legal on POSIX); `core.quotepath=false` alone fixes the first and
+# not the second, so it is belt-and-braces here, not the fix. The list goes to a file
+# because bash's $(...) discards NUL bytes outright.
+CHANGED_FILE=$(mktemp "${TMPDIR:-/tmp}/commit-guard.XXXXXX") || { echo "commit-guard: cannot create a temp file" >&2; exit 2; }
+trap 'rm -f "$CHANGED_FILE"' EXIT
 if [ "$nparents" -gt 1 ]; then
-  changed=$(git -C "$WT" diff-tree --no-commit-id --name-only -r "$REF^1" "$REF" 2>/dev/null) || { echo "commit-guard: cannot read commit $REF in $WT" >&2; exit 2; }
+  git -C "$WT" -c core.quotepath=false diff-tree --no-commit-id --name-only -r -z "$REF^1" "$REF" > "$CHANGED_FILE" 2>/dev/null || { echo "commit-guard: cannot read commit $REF in $WT" >&2; exit 2; }
 else
-  changed=$(git -C "$WT" diff-tree --no-commit-id --name-only -r "$REF" 2>/dev/null) || { echo "commit-guard: cannot read commit $REF in $WT" >&2; exit 2; }
+  git -C "$WT" -c core.quotepath=false diff-tree --no-commit-id --name-only -r -z "$REF" > "$CHANGED_FILE" 2>/dev/null || { echo "commit-guard: cannot read commit $REF in $WT" >&2; exit 2; }
 fi
 # --untracked-files=no: C1 fails only on uncommitted changes to TRACKED files. Pre-existing untracked
 # scratch (?? entries) is unrelated operator noise, not the phase's signal, and was a 100% false-positive.
@@ -101,12 +111,18 @@ if [ -n "$EXPECT" ]; then
   # `|| [ -n "$ef" ]`: a manifest with no trailing newline otherwise drops its last line, which
   # is the same disappearing-check failure one line at a time.
   while IFS= read -r ef || [ -n "$ef" ]; do
-    # grep -Fxq matches the WHOLE line, trailing \r included, so a CRLF manifest (Windows)
-    # false-fails every entry of a phase whose files are all present. Fail closed on a real
-    # miss, never on a line ending.
+    # The comparison below matches the WHOLE name, trailing \r included, so a CRLF manifest
+    # (Windows) false-fails every entry of a phase whose files are all present. Fail closed
+    # on a real miss, never on a line ending.
     ef="${ef%$'\r'}"
     [ -z "$ef" ] && continue
-    printf '%s\n' "$changed" | grep -Fxq "$ef" || add_fail "C3 reported-present: expected file not in commit: $ef"
+    # Whole-name equality against the NUL-delimited list — what `grep -Fxq` gave us back
+    # when both sides were newline-delimited text.
+    found=0
+    while IFS= read -r -d '' cf; do
+      [ "$cf" = "$ef" ] && { found=1; break; }
+    done < "$CHANGED_FILE"
+    [ "$found" -eq 1 ] || add_fail "C3 reported-present: expected file not in commit: $ef"
   done < "$EXPECT"
 fi
 

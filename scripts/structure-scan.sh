@@ -92,7 +92,19 @@ is_test() {
 # reaching into more than it used to".
 IMPORT_RE='^[[:space:]]*(import[[:space:]]|from[[:space:]].*[[:space:]]import[[:space:]]|#include[[:space:]]|use[[:space:]]|using[[:space:]]|require[[:space:]]*\(|const[[:space:]].*=[[:space:]]*require[[:space:]]*\()'
 
-files=$(git -C "$REPO" ls-files) || { echo "structure-scan: cannot list files in $REPO" >&2; exit 2; }
+# `-z`, and a temp file rather than a variable. git C-QUOTES any path carrying a non-ASCII
+# byte — café.py comes back as the literal string "caf\303\251.py", the surrounding double
+# quotes included. That string then failed `[ -f "$REPO/$f" ]` and was skipped, so the file
+# counted toward NOTHING: not SOURCE_FILES, not SOURCE_LINES, not LARGE_FILES, not
+# MAX_LINES, not TODO_MARKERS. A ledger whose numbers are quietly wrong is worse than no
+# ledger, because the whole value is that the series is comparable. `-z` emits raw
+# NUL-terminated names, which also survives a path containing a newline (legal on POSIX);
+# `core.quotepath=false` alone fixes the first and not the second, so it is belt-and-braces
+# here, not the fix. The lists go to files because bash's $(...) discards NUL bytes
+# outright, and the loops below must run in THIS shell to keep their counters.
+SCAN_TMP=$(mktemp -d "${TMPDIR:-/tmp}/structure-scan.XXXXXX") || { echo "structure-scan: cannot create a temp dir" >&2; exit 2; }
+trap 'rm -rf "$SCAN_TMP"' EXIT
+git -C "$REPO" -c core.quotepath=false ls-files -z > "$SCAN_TMP/files" || { echo "structure-scan: cannot list files in $REPO" >&2; exit 2; }
 
 source_files=0; source_lines=0
 test_files=0; test_lines=0
@@ -102,7 +114,7 @@ max_imports=0; max_imports_file=""
 large_list=""
 todo_count=0
 
-while IFS= read -r f; do
+while IFS= read -r -d '' f; do
   [ -z "$f" ] && continue
   is_source "$f" || continue
   [ -f "$REPO/$f" ] || continue          # a tracked-but-deleted path in a dirty tree
@@ -127,9 +139,7 @@ while IFS= read -r f; do
   fi
   t=$(grep -cE '(TODO|FIXME|HACK|XXX)' "$REPO/$f" 2>/dev/null) || t=0
   todo_count=$((todo_count + t))
-done <<EOF
-$files
-EOF
+done < "$SCAN_TMP/files"
 
 # test:source as a percentage of test LINES to production LINES, integer, so the
 # ledger stays greppable and diffable without a float dependency.
@@ -168,16 +178,18 @@ health=$((100 - p_large - p_huge - p_imports - p_tests - p_todo))
 # entries?" — the cross-branch question no single diff can answer.
 hotspots=""
 if [ -n "$TOUCHED" ]; then
-  hs=$(git -C "$REPO" diff --name-only "$TOUCHED" 2>/dev/null) || {
+  # Same C-quoting trap as the ls-files read above, and the same fix. Here the quoted name
+  # ends in a double quote rather than an extension, so it failed is_source()'s `case` and
+  # every non-ASCII file a task touched went missing from HOTSPOTS — the one field the
+  # ledger exists to make comparable across entries.
+  git -C "$REPO" -c core.quotepath=false diff --name-only -z "$TOUCHED" > "$SCAN_TMP/touched" 2>/dev/null || {
     echo "structure-scan: cannot read range $TOUCHED in $REPO" >&2; exit 2; }
-  while IFS= read -r f; do
+  while IFS= read -r -d '' f; do
     [ -z "$f" ] && continue
     is_source "$f" || continue
     is_test "$f" && continue
     hotspots="$hotspots $f"
-  done <<EOF
-$hs
-EOF
+  done < "$SCAN_TMP/touched"
 fi
 
 # Deliberately stable key order — a ledger consumer greps by key, and a diff of two
