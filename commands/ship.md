@@ -376,7 +376,7 @@ If this task introduced or shifted any of the following:
 …consider refreshing ux-patterns.md so future /sparkle:verify uat runs catch
 regressions accurately:
 
-  /sparkle:init ux --live-walk <dev-base-url>      # v1.8 stub
+  /sparkle:init ux --live-walk <dev-base-url>      # scaffold + live walk
   (or hand-edit .sparkle/ux-patterns.md directly)
 
 This is advisory — shipping proceeds either way.

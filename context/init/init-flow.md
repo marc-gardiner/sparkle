@@ -775,7 +775,7 @@ If **Y**:
 1. Run the `/sparkle:init uat` sub-flow inline (one-question-at-a-time interview per `${CLAUDE_PLUGIN_ROOT}/context/init/uat-init.md`).
 2. After uat-config.md is written, ask:
    ```
-   Scaffold ux-patterns.md from the v1.8 stub? [y/N]:
+   Scaffold ux-patterns.md? [y/N]:
    ```
    If Y, run the `/sparkle:init ux` sub-flow inline in `--scaffold` mode (template-only — no live walk during init), per `${CLAUDE_PLUGIN_ROOT}/context/init/ux-ingest.md`.
 3. Add a one-line note to the final init summary so the user sees UAT was configured.
@@ -804,7 +804,7 @@ OPTIONAL: C4 Architecture Documentation (/sparkle:c4)
 ─────────────────────────────────────────────────────────────────────────────
 
 This project was detected as a large brownfield codebase ([N components,
-M source files]). Sparkle v1.8 ships /sparkle:c4 — agentic C4 architecture
+M source files]). Sparkle ships /sparkle:c4 — agentic C4 architecture
 documentation that walks every source directory bottom-up and synthesizes
 into Code → Component → Container → Context levels.
 

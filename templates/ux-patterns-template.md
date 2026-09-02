@@ -35,7 +35,7 @@
 -->
 
 **Last Updated**: [YYYY-MM-DD]
-**Source(s)**: [hand-written | live-walk | (v1.9: figma + storybook + design-doc)]
+**Source(s)**: [hand-written | live-walk | (full ingest: figma + storybook + design-doc)]
 **Source hashes**: { }
 
 ---
@@ -119,7 +119,7 @@
 ## Conflicts Requiring Resolution
 
 <!--
-  Populated by /sparkle:init ux when sources disagree (v1.9 multi-source ingest).
+  Populated by /sparkle:init ux when sources disagree (full multi-source ingest).
   Hand-authored files start with this section empty.
 
   Example:
