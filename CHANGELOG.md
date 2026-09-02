@@ -5,6 +5,71 @@ All notable changes to Sparkle will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.0.9] - 2026-09-02
+
+Bookkeeping, in two parts: the plugin stops citing version numbers that were
+never released, and `ROADMAP.md` stops carrying completed work.
+
+### Changed
+
+- **The `v1.8` / `v1.9` labels are gone — they named releases that never
+  existed.** Sparkle's releases run 1.0.0 → 2.0.0 → … → 6.0.9; there was never a
+  1.8, a 1.8.2, or a 1.9. Thirty-two references across ten files were written
+  against that scheme, so a reader on 6.0.x was told the shipped scope of
+  `/sparkle:init ux` belonged to a version behind them, and its unbuilt half to a
+  version ahead. Neither exists.
+
+  Two of them looked like checkable provenance and were not:
+  `canonical-taxonomy.md` claimed the task-type vocabulary was "introduced in
+  plugin v1.8.2", and `phase-gates.md` claimed its taxonomy gate was "added in
+  v1.8.2". That file was added in this repo's **first** commit. Both now point at
+  `ROADMAP.md` Phase 8, which is verifiable.
+
+  The rest said one of two things, and now say them without a number: what ships
+  for `/sparkle:init ux` is deliberately a stub, and the full multi-source ingest
+  (Figma + Storybook + design-doc + interview loop) is designed but unbuilt.
+  `docs/ux-ingest-roadmap.md` now states plainly that none of it is scheduled —
+  it has no entry in `ROADMAP.md`'s queue — so a reader stops waiting for a
+  release that was never going to carry it.
+
+- **A phase-gate heading now matches the two files that cite it.**
+  `phase-gates.md`'s section was titled "Phase Gate: /sparkle:init ux (v1.8
+  stub)" while `commands/init.md` and `context/init/ux-ingest.md` both told the
+  model to execute "Phase Gate: /sparkle:init ux". Dropping the suffix closed the
+  mismatch as a side effect.
+
+- **`ROADMAP.md` holds no completed items.** It is forward-looking by convention
+  and had accumulated 50 `[x]` entries. Work whose substance is a shipped
+  artifact is now only in this file, where it belongs; the roadmap is 37,630
+  bytes smaller.
+
+  What was kept, as prose rather than checkboxes, is the part that exists nowhere
+  else — chiefly the audits that closed an item by finding **nothing to do**.
+  Phase 23's verification-scaffolding and delegation-cap items, and two of the
+  same shape in Phase 11, were each closed by an audit rather than an edit;
+  deleting them would invite someone to re-run an audit that found nothing. Also
+  kept: Phase 12's ruling that the deny list and the deep-merge mechanics stay
+  (it was the allow list's content that was wrong, not the merge machinery), and
+  Phase 11's warning that three of its own line references had rotted before the
+  work ran.
+
+- **Two phases stop looking finished when they are not.** Phases 11 and 26 had no
+  open checkboxes but described unfinished work in prose. That work is now four
+  real open items: a physical split of the three context files that got
+  section-scoped *reads* but never a split, the single-rule judgment test, and
+  the 43 Lens 5 findings the four prose shards produced and nobody has fixed.
+
+### Fixed
+
+- **Three wrong cross-references in `ROADMAP.md`.** Two entries cited "Phase 26
+  (subagent roster audit)"; the roster audit is Phase 27. A Phase 14 item still
+  said no live benchmark run had produced a number, after one had. And Phase 54's
+  introduction described its repros as gated behind `SPARKLE_BUGHUNT` and PR1 as
+  "jumping the queue" — both true when written, neither true since all 30 defects
+  shipped.
+
+---
+
 ## [6.0.8] - 2026-09-02
 
 The last of Phase 54's fix PRs, and the theme is gates that fired on input they
