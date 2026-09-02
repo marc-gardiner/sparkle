@@ -79,6 +79,15 @@ answer to a decision point is exactly the kind of self-waived gate
 halts the run visibly instead. Since the Hello World fixture is
 deliberately single-phase and trivial, this should rarely trigger.
 
+When a resolution *is* declared, the re-dispatch is a first-class turn: it is
+parsed, checked for `is_error` and for a halt marker exactly as the turn that
+raised the decision was, and logged as its own `<command>:resolution` phase so
+it gets a window in the metrics report. Its result used to be discarded
+entirely, so a resolution turn that failed left the run reporting the phase as
+a success (ROADMAP.md Phase 54, BUG-25). One declared answer buys one
+re-dispatch — a second `DECISION_NEEDED` on the resolution turn fails closed
+for the same reason the first one does, rather than looping.
+
 ## Procedure (cost comparison)
 
 1. `cp benchmark/config.example.json benchmark/config.json` and edit —

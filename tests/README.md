@@ -123,19 +123,25 @@ wrong so a future change is visible; a bug-hunt case asserts the **correct**
 behaviour of a defect that still exists, so it is red today and becomes an
 ordinary regression test the moment the bug is fixed.
 
-Because they are red, the whole tree is gated behind one environment variable:
+Because they are red, a case stays gated behind one environment variable until
+its defect is fixed:
 
 ```bash
 bash tests/run.sh                              # normal suite — green
-SPARKLE_BUGHUNT=1 bash tests/run.sh bug-hunt   # the repros — red
-SPARKLE_BUGHUNT=1 bash tests/run.sh python     # the Python repros — red
+SPARKLE_BUGHUNT=1 bash tests/run.sh bug-hunt   # the shell repros — red
 ```
 
 Shell cases call `bug_gate <BUG-id>` as the first line of the case
 (`tests/bug-hunt/gate.sh`, which also sources `$ASSERT` and adds the fixtures
-these need); Python cases carry a module-level `pytest.mark.skipif`. `bug_gate`
-records one passing assertion naming the skip, because `run.sh` fails a file
-that runs no assertions at all.
+these need). `bug_gate` records one passing assertion naming the skip, because
+`run.sh` fails a file that runs no assertions at all.
+
+**There are no gated Python repros left.** `tests/python/test_bughunt_*.py`
+used to carry a module-level `pytest.mark.skipif` on the same variable; every
+defect they cover shipped in Phase 54 PR2 and PR4, so they run unconditionally
+in the ordinary suite now and `SPARKLE_BUGHUNT=1 bash tests/run.sh python` is
+the same run as `bash tests/run.sh python`. The two files keep their names and
+their per-bug commentary — that history is why each case exists.
 
 Every case has a **control** beside it asserting the neighbouring correct
 behaviour. A fix that turns a control red is too broad.
