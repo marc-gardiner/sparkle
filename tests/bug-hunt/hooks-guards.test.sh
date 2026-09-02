@@ -112,17 +112,13 @@ t "BUG-03: an AWS key on an added line beginning with '+' is blocked"
 # ---------------------------------------------------------------------------
 
 t "BUG-10: force-pushing 'sparkle-metadata-backup' is not blocked as 'sparkle-metadata'"
-if ! bug_gate BUG-10; then
   repo=$(mk_sparkle_repo "rolling")
   git -C "$repo" checkout -q -b feature/x
   run_hook "$HOOK" "git -C $repo push --force origin sparkle-metadata-backup" "$repo"
   expect_exit 0
-fi
 
 t "BUG-10 control: force-pushing the real 'sparkle-metadata' IS blocked"
-if ! bug_gate BUG-10; then
   repo=$(mk_sparkle_repo "rolling2")
   git -C "$repo" checkout -q -b feature/x
   run_hook "$HOOK" "git -C $repo push --force origin sparkle-metadata" "$repo"
   expect_exit 2
-fi

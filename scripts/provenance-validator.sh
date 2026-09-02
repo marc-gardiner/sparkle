@@ -55,22 +55,18 @@ done
 GPARSE="$HERE/lib/graph-parse.awk"
 LPARSE="$HERE/lib/ledger-parse.awk"
 CHECKS="$HERE/lib/provenance-validate.awk"
-for f in "$GPARSE" "$LPARSE" "$CHECKS"; do
+XPARSE="$HERE/lib/provenance-extract.awk"
+for f in "$GPARSE" "$LPARSE" "$CHECKS" "$XPARSE"; do
   [ -f "$f" ] || { echo "provenance-validator: missing $f" >&2; exit 2; }
 done
 
 # Pull the ledger out of a task file. A file with no `## Workflow Provenance`
 # heading is treated as a bare ledger — that is how the tests and any future
-# tooling feed one in directly.
+# tooling feed one in directly. The extractor is in lib/ so this script and
+# workflow-position.sh cannot drift apart about what a ledger says.
 extract() {
   if grep -q '^## Workflow Provenance' "$1"; then
-    awk '
-      /^## Workflow Provenance/ { seeking = 1; next }
-      seeking && /^```/         { seeking = 0; inblock = 1; next }
-      inblock && /^```/         { inblock = 0; done = 1; next }
-      inblock                   { print }
-      /^## / && done            { exit }
-    ' "$1"
+    awk -f "$XPARSE" "$1"
   else
     cat "$1"
   fi

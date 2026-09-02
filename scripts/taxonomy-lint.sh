@@ -263,13 +263,13 @@ for start in ${AC_BLOCK_START[@]+"${AC_BLOCK_START[@]}"}; do
 
   for ((j = start + 1; j < end; j++)); do
     body="${LINES[j]}"
-    if [ "$prio_line" -eq 0 ] && [[ "$body" =~ ^\*\*Priority\*\*:(.*)$ ]]; then
+    if [ "$prio_line" -eq 0 ] && [[ "$body" =~ ^[[:space:]]*[-*]?[[:space:]]*\*\*Priority\*\*:(.*)$ ]]; then
       prio_line=$((j + 1))
       prio_val="$(trim_ws "${BASH_REMATCH[1]}")"
     fi
-    [[ "$body" =~ ^(\*\*Given\*\*|Given)([[:space:]]|$) ]] && has_given=1
-    [[ "$body" =~ ^(\*\*When\*\*|When)([[:space:]]|$) ]]   && has_when=1
-    [[ "$body" =~ ^(\*\*Then\*\*|Then)([[:space:]]|$) ]]   && has_then=1
+    [[ "$body" =~ ^[[:space:]]*[-*]?[[:space:]]*(\*\*Given\*\*|Given)([[:space:]]|$) ]] && has_given=1
+    [[ "$body" =~ ^[[:space:]]*[-*]?[[:space:]]*(\*\*When\*\*|When)([[:space:]]|$) ]]   && has_when=1
+    [[ "$body" =~ ^[[:space:]]*[-*]?[[:space:]]*(\*\*Then\*\*|Then)([[:space:]]|$) ]]   && has_then=1
   done
 
   # --- T-003: every AC block must contain a valid Priority (ERROR) -----------

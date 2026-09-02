@@ -63,7 +63,39 @@ if [ -n "$BASE_REF" ]; then
   esac
 fi
 
+# The readable path is the branch with `/` flattened to `-`. That mapping is
+# NOT injective: `feature/add-auth` and `feature-add-auth` both flatten to
+# `feature-add-auth`, so the second branch landed on the first one's directory
+# and failed with git's opaque `fatal: '...' already exists`, naming neither
+# branch (BUG-06, ROADMAP.md Phase 54).
+#
+# Disambiguate on collision rather than always: the flattened name stays the
+# path for whichever branch gets there first, so existing worktrees keep the
+# paths they have, and only a genuine second claimant is given a suffixed one.
+# `git hash-object` is the digest because git is already a hard dependency
+# here — no assumption about sha1sum/md5sum/shasum being installed.
+#
+# DELIBERATELY NOT IDEMPOTENT for the same branch. Asking twice for one
+# branch's worktree still fails, because git refuses to check a branch out in
+# two worktrees at once and says so in its own words — which is the existing
+# pinned contract (tests/scripts/worktree-setup.test.sh: "requesting the same
+# branch's worktree a second time fails (exit 1), and reports git's own
+# error"). Letting git enforce that also keeps this script off any comparison
+# between its own idea of a path and git's: on Windows `pwd` gives `/c/...`
+# where `git worktree list --porcelain` gives `C:/...`, so a check built on
+# matching them would be decided by path spelling rather than by fact.
 WORKTREE_PATH="${WORKTREE_ROOT}/$(printf '%s' "$BRANCH" | tr '/' '-')"
+
+if [ -e "$WORKTREE_PATH" ]; then
+  SUFFIX=$(printf '%s' "$BRANCH" | git hash-object --stdin 2>/dev/null | cut -c1-7)
+  [ -n "$SUFFIX" ] || { echo "worktree-setup.sh: could not derive a disambiguating suffix for '$BRANCH'" >&2; exit 1; }
+  CANDIDATE="${WORKTREE_PATH}-${SUFFIX}"
+  if [ -e "$CANDIDATE" ]; then
+    echo "worktree-setup.sh: both '$WORKTREE_PATH' and its disambiguated form '$CANDIDATE' already exist — resolve by hand" >&2
+    exit 2
+  fi
+  WORKTREE_PATH="$CANDIDATE"
+fi
 
 mkdir -p "$WORKTREE_ROOT" || { echo "worktree-setup.sh: could not create worktree root: $WORKTREE_ROOT" >&2; exit 1; }
 

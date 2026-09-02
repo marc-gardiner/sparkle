@@ -73,9 +73,25 @@ resolves() {
   [ -e "$target" ] && return 0
   case "$1" in
     *'*'*)
-      # Word splitting is the point here: an unmatched glob stays literal and fails -e.
-      # shellcheck disable=SC2086
-      for m in $target; do [ -e "$m" ] && return 0; done ;;
+      # Glob the RELATIVE pattern from inside $ROOT, never the joined path. The
+      # old form word-split "$ROOT/$1" to expand the glob, which also split on
+      # the spaces in the repo root, so on any install path containing one every
+      # globbed reference was reported dangling — and there is no override, so
+      # the gate was unusable on such an install (BUG-20, ROADMAP.md Phase 54).
+      #
+      # A subshell so `cd` and `nullglob` cannot leak: this runs once per
+      # reference. An array rather than a `for` over a command substitution,
+      # because the latter re-splits the RESULT on IFS and would break on a
+      # matched filename containing a space — the same bug one layer down.
+      # nullglob makes an unmatched pattern expand to nothing, so the count is 0
+      # rather than the literal pattern.
+      (
+        cd "$ROOT" 2>/dev/null || exit 1
+        shopt -s nullglob
+        # shellcheck disable=SC2206
+        local_matches=($1)
+        [ ${#local_matches[@]} -gt 0 ]
+      ) && return 0 ;;
   esac
   return 1
 }

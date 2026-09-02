@@ -131,7 +131,19 @@ while IFS= read -r -d '' f; do
       large_files=$((large_files + 1))
       large_list="$large_list $f:$n"
     fi
-    [ "$n" -gt $((LIMIT * 2 - 100)) ] && huge_files=$((huge_files + 1))
+    # `huge` is "roughly twice the limit", kept PROPORTIONAL so it cannot
+    # invert. The old `LIMIT * 2 - 100` is affine: the -100 softens the boundary
+    # correctly at the default 500 (900 lines) but is nonsense anywhere else, and
+    # at the documented `--source-line-limit 50` the threshold went to 0 — so
+    # every source file counted as huge, including files not even over the
+    # `large` limit, which is a contradiction in terms, and the health score
+    # dropped purely from the flag (BUG-28, ROADMAP.md Phase 54).
+    #
+    # 1.8x reproduces the default's 900 exactly, so the softening is preserved
+    # rather than deleted. Rounded UP so that at LIMIT=1 the threshold does not
+    # fall to the `large` boundary itself; `huge` is a strict subset of `large`
+    # at every limit now, which is the invariant the repro pins.
+    [ "$n" -ge $(( (LIMIT * 9 + 4) / 5 )) ] && huge_files=$((huge_files + 1))
     if [ "$n" -gt "$max_lines" ]; then max_lines=$n; max_lines_file="$f"; fi
 
     imp=$(grep -cE "$IMPORT_RE" "$REPO/$f" 2>/dev/null) || imp=0
