@@ -5,6 +5,62 @@ All notable changes to Sparkle will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.0.6] - 2026-09-02
+
+The benchmark harness is the tool that tells you whether a change to Sparkle
+actually made runs cheaper, so a measurement bug there costs you the same as a
+money bug. Four of them: two let a failed run report success, one aborted a run
+that had succeeded, and one produced a report that no strict JSON parser would
+read.
+
+### Fixed
+
+- **A failed answer to a decision point now fails the run.** When a phase stops
+  and asks a question, the harness replies with the answer you pre-declared in
+  the config. That reply's result was thrown away — never checked, never
+  recorded — so if the reply itself failed, the run carried on and reported the
+  phase as a success. It is now treated as a full turn: checked for errors,
+  checked for a halt, and written to the log under its own
+  `<command>:resolution` phase so it shows up in the report's timeline instead
+  of vanishing from it. A second question with no declared answer stops the run
+  rather than looping. Your `$` figures are unchanged by this — that reply
+  always shared the phase's session, so its spend was always counted; what was
+  missing was the checking.
+
+- **A run that says it "did not halt" is no longer halted.** The harness looks
+  for status words like `BUILD_COMPLETE` and `HALT` in a phase's closing
+  summary, and it used to find them anywhere in the text, ignoring case. "HALT"
+  is four letters that turn up in ordinary English, so a clean summary saying
+  the run "did not halt" was read as a halt and a successful run was aborted.
+  Worse in the other direction: "BUILD_COMPLETE was never reached" was read as
+  BUILD_COMPLETE — a sentence denying the phase finished was taken as proof it
+  had. The harness now reads these as the protocol tokens they are: upper-case,
+  on their own line, and not when the sentence is denying them.
+
+- **When a phase reports two status words, the later one wins.** Previously the
+  winner was whichever came first in a hand-written list, and `BUILD_COMPLETE`
+  led that list — so a phase that printed `BUILD_COMPLETE` and then escalated
+  was reported as complete. The last word in the text is the one the phase
+  actually ended on.
+
+- **A task about rate limiting no longer aborts as a rate limit.** The harness
+  watched for the phrases "rate limit", "usage limit" and "quota exceeded"
+  anywhere in a phase's output. Benchmark a feature whose subject *is* rate
+  limiting — "Implemented the rate limit middleware; all tests pass." — and the
+  run stopped with "hit a subscription usage/rate limit — not a Sparkle bug",
+  the one claim in that message that was false, sending you off to wait out a
+  window you never hit. The check now requires the phase to have actually
+  failed, and looks for a limit being reported rather than merely mentioned.
+
+- **The comparison report is valid JSON when the baseline cost is zero.** A
+  zero-cost baseline — what an unpriced or fully cache-read run produces — made
+  the percentage change infinite, and "infinity" is not something JSON can
+  write down. The report came out with a bare `Infinity` in it, which Python
+  would read back and nothing else would. The change is now reported as `null`,
+  which is the honest answer (undefined, not infinitely worse), while the
+  cheaper/more-expensive verdict is worked out from the raw costs and still
+  gives you a direction.
+
 ## [6.0.5] - 2026-09-02
 
 A file whose name carries an accent — `café.md`, `Ökonomie.py`, anything
