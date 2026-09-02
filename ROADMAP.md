@@ -97,7 +97,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **8** | The taxonomy linter as code | **Shipped 2026-08-16.** The clearest Tier-0-implemented-as-Tier-3 case in the repo, and it gated the build. The port found the shipped task template made four of the eight rules match nothing at all, so the gate had been passing files it never read. |
 | **9** | The Iron Law fix loop | **Shipped 2026-08-16.** Removed institutionalised guess-and-check from the batch-test loop: a fix now needs a root cause and the observation that would have falsified it, checked by `scripts/investigation-guard.sh`. Pairs with Phase 2's characterization check, which remains the phase's one open item. |
 | **10** | Structural feedback in `/sparkle:reflect` | **Shipped 2026-08-16.** The machinery existed and pointed at nothing; `/sparkle:ship`'s `land.archive` § Promote Structural Observations now points it at `### Technical Debt & Future Work`, so Phase 5's ledger entries carry reasons rather than only numbers. |
-| **11** | Cut context weight | **Lossless half shipped 2026-08-16/17/18.** `CLAUDE-template.md` cut 631→93 lines, box art deleted, the four >1,000-line files split, `output-token-discipline.md` wired to its 13 targets, section-scoped reads given to every bare `branch-routing.md`/`discovery.md`/`git-operations.md` load point (the exposure re-ranking's own methodology found two more the first pass missed), the Opus 5 cacheable-prefix floor audited (no actionable gap — already stable-prefix-first everywhere it applies), and `/sparkle:doctor` gained a real context-rightsizing check (C13). Open: the two bigger monolith-file refactors and the single-rule judgment test (blocked on Phase 14/15's eval gate). The lossy half is Phase 21. |
+| **11** | Cut context weight | **Lossless half shipped 2026-08-16/17/18** — see the phase for what landed. Open: a physical split of the three files that got section-scoped *reads* but not a split (`phase-gates.md`, `observability-requirements.md`, `c4-iac-adapters.md`), and the single-rule judgment test, blocked on Phase 14/15's eval gate. The lossy half is Phase 21. |
 | **12** | Permission posture | **Shipped 2026-08-17.** ~365 lines of context removed (`dev-tool-permissions.md` deleted), and the allow list was never a safety boundary — `/sparkle:init` now writes only the 7-entry deny list and asks about `defaultMode` instead. The `Bash(bash -c *)` deletion rode along, since it was one of the removed allow entries. |
 | **13** | Test the shipped executable surface | **Shipped 2026-08-18** (the shell/Python surface named by this phase; the separate `evals/` wiring-smoke item is still open). `claude_transcript_to_md.py` (505 lines, 45 pytest cases) and every named shell script now have coverage, including `tools/context-status-line/*.sh` (294 lines, 57 cases, session/HOME fixtures via a stub `claude` on a pinned `PATH` rather than a live session) — the earlier pass's path-boundary bug fix in `auto-approve-plugin-reads.sh` still stands. `claude_telemetry.py` (191 lines) stays the one deliberate gap, deferred to pair with Phase 17's OTEL work. |
 | **14** | The benchmark harness | **Built 2026-08-17, first live run 2026-08-18, not yet baselined.** Phases 21, 22, 25, 27 and Phase 11's single-rule test all rest on it. The harness/metrics/compare tooling exists and is unit-tested, anchored on a new `hello-world` fixture (the `ai-portal` anchor is unreachable). The first live run (`task`→`reflect`→`archive`, 91 turns, ~14 min) uncovered and fixed a real bug — `RunConfig.from_json`'s `plugin_dir`/`settings_file` weren't resolved against the repo root, so `config.example.json`'s own documented values broke immediately (`claude` looked for them relative to the scratch SUT dir it runs in) — then completed clean end to end, confirming the command→agent→worktree→commit→archive chain and `metrics.py`'s transcript-location assumption both hold for real. Still open before promotion: a second run (`benchmark/baselines/README.md` requires ≥2, ±25–35% single-run noise per `docs/orchestrator-cost-findings.md`) and verified `RATES` pricing (`rates_verified` still `false`). |
@@ -112,7 +112,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **23** | Behavioral prompt edits | Two of the five remaining items (verification scaffolding, delegation framing) were audited 2026-08-20 and found already resolved by other phases' rewrites — no edit needed. What's left (`build-code-reviewer-agent` independence, scope-discipline, corrections instruction, thinking-disabled path, severity fast-path) has no stated dependency on Phase 18. |
 | **24** | Workflow graph IV — remaining lanes | **Shipped 2026-08-18.** Ended the numbering scheme on the command surface for the one command it applied to. The `learn`/`land` split answered the `/sparkle:archive` naming question structurally rather than by taste — renamed to `/sparkle:ship`. |
 | **25** | Mutation check in both Iron Law fix loops | No hard dependency, but its own thesis is cost-boundedness — so measure it with the harness rather than asserting it. Absorbs Phase 2's characterization check as its parent-commit-revert special case. |
-| **26** | Prose polish | **Was deliberately after the graph phases; both (7, 24) have since shipped, so that block is gone.** All three checklist items (subagent spelling, `Memory Bank` capitalization, the over-60-word sentence pass) are now closed — the last two shipped 2026-08-20. What's left is the unscoped remainder: the full prose read of `agents/` (~12,200 lines) and `context/` (~9,600), per `.untracked/full-prose-read-brief.md`. |
+| **26** | Prose polish | The mechanical passes (subagent spelling, `Memory Bank` capitalization, the over-60-word sentences) are closed, and Phase 44's Lens 5 read has since **run** as four shards over `agents/`, `context/` and `templates/`. What's left is fixing the **43 findings** it produced — the read is done, the fixes are not. |
 | **27** | Subagent roster audit | Needs the harness. Settles which agents earn their dispatch. (It used to also settle `/sparkle:auto-build`'s unbenchmarked fourth tier; that command and its agents were removed — see Phase 52.) |
 | **28** | Agent descriptions | Written once, against the final roster — after Phase 27 says which agents survive. |
 | **29** | Domain health at version boundaries | Needs C4 artifacts to consume and a version boundary to hang on. Feeds Phase 16's ratification path. The walking is already done — do not build a new walker. |
@@ -129,7 +129,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **41** | Schedule by locality, not just priority | Needs Phase 30's `**C4 Constructs**` field to exist before it has anything to sort by. |
 | **42** | Adversarial constraint review | Independent — reuses `spec.design-fork`'s already-shipped fork pattern (Phase 20/24) and `research-adversarial-agent`'s already-shipped methodology (`spec.research`); no new machinery to build first, and no dependency on Phase 23 settling `build-code-reviewer-agent`, a different lifecycle point. |
 | **43** | Spend circuit breaker | Independent — `--max-budget-usd` is a shipped CLI flag and `benchmark/harness.py` already launches `claude -p` programmatically, so the cheapest item has no prerequisite; the ledger-based "spend since last movement" check rides Phase 6 (shipped); the frontmatter turn-budget item feeds, but doesn't block on, Phase 17 (telemetry). |
-| **44** | Agent-facing prose craft (Lens 5) | Independent — one new lens doc, following the exact Lens 1-4 template already in `docs/guiding-principles.md`. Feeds Phase 26's still-open remaining shards, but doesn't block on them landing first. |
+| **44** | Agent-facing prose craft (Lens 5) | **Shipped 2026-08-24 — closed.** One new lens doc following the Lens 1-4 template, then applied as the analytical lens for Phase 26's shards. The 43 findings it surfaced are Phase 26's to fix. |
 | **45** | Code review smell baseline — the missing nine | Loosely sequenced after Phase 23's `build-code-reviewer-agent` independence decision (same file, redesign risk) — otherwise independent and small. |
 | **46** | Grilling — a shared batched-frontier interview primitive | Independent to build; full validation (turns-to-plan, before/after) rides Phase 14's harness once baselined. |
 | **47** | Diagnosing-bugs — a loop-construction catalog for the Iron Law | Independent, additive to already-shipped Phase 9. No blocker. |
@@ -215,26 +215,6 @@ a rule against it), **Verification** last (completed facts, not reviewer
 homework). No numeric length bound; a real story is not truncated to hit a
 target. The guard and template were rewritten to match, tests included.
 
-- [x] **Wire the guard into CI.** *(Shipped 2026-08-16.)* `.github/workflows/pr-body.yml`,
-      its own workflow so it can listen for `edited` — not in the default trigger
-      set, and without it a failing body is only re-checkable by pushing a dummy
-      commit. The body comes from
-      the event payload (`github.event.pull_request.body`) rather than
-      `gh pr view` — no token, no API call, and it works on fork PRs. It reaches
-      the runner through `env:` and is quoted on use: a PR body is
-      attacker-controlled text, and `${{ }}` inside `run:` would splice it into
-      the shell. `fetch-depth: 0` supplies the `origin/<base>` B3 needs; `ref:`
-      stays at its merge-commit default, which is fork-safe and is the state
-      GitHub would actually land.
-- [x] **Make `/sparkle:ship` run it before `gh pr create`.** *(Shipped
-      2026-08-16.)* Step 5A.3b in `context/archive/merge-and-pr.md`, no
-      `--skip-body-check`. **The body shape had to move first** — 5A.3 was still
-      composing the pre-Phase-1b body (`What this changes` / `Summary` /
-      `Implementation Phases` / `Risk Class`), which fails B1 outright, so the
-      command would have gated itself into a permanent halt. It now composes
-      § 1.2's three sections plus § 2.1's `Where it deviated`, and `gh` publishes
-      that same file via `--body-file` so the checked bytes and the published
-      bytes cannot diverge.
 - [ ] **Fill `Where it deviated` from provenance, not from the agent.** § 2.1
       makes the beat mandatory for Sparkle-harnessed projects but it is currently
       self-reported, which Phase 22 (outcome-based evidence) explicitly objects
@@ -632,6 +612,36 @@ existing writer has been putting there.**
 
 ## Phase 11 — Cut context weight
 
+**The lossless half shipped 2026-08-16/17/18 — see `CHANGELOG.md`.** `CLAUDE-template.md`
+went 631 → 93 lines, the box art is gone, `commands/c4.md`'s Step 5 moved to
+`context/c4-steps/step5-container.md` and `build-orchestrator-agent.md`'s error-handling /
+parallel-execution / completion-checklist sections to `context/build-steps/`,
+`output-token-discipline.md` is wired to its 13 targets, every bare
+`branch-routing.md`/`discovery.md`/`git-operations.md` load point now takes a section-scoped
+read, and `/sparkle:doctor` gained a real context-rightsizing check (C13).
+
+**Two audits inside this phase closed without an edit, and should not be re-run.** The Opus 5
+cacheable-prefix floor: no actionable gap, the dispatch prompts are already stable-prefix-first
+everywhere it applies. And `build-orchestrator-agent.md`'s triplicated state-tracking template:
+the 2026-08-15 entry-lane consolidation (`b3de52a`) had already replaced the whole mechanism
+with the single `## Workflow Provenance` ledger, so there was nothing left to collapse.
+
+**Three of the audit's original line references had already rotted** by the time the work ran —
+two of the four "files over 1,000 lines" were never over it by current content, and one cited
+range no longer existed. Re-measure before acting on any line number in this phase.
+
+**The lossy half is Phase 21.** What remains here:
+
+- [ ] **Physically split the three files the exposure re-ranking left annotated, not split** —
+      `context/phase-gates.md`, `context/observability-requirements.md`,
+      `context/c4-iac-adapters.md`. Section-scoped *reads* shipped for all three; a physical
+      per-section split did not, and was explicitly out of scope for the item that scoped the
+      reads. Follow the `context/build-steps/` pattern. **Split the files; do not use line
+      ranges** — line refs rot, as this phase's own three stale references demonstrate.
+- [ ] **The single-rule judgment test.** Blocked on Phase 14/15's eval gate: the point is to
+      measure whether one rule changes an agent's output, and there is no trustworthy number
+      to measure against until the harness has a committed baseline and verified rates.
+
 Two audits reaching the same files from different directions — the 2026-08-05 token-efficiency
 pass and the 2026-08-05 context-engineering pass against
 [The new rules of context engineering](https://claude.com/blog/the-new-rules-of-context-engineering-for-claude-5-generation-models).
@@ -643,109 +653,6 @@ the same four files, and doing them in separate passes means opening `c4.md` and
 cost that carries no information; there is nothing to regress, so it needs no measurement. The
 lossy half is Phase 21 (effort sweep and cache measurement).
 
-- [x] **Re-rank the conditional-loading audit by size × load frequency, not size.** **Shipped.** Recomputed exposure (bytes × distinct referencing files, `context/*.md` and `context/*/*.md`, excluding `context/archive/`) directly rather than by inspection:
-
-  | Exposure | Size | Refs | File |
-  |---:|---:|---:|---|
-  | 282,618 | 20,187 | 14 | `context/phase-gates.md` |
-  | 278,065 | 14,635 | 19 | `context/branch-routing.md` |
-  | 184,482 | 20,498 | 9 | `context/observability-requirements.md` |
-  | 171,088 | 21,386 | 8 | `context/c4-iac-adapters.md` |
-  | 151,624 | 6,892 | 22 | `context/entry-lane.md` |
-  | 144,130 | 14,413 | 10 | `context/canonical-taxonomy.md` |
-  | 138,905 | 10,685 | 13 | `context/discovery.md` |
-  | 98,368 | 12,296 | 8 | `context/git-operations.md` |
-
-  Confirms the item's premise: `branch-routing.md` and `discovery.md` are legitimately top-tier
-  by exposure (#2, #7), and `git-operations.md` (#9) is close behind — all three were invisible
-  to a size-only audit. It also surfaces two files the original audit never named at all
-  (`phase-gates.md` — already fixed, see the entry below; `observability-requirements.md`,
-  `c4-iac-adapters.md` — not in this item's scope, flagged for a future pass instead of
-  fixed here). Acted on the three named files: the prior item in this phase fixed the
-  *entry-lane* front door but missed two more bare (unscoped) load points this ranking's
-  own methodology turned up — `commands/task.md`'s References list cited all three files with
-  no `§` section (forcing a full read to find one table), and `context/branch-routing.md`
-  itself cited `git-operations.md` bare. Both now scoped
-  (`task.md` → `§ Routing Table + § Auto-Branching Sequence` / `§ Discovery Sequence + §
-  Fetch Policy` / `§ Commit Operations`; `branch-routing.md` → `§ Worktree Operations`).
-  `scripts/reference-guard.sh` (465 references, 165 files) still passes. **Not done**: a
-  physical split of `phase-gates.md`/`observability-requirements.md`/`c4-iac-adapters.md` —
-  out of scope for this item, which named only the three under-ranked files.
-- [x] **Give section-scoped references section-scoped reads.** **Shipped.** `context/phase-gates.md`
-  already showed the correct pattern: *"**Load**: …/phase-gates.md — execute the **Phase Gate:
-  /sparkle:build** section."* Most `branch-routing.md` and `git-operations.md` citations already
-  named a `§` section (that's what "cited by section twelve times" meant); the actual gap was the
-  handful of **discrete load points** that named the file with no section at all, forcing a full
-  read to reach one table. Fixed the real front-door instance: `context/entry-lane.md`'s
-  `entry.branch-check` row named bare `branch-routing.md` for every mutating command's prologue —
-  now scoped to `§ Routing Table + § Auto-Branching Sequence`, the two sections that step actually
-  uses (`discovery.md`'s three entry-lane rows already had this scoping; `branch-routing.md`'s did
-  not). Also scoped the two remaining bare `git-operations.md` load points:
-  `commands/doctor.md`'s PR-CLI check (`§ Detect Git Provider`) and `context/context-line.md`'s
-  default-branch fallback (`§ Detect Default Branch`). `scripts/reference-guard.sh` (448
-  references, 157 files) still passes. **Not done**: a physical multi-file split — the cited
-  "correct pattern" (`phase-gates.md`) is itself a single 20 KB file using annotation, not a
-  split, so this item didn't require one either.
-  **Split the files; do not use line ranges.** Line refs rot — see the warning at the top of this document, where Phase 0 invalidated them repo-wide. Per-section files match the `context/build-steps/` pattern already in use.
-- [x] **Delete the ASCII box art.** **Shipped, with a correction.** The original audit's counts
-  (9,730 glyphs / 39 files, `commands/init.md` alone at 1,130) were generated in a shell running
-  the `POSIX` locale, where `grep -P`'s Unicode character classes silently degrade to
-  byte-level matching — every multi-byte UTF-8 sequence (em dashes, checkmarks, arrows) false-
-  matches as a box-drawing glyph. Re-run under `LC_ALL=C.utf8`, the real count is 1,296 glyphs
-  across 44 files, and most of those are directory-tree diagrams (`├──`/`└──`) or table borders
-  that carry real nesting/tabular information — not the decorative full-rectangle banners
-  (`╔═…═╗` / `║ … ║` / `╚═…═╝`) the item actually targets. Converted every decorative banner to
-  plain text (a markdown table replaced the one banner that embedded a real data table):
-  `commands/init.md` (Step 5 final summary), `commands/archive.md` (Step 8 report — renamed `ship.md` at Phase 24, after this shipped),
-  `commands/reflect.md` (both REFLECTION COMPLETE variants), `context/build-steps/step11-git-completion.md`
-  (both phase-completion banners — loaded on every build phase), and
-  `context/archive/orphaned-files-cleanup.md` (never loaded by any command, so zero runtime
-  cost, but fixed for repo hygiene since the item named it explicitly). Zero decorative
-  box-border glyphs (`║╔╗╚╝╠╣`) remain outside this one corrected mention. Directory-tree and
-  table-border glyphs were deliberately left alone — `scripts/reference-guard.sh` and the full
-  test suite (978 cases) still pass.
-- [x] **Split the four files over 1,000 lines**, applying the same per-section pattern as the item above. **Shipped, partially by the time this ran.** Of the four named (`agents/build-orchestrator-agent.md` 1,059, `commands/c4.md` 1,054, `commands/init.md` 991, `agents/build-code-reviewer-agent.md` 990), three had already dropped under 1,000 lines in earlier phases — `init.md` and `build-code-reviewer-agent.md` were never actually over the line by current content (991/990 < 1,000; the audit's own numbers said so). Only `commands/c4.md` (1,053 lines, confirmed) still qualified. Extracted its largest section — Step 5 (Phase 3, Container Level: IaC globbing, master container dispatch, entity aggregation, glossary aggregation, per-container detail docs; 252 lines) — into new `context/c4-steps/step5-container.md`, following the exact `context/build-steps/step*.md` pattern this item cites, with a `Read: ... — execute this section in full` pointer left in `c4.md`. `commands/c4.md` is now 805 lines; all four named files are under 1,000. `scripts/reference-guard.sh` and the full test suite (978 cases) pass. The 22-files-over-500-lines remainder and the c4.md sentence-length overlap with Phase 25 are unstarted — this item's literal ask (the four files over 1,000) is what shipped.
-- [x] **Wire the `output-token-discipline.md` lever into the agents it already names.** **Shipped.**
-  Added a one-line reference to `${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md` at
-  each named target's completion-signal/return-contract section: `build-git-setup-agent.md`,
-  `build-documentation-agent.md`, `build-batch-test-agent.md`, `build-verifier-agent.md`, and
-  all nine `c4-*` agents (`c4-annotator`, `c4-backlink`, `c4-code`, `c4-component`,
-  `c4-container`, `c4-context`, `c4-entity-aggregator`, `c4-glossary-aggregator`,
-  `c4-verifier`) — 13 files, up from the 2 that referenced it before this item
-  (`build-orchestrator-agent.md`, `model-selection-strategy.md`). Also fixed the concrete cost
-  the item named: `build-code-reviewer-agent.md`'s Security/Observability/API Return template
-  printed every section in full — "N/A" fields included — even when a section didn't apply.
-  Reshaped the Observability and API sections to be **omitted entirely** when not applicable
-  (no service code / no API work), removed their internal `N/A` field values, and added an
-  explicit rule pointing at output-token-discipline.md's rule 2 ("a section's absence is the
-  signal; printing it with every field set to N/A restates nothing while costing the same
-  tokens as the real content"). `scripts/reference-guard.sh` and the full test suite (978
-  cases) pass.
-- [x] Re-check what is cacheable. **Shipped as an audit; no code change required.** Confirmed
-  against Anthropic's prompt-caching docs
-  ([platform.claude.com/docs/en/build-with-claude/prompt-caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)):
-  Opus 5 drops the minimum cacheable prefix to **512 tokens**; Opus 4.8/Sonnet 5 stay at
-  **1,024** (unchanged for Sonnet — most of Sparkle's dispatch volume); Haiku 4.5 is
-  **4,096**, *up* from Haiku 3.5's 2,048 — the opposite direction, noted for completeness,
-  not actioned (vendor behavior, not a layout defect). Every dispatch's stable prefix splits
-  into two parts: **(1)** the registered agent's own methodology file — framework-cached
-  regardless of this floor, since every `agents/*.md` file is already far larger than 1,024
-  tokens (unaffected by either threshold). **(2)** the per-dispatch `prompt` field's own
-  stable-prefix segment, defined by `context/cacheable-prompt-layout.md` — measured directly:
-  `build-tdd-agent`'s fixed text (`context/build-steps/step3-tdd.md:20-33`, before its
-  injected SYSTEM PATTERNS/NAMING CONVENTIONS blocks) is ~150-200 tokens; with those
-  project-sized injected blocks added it can land in the 512-1024 gap, and its rare Opus
-  escalation path (Code-Reviewer-flagged complex refactoring) is exactly where the new floor
-  can newly turn caching on — already stable-prefix-first, so the win is automatic, no edit
-  needed. `build-batch-test-agent`'s own stable prefix
-  (`context/build-steps/step6-test-execution.md:132-140`) is ~100-150 tokens with no injected
-  block at all — below even the new 512 floor, so its Opus escalation path (pre-generation
-  routing to hard failures) sees no benefit from this change; that's a size problem the floor
-  change doesn't reach, not a layout defect (already correctly ordered). No dispatch prompt
-  in `commands/` or `agents/` was found violating stable-prefix-first ordering, so there is no
-  "wire it in" action available — the convention is already applied everywhere it's used, and
-  the floor change is a free win where it applies and a non-event elsewhere.
-
 > **Note on the shelf life of the two loading items:** the first two items dissolve under Phase 19's seam 1 — a derived pack cannot carry a stale load list. If seam 1 is near, do the box art and preamble items only and leave the loading items alone; if seam 1 is far, all of 4a is worth doing now.
 
 Audited 2026-08-05 against [The new rules of context engineering](https://claude.com/blog/the-new-rules-of-context-engineering-for-claude-5-generation-models).
@@ -753,24 +660,6 @@ Audited 2026-08-05 against [The new rules of context engineering](https://claude
 **Split result, and the split is informative.** Sparkle is ahead of the guidance on *structure* and behind it on *constraint*. Progressive disclosure is the spine of the design — `build-orchestrator-agent.md:799–814` carries a step-indexed table instructing "read ONLY the file for the step you are currently executing," and the single-placement rule appears almost verbatim at `commands/build.md:19` ("its methodology is its system prompt; do NOT restate the steps"). Both are things the article recommends and most tools don't do.
 
 What it hasn't revisited is **how much constraint each loaded file carries**. Sparkle solved *when* context loads; the article is about *what shape* it should be in when it arrives.
-
-- [x] **Cut `templates/CLAUDE-template.md` from 631 lines to roughly 80.** **Shipped.** Now 93 lines. It is ~30 KB written into **every consumer project**, where it sat in context on every turn of every session — whether or not Sparkle was being used that session. It was also the precise artifact the article names as the anti-pattern: a central repository of every known practice rather than a short file of codebase-specific gotchas. It carried the full C4 flag reference, the UAT severity rubric, the roadmap CLI table, an observability env-var table, the agent-rules frontmatter spec, and a 70-line Bash-usage lecture with BAD/GOOD blocks — each already duplicated in the command/agent file that owns it (`commands/c4.md`, `agents/uat-synthesizer-agent.md`, `commands/roadmap.md`, `context/observability-requirements.md`, `templates/base-standards-template.md`). Kept the memory-bank file map, the three git invariants, and the complexity routing table; everything else replaced with a "Where everything else lives" pointer table. The one section with no existing home — the Bash-usage lecture — moved lossless into new `context/tool-usage-conventions.md`, wired into `build-orchestrator-agent.md`, `build-tdd-agent.md`, and `build-batch-test-agent.md` (the heaviest bash users), rather than left orphaned. `scripts/reference-guard.sh` confirms every pointer in the new template resolves.
-- [x] **Delete the per-language example dumps.** **Shipped.** `agents/build-documentation-agent.md:115–200` spent 85 lines of a Haiku agent's system prompt showing Python, JS, Go, and Rust comment syntax — teaching the model something it already knows, and per the article actively narrowing its exploration space. Replaced with one line: *follow the documentation convention already used in the file you are editing.* Also converted the file's decorative `┌─┐│└┘` DOCUMENTATION PRINCIPLES box to a plain numbered list while in the file (same defect as the box-art item above, just under the per-file threshold that survey used). File dropped from 780 to 739 lines.
-- [x] **Resolve the metric that fights its own principle.** **Shipped.** The same agent was told "code should be self-documenting" and "don't comment obvious code" (`:60–61`, `:110–113`), then required to report `Added [N] comments` in its output contract (`:773`). A count metric rewarded exactly the behavior the principle forbids. Dropped the count, replaced with a one-line description of what was documented and why.
-- [x] **Rightsize the monolithic entry files.** **Shipped for `build-orchestrator-agent.md`.** This item's own line refs (`:841–882`, `:884–937`, `:958–1059`) were against the 1,059-line file measured at audit time and had already drifted — the file was 922 lines by the time this ran, so `:958–1059` no longer existed. Relocated by heading instead: the Error Handling ladder (four escalation templates) → new `context/build-steps/error-handling.md`; the Parallel vs Sequential Execution section (step map + batch parallelization rules + spawn pattern) → new `context/build-steps/parallel-execution.md`; both the Phase Completion Checklist and Final Phase Completion Checklist (plus the shared `Next likely:` breadcrumb note) → new `context/build-steps/completion-checklists.md`. Each original location now carries a one-line `Read: ...` pointer, matching the file's own established `context/build-steps/step*.md` pattern. `agents/build-orchestrator-agent.md` dropped from 922 to 756 lines. `scripts/reference-guard.sh` shows no new broken references (its pre-existing FAILs are unrelated stale links inside `.untracked/` archive docs, confirmed present on `main` before this change too) and the full `tests/run.sh` suite passes. `c4.md` and `init.md` were already brought under 1,000 lines by item above (`:689`) and are not touched by this item.
-- [x] **Collapse `build-orchestrator-agent.md`'s state-tracking section, not just relocate it.** **Audited 2026-08-23 — nothing left to collapse.** The triplicated `Current Build Step`/`Completed Steps` template this item named (`:232–315` at the time it was written, against the 1,059-line pre-rightsizing file) no longer exists in any form. The 2026-08-15 entry-lane consolidation (`b3de52a`, "the prologue was written fifteen times; now it is written once") replaced the whole mechanism, as a side effect of a broader rewrite this item didn't anticipate: the file's current `§ State Tracking Requirements` (`:246-292`) defines one canonical shape — the `## Workflow Provenance` ledger — and states explicitly that the old `Build Status`/`Current Build Step`/`Completed Steps`/`Can Resume` fields "are gone," naming why (`:250-253`). Checked for a second copy anywhere else in the file (`Can Resume`, `Build Status`, `Execution State Template`): none found outside that one explanatory sentence. Nothing edited this pass; the earlier consolidation had already done this item's work for unrelated reasons.
-- [x] **Reconsider `/sparkle:doctor`.** **Shipped — added real context-rightsizing checks**
-  rather than only documenting the collision. New **C13: Context weight**
-  (`commands/doctor.md`): (1) flags a consumer project's root `CLAUDE.md` once it grows past
-  280 lines (3× the shipped template's ~93-line target from this same phase's
-  `CLAUDE-template.md` cut) — YELLOW, with a fix pointing excess detail at
-  `.sparkle/standards.md`/`architecture.md`; (2) reports (ℹ INFO, never blocking) any of the
-  four ambient memory files (`product.md`/`standards.md`/`architecture.md`/`technology.md`,
-  read on every command per C12's own framing) over 20 KB — the same "worth auditing" cutoff
-  this phase's own exposure ranking used — since size alone isn't a defect in files meant to
-  hold real content, only a fact worth surfacing (Lens 1, `docs/guiding-principles.md`). The
-  check's own header states explicitly why it exists (the naming collision this item named),
-  so the ambiguity is resolved in the file itself, not left for a reader to infer.
 
 **On rule density — a deliberate narrowing.** The audit counts 233 `NEVER`/`ALWAYS`/`MUST`/`FORBIDDEN` directives across 69 files and grades this a violation of the article's rules-to-judgment shift. Phase 27 (agent descriptions) reached the opposite conclusion from a different lens: without provenance you cannot distinguish a tested, scoped emphasis from a first-draft one, so a blanket de-emphasis pass is unjustified. **Both hold.** The density itself isn't the defect; specific places where a categorical rule replaced judgment *in an agent that needs judgment* are.
 
@@ -811,12 +700,14 @@ The deny list is the part `auto` cannot replace: `Bash(rm -rf *)`, `Bash(sudo *)
 
 It contains arbitrary-execution grants — `Bash(bash -c *)`, `Bash(python3 *)`, `Bash(chmod +x *)`, `Bash(cd *)`. Removing it trades away no safety, because it never provided any.
 
-- [x] **Delete `Bash(bash -c *)` regardless of what else is decided here.** **Shipped as part of dropping the whole allow list** (below) — `bash -c` is gone along with every other allow entry, so the bypass this item warned about (Claude Code parses shell operators and strips a fixed wrapper set, but `bash -c` was in neither list, so `bash -c "<anything>"` matched the rule as written with the inner command never decomposed) no longer has a rule to exploit.
+**Shipped 2026-08-17 — see `CHANGELOG.md`.** The allow list and
+`dev-tool-permissions.md` are gone (~365 lines), `Bash(bash -c *)` went with them, and
+`/sparkle:init` now writes only the 7-entry deny list.
 
-- [x] **Drop the allow list** from `permissions-setup.md` and delete `dev-tool-permissions.md` entirely, along with the init step that runs ecosystem detection to populate it. **Shipped.** `context/init/dev-tool-permissions.md` (366 lines) deleted; `permissions-setup.md` Step 3.3 no longer writes a `permissions.allow` array or references Step 3.4 (deleted). Net ~365 lines of context gone (the file itself), plus the per-ecosystem ~55-entry generation logic it drove.
-- [x] **Keep the deny list**, and keep the deep-merge rules — the *mechanics* (strict superset, never remove a user entry, preserve `defaultMode` and unknown keys) are genuinely good and should govern the deny-only write. **Shipped**, unchanged: the 7-entry deny list (`rm -rf`, `sudo`, `curl`, `wget`, `.env`, `.env.*`, `~/.ssh/**`) and the same superset-only merge rules, now governing a deny-only write.
-- [x] **Detect `defaultMode` during init and let the user decide.** **Shipped.** `permissions-setup.md` § Step 3.3 now checks `permissions.defaultMode` before any bash runs (`commands/init.md` Step 0): already `auto` → proceed; `permissions.disableAutoMode: true` (org forbids auto) → proceed and say plainly that operations will prompt; anything else → ask the user whether to set `defaultMode: auto`, and honor either answer without silently writing an allowlist to route around a "no."
-- [x] **Stop granting permissions on behalf of a user who chose to be asked.** **Shipped** — this is the same change as dropping the allow list: a project not in `auto` mode (and that declines the Step 0 offer) now gets the deny list and nothing else. No prompts are worked around. `scripts/reference-guard.sh` (447 references, 156 files) passes.
+**The decision that still binds future work:** the deny list stays, and so do the deep-merge
+mechanics — strict superset, never remove a user entry, preserve `defaultMode` and unknown
+keys. What was wrong was the allow list's *content*, never the merge machinery. Do not
+re-litigate the mechanics when revisiting the one open item below.
 
 Phase 32 (large-codebase remainder) listed permission pre-provisioning under *"Already aligned — don't redo these,"* calling it better than the platform guidance asks for. That judged the **merge mechanics**, which are good, and never asked whether the merged content was needed. The distinction between allow (convenience) and deny (boundary) was not drawn, so a redundant list inherited the credit earned by a careful merge.
 
@@ -836,9 +727,7 @@ That matters more here than in a normal project, for two reasons. The determinis
 
 ~1,155 lines, none of it tested, most of it running in someone else's project. **~964 of those now are** (`claude_transcript_to_md.py` 505 + `sparkle-probe.sh` 100 + `tools/context-status-line/*.sh` 294 + `auto-approve-plugin-reads.sh` 33 + `claude_hook_session_end.sh` 32), as of 2026-08-18. The one remaining gap is `templates/claude_telemetry.py` (191 lines), deliberately deferred to pair with Phase 17's OTEL work rather than tested standalone.
 
-- [x] **`templates/claude_transcript_to_md.py` (505 lines)** — parses a JSON transcript format Anthropic controls and can change without notice. Highest-value target after the guard: it is the largest, the most logic-dense, and the one with an external dependency that moves. Its slug-detection logic was already fixed once (see `CHANGELOG.md` Unreleased → Fixed). **Shipped.** `tests/python/test_claude_transcript_to_md.py`, 45 cases covering every pure function (`trim_long_output`, `extract_task_slugs` against all three slug patterns plus the bare-kebab-word negative case, `format_tool_call`/`format_tool_result`, `parse_transcript` including malformed-line and missing-file error events, `group_into_turns` including the tool-result-with-no-current-turn edge, `generate_markdown`, `make_relative_to_home`) plus `get_repo_root`/`get_git_metadata` against real throwaway git repos (no mocking, matching the shell suite's own convention). `tests/python/conftest.py` puts `templates/` on `sys.path` without turning it into a package. `tests/run.sh` now runs pytest as a second step (same `FILTER` convention as the shell loop), and `.github/workflows/tests.yml` gained one `pip install pytest` line.
 - [ ] **`templates/claude_telemetry.py` (191 lines)** — pairs with the Phase 17 (telemetry) OTEL work; test alongside it rather than separately. **Not done** — still deferred to Phase 17 as written.
-- [x] **The shell surface (~459 lines)** — `tools/context-status-line/*.sh` (294), `templates/sparkle-probe.sh` (100), `hooks/auto-approve-plugin-reads.sh` (33), `templates/claude_hook_session_end.sh` (32). Smoke-level is enough: runs, exits 0, emits the expected shape. `sparkle-probe.sh` is the one worth more than smoke — `/sparkle:init` reads its output as fact. **Shipped.** `hooks/auto-approve-plugin-reads.sh` (7 cases) and `templates/claude_hook_session_end.sh` (4 cases, real transcripts through to a generated `.untracked/` log) had smoke coverage from the earlier pass — and that suite caught a real bug in the former: `"$PATH" == "$ROOT"*` had no path-separator boundary, so `/plugin/root-evil/secret` string-prefix-matched `/plugin/root` and was auto-approved to read outside the plugin's own directory. Fixed to require a `/` boundary or exact equality; regression case pins it. `sparkle-probe.sh` already had 4 cases pre-existing (`tests/templates/sparkle-probe.test.sh`) — not deepened further, it still deserves more than smoke per the note above. **`tools/context-status-line/*.sh` now covered** (57 cases, `tests/tools/context-status-line/{status-helper,context-poller,install}.test.sh`), closing the fixture gap this item named: `status-helper.sh`'s PID-walk session match is exercised by registering the *test file's own* `$$` in a scratch `$HOME/.claude/sessions/*.json` and invoking via redirection rather than `$(...)` (command substitution inserts an extra subshell PID between the test and the script, which would otherwise break the match) — no real Claude Code session involved. `context-poller.sh`'s one genuinely live dependency (`claude --resume <id> --fork-session --print`) is fixtured with a stub `claude` on a pinned `PATH` (stub bin + `/usr/bin` + `/bin`, so a real `claude` on the host is never reachable) that returns canned `Tokens:`/`**Model:**` text, covering the parse-success, dead-session-falls-back-to-plain-call, no-output, and unparseable-output paths, plus the deterministic bail/fresh-cache/held-lock/stale-lock branches that need no stub at all. `install.sh` gets a scratch-`$HOME` install/uninstall/backup-merge round trip. `bash tests/run.sh` — full shell suite (1,051 shell cases across 55 files, unrelated to the one pre-existing, environment-caused Python failure in `test_benchmark_compare.py`) — passes.
 The test home is settled — `tests/`, `bash tests/run.sh`, `tests/README.md`. Python goes in `tests/python/` under pytest, invoked as a second step by the same runner.
 
 - [ ] **A mechanical wiring smoke test, distinct from the above.** Everything else in this phase tests standalone scripts run outside Claude Code; nothing checks that the plugin's own surface — command → context load → agent dispatch — actually wires together when Claude Code loads it. `claude plugin eval` (early access) is the intended vehicle: a case is a `prompt.md` ("run `/sparkle:task` against a trivial fixture repo") plus a grader (`tool_used` — did it invoke the command at all), run in an isolated sandbox with only the plugin under test loaded. Grade for wiring, not build quality — a loose/zero threshold is correct here, since the point is "does it load and dispatch," not "is the output good." Route through `/sparkle:task` (Level 1, the simplest entrypoint), not `/sparkle:build` — a multi-phase production workflow is slow and non-deterministic, not a test harness, and a failure inside one wouldn't localize to which layer broke. Lives in a new `evals/` directory, additive to `tests/run.sh` rather than replacing it — the two check different layers (shell mechanics vs. plugin loading).
@@ -846,6 +735,19 @@ The test home is settled — `tests/`, `bash tests/run.sh`, `tests/README.md`. P
 ---
 
 ## Phase 14 — The benchmark harness
+
+**The harness is built and has run — see `CHANGELOG.md`.** `benchmark/harness.py`,
+`metrics.py`, `compare.py` and `smoke.py` drive real `/sparkle:*` commands through headless
+`claude -p`/`--resume`, read token counts from each message's own `usage` block rather than
+any model's self-report, keep `$/turn × turns` split as a first-class output, and carry a
+quality gate that can veto a cost win. The first live run (2026-08-18) confirmed the
+command → agent → worktree → commit → archive chain and the transcript-location assumption
+both hold.
+
+**What it still cannot do is the reason this phase is open**: it has produced no trustworthy
+number. No baseline is committed, `rates_verified` is still `false`, and the noise floor
+needs a second run to resolve. Nothing downstream — Phases 21, 22, 25, 27, or Phase 11's
+single-rule test — should cite this harness as unblocked until the items below close.
 
 A sweep of every `${CLAUDE_PLUGIN_ROOT}`, `benchmark/`, `scripts/`, `tools/`, `templates/`,
 `hooks/`, and `skills/` path referenced anywhere in the repo found two components referenced as
@@ -860,8 +762,7 @@ below so the rebuild does not inherit it.
 belongs to Story Complete, not this repo. `context/agents/` is the known bad path tracked in
 Phase 4 — agents live at `agents/`.
 
-- [x] **Build the benchmark harness.** `benchmark/harness.py`, `metrics.py`, `compare.py`, `smoke.py`, `config.example.json`, `settings.template.json`, `README.md`, and `baselines/README.md` now exist and are unit-tested (`tests/python/test_benchmark_{harness,metrics,compare}.py`, 48 cases, synthetic fixtures, no live API calls). Runs against a Claude subscription only — the Anthropic API is not a supported path: `harness.py` unconditionally refuses to run under a stray `ANTHROPIC_API_KEY`/`ANTHROPIC_AUTH_TOKEN` (no override), never passes `--bare`, and has no `max_budget_usd`/`--max-budget-usd` (an API-billing-only concept). `skills/benchmark-compare/SKILL.md` rewritten to match the rebuilt interface.
-- [ ] Reconcile the mandate with reality: `context/model-selection-strategy.md:200` requires an *"eval-gate before lowering any agent"*, and Phase 11 (cut context weight) cites that gate approvingly as an instinct to extend. **Phase 21's effort sweep and cache work, and Phase 11's single-rule test, are all measurement work resting on it.** The harness exists now, but no live run has produced a real number yet — see the still-open items below before treating this as unblocked.
+- [ ] Reconcile the mandate with reality: `context/model-selection-strategy.md:200` requires an *"eval-gate before lowering any agent"*, and Phase 11 (cut context weight) cites that gate approvingly as an instinct to extend. **Phase 21's effort sweep and cache work, and Phase 11's single-rule test, are all measurement work resting on it.** The harness has run, but has not produced a *trustworthy* number yet — no committed baseline, `rates_verified` still `false` — so see the still-open items below before treating this as unblocked.
 - [ ] Add a check that paths referenced *inside skill bodies* resolve, not only `${CLAUDE_PLUGIN_ROOT}` references. The existing consistency check does not look inside `skills/`. **Generalised in Phase 4 (broken paths and stale references)** — the same sweep found a second missing component, now Phase 31.
 
 > **Deviation from the rebuild spec below, decided during implementation:** the FEAT-013/`ai-portal` anchor is not reachable from this repo (external project, no access). Rather than block on it, the harness is anchored on a new fixture, `benchmark/fixtures/hello-world/` — a one-function CLI pinned at a fixed base commit, driven via `/sparkle:task` → `/sparkle:reflect` → `/sparkle:ship` (the sequence `benchmark/README.md` and `benchmark/smoke.py` actually implement; the original note said `/sparkle:auto-build`, which no longer exists). This **orphans the $119.94 FEAT-013 anchor** (see below) but makes repeat runs cheap enough to actually resolve the noise floor, which the original design needed and never had. See `benchmark/README.md` for the full rationale. The same fixture also backs a second, cheaper consumer this phase didn't originally ask for: `benchmark/smoke.py` / `scripts/hello-world-check.sh`, a fast mechanical pass/fail check (no cost analysis) for the command → agent → worktree → commit → PR-gate handoff chain, meant to run before a PR against this repo.
@@ -872,16 +773,11 @@ Phase 4 — agents live at `agents/`.
 
 That question is why the component existed, and it is the thing that got rebuilt. The capabilities it implies:
 
-- [x] **Drive the real phased workflow, not a shortcut prompt.** `harness.py` drives real `/sparkle:*` commands via headless `claude -p`/`--resume` (confirmed present via `claude --help`) — not the tmux/capture-pane pattern `docs/automation-notes.md` describes for TUI automation, and not a shortcut prompt.
-- [x] **Measure from each message's `usage` block, never model self-report.** `metrics.py` parses the on-disk transcript JSONL the same way `templates/claude_telemetry.py` does, reading `usage` blocks directly. **Unverified in this pass:** the transcript-location assumption (`~/.claude/projects/<encoded-cwd>/<session_id>.jsonl`) has a glob fallback but hasn't been confirmed against a live run.
-- [x] **Split `$/turn` × `turns` as a first-class output.** `metrics.py`'s `totals.cost_per_turn_usd` and `compare.py`'s `main_loop_cost_share_pct` keep this separate rather than collapsed into one number.
-- [x] **A quality gate that can veto a cost win.** `compare.py --quality-gate` runs the SUT's test command (exit code) and a config-driven production-vs-test LOC delta via `git diff --numstat` — both deterministic (Tier 0/2 per CLAUDE.md's determinism ladder), not the manual checklist the surviving `SKILL.md` used to describe.
-- [x] **Design against the noise floor.** Not solved by statistics — solved by making repeat runs cheap: the Hello World fixture is a Level-1 task, not a Level-3 `ai-portal` feature, so running it several times to resolve the ±25–35% single-run variance Part 8 measured is actually affordable. `compare.py`'s output carries a standing noise-floor reminder either way.
 - [ ] **Versioned baselines with a documented anchor.** No baseline exists yet — `benchmark/baselines/` has only a `README.md` describing what's required (repeat runs + verified rates) before a run gets promoted to an anchor. This is the first genuinely open item: it needs a live run, which this pass deliberately didn't spend API budget on (see `benchmark/README.md` § What's still open).
 
 **New capabilities this roadmap now requires of it** (the original did not need these):
 
-- [ ] **Turns removed per dispatch**, so subagent value is measurable rather than argued. `metrics.py` has the field (`turns_removed_per_dispatch`) but leaves it `null` — it needs a paired delegated/non-delegated run to diff against, which doesn't exist yet. See Phase 26 (subagent roster audit).
+- [ ] **Turns removed per dispatch**, so subagent value is measurable rather than argued. `metrics.py` has the field (`turns_removed_per_dispatch`) but leaves it `null` — it needs a paired delegated/non-delegated run to diff against, which doesn't exist yet. See Phase 27 (subagent roster audit).
 - [ ] **Grounding ratio per run** (Phase 22 — outcome-based evidence). `metrics.py` has the field (`grounding_ratio`) but leaves it `null` — it needs Phase 22's machinery, which doesn't exist yet.
 - [ ] **Serve as the eval gate** that `context/model-selection-strategy.md:200` already mandates, unblocking Phase 21's effort sweep and cache work and Phase 11's single-rule test. The mechanism exists; it hasn't produced a trustworthy number yet (rates unverified, no baseline) so nothing should cite it as unblocked until those close.
 
@@ -1128,9 +1024,20 @@ These are the ones where guidance written for an earlier model now pushes the wr
 > The distinction to apply while working this phase: delete an instruction to confirm something
 > the model just did; keep an instruction to find something out before it acts.
 
-- [x] **Delete verification scaffolding.** **Audited 2026-08-20 — nothing left to delete in the four named files.** All three prose surfaces (`build-orchestrator-agent.md`, `auto-build-orchestrator-agent.md`, `commands/build.md`) were already rewritten by the graph phases (7's −920-line prologue deletion, 9's Iron Law, 20's node-granular `make` lane, 24's rename/restructure) into fixed pipelines where every "verify" hit is either a deterministic, script-backed gate (Step 7's dispatch to `build-verifier-agent`, the commit guard, the provenance-validator checks before Step 11) or an explicit prohibition against re-verifying a subagent's work — `commands/build.md:37` ("do not re-verify or re-run its work — the agent and the verifier already did") and `auto-build-orchestrator-agent.md:42` ("Do NOT re-read or re-verify a build subagent's work; its return is authoritative"). No self-directed "double-check what you just wrote" prose survives to remove; both files already state the opposite instruction. `c4-verifier-agent.md`, flagged as "the whole agent" rather than a line range, is structurally an independent re-discovery agent — it re-walks the source tree from scratch and recomputes hashes rather than trusting another agent's report, the same "survives on independence" test the next item uses to separate a legitimate gate from a cold read-only critic — so it stays as designed. Nothing edited; the earlier graph phases had already done this item's work as a side effect.
+**Two of the original five items are closed without an edit, and the audit that closed
+them should not be re-run.** *Delete verification scaffolding* (audited 2026-08-20): the
+graph phases' rewrites had already turned every "verify" hit in the named files into either
+a script-backed gate or an explicit prohibition against re-verifying a subagent's work — no
+self-directed "double-check what you just wrote" prose survived to remove.
+`c4-verifier-agent.md`, flagged as "the whole agent", is structurally an independent
+re-discovery agent and stays as designed. *Cap delegation* (same date): the ~50/~27 counts
+were of the word "delegat*" and predate the current file content — it now appears once in
+`build-orchestrator-agent.md` and not at all in `commands/design.md`, both having been
+rewritten into fixed, closed-set dispatch pipelines. A numeric fan-out ceiling was
+considered and deliberately not added: the dispatch surface is a prescribed list, not a
+judgment call, so a ceiling would duplicate a constraint the pipeline shape already
+enforces.
 - [ ] **Re-examine `build-code-reviewer-agent` specifically.** The current Opus 5 delegation guidance says not to use subagents for review or verification, on the rationale that a cold critic re-derives context and returns *plausible* rather than *confirmed* findings. Most of Sparkle's reviewers survive that test on independence — the phase reviewer reads the committed diff and is told **not to trust any report**, the final reviewer reviews a whole-branch artifact no phase ever saw, and the spike adversarial agent reads only the file handoff. The code reviewer is the one that does not: it is by far the longest agent in the repo yet barely mentions running anything, so it is a read-only critic re-reading the diff its own pipeline just produced. Either give it the ability to execute — a reviewer that can run things earns its dispatch under any reading of the guidance — or shrink it and move the checks it performs into the deterministic gate. Settle it with 13d rather than in isolation. **External corroboration, 2026-08-17:** Addy Osmani's ["Agentic Code Quality"](https://addyo.substack.com/p/agentic-code-quality) makes the identical argument from the outside — a re-run of an agent-based review disagreeing with itself is "a coin flip," and a merge gate cannot be gated on one; the fix is the same one this item already proposes, moving the checkable subset into a deterministic gate and reserving the model for what only judgment can do.
-- [x] **Cap delegation.** **Audited 2026-08-20 — the finding predates the current file content.** The ~50/~27 counts were of the word "delegat*"; it now appears once in `build-orchestrator-agent.md` (a heading) and zero times in `commands/design.md` — both files were rewritten since the original 2026-08-05 audit (same rewrites named in the item above) into fixed, closed-set dispatch pipelines: each step names its exact subagent, and `design.md` Step 3 dispatches only the phases the task file's own "Creative Phases" section lists, never an open-ended "as many as helpful" call. No encouragement language ("feel free", "as needed", "spawn additional/more") found in either file. An explicit numeric spawn ceiling was considered and not added: the dispatch surface is already a prescribed list rather than a judgment call, so a ceiling would duplicate a constraint the pipeline shape already enforces, not close a real gap. `commands/auto-build.md`'s existing "max 3 subagent levels" is a *depth* limit (nesting tiers) and answers a different question than the *fan-out* cap this item asked for — noted so it isn't mistaken for the same thing later.
 - [ ] **Add a scope-discipline instruction** to the build and TDD agents. Opus 5 can widen a task beyond what was asked; the documented instruction reduces this to near zero without provoking excessive clarifying questions.
 - [ ] **Add a corrections instruction** where output is user-facing. Opus 5 narrates its own self-corrections at length, which reads as thrash in a build log.
 - [ ] **Check for any path that disables thinking.** With thinking off, Opus 5 can emit a tool call as plain text — the turn succeeds, the call silently never runs, and in an agentic loop that text pollutes later turns. Preferred fix is thinking on at lower effort, not thinking off.
@@ -1176,6 +1083,25 @@ Follows directly from the NFR quality-dimensions conversation (2026-08-08; see �
 
 ## Phase 26 — Prose polish
 
+**The mechanical passes are done — see `CHANGELOG.md`.** `subagent` is spelled one way,
+`Memory Bank` capitalization is settled, and the 95 over-60-word sentences are rewritten.
+
+**The Lens 5 read is done; fixing what it found is not.** Four shards ran 2026-08-24 over
+`agents/` (40 files), `context/*.md` top-level (36), `context/{levels,build-steps,init,c4-steps}/`
+(29) and `templates/` (28 Markdown + 4 other), producing **43 findings** — 30 class 1, 4 class 2,
+5 class 3, 2 class 4, none in classes 5 or 6. Per-shard reports are in `.untracked/`
+(`lens5-shard{1,2,3,4}-*-report.md`), the brief is `.untracked/lens5-prose-read-brief.md`, and the
+lens itself is Phase 44's Lens 5 in `docs/guiding-principles.md`.
+
+**This phase is open because those 43 findings are unfixed.** That is the whole remainder:
+
+- [ ] **Fix the 43 Lens 5 findings**, shard by shard, against the reports in `.untracked/`.
+      Class 1 (30 of them) is the bulk and the cheapest. Take a shard per sitting rather than
+      the whole set — the reports are per-shard for that reason.
+- [ ] **Re-read `templates/` after the fixes land.** It is the one shard whose output ships
+      verbatim into consumer projects, so a prose defect there is copied into every project
+      `/sparkle:init` touches rather than staying in this repo.
+
 Mechanical correctness and register, deliberately scheduled after the graph phases: polishing
 prose in files Phases 7 and 23 are about to restructure is rework, and 194 of the terminology
 occurrences sit in text Phase 7 deletes.
@@ -1184,19 +1110,6 @@ occurrences sit in text Phase 7 deletes.
 damage, no article-agreement errors. A sampled close read found complete sentences, consistent
 tense, and correct punctuation. The defects are a different class than expected: unreadable
 sentence length and terminology drift.
-
-- [x] **`subagent` is spelled three ways.** **Shipped.** Standardized every hyphenated
-  `sub-agent`/`Sub-Agent`/`Sub-agent` variant to `subagent`/`Subagent` across 53 files (243
-  occurrences, more than the original 194 count since content had grown since it was taken) —
-  Claude Code's own documentation uses `subagent`, so the prose now matches the platform it
-  targets. Two things deliberately left untouched: `scripts/agent-registry-guard.sh`'s citation
-  of the real doc URL `https://code.claude.com/docs/en/sub-agents.md` (the path is hyphenated;
-  changing it would break the link), and `CHANGELOG.md`'s past entries (historical record, not
-  rewritten for style). `docs/user-guide.md`'s `## 9.` heading and its TOC anchor moved together
-  since both were the same literal substring.
-- [x] **`Memory Bank` vs `memory bank`** — 112 capitalized against 56 lowercase. ~~Pick one: capitalized when naming the product concept, lowercase when describing the directory, applied consistently.~~ Moot: `docs/rebrand-memory-bank-to-sparkle-state` (2026-08-12) retired the term itself in favor of "Memory," applying the same capitalized-concept/lowercase-generic split to the replacement rather than fixing the original's inconsistency in place.
-
-- [x] **95 sentences run over 60 words**, concentrated in `commands/c4.md` — the worst was line 991 at **169 words**, with three more above 75 in the same file. **Shipped, and mostly already gone by the time this ran.** The original count predates Phase 11's file-splitting (`c4.md` 1,054 → 805 lines, its largest section moved to `context/c4-steps/step5-container.md`) and Phase 7's prologue deletion (net −920 lines across `commands/`), both of which carried off most of the flagged length as a side effect. Re-scanning the three named files found only two sentences left over 50 words — `c4.md`'s Step 4 lifecycle-reconciliation bullet (56 words, four sequential actions run together) and `ship.md`'s `learn.rules-extract` Core-State-routing sentence (55 words, two branching cases run together) — both split into shorter sentences with no content lost; `build.md` had none over the threshold. These are grammatical, which is why no mechanical check flags them, but they are instructions a model has to parse precisely and a human has to maintain. The merely-long remainder was left alone, per the item's own scope.
 
 Stated plainly so the coverage isn't overestimated. Mechanical detection catches doubled words, unbalanced fences, encoding damage, broken paths, terminology drift, and sentence length. It cannot catch awkward phrasing, unclear antecedents, subject–verb disagreement across a long clause, or a sentence that is grammatical but says the wrong thing. A genuine full-prose read of 32,000 lines is a separate, larger job — worth scoping only if the fixes above turn up more than they should.
 
@@ -1212,18 +1125,6 @@ than the original plain-grammar brief** — `.untracked/lens5-prose-read-brief.m
 negation pitfall, information hierarchy, context-pointer wording, and leading-words checks on top of
 Shard 1's class-1 (grammatical-but-wrong) check. Four shards, all complete, none of their findings fixed
 yet:
-
-- [x] **Shard 1 (Lens 5) — `agents/`, 40 files.** 12 findings, all fixed. **Shipped 2026-08-24** — see
-      `CHANGELOG.md`. Full findings (historical): `.untracked/lens5-shard1-agents-report.md`.
-- [x] **Shard 2 (Lens 5) — `context/*.md` top-level, 36 files.** 8 findings, all fixed. **Shipped
-      2026-08-24** — see `CHANGELOG.md`. Full findings (historical):
-      `.untracked/lens5-shard2-context-top-report.md`.
-- [x] **Shard 3 (Lens 5) — `context/{levels,build-steps,init,c4-steps}/`, 29 files.** 18 findings, all
-      fixed. **Shipped 2026-08-24** — see `CHANGELOG.md`. Full findings (historical):
-      `.untracked/lens5-shard3-context-subdirs-report.md`.
-- [x] **Shard 4 (Lens 5) — `templates/`, 28 Markdown + 4 non-Markdown files.** 5 findings, all fixed.
-      **Shipped 2026-08-24** — see `CHANGELOG.md`. Full findings (historical):
-      `.untracked/lens5-shard4-templates-report.md`.
 
 ---
 
@@ -1352,11 +1253,12 @@ Either way the task file's declared construct resolves to a real doc before the 
 - [ ] **Reconcile forward-declared boundaries against the bottom-up walk, using the mechanism that already exists.** When C4 re-walks a directory the task touched, diff the inferred container/bounded-context against the one `/sparkle:design` declared going in via DSL. A mismatch is a real signal — feed it into `c4-verifier-agent`'s existing drift report rather than building a second one.
 - [ ] **Spike the specific pattern above, not a generic "evaluate Structurizr."** Per Finding 3, what needs checking is narrower than a tool-adoption call: (a) the CLI/Java footprint in CI and local dev, (b) whether an LLM agent authors correct, buildable DSL reliably, (c) whether the exported Mermaid is a drop-in match for the templates' existing macro usage. Route through `/sparkle:research` and an ADOPT/BORROW/TRAP/DEFER verdict — this is exactly the evidence-gated decision that machinery exists for.
 - [ ] **Do not use Structurizr, or any generation step, on the bottom-up brownfield walk (`c4-code`/`c4-component`).** That pipeline infers structure from code that already exists; Structurizr authors structure prospectively. The two are complementary, not substitutable — scope the spike to the top-down/creative seam only.
-- [x] **Specify the altitude-scaled Architecture Impact block in `pr-conventions.md` § 2.6.** *(Documented 2026-08-19 — the convention, the per-level minimum-content table, and the omit-when-unreached rule are written; the generation source and the blocking check are not.)*
 - [ ] **Wire body composition to actually populate § 2.6** once `spec.c4-gate`'s manifest-diff plumbing exists — `/sparkle:ship`'s body-assembly step (`context/archive/merge-and-pr.md`) reads the pre/post manifest hashes for the task's linked C4 Constructs and renders only the rows that changed.
 - [ ] **Add the `pr-body-guard.sh` blocking check** — a claimed level must match the manifest diff, an omitted level must correspond to an actually-unchanged hash — only after the above is reliably derivable. Do not ship a checkable field before the thing that checks it exists.
 - [ ] **Ship `spec.c4-gate` advisory-only first** (`halt_on_fail: false`); do not flip to a hard block until Phase 14 has measured it. This is the phase's single biggest cost risk, and the rollout is the mitigation, not a footnote.
-- [x] **Record the Story Complete/C4 vocabulary question as an open item under Phase 19**, not a Phase 30 deliverable. **Done 2026-08-23** — relocated to Phase 19's own checklist; the resolution itself still waits on Seam 4 landing, tracked there now, not here.
+**The Story Complete / C4 vocabulary question is not a Phase 30 deliverable** — it was
+relocated to Phase 19's own checklist on 2026-08-23, and the resolution belongs to Seam 1's
+vocabulary routing. Look for it there, not here.
 - [ ] **Do not start Wardley Mapping work.** No open item here; Finding 5 is the recorded reasoning so the question isn't re-raised without new evidence that ADOPT/BORROW/TRAP/DEFER is insufficient for a specific recurring build-vs-buy case.
 
 **Not in scope:** rewriting the bottom-up brownfield pipeline (Finding 1's brownfield justification holds on its own merits) or building a new cross-context-mapping notation — DDD's *sequencing* is the gap, not DDD's *vocabulary*, which the glossary already carries. Also not in scope: making the Container/Context gate universal across all complexity levels — the graduated table above is the considered answer to that question, not an oversight.
@@ -1984,6 +1886,13 @@ per-dispatch and per-phase, not per-`Bash`-call.
 
 ## Phase 44 — Agent-facing prose craft (Lens 5) and its lens for Phase 26's remaining shards
 
+**Shipped 2026-08-24 — this phase is closed.** Lens 5 is in `docs/guiding-principles.md`
+with all five checks, § Applying these principles maps it to Phase 26, and the lens was then
+run as four shards over `agents/`, `context/*.md`, `context/{levels,build-steps,init,c4-steps}/`
+and `templates/`. **The 43 findings those shards produced are not fixed** — that work is
+Phase 26's, and is the reason Phase 26 is still open. Kept below: why the lens exists and how
+it differs from Lens 1, because Phase 26 reads against it.
+
 Added 2026-08-23, from a review of [mattpocock/skills'
 `writing-for-agents`](https://github.com/mattpocock/skills/blob/main/skills/productivity/writing-for-agents/SKILL.md),
 its reference for writing any document an agent consumes — a skill, a `CLAUDE.md`, a doc reached
@@ -1994,33 +1903,6 @@ a named phase per the doc's own § Applying these principles. None of the four c
 source covers: not *should this load at all* (Lens 1) or *does the reader know where to look*
 (Lens 4), but *given that a passage is in the file, is it placed correctly, and does every
 sentence earn its place*.
-
-- [x] **Add Lens 5 — Agent-Facing Prose Craft to `docs/guiding-principles.md`**, following the
-      exact Lens 1-4 template. **Shipped.** Covers all five named checks — Context Pointers,
-      Information Hierarchy, the no-op test, the negation pitfall, and Leading Words — each with
-      the standard Principle/Why/How-to-check-it-holds template, plus the Scope line's lens count.
-      Verified the source skill's actual text (not just the ROADMAP summary above) via
-      `gh api repos/mattpocock/skills/contents/skills/productivity/writing-for-agents/SKILL.md`
-      before writing each check, per `CLAUDE.md`'s citation rule. Leading Words uses `test seam`
-      as the worked example, cites `Phase 50` (not yet shipped) as the forward-looking instance,
-      and names the `Seam 1`–`4` collision explicitly as a live failure-mode example.
-- [x] **Update § Applying these principles' step 6** (the lens-to-phase mapping) to add Lens 5 →
-      Phase 26. **Shipped**, and also updated the header's `Related` line and Scope sentence to
-      match (both were the same mapping restated a second place — left out of sync would have been
-      the exact defect Lens 1's own Reduce principle flags).
-- [x] **Apply Lens 5 as the analytical lens for Phase 26's still-open remaining shards**
-      (`agents/` ~12,200 lines, `context/` ~9,600, `templates/`) rather than a plain grammar read.
-      **Shipped 2026-08-24.** Four shards run per `.untracked/lens5-prose-read-brief.md`:
-      `agents/`, `context/*.md` top-level, `context/{levels,build-steps,init,c4-steps}/`, and
-      `templates/` — 43 findings total (30 class 1, 4 class 2, 5 class 3, 2 class 4, 0 class 5,
-      0 class 6), logged against Phase 26 with per-shard summaries and pointers to the full reports.
-      None of the findings are fixed yet — that is separate follow-up work, tracked in Phase 26.
-- [x] **Do not duplicate Lens 1.** Lens 1 asks *should this load at all, for this command*; Lens 5
-      asks *given that it loads, is it placed correctly and is every sentence earning its place* —
-      a finer-grained question inside files Lens 1 has already scoped in, not a second pass over
-      the same question. **Satisfied by construction**: Lens 5's own opening paragraph states this
-      distinction explicitly, and Context Pointers/Information Hierarchy build directly on Lens 1's
-      Reduce/Offload rather than restating them.
 
 ---
 
@@ -2458,36 +2340,29 @@ test reference twice — Phase 52's own argument, applied to Phase 52.
 ## Phase 54 — Bug-hunt remediation: 30 verified defects in the executable surface
 
 Added 2026-08-28 from an adversarial sweep of `scripts/`, `hooks/`, `benchmark/` and
-`tools/`. **All 30 are verified by a failing test, none is a code-read guess**, and every
-repro is committed under `tests/bug-hunt/` and `tests/python/test_bughunt_*.py`, gated off
-behind `SPARKLE_BUGHUNT=1` so the normal suite stays green. Findings, failure scenarios,
-fix instructions and the two ⚑ decisions live in
-[`.untracked/bug-hunt-2026-08-28.md`](.untracked/bug-hunt-2026-08-28.md) — this entry is
-the queue position, not a second copy.
+`tools/`. All 30 were verified by a failing test, none a code-read guess. Findings, failure
+scenarios and fix instructions live in
+[`.untracked/bug-hunt-2026-08-28.md`](.untracked/bug-hunt-2026-08-28.md) — this entry is the
+queue position, not a second copy.
 
-**PR1 jumps the queue.** Phase numbers are execution order everywhere else in this file,
-but PR1 closes a bypass that lets a commit land on a protected branch and a credential land
-in history, on Sparkle's own happy path. It should be done before anything currently
-queued. PR2–PR5 take the position the number implies. This extends the family
-Phase 2 — Deterministic guardrails closed on 2026-08-16; the guards it hardened are the
-same three files, which is why the sweep started there.
+**All 30 defects shipped, across PR1–PR5 (2026-09-01 → 2026-09-02) — see `CHANGELOG.md`
+for what each changed.** `tests/bug-hunt/` is green un-gated (`all 72 passed`), `bug_gate`
+is deleted, and `SPARKLE_BUGHUNT` gates nothing. The Windows suite is green too — 25
+pre-existing failures fixed in `6.0.4`, of which five were real defects in shipped code that
+a POSIX-only suite would have hidden.
 
-**The un-gating step is the point.** Each fix deletes its own `bug_gate` line (or `skipif`
-marker) so today's proof becomes tomorrow's regression test. When the last one is un-gated,
-`tests/bug-hunt/gate.sh` is deleted and the cases move into `tests/scripts/` and
-`tests/hooks/` beside their siblings.
+**The lesson worth carrying to the next hunt.** Three of the hunt's own proposed fixes were
+wrong, and all three failed the same way: each was checked against the defect it targeted
+and not against the behaviour already pinned around it. The widened `subagent_type` pattern
+needed a closing anchor per alternative or it matched a prefix and reported a documentation
+placeholder as a real dispatch. BUG-28's `LIMIT * 2` dropped a 950-line file out of `huge`
+and broke a test predating the hunt — the `-100` was deliberate softening, and being
+*affine* was the defect, not its existence. And BUG-06's proposed idempotency contradicted a
+pinned contract (a repeat request for the same branch must exit 1), passing locally only
+because `pwd` and `git worktree list --porcelain` spell Windows paths differently, so the
+check silently fell through to git's own error. **Do not apply a hunt's proposed fixes as
+written.** Each one is a hypothesis about the defect, not about the tests around it.
 
-- [x] **PR1 — the guard bypasses (BUG-01, 02, 03, 23).** **Shipped 2026-09-01** as
-      `6.0.2`; see `CHANGELOG.md`. All four let a watched operation
-      through unwatched. `VERB` in `protected-branch-guard.sh` and `secrets-scan-guard.sh`
-      is derived by grepping a match string that *includes the `-C <path>` argument*, so a
-      worktree path containing "push" or "rebase" — `task/add-push-notifications` is a
-      realistic slug — mis-types a commit and exits 0. `workflow-transition-guard.sh` reads
-      the branch from its own cwd and never looks at `-C` or the payload's `.cwd`, so it
-      skips every `git -C "$WT" commit` the build orchestrator makes. And
-      `secrets-scan-guard.sh`'s `^\+[^+]` line filter drops added lines whose own first
-      character is `+`. One fixture family covers all four: assert each verb and each repo
-      is resolved correctly when the path contains every other verb as a substring.
 - [ ] **Lift the `-C`/`.cwd` repo resolution into one helper the three hooks
       share.** The hunt document recommended this alongside BUG-23, on the
       grounds that three copies is how they came to disagree in the first place.
@@ -2498,95 +2373,13 @@ marker) so today's proof becomes tomorrow's regression test. When the last one i
       makes. A shared helper has to be inlined at package time, or the fast path
       has to move — either is a real design decision, not a tidy-up, and it does
       not belong in a bug-fix PR.
-- [x] **PR2 — gates that fail open or measure nothing (BUG-13, 15, 18, 21, 22).**
-      **Shipped 2026-09-01** as `6.0.3`; see `CHANGELOG.md`. A gate
-      that cannot measure must fail closed, which is the rule the rest of this repo already
-      follows. `compare.py`'s quality gate reports PASS when `git diff HEAD~1` errors and
-      when the SUT is not Python (its globs are hardcoded at the call site despite a
-      docstring promising they are config-driven). `taxonomy-sets.sh`'s `_tx_extract` never
-      stops at its section boundary, so a taxonomy section with no block of its own adopts a
-      later section's allow-list — and the load *succeeds*, because the guard only fires on
-      an empty set, never a wrong one. `auto-approve-plugin-reads.sh` reads a payload shape
-      no other hook in `hooks.json` uses, so it never fires at all; and when `realpath` is
-      unavailable it approves `..` traversal out of the plugin root.
-- [x] **PR3 — git path quoting, all four call sites (BUG-04, 05, 29).**
-      **Shipped 2026-09-02** as `6.0.5`; see `CHANGELOG.md`. `git ls-files` and
-      `git diff-tree` C-quote a non-ASCII path, and every consumer then used the quoted
-      string as a filename. `commit-guard.sh` C3 false-*failed* a phase that touched an
-      accented file; `glossary-hash.sh` and `structure-scan.sh` silently *dropped* it, so the
-      glossary staleness signal never moved and the futures ledger's numbers were quietly
-      wrong. Fix is the same everywhere — `-z` plus NUL-delimited reads — but three separate
-      files, and the ones that fail silently are in tools nobody re-checks. **This entry
-      used to say "all three call sites"; it is four.** `structure-scan.sh` reads git twice
-      — once for `ls-files`, once for the `--touched` range that feeds `HOTSPOTS` — and the
-      hunt only found the first. The second was found by grep during the fix and is now
-      covered by a regression case of its own.
-- [x] **PR4 — the benchmark harness under-measures (BUG-24, 25, 26, 14).**
-      **Shipped 2026-09-02** as `6.0.6`; see `CHANGELOG.md`. This is the
-      cost-measurement tool, so a measurement bug here is the equivalent of a money bug.
-      `run_lifecycle` discarded the DECISION_NEEDED re-dispatch's result entirely, and an
-      `is_error` on that turn was never checked, so a failed run reported success.
-      `_find_status_marker` substring-matched, so a summary saying the run "did not halt"
-      aborted it and "BUILD_COMPLETE was never reached" read as success. The rate-limit
-      check misfired on any task whose *subject* is rate limiting. And `compare.py` emitted
-      a bare `Infinity`, which is not valid JSON. **This entry used to say the re-dispatch's
-      "cost and turns never reach the log", implying an under-count; that half is wrong.**
-      The re-dispatch resumes the same session, so its spend always landed in the transcript
-      `metrics.py` sums from, and nothing downstream reads the log's `cost_usd` at all —
-      what was lost was the correctness checking and the phase window, not the money. **And
-      it is five defects, not four**: `_find_status_marker` also resolved a two-marker result
-      by the order of a hand-written constant rather than by the text, always in the
-      false-success direction. That one was found by reading the function during the fix and
-      now has a regression case of its own. Every Python repro is un-gated; `gate.sh` stays
-      for PR5's shell cases.
-- [x] **PR5 — the workflow-GPS misroute (BUG-12), false positives on no-override gates
-      (BUG-06, 07, 10, 27), and the cosmetic tail (BUG-08, 09, 11, 16, 17, 19, 20, 28,
-      30).** **Shipped 2026-09-02** as `6.0.8`; see `CHANGELOG.md`. BUG-12 led it: the
-      duplicated `extract()` now lives once, at `scripts/lib/provenance-extract.awk`,
-      because two byte-identical copies is *how* the missing `seeking` reset survived —
-      a reader of one file has no reason to think there is a second, and the two scripts
-      are explicitly required not to disagree. The four no-override false positives are
-      fixed at the level of the wrong assumption rather than the symptom: heading
-      comparison right-trims, the rolling-branch check matches a whole token, T-003/T-004
-      reuse T-005's bullet prefix, and the worktree path disambiguates on collision
-      instead of encoding around it. **Three fixes landed differently than the hunt
-      proposed**, all recorded in the changelog: the widened `subagent_type` pattern
-      needs a *closing* anchor per alternative or it matches a prefix (it reported the
-      documentation placeholder as a dispatch of the non-existent agent `design-`), and
-      BUG-28's threshold is a proportional 1.8x rather than the proposed `LIMIT * 2` —
-      caught by the suite, not by review: `LIMIT * 2` drops a 950-line file at the default
-      limit out of `huge` and fails `structure-scan.test.sh:176`, a test that predates the
-      hunt. The `-100` was not a mistake; its being *affine* was, and 1.8x reproduces the
-      default's 900 exactly while staying a strict subset of `large` at every limit.
-      And BUG-06 is deliberately NOT idempotent for a repeat request on the same branch:
-      the hunt proposed that half, an existing test pins the opposite (exit 1, with git's
-      own error, because git refuses one branch in two worktrees), and it was caught by a
-      full-suite run rather than in isolation — the occupant check only appeared to work
-      because `pwd` and `git worktree list --porcelain` spell Windows paths differently
-      (`/c/...` vs `C:/...`), so it silently fell through to git's error. **Three of the
-      hunt's proposed fixes were wrong in the same way**: each was checked against the
-      defect it targets and not against the behaviour already pinned around it. Worth
-      remembering before the next hunt's fixes are applied as written.
-      The whole `tests/bug-hunt/` tree is green un-gated: `all 72 passed (5 files)`.
+
 - [ ] **Add a `shellcheck` gate to `.github/workflows/tests.yml`.** Infrastructure finding,
       not a defect: the repo is ~24 hand-written shell scripts, `# shellcheck` directives
       already appear in the source, and the tool is consulted by hand but never run. It
       would have caught BUG-17 outright (SC2064) and flagged BUG-20's vicinity (SC2086).
       One line in the workflow; it is a continuous gate, which is why it belongs in CI
       rather than in a hunt.
-- [x] **The suite is not green on Windows at HEAD — 25 pre-existing failures.**
-      **Shipped 2026-09-01** as `6.0.4`; see `CHANGELOG.md`. `bash tests/run.sh` now
-      reports `all 1286 passed (33 files)` on Windows, from `25 failed, 1259 passed`.
-      The POSIX-only escape hatch this item offered turned out not to be available:
-      only 20 of the 25 were fixture problems (`jq` assumed to be in `/usr/bin`, 19;
-      the interpreter named `python3` rather than `sys.executable`, 1). The other five
-      were **three defects in shipped code** — `shutil.rmtree` unable to delete a staged
-      git repo on Windows, `find_transcript`'s cwd encoding a no-op there, and
-      `make_relative_to_home` emitting a mixed-separator home-relative path — and a suite
-      declared POSIX-only would simply have hidden them. This item's original diagnosis
-      ("`tests/python/` 6 — path separators") was right about two of the six.
-      `tests/README.md` gains the platform section either way, because the load-bearing
-      fact is that CI checks Linux only.
 - [ ] **Run the suite on Windows in CI, or accept that nothing does.** Fixing the 25 above
       makes the suite green on Windows *today*; nothing keeps it that way. Every one of
       those failures existed because `.github/workflows/tests.yml` runs `ubuntu-latest`
@@ -2597,17 +2390,6 @@ marker) so today's proof becomes tomorrow's regression test. When the last one i
       the next PR — and a CI job people learn to ignore is worse than none. Verify the
       suite against that image first, then add the job. Until then `tests/README.md`
       states plainly that Windows is unverified by CI.
-- [x] **Settle the remaining ⚑ decision.** **Settled 2026-09-02 in PR5: hard failure**,
-      the hunt's own recommendation and the same verdict the guard already gave. It is
-      free, as measured: all 18 `subagent_type` dispatches in the repo are double-quoted,
-      so no existing site changes verdict. The implementation needed one correction the
-      hunt did not anticipate — each alternative in the widened pattern must be *closed*
-      (a quote, or end of line for the bare form), because an open-ended
-      `sparkle:[a-z0-9-]+` matches a prefix and reported the documentation placeholder
-      `subagent_type: "sparkle:design-<phase>-agent"` as a dispatch of a non-existent
-      `design-` agent. The other ⚑ was settled in PR2: when a project supplies no coverage
-      globs the quality gate fails closed, reporting `coverage_measured: false` rather
-      than defaulting to Python's patterns.
 
 - [ ] **Dissolve `tests/bug-hunt/`.** Now unblocked and deliberately not bundled into
       PR5. Every gate is gone — all 30 defects shipped, `bug_gate` is deleted, and the
@@ -2863,7 +2645,7 @@ this note only says Sparkle isn't building toward it yet.
 files v5.0.0 deleted. They are line-accurate against the code as it stood when the findings were
 made; read them there via `git show v4.26.2:<path>`.*
 
-- [ ] **Gate `/sparkle:auto-build`'s fourth tier behind the benchmark it's missing.** Phase 26 (subagent roster audit) already records the tier as *"projected, not yet benchmarked"* and as the run where *"no human sees it until the end."* Until Phase 5/13a produce that measurement, default `auto-build` to a mode with a checkpoint between phases rather than none — the inverse of shipping an unproven capability as the autonomous flagship with no human checkpoint mid-run.
+- [ ] **Gate `/sparkle:auto-build`'s fourth tier behind the benchmark it's missing.** Phase 27 (subagent roster audit) already records the tier as *"projected, not yet benchmarked"* and as the run where *"no human sees it until the end."* Until Phase 5/13a produce that measurement, default `auto-build` to a mode with a checkpoint between phases rather than none — the inverse of shipping an unproven capability as the autonomous flagship with no human checkpoint mid-run.
 - [ ] **Add an anomaly circuit breaker to unattended `auto-build` runs.** Checked `auto-build-orchestrator-agent.md` and `context/phase-gates.md` for any blast-radius/diff-size check — none exists. Combined with the earlier finding that "no human sees it until the end" is by design, nothing would pause an in-progress run early if a phase's actual diff looked anomalous (far more files touched or deleted than the phase plan implied).
 **Fourth pass, 2026-08-08 — `/sparkle:auto-build` assessed against `docs/guiding-principles.md` Lens 2 §7 (human-in-the-loop cadence), added this pass:**
 
@@ -2896,7 +2678,6 @@ Carried from `.untracked/sparkle-determinism-design-2026-08-05.md`; each blocks 
 - [ ] **Does the graph carry enough to answer "Independent"?** Node-set intersection assumes tasks declare their nodes up front. Needs a re-check at phase boundaries if nodes are discovered mid-build. *(Blocks § Blocked — NFR INVEST criteria.)*
 - [ ] **What is the "Small" threshold and who sets it?** Blast radius gives a number; the cut-off is policy. Config key, or derived from telemetry once Phases 15 and 17 land. *(Blocks § Blocked — NFR INVEST criteria.)*
 - [ ] **C4's cost on large suites.** Cheap for unit tests, expensive if a fix touches an integration suite. *(Blocks Phase 2 (deterministic guardrails) scoping.)*
-- [x] **Does the Iron Law restructure fight Phase 23's "delete verification scaffolding"?** **Settled 2026-08-16, no.** The line that decides it: Phase 23 deletes an instruction to confirm something the model *just did*; Phase 9 adds an instruction to find something out *before it acts*, when there is no output to re-check yet. Where the two touch — replacing the prose "address root cause not symptoms" with a script that checks the record — they agree, because that is Phase 23's own "the gate stays, the double-check goes." Recorded as a scoping note at the head of Phase 23 so the deletion pass reads it in place.
 
 ---
 
