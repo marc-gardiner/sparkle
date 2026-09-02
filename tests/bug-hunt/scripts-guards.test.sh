@@ -1,20 +1,24 @@
 #!/usr/bin/env bash
 # Repro tests for scripts/. See .untracked/bug-hunt-2026-08-28.md.
+#
+# BUG-04 and BUG-05 are fixed and their cases now run unconditionally. BUG-06,
+# 07, 08, 09, 11, 12, 19 and 20 are still gated.
 
 . "$(dirname "$0")/gate.sh"
 
 # ---------------------------------------------------------------------------
-# BUG-04  commit-guard.sh:96 (C3)
+# BUG-04  commit-guard.sh (C3) — FIXED, kept as a regression test
 #
-# C3 compares the --expect manifest against `git diff-tree --name-only`, which
-# C-quotes any path with a non-ASCII byte ("caf\303\251.md"). The manifest
-# carries the raw UTF-8 name, so grep -Fxq never matches and C3 reports a file
+# C3 used to compare the --expect manifest against `git diff-tree --name-only`,
+# which C-quotes any path with a non-ASCII byte ("caf\303\251.md"). The manifest
+# carries the raw UTF-8 name, so grep -Fxq never matched and C3 reported a file
 # that IS in the commit as missing. The gate has no override, so a phase that
-# touches an accented filename cannot pass it at all.
+# touched an accented filename could not pass it at all.
+#
+# Both branches now read `-z` NUL-terminated names and compare whole names.
 # ---------------------------------------------------------------------------
 
 t "BUG-04: C3 finds a committed file whose name is non-ASCII"
-if ! bug_gate BUG-04; then
   repo=$(mk_bare_repo "nonascii")
   printf 'x\n' > "$repo/café.md"
   git -C "$repo" add -A >/dev/null 2>&1
@@ -23,10 +27,8 @@ if ! bug_gate BUG-04; then
   run_guard "$repo" HEAD --expect "$TEST_TMP/expect-nonascii.txt"
   expect_exit 0
   expect_out "PASS"
-fi
 
 t "BUG-04 control: the same shape with an ASCII name passes"
-if ! bug_gate BUG-04; then
   repo=$(mk_bare_repo "ascii")
   printf 'x\n' > "$repo/cafe.md"
   git -C "$repo" add -A >/dev/null 2>&1
@@ -34,20 +36,20 @@ if ! bug_gate BUG-04; then
   printf 'cafe.md\n' > "$TEST_TMP/expect-ascii.txt"
   run_guard "$repo" HEAD --expect "$TEST_TMP/expect-ascii.txt"
   expect_exit 0
-fi
 
 # ---------------------------------------------------------------------------
-# BUG-05  glossary-hash.sh:44-46
+# BUG-05  glossary-hash.sh — FIXED, kept as a regression test
 #
-# The file list comes from `git ls-files`, which C-quotes non-ASCII paths, and
-# the quoted string is then handed to awk as a filename. awk cannot open it,
-# the error is swallowed, and the document's Terms contribute NOTHING to the
+# The file list came from `git ls-files`, which C-quotes non-ASCII paths, and
+# the quoted string was then handed to awk as a filename. awk could not open it,
+# the error was swallowed, and the document's Terms contributed NOTHING to the
 # digest. The hash is the staleness signal doctor's C14 reads, so a glossary
-# that IS stale reports fresh -- the check disappears rather than failing.
+# that WAS stale reported fresh -- the check disappearing rather than failing.
+#
+# The list is now read `-z` NUL-terminated.
 # ---------------------------------------------------------------------------
 
 t "BUG-05: adding a non-ASCII c4 doc with new terms changes the glossary hash"
-if ! bug_gate BUG-05; then
   repo=$(mk_bare_repo "glossary")
   mkdir -p "$repo/.sparkle/c4/code"
   printf '## Terms\n- alpha\n' > "$repo/.sparkle/c4/code/c4-code-plain.md"
@@ -67,10 +69,8 @@ if ! bug_gate BUG-05; then
   fi
   OUTPUT="before=$before after=$after"
   expect_exit 0
-fi
 
 t "BUG-05 control: an ASCII c4 doc with new terms does change the hash"
-if ! bug_gate BUG-05; then
   repo=$(mk_bare_repo "glossary2")
   mkdir -p "$repo/.sparkle/c4/code"
   printf '## Terms\n- alpha\n' > "$repo/.sparkle/c4/code/c4-code-plain.md"
@@ -86,7 +86,6 @@ if ! bug_gate BUG-05; then
   [ "$before" != "$after" ] && STATUS=0 || STATUS=1
   OUTPUT="before=$before after=$after"
   expect_exit 0
-fi
 
 # ---------------------------------------------------------------------------
 # BUG-06  worktree-setup.sh:74
