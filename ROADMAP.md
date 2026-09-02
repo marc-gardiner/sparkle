@@ -2520,14 +2520,24 @@ marker) so today's proof becomes tomorrow's regression test. When the last one i
       — once for `ls-files`, once for the `--touched` range that feeds `HOTSPOTS` — and the
       hunt only found the first. The second was found by grep during the fix and is now
       covered by a regression case of its own.
-- [ ] **PR4 — the benchmark harness under-measures (BUG-24, 25, 26, 14).** This is the
+- [x] **PR4 — the benchmark harness under-measures (BUG-24, 25, 26, 14).**
+      **Shipped 2026-09-02** as `6.0.6`; see `CHANGELOG.md`. This is the
       cost-measurement tool, so a measurement bug here is the equivalent of a money bug.
-      `run_lifecycle` discards the DECISION_NEEDED re-dispatch's result entirely: its cost
-      and turns never reach the log, and an `is_error` on that turn is never checked, so a
-      failed run reports success. `_find_status_marker` substring-matches, so a summary
-      saying the run "did not halt" aborts it and "BUILD_COMPLETE was never reached" reads
-      as success. The rate-limit check misfires on any task whose *subject* is rate limiting.
-      And `compare.py` emits a bare `Infinity`, which is not valid JSON.
+      `run_lifecycle` discarded the DECISION_NEEDED re-dispatch's result entirely, and an
+      `is_error` on that turn was never checked, so a failed run reported success.
+      `_find_status_marker` substring-matched, so a summary saying the run "did not halt"
+      aborted it and "BUILD_COMPLETE was never reached" read as success. The rate-limit
+      check misfired on any task whose *subject* is rate limiting. And `compare.py` emitted
+      a bare `Infinity`, which is not valid JSON. **This entry used to say the re-dispatch's
+      "cost and turns never reach the log", implying an under-count; that half is wrong.**
+      The re-dispatch resumes the same session, so its spend always landed in the transcript
+      `metrics.py` sums from, and nothing downstream reads the log's `cost_usd` at all —
+      what was lost was the correctness checking and the phase window, not the money. **And
+      it is five defects, not four**: `_find_status_marker` also resolved a two-marker result
+      by the order of a hand-written constant rather than by the text, always in the
+      false-success direction. That one was found by reading the function during the fix and
+      now has a regression case of its own. Every Python repro is un-gated; `gate.sh` stays
+      for PR5's shell cases.
 - [ ] **PR5 — the workflow-GPS misroute (BUG-12), false positives on no-override gates
       (BUG-06, 07, 10, 27), and the cosmetic tail (BUG-08, 09, 11, 16, 17, 19, 20, 28,
       30).** A blocking gate with no override that fires on legal input is unusable, and
