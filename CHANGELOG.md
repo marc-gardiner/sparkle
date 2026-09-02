@@ -5,6 +5,144 @@ All notable changes to Sparkle will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.0.8] - 2026-09-02
+
+The last of Phase 54's fix PRs, and the theme is gates that fired on input they
+should have accepted. Four of them block with no override, so each one was a
+wall a legitimate operation could not get past. The fifth is worse than a wall:
+the workflow GPS read a ledger belonging to a different section of the document
+and routed a task that had never started to `/sparkle:ship`.
+
+### Fixed
+
+- **The workflow GPS no longer reads another section's ledger.** The extractor
+  armed itself at `## Workflow Provenance` and never disarmed at the next
+  heading, so a task whose provenance section carried no fenced block captured
+  the next fenced block anywhere later in the file. A task file whose Notes
+  section shows an example ledger was reported at `land.pr` — "resume here, run
+  `/sparkle:ship`" — having never started, and the fail-closed transition gate
+  passed judgment on node ids the task does not own. An empty section now means
+  an empty ledger, which is what it always meant.
+
+  The function existed **twice**, byte for byte, in `workflow-position.sh` and
+  `provenance-validator.sh` — which is how one missing line survived in both: a
+  reader of either file has no reason to think there is a second. It now lives
+  once, at `scripts/lib/provenance-extract.awk`. The two scripts are explicitly
+  required not to disagree about what a ledger says; now they cannot.
+
+- **A trailing space in a PR-body heading no longer fails the body.**
+  `## Intent ` is legal markdown, renders identically, and is invisible in every
+  editor, but both the presence test and the section reader compared the whole
+  line for equality, so it read as a *missing* section. Heading lines are
+  right-trimmed now, the same way the file already stripped carriage returns for
+  the same class of reason.
+
+- **A force-push to `sparkle-metadata-backup` is no longer blocked as one to
+  `sparkle-metadata`.** The rolling-branch check was an unanchored substring
+  match against the whole command, so any branch whose name merely *contained* a
+  rolling branch's name was treated as that branch. It matches a whole token now
+  — bounded by whitespace, a colon in a refspec, or a slash in a fully-qualified
+  ref — and the branch name is regex-escaped so a config value carrying a
+  metacharacter cannot widen the match.
+
+- **A bulleted Priority field satisfies the taxonomy gate.** T-003 and T-004
+  anchored their patterns at column 0, so the ordinary markdown bullet form
+  inside an AC block was not seen at all — and T-003 is ERROR severity, gating
+  both `/sparkle:plan` and `/sparkle:build`. T-005 in the same file already
+  tolerated the bullet; the original fix landed on one rule and not its
+  siblings, which is the usual tell. All three now share the same prefix.
+
+- **Two branches no longer collide on one worktree path.** The path is the
+  branch name with slashes flattened to dashes, which is not injective:
+  `feature/add-auth` and `feature-add-auth` both produce `feature-add-auth`. The
+  second worktree failed with git's opaque "already exists", naming neither
+  branch. A collision is now detected and disambiguated with a short branch
+  digest, and re-creating a worktree that already belongs to the same branch
+  succeeds instead of failing. Existing worktrees keep their paths: the
+  flattened name still belongs to whichever branch claimed it first.
+
+- **The agent registry checks all three dispatch spellings.** It grepped for the
+  double-quoted form only, so a typo'd agent name written single-quoted or bare
+  was never scanned — precisely the silent dispatch-to-nothing the guard exists
+  to catch. **Departure from the plan the bug hunt wrote:** the proposed pattern
+  needs a *closing* anchor on each alternative. Without one it matches a prefix,
+  and the documentation placeholder for a design-phase agent was reported as a
+  dispatch of a non-existent agent called `design-`. It stays a hard failure,
+  and no existing site changes verdict — all 18 dispatches in the repo are
+  double-quoted.
+
+- **Globbed references resolve under an install path containing a space.** The
+  glob branch word-split the joined root-and-pattern string to expand the
+  pattern, which also split on the spaces in the repo root, so every globbed
+  reference was reported dangling. The pattern is expanded relative to the root
+  inside a subshell now, into an array rather than through a command
+  substitution — the latter re-splits the *result* and would have reproduced the
+  same bug one layer down on a matched filename containing a space.
+
+- **The "huge file" threshold cannot invert.** Encoding "roughly twice the
+  limit" as `LIMIT * 2 - 100` is affine and only holds near the default limit of
+  500; at the documented `--source-line-limit 50` the threshold was 0, so every
+  source file counted as huge — including files not even over the *large* limit,
+  a contradiction in terms that dropped the health score purely from the flag.
+  It is proportional now, at 1.8x — which reproduces the default's 900 lines
+  exactly, so the softening the `-100` was doing is preserved rather than
+  deleted, and rounds up so it can never fall to the `large` boundary itself.
+  **Departure from the plan:** the hunt proposed plain `LIMIT * 2`. That reads
+  as the obvious fix and is wrong twice — it drops a 950-line file at the
+  default limit out of `huge`, breaking a test that predates the hunt, and with
+  a strict `>` it also makes a file at exactly twice the limit not-huge, which
+  silently breaks the fixture the next fix depends on. The `-100` was not a
+  mistake; its being *affine* was.
+
+- **The futures ledger's T2 threshold fires off the default limit.** The
+  structure scanner already decides "is a file at twice *this project's* limit?"
+  and publishes the answer; the ledger parsed that key and then never read it,
+  re-deriving T2 from a hardcoded 900 lines. For any project whose line limit is
+  not 500, the threshold the phase is built around could not fire at all. It
+  reads the scanner's answer now, and keeps the 900-line rule as the fallback
+  for historical rows that carry no scan.
+
+- **I8 names the iteration it means.** The sort key was built with a
+  zero-padded `printf`, and bash reads a zero-padded argument as octal: `08` and
+  `09` were rejected as invalid octal, leaked a shell error mid-verdict,
+  collapsed to 0, and sorted before every earlier iteration — so the operator
+  was told to escalate at the wrong one.
+
+- **A markdown link is not an unfilled placeholder.** The regex meant to exclude
+  links had the very opening parenthesis it excludes as its first alternative,
+  so the group matched anything and an ordinary link in prose was reported as
+  template text.
+
+- **The ordinary word "todo" in prose is not a placeholder either.** Bash's
+  `nocasematch`, set once at the top of the PR-body guard for the checks that
+  want it, leaked into the placeholder scan.
+
+- **The installer's `--help` prints the help, not the installer.** The
+  context-status-line installer's range terminator was a comment marker plus
+  eleven equals signs; the file's separator is sixty, so `sed` ran to end of file
+  and printed 113 of its 114 lines, ANSI escapes included. While there: an
+  unrecognised argument used to fall through and **install**, so a typo'd
+  `--uninstal` reinstalled and overwrote the settings backup with the
+  already-modified settings — the only copy of the original. It exits 2 now.
+
+- **The poller releases its lock under a temp directory containing a space.**
+  The trap body was double-quoted, baking the path in unquoted at definition
+  time, so the path split into separate arguments and the lock outlived the
+  process.
+
+### Changed
+
+- **The bug-hunt repro tree is green un-gated.** All 30 defects from the hunt
+  have now shipped, so every repro runs as an ordinary regression test in the
+  normal suite; the `SPARKLE_BUGHUNT` variable gates nothing and the `bug_gate`
+  helper is deleted. By its own README's rule the directory is a staging area
+  and is now ready to dissolve into `tests/scripts/` and `tests/hooks/` —
+  tracked in `ROADMAP.md` Phase 54, kept out of this release because moving 72
+  passing cases is a test-layout change that would bury the fixes it shipped
+  with.
+
+---
+
 ## [6.0.7] - 2026-09-02
 
 A documentation pass over the repo's own docs, checking every structural claim

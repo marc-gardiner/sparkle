@@ -97,7 +97,6 @@ t "BUG-05 control: an ASCII c4 doc with new terms does change the hash"
 # ---------------------------------------------------------------------------
 
 t "BUG-06: two distinct branches get two distinct worktree paths"
-if ! bug_gate BUG-06; then
   repo=$(mk_bare_repo "worktree")
   git -C "$repo" branch "feature/add-auth" >/dev/null 2>&1
   git -C "$repo" branch "feature-add-auth" >/dev/null 2>&1
@@ -106,7 +105,6 @@ if ! bug_gate BUG-06; then
   run_cmd bash "$WORKTREE_SETUP" "$repo" "$TEST_TMP/wt-$$" "feature-add-auth"
   expect_exit 0
   expect_no_out "already exists"
-fi
 
 # ---------------------------------------------------------------------------
 # BUG-07  pr-body-guard.sh:80,101
@@ -132,17 +130,13 @@ BODY_TRAILING_WS=$(printf '## Intent\x20\nreal intent\n\n## Story\nreal story\n\
 BODY_CLEAN=$(printf '## Intent\nreal intent\n\n## Story\nreal story\n\n## Verification\nran the suite\n')
 
 t "BUG-07: a heading with trailing whitespace still counts as present"
-if ! bug_gate BUG-07; then
   pr_body_verdict "$BODY_TRAILING_WS"
   expect_exit 0
   expect_no_out "Intent(missing)"
-fi
 
 t "BUG-07 control: the same body without the trailing space passes"
-if ! bug_gate BUG-07; then
   pr_body_verdict "$BODY_CLEAN"
   expect_exit 0
-fi
 
 # ---------------------------------------------------------------------------
 # BUG-08  pr-body-guard.sh:36,144
@@ -154,7 +148,6 @@ fi
 # ---------------------------------------------------------------------------
 
 t "BUG-08: the ordinary word 'todo' in prose is not a template placeholder"
-if ! bug_gate BUG-08; then
   pr_body_verdict '## Intent
 we removed the old todo list rendering
 
@@ -165,10 +158,8 @@ one commit
 ran the suite
 '
   expect_no_out "W2"
-fi
 
 t "BUG-08 control: a real '<what>' placeholder still warns"
-if ! bug_gate BUG-08; then
   pr_body_verdict '## Intent
 <what> this changes
 
@@ -179,7 +170,6 @@ one commit
 ran the suite
 '
   expect_out "W2"
-fi
 
 # ---------------------------------------------------------------------------
 # BUG-09  placeholder-scan.sh:63
@@ -192,7 +182,6 @@ fi
 # ---------------------------------------------------------------------------
 
 t "BUG-09: a markdown link is not counted as an unfilled placeholder"
-if ! bug_gate BUG-09; then
   mkdir -p "$TEST_TMP/ps"
   printf '# Doc\n\nSee [the guide](https://example.com/guide) for details.\n' \
     > "$TEST_TMP/ps/x-template.md"
@@ -200,16 +189,13 @@ if ! bug_gate BUG-09; then
   run_cmd bash "$PLACEHOLDER_SCAN" "$TEST_TMP/ps/x.md" "$TEST_TMP/ps/x-template.md"
   expect_exit 0
   expect_out "no unfilled template lines"
-fi
 
 t "BUG-09 control: a real bracketed placeholder is still counted"
-if ! bug_gate BUG-09; then
   mkdir -p "$TEST_TMP/ps2"
   printf '# Doc\n\n**Uptime Target**: [SLA, e.g. 99.9%%]\n' > "$TEST_TMP/ps2/y-template.md"
   cp "$TEST_TMP/ps2/y-template.md" "$TEST_TMP/ps2/y.md"
   run_cmd bash "$PLACEHOLDER_SCAN" "$TEST_TMP/ps2/y.md" "$TEST_TMP/ps2/y-template.md"
   expect_exit 1
-fi
 
 # ---------------------------------------------------------------------------
 # BUG-11  investigation-guard.sh:185
@@ -228,7 +214,6 @@ write_iter_log() { # write_iter_log <path> <repro>
 }
 
 t "BUG-11: I8 names the later iteration, not the earlier one, and logs no printf error"
-if ! bug_gate BUG-11; then
   mkdir -p "$TEST_TMP/iter"
   write_iter_log "$TEST_TMP/iter/loop-iter-07.md" "pytest -k alpha"
   write_iter_log "$TEST_TMP/iter/loop-iter-08.md" "pytest -k alpha"
@@ -237,17 +222,14 @@ if ! bug_gate BUG-11; then
   expect_exit 1
   expect_out "loop-iter-08.md reproduces the identical failure"
   expect_no_out "invalid octal number"
-fi
 
 t "BUG-11 control: unpadded iteration numbers name the later log correctly"
-if ! bug_gate BUG-11; then
   mkdir -p "$TEST_TMP/iter2"
   write_iter_log "$TEST_TMP/iter2/loop-iter-7.md" "pytest -k alpha"
   write_iter_log "$TEST_TMP/iter2/loop-iter-8.md" "pytest -k alpha"
   run_cmd bash "$INVESTIGATION_GUARD" \
     "$TEST_TMP/iter2/loop-iter-7.md" "$TEST_TMP/iter2/loop-iter-8.md"
   expect_out "loop-iter-8.md reproduces the identical failure"
-fi
 
 # ---------------------------------------------------------------------------
 # BUG-12  workflow-position.sh:63-72 and provenance-validator.sh:70-79
@@ -281,19 +263,15 @@ EOF
 }
 
 t "BUG-12: an empty Workflow Provenance section reports 'not started'"
-if ! bug_gate BUG-12; then
   write_leaky_task "$TEST_TMP/leaky.md" "land.pr"
   run_cmd bash "$WORKFLOW_POSITION" "$TEST_TMP/leaky.md"
   expect_out "not started"
   expect_no_out "land.pr"
-fi
 
 t "BUG-12: the provenance gate does not judge another section's yaml"
-if ! bug_gate BUG-12; then
   write_leaky_task "$TEST_TMP/leaky2.md" "totally.bogus-node"
   run_cmd bash "$PROVENANCE_VALIDATOR" "$TEST_TMP/leaky2.md"
   expect_no_out "totally.bogus-node"
-fi
 
 # ---------------------------------------------------------------------------
 # BUG-18  lib/taxonomy-sets.sh — FIXED, kept as a regression test
@@ -361,27 +339,21 @@ EOF
 }
 
 t "BUG-19: a single-quoted dispatch of a non-existent agent is caught"
-if ! bug_gate BUG-19; then
   root=$(mk_agent_fixture "subagent_type: 'sparkle:ghost-agent'")
   run_cmd bash "$AGENT_REGISTRY_GUARD" "$root"
   expect_exit 1
   expect_out "ghost-agent"
-fi
 
 t "BUG-19: an unquoted dispatch of a non-existent agent is caught"
-if ! bug_gate BUG-19; then
   root=$(mk_agent_fixture "subagent_type: sparkle:ghost-agent")
   run_cmd bash "$AGENT_REGISTRY_GUARD" "$root"
   expect_exit 1
   expect_out "ghost-agent"
-fi
 
 t "BUG-19 control: the double-quoted form IS caught"
-if ! bug_gate BUG-19; then
   root=$(mk_agent_fixture 'subagent_type: "sparkle:ghost-agent"')
   run_cmd bash "$AGENT_REGISTRY_GUARD" "$root"
   expect_exit 1
-fi
 
 # ---------------------------------------------------------------------------
 # BUG-20  reference-guard.sh:76-79
@@ -411,16 +383,12 @@ mk_reference_fixture() { # mk_reference_fixture <dir-infix> -> prints root
 }
 
 t "BUG-20: a glob reference resolves under a repo root containing a space"
-if ! bug_gate BUG-20; then
   root=$(mk_reference_fixture "plugin root")
   run_cmd bash "$REFERENCE_GUARD" "$root"
   expect_exit 0
   expect_out "all resolve"
-fi
 
 t "BUG-20 control: the identical tree under a space-free root passes"
-if ! bug_gate BUG-20; then
   root=$(mk_reference_fixture "pluginroot")
   run_cmd bash "$REFERENCE_GUARD" "$root"
   expect_exit 0
-fi

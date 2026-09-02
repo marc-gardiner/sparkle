@@ -2539,20 +2539,26 @@ marker) so today's proof becomes tomorrow's regression test. When the last one i
       false-success direction. That one was found by reading the function during the fix and
       now has a regression case of its own. Every Python repro is un-gated; `gate.sh` stays
       for PR5's shell cases.
-- [ ] **PR5 — the workflow-GPS misroute (BUG-12), false positives on no-override gates
+- [x] **PR5 — the workflow-GPS misroute (BUG-12), false positives on no-override gates
       (BUG-06, 07, 10, 27), and the cosmetic tail (BUG-08, 09, 11, 16, 17, 19, 20, 28,
-      30).** A blocking gate with no override that fires on legal input is unusable, and
-      four do: a trailing space in a PR-body
-      heading, a bulleted `- **Priority**: MUST` in an AC block (T-005 in the same file
-      already tolerates the bullet — the fix landed on one rule and not its siblings), a
-      force-push to any branch whose name merely *contains* a rolling-branch name, and two
-      branches colliding on one flattened worktree path. **BUG-12 is not advisory and should
-      lead this PR**: `extract()`, duplicated byte-for-byte in `workflow-position.sh` and
-      `provenance-validator.sh`, reads a fenced block from an unrelated section when the
-      Workflow Provenance section has none — so `/sparkle:go` told a not-started task to run
-      `/sparkle:ship`, and the fail-closed gate judged a ledger the task does not have. The
-      genuinely cosmetic remainder (BUG-08, 09, 11, 16, 17, 19, 20, 28, 30) can follow in the
-      same PR or a later one.
+      30).** **Shipped 2026-09-02** as `6.0.8`; see `CHANGELOG.md`. BUG-12 led it: the
+      duplicated `extract()` now lives once, at `scripts/lib/provenance-extract.awk`,
+      because two byte-identical copies is *how* the missing `seeking` reset survived —
+      a reader of one file has no reason to think there is a second, and the two scripts
+      are explicitly required not to disagree. The four no-override false positives are
+      fixed at the level of the wrong assumption rather than the symptom: heading
+      comparison right-trims, the rolling-branch check matches a whole token, T-003/T-004
+      reuse T-005's bullet prefix, and the worktree path disambiguates on collision
+      instead of encoding around it. **Two fixes landed differently than the hunt
+      proposed**, both recorded in the changelog: the widened `subagent_type` pattern
+      needs a *closing* anchor per alternative or it matches a prefix (it reported the
+      documentation placeholder as a dispatch of the non-existent agent `design-`), and
+      BUG-28's threshold is a proportional 1.8x rather than the proposed `LIMIT * 2` —
+      caught by the suite, not by review: `LIMIT * 2` drops a 950-line file at the default
+      limit out of `huge` and fails `structure-scan.test.sh:176`, a test that predates the
+      hunt. The `-100` was not a mistake; its being *affine* was, and 1.8x reproduces the
+      default's 900 exactly while staying a strict subset of `large` at every limit.
+      The whole `tests/bug-hunt/` tree is green un-gated: `all 72 passed (5 files)`.
 - [ ] **Add a `shellcheck` gate to `.github/workflows/tests.yml`.** Infrastructure finding,
       not a defect: the repo is ~24 hand-written shell scripts, `# shellcheck` directives
       already appear in the source, and the tool is consulted by hand but never run. It
@@ -2582,12 +2588,26 @@ marker) so today's proof becomes tomorrow's regression test. When the last one i
       the next PR — and a CI job people learn to ignore is worse than none. Verify the
       suite against that image first, then add the job. Until then `tests/README.md`
       states plainly that Windows is unverified by CI.
-- [ ] **Settle the remaining ⚑ decision, which gates PR5 rather than PR2.** Whether the
-      widened `subagent_type` pattern (BUG-19) is a hard failure or a warning — measured in
-      the hunt document: it changes no existing site, since all 18 `subagent_type`
-      dispatches in the repo are already double-quoted. The other ⚑ was settled in PR2:
-      when a project supplies no coverage globs the quality gate fails closed, reporting
-      `coverage_measured: false` rather than defaulting to Python's patterns.
+- [x] **Settle the remaining ⚑ decision.** **Settled 2026-09-02 in PR5: hard failure**,
+      the hunt's own recommendation and the same verdict the guard already gave. It is
+      free, as measured: all 18 `subagent_type` dispatches in the repo are double-quoted,
+      so no existing site changes verdict. The implementation needed one correction the
+      hunt did not anticipate — each alternative in the widened pattern must be *closed*
+      (a quote, or end of line for the bare form), because an open-ended
+      `sparkle:[a-z0-9-]+` matches a prefix and reported the documentation placeholder
+      `subagent_type: "sparkle:design-<phase>-agent"` as a dispatch of a non-existent
+      `design-` agent. The other ⚑ was settled in PR2: when a project supplies no coverage
+      globs the quality gate fails closed, reporting `coverage_measured: false` rather
+      than defaulting to Python's patterns.
+
+- [ ] **Dissolve `tests/bug-hunt/`.** Now unblocked and deliberately not bundled into
+      PR5. Every gate is gone — all 30 defects shipped, `bug_gate` is deleted, and the
+      tree is green un-gated — so by `tests/README.md`'s own rule the directory has
+      served its purpose: the cases belong in `tests/scripts/` and `tests/hooks/` beside
+      their siblings, and `gate.sh`'s remaining fixtures (`mk_bare_repo`,
+      `mk_sparkle_repo`, `run_hook`, `current_branch`) belong in `tests/lib/assert.sh`.
+      Kept separate because relocating 72 passing cases is a test-layout change with its
+      own regression risk, and doing it inside a fix PR buries the fixes it ships with.
 
 **Areas the sweep did not cover**, so a second pass has a starting point rather than
 re-deriving one: `scripts/lib/graph-validate.awk` and `provenance-validate.awk` (641 lines,

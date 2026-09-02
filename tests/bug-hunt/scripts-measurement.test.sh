@@ -48,26 +48,20 @@ EOF
 }
 
 t "BUG-27: a bulleted '- **Priority**: MUST' satisfies T-003"
-if ! bug_gate BUG-27; then
   write_task "$TEST_TMP/bulleted.md" '- **Priority**: MUST' '- **Given** a logged-in user'
   run_cmd bash "$TAXONOMY_LINT" "$TEST_TMP/bulleted.md"
   expect_exit 0
   expect_no_out "T-003"
-fi
 
 t "BUG-27 control: the column-0 form passes"
-if ! bug_gate BUG-27; then
   write_task "$TEST_TMP/plainac.md" '**Priority**: MUST' '**Given** a logged-in user'
   run_cmd bash "$TAXONOMY_LINT" "$TEST_TMP/plainac.md"
   expect_exit 0
-fi
 
 t "BUG-27 control: a genuinely missing Priority is still an error"
-if ! bug_gate BUG-27; then
   write_task "$TEST_TMP/noprio.md" '' '**Given** a logged-in user'
   run_cmd bash "$TAXONOMY_LINT" "$TEST_TMP/noprio.md"
   expect_out "T-003"
-fi
 
 # ---------------------------------------------------------------------------
 # BUG-28  scripts/structure-scan.sh:122
@@ -99,7 +93,6 @@ mk_small_repo() { # three 10-line production files
 }
 
 t "BUG-28: a file that is not even 'large' is never counted as 'huge'"
-if ! bug_gate BUG-28; then
   repo=$(mk_small_repo)
   out=$(bash "$STRUCTURE_SCAN" "$repo" --source-line-limit 50 2>&1)
   large=$(printf '%s\n' "$out" | sed -n 's/^LARGE_FILES=//p')
@@ -108,14 +101,11 @@ if ! bug_gate BUG-28; then
   if [ "${huge:-0}" -le "${large:-0}" ]; then STATUS=0; else STATUS=1; fi
   OUTPUT="LARGE_FILES=$large HUGE_FILES=$huge (three 10-line files, limit 50)"
   expect_exit 0
-fi
 
 t "BUG-28 control: at the default limit the same repo reports no huge files"
-if ! bug_gate BUG-28; then
   repo=$(mk_small_repo)
   run_cmd bash "$STRUCTURE_SCAN" "$repo"
   expect_out "HUGE_FILES=0"
-fi
 
 # ---------------------------------------------------------------------------
 # BUG-29  scripts/structure-scan.sh — FIXED, kept as a regression test
@@ -216,7 +206,6 @@ t "BUG-29 (4th site) control: an ASCII touched file appears in HOTSPOTS"
 # ---------------------------------------------------------------------------
 
 t "BUG-30: T2 fires when the scanner itself reports a file at twice the limit"
-if ! bug_gate BUG-30; then
   repo=$(mktemp -d "$TEST_TMP/scan3.XXXXXX")
   mkdir -p "$repo/src"
   for n in $(seq 400); do echo "x = $n"; done > "$repo/src/big.py"
@@ -240,10 +229,8 @@ if ! bug_gate BUG-30; then
     STATUS=$?
     expect_out "T2-file-at-leverage-size"
   fi
-fi
 
 t "BUG-30 control: at the default limit a 1000-line file does fire T2"
-if ! bug_gate BUG-30; then
   repo=$(mktemp -d "$TEST_TMP/scan4.XXXXXX")
   mkdir -p "$repo/src"
   for n in $(seq 1000); do echo "x = $n"; done > "$repo/src/big.py"
@@ -258,4 +245,3 @@ if ! bug_gate BUG-30; then
   bash "$STRUCTURE_SCAN" "$repo" > "$scan" 2>&1
   run_cmd bash "$FUTURES_LEDGER" "$TEST_TMP/ledger2.md" check "$scan"
   expect_out "T2-file-at-leverage-size"
-fi

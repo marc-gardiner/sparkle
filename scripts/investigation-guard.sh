@@ -172,7 +172,11 @@ i8_rows=$(
     key=$(printf '%s' "$base" | sed -E 's/-iter-[0-9]+\.md$//')
     applied=$(field "$log" "Fix Applied")
     repro=$(field "$log" "Reproduction")
-    printf '%s\t%05d\t%s\t%s\t%s\n' "$key" "$n" "$applied" "$repro" "$log"
+    # 10# forces base 10: bash's printf reads a zero-padded argument as octal,
+    # so `08`/`09` errored to stderr, collapsed to 0, and sorted before every
+    # earlier iteration — I8 then named the wrong iteration as the offender
+    # (BUG-11, ROADMAP.md Phase 54).
+    printf '%s\t%05d\t%s\t%s\t%s\n' "$key" "$((10#$n))" "$applied" "$repro" "$log"
   done | sort
 )
 
