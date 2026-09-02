@@ -66,7 +66,18 @@ uninstall() {
 }
 
 [ "${1:-}" = "--uninstall" ] && uninstall
-[ "${1:-}" = "--help" ] && { sed -n '2,/^# ===========$/p' "$0"; exit 0; }
+# Stop at the first line that is not a comment. The old terminator was `# `
+# plus eleven `=`; the file's separator is `# ` plus sixty, so it never
+# matched and `--help` printed almost the whole installer (BUG-16, Phase 54).
+[ "${1:-}" = "--help" ] && { sed -n '2,/^[^#]/p' "$0" | sed '$d'; exit 0; }
+
+# An unrecognised argument used to fall through and INSTALL — a typo'd
+# `--uninstal` reinstalled and overwrote settings.json.bak with the already-
+# modified settings, destroying the only copy of the original (BUG-16).
+if [ -n "${1:-}" ]; then
+  echo "install.sh: unknown argument '$1' (expected --install, --uninstall or --help)" >&2
+  exit 2
+fi
 
 # ── Install ──────────────────────────────────────────────────
 echo -e "\n${BOLD}Claude Code Context Status Line — Installer${RESET}\n"

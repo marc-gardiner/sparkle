@@ -15,7 +15,6 @@
 # ---------------------------------------------------------------------------
 
 t "BUG-16: --help prints the usage block, not the whole script"
-if ! bug_gate BUG-16; then
   script_lines=$(wc -l < "$CSL_INSTALL")
   run_cmd bash "$CSL_INSTALL" --help
   help_lines=$(printf '%s\n' "$OUTPUT" | wc -l)
@@ -24,13 +23,10 @@ if ! bug_gate BUG-16; then
   if [ "$help_lines" -lt $((script_lines / 2)) ]; then STATUS=0; else STATUS=1; fi
   OUTPUT="help printed $help_lines of the script's $script_lines lines"
   expect_exit 0
-fi
 
 t "BUG-16: --help does not leak the script's implementation"
-if ! bug_gate BUG-16; then
   run_cmd bash "$CSL_INSTALL" --help
   expect_no_out "jq '.statusLine"
-fi
 
 # ---------------------------------------------------------------------------
 # BUG-17  context-poller.sh:41
@@ -48,7 +44,6 @@ fi
 # ---------------------------------------------------------------------------
 
 t "BUG-17: the poller removes its own lock when TMPDIR contains a space"
-if ! bug_gate BUG-17; then
   spacey=$(mktemp -d "$TEST_TMP/tmp dir.XXXXXX")
   lock="$spacey/claude-context-poller.lock"
   rm -f "$lock"
@@ -60,10 +55,8 @@ if ! bug_gate BUG-17; then
     STATUS=0
   fi
   expect_exit 0
-fi
 
 t "BUG-17 control: with a space-free TMPDIR the lock is removed"
-if ! bug_gate BUG-17; then
   plain=$(mktemp -d "$TEST_TMP/tmpdir.XXXXXX")
   lock="$plain/claude-context-poller.lock"
   rm -f "$lock"
@@ -71,4 +64,3 @@ if ! bug_gate BUG-17; then
   if [ -f "$lock" ]; then STATUS=1; else STATUS=0; fi
   OUTPUT="lock present after exit: $([ -f "$lock" ] && echo yes || echo no)"
   expect_exit 0
-fi

@@ -59,7 +59,7 @@ read_scan() {
   [ -f "$file" ] || { echo "futures-ledger: scan file not found: $file" >&2; exit 2; }
   while IFS= read -r line; do
     case "$line" in
-      HEALTH=*|LARGE_FILES=*|HUGE_FILES=*|MAX_LINES=*|MAX_IMPORTS=*|TEST_RATIO_PCT=*|TODO_MARKERS=*|HOTSPOTS=*|MAX_LINES_FILE=*|MAX_IMPORTS_FILE=*)
+      HEALTH=*|LARGE_FILES=*|HUGE_FILES=*|MAX_LINES=*|MAX_IMPORTS=*|TEST_RATIO_PCT=*|TODO_MARKERS=*|HOTSPOTS=*|MAX_LINES_FILE=*|MAX_IMPORTS_FILE=*|SOURCE_LINE_LIMIT=*)
         key=${line%%=*}; val=${line#*=}
         eval "SCAN_$key=\$val" ;;
     esac
@@ -160,7 +160,19 @@ fi
 
 # T2 — a file is at roughly twice the limit. This is the leverage point the phase is
 # built around: not "a file is biggish", but "a file is now expensive to work in".
-if [ "${l_maxlines:-0}" -ge 900 ]; then
+#
+# Prefer the scanner's own answer. structure-scan already decides this against THIS
+# project's --source-line-limit and publishes it as HUGE_FILES=; futures-ledger parsed
+# that key into SCAN_HUGE_FILES and then never read it, re-deriving T2 from MAX_LINES
+# against a hardcoded 900. So for any project whose limit is not the default 500, the
+# threshold this phase is built around could not fire (BUG-30, ROADMAP.md Phase 54).
+#
+# The 900 rule stays as the fallback for a ledger row with no scan attached: historical
+# rows do not carry a huge-file count, and T2 must still be evaluable from them alone.
+if [ "${SCAN_HUGE_FILES:-}" != "" ] && [ "${SCAN_HUGE_FILES:-0}" -ge 1 ]; then
+  fire T2-file-at-leverage-size "split-oversized-files" \
+    "${SCAN_HUGE_FILES} production file(s) are at twice this project's line limit (${SCAN_SOURCE_LINE_LIMIT:-?}) — past the point where splitting is leverage rather than churn"
+elif [ -z "${SCAN_HUGE_FILES:-}" ] && [ "${l_maxlines:-0}" -ge 900 ]; then
   fire T2-file-at-leverage-size "split-oversized-files" \
     "the largest production file is ${l_maxlines} lines — past the point where splitting is leverage rather than churn"
 fi

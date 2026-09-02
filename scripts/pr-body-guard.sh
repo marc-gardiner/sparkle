@@ -66,6 +66,21 @@ git rev-parse --verify --quiet "$BASE" >/dev/null 2>&1 || die "base ref not foun
 TEXT=$(<"$BODY")
 TEXT=${TEXT//$'\r'/}
 
+# Right-trim heading lines for the same reason. `## Intent ` — one trailing
+# space — is legal markdown, renders identically, and is invisible in every
+# editor, but B1 and section_of both compared the whole line for equality, so
+# it read as a MISSING section and failed the body. A blocking gate with no
+# override that fires on legal input is unusable (BUG-07, ROADMAP.md Phase 54).
+# Only headings are normalised: body text is matched by other checks that have
+# no reason to want it rewritten. Command substitution strips the trailing
+# newline, which is exactly what `TEXT=$(<"$BODY")` above already did.
+TEXT=$(while IFS= read -r _line; do
+  case "$_line" in
+    "## "*) while [[ $_line == *[[:space:]] ]]; do _line=${_line%[[:space:]]}; done ;;
+  esac
+  printf '%s\n' "$_line"
+done <<< "$TEXT")
+
 fails=0
 warns=0
 fail() { printf 'FAIL  %s: %s\n' "$1" "$2"; fails=$((fails + 1)); }
@@ -141,12 +156,19 @@ done <<< "$TEXT"
 [ -n "$empty_heads" ] && warn W1 "heading(s) with no content: ${empty_heads%; }"
 
 # --- W2 template placeholders left unfilled -----------------------------------
+# `shopt -s nocasematch` is set once at the top of this file for the checks that
+# genuinely want it, and leaked here: the ordinary English word "todo" in prose
+# matched the "TODO" placeholder and warned about an unfilled template
+# (BUG-08, ROADMAP.md Phase 54). A placeholder is a literal token — match it
+# case-sensitively, then restore the option for anything below.
+shopt -u nocasematch
 for ph in "<what>" "<link>" "<claim>" "<command>" "TODO"; do
   if [[ $TEXT == *"$ph"* ]]; then
     warn W2 "unfilled template placeholder(s) remain — first: $ph"
     break
   fi
 done
+shopt -s nocasematch
 
 printf '\n'
 if [ "$fails" -gt 0 ]; then

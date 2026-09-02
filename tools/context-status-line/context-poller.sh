@@ -38,7 +38,11 @@ if [ -f "$LOCK_FILE" ]; then
     rm -f "$LOCK_FILE"  # stale lock from a crashed/killed poller — force-remove
 fi
 touch "$LOCK_FILE"
-trap "rm -f $LOCK_FILE" EXIT
+# Single quotes: the expansion happens when the trap FIRES, with the variable
+# quoted. Double quotes baked the path into the trap body unquoted, so a
+# $TMPDIR containing a space — the ordinary Windows case — split it into
+# separate arguments and the lock was never removed (BUG-17, Phase 54).
+trap 'rm -f "$LOCK_FILE"' EXIT
 
 # ── Bail if we don't know the session yet ────────────────────
 SESSION_ID="${1:-}"

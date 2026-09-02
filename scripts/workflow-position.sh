@@ -52,21 +52,18 @@ esac
 GPARSE="$HERE/lib/graph-parse.awk"
 LPARSE="$HERE/lib/ledger-parse.awk"
 POS="$HERE/lib/position.awk"
-for f in "$GPARSE" "$LPARSE" "$POS"; do
+XPARSE="$HERE/lib/provenance-extract.awk"
+for f in "$GPARSE" "$LPARSE" "$POS" "$XPARSE"; do
   [ -f "$f" ] || { echo "workflow-position: missing $f" >&2; exit 2; }
 done
 
-# Same extraction as provenance-validator.sh: the fenced yaml under the
-# `## Workflow Provenance` heading, or the whole file if it has no heading.
+# The fenced yaml under the `## Workflow Provenance` heading, or the whole file
+# if it has no heading. The extractor itself is shared with
+# provenance-validator.sh — see lib/provenance-extract.awk for why it is one
+# file rather than a copy in each.
 extract() {
   if grep -q '^## Workflow Provenance' "$1"; then
-    awk '
-      /^## Workflow Provenance/ { seeking = 1; next }
-      seeking && /^```/         { seeking = 0; inblock = 1; next }
-      inblock && /^```/         { inblock = 0; done = 1; next }
-      inblock                   { print }
-      /^## / && done            { exit }
-    ' "$1"
+    awk -f "$XPARSE" "$1"
   else
     cat "$1"
   fi

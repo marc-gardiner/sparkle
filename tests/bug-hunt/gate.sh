@@ -1,17 +1,18 @@
 # shellcheck shell=bash
 # Shared prologue for the bug-hunt repro suite (tests/bug-hunt/*.test.sh).
 #
-# Every file here asserts the CORRECT behaviour of a defect that is still
-# unfixed, so every file here is RED. That would turn the build red for
-# everyone, so the whole tree is gated behind one environment variable:
+# EVERY GATE IS GONE. These files began as repros for defects that were still
+# unfixed, so each case was red and skipped behind `bug_gate <BUG-id>` unless
+# SPARKLE_BUGHUNT=1 was set. All 30 defects shipped across Phase 54 PR1-PR5, so
+# every case now runs unconditionally in the ordinary suite as a plain
+# regression test, and `bug_gate` has been deleted along with the last caller.
 #
-#   bash tests/run.sh                              # normal suite, green
-#   SPARKLE_BUGHUNT=1 bash tests/run.sh bug-hunt   # the repros, red
+# What remains here is fixtures: the paths tests/run.sh does not export, and the
+# repo/hook helpers these cases need beyond tests/lib/assert.sh.
 #
-# As each bug is fixed, delete its `bug_gate` line so the case runs
-# unconditionally and becomes an ordinary regression test. When the last one
-# is un-gated, delete this file and move the cases into tests/scripts/ and
-# tests/hooks/ alongside their siblings.
+# This directory is a staging area, not a permanent home. With the gates gone
+# the cases belong in tests/scripts/ and tests/hooks/ beside their siblings, and
+# this file's fixtures belong in tests/lib/assert.sh — see ROADMAP.md Phase 54.
 #
 # Sourced instead of $ASSERT: it sources $ASSERT itself, then adds the paths
 # tests/run.sh does not export and the fixtures these repros need.
@@ -24,18 +25,6 @@ BUGHUNT_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 REFERENCE_GUARD="$BUGHUNT_ROOT/scripts/reference-guard.sh"
 AGENT_REGISTRY_GUARD="$BUGHUNT_ROOT/scripts/agent-registry-guard.sh"
 TAXONOMY_SETS="$BUGHUNT_ROOT/scripts/lib/taxonomy-sets.sh"
-
-# bug_gate <BUG-id> — call as the first line of a case. Records one passing
-# assertion naming the skip (the runner fails a file that asserts nothing) and
-# returns 1 so the caller can `return`/`continue` past the real case.
-bug_gate() {
-  if [ "${SPARKLE_BUGHUNT:-0}" = "1" ]; then
-    return 1
-  fi
-  STATUS=0 OUTPUT="skipped $1 (set SPARKLE_BUGHUNT=1 to run the repros)"
-  expect_out "skipped $1"
-  return 0
-}
 
 # --- fixtures the repros need beyond assert.sh's ----------------------------
 

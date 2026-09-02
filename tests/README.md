@@ -118,40 +118,38 @@ Some cases assert current behaviour that is a known defect. Label them
 flips them, and say why in a comment. They exist to make the change visible in
 a diff when someone makes it — not to bless it.
 
-## `tests/bug-hunt/` — repros for defects that are not fixed yet
+## `tests/bug-hunt/` — repros that are now regression tests
 
 The opposite of the section above. A `KNOWN GAP` case pins behaviour that is
-wrong so a future change is visible; a bug-hunt case asserts the **correct**
-behaviour of a defect that still exists, so it is red today and becomes an
-ordinary regression test the moment the bug is fixed.
+wrong so a future change is visible; a bug-hunt case asserted the **correct**
+behaviour of a defect that still existed, so it was red on the day it was
+written and became an ordinary regression test the moment the bug was fixed.
 
-Because they are red, a case stays gated behind one environment variable until
-its defect is fixed:
+**Every gate is gone.** All 30 defects shipped across Phase 54 PR1–PR5, so every
+case here now runs unconditionally in the ordinary suite:
 
 ```bash
-bash tests/run.sh                              # normal suite — green
-SPARKLE_BUGHUNT=1 bash tests/run.sh bug-hunt   # the shell repros — red
+bash tests/run.sh bug-hunt     # green, like any other directory
 ```
 
-Shell cases call `bug_gate <BUG-id>` as the first line of the case
-(`tests/bug-hunt/gate.sh`, which also sources `$ASSERT` and adds the fixtures
-these need). `bug_gate` records one passing assertion naming the skip, because
-`run.sh` fails a file that runs no assertions at all.
-
-**There are no gated Python repros left.** `tests/python/test_bughunt_*.py`
-used to carry a module-level `pytest.mark.skipif` on the same variable; every
-defect they cover shipped in Phase 54 PR2 and PR4, so they run unconditionally
-in the ordinary suite now and `SPARKLE_BUGHUNT=1 bash tests/run.sh python` is
-the same run as `bash tests/run.sh python`. The two files keep their names and
-their per-bug commentary — that history is why each case exists.
+`SPARKLE_BUGHUNT` no longer gates anything — shell or Python — and `bug_gate`
+has been deleted from `gate.sh` along with its last caller. Setting the variable
+changes nothing. What remains in `gate.sh` is fixtures: the paths `run.sh` does
+not export, plus the repo and hook helpers these cases need beyond
+`tests/lib/assert.sh`.
 
 Every case has a **control** beside it asserting the neighbouring correct
 behaviour. A fix that turns a control red is too broad.
 
-**Fixing one means deleting its gate.** Fix → watch the repro pass → delete that
-case's `bug_gate` line → run the full suite. When the last gate is gone, delete
-`gate.sh` and move the cases into `tests/scripts/` and `tests/hooks/` beside
-their siblings; the directory is a staging area, not a permanent home.
+**This directory is now ready to dissolve.** It is a staging area, not a
+permanent home: with no gates left, the cases belong in `tests/scripts/` and
+`tests/hooks/` beside their siblings and `gate.sh`'s fixtures belong in
+`tests/lib/assert.sh`. That move is tracked in `ROADMAP.md` Phase 54 and is
+deliberately not bundled with the fixes — relocating 72 green cases is a
+test-layout change, and doing it inside a fix PR would bury the fixes.
+
+The two Python files keep their `test_bughunt_*` names and their per-bug
+commentary; that history is why each case exists.
 
 Findings, failure scenarios and fix instructions live in
 `.untracked/bug-hunt-2026-08-28.md`; the queue entry is `ROADMAP.md` Phase 54.
