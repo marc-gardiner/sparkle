@@ -34,7 +34,7 @@ for the three `/sparkle:init` rows.
 |---------|-------|-----------|
 | `/sparkle:init` | **Haiku** | Simple file reading, task analysis, routing logic |
 | `/sparkle:init uat` | **Sonnet** | Interview-driven setup — structured but conversational |
-| `/sparkle:init ux` | **Sonnet** | Orchestration (v1.8 stub: spawns UX walker for live-walk mode) |
+| `/sparkle:init ux` | **Sonnet** | Orchestration (spawns the UX walker for live-walk mode) |
 | `/sparkle:plan` | **Opus** | Complex planning requiring deep strategic thinking |
 | `/sparkle:design` | **Sonnet** | Orchestration logic (delegates to subagents) |
 | `/sparkle:build` | **Sonnet** | Orchestration logic (delegates to subagents) |
@@ -104,7 +104,7 @@ starting cheap and waiting for failed iterations:
 | **UAT Walker** | **Sonnet** | Multi-turn judgment, in-line UX flagging, recovery from unexpected page state |
 | **UAT Synthesizer** | **Sonnet** | LLM-as-judge with rubric application, deduplication, conformance scoring |
 | **UAT E2E Spec Writer** | **Haiku** | Structured templating from already-vetted walker telemetry. Same shape as the Documentation Agent — judgment work happened upstream. ~5x cost savings with no quality loss |
-| **UAT UX Walker** (v1.8 stub) | **Sonnet** | Single-source live-walk for ux-patterns.md scaffold; reuses walker plumbing |
+| **UAT UX Walker** | **Sonnet** | Single-source live-walk for the ux-patterns.md scaffold; reuses walker plumbing |
 
 **Why Haiku for the E2E spec writer:**
 - The Walker confirmed real selectors and waits; the Synthesizer vetted findings.

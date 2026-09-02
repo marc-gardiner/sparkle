@@ -80,7 +80,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 **Checks:**
 
-0. **Taxonomy is clean** *(HARD — added in v1.8.2; a script since ROADMAP.md Phase 8)*
+0. **Taxonomy is clean** *(HARD — a script since ROADMAP.md Phase 8)*
    - The task file is read from the branch tip, so materialize it before linting —
      `scripts/taxonomy-lint.sh` takes a path, not a git ref:
      ```bash
@@ -227,7 +227,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      UAT's UX-conformance synthesizer pass requires a patterns file.
 
      Resolution options:
-       - Run /sparkle:init ux (v1.8 stub: scaffolds template + optional live-walk)
+       - Run /sparkle:init ux (scaffolds the template + an optional live walk)
        - Hand-author from ${CLAUDE_PLUGIN_ROOT}/templates/ux-patterns-template.md
        - Pass --skip-ux-check to bypass (UX-conformance pass will be skipped)
      ```
@@ -305,7 +305,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 ---
 
-## Phase Gate: /sparkle:init ux (v1.8 stub)
+## Phase Gate: /sparkle:init ux
 
 **Runs at**: `entry.phase-gate` (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
 
@@ -330,11 +330,11 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      Resolution options:
        - Pass --force to overwrite
        - Hand-edit the existing file
-       - Wait for the v1.9 multi-source ingest which supports incremental merge
+       - Wait for the full multi-source ingest, which supports incremental merge
      ```
      **STOP** — do not proceed.
 
-3. **(v1.9 only — not enforced in v1.8 stub)** At least one source flag from the v1.9 set: `--design-doc`, `--figma`, `--storybook`, `--live-walk`, `--tokens`. Documented here for forward compatibility.
+3. **(full-ingest only — not enforced by the stub that ships today)** At least one source flag from the full set: `--design-doc`, `--figma`, `--storybook`, `--live-walk`, `--tokens`. Documented here for forward compatibility.
 
 ---
 

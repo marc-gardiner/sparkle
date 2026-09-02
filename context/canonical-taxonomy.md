@@ -16,7 +16,7 @@
 #   taxonomy://UAT_SEVERITY
 #   taxonomy://COMPLEXITY_LEVEL
 #
-# Version: 1.0 (introduced in plugin v1.8.2)
+# Version: 1.0 (this file's own version, not the plugin's)
 # How to extend: amend this file — see § Project Extension Block.
 #                Never invent a new token directly in a task file.
 ---
