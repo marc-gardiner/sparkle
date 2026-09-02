@@ -56,7 +56,12 @@ Q5: Does it have system-wide impact?
 - Fix a CSS alignment issue
 - Update environment variable names
 
-**Workflow:** `/sparkle:task` → `/sparkle:build` → (optional: `/sparkle:reflect` → `/sparkle:ship`)
+**Workflow:** `/sparkle:task` → (optional: `/sparkle:reflect` → `/sparkle:ship`)
+
+`/sparkle:task`'s fast path is the default and implements inline — one TDD agent, one
+affected-test run, one commit — so there is no separate `/sparkle:build` step to invoke
+afterwards. `/sparkle:task --full` hands off to `/sparkle:build` for the complete pipeline
+instead.
 
 **Does NOT require:** Roadmap feature, planning phase
 
