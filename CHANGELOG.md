@@ -5,6 +5,50 @@ All notable changes to Sparkle will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.0.5] - 2026-09-02
+
+A file whose name carries an accent — `café.md`, `Ökonomie.py`, anything
+outside plain ASCII — was invisible to three of Sparkle's scripts. git hands
+such a path back wrapped in quotes and spelled out byte by byte
+(`"caf\303\251.md"`), and all three took that literal string for a filename.
+One gate then blocked work it should have passed; two tools quietly dropped the
+file and reported numbers that looked perfectly normal.
+
+### Fixed
+
+- **A phase that touches an accented filename can pass the commit gate again.**
+  `commit-guard.sh`'s C3 check compares the files your subagents reported
+  writing against the files actually in the commit. The commit's side of that
+  comparison came back quoted while your side did not, so C3 reported a file
+  that *was* in the commit as missing. C3 has no override flag, by design — so
+  until now, a phase touching one accented file could not clear the gate at
+  all.
+
+- **A non-ASCII C4 document now counts toward the glossary staleness hash.**
+  `glossary-hash.sh` handed the quoted name to `awk`, which could not open it
+  and said so on a stream nobody was reading. The document contributed nothing
+  to the digest. `/sparkle:doctor`'s C14 check reads that digest to decide
+  whether your glossary is stale, so a glossary that genuinely *was* stale
+  reported fresh — the check disappearing rather than failing.
+
+- **Non-ASCII files are counted in the structural measurements again.**
+  `structure-scan.sh` skipped them outright: they counted toward no file total,
+  no line total, no large-file or TODO tally, and — at a fourth call site found
+  while fixing the other three — never appeared in `HOTSPOTS`, the field the
+  futures ledger exists to make comparable from one entry to the next. The
+  numbers were wrong in the direction that looks fine.
+
+All four sites now ask git for raw NUL-terminated names (`-z`), which also
+handles the rarer case of a path containing a newline.
+
+**One thing to expect after upgrading.** If your project has a C4 document with
+a non-ASCII filename, its glossary hash will change once — because that
+document is now in the digest and was not before — and `/sparkle:doctor` will
+report the glossary stale on the first run. Re-run `/sparkle:c4` and it
+settles. Projects with ASCII-only filenames are unaffected: the digest is
+computed over the documents' section *contents*, not their names, and was
+verified byte-identical before and after this change.
+
 ## [6.0.4] - 2026-09-01
 
 Three things Sparkle got wrong on Windows, and the test suite that could not
