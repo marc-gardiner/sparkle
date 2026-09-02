@@ -29,10 +29,12 @@ for that half of the suite.
 Tests must **not** live under `templates/` or `hooks/` — `/sparkle:init` copies
 those directories into consumer projects.
 
-**Python** (`templates/*.py`, ROADMAP Phase 13) lives in `tests/python/` under
-pytest — the one dependency the suite has, needed because the code under test
-(`claude_transcript_to_md.py`) is itself Python with real logic worth unit
-testing, not a shell wrapper. `run.sh` invokes it as a second step, gated
+**Python** lives in `tests/python/` under pytest — the one dependency the suite
+has, needed because the code under test is itself Python with real logic worth
+unit testing, not a shell wrapper. It covers two sources: `templates/*.py`
+(`claude_transcript_to_md.py`, ROADMAP Phase 13) and the `benchmark/` harness
+(`harness.py`, `metrics.py`, `compare.py` — Phase 14), plus the bug-hunt repros
+in `test_bughunt_*.py` described below. `run.sh` invokes it as a second step, gated
 behind the same filter argument as the shell loop; the entry point stays
 `bash tests/run.sh`. `tests/python/conftest.py` puts `templates/` on
 `sys.path` so a module there can be imported without turning `templates/`
