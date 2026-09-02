@@ -2508,13 +2508,18 @@ marker) so today's proof becomes tomorrow's regression test. When the last one i
       an empty set, never a wrong one. `auto-approve-plugin-reads.sh` reads a payload shape
       no other hook in `hooks.json` uses, so it never fires at all; and when `realpath` is
       unavailable it approves `..` traversal out of the plugin root.
-- [ ] **PR3 — git path quoting, all three call sites (BUG-04, 05, 29).** `git ls-files` and
-      `git diff-tree` C-quote a non-ASCII path, and all three consumers then use the quoted
-      string as a filename. `commit-guard.sh` C3 false-*fails* a phase that touched an
-      accented file; `glossary-hash.sh` and `structure-scan.sh` silently *drop* it, so the
-      glossary staleness signal never moves and the futures ledger's numbers are quietly
+- [x] **PR3 — git path quoting, all four call sites (BUG-04, 05, 29).**
+      **Shipped 2026-09-02** as `6.0.5`; see `CHANGELOG.md`. `git ls-files` and
+      `git diff-tree` C-quote a non-ASCII path, and every consumer then used the quoted
+      string as a filename. `commit-guard.sh` C3 false-*failed* a phase that touched an
+      accented file; `glossary-hash.sh` and `structure-scan.sh` silently *dropped* it, so the
+      glossary staleness signal never moved and the futures ledger's numbers were quietly
       wrong. Fix is the same everywhere — `-z` plus NUL-delimited reads — but three separate
-      files, and the third is the one that fails silently in a tool nobody re-checks.
+      files, and the ones that fail silently are in tools nobody re-checks. **This entry
+      used to say "all three call sites"; it is four.** `structure-scan.sh` reads git twice
+      — once for `ls-files`, once for the `--touched` range that feeds `HOTSPOTS` — and the
+      hunt only found the first. The second was found by grep during the fix and is now
+      covered by a regression case of its own.
 - [ ] **PR4 — the benchmark harness under-measures (BUG-24, 25, 26, 14).** This is the
       cost-measurement tool, so a measurement bug here is the equivalent of a money bug.
       `run_lifecycle` discards the DECISION_NEEDED re-dispatch's result entirely: its cost
