@@ -16,12 +16,33 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+from typing import Optional
 
 
-def _pct_change(old: float, new: float) -> float:
+def _pct_change(old: float, new: float) -> Optional[float]:
+    """Percentage change, or None when the baseline is 0 and there is
+    therefore no percentage to express.
+
+    This used to return `float("inf")`, which `json.dumps` renders as a bare
+    `Infinity` token. RFC 8259 has no such literal, so the report this tool
+    exists to produce was not JSON: every strict parser rejects it, as does
+    any consumer that is not Python. A baseline cost of 0 is reachable — it
+    is what an unpriced or fully cache-read run produces.
+
+    None serialises as `null`, which is the honest claim: going from 0 to
+    2.5 is undefined as a percentage, not infinitely worse. The verdict is
+    rendered from the raw costs instead (see `compare`), so a zero baseline
+    still gets a direction.
+    """
     if old == 0:
-        return float("inf") if new else 0.0
+        return None if new else 0.0
     return (new - old) / old * 100
+
+
+def _rounded(value: Optional[float], digits: int = 1) -> Optional[float]:
+    """round() that passes None through — `round(None, 1)` is a TypeError,
+    and _pct_change returns None on a zero baseline."""
+    return None if value is None else round(value, digits)
 
 
 def compare(baseline: dict, candidate: dict) -> dict:
@@ -43,12 +64,12 @@ def compare(baseline: dict, candidate: dict) -> dict:
     return {
         "baseline_label": baseline.get("label"),
         "candidate_label": candidate.get("label"),
-        "cost_usd": {"baseline": b_totals["cost_usd"], "candidate": c_totals["cost_usd"], "delta_pct": round(cost_delta_pct, 1)},
-        "turns": {"baseline": b_totals["turns"], "candidate": c_totals["turns"], "delta_pct": round(turns_delta_pct, 1)},
+        "cost_usd": {"baseline": b_totals["cost_usd"], "candidate": c_totals["cost_usd"], "delta_pct": _rounded(cost_delta_pct)},
+        "turns": {"baseline": b_totals["turns"], "candidate": c_totals["turns"], "delta_pct": _rounded(turns_delta_pct)},
         "cost_per_turn_usd": {
             "baseline": b_totals.get("cost_per_turn_usd"),
             "candidate": c_totals.get("cost_per_turn_usd"),
-            "delta_pct": round(cost_per_turn_delta_pct, 1),
+            "delta_pct": _rounded(cost_per_turn_delta_pct),
         },
         "main_loop_cost_share_pct": {
             "baseline": round(main_loop_share(baseline), 1),
@@ -63,7 +84,14 @@ def compare(baseline: dict, candidate: dict) -> dict:
             "N=1 comparison — Part 8 measured ±25-35% single-run variance from "
             "planner/topology nondeterminism. Repeat before trusting a delta this size."
         ),
-        "verdict": "cheaper" if cost_delta_pct < 0 else ("more_expensive" if cost_delta_pct > 0 else "unchanged"),
+        # Rendered from the raw costs, not from cost_delta_pct, which is None
+        # when the baseline is 0 (and `None < 0` is a TypeError in Python 3).
+        # The direction is still knowable there — 0 -> 2.5 is more expensive —
+        # even though the percentage is not.
+        "verdict": (
+            "cheaper" if c_totals["cost_usd"] < b_totals["cost_usd"]
+            else ("more_expensive" if c_totals["cost_usd"] > b_totals["cost_usd"] else "unchanged")
+        ),
     }
 
 
