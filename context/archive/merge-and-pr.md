@@ -132,7 +132,7 @@ and will then require a version bump to appear in the diff.]
 ## Where it deviated
 
 [Where the work departed from the approved plan, and why. Source: the plan vs.
-execution state in `tasks/<slug>.md`, or the auto-build deviation ledger.
+execution state in `tasks/<slug>.md`.
 MANDATORY — including when nothing deviated, which is stated ("No deviations —
 all N phases built as planned"), never omitted.]
 
