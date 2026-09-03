@@ -435,7 +435,7 @@ Per-complexity recommended placement:
 
 **Neither path is auto-invoked by `/sparkle:verify uat`.** Report and exit; user drives next.
 
-`/sparkle:ship` does NOT depend on UAT — it proceeds on `REFLECTION_COMPLETE` regardless of UAT status (advisory). Teams that want UAT-as-gate enforce it via external CI or by setting `uat_required_for_archive: true` in `sparkle-config.md` (soft warning in v1.8).
+`/sparkle:ship` does NOT depend on UAT — it proceeds on `REFLECTION_COMPLETE` regardless of UAT status (advisory). Teams that want UAT-as-gate enforce it via external CI or by setting `uat_required_for_archive: true` in `sparkle-config.md` (a soft warning today, not a block).
 
 ---
 

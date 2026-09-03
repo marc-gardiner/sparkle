@@ -4,13 +4,15 @@
 invoked. Scaffolds `.sparkle/ux-patterns.md` so `/sparkle:verify uat`'s
 UX-conformance pass has something to check against.
 
-> **v1.8 ships a STUB**. This stub does ONE thing: scaffold the template (always)
-> and optionally drive a single-source live-walk to draft the Dialogs / Drawer /
-> Tabs / Forms / Empty-States / Toasts / Loading sections.
+> **What ships is a STUB, deliberately.** It does ONE thing: scaffold the template
+> (always) and optionally drive a single-source live-walk to draft the Dialogs /
+> Drawer / Tabs / Forms / Empty-States / Toasts / Loading sections.
 >
 > The full multi-source ingest — Figma + Storybook + design-doc parsing,
-> ambiguity-resolution interview, conflict blocks, drift detection — is the **v1.9
-> roadmap item** (see `docs/ux-ingest-roadmap.md`).
+> ambiguity-resolution interview, conflict blocks, drift detection — is **designed
+> but unbuilt**. Its design lives in `docs/ux-ingest-roadmap.md`, which is not a
+> queue entry: it has no position in `ROADMAP.md` and no scheduled version. Treat
+> every mention of it below as "if it is ever built", not "in the next release".
 
 A hand-written `ux-patterns.md` is a **first-class supported input** to
 `/sparkle:verify uat`. Teams that prefer to author by hand can skip this subcommand
@@ -62,7 +64,7 @@ If both `--scaffold` and `--live-walk` are given, STOP with usage error.
 
 1. **Mode-specific input** — `--live-walk` requires a URL AND `.sparkle/uat-config.md` (for persona credential resolution); STOPs if missing.
 2. **Existing file protection** — if `.sparkle/ux-patterns.md` exists AND `--force` is not set, STOPs with options.
-3. (v1.9 only) At least one source flag from the v1.9 set.
+3. (full-ingest only, so not enforced today) At least one source flag from the full set.
 
 ### Step 1: Scaffold Mode (`--scaffold`, default)
 
@@ -94,7 +96,7 @@ Next:
     deployed app.
 
 Full multi-source ingest (Figma + Storybook + design-doc + interview loop) is
-on the v1.9 roadmap.
+designed but unbuilt — see docs/ux-ingest-roadmap.md.
 ```
 
 ### Step 2: Live-Walk Mode (`--live-walk <base-url>`)
@@ -156,7 +158,7 @@ Next:
   - Then run /sparkle:verify uat to validate against the patterns
 
 Full multi-source ingest (Figma + Storybook + design-doc + interview loop) is
-on the v1.9 roadmap.
+designed but unbuilt — see docs/ux-ingest-roadmap.md.
 ```
 
 ### Step 3: Recommend Adding to Maintenance Cycle
@@ -186,9 +188,10 @@ this command (or hand-edit) when:
 
 ---
 
-## Out of Scope (v1.8)
+## Out of Scope
 
-The following are deferred to v1.9 (see `docs/ux-ingest-roadmap.md`):
+The following belong to the full ingest, which is designed but unbuilt
+(see `docs/ux-ingest-roadmap.md`). None of it is scheduled:
 
 - **Multi-source ingestion** — Figma REST, Storybook crawl, design-doc parsing, token-file parsing
 - **Merge precedence** — design-doc > Figma > Storybook > live walk
@@ -208,4 +211,4 @@ The following are deferred to v1.9 (see `docs/ux-ingest-roadmap.md`):
 | `ux-patterns.md` exists and no `--force`                  | Phase gate STOPs with options                                                     |
 | Live-walk auth fails                                      | Walker writes a stub file with the auth-failure note; user re-runs after fixing  |
 | Both `--scaffold` and `--live-walk`                       | STOP with usage error                                                              |
-| Unknown source flag (e.g., `--figma`)                     | STOP with: "v1.8 stub does not support multi-source ingest. See v1.9 roadmap."    |
+| Unknown source flag (e.g., `--figma`)                     | STOP with: "multi-source ingest is not built. See docs/ux-ingest-roadmap.md."     |

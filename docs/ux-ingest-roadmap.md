@@ -1,19 +1,26 @@
 # `/sparkle:init ux` and UAT — Roadmap Items & Open Questions
 
-**Status**: Forward-looking design notes, not yet built.
-**Origin**: Extracted 2026-08-20 from `docs/sparkle-uat-spec.md` §18 (the rest of that spec —
-the v1.8 design for `/sparkle:verify uat` and `/sparkle:init uat`, both fully shipped — is archived;
-this section is the one part of it that was never implemented and is still cited live from
-`context/init/ux-ingest.md`).
+**Status**: Design notes. Nothing here is built, and **nothing here is scheduled** — none of
+it appears in `ROADMAP.md`'s queue, so it has no phase number and no position. It is kept
+because the design is worth not re-deriving, not because it is next.
+**Origin**: Extracted 2026-08-20 from `docs/sparkle-uat-spec.md` §18. The rest of that spec —
+the design for `/sparkle:verify uat` and `/sparkle:init uat`, both fully shipped — is archived;
+this section is the one part of it that was never implemented, and it is still cited live from
+`context/init/ux-ingest.md`.
 
-## Roadmap items (planned)
+**On the version labels this file used to carry.** Every item below was once tagged `v1.9`,
+against a versioning scheme this repo never used: its releases run 1.0.0 → 2.0.0 → … → 6.x,
+and no 1.8 or 1.9 was ever cut. The tags promised a release that could not arrive, so they
+are gone. Order below is rough priority, not a schedule.
 
-These are scoped, prioritized future-work items with enough design detail to spin into
-discrete specs when their cycle comes up.
+## Design items (unscheduled)
+
+These are scoped future-work items with enough design detail to spin into discrete specs
+if and when they are picked up.
 
 ---
 
-### v1.9 — Robust `/sparkle:init ux`
+### Robust `/sparkle:init ux`
 
 **Driver**: The current stub only scaffolds a template and does a single-source live-walk.
 Real teams need `ux-patterns.md` to stay in sync with multi-source design system inputs
@@ -69,7 +76,7 @@ them, and writes a `ux-patterns.md` with full provenance and freshness tracking.
 | `ux-ingest-figma-worker` | Sonnet | Figma API calls, token + component extraction |
 | `ux-ingest-storybook-worker` | Sonnet | Storybook crawl, story-args parsing, screenshot capture |
 | `ux-ingest-doc-parser` | Haiku | Mechanical parsing of design docs (markdown / HTML); structured PDF text extraction |
-| `ux-ingest-live-walker` | Sonnet | Reused from v1.8 — single-source live walk |
+| `ux-ingest-live-walker` | Sonnet | Reused from the shipped stub — single-source live walk |
 | `ux-ingest-synthesizer` | Sonnet | Merge precedence, conflict identification, ambiguity scoring |
 | `ux-ingest-interviewer` | Sonnet | Compiles open-questions list, conducts interview, records answers with provenance |
 
@@ -102,7 +109,7 @@ file is *populated*, not how it's *consumed*.
 
 ---
 
-### v1.9 — Healer companion agent
+### Healer companion agent
 
 **Driver**: When `/sparkle:verify` runs a `/sparkle:build`-implemented E2E test and it fails,
 the failure is most often a selector drift, not a regression. The Healer agent observes the
@@ -116,7 +123,7 @@ a PR suggestion.
 
 ---
 
-### v1.9 — Playwright Test Agents generator handoff
+### Playwright Test Agents generator handoff
 
 **Driver**: Microsoft Playwright Test Agents ship their own Generator that produces
 `.spec.ts` from a markdown plan. Sparkle's framework-agnostic spec is exactly the right
@@ -129,7 +136,7 @@ test-writer path otherwise.
 
 ---
 
-### v1.9 (or later) — Visual-diff layer
+### Visual-diff layer (furthest out)
 
 **Driver**: Pixel diff is semantically blind but mechanically precise; LLM judgment is fuzzy
 but semantic — they're complements. Once UAT walker artifacts include consistent
