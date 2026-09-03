@@ -14,6 +14,22 @@ Lens 1 and Lens 4 are the same discipline pointed at different budgets: Lens 1 r
 
 ---
 
+## Founding choices
+
+Four structural decisions predate the lenses and shape everything they are applied to. They are recorded here rather than in `README.md` because they are rationale, not description — a reader asking *why is Sparkle built like this* comes to this document, and a reader asking *what does Sparkle do* should not have to read past four Q&As to find out. Moved here 2026-09-03.
+
+Unlike the lenses below, these are not tests to apply. They are settled choices, written down so a future change that contradicts one is recognised as a reversal rather than made by accident.
+
+**Why markdown commands, rather than code?** Nothing to compile, so the edit-test loop is a file save. Readable and modifiable by the people who use them, not just the people who wrote them. Diffs review as prose in version control. And the file is its own documentation — there is no second artifact to keep in sync. The cost, accepted deliberately: nothing type-checks a command file, which is why the Tier 0 gates in `scripts/` exist as real code (Lens 2 §4).
+
+**Why progressive context loading?** A command that loads everything pays for everything on every invocation, and the model's attention is spent proportionally on material it does not need. Loading only what the current path requires cuts token cost, shortens time-to-first-action, and keeps the agent's attention on the problem in front of it. This is Lens 1's *Offload* applied at the command layer, and it is the reason `context/` exists as a directory of small files rather than a few large ones.
+
+**Why subagent delegation?** Three separate wins that happen to share a mechanism: a fresh context per agent means a long task cannot overflow the one it started in; independent work runs concurrently rather than in sequence; and an agent given one job with one set of inputs can be evaluated, improved, or replaced on its own. The constraint that keeps it honest is Lens 1's *Isolate* — delegation only pays when the work moved out is larger than the context needed to describe it, which is why `context/subagent-dispatch.md` exists rather than a general encouragement to spawn agents.
+
+**Why TDD enforcement?** A test written before the code is a specification; a test written after it is a description of whatever got built. Writing it first is what makes the difference between the two checkable. It catches defects while the author still holds the context, and it is what makes later refactoring safe enough to attempt. Batched execution keeps the fix loop's context small (`context/affected-test-selection.md`). What TDD alone does *not* prove is whether the tests are any good — that gap, and what closes it, is `docs/quality-engineering-strategy.md`.
+
+---
+
 ## Lens 1 — Context Economy: Reduce, Offload, Isolate
 
 Three independent ways a harness keeps a model from holding more than it needs to.
