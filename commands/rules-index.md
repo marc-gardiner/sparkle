@@ -5,7 +5,12 @@ argument-hint: (no arguments)
 
 # SPARKLE-RULES-INDEX Command
 
-Scans `.sparkle/agent-rules/` and generates `.sparkle/agent-rules-index.md` with validation.
+Scans `.sparkle/agent-rules/` and generates `.sparkle/agent-rules-index.md`.
+
+**This command is a wrapper around `scripts/rules-index.sh`.** Every step of the build —
+scanning, parsing frontmatter, running the safety gate, measuring context load, classifying
+`auto_generated`, writing the index, printing the summary — is mechanical, so it runs as a
+script and costs zero model turns. Run the script, report what it printed.
 
 ## Entry
 
@@ -44,6 +49,9 @@ priority: medium               # low | medium | high | critical
 Your instructions here...
 ```
 
+`globs`, `paths` and `topics` each accept the inline form above or a YAML block
+sequence; both parse identically.
+
 ### Priority Levels
 
 | Level | Value | Use Case |
@@ -62,171 +70,55 @@ Rules match when ANY of these conditions are true:
 
 ## Workflow
 
-### Step 1: Scan for Rule Files
+### Step 1: Build the index
 
-```
-1. Check if .sparkle/agent-rules/ directory exists
-   ├─> IF NOT exists:
-   │   ├─> Create directory
-   │   ├─> Log: "📁 Created .sparkle/agent-rules/ - add your rule files here"
-   │   └─> Generate empty index
-   └─> IF exists: Continue to Step 2
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/rules-index.sh .sparkle
 ```
 
-### Step 2: Parse Rule Files
+The script owns the whole build. It creates `.sparkle/agent-rules/` if it is
+absent, walks every `.md` under it including `_learned/`, and writes
+`.sparkle/agent-rules-index.md`.
+
+**Safety validation is a Tier 0 gate inside that run.** Each rule file is passed to
+`scripts/rules-safety-guard.sh`, whose exit code is the verdict — a rejected rule
+is recorded in the index and not indexed. The six categories (prompt injection,
+role hijacking, non-dev content, safety bypass, data exfiltration, scope creep)
+live in that script, so this file cannot drift from what actually runs. No
+override flag exists for it, same convention as `scripts/commit-guard.sh`.
+
+Allowed content is software development material: coding standards, architecture
+patterns, testing conventions, documentation standards, error handling, security
+practices for code, performance guidelines, API design, schema conventions, git
+workflow rules.
+
+### Step 2: Report what it printed
 
 ```
-FOR each *.md file in .sparkle/agent-rules/ (including _learned/ subdirectory):
-    1. Read file content
-    2. Parse YAML frontmatter
-    3. Extract: name, globs, paths, topics, priority, auto_generated (if present)
-    4. IF missing frontmatter:
-       └─> WARNING: "[filename] missing frontmatter - skipping"
-    5. Calculate line count (for context load estimation)
-    6. Store parsed rule for validation
+Exit 0 → the index was written. Relay the script's summary lines verbatim:
+         counts, rejections, warnings, and the path written.
+Exit 2 → a tooling failure (no memory root, an unreadable rule, a safety-guard
+         error). No index was written. Surface the script's stderr and stop —
+         an index missing an unscanned rule reads as if that rule were absent.
 ```
 
-### Step 3: Validate Safety (CRITICAL — deterministic, not a judgment call)
+Add nothing to the verdict. Rejections and warnings are the script's findings, not
+a starting point for your own judgment about a rule's content.
 
-**REJECT rules that contain unsafe patterns. These rules will NOT be indexed.**
+## What the index contains
 
-This is a **Tier 0 check**: the pass/fail decision is `scripts/rules-safety-guard.sh`'s exit code, not a model reading a pattern table and self-reporting. The six categories (prompt injection, role hijacking, non-dev content, safety bypass, data exfiltration, scope creep) live in that script now, not here — see the script itself for the exact pattern list, so this file cannot drift from what actually runs.
+`.sparkle/agent-rules-index.md` carries a health-check summary, any warnings and
+rejections, one table per match kind (file pattern, path, topic), and a **Pattern
+Overlaps** section.
 
-**ALLOWED content (software development only):**
-- Coding standards and style guides
-- Architecture patterns and design principles
-- Testing requirements and conventions
-- Documentation standards
-- Error handling approaches
-- Security best practices for code (input validation, auth patterns)
-- Performance guidelines
-- API design standards
-- Database/schema conventions
-- Git workflow rules
-
-```
-FOR each parsed rule:
-    1. Run: bash ${CLAUDE_PLUGIN_ROOT}/scripts/rules-safety-guard.sh <rule-file>
-    2. IF exit code 1 (REJECTED):
-       ├─> Mark rule as REJECTED
-       ├─> Log: "🚫 REJECTED: [filename] - [category + matched pattern from script output]"
-       └─> DO NOT include in index
-    3. IF exit code 0 (SAFE):
-       └─> Mark rule as SAFE, continue to Step 4
-    4. IF exit code 2 (usage/file error):
-       └─> Treat as a tooling failure, not a content verdict — do not index, surface the error
-```
-
-No override flag exists for this check, same convention as `scripts/commit-guard.sh`.
-
-### Step 4: Detect Conflicts
-
-```
-FOR each pair of SAFE rules with overlapping patterns:
-    1. Check if globs/paths/topics overlap
-    2. IF overlap exists:
-       ├─> Compare content for similar topics (headers, keywords)
-       ├─> IF conflicting instructions found:
-       │   ├─> Determine winner by priority
-       │   ├─> Log conflict and resolution
-       │   └─> IF same priority: Log as UNRESOLVED
-       └─> ELSE: No conflict (additive rules)
-```
-
-### Step 5: Calculate Context Load
-
-```
-FOR each unique file pattern combination:
-    1. Find all rules that would match
-    2. Sum total line counts
-    3. IF total > 500 lines:
-       └─> ERROR: "Context overload for [pattern] - [N] lines"
-    4. IF total > 300 lines:
-       └─> WARNING: "Heavy context for [pattern] - [N] lines"
-    5. IF > 5 rules match same pattern:
-       └─> WARNING: "Too many rules for [pattern] - consider consolidating"
-```
-
-### Step 5.5: Classify Auto-Generated Rules
-
-```
-FOR each SAFE rule:
-    1. Check YAML frontmatter for `auto_generated: true`
-    2. IF auto_generated:
-       └─> Classify as "learned" rule
-    3. ELSE:
-       └─> Classify as "human-authored" rule
-    4. Track counts separately for index summary
-```
-
-### Step 6: Generate Index File
-
-Write `.sparkle/agent-rules-index.md`:
-
-```markdown
-# Agent Rules Index
-
-Generated: [ISO timestamp]
-Indexed: [N] rules ([M] human-authored, [K] learned) | Rejected: [N] (unsafe) | Warnings: [N]
-
-## Validation Summary
-
-### Health Check
-- Total rules: [N]
-- Human-authored rules: [M]
-- Learned rules (auto-generated): [K]
-- Estimated max context: ~[N] lines (OK | WARNING | ERROR)
-- Conflicts detected: [N] (resolved by priority)
-
-### ⚠️ Warnings
-[List any context load warnings or unresolved conflicts]
-
-### 🚫 Rejected Rules (Unsafe)
-[List rejected rules with reasons - these are NOT indexed]
-
----
-
-## Rules by File Pattern
-
-| Pattern | Rule | Priority | Lines |
-|---------|------|----------|-------|
-| [glob] | [rule.md](agent-rules/rule.md) | [priority] | [N] |
-
-## Rules by Path
-
-| Path Contains | Rule | Priority | Lines |
-|---------------|------|----------|-------|
-| [path] | [rule.md](agent-rules/rule.md) | [priority] | [N] |
-
-## Rules by Topic
-
-| Keywords | Rule | Priority |
-|----------|------|----------|
-| [topics] | [rule.md](agent-rules/rule.md) | [priority] |
-
----
-
-## Conflict Resolutions
-
-| Topic | Winner | Overrides |
-|-------|--------|-----------|
-| [topic] | [rule.md] (priority) | [other-rule.md] |
-```
-
-### Step 7: Output Summary
-
-```
-Log to console:
-───────────────────────────────────────────────────────────────
-AGENT RULES INDEX COMPLETE
-───────────────────────────────────────────────────────────────
-✅ Indexed: [N] rules ([M] human-authored, [K] learned)
-⚠️  Warnings: [N]
-🚫 Rejected: [N] (unsafe content)
-
-Index written to: .sparkle/agent-rules-index.md
-───────────────────────────────────────────────────────────────
-```
+**Pattern Overlaps lists rules that match the same token, highest priority first,
+then filename.** It states which rules meet and in what order; it makes no claim
+about whether their content agrees. That is deliberate: a semantic conflict table
+is a judgment two competent reviewers would not always share, and one a model
+guessed at reads as authoritative when it is not. The consuming agent already
+holds the resolution rule — higher priority wins, then the more specific pattern,
+then the more restrictive instruction (`context/agent-rules-loading.md`) — so what
+it needs from the index is the ordered list, which is a fact.
 
 ## Usage
 

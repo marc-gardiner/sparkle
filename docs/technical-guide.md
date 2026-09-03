@@ -423,6 +423,18 @@ self-report.** A sample of the load-bearing ones — not the complete set, which
 | `hooks/workflow-transition-guard.sh` | `PreToolUse` | Backstop for the same transition check `provenance-validator.sh` runs — catches a *bypass*, not a *deviation* |
 | `hooks/secrets-scan-guard.sh` | `PreToolUse` on commit/push | Blocks a commit that would introduce a credential |
 
+The same line governs work that *builds* something rather than checking it.
+`/sparkle:rules-index` used to walk seven prose steps — scan, parse frontmatter, count
+lines, classify, generate, report — every one of them mechanical, all of them run by a
+model. `scripts/rules-index.sh` now owns the build and the command is a wrapper.
+
+The step that was genuinely model-shaped got **cut, not ported**: semantic conflict
+detection asked a model to compare rule content and publish a resolution table. That is
+the ladder's test failing in the other direction — two competent reviewers would *not*
+always agree, so the table read as authoritative while being a guess. What replaced it
+lists which rules match the same token and in what order they apply, and claims nothing
+about whether they agree.
+
 None of these ship with an override flag. Where a check *can't* be reduced to a script —
 whether code is well-designed, whether a design document reasons soundly — that's where
 an agent (the Code Reviewer, the Spike Synthesis Agent) is deliberately doing judgment
