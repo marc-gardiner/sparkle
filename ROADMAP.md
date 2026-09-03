@@ -329,8 +329,8 @@ which is also per-turn. So the command layer was deliberately left alone: the ag
 where `tools:`/`disallowedTools:` genuinely bound a pool, and that is where the fix landed.
 
 **`tools:` cannot fully back the read-only agents' prose, and the gap that remains is `Bash`.**
-`auto-build-final-reviewer-agent`, `c4-verifier-agent`, and `build-verifier-agent` all state in
-prose that they must not mutate the tree, and all three need `Bash` to do their jobs (`git
+`c4-verifier-agent` and `build-verifier-agent` both state in
+prose that they must not mutate the tree, and both need `Bash` to do their jobs (`git
 diff`, `git ls-tree`, running the test/build/lint commands). `Write`/`Edit`/`Task` are now
 denied, so the casual path is closed — but `Bash` is granted whole, and a `git checkout`
 through it is still available. Closing that needs permission rules scoping `Bash(git diff:*)`
@@ -534,7 +534,8 @@ absent.
 
 **auto-build's remediation loop was filed as Blocked and then unblocked the same day** — the
 premise was wrong. It read as "someone must decide how findings get classified," but
-`agents/auto-build-phase-reviewer-agent.md` already emits `MISSING:` and `MISUNDERSTOOD:` as
+`agents/auto-build-phase-reviewer-agent.md` (since deleted with the command, in 5.0.0) already
+emitted `MISSING:` and `MISUNDERSTOOD:` as
 separate lists; the auto-build orchestrator was flattening them into one free-text
 `findings:` block, so the tag was **discarded, not absent**. Carrying it through was
 plumbing, not a decision. The lesson worth keeping: before recording something as blocked on
@@ -1772,11 +1773,11 @@ kill a task once it crosses a token budget, and what does the industry already d
 against what Claude Code and the Claude API actually ship today rather than designed from first
 principles — most of the mechanism already exists; the gap is that Sparkle doesn't use it.
 
-**This is not the deprioritized "unattended `auto-build` hardening" item** (§ Blocked, below),
-though it shares Lens 2 §5's vocabulary. That blocked entry is a *blast-radius* circuit
-breaker — files touched/deleted looking anomalous mid-run — scoped to `/sparkle:auto-build`'s
-no-human-until-the-end mode, and Marc deliberately deprioritized it 2026-08-08 because the
-default is human-in-the-loop, not unattended autonomy. This phase is a *spend* circuit breaker,
+**This is not the dropped "unattended `auto-build` hardening" item** (§ Dropped, below),
+though it shares Lens 2 §5's vocabulary. That entry is a *blast-radius* circuit
+breaker — files touched/deleted looking anomalous mid-run — scoped to the
+no-human-until-the-end mode of a command removed in 5.0.0, and Marc deliberately deprioritized
+it 2026-08-08 because the default is human-in-the-loop, not unattended autonomy. This phase is a *spend* circuit breaker,
 and it applies even when a human is watching the top-level conversation: a dispatched subagent
 (`build-tdd-agent`, `build-batch-test-agent`, any spike lane) can loop for many turns burning
 tokens before it returns control and the human sees anything — which is Lens 2 §7's gap
@@ -2061,8 +2062,8 @@ the other side of the unification.
 whether Sparkle should have 19 new per-command pages: nothing tells a human what correct operation
 *looks like* for a command (no "It's working if"), and the FAQ is purely mechanical troubleshooting
 with no candid limitations content — even though `ROADMAP.md` already records plenty (e.g. that
-`/sparkle:auto-build`'s fourth tier is unbenchmarked, Phase 27; that UAT findings don't yet feed
-the learning loop, Phase 22) that a reader of the user guide never sees.
+the subagent roster has never been benchmarked against its dispatch cost, Phase 27; that UAT
+findings don't yet feed the learning loop, Phase 22) that a reader of the user guide never sees.
 
 - [ ] **Add an "It's working if" subsection under each command group** in `user-guide.md` §8: 2-4
       observable signals a human can check without reading source. E.g. for `/sparkle:build`: it
@@ -2070,8 +2071,8 @@ the learning loop, Phase 22) that a reader of the user guide never sees.
       `entered`-then-`completed` rows, not `entered` with no `completed`; TDD showed RED before
       GREEN in the transcript.
 - [ ] **Add a "Common questions" subsection per command group, sourced from `ROADMAP.md`'s own
-      recorded findings, not invented.** Surfacing that `/sparkle:auto-build`'s fourth tier is
-      unbenchmarked (Phase 27) or that `/sparkle:uat` findings don't yet feed the learning loop
+      recorded findings, not invented.** Surfacing that the subagent roster has never been
+      benchmarked against its dispatch cost (Phase 27) or that `/sparkle:uat` findings don't yet feed the learning loop
       (Phase 22, until fixed) is the same kind of candid limitation mattpocock's docs cite by
       GitHub issue number — Sparkle's equivalent citation is a `ROADMAP.md` phase name, which
       already exists for nearly every open gap worth admitting to a reader.
@@ -2253,8 +2254,8 @@ with PR3; the items below are what it deliberately did not do.**
       (`docs/guiding-principles.md` Lens 2 P7), and a **benchmark** showing the autonomous tier
       does better work than repeated `/sparkle:build`, not merely faster work (P6, and Phase 27's
       own "projected, not yet benchmarked"). The punch list from the four 2026-08-08 audit passes
-      is preserved below in § *Auto-build rebuild — the punch list, kept*; it is the starting
-      spec, not a separate effort.
+      is preserved in § Dropped, under *Unattended-mode hardening for `/sparkle:auto-build`*; it
+      is the starting spec, not a separate effort.
 - [ ] **Finish the `creative` → `design` rename in the task-file schema, or decide it never
       moves.** PR3 renamed the command, its four agents and its graph node, and deliberately
       stopped at the schema: `## Creative Phases` and `**Creative Phase Required**` are entries
@@ -2655,41 +2656,6 @@ The gap is real on both sides of the Story Complete seam, not just Sparkle's. St
 - [ ] **Scope a release-facing report as the eventual consumer, once the underlying checks exist.** One document per version, written into `memory-bank/`, git-diffable — what was checked, what passed, what's known-untested — not a dashboard. Mirrors 17d's own "markdown into the memory bank, not HTML" call, for the same reason: it has to be readable by Sparkle commands and diffable in a PR, not just presentable.
 
 No queue position until the first bullet's prerequisite decision is made.
-
----
-
-### Auto-build rebuild — the punch list, kept
-
-**The command itself was removed in v5.0.0 (Phase 52, PR1).** These findings are the reason it
-was cut and the specification for bringing it back, so they are kept verbatim rather than
-deleted with the code. Every item below still describes a gap a rebuilt unattended mode would
-have to close before it ships; nothing here is scheduled.
-
-**Original note, 2026-08-08 (Marc).** The default operating assumption going forward is a **human
-in the loop**, not unattended autonomy — "we can always do [the nobody's-watching case] later."
-These items apply specifically to `/sparkle:auto-build`'s no-human-until-the-end mode and are
-real, but they are not being built now. Left in place rather than deleted because the findings
-don't expire — they are the punch list for whenever unattended-mode hardening is prioritized
-again, and re-deriving them cold would cost more than leaving them here. `docs/guiding-principles.md`
-Lens 2 §7 is unaffected — the principle still states what *should* be true of an unattended run;
-this note only says Sparkle isn't building toward it yet.
-
-*File references below (`commands/auto-build.md`, `auto-build-orchestrator-agent.md`) point at
-files v5.0.0 deleted. They are line-accurate against the code as it stood when the findings were
-made; read them there via `git show v4.26.2:<path>`.*
-
-- [ ] **Gate `/sparkle:auto-build`'s fourth tier behind the benchmark it's missing.** Phase 27 (subagent roster audit) already records the tier as *"projected, not yet benchmarked"* and as the run where *"no human sees it until the end."* Until Phase 5/13a produce that measurement, default `auto-build` to a mode with a checkpoint between phases rather than none — the inverse of shipping an unproven capability as the autonomous flagship with no human checkpoint mid-run.
-- [ ] **Add an anomaly circuit breaker to unattended `auto-build` runs.** Checked `auto-build-orchestrator-agent.md` and `context/phase-gates.md` for any blast-radius/diff-size check — none exists. Combined with the earlier finding that "no human sees it until the end" is by design, nothing would pause an in-progress run early if a phase's actual diff looked anomalous (far more files touched or deleted than the phase plan implied).
-**Fourth pass, 2026-08-08 — `/sparkle:auto-build` assessed against `docs/guiding-principles.md` Lens 2 §7 (human-in-the-loop cadence), added this pass:**
-
-- [ ] **No checkpoint mode exists at all — the gap is the option, not the default.** `commands/auto-build.md:3` — `argument-hint: <slug> [--offline] [--fresh]`, no flag to opt into a per-phase pause. `auto-build-orchestrator-agent.md` Step 3 states the design outright: *"No human pause between phases."* This sharpens the second-pass item above ("default auto-build to a mode with a checkpoint between phases rather than none") — there is currently nothing to default *to*; the mode itself doesn't exist yet.
-- [ ] **The one proactive human touchpoint fires before the run goes autonomous, never during.** `auto-build-orchestrator-agent.md:188` names Step 2 (the pre-flight plan scan) *"the one human touch-point"* — and it only catches contradictions in the plan, not anything discovered while building. After that, Step 3 is explicit: *"No human pause between phases."*
-- [ ] **A halt with fixable Critical/Important findings burns its full retry budget before reaching a human, regardless of severity.** `auto-build-orchestrator-agent.md:284–299` (Step 3.3, Halt Trigger 2): the phase-review gate always spends 3 remediation attempts before escalating — a credential leak found on remediation attempt 1 gets the identical three-strikes treatment as a formatting nit. This is the same defect the third pass already named for `build-code-reviewer-agent.md:955-964`, recurring one layer up: the auto-build phase-review gate has the identical non-severity-aware retry-before-escalate shape, so fixing the inner agent alone won't close it at the orchestration layer.
-- [ ] **Final review reaches the human only after the entire run is over.** `auto-build-orchestrator-agent.md:352-353`: Critical/Important findings from the whole-branch review are *"surfaced to the human in the return... they do NOT trigger further autonomous building (the run has ended)."* Consistent with the already-flagged missing anomaly circuit breaker — cadence is zero until full completion in every mode that exists today, which is the terminal case Lens 2 §7 names directly.
-
-These four are one finding at two altitudes, not four independent ones: **the checkpoint mode itself needs building** (item 1) **and severity needs a lane that bypasses it once built** (items 2–4) — sequence accordingly, checkpoint mode first.
-
-**Deprioritized 2026-08-08 (Marc).** The default operating assumption going forward is a **human in the loop**, not unattended autonomy — "we can always do [the nobody's-watching case] later." These four items apply specifically to `/sparkle:auto-build`'s no-human-until-the-end mode and are real, but they are not being built now. Left in place rather than deleted because the findings don't expire — they're the punch list for whenever unattended-mode hardening is prioritized again, and re-deriving them cold would cost more than leaving them here. Guiding-principles.md Lens 2 §7 is unaffected by this — the principle still states what *should* be true of an unattended run; this note only says Sparkle isn't building toward it yet.
 
 ---
 
@@ -3124,6 +3090,46 @@ commodity, i.e. build vs. buy — is already made, qualitatively, by the spike s
 BORROW / TRAP / DEFER** verdicts (`agents/research-synthesis-agent.md:30-37`, evidence-gated per
 `:39-41`). Adding a third mapping notation on top of C4 (structure) and the glossary (vocabulary)
 needs a concrete recurring question the spike system can't already answer, not a hypothetical one.
+
+### Unattended-mode hardening for `/sparkle:auto-build` (was § Blocked)
+
+**Dropped 2026-09-03: the command they constrain was removed in 5.0.0** (Phase 52, PR1), along
+with its three agents. All four items below propose work *on* that command — gating its fourth
+tier, adding an anomaly circuit breaker, adding a checkpoint mode, and moving its single
+pre-flight human touchpoint — so none of them is buildable as written. They are kept here, not
+deleted, because they are the reason the command was cut and would be the starting spec for any
+rebuilt unattended mode. Phase 52's standing condition on such a rebuild already names the two
+gates the first two items describe; that condition is the live item, this list is its evidence.
+
+**The circuit-breaker item was checked for relocation before dropping, and stays here.** Its
+thesis — nothing pauses an in-progress run when a phase's actual diff looks anomalous against
+the phase plan — is close enough to Phase 43 to be worth the check, and Phase 43 answers it
+directly: that phase is a *spend* circuit breaker with "different axis, different trigger
+condition, no shared machinery with the blocked item beyond both being circuit breakers in the
+Lens 2 §5 sense." A blast-radius check is still an unbuilt gap; it is just not Phase 43's, and
+filing it there would have merged two different triggers under one name.
+
+*File references below (`commands/auto-build.md`, `auto-build-orchestrator-agent.md`) point at
+files v5.0.0 deleted. They are line-accurate against the code as it stood when the findings were
+made; read them there via `git show v4.26.2:<path>`.*
+
+**Original note, 2026-08-08 (Marc).** The default operating assumption going forward is a **human
+in the loop**, not unattended autonomy — "we can always do [the nobody's-watching case] later."
+These items apply specifically to the no-human-until-the-end mode and are real, but they are not
+being built. `docs/guiding-principles.md` Lens 2 §7 is unaffected — the principle still states
+what *should* be true of an unattended run; this note only says Sparkle isn't building toward it.
+
+- ~~**Gate `/sparkle:auto-build`'s fourth tier behind the benchmark it's missing.**~~ Phase 27 (subagent roster audit) already records the tier as *"projected, not yet benchmarked"* and as the run where *"no human sees it until the end."* Until Phase 5/13a produce that measurement, default `auto-build` to a mode with a checkpoint between phases rather than none — the inverse of shipping an unproven capability as the autonomous flagship with no human checkpoint mid-run.
+- ~~**Add an anomaly circuit breaker to unattended `auto-build` runs.**~~ Checked `auto-build-orchestrator-agent.md` and `context/phase-gates.md` for any blast-radius/diff-size check — none exists. Combined with the earlier finding that "no human sees it until the end" is by design, nothing would pause an in-progress run early if a phase's actual diff looked anomalous (far more files touched or deleted than the phase plan implied).
+
+**Fourth pass, 2026-08-08 — assessed against `docs/guiding-principles.md` Lens 2 §7 (human-in-the-loop cadence), added that pass:**
+
+- ~~**No checkpoint mode exists at all — the gap is the option, not the default.**~~ `commands/auto-build.md:3` — `argument-hint: <slug> [--offline] [--fresh]`, no flag to opt into a per-phase pause. `auto-build-orchestrator-agent.md` Step 3 states the design outright: *"No human pause between phases."* This sharpens the second-pass item above ("default auto-build to a mode with a checkpoint between phases rather than none") — there is currently nothing to default *to*; the mode itself doesn't exist yet.
+- ~~**The one proactive human touchpoint fires before the run goes autonomous, never during.**~~ `auto-build-orchestrator-agent.md:188` names Step 2 (the pre-flight plan scan) *"the one human touch-point"* — and it only catches contradictions in the plan, not anything discovered while building. After that, Step 3 is explicit: *"No human pause between phases."*
+- ~~**A halt with fixable Critical/Important findings burns its full retry budget before reaching a human, regardless of severity.**~~ `auto-build-orchestrator-agent.md:284–299` (Step 3.3, Halt Trigger 2): the phase-review gate always spends 3 remediation attempts before escalating — a credential leak found on remediation attempt 1 gets the identical three-strikes treatment as a formatting nit. This is the same defect the third pass already named for `build-code-reviewer-agent.md:955-964`, recurring one layer up: the phase-review gate had the identical non-severity-aware retry-before-escalate shape, so fixing the inner agent alone wouldn't have closed it at the orchestration layer.
+- ~~**Final review reaches the human only after the entire run is over.**~~ `auto-build-orchestrator-agent.md:352-353`: Critical/Important findings from the whole-branch review were *"surfaced to the human in the return... they do NOT trigger further autonomous building (the run has ended)."* Consistent with the already-flagged missing anomaly circuit breaker — cadence was zero until full completion in every mode that existed, which is the terminal case Lens 2 §7 names directly.
+
+These four are one finding at two altitudes, not four independent ones: **the checkpoint mode itself needs building** (item 1) **and severity needs a lane that bypasses it once built** (items 2–4) — sequence accordingly, checkpoint mode first, if a rebuild is ever scheduled.
 
 ---
 
