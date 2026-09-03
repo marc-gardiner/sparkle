@@ -21,7 +21,7 @@ Archive if:
    - Close the remaining `land.*` nodes on the task file's ledger
    - `tasks/<slug>.md` is **Work-Specific** → the COMPLETE marker rides the
      feature/task branch to `pr_target` via the PR (collapsed, `pr_target ==
-     metadata_branch`). The `archive/<slug>-archive.md` doc below is **Core State**
+     metadata_branch`). The `completed/<slug>-closeout.md` doc below is **Core State**
      → `metadata_branch` (via `chore/sparkle-admin` when split; rides the branch when
      collapsed — see `${CLAUDE_PLUGIN_ROOT}/commands/ship.md`'s `land.archive` §
      Route Bookkeeping by Taxonomy Bucket). Completion
@@ -29,7 +29,7 @@ Archive if:
 
 ## Archive Template
 
-Create `.sparkle/archive/<slug>-archive.md`:
+Create `.sparkle/completed/<slug>-closeout.md`:
 
 ```markdown
 # Archive: [Task Name]

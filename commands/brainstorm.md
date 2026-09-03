@@ -69,7 +69,7 @@ skipped with a one-line informational note — never block the conversation.
 | `.sparkle/agent-rules/*.md` + `.sparkle/agent-rules/_learned/*.md` | User-supplied + auto-learned rules — inject into the design context |
 | `.sparkle/roadmap/` (features + `versions/`) | Avoid duplicating existing features; offer to relate/link; new feature lands in `next` |
 | `.sparkle/c4/c4-glossary.md` | Canonical vocabulary (see Glossary Loader in the gates step) |
-| existing `.sparkle/tasks/` + `.sparkle/archive/` | Surface similar prior work and patterns to reuse |
+| existing `.sparkle/tasks/` + `.sparkle/completed/` | Surface similar prior work and patterns to reuse |
 
 **Agent-rules index currency (read-only here):** if rule files exist on the
 metadata branch (`git ls-tree -r --name-only <metadata_branch>

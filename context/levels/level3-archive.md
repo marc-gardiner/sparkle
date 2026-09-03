@@ -36,7 +36,7 @@ If the task is linked to a roadmap feature:
 
 ## Archive Template
 
-Create `.sparkle/archive/<slug>-archive.md`:
+Create `.sparkle/completed/<slug>-closeout.md`:
 
 ```markdown
 # Archive: [Feature Name]
