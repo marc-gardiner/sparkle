@@ -582,7 +582,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 ```markdown
 ## Specification
 
-**Feature Type**: [End-User Feature | NFR/Infrastructure]
+**Work Item Type**: [End-User Feature | NFR Infrastructure]
 **Primary Persona**: [from product.md]
 **Creative Exploration Needed**: [Yes: {specific questions} | No]
 

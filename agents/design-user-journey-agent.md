@@ -27,7 +27,7 @@ Design how users (or systems) will experience a feature end-to-end. This include
 
 You will be provided with:
 1. **Task Description** - What feature is being built
-2. **Feature Type** - End-user feature or NFR/Infrastructure
+2. **Work Item Type** - End-user feature or NFR Infrastructure
 3. **Personas** - Who will use this feature
 4. **Existing Context** - Current patterns, systems, and constraints
 

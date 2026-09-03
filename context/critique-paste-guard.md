@@ -10,7 +10,7 @@ When a user pastes critique or suggested edits from an external AI tool into a C
 
 - Coin new AC category names (`AC-MATH-1`, `AC-SPOT-1`, `AC-D3-1`) that feel reasonable but are not in the canonical Sparkle taxonomy.
 - Suggest non-canonical section headers (`## Tests / Validation`, `### Deliverable Definition`).
-- Propose a `Feature Type` value with trailing parentheticals.
+- Propose a `Work Item Type` value with trailing parentheticals.
 
 If the receiving agent applies these suggestions verbatim, the task file acquires nomenclature drift that propagates silently until the taxonomy linter catches it (or, if no linter runs, until a human reviewer spots it).
 
@@ -22,7 +22,7 @@ The guard activates when **both** of the following are true:
 
 1. A user message contains **any** of the following token patterns:
    - `AC-[A-Z]+-\d+` (any AC identifier — e.g. `AC-MATH-1`, `AC-SPOT-2`)
-   - `Feature Type:` (field label for the spec header)
+   - `Work Item Type:` (field label for the spec header)
    - Any `## [A-Z]` or `### [A-Z]` heading that looks like a spec section name
 
 2. **AND** the user is asking you to apply those tokens to a task file (e.g. "incorporate this feedback", "apply these changes", "update the spec with this critique").
@@ -46,7 +46,7 @@ Save the pasted content to a temp file and run:
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/critique-paste-guard.sh <temp-file>
 ```
 
-This is a **Tier 0 check, not a judgment call** — exit 0 means every `AC-*` prefix, `Feature Type:` value, and `## `/`### ` heading in the paste is canonical; exit 1 prints the exact list of non-canonical tokens found (never a suggested fix — that stays a model job, see Step 2); exit 2 is a usage error. There is no override flag. The script reads its allow-lists from `context/canonical-taxonomy.md` at run time **through `scripts/lib/taxonomy-sets.sh`, the same reader `scripts/taxonomy-lint.sh` uses**, so the paste scan and the lint gate cannot drift into disagreeing about the same token — which they did until 2026-08-16, when a `Feature Type` carrying a trailing parenthetical passed this scan while failing the gate's T-002.
+This is a **Tier 0 check, not a judgment call** — exit 0 means every `AC-*` prefix, `Work Item Type:` value, and `## `/`### ` heading in the paste is canonical; exit 1 prints the exact list of non-canonical tokens found (never a suggested fix — that stays a model job, see Step 2); exit 2 is a usage error. There is no override flag. The script reads its allow-lists from `context/canonical-taxonomy.md` at run time **through `scripts/lib/taxonomy-sets.sh`, the same reader `scripts/taxonomy-lint.sh` uses**, so the paste scan and the lint gate cannot drift into disagreeing about the same token — which they did until 2026-08-16, when a `Work Item Type` carrying a trailing parenthetical passed this scan while failing the gate's T-002.
 
 Do not re-implement this scan by reading `context/taxonomy-linter.md` and applying the rules yourself — that is exactly the model-judgment step this script replaces (ROADMAP.md Phase 2). For a whole task file, rather than a paste, the fuller gate is `scripts/taxonomy-lint.sh` (ROADMAP.md Phase 8).
 
@@ -101,7 +101,7 @@ Agents that load this rule should include the following in their prompt or conte
 ## Critique-Paste Guard (MANDATORY)
 Load and follow: ${CLAUDE_PLUGIN_ROOT}/context/critique-paste-guard.md
 
-When a user message contains AC-* identifiers, Feature Type values, or spec section
+When a user message contains AC-* identifiers, Work Item Type values, or spec section
 headers that are new to the target file, run the guard procedure before applying
 any changes.
 ```
