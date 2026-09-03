@@ -22,7 +22,7 @@ when read.
 - **`.sparkle/roadmap/versions/<version-slug>.md`** - One file per version; lists the feature slugs assigned to that version
 - **`.sparkle/creative/<slug>-[feature].md`** - Design decisions, prefixed with the task slug
 - **`.sparkle/reflection/<slug>-reflection.md`** - Task reviews and learnings
-- **`.sparkle/archive/`** - Completed task archives (`<slug>-*.md`)
+- **`.sparkle/completed/`** - Completed task close-out docs (`<slug>-*.md`)
 - **`.sparkle/futures-ledger.md`** - One structural reading per archived task (health score plus its components, and the files that task touched). Append-only. Written by `/sparkle:ship`; a threshold crossing opens a roadmap item, never a task
 - **`.sparkle/agent-rules/`** - User-authored rule files, loaded contextually by file pattern, path, or topic; `_learned/` under it holds the rules `/sparkle:reflect` extracts
 - **`.sparkle/agent-rules-index.md`** - Generated index of `agent-rules/`, written by `/sparkle:rules-index`. Regenerate it rather than hand-editing
@@ -88,7 +88,7 @@ This file stays short by design; detail loads on demand from the files that alre
 | `/sparkle:design` | Design decisions (Level 3-4) |
 | `/sparkle:build` | TDD implementation, one phase at a time |
 | `/sparkle:reflect` | Task reflection |
-| `/sparkle:ship` | Archive + PR |
+| `/sparkle:ship` | Close-out + PR |
 | `/sparkle:verify` | Ad-hoc verification |
 | `/sparkle:verify uat` | Browser-based acceptance testing |
 | `/sparkle:doctor` | Git/config health check |

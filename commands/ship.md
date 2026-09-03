@@ -1,17 +1,17 @@
 ---
-description: Archive the finished task, promote what it taught, and open the PR
+description: Close out the finished task, promote what it taught, and open the PR
 argument-hint: <slug> [--offline]
 ---
 
-# SHIP Command - Ship a Task (Archive + PR)
+# SHIP Command - Ship a Task (Close-Out + PR)
 
-Creates comprehensive archive documentation, consolidates learnings into `agent-rules/_learned/`, marks the task COMPLETE, and **opens or extends the feature branch's PR to `pr_target`**. Ship is where in-flight work becomes a reviewable PR — nothing is ever merged directly into a protected branch.
+Creates comprehensive close-out documentation, consolidates learnings into `agent-rules/_learned/`, marks the task COMPLETE, and **opens or extends the feature branch's PR to `pr_target`**. Ship is where in-flight work becomes a reviewable PR — nothing is ever merged directly into a protected branch.
 
-> **Naming note**: this command was `/sparkle:archive` through ROADMAP Phase 23. Renamed to `/sparkle:ship` at Phase 24 (workflow graph Stage 4) — the command has always done six things (write archive docs, consolidate learned rules, mark the task COMPLETE, route bookkeeping, open/extend the PR, clean up the worktree), and its old name described only the memory-bank bookkeeping side-effect. The reason a human invokes it is "ship this." The `learn`/`land` lane split (below) makes that structurally explicit. The memory-bank vocabulary is unaffected by the rename: `.sparkle/archive/`, "archive doc", and "Phase Archive"/"Task Archive" mode names all stay — they correctly describe the artifact being written, not the reason the command is run.
+> **Naming note**: this command was `/sparkle:archive` through ROADMAP Phase 23. Renamed to `/sparkle:ship` at Phase 24 (workflow graph Stage 4) — the command has always done six things (write close-out docs, consolidate learned rules, mark the task COMPLETE, route bookkeeping, open/extend the PR, clean up the worktree), and its old name described only the memory-bank bookkeeping side-effect. The reason a human invokes it is "ship this." The `learn`/`land` lane split (below) makes that structurally explicit. The memory-bank vocabulary is unaffected by the rename: `.sparkle/completed/`, "close-out doc", and "Phase Close-Out"/"Task Close-Out" mode names all stay — they correctly describe the artifact being written, not the reason the command is run.
 
 **Dual-target routing (taxonomy split).** Ship writes touch both taxonomy buckets (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Memory File Taxonomy):
 - **Work-Specific** (`tasks/<slug>.md` COMPLETE marker + the `creative/` / `reflection/` docs already on the branch): rides the active `feature/<slug>` branch → **feature PR to `pr_target`**, alongside the code.
-- **Core State** (`archive/<slug>-*`, `_learned/**` consolidation, `roadmap/<feat>` status): flows to **`metadata_branch`**.
+- **Core State** (`completed/<slug>-*`, `_learned/**` consolidation, `roadmap/<feat>` status): flows to **`metadata_branch`**.
 
 When `pr_target == metadata_branch` (collapsed — the default), both land on the single feature PR exactly as before. When they differ (a distinct `dev`), the Core State bookkeeping is routed to the rolling **`chore/sparkle-admin`** PR instead, so global truth reaches `metadata_branch` and the code reaches `dev` — **two PRs**.
 
@@ -32,7 +32,7 @@ Deltas for this command:
 - `--offline` skips `entry.discovery-check`'s fetch with a
   `WARNING: cached refs only` banner.
 
-**Mode A does not advance the ledger.** A phase archive is bookkeeping inside
+**Mode A does not advance the ledger.** A phase close-out is bookkeeping inside
 `build.phase-each`; only Mode B enters the `learn` and `land` nodes.
 
 ---
@@ -55,8 +55,8 @@ These checks are **BLOCKING GATES** - shipping will NOT proceed until all work i
 
 **IMPORTANT**: This command supports TWO modes:
 
-## Mode A: Phase Archive (Optional - for complex phases)
-Archives a single implementation phase (e.g., Phase 1: Foundation) when that phase is complete but the overall task continues.
+## Mode A: Phase Close-Out (Optional - for complex phases)
+Closes out a single implementation phase (e.g., Phase 1: Foundation) when that phase is complete but the overall task continues.
 
 **When to use:**
 - After completing a major implementation phase
@@ -64,7 +64,7 @@ Archives a single implementation phase (e.g., Phase 1: Foundation) when that pha
 - Task has multiple implementation phases remaining
 
 **Creates:**
-- `.sparkle/archive/<slug>-phase[N]-archive.md` (committed to the active feature branch — no PR yet)
+- `.sparkle/completed/<slug>-phase[N]-closeout.md` (committed to the active feature branch — no PR yet)
 
 **Does NOT:**
 - Mark task as COMPLETE
@@ -72,8 +72,8 @@ Archives a single implementation phase (e.g., Phase 1: Foundation) when that pha
 
 ---
 
-## Mode B: Task Archive & Ship (Mandatory for Level 4)
-Archives the ENTIRE task after all implementation phases and reflection are complete, then ships it as a PR.
+## Mode B: Task Close-Out & Ship (Mandatory for Level 4)
+Closes out the ENTIRE task after all implementation phases and reflection are complete, then ships it as a PR.
 
 **When to use:**
 - After `/sparkle:reflect` completes (reflection document created)
@@ -81,7 +81,7 @@ Archives the ENTIRE task after all implementation phases and reflection are comp
 - Ready to close out the task completely
 
 **Creates:**
-- `.sparkle/archive/<slug>-archive.md`
+- `.sparkle/completed/<slug>-closeout.md`
 
 **Updates — routed by taxonomy bucket:**
 - `.sparkle/tasks/<slug>.md` (Work-Specific) — header status to COMPLETE and the `learn`/`land` ledger entries → rides the feature branch → feature PR to `pr_target`
@@ -96,18 +96,18 @@ Archives the ENTIRE task after all implementation phases and reflection are comp
 
 **Reads (via `git show`, invariant 6 — never from a working tree other than files this command writes):**
 - `git show feature/<slug>:.sparkle/tasks/<slug>.md` - Task details, Implementation Roadmap, git workspace info (post-rebase tip)
-- `git show feature/<slug>:.sparkle/reflection/<slug>-reflection.md` - Reflection incl. Extractable Learnings (`learn.rules-extract`) and Technical Debt & Future Work (`land.archive` § Promote Structural Observations) — one read serves both (for task archive)
-- `git show feature/<slug>:.sparkle/reflection/<slug>-phase[N]-reflection.md` - Phase reflection (for phase archive, if it exists)
+- `git show feature/<slug>:.sparkle/reflection/<slug>-reflection.md` - Reflection incl. Extractable Learnings (`learn.rules-extract`) and Technical Debt & Future Work (`land.archive` § Promote Structural Observations) — one read serves both (for task close-out)
+- `git show feature/<slug>:.sparkle/reflection/<slug>-phase[N]-reflection.md` - Phase reflection (for phase close-out, if it exists)
 - `git show feature/<slug>:.sparkle/creative/<slug>-*.md` - Creative phase documents (list via `git ls-tree feature/<slug> .sparkle/creative/`)
 - `git log <pr_target>..feature/<slug>` - Phase completion timeline (the feature's base ref is `pr_target` — branch-routing.md § Base Ref by Bucket; collapsed, this equals `<metadata_branch>..feature/<slug>`)
 - `git show <metadata_branch>:.sparkle/agent-rules/_learned/<file>.md` - Baseline learned rules for consolidation (list via `git ls-tree <metadata_branch> .sparkle/agent-rules/_learned/`) — plus any `_learned/` edits already on the feature branch tip
 - `git show <metadata_branch>:.sparkle/sparkle-config.md` - `metadata_branch`, `protected_branches`, `pr_target`, `archive_strategy`, `worktree_root`
 
 **Creates (`archive/**` is Core State — written in the Core State target checkout per `land.archive` § Route Bookkeeping by Taxonomy Bucket: the feature branch when collapsed, else `chore/sparkle-admin`):**
-- **Phase Archive**: `.sparkle/archive/<slug>-phase[N]-archive.md`
-- **Task Archive**: `.sparkle/archive/<slug>-archive.md`
+- **Phase Close-Out**: `.sparkle/completed/<slug>-phase[N]-closeout.md`
+- **Task Close-Out**: `.sparkle/completed/<slug>-closeout.md`
 
-**Updates (Task Archive only — routed by taxonomy bucket, see `land.archive` § Route Bookkeeping by Taxonomy Bucket):**
+**Updates (Task Close-Out only — routed by taxonomy bucket, see `land.archive` § Route Bookkeeping by Taxonomy Bucket):**
 - `.sparkle/tasks/<slug>.md` (Work-Specific) - header status to COMPLETE and the `learn`/`land` ledger entries → feature branch
 - `.sparkle/roadmap/<feat-slug>.md` (Core State) - Feature status (if linked); plus items opened or appended to by a threshold crossing (`land.archive` § Futures Ledger) or a promoted structural observation (`land.archive` § Promote Structural Observations) → Core State target
 - `.sparkle/agent-rules/_learned/*.md` (Core State) - Merged, retired, or promoted rules with enriched frontmatter (consolidation) → Core State target
@@ -118,16 +118,16 @@ Archives the ENTIRE task after all implementation phases and reflection are comp
 
 ## Prerequisites
 
-**For Phase Archive:**
+**For Phase Close-Out:**
 - Implementation phase complete
 - Optional: Phase reflection document
 
-**For Task Archive & Ship:**
+**For Task Close-Out & Ship:**
 - ALL implementation phases complete
 - `/sparkle:reflect` completed (reflection document created)
 - Task-level reflection document exists at `.sparkle/reflection/<slug>-reflection.md` on the feature branch tip
 
-## Load Archive Context
+## Load Close-Out Context
 
 ### Determine Complexity Level
 Read the complexity level from `git show <task_branch>:.sparkle/tasks/<slug>.md`.
@@ -149,7 +149,7 @@ Read: ${CLAUDE_PLUGIN_ROOT}/context/levels/level3-archive.md
 Read: ${CLAUDE_PLUGIN_ROOT}/context/levels/level4-archive.md
 ```
 
-## Determine Archive Mode
+## Determine Close-Out Mode
 
 From the task state read at `entry.branch-check`:
 
@@ -161,15 +161,15 @@ From the task state read at `entry.branch-check`:
 
 **IF** there are unchecked implementation phases remaining:
    ```
-   → This is a PHASE ARCHIVE (Mode A)
-   → Archive the recently completed phase
+   → This is a PHASE CLOSE-OUT (Mode A)
+   → Close out the recently completed phase
    → DO NOT mark task as complete; DO NOT open the PR
    ```
 
 **ELSE IF** all implementation phases are complete AND reflection exists:
    ```
-   → This is a TASK ARCHIVE & SHIP (Mode B)
-   → Archive the entire task
+   → This is a TASK CLOSE-OUT & SHIP (Mode B)
+   → Close out the entire task
    → Mark task COMPLETE in tasks/<slug>.md (on the feature branch)
    → Open or extend the PR to pr_target
    ```
@@ -183,7 +183,7 @@ From the task state read at `entry.branch-check`:
 
 ---
 
-## Mode A: Phase Archive
+## Mode A: Phase Close-Out
 
 Does not advance the ledger — bookkeeping inside `build.phase-each`, not a lifecycle transition.
 
@@ -191,43 +191,43 @@ Does not advance the ledger — bookkeeping inside `build.phase-each`, not a lif
    - Determine which phase number was just completed
    - Get phase name and scope from the task state read at `entry.branch-check`
 
-2. **Load Archive Context**
+2. **Load Close-Out Context**
    - Get complexity level
    - Load `${CLAUDE_PLUGIN_ROOT}/context/levels/level3-archive.md` or `level4-archive.md`
 
-3. **Create Phase Archive**
-   - Follow archive template for the specific phase
-   - Save as `.sparkle/archive/<slug>-phase[N]-archive.md` in the active feature-branch checkout
+3. **Create Phase Close-Out**
+   - Follow close-out template for the specific phase
+   - Save as `.sparkle/completed/<slug>-phase[N]-closeout.md` in the active feature-branch checkout
    - Document: phase goals, implementation, tests, lessons learned
 
 4. **Commit to the Feature Branch**
-   - Phase archives ride the active `feature/<slug>` branch like `/sparkle:build` commits — no PR yet
+   - Phase close-outs ride the active `feature/<slug>` branch like `/sparkle:build` commits — no PR yet
    - **DO NOT** mark task complete; **DO NOT** update task status to COMPLETE
    - (Phase-completion narrative lives in git history — there is no progress log to update)
 
 5. **Report**
    ```
-   Phase [N] Archived Successfully
-   Archive: .sparkle/archive/<slug>-phase[N]-archive.md
+   Phase [N] Closed Out Successfully
+   Close-out: .sparkle/completed/<slug>-phase[N]-closeout.md
 
    Next likely: /sparkle:build <slug> (continue with Phase [N+1])
    ```
 
 ---
 
-## Mode B: Task Archive & Ship
+## Mode B: Task Close-Out & Ship
 
 1. **Verify Prerequisites** — all implementation phases complete, reflection document exists on the branch tip. If not, return an error with guidance.
-2. **Load Archive Context** — complexity level, `level3-archive.md` or `level4-archive.md`.
+2. **Load Close-Out Context** — complexity level, `level3-archive.md` or `level4-archive.md`.
 3. **`learn.rules-extract`** — consolidate this task's learnings into `agent-rules/_learned/`. See below.
-4. **`land.archive`** — write the archive doc, run the freshness/ledger/structural-observation checks, mark the task COMPLETE, update the roadmap, and route Core State bookkeeping by taxonomy bucket. See below.
+4. **`land.archive`** — write the close-out doc, run the freshness/ledger/structural-observation checks, mark the task COMPLETE, update the roadmap, and route Core State bookkeeping by taxonomy bucket. See below.
 5. **`land.pr`** — the mandatory safety gate, then push and open/extend the PR (or local-merge, for non-protected solo targets). See below.
 6. **`land.worktree-clean`** — preserve the worktree for the open PR, or clean it up now in local-merge mode. See below.
 7. **Report** — see below; ends with `Next likely:`.
 
 ---
 
-### `learn.rules-extract` — Consolidate Learned Rules (TASK ARCHIVE ONLY - Continuous Learning)
+### `learn.rules-extract` — Consolidate Learned Rules (TASK CLOSE-OUT ONLY - Continuous Learning)
 
 **Purpose**: Fold this task's learnings into `.sparkle/agent-rules/_learned/` and prevent rule bloat by merging, retiring, and promoting rules. This is a lightweight inline operation — no subagent needed. **`/sparkle:ship` is the only command that mutates `_learned/`.**
 
@@ -288,10 +288,10 @@ FOR each pair of active (not superseded) learned rule files:
 ```
 FOR each active learned rule file:
     FOR each bullet in the rule body:
-        IF the bullet's source task (derived_from) was archived >90 days ago
+        IF the bullet's source task (derived_from) was closed out >90 days ago
         AND that specific bullet was never reinforced (single evidence):
             → Remove the bullet
-            (archive dates: git log on metadata_branch for the task file / archive doc)
+            (close-out dates: git log on metadata_branch for the task file / close-out doc)
 
     IF all bullets in a file have been expired:
         → Retire the file: set superseded_by to "expired" — or delete it if it
@@ -324,13 +324,13 @@ If any files were changed, run `/sparkle:rules-index` to update the agent-rules 
 
 ---
 
-### `land.archive` — Archive Docs, Freshness Checks, Ledger, Mark Complete, Route Bookkeeping (TASK ARCHIVE ONLY)
+### `land.archive` — Archive Docs, Freshness Checks, Ledger, Mark Complete, Route Bookkeeping (TASK CLOSE-OUT ONLY)
 
-#### Create Task Archive
+#### Create Task Close-Out
 
-- Follow the level-specific archive template
+- Follow the level-specific close-out template
 - Include ALL phases from Implementation Roadmap
-- Save as `.sparkle/archive/<slug>-archive.md` — **Core State**, written in the Core State target checkout (§ Route Bookkeeping by Taxonomy Bucket below): the feature branch when collapsed, else `chore/sparkle-admin`
+- Save as `.sparkle/completed/<slug>-closeout.md` — **Core State**, written in the Core State target checkout (§ Route Bookkeeping by Taxonomy Bucket below): the feature branch when collapsed, else `chore/sparkle-admin`
 
 #### ux-patterns.md Freshness Check (soft warning)
 
@@ -418,7 +418,7 @@ months.
 
 ```bash
 # 1. Measure. --touched makes this task's production files the row's Hotspots, which is
-#    what later makes "the same file, K archives running" answerable.
+#    what later makes "the same file, K close-outs running" answerable.
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/structure-scan.sh <repoPath> \
      --touched "origin/<pr_target>...HEAD" > /tmp/sparkle-scan-<slug>.txt
 
@@ -428,7 +428,7 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/futures-ledger.sh \
 ```
 
 **Routing**: `futures-ledger.md` is **Core State** → it is written in the Core State target
-checkout chosen in § Route Bookkeeping by Taxonomy Bucket, exactly like `archive/<slug>-archive.md`. Baseline it from
+checkout chosen in § Route Bookkeeping by Taxonomy Bucket, exactly like `completed/<slug>-closeout.md`. Baseline it from
 `git show <metadata_branch>:.sparkle/futures-ledger.md` when it already exists.
 
 **Append-only — never edit or delete a row**, including one you believe is wrong. The
@@ -444,7 +444,7 @@ proposed`, the threshold id, and the printed rationale verbatim.
 fires when the fix has *become* worth doing — splitting a file at 340 lines is churn,
 splitting it at 900 when four people are colliding in it is leverage. Routing it to
 `roadmap/` puts it in front of a human at planning time instead of interrupting a build.
-If a crossing repeats across several archives without being scheduled, that is information
+If a crossing repeats across several close-outs without being scheduled, that is information
 about priorities, not a reason to escalate it into the current task.
 
 Report the crossings in § Report below so the human sees them at the end of the ship.
@@ -566,7 +566,7 @@ marker is **Work-Specific** → feature branch; the roadmap feature status is **
 **Update Task File.** Update `tasks/<slug>.md` header:
 ```markdown
 **Status**: COMPLETE
-**Archived**: .sparkle/archive/<slug>-archive.md
+**Closed out**: .sparkle/completed/<slug>-closeout.md
 **Completed**: [current date]
 ```
 
@@ -587,7 +587,7 @@ This decides **where** the artifacts produced above are committed. Read `metadat
 
 **Classify the writes (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Memory File Taxonomy):**
 - **Work-Specific** → the feature branch (feature PR to `pr_target`): `tasks/<slug>.md` COMPLETE marker. The `creative/` and `reflection/` docs are already on the branch from earlier commands.
-- **Core State** → `metadata_branch`: `archive/<slug>-archive.md`, `_learned/**` consolidation, `futures-ledger.md` row plus any `roadmap/<feat>.md` a threshold crossing opened, any `roadmap/<feat>.md` a structural observation opened or appended to, `roadmap/<feat>.md` status.
+- **Core State** → `metadata_branch`: `completed/<slug>-closeout.md`, `_learned/**` consolidation, `futures-ledger.md` row plus any `roadmap/<feat>.md` a threshold crossing opened, any `roadmap/<feat>.md` a structural observation opened or appended to, `roadmap/<feat>.md` status.
 
 ```
 IF pr_target == metadata_branch  (COLLAPSED — single-branch default):
@@ -598,14 +598,14 @@ IF pr_target == metadata_branch  (COLLAPSED — single-branch default):
 ELSE  (SPLIT — distinct pr_target such as dev):
     1. Work-Specific: ensure the tasks/<slug>.md COMPLETE marker is committed on
        the feature branch (it is pushed + PR'd in land.pr).
-    2. Core State: write archive/<slug>-archive.md, the _learned/** consolidation,
+    2. Core State: write completed/<slug>-closeout.md, the _learned/** consolidation,
        the futures-ledger.md row (and any roadmap item a threshold crossing or a
        promoted structural observation opened or appended to),
        and the roadmap/<feat>.md status change onto chore/sparkle-admin using the
        Chore Branches and Worktrees flow (stash-around-checkout) in
        branch-routing.md. Baseline each Core State file from
        git show <metadata_branch>:.sparkle/... ; commit as one admin commit
-       (e.g. "<slug>: archive bookkeeping (status COMPLETE, learning consolidation)");
+       (e.g. "<slug>: close-out bookkeeping (status COMPLETE, learning consolidation)");
        push and open-or-extend the chore/sparkle-admin PR per the rolling-PR rules.
     3. If consolidation was mutating (merged/retired/expired/pruned _learned rules),
        carry the REVIEW callout + sparkle:learning-consolidation label on the ADMIN PR
@@ -616,9 +616,9 @@ ELSE  (SPLIT — distinct pr_target such as dev):
 
 ---
 
-### `land.pr` — Git Operations & Pull Request (TASK ARCHIVE ONLY - If Git Repository)
+### `land.pr` — Git Operations & Pull Request (TASK CLOSE-OUT ONLY - If Git Repository)
 
-**ONLY for Mode B.** Skip for Phase Archives (Mode A commits in its own step). This node handles the **feature PR to `pr_target`** (code + Work-Specific docs). The Core State admin PR, when split, was already pushed in `land.archive` § Route Bookkeeping by Taxonomy Bucket.
+**ONLY for Mode B.** Skip for Phase Close-Outs (Mode A commits in its own step). This node handles the **feature PR to `pr_target`** (code + Work-Specific docs). The Core State admin PR, when split, was already pushed in `land.archive` § Route Bookkeeping by Taxonomy Bucket.
 
 If not a git repository, skip to § Report.
 
@@ -641,8 +641,8 @@ Please ensure /sparkle:build <slug> and /sparkle:reflect <slug> completed succes
 This file contains the mandatory safety gate: comprehensive checking for uncommitted changes (Case B), untracked files (Case C), stashed changes (Case D), and the worktree status display template. Shipping will NOT proceed until all work is either committed or explicitly discarded.
 
 After the gate passes, **commit the Work-Specific edits to the feature branch** with a conventional message:
-- **Collapsed** (`pr_target == metadata_branch`): commit the full archive-doc/`_learned/`-consolidation/task-COMPLETE/roadmap-update set to the feature branch, e.g. `<slug>: archive task (status COMPLETE, learning consolidation)`.
-- **Split**: the Core State edits (archive doc, `_learned/`, roadmap status) were already committed + pushed to `chore/sparkle-admin` in `land.archive` § Route Bookkeeping by Taxonomy Bucket; here commit only the Work-Specific `tasks/<slug>.md` COMPLETE marker to the feature branch, e.g. `<slug>: mark task COMPLETE`.
+- **Collapsed** (`pr_target == metadata_branch`): commit the full close-out-doc/`_learned/`-consolidation/task-COMPLETE/roadmap-update set to the feature branch, e.g. `<slug>: close out task (status COMPLETE, learning consolidation)`.
+- **Split**: the Core State edits (close-out doc, `_learned/`, roadmap status) were already committed + pushed to `chore/sparkle-admin` in `land.archive` § Route Bookkeeping by Taxonomy Bucket; here commit only the Work-Specific `tasks/<slug>.md` COMPLETE marker to the feature branch, e.g. `<slug>: mark task COMPLETE`.
 
 #### Strategy Selection, then Push & PR OR Local Merge
 
@@ -669,7 +669,7 @@ Title, body, labels, and callouts follow `${CLAUDE_PLUGIN_ROOT}/context/pr-conve
 
 ---
 
-### `land.worktree-clean` — Worktree (TASK ARCHIVE ONLY)
+### `land.worktree-clean` — Worktree (TASK CLOSE-OUT ONLY)
 
 **If Strategy A (`push-and-pr`)**: the worktree and feature branch **stay in place** — the PR is open and review may require follow-up commits. Cleanup is automatic and owned by `/sparkle:go cleanup`, not this command: **when the PR merges, sparkle removes the worktree and prunes at the next discovery** (spec §10). Display:
 
@@ -696,9 +696,9 @@ This file contains: final safety verification before worktree removal, worktree 
 TASK SHIPPED
 
 Task: <slug>                            Status: COMPLETE (on PR)
-Archive: .sparkle/archive/<slug>-archive.md
+Close-out: .sparkle/completed/<slug>-closeout.md
 Learning consolidation: [N] rules updated / [M] merged or retired
-Futures ledger: health [N] ([+/-N] since last archive)
+Futures ledger: health [N] ([+/-N] since last close-out)
 Feature PR: [PR URL]  →  [pr_target]   (code + work-specific docs)
 [SPLIT ONLY] Admin PR: [URL] → [metadata_branch] (bookkeeping)
 Worktree: preserved; auto-removed at next discovery after merge
@@ -728,7 +728,7 @@ Next likely: merge the PR(s), then /sparkle:task or /sparkle:plan for the next i
 **Mode B output (local-merge):**
 ```
 Task <slug> Shipped Successfully
-Archive: .sparkle/archive/<slug>-archive.md
+Close-out: .sparkle/completed/<slug>-closeout.md
 Merged into [target branch] locally; worktree cleaned up.
 
 Next likely: /sparkle:task or /sparkle:plan for the next item
@@ -742,4 +742,4 @@ Next likely: /sparkle:task or /sparkle:plan for the next item
 /sparkle:ship <slug>           # Auto-detect mode based on task status
 ```
 
-The command will automatically determine whether to do a phase archive or a full task ship based on the Implementation Roadmap in the task file (read from the feature branch tip).
+The command will automatically determine whether to do a phase close-out or a full task ship based on the Implementation Roadmap in the task file (read from the feature branch tip).
