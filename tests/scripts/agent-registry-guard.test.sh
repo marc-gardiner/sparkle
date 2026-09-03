@@ -45,6 +45,25 @@ add_command() {
   printf '%s\n' "$3" > "$1/commands/$2.md"
 }
 
+# add_shapes <tree> <assignment-lines> [shape-lines] — the context/capability-shapes.md
+# that --map reads. Two fenced blocks, same idiom as context/canonical-taxonomy.md.
+add_shapes() {
+  local tree="$1" rows="$2" shapes="${3:-walk
+extract
+aggregate
+author
+verify
+mutate
+orchestrate}"
+  mkdir -p "$tree/context"
+  {
+    printf '# Capability Shapes\n\nALLOWED SHAPES (exact strings, case-sensitive):\n\n'
+    printf '```\n%s\n```\n\n' "$shapes"
+    printf 'AGENT SHAPES (agent -> shape):\n\n'
+    printf '```\n%s\n```\n' "$rows"
+  } > "$tree/context/capability-shapes.md"
+}
+
 # ---------------------------------------------------------------------------
 # Usage and error paths
 # ---------------------------------------------------------------------------
@@ -248,5 +267,146 @@ t "A2: a tree with no commands/ directory is fine (agents can ship alone)"
 
 t "shipped: every agent in this repo is registered and every dispatch resolves"
   run_registry "$REPO_ROOT"
+  expect_exit 0
+  expect_out "VERDICT: PASS"
+
+# ---------------------------------------------------------------------------
+# --map — the capability map
+#
+# The map is a different OUTPUT, not a different gate: A1 and A2 still run, and
+# the default path must be untouched by its existence. The cases below hold both
+# halves — that --map's own M1..M3 fail closed, and that adding them changed
+# nothing about the run the rest of the plugin depends on.
+# ---------------------------------------------------------------------------
+
+t "flags: an unknown flag is a usage error, not a repo root"
+  run_registry --nope
+  expect_exit 2
+  expect_out "unknown flag"
+
+t "flags: two repo roots is a usage error"
+  tree=$(mk_tree)
+  run_registry "$tree" "$tree"
+  expect_exit 2
+  expect_out "too many arguments"
+
+t "--map: a classified roster prints the map and passes"
+  tree=$(mk_tree)
+  add_agent "$tree" alpha-agent
+  add_shapes "$tree" "alpha-agent  extract"
+  run_registry --map "$tree"
+  expect_exit 0
+  expect_out "CAPABILITY MAP"
+  expect_out "extract (1)"
+  expect_out "VERDICT: PASS"
+
+# The map claims to be a whole view of the roster. An agent nobody classified
+# makes it a partial one that still says PASS, which is the drift a hand-written
+# table has and this mode exists to avoid.
+t "--map: M1 — a registered agent with no shape row fails"
+  tree=$(mk_tree)
+  add_agent "$tree" alpha-agent
+  add_agent "$tree" beta-agent
+  add_shapes "$tree" "alpha-agent  extract"
+  run_registry --map "$tree"
+  expect_exit 1
+  expect_out "M1 beta-agent"
+
+t "--map: M2 — a shape row naming no agent fails"
+  tree=$(mk_tree)
+  add_agent "$tree" alpha-agent
+  add_shapes "$tree" "alpha-agent  extract
+ghost-agent  verify"
+  run_registry --map "$tree"
+  expect_exit 1
+  expect_out "M2 capability-shapes.md: row for 'ghost-agent'"
+
+t "--map: M3 — a shape outside the closed set fails"
+  tree=$(mk_tree)
+  add_agent "$tree" alpha-agent
+  add_shapes "$tree" "alpha-agent  transmogrify"
+  run_registry --map "$tree"
+  expect_exit 1
+  expect_out "M3 alpha-agent: shape 'transmogrify'"
+
+t "--map: no capability-shapes.md is a tooling error, not a verdict"
+  tree=$(mk_tree)
+  add_agent "$tree" alpha-agent
+  run_registry --map "$tree"
+  expect_exit 2
+  expect_out "no context/capability-shapes.md"
+
+# An empty parse would classify nothing and report M1 against every agent — a
+# format change reading as 37 unclassified agents. It must look like a broken
+# tool instead.
+t "--map: a shapes file whose blocks do not parse is a tooling error"
+  tree=$(mk_tree)
+  add_agent "$tree" alpha-agent
+  mkdir -p "$tree/context"
+  printf '# Capability Shapes\n\nNo blocks here at all.\n' > "$tree/context/capability-shapes.md"
+  run_registry --map "$tree"
+  expect_exit 2
+  expect_out "parsed zero shapes"
+
+# A1/A2 are not skipped for a map run: a map of a broken registry is a map of
+# something that does not dispatch.
+t "--map: a registry that fails A1 prints no map"
+  tree=$(mk_tree)
+  add_agent "$tree" alpha-agent "name: alpha-agent
+description: A fixture agent.
+model: haiku"
+  add_shapes "$tree" "alpha-agent  extract"
+  run_registry --map "$tree"
+  expect_exit 1
+  expect_out "no 'tools:' in frontmatter"
+  expect_no_out "CAPABILITY MAP"
+
+# The signal the map is built to produce: same shape AND same tool grant means two
+# agents whose capability and permissions are indistinguishable. Computed from the
+# roster, never asserted — which is what makes it evidence rather than an opinion.
+t "--map: two agents sharing a shape and a tool grant are reported as a pair"
+  tree=$(mk_tree)
+  add_agent "$tree" alpha-agent
+  add_agent "$tree" beta-agent
+  add_shapes "$tree" "alpha-agent  walk
+beta-agent   walk"
+  run_registry --map "$tree"
+  expect_exit 0
+  expect_out "SAME SHAPE, SAME TOOL GRANT"
+  expect_out "alpha-agent beta-agent"
+
+t "--map: a differing tool grant is not reported as a pair"
+  tree=$(mk_tree)
+  add_agent "$tree" alpha-agent
+  add_agent "$tree" beta-agent "name: beta-agent
+description: A fixture agent.
+model: haiku
+tools: Read, Glob, Bash"
+  add_shapes "$tree" "alpha-agent  walk
+beta-agent   walk"
+  run_registry --map "$tree"
+  expect_exit 0
+  expect_out "(none)"
+
+# Grants are compared as SETS: the same tools in a different order, or with
+# different spacing, are the same permission surface and must fingerprint alike.
+t "--map: tool order and spacing do not change the grant fingerprint"
+  tree=$(mk_tree)
+  add_agent "$tree" alpha-agent
+  add_agent "$tree" beta-agent "name: beta-agent
+description: A fixture agent.
+model: haiku
+tools:   Glob,Read"
+  add_shapes "$tree" "alpha-agent  walk
+beta-agent   walk"
+  run_registry --map "$tree"
+  expect_exit 0
+  expect_out "alpha-agent beta-agent"
+
+# The shipped map. Every agent classified, every row live — the property that
+# turns a future unclassified agent into a red test rather than a quietly
+# partial map.
+t "shipped: every agent in this repo carries a capability shape"
+  run_registry --map "$REPO_ROOT"
   expect_exit 0
   expect_out "VERDICT: PASS"
