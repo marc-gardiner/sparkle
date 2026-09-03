@@ -8,14 +8,14 @@
 #    and `git merge` while HEAD is on a protected branch (a merge commit
 #    lands without ever invoking `git commit` as its own subcommand).
 #    Several files state "never merge locally into a protected branch"
-#    specifically (commands/archive.md, context/git-operations.md) --
+#    specifically (commands/ship.md, context/git-operations.md) --
 #    catching only `commit` would leave that half of the documented
 #    invariant unenforced while the prose claims it is. `git merge --abort`
 #    is exempted: it discards a merge in progress rather than landing one,
 #    so it is the safe case, not the risk.
 #
-# 2. Never `gh pr merge` -- unconditional, no config lookup. commands/archive.md
-#    and context/archive/merge-and-pr.md both state "never auto-merge the PR
+# 2. Never `gh pr merge` -- unconditional, no config lookup. commands/ship.md
+#    and context/ship/merge-and-pr.md both state "never auto-merge the PR
 #    under any condition." Auto-merging bypasses human review entirely, the
 #    single most consequential unsupervised action Sparkle could take.
 #
@@ -61,7 +61,7 @@ COMMAND=$(printf '%s' "$HOOK_INPUT" | jq -r '.tool_input.command // empty' 2>/de
 if printf '%s' "$COMMAND" | grep -qE '(^|[;&|]|[[:space:]])gh[[:space:]]+pr[[:space:]]+merge([[:space:]]|$)'; then
   {
     echo "protected-branch-guard: blocked 'gh pr merge' -- Sparkle never auto-merges a PR under any condition."
-    echo "See \${CLAUDE_PLUGIN_ROOT}/commands/archive.md and \${CLAUDE_PLUGIN_ROOT}/context/archive/merge-and-pr.md."
+    echo "See \${CLAUDE_PLUGIN_ROOT}/commands/ship.md and \${CLAUDE_PLUGIN_ROOT}/context/ship/merge-and-pr.md."
     echo "Merge it yourself once you're satisfied, or ask a human to."
   } >&2
   exit 2
