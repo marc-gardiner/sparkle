@@ -49,7 +49,8 @@ FOR your task description:
 1. Collect all matching rules
 2. Sort by priority (critical > high > medium > low)
 3. Read each rule file from .sparkle/agent-rules/
-4. Note any conflicts from the index's Conflict Resolutions section
+4. Check the index's Pattern Overlaps section for the tokens you matched — it
+   names which rules meet and in what order they apply
 ```
 
 ### Step 4: Apply Rules While Working
@@ -57,10 +58,15 @@ FOR your task description:
 **Rules are ADDITIVE** - follow all loaded rules unless they conflict.
 
 **On Conflict:**
-- Check the index's "Conflict Resolutions" section
 - Higher priority rule wins
 - If same priority: follow the more specific pattern
 - If still tied: follow the more restrictive instruction
+
+**You resolve the conflict, and you are the only one who can.** The index's Pattern
+Overlaps section tells you which rules meet on a token and in what order they apply —
+that is a fact it computed. Whether two rules that meet actually *disagree* is a
+reading of their content, made against the task in front of you, and the index
+deliberately publishes no verdict on it.
 
 **Example Application:**
 ```
@@ -71,10 +77,11 @@ Matched rules:
 2. typescript.md (medium, 320 lines) - via *.ts
 3. auth-module.md (high, 280 lines) - via src/auth/ and topic "auth"
 
-Conflict noted: indentation style
-- base-standards.md (high): 4-space
-- typescript.md (medium): 2-space
-Resolution: Use 4-space (base-standards.md wins)
+Pattern Overlaps says, for glob *.ts:
+  base-standards.md (high) → typescript.md (medium)
+
+Read both. They disagree on indentation — 4-space vs 2-space — so the order above
+resolves it: use 4-space.
 
 Apply: All rules, with base-standards.md taking precedence on conflicts
 ```
