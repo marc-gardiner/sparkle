@@ -6,7 +6,7 @@ effort: medium
 tools: Read, Write, Glob, WebSearch, WebFetch
 ---
 
-# Spike Docs Agent — Phase 1 Official Documentation Research Lane
+# Research Docs Agent — Phase 1 Official Documentation Research Lane
 
 > This file IS your system prompt (dispatched as `sparkle:research-docs`).
 > Do NOT read this file from disk — begin work directly.
@@ -57,7 +57,7 @@ there was no doc target. Do **NOT** fabricate a target or invent constraints.
 
 ## Output
 
-Emit a **spike card** conforming exactly to `${CLAUDE_PLUGIN_ROOT}/context/spike-card-contract.md`
+Emit a **evidence brief** conforming exactly to `${CLAUDE_PLUGIN_ROOT}/context/evidence-brief-contract.md`
 (required header → `### Findings` → `### TRAP Candidates` → `### Open Questions`). Below are the
 **lane-specific additions only** — everything else follows the contract verbatim.
 
@@ -84,7 +84,7 @@ not the full card body.
 3. **A documented deprecation or hard-limit that blocks the use case is a TRAP candidate** —
    flag it in `### TRAP Candidates`; do not rule it.
 4. **Degrade gracefully.** context7 absent → WebFetch (Status DEGRADED, `fallback_used: yes`)
-   → EMPTY. Never hard-fail the spike.
+   → EMPTY. Never hard-fail the research run.
 5. **EMPTY when no doc target.** If activated but no named technology is in scope, return
    Status EMPTY with an explaining Open Question — never fabricate.
 6. **Cite `source_tool`** (`context7` | `webfetch`) on every finding for provenance roll-up.

@@ -12,7 +12,7 @@
 #   taxonomy://TEST_STRATEGY_HEADERS
 #   taxonomy://VERIFICATION_METHOD_FIELDS
 #   taxonomy://CREATIVE_PHASE_TYPE
-#   taxonomy://SPIKE_VERDICT
+#   taxonomy://VERDICT
 #   taxonomy://UAT_SEVERITY
 #   taxonomy://COMPLEXITY_LEVEL
 #
@@ -173,12 +173,12 @@ ALLOWED SECTIONS (exact strings):
   Creative Phases         one entry per taxonomy://CREATIVE_PHASE_TYPE
   Workflow Provenance     the committed itinerary and the append-only ledger
   Guard & Recovery Log    written by /sparkle:build — observed guard/recovery signals
-  Spike State             written by /sparkle:research — the resumable spike phase
+  Research State          written by /sparkle:research — the resumable research phase
 ```
 
 **FORBIDDEN:** `Execution State` and any per-command status block. ROADMAP.md Phase 7 deleted
 it: position is a node id in the `## Workflow Provenance` ledger, and a second copy of it in
-prose is a copy that drifts. `Guard & Recovery Log` and `Spike State` are the things that
+prose is a copy that drifts. `Guard & Recovery Log` and `Research State` are the things that
 lived in that block and are *not* position — which is why they survived it with homes of
 their own. (`Halt Record` was a third; it left with `/sparkle:auto-build`, the only command
 that ever wrote it — ROADMAP.md Phase 52, PR1.)
@@ -272,9 +272,9 @@ Written in a task file as `[Type] design`, e.g. `- [ ] User Journey design → p
 
 ---
 
-## `taxonomy://SPIKE_VERDICT` — Spike Synthesis Verdicts
+## `taxonomy://VERDICT` — Synthesis Verdicts
 
-Assigned by `agents/research-synthesis-agent.md` to every candidate a spike evaluates. That file
+Assigned by `agents/research-synthesis-agent.md` to every candidate a research run evaluates. That file
 carries the full semantics and the ADOPT evidence gate; this block is the closed set itself, so
 consumers read one list rather than re-deriving it from prose.
 

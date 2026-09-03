@@ -329,7 +329,7 @@ the command returns. `/sparkle:task --full` hands off to `/sparkle:build` instea
 | `/sparkle:task` | Quick task execution | Level 1 only |
 | `/sparkle:roadmap` | Manage features and versions | All levels |
 | `/sparkle:plan` | Create implementation plans | Level 2-4 |
-| `/sparkle:research` | Evidence-driven research spike for high-ambiguity decisions | Level 2-4 / pre-planning |
+| `/sparkle:research` | Evidence-driven research for high-ambiguity decisions | Level 2-4 / pre-planning |
 | `/sparkle:design` | Design exploration | Level 3-4 |
 | `/sparkle:build` | TDD implementation (one phase) | All levels |
 | `/sparkle:c4` | C4 architecture documentation (Code → Component → Container → Context) | Recommended after /sparkle:init on large brownfield codebases |
@@ -391,17 +391,17 @@ Manages the product roadmap with versions and features.
 Creates implementation plans for Level 2-4 tasks. Spawns the **Spec Writer Agent** to generate a draft feature specification from product context and codebase analysis, then links task to roadmap feature, analyzes codebase patterns, and generates phased implementation roadmap.
 
 #### `/sparkle:research`
-Runs a multi-source research spike before planning or implementation. The command frames ambiguity first, fans out only the relevant research lanes, grades evidence, synthesizes ADOPT / BORROW / TRAP / DEFER verdicts, challenges high-stakes ADOPTs, and writes planning-ready artifacts to `.sparkle/research/`.
+Runs a multi-source research run before planning or implementation. The command frames ambiguity first, fans out only the relevant research lanes, grades evidence, synthesizes ADOPT / BORROW / TRAP / DEFER verdicts, challenges high-stakes ADOPTs, and writes planning-ready artifacts to `.sparkle/research/`.
 
 **Subagents:**
-- **Spike Framing Agent** (Sonnet) — classifies ambiguity and proposes activated lanes before fan-out
+- **Research Framing Agent** (Sonnet) — classifies ambiguity and proposes activated lanes before fan-out
 - **Research lane agents** (Sonnet) — academic, OSS/production, practitioner discourse, official docs, and codebase/internal evidence gathering
-- **Spike Synthesis Agent** (Opus) — assigns verdicts, Decision Register entries, Known/Unknown maps, and MVEs
-- **Spike Adversarial / First-Principles agents** (Opus) — challenge high-stakes ADOPTs and audit assumptions
-- **Spike Planning Handoff Agent** (Haiku) — turns approved spikes into concise `/sparkle:plan` context
+- **Research Synthesis Agent** (Opus) — assigns verdicts, Decision Register entries, Known/Unknown maps, and MVEs
+- **Research Adversarial / First-Principles agents** (Opus) — challenge high-stakes ADOPTs and audit assumptions
+- **Research Planning Handoff Agent** (Haiku) — turns an approved options analysis into concise `/sparkle:plan` context
 
 **Outputs:**
-- `.sparkle/research/<work-slug>-<artifact-slug>-spike.md`
+- `.sparkle/research/<work-slug>-<artifact-slug>-options-analysis.md`
 - `.sparkle/research/<work-slug>-<artifact-slug>-handoff.md` when the user chooses the planning handoff option
 
 #### `/sparkle:design`

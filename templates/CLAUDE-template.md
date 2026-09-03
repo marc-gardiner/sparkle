@@ -84,7 +84,7 @@ This file stays short by design; detail loads on demand from the files that alre
 | `/sparkle:task` | Quick Level 1 execution |
 | `/sparkle:roadmap` | Feature/version management |
 | `/sparkle:plan` | Task planning (Level 2-4) |
-| `/sparkle:research` | Evidence-driven research spike for high-ambiguity decisions |
+| `/sparkle:research` | Evidence-driven research for high-ambiguity decisions |
 | `/sparkle:design` | Design decisions (Level 3-4) |
 | `/sparkle:build` | TDD implementation, one phase at a time |
 | `/sparkle:reflect` | Task reflection |

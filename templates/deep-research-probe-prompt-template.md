@@ -16,9 +16,9 @@
 
 ## Instructions for Claude.ai Deep Research
 
-You are helping a **Sparkle research spike** (`/sparkle:research`). This is a **scoped retrieval
+You are helping a **Sparkle research run** (`/sparkle:research`). This is a **scoped retrieval
 escalation** — not open-ended brainstorming. Answer **one** research question with cited sources. Do
-**not** recommend a final build verdict (ADOPT/BORROW/TRAP/DEFER); provide evidence the spike's Phase 2
+**not** recommend a final build verdict (ADOPT/BORROW/TRAP/DEFER); provide evidence the research run's Phase 2
 synthesis pass will judge.
 
 ### Research question (answer this exactly)
@@ -45,7 +45,7 @@ Produce a structured report with:
 - Flag synthesis-only claims without URLs as `[SOURCE UNVERIFIED]`
 - Date-bounded queries: respect any year range in the question
 
-### Spike context (do not re-research these — background only)
+### Research context (do not re-research these — background only)
 
 **Research objectives**
 
@@ -60,4 +60,4 @@ Produce a structured report with:
 
 **After Deep Research completes:** open `.sparkle/research/<work-slug>-<artifact-slug>-DRP-00N-pasteback.md`,
 paste the full report under `## Raw Deep Research Output`, set `Status: COMPLETE`, then reply `proceed` in
-Claude Code so the orchestrator normalizes the pasteback into a staging spike card.
+Claude Code so the orchestrator normalizes the pasteback into a staging evidence brief.

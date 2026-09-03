@@ -6,7 +6,7 @@
 # protection: push protection is a paid GitHub Advanced Security feature on
 # private repos, so it cannot be assumed for Sparkle's downstream consumers,
 # and it only fires at push time -- after Sparkle has auto-committed task
-# files, learned rules, spike research cards, and user-pasted critique
+# files, learned rules, research evidence briefs, and user-pasted critique
 # locally, and after any local history already carries the secret. This
 # fires before either write lands.
 #

@@ -2,9 +2,9 @@
 
 <!--
   Human-assist path: paste Claude.ai Deep Research output here, set Status: COMPLETE, signal proceed.
-  Agent path (v1.1b): research-deep-research-agent writes the staging spike card directly.
-  The orchestrator normalizes either into a standard spike card (per the shared contract,
-  ${CLAUDE_PLUGIN_ROOT}/context/spike-card-contract.md) before Phase 2 synthesis.
+  Agent path (v1.1b): research-deep-research-agent writes the staging evidence brief directly.
+  The orchestrator normalizes either into a standard evidence brief (per the shared contract,
+  ${CLAUDE_PLUGIN_ROOT}/context/evidence-brief-contract.md) before Phase 2 synthesis.
 -->
 
 **Work slug**: `<work-slug>`
@@ -23,16 +23,16 @@
 
 <!-- Paste the full Claude.ai Deep Research report below this comment. Leave empty until the chat-product step is done. -->
 
-## Normalized Spike Card
+## Normalized Evidence brief
 
 <!--
   Orchestrator (human-assist) or research-deep-research-agent (v1.1b) fills this block.
-  It MUST conform to the shared spike-card contract (${CLAUDE_PLUGIN_ROOT}/context/spike-card-contract.md),
+  It MUST conform to the shared evidence-brief contract (${CLAUDE_PLUGIN_ROOT}/context/evidence-brief-contract.md),
   including the identity header. Synthesis reads ONLY this section, and only when Status=COMPLETE.
 -->
 
 ```markdown
-## Spike Card: Deep Research (DRP-00N)
+## Evidence brief: Deep Research (DRP-00N)
 **Work slug**: <work_slug>   |   **Status**: COMPLETE | DEGRADED | EMPTY
 **run_id**: <current run_id>
 **framing_sha**: <current framing_sha>

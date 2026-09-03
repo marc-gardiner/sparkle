@@ -64,7 +64,7 @@ sparkle/
 │   ├── init.md            # Memory initialization (+ `uat` / `ux` setup subcommands)
 │   ├── plan.md            # Task planning (Level 2-4)
 │   ├── reflect.md         # Task reflection
-│   ├── research.md        # Evidence-driven research spike
+│   ├── research.md        # Evidence-driven research
 │   ├── roadmap.md         # Product roadmap management
 │   ├── rules-index.md     # Agent-rules index generation
 │   ├── ship.md            # Close out completed task + create pull request
@@ -140,7 +140,7 @@ sparkle/
 │   ├── agent-rules-loading.md   # How agent-rules/ + agent-rules-index.md reach a subagent
 │   ├── process-management.md    # Long-running process handling
 │   ├── brainstorming.md         # /sparkle:brainstorm conversational flow
-│   ├── spike-card-contract.md   # Spike research-card shape
+│   ├── evidence-brief-contract.md   # Evidence brief shape
 │   ├── critique-paste-guard.md  # Handling user-pasted external critique
 │   ├── observability-requirements.md
 │   ├── api-rest-requirements.md
@@ -172,9 +172,9 @@ sparkle/
 │   ├── product-template.md
 │   ├── sparkle-config-template.md
 │   ├── standards-template.md
-│   ├── spike-artifact-template.md
-│   ├── spike-deep-research-pasteback-template.md
-│   ├── spike-deep-research-probe-prompt-template.md
+│   ├── options-analysis-template.md
+│   ├── deep-research-pasteback-template.md
+│   ├── deep-research-probe-prompt-template.md
 │   ├── task-template.md
 │   ├── technology-template.md
 │   ├── uat-config-template.md
@@ -323,7 +323,7 @@ When initialized, the plugin creates:
 ├── technology.md         # Tech stack, external services, API, development commands
 ├── agent-rules/_learned/ # Auto-learned rules (frontmatter: derived_from, evidence_count, last_validated, superseded_by)
 ├── creative/             # Design decision documents (<slug>-feature-type.md), written by /sparkle:design
-├── research/             # /sparkle:research spike artifacts (<work-slug>-*)
+├── research/             # /sparkle:research options analyses (<work-slug>-*)
 ├── reflection/           # Task reflection documents (<slug>-reflection.md)
 ├── completed/            # Completed task close-out docs (<slug>-*.md)
 └── .local/               # Gitignored advisory cache (never a truth source)
