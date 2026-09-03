@@ -636,7 +636,7 @@ Please ensure /sparkle:build <slug> and /sparkle:reflect <slug> completed succes
 
 #### Orphaned Files Gate (MANDATORY)
 
-**Load**: `${CLAUDE_PLUGIN_ROOT}/context/archive/orphaned-files-cleanup.md`
+**Load**: `${CLAUDE_PLUGIN_ROOT}/context/ship/orphaned-files-cleanup.md`
 
 This file contains the mandatory safety gate: comprehensive checking for uncommitted changes (Case B), untracked files (Case C), stashed changes (Case D), and the worktree status display template. Shipping will NOT proceed until all work is either committed or explicitly discarded.
 
@@ -646,7 +646,7 @@ After the gate passes, **commit the Work-Specific edits to the feature branch** 
 
 #### Strategy Selection, then Push & PR OR Local Merge
 
-**Load**: `${CLAUDE_PLUGIN_ROOT}/context/archive/merge-and-pr.md`
+**Load**: `${CLAUDE_PLUGIN_ROOT}/context/ship/merge-and-pr.md`
 
 This file determines the archive strategy from `sparkle-config.md` (or asks the user if not configured), then follows one of two **mutually exclusive** paths per the routing rules in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`:
 
@@ -665,7 +665,7 @@ Title, body, labels, and callouts follow `${CLAUDE_PLUGIN_ROOT}/context/pr-conve
 - **Labels**: `sparkle:feature`; add `sparkle:learning-consolidation` if rules consolidation changed `_learned/` files
 - **Body**: § 1.2's three sections (`Intent` → `Story` → `Verification`) plus § 2.1's `Where it deviated`, which is mandatory here because Sparkle's artifacts make it derivable
 - **Mutating callout**: add the `REVIEW: mutating change` line if rules consolidation merged/retired/expired/pruned rules. The callout is a line in the body, not a `## Risk Class` section — § 1.3 bans header-line risk declarations
-- **The body is gated, not trusted**: `context/archive/merge-and-pr.md`'s PR-creation step runs `scripts/pr-body-guard.sh` over the composed body and `gh` publishes that same file via `--body-file`. A failing body is fixed and re-checked; there is no `--skip-body-check` and no unchecked-publish path
+- **The body is gated, not trusted**: `context/ship/merge-and-pr.md`'s PR-creation step runs `scripts/pr-body-guard.sh` over the composed body and `gh` publishes that same file via `--body-file`. A failing body is fixed and re-checked; there is no `--skip-body-check` and no unchecked-publish path
 
 ---
 
@@ -683,7 +683,7 @@ Title, body, labels, and callouts follow `${CLAUDE_PLUGIN_ROOT}/context/pr-conve
 
 **If Strategy B (`local-merge`, non-protected target only)**: clean up now.
 
-**Load**: `${CLAUDE_PLUGIN_ROOT}/context/archive/worktree-cleanup.md`
+**Load**: `${CLAUDE_PLUGIN_ROOT}/context/ship/worktree-cleanup.md`
 
 This file contains: final safety verification before worktree removal, worktree removal, feature branch deletion (merged branches only), and worktree pruning.
 
