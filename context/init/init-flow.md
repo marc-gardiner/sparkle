@@ -67,7 +67,7 @@ IF probe memory_exists: true AND probe porcelain_memory is non-empty
 - `.sparkle/technology.md` - Technology stack, external services, API, development commands
 - `.sparkle/tasks/` - Directory for per-task slug files (created empty — there is no registry file; `git ls-tree <metadata_branch> .sparkle/tasks/` is the registry)
 - `.sparkle/roadmap/` + `.sparkle/roadmap/versions/` - Per-feature and per-version roadmap files (created empty)
-- `.sparkle/creative/`, `.sparkle/reflection/`, `.sparkle/archive/` - Artifact directories (created empty)
+- `.sparkle/creative/`, `.sparkle/reflection/`, `.sparkle/completed/` - Artifact directories (created empty)
 - `.sparkle/.local/` - Gitignored advisory cache (discovery's `feature-index.json` lives here)
 - `.sparkle/sparkle-config.md` - Machine-config only: version tracking, Git & Branching (v2) keys, team roster, UAT defaults (no reference/prose content — see `${CLAUDE_PLUGIN_ROOT}/context/memory-manifest.md`)
 - `.sparkle/agent-rules/_learned/` - Directory for auto-generated learned rules (continuous learning)
@@ -100,7 +100,7 @@ Check if `.sparkle/` directory and core files exist.
 │   └── versions/     ← per-version files (<version-slug>.md)
 ├── creative/         ← design decision documents (<slug>-<feature-type>.md)
 ├── reflection/       ← reflection documents (<slug>-reflection.md)
-├── archive/          ← completed task archives
+├── completed/        ← completed task close-out docs
 ├── .local/           ← gitignored advisory cache (never a truth source)
 ├── product.md        ← product & project context (foundation, objectives, personas, NFRs)
 ├── standards.md      ← principles, code organization, testing patterns, test execution
@@ -165,7 +165,7 @@ mkdir -p .sparkle/tasks \
          .sparkle/roadmap/versions \
          .sparkle/creative \
          .sparkle/reflection \
-         .sparkle/archive \
+         .sparkle/completed \
          .sparkle/.local \
          .sparkle/agent-rules/_learned
 
@@ -178,7 +178,7 @@ touch .sparkle/tasks/.gitkeep \
       .sparkle/roadmap/versions/.gitkeep \
       .sparkle/creative/.gitkeep \
       .sparkle/reflection/.gitkeep \
-      .sparkle/archive/.gitkeep \
+      .sparkle/completed/.gitkeep \
       .sparkle/agent-rules/_learned/.gitkeep
 ```
 
@@ -449,7 +449,7 @@ Memory Files Created/Updated:
 - .sparkle/technology.md
 - .sparkle/tasks/            (empty — slug files land here)
 - .sparkle/roadmap/          (+ roadmap/versions/)
-- .sparkle/creative/, reflection/, archive/
+- .sparkle/creative/, reflection/, completed/
 - .sparkle/.local/           (gitignored advisory cache)
 - .sparkle/sparkle-config.md  (incl. Git & Branching v2 settings)
 - .sparkle/agent-rules/base-standards.md (base coding standards)
@@ -905,7 +905,7 @@ Files created/updated:
     - technology.md          - Tech stack, services, API, dev commands
     - tasks/                 - Per-task slug files (git ls-tree = registry)
     - roadmap/ + versions/   - Per-feature & per-version roadmap files
-    - creative/, reflection/, archive/ - Artifact directories
+    - creative/, reflection/, completed/ - Artifact directories
     - .local/                - Advisory cache (gitignored)
     - sparkle-config.md      - Machine-config: version, git, team, UAT
     - agent-rules/_learned/  - Continuous learning rules directory

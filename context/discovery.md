@@ -46,7 +46,7 @@ Notes:
 | Which tasks/features are in-flight? | `feature/*`, `chore/*`, `task/*` branches (local + remote) |
 | Where is feature `<slug>` checked out? | `git worktree list` |
 | What phase is feature `<slug>` at? | `git show feature/<slug>:.sparkle/tasks/<slug>.md` |
-| What tasks are complete? | Core State on `metadata_branch`: `roadmap/<feat>` feature `status: completed` + the `archive/<slug>-archive.md` entry. (The live `tasks/<slug>.md` is Work-Specific and rides to `pr_target` with the code, so it is NOT a completion truth-source when `pr_target != metadata_branch`; the COMPLETE marker on it is advisory. When collapsed, the task file lands on `metadata_branch` too and either source agrees.) |
+| What tasks are complete? | Core State on `metadata_branch`: `roadmap/<feat>` feature `status: completed` + the `completed/<slug>-closeout.md` entry. (The live `tasks/<slug>.md` is Work-Specific and rides to `pr_target` with the code, so it is NOT a completion truth-source when `pr_target != metadata_branch`; the COMPLETE marker on it is advisory. When collapsed, the task file lands on `metadata_branch` too and either source agrees.) |
 | Roadmap | `metadata_branch:.sparkle/roadmap/*` |
 | Learned rules | `metadata_branch:.sparkle/agent-rules/_learned/*` |
 

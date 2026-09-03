@@ -47,4 +47,4 @@ If two parallel chore PRs created the same slug, the second PR's merge errors on
 
 ## Immutability
 
-Slugs are immutable once set. Renaming would have to propagate through every cross-reference (branches, PR titles, creative/reflection/archive filenames, `linked_tasks` frontmatter) — not supported; revisit if demand emerges.
+Slugs are immutable once set. Renaming would have to propagate through every cross-reference (branches, PR titles, creative/reflection/completed filenames, `linked_tasks` frontmatter) — not supported; revisit if demand emerges.

@@ -165,7 +165,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 **Runs at**: `entry.phase-gate` (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
 
-**Checks (Task Archive / Mode B only):**
+**Checks (Task Close-Out / Mode B only):**
 
 1. **Reflection document exists**
    - Check the branch tip: `git show <branch>:.sparkle/reflection/<slug>-reflection.md`
@@ -175,7 +175,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
      Expected: .sparkle/reflection/<slug>-reflection.md on <branch>
 
-     Task archive requires a reflection document.
+     Task close-out requires a reflection document.
 
      Resolution: Run /sparkle:reflect <slug> first.
      ```

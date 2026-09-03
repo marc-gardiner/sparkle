@@ -226,7 +226,7 @@ t "REGRESSION: a CRLF body does not false-fail every check"
 # --- the shipped archive template --------------------------------------------
 #
 # /sparkle:ship is now REQUIRED to run this guard over the body it composes
-# (context/archive/merge-and-pr.md Step 5A.3b), with no override. That makes the
+# (context/ship/merge-and-pr.md Step 5A.3b), with no override. That makes the
 # template it composes from a dependency of the gate: if the shipped shape
 # cannot pass, every archive run halts on a body the command itself wrote.
 #
@@ -236,7 +236,7 @@ t "REGRESSION: a CRLF body does not false-fail every check"
 # / Summary / Implementation Phases / Risk Class) cannot come back unnoticed.
 
 REPO_ROOT=$(cd "$(dirname "$ASSERT")/../.." && pwd)
-TEMPLATE_SRC="$REPO_ROOT/context/archive/merge-and-pr.md"
+TEMPLATE_SRC="$REPO_ROOT/context/ship/merge-and-pr.md"
 
 # The first fenced markdown block after the 5A.3 heading — the body template.
 extract_archive_template() {

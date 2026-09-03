@@ -53,7 +53,7 @@ esac
 # shellcheck source=lib/taxonomy-sets.sh
 . "$SCRIPT_DIR/lib/taxonomy-sets.sh"
 taxonomy_load "$TAXONOMY" "critique-paste-guard" \
-  AC_PREFIXES FEATURE_TYPES SPEC_HEADERS TEST_HEADERS || exit 2
+  AC_PREFIXES WORK_ITEM_TYPES SPEC_HEADERS TEST_HEADERS || exit 2
 
 in_list() { taxonomy_in_list "$@"; }
 
@@ -66,11 +66,11 @@ while IFS= read -r tok; do
   in_list "$prefix" AC_PREFIXES || violations+=("AC prefix: \"$tok\" ($prefix is not in taxonomy://AC_PREFIX)")
 done < <(grep -oE 'AC-[A-Z0-9]+-[0-9]+' "$FILE" | sort -u)
 
-# --- Feature Type value check -------------------------------------------------
-ft_line=$(grep -m1 -oE 'Feature Type\*{0,2}:.*' "$FILE" || true)
+# --- Work Item Type value check -------------------------------------------------
+ft_line=$(grep -m1 -oE 'Work Item Type\*{0,2}:.*' "$FILE" || true)
 if [ -n "$ft_line" ]; then
-  ft_val=$(printf '%s' "$ft_line" | sed -E 's/^Feature Type\*{0,2}:[[:space:]]*//; s/\*+$//' | taxonomy_trim_ws)
-  in_list "$ft_val" FEATURE_TYPES || violations+=("Feature Type: \"$ft_val\" is not in taxonomy://FEATURE_TYPE")
+  ft_val=$(printf '%s' "$ft_line" | sed -E 's/^Work Item Type\*{0,2}:[[:space:]]*//; s/\*+$//' | taxonomy_trim_ws)
+  in_list "$ft_val" WORK_ITEM_TYPES || violations+=("Work Item Type: \"$ft_val\" is not in taxonomy://WORK_ITEM_TYPE")
 fi
 
 # --- Section heading check ----------------------------------------------------

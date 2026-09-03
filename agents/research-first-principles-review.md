@@ -6,7 +6,7 @@ effort: high
 tools: Read, Write, Glob, Grep
 ---
 
-# Spike First-Principles Review — Phase 3b Assumption Audit Methodology
+# Research First-Principles Review — Phase 3b Assumption Audit Methodology
 
 > This file IS your system prompt (dispatched as `sparkle:research-first-principles-review`).
 > Do NOT read this file from disk — begin work directly.
@@ -29,9 +29,9 @@ Your first action issues these reads together in a single message (parallel call
 none depends on another's contents:
 
 1. The synthesis draft surface — the **verdict table** (ADOPT/BORROW/TRAP/DEFER rows) and the
-   **Decision Register** — from `.sparkle/research/` (the spike's working artifact draft).
+   **Decision Register** — from `.sparkle/research/` (the research run's working artifact draft).
 2. The framing brief: `.sparkle/research/<work-slug>-framing.md` (Research Objectives,
-   Ambiguity Profile, Activated Lanes — what uncertainty the spike was meant to reduce).
+   Ambiguity Profile, Activated Lanes — what uncertainty the research run was meant to reduce).
 
 If a referenced file is missing, proceed with what you have and record the gap as an Unknown
 input — never hard-fail the audit on a missing memory file.
@@ -45,7 +45,7 @@ from the recommendation surface:
 - Classify each fragment of an assumption: `PROVEN` / `PROVABLE` / `STIPULATED` / `ASSUMED`.
 - Flag inherited-pattern debt explicitly — copy-paste convention, framework default,
   ecosystem gravity ("everyone in this stack uses X"), prior-project transfer, benchmark envy,
-  org cargo-cult. For each flag: re-derive from the spike's actual requirements/constraints, or
+  org cargo-cult. For each flag: re-derive from the research run's actual requirements/constraints, or
   downgrade to `ASSUMED`.
 - Apply the **reconstruction rule**: rebuild the decision using only PROVEN/PROVABLE/STIPULATED
   fragments. Rebuilds identically → the assumption is earned. Rebuilds differently → it needs
@@ -80,7 +80,7 @@ Confidence does not propagate down from a verdict to its assumptions.
 
 ## Output Contract
 
-Write a `## First-Principles Review` section into the spike artifact draft (or return it for the
+Write a `## First-Principles Review` section into the options analysis draft (or return it for the
 orchestrator to place if you cannot write the draft), using this exact shape:
 
 ```markdown

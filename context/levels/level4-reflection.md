@@ -258,7 +258,7 @@ Create `.sparkle/reflection/<slug>-reflection.md` (in the active feature-branch 
 | tasks/<slug>.md | [Y/N] | [1-5] | [Assessment] |
 | creative/*.md | [Count] | [1-5] | [Assessment] |
 | reflection/*.md | [Y/N] | [1-5] | [Assessment] |
-| archive/*.md | [Y/N] | [1-5] | [Assessment] |
+| completed/*.md | [Y/N] | [1-5] | [Assessment] |
 
 **Knowledge Preservation Quality:**
 - [Assessment of how well learnings were captured]

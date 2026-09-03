@@ -29,11 +29,11 @@ status: INITIALIZED
      Priority values: ${CLAUDE_PLUGIN_ROOT}/context/canonical-taxonomy.md. The
      gate is scripts/taxonomy-lint.sh, which reads that file — it is not a
      style preference, it blocks /sparkle:build. Keep the two blocks below that
-     do NOT apply to this task's Feature Type deleted, not emptied: an
+     do NOT apply to this task's Work Item Type deleted, not emptied: an
      End-User feature has Invocation Method + Success Criteria, an
-     NFR/Infrastructure one has Verification Method instead. -->
+     NFR Infrastructure one has Verification Method instead. -->
 
-**Feature Type**: [End-User Feature | NFR/Infrastructure]
+**Work Item Type**: [End-User Feature | NFR Infrastructure]
 **Creative Phase Required**: [Yes - Type | No]
 
 ### Invocation Method
@@ -49,7 +49,7 @@ status: INITIALIZED
 - **Observable within**: [timeframe]
 
 ### Verification Method
-<!-- NFR/Infrastructure only. All four fields are required — taxonomy-lint.sh
+<!-- NFR Infrastructure only. All four fields are required — taxonomy-lint.sh
      T-005 fails the task file if any is missing. -->
 - **Test method**: [exact command/tool]
 - **Success metrics**: [specific thresholds]
