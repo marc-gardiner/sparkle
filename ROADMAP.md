@@ -56,8 +56,12 @@ more. Two of its conclusions reorder existing work rather than adding: **Phase 6
 Phase 51** (audit the invented vocabulary before writing it into a dictionary), and **Phase 25
 moves inside Phase 63** (mutation testing is one line item in a quality-engineering plan, not
 the whole account of it). Marc's explicit scoping calls during the review are recorded at the
-phases they constrain — no action on `/sparkle:design` until Phase 58's map exists,
-`/sparkle:go` keeps its name, and static analysis stays with the tools that already do it.
+phases they constrain — `/sparkle:go` keeps its name, and static analysis stays with the tools
+that already do it. The third, *no action on `/sparkle:design` until the capability map
+exists*, is now unblocked but not answered: the map shipped in `7.1.0` and reports that
+`/sparkle:design`'s four agents are a coherent set by shape, while the invocation data that
+would actually settle whether the command earns its own front door does not exist. See
+`CHANGELOG.md` and [`docs/technical-guide.md`](docs/technical-guide.md) § 3a.
 
 **Phase 0 (delete backwards compatibility) and the first test suite shipped 2026-08-05/08** —
 see `CHANGELOG.md`. Phase 0 removed 1,353 net lines across 51 files, which invalidated line
@@ -2192,7 +2196,9 @@ queue in the same edit (Marc), following the precedent Phases 18 and 19 set: the
 when it arrived, not where it sits. PR1–PR3 landed in `5.0.0`, `5.1.0` and `6.0.0` — the command
 surface is already renamed and merged, so **the structural churn this phase warned about is
 behind us**. What is left below is cleanup, and no longer blocks the phases that were sequenced
-after it. Phase 58 is the next thing to pick up.
+after it. Phase 61 is the next thing to pick up — Phase 58, which held that slot, shipped in
+`7.1.0`, and the capability map it produced reports `build-code-reviewer-agent` as one grant
+doing two jobs, which is Phase 61's split seen from the capability side.
 
 The full design, its three open decisions, and the PR-by-PR execution plan live in
 [`docs/lane-mirrored-command-structure-design.md`](docs/lane-mirrored-command-structure-design.md)
@@ -2669,51 +2675,6 @@ Added 2026-08-12. `templates/base-standards-template.md` (scaffolded into every 
 
 ---
 
-## Phase 58 — The capability map: agents by shape, not by owning command
-
-**Do this before Phase 61 and the `/sparkle:design` question — two decisions are
-waiting on what it shows.** Added 2026-09-03 from the README review; see § Phases 58-65 in
-the provenance note at the head of this file.
-
-Sparkle has ~40 agents and 15 commands, listed alphabetically in three flat directories.
-Nothing anywhere states which agents do the same *kind* of work, so duplication is invisible
-until someone reads two files side by side. Two pieces of evidence that it is already
-happening, both checkable now: `uat-walker-agent` and `uat-ux-walker-agent` carry **identical
-tool grants** and both drive a live app in a browser — they differ only in what they write at
-the end. And `uat-synthesizer-agent`, `research-synthesis-agent`, `c4-entity-aggregator-agent`
-and `c4-glossary-aggregator-agent` are all *fan-in aggregation* under four names.
-
-**A command → agent map would not show this.** It would draw the tree that already exists —
-`research` owns 11, `c4` owns 9, `go`/`doctor`/`roadmap`/`rules-index` own none — and tell
-you nothing you cannot get from `grep`. The map has to be keyed on **capability shape**, with
-the owning command as a column rather than the organising principle.
-
-- [ ] **Generate it, do not write it.** `scripts/agent-registry-guard.sh` already resolves
-      every agent to its dispatch sites; a `--map` output reuses that resolution and cannot
-      drift from the registry the way a hand-maintained table would. Same doctrine as
-      CLAUDE.md's own note on its Commands table being a copy that has already gone stale
-      once.
-- [ ] **Key rows on shape.** The candidate set from the review, to be confirmed against the
-      real roster rather than assumed: **walk** something live, **extract** facts from a
-      corpus, **aggregate** many agents' findings into one judged output, **author** an
-      artifact from evidence, **verify** a claim independently. Expect the classification
-      itself to be the contentious part — a shape an agent half-fits is a finding, not a
-      rounding error.
-- [ ] **Publish in `docs/technical-guide.md`**, next to the subagent-tiering section that
-      already explains why delegation is shaped the way it is.
-- [ ] **Then, and only then, answer the three questions blocked on it.** (a) Is the walker /
-      report-writer / spec-writer trio actually UAT-specific, or general capability filed
-      under the command that first needed it? (b) Does `/sparkle:design` earn its own command,
-      or are its four agents better nested under the lanes that call them? — Marc's explicit
-      call 2026-09-03 was to take **no action** on this until the map exists. (c) Is the
-      command surface cohesive enough that `/sparkle:go` sits credibly at the top of it? Marc
-      is content with the name; the open question is the shape underneath it.
-
-Consolidation itself is deliberately **not** scoped here. Naming what to merge before the map
-exists is the same mistake the map is meant to fix.
-
----
-
 ## Phase 60 — Work item types: five values, and modernization gets a home
 
 Added 2026-09-03 from the README review. **The most expensive item in this programme and the
@@ -2868,32 +2829,6 @@ of scope, with the reason.
 - [ ] **Say what is deliberately out of scope, and why.** The doc's current value is that it
       stops the test-presence gate being re-proposed; the expanded version should stop each
       of these being re-proposed too, in whichever direction they are settled.
-
----
-
-## Phase 64 — `/sparkle:rules-index` becomes a script
-
-Added 2026-09-03 from the README review, Marc's question: *can `/sparkle:rules-index` just be
-a script?* Walking its seven steps — mostly yes, and the one step that genuinely needs a model
-is the step that should be cut.
-
-Scan files, parse frontmatter, calculate context load, classify `auto_generated`, generate the
-index: all mechanical. Safety validation is **already** a script
-(`scripts/rules-safety-guard.sh`). The only model-shaped step is Step 4, conflict detection —
-*"compare content for similar topics… IF conflicting instructions found."*
-
-- [ ] **Cut semantic conflict detection rather than porting it.** A conflict-resolution table
-      a model guessed at is worse than no table: it reads as authoritative and is not. This
-      is the determinism ladder's own test — *if two competent reviewers would always agree,
-      it is a check nobody has written yet* — failing in the other direction, where they
-      would not always agree.
-- [ ] **Replace it with a mechanical overlap listing** that judges nothing: these rules match
-      the same pattern, here they are, in priority order.
-- [ ] **`/sparkle:rules-index` becomes a thin wrapper**, matching how `rules-safety-guard.sh`
-      is already invoked from `commands/rules-index.md` Step 3.
-- [ ] **The real win is in the entry lane.** `entry.rules-check` runs on every command
-      invocation; once the index build is a script, that check costs **zero model turns**
-      instead of a dispatch. Measure it against Phase 21's cache work rather than claiming it.
 
 ---
 

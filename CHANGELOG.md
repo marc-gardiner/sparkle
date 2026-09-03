@@ -7,6 +7,96 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.1.0] - 2026-09-03
+
+Batch 2 of the developer-experience alignment programme (`ROADMAP.md` Phases 58 and 64).
+Two independent tracks, one doctrine applied twice: **generate it rather than writing it,
+and cut the step only a model can do rather than porting it.**
+
+Nothing a consumer configures or invokes changes. `.sparkle/agent-rules-index.md` is
+generated differently — it loses its Conflict Resolutions table and gains Pattern
+Overlaps — but it is a generated file that rebuilds itself on the next `entry.rules-check`,
+and the only reader inside the plugin moved with it.
+
+### Added
+
+- **A capability map, keyed on what agents do rather than who calls them.**
+  `bash scripts/agent-registry-guard.sh --map` groups all 37 agents by capability shape and
+  demotes the owning command to a column. The problem it solves: the roster is named after
+  callers — an agent is `uat-`something because `/sparkle:verify` needed it first, not
+  because walking a live app is a UAT-specific act — so two agents doing identical work
+  under two prefixes look like two unrelated files. Sorting by owning command would only
+  redraw a tree `ls` already shows (`research` owns 11, `c4` owns 9,
+  `go`/`doctor`/`roadmap`/`rules-index` own none).
+
+  It is **generated, never hand-written**, reusing the guard's existing A1/A2 resolution so
+  it cannot drift from the roster that actually dispatches — the defect `CLAUDE.md` already
+  records against its own Commands table, which had silently lost two rows. Three
+  fail-closed checks keep the two in step: an agent with no shape row (`M1`), a row naming
+  a dead agent (`M2`), a shape outside the closed set (`M3`). The default path is untouched
+  — same output, same exit codes, and A1/A2 still run first so a broken registry prints no
+  map.
+
+- **`context/capability-shapes.md`** — the seven-shape closed vocabulary (`walk`, `extract`,
+  `aggregate`, `author`, `verify`, `mutate`, `orchestrate`) and every agent's assignment.
+  This is the single judgment in the map; everything else is derived. The review proposed
+  five shapes to be confirmed against the real roster; confirming them added `mutate` and
+  `orchestrate`, because nine agents write to the repository or dispatch other agents and
+  filing those under `author` would have erased the one distinction with a security
+  consequence — which agents can touch source code. Five agents half-fit their shape and
+  are recorded as findings rather than rounded off.
+
+- **A tool-grant fingerprint, and what it found.** The map's one derived column normalizes
+  each agent's `tools:` list to a set. Two agents in one shape sharing one fingerprint have
+  indistinguishable capability *and* permissions. That turned the review's two hand-checked
+  pairs into nine computed clusters, including one nobody had spotted:
+  `c4-annotator-agent` and `c4-backlink-agent` are the same shape, grant, model, command and
+  pass. Also surfaced: five research lanes are one agent with five prompts, and
+  `build-code-reviewer-agent` / `build-verifier-agent` sit on one grant at two tiers.
+
+  Published in [`docs/technical-guide.md`](docs/technical-guide.md) § 3a, next to the
+  tiered-orchestration section that already explains why delegation is shaped as it is,
+  along with the map's answers to the three questions that were blocked on it (the `uat-`
+  prefix names a shape rather than a caller; `/sparkle:design`'s agents are coherent by
+  shape but the invocation data that would settle the command's existence does not exist;
+  the command surface is cohesive but for one capability reached through two front doors).
+  **No consolidation action was taken** — naming what to merge before the map exists is the
+  mistake the map was built to fix.
+
+- **`scripts/rules-index.sh`** — builds `.sparkle/agent-rules-index.md`, with
+  `tests/scripts/rules-index.test.sh` behind it.
+
+### Changed
+
+- **`/sparkle:rules-index` is a wrapper around a script.** It walked seven prose steps to
+  build the index — scan, parse frontmatter, count lines, classify `auto_generated`,
+  generate, report — and every one of them was mechanical, executed by a model on every
+  invocation. The build now runs as a script, mirroring how Step 3 already delegated safety
+  validation to `scripts/rules-safety-guard.sh`. `entry.rules-check` fires on every command
+  invocation, so this is where the saving lands; **it has not been measured in a real
+  session and is not claimed as a number here.**
+
+- **`context/agent-rules-loading.md` now says the conflict judgment is the reading agent's.**
+  It previously told an agent to look up a verdict in the index; it now points at Pattern
+  Overlaps for the ordering and states plainly that whether two overlapping rules actually
+  disagree is a reading of their content, made against the task at hand.
+
+### Removed
+
+- **Semantic conflict detection in `/sparkle:rules-index`, cut rather than ported.** The old
+  Step 4 asked a model to "compare content for similar topics" across rule pairs and publish
+  a Conflict Resolutions table. That is the determinism ladder's own test failing in the
+  other direction: the ladder promotes a check to a script when two competent reviewers
+  would *always* agree, and here they would not — so the table read as authoritative while
+  being a guess, and an equal-priority pair got the word `UNRESOLVED` from a model that had
+  no way to know.
+
+  It is replaced by a **Pattern Overlaps** section that judges nothing: these rules match
+  the same token, here they are, highest priority first, then filename. The consuming agent
+  already holds the resolution rule — higher priority wins, then the more specific pattern,
+  then the more restrictive instruction — so what it needed from the index was the ordered
+  list, which is a fact the script can compute, rather than a verdict it cannot.
+
 ## [7.0.0] - 2026-09-03
 
 Four renames and one purge, in one release because they share an edit surface and doing
