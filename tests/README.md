@@ -50,13 +50,19 @@ by hand. That is not hypothetical: it is how 25 failures accumulated
 unnoticed, split across a `jq` lookup, a `python3` lookup, and three genuine
 Windows defects in shipped code (`ROADMAP.md` Phase 54).
 
-Two portability rules come out of that, and both have a helper so you do not
+The blind spot points **both ways**, and the second direction is the sharper one: a
+POSIX-only break passes on Windows and is caught by CI, but only *after* the PR is
+open. `scripts/rules-index.sh` shipped calling a sibling script as a bare path, which
+is green under Git Bash and `Permission denied` on Linux.
+
+Three portability rules come out of that, and the first two have a helper so you do not
 have to remember the reasoning:
 
 | Don't | Do | Why |
 |---|---|---|
 | Pin `PATH` to `"$stub:/usr/bin:/bin"` and assume the tools you need are there | Append `$(bin_dir_of jq)` — `tests/lib/assert.sh` | Git Bash's `/bin` and `/usr/bin` are one mount, and `jq` is not in it. Narrow the pin for the binary you are *stubbing*, resolve the rest |
 | Name an interpreter `"python3"` | `sys.executable` | On Windows `python3` is the Microsoft Store alias — a **different** interpreter from the one running the suite, with different packages installed |
+| Run a sibling script as `"$SCRIPT_DIR/thing.sh" arg` | `bash "$SCRIPT_DIR/thing.sh" arg` | **No script in this repo carries an exec bit** (`git ls-files -s scripts/` is all `100644`). Git Bash reports every file on an NTFS mount as executable, so a bare call runs locally and dies in CI. Applies to production scripts, not just tests |
 
 The same trap in a third form: a fixture that mirrors a production expression
 inline can agree with a bug and stay green. `tests/python/test_benchmark_metrics.py`

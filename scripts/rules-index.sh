@@ -121,7 +121,12 @@ while IFS= read -r f; do
     continue
   fi
 
-  "$SAFETY" "$f" > "$TMP/safety.out" 2>&1
+  # Through `bash`, never as a bare path: no script in this repo carries an exec
+  # bit, and a direct call dies "Permission denied" on POSIX. Git Bash reports
+  # every file on an NTFS mount as executable, so this passes locally and fails
+  # only in CI — see tests/README.md on why POSIX is the side that has to be
+  # assumed, not the side that gets discovered.
+  bash "$SAFETY" "$f" > "$TMP/safety.out" 2>&1
   case $? in
     0) ;;
     1)
