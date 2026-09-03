@@ -1,6 +1,6 @@
-### Step 7: Worktree Cleanup (TASK ARCHIVE ONLY - If Git Repository)
+### Step 7: Worktree Cleanup (TASK CLOSE-OUT ONLY - If Git Repository)
 
-**ONLY for Mode B (Task Archive)** - Skip for Phase Archives.
+**ONLY for Mode B (Task Close-Out)** - Skip for Phase Close-Outs.
 
 Read the **Worktree** field from the `tasks/<slug>.md` header (branch tip). If no worktree, skip this step.
 

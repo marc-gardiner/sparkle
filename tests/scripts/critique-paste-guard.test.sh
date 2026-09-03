@@ -59,13 +59,13 @@ t "canonical AC prefix passes"
   expect_exit 0
   expect_out "VERDICT: CLEAN"
 
-t "canonical Feature Type passes"
-  mk_paste "clean-ft.txt" "Feature Type: NFR/Infrastructure"
+t "canonical Work Item Type passes"
+  mk_paste "clean-ft.txt" "Work Item Type: NFR Infrastructure"
   run_cpg "$PASTE_PATH"
   expect_exit 0
 
-t "bolded Feature Type field is recognized"
-  mk_paste "clean-ft-bold.txt" "**Feature Type**: End-User Feature"
+t "bolded Work Item Type field is recognized"
+  mk_paste "clean-ft-bold.txt" "**Work Item Type**: End-User Feature"
   run_cpg "$PASTE_PATH"
   expect_exit 0
 
@@ -80,7 +80,7 @@ t "canonical test-strategy heading passes"
   expect_exit 0
 
 t "a realistic multi-line clean paste passes"
-  mk_paste "clean-mixed.txt" $'Suggestions:\n- AC-VERIFY-3: Scenario totals reconcile\n- Feature Type: End-User Feature\n## Verification Method\n### Approach\n'
+  mk_paste "clean-mixed.txt" $'Suggestions:\n- AC-VERIFY-3: Scenario totals reconcile\n- Work Item Type: End-User Feature\n## Verification Method\n### Approach\n'
   run_cpg "$PASTE_PATH"
   expect_exit 0
 
@@ -93,11 +93,11 @@ t "non-canonical AC prefix (AC-MATH) is flagged"
   expect_out "AC prefix"
   expect_out "AC-MATH-1"
 
-t "non-canonical Feature Type is flagged"
-  mk_paste "bad-ft.txt" "Feature Type: Research Workflow"
+t "non-canonical Work Item Type is flagged"
+  mk_paste "bad-ft.txt" "Work Item Type: Research Workflow"
   run_cpg "$PASTE_PATH"
   expect_exit 1
-  expect_out "Feature Type"
+  expect_out "Work Item Type"
 
 t "non-canonical heading is flagged"
   mk_paste "bad-head.txt" $'## Tests / Validation\n'
@@ -113,11 +113,11 @@ t "report never proposes a canonical replacement (model's job, not the script's)
   expect_no_out "AC-VERIFY-N"
 
 t "multiple violations are all reported, not just the first"
-  mk_paste "bad-multi.txt" $'AC-MATH-1: x\nFeature Type: Research Workflow\n## Tests / Validation\n'
+  mk_paste "bad-multi.txt" $'AC-MATH-1: x\nWork Item Type: Research Workflow\n## Tests / Validation\n'
   run_cpg "$PASTE_PATH"
   expect_exit 1
   expect_out "AC prefix"
-  expect_out "Feature Type"
+  expect_out "Work Item Type"
   expect_out "Heading"
 
 # --- extractor correctness against a synthetic taxonomy (no drift risk) ----
@@ -126,18 +126,18 @@ t "extractor disambiguates SPEC vs TEST_STRATEGY headers with identical marker t
   SYN_TAXONOMY="$TEST_TMP/synthetic-taxonomy.md"
   cat > "$SYN_TAXONOMY" <<'EOF'
 ---
-#   taxonomy://FEATURE_TYPE
+#   taxonomy://WORK_ITEM_TYPE
 #   taxonomy://AC_PREFIX
 #   taxonomy://SPEC_SECTION_HEADERS
 #   taxonomy://TEST_STRATEGY_HEADERS
 ---
 
-## `taxonomy://FEATURE_TYPE` — Feature Type Values
+## `taxonomy://WORK_ITEM_TYPE` — Work Item Type Values
 
 ```
 ALLOWED VALUES (exact strings, case-sensitive):
   End-User Feature
-  NFR/Infrastructure
+  NFR Infrastructure
 ```
 
 ## `taxonomy://AC_PREFIX` — Acceptance Criteria Category Prefixes

@@ -15,7 +15,7 @@
 #   R2  scripts/<name>.sh, hooks/<name>.sh, templates/<name>  — repo-relative paths
 #       named in backticks. Same failure, written a different way.
 #
-# Scanned: every tracked *.md outside docs/ and the archive. docs/ is design-record
+# Scanned: every tracked *.md outside docs/. docs/ is design-record
 # prose that deliberately cites files as they stood at the time; ROADMAP.md and
 # CHANGELOG.md name paths that are gone or not yet built, which is their job.
 # `.untracked/` is gitignored local scratch — never part of the repo, so a stale
@@ -102,7 +102,7 @@ missing_hits=0
 while IFS= read -r f; do
   rel="${f#"$ROOT"/}"
   case "$rel" in
-    docs/*|ROADMAP.md|CHANGELOG.md|context/archive/*|tests/*|.untracked/*) continue ;;
+    docs/*|ROADMAP.md|CHANGELOG.md|tests/*|.untracked/*) continue ;;
   esac
   scanned=$((scanned + 1))
 

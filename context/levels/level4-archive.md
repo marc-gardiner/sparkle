@@ -44,7 +44,7 @@ Comprehensive archive with all artifacts.
 
 ## Archive Template
 
-Create `.sparkle/archive/<slug>-archive.md`:
+Create `.sparkle/completed/<slug>-closeout.md`:
 
 ```markdown
 # Archive: [System/Feature Name]

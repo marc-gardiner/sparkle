@@ -45,7 +45,7 @@ the contradiction — the tests are not exercising new behavior.
 ## Agent Rules (LOAD BEFORE WORKING)
 
 **FIRST — Critique-paste guard (MANDATORY):** If the task context contains any of
-the patterns `AC-[A-Z]+-\d+`, `Feature Type:`, or spec-section headers
+the patterns `AC-[A-Z]+-\d+`, `Work Item Type:`, or spec-section headers
 (`## [A-Z]`, `### [A-Z]`) that are **new** to the task file, load and apply
 `${CLAUDE_PLUGIN_ROOT}/context/critique-paste-guard.md` before making any edits.
 

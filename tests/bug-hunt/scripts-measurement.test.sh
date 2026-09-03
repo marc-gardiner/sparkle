@@ -34,7 +34,7 @@ slug: demo
 
 ## Specification
 
-**Feature Type**: End-User Feature
+**Work Item Type**: End-User Feature
 
 ### Acceptance Criteria
 

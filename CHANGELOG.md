@@ -7,10 +7,67 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Documentation only — no plugin behaviour changed, so no version bump. Batch 1 of the
-developer-experience alignment programme recorded as `ROADMAP.md` Phases 58-65.
+## [7.0.0] - 2026-09-03
+
+Four renames and one purge, in one release because they share an edit surface and doing
+them separately pays the reference-sweep cost four times. `ROADMAP.md` Phases 57 and 59,
+plus batch 1 of the developer-experience alignment programme (Phases 58-65).
+
+**Breaking for any initialized project.** Two of the renames move things a project owns:
+
+| Was | Is now | What has to move |
+|---|---|---|
+| `.sparkle/archive/` | `.sparkle/completed/` | the directory, and every `<slug>-archive.md` inside it becomes `<slug>-closeout.md` |
+| `**Feature Type**:` | `**Work Item Type**:` | the field header in every task file that declares a type |
+| `NFR/Infrastructure` | `NFR Infrastructure` | that field's value, wherever it is set |
+| `<slug>-spike.md` | `<slug>-options-analysis.md` | written research artifacts in `.sparkle/research/` |
+| `<slug>-staging-*-spike-card.md` | `<slug>-staging-*-evidence-brief.md` | staging evidence briefs in the same directory |
+| `## Spike State` | `## Research State` | the section header in any task file mid-research-run |
+
+No migration ships with this release — move the files and re-run `/sparkle:doctor`, which
+validates structure against `context/memory-manifest.md`. A missed `Work Item Type` site
+fails `scripts/taxonomy-lint.sh` T-002 rather than degrading quietly; a missed directory
+shows up as manifest drift.
+
+Two plugin-internal renames need nothing from a consumer: `context/archive/` →
+`context/ship/`, and the research templates and contract file that moved with their
+artifacts.
 
 ### Changed
+
+- **`context/archive/` → `context/ship/`.** Those three files load on every `/sparkle:ship`
+  run, and `CLAUDE.md`'s structure tree had to annotate them "LIVE, loaded by ship.md" to
+  stop readers assuming they were dead. The name had already misled a Tier 0 gate, not just
+  readers: `scripts/reference-guard.sh` excluded `context/archive/*` from its scan, filed
+  under "docs/ and the archive" — so the live prompt surface most likely to point at a
+  deleted file was the one surface the guard refused to check. That exclusion is gone.
+
+- **`.sparkle/archive/` → `.sparkle/completed/`, and `/sparkle:ship`'s step is now "close
+  out".** Archive means put away and probably never look at again; this directory holds
+  finished work specifically so it can be learned from — `/sparkle:brainstorm` mines it for
+  prior art, the rules consolidation reads its dates, the futures ledger indexes off it.
+  The artifact vocabulary follows: Task/Phase Archive modes are Task/Phase Close-Out, and
+  an "archive doc" is a close-out doc. The `land.archive` graph node id and the
+  `archive_strategy` config key deliberately do not move — they name a workflow position
+  and a PR-landing strategy, each with its own migration cost.
+
+- **`taxonomy://FEATURE_TYPE` → `taxonomy://WORK_ITEM_TYPE`.** The field types a unit of
+  work, and only one of the things it types is a feature — `/sparkle:task` exists for bug
+  fixes, and NFR work has never been a feature in any sense. The slash is gone from
+  `NFR/Infrastructure`, which read as a choice between two things rather than one category.
+  Field rename only; Phase 60 expands the set from two values to five.
+
+- **The research lane's artifacts have industry names.** Not a rename of the lane — the
+  problem was that its artifacts carried invented nouns that told a reader nothing about
+  what was inside them. A *spike card* is an **evidence brief** (one source's graded
+  findings); a *spike artifact* is an **options analysis** (verdicts, a decision register,
+  unknowns and experiments — it exists to drive a decision). `taxonomy://SPIKE_VERDICT`
+  loses its prefix and becomes `taxonomy://VERDICT`, since ADOPT / BORROW / TRAP / DEFER
+  are verdicts wherever they appear, and `Spike State` becomes `Research State` — a coined
+  name for the plain resumable-phase marker it always was. `discovery` was considered for
+  the lane and rejected: it already means the git in-flight index here, so it would trade
+  an inaccuracy for a collision. This frees `spike` for its actual meaning, a time-boxed
+  build to prove feasibility, which the MVE table already uses it for.
 
 - **The agents table in `README.md` now reads as a contract — *what goes in → what comes
   back*.** Its single `Focus` column had drifted into naming internal mechanics rather than
@@ -35,6 +92,24 @@ developer-experience alignment programme recorded as `ROADMAP.md` Phases 58-65.
 
 - **`README.md`'s table of contents is at the top**, above "Why Sparkle?", rather than 260
   lines in after Quick Start.
+
+### Fixed
+
+- **`/sparkle:ship` no longer points at a ledger deleted in 5.0.0.**
+  `context/ship/merge-and-pr.md` offered "the auto-build deviation ledger" as a source for
+  a PR body's *Where it deviated* section, so every ship run sent the model looking for
+  something that has not existed since `/sparkle:auto-build` was removed. The remaining
+  stale references to that command were sorted by one test — delete what reads as if the
+  command still exists, keep what reads as an epitaph — rather than blanket-purged: the
+  passages in `docs/user-guide.md` and `docs/technical-guide.md` exist specifically so the
+  idea is not re-proposed in a year, and `docs/lane-mirrored-command-structure-design.md`
+  is the design record that specified the deletion. `ROADMAP.md`'s four `## Blocked` items
+  all proposed work *on* the deleted command and moved to § Dropped, struck through and
+  intact, since they are the starting spec for any rebuilt unattended mode.
+
+- **`hooks/protected-branch-guard.sh` pointed a blocked `gh pr merge` at
+  `commands/archive.md`** in the message a user actually reads. That file was renamed to
+  `ship.md` in 5.1.0.
 
 ### Removed
 

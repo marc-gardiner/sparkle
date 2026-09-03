@@ -64,10 +64,10 @@ sparkle/
 │   ├── init.md            # Memory initialization (+ `uat` / `ux` setup subcommands)
 │   ├── plan.md            # Task planning (Level 2-4)
 │   ├── reflect.md         # Task reflection
-│   ├── research.md        # Evidence-driven research spike
+│   ├── research.md        # Evidence-driven research
 │   ├── roadmap.md         # Product roadmap management
 │   ├── rules-index.md     # Agent-rules index generation
-│   ├── ship.md            # Archive completed task + create pull request
+│   ├── ship.md            # Close out completed task + create pull request
 │   ├── task.md            # Quick task execution (Level 1)
 │   └── verify.md          # Code verification (+ `uat` subcommand)
 ├── agents/                 # Subagent methodologies
@@ -109,12 +109,12 @@ sparkle/
 │   ├── uat-ux-walker-agent.md
 │   └── uat-walker-agent.md
 ├── context/                # Progressive context files (loaded on demand, never all at once)
-│   ├── levels/                  # Level 1-4 planning / implementation / reflection / archive
+│   ├── levels/                  # Level 1-4 planning / implementation / reflection / close-out
 │   ├── build-steps/             # Per-step detail for /sparkle:build (step3-tdd … step11-git-completion)
 │   ├── init/                    # /sparkle:init sub-flows (default flow, brownfield, permissions, memory refresh, uat-init, ux-ingest)
 │   ├── verify/                  # /sparkle:verify sub-flows (code-verification, uat)
 │   ├── c4-steps/                # Per-step detail for /sparkle:c4 (step5-container)
-│   ├── archive/                 # /sparkle:ship's sub-flows (merge-and-pr, worktree + orphan cleanup) — LIVE, loaded by ship.md
+│   ├── ship/                    # /sparkle:ship's sub-flows (merge-and-pr, worktree + orphan cleanup)
 │   ├── workflow-graph.md        # THE contract for the workflow graph, its ledger, and how to query it
 │   ├── entry-lane.md            # THE prologue every command runs — authored once, not restated
 │   ├── iron-law.md              # THE debugging discipline every fix loop runs (+ its record)
@@ -140,7 +140,7 @@ sparkle/
 │   ├── agent-rules-loading.md   # How agent-rules/ + agent-rules-index.md reach a subagent
 │   ├── process-management.md    # Long-running process handling
 │   ├── brainstorming.md         # /sparkle:brainstorm conversational flow
-│   ├── spike-card-contract.md   # Spike research-card shape
+│   ├── evidence-brief-contract.md   # Evidence brief shape
 │   ├── critique-paste-guard.md  # Handling user-pasted external critique
 │   ├── observability-requirements.md
 │   ├── api-rest-requirements.md
@@ -172,9 +172,9 @@ sparkle/
 │   ├── product-template.md
 │   ├── sparkle-config-template.md
 │   ├── standards-template.md
-│   ├── spike-artifact-template.md
-│   ├── spike-deep-research-pasteback-template.md
-│   ├── spike-deep-research-probe-prompt-template.md
+│   ├── options-analysis-template.md
+│   ├── deep-research-pasteback-template.md
+│   ├── deep-research-probe-prompt-template.md
 │   ├── task-template.md
 │   ├── technology-template.md
 │   ├── uat-config-template.md
@@ -236,7 +236,7 @@ sparkle/
 | `/sparkle:build` | Write the failing tests, then the code that passes them — one phase per run | All levels |
 | `/sparkle:verify` | Check the work holds up — tests, build and lint; add `uat` to walk the journey in a browser | All levels |
 | `/sparkle:reflect` | Look back at finished work and record what the next task should do differently | All levels |
-| `/sparkle:ship` | Archive the finished task, promote what it taught, and open the PR | All levels |
+| `/sparkle:ship` | Close out the finished task, promote what it taught, and open the PR | All levels |
 | `/sparkle:c4` | Map the codebase as C4 architecture docs, built up from the code. Safe to re-run. | - |
 | `/sparkle:rules-index` | Rebuild your agent-rules index so dispatched agents pick up recent edits | - |
 | `/sparkle:init` | Set up Sparkle in this project — memory files, git config, optional browser UAT | - |
@@ -323,9 +323,9 @@ When initialized, the plugin creates:
 ├── technology.md         # Tech stack, external services, API, development commands
 ├── agent-rules/_learned/ # Auto-learned rules (frontmatter: derived_from, evidence_count, last_validated, superseded_by)
 ├── creative/             # Design decision documents (<slug>-feature-type.md), written by /sparkle:design
-├── research/             # /sparkle:research spike artifacts (<work-slug>-*)
+├── research/             # /sparkle:research options analyses (<work-slug>-*)
 ├── reflection/           # Task reflection documents (<slug>-reflection.md)
-├── archive/              # Completed task archives (<slug>-*.md)
+├── completed/            # Completed task close-out docs (<slug>-*.md)
 └── .local/               # Gitignored advisory cache (never a truth source)
 ```
 

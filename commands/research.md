@@ -3,14 +3,14 @@ description: Settle an open question with graded evidence before you commit to a
 argument-hint: <work-slug | topic-slug> [--topic] [--mode landscape|architecture|build-vs-buy|evaluation|implementation-scope|deep]
 ---
 
-# RESEARCH Command — Multi-Source Research Spike
+# RESEARCH Command — Multi-Source Research
 
 `/sparkle:research` is a repeatable, evidence-driven R&D command — an **uncertainty-reduction
 pipeline controller**. It classifies the ambiguity of a research question *first*, then
 routes to the right research lanes, grades every piece of evidence by source quality
 (A/B/C/D), synthesizes verdicts (ADOPT / BORROW / TRAP / DEFER), adversarially challenges
 high-stakes ADOPTs, and writes a planning-ready artifact to
-`.sparkle/research/<work-slug>-<artifact-slug>-spike.md`.
+`.sparkle/research/<work-slug>-<artifact-slug>-options-analysis.md`.
 
 > **Controller rule**: no research fan-out happens before Phase 0 produces an ambiguity
 > profile. The profile controls which lanes activate, at what depth, and which deep-research
@@ -29,7 +29,7 @@ Phase 1  Fan-out      → 5 lane agents in one message (concurrent)
 Phase 1b Deep probes  → 0–3 approved probes (human-assist or agent-run)   [optional]
 Phase 2  Synthesis    → verdict tables + Decision Register + Knowns/Unknowns + MVEs
 Phase 3  Adversarial  → refute high-stakes ADOPTs (≤3)
-Phase 4  Artifact     → HUMAN GATE #2 (A/B/C) → write spike artifact
+Phase 4  Artifact     → HUMAN GATE #2 (A/B/C) → write options analysis
 ```
 
 **Build status of this command file:** ✅ **Complete — runs end-to-end.**
@@ -44,7 +44,7 @@ Phase 4  Artifact     → HUMAN GATE #2 (A/B/C) → write spike artifact
 
 ## Entry
 
-**Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.** A spike
+**Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.** A research run
 is research that happens *before* a plan exists — it enters `spec.research`,
 task-independent, so it records no provenance; `entry.sync-check` and
 `entry.branch-check` skip. On any
@@ -54,7 +54,7 @@ error computing the context line, print the short form `[<repo>]` and continue.
 topic — see Step 1, which is this command's own work. Its interrupted-run
 detection (Step 1.5) is about a partial **research artifact**, not a partial
 workflow node, so it stays a step: the resumption-is-re-entry rule covers the
-graph, and a half-written spike artifact is not on the graph.
+graph, and a half-written options analysis is not on the graph.
 
 ---
 
@@ -102,7 +102,7 @@ ELSE (ARG is interpreted as a work slug):
 
 *(Satisfies AC-ERROR-2.)*
 
-Derive `artifact_slug` from the work/topic (kebab-case, ≤60 chars). Re-spikes use a new
+Derive `artifact_slug` from the work/topic (kebab-case, ≤60 chars). Re-runs use a new
 `artifact_slug` or a `-v2` suffix — approved artifacts are immutable.
 
 ---
@@ -120,37 +120,37 @@ Ctrl-C). Before any framing or fan-out runs, detect a partial run and let the hu
 |-------------|---------|--------------------|
 | `<work_slug>-framing.md` | Phase 0 framing brief written | 0 |
 | `<work_slug>-*-card.md` | one or more lane cards written | 1 |
-| `<work_slug>-staging-DRP-*-spike-card.md` | DRP staging card(s) | 1b |
+| `<work_slug>-staging-DRP-*-evidence-brief.md` | DRP staging card(s) | 1b |
 | `<work_slug>-<artifact_slug>-DRP-*-prompt.md` / `-pasteback.md` | human-assist probe in flight | 1b |
 | `<work_slug>-decisions-pending.md` | synthesis flagged high-stakes ADOPTs | 2–3 |
-| `<work_slug>-<artifact_slug>-spike.md` **with `status:` ≠ `approved`** | artifact draft, not yet approved | 4 (partial) |
+| `<work_slug>-<artifact_slug>-options-analysis.md` **with `status:` ≠ `approved`** | artifact draft, not yet approved | 4 (partial) |
 
-**2. Distinguish a completed spike from a partial one.** Read the first lines of any
-`<work_slug>-<artifact_slug>-spike.md` match:
+**2. Distinguish a completed research run from a partial one.** Read the first lines of any
+`<work_slug>-<artifact_slug>-options-analysis.md` match:
 
 ```
-IF a -spike.md exists with `status: approved`:
-    → This is a COMPLETED, IMMUTABLE spike — NOT an interrupted run. Do NOT offer resume.
+IF an -options-analysis.md exists with `status: approved`:
+    → This is a COMPLETED, IMMUTABLE research run — NOT an interrupted run. Do NOT offer resume.
       If the human re-invoked with the SAME artifact_slug, STOP with:
 
-        An approved spike artifact already exists at
-        .sparkle/research/<work_slug>-<artifact_slug>-spike.md.
-        Approved artifacts are immutable — re-spike with a new artifact slug
+        An approved options analysis already exists at
+        .sparkle/research/<work_slug>-<artifact_slug>-options-analysis.md.
+        Approved artifacts are immutable — re-run with a new artifact slug
         or a -v2 suffix (e.g. /sparkle:research <work_slug>  → derive <artifact_slug>-v2).
 
-      (A different artifact_slug is a fresh re-spike — fall through to Step 2.)
+      (A different artifact_slug is a fresh re-run — fall through to Step 2.)
 ```
 
-**3. Read the resumable phase.** If `source = work`, read `## Spike State` →
-`Spike Phase: N` from the work file. The "last completed phase" is the max of the
+**3. Read the resumable phase.** If `source = work`, read `## Research State` →
+`Research Phase: N` from the work file. The "last completed phase" is the max of the
 Execution-State phase and the highest phase implied by the signal files above.
 
-**4. Prompt — only when partial signals (or an in-progress `Spike Phase` that is not
+**4. Prompt — only when partial signals (or an in-progress `Research Phase` that is not
 `4 — complete`) exist:**
 
 ```
-A previous spike run for <work_slug> was not completed.
-  Last completed phase: <Phase N — name>   (from <Spike State | staging files>)
+A previous research run for <work_slug> was not completed.
+  Last completed phase: <Phase N — name>   (from <Research State | staging files>)
   Partial files: <list of matched signal files>
 
 Options:
@@ -166,14 +166,14 @@ IF A (re-run):
       .sparkle/research/_interrupted/<work_slug>-<run_date>/ (create if absent) — never delete;
       the human can recover them. Then CONTINUE to Step 2 as a clean run.
 IF B (resume):
-    → Set a `resume_from_phase: <N+1>` flag in Spike State and CONTINUE. Downstream steps
+    → Set a `resume_from_phase: <N+1>` flag in Research State and CONTINUE. Downstream steps
       reuse staging files only when valid: lane/DRP cards are honored solely if their header
       `framing_sha` + `approved_depth` + `approved_lanes` match the current run (Step 4 reuse
       rule); any mismatch makes a card stale → it is re-dispatched, not silently consumed.
       Resume skips re-framing only if the framing brief is intact; otherwise it re-runs Phase 0.
 ```
 
-If **no** partial signal exists and Spike State shows no in-progress `Spike Phase` (or none
+If **no** partial signal exists and Research State shows no in-progress `Research Phase` (or none
 at all), this is a normal new run — CONTINUE to Step 2 without prompting.
 
 *(Satisfies AC-ASYNC-3: partial-run detection by checking `.sparkle/research/`, an explicit
@@ -189,8 +189,8 @@ stable-prefix-first per `${CLAUDE_PLUGIN_ROOT}/context/cacheable-prompt-layout.m
 
 ```
 - subagent_type: "sparkle:research-framing-agent"
-- model: sonnet      # tiered routing default; overridable via sparkle-config § Research Spike
-- description: "Frame spike: <work_slug>"
+- model: sonnet      # tiered routing default; overridable via sparkle-config § Research
+- description: "Frame research: <work_slug>"
 - prompt: |
     ## Your Task
     Frame the research problem for: <work_slug>  (source: work | topic)
@@ -198,7 +198,7 @@ stable-prefix-first per `${CLAUDE_PLUGIN_ROOT}/context/cacheable-prompt-layout.m
     Mode override (if any): --mode <mode>   (else: classifier-driven depth)
 
     Produce the Phase 0 framing brief per your output contract: ambiguity profile
-    (8 dimensions), spike depth, research objectives + questions, activated-lane map,
+    (8 dimensions), research depth, research objectives + questions, activated-lane map,
     0–3 deep-research probes, and an MCP-availability probe. Write the brief to
     .sparkle/research/<work_slug>-framing.md and return a distilled summary.
 ```
@@ -206,8 +206,8 @@ stable-prefix-first per `${CLAUDE_PLUGIN_ROOT}/context/cacheable-prompt-layout.m
 The agent writes `.sparkle/research/<work_slug>-framing.md` and returns a distilled
 summary. The orchestrator holds the workflow state; it does **not** inline the full brief.
 
-**Initialize Spike State** in the work file (if `source = work`) per the interruption-recovery
-pattern (`${CLAUDE_PLUGIN_ROOT}/context/...`): `Spike Phase: 0 — framing` so a context reset
+**Initialize Research State** in the work file (if `source = work`) per the interruption-recovery
+pattern (`${CLAUDE_PLUGIN_ROOT}/context/...`): `Research Phase: 0 — framing` so a context reset
 resumes from the gate. For ad-hoc topics (no work file), state lives only in the staging file.
 
 ---
@@ -215,11 +215,11 @@ resumes from the gate. For ad-hoc topics (no work file), state lives only in the
 ## Step 3: Human Gate #1 — Proceed / Narrow / Abort  (Phase 0 gate)
 
 Present the framing brief to the human. The gate **must** show the **Ambiguity Profile** and
-the **Activated Lanes** (with spike depth) side by side, because the profile is what controls
+the **Activated Lanes** (with research depth) side by side, because the profile is what controls
 lane activation and depth *(AC-VERIFY-6)*:
 
 ```
-SPIKE FRAMING — <work_slug>
+RESEARCH FRAMING — <work_slug>
 
 ## Research Objectives
 [objectives]
@@ -229,7 +229,7 @@ SPIKE FRAMING — <work_slug>
 | …         | …     | …            |
 (omitted, low ambiguity: …)
 
-## Activated Lanes  (Spike Depth: light | standard | deep)
+## Activated Lanes  (Research Depth: light | standard | deep)
 | Lane | Status | Reason |
 | …    | …      | …      |
 
@@ -252,12 +252,12 @@ Proceed with these N lane(s) at <depth> depth and the probe dispositions above?
 
 ```
 IF abort:
-    → STOP. Write nothing beyond the framing staging file. Log "Spike aborted at Phase 0 gate."
+    → STOP. Write nothing beyond the framing staging file. Log "Research aborted at Phase 0 gate."
 IF narrow:
     → Apply the human's narrowing (lanes/depth/objectives, or a probe's question/disposition),
       update the framing staging file, and RE-DISPLAY this gate. Loop until proceed or abort.
 IF proceed:
-    → Record the approved lane set + depth + per-probe gate_dispositions in Spike State, then
+    → Record the approved lane set + depth + per-probe gate_dispositions in Research State, then
       CONTINUE to Step 4 (Research Fan-Out). Approved probes run in Step 4b (Phase 1b); the lane
       agents ship as of build Phase 2 and the build-status guard now sits before Phase 2 synthesis.
 ```
@@ -278,7 +278,7 @@ The approved lanes run now. Dispatch the **ACTIVATED** lane agents (from the Pha
 (the Phase 2 synthesis barrier). Pass each: `work_slug`, the framing-brief path, `run_id`, `framing_sha`,
 and the approved `depth`/`lanes` (stable-prefix-first per
 `${CLAUDE_PLUGIN_ROOT}/context/cacheable-prompt-layout.md`). Each agent reads the work file + framing
-brief, runs its tool→fallback chain, writes its spike card (stamping the identity fields), and returns
+brief, runs its tool→fallback chain, writes its evidence brief (stamping the identity fields), and returns
 a distilled summary (the orchestrator does not inline card bodies).
 
 | Lane (dispatch only if ACTIVATE) | Agent | Card file |
@@ -290,7 +290,7 @@ a distilled summary (the orchestrator does not inline card bodies).
 | Internal / Codebase    | `sparkle:research-codebase`               | `…-codebase-card.md` |
 
 - **Evidence grading (AC-VERIFY-7)**: every card carries A/B/C/D grades per source via the shared
-  contract `${CLAUDE_PLUGIN_ROOT}/context/spike-card-contract.md`.
+  contract `${CLAUDE_PLUGIN_ROOT}/context/evidence-brief-contract.md`.
 - **Graceful degradation (AC-ERROR-1)**: each lane owns its MCP→WebSearch/WebFetch fallback at
   point of use; the card header records `mcp_servers_available`/`fallback_used`. With **all** MCP
   servers absent the fan-out still completes on fallbacks — no hard failure. SKIP lanes are recorded,
@@ -300,10 +300,10 @@ a distilled summary (the orchestrator does not inline card bodies).
   `Status` is COMPLETE/EMPTY. Any mismatch (framing brief changed, re-scoped depth/lanes, different run)
   or a non-terminal status makes the card **stale** → ignore it and re-dispatch the lane. Dispatch only
   lanes whose cards are missing, incomplete, or stale — so a later `/sparkle:research` on the same slug never
-  silently consumes an out-of-date card. `## Spike State` (`Spike Phase: 1 — fan-out`, with `run_id`)
+  silently consumes an out-of-date card. `## Research State` (`Research Phase: 1 — fan-out`, with `run_id`)
   tracks which lanes have returned this run.
 
-After all activated lanes return, record the lane summaries in Spike State and CONTINUE.
+After all activated lanes return, record the lane summaries in Research State and CONTINUE.
 
 ---
 
@@ -317,18 +317,18 @@ For each probe with `gate_disposition: approve` and `run_mode: human-assist`:
 1. **Materialize the per-probe files** from templates (substituting `work_slug`, `artifact_slug`,
    `DRP-00N`, the research question, ambiguity dimension, objectives):
    - `.sparkle/research/<work_slug>-<artifact_slug>-DRP-00N-prompt.md`
-     ← `${CLAUDE_PLUGIN_ROOT}/templates/spike-deep-research-probe-prompt-template.md`
+     ← `${CLAUDE_PLUGIN_ROOT}/templates/deep-research-probe-prompt-template.md`
    - `.sparkle/research/<work_slug>-<artifact_slug>-DRP-00N-pasteback.md`
-     ← `${CLAUDE_PLUGIN_ROOT}/templates/spike-deep-research-pasteback-template.md` (empty raw section,
+     ← `${CLAUDE_PLUGIN_ROOT}/templates/deep-research-pasteback-template.md` (empty raw section,
        `Status: PENDING`) — *AC-VERIFY-6B*.
 2. **Pause for the human**: "Approved human-assist probe(s) DRP-00N: copy each `-prompt.md` into
    Claude.ai Deep Research, paste the report into the matching `-pasteback.md` under
    `## Raw Deep Research Output`, set `Status: COMPLETE`, then reply `proceed`." Record
-   `Spike Phase: 1b — awaiting pasteback` in Spike State (resumable).
-3. **Normalize** each `COMPLETE` pasteback into a staging spike card conforming to the shared contract
-   (`${CLAUDE_PLUGIN_ROOT}/context/spike-card-contract.md`) with `source_tool: deep-research-human`,
+   `Research Phase: 1b — awaiting pasteback` in Research State (resumable).
+3. **Normalize** each `COMPLETE` pasteback into a staging evidence brief conforming to the shared contract
+   (`${CLAUDE_PLUGIN_ROOT}/context/evidence-brief-contract.md`) with `source_tool: deep-research-human`,
    stamping `run_id`/`framing_sha`/`approved_depth`/`approved_lanes` (reuse-safe like a lane card). Write
-   `.sparkle/research/<work_slug>-staging-DRP-00N-spike-card.md`. DR synthesis is grade-capped at B.
+   `.sparkle/research/<work_slug>-staging-DRP-00N-evidence-brief.md`. DR synthesis is grade-capped at B.
 4. **Degrade, never block (AC-ERROR-4)**: if a pasteback is empty, the human skips, or Deep Research is
    unavailable, mark the probe `SKIPPED`/`DEGRADED` in the artifact + provenance (`deep_research_probes_run`
    / `deep_research_probes_skipped` with the reason) and proceed — no probe failure blocks Phase 2–4.
@@ -340,7 +340,7 @@ For each probe with `gate_disposition: approve` and `run_mode: agent-run` (build
    (`probe_id`/`research_question`/`ambiguity_dimension`/`expected_output_shape`), `run_id`, `framing_sha`,
    `approved_depth`, `approved_lanes`, and the framing-brief path. The agent runs the academic→practitioner
    retrieval chain and writes its staging card to
-   `.sparkle/research/<work_slug>-staging-DRP-00N-spike-card.md` with `source_tool: deep-research-agent`
+   `.sparkle/research/<work_slug>-staging-DRP-00N-evidence-brief.md` with `source_tool: deep-research-agent`
    (shared-contract shape; per-source grades; no verdicts; DR synthesis capped at B) — *AC-VERIFY-6C*.
 6. **Degrade, never block (AC-ERROR-4)**: if the agent exhausts its budget or its tools fail, it returns a
    `DEGRADED` card with partial findings; a failed probe never blocks Phase 2–4 — record the reason in
@@ -350,7 +350,7 @@ The Phase 4 artifact's `## Activated Lanes` lists each probe's gate disposition 
 (COMPLETE/SKIPPED/DEGRADED/PENDING) — *AC-VERIFY-6A*. Both paths emit the same staging-card shape Phase 2
 synthesis consumes; synthesis does not branch on probe path, only on card content + grades.
 
-After Step 4 + Step 4b complete, record results in Spike State and CONTINUE to Step 5.
+After Step 4 + Step 4b complete, record results in Research State and CONTINUE to Step 5.
 
 ---
 
@@ -358,7 +358,7 @@ After Step 4 + Step 4b complete, record results in Spike State and CONTINUE to S
 
 Dispatch `sparkle:research-synthesis-agent`. If its model is unavailable, **STOP and tell the
 user** — do not dispatch it on a weaker one. Synthesis assigns the verdicts the whole
-spike is for, and a downgraded run returns verdicts that look identical and are not.
+research run is for, and a downgraded run returns verdicts that look identical and are not.
 Waiting is cheap; a silently weaker decision surface is not. It reads
 all lane cards + DRP staging cards + the framing brief + the shared contract, and writes the decision
 surface into the artifact draft: `## Verdict Table` (tokens ∈ {ADOPT,BORROW,TRAP,DEFER} only — AC-VERIFY-2;
@@ -367,7 +367,7 @@ each rationale cites findings — AC-INTEGRATION-2), `## Knowns` / `## Unknowns 
 (≥1 per top-3 Unknown — AC-VERIFY-10); and it flags high-stakes ADOPTs (≤3) to
 `.sparkle/research/<work_slug>-decisions-pending.md`. The **ADOPT evidence gate** (≥1 A or ≥2 independent
 B — AC-VERIFY-8) is enforced **excluding** `OUT-OF-WINDOW`/`[SOURCE UNVERIFIED]` rows (contract guard).
-Record `Spike Phase: 2 — synthesis` in Spike State.
+Record `Research Phase: 2 — synthesis` in Research State.
 
 ## Step 6: Phase 3 — Adversarial + Phase 3b first-principles + peer-review  (build Phase 3 — IMPLEMENTED)
 
@@ -405,7 +405,7 @@ single point that guarantees no review is lost:
   **explicitly accept** at the Phase 4 gate. **The final artifact must never contain an unchanged ADOPT
   after a Revised / hard-reject / FATAL disposition** (no silent ADOPT).
 - A first-principles **Unsupported** assumption under an ADOPT is added to `## Phase 4 Overrides` too.
-- Record the reconciliation (verdicts changed; overrides pending) in Spike State, then CONTINUE to Step 7.
+- Record the reconciliation (verdicts changed; overrides pending) in Research State, then CONTINUE to Step 7.
 
 ## Step 7: Phase 4 — Human Gate #2 + Artifact write + handoff  (build Phase 4 — IMPLEMENTED)
 
@@ -430,7 +430,7 @@ unknown action triggers a **clarification question** — never an automatic repa
 
 ### Step 7b — Write the artifact (option A or B)
 
-Assemble `${CLAUDE_PLUGIN_ROOT}/templates/spike-artifact-template.md` from the **reconciled** decision
+Assemble `${CLAUDE_PLUGIN_ROOT}/templates/options-analysis-template.md` from the **reconciled** decision
 surface + the lane/DRP card findings + framing brief:
 - **The 14 required `##` sections (AC-VERIFY-1) in order**, plus the additional `## Findings by Angle`
   (15 `##` headers total); none left as `TBD`/`N/A`. Every **Verdict cell is a bare canonical token**
@@ -441,9 +441,9 @@ surface + the lane/DRP card findings + framing brief:
   source; any that cannot is marked `[SOURCE UNVERIFIED]`, never stated as fact (AC-INTEGRATION-1).
 - Verdicts are the **post-review reconciled** ones — no unchanged ADOPT after a hard reject (AC-RISK-1).
 
-Write to `.sparkle/research/<work_slug>-<artifact_slug>-spike.md`, set `status: approved`, then **remove
+Write to `.sparkle/research/<work_slug>-<artifact_slug>-options-analysis.md`, set `status: approved`, then **remove
 the `decisions-pending.md` staging file** (folded into the artifact). Approved artifacts are **immutable** —
-re-spike uses a new artifact slug or `-v2`.
+re-run uses a new artifact slug or `-v2`.
 
 ### Step 7c — Option A handoff (AC-ASYNC-4)
 
@@ -451,7 +451,7 @@ On **option A** only, dispatch `sparkle:research-planning-handoff` over the writ
 `.sparkle/research/<work_slug>-<artifact_slug>-handoff.md` (top-3 ADOPTs / Unknowns / MVEs + narrative)
 for `/sparkle:plan`'s Spec Writer. **Option C** writes nothing and re-enters Phase 0 with narrowed angles.
 
-Record `Spike Phase: 4 — complete` in Spike State. `/sparkle:research` now runs end-to-end.
+Record `Research Phase: 4 — complete` in Research State. `/sparkle:research` now runs end-to-end.
 
 ---
 
@@ -459,18 +459,18 @@ Record `Spike Phase: 4 — complete` in Spike State. `/sparkle:research` now run
 
 | Phase | Default model | Override |
 |-------|---------------|----------|
-| 0 Framing, 1 Lenses | Sonnet | `sparkle-config.md` § Research Spike |
+| 0 Framing, 1 Lenses | Sonnet | `sparkle-config.md` § Research |
 | 2 Synthesis, 3 Adversarial | Opus | same |
 
 **There is no automatic downgrade.** If a phase's model is unavailable, STOP and tell the
-user; the spike resumes from its `## Spike State` when the model is back. Phases 2 and
+user; the research run resumes from its `## Research State` when the model is back. Phases 2 and
 3 assign the verdicts and then try to refute them — a weaker model produces output in the
 same shape, so a downgrade is invisible at the point where it matters most. Only an
 explicit override in `sparkle-config.md` changes a phase's model.
 
 ## Interruption Recovery
 
-Each phase boundary updates the work file's `## Spike State` (`Spike Phase: N`). On
+Each phase boundary updates the work file's `## Research State` (`Research Phase: N`). On
 re-invocation, **Step 1.5 detects a partial run** (staging files in `.sparkle/research/` +
 the Execution-State phase) and gives the human an explicit **[A] re-run / [B] resume** choice
 before any work — a partial artifact is never silently overwritten (AC-ASYNC-3). On resume,
@@ -480,7 +480,7 @@ current run** (Step 4 reuse rule); stale cards are re-dispatched, not regenerate
 ## Usage
 
 ```
-/sparkle:research <work-slug>                     # spike scoped to an existing task file
+/sparkle:research <work-slug>                     # research run scoped to an existing task file
 /sparkle:research <topic-slug> --topic            # ad-hoc research on a free topic
 /sparkle:research <work-slug> --mode architecture # force a mode (depth/lane preset); classifier still runs
 ```

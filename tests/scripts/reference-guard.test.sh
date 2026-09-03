@@ -148,7 +148,7 @@ t "scope: a dangling reference inside .untracked/ is not a failure"
   # defect in the plugin's instructions. The guard was walking it anyway, which
   # is why it reported FAIL on a clean checkout (ROADMAP.md Phase 52, PR1).
   root=$(mk_root); mkdir -p "$root/.untracked"
-  md "$root" .untracked/scratch-notes.md 'Old analysis of `commands/auto-build.md`.'
+  md "$root" .untracked/scratch-notes.md 'Old analysis of `commands/does-not-exist.md`.'
   run_ref "$root"
   expect_exit 0
 

@@ -4,7 +4,7 @@
 # and treat each closed set as an exhaustive allow-list.
 #
 # Anchors used by agents and the taxonomy linter:
-#   taxonomy://FEATURE_TYPE
+#   taxonomy://WORK_ITEM_TYPE
 #   taxonomy://AC_PREFIX
 #   taxonomy://AC_PRIORITY
 #   taxonomy://TASK_SECTIONS
@@ -12,7 +12,7 @@
 #   taxonomy://TEST_STRATEGY_HEADERS
 #   taxonomy://VERIFICATION_METHOD_FIELDS
 #   taxonomy://CREATIVE_PHASE_TYPE
-#   taxonomy://SPIKE_VERDICT
+#   taxonomy://VERDICT
 #   taxonomy://UAT_SEVERITY
 #   taxonomy://COMPLEXITY_LEVEL
 #
@@ -27,17 +27,17 @@ This file is the **single source of truth** for all token allow-lists enforced b
 
 ---
 
-## `taxonomy://FEATURE_TYPE` — Feature Type Values
+## `taxonomy://WORK_ITEM_TYPE` — Work Item Type Values
 
-Exactly two values are permitted for the `**Feature Type**:` field in a task spec.
+Exactly two values are permitted for the `**Work Item Type**:` field in a task spec.
 
 ```
 ALLOWED VALUES (exact strings, case-sensitive):
   End-User Feature
-  NFR/Infrastructure
+  NFR Infrastructure
 ```
 
-**FORBIDDEN:** Any other string, including trailing parentheticals or sub-classifications (e.g. `NFR/Infrastructure (analytical deliverable)` or `Research Workflow`). If a sub-classification is useful for human readers, place it in a parenthetical **note** on the next line rather than in the field value itself.
+**FORBIDDEN:** Any other string, including trailing parentheticals or sub-classifications (e.g. `NFR Infrastructure (analytical deliverable)` or `Research Workflow`). If a sub-classification is useful for human readers, place it in a parenthetical **note** on the next line rather than in the field value itself.
 
 ---
 
@@ -45,7 +45,7 @@ ALLOWED VALUES (exact strings, case-sensitive):
 
 The complete allow-list of AC prefixes. The linter matches the regex `^AC-([A-Z]+)-\d+:` and requires the captured group to be in this set.
 
-Which Feature Type each prefix is legal in is **not** stated here — it is data, in
+Which Work Item Type each prefix is legal in is **not** stated here — it is data, in
 `taxonomy://APPLICABILITY` below, where a script can read it. It used to be a clause on each
 line, which meant the rule enforcing it (T-008) hardcoded its own copy of the pair.
 
@@ -111,9 +111,9 @@ The description after the colon IS preserved; only the prefix is constrained. `A
 
 ---
 
-## `taxonomy://APPLICABILITY` — Which Feature Type a Token Is Legal In
+## `taxonomy://APPLICABILITY` — Which Work Item Type a Token Is Legal In
 
-Some tokens belong to one Feature Type only. `AC-ENTRY` describes where a *user* reaches a
+Some tokens belong to one Work Item Type only. `AC-ENTRY` describes where a *user* reaches a
 feature, which infrastructure work does not have; `AC-VERIFY` describes a structural check,
 which is not how a user journey is expressed. Same for the spec sub-headers: an NFR task has
 a `Verification Method` where an End-User feature has an `Invocation Method`.
@@ -121,17 +121,17 @@ a `Verification Method` where an End-User feature has an `Invocation Method`.
 That was prose annotation on each token until 2026-08-16, so nothing could read it and the
 rule enforcing it hardcoded its own copy of one pair. It is data now.
 
-A token absent from this list is legal in both Feature Types.
+A token absent from this list is legal in both Work Item Types.
 
 ```
-APPLICABILITY (token → the Feature Types it is legal in):
+APPLICABILITY (token → the Work Item Types it is legal in):
   AC-ENTRY               End-User Feature
   AC-HAPPY               End-User Feature
-  AC-VERIFY              NFR/Infrastructure
-  AC-INTEGRATION         NFR/Infrastructure
+  AC-VERIFY              NFR Infrastructure
+  AC-INTEGRATION         NFR Infrastructure
   Invocation Method      End-User Feature
   Success Criteria       End-User Feature
-  Verification Method    NFR/Infrastructure
+  Verification Method    NFR Infrastructure
 ```
 
 **Absence means unconstrained, deliberately.** `AC-ERROR` and `AC-ASYNC` are documented for
@@ -173,12 +173,12 @@ ALLOWED SECTIONS (exact strings):
   Creative Phases         one entry per taxonomy://CREATIVE_PHASE_TYPE
   Workflow Provenance     the committed itinerary and the append-only ledger
   Guard & Recovery Log    written by /sparkle:build — observed guard/recovery signals
-  Spike State             written by /sparkle:research — the resumable spike phase
+  Research State          written by /sparkle:research — the resumable research phase
 ```
 
 **FORBIDDEN:** `Execution State` and any per-command status block. ROADMAP.md Phase 7 deleted
 it: position is a node id in the `## Workflow Provenance` ledger, and a second copy of it in
-prose is a copy that drifts. `Guard & Recovery Log` and `Spike State` are the things that
+prose is a copy that drifts. `Guard & Recovery Log` and `Research State` are the things that
 lived in that block and are *not* position — which is why they survived it with homes of
 their own. (`Halt Record` was a third; it left with `/sparkle:auto-build`, the only command
 that ever wrote it — ROADMAP.md Phase 52, PR1.)
@@ -189,7 +189,7 @@ that ever wrote it — ROADMAP.md Phase 52, PR1.)
 
 The `## Specification` section may contain these `###`-level sub-headers.
 
-As with AC prefixes, which Feature Type a sub-header is legal in lives in
+As with AC prefixes, which Work Item Type a sub-header is legal in lives in
 `taxonomy://APPLICABILITY`, not in an annotation here. `Verification Method` replaces
 `Invocation Method` on the NFR path.
 
@@ -241,7 +241,7 @@ ALLOWED SUB-HEADERS (exact strings):
 
 ## `taxonomy://VERIFICATION_METHOD_FIELDS` — Required Fields in Verification Method
 
-For NFR/Infrastructure tasks, the `### Verification Method` block must include all four fields.
+For NFR Infrastructure tasks, the `### Verification Method` block must include all four fields.
 
 ```
 REQUIRED FIELDS (exact bold-key strings):
@@ -272,9 +272,9 @@ Written in a task file as `[Type] design`, e.g. `- [ ] User Journey design → p
 
 ---
 
-## `taxonomy://SPIKE_VERDICT` — Spike Synthesis Verdicts
+## `taxonomy://VERDICT` — Synthesis Verdicts
 
-Assigned by `agents/research-synthesis-agent.md` to every candidate a spike evaluates. That file
+Assigned by `agents/research-synthesis-agent.md` to every candidate a research run evaluates. That file
 carries the full semantics and the ADOPT evidence gate; this block is the closed set itself, so
 consumers read one list rather than re-deriving it from prose.
 
