@@ -47,7 +47,17 @@ code review) from a discussion of the "push context to reviewers, let implemente
 heuristic: the point of the push is to take the context-selection decision away from the review
 sub-agent so it is reproducible and auditable, and the roadmap already had the pushed-block
 half (`SYSTEM PATTERNS`, `NAMING CONVENTIONS`) but left the conditional half to the agent's
-judgment by deliberate choice in `context/batched-context-loading.md`.
+judgment by deliberate choice in `context/batched-context-loading.md`. **2026-09-03 added
+Phases 58-65** from Marc's read of `README.md` — a developer-experience review rather than a
+code audit, on the thesis that *the architecture is designed and the naming layer accreted*,
+so the surface does not teach the structure underneath it. Six of the review's findings were
+prose-only and shipped the same day (see `CHANGELOG.md`); the eight phases are what needed
+more. Two of its conclusions reorder existing work rather than adding: **Phase 65 runs before
+Phase 51** (audit the invented vocabulary before writing it into a dictionary), and **Phase 25
+moves inside Phase 63** (mutation testing is one line item in a quality-engineering plan, not
+the whole account of it). Marc's explicit scoping calls during the review are recorded at the
+phases they constrain — no action on `/sparkle:design` until Phase 58's map exists,
+`/sparkle:go` keeps its name, and static analysis stays with the tools that already do it.
 
 **Phase 0 (delete backwards compatibility) and the first test suite shipped 2026-08-05/08** —
 see `CHANGELOG.md`. Phase 0 removed 1,353 net lines across 51 files, which invalidated line
@@ -1064,6 +1074,13 @@ unchanged. See `docs/workflow-graph-design.md` §9e for the full as-built record
 ---
 
 ## Phase 25 — Prove tests have teeth: a mutation check in both Iron Law fix loops
+
+**Relocated 2026-09-03 (Marc): this becomes a line item inside Phase 63's quality-engineering
+plan, and its execution home moves to Phase 61's Adversarial Verifier.** The scoping below is
+sound and survives both moves — what changes is that mutation testing stops being Sparkle's
+whole account of how it checks its tests, and stops running inside `build-tdd-agent`, which
+would have had the agent that wrote the code grading its own tests. Keep this section as the
+design detail; read Phase 61 and Phase 63 for where it lands.
 
 Follows directly from the NFR quality-dimensions conversation (2026-08-08; see § Blocked). **External corroboration, 2026-08-17:** Addy Osmani's ["Agentic Code Quality"](https://addyo.substack.com/p/agentic-code-quality) names mutation testing directly as one of the constraint types that make agent-generated code trustworthy ("generate variations of code, run it against the same tests, and make sure that people aren't sneaking bugs in"), checked here against Sparkle's own scoping rather than taken on the article's authority. Mutation testing has no presence anywhere in Sparkle — confirmed by search — and appears exactly once in Story Complete's bug-hunt notes as "considered, not run" (`docs/plans/bug-hunt-remediation-2026-07-21.md:590`). The original framing treated it as too expensive for anything but a version-boundary sweep. That's wrong once the scope is corrected: a full-codebase sweep is expensive; checking whether the tests a single TDD cycle just wrote would catch a fault in the code that same cycle just wrote is not — the same shape as `context/affected-test-selection.md`'s already-adopted pattern of running only affected tests inside a phase's fix loop, not the full suite.
 
@@ -2122,6 +2139,11 @@ throughout — the field below is named accordingly.
 
 ## Phase 51 — A canonical registry of Sparkle's own leading words
 
+**Now runs after Phase 65 (2026-09-03, Marc).** Writing the invented vocabulary into a
+canonical dictionary *enshrines* it, so the audit of which coined terms should have been
+industry words all along has to come first. What survives that filter is what this phase
+documents — a smaller and far more defensible dictionary than the unfiltered one.
+
 Added 2026-08-24, from the same review, extended beyond Phase 50's single term. mattpocock/skills
 maintains its leading-word vocabulary (`tight`, `frontier`, `fog of war`, `handoff`, `harness`,
 `human-in-the-loop`, `spec`, `ticket`, `session`, `seam`, and more) as a canonical, hyperlinked
@@ -2429,6 +2451,13 @@ targets"*). They are the external labels the items below assume exist; without t
 has nothing grounded to feed.
 
 ### Vertical slices as the default phase decomposition
+
+**Independently corroborated 2026-09-03 (Marc, from the README review):** `README.md`'s own
+"Multi-Phase Implementation with Human Gates" illustration was itself horizontal — schema,
+then service, then endpoints, then frontend — directly contradicting the sentence beneath it
+promising each phase is "a working, tested increment." The example was corrected to a steel
+thread in the free tier; **the enforcement half is this item**, and a plan whose first phase
+delivers no user-reachable path is the thing to flag.
 
 `commands/plan.md` Step 5 asks each phase for "testable, demonstrable progress" but only
 mandates that the *final* phase delivers the entry-to-success flow. `context/levels/level3-planning.md`
@@ -2746,6 +2775,306 @@ that a reader would recognise as history — an epitaph, a design record, or a d
 and no hit in `commands/`, `agents/`, or `context/` outside the two that explain an absence.
 `CHANGELOG.md` is excluded throughout: it is the historical record, and rewriting history
 there is the one thing this phase must not do.
+
+---
+
+## Phase 58 — The capability map: agents by shape, not by owning command
+
+**Do this before Phases 59, 61 and the `/sparkle:design` question — three decisions are
+waiting on what it shows.** Added 2026-09-03 from the README review; see § Phases 58-65 in
+the provenance note at the head of this file.
+
+Sparkle has ~40 agents and 15 commands, listed alphabetically in three flat directories.
+Nothing anywhere states which agents do the same *kind* of work, so duplication is invisible
+until someone reads two files side by side. Two pieces of evidence that it is already
+happening, both checkable now: `uat-walker-agent` and `uat-ux-walker-agent` carry **identical
+tool grants** and both drive a live app in a browser — they differ only in what they write at
+the end. And `uat-synthesizer-agent`, `research-synthesis-agent`, `c4-entity-aggregator-agent`
+and `c4-glossary-aggregator-agent` are all *fan-in aggregation* under four names.
+
+**A command → agent map would not show this.** It would draw the tree that already exists —
+`research` owns 11, `c4` owns 9, `go`/`doctor`/`roadmap`/`rules-index` own none — and tell
+you nothing you cannot get from `grep`. The map has to be keyed on **capability shape**, with
+the owning command as a column rather than the organising principle.
+
+- [ ] **Generate it, do not write it.** `scripts/agent-registry-guard.sh` already resolves
+      every agent to its dispatch sites; a `--map` output reuses that resolution and cannot
+      drift from the registry the way a hand-maintained table would. Same doctrine as
+      CLAUDE.md's own note on its Commands table being a copy that has already gone stale
+      once.
+- [ ] **Key rows on shape.** The candidate set from the review, to be confirmed against the
+      real roster rather than assumed: **walk** something live, **extract** facts from a
+      corpus, **aggregate** many agents' findings into one judged output, **author** an
+      artifact from evidence, **verify** a claim independently. Expect the classification
+      itself to be the contentious part — a shape an agent half-fits is a finding, not a
+      rounding error.
+- [ ] **Publish in `docs/technical-guide.md`**, next to the subagent-tiering section that
+      already explains why delegation is shaped the way it is.
+- [ ] **Then, and only then, answer the three questions blocked on it.** (a) Is the walker /
+      report-writer / spec-writer trio actually UAT-specific, or general capability filed
+      under the command that first needed it? (b) Does `/sparkle:design` earn its own command,
+      or are its four agents better nested under the lanes that call them? — Marc's explicit
+      call 2026-09-03 was to take **no action** on this until the map exists. (c) Is the
+      command surface cohesive enough that `/sparkle:go` sits credibly at the top of it? Marc
+      is content with the name; the open question is the shape underneath it.
+
+Consolidation itself is deliberately **not** scoped here. Naming what to merge before the map
+exists is the same mistake the map is meant to fix.
+
+---
+
+## Phase 59 — Naming alignment: the research lane's artifacts, the work-item field, and two archives
+
+One release, four renames, because doing them separately pays the version-bump and
+reference-sweep cost four times. Added 2026-09-03 from the README review.
+
+**This is not a find-and-replace of `spike` → `research`.** That was the first framing and
+Marc rejected it as too shallow: the problem is not that the lane is called the wrong word,
+it is that its artifacts carry **invented nouns that do not differentiate anything**. "Spike
+card" and "spike artifact" do not tell a reader what is inside them, and industry already has
+words that do.
+
+- [ ] **Name the research lane's artifacts for what they are.** spike card → **evidence
+      brief** (one source's graded findings); spike artifact → **options analysis** (it
+      carries verdicts, a decision register, unknowns and experiments, and exists to drive a
+      decision); `taxonomy://SPIKE_VERDICT` → the verdicts, unprefixed; `Spike State` → plain
+      resumable state, which needs no name of its own. 232 references across 31 tracked
+      files as of 2026-09-03 (`git grep`, excluding `.untracked/`) — recount rather than
+      trusting it.
+- [ ] **Prefer `research` over `discovery` for the lane itself.** `discovery` already means
+      the git in-flight index in this codebase (`entry.discovery-check`,
+      `context/discovery.md`); reusing it would trade an inaccuracy for a collision.
+- [ ] **This frees the word `spike` for its actual meaning** — a time-boxed build to prove
+      feasibility, which is legitimate work Sparkle cannot currently type. Related to Phase
+      60's work-item types; do not spend it on the research lane.
+- [ ] **`taxonomy://FEATURE_TYPE` → `WORK_ITEM_TYPE`**, and drop the slash from
+      `NFR/Infrastructure`. Worth doing as a rename in this pass even though Phase 60
+      expands the value set — it is the same edit surface, and splitting it means sweeping
+      it twice.
+- [ ] **`.sparkle/archive/` → `.sparkle/completed/`**, and `/sparkle:ship`'s step becomes
+      "close out" rather than "archive". Archive means *put away and probably never look at
+      again*; this directory holds finished work specifically **so it can be learned from**,
+      which is the opposite.
+- [ ] **`context/archive/` → `context/ship/` — this one is a correction, not a preference.**
+      Those files are loaded on every `/sparkle:ship` run. The CLAUDE.md structure tree has
+      to annotate them "LIVE, loaded by ship.md" to stop a reader assuming they are dead,
+      which is the tell that the directory name is actively lying.
+- [ ] **Version bump + CHANGELOG rename table**, and run `scripts/reference-guard.sh` and
+      `scripts/taxonomy-lint.sh` over the sweep — two of these touch linter-enforced closed
+      sets, so a missed reference fails a gate rather than degrading quietly.
+
+The broader vocabulary question — *which* of Sparkle's invented terms should be industry
+words — is Phase 65, deliberately separated because it is judgment work rather than a sweep.
+
+---
+
+## Phase 60 — Work item types: five values, and modernization gets a home
+
+Added 2026-09-03 from the README review. **The most expensive item in this programme and the
+only one that widens what Sparkle can do rather than what it is called.**
+
+`taxonomy://FEATURE_TYPE` has exactly two values — `End-User Feature` and
+`NFR/Infrastructure`. Two consequences, both checkable in the repo today:
+
+**Modernization has nowhere to go.** A framework upgrade files under Infrastructure alongside
+a logging change, so the distinction disappears at the moment it starts mattering. Marc's
+framing, 2026-09-03: *technology is what it is made of; architecture is how it is arranged.*
+A framework upgrade changes the bones without touching the skeleton; extracting a service
+changes the skeleton without changing the bones. They fail differently, so they need
+different proof.
+
+**And there is no `Defect` type at all.** `/sparkle:task` exists specifically for bug fixes
+and `taxonomy://TASK_SECTIONS` carries a `Completed Bug Fixes` section for them — but every
+bug ever filed has had to declare itself an `End-User Feature`.
+
+- [ ] **Five values**, replacing the two:
+
+      | Type | The question it answers | What proves it |
+      |---|---|---|
+      | `Feature` | can a user do a new thing? | journey / acceptance |
+      | `Defect` | something is broken | regression test that fails first |
+      | `Infrastructure` | does a quality attribute hold? | verification method |
+      | `Technology` | bones — did behaviour survive the swap? | characterization / parity |
+      | `Architecture` | skeleton — do the boundaries still hold? | contract / boundary |
+
+- [ ] **`Technology` carries a sub-field on the ThoughtWorks Technology Radar quadrants** —
+      *techniques, tools, platforms, languages & frameworks*
+      ([Technology Radar FAQ](https://www.thoughtworks.com/radar/faq)). Marc's suggestion,
+      and it earns its place because **it predicts verification**, which is the whole reason
+      to type work at all: a *languages & frameworks* upgrade needs parity tests; a
+      *platform* migration needs contract tests plus environment differences; a *tools*
+      change (build, CI, linter) should have no runtime behaviour to verify at all — and if
+      it does, that is the finding. *Techniques* is the useful misfit: it is not technology
+      work, and an item landing there is usually `Architecture` or a standards change
+      mis-filed.
+- [ ] **Each type drives its own AC vocabulary through `taxonomy://APPLICABILITY`.** This is
+      where the change gets teeth rather than being a relabel: a `Technology` task's criteria
+      are parity criteria, not `AC-HAPPY`. Expect at least one new AC prefix
+      (`AC-PARITY`); derive the rest from the table above rather than inventing a full set up
+      front.
+- [ ] **Stop using complexity as a proxy for work type.** "Level 4 = architectural changes"
+      conflates *blast radius* with *kind of work*; an architectural change can be small and
+      a feature can be enormous. Let the level mean blast radius only. **Phase 19 Seam 3
+      already proposes deriving complexity from blast radius** rather than asking for it —
+      same fix from the other side, and the two should be checked against each other before
+      either lands.
+- [ ] **Edit surface, because this is the expensive one:** the closed set itself,
+      `scripts/taxonomy-lint.sh`, the applicability table, `agents/spec-writer-agent.md`,
+      `templates/task-template.md`, and the complexity/levels context. A closed set means a
+      missed site fails a gate rather than degrading quietly, which is the good news.
+
+---
+
+## Phase 61 — Split the code reviewer: a standards agent and an adversarial verifier
+
+Added 2026-09-03 from the README review. **Build alongside Phase 62 — the split is what
+produces the evidence the trust package reports.**
+
+`build-code-reviewer-agent` currently does two unrelated jobs in one context: conformance to
+`agent-rules/`, and open-ended quality and security judgment. Marc's reading, and it is the
+right one: the first is a much narrower job than the name implies, and the second is not
+really review at all.
+
+- [ ] **Standards Agent** — checks base, technology and testing rules from `agent-rules/`.
+      Narrow, mostly mechanical, cheap model. This is what the current agent is actually good
+      at.
+- [ ] **Adversarial Verifier** — tries to break the code. Writes tests the TDD agent did not
+      think of; runs mutants against the tests just written. **Its output is evidence — a
+      survived mutant, a failing edge case — not an opinion.** That is
+      `docs/guiding-principles.md` Lens 4 (*Prove*: settle a claim before a human reads it)
+      applied to the review gate.
+- [ ] **Leave static analysis to the tools that already do it.** Linters, type checkers,
+      semgrep and CodeQL are deterministic and commodity; Sparkle re-deriving them in prose
+      gets a worse answer at higher cost. Marc's call, 2026-09-03. Sparkle's leverage is on
+      the question no off-the-shelf tool answers: *are these tests any good?*
+- [ ] **Bound the adversarial agent or it pads the suite.** A test it writes earns its place
+      only by failing against a mutant or a deliberately broken variant; otherwise it is
+      discarded, not committed. Without this rule an agent rewarded for finding gaps will
+      manufacture them.
+- [ ] **This is the natural home for Phase 25's mutation check**, which is currently planned
+      as a step bolted onto `build-tdd-agent` — i.e. the agent that wrote the code grading
+      its own tests. Re-read Phase 25's survived-mutant contract item before wiring it here;
+      the blocking-vs-logging decision it defers is the same decision either way.
+- [ ] **Precedent already exists** — `agents/research-adversarial-agent.md` is this shape in
+      the research lane. Reuse its structure rather than inventing a second adversarial
+      idiom.
+
+---
+
+## Phase 62 — The trust package: make the human gate cheap
+
+Added 2026-09-03 from the README review, Marc's own framing: *every PR should come with an
+accompanying trust package that builds the trust of the human in the loop that the PR is safe
+to merge.* **The highest-value single item in this programme**, because everything Sparkle
+does is upstream of a human deciding to merge, and that decision is currently unsupported.
+
+`docs/guiding-principles.md` Lens 4 (Reviewer Load: Route, Prove, Bound) states the principle
+and ships no artifact. This is the artifact.
+
+- [ ] **A generated section of the PR body, assembled by `/sparkle:ship`** from artifacts
+      that already exist — the provenance ledger, the `build-verifier-agent` verdict, the UAT
+      report, review findings — plus Phase 61's mutation and adversarial results.
+- [ ] **Every line is a fact with a provenance.** *"12/13 mutants killed, 1 survivor at
+      `auth.ts:44`"* is a trust package. *"Tests are comprehensive"* is the rubber-stamp
+      failure mode in a new costume — the same one
+      `docs/quality-engineering-strategy.md` and `scripts/commit-guard.sh`'s no-override
+      doctrine already exist to prevent.
+- [ ] **It must state what is not covered.** A package that lists only green is an advert.
+      Untested paths, skipped sections, deferred findings and any gate that did not run
+      belong in it explicitly.
+- [ ] **Gate it with `scripts/pr-body-guard.sh`**, which already enforces the
+      Intent → Story → Verification shape from `context/pr-conventions.md` § 1. The trust
+      package becomes a fourth required part, checked the same way.
+- [ ] **Bound it** (Lens 4's third verb). An unbounded evidence dump is an unread one; if it
+      does not fit on a screen it has failed at the job it was built for.
+
+---
+
+## Phase 63 — Quality engineering: an implementation plan, not a decision record
+
+Added 2026-09-03 from the README review. **Depends on Phase 60** — characterization testing
+only has a home once `Technology` is a work item type that can require it.
+
+`docs/quality-engineering-strategy.md` is named like a strategy and scoped like a decision
+record: it answers exactly one question — why the file-classification test-presence gate was
+removed on 2026-08-08 — and its § "Watching for the signal that trust is drifting" concedes
+the honest gap. Marc's call, 2026-09-03: it needs a real implementation plan.
+
+The gaps below were checked against the repo, not assumed. Each entry needs **where it plugs
+in, which agent owns it, which gate it reports to** — or an explicit statement that it is out
+of scope, with the reason.
+
+- [ ] **Mutation testing** — Phase 25, well-scoped already (diff-only, both Iron Law fix
+      loops), unbuilt. Becomes a line item inside this plan rather than the whole story of
+      how Sparkle checks its tests.
+- [ ] **Characterization / approval testing** — nothing today, and it is the gap that matters
+      most once Phase 60 lands: the entire verification story for a framework upgrade is
+      "behaviour did not change," and Sparkle currently has no vocabulary for that claim.
+- [ ] **Contract testing** — nothing today. Needed the moment a task crosses a service
+      boundary, which `Architecture` work does by definition.
+- [ ] **Property-based testing** — nothing today.
+- [ ] **Diff coverage rather than global coverage** — nothing today. Global coverage is a
+      vanity number; coverage of the lines this phase just wrote is actionable, and it is the
+      same scoping doctrine `context/affected-test-selection.md` already applies to test
+      selection.
+- [ ] **Flake detection** — nothing today.
+- [ ] **Say what is deliberately out of scope, and why.** The doc's current value is that it
+      stops the test-presence gate being re-proposed; the expanded version should stop each
+      of these being re-proposed too, in whichever direction they are settled.
+
+---
+
+## Phase 64 — `/sparkle:rules-index` becomes a script
+
+Added 2026-09-03 from the README review, Marc's question: *can `/sparkle:rules-index` just be
+a script?* Walking its seven steps — mostly yes, and the one step that genuinely needs a model
+is the step that should be cut.
+
+Scan files, parse frontmatter, calculate context load, classify `auto_generated`, generate the
+index: all mechanical. Safety validation is **already** a script
+(`scripts/rules-safety-guard.sh`). The only model-shaped step is Step 4, conflict detection —
+*"compare content for similar topics… IF conflicting instructions found."*
+
+- [ ] **Cut semantic conflict detection rather than porting it.** A conflict-resolution table
+      a model guessed at is worse than no table: it reads as authoritative and is not. This
+      is the determinism ladder's own test — *if two competent reviewers would always agree,
+      it is a check nobody has written yet* — failing in the other direction, where they
+      would not always agree.
+- [ ] **Replace it with a mechanical overlap listing** that judges nothing: these rules match
+      the same pattern, here they are, in priority order.
+- [ ] **`/sparkle:rules-index` becomes a thin wrapper**, matching how `rules-safety-guard.sh`
+      is already invoked from `commands/rules-index.md` Step 3.
+- [ ] **The real win is in the entry lane.** `entry.rules-check` runs on every command
+      invocation; once the index build is a script, that check costs **zero model turns**
+      instead of a dispatch. Measure it against Phase 21's cache work rather than claiming it.
+
+---
+
+## Phase 65 — Vocabulary audit, then the dictionary
+
+Added 2026-09-03 from the README review. **Reorders Phase 51 — run this first.** Marc's
+framing: *we're really inventing language here that isn't commonly used in industry.*
+
+Phase 51 plans a canonical, cross-linked registry of Sparkle's own leading words, modelled on
+mattpocock/skills' dictionary. Right instinct, aimed one step too late: **writing down the
+invented vocabulary enshrines it.** The step before it is deciding which invented words should
+have been industry words all along.
+
+- [ ] **Audit every Sparkle-coined term against one test: does industry already have this
+      word?** If yes, use theirs. Starting set, all in current use: *spike card*, *spike
+      artifact*, *creative phase*, *archive*, *walker*, *synthesizer*, *Memory*. Phase 59
+      already settles the first four; this phase is the general rule that catches the rest
+      and the next ones.
+- [ ] **Only what survives the filter earns a dictionary entry.** Then Phase 51 documents the
+      survivors — which is a much smaller and much more defensible dictionary than the one it
+      would have written unfiltered.
+- [ ] **Record the rejects too**, with what they became. A term that was retired and then
+      reintroduced by someone who did not know is the failure this is preventing.
+- [ ] **This is the barrier-to-entry item.** Marc, 2026-09-03: the developer-experience layer
+      should mirror the internal technical architecture — less black box, more legible. The
+      architecture is designed; the naming layer accreted, out of four different vocabularies
+      (leftovers, non-words, misnomers, internal mechanics). Someone arriving currently has
+      to learn both, when learning the architecture should have taught them the names.
 
 ---
 

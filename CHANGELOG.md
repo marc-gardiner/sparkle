@@ -5,6 +5,51 @@ All notable changes to Sparkle will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+Documentation only — no plugin behaviour changed, so no version bump. Batch 1 of the
+developer-experience alignment programme recorded as `ROADMAP.md` Phases 58-65.
+
+### Changed
+
+- **The agents table in `README.md` now reads as a contract — *what goes in → what comes
+  back*.** Its single `Focus` column had drifted into naming internal mechanics rather than
+  purpose: the UAT Synthesizer's entry was "Evidence gate, dedupe, severity rubric, report
+  generation," which tells a reader nothing about what the agent is *for*. Every row is now
+  two columns, input and output.
+
+- **The multi-phase example is a vertical slice instead of a horizontal one.** It previously
+  showed schema → service → endpoints → frontend, which contradicted the sentence directly
+  beneath it promising each phase is "a working, tested increment" — under that split nothing
+  is usable, testable against a real journey, or showable until phase 4. It now shows a steel
+  thread: phase 1 logs one user in end-to-end against a hardcoded credential, and later phases
+  replace each stub. Enforcing this in `/sparkle:plan`, rather than only illustrating it, is
+  `ROADMAP.md` Phase 55.
+
+- **The four "Architecture Decisions" Q&As moved to `docs/guiding-principles.md` §
+  Founding choices**, and were rewritten from bullet lists into reasoning that names the
+  trade each choice accepted — markdown commands nothing type-checks, delegation that only
+  pays when the work exceeds its own setup cost, TDD that cannot prove tests are *good*.
+  They are rationale, not description; a reader asking what Sparkle does should not have to
+  read past them to find out.
+
+- **`README.md`'s table of contents is at the top**, above "Why Sparkle?", rather than 260
+  lines in after Quick Start.
+
+### Removed
+
+- **A cost claim that pointed at a deleted document.** The orchestrator-cost paragraph
+  measured its ~55% saving "on top of the 2.0 wall-clock gains" — a reference to
+  `docs/performance-optimization-2.0.md`, which no longer exists; only the cost half was
+  extracted, as `docs/orchestrator-cost-findings.md`. Nobody could resolve the claim. The
+  measured figure stays and now links the document that actually carries it.
+
+- **An internal lesson from the README's commit-guard paragraph** ("an LLM — even a dedicated
+  one — will rubber-stamp a boolean gate or exploit any bypass, so integrity gates must be
+  code, not judgments"). The claim is load-bearing and keeps its home in
+  `docs/guiding-principles.md` Lens 2 §4, *"Checks a script can answer run as a script"* — a
+  README carries what the thing does; the docs carry why.
+
 ## [6.0.9] - 2026-09-02
 
 Bookkeeping, in two parts: the plugin stops citing version numbers that were
