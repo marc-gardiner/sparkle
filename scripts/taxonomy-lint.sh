@@ -187,7 +187,7 @@ for ((i = 0; i < ${#LINES[@]}; i++)); do
     section_name="$(trim_ws "${line#\#\# }")"
     if ! taxonomy_in_list "$section_name" TASK_SECTIONS; then
       if [ "$section_name" = "Execution State" ]; then
-        hint="Deleted by ROADMAP.md Phase 7 — position is the ## Workflow Provenance ledger. Guard & Recovery Log and Spike State are the parts of it that were not position."
+        hint="Deleted by ROADMAP.md Phase 7 — position is the ## Workflow Provenance ledger. Guard & Recovery Log and Research State are the parts of it that were not position."
       else
         hint="Use an existing section, or add the new one to taxonomy://TASK_SECTIONS first."
       fi

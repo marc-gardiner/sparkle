@@ -39,7 +39,7 @@ Exact names — all lower-case, kebab-case where multi-word, `.md` extension:
 | `roadmap/` | `<feat-slug>.md` per feature | `.gitkeep` |
 | `roadmap/versions/` | `<version-slug>.md` per version | `.gitkeep` |
 | `creative/` | `<slug>-<feature>.md` design docs, written by `/sparkle:design` | `.gitkeep` |
-| `research/` | `/sparkle:research` artifacts, all prefixed `<work-slug>-`: the `-spike.md` verdict artifact plus its `-framing`, `-staging-*-spike-card`, `-DRP-*`, `-decisions-pending` and `-handoff` files, and `_interrupted/` | optional (research projects) |
+| `research/` | `/sparkle:research` artifacts, all prefixed `<work-slug>-`: the `-options-analysis.md` verdict artifact plus its `-framing`, `-staging-*-evidence-brief`, `-DRP-*`, `-decisions-pending` and `-handoff` files, and `_interrupted/` | optional (research projects) |
 | `reflection/` | `<slug>-reflection.md` | `.gitkeep` |
 | `completed/` | `<slug>-*.md` completed-task close-out docs | `.gitkeep` |
 | `agent-rules/` | user-authored rule files (`<topic>.md`) | `.gitkeep` |

@@ -379,7 +379,7 @@ t "T-009: every section the shipped surface writes is accepted"
 ## Creative Phases
 ## Workflow Provenance
 ## Guard & Recovery Log
-## Spike State
+## Research State
 "
   run_lint "$TASK_PATH"
   expect_exit 0
@@ -400,7 +400,7 @@ t "T-009: warnings only — a bad section never blocks the build"
 
 t "reader: an empty TASK_SECTIONS set is exit 2, not a warning on every section"
   NO_TS="$TEST_TMP/no-task-sections.md"
-  sed '/^  Task Description /,/^  Spike State /d' "$ROOT/context/canonical-taxonomy.md" > "$NO_TS"
+  sed '/^  Task Description /,/^  Research State /d' "$ROOT/context/canonical-taxonomy.md" > "$NO_TS"
   mk_task "no-ts.md" "$(clean_nfr)"
   OUTPUT=$(TAXONOMY="$NO_TS" bash "$LINT" "$TASK_PATH" 2>&1)
   STATUS=$?

@@ -1,8 +1,8 @@
-# Spike Card Contract — shared output schema for `/sparkle:research` Phase 1 lane agents
+# Evidence brief Contract — shared output schema for `/sparkle:research` Phase 1 lane agents
 
 All Phase 1 research-lane agents (`research-academic-research`, `research-oss-production`,
 `research-practitioner-discourse`, `research-docs`, `research-codebase`) and the Phase 1b
-deep-research paths emit a **spike card** in this exact shape. The Phase 2 synthesis agent
+deep-research paths emit a **evidence brief** in this exact shape. The Phase 2 synthesis agent
 parses these cards deterministically, so the schema is binding — a lane may *add*
 lane-specific sections but must never rename, drop, or reorder the required ones.
 
@@ -17,9 +17,9 @@ lane-specific sections but must never rename, drop, or reorder the required ones
 ## Required card shape
 
 ```markdown
-## Spike Card: <Lane Name>
+## Evidence brief: <Lane Name>
 **Work slug**: <work_slug>   |   **Status**: COMPLETE | DEGRADED | EMPTY
-**run_id**: <orchestrator-assigned id for this spike run>
+**run_id**: <orchestrator-assigned id for this research run>
 **framing_sha**: <short hash of the Phase 0 framing brief at fan-out time>
 **approved_depth**: light | standard | deep
 **approved_lanes**: <comma-separated lanes approved at Gate #1>
@@ -79,7 +79,7 @@ never "various sources suggest." Grade caps the downstream verdict (Phase 2 enfo
 - **EMPTY** — no relevant sources found (valid result; not a failure). Findings table may be empty;
   Open Questions should explain the gap.
 
-A lane **never hard-fails the spike** — missing tools degrade to fallback or EMPTY (Degrade Gracefully).
+A lane **never hard-fails the research run** — missing tools degrade to fallback or EMPTY (Degrade Gracefully).
 
 ## Persistence
 

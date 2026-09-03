@@ -233,7 +233,7 @@ nodes:
 
   - id: spec.research
     kind: work
-    does: Run an evidence-driven research spike and write a planning-ready ADOPT/BORROW/TRAP/DEFER verdict artifact.
+    does: Run evidence-driven research and write a planning-ready ADOPT/BORROW/TRAP/DEFER verdict artifact.
     command: sparkle:research
     next: spec.intake
 

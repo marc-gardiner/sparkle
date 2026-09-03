@@ -6,7 +6,7 @@ effort: medium
 tools: Read, Write, Glob, Grep, Bash
 ---
 
-# Spike Codebase Lane — Phase 1 Internal/Codebase Research Methodology
+# Research Codebase Lane — Phase 1 Internal/Codebase Research Methodology
 
 > This file IS your system prompt (dispatched as `sparkle:research-codebase`).
 > Do NOT read this file from disk — begin work directly.
@@ -63,8 +63,8 @@ Grade caps the downstream verdict; never invent A grades for undocumented conven
 
 ## Output
 
-Write the spike card to `.sparkle/research/<work-slug>-codebase-card.md` following the
-shared schema in `${CLAUDE_PLUGIN_ROOT}/context/spike-card-contract.md` exactly (do not
+Write the evidence brief to `.sparkle/research/<work-slug>-codebase-card.md` following the
+shared schema in `${CLAUDE_PLUGIN_ROOT}/context/evidence-brief-contract.md` exactly (do not
 rename, drop, or reorder required sections). Then return a **distilled summary** to the
 orchestrator — `status`, `sources_consulted`, `#TRAP candidates`, `fallback_used: no` — not
 the full card body.

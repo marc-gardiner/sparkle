@@ -9,15 +9,15 @@ fallback_used: <true|false>
 status: <draft|approved>
 ---
 
-# Spike: <work title> (<work-slug>)
+# Options Analysis: <work title> (<work-slug>)
 
-**Spike Mode**: <landscape|architecture|build-vs-buy|evaluation|implementation-scope|deep|auto>  |  **Spike Depth**: <light|standard|deep>
-**Immutable after approval**: yes — re-spike uses a new artifact slug or `-v2` suffix.
+**Research Mode**: <landscape|architecture|build-vs-buy|evaluation|implementation-scope|deep|auto>  |  **Research Depth**: <light|standard|deep>
+**Immutable after approval**: yes — re-run uses a new artifact slug or `-v2` suffix.
 
 <!--
-  Canonical spike output for /sparkle:research. The YAML preamble above is the provenance header (AC-VERIFY-5):
+  Canonical options analysis for /sparkle:research. The YAML preamble above is the provenance header (AC-VERIFY-5):
   the first lines carry work_slug/artifact_slug/run_date/model/angles_activated/mcp_servers_available/
-  fallback_used so a future /sparkle:plan can confirm the spike is current. Do NOT auto-write to
+  fallback_used so a future /sparkle:plan can confirm the analysis is current. Do NOT auto-write to
   standards.md — use Pattern Candidates + the promotion gate. The 14 `##` sections below appear in
   the AC-VERIFY-1 order; `## Findings by Angle` is an additional evidence section (AC-INTEGRATION-1).
 -->
@@ -119,10 +119,10 @@ status: <draft|approved>
 
 1. <highest-leverage action grounded in ADOPT/BORROW verdicts>
 2. <action to resolve the most critical Unknown>
-3. <action — e.g., proceed to /sparkle:plan, or re-spike a narrowed question>
+3. <action — e.g., proceed to /sparkle:plan, or re-run a narrowed question>
 
 ## Pattern Candidates
-<!-- Reusable ideas surfaced by this spike. NOT promoted to standards.md automatically — see the
+<!-- Reusable ideas surfaced by this research run. NOT promoted to standards.md automatically — see the
      Decision Durability Contract. Leave present; use "None identified" if empty. -->
 
 | PC-ID | Pattern | Evidence | Scope | Confidence | Promotion Condition |
