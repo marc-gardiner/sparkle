@@ -151,7 +151,6 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **53** | Agentic Archaeology — why the code is shaped this way | **The next new capability (Marc, 2026-08-26)**, and the first Sparkle command useful on day one in a repo that has never run Sparkle — every other command needs a task, a plan, or a completed build before it does anything. Sits directly behind Phase 52 rather than ahead of it: it declares a command name and a graph node that Phase 52's PR3 would immediately rename, which is Phase 52's own "pay for those references twice" argument applied to itself. Design record: `docs/agentic-archaeology-design.md`. |
 | **55** | Grounding the feedback loops — vertical slices, `verify`→`spec`, ecosystem promotion | Extends Phase 22; its two cheapest items (human phase-gate verdict, delete the `uat.md` learning exclusion) are prerequisites, so it sits behind 22. The vertical-slice rule touches the same planning-context files as Phases 40 and 50 and adds one graph edge; take it after Phase 52's command-structure churn so the `verify`-reachability edge is not written twice. |
 | **56** | Deterministic context selection for the agentic code review | Independent. Applies the determinism ladder's "replace a judgment with a check" to *context selection* rather than to a gate verdict: the orchestrator resolves which conditional checklists/rule files the reviewer needs from structured signals already in the task file, instead of the sub-agent deciding. Shares `build-code-reviewer-agent.md` with Phases 23 and 45 — sequence loosely after both (redesign risk, same file). No dependency on the harness; validation can ride Phase 14 once baselined but the reproducibility claim does not need it. |
-| **57** | Purge `/sparkle:auto-build` | **Next up — pulled to the front 2026-09-03 (Marc).** The command went in 5.0.0; 69 lines still mention it. One is a live prompt surface (`context/archive/merge-and-pr.md` points `/sparkle:ship` at a deviation ledger that no longer exists) and four are `## Blocked` items proposing work on a deleted command. The rest are history and stay. Independent of everything above it. |
 
 **Phases 27–34 have no ordering constraint among themselves.** They are numbered so the file has
 one sequence, but any of them can be taken in any order once Phase 14 (the harness) and the
@@ -2193,7 +2192,7 @@ queue in the same edit (Marc), following the precedent Phases 18 and 19 set: the
 when it arrived, not where it sits. PR1–PR3 landed in `5.0.0`, `5.1.0` and `6.0.0` — the command
 surface is already renamed and merged, so **the structural churn this phase warned about is
 behind us**. What is left below is cleanup, and no longer blocks the phases that were sequenced
-after it. Phase 57 is the next thing to pick up.
+after it. Phase 58 is the next thing to pick up.
 
 The full design, its three open decisions, and the PR-by-PR execution plan live in
 [`docs/lane-mirrored-command-structure-design.md`](docs/lane-mirrored-command-structure-design.md)
@@ -2670,83 +2669,9 @@ Added 2026-08-12. `templates/base-standards-template.md` (scaffolded into every 
 
 ---
 
-## Phase 57 — Purge `/sparkle:auto-build`
-
-**Next up.** Added 2026-09-03 and pulled to the front of the queue in the same edit (Marc),
-following the precedent Phases 18, 19 and 52 set: the number records when it arrived, not
-where it sits. Nothing above it is a prerequisite.
-
-The command and its three agents were deleted in `5.0.0` (Phase 52 PR1). **Sixty-nine lines
-still mention it across ten tracked files** — counted 2026-09-03 with
-`git grep -In "auto-build" -- . ':!CHANGELOG.md'`, before this entry added its own; re-run it
-rather than trusting the number. Most are harmless history, but two classes
-are not, and one of those is a live prompt surface.
-
-**Scope note, because "delete every reference" is not quite the right instruction.** A
-straight purge would also delete the passages whose entire job is to explain that the
-command was removed and why — `docs/user-guide.md:263` and `docs/technical-guide.md:204`
-both tell a reader there used to be an outer tier and that it never got a stopping condition
-or a measurement. Those exist so the idea does not get re-proposed a year from now, and the
-last three sessions each turned up a stale auto-build claim that a reader could have taken
-at face value. **Delete the references that read as if the command exists; keep the ones
-that read as an epitaph.** The sort below is by that test, and each bucket names the check
-that decides it.
-
-### Delete — reads as if the command still exists
-
-- [ ] **`context/archive/merge-and-pr.md:135` — the only live prompt surface in the set.**
-      It offers "the auto-build deviation ledger" as a place to find execution state.
-      `/sparkle:ship` loads this file, so the model is being pointed at a ledger that has not
-      existed since `5.0.0`. This one is a defect, not untidiness — it is the reason this
-      phase is worth doing at all rather than filing under prose polish.
-- [ ] **`ROADMAP.md`'s four `## Blocked` items.** All four propose work *on* the command:
-      gating its fourth tier behind a benchmark, adding an anomaly circuit breaker, adding a
-      checkpoint mode, and its single pre-flight human touchpoint. They sit under a note that
-      already concedes their file references point at deleted files. Move them to
-      § Dropped with the reason — "the command they constrain was removed in 5.0.0" — rather
-      than deleting outright, per that section's own rule that a finding is kept so it is not
-      re-derived. The circuit-breaker item is the one to read before dropping: its thesis
-      (nothing pauses an unattended run when a phase's diff looks anomalous) may still apply
-      to Phase 43's spend circuit breaker, and if so it should be *relocated* there, not
-      dropped.
-- [ ] **The remaining `ROADMAP.md` mentions that describe auto-build as current.** Twenty-nine
-      matching lines in that file at the time of writing — the four Blocked items above are the
-      substantive ones. Sweep the rest and cut any that use the present tense. Discount this
-      entry's own mentions when you recount.
-
-### Keep — reads as an epitaph, or is a dated record
-
-- [ ] **Confirm and leave alone**, rather than assuming: `docs/user-guide.md:263` and
-      `docs/technical-guide.md:204` (both already say it was removed and why);
-      `context/canonical-taxonomy.md:183` (explains why `Halt Record` is absent from a closed
-      set — it justifies a *current* absence); `benchmark/harness.py:119` (a comment stopping
-      someone re-adding `AUTO_BUILD_COMPLETE` to the marker list);
-      `docs/orchestrator-cost-findings.md` (5 hits, already carrying a removal banner);
-      `docs/lane-mirrored-command-structure-design.md` (25 hits — this is *the* design record
-      that specified the deletion, and gutting it destroys the reasoning);
-      `docs/workflow-graph-design.md` (4 hits, historical design record). Verifying these are
-      right is the work; changing them is not.
-
-### Judgment call, decide when you get there
-
-- [ ] **`tests/scripts/reference-guard.test.sh:151`** uses `commands/auto-build.md` as a
-      fixture string — arbitrary test data standing in for "a stale reference in an untracked
-      file". It is not a claim about the repo and nothing breaks either way. Renaming it to a
-      never-existed path (`commands/does-not-exist.md`) removes the last thing that greps
-      like a live reference; leaving it costs nothing. Cheap either way, so decide in the
-      moment rather than debating it.
-
-**Definition of done:** `git grep -In "auto-build" -- . ':!CHANGELOG.md'` returns only hits
-that a reader would recognise as history — an epitaph, a design record, or a dated finding —
-and no hit in `commands/`, `agents/`, or `context/` outside the two that explain an absence.
-`CHANGELOG.md` is excluded throughout: it is the historical record, and rewriting history
-there is the one thing this phase must not do.
-
----
-
 ## Phase 58 — The capability map: agents by shape, not by owning command
 
-**Do this before Phases 59, 61 and the `/sparkle:design` question — three decisions are
+**Do this before Phase 61 and the `/sparkle:design` question — two decisions are
 waiting on what it shows.** Added 2026-09-03 from the README review; see § Phases 58-65 in
 the provenance note at the head of this file.
 
@@ -2789,58 +2714,14 @@ exists is the same mistake the map is meant to fix.
 
 ---
 
-## Phase 59 — Naming alignment: the research lane's artifacts, the work-item field, and two archives
-
-One release, four renames, because doing them separately pays the version-bump and
-reference-sweep cost four times. Added 2026-09-03 from the README review.
-
-**This is not a find-and-replace of `spike` → `research`.** That was the first framing and
-Marc rejected it as too shallow: the problem is not that the lane is called the wrong word,
-it is that its artifacts carry **invented nouns that do not differentiate anything**. "Spike
-card" and "spike artifact" do not tell a reader what is inside them, and industry already has
-words that do.
-
-- [ ] **Name the research lane's artifacts for what they are.** spike card → **evidence
-      brief** (one source's graded findings); spike artifact → **options analysis** (it
-      carries verdicts, a decision register, unknowns and experiments, and exists to drive a
-      decision); `taxonomy://SPIKE_VERDICT` → the verdicts, unprefixed; `Spike State` → plain
-      resumable state, which needs no name of its own. 232 references across 31 tracked
-      files as of 2026-09-03 (`git grep`, excluding `.untracked/`) — recount rather than
-      trusting it.
-- [ ] **Prefer `research` over `discovery` for the lane itself.** `discovery` already means
-      the git in-flight index in this codebase (`entry.discovery-check`,
-      `context/discovery.md`); reusing it would trade an inaccuracy for a collision.
-- [ ] **This frees the word `spike` for its actual meaning** — a time-boxed build to prove
-      feasibility, which is legitimate work Sparkle cannot currently type. Related to Phase
-      60's work-item types; do not spend it on the research lane.
-- [ ] **`taxonomy://FEATURE_TYPE` → `WORK_ITEM_TYPE`**, and drop the slash from
-      `NFR/Infrastructure`. Worth doing as a rename in this pass even though Phase 60
-      expands the value set — it is the same edit surface, and splitting it means sweeping
-      it twice.
-- [ ] **`.sparkle/archive/` → `.sparkle/completed/`**, and `/sparkle:ship`'s step becomes
-      "close out" rather than "archive". Archive means *put away and probably never look at
-      again*; this directory holds finished work specifically **so it can be learned from**,
-      which is the opposite.
-- [ ] **`context/archive/` → `context/ship/` — this one is a correction, not a preference.**
-      Those files are loaded on every `/sparkle:ship` run. The CLAUDE.md structure tree has
-      to annotate them "LIVE, loaded by ship.md" to stop a reader assuming they are dead,
-      which is the tell that the directory name is actively lying.
-- [ ] **Version bump + CHANGELOG rename table**, and run `scripts/reference-guard.sh` and
-      `scripts/taxonomy-lint.sh` over the sweep — two of these touch linter-enforced closed
-      sets, so a missed reference fails a gate rather than degrading quietly.
-
-The broader vocabulary question — *which* of Sparkle's invented terms should be industry
-words — is Phase 65, deliberately separated because it is judgment work rather than a sweep.
-
----
-
 ## Phase 60 — Work item types: five values, and modernization gets a home
 
 Added 2026-09-03 from the README review. **The most expensive item in this programme and the
 only one that widens what Sparkle can do rather than what it is called.**
 
-`taxonomy://FEATURE_TYPE` has exactly two values — `End-User Feature` and
-`NFR/Infrastructure`. Two consequences, both checkable in the repo today:
+`taxonomy://WORK_ITEM_TYPE` has exactly two values — `End-User Feature` and
+`NFR Infrastructure` (renamed from `taxonomy://FEATURE_TYPE` / `NFR/Infrastructure` in
+`7.0.0`). Two consequences, both checkable in the repo today:
 
 **Modernization has nowhere to go.** A framework upgrade files under Infrastructure alongside
 a logging change, so the distinction disappears at the moment it starts mattering. Marc's
@@ -3028,9 +2909,10 @@ have been industry words all along.
 
 - [ ] **Audit every Sparkle-coined term against one test: does industry already have this
       word?** If yes, use theirs. Starting set, all in current use: *spike card*, *spike
-      artifact*, *creative phase*, *archive*, *walker*, *synthesizer*, *Memory*. Phase 59
-      already settles the first four; this phase is the general rule that catches the rest
-      and the next ones.
+      artifact*, *creative phase*, *archive*, *walker*, *synthesizer*, *Memory*. `7.0.0`
+      already settled the first four — *evidence brief*, *options analysis*, and
+      `.sparkle/completed/`; this phase is the general rule that catches the rest and the
+      next ones.
 - [ ] **Only what survives the filter earns a dictionary entry.** Then Phase 51 documents the
       survivors — which is a much smaller and much more defensible dictionary than the one it
       would have written unfiltered.
