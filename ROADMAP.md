@@ -137,10 +137,11 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **49** | Human-centered docs — verification signals, honest limitations, a generated reference | Content half is independent and cheap; the generator half is more machinery, staged after — same lossless/lossy split as Phase 11. |
 | **50** | Test seam — a declared, human-confirmed test boundary | Independent — touches `spec-writer-agent`, `build-tdd-agent`, and the reviewer's Spec axis, but adds one field and one checkpoint to each rather than a new mechanism. Feeds Phase 44's Leading Words worked example once shipped. |
 | **51** | A canonical registry of Sparkle's own leading words | Independent and deliberately small — a hand-maintained file plus an advisory lint check, kept separate from Phase 44 so the lens document doesn't grow into a second deliverable. |
-| **52** | Lane-mirrored command structure | **Next up — pulled to the front of the queue 2026-08-26 (Marc), following Phase 18/19's precedent.** Its number is its arrival order, not its position; nothing above it is a prerequisite. Cuts `/sparkle:auto-build`, merges 19 command files to 15, and renames the jargon commands, so it changes the surface every later phase edits — doing it after them means doing those phases' file references twice. Design record: `docs/lane-mirrored-command-structure-design.md`. |
+| **52** | Lane-mirrored command structure | **PR1–PR3 shipped (5.0.0 / 5.1.0 / 6.0.0); five cleanup items left.** Pulled to the front 2026-08-26 (Marc), following Phase 18/19's precedent. Its number is its arrival order, not its position; nothing above it is a prerequisite. Cuts `/sparkle:auto-build`, merges 19 command files to 15, and renames the jargon commands, so it changes the surface every later phase edits — doing it after them means doing those phases' file references twice. Design record: `docs/lane-mirrored-command-structure-design.md`. |
 | **53** | Agentic Archaeology — why the code is shaped this way | **The next new capability (Marc, 2026-08-26)**, and the first Sparkle command useful on day one in a repo that has never run Sparkle — every other command needs a task, a plan, or a completed build before it does anything. Sits directly behind Phase 52 rather than ahead of it: it declares a command name and a graph node that Phase 52's PR3 would immediately rename, which is Phase 52's own "pay for those references twice" argument applied to itself. Design record: `docs/agentic-archaeology-design.md`. |
 | **55** | Grounding the feedback loops — vertical slices, `verify`→`spec`, ecosystem promotion | Extends Phase 22; its two cheapest items (human phase-gate verdict, delete the `uat.md` learning exclusion) are prerequisites, so it sits behind 22. The vertical-slice rule touches the same planning-context files as Phases 40 and 50 and adds one graph edge; take it after Phase 52's command-structure churn so the `verify`-reachability edge is not written twice. |
 | **56** | Deterministic context selection for the agentic code review | Independent. Applies the determinism ladder's "replace a judgment with a check" to *context selection* rather than to a gate verdict: the orchestrator resolves which conditional checklists/rule files the reviewer needs from structured signals already in the task file, instead of the sub-agent deciding. Shares `build-code-reviewer-agent.md` with Phases 23 and 45 — sequence loosely after both (redesign risk, same file). No dependency on the harness; validation can ride Phase 14 once baselined but the reproducibility claim does not need it. |
+| **57** | Purge `/sparkle:auto-build` | **Next up — pulled to the front 2026-09-03 (Marc).** The command went in 5.0.0; 69 lines still mention it. One is a live prompt surface (`context/archive/merge-and-pr.md` points `/sparkle:ship` at a deviation ledger that no longer exists) and four are `## Blocked` items proposing work on a deleted command. The rest are history and stay. Independent of everything above it. |
 
 **Phases 27–34 have no ordering constraint among themselves.** They are numbered so the file has
 one sequence, but any of them can be taken in any order once Phase 14 (the harness) and the
@@ -2164,9 +2165,12 @@ document doesn't grow into a second deliverable.
 
 ## Phase 52 — Lane-mirrored command structure
 
-**Next up.** Added 2026-08-26 and pulled to the front of the queue in the same edit (Marc),
-following the precedent Phases 18 and 19 set: the number records when it arrived, not where it
-sits. Nothing above it is a prerequisite.
+**Mostly shipped; five cleanup items remain.** Added 2026-08-26 and pulled to the front of the
+queue in the same edit (Marc), following the precedent Phases 18 and 19 set: the number records
+when it arrived, not where it sits. PR1–PR3 landed in `5.0.0`, `5.1.0` and `6.0.0` — the command
+surface is already renamed and merged, so **the structural churn this phase warned about is
+behind us**. What is left below is cleanup, and no longer blocks the phases that were sequenced
+after it. Phase 57 is the next thing to pick up.
 
 The full design, its three open decisions, and the PR-by-PR execution plan live in
 [`docs/lane-mirrored-command-structure-design.md`](docs/lane-mirrored-command-structure-design.md)
@@ -2668,6 +2672,80 @@ Added 2026-08-12. `templates/base-standards-template.md` (scaffolded into every 
 
 - [ ] Capture a voice sample from Marc (pointer to existing prose he wants mirrored, or an explicit tone/register description).
 - [ ] Rewrite `templates/base-standards-template.md`'s `## Comments` section to match; re-sync `docs/agent-rules-examples.md`'s copy of the same block so the two don't drift.
+
+---
+
+## Phase 57 — Purge `/sparkle:auto-build`
+
+**Next up.** Added 2026-09-03 and pulled to the front of the queue in the same edit (Marc),
+following the precedent Phases 18, 19 and 52 set: the number records when it arrived, not
+where it sits. Nothing above it is a prerequisite.
+
+The command and its three agents were deleted in `5.0.0` (Phase 52 PR1). **Sixty-nine lines
+still mention it across ten tracked files** — counted 2026-09-03 with
+`git grep -In "auto-build" -- . ':!CHANGELOG.md'`, before this entry added its own; re-run it
+rather than trusting the number. Most are harmless history, but two classes
+are not, and one of those is a live prompt surface.
+
+**Scope note, because "delete every reference" is not quite the right instruction.** A
+straight purge would also delete the passages whose entire job is to explain that the
+command was removed and why — `docs/user-guide.md:263` and `docs/technical-guide.md:204`
+both tell a reader there used to be an outer tier and that it never got a stopping condition
+or a measurement. Those exist so the idea does not get re-proposed a year from now, and the
+last three sessions each turned up a stale auto-build claim that a reader could have taken
+at face value. **Delete the references that read as if the command exists; keep the ones
+that read as an epitaph.** The sort below is by that test, and each bucket names the check
+that decides it.
+
+### Delete — reads as if the command still exists
+
+- [ ] **`context/archive/merge-and-pr.md:135` — the only live prompt surface in the set.**
+      It offers "the auto-build deviation ledger" as a place to find execution state.
+      `/sparkle:ship` loads this file, so the model is being pointed at a ledger that has not
+      existed since `5.0.0`. This one is a defect, not untidiness — it is the reason this
+      phase is worth doing at all rather than filing under prose polish.
+- [ ] **`ROADMAP.md`'s four `## Blocked` items.** All four propose work *on* the command:
+      gating its fourth tier behind a benchmark, adding an anomaly circuit breaker, adding a
+      checkpoint mode, and its single pre-flight human touchpoint. They sit under a note that
+      already concedes their file references point at deleted files. Move them to
+      § Dropped with the reason — "the command they constrain was removed in 5.0.0" — rather
+      than deleting outright, per that section's own rule that a finding is kept so it is not
+      re-derived. The circuit-breaker item is the one to read before dropping: its thesis
+      (nothing pauses an unattended run when a phase's diff looks anomalous) may still apply
+      to Phase 43's spend circuit breaker, and if so it should be *relocated* there, not
+      dropped.
+- [ ] **The remaining `ROADMAP.md` mentions that describe auto-build as current.** Twenty-nine
+      matching lines in that file at the time of writing — the four Blocked items above are the
+      substantive ones. Sweep the rest and cut any that use the present tense. Discount this
+      entry's own mentions when you recount.
+
+### Keep — reads as an epitaph, or is a dated record
+
+- [ ] **Confirm and leave alone**, rather than assuming: `docs/user-guide.md:263` and
+      `docs/technical-guide.md:204` (both already say it was removed and why);
+      `context/canonical-taxonomy.md:183` (explains why `Halt Record` is absent from a closed
+      set — it justifies a *current* absence); `benchmark/harness.py:119` (a comment stopping
+      someone re-adding `AUTO_BUILD_COMPLETE` to the marker list);
+      `docs/orchestrator-cost-findings.md` (5 hits, already carrying a removal banner);
+      `docs/lane-mirrored-command-structure-design.md` (25 hits — this is *the* design record
+      that specified the deletion, and gutting it destroys the reasoning);
+      `docs/workflow-graph-design.md` (4 hits, historical design record). Verifying these are
+      right is the work; changing them is not.
+
+### Judgment call, decide when you get there
+
+- [ ] **`tests/scripts/reference-guard.test.sh:151`** uses `commands/auto-build.md` as a
+      fixture string — arbitrary test data standing in for "a stale reference in an untracked
+      file". It is not a claim about the repo and nothing breaks either way. Renaming it to a
+      never-existed path (`commands/does-not-exist.md`) removes the last thing that greps
+      like a live reference; leaving it costs nothing. Cheap either way, so decide in the
+      moment rather than debating it.
+
+**Definition of done:** `git grep -In "auto-build" -- . ':!CHANGELOG.md'` returns only hits
+that a reader would recognise as history — an epitaph, a design record, or a dated finding —
+and no hit in `commands/`, `agents/`, or `context/` outside the two that explain an absence.
+`CHANGELOG.md` is excluded throughout: it is the historical record, and rewriting history
+there is the one thing this phase must not do.
 
 ---
 
