@@ -7,6 +7,19 @@ An agentic build workflow plugin for Claude Code with structured task management
 - How it's built, with diagrams → [`docs/technical-guide.md`](docs/technical-guide.md)
 - Contributing to Sparkle itself → [`docs/guiding-principles.md`](docs/guiding-principles.md)
 
+## Contents
+
+- [Why Sparkle?](#why-sparkle)
+- [Quick Start](#quick-start)
+- [Workflow Summary](#workflow-summary)
+- [Detailed Workflow](#detailed-workflow)
+- [Installation Guide](#installation-guide)
+- [Developer Guide](#developer-guide)
+- [License](#license)
+- [Support](#support)
+
+---
+
 ## Why Sparkle?
 
 Building software with AI agents is powerful, but naive approaches hit walls quickly: context windows overflow, agents lose track of decisions, work gets duplicated, and quality becomes inconsistent. Sparkle solves these problems through battle-tested architectural patterns.
@@ -29,23 +42,25 @@ Every agent—whether planning, coding, testing, or reviewing—reads from and w
 
 Complex tasks spawn **specialized subagents** that work in parallel with laser-focused context. Instead of one agent juggling architecture, tests, implementation, and review (and forgetting things), dedicated agents handle each concern:
 
-| Agent | Focus | Model |
-|-------|-------|-------|
-| Spec Writer | Feature specification from product context | Sonnet / Opus |
-| Architecture Design | System boundaries, data flow, component design | Opus |
-| TDD Agent | Writes tests (RED) then implements (GREEN) in one warm context | Sonnet |
-| Batch Test Agent | Runs affected tests and fixes failures per batch in one context | Sonnet → Opus |
-| Code Reviewer | Quality gate, pattern compliance | Sonnet |
-| UAT Walker | Drives one journey section in a real Chromium browser, injects axe-core | Sonnet |
-| UAT Synthesizer | Evidence gate, dedupe, severity rubric, report generation | Sonnet |
-| UAT E2E Spec Writer | Framework-agnostic E2E spec from vetted telemetry | Haiku |
-| UX Walker | Single-source live-walk to scaffold ux-patterns.md | Sonnet |
-| C4 Code | Per-directory function/class extraction with file:line refs | Haiku |
-| C4 Component | Synthesizes code docs into logical components | Sonnet |
-| C4 Container | Maps components to deployment units, captures tech stacks and APIs | Sonnet |
-| C4 Context | Top-level system context with personas and external systems | Sonnet |
-| C4 Annotator | Idempotently inserts C4 references into architecture.md and technology.md | Haiku |
-| C4 Verifier | Coverage + drift verification (every source dir has a doc, no hash drift) | Haiku |
+Read this table as **what goes in → what comes back**. That is the contract; the model column is how much thinking it takes.
+
+| Agent | Takes in | Hands back | Model |
+|-------|----------|------------|-------|
+| Spec Writer | Product context + codebase | A drafted specification, each field confidence-rated | Sonnet / Opus |
+| Architecture Design | A component and its constraints | 2-4 explored options and a justified decision | Opus |
+| TDD Agent | One phase's acceptance criteria | Failing tests, then the code that passes them | Sonnet |
+| Batch Test Agent | One batch of failing tests | The same tests, passing, plus what the root cause was | Sonnet → Opus |
+| Code Reviewer | A phase's diff | Blocking issues and pattern violations | Sonnet |
+| UAT Walker | One journey section + a live app | What happened, with screenshots, console and axe-core findings | Sonnet |
+| UAT Synthesizer | Every walker's raw findings | One deduped report, findings ranked by severity | Sonnet |
+| UAT E2E Spec Writer | A passing run's confirmed selectors and steps | A framework-agnostic E2E test spec | Haiku |
+| UX Walker | A live app URL | A first draft of `ux-patterns.md` from what it saw | Sonnet |
+| C4 Code | One source directory | Its functions and classes, with `file:line` references | Haiku |
+| C4 Component | The code-level docs | Those files grouped into logical components | Sonnet |
+| C4 Container | The components + any IaC | What actually gets deployed, and its tech stack | Sonnet |
+| C4 Context | The containers + personas | The system boundary, its users, its external systems | Sonnet |
+| C4 Annotator | The finished C4 docs | `architecture.md` and `technology.md`, cross-referenced | Haiku |
+| C4 Verifier | The C4 docs + the real source tree | Where they disagree — missing docs, stale hashes | Haiku |
 
 Each agent receives only the context it needs, maximizing the effective use of the context window while preventing cross-contamination of concerns.
 
@@ -53,9 +68,9 @@ Each agent receives only the context it needs, maximizing the effective use of t
 
 `/sparkle:build` is a **thin dispatcher**: it spends only ~2 turns on your session model, then hands the entire per-phase pipeline to a **Sonnet `build-orchestrator-agent`**, which in turn dispatches the TDD, code-review, and integration-verifier subagents one tier deeper (nested subagents). The orchestration — the high-volume *mechanical glue* — runs on Sonnet with a **fresh, small context per phase**, while the expensive top-level model barely participates and the **deep reasoning still happens in the specialist agents** (Opus where it matters, e.g. architecture).
 
-**Why this is dramatically cheaper.** Orchestrator cost ≈ **turns × cached-prefix size**. The old single-loop orchestrator paid Opus rates while dragging the entire plan→creative→build history forward — its re-read prefix ballooned into the hundreds of thousands of tokens, re-billed on *every* turn. Running orchestration in a per-phase subagent attacks both factors at once: the **Sonnet rate (~0.6× Opus)** and a **fresh context** that never accumulates prior-phase cruft. Measured on a Level-3 feature build, this cut **total cost by ~55%** — on top of the 2.0 wall-clock gains, with no loss of quality.
+**Why this is dramatically cheaper.** Orchestrator cost ≈ **turns × cached-prefix size**. The old single-loop orchestrator paid Opus rates while dragging the entire plan→creative→build history forward — its re-read prefix ballooned into the hundreds of thousands of tokens, re-billed on *every* turn. Running orchestration in a per-phase subagent attacks both factors at once: the **Sonnet rate (~0.6× Opus)** and a **fresh context** that never accumulates prior-phase cruft. Measured on a Level-3 feature build, this cut **total cost by ~55%** with no loss of quality — see [`docs/orchestrator-cost-findings.md`](docs/orchestrator-cost-findings.md) for the measurement.
 
-**Trust the work, verify the artifacts.** The orchestrator does *not* re-read code or re-run tests a subagent already completed — that re-verification was the single biggest cost sink. Instead it mechanically confirms the work *landed*: a **deterministic commit-guard script** (not an LLM judgment) catches anything written to the wrong tree or reported-but-missing from the commit; a **self-healing recovery ladder** re-dispatches the responsible agent on a miss, escalating to a human only as a last resort. (Test coverage itself is enforced by the TDD mandate and human review, not by this script — see `docs/quality-engineering-strategy.md`.) (Hard-won lesson: an LLM — even a dedicated one — will rubber-stamp a boolean gate or exploit any bypass, so integrity gates must be *code*, not judgments.)
+**Trust the work, verify the artifacts.** The orchestrator does *not* re-read code or re-run tests a subagent already completed — that re-verification was the single biggest cost sink. Instead it mechanically confirms the work *landed*: a **deterministic commit-guard script** (not an LLM judgment) catches anything written to the wrong tree or reported-but-missing from the commit; a **self-healing recovery ladder** re-dispatches the responsible agent on a miss, escalating to a human only as a last resort. (Test coverage itself is enforced by the TDD mandate and human review, not by this script — see [`docs/quality-engineering-strategy.md`](docs/quality-engineering-strategy.md).)
 
 ### Deterministic TDD Workflow
 
@@ -138,15 +153,18 @@ After `/sparkle:reflect`, the Pattern Extraction step reads the reflection docum
 
 ### Multi-Phase Implementation with Human Gates
 
-Large features are broken into **discrete phases with mandatory human review** between each:
+Large features are broken into **discrete phases with mandatory human review** between each. Each phase is a **vertical slice** — it cuts through every layer the feature touches, so it produces something a person can actually use:
 
 ```
 Feature: User Authentication
-├── Phase 1: Database schema + migrations     → Review → ✓
-├── Phase 2: Auth service + JWT handling      → Review → ✓
-├── Phase 3: API endpoints + middleware       → Review → (you are here)
-└── Phase 4: Frontend components + integration
+├── Phase 1: One user logs in and reaches a page,
+│            against one hardcoded credential       → Review → ✓   ← the steel thread
+├── Phase 2: Real credential store, replacing the stub → Review → ✓
+├── Phase 3: Sessions and refresh                   → Review → (you are here)
+└── Phase 4: Password reset, lockout, remaining paths
 ```
+
+Phase 1 is deliberately narrow and end-to-end rather than complete-and-horizontal. Go deep before you go wide: a schema-then-service-then-UI split can only be reviewed as scaffolding, and nothing can be run, tested against a real journey, or shown to anyone until the last phase lands.
 
 Each phase produces a working, tested increment. You review real code, not plans. Bad decisions get caught early, not after 2000 lines of generated code.
 
@@ -263,19 +281,6 @@ After installation, initialize Memory in your project:
 /sparkle:roadmap feature create User Authentication
 /sparkle:plan
 ```
-
----
-
-## Table of Contents
-
-- [Why Sparkle?](#why-sparkle)
-- [Quick Start](#quick-start)
-- [Workflow Summary](#workflow-summary)
-- [Detailed Workflow](#detailed-workflow)
-- [Installation Guide](#installation-guide)
-- [Developer Guide](#developer-guide)
-- [License](#license)
-- [Support](#support)
 
 ---
 
@@ -892,29 +897,10 @@ cc --plugin-dir /path/to/sparkle
 
 ### Architecture Decisions
 
-**Why markdown commands?**
-- No compilation needed
-- Easy to read and modify
-- Version control friendly
-- Self-documenting
-
-**Why progressive context loading?**
-- Minimizes token usage
-- Faster command execution
-- Reduces context window overflow
-- Commands load only what they need
-
-**Why subagent delegation?**
-- Prevents context overflow in complex tasks
-- Enables parallel execution
-- Each agent gets focused context
-- Easier to debug and improve individual agents
-
-**Why TDD enforcement?**
-- Catches issues early
-- Tests serve as specifications
-- Enables confident refactoring
-- Batched execution keeps context focused
+Why Sparkle is shaped the way it is — markdown commands, progressive context loading, subagent
+delegation, TDD enforcement — is recorded in
+[`docs/guiding-principles.md` § Founding choices](docs/guiding-principles.md#founding-choices),
+alongside the lenses those choices are applied through.
 
 ---
 
