@@ -59,7 +59,7 @@ trim_ws() {
 }
 
 # applicability_hint <token> <feature-type> <n> — names the AC prefixes actually
-# legal in this Feature Type, derived from the allow-list and the applicability
+# legal in this Work Item Type, derived from the allow-list and the applicability
 # map rather than a fixed suggestion. A prefix added to the taxonomy shows up in
 # the hint on the next run with nothing to edit here.
 applicability_hint() {
@@ -92,13 +92,13 @@ mapfile -t LINES < "$FILE"
 
 # --- pass 1: file-level facts -------------------------------------------------
 #
-# Feature Type decides whether T-005 and T-008 apply at all, and the current
+# Work Item Type decides whether T-005 and T-008 apply at all, and the current
 # "## " section decides whether a "### " heading is judged by T-006 or T-007.
 # Both are needed before any rule can fire, so they are gathered first.
 
 IS_NFR=0
 FT_LINE=0
-FT_CANON=""   # "" when the file declares no recognisable Feature Type
+FT_CANON=""   # "" when the file declares no recognisable Work Item Type
 declare -a SECTION_OF
 section=""
 
@@ -109,21 +109,21 @@ for ((i = 0; i < ${#LINES[@]}; i++)); do
   fi
   SECTION_OF[i]="$section"
 
-  if [[ "$line" =~ ^(\*\*Feature[[:space:]]Type\*\*|Feature[[:space:]]Type):(.*)$ ]]; then
+  if [[ "$line" =~ ^(\*\*Work[[:space:]]Item[[:space:]]Type\*\*|Work[[:space:]]Item[[:space:]]Type):(.*)$ ]]; then
     ft_val="$(trim_ws "${BASH_REMATCH[2]}")"
     [ "$FT_LINE" -eq 0 ] && FT_LINE=$((i + 1))
 
-    # Prefix match, not equality: "NFR/Infrastructure (analytical deliverable)"
+    # Prefix match, not equality: "NFR Infrastructure (analytical deliverable)"
     # is a T-002 violation, but it is still an NFR task, and the author should
     # see T-005 and T-008 in the SAME run rather than discovering them one
     # rerun later after fixing the parenthetical.
-    [[ "$ft_val" == "NFR/Infrastructure"* ]] && { IS_NFR=1; FT_CANON="NFR/Infrastructure"; }
+    [[ "$ft_val" == "NFR Infrastructure"* ]] && { IS_NFR=1; FT_CANON="NFR Infrastructure"; }
     [[ "$ft_val" == "End-User Feature"* ]] && FT_CANON="End-User Feature"
 
-    # --- T-002: Feature Type must be a canonical value (ERROR) ---------------
-    if ! taxonomy_in_list "$ft_val" FEATURE_TYPES; then
+    # --- T-002: Work Item Type must be a canonical value (ERROR) ---------------
+    if ! taxonomy_in_list "$ft_val" WORK_ITEM_TYPES; then
       add "$((i + 1))" ERROR T-002 "$ft_val" \
-        "$(taxonomy_join_or FEATURE_TYPES)" \
+        "$(taxonomy_join_or WORK_ITEM_TYPES)" \
         "Move any sub-classification to a *Note:* line below the field."
     fi
   fi
@@ -161,7 +161,7 @@ for ((i = 0; i < ${#LINES[@]}; i++)); do
         "One of: $(taxonomy_join AC_PREFIXES)" "$hint"
     fi
 
-    # --- T-008: an AC prefix must be legal in this Feature Type (ERROR) ------
+    # --- T-008: an AC prefix must be legal in this Work Item Type (ERROR) ------
     #
     # Read from taxonomy://APPLICABILITY rather than hardcoding AC-ENTRY/AC-HAPPY,
     # which is what this rule did until the applicability data existed. Two
@@ -210,7 +210,7 @@ for ((i = 0; i < ${#LINES[@]}; i++)); do
           add "$lineno" WARNING T-006 "### $heading" \
             "One of: $(taxonomy_join SPEC_HEADERS)" "$hint"
         else
-          # --- T-010: a canonical sub-header in the wrong Feature Type -------
+          # --- T-010: a canonical sub-header in the wrong Work Item Type -------
           #
           # T-008's logic for headings. An NFR task has a Verification Method
           # where an End-User feature has an Invocation Method; carrying the
@@ -221,7 +221,7 @@ for ((i = 0; i < ${#LINES[@]}; i++)); do
           if [ -n "$FT_CANON" ] && [ -n "$legal_in" ] && [[ "$legal_in" != *"$FT_CANON"* ]]; then
             add "$lineno" WARNING T-010 "### $heading ($FT_CANON task)" \
               "$heading is legal only in: $legal_in" \
-              "Delete this block — it belongs to the other Feature Type."
+              "Delete this block — it belongs to the other Work Item Type."
           fi
         fi
         ;;

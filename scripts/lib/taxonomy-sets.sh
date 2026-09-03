@@ -19,7 +19,7 @@
 # Populates these arrays:
 #   AC_PREFIXES          AC-ENTRY, AC-HAPPY, ... plus any project extensions
 #   AC_PRIORITIES        MUST, SHOULD, COULD
-#   FEATURE_TYPES        End-User Feature, NFR/Infrastructure
+#   WORK_ITEM_TYPES      End-User Feature, NFR Infrastructure
 #   TASK_SECTIONS        ## sections a task file may carry
 #   SPEC_HEADERS         ### sub-headers legal under ## Specification
 #   TEST_HEADERS         ### sub-headers legal under ## Test Strategy
@@ -122,7 +122,7 @@ taxonomy_load() {
     shift 2
     required=("$@")
   fi
-  [ "${#required[@]}" -eq 0 ] && required=(AC_PREFIXES FEATURE_TYPES AC_PRIORITIES \
+  [ "${#required[@]}" -eq 0 ] && required=(AC_PREFIXES WORK_ITEM_TYPES AC_PRIORITIES \
     TASK_SECTIONS SPEC_HEADERS TEST_HEADERS VERIFICATION_FIELDS)
 
   if [ ! -f "$_TX_FILE" ]; then
@@ -132,7 +132,7 @@ taxonomy_load() {
 
   mapfile -t AC_PREFIXES < <(_tx_extract "taxonomy://AC_PREFIX" "ALLOWED PREFIXES:" \
     | grep -oE '^  AC-[A-Z0-9]+' | sed 's/^  //')
-  mapfile -t FEATURE_TYPES < <(_tx_extract "taxonomy://FEATURE_TYPE" "ALLOWED VALUES (exact strings, case-sensitive):" \
+  mapfile -t WORK_ITEM_TYPES < <(_tx_extract "taxonomy://WORK_ITEM_TYPE" "ALLOWED VALUES (exact strings, case-sensitive):" \
     | grep -v '^[[:space:]]*$' | _tx_trim)
   mapfile -t AC_PRIORITIES < <(_tx_extract "taxonomy://AC_PRIORITY" "ALLOWED VALUES (exact strings, case-sensitive):" \
     | awk 'NF { print $1 }')
@@ -176,7 +176,7 @@ taxonomy_load() {
     ap_key="$(printf '%s' "$ap_key" | taxonomy_trim_ws)"
     ap_val="$(printf '%s' "$ap_val" | taxonomy_trim_ws)"
     [ -n "$ap_key" ] && [ -n "$ap_val" ] && APPLICABILITY["$ap_key"]="$ap_val"
-  done < <(_tx_extract "taxonomy://APPLICABILITY" "APPLICABILITY (token → the Feature Types it is legal in):" \
+  done < <(_tx_extract "taxonomy://APPLICABILITY" "APPLICABILITY (token → the Work Item Types it is legal in):" \
     | sed -E 's/^[[:space:]]+//' | grep -v '^[[:space:]]*$')
 
   local kind key val
@@ -196,8 +196,8 @@ taxonomy_load() {
 # The document-side trim, and deliberately not _tx_trim: the allow-list entries
 # in canonical-taxonomy.md carry explanatory "(...)" annotations that must be
 # stripped before comparison, but a value under test gets no such latitude.
-# Stripping it on both sides is how "NFR/Infrastructure (analytical deliverable)"
-# — the exact string taxonomy://FEATURE_TYPE names as forbidden — used to pass
+# Stripping it on both sides is how "NFR Infrastructure (analytical deliverable)"
+# — the exact string taxonomy://WORK_ITEM_TYPE names as forbidden — used to pass
 # the paste scan while failing the lint gate's T-002.
 taxonomy_trim_ws() {
   sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//'
@@ -226,7 +226,7 @@ taxonomy_join() {
 # uses for a two-value set.
 #
 # Exists so no caller reaches for ${SET[0]} / ${SET[1]} to build that string.
-# A project whose canonical-taxonomy.md declares a single Feature Type is legal,
+# A project whose canonical-taxonomy.md declares a single Work Item Type is legal,
 # and indexing [1] there dies on `set -u` INSIDE a $(...) — which does not abort
 # the caller, it substitutes empty and silently shifts every argument after it,
 # so the report prints the hint under "Expected:" and an empty "Hint:". A gate

@@ -42,7 +42,7 @@ slug: sample-task
 
 ## Specification
 
-**Feature Type**: NFR/Infrastructure
+**Work Item Type**: NFR Infrastructure
 **Creative Exploration Needed**: No
 
 ### Verification Method
@@ -76,7 +76,7 @@ slug: sample-feature
 ---
 ## Specification
 
-**Feature Type**: End-User Feature
+**Work Item Type**: End-User Feature
 
 ### Invocation Method
 - **Location**: the settings page
@@ -153,7 +153,7 @@ t "the slug comes from frontmatter when present"
   expect_out "Task: sample-task"
 
 t "the slug falls back to the filename when frontmatter has none"
-  mk_task "fallback-slug.md" $'## Specification\n\n**Feature Type**: End-User Feature\n'
+  mk_task "fallback-slug.md" $'## Specification\n\n**Work Item Type**: End-User Feature\n'
   run_lint "$TASK_PATH"
   expect_out "Task: fallback-slug"
 
@@ -185,7 +185,7 @@ t "T-001: a digit-bearing prefix (AC-D3) is caught, not skipped as canonical"
   expect_out "T-001"
 
 t "T-001: the list form of an AC declaration is checked too"
-  mk_task "t001-list.md" $'## Specification\n\n**Feature Type**: End-User Feature\n\n### Acceptance Criteria\n- AC-DATA-1: something\n'
+  mk_task "t001-list.md" $'## Specification\n\n**Work Item Type**: End-User Feature\n\n### Acceptance Criteria\n- AC-DATA-1: something\n'
   run_lint "$TASK_PATH"
   expect_exit 1
   expect_out "T-001"
@@ -201,31 +201,31 @@ t "T-001: the canonical prefix set passes unchanged"
   run_lint "$TASK_PATH"
   expect_no_out "T-001"
 
-# --- T-002: Feature Type canonical value (ERROR) ----------------------------
+# --- T-002: Work Item Type canonical value (ERROR) ----------------------------
 
-t "T-002: a non-canonical Feature Type is an ERROR"
-  mk_task "t002.md" "$(clean_nfr | sed 's|^\*\*Feature Type\*\*.*$|**Feature Type**: Research Workflow|')"
+t "T-002: a non-canonical Work Item Type is an ERROR"
+  mk_task "t002.md" "$(clean_nfr | sed 's|^\*\*Work Item Type\*\*.*$|**Work Item Type**: Research Workflow|')"
   run_lint "$TASK_PATH"
   expect_exit 1
   expect_out "T-002"
   expect_out "Research Workflow"
 
 t "T-002: a trailing parenthetical is a violation, not a tolerated annotation"
-  mk_task "t002-paren.md" "$(clean_nfr | sed 's|^\*\*Feature Type\*\*.*$|**Feature Type**: NFR/Infrastructure (analytical deliverable)|')"
+  mk_task "t002-paren.md" "$(clean_nfr | sed 's|^\*\*Work Item Type\*\*.*$|**Work Item Type**: NFR Infrastructure (analytical deliverable)|')"
   run_lint "$TASK_PATH"
   expect_exit 1
   expect_out "T-002"
 
-t "T-002: a parenthetical Feature Type still counts as NFR for T-005 and T-008"
+t "T-002: a parenthetical Work Item Type still counts as NFR for T-005 and T-008"
   mk_task "t002-nfr-still.md" "$(clean_nfr \
-    | sed 's|^\*\*Feature Type\*\*.*$|**Feature Type**: NFR/Infrastructure (analytical deliverable)|' \
+    | sed 's|^\*\*Work Item Type\*\*.*$|**Work Item Type**: NFR Infrastructure (analytical deliverable)|' \
     | sed 's/#### AC-VERIFY-1:/#### AC-HAPPY-1:/')"
   run_lint "$TASK_PATH"
   expect_exit 1
   expect_out "T-008"
 
 t "T-002: the unbolded field spelling is recognized"
-  mk_task "t002-plain.md" $'## Specification\n\nFeature Type: Research Workflow\n'
+  mk_task "t002-plain.md" $'## Specification\n\nWork Item Type: Research Workflow\n'
   run_lint "$TASK_PATH"
   expect_exit 1
   expect_out "T-002"
@@ -253,7 +253,7 @@ t "T-003: SHOULD and COULD are accepted"
   expect_no_out "T-003"
 
 t "T-003: a list-form AC has no block, so it is not reported as missing Priority"
-  mk_task "t003-list.md" $'## Specification\n\n**Feature Type**: End-User Feature\n\n### Acceptance Criteria\n- AC-ENTRY-1: something\n'
+  mk_task "t003-list.md" $'## Specification\n\n**Work Item Type**: End-User Feature\n\n### Acceptance Criteria\n- AC-ENTRY-1: something\n'
   run_lint "$TASK_PATH"
   expect_no_out "T-003"
 
@@ -278,7 +278,7 @@ t "T-004: a complete Given/When/Then body is not flagged"
   expect_no_out "T-004"
 
 t "T-004: unbolded Given/When/Then clauses satisfy the rule"
-  mk_task "t004-plain.md" $'## Specification\n\n**Feature Type**: End-User Feature\n\n### Acceptance Criteria\n\n#### AC-ENTRY-1: x\n**Priority**: MUST\nGiven a state\nWhen an action\nThen a result\n'
+  mk_task "t004-plain.md" $'## Specification\n\n**Work Item Type**: End-User Feature\n\n### Acceptance Criteria\n\n#### AC-ENTRY-1: x\n**Priority**: MUST\nGiven a state\nWhen an action\nThen a result\n'
   run_lint "$TASK_PATH"
   expect_exit 0
   expect_no_out "T-004"
@@ -437,14 +437,14 @@ t "T-008: the reverse direction — AC-VERIFY in an End-User task — is an ERRO
   run_lint "$TASK_PATH"
   expect_exit 1
   expect_out "T-008"
-  expect_out "AC-VERIFY is legal only in: NFR/Infrastructure"
+  expect_out "AC-VERIFY is legal only in: NFR Infrastructure"
 
-t "T-008: a file with no recognisable Feature Type is not judged on applicability"
+t "T-008: a file with no recognisable Work Item Type is not judged on applicability"
   mk_task "t008-noft.md" $'## Specification\n\n### Acceptance Criteria\n\n#### AC-VERIFY-1: x\n**Priority**: MUST\n**Given** a\n**When** b\n**Then** c\n'
   run_lint "$TASK_PATH"
   expect_no_out "T-008"
 
-# --- T-010: canonical sub-header in the wrong Feature Type (WARNING) --------
+# --- T-010: canonical sub-header in the wrong Work Item Type (WARNING) --------
 
 t "T-010: Invocation Method in an NFR task is a WARNING"
   mk_task "t010.md" "$(clean_nfr | sed 's|^### Scope Boundaries$|### Invocation Method|')"
@@ -458,9 +458,9 @@ t "T-010: Verification Method in an End-User task is a WARNING"
   run_lint "$TASK_PATH"
   expect_exit 0
   expect_out "T-010"
-  expect_out "Verification Method is legal only in: NFR/Infrastructure"
+  expect_out "Verification Method is legal only in: NFR Infrastructure"
 
-t "T-010: a sub-header legal in both Feature Types is never flagged"
+t "T-010: a sub-header legal in both Work Item Types is never flagged"
   mk_task "t010-both.md" "$(clean_nfr)"
   run_lint "$TASK_PATH"
   expect_no_out "T-010"
@@ -542,15 +542,15 @@ t "reader: a project extension block entry becomes an allowed prefix"
   SYN="$TEST_TMP/syn-taxonomy.md"
   cat > "$SYN" <<'EOF'
 ---
-#   taxonomy://FEATURE_TYPE
+#   taxonomy://WORK_ITEM_TYPE
 ---
 
-## `taxonomy://FEATURE_TYPE` — Feature Type Values
+## `taxonomy://WORK_ITEM_TYPE` — Work Item Type Values
 
 ```
 ALLOWED VALUES (exact strings, case-sensitive):
   End-User Feature
-  NFR/Infrastructure
+  NFR Infrastructure
 ```
 
 ## `taxonomy://AC_PREFIX` — Acceptance Criteria Category Prefixes
@@ -602,14 +602,14 @@ PROJECT EXTENSIONS (add per-project entries here):
   AC-WIDGET
 ```
 EOF
-  mk_task "syn-ext.md" $'## Specification\n\n**Feature Type**: End-User Feature\n\n### Acceptance Criteria\n\n#### AC-WIDGET-1: x\n**Priority**: MUST\n**Given** a\n**When** b\n**Then** c\n'
+  mk_task "syn-ext.md" $'## Specification\n\n**Work Item Type**: End-User Feature\n\n### Acceptance Criteria\n\n#### AC-WIDGET-1: x\n**Priority**: MUST\n**Given** a\n**When** b\n**Then** c\n'
   OUTPUT=$(TAXONOMY="$SYN" bash "$LINT" "$TASK_PATH" 2>&1)
   STATUS=$?
   expect_exit 0
   expect_out "TAXONOMY LINT CLEAN"
 
 t "reader: a prefix absent from BOTH base set and extensions is still an ERROR"
-  mk_task "syn-bad.md" $'## Specification\n\n**Feature Type**: End-User Feature\n\n### Acceptance Criteria\n\n#### AC-GADGET-1: x\n**Priority**: MUST\n**Given** a\n**When** b\n**Then** c\n'
+  mk_task "syn-bad.md" $'## Specification\n\n**Work Item Type**: End-User Feature\n\n### Acceptance Criteria\n\n#### AC-GADGET-1: x\n**Priority**: MUST\n**Given** a\n**When** b\n**Then** c\n'
   OUTPUT=$(TAXONOMY="$SYN" bash "$LINT" "$TASK_PATH" 2>&1)
   STATUS=$?
   expect_exit 1
@@ -620,15 +620,15 @@ t "reader: the shipped '(none)' extension placeholder is not read as a prefix"
   run_lint "$TASK_PATH"
   expect_no_out "Expected: One of: AC-ENTRY, AC-HAPPY, AC-ERROR, AC-ASYNC, AC-VERIFY, AC-INTEGRATION, AC-NAV, AC-PERF, (none)"
 
-t "reader: a single-value FEATURE_TYPE set does not corrupt the report"
-  # A project may legitimately declare one Feature Type. Building the Expected:
-  # line as ${FEATURE_TYPES[0]} or ${FEATURE_TYPES[1]} died on `set -u` inside a
+t "reader: a single-value WORK_ITEM_TYPE set does not corrupt the report"
+  # A project may legitimately declare one Work Item Type. Building the Expected:
+  # line as ${WORK_ITEM_TYPES[0]} or ${WORK_ITEM_TYPES[1]} died on `set -u` inside a
   # $(...), which does not abort the caller — it substitutes empty and shifts
   # every argument after it, so the hint printed under "Expected:" and "Hint:"
   # came out blank. The violation must still read correctly with one value.
   ONE_FT="$TEST_TMP/one-ft-taxonomy.md"
   sed '/^  NFR\/Infrastructure$/d' "$ROOT/context/canonical-taxonomy.md" > "$ONE_FT"
-  mk_task "one-ft.md" $'## Specification\n\n**Feature Type**: Bogus\n'
+  mk_task "one-ft.md" $'## Specification\n\n**Work Item Type**: Bogus\n'
   OUTPUT=$(TAXONOMY="$ONE_FT" bash "$LINT" "$TASK_PATH" 2>&1)
   STATUS=$?
   expect_exit 1
@@ -639,7 +639,7 @@ t "reader: a single-value FEATURE_TYPE set does not corrupt the report"
 t "reader: an empty required set is exit 2, never a pass-everything allow-list"
   EMPTY="$TEST_TMP/empty-taxonomy.md"
   cat > "$EMPTY" <<'EOF'
-## `taxonomy://FEATURE_TYPE` — Feature Type Values
+## `taxonomy://WORK_ITEM_TYPE` — Work Item Type Values
 
 ```
 ALLOWED VALUES (exact strings, case-sensitive):
@@ -653,9 +653,9 @@ EOF
 
 # --- the shipped template is the shape the linter expects -------------------
 
-from_template() {  # <name> [sed-expr] — template with the Feature Type filled in
+from_template() {  # <name> [sed-expr] — template with the Work Item Type filled in
   local name="$1" extra="${2:-}"
-  sed 's|^\*\*Feature Type\*\*.*$|**Feature Type**: End-User Feature|' \
+  sed 's|^\*\*Work Item Type\*\*.*$|**Work Item Type**: End-User Feature|' \
     "$ROOT/templates/task-template.md" > "$TEST_TMP/$name"
   [ -n "$extra" ] && sed -i.bak "$extra" "$TEST_TMP/$name" && rm -f "$TEST_TMP/$name.bak"
   TASK_PATH="$TEST_TMP/$name"
@@ -664,7 +664,7 @@ from_template() {  # <name> [sed-expr] — template with the Feature Type filled
 t "a task file derived from templates/task-template.md carries no ERRORS"
   # The template ships BOTH feature-type branches — Invocation Method + Success
   # Criteria for End-User, Verification Method for NFR — with an instruction to
-  # delete the pair that does not apply. So filling in the Feature Type alone
+  # delete the pair that does not apply. So filling in the Work Item Type alone
   # can never be error-free-and-warning-free, and T-010 firing here is the
   # template's own instruction being enforced rather than a defect.
   from_template "from-template.md"
@@ -680,11 +680,11 @@ t "the template's End-User branch warns on exactly the NFR-only block"
   expect_no_out "### Invocation Method (End-User Feature task)"
 
 t "the template's NFR branch warns on exactly the End-User-only blocks"
-  from_template "from-template-nfr.md" 's|^\*\*Feature Type\*\*.*$|**Feature Type**: NFR/Infrastructure|'
+  from_template "from-template-nfr.md" 's|^\*\*Work Item Type\*\*.*$|**Work Item Type**: NFR Infrastructure|'
   run_lint "$TASK_PATH"
-  expect_out "### Invocation Method (NFR/Infrastructure task)"
-  expect_out "### Success Criteria (NFR/Infrastructure task)"
-  expect_no_out "### Verification Method (NFR/Infrastructure task)"
+  expect_out "### Invocation Method (NFR Infrastructure task)"
+  expect_out "### Success Criteria (NFR Infrastructure task)"
+  expect_no_out "### Verification Method (NFR Infrastructure task)"
 
 t "deleting the inapplicable block makes a template-derived file fully clean"
   # The end state the template's instruction is asking for.

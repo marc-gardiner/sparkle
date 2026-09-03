@@ -290,7 +290,7 @@ t "BUG-18: a section with no block of its own does not inherit a later section's
   cat > "$TEST_TMP/tax.md" <<'EOF'
 # Canonical Taxonomy
 
-## `taxonomy://FEATURE_TYPE` — Feature Type Values
+## `taxonomy://WORK_ITEM_TYPE` — Work Item Type Values
 
 This project documents its values in prose, with no ALLOWED VALUES block.
 
@@ -305,11 +305,11 @@ ALLOWED VALUES (exact strings, case-sensitive):
 EOF
   cat > "$TEST_TMP/tax-probe.sh" <<EOF
 . "$TAXONOMY_SETS"
-taxonomy_load "$TEST_TMP/tax.md" probe FEATURE_TYPES 2>/dev/null
-printf 'FEATURE_TYPES=[%s]\n' "\${FEATURE_TYPES[*]}"
+taxonomy_load "$TEST_TMP/tax.md" probe WORK_ITEM_TYPES 2>/dev/null
+printf 'WORK_ITEM_TYPES=[%s]\n' "\${WORK_ITEM_TYPES[*]}"
 EOF
   run_cmd bash "$TEST_TMP/tax-probe.sh"
-  # MUST/SHOULD/COULD are AC priorities. They must never appear as Feature Types.
+  # MUST/SHOULD/COULD are AC priorities. They must never appear as Work Item Types.
   expect_no_out "MUST"
 
 # ---------------------------------------------------------------------------

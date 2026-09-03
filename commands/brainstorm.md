@@ -200,7 +200,7 @@ equivalent of a `/sparkle:design` output).
    - **End-User Feature** → concrete Invocation Location/Element, Success Message,
      Success Verification Location, Data Persistence, and at least AC-ENTRY-1 +
      AC-HAPPY-1.
-   - **NFR/Infrastructure** → concrete Test Method, Success Metrics, and Observable
+   - **NFR Infrastructure** → concrete Test Method, Success Metrics, and Observable
      Location (the Spec Writer emits Verification Method + success metrics for these,
      not invocation/persistence — do not reject NFR output for lacking End-User
      fields).

@@ -48,11 +48,11 @@ TAXONOMY_GAP
 
 Do not continue writing the rest of the spec until the gap is resolved or the user approves the mapping.
 
-### Constraint 2 — Feature Type is CLOSED
+### Constraint 2 — Work Item Type is CLOSED
 
-The `**Feature Type**:` field accepts exactly two values (see `taxonomy://FEATURE_TYPE`):
+The `**Work Item Type**:` field accepts exactly two values (see `taxonomy://WORK_ITEM_TYPE`):
 - `End-User Feature`
-- `NFR/Infrastructure`
+- `NFR Infrastructure`
 
 No trailing parentheticals, sub-classifications, or novel values. If you need to clarify the task sub-type, add a note on the next line: `*Note: this is an analytical deliverable.*`
 
@@ -64,7 +64,7 @@ Section headers under `## Specification` must be from `taxonomy://SPEC_SECTION_H
 
 ## Worked Example — NFR with Many Checks
 
-This example shows how to write an NFR/Infrastructure task with **many distinct verifiable conditions** without inventing new AC categories. The key insight: `AC-VERIFY-N` is numbered, not semantically named — the human-readable description goes in the body after the colon.
+This example shows how to write an NFR Infrastructure task with **many distinct verifiable conditions** without inventing new AC categories. The key insight: `AC-VERIFY-N` is numbered, not semantically named — the human-readable description goes in the body after the colon.
 
 **Context:** When running Sparkle on a brownfield project, the team encountered an analytical deliverable task — a vendor comparison report with scoring, recommendations, and an executive summary. Because the task had no UI and no running code, the first-draft spec invented semantic AC names to keep the criteria readable. This is the pattern to avoid.
 
@@ -167,9 +167,9 @@ Your Task Context **may** include an `## Approved Design` block (supplied by
 `/sparkle:brainstorm` after the user approved a design in conversation). When it is
 present, treat it as **authoritative**:
 
-- Honor its decisions, chosen approach, and **Feature Type** as given — do **not**
+- Honor its decisions, chosen approach, and **Work Item Type** as given — do **not**
   re-litigate the approach, substitute a different one, or re-classify the Feature
-  Type. Skip the classification decision below and use the supplied Feature Type.
+  Type. Skip the classification decision below and use the supplied Work Item Type.
 - Carry over any concrete invocation / success / persistence / verification facts the
   design already settled, verbatim where stated.
 - Use product.md, standards.md, architecture.md, technology.md, and the codebase **only to make the
@@ -201,7 +201,7 @@ Write the specification directly into the task file. This becomes the "User Jour
 ```markdown
 ## Specification
 
-**Feature Type**: End-User Feature
+**Work Item Type**: End-User Feature
 **Primary Persona**: [from product.md — name and goals]
 **Creative Exploration Needed**: [Yes: {specific questions} | No]
 
@@ -261,12 +261,12 @@ Write the specification directly into the task file. This becomes the "User Jour
   - "Algorithm for recommendation scoring needs design exploration"]
 ```
 
-### For NFR/Infrastructure Features
+### For NFR Infrastructure Features
 
 ```markdown
 ## Specification
 
-**Feature Type**: NFR/Infrastructure
+**Work Item Type**: NFR Infrastructure
 **Creative Exploration Needed**: [Yes: {specific questions} | No]
 
 ### Verification Method

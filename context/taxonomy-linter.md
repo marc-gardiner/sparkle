@@ -33,15 +33,15 @@ holds no second copy of them.
 | Rule | Checks | Severity |
 |---|---|---|
 | **T-001** | Every AC declaration's prefix is in `taxonomy://AC_PREFIX` (plus project extensions) | ERROR |
-| **T-002** | `Feature Type` is exactly one of `taxonomy://FEATURE_TYPE` — no trailing parentheticals | ERROR |
+| **T-002** | `Work Item Type` is exactly one of `taxonomy://WORK_ITEM_TYPE` — no trailing parentheticals | ERROR |
 | **T-003** | Every `#### AC-*` block has a `**Priority**` from `taxonomy://AC_PRIORITY` | ERROR |
 | **T-004** | Every `#### AC-*` block has all of Given / When / Then | WARNING |
 | **T-005** | An NFR task has `### Verification Method` with all of `taxonomy://VERIFICATION_METHOD_FIELDS` | ERROR |
 | **T-006** | `###` sub-headers under `## Specification` are in `taxonomy://SPEC_SECTION_HEADERS` | WARNING |
 | **T-007** | `###` sub-headers under `## Test Strategy` are in `taxonomy://TEST_STRATEGY_HEADERS` | WARNING |
-| **T-008** | Every AC prefix is legal in this file's `Feature Type`, per `taxonomy://APPLICABILITY` | ERROR |
+| **T-008** | Every AC prefix is legal in this file's `Work Item Type`, per `taxonomy://APPLICABILITY` | ERROR |
 | **T-009** | `##` sections are in `taxonomy://TASK_SECTIONS` | WARNING |
-| **T-010** | Every `## Specification` sub-header is legal in this file's `Feature Type` | WARNING |
+| **T-010** | Every `## Specification` sub-header is legal in this file's `Work Item Type` | WARNING |
 
 **ERROR blocks `/sparkle:build` and the `/sparkle:plan` lint gate. WARNING is surfaced
 and does not block** — that split is the shipped behaviour and the script preserves it.
@@ -63,10 +63,10 @@ and does not block** — that split is the shipped behaviour and the script pres
    `## ` and `### ` heading inside the `## Specification` section (up to the next `## `
    heading)" — remains incoherent as written and is not what T-009 does: T-009 is
    file-scoped, not Specification-scoped.
-4. **A malformed `Feature Type` still classifies the task.**
-   `NFR/Infrastructure (analytical deliverable)` is a T-002 violation *and* an NFR task,
+4. **A malformed `Work Item Type` still classifies the task.**
+   `NFR Infrastructure (analytical deliverable)` is a T-002 violation *and* an NFR task,
    so T-005, T-008 and T-010 report in the same run rather than one rerun later. A file
-   with **no** recognisable Feature Type is not judged on applicability at all — there is
+   with **no** recognisable Work Item Type is not judged on applicability at all — there is
    nothing to judge it against, and guessing would invent the rule.
 5. **`AC-NAV` / `AC-PERF` are accepted wherever the closed set lists them.** This file
    used to say they were legal "only if declared in the project's extension block", while
