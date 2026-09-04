@@ -1,14 +1,14 @@
 # Sparkle — Harness Engineering Guiding Principles
 
 **Status**: Active — read before non-trivial changes to `commands/`, `agents/`, or `context/`, and before any audit or analysis pass over the plugin itself
-**Scope**: Five lenses for judging whether Sparkle's own prompts, agents, and command surface are engineered soundly, independent of whether any given feature works. None of the lenses asks "does this accomplish the task" — each asks "is this built the way a harness at this scale should be built."
-**Related**: [`ROADMAP.md`](../ROADMAP.md) carries the current findings against these principles (Phase 11 and Phase 26 for Lens 1, Phases 2-3 for Lens 2, Phases 33-34 for Lens 3, the PR-conventions phase for Lens 4, Phase 26 for Lens 5). This document is the standard; the roadmap is the punch list against it. When a roadmap item lands, it moves to `CHANGELOG.md` as usual — this document does not change.
+**Scope**: Six lenses for judging whether Sparkle's own prompts, agents, and command surface are engineered soundly, independent of whether any given feature works. None of the lenses asks "does this accomplish the task" — five ask "is this built the way a harness at this scale should be built," and the sixth asks "does running it make the next run better."
+**Related**: [`ROADMAP.md`](../ROADMAP.md) carries the current findings against these principles (Phase 11 and Phase 26 for Lens 1, Phases 2-3 for Lens 2, Phases 33-34 for Lens 3, the PR-conventions phase for Lens 4, Phase 26 for Lens 5, Phase 22 and Phase 55 for Lens 6). This document is the standard; the roadmap is the punch list against it. When a roadmap item lands, it moves to `CHANGELOG.md` as usual — this document does not change: a new lens is added when a new class of debt is found, but an existing lens is not rewritten when its findings land.
 
 ---
 
 ## Why these exist
 
-A harness this size accumulates four kinds of debt that ordinary code review doesn't catch: prompts and agents that work but cost more context than they need to, agents that work but are trusted with more capability than their job requires, design choices that work only because they lean on one vendor's specific mechanics without saying so, and output that is correct but expensive for a human to check. None shows up as a bug. All four show up as risk, cost, or switching cost that compounds quietly. These principles name what "sound" looks like on each axis, so a change or a review can be checked against a standard instead of a feeling.
+A harness this size accumulates five kinds of debt that ordinary code review doesn't catch: prompts and agents that work but cost more context than they need to, agents that work but are trusted with more capability than their job requires, design choices that work only because they lean on one vendor's specific mechanics without saying so, output that is correct but expensive for a human to check, and feedback loops that look like they close but resolve on the system's own inference. None shows up as a bug. All five show up as risk, cost, or switching cost that compounds quietly. These principles name what "sound" looks like on each axis, so a change or a review can be checked against a standard instead of a feeling.
 
 Lens 1 and Lens 4 are the same discipline pointed at different budgets: Lens 1 rations the **model's** context, Lens 4 rations the **human's** attention. The second is the scarcer of the two, and until Lens 4 existed it was the only one nothing here measured.
 
@@ -303,6 +303,88 @@ than let two meanings share one token.
 
 ---
 
+## Lens 6 — Compounding: Ground, Close, Label
+
+Three ways a harness earns the property that separates it from a tool: each task run
+through it makes the next one go better. Lenses 1–5 ask whether a surface is *built*
+soundly; this one asks whether the system it belongs to *learns*. A harness whose feedback
+loops resolve on its own inference is not compounding — it is agreeing with itself, and the
+agreement reads as progress.
+
+This lens is the standing form of the decision rule `ROADMAP.md` Phase 22 — Outcome-based
+evidence introduced and Phase 55 — Grounding the feedback loops asked to make roadmap-wide:
+**offered two changes, prefer the one that raises the grounding ratio** — the share of
+proceed/stop verdicts derived from an external observation rather than from a model's
+conclusion.
+
+### Ground — a verdict rests on an observation, not an inference
+
+**Principle**: Where a gate decides whether work proceeds, its verdict is derived from
+something outside the model's own conclusion wherever such a signal exists — a process that
+ran and exited, a fact on disk or in git, a real DOM, a person who looked. Where the
+verdict can only be judgment, it is named as judgment, not dressed as a check.
+
+**Why**: Evidence classes, ordered by how hard they are to fake — `execution` ·
+`filesystem/git` · `browser` · `human` · `runtime` · `inference` — are not interchangeable,
+and a model asked to grade its own output grades it generously. Sparkle's contact with the
+grounded classes is concentrated in a narrow band around code execution: inside the build
+loop four of eight gates are genuinely grounded (TDD RED, tests green, build/lint,
+commit-guard), but *deciding what to build* (complexity level, taxonomy lint, spec quality)
+and *learning whether it worked* (human verdict, UAT, production) run almost entirely on
+inference. A gate that infers where it could observe can be talked out of its verdict by
+the thing it is judging.
+
+**How to check it holds**: For each gate on the surface, name the evidence class behind its
+verdict. A gate outside the test loop whose class is `inference`, where a cheaper grounded
+signal already exists and is being discarded, is the finding — not the absence of grounding
+everywhere, which is sometimes unavoidable, but grounding left on the floor.
+
+### Close — a signal with no reader is not a loop
+
+**Principle**: Every signal the system requires itself to produce — a named dashboard or
+log line, a UAT finding, a reflection dimension, a phase-gate outcome — is read back by
+something downstream that can act on it. A mandate to emit a signal nothing consumes is
+wired up or removed, not left standing as evidence of a loop that does not close.
+
+**Why**: `context/observability-requirements.md` is a large context file loaded across the
+plugin that makes a task name its Observable Location — the exact dashboard or log, not "in
+metrics" — and nothing ever reads that field back (Phase 22). `context/verify/uat.md:76`
+bars the most grounded signal Sparkle produces — real Chromium, real DOM, real axe-core
+violations — from `agent-rules/_learned/` outright. `agents/reflection-agent.md`'s
+Dimension 2 rates Claude Code ecosystem effectiveness on every task and flows nowhere,
+while Dimension 1's task learnings flow to `_learned/` (Phase 55). Each looks like a
+working feedback loop until the reader is traced, and each costs load on every run to
+maintain a connection that was never made.
+
+**How to check it holds**: For any artifact or signal a command emits, grep for what
+mandates it, then grep for what loads it back. An empty second set is an open loop. A
+signal generated and discarded is worse than one never required: it teaches the reader that
+the system's own outputs are decorative, which discounts the outputs that are not.
+
+### Label — promote a rule on outcome, not on salience
+
+**Principle**: A learned rule graduates to something the system enforces only on evidence
+that following it produced a better result. How often the rule was mentioned, and that it
+has not yet expired, are not that evidence.
+
+**Why**: `commands/ship.md` increments a rule's `evidence_count` from the reflecting agent
+listing rules "relevant to this task's implementation" — a measure of salience, not
+validity — so a rule that is wrong but conspicuous outscores one that is right but quiet,
+and the merge on higher `evidence_count` keeps the louder rule. The 90-day expiry of
+unreinforced rules compounds it: it selects for *unused*, not *wrong*, so a
+wrong-but-followed rule never expires. Phase 8 then promotes sufficient `evidence_count`
+into a `rule.` node the graph validator enforces — the harness enforcing its own guesses.
+Phase 22 states the sequencing constraint this principle generalizes: do not wire rule
+promotion to the validator until `evidence_count` has an external signal.
+
+**How to check it holds**: For any promotion or reinforcement mechanism, ask what
+increments the score — a verdict on the outcome from a person or a process, or an agent's
+report that the rule was in play. For any expiry rule, ask what it selects for. If a rule
+can become enforced with no grounded signal that it helped, the mechanism measures the
+wrong thing.
+
+---
+
 ## Applying these principles
 
 1. **Pick the surface** — a file, a command, an agent, or the whole plugin.
@@ -310,5 +392,7 @@ than let two meanings share one token.
 3. **Run Lens 2 against it** if the concern is trust: work each of the six principles as a standing question, using the checks above — grep for the specific pattern implied by each check rather than reasoning about what the codebase probably does.
 4. **Run Lens 4 against it** if the concern is human cost: take one artifact a person actually reads to decide something — a PR body, a command's terminal output, a report — and ask what it makes them do that a script could have done for them.
 5. **Run Lens 3 against it** if the concern is switching cost: for each host- or vendor-specific mechanic the surface relies on, confirm it is isolated behind a named seam, routed through one canonical lookup rather than copied as a literal, and — if it is a deliberate trade — declared as one in writing.
-6. **Log findings against `ROADMAP.md`**, in the phase the finding matches (Phase 11 and Phase 26 for Lens 1, Phases 2-3 for Lens 2, Phase 33 for Lens 3, the PR-conventions phase for Lens 4, Phase 26 for Lens 5), not in this document.
-7. **Know when a pass is done.** Returns on this kind of review decline predictably: broad passes find structural absences, narrower follow-ups find specific instances of the same absences, and eventually a targeted search mostly rediscovers findings already tracked. That's the signal a pass is complete — not a failure of the method. Stop, fix what's found, and return to it later once enough has changed to be worth re-checking.
+6. **Run Lens 5 against it** if the concern is instruction craft: for a passage some command or agent already loads, check that it sits at the right tier, front-loads its trigger word, steers by the positive target rather than the prohibition, and carries no sentence the model would already obey by default.
+7. **Run Lens 6 against it** if the concern is whether the system learns: for each gate or feedback loop on the surface, name the evidence class behind its verdict, and trace whether the signal it emits is read back by anything that can act on it.
+8. **Log findings against `ROADMAP.md`**, in the phase the finding matches (Phase 11 and Phase 26 for Lens 1, Phases 2-3 for Lens 2, Phase 33 for Lens 3, the PR-conventions phase for Lens 4, Phase 26 for Lens 5, Phase 22 and Phase 55 for Lens 6), not in this document.
+9. **Know when a pass is done.** Returns on this kind of review decline predictably: broad passes find structural absences, narrower follow-ups find specific instances of the same absences, and eventually a targeted search mostly rediscovers findings already tracked. That's the signal a pass is complete — not a failure of the method. Stop, fix what's found, and return to it later once enough has changed to be worth re-checking.
