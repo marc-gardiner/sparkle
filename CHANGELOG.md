@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Docs and roadmap bookkeeping only — no consumer-facing behavior changes, no version bump.
+Prompted by checking Brett Queener's ["The Harness, the Horse, or the
+Hay"](https://queener.substack.com/p/the-harness-the-horse-or-the-hay) against the roadmap:
+the article's "eval + RL loop" harness property is Phase 22 / Phase 55's grounding thesis
+reached from the outside, and it made the case for turning that thesis into a standard.
+
+### Added
+
+- **`docs/guiding-principles.md` Lens 6 — Compounding: Ground, Close, Label.** The sixth
+  review lens, asking whether running Sparkle makes the next run better rather than whether
+  a surface is built soundly. *Ground* — a gate's verdict rests on an observation, not the
+  model's own conclusion. *Close* — a signal the system is made to emit is read back by
+  something that can act on it (the observability requirement nothing reads, the UAT
+  findings barred from learning, reflection Dimension 2 promoted nowhere). *Label* — a
+  learned rule is promoted on evidence it produced a better outcome, not on how often it
+  was mentioned. Standing form of the decision rule Phase 22 introduced and Phase 55 asked
+  to make roadmap-wide.
+
+### Changed
+
+- **`ROADMAP.md` Phase 22 — two items pulled ahead of the first at-scale project.**
+  *Capture the human verdict at the phase gate* and *delete the `context/verify/uat.md`
+  learning exclusion* jump their parent phase's queue position: Phase 22 as a whole is
+  blocked on a run's worth of history, but these two items are what *starts* generating
+  that history, so running the flagship project without them discards the first real
+  outcome labels Sparkle could record. Recorded in § The queue, § What needs no integration
+  at all, and the Phase 22 body.
+- **`ROADMAP.md` Phase 55 — "Standing rule" item closed** by Lens 6 landing; the item is
+  removed from the checklist per the ROADMAP/CHANGELOG separation.
+
 ## [7.1.0] - 2026-09-03
 
 Batch 2 of the developer-experience alignment programme (`ROADMAP.md` Phases 58 and 64).
