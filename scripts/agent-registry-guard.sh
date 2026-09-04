@@ -18,13 +18,39 @@
 # agent that silently dispatches as something else, which no test of the agent's own
 # behaviour can see.
 #
-# Usage: agent-registry-guard.sh [repo-root]   (default: the repo this script lives in)
-# There is deliberately NO override flag, per scripts/commit-guard.sh.
+# Usage: agent-registry-guard.sh [--map] [repo-root]
+#          (repo-root defaults to the repo this script lives in)
+#
+#   --map  emits the CAPABILITY MAP instead of the pass line: every agent keyed on
+#          what KIND of work it does, with the owning command as a column rather
+#          than the organising principle. A command -> agent map would redraw the
+#          tree that already exists; this one is built to make duplication visible.
+#          Shapes are declared in context/capability-shapes.md — the single
+#          judgment in the map. Everything else here is derived from the live
+#          roster, so the table cannot drift from it the way a hand-maintained
+#          one does (M1..M3 below fail closed when it tries).
+#
+# There is deliberately NO override flag, per scripts/commit-guard.sh. --map is a
+# different OUTPUT, not a way to skip a check: A1 and A2 still run first, and a
+# registry that fails them prints no map.
 # Exit 0 = PASS, 1 = FAIL (prints every offending file), 2 = usage/error.
 
 set -o pipefail
 
-ROOT="${1:-}"
+MODE=run
+ROOT=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --map) MODE=map ;;
+    -*) echo "agent-registry-guard: unknown flag '$1' — the only flag is --map, and this gate has no override flags" >&2; exit 2 ;;
+    *)
+      [ -z "$ROOT" ] || { echo "agent-registry-guard: too many arguments — usage: agent-registry-guard.sh [--map] [repo-root]" >&2; exit 2; }
+      ROOT="$1"
+      ;;
+  esac
+  shift
+done
+
 if [ -z "$ROOT" ]; then
   ROOT=$(cd "$(dirname "$0")/.." 2>/dev/null && pwd) || { echo "agent-registry-guard: cannot resolve repo root" >&2; exit 2; }
 fi
@@ -32,6 +58,12 @@ fi
 
 fail=0
 report() { fail=1; printf '  - %s\n' "$1"; }
+
+# --map reads these back out. They are populated by the A1 loop rather than by a
+# second pass over agents/ precisely so the map is built from the SAME resolution
+# the gate runs on: a map derived independently is a second source of truth, which
+# is the drift this whole mode exists to avoid.
+declare -A AGENT_MODEL AGENT_TOOLS AGENT_CMD
 
 # --- A1: every agent file is a complete, self-consistent registration -------------
 names=""
@@ -54,6 +86,14 @@ for f in "$ROOT"/agents/*.md; do
       || report "A1 $base: no '$key:' in frontmatter"
   done
   names="$names $base"
+
+  # Stashed for --map. The owning command is read out of the agent's own
+  # description ("for the /sparkle:build workflow"), not out of a second table:
+  # every agent already states it, so it is derived, not declared twice.
+  AGENT_MODEL[$base]=$(printf '%s\n' "$fm" | sed -n 's/^model:[[:space:]]*//p' | head -n 1)
+  AGENT_TOOLS[$base]=$(printf '%s\n' "$fm" | sed -n 's/^tools:[[:space:]]*//p' | head -n 1)
+  AGENT_CMD[$base]=$(printf '%s\n' "$fm" | sed -n 's/^description:[[:space:]]*//p' | head -n 1 \
+    | grep -oE '/sparkle:[a-z0-9-]+' | sort -u | tr '\n' ',' | sed 's/,$//')
 done
 
 # --- A2: every dispatch resolves, and no command re-reads a system prompt ----------
@@ -100,6 +140,124 @@ if [ "$fail" -eq 1 ]; then
   echo "VERDICT: FAIL"
   exit 1
 fi
+
+# --- --map: the capability map ----------------------------------------------------
+#
+# Three checks of its own, all fail-closed, all about the shape table agreeing with
+# the roster A1 just walked:
+#
+#   M1  a registered agent with no shape row   — an agent nobody classified
+#   M2  a shape row naming no registered agent — a row that outlived its agent
+#   M3  a shape outside the closed set         — a typo, or a sixth shape smuggled in
+#
+# The map itself judges nothing beyond that. The tool-grant column is a normalized
+# fingerprint, and two agents in ONE shape sharing ONE fingerprint is the duplication
+# signal the map exists to surface — computed, not asserted, so it cannot be a
+# reviewer's impression.
+if [ "$MODE" = map ]; then
+  SHAPES_DOC="$ROOT/context/capability-shapes.md"
+  [ -f "$SHAPES_DOC" ] || { echo "agent-registry-guard: no context/capability-shapes.md under $ROOT — --map has no shape vocabulary to read" >&2; exit 2; }
+
+  # The lines of the first fenced block following <marker>. Same idiom as
+  # scripts/lib/taxonomy-sets.sh: the closed set lives in a document a human can
+  # argue with, and the script parses it rather than restating it.
+  extract_block() {
+    awk -v m="$1" '
+      !seen { if (index($0, m)) seen=1; next }
+      !inb  { if ($0 ~ /^```/) inb=1; next }
+      /^```/ { exit }
+      { print }
+    ' "$SHAPES_DOC"
+  }
+
+  shapes=$(extract_block "ALLOWED SHAPES (exact strings, case-sensitive):" | awk 'NF { print $1 }')
+  [ -n "$shapes" ] || { echo "agent-registry-guard: parsed zero shapes from $SHAPES_DOC — its format may have changed" >&2; exit 2; }
+
+  declare -A SHAPE_OF
+  rows=$(extract_block "AGENT SHAPES (agent -> shape):" | awk 'NF')
+  [ -n "$rows" ] || { echo "agent-registry-guard: parsed zero agent-shape rows from $SHAPES_DOC — its format may have changed" >&2; exit 2; }
+
+  mapfail=0
+  mapreport() { mapfail=1; printf '  - %s\n' "$1"; }
+
+  while read -r agent shape _rest; do
+    [ -n "$agent" ] || continue
+    case " $names " in
+      *" $agent "*) ;;
+      *) mapreport "M2 capability-shapes.md: row for '$agent', but agents/$agent.md declares no such name"; continue ;;
+    esac
+    case " $(printf '%s\n' $shapes | tr '\n' ' ') " in
+      *" $shape "*) ;;
+      *) mapreport "M3 $agent: shape '$shape' is not in the closed set" ;;
+    esac
+    SHAPE_OF[$agent]="$shape"
+  done <<EOF
+$rows
+EOF
+
+  for a in $names; do
+    [ -n "${SHAPE_OF[$a]}" ] || mapreport "M1 $a: no row in capability-shapes.md — every agent is classified, or the map is a partial view claiming to be whole"
+  done
+
+  if [ "$mapfail" -eq 1 ]; then
+    echo "VERDICT: FAIL"
+    exit 1
+  fi
+
+  # A stable short id per DISTINCT normalized tool grant, assigned in first-seen
+  # order over a sorted roster. A hash would collide silently; this cannot.
+  declare -A GRANT_ID
+  grant_n=0
+  norm_tools() { printf '%s' "$1" | tr ',' '\n' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | grep -v '^$' | sort | tr '\n' ',' | sed 's/,$//'; }
+
+  sorted=$(printf '%s\n' $names | sort)
+  for a in $sorted; do
+    g=$(norm_tools "${AGENT_TOOLS[$a]}")
+    if [ -z "${GRANT_ID[$g]}" ]; then
+      grant_n=$((grant_n + 1))
+      GRANT_ID[$g]="G$grant_n"
+    fi
+  done
+
+  echo "CAPABILITY MAP — $(printf '%s' "$names" | wc -w) agents, keyed on what they do"
+  echo "Shapes: $ROOT/context/capability-shapes.md   Generated by: agent-registry-guard.sh --map"
+  echo
+
+  for shape in $shapes; do
+    count=0
+    for a in $sorted; do [ "${SHAPE_OF[$a]}" = "$shape" ] && count=$((count + 1)); done
+    printf '%s (%d)\n' "$shape" "$count"
+    printf '  %-32s %-31s %-7s %-5s %s\n' AGENT "OWNING COMMAND" MODEL GRANT TOOLS
+    for a in $sorted; do
+      [ "${SHAPE_OF[$a]}" = "$shape" ] || continue
+      g=$(norm_tools "${AGENT_TOOLS[$a]}")
+      printf '  %-32s %-31s %-7s %-5s %d\n' \
+        "$a" "${AGENT_CMD[$a]:-(none declared)}" "${AGENT_MODEL[$a]}" "${GRANT_ID[$g]}" \
+        "$(printf '%s' "$g" | tr ',' '\n' | grep -c '')"
+    done
+    echo
+  done
+
+  echo "SAME SHAPE, SAME TOOL GRANT — agents whose capability and permissions are indistinguishable"
+  echo "  (a merge candidate, or a difference that ought to show up in the grant and does not)"
+  found_pair=0
+  for shape in $shapes; do
+    for gid in $(for a in $sorted; do [ "${SHAPE_OF[$a]}" = "$shape" ] && printf '%s\n' "${GRANT_ID[$(norm_tools "${AGENT_TOOLS[$a]}")]}"; done | sort | uniq -d); do
+      members=$(for a in $sorted; do
+        [ "${SHAPE_OF[$a]}" = "$shape" ] || continue
+        [ "${GRANT_ID[$(norm_tools "${AGENT_TOOLS[$a]}")]}" = "$gid" ] && printf '%s\n' "$a"
+      done | tr '\n' ' ' | sed 's/ $//')
+      printf '  %-11s %-5s %s\n' "$shape" "$gid" "$members"
+      found_pair=1
+    done
+  done
+  [ "$found_pair" -eq 1 ] || echo "  (none)"
+
+  echo
+  echo "VERDICT: PASS"
+  exit 0
+fi
+
 echo "agent-registry-guard: $(printf '%s' "$names" | wc -w) agents registered, all dispatches resolve"
 echo "VERDICT: PASS"
 exit 0

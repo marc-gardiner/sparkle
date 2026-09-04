@@ -224,6 +224,126 @@ sibling agent it happened to be copied from.
 
 ---
 
+## 3a. The capability map — what agents *do*, as opposed to who calls them
+
+§3 answers *who dispatches whom*. It cannot answer *do any two of these do the same job*,
+because the roster is named after callers: an agent is `uat-`something because `/sparkle:verify`
+needed it first, not because walking a live app is a UAT-specific act. Sort by owning command
+and duplication hides in plain sight — `research` owns 11 agents, `c4` owns 9, and
+`go`/`doctor`/`roadmap`/`rules-index` own none, which is a fact you can already get from `ls`.
+
+So the map is keyed on **capability shape**, with the owning command demoted to a column.
+Seven shapes, closed, defined in
+[`context/capability-shapes.md`](../context/capability-shapes.md):
+
+| Shape | What it does | What makes it distinct |
+|---|---|---|
+| `walk` | Drives a live, running system step by step and records what it observed | The only shape whose input is a **runtime**, not a file |
+| `extract` | Reads a corpus it does not control — a source tree, the web, official docs — and emits structured, graded facts | One input domain in, one artifact out; no merging |
+| `aggregate` | Fan-in: reads many sibling artifacts and merges them into one | Its inputs are *other agents' outputs* |
+| `author` | Writes a new artifact from context and judgment | No corpus to extract from and no siblings to merge |
+| `verify` | Re-derives a claim independently and returns a verdict | Changes nothing it inspects |
+| `mutate` | Changes the repository — source, tests, docs at declared markers, or the working tree | The only shape that writes **outside `.sparkle/`** |
+| `orchestrate` | Dispatches other agents and assembles their results | Holds no work of its own; the only shape granted `Task` |
+
+**The map is generated, not written here.** A table pasted into this file would be a copy, and
+copies drift — the same defect `CLAUDE.md` already records against its own Commands table,
+which had silently lost two rows before anyone noticed. Print the live one:
+
+```bash
+bash scripts/agent-registry-guard.sh --map
+```
+
+It reuses the guard's existing A1/A2 resolution, so the roster it prints is the roster that
+dispatches. Three fail-closed checks keep the shape table honest against it: an agent with no
+shape row (`M1`), a row naming a dead agent (`M2`), a shape outside the closed set (`M3`).
+Adding an agent without classifying it turns `tests/scripts/agent-registry-guard.test.sh` red.
+
+### What the map showed
+
+The map's one derived column is a **tool-grant fingerprint** — the agent's `tools:` list
+normalized to a set and given a short id. Two agents in the same shape carrying the same
+fingerprint have indistinguishable capability *and* indistinguishable permissions, which is
+either a merge candidate or a difference that should have shown up in the grant and did not.
+That pairing is computed, so it is evidence rather than a reviewer's impression.
+
+Findings from the roster as of 2026-09-03, all reproducible from the command above:
+
+- **`walk` is two agents that differ only in what they write at the end.**
+  `uat-walker-agent` and `uat-ux-walker-agent` share a 14-entry tool grant, byte for byte, and
+  both drive a live app in a browser. One writes journey findings for `/sparkle:verify uat`,
+  the other drafts `ux-patterns.md` for `/sparkle:init ux`. The browser-driving half is
+  identical; only the output contract differs.
+- **Fan-in aggregation ships under four names.** `c4-entity-aggregator-agent`,
+  `c4-glossary-aggregator-agent`, `research-synthesis-agent` and `uat-synthesizer-agent` all
+  merge sibling artifacts into one, all on the same four-tool grant. They split cleanly on one
+  axis the shape does not capture: the two C4 aggregators declare themselves "mechanical merge,
+  no synthesis" and run at Haiku, while synthesis and the UAT synthesizer assign verdicts and
+  run at Opus and Sonnet. `aggregate` is currently one word covering two cost profiles.
+- **`c4-annotator-agent` and `c4-backlink-agent` are a second identical pair** — same shape,
+  same four-tool grant, same model, same command, same pass. Both do marker-scoped edits into
+  already-written docs. This one was not in the review that commissioned the map; it fell out
+  of the fingerprint.
+- **Five research lanes are one agent with five prompts.** `research-academic-research`,
+  `research-deep-research-agent`, `research-docs`, `research-oss-production` and
+  `research-practitioner-discourse` share a grant and a shape; what differs is which corpus
+  each is pointed at. That may well be the right design — but it is a design choice nothing
+  had stated.
+- **`verify` holds Sparkle's widest tier spread on one grant.** `build-code-reviewer-agent`
+  (Sonnet) and `build-verifier-agent` (Haiku) are the same shape on the same grant at
+  different tiers, and `build-code-reviewer-agent` is doing two unrelated jobs inside it —
+  which is the split `CHANGELOG.md`'s Phase 61 entry describes, seen from the capability side.
+
+### What the map answered
+
+Three questions were blocked on it. The map answers them as findings; **acting on any of them
+is separate work and deliberately not done here.**
+
+**(a) Is the walker / report-writer / spec-writer trio actually UAT-specific?** No. The `uat-`
+prefix names the shape, not the caller — the four `uat-*` agents are owned by two different
+commands (three by `/sparkle:verify`, one by `/sparkle:init`), which is already visible in the
+map's owning-command column and is not what a prefix is for. `walk` in particular is general
+capability: driving a live app and recording what happened is the same act whether the output
+is a UAT finding or a UX pattern. The report-writer and spec-writer are weaker cases —
+`uat-synthesizer-agent` sits in `aggregate` beside a research agent and a C4 agent, so it is
+general; `uat-e2e-spec-writer-agent` sits in `author` but declares itself "structured
+templating," which makes it neither clearly general nor clearly UAT-shaped.
+
+**(b) Does `/sparkle:design` earn its own command?** The map does not settle it, and says so.
+Its four agents are the only members of `author` doing open-ended generation at Opus tier, and
+they share a grant with each other rather than with anything outside `design` — so by shape
+they are a coherent set, which is an argument *for* the command, not against it. What the map
+cannot see is invocation: whether the lanes that would nest them (`plan`, `build`) actually
+reach for design work often enough to justify the nesting. That is a usage question, and no
+usage data exists. Marc's standing call is **no action** on this until the map exists; the map
+now exists and hands back a coherent set plus a missing measurement, not a verdict.
+
+**(c) Is the command surface cohesive enough for `/sparkle:go` to sit at the top of it?** By
+ownership, yes with one visible seam: 11 of 15 commands own no agents at all, and the four
+that do (`build`, `c4`, `research`, `design`, plus single-agent `plan`, `reflect`, `verify`,
+`init`) are the multi-agent fan-outs of §3. The seam is that `uat-ux-walker-agent` is owned by
+`/sparkle:init` while its three siblings are owned by `/sparkle:verify` — one capability
+reached through two front doors, which is a cohesion cost the naming currently hides.
+
+### Where the vocabulary bent
+
+The review that commissioned this map proposed five shapes — walk, extract, aggregate, author,
+verify — to be confirmed against the real roster rather than assumed. Confirming them **added
+two**: nine agents write to the repository or dispatch other agents, and neither act is
+authoring an artifact from evidence. `mutate` and `orchestrate` exist because filing those
+nine under `author` would have erased the one distinction with a security consequence — which
+agents can touch source code.
+
+`orchestrate` has exactly one member. A shape of one is a weak row, kept because
+`build-orchestrator-agent` is the only agent granted `Task` and that is a real capability
+boundary, not a naming accident.
+
+Five agents half-fit their shape. Those are recorded in
+[`context/capability-shapes.md`](../context/capability-shapes.md) § Half-fits rather than
+rounded off, because a half-fit is evidence about the vocabulary.
+
+---
+
 ## 4. Memory and where writes land
 
 `.sparkle/` is the only shared state (§1). Every path in it falls into exactly one of two
@@ -302,6 +422,18 @@ self-report.** A sample of the load-bearing ones — not the complete set, which
 | `hooks/protected-branch-guard.sh` | `PreToolUse` | Blocks a local commit/merge into a protected branch |
 | `hooks/workflow-transition-guard.sh` | `PreToolUse` | Backstop for the same transition check `provenance-validator.sh` runs — catches a *bypass*, not a *deviation* |
 | `hooks/secrets-scan-guard.sh` | `PreToolUse` on commit/push | Blocks a commit that would introduce a credential |
+
+The same line governs work that *builds* something rather than checking it.
+`/sparkle:rules-index` used to walk seven prose steps — scan, parse frontmatter, count
+lines, classify, generate, report — every one of them mechanical, all of them run by a
+model. `scripts/rules-index.sh` now owns the build and the command is a wrapper.
+
+The step that was genuinely model-shaped got **cut, not ported**: semantic conflict
+detection asked a model to compare rule content and publish a resolution table. That is
+the ladder's test failing in the other direction — two competent reviewers would *not*
+always agree, so the table read as authoritative while being a guess. What replaced it
+lists which rules match the same token and in what order they apply, and claims nothing
+about whether they agree.
 
 None of these ship with an override flag. Where a check *can't* be reduced to a script —
 whether code is well-designed, whether a design document reasons soundly — that's where
