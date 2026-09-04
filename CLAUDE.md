@@ -128,6 +128,7 @@ sparkle/
 │   ├── context-line.md          # Persistent context line (printed by every command)
 │   ├── complexity-evaluation.md # Level 1-4 scoring, routing, and per-level workflow sequence
 │   ├── canonical-taxonomy.md    # Task-type vocabulary the linter enforces
+│   ├── capability-shapes.md     # The seven capability shapes + every agent's; read by agent-registry-guard --map
 │   ├── taxonomy-linter.md       # Contract for scripts/taxonomy-lint.sh (rules T-001…T-008)
 │   ├── acceptance-criteria-requirements.md  # What a testable AC must contain
 │   ├── phase-gates.md           # The gate each build phase must clear
@@ -199,8 +200,9 @@ sparkle/
 │   ├── worktree-setup.sh        # worktree creation, as a gate rather than an agent's free-hand git
 │   ├── pr-body-guard.sh         # PR bodies against pr-conventions.md § 1; also run by CI
 │   ├── rules-safety-guard.sh    # safety scan over user-supplied agent-rule files
+│   ├── rules-index.sh           # builds agent-rules-index.md — the whole of /sparkle:rules-index
 │   ├── critique-paste-guard.sh  # non-canonical-token scan over pasted external critique
-│   ├── agent-registry-guard.sh  # agents/*.md frontmatter vs. their dispatch sites
+│   ├── agent-registry-guard.sh  # agents/*.md frontmatter vs. their dispatch sites; --map prints the capability map
 │   ├── reference-guard.sh       # every path the plugin's prose points at actually exists
 │   ├── structure-scan.sh        # structural measurement of a repo — Tier 0 half of the futures ledger
 │   ├── futures-ledger.sh        # appends one structural reading per archived task, reports trends
