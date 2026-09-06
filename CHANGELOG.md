@@ -37,6 +37,20 @@ reached from the outside, and it made the case for turning that thesis into a st
 - **`ROADMAP.md` Phase 55 — "Standing rule" item closed** by Lens 6 landing; the item is
   removed from the checklist per the ROADMAP/CHANGELOG separation.
 
+### Fixed
+
+- **`README.md` caught up with the 7.0.0 and 7.1.0 renames.** `/sparkle:ship` was still
+  described as "archive task + create PR" that "merges feature branch to main" — it writes
+  a close-out doc to `.sparkle/completed/`, consolidates learned rules, and opens or
+  extends the feature PR (it never merges locally into a protected branch). The
+  "What Gets Created" tree still listed `.sparkle/archive/`; it now lists `completed/` and
+  `research/`. The agent-rules section still promised the index "documents all conflict
+  resolutions" — 7.1.0 cut that table for a **Pattern Overlaps** list the reading agent
+  resolves. The reflection output path was shown as `reflection-[task_id].md` rather than
+  `<slug>-reflection.md`.
+- **`docs/technical-guide.md` branch-routing diagram** listed `archive/` in the Core State
+  bucket; renamed to `completed/`.
+
 ## [7.1.0] - 2026-09-03
 
 Batch 2 of the developer-experience alignment programme (`ROADMAP.md` Phases 58 and 64).
