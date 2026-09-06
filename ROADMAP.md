@@ -2840,6 +2840,16 @@ of scope, with the reason.
 - [ ] **Mutation testing** — Phase 25, well-scoped already (diff-only, both Iron Law fix
       loops), unbuilt. Becomes a line item inside this plan rather than the whole story of
       how Sparkle checks its tests.
+- [ ] **Fault injection testing** — nothing today, confirmed by search, and distinct from
+      mutation testing above rather than a duplicate of it: mutation testing asks whether a
+      test would catch a broken *implementation*; fault injection asks whether the *system*
+      degrades correctly when something it depends on fails — a thrown exception, a timeout,
+      a malformed response, a dropped connection. Needed wherever a phase's code adds an
+      error-handling, retry, or fallback path, which `Architecture`/integration work does by
+      definition. Scope it the same way Phase 25 scopes mutation testing: faults injected at
+      the seam a single phase's code just introduced, checked against the tests that phase
+      just wrote — not a standing chaos-engineering harness against a live system, which is a
+      different, larger, and separately-justified piece of work if it's ever wanted.
 - [ ] **Characterization / approval testing** — nothing today, and it is the gap that matters
       most once Phase 60 lands: the entire verification story for a framework upgrade is
       "behaviour did not change," and Sparkle currently has no vocabulary for that claim.
