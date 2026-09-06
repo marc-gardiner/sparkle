@@ -2,6 +2,8 @@
 
 An agentic build workflow plugin for Claude Code with structured task management, TDD enforcement, and intelligent context loading.
 
+If you've run agentic coding sessions before, you already know how they fail: context overflows past a handful of files, tests get skipped when the model is confident, decisions made on day one are gone by day three, and a crashed terminal means retracing work from scratch. Sparkle exists because those aren't prompting problems — they're architecture problems, and prompting harder doesn't fix them. What that buys you, concretely: a measured **55% cost reduction** on a Level-3 feature build with no quality drop ([how](docs/orchestrator-cost-findings.md)), tests that are structurally impossible to skip rather than just requested, and a crash that costs you a re-run of one command instead of the session. The [Why Sparkle?](#why-sparkle) section below shows the mechanism behind each claim, not just the claim.
+
 **New here?**
 - Using Sparkle, no engineering background assumed → [`docs/user-guide.md`](docs/user-guide.md)
 - How it's built, with diagrams → [`docs/technical-guide.md`](docs/technical-guide.md)
@@ -22,7 +24,7 @@ An agentic build workflow plugin for Claude Code with structured task management
 
 ## Why Sparkle?
 
-Building software with AI agents is powerful, but naive approaches hit walls quickly: context windows overflow, agents lose track of decisions, work gets duplicated, and quality becomes inconsistent. Sparkle solves these problems through battle-tested architectural patterns.
+Building software with AI agents is powerful, but naive approaches hit walls quickly: context windows overflow, agents lose track of decisions, work gets duplicated, and quality becomes inconsistent. Sparkle addresses each with a structural fix — a gate, a script, or a piece of state a run can't skip — not a convention the model is asked to remember. The patterns below are why that holds up in practice, not just in principle.
 
 ### Shared Memory Across All Agents
 
