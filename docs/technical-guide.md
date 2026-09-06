@@ -353,7 +353,7 @@ against. Canonical source: [`context/branch-routing.md`](../context/branch-routi
 ```mermaid
 flowchart LR
     subgraph Buckets["Every .sparkle/ path is exactly one of these"]
-        CS["Core State — global, cross-task<br/>product.md, standards.md, architecture.md,<br/>technology.md, roadmap/, agent-rules/, archive/, c4/"]
+        CS["Core State — global, cross-task<br/>product.md, standards.md, architecture.md,<br/>technology.md, roadmap/, agent-rules/, completed/, c4/"]
         WS["Work-Specific — one task's artifacts<br/>tasks/&lt;slug&gt;.md, creative/, reflection/"]
     end
 
