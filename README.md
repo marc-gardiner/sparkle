@@ -334,7 +334,7 @@ the command returns. `/sparkle:task --full` hands off to `/sparkle:build` instea
 | `/sparkle:build` | TDD implementation (one phase) | All levels |
 | `/sparkle:c4` | C4 architecture documentation (Code → Component → Container → Context) | Recommended after /sparkle:init on large brownfield codebases |
 | `/sparkle:reflect` | Task reflection and analysis | All levels |
-| `/sparkle:ship` | Archive task + create PR | All levels |
+| `/sparkle:ship` | Close out task + open PR | All levels |
 | `/sparkle:verify` | Ad-hoc verification; `--taxonomy` lints a task spec | All levels |
 | `/sparkle:verify uat` | Browser-based User Acceptance Testing | Level 2-4 (after build) |
 | `/sparkle:rules-index` | Rebuild the agent-rules index so dispatched agents see recent edits | - |
@@ -492,14 +492,14 @@ Post-implementation analysis after all build phases complete:
 - Build session metrics from task-scoped agent logs (`.untracked/agent-logs/claude/by-task/[task_id]/`)
 - **Pattern Extraction** (continuous learning) — extracts actionable learnings into `agent-rules/_learned/` as topic-scoped rules
 
-Output: `.sparkle/reflection/reflection-[task_id].md` + updated learned rules
+Output: `.sparkle/reflection/<slug>-reflection.md` + updated learned rules
 
 #### `/sparkle:ship`
-Finalizes completed tasks:
-- Creates archive document
-- Merges feature branch to main
-- Creates pull request
-- Resets Memory for next task
+Closes out completed tasks:
+- Writes a close-out document to `.sparkle/completed/`
+- Consolidates the task's learnings into `agent-rules/_learned/`
+- Marks the task COMPLETE
+- Opens or extends the feature branch's PR to `pr_target` (never merges locally into a protected branch)
 
 #### `/sparkle:verify`
 Ad-hoc verification at any time - runs linting, tests, and validation.
@@ -543,7 +543,7 @@ priority: medium  # low | medium | high | critical
 
 **Index validation:**
 - Warns on context overload (too many rules matching same files)
-- Detects conflicts between rules
+- Lists rules that match the same token (**Pattern Overlaps**), ordered by priority for the reading agent to resolve
 - **Rejects unsafe rules** (non-dev instructions, prompt injection)
 
 See `docs/agent-rules-examples.md` for example rules.
@@ -637,9 +637,10 @@ your-project/
 │   ├── technology.md       # Tech stack, external services, API, dev commands
 │   ├── agent-rules/        # User-supplied + auto-learned rules
 │   │   └── _learned/       # Auto-generated rules from reflections (frontmatter carries effectiveness metadata)
-│   ├── creative/
-│   ├── reflection/
-│   ├── archive/
+│   ├── creative/           # Design decision documents (/sparkle:design)
+│   ├── research/           # Options analyses (/sparkle:research)
+│   ├── reflection/         # Task reflection documents (/sparkle:reflect)
+│   ├── completed/          # Completed task close-out docs (/sparkle:ship)
 │   └── .local/             # Gitignored advisory cache
 └── ...your existing files
 ```
@@ -816,7 +817,7 @@ Concrete coding standards, conventions, and requirements.
 | `high` | 500 | Project-specific overrides, base standards |
 | `critical` | 900 | Security requirements, compliance, non-negotiable |
 
-When rules conflict, higher priority wins. The generated index at `.sparkle/agent-rules-index.md` documents all conflict resolutions.
+When rules conflict, higher priority wins, then the more specific pattern, then the more restrictive instruction. The generated index at `.sparkle/agent-rules-index.md` carries a **Pattern Overlaps** section — which rules match the same token, listed highest-priority-first — and the reading agent applies that resolution rule against the task at hand. The index does not itself judge whether two overlapping rules actually disagree.
 
 **Workflow:**
 
