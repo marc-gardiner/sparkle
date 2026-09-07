@@ -115,7 +115,7 @@ sparkle/
 │   ├── init/                    # /sparkle:init sub-flows (default flow, brownfield, permissions, memory refresh, uat-init, ux-ingest)
 │   ├── verify/                  # /sparkle:verify sub-flows (code-verification, uat)
 │   ├── c4-steps/                # Per-step detail for /sparkle:c4 (step5-container)
-│   ├── ship/                    # /sparkle:ship's sub-flows (merge-and-pr, worktree + orphan cleanup)
+│   ├── ship/                    # /sparkle:ship's sub-flows (merge-and-pr, trust-package, worktree + orphan cleanup)
 │   ├── workflow-graph.md        # THE contract for the workflow graph, its ledger, and how to query it
 │   ├── entry-lane.md            # THE prologue every command runs — authored once, not restated
 │   ├── iron-law.md              # THE debugging discipline every fix loop runs (+ its record)

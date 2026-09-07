@@ -2243,9 +2243,8 @@ queue in the same edit (Marc), following the precedent Phases 18 and 19 set: the
 when it arrived, not where it sits. PR1–PR3 landed in `5.0.0`, `5.1.0` and `6.0.0` — the command
 surface is already renamed and merged, so **the structural churn this phase warned about is
 behind us**. What is left below is cleanup, and no longer blocks the phases that were sequenced
-after it. Phase 61 is the next thing to pick up — Phase 58, which held that slot, shipped in
-`7.1.0`, and the capability map it produced reports `build-code-reviewer-agent` as one grant
-doing two jobs, which is Phase 61's split seen from the capability side.
+after it. Phases 61 and 62 shipped in `7.2.0` / `7.3.0` — the reviewer split and the trust
+package the capability map (Phase 58, `7.1.0`) pointed at.
 
 The full design, its three open decisions, and the PR-by-PR execution plan live in
 [`docs/lane-mirrored-command-structure-design.md`](docs/lane-mirrored-command-structure-design.md)
@@ -2797,40 +2796,15 @@ shipped in the same release.
 
 ## Phase 62 — The trust package: make the human gate cheap
 
-Added 2026-09-03 from the README review, Marc's own framing: *every PR should come with an
-accompanying trust package that builds the trust of the human in the loop that the PR is safe
-to merge.* **The highest-value single item in this programme**, because everything Sparkle
-does is upstream of a human deciding to merge, and that decision is currently unsupported.
-
-`docs/guiding-principles.md` Lens 4 (Reviewer Load: Route, Prove, Bound) states the principle
-and ships no artifact. This is the artifact.
-
-**The persistence half shipped in 7.2.0 (Phase 61):** every build phase now writes a
-`## Trust Ledger` block to the task file — verifier verdict, standards result, adversarial
-mutation score / survivors / kept tests, deliberately-not-tested, phase-gate verdict. That is
-the durable source this phase renders. What remains is the rendering, the `pr-body-guard.sh`
-check, and the `pr-conventions.md` § 2 entry.
-
-- [ ] **A generated section of the PR body, assembled by `/sparkle:ship`** from artifacts
-      that already exist — the provenance ledger, the `## Trust Ledger` blocks, the UAT
-      report, the reflection's deferred findings.
-- [ ] **Every line is a fact with a provenance.** *"12/13 mutants killed, 1 survivor at
-      `auth.ts:44`"* is a trust package. *"Tests are comprehensive"* is the rubber-stamp
-      failure mode in a new costume — the same one
-      `docs/quality-engineering-strategy.md` and `scripts/commit-guard.sh`'s no-override
-      doctrine already exist to prevent.
-- [ ] **It must state what is not covered.** A package that lists only green is an advert.
-      Untested paths, skipped sections, deferred findings and any gate that did not run
-      belong in it explicitly.
-- [ ] **Gate it with `scripts/pr-body-guard.sh`**, which already enforces the
-      Intent → Story → Verification shape from `context/pr-conventions.md` § 1. The trust
-      package becomes a required part behind a `--require-trust-package` mode flag (mode
-      selection, not a self-waivable override — `/sparkle:ship` always passes it, a
-      hand-written PR on this repo does not), so the guard stays § 1-universal for non-Sparkle
-      repos. The check: `## Trust package` present and non-empty, `### Not covered` present and
-      non-empty.
-- [ ] **Bound it** (Lens 4's third verb). An unbounded evidence dump is an unread one; if it
-      does not fit on a screen it has failed at the job it was built for.
+**Shipped 7.3.0 (2026-09-07) — see `CHANGELOG.md`.** `/sparkle:ship` now assembles a
+one-screen `## Trust package` section into every PR body (`context/ship/trust-package.md`),
+transcribed and cited from the `## Trust Ledger` blocks (Phase 61's persistence half), the
+provenance ledger, the UAT report, and the reflection's deferred findings. It carries one
+line per evidence class plus a mandatory `### Not covered` list — mutation survivors,
+untested paths, deferred debt, still-open UAT findings, optional gates that never ran.
+`scripts/pr-body-guard.sh --require-trust-package` (B4) fails the body if the section or its
+`### Not covered` subsection is empty; the flag is mode selection, not an override, so the
+guard stays § 1-universal. `context/pr-conventions.md` § 2.7 documents it.
 
 ---
 

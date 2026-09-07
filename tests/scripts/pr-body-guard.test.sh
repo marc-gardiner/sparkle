@@ -213,6 +213,59 @@ t "warnings alone never fail the gate"
   expect_exit 0
   expect_out "VERDICT: PASS"
 
+# --- B4: the trust package (only with --require-trust-package) ---------------
+
+# good_body plus a trust package with a filled "Not covered".
+tp_body() {
+  good_body
+  cat <<'EOF'
+
+## Trust package
+
+- **Tests** — 10/10 (`build-verifier-agent`, phase 2).
+- **Mutation** — 12/13 killed on the phase diff.
+
+### Not covered
+- retry path under concurrent writes — deferred to the reflection.
+EOF
+}
+
+t "B4: without --require-trust-package, a body with no trust package still passes"
+  b=$(good_body | mk_body "$ADD_REPO" b4a.md)
+  run_pr_guard "$ADD_REPO" "$b" "$ADD_BASE"
+  expect_exit 0
+  expect_no_out "B4"
+
+t "B4: with --require-trust-package, a full trust package passes"
+  b=$(tp_body | mk_body "$ADD_REPO" b4b.md)
+  run_pr_guard "$ADD_REPO" --require-trust-package "$b" "$ADD_BASE"
+  expect_exit 0
+  expect_out "ok    B4"
+
+t "B4: with --require-trust-package and no trust package, FAILS"
+  b=$(good_body | mk_body "$ADD_REPO" b4c.md)
+  run_pr_guard "$ADD_REPO" --require-trust-package "$b" "$ADD_BASE"
+  expect_exit 1
+  expect_out "no '## Trust package' section"
+
+t "B4: a trust package with an empty 'Not covered' FAILS — green-only is an advert"
+  b=$( { good_body; printf '\n## Trust package\n\n- **Tests** — 10/10.\n\n### Not covered\n'; } | mk_body "$ADD_REPO" b4d.md)
+  run_pr_guard "$ADD_REPO" --require-trust-package "$b" "$ADD_BASE"
+  expect_exit 1
+  expect_out "Not covered"
+
+t "B4: a trust package that is only subheadings FAILS"
+  b=$( { good_body; printf '\n## Trust package\n\n### Summary\n\n### Not covered\n'; } | mk_body "$ADD_REPO" b4e.md)
+  run_pr_guard "$ADD_REPO" --require-trust-package "$b" "$ADD_BASE"
+  expect_exit 1
+  expect_out "empty apart from subheadings"
+
+t "B4: the flag is not an override — B1 still fails a body missing Verification"
+  b=$( { printf '## Intent\n\nx\n\n## Story\n\n- 🎯 **Goal** — x\n\n## Trust package\n\n- x\n\n### Not covered\n\n- y\n'; } | mk_body "$ADD_REPO" b4f.md)
+  run_pr_guard "$ADD_REPO" --require-trust-package "$b" "$ADD_BASE"
+  expect_exit 1
+  expect_out "B1"
+
 # --- regressions -------------------------------------------------------------
 
 t "REGRESSION: a CRLF body does not false-fail every check"
@@ -257,6 +310,14 @@ t "archive template: the shipped body shape PASSES the gate archive must run"
   b=$(extract_archive_template | mk_body "$ADD_REPO" tmpl1.md)
   run_pr_guard "$ADD_REPO" "$b" "$ADD_BASE"
   expect_exit 0
+
+t "archive template: PASSES with --require-trust-package (the flag ship actually passes)"
+  # ship runs `pr-body-guard.sh --require-trust-package` — if the template's own
+  # Trust package / Not covered shape cannot clear B4, every archive halts.
+  b=$(extract_archive_template | mk_body "$ADD_REPO" tmpl1b.md)
+  run_pr_guard "$ADD_REPO" --require-trust-package "$b" "$ADD_BASE"
+  expect_exit 0
+  expect_out "ok    B4"
 
 t "archive template: carries § 2.1's Where it deviated beat"
   OUTPUT=$(extract_archive_template); STATUS=0

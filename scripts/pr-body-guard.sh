@@ -5,12 +5,16 @@
 # the PR runs this and obeys the exit code; it does not decide.
 #
 # Usage:
-#   pr-body-guard.sh <body-file> [base-ref]
+#   pr-body-guard.sh [--require-trust-package] <body-file> [base-ref]
 #     <body-file>   path to the markdown body about to be published
 #     base-ref      what the branch is diffed against (default: origin/HEAD, then main)
 #
-# There is deliberately NO override/skip flag: a gate the caller can self-waive
-# is not a gate. Same rule as scripts/commit-guard.sh.
+#   --require-trust-package  adds B4 (the trust package, ROADMAP.md Phase 62). This
+#     is MODE SELECTION, not an override — it adds a check, never removes one.
+#     /sparkle:ship always passes it; a hand-written PR on this repo does not, which
+#     keeps the rest of this gate § 1-universal. Same category as commit-guard's
+#     --expect. There is otherwise NO override/skip flag: a gate the caller can
+#     self-waive is not a gate. Same rule as scripts/commit-guard.sh.
 #
 # The body has three sections — Intent, Story, Verification — and nothing here
 # checks their prose. What it checks is structural: are they present, is a
@@ -25,6 +29,9 @@
 #                      every reviewer but the author)
 #   B3 breaking-bump   a body claiming a breaking change carries a version bump
 #                      in the diff
+#   B4 trust-package   (only with --require-trust-package) a non-empty
+#                      "## Trust package" section carrying a non-empty
+#                      "### Not covered" subsection
 #
 # WARNING checks (W*):
 #   W1 no-empty        no heading with nothing under it
@@ -40,14 +47,27 @@
 set -uo pipefail
 shopt -s nocasematch   # bash 3.2-compatible case-insensitive [[ ]] matching
 
+die() { printf 'pr-body-guard: %s\n' "$1" >&2; exit 2; }
+
+# --require-trust-package is MODE SELECTION, not an override: it adds a check
+# (B4), it never removes one. /sparkle:ship always passes it; a hand-written PR
+# on this repo does not, which is what keeps the rest of this gate § 1-universal.
+# Same category as commit-guard's --expect.
+REQUIRE_TRUST_PACKAGE=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --require-trust-package) REQUIRE_TRUST_PACKAGE=1; shift ;;
+    --*) die "unknown flag '$1' — the only flag is --require-trust-package, and this gate has no override flags" ;;
+    *) break ;;
+  esac
+done
+
 BODY="${1:-}"
 BASE="${2:-}"
 
-die() { printf 'pr-body-guard: %s\n' "$1" >&2; exit 2; }
-
 case "$BODY" in
   -*) die "unknown flag '$BODY' — this gate has no override flags" ;;
-  "") die "usage: pr-body-guard.sh <body-file> [base-ref]" ;;
+  "") die "usage: pr-body-guard.sh [--require-trust-package] <body-file> [base-ref]" ;;
 esac
 [ -f "$BODY" ] || die "body file not found: $BODY"
 [ $# -le 2 ] || die "too many arguments (got $#, expected at most 2)"
@@ -118,6 +138,42 @@ if [ -n "$missing_or_empty" ]; then
   fail B1 "mandatory section(s):$missing_or_empty"
 else
   pass B1 "Intent, Story, Verification all present and non-empty"
+fi
+
+# --- B4 the trust package (only with --require-trust-package) ----------------
+# The trust package (ROADMAP.md Phase 62, context/pr-conventions.md § 2.7) is a
+# generated evidence section /sparkle:ship assembles from the task file's Trust
+# Ledger. Two facts, not opinions: the section is present and non-empty, and it
+# carries a non-empty "### Not covered" subsection — a package that lists only
+# green is an advert (Phase 62), so an empty "not covered" is treated as suspect.
+if [ "$REQUIRE_TRUST_PACKAGE" -eq 1 ]; then
+  tp=$(section_of "Trust package")
+  tp_stripped=""
+  while IFS= read -r line; do
+    case "$line" in ""|"<!--"*|"-->"*|"### "*) continue ;; esac
+    tp_stripped+="${line//[[:space:]]/}"
+  done <<< "$tp"
+  if [[ $'\n'$TEXT$'\n' != *$'\n'"## Trust package"$'\n'* ]]; then
+    fail B4 "no '## Trust package' section (required by --require-trust-package)"
+  elif [ -z "$tp_stripped" ]; then
+    fail B4 "'## Trust package' is empty apart from subheadings"
+  else
+    # "### Not covered", to the next "### " or "## ".
+    nc=""; inside_nc=0
+    while IFS= read -r line; do
+      case "$line" in
+        "## "*) inside_nc=0; continue ;;
+        "### "*) if [[ $line == "### Not covered" ]]; then inside_nc=1; else inside_nc=0; fi; continue ;;
+        ""|"<!--"*|"-->"*) continue ;;
+      esac
+      [ "$inside_nc" -eq 1 ] && nc+="${line//[[:space:]]/}"
+    done <<< "$TEXT"
+    if [ -z "$nc" ]; then
+      fail B4 "'## Trust package' has no non-empty '### Not covered' subsection — a package that lists only green is an advert"
+    else
+      pass B4 "trust package present with a non-empty '### Not covered'"
+    fi
+  fi
 fi
 
 # --- B2 no account-gated session link ---------------------------------------
