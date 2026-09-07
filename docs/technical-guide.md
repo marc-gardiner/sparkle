@@ -138,10 +138,10 @@ written from — but `/sparkle:research <topic> --topic` has no work file, so th
 ledger to append to and it records nothing. The no-provenance rule is stated about the
 invocation, not the lane, which is what lets one node cover both modes.
 
-### 2b. Inside `build.phase-each` — the three fix loops
+### 2b. Inside `build.phase-each` — the fix loops
 
 This is the part of the graph the design doc calls the hardest case, because one phase's
-build is itself three nested retry loops, each with its own budget and its own gate. It is
+build is itself nested retry loops, each with its own budget and its own gate. It is
 dispatched by `/sparkle:build` — one phase, human reviews after (see §3).
 
 ```mermaid
@@ -161,11 +161,14 @@ flowchart TD
     end
 
     IntEach --> ReviewGate{"build.review-gate"}
-    subgraph ReviewLoop["Step 8 — code review"]
+    subgraph ReviewLoop["Step 8a — standards + 8b adversarial"]
         ReviewGate -->|"findings"| RFE["build.review-fix-each — loop"] --> RAF["build.review-apply-fix"] --> ReviewGate
     end
 
-    ReviewGate -->|"clean"| PhaseGate{"build.phase-gate"}
+    ReviewGate -->|"clean"| AdvRun["build.adversarial-run<br/>mutation + edge-case tests"]
+    AdvRun --> AdvGate{"build.adversarial-gate"}
+    AdvGate -->|"real defect"| RFE
+    AdvGate -->|"survivor logged / clean"| PhaseGate{"build.phase-gate"}
     PhaseGate --> Commit(["phase committed — human reviews before the next phase"])
 ```
 
