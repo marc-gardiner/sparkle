@@ -50,7 +50,7 @@ orchestrate
 The review that opened this work (`ROADMAP.md` Phase 58, now in `CHANGELOG.md`) proposed five
 candidates — walk, extract, aggregate, author, verify — and asked for them to be confirmed
 against the real roster rather than assumed. Confirming them added two: `mutate` and
-`orchestrate`. Nine agents write to the repository or dispatch other agents, and neither of
+`orchestrate`. Ten agents write to the repository or dispatch other agents, and neither of
 those is *authoring an artifact from evidence*; filing them under `author` would have hidden
 the one distinction with a security consequence, which is the shape that touches source code.
 
@@ -64,11 +64,12 @@ One row per agent in `agents/`. Adding an agent without adding a row here fails
 AGENT SHAPES (agent -> shape):
 
 ```
+build-adversarial-verifier-agent  mutate
 build-batch-test-agent            mutate
-build-code-reviewer-agent         verify
 build-documentation-agent         mutate
 build-git-setup-agent             mutate
 build-orchestrator-agent          orchestrate
+build-standards-agent             verify
 build-tdd-agent                   mutate
 build-verifier-agent              verify
 c4-annotator-agent                mutate
@@ -108,7 +109,7 @@ uat-walker-agent                  walk
 ## Half-fits
 
 An agent that half-fits a shape is a finding about the vocabulary, recorded rather than
-rounded off. Five, as classified above:
+rounded off. Six, as classified above:
 
 - **`build-documentation-agent` — filed `mutate`, half `author`.** It writes inline comments
   into source *and* authors memory docs. Filed under the wider capability: writing to source
@@ -123,6 +124,12 @@ rounded off. Five, as classified above:
   `.sparkle/`") does not describe.
 - **`build-git-setup-agent` — filed `mutate`, but changes no file's content.** What it mutates
   is the working tree: a worktree created, a branch checked out.
+- **`build-adversarial-verifier-agent` — filed `mutate`, half `verify`.** Its *output* is an
+  evidence bundle a gate consumes (`build.adversarial-gate`), which is `verify`'s job. But it
+  executes code, drives a mutation tool over source, and writes adversarial tests into the
+  tree to get there — so it needs `Write`/`Edit`/`Bash` on source, the grant `mutate` exists
+  to keep visible. Filing it `verify` beside `research-adversarial-agent` (which only writes
+  its own report) would hide that.
 - **`uat-e2e-spec-writer-agent` — filed `author`, but declares itself "structured templating".**
   Shape-wise it authors; economically it fills in a form, which is why it runs at Haiku beside
   Opus-tier siblings in the same shape. `author` does not distinguish generation from

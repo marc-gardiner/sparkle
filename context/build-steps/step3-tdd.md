@@ -7,7 +7,7 @@ replaces the former separate Test Writer (Step 3) and Coding Agent (Step 4) (P1-
 **Task tool call** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
 ```
 - subagent_type: "sparkle:build-tdd-agent"  # methodology = this agent's system prompt (framework-cached)
-- model: "sonnet"  # override to Opus only if Code Reviewer flags complex refactoring
+- model: "sonnet"  # override to Opus only if the standards agent flags complex refactoring
 - run_in_background: false      # blocks; the agent's RED/GREEN return is the tool result — do NOT poll its output file for a marker
 - description: "TDD (tests + implementation) for [phase name]"
 - prompt: [See TDD Agent Prompt below — variable task context only]

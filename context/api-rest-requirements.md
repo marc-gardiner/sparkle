@@ -363,7 +363,7 @@ Before completing API implementation:
 - [ ] Error responses verified
 - [ ] Tests can run in CI/CD pipeline
 
-### Code Review Checklist (for Code Reviewer Agent)
+### Standards Check Checklist (for the Standards Agent, build Step 8a)
 - [ ] OpenAPI spec matches implementation
 - [ ] No undocumented endpoints
 - [ ] No undocumented parameters or response fields

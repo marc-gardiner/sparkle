@@ -51,6 +51,72 @@ reached from the outside, and it made the case for turning that thesis into a st
 - **`docs/technical-guide.md` branch-routing diagram** listed `archive/` in the Core State
   bucket; renamed to `completed/`.
 
+## [7.2.0] - 2026-09-07
+
+The code reviewer's second job — "is this code any good?" — was always the weakest thing
+Sparkle did: an agent with no track record giving an opinion. It is replaced by a step that
+returns evidence. `/sparkle:build` now runs a **standards check** (the conformance half of
+the old reviewer) and then an independent **adversarial verifier** that mutation-tests the
+phase diff and writes edge-case tests it must prove catch a real fault — a survived mutant
+is a fact a human can see, not a verdict to argue with. Every phase's evidence is written
+to a new Trust Ledger in the task file, which `/sparkle:ship` (Phase 62, next release) will
+render into the PR body. `ROADMAP.md` Phase 61; Phase 25's mutation check lands here.
+
+### Added
+
+- **`agents/build-adversarial-verifier-agent.md`** — a fresh, hostile reviewer
+  (`opus` / `high`, shape `mutate`) dispatched at build Step 8b after the standards gate is
+  clean. It resolves a per-language mutation tool the way Step 7 resolves build/lint
+  (`mutmut`, Stryker, PIT, `cargo-mutants`, `go-mutesting`), mutates **only the phase diff's
+  production lines**, and writes adversarial tests for the gaps the TDD budget skipped. Its
+  output is evidence — `mutation: 12/13 killed`, `survivors: [auth.ts:44 — …]`, kept tests,
+  real defects — never an opinion. Reuses `research-adversarial-agent`'s idiom rather than
+  inventing a second one.
+- **The bound on adversarial tests, and `scripts/adversarial-guard.sh` (AV1–AV6) to enforce
+  it.** A test the verifier writes earns its place only by passing against clean code and
+  failing against a mutant or a hand-broken variant; otherwise it is discarded, not
+  committed. The verifier records the clean-pass / variant-fail proof per kept test, and the
+  orchestrator runs the guard over that log — a kept test with no proof fails the step. No
+  override flag, run by the orchestrator not the agent, same doctrine as `commit-guard.sh`.
+  `tests/scripts/adversarial-guard.test.sh` behind it.
+- **The Trust Ledger** — a new `## Trust Ledger` section in the task file
+  (`taxonomy://TASK_SECTIONS`), append-only, one block per build phase, written by the
+  orchestrator at Step 10: the verifier verdict, the standards result, the adversarial
+  mutation score / survivors / kept tests, the phase's `Deliberately NOT Tested` list, and
+  the human phase-gate verdict. Every field traces to a process that ran — grounded
+  evidence, not a self-report (`docs/guiding-principles.md` Lens 6). `/sparkle:ship` reads
+  it back to assemble the trust package (Phase 62).
+- **Two workflow-graph nodes** — `build.adversarial-run` (`work`) and
+  `build.adversarial-gate` (`gate`) after `build.review-gate`, sharing `build.review-fix-each`
+  as the fix loop. A real defect an adversarial test exposes routes back into the fix loop
+  exactly like a standards finding; a survived mutant does not block. `docs/workflow-graph-design.md`
+  §9d carries the dated amendment. The fine-grained `build` chain is now 13 nodes.
+
+### Changed
+
+- **`agents/build-code-reviewer-agent.md` → `agents/build-standards-agent.md`** (renamed,
+  `sonnet` / `low`). It keeps everything list-driven — `agent-rules/`, guiding principles and
+  architecture, the security checklist and dependency audit, 12-factor / observability, the
+  REST/GraphQL doc checklists, the glossary lint (Step 0.5), change-scope discipline — and
+  drops the open-ended design-taste pass (God object, feature envy, "should be refactored"):
+  that needs a track record to be worth acting on and is the human's call at the phase gate.
+- **Build Step 8 is now 8a (standards) + 8b (adversarial).**
+  `context/build-steps/step8-code-review.md` → `step8a-standards-check.md`;
+  `step8b-adversarial-verification.md` added. `agents/build-orchestrator-agent.md`, the
+  completion checklists, `step10-memory.md`, `step11-git-completion.md`, `parallel-execution.md`,
+  `error-handling.md`, `model-selection-strategy.md`, `capability-shapes.md`,
+  `docs/technical-guide.md` §3/§3a, `docs/quality-engineering-strategy.md`, `CLAUDE.md`,
+  `README.md`, and ~15 prose references updated to match.
+- **Phase 25's mutation check moved from `build-tdd-agent` to `build-adversarial-verifier-agent`**
+  — an independent grader, not the agent that wrote the code grading its own tests. It runs
+  once per phase on the final diff rather than after every fix iteration; the Phase 2
+  characterization fold (revert a fix, its test must fail) still holds at phase granularity.
+- **The survived-mutant contract Phase 25 deferred is resolved: log, don't block.** A survivor
+  is recorded to the Trust Ledger and surfaced at the phase gate, not a hard failure —
+  equivalent mutants make a zero-survivor gate unshippable, and the first false block is the
+  day the mechanism is switched off (`commands/ship.md` § Futures Ledger's reasoning). Only a
+  real defect an adversarial test exposes blocks.
+
 ## [7.1.0] - 2026-09-03
 
 Batch 2 of the developer-experience alignment programme (`ROADMAP.md` Phases 58 and 64).

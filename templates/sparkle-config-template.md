@@ -81,8 +81,8 @@ Project-wide defaults for `/sparkle:verify uat`. Edit freely — these are read 
 
 ## Glossary
 
-Naming-drift enforcement policy for the code review naming check
-(`agents/build-code-reviewer-agent.md`, backed by `scripts/glossary-lint.sh`).
+Naming-drift enforcement policy for the standards-check naming step
+(`agents/build-standards-agent.md`, backed by `scripts/glossary-lint.sh`).
 Read once `.sparkle/c4/c4-glossary.md` exists — absent glossary always skips
 regardless of this key (nothing to check against yet).
 

@@ -8,7 +8,8 @@
 | Integration Verify (Tests) | Sequential | Full suite once, needs all batches complete |
 | Integration Verify (Build) | **PARALLEL** with Lint | Build and Lint are independent (P1-2) |
 | Integration Verify (Lint) | **PARALLEL** with Build | Build and Lint are independent (P1-2) |
-| Code Reviewer | Sequential (may run speculatively on green batches — P1-2) | Needs verification to pass |
+| Standards Agent (Step 8a) | Sequential (may run speculatively on green batches — P1-2) | Needs verification to pass |
+| Adversarial Verifier (Step 8b) | Sequential | Mutates the diff and runs tests — must run on final, standards-clean code |
 | Documentation | Sequential (may run speculatively on green batches — P1-2) | Needs final code state |
 | Git Operations | Sequential | Needs all previous steps complete |
 

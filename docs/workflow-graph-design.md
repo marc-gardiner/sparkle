@@ -709,6 +709,22 @@ before Stage 4 tries to model anything shaped like it.
 
 ---
 
+> **Amended 2026-09-07 (ROADMAP.md Phase 61, reviewer split): two nodes added
+> after `build.review-gate`.** `build.review-gate` keeps its name and is now the
+> **standards** gate (`build-standards-agent` — the conformance/security half of the
+> old `build-code-reviewer-agent`). Two new nodes follow it: `build.adversarial-run`
+> (`work`, `build-adversarial-verifier-agent`) and `build.adversarial-gate` (`gate`).
+> `build.review-fix-each` is now the shared fix loop for both gates — its `next` and
+> `build.review-gate`'s `next` both point at `build.adversarial-run`, and
+> `build.adversarial-gate`'s `on_fail` routes a real defect back into
+> `build.review-fix-each` exactly as a standards finding does. `build.adversarial-gate`
+> follows `build.review-gate`'s asymmetry, not `build.batch-gate`'s: PASS exits past
+> the loop (`next: build.phase-gate`), only a defect threads the retry loop. A
+> survived mutant is **recorded to the task file's `## Trust Ledger`, never blocked**
+> — equivalent mutants make a zero-survivor gate unshippable, the same reasoning
+> `commands/ship.md`'s Futures Ledger uses. The fine-grained `build` chain is now 13
+> nodes, not 11.
+
 ## 9e. Stage 4 as built — where the implementation departed from this document
 
 > **Amended 2026-08-26 (v6.0.0, ROADMAP.md Phase 52 PR3): the `map`/`ops` split

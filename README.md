@@ -52,7 +52,8 @@ Read this table as **what goes in → what comes back**. That is the contract; t
 | Architecture Design | A component and its constraints | 2-4 explored options and a justified decision | Opus |
 | TDD Agent | One phase's acceptance criteria | Failing tests, then the code that passes them | Sonnet |
 | Batch Test Agent | One batch of failing tests | The same tests, passing, plus what the root cause was | Sonnet → Opus |
-| Code Reviewer | A phase's diff | Blocking issues and pattern violations | Sonnet |
+| Standards Agent | A phase's diff | Blocking rule / security / architecture violations | Sonnet |
+| Adversarial Verifier | A phase's diff + its tests | Mutation score, survived-mutant locations, edge-case tests proven to catch a fault | Opus |
 | UAT Walker | One journey section + a live app | What happened, with screenshots, console and axe-core findings | Sonnet |
 | UAT Synthesizer | Every walker's raw findings | One deduped report, findings ranked by severity | Sonnet |
 | UAT E2E Spec Writer | A passing run's confirmed selectors and steps | A framework-agnostic E2E test spec | Haiku |
@@ -85,9 +86,10 @@ The build process follows a **strict, repeatable sequence** that enforces qualit
 │  1. Git Setup      → Create worktree, branch from main          │
 │  2. TDD Agent      → Write failing tests FIRST, then implement   │
 │  3. Batch Test Agent → Run affected tests + fix per batch        │
-│  4. Code Reviewer  → Quality gate (blocks on violations)        │
-│  5. Documentation  → Update Memory with learnings        │
-│  6. Git Commit     → Atomic commit with full context            │
+│  4. Standards Agent → Rules / security / architecture gate       │
+│  5. Adversarial Verifier → Attacks the tests (mutation + edges)  │
+│  6. Documentation  → Update Memory with learnings                │
+│  7. Git Commit     → Atomic commit with full context            │
 └─────────────────────────────────────────────────────────────────┘
                               ↓
                     Human reviews, then next phase
@@ -421,9 +423,12 @@ TDD implementation workflow executing **one phase at a time**:
 1. **Git Setup** - Create worktree and feature branch
 2. **TDD Agent** - Write tests first (RED), then implement to pass (GREEN)
 3. **Batch Test Agent** - Run affected tests + fix per batch (pre-generation routing to Opus on hard failures)
-4. **Code Reviewer** - Quality gate before commit
-5. **Documentation** - Update Memory files
-6. **Git Commit** - Commit phase changes
+4. **Standards Agent** - Rules, security, and architecture conformance gate before commit
+5. **Adversarial Verifier** - Mutation-tests the diff and adds edge-case tests it proves catch a fault; survivors logged to the Trust Ledger
+6. **Documentation** - Update Memory files
+7. **Git Commit** - Commit phase changes
+
+Each phase's evidence (tests, mutation score, survivors, gate verdicts) is written to the task file's Trust Ledger, and `/sparkle:ship` renders it into a one-screen **trust package** in the PR body.
 
 Human review required between phases for multi-phase tasks.
 

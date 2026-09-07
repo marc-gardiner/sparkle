@@ -173,6 +173,7 @@ ALLOWED SECTIONS (exact strings):
   Creative Phases         one entry per taxonomy://CREATIVE_PHASE_TYPE
   Workflow Provenance     the committed itinerary and the append-only ledger
   Guard & Recovery Log    written by /sparkle:build — observed guard/recovery signals
+  Trust Ledger            written by /sparkle:build — per-phase evidence for the trust package (ROADMAP.md Phase 62)
   Research State          written by /sparkle:research — the resumable research phase
 ```
 
