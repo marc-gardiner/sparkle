@@ -93,7 +93,7 @@ Do not add a glyph without retiring one — the vocabulary earns its keep by sta
 
 `scripts/pr-body-guard.sh <body-file> [base-ref]` checks the body against the repository:
 
-- **Blocking** — `Intent`/`Story`/`Verification` present and non-empty; no account-gated `session_` URL; a breaking claim carries a version bump in the diff.
+- **Blocking** — `Intent`/`Story`/`Verification` present and non-empty; no account-gated `session_` URL; a breaking claim carries a version bump in the diff. With `--require-trust-package` (which `/sparkle:ship` always passes, § 2.7): a non-empty `## Trust package` with a non-empty `### Not covered`.
 - **Warning** — a heading with nothing under it; an unfilled template placeholder left in.
 
 Blocking checks are facts, not opinions — a missing section or a dead link isn't a matter of taste. Warnings never fail the gate: a check that blocks a teammate's hand-written body on formatting is a check that gets disabled, taking the blocking checks down with it. Inherits the no-override rule from `scripts/commit-guard.sh` — no skip flags.
@@ -219,3 +219,15 @@ Code-level impact is deliberately excluded from this table — it is what the ex
 ```
 
 **Enforcement is staged, same posture as 2.1 before the provenance ledger existed.** Informational only until Phase 30's `spec.c4-gate` and the manifest-diff plumbing exist end-to-end. `pr-body-guard.sh` gains a blocking check — a claimed level must match the manifest diff, an omitted level must correspond to an actual unchanged hash — only once that data is reliably derivable. Shipping the block before its check exists would be exactly the self-attested-claim problem § 1.3 already rules out for author-written checkboxes.
+
+## 2.7 The trust package (generated, mandatory once the Trust Ledger exists)
+
+**Renders after `Verification`**, last in the body. It is the artifact `docs/guiding-principles.md` Lens 4 (Reviewer Load: Route, Prove, Bound) states — one screen a human reads to decide whether the PR is safe to merge, when an agent-authored change has no track record to lean on (§ 1.1).
+
+`/sparkle:ship` assembles it in `land.pr` per `${CLAUDE_PLUGIN_ROOT}/context/ship/trust-package.md` from artifacts that already exist — the task file's `## Trust Ledger` blocks (verifier verdict, standards result, mutation score, survivors, adversarial tests kept, `deliberately_not_tested`, phase-gate verdicts), the provenance ledger (which optional gates ran), the UAT report, and the reflection's deferred findings. **It transcribes and cites; it computes nothing** — every line names the agent, phase, or artifact that settled it (Lens 4 § Prove).
+
+Shape: one line per evidence class — **Tests, Mutation, Adversarial tests, Standards, UAT, Human gates** — then a **`### Not covered`** list. `### Not covered` is not optional: a package that lists only green is an advert. It carries every mutation survivor, every deliberately-untested path, every deferred reflection debt item, every still-open UAT finding, every optional gate the itinerary lists that no phase entered, and every budget-ceiling or replan event — each citing its source.
+
+**Bound**: one screen. If the section needs a long body to be navigable, the change probably needed splitting (§ 1.7, Lens 4 § Bound).
+
+**Gated** by `scripts/pr-body-guard.sh --require-trust-package` (B4): the `## Trust package` section and its `### Not covered` subsection must both be present and non-empty. The flag is **mode selection, not an override** — it adds a check, never removes one; `/sparkle:ship` always passes it, a hand-written PR on this repo does not, which keeps § 1 universal. Enforcement is not staged the way 2.1 and 2.6 were: the Trust Ledger is written by `/sparkle:build` from day one, so the data B4 needs is already reliably on disk.

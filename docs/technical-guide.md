@@ -421,11 +421,12 @@ self-report.** A sample of the load-bearing ones — not the complete set, which
 | `scripts/provenance-validator.sh` | Every node transition | A work item's ledger — can this node be entered next; is the ledger complete at archive |
 | `scripts/workflow-position.sh` | `/sparkle:go` and on demand | The GPS query: where a work item is, what's next, what's left |
 | `scripts/taxonomy-lint.sh` | `/sparkle:plan`, `/sparkle:build` | A task file's taxonomy fields (rules T-001…T-008) |
-| `scripts/investigation-guard.sh` | Build Steps 6-8 | A fix loop recorded a real root-cause investigation before editing, not just a re-edit |
+| `scripts/investigation-guard.sh` | Build Steps 6, 8a, 8b | A fix loop recorded a real root-cause investigation before editing, not just a re-edit |
+| `scripts/adversarial-guard.sh` | Build Step 8b | Every test the adversarial verifier keeps carries its recorded clean-pass / variant-fail proof |
 | `scripts/commit-guard.sh` | `/sparkle:build` Step 11 | Every file a subagent reported writing is actually in the commit; the working tree is clean after |
 | `scripts/reference-guard.sh` | CI | Every path the plugin's own prose points at actually exists |
 | `scripts/rules-safety-guard.sh` | `/sparkle:rules-index` | A user-supplied agent rule contains no prompt injection, role hijacking, or non-dev content |
-| `scripts/pr-body-guard.sh` | Before any PR is opened by this repo's own contributors | The PR body follows `context/pr-conventions.md` § 1 |
+| `scripts/pr-body-guard.sh` | Every PR by a contributor; `/sparkle:ship` runs it with `--require-trust-package` | The PR body follows `context/pr-conventions.md` § 1, and (from `/sparkle:ship`) carries a non-empty trust package with a `### Not covered` list |
 | `hooks/protected-branch-guard.sh` | `PreToolUse` | Blocks a local commit/merge into a protected branch |
 | `hooks/workflow-transition-guard.sh` | `PreToolUse` | Backstop for the same transition check `provenance-validator.sh` runs — catches a *bypass*, not a *deviation* |
 | `hooks/secrets-scan-guard.sh` | `PreToolUse` on commit/push | Blocks a commit that would introduce a credential |
