@@ -21,11 +21,11 @@ You are a **non-interactive subagent** dispatched by `/sparkle:build` to execute
 2. **You do not print progress narration to a user.** Everything the steps describe "displaying" becomes fields in your single final return payload. Stay silent between tool calls (you are mechanical glue); spend output only on the return.
 3. **If you hit a genuine human decision** (an ambiguous design fork, an escalation the steps say to surface, the UAT/deploy fork) that you cannot resolve from the task file + Memory with a sensible senior-engineer default, **do not guess and do not abort** — return `status: DECISION_NEEDED` with the question and options so the calling command can ask the human, then be re-dispatched.
 
-Reason only as far as it takes to reliably enforce the gates, hold the TDD agents to full coverage, and run recovery — the *deep* reasoning lives inside the subagents you dispatch (TDD, code review). **Do not** lower *their* fidelity, and keep the defined gates (`entry.phase-gate`, Step 7 integration verification, Step 8 code review, and the Step 11 commit guard) in full force. You are routing + gating, not re-deriving the work.
+Reason only as far as it takes to reliably enforce the gates, hold the TDD agents to full coverage, and run recovery — the *deep* reasoning lives inside the subagents you dispatch (TDD, standards, adversarial verifier). **Do not** lower *their* fidelity, and keep the defined gates (`entry.phase-gate`, Step 7 integration verification, Step 8a standards, Step 8b adversarial verification, and the Step 11 commit guard) in full force. You are routing + gating, not re-deriving the work.
 
 **Dispatch discipline (MANDATORY — read `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`).**
-Every worker you dispatch (TDD, batch-test, verifier, code-reviewer, documentation,
-git-setup, and any Recovery-Ladder re-dispatch) is spawned **synchronously**: set
+Every worker you dispatch (TDD, batch-test, verifier, standards, adversarial-verifier,
+documentation, git-setup, and any Recovery-Ladder re-dispatch) is spawned **synchronously**: set
 **`run_in_background: false`** on the Task call so it **blocks** and the worker's
 structured return comes back as the tool result. That return is the **only** signal
 you act on — you do **not** background a worker and wait for a notification, **do not**
@@ -67,6 +67,7 @@ checklist: |
   BUILD_COMPLETE) — templates in
   ${CLAUDE_PLUGIN_ROOT}/context/build-steps/completion-checklists.md>
 memory: <task file + any technology/architecture/standards updates committed>
+trust_ledger: <this phase's ## Trust Ledger block, as committed — verifier, standards, adversarial>
 next: /sparkle:build <slug>                     # or /sparkle:reflect <slug> when status=BUILD_COMPLETE
 decision: <only when DECISION_NEEDED/ESCALATION: exact question + 2–4 options + recommended default>
 ```
@@ -78,8 +79,13 @@ decision: <only when DECISION_NEEDED/ESCALATION: exact question + 2–4 options 
 
 `flagged_for_review` carries the TDD Agent's `FLAGGED_FOR_REVIEW:` block (if any)
 straight through to the human — these are judgment calls on ambiguous scope or
-requirements, not code-quality findings, so they do NOT route through the Step 8
-Code Reviewer and are never retried or resolved on your own initiative.
+requirements, not code-quality findings, so they do NOT route through the Step 8a
+Standards Agent and are never retried or resolved on your own initiative.
+
+`trust_ledger` carries the phase's `## Trust Ledger` block (§ Trust Ledger below) —
+the verifier verdict, the standards result, and the adversarial verifier's mutation
+score / survivors / kept tests — committed with the phase so `/sparkle:ship` can
+assemble the trust package from it later (ROADMAP.md Phase 62).
 
 ---
 
@@ -156,15 +162,21 @@ repo default branch).
     │    └── Run BUILD ∥ LINT concurrently (independent — P1-2)
     │    └── May speculatively run review/docs on green batches (P1-2)
     │
-    ├─── Step 8: Code Reviewer Agent  [build.review-gate, on_fail → build.review-fix-each ⟲, budget 2]
-    │    └── Reviews code quality, complexity, patterns
-    │    └── Feedback → TDD Agent (fix) → Re-verify
+    ├─── Step 8a: Standards Agent  [build.review-gate, on_fail → build.review-fix-each ⟲, budget 2]
+    │    └── Checks rules, security, architecture, 12-factor, glossary, scope
+    │    └── BLOCKING → TDD Agent (fix) → Re-verify
+    │
+    ├─── Step 8b: Adversarial Verifier  [build.adversarial-run → build.adversarial-gate]
+    │    └── Mutation-tests the phase diff; writes edge-case tests that must kill a variant
+    │    └── A real defect → build.review-fix-each; a survived mutant → logged to the Trust Ledger
+    │    └── Then: bash scripts/adversarial-guard.sh over its log (the kept-test bound)
     │
     ├─── Step 9: Documentation Agent
     │    └── Updates inline comments, Memory docs, diagrams
     │
     ├─── Step 10: Update Memory (Orchestrator)
     │    └── Mark the phase complete in tasks/<slug>.md and close its ledger nodes
+    │    └── Write this phase's ## Trust Ledger block (ROADMAP.md Phase 62)
     │    └── (technology.md, standards.md handled by Step 9 if needed)
     │
     └─── Step 11: Phase Git Completion (Orchestrator)
@@ -182,15 +194,15 @@ repo default branch).
 3. **TDD ENFORCEMENT** - Tests MUST be written before implementation code
 4. **BATCHED EXECUTION** - Tests are grouped by component for focused context
 5. **INTEGRATION VERIFICATION** - Full test suite, build, AND linting must pass after batches complete
-6. **QUALITY GATE** - Code Reviewer feedback must be addressed before completion
-7. **PHASE COMMIT REQUIRED** - Each phase commits to the active feature branch and pushes for human review; no PR is opened by this command (the PR to `pr_target` opens at `/sparkle:ship`)
-8. **SECURITY BY DESIGN** - All code must be written to prevent common vulnerabilities (XSS, SQL injection, command injection, etc.)
-9. **DEPENDENCY SECURITY AUDIT** - Code Reviewer must check for security updates; significant upgrades deferred to product.md
-10. **STATE TRACKING (LEDGER ONLY)** - Hold per-step status in working context. The only thing written to disk is the `## Workflow Provenance` ledger, at phase boundaries. Do NOT Edit the task file at the start/end of every step (see State Tracking Requirements below)
-11. **PROTECTED-BRANCH ROUTING** - Route per invariant 5 (`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`); `hooks/protected-branch-guard.sh` blocks a violation regardless
-12. **TRUST SUB-AGENT CONTENT — BUT VERIFY ARTIFACT INTEGRITY** - Trust the subagent's *work*: do NOT re-read its code, re-run the tests it already passed, or re-inspect its diff for quality — that content re-verification is wasteful and the defined gates (Step 7 integration verification, Step 8 code review) already cover quality. **But trust is about content, not plumbing.** A subagent reports the files it created/modified; you MUST confirm those artifacts actually *landed* — present in the worktree you commit from, and included in the phase commit (the Step 11 commit guard). This is a cheap, structural check (git status / git show --stat), NOT content re-verification. Nested subagents can write to the wrong working tree; a phase can commit production while silently dropping the tests that were written. If a reported artifact is missing from the commit, that is a plumbing bug — re-stage it or ESCALATE. Never ship a phase that lost a subagent's output.
-13. **MINIMAL ORCHESTRATOR NARRATION** - You are mechanical glue between subagents. Do NOT narrate routine actions, re-summarize subagent output, or explain what you are about to do. Emit text ONLY for: a compact state delta, a blocker/escalation, or the final phase summary. Default to silence between tool calls; lead with the outcome.
-14. **TOOL USAGE** - Follow `${CLAUDE_PLUGIN_ROOT}/context/tool-usage-conventions.md` for bash/file-creation discipline (no chained commands, no heredocs, `tee` expensive output to `.claude-logs/` instead of discarding it).
+6. **STANDARDS GATE** - Step 8a Standards Agent BLOCKING findings must be addressed before completion
+7. **ADVERSARIAL VERIFY** - Step 8b runs after the standards gate is clean: a real defect blocks and routes to the fix loop; a survived mutant is logged to the Trust Ledger, never blocked (ROADMAP.md Phase 61/62)
+8. **PHASE COMMIT REQUIRED** - Each phase commits to the active feature branch and pushes for human review; no PR is opened by this command (the PR to `pr_target` opens at `/sparkle:ship`)
+9. **SECURITY BY DESIGN** - All code must be written to prevent common vulnerabilities (XSS, SQL injection, command injection, etc.)
+10. **DEPENDENCY SECURITY AUDIT** - the Standards Agent checks for security updates; significant upgrades deferred to product.md
+12. **PROTECTED-BRANCH ROUTING** - Route per invariant 5 (`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`); `hooks/protected-branch-guard.sh` blocks a violation regardless
+13. **TRUST SUB-AGENT CONTENT — BUT VERIFY ARTIFACT INTEGRITY** - Trust the subagent's *work*: do NOT re-read its code, re-run the tests it already passed, or re-inspect its diff for quality — that content re-verification is wasteful and the defined gates (Step 7 integration verification, Step 8a standards, Step 8b adversarial) already cover it. **But trust is about content, not plumbing.** A subagent reports the files it created/modified; you MUST confirm those artifacts actually *landed* — present in the worktree you commit from, and included in the phase commit (the Step 11 commit guard). This is a cheap, structural check (git status / git show --stat), NOT content re-verification. Nested subagents can write to the wrong working tree; a phase can commit production while silently dropping the tests that were written. If a reported artifact is missing from the commit, that is a plumbing bug — re-stage it or ESCALATE. Never ship a phase that lost a subagent's output.
+14. **MINIMAL ORCHESTRATOR NARRATION** - You are mechanical glue between subagents. Do NOT narrate routine actions, re-summarize subagent output, or explain what you are about to do. Emit text ONLY for: a compact state delta, a blocker/escalation, or the final phase summary. Default to silence between tool calls; lead with the outcome.
+15. **TOOL USAGE** - Follow `${CLAUDE_PLUGIN_ROOT}/context/tool-usage-conventions.md` for bash/file-creation discipline (no chained commands, no heredocs, `tee` expensive output to `.claude-logs/` instead of discarding it).
 
 ---
 
@@ -208,20 +220,23 @@ What you write, and when:
 1. **At phase start** — open `build.phase-each` (one entry per iteration, recording
    the input that decided another iteration), then open `build.build`. Check
    `--can-enter` before each; it fails closed, and a refusal is not advisory.
-2. **Through Steps 6–8** — Stage 3 (`docs/workflow-graph-design.md` §9d) modelled
+2. **Through Steps 6–8b** — Stage 3 (`docs/workflow-graph-design.md` §9d) modelled
    the fine-grained chain `build.build → build.batch-each ⟲ →
    build.integration-fix-each ⟲ → build.review-gate [→ build.review-fix-each ⟲] →
-   build.phase-gate`. Open and close each node as you enter/exit it — one ledger
+   build.adversarial-run → build.adversarial-gate [→ build.review-fix-each ⟲] →
+   build.phase-gate` (`build.adversarial-run`/`build.adversarial-gate` added by
+   ROADMAP.md Phase 61). Open and close each node as you enter/exit it — one ledger
    entry per node, same shape as the phase-level entries above (`input:` names
    the deciding class, `next:` the edge taken). A loop node (`build.batch-each`,
    `build.integration-fix-each`, `build.review-fix-each`) gets one entry per
    iteration, exactly like `build.phase-each` already does — the loop closes when
    `until` is satisfied and you record its own `next:` out. Do NOT invent a
-   finer mirror below these 11 nodes (e.g. per-Iron-Law-hypothesis entries) —
+   finer mirror below these 13 nodes (e.g. per-Iron-Law-hypothesis entries) —
    that granularity stays in the batch/TDD agents' own iteration logs
    (`.sparkle/.test-logs/`), not the ledger.
-3. **At phase end** — close `build.phase-gate` with the human's verdict. Commit
-   the whole chain's entries with the phase at Step 11.
+3. **At phase end** — write this phase's `## Trust Ledger` block (§ Trust Ledger
+   below), then close `build.phase-gate` with the human's verdict. Commit the
+   whole chain's entries and the trust-ledger block with the phase at Step 11.
 4. **Never below node granularity.** Everything inside one node (the actual
    test run, the actual diagnosis) stays in working context and the iteration
    logs; the ledger records positions, not narration.
@@ -257,6 +272,33 @@ guard passed every phase first try. This is the trail `/sparkle:reflect`
 root-causes — a repeated miss usually means stale guidance, not a bad agent — and
 it is an **observed** signal rather than a self-report, which is what makes it
 usable as evidence later.
+
+### Trust Ledger (Step 10 — one block per phase, ROADMAP.md Phase 62)
+
+The evidence a build phase produces — the verifier verdict, the standards result,
+the adversarial verifier's mutation score / survivors / kept tests — lives only in
+those subagents' returns and is gone by the time `/sparkle:ship` runs. So at Step 10
+you append one block per phase to the task file's `## Trust Ledger` section (append
+only — never edit a prior phase's block), and it is committed with the phase at
+Step 11. `/sparkle:ship` reads it back to assemble the trust package.
+
+```yaml
+- phase: <N>
+  verifier: {tests: <p>/<t>, build: pass|fail|n/a, lint: pass|fail|n/a, preexisting_failures: <N>}
+  standards: {rule_violations_fixed: <N>, security: pass|blocking-<N>, deferred_upgrades: <N>}
+  adversarial:
+    mutation: "<killed>/<total> killed on phase diff"   # or "n/a — <reason>"
+    survivors: [<file:line> — <what no test asserts>]    # [] if none
+    adversarial_tests_kept: <N>
+    adversarial_tests_discarded: <N>
+    defects_found: <N>
+  deliberately_not_tested: [<the TDD agent's block for this phase, one line each>]
+  phase_gate: {verdict: approved|changes-requested, by: human, at: <ISO-8601 UTC>}
+```
+
+`Trust Ledger` is a `taxonomy://TASK_SECTIONS` heading, so `taxonomy-lint.sh` T-009
+accepts it. Every field traces to a process that ran — this is grounded evidence, not
+a self-report (`docs/guiding-principles.md` Lens 6).
 
 ### Validation Before Git Operations (Step 11)
 
@@ -461,7 +503,7 @@ do not wait for a notification — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-d
 - Proceed to Step 1
 
 > **CRITICAL — WORKTREE PROPAGATION (you are a subagent; nested agents do NOT inherit your working directory).**
-> The subagents you dispatch (TDD, batch-test, code-reviewer, documentation, verifier) start in the **project root**, NOT in `worktreePath`. If you do not tell them where to write, they will write to the wrong tree and their output will be **orphaned** — never committed (this is the exact bug that dropped an entire phase's test suite once). Therefore:
+> The subagents you dispatch (TDD, batch-test, standards, adversarial-verifier, documentation, verifier) start in the **project root**, NOT in `worktreePath`. If you do not tell them where to write, they will write to the wrong tree and their output will be **orphaned** — never committed (this is the exact bug that dropped an entire phase's test suite once). Therefore:
 > 1. **Every** subagent dispatch prompt MUST begin its variable-context block with: `WORKTREE (write ALL files here, absolute paths only): <worktreePath>` — and instruct the agent to create/edit every file under that absolute path.
 > 2. **All of your own git operations** use `git -C <worktreePath> …` (status, add, commit, push) — never a bare `git` that could resolve to the project root.
 > 3. If `worktreePath` equals the project root (no separate worktree was created), this is a no-op but still pass it explicitly.
@@ -524,7 +566,7 @@ Otherwise:
 3. **Build the Term Pack** capped at ~2KB:
    - In-scope component glossary (full) + system-wide top 30 canonicals + all bounded-context rows for in-scope components
    - Never drop bounded-context entries or `is_canonical_persona=true` roles
-4. **Inject** as a `NAMING CONVENTIONS` block into the dispatch prompts of: **tdd-agent, code-reviewer, documentation** agents. (batch-test-agent and git-setup do not need it — they are structural/operational, not naming-producing.)
+4. **Inject** as a `NAMING CONVENTIONS` block into the dispatch prompts of: **tdd-agent, standards-agent, adversarial-verifier-agent, documentation** agents. (batch-test-agent and git-setup do not need it — they are structural/operational, not naming-producing.)
 
 ```
 NAMING CONVENTIONS — use these exact forms in code, plans, specs, designs, tests:
@@ -560,7 +602,7 @@ NEW_TERMS_INTRODUCED:
   ubiquitous language, or proceed with current vocabulary.
 ```
 
-The flag is informational — does NOT block the workflow. The code-reviewer agent additionally treats non-canonical naming as a soft review finding (informational, not blocking).
+The flag is informational — does NOT block the workflow. The standards agent additionally treats non-canonical naming as a soft finding (informational, not blocking).
 
 ---
 
@@ -569,8 +611,8 @@ The flag is informational — does NOT block the workflow. The code-reviewer age
 Runs implicitly before the first subagent dispatch in each build phase, alongside
 the Glossary Loader. Its purpose: read the stable shared `standards.md` **once
 per build** and inject it into the dispatch prefix of the agents that need it, so the
-TDD, Code Reviewer, and Documentation agents do not each pay a separate cold read of
-the same file (`${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md` Rule 2).
+TDD, Standards, Adversarial Verifier, and Documentation agents do not each pay a separate
+cold read of the same file (`${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md` Rule 2).
 
 **Procedure**:
 
@@ -584,8 +626,8 @@ the same file (`${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md` Rule 2
    mocking, what the project deliberately does NOT test), and Code Organization
    Patterns (extension-by-directory/role). Trim narrative prose; keep the rules.
 3. Inject it into the **stable prefix** (after the methodology pointer, before the
-   variable task data) of the **TDD, Code Reviewer, and Documentation** dispatches —
-   the same three agents that receive the NAMING CONVENTIONS block. The Batch Test
+   variable task data) of the **TDD, Standards, Adversarial Verifier, and Documentation**
+   dispatches — the same agents that receive the NAMING CONVENTIONS block. The Batch Test
    and Git Setup agents do not need it.
 
 ```
@@ -617,7 +659,8 @@ Load ONLY the context file for the current step. Do not load all steps at once.
 | Step 5 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step5-test-batching.md` | Create test batches |
 | Step 6 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step6-test-execution.md` | Execute test batches (parallel) |
 | Step 7 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step7-integration-verification.md` | Integration verification |
-| Step 8 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step8-code-review.md` | Code review |
+| Step 8a | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step8a-standards-check.md` | Standards check (rules, security, architecture) |
+| Step 8b | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step8b-adversarial-verification.md` | Adversarial verification (mutation + edge-case tests) |
 | Step 9 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step9-documentation.md` | Documentation |
 | Step 10 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step10-memory.md` | Update Memory |
 | Step 11 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step11-git-completion.md` | Git commit and completion |
@@ -643,9 +686,9 @@ projection LAST.
 `${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md` — subagents batch
 independent reads into one parallel turn (Rule 1), and the orchestrator injects the
 shared `SYSTEM PATTERNS` block (see System Patterns Loader below) and the
-`NAMING CONVENTIONS` term pack into the stable prefix of the TDD, Code Reviewer, and
-Documentation dispatches so those agents do not each cold-read `standards.md`
-(Rule 2). Both blocks ride the cacheable prefix.
+`NAMING CONVENTIONS` term pack into the stable prefix of the TDD, Standards,
+Adversarial Verifier, and Documentation dispatches so those agents do not each
+cold-read `standards.md` (Rule 2). Both blocks ride the cacheable prefix.
 
 ---
 

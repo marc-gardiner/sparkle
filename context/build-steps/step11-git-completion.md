@@ -25,7 +25,8 @@
    ## Test Results
    - Tests: [count] passing
    - Batches: [count] executed
-   - Code Review: [status]
+   - Standards: [status]
+   - Adversarial: mutation [K]/[M] killed, [S] survivor(s) logged
 
    Co-Authored-By: Claude <executing model name> <noreply@anthropic.com>
    EOF
@@ -72,7 +73,9 @@ Test Execution Summary:
 | [Component B] | [N] | PASS | [N] |
 
 Integration Verification: PASS
-Code Review: [APPROVED/APPROVED WITH NOTES]
+Standards Check: [PASS / PASS WITH NOTES]
+Adversarial Verification: [CLEAN] — mutation [K]/[M] killed, [N] edge-case tests added, [S] survivor(s) logged
+Trust Ledger: this phase's block written
 
 Git Status:
   Feature Branch: [feature_branch]

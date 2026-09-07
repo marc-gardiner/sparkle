@@ -30,7 +30,7 @@ itineraries:
     status: active
     confirmed_by: marc
     confirmed_at: 2026-08-15T09:12:00Z
-    nodes: [spec.intake, spec.complexity-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.batch-each, build.batch-run, build.batch-gate, build.integration-fix-each, build.integration-run, build.integration-gate, build.review-gate, build.phase-gate, verify.verify-gate, verify.uat-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]
+    nodes: [spec.intake, spec.complexity-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.batch-each, build.batch-run, build.batch-gate, build.integration-fix-each, build.integration-run, build.integration-gate, build.review-gate, build.adversarial-run, build.adversarial-gate, build.phase-gate, verify.verify-gate, verify.uat-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]
     budgets:
       build.phase-each: 2
 provenance:
@@ -61,7 +61,9 @@ make_chain() {
   entry build.integration-run      observed clean               build.integration-gate
   entry build.integration-gate     observed pass                build.integration-fix-each
   entry build.integration-fix-each observed integration_clean  build.review-gate
-  entry build.review-gate          observed pass                build.phase-gate
+  entry build.review-gate          observed pass                build.adversarial-run
+  entry build.adversarial-run      observed done                build.adversarial-gate
+  entry build.adversarial-gate     observed pass                build.phase-gate
 }
 
 # The canonical legal run, in full. Every fixture below is a prefix of this or
@@ -243,7 +245,7 @@ replan_run() {
                print "    status: active"
                print "    confirmed_by: marc"
                print "    confirmed_at: 2026-08-15T10:36:00Z"
-               print "    nodes: [spec.intake, spec.complexity-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.batch-each, build.batch-run, build.batch-gate, build.integration-fix-each, build.integration-run, build.integration-gate, build.review-gate, build.phase-gate, verify.verify-gate, verify.uat-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]"
+               print "    nodes: [spec.intake, spec.complexity-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.batch-each, build.batch-run, build.batch-gate, build.integration-fix-each, build.integration-run, build.integration-gate, build.review-gate, build.adversarial-run, build.adversarial-gate, build.phase-gate, verify.verify-gate, verify.uat-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]"
                print "    budgets:"
                print "      build.phase-each: 3"
              } {print}'
@@ -337,7 +339,7 @@ t "P10: an entry with no completed that is NOT last is a hole in the ledger"
 # ---------------------------------------------------------------------------
 
 t "--can-enter permits a legal next node"
-  run_pv "$(ledger 17)" --can-enter build.phase-each
+  run_pv "$(ledger 19)" --can-enter build.phase-each
   expect_exit 0
   expect_out "PERMIT"
 
@@ -365,7 +367,7 @@ t "--can-enter REFUSES another iteration once the loop budget is used up"
   # One iteration done, ceiling of one. The ledger so far is legal — the point
   # is that the NEXT step is refused, not that the past was illegal.
   tight="$TEST_TMP/tight.yaml"
-  sed 's/^      build.phase-each: 2$/      build.phase-each: 1/' "$(ledger 17)" > "$tight"
+  sed 's/^      build.phase-each: 2$/      build.phase-each: 1/' "$(ledger 19)" > "$tight"
   run_pv "$tight"
   expect_exit 0
   run_pv "$tight" --can-enter build.build

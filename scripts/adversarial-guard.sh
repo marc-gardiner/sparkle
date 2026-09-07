@@ -1,0 +1,147 @@
+#!/usr/bin/env bash
+# Deterministic presence gate on the proof behind every test the adversarial
+# verifier keeps (ROADMAP.md Phase 61 — the bound on build-adversarial-verifier-agent).
+#
+# What it is for: an agent rewarded for finding test-coverage gaps will manufacture
+# them. Phase 61's rule is that a test the verifier writes earns its place ONLY by
+# failing against a mutant or a deliberately broken variant — otherwise it is
+# discarded, not committed. This script does not judge whether a kept test is good;
+# it checks that the clean-pass / variant-fail proof was recorded at all, which is
+# the difference between a skipped proof being visible and being silent. Tier 2 on
+# the determinism ladder: the model generates the proof, the script verifies one
+# exists.
+#
+# The discipline is agents/build-adversarial-verifier-agent.md; this is its check.
+# The orchestrator runs it at build Step 8b, never the agent being checked — a gate
+# the checked party runs on itself is not a gate (scripts/commit-guard.sh).
+#
+# Log format (one block per candidate test, blank-line separated):
+#
+#   CANDIDATE: <test name>
+#   Disposition: kept | discarded
+#   Clean run: pass | fail            (the test against unmodified production code)
+#   Variant run: fail (<what it killed>) | pass
+#   Kept as: <path>                   (kept blocks only)
+#
+# A log with no candidate blocks is valid ONLY if it carries a line
+# `NO CANDIDATES: <reason>` — a trivial or docs-only phase with nothing to attack.
+#
+# Usage: adversarial-guard.sh <log-file>
+# There is deliberately NO override/skip flag, and no "no log is fine" path: being
+# handed a missing or empty file exits 2 rather than printing PASS.
+#
+# Checks (AV-prefixed):
+#   AV1 candidates      >= 1 `CANDIDATE:` block, OR a `NO CANDIDATES: <reason>` line
+#   AV2 disposition     every block has `Disposition: kept|discarded`
+#   AV3 kept-clean      every kept block has `Clean run: pass`
+#   AV4 kept-variant    every kept block has `Variant run: fail (<non-empty>)`
+#   AV5 kept-path       every kept block has a non-empty `Kept as:` path
+#   AV6 not-evasive     no field is a placeholder (N/A, TBD, unknown, ...)
+#
+# Exit 0 = PASS, 1 = FAIL (prints every offending block), 2 = usage/error.
+
+set -uo pipefail
+
+LOG="${1:-}"
+
+die() { printf 'adversarial-guard: %s\n' "$1" >&2; exit 2; }
+
+case "$LOG" in
+  -*) die "unknown flag '$LOG' — this gate has no override flags" ;;
+  "") die "usage: adversarial-guard.sh <log-file>" ;;
+esac
+[ $# -eq 1 ] || die "expected exactly one argument (got $#)"
+[ -f "$LOG" ] || die "log file not found: $LOG"
+
+# Read once; strip CR so a log written on Windows does not fail every match.
+TEXT=$(<"$LOG")
+TEXT=${TEXT//$'\r'/}
+[ -n "${TEXT//[[:space:]]/}" ] || die "log is empty — 'the verifier wrote no log' and 'the verifier attacked nothing' must not look alike"
+
+fails=0
+fail() { printf 'FAIL  %s: %s\n' "$1" "$2"; fails=$((fails + 1)); }
+pass() { printf 'ok    %s: %s\n' "$1" "$2"; }
+
+# A placeholder standing in for a real value — matched as a whole token, so
+# "unknown ordering in the fixture" (a real cause) does not trip it but a bare
+# "unknown" does. Mirrors investigation-guard.sh's I4.
+PLACEHOLDER='n/?a|tbd|to-?do|unknown|tk|xxx'
+
+# --- AV1 at least one candidate, or an explicit none ------------------------
+cand_count=$(printf '%s\n' "$TEXT" | grep -c '^CANDIDATE:')
+if [ "$cand_count" -eq 0 ]; then
+  if printf '%s\n' "$TEXT" | grep -Eq '^NO CANDIDATES:[[:space:]]*[^[:space:]]'; then
+    pass AV1 "no candidates, reason recorded"
+    printf '\nVERDICT: PASS (0 blocking)\n'
+    exit 0
+  fi
+  fail AV1 "no CANDIDATE blocks and no 'NO CANDIDATES: <reason>' line"
+  printf '\nVERDICT: FAIL (%d blocking)\n' "$fails"
+  exit 1
+fi
+pass AV1 "$cand_count candidate block(s)"
+
+# --- walk each block -------------------------------------------------------
+block=""
+name=""
+check_block() {
+  [ -n "$name" ] || return 0
+  local disp clean variant keptas
+  disp=$(printf '%s\n' "$block"    | sed -n 's/^Disposition:[[:space:]]*//p' | head -n1 | tr 'A-Z' 'a-z' | tr -d '[:space:]')
+  clean=$(printf '%s\n' "$block"   | sed -n 's/^Clean run:[[:space:]]*//p'   | head -n1)
+  variant=$(printf '%s\n' "$block" | sed -n 's/^Variant run:[[:space:]]*//p' | head -n1)
+  keptas=$(printf '%s\n' "$block"  | sed -n 's/^Kept as:[[:space:]]*//p'     | head -n1)
+
+  case "$disp" in
+    kept|discarded) ;;
+    *) fail AV2 "$name: Disposition is '${disp:-<missing>}', not kept|discarded" ;;
+  esac
+
+  if [ "$disp" = kept ]; then
+    printf '%s\n' "$clean" | grep -qi '^pass' \
+      || fail AV3 "$name: kept, but 'Clean run:' is '${clean:-<missing>}' (must be pass)"
+    # Must read: fail (<something with a real word in it>). An empty "()", a
+    # bare "..." or "fail" alone all mean the kill was not described.
+    if printf '%s\n' "$variant" | grep -qiE '^fail[[:space:]]*\([^)]*[A-Za-z0-9][^)]*\)'; then :; else
+      fail AV4 "$name: kept, but 'Variant run:' is '${variant:-<missing>}' (must be: fail (<what it killed>))"
+    fi
+    [ -n "${keptas//[[:space:]]/}" ] \
+      || fail AV5 "$name: kept, but no 'Kept as:' path"
+  fi
+
+  # Any label line whose value carries a placeholder as a standalone token —
+  # "Variant run: fail (TBD)" included, so check the whole value not just its head.
+  if printf '%s\n' "$block" \
+       | grep -Eiq "^[A-Za-z][A-Za-z ]*:.*(^|[^A-Za-z0-9])($PLACEHOLDER)([^A-Za-z0-9]|\$)"; then
+    fail AV6 "$name: a field carries a placeholder (N/A / TBD / TODO / unknown / ...)"
+  fi
+  # A value that is, or contains, a bare ellipsis.
+  if printf '%s\n' "$block" | grep -Eq '^[A-Za-z][A-Za-z ]*:[[:space:]]*(\.\.\.|.*[[:space:]]\.\.\.([[:space:]]|$))'; then
+    fail AV6 "$name: a field is left as '...'"
+  fi
+}
+
+while IFS= read -r line; do
+  case "$line" in
+    "CANDIDATE:"*)
+      check_block
+      name=${line#CANDIDATE:}
+      name=${name# }
+      block="$line"$'\n'
+      ;;
+    *)
+      [ -n "$name" ] && block+="$line"$'\n'
+      ;;
+  esac
+done <<< "$TEXT"
+check_block
+
+[ "$fails" -eq 0 ] && pass AV2-AV6 "every kept test carries its clean-pass / variant-fail proof"
+
+printf '\n'
+if [ "$fails" -gt 0 ]; then
+  printf 'VERDICT: FAIL (%d blocking)\n' "$fails"
+  exit 1
+fi
+printf 'VERDICT: PASS (0 blocking)\n'
+exit 0

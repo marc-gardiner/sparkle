@@ -17,7 +17,8 @@ Removing the test-presence check didn't remove everything. Unaffected by the 202
 - **`scripts/commit-guard.sh` C1** — the working tree is clean after a phase commit. No judgment involved; still no override.
 - **`scripts/commit-guard.sh` C3** — every file a subagent reported writing is actually in the commit. Catches the propagation bug (work written outside the worktree), not test coverage.
 - **`build-verifier-agent`** (Step 7) — runs the full test suite, the build, and lint, and returns a structured PASS/FAIL. This is the check that actually exercises the code; it was never a file-classification exercise, and nothing here removed it.
-- **`build-code-reviewer-agent`** — reads the diff for correctness, security, and pattern compliance before commit.
+- **`build-standards-agent`** (Step 8a) — reads the diff for security and conformance to the project's recorded rules, patterns, and architecture before commit. (Was `build-code-reviewer-agent` until ROADMAP.md Phase 61 split it.)
+- **`build-adversarial-verifier-agent`** (Step 8b) — the Phase 61 split's other half, and the home for Phase 25's mutation check: it mutates the phase diff and writes edge-case tests it must prove discriminate. A real defect blocks; a survived mutant is recorded to the task file's `## Trust Ledger`, not blocked. This is the mechanism that starts to answer *"are these tests any good?"* — the gap this document's § "Watching for the signal that trust is drifting" concedes. Phase 63 folds it into a full quality-engineering plan; this entry records only that it now exists.
 
 The thing that's gone is narrower than "quality control": it's specifically *"a script that infers, from filenames alone, whether a test was written."* Everything that reads the actual work — running it, reviewing it — is unchanged.
 
@@ -42,7 +43,7 @@ Nothing computes this automatically today — that's the honest gap. Until it do
 ## What this deliberately does not do
 
 - It does not reintroduce file-type classification anywhere in the build pipeline. If a future contributor proposes a "smarter" version of the old check, read this document and `ROADMAP.md`'s Phase 16 history first — the design question was examined, not overlooked.
-- It does not lower the bar on `build-verifier-agent` or `build-code-reviewer-agent`. Those aren't file classifiers; they're the parts of the pipeline that actually read and run the work, and they stay exactly as strict as before.
+- It does not lower the bar on `build-verifier-agent`, `build-standards-agent`, or `build-adversarial-verifier-agent`. Those aren't file classifiers; they're the parts of the pipeline that actually read, run, and attack the work, and they stay exactly as strict as before.
 - It does not apply to the `NFR/Infrastructure` vs. `End-User Feature` split from the Story Complete integration work — that's a separate axis (what kind of work this is) from this one (how test coverage on that work is verified).
 
 ## If trust stops holding
