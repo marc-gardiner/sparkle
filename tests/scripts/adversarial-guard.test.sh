@@ -1,0 +1,134 @@
+#!/usr/bin/env bash
+# Tests for scripts/adversarial-guard.sh — the presence gate on the proof behind
+# every test build-adversarial-verifier-agent keeps (ROADMAP.md Phase 61 bound).
+#
+# The properties pinned hardest, because each is a way the gate could look like it
+# works while enforcing nothing:
+#   1. An empty or missing log exits 2, never PASS — "wrote no log" and "attacked
+#      nothing and proved it" must not look alike.
+#   2. A `kept` block with `Variant run: pass` FAILS. That is the whole point: a
+#      test that caught nothing has not earned its place.
+#   3. `NO CANDIDATES:` is a pass ONLY with a reason attached.
+#   4. A placeholder in any field FAILS (AV6) — padding a proof is not proving.
+
+# shellcheck source=../lib/assert.sh
+. "$ASSERT"
+
+ROOT=$(cd "$(dirname "$ASSERT")/../.." && pwd)
+AGUARD="${ADVERSARIAL_GUARD:-$ROOT/scripts/adversarial-guard.sh}"
+
+run_guard() {
+  OUTPUT=$(bash "$AGUARD" "$@" 2>&1)
+  STATUS=$?
+}
+
+mk() {
+  printf '%s\n' "$2" > "$TEST_TMP/$1"
+  LOG="$TEST_TMP/$1"
+}
+
+KEPT_OK=$'CANDIDATE: rejects an expired token\nDisposition: kept\nClean run: pass\nVariant run: fail (mutant that removed the exp check at auth.ts:44)\nKept as: tests/auth.adversarial.test.ts'
+DISCARDED_OK=$'CANDIDATE: tolerates an empty header\nDisposition: discarded\nClean run: pass\nVariant run: pass'
+
+# --- usage / error paths (exit 2) -----------------------------------------
+
+t "usage: no arguments exits 2"
+  run_guard
+  expect_exit 2
+  expect_out "usage"
+
+t "usage: a flag exits 2 — the gate has no override"
+  run_guard --skip
+  expect_exit 2
+  expect_out "no override flags"
+
+t "usage: a missing log exits 2 rather than being skipped"
+  run_guard "$TEST_TMP/nope.md"
+  expect_exit 2
+  expect_out "not found"
+
+t "an empty log exits 2 — not a pass"
+  mk "empty.md" ""
+  run_guard "$LOG"
+  expect_exit 2
+  expect_out "empty"
+
+# --- AV1 candidates present ----------------------------------------------
+
+t "a log with a kept and a discarded block passes"
+  mk "ok.md" "$KEPT_OK"$'\n\n'"$DISCARDED_OK"
+  run_guard "$LOG"
+  expect_exit 0
+  expect_out "PASS"
+
+t "AV1: a log with no candidate blocks and no NO CANDIDATES line fails"
+  mk "av1.md" $'nothing structured here\n'
+  run_guard "$LOG"
+  expect_exit 1
+  expect_out "AV1"
+
+t "NO CANDIDATES with a reason passes"
+  mk "none.md" $'NO CANDIDATES: phase touched only markdown docs\n'
+  run_guard "$LOG"
+  expect_exit 0
+  expect_out "PASS"
+
+t "NO CANDIDATES with no reason fails"
+  mk "none-bare.md" $'NO CANDIDATES:\n'
+  run_guard "$LOG"
+  expect_exit 1
+  expect_out "AV1"
+
+# --- AV2 disposition -----------------------------------------------------
+
+t "AV2: a block with no Disposition fails"
+  mk "av2.md" $'CANDIDATE: something\nClean run: pass\nVariant run: fail (a mutant)\nKept as: tests/x.test.ts\n'
+  run_guard "$LOG"
+  expect_exit 1
+  expect_out "AV2"
+
+# --- AV3 / AV4 / AV5 the kept-test proof --------------------------------
+
+t "AV4: a kept block whose Variant run is pass fails — it caught nothing"
+  mk "av4.md" $'CANDIDATE: weak test\nDisposition: kept\nClean run: pass\nVariant run: pass\nKept as: tests/x.test.ts\n'
+  run_guard "$LOG"
+  expect_exit 1
+  expect_out "AV4"
+
+t "AV4: a kept block whose Variant run: fail has no parenthetical fails"
+  mk "av4b.md" $'CANDIDATE: unproven test\nDisposition: kept\nClean run: pass\nVariant run: fail\nKept as: tests/x.test.ts\n'
+  run_guard "$LOG"
+  expect_exit 1
+  expect_out "AV4"
+
+t "AV3: a kept block whose Clean run is fail fails"
+  mk "av3.md" $'CANDIDATE: broken test\nDisposition: kept\nClean run: fail\nVariant run: fail (a mutant)\nKept as: tests/x.test.ts\n'
+  run_guard "$LOG"
+  expect_exit 1
+  expect_out "AV3"
+
+t "AV5: a kept block with no Kept as path fails"
+  mk "av5.md" $'CANDIDATE: homeless test\nDisposition: kept\nClean run: pass\nVariant run: fail (a mutant)\n'
+  run_guard "$LOG"
+  expect_exit 1
+  expect_out "AV5"
+
+t "a discarded block needs no Kept as path"
+  mk "disc.md" "$DISCARDED_OK"
+  run_guard "$LOG"
+  expect_exit 0
+
+# --- AV6 not evasive ---------------------------------------------------
+
+t "AV6: a placeholder in a field fails"
+  mk "av6.md" $'CANDIDATE: padded\nDisposition: kept\nClean run: pass\nVariant run: fail (TBD)\nKept as: tests/x.test.ts\n'
+  run_guard "$LOG"
+  expect_exit 1
+  expect_out "AV6"
+
+# --- Windows line endings --------------------------------------------------
+
+t "a CRLF log is read the same as an LF one"
+  printf 'CANDIDATE: expired token\r\nDisposition: kept\r\nClean run: pass\r\nVariant run: fail (a mutant)\r\nKept as: tests/x.test.ts\r\n' > "$TEST_TMP/crlf.md"
+  run_guard "$TEST_TMP/crlf.md"
+  expect_exit 0

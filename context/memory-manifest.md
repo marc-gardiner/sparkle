@@ -29,7 +29,7 @@ Exact names — all lower-case, kebab-case where multi-word, `.md` extension:
 > - **`sparkle-config.md` is machine-config only** (settings sparkle reads); it carries no narrative or reference prose. The name says whose file it is.
 > - **`product.md` is the only file about users and the business** — personas, markets, NFR targets, project foundation.
 
-**Why the cut falls here:** the boundary is the read boundary, not a doc-type taxonomy. `context/batched-context-loading.md` records that the TDD, Code Reviewer, and Documentation agents receive guiding principles + testing/code-organization patterns as **one injected block** — so that bundle is one file. The earlier descriptive-vs-prescriptive rule split structural facts across two files by a line no filename carried, which is why nothing could predict where a fact would land.
+**Why the cut falls here:** the boundary is the read boundary, not a doc-type taxonomy. `context/batched-context-loading.md` records that the TDD, Standards, Adversarial Verifier, and Documentation agents receive guiding principles + testing/code-organization patterns as **one injected block** — so that bundle is one file. The earlier descriptive-vs-prescriptive rule split structural facts across two files by a line no filename carried, which is why nothing could predict where a fact would land.
 
 ## Canonical Directories
 

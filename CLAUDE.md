@@ -76,7 +76,8 @@ sparkle/
 │   ├── build-tdd-agent.md            # fused test-writer + coding (RED→GREEN); Iron Law on fix-loop re-entry
 │   ├── build-batch-test-agent.md     # investigates then fixes a batch in one warm context
 │   ├── build-verifier-agent.md       # Step 7 integration verify (test/build/lint)
-│   ├── build-code-reviewer-agent.md
+│   ├── build-standards-agent.md            # Step 8a: rules / security / architecture conformance (conformance half of the old code reviewer)
+│   ├── build-adversarial-verifier-agent.md # Step 8b: attacks the code — mutation + edge-case tests; evidence, not opinion (Phase 61; Phase 25's mutation check lives here)
 │   ├── build-documentation-agent.md
 │   ├── c4-annotator-agent.md
 │   ├── c4-backlink-agent.md
@@ -110,7 +111,7 @@ sparkle/
 │   └── uat-walker-agent.md
 ├── context/                # Progressive context files (loaded on demand, never all at once)
 │   ├── levels/                  # Level 1-4 planning / implementation / reflection / close-out
-│   ├── build-steps/             # Per-step detail for /sparkle:build (step3-tdd … step11-git-completion)
+│   ├── build-steps/             # Per-step detail for /sparkle:build (step3-tdd, step8a-standards-check, step8b-adversarial-verification … step11-git-completion)
 │   ├── init/                    # /sparkle:init sub-flows (default flow, brownfield, permissions, memory refresh, uat-init, ux-ingest)
 │   ├── verify/                  # /sparkle:verify sub-flows (code-verification, uat)
 │   ├── c4-steps/                # Per-step detail for /sparkle:c4 (step5-container)
@@ -195,7 +196,8 @@ sparkle/
 │   ├── glossary-lint.sh         # glossary drift against a project's c4-glossary.md
 │   ├── glossary-hash.sh         # THE canonical terms_input_hash the glossary pair agrees on
 │   ├── placeholder-scan.sh      # how much of a memory file is still its template (advisory)
-│   ├── investigation-guard.sh   # I1…I7 over a fix loop's iteration logs; gates build Steps 6, 7, 8
+│   ├── investigation-guard.sh   # I1…I8 over a fix loop's iteration logs; gates build Steps 6, 7, 8a, 8b
+│   ├── adversarial-guard.sh     # AV1…AV6: every test the adversarial verifier keeps carries its clean-pass/variant-fail proof (build Step 8b)
 │   ├── commit-guard.sh          # commit-integrity gate for /sparkle:build Step 11
 │   ├── worktree-setup.sh        # worktree creation, as a gate rather than an agent's free-hand git
 │   ├── pr-body-guard.sh         # PR bodies against pr-conventions.md § 1; also run by CI
@@ -274,7 +276,8 @@ The plugin spawns specialized subagents for complex work:
 - **TDD Agent** - Writes tests (RED) then implements (GREEN) in one warm context; on fix-loop re-entry it investigates to a root cause before editing
 - **Batch Test Agent** - Runs affected tests per batch in one context, investigates each failure to a root cause before editing, then fixes; observation masking + pre-generation routing
 - **Verifier** - Step 7 integration verification (full test suite + build + lint), returns a structured verdict
-- **Code Reviewer** - Quality gate
+- **Standards Agent** - Step 8a: checks the phase diff against `agent-rules/`, the security checklist, the architecture, 12-factor/observability, API docs, the glossary, and change scope
+- **Adversarial Verifier** - Step 8b: attacks the finished phase — mutation-tests the diff, writes edge-case tests it must prove kill a variant; a real defect blocks, a survived mutant is logged to the Trust Ledger. Home of Phase 25's mutation check
 - **Documentation** - Memory updates
 
 ### Design Agents
@@ -342,7 +345,7 @@ Commands load only the context files needed for the current task, minimizing tok
 Tests are written before implementation. The build workflow enforces:
 1. TDD Agent writes tests first and confirms they fail (RED), then implements to pass them (GREEN) — RED gates GREEN inside the agent
 2. Batch Test Agents run affected tests (and fix) in batches
-3. Code Reviewer approves before commit
+3. Standards Agent (Step 8a) checks conformance and security; Adversarial Verifier (Step 8b) attacks the tests — mutation + edge cases — before commit
 
 ### One Prologue, Not Fifteen
 

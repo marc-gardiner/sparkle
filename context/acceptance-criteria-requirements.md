@@ -167,7 +167,7 @@ When creative exploration is needed, the User Journey Design Agent:
 2. Create tests for EVERY acceptance criterion
 3. Include E2E tests for UI-based criteria
 
-**Code Reviewer MUST**:
+**Standards Agent MUST**:
 1. Verify implementation matches acceptance criteria
 2. Confirm entry points exist and are discoverable
 3. Verify navigation and state management work

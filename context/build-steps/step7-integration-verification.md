@@ -50,7 +50,7 @@ Any fix-loop re-dispatch below (a focused Batch Test Agent or the TDD Agent) is 
 **synchronous** subagent dispatch (`run_in_background: false`) whose structured
 return you consume directly — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`.
 
-#### The fix-loop investigation gate (applies to every TDD-Agent re-dispatch below, and in Step 8)
+#### The fix-loop investigation gate (applies to every TDD-Agent re-dispatch below, and in Steps 8a/8b)
 
 A re-dispatched TDD Agent is debugging, so `${CLAUDE_PLUGIN_ROOT}/context/iron-law.md`
 governs it and its iteration records are gated the same way Step 6's batches are. Pass
@@ -214,11 +214,11 @@ These must pass for the feature to work for users.
 Spawning TDD Agent to fix acceptance criteria failures...
 ```
 
-**CRITICAL**: Proceed to Code Review only once all "MUST" acceptance criteria pass — passing unit tests alone does not make a feature complete.
+**CRITICAL**: Proceed to the Step 8a standards check only once all "MUST" acceptance criteria pass — passing unit tests alone does not make a feature complete.
 
 #### Step 7.5: Verification Summary
 
-**ALL FOUR must pass before proceeding to Code Review:**
+**ALL FOUR must pass before proceeding to the Step 8a standards check:**
 
 | Check | Status | Required |
 |-------|--------|----------|
@@ -254,15 +254,17 @@ Human intervention required before proceeding.
 
 ---
 
-#### Step 7.6: Speculative read-only review/docs (P1-2)
+#### Step 7.6: Speculative read-only standards/docs (P1-2)
 
-While remaining batches still fix in Step 6, you MAY speculatively start Code
-Review (Step 8) and Documentation (Step 9) on batches that are **ALREADY GREEN** —
-these stages are read-only, so speculation is safe.
+While remaining batches still fix in Step 6, you MAY speculatively start the Step 8a
+standards check and Documentation (Step 9) on batches that are **ALREADY GREEN** —
+these stages are read-only, so speculation is safe. The Step 8b adversarial verifier
+is **not** speculative — it mutates the diff and must run on the final, standards-clean
+code.
 
 Rules:
-- Speculate only on read-only stages (review, docs, verification reads); leave fix
-  application until a batch's inputs are final.
+- Speculate only on read-only stages (standards check, docs, verification reads); leave
+  fix application until a batch's inputs are final.
 - **Discard and re-run** a speculative result if a later fix touches a file it
   covered (the review/docs would be stale).
 - Wasted speculation is the only cost; correctness is preserved because nothing

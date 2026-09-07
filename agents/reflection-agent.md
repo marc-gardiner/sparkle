@@ -253,7 +253,8 @@ If none, write "None — no structural observations this task."
 |------------|-------------|-------|---------------|
 | TDD Agent | [N] | Sonnet | [assessment] |
 | Batch Test Agent | [N] | Sonnet→Opus | [assessment] |
-| Code Reviewer | [N] | Sonnet | [assessment] |
+| Standards Agent | [N] | Sonnet | [assessment] |
+| Adversarial Verifier | [N] | Opus | [assessment] |
 | Documentation | [N] | Haiku | [assessment] |
 | [Other] | [N] | [model] | [assessment] |
 

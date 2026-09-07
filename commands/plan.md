@@ -307,7 +307,7 @@ starting over. There is no separate check to run and no status to interpret;
 
 ## Glossary Loader (Soft — Skippable When c4-glossary.md Missing)
 
-This step runs implicitly before the planning-agent dispatch. Its purpose: enforce canonical naming from the c4 glossary in the produced plan. It is the **ratification path** the build-time enforcement (`agents/build-code-reviewer-agent.md` Step 0.5, `scripts/glossary-lint.sh`) points at for a genuinely new term — `NEW_TERMS_INTRODUCED:` below is where a new term gets surfaced and, via `/sparkle:c4 --refresh-from glossary`, ratified into the glossary, rather than being blocked at review time with no way forward (ROADMAP.md Phase 16 item 3).
+This step runs implicitly before the planning-agent dispatch. Its purpose: enforce canonical naming from the c4 glossary in the produced plan. It is the **ratification path** the build-time enforcement (`agents/build-standards-agent.md` Step 0.5, `scripts/glossary-lint.sh`) points at for a genuinely new term — `NEW_TERMS_INTRODUCED:` below is where a new term gets surfaced and, via `/sparkle:c4 --refresh-from glossary`, ratified into the glossary, rather than being blocked at review time with no way forward (ROADMAP.md Phase 16 item 3).
 
 **Procedure**:
 

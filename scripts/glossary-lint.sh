@@ -44,7 +44,7 @@
 #
 # Severity policy (off/warn/block) is NOT decided here — that is a project
 # setting (`glossary_enforcement` in sparkle-config.md) read by the CALLER
-# (agents/build-code-reviewer-agent.md), same separation
+# (agents/build-standards-agent.md), same separation
 # scripts/investigation-guard.sh uses: this script states a fact (a RENAME
 # finding exists or it doesn't); the caller decides whether that fact blocks.
 # No override flag, per scripts/commit-guard.sh — a gate the caller can

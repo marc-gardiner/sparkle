@@ -146,7 +146,7 @@ If tests require different configuration from development:
 - Never hardcode environment-specific values
 - Validate required config at startup (fail fast)
 
-### Code Reviewer
+### Standards Agent
 - Flag any code that modifies .env files
 - Verify config is externalized (no hardcoded URLs, keys, etc.)
 - Check that .env.example documents all required variables

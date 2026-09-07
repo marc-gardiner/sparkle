@@ -194,7 +194,8 @@ flowchart TD
     BO --> W1["TDD Agent<br/>Sonnet — RED then GREEN"]
     BO --> W2["Batch-Test Agent<br/>Sonnet, Opus on hard failures"]
     BO --> W3["Verifier<br/>Haiku — run and report"]
-    BO --> W4["Code Reviewer<br/>Opus — quality gate"]
+    BO --> W4["Standards Agent<br/>Sonnet — rules, security, architecture"]
+    BO --> W6["Adversarial Verifier<br/>Opus — mutation + edge-case tests, evidence not opinion"]
     BO --> W5["Documentation Agent<br/>Haiku — Memory updates"]
 
     BO --> Done(["PHASE_COMPLETE — a human runs the next phase"])
@@ -267,7 +268,8 @@ fingerprint have indistinguishable capability *and* indistinguishable permission
 either a merge candidate or a difference that should have shown up in the grant and did not.
 That pairing is computed, so it is evidence rather than a reviewer's impression.
 
-Findings from the roster as of 2026-09-03, all reproducible from the command above:
+Findings from the roster as of 2026-09-03 (the `verify` bullet updated for the Phase 61
+reviewer split), all reproducible from the command above:
 
 - **`walk` is two agents that differ only in what they write at the end.**
   `uat-walker-agent` and `uat-ux-walker-agent` share a 14-entry tool grant, byte for byte, and
@@ -289,10 +291,12 @@ Findings from the roster as of 2026-09-03, all reproducible from the command abo
   `research-practitioner-discourse` share a grant and a shape; what differs is which corpus
   each is pointed at. That may well be the right design — but it is a design choice nothing
   had stated.
-- **`verify` holds Sparkle's widest tier spread on one grant.** `build-code-reviewer-agent`
-  (Sonnet) and `build-verifier-agent` (Haiku) are the same shape on the same grant at
-  different tiers, and `build-code-reviewer-agent` is doing two unrelated jobs inside it —
-  which is the split `CHANGELOG.md`'s Phase 61 entry describes, seen from the capability side.
+- **`verify` holds a wide tier spread on one grant.** `build-standards-agent` (Sonnet) and
+  `build-verifier-agent` (Haiku) are the same shape on the same four-tool grant at different
+  tiers. `build-standards-agent` is the conformance half of the old `build-code-reviewer-agent`,
+  which was doing two unrelated jobs; ROADMAP.md Phase 61 split it, moving the *"are the tests
+  any good?"* half to `build-adversarial-verifier-agent` — filed `mutate`, not `verify`, because
+  it writes tests and drives a mutation tool over source to produce its evidence.
 
 ### What the map answered
 
@@ -436,10 +440,12 @@ lists which rules match the same token and in what order they apply, and claims 
 about whether they agree.
 
 None of these ship with an override flag. Where a check *can't* be reduced to a script —
-whether code is well-designed, whether a design document reasons soundly — that's where
-an agent (the Code Reviewer, the Spike Synthesis Agent) is deliberately doing judgment
-work a script structurally cannot. `docs/quality-engineering-strategy.md` is the fuller
-argument for where that line sits and why it moved there.
+whether a design document reasons soundly, whether a rule violation has a defensible
+justification — that's where an agent (the Standards Agent, the Spike Synthesis Agent) is
+deliberately doing judgment work a script structurally cannot. Whether code is well
+*designed* is left to the human at the phase gate; whether its *tests* have teeth is the
+Adversarial Verifier's, which returns evidence (a survived mutant) rather than an opinion.
+`docs/quality-engineering-strategy.md` is the fuller argument for where that line sits.
 
 ---
 

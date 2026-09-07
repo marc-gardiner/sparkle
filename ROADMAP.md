@@ -1056,6 +1056,13 @@ The cheapest reality is what the system already generates and discards. Ranked:
 
 These are the ones where guidance written for an earlier model now pushes the wrong way. Each is a prompt edit, not a code change.
 
+> **`build-code-reviewer-agent` was split in 7.2.0 (Phase 61)** into `build-standards-agent`
+> (conformance/security) and `build-adversarial-verifier-agent` (test-quality, evidence-based).
+> The independence and severity-fast-path items below now target `build-standards-agent`; the
+> line refs (`:955-964` etc.) are stale — re-locate against the renamed file. The adversarial
+> half already runs procedurally independent (fresh hostile reviewer, evidence-anchored), so
+> the "nondeterminism of agent-as-sole-reviewer" concern is narrower than it was.
+
 > **Settled by Phase 9 (2026-08-16): the batch-test agent's investigation step is not
 > verification scaffolding and is out of scope for the deletion below.** It is a precondition on
 > acting — evidence gathered *before* an edit exists — not a re-check of work already produced.
@@ -1102,12 +1109,15 @@ unchanged. See `docs/workflow-graph-design.md` §9e for the full as-built record
 
 ## Phase 25 — Prove tests have teeth: a mutation check in both Iron Law fix loops
 
-**Relocated 2026-09-03 (Marc): this becomes a line item inside Phase 63's quality-engineering
-plan, and its execution home moves to Phase 61's Adversarial Verifier.** The scoping below is
-sound and survives both moves — what changes is that mutation testing stops being Sparkle's
-whole account of how it checks its tests, and stops running inside `build-tdd-agent`, which
-would have had the agent that wrote the code grading its own tests. Keep this section as the
-design detail; read Phase 61 and Phase 63 for where it lands.
+**The diff-scoped mutation check shipped 7.2.0 (2026-09-07)** inside
+`build-adversarial-verifier-agent` (Phase 61), not `build-tdd-agent` — an independent grader,
+running once per phase on the final diff. The survived-mutant contract is resolved: **log to
+the Trust Ledger, don't block** (equivalent mutants make a zero-survivor gate unshippable).
+What remains open here is the **secondary use**: a full-codebase mutation sweep for legacy
+code no phase-scoped check ever ran against, and the documentation standard for what a
+hardening run leaves behind (score report + survivors as backlog items + a score-trend line +
+the mutation config as the only durable in-repo artifact). Those stay a line item inside
+Phase 63's quality-engineering plan. The rest of this section is kept as design detail.
 
 Follows directly from the NFR quality-dimensions conversation (2026-08-08; see § Blocked). **External corroboration, 2026-08-17:** Addy Osmani's ["Agentic Code Quality"](https://addyo.substack.com/p/agentic-code-quality) names mutation testing directly as one of the constraint types that make agent-generated code trustworthy ("generate variations of code, run it against the same tests, and make sure that people aren't sneaking bugs in"), checked here against Sparkle's own scoping rather than taken on the article's authority. Mutation testing has no presence anywhere in Sparkle — confirmed by search — and appears exactly once in Story Complete's bug-hunt notes as "considered, not run" (`docs/plans/bug-hunt-remediation-2026-07-21.md:590`). The original framing treated it as too expensive for anything but a version-boundary sweep. That's wrong once the scope is corrected: a full-codebase sweep is expensive; checking whether the tests a single TDD cycle just wrote would catch a fault in the code that same cycle just wrote is not — the same shape as `context/affected-test-selection.md`'s already-adopted pattern of running only affected tests inside a phase's fix loop, not the full suite.
 
@@ -1115,12 +1125,17 @@ Follows directly from the NFR quality-dimensions conversation (2026-08-08; see �
 
 **Family resemblance to two existing items — this absorbs one of them, do not duplicate machinery.** Phase 2 (deterministic guardrails)'s characterization check (C4) proved one specific mutation — reverting a fix — makes its test fail on the parent commit; **folded into this phase 2026-08-16** rather than built as separate `commit-guard.sh` machinery (see Phase 2's retired characterization section for the transferred design questions). The dropped test-weakening check (§ Dropped) (flagged, not built) wanted to catch tests being weakened after the fact — deletions, added skips. A scoped mutation check generalizes both: instead of one hand-picked revert or watching a diff for deletions, it directly measures whether the test just written would catch an arbitrary small break in the code just written, at the moment both exist together.
 
-- [ ] **Reach both Iron Law fix-loop consumers, not just the RED→GREEN authoring path** — mirrors Phase 9's own same-day extension from one fix loop to both. `build-tdd-agent` gets the mutation step below on its normal RED→GREEN sequence *and* on fix-loop re-entry (Steps 7/8); `build-batch-test-agent` (Step 6) gets the equivalent step after its own fix is confirmed passing. This is what makes the C4 fold sound rather than a coverage regression: C4 fired on any fix commit touching a test file, so the mutation check needs to fire everywhere a fix can originate, not only on first-pass TDD authorship. A fix-loop re-entry's "parent state" — the code before this iteration's fix — is the same parent-commit revert C4 checked; no separate mutant needs generating for it.
-- [ ] **Add a step 5 to `agents/build-tdd-agent.md`'s RED→GREEN sequence** (`:24-28`): after GREEN is confirmed, mutate the implementation just written and re-run only the tests just written against each mutant. Report `MUTATION: [N]/[M] mutants killed`, the same shape as the existing `RED CONFIRMED` / `GREEN` lines (`:36,39`) — one more deterministic fact about the code before the phase closes.
-- [ ] **Scope strictly to the diff — never the full module or the full suite.** Mutate only the lines just implemented; run only the tests just written for it (or the smallest test file(s) covering them). This keeps the cost bounded to "one extra scoped test run per mutant" even summed across every mutant a fix or a TDD cycle generates, not a full-suite sweep repeated per mutant.
-- [ ] **Pick the mutation tool per language, the same way Step 7 already resolves build/lint commands.** `mutmut` (Python) is the candidate Story Complete's own notes already name; Stryker (JS/TS), PIT (Java), `cargo-mutants` (Rust), `go-mutesting`/`gremlins` (Go) cover the rest. Discover by the same convention `context/build-steps/step7-integration-verification.md`'s language table already uses — do not invent a second lookup mechanism.
-- [ ] **Decide the survived-mutant contract before wiring it in.** Candidates: block GREEN from being reported complete until survivors are addressed (Tier 0, no-override, matches commit-guard's own doctrine); or log survivors into the phase's Execution State as a code-review finding, non-blocking at first pass. The no-override precedent (`scripts/commit-guard.sh:13`, *"a gate the caller can self-waive is not a gate"*) argues for the former; the cost of a wrong call this early argues for proving it non-blocking first. Settle explicitly, don't default into either.
-- [ ] **Keep this separate from the NFR quality-dimensions work in § Blocked.** That release report is about undeclared NFR dimensions across an entire version; this is a per-phase, per-test check that exists whether or not that work is ever built. Do not gate this item's progress on the NFR quality-dimensions work's prerequisite decision.
+**Shipped in 7.2.0 (design detail retained above), settled differently from the original sketch:**
+the check runs **once per phase** in `build-adversarial-verifier-agent` (Step 8b), not on every
+fix-loop iteration in `build-tdd-agent`/`build-batch-test-agent` — the final phase diff already
+includes every fix-loop change, so the C4 fold holds at phase granularity with an independent
+grader. Diff-scoped (mutate only the phase's changed production lines, run only the phase's
+tests); per-language tool resolved the way Step 7 resolves build/lint; survivors **logged to the
+`## Trust Ledger`, non-blocking** (a real defect an adversarial test exposes does block). Kept
+separate from the § Blocked NFR quality-dimensions work.
+
+Still open:
+
 - [ ] **A full-codebase sweep remains a separate, secondary use** — auditing the existing suite's trustworthiness where no phase-scoped check ever ran (legacy code, or code written before this item exists). That's a one-off or periodic diagnostic, closer to how Story Complete's own bug-hunt notes used `mutmut` — aim it at a suspect module, not a standing gate. Worth a line in the NFR quality-dimensions report if that work gets built, but not a reason to wait on building it here.
 - [ ] **Documentation standard for what a hardening run leaves behind — applies to the sweep above, whenever it's run.** Mutants are ephemeral: generated and killed in a throwaway context, then discarded, same as any other harness finding is never the raw scratch work. What persists is metadata about the run, mirroring how Phase 28 and the NFR quality-dimensions work in § Blocked already treat their own findings (report + log + trend, not code): a mutation score report (score, killed/survived counts, per-file breakdown) archived as a CI artifact, never committed as source; survivors as the actual signal — killed mutants just confirm existing coverage and are discardable, survivors get logged (line ref + diff snippet + what the suite missed) in the report or as a backlog item; a lightweight score-trend record per run/module, the same shape as a coverage trend line; and the mutation config itself (mutators, excluded files/lines, one justification per exclusion) as the only durable in-repo artifact. One narrow, explicitly bounded exception: a handful of curated survived-then-fixed mutants may be kept as regression tests, tagged `// regression: killed mutant that flipped this boolean` — not license to commit mutants at scale. No branch, worktree, or PR should ever carry the full generated-mutant set; combinatorial volume, no review value.
 
@@ -1953,11 +1968,20 @@ sentence earn its place*.
 
 ## Phase 45 — Code review smell baseline: the missing nine
 
+> **Re-scope after 7.2.0 (Phase 61) before starting.** The reviewer split moved open-ended
+> design-taste smells (God object, feature envy, shotgun surgery, primitive obsession) **out**
+> of `build-standards-agent` deliberately — an agent with no track record judging elegance is
+> the weak thing Phase 61 removed; that call now sits with the human at the phase gate. So
+> "add nine more Fowler smells to the agent" is no longer obviously right. The open question:
+> do these nine belong in the standards agent as *near-mechanical* checks (Duplicated Code,
+> Data Clumps, Message Chains arguably are), in the adversarial verifier's remit, or nowhere.
+> Settle that first; the item below is written against the pre-split premise.
+
 Added 2026-08-23, from a review of [mattpocock/skills'
 `code-review`](https://github.com/mattpocock/skills/blob/main/skills/engineering/code-review/SKILL.md),
 which carries a fixed 12-item Fowler smell baseline (citing *Refactoring* ch.3) as a fallback
-whenever a repo documents no standards of its own. `agents/build-code-reviewer-agent.md`'s own
-"Code Smell Detection" section carries 6 (God Object/Function, Shotgun Surgery, Feature Envy,
+whenever a repo documents no standards of its own. The old `build-code-reviewer-agent`'s
+"Code Smell Detection" section carried 6 (God Object/Function, Shotgun Surgery, Feature Envy,
 Primitive Obsession, Dead Code, Magic Numbers/Strings), three of which overlap the source's
 dozen — leaving nine genuinely missing: Mysterious Name, Duplicated Code, Data Clumps, Repeated
 Switches, Divergent Change, Speculative Generality, Message Chains, Middle Man, Refused Bequest.
@@ -2760,37 +2784,14 @@ bug ever filed has had to declare itself an `End-User Feature`.
 
 ## Phase 61 — Split the code reviewer: a standards agent and an adversarial verifier
 
-Added 2026-09-03 from the README review. **Build alongside Phase 62 — the split is what
-produces the evidence the trust package reports.**
-
-`build-code-reviewer-agent` currently does two unrelated jobs in one context: conformance to
-`agent-rules/`, and open-ended quality and security judgment. Marc's reading, and it is the
-right one: the first is a much narrower job than the name implies, and the second is not
-really review at all.
-
-- [ ] **Standards Agent** — checks base, technology and testing rules from `agent-rules/`.
-      Narrow, mostly mechanical, cheap model. This is what the current agent is actually good
-      at.
-- [ ] **Adversarial Verifier** — tries to break the code. Writes tests the TDD agent did not
-      think of; runs mutants against the tests just written. **Its output is evidence — a
-      survived mutant, a failing edge case — not an opinion.** That is
-      `docs/guiding-principles.md` Lens 4 (*Prove*: settle a claim before a human reads it)
-      applied to the review gate.
-- [ ] **Leave static analysis to the tools that already do it.** Linters, type checkers,
-      semgrep and CodeQL are deterministic and commodity; Sparkle re-deriving them in prose
-      gets a worse answer at higher cost. Marc's call, 2026-09-03. Sparkle's leverage is on
-      the question no off-the-shelf tool answers: *are these tests any good?*
-- [ ] **Bound the adversarial agent or it pads the suite.** A test it writes earns its place
-      only by failing against a mutant or a deliberately broken variant; otherwise it is
-      discarded, not committed. Without this rule an agent rewarded for finding gaps will
-      manufacture them.
-- [ ] **This is the natural home for Phase 25's mutation check**, which is currently planned
-      as a step bolted onto `build-tdd-agent` — i.e. the agent that wrote the code grading
-      its own tests. Re-read Phase 25's survived-mutant contract item before wiring it here;
-      the blocking-vs-logging decision it defers is the same decision either way.
-- [ ] **Precedent already exists** — `agents/research-adversarial-agent.md` is this shape in
-      the research lane. Reuse its structure rather than inventing a second adversarial
-      idiom.
+**Shipped 7.2.0 (2026-09-07) — see `CHANGELOG.md`.** `build-code-reviewer-agent` became
+`build-standards-agent` (conformance + security, `sonnet`/`low`) plus the new
+`build-adversarial-verifier-agent` (`opus`/`high`, build Step 8b): mutation testing on the
+phase diff plus adversarial edge-case tests it must prove discriminate, output is evidence
+not opinion. `scripts/adversarial-guard.sh` enforces the "earns its place" bound. Phase 25's
+mutation check lands here (once per phase, independent grader); its deferred survived-mutant
+contract is resolved — log, don't block. The Trust Ledger persistence that Phase 62 consumes
+shipped in the same release.
 
 ---
 
@@ -2804,9 +2805,15 @@ does is upstream of a human deciding to merge, and that decision is currently un
 `docs/guiding-principles.md` Lens 4 (Reviewer Load: Route, Prove, Bound) states the principle
 and ships no artifact. This is the artifact.
 
+**The persistence half shipped in 7.2.0 (Phase 61):** every build phase now writes a
+`## Trust Ledger` block to the task file — verifier verdict, standards result, adversarial
+mutation score / survivors / kept tests, deliberately-not-tested, phase-gate verdict. That is
+the durable source this phase renders. What remains is the rendering, the `pr-body-guard.sh`
+check, and the `pr-conventions.md` § 2 entry.
+
 - [ ] **A generated section of the PR body, assembled by `/sparkle:ship`** from artifacts
-      that already exist — the provenance ledger, the `build-verifier-agent` verdict, the UAT
-      report, review findings — plus Phase 61's mutation and adversarial results.
+      that already exist — the provenance ledger, the `## Trust Ledger` blocks, the UAT
+      report, the reflection's deferred findings.
 - [ ] **Every line is a fact with a provenance.** *"12/13 mutants killed, 1 survivor at
       `auth.ts:44`"* is a trust package. *"Tests are comprehensive"* is the rubber-stamp
       failure mode in a new costume — the same one
@@ -2817,7 +2824,11 @@ and ships no artifact. This is the artifact.
       belong in it explicitly.
 - [ ] **Gate it with `scripts/pr-body-guard.sh`**, which already enforces the
       Intent → Story → Verification shape from `context/pr-conventions.md` § 1. The trust
-      package becomes a fourth required part, checked the same way.
+      package becomes a required part behind a `--require-trust-package` mode flag (mode
+      selection, not a self-waivable override — `/sparkle:ship` always passes it, a
+      hand-written PR on this repo does not), so the guard stays § 1-universal for non-Sparkle
+      repos. The check: `## Trust package` present and non-empty, `### Not covered` present and
+      non-empty.
 - [ ] **Bound it** (Lens 4's third verb). An unbounded evidence dump is an unread one; if it
       does not fit on a screen it has failed at the job it was built for.
 
@@ -2837,9 +2848,12 @@ The gaps below were checked against the repo, not assumed. Each entry needs **wh
 in, which agent owns it, which gate it reports to** — or an explicit statement that it is out
 of scope, with the reason.
 
-- [ ] **Mutation testing** — Phase 25, well-scoped already (diff-only, both Iron Law fix
-      loops), unbuilt. Becomes a line item inside this plan rather than the whole story of
-      how Sparkle checks its tests.
+- [ ] **Mutation testing** — the diff-scoped per-phase check **shipped 7.2.0** in
+      `build-adversarial-verifier-agent` (Phase 61): runs at build Step 8b, survivors logged to
+      the Trust Ledger, `scripts/adversarial-guard.sh` bounds the tests it keeps. What this plan
+      still owns: the full-codebase sweep for legacy code, and the hardening-run documentation
+      standard (Phase 25's two open bullets). This entry is now "reference the shipped check and
+      cover the sweep," not "the whole story of how Sparkle checks its tests."
 - [ ] **Fault injection testing** — nothing today, confirmed by search, and distinct from
       mutation testing above rather than a duplicate of it: mutation testing asks whether a
       test would catch a broken *implementation*; fault injection asks whether the *system*

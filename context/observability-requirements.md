@@ -543,9 +543,9 @@ it('should propagate trace context across service calls', async () => {
 
 ---
 
-## 10. Code Review Checklist
+## 10. Standards Check Checklist
 
-The Code Reviewer agent MUST verify:
+The Standards Agent (build Step 8a) MUST verify:
 
 ### Observability Compliance (MANDATORY)
 
@@ -707,4 +707,4 @@ go.uber.org/zap
 
 ---
 
-*This document is referenced by: TDD Agent, Code Reviewer, Documentation Agent, and Architecture Design Agent.*
+*This document is referenced by: TDD Agent, Standards Agent, Documentation Agent, and Architecture Design Agent.*
