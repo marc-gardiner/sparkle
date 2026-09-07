@@ -162,3 +162,32 @@ provenance:
     input: {class: state, result: created}
     next: spec.complexity-fork
 ```
+
+---
+
+## Trust Ledger
+
+<!--
+  One block per build phase, written by /sparkle:build at Step 10 and committed
+  with the phase. APPEND-ONLY — never edit a prior phase's block. Every field
+  traces to a process that ran (the verifier, the standards agent, the
+  adversarial verifier, the human phase gate) — grounded evidence, not a
+  self-report. /sparkle:ship reads this back to assemble the trust package that
+  makes the human merge decision cheap (ROADMAP.md Phase 62). Absent until the
+  first phase is built.
+  Contract: ${CLAUDE_PLUGIN_ROOT}/agents/build-orchestrator-agent.md § Trust Ledger.
+-->
+
+```yaml
+- phase: [N]
+  verifier: {tests: [p]/[t], build: pass, lint: pass, preexisting_failures: 0}
+  standards: {rule_violations_fixed: 0, security: pass, deferred_upgrades: 0}
+  adversarial:
+    mutation: "[killed]/[total] killed on phase diff"   # or "n/a — <reason>"
+    survivors: []                                        # [file:line — what no test asserts]
+    adversarial_tests_kept: 0
+    adversarial_tests_discarded: 0
+    defects_found: 0
+  deliberately_not_tested: []
+  phase_gate: {verdict: approved, by: human, at: [ISO-8601 UTC]}
+```

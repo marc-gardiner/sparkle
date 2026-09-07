@@ -65,7 +65,8 @@ see `${CLAUDE_PLUGIN_ROOT}/context/cacheable-prompt-layout.md`).
 | Git Setup | `worktree_root`, `metadata_branch`, `pr_target` (the feature base ref; == metadata_branch when collapsed), worktree map, target branch |
 | TDD agent / Coding | `worktree_path`, active branch |
 | Batch test agent | `worktree_path`, active branch |
-| Code Reviewer | `worktree_path`, active branch |
+| Standards agent | `worktree_path`, active branch |
+| Adversarial verifier | `worktree_path`, active branch |
 | Documentation | `worktree_path`, active branch, `metadata_branch` |
 
 The in-flight team index and `stale[]` list are orchestrator-only — never project

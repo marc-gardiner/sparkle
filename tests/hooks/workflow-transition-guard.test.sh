@@ -47,7 +47,7 @@ itineraries:
     status: active
     confirmed_by: marc
     confirmed_at: 2026-08-15T09:12:00Z
-    nodes: [spec.intake, spec.complexity-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.batch-each, build.batch-run, build.batch-gate, build.integration-fix-each, build.integration-run, build.integration-gate, build.review-gate, build.phase-gate, verify.verify-gate, verify.uat-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]
+    nodes: [spec.intake, spec.complexity-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.batch-each, build.batch-run, build.batch-gate, build.integration-fix-each, build.integration-run, build.integration-gate, build.review-gate, build.adversarial-run, build.adversarial-gate, build.phase-gate, verify.verify-gate, verify.uat-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]
     budgets:
       build.phase-each: 2
 provenance:
@@ -134,6 +134,16 @@ EOF
   - node: build.review-gate
     entered: 2026-08-15T09:20:30Z
     completed: 2026-08-15T09:20:40Z
+    input: {class: observed, result: pass}
+    next: build.adversarial-run
+  - node: build.adversarial-run
+    entered: 2026-08-15T09:20:40Z
+    completed: 2026-08-15T09:20:50Z
+    input: {class: observed, result: done}
+    next: build.adversarial-gate
+  - node: build.adversarial-gate
+    entered: 2026-08-15T09:20:50Z
+    completed: 2026-08-15T09:20:55Z
     input: {class: observed, result: pass}
     next: build.phase-gate
   - node: build.phase-gate

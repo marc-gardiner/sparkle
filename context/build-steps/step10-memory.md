@@ -12,9 +12,14 @@ The orchestrator MUST directly edit the task file (in the feature-branch checkou
 2. **Add test results** (if not already present):
    ```markdown
    **Test Results**: [total] tests passing
-   **Code Review**: APPROVED
+   **Standards Check**: PASS
    ```
-3. Mark the overall task status `COMPLETE` only once all implementation phases are done
+3. **Append this phase's `## Trust Ledger` block** — the per-phase evidence record
+   (verifier verdict, standards result, adversarial mutation score / survivors / kept
+   tests, deliberately-not-tested, phase-gate verdict). Shape and rationale:
+   `agents/build-orchestrator-agent.md` § Trust Ledger. Append only — never edit a
+   prior phase's block. `/sparkle:ship` reads it back for the trust package (Phase 62).
+4. Mark the overall task status `COMPLETE` only once all implementation phases are done
 
 **Example edit:**
 ```markdown
@@ -26,7 +31,7 @@ The orchestrator MUST directly edit the task file (in the feature-branch checkou
 
 **Status**: COMPLETED - 2026-01-21
 **Test Results**: 258/258 tests passing
-**Code Review**: APPROVED
+**Standards Check**: PASS
 ```
 
 #### 10.2: Validation Checkpoint
@@ -34,7 +39,9 @@ The orchestrator MUST directly edit the task file (in the feature-branch checkou
 **BEFORE proceeding to Step 11, VERIFY:**
 
 1. ✓ `tasks/<slug>.md`: Phase checkbox changed from `[ ]` to `[x]` in Implementation Roadmap
-2. ✓ `tasks/<slug>.md` ledger: `build.build` is still open (Step 11 closes it, after
+2. ✓ `tasks/<slug>.md`: this phase's `## Trust Ledger` block is present and its
+     `adversarial:` / `verifier:` / `standards:` fields are filled from the subagent returns
+3. ✓ `tasks/<slug>.md` ledger: `build.build` is still open (Step 11 closes it, after
      the commit lands) and the ledger validates:
      `bash ${CLAUDE_PLUGIN_ROOT}/scripts/provenance-validator.sh .sparkle/tasks/<slug>.md`
 

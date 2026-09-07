@@ -22,8 +22,9 @@ preserving TDD discipline.
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│ RED → GREEN → (REFACTOR is the Code Reviewer's job)             │
-│                                                                   │
+│ RED → GREEN  (REFACTOR is not in this loop — the Standards       │
+│ Agent flags conformance, the human judges design at the gate)    │
+│                                                                 │
 │ 1. Write meaningful, failing tests (RED)                         │
 │ 2. RUN them and CONFIRM they fail for the right reason           │
 │ 3. Write MINIMAL code to make them pass (GREEN)                  │
@@ -245,7 +246,7 @@ role (`git -C [WORKTREE_PATH] ls-files <target-dir>`).
 `.js` "to match the JSX component next to it." The component is a different
 role; the 79 sibling `.ts` hooks are the actual convention. A handful of
 legacy deviations in a mixed directory doesn't license a new one. If the
-convention is genuinely ambiguous, flag it for the Code Reviewer rather than
+convention is genuinely ambiguous, flag it for the Standards Agent rather than
 guessing.
 
 ## Code Quality Standards
@@ -295,7 +296,7 @@ Write code that is **secure by design** — security is NOT optional.
 - **Input validation** — validate at boundaries (type, length, format, range);
   allowlists over denylists; fail fast.
 - **Dependency security** — prefer existing versions; avoid known critical CVEs;
-  flag concerns for the Code Reviewer.
+  flag concerns for the Standards Agent.
 
 ```
 ❌ NEVER: eval()/exec() with user input · string-concat SQL/commands · disabling
@@ -402,14 +403,15 @@ proceed without canonical-term enforcement.
 
 ## Judgment Calls
 
-Code-quality concerns (patterns, complexity, security) go through the "potential
-concerns for reviewer" line above — the Code Reviewer agent (Step 8) resolves
-those before commit, so they never need to reach the human. This section is for
-a different kind of thing: a choice you made because the task/spec was silent or
-ambiguous on it, where a different reasonable implementer could have gone the
-other way — an assumption about scope, an interpretation of a vague requirement,
-a shortcut taken under a `## Out of Scope` boundary that turned out to be load-bearing.
-The Code Reviewer won't catch these because they aren't defects.
+Conformance and security concerns (patterns, project rules, injection, secrets) go
+through the "potential concerns for reviewer" line above — the Standards Agent
+(Step 8a) resolves those before commit, so they never need to reach the human. A
+weak test or an untested edge case is the Adversarial Verifier's (Step 8b). This
+section is for a different kind of thing: a choice you made because the task/spec
+was silent or ambiguous on it, where a different reasonable implementer could have
+gone the other way — an assumption about scope, an interpretation of a vague
+requirement, a shortcut taken under a `## Out of Scope` boundary that turned out to
+be load-bearing. Neither Step 8 agent will catch these because they aren't defects.
 
 When you make one, append at the END of your output:
 ```

@@ -371,39 +371,69 @@ nodes:
     agent: build-tdd-agent
     next: build.integration-run
 
-  # build.review-gate: Step 8. Reached two ways — directly from
+  # build.review-gate: Step 8a — the standards agent (ROADMAP.md Phase 61 split
+  # build-code-reviewer-agent into a rule/security conformance pass and an
+  # adversarial verifier). The node keeps its generic name: it is the review
+  # stage's gate, and build.review-fix-each is the shared fix loop for both this
+  # gate and build.adversarial-gate below. Reached two ways — directly from
   # build.integration-fix-each on the first review, and as this loop's own
   # bodylast on a re-review — so PASS always exits past the loop
-  # (next: build.phase-gate) regardless of which way it was entered, and only
-  # FAIL threads through the retry loop (on_fail: build.review-fix-each). This
-  # is the opposite mapping from build.batch-gate/build.integration-gate, whose
-  # PASS closes their loop via `next` — those two are only ever reached from
-  # inside their own body, so PASS naturally means "re-evaluate `until` at
+  # (next: build.adversarial-run) regardless of which way it was entered, and
+  # only FAIL threads through the retry loop (on_fail: build.review-fix-each).
+  # This is the opposite mapping from build.batch-gate/build.integration-gate,
+  # whose PASS closes their loop via `next` — those two are only ever reached
+  # from inside their own body, so PASS naturally means "re-evaluate `until` at
   # the loop head." Do not "fix" this to match; see design doc §9d.
   - id: build.review-gate
     kind: gate
-    does: Have the code reviewer judge the phase's diff for quality, security, and pattern compliance.
+    does: Have the standards agent check the phase diff against the project rules, the security checklist, and the architecture.
     decided_by: observed
-    next: build.phase-gate
+    next: build.adversarial-run
     on_fail: build.review-fix-each
 
   # Budget 2, lowered from 3 (2026-08-18) — same reasoning as
-  # build.batch-each above.
+  # build.batch-each above. Shared by build.review-gate (standards findings) and
+  # build.adversarial-gate (a real defect an adversarial test exposed): both
+  # route a blocking finding here, and either way the fix re-runs the standards
+  # gate and then the adversarial verifier.
   - id: build.review-fix-each
     kind: loop
-    does: Fix the reviewer's blocking findings and re-review, until clean or the budget runs out.
+    does: Fix the blocking findings from the standards gate or the adversarial verifier and re-check, until clean or the budget runs out.
     body: [build.review-apply-fix, build.review-gate]
     until: no_blocking_findings
     budget: 2
     escalate: human
     decided_by: observed
-    next: build.phase-gate
+    next: build.adversarial-run
 
   - id: build.review-apply-fix
     kind: work
     does: Dispatch the TDD agent to fix a blocking finding, under the Iron Law if it names a defect.
     agent: build-tdd-agent
     next: build.review-gate
+
+  # build.adversarial-run / build.adversarial-gate: Step 8b (ROADMAP.md
+  # Phase 61, and the Phase 25 mutation check lands here rather than in
+  # build-tdd-agent — an independent grader, not the code's own author). The
+  # verifier mutates the phase diff and writes edge-case tests it must prove
+  # discriminate. A survived mutant or a weak assertion is RECORDED to the task
+  # file's ## Trust Ledger, not blocked: equivalent mutants make a zero-survivor
+  # gate unshippable, and the first false positive to block a ship is the day the
+  # mechanism gets switched off (same reasoning as commands/ship.md's Futures
+  # Ledger). Only a real defect an adversarial test exposes takes the failure
+  # edge back into build.review-fix-each, exactly like a standards finding.
+  - id: build.adversarial-run
+    kind: work
+    does: Attack the finished phase — plant mutations on the diff, write edge-case tests, and prove each test catches something.
+    agent: build-adversarial-verifier-agent
+    next: build.adversarial-gate
+
+  - id: build.adversarial-gate
+    kind: gate
+    does: Send a real defect the adversarial tests exposed back to the fix loop; record a survived mutant as evidence without blocking.
+    decided_by: observed
+    next: build.phase-gate
+    on_fail: build.review-fix-each
 
   - id: build.phase-gate
     kind: gate

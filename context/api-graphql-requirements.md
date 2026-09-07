@@ -527,7 +527,7 @@ Before completing GraphQL API implementation:
 - [ ] Input validation tested
 - [ ] Tests can run in CI/CD pipeline
 
-### Code Review Checklist (for Code Reviewer Agent)
+### Standards Check Checklist (for the Standards Agent, build Step 8a)
 - [ ] Schema descriptions are complete and accurate
 - [ ] No undocumented types, fields, or arguments
 - [ ] Error handling follows consistent pattern
