@@ -51,6 +51,43 @@ reached from the outside, and it made the case for turning that thesis into a st
 - **`docs/technical-guide.md` branch-routing diagram** listed `archive/` in the Core State
   bucket; renamed to `completed/`.
 
+## [7.3.0] - 2026-09-07
+
+Everything Sparkle does is upstream of a human deciding to merge, and that decision had no
+support. Now every PR `/sparkle:ship` opens carries a **trust package** — a one-screen
+evidence section the human reads instead of re-deriving the work. It is generated, not
+written: `/sparkle:ship` transcribes it from the `## Trust Ledger` blocks `/sparkle:build`
+writes (7.2.0), the provenance ledger, the UAT report, and the reflection, and it cites the
+source of every line. `ROADMAP.md` Phase 62; the artifact `docs/guiding-principles.md`
+Lens 4 has stated since it was written.
+
+### Added
+
+- **`context/ship/trust-package.md`** — the assembly contract: which artifacts it reads,
+  the one-line-per-evidence-class shape (Tests · Mutation · Adversarial tests · Standards ·
+  UAT · Human gates), and the mandatory `### Not covered` list — mutation survivors,
+  deliberately-untested paths, deferred reflection debt, still-open UAT findings, and any
+  optional gate the itinerary lists that no phase entered. The rule is *transcribe and cite,
+  compute nothing*: a confident claim with nothing behind it costs more trust than an honest
+  gap (Lens 4 § Prove).
+- **`scripts/pr-body-guard.sh` B4**, behind `--require-trust-package` — the `## Trust
+  package` section and its `### Not covered` subsection must both be present and non-empty
+  (a package that lists only green is an advert). The flag is **mode selection, not an
+  override**: it adds a check, never removes one; `/sparkle:ship` always passes it, a
+  hand-written PR does not, which keeps the rest of the guard § 1-universal for non-Sparkle
+  repos. Seven new cases in `tests/scripts/pr-body-guard.test.sh`, including that the shipped
+  archive-template body clears B4.
+
+### Changed
+
+- **`context/ship/merge-and-pr.md`** — the 5A.3 body template gains the `## Trust package` /
+  `### Not covered` sections after `Verification`, and 5A.3b calls
+  `pr-body-guard.sh --require-trust-package`.
+- **`commands/ship.md`** and **`context/pr-conventions.md` § 2.7** — document the trust
+  package as a generated, mandatory § 2 beat (the same staging `Where it deviated` had before
+  the provenance ledger existed, except the Trust Ledger is written from day one so B4 is not
+  staged).
+
 ## [7.2.0] - 2026-09-07
 
 The code reviewer's second job — "is this code any good?" — was always the weakest thing

@@ -95,7 +95,7 @@ Closes out the ENTIRE task after all implementation phases and reflection are co
 ## Memory Integration
 
 **Reads (via `git show`, invariant 6 — never from a working tree other than files this command writes):**
-- `git show feature/<slug>:.sparkle/tasks/<slug>.md` - Task details, Implementation Roadmap, git workspace info (post-rebase tip)
+- `git show feature/<slug>:.sparkle/tasks/<slug>.md` - Task details, Implementation Roadmap, git workspace info (post-rebase tip), and the `## Trust Ledger` blocks the trust package (§ 2.7) is assembled from
 - `git show feature/<slug>:.sparkle/reflection/<slug>-reflection.md` - Reflection incl. Extractable Learnings (`learn.rules-extract`) and Technical Debt & Future Work (`land.archive` § Promote Structural Observations) — one read serves both (for task close-out)
 - `git show feature/<slug>:.sparkle/reflection/<slug>-phase[N]-reflection.md` - Phase reflection (for phase close-out, if it exists)
 - `git show feature/<slug>:.sparkle/creative/<slug>-*.md` - Creative phase documents (list via `git ls-tree feature/<slug> .sparkle/creative/`)
@@ -663,9 +663,9 @@ Title, body, labels, and callouts follow `${CLAUDE_PLUGIN_ROOT}/context/pr-conve
 
 - **Title prefix**: `[sparkle:feature]` — e.g., `[sparkle:feature] fix-auth-null-pointer: <task description>`
 - **Labels**: `sparkle:feature`; add `sparkle:learning-consolidation` if rules consolidation changed `_learned/` files
-- **Body**: § 1.2's three sections (`Intent` → `Story` → `Verification`) plus § 2.1's `Where it deviated`, which is mandatory here because Sparkle's artifacts make it derivable
+- **Body**: § 1.2's three sections (`Intent` → `Story` → `Verification`), § 2.1's `Where it deviated` (mandatory here because Sparkle's artifacts make it derivable), and the **trust package** (§ 2.7) — a generated one-screen evidence section assembled per `${CLAUDE_PLUGIN_ROOT}/context/ship/trust-package.md` from the task file's `## Trust Ledger`, the UAT report, and the reflection. It transcribes and cites; it computes nothing.
 - **Mutating callout**: add the `REVIEW: mutating change` line if rules consolidation merged/retired/expired/pruned rules. The callout is a line in the body, not a `## Risk Class` section — § 1.3 bans header-line risk declarations
-- **The body is gated, not trusted**: `context/ship/merge-and-pr.md`'s PR-creation step runs `scripts/pr-body-guard.sh` over the composed body and `gh` publishes that same file via `--body-file`. A failing body is fixed and re-checked; there is no `--skip-body-check` and no unchecked-publish path
+- **The body is gated, not trusted**: `context/ship/merge-and-pr.md`'s PR-creation step runs `scripts/pr-body-guard.sh --require-trust-package` over the composed body (the flag adds the B4 trust-package check — it is mode selection, not an override) and `gh` publishes that same file via `--body-file`. A failing body is fixed and re-checked; there is no `--skip-body-check` and no unchecked-publish path
 
 ---
 
