@@ -4,6 +4,11 @@
 
 Phase gates are **hard blocks** that prevent a command from proceeding without prerequisites. Reference integrity checks are **fail-fast** validations that stop when a broken reference is encountered during normal operation.
 
+**Two sections live in their own files** (ROADMAP.md Phase 11 — they were the largest, and each is reached by only one part of the command surface):
+
+- **`/sparkle:verify uat` gate** → `${CLAUDE_PLUGIN_ROOT}/context/phase-gates/uat-gate.md`
+- **Reference Integrity Checks (Fail-Fast)** → `${CLAUDE_PLUGIN_ROOT}/context/phase-gates/reference-integrity.md`
+
 **Exempt invocation**: bare `/sparkle:init` — it bootstraps state and is exempt from all checks. Its `uat` and `ux` subcommands are not exempt; each has its own section below.
 
 ## How to Use This File
@@ -183,118 +188,6 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 ---
 
-## Phase Gate: /sparkle:verify uat
-
-**Runs at**: `entry.phase-gate` (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
-
-**Checks** (hard blocks — STOP with the error block if any fail):
-
-1. **Journey file exists**
-   - If `--journey <id>` passed: use **Glob** for `.sparkle/e2e-journeys/<id>.md`
-   - If a task slug passed: per `/sparkle:verify uat` Step 0 resolution order — check `creative/<slug>-*-user-journey.md`, then `e2e-journeys/<feat-slug>.md`
-   - If NOT found:
-     ```
-     PHASE GATE FAILED: No journey file found for [<slug> | journey-id].
-
-     UAT requires a documented user journey to walk. Searched (in order):
-       - .sparkle/creative/<slug>-*-user-journey.md
-       - .sparkle/e2e-journeys/<feat-slug>.md
-
-     Resolution:
-       - For task-scoped journey: run /sparkle:design <slug>
-       - For reusable cross-task journey: hand-author .sparkle/e2e-journeys/<id>.md
-     ```
-     **STOP** — do not proceed.
-
-2. **`uat-config.md` exists**
-   - Use **Glob** for `.sparkle/uat-config.md`
-   - If NOT found:
-     ```
-     PHASE GATE FAILED: .sparkle/uat-config.md not found.
-
-     UAT requires a project-specific config (base URL, persona map, auth strategy).
-
-     Resolution: Run /sparkle:init uat
-     ```
-     **STOP** — do not proceed.
-
-3. **`ux-patterns.md` exists** (skipped when `--skip-ux-check` flag is set)
-   - Use **Glob** for `.sparkle/ux-patterns.md`
-   - If NOT found AND `--skip-ux-check` not set:
-     ```
-     PHASE GATE FAILED: .sparkle/ux-patterns.md not found.
-
-     UAT's UX-conformance synthesizer pass requires a patterns file.
-
-     Resolution options:
-       - Run /sparkle:init ux (scaffolds the template + an optional live walk)
-       - Hand-author from ${CLAUDE_PLUGIN_ROOT}/templates/ux-patterns-template.md
-       - Pass --skip-ux-check to bypass (UX-conformance pass will be skipped)
-     ```
-     **STOP** — do not proceed.
-
-3.1. **`ux-patterns.md` cross-file duplication soft-warning** (non-blocking)
-   - When `ux-patterns.md` is present, scan it for content that appears duplicated from `technology.md` or `standards.md`. Heuristic: identical depth-2 headings, OR bulleted lists whose first 3+ items match items in the other file.
-   - If duplication detected:
-     - Do NOT STOP — soft-warning subcheck.
-     - Inject a finding into the synthesizer queue with `severity: Recommended, confidence: medium, source: ux-pattern, title: "ux-patterns.md duplicates content from <other-file> — replace with reference per cross-file consistency guardrail"`.
-     - Log the suspected duplicate sections so the user can address them.
-
-4. **Claude-in-Chrome MCP reachable**
-   - Call `mcp__claude-in-chrome__tabs_context_mcp` (load via `ToolSearch` with `select:mcp__claude-in-chrome__tabs_context_mcp` first); must succeed within 10s
-   - If unreachable:
-     ```
-     PHASE GATE FAILED: Claude-in-Chrome MCP plugin is not responding.
-
-     Confirm the Chrome extension is installed and connected, then retry.
-     ```
-     **STOP** — do not proceed.
-
-5. **Isolation strategy feasibility** (only when `uat-config.md` sets `isolation_strategy: incognito`)
-   - Probe incognito support: inspect the `tabs_create_mcp` tool schema for an incognito parameter, or attempt a trial incognito-tab creation
-   - If unsupported:
-     ```
-     PHASE GATE FAILED: Claude-in-Chrome does not currently expose incognito tab creation.
-
-     Resolution options:
-       - Change isolation_strategy to "auto" or "same-persona-only" in .sparkle/uat-config.md
-       - Upgrade Claude-in-Chrome if a newer release adds incognito support
-     ```
-     **STOP** — do not proceed.
-   - **Note**: `isolation_strategy: auto` NEVER fails this gate; it silently degrades to `same-persona-only` if incognito is unavailable.
-
-6. **Task readiness** (only when a task slug provided, not `--journey <id>`)
-   ```bash
-   bash "${CLAUDE_PLUGIN_ROOT}/scripts/provenance-validator.sh" .sparkle/tasks/<slug>.md --can-enter verify.uat-gate
-   ```
-   - Exit 1 → print the validator's refusal (it names where the item actually is)
-     followed by:
-     ```
-     PHASE GATE FAILED: <slug> has not been built yet.
-
-     UAT requires a working implementation to walk.
-
-     Resolution: Run /sparkle:build <slug> first.
-     ```
-     **STOP** — do not proceed.
-   - A re-run after a UAT failure passes this check, because `verify.uat-gate`'s
-     own `on_fail` edge routes back through the build loop and out again.
-
-7. **No prod environment** (always)
-   - Read the resolved environment from `uat-config.md` (per `default_environment` in `sparkle-config.md` UAT section, fallback to first env marked Default)
-   - If the environment row's `name` is `prod`:
-     ```
-     PHASE GATE FAILED: /sparkle:verify uat refuses to run against environments named 'prod'.
-
-     There is no override flag — production UAT must be intentionally invoked
-     via a separate command (future work).
-
-     Resolution: Run UAT against dev or staging.
-     ```
-     **STOP** — do not proceed.
-
----
-
 ## Phase Gate: /sparkle:init uat
 
 **Runs at**: `entry.phase-gate` (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
@@ -417,81 +310,3 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      Resolution: Run /sparkle:plan <slug> and /sparkle:build <slug> first.
      ```
      **STOP** — do not proceed.
-
----
-
-## Reference Integrity Checks (Fail-Fast)
-
-These checks are NOT a separate audit step. They are performed **inline** whenever a command naturally reads a reference to another file. If the reference is broken, STOP immediately with a clear error and suggested fix.
-
-### Discovery → Task File
-
-**When**: Discovery lists an in-flight `feature/<slug>` or `task/<slug>` branch and a command needs its task state.
-
-**Check**: Verify the task file exists on the branch tip: `git show <branch>:.sparkle/tasks/<slug>.md`. (For completed tasks, the registry is `git ls-tree <metadata_branch> .sparkle/tasks/` — verify there instead.)
-
-**If missing**:
-```
-REFERENCE ERROR: branch <branch> is in flight but carries no task file at
-.sparkle/tasks/<slug>.md.
-
-Resolution options:
-- Create the task file: /sparkle:plan <slug>
-- Delete the orphaned branch if the work was abandoned (/sparkle:go cleanup)
-```
-**STOP** — do not proceed.
-
-### Task File → Creative Documents
-
-**When**: A command reads a task file and encounters creative phase references marked as complete.
-
-**Check**: For each creative phase marked `[x]` in `## Creative Phases`, verify the corresponding file exists on the branch tip: `git ls-tree <branch> --name-only .sparkle/creative/` filtered for `<slug>-*`.
-
-**If missing**:
-```
-REFERENCE ERROR: <slug> has creative phase "[phase name]" marked complete,
-but no corresponding document found in .sparkle/creative/ on <branch>.
-
-Expected pattern: .sparkle/creative/<slug>-*-[type].md
-
-Resolution options:
-- Re-run the creative phase: /sparkle:design <slug>
-- Unmark the phase in the task file if it was not actually completed
-```
-**STOP** — do not proceed.
-
-### Task File → Reflection Document
-
-**When**: A command finds `learn.reflect` closed on the ledger and needs the reflection document.
-
-**Check**: Verify the document exists on the branch tip: `git show <branch>:.sparkle/reflection/<slug>-reflection.md`.
-
-**If missing**:
-```
-REFERENCE ERROR: <slug> has learn.reflect closed on its ledger but no
-reflection document at .sparkle/reflection/<slug>-reflection.md on <branch>.
-
-Resolution options:
-- Re-run reflection: /sparkle:reflect <slug>
-- Record an amend if reflection was not actually completed — do not hand-edit
-  the ledger to match
-```
-**STOP** — do not proceed.
-
-### Roadmap Feature → Task File
-
-**When**: A command reads a roadmap feature file (`git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md`) and encounters a task slug in its `linked_tasks` frontmatter.
-
-**Check**: Verify the referenced task file exists — either on the metadata branch (`git ls-tree <metadata_branch> .sparkle/tasks/<slug>.md`, completed/baseline) or on an in-flight `feature/<slug>` / `task/<slug>` branch tip from discovery.
-
-**If missing**:
-```
-REFERENCE ERROR: roadmap/<feat-slug>.md links task <slug> but no task file
-exists on <metadata_branch> or any in-flight branch.
-
-Resolution options:
-- Create the task: /sparkle:plan <slug>
-- Remove the stale slug from linked_tasks in .sparkle/roadmap/<feat-slug>.md
-  (via the rolling chore/sparkle-admin branch)
-```
-**STOP** — do not proceed.

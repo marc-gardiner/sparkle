@@ -168,7 +168,7 @@ nodes:
     kind: gate
     does: Check this command's preconditions against the task state, before any work is done that would have to be undone.
     decided_by: state
-    context: [phase-gates.md]
+    context: [phase-gates.md, phase-gates/reference-integrity.md, phase-gates/uat-gate.md]
     skip_when: command_has_no_phase_gate
     next: entry.rules-check
     on_fail: entry.halt-end
@@ -257,7 +257,7 @@ nodes:
     kind: work
     does: Break the task into phases, each with its own acceptance criteria and test guidance.
     command: sparkle:plan
-    context: [taxonomy-linter.md, phase-gates.md]
+    context: [taxonomy-linter.md, phase-gates.md, phase-gates/reference-integrity.md, phase-gates/uat-gate.md]
     next: spec.plan-gate
 
   - id: spec.plan-gate
@@ -298,7 +298,7 @@ nodes:
     does: Build this phase — failing tests first, then the code that passes them, then review, then commit.
     command: sparkle:build
     agent: build-orchestrator-agent
-    context: [phase-gates.md, affected-test-selection.md]
+    context: [phase-gates.md, phase-gates/reference-integrity.md, phase-gates/uat-gate.md, affected-test-selection.md]
     next: build.batch-each
 
   # build.batch-each: Step 6, one TDD Agent RED->GREEN pass per phase, then a

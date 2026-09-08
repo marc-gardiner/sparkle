@@ -25,7 +25,7 @@ detail is repeated here.
 | `entry.slug-check` | Resolve which work item this is about. | `slug-rules.md` |
 | `entry.sync-check` | Rebase the work item branch onto its base ref. | `discovery.md` § Sync-Before-Resume |
 | `entry.branch-check` | Read task state from the branch tip; move into the checkout. | `branch-routing.md` § Routing Table + § Auto-Branching Sequence |
-| `entry.phase-gate` | Check this command's preconditions. | `phase-gates.md` |
+| `entry.phase-gate` | Check this command's preconditions. | `phase-gates.md` (+ sidecars `phase-gates/reference-integrity.md`, `phase-gates/uat-gate.md`) |
 | `entry.rules-check` | Rebuild the agent-rules index if it is stale. | `agent-rules-loading.md` |
 | `entry.dispatch-fork` | Hand off to the lifecycle node this **invocation** performs — a subcommand routes to its own node, so classify it before running the lane. | the graph |
 
@@ -144,7 +144,8 @@ that command and not of the others**:
 
 - which guards it skips, and why, when the reason is not the table above
 - its argument shape and usage error
-- which `phase-gates.md` section its `entry.phase-gate` executes
+- which `phase-gates.md` section (or sidecar — `phase-gates/reference-integrity.md`,
+  `phase-gates/uat-gate.md`) its `entry.phase-gate` executes
 - the lifecycle node it enters, and the work it does there
 
 If you find yourself writing a fetch sequence, a clean-tree check, a rebase

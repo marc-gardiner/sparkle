@@ -106,7 +106,8 @@ enter `build.phase-each` and its body. Deltas:
 - `entry.sync-check` is live — a build always resumes an existing branch.
 - `entry.phase-gate` executes the **Phase Gate: /sparkle:build** section of
   `phase-gates.md`: a populated Implementation Roadmap, required creative phases
-  complete for Level 3-4, and fail-fast on broken references.
+  complete for Level 3-4, and fail-fast on broken references
+  (`${CLAUDE_PLUGIN_ROOT}/context/phase-gates/reference-integrity.md`).
 
 Pass each subagent only its **minimal projection** of the discovery index
 (`discovery.md` § Minimal Projection), placed last in the dispatch prompt.
