@@ -70,7 +70,14 @@ grounding-ratio decision rule is promoted to `docs/guiding-principles.md` Lens 6
 Phase 55's "Standing rule" item), and Phase 22's two cheapest items — capture the human
 phase-gate verdict, delete the `context/verify/uat.md` learning exclusion — are pulled
 ahead of the first at-scale project, because they *produce* the outcome labels the rest of
-Phase 22 needs rather than consuming run history.
+Phase 22 needs rather than consuming run history. **2026-09-08 added Phase 66** (SPACE-native
+measurement) from testing *Accelerate*'s DORA metrics against Sparkle's own design: DORA is a
+pipeline-throughput proxy built for an era before agents absorbed the mechanical throughput it
+measures, and SPACE — the same research group's successor framework — fits a tool whose stated
+bottleneck is human judgment, not the pipeline. The phase gives Sparkle's existing 2026-08-08
+human-in-the-loop bet (§ Dropped) an actual instrument instead of leaving it assumed, and
+supplies the subjective input Phase 55's Dimension-2 promotion item currently has nothing real
+to promote.
 
 **Phase 0 (delete backwards compatibility) and the first test suite shipped 2026-08-05/08** —
 see `CHANGELOG.md`. Phase 0 removed 1,353 net lines across 51 files, which invalidated line
@@ -2881,6 +2888,68 @@ have been industry words all along.
       architecture is designed; the naming layer accreted, out of four different vocabularies
       (leftovers, non-words, misnomers, internal mechanics). Someone arriving currently has
       to learn both, when learning the architecture should have taught them the names.
+
+---
+
+## Phase 66 — SPACE-native measurement: the human is the bottleneck, not the pipeline
+
+Added 2026-09-08, from testing *Accelerate*'s four keys (DORA: deployment frequency, lead time
+for changes, change failure rate, MTTR) against Sparkle's own design. Marc's framing:
+*Accelerate* predates generative AI — its four keys are a pipeline-throughput-and-stability
+proxy built for an era where a human wrote every line, so Activity (output volume) and
+Performance (what actually matters) moved together almost by construction. Once agents absorb
+the mechanical throughput, that coupling breaks, and DORA's proxy stops pointing at the actual
+constraint. **SPACE** (Forsgren, Storey et al. — the DORA research group's own successor
+framework) is the better fit: it explicitly adds Satisfaction/well-being and Efficiency/Flow
+alongside Activity and Performance, and insists Satisfaction can't be inferred from system
+telemetry — it has to be asked.
+
+This is not a new bet for Sparkle so much as a name for one it already made. § Dropped's
+*Unattended-mode hardening* entry preserves the original 2026-08-08 note verbatim: *"the
+default operating assumption going forward is a human in the loop, not unattended
+autonomy."* Sparkle already spends real design effort protecting that human's attention —
+progressive context loading, subagent delegation to keep the parent context clean, "One
+Prologue, Not Fifteen," synchronous dispatch discipline, interruption recovery — all of it
+Efficiency/Flow work, done without ever naming it that or measuring whether it holds. This
+phase gives the existing bet an instrument.
+
+- [ ] **A human-load ledger, sibling to `scripts/futures-ledger.sh`.** Count mandatory human
+      touchpoints per task — clean-tree gate halts, the `gh`-missing/unauthenticated halt
+      (`context/branch-routing.md`), `AskUserQuestion`-style confirmations, guard FAILs that
+      require manual resolution. Roughly ten context files already name these halt points
+      individually; none of them counts them. Append one reading per archived task, read
+      straight from data the ledger's sibling already reads — the task's `## Workflow
+      Provenance` entries and `## Guard & Recovery Log` (`agents/reflection-agent.md`) — no new
+      instrumentation, same append-only / threshold-not-severity shape as Phase 5. This is the
+      direct Efficiency/Flow instrument: it catches a task that is technically fast but keeps
+      pulling the human back in at bad moments, which no DORA-shaped metric can see.
+- [ ] **A satisfaction pulse in `/sparkle:reflect`.** `agents/reflection-agent.md` Dimension 2
+      ("Claude Code Ecosystem Effectiveness") is entirely third-person — an agent grading its
+      own tool-call logs — and never asks the human who ran the task whether it felt like flow
+      or overhead. SPACE's own point is that this can't be inferred from the logs Dimension 2
+      already reads. Add one optional, cheap capture — a 1-5 rating plus free text, "did this
+      feel like flow or overhead, and where" — stored alongside Dimension 2 in the reflection
+      doc. **This is the one SPACE dimension nothing in Sparkle touches today.**
+- [ ] **Wire the pulse into Phase 55's existing promotion gap; don't duplicate it.** Phase 55
+      already flags that Dimension 2 "flows nowhere" and plans to aggregate it across tasks so
+      a recurring complaint becomes a roadmap item — but Dimension 2 today is agent-graded log
+      analysis, not human self-report. The satisfaction pulse above is the missing subjective
+      input that aggregation assumes exists; land this item before or alongside Phase 55's
+      aggregation, or Phase 55 promotes a proxy instead of the real signal.
+- [ ] **Don't let Activity stand in for Performance on the agent side either.** Standards Agent
+      and Adversarial Verifier findings are Activity (agent output) Sparkle currently treats as
+      self-evidently good. Track the ratio of findings that resolve automatically against
+      findings that require human triage, per task — a high triage ratio means the agents are
+      generating review burden, not removing it, a distinction DORA has no vocabulary for.
+
+No dependency on Phase 14's harness or the workflow graph — the ledger item reads git/task-file
+history the same way Phase 5 and Phase 22's "git archaeology" already do, and the reflection
+pulse is one added field. Independent of Phase 22 and Phase 55's own items, though it feeds
+Phase 55 per the third bullet above.
+
+Product framing: Sparkle's own stated bet is that the human, not the pipeline, is the scarce
+resource. DORA measures the pipeline. This phase measures the thing Sparkle actually claims to
+be optimizing.
 
 ---
 
