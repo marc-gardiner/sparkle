@@ -19,6 +19,43 @@ first, not by copying a nearby sibling's literal.
 | **Sonnet** | Fast | Medium | General coding, testing, analysis, orchestration |
 | **Opus** | Slower | Highest | Complex planning, architecture design, hard problems |
 
+## Rule 0: Does this step need a model at all?
+
+Before assigning a tier, ask whether the decision is deterministic. If the pass/fail
+outcome can be computed from the inputs — a filename check, a hash comparison, "does
+every kept test carry its proof" — it is a **script that exits 0/1**, not a Haiku agent.
+Haiku's floor is still an LLM's floor: it can hedge, rationalise, or rubber-stamp a hard
+invariant (a dedicated guard agent was once observed doing exactly that — see
+`scripts/commit-guard.sh`). Sparkle already runs three such gates as bash with no model
+and no override flag: `commit-guard.sh`, `investigation-guard.sh`, `adversarial-guard.sh`.
+The cheapest tier is "no tier."
+
+This is the rule that external "match the model to the test type" matrices omit: they
+have a row for *linting → Haiku* and *regression verification → Haiku* where the honest
+answer is that neither needs a model.
+
+## Rule: judgment upstream → transcription downstream runs at Haiku
+
+When an earlier agent has already made the judgment calls and an upstream step has vetted
+the inputs, the agent that *renders* the result runs at Haiku. The synthesis already
+happened; what is left is templating. This is one principle, and several agents are
+instances of it — stated per-agent below but collected here so a new agent's tier can be
+set by asking "has the judgment been made already?" rather than by copying a sibling:
+
+- **`uat-e2e-spec-writer`** — the Walker confirmed selectors and waits, the Synthesizer
+  vetted findings; spec-writing is render-scenarios + build-a-selector-registry.
+- **`c4-code`** — per-directory signature extraction; component-boundary judgment happens
+  in `c4-component`.
+- **`c4-entity-aggregator`, `c4-glossary-aggregator`** — merge fields the `c4-code` agents
+  already emitted against an inventory the orchestrator already computed.
+- **`c4-annotator`, `c4-backlink`, `c4-verifier`** — block replacement between markers,
+  lookups, hash arithmetic.
+- **`build-documentation-agent`** — inline comments + memory doc updates from a finished,
+  reviewed phase.
+
+Corollary: the *first* pass that makes the judgment does not get this discount. Authoring
+a spec from raw requirements is Sonnet; rendering a spec from a vetted walk is Haiku.
+
 ## Command-Level Model Selection
 
 The following names the model tier of the **primary subagent each command dispatches
@@ -78,7 +115,7 @@ for the assignment, which is what goes stale slowly.
 | **TDD Agent** (tests + code) | Escalate a tier if the Standards Agent flags complex refactoring. When re-entered in the fix loop (Steps 7/8a/8b) it is debugging, so it runs under `context/iron-law.md` and its records are gated by the Investigation Guard below. |
 | **Batch Test Agent** (investigate + fix) | Pre-generation routing, escalating on **investigation difficulty** — hypotheses exhausted, or a root cause outside its writable scope — rather than on attempt count (see below). |
 | **Standards Agent** (Step 8a conformance) | `sparkle:build-standards-agent` — the list-driven half of the old code reviewer (ROADMAP.md Phase 61): `agent-rules/`, guiding principles + architecture, the security checklist, 12-factor/observability, API-doc requirements, glossary, change-scope. Bounded by criteria, so it sits a tier below the old reviewer's `medium` — `sonnet` / `low`. Open-ended design taste is not its job; that is the human's at the phase gate. |
-| **Adversarial Verifier** (Step 8b test-quality) | `sparkle:build-adversarial-verifier-agent` — the *"are the tests any good?"* half (Phase 61), and the home for Phase 25's mutation check. It reasons about what the TDD agent did not think of, drives a mutation tool over the phase diff, and writes edge-case tests it must prove discriminate — hard reasoning, procedurally independent, `opus` / `high`, matching `research-adversarial-agent`. Its per-phase cost is the trade to measure with the Phase 14 harness (Phase 25's own thesis is cost-boundedness). |
+| **Adversarial Verifier** (Step 8b test-quality) | `sparkle:build-adversarial-verifier-agent` — the *"are the tests any good?"* half (Phase 61), and the home for Phase 25's mutation check. It reasons about what the TDD agent did not think of, drives a mutation tool over the phase diff, and writes edge-case tests it must prove discriminate — hard reasoning, procedurally independent, `opus` / `high`, matching `research-adversarial-agent`. Its per-phase cost is the trade to measure with the Phase 14 harness (Phase 25's own thesis is cost-boundedness). **Do not read the mutation loop's high iteration count as a reason to drop this to Haiku** — the mutation tool is mechanical and cheap; the Opus cost is entirely the reasoning about what the tests fail to catch and the proof that a new test discriminates a variant. An external matrix that files "mutation testing → Haiku" is sizing the tool, not the model's work. |
 | **Adversarial Guard** (Step 8b kept-test check) | **No model at all — a deterministic script.** `${CLAUDE_PLUGIN_ROOT}/scripts/adversarial-guard.sh` checks that every test the verifier keeps carries its clean-pass / variant-fail proof. Tier 2, same placement and no-override doctrine as the Commit Guard and Investigation Guard: the orchestrator runs it, not the agent being checked. |
 | **Investigation Guard** (Step 6 record check) | **No model at all — a deterministic script**, same reason as the Commit Guard. `${CLAUDE_PLUGIN_ROOT}/scripts/investigation-guard.sh` checks that each iteration that edited source recorded a reproduction, a root cause, and the observation that would have falsified it. It covers both fix loops — the batch agent at Step 6 and the TDD agent at Steps 7/8a/8b. Tier 2: the agent generates the diagnosis, the script verifies one exists — it cannot check that a root cause is *right*, only that a skipped investigation is visible rather than silent. The orchestrator runs it, not the batch agent. |
 
@@ -120,7 +157,7 @@ starting cheap and waiting for failed iterations:
 |-----------|-------|-----------|
 | **c4-code** | **Haiku** | Per-directory mechanical extraction of function/class signatures, file:line refs, dependencies. No synthesis, no judgment. ~5x cost savings on the highest-volume agent in the workflow (one dispatch per source directory). Identical pattern to Documentation Agent and UAT E2E Spec Writer. |
 | **c4-component** | **Sonnet** | Component-boundary identification requires judgment (domain vs technical vs ownership boundaries). Synthesizes per-directory code docs into logical components. Also synthesizes per-component Entity Lifecycles and Glossary (Bounded Context) sections (added in 1.8.3). |
-| **c4-entity-aggregator** | **Haiku** (see note) | Synthesizes per-code-doc entity entries into a system-wide ERD rollup at `.sparkle/c4/c4-entities.md`. Requires judgment on domain-boundary grouping, cross-container reference reconciliation, and aggregate-root identification. Dispatched once per `/sparkle:c4` run (Step 5b.5) between component synthesis and per-container detail. (Added in 1.8.3.) |
+| **c4-entity-aggregator** | **Haiku** | Mechanical merge of the `## Entities` sections the `c4-code` agents already emitted into `.sparkle/c4/c4-entities.md`: apply string-match USER-MANAGED overrides, canonicalize each `container_hint` against the container inventory the orchestrator passes in, look up `compliance_scope` in a fixed tag table, render a Mermaid ERD from a template. It reads `aggregate_root` as an emitted field — it does not identify one — and groups by the given inventory, not by a domain-boundary call of its own. Its own frontmatter and `commands/c4.md` both say `haiku`; instance of the judgment-upstream rule above. Dispatched once per `/sparkle:c4` run (Step 5b.5). (Added in 1.8.3.) |
 | **c4-glossary-aggregator** | **Haiku** | Clusters per-code-doc terms into a system-wide `.sparkle/c4/c4-glossary.md` with auto-canonicalization of high-confidence clusters, USER-MANAGED ambiguity blocks for medium-confidence ones, and carryover of prior decisions across runs. High-volume mechanical clustering — same economic pattern as c4-code and the Documentation Agent. Dispatched once per `/sparkle:c4` run (Step 5b.7) after entity aggregation. (Added in 1.8.3.) |
 | **c4-container** | **Sonnet** | Tech-stack mapping, deployment-def parsing, API spec discovery; reconciles per-component tech with deployment manifests. Per-container mode also consumes the entity list and writes an `Entities Backed Here` section (added in 1.8.3). |
 | **c4-context** | **Sonnet** | High-level synthesis with persona inference and gap detection; cross-references product.md and surfaces existing journey docs. |
@@ -128,15 +165,13 @@ starting cheap and waiting for failed iterations:
 | **c4-backlink** | **Haiku** | Reads c4-manifest.md and fills AUTO-MANAGED `parent-*` blocks in lower-level docs (code → component, component → container, container → context). Pure lookup + in-place block replacement; no synthesis, no source reading. Dispatched once at the end of every `/sparkle:c4` run. |
 | **c4-verifier** | **Haiku** | Read-only sanity check: re-discovers source dirs, recomputes hashes, compares against manifest. No synthesis, no judgment — pure file-existence checks and hash arithmetic. Dispatched at end of every `/sparkle:c4` run and from `/sparkle:build`'s Documentation Agent (drift detection after source changes). |
 
-> **Unresolved: c4-entity-aggregator's tier.** This table argued **Sonnet**, on a judgment
-> rationale (domain-boundary grouping, cross-container reconciliation, aggregate-root
-> identification). `commands/c4.md` has always dispatched it with `model: "haiku"`, and the
-> dispatch site wins at runtime — so the tier this table specified has never actually run.
-> Registering the agent (ROADMAP Phase 3) forced the contradiction into the open, because the
-> agent now has a frontmatter `model` of its own. It was set to `haiku` to match observed
-> behaviour rather than silently promoting a tier as a side effect of a registration pass.
-> **Decide it deliberately:** if the rationale above is right, raise both the frontmatter and
-> the dispatch site; if the work is really mechanical merging, rewrite the rationale.
+> **Resolved 2026-09-08: c4-entity-aggregator stays Haiku.** The old row here argued
+> **Sonnet** on a judgment rationale; a read of `agents/c4-entity-aggregator-agent.md`
+> settled it the other way. The agent's workflow is parse → string-match overrides →
+> canonicalize against a supplied inventory → table lookup → template render, and every
+> one of its Critical Rules is "no synthesis." The "requires judgment" claim did not
+> match the spec. The row above is rewritten to describe the mechanical work; frontmatter
+> and dispatch site were already `haiku` and are unchanged.
 
 **Why Haiku for c4-code:**
 - The c4-code agent is dispatched once per source directory. On a 200-directory codebase, that's 200 dispatches per refresh — the cost dimension that dominates.
