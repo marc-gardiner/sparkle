@@ -54,7 +54,8 @@ enter `spec.intake`. Deltas for this command:
   work item comes into existence.
 - `entry.sync-check` **skips** — `skip_when: branch_not_behind_its_base`. There
   is no prior branch to be behind.
-- `entry.phase-gate` has nothing to check: the item has no ledger yet.
+- `entry.phase-gate` **skips** — `skip_when: command_has_no_phase_gate`.
+  `/sparkle:task` has no Phase Gate section (the item has no ledger yet).
 
 Pass any subagent only its minimal projection of the discovery index
 (`discovery.md` § Minimal Projection).

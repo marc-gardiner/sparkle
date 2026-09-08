@@ -118,7 +118,7 @@ Four required fields. Everything else appears only when a node actually needs it
 | Field | Applies to | Meaning |
 |---|---|---|
 | `halt_on_fail` | guard | failure stops the run rather than routing |
-| `skip_when` | guard | a named condition under which this node is provably unnecessary |
+| `skip_when` | guard (and `entry.phase-gate`, the one gate many commands reach with nothing to check) | a named condition under which this node is provably unnecessary |
 | `branches` | fork | map of condition → next id |
 | `body` / `until` / `budget` | loop | the repeated subgraph, its exit condition, its ceiling |
 | `escalate` | loop | what changes when the budget is hit (model tier, or human) |
@@ -314,7 +314,7 @@ Human judgment is the strongest signal but not the only one. The graph produces 
 | `-check` | guard | no side effects; may halt | **yes**, under `skip_when` |
 | `-fork` | fork | selects exactly one outgoing edge; no side effects | no |
 | *(none)* | work | has side effects | no |
-| `-gate` | gate | judges work already done; may route backward | no |
+| `-gate` | gate | judges work already done; may route backward | no (except `entry.phase-gate`, which whole classes of commands reach with no precondition to check) |
 | `-each` | loop | a repeated body with an exit condition | no |
 | `-end` | end | the run stops here | n/a |
 
