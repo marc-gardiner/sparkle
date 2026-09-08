@@ -178,8 +178,14 @@ END {
       report("G13 " id ": command '" cm "' is not of the form sparkle:<name> or sparkle:<name> <subcommand>")
 
     # --- G11 fields that have no meaning on this kind ---------------------
+    # `skip_when` is a guard field, but entry.phase-gate is the one gate a whole
+    # class of commands (go, doctor, roadmap, research, brainstorm, rules-index,
+    # task, the build dispatcher) reaches with no precondition to check — it
+    # needs a legal, recordable skip like any other prologue node. P4 in
+    # provenance-validate.awk already skip-checks it regardless of kind.
     for (key in allow) {
       if (!has[id, key] || allow[key] == "*") continue
+      if (key == "skip_when" && id == "entry.phase-gate") continue
       ok = 0
       m = split(allow[key], aa, " ")
       for (j = 1; j <= m; j++) if (aa[j] == kd) ok = 1
