@@ -15,6 +15,15 @@ reached from the outside, and it made the case for turning that thesis into a st
 
 ### Added
 
+- **`context/model-selection-strategy.md` — two routing rules named once instead of
+  re-derived per agent.** *Rule 0: does this step need a model at all?* — a deterministic
+  pass/fail is a script that exits 0/1, not a Haiku agent (Sparkle already runs three such
+  gates as bash); this is the rule external "match the model to the test type" matrices
+  omit when they file *linting* and *regression verification* under Haiku. *Rule: judgment
+  upstream → transcription downstream runs at Haiku* — collects the per-agent rationale
+  already scattered across `uat-e2e-spec-writer`, `c4-code`, the c4 aggregators/annotator,
+  and `build-documentation-agent` into one test for setting a new agent's tier. Prompted
+  by checking two external model-selection matrices against Sparkle's actual routing.
 - **`docs/guiding-principles.md` Lens 6 — Compounding: Ground, Close, Label.** The sixth
   review lens, asking whether running Sparkle makes the next run better rather than whether
   a surface is built soundly. *Ground* — a gate's verdict rests on an observation, not the
@@ -50,6 +59,19 @@ reached from the outside, and it made the case for turning that thesis into a st
   `<slug>-reflection.md`.
 - **`docs/technical-guide.md` branch-routing diagram** listed `archive/` in the Core State
   bucket; renamed to `completed/`.
+- **`context/model-selection-strategy.md` — `c4-entity-aggregator` tier contradiction
+  resolved.** The table argued Sonnet on a "requires judgment" rationale (domain-boundary
+  grouping, aggregate-root identification) while frontmatter and dispatch site both ran
+  `haiku`. A read of `agents/c4-entity-aggregator-agent.md` settled it: the agent is
+  mechanical (parse → string-match overrides → canonicalize against a supplied inventory →
+  table lookup → template render; every Critical Rule is "no synthesis"). Rationale
+  rewritten to match the spec; the `> Unresolved` block is now a resolution note. No tier
+  change. Also closed in `ROADMAP.md` Phase 3's retrospective.
+- **`context/model-selection-strategy.md` — Adversarial Verifier rationale hardened against
+  a "drop it to Haiku" reading.** The mutation loop's high iteration count is the tool
+  working, not the model; the Opus cost is the reasoning about coverage gaps and the
+  discriminate-a-variant proof. Notes explicitly that an external matrix filing "mutation
+  testing → Haiku" is sizing the tool.
 
 ## [7.3.0] - 2026-09-07
 

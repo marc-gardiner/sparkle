@@ -380,6 +380,12 @@ agent gives it a frontmatter `model`, which forced a contradiction into the open
 frontmatter was set to `haiku` to match what actually ran; promoting a tier as a side effect of
 a registration pass would have been a silent cost change. Flagged in that file for a call.
 
+**Resolved 2026-09-08: stays Haiku.** `agents/c4-entity-aggregator-agent.md` is mechanical
+(parse → string-match overrides → canonicalize against a supplied inventory → table lookup →
+template render; every Critical Rule is "no synthesis"). The Sonnet rationale did not match the
+spec. `context/model-selection-strategy.md` rewritten to describe the mechanical work; no tier
+change.
+
 ---
 
 ## Phase 4 — Broken paths and stale references
