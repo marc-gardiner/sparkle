@@ -149,7 +149,7 @@ Log `🔄 RESUMING UAT RUN <run-id>` or `▶️  STARTING UAT RUN <run-id>`.
 
 It has already run — this list is here because these checks are unusually
 specific to UAT, not because this step performs them. They live in
-`phase-gates.md` § Phase Gate: /sparkle:verify uat.
+`${CLAUDE_PLUGIN_ROOT}/context/phase-gates/uat-gate.md`.
 
 1. Journey file exists (creative or e2e-journeys path resolved)
 2. `.sparkle/uat-config.md` exists (else: "Run /sparkle:init uat")

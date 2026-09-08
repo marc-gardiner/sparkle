@@ -7,9 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-No version bump: docs and roadmap bookkeeping, plus one workflow-graph contract fix that
-only lets gate-less commands skip a redundant context read — same checks, same order, same
-outcomes. The docs/roadmap work was prompted by checking Brett Queener's ["The Harness, the
+No version bump: docs and roadmap bookkeeping, plus context-file plumbing (a workflow-graph
+contract fix and a phase-gates file split) that only changes how much context each command
+loads — same checks, same order, same outcomes. The docs/roadmap work was prompted by
+checking Brett Queener's ["The Harness, the
 Horse, or the Hay"](https://queener.substack.com/p/the-harness-the-horse-or-the-hay) against
 the roadmap: the article's "eval + RL loop" harness property is Phase 22 / Phase 55's
 grounding thesis reached from the outside, and it made the case for turning that thesis into
@@ -29,6 +30,22 @@ a standard.
 
 ### Changed
 
+- **`context/phase-gates.md` split — the two largest sections now load on their own.**
+  `entry.phase-gate` has no section-scoped read, so every command that runs the prologue
+  loaded the whole ~20 KB file to execute one section. The `/sparkle:verify uat` gate
+  (~5 KB, one invocation ever needs it) moved to `context/phase-gates/uat-gate.md`, and
+  the shared Reference Integrity Checks (~3.5 KB) moved to
+  `context/phase-gates/reference-integrity.md`; the other eight gates stay in
+  `phase-gates.md`, now ~12.7 KB. Effect per invocation: `verify uat` reads ~5.4 KB
+  instead of ~20.4 KB; `plan`, `c4`, `init`, and non-uat `verify` read ~12.7 KB;
+  `design`, `reflect`, `ship`, and the build orchestrator read ~12.7 KB + ~3.5 KB. Call
+  sites repointed across `commands/`, `agents/`, `context/`, `templates/CLAUDE-template.md`,
+  `CLAUDE.md`, and the graph's three `context:` lists. `scripts/reference-guard.sh` R2 was
+  widened to cover backticked `context/…` paths — most were unguarded before, so the real
+  verification gate stays `grep -rn phase-gates` (every hit resolves; no hit on a removed
+  section path). No `plugin.json` bump: same checks, same order, same outcomes. Asymmetric
+  by design — `ROADMAP.md` Phase 11's `observability-requirements.md` and `c4-iac-adapters.md`
+  are left for a follow-up.
 - **`entry.phase-gate` can now legally skip when a command has no Phase Gate section.**
   The entry lane's one gate declared no `skip_when`, so the eight commands that reach it
   with nothing to check — `go`, `doctor`, `roadmap`, `research`, `brainstorm`,

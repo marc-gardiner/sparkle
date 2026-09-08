@@ -116,6 +116,7 @@ sparkle/
 │   ├── verify/                  # /sparkle:verify sub-flows (code-verification, uat)
 │   ├── c4-steps/                # Per-step detail for /sparkle:c4 (step5-container)
 │   ├── ship/                    # /sparkle:ship's sub-flows (merge-and-pr, trust-package, worktree + orphan cleanup)
+│   ├── phase-gates/             # The two largest phase-gate sections, split out (uat-gate, reference-integrity); the other 8 stay in phase-gates.md
 │   ├── workflow-graph.md        # THE contract for the workflow graph, its ledger, and how to query it
 │   ├── entry-lane.md            # THE prologue every command runs — authored once, not restated
 │   ├── iron-law.md              # THE debugging discipline every fix loop runs (+ its record)
