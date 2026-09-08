@@ -169,6 +169,7 @@ nodes:
     does: Check this command's preconditions against the task state, before any work is done that would have to be undone.
     decided_by: state
     context: [phase-gates.md]
+    skip_when: command_has_no_phase_gate
     next: entry.rules-check
     on_fail: entry.halt-end
 

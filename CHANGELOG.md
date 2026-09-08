@@ -7,11 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Docs and roadmap bookkeeping only — no consumer-facing behavior changes, no version bump.
-Prompted by checking Brett Queener's ["The Harness, the Horse, or the
-Hay"](https://queener.substack.com/p/the-harness-the-horse-or-the-hay) against the roadmap:
-the article's "eval + RL loop" harness property is Phase 22 / Phase 55's grounding thesis
-reached from the outside, and it made the case for turning that thesis into a standard.
+No version bump: docs and roadmap bookkeeping, plus one workflow-graph contract fix that
+only lets gate-less commands skip a redundant context read — same checks, same order, same
+outcomes. The docs/roadmap work was prompted by checking Brett Queener's ["The Harness, the
+Horse, or the Hay"](https://queener.substack.com/p/the-harness-the-horse-or-the-hay) against
+the roadmap: the article's "eval + RL loop" harness property is Phase 22 / Phase 55's
+grounding thesis reached from the outside, and it made the case for turning that thesis into
+a standard.
 
 ### Added
 
@@ -27,6 +29,17 @@ reached from the outside, and it made the case for turning that thesis into a st
 
 ### Changed
 
+- **`entry.phase-gate` can now legally skip when a command has no Phase Gate section.**
+  The entry lane's one gate declared no `skip_when`, so the eight commands that reach it
+  with nothing to check — `go`, `doctor`, `roadmap`, `research`, `brainstorm`,
+  `rules-index`, `task`, and the `build` dispatcher — had no lawful way to record that
+  skip: per the entry lane's own rule an unrecorded skip is an omission, not an
+  optimisation, so a compliant reader loaded all ~5.2k tokens of `context/phase-gates.md`
+  only to find there was nothing to execute. `graph/workflow-graph.yaml` now declares
+  `skip_when: command_has_no_phase_gate` on the node, `context/entry-lane.md`'s skip table
+  carries the row, and `scripts/lib/graph-validate.awk` accepts `skip_when` on this one
+  gate (the provenance validator already skip-checked it regardless of kind). Closes a
+  real contract hole and drops ~5.2k from every gate-less invocation.
 - **`ROADMAP.md` Phase 22 — two items pulled ahead of the first at-scale project.**
   *Capture the human verdict at the phase gate* and *delete the `context/verify/uat.md`
   learning exclusion* jump their parent phase's queue position: Phase 22 as a whole is

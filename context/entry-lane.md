@@ -40,9 +40,11 @@ the short form `[<repo> · <branch>]` and carry on. It is a road sign, not a gat
 
 ## Skipping is computable, and it is the payoff
 
-Every guard in the lane declares `skip_when`. A command whose condition holds
-**does not run that guard** — which is the thing no command could do before,
-because nothing could prove the prologue was redundant.
+Every guard in the lane declares `skip_when`, and so does `entry.phase-gate` —
+the lane's one gate, which a whole class of commands reaches with no precondition
+to check. A command whose condition holds **does not run that node** — which is
+the thing no command could do before, because nothing could prove the prologue
+was redundant.
 
 | Node | `skip_when` | Holds when |
 |---|---|---|
@@ -52,6 +54,7 @@ because nothing could prove the prologue was redundant.
 | `entry.slug-check` | `invocation_names_no_work_item` | no slug argument and none inferable — `init`, `doctor`, `roadmap` |
 | `entry.sync-check` | `branch_not_behind_its_base` | the work item branch is already current |
 | `entry.branch-check` | `invocation_names_no_work_item` | as above |
+| `entry.phase-gate` | `command_has_no_phase_gate` | the invocation runs a command with no Phase Gate section — `go`, `doctor`, `roadmap`, `research`, `brainstorm`, `rules-index`, `task`, and the `build` dispatcher |
 | `entry.rules-check` | `no_agent_rules_configured` | `.sparkle/agent-rules/*.md` is empty |
 
 **A skip is still recorded.** It is a ledger entry like any other, carrying
