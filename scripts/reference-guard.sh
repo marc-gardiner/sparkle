@@ -116,14 +116,16 @@ while IFS= read -r f; do
   done < <(grep -oh '\${CLAUDE_PLUGIN_ROOT}/[A-Za-z0-9._*/-]*' "$f" | sort -u)
 
   # R2 — repo-relative paths in backticks, limited to the directories that hold
-  # executables and templates. Prose names these constantly and they move.
+  # executables, templates, and context files. Prose names these constantly and
+  # they move — `context/` was added (ROADMAP.md Phase 11) when phase-gates.md
+  # split and most backticked `context/…` refs turned out to be unguarded.
   while IFS= read -r ref; do
     [ -z "$ref" ] && continue
     checked=$((checked + 1))
     resolves "$ref" && continue
     declared_missing "$ref" && { missing_hits=$((missing_hits + 1)); continue; }
     report "R2 $rel: \`$ref\` does not exist"
-  done < <(grep -oh '`\(scripts\|hooks\|templates\|skills\|agents\|commands\|benchmark\|graph\)/[A-Za-z0-9._*/-]*`' "$f" | tr -d '`' | sort -u)
+  done < <(grep -oh '`\(scripts\|hooks\|templates\|skills\|agents\|commands\|benchmark\|graph\|context\)/[A-Za-z0-9._*/-]*`' "$f" | tr -d '`' | sort -u)
 done < <(find "$ROOT" -name '*.md' -type f -not -path '*/.git/*' -not -path '*/node_modules/*')
 
 # A declared-missing entry is a claim about the repo, so it is checked like any other.
