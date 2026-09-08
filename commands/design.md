@@ -17,7 +17,7 @@ enter `spec.design`. Deltas for this command:
   `Usage: /sparkle:design <slug>`.
 - `entry.phase-gate` executes the **Phase Gate: /sparkle:design** section of
   `phase-gates.md`, plus any Reference Integrity Checks that apply to the task
-  file.
+  file (`${CLAUDE_PLUGIN_ROOT}/context/phase-gates/reference-integrity.md`).
 - `--offline` skips `entry.discovery-check`'s fetch with a
   `WARNING: cached refs only` banner. The rest of the lane still runs.
 
