@@ -392,9 +392,10 @@ parts:
   scheme; that's gone. It's one chain now — context line, discovery, clean-tree gate, slug
   resolution, branch sync, phase gate, agent-rules index — written once in
   [`context/entry-lane.md`](../context/entry-lane.md) and modelled as the graph's `entry`
-  lane (§2). Every guard in it declares a `skip_when`, so a command that doesn't need a
-  guard *records the skip* rather than silently omitting it — an unrecorded skip reads as
-  an omission, not an optimization.
+  lane (§2). Every guard in it declares a `skip_when` — and so does `entry.phase-gate`,
+  the one gate, which many commands reach with no precondition to check — so a command
+  that doesn't need a node *records the skip* rather than silently omitting it; an
+  unrecorded skip reads as an omission, not an optimization.
 - **Everything past the prologue is branch-scoped.** A build step reads
   `context/build-steps/step<N>.md` only for the step it's currently executing; a C4 agent
   reads `context/c4-term-extraction.md` only if the directory it's walking has
