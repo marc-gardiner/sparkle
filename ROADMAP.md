@@ -77,7 +77,14 @@ measures, and SPACE — the same research group's successor framework — fits a
 bottleneck is human judgment, not the pipeline. The phase gives Sparkle's existing 2026-08-08
 human-in-the-loop bet (§ Dropped) an actual instrument instead of leaving it assumed, and
 supplies the subjective input Phase 55's Dimension-2 promotion item currently has nothing real
-to promote.
+to promote. **2026-09-08 also added Phase 67** (rename `uat` → `e2e`) from Marc's objection
+that "UAT" is a misnomer — no user drives the browser, the check does more than acceptance,
+and it names none of the accessibility / UX / responsive work it bundles. It is a Phase 65
+finding (a misnomer, one of that phase's four accreted vocabularies) pulled out as its own
+phase because the blast radius — graph nodes, a taxonomy token, config keys, a runtime
+directory, four agents — matches Phase 52's, not a one-line vocab fix. The phase also merges
+the two duplicate finding-severity scales (`UAT_SEVERITY` and the standards agent's Step 3)
+into one `taxonomy://FINDING_SEVERITY`.
 
 **Phase 0 (delete backwards compatibility) and the first test suite shipped 2026-08-05/08** —
 see `CHANGELOG.md`. Phase 0 removed 1,353 net lines across 51 files, which invalidated line
@@ -2971,6 +2978,114 @@ Phase 55 per the third bullet above.
 Product framing: Sparkle's own stated bet is that the human, not the pipeline, is the scarce
 resource. DORA measures the pipeline. This phase measures the thing Sparkle actually claims to
 be optimizing.
+
+---
+
+## Phase 67 — "UAT" is a misnomer: rename the lane to `e2e`, unify finding severity
+
+Added 2026-09-08 (Marc). "UAT" names none of what the check does: no user drives the browser
+(an agent does), it is more than acceptance (a build-failing gate that also emits regression
+tests), and it bundles accessibility, UX-consistency and responsive checks under a label that
+names none of them. A Phase 65 finding — a misnomer, one of that phase's four accreted
+vocabularies — carried as its own phase because the blast radius is structural, not prose:
+three graph nodes, a taxonomy token, a config section, a runtime directory, four agents. Same
+class of work as Phase 52, and the same sequencing lesson applies (§ Sequencing below).
+
+**The name is `e2e`, chosen against the alternatives.** It is the dominant web term for
+driving the running app through a user flow, it aligns with the Playwright/Cypress frameworks
+the generated spec already targets, and it is **already half the vocabulary here** —
+`.sparkle/e2e-journeys/`, `templates/e2e-spec-template.md`, and `uat-e2e-spec-writer-agent`
+all predate this phase. Renaming `uat` → `e2e` collapses two coined terms into one. Weighed
+and rejected, recorded so they are not re-argued: **`acceptance`** (runner-up — it is what the
+gate *means*, but carries the same "a stakeholder signs off" baggage as UAT and is a poor
+umbrella for the a11y/responsive checks); **`ui`** (imprecise — often means component/visual
+tests); **`ux`** (misleading — "UX testing" means humans observed using a product, the exact
+thing being fixed); **`frontend`** (too broad — includes unit tests); **`browser`** (names the
+mechanism, not the intent; only Chrome runs, so "cross-browser" would mislead too);
+**`functional`** (excludes accessibility by definition); **`journey` / `walkthrough`**
+(self-coined as a test category — the thing this phase is trying to stop doing).
+
+Depth: **Option B** — rename the umbrella *and* give the bundled checks their real names.
+
+### The rename
+
+| Surface | From | To |
+|---|---|---|
+| Command | `/sparkle:verify uat` · `/sparkle:init uat` | `/sparkle:verify e2e` · `/sparkle:init e2e` |
+| Graph nodes | `verify.uat-fork` · `verify.uat-gate` · `ops.uat-init` | `verify.e2e-fork` · `verify.e2e-gate` · `ops.e2e-init` |
+| `entry.dispatch-fork` branch keys | `verify_uat` · `init_uat` · `uat_configured` · `uat_not_configured` | `verify_e2e` · `init_e2e` · `e2e_configured` · `e2e_not_configured` |
+| Agents | `uat-walker-agent` · `uat-synthesizer-agent` · `uat-e2e-spec-writer-agent` | `e2e-walker-agent` · `e2e-synthesizer-agent` · `e2e-spec-writer-agent` (drops the doubled `e2e`) |
+| UX walker | `uat-ux-walker-agent` | `ux-walker-agent` — drops the testing prefix entirely; it serves `ops.ux-ingest`, not the verify lane. Its command `/sparkle:init ux` is left to Phase 65. |
+| Context files | `context/verify/uat.md` · `context/phase-gates/uat-gate.md` · `context/init/uat-init.md` | the same paths with `e2e` for `uat` |
+| Templates | `templates/uat-config-template.md` · `templates/uat-report-template.md` | `e2e-config-template.md` · `e2e-report-template.md` |
+| Config | `## UAT` section · `.sparkle/uat-config.md` · `uat_required_for_archive` | `## E2E` · `.sparkle/e2e-config.md` · `e2e_required_for_archive` |
+| Runtime dir | `.sparkle/uat/` (reports, specs, `artifacts/`) | `.sparkle/e2e/` |
+| Finding id prefix | `UAT-R-01` / `UAT-REC-…` / `UAT-OPT-…` | `E2E-BLK-…` / `E2E-MAJ-…` / `E2E-MIN-…` (per the severity merge below) |
+| Commit prefix | `uat: <slug> …` | `e2e: <slug> …` |
+
+### Finding classes (Option B)
+
+The walker already tags findings by `source:` (`walker` / `axe-core` / `ux-pattern`). Promote
+that to an explicit, industry-named `class`:
+
+- [ ] `functional` — journey step or Verify-checklist failure (was `source: walker`)
+- [ ] `accessibility` — axe-core violation (was `source: axe-core`)
+- [ ] `ux-consistency` — deviation from `ux-patterns.md` (was `source: ux-pattern`)
+- [ ] `responsive` — viewport-specific breakage (today folded into walker findings from the `mobile` section — give it its own class)
+
+### Severity unification
+
+Sparkle carries two 3-tier finding-severity vocabularies for one concept: `taxonomy://UAT_SEVERITY`
+(Required / Recommended / Optional) and `build-standards-agent.md` Step 3 (BLOCKING / RECOMMENDED /
+OPTIONAL). Merge them, industry-aligned.
+
+- [ ] New `taxonomy://FINDING_SEVERITY` = **Blocker / Major / Minor**. "Blocker" keeps the one
+      semantic that matters — it fails the gate. Retire `taxonomy://UAT_SEVERITY`.
+- [ ] `e2e-synthesizer-agent` adopts it — the decision gate becomes "Blocker count > 0 → FAIL".
+- [ ] `build-standards-agent.md` adopts it — BLOCKING → Blocker, RECOMMENDED → Major, OPTIONAL → Minor.
+- [ ] `build-adversarial-verifier-agent.md` — its "exactly like a standards BLOCKING finding"
+      language follows.
+- [ ] Leave `taxonomy://AC_PRIORITY` (MUST / SHOULD / COULD) alone — that is MoSCoW, an
+      industry-standard *requirement-priority* scale, a different axis. `reflection-agent.md`'s
+      High / Medium / Low follow-up priority can fold in later; not this phase.
+
+### Tier 0 gate + test impact
+
+- [ ] `graph/workflow-graph.yaml` node ids; the `sparkle:verify uat` example in
+      `scripts/lib/graph-validate.awk`'s comment and `tests/scripts/graph-validator.test.sh`.
+- [ ] Fixture node lists in `tests/scripts/{workflow-position,provenance-validator}.test.sh` and
+      `tests/hooks/workflow-transition-guard.test.sh` (`verify.uat-fork` → `verify.e2e-fork`).
+- [ ] `scripts/reference-guard.sh` fails on every renamed `context/` path until the prose that
+      points at it is updated in the same PR — the rename and its prose sweep are one PR.
+- [ ] `scripts/agent-registry-guard.sh`, `context/capability-shapes.md`, and
+      `context/model-selection-strategy.md` agent rows.
+- [ ] **Not affected:** `scripts/taxonomy-lint.sh` does not read `UAT_SEVERITY` (agents apply it,
+      the linter does not), so — unlike the parked `creative → design` schema rename (Phase 52) —
+      this does **not** invalidate every task file ever written. Cheaper migration.
+
+### Migration
+
+- [ ] `/sparkle:doctor` gains a check: `.sparkle/uat-config.md` present → rename to
+      `e2e-config.md`, rewrite the `## UAT` config-section header, move `.sparkle/uat/` →
+      `.sparkle/e2e/`. In-flight ledgers recorded against `verify.uat-*` / `ops.uat-init` fail
+      provenance check P2 until rewritten — the same one-line node-id migration Phase 52 PR3
+      shipped.
+- [ ] `CHANGELOG.md` gets the rename table. **Major** version bump — breaking on old command
+      invocations, old node ids, and old config paths.
+
+### Sequencing
+
+- Same lesson as Phase 52: this changes a surface later phases edit. **Phase 55** and **Phase
+  22's pulled-ahead item** both edit `context/verify/uat.md` (deleting the learning exclusion) —
+  do this rename first, or that edit lands in `uat.md` and is moved anyway. **Phases 23, 45, 56,
+  63** touch `build-standards-agent.md` — land the severity-vocab change with whichever of them
+  goes first.
+- Runs independently of **Phase 65** — the misnomer is already identified and the name agreed —
+  but if 65 runs first it should treat this as its worked example rather than re-deriving it
+  (the Phase 65 → Phase 51 relationship).
+- **Separate finding, recorded so it is not lost:** `.claude-logs/` (observability logs, written
+  by the walker / synthesizer / c4 / verifier) vs `.agent-logs/` (where the session-end hook
+  installs) — two log directories, two names. Not a lane mismatch and not folded in here.
 
 ---
 
