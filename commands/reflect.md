@@ -17,7 +17,8 @@ enter `learn.reflect`. Deltas for this command:
 - `entry.sync-check` is live — reflection resumes an existing branch.
 - `entry.phase-gate` executes the **Phase Gate: /sparkle:reflect** section of
   `phase-gates.md`, plus any Reference Integrity Checks that apply to the task
-  file (creative-phase references marked complete, for instance).
+  file (creative-phase references marked complete, for instance —
+  `${CLAUDE_PLUGIN_ROOT}/context/phase-gates/reference-integrity.md`).
 - `--offline` skips `entry.discovery-check`'s fetch with a
   `WARNING: cached refs only` banner.
 

@@ -127,7 +127,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **8** | The taxonomy linter as code | **Shipped 2026-08-16.** The clearest Tier-0-implemented-as-Tier-3 case in the repo, and it gated the build. The port found the shipped task template made four of the eight rules match nothing at all, so the gate had been passing files it never read. |
 | **9** | The Iron Law fix loop | **Shipped 2026-08-16.** Removed institutionalised guess-and-check from the batch-test loop: a fix now needs a root cause and the observation that would have falsified it, checked by `scripts/investigation-guard.sh`. Pairs with Phase 2's characterization check, which remains the phase's one open item. |
 | **10** | Structural feedback in `/sparkle:reflect` | **Shipped 2026-08-16.** The machinery existed and pointed at nothing; `/sparkle:ship`'s `land.archive` § Promote Structural Observations now points it at `### Technical Debt & Future Work`, so Phase 5's ledger entries carry reasons rather than only numbers. |
-| **11** | Cut context weight | **Lossless half shipped 2026-08-16/17/18** — see the phase for what landed. Open: a physical split of the three files that got section-scoped *reads* but not a split (`phase-gates.md`, `observability-requirements.md`, `c4-iac-adapters.md`), and the single-rule judgment test, blocked on Phase 14/15's eval gate. The lossy half is Phase 21. |
+| **11** | Cut context weight | **Lossless half shipped 2026-08-16/17/18** — see the phase for what landed; `phase-gates.md` split 2026-09-08. Open: a physical split of `observability-requirements.md` and `c4-iac-adapters.md`, and the single-rule judgment test, blocked on Phase 14/15's eval gate. The lossy half is Phase 21. |
 | **12** | Permission posture | **Shipped 2026-08-17.** ~365 lines of context removed (`dev-tool-permissions.md` deleted), and the allow list was never a safety boundary — `/sparkle:init` now writes only the 7-entry deny list and asks about `defaultMode` instead. The `Bash(bash -c *)` deletion rode along, since it was one of the removed allow entries. |
 | **13** | Test the shipped executable surface | **Shipped 2026-08-18** (the shell/Python surface named by this phase; the separate `evals/` wiring-smoke item is still open). `claude_transcript_to_md.py` (505 lines, 45 pytest cases) and every named shell script now have coverage, including `tools/context-status-line/*.sh` (294 lines, 57 cases, session/HOME fixtures via a stub `claude` on a pinned `PATH` rather than a live session) — the earlier pass's path-boundary bug fix in `auto-approve-plugin-reads.sh` still stands. `claude_telemetry.py` (191 lines) stays the one deliberate gap, deferred to pair with Phase 17's OTEL work. |
 | **14** | The benchmark harness | **Built 2026-08-17, first live run 2026-08-18, not yet baselined.** Phases 21, 22, 25, 27 and Phase 11's single-rule test all rest on it. The harness/metrics/compare tooling exists and is unit-tested, anchored on a new `hello-world` fixture (the `ai-portal` anchor is unreachable). The first live run (`task`→`reflect`→`archive`, 91 turns, ~14 min) uncovered and fixed a real bug — `RunConfig.from_json`'s `plugin_dir`/`settings_file` weren't resolved against the repo root, so `config.example.json`'s own documented values broke immediately (`claude` looked for them relative to the scratch SUT dir it runs in) — then completed clean end to end, confirming the command→agent→worktree→commit→archive chain and `metrics.py`'s transcript-location assumption both hold for real. Still open before promotion: a second run (`benchmark/baselines/README.md` requires ≥2, ±25–35% single-run noise per `docs/orchestrator-cost-findings.md`) and verified `RATES` pricing (`rates_verified` still `false`). |
@@ -677,10 +677,13 @@ range no longer existed. Re-measure before acting on any line number in this pha
 
 **The lossy half is Phase 21.** What remains here:
 
-- [ ] **Physically split the three files the exposure re-ranking left annotated, not split** —
-      `context/phase-gates.md`, `context/observability-requirements.md`,
-      `context/c4-iac-adapters.md`. Section-scoped *reads* shipped for all three; a physical
-      per-section split did not, and was explicitly out of scope for the item that scoped the
+- [ ] **Physically split the two files the exposure re-ranking left annotated, not split** —
+      `context/observability-requirements.md`, `context/c4-iac-adapters.md`.
+      `context/phase-gates.md` is now split (asymmetric — `phase-gates/uat-gate.md` and
+      `phase-gates/reference-integrity.md` extracted, the other 8 gates left in place;
+      `entry.phase-gate` also gained `skip_when` so gate-less commands skip the read
+      entirely). Section-scoped *reads* shipped for all three originally; a physical
+      per-section split had not, and was explicitly out of scope for the item that scoped the
       reads. Follow the `context/build-steps/` pattern. **Split the files; do not use line
       ranges** — line refs rot, as this phase's own three stale references demonstrate.
 - [ ] **The single-rule judgment test.** Blocked on Phase 14/15's eval gate: the point is to

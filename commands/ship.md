@@ -27,8 +27,9 @@ Deltas for this command:
   branch is `feature/<slug>`, or `task/<slug>` for a Level 1 task.
 - `entry.sync-check` is live — ship resumes an existing branch.
 - `entry.phase-gate` executes the **Phase Gate: /sparkle:ship** section of
-  `phase-gates.md` plus any Reference Integrity Checks. For a Task Ship
-  (Mode B) that includes verifying the reflection document exists.
+  `phase-gates.md` plus any Reference Integrity Checks
+  (`${CLAUDE_PLUGIN_ROOT}/context/phase-gates/reference-integrity.md`). For a
+  Task Ship (Mode B) that includes verifying the reflection document exists.
 - `--offline` skips `entry.discovery-check`'s fetch with a
   `WARNING: cached refs only` banner.
 
