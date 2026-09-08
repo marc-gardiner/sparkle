@@ -2829,6 +2829,18 @@ The gaps below were checked against the repo, not assumed. Each entry needs **wh
 in, which agent owns it, which gate it reports to** — or an explicit statement that it is out
 of scope, with the reason.
 
+**Design record for three of these gaps:**
+[`docs/adversarial-technique-gating-design.md`](docs/adversarial-technique-gating-design.md)
+(2026-09-08) answers *fault injection*, *contract testing*, and *characterization testing* as
+gated passes added to the shipped `build-adversarial-verifier-agent` (Phase 61) rather than a new
+subagent per technique — the roster stays flat, and Phase 61's existing clean-pass/variant-fail
+bound generalizes across all three without a new script check. It also settles the *"say what is
+deliberately out of scope"* bullet for two other gaps: *diff coverage* and *flake detection* are
+Tier-0 facts about a test run, not adversarial attacks, and belong beside `build-verifier-agent`
+or in a new script gate, not in this agent; *property-based testing* is not a fourth pass at all
+but a candidate-generation strategy folded into the existing adversarial-test-authoring step. Not
+built — see the doc's own § 9 open decisions and § 10 execution plan before starting PR1.
+
 - [ ] **Mutation testing** — the diff-scoped per-phase check **shipped 7.2.0** in
       `build-adversarial-verifier-agent` (Phase 61): runs at build Step 8b, survivors logged to
       the Trust Ledger, `scripts/adversarial-guard.sh` bounds the tests it keeps. What this plan
