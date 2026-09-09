@@ -3,4 +3,5 @@ __pycache__/
 *.pyc
 benchmark/.runs/
 benchmark/config.json
+benchmark/agent-evals/.runs/
 runs/*.metrics.json
