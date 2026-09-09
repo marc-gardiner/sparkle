@@ -3089,6 +3089,73 @@ OPTIONAL). Merge them, industry-aligned.
 
 ---
 
+## Phase 68 — Golden-output regression evals for the Haiku roster
+
+Added 2026-09-09 (Marc), from a Haiku-sufficiency analysis: `context/model-selection-strategy.md`
+assigns Haiku to ~12 agents on one structural argument ("judgment upstream → transcription
+downstream runs at Haiku") but nothing in the repo checks that any given agent's job actually
+stays inside that contract. The one place this was ever tested against reality — a Haiku
+`commit-guard` self-verification agent logging `prod=6 test=0 → C2=pass`, rubber-stamping its own
+boolean rule (`docs/orchestrator-cost-findings.md`) — was found by a human noticing, not by a
+test, and was fixed by removing the model from the decision entirely
+(`scripts/commit-guard.sh`, now `model-selection-strategy.md` Rule 0). The eval-gate the docs
+already promise (`model-selection-strategy.md`'s "eval-gate before lowering any agent") is
+unmet infrastructure — Phase 14's harness has "produced no trustworthy number" — and even once
+trustworthy, its Hello World fixture never reaches most of the Haiku roster (c4-code,
+c4-annotator, c4-backlink, c4-verifier, the two aggregators, build-documentation-agent,
+uat-e2e-spec-writer aren't on the `/sparkle:task → /sparkle:reflect → /sparkle:ship` path it
+drives).
+
+**What actually needs proving is narrower than "is Haiku smart enough."** Every one of those
+agents' own methodology file states a "no synthesis" contract — pure lookup, merge, or template
+substitution. That is a claim a deterministic script can check directly (Rule 0's own logic,
+applied one level up: don't ask a model to judge whether Haiku's output was correct when the
+correct output is fully computable in advance), without needing Phase 14's comparative
+lifecycle harness or Phase 13's `claude plugin eval` wiring suite — both checked and confirmed
+unfit for this specific question (see `benchmark/agent-evals/README.md` for exactly why:
+`claude plugin eval` is gated behind org-level early access, can't isolate one named subagent
+against seeded fixtures, and has no deterministic file-content grader, only
+`regex`/`tool_used`/`tool_order`/`file_exists`/`llm`/`baseline`).
+
+**Built as a proof of concept, not yet run against a live model:**
+`benchmark/agent-evals/c4_backlink_eval.py` + `fixtures/c4-backlink/` — stages a fixed
+`.sparkle/c4/` fixture (a 3-row manifest, one doc per C4 layer, each with an empty
+AUTO-MANAGED block and a CANARY sentinel wrapping content the agent must never touch),
+dispatches `agents/c4-backlink-agent.md` as a live `--model haiku` session's system prompt
+(reusing `benchmark/harness.py`'s `build_claude_argv`/`_run`/`_check_subscription_auth` rather
+than duplicating that plumbing), and grades the result with plain string comparison against a
+hand-computed expected output — no LLM judge. Three checks: every AUTO-MANAGED block matches
+the literal expected string, every CANARY block survives byte-identical, a second dispatch
+against the now-linked docs is a no-op (the agent's own stated idempotency contract). The
+grading logic was self-tested against a simulated correct run and a simulated corrupted run
+(both pass/fail as expected) without spending API/quota budget — that self-test is not a
+substitute for the real dispatch, which is still open below.
+
+- [ ] **Run `c4_backlink_eval.py` against a live Haiku session** and record the result here or
+      in `CHANGELOG.md`. Consumes the runner's subscription usage window, same cost model as
+      Phase 14's harness — a deliberate action for whoever runs it, not something to automate
+      into CI unattended before someone has actually watched it pass once.
+- [ ] **Extend the fixture past the single-container happy path** this first case covers —
+      the agent's own methodology also defines a multi-container (library) branch, an orphan
+      code doc, an unmapped component, and a marker-repair/marker-error path, none of which
+      this fixture exercises yet.
+- [ ] **Build the same pattern for the rest of the "pure mechanical" roster**, in the order
+      `benchmark/agent-evals/README.md` lays out: `c4-annotator` next (same block-substitution
+      shape as `c4-backlink`), then `c4-verifier` (a drift-detection check rather than a block
+      diff), then the two aggregators and `build-documentation-agent`. Deliberately one fixture
+      + `EXPECTED_*` dict + `grade()` per agent, not a shared abstraction yet — generalize once
+      there are enough of them that the duplication actually hurts.
+- [ ] **Decide whether a green run of these ever gates anything** (a PR check, a release
+      checklist item) or stays a manually-run trust-building tool indefinitely. Not decided
+      here — needs Phase 14's own cost/quota questions answered first, and this initiative is
+      deliberately scoped to *proving* the claim before deciding what proving it should unlock.
+- [ ] **If a future agent's Haiku assignment is ever argued on a judgment rationale rather than
+      a literal-template one**, this pattern is the wrong tool for it — that case needs Phase
+      14's comparative lifecycle harness once it has a trustworthy baseline, not a golden file.
+      None currently claim that (per the routing table's own reasoning); flag it if one ever does.
+
+---
+
 ## Open questions
 
 Carried from `.untracked/sparkle-determinism-design-2026-08-05.md`; each blocks a specific item above.
