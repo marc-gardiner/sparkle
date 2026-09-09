@@ -151,7 +151,6 @@ IF .sparkle/agent-rules/ exists:
 ## Example Rule Files
 
 See `docs/agent-rules-examples.md` for example rule files covering:
-- Language-specific rules (TypeScript, Python)
 - Testing conventions
 - API design standards
 - Module-specific rules

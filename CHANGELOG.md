@@ -141,6 +141,13 @@ Hay"](https://queener.substack.com/p/the-harness-the-horse-or-the-hay) against t
   per-project file. Closes the `ROADMAP.md` § Blocked item that was waiting on a voice
   sample to rewrite it (now in § Dropped). Listings in `README.md`, `CLAUDE.md`, and the
   `docs/agent-rules-examples.md` intro/tree updated to match.
+- **The TypeScript and Python example rule files in `docs/agent-rules-examples.md`.** Both
+  were restatements of a language's own style guide ("follow PEP 8", "never use `any`",
+  import ordering) — the exact no-op a current model already applies from a project's
+  `tsconfig` / `pyproject.toml` / existing code. The doc keeps the testing, API-design, and
+  module (auth) examples — each fixes a *house* decision the model cannot infer — and its
+  intro is reframed around that test. `README.md` and `commands/rules-index.md` coverage
+  lists updated.
 
 ## [7.3.0] - 2026-09-07
 

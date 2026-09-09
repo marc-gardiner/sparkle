@@ -1,138 +1,20 @@
 # Agent Rules Examples
 
-This document provides example rule files for common use cases. `/sparkle:init` scaffolds **no** rule file — `.sparkle/agent-rules/` starts empty. Add a rule only when your project has a convention the model keeps getting wrong; a rule that restates a current model's default is context cost on every dispatch for no behavior change. The files below are copy-and-adapt starting points for your project's `.sparkle/agent-rules/` directory.
+`/sparkle:init` scaffolds **no** rule file — `.sparkle/agent-rules/` starts empty. A rule earns its place only when it encodes a decision the model would otherwise get wrong: a project-specific constraint, not a restatement of your language's style guide or your framework's defaults. A rule the model would follow anyway is context cost on every matching dispatch for no change in behavior.
+
+The examples below lean that way on purpose — the testing and API ones fix a *house* convention (naming, the response envelope, the pagination shape), and the module example pins security decisions the model cannot guess. Copy and adapt; delete the lines your project has no opinion on.
 
 ## Directory Setup
 
 ```
 .sparkle/
 └── agent-rules/
-    ├── typescript.md          # TypeScript-specific rules
-    ├── python.md              # Python-specific rules
     ├── testing.md             # Testing conventions
     ├── api-design.md          # API design standards
     └── [module]-rules.md      # Module-specific rules
 ```
 
 After adding rules, run `/sparkle:rules-index` to generate the index.
-
----
-
-## Example: TypeScript Rules
-
-**File:** `.sparkle/agent-rules/typescript.md`
-
-```markdown
----
-name: TypeScript Standards
-globs: ["*.ts", "*.tsx"]
-paths: []
-topics: ["typescript", "frontend", "react"]
-priority: medium
----
-
-# TypeScript Standards
-
-## Type Safety
-
-- Never use `any` type - use `unknown` for truly dynamic data
-- Enable strict mode in tsconfig.json
-- Prefer type inference where types are obvious
-- Use explicit return types for public functions
-
-## Naming Conventions
-
-- Interfaces: PascalCase, prefix with `I` only for legacy code
-- Types: PascalCase
-- Enums: PascalCase, members in SCREAMING_SNAKE_CASE
-- Functions: camelCase
-- Constants: SCREAMING_SNAKE_CASE
-
-## Import Organization
-
-Order imports as follows:
-1. Node built-ins (fs, path)
-2. External packages (react, lodash)
-3. Internal aliases (@/components, @/utils)
-4. Relative imports (./utils, ../hooks)
-
-Separate each group with a blank line.
-
-## React Specifics (for .tsx files)
-
-- Prefer functional components with hooks
-- Use TypeScript generics for reusable components
-- Props interfaces named `[Component]Props`
-- Destructure props in function signature
-
-## Async Patterns
-
-- Use async/await over raw promises
-- Always handle errors in async functions
-- Use Promise.all for parallel operations
-- Avoid nested promises
-```
-
----
-
-## Example: Python Rules
-
-**File:** `.sparkle/agent-rules/python.md`
-
-```markdown
----
-name: Python Standards
-globs: ["*.py"]
-paths: []
-topics: ["python", "backend", "django", "fastapi"]
-priority: medium
----
-
-# Python Standards
-
-## Style
-
-- Follow PEP 8
-- Use Black for formatting (line length 88)
-- Use isort for import sorting
-- Type hints required for all public functions
-
-## Naming Conventions
-
-- Functions and variables: snake_case
-- Classes: PascalCase
-- Constants: SCREAMING_SNAKE_CASE
-- Private members: _single_leading_underscore
-
-## Imports
-
-Order imports as follows:
-1. Standard library
-2. Third-party packages
-3. Local application imports
-
-Use absolute imports for application code.
-
-## Error Handling
-
-- Use specific exception types, not bare `except:`
-- Create custom exceptions for domain errors
-- Use context managers for resource cleanup
-- Log exceptions with traceback
-
-## Testing
-
-- Use pytest as the test framework
-- Name test files: `test_*.py` or `*_test.py`
-- Use fixtures for shared setup
-- Aim for 80%+ code coverage
-
-## Docstrings
-
-- Use Google-style docstrings
-- Required for all public classes and functions
-- Include Args, Returns, Raises sections
-```
 
 ---
 
@@ -335,7 +217,7 @@ priority: high
 
 ## Usage Tips
 
-1. **Start small**: begin with one language-specific rule for the stack you write most
+1. **Start small**: add a rule only after you've watched the model get the same thing wrong twice
 2. **Be specific**: Vague rules are ignored; concrete rules are followed. A rule the model would follow anyway is not worth its context cost
 3. **Prioritize carefully**: Most rules should be `medium`; reserve `high` and `critical`
 4. **Watch context load**: Keep total lines reasonable (< 300 per file pattern)
