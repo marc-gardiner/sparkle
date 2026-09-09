@@ -7,14 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-No version bump: docs and roadmap bookkeeping, plus context-file plumbing (a workflow-graph
-contract fix and a phase-gates file split) that only changes how much context each command
-loads — same checks, same order, same outcomes. The docs/roadmap work was prompted by
-checking Brett Queener's ["The Harness, the
-Horse, or the Hay"](https://queener.substack.com/p/the-harness-the-horse-or-the-hay) against
-the roadmap: the article's "eval + RL loop" harness property is Phase 22 / Phase 55's
-grounding thesis reached from the outside, and it made the case for turning that thesis into
-a standard.
+No entries yet.
+
+## [7.4.0] - 2026-09-09
+
+`/sparkle:init` stops scaffolding a default `agent-rules/base-standards.md` — a file of
+current-model no-ops that every subagent paid context for on every file touch — and a
+non-recursive glob that silently dropped a project's learned rules is fixed. Also carries the
+previously-unreleased context-file plumbing (a workflow-graph contract fix, a `phase-gates.md`
+split) that changes only how much context each command loads, and the model-selection and
+Lens 6 additions prompted by checking Brett Queener's ["The Harness, the Horse, or the
+Hay"](https://queener.substack.com/p/the-harness-the-horse-or-the-hay) against the roadmap.
 
 ### Added
 
@@ -75,6 +78,16 @@ a standard.
   at all, and the Phase 22 body.
 - **`ROADMAP.md` Phase 55 — "Standing rule" item closed** by Lens 6 landing; the item is
   removed from the checklist per the ROADMAP/CHANGELOG separation.
+- **`ROADMAP.md` Phase 69 — `/sparkle:init` produces disposable documentation.** From a
+  review of a `/sparkle:init` run against Sparkle itself: init re-writes a brownfield
+  project's existing docs into `.sparkle/` (Lens 1), fills unknowns with `[To be
+  determined]` (Lens 4), and scaffolds current-model no-ops (Lens 5). The phase reframes
+  the root memory as a reader-driven **project profile** — the ~6 facts dispatch code
+  actually reads, each a value or a pointer to the project's own canonical doc — adds
+  documentation discovery and an initialization report with a confirmation gate, and routes
+  unfilled gaps to `.sparkle/roadmap/` at `status: proposed` (reusing Phase 10) instead of
+  silent fill. The base-standards removal and `entry.rules-check` glob fix in this release
+  are its first two items shipped ahead.
 
 ### Fixed
 
@@ -102,6 +115,39 @@ a standard.
   working, not the model; the Opus cost is the reasoning about coverage gaps and the
   discriminate-a-variant proof. Notes explicitly that an external matrix filing "mutation
   testing → Haiku" is sizing the tool.
+- **`entry.rules-check` no longer skips a project whose only rules are learned ones.**
+  `context/agent-rules-loading.md` globbed `.sparkle/agent-rules/*.md` non-recursively for
+  both the "any rules configured?" check and the index-staleness check, so a project with
+  `_learned/` rules (written by `/sparkle:ship`'s `learn.rules-extract`) but no
+  hand-authored top-level rule file matched nothing, skipped the node, and never loaded or
+  re-indexed its learned rules. Both globs are now `**/*.md`. `agent-rules/base-standards.md`
+  masked this on every init until it was removed (below). The rest of the learning loop was
+  already wired — `scripts/rules-index.sh` recurses into `_learned/` and every subagent
+  loads the index.
+
+### Removed
+
+- **`templates/base-standards-template.md` and the `/sparkle:init` scaffold step that
+  copied it.** Every initialized project received `.sparkle/agent-rules/base-standards.md`
+  at `priority: high` / `globs: ["**/*"]` — injected into every subagent on every file
+  touch — carrying guidance a current model already follows unprompted ("meaningful
+  variable names", "handle every exception", "parameterized queries" in a Markdown/Bash
+  repo): context cost on every dispatch for no behavior change, and Lens 5's own no-op test
+  applied to Sparkle's output. `.sparkle/agent-rules/` now scaffolds empty (with a
+  `.gitkeep`); `docs/agent-rules-examples.md` remains the copy-and-adapt path for a real
+  project convention. Existing projects keep any `base-standards.md` they already have —
+  init never overwrote it. The `## Comments` policy in that template, if worth keeping, is
+  plugin-wide agent-facing prose craft (`ROADMAP.md` Phase 26 / Phase 44), not a
+  per-project file. Closes the `ROADMAP.md` § Blocked item that was waiting on a voice
+  sample to rewrite it (now in § Dropped). Listings in `README.md`, `CLAUDE.md`, and the
+  `docs/agent-rules-examples.md` intro/tree updated to match.
+- **The TypeScript and Python example rule files in `docs/agent-rules-examples.md`.** Both
+  were restatements of a language's own style guide ("follow PEP 8", "never use `any`",
+  import ordering) — the exact no-op a current model already applies from a project's
+  `tsconfig` / `pyproject.toml` / existing code. The doc keeps the testing, API-design, and
+  module (auth) examples — each fixes a *house* decision the model cannot infer — and its
+  intro is reframed around that test. `README.md` and `commands/rules-index.md` coverage
+  lists updated.
 
 ## [7.3.0] - 2026-09-07
 
