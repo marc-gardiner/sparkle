@@ -696,6 +696,26 @@ range no longer existed. Re-measure before acting on any line number in this pha
 - [ ] **The single-rule judgment test.** Blocked on Phase 14/15's eval gate: the point is to
       measure whether one rule changes an agent's output, and there is no trustworthy number
       to measure against until the harness has a committed baseline and verified rates.
+- [ ] **Audit `context/entry-lane.md` (153 lines) for internal section-scoping**, the same
+      question `context/phase-gates.md` answered before its split. Every command runs the entry
+      lane's prologue, so unlike a command-specific context file this one's read cost is paid on
+      every single invocation regardless of command or level — the same property that made
+      `templates/CLAUDE-template.md` and `phase-gates.md` worth the exposure-first treatment.
+      Confirm which of its six sections a given command actually needs versus loads unconditionally,
+      following the `phase-gates.md` split as precedent rather than starting from a fresh audit.
+- [ ] **Audit `skip_when` coverage across all 51 `graph/workflow-graph.yaml` nodes**, not only
+      `entry.phase-gate` (fixed this phase, 2026-09, `[Unreleased]`). 11 of 51 nodes currently
+      declare `skip_when`; some of the remaining 40 are legitimately unconditional, but the set
+      has not been walked node-by-node to separate "correctly always-on" from "silent
+      unrecorded skip" the way the phase-gate node was. Per the entry lane's own rule, an
+      unrecorded skip is an omission, not an optimisation.
+- [ ] **Give this phase's own lossless cuts a regression gate, the way `/sparkle:doctor` C13
+      did for `templates/CLAUDE-template.md`.** The box-art removal (v4.19.2) and the
+      per-language example-dump deletion in `build-documentation-agent.md` (v4.19.4) have no
+      check behind them — nothing stops either from creeping back in on a future PR the way the
+      original content accumulated in the first place. A lint (glyph-density threshold, or a
+      simple line-count ceiling per agent file akin to C13's) closes the gap; without one, this
+      phase's savings are a one-time trim, not an enforced ceiling.
 
 Two audits reaching the same files from different directions — the 2026-08-05 token-efficiency
 pass and the 2026-08-05 context-engineering pass against
