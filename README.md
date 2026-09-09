@@ -113,11 +113,12 @@ Every team has coding standards, security requirements, and architectural conven
 
 ```
 .sparkle/agent-rules/
-├── base-standards.md     # Applies to all files (high priority)
 ├── typescript.md         # Loaded when working on .ts/.tsx files
 ├── testing.md            # Loaded when writing tests
 └── auth-module.md        # Loaded when touching src/auth/
 ```
+
+The directory starts empty — `/sparkle:init` scaffolds no default rule file. Add one only for a convention the model keeps getting wrong; see [`docs/agent-rules-examples.md`](docs/agent-rules-examples.md).
 
 Rules use frontmatter to declare **when** they apply (file globs, directory paths, or topic keywords) and **how important** they are (priority levels for conflict resolution). When a coding agent starts work, it checks the index, loads only the matching rules, and follows them throughout implementation. The test writer, code reviewer, and other subagents do the same.
 
@@ -520,8 +521,7 @@ Supply custom instructions that agents follow based on file patterns, paths, or 
 
 ```
 .sparkle/
-├── agent-rules/                    # Your custom rules
-│   ├── base-standards.md           # globs: ["**/*"], priority: high
+├── agent-rules/                    # Your custom rules (starts empty)
 │   ├── typescript.md               # globs: ["*.ts", "*.tsx"]
 │   ├── testing.md                  # globs: ["*.test.*"]
 │   └── auth-module.md              # paths: ["src/auth/"]
@@ -837,7 +837,7 @@ When rules conflict, higher priority wins, then the more specific pattern, then 
 
 **Context load monitoring:** The indexer warns when total matching rules exceed 300 lines for a file pattern and errors above 500 lines, preventing agents from being overloaded with instructions.
 
-For complete examples including base standards, language-specific rules, testing conventions, API design standards, and module-specific rules, see [`docs/agent-rules-examples.md`](docs/agent-rules-examples.md).
+For complete examples covering testing conventions, API design standards, and module-specific rules, see [`docs/agent-rules-examples.md`](docs/agent-rules-examples.md).
 
 ### Modifying Templates
 
