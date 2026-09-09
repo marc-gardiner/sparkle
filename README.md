@@ -837,7 +837,7 @@ When rules conflict, higher priority wins, then the more specific pattern, then 
 
 **Context load monitoring:** The indexer warns when total matching rules exceed 300 lines for a file pattern and errors above 500 lines, preventing agents from being overloaded with instructions.
 
-For complete examples including base standards, language-specific rules, testing conventions, API design standards, and module-specific rules, see [`docs/agent-rules-examples.md`](docs/agent-rules-examples.md).
+For complete examples covering testing conventions, API design standards, and module-specific rules, see [`docs/agent-rules-examples.md`](docs/agent-rules-examples.md).
 
 ### Modifying Templates
 
