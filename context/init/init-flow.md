@@ -70,8 +70,7 @@ IF probe memory_exists: true AND probe porcelain_memory is non-empty
 - `.sparkle/creative/`, `.sparkle/reflection/`, `.sparkle/completed/` - Artifact directories (created empty)
 - `.sparkle/.local/` - Gitignored advisory cache (discovery's `feature-index.json` lives here)
 - `.sparkle/sparkle-config.md` - Machine-config only: version tracking, Git & Branching (v2) keys, team roster, UAT defaults (no reference/prose content — see `${CLAUDE_PLUGIN_ROOT}/context/memory-manifest.md`)
-- `.sparkle/agent-rules/_learned/` - Directory for auto-generated learned rules (continuous learning)
-- `.sparkle/agent-rules/base-standards.md` - Base coding standards (typing, error handling, security, comments, git), scaffolded once from `templates/base-standards-template.md`; never overwritten on re-init
+- `.sparkle/agent-rules/` + `.sparkle/agent-rules/_learned/` - Directories for user-authored and auto-generated learned rules (created empty; no default rule file is scaffolded — see `docs/agent-rules-examples.md` for copy-and-adapt starting points)
 - `.gitignore` - Gains `.sparkle/.local/` and `.untracked/` entries
 - `.agent-logs/` - Session logging scripts (copied from plugin; the logs they generate write to `.untracked/agent-logs/`, not here)
 - `.claude/settings.local.json` - Hook configuration for session logging
@@ -179,21 +178,18 @@ touch .sparkle/tasks/.gitkeep \
       .sparkle/creative/.gitkeep \
       .sparkle/reflection/.gitkeep \
       .sparkle/completed/.gitkeep \
+      .sparkle/agent-rules/.gitkeep \
       .sparkle/agent-rules/_learned/.gitkeep
 ```
 
 (Remove each `.gitkeep` lazily once its directory has real tracked content, or leave it — it is inert.)
 
-**Scaffold `.sparkle/agent-rules/base-standards.md`** (both paths, idempotent — skip if the
-file already exists, so a re-init never clobbers project-specific edits): copy
-`${CLAUDE_PLUGIN_ROOT}/templates/base-standards-template.md` to
-`.sparkle/agent-rules/base-standards.md` using the Read and Write tools (not `cp` — the plugin
-root is an env-var path, which would trigger a permission prompt as a bash command). This gives
-every initialized project a starting coding-standards rule file (typing, error handling, security,
-comment style, git) at `high` priority instead of relying on `docs/agent-rules-examples.md` as a
-manual copy-paste step. The next `/sparkle:plan`/`/sparkle:design`/`/sparkle:build` picks it up
-automatically via their existing agent-rules auto-reindex check — init does not need to run
-`/sparkle:rules-index` itself.
+`.sparkle/agent-rules/` starts empty. Init scaffolds no default rule file: a generic
+coding-standards rule (naming, error handling, "parameterized queries") is instruction a
+current model already follows, and injected at `high` priority on `**/*` it is context cost on
+every dispatch for no behavior change. `agent-rules/` is the user's extension point;
+`docs/agent-rules-examples.md` holds copy-and-adapt starting points for when a project has a
+convention the model keeps getting wrong.
 
 **Add `.sparkle/.local/` to `.gitignore`:**
 
@@ -452,7 +448,7 @@ Memory Files Created/Updated:
 - .sparkle/creative/, reflection/, completed/
 - .sparkle/.local/           (gitignored advisory cache)
 - .sparkle/sparkle-config.md  (incl. Git & Branching v2 settings)
-- .sparkle/agent-rules/base-standards.md (base coding standards)
+- .sparkle/agent-rules/       (empty — add rule files when a convention needs enforcing)
 
 Proceeding to configure session logging and CLAUDE.md...
 ```
@@ -908,8 +904,7 @@ Files created/updated:
     - creative/, reflection/, completed/ - Artifact directories
     - .local/                - Advisory cache (gitignored)
     - sparkle-config.md      - Machine-config: version, git, team, UAT
-    - agent-rules/_learned/  - Continuous learning rules directory
-    - agent-rules/base-standards.md - Base coding standards (edit freely)
+    - agent-rules/ + _learned/ - Rule files (empty) + continuous-learning dir
   Git:
     - .gitignore             - .sparkle/.local/, .untracked/ entries added
     - chore/sparkle-admin    - Rolling admin branch [created / already exists]
