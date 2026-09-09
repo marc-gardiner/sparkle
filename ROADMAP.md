@@ -696,6 +696,26 @@ range no longer existed. Re-measure before acting on any line number in this pha
 - [ ] **The single-rule judgment test.** Blocked on Phase 14/15's eval gate: the point is to
       measure whether one rule changes an agent's output, and there is no trustworthy number
       to measure against until the harness has a committed baseline and verified rates.
+- [ ] **Audit `context/entry-lane.md` (153 lines) for internal section-scoping**, the same
+      question `context/phase-gates.md` answered before its split. Every command runs the entry
+      lane's prologue, so unlike a command-specific context file this one's read cost is paid on
+      every single invocation regardless of command or level — the same property that made
+      `templates/CLAUDE-template.md` and `phase-gates.md` worth the exposure-first treatment.
+      Confirm which of its six sections a given command actually needs versus loads unconditionally,
+      following the `phase-gates.md` split as precedent rather than starting from a fresh audit.
+- [ ] **Audit `skip_when` coverage across all 51 `graph/workflow-graph.yaml` nodes**, not only
+      `entry.phase-gate` (fixed this phase, 2026-09, `[Unreleased]`). 11 of 51 nodes currently
+      declare `skip_when`; some of the remaining 40 are legitimately unconditional, but the set
+      has not been walked node-by-node to separate "correctly always-on" from "silent
+      unrecorded skip" the way the phase-gate node was. Per the entry lane's own rule, an
+      unrecorded skip is an omission, not an optimisation.
+- [ ] **Give this phase's own lossless cuts a regression gate, the way `/sparkle:doctor` C13
+      did for `templates/CLAUDE-template.md`.** The box-art removal (v4.19.2) and the
+      per-language example-dump deletion in `build-documentation-agent.md` (v4.19.4) have no
+      check behind them — nothing stops either from creeping back in on a future PR the way the
+      original content accumulated in the first place. A lint (glyph-density threshold, or a
+      simple line-count ceiling per agent file akin to C13's) closes the gap; without one, this
+      phase's savings are a one-time trim, not an enforced ceiling.
 
 Two audits reaching the same files from different directions — the 2026-08-05 token-efficiency
 pass and the 2026-08-05 context-engineering pass against
@@ -3078,11 +3098,82 @@ OPTIONAL). Merge them, industry-aligned.
 
 ---
 
-## Phase 68 — `/sparkle:init` produces disposable documentation: the root memory is a project profile, not a doc set
+## Phase 68 — Golden-output regression evals for the Haiku roster
+
+Added 2026-09-09 (Marc), from a Haiku-sufficiency analysis: `context/model-selection-strategy.md`
+assigns Haiku to ~12 agents on one structural argument ("judgment upstream → transcription
+downstream runs at Haiku") but nothing in the repo checks that any given agent's job actually
+stays inside that contract. The one place this was ever tested against reality — a Haiku
+`commit-guard` self-verification agent logging `prod=6 test=0 → C2=pass`, rubber-stamping its own
+boolean rule (`docs/orchestrator-cost-findings.md`) — was found by a human noticing, not by a
+test, and was fixed by removing the model from the decision entirely
+(`scripts/commit-guard.sh`, now `model-selection-strategy.md` Rule 0). The eval-gate the docs
+already promise (`model-selection-strategy.md`'s "eval-gate before lowering any agent") is
+unmet infrastructure — Phase 14's harness has "produced no trustworthy number" — and even once
+trustworthy, its Hello World fixture never reaches most of the Haiku roster (c4-code,
+c4-annotator, c4-backlink, c4-verifier, the two aggregators, build-documentation-agent,
+uat-e2e-spec-writer aren't on the `/sparkle:task → /sparkle:reflect → /sparkle:ship` path it
+drives).
+
+**What actually needs proving is narrower than "is Haiku smart enough."** Every one of those
+agents' own methodology file states a "no synthesis" contract — pure lookup, merge, or template
+substitution. That is a claim a deterministic script can check directly (Rule 0's own logic,
+applied one level up: don't ask a model to judge whether Haiku's output was correct when the
+correct output is fully computable in advance), without needing Phase 14's comparative
+lifecycle harness or Phase 13's `claude plugin eval` wiring suite — both checked and confirmed
+unfit for this specific question (see `benchmark/agent-evals/README.md` for exactly why:
+`claude plugin eval` is gated behind org-level early access, can't isolate one named subagent
+against seeded fixtures, and has no deterministic file-content grader, only
+`regex`/`tool_used`/`tool_order`/`file_exists`/`llm`/`baseline`).
+
+**Built as a proof of concept, not yet run against a live model:**
+`benchmark/agent-evals/c4_backlink_eval.py` + `fixtures/c4-backlink/` — stages a fixed
+`.sparkle/c4/` fixture (a 3-row manifest, one doc per C4 layer, each with an empty
+AUTO-MANAGED block and a CANARY sentinel wrapping content the agent must never touch),
+dispatches `agents/c4-backlink-agent.md` as a live `--model haiku` session's system prompt
+(reusing `benchmark/harness.py`'s `build_claude_argv`/`_run`/`_check_subscription_auth` rather
+than duplicating that plumbing), and grades the result with plain string comparison against a
+hand-computed expected output — no LLM judge. Three checks: every AUTO-MANAGED block matches
+the literal expected string, every CANARY block survives byte-identical, a second dispatch
+against the now-linked docs is a no-op (the agent's own stated idempotency contract). The
+grading logic was self-tested against a simulated correct run and a simulated corrupted run
+(both pass/fail as expected) without spending API/quota budget — that self-test is not a
+substitute for the real dispatch, which is still open below.
+
+- [ ] **Run `c4_backlink_eval.py` against a live Haiku session** and record the result here or
+      in `CHANGELOG.md`. Consumes the runner's subscription usage window, same cost model as
+      Phase 14's harness — a deliberate action for whoever runs it, not something to automate
+      into CI unattended before someone has actually watched it pass once.
+- [ ] **Extend the fixture past the single-container happy path** this first case covers —
+      the agent's own methodology also defines a multi-container (library) branch, an orphan
+      code doc, an unmapped component, and a marker-repair/marker-error path, none of which
+      this fixture exercises yet.
+- [ ] **Build the same pattern for the rest of the "pure mechanical" roster**, in the order
+      `benchmark/agent-evals/README.md` lays out: `c4-annotator` next (same block-substitution
+      shape as `c4-backlink`), then `c4-verifier` (a drift-detection check rather than a block
+      diff), then the two aggregators and `build-documentation-agent`. Deliberately one fixture
+      + `EXPECTED_*` dict + `grade()` per agent, not a shared abstraction yet — generalize once
+      there are enough of them that the duplication actually hurts.
+- [ ] **Decide whether a green run of these ever gates anything** (a PR check, a release
+      checklist item) or stays a manually-run trust-building tool indefinitely. Not decided
+      here — needs Phase 14's own cost/quota questions answered first, and this initiative is
+      deliberately scoped to *proving* the claim before deciding what proving it should unlock.
+- [ ] **If a future agent's Haiku assignment is ever argued on a judgment rationale rather than
+      a literal-template one**, this pattern is the wrong tool for it — that case needs Phase
+      14's comparative lifecycle harness once it has a trustworthy baseline, not a golden file.
+      None currently claim that (per the routing table's own reasoning); flag it if one ever does.
+
+---
+
+## Phase 69 — `/sparkle:init` produces disposable documentation: the root memory is a project profile, not a doc set
 
 Added 2026-09-09 — from Marc's review of a `/sparkle:init` run against Sparkle itself
 (`chore/sparkle-init`, generated to be read once and thrown away). The run was disposable; the
 finding is not.
+
+**Shipped with this entry — see `CHANGELOG.md`:** the `agent-rules/base-standards.md` scaffold
+removal and the `entry.rules-check` recursive-glob fix — independent quick wins, one exposed
+the other. The rest below is queued.
 
 **`/sparkle:init` against a codebase that already has documentation re-writes that
 documentation into `.sparkle/`.** In the Sparkle run: `architecture.md` is a re-synthesis of
@@ -3100,7 +3191,7 @@ on the mature-codebase audience the C4 tooling and metadata-branch lane are buil
 Two more of Sparkle's own standards break in the same output: **Lens 4** ("empty sections are
 omitted, never filled with 'N/A'") — `product.md` ships ~15 `[To be determined]` rows and a
 full `**Assessed**: no` NFR block it admits is template default; **Lens 5** (the no-op test) —
-`agent-rules/base-standards.md`, treated in § base-standards removal below.
+`agent-rules/base-standards.md`, now removed (above).
 
 ### The reframe: readers, not documents
 
@@ -3181,29 +3272,6 @@ it.
       operational (the current append does — a Lens 1 + Lens 5 violation in the plugin's own
       governing document).
 
-### The `entry.rules-check` glob — fix while here
-
-- [ ] `context/agent-rules-loading.md` § `entry.rules-check` step 1 globs
-      `.sparkle/agent-rules/*.md` non-recursively; step 3's staleness check does the same. A
-      project with only `_learned/` rules and no hand-authored ones **skips the node entirely
-      and never loads its learned rules**. `agent-rules/base-standards.md` currently masks this
-      on every init; removing it (§ below) exposes it. Make the globs recursive, or have
-      `/sparkle:ship`'s `learn.rules-extract` leave a top-level marker. (The learning loop is
-      otherwise wired — `scripts/rules-index.sh` `find`s `_learned/` recursively and every
-      subagent loads the index — this one glob is the gap.)
-
-### base-standards removal
-
-- [ ] Stop scaffolding a default `agent-rules/` file. `templates/base-standards-template.md` is
-      copied verbatim into every project at `priority: high`, `globs: ["**/*"]` — injected into
-      every subagent on every file touch — and its content is generic coding advice a current
-      model applies unprompted ("meaningful variable names", "handle every exception",
-      "parameterized queries"), actively wrong against a Markdown/Bash repo. Delete the
-      template; `agent-rules/` stays the extension point and `docs/agent-rules-examples.md`
-      stays the discoverability path. Supersedes the § Dropped item *"base-standards-template.md's
-      comment-style prose"*. If the `## Comments` block is worth keeping, it is plugin-wide
-      agent-facing prose craft (**Phase 26** / **Phase 44**), not a per-project scaffold.
-
 ### Proof
 
 - [ ] Re-run against 3 differently-shaped real brownfield repos — e.g. a TS web app, an
@@ -3219,9 +3287,6 @@ it.
 - Same lesson as **Phase 52** and **Phase 67**: this rewrites `context/memory-manifest.md`
   — read by `commands/doctor.md` and `context/init/init-flow.md` — and retires four templates
   other phases edit. Land it before any phase that adds a memory-file section.
-- The base-standards deletion and the `entry.rules-check` glob fix are independent and one
-  exposes the other — they can ship immediately as a standalone PR ahead of the rest; this
-  phase absorbs what is left.
 - **Phase 34 (vendor neutrality)** is unaffected — the profile is more config-shaped, not less
   portable.
 - Best run after **Phase 15 — prove it works**: a real end-to-end run shows which profile
@@ -3318,16 +3383,16 @@ These four are one finding at two altitudes, not four independent ones: **the ch
 
 ### `base-standards-template.md`'s comment-style prose — rewrite in Marc's voice (was § Blocked)
 
-**Dropped 2026-09-09: the file it targets is being deleted wholesale** (Marc's call — see
-**Phase 68 — `/sparkle:init` produces disposable documentation** § base-standards removal). The
-item was blocked on Marc supplying a voice sample to rewrite the `## Comments` section against;
-there is no longer a section to rewrite. `templates/base-standards-template.md` is scaffolded
-into every project at `priority: high` / `globs: ["**/*"]` and its content is current-model
-no-ops ("meaningful variable names", "handle every exception", "parameterized queries" in a
-Markdown/Bash repo) — deleting it removes the scaffold, not just the voice mismatch. If the
-WHY-not-WHAT comment policy in that block is worth keeping, it is plugin-wide agent-facing
-prose craft (**Phase 26** / **Phase 44**), not a per-project file — the substance is recorded
-here so that call is made deliberately rather than by rediscovery.
+**Dropped 2026-09-09: the file it targets was deleted wholesale** (Marc's call — see
+**Phase 69 — `/sparkle:init` produces disposable documentation** and `CHANGELOG.md`). The
+item was blocked on Marc supplying a voice sample to rewrite the `## Comments` section
+against; there is no longer a section to rewrite. `templates/base-standards-template.md` was
+scaffolded into every project at `priority: high` / `globs: ["**/*"]` and its content is
+current-model no-ops ("meaningful variable names", "handle every exception", "parameterized
+queries" in a Markdown/Bash repo) — deleting it removed the scaffold, not just the voice
+mismatch. If the WHY-not-WHAT comment policy in that block is worth keeping, it is
+plugin-wide agent-facing prose craft (**Phase 26** / **Phase 44**), not a per-project file —
+the substance is recorded here so that call is made deliberately rather than by rediscovery.
 
 ---
 
