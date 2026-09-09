@@ -1,13 +1,12 @@
 # Agent Rules Examples
 
-This document provides example rule files for common use cases. `base-standards.md` below is scaffolded automatically by `/sparkle:init` (from `templates/base-standards-template.md`) — edit the copy already sitting in your project rather than re-copying this one. The rest are copy-and-adapt starting points for your project's `.sparkle/agent-rules/` directory.
+This document provides example rule files for common use cases. `/sparkle:init` scaffolds **no** rule file — `.sparkle/agent-rules/` starts empty. Add a rule only when your project has a convention the model keeps getting wrong; a rule that restates a current model's default is context cost on every dispatch for no behavior change. The files below are copy-and-adapt starting points for your project's `.sparkle/agent-rules/` directory.
 
 ## Directory Setup
 
 ```
 .sparkle/
 └── agent-rules/
-    ├── base-standards.md      # Base coding standards — scaffolded by /sparkle:init
     ├── typescript.md          # TypeScript-specific rules
     ├── python.md              # Python-specific rules
     ├── testing.md             # Testing conventions
@@ -16,91 +15,6 @@ This document provides example rule files for common use cases. `base-standards.
 ```
 
 After adding rules, run `/sparkle:rules-index` to generate the index.
-
----
-
-## Example: Base Standards (High Priority)
-
-**File:** `.sparkle/agent-rules/base-standards.md`
-
-```markdown
----
-name: Base Coding Standards
-globs: ["**/*"]
-paths: []
-topics: []
-priority: high
----
-
-# Base Coding Standards
-
-These standards apply to ALL code in this project.
-
-## Code Style
-
-- Use consistent indentation (4 spaces)
-- Maximum line length: 100 characters
-- Use meaningful variable names (no single letters except loop counters)
-
-## Error Handling
-
-- Never swallow exceptions silently
-- Always log errors with context (what operation, what input)
-- Use custom error classes for domain-specific errors
-
-## Security
-
-- Never commit secrets, API keys, or credentials
-- Validate all external input at system boundaries
-- Use parameterized queries for database operations
-
-## Comments
-
-Default to no comments. Well-named identifiers and small functions make code
-self-explanatory; a comment that restates what the code does is dead weight
-the moment the code changes underneath it.
-
-Write a comment only when the WHY is not recoverable from the code itself:
-- A non-obvious constraint or invariant the implementation depends on (e.g.
-  "list must stay sorted — binary search below assumes it").
-- A workaround for a specific bug, quirk, or external limitation. Cite the
-  ticket/issue if one exists, but write the comment to stand on its own —
-  the citation will go stale, the reasoning shouldn't.
-- A deliberate rejection of the obvious approach, and why.
-- An escape hatch (`any`, `# type: ignore`, `@ts-ignore`, unchecked casts,
-  `eslint-disable`) — justify it inline, one line, at the point of use.
-
-Never write a comment that:
-- Explains WHAT the code does when the code already says so
-  (`// increment counter` above `counter++`).
-- References the current task, ticket, PR, or author ("added for the login
-  fix", "per #482", "@jsmith requested this"). Comments outlive the change
-  that produced them — that context belongs in the commit message and PR
-  description, not the source file.
-- Narrates code history ("// old version removed", "// TODO: clean up
-  later" with no owner or condition for revisiting).
-- Restates the function or parameter names in prose.
-
-Public API surfaces (exported functions, classes, module entry points) get a
-docstring even when no inline comment is warranted. Describe the contract —
-inputs, outputs, side effects, error conditions — not the implementation.
-Write only what a caller needs to use it correctly without reading the body.
-
-**Prose style, when a comment is warranted:** one complete sentence, present
-tense, no hedging. If it needs a second sentence, treat that as a signal to
-simplify the code first and explain second — most of the time simplifying
-removes the need for the comment entirely.
-
-## Documentation
-
-- Update the README when adding new features.
-
-## Git
-
-- Commit messages: imperative mood, 50 char subject line
-- One logical change per commit
-- Always run tests before committing
-```
 
 ---
 
@@ -421,8 +335,8 @@ priority: high
 
 ## Usage Tips
 
-1. **Start small**: Begin with base-standards.md and one language-specific rule
-2. **Be specific**: Vague rules are ignored; concrete rules are followed
+1. **Start small**: begin with one language-specific rule for the stack you write most
+2. **Be specific**: Vague rules are ignored; concrete rules are followed. A rule the model would follow anyway is not worth its context cost
 3. **Prioritize carefully**: Most rules should be `medium`; reserve `high` and `critical`
 4. **Watch context load**: Keep total lines reasonable (< 300 per file pattern)
 5. **Update regularly**: Run `/sparkle:rules-index` after changes

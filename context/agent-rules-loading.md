@@ -72,18 +72,18 @@ deliberately publishes no verdict on it.
 ```
 Task: "Add input validation to src/auth/login.ts"
 
-Matched rules:
-1. base-standards.md (high, 450 lines) - via **/*
+Matched rules (all project-authored — Sparkle scaffolds none):
+1. house-style.md (high, 90 lines) - via **/*
 2. typescript.md (medium, 320 lines) - via *.ts
 3. auth-module.md (high, 280 lines) - via src/auth/ and topic "auth"
 
 Pattern Overlaps says, for glob *.ts:
-  base-standards.md (high) → typescript.md (medium)
+  house-style.md (high) → typescript.md (medium)
 
 Read both. They disagree on indentation — 4-space vs 2-space — so the order above
 resolves it: use 4-space.
 
-Apply: All rules, with base-standards.md taking precedence on conflicts
+Apply: All rules, with house-style.md taking precedence on conflicts
 ```
 
 ## Priority Levels Reference
@@ -123,13 +123,17 @@ before Phase 7; this is the only copy.
 `test -d` — a Bash existence check costs a subprocess and a permission prompt
 for something the tools answer directly.
 
-1. Glob `.sparkle/agent-rules/*.md`. No matches → **skip the node**
-   (`skip_when: no_agent_rules_configured`); agent rules are optional.
+1. Glob `.sparkle/agent-rules/**/*.md`. No matches → **skip the node**
+   (`skip_when: no_agent_rules_configured`); agent rules are optional. The glob
+   is recursive on purpose — `_learned/` rules (written by `/sparkle:ship`'s
+   `learn.rules-extract`) count, and a project can have those with no
+   hand-authored rule file at the top level. A non-recursive `*.md` here would
+   skip the node and silently drop every learned rule.
 2. Glob `.sparkle/agent-rules-index.md`. No match → rules exist but are not
    indexed: run the `/sparkle:rules-index` workflow inline, then continue.
-3. Compare modification times: Glob `.sparkle/agent-rules/*.md` sorted by mtime
-   and compare the newest against the index. Any rule file newer than the index
-   → run `/sparkle:rules-index` inline. Otherwise the index is current.
+3. Compare modification times: Glob `.sparkle/agent-rules/**/*.md` sorted by
+   mtime and compare the newest against the index. Any rule file newer than the
+   index → run `/sparkle:rules-index` inline. Otherwise the index is current.
 
 ## Integration Template
 
