@@ -37,8 +37,22 @@ you do.**
 1. **Reproduce.** Narrow the failure to the smallest command that re-triggers it on
    demand — one test, one case, one input — and confirm it fails when you run it. This
    is what makes every later step cheap: an observation you cannot re-take is an anecdote,
-   and a fix you cannot re-test is a hope. If the failure will not reproduce, that is
-   itself the finding — escalate rather than fixing what you cannot observe.
+   and a fix you cannot re-test is a hope.
+   - **No such command yet, one that fails only sometimes, or a slowdown rather than an
+     error?** Build the loop from
+     `${CLAUDE_PLUGIN_ROOT}/context/iron-law/reproduction-catalog.md` — a ranked menu of
+     loop shapes, how to raise an intermittent failure's reproduction rate, and the
+     baseline-then-bisect route for a timing regression. A failure that still will not
+     reproduce after that is itself the finding — escalate rather than fixing what you
+     cannot observe.
+   - **Tag every debug line you add**, in this phase or any later one, with one
+     `[DEBUG-xxxx]` prefix per loop (four random hex characters). A debug line is an
+     observation, not a fix — the one change the investigation makes to a source file —
+     and the tag makes removing them all before the fix is committed one grep.
+   - **Redact every captured artifact** — a HAR file, a log dump, a core dump, a request
+     with its headers — before it is saved or quoted into the record: `<REDACTED>` stands
+     wherever a secret, token, or credential was. Build the loop against environment
+     variables, so the script itself carries a variable's name, not its value.
 2. **Investigate the cause.** Read the failing assertion and the code path it actually
    exercises, with the logs and stack trace in hand. Establish what happened, not what
    should have: the values that reached the failure and where they came from.
@@ -91,7 +105,8 @@ than surfacing it. Escalate immediately rather than spending the remaining itera
 
 Append this to your loop's on-disk iteration log at the end of **every** iteration, and
 print the same block as your per-iteration console line. Your own methodology names the
-log path.
+log path. Output quoted into any field from a captured artifact is redacted first, per
+phase 1.
 
 An iteration that applied a fix:
 

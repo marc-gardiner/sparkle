@@ -169,7 +169,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **44** | Agent-facing prose craft (Lens 5) | **Shipped 2026-08-24 — closed.** One new lens doc following the Lens 1-4 template, then applied as the analytical lens for Phase 26's shards. The 43 findings it surfaced were all fixed under Phase 26 the same day (v4.26.2). |
 | **45** | Code review smell baseline — the missing nine | Loosely sequenced after Phase 23's `build-code-reviewer-agent` independence decision (same file, redesign risk) — otherwise independent and small. |
 | **46** | Grilling — a shared batched-frontier interview primitive | Independent to build; full validation (turns-to-plan, before/after) rides Phase 14's harness once baselined. |
-| **47** | Diagnosing-bugs — a loop-construction catalog for the Iron Law | Independent, additive to already-shipped Phase 9. No blocker. |
+| **47** | Diagnosing-bugs — a loop-construction catalog for the Iron Law | **Shipped 2026-09-10 (7.5.0).** Reproduction-loop menu, intermittent and timing-regression routes in `context/iron-law/reproduction-catalog.md`; debug-log tagging and captured-artifact redaction inline in `iron-law.md` phase 1. |
 | **48** | Wayfinder — fog of war for Level 4 planning | Independent but explicitly not a quick win — gated behind its own spike, and any graph-schema question follows Phase 20's own caution against forcing a loop that doesn't fit the schema. |
 | **49** | Human-centered docs — verification signals, honest limitations, a generated reference | Content half is independent and cheap; the generator half is more machinery, staged after — same lossless/lossy split as Phase 11. |
 | **50** | Test seam — a declared, human-confirmed test boundary | Independent — touches `spec-writer-agent`, `build-tdd-agent`, and the reviewer's Spec axis, but adds one field and one checkpoint to each rather than a new mechanism. Feeds Phase 44's Leading Words worked example once shipped. |
@@ -192,7 +192,7 @@ deletions want 18's gate first · 35 needs Seam 1 · **19's rule promotion is bl
 a spike, not a design, and only touches the graph schema if that spike finds a real case ·
 **55 extends 22 (its two cheapest items are prerequisites) and rides 52's command-structure changes.**
 
-**What needs no integration at all:** Phases 1b, 12, 13, 37, 44, 47 and 11's lossless half (2, 4,
+**What needs no integration at all:** Phases 1b, 12, 13, 37, 44 and 11's lossless half (2, 4,
 5, 8 and 9 have shipped). They are the honest way to test the determinism ladder — and to bank
 real token savings — before betting the architecture on it.
 
@@ -205,9 +205,8 @@ labels Sparkle has ever had a chance to record. They stay documented in Phase 22
 rest of the grounding work lives.
 
 **New from the 2026-08-23 mattpocock/skills review — worth pulling forward alongside the list
-above, not left at their number.** Phase 44 (one lens doc, following an existing template),
-Phase 47 (additive content to an already-shipped file), and Phase 49's first two items (prose
-only, no new machinery) share the same profile as the "no integration" list: no dependency on
+above, not left at their number.** Phase 44 (one lens doc, following an existing template)
+and Phase 49's first two items (prose only, no new machinery) share the same profile as the "no integration" list: no dependency on
 the harness or the graph, cheap, safe to do before Phases 27–35. Phase 45's content addition
 joins them once Phase 23's `build-code-reviewer-agent` question is settled — or standalone, if
 that stalls. Phase 46's rewire and Phase 49's generator are real value but not free the same way;
@@ -2062,30 +2061,12 @@ what's newly answerable from the answers, and repeats until nothing is left unse
 
 ## Phase 47 — Diagnosing-bugs: a loop-construction catalog for the Iron Law
 
-Added 2026-08-23, from a review of [mattpocock/skills'
-`diagnosing-bugs`](https://github.com/mattpocock/skills/blob/main/skills/engineering/diagnosing-bugs/SKILL.md).
-`context/iron-law.md`'s Reproduce phase states the goal — narrow to the smallest command that
-re-triggers the failure — but not a catalog of *how* to build one when none exists yet, which is
-exactly where the source skill spends most of its own weight: *"Spend disproportionate effort
-here... everything else is mechanical"* once the loop exists. This is additive to an already-
-shipped phase, not a rewrite: the Iron Law's four-phase structure and its falsifying-observation
-discipline are unchanged, and already stronger on hypothesis-elimination rigor than the source.
-
-- [ ] **Add a numbered loop-construction menu** to the Reproduce phase, in roughly the source
-      skill's own preference order: failing test at the nearest seam, curl/HTTP script, CLI +
-      snapshot diff, headless-browser script, replayed capture, throwaway harness, property/fuzz
-      loop, bisection harness, differential loop, human-in-the-loop script as last resort.
-- [ ] **Add non-deterministic-bug guidance**: the target is a higher reproduction rate, not a
-      clean repro — loop the trigger, parallelize, add stress, narrow timing windows, until the
-      flake rate is high enough to debug against.
-- [ ] **Add the perf-regression branch** as a named exception to "logs first": establish a
-      baseline measurement, then bisect — logs are usually the wrong tool for a timing regression.
-- [ ] **Add the tagged-debug-log convention** (a `[DEBUG-xxxx]`-style prefix on every debug log,
-      so cleanup is one grep) and a **redaction discipline** for any captured artifact (HAR file,
-      log dump, core dump) shown inside a fix loop's own record — write `<REDACTED>` in place of
-      secrets, build against env vars so a credential never appears in captured output. This is
-      genuinely new: nothing in the current Iron Law addresses secrets riding along in a captured
-      artifact.
+**Shipped 7.5.0 (2026-09-10) — see `CHANGELOG.md`.** `context/iron-law.md` phase 1 now carries
+the tagged-debug-log convention and the captured-artifact redaction rule inline, and points at
+the new `context/iron-law/reproduction-catalog.md` — the ten-rung loop menu, the raise-the-rate
+route for intermittent failures, and baseline-then-bisect for timing regressions — from
+mattpocock/skills'
+[`diagnosing-bugs`](https://github.com/mattpocock/skills/blob/main/skills/engineering/diagnosing-bugs/SKILL.md).
 
 ---
 
