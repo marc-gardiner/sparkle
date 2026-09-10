@@ -7,7 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-No entries yet.
+### Fixed
+
+- **`ROADMAP.md` Phase 26 no longer describes finished work as open.** The Lens 5 prose-read's
+  43 findings were all fixed on 2026-08-24 in v4.26.2 (commit `d9a877d`, detailed in that
+  release's entry below). That commit's own ROADMAP edit contradicted itself, though — it
+  carried both per-shard "all fixed. Shipped 2026-08-24" lines and a "none of their findings
+  fixed yet" sentence. The 7.4.0 roadmap cleanup kept the "unfixed" framing and dropped the
+  "fixed" lines, leaving Phase 26 asserting "this phase is open because those 43 findings are
+  unfixed." Phase 26 is now closed with a summary of what the read established; the stale
+  "re-read `templates/`" follow-up is dropped, since Phases 52, 61, and 69 have each reworked
+  those files since. Phase 44's matching "not fixed" note is corrected, and a `Phase 26`
+  where `Phase 27` was meant (the roster audit) in Phase 17 is fixed.
 
 ## [7.4.0] - 2026-09-09
 
@@ -508,11 +519,12 @@ never released, and `ROADMAP.md` stops carrying completed work.
   Phase 11's warning that three of its own line references had rotted before the
   work ran.
 
-- **Two phases stop looking finished when they are not.** Phases 11 and 26 had no
-  open checkboxes but described unfinished work in prose. That work is now four
-  real open items: a physical split of the three context files that got
-  section-scoped *reads* but never a split, the single-rule judgment test, and
-  the 43 Lens 5 findings the four prose shards produced and nobody has fixed.
+- **Phase 11 stops looking finished when it is not.** It had no open checkboxes but
+  described unfinished work in prose. That work is now real open items: a physical split
+  of the context files that got section-scoped *reads* but never a split, the single-rule
+  judgment test, an `entry-lane.md` section-scoping audit, and a `skip_when` node audit.
+  *(Phase 26 was re-opened here the same way — that was an error: its 43 Lens 5 findings
+  had already shipped in v4.26.2. Corrected in [Unreleased].)*
 
 ### Fixed
 

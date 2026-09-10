@@ -149,7 +149,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **23** | Behavioral prompt edits | Two of the five remaining items (verification scaffolding, delegation framing) were audited 2026-08-20 and found already resolved by other phases' rewrites — no edit needed. What's left (`build-code-reviewer-agent` independence, scope-discipline, corrections instruction, thinking-disabled path, severity fast-path) has no stated dependency on Phase 18. |
 | **24** | Workflow graph IV — remaining lanes | **Shipped 2026-08-18.** Ended the numbering scheme on the command surface for the one command it applied to. The `learn`/`land` split answered the `/sparkle:archive` naming question structurally rather than by taste — renamed to `/sparkle:ship`. |
 | **25** | Mutation check in both Iron Law fix loops | No hard dependency, but its own thesis is cost-boundedness — so measure it with the harness rather than asserting it. Absorbs Phase 2's characterization check as its parent-commit-revert special case. |
-| **26** | Prose polish | The mechanical passes (subagent spelling, `Memory Bank` capitalization, the over-60-word sentences) are closed, and Phase 44's Lens 5 read has since **run** as four shards over `agents/`, `context/` and `templates/`. What's left is fixing the **43 findings** it produced — the read is done, the fixes are not. |
+| **26** | Prose polish | **Shipped 2026-08-24 (v4.26.2).** Mechanical passes, then Phase 44's Lens 5 read as four shards over `agents/`, `context/`, `templates/` — all 43 findings fixed the same day (`CHANGELOG.md`). |
 | **27** | Subagent roster audit | Needs the harness. Settles which agents earn their dispatch. (It used to also settle `/sparkle:auto-build`'s unbenchmarked fourth tier; that command and its agents were removed — see Phase 52.) |
 | **28** | Agent descriptions | Written once, against the final roster — after Phase 27 says which agents survive. |
 | **29** | Domain health at version boundaries | Needs C4 artifacts to consume and a version boundary to hang on. Feeds Phase 16's ratification path. The walking is already done — do not build a new walker. |
@@ -166,7 +166,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **41** | Schedule by locality, not just priority | Needs Phase 30's `**C4 Constructs**` field to exist before it has anything to sort by. |
 | **42** | Adversarial constraint review | Independent — reuses `spec.design-fork`'s already-shipped fork pattern (Phase 20/24) and `research-adversarial-agent`'s already-shipped methodology (`spec.research`); no new machinery to build first, and no dependency on Phase 23 settling `build-code-reviewer-agent`, a different lifecycle point. |
 | **43** | Spend circuit breaker | Independent — `--max-budget-usd` is a shipped CLI flag and `benchmark/harness.py` already launches `claude -p` programmatically, so the cheapest item has no prerequisite; the ledger-based "spend since last movement" check rides Phase 6 (shipped); the frontmatter turn-budget item feeds, but doesn't block on, Phase 17 (telemetry). |
-| **44** | Agent-facing prose craft (Lens 5) | **Shipped 2026-08-24 — closed.** One new lens doc following the Lens 1-4 template, then applied as the analytical lens for Phase 26's shards. The 43 findings it surfaced are Phase 26's to fix. |
+| **44** | Agent-facing prose craft (Lens 5) | **Shipped 2026-08-24 — closed.** One new lens doc following the Lens 1-4 template, then applied as the analytical lens for Phase 26's shards. The 43 findings it surfaced were all fixed under Phase 26 the same day (v4.26.2). |
 | **45** | Code review smell baseline — the missing nine | Loosely sequenced after Phase 23's `build-code-reviewer-agent` independence decision (same file, redesign risk) — otherwise independent and small. |
 | **46** | Grilling — a shared batched-frontier interview primitive | Independent to build; full validation (turns-to-plan, before/after) rides Phase 14's harness once baselined. |
 | **47** | Diagnosing-bugs — a loop-construction catalog for the Iron Law | Independent, additive to already-shipped Phase 9. No blocker. |
@@ -887,7 +887,7 @@ exempt.
 
 Pairs with Phase 15 — same setup session, and the run it instruments is the one Phase 15
 performs. Split out of the large-codebase audit (Phase 32) because it is the half that gates
-Phase 26's roster audit, and 32's remaining items do not.
+Phase 27's roster audit, and 32's remaining items do not.
 
 - [ ] **Audit agent and command descriptions for shortening.** Claude picks a skill by reading every discovered name and description, and descriptions are truncated when there are many. Sparkle ships its whole command and agent roster into every consumer session. Descriptions must lead with the words a request would actually contain, and survive being cut.
 - [ ] **Enable `OTEL_LOG_TOOL_DETAILS=1` — it answers two open questions at once, neither covered by `.agent-logs/`'s own telemetry today.** The OpenTelemetry logs exporter records `skill_activated` events with names verbatim plus what triggered each one, and structured tool-call events (including `Read` file paths). (1) **Which agents never fire** — the empirical answer to which of the 40 earn their slot, pairing with the Phase 5 telemetry baseline. (2) **How often a given context/doc file is actually loaded in a real session** — e.g. `docs/guiding-principles.md`, cited from only 3 files (`CLAUDE.md`, `ROADMAP.md`, `docs/quality-engineering-strategy.md`) and none of them a command or agent dispatch prompt, so it's read by judgment call, not by anything a static grep can confirm actually fires. `claude_telemetry.py` aggregates tokens/turns by model with no per-file breakdown — this is the lever that gets one without reimplementing what OTEL already does.
@@ -1186,48 +1186,33 @@ Still open:
 
 ## Phase 26 — Prose polish
 
-**The mechanical passes are done — see `CHANGELOG.md`.** `subagent` is spelled one way,
-`Memory Bank` capitalization is settled, and the 95 over-60-word sentences are rewritten.
+**Shipped — this phase is closed.** The mechanical passes landed first (`subagent` spelled one
+way, `Memory Bank` capitalization settled, 95 over-60-word sentences rewritten). Then the Lens 5
+(Phase 44) read ran as four shards on 2026-08-24 — `agents/` (40 files), `context/*.md` top-level
+(36), `context/{levels,build-steps,init,c4-steps}/` (29), `templates/` (28 Markdown + 4 other) —
+producing **43 findings** (30 class 1, 4 class 2, 5 class 3, 2 class 4, none in classes 5–6), and
+**all 43 were fixed the same day in v4.26.2** (`CHANGELOG.md`; commit `d9a877d`). Shard 1
+(`commands/`, 19 files, five class-1 findings) had already shipped 2026-08-05.
 
-**The Lens 5 read is done; fixing what it found is not.** Four shards ran 2026-08-24 over
-`agents/` (40 files), `context/*.md` top-level (36), `context/{levels,build-steps,init,c4-steps}/`
-(29) and `templates/` (28 Markdown + 4 other), producing **43 findings** — 30 class 1, 4 class 2,
-5 class 3, 2 class 4, none in classes 5 or 6. Per-shard reports are in `.untracked/`
-(`lens5-shard{1,2,3,4}-*-report.md`), the brief is `.untracked/lens5-prose-read-brief.md`, and the
-lens itself is Phase 44's Lens 5 in `docs/guiding-principles.md`.
+The per-shard reports in `.untracked/` (`lens5-shard{1,2,3,4}-*-report.md`) are historical:
+Phases 52 and 61 have since renamed or removed several of the files they name
+(`auto-build-*`, `build-code-reviewer-agent.md`, `creative-architecture-agent.md`). The
+"re-read `templates/` after the fixes land" follow-up is dropped — Phases 52, 61, and 69 have
+each reworked those files since, so a 2026-08-24-scoped re-read is moot; template prose hygiene
+now rides Phase 69's rework of what `/sparkle:init` produces.
 
-**This phase is open because those 43 findings are unfixed.** That is the whole remainder:
+**What the read established, kept because it is recorded nowhere else:** grammar and syntax came
+back sound across the whole surface — zero doubled words, no encoding damage, no article-agreement
+errors, complete sentences, consistent tense. The defects were a different class than expected:
+the files *disagreed with each other* (a stated retry budget of 3 where the orchestrator
+dispatches 2; a workflow banner naming a command that does not exist), and each disagreement is
+a place an agent picks the wrong branch and does the wrong work.
 
-- [ ] **Fix the 43 Lens 5 findings**, shard by shard, against the reports in `.untracked/`.
-      Class 1 (30 of them) is the bulk and the cheapest. Take a shard per sitting rather than
-      the whole set — the reports are per-shard for that reason.
-- [ ] **Re-read `templates/` after the fixes land.** It is the one shard whose output ships
-      verbatim into consumer projects, so a prose defect there is copied into every project
-      `/sparkle:init` touches rather than staying in this repo.
-
-Mechanical correctness and register, deliberately scheduled after the graph phases: polishing
-prose in files Phases 7 and 23 are about to restructure is rework, and 194 of the terminology
-occurrences sit in text Phase 7 deletes.
-
-**Grammar and syntax came back sound** — zero doubled words across the whole surface, no encoding
-damage, no article-agreement errors. A sampled close read found complete sentences, consistent
-tense, and correct punctuation. The defects are a different class than expected: unreadable
-sentence length and terminology drift.
-
-Stated plainly so the coverage isn't overestimated. Mechanical detection catches doubled words, unbalanced fences, encoding damage, broken paths, terminology drift, and sentence length. It cannot catch awkward phrasing, unclear antecedents, subject–verb disagreement across a long clause, or a sentence that is grammatical but says the wrong thing. A genuine full-prose read of 32,000 lines is a separate, larger job — worth scoping only if the fixes above turn up more than they should.
-
-Shard 1 of the full prose read (`commands/`, 19 files) completed 2026-08-05. **Five findings, all class 1 — grammatical prose that misdescribes the system.** Zero unclear antecedents, zero ambiguous instructions, zero awkward phrasing met the bar; 15 of 19 files were clean.
-
-That distribution is the useful result. The writing is not the problem — **the files disagree with each other**, and each disagreement is a place an agent picks the wrong branch and does the wrong work. Fix these before any prose-polish pass.
-
-Shard 1 of the full prose read (`commands/`, 19 files) completed 2026-08-05; its five contradiction findings are fixed — see `CHANGELOG.md`.
-
-**The remaining surface (`agents/`, `context/`, `templates/`) is done, under Lens 5 (Phase 44) rather
-than the original plain-grammar brief** — `.untracked/lens5-prose-read-brief.md` superseded
-`.untracked/full-prose-read-brief.md` for these shards once the lens shipped, adding the no-op test,
-negation pitfall, information hierarchy, context-pointer wording, and leading-words checks on top of
-Shard 1's class-1 (grammatical-but-wrong) check. Four shards, all complete, none of their findings fixed
-yet:
+Mechanical detection catches doubled words, unbalanced fences, encoding damage, broken paths,
+terminology drift, and sentence length. It cannot catch awkward phrasing, unclear antecedents,
+subject–verb disagreement across a long clause, or a sentence that is grammatical but says the
+wrong thing. A genuine line-by-line read of the full ~32,000 lines is a separate, larger job —
+worth scoping only if a later pass turns up more than it should.
 
 ---
 
@@ -1992,9 +1977,9 @@ per-dispatch and per-phase, not per-`Bash`-call.
 **Shipped 2026-08-24 — this phase is closed.** Lens 5 is in `docs/guiding-principles.md`
 with all five checks, § Applying these principles maps it to Phase 26, and the lens was then
 run as four shards over `agents/`, `context/*.md`, `context/{levels,build-steps,init,c4-steps}/`
-and `templates/`. **The 43 findings those shards produced are not fixed** — that work is
-Phase 26's, and is the reason Phase 26 is still open. Kept below: why the lens exists and how
-it differs from Lens 1, because Phase 26 reads against it.
+and `templates/`. **The 43 findings those shards produced were all fixed the same day in
+v4.26.2** (Phase 26, `CHANGELOG.md`). Kept below: why the lens exists and how it differs from
+Lens 1, because Phase 26 reads against it.
 
 Added 2026-08-23, from a review of [mattpocock/skills'
 `writing-for-agents`](https://github.com/mattpocock/skills/blob/main/skills/productivity/writing-for-agents/SKILL.md),
