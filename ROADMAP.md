@@ -3260,6 +3260,46 @@ it.
 
 ---
 
+## Phase 70 — The Iron Law on `/sparkle:task`'s bug-fix path, loaded only when it is a bug
+
+Added 2026-09-10, found while shipping Phase 47 (7.5.0). `/sparkle:task`'s own description
+leads with *"Fix a bug"*, but its fast path runs `build-tdd-agent` in its normal RED→GREEN
+mode. That mode never reads `context/iron-law.md`, because the agent loads it only on fix-loop
+re-entry (`agents/build-tdd-agent.md` § Handling Test Failures). So a Level 1 bug fix gets a
+test and a patch, with no root cause required, no iteration record, and no
+`scripts/investigation-guard.sh`. This is the one path where building a reproduction from
+nothing (Phase 47's catalog) matters most, and it is the one path that never reaches it.
+
+**Load it as needed, not always.** Typos and config changes are most of Level 1 and have no
+defect to diagnose, so they keep today's path and pay nothing. This is the same
+pay-only-when-fixing rule `build-tdd-agent` already follows on re-entry.
+
+- [ ] **Route on the classification the command already makes.** `context/complexity-evaluation.md`
+      Q1 already asks *"Is this a bug fix, typo, or simple config change?"* When the answer is
+      *bug fix*, `/sparkle:task` tells the fast-path TDD dispatch that this is a defect. Typo and
+      config answers dispatch exactly as today. This adds no new judgment to the command.
+- [ ] **In defect mode, `build-tdd-agent` reads `iron-law.md` first and runs its four phases
+      before GREEN.** The RED test is phase 1's reproduction (catalog rung 1), so the shapes
+      already line up: the failing test is written, the root cause is established and
+      falsifiably checked, and only then does code change. The agent applies `iron-law.md`'s
+      own § When this applies carve-out, so a bug whose cause arrives with its report gets the
+      short honest record, not a manufactured investigation.
+- [ ] **Gate the record the way the build pipeline does.** The agent appends the iteration
+      record to a `.sparkle/.test-logs/` file. `/sparkle:task` runs
+      `scripts/investigation-guard.sh` over it before the commit step. The command runs it,
+      never the agent being checked, per `iron-law.md` § The check. Without the gate, the
+      requirement is unchecked prose.
+- [ ] **Decide what an escalation does on the fast path.** Today there is no fix loop to
+      escalate out of. When the investigation escalates (the bug will not reproduce, or its
+      cause lies outside the task's files), the fast path should stop before committing and
+      say why, then offer `--full` (the complete `/sparkle:build` pipeline) or re-scoping as
+      Level 2. It should not commit an unexplained patch.
+- [ ] **Prove it on a real Level 1 bug-fix run**: confirm the defect-mode dispatch fires,
+      the guard runs, and a typo task still takes the untouched path. `scripts/hello-world-check.sh`
+      or a bug-fix variant of its fixture.
+
+---
+
 ## Open questions
 
 Carried from `.untracked/sparkle-determinism-design-2026-08-05.md`; each blocks a specific item above.
