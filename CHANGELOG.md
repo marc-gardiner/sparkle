@@ -7,6 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.5.0] - 2026-09-10
+
+A fix loop that has no reproduction yet now has a method for building one, instead of only
+being told to. `context/iron-law.md` phase 1 points at a new disclosed reference with a
+ranked menu of loop shapes, a route for intermittent failures, and one for slowdowns; and
+every fix loop now tags its debug lines and redacts secrets from anything it captures.
+From `ROADMAP.md` Phase 47.
+
+### Added
+
+- **`context/iron-law/reproduction-catalog.md` — how to build the loop phase 1 asks for.**
+  Ten rungs, cheapest and closest to the defect first: failing test at the nearest test
+  seam, HTTP script, CLI + snapshot diff, headless-browser script, replayed capture,
+  throwaway harness, property/fuzz loop, `git bisect run` harness, differential loop, and a
+  human-in-the-loop script as last resort — which a subagent, having no person to prompt,
+  writes and then escalates with. Two named routes beside it: an **intermittent failure**
+  aims for a higher reproduction rate rather than a clean repro (loop, parallelise, stress,
+  narrow the timing window), records the rate as its `Reproduction:`, and reaches the
+  existing "reproduces intermittently" escalation only once those still can't settle an
+  observation; a **timing regression** is the named exception to "read the logs" — take a
+  baseline on a known-good revision, then bisect against a threshold above the noise.
+  Ordering and techniques follow mattpocock/skills'
+  [`diagnosing-bugs`](https://github.com/mattpocock/skills/blob/main/skills/engineering/diagnosing-bugs/SKILL.md).
+  It is a separate file because Sparkle's fix loops mostly start from a failing test that
+  already *is* the reproduction; `build-batch-test-agent` and
+  `build-adversarial-verifier-agent` load `iron-law.md` on every run, and only the loops
+  with no such test pay for the catalog.
+- **`context/iron-law.md` phase 1 — debug-line tagging and captured-artifact redaction,
+  inline.** Every debug line carries one `[DEBUG-xxxx]` tag per loop, so removing them
+  before commit is one grep, and the same bullet settles that a debug line is observation,
+  not a fix — the one source edit the investigation makes. Any HAR file, log dump, core
+  dump, or request quoted into the record shows `<REDACTED>` in place of secrets, and the
+  loop is built against environment variables so the script carries a variable's name,
+  not its value. The iteration record points back at the rule. Nothing in the Iron Law
+  covered secrets riding along in a captured artifact before.
+
 ### Fixed
 
 - **`ROADMAP.md` Phase 26 no longer describes finished work as open.** The Lens 5 prose-read's
