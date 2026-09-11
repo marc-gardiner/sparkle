@@ -3338,6 +3338,39 @@ reasoning, the file layout, and the remaining open decisions are in `docs/learne
 
 ---
 
+## Phase 72 — The Dreaming Pass: memory-bank consolidation beyond `_learned/`
+
+Added 2026-09-11, sketch only — design in `docs/learner-loop-design.md` § 9. Surfaced while
+reviewing Phase 71: asked whether Sparkle has any existing mechanism to refresh Memory or search
+it for redundant, incomplete, or misleading content, the answer turned out to be narrow and
+scattered — `/sparkle:init`'s Memory Refresh catches the four canonical files drifting from the
+**codebase**, but nothing catches them drifting from **each other**. The one place this pattern
+already works well is `commands/ship.md`'s `learn.rules-extract` (merge/expire/prune/promote for
+`agent-rules/_learned/`, just hardened against treating low recurrence as low importance) — and it
+works there for structural reasons (one writer, a bounded corpus with computable overlap,
+retirement-not-deletion by default) that don't hold for free-prose Memory written by half a dozen
+different commands.
+
+**Needs a spike before it's more than a sketch** — unlike Phase 71's SBOM piece, "does two files'
+prose actually agree" isn't mechanically checkable the way a package manifest diff is, and an
+over-firing detector is worse than none (trains the human to ignore the report).
+
+- [ ] **Spike first.** Run one read-across pass, by hand, on a real, mature memory bank, and check
+      whether it surfaces anything genuinely true and non-obvious before committing to a mechanism
+      (`docs/learner-loop-design.md` § 9.5 — same posture `docs/level4-fog-of-war-design.md` takes
+      on its own open question).
+- [ ] **If the spike holds up, fold detection into `/sparkle:init`'s Memory Refresh** as a new R4
+      agent reading the four canonical files together rather than one at a time, on the same
+      re-run cadence as Phase 71's SBOM diff — one clock for Memory freshness, not two (§ 9.4).
+- [ ] **Report-only, human confirms, `high-stakes` exemption carries over** from the just-hardened
+      `commands/ship.md` § Expire Stale Bullets — nothing here auto-edits, and nothing security-
+      or data-integrity-relevant gets silently proposed for removal (§ 9.4).
+- [ ] **Resolve before building**: reliability of a semantic prose read, refresh-cadence cost,
+      whether scope extends past the four canonical files to `tasks/`/`creative/`/`research/`, and
+      where a declined-or-pending proposal lives between runs (§ 9.5).
+
+---
+
 ## Open questions
 
 Carried from `.untracked/sparkle-determinism-design-2026-08-05.md`; each blocks a specific item above.
