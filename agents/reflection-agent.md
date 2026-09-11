@@ -319,16 +319,28 @@ If none, write "None — no guardrail misses this build."
 
 These learnings stay in this reflection document; `/sparkle:ship` later consolidates them into `agent-rules/_learned/` as reusable rules (reflection itself writes nothing outside this doc). Each learning MUST follow this format:
 
-**Format**: `- **[category]** ([scope hint]): [1-line actionable directive]`
+**Format**: `- **[category]** ([scope hint])[ high-stakes]: [1-line actionable directive]`
 
 - **[category]**: Topic slug — e.g., error-handling, testing-patterns, api-design, performance, security, data-validation
 - **[scope hint]**: What files/areas this applies to — e.g., `*.ts`, `src/api/`, `database queries`
+- **`high-stakes`** *(append only when it applies; omit otherwise)*: mark it when getting this
+  wrong is irreversible, unsafe, or destructive — data loss/corruption, a security exposure, a
+  production incident, an invariant that must never be violated. This is a judgment about **the
+  cost of being wrong**, not about how often the situation will recur. `/sparkle:ship`'s
+  consolidation (§ Expire Stale Bullets, § Prune Long Files in `commands/ship.md`) exempts a
+  `high-stakes` bullet from removal by elapsed time or a low evidence/reinforcement count — a
+  lesson learned once from a real incident doesn't stop mattering because nobody hit that exact
+  path again, and "never reinforced" is true of almost every genuinely severe, low-frequency
+  lesson. Mark it here, now, while you still have the why in view — consolidation later has only
+  the bullet text and a recurrence count to go on, and recurrence count is exactly the wrong
+  signal for this.
 - **[directive]**: Single sentence, imperative mood, no explanation. The WHY is in the reflection body above.
 
 **Examples:**
 - **error-handling** (`*.ts`, `*.tsx`): Validate API response shape with a type guard before destructuring
 - **testing-patterns** (`*.test.*`): Mock external HTTP calls at the adapter layer, not inside business logic
 - **performance** (`src/api/`): Use cursor-based pagination for endpoints that may return >100 items
+- **security** (`src/auth/`) high-stakes: Never log a raw session token, even at debug level
 
 **Learnings for this task:**
 
