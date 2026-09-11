@@ -2,7 +2,7 @@
 
 **Purpose**: Detect if this is an existing codebase ("brownfield") vs a new/starter project ("greenfield"), and if brownfield, launch explorer subagents to properly populate Memory.
 
-#### 1.1.1: Assess Codebase Maturity
+#### Assess Codebase Maturity
 
 Run the following checks to determine if this is a meaningful existing codebase:
 
@@ -22,7 +22,7 @@ git rev-list --count HEAD 2>/dev/null
 ls .env.example docker-compose.yml Dockerfile Makefile tsconfig.json .eslintrc* .prettierrc* jest.config.* vitest.config.* 2>/dev/null
 ```
 
-#### 1.1.2: Repository Structure Detection (Mono-repo vs Poly-repo)
+#### Repository Structure Detection (Mono-repo vs Poly-repo)
 
 **Purpose**: Determine if this is a mono-repo (multiple services/apps in one repository) or a poly-repo (single service/app per repository).
 
@@ -87,19 +87,19 @@ ls -d apps packages services libs modules projects 2>/dev/null
 - **Shared Packages**: [list of shared package directories if mono-repo]
 ```
 
-#### 1.1.3: Classification Criteria
+#### Classification Criteria
 
-**GREENFIELD** (simple starter repo) - Skip to Step 1.3:
+**GREENFIELD** (simple starter repo) - skip to `context/init/init-flow.md § Create Minimal Memory (Greenfield) + v2 Directory Structure (Both Paths)`:
 - Less than 10 source files, OR
 - Less than 5 git commits, OR
 - Only contains boilerplate/scaffold files (README, single config, etc.)
 
-**BROWNFIELD** (meaningful existing codebase) - Proceed to Step 1.1.4 (explorer agents):
+**BROWNFIELD** (meaningful existing codebase) - proceed to `§ Launch Explorer Subagents (Brownfield Only)`:
 - 10+ source files, AND
 - Multiple directories with source code, AND
 - Evidence of established patterns (tests, configs, multiple modules)
 
-#### 1.1.4: Launch Explorer Subagents (Brownfield Only)
+#### Launch Explorer Subagents (Brownfield Only)
 
 If brownfield detected, launch **parallel explorer subagents** to discover the codebase. Use the Task tool with `subagent_type: "Explore"`.
 
@@ -183,7 +183,7 @@ Prompt: "Discover the development workflow and conventions. Find:
 Output development commands and setup suitable for .sparkle/technology.md"
 ```
 
-**Agent 4: Mono-repo Workspace Discovery** (ONLY if mono-repo detected in Step 1.1.2)
+**Agent 4: Mono-repo Workspace Discovery** (ONLY if mono-repo detected in `§ Repository Structure Detection (Mono-repo vs Poly-repo)`)
 ```
 Prompt: "This is a mono-repo. Analyze the workspace structure in detail:
 1. List all apps/services with their purposes (check apps/, services/, projects/)
@@ -241,15 +241,16 @@ monitoring/alerting configs, i18n files, accessibility tests.
 Output a structured summary following the product-template.md format."
 ```
 
-#### 1.1.5: Synthesize Explorer Results
+#### Synthesize Explorer Results
 
 After all explorer agents complete:
 
 1. **Create `.sparkle/product.md`**: copy the template from
    `${CLAUDE_PLUGIN_ROOT}/templates/product-template.md`, then populate it with Agent 5's
    discovery — project name and description, core purpose and goals, key stakeholders (if
-   discoverable), high-level scope — plus the **Repository Structure section** (from Step
-   1.1.2). Mark any section Agent 5 could not determine as `[To be determined]`.
+   discoverable), high-level scope — plus the **Repository Structure section** (from
+   `§ Repository Structure Detection (Mono-repo vs Poly-repo)`). Mark any section Agent 5
+   could not determine as `[To be determined]`.
 
 2. **Create `.sparkle/technology.md`** with:
    - Technology stack summary

@@ -19,9 +19,9 @@ It is also the **setup hub**: two one-time configuration flows that used to be t
 ## Entry
 
 **Classify the subcommand first.** Read the first token of `$ARGUMENTS` and pick the
-branch in Step 0.1 before running anything else. Which sub-flow you load — and which
-graph node you enter — depends on it, and classification is pure argument parsing:
-it costs no bash and no tool call.
+branch in `§ Classify the Subcommand` before running anything else. Which sub-flow you
+load — and which graph node you enter — depends on it, and classification is pure
+argument parsing: it costs no bash and no tool call.
 
 **Then run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.** Every
 branch here configures a repo rather than advancing a work item, so all three record
@@ -30,13 +30,13 @@ skip. Per-branch deltas:
 
 | Branch | Node | Entry-lane delta |
 |---|---|---|
-| *(none)* | `ops.init` | The entry lane runs **after** § Step 0 of `context/init/init-flow.md` — the one ordering exception in the plugin: permissions are pre-provisioned before any bash runs, and `entry.discovery-check` runs bash. |
+| *(none)* | `ops.init` | The entry lane runs **after** `context/init/init-flow.md § Pre-Provision the Deny List` — the one ordering exception in the plugin: permissions are pre-provisioned before any bash runs, and `entry.discovery-check` runs bash. |
 | `uat` | `ops.uat-init` | `entry.phase-gate` executes **Phase Gate: /sparkle:init uat** in `phase-gates.md` (soft overwrite prompt only). No ordering exception — the entry lane runs first. |
 | `ux` | `ops.ux-ingest` | `entry.phase-gate` executes **Phase Gate: /sparkle:init ux** in `phase-gates.md`. No ordering exception — the entry lane runs first. |
 
 ---
 
-## Step 0.1: Check Arguments
+## Classify the Subcommand
 
 **Arguments provided**: `$ARGUMENTS`
 
@@ -51,8 +51,9 @@ skip. Per-branch deltas:
 
 **Load exactly one of those files.** They are mutually exclusive branches, not
 chapters of one document — loading a sub-flow you are not running is the whole cost
-this dispatch exists to avoid. Everything after the load is that file's own step
-numbering; pass it the remaining arguments (the subcommand token is consumed here).
+this dispatch exists to avoid. Everything after the load is that file's own named
+sections, run top-to-bottom; pass it the remaining arguments (the subcommand token is
+consumed here).
 
 ### Unrecognised First Token
 

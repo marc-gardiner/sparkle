@@ -1,9 +1,10 @@
 # Init — Learner Loop setup (SBOM, toolchain, skill map)
 
-**Loaded by** `${CLAUDE_PLUGIN_ROOT}/context/init/init-flow.md` Step 4.7, inline, the same way
-Step 4.5 loads `uat-init.md`. Not a standalone `/sparkle:init` subcommand — there is no
-`/sparkle:init learn` token; this file only ever runs as part of the default init flow, on
-first run when the user opts in.
+**Loaded by** `context/init/init-flow.md § Optional Learner Loop Setup (Greenfield + Brownfield)`,
+inline, the same way `context/init/init-flow.md § Optional UAT Setup (Greenfield + Brownfield)`
+loads `uat-init.md`. Not a
+standalone `/sparkle:init` subcommand — there is no `/sparkle:init learn` token; this file only
+ever runs as part of the default init flow, on first run when the user opts in.
 
 **What this builds**: the Learner Loop's backbone, per `docs/learner-loop-design.md` § 3-5 —
 a generated SBOM, a hand-kept toolchain manifest, and the first skill map derived from the two.
@@ -12,15 +13,17 @@ log entry, the plan-time preview, `/sparkle:learn`, measurement); those read `sk
 once it exists but are not part of this step.
 
 **Default location**: `.sparkle/.local/learning/` (§ 6) — gitignored by `.sparkle/.local/`'s
-existing `.gitignore` entry (Step 1.3 of `init-flow.md`), so nothing this step writes needs a
-commit. This is the design's candidate default, not yet confirmed against real multi-project
-usage; a project can move it by hand-editing the paths below after the fact.
+existing `.gitignore` entry (`context/init/init-flow.md § Create Minimal Memory (Greenfield) + v2 Directory Structure (Both Paths)`),
+so nothing this step writes needs a commit. This is the design's candidate default, not yet
+confirmed against real multi-project usage; a project can move it by hand-editing the paths
+below after the fact.
 
 ---
 
 ## When It Runs
 
-- Offered inline by `/sparkle:init` Step 4.7, after the optional C4 recommendation (Step 4.6),
+- Offered inline by `context/init/init-flow.md § Optional Learner Loop Setup (Greenfield + Brownfield)`, after
+  the optional C4 recommendation (`context/init/init-flow.md § Optional C4 Architecture Documentation (Brownfield Only)`),
   on **both** greenfield and brownfield first runs — only when the user opts in.
 - On every re-run once `skill-map.yaml` already exists, this file is **not** re-entered — the
   refresh instead runs through `context/init/memory-refresh.md`'s SBOM diff sub-step, which
@@ -48,7 +51,7 @@ gitignored `.local/` tree — there is nothing to route through `chore/sparkle-i
 
 ## Workflow
 
-### Step 0: Skip Conditions
+### Skip Conditions
 
 Skip this entire file **silently** (no prompt, no message) when any of:
 - `.sparkle/.local/learning/skill-map.yaml` already exists (re-run territory — handled by
@@ -56,7 +59,7 @@ Skip this entire file **silently** (no prompt, no message) when any of:
 - No ecosystem manifest was detected in Discovery's `ECOSYSTEM ===` section (nothing to build
   an SBOM from).
 
-### Step 1: Opt-In Prompt
+### Opt-In Prompt
 
 ```
 ─────────────────────────────────────────────────────────────────────────────
@@ -76,13 +79,14 @@ short hand-kept toolchain file, and the first skill map to
 Set up the Learner Loop now? [y/N]:
 ```
 
-If **N**: skip to Step 5 of `init-flow.md` (this file contributes nothing further). Print no
-further output — same "skipped silently if declined" discipline as UAT (Step 4.5) and C4
-(Step 4.6).
+If **N**: continue to `context/init/init-flow.md § Commit Init Writes (Branch Routing)` (this file
+contributes nothing further). Print no further output — same "skipped silently if declined"
+discipline as UAT (`context/init/init-flow.md § Optional UAT Setup (Greenfield + Brownfield)`) and C4
+(`context/init/init-flow.md § Optional C4 Architecture Documentation (Brownfield Only)`).
 
 If **Y**: continue.
 
-### Step 2: Pick the Ecosystem and SBOM Tool
+### Pick the Ecosystem and SBOM Tool
 
 From Discovery's `ECOSYSTEM ===` manifests, map to the ecosystem's own SBOM tool
 (§ 3.2 — "whatever standard tool that ecosystem has"):
@@ -121,7 +125,7 @@ If **N** or install fails: print the manual install command and skip the rest of
 (no `sbom.cdx.json`, no `skill-map.yaml` — nothing partial is written). This is not a hard
 failure of init; it's an unmet dependency for an optional step.
 
-### Step 3: Generate the SBOM
+### Generate the SBOM
 
 Run the tool's command from the table above. Write (or move) the result to
 `.sparkle/.local/learning/sbom.cdx.json`, creating the directory tree first.
@@ -129,7 +133,7 @@ Run the tool's command from the table above. Write (or move) the result to
 If the command errors, print the error and skip the rest of this file — same non-fatal
 handling as a missing tool.
 
-### Step 4: Toolchain Interview (a handful of entries)
+### Toolchain Interview (a handful of entries)
 
 Short, per § 3.2 — "small, changes rarely, and is the one part of this that stays hand-
 maintained on purpose." Four questions, prefilled where Discovery already knows the answer:
@@ -147,7 +151,7 @@ Q4/4: (auto-filled, not asked) Claude Code + Sparkle vSPARKLE_VERSION — from
 Read `templates/toolchain-template.yaml`, substitute the answers, write to
 `.sparkle/.local/learning/toolchain.yaml`.
 
-### Step 5: Derive the Skill Map (§ 3.3 — the SBOM-to-skill-area mapping)
+### Derive the Skill Map (§ 3.3 — the SBOM-to-skill-area mapping)
 
 1. From `sbom.cdx.json`, take the **direct** components — the root component's `dependsOn`
    list (CycloneDX's own graph, not a heuristic). Everything else in the SBOM is transitive
@@ -196,7 +200,7 @@ Read `templates/toolchain-template.yaml`, substitute the answers, write to
 6. Read `templates/skill-map-template.yaml`, substitute the confirmed grouping, write to
    `.sparkle/.local/learning/skill-map.yaml`.
 
-### Step 6: Create the Log/Digest Directories
+### Create the Log/Digest Directories
 
 ```bash
 mkdir -p .sparkle/.local/learning/log .sparkle/.local/learning/digest
@@ -205,7 +209,7 @@ mkdir -p .sparkle/.local/learning/log .sparkle/.local/learning/digest
 Both start empty — Phase 71 Step 1 (`/sparkle:ship` writing a log entry) and Step 3
 (`/sparkle:learn` writing a digest) are what populate them; neither is built yet.
 
-### Step 7: Summary
+### Summary
 
 ```
 ✓ Learner Loop set up:
@@ -217,15 +221,16 @@ This is gitignored and local to this machine. Nothing reads it yet (Phase 71 Ste
 not built) — it's ready for when they are.
 ```
 
-Add one line to `init-flow.md`'s final summary (Step 5) noting the Learner Loop was
+Add one line to `context/init/init-flow.md § Final Summary and Next Steps` noting the Learner Loop was
 configured, same pattern as the UAT and C4 notes.
 
 ---
 
 ## Usage
 
-There is no direct invocation — this file only runs inline from `/sparkle:init` Step 4.7. To
-redo the setup after declining it, re-run `/sparkle:init` (Step 4.7 re-offers it as long as
+There is no direct invocation — this file only runs inline from
+`context/init/init-flow.md § Optional Learner Loop Setup (Greenfield + Brownfield)`. To redo the setup
+after declining it, re-run `/sparkle:init` (that section re-offers it as long as
 `skill-map.yaml` doesn't exist yet).
 
 ---
@@ -245,8 +250,8 @@ redo the setup after declining it, re-run `/sparkle:init` (Step 4.7 re-offers it
 
 ## Notes
 
-- This step is **idempotent by absence**: once `skill-map.yaml` exists, `init-flow.md` Step 4.7
-  never re-offers it — `context/init/memory-refresh.md`'s SBOM diff sub-step takes over from
-  here on every re-run.
+- This step is **idempotent by absence**: once `skill-map.yaml` exists,
+  `context/init/init-flow.md § Optional Learner Loop Setup (Greenfield + Brownfield)` never re-offers it —
+  `context/init/memory-refresh.md`'s SBOM diff sub-step takes over from here on every re-run.
 - Nothing this file writes is read by an agent (`docs/learner-loop-design.md` § 2 principle 1)
   — it is written for a human, and for Phase 71's later steps once they're built.
