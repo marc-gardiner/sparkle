@@ -16,7 +16,7 @@ freely by users.
 **Graph node**: `ops.uat-init`. `commands/init.md` has already run the entry lane
 and classified the subcommand before loading this file; `entry.phase-gate` executed
 the **Phase Gate: /sparkle:init uat** section of `phase-gates.md`, whose only
-behaviour is the soft overwrite prompt in Step 0.1 below.
+behaviour is the soft overwrite prompt in `§ Overwrite Prompt` below.
 
 ---
 
@@ -41,7 +41,7 @@ behaviour is the soft overwrite prompt in Step 0.1 below.
 
 ## Workflow
 
-### Step 0: Parse Args
+### Parse Args
 
 `commands/init.md` has already consumed the `uat` token. What remains:
 
@@ -51,7 +51,7 @@ Remaining $ARGUMENTS:
   (no args)    # standard interactive run
 ```
 
-### Step 0.1: Overwrite Prompt
+### Overwrite Prompt
 
 `entry.phase-gate` has no hard checks here. Its only behaviour: if
 `.sparkle/uat-config.md` already exists, prompt:
@@ -64,7 +64,7 @@ Overwrite? [y/N]:
 
 With `--force`, skip the prompt and overwrite.
 
-### Step 1: Discover Project Context
+### Discover Project Context
 
 Read (silently — for question prefill, not output):
 - `.sparkle/product.md` — extract Key Personas (`Personas:` or `## Key Personas` section). Each role becomes a row in the persona-map question.
@@ -72,7 +72,7 @@ Read (silently — for question prefill, not output):
 
 If `product.md` is missing or empty, default to `["admin", "user"]` for the persona prompt.
 
-### Step 2: Conduct the Interview (One Question at a Time)
+### Conduct the Interview (One Question at a Time)
 
 Ask each question, wait for the user's answer, validate, store, then move to the next. Echo the running config back to the user every 3-4 questions so they can sanity-check.
 
@@ -260,7 +260,7 @@ Q12/12: Screenshot retention policy?
 Choose [1/2/3] (default: 3 with N=10):
 ```
 
-### Step 3: Render the Config
+### Render the Config
 
 Compose `.sparkle/uat-config.md` from the answers, using `${CLAUDE_PLUGIN_ROOT}/templates/uat-config-template.md` as the structure. Substitute the answered values into:
 - `## Environments` table (one row per URL the user provided; mark the dev URL as Default: yes)
@@ -271,7 +271,7 @@ Compose `.sparkle/uat-config.md` from the answers, using `${CLAUDE_PLUGIN_ROOT}/
 
 Set `**Status**: Configured` and `**Last Updated**: <today, YYYY-MM-DD>`.
 
-### Step 4: Echo + Confirm
+### Echo + Confirm
 
 Show the rendered config to the user (full file contents). Ask:
 
@@ -281,7 +281,7 @@ Write this to .sparkle/uat-config.md? [Y/n]:
 
 On Y, write the file. On n, ask which question to revise and re-prompt only that question, then re-render.
 
-### Step 5: Verify .gitignore
+### Verify .gitignore
 
 After writing, **Grep** `.gitignore` for the vault path. If absent:
 
@@ -292,7 +292,7 @@ After writing, **Grep** `.gitignore` for the vault path. If absent:
 
 Append the path. If `.gitignore` doesn't exist, create it with the vault path entry.
 
-### Step 6: Suggest Next Steps
+### Suggest Next Steps
 
 ```
 ✓ .sparkle/uat-config.md written.
