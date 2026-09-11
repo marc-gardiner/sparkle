@@ -7,13 +7,35 @@
 # of something it had no reason to know existed. That is a correctness bug in the
 # instructions, and it is checkable, so it is a check (ROADMAP.md Phase 4).
 #
-# Two reference kinds, both resolved against the repo root this script ships in:
+# Three reference kinds, all resolved against the repo root this script ships in:
 #
 #   R1  ${CLAUDE_PLUGIN_ROOT}/<path>  — the plugin-root form used across commands/,
 #       agents/, context/, templates/ and skills/. A trailing glob segment (build-*.md)
 #       passes when at least one file matches; a bare directory must exist as one.
 #   R2  scripts/<name>.sh, hooks/<name>.sh, templates/<name>  — repo-relative paths
 #       named in backticks. Same failure, written a different way.
+#   R3  `§ Heading Text` (same file) or `path/to/file.md § Heading Text` (cross-file)
+#       — a named-section citation, checked ONLY in R3_SCOPE below. The `/sparkle:init`
+#       command family stopped numbering its steps there (2026-09-11, ROADMAP.md's own
+#       header already rejected numeric-only cross-references for phases — "name it,
+#       don't just number it") because a numeric label like "Step 4.9" tells a reader
+#       nothing and nothing ever checked whether it still existed where cited;
+#       renumbering broke a live cross-reference during that same cleanup, silently,
+#       which is what R3 exists to catch automatically from now on. A citation may
+#       quote a shortened prefix of a long heading — checked as a substring — and
+#       never contains its own backtick even when the real heading does (the check
+#       strips backticks off the heading before comparing, so the citation stays a
+#       single plain span).
+#
+#       Scope is deliberately narrow, not repo-wide: a much older, looser `` `file.md
+#       § Heading` `` habit already exists across dozens of files (agents/, context/,
+#       README.md), several citing a *target project's* runtime memory (`product.md`,
+#       `technology.md`) that has no path on disk in Sparkle's own repo — those are not
+#       stale references, they're instructions about a file that only exists once a
+#       consumer project has run `/sparkle:init`, and R3 would wrongly fail every one
+#       of them. Auditing that older convention — is each hit a real Sparkle-repo path,
+#       or a target-project instruction, and does the real ones' heading still exist —
+#       is a separate, larger pass than this cleanup, not folded in here.
 #
 # Scanned: every tracked *.md outside docs/. docs/ is design-record
 # prose that deliberately cites files as they stood at the time; ROADMAP.md and
@@ -63,6 +85,33 @@ declared_missing() {
     case "$path" in "$prefix"*) return 0 ;; esac
   done <<EOF
 $DECLARED_MISSING
+EOF
+  return 1
+}
+
+# --- R3 scope ----------------------------------------------------------------------
+#
+# Files R3 actually checks (as the CITING file — the section being cited can be in
+# any file on disk). Widen this list as more of the plugin adopts named, non-numeric
+# section citations in place of "Step N" — each addition should follow its own
+# cleanup of that file's citations, the same way this list started with the
+# `/sparkle:init` command family.
+R3_SCOPE="
+commands/init.md
+commands/doctor.md
+README.md
+"
+
+in_r3_scope() {
+  local rel="$1" line
+  case "$rel" in
+    context/init/*) return 0 ;;
+  esac
+  while IFS= read -r line; do
+    [ -z "$line" ] && continue
+    [ "$rel" = "$line" ] && return 0
+  done <<EOF
+$R3_SCOPE
 EOF
   return 1
 }
@@ -126,6 +175,31 @@ while IFS= read -r f; do
     declared_missing "$ref" && { missing_hits=$((missing_hits + 1)); continue; }
     report "R2 $rel: \`$ref\` does not exist"
   done < <(grep -oh '`\(scripts\|hooks\|templates\|skills\|agents\|commands\|benchmark\|graph\|context\)/[A-Za-z0-9._*/-]*`' "$f" | tr -d '`' | sort -u)
+
+  # R3 — named-section citations, `§ Heading Text` or `path § Heading Text`, both
+  # inside one backtick span (a span split across two lines is an authoring bug —
+  # the grep below is single-line, same as R1/R2, so it would silently miss half
+  # a broken citation rather than flag it; keep every citation on one line).
+  # Scoped to R3_SCOPE (see above) — not every file with a `§` is in scope yet.
+  in_r3_scope "$rel" && while IFS= read -r ref; do
+    [ -z "$ref" ] && continue
+    checked=$((checked + 1))
+    case "$ref" in
+      '§ '*) target_file="$rel"; needle="${ref#'§ '}" ;;
+      *' § '*) target_file="${ref%% § *}"; needle="${ref#* § }" ;;
+      *) continue ;;
+    esac
+    if [ ! -f "$ROOT/$target_file" ]; then
+      report "R3 $rel: \`$ref\` — target file $target_file does not exist"
+      continue
+    fi
+    # Headings may carry their own inline backticks (e.g. a heading naming a
+    # file); the citation never does, by convention, so strip backticks off
+    # the heading side only before the substring check.
+    if ! grep -h '^#\{1,6\} ' "$ROOT/$target_file" 2>/dev/null | tr -d '`' | grep -qF -- "$needle"; then
+      report "R3 $rel: \`$ref\` — no heading in $target_file contains \"$needle\""
+    fi
+  done < <(grep -oh '`[^`]*§[^`]*`' "$f" | tr -d '`' | sort -u)
 done < <(find "$ROOT" -name '*.md' -type f -not -path '*/.git/*' -not -path '*/node_modules/*')
 
 # A declared-missing entry is a claim about the repo, so it is checked like any other.

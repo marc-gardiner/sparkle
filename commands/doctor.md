@@ -298,7 +298,7 @@ Reconciles drift back to the canonical state: **C8** structure/naming drift, the
    - **COLLISION, both content-bearing** → keep the canonical-cased file; move the variant to `.sparkle/.archive-drift/<name>.<n>` (committed, not deleted) and flag it **RED** in the summary as needing a manual merge. Never auto-merge prose.
    - **MISSING** → report only (normalize never fabricates content); point to `/sparkle:init`.
    - **STRAY** → never touched; reported with its C8 guidance.
-3. **Provision the C9 label set** (idempotent; runs directly, not via the admin PR — labels are repo-side, not files). Skip silently if no PR CLI. Using the `ensure_label` helper from `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § Label provisioning, ensure all five `sparkle:*` labels exist:
+3. **Provision the C9 label set** (idempotent; runs directly, not via the admin PR — labels are repo-side, not files). Skip silently if no PR CLI. Using the `ensure_label` helper from `context/pr-conventions.md § Label provisioning`, ensure all five `sparkle:*` labels exist:
    ```bash
    ensure_label() { gh label create "$1" --color "$2" --description "$3" 2>/dev/null || true; }
    ensure_label "sparkle:feature"                0e8a16 "Sparkle: feature/task work"
@@ -307,7 +307,7 @@ Reconciles drift back to the canonical state: **C8** structure/naming drift, the
    ensure_label "sparkle:init"                   c5def5 "Sparkle: state initialization"
    ensure_label "sparkle:migration"              d93f0b "Sparkle: structural migration"
    ```
-4. **CODEOWNERS backfill (C3)** — only when there is >1 contributor (`git shortlog -sn --all | wc -l`) AND `.github/CODEOWNERS` is absent. Offer to write the same starter entry `/sparkle:init` Step 4.9 offers (confirm the review group; treat `--dry-run`/non-interactive as "show, don't write"):
+4. **CODEOWNERS backfill (C3)** — only when there is >1 contributor (`git shortlog -sn --all | wc -l`) AND `.github/CODEOWNERS` is absent. Offer to write the same starter entry `context/init/init-flow.md § CODEOWNERS Offer (optional)` offers (confirm the review group; treat `--dry-run`/non-interactive as "show, don't write"):
    ```
    # Memory — review all memory changes
    .sparkle/ <handle>
@@ -317,7 +317,7 @@ Reconciles drift back to the canonical state: **C8** structure/naming drift, the
 6. Print a summary: per-file action taken, labels provisioned, CODEOWNERS status, plus any RED manual-merge items the user must resolve.
 7. **Dedicated-lane reconciliation** (only in dedicated-lane mode): create `sparkle-metadata` off
    `pr_target` if missing; scaffold the sync automation for the detected host and best-effort
-   circuit-breaker patch (reuse `${CLAUDE_PLUGIN_ROOT}/context/init/init-flow.md` § Step 1.4 sub-step 5b steps b–c);
+   circuit-breaker patch (reuse `context/init/init-flow.md § Scaffold the Dedicated sparkle-metadata Lane`'s sync-automation-rendering and deploy-circuit-breaker sub-steps);
    provision `sparkle:sync` + `needs-manual-review` (repo-API, direct). Print the
    `ANTHROPIC_API_KEY` instruction if the probe in C11 found it absent. File writes route
    through the normalize PR; label provisioning is direct.
