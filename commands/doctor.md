@@ -307,7 +307,7 @@ Reconciles drift back to the canonical state: **C8** structure/naming drift, the
    ensure_label "sparkle:init"                   c5def5 "Sparkle: state initialization"
    ensure_label "sparkle:migration"              d93f0b "Sparkle: structural migration"
    ```
-4. **CODEOWNERS backfill (C3)** — only when there is >1 contributor (`git shortlog -sn --all | wc -l`) AND `.github/CODEOWNERS` is absent. Offer to write the same starter entry `/sparkle:init` Step 4.8 offers (confirm the review group; treat `--dry-run`/non-interactive as "show, don't write"):
+4. **CODEOWNERS backfill (C3)** — only when there is >1 contributor (`git shortlog -sn --all | wc -l`) AND `.github/CODEOWNERS` is absent. Offer to write the same starter entry `/sparkle:init` Step 4.9 offers (confirm the review group; treat `--dry-run`/non-interactive as "show, don't write"):
    ```
    # Memory — review all memory changes
    .sparkle/ <handle>
