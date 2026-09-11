@@ -3394,6 +3394,55 @@ over-firing detector is worse than none (trains the human to ignore the report).
 
 ---
 
+## Phase 73 — A dead-zone detector: the plugin's own reference graph
+
+Added 2026-09-11, surfaced right after `reference-guard.sh` gained its R3 check (Phase 28's
+numbered-step cleanup, `CHANGELOG.md` [7.5.3]): R1/R2/R3 already extract every "file A points at
+file B" reference in the plugin as a by-product of validating that each one resolves — the same
+extraction is an edge list, one inversion away from answering a different question nothing
+currently asks: does every file have a referrer, or is something sitting in the repo that nothing
+ever loads?
+
+**A cheap spike already validated the idea, and surfaced the one real design hazard.** A throwaway
+scan reusing R1/R2's own regexes over `commands/`, `agents/`, `context/`, `templates/`, `scripts/`,
+`hooks/`, `skills/` found 14 files with zero incoming references — all 14 were `agents/*.md`, and
+all 14 were false positives: `agent-registry-guard.sh` confirmed every one is genuinely dispatched,
+just via a `subagent_type: "sparkle:<name>"` string in a Task-tool prompt, a **third edge kind**
+neither R1/R2 nor a naive graph models. Restricted to the path-referenced-only surface
+(`context/`, `templates/`, `scripts/`, `hooks/`, `skills/` — nothing there is ever name-dispatched)
+the same scan found **zero** orphans, a real and checkable clean result, not a null one.
+
+- [ ] **Merge three edge kinds, not two.** R1 (`${CLAUDE_PLUGIN_ROOT}/path`), R2 (backticked
+      repo-relative path), and dispatch-by-name (`subagent_type: "sparkle:<name>"`, the edge kind
+      `agent-registry-guard.sh` A2 already parses for `agents/`). Skipping the third produces
+      confident, wrong output — proven live against this exact repo above.
+- [ ] **A new script, not a mode on `reference-guard.sh`.** "Does this reference resolve" and
+      "does this file have a referrer" are the inverse question, the same split that already
+      exists between `reference-guard.sh` and `agent-registry-guard.sh` rather than one script
+      doing both.
+- [ ] **Report-only / advisory, never a hard Tier 0 gate.** An orphan detector's false-positive
+      ceiling is structurally higher than a path check's (dynamic dispatch, a file intentionally
+      kept ahead of its first reference) — the same "an over-firing detector is worse than none"
+      principle Phase 72 above already names for the Dreaming Pass applies here without a spike
+      needed to establish it; this one's spike already ran.
+- [ ] **Share the extraction regexes rather than fork a third copy.** `reference-guard.sh`,
+      `agent-registry-guard.sh`, and this script would all parse the same backtick/path/dispatch
+      patterns independently otherwise; factor the shared patterns into `scripts/lib/` once this
+      is a third consumer, the same threshold that already governs what lives there.
+- [ ] **Optional graph output, not just an orphan list** — Mermaid or DOT, since Artifacts render
+      Mermaid natively and a picture of the dependency shape (which files are hubs, which commands
+      load the most context) is worth more than a flat list for spotting context-bloat risk, not
+      just dead code.
+- [ ] **Resolve before building**: what counts as a legitimate root beyond `commands/*.md` (is a
+      `skills/*.md` file a root, since it's invoked by name via the Skill tool rather than
+      path-referenced? does `hooks/hooks.json` need parsing as a fourth edge source, since it
+      names `hooks/*.sh` scripts by config key rather than by prose reference?); whether `tests/`
+      counts toward "referenced" (a script only ever cited from its own test would read as
+      in-use and mask a real dead zone) or is excluded from the graph entirely; and on-demand only
+      (mirrors `/sparkle:doctor`'s posture) versus wired into an existing command.
+
+---
+
 ## Open questions
 
 Carried from `.untracked/sparkle-determinism-design-2026-08-05.md`; each blocks a specific item above.
