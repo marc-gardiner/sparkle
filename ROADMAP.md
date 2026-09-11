@@ -3358,6 +3358,15 @@ over-firing detector is worse than none (trains the human to ignore the report).
       whether it surfaces anything genuinely true and non-obvious before committing to a mechanism
       (`docs/learner-loop-design.md` § 9.5 — same posture `docs/level4-fog-of-war-design.md` takes
       on its own open question).
+      **Attempted 2026-09-11, blocked — no target exists yet.** Checked every sibling project
+      under `~/projects` (Chronium named in the design as the likely candidate, plus every other
+      local project) for a `.sparkle/` directory — on any branch or worktree, and on Chronium's
+      remote where fetchable — that would hold a real, mature memory bank to read across. None
+      exists: this repo isn't dogfooded on itself (`CLAUDE.md` says so), and no other local
+      project has run `/sparkle:init` and accumulated real Memory content yet. Sparkle itself has
+      no `.sparkle/` for the same reason. The spike stays blocked, not designed around — per the
+      instruction that prompted this check, a blocked spike is reported as such rather than
+      simulated. Re-attempt once a project has genuinely run Sparkle for a while.
 - [ ] **If the spike holds up, fold detection into `/sparkle:init`'s Memory Refresh** as a new R4
       agent reading the four canonical files together rather than one at a time, on the same
       re-run cadence as Phase 71's SBOM diff — one clock for Memory freshness, not two (§ 9.4).
