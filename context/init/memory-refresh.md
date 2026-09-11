@@ -85,4 +85,59 @@ After all refresh agents complete:
    - product.md: [Updated/No changes]
    ```
 
-3. **Proceed to Step 1.4** (Git Environment Detection)
+3. **Proceed to Step 1.2.3** if `.sparkle/.local/learning/skill-map.yaml` exists, else
+   **Step 1.4** (Git Environment Detection).
+
+---
+
+#### 1.2.3: Learner Loop — SBOM Refresh (only when learner files already exist)
+
+Per `docs/learner-loop-design.md` § 4.0: SBOM regeneration rides this same refresh pass rather
+than inventing a second cadence. **Skip this sub-step entirely** (no message, proceed straight
+to Step 1.4) when `.sparkle/.local/learning/skill-map.yaml` does not exist — a project that
+never opted into the Learner Loop (`context/init/sbom-init.md`) is unaffected.
+
+**1. Regenerate the SBOM.** Re-run the same ecosystem tool `context/init/sbom-init.md` Step 2
+would pick for this project's manifest, overwriting
+`.sparkle/.local/learning/sbom.cdx.json`. If the tool is missing or the command errors, report
+`Learner Loop: SBOM refresh skipped (<reason>)` in the refresh summary and stop here — leave
+`skill-map.yaml` untouched rather than diffing against a stale or partial SBOM.
+
+**2. Diff direct components.** Take the refreshed SBOM's direct-dependency list (the root
+component's `dependsOn` graph, same as `sbom-init.md` Step 5.1) and compare it against the
+union of every arm's `components:` list in `skill-map.yaml`:
+
+- **New component that heuristically matches an existing arm** (shares an npm scope or
+  name-prefix family with one of that arm's current components, or the SBOM's own `group`
+  field ties it to the same origin — e.g. `express-session` alongside an `express` already on
+  the `web-framework` arm) → **fold in silently**: append it to that arm's `components:` list,
+  no confirmation needed (mirrors this flow's own low-stakes-update handling above).
+- **New component with no heuristic match to any arm** → **surface as a candidate new arm**
+  for the human to confirm or reassign, in the same refresh summary:
+  ```
+  Learner Loop: new component <pkg> doesn't match an existing arm.
+    1. Create a new arm for it
+    2. Assign it to an existing arm: <list of arm-ids>
+    3. Skip for now (leave unassigned; asked again next refresh)
+  Choose [1/2/3]:
+  ```
+  On (1), prompt for the new arm's display name and write it with the same placeholder
+  scores `sbom-init.md` Step 5.4 uses (`steer: 3, hands: 1, confidence: L`). If this component
+  matches a `future_arms` entry's expected arrival, promote that entry to a real arm instead of
+  creating a duplicate (§ 3.5 — "turns solid the day the SBOM actually gains it").
+- **A component previously listed on an arm that's gone from the direct-dependency list** →
+  **flag the arm, never delete it or the component**: append an evidence line
+  `"[DATE]: <pkg> no longer in the dependency graph — arm may need review"` to that arm.
+  Removing the arm or the component entry is a human edit, never automatic (§ 4.0 — "retiring
+  an arm changes what the human is being taught to justify and shouldn't happen without them
+  seeing it").
+
+**3. Update `as_of`** in both `sbom.cdx.json`'s refresh (implicit, it's regenerated) and
+`skill-map.yaml` to today's date, then write.
+
+**4. Add to the refresh summary**:
+```
+- Learner Loop (skill-map.yaml): [N new components folded in / N new-arm candidates / N arms flagged / No changes]
+```
+
+5. **Proceed to Step 1.4** (Git Environment Detection).

@@ -1,0 +1,252 @@
+# Init — Learner Loop setup (SBOM, toolchain, skill map)
+
+**Loaded by** `${CLAUDE_PLUGIN_ROOT}/context/init/init-flow.md` Step 4.7, inline, the same way
+Step 4.5 loads `uat-init.md`. Not a standalone `/sparkle:init` subcommand — there is no
+`/sparkle:init learn` token; this file only ever runs as part of the default init flow, on
+first run when the user opts in.
+
+**What this builds**: the Learner Loop's backbone, per `docs/learner-loop-design.md` § 3-5 —
+a generated SBOM, a hand-kept toolchain manifest, and the first skill map derived from the two.
+It does not build the rest of the Learner Loop (ROADMAP.md Phase 71 Steps 1-4 — the ship-time
+log entry, the plan-time preview, `/sparkle:learn`, measurement); those read `skill-map.yaml`
+once it exists but are not part of this step.
+
+**Default location**: `.sparkle/.local/learning/` (§ 6) — gitignored by `.sparkle/.local/`'s
+existing `.gitignore` entry (Step 1.3 of `init-flow.md`), so nothing this step writes needs a
+commit. This is the design's candidate default, not yet confirmed against real multi-project
+usage; a project can move it by hand-editing the paths below after the fact.
+
+---
+
+## When It Runs
+
+- Offered inline by `/sparkle:init` Step 4.7, after the optional C4 recommendation (Step 4.6),
+  on **both** greenfield and brownfield first runs — only when the user opts in.
+- On every re-run once `skill-map.yaml` already exists, this file is **not** re-entered — the
+  refresh instead runs through `context/init/memory-refresh.md`'s SBOM diff sub-step, which
+  updates the same files without repeating the interview.
+
+## Memory Integration
+
+**Reads:**
+- The Discovery probe's `ECOSYSTEM ===` section (`manifest:` lines) — which package
+  manifest(s) exist at the repo root.
+- `.sparkle/product.md` and `.sparkle/architecture.md` — not required, but scanned for an
+  existing roadmap item that names a not-yet-adopted dependency (feeds `future_arms`, § 3.5).
+
+**Creates:**
+- `.sparkle/.local/learning/sbom.cdx.json` — generated, never hand-edited.
+- `.sparkle/.local/learning/toolchain.yaml` — from `templates/toolchain-template.yaml`.
+- `.sparkle/.local/learning/skill-map.yaml` — from `templates/skill-map-template.yaml`.
+- `.sparkle/.local/learning/log/` and `.sparkle/.local/learning/digest/` — created empty
+  (`.local/` is gitignored wholesale, so no `.gitkeep` is needed).
+
+**Does not touch:** any tracked Memory file. Everything this step writes lives under the
+gitignored `.local/` tree — there is nothing to route through `chore/sparkle-init`.
+
+---
+
+## Workflow
+
+### Step 0: Skip Conditions
+
+Skip this entire file **silently** (no prompt, no message) when any of:
+- `.sparkle/.local/learning/skill-map.yaml` already exists (re-run territory — handled by
+  Memory Refresh instead).
+- No ecosystem manifest was detected in Discovery's `ECOSYSTEM ===` section (nothing to build
+  an SBOM from).
+
+### Step 1: Opt-In Prompt
+
+```
+─────────────────────────────────────────────────────────────────────────────
+OPTIONAL: Learner Loop Setup (skill map for the human running Sparkle)
+─────────────────────────────────────────────────────────────────────────────
+
+Sparkle's agent-rules loop already learns from every task for the next agent.
+The Learner Loop is the same idea for the human: a skill map — generated from
+what this project is actually built from (an SBOM), not a hand-written list —
+that /sparkle:plan, /sparkle:build, and /sparkle:reflect can use later to spot
+which arms a task touches and suggest a hands-on phase.
+
+This step is entirely local: it writes a generated SBOM (sbom.cdx.json), a
+short hand-kept toolchain file, and the first skill map to
+.sparkle/.local/learning/ — gitignored, never shared, never read by an agent.
+
+Set up the Learner Loop now? [y/N]:
+```
+
+If **N**: skip to Step 5 of `init-flow.md` (this file contributes nothing further). Print no
+further output — same "skipped silently if declined" discipline as UAT (Step 4.5) and C4
+(Step 4.6).
+
+If **Y**: continue.
+
+### Step 2: Pick the Ecosystem and SBOM Tool
+
+From Discovery's `ECOSYSTEM ===` manifests, map to the ecosystem's own SBOM tool
+(§ 3.2 — "whatever standard tool that ecosystem has"):
+
+| Manifest | Ecosystem | Tool | Run |
+|---|---|---|---|
+| `package.json` | Node | `npm sbom` (npm ≥9, no install) — else `@cyclonedx/cyclonedx-npm` | `npm sbom --sbom-format cyclonedx --sbom-type application` |
+| `pyproject.toml` / `requirements.txt` / `setup.py` | Python | `cyclonedx-py` (`cyclonedx-bom` package) | `cyclonedx-py <mode matching the manifest found> -o sbom.cdx.json` |
+| `go.mod` | Go | `cyclonedx-gomod` | `cyclonedx-gomod mod -json -output sbom.cdx.json` |
+| `Cargo.toml` | Rust | `cargo-cyclonedx` | `cargo cyclonedx --format json`, then rename the emitted `<pkg>.cdx.json` |
+| `pom.xml` | Java/Maven | `cyclonedx-maven-plugin` (Maven resolves it on the fly, no install step) | `mvn org.cyclonedx:cyclonedx-maven-plugin:makeAggregateBom`, then copy `target/bom.json` |
+| `build.gradle` | Java/Gradle | `cyclonedx-gradle-plugin` | **Needs a one-time plugin declaration in `build.gradle` this step will not make on its own** (an outward-facing build-file edit is beyond init's remit here) — print the plugin snippet and the doc link, then skip this ecosystem's SBOM for now |
+| `Gemfile` | Ruby | `cyclonedx-ruby` | `cyclonedx-ruby -p . -o sbom.cdx.json` |
+| `composer.json` | PHP | `cyclonedx-php-composer` | `composer CycloneDX:make-sbom --output-format=JSON --output-file=sbom.cdx.json` |
+
+**More than one manifest detected** (a polyglot or mono-repo root): ask which one to treat as
+primary —
+
+```
+Multiple ecosystem manifests found: <list>. Which is primary for the skill map?
+[1/2/...]:
+```
+
+Multi-manifest aggregation (one SBOM per package, merged into one skill map) is not built by
+this step — a known gap; note it in the init summary if it applies (`ROADMAP.md` candidate,
+not built here).
+
+**Check tool availability** (`command -v <tool>` or the ecosystem-native equivalent). If
+missing and the ecosystem has an install command (all rows except Gradle), prompt:
+
+```
+<tool> is not installed. Install it now with `<install command>`? [y/N]:
+```
+
+If **N** or install fails: print the manual install command and skip the rest of this file
+(no `sbom.cdx.json`, no `skill-map.yaml` — nothing partial is written). This is not a hard
+failure of init; it's an unmet dependency for an optional step.
+
+### Step 3: Generate the SBOM
+
+Run the tool's command from the table above. Write (or move) the result to
+`.sparkle/.local/learning/sbom.cdx.json`, creating the directory tree first.
+
+If the command errors, print the error and skip the rest of this file — same non-fatal
+handling as a missing tool.
+
+### Step 4: Toolchain Interview (a handful of entries)
+
+Short, per § 3.2 — "small, changes rarely, and is the one part of this that stays hand-
+maintained on purpose." Four questions, prefilled where Discovery already knows the answer:
+
+```
+Q1/4: IDE or editor you build this project in? [detected: none — ask]:
+Q2/4: CI system? [detected from Discovery's git/PRCLI signals, e.g. "GitHub Actions" if
+      .github/workflows/ exists — else ask]:
+Q3/4: Local pre-commit or session hooks actually in use, if any (comma-separated, or blank)?
+      [detected: .agent-logs/*.sh if Sparkle's own session logging is configured]:
+Q4/4: (auto-filled, not asked) Claude Code + Sparkle vSPARKLE_VERSION — from
+      .claude-plugin/plugin.json
+```
+
+Read `templates/toolchain-template.yaml`, substitute the answers, write to
+`.sparkle/.local/learning/toolchain.yaml`.
+
+### Step 5: Derive the Skill Map (§ 3.3 — the SBOM-to-skill-area mapping)
+
+1. From `sbom.cdx.json`, take the **direct** components — the root component's `dependsOn`
+   list (CycloneDX's own graph, not a heuristic). Everything else in the SBOM is transitive
+   and will inherit its arm from whichever direct package pulled it in; it is not listed
+   per-component in `skill-map.yaml` (§ 3.3 — arms hold on the order of a dozen, not hundreds).
+
+2. Group the direct components into skill areas using your own judgment about what they're
+   for (a web framework, a test runner, an ORM, an observability SDK, a CLI toolkit, …) —
+   this is the "one-time, mechanical-ish pass" § 3.3 describes, done once per project rather
+   than something Sparkle infers generically. Aim for roughly a dozen arms; merge anything
+   that would produce a single-component arm into a neighboring one unless the package is
+   significant enough to stand alone (a database engine, the primary framework).
+
+3. **Echo the proposed grouping before writing anything** (§ 2 principle 3 — propose, don't
+   silently assert):
+
+   ```
+   Proposed skill map (from sbom.cdx.json's N direct components):
+
+     <arm-id>       <display name>
+       components: <pkg>, <pkg>, ...
+
+     <arm-id>       <display name>
+       components: <pkg>, ...
+
+   Write this to .sparkle/.local/learning/skill-map.yaml? [Y/n/edit]:
+   ```
+
+   - **Y**: continue to write.
+   - **edit**: ask which arm to rename, merge, split, or reassign a component to; re-render
+     and re-confirm.
+   - **n**: discard — skip the rest of this file without writing `skill-map.yaml`.
+
+4. **Scores are placeholders, not an assessment.** Every arm starts at `steer: 3, hands: 1,
+   confidence: L` with one evidence line saying so (see `templates/skill-map-template.yaml`).
+   This step does not run a calibration interview — that is project-specific content
+   (`docs/learner-loop-design.md`'s intro note: a personal skill assessment stays out of a
+   tracked repo) and is explicitly out of scope here. The human recalibrates by hand, or
+   through a future ship-time proposal (Phase 71 Step 1, not built yet).
+
+5. **`future_arms` (§ 3.5, optional)**: if `product.md` or `architecture.md` names an
+   approved-but-unbuilt dependency (a roadmap item, an "eventually we'll add X" note), add it
+   as a `future_arms` entry with `arrives_with` citing that source. Leave `future_arms: {}`
+   if nothing qualifies — do not invent one.
+
+6. Read `templates/skill-map-template.yaml`, substitute the confirmed grouping, write to
+   `.sparkle/.local/learning/skill-map.yaml`.
+
+### Step 6: Create the Log/Digest Directories
+
+```bash
+mkdir -p .sparkle/.local/learning/log .sparkle/.local/learning/digest
+```
+
+Both start empty — Phase 71 Step 1 (`/sparkle:ship` writing a log entry) and Step 3
+(`/sparkle:learn` writing a digest) are what populate them; neither is built yet.
+
+### Step 7: Summary
+
+```
+✓ Learner Loop set up:
+  .sparkle/.local/learning/sbom.cdx.json     — <N> direct, <M> transitive components
+  .sparkle/.local/learning/toolchain.yaml    — <N> entries
+  .sparkle/.local/learning/skill-map.yaml    — <N> arms
+
+This is gitignored and local to this machine. Nothing reads it yet (Phase 71 Steps 1-4 are
+not built) — it's ready for when they are.
+```
+
+Add one line to `init-flow.md`'s final summary (Step 5) noting the Learner Loop was
+configured, same pattern as the UAT and C4 notes.
+
+---
+
+## Usage
+
+There is no direct invocation — this file only runs inline from `/sparkle:init` Step 4.7. To
+redo the setup after declining it, re-run `/sparkle:init` (Step 4.7 re-offers it as long as
+`skill-map.yaml` doesn't exist yet).
+
+---
+
+## Error Handling
+
+| Situation | Behavior |
+|---|---|
+| SBOM tool not installed, user declines install | Skip the rest of this file; write nothing |
+| SBOM generation command errors | Print the error; skip the rest of this file; write nothing |
+| Gradle project (`build.gradle`) | Print the one-time plugin snippet and skip; no auto-edit of `build.gradle` |
+| Multiple ecosystem manifests | Ask which is primary; multi-manifest aggregation is a known gap, not built |
+| User declines the skill-map proposal (`n`) | Discard; `skill-map.yaml` is not written, so `/sparkle:init`'s next re-run offers this step again |
+| `product.md`/`architecture.md` missing or has no roadmap hints | `future_arms: {}` — never fabricated |
+
+---
+
+## Notes
+
+- This step is **idempotent by absence**: once `skill-map.yaml` exists, `init-flow.md` Step 4.7
+  never re-offers it — `context/init/memory-refresh.md`'s SBOM diff sub-step takes over from
+  here on every re-run.
+- Nothing this file writes is read by an agent (`docs/learner-loop-design.md` § 2 principle 1)
+  — it is written for a human, and for Phase 71's later steps once they're built.

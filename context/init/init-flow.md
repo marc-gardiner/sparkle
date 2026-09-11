@@ -825,7 +825,27 @@ Configure C4 documentation now? [y/N]:
 
 ---
 
-### Step 4.7: Commit Init Writes (Branch Routing)
+### Step 4.7: Optional Learner Loop Setup (Greenfield + Brownfield)
+
+After the C4 offer, prompt about the Learner Loop — the SBOM-backed skill map for the human
+running Sparkle (`docs/learner-loop-design.md` § 3-5, `ROADMAP.md` Phase 71 Step 0). Purely
+additive and entirely local: everything it writes lives under the gitignored
+`.sparkle/.local/learning/` tree, so a project that skips it is unaffected.
+
+**Skip this step entirely when:**
+- `.sparkle/.local/learning/skill-map.yaml` already exists (already configured — Memory
+  Refresh's SBOM diff sub-step takes over on re-runs, per `context/init/memory-refresh.md`).
+- Discovery's `ECOSYSTEM ===` section found no package manifest (nothing to build an SBOM
+  from).
+
+**Otherwise**, load `${CLAUDE_PLUGIN_ROOT}/context/init/sbom-init.md` inline and follow it in
+full — it owns the opt-in prompt, SBOM tool selection and run, the toolchain interview, and
+deriving the first `skill-map.yaml`. Skipped silently if the user declines, same as UAT and
+C4 above. Add a one-line note to the final init summary (Step 5) when it completes.
+
+---
+
+### Step 4.8: Commit Init Writes (Branch Routing)
 
 Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (invariant 5), `/sparkle:init` writes land on **`chore/sparkle-init`** with a PR to `<metadata_branch>`.
 
@@ -858,7 +878,7 @@ Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (inva
 
 ---
 
-### Step 4.8: CODEOWNERS Offer (optional)
+### Step 4.9: CODEOWNERS Offer (optional)
 
 If the repo has a remote AND `.github/CODEOWNERS` does not already declare owners for `.sparkle/` paths (Grep), offer:
 
@@ -874,7 +894,7 @@ Write a starter .github/CODEOWNERS entry for .sparkle/? [y/N]:
   # Memory — review all memory changes
   .sparkle/ <handle>
   ```
-  Include the file in the Step 4.7 commit (or commit it the same way if Step 4.7 already ran).
+  Include the file in the Step 4.8 commit (or commit it the same way if Step 4.8 already ran).
 - If **N**: skip — `/sparkle:doctor` will surface a YELLOW reminder on multi-contributor repos.
 
 ---
