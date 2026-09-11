@@ -3300,6 +3300,77 @@ pay-only-when-fixing rule `build-tdd-agent` already follows on re-entry.
 
 ---
 
+## Phase 71 — The Learner Loop: a second learning track, for the human
+
+Added 2026-09-11, design promoted from `chronium/.untracked/plans/learning/sparkle-learner-loop.md`
+(gitignored, local-only, written against Chronium as the validating target project) into
+`docs/learner-loop-design.md`. Sparkle's agent-rules loop already learns from every task and
+writes it back for the *next agent* (`_learned/` rules at `/sparkle:ship`); nobody gets that
+feedback loop for the human running Sparkle. The design generalizes a bill-of-materials-backed
+skill map — SBOM → skill area → scored arm — so a target project's own dependency graph, not a
+hand-written list, defines what there is to learn, and threads a *watched / paired / drove* mode
+through the existing plan → build → reflect → ship pipeline with no new stage the human waits on.
+**Amended same day**: SBOM setup and refresh are decided to live in `/sparkle:init` rather than as
+a manual pre-step, closing the "who regenerates it" gap the first draft left open (§ 4.0). Full
+reasoning, the file layout, and the remaining open decisions are in `docs/learner-loop-design.md`.
+
+- [ ] **Step 0 — SBOM setup and refresh in `/sparkle:init`.** New optional first-run step
+      (mirrors the existing UAT-setup step) generates the SBOM, `toolchain.yaml`, and the first
+      `skill-map.yaml`; the existing Memory Refresh flow gains an SBOM diff on every re-run, so the
+      map can't go stale silently (`docs/learner-loop-design.md` § 3, § 4.0, § 5). Doesn't block
+      Steps 1-4, but they read a `skill-map.yaml` this step is what produces.
+- [ ] **Step 1 — ship-time log entry.** `/sparkle:ship` writes one learner-log entry from the
+      reflection's new Learner section and redraws the skill-map chart (§ 4, § 7 step 1).
+- [ ] **Step 2 — plan-time preview + paired mode.** `/sparkle:plan` adds a learning preview from
+      the SBOM mapping; `build-tdd-agent` can pause after RED in *paired* mode for a human-written
+      GREEN (§ 4.1, § 7 step 2).
+- [ ] **Step 3 — `/sparkle:learn` (new command).** On-request briefings, quizzes, and a periodic
+      bundle for an external study tool, stealth/IP-checked the same way any other external upload
+      is (§ 6, § 7 step 3).
+- [ ] **Step 4 — measurement.** Track how *Hands* scores move per period against tasks shipped;
+      north star is time-to-*Hands*-3 on a new arm (§ 7 step 4).
+- [ ] **Resolve the remaining open decisions before Step 1 starts**: default learner-file
+      location, paired-mode defaults (automatic vs. on-request), who confirms score changes,
+      digest cadence, and how a Story Complete–backed project's `rule.<id>` citations feed a log
+      entry (`docs/learner-loop-design.md` § 8, cross-references
+      `docs/story-complete-integration-design.md`). Where the SBOM lives in the pipeline is
+      already decided (§ 4.0) — Step 0 above.
+
+---
+
+## Phase 72 — The Dreaming Pass: memory-bank consolidation beyond `_learned/`
+
+Added 2026-09-11, sketch only — design in `docs/learner-loop-design.md` § 9. Surfaced while
+reviewing Phase 71: asked whether Sparkle has any existing mechanism to refresh Memory or search
+it for redundant, incomplete, or misleading content, the answer turned out to be narrow and
+scattered — `/sparkle:init`'s Memory Refresh catches the four canonical files drifting from the
+**codebase**, but nothing catches them drifting from **each other**. The one place this pattern
+already works well is `commands/ship.md`'s `learn.rules-extract` (merge/expire/prune/promote for
+`agent-rules/_learned/`, just hardened against treating low recurrence as low importance) — and it
+works there for structural reasons (one writer, a bounded corpus with computable overlap,
+retirement-not-deletion by default) that don't hold for free-prose Memory written by half a dozen
+different commands.
+
+**Needs a spike before it's more than a sketch** — unlike Phase 71's SBOM piece, "does two files'
+prose actually agree" isn't mechanically checkable the way a package manifest diff is, and an
+over-firing detector is worse than none (trains the human to ignore the report).
+
+- [ ] **Spike first.** Run one read-across pass, by hand, on a real, mature memory bank, and check
+      whether it surfaces anything genuinely true and non-obvious before committing to a mechanism
+      (`docs/learner-loop-design.md` § 9.5 — same posture `docs/level4-fog-of-war-design.md` takes
+      on its own open question).
+- [ ] **If the spike holds up, fold detection into `/sparkle:init`'s Memory Refresh** as a new R4
+      agent reading the four canonical files together rather than one at a time, on the same
+      re-run cadence as Phase 71's SBOM diff — one clock for Memory freshness, not two (§ 9.4).
+- [ ] **Report-only, human confirms, `high-stakes` exemption carries over** from the just-hardened
+      `commands/ship.md` § Expire Stale Bullets — nothing here auto-edits, and nothing security-
+      or data-integrity-relevant gets silently proposed for removal (§ 9.4).
+- [ ] **Resolve before building**: reliability of a semantic prose read, refresh-cadence cost,
+      whether scope extends past the four canonical files to `tasks/`/`creative/`/`research/`, and
+      where a declined-or-pending proposal lives between runs (§ 9.5).
+
+---
+
 ## Open questions
 
 Carried from `.untracked/sparkle-determinism-design-2026-08-05.md`; each blocks a specific item above.
