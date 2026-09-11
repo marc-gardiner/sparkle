@@ -7,6 +7,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.5.3] - 2026-09-11
+
+`/sparkle:init` no longer skips its own mandatory git-commit step on the single most common
+path through the command — a fresh install or an already-configured `CLAUDE.md`. Found while
+replacing the command family's numbered "Step N.M" headings with named sections, which is the
+other half of this release: a stale numeric jump target is invisible until someone actually
+reads where it points, which is exactly how these went unnoticed.
+
+### Fixed
+
+- **Five stale `Step N` jump targets in `/sparkle:init` that silently skipped later steps.**
+  Two of them — after a fresh `CLAUDE.md` install, and when `CLAUDE.md` was already
+  Sparkle-configured — jumped straight to the final summary, bypassing the UAT offer, the C4
+  offer, the Learner Loop offer, CODEOWNERS, and the **mandatory git commit**, meaning init's
+  writes were never committed on that path. Two more (declining the UAT or C4 offer) skipped
+  the next optional offer in sequence. All five now point at the section that was actually
+  intended, by name.
+
+### Changed
+
+- **The `/sparkle:init` command family (`commands/init.md`, `context/init/*.md`) no longer
+  numbers its steps.** Every `Step N`, `Step N.M`, and lettered sub-step (`5b`, `5b.a`) heading
+  is now a plain, descriptive name; every cross-reference to one — inside these files and from
+  `commands/doctor.md`, `README.md` — now names the section instead of citing a number. Numbers
+  carried no information a reader could use without already knowing the file (nobody has
+  "Step 4.9" memorized), and renumbering them was the direct cause of the five stale jumps
+  above and of a broken `commands/doctor.md` cross-reference caught mid-edit while adding the
+  Learner Loop's Step 4.7 in [7.5.2]. `scripts/reference-guard.sh` gains an **R3** check —
+  every `` `§ Heading Text` `` (same-file) or `` `path § Heading Text` `` (cross-file) citation
+  in a file listed in the new `R3_SCOPE` must resolve to a real heading, the same discipline R1
+  and R2 already apply to path references. Scope starts at the init family plus the three files
+  citing into it (`commands/doctor.md`, `README.md`) rather than the whole plugin: a much older,
+  looser version of this citation style already exists across dozens of files, several pointing
+  at a *target project's* runtime memory (`product.md`, `technology.md`) rather than anything in
+  Sparkle's own repo — auditing which of those are real Sparkle-repo paths worth checking is a
+  separate, larger pass. `README.md`'s contributor guidance for new commands is updated to name
+  steps, not number them, so this doesn't reaccumulate at the one place new commands are
+  written from — the ~25 other files still carrying numbered steps are unchanged.
+
 ## [7.5.2] - 2026-09-11
 
 `/sparkle:init` can now bootstrap the Learner Loop's backbone — the skill map that will let

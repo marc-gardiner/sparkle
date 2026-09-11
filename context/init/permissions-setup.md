@@ -16,16 +16,16 @@ grep 'SCHEMA_VERSION' "${CLAUDE_PLUGIN_ROOT}/templates/claude_transcript_to_md.p
 
 ```
 IF .agent-logs/claude_hook_session_end.sh does NOT exist:
-    → FRESH INSTALL (proceed to Step 3.1)
+    → FRESH INSTALL (proceed to § Fresh Install)
 ELSE IF installed SCHEMA_VERSION < plugin SCHEMA_VERSION:
-    → UPGRADE (proceed to Step 3.2)
+    → UPGRADE (proceed to § Upgrade Existing Scripts)
 ELSE:
     → SKIP (already up to date)
 ```
 
 ---
 
-#### Step 3.1: Fresh Install
+#### Fresh Install
 
 1. **Create .agent-logs directory and copy scripts**:
    ```bash
@@ -40,7 +40,7 @@ ELSE:
 
 3. **Create or update `.claude/settings.local.json`** with hook configuration and permissions.
 
-   Proceed to **Step 3.3** for the full `.claude/settings.local.json` setup.
+   Proceed to `§ Configure .claude/settings.local.json` for the full setup.
 
 4. **Add to .gitignore** (if not already present):
    ```
@@ -60,7 +60,7 @@ ELSE:
 
 ---
 
-#### Step 3.2: Upgrade Existing Scripts
+#### Upgrade Existing Scripts
 
 When the installed `SCHEMA_VERSION` is older than the plugin's version, upgrade the scripts.
 
@@ -71,7 +71,7 @@ When the installed `SCHEMA_VERSION` is older than the plugin's version, upgrade 
    - Make the shell script executable: `chmod +x .agent-logs/claude_hook_session_end.sh`
    - Ensure `.gitignore` covers `.untracked/` (add if missing) — logs and telemetry write there now, not under `.agent-logs/`
 
-2. **Check permissions**: Proceed to **Step 3.3** to ensure permissions are up to date.
+2. **Check permissions**: Proceed to `§ Configure .claude/settings.local.json` to ensure permissions are up to date.
 
 3. **Log upgrade**:
    ```
@@ -86,7 +86,7 @@ When the installed `SCHEMA_VERSION` is older than the plugin's version, upgrade 
 
 ---
 
-#### Step 3.3: Configure `.claude/settings.local.json` (Hooks + Deny List + `defaultMode`)
+#### Configure `.claude/settings.local.json` (Hooks + Deny List + `defaultMode`)
 
 **Purpose**: Set up the SessionEnd hook and the boundary (`deny`) list, and make sure the project's `defaultMode` is one the user actually chose.
 

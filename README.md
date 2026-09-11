@@ -475,13 +475,13 @@ Builds robust [C4 model](https://c4model.com/) architecture documentation into `
 
 **Infrastructure-as-Code aware (Container level)**: the c4-container agent walks Terraform/OpenTofu, AWS CDK, Pulumi, Azure Bicep, AWS SAM, CloudFormation, raw K8s manifests, Helm charts, Kustomize overlays, docker-compose, Dockerfile, Serverless Framework, Vercel/Netlify/Fly/Render/Railway/Heroku/GAE/Amplify, plus CI workflows (for image-source cross-reference). Each compute/stateful/messaging IaC resource becomes exactly one C4 container — including managed databases, caches, and queues with no source code in the repo. Master index gains an IaC Resource column; per-container detail captures the full IaC declaration chain (Primary + Dockerfile + Helm + CI). Adapter rules live in `context/c4-iac-adapters.md` and are loaded by both the c4-container agent and the c4-verifier (the verifier does an independent IaC re-walk to cross-check).
 
-**Beyond-API external integration detection**: `context/c4-external-integrations.md` documents discovery sources (`product.md` § Integration Points, `architecture.md` § Integration Patterns, `technology.md` § External Services as authoritative sources) plus non-API recognition patterns: cross-account messaging (foreign-principal SQS/SNS/Pub/Sub policies), webhook receivers (API Gateway `/webhooks/*` routes, signature-verification calls like `stripe.webhooks.constructEvent`), event source mappings (Lambda EventSourceMapping, EventBridge external sources), federated identity (Cognito OIDC/SAML, external IdP issuers), file-based integrations (SFTP/S3 drops), and outbound client library indicators (`stripe`, `twilio`, `@octokit/rest`, AI vendor SDKs).
+**Beyond-API external integration detection**: `context/c4-external-integrations.md` documents discovery sources (product.md's Integration Points section, architecture.md's Integration Patterns section, technology.md's External Services section as authoritative sources) plus non-API recognition patterns: cross-account messaging (foreign-principal SQS/SNS/Pub/Sub policies), webhook receivers (API Gateway `/webhooks/*` routes, signature-verification calls like `stripe.webhooks.constructEvent`), event source mappings (Lambda EventSourceMapping, EventBridge external sources), federated identity (Cognito OIDC/SAML, external IdP issuers), file-based integrations (SFTP/S3 drops), and outbound client library indicators (`stripe`, `twilio`, `@octokit/rest`, AI vendor SDKs).
 
 **Hand-authored content preservation**: each generated C4 doc reserves USER-MANAGED marker blocks (e.g., `<!-- USER-MANAGED-START: additional-external-integrations -->`) where hand-curated entries are preserved verbatim across regenerations. For content outside marker blocks, an approval gate detects when regeneration would remove or materially alter existing entries (per the Material-Change Taxonomy: name, type, class, integration type, direction, critical-path are material; description and source attribution are minor). Agents write proposed content to `<file>.proposed.md` + a structured diff to `<file>.pending-approval.md` and return `APPROVAL_REQUIRED`; the orchestrator prompts the user with options (accept all / reject all / inspect / per-file / defer). `--accept-all` and `--reject-all` flags bypass prompts in CI.
 
 **Build integration**: when C4 docs exist, `/sparkle:build`'s Documentation Agent runs the c4-verifier in `drift` mode (scoped to the changed directories) and surfaces a recommendation in the build's completion signal. The build never auto-runs `/sparkle:c4`; refresh stays a user-driven decision.
 
-**Auto-prompted** by `/sparkle:init` Step 4.6 for large brownfield projects (≥3 components OR ≥50 source files). Can be run anytime with `/sparkle:c4` (incremental refresh, default).
+**Auto-prompted** by `context/init/init-flow.md § Optional C4 Architecture Documentation (Brownfield Only)` for large brownfield projects (≥3 components OR ≥50 source files). Can be run anytime with `/sparkle:c4` (incremental refresh, default).
 
 **Outputs:**
 - `.sparkle/c4/c4-index.md` — entry point with refresh status and how-to-use guidance
@@ -739,13 +739,13 @@ not restated per command.
 
 ---
 
-## Step 1: [First Action]
+## [First Action]
 
 [Instructions]
 
 ---
 
-## Step N: [Final Action]
+## [Final Action]
 
 [Instructions]
 
@@ -880,8 +880,18 @@ cc --plugin-dir /path/to/sparkle
 **Command files:**
 - Run the shared prologue via `## Entry` (see § Adding a New Command above) — never
   hand-roll a "Step 0: Check Prerequisites"; that's `context/entry-lane.md`'s job
-- Number the command's own remaining steps (Step 1, 2...) for anything the graph
-  doesn't already track as a node
+- **Name the command's own remaining steps** for anything the graph doesn't already
+  track as a node — a plain, descriptive heading, never a "Step N.M" prefix. A
+  numeric label tells a reader nothing until they've looked it up, and it rots
+  silently the moment a step gets inserted or reordered elsewhere — the
+  `/sparkle:init` family carried this debt until 2026-09-11, when it was replaced
+  with named sections. Cross-reference one by name too, in a single backtick span
+  with the section sign before the heading text (same-file), or a leading
+  repo-relative path before it (cross-file) — see any `§` citation in
+  `context/init/init-flow.md` for the live shape — never a bare number.
+  `scripts/reference-guard.sh` (R3) checks these resolve, for files listed in its
+  `R3_SCOPE`; widen that list as more of the plugin adopts the convention, rather
+  than converting everything in one pass
 - Include decision trees as code blocks
 - Provide example outputs
 - Document error cases

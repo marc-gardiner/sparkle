@@ -41,7 +41,7 @@ the **Phase Gate: /sparkle:init ux** section of `phase-gates.md`.
 
 ## Workflow
 
-### Step 0: Parse Args
+### Parse Args
 
 `commands/init.md` has already consumed the `ux` token. What remains:
 
@@ -58,7 +58,7 @@ If no mode flag is given, treat as `--scaffold`.
 
 If both `--scaffold` and `--live-walk` are given, STOP with usage error.
 
-### Step 0.1: What the Phase Gate Covers
+### What the Phase Gate Covers
 
 `entry.phase-gate` checks:
 
@@ -66,7 +66,7 @@ If both `--scaffold` and `--live-walk` are given, STOP with usage error.
 2. **Existing file protection** — if `.sparkle/ux-patterns.md` exists AND `--force` is not set, STOPs with options.
 3. (full-ingest only, so not enforced today) At least one source flag from the full set.
 
-### Step 1: Scaffold Mode (`--scaffold`, default)
+### Scaffold Mode (`--scaffold`, default)
 
 Read `${CLAUDE_PLUGIN_ROOT}/templates/ux-patterns-template.md` and copy verbatim to `.sparkle/ux-patterns.md`. Replace the date placeholder with today's date and set `**Source(s)**: hand-written`.
 
@@ -99,11 +99,11 @@ Full multi-source ingest (Figma + Storybook + design-doc + interview loop) is
 designed but unbuilt — see docs/ux-ingest-roadmap.md.
 ```
 
-### Step 2: Live-Walk Mode (`--live-walk <base-url>`)
+### Live-Walk Mode (`--live-walk <base-url>`)
 
 Spawn the `uat-ux-walker-agent` to walk the live app and draft an initial `ux-patterns.md`.
 
-#### Step 2a: Resolve Persona
+#### Resolve Persona
 
 From `uat-config.md`, pick a representative persona. Default: the persona role that has the broadest access (typically `admin`). Prompt the user only if the persona map has no clear "broad-access" role:
 
@@ -120,7 +120,7 @@ Choose [1-N]:
 
 Resolve the persona's email + auth reference per the same logic `/sparkle:verify uat` uses (token path OR env var).
 
-#### Step 2b: Spawn UX Walker Agent
+#### Spawn UX Walker Agent
 
 Use the **Task tool** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
 - `subagent_type: "sparkle:uat-ux-walker-agent"`
@@ -137,7 +137,7 @@ Use the **Task tool** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subage
 
 The dispatch returns synchronously — verify the file exists.
 
-#### Step 2c: Display Hand-Review Note
+#### Display Hand-Review Note
 
 ```
 ✓ .sparkle/ux-patterns.md drafted from live walk.
@@ -161,7 +161,7 @@ Full multi-source ingest (Figma + Storybook + design-doc + interview loop) is
 designed but unbuilt — see docs/ux-ingest-roadmap.md.
 ```
 
-### Step 3: Recommend Adding to Maintenance Cycle
+### Recommend Adding to Maintenance Cycle
 
 After either mode:
 

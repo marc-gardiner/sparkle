@@ -124,6 +124,77 @@ t "R2: a backticked script path that does not exist fails"
   expect_out "scripts/ghost-guard.sh\` does not exist"
 
 # ---------------------------------------------------------------------------
+# R3 — named-section citations, scoped to R3_SCOPE
+#
+# The `/sparkle:init` command family replaced numbered "Step N.M" headings with
+# named sections (2026-09-11) precisely because a stale numeric citation is
+# invisible — renumbering broke a live cross-reference during that cleanup and
+# nothing caught it. R3 is the backstop: every `§ Heading` / `path § Heading`
+# citation in a scoped file must resolve to a real heading in the file it names.
+# ---------------------------------------------------------------------------
+
+t "R3: a same-file section citation that resolves passes"
+  root=$(mk_root); mkdir -p "$root/context/init"
+  md "$root" context/init/init-flow.md '## Verify Memory Exists
+
+Proceed to `§ Git Environment Detection`.
+
+### Git Environment Detection
+
+Body.'
+  run_ref "$root"
+  expect_exit 0
+
+t "R3: a same-file section citation to a heading that does not exist fails"
+  root=$(mk_root); mkdir -p "$root/context/init"
+  md "$root" context/init/init-flow.md 'Proceed to `§ Ghost Section`.'
+  run_ref "$root"
+  expect_exit 1
+  expect_out "no heading in context/init/init-flow.md contains \"Ghost Section\""
+
+t "R3: a cross-file section citation that resolves passes"
+  root=$(mk_root); mkdir -p "$root/context/init"
+  md "$root" context/init/sbom-init.md 'Skip to `context/init/init-flow.md § Final Summary`.'
+  md "$root" context/init/init-flow.md '### Final Summary
+
+Body.'
+  run_ref "$root"
+  expect_exit 0
+
+t "R3: a cross-file citation whose target file does not exist fails"
+  root=$(mk_root); mkdir -p "$root/context/init"
+  md "$root" context/init/sbom-init.md 'Skip to `context/init/ghost-flow.md § Anything`.'
+  run_ref "$root"
+  expect_exit 1
+  expect_out "target file context/init/ghost-flow.md does not exist"
+
+t "R3: a citation may quote a shortened prefix of a long heading"
+  root=$(mk_root); mkdir -p "$root/context/init"
+  md "$root" context/init/init-flow.md 'Proceed to `§ Optional C4 Architecture`.
+
+### Optional C4 Architecture Documentation (Brownfield Only)
+
+Body.'
+  run_ref "$root"
+  expect_exit 0
+
+t "R3: the checker strips backticks from the heading before comparing"
+  root=$(mk_root); mkdir -p "$root/context/init"
+  md "$root" context/init/init-flow.md 'Proceed to `§ Configure .claude/settings.local.json`.
+
+### Configure `.claude/settings.local.json` (Hooks)
+
+Body.'
+  run_ref "$root"
+  expect_exit 0
+
+t "R3: a section citation outside R3_SCOPE is not checked"
+  root=$(mk_root)
+  md "$root" agents/build-tdd-agent.md 'See `product.md § Key Personas` for context.'
+  run_ref "$root"
+  expect_exit 0
+
+# ---------------------------------------------------------------------------
 # Scope — which files are read
 #
 # docs/, ROADMAP.md and CHANGELOG.md name paths that are gone or not yet built.

@@ -1258,7 +1258,22 @@ Worked shape for the rewrite:
 
 > `Reviews a completed build phase for correctness, security, and pattern compliance before commit. Call this after the TDD and batch-test agents report green and before anything is pushed. Returns a structured verdict with Critical/Important/Minor findings keyed to file and line. Do not call it for design review or for work that has not yet compiled.`
 
-- [ ] **Audit numbered-step density against how fragile each sequence is.** `build-orchestrator-agent` (30 step blocks) and `commands/init.md` (27) are orchestration and bootstrap where order genuinely matters — prescriptive scripts are correct there and should stay. `build-documentation-agent` at 36 numbered steps for what is largely writing files is the suspicious one: scripting a judgment task over-constrains it, and over-prescriptive scaffolding is documented to *reduce* output quality on the current models. Check each against the test: would the task break if the steps ran in a different order? If not, state the outcome and constraints instead.
+- [ ] **Audit numbered-step density against how fragile each sequence is.** `build-orchestrator-agent`
+      (30 step blocks) is orchestration where order genuinely matters — prescriptive scripting is
+      correct there and should stay, but the *notation* doesn't have to be a bare number: the
+      `/sparkle:init` command family (`commands/init.md`, `context/init/*.md`, 27 numbered blocks
+      as of the audit that found this item) replaced every "Step N.M" heading with a plain
+      descriptive name and an R3-checked `` `§ Heading` `` citation instead, keeping the same
+      execution order (document order — nothing jumps around except where stated) with none of a
+      number's fragility: renumbering it caused a stale doctor.md cross-reference and five stale
+      internal jump targets, one of which silently skipped init's own mandatory git commit on the
+      most common path through the command (`CHANGELOG.md` [7.5.3]). `build-documentation-agent`
+      at 36 numbered steps for what is largely writing files is still the suspicious one on the
+      other axis: scripting a judgment task over-constrains it, and over-prescriptive scaffolding
+      is documented to *reduce* output quality on the current models. Check each remaining file
+      against two questions now, not one: would the task break if the steps ran in a different
+      order (keep the sequencing), and does the step's own number carry any information a name
+      wouldn't (drop the number either way).
 
 - **Prohibition clusters: zero.** No runs of unconditional "never / don't / avoid" bullets anywhere.
 - **Hedges: eight total** across the whole surface (`try to`, `if possible`, `where possible`). Negligible.

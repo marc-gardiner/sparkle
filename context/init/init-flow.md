@@ -5,23 +5,31 @@ invoked with no subcommand. This is the memory-and-git bootstrap: everything fro
 the permission pre-provision through the final summary. The `uat` and `ux`
 subcommands do not load it — they have their own sub-flows in this directory.
 
-Step numbering is this file's own. `/sparkle:doctor` cites § Step 1.4 sub-step 5b
-by that name.
+Sections run top-to-bottom as written — nothing here jumps around except where a
+step says so explicitly. A cross-reference (from this file or another) names a
+section, same-file or with a leading repo-relative path for cross-file, in a single
+backtick span with the section sign before the heading text — see any `§` reference
+below for the live shape — written without backticks inside the citation even when
+the real heading has them (the checker strips those before comparing), never a bare
+number; `scripts/reference-guard.sh` (R3) checks that every such citation still
+resolves.
+`commands/doctor.md` cites
+`context/init/init-flow.md § Scaffold the Dedicated sparkle-metadata Lane` by that name.
 
 ---
 
-## Step 0: Pre-Provision the Deny List and Confirm `defaultMode` (FIRST — before any bash) ⚡
+## Pre-Provision the Deny List and Confirm `defaultMode` (FIRST — before any bash) ⚡
 
-**Why first**: init's discovery, brownfield, and git-environment gather all run shell commands. Under `permissions.defaultMode: auto`, those already run prompt-free — an allowlist adds nothing (see `context/init/permissions-setup.md` § Step 3.3 for why Sparkle stops writing one, ROADMAP.md Phase 12). What *is* worth doing before any bash runs is the deny list (a real boundary, not a convenience) and the one question this step needs an answer to before it can promise a low-prompt gather: is this project in `auto` mode at all.
+**Why first**: init's discovery, brownfield, and git-environment gather all run shell commands. Under `permissions.defaultMode: auto`, those already run prompt-free — an allowlist adds nothing (see `context/init/permissions-setup.md § Configure .claude/settings.local.json` for why Sparkle stops writing one, ROADMAP.md Phase 12). What *is* worth doing before any bash runs is the deny list (a real boundary, not a convenience) and the one question this step needs an answer to before it can promise a low-prompt gather: is this project in `auto` mode at all.
 
 Do this **using the Read and Write tools only — never bash** (so this step itself costs zero permission prompts):
 
 1. **Read** `.claude/settings.local.json` if it exists (it may be absent on a fresh project).
-2. **Deep-merge the deny list + `defaultMode` handling** from `${CLAUDE_PLUGIN_ROOT}/context/init/permissions-setup.md` §3.3 into it (deny-only; never write an `allow` array), following the deep-merge rules there (strict superset; never remove or overwrite an existing entry; preserve `env` and all unknown keys). This includes the `defaultMode` question in §3.3 step 1 — ask it now, before the gather, not after.
+2. **Deep-merge the deny list + `defaultMode` handling** from `context/init/permissions-setup.md § Configure .claude/settings.local.json` into it (deny-only; never write an `allow` array), following the deep-merge rules there (strict superset; never remove or overwrite an existing entry; preserve `env` and all unknown keys). This includes that section's `defaultMode` detection — ask it now, before the gather, not after.
 3. **Write** the merged result back with the Write tool.
 4. **Place the probe script for the gather**: **Read** `${CLAUDE_PLUGIN_ROOT}/templates/sparkle-probe.sh` and **Write** it to `.agent-logs/sparkle-probe.sh` (the Write tool creates `.agent-logs/` if needed). Using Read+Write here avoids a `cp "${CLAUDE_PLUGIN_ROOT}/…"` bash call (the env-var expansion would otherwise force a prompt).
 
-This is the same deny-list + `defaultMode` write Step 3 would perform; doing it now is idempotent — Step 3's merge becomes a no-op here and only adds the `SessionEnd` hook. If the user set `defaultMode: auto` in step 2 above, the probe call in the next step (and the rest of the gather) runs prompt-free; if they declined, the gather prompts like any other command — an accepted cost of a choice the project already made, not something Sparkle should route around.
+This is the same deny-list + `defaultMode` write `§ Setup Session Logging Hooks (Optional)` would perform; doing it now is idempotent — that step's merge becomes a no-op here and only adds the `SessionEnd` hook. If the user set `defaultMode: auto` in item 2 above, the probe call in the next step (and the rest of the gather) runs prompt-free; if they declined, the gather prompts like any other command — an accepted cost of a choice the project already made, not something Sparkle should route around.
 
 Not a git repository → still do steps 1–4 (they're git-agnostic); the probe simply reports `is_git_repo: false`.
 
@@ -29,7 +37,8 @@ Not a git repository → still do steps 1–4 (they're git-agnostic); the probe 
 
 ## Discovery (mandatory) — via the consolidated probe
 
-Run the discovery + environment gather as a **single call** to the probe placed in Step 0:
+Run the discovery + environment gather as a **single call** to the probe placed in
+`§ Pre-Provision the Deny List` above:
 
 ```
 bash .agent-logs/sparkle-probe.sh <metadata_branch>
@@ -37,10 +46,10 @@ bash .agent-logs/sparkle-probe.sh <metadata_branch>
 
 This one script implements the `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` sequence (synchronous fetch — init is a mutating command) **plus** init's cheap detection signals, all in one invocation: repo/branch/remote, clean-tree porcelain, `fetch --prune`, in-flight `feature/*`/`chore/*`/`task/*` branches (local + remote), worktrees, .sparkle/CLAUDE.md presence, codebase-maturity counts (source files, commits, contributors), PR-CLI availability, and ecosystem manifests. Parse its `KEY: value` / `SECTION ===` output and hold it in memory for the rest of the command; pass it to subagents (brownfield explorers, refresh agents) in their dispatch prompts. `--offline` → run the probe but skip its fetch (it degrades to cached refs with `fetched: false`).
 
-If Step 0 confirmed (or the project already had) `defaultMode: auto`, this call runs without a prompt; otherwise it prompts once, same as any other bash call in this session. The per-command discovery in `discovery.md` remains the canonical contract — the probe is just the consolidated mechanism init uses.
+If `§ Pre-Provision the Deny List` confirmed (or the project already had) `defaultMode: auto`, this call runs without a prompt; otherwise it prompts once, same as any other bash call in this session. The per-command discovery in `discovery.md` remains the canonical contract — the probe is just the consolidated mechanism init uses.
 
 **Init-specific tolerances** (init often runs on brand-new projects):
-- Not a git repository → probe reports `is_git_repo: false`; continue with init (git workflow features are skipped later in Step 1.4).
+- Not a git repository → probe reports `is_git_repo: false`; continue with init (git workflow features are skipped later in `§ Git Environment Detection`).
 - Git repo with no remote → probe skips the fetch and remote-branch listing; run the local steps only. No warning banner needed — this is a normal solo/fresh-repo state.
 - Fetch fails (network, auth) → probe reports `fetched: false`; continue with local + cached refs, prefix subsequent output with `WARNING: cached refs only`.
 
@@ -81,16 +90,16 @@ IF probe memory_exists: true AND probe porcelain_memory is non-empty
 
 ## Workflow
 
-### Step 1: Verify Memory Exists
+### Verify Memory Exists
 
 Check if `.sparkle/` directory and core files exist.
 
 **If .sparkle/ does NOT exist or is empty:**
 - Create the directory structure
-- Proceed to **Step 1.1: Brownfield Detection** (full discovery)
+- Proceed to `§ Brownfield Detection & Memory Bootstrap` (full discovery)
 
 **If .sparkle/ exists with populated files:**
-- Proceed to **Step 1.2: Memory Refresh** (update existing files)
+- Proceed to `§ Memory Refresh (Existing Repos)` (update existing files)
 
 ```
 .sparkle/
@@ -111,7 +120,7 @@ Check if `.sparkle/` directory and core files exist.
 
 ---
 
-### Step 1.1: Brownfield Detection & Memory Bootstrap
+### Brownfield Detection & Memory Bootstrap
 
 **Load**: `${CLAUDE_PLUGIN_ROOT}/context/init/brownfield-exploration.md`
 
@@ -119,23 +128,23 @@ This file contains the full brownfield detection workflow: codebase maturity ass
 
 **Reuse the probe output**: the cheap classification signals — `source_file_count`, `commit_count`, `contributor_count` (from the probe's `MATURITY ===` section) and the `ECOSYSTEM ===` manifest list — were already gathered in Discovery. Use them directly for greenfield/brownfield classification rather than re-running `find`/`git rev-list`. The 5 parallel explorer subagents (which read code in depth) still run as before for brownfield projects.
 
-If classified as **greenfield**, skip to **Step 1.3: Create Minimal Memory**.
+If classified as **greenfield**, skip to `§ Create Minimal Memory (Greenfield) + v2 Directory Structure (Both Paths)`.
 
 ---
 
-### Step 1.2: Memory Refresh (Existing Repos)
+### Memory Refresh (Existing Repos)
 
 **Load**: `${CLAUDE_PLUGIN_ROOT}/context/init/memory-refresh.md`
 
-This file contains the 3 parallel refresh agents (Tech Stack, Standards + Architecture, Product Brief) and the apply/log workflow. After refresh, proceed to **Step 1.4: Git Environment Detection**.
+This file contains the 3 parallel refresh agents (Tech Stack, Standards + Architecture, Product Brief) and the apply/log workflow. After refresh, proceed to `§ Git Environment Detection`.
 
 ---
 
-### Step 1.3: Create Minimal Memory (Greenfield) + v2 Directory Structure (Both Paths)
+### Create Minimal Memory (Greenfield) + v2 Directory Structure (Both Paths)
 
-For greenfield projects, create minimal placeholder files (the blocks immediately below). The three blocks at the end of this step — **v2 directory structure**, **.gitignore entry**, and **sparkle-config.md** — run for BOTH greenfield and brownfield paths (brownfield runs them after the Step 1.1 synthesis writes the content files).
+For greenfield projects, create minimal placeholder files (the blocks immediately below). The three blocks at the end of this step — **v2 directory structure**, **.gitignore entry**, and **sparkle-config.md** — run for BOTH greenfield and brownfield paths (brownfield runs them after `§ Brownfield Detection & Memory Bootstrap`'s synthesis writes the content files).
 
-**Note**: Even greenfield projects should have repository structure recorded (from Step 1.1.2) — it goes in `product.md` § Project Foundation, per `${CLAUDE_PLUGIN_ROOT}/context/memory-manifest.md`.
+**Note**: Even greenfield projects should have repository structure recorded (from `context/init/brownfield-exploration.md § Repository Structure Detection (Mono-repo vs Poly-repo)`) — it goes in product.md § Project Foundation, per `${CLAUDE_PLUGIN_ROOT}/context/memory-manifest.md`.
 
 **All four root files are scaffolded from their templates** — copy each with the Read and Write
 tools (not `cp` — the plugin root is an env-var path, which would trigger a permission prompt as
@@ -148,8 +157,9 @@ a bash command), leaving every value as a placeholder:
 | `.sparkle/architecture.md` | `templates/architecture-template.md` |
 | `.sparkle/technology.md` | `templates/technology-template.md` |
 
-Then record the detected repository structure (Step 1.1.2) under `product.md`'s
-`## Project Foundation` section.
+Then record the detected repository structure
+(`context/init/brownfield-exploration.md § Repository Structure Detection (Mono-repo vs Poly-repo)`)
+under `product.md`'s `## Project Foundation` section.
 
 > **These were three inline four-line stubs until 2026-08-16**, while the templates they
 > duplicate sat unused — 374 lines of section scaffolding no project ever received. The stub
@@ -218,185 +228,189 @@ team:
 
 Scaffold the `## Team` section **empty** (just the `team:` key and the comment, copied from `${CLAUDE_PLUGIN_ROOT}/templates/sparkle-config-template.md` § Team). Do **not** interview for team members at init — the roster is crowd-sourced and fills in as each contributor makes their first write (the initializer's own entry is added automatically when this init commit is self-registered per the branch-routing § Team Roster step).
 
-The `## Git & Branching (v2)` section is added in Step 1.4 after git detection and the branching interview.
+The `## Git & Branching (v2)` section is added in `§ Git Environment Detection` after git detection and the branching interview.
 
 ---
 
-### Step 1.4: Git Environment Detection
+### Git Environment Detection
 
 **Purpose**: Detect git repository and provider information for automated git workflow integration.
 
 **Note**: This step runs for BOTH greenfield and brownfield projects after their respective Memory setup.
 
-**Reuse the probe output (Discovery) — do not re-run these detections as fresh bash.** The probe already gathered every signal below; read them from its report:
+**Reuse the probe output (Discovery) — do not re-run these detections as fresh bash.** The probe already gathered every signal below; read them from its report. Everything below runs in this order — nothing here is optional to reorder, only some parts are conditionally skipped:
 
-1. **Is it a git repository** — probe `is_git_repo:` (`false` → skip git workflow features).
+- **Is it a git repository** — probe `is_git_repo:` (`false` → skip git workflow features).
 
-2. **Git hosting provider** (only if git repo; Sparkle supports GitHub only — see CHANGELOG.md) —
-   derive from the probe's `PRCLI ===` section (`gh` availability + auth) and `remote_url:`:
-   - `remote_url` contains `github.com` → GitHub
-   - other/none → Unknown or Local-only
+- **Git hosting provider** (only if git repo; Sparkle supports GitHub only — see CHANGELOG.md) —
+  derive from the probe's `PRCLI ===` section (`gh` availability + auth) and `remote_url:`:
+  - `remote_url` contains `github.com` → GitHub
+  - other/none → Unknown or Local-only
 
-3. **Default branch** — probe `default_branch:` (falls back to current branch / `main` when there's no remote).
+- **Default branch** — probe `default_branch:` (falls back to current branch / `main` when there's no remote).
 
-   (If you genuinely need a value the probe didn't capture, run a single targeted command rather than re-running the whole detection battery.)
+  (If you genuinely need a value the probe didn't capture, run a single targeted command rather than re-running the whole detection battery.)
 
-4. **Determine Archive Strategy** (only if git repo)
+- **Determine Archive Strategy** (only if git repo)
 
-   Ask the user how they want completed tasks handled:
-   ```
-   How should completed tasks be delivered?
+  Ask the user how they want completed tasks handled:
+  ```
+  How should completed tasks be delivered?
 
-     1. Push & PR (Recommended for teams)
-        Push the feature branch to remote and create a pull request.
-        The branch is NOT merged locally - the PR process handles merging.
+    1. Push & PR (Recommended for teams)
+       Push the feature branch to remote and create a pull request.
+       The branch is NOT merged locally - the PR process handles merging.
 
-     2. Local Merge
-        Merge the feature branch into main locally.
-        No push to remote, no PR creation.
+    2. Local Merge
+       Merge the feature branch into main locally.
+       No push to remote, no PR creation.
 
-   How would you like to proceed? [1/2]:
-   ```
+  How would you like to proceed? [1/2]:
+  ```
 
-   - If user selects 1: Archive Strategy = `push-and-pr`
-   - If user selects 2: Archive Strategy = `local-merge`
-   - If no remote URL detected: Default to `local-merge` (skip prompt)
+  - If user selects 1: Archive Strategy = `push-and-pr`
+  - If user selects 2: Archive Strategy = `local-merge`
+  - If no remote URL detected: Default to `local-merge` (skip prompt)
 
-5. **Multi-stage promotion question** (only if git repo)
+#### Multi-Stage Promotion Question
 
-   Ask the user:
-   ```
-   Do you have a dev branch you promote through?
-   (i.e., features merge to dev first, and dev is later promoted to main by your team)
+Only if git repo. Ask the user:
+```
+Do you have a dev branch you promote through?
+(i.e., features merge to dev first, and dev is later promoted to main by your team)
 
-     1. No  - single protected branch (main)
-     2. Yes - multi-stage promotion (feature → dev → main)
+  1. No  - single protected branch (main)
+  2. Yes - multi-stage promotion (feature → dev → main)
 
-   How would you like to proceed? [1/2]:
-   ```
+How would you like to proceed? [1/2]:
+```
 
-   - If **No** (default): `metadata_branch: main` (or the detected default branch), `protected_branches: [main]`, `pr_target: main`
-   - If **Yes**: propose the **dedicated `sparkle-metadata` lane** (recommended for teams; see
-     `${CLAUDE_PLUGIN_ROOT}/context/metadata-branch-sync.md`):
-     ```
-     Route memory bookkeeping through a dedicated, auto-synced branch?
+- If **No** (default): `metadata_branch: main` (or the detected default branch), `protected_branches: [main]`, `pr_target: main`
+- If **Yes**: propose the **dedicated `sparkle-metadata` lane** (recommended for teams; see
+  `${CLAUDE_PLUGIN_ROOT}/context/metadata-branch-sync.md`):
+  ```
+  Route memory bookkeeping through a dedicated, auto-synced branch?
 
-       1. Yes - dedicated sparkle-metadata lane (recommended for teams)
-          Bookkeeping pushes directly to an unprotected `sparkle-metadata` branch; CI
-          auto-syncs it to dev. Keeps dev's review queue + deploys free of doc-only churn.
+    1. Yes - dedicated sparkle-metadata lane (recommended for teams)
+       Bookkeeping pushes directly to an unprotected `sparkle-metadata` branch; CI
+       auto-syncs it to dev. Keeps dev's review queue + deploys free of doc-only churn.
 
-       2. No  - classic mode
-          metadata_branch = dev; bookkeeping reaches dev via PR (more PR/deploy churn).
+    2. No  - classic mode
+       metadata_branch = dev; bookkeeping reaches dev via PR (more PR/deploy churn).
 
-     How would you like to proceed? [1/2]:
-     ```
-     - **Yes (1, default for teams)** — dedicated-lane mode:
-       `metadata_branch: sparkle-metadata`, `protected_branches: [dev, main]`, `pr_target: dev`.
-       Continue to sub-step 5b.
-     - **No (2)** — classic multi-stage: `metadata_branch: dev`,
-       `protected_branches: [dev, main]`, `pr_target: dev`. `sync_automation: none`. Skip 5b.
-   - If not a git repo or no remote: skip the prompt and use the single-branch defaults (current branch or `main`)
+  How would you like to proceed? [1/2]:
+  ```
+  - **Yes (1, default for teams)** — dedicated-lane mode:
+    `metadata_branch: sparkle-metadata`, `protected_branches: [dev, main]`, `pr_target: dev`.
+    Continue to `§ Scaffold the Dedicated sparkle-metadata Lane`.
+  - **No (2)** — classic multi-stage: `metadata_branch: dev`,
+    `protected_branches: [dev, main]`, `pr_target: dev`. `sync_automation: none`. Skip that section.
+- If not a git repo or no remote: skip the prompt and use the single-branch defaults (current branch or `main`)
 
-   **Note**: the `dev → main` promotion is the team's release process — sparkle does not manage it.
+**Note**: the `dev → main` promotion is the team's release process — sparkle does not manage it.
 
-5b. **Scaffold the dedicated `sparkle-metadata` lane** (only when sub-step 5 chose the dedicated
-    lane; skip otherwise). Follow `${CLAUDE_PLUGIN_ROOT}/context/metadata-branch-sync.md`.
+#### Scaffold the Dedicated `sparkle-metadata` Lane
 
-    a. **Create the branch** off `pr_target` (skip if it already exists locally/remotely —
-       check discovery):
-       ```bash
-       git branch sparkle-metadata origin/<pr_target> 2>/dev/null \
-         || git branch sparkle-metadata <pr_target>
-       ```
-       Do NOT switch to it or push yet; the first bookkeeping command pushes it.
+Only when the Multi-Stage Promotion Question above chose the dedicated lane; skip otherwise.
+Follow `${CLAUDE_PLUGIN_ROOT}/context/metadata-branch-sync.md`.
 
-    b. **Render the sync automation for GitHub** (Sparkle's only supported host — see
-       CHANGELOG.md). Generate the workflow file live from the contract's two-job spec —
-       `Guard` (revert out-of-scope, no-retrigger token) then `Sync` (`merge --no-ff` into
-       `pr_target`, safety-assert, agentic resolver + validation gate):
-       - **GitHub** → `.github/workflows/sparkle-metadata-sync.yml`, `GITHUB_TOKEN`,
-         `anthropics/claude-code-action`, `concurrency:` group. `sync_automation: github-actions`.
-       - **No PR CLI / no remote** → scaffold nothing; print the contract as guidance.
-         Record `sync_automation: none`.
+- **Create the branch** off `pr_target` (skip if it already exists locally/remotely —
+  check discovery):
+  ```bash
+  git branch sparkle-metadata origin/<pr_target> 2>/dev/null \
+    || git branch sparkle-metadata <pr_target>
+  ```
+  Do NOT switch to it or push yet; the first bookkeeping command pushes it.
 
-    c. **Best-effort deploy circuit breaker.** Detect the project's deploy workflow(s). If the
-       shape is recognized, inject the `memory_only` gate (always-green required-check
-       shape; symmetric for prod promotion). If unrecognized, print the copy-paste snippet +
-       wiring instructions and leave the file untouched. Never silently edit an unrecognized
-       deploy file; report what was patched vs. left for manual wiring.
+- **Render the sync automation for GitHub** (Sparkle's only supported host — see
+  CHANGELOG.md). Generate the workflow file live from the contract's two-job spec —
+  `Guard` (revert out-of-scope, no-retrigger token) then `Sync` (`merge --no-ff` into
+  `pr_target`, safety-assert, agentic resolver + validation gate):
+  - **GitHub** → `.github/workflows/sparkle-metadata-sync.yml`, `GITHUB_TOKEN`,
+    `anthropics/claude-code-action`, `concurrency:` group. `sync_automation: github-actions`.
+  - **No PR CLI / no remote** → scaffold nothing; print the contract as guidance.
+    Record `sync_automation: none`.
 
-    d. **Provision labels** (repo-API, direct — same pattern as other label provisioning):
-       ```bash
-       gh label create "sparkle:sync" --color 0e8a16 --description "Sparkle: metadata sync" 2>/dev/null || true
-       gh label create "needs-manual-review" --color d93f0b --description "Sparkle: manual review required" 2>/dev/null || true
-       ```
+- **Best-effort deploy circuit breaker.** Detect the project's deploy workflow(s). If the
+  shape is recognized, inject the `memory_only` gate (always-green required-check
+  shape; symmetric for prod promotion). If unrecognized, print the copy-paste snippet +
+  wiring instructions and leave the file untouched. Never silently edit an unrecognized
+  deploy file; report what was patched vs. left for manual wiring.
 
-    e. **Print the secret instruction** (sparkle cannot set secrets):
-       ```
-       ACTION REQUIRED: add an ANTHROPIC_API_KEY secret to this repo so the sync workflow can
-       resolve memory conflicts agentically. Settings → Secrets and variables → Actions.
-       ```
+- **Provision labels** (repo-API, direct — same pattern as other label provisioning):
+  ```bash
+  gh label create "sparkle:sync" --color 0e8a16 --description "Sparkle: metadata sync" 2>/dev/null || true
+  gh label create "needs-manual-review" --color d93f0b --description "Sparkle: manual review required" 2>/dev/null || true
+  ```
 
-6. **Write the Git & Branching (v2) section to sparkle-config.md**
+- **Print the secret instruction** (sparkle cannot set secrets):
+  ```
+  ACTION REQUIRED: add an ANTHROPIC_API_KEY secret to this repo so the sync workflow can
+  resolve memory conflicts agentically. Settings → Secrets and variables → Actions.
+  ```
 
-   Add (or update) the `## Git & Branching (v2)` section in `.sparkle/sparkle-config.md`, using the format from `${CLAUDE_PLUGIN_ROOT}/templates/sparkle-config-template.md` § Git & Branching (v2):
+#### Write the Git & Branching (v2) Section to sparkle-config.md
 
-   ```yaml
-   metadata_branch: [main | dev | sparkle-metadata — from steps 5/5b]
-   protected_branches: [[main] | [dev, main] — from step 5]
-   pr_target: [main | dev — from step 5]
-   sync_automation: [none | github-actions — from step 5b]
-   archive_strategy: [push-and-pr or local-merge — from step 4]
-   worktree_root: ~/sparkle-wt/<repo-slug>/
-   ```
+Add (or update) the `## Git & Branching (v2)` section in `.sparkle/sparkle-config.md`, using the format from `${CLAUDE_PLUGIN_ROOT}/templates/sparkle-config-template.md` § Git & Branching (v2):
 
-   `<repo-slug>` is the repository directory name, kebab-cased. These keys are read by every sparkle command for branch routing and protected-branch enforcement (`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`).
+```yaml
+metadata_branch: [main | dev | sparkle-metadata — from the promotion question above]
+protected_branches: [[main] | [dev, main]]
+pr_target: [main | dev]
+sync_automation: [none | github-actions — set by the sparkle-metadata lane scaffold above]
+archive_strategy: [push-and-pr or local-merge — from Determine Archive Strategy above]
+worktree_root: ~/sparkle-wt/<repo-slug>/
+```
 
-7. **Initialize the rolling `chore/sparkle-admin` branch** (only if git repo with at least one commit)
+`<repo-slug>` is the repository directory name, kebab-cased. These keys are read by every sparkle command for branch routing and protected-branch enforcement (`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`).
 
-   Per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, all admin operations (roadmap edits, version management, learning curation) land on a single long-lived rolling branch:
+Then, still within Git Environment Detection:
 
-   ```bash
-   # Skip if the branch already exists locally or on the remote (check discovery results)
-   git branch chore/sparkle-admin origin/<metadata_branch> 2>/dev/null \
-     || git branch chore/sparkle-admin <metadata_branch>
-   ```
+- **Initialize the rolling `chore/sparkle-admin` branch** (only if git repo with at least one commit)
 
-   - Branch off `origin/<metadata_branch>` when a remote exists; otherwise off the local `<metadata_branch>`.
-   - Do NOT switch to it — just create it. Do NOT push or open a PR yet; the first admin operation does that.
-   - Skip silently if the branch already exists, if the repo has no commits yet (nothing to branch from — `/sparkle:roadmap` will create it on first use), or if this is not a git repo.
+  Per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, all admin operations (roadmap edits, version management, learning curation) land on a single long-lived rolling branch:
 
-8. **Update product.md** (§ Project Foundation)
+  ```bash
+  # Skip if the branch already exists locally or on the remote (check discovery results)
+  git branch chore/sparkle-admin origin/<metadata_branch> 2>/dev/null \
+    || git branch chore/sparkle-admin <metadata_branch>
+  ```
 
-   Add or update the **Git Configuration** section:
-   ```markdown
-   ## Git Configuration
-   - **Repository**: Yes/No
-   - **Provider**: GitHub/Unknown/None
-   - **CLI Available**: gh/none
-   - **Remote URL**: [url or "none"]
-   - **Default Branch**: [main/master/other]
-   - **Metadata Branch**: [main/dev/sparkle-metadata]
-   - **Routing Mode**: classic | dedicated-lane (sparkle-metadata)
-   - **Sync Automation**: none | github-actions
-   - **Archive Strategy**: push-and-pr / local-merge
-   ```
+  - Branch off `origin/<metadata_branch>` when a remote exists; otherwise off the local `<metadata_branch>`.
+  - Do NOT switch to it — just create it. Do NOT push or open a PR yet; the first admin operation does that.
+  - Skip silently if the branch already exists, if the repo has no commits yet (nothing to branch from — `/sparkle:roadmap` will create it on first use), or if this is not a git repo.
 
-9. **Check current branch status** (if git repo)
-   ```bash
-   git status --porcelain
-   ```
+- **Update product.md** (§ Project Foundation)
 
-   If working directory has uncommitted changes:
-   - Display warning to user:
-     ```
-     ⚠️  Git Status Warning
-     Working directory has uncommitted changes. These should be committed or stashed before starting new work.
-     ```
+  Add or update the **Git Configuration** section:
+  ```markdown
+  ## Git Configuration
+  - **Repository**: Yes/No
+  - **Provider**: GitHub/Unknown/None
+  - **CLI Available**: gh/none
+  - **Remote URL**: [url or "none"]
+  - **Default Branch**: [main/master/other]
+  - **Metadata Branch**: [main/dev/sparkle-metadata]
+  - **Routing Mode**: classic | dedicated-lane (sparkle-metadata)
+  - **Sync Automation**: none | github-actions
+  - **Archive Strategy**: push-and-pr / local-merge
+  ```
+
+- **Check current branch status** (if git repo)
+  ```bash
+  git status --porcelain
+  ```
+
+  If working directory has uncommitted changes:
+  - Display warning to user:
+    ```
+    ⚠️  Git Status Warning
+    Working directory has uncommitted changes. These should be committed or stashed before starting new work.
+    ```
 
 ---
 
-### Step 1.5: Stamp Plugin Version
+### Stamp Plugin Version
 
 **Purpose**: Record which version of Sparkle manages this project's Memory.
 
@@ -420,15 +434,18 @@ Read `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json` to get the current plugi
   - **Last Updated**: [today's date YYYY-MM-DD]
   ```
 
-In both cases, verify the `## Git & Branching (v2)` section exists (written in Step 1.4); if missing (e.g., refresh of an older v2 project), run Step 1.4 items 5-6 to add it.
+In both cases, verify the `## Git & Branching (v2)` section exists (written in
+`§ Git Environment Detection`); if missing (e.g., refresh of an older v2 project), run the Multi-Stage Promotion
+Question through Write the Git & Branching (v2) Section sub-steps of that section to add it.
 
 This step runs for BOTH greenfield and brownfield paths, ensuring the version is always current after init.
 
 ---
 
-### Step 2: Finalize and Display Summary
+### Finalize and Display Summary
 
-After Memory setup is complete (but before Step 3 and 4), display intermediate summary:
+After Memory setup is complete (but before session logging and CLAUDE.md setup below), display
+intermediate summary:
 
 ```
 MEMORY INITIALIZED
@@ -455,7 +472,7 @@ Proceeding to configure session logging and CLAUDE.md...
 
 ---
 
-### Step 3: Setup Session Logging Hooks (Optional)
+### Setup Session Logging Hooks (Optional)
 
 **Load**: `${CLAUDE_PLUGIN_ROOT}/context/init/permissions-setup.md`
 
@@ -463,7 +480,7 @@ This file contains the full session logging setup workflow: fresh install vs upg
 
 ---
 
-### Step 4: CLAUDE.md Setup (IMPORTANT)
+### CLAUDE.md Setup (IMPORTANT)
 
 **Purpose**: Install or update the project's `CLAUDE.md` file with Sparkle guidance.
 
@@ -486,19 +503,19 @@ The `CLAUDE.md` file is **critical** for proper Sparkle workflow operation:
 
 ---
 
-#### Step 4.1: Check for Existing CLAUDE.md
+#### Check for Existing CLAUDE.md
 
 ```bash
 ls CLAUDE.md 2>/dev/null
 ```
 
-**CASE A: No CLAUDE.md exists** → Proceed to Step 4.2 (Fresh Install)
+**CASE A: No CLAUDE.md exists** → Proceed to `§ Fresh Install (No Existing CLAUDE.md)`
 
-**CASE B: CLAUDE.md exists** → Proceed to Step 4.3 (Merge/Update)
+**CASE B: CLAUDE.md exists** → Proceed to `§ Merge with Existing CLAUDE.md`
 
 ---
 
-#### Step 4.2: Fresh Install (No Existing CLAUDE.md)
+#### Fresh Install (No Existing CLAUDE.md)
 
 When no `CLAUDE.md` exists, copy the template from the plugin:
 
@@ -524,15 +541,16 @@ Key sections included:
 Review and customize CLAUDE.md as needed for your project-specific requirements.
 ```
 
-Proceed to Step 5.
+Proceed to `§ Verify CLAUDE.md Installation` (there is nothing to merge on a fresh install, so
+this skips `§ Merge with Existing CLAUDE.md` specifically — everything after Verify still runs).
 
 ---
 
-#### Step 4.3: Merge with Existing CLAUDE.md
+#### Merge with Existing CLAUDE.md
 
 When a `CLAUDE.md` already exists, we need to merge the Sparkle-specific sections without losing existing project documentation.
 
-**Step 4.3.1: Analyze Existing CLAUDE.md**
+**Analyze Existing CLAUDE.md**
 
 Read the existing `CLAUDE.md` and check for:
 1. Does it already contain a "## Memory" section?
@@ -556,11 +574,12 @@ To update to the latest template, you can:
 1. Run: /sparkle:init --force-claude-md
 2. Or manually merge from: ${CLAUDE_PLUGIN_ROOT}/templates/CLAUDE-template.md
 ```
-Skip to Step 5.
+Proceed to `§ Verify CLAUDE.md Installation` (nothing to merge — the check above already
+confirmed Sparkle content is present; Verify runs its own, stricter section check).
 
 **If NO Sparkle content exists:**
 
-**Step 4.3.2: Present Merge Options**
+**Present Merge Options**
 
 ```
 CLAUDE.MD UPDATE REQUIRED
@@ -705,7 +724,7 @@ your existing documentation.
 
 ---
 
-#### Step 4.4: Verify CLAUDE.md Installation
+#### Verify CLAUDE.md Installation
 
 After installation or merge, verify the file contains required sections.
 
@@ -738,7 +757,7 @@ All required Sparkle sections are present.
 
 ---
 
-### Step 4.5: Optional UAT Setup (Greenfield + Brownfield)
+### Optional UAT Setup (Greenfield + Brownfield)
 
 After CLAUDE.md is in place, prompt the user about UAT configuration. This step is **optional** — UAT is purely additive and projects without `uat-config.md` are unaffected.
 
@@ -764,7 +783,8 @@ UAT requires a one-time setup:
 Configure UAT now? [y/N]:
 ```
 
-If **N**: Skip to Step 5. UAT can be configured later by running `/sparkle:init uat` directly.
+If **N**: continue to `§ Optional C4 Architecture Documentation (Brownfield Only)`. UAT can be
+configured later by running `/sparkle:init uat` directly.
 
 If **Y**:
 
@@ -780,17 +800,17 @@ If **Y**:
 
 ---
 
-### Step 4.6: Optional C4 Architecture Documentation (Brownfield Only)
+### Optional C4 Architecture Documentation (Brownfield Only)
 
 After UAT setup, recommend `/sparkle:c4` for **large brownfield codebases**. C4 documentation is purely additive — projects that don't run `/sparkle:c4` are unaffected — but for enterprise-scale codebases it provides the file-level mapping that lets `/sparkle:plan`, `/sparkle:design`, and `/sparkle:build` ground decisions in the existing system.
 
 **Skip this step entirely when:**
-- The project was classified as **greenfield** in Step 1.1 (too small to need C4)
+- The project was classified as **greenfield** in `§ Brownfield Detection & Memory Bootstrap` (too small to need C4)
 - `.sparkle/c4/c4-index.md` already exists (already configured — leave alone)
 
 **Otherwise, evaluate "large" (heuristic, OR-combined):**
-- 3 or more components listed in `.sparkle/architecture.md` § Component Structure (from Step 1.1.4 Agent 2 output), OR
-- 50 or more source files matched in Step 1.1's brownfield exploration (use **Glob** to count files matching common source patterns: `**/*.{ts,tsx,js,jsx,py,go,rs,java,kt,rb,php,cs,swift}` excluding `node_modules`, `.git`, `vendor`, build dirs)
+- 3 or more components listed in .sparkle/architecture.md § Component Structure (from `context/init/brownfield-exploration.md § Launch Explorer Subagents (Brownfield Only)`, Agent 2's output), OR
+- 50 or more source files matched in that same brownfield exploration (use **Glob** to count files matching common source patterns: `**/*.{ts,tsx,js,jsx,py,go,rs,java,kt,rb,php,cs,swift}` excluding `node_modules`, `.git`, `vendor`, build dirs)
 
 **If "large" → prompt:**
 
@@ -814,7 +834,9 @@ Configure C4 documentation now? [y/N]:
 
 ```
 
-**If N**: Skip to Step 5. C4 can be configured later by running `/sparkle:c4` directly. The init summary should mention it as a recommended next step.
+**If N**: continue to `§ Optional Learner Loop Setup (Greenfield + Brownfield)`. C4 can be
+configured later by running `/sparkle:c4` directly. The init summary should mention it as a
+recommended next step.
 
 **If Y**:
 1. Run the `/sparkle:c4` workflow inline (full bottom-up build — see `${CLAUDE_PLUGIN_ROOT}/commands/c4.md`).
@@ -825,10 +847,10 @@ Configure C4 documentation now? [y/N]:
 
 ---
 
-### Step 4.7: Optional Learner Loop Setup (Greenfield + Brownfield)
+### Optional Learner Loop Setup (Greenfield + Brownfield)
 
 After the C4 offer, prompt about the Learner Loop — the SBOM-backed skill map for the human
-running Sparkle (`docs/learner-loop-design.md` § 3-5, `ROADMAP.md` Phase 71 Step 0). Purely
+running Sparkle (docs/learner-loop-design.md § 3-5, ROADMAP.md Phase 71 Step 0). Purely
 additive and entirely local: everything it writes lives under the gitignored
 `.sparkle/.local/learning/` tree, so a project that skips it is unaffected.
 
@@ -841,18 +863,19 @@ additive and entirely local: everything it writes lives under the gitignored
 **Otherwise**, load `${CLAUDE_PLUGIN_ROOT}/context/init/sbom-init.md` inline and follow it in
 full — it owns the opt-in prompt, SBOM tool selection and run, the toolchain interview, and
 deriving the first `skill-map.yaml`. Skipped silently if the user declines, same as UAT and
-C4 above. Add a one-line note to the final init summary (Step 5) when it completes.
+C4 above. Add a one-line note to the final init summary (`§ Final Summary and Next Steps`) when
+it completes.
 
 ---
 
-### Step 4.8: Commit Init Writes (Branch Routing)
+### Commit Init Writes (Branch Routing)
 
 Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (invariant 5), `/sparkle:init` writes land on **`chore/sparkle-init`** with a PR to `<metadata_branch>`.
 
 **Decide the path:**
 
-- **Protected-branch project** (a remote exists AND the current branch is in `protected_branches` from Step 1.5 — typically `main` or `dev`): route through `chore/sparkle-init`.
-- **Unprotected / solo project** (no git repo → skip this step entirely; no remote; fresh repo with no commits; or current branch is not protected): a direct commit on the current branch is acceptable. Stage the init writes, commit with `chore: initialize memory (v2)`, and continue to Step 5.
+- **Protected-branch project** (a remote exists AND the current branch is in `protected_branches`, set in `§ Git Environment Detection` — typically `main` or `dev`): route through `chore/sparkle-init`.
+- **Unprotected / solo project** (no git repo → skip this step entirely; no remote; fresh repo with no commits; or current branch is not protected): a direct commit on the current branch is acceptable. Stage the init writes, commit with `chore: initialize memory (v2)`, and continue to `§ CODEOWNERS Offer (optional)`.
 
 **Protected-branch path** (follows the auto-branching sequence in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` — chore branches skip worktrees and use stash-around-checkout):
 
@@ -878,7 +901,7 @@ Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (inva
 
 ---
 
-### Step 4.9: CODEOWNERS Offer (optional)
+### CODEOWNERS Offer (optional)
 
 If the repo has a remote AND `.github/CODEOWNERS` does not already declare owners for `.sparkle/` paths (Grep), offer:
 
@@ -894,12 +917,13 @@ Write a starter .github/CODEOWNERS entry for .sparkle/? [y/N]:
   # Memory — review all memory changes
   .sparkle/ <handle>
   ```
-  Include the file in the Step 4.8 commit (or commit it the same way if Step 4.8 already ran).
+  Include the file in the `§ Commit Init Writes (Branch Routing)` commit (or commit it the same
+  way if that step already ran).
 - If **N**: skip — `/sparkle:doctor` will surface a YELLOW reminder on multi-contributor repos.
 
 ---
 
-### Step 5: Final Summary and Next Steps
+### Final Summary and Next Steps
 
 After all setup steps complete (Memory, Session Logging, CLAUDE.md), display final summary:
 
