@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.5.1] - 2026-09-11
+
+`/sparkle:ship`'s learned-rule consolidation could silently delete a genuinely important lesson
+just because nobody happened to trigger the same code path again within 90 days — "never
+reinforced" is true of almost every severe, low-frequency lesson, not just the unimportant ones.
+Flagged by Marc.
+
+### Fixed
+
+- **`agent-rules/_learned/` consolidation no longer treats low recurrence as low importance.**
+  `agents/reflection-agent.md`'s Extractable Learnings format gains an optional `high-stakes`
+  marker, set at extraction time (data loss/corruption, a security exposure, a production
+  incident, an invariant that must never be violated) while the reflection agent still has the
+  why in view. `commands/ship.md`'s consolidation now reads it: a new high-stakes learning starts
+  at `priority: high` instead of the universal `low`; § Expire Stale Bullets exempts any
+  high-stakes bullet from its 90-days-unreinforced removal entirely; § Prune Long Files protects
+  high-stakes bullets from the same evidence-count ranking before filling remaining slots by
+  evidence. A high-stakes bullet is now removed only by genuine merge-absorption into a
+  surviving rule, or by an explicit human edit — never by elapsed time or a low reinforcement
+  count.
+
 ## [7.5.0] - 2026-09-10
 
 A fix loop that has no reproduction yet now has a method for building one, instead of only

@@ -259,15 +259,25 @@ Read the **Extractable Learnings** section from `git show <task_branch>:.sparkle
 
 ```
 IF it confirms an existing rule (same pattern, same topic):
-    → Append a bullet/evidence to that rule file (if it adds nuance)
+    → Append a bullet/evidence to that rule file (if it adds nuance),
+      carrying the bullet's own `high-stakes` marker forward verbatim if the
+      reflection agent set one
     → APPEND <slug> to derived_from
     → INCREMENT evidence_count
     → SET last_validated to today
+    → IF the new evidence is marked high-stakes and the file's priority isn't
+      already high/critical: RAISE priority to high (never lower it)
 ELSE (new pattern):
     → Create a new rule file with frontmatter:
       derived_from: [<slug>], evidence_count: 1, last_validated: <today>,
-      priority: low, auto_generated: true
+      priority: <high if the reflection marked this learning high-stakes, else low>,
+      auto_generated: true
 ```
+
+A learning's `high-stakes` marker (`agents/reflection-agent.md` § Extractable Learnings) travels
+with its bullet into the rule file, and is what § Expire Stale Bullets and § Prune Long Files
+check — not the frontmatter `priority` alone, since a merged file (§ Merge Overlapping Files) can
+hold both high-stakes and routine bullets under one `priority` value.
 
 Skip rule files whose `superseded_by` is set — they are retired; route new evidence to the superseding rule instead.
 
@@ -286,15 +296,25 @@ FOR each pair of active (not superseded) learned rule files:
 
 #### Expire Stale Bullets
 
+**Recurrence is not importance.** A bullet marked `high-stakes` at extraction is exempt from this
+step entirely, no matter how long it goes unreinforced — a lesson from a real incident doesn't
+stop mattering because nobody hit that exact path again, and expiring it on a schedule would
+silently delete the one thing most worth keeping. A high-stakes bullet is removed only by the
+merge step above (genuinely absorbed into a surviving rule) or by an explicit human edit — never
+by elapsed time or an evidence count.
+
 ```
 FOR each active learned rule file:
     FOR each bullet in the rule body:
+        IF the bullet is marked high-stakes:
+            → SKIP — never expire on time/reinforcement grounds
         IF the bullet's source task (derived_from) was closed out >90 days ago
         AND that specific bullet was never reinforced (single evidence):
             → Remove the bullet
             (close-out dates: git log on metadata_branch for the task file / close-out doc)
 
-    IF all bullets in a file have been expired:
+    IF every remaining bullet in a file has been expired (none were high-stakes,
+       and none survived the check above):
         → Retire the file: set superseded_by to "expired" — or delete it if it
           never accumulated evidence (evidence_count == 1); git history retains it
 ```
@@ -310,10 +330,16 @@ FOR each active learned rule file:
 
 #### Prune Long Files
 
+**Same principle as expiry: evidence count ranks recurrence, not importance.** Protect
+`high-stakes` bullets from this ranking the same way § Expire Stale Bullets does, or a
+frequently-reinforced routine bullet crowds out a rare-but-critical one on count alone.
+
 ```
 FOR each active learned rule file:
     IF bullet count > max bullets per file (default: 15):
-        → Keep the 10 bullets with the most evidence
+        → Keep every high-stakes bullet, regardless of evidence count
+        → Fill the remaining slots (up to 10 total) with the non-high-stakes
+          bullets with the most evidence
         → Remove the rest
 ```
 
