@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.5.2] - 2026-09-11
+
+`/sparkle:init` can now bootstrap the Learner Loop's backbone — the skill map that will let
+future commands teach the human running Sparkle, not just the agents. From `ROADMAP.md` Phase
+71 Step 0 (`docs/learner-loop-design.md` § 3-5, § 4.0).
+
+### Added
+
+- **Optional Learner Loop setup in `/sparkle:init`.** A new Step 4.7, alongside the existing
+  optional UAT and C4 offers (greenfield + brownfield, opt-in, skipped silently if declined):
+  generates an SBOM via the target ecosystem's own tool (`npm sbom`/`cyclonedx-npm` for Node,
+  `cyclonedx-py` for Python, `cyclonedx-gomod` for Go, `cargo-cyclonedx` for Rust,
+  `cyclonedx-maven-plugin` for Maven, `cyclonedx-ruby` for Ruby, `cyclonedx-php-composer` for
+  PHP; Gradle needs a one-time manual plugin declaration this step won't make on its own),
+  interviews for a short hand-kept `toolchain.yaml`, and derives the first `skill-map.yaml`
+  by grouping the SBOM's direct components into skill areas — proposed to the human for
+  confirmation, never silently asserted. New `context/init/sbom-init.md` and two new
+  templates, `templates/toolchain-template.yaml` and `templates/skill-map-template.yaml`.
+  Everything lands under the already-gitignored `.sparkle/.local/learning/` — nothing tracked,
+  nothing read by an agent.
+- **Memory Refresh gains an SBOM diff.** `context/init/memory-refresh.md`'s existing R1-R3
+  refresh pass now regenerates `sbom.cdx.json` and diffs it against `skill-map.yaml`'s
+  component list whenever learner files already exist: a new component that heuristically
+  matches an existing arm folds in silently; an unmatched new component surfaces as a
+  candidate new arm (or promotes a matching `future_arms` entry); a component that's dropped
+  out of the dependency graph flags its arm rather than deleting it. Same cadence as the rest
+  of Memory Refresh — no new trigger invented.
+
 ## [7.5.1] - 2026-09-11
 
 `/sparkle:ship`'s learned-rule consolidation could silently delete a genuinely important lesson

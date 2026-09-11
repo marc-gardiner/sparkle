@@ -1,0 +1,27 @@
+# Toolchain manifest — the Learner Loop's second SBOM layer (docs/learner-loop-design.md § 3.2).
+#
+# Unlike sbom.cdx.json, this file is HAND-KEPT on purpose: it answers "what do you use to
+# build with?" rather than "what is this project made of?", and that list changes rarely
+# enough that generating it isn't worth the machinery. Edit it directly when a tool changes —
+# /sparkle:init only writes the first draft, at Learner Loop setup, from a short interview.
+#
+# Nothing here ships in the product and nothing here feeds a security/licensing artifact —
+# that's sbom.cdx.json's job. This file exists only so a learning-log entry (§ 5) can cite
+# "what you built it with" alongside "what it's built from."
+
+as_of: [DATE]
+
+ide:
+  name: [e.g. VS Code, JetBrains Rider, Neovim]
+  version: [optional]
+
+ci:
+  name: [e.g. GitHub Actions, none]
+
+agent:
+  name: Claude Code + Sparkle
+  sparkle_version: [SPARKLE_VERSION]
+
+hooks:
+  # Local pre-commit / session hooks actually in use, if any. Leave empty if none.
+  - [e.g. .agent-logs/claude_hook_session_end.sh]

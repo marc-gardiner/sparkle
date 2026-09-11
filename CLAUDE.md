@@ -112,7 +112,7 @@ sparkle/
 ├── context/                # Progressive context files (loaded on demand, never all at once)
 │   ├── levels/                  # Level 1-4 planning / implementation / reflection / close-out
 │   ├── build-steps/             # Per-step detail for /sparkle:build (step3-tdd, step8a-standards-check, step8b-adversarial-verification … step11-git-completion)
-│   ├── init/                    # /sparkle:init sub-flows (default flow, brownfield, permissions, memory refresh, uat-init, ux-ingest)
+│   ├── init/                    # /sparkle:init sub-flows (default flow, brownfield, permissions, memory refresh, uat-init, ux-ingest, sbom-init)
 │   ├── verify/                  # /sparkle:verify sub-flows (code-verification, uat)
 │   ├── c4-steps/                # Per-step detail for /sparkle:c4 (step5-container)
 │   ├── ship/                    # /sparkle:ship's sub-flows (merge-and-pr, trust-package, worktree + orphan cleanup)
@@ -180,6 +180,8 @@ sparkle/
 │   ├── deep-research-probe-prompt-template.md
 │   ├── task-template.md
 │   ├── technology-template.md
+│   ├── toolchain-template.yaml           # Learner Loop hand-kept toolchain manifest (docs/learner-loop-design.md § 3.2)
+│   ├── skill-map-template.yaml           # Learner Loop skill map, derived from an SBOM (§ 3.3)
 │   ├── uat-config-template.md
 │   ├── uat-report-template.md
 │   ├── ux-patterns-template.md
