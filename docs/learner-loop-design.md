@@ -154,12 +154,44 @@ The SBOM teaches the skill map. The skill map should also shape decisions about 
 
 | Command | What it captures for the learner | Cost |
 |---|---|---|
+| `/sparkle:init` | **SBOM setup and refresh** (§ 4.0) — generates the SBOM, and on re-run diffs it against the existing skill map. Owns both the one-time bootstrap and the ongoing currency problem, since nothing else in the pipeline is positioned to notice the manifest changed | One optional step on first run (greenfield + brownfield); folded into the existing Memory Refresh flow on re-run |
 | `/sparkle:plan` | A **learning preview**: which skill arms the task touches, from mapping changed files/packages through the SBOM mapping. Any new dependency (a new arm). One suggested **stretch phase** for *paired* or *drove* mode, picked from the arm with the lowest *Hands* score that the task actually touches | Reads `skill-map.yaml` (small). A few lines in the plan |
 | `/sparkle:build` | Per phase: the learning mode, and **teachable moments** pulled from the phase result — a trap the tests hit, a non-obvious API, a decision made in code, each with `file:line`. In *paired* mode the TDD agent stops after RED and waits for the human to write GREEN | A few structured lines per phase result; no extra agent dispatched |
 | Adversarial verifier (inside build) | **Survived mutations**, copied as-is — the most direct teaching material the loop produces: *"this line could be wrong and no test would notice; here's why."* | Already produced by Step 8b; nothing new to generate |
 | `/sparkle:reflect` | A new **Learner** section: what was learned, the evidence, proposed score changes, a few quiz questions | One section in a document already being written |
 | `/sparkle:ship` | Promotion runs in parallel with the existing agent-rules promotion. Learner notes become a new log entry; confirmed score changes update `skill-map.yaml` and redraw the skill-map chart. The entry is checked for stealth/IP issues before it's written, same discipline as any other external-upload content (§ 6) | One file written, one chart redrawn |
 | New: `/sparkle:learn` (optional, later) | On request: a briefing on one arm, a quiz built from past entries, or a bundle combining a period's entries for an external study tool | Only runs when asked |
+
+### 4.0 SBOM setup and refresh live in `/sparkle:init`
+
+**Decided 2026-09-11** (was an open question in the first draft of this design): initializing and
+refreshing the SBOM is not a manual pre-step run once and forgotten — it's `/sparkle:init`'s job,
+because `/sparkle:init` is the only place in the pipeline already built to answer *"has the ground
+truth about this project changed since I last looked?"* for `technology.md` and the rest of
+Memory. The SBOM is that same question, machine-readable and per-component, so it rides the
+existing first-run/re-run split rather than inventing a second one:
+
+- **First run (greenfield or brownfield), opt-in.** A new optional step alongside the existing
+  optional UAT setup (`init-flow.md` Step 4.5) and C4 recommendation (Step 4.6): if the human opts
+  in, run the target ecosystem's own SBOM tool (§ 3.2) against its manifest/lockfile, write
+  `sbom.cdx.json`, prompt for `toolchain.yaml`'s handful of entries, and derive the first
+  `skill-map.yaml` from the § 3.3 mapping. Skipped silently if declined — the Learner Loop stays
+  fully opt-in, same as UAT.
+- **Re-run, automatic when the learner files already exist.** `/sparkle:init`'s Memory Refresh
+  flow (`context/init/memory-refresh.md`) already re-derives `technology.md` from the manifest on
+  every re-run; SBOM regeneration is one more artifact in that same pass, not a new trigger. The
+  refresh regenerates `sbom.cdx.json` and diffs it against `skill-map.yaml`'s component list:
+  - **new components on an existing arm** — fold in silently, no confirmation needed (mirrors
+    memory-refresh's own low-stakes-update handling).
+  - **a component with no arm** — surfaces as a candidate new arm for the human to confirm or
+    reassign, same "propose, don't silently assert" discipline that governs score changes (§ 2
+    principle 3). This is also where a `future_arm` (§ 3.5) turns solid.
+  - **a component that's gone** — the arm it fed is flagged, not deleted; retiring an arm changes
+    what the human is being taught to justify and shouldn't happen without them seeing it.
+
+This closes the gap the first draft of this design left open (who re-runs the SBOM, and when):
+the manifest can now only drift from the skill map for as long as `/sparkle:init` goes unrun,
+which is the same staleness window every other Memory file already accepts.
 
 ### 4.1 A paired-mode phase
 
@@ -261,7 +293,7 @@ Each step is useful on its own, so the work can stop after any of them.
 
 | Step | What | Needs Sparkle changes? |
 |---|---|---|
-| **0. Baseline, per project** | Generate the target project's SBOM; hand-write its `toolchain.yaml` and an initial `skill-map.yaml` | No — usable against a target project today, with no Sparkle changes |
+| **0. Baseline, per project** | `/sparkle:init` gains the optional SBOM/toolchain/skill-map bootstrap (§ 4.0), and its Memory Refresh flow gains the SBOM diff | Yes, small: one optional step (mirrors the existing UAT-setup step) plus one addition to an existing refresh pass |
 | **1. Ship-time log entry** | `/sparkle:ship` writes one learner entry from the reflection's new Learner section and redraws the skill-map chart | Yes, small: reflection template plus one ship step |
 | **2. Plan-time preview + paired mode** | Learning preview in the plan; the TDD agent can pause after RED for a human GREEN | Yes, medium |
 | **3. `/sparkle:learn`** | Briefings, quizzes, the periodic external-study bundle | Yes, new command |
