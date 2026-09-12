@@ -48,7 +48,7 @@ orchestrator agent never talks to a human (§ Execution Model in
 Ledger` block with `phase_gate: {verdict: pending}` and stops. This command is
 the one thing in the pipeline that *can* ask a human, so it owns filling that
 field — the same way `commands/plan.md` owns closing `spec.plan-gate` itself
-rather than delegating it. `context/workflow-graph.yaml`'s `build.phase-gate`
+rather than delegating it. `graph/workflow-graph.yaml`'s `build.phase-gate`
 node (`decided_by: human`) is a sibling of `build.build` in the
 `build.phase-each` loop body for exactly this reason: they are meant to be
 closed by different actors.
