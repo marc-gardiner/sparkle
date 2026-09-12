@@ -1,6 +1,6 @@
 # Automation Notes — Driving Sparkle Non-Interactively
 
-Notes for anyone scripting Sparkle, running it in CI, or replaying a full lifecycle through a nested/automated `claude` session (e.g. the UAT harness). These are environment gotchas, not workflow rules.
+Notes for anyone scripting Sparkle, running it in CI, or replaying a full lifecycle through a nested/automated `claude` session (e.g. the E2E harness). These are environment gotchas, not workflow rules.
 
 ---
 
