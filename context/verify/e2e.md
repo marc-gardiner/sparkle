@@ -73,7 +73,6 @@ the E2E phase gate, journey mode recording nothing) are stated there.
 
 **Never touches:**
 - `e2e/` (project E2E test directories) — `/sparkle:build` writes runnable tests
-- `agent-rules/_learned/` — E2E findings are not pattern-extraction targets
 
 ## Critical Rules
 

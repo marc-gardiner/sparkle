@@ -1074,7 +1074,7 @@ Nothing in that chain tests whether following the rule produced a better outcome
 
 - [ ] **Do not wire rule promotion to the validator until `evidence_count` has an external signal.** This is the sequencing constraint on Phase 19's rule-promotion item, which the unification analysis calls the most defensible novel claim in the combined system.
 - [ ] Re-base `evidence_count` on outcomes (13c) rather than on the reflecting agent's self-report.
-- [ ] **▲ Delete the `uat.md:84` exclusion.** UAT findings are the most grounded signal available and are currently the only one explicitly barred from learning. (`context/verify/uat.md:76` — *"UAT findings are not pattern-extraction targets"*.)
+- [x] **▲ Delete the `uat.md:84` exclusion.** **Shipped 2026-09-12 — see `CHANGELOG.md`.** UAT/E2E findings were the most grounded signal available and were the only one explicitly barred from learning; the `context/verify/e2e.md:76` line (post-Phase-67 rename of the old `uat.md:84`) — *"E2E findings are not pattern-extraction targets"* — is removed. This only lifts the exclusion; no agent yet positively routes E2E findings into `agent-rules/_learned/` — that remains open work under this phase.
 - [ ] Confirm the injection scan in `/sparkle:rules-index` runs as a **write gate**, not a post-hoc index refresh (`commands/ship.md:321` runs it *after* the rules are written).
 
 The cheapest reality is what the system already generates and discards. Ranked:
