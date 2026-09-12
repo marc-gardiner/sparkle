@@ -85,7 +85,10 @@ Standards Agent and are never retried or resolved on your own initiative.
 `trust_ledger` carries the phase's `## Trust Ledger` block (§ Trust Ledger below) —
 the verifier verdict, the standards result, and the adversarial verifier's mutation
 score / survivors / kept tests — committed with the phase so `/sparkle:ship` can
-assemble the trust package from it later (ROADMAP.md Phase 62).
+assemble the trust package from it later (ROADMAP.md Phase 62). Its `phase_gate`
+is `pending`: the calling command uses the returned `phase` number and `commit`
+sha to locate this exact block and fill `phase_gate` once it has the human's
+verdict (`commands/build.md` Step 5) — see § Trust Ledger below.
 
 ---
 
@@ -236,8 +239,12 @@ What you write, and when:
    that granularity stays in the batch/TDD agents' own iteration logs
    (`.sparkle/.test-logs/`), not the ledger.
 3. **At phase end** — write this phase's `## Trust Ledger` block (§ Trust Ledger
-   below), then close `build.phase-gate` with the human's verdict. Commit the
-   whole chain's entries and the trust-ledger block with the phase at Step 11.
+   below) with `phase_gate` `pending`, and close `build.build` with
+   `next: build.phase-gate`. **Do not open or close `build.phase-gate`
+   yourself** — you never see the human's answer (§ Execution Model #1), so the
+   calling command (`commands/build.md` Step 5) does that write once it has the
+   verdict, in a small follow-up commit. Commit the chain's entries so far and
+   the trust-ledger block with the phase at Step 11.
 4. **Never below node granularity.** Everything inside one node (the actual
    test run, the actual diagnosis) stays in working context and the iteration
    logs; the ledger records positions, not narration.
@@ -281,7 +288,11 @@ the adversarial verifier's mutation score / survivors / kept tests — lives onl
 those subagents' returns and is gone by the time `/sparkle:ship` runs. So at Step 10
 you append one block per phase to the task file's `## Trust Ledger` section (append
 only — never edit a prior phase's block), and it is committed with the phase at
-Step 11. `/sparkle:ship` reads it back to assemble the trust package.
+Step 11. **`phase_gate` starts `pending`** — you have no human verdict to write
+(§ Execution Model #1); `commands/build.md` Step 5 fills it in place once the
+human answers, which is filling this phase's own still-open field, not editing a
+prior phase's block. `/sparkle:ship` reads the completed ledger back to assemble
+the trust package.
 
 ```yaml
 - phase: <N>
@@ -294,7 +305,7 @@ Step 11. `/sparkle:ship` reads it back to assemble the trust package.
     adversarial_tests_discarded: <N>
     defects_found: <N>
   deliberately_not_tested: [<the TDD agent's block for this phase, one line each>]
-  phase_gate: {verdict: approved|changes-requested, by: human, at: <ISO-8601 UTC>}
+  phase_gate: {verdict: pending}   # filled by commands/build.md Step 5 once the human answers
 ```
 
 `Trust Ledger` is a `taxonomy://TASK_SECTIONS` heading, so `taxonomy-lint.sh` T-009

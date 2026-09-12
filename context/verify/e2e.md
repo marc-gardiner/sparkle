@@ -73,6 +73,11 @@ the E2E phase gate, journey mode recording nothing) are stated there.
 
 **Never touches:**
 - `e2e/` (project E2E test directories) — `/sparkle:build` writes runnable tests
+- `agent-rules/_learned/` — this command writes only its own report; a well-evidenced
+  finding reaches `_learned/` through `/sparkle:reflect` reading the report back
+  (`commands/reflect.md` § Memory Integration, `agents/reflection-agent.md` §
+  Extractable Learnings), the same path every other learning takes, not a
+  direct write from here (ROADMAP.md Phase 22)
 
 ## Critical Rules
 

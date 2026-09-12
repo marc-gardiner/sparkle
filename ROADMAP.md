@@ -145,7 +145,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **19** | Story Complete seams 1 and 4 | **Pulled forward with 18, same reason.** Staged, each proven on real work before the next. Seam 1 supersedes Phase 11's loading fix — measure there, replace here. Seam 3 rides Seam 4's tool call. **Seam 4's authoring half stays blocked on Phase 22** even at this position — the move changes where the phase sits in the queue, not what it's allowed to start before. |
 | **20** | Workflow graph III — the `make` lane | **Shipped 2026-08-18.** 11 new nodes give `batch-each`, the bundled `integration-fix-each`, and `review-gate`/`review-fix-each` explicit bodies and budgets; the recovery ladder was proven not to fit the schema and stays prose — see `docs/workflow-graph-design.md` §9d. |
 | **21** | Effort sweep and cache measurement | Now has a baseline *and* a harness to sweep against. Both items are lossy — neither is safe before Phase 14. |
-| **22** | Outcome-based evidence | Needs a run's worth of history to correlate against. **Blocks Phase 19's rule promotion** — do not wire self-reported evidence to a validator. **Two items pulled ahead (2026-09-04):** the human phase-gate verdict and the `uat.md` exclusion deletion produce history rather than consume it — do them before the first at-scale project. |
+| **22** | Outcome-based evidence | Needs a run's worth of history to correlate against. **Blocks Phase 19's rule promotion** — do not wire self-reported evidence to a validator. **Its two cheapest items shipped ahead of the rest (see CHANGELOG.md)** — capturing the human phase-gate verdict and deleting the E2E learning exclusion — because they produce the outcome labels the rest of this phase needs rather than consuming run history. |
 | **23** | Behavioral prompt edits | Two of the five remaining items (verification scaffolding, delegation framing) were audited 2026-08-20 and found already resolved by other phases' rewrites — no edit needed. What's left (`build-code-reviewer-agent` independence, scope-discipline, corrections instruction, thinking-disabled path, severity fast-path) has no stated dependency on Phase 18. |
 | **24** | Workflow graph IV — remaining lanes | **Shipped 2026-08-18.** Ended the numbering scheme on the command surface for the one command it applied to. The `learn`/`land` split answered the `/sparkle:archive` naming question structurally rather than by taste — renamed to `/sparkle:ship`. |
 | **25** | Mutation check in both Iron Law fix loops | No hard dependency, but its own thesis is cost-boundedness — so measure it with the harness rather than asserting it. Absorbs Phase 2's characterization check as its parent-commit-revert special case. |
@@ -176,7 +176,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **51** | A canonical registry of Sparkle's own leading words | Independent and deliberately small — a hand-maintained file plus an advisory lint check, kept separate from Phase 44 so the lens document doesn't grow into a second deliverable. |
 | **52** | Lane-mirrored command structure | **PR1–PR3 shipped (5.0.0 / 5.1.0 / 6.0.0); five cleanup items left.** Pulled to the front 2026-08-26 (Marc), following Phase 18/19's precedent. Its number is its arrival order, not its position; nothing above it is a prerequisite. Cuts `/sparkle:auto-build`, merges 19 command files to 15, and renames the jargon commands, so it changes the surface every later phase edits — doing it after them means doing those phases' file references twice. Design record: `docs/lane-mirrored-command-structure-design.md`. |
 | **53** | Agentic Archaeology — why the code is shaped this way | **The next new capability (Marc, 2026-08-26)**, and the first Sparkle command useful on day one in a repo that has never run Sparkle — every other command needs a task, a plan, or a completed build before it does anything. Sits directly behind Phase 52 rather than ahead of it: it declares a command name and a graph node that Phase 52's PR3 would immediately rename, which is Phase 52's own "pay for those references twice" argument applied to itself. Design record: `docs/agentic-archaeology-design.md`. |
-| **55** | Grounding the feedback loops — vertical slices, `verify`→`spec`, ecosystem promotion | Extends Phase 22; its two cheapest items (human phase-gate verdict, delete the `uat.md` learning exclusion) are prerequisites, so it sits behind 22. The vertical-slice rule touches the same planning-context files as Phases 40 and 50 and adds one graph edge; take it after Phase 52's command-structure churn so the `verify`-reachability edge is not written twice. |
+| **55** | Grounding the feedback loops — vertical slices, `verify`→`spec`, ecosystem promotion | Extends Phase 22; its two cheapest prerequisites (human phase-gate verdict, delete the E2E learning exclusion) have shipped (see CHANGELOG.md), but it still sits behind 22 as a whole for the rest of that phase's history. The vertical-slice rule touches the same planning-context files as Phases 40 and 50 and adds one graph edge; take it after Phase 52's command-structure churn so the `verify`-reachability edge is not written twice. |
 | **56** | Deterministic context selection for the agentic code review | Independent. Applies the determinism ladder's "replace a judgment with a check" to *context selection* rather than to a gate verdict: the orchestrator resolves which conditional checklists/rule files the reviewer needs from structured signals already in the task file, instead of the sub-agent deciding. Shares `build-code-reviewer-agent.md` with Phases 23 and 45 — sequence loosely after both (redesign risk, same file). No dependency on the harness; validation can ride Phase 14 once baselined but the reproducibility claim does not need it. |
 
 **Phases 27–34 have no ordering constraint among themselves.** They are numbered so the file has
@@ -190,19 +190,11 @@ deletions want 18's gate first · 35 needs Seam 1 · **19's rule promotion is bl
 **30's hard-gate promotion is blocked on 14. 41 needs 30's field before it has anything to read.**
 45 loosely follows 23 (same file, redesign risk) · 46's benchmark half rides 14 · 48 starts with
 a spike, not a design, and only touches the graph schema if that spike finds a real case ·
-**55 extends 22 (its two cheapest items are prerequisites) and rides 52's command-structure changes.**
+**55 extends 22 (its two cheapest prerequisites have shipped — see CHANGELOG.md) and rides 52's command-structure changes.**
 
 **What needs no integration at all:** Phases 1b, 12, 13, 37, 44 and 11's lossless half (2, 4,
 5, 8 and 9 have shipped). They are the honest way to test the determinism ladder — and to bank
 real token savings — before betting the architecture on it.
-
-**Pulled ahead of the first at-scale project (2026-09-04):** Phase 22's two cheapest items —
-*capture the human verdict at the phase gate* and *delete the `context/verify/uat.md` learning
-exclusion* — jump their parent phase's queue position. Phase 22 as a whole is blocked on a
-run's worth of history; these two items are not, because they are what *starts* generating that
-history. Running the flagship project without them means throwing away the first real outcome
-labels Sparkle has ever had a chance to record. They stay documented in Phase 22 § where the
-rest of the grounding work lives.
 
 **New from the 2026-08-23 mattpocock/skills review — worth pulling forward alongside the list
 above, not left at their number.** Phase 44 (one lens doc, following an existing template)
@@ -1066,27 +1058,25 @@ The chain, verified on disk: `context/agent-rules-loading.md` loads rules into t
 
 Nothing in that chain tests whether following the rule produced a better outcome. `evidence_count` measures salience, not validity — a rule that is wrong but conspicuous outscores one that is right but quiet. The expiry rule compounds it: *"unreinforced rules expire after 90 days"* selects for **unused**, not **wrong**, so a wrong-but-followed rule is immortal.
 
-> **▲ Pulled ahead of the first at-scale project (2026-09-04).** Two items below — *Delete
-> the `uat.md` exclusion* and *Capture the human verdict at the phase gate* — do not wait for
-> the rest of this phase. They generate the outcome labels everything else here correlates
-> against; skipping them on the flagship run discards the first real evidence Sparkle could
-> collect. See § The queue and § What needs no integration at all.
+**Two items were pulled ahead of the first at-scale project (2026-09-04) and have since
+shipped — see `CHANGELOG.md`.** Capturing the human phase-gate verdict and deleting the
+E2E learning exclusion (`context/verify/e2e.md`, formerly `uat.md:84`) didn't wait for the
+rest of this phase, because they generate the outcome labels the rest of it correlates
+against.
 
 - [ ] **Do not wire rule promotion to the validator until `evidence_count` has an external signal.** This is the sequencing constraint on Phase 19's rule-promotion item, which the unification analysis calls the most defensible novel claim in the combined system.
 - [ ] Re-base `evidence_count` on outcomes (13c) rather than on the reflecting agent's self-report.
-- [x] **▲ Delete the `uat.md:84` exclusion.** **Shipped 2026-09-12 — see `CHANGELOG.md`.** UAT/E2E findings were the most grounded signal available and were the only one explicitly barred from learning; the `context/verify/e2e.md:76` line (post-Phase-67 rename of the old `uat.md:84`) — *"E2E findings are not pattern-extraction targets"* — is removed. This only lifts the exclusion; no agent yet positively routes E2E findings into `agent-rules/_learned/` — that remains open work under this phase.
 - [ ] Confirm the injection scan in `/sparkle:rules-index` runs as a **write gate**, not a post-hoc index refresh (`commands/ship.md:321` runs it *after* the rules are written).
 
 The cheapest reality is what the system already generates and discards. Ranked:
 
 | | Source | Cost | Why |
 |---|---|---|---|
-| 1 | **Human gate verdict** | ~zero | The gate already stops and asks |
+| 1 | **Human gate verdict** | ~zero | **Done — see `CHANGELOG.md`.** The gate now records what it asks. |
 | 2 | **Post-merge git archaeology** | ~zero | Git already knows |
-| 3 | **UAT findings** | one line | Already generated, explicitly excluded |
+| 3 | **E2E findings** | one line | **Done — see `CHANGELOG.md`.** No longer excluded; routed through `/sparkle:reflect`. |
 | 4 | **Production telemetry** | real work | Needs a query path and a timing fix |
 
-- [ ] **▲ Capture the human verdict at the phase gate.** `commands/build.md:39` stops for human review and nothing records the outcome; meanwhile `agents/reflection-agent.md:358` grades the task `Success / Partial / Needs Rework` — the agent grading itself. A field on the task file. **This is the smallest change in the roadmap with the largest downstream effect**: those verdicts are the labels that make 13a meaningful and give 13b an external signal.
 - [ ] **Ask git the outcome questions.** Sparkle already treats git as its database and never queries outcomes: was the commit reverted, hotfixed, or were the same files re-touched by a fix commit within N days? One `git log`, no new infrastructure, and a usable proxy for "we got it wrong."
 - [ ] **Close the observability loop.** The task file already carries the Observable Location. Something must come back *later* and check whether the expected signal appeared — `/sparkle:reflect` runs before merge and deploy, so production data does not exist yet. This needs a deferred check (`/sparkle:outcome <slug>` or a scheduled sweep), not a tweak to reflect.
 - [ ] **Make the ratio visible.** Each gate records an `evidence:` class alongside its verdict; `/sparkle:doctor` reports the run's grounding ratio; a task completing with zero grounded gates outside the test loop is flagged. A metric only changes behaviour when it is shown.
