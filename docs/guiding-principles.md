@@ -334,7 +334,7 @@ and a model asked to grade its own output grades it generously. Sparkle's contac
 grounded classes is concentrated in a narrow band around code execution: inside the build
 loop four of eight gates are genuinely grounded (TDD RED, tests green, build/lint,
 commit-guard), but *deciding what to build* (complexity level, taxonomy lint, spec quality)
-and *learning whether it worked* (human verdict, UAT, production) run almost entirely on
+and *learning whether it worked* (human verdict, E2E, production) run almost entirely on
 inference. A gate that infers where it could observe can be talked out of its verdict by
 the thing it is judging.
 
@@ -346,13 +346,13 @@ everywhere, which is sometimes unavoidable, but grounding left on the floor.
 ### Close — a signal with no reader is not a loop
 
 **Principle**: Every signal the system requires itself to produce — a named dashboard or
-log line, a UAT finding, a reflection dimension, a phase-gate outcome — is read back by
+log line, an E2E finding, a reflection dimension, a phase-gate outcome — is read back by
 something downstream that can act on it. A mandate to emit a signal nothing consumes is
 wired up or removed, not left standing as evidence of a loop that does not close.
 
 **Why**: `context/observability-requirements.md` is a large context file loaded across the
 plugin that makes a task name its Observable Location — the exact dashboard or log, not "in
-metrics" — and nothing ever reads that field back (Phase 22). `context/verify/uat.md:76`
+metrics" — and nothing ever reads that field back (Phase 22). `context/verify/e2e.md:75`
 bars the most grounded signal Sparkle produces — real Chromium, real DOM, real axe-core
 violations — from `agent-rules/_learned/` outright. `agents/reflection-agent.md`'s
 Dimension 2 rates Claude Code ecosystem effectiveness on every task and flows nowhere,
