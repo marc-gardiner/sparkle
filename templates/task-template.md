@@ -168,8 +168,13 @@ provenance:
 ## Trust Ledger
 
 <!--
-  One block per build phase, written by /sparkle:build at Step 10 and committed
-  with the phase. APPEND-ONLY — never edit a prior phase's block. Every field
+  One block per build phase. /sparkle:build's orchestrator agent writes every
+  field except phase_gate at Step 10 and commits it with the phase; phase_gate
+  starts `pending` because the orchestrator never talks to a human
+  (agents/build-orchestrator-agent.md § Execution Model). The dispatcher
+  (commands/build.md Step 5) fills phase_gate in a small follow-up commit once
+  it has the human's answer — the same phase's own block, not a prior one.
+  APPEND-ONLY beyond that — never edit a prior phase's block. Every field
   traces to a process that ran (the verifier, the standards agent, the
   adversarial verifier, the human phase gate) — grounded evidence, not a
   self-report. /sparkle:ship reads this back to assemble the trust package that
@@ -189,5 +194,6 @@ provenance:
     adversarial_tests_discarded: 0
     defects_found: 0
   deliberately_not_tested: []
-  phase_gate: {verdict: approved, by: human, at: [ISO-8601 UTC]}
+  phase_gate: {verdict: pending}   # filled by commands/build.md Step 5 once the human answers
+                                    # → {verdict: approved|changes-requested, by: human, at: [ISO-8601 UTC][, note: "..."]}
 ```
