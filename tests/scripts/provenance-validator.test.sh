@@ -22,7 +22,7 @@ PV="$ROOT/scripts/provenance-validator.sh"
 
 run_pv() { run_cmd bash "$PV" "$@"; }
 
-# The itinerary a Level-2, two-phase, no-creative, no-UAT task commits to.
+# The itinerary a Level-2, two-phase, no-creative, no-E2E task commits to.
 itinerary() {
   cat <<'EOF'
 itineraries:
@@ -30,7 +30,7 @@ itineraries:
     status: active
     confirmed_by: marc
     confirmed_at: 2026-08-15T09:12:00Z
-    nodes: [spec.intake, spec.complexity-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.batch-each, build.batch-run, build.batch-gate, build.integration-fix-each, build.integration-run, build.integration-gate, build.review-gate, build.adversarial-run, build.adversarial-gate, build.phase-gate, verify.verify-gate, verify.uat-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]
+    nodes: [spec.intake, spec.complexity-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.batch-each, build.batch-run, build.batch-gate, build.integration-fix-each, build.integration-run, build.integration-gate, build.review-gate, build.adversarial-run, build.adversarial-gate, build.phase-gate, verify.verify-gate, verify.e2e-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]
     budgets:
       build.phase-each: 2
 provenance:
@@ -82,8 +82,8 @@ full_run() {
   make_chain
   entry build.phase-gate       human    pass                   build.phase-each
   entry build.phase-each       observed all_phases_complete    verify.verify-gate
-  entry verify.verify-gate     observed pass                   verify.uat-fork
-  entry verify.uat-fork        config   uat_not_configured     learn.reflect
+  entry verify.verify-gate     observed pass                   verify.e2e-fork
+  entry verify.e2e-fork        config   e2e_not_configured     learn.reflect
   entry learn.reflect         state    written                learn.rules-extract
   entry learn.rules-extract   state    promoted               land.archive
   entry land.archive          state    archived               land.pr
@@ -245,7 +245,7 @@ replan_run() {
                print "    status: active"
                print "    confirmed_by: marc"
                print "    confirmed_at: 2026-08-15T10:36:00Z"
-               print "    nodes: [spec.intake, spec.complexity-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.batch-each, build.batch-run, build.batch-gate, build.integration-fix-each, build.integration-run, build.integration-gate, build.review-gate, build.adversarial-run, build.adversarial-gate, build.phase-gate, verify.verify-gate, verify.uat-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]"
+               print "    nodes: [spec.intake, spec.complexity-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.batch-each, build.batch-run, build.batch-gate, build.integration-fix-each, build.integration-run, build.integration-gate, build.review-gate, build.adversarial-run, build.adversarial-gate, build.phase-gate, verify.verify-gate, verify.e2e-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]"
                print "    budgets:"
                print "      build.phase-each: 3"
              } {print}'

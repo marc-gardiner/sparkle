@@ -1,4 +1,4 @@
-# UAT Report: [Journey Title]
+# E2E Report: [Journey Title]
 
 **Journey**: [journey-id]
 **Run Date**: [ISO 8601]
@@ -7,16 +7,16 @@
 **Feature**: [<feat-slug> or n/a]
 **Sections Run**: [happy, mobile, ...]
 **Environment**: [base URL]
-**UAT Agent Version**: [plugin version]
-**Result**: [PASS | PASS_WITH_RECOMMENDATIONS | FAIL]
+**E2E Agent Version**: [plugin version]
+**Result**: [PASS | PASS_WITH_MAJOR_FINDINGS | FAIL]
 
-<!-- Severity is a closed set — taxonomy://UAT_SEVERITY in
-     context/canonical-taxonomy.md. Required is the blocking tier: a run with
-     Required findings takes verify.uat-gate's failure edge. -->
-**Counts**: Required=N  Recommended=N  Optional=N
+<!-- Severity is a closed set — taxonomy://FINDING_SEVERITY in
+     context/canonical-taxonomy.md. Blocker is the gate-failing tier: a run with
+     Blocker findings takes verify.e2e-gate's failure edge. -->
+**Counts**: Blocker=N  Major=N  Minor=N
 **Confidence Distribution**: high=N  medium=N  low=N
 
-**Artifacts**: .sparkle/uat/artifacts/[run-id]/
+**Artifacts**: .sparkle/e2e/artifacts/[run-id]/
 
 ---
 
@@ -28,15 +28,15 @@
 
 ## Findings
 
-### Required (N)
+### Blocker (N)
 
-#### UAT-R-01 — [Short title]
-- **Severity**: Required
+#### E2E-BLK-01 — [Short title]
+- **Severity**: Blocker
 - **Confidence**: [high | medium | low]
 - **Section**: [happy | mobile | negatives-<slug> | errors-<slug>]
 - **Step(s)**: Step N ([step title from journey])
 - **Persona**: [role]
-- **Source**: [walker | axe-core | ux-pattern]
+- **Class**: [functional | accessibility | ux-consistency | responsive]
 - **What happened**: [narrative]
 - **Expected**: [from journey Verify checklist / acceptance criterion]
 - **Observed**: [what actually occurred]
@@ -48,11 +48,11 @@
 - **Suggested fix**: [1-line recommendation]
 - **References**: [ux-patterns.md#<rule-anchor> if applicable]
 
-### Recommended (N)
-[same schema; severity: Recommended; includes axe-core impact: serious/moderate, ux-pattern violations, visual regressions]
+### Major (N)
+[same schema; severity: Major; includes axe-core impact: serious/moderate, ux-pattern violations, visual regressions]
 
-### Optional (N)
-[same schema; severity: Optional; includes axe-core impact: minor, polish suggestions]
+### Minor (N)
+[same schema; severity: Minor; includes axe-core impact: minor, polish suggestions]
 
 ---
 
@@ -61,12 +61,12 @@
 ### Section: happy (serial)
 - [✓] Step 1: [title] — PASS
 - [✓] Step 2: [title] — PASS
-- [✗] Step N: [title] — FAIL ([UAT-R-XX])
+- [✗] Step N: [title] — FAIL ([E2E-BLK-XX])
 - ...
 
 ### Section: mobile (parallel)
 - [✓] Variables toggle visible at 375px — PASS
-- [!] Drawer auto-dismiss — DEVIATION ([UAT-REC-XX])
+- [!] Drawer auto-dismiss — DEVIATION ([E2E-MAJ-XX])
 
 ### Section: negatives (if run)
 - [✓] [persona] sees Access Denied — PASS
@@ -85,15 +85,15 @@ Checked against `ux-patterns.md` (hash `<commit-sha>`).
 | Rule                                    | Status                          |
 |-----------------------------------------|---------------------------------|
 | [rule title]                            | ✓ conforms                      |
-| [rule title]                            | ✗ violates ([UAT-REC-XX])       |
+| [rule title]                            | ✗ violates ([E2E-MAJ-XX])       |
 | [rule title]                            | — unverified ([reason])         |
 
 ---
 
 ## Next Action
 
-**If Required findings > 0**:
-Required findings detected. Do NOT proceed to E2E spec generation.
+**If Blocker findings > 0**:
+Blocker findings detected. Do NOT proceed to E2E spec generation.
 
 Recommended next step:
 ```
@@ -101,13 +101,13 @@ Recommended next step:
 ```
 Feed this report path to the build cycle as input:
 ```
-.sparkle/uat/uat-[<task-slug>].md
+.sparkle/e2e/e2e-[<task-slug>].md
 ```
 
-**If Required findings == 0**:
-UAT PASS. E2E test specification generated at:
+**If Blocker findings == 0**:
+E2E PASS. E2E test specification generated at:
 ```
-.sparkle/uat/spec-[<task-slug>]-e2e.md
+.sparkle/e2e/spec-[<task-slug>]-e2e.md
 ```
 
 Recommended next step:

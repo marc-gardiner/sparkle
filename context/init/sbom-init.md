@@ -1,8 +1,8 @@
 # Init — Learner Loop setup (SBOM, toolchain, skill map)
 
 **Loaded by** `context/init/init-flow.md § Optional Learner Loop Setup (Greenfield + Brownfield)`,
-inline, the same way `context/init/init-flow.md § Optional UAT Setup (Greenfield + Brownfield)`
-loads `uat-init.md`. Not a
+inline, the same way `context/init/init-flow.md § Optional E2E Setup (Greenfield + Brownfield)`
+loads `e2e-init.md`. Not a
 standalone `/sparkle:init` subcommand — there is no `/sparkle:init learn` token; this file only
 ever runs as part of the default init flow, on first run when the user opts in.
 
@@ -81,7 +81,7 @@ Set up the Learner Loop now? [y/N]:
 
 If **N**: continue to `context/init/init-flow.md § Commit Init Writes (Branch Routing)` (this file
 contributes nothing further). Print no further output — same "skipped silently if declined"
-discipline as UAT (`context/init/init-flow.md § Optional UAT Setup (Greenfield + Brownfield)`) and C4
+discipline as E2E (`context/init/init-flow.md § Optional E2E Setup (Greenfield + Brownfield)`) and C4
 (`context/init/init-flow.md § Optional C4 Architecture Documentation (Brownfield Only)`).
 
 If **Y**: continue.
@@ -222,7 +222,7 @@ not built) — it's ready for when they are.
 ```
 
 Add one line to `context/init/init-flow.md § Final Summary and Next Steps` noting the Learner Loop was
-configured, same pattern as the UAT and C4 notes.
+configured, same pattern as the E2E and C4 notes.
 
 ---
 

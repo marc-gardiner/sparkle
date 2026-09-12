@@ -13,7 +13,7 @@ when read.
 ### Core Memory Files
 
 - **`.sparkle/tasks/<slug>.md`** - Per-task file: full plan, user journey, implementation roadmap, and live execution state for one task. The slug **is** the task ID (kebab-case, derived from the task title — there are no numeric task IDs)
-- **`.sparkle/sparkle-config.md`** - Machine-config only (auto-managed by `/sparkle:init`): version stamp and the v2 git keys `metadata_branch`, `protected_branches`, `pr_target`, `archive_strategy`, `worktree_root`, `sync_automation`, plus the team roster and UAT defaults. No prose
+- **`.sparkle/sparkle-config.md`** - Machine-config only (auto-managed by `/sparkle:init`): version stamp and the v2 git keys `metadata_branch`, `protected_branches`, `pr_target`, `archive_strategy`, `worktree_root`, `sync_automation`, plus the team roster and E2E defaults. No prose
 - **`.sparkle/product.md`** - Product & project context: project foundation, objectives, repository structure, key functionality, markets, personas, NFRs, and integrations
 - **`.sparkle/standards.md`** - How we build and how we test: guiding principles, code organization, testing patterns, and test execution (including the test commands)
 - **`.sparkle/architecture.md`** - How the system is shaped: component structure, system architecture, design and integration patterns, C4 architecture
@@ -47,9 +47,9 @@ Full routing table (which file bucket flows to which branch/PR): `${CLAUDE_PLUGI
 
 Tasks are classified into 4 complexity levels — see `${CLAUDE_PLUGIN_ROOT}/context/complexity-evaluation.md` for the decision tree.
 
-- **Level 1**: `/sparkle:task` → `/sparkle:build` → (optional UAT/reflect) → `/sparkle:ship`. No roadmap feature required.
-- **Level 2**: `/sparkle:roadmap feature create` → `/sparkle:plan` → `/sparkle:build` → (recommended UAT) → `/sparkle:ship`.
-- **Level 3**: Add `/sparkle:design` before build; **`/sparkle:verify uat`** between phase builds and E2E implementation.
+- **Level 1**: `/sparkle:task` → `/sparkle:build` → (optional E2E/reflect) → `/sparkle:ship`. No roadmap feature required.
+- **Level 2**: `/sparkle:roadmap feature create` → `/sparkle:plan` → `/sparkle:build` → (recommended E2E) → `/sparkle:ship`.
+- **Level 3**: Add `/sparkle:design` before build; **`/sparkle:verify e2e`** between phase builds and E2E implementation.
 - **Level 4**: Same as Level 3; mandatory archiving.
 
 The current task's complexity level is documented in `.sparkle/tasks/<slug>.md`.
@@ -70,7 +70,7 @@ This file stays short by design; detail loads on demand from the files that alre
 | Continuous learning (`_learned/` rules) | `/sparkle:reflect` and `/sparkle:ship` (where it's implemented) |
 | Roadmap CLI reference, version lifecycle | `/sparkle:roadmap` (self-documenting) |
 | C4 architecture docs, flags | `/sparkle:c4` (self-documenting) |
-| UAT setup, severity rubric | `/sparkle:init uat`, `/sparkle:verify uat` (self-documenting) |
+| E2E setup, severity rubric | `/sparkle:init e2e`, `/sparkle:verify e2e` (self-documenting) |
 
 ### Commands
 
@@ -79,7 +79,7 @@ This file stays short by design; detail loads on demand from the files that alre
 | `/sparkle:go` | Entrypoint — infers next action from git state |
 | `/sparkle:brainstorm` | Conversational idea → build-ready task |
 | `/sparkle:init` | Memory setup |
-| `/sparkle:init uat` | Interview-driven UAT config setup |
+| `/sparkle:init e2e` | Interview-driven E2E config setup |
 | `/sparkle:init ux` | Scaffold ux-patterns.md |
 | `/sparkle:task` | Quick Level 1 execution |
 | `/sparkle:roadmap` | Feature/version management |
@@ -90,7 +90,7 @@ This file stays short by design; detail loads on demand from the files that alre
 | `/sparkle:reflect` | Task reflection |
 | `/sparkle:ship` | Close-out + PR |
 | `/sparkle:verify` | Ad-hoc verification |
-| `/sparkle:verify uat` | Browser-based acceptance testing |
+| `/sparkle:verify e2e` | Browser-based acceptance testing |
 | `/sparkle:doctor` | Git/config health check |
 | `/sparkle:c4` | C4 architecture documentation |
 | `/sparkle:rules-index` | Regenerate the agent-rules index |

@@ -1,21 +1,21 @@
-# Init — the `uat` subcommand
+# Init — the `e2e` subcommand
 
-**Loaded by** `${CLAUDE_PLUGIN_ROOT}/commands/init.md` when `/sparkle:init uat` is
-invoked. Populates `.sparkle/uat-config.md` via a one-question-at-a-time interview.
+**Loaded by** `${CLAUDE_PLUGIN_ROOT}/commands/init.md` when `/sparkle:init e2e` is
+invoked. Populates `.sparkle/e2e-config.md` via a one-question-at-a-time interview.
 This is a one-time setup per project (re-runnable when the env or persona map
 changes).
 
-The interview gathers project-specific UAT infrastructure: base URLs, auth strategy,
+The interview gathers project-specific E2E infrastructure: base URLs, auth strategy,
 credential vault location, persona-role → test-account map, viewport presets,
 parallelism cap, isolation strategy, and screenshot retention.
 
-**Note**: this subcommand does NOT touch `sparkle-config.md` `## UAT` (project-wide
+**Note**: this subcommand does NOT touch `sparkle-config.md` `## E2E` (project-wide
 ergonomics). That section is written by `/sparkle:init`'s default flow and edited
 freely by users.
 
-**Graph node**: `ops.uat-init`. `commands/init.md` has already run the entry lane
+**Graph node**: `ops.e2e-init`. `commands/init.md` has already run the entry lane
 and classified the subcommand before loading this file; `entry.phase-gate` executed
-the **Phase Gate: /sparkle:init uat** section of `phase-gates.md`, whose only
+the **Phase Gate: /sparkle:init e2e** section of `phase-gates.md`, whose only
 behaviour is the soft overwrite prompt in `§ Overwrite Prompt` below.
 
 ---
@@ -23,7 +23,7 @@ behaviour is the soft overwrite prompt in `§ Overwrite Prompt` below.
 ## When It Runs
 
 - Auto-invoked by `/sparkle:init`'s default flow on greenfield projects (after `technology.md` is drafted) — only when the user opts in
-- Invokable directly any time to update config (`/sparkle:init uat`; re-run prompts before overwriting)
+- Invokable directly any time to update config (`/sparkle:init e2e`; re-run prompts before overwriting)
 
 ## Memory Integration
 
@@ -32,18 +32,18 @@ behaviour is the soft overwrite prompt in `§ Overwrite Prompt` below.
 - `.sparkle/technology.md` — Detected base URLs, dev environment hints
 
 **Creates / updates:**
-- `.sparkle/uat-config.md` — full config per `${CLAUDE_PLUGIN_ROOT}/templates/uat-config-template.md`
+- `.sparkle/e2e-config.md` — full config per `${CLAUDE_PLUGIN_ROOT}/templates/e2e-config-template.md`
 
 **Does not touch:**
 - `.auth/` — credential vault is the user's job; this subcommand only records its path
-- `sparkle-config.md` — `## UAT` section belongs to `/sparkle:init`'s default flow
+- `sparkle-config.md` — `## E2E` section belongs to `/sparkle:init`'s default flow
 - `ux-patterns.md` — UX patterns belong to `/sparkle:init ux`
 
 ## Workflow
 
 ### Parse Args
 
-`commands/init.md` has already consumed the `uat` token. What remains:
+`commands/init.md` has already consumed the `e2e` token. What remains:
 
 ```
 Remaining $ARGUMENTS:
@@ -54,10 +54,10 @@ Remaining $ARGUMENTS:
 ### Overwrite Prompt
 
 `entry.phase-gate` has no hard checks here. Its only behaviour: if
-`.sparkle/uat-config.md` already exists, prompt:
+`.sparkle/e2e-config.md` already exists, prompt:
 
 ```
-.sparkle/uat-config.md already exists.
+.sparkle/e2e-config.md already exists.
 
 Overwrite? [y/N]:
 ```
@@ -79,9 +79,9 @@ Ask each question, wait for the user's answer, validate, store, then move to the
 **Q1. Base URL(s)**
 
 ```
-Q1/12: What's the primary dev URL for UAT runs?
+Q1/12: What's the primary dev URL for E2E runs?
 
-(This is the URL UAT will navigate to at the start of every run. Examples:
+(This is the URL E2E will navigate to at the start of every run. Examples:
  https://dev.example.com, http://localhost:3000, https://d2u2ygnmvhdf5h.cloudfront.net)
 
 Detected from technology.md: <if found, prefill suggestion>
@@ -100,7 +100,7 @@ If Y, ask for the URL.
 **Q2. Auth strategy**
 
 ```
-Q2/12: How should UAT authenticate?
+Q2/12: How should E2E authenticate?
 
   1. token         — inject pre-captured tokens from .auth/<persona>.json files.
                      Fastest; requires you to capture tokens before each run.
@@ -117,7 +117,7 @@ Choose [1/2/3] (default: 3):
 ```
 Q3/12: Where do you keep persona auth tokens?
 
-(Default: .auth/ — must be in .gitignore. UAT reads .auth/<persona>.json files
+(Default: .auth/ — must be in .gitignore. E2E reads .auth/<persona>.json files
  in token mode and writes refreshed tokens here in token+fallback mode.)
 
 Vault path [.auth/]:
@@ -137,7 +137,7 @@ If Y, append the path to `.gitignore`.
 ```
 Q4/12: Token file naming convention?
 
-(Default: <persona>.json — e.g., admin.json, user.json. UAT looks up by persona
+(Default: <persona>.json — e.g., admin.json, user.json. E2E looks up by persona
  role from the persona map below.)
 
 Pattern [<persona>.json]:
@@ -154,7 +154,7 @@ Q5/12: Login form selectors (CSS or text-based)
 
 Q5b/12: Post-login wait condition
 
-  How does UAT know login succeeded?
+  How does E2E know login succeeded?
     1. URL matches /
     2. URL matches /dashboard
     3. URL matches custom pattern (you provide)
@@ -200,7 +200,7 @@ If y, prompt for breakpoint name + width × height.
 ```
 Q8/12: Maximum parallel browser tabs?
 
-(UAT may run multiple walker agents in parallel. Each opens its own Chrome tab.
+(E2E may run multiple walker agents in parallel. Each opens its own Chrome tab.
  Higher = faster but more memory. Default: 4)
 
 max_parallel_tabs [4]:
@@ -229,12 +229,12 @@ Choose [1/2/3] (default: 1):
 ```
 Q10/12: Names of auth cookies the app sets on login
 
-(UAT scrubs these cookies between persona groups. Examples for AWS Cognito:
+(E2E scrubs these cookies between persona groups. Examples for AWS Cognito:
  CognitoIdentityServiceProvider.<clientId>.LastAuthUser
  CognitoIdentityServiceProvider.<clientId>.accessToken)
 
 Enter cookie names one per line; empty line to finish (or just press enter
-to skip — UAT will use localStorage.clear() + /logout navigation only):
+to skip — E2E will use localStorage.clear() + /logout navigation only):
 ```
 
 **Q11. Logout URL**
@@ -242,7 +242,7 @@ to skip — UAT will use localStorage.clear() + /logout navigation only):
 ```
 Q11/12: Logout URL path?
 
-(UAT navigates here between persona groups to force a fresh session.
+(E2E navigates here between persona groups to force a fresh session.
  Default: /logout. Set to empty to skip.)
 
 logout_url [/logout]:
@@ -262,7 +262,7 @@ Choose [1/2/3] (default: 3 with N=10):
 
 ### Render the Config
 
-Compose `.sparkle/uat-config.md` from the answers, using `${CLAUDE_PLUGIN_ROOT}/templates/uat-config-template.md` as the structure. Substitute the answered values into:
+Compose `.sparkle/e2e-config.md` from the answers, using `${CLAUDE_PLUGIN_ROOT}/templates/e2e-config-template.md` as the structure. Substitute the answered values into:
 - `## Environments` table (one row per URL the user provided; mark the dev URL as Default: yes)
 - `## Auth` block (strategy, vault, file pattern, login selectors when applicable)
 - `## Persona Map` table (one row per persona)
@@ -276,7 +276,7 @@ Set `**Status**: Configured` and `**Last Updated**: <today, YYYY-MM-DD>`.
 Show the rendered config to the user (full file contents). Ask:
 
 ```
-Write this to .sparkle/uat-config.md? [Y/n]:
+Write this to .sparkle/e2e-config.md? [Y/n]:
 ```
 
 On Y, write the file. On n, ask which question to revise and re-prompt only that question, then re-render.
@@ -295,7 +295,7 @@ Append the path. If `.gitignore` doesn't exist, create it with the vault path en
 ### Suggest Next Steps
 
 ```
-✓ .sparkle/uat-config.md written.
+✓ .sparkle/e2e-config.md written.
 
 Next steps:
   1. Capture pre-auth tokens for at least one persona (only needed for token
@@ -305,11 +305,11 @@ Next steps:
        (Specific tooling varies by app — see your team's runbook.)
 
   2. Optionally run /sparkle:init ux to scaffold ux-patterns.md
-     (UAT's UX-conformance pass requires this file unless you pass
+     (E2E's UX-conformance pass requires this file unless you pass
      --skip-ux-check).
 
   3. When you have a Level 3-4 task with a journey doc, run:
-       /sparkle:verify uat <task-slug>
+       /sparkle:verify e2e <task-slug>
 ```
 
 ---
@@ -317,8 +317,8 @@ Next steps:
 ## Usage
 
 ```
-/sparkle:init uat           # standard interactive setup
-/sparkle:init uat --force   # overwrite an existing uat-config.md without prompting
+/sparkle:init e2e           # standard interactive setup
+/sparkle:init e2e --force   # overwrite an existing e2e-config.md without prompting
 ```
 
 ---
@@ -330,12 +330,12 @@ Next steps:
 | User cancels mid-interview                         | Discard partial answers; do not write a half-built config             |
 | Vault path is not in `.gitignore`                  | Prompt to add; user can decline (warned but not blocked)              |
 | `product.md` is missing                       | Default persona prompt to `admin` + `user`; user can add more         |
-| User selects `incognito` isolation strategy        | Allow; warn that today the `/sparkle:verify uat` phase gate will fail; record |
+| User selects `incognito` isolation strategy        | Allow; warn that today the `/sparkle:verify e2e` phase gate will fail; record |
 |                                                    | (forward-compatible — works once Claude-in-Chrome adds support)       |
 
 ---
 
 ## Notes
 
-- This subcommand is **idempotent**: re-running with the same answers produces the same `uat-config.md`. Use `--force` to skip the overwrite prompt in CI.
+- This subcommand is **idempotent**: re-running with the same answers produces the same `e2e-config.md`. Use `--force` to skip the overwrite prompt in CI.
 - Persona roles are case-sensitive throughout Sparkle. Match what `product.md` declares.

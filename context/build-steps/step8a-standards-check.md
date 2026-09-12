@@ -1,6 +1,6 @@
 ### Step 8a: Spawn Standards Agent
 
-Graph position: `build.review-gate` — `docs/workflow-graph-design.md` §9d. A BLOCKING
+Graph position: `build.review-gate` — `docs/workflow-graph-design.md` §9d. A Blocker
 verdict routes to `build.review-fix-each` (loop, budget 2, escalates to human:
 `build.review-apply-fix → build.review-gate`); a clean verdict goes on to Step 8b
 (`build.adversarial-run`).
@@ -57,8 +57,8 @@ Your output MUST include:
 ```
 
 **LOOP LOGIC:**
-- If BLOCKING issues → Spawn TDD Agent with fixes → Re-run affected test batch → Integration verify → re-run this step
-- If no BLOCKING issues → handle security recommendations (below), then proceed to Step 8b
+- If Blocker issues → Spawn TDD Agent with fixes → Re-run affected test batch → Integration verify → re-run this step
+- If no Blocker issues → handle security recommendations (below), then proceed to Step 8b
 - Maximum 2 fix iterations, then escalate — or immediately on a same-failure recurrence (context/iron-law.md), regardless of iterations remaining
 
 **A blocking finding that describes a defect is debugging** — the TDD Agent's

@@ -52,11 +52,11 @@ Read this table as **what goes in → what comes back**. That is the contract; t
 | Architecture Design | A component and its constraints | 2-4 explored options and a justified decision | Opus |
 | TDD Agent | One phase's acceptance criteria | Failing tests, then the code that passes them | Sonnet |
 | Batch Test Agent | One batch of failing tests | The same tests, passing, plus what the root cause was | Sonnet → Opus |
-| Standards Agent | A phase's diff | Blocking rule / security / architecture violations | Sonnet |
+| Standards Agent | A phase's diff | Blocker rule / security / architecture violations | Sonnet |
 | Adversarial Verifier | A phase's diff + its tests | Mutation score, survived-mutant locations, edge-case tests proven to catch a fault | Opus |
-| UAT Walker | One journey section + a live app | What happened, with screenshots, console and axe-core findings | Sonnet |
-| UAT Synthesizer | Every walker's raw findings | One deduped report, findings ranked by severity | Sonnet |
-| UAT E2E Spec Writer | A passing run's confirmed selectors and steps | A framework-agnostic E2E test spec | Haiku |
+| E2E Walker | One journey section + a live app | What happened, with screenshots, console and axe-core findings | Sonnet |
+| E2E Synthesizer | Every walker's raw findings | One deduped report, findings ranked by severity | Sonnet |
+| E2E Spec Writer | A passing run's confirmed selectors and steps | A framework-agnostic E2E test spec | Haiku |
 | UX Walker | A live app URL | A first draft of `ux-patterns.md` from what it saw | Sonnet |
 | C4 Code | One source directory | Its functions and classes, with `file:line` references | Haiku |
 | C4 Component | The code-level docs | Those files grouped into logical components | Sonnet |
@@ -179,7 +179,7 @@ Every command enters a **node on the workflow graph** — seven lanes cover the 
 command surface, not just the build lifecycle: `spec → build → verify → learn → land`
 tracks a work item from intake to shipped PR, and `ops` covers the commands that
 generate knowledge about the codebase or configure the repo (`c4`,
-`rules-index`, `init ux`, `init`, `doctor`, `roadmap`, `init uat`). A command that
+`rules-index`, `init ux`, `init`, `doctor`, `roadmap`, `init e2e`). A command that
 advances a work item records its node as an append-only entry on that task's file
 (`tasks/<slug>.md` § Workflow Provenance, committed to the task's branch). Terminal
 crash? Session timeout? Network hiccup? Just run the command again—Sparkle re-enters
@@ -295,8 +295,8 @@ Sparkle routes tasks through complexity-appropriate workflows:
 
 ```
 Level 1 (Quick fixes):     /sparkle:task (implements inline) → /sparkle:ship
-Level 2 (Enhancements):    /sparkle:roadmap → /sparkle:plan → /sparkle:build → (recommended) /sparkle:verify uat → /sparkle:ship
-Level 3-4 (Features):      /sparkle:roadmap → /sparkle:plan → /sparkle:design → /sparkle:build (×N) → /sparkle:verify uat → /sparkle:build (E2E impl) → /sparkle:reflect → /sparkle:ship
+Level 2 (Enhancements):    /sparkle:roadmap → /sparkle:plan → /sparkle:build → (recommended) /sparkle:verify e2e → /sparkle:ship
+Level 3-4 (Features):      /sparkle:roadmap → /sparkle:plan → /sparkle:design → /sparkle:build (×N) → /sparkle:verify e2e → /sparkle:build (E2E impl) → /sparkle:reflect → /sparkle:ship
 ```
 
 **Core Principles:**
@@ -329,7 +329,7 @@ the command returns. `/sparkle:task --full` hands off to `/sparkle:build` instea
 | `/sparkle:go` | Entrypoint — infers the next action from git state; `status`, `continue`, `cd <slug>`, `cleanup` | All levels |
 | `/sparkle:brainstorm` | Turn an idea into a build-ready task through conversation (roadmap+plan+creative) | All levels |
 | `/sparkle:init` | Initialize Memory for a project | - |
-| `/sparkle:init uat` | UAT configuration setup (one-time) | - |
+| `/sparkle:init e2e` | E2E configuration setup (one-time) | - |
 | `/sparkle:init ux` | Scaffold ux-patterns.md (template + optional live walk) | - |
 | `/sparkle:task` | Quick task execution | Level 1 only |
 | `/sparkle:roadmap` | Manage features and versions | All levels |
@@ -341,7 +341,7 @@ the command returns. `/sparkle:task --full` hands off to `/sparkle:build` instea
 | `/sparkle:reflect` | Task reflection and analysis | All levels |
 | `/sparkle:ship` | Close out task + open PR | All levels |
 | `/sparkle:verify` | Ad-hoc verification; `--taxonomy` lints a task spec | All levels |
-| `/sparkle:verify uat` | Browser-based User Acceptance Testing | Level 2-4 (after build) |
+| `/sparkle:verify e2e` | Browser-driven end-to-end verification | Level 2-4 (after build) |
 | `/sparkle:rules-index` | Rebuild the agent-rules index so dispatched agents see recent edits | - |
 | `/sparkle:doctor` | Git/config health check (on-demand) | - |
 
@@ -433,30 +433,30 @@ Each phase's evidence (tests, mutation score, survivors, gate verdicts) is writt
 
 Human review required between phases for multi-phase tasks.
 
-#### `/sparkle:verify uat`
+#### `/sparkle:verify e2e`
 Drives a real Chromium instance (via the Claude-in-Chrome MCP) through a documented user journey, taking on the persona of a real user. Emits a categorized findings report and, on PASS, generates a framework-agnostic E2E test specification that the next `/sparkle:build` cycle implements.
 
 **Subagents:**
-- **UAT Walker** (Sonnet) — drives one section per spawn (`happy`, `mobile`, `negatives-<slug>`, `errors-<slug>`); injects axe-core for deterministic a11y findings; captures screenshots and confirmed selectors
-- **UAT Synthesizer** (Sonnet) — applies evidence gate, dedupes, severity rubric (with low-confidence cap), runs UX-pattern conformance pass, writes the report
-- **UAT E2E Spec Writer** (Haiku — structured templating from already-vetted telemetry) — emits framework-agnostic spec on PASS
+- **E2E Walker** (Sonnet) — drives one section per spawn (`happy`, `mobile`, `negatives-<slug>`, `errors-<slug>`); injects axe-core for deterministic a11y findings; captures screenshots and confirmed selectors
+- **E2E Synthesizer** (Sonnet) — applies evidence gate, dedupes, severity rubric (with low-confidence cap), runs UX-pattern conformance pass, writes the report
+- **E2E Spec Writer** (Haiku — structured templating from already-vetted telemetry) — emits framework-agnostic spec on PASS
 
-**Severity rubric:** Required (acceptance failure / RBAC bypass / axe critical / native dialog) → FAIL; Recommended (UX violations / axe serious-or-moderate) → does not gate PASS; Optional (polish / axe minor). Every finding carries mandatory evidence (screenshot, console, network, DOM, or axe violation) — empty-evidence findings are dropped at the synthesizer.
+**Severity rubric:** Blocker (acceptance failure / RBAC bypass / axe critical / native dialog) → FAIL; Major (UX violations / axe serious-or-moderate) → does not gate PASS; Minor (polish / axe minor). Every finding carries mandatory evidence (screenshot, console, network, DOM, or axe violation) — empty-evidence findings are dropped at the synthesizer.
 
-**Project-wide UAT defaults** in `.sparkle/sparkle-config.md` `## UAT`: `default_sections`, `default_skip_ux_check`, `default_environment`, `artifact_git_policy`, `uat_required_for_archive`.
+**Project-wide E2E defaults** in `.sparkle/sparkle-config.md` `## E2E`: `default_sections`, `default_skip_ux_check`, `default_environment`, `artifact_git_policy`, `e2e_required_for_archive`.
 
-**Setup:** run `/sparkle:init uat` once per project to populate `.sparkle/uat-config.md` (base URL, persona map, auth strategy). Optionally run `/sparkle:init ux --scaffold` (or hand-edit) to set up `.sparkle/ux-patterns.md` for the UX-conformance pass.
+**Setup:** run `/sparkle:init e2e` once per project to populate `.sparkle/e2e-config.md` (base URL, persona map, auth strategy). Optionally run `/sparkle:init ux --scaffold` (or hand-edit) to set up `.sparkle/ux-patterns.md` for the UX-conformance pass.
 
 **Outputs:**
-- `.sparkle/uat/uat-[task_id].md` — findings report
-- `.sparkle/uat/spec-[task_id]-e2e.md` — framework-agnostic E2E spec (PASS only)
-- `.sparkle/uat/artifacts/<run-id>/` — screenshots, GIFs, walker JSONs
+- `.sparkle/e2e/e2e-[task_id].md` — findings report
+- `.sparkle/e2e/spec-[task_id]-e2e.md` — framework-agnostic E2E spec (PASS only)
+- `.sparkle/e2e/artifacts/<run-id>/` — screenshots, GIFs, walker JSONs
 
-#### `/sparkle:init uat`
-Interview-driven setup for `/sparkle:verify uat`. Populates `.sparkle/uat-config.md` (base URLs, auth strategy, credential vault, persona-role → test-account map, viewport presets, parallelism cap, isolation strategy, screenshot retention). Auto-prompted by `/sparkle:init` (greenfield).
+#### `/sparkle:init e2e`
+Interview-driven setup for `/sparkle:verify e2e`. Populates `.sparkle/e2e-config.md` (base URLs, auth strategy, credential vault, persona-role → test-account map, viewport presets, parallelism cap, isolation strategy, screenshot retention). Auto-prompted by `/sparkle:init` (greenfield).
 
 #### `/sparkle:init ux`
-Scaffolds `.sparkle/ux-patterns.md` for the `/sparkle:verify uat` UX-conformance pass. What ships today is deliberately a stub: a template scaffold (default) plus an optional single-source live walk via `--live-walk <base-url>`. Hand-written `ux-patterns.md` is a first-class supported input — teams who prefer to author by hand can skip this subcommand entirely. The full multi-source ingest (Figma + Storybook + design-doc + interview loop) is designed but unbuilt; it lives in [`docs/ux-ingest-roadmap.md`](docs/ux-ingest-roadmap.md), not in `ROADMAP.md`'s queue, so it has no scheduled position.
+Scaffolds `.sparkle/ux-patterns.md` for the `/sparkle:verify e2e` UX-conformance pass. What ships today is deliberately a stub: a template scaffold (default) plus an optional single-source live walk via `--live-walk <base-url>`. Hand-written `ux-patterns.md` is a first-class supported input — teams who prefer to author by hand can skip this subcommand entirely. The full multi-source ingest (Figma + Storybook + design-doc + interview loop) is designed but unbuilt; it lives in [`docs/ux-ingest-roadmap.md`](docs/ux-ingest-roadmap.md), not in `ROADMAP.md`'s queue, so it has no scheduled position.
 
 #### `/sparkle:c4`
 Builds robust [C4 model](https://c4model.com/) architecture documentation into `.sparkle/c4/` using a bottom-up approach: walks every source directory (Code level) → synthesizes logical components (Component level) → maps to deployment topology (Container level) → distills system context with personas (Context level). Designed for **enterprise-scale brownfield codebases** where a complete file-level mapping unlocks better planning and creative decisions.
@@ -848,7 +848,7 @@ Templates in `templates/` are used by `/sparkle:init`:
 | `CLAUDE-template.md` | Main guidance for projects using the plugin |
 | `task-template.md` | Per-task file structure (plan + live execution state) |
 | `product-template.md` | Product & project context |
-| `sparkle-config-template.md` | Machine-config sparkle reads (version, git keys, team, UAT) |
+| `sparkle-config-template.md` | Machine-config sparkle reads (version, git keys, team, E2E) |
 | `standards-template.md` | Guiding principles, code organization, testing, test execution |
 | `architecture-template.md` | Component structure, system architecture, patterns |
 | `technology-template.md` | Tech stack, external services, dev commands |

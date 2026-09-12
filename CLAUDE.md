@@ -61,7 +61,7 @@ sparkle/
 │   ├── design.md          # Design decisions (Level 3-4)
 │   ├── doctor.md          # Git/config health check (on-demand)
 │   ├── go.md              # Single entrypoint (inference, status, cd, cleanup)
-│   ├── init.md            # Memory initialization (+ `uat` / `ux` setup subcommands)
+│   ├── init.md            # Memory initialization (+ `e2e` / `ux` setup subcommands)
 │   ├── plan.md            # Task planning (Level 2-4)
 │   ├── reflect.md         # Task reflection
 │   ├── research.md        # Evidence-driven research
@@ -69,7 +69,7 @@ sparkle/
 │   ├── rules-index.md     # Agent-rules index generation
 │   ├── ship.md            # Close out completed task + create pull request
 │   ├── task.md            # Quick task execution (Level 1)
-│   └── verify.md          # Code verification (+ `uat` subcommand)
+│   └── verify.md          # Code verification (+ `e2e` subcommand)
 ├── agents/                 # Subagent methodologies
 │   ├── build-orchestrator-agent.md   # runs one /sparkle:build phase pipeline as a subagent
 │   ├── build-git-setup-agent.md
@@ -105,18 +105,18 @@ sparkle/
 │   ├── research-practitioner-discourse.md
 │   ├── research-synthesis-agent.md
 │   ├── spec-writer-agent.md
-│   ├── uat-e2e-spec-writer-agent.md
-│   ├── uat-synthesizer-agent.md
-│   ├── uat-ux-walker-agent.md
-│   └── uat-walker-agent.md
+│   ├── e2e-spec-writer-agent.md
+│   ├── e2e-synthesizer-agent.md
+│   ├── ux-walker-agent.md
+│   └── e2e-walker-agent.md
 ├── context/                # Progressive context files (loaded on demand, never all at once)
 │   ├── levels/                  # Level 1-4 planning / implementation / reflection / close-out
 │   ├── build-steps/             # Per-step detail for /sparkle:build (step3-tdd, step8a-standards-check, step8b-adversarial-verification … step11-git-completion)
-│   ├── init/                    # /sparkle:init sub-flows (default flow, brownfield, permissions, memory refresh, uat-init, ux-ingest, sbom-init)
-│   ├── verify/                  # /sparkle:verify sub-flows (code-verification, uat)
+│   ├── init/                    # /sparkle:init sub-flows (default flow, brownfield, permissions, memory refresh, e2e-init, ux-ingest, sbom-init)
+│   ├── verify/                  # /sparkle:verify sub-flows (code-verification, e2e)
 │   ├── c4-steps/                # Per-step detail for /sparkle:c4 (step5-container)
 │   ├── ship/                    # /sparkle:ship's sub-flows (merge-and-pr, trust-package, worktree + orphan cleanup)
-│   ├── phase-gates/             # The two largest phase-gate sections, split out (uat-gate, reference-integrity); the other 8 stay in phase-gates.md
+│   ├── phase-gates/             # The two largest phase-gate sections, split out (e2e-gate, reference-integrity); the other 8 stay in phase-gates.md
 │   ├── iron-law/                # iron-law.md phase 1's disclosed reference (reproduction-catalog: loop menu, flaky + perf routes)
 │   ├── workflow-graph.md        # THE contract for the workflow graph, its ledger, and how to query it
 │   ├── entry-lane.md            # THE prologue every command runs — authored once, not restated
@@ -182,8 +182,8 @@ sparkle/
 │   ├── technology-template.md
 │   ├── toolchain-template.yaml           # Learner Loop hand-kept toolchain manifest (docs/learner-loop-design.md § 3.2)
 │   ├── skill-map-template.yaml           # Learner Loop skill map, derived from an SBOM (§ 3.3)
-│   ├── uat-config-template.md
-│   ├── uat-report-template.md
+│   ├── e2e-config-template.md
+│   ├── e2e-report-template.md
 │   ├── ux-patterns-template.md
 │   ├── claude_hook_session_end.sh    # Session logging hook (copied to .agent-logs/ on init)
 │   ├── claude_transcript_to_md.py    # Transcript→Markdown converter (copied to .agent-logs/ on init)
@@ -241,12 +241,12 @@ sparkle/
 | `/sparkle:plan` | Break a task into phases, each with its own acceptance criteria and tests | Level 2-4 |
 | `/sparkle:design` | Explore a flagged design decision and record which option you chose, and why | Level 3-4 |
 | `/sparkle:build` | Write the failing tests, then the code that passes them — one phase per run | All levels |
-| `/sparkle:verify` | Check the work holds up — tests, build and lint; add `uat` to walk the journey in a browser | All levels |
+| `/sparkle:verify` | Check the work holds up — tests, build and lint; add `e2e` to walk the journey in a browser | All levels |
 | `/sparkle:reflect` | Look back at finished work and record what the next task should do differently | All levels |
 | `/sparkle:ship` | Close out the finished task, promote what it taught, and open the PR | All levels |
 | `/sparkle:c4` | Map the codebase as C4 architecture docs, built up from the code. Safe to re-run. | - |
 | `/sparkle:rules-index` | Rebuild your agent-rules index so dispatched agents pick up recent edits | - |
-| `/sparkle:init` | Set up Sparkle in this project — memory files, git config, optional browser UAT | - |
+| `/sparkle:init` | Set up Sparkle in this project — memory files, git config, optional browser E2E | - |
 | `/sparkle:doctor` | Check git and config health, with a one-line fix for each problem found | - |
 
 **Purpose mirrors each command's own `description:` frontmatter, which is what the slash
@@ -303,11 +303,11 @@ Dispatched by `/sparkle:c4`, bottom-up: code → component → container → con
 - **Annotator / Backlink** - Write the AUTO-MANAGED reference blocks into `architecture.md`/`technology.md`, and the parent/child cross-references between docs
 - **C4 Verifier** - Independent re-walk: coverage, manifest-vs-disk drift, IaC re-discovery
 
-### UAT Agents
-- **UAT Walker** - Walks one journey section against the live app in a browser
-- **UAT UX Walker** - Drafts `ux-patterns.md` from observed UI patterns, for `/sparkle:init ux`
-- **UAT Synthesizer** - Dedupes findings, classifies severity, runs the UX-conformance pass, writes the report
-- **UAT E2E Spec Writer** - Turns a PASS run's telemetry into a framework-agnostic E2E spec
+### E2E Agents
+- **E2E Walker** - Walks one journey section against the live app in a browser
+- **UX Walker** - Drafts `ux-patterns.md` from observed UI patterns, for `/sparkle:init ux`
+- **E2E Synthesizer** - Dedupes findings, classifies severity, runs the UX-conformance pass, writes the report
+- **E2E Spec Writer** - Turns a PASS run's telemetry into a framework-agnostic E2E spec
 
 ### Other Agents
 - **Spec Writer** - Authors the `## Specification` for `/sparkle:plan` and `/sparkle:brainstorm` — the single owner of the spec standard
@@ -360,7 +360,7 @@ and not the others. Each guard declares a `skip_when`, so a redundant guard reco
 skip and does not run — an unrecorded skip is an omission, not an optimisation.
 
 ### Interruption Recovery
-A work item's position is a **node id on the workflow graph**, recorded in the append-only ledger in `tasks/<slug>.md` § Workflow Provenance and committed to the task's branch. An entry with `entered` and no `completed` *is* the interruption — resumption is re-entry at that node, not a separate check. Multiple tasks can be in-progress simultaneously. The graph's seven lanes cover the whole command surface, not just work items: `spec → build → verify → learn → land` is the tracked lifecycle, while `ops` (Stage 4) gives the knowledge-generation and repo-configuration commands — `c4`, `rules-index`, `init ux`, `init`, `doctor`, `roadmap`, `init uat` — a real node each without a ledger entry, since they're task-independent and there is nothing to resume. `/sparkle:research` is the one lifecycle node that records conditionally: with a work slug it appends an entry at `spec.research`, with `--topic` it has no work file and records none. See `context/workflow-graph.md`.
+A work item's position is a **node id on the workflow graph**, recorded in the append-only ledger in `tasks/<slug>.md` § Workflow Provenance and committed to the task's branch. An entry with `entered` and no `completed` *is* the interruption — resumption is re-entry at that node, not a separate check. Multiple tasks can be in-progress simultaneously. The graph's seven lanes cover the whole command surface, not just work items: `spec → build → verify → learn → land` is the tracked lifecycle, while `ops` (Stage 4) gives the knowledge-generation and repo-configuration commands — `c4`, `rules-index`, `init ux`, `init`, `doctor`, `roadmap`, `init e2e` — a real node each without a ledger entry, since they're task-independent and there is nothing to resume. `/sparkle:research` is the one lifecycle node that records conditionally: with a work slug it appends an entry at `spec.research`, with `--topic` it has no work file and records none. See `context/workflow-graph.md`.
 
 ### Protected-Branch Hygiene (v2)
 Sparkle never commits or merges locally into a protected branch (invariant 5), backed by `hooks/protected-branch-guard.sh` as a local defense-in-depth backstop — not a replacement for GitHub branch protection, which a given consumer repo may or may not have configured. Every command runs discovery (fetch + in-flight branch index) first, refuses to operate over uncommitted memory edits, reads memory state via `git show <branch>:...`, and routes writes per `context/branch-routing.md` — feature work on `feature/<slug>`, admin operations on the rolling `chore/sparkle-admin` PR.

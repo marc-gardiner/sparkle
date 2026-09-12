@@ -49,7 +49,7 @@ Every doc in this hierarchy links both DOWN (to its constituent layer) and UP (t
 - When introducing a new component, update its parent container's doc and the master `c4-component.md` index.
 - When changing a deployment topology (new service, split monolith, new datastore), `/sparkle:c4 --refresh` to regenerate Container + Context.
 
-### From `/sparkle:verify uat`
+### From `/sparkle:verify e2e`
 - Walker agents reference `c4-container.md` to identify which container's UI surface they're walking — useful for routing findings.
 
 ## C4 Levels

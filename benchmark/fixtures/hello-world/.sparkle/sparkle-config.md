@@ -32,7 +32,7 @@ team:
   # mutating command the harness drives.
 ```
 
-## UAT
+## E2E
 
 Not configured — this fixture has no UI to walk.
 

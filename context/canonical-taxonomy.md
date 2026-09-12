@@ -13,7 +13,7 @@
 #   taxonomy://VERIFICATION_METHOD_FIELDS
 #   taxonomy://CREATIVE_PHASE_TYPE
 #   taxonomy://VERDICT
-#   taxonomy://UAT_SEVERITY
+#   taxonomy://FINDING_SEVERITY
 #   taxonomy://COMPLEXITY_LEVEL
 #
 # Version: 1.0 (this file's own version, not the plugin's)
@@ -289,19 +289,28 @@ ALLOWED VALUES (exact strings, case-sensitive):
 
 ---
 
-## `taxonomy://UAT_SEVERITY` — UAT Finding Severity
+## `taxonomy://FINDING_SEVERITY` — Finding Severity
 
-Applied by the UAT agents to every finding in a `/sparkle:verify uat` report.
+The one severity scale for every finding-emitting agent: the E2E agents (a finding in a
+`/sparkle:verify e2e` report) and `build-standards-agent.md` Step 3 (a phase-review finding).
+Before 2026-09 these were two separate 3-tier vocabularies for the same concept —
+`UAT_SEVERITY`'s Required/Recommended/Optional and the standards agent's own
+BLOCKING/RECOMMENDED/OPTIONAL — merged here (ROADMAP.md Phase 67).
 
 ```
 ALLOWED VALUES (exact strings, case-sensitive):
-  Required      the journey does not work; blocks the run
-  Recommended   serious/moderate accessibility impact, ux-pattern violation, visual regression
-  Optional      minor impact, polish
+  Blocker    fails the gate — the journey does not work, or the standard is violated outright
+  Major      serious/moderate impact: accessibility violation, ux-pattern violation, visual
+             regression, scope-creep needing a decision
+  Minor      low impact, polish
 ```
 
-`Required` is the blocking tier: a run with Required findings routes back to the build via
-`verify.uat-gate`'s failure edge (`graph/workflow-graph.yaml`).
+`Blocker` is the one tier that fails the gate: a `/sparkle:verify e2e` run with Blocker
+findings routes back to the build via `verify.e2e-gate`'s failure edge
+(`graph/workflow-graph.yaml`); a phase review with Blocker findings re-enters the fix loop.
+
+Leave `taxonomy://AC_PRIORITY` (MUST / SHOULD / COULD) alone — that is MoSCoW, a
+requirement-priority scale, not this severity axis.
 
 ---
 

@@ -25,7 +25,7 @@ itineraries:
     status: active
     confirmed_by: marc
     confirmed_at: 2026-08-15T09:12:00Z
-    nodes: [spec.intake, spec.complexity-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.batch-each, build.batch-run, build.batch-gate, build.integration-fix-each, build.integration-run, build.integration-gate, build.review-gate, build.phase-gate, verify.verify-gate, verify.uat-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]
+    nodes: [spec.intake, spec.complexity-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.batch-each, build.batch-run, build.batch-gate, build.integration-fix-each, build.integration-run, build.integration-gate, build.review-gate, build.phase-gate, verify.verify-gate, verify.e2e-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]
     budgets:
       build.phase-each: 2
 provenance:
@@ -71,8 +71,8 @@ full_run() {
   make_chain
   entry build.phase-gate       human    pass                   build.phase-each
   entry build.phase-each       observed all_phases_complete    verify.verify-gate
-  entry verify.verify-gate     observed pass                   verify.uat-fork
-  entry verify.uat-fork        config   uat_not_configured     learn.reflect
+  entry verify.verify-gate     observed pass                   verify.e2e-fork
+  entry verify.e2e-fork        config   e2e_not_configured     learn.reflect
   entry learn.reflect         state    written                learn.rules-extract
   entry learn.rules-extract   state    promoted               land.archive
   entry land.archive          state    archived               land.pr

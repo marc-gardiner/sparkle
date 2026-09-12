@@ -3,7 +3,7 @@
 # futures ledger (ROADMAP.md Phase 5).
 #
 # WHAT THIS IS FOR. Every other gate in Sparkle asks "does it work?" — tests green,
-# build/lint, commit-guard, code review, phase gates, UAT. None asks "what did
+# build/lint, commit-guard, code review, phase gates, E2E. None asks "what did
 # shipping this cost the structure?" That is Kent Beck's features-vs-futures split,
 # and this script measures the futures half so a series of measurements can exist.
 #

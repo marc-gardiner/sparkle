@@ -216,8 +216,8 @@ t "G13: a malformed command would route a user at nothing, so it fails"
   expect_out "is not of the form sparkle:<name>"
 
 t "G13: a command may name a subcommand, because several nodes share one file"
-  # verify.uat-gate and verify.verify-gate are both /sparkle:verify; ops.init,
-  # ops.uat-init and ops.ux-ingest are all /sparkle:init. Printing the bare
+  # verify.e2e-gate and verify.verify-gate are both /sparkle:verify; ops.init,
+  # ops.e2e-init and ops.ux-ingest are all /sparkle:init. Printing the bare
   # command would route the user at the wrong branch of the file.
   run_gv "$(mutate 's/^    command: sparkle:build$/    command: sparkle:build phase/')"
   expect_exit 0
@@ -231,7 +231,7 @@ t "G13: a second subcommand token is still malformed"
 t "every node that names a command names a real slash command file"
   # The graph is only a usable dispatcher if what it names exists. This is the
   # half the graph itself cannot check. A subcommand token is dropped first —
-  # `sparkle:verify uat` is commands/verify.md, and the subcommand's own body
+  # `sparkle:verify e2e` is commands/verify.md, and the subcommand's own body
   # lives in a context file the command dispatches to.
   missing=""
   while IFS= read -r cmd; do
