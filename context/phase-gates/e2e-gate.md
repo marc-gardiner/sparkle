@@ -1,13 +1,13 @@
-# Phase Gate: /sparkle:verify uat
+# Phase Gate: /sparkle:verify e2e
 
-Extracted from `context/phase-gates.md` (ROADMAP.md Phase 11): the `/sparkle:verify uat`
+Extracted from `context/phase-gates.md` (ROADMAP.md Phase 11): the `/sparkle:verify e2e`
 gate is the single largest section of that file and only one invocation ever needs it,
 so it loads on its own. `context/phase-gates.md` § How to Use This File still governs —
 each command loads only the gate its invocation runs.
 
 ---
 
-## Phase Gate: /sparkle:verify uat
+## Phase Gate: /sparkle:verify e2e
 
 **Runs at**: `entry.phase-gate` (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
 
@@ -15,12 +15,12 @@ each command loads only the gate its invocation runs.
 
 1. **Journey file exists**
    - If `--journey <id>` passed: use **Glob** for `.sparkle/e2e-journeys/<id>.md`
-   - If a task slug passed: per `/sparkle:verify uat` Step 0 resolution order — check `creative/<slug>-*-user-journey.md`, then `e2e-journeys/<feat-slug>.md`
+   - If a task slug passed: per `/sparkle:verify e2e` Step 0 resolution order — check `creative/<slug>-*-user-journey.md`, then `e2e-journeys/<feat-slug>.md`
    - If NOT found:
      ```
      PHASE GATE FAILED: No journey file found for [<slug> | journey-id].
 
-     UAT requires a documented user journey to walk. Searched (in order):
+     E2E requires a documented user journey to walk. Searched (in order):
        - .sparkle/creative/<slug>-*-user-journey.md
        - .sparkle/e2e-journeys/<feat-slug>.md
 
@@ -30,15 +30,15 @@ each command loads only the gate its invocation runs.
      ```
      **STOP** — do not proceed.
 
-2. **`uat-config.md` exists**
-   - Use **Glob** for `.sparkle/uat-config.md`
+2. **`e2e-config.md` exists**
+   - Use **Glob** for `.sparkle/e2e-config.md`
    - If NOT found:
      ```
-     PHASE GATE FAILED: .sparkle/uat-config.md not found.
+     PHASE GATE FAILED: .sparkle/e2e-config.md not found.
 
-     UAT requires a project-specific config (base URL, persona map, auth strategy).
+     E2E requires a project-specific config (base URL, persona map, auth strategy).
 
-     Resolution: Run /sparkle:init uat
+     Resolution: Run /sparkle:init e2e
      ```
      **STOP** — do not proceed.
 
@@ -48,7 +48,7 @@ each command loads only the gate its invocation runs.
      ```
      PHASE GATE FAILED: .sparkle/ux-patterns.md not found.
 
-     UAT's UX-conformance synthesizer pass requires a patterns file.
+     E2E's UX-conformance synthesizer pass requires a patterns file.
 
      Resolution options:
        - Run /sparkle:init ux (scaffolds the template + an optional live walk)
@@ -61,7 +61,7 @@ each command loads only the gate its invocation runs.
    - When `ux-patterns.md` is present, scan it for content that appears duplicated from `technology.md` or `standards.md`. Heuristic: identical depth-2 headings, OR bulleted lists whose first 3+ items match items in the other file.
    - If duplication detected:
      - Do NOT STOP — soft-warning subcheck.
-     - Inject a finding into the synthesizer queue with `severity: Recommended, confidence: medium, source: ux-pattern, title: "ux-patterns.md duplicates content from <other-file> — replace with reference per cross-file consistency guardrail"`.
+     - Inject a finding into the synthesizer queue with `severity: Major, confidence: medium, class: ux-consistency, title: "ux-patterns.md duplicates content from <other-file> — replace with reference per cross-file consistency guardrail"`.
      - Log the suspected duplicate sections so the user can address them.
 
 4. **Claude-in-Chrome MCP reachable**
@@ -74,14 +74,14 @@ each command loads only the gate its invocation runs.
      ```
      **STOP** — do not proceed.
 
-5. **Isolation strategy feasibility** (only when `uat-config.md` sets `isolation_strategy: incognito`)
+5. **Isolation strategy feasibility** (only when `e2e-config.md` sets `isolation_strategy: incognito`)
    - Probe incognito support: inspect the `tabs_create_mcp` tool schema for an incognito parameter, or attempt a trial incognito-tab creation
    - If unsupported:
      ```
      PHASE GATE FAILED: Claude-in-Chrome does not currently expose incognito tab creation.
 
      Resolution options:
-       - Change isolation_strategy to "auto" or "same-persona-only" in .sparkle/uat-config.md
+       - Change isolation_strategy to "auto" or "same-persona-only" in .sparkle/e2e-config.md
        - Upgrade Claude-in-Chrome if a newer release adds incognito support
      ```
      **STOP** — do not proceed.
@@ -89,30 +89,30 @@ each command loads only the gate its invocation runs.
 
 6. **Task readiness** (only when a task slug provided, not `--journey <id>`)
    ```bash
-   bash "${CLAUDE_PLUGIN_ROOT}/scripts/provenance-validator.sh" .sparkle/tasks/<slug>.md --can-enter verify.uat-gate
+   bash "${CLAUDE_PLUGIN_ROOT}/scripts/provenance-validator.sh" .sparkle/tasks/<slug>.md --can-enter verify.e2e-gate
    ```
    - Exit 1 → print the validator's refusal (it names where the item actually is)
      followed by:
      ```
      PHASE GATE FAILED: <slug> has not been built yet.
 
-     UAT requires a working implementation to walk.
+     E2E requires a working implementation to walk.
 
      Resolution: Run /sparkle:build <slug> first.
      ```
      **STOP** — do not proceed.
-   - A re-run after a UAT failure passes this check, because `verify.uat-gate`'s
+   - A re-run after an E2E failure passes this check, because `verify.e2e-gate`'s
      own `on_fail` edge routes back through the build loop and out again.
 
 7. **No prod environment** (always)
-   - Read the resolved environment from `uat-config.md` (per `default_environment` in `sparkle-config.md` UAT section, fallback to first env marked Default)
+   - Read the resolved environment from `e2e-config.md` (per `default_environment` in `sparkle-config.md` E2E section, fallback to first env marked Default)
    - If the environment row's `name` is `prod`:
      ```
-     PHASE GATE FAILED: /sparkle:verify uat refuses to run against environments named 'prod'.
+     PHASE GATE FAILED: /sparkle:verify e2e refuses to run against environments named 'prod'.
 
-     There is no override flag — production UAT must be intentionally invoked
+     There is no override flag — production E2E must be intentionally invoked
      via a separate command (future work).
 
-     Resolution: Run UAT against dev or staging.
+     Resolution: Run E2E against dev or staging.
      ```
      **STOP** — do not proceed.

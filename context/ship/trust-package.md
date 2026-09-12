@@ -18,7 +18,7 @@ behind it costs more trust than an honest gap (Lens 4 § Prove).
 | Trust Ledger | `git show <task_branch>:.sparkle/tasks/<slug>.md` § Trust Ledger | per-phase tests/build/lint, standards result, mutation score, survivors, adversarial tests kept, `deliberately_not_tested`, phase-gate verdicts |
 | Provenance ledger | same file, § Workflow Provenance | which lifecycle nodes ran; **itinerary `nodes:` minus the nodes with a `provenance` entry** = optional gates that did not run; any `amend`/`replan`/`restart` event; any loop that hit its budget ceiling |
 | Guard & Recovery Log | same file, § Guard & Recovery Log (absent if the commit guard passed every phase) | commit-guard FAILs and the recovery taken |
-| UAT report | `git show <task_branch>:.sparkle/uat/uat-<slug>.md` (skip if absent) | `**Result**`, the Required/Recommended/Optional counts, `Sections Run`, any `— unverified` UX rows |
+| E2E report | `git show <task_branch>:.sparkle/e2e/e2e-<slug>.md` (skip if absent) | `**Result**`, the Required/Recommended/Optional counts, `Sections Run`, any `— unverified` UX rows |
 | Reflection | `git show <task_branch>:.sparkle/reflection/<slug>-reflection.md` | `### Technical Debt & Future Work`, and any deferred item under `### Extractable Learnings` |
 
 The Trust Ledger and reflection reads are the same ones `learn.rules-extract` and
@@ -35,7 +35,7 @@ Goes in the PR body **after `Verification`** (it is § 2 Sparkle-harnessed —
 ```markdown
 ## Trust package
 
-Generated from `tasks/<slug>.md` § Trust Ledger, `uat/uat-<slug>.md`, and the reflection.
+Generated from `tasks/<slug>.md` § Trust Ledger, `e2e/e2e-<slug>.md`, and the reflection.
 <N> phases, each gated by a human.
 
 - **Tests** — <sum of the last phase's verifier line>, e.g. 148/148 pass
@@ -45,10 +45,10 @@ Generated from `tasks/<slug>.md` § Trust Ledger, `uat/uat-<slug>.md`, and the r
 - **Adversarial tests** — <sum of adversarial_tests_kept> added, each proven to kill a
   variant. <sum of adversarial_tests_discarded> discarded as non-discriminating.
 - **Standards** — <sum of rule_violations_fixed> rule violation(s) fixed in-loop; security
-  review <PASS | "BLOCKING — see phase N">; <deferred_upgrades> dependency upgrade(s)
+  review <PASS | "Blocker — see phase N">; <deferred_upgrades> dependency upgrade(s)
   deferred to `product.md`.
-- **UAT** — <Result> (`uat-<slug>.md`). <sections run>. <"M Recommended findings open" if any>.
-  (omit this bullet entirely if no UAT report exists)
+- **E2E** — <Result> (`e2e-<slug>.md`). <sections run>. <"M Major findings open" if any>.
+  (omit this bullet entirely if no E2E report exists)
 - **Human gates** — <G>/<G> phase gates approved (dates in the ledger).
   <"1 gate returned changes-requested at phase N, then re-approved" if the ledger shows it>
 
@@ -60,9 +60,9 @@ suspect — re-check the sources below before shipping a green-only package>
 - <each mutation survivor> — no test asserts it.
 - <each `deliberately_not_tested` entry across all phases> — <the phase's reason if given>.
 - <each `### Technical Debt & Future Work` item from the reflection> — tracked in the reflection.
-- <each still-open UAT Recommended/Optional finding, and each `— unverified` UX row>.
+- <each still-open E2E Recommended/Optional finding, and each `— unverified` UX row>.
 - <each optional gate the itinerary lists but the provenance never entered> — did not run
-  (e.g. `verify.uat-gate` — this repo has no UAT configured).
+  (e.g. `verify.e2e-gate` — this repo has no E2E configured).
 - <any loop that hit its budget ceiling, or any amend/replan/restart event>.
 - <load/perf, if the task declared no NFR criteria> — not measured.
 ```

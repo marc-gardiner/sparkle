@@ -45,7 +45,7 @@ Lanes: `entry` `spec` `build` `verify` `learn` `land` `ops`. Modelled today:
 spine), and `ops` (the 7 commands that generate knowledge about the codebase or
 configure the repo rather than advancing a work item — `ops.c4`,
 `ops.rules-index`, `ops.ux-ingest`, `ops.init`, `ops.doctor`, `ops.roadmap`,
-`ops.uat-init`). `ops` nodes are entered but never write a provenance entry —
+`ops.e2e-init`). `ops` nodes are entered but never write a provenance entry —
 see "Commands with no work item to record against" in `entry-lane.md`.
 
 `spec.research` is the one node outside `ops` that may also record nothing, and
@@ -179,9 +179,9 @@ rather than picking one. That is the `decided_by` field doing its job.
 
 **What `--mode command` prints is an invocation, not a file name.** Several nodes may
 be performed by one command file — `ship` performs three, `verify` performs
-`verify.verify-gate` and `verify.uat-gate`, `init` performs `ops.init`, `ops.uat-init`
+`verify.verify-gate` and `verify.e2e-gate`, `init` performs `ops.init`, `ops.e2e-init`
 and `ops.ux-ingest` — and those are told apart only by a subcommand. So the node
-carries `sparkle:verify uat`, not `sparkle:verify`; printing the bare command would
+carries `sparkle:verify e2e`, not `sparkle:verify`; printing the bare command would
 route the reader at the wrong branch of the right file.
 
 ---

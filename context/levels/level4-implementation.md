@@ -3,7 +3,7 @@
 ## Workflow Overview
 
 ```
-PREPARE → FRAMEWORK → ROADMAP → PHASED IMPL → INTEGRATION → SYSTEM TEST → UAT → STABILIZE
+PREPARE → FRAMEWORK → ROADMAP → PHASED IMPL → INTEGRATION → SYSTEM TEST → E2E → STABILIZE
 ```
 
 ## Phase 1: Prepare Implementation Environment
@@ -99,9 +99,9 @@ For EACH phase:
 4. Performance/load testing
 5. Failure mode testing
 
-## Phase 7: User Acceptance Testing (UAT)
+## Phase 7: User Acceptance Testing (E2E)
 
-1. Define UAT scenarios
+1. Define E2E scenarios
 2. Execute with stakeholders
 3. Document results
 4. Address any issues found
@@ -142,7 +142,7 @@ LEVEL 4 COMPLETE
 - Each phase verified? [YES/NO]
 - Integration testing complete? [YES/NO]
 - System testing complete? [YES/NO]
-- UAT executed? [YES/NO]
+- E2E executed? [YES/NO]
 - System stabilized? [YES/NO]
 - All documentation complete? [YES/NO]
 

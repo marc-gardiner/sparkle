@@ -2,7 +2,7 @@
 
 **Loaded by** `${CLAUDE_PLUGIN_ROOT}/commands/init.md` when `/sparkle:init` is
 invoked with no subcommand. This is the memory-and-git bootstrap: everything from
-the permission pre-provision through the final summary. The `uat` and `ux`
+the permission pre-provision through the final summary. The `e2e` and `ux`
 subcommands do not load it — they have their own sub-flows in this directory.
 
 Sections run top-to-bottom as written — nothing here jumps around except where a
@@ -78,7 +78,7 @@ IF probe memory_exists: true AND probe porcelain_memory is non-empty
 - `.sparkle/roadmap/` + `.sparkle/roadmap/versions/` - Per-feature and per-version roadmap files (created empty)
 - `.sparkle/creative/`, `.sparkle/reflection/`, `.sparkle/completed/` - Artifact directories (created empty)
 - `.sparkle/.local/` - Gitignored advisory cache (discovery's `feature-index.json` lives here)
-- `.sparkle/sparkle-config.md` - Machine-config only: version tracking, Git & Branching (v2) keys, team roster, UAT defaults (no reference/prose content — see `${CLAUDE_PLUGIN_ROOT}/context/memory-manifest.md`)
+- `.sparkle/sparkle-config.md` - Machine-config only: version tracking, Git & Branching (v2) keys, team roster, E2E defaults (no reference/prose content — see `${CLAUDE_PLUGIN_ROOT}/context/memory-manifest.md`)
 - `.sparkle/agent-rules/` + `.sparkle/agent-rules/_learned/` - Directories for user-authored and auto-generated learned rules (created empty; no default rule file is scaffolded — see `docs/agent-rules-examples.md` for copy-and-adapt starting points)
 - `.gitignore` - Gains `.sparkle/.local/` and `.untracked/` entries
 - `.agent-logs/` - Session logging scripts (copied from plugin; the logs they generate write to `.untracked/agent-logs/`, not here)
@@ -114,7 +114,7 @@ Check if `.sparkle/` directory and core files exist.
 ├── standards.md      ← principles, code organization, testing patterns, test execution
 ├── architecture.md   ← component structure, system architecture, patterns, C4
 ├── technology.md     ← tech stack, external services, API, dev commands
-├── sparkle-config.md ← machine-config only (version, git keys, team roster, UAT defaults)
+├── sparkle-config.md ← machine-config only (version, git keys, team roster, E2E defaults)
 └── (other files as needed)
 ```
 
@@ -757,52 +757,52 @@ All required Sparkle sections are present.
 
 ---
 
-### Optional UAT Setup (Greenfield + Brownfield)
+### Optional E2E Setup (Greenfield + Brownfield)
 
-After CLAUDE.md is in place, prompt the user about UAT configuration. This step is **optional** — UAT is purely additive and projects without `uat-config.md` are unaffected.
+After CLAUDE.md is in place, prompt the user about E2E configuration. This step is **optional** — E2E is purely additive and projects without `e2e-config.md` are unaffected.
 
 **Skip this step entirely when:**
-- `.sparkle/uat-config.md` already exists (already configured — leave alone)
-- The project has no web/UI surface that could be UAT-walked (heuristic: no `package.json`, no `tsconfig.json`, no `.html` files in repo)
+- `.sparkle/e2e-config.md` already exists (already configured — leave alone)
+- The project has no web/UI surface that could be E2E-walked (heuristic: no `package.json`, no `tsconfig.json`, no `.html` files in repo)
 
 **Otherwise prompt:**
 
 ```
 ─────────────────────────────────────────────────────────────────────────────
-OPTIONAL: Browser-Based User Acceptance Testing (/sparkle:verify uat)
+OPTIONAL: Browser-Based End-to-End Verification (/sparkle:verify e2e)
 ─────────────────────────────────────────────────────────────────────────────
 
-Sparkle ships /sparkle:verify uat — agentic UAT that walks documented user
+Sparkle ships /sparkle:verify e2e — agentic E2E that walks documented user
 journeys in a real Chromium instance via the Claude-in-Chrome MCP. It emits
 findings reports and, on PASS, generates framework-agnostic E2E specs.
 
-UAT requires a one-time setup:
-  - .sparkle/uat-config.md      — base URLs, persona map, auth strategy
+E2E requires a one-time setup:
+  - .sparkle/e2e-config.md      — base URLs, persona map, auth strategy
   - .sparkle/ux-patterns.md     — UX consistency rules (or hand-author)
 
-Configure UAT now? [y/N]:
+Configure E2E now? [y/N]:
 ```
 
-If **N**: continue to `§ Optional C4 Architecture Documentation (Brownfield Only)`. UAT can be
-configured later by running `/sparkle:init uat` directly.
+If **N**: continue to `§ Optional C4 Architecture Documentation (Brownfield Only)`. E2E can be
+configured later by running `/sparkle:init e2e` directly.
 
 If **Y**:
 
-1. Run the `/sparkle:init uat` sub-flow inline (one-question-at-a-time interview per `${CLAUDE_PLUGIN_ROOT}/context/init/uat-init.md`).
-2. After uat-config.md is written, ask:
+1. Run the `/sparkle:init e2e` sub-flow inline (one-question-at-a-time interview per `${CLAUDE_PLUGIN_ROOT}/context/init/e2e-init.md`).
+2. After e2e-config.md is written, ask:
    ```
    Scaffold ux-patterns.md? [y/N]:
    ```
    If Y, run the `/sparkle:init ux` sub-flow inline in `--scaffold` mode (template-only — no live walk during init), per `${CLAUDE_PLUGIN_ROOT}/context/init/ux-ingest.md`.
-3. Add a one-line note to the final init summary so the user sees UAT was configured.
+3. Add a one-line note to the final init summary so the user sees E2E was configured.
 
-**Note**: do NOT run `/sparkle:init ux --live-walk` during init. Live-walks require a working dev deployment and a captured persona token; that's a manual setup the user does between init and their first UAT run.
+**Note**: do NOT run `/sparkle:init ux --live-walk` during init. Live-walks require a working dev deployment and a captured persona token; that's a manual setup the user does between init and their first E2E run.
 
 ---
 
 ### Optional C4 Architecture Documentation (Brownfield Only)
 
-After UAT setup, recommend `/sparkle:c4` for **large brownfield codebases**. C4 documentation is purely additive — projects that don't run `/sparkle:c4` are unaffected — but for enterprise-scale codebases it provides the file-level mapping that lets `/sparkle:plan`, `/sparkle:design`, and `/sparkle:build` ground decisions in the existing system.
+After E2E setup, recommend `/sparkle:c4` for **large brownfield codebases**. C4 documentation is purely additive — projects that don't run `/sparkle:c4` are unaffected — but for enterprise-scale codebases it provides the file-level mapping that lets `/sparkle:plan`, `/sparkle:design`, and `/sparkle:build` ground decisions in the existing system.
 
 **Skip this step entirely when:**
 - The project was classified as **greenfield** in `§ Brownfield Detection & Memory Bootstrap` (too small to need C4)
@@ -862,7 +862,7 @@ additive and entirely local: everything it writes lives under the gitignored
 
 **Otherwise**, load `${CLAUDE_PLUGIN_ROOT}/context/init/sbom-init.md` inline and follow it in
 full — it owns the opt-in prompt, SBOM tool selection and run, the toolchain interview, and
-deriving the first `skill-map.yaml`. Skipped silently if the user declines, same as UAT and
+deriving the first `skill-map.yaml`. Skipped silently if the user declines, same as E2E and
 C4 above. Add a one-line note to the final init summary (`§ Final Summary and Next Steps`) when
 it completes.
 
@@ -947,7 +947,7 @@ Files created/updated:
     - roadmap/ + versions/   - Per-feature & per-version roadmap files
     - creative/, reflection/, completed/ - Artifact directories
     - .local/                - Advisory cache (gitignored)
-    - sparkle-config.md      - Machine-config: version, git, team, UAT
+    - sparkle-config.md      - Machine-config: version, git, team, E2E
     - agent-rules/ + _learned/ - Rule files (empty) + continuous-learning dir
   Git:
     - .gitignore             - .sparkle/.local/, .untracked/ entries added

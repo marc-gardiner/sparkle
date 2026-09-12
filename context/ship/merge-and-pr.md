@@ -154,7 +154,7 @@ phase links its decision document (§ 2.2).]
 
 [✅-prefixed completed facts with the evidence inline — never homework assigned
 to the reviewer, never an author-written checkbox. Cite the phase-gate verdicts,
-`commit-guard.sh` results and UAT report status directly rather than
+`commit-guard.sh` results and E2E report status directly rather than
 re-describing them (§ 2.2). If something was NOT verified, say that plainly
 instead of omitting it.]
 
@@ -166,8 +166,8 @@ REVIEW: mutating change — learning consolidation modified/retired existing `_l
 ## Trust package
 
 [Generated — assemble it per ${CLAUDE_PLUGIN_ROOT}/context/ship/trust-package.md from the
-task file's ## Trust Ledger blocks, the UAT report, and the reflection. One screen: one
-line per evidence class (Tests, Mutation, Adversarial tests, Standards, UAT, Human gates),
+task file's ## Trust Ledger blocks, the E2E report, and the reflection. One screen: one
+line per evidence class (Tests, Mutation, Adversarial tests, Standards, E2E, Human gates),
 then a `### Not covered` list. Transcribe and cite — compute nothing. § 2.7.
 `pr-body-guard.sh --require-trust-package` (B4, below) fails the body if this section or its
 `### Not covered` subsection is empty.]
@@ -175,7 +175,7 @@ then a `### Not covered` list. Transcribe and cite — compute nothing. § 2.7.
 ### Not covered
 
 - [each mutation survivor, each deliberately-not-tested path, each deferred reflection debt
-  item, each still-open UAT finding, each optional gate the itinerary lists but no phase
+  item, each still-open E2E finding, each optional gate the itinerary lists but no phase
   entered, each budget-ceiling / replan event — one bullet, each citing its source. An empty
   list is itself suspect: re-check the sources before shipping a green-only package.]
 

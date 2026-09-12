@@ -703,7 +703,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
      budget ceiling. It does **not** fix how many times a loop body runs — a phase
      that fails its tests once is not a deviation.
    - Include `spec.design` only if Step 2 below flags a creative phase; include
-     `verify.uat-gate` only if this repo has UAT configured and the task ships an
+     `verify.e2e-gate` only if this repo has E2E configured and the task ships an
      end-user journey. Those are the optional nodes, and what you choose here is
      what conformance is judged against.
    - Set `build.phase-each`'s budget to the phase count from the Implementation

@@ -98,10 +98,10 @@ research-planning-handoff         author
 research-practitioner-discourse   extract
 research-synthesis-agent          aggregate
 spec-writer-agent                 author
-uat-e2e-spec-writer-agent         author
-uat-synthesizer-agent             aggregate
-uat-ux-walker-agent               walk
-uat-walker-agent                  walk
+e2e-spec-writer-agent         author
+e2e-synthesizer-agent             aggregate
+ux-walker-agent               walk
+e2e-walker-agent                  walk
 ```
 
 ---
@@ -130,7 +130,7 @@ rounded off. Six, as classified above:
   tree to get there — so it needs `Write`/`Edit`/`Bash` on source, the grant `mutate` exists
   to keep visible. Filing it `verify` beside `research-adversarial-agent` (which only writes
   its own report) would hide that.
-- **`uat-e2e-spec-writer-agent` — filed `author`, but declares itself "structured templating".**
+- **`e2e-spec-writer-agent` — filed `author`, but declares itself "structured templating".**
   Shape-wise it authors; economically it fills in a form, which is why it runs at Haiku beside
   Opus-tier siblings in the same shape. `author` does not distinguish generation from
   templating, and the model column in `--map` is currently the only place that shows.
