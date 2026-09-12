@@ -21,6 +21,8 @@ Create a comprehensive reflection document that evaluates:
 
 **Task state reads**: read the task file from the feature branch tip — `git show feature/<slug>:.sparkle/tasks/<slug>.md` — never from a local working-tree copy (invariant 6). The dispatch context carries the slug and branch from discovery.
 
+**Phase-gate verdicts are grounded evidence — cite them, don't re-derive them.** The task file's `## Trust Ledger` carries one `phase_gate: {verdict: approved|changes-requested, by: human, at: ..., note: ...}` per phase, recorded by `commands/build.md` from the human's own answer at the time — not a self-report (`docs/guiding-principles.md` Lens 6). Read every phase's verdict as part of the task state read above; **Overall Task Success** (§ Conclusion) must be consistent with them, or say plainly why your assessment differs.
+
 **Writes**: your only output is the reflection document, written in the active feature-branch checkout and committed to that branch. Do NOT write any learning log or learning metrics file — those v1 narrative files do not exist in v2. Learnings stay inside the reflection doc; consolidation into `.sparkle/agent-rules/_learned/` happens only at `/sparkle:ship`.
 
 ## Two-Dimensional Evaluation Framework
@@ -317,7 +319,7 @@ If none, write "None — no guardrail misses this build."
 
 ### Extractable Learnings (for Continuous Learning)
 
-These learnings stay in this reflection document; `/sparkle:ship` later consolidates them into `agent-rules/_learned/` as reusable rules (reflection itself writes nothing outside this doc). Each learning MUST follow this format:
+These learnings stay in this reflection document; `/sparkle:ship` later consolidates them into `agent-rules/_learned/` as reusable rules (reflection itself writes nothing outside this doc). A well-evidenced, high-confidence finding from this task's **E2E report** (§ E2E Report above, if one exists) is eligible source material on the same footing as anything else here — it is the most grounded observation Sparkle produces (real Chromium, real DOM, real axe-core violations), not something to leave uncited because it came from a browser run instead of the build itself (ROADMAP.md Phase 22). Each learning MUST follow this format:
 
 **Format**: `- **[category]** ([scope hint])[ high-stakes]: [1-line actionable directive]`
 
@@ -341,6 +343,7 @@ These learnings stay in this reflection document; `/sparkle:ship` later consolid
 - **testing-patterns** (`*.test.*`): Mock external HTTP calls at the adapter layer, not inside business logic
 - **performance** (`src/api/`): Use cursor-based pagination for endpoints that may return >100 items
 - **security** (`src/auth/`) high-stakes: Never log a raw session token, even at debug level
+- **accessibility** (`src/components/forms/`): Give every custom `<select>` replacement a keyboard-operable focus state (E2E axe-core finding)
 
 **Learnings for this task:**
 
@@ -369,6 +372,7 @@ List any rules from `.sparkle/agent-rules/_learned/` (read via `git show <metada
 [Final summary paragraph: Overall assessment, key takeaways, and forward-looking statement]
 
 **Overall Task Success**: ✅ Success / ⚠️ Partial Success / ❌ Needs Rework
+[Consistent with the task file's recorded `phase_gate` verdicts (§ Trust Ledger) — any `changes-requested` phase must be named here, not smoothed over. If your rating differs from what the verdicts alone would suggest, say why in one sentence.]
 
 **Overall Workflow Effectiveness**: ✅ Highly Effective / ⚠️ Moderately Effective / ❌ Needs Improvement
 

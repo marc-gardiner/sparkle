@@ -352,13 +352,14 @@ wired up or removed, not left standing as evidence of a loop that does not close
 
 **Why**: `context/observability-requirements.md` is a large context file loaded across the
 plugin that makes a task name its Observable Location — the exact dashboard or log, not "in
-metrics" — and nothing ever reads that field back (Phase 22). `context/verify/e2e.md:75`
-bars the most grounded signal Sparkle produces — real Chromium, real DOM, real axe-core
-violations — from `agent-rules/_learned/` outright. `agents/reflection-agent.md`'s
+metrics" — and nothing ever reads that field back (Phase 22). `agents/reflection-agent.md`'s
 Dimension 2 rates Claude Code ecosystem effectiveness on every task and flows nowhere,
 while Dimension 1's task learnings flow to `_learned/` (Phase 55). Each looks like a
 working feedback loop until the reader is traced, and each costs load on every run to
-maintain a connection that was never made.
+maintain a connection that was never made. (Phase 22's own worked example of this
+principle — the E2E learning exclusion — is fixed: `commands/reflect.md` now reads the
+E2E report back and `agents/reflection-agent.md` treats its findings as eligible
+Extractable Learnings source material.)
 
 **How to check it holds**: For any artifact or signal a command emits, grep for what
 mandates it, then grep for what loads it back. An empty second set is an open loop. A
