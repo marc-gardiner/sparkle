@@ -90,7 +90,7 @@ t "A1: a well-formed agent passes"
   expect_exit 0
   expect_out "VERDICT: PASS"
 
-# The exact state all 13 c4-*/uat-* agents were in before ROADMAP Phase 3: a
+# The exact state all 13 c4-*/e2e-* agents were in before ROADMAP Phase 3: a
 # methodology file with no frontmatter, dispatched as general-purpose.
 t "A1: an agent with no frontmatter at all fails"
   tree=$(mk_tree)

@@ -47,7 +47,7 @@ That machinery is built around a `/sparkle:task → /sparkle:reflect →
 /sparkle:ship` command sequence with DECISION_NEEDED/HALT protocol parsing
 — none of the dozen Haiku agents this initiative cares about (c4-code,
 c4-annotator, c4-backlink, c4-verifier, the two aggregators,
-build-documentation-agent, uat-e2e-spec-writer) are reachable from that
+build-documentation-agent, e2e-spec-writer) are reachable from that
 fixture or that command sequence. Rather than duplicate its subprocess
 plumbing, this directory **imports `benchmark/harness.py` directly**
 (`build_claude_argv`, `_run`, `_clean_subprocess_env`,
@@ -111,7 +111,7 @@ mapping first):
 | `c4-verifier` | A manifest + a source tree with a deliberate drift (an extra/missing directory) | Expected output is "did it report the drift," closer to a `regex`/exit-status check than a block diff |
 | `c4-entity-aggregator`, `c4-glossary-aggregator` | A handful of `c4-code-*.md` docs with `## Entities`/terms sections | Merge logic is deterministic per the agent's own file, but the fixture needs enough entries to exercise the merge, not just pass-through |
 | `build-documentation-agent` | A finished phase diff + existing memory docs | More surface area (multiple files), still checkable since it's templating from a reviewed phase, not synthesis |
-| `uat-e2e-spec-writer` | A vetted walker telemetry blob | Same "judgment upstream, transcription downstream" shape; the expected spec is computable from the telemetry once its format is fixed |
+| `e2e-spec-writer` | A vetted walker telemetry blob | Same "judgment upstream, transcription downstream" shape; the expected spec is computable from the telemetry once its format is fixed |
 
 Each one is its own fixture + `EXPECTED_*` dict + `grade()` — deliberately
 not a shared abstraction across agents yet. Three of these exist so far;

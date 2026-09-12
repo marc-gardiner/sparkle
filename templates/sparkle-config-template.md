@@ -1,6 +1,6 @@
 # Project Configuration Template
 
-`.sparkle/sparkle-config.md` holds **machine-config only** — settings sparkle reads for routing and automation: version stamp, git/branching keys, the team roster, and UAT defaults. It carries **no** reference or narrative content.
+`.sparkle/sparkle-config.md` holds **machine-config only** — settings sparkle reads for routing and automation: version stamp, git/branching keys, the team roster, and E2E defaults. It carries **no** reference or narrative content.
 
 > Component structure, development commands, and test execution strategy do **not** live here — their single home is `.sparkle/standards.md` (see `context/memory-manifest.md`). Project foundation and product context live in `.sparkle/product.md`.
 
@@ -62,21 +62,21 @@ team:
 
 If the map is absent or has no entry for an author, displays fall back to the raw git author name (`%an`).
 
-## UAT
+## E2E
 
-Project-wide defaults for `/sparkle:verify uat`. Edit freely — these are read at the start of every UAT run. All keys are optional; omitted keys fall back to plugin defaults.
+Project-wide defaults for `/sparkle:verify e2e`. Edit freely — these are read at the start of every E2E run. All keys are optional; omitted keys fall back to plugin defaults.
 
-- **default_sections**: happy,mobile         # Default for `/sparkle:verify uat` when --sections is not passed.
+- **default_sections**: happy,mobile         # Default for `/sparkle:verify e2e` when --sections is not passed.
                                               # Vocabulary: happy | mobile | negatives | errors | all
                                               # Examples:
                                               #   happy,mobile         (fastest signal — recommended for most teams)
                                               #   happy,mobile,errors  (catch error-path regressions too)
                                               #   all                  (full coverage; ~12-16 min)
 - **default_skip_ux_check**: false           # When true, treat --skip-ux-check as on by default
-- **default_environment**: dev                # Which `environments[*].name` from uat-config.md to use
+- **default_environment**: dev                # Which `environments[*].name` from e2e-config.md to use
 - **artifact_git_policy**: ignore             # ignore | commit — controls whether run-scoped artifacts
                                               # (screenshots, GIFs) are committed alongside the markdown report
-- **uat_required_for_archive**: false         # When true, /sparkle:ship surfaces a warning unless a
+- **e2e_required_for_archive**: false         # When true, /sparkle:ship surfaces a warning unless a
                                               # PASS report exists for the task
 
 ## Glossary
@@ -90,7 +90,7 @@ regardless of this key (nothing to check against yet).
                                      #   off   - naming findings are never surfaced, even informationally
                                      #   warn  - default on adoption. RENAME findings surface as `naming`,
                                      #           severity info — never blocks
-                                     #   block - RENAME findings are `naming`, severity BLOCKING.
+                                     #   block - RENAME findings are `naming`, severity Blocker.
                                      #           AMBIGUOUS findings (unratified clusters) are always info,
                                      #           in every mode — there is no canonical decision yet to enforce
 

@@ -2973,6 +2973,8 @@ be optimizing.
 
 ## Phase 67 — "UAT" is a misnomer: rename the lane to `e2e`, unify finding severity
 
+**Shipped 2026-09-12 (8.0.0)** — see `CHANGELOG.md`.
+
 Added 2026-09-08 (Marc). "UAT" names none of what the check does: no user drives the browser
 (an agent does), it is more than acceptance (a build-failing gate that also emits regression
 tests), and it bundles accessibility, UX-consistency and responsive checks under a label that
@@ -3018,10 +3020,10 @@ Depth: **Option B** — rename the umbrella *and* give the bundled checks their 
 The walker already tags findings by `source:` (`walker` / `axe-core` / `ux-pattern`). Promote
 that to an explicit, industry-named `class`:
 
-- [ ] `functional` — journey step or Verify-checklist failure (was `source: walker`)
-- [ ] `accessibility` — axe-core violation (was `source: axe-core`)
-- [ ] `ux-consistency` — deviation from `ux-patterns.md` (was `source: ux-pattern`)
-- [ ] `responsive` — viewport-specific breakage (today folded into walker findings from the `mobile` section — give it its own class)
+- [x] `functional` — journey step or Verify-checklist failure (was `source: walker`)
+- [x] `accessibility` — axe-core violation (was `source: axe-core`)
+- [x] `ux-consistency` — deviation from `ux-patterns.md` (was `source: ux-pattern`)
+- [x] `responsive` — viewport-specific breakage (today folded into walker findings from the `mobile` section — give it its own class)
 
 ### Severity unification
 
@@ -3029,38 +3031,38 @@ Sparkle carries two 3-tier finding-severity vocabularies for one concept: `taxon
 (Required / Recommended / Optional) and `build-standards-agent.md` Step 3 (BLOCKING / RECOMMENDED /
 OPTIONAL). Merge them, industry-aligned.
 
-- [ ] New `taxonomy://FINDING_SEVERITY` = **Blocker / Major / Minor**. "Blocker" keeps the one
+- [x] New `taxonomy://FINDING_SEVERITY` = **Blocker / Major / Minor**. "Blocker" keeps the one
       semantic that matters — it fails the gate. Retire `taxonomy://UAT_SEVERITY`.
-- [ ] `e2e-synthesizer-agent` adopts it — the decision gate becomes "Blocker count > 0 → FAIL".
-- [ ] `build-standards-agent.md` adopts it — BLOCKING → Blocker, RECOMMENDED → Major, OPTIONAL → Minor.
-- [ ] `build-adversarial-verifier-agent.md` — its "exactly like a standards BLOCKING finding"
+- [x] `e2e-synthesizer-agent` adopts it — the decision gate becomes "Blocker count > 0 → FAIL".
+- [x] `build-standards-agent.md` adopts it — BLOCKING → Blocker, RECOMMENDED → Major, OPTIONAL → Minor.
+- [x] `build-adversarial-verifier-agent.md` — its "exactly like a standards BLOCKING finding"
       language follows.
-- [ ] Leave `taxonomy://AC_PRIORITY` (MUST / SHOULD / COULD) alone — that is MoSCoW, an
+- [x] Leave `taxonomy://AC_PRIORITY` (MUST / SHOULD / COULD) alone — that is MoSCoW, an
       industry-standard *requirement-priority* scale, a different axis. `reflection-agent.md`'s
       High / Medium / Low follow-up priority can fold in later; not this phase.
 
 ### Tier 0 gate + test impact
 
-- [ ] `graph/workflow-graph.yaml` node ids; the `sparkle:verify uat` example in
+- [x] `graph/workflow-graph.yaml` node ids; the `sparkle:verify uat` example in
       `scripts/lib/graph-validate.awk`'s comment and `tests/scripts/graph-validator.test.sh`.
-- [ ] Fixture node lists in `tests/scripts/{workflow-position,provenance-validator}.test.sh` and
+- [x] Fixture node lists in `tests/scripts/{workflow-position,provenance-validator}.test.sh` and
       `tests/hooks/workflow-transition-guard.test.sh` (`verify.uat-fork` → `verify.e2e-fork`).
-- [ ] `scripts/reference-guard.sh` fails on every renamed `context/` path until the prose that
+- [x] `scripts/reference-guard.sh` fails on every renamed `context/` path until the prose that
       points at it is updated in the same PR — the rename and its prose sweep are one PR.
-- [ ] `scripts/agent-registry-guard.sh`, `context/capability-shapes.md`, and
+- [x] `scripts/agent-registry-guard.sh`, `context/capability-shapes.md`, and
       `context/model-selection-strategy.md` agent rows.
-- [ ] **Not affected:** `scripts/taxonomy-lint.sh` does not read `UAT_SEVERITY` (agents apply it,
+- [x] **Not affected:** `scripts/taxonomy-lint.sh` does not read `UAT_SEVERITY` (agents apply it,
       the linter does not), so — unlike the parked `creative → design` schema rename (Phase 52) —
       this does **not** invalidate every task file ever written. Cheaper migration.
 
 ### Migration
 
-- [ ] `/sparkle:doctor` gains a check: `.sparkle/uat-config.md` present → rename to
+- [x] `/sparkle:doctor` gains a check: `.sparkle/uat-config.md` present → rename to
       `e2e-config.md`, rewrite the `## UAT` config-section header, move `.sparkle/uat/` →
       `.sparkle/e2e/`. In-flight ledgers recorded against `verify.uat-*` / `ops.uat-init` fail
       provenance check P2 until rewritten — the same one-line node-id migration Phase 52 PR3
       shipped.
-- [ ] `CHANGELOG.md` gets the rename table. **Major** version bump — breaking on old command
+- [x] `CHANGELOG.md` gets the rename table. **Major** version bump — breaking on old command
       invocations, old node ids, and old config paths.
 
 ### Sequencing

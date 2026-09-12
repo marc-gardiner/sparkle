@@ -1,13 +1,13 @@
 ---
-description: Set up Sparkle in this project — memory files, git config, optional browser UAT
-argument-hint: [uat|ux] [args...]
+description: Set up Sparkle in this project — memory files, git config, optional browser E2E
+argument-hint: [e2e|ux] [args...]
 ---
 
 # INIT Command - Initialization & Memory Setup
 
 Initializes Memory for the project. This command sets up the knowledge base that powers all other workflow commands.
 
-It is also the **setup hub**: two one-time configuration flows that used to be their own commands are subcommands here — `/sparkle:init uat` (UAT infrastructure config) and `/sparkle:init ux` (UX pattern scaffolding).
+It is also the **setup hub**: two one-time configuration flows that used to be their own commands are subcommands here — `/sparkle:init e2e` (E2E infrastructure config) and `/sparkle:init ux` (UX pattern scaffolding).
 
 **This command does NOT:**
 - Create tasks (use `/sparkle:task` for Level 1 tasks)
@@ -31,7 +31,7 @@ skip. Per-branch deltas:
 | Branch | Node | Entry-lane delta |
 |---|---|---|
 | *(none)* | `ops.init` | The entry lane runs **after** `context/init/init-flow.md § Pre-Provision the Deny List` — the one ordering exception in the plugin: permissions are pre-provisioned before any bash runs, and `entry.discovery-check` runs bash. |
-| `uat` | `ops.uat-init` | `entry.phase-gate` executes **Phase Gate: /sparkle:init uat** in `phase-gates.md` (soft overwrite prompt only). No ordering exception — the entry lane runs first. |
+| `e2e` | `ops.e2e-init` | `entry.phase-gate` executes **Phase Gate: /sparkle:init e2e** in `phase-gates.md` (soft overwrite prompt only). No ordering exception — the entry lane runs first. |
 | `ux` | `ops.ux-ingest` | `entry.phase-gate` executes **Phase Gate: /sparkle:init ux** in `phase-gates.md`. No ordering exception — the entry lane runs first. |
 
 ---
@@ -45,7 +45,7 @@ skip. Per-branch deltas:
 | First token | Branch | Load and execute in full |
 |---|---|---|
 | *(empty)* | full initialization | `${CLAUDE_PLUGIN_ROOT}/context/init/init-flow.md` |
-| `uat` | UAT config interview | `${CLAUDE_PLUGIN_ROOT}/context/init/uat-init.md` |
+| `e2e` | E2E config interview | `${CLAUDE_PLUGIN_ROOT}/context/init/e2e-init.md` |
 | `ux` | UX pattern scaffold | `${CLAUDE_PLUGIN_ROOT}/context/init/ux-ingest.md` |
 | anything else | — | Display the usage summary below and STOP |
 
@@ -62,17 +62,17 @@ INIT - Initialization & Memory Setup
 
 USAGE:
   /sparkle:init                    Full project initialization (memory + git + CLAUDE.md)
-  /sparkle:init uat [--force]      UAT infrastructure config interview (uat-config.md)
+  /sparkle:init e2e [--force]      E2E infrastructure config interview (e2e-config.md)
   /sparkle:init ux [flags]         Scaffold ux-patterns.md (--scaffold | --live-walk <url>)
 
 EXAMPLES:
   /sparkle:init                                      Initialize this project
-  /sparkle:init uat                                  Interview for .sparkle/uat-config.md
-  /sparkle:init uat --force                          Overwrite an existing uat-config.md
+  /sparkle:init e2e                                  Interview for .sparkle/e2e-config.md
+  /sparkle:init e2e --force                          Overwrite an existing e2e-config.md
   /sparkle:init ux                                   Scaffold .sparkle/ux-patterns.md
   /sparkle:init ux --live-walk https://dev.example.com   Scaffold + draft from a live walk
 
-The uat and ux subcommands are one-time setup for /sparkle:verify uat.
+The e2e and ux subcommands are one-time setup for /sparkle:verify e2e.
 Run them in any order; neither depends on the other.
 ```
 
@@ -101,7 +101,7 @@ No arguments needed for the default branch. It will:
 - **After significant codebase changes**: Refreshes Memory
 - **Starting fresh session**: Verifies Memory is current
 - **User requests refresh**: Forces full refresh
-- **Before your first `/sparkle:verify uat` run**: `/sparkle:init uat`, then optionally `/sparkle:init ux`
+- **Before your first `/sparkle:verify e2e` run**: `/sparkle:init e2e`, then optionally `/sparkle:init ux`
 
 ---
 
@@ -113,4 +113,4 @@ No arguments needed for the default branch. It will:
 | Simple Level 1 task | `/sparkle:task [task description]` |
 | New feature (Level 2+) | `/sparkle:roadmap feature create [name]` |
 | View roadmap | `/sparkle:roadmap view` |
-| Set up browser UAT | `/sparkle:init uat` |
+| Set up browser E2E | `/sparkle:init e2e` |

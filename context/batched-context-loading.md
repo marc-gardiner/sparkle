@@ -60,7 +60,7 @@ methodology read is the one mandatory remaining round-trip.
 > work on its first turn. This also unlocks per-agent reasoning **effort** (lever 1),
 > set in each agent's frontmatter. (Dev note: under `--plugin-dir sparkle`
 > the namespace surfaces as `sparkle:<agent>`; install via the marketplace
-> for the `sparkle:` namespace these dispatch literals assume.) The c4/uat agents were
+> for the `sparkle:` namespace these dispatch literals assume.) The c4/e2e agents were
 > migrated the same way in ROADMAP Phase 3 (2026-08-15) — no agent in `agents/` is
 > dispatched as `general-purpose` any more, and `scripts/agent-registry-guard.sh` fails
 > the build if one regresses.

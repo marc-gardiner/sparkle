@@ -142,7 +142,7 @@ interface LogEntry {
 
 ### 3.3 Never Log
 
-**BLOCKING VIOLATIONS** - Never log these:
+**Blocker VIOLATIONS** - Never log these:
 
 - Passwords, tokens, API keys, secrets
 - Full credit card numbers (mask to last 4 digits)
@@ -345,7 +345,7 @@ Follow Prometheus naming conventions:
 
 ### 6.3 Cardinality Limits
 
-**BLOCKING**: Avoid high-cardinality labels:
+**Blocker**: Avoid high-cardinality labels:
 - Never use user IDs, session IDs, or request IDs as labels
 - Never use unbounded strings as labels
 - Limit enum-like labels to <100 values
@@ -560,7 +560,7 @@ The Standards Agent (build Step 8a) MUST verify:
 - [ ] **Context Propagation**: Outgoing requests include trace headers
 - [ ] **Semantic Conventions**: OpenTelemetry semantic conventions followed
 
-### Blocking Violations
+### Blocker Violations
 
 These MUST be fixed before merge:
 - `console.log` or `console.error` in production code

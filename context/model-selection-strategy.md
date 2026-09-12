@@ -42,7 +42,7 @@ happened; what is left is templating. This is one principle, and several agents 
 instances of it — stated per-agent below but collected here so a new agent's tier can be
 set by asking "has the judgment been made already?" rather than by copying a sibling:
 
-- **`uat-e2e-spec-writer`** — the Walker confirmed selectors and waits, the Synthesizer
+- **`e2e-spec-writer`** — the Walker confirmed selectors and waits, the Synthesizer
   vetted findings; spec-writing is render-scenarios + build-a-selector-registry.
 - **`c4-code`** — per-directory signature extraction; component-boundary judgment happens
   in `c4-component`.
@@ -63,14 +63,14 @@ to**, not the session model the command itself runs under — no command carries
 `model:` field; see § Build Phase Subagents for why this distinction matters for
 thin-dispatcher commands like `/sparkle:build` and `/sparkle:ship`.
 
-Rows are **invocations, not files.** `/sparkle:verify` and `/sparkle:verify uat` are one
+Rows are **invocations, not files.** `/sparkle:verify` and `/sparkle:verify e2e` are one
 command file dispatching to different work, so they carry different tiers; the same holds
 for the three `/sparkle:init` rows.
 
 | Command | Model | Rationale |
 |---------|-------|-----------|
 | `/sparkle:init` | **Haiku** | Simple file reading, task analysis, routing logic |
-| `/sparkle:init uat` | **Sonnet** | Interview-driven setup — structured but conversational |
+| `/sparkle:init e2e` | **Sonnet** | Interview-driven setup — structured but conversational |
 | `/sparkle:init ux` | **Sonnet** | Orchestration (spawns the UX walker for live-walk mode) |
 | `/sparkle:plan` | **Opus** | Complex planning requiring deep strategic thinking |
 | `/sparkle:design` | **Sonnet** | Orchestration logic (delegates to subagents) |
@@ -78,7 +78,7 @@ for the three `/sparkle:init` rows.
 | `/sparkle:reflect` | **Sonnet** | Orchestration logic; spawns the Reflection Agent |
 | `/sparkle:ship` | **Haiku** | Structured documentation following templates |
 | `/sparkle:verify` | **Haiku** | Running tests, linting, basic validation |
-| `/sparkle:verify uat` | **Sonnet** | Orchestration logic (delegates to UAT walker, synthesizer, spec writer) |
+| `/sparkle:verify e2e` | **Sonnet** | Orchestration logic (delegates to E2E walker, synthesizer, spec writer) |
 | `/sparkle:roadmap` | **Sonnet** | Product planning and feature management |
 | `/sparkle:c4` | **Sonnet** | Orchestration (delegates to c4-code, c4-component, c4-entity-aggregator, c4-glossary-aggregator, c4-container, c4-context, c4-annotator, c4-backlink, c4-verifier); makes grouping judgments between code-level docs and component synthesis |
 
@@ -137,14 +137,14 @@ starting cheap and waiting for failed iterations:
 - The Batch Test Agent runs AND fixes in one warm context, so the model applies to
   both the run and the fix — no separate runner/fixer split (P0-2).
 
-### UAT Phase Subagents
+### E2E Phase Subagents
 
 | Subagent | Model | Rationale |
 |-----------|-------|-----------|
-| **UAT Walker** | **Sonnet** | Multi-turn judgment, in-line UX flagging, recovery from unexpected page state |
-| **UAT Synthesizer** | **Sonnet** | LLM-as-judge with rubric application, deduplication, conformance scoring |
-| **UAT E2E Spec Writer** | **Haiku** | Structured templating from already-vetted walker telemetry. Same shape as the Documentation Agent — judgment work happened upstream. ~5x cost savings with no quality loss |
-| **UAT UX Walker** | **Sonnet** | Single-source live-walk for the ux-patterns.md scaffold; reuses walker plumbing |
+| **E2E Walker** | **Sonnet** | Multi-turn judgment, in-line UX flagging, recovery from unexpected page state |
+| **E2E Synthesizer** | **Sonnet** | LLM-as-judge with rubric application, deduplication, conformance scoring |
+| **E2E Spec Writer** | **Haiku** | Structured templating from already-vetted walker telemetry. Same shape as the Documentation Agent — judgment work happened upstream. ~5x cost savings with no quality loss |
+| **UX Walker** | **Sonnet** | Single-source live-walk for the ux-patterns.md scaffold; reuses walker plumbing |
 
 **Why Haiku for the E2E spec writer:**
 - The Walker confirmed real selectors and waits; the Synthesizer vetted findings.
@@ -155,7 +155,7 @@ starting cheap and waiting for failed iterations:
 
 | Subagent | Model | Rationale |
 |-----------|-------|-----------|
-| **c4-code** | **Haiku** | Per-directory mechanical extraction of function/class signatures, file:line refs, dependencies. No synthesis, no judgment. ~5x cost savings on the highest-volume agent in the workflow (one dispatch per source directory). Identical pattern to Documentation Agent and UAT E2E Spec Writer. |
+| **c4-code** | **Haiku** | Per-directory mechanical extraction of function/class signatures, file:line refs, dependencies. No synthesis, no judgment. ~5x cost savings on the highest-volume agent in the workflow (one dispatch per source directory). Identical pattern to Documentation Agent and E2E Spec Writer. |
 | **c4-component** | **Sonnet** | Component-boundary identification requires judgment (domain vs technical vs ownership boundaries). Synthesizes per-directory code docs into logical components. Also synthesizes per-component Entity Lifecycles and Glossary (Bounded Context) sections (added in 1.8.3). |
 | **c4-entity-aggregator** | **Haiku** | Mechanical merge of the `## Entities` sections the `c4-code` agents already emitted into `.sparkle/c4/c4-entities.md`: apply string-match USER-MANAGED overrides, canonicalize each `container_hint` against the container inventory the orchestrator passes in, look up `compliance_scope` in a fixed tag table, render a Mermaid ERD from a template. It reads `aggregate_root` as an emitted field — it does not identify one — and groups by the given inventory, not by a domain-boundary call of its own. Its own frontmatter and `commands/c4.md` both say `haiku`; instance of the judgment-upstream rule above. Dispatched once per `/sparkle:c4` run (Step 5b.5). (Added in 1.8.3.) |
 | **c4-glossary-aggregator** | **Haiku** | Clusters per-code-doc terms into a system-wide `.sparkle/c4/c4-glossary.md` with auto-canonicalization of high-confidence clusters, USER-MANAGED ambiguity blocks for medium-confidence ones, and carryover of prior decisions across runs. High-volume mechanical clustering — same economic pattern as c4-code and the Documentation Agent. Dispatched once per `/sparkle:c4` run (Step 5b.7) after entity aggregation. (Added in 1.8.3.) |
@@ -176,7 +176,7 @@ starting cheap and waiting for failed iterations:
 **Why Haiku for c4-code:**
 - The c4-code agent is dispatched once per source directory. On a 200-directory codebase, that's 200 dispatches per refresh — the cost dimension that dominates.
 - The work is extraction, not synthesis: read files, write signatures with file:line refs, list dependencies. Higher-level judgment happens in c4-component.
-- Identical economic pattern to the Documentation Agent and UAT E2E Spec Writer.
+- Identical economic pattern to the Documentation Agent and E2E Spec Writer.
 
 **Why Haiku for c4-annotator:**
 - The annotator's entire job is to insert/replace a fixed block between AUTO-MANAGED markers.
@@ -283,7 +283,7 @@ the current lineup — so a Haiku agent runs at the model's own default and the 
 the cost control. Do not set it on a Haiku agent: "make it cheaper" there means
 shortening the prompt, not lowering a knob that does not exist.
 
-**The C4 and UAT agents are registered agents like every other** (ROADMAP Phase 3, shipped
+**The C4 and E2E agents are registered agents like every other** (ROADMAP Phase 3, shipped
 2026-08-15). They previously had no frontmatter and dispatched as
 `subagent_type: "general-purpose"` with their methodology read from disk, so `effort` had
 nowhere to live. They now carry `name`/`description`/`model`/`tools` and dispatch as

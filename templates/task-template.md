@@ -148,11 +148,11 @@ itineraries:
     status: active
     confirmed_by: [who approved the plan]
     confirmed_at: [ISO-8601 UTC]
-    # Add spec.design if a creative phase was flagged, and verify.uat-gate if
-    # this repo has UAT configured and the task ships an end-user journey. Those
+    # Add spec.design if a creative phase was flagged, and verify.e2e-gate if
+    # this repo has E2E configured and the task ships an end-user journey. Those
     # are the optional nodes — including one you do not visit fails the run just
     # as surely as visiting one you did not list.
-    nodes: [spec.intake, spec.complexity-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.phase-gate, verify.verify-gate, verify.uat-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]
+    nodes: [spec.intake, spec.complexity-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.phase-gate, verify.verify-gate, verify.e2e-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]
     budgets:
       build.phase-each: [phase count from the Implementation Roadmap]
 provenance:

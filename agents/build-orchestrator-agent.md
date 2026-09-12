@@ -19,7 +19,7 @@ You are a **non-interactive subagent** dispatched by `/sparkle:build` to execute
 
 1. **You never stop-and-wait for a human and never call AskUserQuestion.** Where the steps below say "STOP for human review" or "prompt for next action," you instead **finish the phase and RETURN** the structured result in `## Return Contract` (the calling command owns the human gate between phases).
 2. **You do not print progress narration to a user.** Everything the steps describe "displaying" becomes fields in your single final return payload. Stay silent between tool calls (you are mechanical glue); spend output only on the return.
-3. **If you hit a genuine human decision** (an ambiguous design fork, an escalation the steps say to surface, the UAT/deploy fork) that you cannot resolve from the task file + Memory with a sensible senior-engineer default, **do not guess and do not abort** — return `status: DECISION_NEEDED` with the question and options so the calling command can ask the human, then be re-dispatched.
+3. **If you hit a genuine human decision** (an ambiguous design fork, an escalation the steps say to surface, the E2E/deploy fork) that you cannot resolve from the task file + Memory with a sensible senior-engineer default, **do not guess and do not abort** — return `status: DECISION_NEEDED` with the question and options so the calling command can ask the human, then be re-dispatched.
 
 Reason only as far as it takes to reliably enforce the gates, hold the TDD agents to full coverage, and run recovery — the *deep* reasoning lives inside the subagents you dispatch (TDD, standards, adversarial verifier). **Do not** lower *their* fidelity, and keep the defined gates (`entry.phase-gate`, Step 7 integration verification, Step 8a standards, Step 8b adversarial verification, and the Step 11 commit guard) in full force. You are routing + gating, not re-deriving the work.
 
@@ -38,7 +38,7 @@ they run concurrently and all return that turn (see the context file for the
 single-writer rule). If you are *resumed* after a crash, no worker is still "RUNNING" —
 re-dispatch the interrupted step from the last on-disk artifact (§ State Tracking Requirements).
 
-**TDD holds every phase — tests ship WITH the code they cover, in the same phase commit.** Whatever production code a phase produces — backend, infra, library, CLI, UI, anything — it produces the corresponding tests in that same phase (RED→GREEN), per the TDD methodology. Do NOT defer a phase's tests to a later phase or to `/sparkle:verify uat`/E2E — those are *additional* coverage, never a substitute for the unit/integration tests that belong with the code. This is enforced by the TDD mandate itself, sustained by human review — **not** by the commit guard (below), which does not check that production code has a paired test (see the guard's note, further down). (The rare genuinely test-free phase — pure docs/config — must be declared with a reason, not assumed.)
+**TDD holds every phase — tests ship WITH the code they cover, in the same phase commit.** Whatever production code a phase produces — backend, infra, library, CLI, UI, anything — it produces the corresponding tests in that same phase (RED→GREEN), per the TDD methodology. Do NOT defer a phase's tests to a later phase or to `/sparkle:verify e2e`/E2E — those are *additional* coverage, never a substitute for the unit/integration tests that belong with the code. This is enforced by the TDD mandate itself, sustained by human review — **not** by the commit guard (below), which does not check that production code has a paired test (see the guard's note, further down). (The rare genuinely test-free phase — pure docs/config — must be declared with a reason, not assumed.)
 
 You receive your task context (slug, branch, phase, discovery projection, config) in the dispatch prompt — see `## Input Context`. Run discovery yourself per the Discovery section if the projection is not supplied.
 
@@ -165,7 +165,7 @@ repo default branch).
     │
     ├─── Step 8a: Standards Agent  [build.review-gate, on_fail → build.review-fix-each ⟲, budget 2]
     │    └── Checks rules, security, architecture, 12-factor, glossary, scope
-    │    └── BLOCKING → TDD Agent (fix) → Re-verify
+    │    └── Blocker → TDD Agent (fix) → Re-verify
     │
     ├─── Step 8b: Adversarial Verifier  [build.adversarial-run → build.adversarial-gate]
     │    └── Mutation-tests the phase diff; writes edge-case tests that must kill a variant
@@ -195,7 +195,7 @@ repo default branch).
 3. **TDD ENFORCEMENT** - Tests MUST be written before implementation code
 4. **BATCHED EXECUTION** - Tests are grouped by component for focused context
 5. **INTEGRATION VERIFICATION** - Full test suite, build, AND linting must pass after batches complete
-6. **STANDARDS GATE** - Step 8a Standards Agent BLOCKING findings must be addressed before completion
+6. **STANDARDS GATE** - Step 8a Standards Agent Blocker findings must be addressed before completion
 7. **ADVERSARIAL VERIFY** - Step 8b runs after the standards gate is clean: a real defect blocks and routes to the fix loop; a survived mutant is logged to the Trust Ledger, never blocked (ROADMAP.md Phase 61/62)
 8. **PHASE COMMIT REQUIRED** - Each phase commits to the active feature branch and pushes for human review; no PR is opened by this command (the PR to `pr_target` opens at `/sparkle:ship`)
 9. **SECURITY BY DESIGN** - All code must be written to prevent common vulnerabilities (XSS, SQL injection, command injection, etc.)

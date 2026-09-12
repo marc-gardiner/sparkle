@@ -170,7 +170,7 @@ END {
     # It names the INVOCATION, not the file — one optional subcommand token is
     # allowed after the command name, because since the v5.1.0 merges several
     # nodes share one command file and are told apart only by a subcommand
-    # (`sparkle:verify uat`, `sparkle:init ux`). Printing the bare command for
+    # (`sparkle:verify e2e`, `sparkle:init ux`). Printing the bare command for
     # those would route a user at the wrong branch of the file, which is the
     # same silent misroute this rule exists to catch.
     cm = f[id, "command"]

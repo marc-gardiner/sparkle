@@ -67,9 +67,9 @@
 #
 # SEVERAL NODES MAY NAME ONE COMMAND FILE, AND THAT IS NOT A DUPLICATE. `ship`
 # performs three (`learn.rules-extract`, `land.archive`, `land.pr`); since the
-# v5.1.0 merges, `verify` performs `verify.verify-gate` and `verify.uat-gate`, and
-# `init` performs `ops.init`, `ops.uat-init` and `ops.ux-ingest`. A node's
-# `command` is therefore the full INVOCATION — `sparkle:verify uat`, not
+# v5.1.0 merges, `verify` performs `verify.verify-gate` and `verify.e2e-gate`, and
+# `init` performs `ops.init`, `ops.e2e-init` and `ops.ux-ingest`. A node's
+# `command` is therefore the full INVOCATION — `sparkle:verify e2e`, not
 # `sparkle:verify` — because that is what /sparkle:go has to print for the
 # routing to be usable. Merging how a behaviour is TYPED is not a claim that the
 # behaviours are the same thing; collapsing them into one node would lose one GPS
@@ -168,7 +168,7 @@ nodes:
     kind: gate
     does: Check this command's preconditions against the task state, before any work is done that would have to be undone.
     decided_by: state
-    context: [phase-gates.md, phase-gates/reference-integrity.md, phase-gates/uat-gate.md]
+    context: [phase-gates.md, phase-gates/reference-integrity.md, phase-gates/e2e-gate.md]
     skip_when: command_has_no_phase_gate
     next: entry.rules-check
     on_fail: entry.halt-end
@@ -184,8 +184,8 @@ nodes:
     does: Hand off to the lifecycle node the invoked command performs.
     decided_by: config
     # A branch key is an INVOCATION, not a command. It used to be one key per
-    # command file, and the merges broke that: `verify` and `verify uat` are one
-    # file, `init`, `init ux` and `init uat` are another, and a single `verify`
+    # command file, and the merges broke that: `verify` and `verify e2e` are one
+    # file, `init`, `init ux` and `init e2e` are another, and a single `verify`
     # key cannot route to two different nodes depending on an argument. So the
     # key is the whole typed invocation with its subcommand, `_`-joined, and one
     # command file may own several keys. What the branch VALUE names is
@@ -203,7 +203,7 @@ nodes:
       research: spec.research
       build: build.phase-each
       verify: verify.verify-gate
-      verify_uat: verify.uat-gate
+      verify_e2e: verify.e2e-gate
       reflect: learn.reflect
       ship: learn.rules-extract
       go: land.worktree-clean
@@ -211,7 +211,7 @@ nodes:
       rules_index: ops.rules-index
       init: ops.init
       init_ux: ops.ux-ingest
-      init_uat: ops.uat-init
+      init_e2e: ops.e2e-init
       doctor: ops.doctor
       roadmap: ops.roadmap
 
@@ -257,7 +257,7 @@ nodes:
     kind: work
     does: Break the task into phases, each with its own acceptance criteria and test guidance.
     command: sparkle:plan
-    context: [taxonomy-linter.md, phase-gates.md, phase-gates/reference-integrity.md, phase-gates/uat-gate.md]
+    context: [taxonomy-linter.md, phase-gates.md, phase-gates/reference-integrity.md, phase-gates/e2e-gate.md]
     next: spec.plan-gate
 
   - id: spec.plan-gate
@@ -298,7 +298,7 @@ nodes:
     does: Build this phase — failing tests first, then the code that passes them, then review, then commit.
     command: sparkle:build
     agent: build-orchestrator-agent
-    context: [phase-gates.md, phase-gates/reference-integrity.md, phase-gates/uat-gate.md, affected-test-selection.md]
+    context: [phase-gates.md, phase-gates/reference-integrity.md, phase-gates/e2e-gate.md, affected-test-selection.md]
     next: build.batch-each
 
   # build.batch-each: Step 6, one TDD Agent RED->GREEN pass per phase, then a
@@ -451,26 +451,26 @@ nodes:
     command: sparkle:verify
     decided_by: observed
     gate_script: project
-    next: verify.uat-fork
+    next: verify.e2e-fork
     on_fail: build.phase-each
 
-  - id: verify.uat-fork
+  - id: verify.e2e-fork
     kind: fork
-    does: Walk the journey in a browser if this repo has UAT configured. Infrastructure work skips it.
+    does: Walk the journey in a browser if this repo has E2E configured. Infrastructure work skips it.
     decided_by: config
     branches:
-      uat_configured: verify.uat-gate
-      uat_not_configured: learn.reflect
+      e2e_configured: verify.e2e-gate
+      e2e_not_configured: learn.reflect
 
-  - id: verify.uat-gate
+  - id: verify.e2e-gate
     kind: gate
     does: Drive the user journey in a browser and judge it on what a user actually sees.
-    command: sparkle:verify uat
+    command: sparkle:verify e2e
     decided_by: observed
     next: learn.reflect
     # A Required finding is the journey not working, which is a build problem —
-    # so UAT is a gate rather than a step that happens to produce a document.
-    # Modelled as `work` at Stage 1, which left a run that failed UAT with no
+    # so E2E is a gate rather than a step that happens to produce a document.
+    # Modelled as `work` at Stage 1, which left a run that failed E2E with no
     # legal edge anywhere: the item had to go back and could not.
     on_fail: build.phase-each
 
@@ -519,7 +519,7 @@ nodes:
   #
   # Everything task-independent, in one lane: knowledge generation about the
   # codebase (`c4`, `rules-index`, `ux-ingest`) and repo/process configuration
-  # (`init`, `doctor`, `roadmap`, `uat-init`).
+  # (`init`, `doctor`, `roadmap`, `e2e-init`).
   #
   # These were two lanes until v6.0.0 — `map` and `ops`. The split classified
   # nodes by what their OUTPUT was about, which is not something the graph does
@@ -549,7 +549,7 @@ nodes:
 
   - id: ops.ux-ingest
     kind: work
-    does: Scaffold ux-patterns.md so UAT's UX-conformance pass has a baseline to check against.
+    does: Scaffold ux-patterns.md so E2E's UX-conformance pass has a baseline to check against.
     command: sparkle:init ux
     next: ops.done-end
 
@@ -571,10 +571,10 @@ nodes:
     command: sparkle:roadmap
     next: ops.done-end
 
-  - id: ops.uat-init
+  - id: ops.e2e-init
     kind: work
-    does: Interview-driven setup of UAT infrastructure config (base URLs, auth, personas, viewports).
-    command: sparkle:init uat
+    does: Interview-driven setup of E2E infrastructure config (base URLs, auth, personas, viewports).
+    command: sparkle:init e2e
     next: ops.done-end
 
   - id: ops.done-end

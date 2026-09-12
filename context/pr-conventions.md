@@ -130,7 +130,7 @@ It is not the same beat as `Story`: `Where it deviated` is one specific fact pla
 
 - A 💡 **Decided** beat that corresponds to a creative-phase decision links the decision document (`creative/<slug>-*.md`).
 - A beat driven by a specific `/sparkle:*` command cites that command, sourced from the workflow provenance ledger (`tasks/<slug>.md` § Workflow Provenance) — e.g. "🔀 **Pivot** — after `/sparkle:build` phase 2 surfaced X." The citation is derived from the ledger, never asserted freehand; if the ledger doesn't tie a command to that beat, the beat states the fact without inventing one.
-- `Verification` bullets sourced from build execution state cite phase-gate verdicts, `commit-guard.sh` results, and UAT report status directly rather than re-describing them.
+- `Verification` bullets sourced from build execution state cite phase-gate verdicts, `commit-guard.sh` results, and E2E report status directly rather than re-describing them.
 - A closing line — `Related: roadmap/<feat-slug>.md` — names the roadmap feature or task slug, when one exists.
 
 ## 2.3 Title prefixes
@@ -224,9 +224,9 @@ Code-level impact is deliberately excluded from this table — it is what the ex
 
 **Renders after `Verification`**, last in the body. It is the artifact `docs/guiding-principles.md` Lens 4 (Reviewer Load: Route, Prove, Bound) states — one screen a human reads to decide whether the PR is safe to merge, when an agent-authored change has no track record to lean on (§ 1.1).
 
-`/sparkle:ship` assembles it in `land.pr` per `${CLAUDE_PLUGIN_ROOT}/context/ship/trust-package.md` from artifacts that already exist — the task file's `## Trust Ledger` blocks (verifier verdict, standards result, mutation score, survivors, adversarial tests kept, `deliberately_not_tested`, phase-gate verdicts), the provenance ledger (which optional gates ran), the UAT report, and the reflection's deferred findings. **It transcribes and cites; it computes nothing** — every line names the agent, phase, or artifact that settled it (Lens 4 § Prove).
+`/sparkle:ship` assembles it in `land.pr` per `${CLAUDE_PLUGIN_ROOT}/context/ship/trust-package.md` from artifacts that already exist — the task file's `## Trust Ledger` blocks (verifier verdict, standards result, mutation score, survivors, adversarial tests kept, `deliberately_not_tested`, phase-gate verdicts), the provenance ledger (which optional gates ran), the E2E report, and the reflection's deferred findings. **It transcribes and cites; it computes nothing** — every line names the agent, phase, or artifact that settled it (Lens 4 § Prove).
 
-Shape: one line per evidence class — **Tests, Mutation, Adversarial tests, Standards, UAT, Human gates** — then a **`### Not covered`** list. `### Not covered` is not optional: a package that lists only green is an advert. It carries every mutation survivor, every deliberately-untested path, every deferred reflection debt item, every still-open UAT finding, every optional gate the itinerary lists that no phase entered, and every budget-ceiling or replan event — each citing its source.
+Shape: one line per evidence class — **Tests, Mutation, Adversarial tests, Standards, E2E, Human gates** — then a **`### Not covered`** list. `### Not covered` is not optional: a package that lists only green is an advert. It carries every mutation survivor, every deliberately-untested path, every deferred reflection debt item, every still-open E2E finding, every optional gate the itinerary lists that no phase entered, and every budget-ceiling or replan event — each citing its source.
 
 **Bound**: one screen. If the section needs a long body to be navigable, the change probably needed splitting (§ 1.7, Lens 4 § Bound).
 

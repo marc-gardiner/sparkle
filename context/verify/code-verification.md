@@ -21,7 +21,7 @@ Before using this flow, ensure the memory documents:
 ### Step 0: Determine Working Directory
 
 **Arguments provided**: `$ARGUMENTS`. `commands/verify.md` has already ruled out the
-`uat` subcommand and `--taxonomy` mode; everything below is the code path.
+`e2e` subcommand and `--taxonomy` mode; everything below is the code path.
 
 ```
 IF $ARGUMENTS contains a task slug:

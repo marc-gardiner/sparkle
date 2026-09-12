@@ -7,6 +7,70 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [8.0.0] - 2026-09-12
+
+`ROADMAP.md` Phase 67: "UAT" is a misnomer — no user drives the browser (an agent does), the
+check does more than acceptance (a build-failing gate that also emits regression tests), and
+it bundles accessibility/UX-consistency/responsive checks under a label that names none of
+them. The lane is renamed `uat` → `e2e`, and the two duplicate finding-severity scales
+(`taxonomy://UAT_SEVERITY` and the standards agent's own BLOCKING/RECOMMENDED/OPTIONAL) merge
+into one `taxonomy://FINDING_SEVERITY`.
+
+**Breaking for any initialized project** that has run `/sparkle:init uat` or
+`/sparkle:verify uat`:
+
+| Surface | Was | Is now |
+|---|---|---|
+| Command | `/sparkle:verify uat` · `/sparkle:init uat` | `/sparkle:verify e2e` · `/sparkle:init e2e` |
+| Graph nodes | `verify.uat-fork` · `verify.uat-gate` · `ops.uat-init` | `verify.e2e-fork` · `verify.e2e-gate` · `ops.e2e-init` |
+| Agents | `uat-walker-agent` · `uat-synthesizer-agent` · `uat-e2e-spec-writer-agent` · `uat-ux-walker-agent` | `e2e-walker-agent` · `e2e-synthesizer-agent` · `e2e-spec-writer-agent` · `ux-walker-agent` (the last drops the testing prefix entirely — it serves `ops.ux-ingest`, not the verify lane) |
+| Config | `## UAT` section · `.sparkle/uat-config.md` · `uat_required_for_archive` | `## E2E` · `.sparkle/e2e-config.md` · `e2e_required_for_archive` |
+| Runtime dir | `.sparkle/uat/` (reports, specs, `artifacts/`) | `.sparkle/e2e/` |
+| Finding severity | `taxonomy://UAT_SEVERITY`: Required / Recommended / Optional | `taxonomy://FINDING_SEVERITY`: Blocker / Major / Minor (also adopted by `build-standards-agent.md` Step 3 and `build-adversarial-verifier-agent.md`, replacing BLOCKING / RECOMMENDED / OPTIONAL) |
+| Finding id prefix | `UAT-R-NN` / `UAT-REC-NN` / `UAT-OPT-NN` | `E2E-BLK-NN` / `E2E-MAJ-NN` / `E2E-MIN-NN` |
+| Finding class | `source: walker \| axe-core \| ux-pattern` | `class: functional \| accessibility \| ux-consistency \| responsive` (Option B — the umbrella and the bundled checks both get real names; `responsive` is newly split out of walker findings observed only at a non-desktop viewport) |
+| Templates | `templates/uat-config-template.md` · `templates/uat-report-template.md` | `templates/e2e-config-template.md` · `templates/e2e-report-template.md` |
+| Status | `PASS_WITH_RECOMMENDATIONS` | `PASS_WITH_MAJOR_FINDINGS` |
+| Commit prefix | `uat: <slug> …` | `e2e: <slug> …` |
+
+`/sparkle:doctor` gains **C15** to find pre-rename state (`.sparkle/uat-config.md`, a stray
+`## UAT` config header, `.sparkle/uat/`) and `--normalize` migrates the files; an in-flight
+task whose ledger still records `verify.uat-*` / `ops.uat-init` needs a by-hand rewrite to
+`verify.e2e-*` / `ops.e2e-init` (C15 reports it, since a ledger is append-only history, not a
+file `--normalize` moves).
+
+### Changed
+
+- **The `uat` lane is `e2e` everywhere** — commands, graph nodes, agents, config, the runtime
+  directory, context files (`context/verify/uat.md` → `context/verify/e2e.md`,
+  `context/phase-gates/uat-gate.md` → `context/phase-gates/e2e-gate.md`,
+  `context/init/uat-init.md` → `context/init/e2e-init.md`), and every cross-reference across
+  `commands/`, `agents/`, `context/`, `templates/`, `scripts/`, `hooks/`, `graph/`, and
+  `tests/`. `e2e` was already half the vocabulary here (`.sparkle/e2e-journeys/`,
+  `templates/e2e-spec-template.md`, the old `uat-e2e-spec-writer-agent`) — the rename
+  collapses two coined terms into one rather than introducing a third.
+
+- **Two finding-severity vocabularies for one concept become one.** `taxonomy://UAT_SEVERITY`
+  (Required/Recommended/Optional) and `build-standards-agent.md` Step 3's own
+  BLOCKING/RECOMMENDED/OPTIONAL merge into `taxonomy://FINDING_SEVERITY`
+  (Blocker/Major/Minor) in `context/canonical-taxonomy.md`. "Blocker" keeps the one semantic
+  that matters — it fails the gate. `build-adversarial-verifier-agent.md`'s "exactly like a
+  standards BLOCKING finding" language follows. `taxonomy://AC_PRIORITY` (MUST/SHOULD/COULD)
+  is untouched — that is MoSCoW, a different axis.
+
+- **The walker's `source` field is a `class`, with a real fourth value.** `source: walker /
+  axe-core / ux-pattern` becomes `class: functional / accessibility / ux-consistency /
+  responsive` — industry-named categories instead of an implementation detail (which agent
+  produced the finding). `responsive` is new: a UX deviation observed only at a non-desktop
+  viewport now gets its own class instead of folding into `functional` or `ux-consistency`.
+
+### Fixed
+
+- **`/sparkle:doctor` had no path from a pre-rename project to this release.** C15 detects
+  `.sparkle/uat-config.md`, a `## UAT` config header, and `.sparkle/uat/` and migrates them
+  under `--normalize`; a stale `verify.uat-*` / `ops.uat-init` ledger entry is reported for a
+  by-hand rewrite (provenance check P2 fails otherwise).
+
 ## [7.5.3] - 2026-09-11
 
 `/sparkle:init` no longer skips its own mandatory git-commit step on the single most common
