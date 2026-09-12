@@ -7,6 +7,59 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [8.1.0] - 2026-09-12
+
+`ROADMAP.md` Phase 22 — Outcome-based evidence: Sparkle's two cheapest, highest-leverage
+sources of outcome evidence were being generated and discarded. The build's human phase
+gate stopped for review but recorded nothing, so `/sparkle:reflect` graded every task's
+success by having the agent that did the work judge itself; and the most grounded signal
+Sparkle produces — a real browser finding a real DOM/axe-core violation — was explicitly
+barred from ever becoming a learned rule. Both now flow into the record a task leaves
+behind, ahead of the rest of Phase 22 (which stays blocked on a run's worth of history to
+correlate them against).
+
+### Added
+
+- **`commands/build.md` gains Step 5: capture the phase-gate verdict.** After each phase,
+  `/sparkle:build` asks the human `AskUserQuestion` — Approved or Changes requested, plus
+  an optional free-text note — then fills that phase's `## Trust Ledger` `phase_gate` field
+  (previously written `pending` by the orchestrator, which never talks to a human) and
+  closes `build.phase-gate` on the task file's `## Workflow Provenance` ledger, in a small
+  follow-up commit on `feature/<slug>`. Mirrors how `commands/plan.md` already owns closing
+  `spec.plan-gate` itself. A `changes-requested` verdict is recorded honestly but not
+  auto-reworked — re-running `/sparkle:build <slug>` still moves on to the next phase; there
+  is no rework-dispatch loop yet, and the command says so plainly rather than implying one.
+- **`commands/reflect.md` reads the task's E2E report (`.sparkle/e2e/e2e-<slug>.md`), when
+  one exists, alongside the task file and passes it to the reflection agent.**
+  `agents/reflection-agent.md`'s Extractable Learnings guidance now states explicitly that a
+  well-evidenced, high-confidence E2E finding is eligible learning source material on the
+  same footing as anything else in the prompt — real Chromium, real DOM, real axe-core
+  violations, not a self-report. No new extraction pipeline: `/sparkle:ship`'s existing
+  `evidence_count` consolidation already consumes whatever the reflection lists.
+- **`agents/reflection-agent.md` reads the task's recorded `phase_gate` verdicts** (§ Trust
+  Ledger) as part of its task-state read, and its `Overall Task Success` conclusion must now
+  be consistent with them or say plainly why it differs — the human's own recorded answer,
+  not the agent grading itself.
+
+### Changed
+
+- **`agents/build-orchestrator-agent.md` no longer writes a speculative `phase_gate` verdict.**
+  It writes `pending` at Step 10, closes `build.build` with `next: build.phase-gate`, and
+  leaves `build.phase-gate` itself unopened — the calling command is the only thing in the
+  pipeline that can ask a human, so it owns that node. `templates/task-template.md`'s Trust
+  Ledger template and comment updated to match.
+- **`context/verify/e2e.md` no longer bars E2E findings from `agent-rules/_learned/`.** The
+  "Never touches" line now names the real path a finding takes — through
+  `/sparkle:reflect`'s Extractable Learnings, the same route every other learning takes —
+  rather than a blanket exclusion.
+
+### Removed
+
+- **`ROADMAP.md` Phase 22's two ▲ pulled-ahead items** (capture the human phase-gate verdict;
+  delete the E2E/`uat.md` learning exclusion) — done, substance moved here. The Phase 22, and
+  Phase 55, queue rows and the phase's own pulled-ahead callout updated to stop pointing at
+  now-completed work.
+
 ## [8.0.0] - 2026-09-12
 
 `ROADMAP.md` Phase 67: "UAT" is a misnomer — no user drives the browser (an agent does), the
