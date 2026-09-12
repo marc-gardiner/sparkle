@@ -253,6 +253,29 @@ source** stops being silent too.
   /sparkle:c4 --refresh-from glossary.`
 - Hashes match → GREEN.
 
+### C15: pre-rename E2E config/runtime paths (ROADMAP.md Phase 67)
+
+Phase 67 renamed the `uat` lane to `e2e` — `.sparkle/uat-config.md` → `.sparkle/e2e-config.md`,
+the `## UAT` config section → `## E2E`, and the `.sparkle/uat/` runtime directory (reports,
+specs, `artifacts/`) → `.sparkle/e2e/`. A project that ran `/sparkle:init uat` before the
+rename still carries the old names; this check finds them so `--normalize` can migrate.
+
+- Use Glob for `.sparkle/uat-config.md`. Present → RED, fix: `Run /sparkle:doctor --normalize
+  to migrate .sparkle/uat-config.md to .sparkle/e2e-config.md`.
+- Use Grep for `^## UAT` in `.sparkle/sparkle-config.md`. Match → RED, fix: `Run
+  /sparkle:doctor --normalize to rewrite the '## UAT' config section header to '## E2E'`.
+- Use Glob for `.sparkle/uat/` (directory). Present → RED, fix: `Run /sparkle:doctor
+  --normalize to move .sparkle/uat/ to .sparkle/e2e/`.
+- Any in-flight task's `## Workflow Provenance` ledger recording an entry at
+  `verify.uat-fork`, `verify.uat-gate`, or `ops.uat-init` (Grep across
+  `git ls-tree <metadata_branch> .sparkle/tasks/` plus every `feature/*`/`task/*` branch tip)
+  → RED, fix: `<slug> ledger records a pre-rename node id — rewrite verify.uat-fork /
+  verify.uat-gate / ops.uat-init to verify.e2e-fork / verify.e2e-gate / ops.e2e-init before
+  the next command touches that item (provenance check P2 fails otherwise)`. This one is
+  **report-only even under --normalize** — a ledger is append-only history on a task branch,
+  not a file `--normalize` moves; the fix line above is the whole remedy, done by hand.
+- None of the above found → GREEN.
+
 ---
 
 ## Output Format
@@ -274,8 +297,9 @@ SPARKLE DOCTOR
   C12 memory still templated ......... ℹ INFO  product.md 54 unfilled (Personas, User Flows, Integration Points)
   C13 context weight ................. GREEN
   C14 glossary staleness ............. ℹ INFO  (no glossary yet — run /sparkle:c4)
+  C15 pre-rename E2E paths ........... GREEN
 
-DOCTOR: 5 green, 2 yellow, 1 red
+DOCTOR: 6 green, 2 yellow, 1 red
 ```
 
 Every YELLOW/RED line carries its one-line fix. End with the summary line `DOCTOR: <N> green, <M> yellow, <K> red`. When C8 finds drift, list each affected file under it with its classification (COLLISION/VARIANT/MISPLACED/MISSING).
@@ -284,7 +308,7 @@ Every YELLOW/RED line carries its one-line fix. End with the summary line `DOCTO
 
 ## --normalize Mode
 
-Reconciles drift back to the canonical state: **C8** structure/naming drift, the **C9** label set, (multi-contributor) the **C3** CODEOWNERS starter, and (dedicated-lane mode) **C10/C11** the `sparkle-metadata` branch + sync automation. Unlike the read-only report, this **writes** — file writes route through a PR exactly like every other mutating command (never a direct commit to a protected branch); label provisioning is a repo-API operation (`gh label create`) and happens directly.
+Reconciles drift back to the canonical state: **C8** structure/naming drift, the **C9** label set, (multi-contributor) the **C3** CODEOWNERS starter, (dedicated-lane mode) **C10/C11** the `sparkle-metadata` branch + sync automation, and **C15** the pre-rename E2E config/runtime paths. Unlike the read-only report, this **writes** — file writes route through a PR exactly like every other mutating command (never a direct commit to a protected branch); label provisioning is a repo-API operation (`gh label create`) and happens directly.
 
 **Pre-conditions** (halt if unmet):
 - Run discovery + the clean-tree gate first (invariant 7). Uncommitted memory edits → HALT.
@@ -321,6 +345,14 @@ Reconciles drift back to the canonical state: **C8** structure/naming drift, the
    provision `sparkle:sync` + `needs-manual-review` (repo-API, direct). Print the
    `ANTHROPIC_API_KEY` instruction if the probe in C11 found it absent. File writes route
    through the normalize PR; label provisioning is direct.
+8. **C15 pre-rename E2E path migration** (only when C15 found drift): `git mv
+   .sparkle/uat-config.md .sparkle/e2e-config.md` when present; rewrite the `## UAT` header in
+   `.sparkle/sparkle-config.md` to `## E2E` in place; `git mv .sparkle/uat/ .sparkle/e2e/`
+   (carries `artifacts/` and every report/spec file along with the directory — filenames
+   inside are left as-is, since only the directory name was ever the drift). These are file
+   writes and ride the same admin PR as step 5. The ledger-entry finding from C15 is
+   report-only — print its fix line again in the summary; `--normalize` does not rewrite
+   ledger history.
 
 **Idempotent**: re-running after a clean normalize finds no drift, all labels present, and writes nothing.
 

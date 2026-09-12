@@ -47,7 +47,7 @@ itineraries:
     status: active
     confirmed_by: marc
     confirmed_at: 2026-08-15T09:12:00Z
-    nodes: [spec.intake, spec.complexity-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.batch-each, build.batch-run, build.batch-gate, build.integration-fix-each, build.integration-run, build.integration-gate, build.review-gate, build.adversarial-run, build.adversarial-gate, build.phase-gate, verify.verify-gate, verify.uat-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]
+    nodes: [spec.intake, spec.complexity-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.batch-each, build.batch-run, build.batch-gate, build.integration-fix-each, build.integration-run, build.integration-gate, build.review-gate, build.adversarial-run, build.adversarial-gate, build.phase-gate, verify.verify-gate, verify.e2e-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]
     budgets:
       build.phase-each: 2
 provenance:
@@ -160,11 +160,11 @@ EOF
     entered: 2026-08-15T09:25:00Z
     completed: 2026-08-15T09:26:00Z
     input: {class: observed, result: pass}
-    next: verify.uat-fork
-  - node: verify.uat-fork
+    next: verify.e2e-fork
+  - node: verify.e2e-fork
     entered: 2026-08-15T09:27:00Z
     completed: 2026-08-15T09:28:00Z
-    input: {class: config, result: uat_not_configured}
+    input: {class: config, result: e2e_not_configured}
     next: learn.reflect
   - node: learn.reflect
     entered: 2026-08-15T09:29:00Z

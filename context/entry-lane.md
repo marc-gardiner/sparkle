@@ -25,7 +25,7 @@ detail is repeated here.
 | `entry.slug-check` | Resolve which work item this is about. | `slug-rules.md` |
 | `entry.sync-check` | Rebase the work item branch onto its base ref. | `discovery.md` § Sync-Before-Resume |
 | `entry.branch-check` | Read task state from the branch tip; move into the checkout. | `branch-routing.md` § Routing Table + § Auto-Branching Sequence |
-| `entry.phase-gate` | Check this command's preconditions. | `phase-gates.md` (+ sidecars `phase-gates/reference-integrity.md`, `phase-gates/uat-gate.md`) |
+| `entry.phase-gate` | Check this command's preconditions. | `phase-gates.md` (+ sidecars `phase-gates/reference-integrity.md`, `phase-gates/e2e-gate.md`) |
 | `entry.rules-check` | Rebuild the agent-rules index if it is stale. | `agent-rules-loading.md` |
 | `entry.dispatch-fork` | Hand off to the lifecycle node this **invocation** performs — a subcommand routes to its own node, so classify it before running the lane. | the graph |
 
@@ -117,7 +117,7 @@ lifecycle node.
 
 ## Commands with no work item to record against
 
-`/sparkle:c4`, `:init`, `:init ux`, `:init uat`, `:doctor`, `:roadmap` and
+`/sparkle:c4`, `:init`, `:init ux`, `:init e2e`, `:doctor`, `:roadmap` and
 `:rules-index` honour this contract but record no provenance.
 Since Stage 4 (`docs/workflow-graph-design.md` §9e) each has a real `ops.*`
 node — `entry.dispatch-fork` routes to it — but entering it still writes
@@ -145,7 +145,7 @@ that command and not of the others**:
 - which guards it skips, and why, when the reason is not the table above
 - its argument shape and usage error
 - which `phase-gates.md` section (or sidecar — `phase-gates/reference-integrity.md`,
-  `phase-gates/uat-gate.md`) its `entry.phase-gate` executes
+  `phase-gates/e2e-gate.md`) its `entry.phase-gate` executes
 - the lifecycle node it enters, and the work it does there
 
 If you find yourself writing a fetch sequence, a clean-tree check, a rebase

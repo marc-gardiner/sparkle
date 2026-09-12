@@ -361,12 +361,12 @@ If any files were changed, run `/sparkle:rules-index` to update the agent-rules 
 
 #### ux-patterns.md Freshness Check (soft warning)
 
-**Purpose**: Surface a recommendation to refresh `.sparkle/ux-patterns.md` when this task touched UI files. The patterns file drifts as the UI evolves; without a nudge, teams silently lose UX-conformance signal in `/sparkle:verify uat`.
+**Purpose**: Surface a recommendation to refresh `.sparkle/ux-patterns.md` when this task touched UI files. The patterns file drifts as the UI evolves; without a nudge, teams silently lose UX-conformance signal in `/sparkle:verify e2e`.
 
 **Soft check only — does NOT block shipping.**
 
 **Skip if**:
-- `.sparkle/ux-patterns.md` does not exist on `metadata_branch` (project hasn't opted in to UAT yet)
+- `.sparkle/ux-patterns.md` does not exist on `metadata_branch` (project hasn't opted in to E2E yet)
 - The task's changes do not appear to touch UI files (heuristic below)
 
 **Detect UI-Touching Changes.** Run from the worktree root:
@@ -400,7 +400,7 @@ If this task introduced or shifted any of the following:
   - new mobile breakpoints or responsive behavior
   - new toast or banner styles
 
-…consider refreshing ux-patterns.md so future /sparkle:verify uat runs catch
+…consider refreshing ux-patterns.md so future /sparkle:verify e2e runs catch
 regressions accurately:
 
   /sparkle:init ux --live-walk <dev-base-url>      # scaffold + live walk
@@ -410,16 +410,16 @@ This is advisory — shipping proceeds either way.
 ─────────────────────────────────────────────────────────────────────────
 ```
 
-**Hard-Block (Opt-In).** If `sparkle-config.md` `## UAT` `uat_required_for_archive: true` is set, AND no PASS UAT report exists for this task (check `.sparkle/uat/uat-<slug>.md` on the branch tip via `git show <task_branch>:.sparkle/uat/uat-<slug>.md` and read its `**Result**` field):
+**Hard-Block (Opt-In).** If `sparkle-config.md` `## E2E` `e2e_required_for_archive: true` is set, AND no PASS E2E report exists for this task (check `.sparkle/e2e/e2e-<slug>.md` on the branch tip via `git show <task_branch>:.sparkle/e2e/e2e-<slug>.md` and read its `**Result**` field):
 
 Display:
 ```
-⚠️  uat_required_for_archive is set to true in sparkle-config.md.
+⚠️  e2e_required_for_archive is set to true in sparkle-config.md.
 
-No PASS UAT report found for <slug> at .sparkle/uat/uat-<slug>.md.
+No PASS E2E report found for <slug> at .sparkle/e2e/e2e-<slug>.md.
 
-Run /sparkle:verify uat <slug> before shipping, OR set uat_required_for_archive
-to false in sparkle-config.md if you want to ship without UAT.
+Run /sparkle:verify e2e <slug> before shipping, OR set e2e_required_for_archive
+to false in sparkle-config.md if you want to ship without E2E.
 ```
 
 **STOP** — do not proceed to `land.pr`.
@@ -430,7 +430,7 @@ to false in sparkle-config.md if you want to ship without UAT.
 and report any accumulated trend that has crossed a leverage threshold.
 
 Every other gate in this workflow asks *does it work?* — TDD RED→GREEN, the test suite,
-build and lint, the commit guard, code review, the phase gates, UAT. None asks **what did
+build and lint, the commit guard, code review, the phase gates, E2E. None asks **what did
 shipping this cost the structure?** This step is that question. It is Kent Beck's
 features-vs-futures split, and until now sparkle implemented only the left half.
 
@@ -690,7 +690,7 @@ Title, body, labels, and callouts follow `${CLAUDE_PLUGIN_ROOT}/context/pr-conve
 
 - **Title prefix**: `[sparkle:feature]` — e.g., `[sparkle:feature] fix-auth-null-pointer: <task description>`
 - **Labels**: `sparkle:feature`; add `sparkle:learning-consolidation` if rules consolidation changed `_learned/` files
-- **Body**: § 1.2's three sections (`Intent` → `Story` → `Verification`), § 2.1's `Where it deviated` (mandatory here because Sparkle's artifacts make it derivable), and the **trust package** (§ 2.7) — a generated one-screen evidence section assembled per `${CLAUDE_PLUGIN_ROOT}/context/ship/trust-package.md` from the task file's `## Trust Ledger`, the UAT report, and the reflection. It transcribes and cites; it computes nothing.
+- **Body**: § 1.2's three sections (`Intent` → `Story` → `Verification`), § 2.1's `Where it deviated` (mandatory here because Sparkle's artifacts make it derivable), and the **trust package** (§ 2.7) — a generated one-screen evidence section assembled per `${CLAUDE_PLUGIN_ROOT}/context/ship/trust-package.md` from the task file's `## Trust Ledger`, the E2E report, and the reflection. It transcribes and cites; it computes nothing.
 - **Mutating callout**: add the `REVIEW: mutating change` line if rules consolidation merged/retired/expired/pruned rules. The callout is a line in the body, not a `## Risk Class` section — § 1.3 bans header-line risk declarations
 - **The body is gated, not trusted**: `context/ship/merge-and-pr.md`'s PR-creation step runs `scripts/pr-body-guard.sh --require-trust-package` over the composed body (the flag adds the B4 trust-package check — it is mode selection, not an override) and `gh` publishes that same file via `--body-file`. A failing body is fixed and re-checked; there is no `--skip-body-check` and no unchecked-publish path
 

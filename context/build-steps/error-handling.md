@@ -33,11 +33,11 @@ If full suite fails after batches pass:
 - Spawning focused fix agent...
 ```
 
-### Standards / Adversarial Blocking Issues Persist
-If blocking issues (a standards violation, or a defect an adversarial test exposed)
+### Standards / Adversarial Blocker Issues Persist
+If Blocker issues (a standards violation, or a defect an adversarial test exposed)
 remain after the fix loop's budget:
 ```
-⚠️ ESCALATION: blocking review issues unresolved
+⚠️ ESCALATION: Blocker review issues unresolved
 - Remaining issues: [list]
 - Proceeding with issues noted
 - Human review recommended before next phase

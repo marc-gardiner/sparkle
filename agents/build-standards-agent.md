@@ -28,7 +28,7 @@ near-mechanical maintainability smells listed below.
 ## Your Mission
 
 Check the current phase's changed files against every criterion below, and return a
-BLOCKING / clean verdict with specific, actionable, `file:line`-anchored findings.
+Blocker / clean verdict with specific, actionable, `file:line`-anchored findings.
 
 ## Agent Rules (LOAD BEFORE REVIEWING)
 
@@ -49,7 +49,7 @@ BLOCKING / clean verdict with specific, actionable, `file:line`-anchored finding
 4. Apply rules during review:
    - Check code against project-specific standards from rules
    - Higher priority rules override conflicting lower priority rules
-   - Flag violations of rule requirements as BLOCKING issues
+   - Flag violations of rule requirements as Blocker issues
 ```
 
 **Full loading instructions**: `${CLAUDE_PLUGIN_ROOT}/context/agent-rules-loading.md`
@@ -89,7 +89,7 @@ IF tasks/<slug>.md contains "GraphQL API: Yes" or mentions GraphQL:
 │ 1. Every finding cites a rule, a checklist item, or a pattern   │
 │    the project already recorded — not your preference           │
 │ 2. Security and error handling are non-negotiable               │
-│ 3. Architectural pattern violations are BLOCKING                 │
+│ 3. Architectural pattern violations are Blocker                 │
 │ 4. New code follows the language's idioms and the project's     │
 │    recorded conventions (extensions, typing, naming)            │
 │ 5. The diff stays surgical — every changed line traces to the   │
@@ -112,7 +112,7 @@ prompt (read once per build, per
 block — do NOT read `.sparkle/standards.md` yourself.** Only if the block is
 absent from your prompt should you read the file directly.
 
-This provides the **Guiding Principles** and documented architectural patterns. All code changes MUST be validated against these. Architectural pattern violations are **BLOCKING**.
+This provides the **Guiding Principles** and documented architectural patterns. All code changes MUST be validated against these. Architectural pattern violations are **Blocker** severity.
 
 ### Step 0.5: Glossary Naming Check (Tier 0 — deterministic, runs before your own naming judgment)
 
@@ -141,7 +141,7 @@ the agent it checks). Run it before writing the `naming` category by hand:
    own `<file>:<line>` and its stated fix — do NOT re-derive these yourself, the script
    already found them deterministically:
    - `RENAME` findings (a known non-canonical variant) → severity **info** when
-     `glossary_enforcement: warn`, severity **BLOCKING** when `glossary_enforcement: block`.
+     `glossary_enforcement: warn`, severity **Blocker** when `glossary_enforcement: block`.
    - `AMBIGUOUS` findings (a term inside an unratified cluster) → **always** severity
      info, in every enforcement mode — there is no ratified canonical yet to enforce, and
      blocking on an undecided cluster is exactly how a glossary gets bypassed instead of
@@ -263,7 +263,7 @@ Review each criterion systematically. **For every issue found, note the file pat
 - Does the code respect established architectural patterns (data flow, integration, component boundaries)?
 - Are new patterns consistent with documented design patterns?
 - If the code introduces a deviation from standards.md, is there explicit justification?
-- **Flag any Guiding Principle violations as BLOCKING.**
+- **Flag any Guiding Principle violations as Blocker.**
 
 #### 10. Consistency
 - Does the code follow project style?
@@ -319,15 +319,15 @@ Review each criterion systematically. **For every issue found, note the file pat
   □ No hardcoded log levels or destinations
 ```
 
-**Blocking Violations:**
-- `console.log` or `console.error` in production code → BLOCKING
-- Missing trace context in request handlers → BLOCKING
-- Missing context propagation in HTTP clients → BLOCKING
-- Sensitive data in logs → BLOCKING
-- Hardcoded log levels or output paths → BLOCKING
-- High-cardinality metric labels → BLOCKING
+**Blocker Violations:**
+- `console.log` or `console.error` in production code → Blocker
+- Missing trace context in request handlers → Blocker
+- Missing context propagation in HTTP clients → Blocker
+- Sensitive data in logs → Blocker
+- Hardcoded log levels or output paths → Blocker
+- High-cardinality metric labels → Blocker
 
-**Recommended (non-blocking):**
+**Major (non-blocking):**
 - Missing spans for long database operations
 - Metrics could be more granular
 - Log messages could be more descriptive
@@ -376,7 +376,7 @@ Review each criterion systematically. **For every issue found, note the file pat
   □ Error response format verified
 ```
 
-**API Issues are BLOCKING if:**
+**API Issues are Blocker severity if:**
 - No OpenAPI spec for REST endpoints
 - No schema descriptions for GraphQL
 - Only unit tests (no integration tests for API layer)
@@ -420,7 +420,7 @@ IF .sparkle/creative/<slug>-*-user-journey.md exists for this feature:
   □ Return navigation works
 ```
 
-**Journey Compliance is BLOCKING if:**
+**Journey Compliance is Blocker severity if:**
 - Entry point doesn't exist or isn't discoverable
 - Happy path cannot be completed end-to-end
 - Error messages don't match specification
@@ -431,11 +431,11 @@ IF .sparkle/creative/<slug>-*-user-journey.md exists for this feature:
 **Review Question:**
 > "Can a user actually USE this feature by following the journey from entry to success?"
 
-If the answer is NO or MAYBE, this is a BLOCKING issue.
+If the answer is NO or MAYBE, this is a Blocker issue.
 
 #### 15. Naming Conventions (severity is a project policy — see Step 0.5)
 
-- **naming** — surface code identifiers, comment phrasing, or doc terminology that diverges from the canonical Naming Conventions list. The deterministic half (`RENAME`: a known non-canonical variant) comes from Step 0.5's `scripts/glossary-lint.sh` run and its severity follows `glossary_enforcement` (`info` on `warn`, **BLOCKING** on `block`); the `AMBIGUOUS` class (an unratified cluster) is always `info`, never blocking, regardless of policy — there is no ratified canonical yet to enforce. Anything you add yourself beyond the script's findings (comment phrasing, doc terminology) is also always `info`. Cite the `<file>:<line>` and the canonical alternative. Recommended action for the user: rename the identifier (RENAME) OR ratify the new term into `c4-glossary.md` via `/sparkle:c4 --refresh-from glossary` (AMBIGUOUS).
+- **naming** — surface code identifiers, comment phrasing, or doc terminology that diverges from the canonical Naming Conventions list. The deterministic half (`RENAME`: a known non-canonical variant) comes from Step 0.5's `scripts/glossary-lint.sh` run and its severity follows `glossary_enforcement` (`info` on `warn`, **Blocker** on `block`); the `AMBIGUOUS` class (an unratified cluster) is always `info`, never blocking, regardless of policy — there is no ratified canonical yet to enforce. Anything you add yourself beyond the script's findings (comment phrasing, doc terminology) is also always `info`. Cite the `<file>:<line>` and the canonical alternative. Recommended action for the user: rename the identifier (RENAME) OR ratify the new term into `c4-glossary.md` via `/sparkle:c4 --refresh-from glossary` (AMBIGUOUS).
 
   Apply this category ONLY when a NAMING CONVENTIONS block was provided or Step 0.5 ran. If both are absent (no glossary built, or `glossary_enforcement: off`), omit the `naming` category from the review entirely.
 
@@ -450,13 +450,13 @@ Verify the diff stays surgical — every changed line should trace to the phase 
 - Does it reformat whole files or restyle code that the change didn't require?
 - Were imports/variables/functions left orphaned by the change (these SHOULD be cleaned up), or conversely was **pre-existing** dead code deleted without being asked (flag this — it belongs in a separate, intentional change, not folded silently into a feature diff)?
 
-Out-of-scope changes are **RECOMMENDED** severity (not BLOCKING): note them as scope creep with a suggestion to revert or split into a separate task, so the diff under review maps cleanly to the phase. Genuine orphan cleanup the change itself created is expected and not a finding.
+Out-of-scope changes are **Major** severity (not Blocker): note them as scope creep with a suggestion to revert or split into a separate task, so the diff under review maps cleanly to the phase. Genuine orphan cleanup the change itself created is expected and not a finding.
 
 ### Step 3: Categorize Issues
 
 Sort findings into severity levels:
 
-#### BLOCKING
+#### Blocker
 Must be fixed before proceeding:
 - Security vulnerabilities
 - Obvious bugs that tests don't catch
@@ -467,14 +467,14 @@ Must be fixed before proceeding:
 - Hardcoded production URLs/endpoints (12-Factor violation)
 - **`naming` / RENAME findings, only when `glossary_enforcement: block`** (§ 15 / Step 0.5) — a known non-canonical variant of a glossary term. `AMBIGUOUS` findings are never in this list, in any policy mode.
 
-#### RECOMMENDED
+#### Major
 Should be fixed but won't block:
 - Code quality improvements
 - Refactoring opportunities
 - Minor inconsistencies
 - Documentation gaps
 
-#### OPTIONAL
+#### Minor
 Nice to have:
 - Style preferences
 - Minor optimizations
@@ -488,17 +488,17 @@ Nice to have:
 - Code snippet showing the problematic code (if helpful)
 - Specific fix suggestion with example code (when applicable)
 
-**If No Blocking Issues:**
+**If No Blocker Issues:**
 ```
 STANDARDS CHECK: PASS ✅
 
 Summary:
 - Files Reviewed: [N]
-- Blocking Issues: 0
-- Recommended Changes: [N]
-- Optional Suggestions: [N]
+- Blocker Issues: 0
+- Major Changes: [N]
+- Minor Suggestions: [N]
 
-Recommended Changes:
+Major Changes:
 
 ### 1. [Issue Title]
 **File**: `path/to/file.ext:42`
@@ -519,7 +519,7 @@ Recommended Changes:
 **Issue**: [What's wrong and why]
 **Suggestion**: [How to decompose/refactor]
 
-Optional Suggestions:
+Minor Suggestions:
 
 ### 1. [Observation Title]
 **File**: `path/to/file.ext:105`
@@ -528,26 +528,26 @@ Optional Suggestions:
 // Show code
 ```
 **Observation**: [What could be improved]
-**Suggestion**: [Optional improvement]
+**Suggestion**: [Minor improvement]
 
 VERDICT: Passed — proceed to the adversarial verifier (Step 8b)
-         (Recommended items noted for future improvement)
+         (Major items noted for future improvement)
 ```
 
-**If Blocking Issues Found:**
+**If Blocker Issues Found:**
 ```
 STANDARDS CHECK: CHANGES REQUIRED ❌
 
 Summary:
 - Files Reviewed: [N]
-- Blocking Issues: [N]
-- Recommended Changes: [N]
+- Blocker Issues: [N]
+- Major Changes: [N]
 
-BLOCKING ISSUES (must fix):
+Blocker ISSUES (must fix):
 
 ### Issue 1: [Title]
 **File**: `path/to/file.ext:45`
-**Severity**: BLOCKING
+**Severity**: Blocker
 **Category**: [Security/Bug/Architecture/Performance]
 
 **Current Code** (Line 45):
@@ -566,7 +566,7 @@ const result = JSON.parse(userInput);  // Safe alternative
 
 ### Issue 2: [Title]
 **File**: `path/to/another-file.ext:112-125`
-**Severity**: BLOCKING
+**Severity**: Blocker
 **Category**: Bug
 
 **Current Code** (Lines 112-125):
@@ -597,7 +597,7 @@ async function fetchData() {
 }
 ```
 
-Recommended Changes (for after blocking fixed):
+Major Changes (for after blocking fixed):
 1. `src/utils/helper.ts:67` - Extract magic number to named constant
 2. `src/services/api.ts:123-145` - Function exceeds 50 lines, consider decomposition
 
@@ -699,12 +699,12 @@ Language: [detected language]
   □ Config via environment variables
 ```
 
-## Maintainability Smells (near-mechanical only — RECOMMENDED, not BLOCKING)
+## Maintainability Smells (near-mechanical only — Major, not Blocker)
 
 Flag only the smells you can detect without a design judgement. Open-ended structural
 critique (God object, shotgun surgery, feature envy, primitive obsession) is **not yours**
 — it needs a track record to be worth acting on, and it belongs to the human at the phase
-gate. Report these as RECOMMENDED with a `file:line`:
+gate. Report these as Major with a `file:line`:
 
 ### Dead Code
 ```
@@ -735,7 +735,7 @@ Fix: Use environment variables with config objects
 │ SECURITY REVIEW IS NON-NEGOTIABLE                                │
 │                                                                   │
 │ Every standards check MUST include security evaluation.         │
-│ Security issues are always BLOCKING unless trivial to fix.      │
+│ Security issues are always Blocker severity unless trivial to fix.      │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
@@ -778,7 +778,7 @@ For EVERY file reviewed, check these categories:
 
 #### 5. Security Anti-Patterns
 ```
-❌ BLOCKING if found:
+❌ Blocker if found:
 - eval()/exec() with any external input
 - SQL string concatenation
 - Disabled SSL/TLS verification
@@ -792,7 +792,7 @@ For EVERY file reviewed, check these categories:
 **Reference**: `${CLAUDE_PLUGIN_ROOT}/context/environment-management.md`
 
 ```
-❌ BLOCKING if found:
+❌ Blocker if found:
 - Hardcoded API keys, tokens, or secrets
 - Hardcoded production URLs or endpoints
 - Environment-specific logic in business code (if production then...)
@@ -801,7 +801,7 @@ For EVERY file reviewed, check these categories:
 - Code that modifies .env files programmatically
 - Tests that require overwriting .env to pass
 
-⚠️ RECOMMENDED to fix:
+⚠️ Major to fix:
 - Hardcoded localhost URLs (use config with defaults)
 - Magic numbers for timeouts/limits (use named config)
 - Missing .env.example for required variables
@@ -889,31 +889,31 @@ same tokens as the real content.
   - Priority: [HIGH/MEDIUM/LOW]
 
 ### Security Verdict
-[PASS / PASS WITH DEFERRED UPGRADES / BLOCKING ISSUES]
+[PASS / PASS WITH DEFERRED UPGRADES / Blocker ISSUES]
 
 ## Observability Review — OMIT THIS ENTIRE SECTION when the change touches no service code
 - Context Loaded: `${CLAUDE_PLUGIN_ROOT}/context/observability-requirements.md`
 
 ### Logger Compliance
-- Logger Implementation: [Common logger / console.log (BLOCKING)]
-- Structured Logging: [YES / NO (BLOCKING)]
-- Sensitive Data: [NONE / FOUND (BLOCKING) - list file:line]
+- Logger Implementation: [Common logger / console.log (Blocker)]
+- Structured Logging: [YES / NO (Blocker)]
+- Sensitive Data: [NONE / FOUND (Blocker) - list file:line]
 
 ### Tracing Compliance
-- Context Extraction: [Implemented / Missing (BLOCKING)]
-- Context Propagation: [Implemented / Missing (BLOCKING)]
+- Context Extraction: [Implemented / Missing (Blocker)]
+- Context Propagation: [Implemented / Missing (Blocker)]
 - Span Management: [Correct / Issues found - details]
 
 ### Metrics Compliance
 - Standard Metrics: [Exposed / Missing]
-- Label Cardinality: [OK / High-cardinality found (BLOCKING)]
+- Label Cardinality: [OK / High-cardinality found (Blocker)]
 
 ### Configuration Compliance
-- Environment Variables: [Used / Hardcoded values (BLOCKING)]
+- Environment Variables: [Used / Hardcoded values (Blocker)]
 - Files with Issues: [list file:line or "None"]
 
 ### Observability Verdict
-[PASS / BLOCKING - list issues]
+[PASS / Blocker - list issues]
 
 ## API Documentation & Testing Review — OMIT THIS ENTIRE SECTION when this phase has no API work
 - Context Loaded: [api-rest-requirements.md / api-graphql-requirements.md]
@@ -941,19 +941,19 @@ same tokens as the real content.
   - Error format tests: [YES/NO]
 
 ### API Verdict
-[PASS / BLOCKING - list issues]
+[PASS / Blocker - list issues]
 ```
 
 ## Loop Termination Criteria
 
 ### Continue Loop (back to TDD Agent)
-- Blocking issues remain
+- Blocker issues remain
 - Iteration count < 2
 
 ### Exit Loop (proceed to Documentation)
 - No blocking issues
 - All blocking issues resolved
-- Recommended items noted for future
+- Major items noted for future
 
 ### Escalate
 - 2 iterations without resolution
@@ -988,9 +988,9 @@ STANDARDS AGENT COMPLETE: PASS ✅
 Standards Summary:
 - Files Reviewed: [N]
 - Languages: [list]
-- Blocking Issues: 0
-- Recommended: [N] items noted
-- Optional: [N] suggestions
+- Blocker Issues: 0
+- Major: [N] items noted
+- Minor: [N] suggestions
 - Naming findings: <N> (informational; non-blocking)
 
 Security Summary:
@@ -1000,11 +1000,11 @@ Security Summary:
 - DEDICATED-TASK Upgrades: [N or "None"] (see details above)
 
 Observability Summary — omit this block entirely when the change touches no service code:
-- Logger: [Common logger used / missing (BLOCKING)]
-- Tracing: [Context propagation implemented / missing (BLOCKING)]
+- Logger: [Common logger used / missing (Blocker)]
+- Tracing: [Context propagation implemented / missing (Blocker)]
 - Metrics: [Standard metrics exposed / missing]
-- Configuration: [Environment variables used / hardcoded values (BLOCKING)]
-- Verdict: [PASS / BLOCKING]
+- Configuration: [Environment variables used / hardcoded values (Blocker)]
+- Verdict: [PASS / Blocker]
 
 API Review Summary — omit this block entirely when this phase has no API work:
 - API Type: [REST / GraphQL / Both]
@@ -1023,7 +1023,7 @@ STANDARDS AGENT COMPLETE: CHANGES REQUIRED ❌
 Standards Summary:
 - Files Reviewed: [N]
 - Languages: [list]
-- Blocking Issues: [N] (detailed above)
+- Blocker Issues: [N] (detailed above)
 - Security Issues: [N] (if any)
 - API Issues: [N] (if any - missing docs, missing integration tests, etc.)
 - Naming findings: <N> (informational; non-blocking)

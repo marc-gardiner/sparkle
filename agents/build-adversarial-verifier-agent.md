@@ -139,7 +139,7 @@ log: .sparkle/.test-logs/adversarial-<phase-slug>.md
 ```
 
 - **`verdict: DEFECT_FOUND`** iff `defects` is non-empty. The orchestrator routes it back
-  into the fix loop (`build.review-fix-each`), exactly like a standards BLOCKING finding.
+  into the fix loop (`build.review-fix-each`), exactly like a standards Blocker finding.
 - **`verdict: CLEAN`** otherwise — including when there are survivors. Survivors and kept
   tests are **evidence for the trust ledger**, surfaced to the human at the phase gate;
   they do not block the commit. Equivalent mutants make a zero-survivor gate unshippable,

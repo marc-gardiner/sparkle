@@ -1,8 +1,8 @@
-# UAT Configuration
+# E2E Configuration
 
-This file is created and maintained by `/sparkle:init uat`. It carries project-specific UAT infrastructure (base URLs, persona credentials, auth strategy, viewport presets, isolation strategy).
+This file is created and maintained by `/sparkle:init e2e`. It carries project-specific E2E infrastructure (base URLs, persona credentials, auth strategy, viewport presets, isolation strategy).
 
-**Companion file**: `.sparkle/sparkle-config.md` `## UAT` section carries project-wide *ergonomic* defaults (default sections, artifact git policy). Keep secrets/infra here; keep ergonomics there.
+**Companion file**: `.sparkle/sparkle-config.md` `## E2E` section carries project-wide *ergonomic* defaults (default sections, artifact git policy). Keep secrets/infra here; keep ergonomics there.
 
 ---
 
@@ -16,7 +16,7 @@ This file is created and maintained by `/sparkle:init uat`. It carries project-s
 | dev      | https://dev.example.com             | yes     |
 | staging  | https://staging.example.com         | no      |
 
-> `/sparkle:verify uat` refuses to run against environments where `name == "prod"`. There is no override flag — production UAT must be intentionally invoked via a separate (future) command.
+> `/sparkle:verify e2e` refuses to run against environments where `name == "prod"`. There is no override flag — production E2E must be intentionally invoked via a separate (future) command.
 
 ## Auth
 
@@ -65,5 +65,5 @@ Each row maps a persona role discovered in `product.md` → a test account → a
 
 ## Notes
 
-- The credential vault directory MUST be added to `.gitignore`. UAT artifacts may include screenshots that contain test-account PII; configure `artifact_git_policy` in `sparkle-config.md` accordingly.
+- The credential vault directory MUST be added to `.gitignore`. E2E artifacts may include screenshots that contain test-account PII; configure `artifact_git_policy` in `sparkle-config.md` accordingly.
 - `--persona-override` flags warn when the supplied address does not match the project's documented test-account pattern. Update the Persona Map rather than relying on overrides for repeated runs.

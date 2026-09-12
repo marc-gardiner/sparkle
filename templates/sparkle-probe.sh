@@ -96,7 +96,7 @@ echo "=== ECOSYSTEM ==="
 for m in package.json tsconfig.json pyproject.toml setup.py requirements.txt go.mod Cargo.toml pom.xml build.gradle Gemfile composer.json; do
   [ -f "$m" ] && echo "manifest: $m"
 done
-# web/UI surface signal (for UAT offer)
+# web/UI surface signal (for E2E offer)
 { [ -f package.json ] || q find . -maxdepth 2 -name '*.html' -not -path '*/.git/*' | grep -q .; } && echo "web_surface: likely" || echo "web_surface: unlikely"
 
 echo "=== END ==="

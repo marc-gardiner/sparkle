@@ -20,11 +20,11 @@
     | Persona definitions, user roles, NFRs          | product.md        |
 
   REFERENCE syntax — write `see technology.md → Design Tokens`, NOT inline copies.
-  The /sparkle:verify uat synthesizer follows references when checking conformance; a
+  The /sparkle:verify e2e synthesizer follows references when checking conformance; a
   missing reference target itself becomes a finding.
 
   Why: duplicate facts drift. When ux-patterns.md, standards.md, and
-  technology.md disagree on the spacing scale, UAT findings become noise and
+  technology.md disagree on the spacing scale, E2E findings become noise and
   trust in the file collapses. Reference once; layer behavior on top.
 
   ALLOWED: "Form field heights: 40px (≡ --space-10 from technology.md → Design

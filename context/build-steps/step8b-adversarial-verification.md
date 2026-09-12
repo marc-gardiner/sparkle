@@ -49,7 +49,7 @@ Single test: [how to run one test in this project]
 
 1. **`verdict: DEFECT_FOUND`** (a candidate test failed against unmodified production
    code — a real bug) → route the `defects` list into `build.review-fix-each`, exactly
-   like a Step 8a BLOCKING finding. The TDD Agent's fix runs under
+   like a Step 8a Blocker finding. The TDD Agent's fix runs under
    `${CLAUDE_PLUGIN_ROOT}/context/iron-law.md`; its records are gated by
    `scripts/investigation-guard.sh`. After the fix, Step 8a re-runs, then this step.
 2. **`verdict: CLEAN`** (including with survivors) → **do not block**. Survivors and a

@@ -103,7 +103,7 @@ flowchart LR
     Build --> Verify
 
     subgraph Verify["verify — prove it actually works"]
-        PVG{"verify.verify-gate"} --> PUF{"verify.uat-fork"} --> PUG{"verify.uat-gate"}
+        PVG{"verify.verify-gate"} --> PUF{"verify.e2e-fork"} --> PUG{"verify.e2e-gate"}
     end
 
     Verify --> Learn
@@ -130,7 +130,7 @@ own `.sparkle/tasks/<slug>.md`, so interruption recovery is just "re-enter the l
 One lane sits outside this spine and carries **no ledger entry**, because its commands
 generate knowledge or configure the repo rather than advancing a work item: `ops`
 (`/sparkle:c4`, `/sparkle:rules-index`, `/sparkle:init ux`, `/sparkle:init`,
-`/sparkle:doctor`, `/sparkle:roadmap`, `/sparkle:init uat`).
+`/sparkle:doctor`, `/sparkle:roadmap`, `/sparkle:init e2e`).
 
 `/sparkle:research` is the one command that can go either way. It is a lifecycle node
 (`spec.research`, ahead of `spec.intake`) because research is what a task file gets
@@ -219,7 +219,7 @@ same-tier specialists, no second orchestration layer:
 | `/sparkle:design` | Architecture, User Journey, UI/UX, Algorithm design agents | Opus (Architecture, Journey, Algorithm) / Sonnet (UI/UX) |
 | `/sparkle:research` | Framing → 5 research lane agents → Synthesis → Adversarial / First-Principles → Planning Handoff | Sonnet (framing, lanes, handoff) / Opus (synthesis, adversarial) |
 | `/sparkle:c4` | code → component → container → context → annotator → backlink → verifier, plus entity/glossary aggregators | Haiku (code, annotator, verifier) / Sonnet (component, container, context) |
-| `/sparkle:verify uat` | Walker (one per journey section) → Synthesizer → E2E Spec Writer | Sonnet (walker, synthesizer) / Haiku (spec writer) |
+| `/sparkle:verify e2e` | Walker (one per journey section) → Synthesizer → E2E Spec Writer | Sonnet (walker, synthesizer) / Haiku (spec writer) |
 
 Full rationale for every tier assignment lives in one place —
 [`context/model-selection-strategy.md`](../context/model-selection-strategy.md) — and
@@ -231,8 +231,8 @@ sibling agent it happened to be copied from.
 ## 3a. The capability map — what agents *do*, as opposed to who calls them
 
 §3 answers *who dispatches whom*. It cannot answer *do any two of these do the same job*,
-because the roster is named after callers: an agent is `uat-`something because `/sparkle:verify`
-needed it first, not because walking a live app is a UAT-specific act. Sort by owning command
+because the roster is named after callers: an agent is `e2e-`something because `/sparkle:verify`
+needed it first, not because walking a live app is an E2E-specific act. Sort by owning command
 and duplication hides in plain sight — `research` owns 11 agents, `c4` owns 9, and
 `go`/`doctor`/`roadmap`/`rules-index` own none, which is a fact you can already get from `ls`.
 
@@ -275,15 +275,15 @@ Findings from the roster as of 2026-09-03 (the `verify` bullet updated for the P
 reviewer split), all reproducible from the command above:
 
 - **`walk` is two agents that differ only in what they write at the end.**
-  `uat-walker-agent` and `uat-ux-walker-agent` share a 14-entry tool grant, byte for byte, and
-  both drive a live app in a browser. One writes journey findings for `/sparkle:verify uat`,
+  `e2e-walker-agent` and `ux-walker-agent` share a 14-entry tool grant, byte for byte, and
+  both drive a live app in a browser. One writes journey findings for `/sparkle:verify e2e`,
   the other drafts `ux-patterns.md` for `/sparkle:init ux`. The browser-driving half is
   identical; only the output contract differs.
 - **Fan-in aggregation ships under four names.** `c4-entity-aggregator-agent`,
-  `c4-glossary-aggregator-agent`, `research-synthesis-agent` and `uat-synthesizer-agent` all
+  `c4-glossary-aggregator-agent`, `research-synthesis-agent` and `e2e-synthesizer-agent` all
   merge sibling artifacts into one, all on the same four-tool grant. They split cleanly on one
   axis the shape does not capture: the two C4 aggregators declare themselves "mechanical merge,
-  no synthesis" and run at Haiku, while synthesis and the UAT synthesizer assign verdicts and
+  no synthesis" and run at Haiku, while synthesis and the E2E synthesizer assign verdicts and
   run at Opus and Sonnet. `aggregate` is currently one word covering two cost profiles.
 - **`c4-annotator-agent` and `c4-backlink-agent` are a second identical pair** — same shape,
   same four-tool grant, same model, same command, same pass. Both do marker-scoped edits into
@@ -306,15 +306,15 @@ reviewer split), all reproducible from the command above:
 Three questions were blocked on it. The map answers them as findings; **acting on any of them
 is separate work and deliberately not done here.**
 
-**(a) Is the walker / report-writer / spec-writer trio actually UAT-specific?** No. The `uat-`
-prefix names the shape, not the caller — the four `uat-*` agents are owned by two different
+**(a) Is the walker / report-writer / spec-writer trio actually E2E-specific?** No. The `e2e-`
+prefix names the shape, not the caller — the four `e2e-*` agents are owned by two different
 commands (three by `/sparkle:verify`, one by `/sparkle:init`), which is already visible in the
 map's owning-command column and is not what a prefix is for. `walk` in particular is general
 capability: driving a live app and recording what happened is the same act whether the output
-is a UAT finding or a UX pattern. The report-writer and spec-writer are weaker cases —
-`uat-synthesizer-agent` sits in `aggregate` beside a research agent and a C4 agent, so it is
-general; `uat-e2e-spec-writer-agent` sits in `author` but declares itself "structured
-templating," which makes it neither clearly general nor clearly UAT-shaped.
+is an E2E finding or a UX pattern. The report-writer and spec-writer are weaker cases —
+`e2e-synthesizer-agent` sits in `aggregate` beside a research agent and a C4 agent, so it is
+general; `e2e-spec-writer-agent` sits in `author` but declares itself "structured
+templating," which makes it neither clearly general nor clearly E2E-shaped.
 
 **(b) Does `/sparkle:design` earn its own command?** The map does not settle it, and says so.
 Its four agents are the only members of `author` doing open-ended generation at Opus tier, and
@@ -328,7 +328,7 @@ now exists and hands back a coherent set plus a missing measurement, not a verdi
 **(c) Is the command surface cohesive enough for `/sparkle:go` to sit at the top of it?** By
 ownership, yes with one visible seam: 11 of 15 commands own no agents at all, and the four
 that do (`build`, `c4`, `research`, `design`, plus single-agent `plan`, `reflect`, `verify`,
-`init`) are the multi-agent fan-outs of §3. The seam is that `uat-ux-walker-agent` is owned by
+`init`) are the multi-agent fan-outs of §3. The seam is that `ux-walker-agent` is owned by
 `/sparkle:init` while its three siblings are owned by `/sparkle:verify` — one capability
 reached through two front doors, which is a cohesion cost the naming currently hides.
 

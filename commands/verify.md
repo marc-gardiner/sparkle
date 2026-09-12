@@ -1,13 +1,13 @@
 ---
-description: Check the work holds up — tests, build and lint; add uat to walk the journey in a browser
-argument-hint: [uat] [slug] [--taxonomy] [--sections csv] [--skip-ux-check]
+description: Check the work holds up — tests, build and lint; add e2e to walk the journey in a browser
+argument-hint: [e2e] [slug] [--taxonomy] [--sections csv] [--skip-ux-check]
 ---
 
 # VERIFY - Code Verification & Testing
 
 Prove the work actually works. Three modes share this command because they are the
 same question asked at three altitudes: does the spec hold (`--taxonomy`), does the
-code hold (default), does the journey hold for a real user (`uat`).
+code hold (default), does the journey hold for a real user (`e2e`).
 
 ## Entry
 
@@ -24,13 +24,13 @@ Two deltas are shared by every branch:
 - `--offline` on any branch skips the fetch with a `WARNING: cached refs only` banner.
 
 The rest differ by branch, and the difference is real rather than cosmetic: the
-default and `--taxonomy` branches write nothing, `uat` writes a report and a ledger
+default and `--taxonomy` branches write nothing, `e2e` writes a report and a ledger
 entry.
 
 | Branch | Node | Entry-lane delta |
 |---|---|---|
 | *(none)* / `--taxonomy` | `verify.verify-gate` with a task slug; no node at all without one | `entry.discovery-check` fetches in the **background** — these branches read far more than they write, so they display cached results immediately rather than paying the fetch tax (`discovery.md` § Fetch Policy, read-only commands). `entry.clean-tree-check` **skips** (`skip_when: command_writes_no_memory`) — neither branch writes memory state, so uncommitted memory edits cannot corrupt anything they do. `entry.phase-gate` executes **Phase Gate: /sparkle:verify** in `phase-gates.md`, and only when a slug was provided. |
-| `uat` | `verify.uat-gate` | A mutating invocation, so `entry.discovery-check` follows the mutating-command policy (cache-eligible, `--fresh` forces a fetch) and `entry.clean-tree-check` runs for real. `entry.slug-check` accepts **either** a task slug or a journey id, and the resolution order is command-specific — see § Step 0 of `context/verify/uat.md`. `entry.phase-gate` executes the gate in `${CLAUDE_PLUGIN_ROOT}/context/phase-gates/uat-gate.md`. In `journey` mode there is no work item, so `entry.slug-check`, `entry.sync-check` and `entry.branch-check` all skip and nothing is recorded. |
+| `e2e` | `verify.e2e-gate` | A mutating invocation, so `entry.discovery-check` follows the mutating-command policy (cache-eligible, `--fresh` forces a fetch) and `entry.clean-tree-check` runs for real. `entry.slug-check` accepts **either** a task slug or a journey id, and the resolution order is command-specific — see § Step 0 of `context/verify/e2e.md`. `entry.phase-gate` executes the gate in `${CLAUDE_PLUGIN_ROOT}/context/phase-gates/e2e-gate.md`. In `journey` mode there is no work item, so `entry.slug-check`, `entry.sync-check` and `entry.branch-check` all skip and nothing is recorded. |
 
 Verify works on both v1 and v2 memory structures — no v1 guard.
 
@@ -42,7 +42,7 @@ Use `/sparkle:verify` to:
 - Ensure test coverage for changed files
 - Run unit and integration tests
 - Lint a task file against the canonical taxonomy before `/sparkle:build` (`--taxonomy`)
-- Walk a documented user journey in a real browser (`uat`)
+- Walk a documented user journey in a real browser (`e2e`)
 
 ---
 
@@ -54,7 +54,7 @@ Use `/sparkle:verify` to:
 
 | First token / flag | Branch | Load and execute in full |
 |---|---|---|
-| `uat` | browser-based UAT | `${CLAUDE_PLUGIN_ROOT}/context/verify/uat.md` |
+| `e2e` | browser-based E2E | `${CLAUDE_PLUGIN_ROOT}/context/verify/e2e.md` |
 | `--taxonomy` anywhere in `$ARGUMENTS` | taxonomy spec gate | § Step 0-taxonomy below — stays inline, it is short and other commands cite it by name |
 | anything else (including empty) | code verification | `${CLAUDE_PLUGIN_ROOT}/context/verify/code-verification.md` |
 
@@ -63,8 +63,8 @@ one document — loading a sub-flow you are not running is the whole cost this d
 exists to avoid. Everything after the load is that file's own step numbering; pass it
 the remaining arguments (the subcommand token is consumed here).
 
-`uat` wins over `--taxonomy` if somebody passes both: `/sparkle:verify uat --taxonomy`
-is a UAT run with an argument UAT ignores, not a taxonomy lint.
+`e2e` wins over `--taxonomy` if somebody passes both: `/sparkle:verify e2e --taxonomy`
+is an E2E run with an argument E2E ignores, not a taxonomy lint.
 
 ---
 
@@ -115,8 +115,8 @@ After reporting, return. Do not load the code-verification sub-flow.
 /sparkle:verify                      # Verify code in project root
 /sparkle:verify <slug>               # Verify code in the task's worktree (if active)
 /sparkle:verify --taxonomy <slug>    # Lint the task file against the canonical taxonomy
-/sparkle:verify uat <slug>           # Walk the task's journey in a browser
-/sparkle:verify uat <journey-id>     # Walk a journey directly, with no work item
+/sparkle:verify e2e <slug>           # Walk the task's journey in a browser
+/sparkle:verify e2e <journey-id>     # Walk a journey directly, with no work item
 ```
 
 Each branch is documented in full in the file it loads. The short version of the
@@ -133,4 +133,4 @@ tests and report.
 - Consult standards.md for project-specific test exclusions
 - Auto-fixes linting issues when possible
 - Follow the test execution strategy documented in standards.md
-- `uat` is advisory, not a hard gate — `/sparkle:ship` proceeds regardless of UAT status
+- `e2e` is advisory, not a hard gate — `/sparkle:ship` proceeds regardless of E2E status

@@ -46,6 +46,6 @@ the prefix is byte-stable. Layout matters more than the toggle.
 ## Applies to
 
 Every dispatch template in `commands/build.md`, `commands/c4.md`,
-`context/verify/uat.md`, and every `agents/*.md` prompt. When editing a dispatch
+`context/verify/e2e.md`, and every `agents/*.md` prompt. When editing a dispatch
 prompt, structure it stable-first, variable-last, and keep the prefix identical
 across invocations of the same agent type.
