@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [8.0.1] - 2026-09-12
+
+`ROADMAP.md` Phase 22's pulled-ahead item: deleted the learning exclusion at
+`context/verify/e2e.md:76` (*"E2E findings are not pattern-extraction targets"*, the same
+line carried over verbatim by Phase 67's `uat` → `e2e` rename). E2E findings — real
+Chromium, real DOM, real axe-core violations — were the most grounded signal Sparkle
+produces and the only one explicitly barred from the `agent-rules/_learned/` loop. This
+lifts the exclusion; no agent yet positively routes E2E findings into learning, so that
+remains open under Phase 22.
+
 ## [8.0.0] - 2026-09-12
 
 `ROADMAP.md` Phase 67: "UAT" is a misnomer — no user drives the browser (an agent does), the
