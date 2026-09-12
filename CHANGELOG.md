@@ -14,9 +14,10 @@ sources of outcome evidence were being generated and discarded. The build's huma
 gate stopped for review but recorded nothing, so `/sparkle:reflect` graded every task's
 success by having the agent that did the work judge itself; and the most grounded signal
 Sparkle produces — a real browser finding a real DOM/axe-core violation — was explicitly
-barred from ever becoming a learned rule. Both now flow into the record a task leaves
-behind, ahead of the rest of Phase 22 (which stays blocked on a run's worth of history to
-correlate them against).
+barred from ever becoming a learned rule. [8.0.1] lifted that exclusion; this release adds
+the human-verdict capture and the routing that turns a lifted exclusion into findings that
+actually reach `agent-rules/_learned/`, ahead of the rest of Phase 22 (which stays blocked
+on a run's worth of history to correlate them against).
 
 ### Added
 
@@ -48,17 +49,26 @@ correlate them against).
   leaves `build.phase-gate` itself unopened — the calling command is the only thing in the
   pipeline that can ask a human, so it owns that node. `templates/task-template.md`'s Trust
   Ledger template and comment updated to match.
-- **`context/verify/e2e.md` no longer bars E2E findings from `agent-rules/_learned/`.** The
-  "Never touches" line now names the real path a finding takes — through
-  `/sparkle:reflect`'s Extractable Learnings, the same route every other learning takes —
-  rather than a blanket exclusion.
+- **`context/verify/e2e.md`'s "Never touches" line now names the real path a finding
+  takes** — through `/sparkle:reflect`'s Extractable Learnings, the same route every other
+  learning takes — replacing the placeholder left by [8.0.1]'s exclusion removal.
 
 ### Removed
 
-- **`ROADMAP.md` Phase 22's two ▲ pulled-ahead items** (capture the human phase-gate verdict;
-  delete the E2E/`uat.md` learning exclusion) — done, substance moved here. The Phase 22, and
-  Phase 55, queue rows and the phase's own pulled-ahead callout updated to stop pointing at
-  now-completed work.
+- **`ROADMAP.md` Phase 22's remaining pulled-ahead item** (capture the human phase-gate
+  verdict — the learning-exclusion deletion itself was already removed from the roadmap in
+  [8.0.1]) — done, substance moved here. The Phase 22, and Phase 55, queue rows and the
+  phase's own pulled-ahead callout updated to stop pointing at now-completed work.
+
+## [8.0.1] - 2026-09-12
+
+`ROADMAP.md` Phase 22's pulled-ahead item: deleted the learning exclusion at
+`context/verify/e2e.md:76` (*"E2E findings are not pattern-extraction targets"*, the same
+line carried over verbatim by Phase 67's `uat` → `e2e` rename). E2E findings — real
+Chromium, real DOM, real axe-core violations — were the most grounded signal Sparkle
+produces and the only one explicitly barred from the `agent-rules/_learned/` loop. This
+lifts the exclusion; no agent yet positively routes E2E findings into learning, so that
+remains open under Phase 22.
 
 ## [8.0.0] - 2026-09-12
 

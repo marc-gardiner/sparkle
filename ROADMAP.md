@@ -1072,9 +1072,9 @@ The cheapest reality is what the system already generates and discards. Ranked:
 
 | | Source | Cost | Why |
 |---|---|---|---|
-| 1 | **Human gate verdict** | ~zero | The gate already stops and asks |
+| 1 | **Human gate verdict** | ~zero | **Done — see `CHANGELOG.md`.** The gate now records what it asks. |
 | 2 | **Post-merge git archaeology** | ~zero | Git already knows |
-| 3 | **UAT findings** | one line | Already generated, explicitly excluded |
+| 3 | **E2E findings** | one line | **Done — see `CHANGELOG.md`.** No longer excluded; routed through `/sparkle:reflect`. |
 | 4 | **Production telemetry** | real work | Needs a query path and a timing fix |
 
 - [ ] **Ask git the outcome questions.** Sparkle already treats git as its database and never queries outcomes: was the commit reverted, hotfixed, or were the same files re-touched by a fix commit within N days? One `git log`, no new infrastructure, and a usable proxy for "we got it wrong."
