@@ -51,7 +51,8 @@
           {
             "type": "command",
             "command": "bash ${CLAUDE_PLUGIN_ROOT}/templates/claude_hook_session_end.sh",
-            "description": "Generate Markdown log from Claude Code session transcript for reflection analysis"
+            "description": "Generate Markdown log from Claude Code session transcript for reflection analysis",
+            "timeout": 60
           }
         ]
       }

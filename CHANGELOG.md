@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [8.1.1] - 2026-09-14
+
+### Fixed
+
+- **`hooks/hooks.json`'s `SessionEnd` hook now sets `"timeout": 60`.** Claude Code
+  gives `SessionEnd` hooks of any type a 1.5-second budget by default, raisable via a
+  per-hook `timeout` field up to a 60-second cap
+  ([hooks reference](https://code.claude.com/docs/en/hooks#limitations)).
+  `claude_hook_session_end.sh` sequentially spawns two Python interpreters and
+  several `git` subprocesses to build the transcript log and telemetry record —
+  comfortably over 1.5 seconds once process-spawn overhead is added, which is why
+  the hook was being killed with `Hook cancelled` before it could finish, most
+  visibly on Windows where each subprocess spawn costs more.
+
 ## [8.1.0] - 2026-09-12
 
 `ROADMAP.md` Phase 22 — Outcome-based evidence: Sparkle's two cheapest, highest-leverage
