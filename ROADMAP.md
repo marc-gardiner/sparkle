@@ -2344,6 +2344,15 @@ with PR3; the items below are what it deliberately did not do.**
       command file, purpose matching `description:` verbatim). The `Complexity` column is genuine
       extra information and has no home in the frontmatter, so deleting the table outright is not
       the answer.
+      This is one instance of a general class — a restated fact (prose copy of a frontmatter
+      field, a doc claim about what a script/check does) going stale independently of its source
+      — that `docs/guiding-principles.md` Lens 1 already names and that `doctor` C8/C14/C15 and
+      `scripts/reference-guard.sh`/`glossary-lint.sh` each already gate one narrow slice of
+      (memory-file naming, glossary staleness, path existence). **Scope this fix to the one
+      table**, not a general-purpose "document drift" checker/fixer command: Sparkle is
+      low-adoption today, so new surface area is a cost to justify per instance, not something to
+      build ahead of a second confirmed case. If a third restated-fact defect turns up elsewhere,
+      that is the point to revisit whether a shared mechanism earns its keep — not before.
 
 - [ ] **Make `scripts/agent-registry-guard.sh` recursive before any agent moves into a subfolder.**
       It globs `agents/*.md` non-recursively today, so moved agents would silently stop being
