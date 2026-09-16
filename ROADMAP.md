@@ -84,7 +84,13 @@ finding (a misnomer, one of that phase's four accreted vocabularies) pulled out 
 phase because the blast radius — graph nodes, a taxonomy token, config keys, a runtime
 directory, four agents — matches Phase 52's, not a one-line vocab fix. The phase also merges
 the two duplicate finding-severity scales (`UAT_SEVERITY` and the standards agent's Step 3)
-into one `taxonomy://FINDING_SEVERITY`.
+into one `taxonomy://FINDING_SEVERITY`. **2026-09-16 resequenced Phase 18/19 to the top of the
+execution queue** (Marc, from a Story Complete session's Continuity discovery — see Phase 18's own
+header note and `docs/story-complete-integration-design.md` § 7): Test Continuity turned out to be
+a mature, in-progress mechanism on the Story Complete side, not a proposal, sharpening Seam 2's
+case. Recorded as a dated override rather than a physical renumber — 460+ lines across the repo
+name Phase 18/19 by number, the same reasoning `docs/story-complete-integration-design.md`'s own
+§ 7 amendment used over rewriting its earlier sections in place.
 
 **Phase 0 (delete backwards compatibility) and the first test suite shipped 2026-08-05/08** —
 see `CHANGELOG.md`. Phase 0 removed 1,353 net lines across 51 files, which invalidated line
@@ -887,6 +893,18 @@ Phase 27's roster audit, and 32's remaining items do not.
 
 ## Phase 18 — Story Complete seam 2 — the gate
 
+**Resequenced to the top of the execution queue (2026-09-16, Marc) — ahead of every phase number
+below 18, not just "the one to reach for if only one thing gets built."** The same-day Continuity
+correction (§ 3.1 below, full detail in `docs/story-complete-integration-design.md` § 7) raised the
+stakes: Test Continuity is a mature, in-progress mechanism on the Story Complete side already, not
+a proposal Sparkle would be building from nothing — which makes Seam 2 smaller to build and more
+valuable once built than originally scoped. **Numbering intentionally left unchanged**: a literal
+renumber ahead of Phases 1–17 would touch 460+ cross-reference lines across the repo (checked, not
+estimated) for a same-day priority call — this dated note is the resequencing, per this file's own
+convention for a queue-order override that doesn't warrant a full renumber (see Phase 19's own
+"pulled forward" note below for precedent, and the "Phase 65 runs before Phase 51" /
+"Phase 25 moves inside Phase 63" overrides in the provenance note at the top of this file).
+
 A different axis from the model-fit and token phases: those make Sparkle *fit* the current
 models, this gives it something the models cannot provide — an enforceable specification.
 Sparkle's phase gate currently checks that tests pass, the build succeeds, and lint is clean. It
@@ -896,18 +914,21 @@ never checks whether the thing built is the thing specified.
 that requires a universe and refuses to build without one. The seam already exists —
 `tools/mcp_server.py` exposes validation and serialization over stdio to any MCP client — so this
 is wiring, not a codebase merge. Full reasoning, including why merging is the wrong move, the
-seam-by-seam gain/risk breakdown, and the 2026-08-08 cross-check against real Chronium usage:
-`docs/story-complete-integration-design.md`.
+seam-by-seam gain/risk breakdown, the 2026-08-08 cross-check against real Chronium usage, and the
+2026-09-16 correction against Story Complete's own Continuity mechanism (§ 7 there — **Marc
+flagged this as high priority given the clarified impact**): `docs/story-complete-integration-design.md`.
 
 Build one seam at a time and use it on real work before starting the next. **Seam 2 is the one to
 reach for if only one thing gets built.** Seams 1 and 4 are Phase 19.
 
-- [ ] **Seam 2 — the gate.** Add `nsm validate` and the citation audit to `build-verifier-agent`'s
-      exit criteria. It is small, and it is the difference between a harness that describes
-      discipline and one that enforces it. Note it does *not* conflict with Phase 23's "delete
-      verification scaffolding": that removes prose asking the model to double-check itself, this
-      adds a deterministic checker the model cannot talk its way past. Deleting the instruction
-      and adding the gate are the same fix from two directions.
+- [ ] **Seam 2 — the gate.** Add `nsm validate` and Story Complete's **Test Continuity Ledger**
+      (not a Sparkle-authored citation audit — Story Complete already builds and owns this check,
+      its own Priority 7, in progress; see `docs/story-complete-integration-design.md` § 7) to
+      `build-verifier-agent`'s exit criteria. It is small, and it is the difference between a
+      harness that describes discipline and one that enforces it. Note it does *not* conflict with
+      Phase 23's "delete verification scaffolding": that removes prose asking the model to
+      double-check itself, this adds a deterministic checker the model cannot talk its way past.
+      Deleting the instruction and adding the gate are the same fix from two directions.
 
 **Boundary to write down before any of this starts:** the universe holds what must be true;
 Sparkle holds how work moves. A phase is a workflow artifact and never becomes a node. Test
@@ -920,7 +941,9 @@ command in a rule.
 ## Phase 19 — Story Complete seams 1 and 4
 
 **Pulled forward to sit alongside seam 2 (2026-08-13, Marc) — staged after it has been proven on
-real work, same as before the move.** **Seam 4's authoring half is blocked
+real work, same as before the move.** Rides Phase 18's 2026-09-16 resequence to the top of the
+queue for the same reason (see that phase's header note) — it was already staged directly behind
+Seam 2, so Seam 2 moving up moves this with it. **Seam 4's authoring half is blocked
 on Phase 22** — do not wire self-reported evidence to a validator.
 
 - [ ] **Seam 1 — context.** Replace Sparkle's curated per-command context loading with a
@@ -1170,6 +1193,23 @@ Still open:
 
 - [ ] **A full-codebase sweep remains a separate, secondary use** — auditing the existing suite's trustworthiness where no phase-scoped check ever ran (legacy code, or code written before this item exists). That's a one-off or periodic diagnostic, closer to how Story Complete's own bug-hunt notes used `mutmut` — aim it at a suspect module, not a standing gate. Worth a line in the NFR quality-dimensions report if that work gets built, but not a reason to wait on building it here.
 - [ ] **Documentation standard for what a hardening run leaves behind — applies to the sweep above, whenever it's run.** Mutants are ephemeral: generated and killed in a throwaway context, then discarded, same as any other harness finding is never the raw scratch work. What persists is metadata about the run, mirroring how Phase 28 and the NFR quality-dimensions work in § Blocked already treat their own findings (report + log + trend, not code): a mutation score report (score, killed/survived counts, per-file breakdown) archived as a CI artifact, never committed as source; survivors as the actual signal — killed mutants just confirm existing coverage and are discardable, survivors get logged (line ref + diff snippet + what the suite missed) in the report or as a backlog item; a lightweight score-trend record per run/module, the same shape as a coverage trend line; and the mutation config itself (mutators, excluded files/lines, one justification per exclusion) as the only durable in-repo artifact. One narrow, explicitly bounded exception: a handful of curated survived-then-fixed mutants may be kept as regression tests, tagged `// regression: killed mutant that flipped this boolean` — not license to commit mutants at scale. No branch, worktree, or PR should ever carry the full generated-mutant set; combinatorial volume, no review value.
+- [ ] **A `doctor` check for whether the sweep above has ever run, advisory only.** The mutation
+      config file the bullet above already designates as "the only durable in-repo artifact" is
+      itself the project-level indicator — nothing new needs inventing to get one. Per language
+      (same table `build-adversarial-verifier-agent.md` already resolves against: `mutmut`,
+      Stryker, PIT, `cargo-mutants`, `go-mutesting`/`gremlins`), check whether that tool's config
+      exists. Absent → **ℹ INFO**, `no mutation baseline established — run a one-off sweep
+      (ROADMAP.md Phase 25)`. Present → report the score-trend record's most recent date if the
+      bullet above's trend record exists. **Must stay INFO, never YELLOW/RED** — the bullet above
+      is explicit that this is "a periodic diagnostic, not a standing gate," and a blocking check
+      would contradict the restraint it's promoting.
+- [ ] **A place for a project to say it's done this, mirroring `### Test Commands`.**
+      `templates/standards-template.md`'s Testing Patterns section has no mention of mutation
+      testing today, despite the per-language default-tool table already living in
+      `build-adversarial-verifier-agent.md`. Add a `### Mutation Testing` subsection there —
+      tool, command, config path, baseline-established date — the same shape as the existing
+      `### Test Commands` block. This is the promotion point: the file every Sparkle-using
+      project already fills in gains one honest question, no new command required.
 
 ---
 
