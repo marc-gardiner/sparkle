@@ -1,9 +1,10 @@
 # Sparkle × Story Complete — Integration Design
 
 **Status**: Verdict reached 2026-08-05, cross-checked against real Chronium usage 2026-08-08,
-extended with vocabulary-routing detail 2026-08-23 (see § 6). Seam 2 and Seams 1/4 are `ROADMAP.md`
-Phases 18 and 19 — not yet built.
-**Date**: 2026-08-05, amended 2026-08-08 and 2026-08-23
+extended with vocabulary-routing detail 2026-08-23 (see § 6), corrected against Story Complete's
+own Continuity mechanism 2026-09-16 (see § 7 — Marc flagged this as high priority given the
+clarified impact). Seam 2 and Seams 1/4 are `ROADMAP.md` Phases 18 and 19 — not yet built.
+**Date**: 2026-08-05, amended 2026-08-08, 2026-08-23, and 2026-09-16
 **Roadmap**: `ROADMAP.md` Phases 18, 19 (Story Complete seams)
 **Promoted from**: `.untracked/unification-analysis-2026-08-05.md` and
 `.untracked/unification-followup-2026-08-08.md` — both gitignored, local-only files that
@@ -59,6 +60,11 @@ flowchart LR
     V -->|"reflection promotes<br/>a lesson to a rule node"| U
 ```
 
+*The "citation audit" edge above is this document's first-pass framing (2026-08-05), written before
+this project knew Story Complete already ships a purpose-built mechanism for exactly this check.
+See § 7 — the gate should consume Story Complete's Test Continuity Ledger, not a Sparkle-authored
+substitute.*
+
 The loop is the point. Close it, and the phase gate gains a fourth question it can actually
 answer: not just *does it work*, but *is it the thing that was specified*.
 
@@ -94,11 +100,13 @@ carries it.
 
 This is the biggest single gain, worth more than the other four combined. `build-verifier-agent`
 (Step 7) today returns a verdict on test/build/lint only. Adding `nsm validate` and the citation
-audit as hard exit criteria makes the gate block on **spec conformance** — an unsatisfiable
-precondition, a contradicted outcome, an orphaned scene, an uncited rule. A phase can no longer
-pass by producing green tests for the wrong feature. **Seam 2 is the one to build if only one
-thing gets built** — small, and the difference between a harness that *describes* discipline and
-one that *enforces* it.
+audit *(see § 7 — read as "Test Continuity's Ledger" throughout this section; the check this
+document originally proposed hand-rolling is a check Story Complete already builds and owns)* as
+hard exit criteria makes the gate block on **spec conformance** — an unsatisfiable precondition, a
+contradicted outcome, an orphaned scene, a scene the Ledger marks unimplemented or
+conformance-unknown. A phase can no longer pass by producing green tests for the wrong feature.
+**Seam 2 is the one to build if only one thing gets built** — small, and the difference between a
+harness that *describes* discipline and one that *enforces* it.
 
 ### 3.2 Learned lessons can be promoted into enforceable rules — Phase 19, "Later — rule promotion"
 
@@ -226,7 +234,7 @@ next is worth it — each stage independently useful and independently abandonab
 | Stage | What | Why this order | Current phase |
 |---|---|---|---|
 | 1 | Replace Sparkle's curated context loading with the pack compiler | Highest value per hour; proves the seam; measurable immediately in token cost | Phase 19, Seam 1 |
-| 2 | Add `nsm validate` + citation audit to `build-verifier-agent`'s exit criteria | Turns the phase gate from cosmetic to load-bearing — the whole thesis in one change | Phase 18, Seam 2 |
+| 2 | Add `nsm validate` + the Test Continuity Ledger (§ 7) to `build-verifier-agent`'s exit criteria | Turns the phase gate from cosmetic to load-bearing — the whole thesis in one change | Phase 18, Seam 2 |
 | 3 | Derive complexity level from graph blast radius; make the authoring requirement computed | Removes a guess and closes the Level-1 exemption hole in one move | Phase 19, Seam 3 |
 | 4 | Point `spec-writer-agent` at `meta.schema.yaml`; author nodes instead of prose ACs | Largest and most invasive — only worth it once 1–3 have proven out | Phase 19, Seam 4 |
 | later | Rule promotion: a `_learned/` entry with sufficient evidence becomes a `rule.` node | The novel mechanism, but needs a real evidence corpus first, which stages 1–3 produce | Phase 19, "Later — rule promotion" |
@@ -294,10 +302,10 @@ blocks a rule from counting as covered until the human-approval field is non-emp
 just richer at the moment a human looks — it's the thing that guarantees a human looked at all, by
 refusing to pass without evidence of the checkpoint.
 
-**Directly actionable for Phase 18's Seam 2:** adding `nsm validate` and the citation audit as a
-hard exit criterion does not push Sparkle toward autonomy. Chronium's own use of the same
-validator family is existing proof the same mechanism can be built to *require* a stop, not skip
-one.
+**Directly actionable for Phase 18's Seam 2:** adding `nsm validate` and the Test Continuity Ledger
+(§ 7) as a hard exit criterion does not push Sparkle toward autonomy. Chronium's own use of the
+same validator family is existing proof the same mechanism can be built to *require* a stop, not
+skip one.
 
 ### 6.3 Principles comparison — concrete overlaps and one live tension
 
@@ -367,7 +375,91 @@ not a validator-enforced invariant.
 
 ---
 
-## 7. Answering the question directly
+## 7. What the Continuity discovery changed (2026-09-16)
+
+*Prompted by a scene-coverage question in an unrelated Sparkle session — "how will Sparkle know a
+universe has been sufficiently examined?" Checked against the Story Complete repo directly, not
+memory. Marc flagged this as high priority given the clarified impact: it corrects the shape of
+Seam 2, not just a detail of it.*
+
+### 7.1 Naming: Marionette is retired
+
+Story Complete permanently renamed "Marionette" to **Continuity** on 2026-07-18 (that repo's
+`docs/decisions/0007-continuity-not-marionette.md` — `BR-M1…BR-M7` → `BR-CT1…BR-CT7`; a sibling
+checkout, not part of this repo, hence no link). Three arms: **Test Continuity**, **Architecture
+Continuity**, **Experience Continuity**. Any Sparkle prose written against "Marionette" (none
+currently exists in this repo outside this note) predates the rename and should use the current
+name.
+
+### 7.2 Test Continuity already answers this document's open question
+
+§ 3.1 and § 5 Stage 2 proposed a Sparkle-authored "citation audit" — tests cite rule IDs, the gate
+checks every rule got cited — as the mechanism for spec-conformance coverage. That was written
+2026-08-05, **after** Continuity already existed (2026-07-18) in the Story Complete repo, and
+undersells what's actually there. Story Complete already owns exactly this question under the name
+**Test Continuity** — "Does the test suite cover what the spec declares?" — and it is not a
+proposal: it's Priority 7 in that repo's own roadmap, in progress (currently blocked on a
+bug-hunt fix, `docs/ROADMAP.md` item #9 there), not vaporware.
+
+It ships in three parts, in the order a user meets them:
+
+1. **Extrapolate** — a deterministic export of what must be tested/observed per scene.
+2. **Ledger** — is the universe implemented at all, per scene, with *honest degradation*: a spec
+   edit flips a claim to "conformance unknown," never silently stays green.
+3. **Roadmap view** — how a new capability fits the graph incrementally (`--diff`, node lifecycle:
+   stub → draft → active → ratified → verified).
+
+The Ledger **is** the project-level "has this universe been sufficiently examined" indicator —
+already more thought-through than a hand-rolled citation audit, because it degrades honestly
+instead of going silently green on drift. Per this document's own § 2 verdict and Phase 19 Seam
+4's already-stated principle ("a library of interfaces it calls, not a schema it internalizes"),
+**Seam 2 should consume the Continuity Ledger, not build a parallel mechanism.** Reinventing it
+in Sparkle repeats the exact mistake Seam 4 already declined to make for authoring — Sparkle has
+no business owning narrative-conformance logic it can call instead.
+
+**Action for `ROADMAP.md` Phase 18, Seam 2:** reframe "add `nsm validate` + citation audit to
+`build-verifier-agent`'s exit criteria" as "add `nsm validate` + the Continuity Ledger." The
+citation-audit idea isn't wrong, it's redundant — Test Continuity is a more complete version of
+the same check, already being built on the other side of the seam.
+
+### 7.3 The boundary this doesn't change: Layer 4 stays Sparkle's
+
+Story Complete has a permanent, deliberate limit here: Layer 4 — does a covering test *meaningfully*
+exercise its outcome, or assert emptily — is "deferred indefinitely" (decided 2026-07-21), `BR-CT7`
+stays `GAP` on purpose, and the stated reasoning is verbatim: *"Story Complete says whether the
+spec is covered, not whether the covering work is any good."* `continuity_check.py` reports
+`semantic_layer: not-run` so the absence is stated, never inferred.
+
+That is exactly Sparkle's mutation-testing / adversarial-verification work (Phase 61, absorbing
+Phase 25's mutation check). Nothing here changes that scope — this just supplies the actual quote
+for why the seam sits where § 2 already put it. Once Seam 2 lands, the natural end state is: Test
+Continuity answers "is there a test for this scene," `build-adversarial-verifier-agent` answers "is
+that test any good" — two systems, two questions, no overlap.
+
+### 7.4 A related idea, tabled: the quiz mechanism is not a coverage check
+
+A separate question in the same session asked whether `story-complete-quiz` (a Claude-Code-side
+skill, spot-checking a human's mental model against sampled universe nodes) could double as the
+test suite for scene coverage. It can't, cleanly — it measures a different thing, and collapsing it
+into "the tests" would blur two signals that are more useful kept apart:
+
+- Pointed at a **live system** instead of a human, the same predict-then-grade shape collapses
+  into Test Continuity's own Layer 3 (or an `e2e-walker-agent` run driven by `scene.expected_
+  outcomes` instead of a hand-written journey doc) — not a new mechanism, just Continuity or
+  Sparkle's existing E2E walking wearing the quiz's clothes.
+- Kept pointed at a **human**, the quiz measures whether a *person's* understanding matches the
+  spec — orthogonal to whether an *implementation* does. Its one genuinely new, cheap signal:
+  cumulative sampled-node history (which nodes has a human ever been quizzed on) as a
+  human-comprehension coverage metric, distinct from Test Continuity's implementation-conformance
+  one. Worth keeping as two separate metrics if either is ever built, not merging them.
+
+This is a design note, not a roadmap item — no action taken here beyond recording it so it isn't
+re-derived. `story-complete-quiz` itself is tracked separately for eventual migration into Sparkle
+once Seam 2+ exists (private memory, not yet in `ROADMAP.md`).
+
+---
+
+## 8. Answering the question directly
 
 **Would unification create a superior system?** Yes — a layered one. The combined loop does
 something neither half does alone: it makes the thing that generates the work the same system
