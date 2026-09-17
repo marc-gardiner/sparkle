@@ -95,7 +95,20 @@ name Phase 18/19 by number, the same reasoning `docs/story-complete-integration-
 "what is a checkable NFR rule?" — turns out to already be answered, per dimension, by an
 existing external standard (WCAG, OWASP ASVS/API/LLM Top 10s, Apdex/Core Web Vitals, SRE
 SLO/SLI), so there is nothing left to decide before scheduling it. See Phase 64 and
-`docs/nfr-quality-dimensions-design.md`.
+`docs/nfr-quality-dimensions-design.md`. **2026-09-17 also checked an external harness-pipeline
+lesson (Agentic Academy, "The pipeline") against the roadmap.** Four findings became new
+phases: its Orchestrator's access-restricted "writes no code" rule extends Phase 3's tool-grant
+tightening to an agent that pass never examined (Phase 74); its QA agent's fix-trivial-things-
+itself discipline becomes bounded, script-derived fix authority for the Standards Agent (Phase
+75); its backend-then-frontend contract handoff becomes threading a phase's actual interface
+forward into the next phase's TDD dispatch, reusing Phase 56's injection mechanism (Phase 76);
+and its raw-evidence and human-attention disciplines extend Phase 62's Trust Package with a
+verified evidence line, a third WARN/amber verdict state, and an explicit reviewer-attention cue
+(Phase 77). Its mutation-tool language gap folded into Phase 63's existing mutation-testing item
+rather than becoming a fifth phase. Rejected: renaming the shipped `PASS`/`FAIL` vocabulary to
+`GREEN`/`RED` — see Phase 77's own recorded reasoning. The lesson's simpler per-role model tier
+and flat 3-round retry cap did not improve on `model-selection-strategy.md` or `iron-law.md` and
+were not adopted.
 
 **Phase 0 (delete backwards compatibility) and the first test suite shipped 2026-08-05/08** —
 see `CHANGELOG.md`. Phase 0 removed 1,353 net lines across 51 files, which invalidated line
@@ -2894,7 +2907,12 @@ built — see the doc's own § 9 open decisions and § 10 execution plan before 
       the Trust Ledger, `scripts/adversarial-guard.sh` bounds the tests it keeps. What this plan
       still owns: the full-codebase sweep for legacy code, and the hardening-run documentation
       standard (Phase 25's two open bullets). This entry is now "reference the shipped check and
-      cover the sweep," not "the whole story of how Sparkle checks its tests."
+      cover the sweep," not "the whole story of how Sparkle checks its tests." Also still owned
+      here: the tool table (`build-adversarial-verifier-agent.md`'s Python / JS-TS / Java / Rust /
+      Go list) covers five language ecosystems — any stack outside it silently falls to
+      `mutation: n/a`, quietly losing Step 8b's core check. Extend the table as new stacks gain a
+      real mutation tool rather than treating the current five as the permanent boundary (found
+      2026-09-17, checking an external harness-pipeline lesson against this phase).
 - [ ] **Fault injection testing** — nothing today, confirmed by search, and distinct from
       mutation testing above rather than a duplicate of it: mutation testing asks whether a
       test would catch a broken *implementation*; fault injection asks whether the *system*
@@ -3543,6 +3561,145 @@ the same scan found **zero** orphans, a real and checkable clean result, not a n
       counts toward "referenced" (a script only ever cited from its own test would read as
       in-use and mask a real dead zone) or is excluded from the graph entirely; and on-demand only
       (mirrors `/sparkle:doctor`'s posture) versus wired into an existing command.
+
+---
+
+## Phase 74 — Close the orchestrator's access gap Phase 3 left open
+
+Added 2026-09-17 from a harness-pipeline lesson
+([agentic-academy.silverark.com/learn/harness/pipeline](https://agentic-academy.silverark.com/learn/harness/pipeline))
+checked against the roadmap: its Orchestrator can't write code because its tool grant is
+delegation-only — "the rule is held by access, the strongest guarantee on the ladder; the
+wording only sets expectations." Phase 3's 2026-08-24 pass applied exactly this move to
+`c4-verifier-agent` and `build-verifier-agent` (dropped `Write`/`Edit`/`Task`, accepted the
+residual `Bash` risk) but never examined `build-orchestrator-agent`, which is `orchestrate`-shaped
+per `context/capability-shapes.md:36` ("Holds no work of its own; the only shape granted `Task`")
+yet carries `tools: Read, Write, Edit, Glob, Grep, Bash, Task, TodoWrite`
+(`agents/build-orchestrator-agent.md:6`) — a broader grant than either agent Phase 3 tightened.
+Its Rule 14 ("mechanical glue... do NOT narrate") and its ledger-write responsibilities
+(`## Workflow Provenance`, `## Trust Ledger`, `## Guard & Recovery Log`) are real and need
+`Write`/`Edit` — the gap isn't that it holds those tools, it's that nothing scopes them the way
+Phase 3 scoped `c4-verifier-agent`'s `Write` grant to its own report path.
+
+- [ ] Scope `build-orchestrator-agent`'s `Write`/`Edit` in prose (mirroring the Phase 3
+      `c4-verifier-agent` precedent) to `.sparkle/tasks/<slug>.md` and its own ledger sections —
+      never source, test, or config files, which route through the TDD Agent under Iron Law
+      discipline.
+- [ ] `Bash` carries the same residual risk Phase 3 accepted for the verify-shaped agents (a
+      permitted command can still mutate the tree) — extend that same acceptance here rather than
+      re-deriving a new position, unless the broader `Write`/`Edit` grant changes the risk
+      calculus enough to revisit it.
+- [ ] Update `scripts/agent-registry-guard.sh` / `context/capability-shapes.md` if the tightened
+      grant changes what `--map` reports for the `orchestrate` shape.
+
+---
+
+## Phase 75 — Bounded fix-authority for read-only gate agents
+
+Added 2026-09-17, same source lesson. Its QA agent fixes trivial mechanical findings itself
+(formatting, a missed lint rule) and only routes behavioral defects upstream, "which keeps the
+loop short." `build-standards-agent.md:6` is `verify`-shaped (`Read, Glob, Grep, Bash`, no
+`Write`) by the same Phase 3/61 discipline that keeps conformance-checking separate from
+mutation — correctly, for anything requiring judgment. But it means a purely mechanical Blocker
+(a `naming`/RENAME finding under `glossary_enforcement: block`, §15, or a magic-number
+extraction) pays for a full Step 8a → TDD Agent redispatch identically to a real defect, even
+though `scripts/glossary-lint.sh` already computed the exact fix deterministically.
+
+- [ ] For the closed set of findings the Standards Agent already derives mechanically from a
+      script (glossary-lint's `RENAME` class is the clean case — the script names the exact
+      `file:line` and the fix verbatim), let the orchestrator apply that specific, deterministic
+      edit itself rather than re-dispatching the TDD Agent — the same Tier 2 pattern
+      (`context/model-selection-strategy.md` Rule 0: "model proposes, script verifies") applied to
+      the fix side instead of the check side.
+- [ ] Do **not** grant `build-standards-agent` a general `Write`/`Edit` — that would blur the
+      `verify`/`mutate` shape boundary Phase 3/61 deliberately drew. The fix stays
+      orchestrator-applied and mechanical-only; anything requiring the agent's own judgment still
+      routes to the TDD Agent under Iron Law.
+- [ ] While touching this file: `build-standards-agent.md`'s own Step 8a Loop Termination
+      Criteria (`Escalate: 2 iterations without resolution`) is an attempt-count rule sitting next
+      to `iron-law.md:78-102`'s explicit rejection of attempt-count escalation ("try harder" is
+      not a signal). These aren't necessarily in conflict — one is an outer safety-net budget, the
+      other governs whether a single TDD-agent fix pass is well-reasoned — but nothing says so.
+      Add one cross-referencing sentence wherever the two are read together so a future edit
+      doesn't "fix" one to match the other's philosophy and break the two-layer intent.
+
+---
+
+## Phase 76 — Engineered handoffs between specialists across phase boundaries
+
+Added 2026-09-17, same source lesson. Its Orchestrator's real job is engineering handoffs: each
+specialist's dispatch prompt carries the relevant spec sections *and* the prior specialist's
+completion report, so "the frontend dev... never guesses a field name" — it builds against the
+backend's actual example request/response. Sparkle's Step 3 TDD dispatch
+(`context/build-steps/step3-tdd.md:37-55`) already injects `SYSTEM PATTERNS` and `NAMING
+CONVENTIONS` into the cacheable prefix (Phase 56's exact mechanism — the orchestrator resolves
+shared context once and injects it, rather than leaving discovery to the agent), but nothing
+carries the *previous phase's actual interface* forward: a phase N+1 TDD Agent building a UI
+against phase N's API gets "Phase description and requirements" from the task file, not phase
+N's concrete endpoint shapes — it re-derives them by reading code, which is exactly the search
+Brolly's pattern exists to avoid.
+
+- [ ] Extend the orchestrator's existing prefix-injection machinery (Phase 56's mechanism,
+      already used for `SYSTEM PATTERNS`/`NAMING CONVENTIONS`) with a **prior-phase interface
+      block**: when phase N+1's task description references phase N's output, pull phase N's TDD
+      Agent completion report (`Source Files Created/Modified`, any documented API/interface
+      shape) forward into phase N+1's dispatch prompt. No new mechanism — this is the same
+      injection pattern applied to a fourth block.
+- [ ] Name the underlying planning heuristic explicitly in `context/levels/level2-implementation.md`
+      (and 3/4): when a plan splits a feature across a service boundary (an API a later phase's UI
+      or a different service consumes), sequence those as separate phases specifically so the
+      interface gets written down and threaded forward, rather than splitting only by
+      file/component convenience. This is Brolly's stated reason for running backend-then-frontend
+      sequentially rather than in parallel — the contract discipline is the point, not the
+      ordering.
+
+---
+
+## Phase 77 — Evidence and attention at the human gate
+
+Added 2026-09-17, same source lesson. Three of its disciplines target the same problem from
+different angles: don't let a verdict be a self-report, don't let a clean-looking gate hide what
+it didn't check, and tell the human what's actually left for their judgment once the mechanical
+checks are done. Phase 62's Trust Package already tackles the third of these structurally; the
+other two are gaps this pass found underneath it.
+
+- [ ] **Raw evidence, not a paraphrase, in the verifier's return.** `build-verifier-agent.md:26`
+      explicitly says "Never paste full logs into your return" and returns a compact structured
+      verdict the orchestrator trusts without re-running anything (`build-orchestrator-agent.md`
+      Rule 13). That's the right token trade, but it makes the verdict itself an unverified
+      self-report — exactly what the standing "grounded evidence, not a self-report" rule
+      (`build-orchestrator-agent.md:311-313`) argues against elsewhere. Cheap fix: require the
+      verifier to quote the test runner's own final summary line verbatim (e.g. `"142 passed, 0
+      failed"`) alongside its structured counts, so a fabricated or arithmetic-wrong claim has one
+      line of raw ground truth sitting next to it.
+- [ ] **A third verdict state for what's currently folded silently into a PASS.**
+      `build-verifier-agent`'s `preexisting_failures`, `build-standards-agent`'s Major findings and
+      "PASS WITH DEFERRED UPGRADES," and `build-adversarial-verifier-agent`'s mutation survivors
+      are all "not blocking, but worth surfacing" — today each is a different ad-hoc field inside
+      an otherwise-binary PASS/FAIL or CLEAN/DEFECT_FOUND verdict. Add one shared `WARN` value
+      (amber) alongside the existing `PASS`/`FAIL` (green/red) so these categories render as a
+      real third state in the Trust Ledger instead of being reconstructed by a reader scanning
+      sub-fields — extends Phase 61/62's shipped verdict shapes rather than replacing them; the
+      deterministic Tier-0 gate scripts (`commit-guard.sh` et al.) keep their 0/1/2 exit-code
+      semantics untouched, since those are code contracts, not the human-facing vocabulary this
+      targets. **Considered and rejected:** renaming the shipped `PASS`/`FAIL` vocabulary itself to
+      `GREEN`/`RED` — that would create a second parallel vocabulary alongside the ~46 files that
+      use `PASS`/`FAIL` as literal, test-asserted exit-code strings (including a vendored
+      third-party file, `vendor/axe.min.js`, that a naive sweep would have touched), for no
+      functional gain. `WARN` as an addition, not a rename, gets the actual value — a real third
+      state — without the churn.
+- [ ] **Tell the human what's left, not just that everything is green.**
+      `context/build-steps/completion-checklists.md:38-46`'s Phase Completion Checklist is a wall
+      of `[x]` mechanical checks plus a `Next likely:` breadcrumb — nothing reframes what the
+      checklist being green actually means for the reviewer. Add one line: mechanical checks
+      (tests/build/lint/standards/adversarial) already passed; what's left is whether the
+      decisions match intent. Directly serves Sparkle's own adoption problem (§ intro) — a wall of
+      green checkmarks invites rubber-stamping, which defeats the human gate's purpose.
+- [ ] **Name the adversarial verifier's own blind spot.** `build-adversarial-verifier-agent.md`
+      logs mutation survivors honestly but never states the complementary limit: a clean
+      mutation-kill score proves the tests catch a *broken* implementation, not that nothing was
+      *missing* — a mutant can only be planted where code already exists. Add one sentence to its
+      Hard Rules so a `CLEAN` verdict in the Trust Ledger isn't over-read as "nothing was missed."
 
 ---
 
