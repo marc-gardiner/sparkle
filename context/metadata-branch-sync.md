@@ -103,7 +103,7 @@ manual. Blast radius is bounded to memory files.
 | Trigger | `on: push` → `sparkle-metadata` |
 | No-retrigger CI token | `GITHUB_TOKEN` |
 | Agentic resolver | `anthropics/claude-code-action` |
-| API secret | `ANTHROPIC_API_KEY` |
+| Auth secret | `CLAUDE_CODE_OAUTH_TOKEN` (Pro/Max subscription — Sparkle is subscription-only, never metered-API) |
 | Serialized runs | `concurrency:` group |
 | Labels | `gh label` |
 
@@ -111,7 +111,7 @@ Why the CI-native token suffices: sync merges and guard reverts are memory-only 
 must not deploy; CI-token-driven pushes do not re-trigger downstream workflows, so no deploy
 fires (belt-and-suspenders with the deploy circuit breaker) and there is no
 workflow→workflow loop. Human code merges to `pr_target` go through normal PRs and deploy as
-before. The agentic resolver needs only the API-key secret.
+before. The agentic resolver needs only the OAuth-token secret.
 
 ---
 
@@ -139,8 +139,10 @@ guidance and surfaces what it did or skipped.
 ## Labels & secrets
 
 - Labels provisioned by the automation: `sparkle:sync`, `needs-manual-review`.
-- Repo secret `ANTHROPIC_API_KEY` (user-supplied — sparkle cannot set secrets; it prints the
-  instruction).
+- Repo secret `CLAUDE_CODE_OAUTH_TOKEN` (user-supplied — sparkle cannot set secrets; it prints
+  the instruction). Generated locally by the user's own Pro/Max subscription via
+  `claude setup-token`, never an `ANTHROPIC_API_KEY` — Sparkle is subscription-only by design.
+  See https://github.com/anthropics/claude-code-action/blob/main/docs/setup.md.
 
 ---
 

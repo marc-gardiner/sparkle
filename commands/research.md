@@ -1,5 +1,5 @@
 ---
-description: Settle an open question with graded evidence before you commit to an approach
+description: Settle an open question with graded evidence before you commit to an approach. For choosing between approaches, not for recording a decision already made — use /sparkle:design for that
 argument-hint: <work-slug | topic-slug> [--topic] [--mode landscape|architecture|build-vs-buy|evaluation|implementation-scope|deep]
 ---
 

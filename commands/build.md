@@ -1,5 +1,5 @@
 ---
-description: Write the failing tests, then the code that passes them — one phase per run
+description: Write the failing tests, then the code that passes them — one phase per run. Level 2-4 only; Level 1 uses /sparkle:task instead
 argument-hint: <slug> [--offline] [--fresh]
 ---
 

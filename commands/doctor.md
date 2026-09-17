@@ -161,12 +161,12 @@ Applies only in dedicated-lane mode (same gate as C10) → else ℹ INFO skip.
   `No sync automation scaffolded — run /sparkle:doctor --normalize`.
 - Labels `sparkle:sync` and `needs-manual-review` exist (PR CLI; reuse C9 vocabulary; no CLI →
   ℹ INFO skip) → else YELLOW, fix: `Run /sparkle:doctor --normalize to provision sync labels`.
-- `ANTHROPIC_API_KEY` secret present — **best-effort probe only, never blocks**:
+- `CLAUDE_CODE_OAUTH_TOKEN` secret present — **best-effort probe only, never blocks**:
   ```bash
-  gh secret list 2>/dev/null | grep -q ANTHROPIC_API_KEY && echo present || echo unknown-or-absent
+  gh secret list 2>/dev/null | grep -q CLAUDE_CODE_OAUTH_TOKEN && echo present || echo unknown-or-absent
   ```
   Absent/unknown → YELLOW, fix:
-  `Add an ANTHROPIC_API_KEY repo secret so the Sync job can resolve conflicts agentically`.
+  `Add a CLAUDE_CODE_OAUTH_TOKEN repo secret (claude setup-token, Pro/Max — never ANTHROPIC_API_KEY) so the Sync job can resolve conflicts agentically`.
 - All present → GREEN.
 
 ---
@@ -343,7 +343,7 @@ Reconciles drift back to the canonical state: **C8** structure/naming drift, the
    `pr_target` if missing; scaffold the sync automation for the detected host and best-effort
    circuit-breaker patch (reuse `context/init/init-flow.md § Scaffold the Dedicated sparkle-metadata Lane`'s sync-automation-rendering and deploy-circuit-breaker sub-steps);
    provision `sparkle:sync` + `needs-manual-review` (repo-API, direct). Print the
-   `ANTHROPIC_API_KEY` instruction if the probe in C11 found it absent. File writes route
+   `CLAUDE_CODE_OAUTH_TOKEN` instruction if the probe in C11 found it absent. File writes route
    through the normalize PR; label provisioning is direct.
 8. **C15 pre-rename E2E path migration** (only when C15 found drift): `git mv
    .sparkle/uat-config.md .sparkle/e2e-config.md` when present; rewrite the `## UAT` header in

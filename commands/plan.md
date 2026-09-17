@@ -1,5 +1,5 @@
 ---
-description: Break a task into phases, each with its own acceptance criteria and tests
+description: Break a task into phases, each with its own acceptance criteria and tests. Level 2-4 only; Level 1 skips planning and goes straight to /sparkle:task
 argument-hint: <task-slug | feat-slug> [--slug <task-slug>] [--offline]
 ---
 

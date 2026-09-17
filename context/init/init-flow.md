@@ -345,8 +345,10 @@ Follow `${CLAUDE_PLUGIN_ROOT}/context/metadata-branch-sync.md`.
 
 - **Print the secret instruction** (sparkle cannot set secrets):
   ```
-  ACTION REQUIRED: add an ANTHROPIC_API_KEY secret to this repo so the sync workflow can
-  resolve memory conflicts agentically. Settings → Secrets and variables → Actions.
+  ACTION REQUIRED: add a CLAUDE_CODE_OAUTH_TOKEN secret to this repo so the sync workflow can
+  resolve memory conflicts agentically. Generate it locally with `claude setup-token` (Pro/Max
+  subscription — Sparkle never uses a metered ANTHROPIC_API_KEY), then add it under
+  Settings → Secrets and variables → Actions.
   ```
 
 #### Write the Git & Branching (v2) Section to sparkle-config.md
