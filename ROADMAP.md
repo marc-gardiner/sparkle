@@ -90,7 +90,12 @@ header note and `docs/story-complete-integration-design.md` § 7): Test Continui
 a mature, in-progress mechanism on the Story Complete side, not a proposal, sharpening Seam 2's
 case. Recorded as a dated override rather than a physical renumber — 460+ lines across the repo
 name Phase 18/19 by number, the same reasoning `docs/story-complete-integration-design.md`'s own
-§ 7 amendment used over rewriting its earlier sections in place.
+§ 7 amendment used over rewriting its earlier sections in place. **2026-09-17 promoted
+§ Blocked's "NFR quality dimensions" entry to Phase 64** (Marc): the entry's own prerequisite —
+"what is a checkable NFR rule?" — turns out to already be answered, per dimension, by an
+existing external standard (WCAG, OWASP ASVS/API/LLM Top 10s, Apdex/Core Web Vitals, SRE
+SLO/SLI), so there is nothing left to decide before scheduling it. See Phase 64 and
+`docs/nfr-quality-dimensions-design.md`.
 
 **Phase 0 (delete backwards compatibility) and the first test suite shipped 2026-08-05/08** —
 see `CHANGELOG.md`. Phase 0 removed 1,353 net lines across 51 files, which invalidated line
@@ -2757,21 +2762,19 @@ Today a task goes from `/sparkle:plan` to `/sparkle:build` with **no quality bar
 - [ ] **Record which cut was taken** on the task file, so a decomposition can be reviewed against a named method instead of taste.
 - [ ] Re-check Independence at phase boundaries, not only at plan time — a task that discovers new nodes mid-build was checked against stale data.
 
-### NFR quality dimensions — needs the "what is a checkable NFR rule?" decision
+### NFR quality dimensions — promoted to Phase 64
 
-**Unblocks when:** the first bullet's prerequisite decision is made — and it is the same
-prerequisite the NFR INVEST criteria above are blocked on. Solve it once, not twice.
-
-Surfaced 2026-08-08, from a stakeholder-reporting question. **External corroboration, 2026-08-17:** Addy Osmani's ["Agentic Code Quality"](https://addyo.substack.com/p/agentic-code-quality) — "software quality isn't a single metric... think of it as a collection of signals of varying importance to you and your team" — names the same gap from the outside: correctness is one dimension among several (maintainability, performance, security, efficiency, comprehensibility), and none of them collapse into one check. Nothing in Sparkle, or in Story Complete's Continuity arm once Phases 18 and 19 land, produces evidence of software quality across the dimensions a release actually has to answer for — security, performance, accessibility, reliability. `docs/quality-engineering-strategy.md` documents how Sparkle verifies *correctness* (the TDD mandate plus a human review cadence); Continuity (Phase 8 Seam 4) will produce an audited coverage/pass report per story. Both are scoped to functional conformance against a spec. Neither is a security scan, a performance budget, an accessibility check, or a reliability measure, and neither produces anything a stakeholder could read as proof of craftsmanship for a given version.
-
-The gap is real on both sides of the Story Complete seam, not just Sparkle's. Story Complete's own principles disclaim `NFR/Infrastructure` work ("does not manage implementation... does not manage code"), and the `[NFR]`-tagged criteria in § Blocked — *NFR INVEST criteria, needs a task-native rewrite* — are already flagged "not yet buildable as drafted" for the identical reason. There is currently no mechanism, on either side, for declaring that a release was checked for security, performance, accessibility, or reliability — let alone proving it after the fact.
-
-- [ ] **Decide where each NFR dimension gets declared as a checkable rule, before building any report.** Continuity's Layer 3 already covers `rules_in_effect` NFR checks *if* a spec declares them (`object.test-continuity.md`) — but nothing today defines what a security, performance, accessibility, or reliability rule looks like as a spec-checkable artifact, on the Sparkle side or the Story Complete side. This is the same prerequisite the NFR INVEST criteria above are already blocked on; solve it once, not twice.
-- [ ] **Do not build a health score before the underlying checks are deterministic.** A composite number over undeclared, unmeasured dimensions is exactly the impressive-looking-but-ungrounded report the original stakeholder question was probing for. If a score ever ships, it must decompose to its components — the same discipline 17b's futures ledger already insists on ("record the components, not just the score") — not hide them behind one number.
-- [ ] **Distinguish this from Phase 28.** That phase is structural/architectural health (duplication, coupling, glossary drift) at a version boundary. This phase is verification health (security, performance, accessibility, reliability) at a release boundary. Same cadence, different axis — do not merge them into one report just because both fire at a version boundary.
-- [ ] **Scope a release-facing report as the eventual consumer, once the underlying checks exist.** One document per version, written into `memory-bank/`, git-diffable — what was checked, what passed, what's known-untested — not a dashboard. Mirrors 17d's own "markdown into the memory bank, not HTML" call, for the same reason: it has to be readable by Sparkle commands and diffable in a PR, not just presentable.
-
-No queue position until the first bullet's prerequisite decision is made.
+**Promoted 2026-09-17.** Surfaced 2026-08-08 from a stakeholder-reporting question, corroborated
+2026-08-17 by Addy Osmani's ["Agentic Code Quality"](https://addyo.substack.com/p/agentic-code-quality)
+("software quality isn't a single metric... a collection of signals of varying importance").
+The prerequisite this was waiting on — *what does a checkable security/performance/
+accessibility/reliability rule look like as a spec artifact* — is answered by industry standards
+that already exist per dimension (WCAG, OWASP ASVS/API/LLM Top 10s, Apdex, SRE SLO/SLI), so
+there is nothing left to decide before scheduling it. Full entry, the standard-by-standard
+mapping, and where each one plugs into the existing pipeline now live at **Phase 64** and
+`docs/nfr-quality-dimensions-design.md`. Distinct from § Blocked's separate *NFR INVEST
+criteria* entry above, which is a different, still-open prerequisite (INVEST/SPIDR splitting,
+not quality-dimension coverage) and stays blocked.
 
 ---
 
@@ -2916,6 +2919,65 @@ built — see the doc's own § 9 open decisions and § 10 execution plan before 
 - [ ] **Say what is deliberately out of scope, and why.** The doc's current value is that it
       stops the test-presence gate being re-proposed; the expanded version should stop each
       of these being re-proposed too, in whichever direction they are settled.
+
+---
+
+## Phase 64 — NFR quality dimensions as checkable rules
+
+**Promoted 2026-09-17 from § Blocked** (Marc) — resolves the prerequisite decision itself:
+industry standards already supply a checkable rule per dimension, so nothing new needs
+inventing before this can be scheduled. History of the original finding (2026-08-08, Osmani
+corroboration 2026-08-17) stays at the § Blocked pointer rather than being duplicated here.
+
+**Depends on nothing new.** Reuses `taxonomy://VERIFICATION_METHOD_FIELDS`/T-005 (already
+`NFR Infrastructure`-scoped), the `AC-PERF` prefix (already legal, never emitted),
+`build-standards-agent`'s existing conditional context-loading step, the axe-core already
+wired into `e2e-walker-agent.md`, and the Trust Package's existing "transcribe and cite,
+compute nothing" report shape. Five gaps, four of which extend a mechanism already in the repo
+rather than requiring a new one. Design record, with the full standard-by-standard mapping and
+file-level edits: `docs/nfr-quality-dimensions-design.md`.
+
+- [ ] **Accessibility — WCAG 2.2 AA.** Not a new scan — `e2e-walker-agent.md` already injects
+      axe-core and classifies findings by `impact`. The gap is declaration (no target
+      conformance level is named anywhere) and mandate (`/sparkle:verify e2e` is on-demand, so a
+      UI-surface task can ship without ever running it). Surface the WCAG success-criterion tag
+      axe already attaches to each violation rather than only its `impact` level.
+- [ ] **Security (general) — OWASP ASVS.** Pin the existing hand-rolled Code-Level Security
+      Checklist (`build-standards-agent.md`) to a named ASVS level (L1 default, L2 for
+      auth/payment/PII work) — citation, not a rewrite; the checklist already covers most of
+      ASVS L1's injection/validation chapters.
+- [ ] **Security (API surface) — OWASP API Security Top 10.** Add its ten items to
+      `context/api-rest-requirements.md` / `context/api-graphql-requirements.md`, already loaded
+      conditionally by `build-standards-agent`'s API Context Loading step. No new trigger needed.
+- [ ] **Security (LLM/agent surface) — OWASP Top 10 for LLM Applications.** Nothing today,
+      confirmed by search. New `context/api-llm-requirements.md`, same shape as the two API
+      files, triggered the same way Phase 63 § 6 resolves its technique table — a fact about the
+      diff (known LLM/agent SDK import, tool-calling loop), not agent judgment.
+- [ ] **Performance — Apdex and Core Web Vitals.** Backend/service latency fits the existing
+      `### Verification Method` **Success metrics** field as-is (an Apdex target is a specific
+      threshold). User-facing UI work should actually emit the already-legal, never-used
+      `AC-PERF` acceptance-criteria prefix with a Core Web Vitals budget.
+- [ ] **Reliability — SRE SLO/SLI.** Same declaration path as performance — `Success metrics`
+      already fits an SLO number; the only missing piece is naming which standard it's drawn
+      from (next item).
+- [ ] **The one new field.** Add `**Standard**:` to `### Verification Method` and to
+      `taxonomy://VERIFICATION_METHOD_FIELDS` — a citation field, not a new kind of information.
+      T-005 already validates the field set generically; this needs a data-file change, not new
+      script logic. `none — <reason>` is a legal value, satisfying the same "say what's out of
+      scope, and why" discipline Phase 63 already requires.
+- [ ] **Trust Package + release-facing rollup.** One more bullet in `trust-package.md`'s
+      rendered section (`- **NFR** — <dimension>: <standard> — <measured> vs <threshold>`), and
+      one markdown table per version boundary once the per-task data exists. **Distinct from
+      Phase 29** (structural/architectural health at the same boundary) — same cadence, different
+      axis; do not merge into one report.
+
+**Not a dependency of Phase 60** — every dimension routes off the existing two-value
+`taxonomy://WORK_ITEM_TYPE` plus a detected surface (API/LLM/UI), never off a `Technology` type,
+unlike Phase 63's characterization-testing item. Loosely sequenced alongside Phase 63 (same
+files, `build-standards-agent`/`build-verifier-agent`, redesign risk) and Phase 45/56 for the
+same reason. See the design record § 9 for open scheduling questions — chiefly whether a
+UI-surface task's phase gate should require a completed E2E walk, which is Phase 67's territory
+as much as this one's.
 
 ---
 
@@ -3658,6 +3720,6 @@ PRs, and `docs/` still resolve.
 | 19 (file naming) | 1 — Canonical memory-bank file names *(shipped 2026-08-11; see `CHANGELOG.md`)* |
 | 19 (agent security) | 2 — Deterministic guardrails · 3 — Register the agents · 4 · 23 · Blocked |
 | 20 (C4 / DDD / Structurizr) | 30 — C4 as the SDLC spine (progressive artifacts + Structurizr spike) |
-| 20 (NFR quality) | Blocked — NFR quality dimensions |
+| 20 (NFR quality) | 64 — NFR quality dimensions as checkable rules |
 | 21 (mutation testing) | 25 — Mutation check in `build-tdd-agent` |
 | 22 (vendor neutrality) | 34 — Vendor neutrality |
