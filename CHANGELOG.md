@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [8.1.2] - 2026-09-17
+
+### Fixed
+
+- **The `sparkle-metadata` CI sync's agentic conflict resolver was specced against a
+  metered `ANTHROPIC_API_KEY`, which Sparkle never uses — it's subscription-only by
+  design.** `context/metadata-branch-sync.md`, `context/init/init-flow.md`'s printed
+  secret instruction, and `/sparkle:doctor`'s health probe now all reference
+  `CLAUDE_CODE_OAUTH_TOKEN` (Pro/Max subscribers generate it locally with
+  `claude setup-token`), per
+  [`claude-code-action`'s setup docs](https://github.com/anthropics/claude-code-action/blob/main/docs/setup.md).
+- **`/sparkle:init e2e`'s interview discarded every answer on cancel or interruption**,
+  forcing a full 12-question restart. It now upserts each answer into a gitignored
+  `.sparkle/.local/e2e-init-draft.md` scratch file as it goes and offers to resume from
+  it on the next run, deleting the draft once the real `e2e-config.md` is written.
+
+### Changed
+
+- **`/sparkle:build`, `/sparkle:plan`, `/sparkle:design`, and `/sparkle:research`'s
+  command descriptions now state their level scope and point at their
+  nearest-neighbor command**, so the choice is legible from the slash-menu listing
+  itself rather than only from `CLAUDE.md` prose — e.g. `/sparkle:build` now says
+  "Level 2-4 only; Level 1 uses `/sparkle:task` instead," and `/sparkle:research` /
+  `/sparkle:design` each name when to reach for the other. `CLAUDE.md`'s command table
+  is updated to match, per its own "change the frontmatter first, then this table"
+  convention.
+
 ## [8.1.1] - 2026-09-14
 
 ### Fixed

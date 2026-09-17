@@ -1,5 +1,5 @@
 ---
-description: Explore a flagged design decision and record which option you chose, and why
+description: Explore a flagged design decision and record which option you chose, and why. Level 3-4 only; for settling an open technical question with outside evidence first, use /sparkle:research instead
 argument-hint: <slug> [--offline]
 ---
 
