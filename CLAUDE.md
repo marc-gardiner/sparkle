@@ -236,11 +236,11 @@ sparkle/
 | `/sparkle:go` | Start here. Works out where your work stands and what to run next. | All levels |
 | `/sparkle:task` | Fix a bug or make a small change — the short path, no planning step | Level 1 only |
 | `/sparkle:brainstorm` | Talk a rough idea into a task that's ready to build | All levels |
-| `/sparkle:research` | Settle an open question with graded evidence before you commit to an approach | Level 2-4 / pre-planning |
+| `/sparkle:research` | Settle an open question with graded evidence before you commit to an approach. For choosing between approaches, not for recording a decision already made — use `/sparkle:design` for that | Level 2-4 / pre-planning |
 | `/sparkle:roadmap` | Track what you're building and when — features, versions, releases | All levels |
-| `/sparkle:plan` | Break a task into phases, each with its own acceptance criteria and tests | Level 2-4 |
-| `/sparkle:design` | Explore a flagged design decision and record which option you chose, and why | Level 3-4 |
-| `/sparkle:build` | Write the failing tests, then the code that passes them — one phase per run | All levels |
+| `/sparkle:plan` | Break a task into phases, each with its own acceptance criteria and tests. Level 2-4 only; Level 1 skips planning and goes straight to `/sparkle:task` | Level 2-4 |
+| `/sparkle:design` | Explore a flagged design decision and record which option you chose, and why. Level 3-4 only; for settling an open technical question with outside evidence first, use `/sparkle:research` instead | Level 3-4 |
+| `/sparkle:build` | Write the failing tests, then the code that passes them — one phase per run. Level 2-4 only; Level 1 uses `/sparkle:task` instead | All levels |
 | `/sparkle:verify` | Check the work holds up — tests, build and lint; add `e2e` to walk the journey in a browser | All levels |
 | `/sparkle:reflect` | Look back at finished work and record what the next task should do differently | All levels |
 | `/sparkle:ship` | Close out the finished task, promote what it taught, and open the PR | All levels |
