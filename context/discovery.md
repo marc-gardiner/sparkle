@@ -2,7 +2,7 @@
 
 Helper utility that builds an in-memory index of all in-flight sparkle work from git refs. Git branches — not local files — are the source of truth for what is in flight.
 
-**Status**: **mandatory** pre-step for every mutating command (`task`, `brainstorm`, `plan`, `build`, `creative`, `reflect`, `archive`, `roadmap *`, `init`); read-only commands (`status`, bare `/sparkle:go`, `doctor`, `verify` without its `e2e` subcommand) background-fetch instead (see Fetch Policy).
+**Status**: **mandatory** pre-step for every mutating command (`task`, `brainstorm`, `plan`, `build`, `creative`, `reflect`, `archive`, `roadmap *`, `ignite`); read-only commands (`status`, bare `/sparkle:go`, `doctor`, `verify` without its `e2e` subcommand) background-fetch instead (see Fetch Policy).
 
 ---
 
@@ -34,7 +34,7 @@ Runs once at the start of a `/sparkle:*` invocation. The result is held in memor
 
 Notes:
 
-- Step 8 only runs if `.sparkle/.local/` exists (created by `/sparkle:init`). Skip silently otherwise.
+- Step 8 only runs if `.sparkle/.local/` exists (created by `/sparkle:ignite`). Skip silently otherwise.
 - If `git fetch` fails (no network, no remote), continue with local + cached remote refs and prefix all subsequent output with `WARNING: cached refs only`.
 
 ---
@@ -77,7 +77,7 @@ cacheable prefix stable across dispatches.
 
 ## Fetch Policy
 
-- **Mutating commands** (`task`, `brainstorm`, `plan`, `build`, `creative`, `reflect`, `archive`, `roadmap *`, `init`): may serve discovery from the short-TTL cache (see § Async / Cached Discovery) instead of paying a synchronous fetch on every invocation; `--fresh` forces a fetch.
+- **Mutating commands** (`task`, `brainstorm`, `plan`, `build`, `creative`, `reflect`, `archive`, `roadmap *`, `ignite`): may serve discovery from the short-TTL cache (see § Async / Cached Discovery) instead of paying a synchronous fetch on every invocation; `--fresh` forces a fetch.
 - **Read-only commands** (`status`, bare `/sparkle:go`, `doctor`, `verify` — but not `verify e2e`, which writes a report and a ledger entry and follows the mutating policy above): display cached results immediately, fetch in the background, refresh the display when the fetch completes (show a "syncing…" indicator in between).
 - `--offline` flag on any command skips the fetch with a `WARNING: cached refs only` banner.
 

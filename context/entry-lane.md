@@ -51,7 +51,7 @@ was redundant.
 | `entry.context-check` | `header_already_printed_this_invocation` | a command re-enters the lane inside one invocation |
 | `entry.discovery-check` | `discovery_ran_this_session` | discovery already ran and its index is still in memory |
 | `entry.clean-tree-check` | `command_writes_no_memory` | the invocation only reads — `doctor`, `verify`, bare `go` |
-| `entry.slug-check` | `invocation_names_no_work_item` | no slug argument and none inferable — `init`, `doctor`, `roadmap` |
+| `entry.slug-check` | `invocation_names_no_work_item` | no slug argument and none inferable — `ignite`, `doctor`, `roadmap` |
 | `entry.sync-check` | `branch_not_behind_its_base` | the work item branch is already current |
 | `entry.branch-check` | `invocation_names_no_work_item` | as above |
 | `entry.phase-gate` | `command_has_no_phase_gate` | the invocation runs a command with no Phase Gate section — `go`, `doctor`, `roadmap`, `research`, `brainstorm`, `rules-index`, `task`, and the `build` dispatcher |
@@ -117,7 +117,7 @@ lifecycle node.
 
 ## Commands with no work item to record against
 
-`/sparkle:c4`, `:init`, `:init ux`, `:init e2e`, `:doctor`, `:roadmap` and
+`/sparkle:c4`, `:ignite`, `:ignite ux`, `:ignite e2e`, `:doctor`, `:roadmap` and
 `:rules-index` honour this contract but record no provenance.
 Since Stage 4 (`docs/workflow-graph-design.md` §9e) each has a real `ops.*`
 node — `entry.dispatch-fork` routes to it — but entering it still writes

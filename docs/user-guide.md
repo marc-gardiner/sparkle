@@ -117,7 +117,7 @@ No restart needed for that particular fix — it's read fresh each time.
 Once installed, open Claude Code inside your project folder and run:
 
 ```
-/sparkle:init
+/sparkle:ignite
 ```
 
 This is a one-time setup step per project. It will:
@@ -126,9 +126,9 @@ This is a one-time setup step per project. It will:
 - If it's existing code, send out AI helpers to read through it and understand the tech stack, structure, and patterns already in use
 - Create the `.sparkle/` Memory folder with everything Sparkle needs to track work going forward
 
-For a large existing codebase, `/sparkle:init` may also suggest running `/sparkle:c4` (see [§8](#8-complete-command-reference)) to build a detailed map of the system — this makes later planning much more accurate, at the cost of some upfront time.
+For a large existing codebase, `/sparkle:ignite` may also suggest running `/sparkle:c4` (see [§8](#8-complete-command-reference)) to build a detailed map of the system — this makes later planning much more accurate, at the cost of some upfront time.
 
-After `/sparkle:init` finishes, you're ready to give Sparkle its first task.
+After `/sparkle:ignite` finishes, you're ready to give Sparkle its first task.
 
 ---
 
@@ -268,7 +268,7 @@ Run it again for the next phase:
 /sparkle:verify e2e password-reset-via-email
 ```
 
-Sparkle drives an actual browser through the feature — clicking, typing, checking what appears on screen — playing the role of a real user, including checking accessibility. It reports anything broken or confusing, categorized by severity. On a full pass, it also writes an automated test that future builds can re-run to catch regressions. (One-time setup: run `/sparkle:init e2e` the first time you use this in a project.)
+Sparkle drives an actual browser through the feature — clicking, typing, checking what appears on screen — playing the role of a real user, including checking accessibility. It reports anything broken or confusing, categorized by severity. On a full pass, it also writes an automated test that future builds can re-run to catch regressions. (One-time setup: run `/sparkle:ignite e2e` the first time you use this in a project.)
 
 **6. Reflect.**
 
@@ -297,7 +297,7 @@ Every command starts with `/sparkle:`. Arguments in `<angle brackets>` are requi
 | Command | What it does |
 |---|---|
 | `/sparkle:go` | The entry point. With no argument, figures out what to do next. See [§5](#5-the-only-command-you-need-to-memorize). |
-| `/sparkle:init` | One-time setup: creates the Memory folder for a project. Also refreshes Memory after Sparkle itself is updated. |
+| `/sparkle:ignite` | One-time setup: creates the Memory folder for a project. Also refreshes Memory after Sparkle itself is updated. |
 | `/sparkle:doctor` | A health check — reports problems with your git/GitHub setup and how to fix them. See [§11](#11-checking-on-project-health). |
 
 ### Planning & design
@@ -336,8 +336,8 @@ Every command starts with `/sparkle:`. Arguments in `<angle brackets>` are requi
 |---|---|
 | `/sparkle:verify` | Run your tests/linting/build checks on demand, any time, without going through the full build process. |
 | `/sparkle:verify e2e <slug>` | Drive a real browser through a finished feature as a test user would, checking functionality and accessibility. |
-| `/sparkle:init e2e` | One-time setup for `/sparkle:verify e2e` — records your site's URL, login details, and test personas. |
-| `/sparkle:init ux` | One-time (and periodic refresh) setup that teaches Sparkle your project's UI conventions, so `/sparkle:verify e2e` can flag inconsistencies. |
+| `/sparkle:ignite e2e` | One-time setup for `/sparkle:verify e2e` — records your site's URL, login details, and test personas. |
+| `/sparkle:ignite ux` | One-time (and periodic refresh) setup that teaches Sparkle your project's UI conventions, so `/sparkle:verify e2e` can flag inconsistencies. |
 | `/sparkle:c4` | Builds a detailed, navigable map of a codebase's structure — useful mainly for large, pre-existing projects so planning has accurate ground truth to work from. |
 
 ### Wrapping up

@@ -159,7 +159,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **9** | The Iron Law fix loop | **Shipped 2026-08-16.** Removed institutionalised guess-and-check from the batch-test loop: a fix now needs a root cause and the observation that would have falsified it, checked by `scripts/investigation-guard.sh`. Pairs with Phase 2's characterization check, which remains the phase's one open item. |
 | **10** | Structural feedback in `/sparkle:reflect` | **Shipped 2026-08-16.** The machinery existed and pointed at nothing; `/sparkle:ship`'s `land.archive` § Promote Structural Observations now points it at `### Technical Debt & Future Work`, so Phase 5's ledger entries carry reasons rather than only numbers. |
 | **11** | Cut context weight | **Lossless half shipped 2026-08-16/17/18** — see the phase for what landed; `phase-gates.md` split 2026-09-08. Open: a physical split of `observability-requirements.md` and `c4-iac-adapters.md`, and the single-rule judgment test, blocked on Phase 14/15's eval gate. The lossy half is Phase 21. |
-| **12** | Permission posture | **Shipped 2026-08-17.** ~365 lines of context removed (`dev-tool-permissions.md` deleted), and the allow list was never a safety boundary — `/sparkle:init` now writes only the 7-entry deny list and asks about `defaultMode` instead. The `Bash(bash -c *)` deletion rode along, since it was one of the removed allow entries. |
+| **12** | Permission posture | **Shipped 2026-08-17.** ~365 lines of context removed (`dev-tool-permissions.md` deleted), and the allow list was never a safety boundary — `/sparkle:ignite` now writes only the 7-entry deny list and asks about `defaultMode` instead. The `Bash(bash -c *)` deletion rode along, since it was one of the removed allow entries. |
 | **13** | Test the shipped executable surface | **Shipped 2026-08-18** (the shell/Python surface named by this phase; the separate `evals/` wiring-smoke item is still open). `claude_transcript_to_md.py` (505 lines, 45 pytest cases) and every named shell script now have coverage, including `tools/context-status-line/*.sh` (294 lines, 57 cases, session/HOME fixtures via a stub `claude` on a pinned `PATH` rather than a live session) — the earlier pass's path-boundary bug fix in `auto-approve-plugin-reads.sh` still stands. `claude_telemetry.py` (191 lines) stays the one deliberate gap, deferred to pair with Phase 17's OTEL work. |
 | **14** | The benchmark harness | **Built 2026-08-17, first live run 2026-08-18, not yet baselined.** Phases 21, 22, 25, 27 and Phase 11's single-rule test all rest on it. The harness/metrics/compare tooling exists and is unit-tested, anchored on a new `hello-world` fixture (the `ai-portal` anchor is unreachable). The first live run (`task`→`reflect`→`archive`, 91 turns, ~14 min) uncovered and fixed a real bug — `RunConfig.from_json`'s `plugin_dir`/`settings_file` weren't resolved against the repo root, so `config.example.json`'s own documented values broke immediately (`claude` looked for them relative to the scratch SUT dir it runs in) — then completed clean end to end, confirming the command→agent→worktree→commit→archive chain and `metrics.py`'s transcript-location assumption both hold for real. Still open before promotion: a second run (`benchmark/baselines/README.md` requires ≥2, ±25–35% single-run noise per `docs/orchestrator-cost-findings.md`) and verified `RATES` pricing (`rates_verified` still `false`). |
 | **15** | Prove it works | Nothing has ever run Sparkle end to end. Needs Phase 6 first, so the first run's fork inputs are captured rather than thrown away. |
@@ -546,7 +546,7 @@ real bypass, so enforcing it there would have fired on every command's routine l
 template made four of the eight rules match nothing at all, since its ACs had no `#### AC-*`
 block for them to inspect. Also declared four previously-undeclared closed sets
 (`CREATIVE_PHASE_TYPE`, `SPIKE_VERDICT`, `UAT_SEVERITY`, `COMPLEXITY_LEVEL`) and gave
-`/sparkle:init` template-based scaffolding.
+`/sparkle:ignite` template-based scaffolding.
 
 **Still open, deliberately deferred:** a section manifest and linter for the four root memory
 files — the same closed-set-plus-gate treatment task files got. Memory files are edited by
@@ -736,7 +736,7 @@ Two audits reaching the same files from different directions — the 2026-08-05 
 pass and the 2026-08-05 context-engineering pass against
 [The new rules of context engineering](https://claude.com/blog/the-new-rules-of-context-engineering-for-claude-5-generation-models).
 Merged here because their targets overlap: the box-art deletion and the monolith rightsizing hit
-the same four files, and doing them in separate passes means opening `c4.md` and `init.md` twice.
+the same four files, and doing them in separate passes means opening `c4.md` and `ignite.md` twice.
 
 **Split by safety.** Lossy work trades capability for tokens and needs the eval gate
 `context/model-selection-strategy.md:200` mandates — which is Phase 14. Lossless work removes
@@ -773,7 +773,7 @@ Confirmed clean 2026-08-05: **no cache-busting volatile content in prefixes** (e
 
 ## Phase 12 — Permission posture: keep the deny list, drop the allow list
 
-**Shipped 2026-08-17.** `/sparkle:init` wrote ~55 allow entries and 7 deny entries into a project's `.claude/settings.local.json`, backed by ~590 lines of instruction (`context/init/permissions-setup.md` 231, `context/init/dev-tool-permissions.md` 366) plus ecosystem-detection logic to generate the dev-tool half. It now writes only the 7-entry deny list plus a `defaultMode` question, and `dev-tool-permissions.md` is deleted.
+**Shipped 2026-08-17.** `/sparkle:ignite` wrote ~55 allow entries and 7 deny entries into a project's `.claude/settings.local.json`, backed by ~590 lines of instruction (`context/ignite/permissions-setup.md` 231, `context/ignite/dev-tool-permissions.md` 366) plus ecosystem-detection logic to generate the dev-tool half. It now writes only the 7-entry deny list plus a `defaultMode` question, and `dev-tool-permissions.md` is deleted.
 
 **Allow and deny are doing completely different jobs, and only one of them is worth the cost.**
 
@@ -792,7 +792,7 @@ It contains arbitrary-execution grants — `Bash(bash -c *)`, `Bash(python3 *)`,
 
 **Shipped 2026-08-17 — see `CHANGELOG.md`.** The allow list and
 `dev-tool-permissions.md` are gone (~365 lines), `Bash(bash -c *)` went with them, and
-`/sparkle:init` now writes only the 7-entry deny list.
+`/sparkle:ignite` now writes only the 7-entry deny list.
 
 **The decision that still binds future work:** the deny list stays, and so do the deep-merge
 mechanics — strict superset, never remove a user entry, preserve `defaultMode` and unknown
@@ -809,7 +809,7 @@ Phase 32 (large-codebase remainder) listed permission pre-provisioning under *"A
 
 Added 2026-08-06 from a whole-repo futures pass. Every prior audit read Sparkle's **prompts**; this one read its **code**. The repo shipped 1,245 lines of shell and Python with **zero automated tests** — a test:source ratio of 0.0. 16a has since covered the 91-line guard; **~1,155 lines remain uncovered** (16c).
 
-That matters more here than in a normal project, for two reasons. The determinism ladder at the top of this document rests on the claim that *"hard gates are code, not judgments"* — a script is trusted precisely **because** it is deterministic. But a script is only deterministically *correct* if something checks that it is. And `templates/` + `hooks/` get **copied into consumer projects** by `/sparkle:init` and run on other people's machines, so a defect here escapes the repo.
+That matters more here than in a normal project, for two reasons. The determinism ladder at the top of this document rests on the claim that *"hard gates are code, not judgments"* — a script is trusted precisely **because** it is deterministic. But a script is only deterministically *correct* if something checks that it is. And `templates/` + `hooks/` get **copied into consumer projects** by `/sparkle:ignite` and run on other people's machines, so a defect here escapes the repo.
 
 **This is not hypothetical.** `scripts/commit-guard.sh` once had a bug where the test-path regex lacked an `(^|/)` anchor, so `git diff-tree`'s leading-slash-free paths never matched a repo-root `tests/` directory, and the guard's (since-removed) test-presence check false-failed **every commit** on any project keeping tests at top level. It was found by a human noticing builds break. That specific bug is now a named regression case; the rest of the executable surface still has no such backstop.
 
@@ -1167,7 +1167,7 @@ enforces.
 ## Phase 24 — Workflow graph IV — remaining lanes
 
 **Shipped 2026-08-18 — see `CHANGELOG.md`.** Modelled the genuinely-empty `map`/`ops` lanes
-(10 nodes across `map.c4`, `map.spike`, `map.rules-index`, `map.ux-ingest`, `ops.init`,
+(10 nodes across `map.c4`, `map.spike`, `map.rules-index`, `map.ux-ingest`, `ops.ignite`,
 `ops.doctor`, `ops.roadmap`, `ops.uat-init` — no provenance by design, since these are
 task-independent). *Node ids as shipped; Phase 52's PR3 renamed the lanes and eliminated
 `map` — see the reversal note in `docs/workflow-graph-design.md` §4.* Retired `commands/archive.md`'s insertion-order step numbers (its Mode B
@@ -1236,7 +1236,7 @@ Still open:
 **Shipped — this phase is closed.** The mechanical passes landed first (`subagent` spelled one
 way, `Memory Bank` capitalization settled, 95 over-60-word sentences rewritten). Then the Lens 5
 (Phase 44) read ran as four shards on 2026-08-24 — `agents/` (40 files), `context/*.md` top-level
-(36), `context/{levels,build-steps,init,c4-steps}/` (29), `templates/` (28 Markdown + 4 other) —
+(36), `context/{levels,build-steps,ignite,c4-steps}/` (29), `templates/` (28 Markdown + 4 other) —
 producing **43 findings** (30 class 1, 4 class 2, 5 class 3, 2 class 4, none in classes 5–6), and
 **all 43 were fixed the same day in v4.26.2** (`CHANGELOG.md`; commit `d9a877d`). Shard 1
 (`commands/`, 19 files, five class-1 findings) had already shipped 2026-08-05.
@@ -1246,7 +1246,7 @@ Phases 52 and 61 have since renamed or removed several of the files they name
 (`auto-build-*`, `build-code-reviewer-agent.md`, `creative-architecture-agent.md`). The
 "re-read `templates/` after the fixes land" follow-up is dropped — Phases 52, 61, and 69 have
 each reworked those files since, so a 2026-08-24-scoped re-read is moot; template prose hygiene
-now rides Phase 69's rework of what `/sparkle:init` produces.
+now rides Phase 69's rework of what `/sparkle:ignite` produces.
 
 **What the read established, kept because it is recorded nowhere else:** grammar and syntax came
 back sound across the whole surface — zero doubled words, no encoding damage, no article-agreement
@@ -1309,7 +1309,7 @@ Worked shape for the rewrite:
 - [ ] **Audit numbered-step density against how fragile each sequence is.** `build-orchestrator-agent`
       (30 step blocks) is orchestration where order genuinely matters — prescriptive scripting is
       correct there and should stay, but the *notation* doesn't have to be a bare number: the
-      `/sparkle:init` command family (`commands/init.md`, `context/init/*.md`, 27 numbered blocks
+      `/sparkle:ignite` command family (`commands/ignite.md`, `context/ignite/*.md`, 27 numbered blocks
       as of the audit that found this item) replaced every "Step N.M" heading with a plain
       descriptive name and an R3-checked `` `§ Heading` `` citation instead, keeping the same
       execution order (document order — nothing jumps around except where stated) with none of a
@@ -1446,7 +1446,7 @@ Audited against [Set up Claude Code in a monorepo or large codebase](https://cod
 - [ ] **Sparse-checkout the worktrees Sparkle creates.** `context/git-operations.md` shells out to `git worktree add` for every `feature/*` and `task/*` branch, producing a **full tree copy per concurrent feature** under `~/sparkle-wt/<repo-slug>/`. On a large repo with several features in flight that is the single largest disk and setup-time cost in the workflow. ⚠️ Note the native `worktree.sparsePaths` setting **will not fix this on its own** — it governs worktrees *Claude Code* creates (the `--worktree` flag, subagent isolation), not ones a plugin creates by shelling out. Sparkle has to either call `git sparse-checkout` itself after `worktree add`, or hand worktree creation to the native mechanism and inherit the setting.
 - [ ] **Symlink heavy dependency directories** rather than duplicating them per worktree (`node_modules`, `vendor`, `.venv`). Same reasoning, same fix location.
 
-- [ ] **Teach `/sparkle:init` to layer CLAUDE.md by directory.** `templates/CLAUDE-template.md` produces exactly one root file, with no mention of subdirectories, packages, or monorepos. That is the specific anti-pattern the guidance opens with: a single root file either grows to cover every subsystem or stays too generic to help. Init already detects project structure during brownfield exploration — it should offer a per-package file when it finds one.
+- [ ] **Teach `/sparkle:ignite` to layer CLAUDE.md by directory.** `templates/CLAUDE-template.md` produces exactly one root file, with no mention of subdirectories, packages, or monorepos. That is the specific anti-pattern the guidance opens with: a single root file either grows to cover every subsystem or stays too generic to help. Init already detects project structure during brownfield exploration — it should offer a per-package file when it finds one.
 - [ ] **Add `Read` deny rules for checked-in generated and vendored code.** Init's permissions merge is otherwise exemplary (deep-merge, never overwrite, preserves user entries), and it already writes a `deny` array — but nothing blocks `dist/`, `build/`, `*.generated.*`, or vendored SDKs that are committed rather than gitignored.
 - [ ] **Recommend a code-intelligence plugin during init.** Symbol lookup through a language server replaces many file reads and greps. Init already detects the ecosystem for dev-tool permissions, so it knows which language server applies.
 - [ ] **Handle cross-package access.** Nothing in Sparkle references `additionalDirectories` or `--add-dir`, so a task spanning two packages in a consumer monorepo hits a permission wall the workflow has no answer for.
@@ -2038,7 +2038,7 @@ per-dispatch and per-phase, not per-`Bash`-call.
 
 **Shipped 2026-08-24 — this phase is closed.** Lens 5 is in `docs/guiding-principles.md`
 with all five checks, § Applying these principles maps it to Phase 26, and the lens was then
-run as four shards over `agents/`, `context/*.md`, `context/{levels,build-steps,init,c4-steps}/`
+run as four shards over `agents/`, `context/*.md`, `context/{levels,build-steps,ignite,c4-steps}/`
 and `templates/`. **The 43 findings those shards produced were all fixed the same day in
 v4.26.2** (Phase 26, `CHANGELOG.md`). Kept below: why the lens exists and how it differs from
 Lens 1, because Phase 26 reads against it.
@@ -2326,7 +2326,7 @@ drifts. What follows is only what the queue needs to know.
 Sparkle's workflow graph already models the command surface as lanes, but nothing in the file
 system or the command names reflects it. What began as a rename pass became a taxonomy redesign
 once each command was checked against what it actually does: `creative` and `spike` are jargon,
-`uat-init` and `ux-ingest` exist as separate commands only because `/sparkle:init` never grew
+`uat-init` and `ux-ingest` exist as separate commands only because `/sparkle:ignite` never grew
 subcommands, `verify` and `uat` are the same "prove it works" check in two files, and
 `/sparkle:auto-build` has a real conflict with this repo's own guiding principles
 (`docs/guiding-principles.md` Lens 2 Principles 6 and 7) that Phase 27 already records as an
@@ -2353,8 +2353,8 @@ the `auto_build` branch is out of `entry.dispatch-fork`, and the benchmark harne
 See `CHANGELOG.md` § [5.0.0].
 
 **PR2 shipped in v5.1.0 (2026-08-26)** — `/sparkle:uat` is `/sparkle:verify uat`,
-`/sparkle:uat-init` is `/sparkle:init uat`, `/sparkle:ux-ingest` is `/sparkle:init ux`. Both
-merged commands are dispatchers into `context/verify/` and `context/init/`, so `init.md` fell
+`/sparkle:uat-init` is `/sparkle:ignite uat`, `/sparkle:ux-ingest` is `/sparkle:ignite ux`. Both
+merged commands are dispatchers into `context/verify/` and `context/ignite/`, so `init.md` fell
 from 986 lines to 115 and `verify.md` from 344 to 137 rather than growing. `prove.uat-gate`,
 `ops.uat-init` and `map.ux-ingest` stay distinct nodes; `entry.dispatch-fork`'s branch keys are
 invocations now, not command names. See `CHANGELOG.md` § [5.1.0].
@@ -3122,12 +3122,12 @@ Depth: **Option B** — rename the umbrella *and* give the bundled checks their 
 
 | Surface | From | To |
 |---|---|---|
-| Command | `/sparkle:verify uat` · `/sparkle:init uat` | `/sparkle:verify e2e` · `/sparkle:init e2e` |
+| Command | `/sparkle:verify uat` · `/sparkle:ignite uat` | `/sparkle:verify e2e` · `/sparkle:ignite e2e` |
 | Graph nodes | `verify.uat-fork` · `verify.uat-gate` · `ops.uat-init` | `verify.e2e-fork` · `verify.e2e-gate` · `ops.e2e-init` |
 | `entry.dispatch-fork` branch keys | `verify_uat` · `init_uat` · `uat_configured` · `uat_not_configured` | `verify_e2e` · `init_e2e` · `e2e_configured` · `e2e_not_configured` |
 | Agents | `uat-walker-agent` · `uat-synthesizer-agent` · `uat-e2e-spec-writer-agent` | `e2e-walker-agent` · `e2e-synthesizer-agent` · `e2e-spec-writer-agent` (drops the doubled `e2e`) |
-| UX walker | `uat-ux-walker-agent` | `ux-walker-agent` — drops the testing prefix entirely; it serves `ops.ux-ingest`, not the verify lane. Its command `/sparkle:init ux` is left to Phase 65. |
-| Context files | `context/verify/uat.md` · `context/phase-gates/uat-gate.md` · `context/init/uat-init.md` | the same paths with `e2e` for `uat` |
+| UX walker | `uat-ux-walker-agent` | `ux-walker-agent` — drops the testing prefix entirely; it serves `ops.ux-ingest`, not the verify lane. Its command `/sparkle:ignite ux` is left to Phase 65. |
+| Context files | `context/verify/uat.md` · `context/phase-gates/uat-gate.md` · `context/ignite/uat-init.md` | the same paths with `e2e` for `uat` |
 | Templates | `templates/uat-config-template.md` · `templates/uat-report-template.md` | `e2e-config-template.md` · `e2e-report-template.md` |
 | Config | `## UAT` section · `.sparkle/uat-config.md` · `uat_required_for_archive` | `## E2E` · `.sparkle/e2e-config.md` · `e2e_required_for_archive` |
 | Runtime dir | `.sparkle/uat/` (reports, specs, `artifacts/`) | `.sparkle/e2e/` |
@@ -3267,9 +3267,9 @@ substitute for the real dispatch, which is still open below.
 
 ---
 
-## Phase 69 — `/sparkle:init` produces disposable documentation: the root memory is a project profile, not a doc set
+## Phase 69 — `/sparkle:ignite` produces disposable documentation: the root memory is a project profile, not a doc set
 
-Added 2026-09-09 — from Marc's review of a `/sparkle:init` run against Sparkle itself
+Added 2026-09-09 — from Marc's review of a `/sparkle:ignite` run against Sparkle itself
 (`chore/sparkle-init`, generated to be read once and thrown away). The run was disposable; the
 finding is not.
 
@@ -3277,7 +3277,7 @@ finding is not.
 removal and the `entry.rules-check` recursive-glob fix — independent quick wins, one exposed
 the other. The rest below is queued.
 
-**`/sparkle:init` against a codebase that already has documentation re-writes that
+**`/sparkle:ignite` against a codebase that already has documentation re-writes that
 documentation into `.sparkle/`.** In the Sparkle run: `architecture.md` is a re-synthesis of
 `docs/technical-guide.md` (same content list — workflow graph, subagent tiering, memory/branch
 routing); the 85-line block appended to `CLAUDE.md` restates `context/memory-manifest.md`,
@@ -3315,7 +3315,7 @@ IaC monorepo does not decompose into product / standards / architecture / techno
 taxonomy becomes the **reader question-set**, derived from dispatch code and auditable against
 it.
 
-### Documentation discovery — new step in `context/init/brownfield-exploration.md`
+### Documentation discovery — new step in `context/ignite/brownfield-exploration.md`
 
 - [ ] Before any memory file is written, scan for existing docs: `README*`, `docs/`,
       `CONTRIBUTING*`, `ARCHITECTURE*`, `docs/adr/` / `ADR*`, `AGENTS.md`, a non-trivial
@@ -3331,7 +3331,7 @@ it.
       canonical coding-standards doc pointer or "none"; the guiding principles the project
       holds, or a pointer.
 - [ ] Each answer is a value, or
-      `> Canonical: <path> — derived digest, regenerated by /sparkle:init refresh, never hand-edited`.
+      `> Canonical: <path> — derived digest, regenerated by /sparkle:ignite refresh, never hand-edited`.
       Where a canonical doc exists, the profile carries an **agent-sized distilled digest** of
       it — not a copy (a 40-page architecture doc cannot be injected), not a bare pointer
       (subagents get memory as one block and cannot read five scattered docs mid-task) —
@@ -3387,7 +3387,7 @@ it.
 ### Sequencing
 
 - Same lesson as **Phase 52** and **Phase 67**: this rewrites `context/memory-manifest.md`
-  — read by `commands/doctor.md` and `context/init/init-flow.md` — and retires four templates
+  — read by `commands/doctor.md` and `context/ignite/ignite-flow.md` — and retires four templates
   other phases edit. Land it before any phase that adds a memory-file section.
 - **Phase 34 (vendor neutrality)** is unaffected — the profile is more config-shaped, not less
   portable.
@@ -3446,7 +3446,7 @@ feedback loop for the human running Sparkle. The design generalizes a bill-of-ma
 skill map — SBOM → skill area → scored arm — so a target project's own dependency graph, not a
 hand-written list, defines what there is to learn, and threads a *watched / paired / drove* mode
 through the existing plan → build → reflect → ship pipeline with no new stage the human waits on.
-**Amended same day**: SBOM setup and refresh are decided to live in `/sparkle:init` rather than as
+**Amended same day**: SBOM setup and refresh are decided to live in `/sparkle:ignite` rather than as
 a manual pre-step, closing the "who regenerates it" gap the first draft left open (§ 4.0). Full
 reasoning, the file layout, and the remaining open decisions are in `docs/learner-loop-design.md`.
 **Step 0 shipped 2026-09-11** — see `CHANGELOG.md` [7.5.2]. Steps 1-4 below read the
@@ -3478,7 +3478,7 @@ decisions first, per the note below.
 Added 2026-09-11, sketch only — design in `docs/learner-loop-design.md` § 9. Surfaced while
 reviewing Phase 71: asked whether Sparkle has any existing mechanism to refresh Memory or search
 it for redundant, incomplete, or misleading content, the answer turned out to be narrow and
-scattered — `/sparkle:init`'s Memory Refresh catches the four canonical files drifting from the
+scattered — `/sparkle:ignite`'s Memory Refresh catches the four canonical files drifting from the
 **codebase**, but nothing catches them drifting from **each other**. The one place this pattern
 already works well is `commands/ship.md`'s `learn.rules-extract` (merge/expire/prune/promote for
 `agent-rules/_learned/`, just hardened against treating low recurrence as low importance) — and it
@@ -3499,11 +3499,11 @@ over-firing detector is worse than none (trains the human to ignore the report).
       local project) for a `.sparkle/` directory — on any branch or worktree, and on Chronium's
       remote where fetchable — that would hold a real, mature memory bank to read across. None
       exists: this repo isn't dogfooded on itself (`CLAUDE.md` says so), and no other local
-      project has run `/sparkle:init` and accumulated real Memory content yet. Sparkle itself has
+      project has run `/sparkle:ignite` and accumulated real Memory content yet. Sparkle itself has
       no `.sparkle/` for the same reason. The spike stays blocked, not designed around — per the
       instruction that prompted this check, a blocked spike is reported as such rather than
       simulated. Re-attempt once a project has genuinely run Sparkle for a while.
-- [ ] **If the spike holds up, fold detection into `/sparkle:init`'s Memory Refresh** as a new R4
+- [ ] **If the spike holds up, fold detection into `/sparkle:ignite`'s Memory Refresh** as a new R4
       agent reading the four canonical files together rather than one at a time, on the same
       re-run cadence as Phase 71's SBOM diff — one clock for Memory freshness, not two (§ 9.4).
 - [ ] **Report-only, human confirms, `high-stakes` exemption carries over** from the just-hardened
@@ -3793,7 +3793,7 @@ These four are one finding at two altitudes, not four independent ones: **the ch
 ### `base-standards-template.md`'s comment-style prose — rewrite in Marc's voice (was § Blocked)
 
 **Dropped 2026-09-09: the file it targets was deleted wholesale** (Marc's call — see
-**Phase 69 — `/sparkle:init` produces disposable documentation** and `CHANGELOG.md`). The
+**Phase 69 — `/sparkle:ignite` produces disposable documentation** and `CHANGELOG.md`). The
 item was blocked on Marc supplying a voice sample to rewrite the `## Comments` section
 against; there is no longer a section to rewrite. `templates/base-standards-template.md` was
 scaffolded into every project at `priority: high` / `globs: ["**/*"]` and its content is

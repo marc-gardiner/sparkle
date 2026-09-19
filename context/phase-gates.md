@@ -9,7 +9,7 @@ Phase gates are **hard blocks** that prevent a command from proceeding without p
 - **`/sparkle:verify e2e` gate** → `${CLAUDE_PLUGIN_ROOT}/context/phase-gates/e2e-gate.md`
 - **Reference Integrity Checks (Fail-Fast)** → `${CLAUDE_PLUGIN_ROOT}/context/phase-gates/reference-integrity.md`
 
-**Exempt invocation**: bare `/sparkle:init` — it bootstraps state and is exempt from all checks. Its `e2e` and `ux` subcommands are not exempt; each has its own section below.
+**Exempt invocation**: bare `/sparkle:ignite` — it bootstraps state and is exempt from all checks. Its `e2e` and `ux` subcommands are not exempt; each has its own section below.
 
 ## How to Use This File
 
@@ -188,7 +188,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 ---
 
-## Phase Gate: /sparkle:init e2e
+## Phase Gate: /sparkle:ignite e2e
 
 **Runs at**: `entry.phase-gate` (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
 
@@ -198,7 +198,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 ---
 
-## Phase Gate: /sparkle:init ux
+## Phase Gate: /sparkle:ignite ux
 
 **Runs at**: `entry.phase-gate` (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
 
@@ -211,7 +211,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      ```
      PHASE GATE FAILED: --live-walk requires .sparkle/e2e-config.md for persona resolution.
 
-     Resolution: Run /sparkle:init e2e first.
+     Resolution: Run /sparkle:ignite e2e first.
      ```
      **STOP** — do not proceed.
 
@@ -245,7 +245,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
      /sparkle:c4 requires an initialized Memory.
 
-     Resolution: Run /sparkle:init first.
+     Resolution: Run /sparkle:ignite first.
      ```
      **STOP** — do not proceed.
 

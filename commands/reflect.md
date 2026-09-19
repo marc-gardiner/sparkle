@@ -196,7 +196,7 @@ Analyze task-specific agent logs using this priority:
 2. **Fallback**: If by-task directory is missing or empty, scan .untracked/agent-logs/claude/ date directories (and, on pre-2026-08-08 projects, .agent-logs/claude/ at the repo root instead)
    - Filter logs by task date range (from task file timestamps)
    - Search log content for the task slug to confirm relevance
-   - Warn: "Note: by-task log index not available. Run /sparkle:init to upgrade session logging."
+   - Warn: "Note: by-task log index not available. Run /sparkle:ignite to upgrade session logging."
 
 Extract metrics from whichever source is used:
   - Total tool calls by type

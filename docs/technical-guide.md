@@ -129,8 +129,8 @@ own `.sparkle/tasks/<slug>.md`, so interruption recovery is just "re-enter the l
 
 One lane sits outside this spine and carries **no ledger entry**, because its commands
 generate knowledge or configure the repo rather than advancing a work item: `ops`
-(`/sparkle:c4`, `/sparkle:rules-index`, `/sparkle:init ux`, `/sparkle:init`,
-`/sparkle:doctor`, `/sparkle:roadmap`, `/sparkle:init e2e`).
+(`/sparkle:c4`, `/sparkle:rules-index`, `/sparkle:ignite ux`, `/sparkle:ignite`,
+`/sparkle:doctor`, `/sparkle:roadmap`, `/sparkle:ignite e2e`).
 
 `/sparkle:research` is the one command that can go either way. It is a lifecycle node
 (`spec.research`, ahead of `spec.intake`) because research is what a task file gets
@@ -277,7 +277,7 @@ reviewer split), all reproducible from the command above:
 - **`walk` is two agents that differ only in what they write at the end.**
   `e2e-walker-agent` and `ux-walker-agent` share a 14-entry tool grant, byte for byte, and
   both drive a live app in a browser. One writes journey findings for `/sparkle:verify e2e`,
-  the other drafts `ux-patterns.md` for `/sparkle:init ux`. The browser-driving half is
+  the other drafts `ux-patterns.md` for `/sparkle:ignite ux`. The browser-driving half is
   identical; only the output contract differs.
 - **Fan-in aggregation ships under four names.** `c4-entity-aggregator-agent`,
   `c4-glossary-aggregator-agent`, `research-synthesis-agent` and `e2e-synthesizer-agent` all
@@ -308,7 +308,7 @@ is separate work and deliberately not done here.**
 
 **(a) Is the walker / report-writer / spec-writer trio actually E2E-specific?** No. The `e2e-`
 prefix names the shape, not the caller — the four `e2e-*` agents are owned by two different
-commands (three by `/sparkle:verify`, one by `/sparkle:init`), which is already visible in the
+commands (three by `/sparkle:verify`, one by `/sparkle:ignite`), which is already visible in the
 map's owning-command column and is not what a prefix is for. `walk` in particular is general
 capability: driving a live app and recording what happened is the same act whether the output
 is an E2E finding or a UX pattern. The report-writer and spec-writer are weaker cases —
@@ -329,7 +329,7 @@ now exists and hands back a coherent set plus a missing measurement, not a verdi
 ownership, yes with one visible seam: 11 of 15 commands own no agents at all, and the four
 that do (`build`, `c4`, `research`, `design`, plus single-agent `plan`, `reflect`, `verify`,
 `init`) are the multi-agent fan-outs of §3. The seam is that `ux-walker-agent` is owned by
-`/sparkle:init` while its three siblings are owned by `/sparkle:verify` — one capability
+`/sparkle:ignite` while its three siblings are owned by `/sparkle:verify` — one capability
 reached through two front doors, which is a cohesion cost the naming currently hides.
 
 ### Where the vocabulary bent

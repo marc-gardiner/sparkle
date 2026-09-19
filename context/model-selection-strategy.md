@@ -65,13 +65,13 @@ thin-dispatcher commands like `/sparkle:build` and `/sparkle:ship`.
 
 Rows are **invocations, not files.** `/sparkle:verify` and `/sparkle:verify e2e` are one
 command file dispatching to different work, so they carry different tiers; the same holds
-for the three `/sparkle:init` rows.
+for the three `/sparkle:ignite` rows.
 
 | Command | Model | Rationale |
 |---------|-------|-----------|
-| `/sparkle:init` | **Haiku** | Simple file reading, task analysis, routing logic |
-| `/sparkle:init e2e` | **Sonnet** | Interview-driven setup — structured but conversational |
-| `/sparkle:init ux` | **Sonnet** | Orchestration (spawns the UX walker for live-walk mode) |
+| `/sparkle:ignite` | **Haiku** | Simple file reading, task analysis, routing logic |
+| `/sparkle:ignite e2e` | **Sonnet** | Interview-driven setup — structured but conversational |
+| `/sparkle:ignite ux` | **Sonnet** | Orchestration (spawns the UX walker for live-walk mode) |
 | `/sparkle:plan` | **Opus** | Complex planning requiring deep strategic thinking |
 | `/sparkle:design` | **Sonnet** | Orchestration logic (delegates to subagents) |
 | `/sparkle:build` | **Sonnet** | Orchestration logic (delegates to subagents) |

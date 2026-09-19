@@ -52,12 +52,12 @@ There is no registry file to update: the task registry **is** `git ls-tree <meta
 ## Prerequisites
 
 For Level 2-4 tasks, the typical flow is:
-1. `/sparkle:init` - Memory setup (if not already done)
+1. `/sparkle:ignite` - Memory setup (if not already done)
 2. `/sparkle:roadmap feature create` - Create feature with complexity evaluation
 3. `/sparkle:plan` - This command (creates task linked to feature)
 
 **Required state:**
-- Memory exists (`/sparkle:init` completed)
+- Memory exists (`/sparkle:ignite` completed)
 - Feature created in roadmap with complexity (for new tasks) — visible at `<metadata_branch>:.sparkle/roadmap/<feat-slug>.md`, or pending merge on `chore/sparkle-admin`
 - OR: Task file already has `feature: <feat-slug>` frontmatter (resuming an existing task)
 
@@ -87,7 +87,7 @@ Before processing, verify memory compatibility.
    MEMORY VERSION UNKNOWN
 
    No .sparkle/sparkle-config.md found.
-   Run /sparkle:init to initialize or update your memory.
+   Run /sparkle:ignite to initialize or update your memory.
    ```
    **STOP** — do not proceed.
 
@@ -105,7 +105,7 @@ Before processing, verify memory compatibility.
      Installed plugin:      v[plugin_version]
 
      This project's Memory predates the current release.
-     Run /sparkle:init to refresh your memory to the latest format.
+     Run /sparkle:ignite to refresh your memory to the latest format.
      ```
      **STOP** — do not proceed until the refresh is complete.
 

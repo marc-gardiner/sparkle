@@ -40,7 +40,7 @@ obvious from its name, not something you have to already know or go look up.
 
 What started as a rename pass became a real taxonomy redesign once we looked at what each
 command actually does: several were misnamed (`creative`, `spike` were jargon), several
-existed as separate commands only because `/sparkle:init` never grew subcommands the way
+existed as separate commands only because `/sparkle:ignite` never grew subcommands the way
 `/sparkle:roadmap` did (`uat-init`, `ux-ingest`), `verify` and `uat` are both "prove it
 works" checks that don't need to be two files, and `auto-build` turned out to have a real,
 already-tracked conflict with this repo's own guiding principles.
@@ -159,9 +159,9 @@ inline makes ~1,500 lines that load on **every** invocation, including
 `/sparkle:ops-init ux`. `verify.md` (344) plus `uat.md` (481) is 825 on the same terms.
 That is progressive context loading run in reverse.
 
-The pattern to follow already exists: `context/init/` holds init's sub-flows today.
+The pattern to follow already exists: `context/ignite/` holds init's sub-flows today.
 `ops-init.md` stays thin and each subcommand branch loads
-`context/init/ux-ingest.md` or `context/init/uat-init.md`; `verify.md` stays thin and
+`context/ignite/ux-ingest.md` or `context/ignite/uat-init.md`; `verify.md` stays thin and
 `verify uat` loads `context/verify/uat.md`. The merged command files should end up
 *shorter* than `init.md` is now, not longer.
 
@@ -337,19 +337,19 @@ concatenation" above.
 1. `uat.md` → a `verify uat` subcommand of `verify.md`, its body moved to
    `context/verify/uat.md`.
 2. `uat-init.md` and `ux-ingest.md` → `init uat` / `init ux` subcommands of `init.md`,
-   bodies moved to `context/init/`.
+   bodies moved to `context/ignite/`.
 3. Graph: rekey `entry.dispatch-fork` to invocation names; keep `ops.ux-ingest` and
    `ops.uat-init` as distinct nodes; rewrite the branch comment.
 4. Live-test the merged commands' argument parsing in a scratch project *before* the
    renames land on top of them — a parsing bug is much easier to see when the command is
-   still called `/sparkle:init`.
+   still called `/sparkle:ignite`.
 5. Guards + `tests/run.sh`.
 
 *Two things the plan above did not anticipate came out with it.* **The default flows had to
 move out too**, not just the merged-in ones: leaving `init.md`'s own 950-line bootstrap inline
-would have made `/sparkle:init ux` load ~1,150 lines to do 200 lines of work — the exact
+would have made `/sparkle:ignite ux` load ~1,150 lines to do 200 lines of work — the exact
 failure this section names, arriving through the door it was not watching. So
-`context/init/init-flow.md` and `context/verify/code-verification.md` exist alongside the two
+`context/ignite/ignite-flow.md` and `context/verify/code-verification.md` exist alongside the two
 merged sub-flows, and the dispatchers are 115 and 137 lines. **And G13 needed relaxing**: a
 node's `command` had to become the whole invocation (`sparkle:verify uat`), because
 `/sparkle:go` reads that field to tell a user what to run, and a bare `sparkle:verify` at
@@ -413,7 +413,7 @@ Per-PR, beyond the guards:
   references, no orphaned graph node, no `AUTO_BUILD_COMPLETE` left in `STATUS_MARKERS`.
   Run `benchmark/smoke.py` — it has not been runnable since Phase 24 renamed `archive`, so
   a green run is a real repair, not a regression check
-- **PR2:** invoke `/sparkle:init`, `/sparkle:init ux`, `/sparkle:init uat`,
+- **PR2:** invoke `/sparkle:ignite`, `/sparkle:ignite ux`, `/sparkle:ignite uat`,
   `/sparkle:verify` and `/sparkle:verify uat` in a scratch project — subcommand parsing
   branches correctly, and each subcommand loads only its own context file (check the
   loaded-file list, not just the outcome: a merge that works by pasting everything inline

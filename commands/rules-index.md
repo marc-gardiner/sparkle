@@ -28,7 +28,7 @@ Allow users to supply project-specific agent instructions that get loaded contex
 
 ## Prerequisites
 
-- Memory initialized (`/sparkle:init` completed)
+- Memory initialized (`/sparkle:ignite` completed)
 - Optional: `.sparkle/agent-rules/` directory with rule files
 
 ## Rule File Format

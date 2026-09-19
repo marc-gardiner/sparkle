@@ -68,7 +68,7 @@
 # SEVERAL NODES MAY NAME ONE COMMAND FILE, AND THAT IS NOT A DUPLICATE. `ship`
 # performs three (`learn.rules-extract`, `land.archive`, `land.pr`); since the
 # v5.1.0 merges, `verify` performs `verify.verify-gate` and `verify.e2e-gate`, and
-# `init` performs `ops.init`, `ops.e2e-init` and `ops.ux-ingest`. A node's
+# `ignite` performs `ops.ignite`, `ops.e2e-init` and `ops.ux-ingest`. A node's
 # `command` is therefore the full INVOCATION — `sparkle:verify e2e`, not
 # `sparkle:verify` — because that is what /sparkle:go has to print for the
 # routing to be usable. Merging how a behaviour is TYPED is not a claim that the
@@ -185,7 +185,7 @@ nodes:
     decided_by: config
     # A branch key is an INVOCATION, not a command. It used to be one key per
     # command file, and the merges broke that: `verify` and `verify e2e` are one
-    # file, `init`, `init ux` and `init e2e` are another, and a single `verify`
+    # file, `ignite`, `ignite ux` and `ignite e2e` are another, and a single `verify`
     # key cannot route to two different nodes depending on an argument. So the
     # key is the whole typed invocation with its subcommand, `_`-joined, and one
     # command file may own several keys. What the branch VALUE names is
@@ -209,9 +209,9 @@ nodes:
       go: land.worktree-clean
       c4: ops.c4
       rules_index: ops.rules-index
-      init: ops.init
-      init_ux: ops.ux-ingest
-      init_e2e: ops.e2e-init
+      ignite: ops.ignite
+      ignite_ux: ops.ux-ingest
+      ignite_e2e: ops.e2e-init
       doctor: ops.doctor
       roadmap: ops.roadmap
 
@@ -519,7 +519,7 @@ nodes:
   #
   # Everything task-independent, in one lane: knowledge generation about the
   # codebase (`c4`, `rules-index`, `ux-ingest`) and repo/process configuration
-  # (`init`, `doctor`, `roadmap`, `e2e-init`).
+  # (`ignite`, `doctor`, `roadmap`, `e2e-init`).
   #
   # These were two lanes until v6.0.0 — `map` and `ops`. The split classified
   # nodes by what their OUTPUT was about, which is not something the graph does
@@ -550,13 +550,13 @@ nodes:
   - id: ops.ux-ingest
     kind: work
     does: Scaffold ux-patterns.md so E2E's UX-conformance pass has a baseline to check against.
-    command: sparkle:init ux
+    command: sparkle:ignite ux
     next: ops.done-end
 
-  - id: ops.init
+  - id: ops.ignite
     kind: work
     does: Initialize the memory bank and git branching config for the project.
-    command: sparkle:init
+    command: sparkle:ignite
     next: ops.done-end
 
   - id: ops.doctor
@@ -574,7 +574,7 @@ nodes:
   - id: ops.e2e-init
     kind: work
     does: Interview-driven setup of E2E infrastructure config (base URLs, auth, personas, viewports).
-    command: sparkle:init e2e
+    command: sparkle:ignite e2e
     next: ops.done-end
 
   - id: ops.done-end

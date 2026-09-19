@@ -65,7 +65,7 @@ Evaluate the technical implementation:
 Evaluate the workflow system itself:
 
 **Command Workflow:**
-- Was the command sequence appropriate? (/sparkle:init -> /sparkle:plan -> /sparkle:design -> /sparkle:build -> /sparkle:reflect -> /sparkle:ship)
+- Was the command sequence appropriate? (/sparkle:ignite -> /sparkle:plan -> /sparkle:design -> /sparkle:build -> /sparkle:reflect -> /sparkle:ship)
 - Note: Reflection is invoked via the /sparkle:reflect command after all /sparkle:build phases complete
 - Any missing commands that would have helped?
 - Any unnecessary steps?
@@ -106,7 +106,7 @@ Extract and analyze metrics from agent logs using this priority:
 
 1. **Primary**: `.untracked/agent-logs/claude/by-task/<slug>/` — task-scoped log directory. Each file is a symlinked session log (plan, creative, build, or subagent session) for this task. Logs contain a `**Task IDs**` header field for verification (it carries the slug on v2 projects). *(Pre-2026-08-08 projects logged to `.agent-logs/` at the repo root — check there too if the new path is empty.)*
 
-2. **Fallback** (if by-task directory is missing/empty): Scan `.untracked/agent-logs/claude/` date directories (and, on pre-2026-08-08 projects, `.agent-logs/claude/` at the repo root), filter by task date range, and search log content for the slug. If using this fallback, note in the reflection: "Session logs not task-indexed. Run /sparkle:init to upgrade."
+2. **Fallback** (if by-task directory is missing/empty): Scan `.untracked/agent-logs/claude/` date directories (and, on pre-2026-08-08 projects, `.agent-logs/claude/` at the repo root), filter by task date range, and search log content for the slug. If using this fallback, note in the reflection: "Session logs not task-indexed. Run /sparkle:ignite to upgrade."
 
 **Metrics to Extract:**
 1. **Tool Utilization** - Count by tool type (Read, Edit, Write, Bash, Task, etc.)

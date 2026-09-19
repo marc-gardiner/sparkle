@@ -64,7 +64,7 @@ graph, and a half-written options analysis is not on the graph.
    `.sparkle/` directory). If absent, **STOP** immediately with:
 
    ```
-   Memory bank not found. Run /sparkle:init first.
+   Memory bank not found. Run /sparkle:ignite first.
    ```
 
    No research is attempted. *(Satisfies AC-ERROR-3.)*

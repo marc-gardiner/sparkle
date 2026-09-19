@@ -37,7 +37,7 @@ esac
 [ $# -le 1 ] || die "too many arguments (got $#, expected at most 1)"
 
 ROOT="${1:-.sparkle}"
-[ -d "$ROOT" ] || die "memory root not found: $ROOT (run /sparkle:init first)"
+[ -d "$ROOT" ] || die "memory root not found: $ROOT (run /sparkle:ignite first)"
 
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd) || die "cannot resolve script directory"
 SAFETY="$SCRIPT_DIR/rules-safety-guard.sh"
