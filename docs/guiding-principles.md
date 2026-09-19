@@ -16,7 +16,7 @@ Lens 1 and Lens 4 are the same discipline pointed at different budgets: Lens 1 r
 
 ## Founding choices
 
-Four structural decisions predate the lenses and shape everything they are applied to. They are recorded here rather than in `README.md` because they are rationale, not description — a reader asking *why is Sparkle built like this* comes to this document, and a reader asking *what does Sparkle do* should not have to read past four Q&As to find out. Moved here 2026-09-03.
+Five structural decisions predate the lenses and shape everything they are applied to. They are recorded here rather than in `README.md` because they are rationale, not description — a reader asking *why is Sparkle built like this* comes to this document, and a reader asking *what does Sparkle do* should not have to read past four Q&As to find out. Moved here 2026-09-03.
 
 Unlike the lenses below, these are not tests to apply. They are settled choices, written down so a future change that contradicts one is recognised as a reversal rather than made by accident.
 
@@ -27,6 +27,8 @@ Unlike the lenses below, these are not tests to apply. They are settled choices,
 **Why subagent delegation?** Three separate wins that happen to share a mechanism: a fresh context per agent means a long task cannot overflow the one it started in; independent work runs concurrently rather than in sequence; and an agent given one job with one set of inputs can be evaluated, improved, or replaced on its own. The constraint that keeps it honest is Lens 1's *Isolate* — delegation only pays when the work moved out is larger than the context needed to describe it, which is why `context/subagent-dispatch.md` exists rather than a general encouragement to spawn agents.
 
 **Why TDD enforcement?** A test written before the code is a specification; a test written after it is a description of whatever got built. Writing it first is what makes the difference between the two checkable. It catches defects while the author still holds the context, and it is what makes later refactoring safe enough to attempt. Batched execution keeps the fix loop's context small (`context/affected-test-selection.md`). What TDD alone does *not* prove is whether the tests are any good — that gap, and what closes it, is `docs/quality-engineering-strategy.md`.
+
+**What decides the shape of the harness?** The topography of a harness should be informed by your product ontology, but driven by user workflows and failure modes. The ontology — the things the product is about — names the nouns and shows where the natural seams are. It does not say where a command, an agent, or a gate belongs. That comes from two other things: how a person actually moves through the work, and where the work actually breaks. So the graph's lanes follow the path someone walks (`spec → build → verify → learn → land`), not the shape of the data, and a gate earns its place by a failure it prevents, not by a tidy taxonomy. When a proposed command, agent, or guard can be justified only by the ontology ("there is a Foo, so there should be a Foo agent"), that is the signal to ask which workflow it serves and which failure it stops.
 
 ---
 
