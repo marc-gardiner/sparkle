@@ -1,9 +1,9 @@
 # Init — Learner Loop setup (SBOM, toolchain, skill map)
 
-**Loaded by** `context/init/init-flow.md § Optional Learner Loop Setup (Greenfield + Brownfield)`,
-inline, the same way `context/init/init-flow.md § Optional E2E Setup (Greenfield + Brownfield)`
+**Loaded by** `context/ignite/ignite-flow.md § Optional Learner Loop Setup (Greenfield + Brownfield)`,
+inline, the same way `context/ignite/ignite-flow.md § Optional E2E Setup (Greenfield + Brownfield)`
 loads `e2e-init.md`. Not a
-standalone `/sparkle:init` subcommand — there is no `/sparkle:init learn` token; this file only
+standalone `/sparkle:ignite` subcommand — there is no `/sparkle:ignite learn` token; this file only
 ever runs as part of the default init flow, on first run when the user opts in.
 
 **What this builds**: the Learner Loop's backbone, per `docs/learner-loop-design.md` § 3-5 —
@@ -13,7 +13,7 @@ log entry, the plan-time preview, `/sparkle:learn`, measurement); those read `sk
 once it exists but are not part of this step.
 
 **Default location**: `.sparkle/.local/learning/` (§ 6) — gitignored by `.sparkle/.local/`'s
-existing `.gitignore` entry (`context/init/init-flow.md § Create Minimal Memory (Greenfield) + v2 Directory Structure (Both Paths)`),
+existing `.gitignore` entry (`context/ignite/ignite-flow.md § Create Minimal Memory (Greenfield) + v2 Directory Structure (Both Paths)`),
 so nothing this step writes needs a commit. This is the design's candidate default, not yet
 confirmed against real multi-project usage; a project can move it by hand-editing the paths
 below after the fact.
@@ -22,11 +22,11 @@ below after the fact.
 
 ## When It Runs
 
-- Offered inline by `context/init/init-flow.md § Optional Learner Loop Setup (Greenfield + Brownfield)`, after
-  the optional C4 recommendation (`context/init/init-flow.md § Optional C4 Architecture Documentation (Brownfield Only)`),
+- Offered inline by `context/ignite/ignite-flow.md § Optional Learner Loop Setup (Greenfield + Brownfield)`, after
+  the optional C4 recommendation (`context/ignite/ignite-flow.md § Optional C4 Architecture Documentation (Brownfield Only)`),
   on **both** greenfield and brownfield first runs — only when the user opts in.
 - On every re-run once `skill-map.yaml` already exists, this file is **not** re-entered — the
-  refresh instead runs through `context/init/memory-refresh.md`'s SBOM diff sub-step, which
+  refresh instead runs through `context/ignite/memory-refresh.md`'s SBOM diff sub-step, which
   updates the same files without repeating the interview.
 
 ## Memory Integration
@@ -79,10 +79,10 @@ short hand-kept toolchain file, and the first skill map to
 Set up the Learner Loop now? [y/N]:
 ```
 
-If **N**: continue to `context/init/init-flow.md § Commit Init Writes (Branch Routing)` (this file
+If **N**: continue to `context/ignite/ignite-flow.md § Commit Init Writes (Branch Routing)` (this file
 contributes nothing further). Print no further output — same "skipped silently if declined"
-discipline as E2E (`context/init/init-flow.md § Optional E2E Setup (Greenfield + Brownfield)`) and C4
-(`context/init/init-flow.md § Optional C4 Architecture Documentation (Brownfield Only)`).
+discipline as E2E (`context/ignite/ignite-flow.md § Optional E2E Setup (Greenfield + Brownfield)`) and C4
+(`context/ignite/ignite-flow.md § Optional C4 Architecture Documentation (Brownfield Only)`).
 
 If **Y**: continue.
 
@@ -221,7 +221,7 @@ This is gitignored and local to this machine. Nothing reads it yet (Phase 71 Ste
 not built) — it's ready for when they are.
 ```
 
-Add one line to `context/init/init-flow.md § Final Summary and Next Steps` noting the Learner Loop was
+Add one line to `context/ignite/ignite-flow.md § Final Summary and Next Steps` noting the Learner Loop was
 configured, same pattern as the E2E and C4 notes.
 
 ---
@@ -229,8 +229,8 @@ configured, same pattern as the E2E and C4 notes.
 ## Usage
 
 There is no direct invocation — this file only runs inline from
-`context/init/init-flow.md § Optional Learner Loop Setup (Greenfield + Brownfield)`. To redo the setup
-after declining it, re-run `/sparkle:init` (that section re-offers it as long as
+`context/ignite/ignite-flow.md § Optional Learner Loop Setup (Greenfield + Brownfield)`. To redo the setup
+after declining it, re-run `/sparkle:ignite` (that section re-offers it as long as
 `skill-map.yaml` doesn't exist yet).
 
 ---
@@ -243,7 +243,7 @@ after declining it, re-run `/sparkle:init` (that section re-offers it as long as
 | SBOM generation command errors | Print the error; skip the rest of this file; write nothing |
 | Gradle project (`build.gradle`) | Print the one-time plugin snippet and skip; no auto-edit of `build.gradle` |
 | Multiple ecosystem manifests | Ask which is primary; multi-manifest aggregation is a known gap, not built |
-| User declines the skill-map proposal (`n`) | Discard; `skill-map.yaml` is not written, so `/sparkle:init`'s next re-run offers this step again |
+| User declines the skill-map proposal (`n`) | Discard; `skill-map.yaml` is not written, so `/sparkle:ignite`'s next re-run offers this step again |
 | `product.md`/`architecture.md` missing or has no roadmap hints | `future_arms: {}` — never fabricated |
 
 ---
@@ -251,7 +251,7 @@ after declining it, re-run `/sparkle:init` (that section re-offers it as long as
 ## Notes
 
 - This step is **idempotent by absence**: once `skill-map.yaml` exists,
-  `context/init/init-flow.md § Optional Learner Loop Setup (Greenfield + Brownfield)` never re-offers it —
-  `context/init/memory-refresh.md`'s SBOM diff sub-step takes over from here on every re-run.
+  `context/ignite/ignite-flow.md § Optional Learner Loop Setup (Greenfield + Brownfield)` never re-offers it —
+  `context/ignite/memory-refresh.md`'s SBOM diff sub-step takes over from here on every re-run.
 - Nothing this file writes is read by an agent (`docs/learner-loop-design.md` § 2 principle 1)
   — it is written for a human, and for Phase 71's later steps once they're built.

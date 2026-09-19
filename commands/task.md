@@ -153,7 +153,7 @@ The flag is informational — does NOT block the workflow.
 ```
 IF .sparkle/ directory does NOT exist:
     STOP with message:
-    "Memory not initialized. Run /sparkle:init first to set up Memory."
+    "Memory not initialized. Run /sparkle:ignite first to set up Memory."
 ```
 
 ---
@@ -512,7 +512,7 @@ User: /sparkle:task Update database timeout to 30 seconds
 ### No Memory
 ```
 ERROR: Memory not initialized.
-Run /sparkle:init first to set up Memory for this project.
+Run /sparkle:ignite first to set up Memory for this project.
 ```
 
 ### Uncommitted Memory Changes

@@ -35,12 +35,12 @@ Run every check; never stop at the first failure. Collect results, then render t
 
 ### C1: sparkle-config validity
 
-- Use Glob to check `.sparkle/sparkle-config.md` exists. Missing → RED, fix: `Run /sparkle:init to create sparkle-config.md`.
-- Use Grep for `\*\*Sparkle Version\*\*`. Missing → RED, fix: `Run /sparkle:init to stamp the memory version`.
+- Use Glob to check `.sparkle/sparkle-config.md` exists. Missing → RED, fix: `Run /sparkle:ignite to create sparkle-config.md`.
+- Use Grep for `\*\*Sparkle Version\*\*`. Missing → RED, fix: `Run /sparkle:ignite to stamp the memory version`.
 - Validate the git keys (`metadata_branch`, `protected_branches`, `pr_target`, `worktree_root`) — each is required:
   - `metadata_branch` names an existing branch (`git show-ref --verify refs/heads/<branch>` or `refs/remotes/origin/<branch>`) → else RED, fix: `metadata_branch '<value>' does not exist`.
   - `pr_target` is listed in `protected_branches` or equals `metadata_branch` → else YELLOW, fix: `pr_target should normally equal metadata_branch`.
-  - `worktree_root` is present and a writable-looking path (no validation beyond non-empty) → else RED, fix: `worktree_root is required — run /sparkle:init to set it`.
+  - `worktree_root` is present and a writable-looking path (no validation beyond non-empty) → else RED, fix: `worktree_root is required — run /sparkle:ignite to set it`.
 
 ### C2: .gitignore covers .sparkle/.local/
 
@@ -57,7 +57,7 @@ Run every check; never stop at the first failure. Collect results, then render t
   ```bash
   git shortlog -sn --all | wc -l
   ```
-- If >1 contributor AND `.github/CODEOWNERS` does not exist (Glob) → YELLOW, fix: `Create .github/CODEOWNERS routing .sparkle/ paths to a review group (offered by /sparkle:init)`.
+- If >1 contributor AND `.github/CODEOWNERS` does not exist (Glob) → YELLOW, fix: `Create .github/CODEOWNERS routing .sparkle/ paths to a review group (offered by /sparkle:ignite)`.
 - Single contributor or CODEOWNERS present → GREEN.
 
 ### C4: PR CLI installed and authenticated
@@ -115,7 +115,7 @@ Detects files that have drifted from the canonical layout (`${CLAUDE_PLUGIN_ROOT
 - Classify every basename against the manifest using its **Drift Classification Rule** (case-fold based, general — never hard-code individual filenames). Severities:
   - **COLLISION** (two paths case-fold to the same canonical name, both content-bearing) → **RED**, fix: `/sparkle:doctor --normalize` (keeps canonical, archives the variant for manual merge).
   - **VARIANT** (single mis-cased file, e.g. `Product.md` → `product.md`) or **MISPLACED** → **YELLOW**, fix: `/sparkle:doctor --normalize`.
-  - **MISSING** required canonical file/dir → **YELLOW**, fix: `Run /sparkle:init (or restore <file>)`.
+  - **MISSING** required canonical file/dir → **YELLOW**, fix: `Run /sparkle:ignite (or restore <file>)`.
   - **STRAY** (unknown file) → **ℹ INFO**, advisory only — never flagged for deletion.
 - No drift → GREEN.
 
@@ -128,8 +128,8 @@ Sparkle attaches a `sparkle:*` category label to every PR it opens; `gh` silentl
   ```bash
   gh label list --limit 200 --json name -q '.[].name'
   ```
-  Canonical set: `sparkle:feature`, `sparkle:chore-admin`, `sparkle:learning-consolidation`, `sparkle:init`, `sparkle:migration`.
-- Any missing → YELLOW, fix: `Run /sparkle:doctor --normalize to provision the sparkle:* label set` (or `/sparkle:init` on a fresh project).
+  Canonical set: `sparkle:feature`, `sparkle:chore-admin`, `sparkle:learning-consolidation`, `sparkle:ignite`, `sparkle:migration`.
+- Any missing → YELLOW, fix: `Run /sparkle:doctor --normalize to provision the sparkle:* label set` (or `/sparkle:ignite` on a fresh project).
 - All present → GREEN.
 
 ### C10: dedicated-lane integrity
@@ -207,7 +207,7 @@ health, not context sizing. This is the deliberate fix for that collision, not a
 coincidence: the check below is real, not a placeholder that leaves the name ambiguous.
 
 - **CLAUDE.md weight.** Use Glob for the project's root `CLAUDE.md`. Absent → ℹ INFO skip
-  (`no CLAUDE.md — run /sparkle:init`). Present: count lines (`wc -l`). CLAUDE.md loads on
+  (`no CLAUDE.md — run /sparkle:ignite`). Present: count lines (`wc -l`). CLAUDE.md loads on
   every turn of every session regardless of whether Sparkle is in use that session
   (the same cost Phase 11 cut `templates/CLAUDE-template.md` from 631 to 93 lines to
   address) — a project copy that has grown back past the shipped template's ~93-line
@@ -257,7 +257,7 @@ source** stops being silent too.
 
 Phase 67 renamed the `uat` lane to `e2e` — `.sparkle/uat-config.md` → `.sparkle/e2e-config.md`,
 the `## UAT` config section → `## E2E`, and the `.sparkle/uat/` runtime directory (reports,
-specs, `artifacts/`) → `.sparkle/e2e/`. A project that ran `/sparkle:init uat` before the
+specs, `artifacts/`) → `.sparkle/e2e/`. A project that ran `/sparkle:ignite uat` before the
 rename still carries the old names; this check finds them so `--normalize` can migrate.
 
 - Use Glob for `.sparkle/uat-config.md`. Present → RED, fix: `Run /sparkle:doctor --normalize
@@ -320,7 +320,7 @@ Reconciles drift back to the canonical state: **C8** structure/naming drift, the
    - **VARIANT / MISPLACED** → `git mv <actual> <canonical>` (rename to canonical casing / correct directory). On a case-insensitive filesystem, rename via a temp name (`git mv Product.md _tmp && git mv _tmp product.md`) so the case-only change takes.
    - **COLLISION, only one side content-bearing** → keep the content-bearing file under the canonical name; delete the empty one.
    - **COLLISION, both content-bearing** → keep the canonical-cased file; move the variant to `.sparkle/.archive-drift/<name>.<n>` (committed, not deleted) and flag it **RED** in the summary as needing a manual merge. Never auto-merge prose.
-   - **MISSING** → report only (normalize never fabricates content); point to `/sparkle:init`.
+   - **MISSING** → report only (normalize never fabricates content); point to `/sparkle:ignite`.
    - **STRAY** → never touched; reported with its C8 guidance.
 3. **Provision the C9 label set** (idempotent; runs directly, not via the admin PR — labels are repo-side, not files). Skip silently if no PR CLI. Using the `ensure_label` helper from `context/pr-conventions.md § Label provisioning`, ensure all five `sparkle:*` labels exist:
    ```bash
@@ -328,10 +328,10 @@ Reconciles drift back to the canonical state: **C8** structure/naming drift, the
    ensure_label "sparkle:feature"                0e8a16 "Sparkle: feature/task work"
    ensure_label "sparkle:chore-admin"            1d76db "Sparkle: rolling admin operations"
    ensure_label "sparkle:learning-consolidation" 5319e7 "Sparkle: learned-rule consolidation"
-   ensure_label "sparkle:init"                   c5def5 "Sparkle: state initialization"
+   ensure_label "sparkle:ignite"                   c5def5 "Sparkle: state initialization"
    ensure_label "sparkle:migration"              d93f0b "Sparkle: structural migration"
    ```
-4. **CODEOWNERS backfill (C3)** — only when there is >1 contributor (`git shortlog -sn --all | wc -l`) AND `.github/CODEOWNERS` is absent. Offer to write the same starter entry `context/init/init-flow.md § CODEOWNERS Offer (optional)` offers (confirm the review group; treat `--dry-run`/non-interactive as "show, don't write"):
+4. **CODEOWNERS backfill (C3)** — only when there is >1 contributor (`git shortlog -sn --all | wc -l`) AND `.github/CODEOWNERS` is absent. Offer to write the same starter entry `context/ignite/ignite-flow.md § CODEOWNERS Offer (optional)` offers (confirm the review group; treat `--dry-run`/non-interactive as "show, don't write"):
    ```
    # Memory — review all memory changes
    .sparkle/ <handle>
@@ -341,7 +341,7 @@ Reconciles drift back to the canonical state: **C8** structure/naming drift, the
 6. Print a summary: per-file action taken, labels provisioned, CODEOWNERS status, plus any RED manual-merge items the user must resolve.
 7. **Dedicated-lane reconciliation** (only in dedicated-lane mode): create `sparkle-metadata` off
    `pr_target` if missing; scaffold the sync automation for the detected host and best-effort
-   circuit-breaker patch (reuse `context/init/init-flow.md § Scaffold the Dedicated sparkle-metadata Lane`'s sync-automation-rendering and deploy-circuit-breaker sub-steps);
+   circuit-breaker patch (reuse `context/ignite/ignite-flow.md § Scaffold the Dedicated sparkle-metadata Lane`'s sync-automation-rendering and deploy-circuit-breaker sub-steps);
    provision `sparkle:sync` + `needs-manual-review` (repo-API, direct). Print the
    `CLAUDE_CODE_OAUTH_TOKEN` instruction if the probe in C11 found it absent. File writes route
    through the normalize PR; label provisioning is direct.

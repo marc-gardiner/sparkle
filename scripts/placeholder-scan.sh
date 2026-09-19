@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Reports how much of a memory file is still its template.
 #
-# The problem this exists for: a memory file scaffolded by /sparkle:init is
+# The problem this exists for: a memory file scaffolded by /sparkle:ignite is
 # read by agents as ambient context, and an unfilled `**Uptime Target**: [SLA,
 # e.g., 99.9%]` looks exactly like a decision. A reader cannot tell "nobody
 # assessed this" from "this has no requirement" — opposite facts, identical

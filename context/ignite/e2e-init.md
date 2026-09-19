@@ -1,6 +1,6 @@
 # Init — the `e2e` subcommand
 
-**Loaded by** `${CLAUDE_PLUGIN_ROOT}/commands/init.md` when `/sparkle:init e2e` is
+**Loaded by** `${CLAUDE_PLUGIN_ROOT}/commands/ignite.md` when `/sparkle:ignite e2e` is
 invoked. Populates `.sparkle/e2e-config.md` via a one-question-at-a-time interview.
 This is a one-time setup per project (re-runnable when the env or persona map
 changes).
@@ -10,20 +10,20 @@ credential vault location, persona-role → test-account map, viewport presets,
 parallelism cap, isolation strategy, and screenshot retention.
 
 **Note**: this subcommand does NOT touch `sparkle-config.md` `## E2E` (project-wide
-ergonomics). That section is written by `/sparkle:init`'s default flow and edited
+ergonomics). That section is written by `/sparkle:ignite`'s default flow and edited
 freely by users.
 
-**Graph node**: `ops.e2e-init`. `commands/init.md` has already run the entry lane
+**Graph node**: `ops.e2e-init`. `commands/ignite.md` has already run the entry lane
 and classified the subcommand before loading this file; `entry.phase-gate` executed
-the **Phase Gate: /sparkle:init e2e** section of `phase-gates.md`, whose only
+the **Phase Gate: /sparkle:ignite e2e** section of `phase-gates.md`, whose only
 behaviour is the soft overwrite prompt in `§ Overwrite Prompt` below.
 
 ---
 
 ## When It Runs
 
-- Auto-invoked by `/sparkle:init`'s default flow on greenfield projects (after `technology.md` is drafted) — only when the user opts in
-- Invokable directly any time to update config (`/sparkle:init e2e`; re-run prompts before overwriting)
+- Auto-invoked by `/sparkle:ignite`'s default flow on greenfield projects (after `technology.md` is drafted) — only when the user opts in
+- Invokable directly any time to update config (`/sparkle:ignite e2e`; re-run prompts before overwriting)
 
 ## Memory Integration
 
@@ -36,14 +36,14 @@ behaviour is the soft overwrite prompt in `§ Overwrite Prompt` below.
 
 **Does not touch:**
 - `.auth/` — credential vault is the user's job; this subcommand only records its path
-- `sparkle-config.md` — `## E2E` section belongs to `/sparkle:init`'s default flow
-- `ux-patterns.md` — UX patterns belong to `/sparkle:init ux`
+- `sparkle-config.md` — `## E2E` section belongs to `/sparkle:ignite`'s default flow
+- `ux-patterns.md` — UX patterns belong to `/sparkle:ignite ux`
 
 ## Workflow
 
 ### Parse Args
 
-`commands/init.md` has already consumed the `e2e` token. What remains:
+`commands/ignite.md` has already consumed the `e2e` token. What remains:
 
 ```
 Remaining $ARGUMENTS:
@@ -322,7 +322,7 @@ Next steps:
        - Export localStorage + cookies to .auth/<persona>.json
        (Specific tooling varies by app — see your team's runbook.)
 
-  2. Optionally run /sparkle:init ux to scaffold ux-patterns.md
+  2. Optionally run /sparkle:ignite ux to scaffold ux-patterns.md
      (E2E's UX-conformance pass requires this file unless you pass
      --skip-ux-check).
 
@@ -335,8 +335,8 @@ Next steps:
 ## Usage
 
 ```
-/sparkle:init e2e           # standard interactive setup
-/sparkle:init e2e --force   # overwrite an existing e2e-config.md without prompting
+/sparkle:ignite e2e           # standard interactive setup
+/sparkle:ignite e2e --force   # overwrite an existing e2e-config.md without prompting
 ```
 
 ---

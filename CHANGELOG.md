@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [9.0.0] - 2026-09-19
+
+### Added
+
+- **A fifth founding choice in `docs/guiding-principles.md`: the harness's shape follows
+  how people work and where work breaks, not the product's data model.** The README now
+  opens with why Sparkle exists, the ideas behind it (one row per guiding-principles
+  lens), and an Honest Limits section, with the existing mechanism sections under
+  "How It Works".
+
+### Changed
+
+- **Breaking: `/sparkle:init` is now `/sparkle:ignite`**, including its subcommands
+  (`/sparkle:ignite e2e`, `/sparkle:ignite ux`). `commands/init.md` became
+  `commands/ignite.md`, `context/init/` became `context/ignite/` (`init-flow.md` is now
+  `ignite-flow.md`), the graph's `ops.init` node is `ops.ignite`, and the invocation keys
+  are `ignite`, `ignite_ux`, `ignite_e2e`. There is no `init` alias. The
+  `chore/sparkle-init` branch name and the `e2e-init.md` / `sbom-init.md` file names are
+  unchanged. Entries below keep the old name as history.
+
 ## [8.1.2] - 2026-09-17
 
 ### Fixed

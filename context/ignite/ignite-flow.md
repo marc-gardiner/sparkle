@@ -1,6 +1,6 @@
-# Init — the default flow
+# Ignite — the default flow
 
-**Loaded by** `${CLAUDE_PLUGIN_ROOT}/commands/init.md` when `/sparkle:init` is
+**Loaded by** `${CLAUDE_PLUGIN_ROOT}/commands/ignite.md` when `/sparkle:ignite` is
 invoked with no subcommand. This is the memory-and-git bootstrap: everything from
 the permission pre-provision through the final summary. The `e2e` and `ux`
 subcommands do not load it — they have their own sub-flows in this directory.
@@ -14,18 +14,18 @@ the real heading has them (the checker strips those before comparing), never a b
 number; `scripts/reference-guard.sh` (R3) checks that every such citation still
 resolves.
 `commands/doctor.md` cites
-`context/init/init-flow.md § Scaffold the Dedicated sparkle-metadata Lane` by that name.
+`context/ignite/ignite-flow.md § Scaffold the Dedicated sparkle-metadata Lane` by that name.
 
 ---
 
 ## Pre-Provision the Deny List and Confirm `defaultMode` (FIRST — before any bash) ⚡
 
-**Why first**: init's discovery, brownfield, and git-environment gather all run shell commands. Under `permissions.defaultMode: auto`, those already run prompt-free — an allowlist adds nothing (see `context/init/permissions-setup.md § Configure .claude/settings.local.json` for why Sparkle stops writing one, ROADMAP.md Phase 12). What *is* worth doing before any bash runs is the deny list (a real boundary, not a convenience) and the one question this step needs an answer to before it can promise a low-prompt gather: is this project in `auto` mode at all.
+**Why first**: init's discovery, brownfield, and git-environment gather all run shell commands. Under `permissions.defaultMode: auto`, those already run prompt-free — an allowlist adds nothing (see `context/ignite/permissions-setup.md § Configure .claude/settings.local.json` for why Sparkle stops writing one, ROADMAP.md Phase 12). What *is* worth doing before any bash runs is the deny list (a real boundary, not a convenience) and the one question this step needs an answer to before it can promise a low-prompt gather: is this project in `auto` mode at all.
 
 Do this **using the Read and Write tools only — never bash** (so this step itself costs zero permission prompts):
 
 1. **Read** `.claude/settings.local.json` if it exists (it may be absent on a fresh project).
-2. **Deep-merge the deny list + `defaultMode` handling** from `context/init/permissions-setup.md § Configure .claude/settings.local.json` into it (deny-only; never write an `allow` array), following the deep-merge rules there (strict superset; never remove or overwrite an existing entry; preserve `env` and all unknown keys). This includes that section's `defaultMode` detection — ask it now, before the gather, not after.
+2. **Deep-merge the deny list + `defaultMode` handling** from `context/ignite/permissions-setup.md § Configure .claude/settings.local.json` into it (deny-only; never write an `allow` array), following the deep-merge rules there (strict superset; never remove or overwrite an existing entry; preserve `env` and all unknown keys). This includes that section's `defaultMode` detection — ask it now, before the gather, not after.
 3. **Write** the merged result back with the Write tool.
 4. **Place the probe script for the gather**: **Read** `${CLAUDE_PLUGIN_ROOT}/templates/sparkle-probe.sh` and **Write** it to `.agent-logs/sparkle-probe.sh` (the Write tool creates `.agent-logs/` if needed). Using Read+Write here avoids a `cp "${CLAUDE_PLUGIN_ROOT}/…"` bash call (the env-var expansion would otherwise force a prompt).
 
@@ -122,7 +122,7 @@ Check if `.sparkle/` directory and core files exist.
 
 ### Brownfield Detection & Memory Bootstrap
 
-**Load**: `${CLAUDE_PLUGIN_ROOT}/context/init/brownfield-exploration.md`
+**Load**: `${CLAUDE_PLUGIN_ROOT}/context/ignite/brownfield-exploration.md`
 
 This file contains the full brownfield detection workflow: codebase maturity assessment, repository structure detection (mono-repo vs poly-repo), classification criteria, 5 parallel explorer subagents, and result synthesis.
 
@@ -134,7 +134,7 @@ If classified as **greenfield**, skip to `§ Create Minimal Memory (Greenfield) 
 
 ### Memory Refresh (Existing Repos)
 
-**Load**: `${CLAUDE_PLUGIN_ROOT}/context/init/memory-refresh.md`
+**Load**: `${CLAUDE_PLUGIN_ROOT}/context/ignite/memory-refresh.md`
 
 This file contains the 3 parallel refresh agents (Tech Stack, Standards + Architecture, Product Brief) and the apply/log workflow. After refresh, proceed to `§ Git Environment Detection`.
 
@@ -144,7 +144,7 @@ This file contains the 3 parallel refresh agents (Tech Stack, Standards + Archit
 
 For greenfield projects, create minimal placeholder files (the blocks immediately below). The three blocks at the end of this step — **v2 directory structure**, **.gitignore entry**, and **sparkle-config.md** — run for BOTH greenfield and brownfield paths (brownfield runs them after `§ Brownfield Detection & Memory Bootstrap`'s synthesis writes the content files).
 
-**Note**: Even greenfield projects should have repository structure recorded (from `context/init/brownfield-exploration.md § Repository Structure Detection (Mono-repo vs Poly-repo)`) — it goes in product.md § Project Foundation, per `${CLAUDE_PLUGIN_ROOT}/context/memory-manifest.md`.
+**Note**: Even greenfield projects should have repository structure recorded (from `context/ignite/brownfield-exploration.md § Repository Structure Detection (Mono-repo vs Poly-repo)`) — it goes in product.md § Project Foundation, per `${CLAUDE_PLUGIN_ROOT}/context/memory-manifest.md`.
 
 **All four root files are scaffolded from their templates** — copy each with the Read and Write
 tools (not `cp` — the plugin root is an env-var path, which would trigger a permission prompt as
@@ -158,7 +158,7 @@ a bash command), leaving every value as a placeholder:
 | `.sparkle/technology.md` | `templates/technology-template.md` |
 
 Then record the detected repository structure
-(`context/init/brownfield-exploration.md § Repository Structure Detection (Mono-repo vs Poly-repo)`)
+(`context/ignite/brownfield-exploration.md § Repository Structure Detection (Mono-repo vs Poly-repo)`)
 under `product.md`'s `## Project Foundation` section.
 
 > **These were three inline four-line stubs until 2026-08-16**, while the templates they
@@ -213,7 +213,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json` to get the current plugi
 # .sparkle/sparkle-config.md
 ## Sparkle
 
-This section is auto-managed by `/sparkle:init`. Do not edit manually.
+This section is auto-managed by `/sparkle:ignite`. Do not edit manually.
 
 - **Sparkle Version**: [version from plugin.json]
 - **Initialized**: [today's date YYYY-MM-DD]
@@ -429,7 +429,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json` to get the current plugi
 
   ## Sparkle
 
-  This section is auto-managed by `/sparkle:init`. Do not edit manually.
+  This section is auto-managed by `/sparkle:ignite`. Do not edit manually.
 
   - **Sparkle Version**: [version from plugin.json]
   - **Initialized**: [today's date YYYY-MM-DD]
@@ -476,7 +476,7 @@ Proceeding to configure session logging and CLAUDE.md...
 
 ### Setup Session Logging Hooks (Optional)
 
-**Load**: `${CLAUDE_PLUGIN_ROOT}/context/init/permissions-setup.md`
+**Load**: `${CLAUDE_PLUGIN_ROOT}/context/ignite/permissions-setup.md`
 
 This file contains the full session logging setup workflow: fresh install vs upgrade detection, script copying, `.claude/settings.local.json` hook and permissions configuration (with merge rules), and the default allow/deny pattern list.
 
@@ -573,7 +573,7 @@ Your CLAUDE.md already contains Sparkle configuration.
 No changes needed.
 
 To update to the latest template, you can:
-1. Run: /sparkle:init --force-claude-md
+1. Run: /sparkle:ignite --force-claude-md
 2. Or manually merge from: ${CLAUDE_PLUGIN_ROOT}/templates/CLAUDE-template.md
 ```
 Proceed to `§ Verify CLAUDE.md Installation` (nothing to merge — the check above already
@@ -628,7 +628,7 @@ Do this with the Read and Write tools — **never** a shell heredoc (a single-qu
    ---
 
    # Sparkle Configuration
-   # (Added by /sparkle:init)
+   # (Added by /sparkle:ignite)
 
    <CLAUDE-template.md content>
    ```
@@ -747,7 +747,7 @@ Some expected sections are missing from CLAUDE.md:
 [List missing sections]
 
 The Sparkle workflow may not function correctly.
-Consider re-running /sparkle:init or manually adding the missing sections.
+Consider re-running /sparkle:ignite or manually adding the missing sections.
 ```
 
 **If all checks pass:**
@@ -786,19 +786,19 @@ Configure E2E now? [y/N]:
 ```
 
 If **N**: continue to `§ Optional C4 Architecture Documentation (Brownfield Only)`. E2E can be
-configured later by running `/sparkle:init e2e` directly.
+configured later by running `/sparkle:ignite e2e` directly.
 
 If **Y**:
 
-1. Run the `/sparkle:init e2e` sub-flow inline (one-question-at-a-time interview per `${CLAUDE_PLUGIN_ROOT}/context/init/e2e-init.md`).
+1. Run the `/sparkle:ignite e2e` sub-flow inline (one-question-at-a-time interview per `${CLAUDE_PLUGIN_ROOT}/context/ignite/e2e-init.md`).
 2. After e2e-config.md is written, ask:
    ```
    Scaffold ux-patterns.md? [y/N]:
    ```
-   If Y, run the `/sparkle:init ux` sub-flow inline in `--scaffold` mode (template-only — no live walk during init), per `${CLAUDE_PLUGIN_ROOT}/context/init/ux-ingest.md`.
+   If Y, run the `/sparkle:ignite ux` sub-flow inline in `--scaffold` mode (template-only — no live walk during init), per `${CLAUDE_PLUGIN_ROOT}/context/ignite/ux-ingest.md`.
 3. Add a one-line note to the final init summary so the user sees E2E was configured.
 
-**Note**: do NOT run `/sparkle:init ux --live-walk` during init. Live-walks require a working dev deployment and a captured persona token; that's a manual setup the user does between init and their first E2E run.
+**Note**: do NOT run `/sparkle:ignite ux --live-walk` during init. Live-walks require a working dev deployment and a captured persona token; that's a manual setup the user does between init and their first E2E run.
 
 ---
 
@@ -811,7 +811,7 @@ After E2E setup, recommend `/sparkle:c4` for **large brownfield codebases**. C4 
 - `.sparkle/c4/c4-index.md` already exists (already configured — leave alone)
 
 **Otherwise, evaluate "large" (heuristic, OR-combined):**
-- 3 or more components listed in .sparkle/architecture.md § Component Structure (from `context/init/brownfield-exploration.md § Launch Explorer Subagents (Brownfield Only)`, Agent 2's output), OR
+- 3 or more components listed in .sparkle/architecture.md § Component Structure (from `context/ignite/brownfield-exploration.md § Launch Explorer Subagents (Brownfield Only)`, Agent 2's output), OR
 - 50 or more source files matched in that same brownfield exploration (use **Glob** to count files matching common source patterns: `**/*.{ts,tsx,js,jsx,py,go,rs,java,kt,rb,php,cs,swift}` excluding `node_modules`, `.git`, `vendor`, build dirs)
 
 **If "large" → prompt:**
@@ -858,11 +858,11 @@ additive and entirely local: everything it writes lives under the gitignored
 
 **Skip this step entirely when:**
 - `.sparkle/.local/learning/skill-map.yaml` already exists (already configured — Memory
-  Refresh's SBOM diff sub-step takes over on re-runs, per `context/init/memory-refresh.md`).
+  Refresh's SBOM diff sub-step takes over on re-runs, per `context/ignite/memory-refresh.md`).
 - Discovery's `ECOSYSTEM ===` section found no package manifest (nothing to build an SBOM
   from).
 
-**Otherwise**, load `${CLAUDE_PLUGIN_ROOT}/context/init/sbom-init.md` inline and follow it in
+**Otherwise**, load `${CLAUDE_PLUGIN_ROOT}/context/ignite/sbom-init.md` inline and follow it in
 full — it owns the opt-in prompt, SBOM tool selection and run, the toolchain interview, and
 deriving the first `skill-map.yaml`. Skipped silently if the user declines, same as E2E and
 C4 above. Add a one-line note to the final init summary (`§ Final Summary and Next Steps`) when
@@ -872,7 +872,7 @@ it completes.
 
 ### Commit Init Writes (Branch Routing)
 
-Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (invariant 5), `/sparkle:init` writes land on **`chore/sparkle-init`** with a PR to `<metadata_branch>`.
+Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (invariant 5), `/sparkle:ignite` writes land on **`chore/sparkle-init`** with a PR to `<metadata_branch>`.
 
 **Decide the path:**
 
@@ -891,15 +891,15 @@ Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (inva
    ensure_label "sparkle:feature"                0e8a16 "Sparkle: feature/task work"
    ensure_label "sparkle:chore-admin"            1d76db "Sparkle: rolling admin operations"
    ensure_label "sparkle:learning-consolidation" 5319e7 "Sparkle: learned-rule consolidation"
-   ensure_label "sparkle:init"                   c5def5 "Sparkle: state initialization"
+   ensure_label "sparkle:ignite"                   c5def5 "Sparkle: state initialization"
    ensure_label "sparkle:migration"              d93f0b "Sparkle: structural migration"
    ```
-6. Open a PR to `<metadata_branch>` via `gh`, title prefixed `[sparkle:init]`, following `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` (`--label sparkle:init`, risk class `additive`).
+6. Open a PR to `<metadata_branch>` via `gh`, title prefixed `[sparkle:ignite]`, following `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` (`--label sparkle:ignite`, risk class `additive`).
 7. Print the PR URL, then switch back to the previous branch.
 
 **If the PR CLI is missing or unauthenticated**: halt before PR creation, leave the branch pushed, and print the branch URL so the user can open the PR manually. **Never silently fall back to a direct commit on a protected branch.**
 
-**Note**: until the init PR merges into `<metadata_branch>`, other sparkle commands won't see the memory on the metadata branch. Tell the user to merge the `[sparkle:init]` PR before starting their first task.
+**Note**: until the init PR merges into `<metadata_branch>`, other sparkle commands won't see the memory on the metadata branch. Tell the user to merge the `[sparkle:ignite]` PR before starting their first task.
 
 ---
 
@@ -955,14 +955,14 @@ Files created/updated:
     - .gitignore             - .sparkle/.local/, .untracked/ entries added
     - chore/sparkle-admin    - Rolling admin branch [created / already exists]
     - sparkle:* PR labels    - Provisioned (6) [or: skipped — no PR CLI]
-    - Init PR: [URL]         - [sparkle:init] → <metadata_branch>
+    - Init PR: [URL]         - [sparkle:ignite] → <metadata_branch>
       (or: committed directly to [branch] — unprotected/solo project)
   Session Logging:
     - .agent-logs/           - Session logging scripts
     - .claude/settings.local.json - Hook configuration
 
 Next steps:
-  [If a PR was opened] Merge the [sparkle:init] PR first: [URL]
+  [If a PR was opened] Merge the [sparkle:ignite] PR first: [URL]
 
   For features requiring planning (Level 2-4):
     /sparkle:roadmap feature create [name]

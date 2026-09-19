@@ -3,11 +3,11 @@ description: Set up Sparkle in this project — memory files, git config, option
 argument-hint: [e2e|ux] [args...]
 ---
 
-# INIT Command - Initialization & Memory Setup
+# IGNITE Command - Initialization & Memory Setup
 
 Initializes Memory for the project. This command sets up the knowledge base that powers all other workflow commands.
 
-It is also the **setup hub**: two one-time configuration flows that used to be their own commands are subcommands here — `/sparkle:init e2e` (E2E infrastructure config) and `/sparkle:init ux` (UX pattern scaffolding).
+It is also the **setup hub**: two one-time configuration flows that used to be their own commands are subcommands here — `/sparkle:ignite e2e` (E2E infrastructure config) and `/sparkle:ignite ux` (UX pattern scaffolding).
 
 **This command does NOT:**
 - Create tasks (use `/sparkle:task` for Level 1 tasks)
@@ -30,9 +30,9 @@ skip. Per-branch deltas:
 
 | Branch | Node | Entry-lane delta |
 |---|---|---|
-| *(none)* | `ops.init` | The entry lane runs **after** `context/init/init-flow.md § Pre-Provision the Deny List` — the one ordering exception in the plugin: permissions are pre-provisioned before any bash runs, and `entry.discovery-check` runs bash. |
-| `e2e` | `ops.e2e-init` | `entry.phase-gate` executes **Phase Gate: /sparkle:init e2e** in `phase-gates.md` (soft overwrite prompt only). No ordering exception — the entry lane runs first. |
-| `ux` | `ops.ux-ingest` | `entry.phase-gate` executes **Phase Gate: /sparkle:init ux** in `phase-gates.md`. No ordering exception — the entry lane runs first. |
+| *(none)* | `ops.ignite` | The entry lane runs **after** `context/ignite/ignite-flow.md § Pre-Provision the Deny List` — the one ordering exception in the plugin: permissions are pre-provisioned before any bash runs, and `entry.discovery-check` runs bash. |
+| `e2e` | `ops.e2e-init` | `entry.phase-gate` executes **Phase Gate: /sparkle:ignite e2e** in `phase-gates.md` (soft overwrite prompt only). No ordering exception — the entry lane runs first. |
+| `ux` | `ops.ux-ingest` | `entry.phase-gate` executes **Phase Gate: /sparkle:ignite ux** in `phase-gates.md`. No ordering exception — the entry lane runs first. |
 
 ---
 
@@ -44,9 +44,9 @@ skip. Per-branch deltas:
 
 | First token | Branch | Load and execute in full |
 |---|---|---|
-| *(empty)* | full initialization | `${CLAUDE_PLUGIN_ROOT}/context/init/init-flow.md` |
-| `e2e` | E2E config interview | `${CLAUDE_PLUGIN_ROOT}/context/init/e2e-init.md` |
-| `ux` | UX pattern scaffold | `${CLAUDE_PLUGIN_ROOT}/context/init/ux-ingest.md` |
+| *(empty)* | full initialization | `${CLAUDE_PLUGIN_ROOT}/context/ignite/ignite-flow.md` |
+| `e2e` | E2E config interview | `${CLAUDE_PLUGIN_ROOT}/context/ignite/e2e-init.md` |
+| `ux` | UX pattern scaffold | `${CLAUDE_PLUGIN_ROOT}/context/ignite/ux-ingest.md` |
 | anything else | — | Display the usage summary below and STOP |
 
 **Load exactly one of those files.** They are mutually exclusive branches, not
@@ -58,19 +58,19 @@ consumed here).
 ### Unrecognised First Token
 
 ```
-INIT - Initialization & Memory Setup
+IGNITE - Initialization & Memory Setup
 
 USAGE:
-  /sparkle:init                    Full project initialization (memory + git + CLAUDE.md)
-  /sparkle:init e2e [--force]      E2E infrastructure config interview (e2e-config.md)
-  /sparkle:init ux [flags]         Scaffold ux-patterns.md (--scaffold | --live-walk <url>)
+  /sparkle:ignite                    Full project initialization (memory + git + CLAUDE.md)
+  /sparkle:ignite e2e [--force]      E2E infrastructure config interview (e2e-config.md)
+  /sparkle:ignite ux [flags]         Scaffold ux-patterns.md (--scaffold | --live-walk <url>)
 
 EXAMPLES:
-  /sparkle:init                                      Initialize this project
-  /sparkle:init e2e                                  Interview for .sparkle/e2e-config.md
-  /sparkle:init e2e --force                          Overwrite an existing e2e-config.md
-  /sparkle:init ux                                   Scaffold .sparkle/ux-patterns.md
-  /sparkle:init ux --live-walk https://dev.example.com   Scaffold + draft from a live walk
+  /sparkle:ignite                                      Initialize this project
+  /sparkle:ignite e2e                                  Interview for .sparkle/e2e-config.md
+  /sparkle:ignite e2e --force                          Overwrite an existing e2e-config.md
+  /sparkle:ignite ux                                   Scaffold .sparkle/ux-patterns.md
+  /sparkle:ignite ux --live-walk https://dev.example.com   Scaffold + draft from a live walk
 
 The e2e and ux subcommands are one-time setup for /sparkle:verify e2e.
 Run them in any order; neither depends on the other.
@@ -81,7 +81,7 @@ Run them in any order; neither depends on the other.
 ## Usage
 
 ```
-/sparkle:init
+/sparkle:ignite
 ```
 
 No arguments needed for the default branch. It will:
@@ -101,11 +101,11 @@ No arguments needed for the default branch. It will:
 - **After significant codebase changes**: Refreshes Memory
 - **Starting fresh session**: Verifies Memory is current
 - **User requests refresh**: Forces full refresh
-- **Before your first `/sparkle:verify e2e` run**: `/sparkle:init e2e`, then optionally `/sparkle:init ux`
+- **Before your first `/sparkle:verify e2e` run**: `/sparkle:ignite e2e`, then optionally `/sparkle:ignite ux`
 
 ---
 
-## Next Steps After Init
+## Next Steps After Ignite
 
 | Scenario | Command |
 |----------|---------|
@@ -113,4 +113,4 @@ No arguments needed for the default branch. It will:
 | Simple Level 1 task | `/sparkle:task [task description]` |
 | New feature (Level 2+) | `/sparkle:roadmap feature create [name]` |
 | View roadmap | `/sparkle:roadmap view` |
-| Set up browser E2E | `/sparkle:init e2e` |
+| Set up browser E2E | `/sparkle:ignite e2e` |

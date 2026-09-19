@@ -37,7 +37,7 @@ Before processing, verify memory compatibility.
    MEMORY VERSION UNKNOWN
 
    No .sparkle/sparkle-config.md found.
-   Run /sparkle:init to initialize or update your memory.
+   Run /sparkle:ignite to initialize or update your memory.
    ```
    **STOP** — do not proceed.
 3. **If sparkle-config.md exists**: Read it and extract the `**Sparkle Version**` value.
@@ -48,7 +48,7 @@ Before processing, verify memory compatibility.
      ```
      MEMORY VERSION MISMATCH
 
-     Run /sparkle:init to refresh your memory to the latest format.
+     Run /sparkle:ignite to refresh your memory to the latest format.
      ```
      **STOP** — do not proceed until the refresh is complete.
 

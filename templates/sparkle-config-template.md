@@ -6,7 +6,7 @@
 
 ## Sparkle
 
-This section is auto-managed by `/sparkle:init`. Do not edit manually.
+This section is auto-managed by `/sparkle:ignite`. Do not edit manually.
 
 - **Sparkle Version**: [SPARKLE_VERSION]
 - **Initialized**: [DATE]
@@ -28,7 +28,7 @@ worktree_root: ~/sparkle-wt/<repo-slug>/
 
 Defaults shown are for single-branch (solo) projects — **classic mode**, where
 `metadata_branch` is a protected branch and bookkeeping reaches it via PR (unchanged from
-v2.0). For teams, `/sparkle:init` proposes the **dedicated `sparkle-metadata` lane** (see
+v2.0). For teams, `/sparkle:ignite` proposes the **dedicated `sparkle-metadata` lane** (see
 `context/metadata-branch-sync.md`): a fixed-name, **unprotected** memory branch that
 CI auto-syncs to a protected `pr_target`. Mode is **derived** from config —
 `dedicated-lane ⇔ metadata_branch ∉ protected_branches` — never a flag. The dedicated-lane
