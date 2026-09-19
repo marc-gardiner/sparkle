@@ -1,8 +1,17 @@
 # Sparkle
 
-An agentic build workflow plugin for Claude Code with structured task management, TDD enforcement, and intelligent context loading.
+A discipline for building real software with AI coding agents, packaged as a Claude Code plugin. It takes habits good engineers already trust — tests before code, small steps a person reviews, decisions written down, evidence over confidence — and turns them into gates the agent can't skip, instead of instructions it is asked to remember.
 
-If you've run agentic coding sessions before, you already know how they fail: context overflows past a handful of files, tests get skipped when the model is confident, decisions made on day one are gone by day three, and a crashed terminal means retracing work from scratch. Sparkle exists because those aren't prompting problems — they're architecture problems, and prompting harder doesn't fix them. What that buys you, concretely: a measured **55% cost reduction** on a Level-3 feature build with no quality drop ([how](docs/orchestrator-cost-findings.md)), tests that are structurally impossible to skip rather than just requested, and a crash that costs you a re-run of one command instead of the session. The [Why Sparkle?](#why-sparkle) section below shows the mechanism behind each claim, not just the claim.
+If you've run agentic coding sessions before, you already know how they fail: context overflows past a handful of files, tests get skipped when the model is confident, decisions made on day one are gone by day three, and a crashed terminal means retracing work from scratch. Those aren't prompting problems, they're architecture problems, and prompting harder doesn't fix them. It is the difference between a sign that says "please knock" and a lock on the door.
+
+**Why you might care:**
+- **Rules that hold.** Committing to a protected branch, committing a credential, and skipping a workflow step are each blocked by a script or hook that exits non-zero — not by a request the model can forget.
+- **Evidence, not assurance.** Each phase's tests, mutation score, and gate verdicts are written down and rendered into a one-screen trust package in the PR body, so a reviewer checks proof instead of taking "tests pass" on faith.
+- **A crash costs one command.** Position is recorded as it goes; re-run the command and it resumes where it stopped.
+- **Cheaper where it counts.** A measured **55% cost reduction** on a Level-3 feature build with no quality drop ([how](docs/orchestrator-cost-findings.md)).
+- **It learns, and says how well.** Finished work writes lessons back as rules the next task loads. How much of that learning is checked against real outcomes, rather than the model's own opinion, is stated plainly in [Honest Limits](#honest-limits).
+
+Sparkle is about doing software engineering well, not doing more of it faster. [The Ideas Behind It](#the-ideas-behind-it) explain why it is shaped the way it is; [How It Works](#how-it-works) shows the mechanism behind each claim above.
 
 **New here?**
 - Using Sparkle, no engineering background assumed → [`docs/user-guide.md`](docs/user-guide.md)
@@ -11,7 +20,9 @@ If you've run agentic coding sessions before, you already know how they fail: co
 
 ## Contents
 
-- [Why Sparkle?](#why-sparkle)
+- [The Ideas Behind It](#the-ideas-behind-it)
+- [Honest Limits](#honest-limits)
+- [How It Works](#how-it-works)
 - [Quick Start](#quick-start)
 - [Workflow Summary](#workflow-summary)
 - [Detailed Workflow](#detailed-workflow)
@@ -22,9 +33,37 @@ If you've run agentic coding sessions before, you already know how they fail: co
 
 ---
 
-## Why Sparkle?
+## The Ideas Behind It
 
-Building software with AI agents is powerful, but naive approaches hit walls quickly: context windows overflow, agents lose track of decisions, work gets duplicated, and quality becomes inconsistent. Sparkle addresses each with a structural fix — a gate, a script, or a piece of state a run can't skip — not a convention the model is asked to remember. The patterns below are why that holds up in practice, not just in principle.
+Building software with AI agents is powerful, but naive approaches hit walls quickly. Sparkle's answer is a small set of ideas, each one a question it keeps asking of its own design. They are written down in full, with how to check each one holds, in [`docs/guiding-principles.md`](docs/guiding-principles.md).
+
+**The shape of the harness follows the work, not the data.** The topography of a harness should be informed by your product ontology, but driven by user workflows and failure modes. The things a product is about tell you what the nouns are. They don't tell you where a command, an agent, or a gate belongs. That comes from how a person actually moves through the work (`spec → build → verify → learn → land`) and where the work actually breaks. A gate earns its place by a failure it prevents.
+
+Six lenses keep that honest:
+
+| Idea | The question it keeps asking | What it means for you |
+|------|------------------------------|-----------------------|
+| **Context economy** | Does the model hold only what it needs right now? | Commands load small files on demand and work goes to fresh-context subagents, so bills stay lower and agents stay on the problem in front of them |
+| **Agent security** | Is any agent trusted with more than its job needs? | Each agent is granted only the tools its job requires (the standards checker can read but not edit), and a check a script can answer runs as a script that fails closed |
+| **Vendor neutrality** | Where do we lean on one vendor's quirks, and have we said so? | The Claude Code dependencies are named and kept behind a few seams, so a future change is a read, not a rediscovery |
+| **Reviewer load** | What does this make a person check that a script could have checked? | A claim should arrive with the command that settles it, and the PR trust package is held to one screen so it actually gets read |
+| **Prose craft** | Does every sentence in a prompt earn its place? | Instructions are shorter and sharper, which is what makes a model follow them (mostly of interest if you contribute) |
+| **Compounding** | Does the next run go better, and is that checked against reality? | Lessons flow back into the next task, and the harness says which of its verdicts rest on an observation and which on the model's own opinion |
+
+Four earlier choices sit underneath: commands are markdown rather than code, context loads progressively, work is delegated to subagents, and tests come first. The reasons are in [Founding choices](docs/guiding-principles.md#founding-choices).
+
+## Honest Limits
+
+A discipline that hides where it is weak isn't one. What Sparkle does not do:
+
+- **It works with Claude Code only.** The plugin loader, hooks, and marketplace are Claude Code's own. The dependency is a deliberate trade, named in [`CLAUDE.md`](CLAUDE.md#claude-code-coupling-the-vendor-seam), not an accident.
+- **Tests-first doesn't prove the tests are good.** It proves they exist and failed before the code. The adversarial verifier's mutation checks close part of that gap; the rest is in [`docs/quality-engineering-strategy.md`](docs/quality-engineering-strategy.md).
+- **Deciding what to build, and whether it worked, leans on model judgment.** The gates around running code (tests fail, then pass; build; lint; commit integrity) rest on something that actually ran. The gates that pick complexity or judge a spec mostly don't yet. [Lens 6](docs/guiding-principles.md#lens-6--compounding-ground-close-label) tracks the gap.
+- **CI checks POSIX only.** A Windows-only break can stay invisible until someone runs the suite under Git Bash by hand.
+
+## How It Works
+
+Each section below is the mechanism behind one of the claims above: a gate, a script, or a piece of state a run can't skip, rather than a convention the model is asked to remember.
 
 ### Shared Memory Across All Agents
 
@@ -299,11 +338,7 @@ Level 2 (Enhancements):    /sparkle:roadmap → /sparkle:plan → /sparkle:build
 Level 3-4 (Features):      /sparkle:roadmap → /sparkle:plan → /sparkle:design → /sparkle:build (×N) → /sparkle:verify e2e → /sparkle:build (E2E impl) → /sparkle:reflect → /sparkle:ship
 ```
 
-**Core Principles:**
-- **Complexity-driven** - Match workflow depth to task scope
-- **TDD-enforced** - Tests written before implementation
-- **Context-efficient** - Load only what's needed, when needed
-- **Crash-resilient** - Automatic state tracking enables resumption
+These routes are the [ideas above](#the-ideas-behind-it) applied to scope: the depth of the workflow matches the size of the task.
 
 At Level 1 there is no separate build step: `/sparkle:task`'s default fast path runs one
 TDD agent and one affected-test run inline, so implementation has already happened when
@@ -916,7 +951,7 @@ cc --plugin-dir /path/to/sparkle
 ### Architecture Decisions
 
 Why Sparkle is shaped the way it is — markdown commands, progressive context loading, subagent
-delegation, TDD enforcement — is recorded in
+delegation, TDD enforcement, and what decides the harness's shape — is recorded in
 [`docs/guiding-principles.md` § Founding choices](docs/guiding-principles.md#founding-choices),
 alongside the lenses those choices are applied through.
 
