@@ -7,7 +7,7 @@
 # memory_exists/porcelain_memory. Nothing else in the probe changed. Pins the
 # new key names and the absence of the old ones, so a future edit that
 # reintroduces memory-bank/ or the old keys goes red instead of silently
-# breaking commands/init.md and commands/doctor.md, which parse this output
+# breaking commands/ignite.md and commands/doctor.md, which parse this output
 # by exact string.
 
 # shellcheck source=../lib/assert.sh

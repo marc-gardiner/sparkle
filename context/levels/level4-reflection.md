@@ -180,7 +180,7 @@ Create `.sparkle/reflection/<slug>-reflection.md` (in the active feature-branch 
 
 | Command | Phases Used | Effectiveness | Strategic Notes |
 |---------|-------------|---------------|-----------------|
-| /sparkle:init | [List] | [1-5] | [Assessment] |
+| /sparkle:ignite | [List] | [1-5] | [Assessment] |
 | /sparkle:plan | [List] | [1-5] | [Assessment] |
 | /sparkle:design | [List] | [1-5] | [Assessment] |
 | /sparkle:build | [List] | [1-5] | [Assessment] |

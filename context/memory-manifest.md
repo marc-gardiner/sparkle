@@ -1,6 +1,6 @@
 # Memory Manifest — Canonical v2 Structure
 
-The single source of truth for the canonical layout and filenames of a v2 Memory. `/sparkle:doctor` (drift detection + `--normalize`) and `/sparkle:init` (creation) both read this file so the structure has exactly one definition and cannot drift between them.
+The single source of truth for the canonical layout and filenames of a v2 Memory. `/sparkle:doctor` (drift detection + `--normalize`) and `/sparkle:ignite` (creation) both read this file so the structure has exactly one definition and cannot drift between them.
 
 Keep this list and `templates/CLAUDE-template.md` § "Memory Files" in sync — if you add or rename a canonical file, change it here first.
 
@@ -45,7 +45,7 @@ Exact names — all lower-case, kebab-case where multi-word, `.md` extension:
 | `agent-rules/` | user-authored rule files (`<topic>.md`) | `.gitkeep` |
 | `agent-rules/_learned/` | auto-learned rule files | `.gitkeep` |
 | `c4/` | C4 docs + `c4-manifest.md` | optional (C4 projects) |
-| `.local/` | advisory cache, incl. `.local/learning/` — Learner Loop SBOM/toolchain/skill-map (`docs/learner-loop-design.md` § 6, `context/init/sbom-init.md`) | **gitignored** — never tracked, no `.gitkeep` |
+| `.local/` | advisory cache, incl. `.local/learning/` — Learner Loop SBOM/toolchain/skill-map (`docs/learner-loop-design.md` § 6, `context/ignite/sbom-init.md`) | **gitignored** — never tracked, no `.gitkeep` |
 
 **`creative/` keeps its name, and that is a decision rather than an oversight.**
 `/sparkle:creative` became `/sparkle:design` in v6.0.0, so the directory no longer

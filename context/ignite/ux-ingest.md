@@ -1,6 +1,6 @@
 # Init — the `ux` subcommand
 
-**Loaded by** `${CLAUDE_PLUGIN_ROOT}/commands/init.md` when `/sparkle:init ux` is
+**Loaded by** `${CLAUDE_PLUGIN_ROOT}/commands/ignite.md` when `/sparkle:ignite ux` is
 invoked. Scaffolds `.sparkle/ux-patterns.md` so `/sparkle:verify e2e`'s
 UX-conformance pass has something to check against.
 
@@ -19,9 +19,9 @@ A hand-written `ux-patterns.md` is a **first-class supported input** to
 entirely; the scaffolded template leads with the cross-file consistency guardrail so
 hand authors see the rule on first contact.
 
-**Graph node**: `ops.ux-ingest`. `commands/init.md` has already run the entry lane
+**Graph node**: `ops.ux-ingest`. `commands/ignite.md` has already run the entry lane
 and classified the subcommand before loading this file; `entry.phase-gate` executed
-the **Phase Gate: /sparkle:init ux** section of `phase-gates.md`.
+the **Phase Gate: /sparkle:ignite ux** section of `phase-gates.md`.
 
 ---
 
@@ -43,7 +43,7 @@ the **Phase Gate: /sparkle:init ux** section of `phase-gates.md`.
 
 ### Parse Args
 
-`commands/init.md` has already consumed the `ux` token. What remains:
+`commands/ignite.md` has already consumed the `ux` token. What remains:
 
 ```
 Modes (mutually exclusive):
@@ -180,10 +180,10 @@ this command (or hand-edit) when:
 ## Usage
 
 ```
-/sparkle:init ux                                       # scaffold (default)
-/sparkle:init ux --scaffold                            # explicit scaffold
-/sparkle:init ux --live-walk https://dev.example.com   # scaffold + live-walk draft
-/sparkle:init ux --scaffold --force                    # overwrite existing
+/sparkle:ignite ux                                       # scaffold (default)
+/sparkle:ignite ux --scaffold                            # explicit scaffold
+/sparkle:ignite ux --live-walk https://dev.example.com   # scaffold + live-walk draft
+/sparkle:ignite ux --scaffold --force                    # overwrite existing
 ```
 
 ---
@@ -207,7 +207,7 @@ The following belong to the full ingest, which is designed but unbuilt
 
 | Situation                                                 | Behavior                                                                          |
 |-----------------------------------------------------------|------------------------------------------------------------------------------------|
-| `--live-walk` without `e2e-config.md`                     | Phase gate STOPs with: "Run /sparkle:init e2e first"                               |
+| `--live-walk` without `e2e-config.md`                     | Phase gate STOPs with: "Run /sparkle:ignite e2e first"                               |
 | `ux-patterns.md` exists and no `--force`                  | Phase gate STOPs with options                                                     |
 | Live-walk auth fails                                      | Walker writes a stub file with the auth-failure note; user re-runs after fixing  |
 | Both `--scaffold` and `--live-walk`                       | STOP with usage error                                                              |

@@ -26,7 +26,7 @@ of a plain runner.** The repo has no `package.json` and no `Makefile`. The
 thing under test is bash; the tests are bash; there is nothing to bootstrap
 for that half of the suite.
 
-Tests must **not** live under `templates/` or `hooks/` — `/sparkle:init` copies
+Tests must **not** live under `templates/` or `hooks/` — `/sparkle:ignite` copies
 those directories into consumer projects.
 
 **Python** lives in `tests/python/` under pytest — the one dependency the suite

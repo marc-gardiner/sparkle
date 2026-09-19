@@ -89,7 +89,7 @@ ls -d apps packages services libs modules projects 2>/dev/null
 
 #### Classification Criteria
 
-**GREENFIELD** (simple starter repo) - skip to `context/init/init-flow.md § Create Minimal Memory (Greenfield) + v2 Directory Structure (Both Paths)`:
+**GREENFIELD** (simple starter repo) - skip to `context/ignite/ignite-flow.md § Create Minimal Memory (Greenfield) + v2 Directory Structure (Both Paths)`:
 - Less than 10 source files, OR
 - Less than 5 git commits, OR
 - Only contains boilerplate/scaffold files (README, single config, etc.)

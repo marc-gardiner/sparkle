@@ -2,7 +2,7 @@
 
 ## Sparkle
 
-This section is auto-managed by `/sparkle:init`. Do not edit manually.
+This section is auto-managed by `/sparkle:ignite`. Do not edit manually.
 
 - **Sparkle Version**: 0.0.0-fixture
 - **Initialized**: fixture-pinned
@@ -38,6 +38,6 @@ Not configured — this fixture has no UI to walk.
 
 ## Notes
 
-This is a pinned fixture, not a live project. Do not run `/sparkle:init`
+This is a pinned fixture, not a live project. Do not run `/sparkle:ignite`
 against it — it is already initialized. Changes here should stay minimal;
 see `benchmark/fixtures/hello-world/README.md`.

@@ -156,7 +156,7 @@ specific to E2E, not because this step performs them. They live in
 `${CLAUDE_PLUGIN_ROOT}/context/phase-gates/e2e-gate.md`.
 
 1. Journey file exists (creative or e2e-journeys path resolved)
-2. `.sparkle/e2e-config.md` exists (else: "Run /sparkle:init e2e")
+2. `.sparkle/e2e-config.md` exists (else: "Run /sparkle:ignite e2e")
 3. `.sparkle/ux-patterns.md` exists (skipped if `--skip-ux-check`)
 3.1. ux-patterns.md cross-file duplication soft-warning (non-blocking — injects a Major finding)
 4. Claude-in-Chrome MCP reachable (`tabs_context_mcp` ping with 10s timeout)
