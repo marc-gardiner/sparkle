@@ -3,7 +3,7 @@
 # Unlike sbom.cdx.json, this file is HAND-KEPT on purpose: it answers "what do you use to
 # build with?" rather than "what is this project made of?", and that list changes rarely
 # enough that generating it isn't worth the machinery. Edit it directly when a tool changes —
-# /sparkle:init only writes the first draft, at Learner Loop setup, from a short interview.
+# /sparkle:ignite only writes the first draft, at Learner Loop setup, from a short interview.
 #
 # Nothing here ships in the product and nothing here feeds a security/licensing artifact —
 # that's sbom.cdx.json's job. This file exists only so a learning-log entry (§ 5) can cite

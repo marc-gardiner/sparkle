@@ -157,7 +157,7 @@ Every team has coding standards, security requirements, and architectural conven
 └── auth-module.md        # Loaded when touching src/auth/
 ```
 
-The directory starts empty — `/sparkle:init` scaffolds no default rule file. Add one only for a convention the model keeps getting wrong; see [`docs/agent-rules-examples.md`](docs/agent-rules-examples.md).
+The directory starts empty — `/sparkle:ignite` scaffolds no default rule file. Add one only for a convention the model keeps getting wrong; see [`docs/agent-rules-examples.md`](docs/agent-rules-examples.md).
 
 Rules use frontmatter to declare **when** they apply (file globs, directory paths, or topic keywords) and **how important** they are (priority levels for conflict resolution). When a coding agent starts work, it checks the index, loads only the matching rules, and follows them throughout implementation. The test writer, code reviewer, and other subagents do the same.
 
@@ -218,7 +218,7 @@ Every command enters a **node on the workflow graph** — seven lanes cover the 
 command surface, not just the build lifecycle: `spec → build → verify → learn → land`
 tracks a work item from intake to shipped PR, and `ops` covers the commands that
 generate knowledge about the codebase or configure the repo (`c4`,
-`rules-index`, `init ux`, `init`, `doctor`, `roadmap`, `init e2e`). A command that
+`rules-index`, `ignite ux`, `ignite`, `doctor`, `roadmap`, `ignite e2e`). A command that
 advances a work item records its node as an append-only entry on that task's file
 (`tasks/<slug>.md` § Workflow Provenance, committed to the task's branch). Terminal
 crash? Session timeout? Network hiccup? Just run the command again—Sparkle re-enters
@@ -227,7 +227,7 @@ the node that never completed and **resumes from exactly where it stopped**.
 `ops` commands are task-independent — no slug, no task file — so they enter a
 real node but write no ledger entry; there is nothing to resume because there is no
 task to resume against. The distinction is *has a work item*, not *read vs. write*:
-`/sparkle:c4` and `/sparkle:init` both write real files and still record nothing.
+`/sparkle:c4` and `/sparkle:ignite` both write real files and still record nothing.
 `/sparkle:research` sits on either side depending on how it is invoked — with a work
 slug it records an entry, with `--topic` it has no work file and records none.
 
@@ -307,10 +307,10 @@ After installation, initialize Memory in your project:
 
 ```bash
 # In Claude Code, in your project directory
-/sparkle:init
+/sparkle:ignite
 ```
 
-**That's it!** The `/sparkle:init` command will:
+**That's it!** The `/sparkle:ignite` command will:
 - Detect if your project is new or existing
 - Discover your tech stack and architecture (for existing projects)
 - Create the `.sparkle/` directory with all tracking files
@@ -363,16 +363,16 @@ the command returns. `/sparkle:task --full` hands off to `/sparkle:build` instea
 |---------|---------|------------|
 | `/sparkle:go` | Entrypoint — infers the next action from git state; `status`, `continue`, `cd <slug>`, `cleanup` | All levels |
 | `/sparkle:brainstorm` | Turn an idea into a build-ready task through conversation (roadmap+plan+creative) | All levels |
-| `/sparkle:init` | Initialize Memory for a project | - |
-| `/sparkle:init e2e` | E2E configuration setup (one-time) | - |
-| `/sparkle:init ux` | Scaffold ux-patterns.md (template + optional live walk) | - |
+| `/sparkle:ignite` | Initialize Memory for a project | - |
+| `/sparkle:ignite e2e` | E2E configuration setup (one-time) | - |
+| `/sparkle:ignite ux` | Scaffold ux-patterns.md (template + optional live walk) | - |
 | `/sparkle:task` | Quick task execution | Level 1 only |
 | `/sparkle:roadmap` | Manage features and versions | All levels |
 | `/sparkle:plan` | Create implementation plans | Level 2-4 |
 | `/sparkle:research` | Evidence-driven research for high-ambiguity decisions | Level 2-4 / pre-planning |
 | `/sparkle:design` | Design exploration | Level 3-4 |
 | `/sparkle:build` | TDD implementation (one phase) | All levels |
-| `/sparkle:c4` | C4 architecture documentation (Code → Component → Container → Context) | Recommended after /sparkle:init on large brownfield codebases |
+| `/sparkle:c4` | C4 architecture documentation (Code → Component → Container → Context) | Recommended after /sparkle:ignite on large brownfield codebases |
 | `/sparkle:reflect` | Task reflection and analysis | All levels |
 | `/sparkle:ship` | Close out task + open PR | All levels |
 | `/sparkle:verify` | Ad-hoc verification; `--taxonomy` lints a task spec | All levels |
@@ -394,7 +394,7 @@ On approval — and only on approval — it creates the same artifacts as the th
 
 No PR is opened — work rides the feature branch; `/sparkle:ship` opens it later. Ends with `Next likely: /sparkle:build <slug>`.
 
-#### `/sparkle:init`
+#### `/sparkle:ignite`
 Initializes Memory for a new or existing project. For existing codebases, spawns explorer agents to discover tech stack, architecture, and patterns.
 
 **Creates:**
@@ -480,17 +480,17 @@ Drives a real Chromium instance (via the Claude-in-Chrome MCP) through a documen
 
 **Project-wide E2E defaults** in `.sparkle/sparkle-config.md` `## E2E`: `default_sections`, `default_skip_ux_check`, `default_environment`, `artifact_git_policy`, `e2e_required_for_archive`.
 
-**Setup:** run `/sparkle:init e2e` once per project to populate `.sparkle/e2e-config.md` (base URL, persona map, auth strategy). Optionally run `/sparkle:init ux --scaffold` (or hand-edit) to set up `.sparkle/ux-patterns.md` for the UX-conformance pass.
+**Setup:** run `/sparkle:ignite e2e` once per project to populate `.sparkle/e2e-config.md` (base URL, persona map, auth strategy). Optionally run `/sparkle:ignite ux --scaffold` (or hand-edit) to set up `.sparkle/ux-patterns.md` for the UX-conformance pass.
 
 **Outputs:**
 - `.sparkle/e2e/e2e-[task_id].md` — findings report
 - `.sparkle/e2e/spec-[task_id]-e2e.md` — framework-agnostic E2E spec (PASS only)
 - `.sparkle/e2e/artifacts/<run-id>/` — screenshots, GIFs, walker JSONs
 
-#### `/sparkle:init e2e`
-Interview-driven setup for `/sparkle:verify e2e`. Populates `.sparkle/e2e-config.md` (base URLs, auth strategy, credential vault, persona-role → test-account map, viewport presets, parallelism cap, isolation strategy, screenshot retention). Auto-prompted by `/sparkle:init` (greenfield).
+#### `/sparkle:ignite e2e`
+Interview-driven setup for `/sparkle:verify e2e`. Populates `.sparkle/e2e-config.md` (base URLs, auth strategy, credential vault, persona-role → test-account map, viewport presets, parallelism cap, isolation strategy, screenshot retention). Auto-prompted by `/sparkle:ignite` (greenfield).
 
-#### `/sparkle:init ux`
+#### `/sparkle:ignite ux`
 Scaffolds `.sparkle/ux-patterns.md` for the `/sparkle:verify e2e` UX-conformance pass. What ships today is deliberately a stub: a template scaffold (default) plus an optional single-source live walk via `--live-walk <base-url>`. Hand-written `ux-patterns.md` is a first-class supported input — teams who prefer to author by hand can skip this subcommand entirely. The full multi-source ingest (Figma + Storybook + design-doc + interview loop) is designed but unbuilt; it lives in [`docs/ux-ingest-roadmap.md`](docs/ux-ingest-roadmap.md), not in `ROADMAP.md`'s queue, so it has no scheduled position.
 
 #### `/sparkle:c4`
@@ -516,7 +516,7 @@ Builds robust [C4 model](https://c4model.com/) architecture documentation into `
 
 **Build integration**: when C4 docs exist, `/sparkle:build`'s Documentation Agent runs the c4-verifier in `drift` mode (scoped to the changed directories) and surfaces a recommendation in the build's completion signal. The build never auto-runs `/sparkle:c4`; refresh stays a user-driven decision.
 
-**Auto-prompted** by `context/init/init-flow.md § Optional C4 Architecture Documentation (Brownfield Only)` for large brownfield projects (≥3 components OR ≥50 source files). Can be run anytime with `/sparkle:c4` (incremental refresh, default).
+**Auto-prompted** by `context/ignite/ignite-flow.md § Optional C4 Architecture Documentation (Brownfield Only)` for large brownfield projects (≥3 components OR ≥50 source files). Can be run anytime with `/sparkle:c4` (incremental refresh, default).
 
 **Outputs:**
 - `.sparkle/c4/c4-index.md` — entry point with refresh status and how-to-use guidance
@@ -644,7 +644,7 @@ cd /path/to/your-project
 
 # Start Claude Code and initialize
 claude
-/sparkle:init
+/sparkle:ignite
 ```
 
 ### Option 2: Manual Installation (Development)
@@ -659,16 +659,16 @@ git clone https://github.com/marc-gardiner/sparkle.git
 cc --plugin-dir /path/to/sparkle
 
 # Initialize in your project
-/sparkle:init
+/sparkle:ignite
 ```
 
 ### What Gets Created
 
-After running `/sparkle:init`, your project will have:
+After running `/sparkle:ignite`, your project will have:
 
 ```
 your-project/
-├── .sparkle/            # Created by /sparkle:init
+├── .sparkle/            # Created by /sparkle:ignite
 │   ├── tasks/              # Per-task files (plan + live state; slug IS the ID)
 │   ├── roadmap/            # Per-feature files
 │   │   └── versions/       # Per-version files
@@ -711,7 +711,7 @@ cd /path/to/sparkle
 git pull
 ```
 
-After updating, run `/sparkle:init` in your project to refresh Memory, session logging scripts, and other project-level files. Commands like `/sparkle:roadmap` and `/sparkle:plan` warn you when your Memory is out of date; init detects outdated scripts by comparing schema versions and upgrades them automatically.
+After updating, run `/sparkle:ignite` in your project to refresh Memory, session logging scripts, and other project-level files. Commands like `/sparkle:roadmap` and `/sparkle:plan` warn you when your Memory is out of date; ignite detects outdated scripts by comparing schema versions and upgrades them automatically.
 
 ---
 
@@ -727,13 +727,13 @@ so it can't go stale the way a second full copy would:
 ```
 sparkle/
 ├── .claude-plugin/plugin.json  # Plugin manifest
-├── commands/     # Slash command definitions — one file per command; `init` and `verify` carry subcommands
+├── commands/     # Slash command definitions — one file per command; `ignite` and `verify` carry subcommands
 ├── agents/       # Subagent methodologies dispatched by commands
 ├── context/      # Progressive context, loaded on demand — see docs/technical-guide.md §5
 ├── graph/        # workflow-graph.yaml — the lifecycle spine (docs/technical-guide.md §2)
 ├── scripts/      # Deterministic Tier 0 gates — exit codes, no override flags
 ├── hooks/        # PreToolUse / PermissionRequest / SessionEnd backstops (hooks.json)
-├── templates/    # Memory document templates, scaffolded by /sparkle:init
+├── templates/    # Memory document templates, scaffolded by /sparkle:ignite
 ├── skills/       # Claude Code skills this plugin ships (e.g. benchmark-compare)
 ├── tools/        # Opt-in developer tooling (e.g. the context-status-line shell prompt)
 ├── benchmark/    # The cost/quality benchmark harness — `python benchmark/harness.py`
@@ -876,7 +876,7 @@ For complete examples covering testing conventions, API design standards, and mo
 
 ### Modifying Templates
 
-Templates in `templates/` are used by `/sparkle:init`:
+Templates in `templates/` are used by `/sparkle:ignite`:
 
 | Template | Purpose |
 |----------|---------|
@@ -891,7 +891,7 @@ Templates in `templates/` are used by `/sparkle:init`:
 When modifying:
 1. Keep placeholders in `[BRACKETS]`
 2. Maintain section headers for parsing
-3. Test with `/sparkle:init` on a fresh project
+3. Test with `/sparkle:ignite` on a fresh project
 
 ### Testing Changes
 
@@ -904,7 +904,7 @@ git init
 cc --plugin-dir /path/to/sparkle
 
 # 3. Test initialization
-/sparkle:init
+/sparkle:ignite
 
 # 4. Test workflow
 /sparkle:task Fix test task
@@ -919,11 +919,11 @@ cc --plugin-dir /path/to/sparkle
   track as a node — a plain, descriptive heading, never a "Step N.M" prefix. A
   numeric label tells a reader nothing until they've looked it up, and it rots
   silently the moment a step gets inserted or reordered elsewhere — the
-  `/sparkle:init` family carried this debt until 2026-09-11, when it was replaced
+  `/sparkle:ignite` family carried this debt until 2026-09-11, when it was replaced
   with named sections. Cross-reference one by name too, in a single backtick span
   with the section sign before the heading text (same-file), or a leading
   repo-relative path before it (cross-file) — see any `§` citation in
-  `context/init/init-flow.md` for the live shape — never a bare number.
+  `context/ignite/ignite-flow.md` for the live shape — never a bare number.
   `scripts/reference-guard.sh` (R3) checks these resolve, for files listed in its
   `R3_SCOPE`; widen that list as more of the plugin adopts the convention, rather
   than converting everything in one pass

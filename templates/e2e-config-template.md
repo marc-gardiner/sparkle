@@ -1,6 +1,6 @@
 # E2E Configuration
 
-This file is created and maintained by `/sparkle:init e2e`. It carries project-specific E2E infrastructure (base URLs, persona credentials, auth strategy, viewport presets, isolation strategy).
+This file is created and maintained by `/sparkle:ignite e2e`. It carries project-specific E2E infrastructure (base URLs, persona credentials, auth strategy, viewport presets, isolation strategy).
 
 **Companion file**: `.sparkle/sparkle-config.md` `## E2E` section carries project-wide *ergonomic* defaults (default sections, artifact git policy). Keep secrets/infra here; keep ergonomics there.
 

@@ -38,7 +38,7 @@ each command loads only the gate its invocation runs.
 
      E2E requires a project-specific config (base URL, persona map, auth strategy).
 
-     Resolution: Run /sparkle:init e2e
+     Resolution: Run /sparkle:ignite e2e
      ```
      **STOP** — do not proceed.
 
@@ -51,7 +51,7 @@ each command loads only the gate its invocation runs.
      E2E's UX-conformance synthesizer pass requires a patterns file.
 
      Resolution options:
-       - Run /sparkle:init ux (scaffolds the template + an optional live walk)
+       - Run /sparkle:ignite ux (scaffolds the template + an optional live walk)
        - Hand-author from ${CLAUDE_PLUGIN_ROOT}/templates/ux-patterns-template.md
        - Pass --skip-ux-check to bypass (UX-conformance pass will be skipped)
      ```

@@ -216,8 +216,8 @@ t "G13: a malformed command would route a user at nothing, so it fails"
   expect_out "is not of the form sparkle:<name>"
 
 t "G13: a command may name a subcommand, because several nodes share one file"
-  # verify.e2e-gate and verify.verify-gate are both /sparkle:verify; ops.init,
-  # ops.e2e-init and ops.ux-ingest are all /sparkle:init. Printing the bare
+  # verify.e2e-gate and verify.verify-gate are both /sparkle:verify; ops.ignite,
+  # ops.e2e-init and ops.ux-ingest are all /sparkle:ignite. Printing the bare
   # command would route the user at the wrong branch of the file.
   run_gv "$(mutate 's/^    command: sparkle:build$/    command: sparkle:build phase/')"
   expect_exit 0

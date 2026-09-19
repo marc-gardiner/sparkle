@@ -140,7 +140,7 @@ It is not the same beat as `Story`: `Where it deviated` is one specific fact pla
 | Feature/task work | `[sparkle:feature]` | `/sparkle:ship` |
 | Rolling admin operations | `[sparkle:chore-admin]` | `/sparkle:roadmap` and other admin writers |
 | Learning consolidation | `[sparkle:learning]` | `/sparkle:ship` |
-| Memory initialization | `[sparkle:init]` | `/sparkle:init` |
+| Memory initialization | `[sparkle:ignite]` | `/sparkle:ignite` |
 | Structural migration | `[sparkle:migration]` | `/sparkle:doctor --normalize` |
 
 Format: `<prefix> <slug or short description>`.
@@ -162,7 +162,7 @@ Every sparkle PR carries exactly one `sparkle:*` category label so teams can rou
 | `sparkle:feature` | `0e8a16` (green) | Feature/task work | `/sparkle:ship` |
 | `sparkle:chore-admin` | `1d76db` (blue) | Rolling admin operations | `/sparkle:roadmap` + admin writers |
 | `sparkle:learning-consolidation` | `5319e7` (purple) | Learned-rule consolidation | `/sparkle:ship` |
-| `sparkle:init` | `c5def5` (light blue) | Memory initialization | `/sparkle:init` |
+| `sparkle:ignite` | `c5def5` (light blue) | Memory initialization | `/sparkle:ignite` |
 | `sparkle:migration` | `d93f0b` (orange) | Structural migration | `/sparkle:doctor --normalize` |
 
 ### Label provisioning (idempotent)
@@ -174,7 +174,7 @@ GitHub silently drops `gh pr create --label <x>` when the label does not already
 ensure_label() { gh label create "$1" --color "$2" --description "$3" 2>/dev/null || true; }
 ```
 
-Provision the **single category label** a command is about to attach, immediately before `gh pr create --label`. `/sparkle:init` and `/sparkle:doctor --normalize` provision the whole set up front (see check C9). If provisioning is impossible, degrade gracefully: the title prefix still conveys the category.
+Provision the **single category label** a command is about to attach, immediately before `gh pr create --label`. `/sparkle:ignite` and `/sparkle:doctor --normalize` provision the whole set up front (see check C9). If provisioning is impossible, degrade gracefully: the title prefix still conveys the category.
 
 The full set, for batch provisioning:
 
@@ -182,7 +182,7 @@ The full set, for batch provisioning:
 ensure_label "sparkle:feature"                0e8a16 "Sparkle: feature/task work"
 ensure_label "sparkle:chore-admin"            1d76db "Sparkle: rolling admin operations"
 ensure_label "sparkle:learning-consolidation" 5319e7 "Sparkle: learned-rule consolidation"
-ensure_label "sparkle:init"                   c5def5 "Sparkle: state initialization"
+ensure_label "sparkle:ignite"                   c5def5 "Sparkle: state initialization"
 ensure_label "sparkle:migration"              d93f0b "Sparkle: structural migration"
 ```
 

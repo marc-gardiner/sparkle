@@ -1,12 +1,12 @@
-# `/sparkle:init ux` and UAT — Roadmap Items & Open Questions
+# `/sparkle:ignite ux` and UAT — Roadmap Items & Open Questions
 
 **Status**: Design notes. Nothing here is built, and **nothing here is scheduled** — none of
 it appears in `ROADMAP.md`'s queue, so it has no phase number and no position. It is kept
 because the design is worth not re-deriving, not because it is next.
 **Origin**: Extracted 2026-08-20 from `docs/sparkle-uat-spec.md` §18. The rest of that spec —
-the design for `/sparkle:verify uat` and `/sparkle:init uat`, both fully shipped — is archived;
+the design for `/sparkle:verify uat` and `/sparkle:ignite uat`, both fully shipped — is archived;
 this section is the one part of it that was never implemented, and it is still cited live from
-`context/init/ux-ingest.md`.
+`context/ignite/ux-ingest.md`.
 
 **On the version labels this file used to carry.** Every item below was once tagged `v1.9`,
 against a versioning scheme this repo never used: its releases run 1.0.0 → 2.0.0 → … → 6.x,
@@ -20,7 +20,7 @@ if and when they are picked up.
 
 ---
 
-### Robust `/sparkle:init ux`
+### Robust `/sparkle:ignite ux`
 
 **Driver**: The current stub only scaffolds a template and does a single-source live-walk.
 Real teams need `ux-patterns.md` to stay in sync with multi-source design system inputs
@@ -28,7 +28,7 @@ Real teams need `ux-patterns.md` to stay in sync with multi-source design system
 interactively rather than by silent precedence rules. Without this, `ux-patterns.md` drifts
 and either becomes noise (false positives in UAT) or gets ignored.
 
-**Goal**: A `/sparkle:init ux` command that ingests from any combination of supported
+**Goal**: A `/sparkle:ignite ux` command that ingests from any combination of supported
 sources, surfaces ambiguities and conflicts, runs a structured user-interview to resolve
 them, and writes a `ux-patterns.md` with full provenance and freshness tracking.
 
@@ -48,7 +48,7 @@ them, and writes a `ux-patterns.md` with full provenance and freshness tracking.
    - **Drift signals**: a rule from a previous `ux-patterns.md` no longer appears in any current source
    - **Cross-file reference candidates**: a topic whose canonical source is `technology.md` or `standards.md` — the interviewer asks whether to reference or override, default and recommended answer is "reference"
 
-   Uses the same one-question-at-a-time pattern as `/sparkle:init uat` and `/sparkle:init`.
+   Uses the same one-question-at-a-time pattern as `/sparkle:ignite uat` and `/sparkle:ignite`.
    Each answer is recorded in `ux-patterns.md` with provenance (`source: user-interview`,
    timestamp, question text). The interviewer never asks the user to confirm facts whose
    canonical source is `technology.md`, `standards.md`, or `product.md` — those are emitted
@@ -100,7 +100,7 @@ hand-written, stub-generated, and full-ingested `ux-patterns.md` — this work c
 file is *populated*, not how it's *consumed*.
 
 **Open design questions**
-- Should the interview run interactively in `/sparkle:init ux`, or be deferred to a
+- Should the interview run interactively in `/sparkle:ignite ux`, or be deferred to a
   separate `/sparkle:ux-resolve` so ingestion can be unattended in CI? Recommended: optional
   `--interactive` flag, default on for local invocation, default off for CI with conflicts
   written to file for later human pass.

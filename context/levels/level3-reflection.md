@@ -39,7 +39,7 @@ Comprehensive review of feature development lifecycle.
 Perform a thorough evaluation of the Claude Code ecosystem components used during this task:
 
 **Commands Evaluation:**
-- Which commands were used? (`/sparkle:init`, `/sparkle:plan`, `/sparkle:design`, `/sparkle:build`, `/sparkle:reflect`)
+- Which commands were used? (`/sparkle:ignite`, `/sparkle:plan`, `/sparkle:design`, `/sparkle:build`, `/sparkle:reflect`)
 - Were commands effective for this task type?
 - Any commands that should exist but don't?
 - Any commands that were confusing or redundant?
@@ -135,7 +135,7 @@ Level 3
 ### Commands Assessment
 | Command | Used | Effectiveness | Notes |
 |---------|------|---------------|-------|
-| /sparkle:init | [Y/N] | [High/Med/Low] | [Notes] |
+| /sparkle:ignite | [Y/N] | [High/Med/Low] | [Notes] |
 | /sparkle:plan | [Y/N] | [High/Med/Low] | [Notes] |
 | /sparkle:design | [Y/N] | [High/Med/Low] | [Notes] |
 | /sparkle:build | [Y/N] | [High/Med/Low] | [Notes] |

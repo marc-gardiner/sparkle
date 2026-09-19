@@ -15,7 +15,7 @@
 #   R2  scripts/<name>.sh, hooks/<name>.sh, templates/<name>  — repo-relative paths
 #       named in backticks. Same failure, written a different way.
 #   R3  `§ Heading Text` (same file) or `path/to/file.md § Heading Text` (cross-file)
-#       — a named-section citation, checked ONLY in R3_SCOPE below. The `/sparkle:init`
+#       — a named-section citation, checked ONLY in R3_SCOPE below. The `/sparkle:ignite`
 #       command family stopped numbering its steps there (2026-09-11, ROADMAP.md's own
 #       header already rejected numeric-only cross-references for phases — "name it,
 #       don't just number it") because a numeric label like "Step 4.9" tells a reader
@@ -32,7 +32,7 @@
 #       README.md), several citing a *target project's* runtime memory (`product.md`,
 #       `technology.md`) that has no path on disk in Sparkle's own repo — those are not
 #       stale references, they're instructions about a file that only exists once a
-#       consumer project has run `/sparkle:init`, and R3 would wrongly fail every one
+#       consumer project has run `/sparkle:ignite`, and R3 would wrongly fail every one
 #       of them. Auditing that older convention — is each hit a real Sparkle-repo path,
 #       or a target-project instruction, and does the real ones' heading still exist —
 #       is a separate, larger pass than this cleanup, not folded in here.
@@ -95,9 +95,9 @@ EOF
 # any file on disk). Widen this list as more of the plugin adopts named, non-numeric
 # section citations in place of "Step N" — each addition should follow its own
 # cleanup of that file's citations, the same way this list started with the
-# `/sparkle:init` command family.
+# `/sparkle:ignite` command family.
 R3_SCOPE="
-commands/init.md
+commands/ignite.md
 commands/doctor.md
 README.md
 "
@@ -105,7 +105,7 @@ README.md
 in_r3_scope() {
   local rel="$1" line
   case "$rel" in
-    context/init/*) return 0 ;;
+    context/ignite/*) return 0 ;;
   esac
   while IFS= read -r line; do
     [ -z "$line" ] && continue

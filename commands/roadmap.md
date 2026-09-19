@@ -226,7 +226,7 @@ Before processing any operation, verify memory compatibility.
    MEMORY VERSION UNKNOWN
 
    No .sparkle/sparkle-config.md found.
-   Run /sparkle:init to initialize or update your memory.
+   Run /sparkle:ignite to initialize or update your memory.
    ```
    **STOP** — do not proceed.
 
@@ -244,7 +244,7 @@ Before processing any operation, verify memory compatibility.
      Installed plugin:      v[plugin_version]
 
      This project's Memory predates the current release.
-     Run /sparkle:init to refresh your memory to the latest format.
+     Run /sparkle:ignite to refresh your memory to the latest format.
      ```
      **STOP** — do not proceed until the refresh is complete.
 
@@ -742,7 +742,7 @@ version_progress = (complete_features / total_features) * 100
 
 ## Integration with Other Commands
 
-### `/sparkle:init` Integration
+### `/sparkle:ignite` Integration
 - Creates the `.sparkle/roadmap/` and `.sparkle/roadmap/versions/` directories (no monolithic roadmap file)
 - Displays next steps including `/sparkle:roadmap` options
 - Does NOT create tasks (that's `/sparkle:task`'s job)

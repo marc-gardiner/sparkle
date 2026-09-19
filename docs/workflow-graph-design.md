@@ -752,7 +752,7 @@ never updated. Stage 4's real scope was the two empty lanes.
 
 **`map`/`ops` nodes are declared but carry no provenance, and that split needed
 a decision this document didn't make.** The 8 commands routed here
-(`map.c4`, `map.spike`, `map.rules-index`, `map.ux-ingest`, `ops.init`,
+(`map.c4`, `map.spike`, `map.rules-index`, `map.ux-ingest`, `ops.ignite`,
 `ops.doctor`, `ops.roadmap`, `ops.uat-init`) are all task-independent — no
 slug, no `.sparkle/tasks/<slug>.md` — so there is no ledger to append an entry
 to, regardless of whether they get a graph node. The decision: model them
@@ -761,7 +761,7 @@ map of the *whole* command surface, not only the work-item lifecycle subset),
 but generalize the existing "a read-only invocation records nothing... a query
 authorises nothing" carve-out (`context/workflow-graph.md`) from *read-only*
 to *no work item exists* — several of these commands write real files
-(`map.c4` writes architecture docs, `ops.init` writes the memory bank), so
+(`map.c4` writes architecture docs, `ops.ignite` writes the memory bank), so
 "read-only" was never the actual reason they were provenance-exempt.
 `/sparkle:brainstorm` — the ninth previously-node-less command — got no
 `map`/`ops` node: it already writes a task file and closes `shape.*` nodes

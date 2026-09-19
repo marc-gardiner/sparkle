@@ -1,6 +1,6 @@
 # Agent Rules Examples
 
-`/sparkle:init` scaffolds **no** rule file — `.sparkle/agent-rules/` starts empty. A rule earns its place only when it encodes a decision the model would otherwise get wrong: a project-specific constraint, not a restatement of your language's style guide or your framework's defaults. A rule the model would follow anyway is context cost on every matching dispatch for no change in behavior.
+`/sparkle:ignite` scaffolds **no** rule file — `.sparkle/agent-rules/` starts empty. A rule earns its place only when it encodes a decision the model would otherwise get wrong: a project-specific constraint, not a restatement of your language's style guide or your framework's defaults. A rule the model would follow anyway is context cost on every matching dispatch for no change in behavior.
 
 The examples below lean that way on purpose — the testing and API ones fix a *house* convention (naming, the response envelope, the pagination shape), and the module example pins security decisions the model cannot guess. Copy and adapt; delete the lines your project has no opinion on.
 

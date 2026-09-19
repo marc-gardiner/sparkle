@@ -1,7 +1,7 @@
 # Metadata Branch Sync — The Dedicated `sparkle-metadata` Lane
 
 This is the GitHub-only contract for the dedicated memory write lane (Sparkle supports GitHub
-only — see CHANGELOG.md). `/sparkle:init` renders it; `/sparkle:doctor` verifies it. It
+only — see CHANGELOG.md). `/sparkle:ignite` renders it; `/sparkle:doctor` verifies it. It
 realizes the "dedicated metadata-only branch + CI gate" first proposed as an open item in the
 now-archived v0.4 parallelization redesign (2026-05-01; see CHANGELOG.md).
 
@@ -95,7 +95,7 @@ manual. Blast radius is bounded to memory files.
 
 ## GitHub rendering
 
-`/sparkle:init` fills in the contract's abstract elements for GitHub:
+`/sparkle:ignite` fills in the contract's abstract elements for GitHub:
 
 | Contract element | GitHub |
 |---|---|
