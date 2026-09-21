@@ -3703,6 +3703,266 @@ other two are gaps this pass found underneath it.
 
 ---
 
+## Phase 78 — Whole-repo sweeps inside Sparkle: `/sparkle:futures`, `/sparkle:bug-hunt`, `/sparkle:docs-review`
+
+Added 2026-09-21 (Marc). Sparkle's gates all look at one diff or one phase. Three whole-repo
+sweeps that Marc already runs live outside the plugin, on his machine only, and none reach
+a Sparkle user: `/futures` (`~/.claude/commands/futures.md` + `Projects/Tools/futures-scan.py`,
+542 lines), `bug-hunt` (`~/.claude/skills/bug-hunt/`), and `/docs-review` (`my-skillbox` 1.2.0).
+This phase brings them in as **three top-level commands**, each keeping its name. Not one
+command with subcommands: a subcommand is invisible in the slash menu, which shows only a
+command's own name and `description:` (see `CLAUDE.md` § Commands), so it is a secret the user
+has to already know. Three commands mean three menu entries that each say what they do.
+**Futures also runs as part of the SDLC**, not only on demand, and gains the waste detectors
+it lacks: cognitive complexity, unused exports, and unused inputs. Three touchpoints, one
+scanner:
+
+| When | Scope | Blocks? | Exists today? |
+|---|---|---|---|
+| Each build phase, after the adversarial gate | The phase's diff (`structure-scan.sh --touched`) | No — recorded to the task's Trust Ledger and shown at the human gate | New (`build.futures-run`) |
+| Ship | Repo-wide snapshot appended to `futures-ledger.md`, trend thresholds | No | Yes (Phase 5, `land.archive`) |
+| Any time, `/sparkle:futures` | Whole repo | No | New |
+
+None of the three blocks. That is the same rule `build.adversarial-gate` and the futures
+ledger already follow: the first false positive that stops a ship is the day the mechanism
+gets switched off. The scan is Tier 0 and cheap; the model only runs when the scan flags
+something, as the original `/futures` did for small scopes.
+
+**Shape, decided.** Each lens splits at the same seam. *Finding* is agent work: read-only,
+whole-repo, context-heavy. *Deciding and fixing* is main-loop work: `docs-review` asks one
+question per turn, which a subagent cannot hold. Nodes are `ops.futures`,
+`ops.bug-hunt`, `ops.docs-review` (`graph/workflow-graph.yaml`, ops lane — no slug, no
+ledger, like `ops.c4`), each with an `entry.*` branch key. The in-SDLC futures reading is a
+lifecycle node, `build.futures-run`, between `build.adversarial-gate` and `build.phase-gate`.
+Agents file under `context/capability-shapes.md`: futures and docs `verify`; bug-hunt
+`mutate`, a half-fit like
+`build-adversarial-verifier-agent` because it writes gated repro tests. The bug agent stays
+separate from the adversarial verifier: whole-repo by blast radius versus one phase's diff.
+
+**Constraint.** The plugin cannot reference `Projects/Tools/` or `~/.claude/`. Everything is
+ported into the repo; the originals stop being a second source of truth (see Open).
+
+### 78a — Shared contract, command skeleton, futures lens
+
+- [ ] `context/audit/finding-contract.md`: what every audit finding carries — `file:line`,
+      class, evidence, **verified vs suspected**, destination, and a mandatory "not read"
+      list. Lifted from `docs-review`'s ground rules and `bug-hunt`'s honesty rules. Severity
+      is `taxonomy://FINDING_SEVERITY` (`context/canonical-taxonomy.md`, Blocker / Major /
+      Minor), the scale the E2E and standards agents already share — no new scale. `bug-hunt`'s
+      five tiers fold in as: CRITICAL and HIGH → Blocker, MEDIUM → Major, LOW → Minor, INFO
+      leaves the scale and becomes a "decision to revisit" record. The taxonomy defines Blocker
+      as "fails the gate"; an audit gates nothing, so add one line saying that here it means
+      "fix before the next release."
+- [ ] `commands/futures.md`, with its flow in `context/futures/` loaded on demand, and a
+      `description:` that says what it does. `commands/docs-review.md` and
+      `commands/bug-hunt.md` follow in 78b and 78c. Shared material (the finding contract) sits
+      in `context/audit/`, a folder, not a command. Graph nodes and `entry.*` branch keys
+      above; `graph-validator.sh` clean.
+- [ ] Port the scanner into `scripts/` with tests. `structure-scan.sh` is a repo-wide
+      *snapshot*; `futures-scan.py` is a per-branch *guardrail* (deleted tests, added skips,
+      always-pass assertions, test gaps) — complementary, not duplicates. Read both first and
+      say in the PR which checks moved and which already existed.
+- [ ] Waste detectors as adapters that call a tool the project already has: cognitive
+      complexity, unused exports and files ([Knip](https://knip.dev/) for JS/TS,
+      Vulture for Python), unused parameters. An absent tool is recorded as `not run`, never
+      skipped silently. Cite Kent Beck's features-vs-futures split and the
+      [Cognitive Complexity paper](https://www.sonarsource.com/docs/CognitiveComplexity.pdf)
+      beside the claims (`CLAUDE.md` § Citing External Documentation).
+- [ ] `build.futures-run` node and step: run the scan on the phase diff after
+      `build.adversarial-gate`, record the reading and any detector hits to the Trust Ledger,
+      surface them in the Trust Package at the human gate. Per-phase detectors run only on files
+      the phase touched. Add the node to `graph/workflow-graph.yaml` and re-run
+      `graph-validator.sh`; update `build-orchestrator-agent.md` and its gate list.
+- [ ] `agents/audit-futures-agent.md`; row in `capability-shapes.md`; entry in
+      `model-selection-strategy.md`. Rule 0 applies: the script measures, the model ranks and
+      justifies. Keep the plain-language "why this is worth doing" the original requires.
+- [ ] Ship: `agent-registry-guard.sh --map`, `reference-guard.sh`, `bash tests/run.sh futures`,
+      `bash scripts/hello-world-check.sh` (commands, agents and context all change), README and
+      `CLAUDE.md` command tables and structure tree, `CHANGELOG.md`, minor bump in
+      `.claude-plugin/plugin.json`.
+
+### 78b — Docs lens
+
+- [ ] Port `docs-review` phases 1–4 (orient, mechanical checks, classify, route) as
+      `agents/audit-docs-agent.md`; phase 5's one-decision-per-turn loop stays in
+      `context/docs-review/`, run by the main loop.
+- [ ] **Reuse before writing:** dead pointers → `reference-guard.sh`; glossary drift →
+      `glossary-lint.sh`; `[x]` in `ROADMAP.md` and the changelog-vs-roadmap split → new check
+      against the rule in `CLAUDE.md`. New scripts only for what nothing covers: verbatim
+      overlap (14-word shingles), claim drift (stated count vs actual), length budgets on
+      router docs.
+- [ ] Honour the consumer project's own doc rules (`docs-review` ground rule 4), not Sparkle's.
+
+### 78c — Bug-hunt lens
+
+- [ ] Port `bug-hunt` phases 0–6 to `context/bug-hunt/`, with `bug-classes.md`,
+      `repro-gating.md`, `tooling.md` and `remediation-template.md` as on-demand references.
+- [ ] `agents/audit-bug-hunt-agent.md`, shape `mutate`, with `Write`/`Edit`/`Bash` limited to test
+      files. Repro tests commit to a `chore/bug-hunt-<date>` branch, never a protected one
+      (`hooks/protected-branch-guard.sh`), gated off by default and run both ways.
+- [ ] Hard rule carried over: the lens never edits production code. A hunt that fixes loses
+      its repros.
+
+### Decided (Marc, 2026-09-21)
+
+- **Reports are untracked**, written to `.untracked/`. `bug-hunt`'s carry-over lists
+  ("known-not-bugs", "areas not swept") stay there too, so a hunt reads the previous one
+  from the same folder. Cost: they don't follow a fresh clone. Findings worth acting on
+  become roadmap items by hand via `/sparkle:roadmap`.
+- **The scanner stays Python** (`futures-scan.py` ported, tested with pytest).
+  `structure-scan.sh` stays bash.
+- **Severity is the existing scale**, see the finding contract above.
+- **The sweep is called `bug-hunt`.**
+- **Three commands, no subcommands and no umbrella name.** Discoverability in the slash
+  menu, in Claude Code and in VS Code, decides it.
+
+### Open
+
+- [ ] **Do the three commands work in a project that has no `.sparkle/`?** The personal
+      originals do. Read `context/entry-lane.md` and `commands/doctor.md` to see what an
+      ops command does without Sparkle memory. If it halts, decide whether these commands
+      skip the memory-dependent steps. Blocks retiring the originals, and shapes 78a's entry
+      lane.
+- [ ] **Retire the personal originals after 78 ships.** Once the Sparkle version exists, the
+      same tool lives in two places, and improving one leaves the other stale. Delete the
+      originals, or replace each with a one-line stub that says "moved to `/sparkle:<name>`."
+      Blocked by the item above: deleting them is only safe if the Sparkle version covers
+      the projects that don't use Sparkle.
+
+**Not in this phase.** A statement-deletion pass (dead versus untested) in
+`build.adversarial-run`. It is a separate, smaller change to an existing agent, and the
+evidence for it is Google's ([State of Mutation Testing at Google](https://research.google.com/pubs/archive/46584.pdf)).
+The mutation-testing analogues for API, UI and abstraction simplification stay out: no
+established practice was found for them. Also out: the subcommands Sparkle already has
+(`verify e2e`, `verify --taxonomy`, `ignite ux`, `ignite e2e`) have the same discoverability
+problem. That is Phase 79, with its own cost, since each is wired into the graph and the docs.
+
+---
+
+## Phase 79 — Retire subcommands: every task gets its own command
+
+Added 2026-09-21 (Marc). A subcommand is invisible where people choose commands. The slash
+menu, in Claude Code and in VS Code, shows a command's name and its `description:` and nothing
+about the words that follow. `verify e2e`, `ignite ux`, `go cleanup` are secrets the user has
+to already know. This phase gives each task that hides behind a mode word its own command.
+
+**This reverses a recorded decision, under the condition that decision named.**
+`docs/lane-mirrored-command-structure-design.md` D1 (2026-08-26) deferred menu-facing naming
+because `/sparkle:go` is the entrypoint, "judged on whether the slash menu is actually the
+surface people use." Marc says it is. That doc already set the precedent for reversals (it
+records its own reversal of Phase 24); add the same dated note there. It also merged
+`uat-init` and `ux-ingest` *into* `ignite` on purpose, to cut files, so this reverses that
+merge too.
+
+**The rule.** A mode word, or a flag that switches modes, that selects a *different task*
+becomes a command. A flag that tunes the *same* task stays a flag (`c4 --refresh`,
+`task --full`, `--offline`, `--fresh`).
+
+**Cost, stated once.** The menu grows. Where a mode is redundant or already covered, retire
+it instead of promoting it. `/sparkle:go` stays the entrypoint that says what to run next.
+Phase 78 already adds its three commands without subcommands, so it is not part of this.
+
+### Inventory (grepped from `commands/*.md` `argument-hint:` and dispatch tables)
+
+| Today | Proposed | Note |
+|---|---|---|
+| `verify e2e` | `/sparkle:verify-e2e` | Walks a journey in a browser. A variant of `verify`, so it keeps that prefix and sorts beside it. Phase 67's `e2e` name is kept. |
+| `ignite e2e` | `/sparkle:ignite-e2e` | Sets up E2E config. Sorts beside `ignite`. |
+| `ignite ux` | `/sparkle:ignite-ux` | Sets up the UX baseline. Sorts beside `ignite`. |
+| `go status` | `/sparkle:project-status` | Where the project stands: team in-flight work, pending reviews. Becomes the visual in Phase 80. A standalone task, not a variant of `go`, so no prefix. |
+| `go cleanup` | `/sparkle:cleanup` | Performs `land.worktree-clean`, a real write, so it should be visible. |
+| `verify --taxonomy` | **Retire** (decided) | Capability stays reachable: `taxonomy-lint.sh` runs in `plan.md:459` and `brainstorm.md:189`, gates `build` (`phase-gates.md:90`), and runs directly as `bash scripts/taxonomy-lint.sh <task-file>`. |
+| `go cd <slug>` | **Retire** (decided) | Capability stays reachable: the README's `bcd <slug>` shell helper does the jump (a slash command can't change your shell's directory), `project-status` gains each in-flight item's worktree path, and `/sparkle:build` creates a missing worktree via `worktree-setup.sh` (`git-operations.md:135`). Only creating a worktree *without* building is lost. |
+| `go continue` | **Retire** (decided) | Capability stays reachable: bare `go` resumes your latest in-flight work; `project-status` shows the team. A behaviour change, so read `commands/go.md` § Inference first. |
+| `roadmap <view\|feature\|version> <op>` | Stays one command | Nine operations on one noun would flood the menu. Instead, with no arguments it asks which operation, with a picker, where it now prints usage and stops. |
+
+Not in scope: `doctor --normalize`, `c4 --refresh`, `task --full`. The first rewrites memory
+files, which arguably makes it a different task from checking; decide separately.
+
+### Work
+
+- [ ] Rename the nodes' `command:` fields in `graph/workflow-graph.yaml`
+      (`sparkle:ignite ux` → `sparkle:ux-setup`, and the rest) and the `entry.*` branch keys
+      `verify_e2e`, `ignite_ux`, `ignite_e2e`. Node ids (`verify.e2e-gate`, `ops.ux-ingest`,
+      `ops.e2e-init`) are internal and stay. `graph-validator.sh` clean.
+- [ ] New `commands/verify-e2e.md`, `ignite-e2e.md`, `ignite-ux.md`, `project-status.md`,
+      `cleanup.md`. `project-status` also lists each in-flight item's worktree path (already
+      available from `git worktree list --porcelain`). Each is
+      thin, loads the context file the old branch loaded (`context/verify/e2e.md`,
+      `context/ignite/e2e-init.md`, `context/ignite/ux-ingest.md`), and has a `description:`
+      that stands alone in the menu. Remove the dispatch tables and `argument-hint` mode lists
+      from `verify.md`, `ignite.md`, `go.md`.
+- [ ] **Redirect, don't silently break.** For one major version, `/sparkle:verify e2e` and
+      `/sparkle:ignite ux|e2e` print "moved to `/sparkle:<name>`" and stop.
+- [ ] Update every reference. A grep for the literal invocations alone found at least 171
+      across 40 files outside `CHANGELOG.md` and `ROADMAP.md`: agents, `context/`, templates,
+      README, the user and technical guides, and `tests/scripts/graph-validator.test.sh`. Run
+      `reference-guard.sh` after.
+- [ ] **A check that keeps it fixed.** A test that fails when a command's `argument-hint:`
+      offers a bare-word mode list (`[e2e|ux]`, `[continue | status | …]`), so subcommands
+      cannot creep back in. Rules that rely on memory decay.
+- [ ] Add the dated reversal note to `docs/lane-mirrored-command-structure-design.md` D1.
+- [ ] Ship as a **major** bump: command names changed. Per `CLAUDE.md` § Updating the Plugin,
+      move the change out of `[Unreleased]` in the same PR, and do the full docs pass against
+      what is on disk. Run `bash tests/run.sh` and `bash scripts/hello-world-check.sh`.
+- [ ] **Sequencing.** Both this phase and Phase 78 edit the README and `CLAUDE.md` command
+      tables. Land one, then rebase the other.
+
+**Decided (Marc, 2026-09-21):** the names `verify-e2e`, `ignite-e2e`, `ignite-ux`,
+`project-status` and `cleanup`. Retire `--taxonomy`, `cd` and `continue`, provided each
+capability stays reachable another way. The table names the route for each.
+
+---
+
+## Phase 80 — `/sparkle:project-status` shows the plan, not a list
+
+Added 2026-09-21 (Marc). Today's status is a text list of in-flight branches. Nothing shows the
+plan itself: which features sit in which version, which task serves which feature, which phase
+a task is in, and where each one stands on the workflow graph. `scripts/workflow-position.sh`
+answers that for one work item at a time, in text. Marc wants a plan visualization.
+
+**Name.** `project-status`, decided in Phase 79. `plan-status` reads as the status of the
+`plan` command and covers less than this shows (roadmap, tasks, team). A single plan is a
+drill-down: `/sparkle:project-status <slug>` narrows to it. A slug narrows the same task, so
+it stays an argument, per Phase 79's rule.
+
+**Shape, proposed.**
+- **Data is Tier 0, not model work** (`context/model-selection-strategy.md` Rule 0). A script
+  reads git, not memory files on a checkout: `.sparkle/roadmap/` and
+  `git ls-tree <metadata_branch> .sparkle/tasks/`, each task's position from
+  `workflow-position.sh`, owner and updated-ago from discovery, open PRs via the provider CLI
+  (skipped silently without one, as `go.md` already does). It emits structured data; nothing
+  renders from a model's recall.
+- **The graph is the map.** Lanes and nodes are drawn from `graph/workflow-graph.yaml`, not
+  hardcoded. `workflow-position.sh` exists because a hand-kept routing table drifted; a
+  hand-kept diagram would repeat that.
+- **Four views in one file:** a roadmap board (versions as columns, feature cards with their
+  linked tasks and complexity level); each in-flight task as a marker on the lane track,
+  interrupted nodes flagged; phase progress within a task (the `6/16` the text list shows);
+  and the team panel (owner, updated-ago, pending review).
+- **Output:** one self-contained HTML file in `.untracked/` (Marc's rule for HTML reports),
+  plus a compact text summary and the file's path in the terminal, so nothing depends on a
+  browser. It never opens itself.
+- **Starting point:** Marc's `Projects/HTML Report Templates/` already has
+  `11-status-report.html`, `16-implementation-plan.html`, `13-flowchart-diagram.html` and
+  `18-editor-triage-board.html`. The plugin cannot reference that folder, so the chosen
+  template is ported into `templates/`, the same constraint as Phase 78.
+
+- [ ] Read a task file's plan and Trust Ledger sections and `.sparkle/roadmap/*.md` to fix the
+      data contract before designing any view. Nothing here is built on assumed field names.
+- [ ] `scripts/project-status.py` (or bash if the read stays small): data out, tested against
+      a fixture repo with a roadmap, two tasks at different nodes, and one interrupted.
+- [ ] HTML template in `templates/`, drawn from the graph file at run time.
+- [ ] `commands/project-status.md`: text summary always, HTML path, optional `<slug>` filter.
+- [ ] Ship: `reference-guard.sh`, `bash tests/run.sh project-status`, `hello-world-check.sh`,
+      changelog and minor bump. Land after Phase 79 so the rename is not done twice.
+
+**Decided (Marc, 2026-09-21).** A text summary plus the untracked HTML file is enough: no
+terminal diagram, and no publishing to an external page. The file reaches only its author.
+Revisit sharing only if a teammate needs the view.
+
+---
+
 ## Open questions
 
 Carried from `.untracked/sparkle-determinism-design-2026-08-05.md`; each blocks a specific item above.
