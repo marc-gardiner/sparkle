@@ -3,9 +3,11 @@
 **Status**: Verdict reached 2026-08-05, cross-checked against real Chronium usage 2026-08-08,
 extended with vocabulary-routing detail 2026-08-23 (see § 6), corrected against Story Complete's
 own Continuity mechanism 2026-09-16 (see § 7 — Marc flagged this as high priority given the
-clarified impact). Seam 2 and Seams 1/4 are `ROADMAP.md` Phases 18 and 19 — not yet built.
-**Date**: 2026-08-05, amended 2026-08-08, 2026-08-23, and 2026-09-16
-**Roadmap**: `ROADMAP.md` Phases 18, 19 (Story Complete seams)
+clarified impact). A Wayfinder-derived decision-map capability, first tabled 2026-09-17 and put on
+the roadmap 2026-09-21 as Phase 81 (see § 9). Seam 2 and Seams 1/4 are `ROADMAP.md` Phases 18 and
+19 — not yet built.
+**Date**: 2026-08-05, amended 2026-08-08, 2026-08-23, 2026-09-16, 2026-09-17, and 2026-09-21
+**Roadmap**: `ROADMAP.md` Phases 18, 19 (Story Complete seams), 81 (decision maps)
 **Promoted from**: `.untracked/unification-analysis-2026-08-05.md` and
 `.untracked/unification-followup-2026-08-08.md` — both gitignored, local-only files that
 `ROADMAP.md` Phase 18 cited as "full reasoning" for one of its largest architectural decisions.
@@ -473,3 +475,77 @@ what was missing.
 **The honest risk, unchanged since 2026-08-05:** the failure mode here was never that the design
 is wrong. It is building the whole thing before any of it has been used. Seams 1 and 2 together
 are small, and they will tell Sparkle more than the rest of this document.
+
+---
+
+## 9. Decision maps for Level 4 work — planned as Phase 81 (2026-09-21)
+
+*First recorded 2026-09-17 as a tabled idea, prompted by a review of [mattpocock/skills'
+`wayfinder`
+skill](https://github.com/mattpocock/skills/blob/main/skills/engineering/wayfinder/SKILL.md) in an
+unrelated session. Moved onto `ROADMAP.md` as **Phase 81** on 2026-09-21; § 9.3 says why it stopped
+being tabled.*
+
+### 9.1 What the idea is
+
+Wayfinder charts large, multi-session efforts as a shared map of **decision tickets**. The map
+holds a destination, standing notes, a one-line record of each closed decision, and a list of fog:
+things too unclear to ticket yet. Each ticket carries one of four type labels
+(research/prototype/grilling/task). A **frontier** of open, unblocked tickets is computed from the
+tracker's own native dependency links, and a default rule — "Plan, don't do" — says a ticket
+resolves a *decision*, never produces a deliverable (an effort can override it in the map's
+Notes). The map is an index, not a store: tickets hold the detail. Things are referred to by name,
+never by bare number.
+
+### 9.2 Where it meets this document's boundary
+
+**Where "code" starts, once nodes are authored (relates to § 4.2, § 4.3).** Wayfinder's default of
+not writing production code inside a map reads, at first glance, like it would forbid Seam 4's
+node-authoring — a `spec-writer-agent` writing typed nodes looks like "doing," not "deciding."
+It isn't, under this document's own split: **universe = what, Sparkle = how work moves.** A node
+is a declared fact about the spec — the same status a prose acceptance criterion has in
+`/sparkle:plan` today — not an implementation. The boundary stays where § 7.2–7.3 already put it: a
+node passing `nsm validate` is spec; code is whatever the Continuity Ledger later confirms
+*satisfies* that node at runtime. So a Wayfinder-shaped ticket for an `End-User Feature` task could
+legitimately resolve by authoring and validating a node — that is "plan, don't do" holding, not an
+exception to it.
+
+**Two graphs, two owners (relates to § 2, § 3.3, § 7.2).** Decision tickets and Story Complete
+nodes are different things, and each stays with its own owner. Tickets are *how work moves* — which
+open decision can be resolved next — so their blocking links belong to Sparkle; the universe has no
+notion of a decision nobody has made yet. Nodes are *what the spec declares*: their lifecycle
+(stub → draft → active → ratified → verified) and typed edges (a scene's `preconditions` and
+`world_change`, an arc's `stories`) belong to Story Complete. Where the two meet, Sparkle calls and
+does not copy: a ticket may be blocked on "node X is ratified," answered by querying the universe.
+That is § 2's "a library of interfaces it calls, not a schema it internalizes" and § 7.2's "Sparkle
+has no business owning narrative-conformance logic it can call instead." It is also a second
+instance of § 3.3's move — a graph query replaces a guess; there it was blast radius, here it is
+the frontier. Phase 81's first version does not need the universe at all: every blocker can be
+another ticket. The universe link is added once Seams 1–2 exist.
+
+### 9.3 Why it is no longer tabled
+
+The 2026-09-17 version tabled this because Sparkle has no map or ticket concept and because
+whether it ever needs one looked downstream of Seams 1–2 being used. That treated Level 4 work as
+hypothetical. It is not. Level 4 is a defined level in Sparkle's routing (architectural, multi-phase
+changes), and Chronium — the project this integration exists for — is already working at that
+scale:
+
+- 764 commits, with open work spread across `roadmap/concern-intake.md`,
+  `architecture-initiatives.md`, `operational-readiness.md` ("each awaiting schedule, rejection or
+  resolution") and `rulings.md`.
+- `WORK_INDEX.md`, 300 lines, exists only to say what colliding identifiers mean. In its own
+  words, `C2` alone "means four different things," and every kickoff document restarts its open
+  questions at `K-1`.
+- Nothing there answers "which open decision can I resolve now?" `/sparkle:brainstorm`,
+  `/sparkle:research`, `/sparkle:design` and `/sparkle:plan` each resolve one question well. None
+  holds the graph of open ones.
+
+§ 4.6's warning still stands and becomes a design constraint: more machinery did not produce
+adoption; an unavoidable cue and an immediate reward did. So Phase 81 must surface the map where
+people already look (`/sparkle:go`, and the project-status view of Phase 80) and pay off at once by
+naming the next open decision and the command to run. It starts on Chronium, where the pain exists
+now, rather than shipping as a general feature first. One catch: Chronium does not use Sparkle's
+memory yet (no `.sparkle/` directory, checked 2026-09-21), so the pilot needs either
+`/sparkle:ignite` there or a map format that lives in Chronium's own `roadmap/` folder. Phase 81
+carries that as an open question.
