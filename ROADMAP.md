@@ -3963,6 +3963,86 @@ Revisit sharing only if a teammate needs the view.
 
 ---
 
+## Phase 81 — Decision maps: chart Level 4 work as a graph of open decisions
+
+Added 2026-09-21 (Marc). Derived from the Wayfinder skill (`mattpocock/skills`). Level 4 work
+is coming and Chronium is already at that scale, so this is scheduled now, not held until a
+foggy effort forces it. **This reverses § 9 of `docs/story-complete-integration-design.md`**,
+which tabled the idea on 2026-09-17; that section is rewritten in the same initiative and
+carries the reasoning.
+
+**The problem, from Chronium.** Its open work spans `roadmap/concern-intake.md`,
+`architecture-initiatives.md`, `operational-readiness.md` and `rulings.md`. `WORK_INDEX.md`
+(300 lines) exists only to say what colliding IDs mean: `C2` alone is four things, and every
+kickoff doc restarts its open questions at `K-1`. Nothing answers "which open decision can I
+resolve now?" `/sparkle:brainstorm`, `research`, `design` and `plan` each resolve one question
+well; none holds the graph of open ones.
+
+**What the map is.** One file per map (a destination, standing notes, one line per closed
+decision, fog too unclear to ticket yet, and what is consciously out of scope) plus one file
+per ticket. A ticket is a *decision*, with a type, a status, and `blocked_by` links to other
+tickets. The **frontier** is every open, unblocked, unclaimed ticket, computed by a script.
+Things are named by slug, never by bare number; `context/slug-rules.md` already makes the slug
+the ID, which is the direct answer to Chronium's collision problem.
+
+**Ticket types map onto commands Sparkle already has**, so the map adds the graph and not a
+second way to do the work:
+
+| Ticket type | Resolved by |
+|---|---|
+| research | `/sparkle:research` |
+| grilling (a conversation with the human) | `/sparkle:brainstorm` |
+| decision between options | `/sparkle:design`, which records the option chosen |
+| prototype | No direct equivalent. Nearest is `/sparkle:design`. Decide whether it needs one. |
+| task (manual work a decision waits on) | A human does it and marks the ticket resolved |
+
+**Two design constraints.**
+- *Adoption.* `docs/story-complete-integration-design.md` § 4.6 records that more machinery did
+  not produce adoption; an unavoidable cue and an immediate reward did. So the frontier must
+  appear where people already look, in `/sparkle:go` and in Phase 80's `project-status`, and
+  each entry must name the next ticket *and* the command to run.
+- *Ownership.* Tickets are how work moves, so their blocking links are Sparkle's. A ticket
+  may also be blocked on a Story Complete node reaching `ratified`, answered by querying the
+  universe, never by copying its schema (§ 9.2 of the design doc). The first version needs no
+  universe: every blocker can be another ticket.
+
+**Work.**
+- [ ] Read Chronium's `ROADMAP.md`, its `roadmap/*.md` files and `WORK_INDEX.md`, and sort the
+      open items into decisions and work, with what blocks what. The ticket schema comes from
+      that real data, not from the skill.
+- [ ] Ticket and map schema, and where the files live under `.sparkle/`. Update
+      `context/memory-manifest.md` and `commands/doctor.md`'s drift check, and route the files
+      per `context/branch-routing.md`.
+- [ ] Tier 0 script that computes the frontier and validates a map: no cycles, every
+      `blocked_by` resolves, one claimant per ticket. Python, per Phase 78's ruling. Tested
+      against a fixture map.
+- [ ] One command to chart a map, `/sparkle:decision-map` (proposed name; charting is one
+      session's work). **No subcommands** (Phase 79): resolving a ticket goes through the
+      existing commands above, and `/sparkle:go` points at the next one.
+- [ ] Show the frontier in `/sparkle:go` and in `project-status`.
+- [ ] Pilot on Chronium. Success: a session names the frontier from the map alone and resolves
+      one ticket end to end with the existing commands.
+- [ ] Ship: graph node for the command, `reference-guard.sh`, `bash tests/run.sh`, changelog,
+      minor bump.
+- [ ] Sequencing: after Phase 80, which draws the map. Independent of Story Complete Seams 1–2.
+
+**Open.**
+- [ ] **Chronium has no `.sparkle/` directory** (checked 2026-09-21), and neither its
+      `CLAUDE.md` nor `AI_HARNESS.md` mentions Sparkle. A pilot there needs Chronium to run
+      `/sparkle:ignite`, or a map format that lives in its own `roadmap/` folder. This is the
+      same question as Phase 78's "does it work without `.sparkle/`". Blocks the pilot.
+- [ ] **Files or the issue tracker.** The skill keeps tickets as tracker issues with native
+      blocking links. Sparkle's memory is git-native and has no mutable registry files, so the
+      recommendation is ticket files with `blocked_by` in frontmatter: works offline, branch
+      routed, testable without a network. Marc to rule.
+- [ ] **What "claimed" means with several people on branches.** The skill claims by assigning
+      the ticket before any work. Two people on two branches can claim the same file. Read
+      `context/discovery.md` first; the in-flight branch index may already answer it.
+- [ ] **The command name.** `decision-map` is proposed. `map` is avoided because `/sparkle:c4`
+      already says "map the codebase", and `wayfinder` names the source, not the task.
+
+---
+
 ## Open questions
 
 Carried from `.untracked/sparkle-determinism-design-2026-08-05.md`; each blocks a specific item above.
