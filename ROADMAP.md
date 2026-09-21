@@ -4043,6 +4043,92 @@ second way to do the work:
 
 ---
 
+## Phase 82 — Grounding guard: check that what an agent cites is true, not only that it cited
+
+Added 2026-09-21 (Marc), from an audit of Sparkle against six hallucination-reduction
+practices (low-hallucination model, tool calls over recall, retrieval, enforced citations, a
+judge step, human review). Sparkle already meets most of them, and its own determinism ladder
+(§ The organizing principle) states the missing move: **Tier 2, the model proposes and a script
+verifies.** Agents are told to cite, and nothing computes whether the citation is real.
+
+**The gap, verified on disk.** No script under `scripts/` resolves a `file:line` anchor.
+`agents/build-standards-agent.md` and `agents/build-adversarial-verifier-agent.md` must anchor
+every finding to a `file:line`; the orchestrator relays them unchecked. `agents/c4-code-agent.md`
+carries a checklist item ("No invented functions or classes — cross-check by grepping their
+names back in the source") that is a prompt, so the agent grades its own work.
+`agents/c4-verifier-agent.md` re-derives coverage, drift, IaC, entities and lifecycle
+independently, but never re-checks an identifier a `c4-code` doc names. `c4-code` runs on Haiku
+and its output is what every later C4 agent and every dispatched agent reads as ground truth.
+`context/evidence-brief-contract.md` § Source verifiability names rules a script can compute (an
+arXiv ID dated after today, an A/B row with no link), but the lane agent flags its own rows and
+synthesis trusts the flag.
+
+**What this phase is not.** Four neighbours already own adjacent problems; this phase reuses
+their pieces and does not restate them.
+
+| Neighbour | Owns | Boundary |
+|---|---|---|
+| Phase 39 | Whether a cited line has *drifted* since it was written (git-date proxy) | This phase checks the anchor *exists and is in range* at the moment an agent emits it. Reuse Phase 39's `file:N` token grammar; do not define a second one. |
+| Phase 56 | Who selects the reviewer's context | Untouched. See the correction item below. |
+| Phase 22 | `evidence_count` as a self-report | Untouched. A learned rule pointing at a real reflection proves the reflection exists, not that the lesson is right, so it is not built here. |
+| Phase 77 | The verifier quoting the test runner's own summary line | Untouched. |
+
+**Work.**
+- [ ] `scripts/citation-guard.sh`, Tier 2, exit 0/1/2, **no override flag** (Phase 2's rule: a
+      gate the caller can self-waive is not a gate). Bash, like `adversarial-guard.sh` and its
+      other siblings, unless identifier extraction outgrows it. Three modes:
+  - [ ] `--anchors <report> <commit>` — every `file:line` in a standards or adversarial return,
+        and every `survivors:` entry in a Trust Ledger block, names a file that exists at
+        `<commit>` and a line inside it.
+  - [ ] `--c4-code <doc> <src-dir>` — every backticked function, class and event name in a
+        `c4-code` doc appears in that directory's source. Language-specific extraction is the
+        hard part. `context/c4-term-extraction.md` § Per-language extraction patterns is the
+        nearest starting point, but it extracts glossary terms, not identifiers, so expect to
+        extend it. Say which languages the first version covers.
+  - [ ] `--brief <evidence-brief>` — the offline rules from `evidence-brief-contract.md`: a
+        future-dated identifier, an A/B row with no link or `file:line`. Network resolution
+        stays with the lane agent, which fetches; the script flags only what it can compute.
+- [ ] Wire it where its siblings sit. The orchestrator runs it, never the agent being checked:
+      after Steps 8a and 8b in `context/build-steps/`, after each `c4-code` agent returns in
+      `commands/c4.md`, and between Phase 1 and Phase 2 in `commands/research.md`. Add it to
+      `context/phase-gates.md` and to the guard list in `context/model-selection-strategy.md`
+      § Rule 0.
+- [ ] A failed anchor sends the finding back to the agent that wrote it, once; a second failure
+      escalates to the human. Nothing is silently dropped, because an unverifiable finding may
+      still be a real one.
+- [ ] Tests: one fixture per mode with a passing case, a fabricated anchor, an off-by-range
+      line, and an identifier that exists only in a comment. `bash tests/run.sh citation-guard`.
+- [ ] `--c4-code` is also the grader Phase 68 lacks for `c4-code`, the Haiku agent with the
+      most exposure to invented identifiers. Add it there once both exist.
+- [ ] Correct Phase 56's agent name: it names `build-code-reviewer-agent`, which Phase 61
+      replaced with `build-standards-agent`. The standards agent still loads its own conditional
+      checklists and `agent-rules/` files (`agents/build-standards-agent.md` § Agent Rules (LOAD BEFORE REVIEWING)), so
+      the gap Phase 56 describes is still open under the new name.
+- [ ] Ship: `reference-guard.sh`, `bash tests/run.sh`, changelog, minor bump.
+- [ ] Sequencing: with or after Phase 39, for the shared token grammar.
+
+**Open.**
+- [ ] **Level 1 has no independent judge.** `commands/task.md` § Fast Path runs one TDD agent,
+      which writes the tests and the code in one context, then one affected-test run. No
+      standards pass, no adversarial verifier, no phase gate. Tests written by the code's own
+      author agree with it by construction. Options: leave it (Phase 70 adds the Iron Law to the
+      bug-fix path, and the fast path exists for adoption), or add one cheap check. Marc to rule.
+      Recommendation: leave it, and revisit if a Level 1 defect reaches a PR.
+- [ ] **Trust package sums are model arithmetic.** `context/ship/trust-package.md` has the model
+      "sum" verifier and adversarial fields across phases, from a Trust Ledger that is already
+      structured YAML (`templates/task-template.md` § Trust Ledger). A script could render every
+      line except `### Not covered`, and would replace a model step instead of adding one. The
+      cost of the current approach is unmeasured: check a few shipped packages against their
+      ledgers before building. Also check whether Phase 77's verbatim summary line makes it
+      moot.
+- [ ] **The phase-gate question carries no evidence.** `commands/build.md` Step 5 asks "Approve
+      phase N?" with no survivors, no standards result, and no "not covered" list beside it; the
+      trust package appears only at ship. Phase 77 covers the wording of the completion
+      checklist. Whether the gate itself should show the phase's ledger block is not decided
+      anywhere. Decide it there, not here.
+
+---
+
 ## Open questions
 
 Carried from `.untracked/sparkle-determinism-design-2026-08-05.md`; each blocks a specific item above.
