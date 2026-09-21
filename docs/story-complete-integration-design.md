@@ -3,8 +3,9 @@
 **Status**: Verdict reached 2026-08-05, cross-checked against real Chronium usage 2026-08-08,
 extended with vocabulary-routing detail 2026-08-23 (see § 6), corrected against Story Complete's
 own Continuity mechanism 2026-09-16 (see § 7 — Marc flagged this as high priority given the
-clarified impact). Seam 2 and Seams 1/4 are `ROADMAP.md` Phases 18 and 19 — not yet built.
-**Date**: 2026-08-05, amended 2026-08-08, 2026-08-23, and 2026-09-16
+clarified impact). A Wayfinder-derived integration idea tabled 2026-09-17 (see § 9). Seam 2 and
+Seams 1/4 are `ROADMAP.md` Phases 18 and 19 — not yet built.
+**Date**: 2026-08-05, amended 2026-08-08, 2026-08-23, 2026-09-16, and 2026-09-17
 **Roadmap**: `ROADMAP.md` Phases 18, 19 (Story Complete seams)
 **Promoted from**: `.untracked/unification-analysis-2026-08-05.md` and
 `.untracked/unification-followup-2026-08-08.md` — both gitignored, local-only files that
@@ -473,3 +474,50 @@ what was missing.
 **The honest risk, unchanged since 2026-08-05:** the failure mode here was never that the design
 is wrong. It is building the whole thing before any of it has been used. Seams 1 and 2 together
 are small, and they will tell Sparkle more than the rest of this document.
+
+---
+
+## 9. A related idea, tabled: Wayfinder-style decision maps over the universe graph (2026-09-17)
+
+*Prompted by a review of [mattpocock/skills' `wayfinder`
+skill](https://github.com/mattpocock/skills/blob/main/skills/engineering/wayfinder/SKILL.md) in an
+unrelated session. Recorded here, not on `ROADMAP.md`, because — per § 4.6 — more machinery has
+never solved Sparkle's adoption problem, and this idea is exactly the kind of thing that shouldn't be
+scoped before Seams 1–2 have proven out.*
+
+Wayfinder charts large, multi-session efforts as a shared map of **decision tickets** on an issue
+tracker: each ticket carries one of four type labels (research/prototype/grilling/task), a
+**frontier** of open, unblocked tickets computed from the tracker's own native dependency links,
+and a default rule — "Plan, don't do" — that a ticket resolves a *decision*, never produces a
+deliverable (an effort can override it in the map's Notes). Two places this rubs against the
+boundary this document already draws:
+
+**Where "code" starts, once nodes are authored (relates to § 4.2, § 4.3).** Wayfinder's default of
+not writing production code inside a map reads, at first glance, like it would forbid Seam 4's
+node-authoring — a `spec-writer-agent` writing typed nodes looks like "doing," not "deciding."
+It isn't, under this document's own split: **universe = what, Sparkle = how work moves.** A node
+is a declared fact about the spec — the same status a prose acceptance criterion has in
+`/sparkle:plan` today — not an implementation. The boundary stays where § 7.2–7.3 already put it: a node
+passing `nsm validate` is spec; code is whatever the Continuity Ledger later confirms *satisfies*
+that node at runtime. So a Wayfinder-shaped ticket for an `End-User Feature` task could legitimately
+resolve by authoring and validating a node — that is "plan, don't do" holding, not an exception to
+it.
+
+**The universe graph as the frontier, not a Sparkle-side substitute (relates to § 2, § 3.3).**
+Wayfinder needs the tracker's *native* blocking relationship to compute its frontier — a
+Sparkle-authored dependency layer would repeat the exact mistake § 2's verdict and § 7.2 both
+already flag ("a library of interfaces it calls, not a schema it internalizes" / "Sparkle has no
+business owning narrative-conformance logic it can call instead"). Story Complete nodes already
+carry typed edges (a scene's `preconditions` and `world_change`, an arc's `stories`) and a lifecycle
+(stub → draft → active → ratified → verified). If a Wayfinder-style map is ever built for a large
+`End-User Feature` effort, its frontier is a query over that existing graph — *is every node this
+decision depends on already `ratified`/`verified`* — not a new mechanism. This is also a second,
+independent instance of § 3.3's claim (complexity routing becomes a graph query instead of a
+guess): here it's frontier computation instead of blast-radius, same underlying move.
+
+**Why this stays tabled, not scoped:** there is no map/ticket concept anywhere in Sparkle today —
+`/sparkle:brainstorm`, `/sparkle:research`, and `/sparkle:plan` cover the ambiguity-resolution
+ground a map would cover, just without its multi-session, fog-of-war structure. Whether Sparkle
+ever needs that structure is itself downstream of whether Seams 1–2 get used in practice. Revisit
+here, not by re-deriving this reasoning, if a real Level 4 effort turns out too foggy for
+`/sparkle:plan` to chart in one sitting.
