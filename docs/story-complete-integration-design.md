@@ -545,4 +545,7 @@ scale:
 adoption; an unavoidable cue and an immediate reward did. So Phase 81 must surface the map where
 people already look (`/sparkle:go`, and the project-status view of Phase 80) and pay off at once by
 naming the next open decision and the command to run. It starts on Chronium, where the pain exists
-now, rather than shipping as a general feature first.
+now, rather than shipping as a general feature first. One catch: Chronium does not use Sparkle's
+memory yet (no `.sparkle/` directory, checked 2026-09-21), so the pilot needs either
+`/sparkle:ignite` there or a map format that lives in Chronium's own `roadmap/` folder. Phase 81
+carries that as an open question.
