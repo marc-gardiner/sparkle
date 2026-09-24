@@ -4264,6 +4264,32 @@ a standalone skill.
 - [ ] **Is the Trust Package the right home, or does this bloat it?** Phase 62 shipped it as
       one screen with a length warning. A diagram adds height. Measure on two or three real
       shipped packages before committing. Marc to rule.
+- [ ] **Should a richer, interactive view be linked from the PR, and is it worth reversing
+      Phase 80's "never leaves the author's machine"?** Checked against GitHub's docs on
+      2026-09-24, so this is what a link-out can and cannot rest on:
+  - *Confirmed.* A PR body takes Mermaid
+    ([creating diagrams](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams))
+    and `<details>` collapsed sections
+    ([collapsed sections](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/organizing-information-with-collapsed-sections)),
+    which covers "modular" without leaving the page. A check run can carry a `details_url`
+    ("the URL of the integrator's site that has the full details of the check"), Markdown
+    `summary` and `text`, and `images` "displayed in the GitHub pull request UI"
+    ([check runs](https://docs.github.com/en/rest/checks/runs)). A deployment status takes an
+    `environment_url`, "the URL for accessing your environment"
+    ([deployment statuses](https://docs.github.com/en/rest/deployments/statuses)). A GitHub Pages
+    site for a private repo can be limited to people with read access **only on GitHub
+    Enterprise Cloud**
+    ([Pages visibility](https://docs.github.com/en/pages/getting-started-with-github-pages/changing-the-visibility-of-your-github-pages-site)).
+    Sparkle's repos are private, so on any other plan a Pages report would be public.
+  - *Not confirmed, so do not build on it.* That a deployment's `environment_url` shows as a
+    "View deployment" link on the PR page (the two docs pages that should say so did not);
+    that a PR body strips scripts and iframes (the GFM tag filter's own tests list only `xmp`
+    and `textarea`, and GitHub may sanitize further); that Pages has no built-in per-PR
+    preview. Each needs a first-hand test on a throwaway PR before it goes in a design.
+  - *Recommendation.* Keep the default in the PR body (text, Mermaid, `<details>`), which works
+    on any plan and reaches every reviewer. Treat a hosted interactive view as opt-in for repos
+    that can host it privately, and decide it on its own merits, not as a side effect of this
+    phase. Marc to rule.
 
 ---
 
