@@ -963,7 +963,9 @@ notes about it. What was found:
       then Sparkle can guard for itself by refusing a universe with zero nodes, and should list
       A04-A06 under the Trust Package's `### Not covered` (Phase 62) as known validator gaps
       rather than imply the spec was fully checked. This is the half that stops a phase passing
-      on green tests for the wrong feature. Work:
+      on green tests for the wrong feature. It does not conflict with Phase 23's "delete
+      verification scaffolding": that removes prose asking the model to double-check itself,
+      while this adds a deterministic checker the model cannot talk its way past. Work:
   - [ ] A universe path key in the project's `sparkle-config`, and a "refuse to build without a
         universe" rule at build entry, for projects that opt in.
   - [ ] `build-verifier-agent` returns one more line, `spec:`, from `nsm-validate --universe
