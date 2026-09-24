@@ -4129,6 +4129,61 @@ their pieces and does not restate them.
 
 ---
 
+## Phase 83 — Modernization-grade proof: what Sparkle should take from `code-modernization`
+
+Added 2026-09-24 (Marc), from a read of Anthropic's
+[`code-modernization` plugin](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/code-modernization).
+Marc's steer: most harnesses are built to *build*; Sparkle can build too, but is optimized for
+**quality engineering** (see the maturity-system framing in `docs/guiding-principles.md`). So the
+filter for this phase is *does it make a quality claim enforceable*, not *does it add capability*.
+
+**What is not new, so not repeated here.** Characterization testing, the `Technology` work-item
+type and its parity criteria are already Phase 60 and Phase 63, with the design record in
+[`docs/adversarial-technique-gating-design.md`](docs/adversarial-technique-gating-design.md)
+(Step 2c, gated on Phase 60). The plugin's `test-engineer` agent confirms the direction; it adds
+nothing that plan lacks. **This phase adds only what those three do not cover.** It depends on
+Phase 60 for the type it keys on.
+
+**Taken (each one makes a claim checkable):**
+
+| Idea, from the plugin | What it becomes in Sparkle | Owner / gate |
+|---|---|---|
+| **Equivalence by dual execution** — run the same characterization tests against the base ref and the change, and show the results match | Turns Step 2c's "variant = base-ref behavior" into a recorded pass/fail on both refs, written to the Trust Ledger, not asserted | Extends Phase 63's characterization pass; checked by `adversarial-guard.sh` |
+| **Delta catalog** — list only the breaking changes *this* repo hits, not the release notes | A short section in a `Technology` task: each upstream change, the `file:line` that uses it, and the test that covers it. An uncovered row blocks the phase | `spec-writer-agent` writes it; a script checks every row has a resolvable anchor (reuse Phase 82's `citation-guard.sh --anchors`) |
+| **Behavior contract** — Given/When/Then rule cards with `file:line` and a confidence rating, taken before the change | The "must not change" list Step 8a and 8b check against, so they attack something written down | `c4-code` extension or a `Technology` planning step; decide which |
+| **Architecture critic** — a skeptical reviewer of a design, aimed at over-engineering | The design side of what the adversarial verifier does to code. Runs once per `/sparkle:design` at Level 3-4 | New pass in `design-architecture-agent`, not a new agent; roster stays flat |
+| **Read-only zone** — a protected path the agent cannot edit | A `PreToolUse` hook beside `protected-branch-guard.sh`, for paths a task declares frozen | `hooks/`, Tier 0 |
+| **Pilot first, then repeat** — migrate one unit, write down what worked, then fan out behind a stop-the-spend check | Multi-phase `Technology` work: phase 1 is a pilot and its notes gate phase 2 | Plan-time rule in `/sparkle:plan`; no new machinery |
+
+**Left out on purpose:**
+- `reimagine`, `scaffolder`, and the uplift fan-out. They produce more code; they do not prove
+  more of it.
+- `assess`, `map`, topology view. `/sparkle:c4` already owns codebase mapping.
+- `harden`. Security review is `build-standards-agent`'s job; a second security lane is surface
+  area, and adoption is the goal.
+- Importing the plugin or its command names. It installs separately for anyone with a real
+  legacy migration.
+
+**Work.**
+- [ ] Read the plugin's `test-engineer`, `version-delta-analyst` and `architecture-critic` agent
+      files first. This phase was scoped from the README-level summary only.
+- [ ] Decide each row above as *build*, *fold into an existing phase*, or *drop*, before writing
+      code. Recommendation: build dual-execution equivalence and the delta catalog; fold the
+      architecture-critic pass into Phase 81's design work if that lands first; treat the
+      read-only zone and pilot-first as small and optional.
+- [ ] Sequencing: after Phase 60 (the type) and Phase 63's characterization pass (the mechanism);
+      the delta catalog also wants Phase 82's `--anchors` mode.
+- [ ] Ship each accepted row separately: `reference-guard.sh`, `bash tests/run.sh`, changelog,
+      minor bump.
+
+**Open.**
+- [ ] **Where does the behavior contract live?** Options: inside the task file, or as a
+      `c4-code` output reused across tasks. The task file is cheaper; the `c4-code` output is
+      reusable but leans on a Haiku agent Phase 82 already flags for invented identifiers.
+      Marc to rule.
+
+---
+
 ## Open questions
 
 Carried from `.untracked/sparkle-determinism-design-2026-08-05.md`; each blocks a specific item above.
