@@ -4184,6 +4184,64 @@ Phase 60 for the type it keys on.
 
 ---
 
+## Phase 84 — Show the change: a checkable picture at the human gate
+
+Added 2026-09-24 (Marc), from HumanLayer's
+[`show-me` skill](https://github.com/humanlayer/skills/blob/main/plugins/show-me/skills/show-me/SKILL.md).
+The skill is short and does one thing: when a reader needs to understand something, pick *the
+smallest view that makes the key point* (pseudocode, call tree, component tree, shallow file
+tree, Mermaid, diff, or a focused HTML file), put it beside the sentence it supports, and cut
+everything the reader's question doesn't need. It is user-invoked (`disable-model-invocation`),
+so it changes nothing unless someone types it.
+
+**Why it belongs, under the quality filter.** Sparkle's human gate is where a reviewer decides
+whether the change matches intent. Phase 77 already says the mechanical checks are done and what
+is left is that judgment; Phase 62's trust package shows the evidence as text. Neither shows the
+*shape* of the change, so a reviewer rebuilds it from a diff. A picture of what moved is the
+cheapest way to check that the shape matches intent, and it counters rubber-stamping a wall of
+green checkmarks.
+
+**The catch, and the reason this is a phase and not a one-line adoption.** A diagram an agent
+draws is a claim, and it is the kind of claim a reader trusts on sight. A tidy call tree with an
+invented function in it is worse than no diagram. So the value is only real if the picture is
+checked like every other citation. That makes this a Phase 82 consumer, not a standalone skill.
+
+**Take:**
+- **The rule, not the menu.** "Smallest view that makes the point; keep only the calls, files,
+  states and boundaries the question needs; each visual next to the text it supports." Applies
+  to review-facing output only.
+- **A view per kind of change**, chosen by the work-item type (Phase 60) and the diff:
+  file-tree diff for restructures, call-tree diff for behavior changes, state or sequence
+  Mermaid for flow changes, dependency sketch for `Architecture`. Not one house style.
+- **Every node must resolve.** A file or function named in a diagram must exist at the commit,
+  checked by `scripts/citation-guard.sh --anchors` (Phase 82). An unresolvable node sends the
+  diagram back once, then escalates, as Phase 82 already specifies.
+
+**Leave out:**
+- The skill as a user-invoked command. Nothing Sparkle-specific is gained over installing it.
+- Custom HTML infographics and slides. Phase 80 settled on one untracked HTML file for the
+  plan, no external publishing, and this phase does not reopen that.
+- Diagrams for the agents. This is for the human at the gate; agents read text.
+
+**Work.**
+- [ ] Read the full `SKILL.md`. This phase was scoped from a page summary of a short file.
+- [ ] Pick the placement: a `### Shape of the change` block in `context/ship/trust-package.md`
+      beside `### Not covered`, or at the Step 5 phase gate in `commands/build.md`. Phase 77
+      leaves the gate's contents undecided, so settle it there first.
+- [ ] Draft the view-per-type table in `context/ship/`, keyed on `taxonomy://WORK_ITEM_TYPE`.
+      Until Phase 60 lands it keys on the diff alone (renames, added files, changed call sites).
+- [ ] Generate the file-tree and call-site views from the diff by script where it can be done
+      (Tier 0, Rule 0); leave the model only the flow diagrams that need judgment.
+- [ ] Sequencing: after Phase 82 (the guard) and Phase 77 (what the gate shows).
+- [ ] Ship: `reference-guard.sh`, `bash tests/run.sh`, changelog, minor bump.
+
+**Open.**
+- [ ] **Is the Trust Package the right home, or does this bloat it?** Phase 62 shipped it as
+      one screen with a length warning. A diagram adds height. Measure on two or three real
+      shipped packages before committing. Marc to rule.
+
+---
+
 ## Open questions
 
 Carried from `.untracked/sparkle-determinism-design-2026-08-05.md`; each blocks a specific item above.
