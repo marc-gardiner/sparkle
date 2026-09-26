@@ -291,9 +291,16 @@ for f in "${FILES[@]}"; do
       [ -n "${EXEMPT[$concat]:-}" ] && continue
 
       best="${WHOLE_LOOKUP[$concat]:-}"
-      exempt_word=0
+      # An exempt constituent word is excluded from CANDIDACY only — it says
+      # nothing about any OTHER word in the same multi-word identifier. The
+      # old shape set a whole-token flag and broke out of the loop the moment
+      # any one word was exempt, discarding `best` even when it came from an
+      # earlier, unrelated word: `usrClient` (usr = known-bad variant of
+      # User, Client = an unrelated exempt Bounded Contexts term) stopped
+      # being flagged the moment `Client` was declared exempt, though nothing
+      # about `Client` excuses `usr` (bug hunt 2026-09-26, BUG-47).
       for one in $(normalize_words "$tok"); do
-        if [ -n "${EXEMPT[w:$one]:-}" ]; then exempt_word=1; break; fi
+        [ -n "${EXEMPT[w:$one]:-}" ] && continue
         cand="${SINGLE_LOOKUP[$one]:-}"
         [ -z "$cand" ] && continue
         case "$cand" in
@@ -301,7 +308,6 @@ for f in "${FILES[@]}"; do
           AMBIGUOUS'|'*) [ -z "$best" ] && best="$cand" ;;
         esac
       done
-      [ "$exempt_word" -eq 1 ] && continue
       [ -z "$best" ] && continue
 
       dedupe="$f|$concat|$best"
