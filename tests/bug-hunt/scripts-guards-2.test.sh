@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 # Repro tests for scripts/adversarial-guard.sh, scripts/rules-safety-guard.sh,
 # scripts/agent-registry-guard.sh and scripts/lib/provenance-validate.awk.
-# Found by the 2026-09-26 hunt (ROADMAP.md Phase 85). Not fixed yet.
-#
-# Gated behind bug_gate (tests/bug-hunt/gate.sh). Run with:
-#   SPARKLE_BUGHUNT=1 bash tests/run.sh bug-hunt
+# Found by the 2026-09-26 hunt (ROADMAP.md Phase 85). BUG-38 is fixed and its
+# cases now run unconditionally. BUG-34, 35, 36 and 37 are still gated (fixed
+# separately, in a sibling PR).
 
 . "$(dirname "$0")/gate.sh"
 
@@ -165,17 +164,19 @@ t "BUG-37 control: the identical LF-terminated file passes A1"
 
 # ---------------------------------------------------------------------------
 # BUG-38  scripts/lib/provenance-validate.awk:207-209 (P10), reached through
-#         scripts/provenance-validator.sh
+#         scripts/provenance-validator.sh — FIXED, kept as a regression test
 #
-# P10's "abandoned entry" check is `if (ef[e,"completed"]=="" && e != nent)`,
-# which assumes the LAST ledger entry is always the one still open during an
-# interruption. But a replan/amend/restart DEVIATION is documented
-# (docs/workflow-graph-design.md) as something that can legitimately happen
-# mid-flight, right after a node is entered and before it completes. When
-# that happens, the still-open node entry is no longer last — the deviation
-# event (which carries no `completed` field of its own) is — so P10 misfires
-# on a properly recorded, human-approved deviation with no override to get
-# past it.
+# P10's "abandoned entry" check used to be
+# `if (ef[e,"completed"]=="" && e != nent)`, which assumed the LAST ledger
+# entry is always the one still open during an interruption. But a
+# replan/amend/restart DEVIATION is documented (docs/workflow-graph-design.md)
+# as something that can legitimately happen mid-flight, right after a node is
+# entered and before it completes. When that happens, the still-open node
+# entry is no longer last — the deviation event (which carries no `completed`
+# field of its own) is — so P10 misfired on a properly recorded,
+# human-approved deviation with no override to get past it. The check now
+# fires only when a later NODE entry exists (not just a later entry of any
+# kind), computed as a suffix flag before the walk.
 # ---------------------------------------------------------------------------
 
 PV_NODES='spec.intake, spec.complexity-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.batch-each, build.batch-run, build.batch-gate, build.integration-fix-each, build.integration-run, build.integration-gate, build.review-gate, build.adversarial-run, build.adversarial-gate, build.phase-gate, verify.verify-gate, verify.e2e-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end'
@@ -217,11 +218,9 @@ EOF
 }
 
 t "BUG-38: a human-approved mid-flight replan does not trip P10"
-  if bug_gate "BUG-38"; then
-    run_cmd bash "$PROVENANCE_VALIDATOR" "$(mk_midflight_replan_ledger)"
-    expect_exit 0
-    expect_no_out "P10"
-  fi
+  run_cmd bash "$PROVENANCE_VALIDATOR" "$(mk_midflight_replan_ledger)"
+  expect_exit 0
+  expect_no_out "P10"
 
 t "BUG-38 control: a genuine hole (open entry that is not last, no deviation) still trips P10"
   out=$(mktemp "$TEST_TMP/prov-abandoned.XXXXXX.md")
