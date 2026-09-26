@@ -4475,14 +4475,23 @@ CORRECT behaviour, so a fix that turns a control red is too broad.
       stops being flagged as soon as `Client` is declared an exempt Bounded Contexts term,
       even though nothing about `Client` excuses `usr`. Repro:
       `tests/bug-hunt/scripts-guards-3.test.sh`.
-- [ ] **BUG-48 — `scripts/lib/provenance-validate.awk`, root cause at line 79
+- [x] **BUG-48 — `scripts/lib/provenance-validate.awk`, root cause at line 79
       (`gbranch[$3] = gbranch[$3] " " $5` keeps only a fork branch's TARGET, never its
       condition name `$4`).** `succ(id)` unions every one of a fork's branch targets
       regardless of which branch was actually recorded as taken, so nothing anywhere
       cross-checks that the recorded `input.result` (e.g. `level_1`) actually corresponds
       to the edge named in `next`. A ledger entry that claims one branch's result while
       recording the OTHER branch's target as `next` — internally self-contradictory —
-      passes cleanly. Repro: `tests/bug-hunt/scripts-guards-3.test.sh`.
+      passes cleanly. Repro: `tests/bug-hunt/scripts-guards-3.test.sh`. **Fixed**: a new
+      `gbranchtgt[id, condition]` lookup (populated alongside the existing `gbranch[id]`
+      list) and a new check, P12, added once `next` is already known to be a legal edge of
+      the fork — cross-checks that the recorded `input.result` names the SPECIFIC branch
+      `next` actually took, not merely one of the fork's branches. Scoped to `kd == "fork"`
+      only: gate/loop results are free-form outcome labels, not graph-declared branch
+      conditions, so the same cross-check would false-positive on every gate/loop entry.
+      Verified against the full existing `provenance-validator.test.sh` suite (101 cases,
+      including one that deliberately pairs a bogus fork result with a legal-but-unrelated
+      `next` to test a different check) — no regressions.
 - [ ] **BUG-49 — `scripts/lib/position.awk` (whole file), reached through
       `scripts/workflow-position.sh`.** Unlike `provenance-validate.awk` (which explicitly
       checks `!gseen || !lseen` and exits 2, "refusing to report a pass"), `position.awk`
