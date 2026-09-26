@@ -204,7 +204,7 @@ flowchart TD
     BO --> Done(["PHASE_COMPLETE — a human runs the next phase"])
 ```
 
-The phase boundary is where a human looks at real code, and there is no mode that skips it.
+The phase boundary is where a human approves the phase against its acceptance criteria, using the evidence it produced (its Trust Ledger block), and there is no mode that skips it.
 An outer tier that drove every remaining phase back-to-back — `/sparkle:auto-build`, plus its
 own phase-review and final-review agents — was removed in ROADMAP Phase 52: it never got the
 blast-radius circuit breaker or the benchmarking that would justify running unattended, and

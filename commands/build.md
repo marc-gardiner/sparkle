@@ -36,7 +36,7 @@ Spawn the orchestrator agent to build the **next incomplete phase**. Pass only t
 ## Step 4: Relay + human gate
 Read the agent's structured return and act on `status` — **do not re-verify or re-run its work** (the agent and the verifier already did; its return is authoritative for the phase):
 
-- **PHASE_COMPLETE** or **BUILD_COMPLETE** — display `summary`, `checklist`, and the pushed `commit`, then run **Step 5: Capture the phase-gate verdict** below before ending the invocation.
+- **PHASE_COMPLETE** or **BUILD_COMPLETE** — display `summary`, `trust_ledger`, `checklist`, and the pushed `commit`, then run **Step 5: Capture the phase-gate verdict** below before ending the invocation. Show `trust_ledger` as returned: it is the evidence the human approves the phase against (verifier result, standards result, mutation score and survivors, what was deliberately not tested), so it is shown before the Step 5 question, never summarised away.
 - **DECISION_NEEDED** — present the agent's `decision` (question + options + its recommended default) to the human via **AskUserQuestion**, then **re-dispatch Step 3** with the chosen answer appended to the prompt so the agent resumes from disk state.
 - **ESCALATION** — surface the failing detail to the human and STOP; do not proceed past the gate.
 
