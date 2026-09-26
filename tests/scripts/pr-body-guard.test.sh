@@ -65,8 +65,11 @@ ADD_REPO=$(mk_repo)
 commit_files "$ADD_REPO" src/brand-new.ts
 ADD_BASE=$(git -C "$ADD_REPO" rev-parse HEAD~1)
 
+# B3 is scoped to .claude-plugin/plugin.json specifically (bug hunt
+# 2026-09-26, BUG-56) — CLAUDE.md's "Updating the Plugin" section requires
+# THAT file's own version field to move, not any *.json's.
 BUMP_REPO=$(mk_repo)
-write_file "$BUMP_REPO" plugin.json '{ "version": "3.0.0" }'
+write_file "$BUMP_REPO" .claude-plugin/plugin.json '{ "version": "3.0.0" }'
 git -C "$BUMP_REPO" add -A
 git -C "$BUMP_REPO" commit -qm "bump"
 BUMP_BASE=$(git -C "$BUMP_REPO" rev-parse HEAD~1)

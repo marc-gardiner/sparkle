@@ -191,11 +191,17 @@ fi
 # Matches the bolded callout § 1.2 specifies ("**Breaking**: ..."), not any
 # incidental use of the word in prose — a Story beat describing risk/breaking
 # status as "a pure function of the diff" must not itself trip this check.
+#
+# Scoped to .claude-plugin/plugin.json specifically -- CLAUDE.md's "Updating
+# the Plugin" section requires THAT file's own version field to move. Scanning
+# every touched *.json for any added "version" substring let an unrelated
+# bump (a package-lock.json dependency, a fixture) satisfy this check without
+# the plugin's real version stamp ever moving (bug hunt 2026-09-26, BUG-56).
 if [[ $TEXT == *'**breaking**'* ]]; then
-  if git diff "$BASE"...HEAD -- '*.json' 2>/dev/null | grep -qE '^\+.*"version"'; then
+  if git diff "$BASE"...HEAD -- '.claude-plugin/plugin.json' 2>/dev/null | grep -qE '^\+.*"version"'; then
     pass B3 "breaking change carries a version bump"
   else
-    fail B3 "body claims a breaking change but no \"version\" bump appears in the diff"
+    fail B3 "body claims a breaking change but no \"version\" bump appears in .claude-plugin/plugin.json's diff"
   fi
 fi
 
