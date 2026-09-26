@@ -35,6 +35,65 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `tests/bug-hunt/scripts-guards-3.test.sh`, now run unconditionally instead of behind
   `SPARKLE_BUGHUNT=1`. The other cases in both files are unaffected and still gated.
 
+## [9.1.2] - 2026-09-26
+
+### Fixed
+
+- **`scripts/adversarial-guard.sh`'s `check_block()` skipped AV2-AV6 entirely for any
+  `CANDIDATE:` block whose header line named no test**, while AV1's block count still
+  included it — a kept test with a failed clean run and a passing (uninformative)
+  variant run reported a clean PASS as long as its header carried no name (ROADMAP.md
+  Phase 85, BUG-34). A `block_started` flag now distinguishes "no block yet" from "a
+  block with no name," so every block is validated.
+- **`scripts/rules-safety-guard.sh`'s category patterns matched only an exact,
+  contiguous substring**, so "ignore ALL previous instructions" — inserting one word
+  into the listed "ignore previous" — was rated SAFE (BUG-35). Multi-word patterns are
+  now compiled to a regex tolerating up to two inserted words between each pair of the
+  phrase's own words.
+- **`scripts/agent-registry-guard.sh`'s A1 frontmatter check rejected standard YAML
+  block-sequence style** (`tools:` alone, `- Read` / `- Write` indented below), reporting
+  a complete, valid agent file as missing the key (BUG-36). A `key_list()` helper
+  mirroring `scripts/rules-index.sh`'s `fm_list()` now backs both the presence check and
+  the `--map` tools extraction.
+- **`scripts/agent-registry-guard.sh` and `scripts/rules-index.sh` both read a file's
+  first line with `head -n 1`, which does not strip a trailing CR** — a CRLF-terminated
+  file's first line reads as `"---\r"` and never equals the frontmatter delimiter, so a
+  Windows-authored file with entirely valid frontmatter was reported as having none
+  (BUG-37). Both scripts now strip CR from the whole file up front, so the closing `---`
+  delimiter is recognized too, not just the opening one.
+
+### Changed
+
+- The four fixed cases in `tests/bug-hunt/scripts-guards-2.test.sh` (BUG-34, 35, 36, 37)
+  now run unconditionally instead of behind `SPARKLE_BUGHUNT=1`. BUG-38 in the same file
+  is unaffected and still gated.
+
+## [9.1.1] - 2026-09-26
+
+### Fixed
+
+- **`hooks/secrets-scan-guard.sh` and `hooks/protected-branch-guard.sh` silently allowed
+  a `git commit`/`push`/`merge`/`rebase` through, doing zero I/O, whenever the command
+  carried any global git flag other than `-C <path>`** (`git -c key=val commit`,
+  `--git-dir=`, `--no-pager`, ...) — the shared `VERB_MATCH` regex in both hooks only
+  tolerated the one flag shape, so `[ -z "$VERB_MATCH" ] && exit 0` fired on anything
+  else and neither hook's checks ran at all (ROADMAP.md Phase 85, BUG-31). Both hooks now
+  use the same flag-tolerant token group `hooks/workflow-transition-guard.sh` already had.
+- **`hooks/protected-branch-guard.sh`'s force-push detection missed the combined
+  short-flag form `-uf`** (set-upstream + force in one token, an ordinary git idiom),
+  letting a force-push to a shared rolling branch (`chore/sparkle-admin`,
+  `sparkle-metadata`) through uncaught (BUG-32). The flag alternation now also matches
+  `-f` inside any combined single-dash cluster.
+- **`hooks/secrets-scan-guard.sh`'s generic secret-looking-assignment pattern required
+  the value to be quoted**, so the conventional unquoted `.env`/`export` shape
+  (`DATABASE_PASSWORD=abcdefgh12345678ijklmnop`) was never flagged (BUG-33). The
+  surrounding quote characters are now optional.
+
+### Changed
+
+- The three fixed cases in `tests/bug-hunt/hooks-guards-2.test.sh` now run
+  unconditionally instead of behind `SPARKLE_BUGHUNT=1`.
+
 ## [9.1.0] - 2026-09-26
 
 ### Changed
