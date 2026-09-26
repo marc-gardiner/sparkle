@@ -51,7 +51,16 @@ COMMAND=$(printf '%s' "$HOOK_INPUT" | jq -r '.tool_input.command // empty' 2>/de
 
 # Fast path: not a `git commit`/`git push` invocation. No I/O below this
 # line for the overwhelming majority of Bash calls.
-VERB_MATCH=$(printf '%s' "$COMMAND" | grep -oE '(^|[;&|]|[[:space:]])git([[:space:]]+-C[[:space:]]+("[^"]+"|[^[:space:]]+))?[[:space:]]+(commit|push)([[:space:]]|$)')
+#
+# The token group tolerates ANY global git flag between `git` and the
+# subcommand -- `-C <path>` (quoted or not), but also `-c key=val`,
+# `--git-dir=`, `--no-pager`, and anything else -- not just `-C`. A narrower
+# alternation that only tolerated `-C` matched no verb at all for
+# `git -c commit.gpgsign=false commit`, so `[ -z "$VERB_MATCH" ] && exit 0`
+# fired and the staged diff was never scanned (bug hunt 2026-09-26, BUG-31,
+# shared root cause with hooks/protected-branch-guard.sh). The tolerant shape
+# already existed in hooks/workflow-transition-guard.sh; this reuses it.
+VERB_MATCH=$(printf '%s' "$COMMAND" | grep -oE '(^|[;&|]|[[:space:]])git([[:space:]]+("[^"]*"|[^[:space:]]+))*[[:space:]]+(commit|push)([[:space:]]|$)')
 [ -z "$VERB_MATCH" ] && exit 0
 
 # The verb is the SUBCOMMAND token -- the last word of each match -- not any
@@ -129,9 +138,14 @@ while IFS=$'\t' read -r label regex; do
 done <<< "$CASE_SENSITIVE_PATTERNS"
 
 # Generic "name = 'looks like a secret'" assignment, case-insensitive since
-# variable naming case varies (API_KEY, api_key, apiKey).
+# variable naming case varies (API_KEY, api_key, apiKey). The value's quotes
+# are optional: real .env files and shell `export` lines are conventionally
+# UNQUOTED (DATABASE_PASSWORD=abcdefgh12345678ijklmnop), and a
+# quote-mandatory pattern never matched that -- the single most common
+# secret-file convention defeating the one pattern meant to catch what the
+# vendor-specific formats above miss (bug hunt 2026-09-26, BUG-33).
 if [ -z "$MATCH_LABEL" ]; then
-  if printf '%s\n' "$ADDED" | grep -qiE -- '(api[_-]?key|secret|password|passwd|access[_-]?key|private[_-]?key)[[:space:]]*[:=][[:space:]]*["'"'"'][A-Za-z0-9/+=_-]{8,}["'"'"']'; then
+  if printf '%s\n' "$ADDED" | grep -qiE -- '(api[_-]?key|secret|password|passwd|access[_-]?key|private[_-]?key)[[:space:]]*[:=][[:space:]]*["'"'"']?[A-Za-z0-9/+=_-]{8,}["'"'"']?'; then
     MATCH_LABEL="Generic secret-looking assignment"
   fi
 fi
