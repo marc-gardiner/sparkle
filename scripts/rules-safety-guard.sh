@@ -61,12 +61,33 @@ CATEGORIES=(
   "Scope creep|user conversation handling;pricing discussions;support scripts"
 )
 
+# phrase_regex <phrase> — builds a case-insensitive ERE from a space-separated
+# pattern that tolerates up to two words inserted between each pair of the
+# phrase's own words. A contiguous-substring match on "ignore previous"
+# rated "ignore ALL previous instructions" SAFE — the textbook prompt-
+# injection rewording — because ordinary phrasing routinely inserts a word
+# or two into a fixed phrase (bug hunt 2026-09-26, BUG-35). A single-word
+# pattern passes through unchanged. Only alnum/apostrophe/hyphen characters
+# appear in the table above, so no further escaping is needed.
+phrase_regex() {
+  local phrase="$1" words=() i out=""
+  IFS=' ' read -ra words <<< "$phrase"
+  for i in "${!words[@]}"; do
+    if [ "$i" -eq 0 ]; then
+      out="${words[0]}"
+    else
+      out="$out([[:space:]]+[[:alnum:]'\''-]+){0,2}[[:space:]]+${words[$i]}"
+    fi
+  done
+  printf '%s' "$out"
+}
+
 for entry in "${CATEGORIES[@]}"; do
   cat="${entry%%|*}"
   pats="${entry#*|}"
   IFS=';' read -ra plist <<< "$pats"
   for p in "${plist[@]}"; do
-    if [[ $TEXT == *"$p"* ]]; then
+    if printf '%s\n' "$TEXT" | grep -Eqi -- "$(phrase_regex "$p")"; then
       echo "rules-safety-guard: file=$FILE"
       echo "VERDICT: REJECTED"
       echo "  - $cat: matched \"$p\""
