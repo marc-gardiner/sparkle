@@ -4360,7 +4360,7 @@ ordinary `bash tests/run.sh` (what CI runs) stays green — every case is gated,
 has a control case beside it that runs unconditionally and asserts the neighbouring
 CORRECT behaviour, so a fix that turns a control red is too broad.
 
-- [ ] **BUG-31 — `hooks/secrets-scan-guard.sh`:54 and `hooks/protected-branch-guard.sh`:72
+- [x] **BUG-31 — `hooks/secrets-scan-guard.sh`:54 and `hooks/protected-branch-guard.sh`:72
       (shared root cause, two files).** `VERB_MATCH`'s only tolerance between `git` and the
       subcommand is an optional `-C <path>` (the Phase 54 BUG-01/BUG-02 fix). Any OTHER
       global git flag — `git -c key=val commit`, `--git-dir=`, `--no-pager`, etc. — is not
@@ -4370,52 +4370,70 @@ CORRECT behaviour, so a fix that turns a control red is too broad.
       `protected-branch-guard.sh`. `hooks/workflow-transition-guard.sh`'s own verb pattern
       (`git[[:space:]]+([-a-zA-Z0-9=_/.]+[[:space:]]+)*commit`) already tolerates arbitrary
       flags — the fix shape exists in this codebase, the other two hooks just don't use it.
-      Repro: `tests/bug-hunt/hooks-guards-2.test.sh`.
-- [ ] **BUG-32 — `hooks/protected-branch-guard.sh`:111.** Force-push detection
+      Repro: `tests/bug-hunt/hooks-guards-2.test.sh`. **Fixed**: both hooks now use a
+      generalized token group (`git([[:space:]]+("[^"]*"|[^[:space:]]+))*[[:space:]]+(...)`)
+      that tolerates any global git flag, quoted or not, in place of the `-C`-only optional
+      group — the shape `workflow-transition-guard.sh` already used.
+- [x] **BUG-32 — `hooks/protected-branch-guard.sh`:111.** Force-push detection
       (`-f|--force|--force-with-lease`, each bounded by whitespace) misses the combined
       short-flag form `-uf` (set-upstream + force in one token, an ordinary git idiom), so
       `IS_FORCE_PUSH` stays 0 and a force-push onto a shared rolling branch
       (`chore/sparkle-admin`, `sparkle-metadata`) is allowed through uncaught. Repro:
-      `tests/bug-hunt/hooks-guards-2.test.sh`.
-- [ ] **BUG-33 — `hooks/secrets-scan-guard.sh`:134.** The generic "name = secret-looking
+      `tests/bug-hunt/hooks-guards-2.test.sh`. **Fixed**: the flag alternation now also
+      matches `-f` inside any combined single-dash short-flag cluster
+      (`-[a-zA-Z]*f[a-zA-Z]*`), which cannot collide with the double-dash `--force`/
+      `--force-with-lease` literals.
+- [x] **BUG-33 — `hooks/secrets-scan-guard.sh`:134.** The generic "name = secret-looking
       value" catch-all requires the value to be quoted. Real `.env` files and shell `export`
       lines are conventionally unquoted (`DATABASE_PASSWORD=abcdefgh12345678ijklmnop`), which
       never matches — the single most common secret-file convention defeats the one pattern
       whose documented job is to catch what the seven vendor-specific formats miss. Repro:
-      `tests/bug-hunt/hooks-guards-2.test.sh`.
-- [ ] **BUG-34 — `scripts/adversarial-guard.sh`:87-137.** `check_block()` opens with
+      `tests/bug-hunt/hooks-guards-2.test.sh`. **Fixed**: the quote characters around the
+      value are now optional on both sides.
+- [x] **BUG-34 — `scripts/adversarial-guard.sh`:87-137.** `check_block()` opens with
       `[ -n "$name" ] || return 0`. A bare `CANDIDATE:` line (nothing after the colon) makes
       `name` empty, so the whole block — Disposition, Clean run, Variant run, Kept as — is
       skipped by AV2-AV6 while still counting toward AV1's block total. A "kept" test whose
       clean run failed, whose variant run passed (caught nothing), and with no `Kept as:`
-      path reports a clean PASS. Repro: `tests/bug-hunt/scripts-guards-2.test.sh`.
-- [ ] **BUG-35 — `scripts/rules-safety-guard.sh`:57.** Category matching is an exact
+      path reports a clean PASS. Repro: `tests/bug-hunt/scripts-guards-2.test.sh`. **Fixed**:
+      a `block_started` flag now distinguishes "no block seen yet" from "a block was seen but
+      its header named nothing," so AV2-AV6 run against an unnamed block too instead of being
+      skipped.
+- [x] **BUG-35 — `scripts/rules-safety-guard.sh`:57.** Category matching is an exact
       contiguous substring (`[[ $TEXT == *"$p"* ]]`). "Prompt injection" is listed as
       "ignore previous;disregard instructions;forget your" — the textbook phrasing "ignore
       **all** previous instructions" does not contain "ignore previous" contiguously and is
       rated SAFE. The one category whose entire job is catching prompt injection is defeated
       by a trivial, common rewording. Repro: `tests/bug-hunt/scripts-guards-2.test.sh`.
-- [ ] **BUG-36 — `scripts/agent-registry-guard.sh`:84-86 (A1).** The per-key frontmatter
+      **Fixed**: each multi-word pattern is now compiled to a regex tolerating up to two
+      words inserted between each pair of its own words.
+- [x] **BUG-36 — `scripts/agent-registry-guard.sh`:84-86 (A1).** The per-key frontmatter
       check (`grep -q "^${key}:[[:space:]]*[^[:space:]]"`) demands an inline value, so
       standard YAML block-sequence style (`tools:` alone, `- Read` / `- Write` indented
       below) is reported as a missing field and fails the gate. `scripts/rules-index.sh`'s
       own `fm_list()` already supports both spellings; this gate only recognizes one. Repro:
-      `tests/bug-hunt/scripts-guards-2.test.sh`.
-- [ ] **BUG-37 — `scripts/agent-registry-guard.sh`:74 and `scripts/rules-index.sh`:119 (same
+      `tests/bug-hunt/scripts-guards-2.test.sh`. **Fixed**: a `key_list()` helper mirroring
+      `fm_list()` now backs both the A1 presence check and the `--map` tools extraction.
+- [x] **BUG-37 — `scripts/agent-registry-guard.sh`:74 and `scripts/rules-index.sh`:119 (same
       defect, same fix).** Frontmatter detection is `[ "$(head -n 1 "$f")" != "---" ]`; `head`
       does not strip a trailing CR, so a CRLF-terminated file's first line reads as `"---\r"`
       and never equals the literal. A Windows-authored agent/rule file with entirely valid
       frontmatter is reported as having none — exactly the POSIX-only-CI blind spot
       `tests/README.md` already names, found again in these two scripts. Repro:
-      `tests/bug-hunt/scripts-guards-2.test.sh`.
-- [ ] **BUG-38 — `scripts/lib/provenance-validate.awk`:207-209 (P10).** The "abandoned
+      `tests/bug-hunt/scripts-guards-2.test.sh`. **Fixed**: both scripts now strip CR from the
+      whole file up front (`tr -d '\r'`) before any line-anchored match, so the closing `---`
+      delimiter is recognized too, not just the opening one.
+- [x] **BUG-38 — `scripts/lib/provenance-validate.awk`:207-209 (P10).** The "abandoned
       entry" check (`ef[e,"completed"]=="" && e != nent`) assumes the last ledger entry is
       always the one still open at an interruption. `docs/workflow-graph-design.md`
       documents `amend`/`replan`/`restart` as legitimate mid-flight deviations; when one is
       recorded right after a still-open node, the deviation event (which carries no
       `completed` field) becomes the last entry instead, and P10 misfires on a properly
       recorded, human-approved deviation — a no-override Tier-0 gate blocking a documented,
-      legal workflow. Repro: `tests/bug-hunt/scripts-guards-2.test.sh`.
+      legal workflow. Repro: `tests/bug-hunt/scripts-guards-2.test.sh`. **Fixed**: a
+      `later_node_after[e]` suffix flag, computed once before the walk, now tells "a later
+      node entry exists" apart from "e is not the last entry" — a trailing deviation event
+      no longer disqualifies the node entry before it.
 - [ ] **BUG-39 — `tools/context-status-line/status-helper.sh`:46.** The PID-to-session
       lookup (`grep -rl "\"pid\":$WALK" ...`) is an unanchored substring match with no
       trailing delimiter. Any session file whose PID has the real ancestor PID as a numeric
@@ -4454,19 +4472,26 @@ CORRECT behaviour, so a fix that turns a control red is too broad.
       ellipsis in prose has all three dots captured as part of the match and only one is
       stripped, leaving a path with two trailing dots that does not exist even though the
       real file does. Repro: `tests/bug-hunt/scripts-guards-3.test.sh`.
-- [ ] **BUG-45 — `scripts/lib/graph-validate.awk`:186-193 (G11), root cause shared with
+- [x] **BUG-45 — `scripts/lib/graph-validate.awk`:186-193 (G11), root cause shared with
       `scripts/lib/graph-parse.awk`:88 (any `[a-z_]+:` field line parses, with no
       whitelist of recognized keys).** G11 only checks fields that ARE a key in `allow[]`
       against the node's kind — it never checks whether a field name is a recognized key
       at all. A typo'd field (`halt_on_fial` instead of `halt_on_fail`) parses fine and is
       silently never looked at, producing zero errors on a guard whose author believed
       they'd set a halt condition. Repro: `tests/bug-hunt/scripts-guards-3.test.sh`.
-- [ ] **BUG-46 — `scripts/lib/graph-validate.awk`:258-269.** The "last node of a loop's
+      **Fixed**: a new `note_field()` call at every place a field/list/branch record is
+      collected builds a per-node list of every declared field name, and G11 now also
+      walks that list checking each against `allow[]`, rather than only ever walking
+      `allow[]`'s own keys.
+- [x] **BUG-46 — `scripts/lib/graph-validate.awk`:258-269.** The "last node of a loop's
       body returns to the loop head" check only inspects `f[id,"next"]` and
       `f[id,"on_fail"]` — a fork node has neither (its edges live in `branches:`, never
       consulted here), so a loop whose body legitimately ends in a fork, with one branch
       looping back to the head and another exiting, is rejected as not closing even though
       it is a structurally valid closed loop. Repro: `tests/bug-hunt/scripts-guards-3.test.sh`.
+      **Fixed**: a `has_branch_to()` helper now also checks the body-last node's fork
+      branches for the loop head as a target, alongside the existing `next`/`on_fail`
+      checks.
 - [ ] **BUG-47 — `scripts/glossary-lint.sh`:283-320.** The per-token loop computes `best`
       (the RENAME/AMBIGUOUS finding) while walking each constituent word of a multi-word
       identifier; if ANY constituent word is individually exempt (a Bounded Contexts
@@ -4556,6 +4581,15 @@ CORRECT behaviour, so a fix that turns a control red is too broad.
       `CLAUDE_PLUGIN_ROOT` without already having equivalent access, and the traversal/prefix
       cases Phase 54's BUG-21/BUG-22 fixed were independently re-verified as still closed.
       Recorded for whoever picks up BUG-31/32/33 next, since it is the same file family.
+      **Assessed 2026-09-26, left unfixed, entry kept open:** re-read against a live bash
+      (5.x) — the cited line actually reads `"$NORMALIZED_PATH" == "$NORMALIZED_ROOT" ||
+      "$NORMALIZED_PATH" == "$NORMALIZED_ROOT/"*`, and `$NORMALIZED_ROOT` IS double-quoted in
+      both branches; only the trailing bare `*` is unquoted. Verified empirically
+      (`NORMALIZED_ROOT="/tmp/pl?gin"` against both a glob-matching and a literal `?` path)
+      that `[[ ]]` treats a quoted operand literally regardless of the characters it holds —
+      no glob interpretation occurs. No exploit could be constructed because the premise
+      doesn't hold against the code as written; left `[ ]` rather than checked off, since
+      that means "not fixed" more precisely than "found safe by inspection."
 
 ---
 

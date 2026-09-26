@@ -84,8 +84,18 @@ pass AV1 "$cand_count candidate block(s)"
 # --- walk each block -------------------------------------------------------
 block=""
 name=""
+block_started=0
 check_block() {
-  [ -n "$name" ] || return 0
+  # block_started distinguishes "no block has been seen yet" (the initial
+  # call, before the first CANDIDATE: line, when name is also empty) from "a
+  # block was seen but its CANDIDATE: line named nothing". Gating on
+  # `[ -n "$name" ]` alone conflated the two: a bare `CANDIDATE:` line (no
+  # name) skipped AV2-AV6 entirely for that block while AV1's count still
+  # included it, so a kept test with a failed clean run and a passing variant
+  # run — exactly what AV3/AV4 exist to catch — reported a clean PASS as long
+  # as its header line carried no name (bug hunt 2026-09-26, BUG-34).
+  [ "$block_started" -eq 1 ] || return 0
+  local label="${name:-<unnamed CANDIDATE block>}"
   local disp clean variant keptas
   disp=$(printf '%s\n' "$block"    | sed -n 's/^Disposition:[[:space:]]*//p' | head -n1 | tr 'A-Z' 'a-z' | tr -d '[:space:]')
   clean=$(printf '%s\n' "$block"   | sed -n 's/^Clean run:[[:space:]]*//p'   | head -n1)
@@ -94,30 +104,30 @@ check_block() {
 
   case "$disp" in
     kept|discarded) ;;
-    *) fail AV2 "$name: Disposition is '${disp:-<missing>}', not kept|discarded" ;;
+    *) fail AV2 "$label: Disposition is '${disp:-<missing>}', not kept|discarded" ;;
   esac
 
   if [ "$disp" = kept ]; then
     printf '%s\n' "$clean" | grep -qi '^pass' \
-      || fail AV3 "$name: kept, but 'Clean run:' is '${clean:-<missing>}' (must be pass)"
+      || fail AV3 "$label: kept, but 'Clean run:' is '${clean:-<missing>}' (must be pass)"
     # Must read: fail (<something with a real word in it>). An empty "()", a
     # bare "..." or "fail" alone all mean the kill was not described.
     if printf '%s\n' "$variant" | grep -qiE '^fail[[:space:]]*\([^)]*[A-Za-z0-9][^)]*\)'; then :; else
-      fail AV4 "$name: kept, but 'Variant run:' is '${variant:-<missing>}' (must be: fail (<what it killed>))"
+      fail AV4 "$label: kept, but 'Variant run:' is '${variant:-<missing>}' (must be: fail (<what it killed>))"
     fi
     [ -n "${keptas//[[:space:]]/}" ] \
-      || fail AV5 "$name: kept, but no 'Kept as:' path"
+      || fail AV5 "$label: kept, but no 'Kept as:' path"
   fi
 
   # Any label line whose value carries a placeholder as a standalone token —
   # "Variant run: fail (TBD)" included, so check the whole value not just its head.
   if printf '%s\n' "$block" \
        | grep -Eiq "^[A-Za-z][A-Za-z ]*:.*(^|[^A-Za-z0-9])($PLACEHOLDER)([^A-Za-z0-9]|\$)"; then
-    fail AV6 "$name: a field carries a placeholder (N/A / TBD / TODO / unknown / ...)"
+    fail AV6 "$label: a field carries a placeholder (N/A / TBD / TODO / unknown / ...)"
   fi
   # A value that is, or contains, a bare ellipsis.
   if printf '%s\n' "$block" | grep -Eq '^[A-Za-z][A-Za-z ]*:[[:space:]]*(\.\.\.|.*[[:space:]]\.\.\.([[:space:]]|$))'; then
-    fail AV6 "$name: a field is left as '...'"
+    fail AV6 "$label: a field is left as '...'"
   fi
 }
 
@@ -128,9 +138,10 @@ while IFS= read -r line; do
       name=${line#CANDIDATE:}
       name=${name# }
       block="$line"$'\n'
+      block_started=1
       ;;
     *)
-      [ -n "$name" ] && block+="$line"$'\n'
+      [ "$block_started" -eq 1 ] && block+="$line"$'\n'
       ;;
   esac
 done <<< "$TEXT"
