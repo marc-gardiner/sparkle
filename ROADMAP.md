@@ -4423,14 +4423,17 @@ CORRECT behaviour, so a fix that turns a control red is too broad.
       `tests/bug-hunt/scripts-guards-2.test.sh`. **Fixed**: both scripts now strip CR from the
       whole file up front (`tr -d '\r'`) before any line-anchored match, so the closing `---`
       delimiter is recognized too, not just the opening one.
-- [ ] **BUG-38 — `scripts/lib/provenance-validate.awk`:207-209 (P10).** The "abandoned
+- [x] **BUG-38 — `scripts/lib/provenance-validate.awk`:207-209 (P10).** The "abandoned
       entry" check (`ef[e,"completed"]=="" && e != nent`) assumes the last ledger entry is
       always the one still open at an interruption. `docs/workflow-graph-design.md`
       documents `amend`/`replan`/`restart` as legitimate mid-flight deviations; when one is
       recorded right after a still-open node, the deviation event (which carries no
       `completed` field) becomes the last entry instead, and P10 misfires on a properly
       recorded, human-approved deviation — a no-override Tier-0 gate blocking a documented,
-      legal workflow. Repro: `tests/bug-hunt/scripts-guards-2.test.sh`.
+      legal workflow. Repro: `tests/bug-hunt/scripts-guards-2.test.sh`. **Fixed**: a
+      `later_node_after[e]` suffix flag, computed once before the walk, now tells "a later
+      node entry exists" apart from "e is not the last entry" — a trailing deviation event
+      no longer disqualifies the node entry before it.
 - [ ] **BUG-39 — `tools/context-status-line/status-helper.sh`:46.** The PID-to-session
       lookup (`grep -rl "\"pid\":$WALK" ...`) is an unanchored substring match with no
       trailing delimiter. Any session file whose PID has the real ancestor PID as a numeric
@@ -4469,19 +4472,26 @@ CORRECT behaviour, so a fix that turns a control red is too broad.
       ellipsis in prose has all three dots captured as part of the match and only one is
       stripped, leaving a path with two trailing dots that does not exist even though the
       real file does. Repro: `tests/bug-hunt/scripts-guards-3.test.sh`.
-- [ ] **BUG-45 — `scripts/lib/graph-validate.awk`:186-193 (G11), root cause shared with
+- [x] **BUG-45 — `scripts/lib/graph-validate.awk`:186-193 (G11), root cause shared with
       `scripts/lib/graph-parse.awk`:88 (any `[a-z_]+:` field line parses, with no
       whitelist of recognized keys).** G11 only checks fields that ARE a key in `allow[]`
       against the node's kind — it never checks whether a field name is a recognized key
       at all. A typo'd field (`halt_on_fial` instead of `halt_on_fail`) parses fine and is
       silently never looked at, producing zero errors on a guard whose author believed
       they'd set a halt condition. Repro: `tests/bug-hunt/scripts-guards-3.test.sh`.
-- [ ] **BUG-46 — `scripts/lib/graph-validate.awk`:258-269.** The "last node of a loop's
+      **Fixed**: a new `note_field()` call at every place a field/list/branch record is
+      collected builds a per-node list of every declared field name, and G11 now also
+      walks that list checking each against `allow[]`, rather than only ever walking
+      `allow[]`'s own keys.
+- [x] **BUG-46 — `scripts/lib/graph-validate.awk`:258-269.** The "last node of a loop's
       body returns to the loop head" check only inspects `f[id,"next"]` and
       `f[id,"on_fail"]` — a fork node has neither (its edges live in `branches:`, never
       consulted here), so a loop whose body legitimately ends in a fork, with one branch
       looping back to the head and another exiting, is rejected as not closing even though
       it is a structurally valid closed loop. Repro: `tests/bug-hunt/scripts-guards-3.test.sh`.
+      **Fixed**: a `has_branch_to()` helper now also checks the body-last node's fork
+      branches for the loop head as a target, alongside the existing `next`/`on_fail`
+      checks.
 - [ ] **BUG-47 — `scripts/glossary-lint.sh`:283-320.** The per-token loop computes `best`
       (the RENAME/AMBIGUOUS finding) while walking each constituent word of a multi-word
       identifier; if ANY constituent word is individually exempt (a Bounded Contexts
