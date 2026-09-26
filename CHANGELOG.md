@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [9.0.1] - 2026-09-26
+## [9.1.3] - 2026-09-26
 
 ### Fixed
 
@@ -34,6 +34,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - BUG-38 in `tests/bug-hunt/scripts-guards-2.test.sh`, and BUG-45/46 in
   `tests/bug-hunt/scripts-guards-3.test.sh`, now run unconditionally instead of behind
   `SPARKLE_BUGHUNT=1`. The other cases in both files are unaffected and still gated.
+
+## [9.1.0] - 2026-09-26
+
+### Changed
+
+- **The phase gate now shows the evidence it asks you to approve.** `/sparkle:build`
+  displays the phase's `trust_ledger` block (verifier result, standards result, mutation
+  score and survivors, what was deliberately not tested) alongside the summary, before
+  asking for the phase-gate verdict. The README, user guide, technical guide and
+  `docs/quality-engineering-strategy.md` now describe the gate as approving a phase on
+  its evidence against its acceptance criteria, rather than reading the code.
 
 ## [9.0.0] - 2026-09-19
 
