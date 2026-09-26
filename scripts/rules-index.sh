@@ -116,7 +116,17 @@ while IFS= read -r f; do
   [ -n "$f" ] || continue
   rel=${f#"$RULES_DIR"/}
 
-  if [ "$(head -n 1 "$f")" != "---" ]; then
+  # Strip CR up front, same as scripts/agent-registry-guard.sh: `head -n 1`
+  # does not strip a trailing CR, so a CRLF-terminated file's first line reads
+  # as "---\r" and never equals the literal three-dash string — a
+  # Windows-authored rule file with entirely valid frontmatter was reported
+  # as having none at all (bug hunt 2026-09-26, BUG-37, same defect and same
+  # fix as agent-registry-guard.sh's A1). Stripping CR from the whole file
+  # before any line-anchored match also keeps the closing `---` delimiter
+  # correct, not just the opening one.
+  content=$(tr -d '\r' < "$f")
+
+  if [ "$(printf '%s\n' "$content" | head -n 1)" != "---" ]; then
     warn "$rel: no frontmatter — not indexed"
     continue
   fi
@@ -140,7 +150,7 @@ while IFS= read -r f; do
       ;;
   esac
 
-  fm=$(awk 'NR==1{next} /^---$/{exit} {print}' "$f")
+  fm=$(printf '%s\n' "$content" | awk 'NR==1{next} /^---$/{exit} {print}')
   display=$(fm_scalar "$fm" name); [ -n "$display" ] || display="$rel"
   priority=$(fm_scalar "$fm" priority); [ -n "$priority" ] || priority=medium
   pval=$(prio_value "$priority")

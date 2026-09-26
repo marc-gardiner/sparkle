@@ -65,24 +65,57 @@ report() { fail=1; printf '  - %s\n' "$1"; }
 # is the drift this whole mode exists to avoid.
 declare -A AGENT_MODEL AGENT_TOOLS AGENT_CMD
 
+# key_list <frontmatter> <key> — every value of a (possibly block-style) YAML
+# key, one per line. Mirrors scripts/rules-index.sh's fm_list: standard
+# YAML block-sequence style (`tools:` alone, `- Read` / `- Write` indented
+# below) has nothing after the colon on the key's own line, so a check that
+# only recognized the inline form (`grep -q "^${key}:[[:space:]]*[^[:space:]]"`)
+# reported a complete, valid agent file as missing the key (bug hunt
+# 2026-09-26, BUG-36). Used both to decide whether a required key has a
+# value at all and to build the tools grant --map reads, so a block-style
+# key is treated identically by both.
+key_list() {
+  printf '%s\n' "$1" | awk -v k="$2" '
+    $0 ~ "^" k ":" {
+      rest = substr($0, length(k) + 2)
+      gsub(/^[[:space:]]+|[[:space:]]+$/, "", rest)
+      if (rest != "") { print rest; next }
+      inblock = 1; next
+    }
+    inblock && /^[[:space:]]*-[[:space:]]*[^[:space:]]/ { sub(/^[[:space:]]*-[[:space:]]*/, ""); print; next }
+    inblock { inblock = 0 }
+  '
+}
+
 # --- A1: every agent file is a complete, self-consistent registration -------------
 names=""
 for f in "$ROOT"/agents/*.md; do
   [ -e "$f" ] || { echo "agent-registry-guard: no agent files under $ROOT/agents" >&2; exit 2; }
   base=$(basename "$f" .md)
 
-  if [ "$(head -n 1 "$f")" != "---" ]; then
+  # Read once and strip CR up front, same as scripts/adversarial-guard.sh and
+  # scripts/rules-safety-guard.sh: `head -n 1` does not strip a trailing CR,
+  # so a CRLF-terminated file's first line reads as "---\r" and never equals
+  # the literal three-dash string — a Windows-authored agent file with
+  # entirely valid frontmatter was reported as having none at all (bug hunt
+  # 2026-09-26, BUG-37, same defect and same fix as scripts/rules-index.sh).
+  # Stripping CR from the whole file before any line-anchored match also
+  # keeps the closing `---` delimiter (and every extracted field) correct,
+  # not just the opening one.
+  content=$(tr -d '\r' < "$f")
+
+  if [ "$(printf '%s\n' "$content" | head -n 1)" != "---" ]; then
     report "A1 $base: no YAML frontmatter — dispatches as general-purpose, not as sparkle:$base"
     continue
   fi
   # The frontmatter is everything up to the second '---' line.
-  fm=$(awk 'NR==1{next} /^---$/{exit} {print}' "$f")
+  fm=$(printf '%s\n' "$content" | awk 'NR==1{next} /^---$/{exit} {print}')
 
   declared=$(printf '%s\n' "$fm" | sed -n 's/^name:[[:space:]]*//p' | head -n 1)
   [ "$declared" = "$base" ] || report "A1 $base: frontmatter name is '$declared' — sparkle:$base would resolve to nothing"
 
   for key in description model tools; do
-    printf '%s\n' "$fm" | grep -q "^${key}:[[:space:]]*[^[:space:]]" \
+    [ -n "$(key_list "$fm" "$key")" ] \
       || report "A1 $base: no '$key:' in frontmatter"
   done
   names="$names $base"
@@ -91,7 +124,7 @@ for f in "$ROOT"/agents/*.md; do
   # description ("for the /sparkle:build workflow"), not out of a second table:
   # every agent already states it, so it is derived, not declared twice.
   AGENT_MODEL[$base]=$(printf '%s\n' "$fm" | sed -n 's/^model:[[:space:]]*//p' | head -n 1)
-  AGENT_TOOLS[$base]=$(printf '%s\n' "$fm" | sed -n 's/^tools:[[:space:]]*//p' | head -n 1)
+  AGENT_TOOLS[$base]=$(key_list "$fm" tools | paste -sd, -)
   AGENT_CMD[$base]=$(printf '%s\n' "$fm" | sed -n 's/^description:[[:space:]]*//p' | head -n 1 \
     | grep -oE '/sparkle:[a-z0-9-]+' | sort -u | tr '\n' ',' | sed 's/,$//')
 done

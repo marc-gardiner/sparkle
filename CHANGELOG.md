@@ -16,6 +16,84 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `/sparkle:go`, the foundation shared by every lane, and a comparison with Spec Kit and
   OpenSpec. Linked from the README's "New here?" list.
 
+## [9.1.4] - 2026-09-26
+
+### Added
+
+- **`scripts/lib/provenance-validate.awk` gained a new check, P12**, cross-checking that a
+  completed fork entry's recorded `input.result` names the SPECIFIC branch condition whose
+  target is `next` — not merely that `next` is one of the fork's branches (which P3 already
+  checked). Before this, a ledger entry could claim one branch's result while recording the
+  OTHER branch's target as `next`, an internally self-contradictory record that passed
+  cleanly (ROADMAP.md Phase 85, BUG-48). Scoped to fork nodes only, since gate/loop results
+  are free-form outcome labels rather than graph-declared branch conditions.
+
+### Changed
+
+- BUG-48 in `tests/bug-hunt/scripts-guards-3.test.sh` now runs unconditionally instead of
+  behind `SPARKLE_BUGHUNT=1`. The file's other cases are separate fixes and stay gated.
+
+## [9.1.3] - 2026-09-26
+
+### Fixed
+
+- **`scripts/lib/provenance-validate.awk`'s P10 "abandoned entry" check assumed the last
+  ledger entry is always the one still open at an interruption**, so a human-approved
+  mid-flight `replan`/`amend`/`restart` deviation — recorded right after a still-open node,
+  per `docs/workflow-graph-design.md` — misfired P10 on that node, since the deviation
+  event (which carries no `completed` field) became the last entry instead (ROADMAP.md
+  Phase 85, BUG-38). A `later_node_after[e]` suffix flag now distinguishes "a later NODE
+  entry exists" from "e is merely not the last entry."
+- **`scripts/lib/graph-validate.awk`'s G11 check never verified that a declared field name
+  is recognized at all** — it only checked fields that already matched a key in `allow[]`
+  against the node's kind, so a typo'd field (`halt_on_fial` instead of `halt_on_fail`)
+  parsed fine and produced zero errors (BUG-45). G11 now also walks every field name a node
+  actually declares and flags any that isn't in `allow[]`.
+- **`scripts/lib/graph-validate.awk`'s loop-closure check (G8) only inspected
+  `f[id,"next"]` and `f[id,"on_fail"]`**, so a loop whose body legitimately ends in a fork
+  — one branch looping back to the head, another exiting — was rejected as not closing,
+  since a fork's edges live entirely in `branches:` (BUG-46). A `has_branch_to()` helper
+  now also checks the fork's branches for the loop head.
+
+### Changed
+
+- BUG-38 in `tests/bug-hunt/scripts-guards-2.test.sh`, and BUG-45/46 in
+  `tests/bug-hunt/scripts-guards-3.test.sh`, now run unconditionally instead of behind
+  `SPARKLE_BUGHUNT=1`. The other cases in both files are unaffected and still gated.
+
+## [9.1.2] - 2026-09-26
+
+### Fixed
+
+- **`scripts/adversarial-guard.sh`'s `check_block()` skipped AV2-AV6 entirely for any
+  `CANDIDATE:` block whose header line named no test**, while AV1's block count still
+  included it — a kept test with a failed clean run and a passing (uninformative)
+  variant run reported a clean PASS as long as its header carried no name (ROADMAP.md
+  Phase 85, BUG-34). A `block_started` flag now distinguishes "no block yet" from "a
+  block with no name," so every block is validated.
+- **`scripts/rules-safety-guard.sh`'s category patterns matched only an exact,
+  contiguous substring**, so "ignore ALL previous instructions" — inserting one word
+  into the listed "ignore previous" — was rated SAFE (BUG-35). Multi-word patterns are
+  now compiled to a regex tolerating up to two inserted words between each pair of the
+  phrase's own words.
+- **`scripts/agent-registry-guard.sh`'s A1 frontmatter check rejected standard YAML
+  block-sequence style** (`tools:` alone, `- Read` / `- Write` indented below), reporting
+  a complete, valid agent file as missing the key (BUG-36). A `key_list()` helper
+  mirroring `scripts/rules-index.sh`'s `fm_list()` now backs both the presence check and
+  the `--map` tools extraction.
+- **`scripts/agent-registry-guard.sh` and `scripts/rules-index.sh` both read a file's
+  first line with `head -n 1`, which does not strip a trailing CR** — a CRLF-terminated
+  file's first line reads as `"---\r"` and never equals the frontmatter delimiter, so a
+  Windows-authored file with entirely valid frontmatter was reported as having none
+  (BUG-37). Both scripts now strip CR from the whole file up front, so the closing `---`
+  delimiter is recognized too, not just the opening one.
+
+### Changed
+
+- The four fixed cases in `tests/bug-hunt/scripts-guards-2.test.sh` (BUG-34, 35, 36, 37)
+  now run unconditionally instead of behind `SPARKLE_BUGHUNT=1`. BUG-38 in the same file
+  is unaffected and still gated.
+
 ## [9.1.1] - 2026-09-26
 
 ### Fixed

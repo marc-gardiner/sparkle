@@ -24,6 +24,9 @@
 #   P9  a deviation event is malformed or unapproved
 #   P10 an entry was abandoned — `entered` with no `completed`, and not last
 #   P11 the itinerary set itself is inconsistent
+#   P12 a fork's recorded result names a branch other than the one `next`
+#       actually took — self-contradictory, even though `next` is a legal
+#       edge of the fork by itself
 #
 # THE ENTRY LANE IS PER-INVOCATION, AND THAT CHANGES THREE CHECKS.
 #
@@ -76,7 +79,7 @@ $1 == "G" && $2 == "LIST" && $4 == "body" {
   if (firstbody[$3] == "") firstbody[$3] = $6
   next
 }
-$1 == "G" && $2 == "BRANCH" { gbranch[$3] = gbranch[$3] " " $5; next }
+$1 == "G" && $2 == "BRANCH" { gbranch[$3] = gbranch[$3] " " $5; gbranchtgt[$3, $4] = $5; next }
 
 # --- ledger -----------------------------------------------------------------
 $1 == "L" && $2 == "PARSE"  { report("P1", "ledger line " $3 ": " $4); next }
@@ -123,6 +126,21 @@ END {
       if (gf[id, "budget"] ~ /^plan:/ && itbudget[v, id] == "")
         report("P11", "itinerary v" v " includes loop " id ", whose budget is " gf[id, "budget"] ", but fixes no ceiling for it")
     }
+  }
+
+  # P10 needs to know, for each entry, whether any NODE entry follows it —
+  # not just whether it is the last entry outright. A replan/amend/restart
+  # deviation (docs/workflow-graph-design.md) is documented as legitimate
+  # mid-flight, right after a node is entered and before it completes; that
+  # event carries no `completed` field of its own and is recorded right
+  # after the still-open node, so the open node is no longer the LAST entry
+  # once the deviation is appended, even though nothing about the position it
+  # still occupies has changed. `e != nent` alone could not tell "abandoned"
+  # apart from "current position, followed only by a deviation record."
+  have_later_node = 0
+  for (e = nent; e >= 1; e--) {
+    later_node_after[e] = have_later_node
+    if (etype[e] == "node") have_later_node = 1
   }
 
   # --- walk the ledger ------------------------------------------------------
@@ -205,8 +223,8 @@ END {
     for (L in firstbody) if (firstbody[L] == id) iters[L]++
 
     # --- P10 abandoned entries -------------------------------------------------
-    if (ef[e, "completed"] == "" && e != nent)
-      report("P10", "entry " e " (" id "): entered but never completed, and it is not the last entry — an interruption is the last thing on the ledger or it is a hole")
+    if (ef[e, "completed"] == "" && later_node_after[e])
+      report("P10", "entry " e " (" id "): entered but never completed, and a later node entry exists — an interruption is the last thing on the ledger (a trailing deviation event aside) or it is a hole")
 
     # --- P3 adjacency ----------------------------------------------------------
     # Which entry this one has to follow on from. Inside the prologue it is the
@@ -236,6 +254,18 @@ END {
         report("P3", "entry " e " (" id "): completed without recording which edge it took")
       } else if (!in_list(nx, succ(id))) {
         report("P3", "entry " e " (" id "): next=" nx " is not a legal edge out of " id " (legal:" succ(id) " )")
+      } else if (kd == "fork") {
+        # P3 above only asks "is next ANY of this fork's branches" — succ(id)
+        # unions every branch target regardless of which one was actually
+        # taken, so it cannot tell a legal-but-wrong edge apart from the right
+        # one. Nothing else cross-checks that the recorded `input.result`
+        # (the fork's OWN name for the edge it took) agrees with `next` — a
+        # ledger entry that claims one branch's result while recording the
+        # OTHER branch's target as `next` is internally self-contradictory
+        # and passed cleanly (bug hunt 2026-09-26, BUG-48).
+        res = ein[e, "result"]
+        if (res != "" && gbranchtgt[id, res] != nx)
+          report("P12", "entry " e " (" id "): records result '" res "' (branch target: '" (gbranchtgt[id, res] != "" ? gbranchtgt[id, res] : "no such branch") "') but next=" nx " — the recorded result does not agree with the edge taken")
       }
     }
 
