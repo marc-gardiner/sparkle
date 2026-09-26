@@ -4360,7 +4360,7 @@ ordinary `bash tests/run.sh` (what CI runs) stays green — every case is gated,
 has a control case beside it that runs unconditionally and asserts the neighbouring
 CORRECT behaviour, so a fix that turns a control red is too broad.
 
-- [ ] **BUG-31 — `hooks/secrets-scan-guard.sh`:54 and `hooks/protected-branch-guard.sh`:72
+- [x] **BUG-31 — `hooks/secrets-scan-guard.sh`:54 and `hooks/protected-branch-guard.sh`:72
       (shared root cause, two files).** `VERB_MATCH`'s only tolerance between `git` and the
       subcommand is an optional `-C <path>` (the Phase 54 BUG-01/BUG-02 fix). Any OTHER
       global git flag — `git -c key=val commit`, `--git-dir=`, `--no-pager`, etc. — is not
@@ -4370,19 +4370,26 @@ CORRECT behaviour, so a fix that turns a control red is too broad.
       `protected-branch-guard.sh`. `hooks/workflow-transition-guard.sh`'s own verb pattern
       (`git[[:space:]]+([-a-zA-Z0-9=_/.]+[[:space:]]+)*commit`) already tolerates arbitrary
       flags — the fix shape exists in this codebase, the other two hooks just don't use it.
-      Repro: `tests/bug-hunt/hooks-guards-2.test.sh`.
-- [ ] **BUG-32 — `hooks/protected-branch-guard.sh`:111.** Force-push detection
+      Repro: `tests/bug-hunt/hooks-guards-2.test.sh`. **Fixed**: both hooks now use a
+      generalized token group (`git([[:space:]]+("[^"]*"|[^[:space:]]+))*[[:space:]]+(...)`)
+      that tolerates any global git flag, quoted or not, in place of the `-C`-only optional
+      group — the shape `workflow-transition-guard.sh` already used.
+- [x] **BUG-32 — `hooks/protected-branch-guard.sh`:111.** Force-push detection
       (`-f|--force|--force-with-lease`, each bounded by whitespace) misses the combined
       short-flag form `-uf` (set-upstream + force in one token, an ordinary git idiom), so
       `IS_FORCE_PUSH` stays 0 and a force-push onto a shared rolling branch
       (`chore/sparkle-admin`, `sparkle-metadata`) is allowed through uncaught. Repro:
-      `tests/bug-hunt/hooks-guards-2.test.sh`.
-- [ ] **BUG-33 — `hooks/secrets-scan-guard.sh`:134.** The generic "name = secret-looking
+      `tests/bug-hunt/hooks-guards-2.test.sh`. **Fixed**: the flag alternation now also
+      matches `-f` inside any combined single-dash short-flag cluster
+      (`-[a-zA-Z]*f[a-zA-Z]*`), which cannot collide with the double-dash `--force`/
+      `--force-with-lease` literals.
+- [x] **BUG-33 — `hooks/secrets-scan-guard.sh`:134.** The generic "name = secret-looking
       value" catch-all requires the value to be quoted. Real `.env` files and shell `export`
       lines are conventionally unquoted (`DATABASE_PASSWORD=abcdefgh12345678ijklmnop`), which
       never matches — the single most common secret-file convention defeats the one pattern
       whose documented job is to catch what the seven vendor-specific formats miss. Repro:
-      `tests/bug-hunt/hooks-guards-2.test.sh`.
+      `tests/bug-hunt/hooks-guards-2.test.sh`. **Fixed**: the quote characters around the
+      value are now optional on both sides.
 - [x] **BUG-34 — `scripts/adversarial-guard.sh`:87-137.** `check_block()` opens with
       `[ -n "$name" ] || return 0`. A bare `CANDIDATE:` line (nothing after the colon) makes
       `name` empty, so the whole block — Disposition, Clean run, Variant run, Kept as — is
@@ -4555,6 +4562,15 @@ CORRECT behaviour, so a fix that turns a control red is too broad.
       `CLAUDE_PLUGIN_ROOT` without already having equivalent access, and the traversal/prefix
       cases Phase 54's BUG-21/BUG-22 fixed were independently re-verified as still closed.
       Recorded for whoever picks up BUG-31/32/33 next, since it is the same file family.
+      **Assessed 2026-09-26, left unfixed, entry kept open:** re-read against a live bash
+      (5.x) — the cited line actually reads `"$NORMALIZED_PATH" == "$NORMALIZED_ROOT" ||
+      "$NORMALIZED_PATH" == "$NORMALIZED_ROOT/"*`, and `$NORMALIZED_ROOT` IS double-quoted in
+      both branches; only the trailing bare `*` is unquoted. Verified empirically
+      (`NORMALIZED_ROOT="/tmp/pl?gin"` against both a glob-matching and a literal `?` path)
+      that `[[ ]]` treats a quoted operand literally regardless of the characters it holds —
+      no glob interpretation occurs. No exploit could be constructed because the premise
+      doesn't hold against the code as written; left `[ ]` rather than checked off, since
+      that means "not fixed" more precisely than "found safe by inspection."
 
 ---
 
