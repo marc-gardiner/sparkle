@@ -32,7 +32,7 @@ The thing that's gone is narrower than "quality control": it's specifically *"a 
 
 Per `guiding-principles.md` Lens 2 §7: trust earned in a session where someone is present isn't automatically evidence it holds unattended. Concretely, for this decision to be sound rather than hopeful:
 
-- **Review the diff, not just the test-suite result, at each phase gate** — a green build tells you the tests that exist pass; it says nothing about whether the right tests exist. That question needs an actual look.
+- **Review the evidence, not just the test-suite result, at each phase gate** — a green build tells you the tests that exist pass; it says nothing about whether the right tests exist. The phase's Trust Ledger block answers that: the mutation score, the surviving mutants, and what the TDD agent deliberately left untested. That question needs an actual look.
 - **Weight review attention by risk, not by habit.** A one-line config change and a new payment-handling function are not the same review. This is Lens 2 §5's principle (severity determines urgency) applied here specifically.
 - **Treat a build that "just works" with suspiciously thin tests as a finding, not a pass.** The absence of a script that would have caught this means a human's skepticism is now the check. Complacency here is exactly the failure mode this strategy is betting against.
 
