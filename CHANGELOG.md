@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [9.0.1] - 2026-09-26
+
+### Fixed
+
+- **`scripts/lib/provenance-validate.awk`'s P10 "abandoned entry" check assumed the last
+  ledger entry is always the one still open at an interruption**, so a human-approved
+  mid-flight `replan`/`amend`/`restart` deviation — recorded right after a still-open node,
+  per `docs/workflow-graph-design.md` — misfired P10 on that node, since the deviation
+  event (which carries no `completed` field) became the last entry instead (ROADMAP.md
+  Phase 85, BUG-38). A `later_node_after[e]` suffix flag now distinguishes "a later NODE
+  entry exists" from "e is merely not the last entry."
+- **`scripts/lib/graph-validate.awk`'s G11 check never verified that a declared field name
+  is recognized at all** — it only checked fields that already matched a key in `allow[]`
+  against the node's kind, so a typo'd field (`halt_on_fial` instead of `halt_on_fail`)
+  parsed fine and produced zero errors (BUG-45). G11 now also walks every field name a node
+  actually declares and flags any that isn't in `allow[]`.
+- **`scripts/lib/graph-validate.awk`'s loop-closure check (G8) only inspected
+  `f[id,"next"]` and `f[id,"on_fail"]`**, so a loop whose body legitimately ends in a fork
+  — one branch looping back to the head, another exiting — was rejected as not closing,
+  since a fork's edges live entirely in `branches:` (BUG-46). A `has_branch_to()` helper
+  now also checks the fork's branches for the loop head.
+
+### Changed
+
+- BUG-38 in `tests/bug-hunt/scripts-guards-2.test.sh`, and BUG-45/46 in
+  `tests/bug-hunt/scripts-guards-3.test.sh`, now run unconditionally instead of behind
+  `SPARKLE_BUGHUNT=1`. The other cases in both files are unaffected and still gated.
+
 ## [9.0.0] - 2026-09-19
 
 ### Added

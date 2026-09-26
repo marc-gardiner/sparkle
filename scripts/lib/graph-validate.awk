@@ -42,6 +42,32 @@ BEGIN {
 function report(msg) { fail = 1; printf "  - %s\n", msg }
 function words(s,   a) { return split(s, a, /[ \t]+/) }
 
+# has_branch_to <id> <target> — true if one of <id>'s fork branches (from
+# `branches:`) points at <target>. The loop-closure check below only ever
+# inspected `f[id,"next"]` and `f[id,"on_fail"]`; a fork has neither (G2
+# forbids `next` on a fork, and only a gate carries `on_fail`) — a fork's
+# outgoing edges live entirely in `branches:`, which the closure check never
+# consulted. A loop whose body legitimately ends in a fork, with one branch
+# looping back to the head and another exiting, was rejected as not closing
+# even though it is a structurally valid closed loop (bug hunt 2026-09-26,
+# BUG-46).
+function has_branch_to(id, target,   j) {
+  for (j = 1; j <= nbranch[id]; j++) if (branch[id, j] == target) return 1
+  return 0
+}
+
+# note_field <id> <key> — records every field name a node declares, whether
+# or not it is one G11 recognizes. graph-parse.awk parses any `[a-z_]+:` line
+# as a field (that parser has no concept of "known" fields — see its own
+# comment on the subset it accepts), and G11's old shape only ever walked
+# `allow[]`'s own keys, checking whether a RECOGNIZED key was used on the
+# wrong kind. A key that is not in `allow[]` at all — a typo like
+# `halt_on_fial` for `halt_on_fail` — was never looked at, so it parsed fine
+# and produced zero errors or warnings (bug hunt 2026-09-26, BUG-45).
+function note_field(id, key) {
+  if (!has[id, key]) fieldnames[id] = fieldnames[id] " " key
+}
+
 # Forward edges are the ones the acyclicity check runs over. A loop back-edge
 # and a gate failure edge are legal cycles by construction (design §4: a gate
 # "may route backward"), so they are recorded but kept out of the forward set.
@@ -88,13 +114,15 @@ $1 == "VERSION" { version = $2; next }
 $1 == "LIST" && $2 == "-" && $3 == "lanes"        { lane[$5] = 1; next }
 $1 == "LIST" && $2 == "-" && $3 == "entry_points" { entry[$5] = 1; entry_order[++nentry] = $5; next }
 $1 == "NODE"    { nodes[++n] = $2; next }
-$1 == "F"       { f[$2, $3] = $4; has[$2, $3] = 1; next }
+$1 == "F"       { note_field($2, $3); f[$2, $3] = $4; has[$2, $3] = 1; next }
 $1 == "LIST"    {
+                  note_field($2, $3)
                   has[$2, $3] = 1
                   if ($3 == "body") { body[$2] = body[$2] " " $5; bodyn[$2]++; bodylast[$2] = $5 }
                   next
                 }
 $1 == "BRANCH"  {
+                  note_field($2, "branches")
                   has[$2, "branches"] = 1
                   nbranch[$2]++; branch[$2, nbranch[$2]] = $4
                   next
@@ -191,6 +219,16 @@ END {
       for (j = 1; j <= m; j++) if (aa[j] == kd) ok = 1
       if (!ok) report("G11 " id ": '" key "' has no meaning on a " kd " node")
     }
+    # A field this node declares that is not a recognized key AT ALL — the
+    # loop above only ever walks `allow[]`'s own keys, so it can tell a
+    # recognized field apart from the wrong kind but says nothing about a
+    # field it has never heard of.
+    m = split(fieldnames[id], declf, / /)
+    for (j = 1; j <= m; j++) {
+      key = declf[j]
+      if (key == "" || (key in allow)) continue
+      report("G11 " id ": '" key "' is not a recognized field")
+    }
 
     # --- G2/G5/G8/G9/G10 per-kind requirements ----------------------------
     nx = f[id, "next"]
@@ -261,7 +299,7 @@ END {
     for (j = 1; j <= n; j++) {
       h = nodes[j]
       if (!back[id, h]) continue
-      if (f[id, "next"] != h && f[id, "on_fail"] != h)
+      if (f[id, "next"] != h && f[id, "on_fail"] != h && !has_branch_to(id, h))
         report("G8 " h ": the last node of its body (" id ") does not return to it — a loop body must close")
       stripped = ""
       m = split(fwd[id], pp, /[ \t]+/)
