@@ -24,6 +24,9 @@
 #   P9  a deviation event is malformed or unapproved
 #   P10 an entry was abandoned — `entered` with no `completed`, and not last
 #   P11 the itinerary set itself is inconsistent
+#   P12 a fork's recorded result names a branch other than the one `next`
+#       actually took — self-contradictory, even though `next` is a legal
+#       edge of the fork by itself
 #
 # THE ENTRY LANE IS PER-INVOCATION, AND THAT CHANGES THREE CHECKS.
 #
@@ -76,7 +79,7 @@ $1 == "G" && $2 == "LIST" && $4 == "body" {
   if (firstbody[$3] == "") firstbody[$3] = $6
   next
 }
-$1 == "G" && $2 == "BRANCH" { gbranch[$3] = gbranch[$3] " " $5; next }
+$1 == "G" && $2 == "BRANCH" { gbranch[$3] = gbranch[$3] " " $5; gbranchtgt[$3, $4] = $5; next }
 
 # --- ledger -----------------------------------------------------------------
 $1 == "L" && $2 == "PARSE"  { report("P1", "ledger line " $3 ": " $4); next }
@@ -236,6 +239,18 @@ END {
         report("P3", "entry " e " (" id "): completed without recording which edge it took")
       } else if (!in_list(nx, succ(id))) {
         report("P3", "entry " e " (" id "): next=" nx " is not a legal edge out of " id " (legal:" succ(id) " )")
+      } else if (kd == "fork") {
+        # P3 above only asks "is next ANY of this fork's branches" — succ(id)
+        # unions every branch target regardless of which one was actually
+        # taken, so it cannot tell a legal-but-wrong edge apart from the right
+        # one. Nothing else cross-checks that the recorded `input.result`
+        # (the fork's OWN name for the edge it took) agrees with `next` — a
+        # ledger entry that claims one branch's result while recording the
+        # OTHER branch's target as `next` is internally self-contradictory
+        # and passed cleanly (bug hunt 2026-09-26, BUG-48).
+        res = ein[e, "result"]
+        if (res != "" && gbranchtgt[id, res] != nx)
+          report("P12", "entry " e " (" id "): records result '" res "' (branch target: '" (gbranchtgt[id, res] != "" ? gbranchtgt[id, res] : "no such branch") "') but next=" nx " — the recorded result does not agree with the edge taken")
       }
     }
 
