@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [9.1.4] - 2026-09-26
+
+### Added
+
+- **`scripts/lib/provenance-validate.awk` gained a new check, P12**, cross-checking that a
+  completed fork entry's recorded `input.result` names the SPECIFIC branch condition whose
+  target is `next` — not merely that `next` is one of the fork's branches (which P3 already
+  checked). Before this, a ledger entry could claim one branch's result while recording the
+  OTHER branch's target as `next`, an internally self-contradictory record that passed
+  cleanly (ROADMAP.md Phase 85, BUG-48). Scoped to fork nodes only, since gate/loop results
+  are free-form outcome labels rather than graph-declared branch conditions.
+
+### Changed
+
+- BUG-48 in `tests/bug-hunt/scripts-guards-3.test.sh` now runs unconditionally instead of
+  behind `SPARKLE_BUGHUNT=1`. The file's other cases are separate fixes and stay gated.
+
 ## [9.1.3] - 2026-09-26
 
 ### Fixed

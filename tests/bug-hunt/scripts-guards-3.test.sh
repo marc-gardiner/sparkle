@@ -3,9 +3,8 @@
 # scripts/glossary-lint.sh, scripts/provenance-validator.sh,
 # scripts/workflow-position.sh, scripts/structure-scan.sh and
 # scripts/pr-body-guard.sh. Found by the 2026-09-26 hunt, round 2
-# (ROADMAP.md Phase 85). BUG-43, 44, 45, 46, 47, 49, 50 and 56 are fixed and
-# their cases now run unconditionally. BUG-48 is fixed separately, in a
-# sibling PR, and still gated here until that lands.
+# (ROADMAP.md Phase 85). BUG-43 to 50 and 56 are fixed and their cases now run
+# unconditionally.
 
 . "$(dirname "$0")/gate.sh"
 
@@ -292,15 +291,19 @@ t "BUG-47 control: the identical identifier with no Bounded Contexts exemption I
 # BUG-48  scripts/lib/provenance-validate.awk — P6 (records the decider
 #         class) and P3 (adjacency), root cause at line 79
 #         (`gbranch[$3] = gbranch[$3] " " $5` keeps only the branch TARGET,
-#         never the branch's own condition name `$4`)
+#         never the branch's own condition name `$4`) — FIXED, kept as a
+#         regression test
 #
 # `succ(id)` unions every one of a fork's branch targets regardless of which
 # branch was actually recorded as taken, so P3's "is `next` a legal edge"
-# check passes as long as `next` is ANY of the fork's branches — nothing
-# anywhere cross-checks that the recorded `input.result` (e.g. `level_1`)
-# actually corresponds to the specific edge named in `next`. A ledger entry
-# that claims one branch's result while recording the OTHER branch's target
-# as `next` — internally self-contradictory — passes cleanly.
+# check passed as long as `next` was ANY of the fork's branches — nothing
+# anywhere cross-checked that the recorded `input.result` (e.g. `level_1`)
+# actually corresponded to the specific edge named in `next`. A ledger entry
+# that claimed one branch's result while recording the OTHER branch's target
+# as `next` — internally self-contradictory — passed cleanly. A new
+# `gbranchtgt[id, condition]` lookup and a P12 check (run once `next` is
+# already known to be A legal edge of the fork) now cross-check that the
+# recorded result names the SPECIFIC branch `next` actually took.
 # ---------------------------------------------------------------------------
 
 PV_NODES='spec.intake, spec.complexity-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.batch-each, build.batch-run, build.batch-gate, build.integration-fix-each, build.integration-run, build.integration-gate, build.review-gate, build.adversarial-run, build.adversarial-gate, build.phase-gate, verify.verify-gate, verify.e2e-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end'
@@ -338,13 +341,9 @@ EOF
 }
 
 t "BUG-48: a fork entry claiming 'level_1' but taking the 'level_2_plus' edge is caught"
-  if bug_gate "BUG-48"; then
-    run_cmd bash "$PROVENANCE_VALIDATOR" "$(mk_branch_mismatch_ledger)"
-    # Correct behaviour: a self-contradictory result-vs-edge entry should FAIL
-    # (no such cross-check exists yet, so no specific check id is asserted).
-    # Red until fixed: today this PASSes instead.
-    expect_exit 1
-  fi
+  run_cmd bash "$PROVENANCE_VALIDATOR" "$(mk_branch_mismatch_ledger)"
+  expect_exit 1
+  expect_out "P12"
 
 t "BUG-48 control: the same fork with its result and edge actually matching passes too"
   out=$(mktemp "$TEST_TMP/prov-match.XXXXXX.md")
