@@ -14,6 +14,7 @@ If you've run agentic coding sessions before, you already know how they fail: co
 Sparkle is about doing software engineering well, not doing more of it faster. [The Ideas Behind It](#the-ideas-behind-it) explain why it is shaped the way it is; [How It Works](#how-it-works) shows the mechanism behind each claim above.
 
 **New here?**
+- The whole pipeline on one page, lane by lane → [`docs/field-guide.html`](docs/field-guide.html) (open it in a browser)
 - Using Sparkle, no engineering background assumed → [`docs/user-guide.md`](docs/user-guide.md)
 - How it's built, with diagrams → [`docs/technical-guide.md`](docs/technical-guide.md)
 - Contributing to Sparkle itself → [`docs/guiding-principles.md`](docs/guiding-principles.md)
