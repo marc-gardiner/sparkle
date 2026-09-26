@@ -4383,31 +4383,39 @@ CORRECT behaviour, so a fix that turns a control red is too broad.
       never matches — the single most common secret-file convention defeats the one pattern
       whose documented job is to catch what the seven vendor-specific formats miss. Repro:
       `tests/bug-hunt/hooks-guards-2.test.sh`.
-- [ ] **BUG-34 — `scripts/adversarial-guard.sh`:87-137.** `check_block()` opens with
+- [x] **BUG-34 — `scripts/adversarial-guard.sh`:87-137.** `check_block()` opens with
       `[ -n "$name" ] || return 0`. A bare `CANDIDATE:` line (nothing after the colon) makes
       `name` empty, so the whole block — Disposition, Clean run, Variant run, Kept as — is
       skipped by AV2-AV6 while still counting toward AV1's block total. A "kept" test whose
       clean run failed, whose variant run passed (caught nothing), and with no `Kept as:`
-      path reports a clean PASS. Repro: `tests/bug-hunt/scripts-guards-2.test.sh`.
-- [ ] **BUG-35 — `scripts/rules-safety-guard.sh`:57.** Category matching is an exact
+      path reports a clean PASS. Repro: `tests/bug-hunt/scripts-guards-2.test.sh`. **Fixed**:
+      a `block_started` flag now distinguishes "no block seen yet" from "a block was seen but
+      its header named nothing," so AV2-AV6 run against an unnamed block too instead of being
+      skipped.
+- [x] **BUG-35 — `scripts/rules-safety-guard.sh`:57.** Category matching is an exact
       contiguous substring (`[[ $TEXT == *"$p"* ]]`). "Prompt injection" is listed as
       "ignore previous;disregard instructions;forget your" — the textbook phrasing "ignore
       **all** previous instructions" does not contain "ignore previous" contiguously and is
       rated SAFE. The one category whose entire job is catching prompt injection is defeated
       by a trivial, common rewording. Repro: `tests/bug-hunt/scripts-guards-2.test.sh`.
-- [ ] **BUG-36 — `scripts/agent-registry-guard.sh`:84-86 (A1).** The per-key frontmatter
+      **Fixed**: each multi-word pattern is now compiled to a regex tolerating up to two
+      words inserted between each pair of its own words.
+- [x] **BUG-36 — `scripts/agent-registry-guard.sh`:84-86 (A1).** The per-key frontmatter
       check (`grep -q "^${key}:[[:space:]]*[^[:space:]]"`) demands an inline value, so
       standard YAML block-sequence style (`tools:` alone, `- Read` / `- Write` indented
       below) is reported as a missing field and fails the gate. `scripts/rules-index.sh`'s
       own `fm_list()` already supports both spellings; this gate only recognizes one. Repro:
-      `tests/bug-hunt/scripts-guards-2.test.sh`.
-- [ ] **BUG-37 — `scripts/agent-registry-guard.sh`:74 and `scripts/rules-index.sh`:119 (same
+      `tests/bug-hunt/scripts-guards-2.test.sh`. **Fixed**: a `key_list()` helper mirroring
+      `fm_list()` now backs both the A1 presence check and the `--map` tools extraction.
+- [x] **BUG-37 — `scripts/agent-registry-guard.sh`:74 and `scripts/rules-index.sh`:119 (same
       defect, same fix).** Frontmatter detection is `[ "$(head -n 1 "$f")" != "---" ]`; `head`
       does not strip a trailing CR, so a CRLF-terminated file's first line reads as `"---\r"`
       and never equals the literal. A Windows-authored agent/rule file with entirely valid
       frontmatter is reported as having none — exactly the POSIX-only-CI blind spot
       `tests/README.md` already names, found again in these two scripts. Repro:
-      `tests/bug-hunt/scripts-guards-2.test.sh`.
+      `tests/bug-hunt/scripts-guards-2.test.sh`. **Fixed**: both scripts now strip CR from the
+      whole file up front (`tr -d '\r'`) before any line-anchored match, so the closing `---`
+      delimiter is recognized too, not just the opening one.
 - [ ] **BUG-38 — `scripts/lib/provenance-validate.awk`:207-209 (P10).** The "abandoned
       entry" check (`ef[e,"completed"]=="" && e != nent`) assumes the last ledger entry is
       always the one still open at an interruption. `docs/workflow-graph-design.md`
