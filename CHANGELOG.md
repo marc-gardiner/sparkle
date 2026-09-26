@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [9.0.1] - 2026-09-26
+
+### Fixed
+
+- **`hooks/secrets-scan-guard.sh` and `hooks/protected-branch-guard.sh` silently allowed
+  a `git commit`/`push`/`merge`/`rebase` through, doing zero I/O, whenever the command
+  carried any global git flag other than `-C <path>`** (`git -c key=val commit`,
+  `--git-dir=`, `--no-pager`, ...) — the shared `VERB_MATCH` regex in both hooks only
+  tolerated the one flag shape, so `[ -z "$VERB_MATCH" ] && exit 0` fired on anything
+  else and neither hook's checks ran at all (ROADMAP.md Phase 85, BUG-31). Both hooks now
+  use the same flag-tolerant token group `hooks/workflow-transition-guard.sh` already had.
+- **`hooks/protected-branch-guard.sh`'s force-push detection missed the combined
+  short-flag form `-uf`** (set-upstream + force in one token, an ordinary git idiom),
+  letting a force-push to a shared rolling branch (`chore/sparkle-admin`,
+  `sparkle-metadata`) through uncaught (BUG-32). The flag alternation now also matches
+  `-f` inside any combined single-dash cluster.
+- **`hooks/secrets-scan-guard.sh`'s generic secret-looking-assignment pattern required
+  the value to be quoted**, so the conventional unquoted `.env`/`export` shape
+  (`DATABASE_PASSWORD=abcdefgh12345678ijklmnop`) was never flagged (BUG-33). The
+  surrounding quote characters are now optional.
+
+### Changed
+
+- The three fixed cases in `tests/bug-hunt/hooks-guards-2.test.sh` now run
+  unconditionally instead of behind `SPARKLE_BUGHUNT=1`.
+
 ## [9.0.0] - 2026-09-19
 
 ### Added

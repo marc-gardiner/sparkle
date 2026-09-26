@@ -69,7 +69,16 @@ fi
 
 # Fast path: not a `git commit`/`git merge`/`git rebase`/`git push` invocation.
 # No I/O below this line for the overwhelming majority of Bash calls.
-VERB_MATCH=$(printf '%s' "$COMMAND" | grep -oE '(^|[;&|]|[[:space:]])git([[:space:]]+-C[[:space:]]+("[^"]+"|[^[:space:]]+))?[[:space:]]+(commit|merge|rebase|push)([[:space:]]|$)')
+#
+# The token group tolerates ANY global git flag between `git` and the
+# subcommand -- `-C <path>` (quoted or not), but also `-c key=val`,
+# `--git-dir=`, `--no-pager`, and anything else -- not just `-C`. A narrower
+# alternation that only tolerated `-C` matched no verb at all for
+# `git -c user.name=x commit`, so `[ -z "$VERB_MATCH" ] && exit 0` fired and
+# none of the three invariants below were enforced (bug hunt 2026-09-26,
+# BUG-31, shared root cause with hooks/secrets-scan-guard.sh). The tolerant
+# shape already existed in hooks/workflow-transition-guard.sh; this reuses it.
+VERB_MATCH=$(printf '%s' "$COMMAND" | grep -oE '(^|[;&|]|[[:space:]])git([[:space:]]+("[^"]*"|[^[:space:]]+))*[[:space:]]+(commit|merge|rebase|push)([[:space:]]|$)')
 [ -z "$VERB_MATCH" ] && exit 0
 
 # The verb is the SUBCOMMAND token -- the last word of each match -- not any
@@ -108,7 +117,15 @@ fi
 if [ "$VERB" = "rebase" ] || [ "$VERB" = "push" ]; then
   IS_FORCE_PUSH=0
   if [ "$VERB" = "push" ]; then
-    printf '%s' "$COMMAND" | grep -qE -- '(^|[[:space:]])(-f|--force|--force-with-lease)([[:space:]=]|$)' && IS_FORCE_PUSH=1
+    # `-f` also matches inside a combined short-flag cluster (`-uf`,
+    # `-fu`, ...) -- an ordinary git idiom bundling set-upstream and force
+    # into one token. Matching `-f` only as a whole standalone token missed
+    # every combined form, so `git push -uf origin <rolling-branch>` fell
+    # through to the bare `[ "$VERB" = "push" ] && exit 0` below with
+    # IS_FORCE_PUSH still 0 (bug hunt 2026-09-26, BUG-32). A single-dash
+    # cluster can never collide with the double-dash `--force`/
+    # `--force-with-lease` literals, so both alternatives coexist safely.
+    printf '%s' "$COMMAND" | grep -qE -- '(^|[[:space:]])(-[a-zA-Z]*f[a-zA-Z]*|--force|--force-with-lease)([[:space:]=]|$)' && IS_FORCE_PUSH=1
   fi
 
   if [ "$VERB" = "rebase" ] || [ "$IS_FORCE_PUSH" -eq 1 ]; then
