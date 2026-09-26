@@ -4332,6 +4332,114 @@ a standalone skill.
 
 ---
 
+## Phase 85 — Bug-hunt: 12 verified defects across hooks, guards and the benchmark harness
+
+Added 2026-09-26 from an adversarial sweep of `hooks/`, `scripts/`, `templates/`,
+`benchmark/` and `tools/`, run after Phase 54's 30 defects had all shipped. Every finding
+below was verified by actually running the affected script/hook against a constructed
+fixture and comparing expected vs. actual exit code and output — not a code-read guess —
+and each now has a failing repro test gated behind `SPARKLE_BUGHUNT=1` (same convention
+Phase 54 used while its own defects were still open; see `tests/README.md` and
+`tests/bug-hunt/gate.sh`'s reintroduced `bug_gate`). **None of the 12 are fixed by this
+entry** — it is the queue position, same as Phase 54 was before its remediation PRs.
+
+Run `SPARKLE_BUGHUNT=1 bash tests/run.sh bug-hunt` to see all 12 red. The ordinary
+`bash tests/run.sh` (what CI runs) stays green — every case is gated, and each has a
+control case beside it that runs unconditionally and asserts the neighbouring CORRECT
+behaviour, so a fix that turns a control red is too broad.
+
+- [ ] **BUG-31 — `hooks/secrets-scan-guard.sh`:54 and `hooks/protected-branch-guard.sh`:72
+      (shared root cause, two files).** `VERB_MATCH`'s only tolerance between `git` and the
+      subcommand is an optional `-C <path>` (the Phase 54 BUG-01/BUG-02 fix). Any OTHER
+      global git flag — `git -c key=val commit`, `--git-dir=`, `--no-pager`, etc. — is not
+      accounted for, so the whole alternation fails to match and `[ -z "$VERB_MATCH" ] &&
+      exit 0` fires: not a mis-typed verb, but *no I/O at all*. A staged secret sails through
+      `secrets-scan-guard.sh`; a commit onto a protected branch sails through
+      `protected-branch-guard.sh`. `hooks/workflow-transition-guard.sh`'s own verb pattern
+      (`git[[:space:]]+([-a-zA-Z0-9=_/.]+[[:space:]]+)*commit`) already tolerates arbitrary
+      flags — the fix shape exists in this codebase, the other two hooks just don't use it.
+      Repro: `tests/bug-hunt/hooks-guards-2.test.sh`.
+- [ ] **BUG-32 — `hooks/protected-branch-guard.sh`:111.** Force-push detection
+      (`-f|--force|--force-with-lease`, each bounded by whitespace) misses the combined
+      short-flag form `-uf` (set-upstream + force in one token, an ordinary git idiom), so
+      `IS_FORCE_PUSH` stays 0 and a force-push onto a shared rolling branch
+      (`chore/sparkle-admin`, `sparkle-metadata`) is allowed through uncaught. Repro:
+      `tests/bug-hunt/hooks-guards-2.test.sh`.
+- [ ] **BUG-33 — `hooks/secrets-scan-guard.sh`:134.** The generic "name = secret-looking
+      value" catch-all requires the value to be quoted. Real `.env` files and shell `export`
+      lines are conventionally unquoted (`DATABASE_PASSWORD=abcdefgh12345678ijklmnop`), which
+      never matches — the single most common secret-file convention defeats the one pattern
+      whose documented job is to catch what the seven vendor-specific formats miss. Repro:
+      `tests/bug-hunt/hooks-guards-2.test.sh`.
+- [ ] **BUG-34 — `scripts/adversarial-guard.sh`:87-137.** `check_block()` opens with
+      `[ -n "$name" ] || return 0`. A bare `CANDIDATE:` line (nothing after the colon) makes
+      `name` empty, so the whole block — Disposition, Clean run, Variant run, Kept as — is
+      skipped by AV2-AV6 while still counting toward AV1's block total. A "kept" test whose
+      clean run failed, whose variant run passed (caught nothing), and with no `Kept as:`
+      path reports a clean PASS. Repro: `tests/bug-hunt/scripts-guards-2.test.sh`.
+- [ ] **BUG-35 — `scripts/rules-safety-guard.sh`:57.** Category matching is an exact
+      contiguous substring (`[[ $TEXT == *"$p"* ]]`). "Prompt injection" is listed as
+      "ignore previous;disregard instructions;forget your" — the textbook phrasing "ignore
+      **all** previous instructions" does not contain "ignore previous" contiguously and is
+      rated SAFE. The one category whose entire job is catching prompt injection is defeated
+      by a trivial, common rewording. Repro: `tests/bug-hunt/scripts-guards-2.test.sh`.
+- [ ] **BUG-36 — `scripts/agent-registry-guard.sh`:84-86 (A1).** The per-key frontmatter
+      check (`grep -q "^${key}:[[:space:]]*[^[:space:]]"`) demands an inline value, so
+      standard YAML block-sequence style (`tools:` alone, `- Read` / `- Write` indented
+      below) is reported as a missing field and fails the gate. `scripts/rules-index.sh`'s
+      own `fm_list()` already supports both spellings; this gate only recognizes one. Repro:
+      `tests/bug-hunt/scripts-guards-2.test.sh`.
+- [ ] **BUG-37 — `scripts/agent-registry-guard.sh`:74 and `scripts/rules-index.sh`:119 (same
+      defect, same fix).** Frontmatter detection is `[ "$(head -n 1 "$f")" != "---" ]`; `head`
+      does not strip a trailing CR, so a CRLF-terminated file's first line reads as `"---\r"`
+      and never equals the literal. A Windows-authored agent/rule file with entirely valid
+      frontmatter is reported as having none — exactly the POSIX-only-CI blind spot
+      `tests/README.md` already names, found again in these two scripts. Repro:
+      `tests/bug-hunt/scripts-guards-2.test.sh`.
+- [ ] **BUG-38 — `scripts/lib/provenance-validate.awk`:207-209 (P10).** The "abandoned
+      entry" check (`ef[e,"completed"]=="" && e != nent`) assumes the last ledger entry is
+      always the one still open at an interruption. `docs/workflow-graph-design.md`
+      documents `amend`/`replan`/`restart` as legitimate mid-flight deviations; when one is
+      recorded right after a still-open node, the deviation event (which carries no
+      `completed` field) becomes the last entry instead, and P10 misfires on a properly
+      recorded, human-approved deviation — a no-override Tier-0 gate blocking a documented,
+      legal workflow. Repro: `tests/bug-hunt/scripts-guards-2.test.sh`.
+- [ ] **BUG-39 — `tools/context-status-line/status-helper.sh`:46.** The PID-to-session
+      lookup (`grep -rl "\"pid\":$WALK" ...`) is an unanchored substring match with no
+      trailing delimiter. Any session file whose PID has the real ancestor PID as a numeric
+      *prefix* (`"pid":123` when walking PID `12`) matches, and the status line silently
+      reports a concurrent, unrelated session's context percentage and token counts as its
+      own — a silent cross-session data mix, not a crash, and it renders as a plausible
+      number. Repro: `tests/bug-hunt/tools-status-line-2.test.sh`.
+- [ ] **BUG-40 — `benchmark/compare.py`:170-182 (`quality_gate`).** `git diff --numstat`
+      renders a detected rename with compact `{old => new}` syntax in the path field;
+      `Path(path).match(g)` never matches that syntax against any glob (the final path
+      component ends in `}`, not a real extension), so the line's net LOC delta is dropped
+      from BOTH the production and test buckets. A production file renamed and grown via
+      `git mv` + edit, with no paired test change, leaves `production_loc_delta == 0` and
+      `coverage_held == True` — the exact case this gate exists to catch passes vacuously.
+      Repro: `tests/python/test_bughunt_compare_2.py`.
+- [ ] **BUG-41 — `templates/claude_telemetry.py`:96,109-135.** `events.append(json.loads(line))`
+      only guards the JSON-decode step; a transcript line that is syntactically valid JSON but
+      not an object (a bare `null`, a number, a list) is appended as-is. The aggregation loop's
+      unconditional `ev.get("message", {})` then raises `AttributeError` on a non-dict `ev`.
+      Unlike every other stage in this file — and unlike the sibling
+      `templates/claude_transcript_to_md.py`, whose `main()` wraps everything so it "always
+      exits 0" — this loop has no surrounding `try`/`except`, so instead of the documented
+      graceful-degradation path the script crashes with an unhandled traceback and that
+      session's telemetry record is silently and completely lost. Repro:
+      `tests/python/test_bughunt_telemetry.py`.
+- [ ] **BUG-42 — `hooks/auto-approve-plugin-reads.sh`:83, lower confidence.** The plugin-root
+      boundary check (`"$NORMALIZED_PATH" == "$NORMALIZED_ROOT/"*`) interpolates
+      `$NORMALIZED_ROOT` unquoted on the right of `[[ ]]`, so a glob metacharacter in
+      `CLAUDE_PLUGIN_ROOT` would be read as a wildcard rather than a literal. Not included as
+      a repro test: no realistic scenario was found where an attacker controls
+      `CLAUDE_PLUGIN_ROOT` without already having equivalent access, and the traversal/prefix
+      cases Phase 54's BUG-21/BUG-22 fixed were independently re-verified as still closed.
+      Recorded for whoever picks up BUG-31/32/33 next, since it is the same file family.
+
+---
+
 ## Open questions
 
 Carried from `.untracked/sparkle-determinism-design-2026-08-05.md`; each blocks a specific item above.
