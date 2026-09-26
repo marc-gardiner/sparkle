@@ -4332,7 +4332,7 @@ a standalone skill.
 
 ---
 
-## Phase 85 — Bug-hunt: 12 verified defects across hooks, guards and the benchmark harness
+## Phase 85 — Bug-hunt: 25 verified defects across hooks, guards, awk libs and the benchmark harness
 
 Added 2026-09-26 from an adversarial sweep of `hooks/`, `scripts/`, `templates/`,
 `benchmark/` and `tools/`, run after Phase 54's 30 defects had all shipped. Every finding
@@ -4340,13 +4340,25 @@ below was verified by actually running the affected script/hook against a constr
 fixture and comparing expected vs. actual exit code and output — not a code-read guess —
 and each now has a failing repro test gated behind `SPARKLE_BUGHUNT=1` (same convention
 Phase 54 used while its own defects were still open; see `tests/README.md` and
-`tests/bug-hunt/gate.sh`'s reintroduced `bug_gate`). **None of the 12 are fixed by this
+`tests/bug-hunt/gate.sh`'s reintroduced `bug_gate`). **None of the 25 are fixed by this
 entry** — it is the queue position, same as Phase 54 was before its remediation PRs.
 
-Run `SPARKLE_BUGHUNT=1 bash tests/run.sh bug-hunt` to see all 12 red. The ordinary
-`bash tests/run.sh` (what CI runs) stays green — every case is gated, and each has a
-control case beside it that runs unconditionally and asserts the neighbouring CORRECT
-behaviour, so a fix that turns a control red is too broad.
+Landed in two rounds: BUG-31 through BUG-41 (11 defects) on the day this entry opened;
+BUG-43 through BUG-56 (14 more, same day, once the target was raised to 25) after a second
+sweep specifically aimed at `scripts/lib/*.awk`, `scripts/reference-guard.sh`,
+`scripts/glossary-lint.sh`, `scripts/workflow-position.sh`, `scripts/structure-scan.sh`,
+`scripts/pr-body-guard.sh`, `tools/context-status-line/install.sh` and the two files
+BUG-41 and BUG-53/54 already opened (`templates/claude_telemetry.py`,
+`templates/claude_transcript_to_md.py`, `benchmark/smoke.py`). BUG-42 is numbered but not
+counted in the 25: it is a recorded, lower-confidence observation with no repro test (see
+its own entry).
+
+Run `SPARKLE_BUGHUNT=1 bash tests/run.sh bug-hunt` to see all shell-side defects red, and
+`SPARKLE_BUGHUNT=1 python3 -m pytest tests/python -q -k bughunt` for the Python-side ones
+(`compare.py`, `claude_telemetry.py`, `claude_transcript_to_md.py`, `smoke.py`). The
+ordinary `bash tests/run.sh` (what CI runs) stays green — every case is gated, and each
+has a control case beside it that runs unconditionally and asserts the neighbouring
+CORRECT behaviour, so a fix that turns a control red is too broad.
 
 - [ ] **BUG-31 — `hooks/secrets-scan-guard.sh`:54 and `hooks/protected-branch-guard.sh`:72
       (shared root cause, two files).** `VERB_MATCH`'s only tolerance between `git` and the
@@ -4429,6 +4441,104 @@ behaviour, so a fix that turns a control red is too broad.
       graceful-degradation path the script crashes with an unhandled traceback and that
       session's telemetry record is silently and completely lost. Repro:
       `tests/python/test_bughunt_telemetry.py`.
+- [ ] **BUG-43 — `scripts/reference-guard.sh`:159-165 (R1) vs :171-177 (R2).** R2's loop
+      calls `declared_missing "$ref"` before reporting a miss; R1's loop has no such call —
+      it reports immediately whenever `resolves "$path"` fails. The identical
+      `DECLARED_MISSING` target is exempted when cited in R2's backtick form but not in
+      R1's `${CLAUDE_PLUGIN_ROOT}/...` form: same path, same declared-missing status,
+      opposite verdict purely from which of the two documented reference syntaxes was
+      used. Repro: `tests/bug-hunt/scripts-guards-3.test.sh`.
+- [ ] **BUG-44 — `scripts/reference-guard.sh`:162.** `path=${path%%[.,:;\`\)]}` is a
+      bracket-expression suffix removal, which strips exactly one trailing character. The
+      R1 grep charset includes `.`, so a real reference immediately followed by an
+      ellipsis in prose has all three dots captured as part of the match and only one is
+      stripped, leaving a path with two trailing dots that does not exist even though the
+      real file does. Repro: `tests/bug-hunt/scripts-guards-3.test.sh`.
+- [ ] **BUG-45 — `scripts/lib/graph-validate.awk`:186-193 (G11), root cause shared with
+      `scripts/lib/graph-parse.awk`:88 (any `[a-z_]+:` field line parses, with no
+      whitelist of recognized keys).** G11 only checks fields that ARE a key in `allow[]`
+      against the node's kind — it never checks whether a field name is a recognized key
+      at all. A typo'd field (`halt_on_fial` instead of `halt_on_fail`) parses fine and is
+      silently never looked at, producing zero errors on a guard whose author believed
+      they'd set a halt condition. Repro: `tests/bug-hunt/scripts-guards-3.test.sh`.
+- [ ] **BUG-46 — `scripts/lib/graph-validate.awk`:258-269.** The "last node of a loop's
+      body returns to the loop head" check only inspects `f[id,"next"]` and
+      `f[id,"on_fail"]` — a fork node has neither (its edges live in `branches:`, never
+      consulted here), so a loop whose body legitimately ends in a fork, with one branch
+      looping back to the head and another exiting, is rejected as not closing even though
+      it is a structurally valid closed loop. Repro: `tests/bug-hunt/scripts-guards-3.test.sh`.
+- [ ] **BUG-47 — `scripts/glossary-lint.sh`:283-320.** The per-token loop computes `best`
+      (the RENAME/AMBIGUOUS finding) while walking each constituent word of a multi-word
+      identifier; if ANY constituent word is individually exempt (a Bounded Contexts
+      term), the loop breaks and the whole-token `continue` discards `best` — even when
+      `best` came from a DIFFERENT, unrelated word in the same identifier. `usrClient`
+      stops being flagged as soon as `Client` is declared an exempt Bounded Contexts term,
+      even though nothing about `Client` excuses `usr`. Repro:
+      `tests/bug-hunt/scripts-guards-3.test.sh`.
+- [ ] **BUG-48 — `scripts/lib/provenance-validate.awk`, root cause at line 79
+      (`gbranch[$3] = gbranch[$3] " " $5` keeps only a fork branch's TARGET, never its
+      condition name `$4`).** `succ(id)` unions every one of a fork's branch targets
+      regardless of which branch was actually recorded as taken, so nothing anywhere
+      cross-checks that the recorded `input.result` (e.g. `level_1`) actually corresponds
+      to the edge named in `next`. A ledger entry that claims one branch's result while
+      recording the OTHER branch's target as `next` — internally self-contradictory —
+      passes cleanly. Repro: `tests/bug-hunt/scripts-guards-3.test.sh`.
+- [ ] **BUG-49 — `scripts/lib/position.awk` (whole file), reached through
+      `scripts/workflow-position.sh`.** Unlike `provenance-validate.awk` (which explicitly
+      checks `!gseen || !lseen` and exits 2, "refusing to report a pass"), `position.awk`
+      has no pattern rule for a `PARSE`/`ERRORS` record on either stream — a ledger line
+      that fails to parse is simply invisible to it, silently dropped from the partial
+      data it keeps building on. The script then confidently prints a "resume here"
+      position from a ledger that `provenance-validator.sh` correctly refuses to certify
+      at all. Repro: `tests/bug-hunt/scripts-guards-3.test.sh`.
+- [ ] **BUG-50 — `scripts/structure-scan.sh`:52 (validator) and :146 (arithmetic use).**
+      `--source-line-limit` is validated with `*[!0-9]*` (all-digits), which accepts a
+      leading zero; `LIMIT` is then used unquoted inside a bash arithmetic context, and
+      bash's arithmetic evaluator reads a leading-zero numeral as octal.
+      `--source-line-limit 050` silently measures the "huge" threshold against decimal 40,
+      not the 50 the caller wrote, misclassifying a file the caller's real limit would not
+      consider huge at all. Repro: `tests/bug-hunt/scripts-guards-3.test.sh`.
+- [ ] **BUG-51 — `tools/context-status-line/install.sh`:74-78.** `--uninstall` and
+      `--help` are the only recognized flags; anything else is rejected with
+      "unknown argument ... (expected --install, --uninstall or --help)" — but there is no
+      branch anywhere matching `--install`, the exact flag that error message names as
+      valid. `bash install.sh --install` is rejected by its own advertised usage. Repro:
+      `tests/bug-hunt/tools-status-line-3.test.sh`.
+- [ ] **BUG-52 — `tools/context-status-line/install.sh`:90-91.** `cp "$SETTINGS"
+      "${SETTINGS}.bak"` unconditionally overwrites the backup with whatever
+      `settings.json` CURRENTLY contains. After a first successful install,
+      `settings.json` already carries the Sparkle-injected `.statusLine`; running the
+      installer a second time (an ordinary re-install) overwrites `.bak` with that
+      already-modified state, permanently losing the user's true pre-install original.
+      Repro: `tests/bug-hunt/tools-status-line-3.test.sh`.
+- [ ] **BUG-53 — `templates/claude_transcript_to_md.py`:186-217 (`format_tool_result`).**
+      The "generic result" JSON fallback only fires when NONE of
+      `stdout`/`stderr`/`exit_code` are present. A result dict carrying `exit_code`
+      alongside OTHER fields (`interrupted`, `duration_ms`, ...) takes the known-field
+      branches and silently drops everything else, with no marker that anything was
+      omitted — in a session log whose whole job is a faithful record, an interrupted
+      tool call renders identically to a clean one. Repro:
+      `tests/python/test_bughunt_transcript_2.py`.
+- [ ] **BUG-54 — `benchmark/smoke.py`:36-48 (`run_smoke`).** `teardown()` runs only after
+      the try/except around `run_lifecycle()`, reached only on success or specifically
+      `HarnessHalt`. Any OTHER exception (a subprocess failure, a timeout) propagates
+      straight out of `run_smoke()` uncaught, so `teardown()` — whose job is cleaning up
+      the run's throwaway worktree/branch — never runs, leaking both. Repro:
+      `tests/python/test_bughunt_smoke.py`.
+- [ ] **BUG-55 — `templates/claude_telemetry.py`:49-55,114-116,138-140, a second and
+      independent crash in the same unguarded aggregation loop as BUG-41.** `parse_ts()`
+      parses a `Z`-suffixed timestamp as timezone-aware and an offset-less one (the
+      schema's own comment calls the format undocumented) as timezone-naive; both land in
+      the same list, which is then sorted and subtracted pairwise. Comparing a naive and an
+      aware datetime raises `TypeError`. Repro: `tests/python/test_bughunt_telemetry.py`.
+- [ ] **BUG-56 — `scripts/pr-body-guard.sh`:194-200 (B3).** The "breaking change carries a
+      version bump" check scans every `*.json` file touched by the diff for any ADDED line
+      containing the substring `"version"` — it never checks that
+      `.claude-plugin/plugin.json`'s OWN `version` field changed, which is what
+      CLAUDE.md's "Updating the Plugin" section actually requires. A PR that bumps an
+      unrelated JSON file's own `"version"` key (a `package-lock.json` dependency) satisfies
+      B3 without the plugin's real version stamp ever moving. Repro:
+      `tests/bug-hunt/scripts-guards-3.test.sh`.
 - [ ] **BUG-42 — `hooks/auto-approve-plugin-reads.sh`:83, lower confidence.** The plugin-root
       boundary check (`"$NORMALIZED_PATH" == "$NORMALIZED_ROOT/"*`) interpolates
       `$NORMALIZED_ROOT` unquoted on the right of `[[ ]]`, so a glob metacharacter in
