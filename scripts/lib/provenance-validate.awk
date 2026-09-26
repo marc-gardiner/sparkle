@@ -128,6 +128,21 @@ END {
     }
   }
 
+  # P10 needs to know, for each entry, whether any NODE entry follows it —
+  # not just whether it is the last entry outright. A replan/amend/restart
+  # deviation (docs/workflow-graph-design.md) is documented as legitimate
+  # mid-flight, right after a node is entered and before it completes; that
+  # event carries no `completed` field of its own and is recorded right
+  # after the still-open node, so the open node is no longer the LAST entry
+  # once the deviation is appended, even though nothing about the position it
+  # still occupies has changed. `e != nent` alone could not tell "abandoned"
+  # apart from "current position, followed only by a deviation record."
+  have_later_node = 0
+  for (e = nent; e >= 1; e--) {
+    later_node_after[e] = have_later_node
+    if (etype[e] == "node") have_later_node = 1
+  }
+
   # --- walk the ledger ------------------------------------------------------
   cur = (nitin > 0) ? itin_order[1] : ""
   prev = ""          # last node entry index, prologue included
@@ -208,8 +223,8 @@ END {
     for (L in firstbody) if (firstbody[L] == id) iters[L]++
 
     # --- P10 abandoned entries -------------------------------------------------
-    if (ef[e, "completed"] == "" && e != nent)
-      report("P10", "entry " e " (" id "): entered but never completed, and it is not the last entry — an interruption is the last thing on the ledger or it is a hole")
+    if (ef[e, "completed"] == "" && later_node_after[e])
+      report("P10", "entry " e " (" id "): entered but never completed, and a later node entry exists — an interruption is the last thing on the ledger (a trailing deviation event aside) or it is a hole")
 
     # --- P3 adjacency ----------------------------------------------------------
     # Which entry this one has to follow on from. Inside the prologue it is the
