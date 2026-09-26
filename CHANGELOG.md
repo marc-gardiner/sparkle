@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [9.1.0] - 2026-09-26
+
 ### Changed
 
 - **The phase gate now shows the evidence it asks you to approve.** `/sparkle:build`
