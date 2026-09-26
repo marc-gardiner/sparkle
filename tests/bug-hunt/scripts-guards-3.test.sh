@@ -3,25 +3,26 @@
 # scripts/glossary-lint.sh, scripts/provenance-validator.sh,
 # scripts/workflow-position.sh, scripts/structure-scan.sh and
 # scripts/pr-body-guard.sh. Found by the 2026-09-26 hunt, round 2
-# (ROADMAP.md Phase 85). Not fixed yet.
-#
-# Gated behind bug_gate (tests/bug-hunt/gate.sh). Run with:
-#   SPARKLE_BUGHUNT=1 bash tests/run.sh bug-hunt
+# (ROADMAP.md Phase 85). BUG-43, 44, 47, 49, 50 and 56 are fixed and their
+# cases now run unconditionally. BUG-45, 46 and 48 are fixed separately, in
+# sibling PRs, and still gated here until those land.
 
 . "$(dirname "$0")/gate.sh"
 
 STRUCTURE_SCAN="$BUGHUNT_ROOT/scripts/structure-scan.sh"
 
 # ---------------------------------------------------------------------------
-# BUG-43  scripts/reference-guard.sh:159-165 (R1) vs :171-177 (R2)
+# BUG-43  scripts/reference-guard.sh:159-165 (R1) vs :171-177 (R2) — FIXED,
+#         kept as a regression test
 #
 # R2's loop calls `declared_missing "$ref"` before reporting a miss; R1's
-# loop has no such call — it reports immediately whenever `resolves "$path"`
-# fails. The identical DECLARED_MISSING target
-# (`benchmark/baselines/hello-world-`) is exempted when cited in R2's
+# loop used to have no such call — it reported immediately whenever
+# `resolves "$path"` failed. The identical DECLARED_MISSING target
+# (`benchmark/baselines/hello-world-`) was exempted when cited in R2's
 # backtick form but NOT when cited in R1's `${CLAUDE_PLUGIN_ROOT}/...` form —
 # same path, same declared-missing status, opposite verdict purely from
-# which of the two documented reference syntaxes was used.
+# which of the two documented reference syntaxes was used. R1 now calls
+# `declared_missing` too.
 # ---------------------------------------------------------------------------
 
 mk_refguard_fixture() { # mk_refguard_fixture <content> -> prints root
@@ -37,12 +38,10 @@ mk_refguard_fixture() { # mk_refguard_fixture <content> -> prints root
 }
 
 t "BUG-43: a declared-missing path cited in \${CLAUDE_PLUGIN_ROOT} form is exempt, same as backtick form"
-  if bug_gate "BUG-43"; then
-    root=$(mk_refguard_fixture 'See ${CLAUDE_PLUGIN_ROOT}/benchmark/baselines/hello-world-run1.json for the baseline.
+  root=$(mk_refguard_fixture 'See ${CLAUDE_PLUGIN_ROOT}/benchmark/baselines/hello-world-run1.json for the baseline.
 ')
-    run_cmd bash "$REFERENCE_GUARD" "$root"
-    expect_exit 0
-  fi
+  run_cmd bash "$REFERENCE_GUARD" "$root"
+  expect_exit 0
 
 t "BUG-43 control: the same declared-missing path in backtick (R2) form IS exempt"
   root=$(mk_refguard_fixture 'See `benchmark/baselines/hello-world-run1.json` for the baseline.
@@ -51,24 +50,23 @@ t "BUG-43 control: the same declared-missing path in backtick (R2) form IS exemp
   expect_exit 0
 
 # ---------------------------------------------------------------------------
-# BUG-44  scripts/reference-guard.sh:162
+# BUG-44  scripts/reference-guard.sh:162 — FIXED, kept as a regression test
 #
 # `path=${path%%[.,:;\`\)]}` is a bracket-expression suffix removal, which
 # strips exactly ONE trailing character. The R1 grep charset
 # (`[A-Za-z0-9._*/-]*`) includes '.', so a real reference immediately
 # followed by an ellipsis in prose ("...see ${CLAUDE_PLUGIN_ROOT}/context/foo.md...")
-# has all three dots captured as part of the match, and only one is
+# had all three dots captured as part of the match, and only one was
 # stripped — leaving a path with two trailing dots that does not exist,
-# even though the real file does.
+# even though the real file does. The strip now loops until nothing more
+# comes off.
 # ---------------------------------------------------------------------------
 
 t "BUG-44: a real path immediately followed by an ellipsis still resolves"
-  if bug_gate "BUG-44"; then
-    root=$(mk_refguard_fixture 'Read ${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md... then continue.
+  root=$(mk_refguard_fixture 'Read ${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md... then continue.
 ')
-    run_cmd bash "$REFERENCE_GUARD" "$root"
-    expect_exit 0
-  fi
+  run_cmd bash "$REFERENCE_GUARD" "$root"
+  expect_exit 0
 
 t "BUG-44 control: the same path followed by a single period resolves"
   root=$(mk_refguard_fixture 'Read ${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md.
@@ -218,17 +216,18 @@ t "BUG-46 control: the identical shape closing through a gate's on_fail validate
   expect_exit 0
 
 # ---------------------------------------------------------------------------
-# BUG-47  scripts/glossary-lint.sh:283-320
+# BUG-47  scripts/glossary-lint.sh:283-320 — FIXED, kept as a regression test
 #
 # The per-token loop computes `best` (the RENAME/AMBIGUOUS finding to
 # report) while walking each constituent word of a multi-word identifier. If
-# ANY constituent word is individually exempt (a Bounded Contexts term), the
-# loop sets `exempt_word=1` and breaks, and the whole-token `continue`
-# discards `best` — even when `best` was populated from a DIFFERENT,
+# ANY constituent word was individually exempt (a Bounded Contexts term), the
+# loop used to set `exempt_word=1` and break, and the whole-token `continue`
+# discarded `best` — even when `best` was populated from a DIFFERENT,
 # unrelated word earlier in the same identifier. `usrClient` (usr = known-bad
-# variant of User, Client = an unrelated exempt Bounded Contexts term) stops
-# being flagged the moment `Client` is declared exempt, even though nothing
-# about `Client` excuses `usr`.
+# variant of User, Client = an unrelated exempt Bounded Contexts term) stopped
+# being flagged the moment `Client` was declared exempt, even though nothing
+# about `Client` excuses `usr`. An exempt word is now excluded from candidacy
+# only, not treated as excusing the whole token.
 # ---------------------------------------------------------------------------
 
 mk_glossary_exempt_fixture() { # <bounded-contexts-row-or-empty> -> prints glossary path
@@ -278,14 +277,12 @@ EOF
 }
 
 t "BUG-47: 'usrClient' is still flagged RENAME once 'Client' is a Bounded Contexts term"
-  if bug_gate "BUG-47"; then
-    glossary=$(mk_glossary_exempt_fixture '| `Client` | `billing-service` | The billing-side term for a customer | `support-service` |')
-    changed=$(mktemp "$TEST_TMP/changed.XXXXXX.py")
-    printf 'usrClient = load_usr_client()\n' > "$changed"
-    run_cmd bash "$GLOSSARY_LINT" "$glossary" "$changed"
-    expect_exit 1
-    expect_out "GLOSSARY LINT FINDINGS"
-  fi
+  glossary=$(mk_glossary_exempt_fixture '| `Client` | `billing-service` | The billing-side term for a customer | `support-service` |')
+  changed=$(mktemp "$TEST_TMP/changed.XXXXXX.py")
+  printf 'usrClient = load_usr_client()\n' > "$changed"
+  run_cmd bash "$GLOSSARY_LINT" "$glossary" "$changed"
+  expect_exit 1
+  expect_out "GLOSSARY LINT FINDINGS"
 
 t "BUG-47 control: the identical identifier with no Bounded Contexts exemption IS flagged"
   glossary=$(mk_glossary_exempt_fixture '')
@@ -387,14 +384,16 @@ EOF
 
 # ---------------------------------------------------------------------------
 # BUG-49  scripts/lib/position.awk (whole file) via scripts/workflow-position.sh
+#         — FIXED, kept as a regression test
 #
 # Unlike provenance-validate.awk (which explicitly checks `!gseen || !lseen`
-# and exits 2, "refusing to report a pass"), position.awk has no pattern
-# rule for a `PARSE`/`ERRORS` record on either stream. A ledger line that
-# fails to parse is simply invisible to it — not treated as empty, but
-# silently dropped from the partial data it keeps building on. The script
-# then confidently prints a "resume here" position from a ledger that
-# provenance-validator.sh correctly refuses to certify at all.
+# and exits 2, "refusing to report a pass"), position.awk used to have no
+# pattern rule for a `PARSE`/`ERRORS` record on either stream. A ledger line
+# that failed to parse was simply invisible to it — not treated as empty, but
+# silently dropped from the partial data it kept building on. The script then
+# confidently printed a "resume here" position from a ledger that
+# provenance-validator.sh correctly refuses to certify at all. It now checks
+# both streams the same way provenance-validate.awk does.
 # ---------------------------------------------------------------------------
 
 mk_bad_ledger_task() { # -> prints path to a task file with a tab-indented garbage line mid-block
@@ -415,16 +414,13 @@ mk_bad_ledger_task() { # -> prints path to a task file with a tab-indented garba
   printf '%s' "$out"
 }
 
-t "BUG-49: workflow-position.sh reports a confident position from an unparseable ledger"
-  if bug_gate "BUG-49"; then
-    bad=$(mk_bad_ledger_task)
-    run_cmd bash "$WORKFLOW_POSITION" "$bad"
-    # Correct behaviour: exit 1 ("no answer available"), per the script's own
-    # documented contract, matching provenance-validator's fail-closed refusal
-    # of the identical ledger (see control). Red until fixed: today this exits
-    # 0 with a confident "resume here" answer instead.
-    expect_exit 1
-  fi
+t "BUG-49: workflow-position.sh refuses to report a position from an unparseable ledger"
+  bad=$(mk_bad_ledger_task)
+  run_cmd bash "$WORKFLOW_POSITION" "$bad"
+  # exit 1 ("no answer available"), per the script's own documented contract,
+  # matching provenance-validator's fail-closed refusal of the identical
+  # ledger (see control).
+  expect_exit 1
 
 t "BUG-49 control: provenance-validator.sh correctly refuses the identical unparseable ledger"
   bad2=$(mk_bad_ledger_task)
@@ -434,14 +430,16 @@ t "BUG-49 control: provenance-validator.sh correctly refuses the identical unpar
 
 # ---------------------------------------------------------------------------
 # BUG-50  scripts/structure-scan.sh:52 (validator) and :146 (arithmetic use)
+#         — FIXED, kept as a regression test
 #
 # `--source-line-limit` is validated with `*[!0-9]*` (all-digits), which
-# accepts a leading zero. `LIMIT` is later used unquoted inside a bash
-# arithmetic context (`$(( (LIMIT * 9 + 4) / 5 ))`), and bash's arithmetic
-# evaluator reads a leading-zero numeral as OCTAL. `--source-line-limit 050`
-# silently measures the "huge" threshold against decimal 40, not the 50 the
+# accepts a leading zero. `LIMIT` is used unquoted inside a bash arithmetic
+# context (`$(( (LIMIT * 9 + 4) / 5 ))`), and bash's arithmetic evaluator
+# reads a leading-zero numeral as OCTAL. `--source-line-limit 050` used to
+# silently measure the "huge" threshold against decimal 40, not the 50 the
 # caller wrote, misclassifying a file the caller's real limit would not
-# consider huge at all.
+# consider huge at all. `LIMIT` is now forced to base 10 (`$((10#$2))`) at
+# assignment.
 # ---------------------------------------------------------------------------
 
 mk_line_count_repo() { # <n> -> prints repo path with one <n>-line source file
@@ -460,11 +458,9 @@ mk_line_count_repo() { # <n> -> prints repo path with one <n>-line source file
 }
 
 t "BUG-50: '--source-line-limit 050' measures against 50, not octal 40"
-  if bug_gate "BUG-50"; then
-    repo=$(mk_line_count_repo 80)
-    run_cmd bash "$STRUCTURE_SCAN" "$repo" --source-line-limit 050
-    expect_out "HUGE_FILES=0"
-  fi
+  repo=$(mk_line_count_repo 80)
+  run_cmd bash "$STRUCTURE_SCAN" "$repo" --source-line-limit 050
+  expect_out "HUGE_FILES=0"
 
 t "BUG-50 control: '--source-line-limit 50' (no leading zero) measures correctly"
   repo=$(mk_line_count_repo 80)
@@ -472,15 +468,16 @@ t "BUG-50 control: '--source-line-limit 50' (no leading zero) measures correctly
   expect_out "HUGE_FILES=0"
 
 # ---------------------------------------------------------------------------
-# BUG-56  scripts/pr-body-guard.sh:194-200 (B3)
+# BUG-56  scripts/pr-body-guard.sh:194-200 (B3) — FIXED, kept as a regression test
 #
-# B3's "breaking change carries a version bump" check scans every `*.json`
-# file touched by the diff for any ADDED line containing the substring
-# `"version"` — it never checks that `.claude-plugin/plugin.json`'s OWN
-# `version` field changed, which is what CLAUDE.md's "Updating the Plugin"
-# section actually requires. A PR that bumps an unrelated JSON file's own
-# `"version"` key (a package-lock.json dependency, a fixture) satisfies B3
-# without the plugin's real version stamp ever moving.
+# B3's "breaking change carries a version bump" check used to scan every
+# `*.json` file touched by the diff for any ADDED line containing the
+# substring `"version"` — it never checked that `.claude-plugin/plugin.json`'s
+# OWN `version` field changed, which is what CLAUDE.md's "Updating the
+# Plugin" section actually requires. A PR that bumped an unrelated JSON
+# file's own `"version"` key (a package-lock.json dependency, a fixture)
+# satisfied B3 without the plugin's real version stamp ever moving. B3 is now
+# scoped to `.claude-plugin/plugin.json` specifically.
 # ---------------------------------------------------------------------------
 
 mk_b3_fixture() { # -> prints repo path, two commits: baseline, then a "breaking"
@@ -512,23 +509,20 @@ run_pr_guard_in() { # run_pr_guard_in <repo> <body-file> <base-ref> — sets STA
   OUTPUT="$out"; STATUS=$status
 }
 
-t "BUG-56: an unrelated package-lock.json version bump satisfies B3 without plugin.json moving"
-  if bug_gate "BUG-56"; then
-    repo=$(mk_b3_fixture)
-    body=$(mktemp "$TEST_TMP/b3-body.XXXXXX.md")
-    printf '## Intent\nreal intent\n\n## Story\n**Breaking**: existing callers of f() must update.\n\n## Verification\nran the suite\n' > "$body"
-    plugin_diff=$(git -C "$repo" diff main~1...HEAD -- .claude-plugin/plugin.json)
-    if [ -n "$plugin_diff" ]; then
-      OUTPUT="fixture no longer reproduces: plugin.json itself changed: $plugin_diff"
-      STATUS=1
-    else
-      run_pr_guard_in "$repo" "$body" main~1
-    fi
-    # The correct behaviour is B3 catching this — it names plugin.json specifically,
-    # not any *.json's "version" key. Red until fixed: today it PASSes instead.
-    expect_exit 1
-    expect_out "B3"
+t "BUG-56: an unrelated package-lock.json version bump does not satisfy B3"
+  repo=$(mk_b3_fixture)
+  body=$(mktemp "$TEST_TMP/b3-body.XXXXXX.md")
+  printf '## Intent\nreal intent\n\n## Story\n**Breaking**: existing callers of f() must update.\n\n## Verification\nran the suite\n' > "$body"
+  plugin_diff=$(git -C "$repo" diff main~1...HEAD -- .claude-plugin/plugin.json)
+  if [ -n "$plugin_diff" ]; then
+    OUTPUT="fixture no longer reproduces: plugin.json itself changed: $plugin_diff"
+    STATUS=1
+  else
+    run_pr_guard_in "$repo" "$body" main~1
   fi
+  # B3 now names plugin.json specifically, not any *.json's "version" key.
+  expect_exit 1
+  expect_out "B3"
 
 t "BUG-56 control: a breaking change with NO version bump anywhere is still caught"
   repo=$(mk_b3_fixture)
