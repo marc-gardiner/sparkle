@@ -39,7 +39,14 @@ t "BUG-39: an ancestor PID that is a numeric prefix of another session's PID doe
 t "BUG-39 control: an exact 'pid' match still finds the right session file"
   sessions=$(mktemp -d "$TEST_TMP/sessions2.XXXXXX")
   printf '{"pid":12,"sessionId":"right-session"}\n' > "$sessions/mine.json"
-  printf '{"pid":123,"sessionId":"other-session"}\n' > "$sessions/other.json"
+  # 999, not 123: a PID that does NOT carry "12" as a numeric prefix, so this
+  # fixture has exactly one substring match. 123 used to sit here, which
+  # itself matches "pid":12 as a substring (the same defect this file exists
+  # to pin) -- `grep -rl | head -1` then picked WHICHEVER of the two matching
+  # files the filesystem happened to list first, which is directory-order
+  # dependent and differed between a local run and GitHub's runner (this
+  # control failed in CI while passing locally, from the exact same fixture).
+  printf '{"pid":999,"sessionId":"other-session"}\n' > "$sessions/other.json"
   MATCH=$(grep -rl "\"pid\":12" "$sessions/" 2>/dev/null | head -1)
   SESSION_ID=$(jq -r '.sessionId' "$MATCH" 2>/dev/null)
   OUTPUT="SESSION_ID=$SESSION_ID"

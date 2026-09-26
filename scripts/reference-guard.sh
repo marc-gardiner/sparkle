@@ -156,12 +156,29 @@ while IFS= read -r f; do
   scanned=$((scanned + 1))
 
   # R1 — ${CLAUDE_PLUGIN_ROOT}/<path>. Strip trailing punctuation prose leaves behind.
+  # A bracket expression as a %% pattern still only ever matches ONE character
+  # (the alternation is over single characters, not a repeatable class), so a
+  # single strip left two of an ellipsis's three dots captured as part of a
+  # real path immediately followed by "..." in prose — the file existed, the
+  # two-dot-suffixed path did not (bug hunt 2026-09-26, BUG-44). Loop the
+  # strip until nothing more comes off.
   while IFS= read -r ref; do
     [ -z "$ref" ] && continue
     path=${ref#'${CLAUDE_PLUGIN_ROOT}/'}
-    path=${path%%[.,:;\`\)]}
+    while :; do
+      stripped=${path%%[.,:;\`\)]}
+      [ "$stripped" = "$path" ] && break
+      path=$stripped
+    done
     checked=$((checked + 1))
-    resolves "$path" || report "R1 $rel: \${CLAUDE_PLUGIN_ROOT}/$path does not exist"
+    resolves "$path" && continue
+    # R2 already exempts a declared-missing target cited in backtick form;
+    # R1 reported on the identical target immediately whenever it didn't
+    # resolve, with no equivalent exemption — same path, same declared-missing
+    # status, opposite verdict purely from which documented reference syntax
+    # was used (bug hunt 2026-09-26, BUG-43).
+    declared_missing "$path" && { missing_hits=$((missing_hits + 1)); continue; }
+    report "R1 $rel: \${CLAUDE_PLUGIN_ROOT}/$path does not exist"
   done < <(grep -oh '\${CLAUDE_PLUGIN_ROOT}/[A-Za-z0-9._*/-]*' "$f" | sort -u)
 
   # R2 — repo-relative paths in backticks, limited to the directories that hold
