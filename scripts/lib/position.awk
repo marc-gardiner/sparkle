@@ -16,6 +16,19 @@
 
 BEGIN { FS = "\t"; if (mode == "") mode = "report" }
 
+# Unlike provenance-validate.awk (which reads this same combined stream and
+# explicitly refuses to report a pass when `!gseen || !lseen`), this file had
+# no pattern rule at all for a PARSE or ERRORS record on either stream. A
+# ledger line that failed to parse was not treated as empty — it was simply
+# invisible, silently dropped from the partial data the rest of this program
+# kept building on, so a "resume here" answer could be printed with full
+# confidence from a ledger provenance-validator.sh correctly refuses to
+# certify at all (bug hunt 2026-09-26, BUG-49).
+$1 == "G" && $2 == "PARSE"  { gerr++; next }
+$1 == "G" && $2 == "ERRORS" { gseen = 1; next }
+$1 == "L" && $2 == "PARSE"  { lerr++; next }
+$1 == "L" && $2 == "ERRORS" { lseen = 1; next }
+
 $1 == "G" && $2 == "NODE"   { isnode[$3] = 1; next }
 $1 == "G" && $2 == "F"      { gf[$3, $4] = $5; next }
 $1 == "G" && $2 == "LIST" && $4 == "body" { if (firstbody[$3] == "") firstbody[$3] = $6; next }
@@ -30,6 +43,22 @@ $1 == "L" && $2 == "ENTF"     { ef[$3, $4] = $5; next }
 function label() { return (item != "") ? item : "work item" }
 
 END {
+  # A stream that produced no ERRORS record at all means the upstream parser
+  # pipeline itself is broken — genuinely a tooling problem, exit 2, mirroring
+  # provenance-validate.awk's identical refusal.
+  if (!gseen || !lseen) {
+    print "workflow-position: an input produced no ERRORS record — refusing to report a position" > "/dev/stderr"
+    exit 2
+  }
+  # A well-formed pipeline that still logged parse errors means the DATA
+  # itself is unreliable — not a tooling failure, so this is "no answer
+  # available" (exit 1), the position script's own documented contract, not
+  # "usage/error" (exit 2).
+  if (gerr > 0 || lerr > 0) {
+    print "workflow-position: the graph or ledger did not parse cleanly — no reliable position to report" > "/dev/stderr"
+    exit 1
+  }
+
   # active itinerary
   act = ""
   for (i = 1; i <= nitin; i++) if (itf[order[i], "status"] == "active") act = order[i]

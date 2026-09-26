@@ -49,7 +49,14 @@ while [ $# -gt 0 ]; do
       case "${2:-}" in
         ''|*[!0-9]*) echo "structure-scan: --source-line-limit requires a number" >&2; exit 2 ;;
       esac
-      LIMIT="$2"; shift ;;
+      # Forced base 10, not a plain assignment: LIMIT is later used unquoted
+      # inside a bash arithmetic context, and bash's arithmetic evaluator
+      # reads a leading-zero numeral as OCTAL. `--source-line-limit 050`
+      # silently measured the "huge" threshold against decimal 40, not the 50
+      # the caller wrote (bug hunt 2026-09-26, BUG-50) -- the all-digits
+      # validator above accepts a leading zero, so the value has to be
+      # normalized to decimal here rather than rejected there.
+      LIMIT=$((10#$2)); shift ;;
     -*) echo "structure-scan: unknown flag $1" >&2; exit 2 ;;
     *) if [ -z "$REPO" ]; then REPO="$1"
        else echo "structure-scan: unexpected extra argument: $1" >&2; exit 2; fi ;;
