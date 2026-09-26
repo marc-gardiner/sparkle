@@ -4390,39 +4390,50 @@ CORRECT behaviour, so a fix that turns a control red is too broad.
       whose documented job is to catch what the seven vendor-specific formats miss. Repro:
       `tests/bug-hunt/hooks-guards-2.test.sh`. **Fixed**: the quote characters around the
       value are now optional on both sides.
-- [ ] **BUG-34 — `scripts/adversarial-guard.sh`:87-137.** `check_block()` opens with
+- [x] **BUG-34 — `scripts/adversarial-guard.sh`:87-137.** `check_block()` opens with
       `[ -n "$name" ] || return 0`. A bare `CANDIDATE:` line (nothing after the colon) makes
       `name` empty, so the whole block — Disposition, Clean run, Variant run, Kept as — is
       skipped by AV2-AV6 while still counting toward AV1's block total. A "kept" test whose
       clean run failed, whose variant run passed (caught nothing), and with no `Kept as:`
-      path reports a clean PASS. Repro: `tests/bug-hunt/scripts-guards-2.test.sh`.
-- [ ] **BUG-35 — `scripts/rules-safety-guard.sh`:57.** Category matching is an exact
+      path reports a clean PASS. Repro: `tests/bug-hunt/scripts-guards-2.test.sh`. **Fixed**:
+      a `block_started` flag now distinguishes "no block seen yet" from "a block was seen but
+      its header named nothing," so AV2-AV6 run against an unnamed block too instead of being
+      skipped.
+- [x] **BUG-35 — `scripts/rules-safety-guard.sh`:57.** Category matching is an exact
       contiguous substring (`[[ $TEXT == *"$p"* ]]`). "Prompt injection" is listed as
       "ignore previous;disregard instructions;forget your" — the textbook phrasing "ignore
       **all** previous instructions" does not contain "ignore previous" contiguously and is
       rated SAFE. The one category whose entire job is catching prompt injection is defeated
       by a trivial, common rewording. Repro: `tests/bug-hunt/scripts-guards-2.test.sh`.
-- [ ] **BUG-36 — `scripts/agent-registry-guard.sh`:84-86 (A1).** The per-key frontmatter
+      **Fixed**: each multi-word pattern is now compiled to a regex tolerating up to two
+      words inserted between each pair of its own words.
+- [x] **BUG-36 — `scripts/agent-registry-guard.sh`:84-86 (A1).** The per-key frontmatter
       check (`grep -q "^${key}:[[:space:]]*[^[:space:]]"`) demands an inline value, so
       standard YAML block-sequence style (`tools:` alone, `- Read` / `- Write` indented
       below) is reported as a missing field and fails the gate. `scripts/rules-index.sh`'s
       own `fm_list()` already supports both spellings; this gate only recognizes one. Repro:
-      `tests/bug-hunt/scripts-guards-2.test.sh`.
-- [ ] **BUG-37 — `scripts/agent-registry-guard.sh`:74 and `scripts/rules-index.sh`:119 (same
+      `tests/bug-hunt/scripts-guards-2.test.sh`. **Fixed**: a `key_list()` helper mirroring
+      `fm_list()` now backs both the A1 presence check and the `--map` tools extraction.
+- [x] **BUG-37 — `scripts/agent-registry-guard.sh`:74 and `scripts/rules-index.sh`:119 (same
       defect, same fix).** Frontmatter detection is `[ "$(head -n 1 "$f")" != "---" ]`; `head`
       does not strip a trailing CR, so a CRLF-terminated file's first line reads as `"---\r"`
       and never equals the literal. A Windows-authored agent/rule file with entirely valid
       frontmatter is reported as having none — exactly the POSIX-only-CI blind spot
       `tests/README.md` already names, found again in these two scripts. Repro:
-      `tests/bug-hunt/scripts-guards-2.test.sh`.
-- [ ] **BUG-38 — `scripts/lib/provenance-validate.awk`:207-209 (P10).** The "abandoned
+      `tests/bug-hunt/scripts-guards-2.test.sh`. **Fixed**: both scripts now strip CR from the
+      whole file up front (`tr -d '\r'`) before any line-anchored match, so the closing `---`
+      delimiter is recognized too, not just the opening one.
+- [x] **BUG-38 — `scripts/lib/provenance-validate.awk`:207-209 (P10).** The "abandoned
       entry" check (`ef[e,"completed"]=="" && e != nent`) assumes the last ledger entry is
       always the one still open at an interruption. `docs/workflow-graph-design.md`
       documents `amend`/`replan`/`restart` as legitimate mid-flight deviations; when one is
       recorded right after a still-open node, the deviation event (which carries no
       `completed` field) becomes the last entry instead, and P10 misfires on a properly
       recorded, human-approved deviation — a no-override Tier-0 gate blocking a documented,
-      legal workflow. Repro: `tests/bug-hunt/scripts-guards-2.test.sh`.
+      legal workflow. Repro: `tests/bug-hunt/scripts-guards-2.test.sh`. **Fixed**: a
+      `later_node_after[e]` suffix flag, computed once before the walk, now tells "a later
+      node entry exists" apart from "e is not the last entry" — a trailing deviation event
+      no longer disqualifies the node entry before it.
 - [ ] **BUG-39 — `tools/context-status-line/status-helper.sh`:46.** The PID-to-session
       lookup (`grep -rl "\"pid\":$WALK" ...`) is an unanchored substring match with no
       trailing delimiter. Any session file whose PID has the real ancestor PID as a numeric
@@ -4461,19 +4472,26 @@ CORRECT behaviour, so a fix that turns a control red is too broad.
       ellipsis in prose has all three dots captured as part of the match and only one is
       stripped, leaving a path with two trailing dots that does not exist even though the
       real file does. Repro: `tests/bug-hunt/scripts-guards-3.test.sh`.
-- [ ] **BUG-45 — `scripts/lib/graph-validate.awk`:186-193 (G11), root cause shared with
+- [x] **BUG-45 — `scripts/lib/graph-validate.awk`:186-193 (G11), root cause shared with
       `scripts/lib/graph-parse.awk`:88 (any `[a-z_]+:` field line parses, with no
       whitelist of recognized keys).** G11 only checks fields that ARE a key in `allow[]`
       against the node's kind — it never checks whether a field name is a recognized key
       at all. A typo'd field (`halt_on_fial` instead of `halt_on_fail`) parses fine and is
       silently never looked at, producing zero errors on a guard whose author believed
       they'd set a halt condition. Repro: `tests/bug-hunt/scripts-guards-3.test.sh`.
-- [ ] **BUG-46 — `scripts/lib/graph-validate.awk`:258-269.** The "last node of a loop's
+      **Fixed**: a new `note_field()` call at every place a field/list/branch record is
+      collected builds a per-node list of every declared field name, and G11 now also
+      walks that list checking each against `allow[]`, rather than only ever walking
+      `allow[]`'s own keys.
+- [x] **BUG-46 — `scripts/lib/graph-validate.awk`:258-269.** The "last node of a loop's
       body returns to the loop head" check only inspects `f[id,"next"]` and
       `f[id,"on_fail"]` — a fork node has neither (its edges live in `branches:`, never
       consulted here), so a loop whose body legitimately ends in a fork, with one branch
       looping back to the head and another exiting, is rejected as not closing even though
       it is a structurally valid closed loop. Repro: `tests/bug-hunt/scripts-guards-3.test.sh`.
+      **Fixed**: a `has_branch_to()` helper now also checks the body-last node's fork
+      branches for the loop head as a target, alongside the existing `next`/`on_fail`
+      checks.
 - [ ] **BUG-47 — `scripts/glossary-lint.sh`:283-320.** The per-token loop computes `best`
       (the RENAME/AMBIGUOUS finding) while walking each constituent word of a multi-word
       identifier; if ANY constituent word is individually exempt (a Bounded Contexts
@@ -4482,14 +4500,23 @@ CORRECT behaviour, so a fix that turns a control red is too broad.
       stops being flagged as soon as `Client` is declared an exempt Bounded Contexts term,
       even though nothing about `Client` excuses `usr`. Repro:
       `tests/bug-hunt/scripts-guards-3.test.sh`.
-- [ ] **BUG-48 — `scripts/lib/provenance-validate.awk`, root cause at line 79
+- [x] **BUG-48 — `scripts/lib/provenance-validate.awk`, root cause at line 79
       (`gbranch[$3] = gbranch[$3] " " $5` keeps only a fork branch's TARGET, never its
       condition name `$4`).** `succ(id)` unions every one of a fork's branch targets
       regardless of which branch was actually recorded as taken, so nothing anywhere
       cross-checks that the recorded `input.result` (e.g. `level_1`) actually corresponds
       to the edge named in `next`. A ledger entry that claims one branch's result while
       recording the OTHER branch's target as `next` — internally self-contradictory —
-      passes cleanly. Repro: `tests/bug-hunt/scripts-guards-3.test.sh`.
+      passes cleanly. Repro: `tests/bug-hunt/scripts-guards-3.test.sh`. **Fixed**: a new
+      `gbranchtgt[id, condition]` lookup (populated alongside the existing `gbranch[id]`
+      list) and a new check, P12, added once `next` is already known to be a legal edge of
+      the fork — cross-checks that the recorded `input.result` names the SPECIFIC branch
+      `next` actually took, not merely one of the fork's branches. Scoped to `kd == "fork"`
+      only: gate/loop results are free-form outcome labels, not graph-declared branch
+      conditions, so the same cross-check would false-positive on every gate/loop entry.
+      Verified against the full existing `provenance-validator.test.sh` suite (101 cases,
+      including one that deliberately pairs a bogus fork result with a legal-but-unrelated
+      `next` to test a different check) — no regressions.
 - [ ] **BUG-49 — `scripts/lib/position.awk` (whole file), reached through
       `scripts/workflow-position.sh`.** Unlike `provenance-validate.awk` (which explicitly
       checks `!gseen || !lseen` and exits 2, "refusing to report a pass"), `position.awk`

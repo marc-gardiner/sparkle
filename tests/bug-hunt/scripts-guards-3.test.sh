@@ -3,9 +3,8 @@
 # scripts/glossary-lint.sh, scripts/provenance-validator.sh,
 # scripts/workflow-position.sh, scripts/structure-scan.sh and
 # scripts/pr-body-guard.sh. Found by the 2026-09-26 hunt, round 2
-# (ROADMAP.md Phase 85). BUG-43, 44, 47, 49, 50 and 56 are fixed and their
-# cases now run unconditionally. BUG-45, 46 and 48 are fixed separately, in
-# sibling PRs, and still gated here until those land.
+# (ROADMAP.md Phase 85). BUG-43 to 50 and 56 are fixed and their cases now run
+# unconditionally.
 
 . "$(dirname "$0")/gate.sh"
 
@@ -77,29 +76,26 @@ t "BUG-44 control: the same path followed by a single period resolves"
 # ---------------------------------------------------------------------------
 # BUG-45  scripts/lib/graph-validate.awk:186-193 (G11) and
 #         scripts/lib/graph-parse.awk:88 (root cause: any `[a-z_]+:` field
-#         line parses, with no whitelist of recognized keys)
+#         line parses, with no whitelist of recognized keys) — FIXED, kept
+#         as a regression test
 #
-# G11 only checks fields that ARE a key in `allow[]` against the node's kind
-# — it never checks whether a field name is a recognized key at all. A
-# typo'd field (`halt_on_fial` instead of `halt_on_fail`) parses fine, is
-# never looked at by G11 since it's not in `allow[]`, and produces zero
+# G11 used to only check fields that ARE a key in `allow[]` against the
+# node's kind — it never checked whether a field name is a recognized key at
+# all. A typo'd field (`halt_on_fial` instead of `halt_on_fail`) parsed fine,
+# was never looked at by G11 since it wasn't in `allow[]`, and produced zero
 # errors or warnings — silently doing nothing on a guard whose author
-# believed they'd set a halt condition.
+# believed they'd set a halt condition. G11 now also walks every field name a
+# node actually declares and checks each against `allow[]`.
 # ---------------------------------------------------------------------------
 
 t "BUG-45: a misspelled field name on a real node passes the graph validator"
-  if bug_gate "BUG-45"; then
-    typo=$(mktemp "$TEST_TMP/graph-typo.XXXXXX.yaml")
-    sed '/^    skip_when: header_already_printed_this_invocation$/a\    halt_on_fial: true' \
-      "$BUGHUNT_ROOT/graph/workflow-graph.yaml" > "$typo"
-    grep -q 'halt_on_fial' "$typo" || { echo "fixture no longer reproduces: shipped graph line moved"; }
-    run_cmd bash "$GRAPH_VALIDATOR" "$typo"
-    # Correct behaviour: an unrecognized field name should fail G11, the same
-    # way a recognized field on the wrong kind already does (see control).
-    # Red until fixed: today this PASSes instead.
-    expect_exit 1
-    expect_out "halt_on_fial"
-  fi
+  typo=$(mktemp "$TEST_TMP/graph-typo.XXXXXX.yaml")
+  sed '/^    skip_when: header_already_printed_this_invocation$/a\    halt_on_fial: true' \
+    "$BUGHUNT_ROOT/graph/workflow-graph.yaml" > "$typo"
+  grep -q 'halt_on_fial' "$typo" || { echo "fixture no longer reproduces: shipped graph line moved"; }
+  run_cmd bash "$GRAPH_VALIDATOR" "$typo"
+  expect_exit 1
+  expect_out "halt_on_fial"
 
 t "BUG-45 control: a field on a kind that genuinely has no use for it (a KNOWN key) IS caught"
   wrongkind=$(mktemp "$TEST_TMP/graph-wrongkind.XXXXXX.yaml")
@@ -111,15 +107,16 @@ t "BUG-45 control: a field on a kind that genuinely has no use for it (a KNOWN k
 
 # ---------------------------------------------------------------------------
 # BUG-46  scripts/lib/graph-validate.awk:258-269 (the loop-closure half of
-#         G8, checked against the shipped graph's own G8 label)
+#         G8, checked against the shipped graph's own G8 label) — FIXED,
+#         kept as a regression test
 #
-# The "last node of a loop's body returns to the loop head" check only
-# inspects `f[id,"next"]` and `f[id,"on_fail"]`. A fork node has neither (G2
-# forbids `next` on a fork; only gates get `on_fail`) — a fork's outgoing
-# edges live in `branches:`, which this check never consults. A loop whose
+# The "last node of a loop's body returns to the loop head" check used to
+# only inspect `f[id,"next"]` and `f[id,"on_fail"]`. A fork node has neither
+# (G2 forbids `next` on a fork; only gates get `on_fail`) — a fork's outgoing
+# edges live in `branches:`, which this check never consulted. A loop whose
 # body legitimately ends in a fork, with one branch looping back to the
-# head and another exiting, is rejected even though it is a structurally
-# valid closed loop.
+# head and another exiting, was rejected even though it is a structurally
+# valid closed loop. The check now also looks at the fork's own branches.
 # ---------------------------------------------------------------------------
 
 mk_fork_loop_graph() { # <fork|gate> -> prints a minimal graph file closing the loop that way
@@ -206,10 +203,8 @@ EOF
 }
 
 t "BUG-46: a loop that closes back to its head through a fork branch validates"
-  if bug_gate "BUG-46"; then
-    run_cmd bash "$GRAPH_VALIDATOR" "$(mk_fork_loop_graph fork)"
-    expect_exit 0
-  fi
+  run_cmd bash "$GRAPH_VALIDATOR" "$(mk_fork_loop_graph fork)"
+  expect_exit 0
 
 t "BUG-46 control: the identical shape closing through a gate's on_fail validates"
   run_cmd bash "$GRAPH_VALIDATOR" "$(mk_fork_loop_graph gate)"
@@ -296,15 +291,19 @@ t "BUG-47 control: the identical identifier with no Bounded Contexts exemption I
 # BUG-48  scripts/lib/provenance-validate.awk — P6 (records the decider
 #         class) and P3 (adjacency), root cause at line 79
 #         (`gbranch[$3] = gbranch[$3] " " $5` keeps only the branch TARGET,
-#         never the branch's own condition name `$4`)
+#         never the branch's own condition name `$4`) — FIXED, kept as a
+#         regression test
 #
 # `succ(id)` unions every one of a fork's branch targets regardless of which
 # branch was actually recorded as taken, so P3's "is `next` a legal edge"
-# check passes as long as `next` is ANY of the fork's branches — nothing
-# anywhere cross-checks that the recorded `input.result` (e.g. `level_1`)
-# actually corresponds to the specific edge named in `next`. A ledger entry
-# that claims one branch's result while recording the OTHER branch's target
-# as `next` — internally self-contradictory — passes cleanly.
+# check passed as long as `next` was ANY of the fork's branches — nothing
+# anywhere cross-checked that the recorded `input.result` (e.g. `level_1`)
+# actually corresponded to the specific edge named in `next`. A ledger entry
+# that claimed one branch's result while recording the OTHER branch's target
+# as `next` — internally self-contradictory — passed cleanly. A new
+# `gbranchtgt[id, condition]` lookup and a P12 check (run once `next` is
+# already known to be A legal edge of the fork) now cross-check that the
+# recorded result names the SPECIFIC branch `next` actually took.
 # ---------------------------------------------------------------------------
 
 PV_NODES='spec.intake, spec.complexity-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.batch-each, build.batch-run, build.batch-gate, build.integration-fix-each, build.integration-run, build.integration-gate, build.review-gate, build.adversarial-run, build.adversarial-gate, build.phase-gate, verify.verify-gate, verify.e2e-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end'
@@ -342,13 +341,9 @@ EOF
 }
 
 t "BUG-48: a fork entry claiming 'level_1' but taking the 'level_2_plus' edge is caught"
-  if bug_gate "BUG-48"; then
-    run_cmd bash "$PROVENANCE_VALIDATOR" "$(mk_branch_mismatch_ledger)"
-    # Correct behaviour: a self-contradictory result-vs-edge entry should FAIL
-    # (no such cross-check exists yet, so no specific check id is asserted).
-    # Red until fixed: today this PASSes instead.
-    expect_exit 1
-  fi
+  run_cmd bash "$PROVENANCE_VALIDATOR" "$(mk_branch_mismatch_ledger)"
+  expect_exit 1
+  expect_out "P12"
 
 t "BUG-48 control: the same fork with its result and edge actually matching passes too"
   out=$(mktemp "$TEST_TMP/prov-match.XXXXXX.md")
