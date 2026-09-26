@@ -210,7 +210,7 @@ Feature: User Authentication
 
 Phase 1 is deliberately narrow and end-to-end rather than complete-and-horizontal. Go deep before you go wide: a schema-then-service-then-UI split can only be reviewed as scaffolding, and nothing can be run, tested against a real journey, or shown to anyone until the last phase lands.
 
-Each phase produces a working, tested increment. You review real code, not plans. Bad decisions get caught early, not after 2000 lines of generated code.
+Each phase produces a working, tested increment and the evidence behind it. You approve each phase against its acceptance criteria using that evidence, not by reading plans. Bad decisions get caught early, not after 2000 lines of generated code.
 
 ### Crash-Resilient State Tracking
 

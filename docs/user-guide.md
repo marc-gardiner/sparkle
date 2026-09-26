@@ -250,7 +250,7 @@ This spins up specialized design helpers — for the on-screen experience, for t
 /sparkle:build password-reset-via-email
 ```
 
-Bigger features are broken into phases (e.g., "Phase 1: the reset request form," "Phase 2: the email + reset link," "Phase 3: the new-password screen"). Each call to `/sparkle:build` completes exactly **one phase** — writes tests first, writes code to pass them, checks the code for quality, updates Memory — and then stops so you can look at real, working code before continuing.
+Bigger features are broken into phases (e.g., "Phase 1: the reset request form," "Phase 2: the email + reset link," "Phase 3: the new-password screen"). Each call to `/sparkle:build` completes exactly **one phase** — writes tests first, writes code to pass them, checks the code for quality, updates Memory — and then stops so you can check the phase's evidence (tests, mutation score, what was left untested) and approve it before continuing.
 
 Run it again for the next phase:
 
@@ -328,7 +328,7 @@ Every command starts with `/sparkle:`. Arguments in `<angle brackets>` are requi
 
 | Command | What it does |
 |---|---|
-| `/sparkle:build <slug>` | Build one phase: write tests, write code to pass them, review it, update Memory. Stops after each phase for you to look at real code. |
+| `/sparkle:build <slug>` | Build one phase: write tests, write code to pass them, review it, update Memory. Stops after each phase for you to approve it on its evidence. |
 
 ### Testing & documentation
 
@@ -453,8 +453,8 @@ Yes. Every task lives on its own branch, so multiple tasks (yours, or a teammate
 **What if Claude Code crashes or I close the terminal mid-task?**
 Nothing is lost. Progress is continuously written to the task's file as work happens. Just run the command again (or `/sparkle:go`) and it picks up exactly where it stopped.
 
-**Where do I actually review the code Sparkle wrote?**
-In the Pull Request that `/sparkle:ship` opens — the link is printed for you. That's the normal place to look over a diff, leave comments, and merge when you're satisfied.
+**Where do I see what Sparkle verified?**
+At the end of every phase, `/sparkle:build` shows that phase's evidence before asking you to approve it. When the work is finished, the Pull Request that `/sparkle:ship` opens collects it all in a trust package, including a list of what was not covered. The diff is there too if you want it; the link is printed for you.
 
 **Do I have to use the step-by-step commands, or can I always just talk to it?**
 `/sparkle:brainstorm` works for anything — it infers the right complexity level and produces the same end result as the manual roadmap → plan → creative sequence. Use the explicit commands when you want more direct control over any one stage.
