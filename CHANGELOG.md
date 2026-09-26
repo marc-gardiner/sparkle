@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`docs/field-guide.html` — the Sparkle Field Guide.** A single self-contained page
+  that walks the five lanes (spec, build, verify, learn, land) and shows, for each one,
+  the steps that run, who enforces them (script, agent or human), the principle behind
+  it, and the evidence it hands to the next lane. It also covers `/sparkle:ignite` and
+  `/sparkle:go`, the foundation shared by every lane, and a comparison with Spec Kit and
+  OpenSpec. Linked from the README's "New here?" list.
+
 ## [9.1.4] - 2026-09-26
 
 ### Added
