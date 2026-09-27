@@ -216,6 +216,7 @@ sparkle/
 │   └── lib/*.awk                # shared strict-subset parsers for the graph and the ledger
 ├── hooks/                  # PreToolUse / PermissionRequest / SessionEnd backstops
 │   ├── hooks.json                    # which script runs on which event and tool matcher
+│   ├── lib/hook-common.sh            # shared payload read (one jq) + per-segment git-command walker
 │   ├── protected-branch-guard.sh     # blocks a commit on a protected branch (invariant 5)
 │   ├── secrets-scan-guard.sh         # blocks a commit/push carrying a credential-shaped string
 │   ├── workflow-transition-guard.sh  # blocks a commit / .sparkle write whose ledger does not validate
@@ -425,6 +426,12 @@ Phase 54 are in [`tests/README.md`](tests/README.md).
 
 `tests/bug-hunt/` holds repros for defects that are **not fixed yet**, so they are red
 by design and gated: `SPARKLE_BUGHUNT=1 bash tests/run.sh bug-hunt`.
+
+A fix's regression test is only evidence if it goes red when the fix is taken away.
+`bash tests/bug-hunt/phase86-mutants.sh <base-ref>` checks that for ROADMAP.md Phase 86:
+it reverts each fix, and applies a one-line mutant to it, in a throwaway copy of the tree
+and requires the guarding tests to fail. Run it by hand when one of those fixes or its
+test changes; it is not a `*.test.sh`, because it copies the tree once per mutant.
 
 Touching `commands/`, `agents/`, or `context/`? Those are the surfaces most likely to
 break a handoff silently and the shell suite cannot see them. `bash scripts/hello-world-check.sh`
