@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [9.2.4] - 2026-09-27
+
+A Hello World run through `/sparkle:task -> /sparkle:reflect -> /sparkle:ship` now
+leaves an honest ledger even when `ship` halts before opening a PR.
+
+### Fixed
+
+- **`/sparkle:ship`'s `land.pr` node wrote no ledger entry until the PR actually
+  existed.** On a fixture with no git remote, `merge-and-pr.md`'s expected halt
+  ("no remote to push to") fired before any ledger write, so the task file's
+  `## Workflow Provenance` stopped at `land.archive` with no record that `land.pr`
+  was ever entered — `scripts/hello-world-check.sh` correctly failed this as
+  `/sparkle:ship` stopping before its PR step. `commands/ship.md` now opens
+  `land.pr` on the ledger (`entered` set) before any of its checks, so a HALT
+  further down leaves an interruption record (`entered`, no `completed`) instead
+  of nothing at all.
+
 ## [9.2.3] - 2026-09-27
 
 A Level 1 quick fix can now go on to `/sparkle:reflect` and `/sparkle:ship` honestly.
