@@ -270,3 +270,40 @@ paths: ["src/"]'
   second=$(grep -v '^Generated:' "$mem/agent-rules-index.md")
   OUTPUT=$([ "$first" = "$second" ] && echo STABLE || printf '%s\n' "--- first ---" "$first" "--- second ---" "$second")
   expect_out "STABLE"
+
+# --- bug hunt 2026-09-27 (ROADMAP.md Phase 86) --------------------------------
+
+t "BUG-75: a learned rule with superseded_by set is retired — not indexed"
+  M75=$(mk_mem)
+  add_rule "$M75" _learned/absorbed.md $'name: absorbed\npriority: low\nauto_generated: true\nsuperseded_by: survivor\ntopics: [caching]'
+  add_rule "$M75" _learned/survivor.md $'name: survivor\npriority: medium\nauto_generated: true\ntopics: [caching]'
+  run_index "$M75"
+  expect_exit 0
+  expect_out "1 rules indexed (0 human-authored, 1 learned)"
+  expect_out "1 retired"
+  OUTPUT=$(index_of "$M75")
+  expect_no_out "[_learned/absorbed.md]"
+  expect_out "| \`_learned/absorbed.md\` | survivor |"
+
+t "BUG-75: an 'expired' rule is retired too, and claims no token overlap"
+  expect_no_out "(2 rules)"
+  add_rule "$M75" _learned/stale.md $'name: stale\npriority: low\nauto_generated: true\nsuperseded_by: "expired"\ntopics: [caching]'
+  run_index "$M75"
+  expect_out "2 retired"
+
+t "BUG-75 control: an empty superseded_by is an ACTIVE rule"
+  M75b=$(mk_mem)
+  add_rule "$M75b" _learned/live.md $'name: live\npriority: low\nauto_generated: true\nsuperseded_by:\ntopics: [caching]'
+  run_index "$M75b"
+  expect_out "1 rules indexed"
+  expect_no_out "retired"
+
+t "ENH-04: overlaps list every token claimed twice, highest priority first, in one pass"
+  M04=$(mk_mem)
+  add_rule "$M04" a.md $'name: a\npriority: low\nglobs: ["*.ts"]\ntopics: [auth]'
+  add_rule "$M04" b.md $'name: b\npriority: critical\nglobs: ["*.ts"]\ntopics: [auth]'
+  add_rule "$M04" c.md $'name: c\npriority: high\ntopics: [auth]'
+  run_index "$M04"
+  OUTPUT=$(index_of "$M04")
+  expect_out '- **glob `*.ts`** (2 rules): b.md (critical) → a.md (low)'
+  expect_out '- **topic `auth`** (3 rules): b.md (critical) → c.md (high) → a.md (low)'
