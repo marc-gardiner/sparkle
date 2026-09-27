@@ -456,8 +456,8 @@ into "the tests" would blur two signals that are more useful kept apart:
   one. Worth keeping as two separate metrics if either is ever built, not merging them.
 
 This is a design note, not a roadmap item — no action taken here beyond recording it so it isn't
-re-derived. `story-complete-quiz` itself is tracked separately for eventual migration into Sparkle
-once Seam 2+ exists (private memory, not yet in `ROADMAP.md`).
+re-derived. `story-complete-quiz` itself is tracked for migration into Sparkle as a `ROADMAP.md`
+Phase 19 item (added 2026-09-27, when Phase 18a shipped).
 
 ---
 

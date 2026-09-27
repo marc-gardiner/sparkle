@@ -164,6 +164,7 @@ repo default branch).
     ├─── Step 7: Integration Verification (Orchestrator)  [build.integration-fix-each ⟲, budget 2]
     │    └── Run FULL suite ONCE at the phase boundary (P0-1)
     │    └── Run BUILD ∥ LINT concurrently (independent — P1-2)
+    │    └── Spec check when universe_path is set: scripts/spec-gate.sh (Step 7.4)
     │    └── May speculatively run review/docs on green batches (P1-2)
     │
     ├─── Step 8a: Standards Agent  [build.review-gate, on_fail → build.review-fix-each ⟲, budget 2]
@@ -296,7 +297,7 @@ the trust package.
 
 ```yaml
 - phase: <N>
-  verifier: {tests: <p>/<t>, build: pass|fail|n/a, lint: pass|fail|n/a, preexisting_failures: <N>}
+  verifier: {tests: <p>/<t>, build: pass|fail|n/a, lint: pass|fail|n/a, spec: pass|pass-with-warnings|n/a, preexisting_failures: <N>}
   standards: {rule_violations_fixed: <N>, security: pass|blocking-<N>, deferred_upgrades: <N>}
   adversarial:
     mutation: "<killed>/<total> killed on phase diff"   # or "n/a — <reason>"
@@ -685,8 +686,16 @@ Load ONLY the context file for the current step. Do not load all steps at once.
 - subagent_type: "sparkle:build-verifier-agent"
 - run_in_background: false      # synchronous — blocks; act on the returned structured verdict (subagent-dispatch.md)
 - description: "Integration verify <slug> phase [N]"
-- prompt: [verify commands (test/build/lint) + worktree path + what step7 requires; see step7-integration-verification.md for the gate semantics]
+- prompt: [verify commands (test/build/lint) + worktree path + spec config path + what step7 requires; see step7-integration-verification.md for the gate semantics]
 ```
+
+**The spec gate is yours, not the verifier's** (ROADMAP.md Phase 18a). Before dispatching, materialize the config the spec check reads — `git show <metadata_branch>:.sparkle/sparkle-config.md > "${TMPDIR:-/tmp}/<slug>.sparkle-config.md"` — and pass that path as the spec config. The verifier returns a `spec:` line beside its `verdict`, never inside it. Decide on both, per `step7-integration-verification.md` Step 7.4:
+
+- `spec: n/a` or `spec: PASS…` — no effect; gate on `verdict` exactly as before.
+- `spec: FAIL…` (exit 1) — the spec has a problem. **ESCALATION**, with the `nsm-validate` findings: fix the universe. No fix loop — a TDD agent may not edit the spec to turn the gate green.
+- `spec: ERROR…` (exit 2) — run wrong or nothing to validate. **ESCALATION**, with the gate's own message (it names what to install or which path is wrong): fix the setup.
+
+Never collapse FAIL and ERROR into one message; they send the human to different places.
 
 **Dispatch convention (P0-3)**: structure every subagent dispatch prompt
 stable-prefix-first, variable-data-last per

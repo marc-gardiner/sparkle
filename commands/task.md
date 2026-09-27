@@ -25,6 +25,10 @@ gauntlet is overkill for a one-file fix. The fast path:
   tests (RED) and implements (GREEN) in one context.
 - **One affected-test run** (`${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md`)
   — no test batching, no parallel groups.
+- **One spec check, when the project has a universe** — `scripts/spec-gate.sh`, a single
+  command rather than an agent (Step 5 below). The fast path skips the build verifier,
+  so without this a Level 1 change would be the one route past the spec gate
+  (ROADMAP.md Phase 18a; Marc's ruling 2026-09-27, option B).
 - **No creative, no phase-gate machinery.**
 
 `--full` runs the complete `/sparkle:build` pipeline instead (batching, full-suite
@@ -350,13 +354,40 @@ TASK READY
 Slug: <slug>
 Branch: task/<slug>
 PR target (later, via /sparkle:ship): <metadata_branch>
-Mode: fast path (default) — one TDD agent + one affected-test run
+Mode: fast path (default) — one TDD agent + one affected-test run (+ spec check if universe_path is set)
 ```
 
 **Continue execution on the fast path (default):** run the TDD agent
 (`${CLAUDE_PLUGIN_ROOT}/agents/build-tdd-agent.md`) for the task, then a single
-affected-test run, then commit on `task/<slug>` (clean-tree gate + branch-tip
-re-validation still apply). End with `Next likely: /sparkle:reflect <slug>` —
+affected-test run, then the spec check below, then commit on `task/<slug>`
+(clean-tree gate + branch-tip re-validation still apply).
+
+**The spec check** (ROADMAP.md Phase 18a). After the affected tests pass and before
+the commit, run:
+
+```bash
+git show <metadata_branch>:.sparkle/sparkle-config.md > "${TMPDIR:-/tmp}/<slug>.sparkle-config.md"
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/spec-gate.sh \
+  --config "${TMPDIR:-/tmp}/<slug>.sparkle-config.md" "$(git rev-parse --show-toplevel)"
+```
+
+Print its last line (`spec: …`) and obey its exit code — the script owns every
+decision about the result (`${CLAUDE_PLUGIN_ROOT}/context/build-steps/step7-integration-verification.md`
+Step 7.4 has the table):
+
+- **Exit 0** — `spec: n/a` (no `universe_path`: nothing changes for a project that has not
+  opted in) or `spec: PASS`. Commit.
+- **Exit 1** — `spec: FAIL`, the spec has a problem. **Do not commit.** Show the
+  `nsm-validate` `[BLOCK]` lines and stop: the universe needs fixing, and editing it to
+  make the check pass is not this command's call.
+- **Exit 2** — `spec: ERROR`, run wrong or nothing to validate. **Do not commit.** Show the
+  script's message — it names the install command, the missing directory, or the empty
+  universe — and stop.
+
+The work is left uncommitted on `task/<slug>` in both failure cases, so nothing is lost:
+fix the spec or the setup, run the spec check again, and commit once it exits 0.
+
+On a commit, end with `Next likely: /sparkle:reflect <slug>` —
 implementation already ran inline, so there is no separate `/sparkle:build`
 step left to invoke. If `--full` was passed, **automatically invoke
 `/sparkle:build <slug>`** to run the complete pipeline instead; `/sparkle:build`

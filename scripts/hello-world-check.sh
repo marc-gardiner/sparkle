@@ -4,8 +4,12 @@
 # /sparkle:ship via a real, non-interactive `claude` session, and fails
 # if any handoff doesn't reach its expected terminal state.
 #
-# NOT wired into CI by default — it spends real API budget and needs the
-# `claude` CLI authenticated locally. Run it by hand before a PR that
+# NOT wired into CI by default — it needs the `claude` CLI logged in locally,
+# and it runs on that Claude subscription, never the metered API: the harness
+# refuses to start if ANTHROPIC_API_KEY or ANTHROPIC_AUTH_TOKEN is set. A run
+# costs no money, only usage from the plan's 5-hour/weekly limits, like an
+# interactive session. The `$` figures it prints are an API-rate estimate,
+# not a charge. Run it by hand before a PR that
 # touches commands/, agents/, or context/ (the surfaces most likely to
 # break a handoff silently). See benchmark/README.md.
 #

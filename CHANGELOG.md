@@ -7,6 +7,74 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [9.2.0] - 2026-09-27
+
+Sparkle's first Story Complete integration (`ROADMAP.md` Phase 18a). A project that keeps
+its specification as a Story Complete universe can now point Sparkle at it, and from then on
+no build phase commits unless `nsm-validate` passes the universe. `/sparkle:task`'s fast path
+is told to run the same check, but nothing forces it to (see Notes). A spec problem and a
+broken setup are reported as different results. Projects that don't set the new key behave
+exactly as before.
+
+### Added
+
+- **`scripts/spec-gate.sh`**, a Tier 0 gate that runs `nsm-validate --path <universe>` and
+  owns every decision about the result. It prints one `spec:` line and exits with the result:
+  `n/a` (no universe configured) or `PASS` exit 0, `FAIL` exit 1 (`nsm-validate` exit 1, the
+  spec has a problem), `ERROR` exit 2 (run wrong or nothing to validate — not installed, the
+  universe is missing or holds no node files, a path outside the project, `nsm-validate` exit
+  2, or a crash). When `nsm-validate` is not installed it says what to install: Story
+  Complete's `story-complete` Python package, via `pipx`. `--presence` checks the universe and
+  the install without validating. No override flag.
+- **`universe_path`**, in a new `## Story Complete` section of the `sparkle-config` template.
+  Empty or absent means off.
+- **Refuse to build without a universe.** `phase-gates.md`'s `/sparkle:build` gate has a
+  check 3: for a project that set `universe_path`, `spec-gate.sh --presence` must pass before
+  a build starts.
+- **Step 7.4, spec validation**, in every build phase. `build-verifier-agent` runs the gate and
+  returns one more line, `spec:`, beside its `verdict` — it stays run-and-report. The
+  orchestrator decides: `FAIL` and `ERROR` both escalate at once, with different messages, and
+  neither enters the fix loop, because a TDD agent may not edit the spec to turn the gate green.
+- **The same check on `/sparkle:task`'s fast path** (Level 1, Marc's ruling 2026-09-27: option
+  B). The fast path skips the verifier, so `commands/task.md` tells it to run the gate itself,
+  as one command, after the affected tests and before the commit. This is an instruction, not
+  an enforced step — see Notes.
+- The Trust Ledger's verifier line records `spec: pass | pass-with-warnings | n/a`, and the
+  trust package gains a **Spec** line. When the check ran, `### Not covered` says what it does
+  not prove (test coverage of the spec — Test Continuity, Phase 18b) and lists Story Complete's
+  open validator gaps, BUG-A04 and BUG-A06.
+- `tests/scripts/spec-gate.test.sh` (29 cases), with `nsm-validate` stubbed on `PATH` so CI
+  needs no Story Complete install, validating a real universe copied from Story Complete
+  (`tests/fixtures/story-complete/plausible/`, Apache-2.0).
+
+### Changed
+
+- The workflow graph's Step 7 nodes (`build.integration-*`) now name the spec check in their
+  `does` lines.
+- `README.md`, `CLAUDE.md`, `docs/user-guide.md` and `docs/technical-guide.md` describe the
+  new key and gate.
+- `ROADMAP.md` Phase 18 keeps only 18b, and no longer claims 18a stops a phase passing on
+  green tests for the wrong feature — `nsm-validate` proves the universe is present and valid;
+  linking tests to it is Test Continuity (18b). Phase 19 gains moving the
+  `story-complete-quiz` skill into Sparkle.
+
+### Notes
+
+- **An empty universe is refused by Sparkle itself.** Story Complete fixed BUG-A03 (PASS over
+  an empty directory) on 2026-09-24, but its only release tag, `v0.2.0`, predates the fix, and
+  an install made from it still reports PASS. The gate counts node files first.
+- **A validator crash is `ERROR`, not `FAIL`.** Found by hand against the real tool: a node
+  whose `"id"` is a number crashes Story Complete's Pass 1, and an uncaught Python exception
+  exits 1, the spec-problem code. The gate reads a traceback as a crash whatever the code.
+- **Level 1 is not enforced, by decision.** The first live run (the Hello World smoke check,
+  on this branch) read the fast path's new step, never ran the gate, and committed. Hello
+  World has no universe, so nothing was lost, but a project with one would have committed
+  unvalidated. A commit hook and stronger wording were both declined (Marc, 2026-09-27): the
+  protection against spec and code drifting apart is Test Continuity, Phase 18b, which is now
+  required to cover the fast path. Recorded in `ROADMAP.md` Phase 18.
+- **No `WARN` state.** Phase 77's `WARN` is unbuilt, so the result is binary. `nsm-validate`'s
+  own `Overall: WARN` passes, reported as `PASS with warnings`.
+
 ## [9.1.7] - 2026-09-27
 
 Fixes the last eight open defects from the Phase 85 bug hunt, in the context status line,
