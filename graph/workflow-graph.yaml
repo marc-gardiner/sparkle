@@ -344,9 +344,18 @@ nodes:
   # would misrepresent them as ordered. Budget 2 matches Step 7's three
   # independent "Maximum 2 ... fix iterations" lines — lowered from 3
   # (2026-08-18), same reasoning as build.batch-each above.
+  #
+  # The opt-in spec check (ROADMAP.md Phase 18a, scripts/spec-gate.sh) rides the
+  # same run and gate rather than getting nodes of its own: it is one more
+  # concurrent command in integration-run, and one more input to integration-gate.
+  # A spec FAIL or ERROR does NOT take on_fail into integration-fix — the universe
+  # is the human's statement of what must be true, not something a TDD agent may
+  # edit green — so it escalates at once, the same way an Iron Law I8 recurrence
+  # does (step7-integration-verification.md Step 7.4). A project with no
+  # universe_path gets `spec: n/a` and this loop is exactly what it was.
   - id: build.integration-fix-each
     kind: loop
-    does: Run the full suite, build, and lint at the phase boundary; fix and re-check until clean.
+    does: Run the full suite, build, lint, and the spec check at the phase boundary; fix and re-check until clean.
     body: [build.integration-run, build.integration-gate]
     until: integration_clean
     budget: 2
@@ -356,12 +365,12 @@ nodes:
 
   - id: build.integration-run
     kind: work
-    does: Run the full test suite once, then build and lint concurrently.
+    does: Run the full test suite once, then build, lint, and the spec check (if the project has a universe) concurrently.
     next: build.integration-gate
 
   - id: build.integration-gate
     kind: gate
-    does: Check whether tests, build, and lint are all clean.
+    does: Check whether tests, build, and lint are all clean, and the spec passed. A spec failure escalates to a human.
     decided_by: observed
     next: build.integration-fix-each
     on_fail: build.integration-fix

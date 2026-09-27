@@ -342,8 +342,9 @@ Level 3-4 (Features):      /sparkle:roadmap → /sparkle:plan → /sparkle:desig
 These routes are the [ideas above](#the-ideas-behind-it) applied to scope: the depth of the workflow matches the size of the task.
 
 At Level 1 there is no separate build step: `/sparkle:task`'s default fast path runs one
-TDD agent and one affected-test run inline, so implementation has already happened when
-the command returns. `/sparkle:task --full` hands off to `/sparkle:build` instead.
+TDD agent and one affected-test run inline — plus the spec check below, when the project
+set a Story Complete `universe_path` — so implementation has already happened when the
+command returns. `/sparkle:task --full` hands off to `/sparkle:build` instead.
 
 ---
 
@@ -466,6 +467,8 @@ TDD implementation workflow executing **one phase at a time**:
 7. **Git Commit** - Commit phase changes
 
 Each phase's evidence (tests, mutation score, survivors, gate verdicts) is written to the task file's Trust Ledger, and `/sparkle:ship` renders it into a one-screen **trust package** in the PR body.
+
+**Story Complete spec gate (opt-in).** If your project keeps its specification as a [Story Complete](https://github.com/marc-gardiner/story-complete) universe, set `universe_path` in `.sparkle/sparkle-config.md` (`## Story Complete`). Then `/sparkle:build` refuses to start until the universe exists and `nsm-validate` is installed, every phase's integration verification runs `nsm-validate` over the universe, and `/sparkle:task`'s fast path is told to run the same check before it commits — all through `scripts/spec-gate.sh`. The fast-path check is an instruction, not enforced: Test Continuity (Phase 18b) is meant to close that gap. A problem in the spec and a broken setup are reported as different results, and both stop the work. The check proves the universe is present and internally valid, not that the tests cover it (that is Test Continuity, ROADMAP.md Phase 18b). Leave the key empty and nothing changes.
 
 Human review required between phases for multi-phase tasks.
 
@@ -884,7 +887,7 @@ Templates in `templates/` are used by `/sparkle:ignite`:
 | `CLAUDE-template.md` | Main guidance for projects using the plugin |
 | `task-template.md` | Per-task file structure (plan + live execution state) |
 | `product-template.md` | Product & project context |
-| `sparkle-config-template.md` | Machine-config sparkle reads (version, git keys, team, E2E) |
+| `sparkle-config-template.md` | Machine-config sparkle reads (version, git keys, team, E2E, glossary, Story Complete universe) |
 | `standards-template.md` | Guiding principles, code organization, testing, test execution |
 | `architecture-template.md` | Component structure, system architecture, patterns |
 | `technology-template.md` | Tech stack, external services, dev commands |

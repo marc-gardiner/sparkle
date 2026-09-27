@@ -1,4 +1,4 @@
-### Step 7: Integration Verification (Tests + Build + Lint)
+### Step 7: Integration Verification (Tests + Build + Lint + Spec)
 
 Graph position: `build.integration-fix-each` (loop, budget 2, escalates to
 human) — `docs/workflow-graph-design.md` §9d. Bundles all three checks below
@@ -7,7 +7,7 @@ build.integration-fix → build.integration-run`) rather than three, mirroring h
 `verify.verify-gate` already bundles the same three checks at the outer lane —
 matches build ∥ lint actually running concurrently, not sequentially.
 
-After all batches complete, run FULL verification including tests, build, and linting. **All three must pass.**
+After all batches complete, run FULL verification including tests, build, and linting. **All three must pass** — and, for a project that set `universe_path` in `sparkle-config.md`, so must the spec check (Step 7.4).
 
 #### Step 7.1: Run Tests (affected in-loop, FULL suite at this phase boundary)
 
@@ -155,7 +155,49 @@ still at their placeholders, discover them by checking:
 5. Re-run lint verification
 6. Maximum 2 lint fix iterations, then escalate — or immediately on a same-failure recurrence (context/iron-law.md), regardless of iterations remaining
 
-#### Step 7.4: Acceptance Criteria Verification (Level 2+ Tasks)
+#### Step 7.4: Spec Validation (opt-in — projects with a Story Complete universe)
+
+ROADMAP.md Phase 18a. A project that set `universe_path` in `.sparkle/sparkle-config.md`
+keeps its specification as a Story Complete universe, and this step runs Story Complete's
+validator over it. **The verifier runs it; the orchestrator decides.**
+
+```bash
+git show <metadata_branch>:.sparkle/sparkle-config.md > "${TMPDIR:-/tmp}/<slug>.sparkle-config.md"
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/spec-gate.sh --config "${TMPDIR:-/tmp}/<slug>.sparkle-config.md" [WORKTREE_PATH]
+```
+
+The orchestrator materializes the config (invariant 6 — config is read from the
+metadata branch tip, never the working tree) and passes the file path to the verifier.
+`scripts/spec-gate.sh` owns every decision about the result — whether the key is set,
+whether `nsm-validate` is installed, whether the universe holds any nodes, and what
+each `nsm-validate` exit code means — so nothing here re-derives it. Its last line is
+the `spec:` line; its exit code is the result:
+
+| `spec:` | Exit | Meaning | Gate |
+|---|---|---|---|
+| `n/a` | 0 | No `universe_path` — the project has not opted in | Proceed, exactly as before this step existed |
+| `PASS` | 0 | `nsm-validate` exit 0. `PASS with warnings` when its `Overall` was `WARN` | Proceed |
+| `FAIL` | 1 | `nsm-validate` exit 1 — **the spec has a problem** | ESCALATE: fix the universe |
+| `ERROR` | 2 | **Run wrong, or nothing to validate** — not installed, universe missing or holding no nodes, `nsm-validate` exit 2, or a crash | ESCALATE: fix the setup |
+
+**No fix loop, either way.** A spec FAIL is not something the phase's code caused and
+not something a TDD agent may edit its way past: the universe is the human's statement of
+what must be true, and an agent rewriting it until the validator goes green is the exact
+failure this gate exists to stop. An ERROR is a setup problem the TDD agent cannot fix.
+Both escalate at once, with the gate's output, and neither spends the loop's budget.
+
+**Why FAIL and ERROR stay separate.** They send the human to different places. FAIL
+means read `nsm-validate`'s `[BLOCK]` lines and correct the spec; ERROR means install the
+validator, fix `universe_path`, or author the missing nodes. The script prints which,
+and the install command when that is the cause.
+
+**What a PASS does not mean.** `nsm-validate` checks that the universe is present and
+internally valid — schema, references, graph, universe assertions. It does **not** check
+that this phase's tests exercise the universe's scenes; that is Test Continuity, ROADMAP.md
+Phase 18b. Known validator gaps are listed in the trust package's `### Not covered`
+(`${CLAUDE_PLUGIN_ROOT}/context/ship/trust-package.md`).
+
+#### Step 7.5: Acceptance Criteria Verification (Level 2+ Tasks)
 
 **For user-facing features (Level 2+)**, verify that acceptance criteria from the user journey document actually pass.
 
@@ -216,15 +258,16 @@ Spawning TDD Agent to fix acceptance criteria failures...
 
 **CRITICAL**: Proceed to the Step 8a standards check only once all "MUST" acceptance criteria pass — passing unit tests alone does not make a feature complete.
 
-#### Step 7.5: Verification Summary
+#### Step 7.6: Verification Summary
 
-**ALL FOUR must pass before proceeding to the Step 8a standards check:**
+**ALL of these must pass before proceeding to the Step 8a standards check:**
 
 | Check | Status | Required |
 |-------|--------|----------|
 | Tests | PASS | ✅ Mandatory |
 | Build | PASS | ✅ Mandatory |
 | Lint | PASS | ✅ Mandatory |
+| Spec | PASS or n/a | ✅ Mandatory when `universe_path` is set (Step 7.4) |
 | Acceptance Criteria | PASS | ✅ Mandatory (Level 2+) |
 
 **If any verification fails after max iterations:**
@@ -239,6 +282,7 @@ Spawning TDD Agent to fix acceptance criteria failures...
 - **Tests**: [PASS/FAIL] ([N] failures)
 - **Build**: [PASS/FAIL] ([error summary])
 - **Lint**: [PASS/FAIL] ([N] errors)
+- **Spec**: [PASS/FAIL/ERROR/n/a] ([the spec-gate.sh `spec:` line])
 ```
 
 Log error to user and STOP build:
@@ -254,7 +298,7 @@ Human intervention required before proceeding.
 
 ---
 
-#### Step 7.6: Speculative read-only standards/docs (P1-2)
+#### Step 7.7: Speculative read-only standards/docs (P1-2)
 
 While remaining batches still fix in Step 6, you MAY speculatively start the Step 8a
 standards check and Documentation (Step 9) on batches that are **ALREADY GREEN** —

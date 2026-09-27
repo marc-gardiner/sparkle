@@ -140,6 +140,33 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
        ```
        **STOP** — do not proceed.
 
+3. **A universe exists, for a project that opted in** *(HARD — a script, ROADMAP.md Phase 18a)*
+   - Only a project that set `universe_path` in `sparkle-config.md` is affected; for
+     every other project the script prints `spec: n/a`, exits 0, and this check is a
+     no-op. Materialize the config from the metadata branch tip, then run the script in
+     `--presence` mode against the work item's checkout:
+     ```bash
+     git show <metadata_branch>:.sparkle/sparkle-config.md > "${TMPDIR:-/tmp}/<slug>.sparkle-config.md"
+     bash ${CLAUDE_PLUGIN_ROOT}/scripts/spec-gate.sh --presence \
+       --config "${TMPDIR:-/tmp}/<slug>.sparkle-config.md" <worktree path>
+     ```
+   - `--presence` confirms the universe directory exists, holds at least one node file,
+     and that `nsm-validate` is installed. It does not validate the spec — Step 7.4 does
+     that once the phase's work exists (`${CLAUDE_PLUGIN_ROOT}/context/build-steps/step7-integration-verification.md`).
+   - Obey the exit code. On exit 2:
+     ```
+     PHASE GATE FAILED: <slug> is configured for a Story Complete universe that
+     cannot be validated.
+
+     [the script's output — it names the missing directory, the empty universe,
+     or the install command for nsm-validate]
+
+     This project set universe_path, so building without its spec is refused.
+     Resolution: fix what the message names, or clear universe_path in
+     sparkle-config.md to opt out.
+     ```
+     **STOP** — do not proceed.
+
 ---
 
 ## Phase Gate: /sparkle:reflect
