@@ -79,8 +79,14 @@ done
 # field <file> <label> — the text after `Label:`, trimmed. Empty when the label
 # is absent, which is indistinguishable from present-but-blank ON PURPOSE: both
 # mean nobody recorded anything, and I2/I3/I7 report them identically.
+#
+# A bold label may close its bold AFTER the colon (`**Fix Applied:** yes`, the
+# more common markdown spelling) as well as before it (`**Fix Applied**: yes`).
+# Only the second was stripped, so the first read as `** yes`, failed I1's
+# yes|no test, and hard-failed a correctly-recorded log on a gate with no
+# override (bug hunt 2026-09-27, BUG-72).
 field() {
-  sed -n "s/^[[:space:]]*\*\{0,2\}$2\*\{0,2\}:[[:space:]]*//p" "$1" | head -1 |
+  sed -n "s/^[[:space:]]*\*\{0,2\}$2\*\{0,2\}:\*\{0,2\}[[:space:]]*//p" "$1" | head -1 |
     sed -E 's/[[:space:]]+$//'
 }
 

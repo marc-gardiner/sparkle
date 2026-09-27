@@ -282,3 +282,27 @@ t "I8: a log whose filename carries no -iter-<N>.md is not judged by I8 at all"
   run_guard "$LOG"
   expect_exit 0
   expect_no_out "I8"
+
+# --- bug hunt 2026-09-27 (ROADMAP.md Phase 86) --------------------------------
+
+t "BUG-72: '**Fix Applied:** no' (bold closed after the colon) is a valid declaration"
+  printf '**Fix Applied:** no\n' > "$TEST_TMP/b72a-iter-1.md"
+  run_cmd bash "$ROOT/scripts/investigation-guard.sh" "$TEST_TMP/b72a-iter-1.md"
+  expect_exit 0
+
+t "BUG-72: a full bold-after-colon record with a fix passes I1-I7"
+  printf '**Fix Applied:** yes\n**Reproduction:** npm test -- auth\n**Root Cause:** token clock skew\n**Falsifying Observation:** passes with skew 0\n' > "$TEST_TMP/b72b-iter-1.md"
+  run_cmd bash "$ROOT/scripts/investigation-guard.sh" "$TEST_TMP/b72b-iter-1.md"
+  expect_exit 0
+
+t "BUG-72 control: '**Fix Applied:** maybe' is still rejected"
+  printf '**Fix Applied:** maybe\n' > "$TEST_TMP/b72c-iter-1.md"
+  run_cmd bash "$ROOT/scripts/investigation-guard.sh" "$TEST_TMP/b72c-iter-1.md"
+  expect_exit 1
+  expect_out "Fix Applied: maybe"
+
+t "BUG-72 control: '**Root Cause:** N/A' on an applied fix is still evasive"
+  printf '**Fix Applied:** yes\n**Reproduction:** npm test\n**Root Cause:** N/A\n**Falsifying Observation:** x fails\n' > "$TEST_TMP/b72d-iter-1.md"
+  run_cmd bash "$ROOT/scripts/investigation-guard.sh" "$TEST_TMP/b72d-iter-1.md"
+  expect_exit 1
+  expect_out "I4"

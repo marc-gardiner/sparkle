@@ -71,6 +71,12 @@ function emitinput(eidx, s,   n, a, i, kv, key, val) {
 
 {
   line = $0
+  # A CRLF file (a Windows checkout under core.autocrlf, or an editor that
+  # writes CRLF) carries a trailing \r on every line. Every rule below anchors
+  # on exact text, so each line failed its own shape and the whole file was
+  # rejected — and a ledger that does not validate is one the transition hook
+  # refuses every commit on (bug hunt 2026-09-27, BUG-68).
+  sub(/\r$/, "", line)
   if (line ~ /^[ \t]*#/) next
   sub(/[ \t]+#.*$/, "", line)
   sub(/[ \t]+$/, "", line)

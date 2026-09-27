@@ -132,3 +132,28 @@ t "a CRLF log is read the same as an LF one"
   printf 'CANDIDATE: expired token\r\nDisposition: kept\r\nClean run: pass\r\nVariant run: fail (a mutant)\r\nKept as: tests/x.test.ts\r\n' > "$TEST_TMP/crlf.md"
   run_guard "$TEST_TMP/crlf.md"
   expect_exit 0
+
+# --- bug hunt 2026-09-27 (ROADMAP.md Phase 86) --------------------------------
+
+t "BUG-70: a test NAMED for an unknown-input edge case is not a placeholder"
+  mk "av70.md" $'CANDIDATE: rejects unknown currency code\nDisposition: kept\nClean run: pass\nVariant run: fail (killed the unknown-code branch)\nKept as: tests/currency.test.ts\n'
+  run_guard "$TEST_TMP/av70.md"
+  expect_exit 0
+  expect_no_out "FAIL  AV6"
+
+t "BUG-70: a kept path under a 'tk/' or 'na/' directory is not a placeholder"
+  mk "av70b.md" $'CANDIDATE: widget renders\nDisposition: kept\nClean run: pass\nVariant run: fail (a mutant)\nKept as: src/tk/na/widget.test.py\n'
+  run_guard "$TEST_TMP/av70b.md"
+  expect_exit 0
+
+t "BUG-70 control: a WHOLE-value placeholder still fails AV6"
+  mk "av70c.md" $'CANDIDATE: padded\nDisposition: kept\nClean run: pass\nVariant run: fail (a mutant)\nKept as: N/A\n'
+  run_guard "$TEST_TMP/av70c.md"
+  expect_exit 1
+  expect_out "AV6"
+
+t "BUG-70 control: 'fail (unknown)' is still a placeholder kill description"
+  mk "av70d.md" $'CANDIDATE: padded\nDisposition: kept\nClean run: pass\nVariant run: FAIL (Unknown)\nKept as: tests/x.test.ts\n'
+  run_guard "$TEST_TMP/av70d.md"
+  expect_exit 1
+  expect_out "AV6"
