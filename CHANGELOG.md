@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [9.2.1] - 2026-09-27
+
+The benchmark harness no longer crashes on Windows when `claude`'s reply contains certain
+non-English characters, so the Hello World smoke check can run end to end there.
+
+### Fixed
+
+- **`benchmark/harness.py` crashed reading a `claude` reply on Windows.** It captured output
+  with `text=True` and no encoding, so Python decoded it with the Windows code page (cp1252)
+  instead of UTF-8. A reply containing byte 0x8f (the last byte of a character such as "✏")
+  cannot be decoded that way: the reader thread died, the output came back as `None`, and
+  `json.loads` raised a `TypeError` that hid the cause. Found on the second Hello World run
+  for 9.2.0, where `reflect` finished its work and the harness then crashed reading its reply.
+  All six text-mode subprocess calls in `benchmark/harness.py` and `benchmark/compare.py` now
+  read UTF-8, with `errors="replace"` so one bad byte can never do this again.
+
+### Added
+
+- `tests/python/test_benchmark_utf8.py`. Real subprocesses writing UTF-8 catch the bug on
+  Windows, where it happens. A fake that decodes like Windows' default, and a source check
+  that every text-mode call in `benchmark/*.py` names its encoding, catch it on Linux CI,
+  which decodes UTF-8 by default and would otherwise never see it.
+
 ## [9.2.0] - 2026-09-27
 
 Sparkle's first Story Complete integration (`ROADMAP.md` Phase 18a). A project that keeps

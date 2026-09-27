@@ -400,7 +400,11 @@ def teardown(config: RunConfig, *, keep: bool) -> None:
 
 
 def _run(argv: list, cwd: Path) -> subprocess.CompletedProcess:
-    return subprocess.run(argv, cwd=cwd, check=True, capture_output=True, text=True)
+    # UTF-8 explicitly, not the platform code page — see _dispatch_turn.
+    return subprocess.run(
+        argv, cwd=cwd, check=True, capture_output=True,
+        text=True, encoding="utf-8", errors="replace",
+    )
 
 
 def _clean_subprocess_env() -> dict:
@@ -569,7 +573,15 @@ def _dispatch_turn(
         "session_id": session_id,
     })
 
-    proc = execute(argv, cwd=sut_dir, env=child_env, capture_output=True, text=True)
+    # encoding="utf-8": `claude` writes UTF-8. With text=True alone, Windows
+    # decodes with the locale code page (cp1252), which cannot decode some
+    # UTF-8 bytes (0x8f, the tail of "✏"); the reader thread died, stdout came
+    # back None, and json.loads(None) hid the cause (smoke run 2026-09-27).
+    # errors="replace" keeps one bad byte from ever doing that again.
+    proc = execute(
+        argv, cwd=sut_dir, env=child_env, capture_output=True,
+        text=True, encoding="utf-8", errors="replace",
+    )
     ended_at = _now()
     result = _parse_result(proc.stdout)
     text = result.get("result", "") if isinstance(result, dict) else str(result)

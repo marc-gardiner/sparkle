@@ -199,7 +199,7 @@ class TestCleanSubprocessEnv:
         config = make_config(tmp_path, commands=[("task", '"{brief}" --slug {slug}')])
         seen_envs = []
 
-        def _execute(argv, cwd, env, capture_output, text):
+        def _execute(argv, cwd, env, capture_output, text, **kwargs):
             seen_envs.append(env)
             return SimpleNamespace(stdout=json.dumps({"result": "TASK SLUG: x", "is_error": False}), stderr="", returncode=0)
 
@@ -249,7 +249,7 @@ def fake_execute_factory(responses):
     """responses: list of dicts to json-dump as successive stdout results."""
     calls = []
 
-    def _execute(argv, cwd, env, capture_output, text):
+    def _execute(argv, cwd, env, capture_output, text, **kwargs):
         calls.append(argv)
         payload = responses[len(calls) - 1]
         return SimpleNamespace(stdout=json.dumps(payload), stderr="", returncode=0)
