@@ -311,8 +311,23 @@ conformance is absent, because there is nothing to conform to. If the work turns
 out to need a plan after all, that is `/sparkle:plan`, and the itinerary is
 written then.
 
-Then record the complexity fork taking `level_1`, which routes to
-`build.phase-each` — that is what `/sparkle:go` reads to say "build next".
+Then record the complexity fork. On the fast path (the default) it takes
+`level_1`, which routes to `build.fast-path`; with `--full` it takes
+`level_1_full`, which routes to `build.phase-each` and `/sparkle:build`. Record
+exactly the one this invocation will actually run:
+
+```yaml
+  - node: spec.complexity-fork
+    entered: [ISO-8601 UTC]
+    completed: [ISO-8601 UTC]
+    input: {class: observed, result: level_1}      # level_1_full with --full
+    next: build.fast-path                          # build.phase-each with --full
+```
+
+**Never record a node whose work did not happen.** The fast path does not run the
+build loop, `/sparkle:verify`, or a human phase gate, so its ledger names none of
+them; `build.fast-path` goes straight to `learn.reflect`. A ledger that claims
+those steps ran would let `/sparkle:reflect` in on work nobody checked.
 
 ### Step 4.3: Commit and Push
 
@@ -386,6 +401,21 @@ Step 7.4 has the table):
 
 The work is left uncommitted on `task/<slug>` in both failure cases, so nothing is lost:
 fix the spec or the setup, run the spec check again, and commit once it exits 0.
+
+**Record the fast path on the ledger, in the same commit as the change.** Append
+one entry to `## Workflow Provenance` and include the task file in the commit:
+
+```yaml
+  - node: build.fast-path
+    entered: [ISO-8601 UTC, when the TDD agent started]
+    completed: [ISO-8601 UTC, now]
+    input: {class: state, result: committed}
+    next: learn.reflect
+```
+
+That entry is what lets `/sparkle:reflect` in (`learn.reflect`'s entry check
+refuses anything that has not reached it through a legal edge), and what
+`/sparkle:go` reads to say "reflect next".
 
 On a commit, end with `Next likely: /sparkle:reflect <slug>` —
 implementation already ran inline, so there is no separate `/sparkle:build`

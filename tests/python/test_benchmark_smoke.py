@@ -31,6 +31,8 @@ def _write(repo, rel, text):
     path.write_text(text, encoding="utf-8", newline="\n")
 
 
+# A valid Level 1 ledger: the fast path, reflection, and ship stopped at its PR
+# step (land.pr open) — what a local-only fixture with no remote ends on.
 LEDGER_TO_PR = """# task
 
 ## Workflow Provenance
@@ -38,11 +40,37 @@ LEDGER_TO_PR = """# task
 ```yaml
 provenance:
   - node: spec.intake
+    entered: 2026-09-27T21:45:39Z
+    completed: 2026-09-27T21:45:39Z
+    input: {class: state, result: created}
     next: spec.complexity-fork
+  - node: spec.complexity-fork
+    entered: 2026-09-27T21:45:55Z
+    completed: 2026-09-27T21:45:55Z
+    input: {class: observed, result: level_1}
+    next: build.fast-path
+  - node: build.fast-path
+    entered: 2026-09-27T21:45:55Z
+    completed: 2026-09-27T21:46:33Z
+    input: {class: state, result: committed}
+    next: learn.reflect
   - node: learn.reflect
+    entered: 2026-09-27T21:52:00Z
+    completed: 2026-09-27T21:55:00Z
+    input: {class: state, result: written}
     next: learn.rules-extract
+  - node: learn.rules-extract
+    entered: 2026-09-27T21:56:00Z
+    completed: 2026-09-27T21:56:30Z
+    input: {class: state, result: none}
+    next: land.archive
+  - node: land.archive
+    entered: 2026-09-27T21:57:00Z
+    completed: 2026-09-27T21:58:00Z
+    input: {class: state, result: archived}
+    next: land.pr
   - node: land.pr
-    next: land.worktree-clean
+    entered: 2026-09-27T21:58:30Z
 ```
 """
 
@@ -53,7 +81,43 @@ LEDGER_STOPS_AT_INTAKE = """# task
 ```yaml
 provenance:
   - node: spec.intake
+    entered: 2026-09-27T21:45:39Z
+    completed: 2026-09-27T21:45:39Z
+    input: {class: state, result: created}
     next: spec.complexity-fork
+```
+"""
+
+# Reaches land.pr, but jumps from spec.intake straight to learn.reflect — the
+# fork and the fast path were never recorded. Every fact E1-E5 reads is there.
+LEDGER_ILLEGAL_ROUTE = """# task
+
+## Workflow Provenance
+
+```yaml
+provenance:
+  - node: spec.intake
+    entered: 2026-09-27T21:45:39Z
+    completed: 2026-09-27T21:45:39Z
+    input: {class: state, result: created}
+    next: learn.reflect
+  - node: learn.reflect
+    entered: 2026-09-27T21:52:00Z
+    completed: 2026-09-27T21:55:00Z
+    input: {class: state, result: written}
+    next: learn.rules-extract
+  - node: learn.rules-extract
+    entered: 2026-09-27T21:56:00Z
+    completed: 2026-09-27T21:56:30Z
+    input: {class: state, result: none}
+    next: land.archive
+  - node: land.archive
+    entered: 2026-09-27T21:57:00Z
+    completed: 2026-09-27T21:58:00Z
+    input: {class: state, result: archived}
+    next: land.pr
+  - node: land.pr
+    entered: 2026-09-27T21:58:30Z
 ```
 """
 
@@ -127,6 +191,14 @@ def test_a_node_merely_named_in_prose_does_not_count_as_reached(tmp_path):
     ledger = LEDGER_STOPS_AT_INTAKE + "\nship will enter land.pr next.\n"
     failures = smoke.check_end_state(make_sut(tmp_path, ledger=ledger), SLUG)
     assert [f[:2] for f in failures] == ["E5"]
+
+
+def test_a_ledger_that_reaches_the_pr_step_by_an_illegal_route_fails_E6(tmp_path):
+    """E5 only asks whether land.pr was reached; E6 asks Sparkle's own ledger
+    validator whether the route there was legal."""
+    failures = smoke.check_end_state(
+        make_sut(tmp_path, ledger=LEDGER_ILLEGAL_ROUTE), SLUG)
+    assert [f[:2] for f in failures] == ["E6"]
 
 
 # --- run_smoke: the hollow pass ---------------------------------------------------

@@ -245,12 +245,21 @@ nodes:
     context: [complexity-evaluation.md, acceptance-criteria-requirements.md]
     next: spec.complexity-fork
 
+  # level_1 is /sparkle:task's fast path; level_1_full is `/sparkle:task
+  # --full`, which hands off to the whole build loop. level_1 used to route to
+  # build.phase-each too, a loop the fast path never enters — so a fast-path
+  # task could reach learn.reflect only by recording build and verify nodes
+  # that never ran (found 2026-09-27 on Hello World runs: one did exactly that,
+  # the next refused to and was stopped at reflect). The `--full` flag is an
+  # observed fact about the invocation by the time the fork is recorded, so
+  # the fork stays decided_by: observed.
   - id: spec.complexity-fork
     kind: fork
-    does: Level 1 goes straight to building. Level 2 and up gets a plan first.
+    does: Level 1 takes the fast path, or the full build loop with --full. Level 2 and up gets a plan first.
     decided_by: observed
     branches:
-      level_1: build.phase-each
+      level_1: build.fast-path
+      level_1_full: build.phase-each
       level_2_plus: spec.plan
 
   - id: spec.plan
@@ -282,6 +291,18 @@ nodes:
     next: build.phase-each
 
   # --- make ---------------------------------------------------------------
+
+  # build.fast-path: /sparkle:task's Level 1 fast path (commands/task.md) —
+  # one TDD agent, one affected-test run, the opt-in spec check, one commit.
+  # None of build.phase-each's batching, review, adversarial verification or
+  # human phase gate, which is the point of it, so it is one work node that
+  # goes straight to reflection rather than a loop.
+  - id: build.fast-path
+    kind: work
+    does: Make the one change — failing test first, then the code — run the affected tests, and commit.
+    command: sparkle:task
+    agent: build-tdd-agent
+    next: learn.reflect
 
   - id: build.phase-each
     kind: loop
