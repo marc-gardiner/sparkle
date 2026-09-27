@@ -55,7 +55,11 @@ def compare(baseline: dict, candidate: dict) -> dict:
         b_totals.get("cost_per_turn_usd") or 0, c_totals.get("cost_per_turn_usd") or 0
     )
 
-    def main_loop_share(summary: dict) -> float:
+    # Share of TURNS, not of cost: metrics.py records turns per bucket but not
+    # cost per bucket. This key was called main_loop_cost_share_pct until 9.1.6,
+    # a name the arithmetic never matched (decision 9 in
+    # docs/bug-hunt-2026-09-27-decisions.md).
+    def main_loop_turn_share(summary: dict) -> float:
         m = summary["main_loop"]
         s = summary["subagents_aggregate"]
         total = m["turns"] + s["turns"]
@@ -71,9 +75,9 @@ def compare(baseline: dict, candidate: dict) -> dict:
             "candidate": c_totals.get("cost_per_turn_usd"),
             "delta_pct": _rounded(cost_per_turn_delta_pct),
         },
-        "main_loop_cost_share_pct": {
-            "baseline": round(main_loop_share(baseline), 1),
-            "candidate": round(main_loop_share(candidate), 1),
+        "main_loop_turn_share_pct": {
+            "baseline": round(main_loop_turn_share(baseline), 1),
+            "candidate": round(main_loop_turn_share(candidate), 1),
         },
         "rates_verified": baseline.get("rates_verified", False) and candidate.get("rates_verified", False),
         # ±25-35% single-run noise floor (Part 8). A single comparison can't

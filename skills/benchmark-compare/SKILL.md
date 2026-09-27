@@ -47,7 +47,7 @@ number).
    `claude -p`/`--resume`, writes `benchmark/.runs/<label>/<label>.harness.log`.
 2. `python benchmark/metrics.py --run-dir benchmark/.runs/<label> --label <label> --cwd benchmark/.runs/<label>/sut --out runs/<label>.metrics.json`
 3. `python benchmark/compare.py benchmark/baselines/<baseline>.json runs/<label>.metrics.json --quality-gate --sut-dir benchmark/.runs/<label>/sut --config benchmark/config.json`
-   Reports cost / turns / `$/turn` deltas, main-loop cost share, a
+   Reports cost / turns / `$/turn` deltas, main-loop turn share, a
    deterministic quality gate (test-suite exit code + a config-driven
    production-vs-test LOC delta — no model judgment in the pass/fail), and
    a verdict.
@@ -72,10 +72,11 @@ number).
   tee-and-summarize) — it was tried and regressed +125% cost, because
   finer-grained gathering *adds* turns. See
   `docs/orchestrator-cost-findings.md` for the full account.
-- **`main_loop_cost_share_pct`** is the metric that showed the ~−55% win
-  from moving orchestration off the main loop into
-  `build-orchestrator-agent` (Sonnet rate + fresh per-phase context) —
-  watch it move on a change that touches dispatch structure.
+- **`main_loop_turn_share_pct`** is the share of all turns taken in the
+  main loop rather than in subagents — watch it move on a change that
+  touches dispatch structure. It counts turns, not dollars: the ~−55% win
+  from moving orchestration into `build-orchestrator-agent` (Sonnet rate +
+  fresh per-phase context) was measured on total `cost_usd`, not on this.
 - **Consolidating agents** speeds up wall-clock but can *raise* cost if it
   adds orchestrator turns — verify with `compare.py`, don't assume.
 

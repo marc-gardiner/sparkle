@@ -73,7 +73,7 @@ if [[ -n "$REQUESTED_PATH" && -n "$PLUGIN_ROOT" ]]; then
     # Normalize both sides, or fail closed and let the normal flow decide.
     if ! NORMALIZED_PATH=$(normalize "$REQUESTED_PATH") \
         || ! NORMALIZED_ROOT=$(normalize "$PLUGIN_ROOT"); then
-        exit 1
+        exit 0
     fi
 
     # Check if the requested path is the plugin root or falls under it. A bare
@@ -94,6 +94,10 @@ if [[ -n "$REQUESTED_PATH" && -n "$PLUGIN_ROOT" ]]; then
     fi
 fi
 
-# For all other cases, let the normal permission flow handle it
-# Exit with non-zero to indicate we're not handling this request
-exit 1
+# For all other cases, let the normal permission flow handle it: exit 0 with no
+# output is the quiet "no decision". This used to exit 1, which the hooks docs
+# treat as a non-blocking ERROR -- the transcript then showed a "hook error"
+# notice on every Read prompt for a path outside the plugin
+# (https://code.claude.com/docs/en/hooks#other-exit-codes; decision 11 in
+# docs/bug-hunt-2026-09-27-decisions.md).
+exit 0  # no decision

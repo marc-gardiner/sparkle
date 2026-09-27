@@ -173,3 +173,65 @@ t "BUG-62 control: a plain 'git commit' still ignores unstaged changes"
 t "BUG-62 control: '-a' inside the commit MESSAGE is not the --all flag"
   run_hook "git commit -m 'drop -a flag'" "$R62"
   expect_exit 0
+
+# --- bug hunt follow-ups (docs/bug-hunt-2026-09-27-decisions.md, items 7 and 8) --
+
+t "a commit that names a path scans that path's unstaged content"
+  RP=$(mk_repo)
+  commit_files "$RP" app.env
+  printf 'AKIAABCDEFGHIJKLMNOP\n' > "$RP/app.env"      # modified, NOT staged
+  run_hook "git commit app.env -m wip" "$RP"
+  expect_exit 2
+  expect_out "AWS Access Key ID"
+
+t "the path may follow a quoted message, or come after --"
+  run_hook "git commit -m \"wip\" app.env" "$RP"
+  expect_exit 2
+  run_hook "git commit -m wip -- app.env" "$RP"
+  expect_exit 2
+
+t "a glob pathspec is read as a path, not expanded"
+  run_hook "git commit -m wip '*.env'" "$RP"
+  expect_exit 2
+
+t "control: -m's value is not a path, even in a flag cluster or after --author"
+  run_hook "git commit -m app.env" "$RP"
+  expect_exit 0
+  run_hook "git commit -sm wip" "$RP"
+  expect_exit 0
+  run_hook "git commit --author 'A <a@b.c>' -m wip" "$RP"
+  expect_exit 0
+  run_hook "git commit -m wip 2>&1" "$RP"
+  expect_exit 0
+
+# merge_with_resolved <repo> <resolution> — a feature branch and main each change
+# the same line of conflict.txt; the merge is committed with <resolution> as the
+# hand-resolved content, and an upstream is set to the pre-merge main so the merge
+# is the only outgoing commit.
+merge_with_resolved() {
+  local r="$1" base
+  base=$(git -C "$r" rev-parse --abbrev-ref HEAD)
+  printf 'one\n' > "$r/conflict.txt"; git -C "$r" add -A; git -C "$r" commit -qm base
+  git -C "$r" checkout -qb side
+  printf 'side\n' > "$r/conflict.txt"; git -C "$r" commit -qam side
+  git -C "$r" checkout -q "$base"
+  printf 'main\n' > "$r/conflict.txt"; git -C "$r" commit -qam main
+  git -C "$r" branch -f upstream-sim HEAD
+  git -C "$r" config branch."$base".remote .
+  git -C "$r" config branch."$base".merge refs/heads/upstream-sim
+  git -C "$r" merge -q side >/dev/null 2>&1
+  printf '%s\n' "$2" > "$r/conflict.txt"; git -C "$r" add -A; git -C "$r" commit -qm merged
+}
+
+t "push scans content typed while resolving a merge conflict"
+  RM=$(mk_repo)
+  merge_with_resolved "$RM" "AKIAABCDEFGHIJKLMNOP"
+  run_hook "git push" "$RM"
+  expect_exit 2
+  expect_out "blocked a push"
+
+t "control: a merge resolved with clean content pushes"
+  RM2=$(mk_repo)
+  merge_with_resolved "$RM2" "main and side"
+  run_hook "git push" "$RM2"
+  expect_exit 0
