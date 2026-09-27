@@ -21,7 +21,7 @@ never breaks the hook chain.
 import json
 import sys
 import subprocess
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 TELEMETRY_SCHEMA = 1
@@ -50,9 +50,15 @@ def parse_ts(value):
     if not isinstance(value, str) or not value:
         return None
     try:
-        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+        ts = datetime.fromisoformat(value.replace("Z", "+00:00"))
     except Exception:
         return None
+    # An offset-less timestamp parses as naive, a "Z" one as aware, and sorting
+    # or subtracting a mix of the two raises TypeError (BUG-55, Phase 85).
+    # Transcript timestamps are UTC, so read a naive one as UTC.
+    if ts.tzinfo is None:
+        ts = ts.replace(tzinfo=timezone.utc)
+    return ts
 
 
 def empty_bucket():
@@ -93,9 +99,13 @@ def main():
                 if not line:
                     continue
                 try:
-                    events.append(json.loads(line))
+                    ev = json.loads(line)
                 except Exception:
                     continue
+                # Valid JSON that is not an object (null, a number, a list)
+                # crashed the aggregation loop's ev.get() (BUG-41, Phase 85).
+                if isinstance(ev, dict):
+                    events.append(ev)
     except Exception:
         sys.exit(0)
 
