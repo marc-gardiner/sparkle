@@ -259,3 +259,22 @@ t "shipped: every path Sparkle's live prose points at resolves"
   expect_exit 0
   expect_out "VERDICT: PASS"
   expect_no_out "does not exist"
+
+# --- bug hunt 2026-09-27 (ROADMAP.md Phase 86) --------------------------------
+
+t "BUG-76: D1 fires once a file matching a declared-missing PREFIX exists"
+  R76=$(mk_root)
+  md "$R76" README.md "# x"
+  mkdir -p "$R76/benchmark/baselines"
+  printf '{}\n' > "$R76/benchmark/baselines/hello-world-2026-09-01.json"
+  run_ref "$R76"
+  expect_exit 1
+  expect_out "D1 declared-missing entry is stale: benchmark/baselines/hello-world-"
+
+t "BUG-76 control: an unrelated file in the same directory does not trip D1"
+  R76b=$(mk_root)
+  md "$R76b" README.md "# x"
+  mkdir -p "$R76b/benchmark/baselines"
+  printf 'x\n' > "$R76b/benchmark/baselines/README.md"
+  run_ref "$R76b"
+  expect_exit 0

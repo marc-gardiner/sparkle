@@ -225,7 +225,15 @@ done < <(find "$ROOT" -name '*.md' -type f -not -path '*/.git/*' -not -path '*/n
 while IFS= read -r line; do
   [ -z "$line" ] && continue
   prefix=${line%%|*}
-  if [ -e "$ROOT/$prefix" ]; then
+  # A declared-missing entry is a PREFIX (declared_missing() above matches
+  # "$prefix"*), so its staleness is "anything now starts with it" — not "the
+  # prefix itself exists". `benchmark/baselines/hello-world-` is never a file;
+  # `hello-world-2026-09-01.json` is. Testing `-e` on the bare prefix meant D1
+  # could never fire for the one entry this list holds, so the first baseline
+  # to land would have stayed silently exempt forever (bug hunt 2026-09-27,
+  # BUG-76). Globbed from inside $ROOT with the prefix quoted, so neither a
+  # space in the root nor a metacharacter in the prefix changes the match.
+  if [ -e "$ROOT/$prefix" ] || ( cd "$ROOT" 2>/dev/null || exit 1; shopt -s nullglob; m=( "$prefix"* ); [ ${#m[@]} -gt 0 ] ); then
     report "D1 declared-missing entry is stale: $prefix now exists — remove it from DECLARED_MISSING in $(basename "$0")"
   fi
 done <<EOF
