@@ -626,3 +626,66 @@ t "BUG-68 control: a CRLF ledger with a real violation still fails"
   run_pv "$crlf68b"
   expect_exit 1
   expect_out "P3"
+
+# ---------------------------------------------------------------------------
+# Level 1 fast path (2026-09-27). The complexity fork used to send level_1 into
+# build.phase-each, the full build loop, which /sparkle:task's fast path never
+# enters. So a fast-path task could reach learn.reflect only by recording build
+# and verify nodes that never ran: one Hello World run did exactly that and got
+# through, the next refused to and was stopped at reflect. The fast path now
+# has its own node, build.fast-path, whose edge goes to learn.reflect.
+# ---------------------------------------------------------------------------
+
+# l1_ledger <stage> — a Level 1 ledger (no itinerary: a Level 1 task has no plan
+# to confirm) advanced to <stage>: intake | fork | fast | reflect | full.
+l1_ledger() {
+  local out="$TEST_TMP/l1-$1.$RANDOM.yaml"
+  {
+    printf 'provenance:\n'
+    entry spec.intake state created spec.complexity-fork
+    case "$1" in
+      fork)         entry spec.complexity-fork observed level_1 build.fast-path ;;
+      fast|reflect) entry spec.complexity-fork observed level_1 build.fast-path
+                    entry build.fast-path state committed learn.reflect ;;
+      full)         entry spec.complexity-fork observed level_1_full build.phase-each ;;
+    esac
+    [ "$1" = reflect ] && entry learn.reflect state written learn.rules-extract
+    true
+  } > "$out"
+  printf '%s' "$out"
+}
+
+t "Level 1: intake -> fork -> build.fast-path -> learn.reflect is a legal path"
+  run_pv "$(l1_ledger reflect)"
+  expect_exit 0
+
+t "Level 1: learn.reflect may be entered once build.fast-path is done"
+  run_pv "$(l1_ledger fast)" --can-enter learn.reflect
+  expect_exit 0
+  expect_out "PERMIT"
+
+t "Level 1: the fork's level_1 edge is build.fast-path"
+  run_pv "$(l1_ledger fork)" --can-enter build.fast-path
+  expect_exit 0
+  expect_out "PERMIT"
+
+t "Level 1: level_1 recorded against the old build.phase-each edge is a P12 mismatch"
+  old="$TEST_TMP/l1-old.$RANDOM.yaml"
+  { printf 'provenance:\n'
+    entry spec.intake state created spec.complexity-fork
+    entry spec.complexity-fork observed level_1 build.phase-each
+  } > "$old"
+  run_pv "$old"
+  expect_exit 1
+  expect_out "P12"
+
+t "Level 1 --full: level_1_full takes the build loop, build.phase-each"
+  run_pv "$(l1_ledger full)"
+  expect_exit 0
+
+t "Level 1 control: learn.reflect straight after spec.intake is still refused"
+  # Where the 2026-09-27 run that refused to invent entries stood: the fork was
+  # never recorded. The fix is a real route, not a shortcut past the fork.
+  run_pv "$(l1_ledger intake)" --can-enter learn.reflect
+  expect_exit 1
+  expect_out "REFUSE"

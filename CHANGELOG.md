@@ -7,6 +7,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [9.2.3] - 2026-09-27
+
+A Level 1 quick fix can now go on to `/sparkle:reflect` and `/sparkle:ship` honestly.
+Until now its only way past `reflect`'s entry check was to record build and verify steps
+that never ran.
+
+### Fixed
+
+- **`/sparkle:task`'s fast path had no route to `/sparkle:reflect` on the workflow graph.**
+  The complexity fork sent `level_1` into `build.phase-each`, the full build loop, which the
+  fast path never enters. So `learn.reflect`'s entry check refused a fast-path task unless
+  its ledger claimed the build loop and `verify.verify-gate` had run. Two Hello World runs
+  on 2026-09-27 showed both outcomes: one session wrote those entries (`build.phase-each`
+  "all phases complete", `verify.verify-gate` "pass", though neither ran) and got through;
+  the next refused to and was stopped at `reflect`, so `ship` refused too. The graph now
+  has a `build.fast-path` work node — one change, tested and committed — whose edge goes
+  to `learn.reflect`. The fork's `level_1` branch routes there; a new `level_1_full`
+  branch routes `/sparkle:task --full` to `build.phase-each` as before.
+- `commands/task.md` now records the fork as `level_1` → `build.fast-path` (or
+  `level_1_full` → `build.phase-each` with `--full`), appends a `build.fast-path` entry in
+  the same commit as the change, and says plainly never to record a node whose work did
+  not happen.
+
+### Added
+
+- **E6 in `benchmark/smoke.py`'s end-state check:** `scripts/provenance-validator.sh` must
+  accept the fixture's ledger, so a run that reaches the PR step by an illegal route fails.
+  It was deferred from 9.2.2 because no legal Level 1 ledger could reach `reflect` until
+  this fix. Run against the earlier Hello World run with the invented entries, it reports
+  the `level_1` → `build.phase-each` mismatch.
+- Six cases in `tests/scripts/provenance-validator.test.sh` for the Level 1 route (the
+  fast path to `reflect`, `--full` to the build loop, the old route now a P12 mismatch, and
+  a control that `reflect` straight after intake is still refused), and an E6 case in
+  `tests/python/test_benchmark_smoke.py`, whose fixtures now carry real, valid ledgers.
+
+### Changed
+
+- `docs/technical-guide.md`'s workflow diagram shows `build.fast-path`.
+
 ## [9.2.2] - 2026-09-27
 
 The Hello World smoke check now passes only when the work it drove actually exists. It
