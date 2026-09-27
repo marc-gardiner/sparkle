@@ -88,7 +88,7 @@ flowchart LR
     subgraph Spec["spec — decide what to build"]
         SR["spec.research<br/>(optional, also an entry point)"] --> SI["spec.intake"]
         SI --> SCF{"spec.complexity-fork"}
-        SCF -->|"Level 1"| SkipToBuild["straight to build"]
+        SCF -->|"Level 1 --full"| SkipToBuild["straight to build"]
         SCF -->|"Level 2-4"| SP["spec.plan"] --> SPG{"spec.plan-gate"}
         SPG --> SCF2{"spec.design-fork"}
         SCF2 -->|"design decision needed"| SC["spec.design"]
@@ -98,9 +98,10 @@ flowchart LR
 
     subgraph Build["build — build it, one phase at a time"]
         MPE["build.phase-each — loop, one iteration per phase<br/>(detail: §2b)"]
+        FP["build.fast-path — Level 1: one change,<br/>tested and committed by /sparkle:task"]
     end
 
-    Build --> Verify
+    MPE --> Verify
 
     subgraph Verify["verify — prove it actually works"]
         PVG{"verify.verify-gate"} --> PUF{"verify.e2e-fork"} --> PUG{"verify.e2e-gate"}
@@ -113,6 +114,9 @@ flowchart LR
     end
 
     Learn --> Land
+
+    SCF -->|"Level 1"| FP
+    FP --> LR
 
     subgraph Land["land — ship it"]
         LA["land.archive"] --> LP["land.pr"] --> LWC["land.worktree-clean"] --> LDE(["land.done-end"])

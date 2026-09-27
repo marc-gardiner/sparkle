@@ -29,12 +29,16 @@ real halt/error detection; trust it instead of re-deriving a worse copy.
 from __future__ import annotations
 
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import uuid
 from pathlib import Path
 
 from harness import RunConfig, HarnessHalt, run_lifecycle, teardown
+
+PROVENANCE_VALIDATOR = Path(__file__).resolve().parent.parent / "scripts" / "provenance-validator.sh"
 
 
 def _git(sut_dir: Path, *args: str) -> subprocess.CompletedProcess:
@@ -56,6 +60,8 @@ def check_end_state(sut_dir: Path, slug: str) -> list:
           (task implemented the change, not just its bookkeeping)
       E4  the reflection is on it                      (reflect did its job)
       E5  the task's ledger has an entry for land.pr   (ship reached its PR step)
+      E6  scripts/provenance-validator.sh accepts that ledger — the route to
+          land.pr was legal, not just the destination reached
     """
     if not Path(sut_dir).is_dir():
         return [f"E0 no fixture repository at {sut_dir}"]
@@ -84,7 +90,30 @@ def check_end_state(sut_dir: Path, slug: str) -> list:
     if task.returncode == 0 and not re.search(r"^\s*- node: land\.pr\s*$", task.stdout, re.M):
         failures.append(f"E5 the ledger in {task_path} never reached land.pr "
                         "— /sparkle:ship stopped before its PR step")
+    if task.returncode == 0:
+        failures += _check_ledger(task.stdout, task_path)
     return failures
+
+
+def _check_ledger(task_text: str, task_path: str) -> list:
+    """E6: Sparkle's own ledger validator over the task file."""
+    # By full path: on Windows a bare "bash" can resolve to WSL's
+    # System32\bash.exe, not the Git Bash the rest of the suite uses.
+    bash = shutil.which("bash")
+    if bash is None:
+        return ["E6 cannot validate the ledger — no bash on PATH"]
+    with tempfile.TemporaryDirectory() as tmp:
+        ledger = Path(tmp) / "task.md"
+        ledger.write_text(task_text, encoding="utf-8", newline="\n")
+        proc = subprocess.run(
+            [bash, PROVENANCE_VALIDATOR.as_posix(), ledger.as_posix()],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        )
+    if proc.returncode == 0:
+        return []
+    detail = " | ".join(line.strip() for line in proc.stdout.splitlines() if line.strip())
+    return [f"E6 the ledger in {task_path} does not validate "
+            f"(provenance-validator.sh exit {proc.returncode}): {detail}"]
 
 
 def run_smoke(label: str = None) -> bool:
