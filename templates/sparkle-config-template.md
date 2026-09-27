@@ -1,6 +1,6 @@
 # Project Configuration Template
 
-`.sparkle/sparkle-config.md` holds **machine-config only** — settings sparkle reads for routing and automation: version stamp, git/branching keys, the team roster, and E2E defaults. It carries **no** reference or narrative content.
+`.sparkle/sparkle-config.md` holds **machine-config only** — settings sparkle reads for routing and automation: version stamp, git/branching keys, the team roster, E2E defaults, glossary policy, and the opt-in Story Complete universe path. It carries **no** reference or narrative content.
 
 > Component structure, development commands, and test execution strategy do **not** live here — their single home is `.sparkle/standards.md` (see `context/memory-manifest.md`). Project foundation and product context live in `.sparkle/product.md`.
 
@@ -93,6 +93,22 @@ regardless of this key (nothing to check against yet).
                                      #   block - RENAME findings are `naming`, severity Blocker.
                                      #           AMBIGUOUS findings (unratified clusters) are always info,
                                      #           in every mode — there is no canonical decision yet to enforce
+
+## Story Complete
+
+Opt-in spec gate (ROADMAP.md Phase 18a). Set this when the project keeps its
+specification as a [Story Complete](https://github.com/marc-gardiner/story-complete)
+universe. Empty or absent means off, and nothing below changes how Sparkle behaves.
+
+- **universe_path**:                 # repo-relative path to the universe directory, e.g. universe/chronium
+                                     # Set, it does two things (both via scripts/spec-gate.sh):
+                                     #   - /sparkle:build refuses to start until the universe exists,
+                                     #     holds at least one node, and nsm-validate is installed
+                                     #   - every build phase (Step 7) and /sparkle:task's fast path
+                                     #     run `nsm-validate --path <universe_path>`; a spec problem
+                                     #     or a broken setup stops the work before it commits
+                                     # Needs nsm-validate on PATH — Story Complete's Python package
+                                     # `story-complete` (pipx install; see that repo's docs/SETUP.md)
 
 ## Notes
 
