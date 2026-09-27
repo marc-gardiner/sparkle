@@ -108,6 +108,12 @@ if [ -n "$EXPECT" ]; then
   # A manifest written to the wrong path used to skip C3 silently and print PASS — the check
   # disappearing rather than failing. An unusable argument is an error, like any other.
   [ -f "$EXPECT" ] || { echo "commit-guard: --expect file not found: $EXPECT" >&2; exit 2; }
+  # The commit's names are read ONCE into a set. C3 used to re-read the whole NUL-delimited
+  # list for every manifest line — expected × changed iterations of a bash `read`, so a
+  # 2,000-file phase took minutes on a gate that runs at every Step 11. The comparison is
+  # the same whole-name equality; only the lookup changed.
+  declare -A IN_COMMIT
+  while IFS= read -r -d '' cf; do IN_COMMIT["$cf"]=1; done < "$CHANGED_FILE"
   # `|| [ -n "$ef" ]`: a manifest with no trailing newline otherwise drops its last line, which
   # is the same disappearing-check failure one line at a time.
   while IFS= read -r ef || [ -n "$ef" ]; do
@@ -118,11 +124,7 @@ if [ -n "$EXPECT" ]; then
     [ -z "$ef" ] && continue
     # Whole-name equality against the NUL-delimited list — what `grep -Fxq` gave us back
     # when both sides were newline-delimited text.
-    found=0
-    while IFS= read -r -d '' cf; do
-      [ "$cf" = "$ef" ] && { found=1; break; }
-    done < "$CHANGED_FILE"
-    [ "$found" -eq 1 ] || add_fail "C3 reported-present: expected file not in commit: $ef"
+    [ -n "${IN_COMMIT[$ef]+x}" ] || add_fail "C3 reported-present: expected file not in commit: $ef"
   done < "$EXPECT"
 fi
 
