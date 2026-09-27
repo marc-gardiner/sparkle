@@ -75,7 +75,7 @@ equivalence tests. Every change was then mutation-checked — the fix reverted, 
   (ENH-02).
 - Faster, with byte-identical output on the fixtures and on this repo:
   `scripts/glossary-lint.sh` 54.8s → 0.48s on an 800-line file (ENH-01);
-  `scripts/commit-guard.sh` C3 10.4s → 0.08s on a 1,500-file commit (ENH-03);
+  `scripts/commit-guard.sh` C3 10.4s → 0.31s on a 1,500-file commit (ENH-03);
   `scripts/rules-index.sh` + `rules-safety-guard.sh` 6.7s → 2.8s over 60 rules (ENH-04,
   ENH-05); `scripts/structure-scan.sh` 23.4s → 0.32s on a 3,000-file repository (ENH-06);
   `scripts/agent-registry-guard.sh --map` 3.3s → 2.4s (ENH-07);
