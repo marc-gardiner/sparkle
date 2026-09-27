@@ -123,3 +123,51 @@ t "component docs' ## Glossary (Bounded Context) section is included too"
   git_commit_all "$repo"
   run_hash "$repo"; after="$OUTPUT"
   [ "$before" != "$after" ] && _ok || _no "expected a committed component Glossary section to change the hash"
+
+# --- bug hunt 2026-09-27 (ROADMAP.md Phase 86) --------------------------------
+
+# hasher_path <tool>... — a PATH holding git, awk, cut, dirname and the named
+# hash tools, and NOT sha256sum (the macOS shape). Symlinks, so every tool is
+# the host's own binary.
+hasher_path() {
+  local d t
+  d=$(mktemp -d "$TEST_TMP/bin.XXXXXX")
+  for t in git awk cut dirname "$@"; do
+    command -v "$t" >/dev/null 2>&1 && ln -s "$(command -v "$t")" "$d/$t"
+  done
+  printf '%s' "$d"
+}
+
+E74=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+R74=$(mk_c4_repo)
+write_code_doc "$R74" c4-code-a.md "- \`Order\` (entity)"
+git_commit_all "$R74"
+bash "$GLOSSARY_HASH" "$R74" > "$TEST_TMP/h74.expected" 2>/dev/null
+
+if command -v shasum >/dev/null 2>&1; then
+t "BUG-74: with no sha256sum, shasum produces the SAME digest"
+  P74=$(hasher_path shasum)
+  OUTPUT=$(PATH="$P74" "$BASH" "$GLOSSARY_HASH" "$R74" 2>&1); STATUS=$?
+  expect_exit 0
+  expect_out "$(cat "$TEST_TMP/h74.expected")"
+fi
+
+if command -v openssl >/dev/null 2>&1; then
+t "BUG-74: with only openssl, the digest is still the same"
+  P74b=$(hasher_path openssl)
+  OUTPUT=$(PATH="$P74b" "$BASH" "$GLOSSARY_HASH" "$R74" 2>&1); STATUS=$?
+  expect_exit 0
+  expect_out "$(cat "$TEST_TMP/h74.expected")"
+fi
+
+t "BUG-74: with no hash tool at all, exit 2 — never an empty digest"
+  P74c=$(hasher_path)
+  OUTPUT=$(PATH="$P74c" "$BASH" "$GLOSSARY_HASH" "$R74" 2>&1); STATUS=$?
+  expect_exit 2
+  expect_out "no sha256 tool"
+
+t "BUG-74 control: the default path still prints the known empty-input digest"
+  R74e=$(mk_c4_repo)
+  run_hash "$R74e"
+  expect_exit 0
+  expect_out "$E74"

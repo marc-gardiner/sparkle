@@ -87,7 +87,12 @@ for f in "${FILES[@]}"; do
   [ -f "$f" ] || die "changed file not found: $f"
 done
 
-mapfile -t GLINES < "$GLOSSARY"
+# CR stripped on the way in. Every section boundary below is an exact-line
+# match ("## Canonical Terms"), so a CRLF glossary — a Windows checkout, or an
+# editor that writes CRLF — matched no section at all, loaded no lookups, and
+# reported every changed file CLEAN: the check disappearing rather than
+# failing (bug hunt 2026-09-27, BUG-73).
+mapfile -t GLINES < <(tr -d '\r' < "$GLOSSARY")
 GLEN=${#GLINES[@]}
 
 # --- word normalization ------------------------------------------------------
@@ -280,50 +285,82 @@ declare -A SEEN
 rename_count=0
 ambiguous_count=0
 
+# normalize_batch — reads tokens on stdin, one per line, and prints each one's
+# normalize_words form, one per line, in the same order: ONE sed and ONE tr for
+# a whole file's vocabulary. The scan used to call normalize_words and
+# concat_words for every token OCCURRENCE — a sed, a tr and two subshells each,
+# so a 2,000-line source file cost tens of thousands of processes and the check
+# took minutes on exactly the large files it most needs to read.
+normalize_batch() {
+  sed -E '
+    s/([a-z0-9])([A-Z])/\1 \2/g
+    s/([A-Z]+)([A-Z][a-z])/\1 \2/g
+    s/[_-]+/ /g
+  ' | tr '[:upper:]' '[:lower:]'
+}
+
+declare -A NORM          # token -> its normalize_words form, shared across files
+
 for f in "${FILES[@]}"; do
-  lineno=0
-  while IFS= read -r line || [ -n "$line" ]; do
-    lineno=$((lineno + 1))
-    while read -r tok; do
-      [ -z "$tok" ] && continue
-      concat=$(concat_words "$tok")
-      [ -z "$concat" ] && continue
-      [ -n "${EXEMPT[$concat]:-}" ] && continue
+  # Every token occurrence as "<line>:<token>". grep -n numbers the final line
+  # even without a trailing newline, as the old `read || [ -n "$line" ]` did.
+  mapfile -t OCC < <(grep -noE '[A-Za-z_][A-Za-z0-9_]*' "$f")
+  [ "${#OCC[@]}" -gt 0 ] || continue
 
-      best="${WHOLE_LOOKUP[$concat]:-}"
-      # An exempt constituent word is excluded from CANDIDACY only — it says
-      # nothing about any OTHER word in the same multi-word identifier. The
-      # old shape set a whole-token flag and broke out of the loop the moment
-      # any one word was exempt, discarding `best` even when it came from an
-      # earlier, unrelated word: `usrClient` (usr = known-bad variant of
-      # User, Client = an unrelated exempt Bounded Contexts term) stopped
-      # being flagged the moment `Client` was declared exempt, though nothing
-      # about `Client` excuses `usr` (bug hunt 2026-09-26, BUG-47).
-      for one in $(normalize_words "$tok"); do
-        [ -n "${EXEMPT[w:$one]:-}" ] && continue
-        cand="${SINGLE_LOOKUP[$one]:-}"
-        [ -z "$cand" ] && continue
-        case "$cand" in
-          RENAME'|'*) best="$cand" ;;
-          AMBIGUOUS'|'*) [ -z "$best" ] && best="$cand" ;;
-        esac
-      done
-      [ -z "$best" ] && continue
+  # Normalize the tokens this run has not seen yet, in one pass.
+  declare -A PENDING=()
+  for occ in "${OCC[@]}"; do
+    tok="${occ#*:}"
+    [ -n "${NORM[$tok]+x}" ] || PENDING["$tok"]=1
+  done
+  if [ "${#PENDING[@]}" -gt 0 ]; then
+    mapfile -t NEWTOK < <(printf '%s\n' "${!PENDING[@]}")
+    mapfile -t NEWNORM < <(printf '%s\n' "${NEWTOK[@]}" | normalize_batch)
+    for i in "${!NEWTOK[@]}"; do NORM["${NEWTOK[i]}"]="${NEWNORM[i]:-}"; done
+  fi
+  unset PENDING
 
-      dedupe="$f|$concat|$best"
-      [ -n "${SEEN[$dedupe]:-}" ] && continue
-      SEEN["$dedupe"]=1
+  for occ in "${OCC[@]}"; do
+    lineno="${occ%%:*}"
+    tok="${occ#*:}"
+    words="${NORM[$tok]}"
+    concat="${words// /}"
+    [ -z "$concat" ] && continue
+    [ -n "${EXEMPT[$concat]:-}" ] && continue
 
-      kind="${best%%|*}"
-      target="${best#*|}"
-      FINDINGS+=("$f"$'\t'"$lineno"$'\t'"$kind"$'\t'"$tok"$'\t'"$target")
-      if [ "$kind" = "RENAME" ]; then
-        rename_count=$((rename_count + 1))
-      else
-        ambiguous_count=$((ambiguous_count + 1))
-      fi
-    done < <(grep -oE '[A-Za-z_][A-Za-z0-9_]*' <<< "$line")
-  done < "$f"
+    best="${WHOLE_LOOKUP[$concat]:-}"
+    # An exempt constituent word is excluded from CANDIDACY only — it says
+    # nothing about any OTHER word in the same multi-word identifier. The
+    # old shape set a whole-token flag and broke out of the loop the moment
+    # any one word was exempt, discarding `best` even when it came from an
+    # earlier, unrelated word: `usrClient` (usr = known-bad variant of
+    # User, Client = an unrelated exempt Bounded Contexts term) stopped
+    # being flagged the moment `Client` was declared exempt, though nothing
+    # about `Client` excuses `usr` (bug hunt 2026-09-26, BUG-47).
+    for one in $words; do
+      [ -n "${EXEMPT[w:$one]:-}" ] && continue
+      cand="${SINGLE_LOOKUP[$one]:-}"
+      [ -z "$cand" ] && continue
+      case "$cand" in
+        RENAME'|'*) best="$cand" ;;
+        AMBIGUOUS'|'*) [ -z "$best" ] && best="$cand" ;;
+      esac
+    done
+    [ -z "$best" ] && continue
+
+    dedupe="$f|$concat|$best"
+    [ -n "${SEEN[$dedupe]:-}" ] && continue
+    SEEN["$dedupe"]=1
+
+    kind="${best%%|*}"
+    target="${best#*|}"
+    FINDINGS+=("$f"$'\t'"$lineno"$'\t'"$kind"$'\t'"$tok"$'\t'"$target")
+    if [ "$kind" = "RENAME" ]; then
+      rename_count=$((rename_count + 1))
+    else
+      ambiguous_count=$((ambiguous_count + 1))
+    fi
+  done
 done
 
 # --- report -------------------------------------------------------------------

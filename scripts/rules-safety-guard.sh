@@ -69,31 +69,46 @@ CATEGORIES=(
 # or two into a fixed phrase (bug hunt 2026-09-26, BUG-35). A single-word
 # pattern passes through unchanged. Only alnum/apostrophe/hyphen characters
 # appear in the table above, so no further escaping is needed.
+#
+# Sets REPLY rather than printing, so building a regex costs no subshell.
 phrase_regex() {
-  local phrase="$1" words=() i out=""
+  local phrase="$1" words=() i
   IFS=' ' read -ra words <<< "$phrase"
-  for i in "${!words[@]}"; do
-    if [ "$i" -eq 0 ]; then
-      out="${words[0]}"
-    else
-      out="$out([[:space:]]+[[:alnum:]'\''-]+){0,2}[[:space:]]+${words[$i]}"
-    fi
+  REPLY="${words[0]}"
+  for ((i = 1; i < ${#words[@]}; i++)); do
+    REPLY="$REPLY([[:space:]]+[[:alnum:]'\''-]+){0,2}[[:space:]]+${words[$i]}"
   done
-  printf '%s' "$out"
 }
 
+# Every pattern's regex, in table order, and their union.
+REGEXES=(); LABELS=(); PHRASES=(); ALL=""
 for entry in "${CATEGORIES[@]}"; do
-  cat="${entry%%|*}"
-  pats="${entry#*|}"
-  IFS=';' read -ra plist <<< "$pats"
+  IFS=';' read -ra plist <<< "${entry#*|}"
   for p in "${plist[@]}"; do
-    if printf '%s\n' "$TEXT" | grep -Eqi -- "$(phrase_regex "$p")"; then
-      echo "rules-safety-guard: file=$FILE"
-      echo "VERDICT: REJECTED"
-      echo "  - $cat: matched \"$p\""
-      exit 1
-    fi
+    phrase_regex "$p"
+    REGEXES+=("$REPLY"); LABELS+=("${entry%%|*}"); PHRASES+=("$p")
+    ALL="${ALL:+$ALL|}($REPLY)"
   done
+done
+
+# Fast path: ONE grep over the union answers the common case — a safe file —
+# instead of one grep per pattern (18 of them, each behind a subshell), and
+# rules-index.sh runs this once per rule file on every regeneration. Only a
+# file that matches something pays for the ordered walk below, which is what
+# decides WHICH category to report, unchanged.
+if ! printf '%s\n' "$TEXT" | grep -Eqi -- "$ALL"; then
+  echo "rules-safety-guard: file=$FILE"
+  echo "VERDICT: SAFE"
+  exit 0
+fi
+
+for i in "${!REGEXES[@]}"; do
+  if printf '%s\n' "$TEXT" | grep -Eqi -- "${REGEXES[i]}"; then
+    echo "rules-safety-guard: file=$FILE"
+    echo "VERDICT: REJECTED"
+    echo "  - ${LABELS[i]}: matched \"${PHRASES[i]}\""
+    exit 1
+  fi
 done
 
 echo "rules-safety-guard: file=$FILE"
