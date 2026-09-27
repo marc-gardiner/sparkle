@@ -1,0 +1,60 @@
+# Canonical Glossary — Plausible Analytics
+#
+# Source: internally authored open source product brief POC.
+# Universe models the Plausible Analytics product (plausible.io) as a product spec.
+# Character and narrative framing are universe-authored; product behaviour references
+# Plausible's published documentation and positioning.
+#
+# This universe is a product brief, not a fan work. The product exists; the
+# character (Indie Developer) is a universe-authored archetype, not a real person.
+
+source: "Plausible Analytics — internally authored product brief POC"
+version: "universe-model-v1.0"
+
+characters:
+  - canonical: "The Indie Developer"
+    universe_id: "character.indie-dev"
+    note: "Universe-authored archetype. A developer running small personal or side projects who wants honest, privacy-respecting traffic data without complexity."
+
+roles:
+  - canonical: "indie developer"
+    also_known_as: ["indie dev"]
+    note: "The canonical archetype for this universe. Self-hosted infrastructure comfort, low tolerance for dashboard complexity, privacy-first values."
+
+domain_terms:
+  - canonical: "analytics tracker"
+    universe_id: "object.analytics-tracker"
+    note: "The Plausible script tag or package that records page visits. Does not use cookies; does not collect personal data."
+
+  - canonical: "dashboard"
+    note: "The Plausible analytics interface. The important number on the dashboard is page visitors. Everything else is supporting detail."
+
+  - canonical: "no personal data"
+    universe_id: "rule.no-personal-data"
+    note: "The rule that the analytics tracker does not collect or store personally identifiable information."
+
+locations:
+  - canonical: "embed config"
+    universe_id: "location.embed-config"
+    note: "The setup/configuration surface — adding the tracking script to a site."
+
+  - canonical: "empty dashboard"
+    universe_id: "location.empty-dashboard"
+    note: "The dashboard state before any data has been recorded."
+
+  - canonical: "live dashboard"
+    universe_id: "location.live-dashboard"
+    note: "The dashboard with live traffic data visible."
+
+commonly_confused:
+  - correct: "indie developer"
+    wrong: "developer"
+    note: "The archetype is specifically an indie developer — someone running personal projects, not a developer at a company. Use the full archetype name for precision."
+
+  - correct: "analytics tracker"
+    wrong: "script"
+    note: "Use 'analytics tracker' in universe prose. 'Script' is too generic and doesn't identify the object."
+
+  - correct: "no personal data"
+    wrong: "privacy-compliant"
+    note: "'Privacy-compliant' is vague. The canonical rule is 'no personal data' — use this to stay consistent with rule.no-personal-data."

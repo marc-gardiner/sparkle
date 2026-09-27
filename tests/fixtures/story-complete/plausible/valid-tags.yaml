@@ -1,0 +1,14 @@
+# Valid Tags — Plausible Analytics Universe
+#
+# Controlled vocabulary for all tag values used in this universe's nodes.
+# Before adding a new tag to any node, add it here first.
+# A tag not in this file used in a node is a Phase 1 gate failure.
+#
+# Derived from: audit of all authored nodes as of 2026-06-02.
+
+# Universe identity
+- oss-product-brief  # universe type: open-source product brief POC
+
+# Authoring context
+- poc                # proof-of-concept universe
+- product-spec       # universe models a real product as a narrative specification

@@ -165,7 +165,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **15** | Prove it works | Nothing has ever run Sparkle end to end. Needs Phase 6 first, so the first run's fork inputs are captured rather than thrown away. |
 | **16** | Glossary teeth | **Shipped 2026-08-18.** `scripts/glossary-lint.sh` (Tier 0, RENAME vs AMBIGUOUS) and `scripts/glossary-hash.sh` (the one canonical `terms_input_hash`, shared by the aggregator and doctor's new C14 staleness check) plus a `glossary_enforcement` config key (`off`/`warn`/`block`) wired into `build-code-reviewer-agent.md`'s new Step 0.5. Bounded-context exemption has a dedicated regression test. |
 | **17** | Telemetry | Same setup session as Phase 15. Answers which agents ever fire, and which context files actually load. |
-| **18** | Story Complete seam 2 — the gate | **Pulled forward 2026-08-13** (Marc): the driving goal right now is getting Sparkle ready to integrate with Story Complete, and this seam has no stated dependency on Phases 2–17 ahead of it — it was sequenced there, not blocked there. The highest-value structural change in the roadmap and one of the smallest. The whole enforcement thesis in one edit. |
+| **18** | Story Complete seam 2 — the gate | **18a shipped in 9.2.0 (2026-09-27)**: the opt-in `nsm-validate` gate. It proves the universe is present and valid, not that the tests cover it. **18b (Test Continuity) is blocked** on Story Complete's BUG-A01 and Priority 9. Next: use 18a on Chronium before Phase 19 starts. |
 | **19** | Story Complete seams 1 and 4 | **Pulled forward with 18, same reason.** Staged, each proven on real work before the next. Seam 1 supersedes Phase 11's loading fix — measure there, replace here. Seam 3 rides Seam 4's tool call. **Seam 4's authoring half stays blocked on Phase 22** even at this position — the move changes where the phase sits in the queue, not what it's allowed to start before. |
 | **20** | Workflow graph III — the `make` lane | **Shipped 2026-08-18.** 11 new nodes give `batch-each`, the bundled `integration-fix-each`, and `review-gate`/`review-fix-each` explicit bodies and budgets; the recovery ladder was proven not to fit the schema and stays prose — see `docs/workflow-graph-design.md` §9d. |
 | **21** | Effort sweep and cache measurement | Now has a baseline *and* a harness to sweep against. Both items are lossy — neither is safe before Phase 14. |
@@ -939,59 +939,51 @@ flagged this as high priority given the clarified impact**): `docs/story-complet
 Build one seam at a time and use it on real work before starting the next. **Seam 2 is the one to
 reach for if only one thing gets built.** Seams 1 and 4 are Phase 19.
 
-**Readiness assessed 2026-09-24: split into 18a and 18b, because half of Seam 2 can start and
-half cannot.** Checked against the Story Complete repo on disk (`main` at `4c4526d`), not against
-notes about it. What was found:
+**Readiness assessed 2026-09-24: split into 18a and 18b, because half of Seam 2 could start and
+half could not.** Checked against the Story Complete repo on disk (`main` at `4c4526d`), not against
+notes about it.
 
-- **Story Complete's own gate-integrity bugs are still open**, and its roadmap (2026-08-29)
-  ordered their fix ahead of Continuity for that reason. BUG-A01/A02: Continuity reports `pass`
-  over evidence it never gathered, because the pytest extractor drops every class-based test's
-  result. BUG-A03: `nsm-validate --universe` over an empty directory reports PASS, exit 0, on the
-  branch `action.yml` runs. A04-A06 (an empty `resolution_note` clears a merge block, a duplicate
-  node `id` deletes a node, a null scene reference validates clean) make the validator lenient
-  rather than empty. Consuming these now would hand Sparkle a gate that can pass over nothing,
-  which is the failure this phase exists to remove.
-- **There is no single "Continuity Ledger" tool to call.** What ships is `continuity_plan.py`,
-  `extract_pytest.py`, `continuity_manifest.py`, `continuity_check.py` (layers 0-3, `--format
-  agent`) and `eval_writer.py`: four steps (plan, run tests, extract a manifest, check), not one
-  command. The extractor reads pytest only, and Layer 3 has not yet run against a real suite,
-  not even Story Complete's own self-model.
-- Story Complete now numbers the Test Continuity validator Priority 9, blocked on Priority 6.
-  `docs/story-complete-integration-design.md` § 7.2 still says Priority 7.
+**18a shipped in 9.2.0 (2026-09-27)** — the opt-in `nsm-validate` gate, `scripts/spec-gate.sh`, at
+build entry, Step 7.4 and `/sparkle:task`'s fast path. See `CHANGELOG.md`. What it proves is
+narrower than this phase first claimed: **the universe is present and internally valid** —
+schema, references, graph, universe assertions. It does **not** stop a phase passing on green
+tests for the wrong feature. That needs the tests linked to the spec's scenes, which is Test
+Continuity — 18b below. Known validator gaps it cannot see (Story Complete BUG-A04, BUG-A06) are
+listed in every trust package that ran it (`context/ship/trust-package.md`).
 
-- [ ] **18a: the `nsm-validate` gate.** Startable once BUG-A03 is fixed in Story Complete. Until
-      then Sparkle can guard for itself by refusing a universe with zero nodes, and should list
-      A04-A06 under the Trust Package's `### Not covered` (Phase 62) as known validator gaps
-      rather than imply the spec was fully checked. This is the half that stops a phase passing
-      on green tests for the wrong feature. It does not conflict with Phase 23's "delete
-      verification scaffolding": that removes prose asking the model to double-check itself,
-      while this adds a deterministic checker the model cannot talk its way past. Work:
-  - [ ] A universe path key in the project's `sparkle-config`, and a "refuse to build without a
-        universe" rule at build entry, for projects that opt in.
-  - [ ] `build-verifier-agent` returns one more line, `spec:`, from `nsm-validate --universe
-        <path>`. It stays run-and-report; the orchestrator owns the gate decision. The CLI
-        already separates a usage problem from a spec problem in its exit codes, so map them
-        rather than collapsing both to FAIL.
-  - [ ] Coordinate with Phase 77's proposed `WARN` state: two of Continuity's rules only warn,
-        so a binary PASS/FAIL cannot carry them.
-  - [ ] Decide the Level 1 fast path, which skips the verifier
-        (`docs/story-complete-integration-design.md` § 4.4). Leave it open and enforcement has a
-        hole; close it and `/sparkle:task` gets heavier. Marc to rule.
-  - [ ] Test against a fixture universe from Story Complete's `universes/`, plus an empty one
-        that must fail.
-  - [ ] Ship: `reference-guard.sh`, `bash tests/run.sh`, changelog, minor bump.
-- [ ] **18b: the Continuity check.** Blocked on Story Complete Priority 6 (the bug-hunt
-      remediation) and Priority 9 (the validator). Not one command, so Sparkle wraps the four
-      steps in a Tier 0 script once those settle. Two constraints to design around: the
-      extractor is pytest-only, so any other stack needs a runner adapter; and Story Complete's
+**No `WARN` state yet — so the gate is binary, and here is what one would carry.** Phase 77's
+shared `WARN` value is still unbuilt, so `spec:` is PASS or it blocks. Two things are folded into
+PASS today that a `WARN` would surface instead: `nsm-validate`'s own `Overall: WARN` (warn-severity
+issues, which it exits 0 on — `spec-gate.sh` reports these as `PASS with warnings`, and the Trust
+Ledger records `pass-with-warnings`), and, once 18b lands, the two Continuity rules that only warn.
+When Phase 77 builds `WARN`, map both to it rather than inventing a spec-specific third state.
+
+- [ ] **18b: the Continuity check.** Blocked on Story Complete's BUG-A01 (Continuity reports
+      `pass` over outcomes it never judged; ruled 2026-09-24, not yet built) and Priority 9 (the
+      validator). Not one command — `continuity_plan.py`, `extract_pytest.py`,
+      `continuity_manifest.py`, `continuity_check.py` are four steps — so Sparkle wraps them in a
+      Tier 0 script once those settle, beside `spec-gate.sh`. Two constraints to design around:
+      the extractor is pytest-only, so any other stack needs a runner adapter; and Story Complete's
       own plan runs the first real pass in baseline mode, which reports and blocks nothing, so
-      Sparkle should consume it that way first. Revisit when Story Complete's Priority 9 has had
-      a first real run. Also correct the "Priority 7" wording in the design doc's § 7.2 then.
+      Sparkle should consume it that way first. Revisit when Story Complete's Priority 9 has had a
+      first real run. Also correct the "Priority 7" wording in the design doc's § 7.2 then
+      (Story Complete numbers it Priority 9).
+- [ ] **Use 18a on real work before Phase 19 starts.** Run `/sparkle:ignite` on Chronium with
+      `universe_path: universe/chronium` and build with it. Story Complete's only release tag,
+      `v0.2.0`, predates its BUG-A03 fix, so a machine installed per its `docs/SETUP.md` reports
+      PASS over an empty universe — `spec-gate.sh` refuses that itself, but the install should
+      move to a tag that carries the fix once one exists.
+- [ ] **Raise with Story Complete: a crash reads as a spec failure.** Found by hand while
+      building 18a: a node whose `"id"` is a number crashes Pass 1
+      (`nsm/_pass1.py` `_p1_check_id_prefix`, `AttributeError`), and an uncaught Python exception
+      exits 1 — `nsm-validate`'s code for "the spec has a problem". `spec-gate.sh` reads a
+      traceback as `ERROR`, whatever the code, so Sparkle is safe; the validator should report
+      the bad id as a Pass 1 issue instead of crashing.
 
 **Boundary: already written down.** `docs/story-complete-integration-design.md` § 4.2 and § 4.3
 state it: the universe holds what must be true and Sparkle holds how work moves; a phase is a
 workflow artifact and never becomes a node; test commands, runners and framework specifics stay
-in project config. Nothing further needs writing before 18a starts.
+in project config. Nothing further needed writing before 18a, and 18a did not change it.
 
 ---
 
@@ -1059,6 +1051,16 @@ on Phase 22** — do not wire self-reported evidence to a validator.
       `bounded context` and a Story Complete `arc.` boundary name the same partition or two
       different ones. Unresolved until Seam 4 exists to check it against — tracked here, not as a
       Phase 30 deliverable.
+- [ ] **Move the `story-complete-quiz` skill into Sparkle.** It lives in Chronium today. It samples
+      ten nodes from a universe, asks the user to predict each one's outcome, and logs every
+      mismatch — a spot-check of the universe against the user's own mental model. That is the
+      human half of the check Phase 18a's `nsm-validate` gate does mechanically: the validator
+      proves the universe is internally valid, the quiz checks it says what the person believes
+      it says, and neither can do the other's job. It belongs beside the gate, for any project
+      that set `universe_path`. Keep it diagnostic only, as it is now — it never edits universe
+      content — and keep its history separate from Test Continuity's numbers
+      (`docs/story-complete-integration-design.md` § 7.4 explains why the two stay two metrics).
+      Move it once 18a has been used on real work, per the "one seam at a time" rule above.
 - [ ] **Later — rule promotion.** A `_learned/` entry with sufficient `evidence_count` graduates
       into a `rule.` node, at which point the validator enforces what was previously a suggestion.
       The most novel mechanism in the combined system, and the best argument for the whole design —
@@ -3714,7 +3716,8 @@ other two are gaps this pass found underneath it.
 - [ ] **A third verdict state for what's currently folded silently into a PASS.**
       `build-verifier-agent`'s `preexisting_failures`, `build-standards-agent`'s Major findings and
       "PASS WITH DEFERRED UPGRADES," and `build-adversarial-verifier-agent`'s mutation survivors
-      are all "not blocking, but worth surfacing" — today each is a different ad-hoc field inside
+      are all "not blocking, but worth surfacing" — as is Phase 18a's `spec: pass-with-warnings`
+      (`nsm-validate`'s own `Overall: WARN`, which it exits 0 on) — today each is a different ad-hoc field inside
       an otherwise-binary PASS/FAIL or CLEAN/DEFECT_FOUND verdict. Add one shared `WARN` value
       (amber) alongside the existing `PASS`/`FAIL` (green/red) so these categories render as a
       real third state in the Trust Ledger instead of being reconstructed by a reader scanning

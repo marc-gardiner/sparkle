@@ -155,7 +155,7 @@ flowchart TD
     end
 
     BatchEach --> IntEach["build.integration-fix-each — loop"]
-    subgraph IntLoop["Step 7 — full suite + build + lint"]
+    subgraph IntLoop["Step 7 — full suite + build + lint (+ spec, opt-in)"]
         IR["build.integration-run"] --> IG{"build.integration-gate"}
         IG -->|"fail"| IF["build.integration-fix"] --> IR
     end
