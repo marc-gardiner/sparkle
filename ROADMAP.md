@@ -4332,83 +4332,13 @@ a standalone skill.
 
 ---
 
-## Phase 85 — Bug-hunt: 8 open defects in the status line, telemetry and benchmark tools
+## Phase 85 — Bug-hunt: one lower-confidence note left open
 
 Opened 2026-09-26 with 25 verified defects from an adversarial sweep of `hooks/`, `scripts/`,
-`templates/`, `benchmark/` and `tools/`. 17 are fixed and recorded in `CHANGELOG.md`:
-BUG-31–38, 45, 46 and 48, and BUG-43, 44, 47, 49, 50 and 56 (fixed by PR #151, shipped in
-9.1.5, recorded there after the fact). The eight below are still open. Each has a failing
-repro test gated behind `SPARKLE_BUGHUNT=1`, with an ungated control case beside it that
-asserts the neighbouring correct behaviour — a fix that turns a control red is too broad:
+`templates/`, `benchmark/` and `tools/`. All 25 are fixed and recorded in `CHANGELOG.md`, the
+last eight in 9.1.7. BUG-42 below was never one of the 25: it is a lower-confidence
+observation with no repro test, kept for the record.
 
-```bash
-SPARKLE_BUGHUNT=1 bash tests/run.sh bug-hunt                    # BUG-39, 51, 52
-SPARKLE_BUGHUNT=1 python3 -m pytest tests/python -q -k bughunt  # BUG-40, 41, 53, 54, 55
-```
-
-Checked 2026-09-27: those two commands show exactly these eight red and nothing else.
-BUG-42, last, is a lower-confidence observation with no repro test, kept for the record.
-When a defect here is fixed, drop its `bug_gate`/`skipif`, move it to `CHANGELOG.md`, and
-delete its entry.
-
-- [ ] **BUG-39 — `tools/context-status-line/status-helper.sh`:46.** The PID-to-session
-      lookup (`grep -rl "\"pid\":$WALK" ...`) is an unanchored substring match with no
-      trailing delimiter. Any session file whose PID has the real ancestor PID as a numeric
-      *prefix* (`"pid":123` when walking PID `12`) matches, and the status line silently
-      reports a concurrent, unrelated session's context percentage and token counts as its
-      own — a silent cross-session data mix, not a crash, and it renders as a plausible
-      number. Repro: `tests/bug-hunt/tools-status-line-2.test.sh`.
-- [ ] **BUG-40 — `benchmark/compare.py`:170-182 (`quality_gate`).** `git diff --numstat`
-      renders a detected rename with compact `{old => new}` syntax in the path field;
-      `Path(path).match(g)` never matches that syntax against any glob (the final path
-      component ends in `}`, not a real extension), so the line's net LOC delta is dropped
-      from BOTH the production and test buckets. A production file renamed and grown via
-      `git mv` + edit, with no paired test change, leaves `production_loc_delta == 0` and
-      `coverage_held == True` — the exact case this gate exists to catch passes vacuously.
-      Repro: `tests/python/test_bughunt_compare_2.py`.
-- [ ] **BUG-41 — `templates/claude_telemetry.py`:96,109-135.** `events.append(json.loads(line))`
-      only guards the JSON-decode step; a transcript line that is syntactically valid JSON but
-      not an object (a bare `null`, a number, a list) is appended as-is. The aggregation loop's
-      unconditional `ev.get("message", {})` then raises `AttributeError` on a non-dict `ev`.
-      Unlike every other stage in this file — and unlike the sibling
-      `templates/claude_transcript_to_md.py`, whose `main()` wraps everything so it "always
-      exits 0" — this loop has no surrounding `try`/`except`, so instead of the documented
-      graceful-degradation path the script crashes with an unhandled traceback and that
-      session's telemetry record is silently and completely lost. Repro:
-      `tests/python/test_bughunt_telemetry.py`.
-- [ ] **BUG-51 — `tools/context-status-line/install.sh`:74-78.** `--uninstall` and
-      `--help` are the only recognized flags; anything else is rejected with
-      "unknown argument ... (expected --install, --uninstall or --help)" — but there is no
-      branch anywhere matching `--install`, the exact flag that error message names as
-      valid. `bash install.sh --install` is rejected by its own advertised usage. Repro:
-      `tests/bug-hunt/tools-status-line-3.test.sh`.
-- [ ] **BUG-52 — `tools/context-status-line/install.sh`:90-91.** `cp "$SETTINGS"
-      "${SETTINGS}.bak"` unconditionally overwrites the backup with whatever
-      `settings.json` CURRENTLY contains. After a first successful install,
-      `settings.json` already carries the Sparkle-injected `.statusLine`; running the
-      installer a second time (an ordinary re-install) overwrites `.bak` with that
-      already-modified state, permanently losing the user's true pre-install original.
-      Repro: `tests/bug-hunt/tools-status-line-3.test.sh`.
-- [ ] **BUG-53 — `templates/claude_transcript_to_md.py`:186-217 (`format_tool_result`).**
-      The "generic result" JSON fallback only fires when NONE of
-      `stdout`/`stderr`/`exit_code` are present. A result dict carrying `exit_code`
-      alongside OTHER fields (`interrupted`, `duration_ms`, ...) takes the known-field
-      branches and silently drops everything else, with no marker that anything was
-      omitted — in a session log whose whole job is a faithful record, an interrupted
-      tool call renders identically to a clean one. Repro:
-      `tests/python/test_bughunt_transcript_2.py`.
-- [ ] **BUG-54 — `benchmark/smoke.py`:36-48 (`run_smoke`).** `teardown()` runs only after
-      the try/except around `run_lifecycle()`, reached only on success or specifically
-      `HarnessHalt`. Any OTHER exception (a subprocess failure, a timeout) propagates
-      straight out of `run_smoke()` uncaught, so `teardown()` — whose job is cleaning up
-      the run's throwaway worktree/branch — never runs, leaking both. Repro:
-      `tests/python/test_bughunt_smoke.py`.
-- [ ] **BUG-55 — `templates/claude_telemetry.py`:49-55,114-116,138-140, a second and
-      independent crash in the same unguarded aggregation loop as BUG-41.** `parse_ts()`
-      parses a `Z`-suffixed timestamp as timezone-aware and an offset-less one (the
-      schema's own comment calls the format undocumented) as timezone-naive; both land in
-      the same list, which is then sorted and subtracted pairwise. Comparing a naive and an
-      aware datetime raises `TypeError`. Repro: `tests/python/test_bughunt_telemetry.py`.
 - [ ] **BUG-42 — `hooks/auto-approve-plugin-reads.sh`:83, lower confidence.** The plugin-root
       boundary check (`"$NORMALIZED_PATH" == "$NORMALIZED_ROOT/"*`) interpolates
       `$NORMALIZED_ROOT` unquoted on the right of `[[ ]]`, so a glob metacharacter in

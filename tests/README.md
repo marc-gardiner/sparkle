@@ -131,8 +131,11 @@ wrong so a future change is visible; a bug-hunt case asserted the **correct**
 behaviour of a defect that still existed, so it was red on the day it was
 written and became an ordinary regression test the moment the bug was fixed.
 
-**Every gate is gone.** All 30 defects shipped across Phase 54 PR1–PR5, so every
-case here now runs unconditionally in the ordinary suite:
+**Every gate is gone.** All 30 of Phase 54's defects shipped across PR1–PR5.
+Phase 85's hunt (2026-09-26) brought `bug_gate` back for its unfixed repros, and
+the last eight — BUG-39, 40, 41, 51, 52, 53, 54 and 55 — shipped in 9.1.7. So
+every case here, and every `tests/python/test_bughunt_*` file, now runs
+unconditionally in the ordinary suite:
 
 ```bash
 bash tests/run.sh bug-hunt     # green, like any other directory
@@ -140,7 +143,8 @@ bash tests/run.sh bug-hunt     # green, like any other directory
 
 `SPARKLE_BUGHUNT` no longer gates anything — shell or Python — and `bug_gate`
 has been deleted from `gate.sh` along with its last caller. Setting the variable
-changes nothing. What remains in `gate.sh` is fixtures: the paths `run.sh` does
+changes nothing. Phase 85's BUG-42 is still open, but it never had a repro test,
+so nothing here waits on it. What remains in `gate.sh` is fixtures: the paths `run.sh` does
 not export, plus the repo and hook helpers these cases need beyond
 `tests/lib/assert.sh`.
 
@@ -151,7 +155,7 @@ behaviour. A fix that turns a control red is too broad.
 permanent home: with no gates left, the cases belong in `tests/scripts/` and
 `tests/hooks/` beside their siblings and `gate.sh`'s fixtures belong in
 `tests/lib/assert.sh`. That move is tracked in `ROADMAP.md` Phase 54 and is
-deliberately not bundled with the fixes — relocating 72 green cases is a
+deliberately not bundled with the fixes — relocating its green cases is a
 test-layout change, and doing it inside a fix PR would bury the fixes.
 
 The two Python files keep their `test_bughunt_*` names and their per-bug
