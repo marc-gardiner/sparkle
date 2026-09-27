@@ -84,9 +84,11 @@ def test_control_a_successful_run_is_torn_down():
     def fake_teardown(config, keep):
         teardown_calls.append((config, keep))
 
+    # A passing run is now two things: run_lifecycle() returns, and the work
+    # it drove is in the fixture (check_end_state, test_benchmark_smoke.py).
     with mock.patch.object(smoke, "run_lifecycle", lambda config: []), mock.patch.object(
-        smoke, "teardown", fake_teardown
-    ):
+        smoke, "check_end_state", lambda sut, slug: []
+    ), mock.patch.object(smoke, "teardown", fake_teardown):
         assert smoke.run_smoke("test-label-3") is True
 
     assert [keep for _, keep in teardown_calls] == [False]
