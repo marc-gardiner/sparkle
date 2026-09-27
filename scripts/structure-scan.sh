@@ -121,12 +121,63 @@ max_imports=0; max_imports_file=""
 large_list=""
 todo_count=0
 
+# Every source file is measured in ONE awk pass (batched by xargs), not with a
+# `wc`, a `tr` and two `grep`s each — four processes per file made a 3,000-file
+# repository take ~23s at every archive. The awk reads each file with RS set to
+# a control character that source text does not contain, so a file is (almost
+# always) one record and its line count is the number of newlines in it: exactly
+# `wc -l`, including a last line with no trailing newline, which awk's own NR
+# would count one higher. Import and TODO lines are counted from the same read,
+# matched with the same EREs the greps used (passed through ENVIRON, so awk
+# applies no escape processing to them). Results come back one line per file in
+# argument order, so no filename is ever parsed out of the output.
+SRC=()
 while IFS= read -r -d '' f; do
   [ -z "$f" ] && continue
   is_source "$f" || continue
   [ -f "$REPO/$f" ] || continue          # a tracked-but-deleted path in a dirty tree
-  n=$(wc -l < "$REPO/$f" 2>/dev/null | tr -d ' ') || continue
-  [ -z "$n" ] && continue
+  SRC+=("$f")
+done < "$SCAN_TMP/files"
+
+MEASURE='
+  BEGIN {
+    RS = "\001"
+    for (a = 1; a < ARGC; a++) {
+      f = ARGV[a]; nl = 0; imp = 0; todo = 0; part = ""; ok = 0
+      while ((r = (getline rec < f)) > 0) {
+        if (!ok) ok = 1
+        nl += gsub(/\n/, "&", rec)
+        n = split(rec, L, "\n")
+        # A record boundary inside a line (the separator character itself in
+        # the file) re-joins the halves, separator included, before matching.
+        if (ok > 1) L[1] = part "\001" L[1]
+        ok++
+        for (i = 1; i < n; i++) {
+          if (L[i] ~ ENVIRON["IMPORT_RE"]) imp++
+          if (L[i] ~ /(TODO|FIXME|HACK|XXX)/) todo++
+        }
+        part = L[n]
+      }
+      if (part != "") {
+        if (part ~ ENVIRON["IMPORT_RE"]) imp++
+        if (part ~ /(TODO|FIXME|HACK|XXX)/) todo++
+      }
+      close(f)
+      if (r < 0 && !ok) print "-"; else print nl, imp, todo
+    }
+    exit
+  }'
+MEASURED=()
+if [ "${#SRC[@]}" -gt 0 ]; then
+  mapfile -t MEASURED < <(cd "$REPO" && printf '%s\0' "${SRC[@]}" \
+    | IMPORT_RE="$IMPORT_RE" LC_ALL=C xargs -0 awk "$MEASURE" 2>/dev/null)
+fi
+
+for idx in "${!SRC[@]}"; do
+  f="${SRC[idx]}"
+  m="${MEASURED[idx]:--}"
+  [ "$m" = "-" ] && continue             # unreadable: counted toward nothing, as before
+  read -r n imp t <<< "$m"
 
   if is_test "$f"; then
     test_files=$((test_files + 1)); test_lines=$((test_lines + n))
@@ -153,12 +204,10 @@ while IFS= read -r -d '' f; do
     [ "$n" -ge $(( (LIMIT * 9 + 4) / 5 )) ] && huge_files=$((huge_files + 1))
     if [ "$n" -gt "$max_lines" ]; then max_lines=$n; max_lines_file="$f"; fi
 
-    imp=$(grep -cE "$IMPORT_RE" "$REPO/$f" 2>/dev/null) || imp=0
     if [ "$imp" -gt "$max_imports" ]; then max_imports=$imp; max_imports_file="$f"; fi
   fi
-  t=$(grep -cE '(TODO|FIXME|HACK|XXX)' "$REPO/$f" 2>/dev/null) || t=0
   todo_count=$((todo_count + t))
-done < "$SCAN_TMP/files"
+done
 
 # test:source as a percentage of test LINES to production LINES, integer, so the
 # ledger stays greppable and diffable without a float dependency.
