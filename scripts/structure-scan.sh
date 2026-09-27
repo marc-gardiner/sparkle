@@ -169,7 +169,8 @@ MEASURE='
   }'
 MEASURED=()
 if [ "${#SRC[@]}" -gt 0 ]; then
-  mapfile -t MEASURED < <(cd "$REPO" && printf '%s\0' "${SRC[@]}" \
+  # A read loop, not mapfile: this script runs under macOS's bash 3.2.
+  while IFS= read -r mline; do MEASURED+=("$mline"); done < <(cd "$REPO" && printf '%s\0' "${SRC[@]}" \
     | IMPORT_RE="$IMPORT_RE" LC_ALL=C xargs -0 awk "$MEASURE" 2>/dev/null)
 fi
 

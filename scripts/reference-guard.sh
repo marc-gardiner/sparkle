@@ -194,16 +194,25 @@ else
   : > "$REFS"
 fi
 
-# REFS_OF[<file-index>,<1|2>] — that file's R1 or R2 references, one per line.
-declare -A REFS_OF
+# The sorted records, as three parallel indexed arrays (not `declare -A`: this guard
+# runs under macOS's bash 3.2). They are in file-index order, so the loop below walks
+# them with one cursor, taking each file's R1 run and then its R2 run.
+RI=(); RK=(); RR=()
 while IFS=$'\t' read -r ri rk rref; do
-  REFS_OF[$ri,$rk]+="$rref"$'\n'
+  RI+=("$ri"); RK+=("$rk"); RR+=("$rref")
 done < "$REFS"
+cursor=0
+
 
 for fi in "${!SCAN[@]}"; do
   f="${SCAN[fi]}"
   rel="${f#"$ROOT"/}"
   scanned=$((scanned + 1))
+  # Taken in this shell, not a $(...) subshell, so the cursor advance sticks.
+  r1=""; while [ "$cursor" -lt "${#RI[@]}" ] && [ "${RI[cursor]}" -eq "$fi" ] && [ "${RK[cursor]}" -eq 1 ]; do
+    r1+="${RR[cursor]}"$'\n'; cursor=$((cursor + 1)); done
+  r2=""; while [ "$cursor" -lt "${#RI[@]}" ] && [ "${RI[cursor]}" -eq "$fi" ] && [ "${RK[cursor]}" -eq 2 ]; do
+    r2+="${RR[cursor]}"$'\n'; cursor=$((cursor + 1)); done
 
   # R1 — ${CLAUDE_PLUGIN_ROOT}/<path>. Strip trailing punctuation prose leaves behind.
   # A bracket expression as a %% pattern still only ever matches ONE character
@@ -229,7 +238,7 @@ for fi in "${!SCAN[@]}"; do
     # was used (bug hunt 2026-09-26, BUG-43).
     declared_missing "$path" && { missing_hits=$((missing_hits + 1)); continue; }
     report "R1 $rel: \${CLAUDE_PLUGIN_ROOT}/$path does not exist"
-  done <<< "${REFS_OF[$fi,1]:-}"
+  done <<< "$r1"
 
   # R2 — repo-relative paths in backticks, limited to the directories that hold
   # executables, templates, and context files. Prose names these constantly and
@@ -241,7 +250,7 @@ for fi in "${!SCAN[@]}"; do
     resolves "$ref" && continue
     declared_missing "$ref" && { missing_hits=$((missing_hits + 1)); continue; }
     report "R2 $rel: \`$ref\` does not exist"
-  done <<< "${REFS_OF[$fi,2]:-}"
+  done <<< "$r2"
 
   # R3 — named-section citations, `§ Heading Text` or `path § Heading Text`, both
   # inside one backtick span (a span split across two lines is an authoring bug —

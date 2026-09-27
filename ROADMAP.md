@@ -4679,7 +4679,7 @@ Open questions this hunt could not settle alone are in
 
 - [x] **ENH-01** `glossary-lint.sh` — one sed pass per file's vocabulary: 54.8s → 0.48s.
 - [x] **ENH-02** `hooks/lib/hook-common.sh` — one `jq` per hook call; one segment walker.
-- [x] **ENH-03** `commit-guard.sh` C3 — set lookup: 10.4s → 0.08s (1,500 files).
+- [x] **ENH-03** `commit-guard.sh` C3 — set lookup: 10.4s → 0.31s (1,500 files).
 - [x] **ENH-04** `rules-index.sh` — sort once; Pattern Overlaps in one awk pass.
 - [x] **ENH-05** `rules-safety-guard.sh` — one grep over the union for a safe file
       (with ENH-04: 6.7s → 2.8s over 60 rules).
