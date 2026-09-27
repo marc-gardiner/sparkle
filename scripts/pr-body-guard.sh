@@ -101,13 +101,30 @@ TEXT=$(while IFS= read -r _line; do
   printf '%s\n' "$_line"
 done <<< "$TEXT")
 
+# VISIBLE is the body as a reader sees it: every HTML comment removed, across
+# lines. B1, B4 and W1 judge whether a section has CONTENT, and a comment is not
+# content -- but they only skipped a line that itself began with `<!--` or `-->`,
+# so the inner lines of a multi-line comment counted as prose. The repo's own
+# .github/pull_request_template.md puts a four-line comment under `## Intent`,
+# and an untouched template therefore passed B1 (bug hunt 2026-09-27, BUG-69).
+# B2 and W2 keep reading TEXT: a session link or a placeholder inside a comment
+# is still published in the body's source.
+VISIBLE=$(printf '%s\n' "$TEXT" | awk '
+  { line = $0; out = ""
+    while (line != "") {
+      if (inc) { i = index(line, "-->"); if (!i) { line = ""; break }; line = substr(line, i + 3); inc = 0 }
+      else     { i = index(line, "<!--"); if (!i) { out = out line; line = ""; break }; out = out substr(line, 1, i - 1); line = substr(line, i + 4); inc = 1 }
+    }
+    print out }')
+
 fails=0
 warns=0
 fail() { printf 'FAIL  %s: %s\n' "$1" "$2"; fails=$((fails + 1)); }
 warn() { printf 'WARN  %s: %s\n' "$1" "$2"; warns=$((warns + 1)); }
 pass() { printf 'ok    %s: %s\n' "$1" "$2"; }
 
-# section_of <heading> — the lines under "## <heading>", to the next "## ".
+# section_of <heading> — the lines under "## <heading>", to the next "## ",
+# read from VISIBLE (comments removed).
 section_of() {
   local want="$1" out="" inside=0 line
   while IFS= read -r line; do
@@ -116,14 +133,14 @@ section_of() {
       continue
     fi
     [ "$inside" -eq 1 ] && out+="$line"$'\n'
-  done <<< "$TEXT"
+  done <<< "$VISIBLE"
   printf '%s' "$out"
 }
 
 # --- B1 mandatory sections present and non-empty ----------------------------
 missing_or_empty=""
 for s in Intent Story Verification; do
-  if [[ $'\n'$TEXT$'\n' != *$'\n'"## $s"$'\n'* ]]; then
+  if [[ $'\n'$VISIBLE$'\n' != *$'\n'"## $s"$'\n'* ]]; then
     missing_or_empty+=" $s(missing)"
     continue
   fi
@@ -153,7 +170,7 @@ if [ "$REQUIRE_TRUST_PACKAGE" -eq 1 ]; then
     case "$line" in ""|"<!--"*|"-->"*|"### "*) continue ;; esac
     tp_stripped+="${line//[[:space:]]/}"
   done <<< "$tp"
-  if [[ $'\n'$TEXT$'\n' != *$'\n'"## Trust package"$'\n'* ]]; then
+  if [[ $'\n'$VISIBLE$'\n' != *$'\n'"## Trust package"$'\n'* ]]; then
     fail B4 "no '## Trust package' section (required by --require-trust-package)"
   elif [ -z "$tp_stripped" ]; then
     fail B4 "'## Trust package' is empty apart from subheadings"
@@ -167,7 +184,7 @@ if [ "$REQUIRE_TRUST_PACKAGE" -eq 1 ]; then
         ""|"<!--"*|"-->"*) continue ;;
       esac
       [ "$inside_nc" -eq 1 ] && nc+="${line//[[:space:]]/}"
-    done <<< "$TEXT"
+    done <<< "$VISIBLE"
     if [ -z "$nc" ]; then
       fail B4 "'## Trust package' has no non-empty '### Not covered' subsection — a package that lists only green is an advert"
     else
@@ -213,7 +230,7 @@ while IFS= read -r line; do
     head_now="${line:3}"; seen=0; continue
   fi
   [ -n "$line" ] && [ -n "$head_now" ] && seen=1
-done <<< "$TEXT"
+done <<< "$VISIBLE"
 [ -n "$head_now" ] && [ "$seen" -eq 0 ] && empty_heads+="${head_now}; "
 [ -n "$empty_heads" ] && warn W1 "heading(s) with no content: ${empty_heads%; }"
 

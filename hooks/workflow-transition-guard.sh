@@ -80,32 +80,37 @@
 
 set -o pipefail
 
-HOOK_INPUT=$(cat)
-
 # No jq, no judgement. Matching hooks/protected-branch-guard.sh: a hook that
 # cannot read its input must not block the hottest path on a guess.
-command -v jq >/dev/null 2>&1 || exit 0
+command -v jq >/dev/null 2>&1 || { cat >/dev/null; exit 0; }
 
-TOOL=$(printf '%s' "$HOOK_INPUT" | jq -r '.tool_name // empty' 2>/dev/null)
+# shellcheck source=lib/hook-common.sh
+. "$(dirname "$0")/lib/hook-common.sh"
+hook_read_input
+TOOL="$HOOK_TOOL"
 
 # --- fast path: is this even one of the three watched shapes? --------------
 case "$TOOL" in
   Bash)
-    CMD=$(printf '%s' "$HOOK_INPUT" | jq -r '.tool_input.command // empty' 2>/dev/null)
-    printf '%s' "$CMD" | grep -qE '(^|[;&|]|[[:space:]])git[[:space:]]+([-a-zA-Z0-9=_/.]+[[:space:]]+)*commit([[:space:]]|$)' || exit 0
+    CMD="$HOOK_COMMAND"
+    printf '%s' "$CMD" | grep -qE "(^|[;&|]|[[:space:]])${HOOK_GIT_TOKENS}commit([[:space:]]|\$)" || exit 0
     ACTION="a commit"
     NEEDS_OPEN_NODE=0        # see "WHY git commit IS EXCLUDED FROM CHECK 2"
     ;;
   Write|Edit|MultiEdit|NotebookEdit)
-    FP=$(printf '%s' "$HOOK_INPUT" | jq -r '.tool_input.file_path // empty' 2>/dev/null)
+    FP="$HOOK_FILE_PATH"
     case "$FP" in
       */.sparkle/*|.sparkle/*) ACTION="a write to $FP"; NEEDS_OPEN_NODE=1 ;;
       *) exit 0 ;;
     esac
     ;;
-  Task)
-    AGENT=$(printf '%s' "$HOOK_INPUT" | jq -r '.tool_input.subagent_type // empty' 2>/dev/null)
-    AGENT="${AGENT#sparkle:}"
+  # `Agent` is the subagent tool's current name -- the hooks reference lists it
+  # among PreToolUse's matchable tools and has no `Task` tool
+  # (https://code.claude.com/docs/en/hooks#pretooluse). Watching `Task` alone
+  # meant every graph-attributed dispatch went unjudged (bug hunt 2026-09-27).
+  # `Task` stays for a host still on the old name.
+  Task|Agent)
+    AGENT="${HOOK_SUBAGENT#sparkle:}"
     [ -n "$AGENT" ] || exit 0
     # AGENT is interpolated into a grep pattern below. An agent name is
     # [a-z0-9-] by convention (scripts/agent-registry-guard.sh A1 pins it to the
@@ -119,77 +124,96 @@ case "$TOOL" in
   *) exit 0 ;;
 esac
 
-# --- which repo is this acting on? -----------------------------------------
-# An explicit `git -C <dir>` names it; otherwise the payload's cwd; otherwise
-# here. Both sibling hooks in this directory already resolve it this way
-# (protected-branch-guard.sh, secrets-scan-guard.sh) -- this one did not, and
-# read the branch from the HOOK's own cwd instead. Sparkle commits from a
-# worktree with `git -C "$WT" commit` (build-orchestrator-agent Step 11)
-# while the session sits in the main repo on a protected branch, so the
-# feature/|task/ test below failed and the backstop was off for exactly the
-# commits it exists to watch (bug hunt 2026-08-28, BUG-23).
-TARGET_DIR=""
-if [ "$TOOL" = "Bash" ]; then
-  TARGET_DIR=$(printf '%s' "$CMD" | grep -oE -- '-C[[:space:]]+("[^"]+"|[^[:space:]]+)' | head -1 | sed -E 's/^-C[[:space:]]+//; s/^"(.*)"$/\1/')
-fi
-[ -z "$TARGET_DIR" ] && TARGET_DIR=$(printf '%s' "$HOOK_INPUT" | jq -r '.cwd // empty' 2>/dev/null)
-[ -z "$TARGET_DIR" ] && TARGET_DIR="."
-
-# --- is this a graph-tracked work item at all? -----------------------------
-git -C "$TARGET_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 0
-BRANCH=$(git -C "$TARGET_DIR" branch --show-current 2>/dev/null) || exit 0
-case "$BRANCH" in
-  feature/*|task/*) SLUG="${BRANCH#*/}" ;;
-  *) exit 0 ;;
-esac
-
-ROOT=$(git -C "$TARGET_DIR" rev-parse --show-toplevel 2>/dev/null) || exit 0
-TASK_FILE="$ROOT/.sparkle/tasks/$SLUG.md"
-[ -f "$TASK_FILE" ] || exit 0
-grep -q '^## Workflow Provenance' "$TASK_FILE" || exit 0
-
 HERE=$(cd "$(dirname "$0")" 2>/dev/null && pwd) || exit 0
 PV="$HERE/../scripts/provenance-validator.sh"
 GRAPH="$HERE/../graph/workflow-graph.yaml"
 [ -f "$PV" ] && [ -f "$GRAPH" ] || exit 0
 
-# For a Task dispatch, judge only agents the graph itself attributes to a node.
-if [ "$TOOL" = "Task" ]; then
-  grep -q "^    agent: $AGENT\$" "$GRAPH" || exit 0
-fi
+# judge <dir> -- both checks against the work item checked out at <dir>.
+judge() {
+  local dir="$1" branch slug root task_file pv_out
 
-# --- the checks ------------------------------------------------------------
-if ! PV_OUT=$(bash "$PV" "$TASK_FILE" --graph "$GRAPH" 2>&1); then
+  # --- is this a graph-tracked work item at all? ---------------------------
+  git -C "$dir" rev-parse --is-inside-work-tree >/dev/null 2>&1 || return 0
+  branch=$(git -C "$dir" branch --show-current 2>/dev/null) || return 0
+  case "$branch" in
+    feature/*|task/*) slug="${branch#*/}" ;;
+    *) return 0 ;;
+  esac
+
+  root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || return 0
+  task_file="$root/.sparkle/tasks/$slug.md"
+  [ -f "$task_file" ] || return 0
+  grep -q '^## Workflow Provenance' "$task_file" || return 0
+
+  # For a dispatch, judge only agents the graph itself attributes to a node.
+  if [ "$TOOL" = "Task" ] || [ "$TOOL" = "Agent" ]; then
+    grep -q "^    agent: $AGENT\$" "$GRAPH" || return 0
+  fi
+
+  # --- the checks ----------------------------------------------------------
+  if ! pv_out=$(bash "$PV" "$task_file" --graph "$GRAPH" 2>&1); then
+    {
+      echo "workflow-transition-guard: blocked $ACTION on $slug -- its workflow ledger does not validate."
+      printf '%s\n' "$pv_out"
+      echo
+      echo "The ledger is the evidence that this run was legal. Fix it before recording more work:"
+      echo "  bash \${CLAUDE_PLUGIN_ROOT}/scripts/provenance-validator.sh .sparkle/tasks/$slug.md"
+    } >&2
+    exit 2
+  fi
+
+  [ "$NEEDS_OPEN_NODE" = "1" ] || return 0
+
+  # An OPEN node is what authorises work. The validator already told us: its PASS
+  # line reads "in flight at <node>" when the last entry has `entered` and no
+  # `completed`, and says something else in every other case. Reusing that string
+  # rather than re-parsing the ledger keeps one parser in play -- a second reader
+  # of the same file is a second thing that can disagree with it.
+  case "$pv_out" in
+    *"in flight at "*) return 0 ;;
+  esac
+
   {
-    echo "workflow-transition-guard: blocked $ACTION on $SLUG -- its workflow ledger does not validate."
-    printf '%s\n' "$PV_OUT"
+    echo "workflow-transition-guard: blocked $ACTION on $slug -- no workflow node is open, so nothing authorised it."
+    printf '%s\n' "$pv_out"
     echo
-    echo "The ledger is the evidence that this run was legal. Fix it before recording more work:"
-    echo "  bash \${CLAUDE_PLUGIN_ROOT}/scripts/provenance-validator.sh .sparkle/tasks/$SLUG.md"
+    echo "Every /sparkle:* command opens the node it performs before doing work like this."
+    echo "Where the item is, and what comes next:"
+    echo "  bash \${CLAUDE_PLUGIN_ROOT}/scripts/workflow-position.sh .sparkle/tasks/$slug.md"
+    echo
+    echo "Then run the command it names. If you are deliberately working off-graph,"
+    echo "the work does not belong on this branch."
   } >&2
   exit 2
-fi
+}
 
-[ "$NEEDS_OPEN_NODE" = "1" ] || exit 0
-
-# An OPEN node is what authorises work. The validator already told us: its PASS
-# line reads "in flight at <node>" when the last entry has `entered` and no
-# `completed`, and says something else in every other case. Reusing that string
-# rather than re-parsing the ledger keeps one parser in play -- a second reader
-# of the same file is a second thing that can disagree with it.
-case "$PV_OUT" in
-  *"in flight at "*) exit 0 ;;
+# --- which repo is this acting on? -----------------------------------------
+# A commit: each `git ... commit` segment of the command, in the directory it
+# runs in -- its own `-C`, after any preceding `cd` (lib/hook-common.sh).
+# Sparkle commits from a worktree while the session sits in the main repo on a
+# protected branch, so reading the hook's own cwd turned the backstop off for
+# exactly the commits it exists to watch (bug hunt 2026-08-28, BUG-23); a
+# `cd <worktree> && git commit` did the same thing a second way (2026-09-27).
+#
+# A write: the repository that holds the FILE, not the session's cwd. A task
+# file under a worktree's .sparkle/ written while the session sits in the main
+# checkout was judged against the main checkout's branch -- not feature/* or
+# task/*, so it was waved through unjudged (bug hunt 2026-09-27). The nearest
+# existing ancestor, because a write may create the directory it lands in.
+case "$TOOL" in
+  Bash)
+    commit_judge() { judge "$2"; }
+    hook_each_git_segment commit commit_judge
+    ;;
+  Write|Edit|MultiEdit|NotebookEdit)
+    dir=$(dirname "$FP")
+    case "$dir" in /*|[A-Za-z]:[\\/]*) ;; *) dir="${HOOK_CWD:-.}/$dir" ;; esac
+    while [ ! -d "$dir" ] && [ "$dir" != "/" ] && [ "$dir" != "." ]; do dir=$(dirname "$dir"); done
+    judge "$dir"
+    ;;
+  *)
+    judge "${HOOK_CWD:-.}"
+    ;;
 esac
-
-{
-  echo "workflow-transition-guard: blocked $ACTION on $SLUG -- no workflow node is open, so nothing authorised it."
-  printf '%s\n' "$PV_OUT"
-  echo
-  echo "Every /sparkle:* command opens the node it performs before doing work like this."
-  echo "Where the item is, and what comes next:"
-  echo "  bash \${CLAUDE_PLUGIN_ROOT}/scripts/workflow-position.sh .sparkle/tasks/$SLUG.md"
-  echo
-  echo "Then run the command it names. If you are deliberately working off-graph,"
-  echo "the work does not belong on this branch."
-} >&2
-exit 2
+exit 0

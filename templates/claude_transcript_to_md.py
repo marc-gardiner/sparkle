@@ -411,8 +411,33 @@ def generate_markdown(
                             output.append(" (Error)")
                         output.append("\n\n")
 
-                        # Format result content
-                        if isinstance(result_content, str):
+                        # A tool_result's content is a string OR a list of
+                        # content blocks ([{"type": "text", "text": ...}], the
+                        # Messages API's own shape). The list form used to go
+                        # straight to json.dumps: the text collapsed onto ONE
+                        # line of escaped "\n"s, so MAX_OUTPUT_LINES never saw
+                        # a single line break and a 10,000-line result was
+                        # written out whole, unreadable (bug hunt 2026-09-27,
+                        # BUG-80). Text blocks are rendered as the text they
+                        # are; anything else (an image block) stays JSON.
+                        if isinstance(result_content, list):
+                            texts = [
+                                b.get("text", "") for b in result_content
+                                if isinstance(b, dict) and b.get("type") == "text"
+                            ]
+                            others = [
+                                b for b in result_content
+                                if not (isinstance(b, dict) and b.get("type") == "text")
+                            ]
+                            if texts:
+                                result_content_text = "\n".join(texts)
+                                trimmed, was_trimmed = trim_long_output(result_content_text)
+                                output.append(f"```\n{trimmed}\n```\n")
+                                if was_trimmed:
+                                    output.append("*(Output trimmed)*\n")
+                            if others:
+                                output.append(f"```json\n{json.dumps(others, indent=2, sort_keys=True)}\n```\n")
+                        elif isinstance(result_content, str):
                             if result_content:
                                 trimmed, was_trimmed = trim_long_output(result_content)
                                 output.append(f"```\n{trimmed}\n```\n")

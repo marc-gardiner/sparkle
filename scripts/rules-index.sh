@@ -108,7 +108,8 @@ prio_value() {
   esac
 }
 
-n_indexed=0; n_learned=0; n_human=0; n_rejected=0
+n_indexed=0; n_learned=0; n_human=0; n_rejected=0; n_retired=0
+RETIRED="$TMP/retired.txt"; : > "$RETIRED"
 
 # Sorted so the index is byte-stable across runs and across filesystems: a
 # generated file that reorders itself makes every regeneration a diff.
@@ -151,6 +152,21 @@ while IFS= read -r f; do
   esac
 
   fm=$(printf '%s\n' "$content" | awk 'NR==1{next} /^---$/{exit} {print}')
+
+  # A rule whose `superseded_by` is set is RETIRED — merged into another rule,
+  # or expired (commands/ship.md § Merge Overlapping Files / Expire Stale
+  # Bullets: "the merged-away rule is retired, NOT deleted"). It stays on disk
+  # for the audit trail and must stop loading. Indexing it anyway handed every
+  # matching agent the retired rule AND the rule that absorbed it — the same
+  # bullets twice, plus an "expired" rule that was meant to be gone (bug hunt
+  # 2026-09-27, BUG-75).
+  superseded=$(fm_scalar "$fm" superseded_by)
+  if [ -n "$superseded" ] && [ "$superseded" != "null" ] && [ "$superseded" != "~" ]; then
+    n_retired=$((n_retired + 1))
+    printf '%s\t%s\n' "$rel" "$superseded" >> "$RETIRED"
+    continue
+  fi
+
   display=$(fm_scalar "$fm" name); [ -n "$display" ] || display="$rel"
   priority=$(fm_scalar "$fm" priority); [ -n "$priority" ] || priority=medium
   pval=$(prio_value "$priority")
@@ -214,6 +230,14 @@ fi
 # ---------------------------------------------------------------------------
 # Write the index
 # ---------------------------------------------------------------------------
+# Both orderings the index needs are sorted ONCE, up front. The tables used to
+# re-sort the token file once per kind, and Pattern Overlaps re-sorted it (and
+# re-scanned every row with a fresh awk) once per overlapping token — quadratic
+# in the rule count for a file whose whole job is to be regenerated often.
+BY_TOKEN="$TMP/by-token.tsv"; BY_PRIO="$TMP/by-prio.tsv"
+LC_ALL=C sort -t"$(printf '\t')" -k2,2 -k5,5nr -k3,3 "$TOKENS" > "$BY_TOKEN"
+LC_ALL=C sort -t"$(printf '\t')" -k5,5nr -k3,3 "$TOKENS" > "$BY_PRIO"
+
 emit_token_table() {   # <kind> <first-column-header>
   local kind="$1" header="$2" any=0
   printf '| %s | Rule | Priority | Lines |\n' "$header"
@@ -222,7 +246,7 @@ emit_token_table() {   # <kind> <first-column-header>
     [ "$k" = "$kind" ] || continue
     printf '| `%s` | [%s](agent-rules/%s) | %s | %s |\n' "$tok" "$rule" "$rule" "$priority" "$lines"
     any=1
-  done < <(LC_ALL=C sort -t"$(printf '\t')" -k2,2 -k5,5nr -k3,3 "$TOKENS")
+  done < "$BY_TOKEN"
   [ "$any" -eq 1 ] || printf '| _(none)_ | | | |\n'
 }
 
@@ -243,6 +267,15 @@ emit_token_table() {   # <kind> <first-column-header>
   if [ "$n_warnings" -gt 0 ]; then
     printf '### Warnings\n\n'
     sed 's/^/- /' "$WARNINGS"
+    printf '\n'
+  fi
+
+  if [ "$n_retired" -gt 0 ]; then
+    printf '### Retired Rules (superseded — NOT indexed)\n\n'
+    printf '| Rule | Superseded by |\n|---|---|\n'
+    while IFS=$'\t' read -r rule by; do
+      printf '| `%s` | %s |\n' "$rule" "$by"
+    done < "$RETIRED"
     printf '\n'
   fi
 
@@ -268,15 +301,19 @@ emit_token_table() {   # <kind> <first-column-header>
   printf 'claim about whether their content agrees. Resolve as `agent-rules-loading.md` says:\n'
   printf 'higher priority wins, then the more specific pattern, then the more restrictive\n'
   printf 'instruction.\n\n'
-  overlap_any=0
-  while IFS=$'\t' read -r kind tok count _total; do
-    [ "${count:-0}" -ge 2 ] || continue
-    overlap_any=1
-    printf -- '- **%s `%s`** (%d rules): ' "$kind" "$tok" "$count"
-    LC_ALL=C sort -t"$(printf '\t')" -k5,5nr -k3,3 "$TOKENS" \
-      | awk -F'\t' -v k="$kind" -v t="$tok" '$1==k && $2==t { printf "%s%s (%s)", (n++ ? " → " : ""), $3, $4 } END { print "" }'
-  done < "$LOAD"
-  [ "$overlap_any" -eq 1 ] || printf '_No token is claimed by more than one rule._\n'
+  # One pass: LOAD gives the tokens (in its order) and their counts, BY_PRIO the
+  # rules claiming each, already highest-priority first.
+  overlaps=$(awk -F'\t' '
+    NR == FNR { if ($3 + 0 >= 2) { k = $1 "\t" $2; want[k] = $3; order[++n] = k }; next }
+    ($1 "\t" $2) in want { k = $1 "\t" $2; list[k] = list[k] (list[k] != "" ? " → " : "") $3 " (" $4 ")" }
+    END { for (i = 1; i <= n; i++) { k = order[i]; split(k, a, "\t")
+            printf "- **%s `%s`** (%d rules): %s\n", a[1], a[2], want[k], list[k] } }
+  ' "$LOAD" "$BY_PRIO")
+  if [ -n "$overlaps" ]; then
+    printf '%s\n' "$overlaps"
+  else
+    printf '_No token is claimed by more than one rule._\n'
+  fi
 } > "$INDEX" || die "cannot write $INDEX"
 
 # ---------------------------------------------------------------------------
@@ -284,6 +321,7 @@ emit_token_table() {   # <kind> <first-column-header>
 # ---------------------------------------------------------------------------
 echo "$PROG: $n_indexed rules indexed ($n_human human-authored, $n_learned learned)"
 echo "$PROG: $n_rejected rejected (unsafe), $n_warnings warnings, heaviest pattern $max_load lines ($load_verdict)"
+[ "$n_retired" -gt 0 ] && echo "$PROG: $n_retired retired (superseded_by set) — not indexed"
 if [ "$n_rejected" -gt 0 ]; then
   while IFS=$'\t' read -r rule reason; do printf '  REJECTED %s — %s\n' "$rule" "$reason"; done < "$REJECTS"
 fi

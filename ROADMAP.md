@@ -4591,6 +4591,104 @@ CORRECT behaviour, so a fix that turns a control red is too broad.
       doesn't hold against the code as written; left `[ ]` rather than checked off, since
       that means "not fixed" more precisely than "found safe by inspection."
 
+
+## Phase 86 — Bug-hunt: 27 fixed defects and 10 enhancements, every fix mutation-checked
+
+Added 2026-09-27 from a second adversarial sweep of `hooks/`, `scripts/`, `templates/`,
+`benchmark/` and `tools/`, run the day after Phase 85. Unlike Phases 54 and 85, this entry
+opens and closes in one PR: each defect below was reproduced against a constructed fixture,
+got a regression test that was red on the code as it stood (with a control case beside it),
+and was fixed. Numbering continues from Phase 85 (BUG-57 onward). Phase 85's still-open items
+(BUG-39, 40, 41, 43, 44, 47, 49–56) were **not** in scope and stay open there.
+
+**Mutation check.** `tests/bug-hunt/phase86-mutants.sh` copies the tree once per mutant and
+requires the guarding tests to go red, for two kinds of mutant per fix: the fixed file
+restored to the pre-fix base (the bug itself), and a one-line change to the fix (so a test
+cannot pass by pinning only the absence of the old code). The enhancements get one mutant
+each against their equivalence tests. Result at merge: **68 mutants, 68 killed, 0
+survived** (`bash tests/bug-hunt/phase86-mutants.sh <base-ref>`). Not a `*.test.sh`: it is
+run by hand when a fix or its test changes.
+
+Tests live beside their siblings (`tests/hooks/`, `tests/scripts/`, `tests/tools/`), in a
+section headed "bug hunt 2026-09-27 (ROADMAP.md Phase 86)", plus
+`tests/python/test_bughunt_phase86.py` and `tests/hooks/hook-common.test.sh` — not in
+`tests/bug-hunt/`, which `tests/README.md` describes as a staging area waiting to dissolve.
+Open questions this hunt could not settle alone are in
+`docs/bug-hunt-2026-09-27-decisions.md`.
+
+### Defects (all fixed)
+
+- [x] **BUG-57 — `hooks/protected-branch-guard.sh`.** One verb per COMMAND, by precedence:
+      `git commit -m x && git push` typed as a push and exited 0, so a commit straight onto a
+      protected branch passed invariant 1 whenever it was chained with a push.
+- [x] **BUG-58 — same file.** `git push origin +HEAD:sparkle-metadata` — a `+refspec` is a
+      per-ref force — was not recognized as a force-push onto a rolling branch.
+- [x] **BUG-59 — same file.** `--abort` anywhere in the command exempted the merge:
+      `git merge --abort; git merge feature` landed a merge on a protected branch.
+- [x] **BUG-60 — same file.** `protected_branches: ["main"]` (legal YAML) failed open.
+- [x] **BUG-61 — `hooks/secrets-scan-guard.sh`.** Same root cause as BUG-57: a chained
+      commit was scanned as a push, whose range is computed before the commit exists.
+- [x] **BUG-62 — same file.** `git commit -a`/`-am` stages tracked changes itself; they
+      were never in the index the hook scanned.
+- [x] **BUG-63 — `hooks/auto-approve-plugin-reads.sh`.** Emitted `{"decision":"allow"}`,
+      which PermissionRequest does not read — the documented shape is
+      `hookSpecificOutput.decision.behavior`
+      (https://code.claude.com/docs/en/hooks#permissionrequest-decision-control).
+- [x] **BUG-64 — `hooks/workflow-transition-guard.sh`.** Watched only `Task`; the subagent
+      tool is `Agent` (https://code.claude.com/docs/en/hooks#pretooluse), so no dispatch
+      was ever judged. `hooks/hooks.json`'s matcher gained `Agent`.
+- [x] **BUG-65 — same file.** A `.sparkle/` write was judged against the session's cwd, not
+      the repository holding the file — a worktree task file written from the main checkout
+      was never judged.
+- [x] **BUG-66 — all three hooks.** `cd <dir> && git commit` was judged in the hook's own
+      directory. `hooks/lib/hook-common.sh` tracks `cd` from segment to segment.
+- [x] **BUG-67 — `scripts/lib/provenance-validate.awk`.** `--can-enter` charged resuming the
+      open node as a new loop iteration, refusing the interrupted final budgeted phase.
+- [x] **BUG-68 — `scripts/lib/graph-parse.awk`, `ledger-parse.awk`.** A CRLF graph or ledger
+      failed on every line; the transition hook then blocked every commit.
+- [x] **BUG-69 — `scripts/pr-body-guard.sh`.** Multi-line HTML comments counted as content;
+      `.github/pull_request_template.md` unfilled passed B1.
+- [x] **BUG-70 — `scripts/adversarial-guard.sh`.** AV6 matched a placeholder word anywhere
+      on a line, contradicting its own header's promise.
+- [x] **BUG-71 — `scripts/critique-paste-guard.sh`.** `## Test Strategy` flagged as
+      non-canonical — the replacement its own guide's worked example proposes.
+- [x] **BUG-72 — `scripts/investigation-guard.sh`.** `**Fix Applied:** yes` read as `** yes`.
+- [x] **BUG-73 — `scripts/glossary-lint.sh`.** CRLF glossary → every file CLEAN.
+- [x] **BUG-74 — `scripts/glossary-hash.sh`.** No `sha256sum` on macOS → empty hash on both
+      sides of doctor's C14, so a stale glossary always read fresh.
+- [x] **BUG-75 — `scripts/rules-index.sh`.** Retired rules (`superseded_by` set, per
+      `commands/ship.md`) were indexed and loaded alongside the rule that absorbed them.
+- [x] **BUG-76 — `scripts/reference-guard.sh`.** D1 tested `-e` on a declared-missing PREFIX,
+      which never exists as a path, so the entry could never be reported stale.
+- [x] **BUG-77 — `scripts/agent-registry-guard.sh`.** A quoted `name:` failed A1.
+- [x] **BUG-78 — `scripts/placeholder-scan.sh`.** Lines with an inline comment were dropped.
+- [x] **BUG-79 — `templates/claude_telemetry.py`, `benchmark/metrics.py`.** One response is
+      written as one transcript line per content block, each repeating its usage; summing
+      per line multiplied tokens, turns and cost. Verified on a live session transcript:
+      37 of 43 responses split, identical usage on every piece.
+- [x] **BUG-80 — `templates/claude_transcript_to_md.py`.** List-shaped tool results bypassed
+      `MAX_OUTPUT_LINES` and rendered as one escaped JSON line.
+- [x] **BUG-81 — `benchmark/harness.py`.** Config `fixture_dir`/`scratch_root` resolved
+      against the cwd, so `stage()` could rmtree a directory under wherever it was launched.
+- [x] **BUG-82 — same file.** Any exception but `HarnessHalt` deleted the run directory —
+      the post-mortem of exactly the failed run.
+- [x] **BUG-83 — `tools/context-status-line/install.sh`.** `--uninstall` deleted any
+      `statusLine`, including one the user configured themselves.
+
+### Enhancements (all shipped, output byte-identical where measured)
+
+- [x] **ENH-01** `glossary-lint.sh` — one sed pass per file's vocabulary: 54.8s → 0.48s.
+- [x] **ENH-02** `hooks/lib/hook-common.sh` — one `jq` per hook call; one segment walker.
+- [x] **ENH-03** `commit-guard.sh` C3 — set lookup: 10.4s → 0.31s (1,500 files).
+- [x] **ENH-04** `rules-index.sh` — sort once; Pattern Overlaps in one awk pass.
+- [x] **ENH-05** `rules-safety-guard.sh` — one grep over the union for a safe file
+      (with ENH-04: 6.7s → 2.8s over 60 rules).
+- [x] **ENH-06** `structure-scan.sh` — one batched awk: 23.4s → 0.32s (3,000 files).
+- [x] **ENH-07** `agent-registry-guard.sh --map` — each grant normalized once.
+- [x] **ENH-08** `status-helper.sh` — one `jq` per status-line refresh.
+- [x] **ENH-09** `investigation-guard.sh` — one read per log: 0.60s → 0.07s.
+- [x] **ENH-10** `reference-guard.sh` — one batched extraction: 1.71s → 0.30s.
+
 ---
 
 ## Open questions

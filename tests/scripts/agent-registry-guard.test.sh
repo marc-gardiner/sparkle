@@ -410,3 +410,35 @@ t "shipped: every agent in this repo carries a capability shape"
   run_registry --map "$REPO_ROOT"
   expect_exit 0
   expect_out "VERDICT: PASS"
+
+# --- bug hunt 2026-09-27 (ROADMAP.md Phase 86) --------------------------------
+
+t "BUG-77: a double-quoted frontmatter name is the same registration"
+  T77=$(mk_tree)
+  add_agent "$T77" quoted-agent $'name: "quoted-agent"\ndescription: A fixture agent.\nmodel: haiku\ntools: Read'
+  run_registry "$T77"
+  expect_exit 0
+  expect_out "VERDICT: PASS"
+
+t "BUG-77: single quotes and trailing whitespace are accepted too"
+  add_agent "$T77" single-agent $'name: \'single-agent\'   \ndescription: A fixture agent.\nmodel: haiku\ntools: Read'
+  run_registry "$T77"
+  expect_exit 0
+
+t "BUG-77 control: a quoted name that does NOT match the filename still fails A1"
+  add_agent "$T77" wrong-agent $'name: "other-agent"\ndescription: x\nmodel: haiku\ntools: Read'
+  run_registry "$T77"
+  expect_exit 1
+  expect_out "A1 wrong-agent: frontmatter name is 'other-agent'"
+
+t "ENH-07: --map counts and pairs grants from the cached normalization"
+  T07=$(mk_tree)
+  add_agent "$T07" one-agent $'name: one-agent\ndescription: x\nmodel: haiku\ntools: Read, Glob, Grep'
+  add_agent "$T07" two-agent $'name: two-agent\ndescription: x\nmodel: haiku\ntools:\n  - Grep\n  - Read\n  - Glob'
+  add_agent "$T07" solo-agent $'name: solo-agent\ndescription: x\nmodel: "sonnet"\ntools: Write'
+  add_shapes "$T07" $'one-agent  extract\ntwo-agent  extract\nsolo-agent  author'
+  run_registry --map "$T07"
+  expect_exit 0
+  expect_out "extract     G1    one-agent two-agent"
+  expect_no_out "author      G"
+  expect_out "sonnet"

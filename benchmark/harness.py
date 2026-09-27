@@ -267,10 +267,18 @@ class RunConfig:
             return p if p.is_absolute() else (REPO_ROOT / p)
 
         kwargs = {}
+        # Every path field resolves against the repo root, the same way
+        # plugin_dir and settings_file always did. fixture_dir and
+        # scratch_root were taken as-is, so the example config's relative
+        # "benchmark/fixtures/hello-world" resolved against whatever directory
+        # the harness was launched from: a missing fixture from anywhere but
+        # the repo root, and a scratch dir — which stage() rmtree's — created
+        # and deleted under the caller's cwd instead of benchmark/.runs (bug
+        # hunt 2026-09-27, BUG-81).
         if "fixture_dir" in data:
-            kwargs["fixture_dir"] = Path(data["fixture_dir"])
+            kwargs["fixture_dir"] = _resolve(data["fixture_dir"])
         if "scratch_root" in data:
-            kwargs["scratch_root"] = Path(data["scratch_root"])
+            kwargs["scratch_root"] = _resolve(data["scratch_root"])
         if "plugin_dir" in data:
             kwargs["plugin_dir"] = _resolve(data["plugin_dir"])
         if data.get("settings_file"):
@@ -706,14 +714,21 @@ def main() -> int:
         if not args.label:
             parser.error("--label is required without --config")
         config = RunConfig(label=args.label, slug=args.slug)
-    failed = False
+    # Pessimistic until the run proves otherwise. `failed` used to start False
+    # and be set only by the HarnessHalt handler, so any OTHER exception — a
+    # subprocess error, a KeyboardInterrupt, a bug — reached `finally` with
+    # failed still False and teardown() deleted the run dir: the scratch SUT,
+    # its worktrees and the harness log, i.e. the whole post-mortem, for
+    # exactly the runs that most need one (bug hunt 2026-09-27, BUG-82; the
+    # mirror image of Phase 85's BUG-54 in smoke.py).
+    failed = True
     try:
         results = run_lifecycle(config)
         for phase in results:
             print(f"{phase.command}: {phase.status_marker or '(no marker)'} "
                   f"turns={phase.num_turns} cost=${phase.cost_usd}", file=sys.stderr)
+        failed = False
     except HarnessHalt as e:
-        failed = True
         print(f"HALT: {e}", file=sys.stderr)
         return 1
     finally:

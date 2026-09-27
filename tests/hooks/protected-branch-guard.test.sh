@@ -243,3 +243,104 @@ t "git push without --force to chore/sparkle-admin is allowed — pushing, not r
 t "a flag merely containing 'force' as a substring (e.g. --force-color) does not false-trigger"
   run_hook "git -C \"$ADMIN_REPO\" push --force-color origin chore/sparkle-admin" "$ADMIN_REPO"
   expect_exit 0
+
+# --- bug hunt 2026-09-27 (ROADMAP.md Phase 86) --------------------------------
+#
+# Each case below was red against the hook as it stood, and each has a control
+# beside it asserting the neighbouring correct behaviour.
+
+# protected_repo — a repo on its initial branch, which its config protects.
+protected_repo() {
+  local r b
+  r=$(mk_repo)
+  b=$(git -C "$r" symbolic-ref --short HEAD)
+  mkdir -p "$r/.sparkle"
+  printf 'protected_branches: [%s]\n' "$b" > "$r/.sparkle/sparkle-config.md"
+  git -C "$r" add -A
+  git -C "$r" commit -qm "sparkle config"
+  printf '%s' "$r"
+}
+
+t "BUG-57: 'git commit && git push' on a protected branch is blocked — the push must not mask the commit"
+  P57=$(protected_repo)
+  run_hook "git commit -m wip && git push" "$P57"
+  expect_exit 2
+  expect_out "blocked a commit"
+
+t "BUG-57 control: a non-force 'git push' alone on a protected branch is still allowed"
+  run_hook "git push" "$P57"
+  expect_exit 0
+
+t "BUG-57 control: 'git commit && git push' on a feature branch is allowed"
+  git -C "$P57" checkout -qb feature/compound
+  run_hook "git commit -m wip && git push -u origin feature/compound" "$P57"
+  expect_exit 0
+
+t "BUG-58: a '+refspec' push onto sparkle-metadata is a force-push and is blocked"
+  R58=$(mk_repo)
+  run_hook "git push origin +HEAD:sparkle-metadata" "$R58"
+  expect_exit 2
+  expect_out "force-push on 'sparkle-metadata'"
+
+t "BUG-58: a bare '+sparkle-metadata' refspec is blocked too"
+  run_hook "git push origin +sparkle-metadata" "$R58"
+  expect_exit 2
+
+t "BUG-58 control: a plain (non-forcing) refspec onto sparkle-metadata is allowed"
+  run_hook "git push origin HEAD:sparkle-metadata" "$R58"
+  expect_exit 0
+
+t "BUG-58 control: a '+refspec' onto a non-rolling branch is allowed"
+  run_hook "git push origin +HEAD:feature/mine" "$R58"
+  expect_exit 0
+
+t "BUG-59: 'git merge --abort; git merge feature' on a protected branch is blocked — the second merge lands"
+  P59=$(protected_repo)
+  run_hook "git merge --abort; git merge feature/x" "$P59"
+  expect_exit 2
+  expect_out "blocked a merge"
+
+t "BUG-59: a merge whose MESSAGE mentions --abort is still a merge"
+  run_hook "git merge -m 'no --abort needed' feature/x" "$P59"
+  expect_exit 2
+
+t "BUG-59 control: 'git merge --abort' on its own is still exempt"
+  run_hook "git merge --abort" "$P59"
+  expect_exit 0
+
+t "BUG-60: a quoted protected_branches entry is still protected"
+  P60=$(mk_repo)
+  B60=$(git -C "$P60" symbolic-ref --short HEAD)
+  mkdir -p "$P60/.sparkle"
+  printf 'protected_branches: ["%s", '"'"'dev'"'"']\n' "$B60" > "$P60/.sparkle/sparkle-config.md"
+  run_hook "git commit -m x" "$P60"
+  expect_exit 2
+  expect_out "$B60"
+
+t "BUG-60: a single-quoted entry is protected too"
+  git -C "$P60" checkout -qb dev
+  run_hook "git commit -m x" "$P60"
+  expect_exit 2
+
+t "BUG-60 control: a branch not in the quoted list is allowed"
+  git -C "$P60" checkout -qb feature/free
+  run_hook "git commit -m x" "$P60"
+  expect_exit 0
+
+t "BUG-66: 'cd <protected checkout> && git commit' is judged in the checkout it cds into"
+  P66=$(protected_repo)
+  F66=$(mk_repo)
+  git -C "$F66" checkout -qb feature/elsewhere
+  run_hook "cd \"$P66\" && git commit -m x" "$F66"
+  expect_exit 2
+  expect_out "blocked a commit"
+
+t "BUG-66: a relative 'cd' is resolved against the payload's cwd"
+  mkdir -p "$TEST_TMP/cdbase"
+  ln -s "$P66" "$TEST_TMP/cdbase/protected"
+  run_hook "cd protected && git commit -m x" "$TEST_TMP/cdbase"
+  expect_exit 2
+
+t "BUG-66 control: 'cd <feature worktree> && git commit' from a protected cwd is allowed"
+  run_hook "cd \"$F66\" && git commit -m x" "$P66"
+  expect_exit 0

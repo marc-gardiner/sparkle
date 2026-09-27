@@ -358,3 +358,43 @@ t "a task/<slug> branch is tracked the same as feature/<slug>"
 t "the guard has no override flag"
   OUTPUT=$(grep -c -- '--force\|--no-verify\|SKIP_' "$HOOK" || true); STATUS=0
   expect_out "0"
+
+# --- bug hunt 2026-09-27 (ROADMAP.md Phase 86) --------------------------------
+
+t "BUG-64: an 'Agent' dispatch of a graph-attributed agent is judged like a 'Task' one"
+  R64=$(mk_item feature/agent-tool invalid)
+  fire "$R64" '{"tool_name":"Agent","tool_input":{"subagent_type":"sparkle:build-tdd-agent"}}'
+  expect_exit 2
+  expect_out "dispatching build-tdd-agent"
+
+t "BUG-64 control: an 'Agent' dispatch of an agent the graph does not attribute is allowed"
+  fire "$R64" '{"tool_name":"Agent","tool_input":{"subagent_type":"sparkle:c4-code-agent"}}'
+  expect_exit 0
+
+t "BUG-65: a write to a worktree's task file is judged in THAT worktree, not the session's cwd"
+  R65=$(mk_item feature/elsewhere invalid)
+  M65=$(mk_repo)                                   # the session sits here, on the default branch
+  J65=$(jq -n --arg fp "$R65/.sparkle/tasks/elsewhere.md" '{tool_name:"Write",tool_input:{file_path:$fp}}')
+  fire "$M65" "$J65"
+  expect_exit 2
+  expect_out "does not validate"
+
+t "BUG-65: a write that creates a new directory under the worktree is judged there too"
+  J65b=$(jq -n --arg fp "$R65/.sparkle/research/new-dir/brief.md" '{tool_name:"Write",tool_input:{file_path:$fp}}')
+  fire "$M65" "$J65b"
+  expect_exit 2
+
+t "BUG-65 control: a .sparkle write into a repo with no graph-tracked item is allowed"
+  J65c=$(jq -n --arg fp "$M65/.sparkle/notes.md" '{tool_name:"Write",tool_input:{file_path:$fp}}')
+  fire "$R65" "$J65c"
+  expect_exit 0
+
+t "BUG-66: 'cd <worktree> && git commit' is judged in the worktree it cds into"
+  J66=$(jq -n --arg c "cd \"$R65\" && git commit -m wip" '{tool_name:"Bash",tool_input:{command:$c}}')
+  fire "$M65" "$J66"
+  expect_exit 2
+
+t "BUG-66 control: 'cd <plain repo> && git commit' from inside the worktree is allowed"
+  J66b=$(jq -n --arg c "cd \"$M65\" && git commit -m wip" '{tool_name:"Bash",tool_input:{command:$c}}')
+  fire "$R65" "$J66b"
+  expect_exit 0

@@ -139,3 +139,37 @@ t "push with zero outgoing commits (already up to date) is allowed"
   git -C "$PUSH_REPO" branch -f upstream-sim HEAD
   run_hook "git -C \"$PUSH_REPO\" push" "$PUSH_REPO"
   expect_exit 0
+
+# --- bug hunt 2026-09-27 (ROADMAP.md Phase 86) --------------------------------
+
+t "BUG-61: 'git commit && git push' still scans the staged diff the commit introduces"
+  R61=$(mk_repo)
+  stage "$R61" creds.env "AKIAABCDEFGHIJKLMNOP"
+  run_hook "git commit -m wip && git push" "$R61"
+  expect_exit 2
+  expect_out "blocked a commit"
+
+t "BUG-61 control: the same compound command over clean staged content is allowed"
+  stage "$R61" notes.md "just prose"
+  run_hook "git commit -m wip && git push" "$R61"
+  expect_exit 0
+
+t "BUG-62: 'git commit -am' scans the tracked changes it is about to stage"
+  R62=$(mk_repo)
+  commit_files "$R62" app.env
+  printf 'AKIAABCDEFGHIJKLMNOP\n' > "$R62/app.env"     # modified, NOT staged
+  run_hook "git commit -am wip" "$R62"
+  expect_exit 2
+  expect_out "AWS Access Key ID"
+
+t "BUG-62: 'git commit --all' is scanned the same way"
+  run_hook "git commit --all -m wip" "$R62"
+  expect_exit 2
+
+t "BUG-62 control: a plain 'git commit' still ignores unstaged changes"
+  run_hook "git commit -m wip" "$R62"
+  expect_exit 0
+
+t "BUG-62 control: '-a' inside the commit MESSAGE is not the --all flag"
+  run_hook "git commit -m 'drop -a flag'" "$R62"
+  expect_exit 0

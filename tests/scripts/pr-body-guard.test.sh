@@ -342,3 +342,73 @@ t "archive template: its breaking-change instructions do not themselves trip B3"
   # version bump that most tasks have no reason to make.
   OUTPUT=$(extract_archive_template); STATUS=0
   expect_no_out "**Breaking**:"
+
+# --- bug hunt 2026-09-27 (ROADMAP.md Phase 86) --------------------------------
+
+t "BUG-69: the repo's own UNFILLED PR template fails B1 — a multi-line comment is not Intent"
+  R69=$(mk_repo)
+  B69=$(mk_body "$R69" tpl69.md < "$(cd "$(dirname "$ASSERT")/../.." && pwd)/.github/pull_request_template.md")
+  run_pr_guard "$R69" "$B69" HEAD
+  expect_exit 1
+  expect_out "Intent(empty)"
+
+t "BUG-69: a section holding only a multi-line comment is empty"
+  B69b=$(mk_body "$R69" c69b.md <<'EOF2'
+## Intent
+
+<!--
+  Plain language, 2-4 sentences.
+-->
+
+## Story
+
+- 🎯 **Goal** — real beat
+
+## Verification
+
+- ✅ 3 passed
+EOF2
+)
+  run_pr_guard "$R69" "$B69b" HEAD
+  expect_exit 1
+  expect_out "Intent(empty)"
+
+t "BUG-69 control: prose AFTER a multi-line comment counts as content"
+  B69c=$(mk_body "$R69" c69c.md <<'EOF2'
+## Intent
+
+<!--
+  guidance
+-->
+Real intent, written below the guidance.
+
+## Story
+
+- 🎯 **Goal** — real beat
+
+## Verification
+
+- ✅ 3 passed
+EOF2
+)
+  run_pr_guard "$R69" "$B69c" HEAD
+  expect_exit 0
+
+t "BUG-69 control: prose on the same line as a closing '-->' counts as content"
+  B69d=$(mk_body "$R69" c69d.md <<'EOF2'
+## Intent
+
+<!-- guidance
+ more --> Real intent.
+
+## Story
+
+- 🎯 **Goal** — real beat
+
+## Verification
+
+- ✅ 3 passed
+EOF2
+)
+  run_pr_guard "$R69" "$B69d" HEAD
+  expect_exit 0
