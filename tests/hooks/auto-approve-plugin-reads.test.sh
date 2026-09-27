@@ -23,7 +23,7 @@ t "path inside plugin root is auto-allowed"
   OUTPUT=$(printf '%s' '{"hook_event_name":"PermissionRequest","tool_name":"Read","tool_input":{"file_path":"/plugin/root/context/discovery.md"}}' | bash "$AUTO_APPROVE_HOOK" 2>&1)
   STATUS=$?
   expect_exit 0
-  expect_out '"decision":"allow"'
+  expect_out '"behavior":"allow"'
 
 t "path outside plugin root is not decided here (exit 1, no output)"
   export CLAUDE_PLUGIN_ROOT="/plugin/root"
@@ -66,7 +66,7 @@ t "the plugin root path itself (no trailing content) is allowed"
   OUTPUT=$(printf '%s' '{"tool_name":"Read","tool_input":{"file_path":"/plugin/root"}}' | bash "$AUTO_APPROVE_HOOK" 2>&1)
   STATUS=$?
   expect_exit 0
-  expect_out '"decision":"allow"'
+  expect_out '"behavior":"allow"'
 
 t "tool_input.file_path wins over a top-level key carrying a different path"
   # Order matters: the real key is read first, so a stray top-level field can
@@ -82,11 +82,29 @@ t "fallback: a top-level requestedPath is still honored"
   OUTPUT=$(printf '%s' '{"requestedPath":"/plugin/root/agents/build-tdd-agent.md"}' | bash "$AUTO_APPROVE_HOOK" 2>&1)
   STATUS=$?
   expect_exit 0
-  expect_out '"decision":"allow"'
+  expect_out '"behavior":"allow"'
 
 t "fallback: a top-level file is still honored"
   export CLAUDE_PLUGIN_ROOT="/plugin/root"
   OUTPUT=$(printf '%s' '{"file":"/plugin/root/README.md"}' | bash "$AUTO_APPROVE_HOOK" 2>&1)
   STATUS=$?
   expect_exit 0
-  expect_out '"decision":"allow"'
+  expect_out '"behavior":"allow"'
+
+# --- bug hunt 2026-09-27 (ROADMAP.md Phase 86) --------------------------------
+
+t "BUG-63: an approval uses the documented PermissionRequest shape (hookSpecificOutput.decision.behavior)"
+  OUT63=$(jq -n --arg p "/plugin/root/context/x.md" '{tool_name:"Read",tool_input:{file_path:$p}}' \
+    | CLAUDE_PLUGIN_ROOT=/plugin/root bash "$AUTO_APPROVE_HOOK" 2>/dev/null)
+  OUTPUT=$(printf '%s' "$OUT63" | jq -r '.hookSpecificOutput.hookEventName + " " + .hookSpecificOutput.decision.behavior' 2>&1)
+  STATUS=0
+  expect_out "PermissionRequest allow"
+
+t "BUG-63: no top-level 'decision' key — the event does not read one"
+  OUTPUT=$(printf '%s' "$OUT63" | jq -r 'has("decision")')
+  expect_out "false"
+
+t "BUG-63 control: a path outside the plugin still produces no decision at all"
+  OUTPUT=$(jq -n '{tool_name:"Read",tool_input:{file_path:"/etc/passwd"}}' \
+    | CLAUDE_PLUGIN_ROOT=/plugin/root bash "$AUTO_APPROVE_HOOK" 2>&1)
+  expect_no_out "behavior"
