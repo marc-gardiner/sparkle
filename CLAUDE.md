@@ -424,8 +424,8 @@ under Git Bash by hand — that is how 25 failures once accumulated unnoticed
 while iterating. Conventions, helpers, and the portability rules that came out of
 Phase 54 are in [`tests/README.md`](tests/README.md).
 
-`tests/bug-hunt/` holds repros for defects that are **not fixed yet**, so they are red
-by design and gated: `SPARKLE_BUGHUNT=1 bash tests/run.sh bug-hunt`.
+`tests/bug-hunt/` holds the repros from past bug hunts. Every one is fixed, so they
+run ungated in the ordinary suite as regression tests; `SPARKLE_BUGHUNT` gates nothing.
 
 A fix's regression test is only evidence if it goes red when the fix is taken away.
 `bash tests/bug-hunt/phase86-mutants.sh <base-ref>` checks that for ROADMAP.md Phase 86:

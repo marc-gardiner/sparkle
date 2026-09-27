@@ -1,43 +1,27 @@
 # shellcheck shell=bash
 # Shared prologue for the bug-hunt repro suite (tests/bug-hunt/*.test.sh).
 #
-# Phase 54's 30 defects all shipped, so `bug_gate` was deleted once its last
-# caller went away — every case from that hunt now runs unconditionally as a
-# plain regression test. ROADMAP.md Phase 85 (2026-09-26) found 12 more
-# defects that are NOT fixed yet, so `bug_gate` is reintroduced below for
-# their cases specifically: red by design, and skipped in the ordinary run so
-# `bash tests/run.sh` stays green until each one is fixed, per the convention
-# CLAUDE.md's "Running the Tests" section documents.
+# EVERY GATE IS GONE, again. These files began as repros for defects that were
+# still unfixed, so each case was red and skipped behind `bug_gate <BUG-id>`
+# unless SPARKLE_BUGHUNT=1 was set. Phase 54's 30 defects shipped across
+# PR1-PR5; ROADMAP.md Phase 85's hunt brought the gate back, and its last eight
+# gated defects shipped in 9.1.7. Every case now runs unconditionally in the
+# ordinary suite as a plain regression test, and `bug_gate` has been deleted
+# along with its last caller. SPARKLE_BUGHUNT gates nothing.
 #
-#   bash tests/run.sh bug-hunt                   # skips these cases (green)
-#   SPARKLE_BUGHUNT=1 bash tests/run.sh bug-hunt  # runs them (red until fixed)
+#   bash tests/run.sh bug-hunt   # green, like any other directory
 #
-# What remains here besides the gate is fixtures: the paths tests/run.sh does
-# not export, and the repo/hook helpers these cases need beyond tests/lib/assert.sh.
+# What remains here is fixtures: the paths tests/run.sh does not export, and
+# the repo/hook helpers these cases need beyond tests/lib/assert.sh.
 #
-# This directory is a staging area, not a permanent home. Phase 54's own cases
-# belong in tests/scripts/ and tests/hooks/ beside their siblings once this
-# hunt's cases are resolved too — see ROADMAP.md Phase 54.
+# This directory is a staging area, not a permanent home. With both hunts'
+# gated cases resolved, every case here belongs in tests/scripts/, tests/hooks/
+# or tests/tools/ beside its siblings — see ROADMAP.md Phase 54.
 #
 # Sourced instead of $ASSERT: it sources $ASSERT itself, then adds the paths
 # tests/run.sh does not export and the fixtures these repros need.
 
 . "$ASSERT"
-
-# bug_gate <BUG-id> — 0 (run the case) if SPARKLE_BUGHUNT=1, 1 (skip it,
-# printing why) otherwise. Wrap a still-unfixed case's body in
-# `if bug_gate "BUG-31"; then ... fi` so the ordinary unconditional
-# `bash tests/run.sh` run stays green. A file gated this way still needs at
-# least one case that runs unconditionally (its "control", asserting the
-# neighbouring CORRECT behaviour) or the runner's "file ran no assertions at
-# all" check fires on a default run.
-bug_gate() {
-  if [ "${SPARKLE_BUGHUNT:-0}" = "1" ]; then
-    return 0
-  fi
-  printf '  SKIP  %s (unfixed defect, ROADMAP.md Phase 85 — set SPARKLE_BUGHUNT=1 to run)\n' "$1"
-  return 1
-}
 
 BUGHUNT_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 

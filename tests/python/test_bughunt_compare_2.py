@@ -1,26 +1,11 @@
-"""Repro test for benchmark/compare.py. Found by the 2026-09-26 hunt
-(ROADMAP.md Phase 85). Not fixed yet.
-
-Gated behind a module-level SPARKLE_BUGHUNT skip marker, same convention as
-tests/bug-hunt/gate.sh's bug_gate: skipped in the ordinary `bash tests/run.sh`
-run so the suite stays green, and run with:
-  SPARKLE_BUGHUNT=1 bash tests/run.sh bug-hunt
+"""Regression test for benchmark/compare.py. Found by the 2026-09-26 hunt
+(ROADMAP.md Phase 85); fixed in 9.1.7, so it runs in the ordinary suite.
 """
 
-import os
 import subprocess
 import sys
 
-import pytest
-
 import compare as bc
-
-# Applied only to the repro below, not its control -- the control asserts the
-# neighbouring CORRECT behaviour and must keep running in the ordinary suite.
-_bug_gate = pytest.mark.skipif(
-    os.environ.get("SPARKLE_BUGHUNT") != "1",
-    reason="BUG-40 is not fixed yet — set SPARKLE_BUGHUNT=1 to run this repro",
-)
 
 
 def _git(args, cwd):
@@ -40,20 +25,18 @@ def _init_repo(path):
 # `git diff --numstat` renders a rename git detects as similar enough with
 # git's compact "{old => new}" syntax in the third (path) field, e.g.
 #   15  0   src/util/{helpers.py => helper.py}
-# quality_gate splits that line on tab (still exactly 3 fields, so it is not
-# skipped) and matches the path against each glob with `Path(path).match(g)`.
+# quality_gate split that line on tab (still exactly 3 fields, so it was not
+# skipped) and matched the path against each glob with `Path(path).match(g)`.
 # Because the path's final path component ends in "}" rather than a real
 # extension, `Path("src/util/{helpers.py => helper.py}").match("*.py")` is
-# False -- the line matches neither production_globs nor test_globs, so its
-# net LOC delta is silently dropped from BOTH buckets. A production file that
-# is renamed and grown, with no paired test change, leaves
-# production_delta == 0 and coverage_held == True: the exact case this gate
-# exists to catch (a production change with no test alongside it) passes
-# vacuously because the diff line naming it was never counted at all.
+# False -- the line matched neither production_globs nor test_globs, so its
+# net LOC delta was silently dropped from BOTH buckets. A production file
+# renamed and grown, with no paired test change, left production_delta == 0
+# and coverage_held == True: the exact case this gate exists to catch.
+# Fixed by diffing with --no-renames: old path -20, new path +35, net +15.
 # ---------------------------------------------------------------------------
 
 
-@_bug_gate
 def test_a_renamed_and_grown_production_file_is_not_dropped_from_the_loc_delta(tmp_path):
     sut = tmp_path / "sut"
     sut.mkdir()
@@ -82,7 +65,7 @@ def test_a_renamed_and_grown_production_file_is_not_dropped_from_the_loc_delta(t
         sut, [sys.executable, "-c", "pass"], {"production": ["src/**/*.py"], "test": ["test_*.py"]}
     )
 
-    assert result["production_loc_delta"] > 0, (
+    assert result["production_loc_delta"] == 15, (
         "a renamed-and-grown production file's +15 lines were dropped from the "
         "LOC delta entirely (production_loc_delta stayed 0), so the gate "
         f"passed vacuously: {result}"

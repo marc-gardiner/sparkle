@@ -161,12 +161,18 @@ def quality_gate(sut_dir: Path, test_command: list, coverage_paths: dict) -> dic
         if base is None:
             coverage_note = f"no commit to diff against in {sut_dir}"
         else:
+            # --no-renames: a detected rename is otherwise printed as one line
+            # with a "{old => new}" path that matches no glob, so a renamed and
+            # grown file dropped out of both deltas (BUG-40, Phase 85). Without
+            # rename detection it is a delete of the old path plus an add of the
+            # new one; each lands in its own bucket and the net change is kept.
             diff = subprocess.run(
-                ["git", "diff", "--numstat", base], cwd=sut_dir, capture_output=True, text=True
+                ["git", "diff", "--numstat", "--no-renames", base],
+                cwd=sut_dir, capture_output=True, text=True,
             )
             if diff.returncode != 0:
                 coverage_note = (
-                    f"`git diff --numstat {base}` failed (exit {diff.returncode}): "
+                    f"`git diff --numstat --no-renames {base}` failed (exit {diff.returncode}): "
                     f"{diff.stderr.strip()}"
                 )
             else:
