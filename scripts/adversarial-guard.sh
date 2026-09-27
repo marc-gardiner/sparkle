@@ -119,10 +119,18 @@ check_block() {
       || fail AV5 "$label: kept, but no 'Kept as:' path"
   fi
 
-  # Any label line whose value carries a placeholder as a standalone token —
-  # "Variant run: fail (TBD)" included, so check the whole value not just its head.
+  # A label line whose VALUE is a placeholder — the whole value, or the whole
+  # of a `fail (...)` kill description, so "Variant run: fail (TBD)" is caught.
+  # A placeholder WORD inside a real value is not one: the old check matched
+  # the token anywhere on the line, so `CANDIDATE: rejects unknown currency
+  # code` — an edge-case test, exactly what this verifier writes — failed AV6,
+  # as did any path under a `tk/` or `na/` directory. That contradicted the
+  # header's own promise ("unknown ordering in the fixture" does not trip it)
+  # on a gate with no override (bug hunt 2026-09-27, BUG-70).
   if printf '%s\n' "$block" \
-       | grep -Eiq "^[A-Za-z][A-Za-z ]*:.*(^|[^A-Za-z0-9])($PLACEHOLDER)([^A-Za-z0-9]|\$)"; then
+       | sed -nE 's/^[A-Za-z][A-Za-z ]*:[[:space:]]*//p' \
+       | sed -E 's/[[:space:]]+$//; s/^[Ff][Aa][Ii][Ll][[:space:]]*\((.*)\)$/\1/; s/^\((.*)\)$/\1/; s/^[[:space:]]+|[[:space:]]+$//g' \
+       | grep -Eiqx "($PLACEHOLDER)"; then
     fail AV6 "$label: a field carries a placeholder (N/A / TBD / TODO / unknown / ...)"
   fi
   # A value that is, or contains, a bare ellipsis.

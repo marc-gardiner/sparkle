@@ -173,3 +173,27 @@ t "extractor rejects a header that belongs to neither synthetic section"
   STATUS=$?
   expect_exit 1
   expect_out "Neither Section"
+
+# --- bug hunt 2026-09-27 (ROADMAP.md Phase 86) --------------------------------
+
+t "BUG-71: '## Test Strategy' — a canonical task-file section — is clean"
+  mk_paste "b71a.txt" $'## Test Strategy\n### Approach\n'
+  run_cpg "$PASTE_PATH"
+  expect_exit 0
+  expect_out "CLEAN"
+
+t "BUG-71: '## Specification' is clean"
+  mk_paste "b71b.txt" $'## Specification\n'
+  run_cpg "$PASTE_PATH"
+  expect_exit 0
+
+t "BUG-71 control: a task-file SECTION name used as a '### ' sub-header is still flagged"
+  mk_paste "b71c.txt" $'### Workflow Provenance\n'
+  run_cpg "$PASTE_PATH"
+  expect_exit 1
+  expect_out "Workflow Provenance"
+
+t "BUG-71 control: '## Tests / Validation' is still flagged"
+  mk_paste "b71d.txt" $'## Tests / Validation\n'
+  run_cpg "$PASTE_PATH"
+  expect_exit 1

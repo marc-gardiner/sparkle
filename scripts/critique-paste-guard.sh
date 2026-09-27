@@ -74,12 +74,25 @@ if [ -n "$ft_line" ]; then
 fi
 
 # --- Section heading check ----------------------------------------------------
-while IFS= read -r heading; do
+# A "## " heading may also be one of the task file's own top-level sections,
+# taxonomy://TASK_SECTIONS. Those were never consulted, so "## Test Strategy" and
+# "## Specification" — the canonical sections, and the very replacement
+# context/critique-paste-guard.md's own worked example proposes for
+# "## Tests / Validation" — were reported as non-canonical (bug hunt 2026-09-27,
+# BUG-71). A "### " heading is still judged against the two sub-header sets only.
+# TASK_SECTIONS is not a REQUIRED set here: a taxonomy that declares none simply
+# adds nothing to what a "## " heading may be.
+while IFS= read -r raw; do
+  [ -z "$raw" ] && continue
+  heading=$(printf '%s' "$raw" | sed -E 's/^#{2,3}[[:space:]]+//; s/[[:space:]]+$//')
   [ -z "$heading" ] && continue
+  case "$raw" in
+    '## '*) in_list "$heading" TASK_SECTIONS && continue ;;
+  esac
   in_list "$heading" SPEC_HEADERS && continue
   in_list "$heading" TEST_HEADERS && continue
   violations+=("Heading: \"$heading\" is not in taxonomy://SPEC_SECTION_HEADERS or taxonomy://TEST_STRATEGY_HEADERS")
-done < <(grep -E '^(## |### )' "$FILE" | sed -E 's/^#{2,3}[[:space:]]+//' | sed -E 's/[[:space:]]+$//')
+done < <(grep -E '^(## |### )' "$FILE" | tr -d '\r')
 
 echo "critique-paste-guard: file=$FILE"
 if [ "${#violations[@]}" -gt 0 ]; then
