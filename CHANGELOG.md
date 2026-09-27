@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [9.2.2] - 2026-09-27
+
+The Hello World smoke check now passes only when the work it drove actually exists. It
+used to pass whenever no step raised an error, and a Sparkle command that refuses and
+explains why doesn't raise one.
+
+### Fixed
+
+- **`benchmark/smoke.py` printed SMOKE PASS over a run that reflected and shipped
+  nothing.** On the third Hello World run for 9.2.1, `/sparkle:reflect` was refused at its
+  own entry check and wrote nothing, and `/sparkle:ship` refused for lack of a reflection.
+  Both stopped politely, and the check only asked whether each step raised. It now also
+  runs `check_end_state()`, which reads the fixture's git history: E1 the task branch
+  exists, E2 the task file is on it, E3 a commit changes something outside `.sparkle/`,
+  E4 the reflection is on it, E5 the task's ledger has an entry for `land.pr`. E0 reports
+  a missing fixture repository as a failure rather than a crash. Any missing fact fails
+  the run and keeps its folder for post-mortem. Run against the two earlier Hello World
+  runs still on disk (one stopped by a usage limit, one by the 9.2.1 crash), it reports
+  E4 and E5 for the first and E5 for the second.
+
+### Added
+
+- `tests/python/test_benchmark_smoke.py` (10 cases), each building a real git repository
+  in the state a run leaves it, with one fact missing at a time.
+
+### Changed
+
+- `tests/python/test_bughunt_smoke.py`'s successful-run control now stubs the end-state
+  check too, since a passing run requires both halves.
+
 ## [9.2.1] - 2026-09-27
 
 The benchmark harness no longer crashes on Windows when `claude`'s reply contains certain
