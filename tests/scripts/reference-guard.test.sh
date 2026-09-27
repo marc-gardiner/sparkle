@@ -278,3 +278,27 @@ t "BUG-76 control: an unrelated file in the same directory does not trip D1"
   printf 'x\n' > "$R76b/benchmark/baselines/README.md"
   run_ref "$R76b"
   expect_exit 0
+
+# --- bug hunt 2026-09-27 (ROADMAP.md Phase 86): ENH-10, one extraction pass ---
+
+t "ENH-10: several references on ONE line are each checked, duplicates once"
+  R10=$(mk_root)
+  md "$R10" commands/go.md 'See `context/gone-b.md` and `context/gone-a.md`, then `context/gone-a.md` again.'
+  run_ref "$R10"
+  expect_exit 1
+  expect_out "R2 commands/go.md: \`context/gone-a.md\` does not exist"
+  expect_out "R2 commands/go.md: \`context/gone-b.md\` does not exist"
+  n10=$(printf '%s\n' "$OUTPUT" | grep -c 'gone-a.md')
+  [ "$n10" -eq 1 ] && _ok || _no "expected gone-a.md reported once, got $n10"
+
+t "ENH-10: reports keep their order — per file, R1 before R2, refs sorted"
+  first=$(printf '%s\n' "$OUTPUT" | grep -n 'gone-a' | cut -d: -f1)
+  second=$(printf '%s\n' "$OUTPUT" | grep -n 'gone-b' | cut -d: -f1)
+  [ "$first" -lt "$second" ] && _ok || _no "expected gone-a before gone-b"
+
+t "ENH-10: a file with no references still counts as scanned"
+  R10b=$(mk_root)
+  md "$R10b" commands/plain.md 'No references here.'
+  run_ref "$R10b"
+  expect_exit 0
+  expect_out "across 2 files"
