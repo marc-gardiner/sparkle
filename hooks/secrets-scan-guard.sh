@@ -20,8 +20,10 @@
 #   commit  -- scans `git diff --cached` (only ADDED lines: '+' not '+++'),
 #              i.e. exactly the content this commit is about to introduce.
 #              Deleted lines (a secret being removed) never block.
+#              `-a` and a commit that names paths also take working-tree
+#              content, so for those the unstaged diff is scanned too.
 #   push    -- scans the commits about to leave the machine for the first
-#              time: `git log -p <upstream>..HEAD`, upstream resolved via
+#              time: `git log -p --cc <upstream>..HEAD`, upstream resolved via
 #              @{u}. No resolvable upstream (e.g. first `git push -u`) or an
 #              unreasonably large outgoing range (>200 commits -- cost must
 #              stay bounded, same principle as the characterization check in
@@ -88,6 +90,39 @@ commits_all() {
   printf ' %s' "$args" | grep -qE -- '[[:space:]](-[a-zA-Z]*a[a-zA-Z]*|--all)([[:space:]]|$)'
 }
 
+# commits_paths <segment> — true when the commit names paths:
+# `git commit app.env -m x` commits those files' WORKING-TREE content, which is
+# not in the index either, so it has the same blind spot `-a` had. Reading the
+# pathspec means walking the arguments: a word that is not an option, and not the
+# value of one that takes a separate value (`-m msg`, `-am msg`, `--author x`),
+# is a path. Quoted spans become one placeholder word rather than vanishing, so
+# `-m "msg" app.env` still reads `app.env` as the path and not as -m's value.
+# Deliberately a superset: any path at all sends the whole unstaged diff to the
+# scan, rather than parsing which files each pathspec matches.
+commits_paths() {
+  local args w take="" after_dd="" words
+  args=$(printf '%s' "$1" | sed -E 's/"[^"]*"/Q/g; s/'"'"'[^'"'"']*'"'"'/Q/g' \
+    | sed -E 's/.*[[:space:]]commit([[:space:]]|$)//')
+  # read -a, not an unquoted `for w in $args`: an unquoted `-*` must stay one
+  # word, not be glob-expanded against whatever directory the hook runs in.
+  read -r -a words <<< "$args"
+  for w in "${words[@]}"; do
+    if [ -n "$after_dd" ]; then return 0; fi
+    if [ -n "$take" ]; then take=""; continue; fi
+    case "$w" in
+      --) after_dd=yes ;;
+      --pathspec-from-file*) return 0 ;;
+      --message|--file|--reuse-message|--reedit-message|--author|--date|--template|--cleanup|--fixup|--squash|--trailer) take=yes ;;
+      --*) ;;
+      -*[mFCct]) take=yes ;;   # a short cluster whose LAST flag takes the next word
+      -*) ;;
+      [0-9]\>*|\>*|[0-9]\<*|\<*|\&\>*) ;;   # a redirection, not an argument
+      *) return 0 ;;
+    esac
+  done
+  return 1
+}
+
 # --- pattern set ------------------------------------------------------------
 # label<TAB>regex. Case-sensitive: token prefixes are fixed-case by spec
 # (AKIA is always uppercase, ghp_ is always lowercase).
@@ -132,7 +167,7 @@ scan() {  # <verb> <dir> <segment>
 
   if [ "$verb" = "commit" ]; then
     added=$(git -C "$dir" diff --cached -U0 2>/dev/null | added_lines)
-    if commits_all "$seg"; then
+    if commits_all "$seg" || commits_paths "$seg"; then
       added="$added
 $(git -C "$dir" diff -U0 2>/dev/null | added_lines)"
     fi
@@ -145,7 +180,11 @@ $(git -C "$dir" diff -U0 2>/dev/null | added_lines)"
     [ -z "$count" ] && return 0
     [ "$count" -eq 0 ] && return 0
     [ "$count" -gt "$MAX_PUSH_COMMITS" ] && return 0
-    added=$(git -C "$dir" log -p "$upstream..HEAD" 2>/dev/null | added_lines)
+    # --cc: plain `log -p` prints no diff at all for a merge commit, so a secret
+    # typed while resolving a conflict was never read. The combined diff shows
+    # only the hunks where the result matches NEITHER parent — the hand-resolved
+    # content — so it adds little beyond what the merge itself introduced.
+    added=$(git -C "$dir" log -p --cc "$upstream..HEAD" 2>/dev/null | added_lines)
   fi
 
   [ -z "${added//[[:space:]]/}" ] && return 0

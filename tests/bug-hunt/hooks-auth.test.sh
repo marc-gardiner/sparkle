@@ -39,7 +39,7 @@ t "BUG-21 control: a Read OUTSIDE the plugin root is still not decided here"
   OUTPUT=$(printf '%s' '{"tool_name":"Read","tool_input":{"file_path":"/etc/passwd"},"cwd":"/somewhere"}' \
     | bash "$AUTO_APPROVE_HOOK" 2>&1)
   STATUS=$?
-  expect_exit 1
+  expect_exit 0
   expect_no_out "decision"
 
 # ---------------------------------------------------------------------------
@@ -55,8 +55,8 @@ t "BUG-21 control: a Read OUTSIDE the plugin root is still not decided here"
 # match; traversal THROUGH the root was not considered. Latent only because
 # BUG-21 stopped the hook firing at all, which is why both are fixed together.
 # The raw-path fallback is gone: realpath where it works, a pure-bash lexical
-# collapse of "."/".." where it does not, and exit 1 if neither can establish
-# the path.
+# collapse of "."/".." where it does not, and no decision (exit 0, no output)
+# if neither can establish the path.
 # ---------------------------------------------------------------------------
 
 t "BUG-22: a '..' path escaping the plugin root is refused even without realpath"
@@ -67,14 +67,15 @@ t "BUG-22: a '..' path escaping the plugin root is refused even without realpath
   OUTPUT=$(printf '%s' '{"path":"/plugin/root/../../etc/passwd"}' \
     | PATH="$stub:$PATH" bash "$AUTO_APPROVE_HOOK" 2>&1)
   STATUS=$?
-  expect_exit 1
+  expect_exit 0
   expect_no_out "allow"
 
 t "BUG-22 control: with realpath working, the same traversal is refused"
   export CLAUDE_PLUGIN_ROOT="/plugin/root"
   OUTPUT=$(printf '%s' '{"path":"/plugin/root/../../etc/passwd"}' | bash "$AUTO_APPROVE_HOOK" 2>&1)
   STATUS=$?
-  expect_exit 1
+  expect_exit 0
+  expect_no_out "allow"
 
 t "BUG-22 control: without realpath, a genuine plugin path is still approved"
   export CLAUDE_PLUGIN_ROOT="/plugin/root"

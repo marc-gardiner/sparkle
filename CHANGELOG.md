@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [9.1.6] - 2026-09-27
+
+Settles four of the open questions the Phase 86 bug hunt left in
+`docs/bug-hunt-2026-09-27-decisions.md` (7, 8, 9 and 11), and brings `ROADMAP.md`'s
+bug-hunt phases back in line with what is actually fixed.
+
+### Fixed
+
+- **`hooks/secrets-scan-guard.sh` did not scan a commit that names paths.**
+  `git commit app.env -m x` commits the working-tree content of `app.env`, which is not in
+  the index the hook scanned, so a secret in it went through — the same gap BUG-62 closed
+  for `-a`. The unstaged diff is now scanned too whenever the commit names a path.
+- **`hooks/secrets-scan-guard.sh` did not scan merge commits on push.** `git log -p` prints
+  no diff for a merge, so a secret typed while resolving a conflict was never read. The
+  push scan now uses `--cc`, which shows only the hunks that match neither parent.
+- **`hooks/auto-approve-plugin-reads.sh` exited 1 when it had no decision.** Claude Code
+  treats exit 1 as a non-blocking error, so every Read prompt for a path outside the plugin
+  showed a "hook error" notice. It now exits 0 with no output, the quiet "no decision".
+- A test in `tests/hooks/auto-approve-plugin-reads.test.sh` failed on Windows only: Git
+  Bash rewrote a `/plugin/root/...` argument to `jq` into a `C:/` path.
+
+### Changed
+
+- **`benchmark/compare.py`'s `main_loop_cost_share_pct` is renamed
+  `main_loop_turn_share_pct`.** It always divided main-loop turns by total turns; the old
+  name said cost. Anything reading the old key must switch to the new one.
+- `skills/benchmark-compare/SKILL.md` no longer says this metric "showed" the ~−55% win
+  from tiered orchestration — that was measured on total cost.
+- `ROADMAP.md` Phase 85 now lists only its eight open defects; Phase 86 is a one-line
+  summary. Six Phase 85 fixes that shipped without a record are now in 9.1.5 below.
+
 ## [9.1.5] - 2026-09-27
 
 A bug hunt (ROADMAP.md Phase 86): 27 defects fixed, each with a regression test that was
@@ -67,6 +98,15 @@ equivalence tests. Every change was then mutation-checked — the fix reverted, 
   (BUG-82).
 - **`tools/context-status-line/install.sh --uninstall`** deleted a `statusLine` it had not
   written (BUG-83).
+- *Recorded after release:* six ROADMAP.md Phase 85 defects fixed by PR #151, which shipped
+  in this version without an entry here. `scripts/reference-guard.sh` R1 now honours the
+  declared-missing list the way R2 does (BUG-43), and strips all trailing punctuation, so a
+  path followed by `...` resolves (BUG-44). `scripts/glossary-lint.sh` no longer drops a
+  whole identifier's finding because one of its other words is an exempt term (BUG-47).
+  `scripts/lib/position.awk` refuses to answer from an unparseable ledger, as
+  `provenance-validate.awk` already did (BUG-49). `scripts/structure-scan.sh` reads
+  `--source-line-limit 050` as 50, not octal (BUG-50). `scripts/pr-body-guard.sh` B3 counts
+  only a version bump in `.claude-plugin/plugin.json`, not in any JSON file (BUG-56).
 
 ### Changed
 

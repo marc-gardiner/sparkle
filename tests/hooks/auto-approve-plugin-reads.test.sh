@@ -2,8 +2,9 @@
 # Smoke tests for hooks/auto-approve-plugin-reads.sh (ROADMAP.md Phase 13).
 #
 # PermissionRequest hook for Read: allows a read whose requested path falls
-# under CLAUDE_PLUGIN_ROOT, and otherwise gets out of the way (exit 1, no
-# output) so the normal permission flow decides.
+# under CLAUDE_PLUGIN_ROOT, and otherwise gets out of the way (exit 0, no
+# output) so the normal permission flow decides. Exit 0, not 1: the hooks docs
+# treat exit 1 as a non-blocking error and show a "hook error" notice for it.
 #
 # The payloads below are the shape Claude Code actually sends. Its
 # PermissionRequest input schema (https://code.claude.com/docs/en/hooks) puts
@@ -25,30 +26,32 @@ t "path inside plugin root is auto-allowed"
   expect_exit 0
   expect_out '"behavior":"allow"'
 
-t "path outside plugin root is not decided here (exit 1, no output)"
+t "path outside plugin root is not decided here (exit 0, no output)"
   export CLAUDE_PLUGIN_ROOT="/plugin/root"
   OUTPUT=$(printf '%s' '{"hook_event_name":"PermissionRequest","tool_name":"Read","tool_input":{"file_path":"/etc/passwd"}}' | bash "$AUTO_APPROVE_HOOK" 2>&1)
   STATUS=$?
-  expect_exit 1
+  expect_exit 0
   expect_no_out "decision"
 
-t "no CLAUDE_PLUGIN_ROOT set falls through (exit 1)"
+t "no CLAUDE_PLUGIN_ROOT set falls through (exit 0, no output)"
   unset CLAUDE_PLUGIN_ROOT
   OUTPUT=$(printf '%s' '{"tool_name":"Read","tool_input":{"file_path":"/anything"}}' | bash "$AUTO_APPROVE_HOOK" 2>&1)
   STATUS=$?
-  expect_exit 1
+  expect_exit 0
+  expect_no_out "decision"
 
 t "malformed JSON input does not crash the hook"
   export CLAUDE_PLUGIN_ROOT="/plugin/root"
   OUTPUT=$(printf '%s' 'not json at all' | bash "$AUTO_APPROVE_HOOK" 2>&1)
   STATUS=$?
-  expect_exit 1
+  expect_exit 0
+  expect_no_out "decision"
 
-t "a payload carrying no path at all falls through (exit 1)"
+t "a payload carrying no path at all falls through (exit 0, no output)"
   export CLAUDE_PLUGIN_ROOT="/plugin/root"
   OUTPUT=$(printf '%s' '{"tool_name":"Read","tool_input":{}}' | bash "$AUTO_APPROVE_HOOK" 2>&1)
   STATUS=$?
-  expect_exit 1
+  expect_exit 0
   expect_no_out "decision"
 
 t "a sibling path that merely shares the plugin root as a string prefix is NOT allowed"
@@ -58,7 +61,7 @@ t "a sibling path that merely shares the plugin root as a string prefix is NOT a
   export CLAUDE_PLUGIN_ROOT="/plugin/root"
   OUTPUT=$(printf '%s' '{"tool_name":"Read","tool_input":{"file_path":"/plugin/root-evil/secret"}}' | bash "$AUTO_APPROVE_HOOK" 2>&1)
   STATUS=$?
-  expect_exit 1
+  expect_exit 0
   expect_no_out "decision"
 
 t "the plugin root path itself (no trailing content) is allowed"
@@ -74,7 +77,7 @@ t "tool_input.file_path wins over a top-level key carrying a different path"
   export CLAUDE_PLUGIN_ROOT="/plugin/root"
   OUTPUT=$(printf '%s' '{"tool_name":"Read","tool_input":{"file_path":"/etc/passwd"},"path":"/plugin/root/README.md"}' | bash "$AUTO_APPROVE_HOOK" 2>&1)
   STATUS=$?
-  expect_exit 1
+  expect_exit 0
   expect_no_out "decision"
 
 t "fallback: a top-level requestedPath is still honored"
@@ -94,7 +97,10 @@ t "fallback: a top-level file is still honored"
 # --- bug hunt 2026-09-27 (ROADMAP.md Phase 86) --------------------------------
 
 t "BUG-63: an approval uses the documented PermissionRequest shape (hookSpecificOutput.decision.behavior)"
-  OUT63=$(jq -n --arg p "/plugin/root/context/x.md" '{tool_name:"Read",tool_input:{file_path:$p}}' \
+  # printf, not `jq -n --arg p /plugin/...`: under Git Bash a /-leading argument
+  # to a native jq.exe is rewritten to C:/Program Files/Git/..., which falls
+  # outside the plugin root, so this case failed on Windows only.
+  OUT63=$(printf '%s' '{"tool_name":"Read","tool_input":{"file_path":"/plugin/root/context/x.md"}}' \
     | CLAUDE_PLUGIN_ROOT=/plugin/root bash "$AUTO_APPROVE_HOOK" 2>/dev/null)
   OUTPUT=$(printf '%s' "$OUT63" | jq -r '.hookSpecificOutput.hookEventName + " " + .hookSpecificOutput.decision.behavior' 2>&1)
   STATUS=0

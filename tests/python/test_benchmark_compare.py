@@ -52,12 +52,12 @@ class TestCompare:
         assert report["verdict"] == "more_expensive"
         assert report["cost_usd"]["delta_pct"] == 125.0
 
-    def test_main_loop_cost_share_computed_from_turns(self):
+    def test_main_loop_turn_share_computed_from_turns(self):
         baseline = make_metrics(cost_usd=10.0, turns=100, main_loop_turns=75, sub_turns=25)
         candidate = make_metrics(cost_usd=10.0, turns=100, main_loop_turns=50, sub_turns=50)
         report = bc.compare(baseline, candidate)
-        assert report["main_loop_cost_share_pct"]["baseline"] == 75.0
-        assert report["main_loop_cost_share_pct"]["candidate"] == 50.0
+        assert report["main_loop_turn_share_pct"]["baseline"] == 75.0
+        assert report["main_loop_turn_share_pct"]["candidate"] == 50.0
 
     def test_rates_verified_requires_both_sides(self):
         baseline = make_metrics(cost_usd=1, turns=1, main_loop_turns=1, sub_turns=0, rates_verified=True)
