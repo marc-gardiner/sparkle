@@ -4430,7 +4430,8 @@ delete its entry.
 ## Phase 86 — Bug-hunt: done (9.1.5, 2026-09-27)
 
 27 defects fixed and 10 enhancements shipped in one PR (#153), every fix mutation-checked
-(68 mutants, 68 killed — `tests/bug-hunt/phase86-mutants.sh`, see `tests/README.md`). What
+(68 mutants, 68 killed; 9.1.6 added four for its follow-ups, all killed —
+`tests/bug-hunt/phase86-mutants.sh`, see `tests/README.md`). What
 changed is in `CHANGELOG.md` 9.1.5; the calls made and questions left open, and how each was
 settled, are in `docs/bug-hunt-2026-09-27-decisions.md`.
 
