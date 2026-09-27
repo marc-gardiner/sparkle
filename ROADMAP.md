@@ -958,6 +958,19 @@ issues, which it exits 0 on — `spec-gate.sh` reports these as `PASS with warni
 Ledger records `pass-with-warnings`), and, once 18b lands, the two Continuity rules that only warn.
 When Phase 77 builds `WARN`, map both to it rather than inventing a spec-specific third state.
 
+**The Level 1 spec check is an instruction, not a guarantee — and that is deliberate (Marc,
+2026-09-27).** At build entry and Step 7.4 the orchestrator runs `spec-gate.sh` and obeys it. On
+`/sparkle:task`'s fast path the check is a step in `commands/task.md` that the model is told to
+run, and nothing makes it. The first live run proved the difference: the Hello World smoke check
+(9.2.0's branch, run `smoke-75a6b6d5`) read the new step, never ran the script, and committed.
+Hello World has no universe, so nothing was lost there, but in a project with one that commit
+would have gone unvalidated. Two hardenings were offered and **both declined**: a commit hook that
+runs the gate on `task/*` branches, and stronger wording. The reasoning: what protects a project
+from unnoticed divergence between the spec and the code is Continuity — tests tied to the
+universe's scenes, checked every time — not a validator run the fast path might skip. So 18b is
+the answer to this hole, and it should be designed to cover Level 1 work, not just build phases.
+Until 18b lands, do not describe Level 1 as enforced.
+
 - [ ] **18b: the Continuity check.** Blocked on Story Complete's BUG-A01 (Continuity reports
       `pass` over outcomes it never judged; ruled 2026-09-24, not yet built) and Priority 9 (the
       validator). Not one command — `continuity_plan.py`, `extract_pytest.py`,
@@ -967,7 +980,9 @@ When Phase 77 builds `WARN`, map both to it rather than inventing a spec-specifi
       own plan runs the first real pass in baseline mode, which reports and blocks nothing, so
       Sparkle should consume it that way first. Revisit when Story Complete's Priority 9 has had a
       first real run. Also correct the "Priority 7" wording in the design doc's § 7.2 then
-      (Story Complete numbers it Priority 9).
+      (Story Complete numbers it Priority 9). **Must cover `/sparkle:task`'s fast path**, not
+      only `/sparkle:build` — per the Level 1 decision above, Continuity is what closes that
+      hole.
 - [ ] **Use 18a on real work before Phase 19 starts.** Run `/sparkle:ignite` on Chronium with
       `universe_path: universe/chronium` and build with it. Story Complete's only release tag,
       `v0.2.0`, predates its BUG-A03 fix, so a machine installed per its `docs/SETUP.md` reports

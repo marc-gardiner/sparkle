@@ -11,9 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Sparkle's first Story Complete integration (`ROADMAP.md` Phase 18a). A project that keeps
 its specification as a Story Complete universe can now point Sparkle at it, and from then on
-no build phase and no Level 1 fix commits unless `nsm-validate` passes the universe. A spec
-problem and a broken setup are reported as different results. Projects that don't set the
-new key behave exactly as before.
+no build phase commits unless `nsm-validate` passes the universe. `/sparkle:task`'s fast path
+is told to run the same check, but nothing forces it to (see Notes). A spec problem and a
+broken setup are reported as different results. Projects that don't set the new key behave
+exactly as before.
 
 ### Added
 
@@ -35,8 +36,9 @@ new key behave exactly as before.
   orchestrator decides: `FAIL` and `ERROR` both escalate at once, with different messages, and
   neither enters the fix loop, because a TDD agent may not edit the spec to turn the gate green.
 - **The same check on `/sparkle:task`'s fast path** (Level 1, Marc's ruling 2026-09-27: option
-  B). The fast path skips the verifier, so it runs the gate itself, as one command, after the
-  affected tests and before the commit.
+  B). The fast path skips the verifier, so `commands/task.md` tells it to run the gate itself,
+  as one command, after the affected tests and before the commit. This is an instruction, not
+  an enforced step — see Notes.
 - The Trust Ledger's verifier line records `spec: pass | pass-with-warnings | n/a`, and the
   trust package gains a **Spec** line. When the check ran, `### Not covered` says what it does
   not prove (test coverage of the spec — Test Continuity, Phase 18b) and lists Story Complete's
@@ -64,6 +66,12 @@ new key behave exactly as before.
 - **A validator crash is `ERROR`, not `FAIL`.** Found by hand against the real tool: a node
   whose `"id"` is a number crashes Story Complete's Pass 1, and an uncaught Python exception
   exits 1, the spec-problem code. The gate reads a traceback as a crash whatever the code.
+- **Level 1 is not enforced, by decision.** The first live run (the Hello World smoke check,
+  on this branch) read the fast path's new step, never ran the gate, and committed. Hello
+  World has no universe, so nothing was lost, but a project with one would have committed
+  unvalidated. A commit hook and stronger wording were both declined (Marc, 2026-09-27): the
+  protection against spec and code drifting apart is Test Continuity, Phase 18b, which is now
+  required to cover the fast path. Recorded in `ROADMAP.md` Phase 18.
 - **No `WARN` state.** Phase 77's `WARN` is unbuilt, so the result is binary. `nsm-validate`'s
   own `Overall: WARN` passes, reported as `PASS with warnings`.
 
