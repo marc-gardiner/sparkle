@@ -1,11 +1,12 @@
-"""Repro test for templates/claude_telemetry.py. Found by the 2026-09-26
-hunt (ROADMAP.md Phase 85). Not fixed yet.
+"""Regression tests for templates/claude_telemetry.py. Found by the
+2026-09-26 hunt (ROADMAP.md Phase 85); fixed in 9.1.7, so they run in the
+ordinary suite.
 
 Invoked as a subprocess, not imported: `main()` reads stdin and calls
-`sys.exit()` itself, and the defect is specifically that it does NOT do so
-gracefully in this case — importing and calling it in-process would raise
+`sys.exit()` itself, and the defect was specifically that it did NOT do so
+gracefully in these cases — importing and calling it in-process would raise
 inside the test process for a different reason (SystemExit vs. the
-AttributeError under test) and prove less.
+exception under test) and prove less.
 """
 
 import json
@@ -14,20 +15,15 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pytest
-
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 TELEMETRY_PY = REPO_ROOT / "templates" / "claude_telemetry.py"
 
-# Applied only to a repro below, not its control.
-_bug_gate = pytest.mark.skipif(
-    os.environ.get("SPARKLE_BUGHUNT") != "1",
-    reason="BUG-41 is not fixed yet — set SPARKLE_BUGHUNT=1 to run this repro",
-)
-_bug_gate_55 = pytest.mark.skipif(
-    os.environ.get("SPARKLE_BUGHUNT") != "1",
-    reason="BUG-55 is not fixed yet — set SPARKLE_BUGHUNT=1 to run this repro",
-)
+
+def _record(tmp_path):
+    """The per-session record the script wrote. repo_root() falls back to the
+    cwd (tmp_path, not a git repo), so it lands under tmp_path/.untracked/."""
+    path = tmp_path / ".untracked" / "agent-logs" / "telemetry" / "test-session.json"
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def _run_telemetry(tmp_path, transcript_lines):
@@ -65,7 +61,6 @@ def _run_telemetry(tmp_path, transcript_lines):
 # ---------------------------------------------------------------------------
 
 
-@_bug_gate
 def test_a_bare_json_null_line_does_not_crash_the_script(tmp_path):
     result = _run_telemetry(
         tmp_path,
@@ -81,6 +76,8 @@ def test_a_bare_json_null_line_does_not_crash_the_script(tmp_path):
         f"hook chain, but a bare 'null' transcript line crashed it:\n{result.stderr}"
     )
     assert "Traceback" not in result.stderr
+    # The record is still written, and the object lines around the null count.
+    assert _record(tmp_path)["totals"]["turns"] == 1
 
 
 def test_control_an_all_object_transcript_does_not_crash_the_script(tmp_path):
@@ -110,7 +107,6 @@ def test_control_an_all_object_transcript_does_not_crash_the_script(tmp_path):
 # ---------------------------------------------------------------------------
 
 
-@_bug_gate_55
 def test_a_timestamp_with_no_utc_offset_does_not_crash_the_script(tmp_path):
     result = _run_telemetry(
         tmp_path,
@@ -125,6 +121,9 @@ def test_a_timestamp_with_no_utc_offset_does_not_crash_the_script(tmp_path):
         f"the script instead of exiting 0:\n{result.stderr}"
     )
     assert "Traceback" not in result.stderr
+    # The offset-less timestamp is read as UTC, so the span is one second —
+    # not dropped (None) and not shifted by the machine's local offset.
+    assert _record(tmp_path)["wall_seconds_session"] == 1.0
 
 
 def test_control_all_z_suffixed_timestamps_do_not_crash_the_script(tmp_path):

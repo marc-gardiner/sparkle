@@ -33,19 +33,24 @@ from harness import RunConfig, HarnessHalt, run_lifecycle, teardown
 def run_smoke(label: str = None) -> bool:
     label = label or f"smoke-{uuid.uuid4().hex[:8]}"
     config = RunConfig(label=label, expected_halt_commands=frozenset({"ship"}))
-    ok = True
+    # Pessimistic until the run proves otherwise, with teardown() in `finally`.
+    # It used to run after a try that caught only HarnessHalt, so any other
+    # exception skipped it entirely (BUG-54, Phase 85). Same shape as
+    # harness.py's main() after BUG-82: a failed run's dir is kept for
+    # post-mortem, whatever the failure was.
+    ok = False
     try:
         results = run_lifecycle(config)
+        ok = True
     except HarnessHalt as e:
         print(f"FAIL: unexpected halt — {e}", file=sys.stderr)
-        ok = False
         results = []
+    finally:
+        teardown(config, keep=not ok)
 
     for phase in results:
         print(f"phase: {phase.command} -> marker={phase.status_marker} "
               f"turns={phase.num_turns} cost=${phase.cost_usd}", file=sys.stderr)
-
-    teardown(config, keep=not ok)
     return ok
 
 

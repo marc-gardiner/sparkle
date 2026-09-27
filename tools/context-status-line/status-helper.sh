@@ -43,7 +43,10 @@ SESSION_ID=""
 WALK=$PPID
 for _ in 1 2 3 4 5 6 7 8; do
     [ -z "$WALK" ] || [ "$WALK" = "1" ] && break
-    MATCH=$(grep -rl "\"pid\":$WALK" "$HOME/.claude/sessions/" 2>/dev/null | head -1)
+    # The non-digit (or end of line) after the PID is the closing boundary.
+    # Without it `"pid":12` also matched `"pid":123`, and the status line
+    # showed another session's context as its own (BUG-39, Phase 85).
+    MATCH=$(grep -rlE "\"pid\":${WALK}([^0-9]|\$)" "$HOME/.claude/sessions/" 2>/dev/null | head -1)
     if [ -n "$MATCH" ]; then
         SESSION_ID=$(jq -r '.sessionId' "$MATCH" 2>/dev/null)
         break

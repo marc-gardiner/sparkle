@@ -1,5 +1,6 @@
-"""Repro test for templates/claude_transcript_to_md.py. Found by the
-2026-09-26 hunt, round 2 (ROADMAP.md Phase 85). Not fixed yet.
+"""Regression test for templates/claude_transcript_to_md.py. Found by the
+2026-09-26 hunt, round 2 (ROADMAP.md Phase 85); fixed in 9.1.7, so it runs in
+the ordinary suite.
 
 See tests/python/test_claude_transcript_to_md.py's TestFormatToolResult for
 what's already covered — every case there uses a dict containing exactly the
@@ -7,17 +8,7 @@ keys format_tool_result() knows about (stdout/stderr/exit_code), never a mix
 of a known key plus an extra unknown one.
 """
 
-import os
-
-import pytest
-
 import claude_transcript_to_md as ctm
-
-# Applied only to the repro below, not its control.
-_bug_gate = pytest.mark.skipif(
-    os.environ.get("SPARKLE_BUGHUNT") != "1",
-    reason="BUG-53 is not fixed yet — set SPARKLE_BUGHUNT=1 to run this repro",
-)
 
 
 # ---------------------------------------------------------------------------
@@ -37,7 +28,6 @@ _bug_gate = pytest.mark.skipif(
 # ---------------------------------------------------------------------------
 
 
-@_bug_gate
 def test_extra_fields_alongside_a_known_field_are_not_silently_dropped():
     result = {
         "name": "Bash",

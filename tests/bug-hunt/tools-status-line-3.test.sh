@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
-# Repro tests for tools/context-status-line/install.sh.
-# Found by the 2026-09-26 hunt, round 2 (ROADMAP.md Phase 85). Not fixed yet.
-#
-# Gated behind bug_gate (tests/bug-hunt/gate.sh). Run with:
-#   SPARKLE_BUGHUNT=1 bash tests/run.sh bug-hunt
+# Regression tests for tools/context-status-line/install.sh.
+# Found by the 2026-09-26 hunt, round 2 (ROADMAP.md Phase 85); fixed in 9.1.7.
 
 . "$(dirname "$0")/gate.sh"
 
@@ -22,7 +19,8 @@ mk_csl_env() {
 
 run_install() { # run_install <home> <stub-bin-dir> <args...> — sets STATUS/OUTPUT
   local home="$1" stub="$2"; shift 2
-  OUTPUT=$(HOME="$home" PATH="$stub:$(dirname "$JQ_BIN"):$PATH" \
+  # TMPDIR too: --uninstall deletes claude-ctx-* cache files from $TMPDIR.
+  OUTPUT=$(HOME="$home" TMPDIR="$home" PATH="$stub:$(dirname "$JQ_BIN"):$PATH" \
     bash "$CSL_INSTALL" "$@" </dev/null 2>&1)
   STATUS=$?
 }
@@ -39,11 +37,10 @@ JQ_BIN=$(command -v jq 2>/dev/null || echo /usr/bin/jq)
 # ---------------------------------------------------------------------------
 
 t "BUG-51: '--install' (the flag the script's own error message advertises) is accepted"
-  if bug_gate "BUG-51"; then
-    read -r home stub < <(mk_csl_env)
-    run_install "$home" "$stub" --install
-    expect_exit 0
-  fi
+  read -r home stub < <(mk_csl_env)
+  run_install "$home" "$stub" --install
+  expect_exit 0
+  expect_out "Installation complete"
 
 t "BUG-51 control: running with no arguments at all still installs"
   read -r home stub < <(mk_csl_env)
@@ -65,16 +62,14 @@ t "BUG-51 control: running with no arguments at all still installs"
 # ---------------------------------------------------------------------------
 
 t "BUG-52: settings.json.bak after a second install still holds the TRUE original, not the Sparkle-modified one"
-  if bug_gate "BUG-52"; then
-    read -r home stub < <(mk_csl_env)
-    printf '{"custom_original_setting":"user-had-this-before-ever-installing"}\n' > "$home/.claude/settings.json"
-    run_install "$home" "$stub"                    # first install
-    run_install "$home" "$stub"                    # second, legitimate re-install
-    OUTPUT=$(cat "$home/.claude/settings.json.bak")
-    STATUS=0
-    expect_out "user-had-this-before-ever-installing"
-    expect_no_out "statusLine"
-  fi
+  read -r home stub < <(mk_csl_env)
+  printf '{"custom_original_setting":"user-had-this-before-ever-installing"}\n' > "$home/.claude/settings.json"
+  run_install "$home" "$stub"                    # first install
+  run_install "$home" "$stub"                    # second, legitimate re-install
+  OUTPUT=$(cat "$home/.claude/settings.json.bak")
+  STATUS=0
+  expect_out "user-had-this-before-ever-installing"
+  expect_no_out "statusLine"
 
 t "BUG-52 control: settings.json.bak after ONE install holds the true original"
   read -r home stub < <(mk_csl_env)
@@ -84,3 +79,17 @@ t "BUG-52 control: settings.json.bak after ONE install holds the true original"
   STATUS=0
   expect_out "user-had-this-before-ever-installing"
   expect_no_out "statusLine"
+
+# The fix keeps an existing .bak only on a re-install. A fix that never
+# replaced an existing .bak would pass BUG-52 above, but after an uninstall it
+# would keep a stale backup instead of the user's current settings.
+t "BUG-52 control: after an uninstall, a new install backs up the CURRENT settings, not the old .bak"
+  read -r home stub < <(mk_csl_env)
+  printf '{"first":"original"}\n' > "$home/.claude/settings.json"
+  run_install "$home" "$stub"
+  run_install "$home" "$stub" --uninstall
+  printf '{"second":"changed-after-uninstall"}\n' > "$home/.claude/settings.json"
+  run_install "$home" "$stub"
+  OUTPUT=$(cat "$home/.claude/settings.json.bak")
+  STATUS=0
+  expect_out "changed-after-uninstall"

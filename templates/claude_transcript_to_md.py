@@ -207,10 +207,15 @@ def format_tool_result(tool_result: Dict[str, Any]) -> str:
                 if was_trimmed:
                     output.append("*(Output trimmed)*")
 
-        # For other structured data
-        if not any(k in result_data for k in ["stdout", "stderr", "exit_code"]):
-            output.append("\n**Result**:")
-            result_str = json.dumps(result_data, indent=2, sort_keys=True)
+        # Every other field. This used to render only when none of the three
+        # known fields was present, so a result with exit_code plus
+        # interrupted/duration_ms silently lost the extras (BUG-53, Phase 85).
+        known = ("stdout", "stderr", "exit_code")
+        extra = {k: v for k, v in result_data.items() if k not in known}
+        has_known = len(extra) < len(result_data)
+        if extra or not has_known:
+            output.append("\n**Other fields**:" if has_known else "\n**Result**:")
+            result_str = json.dumps(extra, indent=2, sort_keys=True)
             trimmed, was_trimmed = trim_long_output(result_str)
             output.append(f"```json\n{trimmed}\n```")
             if was_trimmed:

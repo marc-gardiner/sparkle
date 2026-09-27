@@ -22,6 +22,7 @@
 #
 # Usage:
 #   bash install.sh             # install
+#   bash install.sh --install   # same, spelled out
 #   bash install.sh --uninstall # remove everything this script wrote
 # ============================================================
 
@@ -79,6 +80,9 @@ uninstall() {
 # plus eleven `=`; the file's separator is `# ` plus sixty, so it never
 # matched and `--help` printed almost the whole installer (BUG-16, Phase 54).
 [ "${1:-}" = "--help" ] && { sed -n '2,/^[^#]/p' "$0" | sed '$d'; exit 0; }
+# The error below has always named --install as valid, but nothing accepted
+# it, so the script rejected its own advertised flag (BUG-51, Phase 85).
+[ "${1:-}" = "--install" ] && shift
 
 # An unrecognised argument used to fall through and INSTALL — a typo'd
 # `--uninstal` reinstalled and overwrote settings.json.bak with the already-
@@ -97,8 +101,17 @@ for f in status-helper.sh context-poller.sh; do
 done
 
 if [ -f "$SETTINGS" ]; then
-    cp "$SETTINGS" "${SETTINGS}.bak"
-    info "Backed up settings.json → settings.json.bak"
+    # A re-install finds settings.json already carrying the .statusLine this
+    # script wrote. Copying it then overwrote the .bak holding the user's real
+    # pre-install settings with the modified ones (BUG-52, Phase 85). Keep the
+    # existing .bak in that case; back up whenever settings.json is the user's.
+    if [ -f "${SETTINGS}.bak" ] \
+        && jq -e '(.statusLine.command // "") | test("(^|/)status-helper\\.sh$")' "$SETTINGS" >/dev/null 2>&1; then
+        info "Re-install: keeping the existing settings.json.bak (your pre-install settings)"
+    else
+        cp "$SETTINGS" "${SETTINGS}.bak"
+        info "Backed up settings.json → settings.json.bak"
+    fi
 else
     echo '{}' > "$SETTINGS"
     info "Created empty settings.json"

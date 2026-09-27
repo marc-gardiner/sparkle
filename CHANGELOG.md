@@ -7,6 +7,51 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [9.1.7] - 2026-09-27
+
+Fixes the last eight open defects from the Phase 85 bug hunt, in the context status line,
+the session telemetry and transcript tools, and the benchmark. Each repro test is now an
+ordinary regression test: every one went red with its fix taken away, and 11 hand
+mutants of the fixes were all killed. `bug_gate` is deleted again, so `SPARKLE_BUGHUNT`
+gates nothing.
+
+### Fixed
+
+- **The context status line could show another session's numbers** (BUG-39).
+  `tools/context-status-line/status-helper.sh` found its session by searching for
+  `"pid":<ancestor pid>` with nothing after the number, so walking PID 12 also matched a
+  session file for PID 123. The match now needs a non-digit after the PID.
+- **`tools/context-status-line/install.sh --install` was rejected** (BUG-51), although the
+  script's own error message lists it as valid. It is now the same as no argument.
+- **Re-running the status-line installer lost the user's original settings** (BUG-52).
+  A second install copied the already-modified `settings.json` over `settings.json.bak`.
+  When `settings.json` already carries the installer's own status line, the existing
+  backup is now kept; any other time it is refreshed as before.
+- **`benchmark/compare.py`'s quality gate missed a renamed file** (BUG-40). `git diff
+  --numstat` printed the rename as `{old => new}`, which matched no glob, so a production
+  file renamed and grown with no test change passed the coverage check. The diff now
+  runs with `--no-renames`, so a rename counts as a delete plus an add.
+- **`templates/claude_telemetry.py` crashed and lost the session's record** on a
+  transcript line that was valid JSON but not an object (BUG-41), or on a mix of
+  `Z`-suffixed and offset-less timestamps (BUG-55). Non-object lines are now skipped, and
+  an offset-less timestamp is read as UTC.
+- **`templates/claude_transcript_to_md.py` dropped tool-result fields** (BUG-53). A result
+  with `exit_code` plus fields such as `interrupted` or `duration_ms` rendered only the
+  exit code, so an interrupted call looked clean. The other fields now render under
+  **Other fields**.
+- **`benchmark/smoke.py` skipped `teardown()` on any error but a halt** (BUG-54).
+  `teardown()` now runs in `finally`, the same shape `benchmark/harness.py` took for
+  BUG-82: the error still propagates, and the failed run is kept for post-mortem.
+
+### Changed
+
+- The BUG-39 repro now runs the real `status-helper.sh`. It used to run its own copy of
+  the `grep`, so it could not tell whether the script was fixed.
+- `tests/bug-hunt/gate.sh`, `tests/README.md` and `CLAUDE.md` no longer describe
+  `tests/bug-hunt/` as holding unfixed, gated repros.
+- `ROADMAP.md` Phase 85 now holds only BUG-42, the one lower-confidence note with no
+  repro test.
+
 ## [9.1.6] - 2026-09-27
 
 Settles four of the open questions the Phase 86 bug hunt left in
