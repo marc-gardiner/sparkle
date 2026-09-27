@@ -159,3 +159,20 @@ commentary; that history is why each case exists.
 
 Findings, failure scenarios and fix instructions live in
 `.untracked/bug-hunt-2026-08-28.md`; the queue entry is `ROADMAP.md` Phase 54.
+
+### Phase 86 (2026-09-27): fixed in the same PR, tested beside their siblings
+
+Phase 86's 27 defects were fixed in the PR that found them, so their cases went straight
+into `tests/hooks/`, `tests/scripts/` and `tests/tools/` (each file's section headed
+"bug hunt 2026-09-27"), plus `tests/python/test_bughunt_phase86.py` — not into this
+directory. What this directory gained is `phase86-mutants.sh` and its table
+`phase86-mutants.tsv`: a mutation check that reverts each fix, and applies a one-line
+mutant to it, in a throwaway copy of the tree, and requires the guarding tests to go red.
+
+```bash
+bash tests/bug-hunt/phase86-mutants.sh <base-ref> [id-filter]
+```
+
+A mutant row whose `<old>` text no longer occurs is reported INVALID, never counted as
+killed — so a refactor that moves the fixed line shows up here instead of silently
+weakening the check.

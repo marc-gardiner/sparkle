@@ -7,6 +7,82 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [9.1.5] - 2026-09-27
+
+A bug hunt (ROADMAP.md Phase 86): 27 defects fixed, each with a regression test that was
+red before its fix, and 10 performance or simplification changes, each pinned by
+equivalence tests. Every change was then mutation-checked — the fix reverted, and a one-line mutant of it applied — by
+`tests/bug-hunt/phase86-mutants.sh`: 68 mutants, 68 killed.
+
+### Fixed
+
+- **Hooks judged a compound command as one verb.** `git commit -m x && git push` was typed
+  as a push, so `hooks/protected-branch-guard.sh` let a commit onto a protected branch
+  through and `hooks/secrets-scan-guard.sh` never scanned the staged diff it carried
+  (BUG-57, BUG-61). Every `git` invocation in a command is now judged on its own, in the
+  directory it runs in — including after `cd <dir> &&` (BUG-66).
+- **`hooks/protected-branch-guard.sh`**: a `+refspec` push (`git push origin
+  +HEAD:sparkle-metadata`) is a force-push and is now blocked on a rolling branch
+  (BUG-58); `--abort` anywhere in a command no longer exempts a real merge (BUG-59);
+  quoted `protected_branches` entries are protected (BUG-60).
+- **`hooks/secrets-scan-guard.sh`** scans the tracked changes `git commit -a`/`-am` stages
+  itself, which were never in the index when the hook ran (BUG-62).
+- **`hooks/auto-approve-plugin-reads.sh` never approved anything**: it printed a top-level
+  `{"decision":"allow"}`, which PermissionRequest does not read. It now emits
+  `hookSpecificOutput.decision.behavior` (BUG-63).
+- **`hooks/workflow-transition-guard.sh`** watches the `Agent` tool (the subagent tool's
+  current name; `Task` kept as an alias, and `hooks/hooks.json`'s matcher gained `Agent`)
+  (BUG-64), and judges a `.sparkle/` write against the repository holding the file, not the
+  session's cwd (BUG-65).
+- **`--can-enter` refused to resume the interrupted final iteration of a loop**, charging
+  the open node as a new iteration (BUG-67).
+- **A CRLF graph or ledger failed to parse entirely** — and the transition hook then refused
+  every commit. `scripts/lib/graph-parse.awk` and `ledger-parse.awk` strip a trailing CR;
+  `.gitattributes` pins `*.awk` and `graph/*.yaml` to LF (BUG-68).
+- **`scripts/pr-body-guard.sh`** counted the inner lines of a multi-line HTML comment as
+  section content, so the repo's own unfilled PR template passed B1 (BUG-69).
+- **`scripts/adversarial-guard.sh`** AV6 failed any line containing a placeholder word — a
+  test named "rejects unknown currency code" — instead of a placeholder value (BUG-70).
+- **`scripts/critique-paste-guard.sh`** reported `## Test Strategy` and `## Specification`,
+  canonical task-file sections, as non-canonical (BUG-71).
+- **`scripts/investigation-guard.sh`** read `**Fix Applied:** yes` as `** yes` and failed I1
+  (BUG-72).
+- **`scripts/glossary-lint.sh`** reported every file clean against a CRLF glossary (BUG-73).
+- **`scripts/glossary-hash.sh`** printed nothing on macOS (no `sha256sum`), so doctor's C14
+  could never see a stale glossary; falls back to `shasum`, then `openssl` (BUG-74).
+- **`scripts/rules-index.sh`** indexed retired rules (`superseded_by` set), loading merged
+  bullets twice (BUG-75).
+- **`scripts/reference-guard.sh`** D1 could never report its one declared-missing prefix as
+  stale (BUG-76).
+- **`scripts/agent-registry-guard.sh`** failed A1 on a quoted `name:` (BUG-77).
+- **`scripts/placeholder-scan.sh`** dropped every line carrying an inline `<!-- -->` comment,
+  so `journey-template.md`'s unfilled Journey ID read as filled (BUG-78).
+- **`templates/claude_telemetry.py` and `benchmark/metrics.py` multiplied tokens, turns and
+  cost** by the number of content blocks per response — Claude Code writes one transcript
+  line per block, each repeating the response's usage (BUG-79).
+- **`templates/claude_transcript_to_md.py`** never trimmed a list-shaped tool result and
+  wrote it as one line of escaped JSON (BUG-80).
+- **`benchmark/harness.py`** resolved a config's `fixture_dir`/`scratch_root` against the
+  cwd (BUG-81), and deleted the run directory after any exception other than `HarnessHalt`
+  (BUG-82).
+- **`tools/context-status-line/install.sh --uninstall`** deleted a `statusLine` it had not
+  written (BUG-83).
+
+### Changed
+
+- **`hooks/lib/hook-common.sh`** (new) holds the payload read and the git-segment walker
+  the three PreToolUse hooks share: one `jq` process per hook call instead of up to five
+  (ENH-02).
+- Faster, with byte-identical output on the fixtures and on this repo:
+  `scripts/glossary-lint.sh` 54.8s → 0.48s on an 800-line file (ENH-01);
+  `scripts/commit-guard.sh` C3 10.4s → 0.08s on a 1,500-file commit (ENH-03);
+  `scripts/rules-index.sh` + `rules-safety-guard.sh` 6.7s → 2.8s over 60 rules (ENH-04,
+  ENH-05); `scripts/structure-scan.sh` 23.4s → 0.32s on a 3,000-file repository (ENH-06);
+  `scripts/agent-registry-guard.sh --map` 3.3s → 2.4s (ENH-07);
+  `tools/context-status-line/status-helper.sh` one `jq` per refresh instead of four
+  (ENH-08); `scripts/investigation-guard.sh` 0.60s → 0.07s over 14 logs (ENH-09);
+  `scripts/reference-guard.sh` 1.71s → 0.30s on this repo (ENH-10).
+
 ### Added
 
 - **`docs/field-guide.html` — the Sparkle Field Guide.** A single self-contained page
