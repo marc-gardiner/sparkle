@@ -111,7 +111,13 @@ for f in "$ROOT"/agents/*.md; do
   # The frontmatter is everything up to the second '---' line.
   fm=$(printf '%s\n' "$content" | awk 'NR==1{next} /^---$/{exit} {print}')
 
-  declared=$(printf '%s\n' "$fm" | sed -n 's/^name:[[:space:]]*//p' | head -n 1)
+  # Unquoted and right-trimmed: `name: "foo-agent"` and `name: 'foo-agent'` are
+  # the same YAML scalar as `name: foo-agent`, and trailing whitespace is not
+  # part of it either. Comparing the raw text reported a correctly-registered
+  # agent as resolving to nothing — a hard A1 failure on legal frontmatter,
+  # with no override (bug hunt 2026-09-27, BUG-77).
+  declared=$(printf '%s\n' "$fm" | sed -n 's/^name:[[:space:]]*//p' | head -n 1 \
+    | sed -E 's/[[:space:]]+$//; s/^"(.*)"$/\1/; s/^'"'"'(.*)'"'"'$/\1/')
   [ "$declared" = "$base" ] || report "A1 $base: frontmatter name is '$declared' — sparkle:$base would resolve to nothing"
 
   for key in description model tools; do
@@ -123,7 +129,8 @@ for f in "$ROOT"/agents/*.md; do
   # Stashed for --map. The owning command is read out of the agent's own
   # description ("for the /sparkle:build workflow"), not out of a second table:
   # every agent already states it, so it is derived, not declared twice.
-  AGENT_MODEL[$base]=$(printf '%s\n' "$fm" | sed -n 's/^model:[[:space:]]*//p' | head -n 1)
+  AGENT_MODEL[$base]=$(printf '%s\n' "$fm" | sed -n 's/^model:[[:space:]]*//p' | head -n 1 \
+    | sed -E 's/[[:space:]]+$//; s/^"(.*)"$/\1/; s/^'"'"'(.*)'"'"'$/\1/')
   AGENT_TOOLS[$base]=$(key_list "$fm" tools | paste -sd, -)
   AGENT_CMD[$base]=$(printf '%s\n' "$fm" | sed -n 's/^description:[[:space:]]*//p' | head -n 1 \
     | grep -oE '/sparkle:[a-z0-9-]+' | sort -u | tr '\n' ',' | sed 's/,$//')
@@ -243,9 +250,15 @@ EOF
   grant_n=0
   norm_tools() { printf '%s' "$1" | tr ',' '\n' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | grep -v '^$' | sort | tr '\n' ',' | sed 's/,$//'; }
 
+  # Each agent's grant is normalized ONCE into GRANT_OF. The table and the
+  # duplicate-pair scan below used to call norm_tools (five processes) again
+  # for every agent, for every shape, twice over — ~2,000 processes for the
+  # ~40-agent roster to print one table.
+  declare -A GRANT_OF
   sorted=$(printf '%s\n' $names | sort)
   for a in $sorted; do
     g=$(norm_tools "${AGENT_TOOLS[$a]}")
+    GRANT_OF[$a]="$g"
     if [ -z "${GRANT_ID[$g]}" ]; then
       grant_n=$((grant_n + 1))
       GRANT_ID[$g]="G$grant_n"
@@ -263,10 +276,12 @@ EOF
     printf '  %-32s %-31s %-7s %-5s %s\n' AGENT "OWNING COMMAND" MODEL GRANT TOOLS
     for a in $sorted; do
       [ "${SHAPE_OF[$a]}" = "$shape" ] || continue
-      g=$(norm_tools "${AGENT_TOOLS[$a]}")
+      g="${GRANT_OF[$a]}"
+      n_tools=0
+      [ -n "$g" ] && { commas="${g//[!,]/}"; n_tools=$(( ${#commas} + 1 )); }
       printf '  %-32s %-31s %-7s %-5s %d\n' \
         "$a" "${AGENT_CMD[$a]:-(none declared)}" "${AGENT_MODEL[$a]}" "${GRANT_ID[$g]}" \
-        "$(printf '%s' "$g" | tr ',' '\n' | grep -c '')"
+        "$n_tools"
     done
     echo
   done
@@ -275,11 +290,12 @@ EOF
   echo "  (a merge candidate, or a difference that ought to show up in the grant and does not)"
   found_pair=0
   for shape in $shapes; do
-    for gid in $(for a in $sorted; do [ "${SHAPE_OF[$a]}" = "$shape" ] && printf '%s\n' "${GRANT_ID[$(norm_tools "${AGENT_TOOLS[$a]}")]}"; done | sort | uniq -d); do
-      members=$(for a in $sorted; do
+    for gid in $(for a in $sorted; do [ "${SHAPE_OF[$a]}" = "$shape" ] && printf '%s\n' "${GRANT_ID[${GRANT_OF[$a]}]}"; done | sort | uniq -d); do
+      members=""
+      for a in $sorted; do
         [ "${SHAPE_OF[$a]}" = "$shape" ] || continue
-        [ "${GRANT_ID[$(norm_tools "${AGENT_TOOLS[$a]}")]}" = "$gid" ] && printf '%s\n' "$a"
-      done | tr '\n' ' ' | sed 's/ $//')
+        [ "${GRANT_ID[${GRANT_OF[$a]}]}" = "$gid" ] && members="${members:+$members }$a"
+      done
       printf '  %-11s %-5s %s\n' "$shape" "$gid" "$members"
       found_pair=1
     done

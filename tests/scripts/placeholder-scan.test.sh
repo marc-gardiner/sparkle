@@ -157,3 +157,30 @@ t "uncommenting an exemplar without filling it DOES count"
   run_scan "$TARGET" "$TPL"
   expect_exit 1
   expect_out "Response Time"
+
+# --- bug hunt 2026-09-27 (ROADMAP.md Phase 86) --------------------------------
+
+PS78="$(cd "$(dirname "$ASSERT")/../.." && pwd)/scripts/placeholder-scan.sh"
+
+t "BUG-78: an unfilled template line carrying an inline comment is counted"
+  printf '# T\n\n**ID**: [the-id]  <!-- kebab-case -->\n' > "$TEST_TMP/b78.tpl.md"
+  printf '# T\n\n**ID**: [the-id]  <!-- kebab-case -->\n' > "$TEST_TMP/b78.md"
+  run_cmd bash "$PS78" "$TEST_TMP/b78.md" "$TEST_TMP/b78.tpl.md"
+  expect_exit 1
+  expect_out "1 unfilled template line(s)"
+
+t "BUG-78: the shipped journey template's own Journey ID line is reported when unfilled"
+  cp "$(cd "$(dirname "$ASSERT")/../.." && pwd)/templates/journey-template.md" "$TEST_TMP/journey.md"
+  run_cmd bash "$PS78" "$TEST_TMP/journey.md"
+  expect_out "**Journey ID**: [journey-id]"
+
+t "BUG-78 control: the same line FILLED in, comment kept, is not counted"
+  printf '# T\n\n**ID**: checkout-flow  <!-- kebab-case -->\n' > "$TEST_TMP/b78ok.md"
+  run_cmd bash "$PS78" "$TEST_TMP/b78ok.md" "$TEST_TMP/b78.tpl.md"
+  expect_exit 0
+
+t "BUG-78 control: a placeholder that lives only INSIDE the comment is not counted"
+  printf '# T\n\n**ID**: done <!-- [the-id] -->\n' > "$TEST_TMP/b78c.tpl.md"
+  cp "$TEST_TMP/b78c.tpl.md" "$TEST_TMP/b78c.md"
+  run_cmd bash "$PS78" "$TEST_TMP/b78c.md" "$TEST_TMP/b78c.tpl.md"
+  expect_exit 0
