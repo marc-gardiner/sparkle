@@ -42,7 +42,7 @@ def _stub(*bodies):
     """An `execute` that returns each body in turn, recording every call."""
     calls = []
 
-    def execute(argv, cwd=None, env=None, capture_output=None, text=None):
+    def execute(argv, cwd=None, env=None, capture_output=None, text=None, **kwargs):
         body = bodies[min(len(calls), len(bodies) - 1)]
         calls.append(argv)
         return types.SimpleNamespace(stdout=json.dumps(body), stderr="", returncode=0)

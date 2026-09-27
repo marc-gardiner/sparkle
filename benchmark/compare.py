@@ -110,13 +110,13 @@ def _base_ref(sut_dir: Path) -> str | None:
     answer. Resolved explicitly rather than assuming `HEAD~1` exists."""
     parent = subprocess.run(
         ["git", "rev-parse", "--verify", "--quiet", "HEAD~1"],
-        cwd=sut_dir, capture_output=True, text=True,
+        cwd=sut_dir, capture_output=True, text=True, encoding="utf-8", errors="replace",
     )
     if parent.returncode == 0 and parent.stdout.strip():
         return parent.stdout.strip()
     head = subprocess.run(
         ["git", "rev-parse", "--verify", "--quiet", "HEAD"],
-        cwd=sut_dir, capture_output=True, text=True,
+        cwd=sut_dir, capture_output=True, text=True, encoding="utf-8", errors="replace",
     )
     if head.returncode == 0 and head.stdout.strip():
         return EMPTY_TREE
@@ -139,7 +139,12 @@ def quality_gate(sut_dir: Path, test_command: list, coverage_paths: dict) -> dic
     repo fails closed on an unusable input the same way (commit-guard.sh
     exits 2 on a missing --expect manifest rather than skipping C3).
     """
-    test_proc = subprocess.run(test_command, cwd=sut_dir, capture_output=True, text=True)
+    # Every subprocess here reads as UTF-8, never the platform code page
+    # (cp1252 on Windows) — the same fix as harness.py's _dispatch_turn.
+    test_proc = subprocess.run(
+        test_command, cwd=sut_dir, capture_output=True,
+        text=True, encoding="utf-8", errors="replace",
+    )
     tests_passed = test_proc.returncode == 0
 
     production_globs = coverage_paths.get("production") or []
@@ -168,7 +173,7 @@ def quality_gate(sut_dir: Path, test_command: list, coverage_paths: dict) -> dic
             # new one; each lands in its own bucket and the net change is kept.
             diff = subprocess.run(
                 ["git", "diff", "--numstat", "--no-renames", base],
-                cwd=sut_dir, capture_output=True, text=True,
+                cwd=sut_dir, capture_output=True, text=True, encoding="utf-8", errors="replace",
             )
             if diff.returncode != 0:
                 coverage_note = (
