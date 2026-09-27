@@ -168,6 +168,11 @@ def summarize_run(run_dir: Path, label: str, cwd: Path, transcript_root: Optiona
     subagents = empty_bucket()
     by_model: dict = {}
     dispatches: dict = {}
+    # One API response arrives as one transcript line PER CONTENT BLOCK, each
+    # repeating the response's full `usage` — counted once per response, not
+    # once per line, or turns and cost are multiplied by the block count (bug
+    # hunt 2026-09-27, BUG-79; same fix as templates/claude_telemetry.py).
+    seen_responses: set = set()
 
     for ev in events:
         msg = ev.get("message", {})
@@ -182,6 +187,12 @@ def summarize_run(run_dir: Path, label: str, cwd: Path, transcript_root: Optiona
                     dispatches[st] = dispatches.get(st, 0) + 1
         usage = msg.get("usage")
         if isinstance(usage, dict) and any(k in usage for k in USAGE_KEYS.values()):
+            response_id = msg.get("id")
+            if response_id:
+                key = (response_id, ev.get("requestId"))
+                if key in seen_responses:
+                    continue
+                seen_responses.add(key)
             bucket = subagents if ev.get("isSidechain") else main_loop
             add_usage(bucket, usage)
             model = msg.get("model", "unknown")

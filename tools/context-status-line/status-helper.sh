@@ -74,10 +74,12 @@ fi
 
 # ── Display ──────────────────────────────────────────────────
 if [ -n "$CACHE_FILE" ] && [ -f "$CACHE_FILE" ] && [ "$CACHE_AGE" -lt 300 ]; then
-    PERCENT=$(jq -r '.percent'      "$CACHE_FILE" 2>/dev/null)
-    USED_K=$(jq -r  '.tokens_used'  "$CACHE_FILE" 2>/dev/null)
-    TOTAL_K=$(jq -r '.tokens_total' "$CACHE_FILE" 2>/dev/null)
-    SOURCE=$(jq -r  '.source'       "$CACHE_FILE" 2>/dev/null)
+    # One jq for all four fields, not one each: this runs on every status-line
+    # refresh, the hottest path the tool has. `tostring` keeps a missing field
+    # printing as "null", exactly as four separate `jq -r` calls did.
+    IFS=$'\t' read -r PERCENT USED_K TOTAL_K SOURCE < <(jq -r \
+        '[.percent, .tokens_used, .tokens_total, .source] | map(tostring) | join("\t")' \
+        "$CACHE_FILE" 2>/dev/null)
 
     if   [ "$CACHE_AGE" -lt 45 ] && [ "$SOURCE" = "session" ]; then INDICATOR="🎯"
     elif [ "$CACHE_AGE" -lt 90 ];                              then INDICATOR="📍"

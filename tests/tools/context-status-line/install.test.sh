@@ -94,3 +94,25 @@ t "--uninstall after install removes both scripts and the statusLine key, keeps 
     && _ok || _no "statusLine key survived uninstall"
   [ "$(jq -r '.otherSetting' "$home/.claude/settings.json" 2>/dev/null)" = "keep-me" ] \
     && _ok || _no "uninstall dropped a setting it didn't own"
+
+# --- bug hunt 2026-09-27 (ROADMAP.md Phase 86) --------------------------------
+
+t "BUG-83: --uninstall leaves a statusLine it did not write"
+  H83=$(mk_home_with_claude_dir); B83=$(mk_claude_dir_stub)
+  printf '{"statusLine":{"type":"command","command":"~/bin/my-own-line.sh"},"theme":"dark"}\n' > "$H83/.claude/settings.json"
+  run_install "$H83" "$B83" --uninstall
+  expect_exit 0
+  expect_out "did not write"
+  OUTPUT=$(cat "$H83/.claude/settings.json")
+  expect_out "my-own-line.sh"
+
+t "BUG-83 control: --uninstall removes the statusLine install.sh wrote"
+  H83b=$(mk_home_with_claude_dir); B83b=$(mk_claude_dir_stub)
+  printf '{"theme":"dark"}\n' > "$H83b/.claude/settings.json"
+  run_install "$H83b" "$B83b"
+  expect_exit 0
+  run_install "$H83b" "$B83b" --uninstall
+  expect_exit 0
+  OUTPUT=$(cat "$H83b/.claude/settings.json")
+  expect_no_out "statusLine"
+  expect_out "dark"

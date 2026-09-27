@@ -51,11 +51,20 @@ uninstall() {
     info "Removing context status line scripts..."
     rm -f "$CLAUDE_DIR/status-helper.sh" "$CLAUDE_DIR/context-poller.sh"
 
+    # Only the .statusLine THIS script wrote. An unconditional del(.statusLine)
+    # also deleted a status line the user had configured themselves — one they
+    # set before installing, or switched to after — which --uninstall ("remove
+    # everything this script wrote") has no business touching (bug hunt
+    # 2026-09-27, BUG-83).
     if [ -f "$SETTINGS" ]; then
-        info "Removing .statusLine from settings.json..."
-        TMP=$(mktemp)
-        jq 'del(.statusLine)' "$SETTINGS" > "$TMP" && mv "$TMP" "$SETTINGS"
-        success "settings.json updated"
+        if jq -e '(.statusLine.command // "") | test("(^|/)status-helper\\.sh$")' "$SETTINGS" >/dev/null 2>&1; then
+            info "Removing .statusLine from settings.json..."
+            TMP=$(mktemp)
+            jq 'del(.statusLine)' "$SETTINGS" > "$TMP" && mv "$TMP" "$SETTINGS"
+            success "settings.json updated"
+        elif jq -e 'has("statusLine")' "$SETTINGS" >/dev/null 2>&1; then
+            warn "settings.json has a .statusLine this installer did not write — left in place"
+        fi
     fi
 
     CACHE_DIR="${TMPDIR:-/tmp}"; CACHE_DIR="${CACHE_DIR%/}"
