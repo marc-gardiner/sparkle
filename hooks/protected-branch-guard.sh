@@ -54,8 +54,10 @@ set -o pipefail
 
 ROLLING_BRANCHES="chore/sparkle-admin sparkle-metadata"
 
-HOOK_INPUT=$(cat)
-COMMAND=$(printf '%s' "$HOOK_INPUT" | jq -r '.tool_input.command // empty' 2>/dev/null)
+# shellcheck source=lib/hook-common.sh
+. "$(dirname "$0")/lib/hook-common.sh"
+hook_read_input
+COMMAND="$HOOK_COMMAND"
 
 # --- 2. `gh pr merge` -- unconditional, no I/O, checked first -------------
 if printf '%s' "$COMMAND" | grep -qE '(^|[;&|]|[[:space:]])gh[[:space:]]+pr[[:space:]]+merge([[:space:]]|$)'; then
@@ -69,143 +71,119 @@ fi
 
 # Fast path: not a `git commit`/`git merge`/`git rebase`/`git push` invocation.
 # No I/O below this line for the overwhelming majority of Bash calls.
-#
-# The token group tolerates ANY global git flag between `git` and the
-# subcommand -- `-C <path>` (quoted or not), but also `-c key=val`,
-# `--git-dir=`, `--no-pager`, and anything else -- not just `-C`. A narrower
-# alternation that only tolerated `-C` matched no verb at all for
-# `git -c user.name=x commit`, so `[ -z "$VERB_MATCH" ] && exit 0` fired and
-# none of the three invariants below were enforced (bug hunt 2026-09-26,
-# BUG-31, shared root cause with hooks/secrets-scan-guard.sh). The tolerant
-# shape already existed in hooks/workflow-transition-guard.sh; this reuses it.
-VERB_MATCH=$(printf '%s' "$COMMAND" | grep -oE '(^|[;&|]|[[:space:]])git([[:space:]]+("[^"]*"|[^[:space:]]+))*[[:space:]]+(commit|merge|rebase|push)([[:space:]]|$)')
-[ -z "$VERB_MATCH" ] && exit 0
+VERBS_RE='commit|merge|rebase|push'
+printf '%s' "$COMMAND" | grep -qE "(^|[;&|]|[[:space:]])${HOOK_GIT_TOKENS}(${VERBS_RE})([[:space:]]|\$)" || exit 0
 
-# The verb is the SUBCOMMAND token -- the last word of each match -- not any
-# verb-shaped word elsewhere in the matched fragment, which also spans the
-# `-C <path>` argument. Grepping the whole fragment let a worktree path such
-# as .sparkle/worktrees/task-add-push-notifications type a `commit` as a
-# `push`, which then took the section-3 branch and exited 0 -- invariant 1
-# was not enforced at all (bug hunt 2026-08-28, BUG-01). Reordering the greps
-# would not fix it: a path carrying two verb words would still mis-type.
-#
-# grep -oE emits one match per line and every match ENDS with its subcommand,
-# so anchoring at end-of-line picks the verb out of each. Precedence below is
-# unchanged, for a compound command naming more than one. If the extraction
-# somehow yields nothing, VERB stays "commit" -- the verb that blocks, so the
-# failure mode stays closed.
-VERBS=$(printf '%s\n' "$VERB_MATCH" | grep -oE '(commit|merge|rebase|push)[[:space:]]?$' | tr -d '[:space:]')
+# EVERY git invocation in the command is judged on its own (hook_each_git_segment
+# in lib/hook-common.sh). The old shape picked ONE verb for the whole command by
+# precedence (push > rebase > merge > commit), so `git commit -m x && git push`
+# was typed as a push, took the push branch, and exited 0 -- a commit straight
+# onto a protected branch sailed through invariant 1 whenever it was chained
+# with a push, which is how agents usually write it. The same whole-command
+# reading exempted `git merge --abort; git merge feature` (the second merge
+# lands) because `--abort` appeared SOMEWHERE in the command, and judged
+# `cd <worktree> && git commit` against the session's directory rather than the
+# worktree the commit lands in (bug hunt 2026-09-27).
 
-VERB="commit"
-printf '%s\n' "$VERBS" | grep -qx 'merge'  && VERB="merge"
-printf '%s\n' "$VERBS" | grep -qx 'rebase' && VERB="rebase"
-printf '%s\n' "$VERBS" | grep -qx 'push'   && VERB="push"
-
-# `git merge --abort` discards, it does not land -- not the risk this guards.
-if [ "$VERB" = "merge" ] && printf '%s' "$COMMAND" | grep -q -- '--abort'; then
-  exit 0
-fi
-
-# `git rebase --abort/--continue/--skip` finish or discard a rebase already
-# in flight -- not the risk this guards, and blocking them would break the
-# sanctioned `git pull --rebase` recovery mid-conflict.
-if [ "$VERB" = "rebase" ] && printf '%s' "$COMMAND" | grep -qE -- '--(abort|continue|skip)'; then
-  exit 0
-fi
+# rolling_block <what> <branch> — the append-only rolling-branch refusal.
+rolling_block() {
+  {
+    echo "protected-branch-guard: blocked a $1 on '$2', a shared rolling branch."
+    echo "It is append-only -- other writers may already have pushed to it -- see \${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md."
+    echo "If your own push was rejected non-fast-forward, 'git pull --rebase origin $2' to replay your un-pushed commits is the sanctioned recovery."
+  } >&2
+  exit 2
+}
 
 # --- 3. rebase/force-push on a shared rolling branch -----------------------
-if [ "$VERB" = "rebase" ] || [ "$VERB" = "push" ]; then
-  IS_FORCE_PUSH=0
-  if [ "$VERB" = "push" ]; then
-    # `-f` also matches inside a combined short-flag cluster (`-uf`,
-    # `-fu`, ...) -- an ordinary git idiom bundling set-upstream and force
-    # into one token. Matching `-f` only as a whole standalone token missed
-    # every combined form, so `git push -uf origin <rolling-branch>` fell
-    # through to the bare `[ "$VERB" = "push" ] && exit 0` below with
-    # IS_FORCE_PUSH still 0 (bug hunt 2026-09-26, BUG-32). A single-dash
-    # cluster can never collide with the double-dash `--force`/
-    # `--force-with-lease` literals, so both alternatives coexist safely.
-    printf '%s' "$COMMAND" | grep -qE -- '(^|[[:space:]])(-[a-zA-Z]*f[a-zA-Z]*|--force|--force-with-lease)([[:space:]=]|$)' && IS_FORCE_PUSH=1
-  fi
-
-  if [ "$VERB" = "rebase" ] || [ "$IS_FORCE_PUSH" -eq 1 ]; then
+check_rolling() {  # <rebase|force-push> <dir> <segment>
+  local what="$1" dir="$2" seg="$3" b b_re current
+  if [ "$what" = "force-push" ]; then
     # An explicit rolling-branch name in the command (e.g. a refspec target)
     # is enough to block a force-push without needing to resolve HEAD.
     #
-    # Match the name as a whole token, never as a substring. `grep -qF` on the
-    # whole command blocked `git push --force origin sparkle-metadata-backup`
-    # as a force-push on `sparkle-metadata` -- a different branch, a legal
-    # operation, and no override to get past it (BUG-10, ROADMAP.md Phase 54).
-    # A rolling branch appears in a command bounded by whitespace, a `:` in a
-    # refspec, or a `/` in a fully-qualified ref, so those are the boundaries;
-    # `chore/sparkle-admin`'s own `/` is literal in an ERE and needs no
-    # escaping, but the name is escaped anyway so a config value carrying a
-    # regex metacharacter cannot widen the match.
-    ROLLING_HIT=""
-    if [ "$IS_FORCE_PUSH" -eq 1 ]; then
-      for b in $ROLLING_BRANCHES; do
-        b_re=$(printf '%s' "$b" | sed 's/[][\\.^$*+?(){}|]/\\&/g')
-        printf '%s' "$COMMAND" | grep -qE -- "(^|[[:space:]:/])${b_re}([[:space:]:]|\$)" && ROLLING_HIT="$b"
-      done
-    fi
+    # Match the name as a whole token, never as a substring: `sparkle-metadata-
+    # backup` is a different branch (BUG-10, ROADMAP.md Phase 54). A rolling
+    # branch appears bounded by whitespace, a `:` in a refspec, a `/` in a
+    # fully-qualified ref, or the `+` of a forcing refspec; the name is escaped
+    # so a regex metacharacter cannot widen the match.
+    for b in $ROLLING_BRANCHES; do
+      b_re=$(printf '%s' "$b" | sed 's/[][\\.^$*+?(){}|]/\\&/g')
+      printf '%s' "$seg" | grep -qE -- "(^|[[:space:]:/+])${b_re}([[:space:]:]|\$)" && rolling_block "$what" "$b"
+    done
+  fi
+  current=$(git -C "$dir" symbolic-ref --quiet --short HEAD 2>/dev/null)
+  for b in $ROLLING_BRANCHES; do
+    [ "$b" = "$current" ] && rolling_block "$what" "$b"
+  done
+  return 0
+}
 
-    if [ -z "$ROLLING_HIT" ]; then
-      TARGET_DIR=$(printf '%s' "$COMMAND" | grep -oE -- '-C[[:space:]]+("[^"]+"|[^[:space:]]+)' | head -1 | sed -E 's/^-C[[:space:]]+//; s/^"(.*)"$/\1/')
-      [ -z "$TARGET_DIR" ] && TARGET_DIR=$(printf '%s' "$HOOK_INPUT" | jq -r '.cwd // empty' 2>/dev/null)
-      [ -z "$TARGET_DIR" ] && TARGET_DIR="."
-      CURRENT_BRANCH=$(git -C "$TARGET_DIR" symbolic-ref --quiet --short HEAD 2>/dev/null)
-      for b in $ROLLING_BRANCHES; do
-        [ "$b" = "$CURRENT_BRANCH" ] && ROLLING_HIT="$b"
-      done
-    fi
+# is_force_push <segment> — `--force`, `--force-with-lease` ("safer" still
+# rewrites shared history), `-f` alone or inside a short-flag cluster (`-uf`,
+# BUG-32), or a `+<refspec>`: a leading `+` on a refspec is git's per-ref force
+# flag (https://git-scm.com/docs/git-push#Documentation/git-push.txt-ltrefspecgt82308203),
+# and `git push origin +HEAD:sparkle-metadata` rewrote a rolling branch with no
+# force flag in sight (bug hunt 2026-09-27).
+is_force_push() {
+  printf '%s' "$1" | grep -qE -- '(^|[[:space:]])(-[a-zA-Z]*f[a-zA-Z]*|--force|--force-with-lease)([[:space:]=]|$)' && return 0
+  printf '%s' "$1" | grep -qE -- '[[:space:]]push([[:space:]]+[^[:space:]]+)*[[:space:]]+\+[^[:space:]]'
+}
 
-    if [ -n "$ROLLING_HIT" ]; then
-      VERB_DESC="rebase"
-      [ "$IS_FORCE_PUSH" -eq 1 ] && VERB_DESC="force-push"
+# --- 1. commit/merge on a protected branch ----------------------------------
+check_protected() {  # <commit|merge> <dir>
+  local verb="$1" dir="$2" root config current raw list b
+  # Not a git repo, no Sparkle config, or detached HEAD: nothing this hook can
+  # enforce -- allow and let the normal permission flow handle it.
+  root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || return 0
+  config="$root/.sparkle/sparkle-config.md"
+  [ -f "$config" ] || return 0
+  current=$(git -C "$dir" symbolic-ref --quiet --short HEAD 2>/dev/null) || return 0
+
+  raw=$(grep -oE 'protected_branches:[[:space:]]*\[[^]]*\]' "$config" | head -1)
+  [ -z "$raw" ] && return 0
+
+  # "protected_branches: [dev, main]" -> "dev main". Quotes are stripped:
+  # `["main", 'dev']` is the same YAML list, and matching the quoted spelling
+  # against the bare branch name failed OPEN on every quoted entry (bug hunt
+  # 2026-09-27).
+  list=$(printf '%s' "$raw" | sed -E 's/^protected_branches:[[:space:]]*\[//; s/\]$//; s/,[[:space:]]*/ /g' | tr -d "\"'")
+
+  for b in $list; do
+    b=$(printf '%s' "$b" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')
+    if [ "$b" = "$current" ]; then
       {
-        echo "protected-branch-guard: blocked a $VERB_DESC on '$ROLLING_HIT', a shared rolling branch."
-        echo "It is append-only -- other writers may already have pushed to it -- see \${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md."
-        echo "If your own push was rejected non-fast-forward, 'git pull --rebase origin $ROLLING_HIT' to replay your un-pushed commits is the sanctioned recovery."
+        echo "protected-branch-guard: blocked a $verb on '$current', which is in protected_branches ($list)."
+        echo "All writes to a protected branch go through a PR -- see \${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md."
+        echo "Branch to feature/<slug>, task/<slug>, or chore/sparkle-admin instead."
       } >&2
       exit 2
     fi
-  fi
+  done
+  return 0
+}
 
-  [ "$VERB" = "rebase" ] && exit 0
-  [ "$VERB" = "push" ] && exit 0
-fi
+judged=0
+judge() {  # <verb> <dir> <segment>
+  judged=$((judged + 1))
+  case "$1" in
+    commit) check_protected commit "$2" ;;
+    # `git merge --abort` discards, it does not land -- not the risk this guards.
+    merge)  hook_unquoted "$3" | grep -qE -- '(^|[[:space:]])--abort([[:space:]]|$)' || check_protected merge "$2" ;;
+    # `git rebase --abort/--continue/--skip` finish or discard a rebase already in
+    # flight -- blocking them would break the sanctioned `git pull --rebase`
+    # recovery mid-conflict.
+    rebase) hook_unquoted "$3" | grep -qE -- '(^|[[:space:]])--(abort|continue|skip)([[:space:]]|$)' || check_rolling rebase "$2" "$3" ;;
+    push)   is_force_push "$(hook_unquoted "$3")" && check_rolling force-push "$2" "$3" ;;
+  esac
+  return 0
+}
 
-# --- 1. commit/merge on a protected branch ----------------------------------
+hook_each_git_segment "$VERBS_RE" judge
 
-# Which worktree does this commit target? Prefer an explicit `-C <path>`;
-# fall back to the hook's own cwd.
-TARGET_DIR=$(printf '%s' "$COMMAND" | grep -oE -- '-C[[:space:]]+("[^"]+"|[^[:space:]]+)' | head -1 | sed -E 's/^-C[[:space:]]+//; s/^"(.*)"$/\1/')
-[ -z "$TARGET_DIR" ] && TARGET_DIR=$(printf '%s' "$HOOK_INPUT" | jq -r '.cwd // empty' 2>/dev/null)
-[ -z "$TARGET_DIR" ] && TARGET_DIR="."
-
-# Not a git repo, no Sparkle config, or detached HEAD: nothing this hook can
-# enforce -- allow and let the normal permission flow handle it.
-REPO_ROOT=$(git -C "$TARGET_DIR" rev-parse --show-toplevel 2>/dev/null) || exit 0
-CONFIG="$REPO_ROOT/.sparkle/sparkle-config.md"
-[ -f "$CONFIG" ] || exit 0
-CURRENT_BRANCH=$(git -C "$TARGET_DIR" symbolic-ref --quiet --short HEAD 2>/dev/null) || exit 0
-
-PROTECTED_RAW=$(grep -oE 'protected_branches:[[:space:]]*\[[^]]*\]' "$CONFIG" | head -1)
-[ -z "$PROTECTED_RAW" ] && exit 0
-
-# "protected_branches: [dev, main]" -> "dev main"
-PROTECTED_LIST=$(printf '%s' "$PROTECTED_RAW" | sed -E 's/^protected_branches:[[:space:]]*\[//; s/\]$//; s/,[[:space:]]*/ /g')
-
-for b in $PROTECTED_LIST; do
-  b=$(printf '%s' "$b" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')
-  if [ "$b" = "$CURRENT_BRANCH" ]; then
-    {
-      echo "protected-branch-guard: blocked a $VERB on '$CURRENT_BRANCH', which is in protected_branches ($PROTECTED_LIST)."
-      echo "All writes to a protected branch go through a PR -- see \${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md."
-      echo "Branch to feature/<slug>, task/<slug>, or chore/sparkle-admin instead."
-    } >&2
-    exit 2
-  fi
-done
+# The whole command matched a verb but no single segment did (a quoting shape the
+# splitter cut through). Fail closed the way the old whole-command reading did:
+# judge it as a commit in the payload's directory.
+[ "$judged" -eq 0 ] && check_protected commit "${HOOK_CWD:-.}"
 
 exit 0

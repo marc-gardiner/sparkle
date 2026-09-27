@@ -32,7 +32,7 @@ t "BUG-21: a Read of a plugin file is auto-approved from the real payload shape"
     | bash "$AUTO_APPROVE_HOOK" 2>&1)
   STATUS=$?
   expect_exit 0
-  expect_out '"decision":"allow"'
+  expect_out '"behavior":"allow"'
 
 t "BUG-21 control: a Read OUTSIDE the plugin root is still not decided here"
   export CLAUDE_PLUGIN_ROOT="/plugin/root"

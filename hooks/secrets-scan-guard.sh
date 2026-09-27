@@ -46,43 +46,23 @@ set -o pipefail
 
 MAX_PUSH_COMMITS=200
 
-HOOK_INPUT=$(cat)
-COMMAND=$(printf '%s' "$HOOK_INPUT" | jq -r '.tool_input.command // empty' 2>/dev/null)
+# shellcheck source=lib/hook-common.sh
+. "$(dirname "$0")/lib/hook-common.sh"
+hook_read_input
+COMMAND="$HOOK_COMMAND"
 
 # Fast path: not a `git commit`/`git push` invocation. No I/O below this
 # line for the overwhelming majority of Bash calls.
-#
-# The token group tolerates ANY global git flag between `git` and the
-# subcommand -- `-C <path>` (quoted or not), but also `-c key=val`,
-# `--git-dir=`, `--no-pager`, and anything else -- not just `-C`. A narrower
-# alternation that only tolerated `-C` matched no verb at all for
-# `git -c commit.gpgsign=false commit`, so `[ -z "$VERB_MATCH" ] && exit 0`
-# fired and the staged diff was never scanned (bug hunt 2026-09-26, BUG-31,
-# shared root cause with hooks/protected-branch-guard.sh). The tolerant shape
-# already existed in hooks/workflow-transition-guard.sh; this reuses it.
-VERB_MATCH=$(printf '%s' "$COMMAND" | grep -oE '(^|[;&|]|[[:space:]])git([[:space:]]+("[^"]*"|[^[:space:]]+))*[[:space:]]+(commit|push)([[:space:]]|$)')
-[ -z "$VERB_MATCH" ] && exit 0
+VERBS_RE='commit|push'
+printf '%s' "$COMMAND" | grep -qE "(^|[;&|]|[[:space:]])${HOOK_GIT_TOKENS}(${VERBS_RE})([[:space:]]|\$)" || exit 0
 
-# The verb is the SUBCOMMAND token -- the last word of each match -- not any
-# verb-shaped word elsewhere in the matched fragment, which also spans the
-# `-C <path>` argument. Grepping the whole fragment meant `git -C
-# /repos/push-service commit` was scanned as a PUSH: @{u} does not resolve,
-# the hook exits 0, and the staged diff -- the content the commit is about to
-# introduce -- was never scanned at all (bug hunt 2026-08-28, BUG-02; the
-# same defect and the same fix as hooks/protected-branch-guard.sh, BUG-01).
-#
-# grep -oE emits one match per line and every match ENDS with its subcommand,
-# so anchoring at end-of-line picks the verb out of each. If the extraction
-# somehow yields nothing, VERB stays "commit" -- the branch that scans the
-# staged diff, so the failure mode stays closed.
-VERBS=$(printf '%s\n' "$VERB_MATCH" | grep -oE '(commit|push)[[:space:]]?$' | tr -d '[:space:]')
-
-VERB="commit"
-printf '%s\n' "$VERBS" | grep -qx 'push' && VERB="push"
-
-TARGET_DIR=$(printf '%s' "$COMMAND" | grep -oE -- '-C[[:space:]]+("[^"]+"|[^[:space:]]+)' | head -1 | sed -E 's/^-C[[:space:]]+//; s/^"(.*)"$/\1/')
-[ -z "$TARGET_DIR" ] && TARGET_DIR=$(printf '%s' "$HOOK_INPUT" | jq -r '.cwd // empty' 2>/dev/null)
-[ -z "$TARGET_DIR" ] && TARGET_DIR="."
+# Every git invocation in the command is scanned on its own (hook_each_git_segment
+# in lib/hook-common.sh), in the directory it actually runs in. The old shape
+# picked ONE verb for the whole command, with push outranking commit, so
+# `git commit -m x && git push` was scanned as a push: the outgoing range
+# `@{u}..HEAD` is computed BEFORE the commit exists, so the staged content -- the
+# one thing the commit was about to introduce -- was never read, and with no
+# upstream yet the hook exited 0 without scanning anything (bug hunt 2026-09-27).
 
 # The added lines of a unified diff, minus the file headers.
 #
@@ -96,24 +76,17 @@ added_lines() {
   grep -E '^\+' | grep -vE '^\+\+\+ '
 }
 
-# Not a git repo at all: nothing this hook can enforce -- allow.
-git -C "$TARGET_DIR" rev-parse --show-toplevel >/dev/null 2>&1 || exit 0
-
-if [ "$VERB" = "commit" ]; then
-  ADDED=$(git -C "$TARGET_DIR" diff --cached -U0 2>/dev/null | added_lines)
-else
-  UPSTREAM=$(git -C "$TARGET_DIR" rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null)
-  # No upstream to diff against (e.g. the first `git push -u`): nothing safe
-  # to bound the scan by -- allow rather than guess a range.
-  [ -z "$UPSTREAM" ] && exit 0
-  COMMIT_COUNT=$(git -C "$TARGET_DIR" rev-list --count "$UPSTREAM..HEAD" 2>/dev/null)
-  [ -z "$COMMIT_COUNT" ] && exit 0
-  [ "$COMMIT_COUNT" -eq 0 ] && exit 0
-  [ "$COMMIT_COUNT" -gt "$MAX_PUSH_COMMITS" ] && exit 0
-  ADDED=$(git -C "$TARGET_DIR" log -p "$UPSTREAM..HEAD" 2>/dev/null | added_lines)
-fi
-
-[ -z "$ADDED" ] && exit 0
+# commits_all <segment> — true when the commit stages tracked changes itself:
+# `-a`/`--all`, alone or inside a short-flag cluster (`-am "msg"`). Those
+# changes are NOT in the index when this hook runs, so `git diff --cached` alone
+# never saw them -- the most common one-liner commit shape skipped the scan
+# entirely (bug hunt 2026-09-27). Only the arguments AFTER the subcommand are
+# read, so a global flag such as `-c` is never mistaken for one.
+commits_all() {
+  local args
+  args=$(hook_unquoted "$1" | sed -E 's/.*[[:space:]]commit([[:space:]]|$)//')
+  printf ' %s' "$args" | grep -qE -- '[[:space:]](-[a-zA-Z]*a[a-zA-Z]*|--all)([[:space:]]|$)'
+}
 
 # --- pattern set ------------------------------------------------------------
 # label<TAB>regex. Case-sensitive: token prefixes are fixed-case by spec
@@ -128,33 +101,72 @@ Stripe live key	sk_live_[0-9a-zA-Z]{24,}
 Google API key	AIza[0-9A-Za-z_-]{35}
 '
 
-MATCH_LABEL=""
-while IFS=$'\t' read -r label regex; do
-  [ -z "$label" ] && continue
-  if printf '%s\n' "$ADDED" | grep -qE -- "$regex"; then
-    MATCH_LABEL="$label"
-    break
+# match_label <added-text> — the first pattern's label that matches, or empty.
+match_label() {
+  local label regex
+  while IFS=$'\t' read -r label regex; do
+    [ -z "$label" ] && continue
+    if printf '%s\n' "$1" | grep -qE -- "$regex"; then
+      printf '%s' "$label"
+      return 0
+    fi
+  done <<< "$CASE_SENSITIVE_PATTERNS"
+
+  # Generic "name = 'looks like a secret'" assignment, case-insensitive since
+  # variable naming case varies (API_KEY, api_key, apiKey). The value's quotes
+  # are optional: real .env files and shell `export` lines are conventionally
+  # UNQUOTED (DATABASE_PASSWORD=abcdefgh12345678ijklmnop), and a
+  # quote-mandatory pattern never matched that -- the single most common
+  # secret-file convention defeating the one pattern meant to catch what the
+  # vendor-specific formats above miss (bug hunt 2026-09-26, BUG-33).
+  if printf '%s\n' "$1" | grep -qiE -- '(api[_-]?key|secret|password|passwd|access[_-]?key|private[_-]?key)[[:space:]]*[:=][[:space:]]*["'"'"']?[A-Za-z0-9/+=_-]{8,}["'"'"']?'; then
+    printf '%s' "Generic secret-looking assignment"
   fi
-done <<< "$CASE_SENSITIVE_PATTERNS"
+  return 0
+}
 
-# Generic "name = 'looks like a secret'" assignment, case-insensitive since
-# variable naming case varies (API_KEY, api_key, apiKey). The value's quotes
-# are optional: real .env files and shell `export` lines are conventionally
-# UNQUOTED (DATABASE_PASSWORD=abcdefgh12345678ijklmnop), and a
-# quote-mandatory pattern never matched that -- the single most common
-# secret-file convention defeating the one pattern meant to catch what the
-# vendor-specific formats above miss (bug hunt 2026-09-26, BUG-33).
-if [ -z "$MATCH_LABEL" ]; then
-  if printf '%s\n' "$ADDED" | grep -qiE -- '(api[_-]?key|secret|password|passwd|access[_-]?key|private[_-]?key)[[:space:]]*[:=][[:space:]]*["'"'"']?[A-Za-z0-9/+=_-]{8,}["'"'"']?'; then
-    MATCH_LABEL="Generic secret-looking assignment"
+scan() {  # <verb> <dir> <segment>
+  local verb="$1" dir="$2" seg="$3" added upstream count label
+  # Not a git repo at all: nothing this hook can enforce -- allow.
+  git -C "$dir" rev-parse --show-toplevel >/dev/null 2>&1 || return 0
+
+  if [ "$verb" = "commit" ]; then
+    added=$(git -C "$dir" diff --cached -U0 2>/dev/null | added_lines)
+    if commits_all "$seg"; then
+      added="$added
+$(git -C "$dir" diff -U0 2>/dev/null | added_lines)"
+    fi
+  else
+    upstream=$(git -C "$dir" rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null)
+    # No upstream to diff against (e.g. the first `git push -u`): nothing safe
+    # to bound the scan by -- allow rather than guess a range.
+    [ -z "$upstream" ] && return 0
+    count=$(git -C "$dir" rev-list --count "$upstream..HEAD" 2>/dev/null)
+    [ -z "$count" ] && return 0
+    [ "$count" -eq 0 ] && return 0
+    [ "$count" -gt "$MAX_PUSH_COMMITS" ] && return 0
+    added=$(git -C "$dir" log -p "$upstream..HEAD" 2>/dev/null | added_lines)
   fi
-fi
 
-[ -z "$MATCH_LABEL" ] && exit 0
+  [ -z "${added//[[:space:]]/}" ] && return 0
+  label=$(match_label "$added")
+  [ -z "$label" ] && return 0
 
-{
-  echo "secrets-scan-guard: blocked a $VERB -- added content matches a known credential shape ($MATCH_LABEL)."
-  echo "This is a local backstop, not a replacement for GitHub secret scanning -- see hooks/secrets-scan-guard.sh."
-  echo "If this is a false positive (a test fixture, a doc example), rewrite it so it does not match the pattern -- e.g. break up the literal or use an obviously-fake placeholder value."
-} >&2
-exit 2
+  {
+    echo "secrets-scan-guard: blocked a $verb -- added content matches a known credential shape ($label)."
+    echo "This is a local backstop, not a replacement for GitHub secret scanning -- see hooks/secrets-scan-guard.sh."
+    echo "If this is a false positive (a test fixture, a doc example), rewrite it so it does not match the pattern -- e.g. break up the literal or use an obviously-fake placeholder value."
+  } >&2
+  exit 2
+}
+
+judged=0
+judge() { judged=$((judged + 1)); scan "$@"; }
+hook_each_git_segment "$VERBS_RE" judge
+
+# The whole command matched a verb but no single segment did (a quoting shape the
+# splitter cut through): fail closed the way the old whole-command reading did,
+# scanning the staged diff in the payload's directory.
+[ "$judged" -eq 0 ] && scan commit "${HOOK_CWD:-.}" "$COMMAND"
+
+exit 0
