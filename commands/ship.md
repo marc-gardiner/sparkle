@@ -647,7 +647,15 @@ ELSE  (SPLIT — distinct pr_target such as dev):
 
 **ONLY for Mode B.** Skip for Phase Close-Outs (Mode A commits in its own step). This node handles the **feature PR to `pr_target`** (code + Work-Specific docs). The Core State admin PR, when split, was already pushed in `land.archive` § Route Bookkeeping by Taxonomy Bucket.
 
-If not a git repository, skip to § Report.
+Open `land.pr` on the ledger — `--can-enter`, then append the entry with
+`entered` set (`${CLAUDE_PLUGIN_ROOT}/context/workflow-graph.md`), **before** any of
+the checks below. A HALT further down (missing commit, orphaned files, no `gh`, no
+remote) must still leave this entry on the ledger — `entered` with no `completed` is
+the interruption record, not an omission. Set `completed` and `next` only once the
+PR exists (or the local-merge lands).
+
+If not a git repository, close this entry now (`result: skipped_not_a_git_repo`) and
+skip to § Report.
 
 Read git config from `git show <metadata_branch>:.sparkle/sparkle-config.md`: `metadata_branch`, `protected_branches`, `pr_target`, `archive_strategy`. Read the task header (the branch-tip state from `entry.branch-check`) for **Latest Commit** SHA, **Branch**, and **Worktree** path. If no commit SHA exists, display error and STOP:
 ```
