@@ -310,3 +310,49 @@ t "not-a-gate: a repo full of structural problems still exits 0"
   run_scan "$repo"
   expect_exit 0
   expect_no_out "VERDICT"
+
+# --- bug hunt 2026-09-27 (ROADMAP.md Phase 86): ENH-06, one batched awk pass ---
+
+SS06="$(cd "$(dirname "$ASSERT")/../.." && pwd)/scripts/structure-scan.sh"
+
+t "ENH-06: line counts keep wc -l semantics — an unterminated last line is not a line"
+  R06=$(mk_repo)
+  mkdir -p "$R06/src"
+  printf 'a\nb\nc' > "$R06/src/noeol.py"            # wc -l: 2
+  printf 'a\nb\n'  > "$R06/src/eol.py"              # wc -l: 2
+  : > "$R06/src/empty.py"                           # wc -l: 0
+  git -C "$R06" add -A; git -C "$R06" commit -qm s
+  run_cmd bash "$SS06" "$R06"
+  expect_out "SOURCE_FILES=3"
+  expect_out "SOURCE_LINES=4"
+
+t "ENH-06: imports and TODO markers are counted per line, the last line included"
+  R06b=$(mk_repo)
+  mkdir -p "$R06b/src"
+  printf 'import os\nfrom a import b\nx = 1  # TODO\n# FIXME' > "$R06b/src/m.py"
+  git -C "$R06b" add -A; git -C "$R06b" commit -qm s
+  run_cmd bash "$SS06" "$R06b"
+  expect_out "MAX_IMPORTS=2"
+  expect_out "TODO_MARKERS=2"
+  expect_out "MAX_LINES=3"
+
+t "ENH-06: the record-separator byte inside a file changes nothing"
+  R06c=$(mk_repo)
+  mkdir -p "$R06c/src"
+  printf 'imp\001ort os\nimport sys\n# TO\001DO\n' > "$R06c/src/ctl.py"
+  git -C "$R06c" add -A; git -C "$R06c" commit -qm s
+  run_cmd bash "$SS06" "$R06c"
+  expect_out "SOURCE_LINES=3"
+  expect_out "MAX_IMPORTS=1"
+  expect_out "TODO_MARKERS=0"
+
+t "ENH-06: names with spaces and non-ASCII bytes are measured and attributed"
+  R06d=$(mk_repo)
+  mkdir -p "$R06d/src dir"
+  printf 'import a\nimport b\nimport c\n' > "$R06d/src dir/café.py"
+  printf 'x\n' > "$R06d/src dir/plain.py"
+  git -C "$R06d" add -A; git -C "$R06d" commit -qm s
+  run_cmd bash "$SS06" "$R06d"
+  expect_out "SOURCE_FILES=2"
+  expect_out "MAX_IMPORTS_FILE=src dir/café.py"
+  expect_out "MAX_LINES_FILE=src dir/café.py"

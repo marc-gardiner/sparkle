@@ -148,12 +148,71 @@ resolves() {
 scanned=0
 checked=0
 missing_hits=0
+
+# The files in scope, in find order.
+SCAN=()
 while IFS= read -r f; do
   rel="${f#"$ROOT"/}"
   case "$rel" in
     docs/*|ROADMAP.md|CHANGELOG.md|tests/*|.untracked/*) continue ;;
   esac
+  SCAN+=("$f")
+done < <(find "$ROOT" -name '*.md' -type f -not -path '*/.git/*' -not -path '*/node_modules/*')
+
+# Every R1 and R2 reference in every file, extracted in ONE awk pass (batched by
+# xargs) and sorted once. The loop below used to run `grep | sort` twice per file,
+# plus a `tr` — six processes for each of ~250 markdown files on a guard CI runs
+# on every push. Records are "<file-index> TAB <1|2> TAB <ref>", sorted by index,
+# then rule, then ref (the old per-file `sort -u`, same collation), so reports come
+# out in exactly the order they always did. The awk matches with the same patterns
+# the greps used; a match loop over each line reproduces `grep -o`'s leftmost,
+# non-overlapping matches.
+REFS=$(mktemp "${TMPDIR:-/tmp}/reference-guard.XXXXXX") || { echo "reference-guard: cannot create a temp file" >&2; exit 2; }
+trap 'rm -f "$REFS" "$REFS.idx"' EXIT
+for i in "${!SCAN[@]}"; do printf '%s\t%s\n' "$i" "${SCAN[i]}"; done > "$REFS.idx"
+if [ "${#SCAN[@]}" -gt 0 ]; then
+  printf '%s\0' "${SCAN[@]}" | xargs -0 awk -v idxfile="$REFS.idx" '
+    BEGIN {
+      FS = "\n"
+      while ((getline l < idxfile) > 0) { t = index(l, "\t"); pos[substr(l, t + 1)] = substr(l, 1, t - 1) }
+      close(idxfile)
+    }
+    FILENAME != cur { cur = FILENAME; idx = pos[FILENAME] }
+    {
+      line = $0
+      while (match(line, /\$\{CLAUDE_PLUGIN_ROOT\}\/[A-Za-z0-9._*\/-]*/)) {
+        print idx "\t1\t" substr(line, RSTART, RLENGTH)
+        line = substr(line, RSTART + RLENGTH)
+      }
+      line = $0
+      while (match(line, /`(scripts|hooks|templates|skills|agents|commands|benchmark|graph|context)\/[A-Za-z0-9._*\/-]*`/)) {
+        print idx "\t2\t" substr(line, RSTART + 1, RLENGTH - 2)
+        line = substr(line, RSTART + RLENGTH)
+      }
+    }' | sort -t "$(printf '\t')" -k1,1n -k2,2n -k3 -u > "$REFS"
+else
+  : > "$REFS"
+fi
+
+# The sorted records, as three parallel indexed arrays (not `declare -A`: this guard
+# runs under macOS's bash 3.2). They are in file-index order, so the loop below walks
+# them with one cursor, taking each file's R1 run and then its R2 run.
+RI=(); RK=(); RR=()
+while IFS=$'\t' read -r ri rk rref; do
+  RI+=("$ri"); RK+=("$rk"); RR+=("$rref")
+done < "$REFS"
+cursor=0
+
+
+for fi in "${!SCAN[@]}"; do
+  f="${SCAN[fi]}"
+  rel="${f#"$ROOT"/}"
   scanned=$((scanned + 1))
+  # Taken in this shell, not a $(...) subshell, so the cursor advance sticks.
+  r1=""; while [ "$cursor" -lt "${#RI[@]}" ] && [ "${RI[cursor]}" -eq "$fi" ] && [ "${RK[cursor]}" -eq 1 ]; do
+    r1+="${RR[cursor]}"$'\n'; cursor=$((cursor + 1)); done
+  r2=""; while [ "$cursor" -lt "${#RI[@]}" ] && [ "${RI[cursor]}" -eq "$fi" ] && [ "${RK[cursor]}" -eq 2 ]; do
+    r2+="${RR[cursor]}"$'\n'; cursor=$((cursor + 1)); done
 
   # R1 — ${CLAUDE_PLUGIN_ROOT}/<path>. Strip trailing punctuation prose leaves behind.
   # A bracket expression as a %% pattern still only ever matches ONE character
@@ -179,7 +238,7 @@ while IFS= read -r f; do
     # was used (bug hunt 2026-09-26, BUG-43).
     declared_missing "$path" && { missing_hits=$((missing_hits + 1)); continue; }
     report "R1 $rel: \${CLAUDE_PLUGIN_ROOT}/$path does not exist"
-  done < <(grep -oh '\${CLAUDE_PLUGIN_ROOT}/[A-Za-z0-9._*/-]*' "$f" | sort -u)
+  done <<< "$r1"
 
   # R2 — repo-relative paths in backticks, limited to the directories that hold
   # executables, templates, and context files. Prose names these constantly and
@@ -191,7 +250,7 @@ while IFS= read -r f; do
     resolves "$ref" && continue
     declared_missing "$ref" && { missing_hits=$((missing_hits + 1)); continue; }
     report "R2 $rel: \`$ref\` does not exist"
-  done < <(grep -oh '`\(scripts\|hooks\|templates\|skills\|agents\|commands\|benchmark\|graph\|context\)/[A-Za-z0-9._*/-]*`' "$f" | tr -d '`' | sort -u)
+  done <<< "$r2"
 
   # R3 — named-section citations, `§ Heading Text` or `path § Heading Text`, both
   # inside one backtick span (a span split across two lines is an authoring bug —
@@ -217,7 +276,7 @@ while IFS= read -r f; do
       report "R3 $rel: \`$ref\` — no heading in $target_file contains \"$needle\""
     fi
   done < <(grep -oh '`[^`]*§[^`]*`' "$f" | tr -d '`' | sort -u)
-done < <(find "$ROOT" -name '*.md' -type f -not -path '*/.git/*' -not -path '*/node_modules/*')
+done
 
 # A declared-missing entry is a claim about the repo, so it is checked like any other.
 # Once the component lands, the entry is stale and must go — otherwise the list slowly
@@ -225,7 +284,15 @@ done < <(find "$ROOT" -name '*.md' -type f -not -path '*/.git/*' -not -path '*/n
 while IFS= read -r line; do
   [ -z "$line" ] && continue
   prefix=${line%%|*}
-  if [ -e "$ROOT/$prefix" ]; then
+  # A declared-missing entry is a PREFIX (declared_missing() above matches
+  # "$prefix"*), so its staleness is "anything now starts with it" — not "the
+  # prefix itself exists". `benchmark/baselines/hello-world-` is never a file;
+  # `hello-world-2026-09-01.json` is. Testing `-e` on the bare prefix meant D1
+  # could never fire for the one entry this list holds, so the first baseline
+  # to land would have stayed silently exempt forever (bug hunt 2026-09-27,
+  # BUG-76). Globbed from inside $ROOT with the prefix quoted, so neither a
+  # space in the root nor a metacharacter in the prefix changes the match.
+  if [ -e "$ROOT/$prefix" ] || ( cd "$ROOT" 2>/dev/null || exit 1; shopt -s nullglob; m=( "$prefix"* ); [ ${#m[@]} -gt 0 ] ); then
     report "D1 declared-missing entry is stale: $prefix now exists — remove it from DECLARED_MISSING in $(basename "$0")"
   fi
 done <<EOF

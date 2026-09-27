@@ -27,6 +27,23 @@ if [ -z "$ROOT" ]; then
 fi
 [ -d "$ROOT" ] || { echo "glossary-hash: not a directory: $ROOT" >&2; exit 2; }
 
+# sha256 <stdin> — the hex digest, from whichever tool this host has.
+# `sha256sum` is GNU coreutils; macOS ships `shasum` (perl) and `openssl`
+# instead. With `sha256sum` hard-coded, a macOS run printed NOTHING and exited
+# 127 — so the aggregator wrote an empty terms_input_hash, doctor's C14 computed
+# the same empty string, and a stale glossary read as fresh forever (bug hunt
+# 2026-09-27, BUG-74). No hasher at all is an error, never an empty digest.
+if command -v sha256sum >/dev/null 2>&1; then
+  sha256() { sha256sum | cut -d' ' -f1; }
+elif command -v shasum >/dev/null 2>&1; then
+  sha256() { shasum -a 256 | cut -d' ' -f1; }
+elif command -v openssl >/dev/null 2>&1; then
+  sha256() { openssl dgst -sha256 -r | cut -d' ' -f1; }
+else
+  echo "glossary-hash: no sha256 tool found (tried sha256sum, shasum, openssl)" >&2
+  exit 2
+fi
+
 extract_section() {  # extract_section <file> <exact-heading-line>
   awk -v h="$2" '
     $0 == h { capture = 1; next }
@@ -61,4 +78,4 @@ extract_section() {  # extract_section <file> <exact-heading-line>
   git -C "$ROOT" -c core.quotepath=false ls-files -z -- '.sparkle/c4/components/c4-component-*.md' 2>/dev/null | while IFS= read -r -d '' f; do
     extract_section "$ROOT/$f" '## Glossary (Bounded Context)'
   done
-} | sha256sum | cut -d' ' -f1
+} | sha256

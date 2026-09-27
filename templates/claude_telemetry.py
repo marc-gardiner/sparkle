@@ -105,6 +105,15 @@ def main():
     dispatches = {}        # subagent_type -> dispatch (hop) count
     timestamps = []
     unrecognized_usage = 0
+    # Claude Code writes ONE assistant API response as several transcript lines
+    # — one per content block (thinking, text, each tool_use) — and every one
+    # of them repeats the response's full `usage`. Summing per line counted a
+    # three-block response three times: turns and every token total inflated
+    # by the block count. On a real session transcript, 37 of 43 assistant
+    # responses were split this way, with identical usage on every piece (bug
+    # hunt 2026-09-27, BUG-79). A response is identified by its message id
+    # (plus requestId when present) and counted once.
+    seen_responses = set()
 
     for ev in events:
         msg = ev.get("message", {})
@@ -127,6 +136,12 @@ def main():
         # Token usage (assistant messages carry `usage`)
         usage = msg.get("usage")
         if isinstance(usage, dict) and any(k in usage for k in USAGE_KEYS.values()):
+            response_id = msg.get("id")
+            if response_id:
+                key = (response_id, ev.get("requestId"))
+                if key in seen_responses:
+                    continue
+                seen_responses.add(key)
             bucket = subagents if ev.get("isSidechain") else main_loop
             add_usage(bucket, usage)
             model = msg.get("model", "unknown")

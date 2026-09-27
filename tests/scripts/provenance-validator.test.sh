@@ -580,3 +580,49 @@ t "the ledger is read from a task file's Workflow Provenance section"
   run_pv "$taskfile"
   expect_exit 0
   expect_out "PASS"
+
+# --- bug hunt 2026-09-27 (ROADMAP.md Phase 86) --------------------------------
+
+t "BUG-67: --can-enter permits resuming the open FINAL budgeted iteration of a loop"
+  # Ceiling of one; the one iteration was entered and interrupted. Resuming it is
+  # not a second iteration.
+  tight67="$TEST_TMP/tight67.yaml"
+  sed 's/^      build.phase-each: 2$/      build.phase-each: 1/' "$(open_run)" > "$tight67"
+  run_pv "$tight67" --can-enter build.build
+  expect_exit 0
+  expect_out "PERMIT"
+
+t "BUG-67 control: with the same ceiling spent, a NEW iteration is still refused"
+  tight67b="$TEST_TMP/tight67b.yaml"
+  sed 's/^      build.phase-each: 2$/      build.phase-each: 1/' "$(ledger 19)" > "$tight67b"
+  run_pv "$tight67b" --can-enter build.build
+  expect_exit 1
+  expect_out "has used its ceiling"
+
+t "BUG-68: a CRLF ledger validates exactly like its LF original"
+  crlf68="$TEST_TMP/crlf68.yaml"
+  sed 's/$/\r/' "$(ledger)" > "$crlf68"
+  run_pv "$crlf68" --require-complete
+  expect_exit 0
+  expect_out "complete"
+  expect_no_out "P1"
+
+t "BUG-68: a CRLF task file's ledger is extracted and validated"
+  task68="$TEST_TMP/task68.md"
+  { printf '# t\n\n## Workflow Provenance\n\n```yaml\n'; cat "$(open_run)"; printf '```\n'; } | sed 's/$/\r/' > "$task68"
+  run_pv "$task68"
+  expect_exit 0
+  expect_out "in flight at build.build"
+
+t "BUG-68: a CRLF graph parses exactly like its LF original"
+  graph68="$TEST_TMP/graph68.yaml"
+  sed 's/$/\r/' "$ROOT/graph/workflow-graph.yaml" > "$graph68"
+  run_pv "$(ledger)" --graph "$graph68" --require-complete
+  expect_exit 0
+
+t "BUG-68 control: a CRLF ledger with a real violation still fails"
+  crlf68b="$TEST_TMP/crlf68b.yaml"
+  sed 's/$/\r/' "$(broken 's/^    next: spec.plan-gate$/    next: land.pr/')" > "$crlf68b"
+  run_pv "$crlf68b"
+  expect_exit 1
+  expect_out "P3"

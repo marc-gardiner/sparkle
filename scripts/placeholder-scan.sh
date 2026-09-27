@@ -50,17 +50,28 @@ if [ -z "$TEMPLATE" ]; then
 fi
 [ -f "$TEMPLATE" ] || die "template not found: $TEMPLATE (pass one explicitly)"
 
-# strip_comments <file> — drops HTML-comment blocks. Commented exemplars are
-# instructions, not unfilled content; counting them would report a file as
-# empty precisely because it correctly hid its placeholders.
+# strip_comments <file> — for every line with anything left once HTML comments
+# are removed, prints "<visible text><US><original line>" (US = \037).
+# Commented exemplars are instructions, not unfilled content; counting them
+# would report a file as empty precisely because it correctly hid its
+# placeholders.
+#
+# The visible text and the original line are kept APART on purpose. A line
+# carrying an inline comment — `**Journey ID**: [journey-id]  <!-- kebab-case -->`,
+# straight from templates/journey-template.md — used to be dropped whole by a
+# `<!--.*-->` rule, so its placeholder was never counted and an unfilled
+# journey's ID read as filled (bug hunt 2026-09-27, BUG-78). The placeholder
+# test reads the visible part; the template comparison reads the original,
+# because that is the byte-identical line the template carries.
 strip_comments() {
   awk '
-    { line = $0 }
-    inc && line ~ /-->/ { inc = 0; next }
-    inc { next }
-    line ~ /<!--/ && line !~ /-->/ { inc = 1; next }
-    line ~ /<!--.*-->/ { next }
-    { print }
+    { line = $0; out = ""
+      while (line != "") {
+        if (inc) { i = index(line, "-->"); if (!i) { line = ""; break }; line = substr(line, i + 3); inc = 0 }
+        else     { i = index(line, "<!--"); if (!i) { out = out line; line = ""; break }; out = out substr(line, 1, i - 1); line = substr(line, i + 4); inc = 1 }
+      }
+      if (out ~ /[^ \t\r]/) printf "%s\037%s\n", out, $0
+    }
   ' "$1"
 }
 
@@ -93,7 +104,10 @@ unassessed=0
 section=""
 declare -a REPORT
 
-while IFS= read -r raw; do
+US=$'\037'
+while IFS= read -r pair; do
+  visible="${pair%%"$US"*}"
+  raw="${pair#*"$US"}"
   line="${raw%"${raw##*[![:space:]]}"}"
   case "$line" in
     '#'*)
@@ -110,7 +124,7 @@ while IFS= read -r raw; do
     continue
   fi
 
-  has_placeholder "$line" || continue
+  has_placeholder "$visible" || continue
   in_template "$line" || continue
   unfilled=$((unfilled + 1))
   REPORT+=("${section:-(top)}|$line")

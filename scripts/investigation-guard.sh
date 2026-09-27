@@ -76,23 +76,75 @@ for arg in "$@"; do
   [ -f "$arg" ] || die "log not found: $arg"
 done
 
-# field <file> <label> — the text after `Label:`, trimmed. Empty when the label
-# is absent, which is indistinguishable from present-but-blank ON PURPOSE: both
+# parse_log <file> — every fact the checks need from one log, in ONE awk read.
+# The checks used to re-read each log with a separate sed|head|sed pipeline per
+# field, a grep per label and a grep per evasion test, then read it all again
+# for I8 — about 25 processes per log, on a gate the fix loop runs after every
+# iteration, and on Git Bash (a platform this suite supports) process creation
+# is the whole cost. Emits records separated by \037 (a non-whitespace IFS
+# character, so an empty or tab-bearing value survives `read` intact):
+#
+#   DECL <n>              how many `Fix Applied:` lines there are
+#   F    <label> <value>  the FIRST value of each label, trimmed
+#   HAS  <label>          the label appears at all (I5)
+#   H    <entry>          one `Hypotheses Eliminated:` entry (I6)
+#
+# A field's value is the text after `Label:`, trimmed. Empty when the label is
+# absent, which is indistinguishable from present-but-blank ON PURPOSE: both
 # mean nobody recorded anything, and I2/I3/I7 report them identically.
-field() {
-  sed -n "s/^[[:space:]]*\*\{0,2\}$2\*\{0,2\}:[[:space:]]*//p" "$1" | head -1 |
-    sed -E 's/[[:space:]]+$//'
-}
-
-has_label() {
-  grep -qE "^[[:space:]]*\*{0,2}$2\*{0,2}:" "$1"
+#
+# A bold label may close its bold AFTER the colon (`**Fix Applied:** yes`, the
+# more common markdown spelling) as well as before it (`**Fix Applied**: yes`).
+# Only the second was stripped, so the first read as `** yes`, failed I1's
+# yes|no test, and hard-failed a correctly-recorded log on a gate with no
+# override (bug hunt 2026-09-27, BUG-72).
+#
+# `[*]*` rather than `\*{0,2}` or `[*]?[*]?`: interval expressions are missing
+# from older mawk (the default awk on Debian/Ubuntu), and mawk does not match a
+# run of `?`-quantified atoms leftmost-longest, so `[*]?[*]?` left one `*` of
+# `**Fix Applied:**` behind. Tolerating a third asterisk costs nothing.
+parse_log() {
+  awk '
+    BEGIN {
+      nl = split("Fix Applied|Root Cause|Falsifying Observation|Reproduction", LBL, "|")
+    }
+    {
+      if ($0 ~ /^[[:space:]]*[*]*Fix Applied[*]*:/) decl++
+      for (i = 1; i <= nl; i++) {
+        if ($0 !~ ("^[[:space:]]*[*]*" LBL[i] "[*]*:")) continue
+        has[i] = 1
+        if (i in val) continue
+        v = $0
+        sub("^[[:space:]]*[*]*" LBL[i] "[*]*:[*]*[[:space:]]*", "", v)
+        sub(/[[:space:]]+$/, "", v)
+        val[i] = v
+      }
+    }
+    /^[[:space:]]*[*]*Hypotheses Eliminated[*]*:/ { inlist = 1; next }
+    !inlist { next }
+    /^[[:space:]]*$/ { inlist = 0; next }
+    /^[[:space:]]*[-*][[:space:]]/ { e = $0; sub(/^[[:space:]]*[-*][[:space:]]+/, "", e); print "H\037" e; next }
+    { inlist = 0 }
+    END {
+      print "DECL\037" decl + 0
+      for (i = 1; i <= nl; i++) {
+        if (i in val) print "F\037" LBL[i] "\037" val[i]
+        if (has[i]) print "HAS\037" LBL[i]
+      }
+    }
+  ' "$1"
 }
 
 # An evasion is a whole-value match only. "unknown ordering in the fixture map"
 # is a real root cause that happens to start with the word; rejecting it would
 # teach the agent to pad the field rather than fill it.
+EVASIVE_RE='^(n/?a|none|unknown|tbd|todo|see above|see log|-+|\.+|\?+)$'
 is_evasive() {
-  printf '%s' "$1" | grep -qiE '^(n/?a|none|unknown|tbd|todo|see above|see log|-+|\.+|\?+)$'
+  local rc=1
+  shopt -s nocasematch
+  [[ $1 =~ $EVASIVE_RE ]] && rc=0
+  shopt -u nocasematch
+  return "$rc"
 }
 
 printf 'investigation-guard: %s iteration log(s)\n' "$#"
@@ -100,8 +152,41 @@ printf 'investigation-guard: %s iteration log(s)\n' "$#"
 violations=0
 report() { violations=$((violations + 1)); printf '  %s\n' "$1"; }
 
+i8_input=""
 for log in "$@"; do
-  declared=$(grep -cE '^[[:space:]]*\*{0,2}Fix Applied\*{0,2}:' "$log")
+  declared=0; applied=""; cause=""; falsifier=""; repro=""; has_cause=0; has_falsifier=0; has_repro=0
+  entries=()
+  while IFS=$'\037' read -r kind a b; do
+    case "$kind" in
+      DECL) declared="$a" ;;
+      F)
+        case "$a" in
+          "Fix Applied") applied="$b" ;;
+          "Root Cause") cause="$b" ;;
+          "Falsifying Observation") falsifier="$b" ;;
+          "Reproduction") repro="$b" ;;
+        esac ;;
+      HAS)
+        case "$a" in
+          "Root Cause") has_cause=1 ;;
+          "Falsifying Observation") has_falsifier=1 ;;
+          "Reproduction") has_repro=1 ;;
+        esac ;;
+      H) entries+=("$a${b:+$'\037'$b}") ;;
+    esac
+  done < <(parse_log "$log")
+
+  # I8 rows are built for EVERY log, whatever I1-I7 conclude about it below.
+  base="${log##*/}"
+  if [[ $base =~ -iter-([0-9]+)\.md$ ]]; then
+    n="${BASH_REMATCH[1]}"
+    key="${base:0:${#base}-${#BASH_REMATCH[0]}}"
+    # 10# forces base 10: bash's printf reads a zero-padded argument as octal,
+    # so `08`/`09` errored to stderr, collapsed to 0, and sorted before every
+    # earlier iteration — I8 then named the wrong iteration as the offender
+    # (BUG-11, ROADMAP.md Phase 54).
+    i8_input+=$(printf '%s\037%05d\037%s\037%s\037%s' "$key" "$((10#$n))" "$applied" "$repro" "$log")$'\n'
+  fi
 
   if [ "$declared" -eq 0 ]; then
     report "I1 fix-declared: $log has no 'Fix Applied: yes|no' line"
@@ -112,16 +197,11 @@ for log in "$@"; do
     continue
   fi
 
-  applied=$(field "$log" "Fix Applied")
   case "$applied" in
     yes|no) ;;
     *) report "I1 fix-declared: $log has 'Fix Applied: $applied' — expected yes or no"
        continue ;;
   esac
-
-  cause=$(field "$log" "Root Cause")
-  falsifier=$(field "$log" "Falsifying Observation")
-  repro=$(field "$log" "Reproduction")
 
   if [ "$applied" = "yes" ]; then
     [ -n "$cause" ]     || report "I2 root-cause: $log applied a fix with no 'Root Cause:'"
@@ -137,26 +217,22 @@ for log in "$@"; do
       report "I4 not-evasive: $log 'Reproduction: $repro' names no command"
     fi
   else
-    for label in "Root Cause" "Falsifying Observation" "Reproduction"; do
-      has_label "$log" "$label" &&
-        report "I5 omitted-when-no: $log declares no fix but carries '$label:' — omit the field, do not fill it"
-    done
+    [ "$has_cause" -eq 1 ] &&
+      report "I5 omitted-when-no: $log declares no fix but carries 'Root Cause:' — omit the field, do not fill it"
+    [ "$has_falsifier" -eq 1 ] &&
+      report "I5 omitted-when-no: $log declares no fix but carries 'Falsifying Observation:' — omit the field, do not fill it"
+    [ "$has_repro" -eq 1 ] &&
+      report "I5 omitted-when-no: $log declares no fix but carries 'Reproduction:' — omit the field, do not fill it"
   fi
 
   # I6 reads only the list's own block: entries stop at the next label or blank
   # line, so an unrelated bullet later in the log is not judged as a hypothesis.
-  while IFS= read -r entry; do
+  for entry in ${entries[@]+"${entries[@]}"}; do
     case "$entry" in
       *'->'*|*'→'*) ;;
       *) report "I6 eliminated-shape: $log entry '$entry' names no eliminating observation (use '- <hypothesis> -> <observation>')" ;;
     esac
-  done < <(awk '
-    /^[[:space:]]*\*{0,2}Hypotheses Eliminated\*{0,2}:/ { inlist = 1; next }
-    !inlist { next }
-    /^[[:space:]]*$/ { inlist = 0; next }
-    /^[[:space:]]*[-*][[:space:]]/ { sub(/^[[:space:]]*[-*][[:space:]]+/, ""); print; next }
-    { inlist = 0 }
-  ' "$log")
+  done
 done
 
 # I8 same-failure — group logs by loop (filename minus its trailing
@@ -164,25 +240,15 @@ done
 # Reproduction against the very next iteration's. A log whose filename does
 # not carry -iter-<N>.md is skipped here (I8 needs the ordering; I1-I7 above
 # already judged its own content regardless of naming).
-i8_rows=$(
-  for log in "$@"; do
-    base=$(basename "$log")
-    n=$(printf '%s' "$base" | sed -nE 's/.*-iter-([0-9]+)\.md$/\1/p')
-    [ -n "$n" ] || continue
-    key=$(printf '%s' "$base" | sed -E 's/-iter-[0-9]+\.md$//')
-    applied=$(field "$log" "Fix Applied")
-    repro=$(field "$log" "Reproduction")
-    # 10# forces base 10: bash's printf reads a zero-padded argument as octal,
-    # so `08`/`09` errored to stderr, collapsed to 0, and sorted before every
-    # earlier iteration — I8 then named the wrong iteration as the offender
-    # (BUG-11, ROADMAP.md Phase 54).
-    printf '%s\t%05d\t%s\t%s\t%s\n' "$key" "$((10#$n))" "$applied" "$repro" "$log"
-  done | sort
-)
+# \037-separated and byte-order sorted: a TAB is IFS whitespace, so an empty
+# Fix Applied or Reproduction collapsed into its neighbour and shifted every
+# field after it, and a locale collation that ignores control characters can
+# interleave two loops whose names share a prefix.
+i8_rows=$(printf '%s' "$i8_input" | LC_ALL=C sort)
 
 prev_key="" prev_applied="" prev_repro=""
 if [ -n "$i8_rows" ]; then
-  while IFS=$'\t' read -r key n applied repro log; do
+  while IFS=$'\037' read -r key n applied repro log; do
     if [ "$key" = "$prev_key" ] && [ "$prev_applied" = "yes" ] &&
        [ -n "$prev_repro" ] && [ "$repro" = "$prev_repro" ]; then
       report "I8 same-failure: $log reproduces the identical failure ($repro) the previous iteration already claimed to fix — escalate, do not retry"

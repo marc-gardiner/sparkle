@@ -97,3 +97,26 @@ t "no sessions directory at all does not crash the helper"
   run_status_helper "$home" "$tmp"
   expect_exit 0
   expect_out "Context: "
+
+# --- bug hunt 2026-09-27 (ROADMAP.md Phase 86): ENH-08, one jq per refresh ----
+
+t "ENH-08: fields read in one jq call keep their order and the fresh indicator"
+  read -r home tmp <<< "$(mk_home)"
+  sid="sess-enh08"
+  register_session "$home" "$sid"
+  jq -n --arg ts "$(date +%s)" \
+    '{timestamp: ($ts|tonumber), percent: 7, tokens_used: "14.2k", tokens_total: "1000k", model: "m", source: "session"}' \
+    > "$tmp/claude-ctx-${sid}.json"
+  run_status_helper "$home" "$tmp"
+  expect_out "Context: 7% | 14.2k/1000k |"
+  expect_out "🎯"
+
+t "ENH-08: a field missing from the cache still prints as 'null', as four separate reads did"
+  read -r home tmp <<< "$(mk_home)"
+  sid="sess-enh08b"
+  register_session "$home" "$sid"
+  jq -n --arg ts "$(date +%s)" '{timestamp: ($ts|tonumber), percent: 9, tokens_total: "200k", source: "approximate"}' \
+    > "$tmp/claude-ctx-${sid}.json"
+  run_status_helper "$home" "$tmp"
+  expect_out "Context: 9% | null/200k |"
+  expect_no_out "🎯"

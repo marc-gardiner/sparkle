@@ -207,3 +207,34 @@ t "a changed file that does not exist is a usage error"
 t "a flag in the glossary-file position is rejected (no override flags)"
   run_lint "--force" "$TEST_TMP/nope.py"
   expect_exit 2
+
+# --- bug hunt 2026-09-27 (ROADMAP.md Phase 86) --------------------------------
+
+GL73="$(cd "$(dirname "$ASSERT")/../.." && pwd)/scripts/glossary-lint.sh"
+
+t "BUG-73: a CRLF glossary still flags a known variant (RENAME, exit 1)"
+  G73=$(mk_glossary)
+  sed 's/$/\r/' "$G73" > "$G73.crlf"
+  printf 'client = Client()\n' > "$TEST_TMP/b73.py"
+  run_cmd bash "$GL73" "$G73.crlf" "$TEST_TMP/b73.py"
+  expect_exit 1
+  expect_out "Rename to canonical: Customer"
+
+t "BUG-73 control: the same CRLF glossary still reports a clean file clean"
+  printf 'customer = Customer()\n' > "$TEST_TMP/b73ok.py"
+  run_cmd bash "$GL73" "$G73.crlf" "$TEST_TMP/b73ok.py"
+  expect_exit 0
+
+t "ENH-01: batched normalization reports the same line numbers, including an unterminated last line"
+  printf 'ok\n\nx = 1\ncancelSub()' > "$TEST_TMP/e01.py"
+  run_cmd bash "$GL73" "$G73" "$TEST_TMP/e01.py"
+  expect_exit 1
+  expect_out "e01.py:4 | RENAME"
+  expect_out "Rename to canonical: cancel_subscription"
+
+t "ENH-01: a token seen in two files is reported in both"
+  printf 'cancelSub()\n' > "$TEST_TMP/e01b.py"
+  run_cmd bash "$GL73" "$G73" "$TEST_TMP/e01.py" "$TEST_TMP/e01b.py"
+  expect_out "e01.py:4 | RENAME"
+  expect_out "e01b.py:1 | RENAME"
+  expect_out "RENAME (known non-canonical variant): 2"

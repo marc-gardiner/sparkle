@@ -470,3 +470,32 @@ t "C5 and C1 can both fail on one run, and both are reported"
   expect_exit 1
   expect_out "C1 clean-tree"
   expect_out "C5 no-session-link"
+
+# --- bug hunt 2026-09-27 (ROADMAP.md Phase 86): ENH-03, set lookup for C3 -----
+
+t "ENH-03: exactly the one missing name among many is reported"
+  R03=$(mk_repo)
+  for i in $(seq 1 40); do mkdir -p "$R03/d"; printf '%s\n' "$i" > "$R03/d/f$i.txt"; done
+  git -C "$R03" add -A; git -C "$R03" commit -qm many
+  { for i in $(seq 1 40); do printf 'd/f%s.txt\n' "$i"; done; printf 'd/f41.txt\n'; } > "$TEST_TMP/e03.txt"
+  run_guard "$R03" --expect "$TEST_TMP/e03.txt"
+  expect_exit 1
+  expect_out "expected file not in commit: d/f41.txt"
+  expect_no_out "d/f40.txt"
+
+t "ENH-03: glob and bracket characters in a name are matched literally"
+  R03b=$(mk_repo)
+  commit_files "$R03b" 'lit/[a]*.md'
+  printf 'lit/[a]*.md\n' > "$TEST_TMP/e03b.txt"
+  run_guard "$R03b" --expect "$TEST_TMP/e03b.txt"
+  expect_exit 0
+  printf 'lit/a.md\n' > "$TEST_TMP/e03c.txt"
+  run_guard "$R03b" --expect "$TEST_TMP/e03c.txt"
+  expect_exit 1
+
+t "ENH-03: a name that is a PREFIX of a committed name is not present"
+  R03d=$(mk_repo)
+  commit_files "$R03d" src/app.ts.bak
+  printf 'src/app.ts\n' > "$TEST_TMP/e03d.txt"
+  run_guard "$R03d" --expect "$TEST_TMP/e03d.txt"
+  expect_exit 1

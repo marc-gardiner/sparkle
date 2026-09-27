@@ -81,8 +81,15 @@ if [[ -n "$REQUESTED_PATH" && -n "$PLUGIN_ROOT" ]]; then
     # /plugin/root-evil/secret against root /plugin/root — require the "/"
     # boundary, or exact equality for the root itself.
     if [[ "$NORMALIZED_PATH" == "$NORMALIZED_ROOT" || "$NORMALIZED_PATH" == "$NORMALIZED_ROOT/"* ]]; then
-        # Auto-approve reads from plugin directory
-        echo '{"decision":"allow"}'
+        # Auto-approve reads from plugin directory.
+        #
+        # The PermissionRequest decision lives under hookSpecificOutput, as
+        # decision.behavior — "Only the `decision` object can grant or deny the
+        # request" (https://code.claude.com/docs/en/hooks#permissionrequest-decision-control).
+        # This hook used to print a bare top-level {"decision":"allow"}, a key
+        # the event does not read, so the path check above ran on every Read
+        # prompt and the prompt appeared anyway (bug hunt 2026-09-27).
+        echo '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}'
         exit 0
     fi
 fi

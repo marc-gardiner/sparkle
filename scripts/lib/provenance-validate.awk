@@ -313,7 +313,7 @@ function succ(id,   s) {
 # The transition check (design §3d): the primary enforcement, and it fails
 # closed. Writing the provenance entry IS the gate, so an entry that would not
 # be permitted is never written.
-function transition(   last, lastlife, i, why, L, ceil) {
+function transition(   last, lastlife, i, why, L, ceil, resuming) {
   permitted = 0
   if (fail) {
     printf "REFUSE %s -> %s\n", label(), can_enter
@@ -330,11 +330,13 @@ function transition(   last, lastlife, i, why, L, ceil) {
   lastlife = 0
   for (i = nent; i >= 1; i--) if (etype[i] == "node" && !is_prologue(eval[i])) { lastlife = i; break }
 
+  resuming = 0
   if (last != 0 && ef[last, "completed"] == "") {
     # An open node outranks everything below: it is the interruption, and
     # re-entry at it is what resumption IS. Starting the next command's prologue
     # on top of it would bury the signal.
     if (can_enter != eval[last]) why = "entry " last " (" eval[last] ") is still open — resume it, or complete it first"
+    else resuming = 1
   } else if (is_entry[can_enter]) {
     # A declared entry point may always be entered. This is the command
     # boundary: the previous invocation finished its node and this one starts
@@ -354,7 +356,12 @@ function transition(   last, lastlife, i, why, L, ceil) {
   }
   if (why == "" && cur != "" && !is_prologue(can_enter) && !in_list(can_enter, itnodes[cur]))
     why = "itinerary v" cur " does not include it — amend or replan first"
-  if (why == "" && firstbody_owner(can_enter) != "") {
+  # Resuming the open node is not a new iteration: that iteration was already
+  # counted when it was entered. Charging it again refused the resumption of
+  # the LAST budgeted iteration — an interrupted final phase could never be
+  # picked back up, only escalated, though nothing about it had run over
+  # (bug hunt 2026-09-27, BUG-67).
+  if (why == "" && !resuming && firstbody_owner(can_enter) != "") {
     L = firstbody_owner(can_enter)
     ceil = gf[L, "budget"]
     if (ceil ~ /^plan:/) ceil = itbudget[cur, L]
