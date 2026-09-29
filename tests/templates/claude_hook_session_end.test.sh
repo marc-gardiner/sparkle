@@ -19,7 +19,7 @@ t "with a real minimal transcript, generates a Markdown log under .untracked/"
   repo=$(mk_repo)
   transcript="$repo/fake-transcript.jsonl"
   printf '%s\n' '{"type":"user","message":{"role":"user","content":"hello"}}' > "$transcript"
-  cd "$repo" && OUTPUT=$(printf '%s' "{\"session_id\":\"s2\",\"transcript_path\":\"$transcript\"}" | bash "$SESSION_END_HOOK" 2>&1); cd - >/dev/null
+  cd "$repo" && OUTPUT=$(printf '%s' "{\"session_id\":\"s2\",\"transcript_path\":\"$transcript\"}" | SPARKLE_SESSION_LOGS=1 bash "$SESSION_END_HOOK" 2>&1); cd - >/dev/null
   STATUS=$?
   expect_exit 0
   found=$(find "$repo/.untracked/agent-logs/claude" -name '*s2*.md' 2>/dev/null | head -1)
@@ -36,3 +36,13 @@ t "malformed hook JSON still exits 0"
   cd "$repo" && OUTPUT=$(printf '%s' 'not json' | bash "$SESSION_END_HOOK" 2>&1); cd - >/dev/null
   STATUS=$?
   expect_exit 0
+
+t "without SPARKLE_SESSION_LOGS=1, writes nothing and exits 0"
+  repo=$(mk_repo)
+  transcript="$repo/fake-transcript.jsonl"
+  printf '%s
+' '{"type":"user","message":{"role":"user","content":"hello"}}' > "$transcript"
+  cd "$repo" && OUTPUT=$(printf '%s' "{\"session_id\":\"s5\",\"transcript_path\":\"$transcript\"}" | env -u SPARKLE_SESSION_LOGS bash "$SESSION_END_HOOK" 2>&1); cd - >/dev/null
+  STATUS=$?
+  expect_exit 0
+  if [ -d "$repo/.untracked/agent-logs" ]; then _no "expected no .untracked/agent-logs when opt-in flag is unset"; else _ok; fi
