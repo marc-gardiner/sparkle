@@ -9,6 +9,14 @@
 
 set -uo pipefail
 
+# Opt-in: session logs and telemetry are written only when SPARKLE_SESSION_LOGS=1
+# (e.g. via "env" in settings.json). /sparkle:reflect reads these logs; nothing
+# else does, so the default is to write nothing.
+if [ "${SPARKLE_SESSION_LOGS:-}" != "1" ]; then
+    cat >/dev/null
+    exit 0
+fi
+
 # Directory where this script (and its sibling Python scripts) live.
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 

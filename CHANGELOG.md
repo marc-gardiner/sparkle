@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The `SessionEnd` hook now writes session logs and telemetry only when
+  `SPARKLE_SESSION_LOGS=1`.** Before, every session wrote a markdown log and a
+  telemetry line under `.untracked/agent-logs/`, though only `/sparkle:reflect`
+  reads them. Set the variable (for example under `env` in `settings.json`) to turn
+  it back on before running `/sparkle:reflect`.
+
 ## [9.2.4] - 2026-09-27
 
 A Hello World run through `/sparkle:task -> /sparkle:reflect -> /sparkle:ship` now
