@@ -3053,6 +3053,10 @@ same reason. See the design record § 9 for open scheduling questions — chiefl
 UI-surface task's phase gate should require a completed E2E walk, which is Phase 67's territory
 as much as this one's.
 
+**Sequencing with Phase 87 — a quality-dimension registry.** The five dimensions here become
+that registry's first entries. If Phase 87 is scheduled, build it first (or alongside PR1) so
+these PRs add registry entries and not more hard-wired sections in `build-standards-agent.md`.
+
 ---
 
 ## Phase 65 — Vocabulary audit, then the dictionary
@@ -4382,6 +4386,87 @@ observation with no repro test, kept for the record.
 `tests/bug-hunt/phase86-mutants.sh`, see `tests/README.md`). What
 changed is in `CHANGELOG.md` 9.1.5; the calls made and questions left open, and how each was
 settled, are in `docs/bug-hunt-2026-09-27-decisions.md`.
+
+## Phase 87 — A quality-dimension registry: every dimension inspected, or its absence recorded
+
+Added 2026-09-30 from a coverage assessment of software quality dimensions: 52 dimensions in
+nine families, of which 7 are enforced on every build, 22 partial, 6 declared but never read,
+and 17 have nothing. Full table, evidence per row, and a sketch of the target design:
+`docs/quality-dimensions-coverage.md` (rendered copy: `docs/quality-dimensions-coverage.html`).
+Families 1-7 follow
+[ISO/IEC 25010:2023](https://www.iso.org/standard/78176.html)'s product quality model
+loosely; families 8 (quality of the evidence itself) and 9 (AI-specific) are Sparkle's additions.
+
+**Intent.** After this phase a project chooses which quality dimensions apply to it, and every
+phase's evidence says, for each dimension, either what was measured against what threshold or
+"not covered — <reason>". Today the dimensions are fixed sections inside
+`agents/build-standards-agent.md` (1,032 lines), the `Assessed: yes/no` groups in
+`templates/product-template.md` are read by no agent (the template's own comment says so), and
+nothing reports which dimensions a build skipped. The gap is not only missing checks; it is that
+there is no place to say what is checked, and no place to see what was not.
+
+**Relationship to open phases.** Phase 64 (NFR quality dimensions) becomes the registry's first
+five entries, unchanged in substance; it gains a home, not a rewrite. Phase 63 (quality
+engineering) supplies checkers, not dimensions. Phase 56 (deterministic context selection) is the
+natural resolver for `applies_when`. Phase 66 (SPACE-native measurement) is adjacent to delivery
+health. Phase 77 (evidence at the human gate) is where the roll-call is read. Phase 71 (Learner
+Loop) owns team comprehension. **Sequence the registry before more dimension-specific work lands
+in `build-standards-agent.md`**, or each Phase 64 PR adds another hard-wired section this phase
+then has to unpick.
+
+**Constraint: this must replace surface area, not add it.** Sparkle's adoption problem is the
+reason. The default topology must equal today's enforced set (the seven ● dimensions), so an
+existing project sees no change until it opts in; and the net line count of
+`build-standards-agent.md` must fall when the lenses move out.
+
+- [ ] **Settle the dimension list and where it lives.** Start from the 52 in the assessment. Make
+      it a closed set with the same discipline as `context/canonical-taxonomy.md`, so a linter can
+      reject an unknown dimension id. Record which families come from ISO/IEC 25010:2023 and which
+      are Sparkle's own.
+- [ ] **The registry and its validator.** A YAML file in the style of `graph/workflow-graph.yaml`.
+      Per entry: `id`, `family`, `asks` (the one-line question), `applies_when` (a detected
+      surface: UI, API, LLM, data store), `evidence` (`tier0` | `agent-lens` | `human-attested`),
+      `checker` (a path), `default_standard`, `default_mode`. A Tier 0 validator fails when an
+      entry names a checker that does not exist, the same class of check as
+      `scripts/agent-registry-guard.sh` and `scripts/reference-guard.sh`.
+- [ ] **A per-project topology.** Each dimension is `enforce`, `advise`, `off`, or
+      `n/a — <reason>`, with a target standard (Phase 64's `Standard` field). `/sparkle:ignite`
+      proposes defaults from the detected surface. Decide whether it supersedes the `Assessed`
+      groups in `product.md` or reads them (open decision D1).
+- [ ] **Make a declaration bite.** The Spec Writer turns each `enforce` dimension into acceptance
+      criteria; plan lint (a generalization of T-005) fails when an `enforce` dimension has no
+      verification method. Without this the topology is another set of groups nothing reads.
+- [ ] **One evidence line per dimension per phase.** `dimension / checker / measured / threshold /
+      verdict-or-skipped`, written to the task's `## Trust Ledger`. `context/ship/trust-package.md`
+      prints every dimension, skips included, under its existing "transcribe and cite, compute
+      nothing" rule. No composite quality score: same reason Phase 64 gives.
+- [ ] **Move the standards agent's sections into registry-loaded lenses.** One lens per dimension
+      the agent judges today (complexity, error handling, type safety, observability, API docs,
+      journey compliance, naming, change scope). Land with Phase 56's resolver, or a stopgap that
+      the resolver replaces. Acceptance: the agent file is shorter, and an unmodified project runs
+      the same checks as before.
+- [ ] **A `human-attested` evidence type.** A named attester and a linked artefact. This is the
+      honest form of "inspects" for safety, regulatory compliance and user satisfaction, which no
+      script can measure. The record must show who attested and what they looked at, or it is a
+      rubber stamp.
+- [ ] **Cheapest new Tier 0 checkers first.** A licence allow-list scan; complexity and file-size
+      readings per phase from the existing `scripts/structure-scan.sh` (today repo-wide and
+      advisory); a bundle-size or latency budget command run by `build-verifier-agent`. Diff
+      coverage and flake detection stay with Phase 63.
+- [ ] **Prove the default is unchanged.** A test asserts an unmodified project produces the same
+      gate set before and after the registry lands. Then extend the Hello World fixture with two
+      topologies (a small CLI; a UI plus API) and assert that an `enforce` dimension with no
+      checker fails at plan time and an `off` dimension appears as "not covered".
+      `skills/benchmark-compare` must show no cost regression for the default topology.
+- [ ] **Say what is deliberately out of scope, and why.** In particular: no health score, no
+      fleet-wide chaos or load harness, and no attempt to script dimensions that only a human can
+      judge (they get `human-attested`, not a fake check).
+
+**Open decisions.** D1: does the topology live in `sparkle-config.md` (machine config), a new
+`quality.md`, or in `product.md`'s NFR groups? D2: does `advise` ever block, or only report?
+D3: who may set `n/a`, and does it need a reason a reviewer can challenge? D4: does an
+`applies_when` misfire fail closed (run the check) or open (skip and log)? Recommendation for
+D4: fail closed on security dimensions, open elsewhere, and log every resolution either way.
 
 ---
 
