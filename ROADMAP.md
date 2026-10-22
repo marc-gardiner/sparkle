@@ -202,6 +202,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **53** | Agentic Archaeology — why the code is shaped this way | **The next new capability (Marc, 2026-08-26)**, and the first Sparkle command useful on day one in a repo that has never run Sparkle — every other command needs a task, a plan, or a completed build before it does anything. Sits directly behind Phase 52 rather than ahead of it: it declares a command name and a graph node that Phase 52's PR3 would immediately rename, which is Phase 52's own "pay for those references twice" argument applied to itself. Design record: `docs/agentic-archaeology-design.md`. |
 | **55** | Grounding the feedback loops — vertical slices, `verify`→`spec`, ecosystem promotion | Extends Phase 22; its two cheapest prerequisites (human phase-gate verdict, delete the E2E learning exclusion) have shipped (see CHANGELOG.md), but it still sits behind 22 as a whole for the rest of that phase's history. The vertical-slice rule touches the same planning-context files as Phases 40 and 50 and adds one graph edge; take it after Phase 52's command-structure churn so the `verify`-reachability edge is not written twice. |
 | **56** | Deterministic context selection for the agentic code review | Independent. Applies the determinism ladder's "replace a judgment with a check" to *context selection* rather than to a gate verdict: the orchestrator resolves which conditional checklists/rule files the reviewer needs from structured signals already in the task file, instead of the sub-agent deciding. Shares `build-code-reviewer-agent.md` with Phases 23 and 45 — sequence loosely after both (redesign risk, same file). No dependency on the harness; validation can ride Phase 14 once baselined but the reproducibility claim does not need it. |
+| **89** | The complexity map — planner-assigned model, effort and context size per phase | **Next priority (Marc, 2026-10-22); work starts 2026-10-23 at the earliest.** Its number is its arrival order, not its position: take it ahead of Phases 21, 27 and 34, whose effort-sweep and model-tier items it carries out. The doc fixes and the dispatch-effort check need nothing; the sweep waits on Phase 14's baseline (a second run, verified `RATES`). |
 
 **Phases 27–34 have no ordering constraint among themselves.** They are numbered so the file has
 one sequence, but any of them can be taken in any order once Phase 14 (the harness) and the
@@ -1128,7 +1129,7 @@ The repo tops out at `effort: high`. Opus 5 and Sonnet 5 both support `xhigh`, a
 
 **Two constraints the sweep has to route around** *(both fixed or recorded 2026-08-06)*:
 
-- **Haiku takes no `effort`.** The parameter is rejected on Haiku 4.5, the only Haiku in the current lineup, so the Haiku agents are already out of the sweep — the tier *is* their cost control, and "make it cheaper" means a shorter prompt, not a lower knob.
+- **Haiku takes no `effort`.** *(Out of date as of 2026-10-22: Haiku 5.5 takes `low` to `max`, default `medium`. Haiku 4.5 rejected it. Phase 89 corrects this and runs the sweep below, with 5.5 in scope.)* The parameter is rejected on Haiku 4.5, so the Haiku agents were out of the sweep — the tier *was* their cost control, and "make it cheaper" meant a shorter prompt, not a lower knob.
 - **The C4 and UAT agents are now sweepable — Phase 3 unblocked them (shipped 2026-08-15).** They had no frontmatter at all and dispatched as `subagent_type: "general-purpose"`, so the definition file was never used as an agent definition: `model` came from the dispatch site, `effort` had nowhere to live, and on an Opus session the C4 fan-out ran at default `high` — the opposite of the cheap mechanical workers the design intends. They now carry `model` in their own frontmatter and dispatch as `sparkle:<name>`. Most of them are Haiku, which takes no `effort` at all, so the sweep's real surface here is smaller than this item assumed: the sonnet-tier C4 synthesis agents (`component`, `container`, `context`) and the two sonnet UAT walkers.
 
 - [ ] Audit conditional loading of the four largest context files — `c4-iac-adapters.md` (21 KB), `observability-requirements.md` (20 KB), `phase-gates.md` (20 KB), `c4-term-extraction.md` (19 KB). Confirm each loads only for the commands that need it. **Removing a load is a capability bet** — it needs a before/after quality comparison, not inspection.
@@ -4541,6 +4542,99 @@ route in `land.archive`? D2: in a consumer project, does the check go in the pro
 linter/test suite (works without Sparkle installed) or in a Sparkle-run script?
 Recommendation for D2: the project's own tooling, resolved through `technology.md`'s commands.
 D3: is `kind` set once at extraction, or re-judged each time `evidence_count` moves?
+
+## Phase 89 — The complexity map: planner-assigned model, effort and context size per phase
+
+Added 2026-10-22 (Marc), from asking why a task's complexity level barely changes which model
+runs it. Work starts 2026-10-23 at the earliest. Marc's position, recorded so it is not
+re-argued: the level alone is too coarse a key; the planner should classify each phase; and no
+phase should be planned to use more than 40% of the context window.
+
+**Intent.** After this phase a task's level sets its route and a documented default model and
+effort, and the planner sets the model, effort and expected context size for each phase. A script
+checks those fields. No phase is planned past 40% of the 1M window (400,000 tokens); a bigger
+one is split at plan time, so the build never runs a phase deep into a long context. The map
+is drawn for the 5.5 models from a measured sweep, not from a guess.
+
+**Today's gap.**
+
+- **The level picks commands, not models.** The one dispatch that reads it is the Spec Writer
+  (`commands/plan.md:384-395`): Sonnet for Levels 2-3, Opus for Level 4, overriding the agent's
+  own `opus` / `high` frontmatter. The plan for a Level 2-3 task, where the design judgment
+  sits, is written by the cheaper model. `model-selection-strategy.md` lists `/sparkle:plan` as Opus.
+- **The strategy doc predates the 5.5 models.** It says Haiku takes no `effort` (lines 281-284);
+  Haiku 5.5 does. It prices Opus at about $15 against Sonnet at about $3 (lines 354-364); Opus 5.5
+  is $4 / $20, Sonnet 5.5 is $2 / $10, Haiku 5.5 is $0.10 / $0.50 (Claude API reference, cached
+  2026-10-06; re-check at the start). Opus is now 2x Sonnet, and caches are per model, so "start
+  cheap, escalate to Opus" (the Batch Test Agent cascade) has lost much of its case. It says
+  the Task tool has no `effort` field (line 255); the Agent tool in a 2026-10-22 session has
+  one. Effort defaults changed too: Opus 5.5 and Haiku 5.5 default to `medium`, Sonnet 5.5 to
+  `high` with recalibrated levels. Every frontmatter `effort` value was set against older models.
+- **Nothing sizes a phase to the context window.** The build orchestrator runs one phase per fresh
+  context, but the plan never asks whether a phase fits.
+- **The tier is typed by hand in ~107 places** (see the strategy doc's header), so any redraw of
+  the map is a 49-file edit unless dispatch reads from one place.
+
+**Constraint: this must replace surface area, not add it.** The map earns its place only if the
+build path's hand-typed `model:` literals are removed in favour of reading it. Until the sweep
+says otherwise, an existing task runs the same models it runs today.
+
+- [ ] **Fix the stale facts first, as their own small PR.** `model-selection-strategy.md`:
+      Haiku effort, the cost scenarios, the Task-tool claim, the 5.5 effort defaults. Date each
+      correction. No dependency; it should not wait for the rest.
+- [ ] **Confirm the dispatch can set effort per call.** The Agent tool's description says to set
+      it only when instructions explicitly ask, so the plugin's map has to be that instruction.
+      Verify against Claude Code's documentation and cite the link (`CLAUDE.md` § Citing External
+      Documentation). If it holds, an agent's frontmatter `effort` becomes its default and the
+      map overrides it per phase.
+- [ ] **Update `RATES` in `benchmark/metrics.py` to the 5.5 prices and verify them** against
+      Anthropic's pricing page, so `rates_verified` can go `true`. Phase 14 needs this anyway.
+- [ ] **Run the sweep.** On 3-5 real tasks (one per level, including one known-hard phase), compare
+      Sonnet 5.5 at `medium` and `high`, Opus 5.5 at `low` and `medium`, and Haiku 5.5 on Level 1
+      work. Judge by cost per finished task, fix-loop iterations, gate failures and wall-clock,
+      not cost per request. At least two runs each (single-run noise is ±25-35%, per
+      `benchmark/baselines/README.md`). This is Phase 21's effort-sweep items, run once: check
+      them off together. Settle two questions with it: does Opus at lower effort beat Sonnet at
+      higher effort, and is the Sonnet-then-Opus cascade still worth keeping.
+- [ ] **Write `context/complexity-map.md`** from the sweep. Two tables: level to route and default
+      tier / effort (used by Level 1 and as the fallback where no planner ran), and the allowed
+      values for the per-phase fields. Put the closed sets in `context/canonical-taxonomy.md`
+      beside `COMPLEXITY_LEVEL`. No number goes in before the sweep.
+- [ ] **The planner assigns the fields.** The plan writes `tier`, `effort` and
+      `est_context_tokens` for each phase into the task file. The Spec Writer already runs on
+      Opus; there is no separate classifier call. Decide the Levels 2-3 Sonnet override with the
+      sweep's result, not before. Estimate tokens, not minutes: duration depends on how slow the
+      project's tests are, and tokens are what fill the window.
+- [ ] **Gate it with a script.** A `taxonomy-lint.sh` rule: the fields exist, are in the closed
+      sets, and `est_context_tokens` is at or under the budget. The budget is a key in
+      `sparkle-config.md`, default 400000. Over budget fails the plan and the planner splits the
+      phase. No override flag (the determinism ladder's rule for every gate).
+- [ ] **Make dispatch read the fields.** Start with the build path: the orchestrator's dispatches
+      of the TDD and Batch Test agents. Leave other sites alone until that one has landed. Extend
+      Phase 34's `model-tier-lint.sh` item so it diffs against the map too.
+- [ ] **Calibrate the estimate.** Record estimated against actual context per phase, from
+      `templates/claude_telemetry.py`, and print the ratio at close-out. A model's guess at its
+      own token use is weakly calibrated, so set the tolerance after the first ten phases of
+      data rather than inventing one now.
+- [ ] **Say what is deliberately out of scope.** No splitting the TDD agent into a test designer
+      and an implementer: RED gating GREEN in one warm context is the reason it was fused. No
+      per-turn model switching inside an agent. No duration estimates. No mid-run context guard
+      until it is known whether an agent can read its own context use; if it cannot, the check is
+      the telemetry after the fact, and the plan says so.
+
+**Relationship to open phases.** Carries out Phase 21's effort-sweep items and Phase 34's
+model-tier route item, so sequence it ahead of both and check them off here. The sweep depends on
+Phase 14 being baselined (a second live run, verified `RATES`); the first three items do not. Phase
+43's spend breaker is the runtime cap, this phase is the plan-time estimate, and they should agree.
+Phase 27's roster audit uses the same harness and the same cost-per-finished-task measure. Phase
+17's telemetry supplies the actuals. Phase 56 is the natural way to inject the map into a dispatch.
+
+**Open decisions.** D1: do the per-phase fields live in the task file's plan section or in each
+phase's own block? D2: may the human at the phase gate override a field, and if so is that logged
+(recommendation: yes, logged; an agent may never override it). D3: when a running phase passes its
+estimate, does it stop and split or carry on? D4: is the 40% budget the phase's working context or
+the orchestrator's whole context including its overhead? D5: is Haiku 5.5 good enough for Level 1
+edits? The sweep answers it.
 
 ---
 
