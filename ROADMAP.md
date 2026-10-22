@@ -4468,6 +4468,80 @@ D3: who may set `n/a`, and does it need a reason a reviewer can challenge? D4: d
 `applies_when` misfire fail closed (run the check) or open (skip and log)? Recommendation for
 D4: fail closed on security dimensions, open elsewhere, and log every resolution either way.
 
+## Phase 88 — Learned rules are a backlog for checks, not a permanent instruction
+
+Added 2026-10-22, from a discussion of whether agent memory still earns its place once the
+deterministic gates are in. Conclusion: a lesson that two competent reviewers would always agree
+on belongs in code that fails closed, not in prose an agent has to remember and obey — the
+determinism ladder's placement test (above), applied to what `agent-rules/_learned/` holds. A
+lesson that needs taste, or that records *why* a decision was made, cannot be a check and stays
+as prose.
+
+**Intent.** After this phase `/sparkle:ship` sorts every learned rule into "a script could decide
+this" or "this is judgment". A rule in the first group is proposed as a check; once the check
+lands and is proven, the prose rule is retired and stops loading. `_learned/` shrinks as the
+project's checks grow, and what is left in it is the judgment that checks cannot hold.
+
+**Today's gap.** `commands/ship.md` § Promote Validated Rules does one thing at
+`evidence_count >= 3`: it raises `priority` from `low` to `medium`, so a rule that keeps proving
+useful gets *louder* in the prompt rather than *replaced by code*. `agents/reflection-agent.md`
+(§ Memory Corrections, and its guard-FAIL root-cause section) traces a guard failure to its cause
+and then proposes an edit to a memory file — the lesson ends as prose again.
+
+**Constraint: this must replace surface area, not add it.** The measure of success is the
+learned-rule bullet count falling while checks rise. A proposal flow that only ever adds checks and
+never retires a rule has failed.
+
+- [ ] **Classify each rule.** Add a closed-set frontmatter field to `_learned/*.md` (draft:
+      `kind: checkable | judgment`), assigned in `learn.rules-extract` by the placement test. The
+      rationale for a `checkable` call is one line naming the artefact a script would read (a file,
+      a diff, a git fact, a test result). Default for an unclassified legacy rule is `judgment`, so
+      nothing changes until a rule is looked at.
+- [ ] **Replace the `low`→`medium` bump for `checkable` rules with a check proposal.** At the
+      promotion threshold (or at once for a `high-stakes` bullet) `/sparkle:ship` drafts the check:
+      what it reads, what it fails on, and the violating example from the rule's own evidence.
+      Report-only. A human confirms; nothing is written to the project's checks automatically.
+      `judgment` rules keep today's behaviour.
+- [ ] **Point the reflection agent at checks first.** When a guard FAIL's root cause is a missing
+      or too-weak check, the Memory Corrections table gains a route "propose a check", ahead of
+      "edit a prose rule". Prose is the fallback, not the default.
+- [ ] **A check must fail on the lesson's original failure.** Same standard as the
+      regression-test rule in `CLAUDE.md` § Running the Tests: the landed check is run against the violating
+      example from the rule's evidence and must go red. A check that passes on the thing it was
+      written to catch is not evidence.
+- [ ] **Retire the prose rule only after the check exists.** On landing, set
+      `superseded_by: check:<path>` and let `/sparkle:rules-index` drop the file from the index. A
+      Tier 0 guard, in the same class as `scripts/reference-guard.sh`, fails when a `check:` target
+      does not exist or the proof above was not recorded. Until the guard passes, the rule keeps
+      loading, so there is never a window with neither. Git history keeps the retired rule.
+- [ ] **Report the ratio at close-out.** One line in the close-out doc: learned rules by `kind`,
+      checks landed this task, rules retired this task. Transcribed from the files, nothing
+      computed by a model.
+- [ ] **Say what is deliberately out of scope.** No auto-generated checks without a human; no
+      retiring a `judgment` rule because a check is *nearby*; no gating a proposal on
+      `evidence_count` alone (Phase 22: it is self-reported, so it ranks recurrence, not
+      importance — the proposal is human-confirmed for that reason).
+
+**Needs a spike before the proposal flow is built.** Phase 72's spike is blocked because no
+project has accumulated a real memory bank, and the same holds here: there is no `_learned/`
+corpus to classify. If that is still true when this phase is taken up, build only the `kind`
+field and the reflection-agent route (cheap, and they produce the corpus), and leave the
+proposal and retirement flow until a project has at least a few dozen rules to sort. Report the
+spike as blocked rather than classifying invented rules.
+
+**Relationship to open phases.** Shares `_learned/` and the `learn.rules-extract` step with
+Phase 72 (consolidation); sequence the two together or the same section of `commands/ship.md` is
+edited twice. A landed check is a natural `checker` entry for Phase 87's registry. Phase 82's
+grounding guard is the model for a guard that checks a claim about a target rather than the
+claim's wording.
+
+**Open decisions.** D1: where does a pending proposal live between runs — the rolling
+`chore/sparkle-admin` PR, or a roadmap entry via the existing Promote Structural Observations
+route in `land.archive`? D2: in a consumer project, does the check go in the project's own
+linter/test suite (works without Sparkle installed) or in a Sparkle-run script?
+Recommendation for D2: the project's own tooling, resolved through `technology.md`'s commands.
+D3: is `kind` set once at extraction, or re-judged each time `evidence_count` moves?
+
 ---
 
 ## Open questions
