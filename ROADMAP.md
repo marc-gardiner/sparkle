@@ -4637,14 +4637,6 @@ is drawn for the 5.5 models from a measured sweep, not from a guess.
 build path's hand-typed `model:` literals are removed in favour of reading it. Until the sweep
 says otherwise, an existing task runs the same models it runs today.
 
-- [ ] **Fix the stale facts first, as their own small PR.** `model-selection-strategy.md`:
-      Haiku effort, the cost scenarios, the Task-tool claim, the 5.5 effort defaults. Date each
-      correction. No dependency; it should not wait for the rest.
-- [ ] **Confirm the dispatch can set effort per call.** The Agent tool's description says to set
-      it only when instructions explicitly ask, so the plugin's map has to be that instruction.
-      Verify against Claude Code's documentation and cite the link (`CLAUDE.md` § Citing External
-      Documentation). If it holds, an agent's frontmatter `effort` becomes its default and the
-      map overrides it per phase.
 - [ ] **Update `RATES` in `benchmark/metrics.py` to the 5.5 prices and verify them** against
       Anthropic's pricing page, so `rates_verified` can go `true`. Phase 14 needs this anyway.
 - [ ] **Run the sweep.** On 3-5 real tasks (one per level, including one known-hard phase), compare
