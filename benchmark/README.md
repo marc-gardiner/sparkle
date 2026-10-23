@@ -117,10 +117,14 @@ bash scripts/hello-world-check.sh
 
 ## What's still open (see ROADMAP.md Phase 14)
 
-- **`RATES` in `metrics.py` are placeholders**, not verified current
-  pricing — `metrics_schema`'s `rates_verified` flag stays `false` until
-  someone checks them against published pricing and flips it. Don't trust a
-  cost figure produced before that.
+- **`RATES` in `metrics.py` were verified on 2026-10-23** against Anthropic's
+  pricing page for Opus 5.5, Sonnet 5.5 and Haiku 5.5, so `rates_verified`
+  is now `true`. Metrics JSON written before that date carries `false` and
+  placeholder costs; don't compare against it. Two known gaps, both noted in
+  `metrics.py`: cache writes are priced at the 1-hour rate (what Claude Code
+  wrote in every local transcript checked), and Haiku 5.5's higher rate for
+  prompts over 100K tokens is not applied, so long Haiku prompts are
+  under-costed. A model with no row is priced as Sonnet 5.5.
 - **First live run completed 2026-08-18** (`task`→`reflect`→`archive`, 91
   turns, ~14 min, no errors or unexpected halts) — confirms the mechanical
   chain and `metrics.py`'s transcript-location assumption both work for
