@@ -129,6 +129,9 @@ starting cheap and waiting for failed iterations:
 - Large diff, many or cross-file failures, OR this task already escalated → **Opus from iteration 1**.
 - Unknown difficulty → Sonnet, escalate to Opus after iteration 3 (legacy cascade fallback).
 
+With Opus 5.5 at 2× Sonnet 5.5, whether this route still pays is an open question for
+the Phase 89 sweep (see § Performance vs Cost Trade-offs). It is unchanged until then.
+
 **Why pre-generation routing:**
 - A blind cheap-first cascade has a structural cost/latency ceiling — you pay for
   (and wait on) failed cheap iterations before the strong retry ([R1] arXiv:2605.06350).
@@ -143,7 +146,7 @@ starting cheap and waiting for failed iterations:
 |-----------|-------|-----------|
 | **E2E Walker** | **Sonnet** | Multi-turn judgment, in-line UX flagging, recovery from unexpected page state |
 | **E2E Synthesizer** | **Sonnet** | LLM-as-judge with rubric application, deduplication, conformance scoring |
-| **E2E Spec Writer** | **Haiku** | Structured templating from already-vetted walker telemetry. Same shape as the Documentation Agent — judgment work happened upstream. ~5x cost savings with no quality loss |
+| **E2E Spec Writer** | **Haiku** | Structured templating from already-vetted walker telemetry. Same shape as the Documentation Agent — judgment work happened upstream. About 20× cheaper per token than Sonnet on prompts under 100K tokens (prices checked 2026-10-23; was "~5x") with no quality loss |
 | **UX Walker** | **Sonnet** | Single-source live-walk for the ux-patterns.md scaffold; reuses walker plumbing |
 
 **Why Haiku for the E2E spec writer:**
@@ -155,7 +158,7 @@ starting cheap and waiting for failed iterations:
 
 | Subagent | Model | Rationale |
 |-----------|-------|-----------|
-| **c4-code** | **Haiku** | Per-directory mechanical extraction of function/class signatures, file:line refs, dependencies. No synthesis, no judgment. ~5x cost savings on the highest-volume agent in the workflow (one dispatch per source directory). Identical pattern to Documentation Agent and E2E Spec Writer. |
+| **c4-code** | **Haiku** | Per-directory mechanical extraction of function/class signatures, file:line refs, dependencies. No synthesis, no judgment. About 20× cheaper per token than Sonnet on prompts under 100K tokens (prices checked 2026-10-23; was "~5x") on the highest-volume agent in the workflow (one dispatch per source directory). Identical pattern to Documentation Agent and E2E Spec Writer. |
 | **c4-component** | **Sonnet** | Component-boundary identification requires judgment (domain vs technical vs ownership boundaries). Synthesizes per-directory code docs into logical components. Also synthesizes per-component Entity Lifecycles and Glossary (Bounded Context) sections (added in 1.8.3). |
 | **c4-entity-aggregator** | **Haiku** | Mechanical merge of the `## Entities` sections the `c4-code` agents already emitted into `.sparkle/c4/c4-entities.md`: apply string-match USER-MANAGED overrides, canonicalize each `container_hint` against the container inventory the orchestrator passes in, look up `compliance_scope` in a fixed tag table, render a Mermaid ERD from a template. It reads `aggregate_root` as an emitted field — it does not identify one — and groups by the given inventory, not by a domain-boundary call of its own. Its own frontmatter and `commands/c4.md` both say `haiku`; instance of the judgment-upstream rule above. Dispatched once per `/sparkle:c4` run (Step 5b.5). (Added in 1.8.3.) |
 | **c4-glossary-aggregator** | **Haiku** | Clusters per-code-doc terms into a system-wide `.sparkle/c4/c4-glossary.md` with auto-canonicalization of high-confidence clusters, USER-MANAGED ambiguity blocks for medium-confidence ones, and carryover of prior decisions across runs. High-volume mechanical clustering — same economic pattern as c4-code and the Documentation Agent. Dispatched once per `/sparkle:c4` run (Step 5b.7) after entity aggregation. (Added in 1.8.3.) |
@@ -218,15 +221,20 @@ starting cheap and waiting for failed iterations:
 
 ### Command Files
 
-Commands should specify the model when spawning subagents via the Task tool:
+Commands should specify the model when spawning subagents via the Agent tool (formerly
+the Task tool):
 
 ```markdown
-Task tool call:
+Agent tool call:
 - subagent_type: "sparkle:<agent-name>"   # the agent file IS its system prompt
 - model: "haiku" | "sonnet" | "opus"   # overrides the agent's frontmatter model for this dispatch
+- effort: "low" | "medium" | "high" | "xhigh" | "max"   # optional; overrides the agent's frontmatter effort for this dispatch
 - description: "[Agent type] for [component]"
 - prompt: [variable task context ONLY — never the methodology]
 ```
+
+Pass `effort` only where a command or context file says to — see § Reasoning Effort per
+Agent below for why the instruction has to be written down.
 
 ### Cacheable Prompt Layout (MANDATORY)
 
@@ -252,10 +260,36 @@ agent only to CREATE one (P4).
 
 Output tokens (including thinking) are the serial, decode-bound driver of per-turn
 latency. The `effort` parameter is the direct knob: lower effort emits fewer tokens
-across thinking + text + tool-call args. It is set **in each agent's frontmatter**
-(`agents/*.md`), NOT per-dispatch (the Task tool has no `effort` field) and not globally;
-the API default is `medium`. **Read the current value off the agent's frontmatter, never
-off this page.** What belongs here is the character of each agent's work, which is what
+across thinking + text + tool-call args. Each agent's default is set **in its own
+frontmatter** (`agents/*.md`), and a dispatch can now override it per call (see the
+finding below). The API default depends on the model: `medium` on Opus 5.5 and Haiku 5.5,
+`high` on Sonnet 5.5, whose levels are also recalibrated from Sonnet 5
+([Effort](https://platform.claude.com/docs/en/build-with-claude/effort#how-effort-works),
+checked 2026-10-23). Every frontmatter `effort` value in `agents/` was set against older
+models; ROADMAP.md Phase 89's sweep is what re-tunes them. **Read the current value off
+the agent's frontmatter, never off this page.**
+
+> **Finding, 2026-10-23: a dispatch can set `effort` per call.** Corrects the earlier
+> claim here that "the Task tool has no `effort` field". Claude Code's subagent docs say
+> that when Claude is asked to run a non-fork subagent at a specific effort level, it can
+> pass an `effort` parameter for that call, that the parameter **overrides the agent's
+> `effort` frontmatter** (and holds when the subagent is resumed), and that the
+> `CLAUDE_CODE_EFFORT_LEVEL` environment variable overrides both. It needs Claude Code
+> v2.1.292 or later
+> ([Subagents § Choose an effort level](https://code.claude.com/docs/en/sub-agents#choose-an-effort-level)).
+> Plugin agents support `effort` in frontmatter
+> ([Plugin components § Agents](https://code.claude.com/docs/en/plugins/components#agents),
+"Frontmatter fields in plugin agents").
+> Order, highest first: `CLAUDE_CODE_EFFORT_LEVEL` → per-call `effort` → agent
+> frontmatter `effort` → session effort.
+>
+> The catch: the Agent tool's own description (seen in a session on 2026-10-22 and again
+> 2026-10-23, Claude Code 2.1.309) tells Claude to set `effort` **only when instructions
+> explicitly ask**. So the per-call value only happens if a command or context file
+> spells it out at the dispatch site. For Phase 89 that means: an agent's frontmatter
+> `effort` stays its default, and the complexity map overrides it per phase by being
+> written into the dispatch instruction. A user who sets `CLAUDE_CODE_EFFORT_LEVEL`
+> overrides the map, and the plugin cannot stop that. What belongs here is the character of each agent's work, which is what
 justifies a setting (eval-gate before lowering any agent — `low` is a capability
 reduction, fine for mechanical work, risky for hard reasoning):
 
@@ -275,13 +309,20 @@ reduction, fine for mechanical work, risky for hard reasoning):
 | design-user-journey-agent | end-to-end UX reasoning |
 
 The batch agent's **model** is raised per-dispatch for predictably-hard batches
-(pre-generation routing); its `effort` cannot be overridden per-dispatch and stays at the
-frontmatter value.
+(pre-generation routing). Its `effort` stays at the frontmatter value today. A per-call
+override is now possible (finding above), but no dispatch site asks for one yet.
 
-**Haiku takes no `effort`.** The parameter is rejected on Haiku 4.5 — the only Haiku in
-the current lineup — so a Haiku agent runs at the model's own default and the tier *is*
-the cost control. Do not set it on a Haiku agent: "make it cheaper" there means
-shortening the prompt, not lowering a knob that does not exist.
+**Haiku 5.5 takes `effort` (corrected 2026-10-23).** This section used to say Haiku
+takes no `effort`. That was true of Haiku 4.5, which rejects the parameter. Haiku 5.5
+accepts all five levels and defaults to `medium`
+([Effort](https://platform.claude.com/docs/en/build-with-claude/effort), section
+"Recommended effort levels for Claude Haiku 5.5"). None of the ten Haiku agents in
+`agents/` carries an `effort` line, so they run at that `medium` default. The same goes
+for the Sonnet agents with no `effort` line (the C4, E2E and UX walker agents): they run
+at Sonnet 5.5's `high` default, which is higher than the `medium` set on most Sonnet
+agents that do declare one. Whether to set these — `low` for the mechanical C4 and
+templating agents is the obvious candidate — is a question for the Phase 89 sweep, not
+for this correction.
 
 **The C4 and E2E agents are registered agents like every other** (ROADMAP Phase 3, shipped
 2026-08-15). They previously had no frontmatter and dispatched as
@@ -337,7 +378,8 @@ Implementation:
    - Hard debugging problems (after Sonnet attempts)
    - Adversarial verification (hostile reasoning about test gaps)
 
-4. **Escalation Strategy:**
+4. **Escalation Strategy** (under review — see the open question in § Performance vs
+   Cost Trade-offs):
    - Start with cheaper model
    - Escalate to expensive model only when:
      - Multiple attempts failed (Batch Test Agent)
@@ -346,22 +388,51 @@ Implementation:
 
 ## Performance vs Cost Trade-offs
 
+### Current prices (checked 2026-10-23)
+
+Per million tokens, Claude API, from Anthropic's
+[pricing page](https://platform.claude.com/docs/en/about-claude/pricing). This replaces
+the old ~$15 Opus / ~$3 Sonnet figures, which were for earlier models.
+
+| Model | Input | 5-min cache write | Cache read | Output |
+|-------|-------|-------------------|------------|--------|
+| Opus 5.5 | $4 | $5 | $0.20 | $20 |
+| Sonnet 5.5 | $2 | $2.50 | $0.10 | $10 |
+| Haiku 5.5 (prompts up to 100K tokens) | $0.10 | $0.125 | $0.01 | $0.50 |
+| Haiku 5.5 (prompts over 100K tokens) | $0.50 | $0.625 | $0.05 | $2.50 |
+
+Opus is now **2× Sonnet** on every line, not 5×. Haiku is 20× cheaper than Sonnet on
+short prompts but only 4× on prompts over 100K tokens. `benchmark/metrics.py` `RATES`
+carries the same numbers.
+
 ### Scenario: Batch Test Agent Failures
 
 **Option A: Always use Opus**
 - Pro: Might solve in 1 iteration
-- Con: Expensive for simple failures (most cases)
-- **Cost**: ~$15 per 1M tokens
+- Con: Costs more for simple failures (most cases)
+- **Cost**: $4 in / $20 out per 1M tokens
 
 **Option B: Always use Sonnet**
 - Pro: Cheaper for simple failures
 - Con: May not solve complex issues even after 5 iterations
-- **Cost**: ~$3 per 1M tokens
+- **Cost**: $2 in / $10 out per 1M tokens
 
-**Option C: Escalation (Recommended)**
-- Pro: Optimal cost for most cases, solves hard problems
-- Con: Adds orchestration complexity
-- **Cost**: ~$3-15 per 1M tokens (adaptive)
+**Option C: Escalation (current setting)**
+- Pro: Cheaper for most cases, still reaches Opus on hard problems
+- Con: Adds orchestration complexity; the switch to Opus starts a cold cache
+- **Cost**: between the two (adaptive)
+
+> **Open question for the Phase 89 sweep (added 2026-10-23): is the escalation still
+> worth it?** Option C was chosen when Opus cost about 5× Sonnet. At 2×, the saving from
+> starting on Sonnet is much smaller. Against it: prompt caches are kept per model, so
+> moving a batch to Opus throws away the warm cache the Sonnet iterations built, and the
+> failed Sonnet iterations still cost time and tokens. For Opus 5.5, Anthropic says to
+> "run an effort sweep on your own evals rather than carrying settings over from an
+> earlier model"
+> ([Effort](https://platform.claude.com/docs/en/build-with-claude/effort), section
+> "Recommended effort levels for Claude Opus 5.5"). Opus 5.5 at `low` or `medium` against the current
+> Sonnet-then-Opus route, judged on cost per finished task, is one of the sweep's two
+> questions. **The cascade is unchanged until that result exists.**
 
 ### Scenario: Planning Phase
 
