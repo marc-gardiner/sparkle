@@ -34,13 +34,29 @@ USAGE_KEYS = {
     "output": "output_tokens",
 }
 
-# PLACEHOLDER pricing ($ per million tokens) — NOT verified against current
-# published rates. Do not trust these for a real cost comparison. Before the
-# first live run, replace with current per-model pricing (see the
-# `claude-api` skill / Anthropic's pricing page) and delete this warning.
-RATES_VERIFIED = False
+# Pricing in $ per million tokens, Claude API, checked line by line against
+# https://platform.claude.com/docs/en/about-claude/pricing on 2026-10-23.
+# Keys are the model ids Claude Code writes to `message.model` in its
+# transcripts (confirmed 2026-10-23: `claude-opus-5-5`, `claude-sonnet-5-5`).
+#
+# Two choices the page leaves open, decided here:
+# - `cache_creation` is the 1-hour cache write rate, not the 5-minute one.
+#   Every cache write in this repo's local transcripts on 2026-10-23 was
+#   `ephemeral_1h_input_tokens` (3,962 writes, none at 5 minutes).
+# - Haiku 5.5 uses its rate for prompts up to 100,000 tokens. Over that it
+#   costs 5x more ($0.50 / $0.625 / $1.00 / $0.05 / $2.50). This module adds
+#   usage up per model before pricing it, so it cannot tell which requests
+#   were long; Haiku cost is understated by that much on any long prompt.
+#
+# An unrecognised model falls back to `_default` (Sonnet 5.5's rates).
+RATES_VERIFIED = True
+RATES_SOURCE = "https://platform.claude.com/docs/en/about-claude/pricing"
+RATES_CHECKED = "2026-10-23"
 RATES: dict = {
-    "_default": {"input": 3.00, "cache_read": 0.30, "cache_creation": 3.75, "output": 15.00},
+    "claude-opus-5-5": {"input": 4.00, "cache_read": 0.20, "cache_creation": 8.00, "output": 20.00},
+    "claude-sonnet-5-5": {"input": 2.00, "cache_read": 0.10, "cache_creation": 4.00, "output": 10.00},
+    "claude-haiku-5-5": {"input": 0.10, "cache_read": 0.01, "cache_creation": 0.20, "output": 0.50},
+    "_default": {"input": 2.00, "cache_read": 0.10, "cache_creation": 4.00, "output": 10.00},
 }
 
 
