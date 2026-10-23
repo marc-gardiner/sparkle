@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The benchmark's cost figures now use real prices.** `RATES` in
+  `benchmark/metrics.py` held one placeholder row (old Sonnet pricing) for every
+  model. It now has a row each for Opus 5.5, Sonnet 5.5 and Haiku 5.5, checked
+  line by line against Anthropic's pricing page on 2026-10-23, so
+  `rates_verified` is `true` and the source URL and date sit beside it. Cache
+  writes are priced at the 1-hour rate, which is what Claude Code wrote in every
+  local transcript checked. Haiku 5.5's higher rate for prompts over 100K tokens
+  is not applied and is noted as a gap. A new test pins each model's rates against
+  the page's figures. This clears one of the two things Phase 14's baseline was
+  waiting on; the second live run is still open (ROADMAP.md Phase 89, third item).
+
 ## [9.3.1] - 2026-10-23
 
 `context/model-selection-strategy.md` now describes the 5.5 models as they are. No agent

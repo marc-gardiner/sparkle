@@ -836,8 +836,9 @@ command → agent → worktree → commit → archive chain and the transcript-l
 both hold.
 
 **What it still cannot do is the reason this phase is open**: it has produced no trustworthy
-number. No baseline is committed, `rates_verified` is still `false`, and the noise floor
-needs a second run to resolve. Nothing downstream — Phases 21, 22, 25, 27, or Phase 11's
+number. No baseline is committed, and the noise floor needs a second run to resolve.
+(`RATES` were verified against the pricing page on 2026-10-23, so `rates_verified` is now
+`true`; the first run predates that and carries `false`.) Nothing downstream — Phases 21, 22, 25, 27, or Phase 11's
 single-rule test — should cite this harness as unblocked until the items below close.
 
 A sweep of every `${CLAUDE_PLUGIN_ROOT}`, `benchmark/`, `scripts/`, `tools/`, `templates/`,
@@ -853,7 +854,7 @@ below so the rebuild does not inherit it.
 belongs to Story Complete, not this repo. `context/agents/` is the known bad path tracked in
 Phase 4 — agents live at `agents/`.
 
-- [ ] Reconcile the mandate with reality: `context/model-selection-strategy.md:200` requires an *"eval-gate before lowering any agent"*, and Phase 11 (cut context weight) cites that gate approvingly as an instinct to extend. **Phase 21's effort sweep and cache work, and Phase 11's single-rule test, are all measurement work resting on it.** The harness has run, but has not produced a *trustworthy* number yet — no committed baseline, `rates_verified` still `false` — so see the still-open items below before treating this as unblocked.
+- [ ] Reconcile the mandate with reality: `context/model-selection-strategy.md:200` requires an *"eval-gate before lowering any agent"*, and Phase 11 (cut context weight) cites that gate approvingly as an instinct to extend. **Phase 21's effort sweep and cache work, and Phase 11's single-rule test, are all measurement work resting on it.** The harness has run, but has not produced a *trustworthy* number yet — no committed baseline (`RATES` verified 2026-10-23) — so see the still-open items below before treating this as unblocked.
 - [ ] Add a check that paths referenced *inside skill bodies* resolve, not only `${CLAUDE_PLUGIN_ROOT}` references. The existing consistency check does not look inside `skills/`. **Generalised in Phase 4 (broken paths and stale references)** — the same sweep found a second missing component, now Phase 31.
 
 > **Deviation from the rebuild spec below, decided during implementation:** the FEAT-013/`ai-portal` anchor is not reachable from this repo (external project, no access). Rather than block on it, the harness is anchored on a new fixture, `benchmark/fixtures/hello-world/` — a one-function CLI pinned at a fixed base commit, driven via `/sparkle:task` → `/sparkle:reflect` → `/sparkle:ship` (the sequence `benchmark/README.md` and `benchmark/smoke.py` actually implement; the original note said `/sparkle:auto-build`, which no longer exists). This **orphans the $119.94 FEAT-013 anchor** (see below) but makes repeat runs cheap enough to actually resolve the noise floor, which the original design needed and never had. See `benchmark/README.md` for the full rationale. The same fixture also backs a second, cheaper consumer this phase didn't originally ask for: `benchmark/smoke.py` / `scripts/hello-world-check.sh`, a fast mechanical pass/fail check (no cost analysis) for the command → agent → worktree → commit → PR-gate handoff chain, meant to run before a PR against this repo.
@@ -4637,8 +4638,6 @@ is drawn for the 5.5 models from a measured sweep, not from a guess.
 build path's hand-typed `model:` literals are removed in favour of reading it. Until the sweep
 says otherwise, an existing task runs the same models it runs today.
 
-- [ ] **Update `RATES` in `benchmark/metrics.py` to the 5.5 prices and verify them** against
-      Anthropic's pricing page, so `rates_verified` can go `true`. Phase 14 needs this anyway.
 - [ ] **Run the sweep.** On 3-5 real tasks (one per level, including one known-hard phase), compare
       Sonnet 5.5 at `medium` and `high`, Opus 5.5 at `low` and `medium`, and Haiku 5.5 on Level 1
       work. Judge by cost per finished task, fix-loop iterations, gate failures and wall-clock,

@@ -48,6 +48,23 @@ class TestUsageAccounting:
         expected = bm.RATES["_default"]["input"] + bm.RATES["_default"]["output"]
         assert cost == expected
 
+    def test_bucket_cost_prices_each_5_5_model_at_its_published_rate(self):
+        # Pinned against the pricing page's own figures (checked 2026-10-23),
+        # not against RATES, so a typo in the table or a model id that misses
+        # its key fails here. One million tokens on each line, so the cost is
+        # the sum of the four $/MTok rates; cache_creation is the 1-hour write.
+        b = bm.empty_bucket()
+        for key in ("input", "cache_read", "cache_creation", "output"):
+            b[key] = 1_000_000
+        assert round(bm.bucket_cost(b, "claude-opus-5-5"), 4) == 4.00 + 0.20 + 8.00 + 20.00
+        assert round(bm.bucket_cost(b, "claude-sonnet-5-5"), 4) == 2.00 + 0.10 + 4.00 + 10.00
+        assert round(bm.bucket_cost(b, "claude-haiku-5-5"), 4) == round(0.10 + 0.01 + 0.20 + 0.50, 4)
+
+    def test_rates_are_marked_verified_with_their_source(self):
+        assert bm.RATES_VERIFIED is True
+        assert bm.RATES_SOURCE == "https://platform.claude.com/docs/en/about-claude/pricing"
+        assert bm.RATES_CHECKED == "2026-10-23"
+
 
 # ---------------------------------------------------------------------------
 # transcript discovery
