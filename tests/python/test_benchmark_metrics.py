@@ -214,6 +214,33 @@ class TestSummarizeRun:
         assert summary["turns_removed_per_dispatch"] is None
         assert summary["grounding_ratio"] is None
 
+    def test_reads_subagent_transcripts_beside_the_main_one(self, tmp_path):
+        # Claude Code writes subagent turns to <sid>/subagents/agent-*.jsonl,
+        # not inline. Reading only <sid>.jsonl reported subagent cost as 0.
+        run_dir, cwd = self._stage(tmp_path)
+        label = "candidate"
+        session_id = "sess-1"
+        write_jsonl(run_dir / f"{label}.harness.log", [
+            {"event": "phase_start", "phase": "task", "timestamp": "t0", "session_id": session_id},
+        ])
+        session_dir = tmp_path / "projects" / bm.encode_cwd(cwd)
+        (session_dir / session_id / "subagents").mkdir(parents=True)
+        write_jsonl(session_dir / f"{session_id}.jsonl", [
+            {"message": {"id": "m1", "model": "claude-opus-5-5",
+                         "usage": {"input_tokens": 100, "output_tokens": 50}}},
+        ])
+        write_jsonl(session_dir / session_id / "subagents" / "agent-a1.jsonl", [
+            {"message": {"id": "s1", "model": "claude-sonnet-5-5",
+                         "usage": {"input_tokens": 20, "output_tokens": 10}}},
+        ])
+
+        summary = bm.summarize_run(run_dir, label, cwd, transcript_root=tmp_path / "projects")
+
+        assert summary["main_loop"]["turns"] == 1
+        assert summary["subagents_aggregate"]["turns"] == 1
+        assert summary["subagents_aggregate"]["output"] == 10
+        assert set(summary["by_model"]) == {"claude-opus-5-5", "claude-sonnet-5-5"}
+
     def test_missing_harness_log_yields_empty_phases(self, tmp_path):
         run_dir, cwd = self._stage(tmp_path)
         summary = bm.summarize_run(run_dir, "nolog", cwd, transcript_root=tmp_path / "projects")

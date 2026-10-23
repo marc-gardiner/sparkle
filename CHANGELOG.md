@@ -19,6 +19,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is not applied and is noted as a gap. A new test pins each model's rates against
   the page's figures. This clears one of the two things Phase 14's baseline was
   waiting on; the second live run is still open (ROADMAP.md Phase 89, third item).
+- **The benchmark now counts what subagents cost.** Claude Code writes each
+  subagent's turns to its own file, `<session_id>/subagents/agent-*.jsonl`, beside
+  the main transcript, not inline as `isSidechain` lines. `benchmark/metrics.py`
+  read only the main file, so every run reported subagent turns and cost as 0. It
+  now reads the subagent files too and counts every line in them as subagent work.
+  On the first 9.3.1 baseline run (2026-10-23) that moved the total from 23 turns /
+  $1.41 to 30 turns / $1.72. A new test covers it and fails without the fix
+  (ROADMAP.md Phase 14).
 
 ## [9.3.1] - 2026-10-23
 
