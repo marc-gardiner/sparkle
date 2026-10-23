@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [9.3.1] - 2026-10-23
+
+`context/model-selection-strategy.md` now describes the 5.5 models as they are. No agent
+runs a different model or effort because of this release; the doc's facts changed, its
+routing did not (ROADMAP.md Phase 89, first two items).
+
+### Fixed
+
+- **Stale model facts in `context/model-selection-strategy.md`, each dated 2026-10-23
+  and linked to its source.** Haiku 5.5 takes `effort` (all five levels, default
+  `medium`); the doc said Haiku takes none, which was only true of Haiku 4.5. The cost
+  scenarios used ~$15 Opus / ~$3 Sonnet; they now use the pricing page's Opus 5.5
+  $4 / $20, Sonnet 5.5 $2 / $10 and Haiku 5.5 $0.10 / $0.50 (over 100K-token prompts:
+  $0.50 / $2.50), in a new price table that includes cache writes and reads. The model
+  defaults are recorded: `medium` on Opus 5.5 and Haiku 5.5, `high` on Sonnet 5.5. The
+  "~5x" Haiku saving on the E2E Spec Writer and c4-code rows is now about 20×.
+- **The doc said the Task tool has no `effort` field. A dispatch can now set `effort` per
+  call.** The finding, with its Claude Code documentation links: a per-call `effort`
+  overrides the agent's frontmatter `effort`, `CLAUDE_CODE_EFFORT_LEVEL` overrides both,
+  it needs Claude Code v2.1.292+, and plugin agents support the frontmatter field. The
+  Agent tool sets it only when instructions explicitly ask, so a dispatch site has to
+  spell it out. The dispatch template now shows the `effort` line.
+
+### Changed
+
+- **The Sonnet-then-Opus cascade for the Batch Test Agent is marked as an open question
+  for the Phase 89 sweep.** Opus is now 2× Sonnet rather than about 5×, and caches are
+  kept per model, so the case for starting cheap is weaker. The cascade itself is
+  unchanged.
+
 ## [9.3.0] - 2026-09-29
 
 ### Changed
