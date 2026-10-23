@@ -132,6 +132,19 @@ def find_transcript(session_id: str, cwd: Path, transcript_root: Optional[Path] 
     return matches[0] if matches else None
 
 
+def find_subagent_transcripts(main_transcript: Path) -> list:
+    """The subagent transcripts that belong to a main session transcript.
+
+    Claude Code writes each subagent's turns to its own file,
+    `<session_id>/subagents/agent-<id>.jsonl`, next to `<session_id>.jsonl`
+    — not inline in the main transcript as `isSidechain` lines. Confirmed on
+    the 2026-10-23 baseline run (Claude Code 2.1.309): the main file held no
+    `isSidechain: true` line at all, while two subagent files sat beside it.
+    Reading only the main file reported every run's subagent cost as 0.
+    """
+    return sorted((main_transcript.parent / main_transcript.stem / "subagents").glob("*.jsonl"))
+
+
 def parse_transcript(path: Path) -> list:
     events = []
     with open(path, encoding="utf-8") as f:
@@ -179,6 +192,10 @@ def summarize_run(run_dir: Path, label: str, cwd: Path, transcript_root: Optiona
         transcript = find_transcript(sid, cwd, transcript_root)
         if transcript:
             events.extend(parse_transcript(transcript))
+            # Every line of a subagent file is subagent work, whatever its
+            # own isSidechain field says, so bucket it as such explicitly.
+            for sub in find_subagent_transcripts(transcript):
+                events.extend({**ev, "isSidechain": True} for ev in parse_transcript(sub))
 
     main_loop = empty_bucket()
     subagents = empty_bucket()
