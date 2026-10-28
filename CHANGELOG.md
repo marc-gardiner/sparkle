@@ -7,6 +7,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [9.3.7] - 2026-10-28
+
+Sparkle no longer calls its own files "Memory". Where a message or heading used "Memory" for
+the system, it now says "Sparkle" (`Sparkle not initialized. Run /sparkle:ignite first.`); where
+it meant a project that has built up history, it says "project". Generic uses stay: memory
+leaks, memory limits, "held in memory", muscle memory, working memory.
+
+### Changed
+
+- **Stop and warning messages** in `/sparkle:task`, `/sparkle:plan`, `/sparkle:roadmap`,
+  `/sparkle:brainstorm`, `/sparkle:doctor`, `scripts/rules-index.sh` and the ignite flow:
+  `Sparkle not initialized`, `Uncommitted Sparkle changes`, `SPARKLE VERSION MISMATCH`, and the
+  like. The `rules-index.sh` stop now reads `Sparkle root not found`.
+- **Section names that other files point at** were renamed everywhere together: `Sparkle Scope`
+  (every C4/E2E/UX agent), `Sparkle Integration` (commands and context files), `Sparkle
+  Corrections` and `Sparkle Organization` (reflection), `Sparkle File Taxonomy`
+  (`branch-routing.md`), `Sparkle Knowledge Load`, `Sparkle Refresh`, `Sparkle Bootstrap` and
+  `Create Minimal Sparkle Setup` (ignite flow).
+- **The CLAUDE.md section ignite writes** is now `## Sparkle`, not `## Memory`. Ignite recognises
+  either heading, so a project set up by an earlier version is not given a second section.
+- **The build orchestrator's return field** `memory:` is now `sparkle_files:`. Nothing in the
+  plugin read it.
+- **Commit message** ignite writes: `chore: initialize sparkle (v2)`; doctor's: `chore(sparkle):
+  normalize ...`.
+- **User-facing docs** (`README.md`, `docs/user-guide.md`, `docs/technical-guide.md`,
+  `docs/field-guide.html`, templates) describe the `.sparkle/` folder by name.
+
+### Not changed
+
+- File and identifier names that contain "memory": `context/memory-manifest.md`,
+  `context/ignite/memory-refresh.md`, `context/build-steps/step10-memory.md`, the probe's
+  `memory_exists` and `porcelain_memory` keys, and the `"memory"` plugin keyword. Renaming files
+  and keys is a separate change.
+- `CHANGELOG.md`, the `ROADMAP.md` history lines, and `docs/design-records/`: they record what was
+  true when written.
+- A reflection written by an earlier version keeps its `Memory Corrections` heading.
+
 ## [9.3.6] - 2026-10-28
 
 "Memory bank" is gone from Sparkle's own text. `/sparkle:research` told a user with no Sparkle

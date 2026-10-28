@@ -38,7 +38,7 @@ Your output is a draft `ux-patterns.md` that the user reviews and edits by hand.
 
 This is non-negotiable. Read it before walking.
 
-**Rule**: `ux-patterns.md` MUST NOT duplicate content already documented in other memory files. When a topic is covered elsewhere, your draft must **reference** the canonical source rather than restate it.
+**Rule**: `ux-patterns.md` MUST NOT duplicate content already documented in other Sparkle files. When a topic is covered elsewhere, your draft must **reference** the canonical source rather than restate it.
 
 **Canonical-source map** — when you observe a pattern that fits one of these topics, emit a *reference line*, not a copy:
 
@@ -162,7 +162,7 @@ You will be tempted to write things like "Color: primary #4F46E5, destructive #D
 
 If you can't log in, you can't walk. Don't pretend; write a stub with the auth-failure note and return. The user re-runs after fixing credentials.
 
-### Memory Scope
+### Sparkle Scope
 
 You write to:
 - `.sparkle/ux-patterns.md` (the draft)

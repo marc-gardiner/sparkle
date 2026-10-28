@@ -24,11 +24,11 @@ task-independent, so there is no provenance to record.
 
 ## Purpose
 
-Allow users to supply project-specific agent instructions that get loaded contextually based on file patterns, paths, or topics - similar to Cursor rules but integrated with the Memory workflow.
+Allow users to supply project-specific agent instructions that get loaded contextually based on file patterns, paths, or topics - similar to Cursor rules but integrated with the Sparkle workflow.
 
 ## Prerequisites
 
-- Memory initialized (`/sparkle:ignite` completed)
+- Sparkle initialized (`/sparkle:ignite` completed)
 - Optional: `.sparkle/agent-rules/` directory with rule files
 
 ## Rule File Format
@@ -97,7 +97,7 @@ workflow rules.
 ```
 Exit 0 → the index was written. Relay the script's summary lines verbatim:
          counts, rejections, warnings, and the path written.
-Exit 2 → a tooling failure (no memory root, an unreadable rule, a safety-guard
+Exit 2 → a tooling failure (no Sparkle root, an unreadable rule, a safety-guard
          error). No index was written. Surface the script's stderr and stop —
          an index missing an unscanned rule reads as if that rule were absent.
 ```

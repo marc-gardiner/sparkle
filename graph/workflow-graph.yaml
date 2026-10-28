@@ -139,7 +139,7 @@ nodes:
 
   - id: entry.clean-tree-check
     kind: guard
-    does: Refuse to run over uncommitted memory edits — commit or stash them, then start again.
+    does: Refuse to run over uncommitted Sparkle edits — commit or stash them, then start again.
     halt_on_fail: true
     skip_when: command_writes_no_memory
     next: entry.slug-check
@@ -153,7 +153,7 @@ nodes:
 
   - id: entry.sync-check
     kind: guard
-    does: Rebase the work item branch onto its base ref before resuming, so the run does not build on stale memory.
+    does: Rebase the work item branch onto its base ref before resuming, so the run does not build on stale Sparkle files.
     skip_when: branch_not_behind_its_base
     next: entry.branch-check
 
@@ -523,7 +523,7 @@ nodes:
 
   - id: land.archive
     kind: work
-    does: Archive the task documents and route each memory update to the branch that owns it.
+    does: Archive the task documents and route each Sparkle file update to the branch that owns it.
     command: sparkle:ship
     context: [branch-routing.md]
     next: land.pr

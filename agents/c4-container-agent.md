@@ -98,7 +98,7 @@ The orchestrator provides:
 
 Apply these rules verbatim — do NOT improvise classifications.
 
-### Step 2: Read Per-Component Docs + Memory Integration Sections
+### Step 2: Read Per-Component Docs + Sparkle Integration Sections
 
 Build an in-memory map: component → source directory → tech stack → dependencies → "Likely deployment" hint.
 
@@ -219,7 +219,7 @@ This is index-level data only. **Do NOT inline a full container description, com
 
 External integrations include outbound API calls (Stripe, SendGrid), inbound webhooks (Stripe events, GitHub events), message-bus integrations (cross-account SQS / SNS / Pub/Sub / Service Bus), event source mappings (Kinesis, EventBridge external sources), federated identity (external IdPs via OIDC/SAML), and file-based integrations (SFTP/S3 drops). Per `c4-external-integrations.md`, apply these detection passes:
 
-#### 9.5a: Pull Memory Integrations (Authoritative)
+#### 9.5a: Pull Sparkle Integrations (Authoritative)
 
 - product.md § Integration Points — every entry; record `Source: product.md`
 - architecture.md § Integration Patterns — every entry implying external counterparty; record `Source: architecture.md`
@@ -374,7 +374,7 @@ For each removed item:
 ### <Type>: <Name>
 - **Currently in**: <file>:<approx-line>
 - **Field values**: <key1: value1, key2: value2, ...>
-- **Reason for removal**: <why the new generation does not include this — e.g., "not detected in IaC, code, or memory context files">
+- **Reason for removal**: <why the new generation does not include this — e.g., "not detected in IaC, code, or Sparkle context files">
 - **Was this hand-added by a user?** Likely if not present in product.md / architecture.md / technology.md or any code/IaC source. The orchestrator will surface this question to the user.
 
 ## Material Alterations
@@ -594,7 +594,7 @@ Link to OpenAPI / GraphQL / proto files at their canonical paths. Do not paste s
 
 When you must infer a container (no deployment def exists), suffix the container name with `(inferred)` and add a note explaining the inference. Don't pretend to know what the deployment topology is.
 
-### Memory Scope
+### Sparkle Scope
 
 You write to:
 - `.sparkle/c4/c4-container.md` AND `.sparkle/c4/c4-container-relationships.md` (master mode — both files in one dispatch)

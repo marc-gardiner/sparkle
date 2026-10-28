@@ -78,7 +78,7 @@ For EACH phase:
 → Gate FAILED: Address issues before proceeding
 ```
 
-### 4e. Update Memory
+### 4e. Update Sparkle files
 - Update `.sparkle/tasks/<slug>.md` with phase completion
 - Commit the phase to the feature branch with a descriptive message (the branch's `git log` is the implementation timeline — there is no progress log in v2)
 

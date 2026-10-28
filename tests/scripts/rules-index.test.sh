@@ -20,7 +20,7 @@ INDEX_SH="$REPO_ROOT/scripts/rules-index.sh"
 
 run_index() { run_cmd bash "$INDEX_SH" "$@"; }
 
-# mk_mem — a memory root with agent-rules/ ready for rule files.
+# mk_mem — a Sparkle root with agent-rules/ ready for rule files.
 mk_mem() {
   local d
   d=$(mktemp -d "$TEST_TMP/mem.XXXXXX")
@@ -44,10 +44,10 @@ t "usage: an unknown flag exits 2"
   expect_exit 2
   expect_out "unknown flag"
 
-t "usage: a memory root that does not exist exits 2"
+t "usage: a Sparkle root that does not exist exits 2"
   run_index "$TEST_TMP/nope"
   expect_exit 2
-  expect_out "memory root not found"
+  expect_out "Sparkle root not found"
 
 t "usage: too many arguments exits 2"
   mem=$(mk_mem)

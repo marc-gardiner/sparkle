@@ -20,9 +20,9 @@
 # (context/agent-rules-loading.md: higher priority wins, then more specific, then
 # more restrictive), so what it needed was the ordered list, not a verdict.
 #
-# Usage: rules-index.sh [memory-root]      (default: ./.sparkle)
+# Usage: rules-index.sh [sparkle-root]      (default: ./.sparkle)
 # Exit 0 = index written (rejections and warnings are recorded IN it, not failures
-#          of the build), 2 = usage error, a missing memory root, or a safety-guard
+#          of the build), 2 = usage error, a missing Sparkle root, or a safety-guard
 #          tooling failure — in which case no index is written, because a partial
 #          index that omits an unscanned rule is worse than a stale one.
 
@@ -32,12 +32,12 @@ PROG=rules-index
 die() { printf '%s: %s\n' "$PROG" "$1" >&2; exit 2; }
 
 case "${1:-}" in
-  -*) die "unknown flag '$1' — usage: rules-index.sh [memory-root]" ;;
+  -*) die "unknown flag '$1' — usage: rules-index.sh [sparkle-root]" ;;
 esac
 [ $# -le 1 ] || die "too many arguments (got $#, expected at most 1)"
 
 ROOT="${1:-.sparkle}"
-[ -d "$ROOT" ] || die "memory root not found: $ROOT (run /sparkle:ignite first)"
+[ -d "$ROOT" ] || die "Sparkle root not found: $ROOT (run /sparkle:ignite first)"
 
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd) || die "cannot resolve script directory"
 SAFETY="$SCRIPT_DIR/rules-safety-guard.sh"

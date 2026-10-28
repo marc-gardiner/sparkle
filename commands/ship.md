@@ -9,7 +9,7 @@ Creates comprehensive close-out documentation, consolidates learnings into `agen
 
 > **Naming note**: this command was `/sparkle:archive` through ROADMAP Phase 23. Renamed to `/sparkle:ship` at Phase 24 (workflow graph Stage 4) — the command has always done six things (write close-out docs, consolidate learned rules, mark the task COMPLETE, route bookkeeping, open/extend the PR, clean up the worktree), and its old name described only the Sparkle bookkeeping side-effect. The reason a human invokes it is "ship this." The `learn`/`land` lane split (below) makes that structurally explicit. The `.sparkle/` vocabulary is unaffected by the rename: `.sparkle/completed/`, "close-out doc", and "Phase Close-Out"/"Task Close-Out" mode names all stay — they correctly describe the artifact being written, not the reason the command is run.
 
-**Dual-target routing (taxonomy split).** Ship writes touch both taxonomy buckets (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Memory File Taxonomy):
+**Dual-target routing (taxonomy split).** Ship writes touch both taxonomy buckets (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Sparkle File Taxonomy):
 - **Work-Specific** (`tasks/<slug>.md` COMPLETE marker + the `creative/` / `reflection/` docs already on the branch): rides the active `feature/<slug>` branch → **feature PR to `pr_target`**, alongside the code.
 - **Core State** (`completed/<slug>-*`, `_learned/**` consolidation, `roadmap/<feat>` status): flows to **`metadata_branch`**.
 
@@ -93,7 +93,7 @@ Closes out the ENTIRE task after all implementation phases and reflection are co
 
 ---
 
-## Memory Integration
+## Sparkle Integration
 
 **Reads (via `git show`, invariant 6 — never from a working tree other than files this command writes):**
 - `git show feature/<slug>:.sparkle/tasks/<slug>.md` - Task details, Implementation Roadmap, git workspace info (post-rebase tip), and the `## Trust Ledger` blocks the trust package (§ 2.7) is assembled from
@@ -113,7 +113,7 @@ Closes out the ENTIRE task after all implementation phases and reflection are co
 - `.sparkle/roadmap/<feat-slug>.md` (Core State) - Feature status (if linked); plus items opened or appended to by a threshold crossing (`land.archive` § Futures Ledger) or a promoted structural observation (`land.archive` § Promote Structural Observations) → Core State target
 - `.sparkle/agent-rules/_learned/*.md` (Core State) - Merged, retired, or promoted rules with enriched frontmatter (consolidation) → Core State target
 
-**Branch routing (R5)**: Work-Specific writes ride the active `feature/<slug>` branch (`task/<slug>` for Level 1) → feature PR to `pr_target`; Core State writes route to `metadata_branch` (via `chore/sparkle-admin` when `pr_target != metadata_branch`, else they ride the feature branch). Follow the auto-branching sequence and § Memory File Taxonomy in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (invariant 5). No auto-merge under any condition.
+**Branch routing (R5)**: Work-Specific writes ride the active `feature/<slug>` branch (`task/<slug>` for Level 1) → feature PR to `pr_target`; Core State writes route to `metadata_branch` (via `chore/sparkle-admin` when `pr_target != metadata_branch`, else they ride the feature branch). Follow the auto-branching sequence and § Sparkle File Taxonomy in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (invariant 5). No auto-merge under any condition.
 
 **Removed in v2** (spec §2): the v1 task registry, narrative progress log, and learning log/metrics files no longer exist — there is nothing to write to them. Git history (`git log -- .sparkle/agent-rules/_learned/`) is the learning audit trail; rule effectiveness lives in each rule file's frontmatter; the task registry is `git ls-tree <metadata_branch> .sparkle/tasks/`.
 
@@ -612,7 +612,7 @@ command's.
 
 This decides **where** the artifacts produced above are committed. Read `metadata_branch` and `pr_target` from `git show <metadata_branch>:.sparkle/sparkle-config.md`.
 
-**Classify the writes (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Memory File Taxonomy):**
+**Classify the writes (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Sparkle File Taxonomy):**
 - **Work-Specific** → the feature branch (feature PR to `pr_target`): `tasks/<slug>.md` COMPLETE marker. The `creative/` and `reflection/` docs are already on the branch from earlier commands.
 - **Core State** → `metadata_branch`: `completed/<slug>-closeout.md`, `_learned/**` consolidation, `futures-ledger.md` row plus any `roadmap/<feat>.md` a threshold crossing opened, any `roadmap/<feat>.md` a structural observation opened or appended to, `roadmap/<feat>.md` status.
 

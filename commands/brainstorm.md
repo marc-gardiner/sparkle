@@ -29,15 +29,15 @@ records no provenance. Deltas:
 
 ### Version Gate
 
-Before processing, verify memory compatibility.
+Before processing, verify Sparkle compatibility.
 
 1. Use **Glob** to check if `.sparkle/sparkle-config.md` exists.
 2. **If sparkle-config.md does not exist:**
    ```
-   MEMORY VERSION UNKNOWN
+   SPARKLE VERSION UNKNOWN
 
    No .sparkle/sparkle-config.md found.
-   Run /sparkle:ignite to initialize or update your memory.
+   Run /sparkle:ignite to set up or update Sparkle in this project.
    ```
    **STOP** — do not proceed.
 3. **If sparkle-config.md exists**: Read it and extract the `**Sparkle Version**` value.
@@ -46,15 +46,15 @@ Before processing, verify memory compatibility.
    - If project major.minor matches plugin major.minor: **Continue**.
    - If project version is older:
      ```
-     MEMORY VERSION MISMATCH
+     SPARKLE VERSION MISMATCH
 
-     Run /sparkle:ignite to refresh your memory to the latest format.
+     Run /sparkle:ignite to bring this project's Sparkle files to the latest format.
      ```
      **STOP** — do not proceed until the refresh is complete.
 
 ---
 
-## Memory Knowledge Load (run before any question)
+## Sparkle Knowledge Load (run before any question)
 
 Read the following from the metadata branch via `git show <metadata_branch>:...`
 (never the working tree — invariant 6). Use what you load to shape every
@@ -141,7 +141,7 @@ Write `.sparkle/roadmap/<feat-slug>.md` with the exact shape in
 `priority`, `complexity`, `linked_tasks: [<slug>]`, `created: <date>`; body =
 description + `**Complexity rationale**`). Add `<feat-slug>` to the `features:`
 list in `.sparkle/roadmap/versions/next.md` (create it with `status: planning`
-if absent). **Routing (roadmap/** is Core State — branch-routing.md § Memory File Taxonomy):**
+if absent). **Routing (roadmap/** is Core State — branch-routing.md § Sparkle File Taxonomy):**
 - **COLLAPSED** (`pr_target == metadata_branch`, the default): these ride the feature branch (the spec §4.1 link exception — single PR). This is the accepted decision: do not re-route feature creation through `chore/sparkle-admin`.
 - **SPLIT** (distinct `pr_target` such as `dev`): the single-PR decision was made for the collapsed case; under a split the roadmap file MUST reach `metadata_branch` (discovery reads the roadmap from there, so a feature-branch edit landing on `pr_target`/dev would be invisible). Commit `roadmap/<feat-slug>.md` and `roadmap/versions/next.md` on `chore/sparkle-admin` (stash-around-checkout flow) instead; the task + creative docs still ride `feature/<slug>`.
 

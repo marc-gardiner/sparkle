@@ -112,7 +112,7 @@ An agent that half-fits a shape is a finding about the vocabulary, recorded rath
 rounded off. Six, as classified above:
 
 - **`build-documentation-agent` — filed `mutate`, half `author`.** It writes inline comments
-  into source *and* authors memory docs. Filed under the wider capability: writing to source
+  into source *and* authors Sparkle docs. Filed under the wider capability: writing to source
   is what constrains its tool grant, and a reader checking "which agents can touch code" must
   find it.
 - **`research-framing-agent` — filed `author`, half `orchestrate`.** Its artifact is a routing

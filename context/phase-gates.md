@@ -13,7 +13,7 @@ Phase gates are **hard blocks** that prevent a command from proceeding without p
 
 ## How to Use This File
 
-Each command loads this file at its Phase Gate step and executes ONLY the section relevant to that **invocation** — a subcommand has its own section, so classify the subcommand before picking one. Checks on memory state read from branch tips via `git show <branch>:.sparkle/...` (invariant 6 — never from a local working-tree copy); use **Glob** and **Read** only for files outside that source of truth (plugin context files, working-tree artifacts).
+Each command loads this file at its Phase Gate step and executes ONLY the section relevant to that **invocation** — a subcommand has its own section, so classify the subcommand before picking one. Checks on Sparkle state read from branch tips via `git show <branch>:.sparkle/...` (invariant 6 — never from a local working-tree copy); use **Glob** and **Read** only for files outside that source of truth (plugin context files, working-tree artifacts).
 
 `<branch>` below means the task's routed branch from discovery: `feature/<slug>` (Level 2-4) or `task/<slug>` (Level 1). `<metadata_branch>` comes from `.sparkle/sparkle-config.md`.
 
@@ -264,13 +264,13 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 **Checks** (hard blocks — STOP with the error block if any fail):
 
-1. **Memory initialized**
+1. **Sparkle initialized**
    - Use **Glob** for `.sparkle/sparkle-config.md`
    - If NOT found:
      ```
      PHASE GATE FAILED: .sparkle/sparkle-config.md not found.
 
-     /sparkle:c4 requires an initialized Memory.
+     /sparkle:c4 requires an initialized Sparkle.
 
      Resolution: Run /sparkle:ignite first.
      ```

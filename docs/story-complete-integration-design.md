@@ -78,7 +78,7 @@ answer: not just *does it work*, but *is it the thing that was specified*.
 
 | | What it means | Outcome |
 |---|---|---|
-| **Merge** | One repo, one product, one ontology. Universe node types replace Sparkle's memory files. | Collapses two working ontologies into one contested one, couples release cycles, and makes Story Complete Claude-Code-only. |
+| **Merge** | One repo, one product, one ontology. Universe node types replace Sparkle's own files. | Collapses two working ontologies into one contested one, couples release cycles, and makes Story Complete Claude-Code-only. |
 | **Layer** | Two products. Sparkle *requires* a universe and refuses to build a linked task without one. The seam is a contract, not a fusion. | Same closed loop, none of the collapse. Story Complete stays cross-agent and separately sellable. |
 
 **Recommendation: layer.** A seam to layer across already exists — `tools/mcp_server.py` in the
@@ -325,7 +325,7 @@ overlap, not thematic hand-waving:
   deterministically is supplied to the model, never requested from it") point the same direction.
 - **A live tension, not a contradiction, worth Marc's eyes.** Story Complete's Foundational
   Decision #1: *"The spec is the test. There is no second document... any process that requires a
-  human to generate a second document from the first has already failed."* Sparkle's own memory
+  human to generate a second document from the first has already failed."* Sparkle's own file
   structure deliberately splits one unit of work across `tasks/<slug>.md`, `creative/<slug>-*.md`,
   `reflection/<slug>-reflection.md`, and `archive/<slug>-*.md` — four documents, each a genuinely
   different purpose (plan / design / retrospective / record), not a spec regenerated as a second
@@ -545,7 +545,7 @@ scale:
 adoption; an unavoidable cue and an immediate reward did. So Phase 81 must surface the map where
 people already look (`/sparkle:go`, and the project-status view of Phase 80) and pay off at once by
 naming the next open decision and the command to run. It starts on Chronium, where the pain exists
-now, rather than shipping as a general feature first. One catch: Chronium does not use Sparkle's
-memory yet (no `.sparkle/` directory, checked 2026-09-21), so the pilot needs either
+now, rather than shipping as a general feature first. One catch: Chronium does not use Sparkle
+yet (no `.sparkle/` directory, checked 2026-09-21), so the pilot needs either
 `/sparkle:ignite` there or a map format that lives in Chronium's own `roadmap/` folder. Phase 81
 carries that as an open question.

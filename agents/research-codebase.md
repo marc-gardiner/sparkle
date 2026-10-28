@@ -33,7 +33,7 @@ none depends on another's contents:
 4. `.sparkle/technology.md` — current stack, components, versions, and conventions.
 
 If a referenced file is missing, proceed with what you have and record the gap as an Open
-Question — never hard-fail the lane on a missing memory file.
+Question — never hard-fail the lane on a missing Sparkle file.
 
 ## Tool Chain — LOCAL ONLY (no MCP, no network)
 

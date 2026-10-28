@@ -1,7 +1,7 @@
 # Ignite — the default flow
 
 **Loaded by** `${CLAUDE_PLUGIN_ROOT}/commands/ignite.md` when `/sparkle:ignite` is
-invoked with no subcommand. This is the memory-and-git bootstrap: everything from
+invoked with no subcommand. This is the Sparkle-and-git bootstrap: everything from
 the permission pre-provision through the final summary. The `e2e` and `ux`
 subcommands do not load it — they have their own sub-flows in this directory.
 
@@ -61,12 +61,12 @@ After discovery, enforce invariant 7 — **skip gracefully if `.sparkle/` does n
 IF probe memory_exists: true AND probe porcelain_memory is non-empty
    (current checkout; for additional worktrees consult the probe's WORKTREES section):
     HALT with message:
-    "Uncommitted memory changes: <files>. Commit or stash before proceeding."
+    "Uncommitted Sparkle changes: <files>. Commit or stash before proceeding."
 ```
 
 ---
 
-## Memory Integration
+## Sparkle Integration
 
 **Creates/Updates:**
 - `CLAUDE.md` - **Project guidance for Claude Code** (Sparkle workflow configuration)
@@ -90,16 +90,16 @@ IF probe memory_exists: true AND probe porcelain_memory is non-empty
 
 ## Workflow
 
-### Verify Memory Exists
+### Verify Sparkle Is Set Up
 
 Check if `.sparkle/` directory and core files exist.
 
 **If .sparkle/ does NOT exist or is empty:**
 - Create the directory structure
-- Proceed to `§ Brownfield Detection & Memory Bootstrap` (full discovery)
+- Proceed to `§ Brownfield Detection & Sparkle Bootstrap` (full discovery)
 
 **If .sparkle/ exists with populated files:**
-- Proceed to `§ Memory Refresh (Existing Repos)` (update existing files)
+- Proceed to `§ Sparkle Refresh (Existing Repos)` (update existing files)
 
 ```
 .sparkle/
@@ -120,7 +120,7 @@ Check if `.sparkle/` directory and core files exist.
 
 ---
 
-### Brownfield Detection & Memory Bootstrap
+### Brownfield Detection & Sparkle Bootstrap
 
 **Load**: `${CLAUDE_PLUGIN_ROOT}/context/ignite/brownfield-exploration.md`
 
@@ -128,11 +128,11 @@ This file contains the full brownfield detection workflow: codebase maturity ass
 
 **Reuse the probe output**: the cheap classification signals — `source_file_count`, `commit_count`, `contributor_count` (from the probe's `MATURITY ===` section) and the `ECOSYSTEM ===` manifest list — were already gathered in Discovery. Use them directly for greenfield/brownfield classification rather than re-running `find`/`git rev-list`. The 5 parallel explorer subagents (which read code in depth) still run as before for brownfield projects.
 
-If classified as **greenfield**, skip to `§ Create Minimal Memory (Greenfield) + v2 Directory Structure (Both Paths)`.
+If classified as **greenfield**, skip to `§ Create Minimal Sparkle Setup (Greenfield) + v2 Directory Structure (Both Paths)`.
 
 ---
 
-### Memory Refresh (Existing Repos)
+### Sparkle Refresh (Existing Repos)
 
 **Load**: `${CLAUDE_PLUGIN_ROOT}/context/ignite/memory-refresh.md`
 
@@ -140,9 +140,9 @@ This file contains the 3 parallel refresh agents (Tech Stack, Standards + Archit
 
 ---
 
-### Create Minimal Memory (Greenfield) + v2 Directory Structure (Both Paths)
+### Create Minimal Sparkle Setup (Greenfield) + v2 Directory Structure (Both Paths)
 
-For greenfield projects, create minimal placeholder files (the blocks immediately below). The three blocks at the end of this step — **v2 directory structure**, **.gitignore entry**, and **sparkle-config.md** — run for BOTH greenfield and brownfield paths (brownfield runs them after `§ Brownfield Detection & Memory Bootstrap`'s synthesis writes the content files).
+For greenfield projects, create minimal placeholder files (the blocks immediately below). The three blocks at the end of this step — **v2 directory structure**, **.gitignore entry**, and **sparkle-config.md** — run for BOTH greenfield and brownfield paths (brownfield runs them after `§ Brownfield Detection & Sparkle Bootstrap`'s synthesis writes the content files).
 
 **Note**: Even greenfield projects should have repository structure recorded (from `context/ignite/brownfield-exploration.md § Repository Structure Detection (Mono-repo vs Poly-repo)`) — it goes in product.md § Project Foundation, per `${CLAUDE_PLUGIN_ROOT}/context/memory-manifest.md`.
 
@@ -236,7 +236,7 @@ The `## Git & Branching (v2)` section is added in `§ Git Environment Detection`
 
 **Purpose**: Detect git repository and provider information for automated git workflow integration.
 
-**Note**: This step runs for BOTH greenfield and brownfield projects after their respective Memory setup.
+**Note**: This step runs for BOTH greenfield and brownfield projects after their respective Sparkle setup.
 
 **Reuse the probe output (Discovery) — do not re-run these detections as fresh bash.** The probe already gathered every signal below; read them from its report. Everything below runs in this order — nothing here is optional to reorder, only some parts are conditionally skipped:
 
@@ -289,7 +289,7 @@ How would you like to proceed? [1/2]:
 - If **Yes**: propose the **dedicated `sparkle-metadata` lane** (recommended for teams; see
   `${CLAUDE_PLUGIN_ROOT}/context/metadata-branch-sync.md`):
   ```
-  Route memory bookkeeping through a dedicated, auto-synced branch?
+  Route Sparkle bookkeeping through a dedicated, auto-synced branch?
 
     1. Yes - dedicated sparkle-metadata lane (recommended for teams)
        Bookkeeping pushes directly to an unprotected `sparkle-metadata` branch; CI
@@ -346,7 +346,7 @@ Follow `${CLAUDE_PLUGIN_ROOT}/context/metadata-branch-sync.md`.
 - **Print the secret instruction** (sparkle cannot set secrets):
   ```
   ACTION REQUIRED: add a CLAUDE_CODE_OAUTH_TOKEN secret to this repo so the sync workflow can
-  resolve memory conflicts agentically. Generate it locally with `claude setup-token` (Pro/Max
+  resolve Sparkle conflicts agentically. Generate it locally with `claude setup-token` (Pro/Max
   subscription — Sparkle never uses a metered ANTHROPIC_API_KEY), then add it under
   Settings → Secrets and variables → Actions.
   ```
@@ -414,7 +414,7 @@ Then, still within Git Environment Detection:
 
 ### Stamp Plugin Version
 
-**Purpose**: Record which version of Sparkle manages this project's Memory.
+**Purpose**: Record which version of Sparkle manages this project.
 
 Read `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json` to get the current plugin version.
 
@@ -446,18 +446,18 @@ This step runs for BOTH greenfield and brownfield paths, ensuring the version is
 
 ### Finalize and Display Summary
 
-After Memory setup is complete (but before session logging and CLAUDE.md setup below), display
+After Sparkle setup is complete (but before session logging and CLAUDE.md setup below), display
 intermediate summary:
 
 ```
-MEMORY INITIALIZED
+SPARKLE INITIALIZED
 
 Project: [Project Name]
 Type: [Brownfield/Greenfield]
 Repository: [Mono-repo (Tool) / Poly-repo]
 Git Provider: [GitHub/None]
 
-Memory Files Created/Updated:
+Sparkle Files Created/Updated:
 - .sparkle/product.md
 - .sparkle/standards.md
 - .sparkle/architecture.md
@@ -491,14 +491,14 @@ This file contains the full session logging setup workflow: fresh install vs upg
 The `CLAUDE.md` file is **critical** for proper Sparkle workflow operation:
 
 1. **Provides Project Context to Claude Code** - When Claude Code opens a project, it reads `CLAUDE.md` to understand how to work with the codebase
-2. **Documents Memory** - Explains where task tracking, context, and progress files are located
+2. **Documents Sparkle** - Explains where task tracking, context, and progress files are located
 3. **Defines Complexity Levels & Workflows** - Guides Claude through the correct workflow for each task type
 4. **Establishes Standards** - 12-Factor App, Observability, API conventions
 5. **Enables Interruption Recovery** - Explains how state tracking and resumption work
 6. **Configures Model Selection** - Documents which models to use for which operations
 
 **Without a properly configured CLAUDE.md:**
-- Claude Code won't know about the project's Memory
+- Claude Code won't know about the project's Sparkle setup
 - Workflows like `/sparkle:build` may not function correctly
 - Context files won't be loaded properly
 - Quality standards won't be enforced
@@ -533,7 +533,7 @@ A new CLAUDE.md file has been created for this project with Sparkle
 configuration. This file tells Claude Code how to work with this codebase.
 
 Key sections included:
-- Memory (file locations, workflow)
+- Sparkle (file locations, workflow)
 - Complexity Levels (Level 1-4 workflows)
 - Product Roadmap Management
 - Progressive Context Loading
@@ -555,13 +555,13 @@ When a `CLAUDE.md` already exists, we need to merge the Sparkle-specific section
 **Analyze Existing CLAUDE.md**
 
 Read the existing `CLAUDE.md` and check for:
-1. Does it already contain a "## Memory" section?
+1. Does it already contain a "## Sparkle" (or older "## Memory") section?
 2. Does it already contain Sparkle command references?
 3. What project-specific content exists that must be preserved?
 
 ```bash
 # Check if already has Sparkle content
-grep -l "^## Memory" CLAUDE.md 2>/dev/null
+grep -lE "^## (Sparkle|Memory)$" CLAUDE.md 2>/dev/null
 grep -l "sparkle-" CLAUDE.md 2>/dev/null
 ```
 
@@ -721,7 +721,7 @@ Copy the template contents into your CLAUDE.md, or append it to preserve
 your existing documentation.
 
 ⚠️  Warning: Some Sparkle workflow commands may not function correctly
-    until CLAUDE.md contains the Memory configuration.
+    until CLAUDE.md contains the Sparkle configuration.
 ```
 
 ---
@@ -732,7 +732,7 @@ After installation or merge, verify the file contains required sections.
 
 **IMPORTANT**: Use the **Grep** tool (not Bash) for each check below:
 
-1. Grep for `^## Memory` in `CLAUDE.md`
+1. Grep for `^## Sparkle` (or the older `^## Memory`) in `CLAUDE.md`
 2. Grep for `Complexity Levels` in `CLAUDE.md`
 3. Grep for `sparkle:build` in `CLAUDE.md`
 4. Grep for `Progressive Context Loading` in `CLAUDE.md`
@@ -807,7 +807,7 @@ If **Y**:
 After E2E setup, recommend `/sparkle:c4` for **large brownfield codebases**. C4 documentation is purely additive — projects that don't run `/sparkle:c4` are unaffected — but for enterprise-scale codebases it provides the file-level mapping that lets `/sparkle:plan`, `/sparkle:design`, and `/sparkle:build` ground decisions in the existing system.
 
 **Skip this step entirely when:**
-- The project was classified as **greenfield** in `§ Brownfield Detection & Memory Bootstrap` (too small to need C4)
+- The project was classified as **greenfield** in `§ Brownfield Detection & Sparkle Bootstrap` (too small to need C4)
 - `.sparkle/c4/c4-index.md` already exists (already configured — leave alone)
 
 **Otherwise, evaluate "large" (heuristic, OR-combined):**
@@ -857,7 +857,7 @@ additive and entirely local: everything it writes lives under the gitignored
 `.sparkle/.local/learning/` tree, so a project that skips it is unaffected.
 
 **Skip this step entirely when:**
-- `.sparkle/.local/learning/skill-map.yaml` already exists (already configured — Memory
+- `.sparkle/.local/learning/skill-map.yaml` already exists (already configured — Sparkle
   Refresh's SBOM diff sub-step takes over on re-runs, per `context/ignite/memory-refresh.md`).
 - Discovery's `ECOSYSTEM ===` section found no package manifest (nothing to build an SBOM
   from).
@@ -877,13 +877,13 @@ Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (inva
 **Decide the path:**
 
 - **Protected-branch project** (a remote exists AND the current branch is in `protected_branches`, set in `§ Git Environment Detection` — typically `main` or `dev`): route through `chore/sparkle-init`.
-- **Unprotected / solo project** (no git repo → skip this step entirely; no remote; fresh repo with no commits; or current branch is not protected): a direct commit on the current branch is acceptable. Stage the init writes, commit with `chore: initialize memory (v2)`, and continue to `§ CODEOWNERS Offer (optional)`.
+- **Unprotected / solo project** (no git repo → skip this step entirely; no remote; fresh repo with no commits; or current branch is not protected): a direct commit on the current branch is acceptable. Stage the init writes, commit with `chore: initialize sparkle (v2)`, and continue to `§ CODEOWNERS Offer (optional)`.
 
 **Protected-branch path** (follows the auto-branching sequence in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` — chore branches skip worktrees and use stash-around-checkout):
 
 1. Create `chore/sparkle-init` off `origin/<metadata_branch>` if it doesn't exist; switch to it. Init's writes are new/untracked files plus `CLAUDE.md`/`.gitignore` edits — they carry across the checkout.
 2. Stage the init writes: `.sparkle/`, `CLAUDE.md`, `.gitignore`, and the session-logging scripts (`.agent-logs/*.sh`, `.agent-logs/*.py` — these stay tracked; only what they generate under `.untracked/` does not). (Respect the project's ignore rules — `.sparkle/.local/` and `.claude/settings.local.json` stay uncommitted.)
-3. Commit: `chore: initialize memory (v2)`
+3. Commit: `chore: initialize sparkle (v2)`
 4. Push to origin.
 5. **Provision the full `sparkle:*` label set** (idempotent; once, up front so every future sparkle PR can attach its category label — `gh` silently drops `--label` for a non-existent label). Skip silently if no PR CLI. Run the `ensure_label` batch from `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § Label provisioning:
    ```bash
@@ -899,7 +899,7 @@ Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (inva
 
 **If the PR CLI is missing or unauthenticated**: halt before PR creation, leave the branch pushed, and print the branch URL so the user can open the PR manually. **Never silently fall back to a direct commit on a protected branch.**
 
-**Note**: until the init PR merges into `<metadata_branch>`, other sparkle commands won't see the memory on the metadata branch. Tell the user to merge the `[sparkle:ignite]` PR before starting their first task.
+**Note**: until the init PR merges into `<metadata_branch>`, other sparkle commands won't see the Sparkle files on the metadata branch. Tell the user to merge the `[sparkle:ignite]` PR before starting their first task.
 
 ---
 
@@ -908,7 +908,7 @@ Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (inva
 If the repo has a remote AND `.github/CODEOWNERS` does not already declare owners for `.sparkle/` paths (Grep), offer:
 
 ```
-Sparkle routes all memory changes through PRs. A CODEOWNERS entry
+Sparkle routes every change to its files through PRs. A CODEOWNERS entry
 auto-requests review from your team on every sparkle PR.
 
 Write a starter .github/CODEOWNERS entry for .sparkle/? [y/N]:
@@ -916,7 +916,7 @@ Write a starter .github/CODEOWNERS entry for .sparkle/? [y/N]:
 
 - If **Y**: prompt for the reviewer handle or team (e.g., `@your-team/sparkle-reviewers`), then create/append `.github/CODEOWNERS`:
   ```
-  # Memory — review all memory changes
+  # Sparkle — review all Sparkle changes
   .sparkle/ <handle>
   ```
   Include the file in the `§ Commit Init Writes (Branch Routing)` commit (or commit it the same
@@ -927,10 +927,10 @@ Write a starter .github/CODEOWNERS entry for .sparkle/? [y/N]:
 
 ### Final Summary and Next Steps
 
-After all setup steps complete (Memory, Session Logging, CLAUDE.md), display final summary:
+After all setup steps complete (Sparkle, Session Logging, CLAUDE.md), display final summary:
 
 ```
-MEMORY INITIALIZED
+SPARKLE INITIALIZED
 
 Project: [Project Name]
 Type: [Brownfield/Greenfield]
@@ -940,7 +940,7 @@ Git Provider: [GitHub/None]
 Files created/updated:
   Project Root:
     - CLAUDE.md              - Claude Code guidance (Sparkle workflows)
-  Memory (.sparkle/):
+  Sparkle (.sparkle/):
     - product.md             - Product & project context (foundation, NFRs)
     - standards.md           - Principles, code org, testing, test execution
     - architecture.md        - Component structure, architecture, patterns

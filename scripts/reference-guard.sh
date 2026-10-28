@@ -29,7 +29,7 @@
 #
 #       Scope is deliberately narrow, not repo-wide: a much older, looser `` `file.md
 #       § Heading` `` habit already exists across dozens of files (agents/, context/,
-#       README.md), several citing a *target project's* runtime memory (`product.md`,
+#       README.md), several citing a *target project's* runtime Sparkle files (`product.md`,
 #       `technology.md`) that has no path on disk in Sparkle's own repo — those are not
 #       stale references, they're instructions about a file that only exists once a
 #       consumer project has run `/sparkle:ignite`, and R3 would wrongly fail every one
