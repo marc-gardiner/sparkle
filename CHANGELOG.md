@@ -10,9 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [9.3.6] - 2026-10-28
 
 "Memory bank" is gone from Sparkle's own text. `/sparkle:research` told a user with no Sparkle
-setup `Memory bank not found. Run /sparkle:ignite first.` It now says what `/sparkle:task`
-already said: `Memory not initialized. Run /sparkle:ignite first to set up Memory.` The term had
-been retired as prose in an earlier release, and these were the leftovers.
+setup `Memory bank not found. Run /sparkle:ignite first.` It now says `Sparkle not initialized.
+Run /sparkle:ignite first.` The wording rule used for the rest: where the text meant the system,
+it now says "Sparkle"; where it meant a project that has built up history, it says "project".
 
 ### Changed
 
@@ -23,13 +23,9 @@ been retired as prose in an earlier release, and these were the leftovers.
   `memory-bank/` paths, now `.sparkle/`).
 - Entries in this changelog and `ROADMAP.md` lines that record the old `memory-bank/` directory
   and its rename are left as written: they are the history of that rename.
-
-### Added
-
-- **E1a result recorded in `docs/orchestrator-cost-findings.md`.** One run of
-  `/sparkle:task --full` on the Hello World fixture, with every worker the build orchestrator
-  dispatches costed on the 5.5 models. The orchestrator took 14.9% of the run and 11 turns.
-  ROADMAP Phase 96.
+- Not changed here: the "Memory" wording an earlier release put in about 200 places, including the
+  `Memory not initialized` message in `/sparkle:task`. Whether those should now say "Sparkle" is an
+  open question.
 
 ## [9.3.5] - 2026-10-28
 
