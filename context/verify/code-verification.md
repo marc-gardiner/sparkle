@@ -9,7 +9,7 @@ check). `commands/verify.md` has already run the entry lane before loading this 
 
 ## Prerequisites
 
-Before using this flow, ensure the memory documents:
+Before using this flow, ensure the Sparkle documents:
 - `architecture.md` — project component structure and directory patterns
 - `standards.md` — test commands (unit and integration) and the environment variables testing needs
 - `technology.md` — build and linting commands
@@ -145,7 +145,7 @@ Report:
 
 ## Reading Project Configuration
 
-**CRITICAL**: Always consult memory for project-specific commands rather than guessing.
+**CRITICAL**: Always consult the Sparkle files for project-specific commands rather than guessing.
 
 ### `architecture.md` § Component Structure
 - Directory patterns for components

@@ -45,7 +45,7 @@ the E2E phase gate, journey mode recording nothing) are stated there.
     └─ Step 8    Report completion (do NOT auto-invoke /sparkle:build)
 ```
 
-## Memory Integration
+## Sparkle Integration
 
 **Reads from:**
 - `.sparkle/tasks/<slug>.md` — task → journey resolution; execution state. Read from the task's branch tip: `git show feature/<slug>:.sparkle/tasks/<slug>.md`
@@ -75,7 +75,7 @@ the E2E phase gate, journey mode recording nothing) are stated there.
 - `e2e/` (project E2E test directories) — `/sparkle:build` writes runnable tests
 - `agent-rules/_learned/` — this command writes only its own report; a well-evidenced
   finding reaches `_learned/` through `/sparkle:reflect` reading the report back
-  (`commands/reflect.md` § Memory Integration, `agents/reflection-agent.md` §
+  (`commands/reflect.md` § Sparkle Integration, `agents/reflection-agent.md` §
   Extractable Learnings), the same path every other learning takes, not a
   direct write from here (ROADMAP.md Phase 22)
 

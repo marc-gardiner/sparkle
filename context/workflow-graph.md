@@ -98,7 +98,7 @@ resumption being a step anyone writes.
 ## The entry lane is per-invocation
 
 Every command runs the same prologue before it does anything: print the context
-line, fetch and index branches, refuse over uncommitted memory edits, resolve the
+line, fetch and index branches, refuse over uncommitted Sparkle edits, resolve the
 slug, sync the branch, read task state, check preconditions, refresh the rules
 index, hand off. That is the `entry.*` lane, authored once in
 [`entry-lane.md`](entry-lane.md) and modelled in the graph.

@@ -87,8 +87,8 @@ Sonnet run, while the Opus baseline included them): the SUT's `standards.md` lis
 stale (the project has Vitest + 138 test files) — and the System Patterns Loader injects that
 section into every TDD dispatch as authoritative. High-capability runs noticed and overrode the
 wrong instruction; lower-effort runs obeyed it literally. **A stale "deliberately NOT tested"
-entry is a silent, systematic coverage hole.** Two-layer fix: (a) correct the memory data; (b)
-`/sparkle:reflect` now root-causes guard misses → emits concrete **Memory Corrections**, under
+entry is a silent, systematic coverage hole.** Two-layer fix: (a) correct the Sparkle data; (b)
+`/sparkle:reflect` now root-causes guard misses → emits concrete **Sparkle Corrections**, under
 the heuristic *if N agents make the same mistake, it's the instructions, not the agents* — so the
 loop fixes the cause instead of letting the guardrail paper over it forever.
 

@@ -223,7 +223,7 @@ Same input → same output. If the orchestrator passes `--refresh` semantics (i.
 
 The aggregator does NOT trigger an approval gate. The file it owns (`c4-entities.md`) is fully derived from upstream content; users control classifications via the c4-code USER-MANAGED blocks, not through gates here.
 
-### Memory Scope
+### Sparkle Scope
 
 Read-only outside `.sparkle/c4/c4-entities.md`. Reads allowed:
 - All `.sparkle/c4/code/c4-code-*.md`

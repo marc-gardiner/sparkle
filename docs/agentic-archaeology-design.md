@@ -231,7 +231,7 @@ itself; ignoring it here would be inconsistent.
 `entry.dispatch-fork` gains one branch key. Provenance follows `spec.research`'s existing precedent:
 task-independent, no ledger entry.
 
-### 6.2 The memory manifest has a pre-existing hole
+### 6.2 The Sparkle manifest has a pre-existing hole
 
 `context/memory-manifest.md` § Canonical Directories lists ten directories. **`.sparkle/research/`
 is not among them** — grep returns no match for `research` in that file — so every spike artifact

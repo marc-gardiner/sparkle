@@ -55,7 +55,7 @@ runs before the dispatch, so it opens the phase here and the orchestrator resume
 4. **Commit it.** `git -C <checkout> add .sparkle/tasks/<slug>.md` then
    `git -C <checkout> commit -m "build(<slug>): open phase"` with the session's attribution
    trailer. Do not push; the orchestrator pushes at Step 11. The commit is required: the
-   orchestrator's entry lane refuses to run over uncommitted memory edits.
+   orchestrator's entry lane refuses to run over uncommitted Sparkle edits.
 
 ## Step 3: Dispatch the build orchestrator
 Spawn the orchestrator agent to build the **next incomplete phase**. Pass only the variable context — its methodology is its system prompt; do NOT restate the steps.

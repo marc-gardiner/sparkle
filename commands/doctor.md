@@ -14,7 +14,7 @@ Validates the project's Sparkle git and configuration state and reports green/ye
 **Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.** Doctor
 is read-only and names no work item, so most of the lane skips:
 `entry.clean-tree-check` (`command_writes_no_memory` — doctor *reports* dirty
-memory rather than refusing over it), and `entry.slug-check` /
+Sparkle edits rather than refusing over them), and `entry.slug-check` /
 `entry.sync-check` / `entry.branch-check` (`invocation_names_no_work_item`). It
 enters `ops.doctor`, task-independent, so it records no provenance.
 
@@ -36,7 +36,7 @@ Run every check; never stop at the first failure. Collect results, then render t
 ### C1: sparkle-config validity
 
 - Use Glob to check `.sparkle/sparkle-config.md` exists. Missing → RED, fix: `Run /sparkle:ignite to create sparkle-config.md`.
-- Use Grep for `\*\*Sparkle Version\*\*`. Missing → RED, fix: `Run /sparkle:ignite to stamp the memory version`.
+- Use Grep for `\*\*Sparkle Version\*\*`. Missing → RED, fix: `Run /sparkle:ignite to stamp the Sparkle version`.
 - Validate the git keys (`metadata_branch`, `protected_branches`, `pr_target`, `worktree_root`) — each is required:
   - `metadata_branch` names an existing branch (`git show-ref --verify refs/heads/<branch>` or `refs/remotes/origin/<branch>`) → else RED, fix: `metadata_branch '<value>' does not exist`.
   - `pr_target` is listed in `protected_branches` or equals `metadata_branch` → else YELLOW, fix: `pr_target should normally equal metadata_branch`.
@@ -94,20 +94,20 @@ Run every check; never stop at the first failure. Collect results, then render t
   ```
 - Any miss → YELLOW, fix: `git fetch origin <metadata_branch> — local metadata branch is stale`.
 
-### C7: No uncommitted memory edits anywhere
+### C7: No uncommitted Sparkle edits anywhere
 
 - For the current checkout AND every worktree from `git worktree list --porcelain`:
   ```bash
   git -C <worktree-path> status --porcelain -- .sparkle/
   ```
-- Any non-empty output → RED, fix: `Commit or stash memory edits in <path> before running sparkle commands` (v2 invariant 7 — sparkle refuses to operate over uncommitted memory state).
+- Any non-empty output → RED, fix: `Commit or stash Sparkle edits in <path> before running sparkle commands` (v2 invariant 7 — sparkle refuses to operate over uncommitted Sparkle state).
 - All clean → GREEN.
 
-### C8: memory structure / naming drift
+### C8: Sparkle structure / naming drift
 
 Detects files that have drifted from the canonical layout (`${CLAUDE_PLUGIN_ROOT}/context/memory-manifest.md`) — case/name collisions like `product.md` vs `Product.md`, mis-cased or misplaced files, and missing required files. **Report-only** (like every other check); the fix is `/sparkle:doctor --normalize`.
 
-- Enumerate tracked memory paths with **git, not a working-tree glob** (git is case-sensitive; a case-insensitive filesystem can hide one side of a collision):
+- Enumerate tracked Sparkle paths with **git, not a working-tree glob** (git is case-sensitive; a case-insensitive filesystem can hide one side of a collision):
   ```bash
   git ls-files -- .sparkle/
   ```
@@ -142,7 +142,7 @@ skip (`not in dedicated-lane mode`).
   `Run /sparkle:doctor --normalize to create the sparkle-metadata branch`.
 - `metadata_branch` is **not** listed in `protected_branches` → else RED, fix:
   `sparkle-metadata must be unprotected — remove it from protected_branches`.
-- **Memory-only invariant** holds — the branch differs from `pr_target` only under
+- **Sparkle-only invariant** holds — the branch differs from `pr_target` only under
   `.sparkle/`:
   ```bash
   git diff --name-only origin/<pr_target>...sparkle-metadata | grep -v '^\.sparkle/' | head
@@ -171,7 +171,7 @@ Applies only in dedicated-lane mode (same gate as C10) → else ℹ INFO skip.
 
 ---
 
-### C12: memory files still carrying their template
+### C12: Sparkle files still carrying their template
 
 **The only script-backed check here** — run it and report its output; do not re-derive the
 answer by reading the files:
@@ -217,7 +217,7 @@ coincidence: the check below is real, not a placeholder that leaves the name amb
     .sparkle/architecture.md and keep CLAUDE.md to codebase-specific gotchas a competent
     reader would not already infer`.
   - `<= 280` lines → GREEN.
-- **Ambient memory-file weight.** `product.md`, `standards.md`, `architecture.md`,
+- **Ambient Sparkle-file weight.** `product.md`, `standards.md`, `architecture.md`,
   `technology.md` are read as ambient context by agents on every command that touches them
   (C12's framing). Unlike CLAUDE.md these are expected to grow with a real project, so
   there is no universal "too big" line — report exposure, don't gate on it:
@@ -289,12 +289,12 @@ SPARKLE DOCTOR
   C4 PR CLI authenticated ............ ℹ INFO  (no pr_target configured)
   C5 orphan branches/worktrees ....... GREEN
   C6 metadata branch current ......... ℹ INFO  (no PR CLI)
-  C7 no uncommitted memory edits  GREEN
+  C7 no uncommitted Sparkle edits  GREEN
   C8 structure/naming drift .......... RED     product.md + Product.md collide — run /sparkle:doctor --normalize
   C9 sparkle PR labels defined ........ YELLOW  3 of 5 sparkle:* labels missing — run /sparkle:doctor --normalize
   C10 dedicated-lane integrity ....... ℹ INFO  (not in dedicated-lane mode)
   C11 sync automation present ........ ℹ INFO  (not in dedicated-lane mode)
-  C12 memory still templated ......... ℹ INFO  product.md 54 unfilled (Personas, User Flows, Integration Points)
+  C12 Sparkle still templated ........ ℹ INFO  product.md 54 unfilled (Personas, User Flows, Integration Points)
   C13 context weight ................. GREEN
   C14 glossary staleness ............. ℹ INFO  (no glossary yet — run /sparkle:c4)
   C15 pre-rename E2E paths ........... GREEN
@@ -311,7 +311,7 @@ Every YELLOW/RED line carries its one-line fix. End with the summary line `DOCTO
 Reconciles drift back to the canonical state: **C8** structure/naming drift, the **C9** label set, (multi-contributor) the **C3** CODEOWNERS starter, (dedicated-lane mode) **C10/C11** the `sparkle-metadata` branch + sync automation, and **C15** the pre-rename E2E config/runtime paths. Unlike the read-only report, this **writes** — file writes route through a PR exactly like every other mutating command (never a direct commit to a protected branch); label provisioning is a repo-API operation (`gh label create`) and happens directly.
 
 **Pre-conditions** (halt if unmet):
-- Run discovery + the clean-tree gate first (invariant 7). Uncommitted memory edits → HALT.
+- Run discovery + the clean-tree gate first (invariant 7). Uncommitted Sparkle edits → HALT.
 
 **Sequence:**
 
@@ -333,11 +333,11 @@ Reconciles drift back to the canonical state: **C8** structure/naming drift, the
    ```
 4. **CODEOWNERS backfill (C3)** — only when there is >1 contributor (`git shortlog -sn --all | wc -l`) AND `.github/CODEOWNERS` is absent. Offer to write the same starter entry `context/ignite/ignite-flow.md § CODEOWNERS Offer (optional)` offers (confirm the review group; treat `--dry-run`/non-interactive as "show, don't write"):
    ```
-   # Memory — review all memory changes
+   # Sparkle — review all Sparkle changes
    .sparkle/ <handle>
    ```
    This is a tracked file, so it rides the same admin PR as the C8 changes.
-5. Route the **file** writes (C8 renames/moves, CODEOWNERS) per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`: make the changes on `chore/sparkle-admin`, commit with a conventional message (`chore(memory): normalize structure drift`), push, and open/extend the rolling admin PR. If the PR CLI is missing/unauthed: halt, leave the branch pushed, print the URL (no direct commit). (Label provisioning in step 3 already happened directly and needs no PR.)
+5. Route the **file** writes (C8 renames/moves, CODEOWNERS) per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`: make the changes on `chore/sparkle-admin`, commit with a conventional message (`chore(sparkle): normalize structure drift`), push, and open/extend the rolling admin PR. If the PR CLI is missing/unauthed: halt, leave the branch pushed, print the URL (no direct commit). (Label provisioning in step 3 already happened directly and needs no PR.)
 6. Print a summary: per-file action taken, labels provisioned, CODEOWNERS status, plus any RED manual-merge items the user must resolve.
 7. **Dedicated-lane reconciliation** (only in dedicated-lane mode): create `sparkle-metadata` off
    `pr_target` if missing; scaffold the sync automation for the detected host and best-effort

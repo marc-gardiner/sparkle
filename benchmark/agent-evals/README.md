@@ -110,7 +110,7 @@ mapping first):
 | `c4-annotator` | A `architecture.md`/`technology.md` with existing AUTO-MANAGED markers | Same shape as this one — pure block substitution |
 | `c4-verifier` | A manifest + a source tree with a deliberate drift (an extra/missing directory) | Expected output is "did it report the drift," closer to a `regex`/exit-status check than a block diff |
 | `c4-entity-aggregator`, `c4-glossary-aggregator` | A handful of `c4-code-*.md` docs with `## Entities`/terms sections | Merge logic is deterministic per the agent's own file, but the fixture needs enough entries to exercise the merge, not just pass-through |
-| `build-documentation-agent` | A finished phase diff + existing memory docs | More surface area (multiple files), still checkable since it's templating from a reviewed phase, not synthesis |
+| `build-documentation-agent` | A finished phase diff + existing Sparkle docs | More surface area (multiple files), still checkable since it's templating from a reviewed phase, not synthesis |
 | `e2e-spec-writer` | A vetted walker telemetry blob | Same "judgment upstream, transcription downstream" shape; the expected spec is computable from the telemetry once its format is fixed |
 
 Each one is its own fixture + `EXPECTED_*` dict + `grade()` — deliberately

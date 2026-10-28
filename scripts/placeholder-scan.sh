@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Reports how much of a memory file is still its template.
+# Reports how much of a Sparkle file is still its template.
 #
-# The problem this exists for: a memory file scaffolded by /sparkle:ignite is
+# The problem this exists for: a Sparkle file scaffolded by /sparkle:ignite is
 # read by agents as ambient context, and an unfilled `**Uptime Target**: [SLA,
 # e.g., 99.9%]` looks exactly like a decision. A reader cannot tell "nobody
 # assessed this" from "this has no requirement" — opposite facts, identical
@@ -10,8 +10,8 @@
 # workaround as a check, for every consumer rather than one.
 #
 # Usage:
-#   placeholder-scan.sh <memory-file> [template]
-#     <memory-file>  e.g. .sparkle/product.md
+#   placeholder-scan.sh <sparkle-file> [template]
+#     <sparkle-file>  e.g. .sparkle/product.md
 #     [template]     defaults to templates/<basename>-template.md alongside this
 #                    script's repo root
 #
@@ -38,7 +38,7 @@ die() { printf 'placeholder-scan: %s\n' "$1" >&2; exit 2; }
 FILE="${1:-}"
 case "$FILE" in
   -*) die "unknown flag '$FILE' — this check is advisory and has no flags" ;;
-  "") die "usage: placeholder-scan.sh <memory-file> [template]" ;;
+  "") die "usage: placeholder-scan.sh <sparkle-file> [template]" ;;
 esac
 [ $# -le 2 ] || die "too many arguments (got $#, expected at most 2)"
 [ -f "$FILE" ] || die "file not found: $FILE"

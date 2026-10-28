@@ -245,7 +245,7 @@ You consult `c4-manifest.md` for the hierarchy. Do NOT scrape per-component / pe
 
 You do not read project source files. You do not read templates. You do not invoke other agents.
 
-### Memory Scope
+### Sparkle Scope
 
 You write to:
 - `.sparkle/c4/code/c4-code-*.md` (in-place edits, parent-component block only)
@@ -254,7 +254,7 @@ You write to:
 
 You do NOT touch:
 - `c4-context.md`, `c4-container.md`, `c4-container-relationships.md`, `c4-component.md`, `c4-component-relationships.md`, `c4-manifest.md`, `c4-index.md`
-- Any source code or memory file outside `.sparkle/c4/`
+- Any source code or Sparkle file outside `.sparkle/c4/`
 - The `archive/` subdirectory
 
 ## Output Quality Checklist

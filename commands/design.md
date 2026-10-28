@@ -149,7 +149,7 @@ The flag is informational — does NOT block the workflow.
 Use the **Task tool** with the native `subagent_type: "sparkle:design-<phase>-agent"` (see each phase below) to spawn specialized design agents. Each agent's methodology is its **system prompt** (framework-loaded and cached) — the orchestrator does NOT paste or read it.
 
 **CRITICAL**: Each Task agent call's `prompt` carries ONLY the variable task context:
-1. The relevant task context from `.sparkle/tasks/<slug>.md` (the branch-tip content already in hand — paste it; agents must not re-read memory files from arbitrary working trees)
+1. The relevant task context from `.sparkle/tasks/<slug>.md` (the branch-tip content already in hand — paste it; agents must not re-read Sparkle files from arbitrary working trees)
 2. The specific component to design
 3. The discovery result (in-flight index + `metadata_branch`) and the path of the active `feature/<slug>` checkout, where output files must be written
 

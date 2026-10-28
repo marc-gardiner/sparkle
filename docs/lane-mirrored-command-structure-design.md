@@ -286,7 +286,7 @@ no known external installs yet).
 - CLAUDE.md's Commands table, Complexity Levels table, Subagents section (drop the
   Auto-Build Agents subsection entirely), and the Plugin Structure file tree all need the
   new names.
-- **`.sparkle/creative/` is a memory-directory rename hiding inside the `creative`→`design`
+- **`.sparkle/creative/` is a `.sparkle/` directory rename hiding inside the `creative`→`design`
   jargon fix** — 68 references across `commands/`, `context/`, `agents/`, `templates/`.
   Either rename the directory (and accept that it is a migration for any initialized
   project) or keep `.sparkle/creative/` and accept the command/directory mismatch. Decide

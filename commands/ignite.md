@@ -1,11 +1,11 @@
 ---
-description: Set up Sparkle in this project — memory files, git config, optional browser E2E
+description: Set up Sparkle in this project — its files, git config, optional browser E2E
 argument-hint: [e2e|ux] [args...]
 ---
 
-# IGNITE Command - Initialization & Memory Setup
+# IGNITE Command - Initialization & Sparkle Setup
 
-Initializes Memory for the project. This command sets up the knowledge base that powers all other workflow commands.
+Sets up Sparkle for the project. This command creates the knowledge base that powers all other workflow commands.
 
 It is also the **setup hub**: two one-time configuration flows that used to be their own commands are subcommands here — `/sparkle:ignite e2e` (E2E infrastructure config) and `/sparkle:ignite ux` (UX pattern scaffolding).
 
@@ -58,10 +58,10 @@ consumed here).
 ### Unrecognised First Token
 
 ```
-IGNITE - Initialization & Memory Setup
+IGNITE - Initialization & Sparkle Setup
 
 USAGE:
-  /sparkle:ignite                    Full project initialization (memory + git + CLAUDE.md)
+  /sparkle:ignite                    Full project initialization (Sparkle files + git + CLAUDE.md)
   /sparkle:ignite e2e [--force]      E2E infrastructure config interview (e2e-config.md)
   /sparkle:ignite ux [flags]         Scaffold ux-patterns.md (--scaffold | --live-walk <url>)
 
@@ -86,7 +86,7 @@ Run them in any order; neither depends on the other.
 
 No arguments needed for the default branch. It will:
 1. Detect and analyze the codebase (brownfield vs greenfield)
-2. Create or refresh the Memory files (v2 structure — slug files, no registries)
+2. Create or refresh the Sparkle files (v2 structure — slug files, no registries)
 3. Set up git integration (detect provider, CLI tools, branching model, rolling admin branch)
 4. Configure session logging hooks (if not already set up)
 5. **Install or merge CLAUDE.md** (critical for workflow operation)
@@ -97,9 +97,9 @@ No arguments needed for the default branch. It will:
 
 ## When to Run
 
-- **First time on a project**: Creates full Memory
-- **After significant codebase changes**: Refreshes Memory
-- **Starting fresh session**: Verifies Memory is current
+- **First time on a project**: Creates the full set of Sparkle files
+- **After significant codebase changes**: Refreshes Sparkle files
+- **Starting fresh session**: Verifies Sparkle files are current
 - **User requests refresh**: Forces full refresh
 - **Before your first `/sparkle:verify e2e` run**: `/sparkle:ignite e2e`, then optionally `/sparkle:ignite ux`
 

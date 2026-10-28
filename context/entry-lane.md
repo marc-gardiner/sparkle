@@ -21,7 +21,7 @@ detail is repeated here.
 |---|---|---|
 | `entry.context-check` | Print the one-line context header. | `context-line.md` |
 | `entry.discovery-check` | Fetch refs, index in-flight branches. | `discovery.md` § Discovery Sequence |
-| `entry.clean-tree-check` | Refuse to run over uncommitted memory edits. | `discovery.md` § Invariants Enforced (7) |
+| `entry.clean-tree-check` | Refuse to run over uncommitted Sparkle edits. | `discovery.md` § Invariants Enforced (7) |
 | `entry.slug-check` | Resolve which work item this is about. | `slug-rules.md` |
 | `entry.sync-check` | Rebase the work item branch onto its base ref. | `discovery.md` § Sync-Before-Resume |
 | `entry.branch-check` | Read task state from the branch tip; move into the checkout. | `branch-routing.md` § Routing Table + § Auto-Branching Sequence |

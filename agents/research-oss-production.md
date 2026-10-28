@@ -50,7 +50,7 @@ calls) — neither depends on the other's contents:
    MCP is present or you start on fallback).
 
 If a referenced file is missing, proceed with what you have and record the gap as an Open
-Question — never hard-fail the lane on a missing memory file.
+Question — never hard-fail the lane on a missing Sparkle file.
 
 ## Tool Chain — try primary, fall through, NEVER hard-fail
 

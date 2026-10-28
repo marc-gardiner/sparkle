@@ -468,7 +468,7 @@ When in doubt, prefer FEWER, larger components. Splitting can happen later; merg
 - Don't invent interfaces. If you cannot find an interface in the code docs, do not list it.
 - Don't invent dependencies. Cross-check every "Components Used" entry against the code docs' internal-dependencies.
 
-### Memory Scope
+### Sparkle Scope
 
 You write only to:
 - `.sparkle/c4/components/c4-component-<name>.md` (per-component mode)
