@@ -44,6 +44,11 @@ hook_read_input() {
     @sh "HOOK_SUBAGENT=\(.tool_input.subagent_type // "" | tostring)",
     @sh "HOOK_CWD=\(.cwd // "" | tostring)"' 2>/dev/null) || assign=""
   [ -n "$assign" ] && eval "$assign"
+  # Claude Code on Windows reports a file path with backslashes
+  # (C:\Users\x\.sparkle\tasks\y.md). Every path match in the hooks is written
+  # with forward slashes, so a backslash path never matched `*/.sparkle/*` and the
+  # workflow guard waved the write through. Git Bash reads either spelling.
+  HOOK_FILE_PATH=${HOOK_FILE_PATH//'\'//}
   return 0
 }
 

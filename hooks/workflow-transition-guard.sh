@@ -17,7 +17,21 @@
 #      more work on a ledger that is already evidence of an illegal run.
 #   2. NO NODE IS OPEN (entered, not completed) -- on `.sparkle/` writes and
 #      agent dispatches ONLY, never on `git commit`. This is the design's bypass
-#      signal: nothing authorised this action.
+#      signal: nothing authorised this action. The one exemption is a write to
+#      the item's OWN task file (`.sparkle/tasks/<slug>.md`) -- see below.
+#
+# WHY THE TASK FILE IS EXEMPT FROM CHECK 2 (ROADMAP.md Phase 95). That file holds the
+# ledger, and opening a node IS a write to it. With check 2 applied to it, no
+# command could ever open the first node of an invocation: the previous command
+# closed its node, so nothing is open, so the write that would open the next one
+# was refused. (On Windows the file path arrives with backslashes and used to slip
+# past the `*/.sparkle/*` match, which is the only reason this seemed to work there.)
+# Check 1 still applies to that write, so a ledger that does not validate still
+# blocks it. What this gives up is the guard noticing a task-file edit that is not
+# a ledger entry, made with nothing open; that edit changes no code and no other
+# memory file, and an illegal ledger entry is caught by check 1 on the next call
+# exactly as it is when a node is open. Every OTHER `.sparkle/` path and every
+# agent dispatch still needs an open node.
 #
 # Check 2 was deliberately absent at Stage 1 rather than shipped inert. Stage 1
 # modelled the graph without rewiring the commands to enter nodes -- only
@@ -164,6 +178,11 @@ judge() {
   fi
 
   [ "$NEEDS_OPEN_NODE" = "1" ] || return 0
+
+  # The item's own task file is the ledger: see "WHY THE TASK FILE IS EXEMPT".
+  case "${FP:-}" in
+    ".sparkle/tasks/$slug.md"|*"/.sparkle/tasks/$slug.md") return 0 ;;
+  esac
 
   # An OPEN node is what authorises work. The validator already told us: its PASS
   # line reads "in flight at <node>" when the last entry has `entered` and no

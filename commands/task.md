@@ -326,7 +326,8 @@ exactly the one this invocation will actually run:
 
 On the fast path, **open `build.fast-path` in this same write** — an entry with
 `entered` and no `completed`. With `--full`, write no such entry: `/sparkle:build`
-opens its own nodes.
+opens `build.phase-each` and `build.build` itself, in its Step 2.5, before it
+dispatches the orchestrator.
 
 ```yaml
   - node: build.fast-path
@@ -335,13 +336,12 @@ opens its own nodes.
 
 **Why it is written here, not just before the TDD agent runs.**
 `hooks/workflow-transition-guard.sh` refuses to dispatch `build-tdd-agent` (the
-agent the graph attributes to `build.fast-path`) while no node is open. Opening the
-node later would mean editing `.sparkle/tasks/<slug>.md`, and the same hook refuses
-a `.sparkle/` edit while no node is open too (a Windows backslash path slips past
-its path match, which only makes it look like it works there). This is the one
-write the hook never judges, because the file does not exist yet. Do not open the
-node later by rewriting the file from Bash — that sidesteps the guard rather than
-satisfying it.
+agent the graph attributes to `build.fast-path`) while no node is open. Writing the
+open entry in the same write that creates the task file means the one commit in
+Step 4.3 already carries it, and the dispatch is authorised the moment that commit
+exists. Opening the node later would also work now — the hook does not judge a write
+to the task file, since that file is the ledger — but it costs a second write and a
+second commit for nothing.
 
 **Never record a node whose work did not happen.** The fast path does not run the
 build loop, `/sparkle:verify`, or a human phase gate, so its ledger names none of

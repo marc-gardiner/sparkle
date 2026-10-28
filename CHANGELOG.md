@@ -7,6 +7,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [9.3.3] - 2026-10-28
+
+Commands can now open the next workflow node without the guard refusing the write, and
+`/sparkle:build` opens its phase before it dispatches the build orchestrator. Before this,
+the guard refused the orchestrator's dispatch outright (the first live run of
+`/sparkle:task --full` stopped there), and it refused every node-opening write on macOS and
+Linux. On Windows the same writes only worked because the guard could not read the path.
+ROADMAP Phase 95.
+
+### Changed
+
+- **`hooks/workflow-transition-guard.sh` no longer judges writes to the item's own task
+  file.** That file holds the ledger, so opening a node is a write to it; refusing the write
+  while nothing was open meant no command could open the first node of an invocation. The
+  ledger-must-validate check still applies to it. Every other `.sparkle/` path and every
+  graph-attributed dispatch still needs an open node. Chosen over a script that appends
+  entries (no new surface, no edits to each command) and over a guard that simulates the
+  result of each `Edit` (fragile for little gain); the roadmap's stricter option can still be
+  built on top.
+- **`/sparkle:build` opens `build.phase-each` and `build.build` itself (new Step 2.5), commits
+  that, and then dispatches.** The graph attributes the orchestrator to `build.build`, and the
+  guard refuses to dispatch an attributed agent while nothing is open, so the orchestrator
+  could not be the one to open it. The step skips if `build.build` is already open
+  (resumption, or a `DECISION_NEEDED` re-dispatch) and stops on a `--can-enter` refusal.
+  The orchestrator now confirms the node is open instead of opening it.
+- **`/sparkle:build` finds a `task/<slug>` checkout as well as `feature/<slug>`.** Step 5
+  only looked for `feature/<slug>`, so the phase-gate write could not find a Level 1 task
+  handed over by `/sparkle:task --full`.
+- `commands/task.md` no longer says the guard refuses an edit of the task file while nothing
+  is open; `--full` now points at `/sparkle:build` Step 2.5.
+
+### Fixed
+
+- **The guard now reads Windows paths.** A file path with backslashes
+  (`C:\...\.sparkle\x.md`) never matched `*/.sparkle/*`, so on Windows the guard let every
+  `.sparkle/` write through with nothing open. `hook_read_input` now converts backslashes
+  before any match. The other hooks read only Bash commands, or normalise paths themselves, and
+  needed no change.
+- **`/sparkle:task --full` no longer ends at a refused orchestrator dispatch.** It now
+  reaches the validator, where a Level 1 ledger with no plan fails for a different reason:
+  see ROADMAP Phase 96.
+
 ## [9.3.2] - 2026-10-28
 
 A Level 1 task no longer has its first TDD agent dispatch refused by the workflow guard.
