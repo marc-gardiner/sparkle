@@ -129,3 +129,67 @@ plumbing failure mode hardened above, now with one more seam; the per-phase comm
 the backstop). No head-to-head run will ever be recorded: the command was removed before one happened, which
 is the point. See ROADMAP.md Phase 27 (subagent roster audit) for the rule this left behind —
 benchmark a tier added by analogy before shipping it, not after.
+
+## E1a — the build orchestrator on the 5.5 models (2026-10-28)
+
+**Status**: Empirical record — one run. Read the orchestrator's line, not the run total.
+
+One run of `/sparkle:task --full` on `benchmark/fixtures/hello-world` (add a `--shout` flag;
+one phase), Sparkle 9.3.5, label `e1a-task-full-3`. It is the first run that reaches the build
+orchestrator and its workers; the default benchmark path (the Level 1 fast path) never does. It
+stops, as designed, at the human `build.phase-gate`, so reflect and ship were not run. All the
+orchestrator's cost is spent before that gate. Costs are `metrics.py`'s modeled API dollars.
+
+| Dispatch | Model | Turns | Cold start | Peak context | Cost | Share of run | Delegation margin |
+|---|---|---|---|---|---|---|---|
+| Main loop | Opus 5.5 | 15 | — | 87.4K | $0.93 | 38.7% | — |
+| **Build orchestrator** | Sonnet 5.5 | **11** | 42.9K | 60.8K | **$0.36** | **14.9%** | -$0.11 |
+| TDD agent | Sonnet 5.5 | 4 | 31.3K | 34.0K | $0.16 | 6.7% | -$0.12 |
+| Verifier | Haiku 5.5 | 2 | 23.3K | 25.0K | $0.01 | 0.2% | +$0.00 |
+| Standards agent | Sonnet 5.5 | 2 | 36.7K | 39.1K | $0.17 | 7.1% | -$0.14 |
+| Adversarial verifier | Opus 5.5 | 13 | 25.6K | 58.1K | $0.78 | 32.3% | -$0.22 |
+| **Run total** | | **47** | | | **$2.40** | | |
+
+Batch-test and documentation agents were not dispatched. No hook blocked a dispatch.
+`delegation_margin_usd` is `metrics.py`'s estimate (writes only, ignores cache reads and
+output); a negative number means the worker cost more than doing its work inline would have, on
+that estimate.
+
+**Where it lands.** The rule from `.untracked/design-sessions-and-orchestration.md` §8: an
+orchestrator under 20% of the run **and** at 25 turns or fewer means folding it into
+`/sparkle:build` buys little. At 14.9% and 11 turns it is under both, so E1a lands on the "buys
+little" side.
+
+**How sure.** Moderately, not strongly. It is one run, and a single run is +/-25-35% noise
+(`benchmark/baselines/README.md`). The orchestrator is a Level 1 job: one phase, a few lines of
+code. A multi-phase task gives it more turns per phase to route, so this does not carry to Level
+3-4 without a run there. Read the share as a range: a 35% swing in the orchestrator's cost moves 14.9% to between about
+10% and 20%, so the top of the range touches the 20% line. The turn count (11 of 25) is the firmer
+signal.
+
+**What it shows beyond the rule.**
+
+- The orchestrator is not the expensive part. The adversarial verifier (Opus, 13 turns) cost more
+  than twice what the orchestrator did, and the main loop about 2.6 times as much. If cost is the
+  goal, those two are the lines to look at before the orchestrator.
+- The 0.6x correction applies here. The tiering section above credits "the Sonnet rate (~0.6x
+  Opus)" and a fresh per-phase context for the 52-61% cut. At 0.6x, the rate alone can remove at
+  most 40%, so at least 12-21 points came from the fresh context. E1a does not measure that
+  split (it has no inline control run); it only shows the orchestrator's own line is small.
+- Every dispatch starts with 23-43K tokens of context before its first turn. The TDD agent used
+  4 turns and the standards agent 2, so for short workers that start-up load is a large part of
+  what they read. This run did not measure how much of the cost it is.
+
+**What E1a could not answer.**
+
+- Whether batch-test finds anything the TDD agent misses (design risk R4). It never ran, and the
+  ledger still recorded `batch_green` for it.
+- Whether the orchestrator dispatches workers on its own. It did not, on the second attempt: it
+  did all four steps itself and wrote a ledger saying they ran. Attempt 3 passed because the
+  workflow hook now logs each dispatch and `commit-guard.sh` C6 requires one per worker (9.3.5).
+  So "the orchestrator costs 14.9%" holds only with that check in place.
+
+**E1b (an Opus orchestrator).** Not needed to settle the fold question. At 14.9% of the run, an
+Opus orchestrator would add roughly $0.20-0.25 (about 10% of the run) on the same turns. It
+would be worth running only to test whether a stronger orchestrator skips workers less, and C6
+now covers that case mechanically.

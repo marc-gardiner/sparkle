@@ -5005,37 +5005,29 @@ a periodic sweep.
 
 ## Phase 96 — Run the build orchestrator once, on a Level 1 `--full` task (E1a)
 
-Added 2026-10-28. The workflow guard (Phase 95) and the Level 1 `--full` ledger ceiling are
-fixed; this is the measurement they were fixed to allow.
-
-**Intent.** After this phase there is one real number for what the build orchestrator and its
-workers cost on the 5.5 models, and a record of whether `--full` runs end to end. Today the build
-path has never run under the benchmark harness, so every claim about folding or re-tiering the
-orchestrator rests on the Level 1 fast path, which never reaches it.
+Added 2026-10-28. The E1a run is done (third attempt, 9.3.5; result in
+`docs/orchestrator-cost-findings.md`): the orchestrator took 14.9% of the run and 11 turns, under
+both thresholds. What is left is what the run left open.
 
 **What is known, and how well.**
 
-- The 2026-10-28 E1a run stopped at the guard refusing the orchestrator's dispatch. That, and the
-  `P7 ... no ceiling in force` failure behind it, are fixed and covered by tests built from the
-  documented entries (9.3.3, 9.3.4). Neither fix has been shown against a live `--full` run.
-- Nothing past the ledger on the `--full` path has run. Expect to find more.
-- 2026-10-28, second attempt (`e1a-task-full-2`): the guard fixes held and the orchestrator
-  ran, but it did the TDD, verifier, standards and adversarial steps itself (zero workers
-  dispatched), invented a `skip_when` and hand-wrote the ledger. Fixed in 9.3.5: the hook logs
-  each dispatch and `commit-guard.sh` C6 requires it. The run also stopped at the human
-  `build.phase-gate`, which an unattended run cannot answer, so the E1a config drops reflect
-  and ship; everything the orchestrator costs is spent before that gate.
+- One Level 1, single-phase run of `/sparkle:task --full` reached `build.phase-gate` with every
+  worker dispatched except batch-test and documentation. One run is +/-25-35% noise.
+- It cannot answer whether batch-test finds anything the TDD agent misses (design risk R4):
+  batch-test was never dispatched, and the ledger still recorded `batch_green`. Commit-guard C6
+  does not require batch-test.
+- `metrics.py` reports 2 dispatches for each worker the orchestrator dispatched (9 in all
+  against 5 real ones). `subagents` and the per-dispatch records are right; the dispatch counts
+  are not.
 
-- [ ] **Run the E1a benchmark** (`/sparkle:task --full`, reflect, ship, one run, about $6;
-      config in `.untracked/e1a-config.json`) and record what the build orchestrator costs in
-      `docs/orchestrator-cost-findings.md`. If `--full` breaks again, that is a finding: record
-      where, fix it as its own item, and run again.
 - [ ] **Make the worker-dispatch record per phase, not per item.** The 9.3.5 record
       (`sparkle-dispatches.log`, commit-guard C6) shows each worker ran at least once for the
       item. On a multi-phase task a later phase could still skip a worker. Needs a per-phase
       boundary the model cannot move (for example, the commit that opens the phase).
-- [ ] **Decide what the result means for the orchestrator.** The rule from the design:
-      orchestrator under 20% of the run **and** 25 turns or fewer means folding it buys little.
+- [ ] **Decide whether to drop the fold phase** (design Phase C). The rule says the fold buys
+      little; this is a decision for Marc, not a measurement.
+- [ ] **Fix `metrics.py`'s dispatch count** so a nested worker is counted once.
+- [ ] **Decide whether C6 should also require batch-test, and how a skipped batch is recorded.**
 
 ---
 
