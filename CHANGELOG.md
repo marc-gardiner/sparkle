@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [9.3.2] - 2026-10-28
+
+A Level 1 task no longer has its first TDD agent dispatch refused by the workflow guard.
+Before this, every `/sparkle:task` run hit the block and carried on only because the model
+worked out a repair on its own; now the documented steps authorise their own dispatch.
+The rest of the release is benchmark tooling.
+
 ### Added
 
 - **Per-dispatch numbers in `benchmark/metrics.py` (schema 2).** Each subagent that ran
@@ -30,6 +37,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   guard instead.
 
 ### Fixed
+
+- **`/sparkle:task`'s fast path opens `build.fast-path` before it dispatches the TDD
+  agent.** `hooks/workflow-transition-guard.sh` refuses to dispatch an agent the graph
+  attributes to a node (here `build-tdd-agent`, on `build.fast-path`) while no node is
+  open. `commands/task.md` ran the agent first and only wrote the `build.fast-path`
+  ledger entry at the end, already closed, so the first dispatch was always blocked.
+  All three 9.3.1 baseline runs show it (`dispatches_not_run` is 1 in each), and each
+  recovered because the model rewrote the task file from Bash to open the node itself.
+  Step 4.2 now writes the entry with `entered` and no `completed` in the same write that
+  creates the task file, and Step 5 completes that entry in place instead of appending a
+  new one. It is written at creation, not just before the dispatch, because the hook also
+  refuses an edit to `.sparkle/tasks/<slug>.md` while nothing is open; the only write it
+  never judges is the one that creates the file. (A Windows backslash path slips past the
+  hook's `*/.sparkle/*` match, so "append it just before dispatching" would have looked
+  like it worked there and failed everywhere else.) A crash now leaves `build.fast-path`
+  open on the pushed branch, which is the resume signal. `--full` is unchanged. Eight new
+  cases in `tests/hooks/workflow-transition-guard.test.sh` build the ledger from the
+  entries `commands/task.md` itself documents and fire the real hook at it; two of them
+  fail on the old `task.md`.
 
 - **The benchmark's quality gate now measures the whole run.** The gate's line-count
   check diffed against `HEAD~1`, which after a real run is the close-out commit. That
