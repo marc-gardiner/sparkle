@@ -5,9 +5,20 @@ a candidate run against one of these.
 
 ## Anchors
 
-None yet. `hello-world-<sparkle-version>.json` will be added here once the
-first live run has completed — see `benchmark/README.md` § What's still
-open. The prior FEAT-013/`ai-portal` anchor ($119.94, referenced in
+**`hello-world-9.3.1.json`** — promoted 2026-10-28. It is run c of three
+(`task` → `reflect` → `ship`, Opus 5.5 pinned, ship halting at the PR gate on the
+fixture's missing remote). The three runs, each with `gate_passed: true` and
+`rates_verified: true`:
+
+| Run | Turns | Cost | Measured against |
+|---|---|---|---|
+| a (2026-10-23) | 30 | $1.72 | `0dd97e5`-era plugin |
+| b (2026-10-28) | 47 | $2.49 | `0dd97e5`-era plugin |
+| c (2026-10-28) — the anchor | 33 | $2.07 | `d8cb7d9` (Sparkle 9.3.1 plus benchmark-only fixes) |
+
+Mean $2.09; the three sit between 18% below and 19% above it, inside the ±25–35%
+noise range below. Treat a cost difference under about 20% on this fixture as noise.
+It is a Level 1 fixture, so it says nothing about Level 2-4 routes. The prior FEAT-013/`ai-portal` anchor ($119.94, referenced in
 `docs/orchestrator-cost-findings.md`) is orphaned, not reproduced —
 that project isn't reachable from this repo. Do not try to recreate its
 exact numbers against the Hello World fixture; they measure different

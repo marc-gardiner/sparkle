@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The first benchmark baseline, `benchmark/baselines/hello-world-9.3.1.json`.** Three
+  live runs of the Hello World fixture on 9.3.1 cost $1.72, $2.49 and $2.07, each passing
+  the quality gate with verified rates. The spread is within the expected ±25-35% run-to-run
+  noise, so a cost difference under about 20% on this fixture should be read as noise. Run
+  c is the anchor; all three are recorded in `benchmark/baselines/README.md`. This closes
+  Phase 14's baseline item and Phase 89's second-run dependency. `scripts/reference-guard.sh`
+  no longer lists `benchmark/baselines/hello-world-` as declared-missing, because the
+  file now exists; the three tests that leaned on that entry inject it into a copy of the
+  guard instead.
+
 ### Fixed
 
 - **The benchmark's quality gate now measures the whole run.** The gate's line-count

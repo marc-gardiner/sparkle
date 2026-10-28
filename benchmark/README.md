@@ -125,12 +125,13 @@ bash scripts/hello-world-check.sh
   wrote in every local transcript checked), and Haiku 5.5's higher rate for
   prompts over 100K tokens is not applied, so long Haiku prompts are
   under-costed. A model with no row is priced as Sonnet 5.5.
-- **First live run completed 2026-08-18** (`task`→`reflect`→`archive`, 91
-  turns, ~14 min, no errors or unexpected halts) — confirms the mechanical
-  chain and `metrics.py`'s transcript-location assumption both work for
-  real, but it is not yet a promoted baseline: `benchmark/baselines/README.md`
-  requires ≥2 runs (single-run noise, see below) and `rates_verified: true`,
-  neither of which this one run satisfies alone.
+- **Baselined 2026-10-28.** `benchmark/baselines/hello-world-9.3.1.json` is run c
+  of three on the Hello World fixture ($1.72, $2.49, $2.07; all gates passed,
+  rates verified). The spread is within the ±25–35% noise range, so read a
+  cost difference under about 20% on this fixture as noise. It covers Level 1
+  only; Level 2-4 comparisons need a heavier fixture. The first live run
+  (2026-08-18, 91 turns) confirmed the command → agent → worktree → commit
+  chain and `metrics.py`'s transcript-location assumption work for real.
 - **The transcript-location assumption in `metrics.py`'s `find_transcript`**
   (`~/.claude/projects/<encoded-cwd>/<session_id>.jsonl`) is unconfirmed
   against a live run — the glob fallback exists precisely because of that.

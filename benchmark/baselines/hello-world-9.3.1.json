@@ -1,0 +1,70 @@
+{
+  "metrics_schema": 1,
+  "label": "baseline-9.3.1-c",
+  "rates_verified": true,
+  "phases": [
+    {
+      "phase": "task",
+      "start": "2026-10-28T09:31:54.616767+00:00",
+      "end": "2026-10-28T09:33:38.168537+00:00",
+      "status_marker": null,
+      "is_error": false
+    },
+    {
+      "phase": "reflect",
+      "start": "2026-10-28T09:33:38.168537+00:00",
+      "end": "2026-10-28T09:35:04.305732+00:00",
+      "status_marker": null,
+      "is_error": false
+    },
+    {
+      "phase": "ship",
+      "start": "2026-10-28T09:35:04.305732+00:00",
+      "end": "2026-10-28T09:36:09.699057+00:00",
+      "status_marker": null,
+      "is_error": false
+    }
+  ],
+  "main_loop": {
+    "turns": 26,
+    "input": 52,
+    "cache_read": 2347210,
+    "cache_creation": 115611,
+    "output": 17987
+  },
+  "subagents_aggregate": {
+    "turns": 7,
+    "input": 14,
+    "cache_read": 166717,
+    "cache_creation": 64872,
+    "output": 4217
+  },
+  "by_model": {
+    "claude-opus-5-5": {
+      "turns": 26,
+      "input": 52,
+      "cache_read": 2347210,
+      "cache_creation": 115611,
+      "output": 17987
+    },
+    "claude-sonnet-5-5": {
+      "turns": 7,
+      "input": 14,
+      "cache_read": 166717,
+      "cache_creation": 64872,
+      "output": 4217
+    }
+  },
+  "subagent_dispatches": {
+    "sparkle:build-tdd-agent": 2,
+    "sparkle:reflection-agent": 1
+  },
+  "totals": {
+    "turns": 33,
+    "sub_agent_dispatch_count": 3,
+    "cost_usd": 2.0726,
+    "cost_per_turn_usd": 0.0628
+  },
+  "turns_removed_per_dispatch": null,
+  "grounding_ratio": null
+}
