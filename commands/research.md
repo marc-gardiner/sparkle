@@ -60,11 +60,11 @@ graph, and a half-written options analysis is not on the graph.
 
 ## Step 0: Preconditions (REQUIRED)
 
-1. **Memory bank must exist.** Use **Glob** for `.sparkle/product.md` (or the
+1. **Memory must exist.** Use **Glob** for `.sparkle/product.md` (or the
    `.sparkle/` directory). If absent, **STOP** immediately with:
 
    ```
-   Memory bank not found. Run /sparkle:ignite first.
+   Memory not initialized. Run /sparkle:ignite first to set up Memory.
    ```
 
    No research is attempted. *(Satisfies AC-ERROR-3.)*

@@ -51,7 +51,7 @@ The orchestrator provides:
    - `.sparkle/c4/c4-container-relationships.md` — system-wide diagram + Cross-Container Communication Matrix + External-System Edges table (THIS is your source for cross-container edges and externals — not the lean index)
    - `.sparkle/c4/c4-component.md` — Level 3 lean index
    - `.sparkle/c4/containers/c4-container-*.md` — per-container detail (use only when you need a specific container's interface list to derive a feature)
-3. **Memory bank inputs**:
+3. **Memory inputs**:
    - `.sparkle/product.md` — Key Personas, NFRs (CANONICAL persona source) AND § Integration Points (CANONICAL external-integration source); also § Project Foundation for system purpose, goals, repository structure
    - `.sparkle/technology.md` — for context-light tech callouts (only when relevant) AND § External Services + § API & Communication (concrete external integrations + the system's own exposed APIs which become inbound boundaries for programmatic personas)
    - `.sparkle/architecture.md` — § Integration Patterns (architectural-level integration descriptions)

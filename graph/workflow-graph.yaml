@@ -585,7 +585,7 @@ nodes:
 
   - id: ops.ignite
     kind: work
-    does: Initialize the memory bank and git branching config for the project.
+    does: Initialize Memory and git branching config for the project.
     command: sparkle:ignite
     next: ops.done-end
 
