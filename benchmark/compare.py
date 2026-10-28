@@ -99,28 +99,32 @@ def compare(baseline: dict, candidate: dict) -> dict:
     }
 
 
-# Git's canonical empty tree. `HEAD~1` does not resolve on a single-commit
-# repository — the shape of a freshly staged benchmark fixture — and diffing a
-# root commit against the empty tree is what "everything here is new" means.
+# Git's canonical empty tree. A single-commit repository has no earlier commit
+# to diff against, and diffing a root commit against the empty tree is what
+# "everything here is new" means.
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+
+
+def _git_rev(sut_dir: Path, *args: str) -> str | None:
+    proc = subprocess.run(
+        ["git", *args], cwd=sut_dir, capture_output=True, text=True,
+        encoding="utf-8", errors="replace",
+    )
+    out = proc.stdout.strip()
+    return out.splitlines()[0] if proc.returncode == 0 and out else None
 
 
 def _base_ref(sut_dir: Path) -> str | None:
     """The ref the LOC delta is measured against, or None if git could not
-    answer. Resolved explicitly rather than assuming `HEAD~1` exists."""
-    parent = subprocess.run(
-        ["git", "rev-parse", "--verify", "--quiet", "HEAD~1"],
-        cwd=sut_dir, capture_output=True, text=True, encoding="utf-8", errors="replace",
-    )
-    if parent.returncode == 0 and parent.stdout.strip():
-        return parent.stdout.strip()
-    head = subprocess.run(
-        ["git", "rev-parse", "--verify", "--quiet", "HEAD"],
-        cwd=sut_dir, capture_output=True, text=True, encoding="utf-8", errors="replace",
-    )
-    if head.returncode == 0 and head.stdout.strip():
-        return EMPTY_TREE
-    return None
+    answer. This is the fixture's root commit, so the delta covers everything
+    the run did. It used to be HEAD~1, which a real run turns into its
+    close-out commit: that touches no code, so both deltas read 0 and the
+    coverage check passed having measured nothing."""
+    head = _git_rev(sut_dir, "rev-parse", "--verify", "--quiet", "HEAD")
+    if head is None:
+        return None
+    root = _git_rev(sut_dir, "rev-list", "--max-parents=0", "HEAD")
+    return EMPTY_TREE if root is None or root == head else root
 
 
 def quality_gate(sut_dir: Path, test_command: list, coverage_paths: dict) -> dict:
