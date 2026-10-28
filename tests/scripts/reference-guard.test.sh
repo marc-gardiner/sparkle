@@ -267,7 +267,11 @@ t "BUG-76: D1 fires once a file matching a declared-missing PREFIX exists"
   md "$R76" README.md "# x"
   mkdir -p "$R76/benchmark/baselines"
   printf '{}\n' > "$R76/benchmark/baselines/hello-world-2026-09-01.json"
-  run_ref "$R76"
+  # The real list is empty now the first baseline has landed, so inject the
+  # prefix this bug was about into a throwaway copy of the guard.
+  guard_copy="$TEST_TMP/guard-bug76.sh"
+  sed 's#^DECLARED_MISSING="$#DECLARED_MISSING="\nbenchmark/baselines/hello-world-|test fixture entry#' "$GUARD_SH" > "$guard_copy"
+  run_cmd bash "$guard_copy" "$R76"
   expect_exit 1
   expect_out "D1 declared-missing entry is stale: benchmark/baselines/hello-world-"
 
