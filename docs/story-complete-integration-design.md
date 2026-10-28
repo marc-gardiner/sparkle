@@ -217,7 +217,7 @@ own and makes Sparkle the **reference consumer**, a better demonstration than a 
 ### 4.6 The adoption signal already on record
 
 At the time of the original analysis, Sparkle (~32,000 lines, dozens of agents) was installed in
-nothing — no project on the analysis machine had a memory-bank directory. The Story Complete
+nothing — no project on the analysis machine had a `.sparkle/` directory. The Story Complete
 setup, with far less machinery, was already carrying 18 build sessions and an 8,760-test suite in
 Chronium. Read through the adoption lens: the universe setup gets used because the cue is
 unavoidable (a hook fires on write, the validator blocks the commit) and the reward is immediate
