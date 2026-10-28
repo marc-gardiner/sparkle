@@ -214,6 +214,14 @@ than it catches and gets disabled.
 | the ledger does not validate | every watched tool |
 | **no node is open** — nothing authorised this | `.sparkle/` writes and graph-attributed dispatches, **not** `git commit` |
 
+**One file is exempt from the second check: the item's own task file,
+`.sparkle/tasks/<slug>.md`.** It holds the ledger, so opening a node *is* a write to it;
+refusing that write while nothing is open meant no command could open the first node of an
+invocation. The first check still applies to it, so a ledger that does not validate still
+blocks the write. Every other `.sparkle/` path, and every dispatch, still needs an open
+node. File paths are read with backslashes normalised, so a Windows path is judged the
+same as a POSIX one.
+
 The second is the design's actual bypass signal. Commits are excluded because
 `PreToolUse` fires *before* the tool runs: a write that *closes* a node still sees it
 open and passes correctly, but the **commit of that same closure** sees it closed with
