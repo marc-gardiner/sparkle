@@ -324,10 +324,31 @@ exactly the one this invocation will actually run:
     next: build.fast-path                          # build.phase-each with --full
 ```
 
+On the fast path, **open `build.fast-path` in this same write** — an entry with
+`entered` and no `completed`. With `--full`, write no such entry: `/sparkle:build`
+opens its own nodes.
+
+```yaml
+  - node: build.fast-path
+    entered: [ISO-8601 UTC]
+```
+
+**Why it is written here, not just before the TDD agent runs.**
+`hooks/workflow-transition-guard.sh` refuses to dispatch `build-tdd-agent` (the
+agent the graph attributes to `build.fast-path`) while no node is open. Opening the
+node later would mean editing `.sparkle/tasks/<slug>.md`, and the same hook refuses
+a `.sparkle/` edit while no node is open too (a Windows backslash path slips past
+its path match, which only makes it look like it works there). This is the one
+write the hook never judges, because the file does not exist yet. Do not open the
+node later by rewriting the file from Bash — that sidesteps the guard rather than
+satisfying it.
+
 **Never record a node whose work did not happen.** The fast path does not run the
 build loop, `/sparkle:verify`, or a human phase gate, so its ledger names none of
 them; `build.fast-path` goes straight to `learn.reflect`. A ledger that claims
-those steps ran would let `/sparkle:reflect` in on work nobody checked.
+those steps ran would let `/sparkle:reflect` in on work nobody checked. An open
+entry claims nothing finished: Step 4.3 commits and pushes it, so a crash leaves
+`build.fast-path` open on the branch, which is the signal to resume there.
 
 ### Step 4.3: Commit and Push
 
@@ -372,7 +393,11 @@ PR target (later, via /sparkle:ship): <metadata_branch>
 Mode: fast path (default) — one TDD agent + one affected-test run (+ spec check if universe_path is set)
 ```
 
-**Continue execution on the fast path (default):** run the TDD agent
+**Continue execution on the fast path (default).** `build.fast-path` is already open
+on the ledger (Step 4.2), which is what authorises the dispatch below. If you got here
+by resuming an existing branch (Step 3.2 option a), that open entry is the resume
+point — check with `workflow-position.sh` and carry on from it; do not add another.
+Run the TDD agent
 (`${CLAUDE_PLUGIN_ROOT}/agents/build-tdd-agent.md`) for the task, then a single
 affected-test run, then the spec check below, then commit on `task/<slug>`
 (clean-tree gate + branch-tip re-validation still apply).
@@ -401,13 +426,16 @@ Step 7.4 has the table):
 
 The work is left uncommitted on `task/<slug>` in both failure cases, so nothing is lost:
 fix the spec or the setup, run the spec check again, and commit once it exits 0.
+`build.fast-path` stays open meanwhile, which is correct — the work is not done.
 
-**Record the fast path on the ledger, in the same commit as the change.** Append
-one entry to `## Workflow Provenance` and include the task file in the commit:
+**Close the fast path on the ledger, in the same commit as the change.** The entry
+Step 4.2 opened is still the last one. Complete it in place — add `completed`,
+`input` and `next` to that entry; do not append a second `build.fast-path` — and
+include the task file in the commit. The finished entry reads:
 
 ```yaml
   - node: build.fast-path
-    entered: [ISO-8601 UTC, when the TDD agent started]
+    entered: [ISO-8601 UTC, the value Step 4.2 wrote]
     completed: [ISO-8601 UTC, now]
     input: {class: state, result: committed}
     next: learn.reflect
@@ -481,6 +509,7 @@ task/<slug> off origin/<pr_target>
     |
     v
 Create .sparkle/tasks/<slug>.md
+(fast path: ledger leaves build.fast-path open)
 Commit + push
     |
     v

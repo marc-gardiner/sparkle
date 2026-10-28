@@ -398,3 +398,109 @@ t "BUG-66 control: 'cd <plain repo> && git commit' from inside the worktree is a
   J66b=$(jq -n --arg c "cd \"$M65\" && git commit -m wip" '{tool_name:"Bash",tool_input:{command:$c}}')
   fire "$R65" "$J66b"
   expect_exit 0
+
+# --- /sparkle:task Level 1 fast path: the documented sequence vs. this guard ---------
+#
+# commands/task.md used to run the TDD agent first and append ONE already-closed
+# build.fast-path entry in the closing commit. So when the TDD agent was
+# dispatched nothing was open, this hook refused it, and every Level 1 run
+# depended on the model improvising a repair (all three Hello World 9.3.1
+# baselines hit it; each retry worked only because the model opened the node
+# itself, by a Bash rewrite of the task file).
+#
+# These cases do not hand-build a ledger. They read the ledger entries out of
+# commands/task.md itself (Step 4.2 for the task file as created, Step 5 for the
+# closing entry), build the task file from them, and fire the hook at it. So the
+# test goes red when the DOCUMENTED sequence stops authorising its own dispatch.
+
+# task_md_ledger <from-heading> <to-heading> — ledger entry lines documented in
+# commands/task.md between two headings. Trailing "# ..." comments (the --full
+# alternatives) are dropped; "[ISO-8601 UTC...]" placeholders get a timestamp.
+task_md_ledger() {
+  awk -v s="$1" -v e="$2" '
+    index($0, s) == 1 { on = 1; next }
+    index($0, e) == 1 { on = 0 }
+    on && /^  - node: |^    (entered|completed|input|next):/ { sub(/[ \t]+#.*$/, ""); print }
+  ' "$ROOT/commands/task.md" | sed 's/\[ISO-8601 UTC[^]]*\]/2026-10-28T09:00:00Z/'
+}
+
+# l1_repo <ledger-file> — a repo on task/greet-flag whose task file carries that ledger.
+l1_repo() {
+  local repo
+  repo=$(mk_repo)
+  git -C "$repo" checkout -qb task/greet-flag
+  mkdir -p "$repo/.sparkle/tasks"
+  { printf '# greet-flag\n\n## Workflow Provenance\n\n```yaml\nprovenance:\n'
+    cat "$1"
+    printf '```\n'
+  } > "$repo/.sparkle/tasks/greet-flag.md"
+  printf '%s\n' "$repo"
+}
+
+tdd_dispatch='{"tool_name":"Agent","tool_input":{"subagent_type":"sparkle:build-tdd-agent"}}'
+task_file_edit='{"tool_name":"Edit","tool_input":{"file_path":".sparkle/tasks/greet-flag.md"}}'
+
+task_md_ledger "### Step 4.2" "### Step 4.3" > "$TEST_TMP/l1-created.yaml"
+task_md_ledger "## Step 5" "### If Level 2+" > "$TEST_TMP/l1-closing.yaml"
+
+t "Level 1 fast path: the ledger Step 4.2 creates authorises the TDD agent's dispatch"
+  # The reported bug. Before the fix this ended at spec.complexity-fork with
+  # nothing open, so the first build-tdd-agent dispatch was refused.
+  R_L1=$(l1_repo "$TEST_TMP/l1-created.yaml")
+  fire "$R_L1" "$tdd_dispatch"
+  expect_exit 0
+
+t "Level 1 fast path: the created ledger leaves build.fast-path open, not closed"
+  # Guards the case above: it must pass because the node is OPEN, not because
+  # the dispatch was never judged.
+  OUTPUT=$(bash "$ROOT/scripts/provenance-validator.sh" "$R_L1/.sparkle/tasks/greet-flag.md" 2>&1); STATUS=$?
+  expect_out "in flight at build.fast-path"
+
+t "Level 1 fast path: the commit of the created task file (Step 4.3) is allowed"
+  fire "$R_L1" "$bash_commit"
+  expect_exit 0
+
+t "Level 1 fast path: Step 5's closing entry is a ledger that validates and lets reflect in"
+  # Step 4.2's entries up to, not including, build.fast-path; then Step 5's closing entry.
+  sed '/^  - node: build.fast-path/,$d' "$TEST_TMP/l1-created.yaml" > "$TEST_TMP/l1-done.yaml"
+  cat "$TEST_TMP/l1-closing.yaml" >> "$TEST_TMP/l1-done.yaml"
+  R_L1d=$(l1_repo "$TEST_TMP/l1-done.yaml")
+  OUTPUT=$(bash "$ROOT/scripts/provenance-validator.sh" "$R_L1d/.sparkle/tasks/greet-flag.md" --can-enter learn.reflect 2>&1); STATUS=$?
+  expect_exit 0
+  expect_out "PERMIT"
+
+t "Level 1 fast path: closing the entry does not append a second build.fast-path"
+  OUTPUT=$(grep -c '^  - node: build.fast-path' "$TEST_TMP/l1-done.yaml"); STATUS=0
+  expect_out "1"
+
+t "Level 1 --full: the ledger records level_1_full -> build.phase-each and opens no fast-path node"
+  # --full hands off to /sparkle:build, which opens its own nodes. Opening
+  # build.fast-path here would put an unfinished node on the ledger for work
+  # that never runs. (Hand-built: task.md documents the --full fork only as a
+  # comment on the default one.)
+  { sed '/^  - node: spec.complexity-fork/,$d' "$TEST_TMP/l1-created.yaml"
+    printf '  - node: spec.complexity-fork\n    entered: 2026-10-28T09:00:00Z\n    completed: 2026-10-28T09:00:00Z\n'
+    printf '    input: {class: observed, result: level_1_full}\n    next: build.phase-each\n'
+  } > "$TEST_TMP/l1-full.yaml"
+  R_L1f=$(l1_repo "$TEST_TMP/l1-full.yaml")
+  OUTPUT=$(bash "$ROOT/scripts/provenance-validator.sh" "$R_L1f/.sparkle/tasks/greet-flag.md" 2>&1); STATUS=$?
+  expect_exit 0
+  expect_no_out "in flight"
+
+t "why the open entry is written at creation: an Edit of the task file with nothing open is refused"
+  # The obvious fix -- "append the open entry just before dispatching" -- is an
+  # Edit of .sparkle/tasks/<slug>.md, which this hook refuses while nothing is
+  # open. (A Windows backslash path slips past the hook's */.sparkle/* match,
+  # which is how that version would appear to work on Windows only.) The file
+  # does not exist yet when Step 4.2 creates it, so that write is never judged.
+  sed '/^  - node: build.fast-path/,$d' "$TEST_TMP/l1-created.yaml" > "$TEST_TMP/l1-forked.yaml"
+  R_L1e=$(l1_repo "$TEST_TMP/l1-forked.yaml")
+  fire "$R_L1e" "$task_file_edit"
+  expect_exit 2
+  expect_out "no workflow node is open"
+
+t "control: the pre-fix ledger (forked, nothing open) still has its TDD dispatch refused"
+  # Pins the guard's behaviour so this file shows the bug's exact state.
+  fire "$R_L1e" "$tdd_dispatch"
+  expect_exit 2
+  expect_out "dispatching build-tdd-agent"
