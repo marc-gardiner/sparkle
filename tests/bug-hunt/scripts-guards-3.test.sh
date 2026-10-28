@@ -36,16 +36,25 @@ mk_refguard_fixture() { # mk_refguard_fixture <content> -> prints root
   printf '%s' "$root"
 }
 
+# The real DECLARED_MISSING list is empty now the first benchmark baseline has
+# landed (2026-10-28), so BUG-43's tests run a throwaway copy of the guard with the
+# entry the bug was about injected.
+guard_with_entry() {
+  local copy="$TEST_TMP/guard-bug43.sh"
+  sed 's#^DECLARED_MISSING="$#DECLARED_MISSING="\nbenchmark/baselines/hello-world-|test fixture entry#' "$REFERENCE_GUARD" > "$copy"
+  printf '%s' "$copy"
+}
+
 t "BUG-43: a declared-missing path cited in \${CLAUDE_PLUGIN_ROOT} form is exempt, same as backtick form"
   root=$(mk_refguard_fixture 'See ${CLAUDE_PLUGIN_ROOT}/benchmark/baselines/hello-world-run1.json for the baseline.
 ')
-  run_cmd bash "$REFERENCE_GUARD" "$root"
+  run_cmd bash "$(guard_with_entry)" "$root"
   expect_exit 0
 
 t "BUG-43 control: the same declared-missing path in backtick (R2) form IS exempt"
   root=$(mk_refguard_fixture 'See `benchmark/baselines/hello-world-run1.json` for the baseline.
 ')
-  run_cmd bash "$REFERENCE_GUARD" "$root"
+  run_cmd bash "$(guard_with_entry)" "$root"
   expect_exit 0
 
 # ---------------------------------------------------------------------------

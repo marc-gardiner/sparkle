@@ -68,13 +68,13 @@ report() { fail=1; printf '  - %s\n' "$1"; }
 #
 # This is not the caller-supplied override the no-override convention forbids: it is
 # in-repo, reviewed with the diff, and names a roadmap item. A NEW dangling reference
-# is still a hard failure — which is the whole point, because the one entry below went
-# unnoticed for months precisely because nothing checked.
+# is still a hard failure — which is the whole point, because the one entry this list
+# held went unnoticed for months precisely because nothing checked.
 #
-# benchmark/ itself was declared-missing here (ROADMAP.md Phase 14) until it was
-# built — removed rather than left stale once the path existed for real.
+# The list is empty. benchmark/ was declared-missing here (ROADMAP.md Phase 14) until it
+# was built, and benchmark/baselines/hello-world- until the first baseline landed
+# (2026-10-28) — each removed rather than left stale once the path existed for real.
 DECLARED_MISSING="
-benchmark/baselines/hello-world-|ROADMAP.md Phase 14 — no live run has happened yet, so no baseline has been established (see benchmark/README.md)
 "
 
 declared_missing() {
