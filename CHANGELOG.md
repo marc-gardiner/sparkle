@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The benchmark's quality gate now measures the whole run.** The gate's line-count
+  check diffed against `HEAD~1`, which after a real run is the close-out commit. That
+  commit touches no code, so both counts read 0 and the "tests accompany the code"
+  check passed having looked at nothing; both 9.3.1 baseline runs reported 0 / 0 over a
+  change that added 7 production and 18-25 test lines. `benchmark/compare.py` now diffs
+  against the fixture's root commit. Two new tests build a run-shaped history (fixture,
+  code commit, close-out commit) and fail with the old logic.
 - **The benchmark's cost figures now use real prices.** `RATES` in
   `benchmark/metrics.py` held one placeholder row (old Sonnet pricing) for every
   model. It now has a row each for Opus 5.5, Sonnet 5.5 and Haiku 5.5, checked
