@@ -689,3 +689,75 @@ t "Level 1 control: learn.reflect straight after spec.intake is still refused"
   run_pv "$(l1_ledger intake)" --can-enter learn.reflect
   expect_exit 1
   expect_out "REFUSE"
+
+# ---------------------------------------------------------------------------
+# P7 on a Level 1 `--full` task: it has no itinerary, so no plan-time ceiling
+# ---------------------------------------------------------------------------
+#
+# build.phase-each's budget is `plan:phase_count`, which only an itinerary can fix.
+# `/sparkle:task --full` never runs /sparkle:plan, so before this its ledger failed P7
+# ("no ceiling in force") the moment build.build was entered -- the 2026-10-28 E1a
+# run reached that point once the guard let the dispatch through (ROADMAP.md Phase 96).
+# The one case with a defined answer is a fork that recorded level_1_full: a single
+# phase, ceiling 1. Every other item with no itinerary still has no ceiling.
+
+# l1_full_run <phases-built> <fork-result> <end> — a ledger with no itinerary, where
+# <end> is `open` (stop with the next phase's phase-each done, build.build not yet
+# entered) or `done` (all phases built, phase-each closed on all_phases_complete).
+l1_full_run() {
+  local n="$1" result="$2" end="$3" i out
+  out="$TEST_TMP/l1fr-$n-$result-$end.$RANDOM.yaml"
+  {
+    printf 'provenance:\n'
+    entry spec.intake state created spec.complexity-fork
+    if [ "$result" = level_1_full ]; then
+      entry spec.complexity-fork observed level_1_full build.phase-each
+    else
+      entry spec.complexity-fork observed "$result" spec.plan
+    fi
+    for i in $(seq 1 "$n"); do
+      entry build.phase-each observed continue build.build
+      make_chain
+      entry build.phase-gate human pass build.phase-each
+    done
+    if [ "$end" = open ]; then
+      entry build.phase-each observed continue build.build
+    else
+      entry build.phase-each observed all_phases_complete verify.verify-gate
+    fi
+  } > "$out"
+  printf '%s' "$out"
+}
+
+t "Level 1 --full: one phase built with no itinerary is inside the ceiling of 1"
+  run_pv "$(l1_full_run 1 level_1_full done)"
+  expect_exit 0
+  expect_no_out "P7"
+
+t "Level 1 --full: a second phase runs past the ceiling of 1"
+  run_pv "$(l1_full_run 2 level_1_full done)"
+  expect_exit 1
+  expect_out "over the ceiling of 1"
+
+t "Level 1 --full: --can-enter build.build is permitted for the first phase"
+  run_pv "$(l1_full_run 0 level_1_full open)" --can-enter build.build
+  expect_exit 0
+  expect_out "PERMIT"
+
+t "Level 1 --full: --can-enter build.build is refused once the one phase has been built"
+  run_pv "$(l1_full_run 1 level_1_full open)" --can-enter build.build
+  expect_exit 1
+  expect_out "used its ceiling of 1"
+
+t "control: an item with no itinerary whose fork was NOT level_1_full still has no ceiling"
+  # Same shape, but the fork says level_2_plus. That item skipped /sparkle:plan, which
+  # is exactly what the missing ceiling exists to catch.
+  run_pv "$(l1_full_run 1 level_2_plus done)"
+  expect_exit 1
+  expect_out "no ceiling in force"
+
+t "control: an itinerary's ceiling still wins over the single-phase default"
+  # The Level 2 run fixes build.phase-each at 2 and builds two phases: still legal.
+  run_pv "$(ledger)"
+  expect_exit 0
+  expect_no_out "over the ceiling"

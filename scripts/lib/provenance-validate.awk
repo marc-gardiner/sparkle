@@ -195,6 +195,8 @@ END {
     # supersedes the template but does not un-traverse the nodes already
     # completed under the old one, and those are not re-entered.
     visited[id] = 1
+    # A fork that took level_1_full is a single-phase item by definition (plan_ceiling).
+    if (id == "spec.complexity-fork" && ein[e, "result"] == "level_1_full") single_phase = 1
 
     # --- P6 the decider is recorded ------------------------------------------
     # Only a COMPLETED entry can have recorded its decider: a node that has
@@ -277,7 +279,7 @@ END {
   for (L in iters) {
     if (iters[L] == 0) continue
     ceil = gf[L, "budget"]
-    if (ceil ~ /^plan:/) ceil = (cur != "") ? itbudget[cur, L] : ""
+    if (ceil ~ /^plan:/) ceil = plan_ceiling(L)
     if (ceil == "") { report("P7", "loop " L " ran " iters[L] " time(s) with no ceiling in force"); continue }
     if (iters[L] > ceil + 0)
       report("P7", "loop " L " ran " iters[L] " time(s), over the ceiling of " ceil " its itinerary fixed")
@@ -364,7 +366,7 @@ function transition(   last, lastlife, i, why, L, ceil, resuming) {
   if (why == "" && !resuming && firstbody_owner(can_enter) != "") {
     L = firstbody_owner(can_enter)
     ceil = gf[L, "budget"]
-    if (ceil ~ /^plan:/) ceil = itbudget[cur, L]
+    if (ceil ~ /^plan:/) ceil = plan_ceiling(L)
     if (ceil != "" && iters[L] + 1 > ceil + 0)
       why = "loop " L " has used its ceiling of " ceil " — escalate per its 'escalate' field"
   }
@@ -372,6 +374,17 @@ function transition(   last, lastlife, i, why, L, ceil, resuming) {
   if (why != "") { printf "REFUSE %s -> %s\n  %s\n", label(), can_enter, why; return }
   permitted = 1
   printf "PERMIT %s -> %s\n", label(), can_enter
+}
+
+# The ceiling for a loop whose budget is left to plan time (`plan:phase_count`).
+# It comes from the active itinerary. `/sparkle:task --full` never runs
+# /sparkle:plan, so its ledger has none, and without this the first build.build entry
+# failed P7 ("no ceiling in force"). The one case with a defined answer is a fork that
+# recorded level_1_full: Level 1 is a single phase, so the ceiling is 1. Any other item
+# with no itinerary still has no ceiling, and P7 still fails it, closed.
+function plan_ceiling(L) {
+  if (cur != "") return itbudget[cur, L]
+  return single_phase ? 1 : ""
 }
 
 function firstbody_owner(id,   L) {
