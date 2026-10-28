@@ -764,11 +764,11 @@ model tier) is named here as the standard this should be held to before it's tru
 that observation window hasn't happened yet, so treat the rewrite as a directional decision, not
 a proven-safe one, until enough `build-tdd-agent` runs have gone by to check.
 
-**Where the article should not win.** Its recommendation to move from manual project memory to session auto-memory does not apply: Sparkle's git-backed memory bank is multi-user, branch-routed, and auditable, and auto-memory is none of those. That is a deliberate divergence, not a gap. The honest tradeoff is that maintaining it costs real context — which is exactly why the template and monolith items above matter more here than they would in a lighter tool.
+**Where the article should not win.** Its recommendation to move from manual project memory to session auto-memory does not apply: Sparkle's git-backed state is multi-user, branch-routed, and auditable, and auto-memory is none of those. That is a deliberate divergence, not a gap. The honest tradeoff is that maintaining it costs real context — which is exactly why the template and monolith items above matter more here than they would in a lighter tool.
 
 **Also worth keeping:** `context/model-selection-strategy.md:56` moves the commit gate into `scripts/commit-guard.sh` with the rationale *"hard gates are code, not judgments"* — written after observing a model rubber-stamp the invariant. That is the article's "prefer code-based specs over markdown" recommendation, arrived at independently and from evidence.
 
-Confirmed clean 2026-08-05: **no cache-busting volatile content in prefixes** (every timestamp / `run_id` found is in *output* templates, not cached prefixes); **`batched-context-loading.md` already handles the largest multiplier** (the orchestrator reads `standards.md` once and injects it, so N agents per phase do not each pay a cold read); **no unbounded memory-bank reads** (nothing reads all of `archive/**`; `_learned/` is capped); **retry paths are bounded** (recovery ladder once per artifact, remediation budget 3). `context/ship/` is live step files for `/sparkle:ship`, not dead weight.
+Confirmed clean 2026-08-05: **no cache-busting volatile content in prefixes** (every timestamp / `run_id` found is in *output* templates, not cached prefixes); **`batched-context-loading.md` already handles the largest multiplier** (the orchestrator reads `standards.md` once and injects it, so N agents per phase do not each pay a cold read); **no unbounded reads of `.sparkle/`** (nothing reads all of `archive/**`; `_learned/` is capped); **retry paths are bounded** (recovery ladder once per artifact, remediation budget 3). `context/ship/` is live step files for `/sparkle:ship`, not dead weight.
 
 ---
 
@@ -1397,9 +1397,9 @@ The system-test altitude of the futures ladder in Phase 5.
 
 **Sparkle already builds the inventory this needs.** The C4 pipeline produces the ontological spine — entities, glossary, bounded contexts, component relationships. What it does not do is stated in its own header (`commands/c4.md:12`): *"This is a documentation phase."* C4 **describes** structure; the c4-verifier checks coverage, drift, and marker integrity — *"is the documentation faithful?"*, never *"is the architecture good?"*
 
-- [ ] **Add an evaluative pass over `memory-bank/c4/*`** — duplication and near-duplication across components, conceptual unbundling candidates, shared-substrate opportunities, capability decomposition, Ubiquitous Language drift. A **consumer of existing artifacts, not a new codebase walker**; the expensive walking is already done and cached by content hash.
-- [ ] **Emit markdown into the memory bank**, not HTML. A report Sparkle writes has to be readable by `/sparkle:plan`, diffable in a PR, and greppable — HTML is none of those. (The standalone skill's HTML form stays as-is; that is a human-consumption format and a different product.)
-- [ ] **Hang it on the version boundary in `/sparkle:roadmap`.** `memory-bank/roadmap/versions/` already exists, and a domain-health pass at a version boundary produces exactly what the next version's roadmap takes as input — the same relationship 17c has to a single task, two altitudes up.
+- [ ] **Add an evaluative pass over `.sparkle/c4/*`** — duplication and near-duplication across components, conceptual unbundling candidates, shared-substrate opportunities, capability decomposition, Ubiquitous Language drift. A **consumer of existing artifacts, not a new codebase walker**; the expensive walking is already done and cached by content hash.
+- [ ] **Emit markdown into `.sparkle/`**, not HTML. A report Sparkle writes has to be readable by `/sparkle:plan`, diffable in a PR, and greppable — HTML is none of those. (The standalone skill's HTML form stays as-is; that is a human-consumption format and a different product.)
+- [ ] **Hang it on the version boundary in `/sparkle:roadmap`.** `.sparkle/roadmap/versions/` already exists, and a domain-health pass at a version boundary produces exactly what the next version's roadmap takes as input — the same relationship 17c has to a single task, two altitudes up.
 - [ ] **Feed Phase 16 (glossary teeth) from it.** The glossary-drift half of this analysis is the same question Phase 16 (glossary teeth)'s linter asks; the version-boundary pass is where newly-observed terms get proposed for ratification rather than accumulating as violations.
 
 ---
@@ -1524,7 +1524,7 @@ Recording so the ground isn't re-covered. Sparkle already follows four of the gu
 
 ## Phase 34 — Vendor neutrality: name the seams, route the literals, declare the trades
 
-Audited 2026-08-10, prompted by a vendor-lock-in assessment of the plugin against Claude Code and Anthropic's model lineup. `docs/guiding-principles.md` Lens 3 is the standard this phase checks against — a different axis from Lenses 1-2, neither of which asks what happens to Sparkle under a different model vendor or a different agentic harness. The core finding: the plugin's actual workflow content (git-based state, memory-bank schema, TDD/C4/UAT methodology prose) is already vendor-neutral; the coupling is concentrated in the dispatch control-flow contract, the packaging/hook mechanics, and unrouted vendor literals repeated across the file tree.
+Audited 2026-08-10, prompted by a vendor-lock-in assessment of the plugin against Claude Code and Anthropic's model lineup. `docs/guiding-principles.md` Lens 3 is the standard this phase checks against — a different axis from Lenses 1-2, neither of which asks what happens to Sparkle under a different model vendor or a different agentic harness. The core finding: the plugin's actual workflow content (git-based state, `.sparkle/` schema, TDD/C4/UAT methodology prose) is already vendor-neutral; the coupling is concentrated in the dispatch control-flow contract, the packaging/hook mechanics, and unrouted vendor literals repeated across the file tree.
 
 Eight of nine items shipped 2026-08-23 (see `CHANGELOG.md`): the seam note in
 `context/subagent-dispatch.md` (with a `benchmark/harness.py` cross-link folded in), the
@@ -3545,7 +3545,7 @@ decisions first, per the note below.
 
 ---
 
-## Phase 72 — The Dreaming Pass: memory-bank consolidation beyond `_learned/`
+## Phase 72 — The Dreaming Pass: consolidation beyond `_learned/`
 
 Added 2026-09-11, sketch only — design in `docs/learner-loop-design.md` § 9. Surfaced while
 reviewing Phase 71: asked whether Sparkle has any existing mechanism to refresh Memory or search
@@ -3562,14 +3562,14 @@ different commands.
 prose actually agree" isn't mechanically checkable the way a package manifest diff is, and an
 over-firing detector is worse than none (trains the human to ignore the report).
 
-- [ ] **Spike first.** Run one read-across pass, by hand, on a real, mature memory bank, and check
+- [ ] **Spike first.** Run one read-across pass, by hand, on a real, mature project, and check
       whether it surfaces anything genuinely true and non-obvious before committing to a mechanism
       (`docs/learner-loop-design.md` § 9.5 — same posture `docs/level4-fog-of-war-design.md` takes
       on its own open question).
       **Attempted 2026-09-11, blocked — no target exists yet.** Checked every sibling project
       under `~/projects` (Chronium named in the design as the likely candidate, plus every other
       local project) for a `.sparkle/` directory — on any branch or worktree, and on Chronium's
-      remote where fetchable — that would hold a real, mature memory bank to read across. None
+      remote where fetchable — that would hold a real, mature project to read across. None
       exists: this repo isn't dogfooded on itself (`CLAUDE.md` says so), and no other local
       project has run `/sparkle:ignite` and accumulated real Memory content yet. Sparkle itself has
       no `.sparkle/` for the same reason. The spike stays blocked, not designed around — per the
@@ -4582,7 +4582,7 @@ never retires a rule has failed.
       importance — the proposal is human-confirmed for that reason).
 
 **Needs a spike before the proposal flow is built.** Phase 72's spike is blocked because no
-project has accumulated a real memory bank, and the same holds here: there is no `_learned/`
+project has run Sparkle long enough to build up a real history, and the same holds here: there is no `_learned/`
 corpus to classify. If that is still true when this phase is taken up, build only the `kind`
 field and the reflection-agent route (cheap, and they produce the corpus), and leave the
 proposal and retirement flow until a project has at least a few dozen rules to sort. Report the
