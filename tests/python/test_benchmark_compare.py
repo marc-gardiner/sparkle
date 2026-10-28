@@ -111,3 +111,43 @@ class TestQualityGate:
         gate = bc.quality_gate(repo, [sys.executable, "-m", "pytest", "-q"], {"production": ["*.py"], "test": ["test_*.py"]})
         assert gate["tests_passed"] is False
         assert gate["gate_passed"] is False
+
+
+class TestQualityGateMeasuresTheWholeRun:
+    """A real run ends on a close-out commit that touches no code. The gate
+    used to diff against HEAD~1, so it saw that last commit only: both LOC
+    deltas read 0 and `coverage_held` passed with nothing measured (both
+    9.3.1 baseline runs reported 0/0 over a 29-line change). It now diffs
+    against the fixture's root commit, so everything the run did counts."""
+
+    CODE = {"production": ["*.py"], "test": ["test_*.py"]}
+
+    def _commit(self, repo, message):
+        _git(["add", "-A"], cwd=repo)
+        _git(["-c", "user.email=t@t.com", "-c", "user.name=t", "commit", "-q", "-m", message], cwd=repo)
+
+    def _run_shaped_repo(self, tmp_path, with_tests):
+        _git(["init", "-q", "-b", "main"], cwd=tmp_path)
+        (tmp_path / "hello.py").write_text("def greet():\n    return 'hi'\n")
+        self._commit(tmp_path, "pinned fixture")
+        (tmp_path / "hello.py").write_text("def greet(shout=False):\n    if shout:\n        return 'HI'\n    return 'hi'\n")
+        if with_tests:
+            (tmp_path / "test_hello.py").write_text("from hello import greet\n\ndef test_greet():\n    assert greet() == 'hi'\n")
+        self._commit(tmp_path, "feat: add shout")
+        (tmp_path / "closeout.md").write_text("done\n")
+        self._commit(tmp_path, "close out task")
+        return tmp_path
+
+    def test_code_changed_before_a_closeout_commit_is_still_counted(self, tmp_path):
+        repo = self._run_shaped_repo(tmp_path, with_tests=True)
+        gate = bc.quality_gate(repo, [sys.executable, "-m", "pytest", "-q"], self.CODE)
+        assert gate["production_loc_delta"] > 0
+        assert gate["test_loc_delta"] > 0
+        assert gate["gate_passed"] is True
+
+    def test_untested_code_is_caught_even_with_a_closeout_commit_after_it(self, tmp_path):
+        repo = self._run_shaped_repo(tmp_path, with_tests=False)
+        gate = bc.quality_gate(repo, [sys.executable, "-c", "pass"], self.CODE)
+        assert gate["production_loc_delta"] > 0
+        assert gate["coverage_held"] is False
+        assert gate["gate_passed"] is False
