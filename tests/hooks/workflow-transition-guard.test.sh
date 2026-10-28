@@ -643,3 +643,14 @@ t "Step 2.5's commit of the opened phase is allowed"
 t "the first entry alone is not enough: build.build must be open for the dispatch"
   fire "$R_seq" "$orch_dispatch"
   expect_exit 2
+
+t "Level 1 --full end to end: Step 2.5's entries on a --full ledger validate, and the dispatch is allowed"
+  # The state the E1a run was in, now that a --full ledger has a ceiling of 1 (Phase 96).
+  # Before that, this ledger failed P7 and the dispatch was refused for an invalid ledger.
+  cat "$TEST_TMP/l1-full.yaml" "$TEST_TMP/build-open.yaml" > "$TEST_TMP/l1-full-opened.yaml"
+  R_fullo=$(l1_repo "$TEST_TMP/l1-full-opened.yaml")
+  OUTPUT=$(bash "$ROOT/scripts/provenance-validator.sh" "$R_fullo/.sparkle/tasks/greet-flag.md" 2>&1); STATUS=$?
+  expect_exit 0
+  expect_out "in flight at build.build"
+  fire "$R_fullo" "$orch_dispatch"
+  expect_exit 0
