@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [9.3.4] - 2026-10-28
+
+A Level 1 task started with `--full` no longer fails workflow validation the moment its
+first build phase opens. Before this, the ledger of a `/sparkle:task --full` run had no
+ceiling for `build.phase-each`, so entering `build.build` failed with `P7 ... no ceiling in
+force`, and `/sparkle:build` Step 2.5 stopped there. The first live `--full` run has still
+not happened. ROADMAP Phase 96 (the part that was a fix).
+
+### Fixed
+
+- **`build.phase-each` has a ceiling of 1 for an item whose `spec.complexity-fork` recorded
+  `level_1_full`.** The loop's budget is `plan:phase_count`, which only an itinerary can fix,
+  and `--full` never runs `/sparkle:plan`. Level 1 is a single phase by definition, so the
+  validator (`scripts/lib/provenance-validate.awk`, one `plan_ceiling` function used by both
+  P7 and `--can-enter`) now uses 1 when there is no itinerary *and* the fork took
+  `level_1_full`. A second phase fails P7, and `--can-enter build.build` is refused once the one
+  phase has been built. Any other item with no itinerary still has no ceiling and still fails
+  P7, so the check keeps failing closed. Chosen over writing a one-phase itinerary from `task`
+  (it would list every node a run may enter, so one missed fix-loop node fails a retry
+  mid-build, and nobody approved a Level 1 plan to put in `confirmed_by`) and over running
+  `/sparkle:plan` first. `workflow-position.sh` still prints no budget line for such an item;
+  that line is informational.
+
 ## [9.3.3] - 2026-10-28
 
 Commands can now open the next workflow node without the guard refusing the write, and
