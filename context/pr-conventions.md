@@ -140,7 +140,7 @@ It is not the same beat as `Story`: `Where it deviated` is one specific fact pla
 | Feature/task work | `[sparkle:feature]` | `/sparkle:ship` |
 | Rolling admin operations | `[sparkle:chore-admin]` | `/sparkle:roadmap` and other admin writers |
 | Learning consolidation | `[sparkle:learning]` | `/sparkle:ship` |
-| Memory initialization | `[sparkle:ignite]` | `/sparkle:ignite` |
+| Sparkle setup | `[sparkle:ignite]` | `/sparkle:ignite` |
 | Structural migration | `[sparkle:migration]` | `/sparkle:doctor --normalize` |
 
 Format: `<prefix> <slug or short description>`.
@@ -162,7 +162,7 @@ Every sparkle PR carries exactly one `sparkle:*` category label so teams can rou
 | `sparkle:feature` | `0e8a16` (green) | Feature/task work | `/sparkle:ship` |
 | `sparkle:chore-admin` | `1d76db` (blue) | Rolling admin operations | `/sparkle:roadmap` + admin writers |
 | `sparkle:learning-consolidation` | `5319e7` (purple) | Learned-rule consolidation | `/sparkle:ship` |
-| `sparkle:ignite` | `c5def5` (light blue) | Memory initialization | `/sparkle:ignite` |
+| `sparkle:ignite` | `c5def5` (light blue) | Sparkle setup | `/sparkle:ignite` |
 | `sparkle:migration` | `d93f0b` (orange) | Structural migration | `/sparkle:doctor --normalize` |
 
 ### Label provisioning (idempotent)

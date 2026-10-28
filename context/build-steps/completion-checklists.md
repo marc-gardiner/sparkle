@@ -33,12 +33,12 @@ Git Operations:
 - [x] Phase committed to feature/<slug>
 - [x] Feature branch pushed to remote (no PR — /sparkle:ship opens it)
 
-Memory:
+Sparkle files:
 - [x] tasks/<slug>.md phase marked complete; build.build and build.phase-gate closed on the ledger
 - [x] technology.md updated (if technology changes)
 - [x] architecture.md updated (if architecture changes)
 - [x] product.md updated with security debt (if any deferred)
-- [x] All memory updates committed on feature/<slug>
+- [x] All Sparkle file updates committed on feature/<slug>
 
 Status: PHASE_COMPLETE
 Next: Review commit → /sparkle:build for next phase
@@ -78,10 +78,10 @@ Git Operations:
 - [x] All phase commits on feature/<slug>
 - [x] Feature branch pushed to remote (no PR — /sparkle:ship opens it)
 
-Memory:
+Sparkle files:
 - [x] tasks/<slug>.md: All phases marked complete, Status=BUILD_COMPLETE
 - [x] product.md: Security debt documented (if any)
-- [x] All memory updates committed on feature/<slug>
+- [x] All Sparkle file updates committed on feature/<slug>
 
 Status: BUILD_COMPLETE
 Next: /sparkle:reflect to create task reflection, then /sparkle:ship

@@ -351,7 +351,7 @@ For features involving backend services/workers/AI:
 
 ---
 
-## Integration with Memory
+## Integration with Sparkle
 
 Acceptance criteria are initially generated in: `.sparkle/tasks/<slug>.md` (Specification section, by Spec Writer Agent)
 

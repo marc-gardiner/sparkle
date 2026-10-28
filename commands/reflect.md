@@ -64,14 +64,14 @@ enter `learn.reflect`. Deltas for this command:
 5. **NO RULE MUTATION** - Do NOT touch `.sparkle/agent-rules/_learned/` — learnings stay in the reflection document's Extractable Learnings section; rule extraction/consolidation happens at `/sparkle:ship` (spec §2)
 6. **NO ROADMAP MUTATION** - Do NOT touch `.sparkle/roadmap/` — structural observations stay in the reflection document's Technical Debt & Future Work section; promotion to `roadmap/` happens at `/sparkle:ship`'s `land.archive` § Promote Structural Observations. Reflection writes nothing outside its own document.
 
-## Memory Integration
+## Sparkle Integration
 
 **Reads (via `git show`, invariant 6 — never from a working tree other than files this command writes):**
 - `git show feature/<slug>:.sparkle/tasks/<slug>.md` - Task details, implementation roadmap, complexity level, git workspace info (post-rebase tip)
 - `git show feature/<slug>:.sparkle/creative/<slug>-*.md` - Design decisions (Level 3-4; list via `git ls-tree feature/<slug> .sparkle/creative/`)
 - `git log <pr_target>..feature/<slug>` - Phase completion timeline, commit history (the feature base ref is `pr_target` — branch-routing.md § Base Ref by Bucket; collapsed, == `<metadata_branch>..feature/<slug>`; git history is the v2 timeline source — there is no narrative progress log)
 - `git show feature/<slug>:.sparkle/e2e/e2e-<slug>.md` - E2E report, if one exists (`git ls-tree feature/<slug> .sparkle/e2e/` first — most tasks never run `/sparkle:verify e2e`, so absence is normal, not an error). The most grounded signal Sparkle produces — real Chromium, real DOM, real axe-core violations — and a source the reflection agent's Extractable Learnings can draw on (ROADMAP.md Phase 22; `context/verify/e2e.md` § Never touches)
-- `.untracked/agent-logs/claude/by-task/<slug>/` - Task-specific session logs for metrics (local logs, not memory; if available)
+- `.untracked/agent-logs/claude/by-task/<slug>/` - Task-specific session logs for metrics (local logs, not Sparkle files; if available)
 
 **Creates (in the active feature-branch checkout):**
 - `.sparkle/reflection/<slug>-reflection.md`
@@ -228,7 +228,7 @@ Your reflection must evaluate BOTH dimensions:
 - Context file usefulness
 - Subagent performance
 - Tool effectiveness
-- Memory organization
+- Sparkle file organization
 - Suggested improvements to the Claude Code system itself
 
 ## Output Requirements
@@ -433,7 +433,7 @@ Manual commit:
 ```
 
 This will:
-1. Run discovery, halt on uncommitted memory edits, and resolve the task slug
+1. Run discovery, halt on uncommitted Sparkle edits, and resolve the task slug
 2. Run the entry lane (entry-lane.md) — sync, phase gate, and resumption included
 3. Verify all implementation phases are complete
 4. Load complexity-specific reflection rules
@@ -471,7 +471,7 @@ Git Operations (if repository):
 - [x] Reflection committed to the active feature branch
 - [x] Branch pushed to remote
 
-Memory:
+Sparkle files:
 - [x] tasks/<slug>.md carries the reflection link
 - [x] learn.reflect closed → learn.rules-extract
 

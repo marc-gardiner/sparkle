@@ -13,7 +13,7 @@ log entry, the plan-time preview, `/sparkle:learn`, measurement); those read `sk
 once it exists but are not part of this step.
 
 **Default location**: `.sparkle/.local/learning/` (§ 6) — gitignored by `.sparkle/.local/`'s
-existing `.gitignore` entry (`context/ignite/ignite-flow.md § Create Minimal Memory (Greenfield) + v2 Directory Structure (Both Paths)`),
+existing `.gitignore` entry (`context/ignite/ignite-flow.md § Create Minimal Sparkle Setup (Greenfield) + v2 Directory Structure (Both Paths)`),
 so nothing this step writes needs a commit. This is the design's candidate default, not yet
 confirmed against real multi-project usage; a project can move it by hand-editing the paths
 below after the fact.
@@ -29,7 +29,7 @@ below after the fact.
   refresh instead runs through `context/ignite/memory-refresh.md`'s SBOM diff sub-step, which
   updates the same files without repeating the interview.
 
-## Memory Integration
+## Sparkle Integration
 
 **Reads:**
 - The Discovery probe's `ECOSYSTEM ===` section (`manifest:` lines) — which package
@@ -44,7 +44,7 @@ below after the fact.
 - `.sparkle/.local/learning/log/` and `.sparkle/.local/learning/digest/` — created empty
   (`.local/` is gitignored wholesale, so no `.gitkeep` is needed).
 
-**Does not touch:** any tracked Memory file. Everything this step writes lives under the
+**Does not touch:** any tracked Sparkle file. Everything this step writes lives under the
 gitignored `.local/` tree — there is nothing to route through `chore/sparkle-init`.
 
 ---
@@ -55,7 +55,7 @@ gitignored `.local/` tree — there is nothing to route through `chore/sparkle-i
 
 Skip this entire file **silently** (no prompt, no message) when any of:
 - `.sparkle/.local/learning/skill-map.yaml` already exists (re-run territory — handled by
-  Memory Refresh instead).
+  Sparkle Refresh instead).
 - No ecosystem manifest was detected in Discovery's `ECOSYSTEM ===` section (nothing to build
   an SBOM from).
 

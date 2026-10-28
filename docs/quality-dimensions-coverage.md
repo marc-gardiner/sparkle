@@ -123,7 +123,7 @@ Family names follow [ISO/IEC 25010:2023](https://www.iso.org/standard/78176.html
 | Structure and drift | ◐ | Architecture-compliance check, plus `structure-scan.sh` (advisory, no gate) | — |
 | Code smells | ◐ | Dead code and magic numbers, “Major” not “Blocker” | — |
 | Testability | ◐ | TDD forces it. Nothing measures it | — |
-| Documentation accuracy | ◐ | Memory docs and C4 are verified. The project's own user docs are not | — |
+| Documentation accuracy | ◐ | Sparkle docs and C4 are verified. The project's own user docs are not | — |
 | Tech debt and dependency freshness | ◐ | Upgrade recommendations | — |
 | Naming and glossary consistency | ● | `glossary-lint.sh` | shipped |
 | Team comprehension | ✕ | Learner Loop is design only | Phase 71 |

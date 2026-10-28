@@ -11,7 +11,7 @@ also carries a personal skill assessment for Marc — a baseline "snowflake" sco
 calibration probes — which is Chronium-specific and appropriately stays out of a tracked repo, per
 § 6's own privacy rule. This document keeps only what belongs to Sparkle: the mechanism, not any
 one project's content. § 9 has no external source — it originated in conversation while reviewing
-this design, asking whether Sparkle has any existing mechanism to refresh Memory or search it for
+this design, asking whether Sparkle has any existing mechanism to refresh Sparkle's files or search them for
 redundant, incomplete, or misleading content ("this would be, like, dreaming?"), and is written up
 here for the same reason the rest of this document exists: so the reasoning is checkable later,
 not just recalled.
@@ -159,7 +159,7 @@ The SBOM teaches the skill map. The skill map should also shape decisions about 
 
 | Command | What it captures for the learner | Cost |
 |---|---|---|
-| `/sparkle:ignite` | **SBOM setup and refresh** (§ 4.0) — generates the SBOM, and on re-run diffs it against the existing skill map. Owns both the one-time bootstrap and the ongoing currency problem, since nothing else in the pipeline is positioned to notice the manifest changed | One optional step on first run (greenfield + brownfield); folded into the existing Memory Refresh flow on re-run |
+| `/sparkle:ignite` | **SBOM setup and refresh** (§ 4.0) — generates the SBOM, and on re-run diffs it against the existing skill map. Owns both the one-time bootstrap and the ongoing currency problem, since nothing else in the pipeline is positioned to notice the manifest changed | One optional step on first run (greenfield + brownfield); folded into the existing Sparkle Refresh flow on re-run |
 | `/sparkle:plan` | A **learning preview**: which skill arms the task touches, from mapping changed files/packages through the SBOM mapping. Any new dependency (a new arm). One suggested **stretch phase** for *paired* or *drove* mode, picked from the arm with the lowest *Hands* score that the task actually touches | Reads `skill-map.yaml` (small). A few lines in the plan |
 | `/sparkle:build` | Per phase: the learning mode, and **teachable moments** pulled from the phase result — a trap the tests hit, a non-obvious API, a decision made in code, each with `file:line`. In *paired* mode the TDD agent stops after RED and waits for the human to write GREEN | A few structured lines per phase result; no extra agent dispatched |
 | Adversarial verifier (inside build) | **Survived mutations**, copied as-is — the most direct teaching material the loop produces: *"this line could be wrong and no test would notice; here's why."* | Already produced by Step 8b; nothing new to generate |
@@ -173,7 +173,7 @@ The SBOM teaches the skill map. The skill map should also shape decisions about 
 refreshing the SBOM is not a manual pre-step run once and forgotten — it's `/sparkle:ignite`'s job,
 because `/sparkle:ignite` is the only place in the pipeline already built to answer *"has the ground
 truth about this project changed since I last looked?"* for `technology.md` and the rest of
-Memory. The SBOM is that same question, machine-readable and per-component, so it rides the
+Sparkle's files. The SBOM is that same question, machine-readable and per-component, so it rides the
 existing first-run/re-run split rather than inventing a second one:
 
 - **First run (greenfield or brownfield), opt-in.** A new optional step alongside the existing
@@ -182,7 +182,7 @@ existing first-run/re-run split rather than inventing a second one:
   `sbom.cdx.json`, prompt for `toolchain.yaml`'s handful of entries, and derive the first
   `skill-map.yaml` from the § 3.3 mapping. Skipped silently if declined — the Learner Loop stays
   fully opt-in, same as UAT.
-- **Re-run, automatic when the learner files already exist.** `/sparkle:ignite`'s Memory Refresh
+- **Re-run, automatic when the learner files already exist.** `/sparkle:ignite`'s Sparkle Refresh
   flow (`context/ignite/memory-refresh.md`) already re-derives `technology.md` from the manifest on
   every re-run; SBOM regeneration is one more artifact in that same pass, not a new trigger. The
   refresh regenerates `sbom.cdx.json` and diffs it against `skill-map.yaml`'s component list:
@@ -196,7 +196,7 @@ existing first-run/re-run split rather than inventing a second one:
 
 This closes the gap the first draft of this design left open (who re-runs the SBOM, and when):
 the manifest can now only drift from the skill map for as long as `/sparkle:ignite` goes unrun,
-which is the same staleness window every other Memory file already accepts.
+which is the same staleness window every other Sparkle file already accepts.
 
 ### 4.1 A paired-mode phase
 
@@ -282,7 +282,7 @@ mode: watched | paired | drove
 - **The learning folder is gitignored by default, and its location is configurable per project.**
   It holds a running record of a specific person's skill gaps — personal by nature — so Sparkle's
   default must be a location git never tracks. `.sparkle/.local/` is Sparkle's existing convention
-  for exactly this kind of per-install, gitignored, non-truth-source state (see Memory Structure
+  for exactly this kind of per-install, gitignored, non-truth-source state (see Sparkle Structure
   in `CLAUDE.md`); a target project may instead point it at its own gitignored convention.
 - **Whether a target project publishes its own SBOM is a separate decision**, independent of this
   loop, and doesn't block it either way.
@@ -298,7 +298,7 @@ Each step is useful on its own, so the work can stop after any of them.
 
 | Step | What | Needs Sparkle changes? |
 |---|---|---|
-| **0. Baseline, per project** | `/sparkle:ignite` gains the optional SBOM/toolchain/skill-map bootstrap (§ 4.0), and its Memory Refresh flow gains the SBOM diff | Yes, small: one optional step (mirrors the existing UAT-setup step) plus one addition to an existing refresh pass |
+| **0. Baseline, per project** | `/sparkle:ignite` gains the optional SBOM/toolchain/skill-map bootstrap (§ 4.0), and its Sparkle Refresh flow gains the SBOM diff | Yes, small: one optional step (mirrors the existing UAT-setup step) plus one addition to an existing refresh pass |
 | **1. Ship-time log entry** | `/sparkle:ship` writes one learner entry from the reflection's new Learner section and redraws the skill-map chart | Yes, small: reflection template plus one ship step |
 | **2. Plan-time preview + paired mode** | Learning preview in the plan; the TDD agent can pause after RED for a human GREEN | Yes, medium |
 | **3. `/sparkle:learn`** | Briefings, quizzes, the periodic external-study bundle | Yes, new command |
@@ -324,10 +324,10 @@ Each step is useful on its own, so the work can stop after any of them.
 
 ---
 
-## 9. The Dreaming Pass — keeping the rest of Memory from going stale, redundant, or self-contradictory
+## 9. The Dreaming Pass — keeping the rest of Sparkle's files from going stale, redundant, or self-contradictory
 
 A different concern from §§ 1-8, surfaced while reviewing them: the Learner Loop keeps a *human's*
-skill map current. Nothing keeps *Memory itself* current in the same sense — checked for content
+skill map current. Nothing keeps *Sparkle's files themselves* current in the same sense — checked for content
 that two files disagree about, content restated in two places that will quietly drift apart, or
 content that reads as settled but nothing backs it up anymore. Sleep does this for a working
 memory: it doesn't add new experience, it consolidates the old — strengthening what still matters,
@@ -337,7 +337,7 @@ discarding what turned out not to, resolving what no longer coheres. Hence the n
 
 | Mechanism | Catches | Stops at |
 |---|---|---|
-| `/sparkle:ignite` Memory Refresh (re-run) | The four canonical files drifting from the **codebase** | Doesn't compare files against **each other** |
+| `/sparkle:ignite` Sparkle Refresh (re-run) | The four canonical files drifting from the **codebase** | Doesn't compare files against **each other** |
 | `/sparkle:doctor` C12 (`placeholder-scan.sh`) | Unfilled template placeholders | Anything about content once it's filled in |
 | `/sparkle:doctor` C13 | Size/bloat, by byte count | Whether the bulk is redundant or legitimately large |
 | `/sparkle:doctor` C14 | One specific staleness case — `c4-glossary.md`'s hash vs. its source | Nothing else, by design |
@@ -367,7 +367,7 @@ evidence. It works for three structural reasons that don't hold anywhere else in
   something that can hold two files in mind at once and judge whether they agree.
 - **No single writer.** `/sparkle:ignite`, `/sparkle:plan`, `/sparkle:design`,
   `build-documentation-agent`, `/sparkle:reflect`, `/sparkle:c4`, and a human directly all write
-  into Memory. There's no equivalent to "`/sparkle:ship` is the only command that mutates
+  into Sparkle's files. There's no equivalent to "`/sparkle:ship` is the only command that mutates
   `_learned/`" to anchor the safety discipline to one place.
 - **Redundancy crosses files, not just within one.** A testing convention can live correctly in
   `standards.md` and also get restated, slightly differently, in a task plan — the two only ever
@@ -375,10 +375,10 @@ evidence. It works for three structural reasons that don't hold anywhere else in
 
 ### 9.4 A route that reuses machinery that already exists, rather than inventing a new one
 
-Fold detection into `/sparkle:ignite`'s Memory Refresh, on the **same cadence** as the SBOM refresh
+Fold detection into `/sparkle:ignite`'s Sparkle Refresh, on the **same cadence** as the SBOM refresh
 just designed in § 4.0 (re-run, 7-day/explicit/major-change trigger) — one clock for "how fresh is
-Memory," not two. Shape it like the existing refresh agents (`context/ignite/memory-refresh.md`
-R1-R3), but comparing Memory against *itself* instead of against the codebase:
+Sparkle," not two. Shape it like the existing refresh agents (`context/ignite/memory-refresh.md`
+R1-R3), but comparing Sparkle's files against *themselves* instead of against the codebase:
 
 - **A new refresh agent (R4: Cross-File Consistency)** reads `product.md`, `standards.md`,
   `architecture.md`, and `technology.md` **together**, not one at a time, and reports candidate
@@ -402,7 +402,7 @@ R1-R3), but comparing Memory against *itself* instead of against the codebase:
    trains the human to ignore the report, the same failure mode that makes a noisy linter worse
    than no linter. Needs testing against a real, mature project before committing to the
    mechanism — not assumed from the design alone.
-2. **Cost.** § 4.0's SBOM diff is cheap and mechanical; a four-file cross-read on every Memory
+2. **Cost.** § 4.0's SBOM diff is cheap and mechanical; a four-file cross-read on every Sparkle
    Refresh is neither. Worth gating behind a longer interval than 7 days, or making on-demand only?
 3. **Scope creep risk.** Does this stay at the four canonical files, or extend to `tasks/`,
    `creative/`, `research/` — much larger, much noisier, and not all still live?

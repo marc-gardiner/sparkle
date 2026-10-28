@@ -34,7 +34,7 @@ depends on the other's contents:
    and how deep you go (light → narrow queries; deep → full depth).
 
 If a referenced file is missing, proceed with what you have and record the gap in Open Questions —
-never hard-fail the lane on a missing memory file.
+never hard-fail the lane on a missing Sparkle file.
 
 ## Output Contract
 

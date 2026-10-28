@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for templates/sparkle-probe.sh's memory-directory detection.
+# Tests for templates/sparkle-probe.sh's .sparkle/ directory detection.
 #
 # ROADMAP Phase 36 renamed the directory the probe checks for from
 # memory-bank/ to .sparkle/, and its output keys from

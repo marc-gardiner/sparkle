@@ -34,7 +34,7 @@ none depends on another's contents:
    Ambiguity Profile, Activated Lanes — what uncertainty the research run was meant to reduce).
 
 If a referenced file is missing, proceed with what you have and record the gap as an Unknown
-input — never hard-fail the audit on a missing memory file.
+input — never hard-fail the audit on a missing Sparkle file.
 
 ## Apply the First-Principles Framework
 

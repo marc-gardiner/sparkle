@@ -46,7 +46,7 @@ over HTTPS, set `{ "env": { "CLAUDE_CODE_PLUGIN_PREFER_HTTPS": "1" } }` in
 cc --plugin-dir /path/to/sparkle
 ```
 
-After installation, run `/sparkle:ignite` to initialize Memory in your project.
+After installation, run `/sparkle:ignite` to set up Sparkle in your project.
 
 ## Plugin Structure
 
@@ -61,7 +61,7 @@ sparkle/
 │   ├── design.md          # Design decisions (Level 3-4)
 │   ├── doctor.md          # Git/config health check (on-demand)
 │   ├── go.md              # Single entrypoint (inference, status, cd, cleanup)
-│   ├── ignite.md          # Memory initialization (+ `e2e` / `ux` setup subcommands)
+│   ├── ignite.md          # Sparkle setup (+ `e2e` / `ux` setup subcommands)
 │   ├── plan.md            # Task planning (Level 2-4)
 │   ├── reflect.md         # Task reflection
 │   ├── research.md        # Evidence-driven research
@@ -112,7 +112,7 @@ sparkle/
 ├── context/                # Progressive context files (loaded on demand, never all at once)
 │   ├── levels/                  # Level 1-4 planning / implementation / reflection / close-out
 │   ├── build-steps/             # Per-step detail for /sparkle:build (step3-tdd, step8a-standards-check, step8b-adversarial-verification … step11-git-completion)
-│   ├── ignite/                  # /sparkle:ignite sub-flows (default flow, brownfield, permissions, memory refresh, e2e-init, ux-ingest, sbom-init)
+│   ├── ignite/                  # /sparkle:ignite sub-flows (default flow, brownfield, permissions, Sparkle refresh, e2e-init, ux-ingest, sbom-init)
 │   ├── verify/                  # /sparkle:verify sub-flows (code-verification, e2e)
 │   ├── c4-steps/                # Per-step detail for /sparkle:c4 (step5-container)
 │   ├── ship/                    # /sparkle:ship's sub-flows (merge-and-pr, trust-package, worktree + orphan cleanup)
@@ -126,7 +126,7 @@ sparkle/
 │   ├── pr-conventions.md        # PR title prefixes, bodies, labels, CODEOWNERS
 │   ├── git-operations.md        # commit/push/worktree mechanics
 │   ├── discovery.md             # In-flight work index from git refs
-│   ├── memory-manifest.md       # Canonical memory structure + drift classification (doctor C8/--normalize, init)
+│   ├── memory-manifest.md       # Canonical Sparkle structure + drift classification (doctor C8/--normalize, init)
 │   ├── slug-rules.md            # Canonical slug IDs (generation, collisions, immutability)
 │   ├── context-line.md          # Persistent context line (printed by every command)
 │   ├── complexity-evaluation.md # Level 1-4 scoring, routing, and per-level workflow sequence
@@ -155,7 +155,7 @@ sparkle/
 │   ├── c4-entity-extraction.md  # Per-language domain-entity extraction for c4-code
 │   ├── c4-external-integrations.md          # External-integration discovery + approval gate
 │   └── c4-iac-adapters.md       # IaC → container inventory adapters
-├── templates/              # Memory document templates + distributed scripts
+├── templates/              # Sparkle document templates + distributed scripts
 │   ├── CLAUDE-template.md
 │   ├── c4-code-template.md
 │   ├── c4-component-master-template.md
@@ -198,7 +198,7 @@ sparkle/
 │   ├── taxonomy-lint.sh         # T-001…T-010 over a task file; gates plan and build
 │   ├── glossary-lint.sh         # glossary drift against a project's c4-glossary.md
 │   ├── glossary-hash.sh         # THE canonical terms_input_hash the glossary pair agrees on
-│   ├── placeholder-scan.sh      # how much of a memory file is still its template (advisory)
+│   ├── placeholder-scan.sh      # how much of a Sparkle file is still its template (advisory)
 │   ├── investigation-guard.sh   # I1…I8 over a fix loop's iteration logs; gates build Steps 6, 7, 8a, 8b
 │   ├── adversarial-guard.sh     # AV1…AV6: every test the adversarial verifier keeps carries its clean-pass/variant-fail proof (build Step 8b)
 │   ├── spec-gate.sh             # opt-in Story Complete gate: nsm-validate over sparkle-config's universe_path (build entry, Step 7.4, task fast path)
@@ -248,7 +248,7 @@ sparkle/
 | `/sparkle:ship` | Close out the finished task, promote what it taught, and open the PR | All levels |
 | `/sparkle:c4` | Map the codebase as C4 architecture docs, built up from the code. Safe to re-run. | - |
 | `/sparkle:rules-index` | Rebuild your agent-rules index so dispatched agents pick up recent edits | - |
-| `/sparkle:ignite` | Set up Sparkle in this project — memory files, git config, optional browser E2E | - |
+| `/sparkle:ignite` | Set up Sparkle in this project — its files, git config, optional browser E2E | - |
 | `/sparkle:doctor` | Check git and config health, with a one-line fix for each problem found | - |
 
 **Purpose mirrors each command's own `description:` frontmatter, which is what the slash
@@ -283,7 +283,7 @@ The plugin spawns specialized subagents for complex work:
 - **Verifier** - Step 7 integration verification (full test suite + build + lint, plus `scripts/spec-gate.sh` when the project set a Story Complete `universe_path`), returns a structured verdict
 - **Standards Agent** - Step 8a: checks the phase diff against `agent-rules/`, the security checklist, the architecture, 12-factor/observability, API docs, the glossary, and change scope
 - **Adversarial Verifier** - Step 8b: attacks the finished phase — mutation-tests the diff, writes edge-case tests it must prove kill a variant; a real defect blocks, a survived mutant is logged to the Trust Ledger. Home of Phase 25's mutation check
-- **Documentation** - Memory updates
+- **Documentation** - Sparkle file updates
 
 ### Design Agents
 - **Architecture Design** - System design
@@ -315,7 +315,7 @@ Dispatched by `/sparkle:c4`, bottom-up: code → component → container → con
 - **Spec Writer** - Authors the `## Specification` for `/sparkle:plan` and `/sparkle:brainstorm` — the single owner of the spec standard
 - **Reflection Agent** - Task and ecosystem evaluation
 
-## Memory Structure
+## Sparkle Structure
 
 When initialized, the plugin creates:
 
@@ -339,7 +339,7 @@ When initialized, the plugin creates:
 └── .local/               # Gitignored advisory cache (never a truth source)
 ```
 
-There are **no mutable registry files** — git carries that state: the task registry is `git ls-tree <metadata_branch> .sparkle/tasks/`, the progress timeline is `git log` on the metadata branch, and the learning timeline is `git log -- .sparkle/agent-rules/_learned/`. In-flight work lives on `feature/*`/`task/*`/`chore/*` branch tips; completed/baseline state lives on `metadata_branch`. All memory writes reach protected branches via PR only (see `context/branch-routing.md`).
+There are **no mutable registry files** — git carries that state: the task registry is `git ls-tree <metadata_branch> .sparkle/tasks/`, the progress timeline is `git log` on the metadata branch, and the learning timeline is `git log -- .sparkle/agent-rules/_learned/`. In-flight work lives on `feature/*`/`task/*`/`chore/*` branch tips; completed/baseline state lives on `metadata_branch`. All Sparkle writes reach protected branches via PR only (see `context/branch-routing.md`).
 
 ## Key Features
 
@@ -368,10 +368,10 @@ skip and does not run — an unrecorded skip is an omission, not an optimisation
 A work item's position is a **node id on the workflow graph**, recorded in the append-only ledger in `tasks/<slug>.md` § Workflow Provenance and committed to the task's branch. An entry with `entered` and no `completed` *is* the interruption — resumption is re-entry at that node, not a separate check. Multiple tasks can be in-progress simultaneously. The graph's seven lanes cover the whole command surface, not just work items: `spec → build → verify → learn → land` is the tracked lifecycle, while `ops` (Stage 4) gives the knowledge-generation and repo-configuration commands — `c4`, `rules-index`, `ignite ux`, `ignite`, `doctor`, `roadmap`, `ignite e2e` — a real node each without a ledger entry, since they're task-independent and there is nothing to resume. `/sparkle:research` is the one lifecycle node that records conditionally: with a work slug it appends an entry at `spec.research`, with `--topic` it has no work file and records none. See `context/workflow-graph.md`.
 
 ### Protected-Branch Hygiene (v2)
-Sparkle never commits or merges locally into a protected branch (invariant 5), backed by `hooks/protected-branch-guard.sh` as a local defense-in-depth backstop — not a replacement for GitHub branch protection, which a given consumer repo may or may not have configured. Every command runs discovery (fetch + in-flight branch index) first, refuses to operate over uncommitted memory edits, reads memory state via `git show <branch>:...`, and routes writes per `context/branch-routing.md` — feature work on `feature/<slug>`, admin operations on the rolling `chore/sparkle-admin` PR.
+Sparkle never commits or merges locally into a protected branch (invariant 5), backed by `hooks/protected-branch-guard.sh` as a local defense-in-depth backstop — not a replacement for GitHub branch protection, which a given consumer repo may or may not have configured. Every command runs discovery (fetch + in-flight branch index) first, refuses to operate over uncommitted Sparkle edits, reads Sparkle state via `git show <branch>:...`, and routes writes per `context/branch-routing.md` — feature work on `feature/<slug>`, admin operations on the rolling `chore/sparkle-admin` PR.
 
 ### Dedicated Metadata Lane (teams)
-Teams can route memory bookkeeping through a fixed-name, unprotected `sparkle-metadata` branch that CI auto-syncs to the protected `pr_target` — keeping protected branches free of doc-only PR/deploy churn. Mode is derived from config; `/sparkle:ignite` proposes it and `/sparkle:doctor` verifies it. See `context/metadata-branch-sync.md`.
+Teams can route Sparkle bookkeeping through a fixed-name, unprotected `sparkle-metadata` branch that CI auto-syncs to the protected `pr_target` — keeping protected branches free of doc-only PR/deploy churn. Mode is derived from config; `/sparkle:ignite` proposes it and `/sparkle:doctor` verifies it. See `context/metadata-branch-sync.md`.
 
 ### Model Selection Strategy
 Different models are used for different tasks:
@@ -405,7 +405,7 @@ Claude-Code-plugin-distribution trade, not a dispatch-layer one.
 
 ## Development
 
-**This repo is not built using Sparkle.** It has no Memory directory of its own and isn't dogfooded on itself, so `CLAUDE.md` — not a `/sparkle:*` workflow — is what governs how work on this codebase actually happens. New to the codebase? [`docs/technical-guide.md`](docs/technical-guide.md) is a diagram-first orientation to the workflow graph, subagent tiering, and memory/branch routing — read it before this file's Plugin Structure tree if you want the "why" before the "where." Read [`docs/guiding-principles.md`](docs/guiding-principles.md) before making non-trivial changes to `commands/`, `agents/`, or `context/`, and before any audit/analysis pass over the plugin itself (context-economy or agent-security review, a `/futures`-style structural pass, etc.). It documents the lenses used to find the issues tracked in `ROADMAP.md` (Lens 1 in Phase 11, Lens 2 in Phases 2-3, Lens 3 in Phase 33), written so they can be re-applied rather than re-derived each time.
+**This repo is not built using Sparkle.** It has no `.sparkle/` directory of its own and isn't dogfooded on itself, so `CLAUDE.md` — not a `/sparkle:*` workflow — is what governs how work on this codebase actually happens. New to the codebase? [`docs/technical-guide.md`](docs/technical-guide.md) is a diagram-first orientation to the workflow graph, subagent tiering, and where Sparkle writes land and branch routing — read it before this file's Plugin Structure tree if you want the "why" before the "where." Read [`docs/guiding-principles.md`](docs/guiding-principles.md) before making non-trivial changes to `commands/`, `agents/`, or `context/`, and before any audit/analysis pass over the plugin itself (context-economy or agent-security review, a `/futures`-style structural pass, etc.). It documents the lenses used to find the issues tracked in `ROADMAP.md` (Lens 1 in Phase 11, Lens 2 in Phases 2-3, Lens 3 in Phase 33), written so they can be re-applied rather than re-derived each time.
 
 ### Project Tech Stack
 - **Markdown** — every command, agent, and context file. This is the product; the code exists to gate it
@@ -485,6 +485,6 @@ Two adaptations, because no sparkle command opens a PR here:
 
 ## Templates
 
-The `templates/` directory contains starter templates for Memory files. These are used by `/sparkle:ignite` when setting up new projects.
+The `templates/` directory contains starter templates for Sparkle files. These are used by `/sparkle:ignite` when setting up new projects.
 
 The `CLAUDE-template.md` is the main template that should be copied to a project's `CLAUDE.md` after initialization - it provides guidance to Claude Code for projects using this workflow.

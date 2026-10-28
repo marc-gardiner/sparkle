@@ -1,7 +1,7 @@
 # Skill map — the Learner Loop's study curriculum for the human running Sparkle
 # (docs/learner-loop-design.md § 5). Generated once by /sparkle:ignite's optional Learner Loop
 # setup step, from sbom.cdx.json's direct components grouped into skill areas (§ 3.3); kept
-# current by the same command's Memory Refresh flow on re-run (§ 4.0).
+# current by the same command's Sparkle Refresh flow on re-run (§ 4.0).
 #
 # Scores are placeholders on first write — /sparkle:ignite proposes the arm/component grouping,
 # not a skill assessment. Per § 2 principle 3, scores move only with evidence and the human's

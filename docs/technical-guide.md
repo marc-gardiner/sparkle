@@ -41,7 +41,7 @@ flowchart LR
     end
 
     subgraph Project["Consumer project"]
-        Memory[".sparkle/ Memory<br/>tasks, roadmap, standards, architecture..."]
+        Memory[".sparkle/ folder<br/>tasks, roadmap, standards, architecture..."]
         Code["Source code"]
     end
 
@@ -67,7 +67,7 @@ Three things worth noticing here before the rest of the guide:
 - **Context is pulled, not pushed.** Nothing loads `context/` wholesale. A command or
   agent reads exactly the files its current branch through the workflow graph needs —
   see §5.
-- **Memory is the only shared state.** There is no database and no server-side session.
+- **The `.sparkle/` folder is the only shared state.** There is no database and no server-side session.
   Everything Sparkle "remembers" between commands, between tasks, and between
   contributors is a file in `.sparkle/`, committed to git like any other change.
 
@@ -203,7 +203,7 @@ flowchart TD
     BO --> W3["Verifier<br/>Haiku — run and report"]
     BO --> W4["Standards Agent<br/>Sonnet — rules, security, architecture"]
     BO --> W6["Adversarial Verifier<br/>Opus — mutation + edge-case tests, evidence not opinion"]
-    BO --> W5["Documentation Agent<br/>Haiku — Memory updates"]
+    BO --> W5["Documentation Agent<br/>Haiku — Sparkle file updates"]
 
     BO --> Done(["PHASE_COMPLETE — a human runs the next phase"])
 ```
@@ -355,7 +355,7 @@ rounded off, because a half-fit is evidence about the vocabulary.
 
 ---
 
-## 4. Memory and where writes land
+## 4. Sparkle's files and where writes land
 
 `.sparkle/` is the only shared state (§1). Every path in it falls into exactly one of two
 buckets, and the bucket decides which branch a write rides and which branch it's PR'd

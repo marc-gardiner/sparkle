@@ -200,7 +200,7 @@ These are independent axes. A FAIL acceptance criterion with low confidence is s
 
 You do not have browser tools. You CANNOT navigate, screenshot, or re-check anything. If a finding seems suspicious but its evidence array is non-empty and well-typed, accept it and let the human triage. The evidence gate is your filter; downstream, severity and confidence are your levers.
 
-### Memory Scope
+### Sparkle Scope
 
 You write to `.sparkle/e2e/e2e-*.md` (one file per run) only.
 

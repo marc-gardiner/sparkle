@@ -93,7 +93,7 @@ Use `/sparkle:roadmap` to:
 - Create versions and manage version lifecycle (activate, release)
 - Link tasks to features
 
-## Memory Integration
+## Sparkle Integration
 
 There is no monolithic roadmap file and no task registry file. The roadmap is **per-entity files** read from the metadata branch; the task registry **is** `git ls-tree <metadata_branch> .sparkle/tasks/` plus in-flight branch tips from discovery.
 
@@ -132,7 +132,7 @@ Every mutating operation in this command (except `feature link`/`unlink` of an i
    was merged or closed, reset chore/sparkle-admin to the new
    origin/<metadata_branch> HEAD and open a fresh PR before writing.
 2. Chore ops skip worktrees — stash-around-checkout in the primary checkout:
-   stash (only if dirty with NON-memory changes; dirty memory state
+   stash (only if dirty with NON-Sparkle changes; dirty Sparkle state
    already halted at the Clean-Tree Gate), checkout chore/sparkle-admin
    (create off origin/<metadata_branch> if missing).
 3. Make this operation's edits.
@@ -217,16 +217,16 @@ The flag is informational — does NOT block the workflow.
 
 ## Version Gate
 
-Before processing any operation, verify memory compatibility.
+Before processing any operation, verify Sparkle compatibility.
 
 1. Use **Glob** to check if `.sparkle/sparkle-config.md` exists.
 
 2. **If sparkle-config.md does not exist:**
    ```
-   MEMORY VERSION UNKNOWN
+   SPARKLE VERSION UNKNOWN
 
    No .sparkle/sparkle-config.md found.
-   Run /sparkle:ignite to initialize or update your memory.
+   Run /sparkle:ignite to set up or update Sparkle in this project.
    ```
    **STOP** — do not proceed.
 
@@ -238,13 +238,13 @@ Before processing any operation, verify memory compatibility.
    - If project major.minor matches plugin major.minor: **Continue** to operations.
    - If project version is older:
      ```
-     MEMORY VERSION MISMATCH
+     SPARKLE VERSION MISMATCH
 
-     Project memory: v[project_version]
+     Project Sparkle:  v[project_version]
      Installed plugin:      v[plugin_version]
 
-     This project's Memory predates the current release.
-     Run /sparkle:ignite to refresh your memory to the latest format.
+     This project's Sparkle files predate the current release.
+     Run /sparkle:ignite to bring this project's Sparkle files to the latest format.
      ```
      **STOP** — do not proceed until the refresh is complete.
 

@@ -265,4 +265,4 @@ Core capabilities this product provides:
 
 ## Last Refreshed
 
-[Date of last memory refresh]
+[Date of last Sparkle refresh]

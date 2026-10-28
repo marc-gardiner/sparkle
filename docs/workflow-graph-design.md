@@ -100,7 +100,7 @@ Four required fields. Everything else appears only when a node actually needs it
 ```yaml
 - id: entry.sync-check
   kind: guard
-  does: Fetch refs and refuse to run over uncommitted memory edits
+  does: Fetch refs and refuse to run over uncommitted Sparkle edits
   next: entry.resume-check
 ```
 
@@ -261,7 +261,7 @@ Combined with §3c, the property is: *the path is a pure function of the graph, 
 
 **Primary — the transition check.** A node cannot be *entered* unless the itinerary permits it next. Writing the provenance entry **is** the gate; it fails closed. This is where deviation is caught.
 
-**Backstop — a `PreToolUse` hook.** The transition check only fires when something honours the transition. The hook catches work that **bypasses it entirely** — a commit, a memory write, or a subagent dispatch that no node authorised.
+**Backstop — a `PreToolUse` hook.** The transition check only fires when something honours the transition. The hook catches work that **bypasses it entirely** — a commit, a Sparkle write, or a subagent dispatch that no node authorised.
 
 Scope the hook to **high-signal tools only** (`Bash(git commit)`, writes under `.sparkle/`, `Task` dispatch). A hook that inspects every `Read` would fire constantly, add latency to the hottest path, and train people to disable it — which costs more than it catches. Sparkle already ships `PermissionRequest` and `SessionEnd` hooks, so the mechanism is proven in this plugin; `PreToolUse` is new but the same shape.
 
@@ -603,7 +603,7 @@ says exactly what the tokens said, in a form the GPS can read. Stage 1 did not
 catch it because nothing was entering nodes, so no edge was ever taken.
 
 **The open-node backstop is decidable on writes and undecidable on commits.**
-§3d says the hook catches "a commit, a memory write, or an agent dispatch that no
+§3d says the hook catches "a commit, a Sparkle write, or an agent dispatch that no
 node authorised", treating the three as equivalent. They are not, and the reason
 is the hook's own timing: `PreToolUse` fires *before* the tool runs. A write that
 *closes* a node still sees it open, so it passes correctly. The **commit of that
@@ -812,6 +812,6 @@ adopt either name.
 - **Are eight lanes right?** Derived from reading the command surface, not from a model of the SDLC. Revisable without schema change — deliberately so.
 - ~~**Does `entry` stay one path?**~~ **Settled in Stage 2 (§9c): yes, one path, subset by `skip_when`.** The guards are genuinely shared; what varies is which are redundant on a given invocation, which is what `skip_when` says. A second entry point would duplicate the chain to encode a fact the first can already carry.
 - **How much of the route does a user see at once?** A GPS shows the next turn, not the whole trip. The likely answer is: current node + `does` + distance to the next `end`, with the full path available on request. Worth settling in Stage 1, since it determines how much `go` prints on every invocation.
-- **Which branch carries the provenance?** Settled that it lives on the work item (§3c), but `context/branch-routing.md` splits memory writes into **Work-Specific** (rides `feature/<slug>`) and **Core State** (flows to `metadata_branch`). Provenance is work-specific during the run, but the completed ledger is exactly the kind of history the archive should preserve. Decide whether it migrates at archive time or is copied — fragmenting it across two branches is the outcome to avoid.
+- **Which branch carries the provenance?** Settled that it lives on the work item (§3c), but `context/branch-routing.md` splits Sparkle writes into **Work-Specific** (rides `feature/<slug>`) and **Core State** (flows to `metadata_branch`). Provenance is work-specific during the run, but the completed ledger is exactly the kind of history the archive should preserve. Decide whether it migrates at archive time or is copied — fragmenting it across two branches is the outcome to avoid.
 - **What happens when a developer goes off-graph** — edits by hand, runs commands out of order, or resumes work Sparkle did not start? Detection is already solved: the adjacency check (§3c) fires on an illegal transition. What is undecided is the **response** — repair the provenance and re-anchor, or refuse and ask. Currently `go.md` falls back to team status and says why; that fallback stays until the graph can do better.
 - **How much provenance is too much?** One entry per node entered, on every work item, in git. Cheap per entry, but a long build with a busy fix loop could produce a lot of them. Worth measuring in Stage 3 rather than pre-optimising — and worth remembering that the loop iterations are the entries most worth keeping, since they are the evidence Phase 13b needs.
