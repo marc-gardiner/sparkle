@@ -499,3 +499,103 @@ t "ENH-03: a name that is a PREFIX of a committed name is not present"
   printf 'src/app.ts\n' > "$TEST_TMP/e03d.txt"
   run_guard "$R03d" --expect "$TEST_TMP/e03d.txt"
   expect_exit 1
+
+# --- C6 workers-dispatched (ROADMAP.md Phase 96) ---------------------------------
+#
+# The first live `/sparkle:task --full` run had the build orchestrator do the TDD,
+# verify, standards and adversarial steps itself and write a ledger saying they ran.
+# The ledger validator accepted it: it checks the ledger's shape, not that work was done.
+# C6 asks the dispatch log the workflow hook keeps (hooks/workflow-transition-guard.sh).
+
+WORKERS6="build-tdd-agent build-verifier-agent build-standards-agent build-adversarial-verifier-agent"
+
+# mk_build <branch> — a repo on <branch> whose task file has opened build.build.
+mk_build() {
+  local repo slug="${1#*/}"
+  repo=$(mk_repo)
+  git -C "$repo" checkout -qb "$1"
+  mkdir -p "$repo/.sparkle/tasks"
+  printf '# t\n\n## Workflow Provenance\n\n```yaml\nprovenance:\n  - node: build.build\n    entered: 2026-10-28T12:21:32Z\n```\n' > "$repo/.sparkle/tasks/$slug.md"
+  git -C "$repo" add -A
+  git -C "$repo" commit -qm "build($slug): open phase"
+  printf '%s' "$repo"
+}
+
+# log_dispatch <repo> <agent> <slug> — what the hook writes.
+log_dispatch() {
+  printf '1\t%s\t%s\n' "$2" "$3" >> "$1/.git/sparkle-dispatches.log"
+}
+
+t "C6: a build whose workers were never dispatched fails, naming each worker"
+  R6=$(mk_build task/demo)
+  run_guard "$R6"
+  expect_exit 1
+  expect_out "C6 workers-dispatched"
+  expect_out "build-tdd-agent"
+  expect_out "build-adversarial-verifier-agent"
+
+t "C6: with all four workers logged for the item, it passes"
+  R6b=$(mk_build task/demo)
+  for w in $WORKERS6; do log_dispatch "$R6b" "$w" demo; done
+  run_guard "$R6b"
+  expect_exit 0
+
+t "C6: a feature/ branch is judged the same as a task/ one"
+  R6c=$(mk_build feature/demo)
+  run_guard "$R6c"
+  expect_exit 1
+  expect_out "C6 workers-dispatched"
+
+t "C6: one missing worker fails and names only that worker"
+  R6d=$(mk_build task/demo)
+  for w in build-tdd-agent build-verifier-agent build-standards-agent; do log_dispatch "$R6d" "$w" demo; done
+  run_guard "$R6d"
+  expect_exit 1
+  expect_out "build-adversarial-verifier-agent"
+  expect_no_out "no dispatch of build-tdd-agent"
+
+t "C6: workers logged for a DIFFERENT item do not count"
+  R6e=$(mk_build task/demo)
+  for w in $WORKERS6; do log_dispatch "$R6e" "$w" other-item; done
+  run_guard "$R6e"
+  expect_exit 1
+
+t "C6: a dispatch logged with no slug counts for nothing"
+  R6f=$(mk_build task/demo)
+  for w in $WORKERS6; do log_dispatch "$R6f" "$w" ""; done
+  run_guard "$R6f"
+  expect_exit 1
+
+t "C6: a branch that is not feature/ or task/ is untouched"
+  R6g=$(mk_repo)
+  commit_files "$R6g" src/a.py
+  run_guard "$R6g"
+  expect_exit 0
+
+t "C6: a task branch whose task file never opened build.build is untouched"
+  R6h=$(mk_repo)
+  git -C "$R6h" checkout -qb task/demo
+  mkdir -p "$R6h/.sparkle/tasks"
+  printf '# t\n\n## Workflow Provenance\n\n```yaml\nprovenance:\n  - node: spec.intake\n    entered: 2026-10-28T12:20:55Z\n```\n' > "$R6h/.sparkle/tasks/demo.md"
+  git -C "$R6h" add -A; git -C "$R6h" commit -qm task
+  run_guard "$R6h"
+  expect_exit 0
+
+t "C6: a CRLF task file is still recognised as a build"
+  R6i=$(mk_build task/demo)
+  sed -i 's/$/\r/' "$R6i/.sparkle/tasks/demo.md"
+  git -C "$R6i" add -A; git -C "$R6i" commit -qm crlf
+  run_guard "$R6i"
+  expect_exit 1
+  expect_out "C6 workers-dispatched"
+
+t "C6: with no dispatch log at all it fails closed and says why"
+  R6j=$(mk_build task/demo)
+  run_guard "$R6j"
+  expect_exit 1
+  expect_out "no dispatch log"
+
+t "C6: it has no override — --skip-workers is rejected, not honoured"
+  R6k=$(mk_build task/demo)
+  run_guard "$R6k" --skip-workers
+  expect_exit 2
