@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **E1a result recorded in `docs/orchestrator-cost-findings.md`.** One run of
+  `/sparkle:task --full` on the Hello World fixture, with every worker the build orchestrator
+  dispatches costed on the 5.5 models. The orchestrator took 14.9% of the run and 11 turns.
+  ROADMAP Phase 96.
+
 ## [9.3.5] - 2026-10-28
 
 A build phase can no longer pass the commit guard unless the TDD, verifier, standards and
