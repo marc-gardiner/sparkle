@@ -135,9 +135,14 @@ bash scripts/hello-world-check.sh
 - **The transcript-location assumption in `metrics.py`'s `find_transcript`**
   (`~/.claude/projects/<encoded-cwd>/<session_id>.jsonl`) is unconfirmed
   against a live run — the glob fallback exists precisely because of that.
-- **`turns_removed_per_dispatch` and `grounding_ratio`** are documented
-  stubs, not implemented — the former needs a paired delegated/non-delegated
-  run to diff against, the latter needs ROADMAP.md Phase 22's machinery.
+- **Per-dispatch numbers are an estimate, not a paired measurement.**
+  `metrics.py` (schema 2) lists every subagent that ran with its turns, cold
+  start, peak context, cost and a `delegation_margin_usd`: what the dispatch
+  saved or lost against the parent doing the same work inline. The margin
+  counts cache writes only and assumes the parent would have taken in the same
+  work, so use it to rank dispatches. A direct measurement still needs a paired
+  delegated/non-delegated run. `grounding_ratio` is still a stub, waiting on
+  ROADMAP.md Phase 22's machinery.
 - **`compare.py`'s quality gate needs `coverage_paths` in the config to say
   anything about coverage.** The globs are no longer hardcoded to Python in
   `main()`, but nothing infers them from the SUT either: a project that does

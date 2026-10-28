@@ -868,7 +868,7 @@ That question is why the component existed, and it is the thing that got rebuilt
 
 **New capabilities this roadmap now requires of it** (the original did not need these):
 
-- [ ] **Turns removed per dispatch**, so subagent value is measurable rather than argued. `metrics.py` has the field (`turns_removed_per_dispatch`) but leaves it `null` — it needs a paired delegated/non-delegated run to diff against, which doesn't exist yet. See Phase 27 (subagent roster audit).
+- [ ] **Turns removed per dispatch**, so subagent value is measurable rather than argued. `metrics.py` now reports a per-dispatch `delegation_margin_usd` estimate (schema 2; writes only, see `benchmark/README.md`). Measuring it directly still needs a paired delegated/non-delegated run, which doesn't exist yet. See Phase 27 (subagent roster audit).
 - [ ] **Grounding ratio per run** (Phase 22 — outcome-based evidence). `metrics.py` has the field (`grounding_ratio`) but leaves it `null` — it needs Phase 22's machinery, which doesn't exist yet.
 - [ ] **Serve as the eval gate** that `context/model-selection-strategy.md:200` already mandates, unblocking Phase 21's effort sweep and cache work and Phase 11's single-rule test. The mechanism exists and has a Level 1 baseline (2026-10-28); anything that needs a Level 2-4 comparison still needs a heavier fixture.
 

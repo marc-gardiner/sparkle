@@ -211,7 +211,8 @@ class TestSummarizeRun:
         assert summary["totals"]["turns"] == 2
         assert summary["totals"]["sub_agent_dispatch_count"] == 1
         assert summary["phases"][0]["status_marker"] == "TASK SLUG:"
-        assert summary["turns_removed_per_dispatch"] is None
+        # Replaced by per-dispatch records (TestPerDispatch); the null field is gone.
+        assert "turns_removed_per_dispatch" not in summary
         assert summary["grounding_ratio"] is None
 
     def test_reads_subagent_transcripts_beside_the_main_one(self, tmp_path):
@@ -247,3 +248,112 @@ class TestSummarizeRun:
         assert summary["phases"] == []
         assert summary["totals"]["turns"] == 0
         assert summary["totals"]["cost_per_turn_usd"] is None
+
+
+# ---------------------------------------------------------------------------
+# per-dispatch attribution (ROADMAP.md Phase 27's metric, in a form one run can compute)
+# ---------------------------------------------------------------------------
+
+class TestPerDispatch:
+    """One subagent file is one dispatch that actually ran; its .meta.json names
+    the agent type and the tool call that started it. A dispatch the hooks
+    blocked leaves a tool_use in the main transcript and no file at all."""
+
+    def _stage(self, tmp_path, *, with_meta=True):
+        run_dir = tmp_path / "run"
+        run_dir.mkdir()
+        cwd = tmp_path / "sut"
+        cwd.mkdir()
+        write_jsonl(run_dir / "c.harness.log", [
+            {"event": "phase_start", "phase": "task", "timestamp": "t0", "session_id": "sess-1"},
+        ])
+        session_dir = tmp_path / "projects" / bm.encode_cwd(cwd)
+        subdir = session_dir / "sess-1" / "subagents"
+        subdir.mkdir(parents=True)
+        write_jsonl(session_dir / "sess-1.jsonl", [
+            {"message": {"id": "m1", "model": "claude-opus-5-5",
+                         "usage": {"input_tokens": 10, "cache_read_input_tokens": 1000,
+                                   "cache_creation_input_tokens": 500, "output_tokens": 20},
+                         "content": [{"type": "tool_use", "id": "tu1", "name": "Agent",
+                                      "input": {"subagent_type": "sparkle:build-tdd-agent"}}]}},
+            {"message": {"id": "m2", "model": "claude-opus-5-5",
+                         "usage": {"input_tokens": 10, "cache_read_input_tokens": 2000,
+                                   "cache_creation_input_tokens": 100, "output_tokens": 30},
+                         "content": [{"type": "tool_use", "id": "tu2", "name": "Agent",
+                                      "input": {"subagent_type": "sparkle:build-tdd-agent"}}]}},
+        ])
+        write_jsonl(subdir / "agent-a1.jsonl", [
+            {"message": {"id": "s1", "model": "claude-sonnet-5-5",
+                         "usage": {"input_tokens": 2, "cache_creation_input_tokens": 30000, "output_tokens": 100}}},
+            # The same response again (one line per content block): counted once.
+            {"message": {"id": "s1", "model": "claude-sonnet-5-5",
+                         "usage": {"input_tokens": 2, "cache_creation_input_tokens": 30000, "output_tokens": 100}}},
+            {"message": {"id": "s2", "model": "claude-sonnet-5-5",
+                         "usage": {"input_tokens": 2, "cache_read_input_tokens": 30000,
+                                   "cache_creation_input_tokens": 1000, "output_tokens": 400}}},
+        ])
+        if with_meta:
+            (subdir / "agent-a1.meta.json").write_text(json.dumps({
+                "agentType": "sparkle:build-tdd-agent", "toolUseId": "tu1", "description": "TDD the flag",
+            }), encoding="utf-8")
+        return run_dir, cwd, tmp_path / "projects"
+
+    def test_one_record_per_subagent_file_with_type_from_meta(self, tmp_path):
+        run_dir, cwd, root = self._stage(tmp_path)
+        summary = bm.summarize_run(run_dir, "c", cwd, transcript_root=root)
+        assert len(summary["subagents"]) == 1
+        rec = summary["subagents"][0]
+        assert rec["agent_type"] == "sparkle:build-tdd-agent"
+        assert rec["description"] == "TDD the flag"
+        assert rec["model"] == "claude-sonnet-5-5"
+        assert rec["turns"] == 2
+        assert rec["cache_creation"] == 31000
+        assert rec["cold_start_tokens"] == 30000
+        assert rec["result_tokens"] == 400
+
+    def test_peak_context_is_the_largest_single_request(self, tmp_path):
+        run_dir, cwd, root = self._stage(tmp_path)
+        summary = bm.summarize_run(run_dir, "c", cwd, transcript_root=root)
+        # input + cache_read + cache_creation of the biggest response, not a sum over turns.
+        assert summary["peak_context"] == {"main_loop": 2110, "subagent_max": 31002}
+        assert summary["subagents"][0]["peak_context"] == 31002
+
+    def test_cost_of_a_dispatch_uses_its_own_model(self, tmp_path):
+        run_dir, cwd, root = self._stage(tmp_path)
+        rec = bm.summarize_run(run_dir, "c", cwd, transcript_root=root)["subagents"][0]
+        # 4 in @ $2 + 30000 read @ $0.10 + 31000 write @ $4 + 500 out @ $10, per million.
+        assert rec["cost_usd"] == round(4 * 2 / 1e6 + 30000 * 0.10 / 1e6 + 31000 * 4 / 1e6 + 500 * 10 / 1e6, 4)
+
+    def test_delegation_margin_is_negative_when_cold_start_dwarfs_the_work(self, tmp_path):
+        run_dir, cwd, root = self._stage(tmp_path)
+        summary = bm.summarize_run(run_dir, "c", cwd, transcript_root=root)
+        rec = summary["subagents"][0]
+        # X = 1000 written after the first turn, K = 30000 cold start, R = 400 returned.
+        # Opus parent writes $8/M, Sonnet worker $4/M:
+        #   X*8 - ((K+X)*4 + R*8) = 8000 - (124000 + 3200) = -119200 (micro-dollars)
+        assert rec["delegation_margin_usd"] == -0.1192
+        assert summary["parent_model"] == "claude-opus-5-5"
+        assert "writes only" in summary["delegation_margin_basis"]
+
+    def test_a_dispatch_with_no_subagent_file_is_counted_as_not_run(self, tmp_path):
+        run_dir, cwd, root = self._stage(tmp_path)
+        summary = bm.summarize_run(run_dir, "c", cwd, transcript_root=root)
+        assert summary["subagent_dispatches"] == {"sparkle:build-tdd-agent": 2}
+        assert summary["dispatches_not_run"] == 1  # tu2 was blocked
+
+    def test_without_meta_files_the_type_is_unknown_and_not_run_is_unknowable(self, tmp_path):
+        run_dir, cwd, root = self._stage(tmp_path, with_meta=False)
+        summary = bm.summarize_run(run_dir, "c", cwd, transcript_root=root)
+        assert summary["subagents"][0]["agent_type"] == "(unknown)"
+        assert summary["dispatches_not_run"] is None
+
+    def test_no_main_loop_responses_means_no_margin(self, tmp_path):
+        run_dir, cwd, root = self._stage(tmp_path)
+        write_jsonl(root / bm.encode_cwd(cwd) / "sess-1.jsonl", [])
+        summary = bm.summarize_run(run_dir, "c", cwd, transcript_root=root)
+        assert summary["parent_model"] is None
+        assert summary["subagents"][0]["delegation_margin_usd"] is None
+
+    def test_schema_version_marks_the_new_shape(self, tmp_path):
+        run_dir, cwd, root = self._stage(tmp_path)
+        assert bm.summarize_run(run_dir, "c", cwd, transcript_root=root)["metrics_schema"] == 2

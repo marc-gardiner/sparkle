@@ -13,6 +13,14 @@ reported separately (never collapsed into one number) and per-phase, per
 subagent-dispatch. Grounding ratio (ROADMAP.md Phase 22) is a documented
 stub here, not implemented — it needs Phase 22's machinery first.
 
+Per-dispatch attribution (schema 2): Claude Code writes each subagent that
+actually ran to its own `subagents/agent-<id>.jsonl`, with an
+`agent-<id>.meta.json` beside it naming the agent type and the tool call that
+started it. One file is therefore one dispatch, so a run's `subagents` list
+carries turns, tokens, cold start, peak context and cost per dispatch. A
+dispatch that a hook blocked leaves a tool call in the main transcript and no
+file, which is why `dispatches_not_run` can be non-zero.
+
 Schema note: like harness.py, the `claude -p --output-format json` result
 schema and the on-disk transcript location are read defensively and are
 NOT confirmed against a live run in this pass (see benchmark/README.md).
@@ -84,6 +92,93 @@ def bucket_cost(bucket: dict, model: str) -> float:
         + bucket["cache_creation"] / 1_000_000 * rate["cache_creation"]
         + bucket["output"] / 1_000_000 * rate["output"]
     )
+
+
+def _num(v) -> int:
+    return int(v) if isinstance(v, (int, float)) else 0
+
+
+def response_context(usage: dict) -> int:
+    """Tokens one request had to carry: fresh input plus everything read from
+    or written to the cache. The largest of these over a run is its peak
+    context, the number a window budget is about."""
+    return sum(_num(usage.get(api_name)) for key, api_name in USAGE_KEYS.items() if key != "output")
+
+
+def read_subagent_meta(sub_path: Path) -> dict:
+    """The `agent-<id>.meta.json` beside a subagent transcript, or {} when it
+    is missing or unreadable (older Claude Code versions wrote none)."""
+    try:
+        data = json.loads(sub_path.with_suffix(".meta.json").read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def delegation_margin_usd(rec: dict, parent_model: Optional[str]) -> Optional[float]:
+    """Estimated dollars one dispatch saved (positive) or lost (negative)
+    against doing the same work inline in the parent's context.
+
+    Inline, the parent would have written the work's X tokens at its own write
+    rate. Delegated, the worker writes its cold start K plus the same X at the
+    worker's write rate, and the parent writes the R tokens that come back.
+    X is the worker's cache writes after its first turn. This ignores reads
+    and output, and assumes the parent would have taken in the same X, so
+    treat it as an estimate that is good for ranking, not a measurement."""
+    if parent_model is None or not rec["turns"]:
+        return None
+    w_parent = _rate_for(parent_model)["cache_creation"]
+    w_worker = _rate_for(rec["model"])["cache_creation"]
+    cold = rec["cold_start_tokens"]
+    work = max(0, rec["cache_creation"] - cold)
+    margin = work * w_parent - ((cold + work) * w_worker + rec["result_tokens"] * w_parent)
+    return round(margin / 1_000_000, 4)
+
+
+def summarize_dispatch(events: list, meta: dict) -> dict:
+    """One subagent transcript as one dispatch record. Each response is counted
+    once however many transcript lines it was split across."""
+    bucket = empty_bucket()
+    seen: set = set()
+    cost = 0.0
+    model = None
+    cold_start = 0
+    result_tokens = 0
+    peak = 0
+    for ev in events:
+        msg = ev.get("message", {})
+        if not isinstance(msg, dict):
+            continue
+        usage = msg.get("usage")
+        if not (isinstance(usage, dict) and any(k in usage for k in USAGE_KEYS.values())):
+            continue
+        response_id = msg.get("id")
+        if response_id:
+            key = (response_id, ev.get("requestId"))
+            if key in seen:
+                continue
+            seen.add(key)
+        this_model = msg.get("model", "unknown")
+        if model is None:
+            model = this_model
+            cold_start = _num(usage.get(USAGE_KEYS["cache_creation"]))
+        one = empty_bucket()
+        add_usage(one, usage)
+        cost += bucket_cost(one, this_model)
+        add_usage(bucket, usage)
+        result_tokens = _num(usage.get(USAGE_KEYS["output"]))
+        peak = max(peak, response_context(usage))
+    return {
+        "agent_type": meta.get("agentType", "(unknown)"),
+        "description": meta.get("description"),
+        "tool_use_id": meta.get("toolUseId"),
+        "model": model or "unknown",
+        **bucket,
+        "cold_start_tokens": cold_start,
+        "peak_context": peak,
+        "result_tokens": result_tokens,
+        "cost_usd": round(cost, 4),
+    }
 
 
 def encode_cwd(cwd: Path) -> str:
@@ -188,6 +283,7 @@ def summarize_run(run_dir: Path, label: str, cwd: Path, transcript_root: Optiona
 
     session_ids = sorted({r["session_id"] for r in log_records if "session_id" in r})
     events: list = []
+    sub_files: list = []  # (events, meta) per subagent that actually ran
     for sid in session_ids:
         transcript = find_transcript(sid, cwd, transcript_root)
         if transcript:
@@ -195,12 +291,17 @@ def summarize_run(run_dir: Path, label: str, cwd: Path, transcript_root: Optiona
             # Every line of a subagent file is subagent work, whatever its
             # own isSidechain field says, so bucket it as such explicitly.
             for sub in find_subagent_transcripts(transcript):
-                events.extend({**ev, "isSidechain": True} for ev in parse_transcript(sub))
+                sub_events = parse_transcript(sub)
+                sub_files.append((sub_events, read_subagent_meta(sub)))
+                events.extend({**ev, "isSidechain": True} for ev in sub_events)
 
     main_loop = empty_bucket()
     subagents = empty_bucket()
     by_model: dict = {}
     dispatches: dict = {}
+    dispatch_ids: set = set()
+    main_models: dict = {}
+    main_peak = 0
     # One API response arrives as one transcript line PER CONTENT BLOCK, each
     # repeating the response's full `usage` — counted once per response, not
     # once per line, or turns and cost are multiplied by the block count (bug
@@ -218,6 +319,8 @@ def summarize_run(run_dir: Path, label: str, cwd: Path, transcript_root: Optiona
                     inp = item.get("input", {})
                     st = inp.get("subagent_type", "(unspecified)") if isinstance(inp, dict) else "(unspecified)"
                     dispatches[st] = dispatches.get(st, 0) + 1
+                    if item.get("id"):
+                        dispatch_ids.add(item["id"])
         usage = msg.get("usage")
         if isinstance(usage, dict) and any(k in usage for k in USAGE_KEYS.values()):
             response_id = msg.get("id")
@@ -230,12 +333,24 @@ def summarize_run(run_dir: Path, label: str, cwd: Path, transcript_root: Optiona
             add_usage(bucket, usage)
             model = msg.get("model", "unknown")
             add_usage(by_model.setdefault(model, empty_bucket()), usage)
+            if bucket is main_loop:
+                main_models[model] = main_models.get(model, 0) + 1
+                main_peak = max(main_peak, response_context(usage))
+
+    # The model the main loop mostly ran on: what an inline run would have paid for.
+    parent_model = max(main_models, key=main_models.get) if main_models else None
+    dispatch_records = [summarize_dispatch(evs, meta) for evs, meta in sub_files]
+    for rec in dispatch_records:
+        rec["delegation_margin_usd"] = delegation_margin_usd(rec, parent_model)
+    ran_ids = {rec["tool_use_id"] for rec in dispatch_records if rec["tool_use_id"]}
+    # Unknowable without the meta files that name which tool call each file answers.
+    dispatches_not_run = len(dispatch_ids - ran_ids) if ran_ids else None
 
     total_turns = main_loop["turns"] + subagents["turns"]
     total_cost = sum(bucket_cost(b, model) for model, b in by_model.items())
 
     return {
-        "metrics_schema": 1,
+        "metrics_schema": 2,
         "label": label,
         "rates_verified": RATES_VERIFIED,
         "phases": windows,
@@ -243,18 +358,25 @@ def summarize_run(run_dir: Path, label: str, cwd: Path, transcript_root: Optiona
         "subagents_aggregate": subagents,
         "by_model": by_model,
         "subagent_dispatches": dispatches,
+        # Dispatches counted above are tool calls; a hook-blocked call is one of
+        # them but never ran. This is how many of those never produced a file.
+        "dispatches_not_run": dispatches_not_run,
+        "parent_model": parent_model,
+        "peak_context": {
+            "main_loop": main_peak,
+            "subagent_max": max((r["peak_context"] for r in dispatch_records), default=None),
+        },
+        "subagents": dispatch_records,
+        "delegation_margin_basis": (
+            "estimate, writes only: assumes the parent would have taken in the same "
+            "work tokens inline; ignores cache reads and output"
+        ),
         "totals": {
             "turns": total_turns,
             "sub_agent_dispatch_count": sum(dispatches.values()),
             "cost_usd": round(total_cost, 4),
             "cost_per_turn_usd": round(total_cost / total_turns, 4) if total_turns else None,
         },
-        # New capability the roadmap asks for (ROADMAP.md Phase 14, "Turns
-        # removed per dispatch"): requires a non-delegated baseline run to
-        # diff against, which this single-run summary doesn't have. Left as
-        # an explicit gap rather than a fabricated number — compare.py can
-        # compute it once two summaries (delegated vs. not) exist.
-        "turns_removed_per_dispatch": None,
         # Stub for ROADMAP.md Phase 22 (outcome-based evidence) — not
         # implemented here; that phase's machinery doesn't exist yet.
         "grounding_ratio": None,
