@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [9.3.5] - 2026-10-28
+
+A build phase can no longer pass the commit guard unless the TDD, verifier, standards and
+adversarial-verifier agents were each actually dispatched for that item. Before this, the
+build orchestrator could do all four steps itself, write a ledger that said they ran, and
+pass every check: the first live `/sparkle:task --full` run did exactly that (ROADMAP
+Phase 96). The ledger validator checks the ledger's shape, not that work happened, so the
+evidence now comes from the hook, which sees each dispatch, rather than from the ledger the
+model writes.
+
+### Added
+
+- **A dispatch record.** `hooks/workflow-transition-guard.sh` appends one line (clock reading,
+  agent, item slug) to `<git common dir>/sparkle-dispatches.log` for every Sparkle agent
+  dispatch it allows. The log sits inside `.git`, so it is never committed, and is shared by
+  every worktree. The slug comes from the working directory's `feature/` or `task/` branch, or
+  else from the dispatch prompt; a dispatch naming neither is recorded with no slug and counts
+  for nothing. A blocked dispatch is not recorded. The hook now also reads the prompt
+  (`HOOK_PROMPT` in `hooks/lib/hook-common.sh`).
+- **`commit-guard.sh` check C6 `workers-dispatched`.** On a `feature/*` or `task/*` branch whose
+  task file has a `build.build` entry, each of `build-tdd-agent`, `build-verifier-agent`,
+  `build-standards-agent` and `build-adversarial-verifier-agent` must have a record for the
+  item. No log at all fails closed (the hooks did not run, so nothing can be shown). Like the
+  rest of the guard it has no override. Any other branch or repo is untouched.
+
+### Known limits
+
+- The record is per item, not per phase: it shows each worker ran at least once, not once in
+  every phase of a multi-phase task.
+- It shows an agent was dispatched, not that it did good work. It also does not stop a
+  determined caller from appending to the log by hand; it closes the case where the work is
+  quietly done inline.
+
 ## [9.3.4] - 2026-10-28
 
 A Level 1 task started with `--full` no longer fails workflow validation the moment its

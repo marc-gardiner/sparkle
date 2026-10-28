@@ -339,6 +339,7 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/commit-guard.sh <worktreePath> HEAD [--expect
 
 Filenames-only git checks (no content reads); prints offending files; **exits 0 = PASS, 1 = FAIL, 2 = usage error**:
 - **C1 clean-tree** — `git status --porcelain` empty (else files were written **outside** the committed worktree — the propagation bug).
+- **C6 workers-dispatched** — the workflow hook logs every worker dispatch it allows; the guard requires a record for the TDD, verifier, standards and adversarial-verifier agents on this item. Doing one of those steps yourself instead of dispatching the agent fails here, whatever the ledger says. Dispatch the worker.
 - **C3 reported-present** — write the phase's subagent-reported files to a temp file (newline-separated) and pass `--expect <file>`; each must appear in the commit.
 
 **Note (2026-08-08, Marc):** the guard does not check that production code has a paired test, and never classifies files by type. That's a deliberate trust decision, not a gap — see the TDD mandate and `docs/quality-engineering-strategy.md`. Test coverage is your responsibility as you build the phase, sustained by human review, not enforced by this script.

@@ -34,6 +34,10 @@
 #                       C4 are deliberately not reused here: C2 was the removed test-presence
 #                       check, see the note below; C4 is reserved in ROADMAP.md for the
 #                       not-yet-built characterization check, so this is C5 to avoid a collision.)
+#   C6 workers-dispatched  on a graph-tracked build (feature/* or task/* branch whose task file
+#                       has a build.build entry), the TDD, verifier, standards and adversarial
+#                       agents each have a dispatch recorded for this item -- by the workflow
+#                       hook, not by the ledger the model writes.
 # Exit 0 = PASS, 1 = FAIL (prints offending files), 2 = usage/error.
 #
 # NOTE (2026-08-08, Marc): the prior C2 check ("any production file in the commit
@@ -138,6 +142,40 @@ fi
 commit_msg=$(git -C "$WT" log -1 --format=%B "$REF" 2>/dev/null)
 case "$commit_msg" in
   *"claude.ai/code/session_"*) add_fail "C5 no-session-link: commit message contains an account-gated claude.ai/code/session_ link -- dead for every reviewer but the author, and permanent once merged" ;;
+esac
+
+# C6 workers-dispatched. A graph-tracked build phase dispatches the TDD, verifier,
+# standards and adversarial-verifier agents; hooks/workflow-transition-guard.sh logs each
+# dispatch it allows to <git common dir>/sparkle-dispatches.log. Require one line per
+# worker for this item. The first live `--full` run (ROADMAP.md Phase 96) had the
+# orchestrator do all four steps itself and write a ledger saying they ran; the ledger
+# validator accepted it because it checks the ledger's shape, not that work happened.
+#
+# Scope, deliberately narrow: only a feature/* or task/* branch whose task file has a
+# `build.build` entry, so a commit in any other repo or on any other branch is untouched.
+# The record is per ITEM, not per phase: it proves each worker ran at least once, not once
+# per phase. A missing log fails (fail closed) -- the hooks did not run, so nothing can be
+# shown. This check has no override, like the rest.
+WORKERS="build-tdd-agent build-verifier-agent build-standards-agent build-adversarial-verifier-agent"
+c6_branch=$(git -C "$WT" branch --show-current 2>/dev/null)
+case "$c6_branch" in
+  feature/*|task/*)
+    c6_slug="${c6_branch#*/}"
+    c6_root=$(git -C "$WT" rev-parse --show-toplevel 2>/dev/null)
+    c6_task="$c6_root/.sparkle/tasks/$c6_slug.md"
+    if [ -f "$c6_task" ] && grep -q 'node: build\.build[[:space:]]*$' "$c6_task"; then
+      c6_common=$(git -C "$WT" rev-parse --git-common-dir 2>/dev/null)
+      case "$c6_common" in /*|[A-Za-z]:*) ;; *) c6_common="$WT/$c6_common" ;; esac
+      c6_log="$c6_common/sparkle-dispatches.log"
+      for w in $WORKERS; do
+        if [ ! -f "$c6_log" ]; then
+          add_fail "C6 workers-dispatched: no dispatch log at $c6_log, so no dispatch of $w can be shown (are the plugin hooks running? they need jq)"
+        elif ! awk -F'\t' -v a="$w" -v s="$c6_slug" '$2==a && $3==s {f=1} END{exit !f}' "$c6_log"; then
+          add_fail "C6 workers-dispatched: no dispatch of $w is recorded for $c6_slug -- the phase did that step itself instead of dispatching the agent"
+        fi
+      done
+    fi
+    ;;
 esac
 
 echo "commit-guard: ref=$REF"

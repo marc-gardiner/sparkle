@@ -5019,11 +5019,21 @@ orchestrator rests on the Level 1 fast path, which never reaches it.
   `P7 ... no ceiling in force` failure behind it, are fixed and covered by tests built from the
   documented entries (9.3.3, 9.3.4). Neither fix has been shown against a live `--full` run.
 - Nothing past the ledger on the `--full` path has run. Expect to find more.
+- 2026-10-28, second attempt (`e1a-task-full-2`): the guard fixes held and the orchestrator
+  ran, but it did the TDD, verifier, standards and adversarial steps itself (zero workers
+  dispatched), invented a `skip_when` and hand-wrote the ledger. Fixed in 9.3.5: the hook logs
+  each dispatch and `commit-guard.sh` C6 requires it. The run also stopped at the human
+  `build.phase-gate`, which an unattended run cannot answer, so the E1a config drops reflect
+  and ship; everything the orchestrator costs is spent before that gate.
 
 - [ ] **Run the E1a benchmark** (`/sparkle:task --full`, reflect, ship, one run, about $6;
       config in `.untracked/e1a-config.json`) and record what the build orchestrator costs in
       `docs/orchestrator-cost-findings.md`. If `--full` breaks again, that is a finding: record
       where, fix it as its own item, and run again.
+- [ ] **Make the worker-dispatch record per phase, not per item.** The 9.3.5 record
+      (`sparkle-dispatches.log`, commit-guard C6) shows each worker ran at least once for the
+      item. On a multi-phase task a later phase could still skip a worker. Needs a per-phase
+      boundary the model cannot move (for example, the commit that opens the phase).
 - [ ] **Decide what the result means for the orchestrator.** The rule from the design:
       orchestrator under 20% of the run **and** 25 turns or fewer means folding it buys little.
 

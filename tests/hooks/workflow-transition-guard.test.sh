@@ -654,3 +654,56 @@ t "Level 1 --full end to end: Step 2.5's entries on a --full ledger validate, an
   expect_out "in flight at build.build"
   fire "$R_fullo" "$orch_dispatch"
   expect_exit 0
+
+# ---------------------------------------------------------------------------
+# The dispatch record (ROADMAP.md Phase 96) — what scripts/commit-guard.sh C6 reads
+# ---------------------------------------------------------------------------
+
+# dispatch_log <repo> — the log the hook keeps, or nothing.
+dispatch_log() { cat "$1/.git/sparkle-dispatches.log" 2>/dev/null; }
+
+t "an allowed dispatch is recorded: agent and the branch's slug"
+  repo=$(mk_item task/fix-auth open)
+  fire "$repo" '{"tool_name":"Agent","tool_input":{"subagent_type":"sparkle:build-tdd-agent","prompt":"write the tests"}}'
+  expect_exit 0
+  OUTPUT=$(dispatch_log "$repo"); STATUS=$?
+  expect_out "	build-tdd-agent	fix-auth"
+
+t "the record's first field is a clock reading the hook took, not text from the call"
+  OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '$1 ~ /^[0-9]+$/ {print "numeric"}'); STATUS=$?
+  expect_out "numeric"
+
+t "a dispatch from a cwd that is not on the item's branch takes its slug from the prompt"
+  repo=$(mk_repo)
+  fire "$repo" '{"tool_name":"Agent","tool_input":{"subagent_type":"sparkle:build-verifier-agent","prompt":"slug: fix-auth\nbranch: task/fix-auth"}}'
+  expect_exit 0
+  OUTPUT=$(dispatch_log "$repo"); STATUS=$?
+  expect_out "	build-verifier-agent	fix-auth"
+
+t "a dispatch that names no item is recorded with no slug"
+  repo=$(mk_repo)
+  fire "$repo" '{"tool_name":"Agent","tool_input":{"subagent_type":"sparkle:build-verifier-agent","prompt":"run the tests"}}'
+  OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print "slug=[" $3 "]"}'); STATUS=$?
+  expect_out "slug=[]"
+
+t "a dispatch the guard BLOCKS is not recorded"
+  repo=$(mk_item feature/fix-auth closed)
+  fire "$repo" '{"tool_name":"Agent","tool_input":{"subagent_type":"sparkle:build-orchestrator-agent","prompt":"slug: fix-auth"}}'
+  expect_exit 2
+  OUTPUT=$(dispatch_log "$repo"); STATUS=$?
+  expect_no_out "build-orchestrator-agent"
+
+t "a Bash call or a write leaves no dispatch record"
+  repo=$(mk_item task/fix-auth open)
+  fire "$repo" '{"tool_name":"Write","tool_input":{"file_path":".sparkle/tasks/fix-auth.md"}}'
+  expect_exit 0
+  OUTPUT=$(dispatch_log "$repo"); STATUS=$?
+  expect_no_out "fix-auth"
+
+t "a record is shared by every worktree of the repo"
+  repo=$(mk_item task/fix-auth open)
+  git -C "$repo" worktree add -q "$TEST_TMP/wt-fix-auth" -b scratch/other >/dev/null 2>&1
+  fire "$TEST_TMP/wt-fix-auth" '{"tool_name":"Agent","tool_input":{"subagent_type":"sparkle:build-tdd-agent","prompt":"slug: fix-auth"}}'
+  expect_exit 0
+  OUTPUT=$(dispatch_log "$repo"); STATUS=$?
+  expect_out "	build-tdd-agent	fix-auth"
