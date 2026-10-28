@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Per-dispatch numbers in `benchmark/metrics.py` (schema 2).** Each subagent that ran
+  now has its own record: agent type, model, turns, tokens, cold start (its first-turn
+  cache write), peak context, cost, and a `delegation_margin_usd` estimate of what the
+  dispatch saved or lost against the parent doing the same work inline. The run also
+  reports the main loop's peak context and `dispatches_not_run`, the dispatches a hook
+  blocked, which the old dispatch count included. This replaces the always-`null`
+  `turns_removed_per_dispatch` field. On the three 9.3.1 baseline runs, every dispatch
+  had a negative margin, and each run had one blocked TDD dispatch. Totals are
+  unchanged. Benchmark tooling only; no shipped behavior changes.
+
 - **The first benchmark baseline, `benchmark/baselines/hello-world-9.3.1.json`.** Three
   live runs of the Hello World fixture on 9.3.1 cost $1.72, $2.49 and $2.07, each passing
   the quality gate with verified rates. The spread is within the expected ±25-35% run-to-run
