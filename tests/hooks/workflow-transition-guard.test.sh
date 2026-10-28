@@ -282,14 +282,14 @@ t "a .sparkle/ write with no node open is blocked — nothing authorised it"
   # enter nodes, so "no node is open" was true almost always. Now every command
   # runs the entry lane and opens the node it performs.
   repo=$(mk_item feature/fix-auth closed)
-  fire "$repo" '{"tool_name":"Write","tool_input":{"file_path":".sparkle/tasks/fix-auth.md"}}'
+  fire "$repo" '{"tool_name":"Write","tool_input":{"file_path":".sparkle/completed/fix-auth-closeout.md"}}'
   expect_exit 2
   expect_out "no workflow node is open"
 
 t "the refusal points at the command that would open a node, not just at the rule"
   # A hook that says only "no" gets disabled. The message has to carry the way out.
   repo=$(mk_item feature/fix-auth closed)
-  fire "$repo" '{"tool_name":"Write","tool_input":{"file_path":".sparkle/tasks/fix-auth.md"}}'
+  fire "$repo" '{"tool_name":"Write","tool_input":{"file_path":".sparkle/completed/fix-auth-closeout.md"}}'
   expect_out "workflow-position.sh"
 
 t "a graph-attributed dispatch with no node open is blocked"
@@ -329,8 +329,10 @@ t "an item that has FINISHED its run is still blocked from new work, deliberatel
   # item's branch needs a new item, not another node on this one. Pinned because
   # it is the one case where "no node open" is not a mistake, and someone will
   # eventually read it as a false positive.
+  # (A write to the task file itself is exempt from this check, so the write here is to
+  # a different .sparkle file -- see the Phase 95 cases at the end of this file.)
   repo=$(mk_item feature/fix-auth done)
-  fire "$repo" '{"tool_name":"Write","tool_input":{"file_path":".sparkle/tasks/fix-auth.md"}}'
+  fire "$repo" '{"tool_name":"Write","tool_input":{"file_path":".sparkle/completed/fix-auth-closeout.md"}}'
   expect_exit 2
   expect_out "no workflow node is open"
 
@@ -487,20 +489,157 @@ t "Level 1 --full: the ledger records level_1_full -> build.phase-each and opens
   expect_exit 0
   expect_no_out "in flight"
 
-t "why the open entry is written at creation: an Edit of the task file with nothing open is refused"
-  # The obvious fix -- "append the open entry just before dispatching" -- is an
-  # Edit of .sparkle/tasks/<slug>.md, which this hook refuses while nothing is
-  # open. (A Windows backslash path slips past the hook's */.sparkle/* match,
-  # which is how that version would appear to work on Windows only.) The file
-  # does not exist yet when Step 4.2 creates it, so that write is never judged.
+t "an Edit of the task file with nothing open is allowed — it is how the next node gets opened"
+  # The guard used to refuse this (ROADMAP.md Phase 95). Opening a node IS a write
+  # to this file, so refusing it meant no command could open the first node of an
+  # invocation. (A Windows backslash path slipped past the hook's */.sparkle/*
+  # match, which is how the refused version looked fine on Windows only.)
+  # The file does not exist yet when Step 4.2 creates it, so that write is never judged.
   sed '/^  - node: build.fast-path/,$d' "$TEST_TMP/l1-created.yaml" > "$TEST_TMP/l1-forked.yaml"
   R_L1e=$(l1_repo "$TEST_TMP/l1-forked.yaml")
   fire "$R_L1e" "$task_file_edit"
-  expect_exit 2
-  expect_out "no workflow node is open"
+  expect_exit 0
 
 t "control: the pre-fix ledger (forked, nothing open) still has its TDD dispatch refused"
   # Pins the guard's behaviour so this file shows the bug's exact state.
   fire "$R_L1e" "$tdd_dispatch"
   expect_exit 2
   expect_out "dispatching build-tdd-agent"
+
+# --- Phase 95: what the task-file exemption does and does not let through -----------
+#
+# The ledger lives in .sparkle/tasks/<slug>.md, so writing it is how a node gets
+# opened and the guard does not apply check 2 (no node open) to that one file. The
+# controls pin how far that goes: other .sparkle paths, other tasks' files and
+# dispatches are still refused, and a ledger that does not validate still blocks.
+
+t "the exemption is the item's OWN task file: another task's file is still refused"
+  fire "$R_L1e" '{"tool_name":"Edit","tool_input":{"file_path":".sparkle/tasks/some-other-task.md"}}'
+  expect_exit 2
+  expect_out "no workflow node is open"
+
+t "the exemption stops at the task file: any other .sparkle path is still refused"
+  fire "$R_L1e" '{"tool_name":"Write","tool_input":{"file_path":".sparkle/completed/greet-flag-closeout.md"}}'
+  expect_exit 2
+  expect_out "no workflow node is open"
+
+t "a task-file edit on a ledger that does not validate is still blocked"
+  repo=$(mk_item feature/fix-auth invalid)
+  fire "$repo" '{"tool_name":"Edit","tool_input":{"file_path":".sparkle/tasks/fix-auth.md"}}'
+  expect_exit 2
+  expect_out "does not validate"
+
+# --- Phase 95: Windows paths -----------------------------------------------------------
+
+# bs_path <path> — the path as Claude Code on Windows reports it: backslashes.
+bs_path() { printf '%s' "$1" | sed 's|/|\\|g'; }
+# write_json <tool> <path> — a PreToolUse payload carrying <path> exactly as given.
+write_json() { jq -nc --arg t "$1" --arg fp "$2" '{tool_name:$t,tool_input:{file_path:$fp}}'; }
+
+t "a backslash path to a .sparkle/ file is judged — no node open means blocked"
+  # Before the fix this exited 0: '.sparkle\completed\x.md' never matched */.sparkle/*.
+  fire "$R_L1e" "$(write_json Write "$(bs_path .sparkle/completed/greet-flag-closeout.md)")"
+  expect_exit 2
+  expect_out "no workflow node is open"
+
+t "an absolute backslash path to a .sparkle/ file is judged too"
+  fire "$R_L1e" "$(write_json Write "$(bs_path "$R_L1e/.sparkle/completed/greet-flag-closeout.md")")"
+  expect_exit 2
+  expect_out "no workflow node is open"
+
+t "a backslash path to the item's own task file is still the exempt file"
+  fire "$R_L1e" "$(write_json Edit "$(bs_path .sparkle/tasks/greet-flag.md)")"
+  expect_exit 0
+
+t "a backslash path outside .sparkle/ still passes"
+  fire "$R_L1e" "$(write_json Write "$(bs_path src/app.py)")"
+  expect_exit 0
+
+# --- Phase 95: /sparkle:build opens the orchestrator's node before dispatching it -----
+#
+# The E1a benchmark run (2026-10-28) showed `/sparkle:task --full` ending at
+# spec.complexity-fork -> build.phase-each with nothing open, so the dispatch of
+# build-orchestrator-agent was refused. Same method as the Level 1 cases above: read
+# the entries out of commands/build.md Step 2.5 and test the DOCUMENTED sequence.
+
+# build_md_ledger — ledger entries documented in commands/build.md's Step 2.5. They
+# are indented to sit inside a numbered list, so strip that indent.
+build_md_ledger() {
+  awk '
+    index($0, "## Step 2.5") == 1 { on = 1; next }
+    index($0, "## Step 3") == 1   { on = 0 }
+    on && /^ +- node: |^ +(entered|completed|input|next):/ { sub(/^   /, ""); sub(/[ \t]+#.*$/, ""); print }
+  ' "$ROOT/commands/build.md" | sed 's/\[ISO-8601 UTC[^]]*\]/2026-10-28T09:01:00Z/'
+}
+
+orch_dispatch='{"tool_name":"Agent","tool_input":{"subagent_type":"sparkle:build-orchestrator-agent"}}'
+
+t "build.md Step 2.5 documents the two entries"
+  build_md_ledger > "$TEST_TMP/build-open.yaml"
+  OUTPUT=$(grep -c '^  - node: ' "$TEST_TMP/build-open.yaml"); STATUS=0
+  expect_out "2"
+
+# A planned item, stopped where /sparkle:build starts: the ledger runs through
+# spec.design-fork (next: build.phase-each) with nothing open and an itinerary that
+# fixes build.phase-each's ceiling. (A Level 1 `--full` ledger has no itinerary, so it
+# cannot be used here -- see ROADMAP.md Phase 96.)
+mk_prebuild() {
+  local repo
+  repo=$(mk_item feature/fix-auth done)
+  sed -i '/^  - node: build.phase-each/,$d' "$repo/.sparkle/tasks/fix-auth.md"
+  printf '```
+' >> "$repo/.sparkle/tasks/fix-auth.md"
+  printf '%s
+' "$repo"
+}
+# open_phase <repo> [<ledger-file>] — append Step 2.5's entries to the task file, as the
+# command does: the block ends in a closing fence, so write them in front of it.
+open_phase() {
+  local f="$1/.sparkle/tasks/fix-auth.md"
+  sed -i '$d' "$f"
+  cat "${2:-$TEST_TMP/build-open.yaml}" >> "$f"
+  printf '```
+' >> "$f"
+}
+fa_edit='{"tool_name":"Edit","tool_input":{"file_path":".sparkle/tasks/fix-auth.md"}}'
+
+t "the E1a state: with the build not yet opened, the orchestrator's dispatch is refused"
+  R_pre=$(mk_prebuild)
+  OUTPUT=$(bash "$ROOT/scripts/provenance-validator.sh" "$R_pre/.sparkle/tasks/fix-auth.md" 2>&1); STATUS=$?
+  expect_exit 0
+  expect_no_out "in flight"
+  fire "$R_pre" "$orch_dispatch"
+  expect_exit 2
+  expect_out "dispatching build-orchestrator-agent"
+
+t "writing Step 2.5's entries is not itself refused — the fork is closed, nothing is open"
+  fire "$R_pre" "$fa_edit"
+  expect_exit 0
+
+t "the entries Step 2.5 documents are legal from there, and leave build.build open"
+  R_open=$(mk_prebuild)
+  open_phase "$R_open"
+  OUTPUT=$(bash "$ROOT/scripts/provenance-validator.sh" "$R_open/.sparkle/tasks/fix-auth.md" 2>&1); STATUS=$?
+  expect_exit 0
+  expect_out "in flight at build.build"
+
+t "and the transition check agrees about each step, in the order the step gives them"
+  R_seq=$(mk_prebuild)
+  OUTPUT=$(bash "$ROOT/scripts/provenance-validator.sh" "$R_seq/.sparkle/tasks/fix-auth.md" --can-enter build.phase-each 2>&1); STATUS=$?
+  expect_exit 0
+  sed '/^  - node: build.build/,$d' "$TEST_TMP/build-open.yaml" > "$TEST_TMP/build-open-half.yaml"
+  open_phase "$R_seq" "$TEST_TMP/build-open-half.yaml"
+  OUTPUT=$(bash "$ROOT/scripts/provenance-validator.sh" "$R_seq/.sparkle/tasks/fix-auth.md" --can-enter build.build 2>&1); STATUS=$?
+  expect_exit 0
+
+t "with those entries written, the orchestrator's dispatch is allowed"
+  fire "$R_open" "$orch_dispatch"
+  expect_exit 0
+
+t "Step 2.5's commit of the opened phase is allowed"
+  fire "$R_open" "$bash_commit"
+  expect_exit 0
+
+t "the first entry alone is not enough: build.build must be open for the dispatch"
+  fire "$R_seq" "$orch_dispatch"
+  expect_exit 2

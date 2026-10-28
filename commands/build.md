@@ -15,6 +15,48 @@ Print the one-line context header per `${CLAUDE_PLUGIN_ROOT}/context/context-lin
 ## Step 2: Validate argument
 IF `$ARGUMENTS` is empty: STOP with `Usage: /sparkle:build <slug>`.
 
+## Step 2.5: Open the phase's nodes
+
+**Why this step lives here:** `hooks/workflow-transition-guard.sh` refuses to dispatch an
+agent the graph attributes to a node while no node is open, and the graph attributes the
+orchestrator to `build.build`. So the dispatch in Step 3 needs `build.build` already open,
+and the orchestrator cannot be the one to open it. This command is the only actor that
+runs before the dispatch, so it opens the phase here and the orchestrator resumes inside it.
+
+1. **Find the checkout.** `git worktree list --porcelain`, and take the path whose branch is
+   `refs/heads/feature/<slug>` or `refs/heads/task/<slug>` (a Level 1 task handed over by
+   `/sparkle:task --full` is on `task/<slug>`). If no worktree holds either, use the current
+   checkout when its branch is one of those two. If neither exists, skip to Step 3 and let
+   the orchestrator report the missing branch.
+2. **Skip if the phase is already open.** In that checkout, run
+   `bash "${CLAUDE_PLUGIN_ROOT}/scripts/workflow-position.sh" .sparkle/tasks/<slug>.md`. If it
+   reports `build.build` entered but not completed, this is a resumption or a
+   `DECISION_NEEDED` re-dispatch: go to Step 3 without writing anything.
+3. **Open the phase.** Check `--can-enter build.phase-each` and append the first entry below,
+   then check `--can-enter build.build` and append the second, using
+   `bash "${CLAUDE_PLUGIN_ROOT}/scripts/provenance-validator.sh" .sparkle/tasks/<slug>.md --can-enter <node>`.
+   **Obey the exit code** — on a refusal print it, STOP, and do not dispatch: the ledger says
+   the item is not at a point where a phase can start (`workflow-position.sh` names where it
+   is). There is no override flag.
+
+   ```yaml
+     - node: build.phase-each
+       entered: [ISO-8601 UTC]
+       completed: [ISO-8601 UTC]
+       input: {class: observed, result: another_iteration}
+       next: build.build
+     - node: build.build
+       entered: [ISO-8601 UTC]
+   ```
+
+   Edit `.sparkle/tasks/<slug>.md` in that checkout. The guard does not judge a write to the
+   task file itself, because that file is the ledger — so this write is allowed with nothing
+   open. Then run `provenance-validator.sh .sparkle/tasks/<slug>.md` and obey its exit code.
+4. **Commit it.** `git -C <checkout> add .sparkle/tasks/<slug>.md` then
+   `git -C <checkout> commit -m "build(<slug>): open phase"` with the session's attribution
+   trailer. Do not push; the orchestrator pushes at Step 11. The commit is required: the
+   orchestrator's entry lane refuses to run over uncommitted memory edits.
+
 ## Step 3: Dispatch the build orchestrator
 Spawn the orchestrator agent to build the **next incomplete phase**. Pass only the variable context — its methodology is its system prompt; do NOT restate the steps.
 
@@ -28,7 +70,7 @@ Spawn the orchestrator agent to build the **next incomplete phase**. Pass only t
     Execute your methodology: run the entry lane (discovery, clean tree,
     sync, phase gate) and the next incomplete phase's pipeline (Steps 0.5–11),
     delegating Step 7 integration verification to sparkle:build-verifier-agent.
-    Build exactly ONE phase, commit + push to feature/<slug>, and return per
+    Build exactly ONE phase, commit + push to the item's branch (feature/<slug>, or task/<slug>), and return per
     your Return Contract. Do not stop for a human — I (the calling command) own
     the human gate.
 ```
@@ -63,9 +105,8 @@ closed by different actors.
    `changes-requested`. A structured pick carries no note.
 
 2. **Locate the worktree.** `git worktree list --porcelain` and find the path
-   whose branch is `refs/heads/feature/<slug>` (`/sparkle:build` only ever
-   targets `feature/*` — Level 1 doesn't reach this command, per
-   `CLAUDE.md` § Complexity Levels). `cd` into it and confirm
+   whose branch is `refs/heads/feature/<slug>` (or `refs/heads/task/<slug>`, for a
+   Level 1 task that `/sparkle:task --full` handed to this command). `cd` into it and confirm
    `git rev-parse HEAD` matches the agent's returned `commit` — a mismatch
    means something else wrote to this worktree since the agent returned;
    surface that to the human and stop rather than writing over it.
@@ -90,9 +131,9 @@ closed by different actors.
    Then run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/provenance-validator.sh" .sparkle/tasks/<slug>.md`
    and obey its exit code — there is no override flag.
 
-5. **Commit and push**, on `feature/<slug>`:
+5. **Commit and push**, on the item's branch (`feature/<slug>` or `task/<slug>`):
    `git add .sparkle/tasks/<slug>.md && git commit -m "build(<slug>): record phase <N> gate verdict (<verdict>)"`
-   with the session's attribution trailer, then `git push origin feature/<slug>`.
+   with the session's attribution trailer, then `git push origin <branch>`.
 
 6. **End the invocation:**
    - **Approved, more phases remain** — `Next likely: /sparkle:build <slug>` (next phase).

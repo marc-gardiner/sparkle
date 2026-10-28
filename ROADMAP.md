@@ -5003,61 +5003,39 @@ a periodic sweep.
 
 ---
 
-## Phase 95 — The workflow guard and the commands agree on how a node gets opened
+## Phase 96 — A Level 1 `--full` task can pass the ledger's own checks
 
-Added 2026-10-28, from the audit around the `/sparkle:task` fix (9.3.2, PR #173). That fix
-made the Level 1 fast path open `build.fast-path` in the write that creates the task file.
-Auditing the other commands for the same mistake found three more places where the commands
-and `hooks/workflow-transition-guard.sh` disagree. None of them is fixed yet.
+Added 2026-10-28, found while testing Phase 95's fix to the build dispatch.
 
-**Intent.** After this phase every command can open the node it performs without the guard
-refusing it, on every platform, and without the model having to rewrite the task file from
-Bash to get past the guard. Today that works by accident on Windows and is untested elsewhere.
+**Intent.** After this phase `/sparkle:task --full` can get from the task file to a running build
+without its ledger failing validation. Today it cannot: the build dispatch no longer gets refused
+by the workflow guard, but the ledger fails the validator one step later.
 
 **What is known, and how well.**
 
-- The guard refuses a graph-attributed agent dispatch, and any `.sparkle/` write, while no node
-  is open. Both are shown by tests in `tests/hooks/workflow-transition-guard.test.sh`.
-- Opening a node is itself a write to `.sparkle/tasks/<slug>.md`. So a command that says
-  "check `--can-enter`, then append the entry" is refused on a forward-slash path when the
-  previous node is closed. The only write the guard never judges is the one that creates the
-  file. Shown by the test "an Edit of the task file with nothing open is refused".
-- On Windows the file path arrives with backslashes (`C:\...\.sparkle\tasks\x.md`), the guard's
-  `*/.sparkle/*` match never fires, and the write passes. That is why `Edit` appeared to work
-  in the 2026-09-27 smoke runs. Checked 2026-10-28 by firing the hook with both spellings of
-  one path: forward slashes exit 2, backslashes exit 0.
+- `/sparkle:task --full` records `spec.complexity-fork` with `next: build.phase-each` and never
+  runs `/sparkle:plan`, so the task file has no `itineraries:` block.
+- `build.phase-each` declares `budget: plan:phase_count`. With no itinerary there is no ceiling,
+  and the validator reports `P7 loop build.phase-each ran 1 time(s) with no ceiling in force` as
+  soon as `build.build` is entered. `/sparkle:build` Step 2.5 validates after it opens the phase,
+  so it stops there, before any dispatch. Shown by validating a hand-built ledger on 2026-10-28;
+  not yet shown against a live `--full` run.
+- Nothing past that point on the `--full` path has been run. The 2026-10-28 E1a benchmark run
+  stopped at the guard, and the orchestrator and its workers have not run on the 5.5 models.
 
-- [ ] **Decide how a node gets opened, then make every command do it that way.** This is the
-      root of the other two items, and it comes first. Commands that tell the model to append
-      an `entered` entry to an existing task file: `commands/reflect.md` (`learn.reflect`),
-      `commands/plan.md` (`spec.plan`), `commands/design.md` (`spec.design`),
-      `commands/ship.md` (`land.pr`), and the build orchestrator's phase and step nodes
-      (`agents/build-orchestrator-agent.md`). Options: (a) the guard lets a write through when
-      the ledger validates and the write only adds an `entered`-only entry that `--can-enter`
-      permits; (b) a small script appends the entry, and the commands call it instead of
-      editing the file; (c) leave it and document that commands open nodes from Bash. (c) is
-      what happens today and is the one that sidesteps the guard. Pin the result with a hook
-      test that opens each node the documented way.
-- [ ] **`/sparkle:build` dispatches `build-orchestrator-agent` with no node open.** The graph
-      attributes that agent to `build.build`, but `commands/build.md` Step 3 dispatches it
-      before any node is open, and the orchestrator opens `build.phase-each` and `build.build`
-      only after it starts. Read from the command files on 2026-10-28; not run live, so check it
-      against a Level 2+ run before fixing. `/sparkle:task --full` hands off into the same
-      dispatch. The shape differs from the `/sparkle:task` fix: the dispatcher does not own
-      those nodes, so either it opens `build.phase-each` before dispatching, or the
-      orchestrator is dispatched from a state the guard accepts.
-- [ ] **Make the guard read Windows paths.** Normalise backslashes in `HOOK_FILE_PATH` in
-      `hooks/lib/hook-common.sh` before the `*/.sparkle/*` match, with a test for a backslash
-      path. **Do this after the first item, not before:** once the guard sees `.sparkle\`
-      writes on Windows, every command that opens a node with `Edit` is refused there too.
-      Also check whether `hooks/protected-branch-guard.sh` and the other hooks match paths the
-      same way. Not checked yet.
-- [ ] **Say what is deliberately out of scope.** Changing which agents the graph attributes to
-      which node. Adding an override flag or an exemption for any command; the design has none.
-
-**Open decisions.** D1: which of options (a), (b) and (c) above. D2: does `/sparkle:build`'s
-dispatcher open a node itself, or does the first dispatch move inside a node the previous
-command left open.
+- [ ] **Decide how a Level 1 `--full` ledger gets a ceiling, then do it.** Options: (a)
+      `commands/task.md` writes a one-phase itinerary with `--full`: the build-chain nodes and
+      `build.phase-each: 1`. The open question is `confirmed_by`, which the validator requires
+      (P11: "an itinerary nobody approved is not a commitment"). The user chose `--full` on
+      purpose, but that is not the same as approving a plan. (b) The validator treats an item
+      with no itinerary as single-phase and gives it a ceiling of 1. That is the smaller change,
+      and it weakens "no itinerary, no ceiling, fail closed". (c) `--full` runs a minimal
+      `/sparkle:plan` first. Pin the result with a guard test built from the documented entries,
+      as the Level 1 and Phase 95 tests do.
+- [ ] **Then run the E1a benchmark** (`/sparkle:task --full`, reflect, ship, one run, about $6)
+      and record what the build orchestrator costs in `docs/orchestrator-cost-findings.md`. This
+      is the measurement Phase 95 and this phase exist to unblock. If `--full` breaks again past
+      this point, that is a finding: the build path has no benchmark coverage today.
 
 ---
 

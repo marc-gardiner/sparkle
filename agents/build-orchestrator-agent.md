@@ -222,9 +222,14 @@ they disagreed with reality nothing could tell which was right.
 
 What you write, and when:
 
-1. **At phase start** — open `build.phase-each` (one entry per iteration, recording
-   the input that decided another iteration), then open `build.build`. Check
-   `--can-enter` before each; it fails closed, and a refusal is not advisory.
+1. **At phase start** — `build.phase-each` (one entry per iteration, recording
+   the input that decided another iteration) and `build.build` are already on the
+   ledger: the calling command opened them in its Step 2.5 and committed, because the
+   workflow guard refuses to dispatch you while no node is open. Run
+   `workflow-position.sh`; if it reports `build.build` entered but not completed,
+   continue inside it and write nothing. If it does not (you were dispatched some other
+   way), open them yourself, `build.phase-each` first, checking `--can-enter` before
+   each — it fails closed, and a refusal is not advisory.
 2. **Through Steps 6–8b** — Stage 3 (`docs/workflow-graph-design.md` §9d) modelled
    the fine-grained chain `build.build → build.batch-each ⟲ →
    build.integration-fix-each ⟲ → build.review-gate [→ build.review-fix-each ⟲] →
@@ -538,9 +543,10 @@ From the `.sparkle/tasks/<slug>.md` content read at `entry.branch-check`, identi
 - If multiple phases are incomplete, work on the FIRST unchecked phase only
 - Note how many total phases exist and which number you're working on
 
-Then open the phase on the ledger, in the feature-branch worktree: an entry for
-`build.phase-each` recording this iteration, and one for `build.build` left open
-for the duration of the phase.
+The phase's ledger entries — `build.phase-each` for this iteration, and `build.build`
+left open for the duration of the phase — were written and committed by the calling
+command (`commands/build.md` Step 2.5). Confirm `build.build` is open with
+`workflow-position.sh`; open it yourself only if it is not (§ State Tracking, item 1).
 
 **Log to user**: "Building phase: [phase name] (Phase [N] of [TOTAL], Complexity: Level N)"
 
