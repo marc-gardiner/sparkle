@@ -5003,39 +5003,29 @@ a periodic sweep.
 
 ---
 
-## Phase 96 — A Level 1 `--full` task can pass the ledger's own checks
+## Phase 96 — Run the build orchestrator once, on a Level 1 `--full` task (E1a)
 
-Added 2026-10-28, found while testing Phase 95's fix to the build dispatch.
+Added 2026-10-28. The workflow guard (Phase 95) and the Level 1 `--full` ledger ceiling are
+fixed; this is the measurement they were fixed to allow.
 
-**Intent.** After this phase `/sparkle:task --full` can get from the task file to a running build
-without its ledger failing validation. Today it cannot: the build dispatch no longer gets refused
-by the workflow guard, but the ledger fails the validator one step later.
+**Intent.** After this phase there is one real number for what the build orchestrator and its
+workers cost on the 5.5 models, and a record of whether `--full` runs end to end. Today the build
+path has never run under the benchmark harness, so every claim about folding or re-tiering the
+orchestrator rests on the Level 1 fast path, which never reaches it.
 
 **What is known, and how well.**
 
-- `/sparkle:task --full` records `spec.complexity-fork` with `next: build.phase-each` and never
-  runs `/sparkle:plan`, so the task file has no `itineraries:` block.
-- `build.phase-each` declares `budget: plan:phase_count`. With no itinerary there is no ceiling,
-  and the validator reports `P7 loop build.phase-each ran 1 time(s) with no ceiling in force` as
-  soon as `build.build` is entered. `/sparkle:build` Step 2.5 validates after it opens the phase,
-  so it stops there, before any dispatch. Shown by validating a hand-built ledger on 2026-10-28;
-  not yet shown against a live `--full` run.
-- Nothing past that point on the `--full` path has been run. The 2026-10-28 E1a benchmark run
-  stopped at the guard, and the orchestrator and its workers have not run on the 5.5 models.
+- The 2026-10-28 E1a run stopped at the guard refusing the orchestrator's dispatch. That, and the
+  `P7 ... no ceiling in force` failure behind it, are fixed and covered by tests built from the
+  documented entries (9.3.3, 9.3.4). Neither fix has been shown against a live `--full` run.
+- Nothing past the ledger on the `--full` path has run. Expect to find more.
 
-- [ ] **Decide how a Level 1 `--full` ledger gets a ceiling, then do it.** Options: (a)
-      `commands/task.md` writes a one-phase itinerary with `--full`: the build-chain nodes and
-      `build.phase-each: 1`. The open question is `confirmed_by`, which the validator requires
-      (P11: "an itinerary nobody approved is not a commitment"). The user chose `--full` on
-      purpose, but that is not the same as approving a plan. (b) The validator treats an item
-      with no itinerary as single-phase and gives it a ceiling of 1. That is the smaller change,
-      and it weakens "no itinerary, no ceiling, fail closed". (c) `--full` runs a minimal
-      `/sparkle:plan` first. Pin the result with a guard test built from the documented entries,
-      as the Level 1 and Phase 95 tests do.
-- [ ] **Then run the E1a benchmark** (`/sparkle:task --full`, reflect, ship, one run, about $6)
-      and record what the build orchestrator costs in `docs/orchestrator-cost-findings.md`. This
-      is the measurement Phase 95 and this phase exist to unblock. If `--full` breaks again past
-      this point, that is a finding: the build path has no benchmark coverage today.
+- [ ] **Run the E1a benchmark** (`/sparkle:task --full`, reflect, ship, one run, about $6;
+      config in `.untracked/e1a-config.json`) and record what the build orchestrator costs in
+      `docs/orchestrator-cost-findings.md`. If `--full` breaks again, that is a finding: record
+      where, fix it as its own item, and run again.
+- [ ] **Decide what the result means for the orchestrator.** The rule from the design:
+      orchestrator under 20% of the run **and** 25 turns or fewer means folding it buys little.
 
 ---
 
