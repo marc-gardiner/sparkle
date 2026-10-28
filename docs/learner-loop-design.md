@@ -400,7 +400,7 @@ R1-R3), but comparing Memory against *itself* instead of against the codebase:
 
 1. **Is a semantic read across free prose reliable enough to trust?** An over-firing detector
    trains the human to ignore the report, the same failure mode that makes a noisy linter worse
-   than no linter. Needs testing against a real, mature memory bank before committing to the
+   than no linter. Needs testing against a real, mature Memory before committing to the
    mechanism — not assumed from the design alone.
 2. **Cost.** § 4.0's SBOM diff is cheap and mechanical; a four-file cross-read on every Memory
    Refresh is neither. Worth gating behind a longer interval than 7 days, or making on-demand only?
@@ -411,6 +411,6 @@ R1-R3), but comparing Memory against *itself* instead of against the codebase:
    both are wrong.
 
 **Before any of the above**: a manual spike — run one read-across pass, by hand, on a real,
-mature memory bank, and check whether it surfaces anything genuinely true and non-obvious. Same
+mature Memory, and check whether it surfaces anything genuinely true and non-obvious. Same
 posture `docs/level4-fog-of-war-design.md` takes: confirm the problem is real before designing
 the fix, not after.

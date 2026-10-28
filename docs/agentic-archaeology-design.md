@@ -265,7 +265,7 @@ needs a plan; `/sparkle:reflect` needs a completed build. On a repo that has nev
 none of them do anything useful on day one.
 
 This one does. It works on inherited code immediately, needs no prior Sparkle state beyond an
-initialized memory bank, and answers a question people actually have on the day they arrive at an
+initialized Memory, and answers a question people actually have on the day they arrive at an
 unfamiliar codebase. That is a different adoption profile from anything else in the command
 surface — and it is the argument for a distinct command rather than a flag on `research` (D1).
 

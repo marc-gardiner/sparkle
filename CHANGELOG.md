@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [9.3.6] - 2026-10-28
+
+"Memory bank" is gone from Sparkle's own text. `/sparkle:research` told a user with no Sparkle
+setup `Memory bank not found. Run /sparkle:ignite first.` It now says what `/sparkle:task`
+already said: `Memory not initialized. Run /sparkle:ignite first to set up Memory.` The term had
+been retired as prose in an earlier release, and these were the leftovers.
+
+### Changed
+
+- **`commands/research.md`** precondition text and its stop message, as above.
+- **Leftover "memory bank" wording** in `commands/c4.md`, `agents/c4-context-agent.md`,
+  `commands/ship.md`, the `ops.ignite` node description in `graph/workflow-graph.yaml`, five design
+  docs under `docs/`, and open items in `ROADMAP.md` (two of which also named the old
+  `memory-bank/` paths, now `.sparkle/`).
+- Entries in this changelog and `ROADMAP.md` lines that record the old `memory-bank/` directory
+  and its rename are left as written: they are the history of that rename.
+
 ### Added
 
 - **E1a result recorded in `docs/orchestrator-cost-findings.md`.** One run of

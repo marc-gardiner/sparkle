@@ -761,7 +761,7 @@ map of the *whole* command surface, not only the work-item lifecycle subset),
 but generalize the existing "a read-only invocation records nothing... a query
 authorises nothing" carve-out (`context/workflow-graph.md`) from *read-only*
 to *no work item exists* — several of these commands write real files
-(`map.c4` writes architecture docs, `ops.ignite` writes the memory bank), so
+(`map.c4` writes architecture docs, `ops.ignite` writes Memory), so
 "read-only" was never the actual reason they were provenance-exempt.
 `/sparkle:brainstorm` — the ninth previously-node-less command — got no
 `map`/`ops` node: it already writes a task file and closes `shape.*` nodes
