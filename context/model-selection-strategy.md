@@ -50,7 +50,7 @@ set by asking "has the judgment been made already?" rather than by copying a sib
   already emitted against an inventory the orchestrator already computed.
 - **`c4-annotator`, `c4-backlink`, `c4-verifier`** — block replacement between markers,
   lookups, hash arithmetic.
-- **`build-documentation-agent`** — inline comments + memory doc updates from a finished,
+- **`build-documentation-agent`** — inline comments + Sparkle doc updates from a finished,
   reviewed phase.
 
 Corollary: the *first* pass that makes the judgment does not get this discount. Authoring

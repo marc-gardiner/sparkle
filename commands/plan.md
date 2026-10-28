@@ -29,7 +29,7 @@ below (Spec Writer, etc.).
 
 ---
 
-## Memory Integration
+## Sparkle Integration
 
 **Reads (via `git show` — never the local working tree, invariant 6):**
 - `git show feature/<slug>:.sparkle/tasks/<slug>.md` - In-flight task state (requirements, complexity level, execution state)
@@ -52,12 +52,12 @@ There is no registry file to update: the task registry **is** `git ls-tree <meta
 ## Prerequisites
 
 For Level 2-4 tasks, the typical flow is:
-1. `/sparkle:ignite` - Memory setup (if not already done)
+1. `/sparkle:ignite` - Sparkle setup (if not already done)
 2. `/sparkle:roadmap feature create` - Create feature with complexity evaluation
 3. `/sparkle:plan` - This command (creates task linked to feature)
 
 **Required state:**
-- Memory exists (`/sparkle:ignite` completed)
+- Sparkle is set up (`/sparkle:ignite` completed)
 - Feature created in roadmap with complexity (for new tasks) — visible at `<metadata_branch>:.sparkle/roadmap/<feat-slug>.md`, or pending merge on `chore/sparkle-admin`
 - OR: Task file already has `feature: <feat-slug>` frontmatter (resuming an existing task)
 
@@ -78,16 +78,16 @@ For Level 2-4 tasks, the typical flow is:
 
 ### Version Gate
 
-Before processing, verify memory compatibility.
+Before processing, verify Sparkle compatibility.
 
 1. Use **Glob** to check if `.sparkle/sparkle-config.md` exists.
 
 2. **If sparkle-config.md does not exist:**
    ```
-   MEMORY VERSION UNKNOWN
+   SPARKLE VERSION UNKNOWN
 
    No .sparkle/sparkle-config.md found.
-   Run /sparkle:ignite to initialize or update your memory.
+   Run /sparkle:ignite to set up or update Sparkle in this project.
    ```
    **STOP** — do not proceed.
 
@@ -99,13 +99,13 @@ Before processing, verify memory compatibility.
    - If project major.minor matches plugin major.minor: **Continue**.
    - If project version is older:
      ```
-     MEMORY VERSION MISMATCH
+     SPARKLE VERSION MISMATCH
 
-     Project memory: v[project_version]
+     Project Sparkle:  v[project_version]
      Installed plugin:      v[plugin_version]
 
-     This project's Memory predates the current release.
-     Run /sparkle:ignite to refresh your memory to the latest format.
+     This project's Sparkle files predate the current release.
+     Run /sparkle:ignite to bring this project's Sparkle files to the latest format.
      ```
      **STOP** — do not proceed until the refresh is complete.
 
@@ -206,7 +206,7 @@ ELSE:
    ├─> Baseline .sparkle/roadmap/<feat-slug>.md from the metadata branch
    │   (git show <metadata_branch>:... > file)
    ├─> Update its linked_tasks frontmatter to include <slug>
-   └─> ROUTE the edit per branch-routing.md § Memory File Taxonomy:
+   └─> ROUTE the edit per branch-routing.md § Sparkle File Taxonomy:
        - COLLAPSED (pr_target == metadata_branch): commit on the feature branch
          (rides the feature PR, as before — spec §4.1)
        - SPLIT (distinct pr_target): commit on chore/sparkle-admin (stash-around-
@@ -287,7 +287,7 @@ starting over. There is no separate check to run and no status to interpret;
    │   header fields to tasks/<slug>.md (Work-Specific, always commits on
    │   feature/<slug>), AND update linked_tasks in
    │   .sparkle/roadmap/<feat-slug>.md — roadmap/** is Core State, so
-   │   ROUTE that edit per branch-routing.md § Memory File Taxonomy:
+   │   ROUTE that edit per branch-routing.md § Sparkle File Taxonomy:
    │     - COLLAPSED (pr_target == metadata_branch): commit on the feature
    │       branch (rides the feature PR, as before — spec §4.1)
    │     - SPLIT (distinct pr_target): commit on chore/sparkle-admin
@@ -741,7 +741,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 
 5. **Commit and push the plan (invariant 5 — see branch-routing.md):**
    - On `feature/<slug>` (Work-Specific), commit `.sparkle/tasks/<slug>.md` with a conventional message, e.g. `plan(<slug>): planning complete (Level [X], [N] phases)`
-   - The `linked_tasks` edit to `.sparkle/roadmap/<feat-slug>.md` is Core State — ROUTE it per branch-routing.md § Memory File Taxonomy, same as Step 2:
+   - The `linked_tasks` edit to `.sparkle/roadmap/<feat-slug>.md` is Core State — ROUTE it per branch-routing.md § Sparkle File Taxonomy, same as Step 2:
      - COLLAPSED (pr_target == metadata_branch): commit alongside the plan on `feature/<slug>` (rides the feature PR, as before — spec §4.1)
      - SPLIT (distinct pr_target): commit on `chore/sparkle-admin` (stash-around-checkout flow) — a feature-branch edit would land on pr_target/dev and be invisible to discovery
    - Push to origin

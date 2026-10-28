@@ -2,15 +2,15 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Memory
+## Sparkle
 
 This project uses the **Sparkle** system for structured development and task management. All
-Memory files live in `.sparkle/` at the project root. `/sparkle:go` is the single entrypoint —
+Sparkle files live in `.sparkle/` at the project root. `/sparkle:go` is the single entrypoint —
 it infers the next action (`status`, `continue`, `cd <slug>`, `cleanup`) from git state and is
 the only command a new team member needs to know by heart; every other command documents itself
 when read.
 
-### Core Memory Files
+### Core Sparkle Files
 
 - **`.sparkle/tasks/<slug>.md`** - Per-task file: full plan, user journey, implementation roadmap, and live execution state for one task. The slug **is** the task ID (kebab-case, derived from the task title — there are no numeric task IDs)
 - **`.sparkle/sparkle-config.md`** - Machine-config only (auto-managed by `/sparkle:ignite`): version stamp and the v2 git keys `metadata_branch`, `protected_branches`, `pr_target`, `archive_strategy`, `worktree_root`, `sync_automation`, plus the team roster and E2E defaults. No prose
@@ -35,11 +35,11 @@ There are **no mutable registry files** — git itself carries that state: the t
 
 ### Git Rules (v2)
 
-Three invariants govern every memory interaction:
+Three invariants govern every Sparkle file interaction:
 
-1. **No commits to protected branches.** All memory writes happen on a routed branch (`feature/<slug>`, `task/<slug>`, `chore/sparkle-admin`, ...) and reach a protected branch via PR.
-2. **Memory reads use `git show <branch>:...`, never the local working tree.** (Exception: a file the command is itself about to write, inside the active checkout it was routed to.)
-3. **Sparkle refuses to run with uncommitted memory edits.** If `git status --porcelain -- .sparkle/` is non-empty, commands HALT until you commit or stash.
+1. **No commits to protected branches.** All Sparkle writes happen on a routed branch (`feature/<slug>`, `task/<slug>`, `chore/sparkle-admin`, ...) and reach a protected branch via PR.
+2. **Sparkle reads use `git show <branch>:...`, never the local working tree.** (Exception: a file the command is itself about to write, inside the active checkout it was routed to.)
+3. **Sparkle refuses to run with uncommitted Sparkle edits.** If `git status --porcelain -- .sparkle/` is non-empty, commands HALT until you commit or stash.
 
 Full routing table (which file bucket flows to which branch/PR): `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`.
 
@@ -78,7 +78,7 @@ This file stays short by design; detail loads on demand from the files that alre
 |---------|---------|
 | `/sparkle:go` | Entrypoint — infers next action from git state |
 | `/sparkle:brainstorm` | Conversational idea → build-ready task |
-| `/sparkle:ignite` | Memory setup |
+| `/sparkle:ignite` | Sparkle setup |
 | `/sparkle:ignite e2e` | Interview-driven E2E config setup |
 | `/sparkle:ignite ux` | Scaffold ux-patterns.md |
 | `/sparkle:task` | Quick Level 1 execution |

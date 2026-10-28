@@ -4,7 +4,7 @@ A complete guide to using Sparkle — written for people who have never written 
 
 This guide assumes Claude Code, Git, and GitHub already work on your machine (someone set them up, or you followed their setup guides already). Sparkle is a *plugin* for Claude Code — it adds a structured way of working, but it doesn't replace any of those tools.
 
-Want to know how Sparkle itself is built, rather than how to use it — the workflow graph, the subagent tiers, where memory writes land? See [`docs/technical-guide.md`](technical-guide.md).
+Want to know how Sparkle itself is built, rather than how to use it — the workflow graph, the subagent tiers, where Sparkle writes land? See [`docs/technical-guide.md`](technical-guide.md).
 
 ---
 
@@ -32,7 +32,7 @@ Building software with an AI assistant sounds simple — just ask it to build th
 
 Sparkle is a structured process layered on top of Claude Code that fixes this. Three ideas do most of the work:
 
-- **It never forgets.** Every decision, plan, and piece of progress gets written to a folder of files in your project (called **Memory**). Every AI helper reads from and writes to the same Memory, so picking a task back up tomorrow — or having a teammate pick it up — starts from the full picture, not a blank slate.
+- **It never forgets.** Every decision, plan, and piece of progress gets written to a folder of files in your project (the `.sparkle/` folder). Every AI helper reads from and writes to the same folder, so picking a task back up tomorrow — or having a teammate pick it up — starts from the full picture, not a blank slate.
 - **It proves the work, not just claims it.** Before any code gets written, a test is written that describes what "working" looks like. The code isn't considered done until that test passes. This is called **Test-Driven Development (TDD)**, and Sparkle enforces it — there's no "I'll add tests later."
 - **It matches effort to the size of the job.** A one-line typo fix and a new payment system shouldn't go through the same process. Sparkle sorts every piece of work into one of four **Complexity Levels** and only asks for as much planning, design, and review as that level actually needs.
 
@@ -54,7 +54,7 @@ A **branch** is a separate, safe copy of the project where changes can be made w
 
 A **Pull Request** is a formal request to merge one branch's changes back into the main version, with a written description of what changed and why. It's the moment a human looks over the work before it becomes permanent. **Sparkle never sneaks changes directly into the main branch** — everything goes through a PR first, even if you're working solo. This is a safety net: it's much easier to review a clear, described diff than to review live edits happening in real time.
 
-### Memory (the `.sparkle/` folder)
+### The `.sparkle/` folder
 
 When you set Sparkle up in a project, it creates a `.sparkle/` folder. This isn't code — it's the project's shared brain: what the product is, what's being built, what decisions were made and why, what's finished, and what's next. Every command and every AI helper reads this folder before doing anything, and updates it as it works.
 
@@ -124,7 +124,7 @@ This is a one-time setup step per project. It will:
 
 - Figure out whether your project is brand new or already has code in it
 - If it's existing code, send out AI helpers to read through it and understand the tech stack, structure, and patterns already in use
-- Create the `.sparkle/` Memory folder with everything Sparkle needs to track work going forward
+- Create the `.sparkle/` folder with everything Sparkle needs to track work going forward
 
 For a large existing codebase, `/sparkle:ignite` may also suggest running `/sparkle:c4` (see [§8](#8-complete-command-reference)) to build a detailed map of the system — this makes later planning much more accurate, at the cost of some upfront time.
 
@@ -250,7 +250,7 @@ This spins up specialized design helpers — for the on-screen experience, for t
 /sparkle:build password-reset-via-email
 ```
 
-Bigger features are broken into phases (e.g., "Phase 1: the reset request form," "Phase 2: the email + reset link," "Phase 3: the new-password screen"). Each call to `/sparkle:build` completes exactly **one phase** — writes tests first, writes code to pass them, checks the code for quality, updates Memory — and then stops so you can check the phase's evidence (tests, mutation score, what was left untested) and approve it before continuing.
+Bigger features are broken into phases (e.g., "Phase 1: the reset request form," "Phase 2: the email + reset link," "Phase 3: the new-password screen"). Each call to `/sparkle:build` completes exactly **one phase** — writes tests first, writes code to pass them, checks the code for quality, updates Sparkle files — and then stops so you can check the phase's evidence (tests, mutation score, what was left untested) and approve it before continuing.
 
 Run it again for the next phase:
 
@@ -297,7 +297,7 @@ Every command starts with `/sparkle:`. Arguments in `<angle brackets>` are requi
 | Command | What it does |
 |---|---|
 | `/sparkle:go` | The entry point. With no argument, figures out what to do next. See [§5](#5-the-only-command-you-need-to-memorize). |
-| `/sparkle:ignite` | One-time setup: creates the Memory folder for a project. Also refreshes Memory after Sparkle itself is updated. |
+| `/sparkle:ignite` | One-time setup: creates the `.sparkle/` folder for a project. Also refreshes its files after Sparkle itself is updated. |
 | `/sparkle:doctor` | A health check — reports problems with your git/GitHub setup and how to fix them. See [§11](#11-checking-on-project-health). |
 
 ### Planning & design
@@ -328,7 +328,7 @@ Every command starts with `/sparkle:`. Arguments in `<angle brackets>` are requi
 
 | Command | What it does |
 |---|---|
-| `/sparkle:build <slug>` | Build one phase: write tests, write code to pass them, review it, update Memory. Stops after each phase for you to approve it on its evidence. |
+| `/sparkle:build <slug>` | Build one phase: write tests, write code to pass them, review it, update Sparkle files. Stops after each phase for you to approve it on its evidence. |
 
 ### Testing & documentation
 
@@ -383,7 +383,7 @@ Roughly, the helpers group into:
 
 | Group | What they do |
 |---|---|
-| **Build team** | Sets up the workspace, writes tests then code (in that order — this is the TDD rule from [§1](#1-what-sparkle-actually-does)), runs the tests and fixes failures, reviews the code for quality, and updates Memory with what changed. |
+| **Build team** | Sets up the workspace, writes tests then code (in that order — this is the TDD rule from [§1](#1-what-sparkle-actually-does)), runs the tests and fixes failures, reviews the code for quality, and updates Sparkle files with what changed. |
 | **Design team** | Explores structural, interface, user-journey, and algorithm decisions during `/sparkle:design`, and drafts specifications during `/sparkle:plan`. |
 | **Research team** | Used by `/sparkle:research` — gathers evidence from documentation, real-world usage, and expert discussion before you commit to a risky approach, and stress-tests the strongest candidates before recommending one. |
 | **Testing team** | Drives the browser during `/sparkle:verify e2e`, checks for accessibility problems, and (on success) writes an automated regression test. |
@@ -426,7 +426,7 @@ If something feels off — commands behaving strangely, a task stuck, Pull Reque
 
 It checks your project's Git and GitHub setup end-to-end and reports each check as green (fine), yellow (a minor problem, with a one-line fix), or red (something that will actively cause problems — fix before continuing). Nothing here requires deep git knowledge; every yellow/red line tells you exactly what to run to fix it.
 
-If it finds structural drift (files in the wrong place, duplicate/misnamed Memory files), you can have it fix that automatically:
+If it finds structural drift (files in the wrong place, duplicate/misnamed Sparkle files), you can have it fix that automatically:
 
 ```
 /sparkle:doctor --normalize
@@ -438,8 +438,8 @@ This writes its fixes through the normal Pull Request process — it never silen
 
 ## 12. Troubleshooting and FAQ
 
-**"Uncommitted memory changes" halted a command.**
-Sparkle refuses to run when there are unsaved changes sitting in the `.sparkle/` folder — this is a deliberate safety rule, not a bug. Save (commit) or discard those changes first, then re-run the command. If you're not sure how, ask Claude directly: "I got an 'uncommitted memory changes' error, can you help me commit or stash this?"
+**"Uncommitted Sparkle changes" halted a command.**
+Sparkle refuses to run when there are unsaved changes sitting in the `.sparkle/` folder — this is a deliberate safety rule, not a bug. Save (commit) or discard those changes first, then re-run the command. If you're not sure how, ask Claude directly: "I got an 'uncommitted Sparkle changes' error, can you help me commit or stash this?"
 
 **A command says my task's complexity is wrong.**
 Complexity gets re-evaluated as work goes on. If Sparkle discovers a "quick fix" is actually bigger than it looked, it will flag the escalation and suggest moving the task onto the full roadmap-plan path instead of pushing ahead undersized.
@@ -473,7 +473,7 @@ Yes, if you turn it on. Put the folder that holds your universe in `.sparkle/spa
 | **Commit** | A saved checkpoint of changes, with a short description of what changed. |
 | **Complexity Level** | A 1–4 rating (see [§2](#2-five-ideas-worth-understanding-before-you-start)) that decides how much process a piece of work goes through. |
 | **Feature** | A planned unit of work tracked on the roadmap, usually Level 2 or higher. |
-| **Memory** | The `.sparkle/` folder — the project's shared, persistent record of context, decisions, and progress. |
+| **`.sparkle/` folder** | The `.sparkle/` folder — the project's shared, persistent record of context, decisions, and progress. |
 | **Phase** | One reviewable chunk of a multi-step build. Bigger features are split into several phases, each completed and checked before the next begins. |
 | **Pull Request (PR)** | A formal, reviewable request to merge a branch's changes into the main project. |
 | **Roadmap** | The running list of planned features, grouped into versions/releases. |

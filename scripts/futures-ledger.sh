@@ -28,7 +28,7 @@
 #               reading is evaluated as if it were the newest row.
 #
 # Crossings print as `THRESHOLD <id> | <suggested-feat-slug> | <what and why>`.
-# This script does NOT create the roadmap item: writing to `roadmap/` is a memory
+# This script does NOT create the roadmap item: writing to `roadmap/` is a Sparkle file
 # write with branch routing, which belongs in /sparkle:ship where those rules live.
 #
 # Exit 0 = ran (whether or not thresholds fired — a crossing is a finding, not a

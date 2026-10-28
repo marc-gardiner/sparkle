@@ -25,7 +25,7 @@ behaviour is the soft overwrite prompt in `§ Overwrite Prompt` below.
 - Auto-invoked by `/sparkle:ignite`'s default flow on greenfield projects (after `technology.md` is drafted) — only when the user opts in
 - Invokable directly any time to update config (`/sparkle:ignite e2e`; re-run prompts before overwriting)
 
-## Memory Integration
+## Sparkle Integration
 
 **Reads:**
 - `.sparkle/product.md` — Key Personas section (used to suggest persona roles)

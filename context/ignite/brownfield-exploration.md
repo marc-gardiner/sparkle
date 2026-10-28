@@ -1,6 +1,6 @@
-# Brownfield Detection & Memory Bootstrap
+# Brownfield Detection & Sparkle Bootstrap
 
-**Purpose**: Detect if this is an existing codebase ("brownfield") vs a new/starter project ("greenfield"), and if brownfield, launch explorer subagents to properly populate Memory.
+**Purpose**: Detect if this is an existing codebase ("brownfield") vs a new/starter project ("greenfield"), and if brownfield, launch explorer subagents to properly populate Sparkle's files.
 
 #### Assess Codebase Maturity
 
@@ -89,7 +89,7 @@ ls -d apps packages services libs modules projects 2>/dev/null
 
 #### Classification Criteria
 
-**GREENFIELD** (simple starter repo) - skip to `context/ignite/ignite-flow.md § Create Minimal Memory (Greenfield) + v2 Directory Structure (Both Paths)`:
+**GREENFIELD** (simple starter repo) - skip to `context/ignite/ignite-flow.md § Create Minimal Sparkle Setup (Greenfield) + v2 Directory Structure (Both Paths)`:
 - Less than 10 source files, OR
 - Less than 5 git commits, OR
 - Only contains boilerplate/scaffold files (README, single config, etc.)

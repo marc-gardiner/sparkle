@@ -19,7 +19,7 @@ You are a **non-interactive subagent** dispatched by `/sparkle:build` to execute
 
 1. **You never stop-and-wait for a human and never call AskUserQuestion.** Where the steps below say "STOP for human review" or "prompt for next action," you instead **finish the phase and RETURN** the structured result in `## Return Contract` (the calling command owns the human gate between phases).
 2. **You do not print progress narration to a user.** Everything the steps describe "displaying" becomes fields in your single final return payload. Stay silent between tool calls (you are mechanical glue); spend output only on the return.
-3. **If you hit a genuine human decision** (an ambiguous design fork, an escalation the steps say to surface, the E2E/deploy fork) that you cannot resolve from the task file + Memory with a sensible senior-engineer default, **do not guess and do not abort** — return `status: DECISION_NEEDED` with the question and options so the calling command can ask the human, then be re-dispatched.
+3. **If you hit a genuine human decision** (an ambiguous design fork, an escalation the steps say to surface, the E2E/deploy fork) that you cannot resolve from the task file + Sparkle files with a sensible senior-engineer default, **do not guess and do not abort** — return `status: DECISION_NEEDED` with the question and options so the calling command can ask the human, then be re-dispatched.
 
 Reason only as far as it takes to reliably enforce the gates, hold the TDD agents to full coverage, and run recovery — the *deep* reasoning lives inside the subagents you dispatch (TDD, standards, adversarial verifier). **Do not** lower *their* fidelity, and keep the defined gates (`entry.phase-gate`, Step 7 integration verification, Step 8a standards, Step 8b adversarial verification, and the Step 11 commit guard) in full force. You are routing + gating, not re-deriving the work.
 
@@ -50,7 +50,7 @@ Your dispatch prompt provides (variable task context — your methodology is thi
 - **flags** — `--offline` / `--fresh` pass-through (if any)
 - **Discovery projection** (if the caller ran discovery): in-flight index, worktree map, `metadata_branch`, `protected_branches`, `worktree_root`. If it is not supplied, run the Discovery sequence yourself (below).
 
-All memory reads use `git show <branch>:...` (never the local working tree), per the steps below. The caller already printed the context line — do not repeat it.
+All Sparkle reads use `git show <branch>:...` (never the local working tree), per the steps below. The caller already printed the context line — do not repeat it.
 
 ## Return Contract (your ONLY user-visible output)
 
@@ -66,7 +66,7 @@ checklist: |
   <the Phase Completion Checklist (or the Final Phase Completion Checklist when
   BUILD_COMPLETE) — templates in
   ${CLAUDE_PLUGIN_ROOT}/context/build-steps/completion-checklists.md>
-memory: <task file + any technology/architecture/standards updates committed>
+sparkle_files: <task file + any technology/architecture/standards updates committed>
 trust_ledger: <this phase's ## Trust Ledger block, as committed — verifier, standards, adversarial>
 next: /sparkle:build <slug>                     # or /sparkle:reflect <slug> when status=BUILD_COMPLETE
 decision: <only when DECISION_NEEDED/ESCALATION: exact question + 2–4 options + recommended default>
@@ -177,9 +177,9 @@ repo default branch).
     │    └── Then: bash scripts/adversarial-guard.sh over its log (the kept-test bound)
     │
     ├─── Step 9: Documentation Agent
-    │    └── Updates inline comments, Memory docs, diagrams
+    │    └── Updates inline comments, Sparkle docs, diagrams
     │
-    ├─── Step 10: Update Memory (Orchestrator)
+    ├─── Step 10: Update Sparkle files (Orchestrator)
     │    └── Mark the phase complete in tasks/<slug>.md and close its ledger nodes
     │    └── Write this phase's ## Trust Ledger block (ROADMAP.md Phase 62)
     │    └── (technology.md, standards.md handled by Step 9 if needed)
@@ -397,7 +397,7 @@ Climb only as far as needed; each rung is more expensive than the last:
 - Feature branch: `feature/<slug>` (created by /sparkle:plan); Level 1 tasks: `task/<slug>` (created by /sparkle:task)
 - Worktrees live under `worktree_root` from sparkle-config (see `${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` §Worktree Location), e.g. `~/sparkle-wt/<repo-slug>/feature-<slug>/`
 
-## Memory Integration
+## Sparkle Integration
 
 **Reads come from branches, not the working tree** (invariant 6):
 - `git show feature/<slug>:.sparkle/tasks/<slug>.md` - Implementation plan, current phase, complexity level, execution state (in-flight truth = branch tip)
@@ -568,7 +568,7 @@ Based on complexity level, load the appropriate implementation rules:
 
 ## Glossary Loader (Soft — Skippable When c4-glossary.md Missing)
 
-This step runs implicitly before the first subagent dispatch in each build phase. Its purpose: enforce canonical naming from the Memory's c4 glossary in code identifiers, test names, comments, and docs.
+This step runs implicitly before the first subagent dispatch in each build phase. Its purpose: enforce canonical naming from the project's c4 glossary in code identifiers, test names, comments, and docs.
 
 **Procedure**:
 
@@ -682,7 +682,7 @@ Load ONLY the context file for the current step. Do not load all steps at once.
 | Step 8a | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step8a-standards-check.md` | Standards check (rules, security, architecture) |
 | Step 8b | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step8b-adversarial-verification.md` | Adversarial verification (mutation + edge-case tests) |
 | Step 9 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step9-documentation.md` | Documentation |
-| Step 10 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step10-memory.md` | Update Memory |
+| Step 10 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step10-memory.md` | Update Sparkle files |
 | Step 11 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step11-git-completion.md` | Git commit and completion |
 
 **IMPORTANT**: Read ONLY the file for the step you are currently executing. After completing a step, read the next step's file.

@@ -9,7 +9,7 @@
 #             provenance entry IS the gate. That catches DEVIATION.
 #   BACKSTOP  this hook. The transition check only fires when something
 #             honours the transition. This catches the BYPASS -- a commit, a
-#             memory write, or an agent dispatch that no node authorised.
+#             Sparkle write, or an agent dispatch that no node authorised.
 #
 # WHAT IT ENFORCES. Two checks, and they are scoped to different tools.
 #
@@ -29,7 +29,7 @@
 # Check 1 still applies to that write, so a ledger that does not validate still
 # blocks it. What this gives up is the guard noticing a task-file edit that is not
 # a ledger entry, made with nothing open; that edit changes no code and no other
-# memory file, and an illegal ledger entry is caught by check 1 on the next call
+# Sparkle file, and an illegal ledger entry is caught by check 1 on the next call
 # exactly as it is when a node is open. Every OTHER `.sparkle/` path and every
 # agent dispatch still needs an open node.
 #

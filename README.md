@@ -66,9 +66,9 @@ A discipline that hides where it is weak isn't one. What Sparkle does not do:
 
 Each section below is the mechanism behind one of the claims above: a gate, a script, or a piece of state a run can't skip, rather than a convention the model is asked to remember.
 
-### Shared Memory Across All Agents
+### Shared State Across All Agents
 
-Every agent—whether planning, coding, testing, or reviewing—reads from and writes to the same **Memory**. This persistent knowledge base captures project context, architectural decisions, task progress, and learnings. When a coding agent implements a feature, the test writer already knows the design rationale. When you return tomorrow, Claude knows exactly where you left off.
+Every agent—whether planning, coding, testing, or reviewing—reads from and writes to the same **`.sparkle/` folder**. This persistent knowledge base captures project context, architectural decisions, task progress, and learnings. When a coding agent implements a feature, the test writer already knows the design rationale. When you return tomorrow, Claude knows exactly where you left off.
 
 ```
 .sparkle/
@@ -128,7 +128,7 @@ The build process follows a **strict, repeatable sequence** that enforces qualit
 │  3. Batch Test Agent → Run affected tests + fix per batch        │
 │  4. Standards Agent → Rules / security / architecture gate       │
 │  5. Adversarial Verifier → Attacks the tests (mutation + edges)  │
-│  6. Documentation  → Update Memory with learnings                │
+│  6. Documentation  → Update Sparkle files with learnings                │
 │  7. Git Commit     → Atomic commit with full context            │
 └─────────────────────────────────────────────────────────────────┘
                               ↓
@@ -304,7 +304,7 @@ cc --plugin-dir /path/to/sparkle
 
 ### Initialize Your Project
 
-After installation, initialize Memory in your project:
+After installation, set up Sparkle in your project:
 
 ```bash
 # In Claude Code, in your project directory
@@ -365,7 +365,7 @@ command returns. `/sparkle:task --full` hands off to `/sparkle:build` instead.
 |---------|---------|------------|
 | `/sparkle:go` | Entrypoint — infers the next action from git state; `status`, `continue`, `cd <slug>`, `cleanup` | All levels |
 | `/sparkle:brainstorm` | Turn an idea into a build-ready task through conversation (roadmap+plan+creative) | All levels |
-| `/sparkle:ignite` | Initialize Memory for a project | - |
+| `/sparkle:ignite` | Set up Sparkle for a project | - |
 | `/sparkle:ignite e2e` | E2E configuration setup (one-time) | - |
 | `/sparkle:ignite ux` | Scaffold ux-patterns.md (template + optional live walk) | - |
 | `/sparkle:task` | Quick task execution | Level 1 only |
@@ -397,7 +397,7 @@ On approval — and only on approval — it creates the same artifacts as the th
 No PR is opened — work rides the feature branch; `/sparkle:ship` opens it later. Ends with `Next likely: /sparkle:build <slug>`.
 
 #### `/sparkle:ignite`
-Initializes Memory for a new or existing project. For existing codebases, spawns explorer agents to discover tech stack, architecture, and patterns.
+Sets up Sparkle for a new or existing project. For existing codebases, spawns explorer agents to discover tech stack, architecture, and patterns.
 
 **Creates:**
 ```
@@ -463,7 +463,7 @@ TDD implementation workflow executing **one phase at a time**:
 3. **Batch Test Agent** - Run affected tests + fix per batch (pre-generation routing to Opus on hard failures)
 4. **Standards Agent** - Rules, security, and architecture conformance gate before commit
 5. **Adversarial Verifier** - Mutation-tests the diff and adds edge-case tests it proves catch a fault; survivors logged to the Trust Ledger
-6. **Documentation** - Update Memory files
+6. **Documentation** - Update Sparkle files
 7. **Git Commit** - Commit phase changes
 
 Each phase's evidence (tests, mutation score, survivors, gate verdicts) is written to the task file's Trust Ledger, and `/sparkle:ship` renders it into a one-screen **trust package** in the PR body.
@@ -715,7 +715,7 @@ cd /path/to/sparkle
 git pull
 ```
 
-After updating, run `/sparkle:ignite` in your project to refresh Memory, session logging scripts, and other project-level files. Commands like `/sparkle:roadmap` and `/sparkle:plan` warn you when your Memory is out of date; ignite detects outdated scripts by comparing schema versions and upgrades them automatically.
+After updating, run `/sparkle:ignite` in your project to refresh Sparkle files, session logging scripts, and other project-level files. Commands like `/sparkle:roadmap` and `/sparkle:plan` warn you when your project's Sparkle files are out of date; ignite detects outdated scripts by comparing schema versions and upgrades them automatically.
 
 ---
 
@@ -737,7 +737,7 @@ sparkle/
 ├── graph/        # workflow-graph.yaml — the lifecycle spine (docs/technical-guide.md §2)
 ├── scripts/      # Deterministic Tier 0 gates — exit codes, no override flags
 ├── hooks/        # PreToolUse / PermissionRequest / SessionEnd backstops (hooks.json)
-├── templates/    # Memory document templates, scaffolded by /sparkle:ignite
+├── templates/    # Sparkle document templates, scaffolded by /sparkle:ignite
 ├── skills/       # Claude Code skills this plugin ships (e.g. benchmark-compare)
 ├── tools/        # Opt-in developer tooling (e.g. the context-status-line shell prompt)
 ├── benchmark/    # The cost/quality benchmark harness — `python benchmark/harness.py`
@@ -770,7 +770,7 @@ not restated per command.
 
 ---
 
-## Memory Integration
+## Sparkle Integration
 
 **Reads from:** [list files]
 **Updates:** [list files]

@@ -492,7 +492,7 @@ git log ${TARGET}..${SOURCE}
 7. **Use `--force-with-lease`** instead of `--force` for safer force pushes
 8. **Check for conflicts** immediately after merge attempts
 9. **Provide clear user guidance** when errors occur
-10. Route memory writes per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` — never a bare "update memory" step
+10. Route Sparkle writes per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` — never a bare "update Sparkle files" step
 
 ---
 

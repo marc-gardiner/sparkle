@@ -26,8 +26,8 @@ design to the command's artifact-production step.
    first and help decompose into sub-projects; brainstorm the first one. Do not
    refine details of something that needs decomposition.
 2. **Clarifying questions**, one at a time — purpose, constraints, success
-   criteria. Prefer multiple choice. Reference what Memory already
-   knows.
+   criteria. Prefer multiple choice. Reference what the project's Sparkle files already
+   say.
 3. **Propose 2–3 approaches** with trade-offs; lead with a recommendation and
    say why, grounded in standards.md/architecture.md/technology.md.
 4. **Present the design section by section** — architecture, components, data
@@ -38,7 +38,7 @@ design to the command's artifact-production step.
 
 ## HARD GATE
 
-Do NOT create a branch, write any memory file, or commit anything until the
+Do NOT create a branch, write any Sparkle file, or commit anything until the
 user has explicitly approved the full design. This applies to every idea
 regardless of perceived simplicity. The design may be short, but it must be
 presented and approved first. When approved, return control to the command's

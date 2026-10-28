@@ -42,7 +42,7 @@ META="${1:-$defbranch}"
 [ -z "$META" ] && META="main"
 echo "assumed_metadata_branch: $META"
 
-# ---- Clean-tree gate (invariant 7): uncommitted memory edits in THIS worktree ----
+# ---- Clean-tree gate (invariant 7): uncommitted Sparkle edits in THIS worktree ----
 echo "=== STATUS ==="
 echo "porcelain_memory:"
 q git status --porcelain -- .sparkle/ | sed 's/^/  /'
@@ -68,7 +68,7 @@ q git ls-remote --heads origin "feature/*" "chore/*" "task/*" 2>/dev/null | awk 
 echo "=== WORKTREES ==="
 q git worktree list --porcelain | sed 's/^/  /'
 
-# ---- Memory presence / structure version ----
+# ---- Sparkle presence / structure version ----
 echo "=== MB ==="
 [ -d .sparkle ] && echo "memory_exists: true" || echo "memory_exists: false"
 [ -f CLAUDE.md ] && echo "claude_md_exists: true" || echo "claude_md_exists: false"

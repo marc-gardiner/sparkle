@@ -36,7 +36,7 @@ none depends on another's contents:
 4. `.sparkle/technology.md` — current stack/components (what "fits our system" means for the Integration/codebase dimension).
 
 If a referenced file is missing, proceed with what you have and record the gap as an Unknown
-input — never hard-fail framing on a missing memory file.
+input — never hard-fail framing on a missing Sparkle file.
 
 ## Step 1 — Ambiguity Classification (8 dimensions)
 
@@ -171,5 +171,5 @@ genuinely low (recommend `narrow`/light) or the question is unframable from avai
 2. **Profile shows only HIGH/MEDIUM dimensions.** Low dimensions collapse to one omitted line.
 3. **Depth follows the thresholds in Step 2** — do not free-hand the depth.
 4. **Every activated lane carries a dimension-traced reason.** No lane is activated "just because."
-5. **Degrade gracefully** — missing MCP servers and missing memory files annotate, never abort.
+5. **Degrade gracefully** — missing MCP servers and missing Sparkle files annotate, never abort.
 6. Keep it cheap — this is agenda-setting, not research.

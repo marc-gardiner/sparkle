@@ -1,19 +1,19 @@
 # Branch Routing — Where Sparkle Writes Land
 
-Sparkle never commits or merges locally into a **protected** branch (invariant 5). **This is the canonical statement of invariant 5** — every other file states it as "invariant 5," not by repeating the sentence. Enforced by `hooks/protected-branch-guard.sh` (a `PreToolUse` hook, no override) as a local backstop; not a replacement for GitHub branch protection, since Sparkle is installed into downstream repos whose server-side configuration it cannot assume. Every memory write happens on a routed branch; **which** target it reaches, and **how**, follow two orthogonal dimensions:
+Sparkle never commits or merges locally into a **protected** branch (invariant 5). **This is the canonical statement of invariant 5** — every other file states it as "invariant 5," not by repeating the sentence. Enforced by `hooks/protected-branch-guard.sh` (a `PreToolUse` hook, no override) as a local backstop; not a replacement for GitHub branch protection, since Sparkle is installed into downstream repos whose server-side configuration it cannot assume. Every Sparkle write happens on a routed branch; **which** target it reaches, and **how**, follow two orthogonal dimensions:
 
 - **The file's taxonomy bucket** (below) decides the *target*: work-specific artifacts ride the code to `pr_target`; global Core State flows to `metadata_branch`.
 - **The routing mode**, derived from config (`dedicated-lane ⇔ metadata_branch ∉ protected_branches`; see `${CLAUDE_PLUGIN_ROOT}/context/metadata-branch-sync.md`), decides *how* a Core State write reaches truth:
   - **Classic mode** (`metadata_branch ∈ protected_branches`): the write happens on a routed branch and reaches `metadata_branch` via PR. This is the model the Routing Table and Auto-Branching Sequence below describe.
-  - **Dedicated-lane mode** (`metadata_branch = sparkle-metadata`, unprotected): bookkeeping pushes **directly** to the unprotected `sparkle-metadata`; CI auto-syncs it to the protected `pr_target` (see `## Dedicated-lane mode` below). Invariant 5 still holds — `sparkle-metadata` is not protected, and the CI sync (not sparkle) lands the memory-only delta on `pr_target`.
+  - **Dedicated-lane mode** (`metadata_branch = sparkle-metadata`, unprotected): bookkeeping pushes **directly** to the unprotected `sparkle-metadata`; CI auto-syncs it to the protected `pr_target` (see `## Dedicated-lane mode` below). Invariant 5 still holds — `sparkle-metadata` is not protected, and the CI sync (not sparkle) lands the Sparkle-only delta on `pr_target`.
 
 `metadata_branch`, `protected_branches`, and `pr_target` come from `.sparkle/sparkle-config.md`.
 
 ---
 
-## Memory File Taxonomy
+## Sparkle File Taxonomy
 
-Every memory path falls into **exactly one** bucket. This is the authoritative anti-confusion table: when an agent is unsure what to branch off or where a write lands, classify the file here first. Commands and the project `CLAUDE.md` point here.
+Every Sparkle path falls into **exactly one** bucket. This is the authoritative anti-confusion table: when an agent is unsure what to branch off or where a write lands, classify the file here first. Commands and the project `CLAUDE.md` point here.
 
 | Bucket | Files | Base ref / lives on → flows to | Why |
 |---|---|---|---|
@@ -47,7 +47,7 @@ Any range/diff/merged check **must** use the branch's own base ref. Using `metad
 | `/sparkle:ship` (Core State bookkeeping: `completed/<slug>-*`, `_learned/**` consolidation, `roadmap/<feat>` status) | **`chore/sparkle-admin`** when split; rides the feature branch when collapsed | `metadata_branch` (admin PR) when split |
 | `/sparkle:roadmap *` (all admin operations) | **`chore/sparkle-admin`** (long-lived rolling, off `origin/<metadata_branch>`) | `metadata_branch` |
 | `/sparkle:roadmap feature link <feat> <slug>` | Core State → `chore/sparkle-admin` when split; rides the active `feature/<slug>` branch when collapsed | `metadata_branch` (or rides along when collapsed) |
-| Other memory-writing commands (`/sparkle:c4`, `/sparkle:rules-index`, `/sparkle:ignite ux`, E2E artifacts when `artifact_git_policy: commit`) | `chore/sparkle-admin` (off `origin/<metadata_branch>`) | `metadata_branch` |
+| Other Sparkle-writing commands (`/sparkle:c4`, `/sparkle:rules-index`, `/sparkle:ignite ux`, E2E artifacts when `artifact_git_policy: commit`) | `chore/sparkle-admin` (off `origin/<metadata_branch>`) | `metadata_branch` |
 
 > **Archive splits into two PRs only when `pr_target != metadata_branch`.** The feature PR (to `pr_target`) carries the code + Work-Specific docs; a second commit on the rolling `chore/sparkle-admin` PR carries the Core State bookkeeping to `metadata_branch`. When collapsed, all of it rides the single feature PR exactly as before. See `${CLAUDE_PLUGIN_ROOT}/commands/ship.md`'s `land.archive` § Route Bookkeeping by Taxonomy Bucket.
 
@@ -71,7 +71,7 @@ For protected-branch projects, every mutating command begins:
      a. `git pull --rebase origin <branch>`  — rebases YOUR own un-pushed commits
         onto the shared branch tip. This keeps the *shared* history append-only;
         it never rewrites or force-pushes commits another writer already pushed.
-     b. Re-run the clean-tree gate if the rebase touched memory files; on a
+     b. Re-run the clean-tree gate if the rebase touched Sparkle files; on a
         rebase conflict, HALT with conflict instructions (do not auto-resolve).
      c. Re-push. Repeat a–c if it races again.
 8. If branch has no open PR: provision this PR's category label, then open the PR
@@ -167,8 +167,8 @@ rolling `chore/sparkle-admin` PR, and the Auto-Branching Sequence above apply as
 Spinning a worktree for a one-file admin edit is heavyweight. Chore operations (`chore/sparkle-admin`, `chore/sparkle-init`, `chore/sparkle-upgrade-*`) skip worktrees and use stash-around-checkout in the primary checkout:
 
 ```
-1. git stash push --include-untracked   (only if the working tree is dirty with NON-memory changes;
-                                         dirty memory state already halted the command — invariant 7)
+1. git stash push --include-untracked   (only if the working tree is dirty with NON-Sparkle changes;
+                                         dirty Sparkle state already halted the command — invariant 7)
 2. git checkout <chore-branch>          (create off origin/<metadata_branch> if missing)
 3. write → self-register in team roster if missing → commit → push
 4. git checkout <previous branch>

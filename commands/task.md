@@ -66,7 +66,7 @@ Pass any subagent only its minimal projection of the discovery index
 
 ---
 
-## Memory Integration
+## Sparkle Integration
 
 **Reads from:**
 - Discovery index — in-flight `task/*`/`feature/*` branches and their slugs (creation-time collision check)
@@ -74,7 +74,7 @@ Pass any subagent only its minimal projection of the discovery index
 - `git show <metadata_branch>:.sparkle/sparkle-config.md` — `metadata_branch`, `protected_branches`
 - `git show <metadata_branch>:.sparkle/technology.md` — development commands (if needed)
 
-All baseline/completed memory state is read via `git show <metadata_branch>:.sparkle/...`; in-flight task state via `git show <branch>:.sparkle/tasks/<slug>.md` (invariant 6). The new task file this command creates on the routed `task/<slug>` branch is the one exception — it may be read/written normally in that checkout.
+All baseline/completed Sparkle state is read via `git show <metadata_branch>:.sparkle/...`; in-flight task state via `git show <branch>:.sparkle/tasks/<slug>.md` (invariant 6). The new task file this command creates on the routed `task/<slug>` branch is the one exception — it may be read/written normally in that checkout.
 
 **Creates:**
 - `.sparkle/tasks/<slug>.md` — per-task file (from `${CLAUDE_PLUGIN_ROOT}/templates/task-template.md`), committed on `task/<slug>` and pushed
@@ -93,7 +93,7 @@ All baseline/completed memory state is read via `git show <metadata_branch>:.spa
 
 ## Glossary Loader (Soft — Skippable When c4-glossary.md Missing)
 
-This step runs implicitly before any task-creation or dispatch step. Its purpose: enforce canonical naming from the memory's C4 glossary in task descriptions and build dispatch context. It is the **ratification path** the build-time enforcement (`agents/build-standards-agent.md` Step 0.5, `scripts/glossary-lint.sh`) points at for a genuinely new term — `NEW_TERMS_INTRODUCED:` below is where a new term gets surfaced and, via `/sparkle:c4 --refresh-from glossary`, ratified into the glossary, rather than being blocked at review time with no way forward (ROADMAP.md Phase 16 item 3).
+This step runs implicitly before any task-creation or dispatch step. Its purpose: enforce canonical naming from the project's C4 glossary in task descriptions and build dispatch context. It is the **ratification path** the build-time enforcement (`agents/build-standards-agent.md` Step 0.5, `scripts/glossary-lint.sh`) points at for a genuinely new term — `NEW_TERMS_INTRODUCED:` below is where a new term gets surfaced and, via `/sparkle:c4 --refresh-from glossary`, ratified into the glossary, rather than being blocked at review time with no way forward (ROADMAP.md Phase 16 item 3).
 
 **Procedure**:
 
@@ -152,12 +152,12 @@ The flag is informational — does NOT block the workflow.
 
 ---
 
-## Step 0: Check Memory Exists
+## Step 0: Check Sparkle Is Set Up
 
 ```
 IF .sparkle/ directory does NOT exist:
     STOP with message:
-    "Memory not initialized. Run /sparkle:ignite first to set up Memory."
+    "Sparkle not initialized. Run /sparkle:ignite first."
 ```
 
 ---
@@ -599,15 +599,15 @@ User: /sparkle:task Update database timeout to 30 seconds
 
 ## Error Handling
 
-### No Memory
+### Sparkle Not Initialized
 ```
-ERROR: Memory not initialized.
-Run /sparkle:ignite first to set up Memory for this project.
+ERROR: Sparkle not initialized.
+Run /sparkle:ignite first.
 ```
 
-### Uncommitted Memory Changes
+### Uncommitted Sparkle Changes
 ```
-HALT: Uncommitted memory changes: <files>.
+HALT: Uncommitted Sparkle changes: <files>.
 Commit or stash before proceeding.
 ```
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for scripts/placeholder-scan.sh — the advisory check that reports how
-# much of a memory file is still its template.
+# much of a Sparkle file is still its template.
 #
 # Runs against the REAL templates/product-template.md by default, so a change to
 # the template's shape shows up here rather than as a silently empty report.

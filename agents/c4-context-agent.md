@@ -212,7 +212,7 @@ When in doubt: ask "Would a non-technical product owner care about this detail?"
 
 You surface existing journey docs. You do NOT write new journeys. The C4 Context doc is a reference, not a creative artifact. Gaps are documented as gaps.
 
-### Memory Scope
+### Sparkle Scope
 
 You write only to `.sparkle/c4/c4-context.md`.
 
@@ -220,7 +220,7 @@ You do NOT touch:
 - Any source code or code-level docs
 - `c4-component.md`, `c4-container.md`
 - `c4-manifest.md`
-- `product.md`, or any other Memory file
+- `product.md`, or any other Sparkle file
 
 The c4-annotator agent (separate, runs after you) updates `architecture.md` and `technology.md` with how-to-use guidance. That's not your job.
 

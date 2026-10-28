@@ -25,7 +25,7 @@ the **Phase Gate: /sparkle:ignite ux** section of `phase-gates.md`.
 
 ---
 
-## Memory Integration
+## Sparkle Integration
 
 **Reads:**
 - `${CLAUDE_PLUGIN_ROOT}/templates/ux-patterns-template.md` — base scaffold

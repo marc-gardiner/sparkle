@@ -1,8 +1,8 @@
-# Memory Refresh (Existing Repos)
+# Sparkle Refresh (Existing Repos)
 
-**Purpose**: When Memory already exists, launch parallel explorer subagents to review the current codebase and update key Memory files.
+**Purpose**: When Sparkle is already set up, launch parallel explorer subagents to review the current codebase and update key Sparkle files.
 
-**When to run**: Memory exists AND any of these conditions:
+**When to run**: Sparkle is set up AND any of these conditions:
 - Last refresh was more than 7 days ago (check `## Last Refreshed` in files)
 - User explicitly requests refresh
 - Significant changes detected (many new files, new dependencies)
@@ -78,7 +78,7 @@ After all refresh agents complete:
 
 2. **Log refresh summary**:
    ```
-   MEMORY REFRESH COMPLETE
+   SPARKLE REFRESH COMPLETE
    - technology.md: [Updated/No changes]
    - standards.md: [Updated/No changes]
    - architecture.md: [Updated/No changes]

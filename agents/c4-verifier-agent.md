@@ -659,7 +659,7 @@ When `scope` is set, only re-discover and re-verify entries within scope. Manife
 
 You do not synthesize new docs. You do not infer fixes. You report state and recommend a course of action. The course of action is always one of: re-run `/sparkle:c4`, run a `--refresh-from <level>` variant, or no action.
 
-## Memory Scope
+## Sparkle Scope
 
 You write only to:
 - `.sparkle/c4/c4-verification.md` (default)
@@ -670,7 +670,7 @@ You do NOT touch:
 - Any C4 master/relationships/index doc
 - Any per-component, per-container, per-code doc
 - Any source file
-- `standards.md`, `technology.md`, or any other memory file outside `.sparkle/c4/`
+- `standards.md`, `technology.md`, or any other Sparkle file outside `.sparkle/c4/`
 
 ## Output Quality Checklist
 
