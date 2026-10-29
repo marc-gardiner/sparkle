@@ -153,7 +153,7 @@ esac
 #
 # Scope, deliberately narrow: only a feature/* or task/* branch whose task file has an
 # `## Implementation Roadmap` heading -- a full task, the kind /sparkle:build runs. A
-# fast task records `## Completed Bug Fixes` in its place. A commit in any other repo or
+# fast task's file has none (commands/task.md Step 4.2). A commit in any other repo or
 # on any other branch is untouched. This reads no workflow ledger (ROADMAP.md Phase 97).
 # The record is per ITEM, not per phase: it proves each worker ran at least once, not once
 # per phase. A missing log fails (fail closed) -- the hooks did not run, so nothing can be
