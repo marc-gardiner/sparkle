@@ -202,7 +202,9 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **53** | Agentic Archaeology — why the code is shaped this way | **The next new capability (Marc, 2026-08-26)**, and the first Sparkle command useful on day one in a repo that has never run Sparkle — every other command needs a task, a plan, or a completed build before it does anything. Sits directly behind Phase 52 rather than ahead of it: it declares a command name and a graph node that Phase 52's PR3 would immediately rename, which is Phase 52's own "pay for those references twice" argument applied to itself. Design record: `docs/agentic-archaeology-design.md`. |
 | **55** | Grounding the feedback loops — vertical slices, `verify`→`spec`, ecosystem promotion | Extends Phase 22; its two cheapest prerequisites (human phase-gate verdict, delete the E2E learning exclusion) have shipped (see CHANGELOG.md), but it still sits behind 22 as a whole for the rest of that phase's history. The vertical-slice rule touches the same planning-context files as Phases 40 and 50 and adds one graph edge; take it after Phase 52's command-structure churn so the `verify`-reachability edge is not written twice. |
 | **56** | Deterministic context selection for the agentic code review | Independent. Applies the determinism ladder's "replace a judgment with a check" to *context selection* rather than to a gate verdict: the orchestrator resolves which conditional checklists/rule files the reviewer needs from structured signals already in the task file, instead of the sub-agent deciding. Shares `build-code-reviewer-agent.md` with Phases 23 and 45 — sequence loosely after both (redesign risk, same file). No dependency on the harness; validation can ride Phase 14 once baselined but the reproducibility claim does not need it. |
-| **89** | The complexity map — planner-assigned model, effort and context size per phase | **Next priority (Marc, 2026-10-22); work starts 2026-10-23 at the earliest.** Its number is its arrival order, not its position: take it ahead of Phases 21, 27 and 34, whose effort-sweep and model-tier items it carries out. The doc fixes and the dispatch-effort check need nothing; the Phase 14 baseline is in place (2026-10-28), so the sweep can start. |
+| **89** | Scout — read the code, split a request into a graph of session-sized tasks, delete the levels | **Immediate priority (Marc, 2026-10-29).** Its number is its arrival order, not its position: take it ahead of Phases 21, 27 and 34, whose effort-sweep and model-tier items it carries out. Scout, its measuring script and the graph file need nothing. The sweep needs two heavier fixtures first (Phase 14's baseline is one-file work only). Deleting `/sparkle:plan` waits for Phase 98. |
+| **97** | Remove resume and interruption recovery | Follows 89: `/sparkle:go` needs Scout's graph before the ledger can go. Undoes the resume half of Phases 6 and 7. |
+| **98** | A home for acceptance criteria | Gates 89's deletion of `/sparkle:plan`. Settle before Phase 87 fixes its registry entry shape, so "done" is defined once. |
 
 **Phases 27–34 have no ordering constraint among themselves.** They are numbered so the file has
 one sequence, but any of them can be taken in any order once Phase 14 (the harness) and the
@@ -1129,7 +1131,7 @@ The repo tops out at `effort: high`. Opus 5 and Sonnet 5 both support `xhigh`, a
 
 **Two constraints the sweep has to route around** *(both fixed or recorded 2026-08-06)*:
 
-- **Haiku takes no `effort`.** *(Out of date as of 2026-10-22: Haiku 5.5 takes `low` to `max`, default `medium`. Haiku 4.5 rejected it. Phase 89 corrects this and runs the sweep below, with 5.5 in scope.)* The parameter is rejected on Haiku 4.5, so the Haiku agents were out of the sweep — the tier *was* their cost control, and "make it cheaper" meant a shorter prompt, not a lower knob.
+- **Haiku takes no `effort`.** *(Out of date as of 2026-10-22: Haiku 5.5 takes `low` to `max`, default `medium`. Haiku 4.5 rejected it. The strategy doc was corrected 2026-10-23; Phase 89 runs the sweep below, and leaves Haiku out of it for running tasks.)* The parameter is rejected on Haiku 4.5, so the Haiku agents were out of the sweep — the tier *was* their cost control, and "make it cheaper" meant a shorter prompt, not a lower knob.
 - **The C4 and UAT agents are now sweepable — Phase 3 unblocked them (shipped 2026-08-15).** They had no frontmatter at all and dispatched as `subagent_type: "general-purpose"`, so the definition file was never used as an agent definition: `model` came from the dispatch site, `effort` had nowhere to live, and on an Opus session the C4 fan-out ran at default `high` — the opposite of the cheap mechanical workers the design intends. They now carry `model` in their own frontmatter and dispatch as `sparkle:<name>`. Most of them are Haiku, which takes no `effort` at all, so the sweep's real surface here is smaller than this item assumed: the sonnet-tier C4 synthesis agents (`component`, `container`, `context`) and the two sonnet UAT walkers.
 
 - [ ] Audit conditional loading of the four largest context files — `c4-iac-adapters.md` (21 KB), `observability-requirements.md` (20 KB), `phase-gates.md` (20 KB), `c4-term-extraction.md` (19 KB). Confirm each loads only for the commands that need it. **Removing a load is a capability bet** — it needs a before/after quality comparison, not inspection.
@@ -4601,156 +4603,211 @@ linter/test suite (works without Sparkle installed) or in a Sparkle-run script?
 Recommendation for D2: the project's own tooling, resolved through `technology.md`'s commands.
 D3: is `kind` set once at extraction, or re-judged each time `evidence_count` moves?
 
-## Phase 89 — Scout: split a request into tasks, size each to one session, and chain them into a project plan
+## Phase 89 — Scout: read the code, split the request into a graph of session-sized tasks, and delete the levels
 
 Added 2026-10-22 (Marc), from asking why a task's complexity level barely changes which model
-runs it. Work starts 2026-10-23 at the earliest. Marc's position, recorded so it is not
-re-argued: the level alone is too coarse a key; model and effort should be assigned by a
-planner, not by the level; and no session should be planned to use more than 40% of the context
-window.
+runs it. Marc's position, recorded so it is not re-argued: model and effort should be assigned
+from what the work actually is, not from a level; and no session should be planned to use more
+than 40% of the context window.
 
 Reframed 2026-10-29 (Marc), priority immediate: the request text cannot say how much work there
 is, because it says nothing about file count, dependents or how much context the work will need.
 So the first step is **Scout**, which reads the real code, as Claude Code does unprompted. Scout
-splits the request into individual tasks, measures each, assigns each a level, model and effort,
-and chains them into a project plan. Each task is one session. "Scout" was chosen over "spike"
-(agile meaning, 42 uses here), "probe" (the Deep Research Probe, 85 uses) and "trace" (telemetry,
-114 uses). "Session" below means one task, run in one fresh context.
+splits the request into tasks, measures each, gives each a model and effort, and links them into
+a graph. Each task is one session. "Scout" was chosen over "spike" (agile meaning, 42 uses here),
+"probe" (the Deep Research Probe, 85 uses) and "trace" (telemetry, 114 uses). "Session" below
+means one task, run in one fresh context.
+
+Revised again 2026-10-29 after a review of the plan (Marc). **Scout replaces the complexity
+levels, it does not feed them.** The earlier draft kept Levels 1-4 and had Scout compute one;
+that bolted Scout onto the thing it exists to remove. The levels, the decision tree and
+`/sparkle:plan` are deleted. Resume and interruption recovery are not Scout's concern and move
+to Phase 97.
 
 ```
 request ──► SCOUT (reads the code; a script measures what it finds)
               ├─ splits the request into tasks
-              ├─ per task: files, dependents, tests, open design questions, measured size
-              ├─ per task: level, tier, effort, est_context_tokens (under the 40% cap)
-              └─ chains them: order + blocked-by          ──► roadmap feature file
+              ├─ per task: goal, files, dependents, tests, measured size,
+              │            and a link to its acceptance criteria (their home: Phase 98)
+              ├─ per task: model, effort, est_context_tokens (under the 40% cap)
+              └─ links them: blocked_by                    ──► the graph file
+                                                                  │
+                         human reviews, edits, approves ◄─────────┘
+                                                                  │
+                         each later session reads its task ◄──────┘
 ```
 
-**Intent.** After this phase every request goes through Scout before any task exists. Scout turns
-it into a chain of tasks, each sized to fit one session and each carrying the model and effort it
-should run at, with the measured fact behind that choice. The level is read off Scout's numbers
-and the five-question decision tree is deleted. A script checks every field and the chain. No
-task is planned past 40% of the 1M window (400,000 tokens); a bigger one is split by Scout, so
-the build never runs deep into a long context. The map from measurement to model is drawn for
-the 5.5 models from a measured sweep, not from a guess.
+**Intent.** After this phase every request goes through Scout before any work starts. Scout
+writes one file: a graph of tasks, each sized to fit one session, each linked to the acceptance
+criteria it must meet, and each carrying its model and effort and the measured facts behind
+that choice. A human reviews and
+edits that file, approves it, and it is committed; every later session reads its own task from
+it. There are no complexity levels and no `/sparkle:plan`. A script checks every field and the
+graph. No task is planned past 40% of its model's window; a bigger one is split by Scout, so a
+build never runs deep into a long context. The map from measurement to model is drawn for the
+5.5 models from a measured sweep, not from a guess.
 
 **Today's gap.**
 
 - **Nothing decomposes a request.** `/sparkle:brainstorm` and `/sparkle:roadmap feature create`
   each turn one idea into one task. Brainstorm notices an idea is too big
-  (`context/brainstorming.md:26`) but then works on the first piece only. A feature's
-  `linked_tasks` is a plain list of slugs with no order and no blocked-by.
+  (`context/brainstorming.md:25-26`) but then works on the first piece only. A feature's
+  `linked_tasks` is a plain list of slugs with no `blocked_by`.
 - **The level is a guess made before anyone reads the code.** `context/complexity-evaluation.md`
-  scores it with a five-question decision tree over the request text. Nothing opens a file, counts
-  a dependent or checks which tests cover the area. The only routing that reads real difficulty is
-  the Batch Test Agent's, and it runs after the build has already failed.
+  scores it with a five-question decision tree over the request text. Nothing opens a file,
+  counts a dependent or checks which tests cover the area. The only routing that reads real
+  difficulty is the Batch Test Agent's, and it runs after the build has already failed.
 - **The level picks commands, not models.** The one dispatch that reads it is the Spec Writer
   (`commands/plan.md:384-395`): Sonnet for Levels 2-3, Opus for Level 4, overriding the agent's
-  own `opus` / `high` frontmatter. The plan for a Level 2-3 task, where the design judgment
-  sits, is written by the cheaper model. `model-selection-strategy.md` lists `/sparkle:plan` as Opus.
-- **The strategy doc predates the 5.5 models.** It says Haiku takes no `effort` (lines 281-284);
-  Haiku 5.5 does. It prices Opus at about $15 against Sonnet at about $3 (lines 354-364); Opus 5.5
-  is $4 / $20, Sonnet 5.5 is $2 / $10, Haiku 5.5 is $0.10 / $0.50 (Claude API reference, cached
-  2026-10-06; re-check at the start). Opus is now 2x Sonnet, and caches are per model, so "start
-  cheap, escalate to Opus" (the Batch Test Agent cascade) has lost much of its case. It says
-  the Task tool has no `effort` field (line 255); the Agent tool in a 2026-10-22 session has
-  one. Effort defaults changed too: Opus 5.5 and Haiku 5.5 default to `medium`, Sonnet 5.5 to
-  `high` with recalibrated levels. Every frontmatter `effort` value was set against older models.
+  own `opus` / `high` frontmatter. `model-selection-strategy.md` § Scenario: Planning Phase
+  still says "Always use Opus" for planning; the two disagree.
+- **`/sparkle:plan` does Scout's job, later and blind.** It reads the codebase (Step 4), decides
+  whether design work is needed (Step 3.3) and splits the work into phases (Step 5). The only
+  thing it does that Scout would not is have the Spec Writer write the acceptance criteria
+  (Step 3.1).
 - **Nothing sizes work to the context window.** The build orchestrator runs one phase per fresh
   context, but nothing asks whether the work fits.
 - **The tier is typed by hand in ~107 places** (see the strategy doc's header), so any redraw of
   the map is a 49-file edit unless dispatch reads from one place.
 
-**Constraint: this must replace surface area, not add it.** Scout earns its place only if it
-removes things: the decision tree, the level inference inside brainstorm and `feature create`,
-and the build path's hand-typed `model:` literals, in favour of reading what Scout recorded. Until
-the sweep says otherwise, an existing task runs the same models it runs today.
+The strategy doc's 5.5 corrections (Haiku takes `effort`, the 5.5 prices, the per-call `effort`
+field) landed 2026-10-23 and are no longer a gap.
+
+**What this deletes.** Scout earns its place only by removing more than it adds. Sized on
+2026-10-29:
+
+- `context/complexity-evaluation.md` (the decision tree, the level definitions, the escalation
+  rules), `taxonomy://COMPLEXITY_LEVEL`, and the graph's `spec.complexity-fork`.
+- `context/levels/` (14 files of per-level planning, implementation, reflection and close-out).
+- `/sparkle:plan` (`commands/plan.md`, 165 references across 56 files), with `spec.plan` and
+  `spec.plan-gate` on the graph.
+- The level inference inside `/sparkle:brainstorm` (Step B), `/sparkle:roadmap feature create`
+  and `/sparkle:task`.
+- The level prose itself: "Level [1-4]" appears on 356 lines across 63 files.
+- The build path's hand-typed `model:` literals, in favour of reading what Scout recorded.
+
+Until the sweep says otherwise, a task runs the models that run today.
 
 - [ ] **Define Scout.** A step that runs first on every request, including a one-file fix (that
-      becomes a chain of one). It has two halves. The model half starts from the request and
+      becomes a graph of one). It has two halves. The model half starts from the request and
       traces it to the files, symbols, callers and tests it touches, names the open design
-      questions, and proposes the split into tasks. It is read-only: it writes nothing until the
-      chain is approved. The script half (`scripts/scout-measure.sh`, no model) takes each task's
-      file list and measures it: token size per file, dependent count, covering tests. Totals come
-      from the script, not from the model's estimate.
-- [ ] **Put the chain in the roadmap feature file.** `linked_tasks` grows from a list of slugs to
-      entries that carry `order` and `blocked_by`. The per-task fields dispatch reads (`level`,
-      `tier`, `effort`, `est_context_tokens`) go in the task file's frontmatter, with the measured
-      facts behind them in a `## Scout` section of the task file, so telemetry can compare them
-      with what ran. Update `commands/roadmap.md` (the `linked_tasks` lines at 102, 115, 528, 568,
-      795) and `commands/plan.md` (37, 48, 147-149, 208, 288, 744) to read the new shape.
+      questions, proposes the split into tasks, writes each task's goal, and links each task to
+      the acceptance criteria it must meet. Scout does not own the criteria; Phase 98 gives them
+      their home. It writes nothing outside its own graph file. The script half
+      (`scripts/scout-measure.sh`, no model) takes each task's file list and measures it: size
+      in tokens, dependent count, covering tests. Totals come from the script, not from the
+      model's estimate. Say how the script counts: tokens from bytes by a stated ratio (no
+      tokenizer in bash; the ratio is what calibration corrects), callers and covering tests by
+      reusing `context/affected-test-selection.md` and `context/c4-term-extraction.md` rather
+      than writing a third per-language parser.
+- [ ] **Scout's output is the graph file, and it is the plan.** It replaces `linked_tasks` in
+      `.sparkle/roadmap/<feat-slug>.md` with one entry per task: slug, goal, files, a link to its
+      acceptance criteria, `blocked_by`, `model`, `effort`, `est_context_tokens`, and the measured facts
+      behind them (so telemetry can compare them with what ran). The human reviews, edits and
+      approves it, and it is committed; every later session reads its own task from it. A task
+      file is written when the task's session starts, from its entry, not at approval. Every
+      reader of `linked_tasks` moves to the new shape: `commands/roadmap.md` (102, 115, 404,
+      528, 549, 568, 724, 795), `commands/ship.md` (559, 608), `commands/brainstorm.md:141`,
+      `context/levels/level3-archive.md:28` (deleted with `context/levels/`),
+      `context/phase-gates/reference-integrity.md` (70, 81), `context/slug-rules.md:50`,
+      `templates/CLAUDE-template.md:21` and `CLAUDE.md`'s Sparkle Structure tree.
+- [ ] **Delete `/sparkle:plan`, after Phase 98 has given the acceptance criteria a home.** Scout
+      does plan's codebase read, its design check and its split. The acceptance criteria are the
+      one part of plan Scout does not absorb: they are Sparkle's definition of done, and they
+      move to wherever Phase 98 puts them, not into a field on Scout's graph. Until that home
+      exists, plan stays. An open design question becomes a design task in the graph, ahead of
+      the tasks it blocks, resolved by `/sparkle:design`. Then remove the command, its graph
+      nodes, and every pointer to it.
+- [ ] **Delete the complexity levels.** Remove the files and prose listed under What this
+      deletes. Every place that branches on a level today branches on a field Scout recorded
+      instead, or stops branching. The one route that must survive is `/sparkle:task`'s fast
+      path (one TDD agent, one test run, one commit); see D9.
 - [ ] **Make Scout the front door.** `/sparkle:brainstorm`, `/sparkle:roadmap feature create` and
-      `/sparkle:task` call Scout and stop inferring a level themselves. `/sparkle:go` reads the
-      chain to say which task is next and which are blocked.
-- [ ] **Price Scout against what it saves.** Scout's own cost, run once per request, must stay well
-      under the saving from moving one session down a tier (Opus is 2x Sonnet, so one session
-      moved saves half its cost; Haiku saves about 95%). Because Scout runs on every request, it
-      must also scale down: a one-file fix gets a one-file Scout, and the sweep checks that case
-      separately. Set Scout's tier and effort in the sweep. Measure it on the same tasks as the
-      sweep, in the same units: cost per finished task.
-- [ ] **Run the sweep.** On 3-5 real tasks (one per level, including one known-hard one), compare
-      Sonnet 5.5 at `medium` and `high`, Opus 5.5 at `low` and `medium`, and Haiku 5.5 on Level 1
-      work. Judge by cost per finished task, fix-loop iterations, gate failures and wall-clock,
-      not cost per request. At least two runs each (single-run noise is ±25-35%, per
-      `benchmark/baselines/README.md`). This is Phase 21's effort-sweep items, run once: check
+      `/sparkle:task` call Scout. `/sparkle:go` reads the graph: the next task is the first one
+      whose `blocked_by` tasks are all merged, which git can answer with no record of its own.
+- [ ] **Give Scout one node on the workflow graph**, in place of `spec.intake`,
+      `spec.complexity-fork`, `spec.plan` and `spec.plan-gate`, with the human approval as its
+      gate. Scout records no resume state; Phase 97 removes that machinery everywhere.
+- [ ] **Gate the graph file with a script.** A new `scripts/scout-graph-check.sh`, not a
+      `taxonomy-lint.sh` rule (that script reads one task file; the graph is a different file):
+      every field exists and is in its closed set, `est_context_tokens` is at or under the
+      task's model's budget, every `blocked_by` names a task in the file, and there is no cycle.
+      Over budget fails and Scout splits the task. No override flag (the determinism ladder's
+      rule for every gate). Put the closed sets in `context/canonical-taxonomy.md`, in the
+      slot `COMPLEXITY_LEVEL` leaves.
+- [ ] **Set the budget per model, not as one number.** A key per model in `sparkle-config.md`,
+      defaulting to 40% of that model's context window. Source each window from Anthropic's
+      model docs with a link; the repo records none today.
+- [ ] **Price Scout against what it saves.** Scout's own cost, run once per request, must stay
+      well under the saving from moving one session from Opus to Sonnet (Opus is 2x Sonnet, so
+      one session moved saves half its cost). Because Scout runs on every request, it must also
+      scale down: a one-file fix gets a one-file Scout, and the sweep checks that case
+      separately. Set Scout's own model and effort in the sweep. Measure it on the same tasks,
+      in the same units: cost per finished task.
+- [ ] **Build the fixtures the sweep needs.** Phase 14's baseline is the Hello World fixture,
+      which is one-file work only (`ROADMAP.md` Phase 14: "need a heavier fixture for anything
+      that depends on planning or design routes"). Add two: a multi-file feature, and a
+      known-hard task. Baseline each with at least two runs before the sweep reads them.
+- [ ] **Run the sweep.** On those fixtures, compare Sonnet 5.5 at `medium` and `high` and Opus
+      5.5 at `low` and `medium`. Haiku is out of scope for running tasks: Marc does not expect
+      much of it, and its price rises 5x past 100K tokens of prompt
+      (`context/model-selection-strategy.md` § Current prices), which a real session passes
+      quickly. The Haiku agents already doing mechanical work are untouched. Judge by cost per
+      finished task, fix-loop iterations, gate failures and wall-clock, not cost per request.
+      At least two runs each; a difference under about 20% on the Hello World fixture is noise
+      (`benchmark/baselines/README.md`). This is Phase 21's effort-sweep items, run once: check
       them off together. Settle two questions with it: does Opus at lower effort beat Sonnet at
       higher effort, and is the Sonnet-then-Opus cascade still worth keeping.
-- [ ] **Write `context/complexity-map.md`** from the sweep: the table from Scout's measurements to
-      default tier and effort, and the allowed values for the per-task fields. Put the closed sets
-      in `context/canonical-taxonomy.md` beside `COMPLEXITY_LEVEL`. No number goes in before the
-      sweep.
-- [ ] **Replace the decision tree with a reading of Scout's numbers.** Delete Q1-Q5 from
-      `context/complexity-evaluation.md`. Keep the level definitions and make the existing
-      Complexity Indicators table (files changed, components, design decisions) the rule: a script
-      reads Scout's measured file and component counts and the model's count of open design
-      questions, and returns the level. Same four levels, so `taxonomy://COMPLEXITY_LEVEL` and every
-      command that routes on the level are untouched.
-- [ ] **Add Scout's closed sets to `context/canonical-taxonomy.md`.** Name the `## Scout` section
-      in `TASK_SECTIONS` and put the per-task fields beside `COMPLEXITY_LEVEL`. Give Scout a node
-      on the workflow graph (a `spec` lane node before `spec.plan`) so an interrupted Scout resumes
-      by re-entry like every other step.
-- [ ] **Gate it with a script.** A `taxonomy-lint.sh` rule: the fields exist, are in the closed
-      sets, and `est_context_tokens` is at or under the budget; and the chain is sound (no cycle,
-      every `blocked_by` names a linked task, every task has an `order`). The budget is a key in
-      `sparkle-config.md`, default 400000. Over budget fails and Scout splits the task. No override
-      flag (the determinism ladder's rule for every gate).
+- [ ] **Write `context/model-map.md`** from the sweep: the table from Scout's measurements to
+      model, effort and build route. No number goes in before the sweep.
 - [ ] **Make dispatch read the fields.** Start with the build path: the orchestrator's dispatches
-      of the TDD and Batch Test agents. Leave other sites alone until that one has landed. Extend
-      Phase 34's `model-tier-lint.sh` item so it diffs against the map too.
-- [ ] **Calibrate the estimate.** Record Scout's measured size and its estimate against actual
-      context per session, from `templates/claude_telemetry.py`, and print the ratio at close-out.
-      A model's guess at its own token use is weakly calibrated, so set the tolerance after the
-      first ten tasks of data rather than inventing one now.
+      of the TDD and Batch Test agents. Leave other sites alone until that one has landed. Build
+      Phase 34's `model-tier-lint.sh` here (it does not exist yet), diffing each agent's
+      frontmatter against the map, and check that Phase 34 item off.
+- [ ] **Calibrate the estimate.** `templates/claude_telemetry.py` sums tokens across every turn
+      and mixes the main session with its subagents, which is cost, not how full a context got.
+      Add the largest context any one turn reached, per agent. Then record Scout's estimate
+      against that per task and print the ratio at close-out. Set the tolerance after the first
+      ten tasks of data rather than inventing one now.
+- [ ] **Re-measure before a task starts** (D7). The script half re-measures the task's files
+      just before its session starts (cheap, no model). For the first ten tasks it reports the
+      drift only; once calibration has set a tolerance, a task past it goes back to Scout.
 - [ ] **Say what is deliberately out of scope.** No splitting the TDD agent into a test designer
       and an implementer: RED gating GREEN in one warm context is the reason it was fused. No
-      per-turn model switching inside an agent. No duration estimates. No running chained tasks in
-      parallel: the chain gives an order, not a scheduler. No mid-run context guard until it is
+      per-turn model switching inside an agent. No duration estimates. No running tasks in
+      parallel: the graph gives an order, not a scheduler. No mid-run context guard until it is
       known whether an agent can read its own context use; if it cannot, the check is the
-      telemetry after the fact, and the plan says so.
+      telemetry after the fact, and the plan says so. No migration of existing multi-phase task
+      files: no project has a real history yet.
 
 **Relationship to open phases.** Carries out Phase 21's effort-sweep items and Phase 34's
-model-tier route item, so sequence it ahead of both and check them off here. The sweep depends on
-Phase 14 being baselined (done 2026-10-28); the first three items do not. Phase
-43's spend breaker is the runtime cap, this phase is the plan-time estimate, and they should agree.
-Phase 27's roster audit uses the same harness and the same cost-per-finished-task measure. Phase
-17's telemetry supplies the actuals. Phase 56 is the natural way to inject the map into a dispatch.
+model-tier route item, so sequence it ahead of both and check them off here. Phase 98 (a home
+for acceptance criteria) gates the deletion of `/sparkle:plan`; the rest of this phase does not
+wait for it. Phase 97 (remove
+resume) follows it, because `/sparkle:go` needs Scout's graph before the ledger can go. Phase
+81's decision maps are a graph of open decisions with `blocked_by` and a script-computed
+frontier; Scout's graph is the same shape over tasks, so the two share one `blocked_by` format
+and one frontier script rather than building two. Phase 43's spend breaker is the runtime cap,
+this phase is the plan-time estimate, and they should agree. Phase 27's roster audit uses the
+same harness and the same cost-per-finished-task measure. Phase 17's telemetry supplies the
+actuals. Phase 56 is the natural way to inject the map into a dispatch. Phase 22 names
+"deciding what to build" as almost all inference; Scout's measured half is the first grounded
+input there.
 
-**Decided 2026-10-29 (Marc).** Scout replaces the decision tree as the source of the level. Every
-request goes through Scout, so no task skips it. One task is one session, and Scout sizes each
-task to fit. The chain lives in the roadmap feature file, and Scout is the front door that
-brainstorm and `feature create` call. D1: a task is one phase. Scout does the splitting that
-`/sparkle:plan` used to do, and a task file that still has several phases keeps working until the
-last one is gone. D6: a human approves the chain before any task file is written; one gate,
-because a wrong split costs every task after it. D7: the script half re-measures every task just
-before it starts (cheap, no model) and sends the task back to Scout if its size has moved past a
-tolerance set from the calibration data.
+**Decided 2026-10-29 (Marc).** Every request goes through Scout, so no task skips it. One task
+is one session, and Scout sizes each task to fit. Scout's output is the graph file; a human
+reviews, edits and approves it before any task starts, one gate, because a wrong split costs
+every task after it (D6). The complexity levels are deleted, not computed. `/sparkle:plan` is
+deleted once the acceptance criteria have a new home (Phase 98); Scout links to them and does
+not own them. Haiku does not run tasks. Resume is Phase 97, not
+this phase. D7: the script half re-measures a task just before it starts (see the item above).
 
-**Open decisions.** D2: may the human at the gate override a field, and if so is
-that logged (recommendation: yes, logged; an agent may never override it). D3: when a running task
-passes its estimate, does it stop and split or carry on? D4: is the 40% budget the task's working
-context or the orchestrator's whole context including its overhead? D5: is Haiku 5.5 good enough
-for Level 1 edits? The sweep answers it. D8: is the `## Scout` section per task, or is there one report on
-the feature? Recommendation: per task, since calibration compares each task's measurement with its
-own run.
+**Open decisions.** D2: may the human at the gate override a field, and if so is that logged
+(recommendation: yes, logged; an agent may never override it). D3: when a running task passes
+its estimate, does it stop and split or carry on? D4: is the 40% budget the task's working
+context or the orchestrator's whole context including its overhead? D9: what picks
+`/sparkle:task`'s fast path once Level 1 is gone? Recommendation: a `route` field (`fast` or
+`full`) in each task's entry, set from the measured size by the same map as model and effort.
 
 **Added 2026-10-22 from the [Opus 5.5 prompting guide](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5#calibrate-effort):**
 
@@ -4764,14 +4821,14 @@ own run.
       Bill's `model-specific-phase-strategies.md`: every phase keeps one canonical prompt, and a
       short supplement for a named model is appended at dispatch (roughly 6-12 lines: what to
       keep, scope, finish line and block conditions, evidence and reporting). The supplement is
-      chosen by the exact model id, recorded in the plan, and a resume uses the recorded one, so
-      a config change never changes a half-finished task. Phase 23's items were written for
-      Opus 5 ("can widen a task", "narrates its corrections") and sit in every agent file; when
-      the model changes they rot unseen. As supplements they are dated and deletable. Settle with
-      the sweep. Must fit `context/cacheable-prompt-layout.md` (stable prefix first, supplement
-      last). Skill Bill's own supplement rules are a useful checklist: define "done" as an end
-      state, name the only reasons to stop, list destructive actions as block conditions, ask for a
-      short rationale and never for the model's reasoning.
+      chosen by the exact model id, recorded in the task's graph entry, and a rerun uses the
+      recorded one, so a config change never changes a half-finished task. Phase 23's items were
+      written for Opus 5 ("can widen a task", "narrates its corrections") and sit in every agent
+      file; when the model changes they rot unseen. As supplements they are dated and deletable.
+      Settle with the sweep. Must fit `context/cacheable-prompt-layout.md` (stable prefix first,
+      supplement last). Skill Bill's own supplement rules are a useful checklist: define "done"
+      as an end state, name the only reasons to stop, list destructive actions as block
+      conditions, ask for a short rationale and never for the model's reasoning.
 
 ---
 
@@ -5096,6 +5153,109 @@ both thresholds. What is left is what the run left open.
       little; this is a decision for Marc, not a measurement.
 - [ ] **Fix `metrics.py`'s dispatch count** so a nested worker is counted once.
 - [ ] **Decide whether C6 should also require batch-test, and how a skipped batch is recorded.**
+
+---
+
+## Phase 97 — Remove resume and interruption recovery: a session finishes or it does not
+
+Added 2026-10-29 (Marc), split out of Phase 89's review. Marc's position, recorded so it is not
+re-argued: a session either finishes or it does not. If it does not, the task is run again, or
+the session is picked up with Claude Code's own `/resume`. Sparkle does not need its own
+machinery for "interrupted".
+
+**Intent.** After this phase Sparkle keeps no record of where a half-finished task stopped. There
+is no ledger in the task file, no transition check, and no resume step in any command. Order
+between tasks comes from Scout's graph (Phase 89): a task starts when its `blocked_by` tasks are
+merged, which git answers. Order inside a task is the build orchestrator running its steps in
+sequence, which it already does. The system loses a whole layer of bookkeeping that every
+command writes and no user reads.
+
+**What it is today, sized 2026-10-29.** The ledger (`## Workflow Provenance` in every task file)
+is not only a resume record; it also blocks steps from running out of order. So removing it
+removes both jobs, and the second has to be covered by something else before the first goes.
+
+| Piece | Job | References |
+|---|---|---|
+| `## Workflow Provenance` ledger | resume point + order record | 39 lines, 25 files |
+| `scripts/provenance-validator.sh` | validates the ledger; `--can-enter` blocks an out-of-order step | 41 lines, 22 files |
+| `hooks/workflow-transition-guard.sh` | blocks a commit or `.sparkle` write with no open step | 16 lines, 14 files |
+| `scripts/workflow-position.sh` | the "where am I" query behind `/sparkle:go` | 33 lines, 18 files |
+| "resume" / "interrupt" prose | | 166 lines across `commands/`, `agents/`, `context/`, `docs/` |
+
+Tests that go with them: `tests/scripts/provenance-validator.test.sh`,
+`tests/scripts/workflow-position.test.sh`, `tests/hooks/workflow-transition-guard.test.sh`, and
+the matching cases in `tests/bug-hunt/` (check `phase86-mutants.tsv` for rows that guard them).
+
+- [ ] **Wait for Phase 89's graph.** `/sparkle:go` needs Scout's graph and git to say which task is
+      next before `workflow-position.sh` can go. Nothing else here depends on Phase 89.
+- [ ] **Delete the ledger and everything that reads or writes it.** The pieces in the table, the
+      ledger-writing step in each command, the resume and re-entry steps in
+      `context/entry-lane.md`, the `skip_when` records that exist only to make a skip visible in
+      the ledger, and the Interruption Recovery sections in `CLAUDE.md`, `README.md` and
+      `docs/technical-guide.md`.
+- [ ] **Say what covers order once the guard is gone.** Between tasks: Scout's `blocked_by`,
+      checked from git. Inside a task: the orchestrator's step sequence. Name any order the
+      transition guard catches today that neither of those covers; if there is one, keep a
+      check for that case only, as a script with no ledger behind it.
+- [ ] **Decide what `graph/workflow-graph.yaml` is for afterwards.** Once nothing records a
+      position on it, it describes the commands and their order but enforces nothing. Either it
+      shrinks to that description (and `scripts/graph-validator.sh` checks only that), or it
+      goes. Decide from what still reads it.
+- [ ] **Update `scripts/hello-world-check.sh` and the benchmark harness** if either reads the
+      ledger to judge a run.
+- [ ] **Say what is deliberately out of scope.** No replacement resume mechanism. No record of
+      partial progress inside a task. A task that dies is rerun from its branch, or resumed with
+      `/resume`.
+
+**Relationship to open phases.** Follows Phase 89. Phase 6 and Phase 7 built this machinery
+(shipped 2026-08-15); this phase undoes the resume half of their work and keeps whatever
+command description is still useful. Phase 93 ("CI failure is a position on the graph") assumes
+positions are recorded; it needs restating against git state before it is taken up.
+
+---
+
+## Phase 98 — A home for acceptance criteria: Sparkle's definition of done
+
+Added 2026-10-29 (Marc), from Phase 89's review. Deleting `/sparkle:plan` removes the place
+acceptance criteria are written today, and they are the core of what Sparkle offers: a definition
+of done that a user can observe and a test can check. They should not end up as one more field on
+Scout's graph. **Phase 89's deletion of `/sparkle:plan` waits for this phase.**
+
+**Why it needs its own home.** Three things in Sparkle each say what "done" means, and each was
+built separately:
+
+- **Acceptance criteria**, written per task by the Spec Writer inside `/sparkle:plan`, to the
+  standard in `context/acceptance-criteria-requirements.md`, with prefixes from
+  `taxonomy://AC_PREFIX` and checked by `scripts/taxonomy-lint.sh`.
+- **Quality dimensions** (Phase 87's registry, Phase 92's profile): a target per dimension per
+  project, and evidence per phase of what was measured or why not.
+- **The Story Complete universe**: rules, scenes and stories that `scripts/spec-gate.sh`
+  validates (Phase 18a), and that Test Continuity (Phase 18b) would link tests to.
+
+A task's criteria today live and die with the task file. A dimension target lives with the
+project. A universe node lives with the domain. "Done" for one task is some of each, and nothing
+connects them.
+
+- [ ] **Map what exists.** For each of the three, where it is written, who writes it, what reads
+      it, and what checks it. Note where they already overlap (an `NFR-` criterion and a quality
+      dimension can say the same thing).
+- [ ] **Decide the home, as a design record.** Candidates to weigh, none chosen yet: criteria as
+      their own file per feature that tasks link to; criteria as nodes in the Story Complete
+      universe; criteria split by kind, with behaviour in the universe and quality in the
+      dimension registry. Record the choice in `docs/` with the reasons, the way
+      `docs/story-complete-integration-design.md` records Seam 2.
+- [ ] **Keep it working without Story Complete.** Story Complete is opt-in (`universe_path` in
+      `sparkle-config.md`), so the home must work in a project that has no universe.
+- [ ] **Move the writer and the checks.** Whatever writes criteria after `/sparkle:plan` is gone
+      (the Spec Writer, dispatched from Scout or elsewhere), and the taxonomy lint that checks
+      them, move to the new home. Then Phase 89 can delete `/sparkle:plan`.
+- [ ] **Say what is deliberately out of scope.** No composite "done" score (Phase 87 and 92's
+      rule). No change to how a test proves a criterion; that is Phase 18b.
+
+**Relationship to open phases.** Gates Phase 89's `/sparkle:plan` deletion. Shares ground with
+Phase 87 (dimensions), Phase 92 (profile), Phase 18 (the universe and Test Continuity) and Phase
+22 (grounding what "it worked" means). Settle it before Phase 87's registry fixes its entry
+shape, or the two will each define "done" separately.
 
 ---
 
