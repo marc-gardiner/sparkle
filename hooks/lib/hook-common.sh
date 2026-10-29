@@ -29,14 +29,15 @@
 # with `git`, so it is inspected and ignored.
 
 # hook_read_input — reads a PreToolUse or PostToolUse payload from stdin, once, and sets
-# HOOK_INPUT, HOOK_TOOL, HOOK_COMMAND, HOOK_FILE_PATH, HOOK_SUBAGENT, HOOK_PROMPT, HOOK_CWD.
+# HOOK_INPUT, HOOK_TOOL, HOOK_COMMAND, HOOK_FILE_PATH, HOOK_SUBAGENT, HOOK_PROMPT, HOOK_CWD,
+# HOOK_SESSION.
 # One jq process for all of them: @sh emits each value as a single-quoted shell
 # word, so eval assigns it verbatim whatever it contains. Without jq, or on a
 # payload jq cannot parse, every field is empty — the hooks then allow, as they
 # always have: a hook that cannot read its input must not block on a guess.
 hook_read_input() {
   HOOK_INPUT=$(cat)
-  HOOK_TOOL=""; HOOK_COMMAND=""; HOOK_FILE_PATH=""; HOOK_SUBAGENT=""; HOOK_PROMPT=""; HOOK_CWD=""
+  HOOK_TOOL=""; HOOK_COMMAND=""; HOOK_FILE_PATH=""; HOOK_SUBAGENT=""; HOOK_PROMPT=""; HOOK_CWD=""; HOOK_SESSION=""
   local assign
   assign=$(printf '%s' "$HOOK_INPUT" | jq -r '
     @sh "HOOK_TOOL=\(.tool_name // "" | tostring)",
@@ -44,7 +45,8 @@ hook_read_input() {
     @sh "HOOK_FILE_PATH=\(.tool_input.file_path // "" | tostring)",
     @sh "HOOK_SUBAGENT=\(.tool_input.subagent_type // "" | tostring)",
     @sh "HOOK_PROMPT=\(.tool_input.prompt // "" | tostring)",
-    @sh "HOOK_CWD=\(.cwd // "" | tostring)"' 2>/dev/null) || assign=""
+    @sh "HOOK_CWD=\(.cwd // "" | tostring)",
+    @sh "HOOK_SESSION=\(.session_id // "" | tostring)"' 2>/dev/null) || assign=""
   [ -n "$assign" ] && eval "$assign"
   # Claude Code on Windows reports a file path with backslashes
   # (C:\Users\x\.sparkle\tasks\y.md). Every path match in the hooks is written

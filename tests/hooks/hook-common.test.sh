@@ -31,6 +31,10 @@ t "ENH-02: every field is read from one payload"
   OUTPUT="$(read_field "$J" HOOK_TOOL)|$(read_field "$J" HOOK_SUBAGENT)|$(read_field "$J" HOOK_FILE_PATH)|$(read_field "$J" HOOK_CWD)"
   expect_out "Agent|sparkle:x|/a b/c|/w d"
 
+t "the payload's session_id is read into HOOK_SESSION"
+  OUTPUT=$(read_field '{"tool_name":"Agent","session_id":"abc-123"}' HOOK_SESSION)
+  expect_out "abc-123"
+
 t "ENH-02: a payload jq cannot parse leaves every field empty (the hooks then allow)"
   OUTPUT="[$(read_field 'not json' HOOK_TOOL)][$(read_field 'not json' HOOK_COMMAND)]"
   expect_out "[][]"

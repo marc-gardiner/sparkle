@@ -34,6 +34,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   branch's own commits are counted from. `/sparkle:go` reads this in place of
   `scripts/workflow-position.sh`, and the discovery index takes its step and owner from it.
   Part of ROADMAP.md Phase 97: where a task stands is read from git, not from the ledger.
+- **A close-out records how the task was done: models, tokens used, and Scout's estimate
+  beside them.** `scripts/closeout-usage.sh <slug> <feature-file>` prints six lines that
+  `/sparkle:ship` pastes into the close-out's `## Metadata` unchanged: `Models`, `Tokens used`
+  (with its uncached / cache read / cache write / output split), `Peak context` (the fullest
+  any one agent's context got), `Scout estimate` with the peak's ratio to it, `Scout measured`,
+  and `Tokens source`, which names the sessions counted and what is left out. Tokens are summed
+  from the session transcripts by `templates/claude_telemetry.py --usage`, never typed by the
+  model. The sessions are the ones `hooks/dispatch-record.sh` logged for the task plus the
+  session that ships, which Claude Code names in `CLAUDE_CODE_SESSION_ID`. Limits, stated in
+  the close-out: one clone only, a session that dispatched no agent for the task is missed, and
+  a session that worked on two tasks counts in full for both. ROADMAP.md Phase 97; this is the
+  used-against-estimated data Phase 89's calibration item was waiting for.
+- **The plan view shows a done task's models and tokens used.** `scripts/scout-ready.sh`
+  appends two columns, read from the close-out on `--ref`; `-` for a close-out written before
+  these lines, or for a task that is not done. The first seven columns are unchanged.
 
 ### Changed
 
@@ -58,6 +73,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **C6 no longer reads the workflow ledger to decide whether it applies.** It judges a
   `feature/*` or `task/*` branch whose task file has an `## Implementation Roadmap` heading (a
   full task), in place of one whose ledger has a `build.build` entry.
+- **The dispatch log has a fourth field: the session that dispatched.** It is how the
+  close-out finds the sessions that worked on a task: Sparkle builds in a worktree, so the
+  session's own branch is usually not the task's. Lines without it still read; C6 is
+  unchanged.
+- **`/sparkle:go` finds the step as the row's seventh column**, not its last, now that the
+  plan view has columns after it.
+
+### Fixed
+
+- **Session telemetry counted no subagent tokens.** Claude Code writes each subagent's turns
+  to its own `<session>/subagents/agent-<id>.jsonl`, not into the session's transcript
+  (https://code.claude.com/docs/en/sub-agents), and `templates/claude_telemetry.py` read only
+  the session's file, so `subagents_aggregate` was 0 on every record. It now reads both
+  (`telemetry_schema` 3). `benchmark/metrics.py` already did; records before schema 3 undercount
+  every session that dispatched an agent.
 
 ## [10.0.0] - 2026-10-29
 

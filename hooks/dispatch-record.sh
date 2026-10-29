@@ -1,7 +1,7 @@
 #!/bin/bash
 # PostToolUse hook: record every subagent dispatch that ran (ROADMAP.md Phase 96).
 #
-# One line per dispatch, `<epoch> TAB <agent> TAB <slug>`, appended to
+# One line per dispatch, `<epoch> TAB <agent> TAB <slug> TAB <session>`, appended to
 # <git common dir>/sparkle-dispatches.log. scripts/commit-guard.sh C6 reads it, so
 # "the TDD agent ran" is something a hook saw, not something the model claims. The
 # first live --full run (E1a, 2026-10-28) had the build orchestrator do the TDD,
@@ -25,6 +25,15 @@
 # the dispatch prompt names (`slug: <slug>`, or a feature/ or task/ branch name). A
 # dispatch that names neither is recorded with no slug and counts for nothing -- an
 # unattributed record must not satisfy anyone's check.
+#
+# WHICH SESSION. The payload's session_id, which is the main session's even for a
+# dispatch made inside a subagent (its transcript sits under that session's
+# directory, https://code.claude.com/docs/en/sub-agents). scripts/closeout-usage.sh
+# reads it to find which sessions worked on a task, so the close-out can sum their
+# tokens (ROADMAP.md Phase 97). The session's own branch cannot say that: Sparkle
+# builds in a worktree, so the session usually sits on another branch. An id with
+# anything but letters, digits, `-` or `_` is left out, for the same reason as the
+# agent name below. Lines written before this column have three fields.
 #
 # It never blocks. Failing to write is silent on purpose: this is evidence-gathering,
 # and a hook that blocks real work because a log was unwritable would be disabled.
@@ -63,5 +72,8 @@ if [ -z "$slug" ]; then
     | head -1)
 fi
 
-printf '%s\t%s\t%s\n' "$(date +%s)" "$AGENT" "$slug" >> "$common/sparkle-dispatches.log" 2>/dev/null
+session="$HOOK_SESSION"
+case "$session" in *[!A-Za-z0-9_-]*) session="" ;; esac
+
+printf '%s\t%s\t%s\t%s\n' "$(date +%s)" "$AGENT" "$slug" "$session" >> "$common/sparkle-dispatches.log" 2>/dev/null
 exit 0
