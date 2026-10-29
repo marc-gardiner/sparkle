@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A phase starts only when every phase already built has its evidence and a human's
+  approval.** `scripts/phase-approval-check.sh` reads the task file: each phase ticked in
+  the Implementation Roadmap must have a Trust Ledger block (the record that its verifier,
+  standards and adversarial steps ran), and every block's `phase_gate` must be `approved`.
+  `/sparkle:build` runs it at a new Step 2.4 and asks the human for a gate that was never
+  answered; `context/phase-gates.md` runs it as build check 4 and as the reflect gate
+  (`--all-built`), in place of the ledger's `--can-enter learn.reflect`. A fast task's
+  reflect gate checks git instead: a commit on its branch outside `.sparkle/`. Part of
+  ROADMAP.md Phase 97: the ledger enforced this order; the facts were already in the task
+  file.
+- **Fix loops have a ceiling a script counts.** `scripts/investigation-guard.sh` I9 fails a
+  loop that applied more fixes than its ceiling: 3 per test batch, and per phase 2 in Step 7
+  and 2 in Step 8, told apart by the log's `Trigger:`. The ledger carried these budgets as
+  loop entries the orchestrator wrote about itself; the iteration logs are written per fix.
+
+### Changed
+
+- **Step 7's fix ceiling is one shared limit of 2.** The prose said 2 each for test, build
+  and lint fixes; the ledger enforced 2 in total, which I9 now keeps. The TDD agent's
+  `Trigger:` gains `Step 7 lint` and is required on every fix.
+- **`/sparkle:build` after a changes-requested gate now says what actually happens.** The
+  text said a re-run moves on to the next phase; the ledger stopped it. Step 2.4 now stops it
+  and says why.
+
 ### Changed
 
 - **The record that the build's quality agents ran now has its own hook, and records only

@@ -434,7 +434,8 @@ self-report.** A sample of the load-bearing ones — not the complete set, which
 | `scripts/provenance-validator.sh` | Every node transition | A work item's ledger — can this node be entered next; is the ledger complete at archive |
 | `scripts/workflow-position.sh` | `/sparkle:go` and on demand | The GPS query: where a work item is, what's next, what's left |
 | `scripts/taxonomy-lint.sh` | `/sparkle:plan`, `/sparkle:build` | A task file's taxonomy fields (rules T-001…T-008) |
-| `scripts/investigation-guard.sh` | Build Steps 6, 8a, 8b | A fix loop recorded a real root-cause investigation before editing, not just a re-edit |
+| `scripts/investigation-guard.sh` | Build Steps 6, 7, 8a, 8b | A fix loop recorded a real root-cause investigation before editing, not just a re-edit, and stayed under its ceiling of applied fixes (I9) |
+| `scripts/phase-approval-check.sh` | `/sparkle:build` Step 2.4 and phase gate; `/sparkle:reflect` phase gate | Every phase already built has its Trust Ledger evidence and a human-approved phase gate |
 | `scripts/adversarial-guard.sh` | Build Step 8b | Every test the adversarial verifier keeps carries its recorded clean-pass / variant-fail proof |
 | `scripts/commit-guard.sh` | `/sparkle:build` Step 11 | Every file a subagent reported writing is actually in the commit; the working tree is clean after; the TDD, verifier, standards and adversarial agents each ran (C6) |
 | `scripts/reference-guard.sh` | CI | Every path the plugin's own prose points at actually exists |

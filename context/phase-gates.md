@@ -167,27 +167,59 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      ```
      **STOP** — do not proceed.
 
+4. **Every phase already built has its evidence and a human's approval** *(HARD — a script, ROADMAP.md Phase 97)*
+   - Use the task file materialized for check 0:
+     ```bash
+     bash ${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh "${TMPDIR:-/tmp}/<slug>.lint.md"
+     ```
+   - It fails when a ticked phase has no `## Trust Ledger` block (no record that its
+     verifier, standards and adversarial steps ran), or when a block's `phase_gate` is
+     not `approved`. Obey the exit code; there is no override flag.
+   - `commands/build.md` Step 2.4 runs the same script before dispatching and asks the
+     human for a `pending` or `changes-requested` verdict first, so reaching this
+     check with one means that step was skipped. On exit 1:
+     ```
+     PHASE GATE FAILED: <slug> has a built phase that is not approved.
+
+     [the script's output — it names each phase and why]
+
+     Resolution: Run /sparkle:build <slug>; it asks for that phase's verdict first.
+     A phase with no Trust Ledger block was built without its evidence; tell the
+     human rather than writing one.
+     ```
+     **STOP** — do not proceed.
+
 ---
 
 ## Phase Gate: /sparkle:reflect
 
 **Runs at**: `entry.phase-gate` (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
 
-> Note: `/sparkle:reflect` Step 1 already checks implementation completion. This gate adds reference integrity.
+> Note: `/sparkle:reflect` Step 1 also reads the Implementation Roadmap. This gate is the deterministic version of that check, plus each phase's evidence and approval.
 
 **Checks:**
 
-1. **Task has been through build phase**
-   - Ask the ledger whether reflection is even reachable from here:
+1. **Task has been through build phase** *(HARD — a script, ROADMAP.md Phase 97)*
+   - Every phase built, each with its Trust Ledger evidence and an approved gate:
      ```bash
-     bash "${CLAUDE_PLUGIN_ROOT}/scripts/provenance-validator.sh" .sparkle/tasks/<slug>.md --can-enter learn.reflect
+     git show <branch>:.sparkle/tasks/<slug>.md > "${TMPDIR:-/tmp}/<slug>.reflect.md"
+     bash ${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh "${TMPDIR:-/tmp}/<slug>.reflect.md" --all-built
      ```
-   - Exit 1 → the item has not finished building. Print the validator's own
-     refusal (it names the node the item is actually at) followed by:
+   - A fast task has no Implementation Roadmap, so the script passes it and says so.
+     For a fast task, the evidence that its change was made is a commit on the branch
+     that touches something outside `.sparkle/` (the same test as the benchmark's
+     smoke check E3):
+     ```bash
+     git log --format= --name-only origin/<pr_target>..<branch> -- . ':(exclude).sparkle'
+     ```
+     Empty output fails this check.
+   - On a failure, print the script's output (or "no commit on <branch> changes
+     anything outside .sparkle/") followed by:
      ```
      PHASE GATE FAILED: <slug> has not been through the build phase yet.
 
-     Resolution: Run /sparkle:build <slug> to implement the task first.
+     Resolution: Run /sparkle:build <slug> (or /sparkle:task <slug> for a fast
+     task) to implement it first, and answer each phase's gate.
      ```
      **STOP** — do not proceed.
 
