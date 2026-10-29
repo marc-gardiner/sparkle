@@ -583,11 +583,11 @@ t "C6: a branch that is not feature/ or task/ is untouched"
   expect_exit 0
 
 t "C6: a task branch whose task file has no Implementation Roadmap is untouched"
-  # A fast task records Completed Bug Fixes in its place, and runs no build phase.
+  # A fast task's file has no Implementation Roadmap (commands/task.md Step 4.2), and it runs no build phase.
   R6h=$(mk_repo)
   git -C "$R6h" checkout -qb task/demo
   mkdir -p "$R6h/.sparkle/tasks"
-  printf '# t\n\n## Completed Bug Fixes\n\n- greet takes a name\n' > "$R6h/.sparkle/tasks/demo.md"
+  printf '# t\n\n## Task Description\n\nGreet by name.\n\n## Implementation Notes\n\nOne line.\n' > "$R6h/.sparkle/tasks/demo.md"
   git -C "$R6h" add -A; git -C "$R6h" commit -qm task
   run_guard "$R6h"
   expect_exit 0
