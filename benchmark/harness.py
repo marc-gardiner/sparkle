@@ -210,11 +210,11 @@ class RunConfig:
     feature_brief: str = "Add an optional --shout flag to hello.py that uppercases the greeting"
     # Command sequence as (command, args-template) pairs. `{slug}` and
     # `{brief}` are substituted. Swap this for a heavier sequence
-    # (roadmap/plan/creative/build) for a Level 2+ fixture.
+    # (plan/design/build) for a fixture whose Scout graph has full-route tasks.
     #
-    # Per CLAUDE.md's own routing table, Level 1 is `/sparkle:task` ->
-    # `/sparkle:build` -> `/sparkle:ship`. Confirmed live: /sparkle:task's
-    # Level-1 fast path already does the full TDD implementation inline (no
+    # The fixture's request is one fast task, so `/sparkle:task "<request>"`
+    # scouts it and carries straight on. Confirmed live (before Scout):
+    # /sparkle:task's fast path already does the full TDD implementation inline (no
     # /sparkle:plan phases, no Implementation Roadmap for anything to
     # iterate over), so the fixture goes straight from `task` to reflection.
     #
@@ -234,9 +234,12 @@ class RunConfig:
         ]
     )
     # Pre-declared answers for a known DECISION_NEEDED point, keyed by the
-    # command during which it's expected. Empty by default — an
+    # command during which it's expected. The one expected by default is
+    # Scout's graph approval during `task` (context/scout.md S5) — any other
     # undeclared decision point fails the run closed (see run_lifecycle).
-    resolutions: dict = field(default_factory=dict)
+    resolutions: dict = field(
+        default_factory=lambda: {"task": "Approve the Scout graph as shown, then continue."}
+    )
     # Commands where a HALT/ESCALATION marker is an expected, graceful stop
     # rather than a failure — e.g. "ship" hitting the PR-creation gate on
     # a local-only fixture with no `gh`/remote (docs/automation-notes.md

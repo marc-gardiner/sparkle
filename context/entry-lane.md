@@ -100,7 +100,7 @@ That is why:
 
 - `entry.context-check` is a declared entry point — it may always be entered, and
   that is what lets the next command start.
-- lifecycle adjacency skips over the lane. `spec.complexity-fork` recording
+- lifecycle adjacency skips over the lane. `spec.route-fork` recording
   `next: spec.plan` is satisfied by `spec.plan`, however many prologue entries
   sit between them.
 - the itinerary lists no `entry.*` nodes. It is a template of the **lifecycle**

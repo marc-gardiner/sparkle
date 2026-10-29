@@ -54,6 +54,13 @@ the condition is the invocation's rather than the lane's: `/sparkle:research
 `/sparkle:research <topic> --topic` has no work file and so has no ledger to
 append to. Same rule, applied per-invocation.
 
+`spec.scout` and `spec.scout-gate` never record an entry. Scout runs once per
+request, before any task file exists, and what it produces — the feature's graph
+of tasks, approved at the gate — is itself committed to
+`.sparkle/roadmap/<feat-slug>.md` (`context/scout.md`). Each task's own ledger
+starts when the task starts, at `spec.intake`, which is why `spec.intake` stays
+an entry point.
+
 ---
 
 ## The ledger lives on the work item
@@ -108,7 +115,7 @@ plan, build, reflect and archive walks it four times, so a ledger is not one pat
 but a series of **segments**, each beginning at `entry.context-check`, with the
 lifecycle spine threaded through them. Three consequences the validator encodes:
 
-- **Adjacency is judged on the lifecycle.** `spec.complexity-fork` recording
+- **Adjacency is judged on the lifecycle.** `spec.route-fork` recording
   `next: spec.plan` is satisfied by `spec.plan`, however many prologue entries
   sit between them. The prologue's own chain is still checked link by link.
 - **A declared entry point may always be entered.** That is what lets the next

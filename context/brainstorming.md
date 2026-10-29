@@ -14,8 +14,8 @@ design to the command's artifact-production step.
 - **Incremental validation** — present the design in sections, get approval on
   each before moving on.
 - **Be flexible** — go back and re-clarify when something stops making sense.
-- **No complexity talk.** Never ask the user to pick a level or mention L1–L4.
-  Scope is discovered through the conversation, not selected.
+- **No sizing talk.** Never ask the user how big the work is. Scope is discovered
+  through the conversation, and size is measured afterwards by Scout.
 - **Ground every question and approach in loaded project knowledge**
   (personas, Guiding Principles, tech stack, learned rules, existing roadmap).
   This is what makes the dialogue informed rather than generic.
@@ -23,8 +23,9 @@ design to the command's artifact-production step.
 ## Flow
 
 1. **Assess scope.** If the idea spans multiple independent subsystems, say so
-   first and help decompose into sub-projects; brainstorm the first one. Do not
-   refine details of something that needs decomposition.
+   first and agree the boundaries. Design all of it: splitting the result into
+   session-sized tasks is Scout's job once the design is approved, so there is no
+   need to brainstorm only the first piece.
 2. **Clarifying questions**, one at a time — purpose, constraints, success
    criteria. Prefer multiple choice. Reference what the project's Sparkle files already
    say.
@@ -42,4 +43,4 @@ Do NOT create a branch, write any Sparkle file, or commit anything until the
 user has explicitly approved the full design. This applies to every idea
 regardless of perceived simplicity. The design may be short, but it must be
 presented and approved first. When approved, return control to the command's
-artifact-production step.
+artifact-production step, which writes the design down and runs Scout.

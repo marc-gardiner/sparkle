@@ -335,7 +335,7 @@ verdict can only be judgment, it is named as judgment, not dressed as a check.
 and a model asked to grade its own output grades it generously. Sparkle's contact with the
 grounded classes is concentrated in a narrow band around code execution: inside the build
 loop four of eight gates are genuinely grounded (TDD RED, tests green, build/lint,
-commit-guard), but *deciding what to build* (complexity level, taxonomy lint, spec quality)
+commit-guard), but *deciding what to build* (Scout's task graph, taxonomy lint, spec quality)
 and *learning whether it worked* (human verdict, E2E, production) run almost entirely on
 inference. A gate that infers where it could observe can be talked out of its verdict by
 the thing it is judging.

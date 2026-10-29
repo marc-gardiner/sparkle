@@ -7,6 +7,88 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [10.0.0] - 2026-10-29
+
+Scout replaces the complexity levels (ROADMAP.md Phase 89). Every request now starts the same
+way: Scout reads the code the request touches, measures it, and splits the work into a graph of
+tasks, each sized to finish in one session. A human reviews, edits and approves the graph, and
+it is saved in the roadmap feature file, so the next session starts the next task instead of
+re-deciding the plan. Each task carries a route — `fast` for small work with nothing to decide,
+`full` for the rest — in place of Levels 1-4, which were a guess made from the request text
+before anyone opened a file. Breaking: the levels, `--level`, `feature link`/`unlink` and
+`/sparkle:plan <feat-slug>` are gone.
+
+### Added
+
+- **Scout's model half.** `agents/scout-agent.md` (Opus, read-only) traces a request through the
+  code to the files, callers and tests it touches, names open design questions, and proposes the
+  split. `context/scout.md` is the whole procedure: trace, measure with
+  `scripts/scout-measure.sh` (numbers are copied, never typed), assign route, model and effort
+  by an interim rule, write the graph, gate it with `scripts/scout-graph-check.sh`, get the
+  human's approval, and commit it through the rolling `chore/sparkle-admin` PR. An open design
+  question becomes its own task, ahead of the tasks that need its answer. In a headless run
+  Scout stops with `DECISION_NEEDED: approve Scout graph` rather than treating silence as a yes.
+- **`scripts/scout-ready.sh`.** Says which of a graph's tasks are `done`, `ready` or `blocked`,
+  and which is next. A task is done when `.sparkle/completed/<slug>-closeout.md` is on the given
+  git ref (an exact name match, so `login` is not done because `login-form` closed out). Nothing
+  records completion by hand. Shares its parser with the gate
+  (`scripts/lib/scout-graph-parse.awk`).
+- **Workflow graph nodes `spec.scout` and `spec.scout-gate`**, ahead of `spec.intake`. Neither
+  records a ledger entry: no task file exists yet, and the committed graph is the record.
+- **`/sparkle:roadmap feature scout <feat-slug>`** re-splits a feature whose graph is out of
+  date. Finished tasks stay as they are.
+- **`context/stages/`** — one file per stage of a task: `planning.md`, `reflection.md`,
+  `closeout.md`.
+
+### Changed
+
+- **`/sparkle:task`** has two modes. `"<request>"` runs Scout; if the approved graph is one fast
+  task it carries straight on, so a one-file fix is still one command. `<task-slug>` starts a
+  fast task from a graph after checking it is not blocked or already done.
+- **`/sparkle:brainstorm`** writes the agreed design to `.sparkle/creative/<feat-slug>-design.md`
+  and runs Scout on it. It no longer writes a task file; each task's file is written when the
+  task starts.
+- **`/sparkle:roadmap feature create`** runs Scout instead of the five-question decision tree.
+  `view` shows each feature's tasks as done / ready / blocked, and progress is counted from
+  close-outs.
+- **`/sparkle:plan <task-slug>`** plans one full task from a graph. It writes the task file from
+  the graph entry, gives the Spec Writer the task's `model` (in place of the per-level table)
+  and the brainstorm design as its approved-design block, and requires a creative phase for a
+  design task rather than by level. Pointed at a feature, it names the feature's next ready task.
+- **`/sparkle:go`** lists the tasks ready to start, from every feature's graph, and its
+  `Next likely:` names the first one.
+- **`/sparkle:ship`** always writes the close-out document — it is what unblocks the next task —
+  and sets the feature's status from `scout-ready.sh` instead of ticking `linked_tasks`.
+- **`spec.complexity-fork` is now `spec.route-fork`**, with branches `fast`, `fast_full` and
+  `full` in place of `level_1`, `level_1_full` and `level_2_plus`.
+- **The design phase gate** refuses a `fast` task (its route says there is no design question)
+  and points at a re-scout, instead of refusing Level 1.
+- **The build orchestrator** reads the task's graph entry and reports a phase that needs files
+  outside the task's list, rather than absorbing it, so the human can re-scout.
+- **Reference integrity** checks that a task file's feature lists the task, instead of checking
+  that every `linked_tasks` slug has a task file (a graph task with no file is just not started).
+- **`benchmark/harness.py`** answers Scout's approval by default. The 9.3.1 Hello World baseline
+  predates Scout and is not comparable with a 10.x run until it is re-run.
+- **`scripts/reference-guard.sh`** skips the gitignored `benchmark/.runs/`, whose copies of old
+  trees failed every local run. `context/model-map.md` is declared missing until the Phase 89
+  sweep writes it.
+- **Docs** — README, CLAUDE.md, the CLAUDE.md template, the user guide and the technical guide
+  describe Scout and routes in place of levels.
+
+### Removed
+
+- **The complexity levels**: `context/complexity-evaluation.md`, `taxonomy://COMPLEXITY_LEVEL`,
+  the task file's `**Complexity**` field (now `**Route**`), and every per-level branch in the
+  commands and agents.
+- **`context/levels/`** — 14 files and 2,334 lines. Planning, reflection and close-out are one
+  file each in `context/stages/`; the four implementation files are gone, because the build
+  orchestrator's own pipeline is the method and they contradicted it (Level 2's had tests
+  written after the code).
+- **`linked_tasks`** in roadmap feature files, replaced by Scout's `tasks:` graph.
+- **`/sparkle:roadmap feature link` / `unlink`** and **`--level`**. A feature's tasks are its
+  graph entries.
+- **`/sparkle:plan <feat-slug>`** auto-provisioning and its roadmap-link step.
+
 ## [9.4.0] - 2026-10-29
 
 The first piece of Scout (ROADMAP.md Phase 89): the parts that need no model. A script measures

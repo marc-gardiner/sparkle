@@ -21,7 +21,7 @@
 #       entered: 2026-08-15T09:02:11Z
 #       completed: 2026-08-15T09:11:40Z
 #       input: {class: state, result: created}
-#       next: spec.complexity-fork
+#       next: spec.route-fork
 #     - event: replan
 #       at: 2026-08-15T16:00:00Z
 #       input: {class: human, approved_by: marc}

@@ -1,6 +1,6 @@
 ### Step 11: Phase Git Completion
 
-**Purpose**: Commit phase changes to the **active feature branch** (`feature/<slug>`, or `task/<slug>` for Level 1). No phase branches or PRs - one commit per phase (invariant 5) — the PR to `pr_target` is opened by `/sparkle:ship`, not by the build.
+**Purpose**: Commit phase changes to the **active feature branch** (`feature/<slug>`, or `task/<slug>` for a fast task). No phase branches or PRs - one commit per phase (invariant 5) — the PR to `pr_target` is opened by `/sparkle:ship`, not by the build.
 
 #### Step 11.1: Commit Phase Changes
 

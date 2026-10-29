@@ -72,7 +72,7 @@ You will be provided with:
 2. **Design Decisions** (architecture/creative)
 3. **Project Patterns** (testing + coding conventions)
 4. **API Requirements** (if the task involves APIs — from tasks/<slug>.md)
-5. **User Journey Document** path (Level 2+ tasks)
+5. **User Journey Document** path (full-route tasks)
 6. **System Patterns** (from .sparkle/standards.md)
 7. **Failure Details** (if re-entered to fix specific failures)
 8. **Naming Conventions block** (optional) — when present, prefer canonical
@@ -104,13 +104,13 @@ NOT to test, per-phase counts. **The task's Test Strategy takes precedence over
 standards.md defaults and this agent's generic guidelines.**
 
 **Scope guardrail:** also check the task file for a `## Out of Scope` section
-(Level 1) or a `### Scope Boundaries` → `Out of scope` bullet (Level 2+, from
+(route fast) or a `### Scope Boundaries` → `Out of scope` bullet (full-route, from
 `## Specification`). Treat anything listed there as excluded — do not implement
 or refactor it even if it's adjacent and convenient while you're in the file.
 
-## User Journey & Acceptance Criteria (MANDATORY for Level 2+ tasks)
+## User Journey & Acceptance Criteria (MANDATORY for full-route tasks)
 
-For any user-facing feature (Level 2+) you MUST load and test the acceptance criteria.
+For any user-facing feature (route full) you MUST load and test the acceptance criteria.
 
 ```
 IF user journey document path provided (.sparkle/creative/<slug>-*-user-journey.md):
@@ -142,9 +142,9 @@ This prefix is not in the canonical taxonomy (taxonomy://AC_PREFIX).
 Run: /sparkle:verify --taxonomy <slug>
 ```
 
-If no user journey document exists for a Level 2+ task, STOP and report:
+If no user journey document exists for a full-route task, STOP and report:
 ```
-ERROR: No user journey document found for Level 2+ task.
+ERROR: No user journey document found for full-route task.
 Run /sparkle:design with user journey design before proceeding.
 ```
 
@@ -449,7 +449,7 @@ Test Summary: Total [N] — [N] happy, [N] error, [N] edge, [N] integration
   Justification: [1 sentence]
 Deliberately NOT Tested:
 - [Thing] — [reason]
-Acceptance Criteria Covered (Level 2+): [AC-id → test]  ← omit this line for a Level 1 task
+Acceptance Criteria Covered (route full): [AC-id → test]  ← omit this line for a fast task
 
 Source Files Created/Modified:
 - [file] - [description] → [test_file]

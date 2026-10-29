@@ -40,7 +40,7 @@ table in lockstep" — a hand-maintained mirror of machine-readable truth, and t
 reason guidance could only ever be command-granular.
 
 1. **Not on a `feature/<slug>` or `task/<slug>` branch** → show team status
-   (see `status` below). On `chore/sparkle-admin`, show instead: "Currently editing
+   (see `status` below), which ends with the next task to start from Scout's graphs. On `chore/sparkle-admin`, show instead: "Currently editing
    roadmap; commit and push when ready (the rolling admin PR auto-updates)."
 
 2. **On a work-item branch** → read the position and the next step:
@@ -80,9 +80,9 @@ no front door that takes an arbitrary request and picks among the commands the w
 lead agent picks among domain specialists. Staged software workflows are not parallel
 domains the way support-agent categories are, so a deterministic state router is the
 correct shape here (`docs/guiding-principles.md` Lens 2 §1 asks for exactly this to
-be decided on purpose rather than left unexamined). `/sparkle:brainstorm`'s
-complexity inference is the one place intent is read, and it feeds the graph rather
-than replacing it.
+be decided on purpose rather than left unexamined). Scout (`context/scout.md`) is the
+one place intent is read: it turns a request into a graph of tasks that a human
+approves, and this command routes on that graph and on git state, never on the request.
 
 ---
 
@@ -104,6 +104,10 @@ Pending review:
 
 Admin branch: merged & deleted — will recreate fresh off main on the next admin op
 
+Ready to start (from Scout's graphs):
+  newsletter-distribution   subscriber-list-import   route full   (2 of 5 done)
+  user-authentication       login-button             route fast   (3 of 4 done)
+
 Next likely: /sparkle:go continue (resume your fix-auth-null-pointer)
 ```
 
@@ -114,7 +118,12 @@ Next likely: /sparkle:go continue (resume your fix-auth-null-pointer)
   - branch merged & deleted (no local/remote `chore/sparkle-admin`, its last PR merged) → `Admin branch: merged & deleted — will recreate fresh off <metadata_branch> on the next admin op`.
   - never created yet → omit the line.
   Skip silently if no PR CLI (can't tell merged-vs-never).
-- **Next likely**: the current user's most recently updated in-flight branch → `/sparkle:go continue`; with no in-flight work of their own → `/sparkle:task <description>` or `/sparkle:plan <feature>`.
+- **Ready to start**: for every feature file on `<metadata_branch>` (and the `chore/sparkle-admin` tip, for graphs pending merge) with `status: planned` or `in_progress` and a `tasks:` graph, run
+  ```bash
+  bash "${CLAUDE_PLUGIN_ROOT}/scripts/scout-ready.sh" --ref <metadata_branch> <feature-file>
+  ```
+  and list each `ready` task that has no in-flight branch yet, with its route and the feature's done count. Git answers this; nothing records it. Omit the section when there are none.
+- **Next likely**: the current user's most recently updated in-flight branch → `/sparkle:go continue`; with no in-flight work of their own → the first ready task: `/sparkle:task <task-slug>` (route fast) or `/sparkle:plan <task-slug>` (route full); with nothing ready either → `/sparkle:task "<request>"`.
 
 ---
 

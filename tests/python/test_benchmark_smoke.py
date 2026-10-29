@@ -31,7 +31,7 @@ def _write(repo, rel, text):
     path.write_text(text, encoding="utf-8", newline="\n")
 
 
-# A valid Level 1 ledger: the fast path, reflection, and ship stopped at its PR
+# A valid fast-task ledger: the fast path, reflection, and ship stopped at its PR
 # step (land.pr open) — what a local-only fixture with no remote ends on.
 LEDGER_TO_PR = """# task
 
@@ -43,11 +43,11 @@ provenance:
     entered: 2026-09-27T21:45:39Z
     completed: 2026-09-27T21:45:39Z
     input: {class: state, result: created}
-    next: spec.complexity-fork
-  - node: spec.complexity-fork
+    next: spec.route-fork
+  - node: spec.route-fork
     entered: 2026-09-27T21:45:55Z
     completed: 2026-09-27T21:45:55Z
-    input: {class: observed, result: level_1}
+    input: {class: observed, result: fast}
     next: build.fast-path
   - node: build.fast-path
     entered: 2026-09-27T21:45:55Z
@@ -84,7 +84,7 @@ provenance:
     entered: 2026-09-27T21:45:39Z
     completed: 2026-09-27T21:45:39Z
     input: {class: state, result: created}
-    next: spec.complexity-fork
+    next: spec.route-fork
 ```
 """
 

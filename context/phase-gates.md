@@ -15,7 +15,7 @@ Phase gates are **hard blocks** that prevent a command from proceeding without p
 
 Each command loads this file at its Phase Gate step and executes ONLY the section relevant to that **invocation** — a subcommand has its own section, so classify the subcommand before picking one. Checks on Sparkle state read from branch tips via `git show <branch>:.sparkle/...` (invariant 6 — never from a local working-tree copy); use **Glob** and **Read** only for files outside that source of truth (plugin context files, working-tree artifacts).
 
-`<branch>` below means the task's routed branch from discovery: `feature/<slug>` (Level 2-4) or `task/<slug>` (Level 1). `<metadata_branch>` comes from `.sparkle/sparkle-config.md`.
+`<branch>` below means the task's routed branch from discovery: `feature/<slug>` (route `full`) or `task/<slug>` (route `fast`). `<metadata_branch>` comes from `.sparkle/sparkle-config.md`.
 
 ---
 
@@ -63,17 +63,17 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      ```
      **STOP** — do not proceed.
 
-2. **Complexity supports creative phase**
-   - Read the `**Complexity**` field from the task file header (same branch-tip read)
-   - If Level 1:
+2. **The task's route supports a design phase**
+   - Read the `**Route**` field from the task file header (same branch-tip read)
+   - If `fast`:
      ```
-     PHASE GATE FAILED: <slug> is Level 1 complexity.
+     PHASE GATE FAILED: <slug> is a fast task.
 
-     Creative design exploration is for Level 3-4 tasks (Level 2 when flagged).
-     Level 1 tasks should use /sparkle:task for quick execution.
+     Scout routed it fast because it has no open design question. A design
+     question found now means the graph is out of date.
 
-     Resolution: If this task needs creative exploration, re-evaluate complexity
-     with /sparkle:roadmap feature create.
+     Resolution: re-scout the feature — /sparkle:roadmap feature scout <feat-slug> —
+     so the question becomes its own design task ahead of the work it blocks.
      ```
      **STOP** — do not proceed.
 
@@ -125,7 +125,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      ```
      **STOP** — do not proceed.
 
-2. **Required creative phases are complete** (Level 3-4 only)
+2. **Required creative phases are complete**
    - Check the `## Creative Phases` section in the task file
    - If any creative phase is marked as required (listed) but not marked complete (`[x]`):
      - Check whether the corresponding creative doc exists on the branch tip: `git ls-tree <branch> --name-only .sparkle/creative/` filtered for `<slug>-*`

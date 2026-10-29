@@ -25,7 +25,7 @@ itineraries:
     status: active
     confirmed_by: marc
     confirmed_at: 2026-08-15T09:12:00Z
-    nodes: [spec.intake, spec.complexity-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.batch-each, build.batch-run, build.batch-gate, build.integration-fix-each, build.integration-run, build.integration-gate, build.review-gate, build.phase-gate, verify.verify-gate, verify.e2e-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]
+    nodes: [spec.intake, spec.route-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.batch-each, build.batch-run, build.batch-gate, build.integration-fix-each, build.integration-run, build.integration-gate, build.review-gate, build.phase-gate, verify.verify-gate, verify.e2e-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]
     budgets:
       build.phase-each: 2
 provenance:
@@ -59,8 +59,8 @@ make_chain() {
 
 full_run() {
   itinerary
-  entry spec.intake          state    created                spec.complexity-fork
-  entry spec.complexity-fork observed level_2_plus           spec.plan
+  entry spec.intake          state    created                spec.route-fork
+  entry spec.route-fork observed full           spec.plan
   entry spec.plan            state    phases_2               spec.plan-gate
   entry spec.plan-gate       human    pass                   spec.design-fork
   entry spec.design-fork   state    design_not_required  build.phase-each

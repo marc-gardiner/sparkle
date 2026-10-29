@@ -13,7 +13,7 @@ Creates a comprehensive reflection document analyzing the completed task impleme
 enter `learn.reflect`. Deltas for this command:
 
 - `entry.slug-check` requires a slug: `Usage: /sparkle:reflect <slug>`. The
-  branch is `feature/<slug>`, or `task/<slug>` for a Level 1 task.
+  branch is `feature/<slug>`, or `task/<slug>` for a fast task.
 - `entry.sync-check` is live — reflection resumes an existing branch.
 - `entry.phase-gate` executes the **Phase Gate: /sparkle:reflect** section of
   `phase-gates.md`, plus any Reference Integrity Checks that apply to the task
@@ -36,8 +36,8 @@ enter `learn.reflect`. Deltas for this command:
     │    └── Check all implementation phases complete
     │    └── Verify task status in tasks/<slug>.md
     │
-    ├─── Step 2: Load Complexity-Specific Context (Orchestrator)
-    │    └── Read level-specific reflection rules
+    ├─── Step 2: Load Reflection Context (Orchestrator)
+    │    └── Read context/stages/reflection.md
     │
     ├─── Step 3: Reflection Agent
     │    └── Analyze implementation quality
@@ -67,8 +67,8 @@ enter `learn.reflect`. Deltas for this command:
 ## Sparkle Integration
 
 **Reads (via `git show`, invariant 6 — never from a working tree other than files this command writes):**
-- `git show feature/<slug>:.sparkle/tasks/<slug>.md` - Task details, implementation roadmap, complexity level, git workspace info (post-rebase tip)
-- `git show feature/<slug>:.sparkle/creative/<slug>-*.md` - Design decisions (Level 3-4; list via `git ls-tree feature/<slug> .sparkle/creative/`)
+- `git show feature/<slug>:.sparkle/tasks/<slug>.md` - Task details, implementation roadmap, route, git workspace info (post-rebase tip)
+- `git show feature/<slug>:.sparkle/creative/<slug>-*.md` - Design decisions (when a design task fed this one; list via `git ls-tree feature/<slug> .sparkle/creative/`)
 - `git log <pr_target>..feature/<slug>` - Phase completion timeline, commit history (the feature base ref is `pr_target` — branch-routing.md § Base Ref by Bucket; collapsed, == `<metadata_branch>..feature/<slug>`; git history is the v2 timeline source — there is no narrative progress log)
 - `git show feature/<slug>:.sparkle/e2e/e2e-<slug>.md` - E2E report, if one exists (`git ls-tree feature/<slug> .sparkle/e2e/` first — most tasks never run `/sparkle:verify e2e`, so absence is normal, not an error). The most grounded signal Sparkle produces — real Chromium, real DOM, real axe-core violations — and a source the reflection agent's Extractable Learnings can draw on (ROADMAP.md Phase 22; `context/verify/e2e.md` § Never touches)
 - `.untracked/agent-logs/claude/by-task/<slug>/` - Task-specific session logs for metrics (local logs, not Sparkle files; if available)
@@ -125,16 +125,10 @@ Log: "✅ Prerequisites verified - all [N] implementation phases complete"
 
 ---
 
-### Step 2: Load Complexity-Specific Context
+### Step 2: Load Reflection Context
 
-Based on complexity level from `tasks/<slug>.md`, load the appropriate reflection rules:
-
-| Level | Context File |
-|-------|-------------|
-| Level 1 | `${CLAUDE_PLUGIN_ROOT}/context/levels/level1-reflection.md` |
-| Level 2 | `${CLAUDE_PLUGIN_ROOT}/context/levels/level2-reflection.md` |
-| Level 3 | `${CLAUDE_PLUGIN_ROOT}/context/levels/level3-reflection.md` |
-| Level 4 | `${CLAUDE_PLUGIN_ROOT}/context/levels/level4-reflection.md` |
+Read `${CLAUDE_PLUGIN_ROOT}/context/stages/reflection.md` — the reflection steps and template,
+the same for every task.
 
 ---
 
@@ -163,7 +157,7 @@ Reflect on the ENTIRE implementation for: [SLUG] - [TASK_NAME]
 - Full task description
 - All implementation phases
 - Success criteria
-- Complexity level
+- Route, and Scout's est_context_tokens from the task's graph entry
 
 ## Implementation Artifacts
 [PASTE from the task file's phase completion summaries, plus
@@ -172,7 +166,7 @@ the commit history: git log --oneline <pr_target>..<task_branch>  (the feature b
 - Test results
 - Issues encountered and resolved
 
-## Creative Decisions (if Level 3-4)
+## Creative Decisions (if any)
 [LIST all .sparkle/creative/<slug>-*.md files via git ls-tree <task_branch> .sparkle/creative/]
 - Read each creative decision document via git show <task_branch>:<path>
 
@@ -344,7 +338,7 @@ further needs recording.
 REFLECTION COMPLETE
 
 Task: <slug>
-Complexity: Level [N]
+Route: [fast|full]
 
 Reflection Document:
   .sparkle/reflection/<slug>-reflection.md
@@ -367,7 +361,7 @@ Next likely: /sparkle:ship <slug>
 REFLECTION COMPLETE
 
 Task: <slug>
-Complexity: Level [N]
+Route: [fast|full]
 
 Reflection Document:
   .sparkle/reflection/<slug>-reflection.md
@@ -436,7 +430,7 @@ This will:
 1. Run discovery, halt on uncommitted Sparkle edits, and resolve the task slug
 2. Run the entry lane (entry-lane.md) — sync, phase gate, and resumption included
 3. Verify all implementation phases are complete
-4. Load complexity-specific reflection rules
+4. Load the reflection context
 5. Spawn Reflection Agent to create reflection document
 6. Commit reflection to the active feature branch (if repository)
 7. Close learn.reflect on the ledger
@@ -484,5 +478,4 @@ Next likely: /sparkle:ship <slug>
 
 After reflection completes:
 - Proceed to `/sparkle:ship <slug>` to consolidate learnings and open or extend the PR to `pr_target`
-- For Level 4: `/sparkle:ship` is mandatory
-- For Level 1-3: `/sparkle:ship` is optional but recommended
+- `/sparkle:ship` is required: its close-out document is what marks the task done in its feature's graph
