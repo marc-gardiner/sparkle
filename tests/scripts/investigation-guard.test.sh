@@ -332,3 +332,85 @@ t "ENH-09: I8 still pairs iterations of the same loop across a log that fails I1
   run_cmd bash "$ROOT/scripts/investigation-guard.sh" "$TEST_TMP/e09d-iter-1.md" "$TEST_TMP/e09d-iter-2.md"
   expect_out "I1 fix-declared"
   expect_out "I8 same-failure: $TEST_TMP/e09d-iter-2.md"
+
+# --- I9 ceiling (ROADMAP.md Phase 97) ---------------------------------------
+#
+# Each fix loop has a ceiling on applied fixes: 3 per test batch (build Step 6), and
+# per phase 2 in Step 7 (integration) and 2 in Step 8 (review). The workflow ledger
+# used to carry these as loop budgets, counted from entries the orchestrator wrote
+# about itself. The iteration logs are written per fix and already gated here, so
+# the count comes from them.
+
+# fixlog <file> <reproduction> [trigger] — one applied fix, distinct per call.
+fixlog() {
+  {
+    [ -n "${3:-}" ] && printf 'Trigger: %s\n' "$3"
+    printf 'Fix Applied: yes\nReproduction: %s\nRoot Cause: cause of %s\nFalsifying Observation: checked %s\n' "$2" "$2" "$2"
+  } > "$TEST_TMP/$1"
+}
+
+t "I9: three fixes in one batch is the ceiling, and passes"
+  for n in 1 2 3; do fixlog "batch-b1-iter-$n.md" "pytest -k t$n"; done
+  run_guard "$TEST_TMP"/batch-b1-iter-*.md
+  expect_exit 0
+
+t "I9: a fourth fix in one batch fails and names the batch"
+  for n in 1 2 3 4; do fixlog "batch-b2-iter-$n.md" "pytest -k t$n"; done
+  run_guard "$TEST_TMP"/batch-b2-iter-*.md
+  expect_exit 1
+  expect_out "I9 ceiling"
+  expect_out "batch-b2"
+  expect_out "4"
+
+t "I9: a no-fix iteration (a passing run) does not count against the ceiling"
+  for n in 1 2 3; do fixlog "batch-b3-iter-$n.md" "pytest -k t$n"; done
+  printf 'Fix Applied: no\n' > "$TEST_TMP/batch-b3-iter-4.md"
+  run_guard "$TEST_TMP"/batch-b3-iter-*.md
+  expect_exit 0
+
+t "I9: two batches are counted apart"
+  for n in 1 2 3; do fixlog "batch-b4-iter-$n.md" "pytest -k a$n"; fixlog "batch-b5-iter-$n.md" "pytest -k b$n"; done
+  run_guard "$TEST_TMP"/batch-b4-iter-*.md "$TEST_TMP"/batch-b5-iter-*.md
+  expect_exit 0
+
+t "I9: two Step 7 fixes and two Step 8 fixes in one phase pass — separate loops"
+  fixlog tdd-p1-iter-1.md "npm test a" "Step 7 regression"
+  fixlog tdd-p1-iter-2.md "npm run build" "Step 7 build"
+  fixlog tdd-p1-iter-3.md "npm test c" "Step 8 review finding"
+  fixlog tdd-p1-iter-4.md "npm test d" "Step 8 review finding"
+  run_guard "$TEST_TMP"/tdd-p1-iter-*.md
+  expect_exit 0
+
+t "I9: a third Step 7 fix in one phase fails — test, build and lint share one ceiling"
+  fixlog tdd-p2-iter-1.md "npm test a" "Step 7 regression"
+  fixlog tdd-p2-iter-2.md "npm run build" "Step 7 build"
+  fixlog tdd-p2-iter-3.md "npm run lint" "Step 7 lint"
+  run_guard "$TEST_TMP"/tdd-p2-iter-*.md
+  expect_exit 1
+  expect_out "I9 ceiling"
+  expect_out "Step 7"
+
+t "I9: a third Step 8 fix in one phase fails"
+  fixlog tdd-p3-iter-1.md "npm test a" "Step 8 review finding"
+  fixlog tdd-p3-iter-2.md "npm test b" "Step 8 review finding"
+  fixlog tdd-p3-iter-3.md "npm test c" "Step 8 review finding"
+  run_guard "$TEST_TMP"/tdd-p3-iter-*.md
+  expect_exit 1
+  expect_out "Step 8"
+
+t "I9: a TDD fix log that names no Step 7 or Step 8 trigger fails — its ceiling cannot be told"
+  fixlog tdd-p4-iter-1.md "npm test a"
+  run_guard "$TEST_TMP/tdd-p4-iter-1.md"
+  expect_exit 1
+  expect_out "I9 ceiling"
+  expect_out "Trigger"
+
+t "I9: a bold Trigger label reads the same"
+  printf '**Trigger:** Step 7 regression\n**Fix Applied:** yes\n**Reproduction:** npm test\n**Root Cause:** skew\n**Falsifying Observation:** passes at 0\n' > "$TEST_TMP/tdd-p5-iter-1.md"
+  run_guard "$TEST_TMP/tdd-p5-iter-1.md"
+  expect_exit 0
+
+t "I9: a log not named batch- or tdd- has no ceiling here"
+  for n in 1 2 3 4 5; do fixlog "adhoc-iter-$n.md" "make t$n"; done
+  run_guard "$TEST_TMP"/adhoc-iter-*.md
+  expect_exit 0

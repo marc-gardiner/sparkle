@@ -200,7 +200,8 @@ sparkle/
 │   ├── glossary-lint.sh         # glossary drift against a project's c4-glossary.md
 │   ├── glossary-hash.sh         # THE canonical terms_input_hash the glossary pair agrees on
 │   ├── placeholder-scan.sh      # how much of a Sparkle file is still its template (advisory)
-│   ├── investigation-guard.sh   # I1…I8 over a fix loop's iteration logs; gates build Steps 6, 7, 8a, 8b
+│   ├── investigation-guard.sh   # I1…I9 over a fix loop's iteration logs (I9: fix ceiling per loop); gates build Steps 6, 7, 8a, 8b
+│   ├── phase-approval-check.sh  # every built phase has its Trust Ledger evidence and an approved gate; gates build and reflect
 │   ├── adversarial-guard.sh     # AV1…AV6: every test the adversarial verifier keeps carries its clean-pass/variant-fail proof (build Step 8b)
 │   ├── spec-gate.sh             # opt-in Story Complete gate: nsm-validate over sparkle-config's universe_path (build entry, Step 7.4, task fast path)
 │   ├── scout-measure.sh         # Scout's script half: tokens, dependents and covering tests for a task's files (Phase 89)

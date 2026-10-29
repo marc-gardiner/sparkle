@@ -40,7 +40,7 @@ recorded in the same section; run them per what it says rather than assuming.
 2. Spawn a focused Batch Test Agent for the conflicting tests
 3. Agent must fix without breaking other tests
 4. Re-run full suite
-5. Maximum 2 integration fix iterations, then escalate — or immediately on a same-failure recurrence (context/iron-law.md), regardless of iterations remaining
+5. Maximum 2 fix iterations across tests, build and lint together (I9), then escalate — or immediately on a same-failure recurrence (context/iron-law.md), regardless of iterations remaining
 
 **Build ∥ Lint run CONCURRENTLY (P1-2):** Steps 7.2 (Build) and 7.3 (Lint) are
 independent — only the test gate (7.1) precedes them. Run them in parallel as two
@@ -81,7 +81,10 @@ absence. The one legitimate no-log return is a re-dispatch that only *built some
 absent* (a missing acceptance criterion, a review finding naming an unimplemented case);
 that is not debugging and the Iron Law does not apply to it.
 
-**The iteration budgets below are ceilings, not targets.** If the agent reports an Iron
+**The iteration budgets below are ceilings, not targets.** Test, build and lint fixes
+share one ceiling of 2 fixes per phase, counted by `scripts/investigation-guard.sh` I9 from
+the `tdd-<PHASE_SLUG>` logs whose `Trigger:` names Step 7 (it was the workflow ledger's
+`build.integration-fix-each` budget until ROADMAP.md Phase 97). If the agent reports an Iron
 Law escalation signal — the failure will not reproduce, hypotheses are exhausted, the
 cause is outside the phase's files, **or the identical failure came back after a claimed
 fix** — escalate then, rather than spending the remaining attempts to reach the number.
@@ -117,7 +120,7 @@ discover it by checking:
 2. Spawn TDD Agent to fix build issues
 3. Re-run tests to ensure fixes don't break functionality
 4. Re-run build verification
-5. Maximum 2 build fix iterations, then escalate — or immediately on a same-failure recurrence (context/iron-law.md), regardless of iterations remaining
+5. Maximum 2 fix iterations across tests, build and lint together (I9), then escalate — or immediately on a same-failure recurrence (context/iron-law.md), regardless of iterations remaining
 
 #### Step 7.3: Run Linting (parallel with 7.2 Build)
 
@@ -153,7 +156,7 @@ still at their placeholders, discover them by checking:
 3. For manual fixes: Spawn TDD Agent to fix lint issues
 4. Re-run tests to ensure fixes don't break functionality
 5. Re-run lint verification
-6. Maximum 2 lint fix iterations, then escalate — or immediately on a same-failure recurrence (context/iron-law.md), regardless of iterations remaining
+6. Maximum 2 fix iterations across tests, build and lint together (I9), then escalate — or immediately on a same-failure recurrence (context/iron-law.md), regardless of iterations remaining
 
 #### Step 7.4: Spec Validation (opt-in — projects with a Story Complete universe)
 

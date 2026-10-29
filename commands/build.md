@@ -15,6 +15,36 @@ Print the one-line context header per `${CLAUDE_PLUGIN_ROOT}/context/context-lin
 ## Step 2: Validate argument
 IF `$ARGUMENTS` is empty: STOP with `Usage: /sparkle:build <slug>`.
 
+## Step 2.4: Earlier phases are approved
+
+A phase starts only when every phase already built has its evidence and a human's
+approval. Read the task file off the item's branch (`feature/<slug>`, or `task/<slug>`
+for a fast task handed over by `/sparkle:task --full`) and run the check:
+
+```bash
+git show <branch>:.sparkle/tasks/<slug>.md > "${TMPDIR:-/tmp}/<slug>.gate.md"
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh" "${TMPDIR:-/tmp}/<slug>.gate.md"
+```
+
+- **Exit 0** → Step 2.5.
+- **Exit 2**, or no such branch → skip to Step 3 and let the orchestrator report it.
+- **Exit 1** → act on what each line names, then run the check again:
+  - **`pending`** — the human never answered that phase's gate (the session ended
+    first). Run **Step 5** for that phase now, with the branch tip standing in for the
+    agent's returned `commit` in Step 5.2. Approved → re-run the check; changes requested
+    → end as Step 5.6 says.
+  - **`changes-requested`** — STOP. Print the phase, its note, and: "Phase `<N>` had
+    changes requested. There is no automatic rework yet; make the change, then the
+    gate has to be answered again before the next phase can start." Do not re-ask the
+    gate here and do not edit the verdict.
+  - **no Trust Ledger block** — STOP and tell the human: the phase is ticked built but
+    there is no record that its verifier, standards and adversarial steps ran. Do not
+    write a block to make the check pass; a block nobody's process produced is a
+    fabricated record.
+
+There is no override flag. `context/phase-gates.md` § build check 4 runs the same
+script inside the orchestrator, as the backstop for this step.
+
 ## Step 2.5: Open the phase's nodes
 
 **Why this step lives here:** `hooks/workflow-transition-guard.sh` refuses to dispatch an
@@ -140,11 +170,10 @@ closed by different actors.
    - **Approved, that was the last phase** — `Next likely: /sparkle:reflect <slug>`. Do NOT auto-run reflect/ship.
    - **Changes requested** — state plainly that the verdict and note are
      recorded, but the phase's commit and its Implementation Roadmap checkbox
-     stand as-is: **there is no automatic rework yet**, so re-running
-     `/sparkle:build <slug>` does not redo this phase (it moves on to the next
-     incomplete one, or reports the build already complete if this was the
-     last). Ask what to do now — describe the fix here and continue in this
-     session, or address it by hand later.
+     stand as-is: **there is no automatic rework yet**, and re-running
+     `/sparkle:build <slug>` stops at Step 2.4 rather than starting the next
+     phase, because this phase is not approved. Ask what to do now — describe
+     the fix here and continue in this session, or address it by hand later.
 
 ## Usage
 
