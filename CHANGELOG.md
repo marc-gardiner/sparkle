@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The record that the build's quality agents ran now has its own hook, and records only
+  agents that ran.** `hooks/dispatch-record.sh` appends one line per subagent dispatch to
+  `<git common dir>/sparkle-dispatches.log`, the log `scripts/commit-guard.sh` C6 reads to
+  prove the TDD, verifier, standards and adversarial agents each ran for the item. It runs on
+  `PostToolUse`, which fires only after a call succeeds, so a dispatch that was blocked or
+  failed is no longer counted. Before, the record was written by
+  `hooks/workflow-transition-guard.sh` on `PreToolUse`, before the agent started. First step
+  of ROADMAP.md Phase 97: the record must survive the transition hook's removal.
+- **C6 no longer reads the workflow ledger to decide whether it applies.** It judges a
+  `feature/*` or `task/*` branch whose task file has an `## Implementation Roadmap` heading (a
+  full task), in place of one whose ledger has a `build.build` entry.
+
 ## [10.0.0] - 2026-10-29
 
 Scout replaces the complexity levels (ROADMAP.md Phase 89). Every request now starts the same

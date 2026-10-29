@@ -207,45 +207,9 @@ judge() {
   exit 2
 }
 
-# --- the dispatch record -----------------------------------------------------
-# Every allowed Sparkle agent dispatch appends one line to a log this hook
-# writes -- not the ledger edits the model makes: `<epoch> TAB <agent> TAB <slug>`. scripts/commit-guard.sh C6 reads it, so
-# "the TDD agent ran" becomes something a hook saw, not something the ledger
-# claims. The first live --full run (E1a, 2026-10-28) had the build orchestrator do
-# the TDD, verify, standards and adversarial steps itself and write a ledger that
-# said they ran, down to invented timestamps. A ledger the model writes cannot
-# prove the model did the work; this hook sees the dispatch, so it can.
-#
-# WHERE. <git common dir>/sparkle-dispatches.log -- inside .git, so it is never
-# committed or diffed, and shared by every worktree of the repo. Nested workers
-# do not always inherit the orchestrator's worktree cwd, which is why the log is
-# keyed to the common dir and not to a worktree.
-#
-# WHICH SLUG. The cwd's branch when it is feature/* or task/*; otherwise the
-# slug the dispatch prompt names (`slug: <slug>`, or a feature/ or task/ branch
-# name). A dispatch that names neither is recorded with no slug and counts for
-# nothing -- an unattributed record must not satisfy anyone's check.
-#
-# Failing to write is silent on purpose: this is evidence-gathering, and a hook
-# that blocks real work because a log was unwritable would be disabled.
-record_dispatch() {
-  local cwd="${HOOK_CWD:-.}" common branch slug
-
-  common=$(git -C "$cwd" rev-parse --git-common-dir 2>/dev/null) || return 0
-  case "$common" in /*|[A-Za-z]:*) ;; *) common="$cwd/$common" ;; esac
-
-  slug=""
-  branch=$(git -C "$cwd" branch --show-current 2>/dev/null)
-  case "$branch" in feature/*|task/*) slug="${branch#*/}" ;; esac
-  if [ -z "$slug" ]; then
-    slug=$(printf '%s\n' "$HOOK_PROMPT" \
-      | sed -nE 's/.*(^|[^A-Za-z0-9_-])(slug:[[:space:]]*|feature\/|task\/)([a-z0-9][a-z0-9-]*).*/\3/p' \
-      | head -1)
-  fi
-
-  printf '%s\t%s\t%s\n' "$(date +%s)" "$AGENT" "$slug" >> "$common/sparkle-dispatches.log" 2>/dev/null
-  return 0
-}
+# The dispatch record scripts/commit-guard.sh C6 reads is not kept here. It is
+# hooks/dispatch-record.sh, on PostToolUse, so it records only a dispatch that ran
+# (ROADMAP.md Phase 97).
 
 # --- which repo is this acting on? -----------------------------------------
 # A commit: each `git ... commit` segment of the command, in the directory it
@@ -273,8 +237,6 @@ case "$TOOL" in
     ;;
   *)
     judge "${HOOK_CWD:-.}"
-    # judge exits 2 on a refusal, so reaching here means the dispatch is allowed.
-    record_dispatch
     ;;
 esac
 exit 0

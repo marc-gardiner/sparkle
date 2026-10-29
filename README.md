@@ -743,7 +743,7 @@ sparkle/
 ├── context/      # Progressive context, loaded on demand — see docs/technical-guide.md §5
 ├── graph/        # workflow-graph.yaml — the lifecycle spine (docs/technical-guide.md §2)
 ├── scripts/      # Deterministic Tier 0 gates — exit codes, no override flags
-├── hooks/        # PreToolUse / PermissionRequest / SessionEnd backstops (hooks.json)
+├── hooks/        # PreToolUse / PostToolUse / PermissionRequest / SessionEnd hooks (hooks.json)
 ├── templates/    # Sparkle document templates, scaffolded by /sparkle:ignite
 ├── skills/       # Claude Code skills this plugin ships (e.g. benchmark-compare)
 ├── tools/        # Opt-in developer tooling (e.g. the context-status-line shell prompt)

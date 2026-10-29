@@ -219,12 +219,13 @@ sparkle/
 │   ├── hello-world-check.sh     # pre-PR mechanical smoke over the Hello World benchmark fixture
 │   ├── lib/taxonomy-sets.sh     # shared reader for canonical-taxonomy.md's closed sets
 │   └── lib/*.awk                # shared strict-subset parsers for the graph and the ledger
-├── hooks/                  # PreToolUse / PermissionRequest / SessionEnd backstops
+├── hooks/                  # PreToolUse / PostToolUse / PermissionRequest / SessionEnd hooks
 │   ├── hooks.json                    # which script runs on which event and tool matcher
 │   ├── lib/hook-common.sh            # shared payload read (one jq) + per-segment git-command walker
 │   ├── protected-branch-guard.sh     # blocks a commit on a protected branch (invariant 5)
 │   ├── secrets-scan-guard.sh         # blocks a commit/push carrying a credential-shaped string
 │   ├── workflow-transition-guard.sh  # blocks a commit / .sparkle write whose ledger does not validate
+│   ├── dispatch-record.sh            # logs each subagent dispatch that ran; commit-guard C6 reads it
 │   └── auto-approve-plugin-reads.sh  # suppresses permission prompts for the plugin's own files
 ├── skills/                 # Claude Code skills this plugin ships (benchmark-compare)
 ├── tools/                  # Opt-in developer tooling (context-status-line)
@@ -404,8 +405,8 @@ follows, and `ROADMAP.md` Phase 34 for the audit that named them.
   Used as a path-resolution primitive throughout `commands/`, `agents/`, and
   `context/` (468 references across 83 files, per a 2026-09-02 grep); there is no
   documented fallback or equivalent for a host without that loader convention.
-- **`hooks/hooks.json`** — the `PreToolUse`, `PermissionRequest`, and `SessionEnd`
-  events are Claude Code's own hook system. No other harness is known to expose an
+- **`hooks/hooks.json`** — the `PreToolUse`, `PostToolUse`, `PermissionRequest`, and
+  `SessionEnd` events are Claude Code's own hook system. No other harness is known to expose an
   equivalent contract.
 - **The marketplace install flow** (`claude plugin marketplace add` / `install` /
   `enable`, see Installation above) and `.claude-plugin/plugin.json` — Claude Code's
