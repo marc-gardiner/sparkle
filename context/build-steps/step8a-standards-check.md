@@ -59,7 +59,7 @@ Your output MUST include:
 **LOOP LOGIC:**
 - If Blocker issues → Spawn TDD Agent with fixes → Re-run affected test batch → Integration verify → re-run this step
 - If no Blocker issues → handle security recommendations (below), then proceed to Step 8b
-- Maximum 2 fix iterations, then escalate — or immediately on a same-failure recurrence (context/iron-law.md), regardless of iterations remaining
+- Maximum 2 fix iterations per phase, shared with Step 8b's (`investigation-guard.sh` I9 counts the `tdd-<PHASE_SLUG>` logs whose `Trigger:` names Step 8), then escalate — or immediately on a same-failure recurrence (context/iron-law.md), regardless of iterations remaining
 
 **A blocking finding that describes a defect is debugging** — the TDD Agent's
 re-dispatch runs under `${CLAUDE_PLUGIN_ROOT}/context/iron-law.md` and its records are

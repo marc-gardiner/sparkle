@@ -362,7 +362,7 @@ with no diagnosis behind it fails the step rather than passing quietly. The shap
 
 ```
 TDD FIX - [PHASE_SLUG] - Iteration [N]
-Trigger: [Step 7 regression | Step 7 build | Step 7 acceptance criterion | Step 8 review finding]
+Trigger: [Step 7 regression | Step 7 build | Step 7 lint | Step 7 acceptance criterion | Step 8 review finding]
 Fix Applied: yes
 Reproduction: [the single-test or single-command invocation that re-triggers it]
 Root Cause: [what actually produced it]
@@ -375,6 +375,10 @@ Fix: [one-line summary]
 An iteration that built something absent rather than fixing a defect, or one that ends
 green, is `Fix Applied: no` and nothing else — the four investigation fields are
 omitted, never filled with "N/A".
+
+`Trigger:` must name Step 7 or Step 8 on every fix. The guard's I9 check reads it to tell
+which loop's ceiling the fix counts against (2 fixes per phase in each), and fails a fix
+whose Trigger names neither.
 
 **Then apply the MINIMAL fix** the root cause implies (don't refactor unrelated code),
 document what changed, and flag concerns for the reviewer. Escalate on the Iron Law's
