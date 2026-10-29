@@ -15,6 +15,7 @@
 #   taxonomy://VERDICT
 #   taxonomy://FINDING_SEVERITY
 #   taxonomy://COMPLEXITY_LEVEL
+#   taxonomy://SCOUT_TASK_FIELDS
 #
 # Version: 1.0 (this file's own version, not the plugin's)
 # How to extend: amend this file — see § Project Extension Block.
@@ -326,6 +327,55 @@ ALLOWED VALUES (exact strings, case-sensitive):
   3    design decision needed, multiple components
   4    architectural / system-wide / phased / multi-creative
 ```
+
+---
+
+## `taxonomy://SCOUT_TASK_FIELDS` — The Fields of One Task in Scout's Graph
+
+Scout (ROADMAP.md Phase 89) writes a feature's tasks as a `tasks:` list in the roadmap feature
+file's frontmatter. Every entry carries every field below; `scripts/scout-graph-check.sh` reads
+these blocks at run time and fails an entry with a missing field, an unknown field, or a value
+outside its set.
+
+```
+REQUIRED FIELDS:
+  slug                 [a-z0-9-], at most 60 characters, unique in the file (context/slug-rules.md)
+  goal                 one line: what is different when this task is done
+  blocked_by           inline list of slugs in this file; [] when nothing blocks it
+  route                see ROUTE VALUES
+  model                see MODEL VALUES
+  effort               see EFFORT VALUES
+  est_context_tokens   Scout's estimate of the session's context use; at or under the model's budget
+  files                inline list of paths the task touches, relative to the repo root
+  measured_tokens      from scripts/scout-measure.sh, never typed by hand
+  dependents           from scripts/scout-measure.sh
+  covering_tests       from scripts/scout-measure.sh
+  design_questions     how many open design questions Scout named for this task
+```
+
+```
+ROUTE VALUES (exact strings, case-sensitive):
+  fast    /sparkle:task's fast path: one TDD agent, one affected-test run, one commit
+  full    the full /sparkle:build pipeline
+```
+
+```
+MODEL VALUES (exact strings, case-sensitive):
+  sonnet
+  opus
+```
+
+Haiku is not in the set: it does not run tasks (Phase 89, decided 2026-10-29).
+
+```
+EFFORT VALUES (exact strings, case-sensitive):
+  low
+  medium
+  high
+  xhigh
+```
+
+`max` is not in the set: Phase 21 reserves it for nothing by default.
 
 ---
 

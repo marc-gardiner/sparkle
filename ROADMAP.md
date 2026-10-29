@@ -4693,13 +4693,9 @@ Until the sweep says otherwise, a task runs the models that run today.
       traces it to the files, symbols, callers and tests it touches, names the open design
       questions, proposes the split into tasks, writes each task's goal, and links each task to
       the acceptance criteria it must meet. Scout does not own the criteria; Phase 98 gives them
-      their home. It writes nothing outside its own graph file. The script half
-      (`scripts/scout-measure.sh`, no model) takes each task's file list and measures it: size
-      in tokens, dependent count, covering tests. Totals come from the script, not from the
-      model's estimate. Say how the script counts: tokens from bytes by a stated ratio (no
-      tokenizer in bash; the ratio is what calibration corrects), callers and covering tests by
-      reusing `context/affected-test-selection.md` and `context/c4-term-extraction.md` rather
-      than writing a third per-language parser.
+      their home. It writes nothing outside its own graph file. The script half shipped in
+      9.4.0 (`scripts/scout-measure.sh`); what is left is the model half, which runs the script
+      and copies its numbers into the graph.
 - [ ] **Scout's output is the graph file, and it is the plan.** It replaces `linked_tasks` in
       `.sparkle/roadmap/<feat-slug>.md` with one entry per task: slug, goal, files, a link to its
       acceptance criteria, `blocked_by`, `model`, `effort`, `est_context_tokens`, and the measured facts
@@ -4728,16 +4724,9 @@ Until the sweep says otherwise, a task runs the models that run today.
 - [ ] **Give Scout one node on the workflow graph**, in place of `spec.intake`,
       `spec.complexity-fork`, `spec.plan` and `spec.plan-gate`, with the human approval as its
       gate. Scout records no resume state; Phase 97 removes that machinery everywhere.
-- [ ] **Gate the graph file with a script.** A new `scripts/scout-graph-check.sh`, not a
-      `taxonomy-lint.sh` rule (that script reads one task file; the graph is a different file):
-      every field exists and is in its closed set, `est_context_tokens` is at or under the
-      task's model's budget, every `blocked_by` names a task in the file, and there is no cycle.
-      Over budget fails and Scout splits the task. No override flag (the determinism ladder's
-      rule for every gate). Put the closed sets in `context/canonical-taxonomy.md`, in the
-      slot `COMPLEXITY_LEVEL` leaves.
-- [ ] **Set the budget per model, not as one number.** A key per model in `sparkle-config.md`,
-      defaulting to 40% of that model's context window. Source each window from Anthropic's
-      model docs with a link; the repo records none today.
+- [ ] **Run the graph gate at Scout's approval step.** `scripts/scout-graph-check.sh` and the
+      per-model budget keys shipped in 9.4.0; nothing runs the gate yet. Scout runs it before it
+      shows the graph to the human, and an over-budget task goes back to Scout to split.
 - [ ] **Price Scout against what it saves.** Scout's own cost, run once per request, must stay
       well under the saving from moving one session from Opus to Sonnet (Opus is 2x Sonnet, so
       one session moved saves half its cost). Because Scout runs on every request, it must also
@@ -4764,14 +4753,12 @@ Until the sweep says otherwise, a task runs the models that run today.
       of the TDD and Batch Test agents. Leave other sites alone until that one has landed. Build
       Phase 34's `model-tier-lint.sh` here (it does not exist yet), diffing each agent's
       frontmatter against the map, and check that Phase 34 item off.
-- [ ] **Calibrate the estimate.** `templates/claude_telemetry.py` sums tokens across every turn
-      and mixes the main session with its subagents, which is cost, not how full a context got.
-      Add the largest context any one turn reached, per agent. Then record Scout's estimate
-      against that per task and print the ratio at close-out. Set the tolerance after the first
-      ten tasks of data rather than inventing one now.
-- [ ] **Re-measure before a task starts** (D7). The script half re-measures the task's files
-      just before its session starts (cheap, no model). For the first ten tasks it reports the
-      drift only; once calibration has set a tolerance, a task past it goes back to Scout.
+- [ ] **Calibrate the estimate.** Telemetry records `peak_context` per agent since 9.4.0. What
+      is left: record Scout's estimate against it per task and print the ratio at close-out.
+      Set the tolerance after the first ten tasks of data rather than inventing one now.
+- [ ] **Re-measure before a task starts** (D7). `scout-graph-check.sh --drift <slug>` (9.4.0)
+      re-measures one task and reports the drift. What is left: run it as a task's session
+      starts, and once calibration has set a tolerance, send a task past it back to Scout.
 - [ ] **Say what is deliberately out of scope.** No splitting the TDD agent into a test designer
       and an implementer: RED gating GREEN in one warm context is the reason it was fused. No
       per-turn model switching inside an agent. No duration estimates. No running tasks in
