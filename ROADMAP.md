@@ -4601,21 +4601,48 @@ linter/test suite (works without Sparkle installed) or in a Sparkle-run script?
 Recommendation for D2: the project's own tooling, resolved through `technology.md`'s commands.
 D3: is `kind` set once at extraction, or re-judged each time `evidence_count` moves?
 
-## Phase 89 — The complexity map: planner-assigned model, effort and context size per phase
+## Phase 89 — Scout: split a request into tasks, size each to one session, and chain them into a project plan
 
 Added 2026-10-22 (Marc), from asking why a task's complexity level barely changes which model
 runs it. Work starts 2026-10-23 at the earliest. Marc's position, recorded so it is not
-re-argued: the level alone is too coarse a key; the planner should classify each phase; and no
-phase should be planned to use more than 40% of the context window.
+re-argued: the level alone is too coarse a key; model and effort should be assigned by a
+planner, not by the level; and no session should be planned to use more than 40% of the context
+window.
 
-**Intent.** After this phase a task's level sets its route and a documented default model and
-effort, and the planner sets the model, effort and expected context size for each phase. A script
-checks those fields. No phase is planned past 40% of the 1M window (400,000 tokens); a bigger
-one is split at plan time, so the build never runs a phase deep into a long context. The map
-is drawn for the 5.5 models from a measured sweep, not from a guess.
+Reframed 2026-10-29 (Marc), priority immediate: the request text cannot say how much work there
+is, because it says nothing about file count, dependents or how much context the work will need.
+So the first step is **Scout**, which reads the real code, as Claude Code does unprompted. Scout
+splits the request into individual tasks, measures each, assigns each a level, model and effort,
+and chains them into a project plan. Each task is one session. "Scout" was chosen over "spike"
+(agile meaning, 42 uses here), "probe" (the Deep Research Probe, 85 uses) and "trace" (telemetry,
+114 uses). "Session" below means one task, run in one fresh context.
+
+```
+request ──► SCOUT (reads the code; a script measures what it finds)
+              ├─ splits the request into tasks
+              ├─ per task: files, dependents, tests, open design questions, measured size
+              ├─ per task: level, tier, effort, est_context_tokens (under the 40% cap)
+              └─ chains them: order + blocked-by          ──► roadmap feature file
+```
+
+**Intent.** After this phase every request goes through Scout before any task exists. Scout turns
+it into a chain of tasks, each sized to fit one session and each carrying the model and effort it
+should run at, with the measured fact behind that choice. The level is read off Scout's numbers
+and the five-question decision tree is deleted. A script checks every field and the chain. No
+task is planned past 40% of the 1M window (400,000 tokens); a bigger one is split by Scout, so
+the build never runs deep into a long context. The map from measurement to model is drawn for
+the 5.5 models from a measured sweep, not from a guess.
 
 **Today's gap.**
 
+- **Nothing decomposes a request.** `/sparkle:brainstorm` and `/sparkle:roadmap feature create`
+  each turn one idea into one task. Brainstorm notices an idea is too big
+  (`context/brainstorming.md:26`) but then works on the first piece only. A feature's
+  `linked_tasks` is a plain list of slugs with no order and no blocked-by.
+- **The level is a guess made before anyone reads the code.** `context/complexity-evaluation.md`
+  scores it with a five-question decision tree over the request text. Nothing opens a file, counts
+  a dependent or checks which tests cover the area. The only routing that reads real difficulty is
+  the Batch Test Agent's, and it runs after the build has already failed.
 - **The level picks commands, not models.** The one dispatch that reads it is the Spec Writer
   (`commands/plan.md:384-395`): Sonnet for Levels 2-3, Opus for Level 4, overriding the agent's
   own `opus` / `high` frontmatter. The plan for a Level 2-3 task, where the design judgment
@@ -4628,47 +4655,77 @@ is drawn for the 5.5 models from a measured sweep, not from a guess.
   the Task tool has no `effort` field (line 255); the Agent tool in a 2026-10-22 session has
   one. Effort defaults changed too: Opus 5.5 and Haiku 5.5 default to `medium`, Sonnet 5.5 to
   `high` with recalibrated levels. Every frontmatter `effort` value was set against older models.
-- **Nothing sizes a phase to the context window.** The build orchestrator runs one phase per fresh
-  context, but the plan never asks whether a phase fits.
+- **Nothing sizes work to the context window.** The build orchestrator runs one phase per fresh
+  context, but nothing asks whether the work fits.
 - **The tier is typed by hand in ~107 places** (see the strategy doc's header), so any redraw of
   the map is a 49-file edit unless dispatch reads from one place.
 
-**Constraint: this must replace surface area, not add it.** The map earns its place only if the
-build path's hand-typed `model:` literals are removed in favour of reading it. Until the sweep
-says otherwise, an existing task runs the same models it runs today.
+**Constraint: this must replace surface area, not add it.** Scout earns its place only if it
+removes things: the decision tree, the level inference inside brainstorm and `feature create`,
+and the build path's hand-typed `model:` literals, in favour of reading what Scout recorded. Until
+the sweep says otherwise, an existing task runs the same models it runs today.
 
-- [ ] **Run the sweep.** On 3-5 real tasks (one per level, including one known-hard phase), compare
+- [ ] **Define Scout.** A step that runs first on every request, including a one-file fix (that
+      becomes a chain of one). It has two halves. The model half starts from the request and
+      traces it to the files, symbols, callers and tests it touches, names the open design
+      questions, and proposes the split into tasks. It is read-only: it writes nothing until the
+      chain is approved. The script half (`scripts/scout-measure.sh`, no model) takes each task's
+      file list and measures it: token size per file, dependent count, covering tests. Totals come
+      from the script, not from the model's estimate.
+- [ ] **Put the chain in the roadmap feature file.** `linked_tasks` grows from a list of slugs to
+      entries that carry `order` and `blocked_by`. The per-task fields dispatch reads (`level`,
+      `tier`, `effort`, `est_context_tokens`) go in the task file's frontmatter, with the measured
+      facts behind them in a `## Scout` section of the task file, so telemetry can compare them
+      with what ran. Update `commands/roadmap.md` (the `linked_tasks` lines at 102, 115, 528, 568,
+      795) and `commands/plan.md` (37, 48, 147-149, 208, 288, 744) to read the new shape.
+- [ ] **Make Scout the front door.** `/sparkle:brainstorm`, `/sparkle:roadmap feature create` and
+      `/sparkle:task` call Scout and stop inferring a level themselves. `/sparkle:go` reads the
+      chain to say which task is next and which are blocked.
+- [ ] **Price Scout against what it saves.** Scout's own cost, run once per request, must stay well
+      under the saving from moving one session down a tier (Opus is 2x Sonnet, so one session
+      moved saves half its cost; Haiku saves about 95%). Because Scout runs on every request, it
+      must also scale down: a one-file fix gets a one-file Scout, and the sweep checks that case
+      separately. Set Scout's tier and effort in the sweep. Measure it on the same tasks as the
+      sweep, in the same units: cost per finished task.
+- [ ] **Run the sweep.** On 3-5 real tasks (one per level, including one known-hard one), compare
       Sonnet 5.5 at `medium` and `high`, Opus 5.5 at `low` and `medium`, and Haiku 5.5 on Level 1
       work. Judge by cost per finished task, fix-loop iterations, gate failures and wall-clock,
       not cost per request. At least two runs each (single-run noise is ±25-35%, per
       `benchmark/baselines/README.md`). This is Phase 21's effort-sweep items, run once: check
       them off together. Settle two questions with it: does Opus at lower effort beat Sonnet at
       higher effort, and is the Sonnet-then-Opus cascade still worth keeping.
-- [ ] **Write `context/complexity-map.md`** from the sweep. Two tables: level to route and default
-      tier / effort (used by Level 1 and as the fallback where no planner ran), and the allowed
-      values for the per-phase fields. Put the closed sets in `context/canonical-taxonomy.md`
-      beside `COMPLEXITY_LEVEL`. No number goes in before the sweep.
-- [ ] **The planner assigns the fields.** The plan writes `tier`, `effort` and
-      `est_context_tokens` for each phase into the task file. The Spec Writer already runs on
-      Opus; there is no separate classifier call. Decide the Levels 2-3 Sonnet override with the
-      sweep's result, not before. Estimate tokens, not minutes: duration depends on how slow the
-      project's tests are, and tokens are what fill the window.
+- [ ] **Write `context/complexity-map.md`** from the sweep: the table from Scout's measurements to
+      default tier and effort, and the allowed values for the per-task fields. Put the closed sets
+      in `context/canonical-taxonomy.md` beside `COMPLEXITY_LEVEL`. No number goes in before the
+      sweep.
+- [ ] **Replace the decision tree with a reading of Scout's numbers.** Delete Q1-Q5 from
+      `context/complexity-evaluation.md`. Keep the level definitions and make the existing
+      Complexity Indicators table (files changed, components, design decisions) the rule: a script
+      reads Scout's measured file and component counts and the model's count of open design
+      questions, and returns the level. Same four levels, so `taxonomy://COMPLEXITY_LEVEL` and every
+      command that routes on the level are untouched.
+- [ ] **Add Scout's closed sets to `context/canonical-taxonomy.md`.** Name the `## Scout` section
+      in `TASK_SECTIONS` and put the per-task fields beside `COMPLEXITY_LEVEL`. Give Scout a node
+      on the workflow graph (a `spec` lane node before `spec.plan`) so an interrupted Scout resumes
+      by re-entry like every other step.
 - [ ] **Gate it with a script.** A `taxonomy-lint.sh` rule: the fields exist, are in the closed
-      sets, and `est_context_tokens` is at or under the budget. The budget is a key in
-      `sparkle-config.md`, default 400000. Over budget fails the plan and the planner splits the
-      phase. No override flag (the determinism ladder's rule for every gate).
+      sets, and `est_context_tokens` is at or under the budget; and the chain is sound (no cycle,
+      every `blocked_by` names a linked task, every task has an `order`). The budget is a key in
+      `sparkle-config.md`, default 400000. Over budget fails and Scout splits the task. No override
+      flag (the determinism ladder's rule for every gate).
 - [ ] **Make dispatch read the fields.** Start with the build path: the orchestrator's dispatches
       of the TDD and Batch Test agents. Leave other sites alone until that one has landed. Extend
       Phase 34's `model-tier-lint.sh` item so it diffs against the map too.
-- [ ] **Calibrate the estimate.** Record estimated against actual context per phase, from
-      `templates/claude_telemetry.py`, and print the ratio at close-out. A model's guess at its
-      own token use is weakly calibrated, so set the tolerance after the first ten phases of
-      data rather than inventing one now.
+- [ ] **Calibrate the estimate.** Record Scout's measured size and its estimate against actual
+      context per session, from `templates/claude_telemetry.py`, and print the ratio at close-out.
+      A model's guess at its own token use is weakly calibrated, so set the tolerance after the
+      first ten tasks of data rather than inventing one now.
 - [ ] **Say what is deliberately out of scope.** No splitting the TDD agent into a test designer
       and an implementer: RED gating GREEN in one warm context is the reason it was fused. No
-      per-turn model switching inside an agent. No duration estimates. No mid-run context guard
-      until it is known whether an agent can read its own context use; if it cannot, the check is
-      the telemetry after the fact, and the plan says so.
+      per-turn model switching inside an agent. No duration estimates. No running chained tasks in
+      parallel: the chain gives an order, not a scheduler. No mid-run context guard until it is
+      known whether an agent can read its own context use; if it cannot, the check is the
+      telemetry after the fact, and the plan says so.
 
 **Relationship to open phases.** Carries out Phase 21's effort-sweep items and Phase 34's
 model-tier route item, so sequence it ahead of both and check them off here. The sweep depends on
@@ -4677,12 +4734,23 @@ Phase 14 being baselined (done 2026-10-28); the first three items do not. Phase
 Phase 27's roster audit uses the same harness and the same cost-per-finished-task measure. Phase
 17's telemetry supplies the actuals. Phase 56 is the natural way to inject the map into a dispatch.
 
-**Open decisions.** D1: do the per-phase fields live in the task file's plan section or in each
-phase's own block? D2: may the human at the phase gate override a field, and if so is that logged
-(recommendation: yes, logged; an agent may never override it). D3: when a running phase passes its
-estimate, does it stop and split or carry on? D4: is the 40% budget the phase's working context or
-the orchestrator's whole context including its overhead? D5: is Haiku 5.5 good enough for Level 1
-edits? The sweep answers it.
+**Decided 2026-10-29 (Marc).** Scout replaces the decision tree as the source of the level. Every
+request goes through Scout, so no task skips it. One task is one session, and Scout sizes each
+task to fit. The chain lives in the roadmap feature file, and Scout is the front door that
+brainstorm and `feature create` call. D1: a task is one phase. Scout does the splitting that
+`/sparkle:plan` used to do, and a task file that still has several phases keeps working until the
+last one is gone. D6: a human approves the chain before any task file is written; one gate,
+because a wrong split costs every task after it. D7: the script half re-measures every task just
+before it starts (cheap, no model) and sends the task back to Scout if its size has moved past a
+tolerance set from the calibration data.
+
+**Open decisions.** D2: may the human at the gate override a field, and if so is
+that logged (recommendation: yes, logged; an agent may never override it). D3: when a running task
+passes its estimate, does it stop and split or carry on? D4: is the 40% budget the task's working
+context or the orchestrator's whole context including its overhead? D5: is Haiku 5.5 good enough
+for Level 1 edits? The sweep answers it. D8: is the `## Scout` section per task, or is there one report on
+the feature? Recommendation: per task, since calibration compares each task's measurement with its
+own run.
 
 **Added 2026-10-22 from the [Opus 5.5 prompting guide](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5#calibrate-effort):**
 
