@@ -3,7 +3,7 @@
 Every `/sparkle:*` command prints a one-line context header **before any other output**. It gives constant ambient orientation: repo, current branch and phase, promotion chain, team-wide in-flight count.
 
 ```
-[myrepo · feature/fix-auth (build.phase-each 6/16) · → dev → main · 3 in-flight by team]
+[myrepo · feature/fix-auth (build phase 2/3) · → dev → main · 3 in-flight by team]
 ```
 
 ---
@@ -11,7 +11,7 @@ Every `/sparkle:*` command prints a one-line context header **before any other o
 ## Format
 
 ```
-[<repo> · <branch>[ (<node-id> X/Y)] · → <promotion chain> · <N> in-flight by team]
+[<repo> · <branch>[ (<step>)] · → <promotion chain> · <N> in-flight by team]
 ```
 
 Segments are separated by ` · `. Omit a segment entirely when it cannot be computed (see Graceful Degradation).
@@ -32,25 +32,25 @@ basename "$(git rev-parse --show-toplevel)"
 git branch --show-current
 ```
 
-Append the item's position on the workflow graph — ` (build.phase-each 6/16)` — only when:
+Append the task's step from the plan view — ` (build phase 2/3)` — only when:
 - the current branch matches `feature/*` or `task/*`, AND
-- the branch's task file carries a `## Workflow Provenance` section. Read it from the
-  branch tip: `git show <branch>:.sparkle/tasks/<slug>.md` (slug = branch name minus prefix).
+- the branch's task file names its feature in its frontmatter (`feature:`), and that
+  feature's roadmap file lists the task. Read both from the branch tip
+  (slug = branch name minus prefix).
 
-**Derive it; never parse it out of prose.** The position is the first line of:
+**Derive it; never parse it out of prose.** The step is the seventh column of the
+task's row in:
 
 ```bash
-bash "${CLAUDE_PLUGIN_ROOT}/scripts/workflow-position.sh" <task-file>
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/scout-ready.sh" <feature-file>
 ```
 
-See `${CLAUDE_PLUGIN_ROOT}/context/workflow-graph.md`. This used to read `Phase X/Y`
-out of the task file's Execution State, which made it the third place navigation was
-hand-maintained — alongside `/sparkle:go`'s routing table and the Execution State
-prose itself. None was derived from the others, and a node id is strictly more
-informative than a phase count: it carries lane, purpose, and place in one value.
+the same query `/sparkle:go` reads. This used to read `Phase X/Y` out of the task
+file's Execution State, and later a position from a workflow ledger; both were
+records kept by hand beside what the branch already shows.
 
-Items with no ledger (started before the graph, or outside Sparkle) get no position
-segment. Omit it rather than guessing — per Graceful Degradation below.
+Items the plan view does not list (no feature, or started outside Sparkle) get no
+step segment. Omit it rather than guessing — per Graceful Degradation below.
 
 ### promotion chain
 

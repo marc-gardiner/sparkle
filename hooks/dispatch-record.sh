@@ -14,8 +14,8 @@
 # It also fires for tool calls made inside subagents, which is where the build
 # orchestrator dispatches its workers (https://code.claude.com/docs/en/hooks#hook-lifecycle,
 # #hook-locations). Sparkle dispatch is synchronous (context/subagent-dispatch.md),
-# so "returned" is "finished". Until ROADMAP.md Phase 97 this lived in
-# workflow-transition-guard.sh on PreToolUse, which recorded the dispatch before it ran.
+# so "returned" is "finished". Before ROADMAP.md Phase 97 the record was kept by a
+# PreToolUse hook (since removed), which logged the dispatch before it ran.
 #
 # WHERE. Inside .git, so it is never committed or diffed, and shared by every
 # worktree of the repo. Nested workers do not always inherit the orchestrator's

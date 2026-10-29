@@ -359,4 +359,4 @@ If creative phase runs, expanded criteria live in: `.sparkle/creative/<slug>-{fe
 
 They are tracked in: `.sparkle/tasks/<slug>.md` (linked to implementation tasks)
 
-They are verified in: the task file's `## Workflow Provenance` ledger on the feature branch (which nodes closed, and on which edge; `git log` on the branch is the timeline)
+They are verified in: the task file's `## Trust Ledger` on the feature branch (each phase's verifier, standards and adversarial results, and the human's phase approval; `git log` on the branch is the timeline)

@@ -80,7 +80,7 @@ cacheable prefix stable across dispatches.
 ## Fetch Policy
 
 - **Mutating commands** (`task`, `brainstorm`, `plan`, `build`, `creative`, `reflect`, `archive`, `roadmap *`, `ignite`): may serve discovery from the short-TTL cache (see § Async / Cached Discovery) instead of paying a synchronous fetch on every invocation; `--fresh` forces a fetch.
-- **Read-only commands** (`status`, bare `/sparkle:go`, `doctor`, `verify` — but not `verify e2e`, which writes a report and a ledger entry and follows the mutating policy above): display cached results immediately, fetch in the background, refresh the display when the fetch completes (show a "syncing…" indicator in between).
+- **Read-only commands** (`status`, bare `/sparkle:go`, `doctor`, `verify` — but not `verify e2e`, which writes a report and follows the mutating policy above): display cached results immediately, fetch in the background, refresh the display when the fetch completes (show a "syncing…" indicator in between).
 - `--offline` flag on any command skips the fetch with a `WARNING: cached refs only` banner.
 
 ---
@@ -108,7 +108,7 @@ This is advisory cache only (`.local/` is gitignored, never a truth source).
 
 ## Sync-Before-Resume
 
-For commands that resume work on an existing feature branch (`build`, `creative`, `reflect`, `archive`), run immediately after discovery:
+For commands that continue work on an existing feature branch (`build`, `creative`, `reflect`, `archive`), run immediately after discovery:
 
 ```
 1. Compare HEAD of the current feature branch to origin/<pr_target>
@@ -131,7 +131,7 @@ Discovery is how the following v2 invariants hold at every command boundary (spe
 
 5. **No commits to protected branches.** Everything goes via PR to `pr_target` (routing: `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`).
 6. **No reading Sparkle files from local working trees.** All reads use `git show <branch>:...` — baseline/completed state from `metadata_branch`, in-flight state from the `feature/*`/`task/*` branch tip. (Exception: a file the command is itself about to write, inside the active feature-branch checkout it was routed to.)
-7. **No uncommitted Sparkle edits permitted at command start.** Check `git status --porcelain -- .sparkle/` in **the current worktree/checkout only**; non-empty → HALT: `Uncommitted Sparkle changes: <files>. Commit or stash before proceeding.` Do **not** HALT on other worktrees' dirty state — those are other people's in-flight branches, which invariant 6 reads via `git show` (their working tree never feeds the current command). At most, surface a one-line advisory (`note: feature/<slug> has uncommitted Sparkle edits in <worktree>`); since commands continuously append to their own task's workflow ledger, some worktree is almost always dirty, so a cross-worktree HALT would block every co-located dev and defeat the parallel-dev goal.
+7. **No uncommitted Sparkle edits permitted at command start.** Check `git status --porcelain -- .sparkle/` in **the current worktree/checkout only**; non-empty → HALT: `Uncommitted Sparkle changes: <files>. Commit or stash before proceeding.` Do **not** HALT on other worktrees' dirty state — those are other people's in-flight branches, which invariant 6 reads via `git show` (their working tree never feeds the current command). At most, surface a one-line advisory (`note: feature/<slug> has uncommitted Sparkle edits in <worktree>`); since commands continuously write to their own task's files, some worktree is almost always dirty, so a cross-worktree HALT would block every co-located dev and defeat the parallel-dev goal.
 8. **Always fetch + discovery at every command boundary** for mutating commands; read-only commands background-fetch.
 
 ---

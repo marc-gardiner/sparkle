@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Repro tests for scripts/adversarial-guard.sh, scripts/rules-safety-guard.sh,
-# scripts/agent-registry-guard.sh and scripts/lib/provenance-validate.awk.
-# Found by the 2026-09-26 hunt (ROADMAP.md Phase 85). BUG-34, 35, 36, 37 and 38
-# are fixed and their cases now run unconditionally.
+# and scripts/agent-registry-guard.sh. Found by the 2026-09-26 hunt (ROADMAP.md
+# Phase 85). BUG-34, 35, 36 and 37 are fixed and their cases now run
+# unconditionally. BUG-38's cases left with provenance-validate.awk (ROADMAP.md
+# Phase 97).
 
 . "$(dirname "$0")/gate.sh"
 
@@ -156,94 +157,3 @@ t "BUG-37 control: the identical LF-terminated file passes A1"
     > "$root/agents/crlf-agent.md"
   run_cmd bash "$AGENT_REGISTRY_GUARD" "$root"
   expect_exit 0
-
-# ---------------------------------------------------------------------------
-# BUG-38  scripts/lib/provenance-validate.awk:207-209 (P10), reached through
-#         scripts/provenance-validator.sh — FIXED, kept as a regression test
-#
-# P10's "abandoned entry" check used to be
-# `if (ef[e,"completed"]=="" && e != nent)`, which assumed the LAST ledger
-# entry is always the one still open during an interruption. But a
-# replan/amend/restart DEVIATION is documented (docs/workflow-graph-design.md)
-# as something that can legitimately happen mid-flight, right after a node is
-# entered and before it completes. When that happens, the still-open node
-# entry is no longer last — the deviation event (which carries no `completed`
-# field of its own) is — so P10 misfired on a properly recorded,
-# human-approved deviation with no override to get past it. The check now
-# fires only when a later NODE entry exists (not just a later entry of any
-# kind), computed as a suffix flag before the walk.
-# ---------------------------------------------------------------------------
-
-PV_NODES='spec.intake, spec.route-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.batch-each, build.batch-run, build.batch-gate, build.integration-fix-each, build.integration-run, build.integration-gate, build.review-gate, build.adversarial-run, build.adversarial-gate, build.phase-gate, verify.verify-gate, verify.e2e-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end'
-
-mk_midflight_replan_ledger() { # -> prints path to a task file
-  local out; out=$(mktemp "$TEST_TMP/prov.XXXXXX.md")
-  cat > "$out" <<EOF
-# add-auth
-
-## Workflow Provenance
-
-\`\`\`yaml
-itineraries:
-  - version: 1
-    status: superseded
-    confirmed_by: marc
-    confirmed_at: 2026-08-15T09:00:00Z
-    nodes: [$PV_NODES]
-    budgets:
-      build.phase-each: 2
-  - version: 2
-    status: active
-    confirmed_by: marc
-    confirmed_at: 2026-08-15T10:36:00Z
-    nodes: [$PV_NODES]
-    budgets:
-      build.phase-each: 2
-provenance:
-  - node: spec.intake
-    entered: 2026-08-15T09:00:00Z
-  - event: replan
-    at: 2026-08-15T10:36:00Z
-    input: {class: human, approved_by: marc}
-    itinerary: 2
-    reason: mid-flight discovery that the decomposition is wrong
-\`\`\`
-EOF
-  printf '%s' "$out"
-}
-
-t "BUG-38: a human-approved mid-flight replan does not trip P10"
-  run_cmd bash "$PROVENANCE_VALIDATOR" "$(mk_midflight_replan_ledger)"
-  expect_exit 0
-  expect_no_out "P10"
-
-t "BUG-38 control: a genuine hole (open entry that is not last, no deviation) still trips P10"
-  out=$(mktemp "$TEST_TMP/prov-abandoned.XXXXXX.md")
-  cat > "$out" <<EOF
-# add-auth
-
-## Workflow Provenance
-
-\`\`\`yaml
-itineraries:
-  - version: 1
-    status: active
-    confirmed_by: marc
-    confirmed_at: 2026-08-15T09:00:00Z
-    nodes: [$PV_NODES]
-    budgets:
-      build.phase-each: 2
-provenance:
-  - node: spec.intake
-    entered: 2026-08-15T09:00:00Z
-    completed: 2026-08-15T09:01:00Z
-    input: {class: state, result: created}
-    next: spec.route-fork
-  - node: spec.route-fork
-    entered: 2026-08-15T09:01:00Z
-  - node: spec.plan
-    entered: 2026-08-15T09:05:00Z
-\`\`\`
-EOF
-  run_cmd bash "$PROVENANCE_VALIDATOR" "$out"
-  expect_out "P10"

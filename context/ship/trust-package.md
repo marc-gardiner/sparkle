@@ -1,6 +1,6 @@
 # The trust package — assembly
 
-**Loaded by** `/sparkle:ship` in `land.archive`, before it composes the PR body.
+**Loaded by** `/sparkle:ship` at the close-out, before it composes the PR body.
 **Purpose**: turn the evidence a build already produced into one screen a human reads to
 decide *"is this safe to merge?"* — the artifact `docs/guiding-principles.md` Lens 4
 (Reviewer Load: Route, Prove, Bound) states and, until ROADMAP.md Phase 62, never shipped.
@@ -16,13 +16,12 @@ behind it costs more trust than an honest gap (Lens 4 § Prove).
 | Source | Path | Contributes |
 |---|---|---|
 | Trust Ledger | `git show <task_branch>:.sparkle/tasks/<slug>.md` § Trust Ledger | per-phase tests/build/lint, the `spec` result, standards result, mutation score, survivors, adversarial tests kept, `deliberately_not_tested`, phase-gate verdicts |
-| Provenance ledger | same file, § Workflow Provenance | which lifecycle nodes ran; **itinerary `nodes:` minus the nodes with a `provenance` entry** = optional gates that did not run; any `amend`/`replan`/`restart` event; any loop that hit its budget ceiling |
 | Guard & Recovery Log | same file, § Guard & Recovery Log (absent if the commit guard passed every phase) | commit-guard FAILs and the recovery taken |
 | E2E report | `git show <task_branch>:.sparkle/e2e/e2e-<slug>.md` (skip if absent) | `**Result**`, the Required/Recommended/Optional counts, `Sections Run`, any `— unverified` UX rows |
 | Reflection | `git show <task_branch>:.sparkle/reflection/<slug>-reflection.md` | `### Technical Debt & Future Work`, and any deferred item under `### Extractable Learnings` |
 
-The Trust Ledger and reflection reads are the same ones `learn.rules-extract` and
-`land.archive` already make — no extra fetch.
+The Trust Ledger and reflection reads are the same ones rule extraction and the
+close-out already make — no extra fetch.
 
 ---
 
@@ -53,8 +52,9 @@ Generated from `tasks/<slug>.md` § Trust Ledger, `e2e/e2e-<slug>.md`, and the r
   every phase (`scripts/spec-gate.sh`, via `build-verifier-agent`). <"with warnings in
   phase N" if any phase recorded `pass-with-warnings`>.
   (omit this bullet entirely if every phase recorded `spec: n/a`)
-- **Human gates** — <G>/<G> phase gates approved (dates in the ledger).
-  <"1 gate returned changes-requested at phase N, then re-approved" if the ledger shows it>
+- **Human gates** — <G>/<G> phase gates approved (dates in the Trust Ledger).
+  <"1 gate returned changes-requested at phase N, then re-approved" if a block's
+  `phase_gate` carries an `earlier` answer>
 
 ### Not covered
 
@@ -65,9 +65,6 @@ suspect — re-check the sources below before shipping a green-only package>
 - <each `deliberately_not_tested` entry across all phases> — <the phase's reason if given>.
 - <each `### Technical Debt & Future Work` item from the reflection> — tracked in the reflection.
 - <each still-open E2E Recommended/Optional finding, and each `— unverified` UX row>.
-- <each optional gate the itinerary lists but the provenance never entered> — did not run
-  (e.g. `verify.e2e-gate` — this repo has no E2E configured).
-- <any loop that hit its budget ceiling, or any amend/replan/restart event>.
 - <load/perf, if the task declared no NFR criteria> — not measured.
 - <only when the Spec bullet is present — these two lines, verbatim:>
   Spec coverage — `nsm-validate` checks that the universe is present and internally
@@ -90,5 +87,5 @@ deleting the heading.
 
 **No new judgement.** Everything here is a field read from an artifact and a citation. The one
 place discretion enters — whether a reflection debt item is worth a `Not covered` line — is
-already `land.archive` § Promote Structural Observations' call; reuse its outcome, don't
+already the close-out's call (`commands/ship.md` § Promote Structural Observations); reuse its outcome, don't
 re-decide it.

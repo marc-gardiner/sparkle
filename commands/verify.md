@@ -13,24 +13,23 @@ code hold (default), does the journey hold for a real user (`e2e`).
 
 **Classify the subcommand first.** Read the first token of `$ARGUMENTS` and pick the
 branch in Step 0.1 before running anything else. Which sub-flow you load — and which
-graph node you enter — depends on it, and classification is pure argument parsing:
+phase gate runs — depends on it, and classification is pure argument parsing:
 it costs no bash and no tool call.
 
 **Then run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.**
 Two deltas are shared by every branch:
 
-- `entry.slug-check`, `entry.sync-check` and `entry.branch-check` **skip** when the
-  invocation names no work item — `skip_when: invocation_names_no_work_item`.
+- Slug resolution, the branch sync and the checkout do not apply when the
+  invocation names no work item.
 - `--offline` on any branch skips the fetch with a `WARNING: cached refs only` banner.
 
 The rest differ by branch, and the difference is real rather than cosmetic: the
-default and `--taxonomy` branches write nothing, `e2e` writes a report and a ledger
-entry.
+default and `--taxonomy` branches write nothing, `e2e` writes a report.
 
-| Branch | Node | Entry-lane delta |
-|---|---|---|
-| *(none)* / `--taxonomy` | `verify.verify-gate` with a task slug; no node at all without one | `entry.discovery-check` fetches in the **background** — these branches read far more than they write, so they display cached results immediately rather than paying the fetch tax (`discovery.md` § Fetch Policy, read-only commands). `entry.clean-tree-check` **skips** (`skip_when: command_writes_no_memory`) — neither branch writes Sparkle state, so uncommitted Sparkle edits cannot corrupt anything they do. `entry.phase-gate` executes **Phase Gate: /sparkle:verify** in `phase-gates.md`, and only when a slug was provided. |
-| `e2e` | `verify.e2e-gate` | A mutating invocation, so `entry.discovery-check` follows the mutating-command policy (cache-eligible, `--fresh` forces a fetch) and `entry.clean-tree-check` runs for real. `entry.slug-check` accepts **either** a task slug or a journey id, and the resolution order is command-specific — see § Step 0 of `context/verify/e2e.md`. `entry.phase-gate` executes the gate in `${CLAUDE_PLUGIN_ROOT}/context/phase-gates/e2e-gate.md`. In `journey` mode there is no work item, so `entry.slug-check`, `entry.sync-check` and `entry.branch-check` all skip and nothing is recorded. |
+| Branch | Entry-lane delta |
+|---|---|
+| *(none)* / `--taxonomy` | Discovery fetches in the **background** — these branches read far more than they write, so they display cached results immediately rather than paying the fetch tax (`discovery.md` § Fetch Policy, read-only commands). The clean-tree check does not apply — neither branch writes Sparkle state, so uncommitted Sparkle edits cannot corrupt anything they do. The phase gate executes **Phase Gate: /sparkle:verify** in `phase-gates.md`, and only when a slug was provided. |
+| `e2e` | A mutating invocation, so discovery follows the mutating-command policy (cache-eligible, `--fresh` forces a fetch) and the clean-tree check runs for real. Slug resolution accepts **either** a task slug or a journey id, and the resolution order is command-specific — see § Step 0 of `context/verify/e2e.md`. The phase gate executes the gate in `${CLAUDE_PLUGIN_ROOT}/context/phase-gates/e2e-gate.md`. In `journey` mode there is no work item, so slug resolution, the branch sync and the checkout do not apply. |
 
 Verify works on both v1 and v2 Sparkle structures — no v1 guard.
 

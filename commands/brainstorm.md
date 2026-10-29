@@ -13,15 +13,14 @@ engine is `${CLAUDE_PLUGIN_ROOT}/context/brainstorming.md`.
 ## Entry
 
 **Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.**
-Brainstorm has no lifecycle node — it ends by handing to `/sparkle:task` or
-`/sparkle:plan`, which enter `spec.intake` or `spec.plan` themselves — so it
-records no provenance. Deltas:
+Brainstorm ends by handing to `/sparkle:task` or `/sparkle:plan`, which do
+intake or planning themselves. Deltas:
 
-- `entry.clean-tree-check` checks **the current checkout only**, not every
+- The clean-tree check checks **the current checkout only**, not every
   worktree. Other worktrees are other people's in-flight branches, read via
   `git show`; halting on their dirty state would block every co-located dev.
-- `entry.slug-check` skips — there is no work item until the design is approved.
-- `--offline` skips `entry.discovery-check`'s fetch with a
+- Slug resolution does not apply — there is no work item until the design is approved.
+- `--offline` skips discovery's fetch with a
   `WARNING: cached refs only` banner.
 
 ---
@@ -77,7 +76,7 @@ the conversation. Do **NOT** run the `/sparkle:rules-index` workflow here — it
 and commits `.sparkle/agent-rules-index.md` via `branch-routing.md`, which would
 violate this command's HARD GATE (no branch, no file write, no commit before
 approval). If the index is missing or stale, just note it; index currency is
-(re)established later by `entry.rules-check`, which runs
+(re)established later by the rules-index check, which runs
 before any subagent actually consumes the index — so deferring is safe.
 
 After loading, briefly tell the user what relevant knowledge you found (e.g.

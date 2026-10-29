@@ -42,10 +42,6 @@ export CSL_CONTEXT_POLLER="$ROOT/tools/context-status-line/context-poller.sh"
 export CSL_INSTALL="$ROOT/tools/context-status-line/install.sh"
 export TRANSCRIPT_TO_MD_PY="$ROOT/templates/claude_transcript_to_md.py"
 export TELEMETRY_PY="$ROOT/templates/claude_telemetry.py"
-export GRAPH_VALIDATOR="$ROOT/scripts/graph-validator.sh"
-export PROVENANCE_VALIDATOR="$ROOT/scripts/provenance-validator.sh"
-export WORKFLOW_POSITION="$ROOT/scripts/workflow-position.sh"
-export TRANSITION_HOOK="$ROOT/hooks/workflow-transition-guard.sh"
 export ASSERT="$ROOT/tests/lib/assert.sh"
 
 total_pass=0

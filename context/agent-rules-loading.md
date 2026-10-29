@@ -112,10 +112,10 @@ Skip rule loading if:
 - No rules match your files/paths/topics
 - You're doing non-file work (pure planning, documentation only)
 
-## Index Freshness — `entry.rules-check`
+## Index Freshness — the rules-index check
 
-The graph node `entry.rules-check` runs this before any command dispatches an
-agent, in the active work item checkout (a regenerated index is a file the
+The entry lane's rules-index check (`entry-lane.md`) runs this before any command
+dispatches an agent, in the active work item checkout (a regenerated index is a file the
 command writes, so it rides the work branch). It was restated in four places
 before Phase 7; this is the only copy.
 
@@ -123,12 +123,12 @@ before Phase 7; this is the only copy.
 `test -d` — a Bash existence check costs a subprocess and a permission prompt
 for something the tools answer directly.
 
-1. Glob `.sparkle/agent-rules/**/*.md`. No matches → **skip the node**
-   (`skip_when: no_agent_rules_configured`); agent rules are optional. The glob
+1. Glob `.sparkle/agent-rules/**/*.md`. No matches → **skip the check**;
+   agent rules are optional. The glob
    is recursive on purpose — `_learned/` rules (written by `/sparkle:ship`'s
-   `learn.rules-extract`) count, and a project can have those with no
+   rule extraction) count, and a project can have those with no
    hand-authored rule file at the top level. A non-recursive `*.md` here would
-   skip the node and silently drop every learned rule.
+   skip the check and silently drop every learned rule.
 2. Glob `.sparkle/agent-rules-index.md`. No match → rules exist but are not
    indexed: run the `/sparkle:rules-index` workflow inline, then continue.
 3. Compare modification times: Glob `.sparkle/agent-rules/**/*.md` sorted by

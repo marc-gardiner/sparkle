@@ -1,14 +1,14 @@
 # shellcheck shell=bash
 # Shared input handling for the tool hooks in hooks/.
 #
-# Sourced by protected-branch-guard.sh, secrets-scan-guard.sh,
-# workflow-transition-guard.sh and dispatch-record.sh (which uses only the
-# payload read). The first three used to carry their own copy of two
-# pieces of logic, and the copies were wrong in the same ways:
+# Sourced by protected-branch-guard.sh, secrets-scan-guard.sh and
+# dispatch-record.sh (which uses only the payload read). The two guards, and
+# workflow-transition-guard.sh until ROADMAP.md Phase 97 removed it, used to carry
+# their own copy of two pieces of logic, and the copies were wrong in the same ways:
 #
 #   1. READING THE PAYLOAD. Two to five separate `jq` processes per hook call,
-#      on the hottest path Claude Code has (every Bash / Write / Edit call runs
-#      all three hooks). hook_read_input parses it once.
+#      on the hottest path Claude Code has (every Bash call runs the guards).
+#      hook_read_input parses it once.
 #
 #   2. FINDING THE GIT INVOCATION. Each hook matched its verb against the WHOLE
 #      command string and resolved the repo from the first `-C` anywhere in it,

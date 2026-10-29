@@ -10,7 +10,7 @@ Implements ONE phase of a task via TDD with batched testing, then STOPS for huma
 > **Why this shape:** the orchestration is mechanical glue (dispatch → gate → commit). Running it in a cheaper subagent tier with a fresh per-phase context cuts cost on two axes (lower rate + no cross-phase context accumulation) without changing *what* runs — the gates, TDD RED→GREEN, code review, and integration verification all execute in full inside the agent and its subagents. See `docs/orchestrator-cost-findings.md`.
 
 ## Step 1: Context line
-Print the one-line context header per `${CLAUDE_PLUGIN_ROOT}/context/context-line.md` — this is `entry.context-check`, and it is the only part of the entry lane this dispatcher runs. The orchestrator agent runs the rest (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`), because the lane resolves the slug and enters the work item's checkout, which is its job and not this command's. Computing the line must never block — on any error, print the short form `[<repo> · <branch>]` and continue.
+Print the one-line context header per `${CLAUDE_PLUGIN_ROOT}/context/context-line.md` — the context line is the only part of the entry lane this dispatcher runs. The orchestrator agent runs the rest (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`), because the lane resolves the slug and enters the work item's checkout, which is its job and not this command's. Computing the line must never block — on any error, print the short form `[<repo> · <branch>]` and continue.
 
 ## Step 2: Validate argument
 IF `$ARGUMENTS` is empty: STOP with `Usage: /sparkle:build <slug>`.
@@ -26,17 +26,20 @@ git show <branch>:.sparkle/tasks/<slug>.md > "${TMPDIR:-/tmp}/<slug>.gate.md"
 bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh" "${TMPDIR:-/tmp}/<slug>.gate.md"
 ```
 
-- **Exit 0** → Step 2.5.
+- **Exit 0** → Step 3.
 - **Exit 2**, or no such branch → skip to Step 3 and let the orchestrator report it.
 - **Exit 1** → act on what each line names, then run the check again:
   - **`pending`** — the human never answered that phase's gate (the session ended
     first). Run **Step 5** for that phase now, with the branch tip standing in for the
     agent's returned `commit` in Step 5.2. Approved → re-run the check; changes requested
     → end as Step 5.6 says.
-  - **`changes-requested`** — STOP. Print the phase, its note, and: "Phase `<N>` had
-    changes requested. There is no automatic rework yet; make the change, then the
-    gate has to be answered again before the next phase can start." Do not re-ask the
-    gate here and do not edit the verdict.
+  - **`changes-requested`** — print the phase and its note, then ask the gate again:
+    run **Step 5** for that phase, with the branch tip standing in for the agent's
+    returned `commit` in Step 5.2, and the question reworded to *"Phase `<N>` had
+    changes requested (`<note>`). Is the change made, and is the phase approved
+    now?"*. There is no automatic rework: the human makes the change (by hand, or by
+    describing it in this session) before answering. Approved → re-run the check;
+    changes requested again → end as Step 5.6 says.
   - **no Trust Ledger block** — STOP and tell the human: the phase is ticked built but
     there is no record that its verifier, standards and adversarial steps ran. Do not
     write a block to make the check pass; a block nobody's process produced is a
@@ -44,48 +47,6 @@ bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh" "${TMPDIR:-/tmp}/<s
 
 There is no override flag. `context/phase-gates.md` § build check 4 runs the same
 script inside the orchestrator, as the backstop for this step.
-
-## Step 2.5: Open the phase's nodes
-
-**Why this step lives here:** `hooks/workflow-transition-guard.sh` refuses to dispatch an
-agent the graph attributes to a node while no node is open, and the graph attributes the
-orchestrator to `build.build`. So the dispatch in Step 3 needs `build.build` already open,
-and the orchestrator cannot be the one to open it. This command is the only actor that
-runs before the dispatch, so it opens the phase here and the orchestrator resumes inside it.
-
-1. **Find the checkout.** `git worktree list --porcelain`, and take the path whose branch is
-   `refs/heads/feature/<slug>` or `refs/heads/task/<slug>` (a fast task handed over by
-   `/sparkle:task --full` is on `task/<slug>`). If no worktree holds either, use the current
-   checkout when its branch is one of those two. If neither exists, skip to Step 3 and let
-   the orchestrator report the missing branch.
-2. **Skip if the phase is already open.** In that checkout, run
-   `bash "${CLAUDE_PLUGIN_ROOT}/scripts/workflow-position.sh" .sparkle/tasks/<slug>.md`. If it
-   reports `build.build` entered but not completed, this is a resumption or a
-   `DECISION_NEEDED` re-dispatch: go to Step 3 without writing anything.
-3. **Open the phase.** Check `--can-enter build.phase-each` and append the first entry below,
-   then check `--can-enter build.build` and append the second, using
-   `bash "${CLAUDE_PLUGIN_ROOT}/scripts/provenance-validator.sh" .sparkle/tasks/<slug>.md --can-enter <node>`.
-   **Obey the exit code** — on a refusal print it, STOP, and do not dispatch: the ledger says
-   the item is not at a point where a phase can start (`workflow-position.sh` names where it
-   is). There is no override flag.
-
-   ```yaml
-     - node: build.phase-each
-       entered: [ISO-8601 UTC]
-       completed: [ISO-8601 UTC]
-       input: {class: observed, result: another_iteration}
-       next: build.build
-     - node: build.build
-       entered: [ISO-8601 UTC]
-   ```
-
-   Edit `.sparkle/tasks/<slug>.md` in that checkout. The guard does not judge a write to the
-   task file itself, because that file is the ledger — so this write is allowed with nothing
-   open. Then run `provenance-validator.sh .sparkle/tasks/<slug>.md` and obey its exit code.
-4. **Commit it.** `git -C <checkout> add .sparkle/tasks/<slug>.md` then
-   `git -C <checkout> commit -m "build(<slug>): open phase"` with the session's attribution
-   trailer. Do not push; the orchestrator pushes at Step 11. The commit is required: the
-   orchestrator's entry lane refuses to run over uncommitted Sparkle edits.
 
 ## Step 3: Dispatch the build orchestrator
 Spawn the orchestrator agent to build the **next incomplete phase**. Pass only the variable context — its methodology is its system prompt; do NOT restate the steps.
@@ -119,11 +80,9 @@ orchestrator agent never talks to a human (§ Execution Model in
 `agents/build-orchestrator-agent.md`), so it writes this phase's `## Trust
 Ledger` block with `phase_gate: {verdict: pending}` and stops. This command is
 the one thing in the pipeline that *can* ask a human, so it owns filling that
-field — the same way `commands/plan.md` owns closing `spec.plan-gate` itself
-rather than delegating it. `graph/workflow-graph.yaml`'s `build.phase-gate`
-node (`decided_by: human`) is a sibling of `build.build` in the
-`build.phase-each` loop body for exactly this reason: they are meant to be
-closed by different actors.
+field — the same way `commands/plan.md` owns plan approval itself rather than
+delegating it. `scripts/phase-approval-check.sh` reads the verdict at Step 2.4 of
+the next run, so the next phase cannot start until this answer is `approved`.
 
 1. **Ask.** `AskUserQuestion` — one question, two options:
    - *"Approve phase `<N>` — `<phase name>` for `<slug>`?"*
@@ -141,25 +100,28 @@ closed by different actors.
    means something else wrote to this worktree since the agent returned;
    surface that to the human and stop rather than writing over it.
 
-3. **Fill the ledger, in place, on this phase's own block.** In
+3. **Fill the Trust Ledger, in place, on this phase's own block.** In
    `.sparkle/tasks/<slug>.md` § Trust Ledger, find the block whose `phase:`
-   matches the agent's returned phase number and replace
-   `phase_gate: {verdict: pending}` with
+   matches the agent's returned phase number and replace its `phase_gate:` line
+   with
    `phase_gate: {verdict: <approved|changes-requested>, by: human, at: <ISO-8601 UTC now>}`
    (add `, note: "<text>"` only when Step 1 captured one). This is filling the
    current phase's still-open field, not editing a prior phase's block — the
    append-only rule (`templates/task-template.md` § Trust Ledger) is about not
    rewriting settled history, and this field was never settled.
 
-4. **Close `build.phase-gate` on `## Workflow Provenance`**, in one write
-   (`entered` and `completed` the same timestamp — this is a synchronous
-   answer, not a long-running node): `input: {class: human, verdict:
-   <verdict>}`, `next: build.phase-each` on approval, or `next: build.build`
-   on changes-requested (the graph's own `on_fail` edge for this node —
-   `build.phase-each`'s loop body retries `build.build` on a FAIL, the same
-   shape `build.batch-gate`/`build.integration-gate` already use elsewhere).
-   Then run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/provenance-validator.sh" .sparkle/tasks/<slug>.md`
-   and obey its exit code — there is no override flag.
+   **When the gate is being asked again** (Step 2.4, after `changes-requested`),
+   keep the earlier answer at the end of the new line, so the record of the
+   rework is not lost:
+   `phase_gate: {verdict: approved, by: human, at: <now>, earlier: "changes-requested at <its at>: <its note>"}`.
+   Keep `verdict:` first on the line: `phase-approval-check.sh` reads the first
+   verdict it finds. A second `changes-requested` keeps both earlier answers in
+   `earlier`, oldest first, separated by `; `.
+
+4. **Check it.** Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh" .sparkle/tasks/<slug>.md`.
+   On approval it must pass (exit 0). On changes-requested it must fail naming
+   this phase as `changes-requested`. Any other result means the line was written
+   wrong: fix the line, not the check. There is no override flag.
 
 5. **Commit and push**, on the item's branch (`feature/<slug>` or `task/<slug>`):
    `git add .sparkle/tasks/<slug>.md && git commit -m "build(<slug>): record phase <N> gate verdict (<verdict>)"`
@@ -170,10 +132,10 @@ closed by different actors.
    - **Approved, that was the last phase** — `Next likely: /sparkle:reflect <slug>`. Do NOT auto-run reflect/ship.
    - **Changes requested** — state plainly that the verdict and note are
      recorded, but the phase's commit and its Implementation Roadmap checkbox
-     stand as-is: **there is no automatic rework yet**, and re-running
-     `/sparkle:build <slug>` stops at Step 2.4 rather than starting the next
-     phase, because this phase is not approved. Ask what to do now — describe
-     the fix here and continue in this session, or address it by hand later.
+     stand as-is: **there is no automatic rework**. Re-running
+     `/sparkle:build <slug>` asks this phase's gate again at Step 2.4 before it
+     starts the next phase. Ask what to do now — describe the fix here and
+     continue in this session, or address it by hand and re-run later.
 
 ## Usage
 

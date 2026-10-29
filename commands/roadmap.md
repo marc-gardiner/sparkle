@@ -14,15 +14,14 @@ This is the **admin-operations hub**: every mutating roadmap operation lands as 
 ## Entry
 
 **Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.** Roadmap
-manages features and versions rather than work items — it enters `ops.roadmap`,
-task-independent, so it records no provenance, and `entry.slug-check` /
-`entry.sync-check` / `entry.branch-check` skip. Deltas:
+manages features and versions rather than work items, so slug resolution, the
+branch sync and the checkout do not apply. Deltas:
 
 - **Classify the subcommand first.** If `$ARGUMENTS` is empty, skip the lane
   entirely — Step 0.1 displays usage and stops.
-- `view` is read-only: `entry.discovery-check` fetches in the background behind a
-  "syncing…" indicator, and `entry.clean-tree-check` skips
-  (`command_writes_no_memory`). Every mutating subcommand
+- `view` is read-only: discovery fetches in the background behind a
+  "syncing…" indicator, and the clean-tree check does not apply (it writes
+  nothing). Every mutating subcommand
   (`feature create/scout/update/move`, `version create/activate/release`)
   runs both for real.
 - `--offline` skips the fetch with a `WARNING: cached refs only` banner.

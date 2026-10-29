@@ -9,7 +9,7 @@ each command loads only the gate its invocation runs.
 
 ## Phase Gate: /sparkle:verify e2e
 
-**Runs at**: `entry.phase-gate` (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
+**Runs at**: the phase gate (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
 
 **Checks** (hard blocks — STOP with the error block if any fail):
 
@@ -88,11 +88,17 @@ each command loads only the gate its invocation runs.
    - **Note**: `isolation_strategy: auto` NEVER fails this gate; it silently degrades to `same-persona-only` if incognito is unavailable.
 
 6. **Task readiness** (only when a task slug provided, not `--journey <id>`)
-   ```bash
-   bash "${CLAUDE_PLUGIN_ROOT}/scripts/provenance-validator.sh" .sparkle/tasks/<slug>.md --can-enter verify.e2e-gate
-   ```
-   - Exit 1 → print the validator's refusal (it names where the item actually is)
-     followed by:
+   - The same check as the reflect gate (`${CLAUDE_PLUGIN_ROOT}/context/phase-gates.md`
+     § Phase Gate: /sparkle:reflect, check 1): for a full task, every phase built with
+     its evidence and an approved gate —
+     ```bash
+     git show <branch>:.sparkle/tasks/<slug>.md > "${TMPDIR:-/tmp}/<slug>.e2e.md"
+     bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh" "${TMPDIR:-/tmp}/<slug>.e2e.md" --all-built
+     ```
+     and for a fast task (no Implementation Roadmap), a commit on `<branch>` that
+     changes something outside `.sparkle/`.
+   - On a failure → print the script's output (or "no commit on <branch> changes
+     anything outside .sparkle/") followed by:
      ```
      PHASE GATE FAILED: <slug> has not been built yet.
 
@@ -101,8 +107,8 @@ each command loads only the gate its invocation runs.
      Resolution: Run /sparkle:build <slug> first.
      ```
      **STOP** — do not proceed.
-   - A re-run after an E2E failure passes this check, because `verify.e2e-gate`'s
-     own `on_fail` edge routes back through the build loop and out again.
+   - A re-run after an E2E failure passes this check: the phases stay built and
+     approved, and the fix lands as another commit on the branch.
 
 7. **No prod environment** (always)
    - Read the resolved environment from `e2e-config.md` (per `default_environment` in `sparkle-config.md` E2E section, fallback to first env marked Default)
