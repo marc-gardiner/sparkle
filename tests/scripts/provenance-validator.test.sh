@@ -22,7 +22,7 @@ PV="$ROOT/scripts/provenance-validator.sh"
 
 run_pv() { run_cmd bash "$PV" "$@"; }
 
-# The itinerary a Level-2, two-phase, no-creative, no-E2E task commits to.
+# The itinerary a full-route, two-phase, no-creative, no-E2E task commits to.
 itinerary() {
   cat <<'EOF'
 itineraries:
@@ -628,7 +628,7 @@ t "BUG-68 control: a CRLF ledger with a real violation still fails"
   expect_out "P3"
 
 # ---------------------------------------------------------------------------
-# Level 1 fast path (2026-09-27). The complexity fork used to send fast into
+# Fast path (2026-09-27). The complexity fork used to send fast into
 # build.phase-each, the full build loop, which /sparkle:task's fast path never
 # enters. So a fast-path task could reach learn.reflect only by recording build
 # and verify nodes that never ran: one Hello World run did exactly that and got
@@ -636,10 +636,10 @@ t "BUG-68 control: a CRLF ledger with a real violation still fails"
 # has its own node, build.fast-path, whose edge goes to learn.reflect.
 # ---------------------------------------------------------------------------
 
-# l1_ledger <stage> — a Level 1 ledger (no itinerary: a Level 1 task has no plan
+# fast_ledger <stage> — a fast-route ledger (no itinerary: a fast task has no plan
 # to confirm) advanced to <stage>: intake | fork | fast | reflect | full.
-l1_ledger() {
-  local out="$TEST_TMP/l1-$1.$RANDOM.yaml"
+fast_ledger() {
+  local out="$TEST_TMP/fast-$1.$RANDOM.yaml"
   {
     printf 'provenance:\n'
     entry spec.intake state created spec.route-fork
@@ -655,22 +655,22 @@ l1_ledger() {
   printf '%s' "$out"
 }
 
-t "Level 1: intake -> fork -> build.fast-path -> learn.reflect is a legal path"
-  run_pv "$(l1_ledger reflect)"
+t "fast path: intake -> fork -> build.fast-path -> learn.reflect is a legal path"
+  run_pv "$(fast_ledger reflect)"
   expect_exit 0
 
-t "Level 1: learn.reflect may be entered once build.fast-path is done"
-  run_pv "$(l1_ledger fast)" --can-enter learn.reflect
-  expect_exit 0
-  expect_out "PERMIT"
-
-t "Level 1: the fork's fast edge is build.fast-path"
-  run_pv "$(l1_ledger fork)" --can-enter build.fast-path
+t "fast path: learn.reflect may be entered once build.fast-path is done"
+  run_pv "$(fast_ledger fast)" --can-enter learn.reflect
   expect_exit 0
   expect_out "PERMIT"
 
-t "Level 1: fast recorded against the old build.phase-each edge is a P12 mismatch"
-  old="$TEST_TMP/l1-old.$RANDOM.yaml"
+t "fast path: the fork's fast edge is build.fast-path"
+  run_pv "$(fast_ledger fork)" --can-enter build.fast-path
+  expect_exit 0
+  expect_out "PERMIT"
+
+t "fast path: fast recorded against the old build.phase-each edge is a P12 mismatch"
+  old="$TEST_TMP/fast-old.$RANDOM.yaml"
   { printf 'provenance:\n'
     entry spec.intake state created spec.route-fork
     entry spec.route-fork observed fast build.phase-each
@@ -680,13 +680,13 @@ t "Level 1: fast recorded against the old build.phase-each edge is a P12 mismatc
   expect_out "P12"
 
 t "fast --full: fast_full takes the build loop, build.phase-each"
-  run_pv "$(l1_ledger full)"
+  run_pv "$(fast_ledger full)"
   expect_exit 0
 
-t "Level 1 control: learn.reflect straight after spec.intake is still refused"
+t "fast path control: learn.reflect straight after spec.intake is still refused"
   # Where the 2026-09-27 run that refused to invent entries stood: the fork was
   # never recorded. The fix is a real route, not a shortcut past the fork.
-  run_pv "$(l1_ledger intake)" --can-enter learn.reflect
+  run_pv "$(fast_ledger intake)" --can-enter learn.reflect
   expect_exit 1
   expect_out "REFUSE"
 
@@ -701,12 +701,12 @@ t "Level 1 control: learn.reflect straight after spec.intake is still refused"
 # The one case with a defined answer is a fork that recorded fast_full: a single
 # phase, ceiling 1. Every other item with no itinerary still has no ceiling.
 
-# l1_full_run <phases-built> <fork-result> <end> — a ledger with no itinerary, where
+# fast_full_run <phases-built> <fork-result> <end> — a ledger with no itinerary, where
 # <end> is `open` (stop with the next phase's phase-each done, build.build not yet
 # entered) or `done` (all phases built, phase-each closed on all_phases_complete).
-l1_full_run() {
+fast_full_run() {
   local n="$1" result="$2" end="$3" i out
-  out="$TEST_TMP/l1fr-$n-$result-$end.$RANDOM.yaml"
+  out="$TEST_TMP/fastfr-$n-$result-$end.$RANDOM.yaml"
   {
     printf 'provenance:\n'
     entry spec.intake state created spec.route-fork
@@ -730,34 +730,34 @@ l1_full_run() {
 }
 
 t "fast --full: one phase built with no itinerary is inside the ceiling of 1"
-  run_pv "$(l1_full_run 1 fast_full done)"
+  run_pv "$(fast_full_run 1 fast_full done)"
   expect_exit 0
   expect_no_out "P7"
 
 t "fast --full: a second phase runs past the ceiling of 1"
-  run_pv "$(l1_full_run 2 fast_full done)"
+  run_pv "$(fast_full_run 2 fast_full done)"
   expect_exit 1
   expect_out "over the ceiling of 1"
 
 t "fast --full: --can-enter build.build is permitted for the first phase"
-  run_pv "$(l1_full_run 0 fast_full open)" --can-enter build.build
+  run_pv "$(fast_full_run 0 fast_full open)" --can-enter build.build
   expect_exit 0
   expect_out "PERMIT"
 
 t "fast --full: --can-enter build.build is refused once the one phase has been built"
-  run_pv "$(l1_full_run 1 fast_full open)" --can-enter build.build
+  run_pv "$(fast_full_run 1 fast_full open)" --can-enter build.build
   expect_exit 1
   expect_out "used its ceiling of 1"
 
 t "control: an item with no itinerary whose fork was NOT fast_full still has no ceiling"
   # Same shape, but the fork says full. That item skipped /sparkle:plan, which
   # is exactly what the missing ceiling exists to catch.
-  run_pv "$(l1_full_run 1 full done)"
+  run_pv "$(fast_full_run 1 full done)"
   expect_exit 1
   expect_out "no ceiling in force"
 
 t "control: an itinerary's ceiling still wins over the single-phase default"
-  # The Level 2 run fixes build.phase-each at 2 and builds two phases: still legal.
+  # The full-route run fixes build.phase-each at 2 and builds two phases: still legal.
   run_pv "$(ledger)"
   expect_exit 0
   expect_no_out "over the ceiling"
