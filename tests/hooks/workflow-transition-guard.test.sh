@@ -401,11 +401,11 @@ t "BUG-66 control: 'cd <plain repo> && git commit' from inside the worktree is a
   fire "$R65" "$J66b"
   expect_exit 0
 
-# --- /sparkle:task Level 1 fast path: the documented sequence vs. this guard ---------
+# --- /sparkle:task fast path: the documented sequence vs. this guard -----------------
 #
 # commands/task.md used to run the TDD agent first and append ONE already-closed
 # build.fast-path entry in the closing commit. So when the TDD agent was
-# dispatched nothing was open, this hook refused it, and every Level 1 run
+# dispatched nothing was open, this hook refused it, and every fast-path run
 # depended on the model improvising a repair (all three Hello World 9.3.1
 # baselines hit it; each retry worked only because the model opened the node
 # itself, by a Bash rewrite of the task file).
@@ -426,8 +426,8 @@ task_md_ledger() {
   ' "$ROOT/commands/task.md" | sed 's/\[ISO-8601 UTC[^]]*\]/2026-10-28T09:00:00Z/'
 }
 
-# l1_repo <ledger-file> — a repo on task/greet-flag whose task file carries that ledger.
-l1_repo() {
+# fast_repo <ledger-file> — a repo on task/greet-flag whose task file carries that ledger.
+fast_repo() {
   local repo
   repo=$(mk_repo)
   git -C "$repo" checkout -qb task/greet-flag
@@ -442,37 +442,37 @@ l1_repo() {
 tdd_dispatch='{"tool_name":"Agent","tool_input":{"subagent_type":"sparkle:build-tdd-agent"}}'
 task_file_edit='{"tool_name":"Edit","tool_input":{"file_path":".sparkle/tasks/greet-flag.md"}}'
 
-task_md_ledger "### Step 4.2" "### Step 4.3" > "$TEST_TMP/l1-created.yaml"
-task_md_ledger "## Step 5" "## Workflow Summary" > "$TEST_TMP/l1-closing.yaml"
+task_md_ledger "### Step 4.2" "### Step 4.3" > "$TEST_TMP/fast-created.yaml"
+task_md_ledger "## Step 5" "## Workflow Summary" > "$TEST_TMP/fast-closing.yaml"
 
-t "Level 1 fast path: the ledger Step 4.2 creates authorises the TDD agent's dispatch"
+t "fast path: the ledger Step 4.2 creates authorises the TDD agent's dispatch"
   # The reported bug. Before the fix this ended at spec.route-fork with
   # nothing open, so the first build-tdd-agent dispatch was refused.
-  R_L1=$(l1_repo "$TEST_TMP/l1-created.yaml")
-  fire "$R_L1" "$tdd_dispatch"
+  R_FAST=$(fast_repo "$TEST_TMP/fast-created.yaml")
+  fire "$R_FAST" "$tdd_dispatch"
   expect_exit 0
 
-t "Level 1 fast path: the created ledger leaves build.fast-path open, not closed"
+t "fast path: the created ledger leaves build.fast-path open, not closed"
   # Guards the case above: it must pass because the node is OPEN, not because
   # the dispatch was never judged.
-  OUTPUT=$(bash "$ROOT/scripts/provenance-validator.sh" "$R_L1/.sparkle/tasks/greet-flag.md" 2>&1); STATUS=$?
+  OUTPUT=$(bash "$ROOT/scripts/provenance-validator.sh" "$R_FAST/.sparkle/tasks/greet-flag.md" 2>&1); STATUS=$?
   expect_out "in flight at build.fast-path"
 
-t "Level 1 fast path: the commit of the created task file (Step 4.3) is allowed"
-  fire "$R_L1" "$bash_commit"
+t "fast path: the commit of the created task file (Step 4.3) is allowed"
+  fire "$R_FAST" "$bash_commit"
   expect_exit 0
 
-t "Level 1 fast path: Step 5's closing entry is a ledger that validates and lets reflect in"
+t "fast path: Step 5's closing entry is a ledger that validates and lets reflect in"
   # Step 4.2's entries up to, not including, build.fast-path; then Step 5's closing entry.
-  sed '/^  - node: build.fast-path/,$d' "$TEST_TMP/l1-created.yaml" > "$TEST_TMP/l1-done.yaml"
-  cat "$TEST_TMP/l1-closing.yaml" >> "$TEST_TMP/l1-done.yaml"
-  R_L1d=$(l1_repo "$TEST_TMP/l1-done.yaml")
-  OUTPUT=$(bash "$ROOT/scripts/provenance-validator.sh" "$R_L1d/.sparkle/tasks/greet-flag.md" --can-enter learn.reflect 2>&1); STATUS=$?
+  sed '/^  - node: build.fast-path/,$d' "$TEST_TMP/fast-created.yaml" > "$TEST_TMP/fast-done.yaml"
+  cat "$TEST_TMP/fast-closing.yaml" >> "$TEST_TMP/fast-done.yaml"
+  R_FASTd=$(fast_repo "$TEST_TMP/fast-done.yaml")
+  OUTPUT=$(bash "$ROOT/scripts/provenance-validator.sh" "$R_FASTd/.sparkle/tasks/greet-flag.md" --can-enter learn.reflect 2>&1); STATUS=$?
   expect_exit 0
   expect_out "PERMIT"
 
-t "Level 1 fast path: closing the entry does not append a second build.fast-path"
-  OUTPUT=$(grep -c '^  - node: build.fast-path' "$TEST_TMP/l1-done.yaml"); STATUS=0
+t "fast path: closing the entry does not append a second build.fast-path"
+  OUTPUT=$(grep -c '^  - node: build.fast-path' "$TEST_TMP/fast-done.yaml"); STATUS=0
   expect_out "1"
 
 t "fast --full: the ledger records fast_full -> build.phase-each and opens no fast-path node"
@@ -480,12 +480,12 @@ t "fast --full: the ledger records fast_full -> build.phase-each and opens no fa
   # build.fast-path here would put an unfinished node on the ledger for work
   # that never runs. (Hand-built: task.md documents the --full fork only as a
   # comment on the default one.)
-  { sed '/^  - node: spec.route-fork/,$d' "$TEST_TMP/l1-created.yaml"
+  { sed '/^  - node: spec.route-fork/,$d' "$TEST_TMP/fast-created.yaml"
     printf '  - node: spec.route-fork\n    entered: 2026-10-28T09:00:00Z\n    completed: 2026-10-28T09:00:00Z\n'
     printf '    input: {class: observed, result: fast_full}\n    next: build.phase-each\n'
-  } > "$TEST_TMP/l1-full.yaml"
-  R_L1f=$(l1_repo "$TEST_TMP/l1-full.yaml")
-  OUTPUT=$(bash "$ROOT/scripts/provenance-validator.sh" "$R_L1f/.sparkle/tasks/greet-flag.md" 2>&1); STATUS=$?
+  } > "$TEST_TMP/fast-full.yaml"
+  R_FASTf=$(fast_repo "$TEST_TMP/fast-full.yaml")
+  OUTPUT=$(bash "$ROOT/scripts/provenance-validator.sh" "$R_FASTf/.sparkle/tasks/greet-flag.md" 2>&1); STATUS=$?
   expect_exit 0
   expect_no_out "in flight"
 
@@ -495,14 +495,14 @@ t "an Edit of the task file with nothing open is allowed — it is how the next 
   # invocation. (A Windows backslash path slipped past the hook's */.sparkle/*
   # match, which is how the refused version looked fine on Windows only.)
   # The file does not exist yet when Step 4.2 creates it, so that write is never judged.
-  sed '/^  - node: build.fast-path/,$d' "$TEST_TMP/l1-created.yaml" > "$TEST_TMP/l1-forked.yaml"
-  R_L1e=$(l1_repo "$TEST_TMP/l1-forked.yaml")
-  fire "$R_L1e" "$task_file_edit"
+  sed '/^  - node: build.fast-path/,$d' "$TEST_TMP/fast-created.yaml" > "$TEST_TMP/fast-forked.yaml"
+  R_FASTe=$(fast_repo "$TEST_TMP/fast-forked.yaml")
+  fire "$R_FASTe" "$task_file_edit"
   expect_exit 0
 
 t "control: the pre-fix ledger (forked, nothing open) still has its TDD dispatch refused"
   # Pins the guard's behaviour so this file shows the bug's exact state.
-  fire "$R_L1e" "$tdd_dispatch"
+  fire "$R_FASTe" "$tdd_dispatch"
   expect_exit 2
   expect_out "dispatching build-tdd-agent"
 
@@ -514,12 +514,12 @@ t "control: the pre-fix ledger (forked, nothing open) still has its TDD dispatch
 # dispatches are still refused, and a ledger that does not validate still blocks.
 
 t "the exemption is the item's OWN task file: another task's file is still refused"
-  fire "$R_L1e" '{"tool_name":"Edit","tool_input":{"file_path":".sparkle/tasks/some-other-task.md"}}'
+  fire "$R_FASTe" '{"tool_name":"Edit","tool_input":{"file_path":".sparkle/tasks/some-other-task.md"}}'
   expect_exit 2
   expect_out "no workflow node is open"
 
 t "the exemption stops at the task file: any other .sparkle path is still refused"
-  fire "$R_L1e" '{"tool_name":"Write","tool_input":{"file_path":".sparkle/completed/greet-flag-closeout.md"}}'
+  fire "$R_FASTe" '{"tool_name":"Write","tool_input":{"file_path":".sparkle/completed/greet-flag-closeout.md"}}'
   expect_exit 2
   expect_out "no workflow node is open"
 
@@ -538,28 +538,28 @@ write_json() { jq -nc --arg t "$1" --arg fp "$2" '{tool_name:$t,tool_input:{file
 
 t "a backslash path to a .sparkle/ file is judged — no node open means blocked"
   # Before the fix this exited 0: '.sparkle\completed\x.md' never matched */.sparkle/*.
-  fire "$R_L1e" "$(write_json Write "$(bs_path .sparkle/completed/greet-flag-closeout.md)")"
+  fire "$R_FASTe" "$(write_json Write "$(bs_path .sparkle/completed/greet-flag-closeout.md)")"
   expect_exit 2
   expect_out "no workflow node is open"
 
 t "an absolute backslash path to a .sparkle/ file is judged too"
-  fire "$R_L1e" "$(write_json Write "$(bs_path "$R_L1e/.sparkle/completed/greet-flag-closeout.md")")"
+  fire "$R_FASTe" "$(write_json Write "$(bs_path "$R_FASTe/.sparkle/completed/greet-flag-closeout.md")")"
   expect_exit 2
   expect_out "no workflow node is open"
 
 t "a backslash path to the item's own task file is still the exempt file"
-  fire "$R_L1e" "$(write_json Edit "$(bs_path .sparkle/tasks/greet-flag.md)")"
+  fire "$R_FASTe" "$(write_json Edit "$(bs_path .sparkle/tasks/greet-flag.md)")"
   expect_exit 0
 
 t "a backslash path outside .sparkle/ still passes"
-  fire "$R_L1e" "$(write_json Write "$(bs_path src/app.py)")"
+  fire "$R_FASTe" "$(write_json Write "$(bs_path src/app.py)")"
   expect_exit 0
 
 # --- Phase 95: /sparkle:build opens the orchestrator's node before dispatching it -----
 #
 # The E1a benchmark run (2026-10-28) showed `/sparkle:task --full` ending at
 # spec.route-fork -> build.phase-each with nothing open, so the dispatch of
-# build-orchestrator-agent was refused. Same method as the Level 1 cases above: read
+# build-orchestrator-agent was refused. Same method as the fast-path cases above: read
 # the entries out of commands/build.md Step 2.5 and test the DOCUMENTED sequence.
 
 # build_md_ledger — ledger entries documented in commands/build.md's Step 2.5. They
@@ -647,8 +647,8 @@ t "the first entry alone is not enough: build.build must be open for the dispatc
 t "fast --full end to end: Step 2.5's entries on a --full ledger validate, and the dispatch is allowed"
   # The state the E1a run was in, now that a --full ledger has a ceiling of 1 (Phase 96).
   # Before that, this ledger failed P7 and the dispatch was refused for an invalid ledger.
-  cat "$TEST_TMP/l1-full.yaml" "$TEST_TMP/build-open.yaml" > "$TEST_TMP/l1-full-opened.yaml"
-  R_fullo=$(l1_repo "$TEST_TMP/l1-full-opened.yaml")
+  cat "$TEST_TMP/fast-full.yaml" "$TEST_TMP/build-open.yaml" > "$TEST_TMP/fast-full-opened.yaml"
+  R_fullo=$(fast_repo "$TEST_TMP/fast-full-opened.yaml")
   OUTPUT=$(bash "$ROOT/scripts/provenance-validator.sh" "$R_fullo/.sparkle/tasks/greet-flag.md" 2>&1); STATUS=$?
   expect_exit 0
   expect_out "in flight at build.build"
