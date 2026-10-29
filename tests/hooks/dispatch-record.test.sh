@@ -1,0 +1,156 @@
+#!/usr/bin/env bash
+# Tests for hooks/dispatch-record.sh — the PostToolUse hook that records every
+# subagent dispatch that ran, for scripts/commit-guard.sh C6 (ROADMAP.md Phase 96).
+#
+# The record is the evidence that the TDD, verifier, standards and adversarial
+# agents actually ran, rather than the orchestrator doing their steps itself and
+# saying so. These cases moved here from workflow-transition-guard.test.sh when the
+# record left that hook (ROADMAP.md Phase 97), and run against the same JSON a
+# PostToolUse event carries (https://code.claude.com/docs/en/hooks#posttooluse-input).
+
+# shellcheck source=../lib/assert.sh
+. "$ASSERT"
+
+ROOT=$(cd "$(dirname "$ASSERT")/../.." && pwd)
+DHOOK="${DISPATCH_HOOK:-$ROOT/hooks/dispatch-record.sh}"
+
+# fire <cwd> <json> — pipe a hook payload in from <cwd>. Sets STATUS and OUTPUT.
+fire() {
+  OUTPUT=$(cd "$1" && printf '%s' "$2" | bash "$DHOOK" 2>&1)
+  STATUS=$?
+}
+
+# agent_call <subagent_type> <prompt> [tool_name] — a PostToolUse payload for one dispatch.
+agent_call() {
+  jq -cn --arg a "$1" --arg p "$2" --arg t "${3:-Agent}" \
+    '{hook_event_name:"PostToolUse", tool_name:$t, tool_input:{subagent_type:$a, prompt:$p}, tool_response:{}}'
+}
+
+# dispatch_log <repo> — the log the hook keeps, or nothing.
+dispatch_log() { cat "$1/.git/sparkle-dispatches.log" 2>/dev/null; }
+
+# on_branch <branch> — a repo checked out on <branch>.
+on_branch() {
+  local repo
+  repo=$(mk_repo)
+  git -C "$repo" checkout -qb "$1"
+  printf '%s' "$repo"
+}
+
+# --- what is recorded ----------------------------------------------------------
+
+t "a dispatch is recorded: agent and the branch's slug"
+  repo=$(on_branch task/fix-auth)
+  fire "$repo" "$(agent_call sparkle:build-tdd-agent "write the tests")"
+  expect_exit 0
+  OUTPUT=$(dispatch_log "$repo"); STATUS=$?
+  expect_out "	build-tdd-agent	fix-auth"
+
+t "the record's first field is a clock reading the hook took, not text from the call"
+  OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '$1 ~ /^[0-9]+$/ {print "numeric"}'); STATUS=$?
+  expect_out "numeric"
+
+t "a feature/ branch gives its slug the same way"
+  repo=$(on_branch feature/fix-auth)
+  fire "$repo" "$(agent_call sparkle:build-standards-agent "check it")"
+  OUTPUT=$(dispatch_log "$repo"); STATUS=$?
+  expect_out "	build-standards-agent	fix-auth"
+
+t "the old tool name, Task, is recorded like Agent"
+  repo=$(on_branch task/fix-auth)
+  fire "$repo" "$(agent_call sparkle:build-verifier-agent "run it" Task)"
+  OUTPUT=$(dispatch_log "$repo"); STATUS=$?
+  expect_out "	build-verifier-agent	fix-auth"
+
+t "a dispatch from a cwd that is not on the item's branch takes its slug from the prompt"
+  repo=$(mk_repo)
+  fire "$repo" "$(agent_call sparkle:build-verifier-agent "slug: fix-auth
+branch: task/fix-auth")"
+  expect_exit 0
+  OUTPUT=$(dispatch_log "$repo"); STATUS=$?
+  expect_out "	build-verifier-agent	fix-auth"
+
+t "a dispatch that names no item is recorded with no slug"
+  repo=$(mk_repo)
+  fire "$repo" "$(agent_call sparkle:build-verifier-agent "run the tests")"
+  OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print "slug=[" $3 "]"}'); STATUS=$?
+  expect_out "slug=[]"
+
+t "a record is shared by every worktree of the repo"
+  repo=$(on_branch task/fix-auth)
+  git -C "$repo" worktree add -q "$TEST_TMP/wt-dispatch" -b scratch/other >/dev/null 2>&1
+  fire "$TEST_TMP/wt-dispatch" "$(agent_call sparkle:build-tdd-agent "slug: fix-auth")"
+  expect_exit 0
+  OUTPUT=$(dispatch_log "$repo"); STATUS=$?
+  expect_out "	build-tdd-agent	fix-auth"
+
+t "the payload's cwd wins over the directory the hook process starts in"
+  repo=$(on_branch task/fix-auth)
+  elsewhere=$(mk_repo)
+  json=$(jq -cn --arg c "$repo" '{tool_name:"Agent", tool_input:{subagent_type:"sparkle:build-tdd-agent", prompt:"x"}, cwd:$c}')
+  fire "$elsewhere" "$json"
+  OUTPUT=$(dispatch_log "$repo"); STATUS=$?
+  expect_out "	build-tdd-agent	fix-auth"
+  OUTPUT=$(dispatch_log "$elsewhere"); STATUS=$?
+  expect_no_out "build-tdd-agent"
+
+# --- what is not recorded --------------------------------------------------------
+
+t "a Bash call or a write leaves no dispatch record"
+  repo=$(on_branch task/fix-auth)
+  fire "$repo" '{"tool_name":"Write","tool_input":{"file_path":".sparkle/tasks/fix-auth.md"}}'
+  expect_exit 0
+  fire "$repo" '{"tool_name":"Bash","tool_input":{"command":"git commit -m x"}}'
+  expect_exit 0
+  OUTPUT=$(dispatch_log "$repo"); STATUS=$?
+  expect_no_out "fix-auth"
+
+t "a dispatch with no agent type leaves no record"
+  repo=$(on_branch task/fix-auth)
+  fire "$repo" "$(agent_call "" "do something")"
+  expect_exit 0
+  OUTPUT=$(dispatch_log "$repo"); STATUS=$?
+  expect_no_out "fix-auth"
+
+t "an agent name that could forge a log line is not recorded"
+  # A tab in the name would let one dispatch write a second, made-up record
+  # (`x<TAB>build-tdd-agent<TAB>fix-auth`). Agent names are [a-z0-9-] by convention
+  # (scripts/agent-registry-guard.sh A1), so anything else is not a Sparkle agent.
+  repo=$(on_branch task/fix-auth)
+  fire "$repo" "$(agent_call "$(printf 'x\tbuild-tdd-agent')" "slug: fix-auth")"
+  expect_exit 0
+  OUTPUT=$(dispatch_log "$repo"); STATUS=$?
+  expect_no_out "build-tdd-agent"
+
+# --- it never blocks -----------------------------------------------------------
+
+t "outside a git repository it allows and writes nothing"
+  dir="$TEST_TMP/not-a-repo"; mkdir -p "$dir"
+  fire "$dir" "$(agent_call sparkle:build-tdd-agent "slug: fix-auth")"
+  expect_exit 0
+
+t "an unwritable log does not block the call"
+  repo=$(on_branch task/fix-auth)
+  mkdir -p "$repo/.git/sparkle-dispatches.log"   # a directory where the file should be
+  fire "$repo" "$(agent_call sparkle:build-tdd-agent "x")"
+  expect_exit 0
+
+t "a payload jq cannot parse is allowed"
+  repo=$(on_branch task/fix-auth)
+  fire "$repo" 'not json'
+  expect_exit 0
+
+# --- how it is wired -----------------------------------------------------------
+
+t "hooks.json runs it on PostToolUse for Agent and Task, so only a dispatch that ran is recorded"
+  # PostToolUse fires only after a tool call succeeds; a blocked or failed dispatch
+  # never reaches it (https://code.claude.com/docs/en/hooks#hook-lifecycle).
+  OUTPUT=$(jq -r '.hooks.PostToolUse[]? | select(.hooks[].command | test("dispatch-record\\.sh")) | .matcher' \
+    "$ROOT/hooks/hooks.json" 2>&1); STATUS=$?
+  expect_out "Agent"
+  expect_out "Task"
+
+t "it is not also wired on PreToolUse, which would record dispatches that never ran"
+  OUTPUT=$(jq -r '[.hooks.PreToolUse[]?.hooks[].command] | map(select(test("dispatch-record\\.sh"))) | length' \
+    "$ROOT/hooks/hooks.json" 2>&1); STATUS=$?
+  expect_out "0"

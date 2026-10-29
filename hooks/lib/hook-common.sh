@@ -1,8 +1,9 @@
 # shellcheck shell=bash
-# Shared input handling for the PreToolUse hooks in hooks/.
+# Shared input handling for the tool hooks in hooks/.
 #
-# Sourced by protected-branch-guard.sh, secrets-scan-guard.sh and
-# workflow-transition-guard.sh. Each of them used to carry its own copy of two
+# Sourced by protected-branch-guard.sh, secrets-scan-guard.sh,
+# workflow-transition-guard.sh and dispatch-record.sh (which uses only the
+# payload read). The first three used to carry their own copy of two
 # pieces of logic, and the copies were wrong in the same ways:
 #
 #   1. READING THE PAYLOAD. Two to five separate `jq` processes per hook call,
@@ -27,7 +28,7 @@
 # segments to inspect, never fewer, and a fragment of a message does not start
 # with `git`, so it is inspected and ignored.
 
-# hook_read_input — reads the PreToolUse payload from stdin, once, and sets
+# hook_read_input — reads a PreToolUse or PostToolUse payload from stdin, once, and sets
 # HOOK_INPUT, HOOK_TOOL, HOOK_COMMAND, HOOK_FILE_PATH, HOOK_SUBAGENT, HOOK_PROMPT, HOOK_CWD.
 # One jq process for all of them: @sh emits each value as a single-quoted shell
 # word, so eval assigns it verbatim whatever it contains. Without jq, or on a
