@@ -188,10 +188,10 @@ t "BUG-71: '## Specification' is clean"
   expect_exit 0
 
 t "BUG-71 control: a task-file SECTION name used as a '### ' sub-header is still flagged"
-  mk_paste "b71c.txt" $'### Workflow Provenance\n'
+  mk_paste "b71c.txt" $'### Trust Ledger\n'
   run_cpg "$PASTE_PATH"
   expect_exit 1
-  expect_out "Workflow Provenance"
+  expect_out "Trust Ledger"
 
 t "BUG-71 control: '## Tests / Validation' is still flagged"
   mk_paste "b71d.txt" $'## Tests / Validation\n'

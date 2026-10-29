@@ -20,19 +20,18 @@ It is also the **setup hub**: two one-time configuration flows that used to be t
 
 **Classify the subcommand first.** Read the first token of `$ARGUMENTS` and pick the
 branch in `§ Classify the Subcommand` before running anything else. Which sub-flow you
-load — and which graph node you enter — depends on it, and classification is pure
+load — and which phase gate runs — depends on it, and classification is pure
 argument parsing: it costs no bash and no tool call.
 
 **Then run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.** Every
-branch here configures a repo rather than advancing a work item, so all three record
-no provenance and `entry.slug-check`, `entry.sync-check` and `entry.branch-check`
-skip. Per-branch deltas:
+branch here configures a repo rather than advancing a work item, so slug
+resolution, the branch sync and the checkout do not apply. Per-branch deltas:
 
-| Branch | Node | Entry-lane delta |
-|---|---|---|
-| *(none)* | `ops.ignite` | The entry lane runs **after** `context/ignite/ignite-flow.md § Pre-Provision the Deny List` — the one ordering exception in the plugin: permissions are pre-provisioned before any bash runs, and `entry.discovery-check` runs bash. |
-| `e2e` | `ops.e2e-init` | `entry.phase-gate` executes **Phase Gate: /sparkle:ignite e2e** in `phase-gates.md` (soft overwrite prompt only). No ordering exception — the entry lane runs first. |
-| `ux` | `ops.ux-ingest` | `entry.phase-gate` executes **Phase Gate: /sparkle:ignite ux** in `phase-gates.md`. No ordering exception — the entry lane runs first. |
+| Branch | Entry-lane delta |
+|---|---|
+| *(none)* | The entry lane runs **after** `context/ignite/ignite-flow.md § Pre-Provision the Deny List` — the one ordering exception in the plugin: permissions are pre-provisioned before any bash runs, and discovery runs bash. |
+| `e2e` | The phase gate executes **Phase Gate: /sparkle:ignite e2e** in `phase-gates.md` (soft overwrite prompt only). No ordering exception — the entry lane runs first. |
+| `ux` | The phase gate executes **Phase Gate: /sparkle:ignite ux** in `phase-gates.md`. No ordering exception — the entry lane runs first. |
 
 ---
 

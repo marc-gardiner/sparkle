@@ -49,7 +49,7 @@ Any range/diff/merged check **must** use the branch's own base ref. Using `metad
 | Scout's graph (`roadmap/<feat-slug>.md` `tasks:`, plus `creative/<feat-slug>-design.md` from `/sparkle:brainstorm`) — whichever command ran Scout | **`chore/sparkle-admin`** | `metadata_branch` |
 | Other Sparkle-writing commands (`/sparkle:c4`, `/sparkle:rules-index`, `/sparkle:ignite ux`, E2E artifacts when `artifact_git_policy: commit`) | `chore/sparkle-admin` (off `origin/<metadata_branch>`) | `metadata_branch` |
 
-> **Archive splits into two PRs only when `pr_target != metadata_branch`.** The feature PR (to `pr_target`) carries the code + Work-Specific docs; a second commit on the rolling `chore/sparkle-admin` PR carries the Core State bookkeeping to `metadata_branch`. When collapsed, all of it rides the single feature PR exactly as before. See `${CLAUDE_PLUGIN_ROOT}/commands/ship.md`'s `land.archive` § Route Bookkeeping by Taxonomy Bucket.
+> **Archive splits into two PRs only when `pr_target != metadata_branch`.** The feature PR (to `pr_target`) carries the code + Work-Specific docs; a second commit on the rolling `chore/sparkle-admin` PR carries the Core State bookkeeping to `metadata_branch`. When collapsed, all of it rides the single feature PR exactly as before. See `${CLAUDE_PLUGIN_ROOT}/commands/ship.md` § Route Bookkeeping by Taxonomy Bucket.
 
 ---
 

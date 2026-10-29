@@ -171,18 +171,20 @@ ALLOWED SECTIONS (exact strings):
   Implementation Roadmap  new source files and the phase list
   Completed Bug Fixes     fast tasks only — /sparkle:task's record, in place of Implementation Roadmap
   Creative Phases         one entry per taxonomy://CREATIVE_PHASE_TYPE
-  Workflow Provenance     the committed itinerary and the append-only ledger
   Guard & Recovery Log    written by /sparkle:build — observed guard/recovery signals
   Trust Ledger            written by /sparkle:build — per-phase evidence for the trust package (ROADMAP.md Phase 62)
-  Research State          written by /sparkle:research — the resumable research phase
 ```
 
 **FORBIDDEN:** `Execution State` and any per-command status block. ROADMAP.md Phase 7 deleted
-it: position is a node id in the `## Workflow Provenance` ledger, and a second copy of it in
-prose is a copy that drifts. `Guard & Recovery Log` and `Research State` are the things that
-lived in that block and are *not* position — which is why they survived it with homes of
-their own. (`Halt Record` was a third; it left with `/sparkle:auto-build`, the only command
-that ever wrote it — ROADMAP.md Phase 52, PR1.)
+it, and ROADMAP.md Phase 97 removed what replaced it: a task file records no position at
+all. Where a task is comes from git (`scripts/scout-ready.sh`, the plan view). `Guard &
+Recovery Log` lived in that block and is *not* position, which is why it survived with a
+home of its own. (`Halt Record` left with `/sparkle:auto-build`, the only command that ever
+wrote it — ROADMAP.md Phase 52, PR1.)
+
+**Removed by Phase 97:** `Workflow Provenance` (the workflow ledger) and `Research State`
+(`/sparkle:research`'s resume record). Task files written before it may still carry them;
+`scripts/taxonomy-lint.sh` T-009 warns that they are safe to delete, and never blocks.
 
 ---
 
@@ -306,8 +308,8 @@ ALLOWED VALUES (exact strings, case-sensitive):
 ```
 
 `Blocker` is the one tier that fails the gate: a `/sparkle:verify e2e` run with Blocker
-findings routes back to the build via `verify.e2e-gate`'s failure edge
-(`graph/workflow-graph.yaml`); a phase review with Blocker findings re-enters the fix loop.
+findings fails the E2E gate and goes back to the build; a phase review with Blocker
+findings re-enters the fix loop.
 
 Leave `taxonomy://AC_PRIORITY` (MUST / SHOULD / COULD) alone — that is MoSCoW, a
 requirement-priority scale, not this severity axis.

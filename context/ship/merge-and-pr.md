@@ -175,8 +175,7 @@ then a `### Not covered` list. Transcribe and cite — compute nothing. § 2.7.
 ### Not covered
 
 - [each mutation survivor, each deliberately-not-tested path, each deferred reflection debt
-  item, each still-open E2E finding, each optional gate the itinerary lists but no phase
-  entered, each budget-ceiling / replan event — one bullet, each citing its source. An empty
+  item, each still-open E2E finding — one bullet, each citing its source. An empty
   list is itself suspect: re-check the sources before shipping a green-only package.]
 
 Related: `roadmap/<feat-slug>.md` (task: `<slug>`)

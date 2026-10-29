@@ -1,10 +1,8 @@
 ### Step 7: Integration Verification (Tests + Build + Lint + Spec)
 
-Graph position: `build.integration-fix-each` (loop, budget 2, escalates to
-human) — `docs/workflow-graph-design.md` §9d. Bundles all three checks below
-into one loop (`build.integration-run → build.integration-gate → [on_fail]
-build.integration-fix → build.integration-run`) rather than three, mirroring how
-`verify.verify-gate` already bundles the same three checks at the outer lane —
+The integration loop (run → check → on a failure, fix → run again; ceiling 2,
+escalates to a human). It bundles all three checks below into one loop rather than
+three, mirroring how `/sparkle:verify` already bundles the same three checks —
 matches build ∥ lint actually running concurrently, not sequentially.
 
 After all batches complete, run FULL verification including tests, build, and linting. **All three must pass** — and, for a project that set `universe_path` in `sparkle-config.md`, so must the spec check (Step 7.4).
@@ -83,8 +81,7 @@ that is not debugging and the Iron Law does not apply to it.
 
 **The iteration budgets below are ceilings, not targets.** Test, build and lint fixes
 share one ceiling of 2 fixes per phase, counted by `scripts/investigation-guard.sh` I9 from
-the `tdd-<PHASE_SLUG>` logs whose `Trigger:` names Step 7 (it was the workflow ledger's
-`build.integration-fix-each` budget until ROADMAP.md Phase 97). If the agent reports an Iron
+the `tdd-<PHASE_SLUG>` logs whose `Trigger:` names Step 7. If the agent reports an Iron
 Law escalation signal — the failure will not reproduce, hypotheses are exhausted, the
 cause is outside the phase's files, **or the identical failure came back after a claimed
 fix** — escalate then, rather than spending the remaining attempts to reach the number.

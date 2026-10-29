@@ -10,10 +10,10 @@ This is a validation phase, not a phase-completion milestone. E2E is advisory �
 `/sparkle:ship` proceeds regardless of E2E status (teams that want E2E-as-gate
 enforce it via external CI).
 
-**Graph node**: `verify.e2e-gate` — a distinct node from `verify.verify-gate`, sharing
-one command file. `commands/verify.md` has already run the entry lane and classified
-the subcommand before loading this file; its E2E deltas (slug-or-journey resolution,
-the E2E phase gate, journey mode recording nothing) are stated there.
+The E2E gate is a distinct step from plain verification, sharing one command file.
+`commands/verify.md` has already run the entry lane and classified the subcommand
+before loading this file; its E2E deltas (slug-or-journey resolution, the E2E phase
+gate) are stated there.
 
 ## Architecture Overview
 
@@ -21,9 +21,9 @@ the E2E phase gate, journey mode recording nothing) are stated there.
 /sparkle:verify e2e (Orchestrator — Sonnet)
     │
     ├─ Entry     entry-lane.md — context line, discovery, slug, sync, branch,
-    │            phase gate. Resumption is re-entry at the open node.
+    │            phase gate.
     ├─ Step 0    Parse args + resolve journey source
-    ├─ Step 0.5  Open verify.e2e-gate; resolve or resume the run id
+    ├─ Step 0.5  Assign the run id
     ├─ Step 1    Load all inputs (journey, e2e-config, ux-patterns, etc.)
     ├─ Step 2    Bootstrap browser session (tabs_context_mcp, capability probe)
     │
@@ -69,7 +69,7 @@ the E2E phase gate, journey mode recording nothing) are stated there.
 - `.sparkle/e2e/artifacts/<run-id>/*.png` and `*.gif` — screenshots, GIFs
 
 **Updates:**
-- `.sparkle/tasks/<slug>.md` — the `verify.e2e-gate` ledger entry and the report link, committed to the task's feature branch (no separate registry in v2)
+- `.sparkle/tasks/<slug>.md` — the report link, committed to the task's feature branch (no separate registry in v2)
 
 **Never touches:**
 - `e2e/` (project E2E test directories) — `/sparkle:build` writes runnable tests
@@ -87,7 +87,7 @@ the E2E phase gate, journey mode recording nothing) are stated there.
 4. **NO AUTO-INVOCATION** — on PASS, do NOT auto-invoke `/sparkle:build`. Report and exit; the user drives the next step.
 5. **DO NOT TRIGGER NATIVE BROWSER DIALOGS** — `window.alert/confirm/prompt` lock the MCP session. Walkers must detect these affordances and emit a Blocker finding instead.
 6. **SAME-PERSONA-ONLY isolation by default** — walkers under different personas serialize (cookie jar collision risk). Auto-strategy probes for incognito and falls back; full incognito is reserved for a future Claude-in-Chrome release.
-7. **STATE TRACKING** — open `verify.e2e-gate` on the ledger in Step 0.5 and close it in Step 5 or Step 6, in the active feature-branch checkout, committed to the task's branch. Per-step state is not tracked: within one node, the run artifacts under `.sparkle/e2e/artifacts/<run-id>/` are the progress record, and unlike a status line they can be checked.
+7. **STATE TRACKING** — none beyond the run's own files. The report (Step 4) carries the run's result; the run artifacts under `.sparkle/e2e/artifacts/<run-id>/` are its progress record, and unlike a status line they can be checked. A run that stops part-way is not continued: run `/sparkle:verify e2e` again, which starts a fresh run.
 
 ## Orchestration Workflow
 
@@ -137,19 +137,12 @@ Set `mode = task | journey` for downstream artifact naming.
 
 ### Step 0.5: Resolve the Run
 
-If `mode == task`, open `verify.e2e-gate` on the ledger. **If it is already open** —
-entered on a previous invocation and never completed — that is an interrupted
-run: recover its `run_id` from the most recent `.sparkle/e2e/artifacts/<run-id>/`
-for this journey, re-aggregate every walker whose `walker-<section>.json` exists,
-and re-dispatch only the ones that do not. Otherwise assign a fresh
-`run_id = <ISO-8601 short uuid>`.
+Assign a fresh `run_id = <ISO-8601 short uuid>`, in both modes. Every invocation is
+a new run; an earlier run's artifacts are left where they are and not reused.
 
-If `mode == journey` there is no ledger, so **Glob** the most recent
-`runlog.json` matching the journey id and apply the same artifact-exists rule.
+Log `▶️  STARTING E2E RUN <run-id>`.
 
-Log `🔄 RESUMING E2E RUN <run-id>` or `▶️  STARTING E2E RUN <run-id>`.
-
-#### What `entry.phase-gate` checked before you got here
+#### What the phase gate checked before you got here
 
 It has already run — this list is here because these checks are unusually
 specific to E2E, not because this step performs them. They live in
@@ -161,9 +154,9 @@ specific to E2E, not because this step performs them. They live in
 3.1. ux-patterns.md cross-file duplication soft-warning (non-blocking — injects a Major finding)
 4. Claude-in-Chrome MCP reachable (`tabs_context_mcp` ping with 10s timeout)
 5. Isolation strategy feasibility (only when `incognito` is the configured strategy)
-6. Task readiness (only when a task slug is provided): the item's ledger must sit
-   at `verify.e2e-fork` handing to `verify.e2e-gate`, or at `verify.e2e-gate` itself for a
-   re-run after a failure
+6. Task readiness (only when a task slug is provided): every phase built and
+   approved (`scripts/phase-approval-check.sh --all-built`), or for a fast task a
+   commit on the branch outside `.sparkle/`
 
 ---
 
@@ -278,12 +271,9 @@ The dispatch blocks and returns the synthesizer's result — parse its `SYNTHESI
 
 ```
 IF Blocker count > 0:
-    ├─> Close verify.e2e-gate on the ledger (when mode == task) taking its
-    │     FAILURE edge:  input: {class: observed, result: required_findings}
-    │                    next: build.phase-each
-    │     That edge is why E2E is a gate and not a step — a journey a user
-    │     cannot complete is a build problem, and the item has to be able to
-    │     go back.
+    ├─> The run FAILS. A journey a user cannot complete is a build problem:
+    │     the next step is /sparkle:build (or /sparkle:task for a fast task),
+    │     then this command again.
     ├─> Skip Step 6 (no E2E spec on FAIL)
     └─> Proceed to Step 7 (commit) and Step 8 (report)
 
@@ -306,9 +296,6 @@ Use **Task tool** with `subagent_type: "sparkle:e2e-spec-writer-agent"`, `model:
 
 The dispatch blocks and returns — then verify the spec file exists.
 
-When `mode == task`, close `verify.e2e-gate` on the ledger taking its pass edge:
-`input: {class: observed, result: pass}`, `next: learn.reflect`.
-
 ---
 
 ### Step 7: Git Commit E2E Artifacts
@@ -319,7 +306,7 @@ When `mode == task`, close `verify.e2e-gate` on the ledger taking its pass edge:
 
 **Commit composition**:
 - Always include: `.sparkle/e2e/e2e-*.md` (the report), `.sparkle/e2e/spec-*-e2e.md` (the spec, if produced)
-- When `mode == task`: include the task file (`.sparkle/tasks/<slug>.md`) ledger update, committed to the task's feature branch
+- When `mode == task`: include the task file (`.sparkle/tasks/<slug>.md`) report-link update, committed to the task's feature branch
 - When `artifact_git_policy: commit`: also include `.sparkle/e2e/artifacts/<run-id>/`
 - When `artifact_git_policy: ignore` (default): exclude artifacts; user keeps them locally
 
@@ -457,15 +444,14 @@ Recommended placement, by the task's route:
 
 ## Where an E2E run leaves the item
 
-There is no E2E-specific status vocabulary — `verify.e2e-gate`'s recorded edge
-says everything the old `UAT_PASS` / `UAT_FAIL` tokens did, and says it in a form
-`/sparkle:go` can read:
+There is no E2E-specific status vocabulary in the task file — the run's report
+(`.sparkle/e2e/e2e-*.md`, committed in Step 7) carries the result:
 
-| Recorded edge | Meaning | What comes next |
+| Report result | Meaning | What comes next |
 |---|---|---|
-| `next: learn.reflect` | no Blocker findings; the E2E spec is written | `/sparkle:reflect` |
-| `next: build.phase-each` (the `on_fail` edge) | Blocker findings; the journey does not work | `/sparkle:build` |
-| entry still open | the run was interrupted | re-run `/sparkle:verify e2e`; it resumes |
+| PASS / PASS_WITH_MAJOR_FINDINGS | no Blocker findings; the E2E spec is written | `/sparkle:reflect` |
+| FAIL | Blocker findings; the journey does not work | `/sparkle:build` |
+| no report | the run stopped part-way | re-run `/sparkle:verify e2e`; it starts a fresh run |
 
 ---
 

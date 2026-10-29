@@ -193,7 +193,7 @@ Create the reflection document with these sections:
 ### Technical Debt & Future Work
 
 Structural observations a measurement cannot make — a seam that is missing, an abstraction
-that leaked, a place two features now fight over. **`/sparkle:ship`'s `land.archive` § Promote Structural Observations promotes the
+that leaked, a place two features now fight over. **`/sparkle:ship`'s close-out § Promote Structural Observations promotes the
 items in this section to `.sparkle/roadmap/` as `status: proposed`**, so what you write here
 reaches planning time rather than being filed. Write it for the person deciding what to
 schedule next quarter.
@@ -214,10 +214,10 @@ change will run into.
 An item that names no cost is **not promoted**. It stays here as a note and reaches nobody,
 so a real concern written as a smell is a concern you have thrown away.
 
-**Do not repeat what the ledger already measures.** `/sparkle:ship`'s `land.archive` § Futures Ledger records file
+**Do not repeat what the Futures Ledger already measures.** `/sparkle:ship`'s close-out § Futures Ledger records file
 sizes, coupling, test ratio and recurring hotspots in `.sparkle/futures-ledger.md`, and opens
 a roadmap item on its own when a trend crosses a leverage threshold — so "this file is getting
-long" adds nothing. What the ledger cannot see is *why*. If a number is genuinely load-bearing
+long" adds nothing. What the Futures Ledger cannot see is *why*. If a number is genuinely load-bearing
 to your point, **name the file and let the promotion step attach the measurement**; do not
 count lines yourself.
 

@@ -50,22 +50,20 @@ ceremony, never safety.
 ## Entry
 
 **Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`**, then
-enter `spec.intake`. Deltas for this command:
+do intake (Steps 1-4). Deltas for this command:
 
-- `entry.discovery-check` serves from the short-TTL cache on the fast
+- Discovery serves from the short-TTL cache on the fast
   path (`discovery.md` § Async / Cached Discovery) rather than fetching;
   `--fresh` forces a fetch, and the live branch tip is re-validated before any
   write regardless (P2-3 hard guard). `--offline` skips the fetch with a
   `WARNING: cached refs only` banner. The index supplies the in-flight slugs the
   collision check in Step 3 needs.
-- `entry.slug-check` **skips** — `skip_when: invocation_names_no_work_item`.
-  For a new request the argument is a description, not a slug; for a task slug the
-  task file does not exist yet. Either way `spec.intake` is where the work item comes
-  into existence, so resolving it is this command's own work (Steps 1-3).
-- `entry.sync-check` **skips** — `skip_when: branch_not_behind_its_base`. There
-  is no prior branch to be behind.
-- `entry.phase-gate` **skips** — `skip_when: command_has_no_phase_gate`.
-  `/sparkle:task` has no Phase Gate section (the item has no ledger yet).
+- Slug resolution does not apply. For a new request the argument is a description,
+  not a slug; for a task slug the task file does not exist yet. Either way intake is
+  where the work item comes into existence, so resolving it is this command's own
+  work (Steps 1-3).
+- The branch sync does not apply. There is no prior branch to be behind.
+- The phase gate does not apply. `/sparkle:task` has no Phase Gate section.
 
 Pass any subagent only its minimal projection of the discovery index
 (`discovery.md` § Minimal Projection).
@@ -247,7 +245,7 @@ Check the slug against the discovery index (in-flight `task/*`/`feature/*` branc
 ```
 IF a branch for the slug already exists:
     Offer three options (per ${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md):
-    (a) Resume the existing branch — show its recent scope:
+    (a) Continue on the existing branch — show its recent scope:
         git log --oneline -10 <existing-branch>
         On accept: check out the existing branch and skip to Step 5
     (b) Re-scout — the graph is out of date; run Step 2 again for this feature
@@ -311,66 +309,13 @@ description gestures at. Infer from the task description; if genuinely nothing
 is adjacent enough to call out, write "N/A — narrowly scoped fix, no adjacent
 work to exclude."]
 
----
-
-## Workflow Provenance
-
-```yaml
-provenance:
-  - node: spec.intake
-    entered: [ISO-8601 UTC]
-    completed: [ISO-8601 UTC]
-    input: {class: state, result: created}
-    next: spec.route-fork
-```
 ```
 
-**No `itineraries` block for a fast task, deliberately.** An itinerary is a
-commitment confirmed at the plan-approval gate, and a fast task has no plan
-to approve — inventing a `confirmed_by` for a gate nobody stood at would make the
-ledger claim something untrue. Adjacency and completeness still apply; only
-conformance is absent, because there is nothing to conform to. If the work turns
-out to need a plan after all, that is `/sparkle:plan`, and the itinerary is
-written then.
-
-Then record the route fork. On the fast path (the default) it takes
-`fast`, which routes to `build.fast-path`; with `--full` it takes
-`fast_full`, which routes to `build.phase-each` and `/sparkle:build`. Record
-exactly the one this invocation will actually run:
-
-```yaml
-  - node: spec.route-fork
-    entered: [ISO-8601 UTC]
-    completed: [ISO-8601 UTC]
-    input: {class: observed, result: fast}      # fast_full with --full
-    next: build.fast-path                          # build.phase-each with --full
-```
-
-On the fast path, **open `build.fast-path` in this same write** — an entry with
-`entered` and no `completed`. With `--full`, write no such entry: `/sparkle:build`
-opens `build.phase-each` and `build.build` itself, in its Step 2.5, before it
-dispatches the orchestrator.
-
-```yaml
-  - node: build.fast-path
-    entered: [ISO-8601 UTC]
-```
-
-**Why it is written here, not just before the TDD agent runs.**
-`hooks/workflow-transition-guard.sh` refuses to dispatch `build-tdd-agent` (the
-agent the graph attributes to `build.fast-path`) while no node is open. Writing the
-open entry in the same write that creates the task file means the one commit in
-Step 4.3 already carries it, and the dispatch is authorised the moment that commit
-exists. Opening the node later would also work now — the hook does not judge a write
-to the task file, since that file is the ledger — but it costs a second write and a
-second commit for nothing.
-
-**Never record a node whose work did not happen.** The fast path does not run the
-build loop, `/sparkle:verify`, or a human phase gate, so its ledger names none of
-them; `build.fast-path` goes straight to `learn.reflect`. A ledger that claims
-those steps ran would let `/sparkle:reflect` in on work nobody checked. An open
-entry claims nothing finished: Step 4.3 commits and pushes it, so a crash leaves
-`build.fast-path` open on the branch, which is the signal to resume there.
+Nothing else goes in the file. The fast path does not run the build loop,
+`/sparkle:verify`, or a human phase approval, so the file claims none of them.
+`/sparkle:reflect`'s phase gate lets a fast task in once its branch carries a commit
+outside `.sparkle/` (`context/phase-gates.md` § Phase Gate: /sparkle:reflect). With
+`--full`, `/sparkle:build` takes the task from Step 5 and runs the full pipeline.
 
 ### Step 4.3: Commit and Push
 
@@ -400,7 +345,7 @@ reachable — until then, teammates' discovery will not see this task.
 ```
 - Continue with workflow (local branch carries the state).
 
-(A pre-existing `task/<slug>` branch is handled by the collision check in Step 3.2 — the resume option checks it out.)
+(A pre-existing `task/<slug>` branch is handled by the collision check in Step 3.2 — the continue option checks it out.)
 
 ---
 
@@ -415,10 +360,9 @@ PR target (later, via /sparkle:ship): <metadata_branch>
 Mode: fast path (default) — one TDD agent + one affected-test run (+ spec check if universe_path is set)
 ```
 
-**Continue execution on the fast path (default).** `build.fast-path` is already open
-on the ledger (Step 4.2), which is what authorises the dispatch below. If you got here
-by resuming an existing branch (Step 3.2 option a), that open entry is the resume
-point — check with `workflow-position.sh` and carry on from it; do not add another.
+**Continue execution on the fast path (default).** If you got here by continuing on an
+existing branch (Step 3.2 option a), read what the branch already carries before
+dispatching, so work already committed is not redone.
 Run the TDD agent
 (`${CLAUDE_PLUGIN_ROOT}/agents/build-tdd-agent.md`) for the task, then a single
 affected-test run, then the spec check below, then commit on `task/<slug>`
@@ -448,24 +392,10 @@ Step 7.4 has the table):
 
 The work is left uncommitted on `task/<slug>` in both failure cases, so nothing is lost:
 fix the spec or the setup, run the spec check again, and commit once it exits 0.
-`build.fast-path` stays open meanwhile, which is correct — the work is not done.
 
-**Close the fast path on the ledger, in the same commit as the change.** The entry
-Step 4.2 opened is still the last one. Complete it in place — add `completed`,
-`input` and `next` to that entry; do not append a second `build.fast-path` — and
-include the task file in the commit. The finished entry reads:
-
-```yaml
-  - node: build.fast-path
-    entered: [ISO-8601 UTC, the value Step 4.2 wrote]
-    completed: [ISO-8601 UTC, now]
-    input: {class: state, result: committed}
-    next: learn.reflect
-```
-
-That entry is what lets `/sparkle:reflect` in (`learn.reflect`'s entry check
-refuses anything that has not reached it through a legal edge), and what
-`/sparkle:go` reads to say "reflect next".
+That commit is what lets `/sparkle:reflect` in (its phase gate wants a commit outside
+`.sparkle/` on the branch), and what the plan view (`scripts/scout-ready.sh`, read by
+`/sparkle:go`) reads to say "reflect next".
 
 On a commit, end with `Next likely: /sparkle:reflect <slug>` —
 implementation already ran inline, so there is no separate `/sparkle:build`
@@ -497,7 +427,6 @@ prints its own `Next likely` breadcrumb when it stops.
                               v
                task/<slug> off origin/<pr_target>
                Create .sparkle/tasks/<slug>.md
-               (ledger leaves build.fast-path open)
                Commit + push
                               |
                       +-------+-------+
@@ -556,7 +485,7 @@ User: /sparkle:task login-button
 User: /sparkle:task update-database-timeout
 
 → task/update-database-timeout already in flight (@kevin)
-→ Options: (a) resume existing branch (b) re-scout (c) abort
+→ Options: (a) continue on existing branch (b) re-scout (c) abort
 ```
 
 ---

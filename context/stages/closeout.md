@@ -46,13 +46,12 @@ The task file's `feature:` names its feature. Nothing in the graph is edited to 
 the close-out document does that. Only the feature's `status` changes:
 - Run `scripts/scout-ready.sh` on `.sparkle/roadmap/<feat-slug>.md`, counting this task as done
 - First task to land → set the feature's `status` to `in_progress`; every task done → `complete`
-- `roadmap/**` is **Core State** (see `ship.md`'s `land.archive` § Route Bookkeeping by Taxonomy Bucket):
+- `roadmap/**` is **Core State** (see `ship.md` § Route Bookkeeping by Taxonomy Bucket):
   it rides the feature branch + PR when collapsed (`pr_target == metadata_branch`); routes to
   `chore/sparkle-admin` → `metadata_branch` when split
 
 ### 4. Update Sparkle files
-- Mark task COMPLETE in the `tasks/<slug>.md` header and close its `land.*` ledger nodes — on the
-  feature branch, so COMPLETE lands on `metadata_branch` via the PR
+- Mark task COMPLETE in the `tasks/<slug>.md` header — on the feature branch, so COMPLETE lands on `metadata_branch` via the PR
   (no registry file: the registry is `git ls-tree <metadata_branch> .sparkle/tasks/`)
 
 ## Close-out Template

@@ -34,7 +34,7 @@ Git Operations:
 - [x] Feature branch pushed to remote (no PR — /sparkle:ship opens it)
 
 Sparkle files:
-- [x] tasks/<slug>.md phase marked complete; build.build and build.phase-gate closed on the ledger
+- [x] tasks/<slug>.md phase marked complete; this phase's Trust Ledger block written (`phase_gate: pending`)
 - [x] technology.md updated (if technology changes)
 - [x] architecture.md updated (if architecture changes)
 - [x] product.md updated with security debt (if any deferred)

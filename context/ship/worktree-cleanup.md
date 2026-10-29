@@ -27,7 +27,7 @@ The PR is open and review may require follow-up commits, so **nothing is removed
          git branch -d ${BRANCH} && git push origin --delete ${BRANCH}
 ```
 
-Update `tasks/<slug>.md` ledger (feature-branch checkout):
+Update the `tasks/<slug>.md` header fields (feature-branch checkout):
 ```markdown
 **Worktree Cleaned**: NO (preserved for PR; auto-removed at next discovery after merge)
 **Branch Deleted**: NO (preserved for PR)
@@ -170,7 +170,7 @@ git worktree prune
 
 #### 7.4: Record Cleanup in the Task File (`local-merge` only)
 
-Update `tasks/<slug>.md` ledger:
+Update the `tasks/<slug>.md` header fields:
 
 ```markdown
 **Worktree Cleaned**: YES

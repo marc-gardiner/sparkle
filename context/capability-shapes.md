@@ -126,7 +126,7 @@ rounded off. Six, as classified above:
 - **`build-git-setup-agent` — filed `mutate`, but changes no file's content.** What it mutates
   is the working tree: a worktree created, a branch checked out.
 - **`build-adversarial-verifier-agent` — filed `mutate`, half `verify`.** Its *output* is an
-  evidence bundle a gate consumes (`build.adversarial-gate`), which is `verify`'s job. But it
+  evidence bundle a gate consumes (adversarial verification's check, build Step 8b), which is `verify`'s job. But it
   executes code, drives a mutation tool over source, and writes adversarial tests into the
   tree to get there — so it needs `Write`/`Edit`/`Bash` on source, the grant `mutate` exists
   to keep visible. Filing it `verify` beside `research-adversarial-agent` (which only writes

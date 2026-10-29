@@ -10,7 +10,7 @@ This plugin provides a complete development workflow system for Claude Code with
 - **Subagent delegation** to specialized agents, to prevent context window overflow
 - **TDD enforcement** with batched test execution
 - **Progressive context loading** to minimize token usage
-- **Interruption recovery** for crash-resilient workflows
+- **A plan view** — which tasks are done, in progress (and by whom), ready or blocked, read from git
 - **Continuous learning** — auto-extracts patterns from reflections into reusable agent rules
 - **Spec Writer Agent** — generates feature specifications from product context and codebase
 
@@ -119,7 +119,6 @@ sparkle/
 │   ├── ship/                    # /sparkle:ship's sub-flows (merge-and-pr, trust-package, worktree + orphan cleanup)
 │   ├── phase-gates/             # The two largest phase-gate sections, split out (e2e-gate, reference-integrity); the other 8 stay in phase-gates.md
 │   ├── iron-law/                # iron-law.md phase 1's disclosed reference (reproduction-catalog: loop menu, flaky + perf routes)
-│   ├── workflow-graph.md        # THE contract for the workflow graph, its ledger, and how to query it
 │   ├── entry-lane.md            # THE prologue every command runs — authored once, not restated
 │   ├── iron-law.md              # THE debugging discipline every fix loop runs (+ its record)
 │   ├── branch-routing.md        # v2 branch routing, auto-branching, rolling admin PR
@@ -190,12 +189,7 @@ sparkle/
 │   ├── claude_transcript_to_md.py    # Transcript→Markdown converter (copied to .agent-logs/ on init)
 │   ├── claude_telemetry.py               # Per-session token/latency aggregation (session + subagent transcripts); --usage for the close-out
 │   └── sparkle-probe.sh                  # Consolidated read-only env probe (run once by /sparkle:ignite discovery)
-├── graph/
-│   └── workflow-graph.yaml # THE workflow graph — lifecycle spine, validated by scripts/graph-validator.sh
 ├── scripts/                # Tier 0 gates (exit codes, no override flags)
-│   ├── graph-validator.sh       # structural gate on the graph itself
-│   ├── provenance-validator.sh  # a work item's ledger + the fail-closed transition check
-│   ├── workflow-position.sh     # the GPS query behind /sparkle:go
 │   ├── taxonomy-lint.sh         # T-001…T-010 over a task file; gates plan and build
 │   ├── glossary-lint.sh         # glossary drift against a project's c4-glossary.md
 │   ├── glossary-hash.sh         # THE canonical terms_input_hash the glossary pair agrees on
@@ -220,13 +214,12 @@ sparkle/
 │   ├── futures-ledger.sh        # appends one structural reading per archived task, reports trends
 │   ├── hello-world-check.sh     # pre-PR mechanical smoke over the Hello World benchmark fixture
 │   ├── lib/taxonomy-sets.sh     # shared reader for canonical-taxonomy.md's closed sets
-│   └── lib/*.awk                # shared strict-subset parsers: the workflow graph and ledger, Scout's graph, a task file's phases
+│   └── lib/*.awk                # shared strict-subset parsers: Scout's graph, a task file's phases
 ├── hooks/                  # PreToolUse / PostToolUse / PermissionRequest / SessionEnd hooks
 │   ├── hooks.json                    # which script runs on which event and tool matcher
 │   ├── lib/hook-common.sh            # shared payload read (one jq) + per-segment git-command walker
 │   ├── protected-branch-guard.sh     # blocks a commit on a protected branch (invariant 5)
 │   ├── secrets-scan-guard.sh         # blocks a commit/push carrying a credential-shaped string
-│   ├── workflow-transition-guard.sh  # blocks a commit / .sparkle write whose ledger does not validate
 │   ├── dispatch-record.sh            # logs each subagent dispatch that ran; commit-guard C6 reads it
 │   └── auto-approve-plugin-reads.sh  # suppresses permission prompts for the plugin's own files
 ├── skills/                 # Claude Code skills this plugin ships (benchmark-compare)
@@ -377,13 +370,18 @@ A project that sets `universe_path` in `.sparkle/sparkle-config.md` gets its Sto
 
 Every command runs the same entry sequence before it does anything — context line,
 discovery, clean-tree gate, slug resolution, branch sync, checkout, phase gate,
-agent-rules index. It is the graph's `entry.*` lane and it is authored once in
-`context/entry-lane.md`; a command's own file carries only what is true of that command
-and not the others. Each guard declares a `skip_when`, so a redundant guard records the
-skip and does not run — an unrecorded skip is an omission, not an optimisation.
+agent-rules index. It is authored once in `context/entry-lane.md`; a command's own file
+carries only what is true of that command and not the others. A step whose condition does
+not apply (a read-only command needs no clean-tree check) is simply not run.
 
-### Interruption Recovery
-A work item's position is a **node id on the workflow graph**, recorded in the append-only ledger in `tasks/<slug>.md` § Workflow Provenance and committed to the task's branch. An entry with `entered` and no `completed` *is* the interruption — resumption is re-entry at that node, not a separate check. Multiple tasks can be in-progress simultaneously. The graph's seven lanes cover the whole command surface, not just work items: `spec → build → verify → learn → land` is the tracked lifecycle, while `ops` (Stage 4) gives the knowledge-generation and repo-configuration commands — `c4`, `rules-index`, `ignite ux`, `ignite`, `doctor`, `roadmap`, `ignite e2e` — a real node each without a ledger entry, since they're task-independent and there is nothing to resume. `/sparkle:research` is the one lifecycle node that records conditionally: with a work slug it appends an entry at `spec.research`, with `--topic` it has no work file and records none. See `context/workflow-graph.md`.
+### The Plan Is the Tracker
+Sparkle keeps no record of where a half-finished task stopped (removed in ROADMAP.md Phase
+97). What a user tracks is Scout's plan: `scripts/scout-ready.sh` reads from git which tasks
+are done (a close-out on the metadata branch), in progress (a `task/<slug>` or
+`feature/<slug>` branch, with its owner and step), ready, or blocked. Order between tasks is
+Scout's `blocked_by`; order inside a task is the build orchestrator's step sequence, and a
+phase starts only once the previous one is approved (`scripts/phase-approval-check.sh`). A
+command that dies is run again, or the session is picked up with Claude Code's `/resume`.
 
 ### Protected-Branch Hygiene (v2)
 Sparkle never commits or merges locally into a protected branch (invariant 5), backed by `hooks/protected-branch-guard.sh` as a local defense-in-depth backstop — not a replacement for GitHub branch protection, which a given consumer repo may or may not have configured. Every command runs discovery (fetch + in-flight branch index) first, refuses to operate over uncommitted Sparkle edits, reads Sparkle state via `git show <branch>:...`, and routes writes per `context/branch-routing.md` — feature work on `feature/<slug>`, admin operations on the rolling `chore/sparkle-admin` PR.
@@ -427,7 +425,6 @@ Claude-Code-plugin-distribution trade, not a dispatch-layer one.
 
 ### Project Tech Stack
 - **Markdown** — every command, agent, and context file. This is the product; the code exists to gate it
-- **YAML** — `graph/workflow-graph.yaml`, the lifecycle spine
 - **Bash** — the Tier 0 gates in `scripts/`, the `hooks/` backstops, and the test runner
 - **Python** — the `benchmark/` harness and the session telemetry/transcript tooling in `templates/`
 - **pytest** — the one installed dependency, and only for `tests/python/`

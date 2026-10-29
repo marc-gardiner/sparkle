@@ -20,21 +20,21 @@ When `pr_target == metadata_branch` (collapsed — the default), both land on th
 ## Entry
 
 **Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`**, then
-enter `learn.rules-extract` and walk on through `land.archive` and `land.pr`.
+run rule extraction, the close-out and the PR, in that order.
 Deltas for this command:
 
-- `entry.slug-check` requires a slug: `Usage: /sparkle:ship <slug>`. The
+- Slug resolution requires a slug: `Usage: /sparkle:ship <slug>`. The
   branch is `feature/<slug>`, or `task/<slug>` for a fast task.
-- `entry.sync-check` is live — ship resumes an existing branch.
-- `entry.phase-gate` executes the **Phase Gate: /sparkle:ship** section of
+- The branch sync runs — ship works on an existing branch.
+- The phase gate executes the **Phase Gate: /sparkle:ship** section of
   `phase-gates.md` plus any Reference Integrity Checks
   (`${CLAUDE_PLUGIN_ROOT}/context/phase-gates/reference-integrity.md`). For a
   Task Ship (Mode B) that includes verifying the reflection document exists.
-- `--offline` skips `entry.discovery-check`'s fetch with a
+- `--offline` skips discovery's fetch with a
   `WARNING: cached refs only` banner.
 
-**Mode A does not advance the ledger.** A phase close-out is bookkeeping inside
-`build.phase-each`; only Mode B enters the `learn` and `land` nodes.
+**Mode A does not finish the task.** A phase close-out is bookkeeping inside the
+phase loop; only Mode B runs rule extraction, the close-out and the PR.
 
 ---
 
@@ -43,8 +43,8 @@ Deltas for this command:
 **This command includes mandatory safety checks to prevent data loss.**
 
 Before any push, PR, or worktree operation:
-1. **`land.pr` § Orphaned Files Gate**: Comprehensive check for uncommitted changes, untracked files, and stashes
-2. **`land.worktree-clean`**: Final verification before any worktree removal (local-merge mode only)
+1. **The PR § Orphaned Files Gate**: Comprehensive check for uncommitted changes, untracked files, and stashes
+2. **Worktree cleanup**: Final verification before any worktree removal (local-merge mode only)
 
 These checks are **BLOCKING GATES** - shipping will NOT proceed until all work is either:
 - ✅ Committed to git (preserved forever)
@@ -84,11 +84,11 @@ Closes out the ENTIRE task after all implementation phases and reflection are co
 - `.sparkle/completed/<slug>-closeout.md`
 
 **Updates — routed by taxonomy bucket:**
-- `.sparkle/tasks/<slug>.md` (Work-Specific) — header status to COMPLETE and the `learn`/`land` ledger entries → rides the feature branch → feature PR to `pr_target`
+- `.sparkle/tasks/<slug>.md` (Work-Specific) — header status to COMPLETE → rides the feature branch → feature PR to `pr_target`
 - `.sparkle/roadmap/<feat-slug>.md` (Core State) — Feature status update (if linked) → `metadata_branch` (via `chore/sparkle-admin` when split; rides the feature branch when collapsed)
 - `.sparkle/agent-rules/_learned/*.md` (Core State) — Learning consolidation → `metadata_branch` (same routing)
 
-**Then:** push the feature branch and **open or extend the PR to `pr_target`**; when split, also commit the Core State bookkeeping onto `chore/sparkle-admin` (`land.archive` § Route Bookkeeping by Taxonomy Bucket).
+**Then:** push the feature branch and **open or extend the PR to `pr_target`**; when split, also commit the Core State bookkeeping onto `chore/sparkle-admin` (the close-out § Route Bookkeeping by Taxonomy Bucket).
 
 ---
 
@@ -96,20 +96,20 @@ Closes out the ENTIRE task after all implementation phases and reflection are co
 
 **Reads (via `git show`, invariant 6 — never from a working tree other than files this command writes):**
 - `git show feature/<slug>:.sparkle/tasks/<slug>.md` - Task details, Implementation Roadmap, git workspace info (post-rebase tip), and the `## Trust Ledger` blocks the trust package (§ 2.7) is assembled from
-- `git show feature/<slug>:.sparkle/reflection/<slug>-reflection.md` - Reflection incl. Extractable Learnings (`learn.rules-extract`) and Technical Debt & Future Work (`land.archive` § Promote Structural Observations) — one read serves both (for task close-out)
+- `git show feature/<slug>:.sparkle/reflection/<slug>-reflection.md` - Reflection incl. Extractable Learnings (rule extraction) and Technical Debt & Future Work (the close-out § Promote Structural Observations) — one read serves both (for task close-out)
 - `git show feature/<slug>:.sparkle/reflection/<slug>-phase[N]-reflection.md` - Phase reflection (for phase close-out, if it exists)
 - `git show feature/<slug>:.sparkle/creative/<slug>-*.md` - Creative phase documents (list via `git ls-tree feature/<slug> .sparkle/creative/`)
 - `git log <pr_target>..feature/<slug>` - Phase completion timeline (the feature's base ref is `pr_target` — branch-routing.md § Base Ref by Bucket; collapsed, this equals `<metadata_branch>..feature/<slug>`)
 - `git show <metadata_branch>:.sparkle/agent-rules/_learned/<file>.md` - Baseline learned rules for consolidation (list via `git ls-tree <metadata_branch> .sparkle/agent-rules/_learned/`) — plus any `_learned/` edits already on the feature branch tip
 - `git show <metadata_branch>:.sparkle/sparkle-config.md` - `metadata_branch`, `protected_branches`, `pr_target`, `archive_strategy`, `worktree_root`
 
-**Creates (`archive/**` is Core State — written in the Core State target checkout per `land.archive` § Route Bookkeeping by Taxonomy Bucket: the feature branch when collapsed, else `chore/sparkle-admin`):**
+**Creates (`archive/**` is Core State — written in the Core State target checkout per the close-out § Route Bookkeeping by Taxonomy Bucket: the feature branch when collapsed, else `chore/sparkle-admin`):**
 - **Phase Close-Out**: `.sparkle/completed/<slug>-phase[N]-closeout.md`
 - **Task Close-Out**: `.sparkle/completed/<slug>-closeout.md`
 
-**Updates (Task Close-Out only — routed by taxonomy bucket, see `land.archive` § Route Bookkeeping by Taxonomy Bucket):**
-- `.sparkle/tasks/<slug>.md` (Work-Specific) - header status to COMPLETE and the `learn`/`land` ledger entries → feature branch
-- `.sparkle/roadmap/<feat-slug>.md` (Core State) - Feature status (if linked); plus items opened or appended to by a threshold crossing (`land.archive` § Futures Ledger) or a promoted structural observation (`land.archive` § Promote Structural Observations) → Core State target
+**Updates (Task Close-Out only — routed by taxonomy bucket, see the close-out § Route Bookkeeping by Taxonomy Bucket):**
+- `.sparkle/tasks/<slug>.md` (Work-Specific) - header status to COMPLETE → feature branch
+- `.sparkle/roadmap/<feat-slug>.md` (Core State) - Feature status (if linked); plus items opened or appended to by a threshold crossing (the close-out § Futures Ledger) or a promoted structural observation (the close-out § Promote Structural Observations) → Core State target
 - `.sparkle/agent-rules/_learned/*.md` (Core State) - Merged, retired, or promoted rules with enriched frontmatter (consolidation) → Core State target
 
 **Branch routing (R5)**: Work-Specific writes ride the active `feature/<slug>` branch (`task/<slug>` for a fast task) → feature PR to `pr_target`; Core State writes route to `metadata_branch` (via `chore/sparkle-admin` when `pr_target != metadata_branch`, else they ride the feature branch). Follow the auto-branching sequence and § Sparkle File Taxonomy in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (invariant 5). No auto-merge under any condition.
@@ -135,7 +135,7 @@ is what marks the task `done` in its feature's graph.
 
 ## Determine Close-Out Mode
 
-From the task state read at `entry.branch-check`:
+From the task state read at the checkout:
 
 1. **Check Implementation Roadmap** in `tasks/<slug>.md`
    - Are there multiple implementation phases?
@@ -169,11 +169,11 @@ From the task state read at `entry.branch-check`:
 
 ## Mode A: Phase Close-Out
 
-Does not advance the ledger — bookkeeping inside `build.phase-each`, not a lifecycle transition.
+Does not finish the task — bookkeeping inside the phase loop.
 
 1. **Identify Phase**
    - Determine which phase number was just completed
-   - Get phase name and scope from the task state read at `entry.branch-check`
+   - Get phase name and scope from the task state read at the checkout
 
 2. **Load Close-Out Context**
    - Load `${CLAUDE_PLUGIN_ROOT}/context/stages/closeout.md`
@@ -202,19 +202,19 @@ Does not advance the ledger — bookkeeping inside `build.phase-each`, not a lif
 
 1. **Verify Prerequisites** — all implementation phases complete, reflection document exists on the branch tip. If not, return an error with guidance.
 2. **Load Close-Out Context** — `context/stages/closeout.md`.
-3. **`learn.rules-extract`** — consolidate this task's learnings into `agent-rules/_learned/`. See below.
-4. **`land.archive`** — write the close-out doc, run the freshness/ledger/structural-observation checks, mark the task COMPLETE, update the roadmap, and route Core State bookkeeping by taxonomy bucket. See below.
-5. **`land.pr`** — the mandatory safety gate, then push and open/extend the PR (or local-merge, for non-protected solo targets). See below.
-6. **`land.worktree-clean`** — preserve the worktree for the open PR, or clean it up now in local-merge mode. See below.
+3. **Rule extraction** — consolidate this task's learnings into `agent-rules/_learned/`. See below.
+4. **The close-out** — write the close-out doc, run the freshness/futures-ledger/structural-observation checks, mark the task COMPLETE, update the roadmap, and route Core State bookkeeping by taxonomy bucket. See below.
+5. **The PR** — the mandatory safety gate, then push and open/extend the PR (or local-merge, for non-protected solo targets). See below.
+6. **Worktree cleanup** — preserve the worktree for the open PR, or clean it up now in local-merge mode. See below.
 7. **Report** — see below; ends with `Next likely:`.
 
 ---
 
-### `learn.rules-extract` — Consolidate Learned Rules (TASK CLOSE-OUT ONLY - Continuous Learning)
+### Rule extraction — Consolidate Learned Rules (TASK CLOSE-OUT ONLY - Continuous Learning)
 
 **Purpose**: Fold this task's learnings into `.sparkle/agent-rules/_learned/` and prevent rule bloat by merging, retiring, and promoting rules. This is a lightweight inline operation — no subagent needed. **`/sparkle:ship` is the only command that mutates `_learned/`.**
 
-`_learned/**` is **Core State**, so consolidation edits are written in the Core State target checkout (`land.archive` § Route Bookkeeping by Taxonomy Bucket). When collapsed, that's the active feature-branch checkout — they ride the feature PR, as in spec §17, with no separate learning PR. When `pr_target != metadata_branch`, that's `chore/sparkle-admin` instead — they reach `metadata_branch` on the admin PR. Either way it remains per-ship consolidation in a single commit; `/sparkle:ship` is still the only command that mutates `_learned/`.
+`_learned/**` is **Core State**, so consolidation edits are written in the Core State target checkout (the close-out § Route Bookkeeping by Taxonomy Bucket). When collapsed, that's the active feature-branch checkout — they ride the feature PR, as in spec §17, with no separate learning PR. When `pr_target != metadata_branch`, that's `chore/sparkle-admin` instead — they reach `metadata_branch` on the admin PR. Either way it remains per-ship consolidation in a single commit; `/sparkle:ship` is still the only command that mutates `_learned/`.
 
 **Baseline reads**: list rules via `git ls-tree <metadata_branch> .sparkle/agent-rules/_learned/` and read each via `git show <metadata_branch>:.sparkle/agent-rules/_learned/<file>.md`. If the feature branch tip already carries `_learned/` edits (e.g., a rebase brought them in), prefer the branch-tip version.
 
@@ -327,13 +327,13 @@ FOR each active learned rule file:
 
 #### Reindex
 
-If any files were changed, run `/sparkle:rules-index` to update the agent-rules index. `agent-rules-index.md` is Core State, so the index update lands wherever the `_learned/` edits did (the feature branch when collapsed; `chore/sparkle-admin` when split — see `land.archive` § Route Bookkeeping by Taxonomy Bucket).
+If any files were changed, run `/sparkle:rules-index` to update the agent-rules index. `agent-rules-index.md` is Core State, so the index update lands wherever the `_learned/` edits did (the feature branch when collapsed; `chore/sparkle-admin` when split — see the close-out § Route Bookkeeping by Taxonomy Bucket).
 
-**Note for `land.pr`**: if consolidation merged, retired, expired, or pruned anything (a **mutating** change, vs. purely additive new evidence), the PR body must carry a `REVIEW: mutating change` callout and the `sparkle:learning-consolidation` label.
+**Note for the PR**: if consolidation merged, retired, expired, or pruned anything (a **mutating** change, vs. purely additive new evidence), the PR body must carry a `REVIEW: mutating change` callout and the `sparkle:learning-consolidation` label.
 
 ---
 
-### `land.archive` — Archive Docs, Freshness Checks, Ledger, Mark Complete, Route Bookkeeping (TASK CLOSE-OUT ONLY)
+### The close-out — Archive Docs, Freshness Checks, Futures Ledger, Mark Complete, Route Bookkeeping (TASK CLOSE-OUT ONLY)
 
 #### Create Task Close-Out
 
@@ -405,7 +405,7 @@ Run /sparkle:verify e2e <slug> before shipping, OR set e2e_required_for_archive
 to false in sparkle-config.md if you want to ship without E2E.
 ```
 
-**STOP** — do not proceed to `land.pr`.
+**STOP** — do not proceed to the PR.
 
 #### Futures Ledger (measurement, never a gate)
 
@@ -579,11 +579,6 @@ marker is **Work-Specific** → feature branch; the roadmap feature status is **
 **Completed**: [current date]
 ```
 
-Close the ledger's `learn.rules-extract` and `land.archive` entries as they are
-done, each with the `next` it hands to. `land.pr` closes once the PR
-exists (below), and `land.worktree-clean` is `/sparkle:go cleanup`'s node, not this
-command's.
-
 **Update the Roadmap Feature's Status.** The task file's frontmatter names its feature (`feature: <feat-slug>`). The graph itself is not edited — the close-out document is what marks this task `done`:
 
 - `roadmap/<feat-slug>.md` is **Core State** → it is written in the Core State target checkout (below). Baseline content from `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md`.
@@ -602,11 +597,11 @@ This decides **where** the artifacts produced above are committed. Read `metadat
 IF pr_target == metadata_branch  (COLLAPSED — single-branch default):
     → Write ALL of the above in the active feature-branch checkout.
       Everything rides the one feature PR to pr_target (== metadata_branch).
-      This is the legacy behavior — proceed to land.pr unchanged.
+      This is the legacy behavior — proceed to the PR step unchanged.
 
 ELSE  (SPLIT — distinct pr_target such as dev):
     1. Work-Specific: ensure the tasks/<slug>.md COMPLETE marker is committed on
-       the feature branch (it is pushed + PR'd in land.pr).
+       the feature branch (it is pushed + PR'd in the PR step).
     2. Core State: write completed/<slug>-closeout.md, the _learned/** consolidation,
        the futures-ledger.md row (and any roadmap item a threshold crossing or a
        promoted structural observation opened or appended to),
@@ -625,21 +620,13 @@ ELSE  (SPLIT — distinct pr_target such as dev):
 
 ---
 
-### `land.pr` — Git Operations & Pull Request (TASK CLOSE-OUT ONLY - If Git Repository)
+### The PR — Git Operations & Pull Request (TASK CLOSE-OUT ONLY - If Git Repository)
 
-**ONLY for Mode B.** Skip for Phase Close-Outs (Mode A commits in its own step). This node handles the **feature PR to `pr_target`** (code + Work-Specific docs). The Core State admin PR, when split, was already pushed in `land.archive` § Route Bookkeeping by Taxonomy Bucket.
+**ONLY for Mode B.** Skip for Phase Close-Outs (Mode A commits in its own step). This step handles the **feature PR to `pr_target`** (code + Work-Specific docs). The Core State admin PR, when split, was already pushed in the close-out § Route Bookkeeping by Taxonomy Bucket.
 
-Open `land.pr` on the ledger — `--can-enter`, then append the entry with
-`entered` set (`${CLAUDE_PLUGIN_ROOT}/context/workflow-graph.md`), **before** any of
-the checks below. A HALT further down (missing commit, orphaned files, no `gh`, no
-remote) must still leave this entry on the ledger — `entered` with no `completed` is
-the interruption record, not an omission. Set `completed` and `next` only once the
-PR exists (or the local-merge lands).
+If not a git repository, skip to § Report.
 
-If not a git repository, close this entry now (`result: skipped_not_a_git_repo`) and
-skip to § Report.
-
-Read git config from `git show <metadata_branch>:.sparkle/sparkle-config.md`: `metadata_branch`, `protected_branches`, `pr_target`, `archive_strategy`. Read the task header (the branch-tip state from `entry.branch-check`) for **Latest Commit** SHA, **Branch**, and **Worktree** path. If no commit SHA exists, display error and STOP:
+Read git config from `git show <metadata_branch>:.sparkle/sparkle-config.md`: `metadata_branch`, `protected_branches`, `pr_target`, `archive_strategy`. Read the task header (the branch-tip state from the checkout) for **Latest Commit** SHA, **Branch**, and **Worktree** path. If no commit SHA exists, display error and STOP:
 ```
 ⚠️  ERROR: No git commit found
 
@@ -659,7 +646,7 @@ This file contains the mandatory safety gate: comprehensive checking for uncommi
 
 After the gate passes, **commit the Work-Specific edits to the feature branch** with a conventional message:
 - **Collapsed** (`pr_target == metadata_branch`): commit the full close-out-doc/`_learned/`-consolidation/task-COMPLETE/roadmap-update set to the feature branch, e.g. `<slug>: close out task (status COMPLETE, learning consolidation)`.
-- **Split**: the Core State edits (close-out doc, `_learned/`, roadmap status) were already committed + pushed to `chore/sparkle-admin` in `land.archive` § Route Bookkeeping by Taxonomy Bucket; here commit only the Work-Specific `tasks/<slug>.md` COMPLETE marker to the feature branch, e.g. `<slug>: mark task COMPLETE`.
+- **Split**: the Core State edits (close-out doc, `_learned/`, roadmap status) were already committed + pushed to `chore/sparkle-admin` in the close-out § Route Bookkeeping by Taxonomy Bucket; here commit only the Work-Specific `tasks/<slug>.md` COMPLETE marker to the feature branch, e.g. `<slug>: mark task COMPLETE`.
 
 #### Strategy Selection, then Push & PR OR Local Merge
 
@@ -686,7 +673,7 @@ Title, body, labels, and callouts follow `${CLAUDE_PLUGIN_ROOT}/context/pr-conve
 
 ---
 
-### `land.worktree-clean` — Worktree (TASK CLOSE-OUT ONLY)
+### Worktree cleanup — Worktree (TASK CLOSE-OUT ONLY)
 
 **If Strategy A (`push-and-pr`)**: the worktree and feature branch **stay in place** — the PR is open and review may require follow-up commits. Cleanup is automatic and owned by `/sparkle:go cleanup`, not this command: **when the PR merges, sparkle removes the worktree and prunes at the next discovery** (spec §10). Display:
 

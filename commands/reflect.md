@@ -10,16 +10,16 @@ Creates a comprehensive reflection document analyzing the completed task impleme
 ## Entry
 
 **Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`**, then
-enter `learn.reflect`. Deltas for this command:
+reflect. Deltas for this command:
 
-- `entry.slug-check` requires a slug: `Usage: /sparkle:reflect <slug>`. The
+- Slug resolution requires a slug: `Usage: /sparkle:reflect <slug>`. The
   branch is `feature/<slug>`, or `task/<slug>` for a fast task.
-- `entry.sync-check` is live — reflection resumes an existing branch.
-- `entry.phase-gate` executes the **Phase Gate: /sparkle:reflect** section of
+- The branch sync runs — reflection works on an existing branch.
+- The phase gate executes the **Phase Gate: /sparkle:reflect** section of
   `phase-gates.md`, plus any Reference Integrity Checks that apply to the task
   file (creative-phase references marked complete, for instance —
   `${CLAUDE_PLUGIN_ROOT}/context/phase-gates/reference-integrity.md`).
-- `--offline` skips `entry.discovery-check`'s fetch with a
+- `--offline` skips discovery's fetch with a
   `WARNING: cached refs only` banner.
 
 ---
@@ -62,7 +62,7 @@ enter `learn.reflect`. Deltas for this command:
 3. **DOCUMENTATION** - Reflection document must be created
 4. **NO IMPLEMENTATION** - Do NOT implement ecosystem improvement suggestions
 5. **NO RULE MUTATION** - Do NOT touch `.sparkle/agent-rules/_learned/` — learnings stay in the reflection document's Extractable Learnings section; rule extraction/consolidation happens at `/sparkle:ship` (spec §2)
-6. **NO ROADMAP MUTATION** - Do NOT touch `.sparkle/roadmap/` — structural observations stay in the reflection document's Technical Debt & Future Work section; promotion to `roadmap/` happens at `/sparkle:ship`'s `land.archive` § Promote Structural Observations. Reflection writes nothing outside its own document.
+6. **NO ROADMAP MUTATION** - Do NOT touch `.sparkle/roadmap/` — structural observations stay in the reflection document's Technical Debt & Future Work section; promotion to `roadmap/` happens at `/sparkle:ship`'s close-out § Promote Structural Observations. Reflection writes nothing outside its own document.
 
 ## Sparkle Integration
 
@@ -77,11 +77,11 @@ enter `learn.reflect`. Deltas for this command:
 - `.sparkle/reflection/<slug>-reflection.md`
 
 **Updates (in the active feature-branch checkout):**
-- `.sparkle/tasks/<slug>.md` - the `learn.reflect` ledger entry, closed
+- `.sparkle/tasks/<slug>.md` - the `**Reflection**:` header line
 
 **Branch routing (R5)**: All writes ride the active `feature/<slug>` branch — no PR yet (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`). The PR to `pr_target` is opened or extended at `/sparkle:ship`.
 
-**Removed in v2** (spec §2): the v1 registry and narrative log files no longer exist — git history + `_learned/*.md` frontmatter replace them. **Position** lives in the task file's `## Workflow Provenance` ledger; the header `**Status**` field is only the coarse `INITIALIZED` → `COMPLETE` marker `/sparkle:ship` flips, and is advisory.
+**Removed in v2** (spec §2): the v1 registry and narrative log files no longer exist — git history + `_learned/*.md` frontmatter replace them. Where a task stands is read from git by the plan view (`scripts/scout-ready.sh`); the header `**Status**` field is only the coarse `INITIALIZED` → `COMPLETE` marker `/sparkle:ship` flips, and is advisory.
 
 ---
 
@@ -89,17 +89,16 @@ enter `learn.reflect`. Deltas for this command:
 
 ### Step 1: Verify Prerequisites
 
-From the task state read at `entry.branch-check`, verify:
+From the task state read at the checkout, verify:
 
 1. **Check Implementation Roadmap**
    - All implementation phases must be marked `[x]` complete
    - If any phases are `[ ]` incomplete, display error and STOP
 
-2. **Check the ledger**
-   - The item should sit at `verify.e2e-fork` or `verify.e2e-gate`, handing to
-     `learn.reflect`. `entry.phase-gate` has already checked this; the point here
-     is to notice a re-run — if `learn.reflect` is already closed, warn and ask
-     the human to confirm before entering it again.
+2. **Check for an earlier reflection**
+   - The phase gate has already checked that the build is finished; the point here
+     is to notice a re-run — if `.sparkle/reflection/<slug>-reflection.md` already
+     exists on the branch, warn and ask the human to confirm before writing it again.
 
 **If Prerequisites NOT Met:**
 ```
@@ -117,9 +116,6 @@ Resolution: Run /sparkle:build <slug> to complete remaining implementation phase
 **STOP** - Do not proceed.
 
 **If Prerequisites Met:**
-
-Open `learn.reflect` on the ledger — `--can-enter`, then append the entry with
-`entered` set. It stays open for the rest of this command.
 
 Log: "✅ Prerequisites verified - all [N] implementation phases complete"
 
@@ -318,18 +314,14 @@ Read the task file header for **Worktree** path and **Branch** info.
 **Reflection**: .sparkle/reflection/<slug>-reflection.md
 ```
 
-**Close `learn.reflect` on the ledger**: set `completed` and
-`next: learn.rules-extract`.
-
-(Commit and push the header and ledger update with the same commit, or amend
+(Commit and push the header update with the reflection, in the same commit, or amend
 before pushing.)
 
 ---
 
 ### Step 5: Report Completion
 
-`learn.reflect` was closed with `next: learn.rules-extract` in Step 4. Nothing
-further needs recording.
+Nothing further needs recording: the reflection document on the branch is the record.
 
 **Output:**
 
@@ -428,13 +420,12 @@ Manual commit:
 
 This will:
 1. Run discovery, halt on uncommitted Sparkle edits, and resolve the task slug
-2. Run the entry lane (entry-lane.md) — sync, phase gate, and resumption included
+2. Run the entry lane (entry-lane.md) — sync and phase gate included
 3. Verify all implementation phases are complete
 4. Load the reflection context
 5. Spawn Reflection Agent to create reflection document
 6. Commit reflection to the active feature branch (if repository)
-7. Close learn.reflect on the ledger
-8. Suggest /sparkle:ship <slug>
+7. Suggest /sparkle:ship <slug>
 
 ---
 

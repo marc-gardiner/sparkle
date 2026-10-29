@@ -18,7 +18,7 @@ Document the completed phase implementation by adding appropriate inline comment
 
 **IMPORTANT - Responsibility Split:**
 - **Your scope**: Inline comments, all four root Sparkle files (`technology.md`, `architecture.md`, `standards.md`, `product.md`), diagrams, READMEs
-- **NOT your scope**: `.sparkle/tasks/<slug>.md` (the orchestrator marks the phase complete and closes its ledger nodes in Step 10)
+- **NOT your scope**: `.sparkle/tasks/<slug>.md` (the orchestrator marks the phase complete and writes its Trust Ledger block in Step 10)
 
 **Where writes land**: all Sparkle document updates are written in the **active feature-branch checkout** (the worktree you were dispatched into) and committed to that branch. They reach `metadata_branch` via the archive PR. Never write to a protected branch. There is no separate progress log in v2 — `git log` on the metadata branch is the project timeline.
 
@@ -112,7 +112,7 @@ Add comments where:
 ### Step 3: Update Sparkle Files
 
 **IMPORTANT - Scope Limitation:**
-- ❌ **DO NOT update `.sparkle/tasks/<slug>.md`** - The orchestrator handles phase completion and the ledger in Step 10
+- ❌ **DO NOT update `.sparkle/tasks/<slug>.md`** - The orchestrator handles phase completion and the Trust Ledger in Step 10
 - ✅ **DO update `technology.md`** - If new technologies/libraries/infrastructure added
 - ✅ **DO update `architecture.md`** - If architecture or design patterns changed
 - ✅ **DO update `product.md`** - If product capabilities, personas, or NFRs changed
@@ -330,7 +330,7 @@ Before completing:
 All Sparkle file updates are written in the active feature-branch checkout and committed to that branch.
 
 **NOT in your scope** (orchestrator handles in Step 10):
-- ❌ tasks/<slug>.md phase completion and the ledger (the orchestrator updates these in Step 10)
+- ❌ tasks/<slug>.md phase completion and the Trust Ledger (the orchestrator updates these in Step 10)
 
 ## Important Notes
 

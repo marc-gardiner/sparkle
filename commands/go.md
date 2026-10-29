@@ -12,20 +12,19 @@ The one command a team member needs to know. With no argument, `/sparkle:go` ins
 ## Entry
 
 **Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.** `/sparkle:go`
-is a query — it reports where work is, it does not move it — so it **records no
-provenance** (`entry-lane.md` § The lane is per-invocation). Deltas:
+is a query — it reports where work is, it does not move it. Deltas:
 
-- `entry.discovery-check` fetches in the **background** and shows a "syncing…"
+- Discovery fetches in the **background** and shows a "syncing…"
   indicator, displaying cached results immediately (`discovery.md` § Fetch
   Policy). `--offline` skips it with a `WARNING: cached refs only` banner.
-- `entry.clean-tree-check` skips — bare `go` and `status` write nothing.
-- `cleanup` is the exception: it performs `land.worktree-clean`, so it runs the
-  full lane and records that node.
+- The clean-tree check does not apply — bare `go` and `status` write nothing.
+- `cleanup` is the exception: it performs worktree cleanup, so it runs the
+  full lane.
 
 When inference dispatches to a mutating command (build/reflect/archive), that
 command runs its own entry lane — do not skip it on the grounds that this one
-already ran. `entry.discovery-check`'s `skip_when: discovery_ran_this_session`
-covers the fetch; the rest of the lane is about the work item, which `go` did not
+already ran. Discovery does not run twice in one session (`entry-lane.md` § When a
+step does not apply); the rest of the lane is about the work item, which `go` did not
 resolve.
 
 ---

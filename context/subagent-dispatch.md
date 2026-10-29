@@ -61,7 +61,7 @@ Do **NOT** use any of these to detect or await a child's completion:
   blocked waiting** — and the control signal never arrives.
 - **Agent-ID capture + `TaskOutput` polling.** Storing a child's agent ID to poll its
   status later. With synchronous dispatch there is no window in which to poll: the
-  call has either returned (you have the result) or the process died (see § Resume).
+  call has either returned (you have the result) or the process died (see § A session that stopped).
 
 ## Parallelism — foreground-concurrent only
 
@@ -80,16 +80,17 @@ it **without** backgrounding:
   needs concurrent writers over overlapping files, give each its own worktree — but
   that is not the case today.)
 
-## Resume / interruption
+## A session that stopped
 
-Because dispatch is synchronous, **a subagent is never "RUNNING" across a resume.**
+Because dispatch is synchronous, **a subagent is never "RUNNING" across sessions.**
 Either the dispatch returned (its work is captured, and — for build workers — its
 artifacts were committed at the phase boundary) or the orchestrator was killed
 mid-dispatch, in which case the child died with it and left **no committed
-artifacts**. Resumption therefore never reattaches to a live child and never polls an
-agent ID: it reads the last on-disk state (the task file's ledger, plus which output files exist) and
-**re-dispatches the interrupted step** from clean state. There are no live agent
-handles to recover.
+artifacts**. Running the command again therefore never reattaches to a live child and
+never polls an agent ID: it reads what is on the branch (the task file, plus which
+output files exist) and **re-dispatches the step whose output is missing** from clean
+state. There are no live agent handles to recover (`entry-lane.md` § A command that
+stops part-way).
 
 ## Why (the deadlock mechanism, for context)
 

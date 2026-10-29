@@ -2,7 +2,8 @@
 # Repro tests for scripts/. See .untracked/bug-hunt-2026-08-28.md.
 #
 # BUG-04 and BUG-05 are fixed and their cases now run unconditionally. BUG-06,
-# 07, 08, 09, 11, 12, 19 and 20 are still gated.
+# 07, 08, 09, 11, 19 and 20 are still gated. BUG-12's cases left with
+# workflow-position.sh and provenance-validator.sh (ROADMAP.md Phase 97).
 
 . "$(dirname "$0")/gate.sh"
 
@@ -230,48 +231,6 @@ t "BUG-11 control: unpadded iteration numbers name the later log correctly"
   run_cmd bash "$INVESTIGATION_GUARD" \
     "$TEST_TMP/iter2/loop-iter-7.md" "$TEST_TMP/iter2/loop-iter-8.md"
   expect_out "loop-iter-8.md reproduces the identical failure"
-
-# ---------------------------------------------------------------------------
-# BUG-12  workflow-position.sh:63-72 and provenance-validator.sh:70-79
-#
-# Both scripts share an extract() whose `seeking` flag is never cleared at the
-# next "## " heading, so when the Workflow Provenance section carries no fenced
-# block the extractor walks on and returns the NEXT fenced block in the file,
-# from an unrelated section. A task that has not started is then reported as
-# sitting mid-lane, and the fail-closed gate judges a ledger the task does not
-# have.
-# ---------------------------------------------------------------------------
-
-write_leaky_task() { # write_leaky_task <path> <node-id>
-  cat > "$1" <<EOF
-# Task
-
-## Workflow Provenance
-
-_Nothing recorded yet._
-
-## Notes
-
-An example of what a ledger entry looks like:
-
-\`\`\`yaml
-provenance:
-  - node: $2
-    entered: 2026-01-01T00:00:00Z
-\`\`\`
-EOF
-}
-
-t "BUG-12: an empty Workflow Provenance section reports 'not started'"
-  write_leaky_task "$TEST_TMP/leaky.md" "land.pr"
-  run_cmd bash "$WORKFLOW_POSITION" "$TEST_TMP/leaky.md"
-  expect_out "not started"
-  expect_no_out "land.pr"
-
-t "BUG-12: the provenance gate does not judge another section's yaml"
-  write_leaky_task "$TEST_TMP/leaky2.md" "totally.bogus-node"
-  run_cmd bash "$PROVENANCE_VALIDATOR" "$TEST_TMP/leaky2.md"
-  expect_no_out "totally.bogus-node"
 
 # ---------------------------------------------------------------------------
 # BUG-18  lib/taxonomy-sets.sh — FIXED, kept as a regression test

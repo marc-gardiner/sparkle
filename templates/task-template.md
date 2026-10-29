@@ -10,10 +10,10 @@ status: INITIALIZED
      graph (taxonomy://SCOUT_TASK_FIELDS, context/scout.md). -->
 **Route**: [fast | full]
 <!-- Status is COARSE and binary: INITIALIZED until /sparkle:ship flips it to
-     COMPLETE. It is NOT the item's position — that is a node id in the
-     ## Workflow Provenance ledger below. Do not reintroduce intermediate
-     tokens here; ROADMAP.md Phase 7 deleted them for being a second, driftable
-     copy of what the ledger already says. -->
+     COMPLETE. It is NOT the item's position — the task file records no
+     position; git does (scripts/scout-ready.sh, the plan view). Do not
+     reintroduce intermediate tokens here; ROADMAP.md Phase 7 deleted them for
+     being a second, driftable copy of state kept elsewhere. -->
 **Status**: INITIALIZED
 **Roadmap**: [feat-slug or N/A]
 **Branch**: [task/<slug> or feature/<slug>]
@@ -120,48 +120,6 @@ status: INITIALIZED
      not a naming preference. -->
 
 - [ ] [Architecture | User Journey | UI/UX | Algorithm] design → pending
-
----
-
-## Workflow Provenance
-
-<!--
-  The item's committed path through the workflow graph, and the path it actually
-  took. Contract: ${CLAUDE_PLUGIN_ROOT}/context/workflow-graph.md.
-
-  `itineraries` is written once at the plan-approval gate and only ever changed
-  by a recorded amend/replan/restart. `provenance` is APPEND-ONLY: one entry per
-  node entered, `entered` when you start it, `completed` + `next` when you finish.
-
-  Before entering a node, check that it is permitted — this is the gate, and it
-  fails closed:
-    scripts/provenance-validator.sh .sparkle/tasks/<slug>.md --can-enter <node-id>
-
-  An entry with `entered` and no `completed` is an interruption, not an error.
-  That is the resumption signal, and it is why nothing here needs a "can resume"
-  flag. Do not hand-edit to tidy it: this block is the evidence the run was legal.
--->
-
-```yaml
-itineraries:
-  - version: 1
-    status: active
-    confirmed_by: [who approved the plan]
-    confirmed_at: [ISO-8601 UTC]
-    # Add spec.design if a creative phase was flagged, and verify.e2e-gate if
-    # this repo has E2E configured and the task ships an end-user journey. Those
-    # are the optional nodes — including one you do not visit fails the run just
-    # as surely as visiting one you did not list.
-    nodes: [spec.intake, spec.route-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.phase-gate, verify.verify-gate, verify.e2e-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]
-    budgets:
-      build.phase-each: [phase count from the Implementation Roadmap]
-provenance:
-  - node: spec.intake
-    entered: [ISO-8601 UTC]
-    completed: [ISO-8601 UTC]
-    input: {class: state, result: created}
-    next: spec.route-fork
-```
 
 ---
 
