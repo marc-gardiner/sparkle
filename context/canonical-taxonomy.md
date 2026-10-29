@@ -14,7 +14,6 @@
 #   taxonomy://CREATIVE_PHASE_TYPE
 #   taxonomy://VERDICT
 #   taxonomy://FINDING_SEVERITY
-#   taxonomy://COMPLEXITY_LEVEL
 #   taxonomy://SCOUT_TASK_FIELDS
 #
 # Version: 1.0 (this file's own version, not the plugin's)
@@ -170,7 +169,7 @@ ALLOWED SECTIONS (exact strings):
   Specification           the spec — sub-headers are taxonomy://SPEC_SECTION_HEADERS
   Test Strategy           sub-headers are taxonomy://TEST_STRATEGY_HEADERS
   Implementation Roadmap  new source files and the phase list
-  Completed Bug Fixes     Level 1 only — /sparkle:task's record, in place of Implementation Roadmap
+  Completed Bug Fixes     fast tasks only — /sparkle:task's record, in place of Implementation Roadmap
   Creative Phases         one entry per taxonomy://CREATIVE_PHASE_TYPE
   Workflow Provenance     the committed itinerary and the append-only ledger
   Guard & Recovery Log    written by /sparkle:build — observed guard/recovery signals
@@ -270,7 +269,7 @@ ALLOWED VALUES (exact strings, case-sensitive):
 ```
 
 Written in a task file as `[Type] design`, e.g. `- [ ] User Journey design → pending`.
-`User Journey` is required for Level 3-4 and normally runs first — see `commands/design.md`.
+`User Journey` normally runs first in a design task that has a user-facing flow — see `commands/design.md`.
 
 ---
 
@@ -312,21 +311,6 @@ findings routes back to the build via `verify.e2e-gate`'s failure edge
 
 Leave `taxonomy://AC_PRIORITY` (MUST / SHOULD / COULD) alone — that is MoSCoW, a
 requirement-priority scale, not this severity axis.
-
----
-
-## `taxonomy://COMPLEXITY_LEVEL` — Task Complexity Levels
-
-The value of a task file's `**Complexity**: Level [N]` field. Scoring and routing are both
-`context/complexity-evaluation.md`, which every complexity-scoring command loads directly.
-
-```
-ALLOWED VALUES (exact strings, case-sensitive):
-  1    bug fix, typo, config change, single file
-  2    simple enhancement, requirements clear, no design decision
-  3    design decision needed, multiple components
-  4    architectural / system-wide / phased / multi-creative
-```
 
 ---
 

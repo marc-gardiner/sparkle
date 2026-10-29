@@ -34,7 +34,7 @@ Sparkle is a structured process layered on top of Claude Code that fixes this. T
 
 - **It never forgets.** Every decision, plan, and piece of progress gets written to a folder of files in your project (the `.sparkle/` folder). Every AI helper reads from and writes to the same folder, so picking a task back up tomorrow — or having a teammate pick it up — starts from the full picture, not a blank slate.
 - **It proves the work, not just claims it.** Before any code gets written, a test is written that describes what "working" looks like. The code isn't considered done until that test passes. This is called **Test-Driven Development (TDD)**, and Sparkle enforces it — there's no "I'll add tests later."
-- **It matches effort to the size of the job.** A one-line typo fix and a new payment system shouldn't go through the same process. Sparkle sorts every piece of work into one of four **Complexity Levels** and only asks for as much planning, design, and review as that level actually needs.
+- **It matches effort to the size of the job.** A one-line typo fix and a new payment system shouldn't go through the same process. Before anything is built, a helper called **Scout** reads the code the work touches, measures it, and splits it into tasks small enough to finish in one sitting. Small tasks take a short path; bigger ones get a plan first.
 
 The result: you (or a small team) can hand Claude real, unsupervised chunks of work and trust that it stays organized, tested, and reviewable.
 
@@ -58,18 +58,18 @@ A **Pull Request** is a formal request to merge one branch's changes back into t
 
 When you set Sparkle up in a project, it creates a `.sparkle/` folder. This isn't code — it's the project's shared brain: what the product is, what's being built, what decisions were made and why, what's finished, and what's next. Every command and every AI helper reads this folder before doing anything, and updates it as it works.
 
-### Complexity Levels (1 through 4)
+### Scout and its task list
 
-Every piece of work gets sorted into a level before anything is built:
+Before anything is built, **Scout** looks at what you asked for. It reads the actual code the work would touch, counts how big those files are, and splits the work into a short list of tasks — each one small enough for Claude to finish in one session without running out of room to think. If something needs a decision first ("how should this screen work?"), that decision becomes its own task, at the front of the list.
 
-| Level | What it looks like | How much process it gets |
+You see the list as a table and approve it — or change it first. Sparkle saves it, so tomorrow (or a teammate) can pick up the next task without starting over. Each task gets one of two routes:
+
+| Route | What it looks like | How much process it gets |
 |---|---|---|
-| **1** | A typo, a broken link, a one-line bug fix | Minimal — jump straight to a fix |
-| **2** | A small new feature with an obvious approach | A short plan, then build |
-| **3** | A feature that needs a design decision (how should this screen work? how should this be structured?) | Plan → design → build, in stages |
-| **4** | Something that touches the whole system (a new architecture, a major integration) | Full plan → design → build in reviewed phases → mandatory wrap-up |
+| **fast** | A typo, a broken link, a small fix — at most 3 files, nothing to decide | Minimal — jump straight to a tested fix |
+| **full** | Anything bigger, or anything that needs a decision | A plan, a design if needed, then build |
 
-You rarely have to decide the level yourself — Sparkle asks a few questions and figures it out.
+You never have to guess the size yourself — Scout measures it.
 
 ### Slugs
 
@@ -161,7 +161,7 @@ It also has a few subcommands:
 
 ## 6. Your First Task, Start to Finish
 
-Let's walk through the simplest possible case — a Level 1 quick fix — end to end.
+Let's walk through the simplest possible case — a quick fix — end to end.
 
 ### Step 1: Describe the task
 
@@ -169,12 +169,11 @@ Let's walk through the simplest possible case — a Level 1 quick fix — end to
 /sparkle:task Fix the typo in the welcome email subject line
 ```
 
-Sparkle asks itself a few quick questions ("is this a bug fix or typo? does it touch one file?") and decides this is Level 1. It then:
+Scout reads the code, finds the one file involved, and shows you a one-row table: one task, `fix-typo-welcome-email-subject`, route **fast**. You approve it. Because it's a single fast task, Sparkle carries straight on:
 
-- Generates a slug: `fix-typo-welcome-email-subject`
 - Creates a branch for it: `task/fix-typo-welcome-email-subject`
 - Writes a task file describing what's being done
-- Immediately writes a test proving the correct subject line, fixes the code, and confirms the test now passes — all in one continuous pass, since Level 1 work skips the heavier multi-step process bigger tasks get
+- Immediately writes a test proving the correct subject line, fixes the code, and confirms the test now passes — all in one continuous pass, since fast tasks skip the heavier multi-step process bigger tasks get
 
 ### Step 2: Review
 
@@ -200,7 +199,7 @@ That's the entire loop for small work: describe it, let Sparkle build it, review
 
 ## 7. A Bigger Example: Building a Real Feature
 
-Now the Level 2-4 path — for anything that needs actual planning. There are two ways to start this: the conversational way (recommended if you're new) or the explicit step-by-step way.
+Now the full path — for anything that needs actual planning. There are two ways to start this: the conversational way (recommended if you're new) or the explicit step-by-step way.
 
 ### Option A — Just talk about it (`/sparkle:brainstorm`)
 
@@ -210,7 +209,7 @@ Now the Level 2-4 path — for anything that needs actual planning. There are tw
 
 This starts a back-and-forth conversation. Sparkle asks one question at a time (never a wall of questions at once), grounds every question in what it already knows about your product, proposes a couple of different approaches with trade-offs, and walks you through the design section by section, asking for your approval as it goes. Nothing gets written to disk until you approve the whole design.
 
-Once you approve, it automatically creates everything a step-by-step planning session would have produced — the roadmap entry, the task plan, and the design document — on a dedicated branch, and tells you what to run next (usually `/sparkle:build`).
+Once you approve, it writes the design down and hands it to Scout, which splits it into tasks for you to approve — for password reset, maybe "the reset request form", "the email and reset link", and "the new-password screen". It saves both and tells you which task to start first.
 
 This is the easier on-ramp if you don't yet have a strong opinion about how the feature should work.
 
@@ -224,38 +223,36 @@ If you already know roughly what you want and prefer to drive each stage yoursel
 /sparkle:roadmap feature create Password Reset via Email
 ```
 
-Sparkle evaluates how big this is (Level 2? Level 3?) and records the feature. This is your project's running list of "things we plan to build" — visible any time with `/sparkle:roadmap view`.
+Scout splits the feature into tasks and shows you the list to approve — say `reset-request-form`, `reset-email-link`, and `new-password-screen`, each with what it waits on. Sparkle records the feature and its tasks. This is your project's running list of "things we plan to build" — visible any time with `/sparkle:roadmap view`. Each step below is for one task; `/sparkle:go` always tells you which task is ready next.
 
-**2. Plan it.**
+**2. Plan the first task.**
 
 ```
-/sparkle:plan password-reset-via-email
+/sparkle:plan reset-request-form
 ```
 
 Sparkle reads everything it knows about your product and codebase, then drafts a specification — what triggers this feature, what "success" looks like, exactly which button/page/message is involved. You review it: approve as-is, request changes, or flag that a design decision is still needed.
 
 **3. Design it, if needed.**
 
-For Level 3+ features (or Level 2 features where something's still unclear), Sparkle runs a **creative phase**:
+When the task is a decision Scout split out, or the plan found something still unclear, Sparkle runs a **creative phase**:
 
 ```
-/sparkle:design password-reset-via-email
+/sparkle:design reset-request-form
 ```
 
 This spins up specialized design helpers — for the on-screen experience, for the overall structure, for tricky logic — and produces a written design document you approve before any code is touched.
 
-**4. Build it, one phase at a time.**
+**4. Build it.**
 
 ```
-/sparkle:build password-reset-via-email
+/sparkle:build reset-request-form
 ```
 
-Bigger features are broken into phases (e.g., "Phase 1: the reset request form," "Phase 2: the email + reset link," "Phase 3: the new-password screen"). Each call to `/sparkle:build` completes exactly **one phase** — writes tests first, writes code to pass them, checks the code for quality, updates Sparkle files — and then stops so you can check the phase's evidence (tests, mutation score, what was left untested) and approve it before continuing.
-
-Run it again for the next phase:
+Each call to `/sparkle:build` completes exactly **one phase** — writes tests first, writes code to pass them, checks the code for quality, updates Sparkle files — and then stops so you can check the phase's evidence (tests, mutation score, what was left untested) and approve it before continuing. Because Scout already sized each task to one session, most tasks are a single phase. If a plan does have more than one, run it again for the next:
 
 ```
-/sparkle:build password-reset-via-email
+/sparkle:build reset-request-form
 ```
 
 ...and keep going until it tells you `BUILD_COMPLETE`.
@@ -265,7 +262,7 @@ Run it again for the next phase:
 **5. Test it like a real user (recommended).**
 
 ```
-/sparkle:verify e2e password-reset-via-email
+/sparkle:verify e2e reset-request-form
 ```
 
 Sparkle drives an actual browser through the feature — clicking, typing, checking what appears on screen — playing the role of a real user, including checking accessibility. It reports anything broken or confusing, categorized by severity. On a full pass, it also writes an automated test that future builds can re-run to catch regressions. (One-time setup: run `/sparkle:ignite e2e` the first time you use this in a project.)
@@ -273,7 +270,7 @@ Sparkle drives an actual browser through the feature — clicking, typing, check
 **6. Reflect.**
 
 ```
-/sparkle:reflect password-reset-via-email
+/sparkle:reflect reset-request-form
 ```
 
 A short retrospective: what worked, what to improve. Sparkle also extracts any reusable lessons and quietly folds them into a "learned rules" file so future tasks benefit automatically — you don't have to re-explain the same correction twice.
@@ -281,10 +278,10 @@ A short retrospective: what worked, what to improve. Sparkle also extracts any r
 **7. Ship it.**
 
 ```
-/sparkle:ship password-reset-via-email
+/sparkle:ship reset-request-form
 ```
 
-Writes the final summary, marks the task complete, and opens the Pull Request. Review it, merge it, done.
+Writes the final summary, marks the task complete, and opens the Pull Request. Review it, merge it. That summary is also what tells Scout's list the task is done, so the tasks that were waiting on it become ready — run `/sparkle:go` to see the next one.
 
 ---
 
@@ -304,10 +301,10 @@ Every command starts with `/sparkle:`. Arguments in `<angle brackets>` are requi
 
 | Command | What it does |
 |---|---|
-| `/sparkle:brainstorm <idea>` | Turn a rough idea into a fully planned, ready-to-build task through conversation. Combines roadmap + plan + design into one dialogue. |
-| `/sparkle:task <description>` | Quick-start a Level 1 fix — no roadmap or planning ceremony. |
-| `/sparkle:roadmap [subcommand]` | Manage the running list of features and releases (see table below). |
-| `/sparkle:plan <slug>` | Write a detailed implementation plan for a Level 2-4 task already on the roadmap. |
+| `/sparkle:brainstorm <idea>` | Turn a rough idea into an approved design through conversation, then let Scout split it into tasks. |
+| `/sparkle:task "<request>"` | Scout any request into tasks; a single small task runs straight through. `/sparkle:task <task-slug>` starts a fast task from the list. |
+| `/sparkle:roadmap [subcommand]` | Manage the running list of features, their tasks, and releases (see table below). |
+| `/sparkle:plan <task-slug>` | Write a detailed plan for one full task from Scout's list. |
 | `/sparkle:research <question>` | Before committing to an approach on something genuinely uncertain, research it first — surveys documentation, real-world usage, and known pitfalls, then gives a verdict (adopt it / borrow the idea / treat it as a trap / decide later). Optional, used for higher-stakes unknowns. |
 | `/sparkle:design <slug>` | Explore and settle a design decision (how a screen should work, how a system should be structured, how a tricky algorithm should behave) before building. |
 
@@ -316,7 +313,8 @@ Every command starts with `/sparkle:`. Arguments in `<angle brackets>` are requi
 ```
 /sparkle:roadmap view                              # see the whole roadmap
 /sparkle:roadmap view v1.0.0                        # see one release
-/sparkle:roadmap feature create [name]              # add a new feature to the backlog
+/sparkle:roadmap feature create [name]              # add a new feature; Scout splits it into tasks
+/sparkle:roadmap feature scout [feat-slug]          # re-split a feature whose task list is out of date
 /sparkle:roadmap feature update [feat-slug]         # edit a feature's description/priority
 /sparkle:roadmap feature move [feat-slug] [version] # reassign a feature to a different release
 /sparkle:roadmap version create [name]              # start a new release, e.g. v1.0.0
@@ -353,20 +351,20 @@ Every command starts with `/sparkle:`. Arguments in `<angle brackets>` are requi
 |---|---|
 | `/sparkle:rules-index` | Rebuilds the index of your custom project rules (see [§10](#10-teaching-sparkle-your-own-rules)). Sparkle usually does this automatically when needed. |
 
-### The typical path by complexity level
+### The typical path
 
 ```
-Level 1:  /sparkle:task → (build happens automatically) → /sparkle:ship
+Any request:  /sparkle:task "<request>"  (or /sparkle:brainstorm, or /sparkle:roadmap feature create)
+                → Scout's task list → you approve it
 
-Level 2:  /sparkle:roadmap feature create → /sparkle:plan → /sparkle:build
-              → (recommended) /sparkle:verify e2e → /sparkle:ship
+Then, one task at a time (/sparkle:go names the next one):
 
-Level 3-4: /sparkle:roadmap feature create → /sparkle:plan → /sparkle:design
-              → /sparkle:build (repeated per phase)
-              → /sparkle:verify e2e → /sparkle:reflect → /sparkle:ship
+  fast task:  /sparkle:task <slug> → (build happens automatically) → /sparkle:ship
+
+  full task:  /sparkle:plan <slug> → (/sparkle:design, if flagged) → /sparkle:build
+                → (recommended for a user-facing journey) /sparkle:verify e2e
+                → /sparkle:reflect → /sparkle:ship
 ```
-
-Or, for any level: skip straight to `/sparkle:brainstorm` and let the conversation figure out the right path.
 
 ---
 
@@ -441,8 +439,8 @@ This writes its fixes through the normal Pull Request process — it never silen
 **"Uncommitted Sparkle changes" halted a command.**
 Sparkle refuses to run when there are unsaved changes sitting in the `.sparkle/` folder — this is a deliberate safety rule, not a bug. Save (commit) or discard those changes first, then re-run the command. If you're not sure how, ask Claude directly: "I got an 'uncommitted Sparkle changes' error, can you help me commit or stash this?"
 
-**A command says my task's complexity is wrong.**
-Complexity gets re-evaluated as work goes on. If Sparkle discovers a "quick fix" is actually bigger than it looked, it will flag the escalation and suggest moving the task onto the full roadmap-plan path instead of pushing ahead undersized.
+**A task turned out bigger than Scout said.**
+It happens — a file nobody expected, a decision nobody named. Sparkle stops and says so rather than quietly growing the task. Re-split the feature with `/sparkle:roadmap feature scout <feat-slug>`; tasks already finished stay as they are, and you approve the new list.
 
 **I don't know what to run next.**
 Type `/sparkle:go`. It's designed exactly for this — it reads the state of your project and tells you.
@@ -460,7 +458,7 @@ At the end of every phase, `/sparkle:build` shows that phase's evidence before a
 Yes, if you turn it on. Put the folder that holds your universe in `.sparkle/sparkle-config.md`, under `## Story Complete`, as `universe_path` (for example `universe/my-product`). From then on `/sparkle:build` won't start until that folder exists and Story Complete's `nsm-validate` tool is installed, and every build phase runs `nsm-validate` before it commits. `/sparkle:task` quick fixes are asked to run it too, but that isn't enforced yet. If the universe itself has a problem, Sparkle stops and says so. If the check couldn't run at all (the tool isn't installed, or the folder is empty or wrong), it stops with a different message that tells you what to fix or install. What it does not check yet is whether your tests actually cover the universe's scenes; that comes later.
 
 **Do I have to use the step-by-step commands, or can I always just talk to it?**
-`/sparkle:brainstorm` works for anything — it infers the right complexity level and produces the same end result as the manual roadmap → plan → creative sequence. Use the explicit commands when you want more direct control over any one stage.
+`/sparkle:brainstorm` works for anything — it settles the design with you, then Scout splits it into tasks, the same as the manual route does. Use the explicit commands when you want more direct control over any one stage.
 
 ---
 
@@ -471,8 +469,9 @@ Yes, if you turn it on. Put the folder that holds your universe in `.sparkle/spa
 | **Agent / subagent** | A focused AI helper Sparkle spins up for one specific job (writing tests, reviewing code, designing a screen). Managed automatically — you don't talk to these directly. |
 | **Branch** | A separate, safe copy of the project for making changes without affecting the main version. |
 | **Commit** | A saved checkpoint of changes, with a short description of what changed. |
-| **Complexity Level** | A 1–4 rating (see [§2](#2-five-ideas-worth-understanding-before-you-start)) that decides how much process a piece of work goes through. |
-| **Feature** | A planned unit of work tracked on the roadmap, usually Level 2 or higher. |
+| **Feature** | A planned piece of work tracked on the roadmap. Scout splits it into tasks. |
+| **Route** | A task's path: **fast** (small, nothing to decide — straight to a tested fix) or **full** (plan first). Scout picks it; you approve it. |
+| **Scout** | The helper that reads the code a request touches, measures it, and splits the work into session-sized tasks for you to approve (see [§2](#2-five-ideas-worth-understanding-before-you-start)). |
 | **`.sparkle/` folder** | The `.sparkle/` folder — the project's shared, persistent record of context, decisions, and progress. |
 | **Phase** | One reviewable chunk of a multi-step build. Bigger features are split into several phases, each completed and checked before the next begins. |
 | **Pull Request (PR)** | A formal, reviewable request to merge a branch's changes into the main project. |

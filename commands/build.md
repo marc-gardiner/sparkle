@@ -1,5 +1,5 @@
 ---
-description: Write the failing tests, then the code that passes them — one phase per run. Level 2-4 only; Level 1 uses /sparkle:task instead
+description: Write the failing tests, then the code that passes them — one phase per run. For full tasks; a fast task runs through /sparkle:task instead
 argument-hint: <slug> [--offline] [--fresh]
 ---
 
@@ -24,7 +24,7 @@ and the orchestrator cannot be the one to open it. This command is the only acto
 runs before the dispatch, so it opens the phase here and the orchestrator resumes inside it.
 
 1. **Find the checkout.** `git worktree list --porcelain`, and take the path whose branch is
-   `refs/heads/feature/<slug>` or `refs/heads/task/<slug>` (a Level 1 task handed over by
+   `refs/heads/feature/<slug>` or `refs/heads/task/<slug>` (a fast task handed over by
    `/sparkle:task --full` is on `task/<slug>`). If no worktree holds either, use the current
    checkout when its branch is one of those two. If neither exists, skip to Step 3 and let
    the orchestrator report the missing branch.
@@ -106,7 +106,7 @@ closed by different actors.
 
 2. **Locate the worktree.** `git worktree list --porcelain` and find the path
    whose branch is `refs/heads/feature/<slug>` (or `refs/heads/task/<slug>`, for a
-   Level 1 task that `/sparkle:task --full` handed to this command). `cd` into it and confirm
+   fast task that `/sparkle:task --full` handed to this command). `cd` into it and confirm
    `git rev-parse HEAD` matches the agent's returned `commit` — a mismatch
    means something else wrote to this worktree since the agent returned;
    surface that to the human and stop rather than writing over it.

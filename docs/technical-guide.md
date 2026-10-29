@@ -75,7 +75,7 @@ Three things worth noticing here before the rest of the guide:
 
 ## 2. The lifecycle spine
 
-Every unit of work — a Level 1 fix, a Level 4 feature — moves through the same five
+Every unit of work — a one-file fix, a multi-task feature — moves through the same five
 lifecycle lanes, modelled as a graph so the question *"where is this, and what happens
 next"* has one answer instead of nineteen commands each half-implying their own. Canonical
 source: [`context/workflow-graph.md`](../context/workflow-graph.md); full design and
@@ -86,10 +86,12 @@ flowchart LR
     Entry["entry.*<br/>prologue every command runs first"] --> Spec
 
     subgraph Spec["spec — decide what to build"]
-        SR["spec.research<br/>(optional, also an entry point)"] --> SI["spec.intake"]
-        SI --> SCF{"spec.complexity-fork"}
-        SCF -->|"Level 1 --full"| SkipToBuild["straight to build"]
-        SCF -->|"Level 2-4"| SP["spec.plan"] --> SPG{"spec.plan-gate"}
+        SR["spec.research<br/>(optional, also an entry point)"] --> SS["spec.scout<br/>split into session-sized tasks"]
+        SS --> SSG{"spec.scout-gate<br/>human approves the graph"}
+        SSG --> SI["spec.intake<br/>start one task"]
+        SI --> SCF{"spec.route-fork"}
+        SCF -->|"fast --full"| SkipToBuild["straight to build"]
+        SCF -->|"full"| SP["spec.plan"] --> SPG{"spec.plan-gate"}
         SPG --> SCF2{"spec.design-fork"}
         SCF2 -->|"design decision needed"| SC["spec.design"]
     end
@@ -98,7 +100,7 @@ flowchart LR
 
     subgraph Build["build — build it, one phase at a time"]
         MPE["build.phase-each — loop, one iteration per phase<br/>(detail: §2b)"]
-        FP["build.fast-path — Level 1: one change,<br/>tested and committed by /sparkle:task"]
+        FP["build.fast-path — a fast task: one change,<br/>tested and committed by /sparkle:task"]
     end
 
     MPE --> Verify
@@ -115,13 +117,19 @@ flowchart LR
 
     Learn --> Land
 
-    SCF -->|"Level 1"| FP
+    SCF -->|"fast"| FP
     FP --> LR
 
     subgraph Land["land — ship it"]
         LA["land.archive"] --> LP["land.pr"] --> LWC["land.worktree-clean"] --> LDE(["land.done-end"])
     end
 ```
+
+`spec.scout` runs once per request, not once per task: it writes the feature's graph of tasks
+([`context/scout.md`](../context/scout.md)), the human approves it at `spec.scout-gate`, and
+each task then enters at `spec.intake` in a session of its own. Scout records no ledger entry,
+because no task file exists yet; the graph itself, committed to the roadmap feature file, is
+the record.
 
 A node id (`build.phase-each`, `spec.plan-gate`) is not a status label — it is a position
 on this graph, and the suffix tells you what kind of node it is: `-check` is a guard,

@@ -1,13 +1,13 @@
 ---
 description: Track what you're building and when — features, versions, releases
-argument-hint: [subcommand] [args...] [--slug <feat-slug>] [--level 1-4] [--priority high|medium|low] [--yes] [--offline]
+argument-hint: [subcommand] [args...] [--slug <feat-slug>] [--priority high|medium|low] [--yes] [--offline]
 ---
 
 # ROADMAP - Product Roadmap Management
 
-Manage the product roadmap with version-based feature tracking, complexity evaluation, release management, and task linking.
+Manage the product roadmap: features, the graph of tasks Scout splits each one into, versions, and releases.
 
-This is the **admin-operations hub**: every mutating roadmap operation lands as one commit on the long-lived rolling `chore/sparkle-admin` branch and reaches `metadata_branch` via the single rolling admin PR (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` — Rolling `chore/sparkle-admin` PR). Exception: `feature link` rides on the active feature branch (spec §4.1).
+This is the **admin-operations hub**: every mutating roadmap operation lands as one commit on the long-lived rolling `chore/sparkle-admin` branch and reaches `metadata_branch` via the single rolling admin PR (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` — Rolling `chore/sparkle-admin` PR).
 
 ---
 
@@ -23,7 +23,7 @@ task-independent, so it records no provenance, and `entry.slug-check` /
 - `view` is read-only: `entry.discovery-check` fetches in the background behind a
   "syncing…" indicator, and `entry.clean-tree-check` skips
   (`command_writes_no_memory`). Every mutating subcommand
-  (`feature create/update/move/link/unlink`, `version create/activate/release`)
+  (`feature create/scout/update/move`, `version create/activate/release`)
   runs both for real.
 - `--offline` skips the fetch with a `WARNING: cached refs only` banner.
 
@@ -49,14 +49,14 @@ VIEW OPERATIONS:
 
 FEATURE OPERATIONS:
   /sparkle:roadmap feature create [name] [description?]
-                                   Create new feature in 'next' backlog
-                                   (Evaluates and stores complexity level;
-                                    --slug <feat-slug> overrides the derived slug)
+                                   Create new feature in 'next' backlog; Scout
+                                   splits it into a graph of tasks for approval
+                                   (--slug <feat-slug> overrides the derived slug)
+  /sparkle:roadmap feature scout [feat-slug]
+                                   Re-run Scout on an existing feature
   /sparkle:roadmap feature update [feat-slug] [description?]
                                    Update feature metadata
   /sparkle:roadmap feature move [feat-slug] [ver]  Move feature to different version
-  /sparkle:roadmap feature link [feat-slug] [task-slug]   Link task to feature
-  /sparkle:roadmap feature unlink [feat-slug] [task-slug] Unlink task from feature
 
 VERSION OPERATIONS:
   /sparkle:roadmap version create [name]   Create new version (e.g., v1.0.0)
@@ -76,7 +76,7 @@ EXAMPLES:
   /sparkle:roadmap version activate v1.0.0
 
 All mutating operations land on the rolling chore/sparkle-admin branch and
-its single admin PR (feature link rides the active feature branch instead).
+its single admin PR.
 ```
 
 ### If Arguments Provided
@@ -89,9 +89,9 @@ Continue to the appropriate operation section below based on the command structu
 
 Use `/sparkle:roadmap` to:
 - View the roadmap or specific versions
-- Create, update, and move features (with automatic complexity evaluation)
+- Create, update, and move features — creating one runs Scout, which splits it into tasks
+- Re-scout a feature whose graph is out of date
 - Create versions and manage version lifecycle (activate, release)
-- Link tasks to features
 
 ## Sparkle Integration
 
@@ -99,11 +99,11 @@ There is no monolithic roadmap file and no task registry file. The roadmap is **
 
 **Reads (via `git show` / `git ls-tree` — never the local working tree, invariant 6):**
 - `git ls-tree --name-only <metadata_branch> .sparkle/roadmap/` - Feature listing (the `versions/` subdirectory holds version files)
-- `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` - Feature details (frontmatter: `version`, `linked_tasks`, `status`, plus `priority`, `complexity`)
+- `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` - Feature details (frontmatter: `version`, `status`, `priority`, and Scout's `tasks:` graph)
 - `git show <metadata_branch>:.sparkle/roadmap/versions/<version-slug>.md` - Version status + feature slug list
-- `git show <metadata_branch>:.sparkle/tasks/<task-slug>.md` - Completed-task lookups for linking; in-flight task state comes from `git show feature/<task-slug>:.sparkle/tasks/<task-slug>.md` (discovery index)
+- `scripts/scout-ready.sh --ref <metadata_branch>` - which of a feature's tasks are done, ready or blocked
 - `.sparkle/sparkle-config.md` - `metadata_branch`, `protected_branches`, plugin version (config bootstrap)
-- `${CLAUDE_PLUGIN_ROOT}/context/complexity-evaluation.md` - Complexity decision tree
+- `${CLAUDE_PLUGIN_ROOT}/context/scout.md` - Scout: splitting a feature into a graph of tasks
 
 **Read order for roadmap entities (mutating ops):** read from the `chore/sparkle-admin` tip when that branch exists — it is `metadata_branch` plus any not-yet-merged admin commits — otherwise from `<metadata_branch>`. `view` reads both and marks admin-only entries *(pending merge)*.
 
@@ -111,9 +111,8 @@ There is no monolithic roadmap file and no task registry file. The roadmap is **
 - `.sparkle/roadmap/<feat-slug>.md` - Created/updated feature files
 - `.sparkle/roadmap/versions/<version-slug>.md` - Created/updated version files (feature slug lists, status transitions)
 
-**Exception — `feature link` / `feature unlink` of an in-flight task (rides the active `feature/<task-slug>` branch, no PR — spec §4.1):**
-- `.sparkle/roadmap/<feat-slug>.md` - `linked_tasks` frontmatter gains/loses `<task-slug>`
-- `.sparkle/tasks/<task-slug>.md` - `feature:` frontmatter + Roadmap/Branch header fields
+There is no link operation. A feature's tasks are the entries in its `tasks:` graph, which Scout
+writes and a human approves; a task's file names its feature in `feature:` when it starts.
 
 ---
 
@@ -125,7 +124,7 @@ Features are identified by `<feat-slug>` (kebab-case, derived from the feature n
 
 ## Admin Write Path (rolling `chore/sparkle-admin` PR)
 
-Every mutating operation in this command (except `feature link`/`unlink` of an in-flight task) writes through this sequence, per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` §Rolling `chore/sparkle-admin` PR and §Chore Branches and Worktrees:
+Every mutating operation in this command writes through this sequence, per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` §Rolling `chore/sparkle-admin` PR and §Chore Branches and Worktrees:
 
 ```
 1. Freshness check (from discovery): if the previous chore/sparkle-admin PR
@@ -265,28 +264,29 @@ Before processing any operation, verify Sparkle compatibility.
 1. **List entities**: `git ls-tree --name-only <metadata_branch> .sparkle/roadmap/` (feature files) and `git ls-tree --name-only <metadata_branch> .sparkle/roadmap/versions/` (version files)
 2. **Read frontmatter** of each version file and each feature file via `git show <metadata_branch>:.sparkle/roadmap/...`
 3. **Pending admin changes**: run the same listing against the `chore/sparkle-admin` tip; entries present there but not on `<metadata_branch>` display with *(pending merge — chore/sparkle-admin)*
-4. **Linked-task status**: in-flight tasks from the discovery index (`feature/*` branch tips); completed tasks from `git show <metadata_branch>:.sparkle/tasks/<task-slug>.md` (status COMPLETE)
+4. **Task status**: `scripts/scout-ready.sh --ref <metadata_branch>` on each feature file (done / ready / blocked); in-flight tasks from the discovery index (`feature/*` and `task/*` branch tips)
 5. **Compute summary statistics** (total features, versions by status, progress percentages) from what was read
 
 Displays:
 - Summary statistics (total features, versions by status)
 - All versions with their features
-- All features with their status, **complexity level**, and linked tasks
+- All features with their status and their tasks (done / ready / blocked, route)
 - Features at `status: proposed` marked *(proposed — unassessed)* and counted
   separately from the backlog. `/sparkle:ship` opened them (a threshold crossing or a
-  promoted structural observation) and no human has ranked one yet, so they have no
-  `complexity` to display; showing them as ordinary backlog would present a machine
+  promoted structural observation) and no one has scouted one yet, so they have no
+  tasks to display; showing them as ordinary backlog would present a machine
   suggestion as an accepted plan.
 
 End the display with:
 ```
-Next likely: /sparkle:plan <feat-slug>   (top planned feature in the active/next version)
+Next likely: the first ready task of the top planned feature in the active/next version —
+             /sparkle:task <task-slug> (route fast) or /sparkle:plan <task-slug> (route full)
              — or /sparkle:roadmap feature create [name] if the backlog is empty
 ```
 
 **Never name a `proposed` feature in that breadcrumb** — it is the top *planned* feature, and
 a proposed item has not been assessed. When the backlog is empty but proposed items exist,
-point at them instead: `— or /sparkle:roadmap feature update <feat-slug>` to assess one.
+point at them instead: `— or /sparkle:roadmap feature scout <feat-slug>` to split one.
 
 #### View Specific Version
 ```
@@ -305,7 +305,7 @@ Read `git show <metadata_branch>:.sparkle/roadmap/versions/<version-slug>.md`, t
 
 #### Create Feature
 ```
-/sparkle:roadmap feature create [name] [description?] [--slug <feat-slug>] [--level 1-4] [--priority high|medium|low] [--yes]
+/sparkle:roadmap feature create [name] [description?] [--slug <feat-slug>] [--priority high|medium|low] [--yes]
 ```
 
 **Arguments:**
@@ -314,13 +314,10 @@ Read `git show <metadata_branch>:.sparkle/roadmap/versions/<version-slug>.md`, t
 
 **Flags (make creation deterministic / scriptable):**
 - `--slug <feat-slug>` - override the derived slug (charset `[a-z0-9-]`, length ≤ 60)
-- `--level <1-4>` - set complexity explicitly; **skips the interactive complexity confirmation** (records `override reason: --level flag`)
 - `--priority <high|medium|low>` - set priority explicitly; skips the priority prompt
-- `--yes` - non-interactive: accept all inferred defaults without prompting (evaluated complexity, `priority: medium`, derived slug). Implies that any unset value uses its default rather than prompting.
+- `--yes` - non-interactive: accept the inferred defaults (`priority: medium`, derived slug) without prompting. It does **not** skip Scout's approval: a graph is never approved by a flag.
 
 **Parsing rule:** If more than 4 words provided, first 4 words = name, rest = description. Otherwise, entire input = name. Flags are stripped from the input before name/description parsing.
-
-**Prompting rule (single, predictable):** `feature create` **always** confirms priority and complexity interactively, **unless** the corresponding flag (`--priority` / `--level`) is passed or `--yes` is given. With a flag/`--yes` the value is taken as-is and no form is shown. This rule is independent of whether a slug collision was detected — a collision only ever adds the resume/rename/abort choice (step 1), it never changes whether the priority/complexity form appears.
 
 **Process:**
 
@@ -333,107 +330,61 @@ Read `git show <metadata_branch>:.sparkle/roadmap/versions/<version-slug>.md`, t
    - If description not provided inline: prompt for it (under `--yes`, an empty description is allowed — proceed with a placeholder the user can edit later).
    - **Priority**: if `--priority` was passed, use it. Else if `--yes`, default to `medium`. Else prompt (high/medium/low).
 
-3. **Evaluate Complexity** (skip the interactive confirmation if `--level` or `--yes` was passed — see the Prompting rule above):
-   - If `--level <n>` passed: use it directly, record `Complexity rationale: set via --level flag`, and **do not** show the assessment/confirmation prompt.
-   - Otherwise run the decision tree below. If `--yes` (without `--level`): accept the evaluated level without the confirmation prompt. If neither flag: show the assessment and confirm/adjust interactively.
-   ```
-   Read: ${CLAUDE_PLUGIN_ROOT}/context/complexity-evaluation.md
-   ```
-
-   Apply the complexity decision tree to the feature description:
-
-   - **Q1:** Is this a bug fix, typo, or simple config change?
-     - YES → **Level 1** (Note: Consider using `/sparkle:task` instead)
-     - NO → Continue
-
-   - **Q2:** Single file / 2-3 files max AND obvious solution?
-     - YES → **Level 1**
-     - NO → Continue
-
-   - **Q3:** Simple enhancement with clear requirements AND no design decisions?
-     - YES → **Level 2**
-     - NO → Continue
-
-   - **Q4:** Requires design decisions AND affects multiple components (not system-wide)?
-     - YES → **Level 3**
-     - NO → Continue
-
-   - **Q5:** System-wide impact OR phased implementation OR multiple creative phases?
-     - YES → **Level 4**
-
-   **Display complexity assessment:**
-   ```
-   COMPLEXITY ASSESSMENT: Level [1-4]
-
-   Reasoning: [Brief explanation based on decision tree questions]
-
-   This feature will require:
-   - Level 1: /sparkle:task → /sparkle:build
-   - Level 2: /sparkle:plan → /sparkle:build
-   - Level 3: /sparkle:plan → /sparkle:design → /sparkle:build
-   - Level 4: /sparkle:plan → /sparkle:design → /sparkle:build → /sparkle:ship
-
-   Is this complexity level correct? (yes/adjust)
-   ```
-   (Skip this confirmation entirely when `--level` or `--yes` was passed.)
-
-   **If user wants to adjust:**
-   - Allow override with justification
-   - Record the override reason
-
-4. **Write the per-feature file** `.sparkle/roadmap/<feat-slug>.md` and add `<feat-slug>` to the `features:` list in `.sparkle/roadmap/versions/next.md` (create the version file with `status: planning` if missing) — via the **Admin Write Path** (one commit, e.g. `roadmap(feature): create <feat-slug>`, push, rolling PR updated)
+3. **Run Scout** per `${CLAUDE_PLUGIN_ROOT}/context/scout.md`, S1 to S6, with the description as its input. Scout writes the `tasks:` graph into the feature file, gates it, shows it for approval, and commits the feature file and its line in `.sparkle/roadmap/versions/next.md` (created with `status: planning` if missing) through the **Admin Write Path** — one commit, `roadmap(<feat-slug>): Scout graph — <n> task(s)`.
 
 **Examples:**
 ```
 /sparkle:roadmap feature create Newsletter Distribution System
 ```
-Creates `newsletter-distribution-system`, prompts for description, evaluates complexity.
+Creates `newsletter-distribution-system`, prompts for description, runs Scout.
 
 ```
 /sparkle:roadmap feature create Newsletter System Automated email distribution for subscriber lists with scheduling
 ```
 Creates "Newsletter System" (`newsletter-system`) with description "Automated email distribution for subscriber lists with scheduling".
 
-**Creates** `.sparkle/roadmap/newsletter-distribution.md`:
+**Creates** `.sparkle/roadmap/newsletter-distribution.md` — the graph shape is in `context/scout.md` § The graph file:
 ```markdown
 ---
 version: next
 status: planned
 priority: medium
-complexity: 3
-linked_tasks: []
 created: 2026-01-21
+tasks:
+  - slug: subscriber-list-import
+    goal: An editor can import a subscriber list from CSV
+    blocked_by: []
+    route: full
+    ...
 ---
 
 # Newsletter Distribution System
 
 [user-provided or generated description]
-
-**Complexity rationale**: [decision-tree reasoning; override reason if adjusted]
 ```
 
 **Display after completion:**
 ```
 FEATURE CREATED: newsletter-distribution
-Version: next | Priority: medium | Complexity: Level 3
-Commit: roadmap(feature): create newsletter-distribution (chore/sparkle-admin)
+Version: next | Priority: medium | Tasks: 3 (next: subscriber-list-import, route full)
+Commit: roadmap(newsletter-distribution): Scout graph — 3 task(s) (chore/sparkle-admin)
 Admin PR: <URL — opened or extended>
 
-Next likely: /sparkle:plan newsletter-distribution
+Next likely: /sparkle:plan subscriber-list-import
 ```
 
-**Level 1 Feature Warning:**
+A one-task graph is fine — Scout does not refuse small work, and a one-file fix tracked on the
+roadmap is still one task.
 
-If complexity evaluates to Level 1:
+#### Re-scout a Feature
 ```
-NOTE: This feature evaluated as Level 1 (Quick Task).
-
-Level 1 tasks typically don't need roadmap tracking. Consider:
-1. Use /sparkle:task instead for quick execution
-2. Continue creating feature if you want roadmap tracking anyway
-
-What would you like to do? (task/continue)
+/sparkle:roadmap feature scout [feat-slug]
 ```
+
+Runs Scout again on an existing feature: its description changed, a task turned out bigger than
+measured, or it is a `proposed` item nobody has split yet. Tasks that are already `done`
+(`scripts/scout-ready.sh`) stay exactly as they are; everything else may be re-split. The new
+graph goes through the same gate and the same human approval, then one Admin Write Path commit.
 
 #### Update Feature
 ```
@@ -448,24 +399,12 @@ Read the current feature file from the `chore/sparkle-admin` tip (fall back to `
 
 **If description provided inline:**
 - Update description directly
-- Optionally re-evaluate complexity if description significantly changed
+- If the change is more than wording, offer `feature scout` — the graph was split from the old description
 
 **If no description provided:**
-- Prompt to update: Description, Priority, Status (manual override), **Complexity** (with re-evaluation option), Notes
+- Prompt to update: Description, Priority, Status (manual override), Notes
 
-**Cannot change**: Version (use `move`), Slug (immutable — see slug-rules.md)
-
-**Complexity Update Option:**
-```
-Current Complexity: Level [X]
-
-Would you like to:
-1. Keep current complexity
-2. Re-evaluate based on current understanding
-3. Manually set complexity level
-
-[If re-evaluate selected, run decision tree again]
-```
+**Cannot change**: Version (use `move`), Slug (immutable — see slug-rules.md), the `tasks:` graph (use `feature scout`, which re-gates it)
 
 Write via the **Admin Write Path** (one commit, e.g. `roadmap(feature): update <feat-slug>`).
 
@@ -482,7 +421,7 @@ Directly updates description to "Revised email system with template support".
 
 **Display ends with:**
 ```
-Next likely: /sparkle:plan <feat-slug>   (or /sparkle:roadmap view)
+Next likely: /sparkle:roadmap feature scout <feat-slug>   (or /sparkle:roadmap view)
 ```
 
 #### Move Feature to Version
@@ -513,66 +452,6 @@ Next likely: /sparkle:plan <feat-slug>   (or /sparkle:roadmap view)
 **Display ends with:**
 ```
 Next likely: /sparkle:roadmap view <version>
-```
-
-#### Link Task to Feature
-```
-/sparkle:roadmap feature link [feat-slug] [task-slug]
-```
-
-**EXCEPTION to the Admin Write Path**: this is a multi-write operation that touches the task file, so it **rides on the active `feature/<task-slug>` branch** — no PR is opened (the edits land on `metadata_branch` via the task's eventual `/sparkle:ship` PR). See branch-routing.md routing table (spec §4.1).
-
-1. Verify feature exists (`chore/sparkle-admin` tip or `<metadata_branch>`) and is not in a released version
-2. Verify task exists: in-flight via discovery (`git show feature/<task-slug>:.sparkle/tasks/<task-slug>.md`) or completed on `<metadata_branch>`. Linking requires an active feature branch — if the task has none, STOP and suggest `/sparkle:plan <task-slug>` first.
-3. Switch to the active `feature/<task-slug>` branch (or its worktree, per `git worktree list`). From here the files below may be edited directly in this checkout (the invariant-6 exception).
-4. Copy `.sparkle/roadmap/<feat-slug>.md` from the metadata branch into the checkout (`git show > file`) if not already present; add `<task-slug>` to its `linked_tasks` frontmatter
-5. Update `.sparkle/tasks/<task-slug>.md`: set `feature: <feat-slug>` frontmatter and add header fields:
-   ```markdown
-   **Roadmap**: <feat-slug>
-   **Branch**: feature/<task-slug>
-   ```
-6. **Copy feature's complexity to task** if the task doesn't have one:
-   ```markdown
-   **Complexity**: Level [X] (inherited from <feat-slug>)
-   ```
-7. Update feature status if needed (same commit):
-   - If task is in progress: feature becomes `in_progress`
-   - If all linked tasks complete: feature becomes `complete`
-8. Commit on the feature branch (e.g. `roadmap(link): <feat-slug> ← <task-slug>`), push. **No PR** — n/a, rides along.
-
-**Example:**
-```
-/sparkle:roadmap feature link newsletter-distribution distribution-system
-```
-
-Updates (all on `feature/distribution-system`):
-- `.sparkle/roadmap/newsletter-distribution.md`: `linked_tasks` gains `distribution-system`
-- `.sparkle/tasks/distribution-system.md`: roadmap link + branch header, inherits complexity
-
-There is no registry file to update — the link is visible to everyone via the feature branch tip (discovery) and, post-archive, the metadata branch.
-
-**Display ends with:**
-```
-Next likely: /sparkle:build <task-slug>
-```
-
-#### Unlink Task from Feature
-```
-/sparkle:roadmap feature unlink [feat-slug] [task-slug]
-```
-
-Mirror of `link`. Routing follows the task's state:
-- **Task in-flight**: ride the active `feature/<task-slug>` branch (same mechanics as link, no PR)
-- **Task already merged to `<metadata_branch>`**: both edits go through the **Admin Write Path** (one commit on `chore/sparkle-admin`)
-
-1. Remove `<task-slug>` from the feature file's `linked_tasks` frontmatter
-2. Remove the `feature:` frontmatter and `**Roadmap**` header from `.sparkle/tasks/<task-slug>.md`
-3. Remove `**Branch**` from the task header (reset to task-based branch)
-4. Recalculate feature status
-
-**Display ends with:**
-```
-Next likely: /sparkle:roadmap view
 ```
 
 ---
@@ -680,7 +559,7 @@ features:
 Displayed as:
 ```
 v1.0.0 (Released) [LOCKED]
-  - newsletter-distribution (complete) [Level 3]
+  - newsletter-distribution (complete) [3 tasks]
 
 Next likely: /sparkle:roadmap version create <next-version>
 ```
@@ -721,9 +600,11 @@ Computed at `view` time from the per-entity files — never stored:
 
 ### Feature Progress
 ```
-feature_progress = (completed_linked_tasks / total_linked_tasks) * 100
+feature_progress = (done_tasks / total_tasks) * 100
 ```
-Linked-task status: COMPLETE if `git show <metadata_branch>:.sparkle/tasks/<task-slug>.md` shows status COMPLETE; otherwise the in-flight phase from the discovery index (`feature/<task-slug>` branch tip).
+Task states come from `scripts/scout-ready.sh --ref <metadata_branch> .sparkle/roadmap/<feat-slug>.md`:
+`done` when the task's close-out document is on the metadata branch, otherwise `ready` or `blocked`.
+In-flight work on a task's branch shows up through the discovery index.
 
 ### Version Progress
 ```
@@ -732,9 +613,9 @@ version_progress = (complete_features / total_features) * 100
 
 ### Auto-Status Updates
 
-**Feature status auto-updates based on linked tasks** (written by the operation that observes the change — `link` on the feature branch, `/sparkle:ship` via its PR):
-- `planned` → `in_progress`: When first linked task starts
-- `in_progress` → `complete`: When all linked tasks are complete
+**Feature status auto-updates based on its tasks** (written by `/sparkle:ship` via its PR, the operation that observes the change):
+- `planned` → `in_progress`: When the first task lands
+- `in_progress` → `complete`: When every task in the graph is done
 
 **Version status is manual** (controlled via `activate` and `release` commands)
 
@@ -748,27 +629,17 @@ version_progress = (complete_features / total_features) * 100
 - Does NOT create tasks (that's `/sparkle:task`'s job)
 
 ### `/sparkle:task` Integration
-- For Level 1 tasks that don't need roadmap tracking
-- If complexity evaluates higher, redirects to `/sparkle:roadmap feature create`
+- `/sparkle:task "<request>"` runs Scout too, and writes its graph to a feature file the same way
+- `/sparkle:task <task-slug>` starts a `fast` task from a graph
 
-### `/sparkle:plan` Integration (Mandatory for Level 2-4)
-`/sparkle:plan <feat-slug>` reads the feature file via `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (falling back to the `chore/sparkle-admin` tip for features pending merge), auto-provisions the task, and performs the link edit on its own `feature/<task-slug>` branch.
-
-Tasks inherit complexity from their linked feature.
+### `/sparkle:plan` Integration
+`/sparkle:plan <task-slug>` starts a `full` task from a graph: it reads the task's entry from the feature file via `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (falling back to the `chore/sparkle-admin` tip for graphs pending merge) and writes the task file on the task's own `feature/<task-slug>` branch.
 
 ### `/sparkle:build` Integration
-The task's branch is `feature/<task-slug>` (created at plan time); worktrees live under `worktree_root` from sparkle-config.
-
-Complexity level from the feature informs:
-- Number of phases (Level 3-4 typically have multiple)
-- Required creative phases (Level 3-4)
-- Documentation requirements (Level 4 mandatory archive)
+The task's branch is `feature/<task-slug>` (created at plan time); worktrees live under `worktree_root` from sparkle-config. Each task is one phase, sized by Scout to fit one session.
 
 ### `/sparkle:ship` Integration
-When archiving a task (all on the task's feature branch, landing via its PR):
-1. Update feature's linked task status
-2. Recalculate feature progress
-3. Auto-complete feature if all tasks done
+When a task lands, its close-out document is what marks it `done` in the graph. Ship sets the feature's `status` from `scripts/scout-ready.sh`: `complete` when every task is done.
 
 ---
 
@@ -791,26 +662,25 @@ The roadmap is per-entity files on the metadata branch — listing is `git ls-tr
 version: next | <version-slug>
 status: proposed | planned | in_progress | complete
 priority: high | medium | low
-complexity: 1 | 2 | 3 | 4      # unset while status is proposed
-linked_tasks: [<task-slug>, ...]
 created: YYYY-MM-DD
+tasks:                          # Scout's graph; absent while status is proposed
+  - slug: <task-slug>
+    ...                         # every field in taxonomy://SCOUT_TASK_FIELDS
 ---
 
 # Feature Name
 
 Description...
-
-**Complexity rationale**: ...
 ```
 
 **`proposed` is what `/sparkle:ship` writes, and no human has read it yet.** Steps 4C.5
 (a futures-ledger threshold crossing) and 4C.6 (a structural observation promoted from a
 reflection) both open items at this status, so it means *machine-suggested, unassessed* —
-distinct from `planned`, which is a human saying yes. Such an item carries no `complexity`
-because nothing has evaluated one; `/sparkle:roadmap feature update` evaluates it and moves
-the item to `planned` when someone schedules it. Do not treat a `proposed` item as backlog
-in `view` output without marking it as unassessed, and never let one satisfy a `feature link`
-without that evaluation happening first.
+distinct from `planned`, which is a human saying yes. Such an item carries no `tasks:` graph
+because nobody has scouted it; `/sparkle:roadmap feature scout` splits it and, once the human
+approves the graph, moves the item to `planned`. Do not treat a `proposed` item as backlog in
+`view` output without marking it as unassessed, and never start one of its tasks before it has
+been scouted.
 
 **Version file** (`.sparkle/roadmap/versions/<version-slug>.md`):
 ```markdown
@@ -835,35 +705,21 @@ Description...
 |-----------|---------|-------|
 | View all | `/sparkle:roadmap` | Aggregates per-entity files at read time |
 | View version | `/sparkle:roadmap view v1.0.0` | Shows specific version |
-| Create feature | `/sparkle:roadmap feature create [name] [desc?]` | Derives `<feat-slug>`, evaluates complexity, creates in `next` |
-| Update feature | `/sparkle:roadmap feature update newsletter-distribution [desc?]` | Edit metadata, can re-evaluate complexity |
+| Create feature | `/sparkle:roadmap feature create [name] [desc?]` | Derives `<feat-slug>`, runs Scout, creates in `next` |
+| Re-scout feature | `/sparkle:roadmap feature scout newsletter-distribution` | Re-splits the tasks that are not done; same gate and approval |
+| Update feature | `/sparkle:roadmap feature update newsletter-distribution [desc?]` | Edit metadata; offers a re-scout for a real change |
 | Move feature | `/sparkle:roadmap feature move payment-integration v1.1.0` | Validates locking |
-| Link task | `/sparkle:roadmap feature link newsletter-distribution distribution-system` | Rides the active feature branch (no PR); task inherits feature complexity |
-| Unlink task | `/sparkle:roadmap feature unlink newsletter-distribution distribution-system` | Feature branch if in-flight, admin path otherwise |
 | Create version | `/sparkle:roadmap version create v1.0.0` | Creates in planning |
 | Activate version | `/sparkle:roadmap version activate v1.0.0` | Freezes features |
 | Release version | `/sparkle:roadmap version release v1.0.0` | Locks permanently |
 
-All rows except `view` and `feature link`/`unlink`-of-in-flight write one commit on `chore/sparkle-admin` and update the rolling admin PR.
+All rows except `view` write one commit on `chore/sparkle-admin` and update the rolling admin PR.
 
 ---
 
 ## Edge Cases
 
 - **Existing tasks without roadmap**: Continue working normally
-- **Level 1 tasks**: Can use `/sparkle:task` without roadmap, or create feature if tracking desired
+- **A one-file fix**: `/sparkle:task "<request>"` scouts it into a one-task graph and does it in the same command
 - **Missing `.sparkle/roadmap/` directory**: Created by the first `feature create` / `version create` (on the admin branch)
-- **Features without complexity**: Will prompt for complexity evaluation on first access
-
----
-
-## Complexity Reference
-
-| Level | Description | Typical Workflow |
-|-------|-------------|------------------|
-| Level 1 | Quick task, bug fix | `/sparkle:task` → `/sparkle:build` |
-| Level 2 | Simple enhancement | `/sparkle:plan` → `/sparkle:build` |
-| Level 3 | Intermediate feature | `/sparkle:plan` → `/sparkle:design` → `/sparkle:build` |
-| Level 4 | Enterprise/architectural | `/sparkle:plan` → `/sparkle:design` → `/sparkle:build` → `/sparkle:ship` |
-
-For detailed complexity decision tree, see: `${CLAUDE_PLUGIN_ROOT}/context/complexity-evaluation.md`
+- **A feature with no `tasks:` graph** (created before Scout, or `proposed`): run `/sparkle:roadmap feature scout <feat-slug>`

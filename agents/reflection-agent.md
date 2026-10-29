@@ -69,7 +69,7 @@ Evaluate the workflow system itself:
 - Note: Reflection is invoked via the /sparkle:reflect command after all /sparkle:build phases complete
 - Any missing commands that would have helped?
 - Any unnecessary steps?
-- Was the complexity level classification accurate?
+- Was Scout's sizing accurate — did the task fit its `est_context_tokens` budget, and was its route right?
 
 **Context Files:**
 - Were the loaded context files helpful?
@@ -140,7 +140,7 @@ Create the reflection document with these sections:
 # Reflection: <slug> - [TASK_NAME]
 
 **Date**: [timestamp]
-**Task Complexity**: Level [N]
+**Route**: [fast|full]
 **Total Phases**: [N]
 **Duration**: [start] to [end]
 
@@ -350,7 +350,7 @@ These learnings stay in this reflection document; `/sparkle:ship` later consolid
 1. [Follow the format above]
 2. [Follow the format above]
 
-**Limits by complexity**: Level 1-2: 1-2 learnings max. Level 3-4: 2-4 learnings max. Only extract genuinely reusable patterns — skip anything too specific to this task.
+**Limit**: 1-3 learnings per task. Only extract genuinely reusable patterns — skip anything too specific to this task.
 
 ### Learned Rules Applied
 

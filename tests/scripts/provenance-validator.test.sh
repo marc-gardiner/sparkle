@@ -30,7 +30,7 @@ itineraries:
     status: active
     confirmed_by: marc
     confirmed_at: 2026-08-15T09:12:00Z
-    nodes: [spec.intake, spec.complexity-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.batch-each, build.batch-run, build.batch-gate, build.integration-fix-each, build.integration-run, build.integration-gate, build.review-gate, build.adversarial-run, build.adversarial-gate, build.phase-gate, verify.verify-gate, verify.e2e-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]
+    nodes: [spec.intake, spec.route-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.batch-each, build.batch-run, build.batch-gate, build.integration-fix-each, build.integration-run, build.integration-gate, build.review-gate, build.adversarial-run, build.adversarial-gate, build.phase-gate, verify.verify-gate, verify.e2e-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]
     budgets:
       build.phase-each: 2
 provenance:
@@ -70,8 +70,8 @@ make_chain() {
 # a copy of it with one edit.
 full_run() {
   itinerary
-  entry spec.intake          state    created                spec.complexity-fork
-  entry spec.complexity-fork observed level_2_plus           spec.plan
+  entry spec.intake          state    created                spec.route-fork
+  entry spec.route-fork observed full           spec.plan
   entry spec.plan            state    phases_2               spec.plan-gate
   entry spec.plan-gate       human    pass                   spec.design-fork
   entry spec.design-fork   state    design_not_required  build.phase-each
@@ -180,7 +180,7 @@ t "P4: a node recorded as skipped that declares no skip_when fails"
 # ---------------------------------------------------------------------------
 
 t "P5: a path that does not start at a declared entry point fails"
-  run_pv "$(broken '/^  - node: spec.intake$/,/^    next: spec.complexity-fork$/d')"
+  run_pv "$(broken '/^  - node: spec.intake$/,/^    next: spec.route-fork$/d')"
   expect_exit 1
   expect_out "is not a declared entry point"
 
@@ -245,7 +245,7 @@ replan_run() {
                print "    status: active"
                print "    confirmed_by: marc"
                print "    confirmed_at: 2026-08-15T10:36:00Z"
-               print "    nodes: [spec.intake, spec.complexity-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.batch-each, build.batch-run, build.batch-gate, build.integration-fix-each, build.integration-run, build.integration-gate, build.review-gate, build.adversarial-run, build.adversarial-gate, build.phase-gate, verify.verify-gate, verify.e2e-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]"
+               print "    nodes: [spec.intake, spec.route-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.batch-each, build.batch-run, build.batch-gate, build.integration-fix-each, build.integration-run, build.integration-gate, build.review-gate, build.adversarial-run, build.adversarial-gate, build.phase-gate, verify.verify-gate, verify.e2e-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]"
                print "    budgets:"
                print "      build.phase-each: 3"
              } {print}'
@@ -324,7 +324,7 @@ t "P6: an OPEN fork needs no recorded class — the decision has not been made y
   # Regression: this flagged every interruption at a fork as a violation, which
   # the transition-guard hook then turned into a blocked commit.
   openfork="$TEST_TMP/openfork.yaml"
-  { cat "$(ledger 1)"; printf '  - node: spec.complexity-fork\n    entered: 2026-08-15T09:10:01Z\n'; } > "$openfork"
+  { cat "$(ledger 1)"; printf '  - node: spec.route-fork\n    entered: 2026-08-15T09:10:01Z\n'; } > "$openfork"
   run_pv "$openfork"
   expect_exit 0
   expect_no_out "records no input class"
@@ -422,8 +422,8 @@ two_commands() {
   local out; out=$(mktemp "$TEST_TMP/ledger.XXXXXX")
   { itinerary
     prologue task spec.intake
-    entry spec.intake          state    created       spec.complexity-fork
-    entry spec.complexity-fork observed level_2_plus  spec.plan
+    entry spec.intake          state    created       spec.route-fork
+    entry spec.route-fork observed full  spec.plan
     prologue plan spec.plan
     entry spec.plan            state    phases_2      spec.plan-gate
   } > "$out"
@@ -436,7 +436,7 @@ t "a run with the prologue walked once per command passes"
   expect_out "PASS"
 
 t "the prologue does not break lifecycle adjacency across a command boundary"
-  # spec.complexity-fork recorded next=spec.plan, and nine prologue entries sit
+  # spec.route-fork recorded next=spec.plan, and nine prologue entries sit
   # between it and spec.plan. Judged against the last LIFECYCLE node, that is
   # exactly the edge it declared.
   run_pv "$(two_commands)"
@@ -454,8 +454,8 @@ t "the dispatch fork may not hand off somewhere the item cannot go from where it
   # and that is the check that stops the fork becoming a wormhole between lanes.
   { itinerary
     prologue task spec.intake
-    entry spec.intake          state    created       spec.complexity-fork
-    entry spec.complexity-fork observed level_2_plus  spec.plan
+    entry spec.intake          state    created       spec.route-fork
+    entry spec.route-fork observed full  spec.plan
     prologue reflect learn.reflect
     entry learn.reflect         state    written       learn.rules-extract; } > "$TEST_TMP/p2.yaml"
   run_pv "$TEST_TMP/p2.yaml"
@@ -532,18 +532,18 @@ t "--can-enter permits re-entering the prologue after a completed lifecycle node
   expect_out "PERMIT"
 
 t "--can-enter REFUSES a hand-off the last lifecycle node does not lead to"
-  # An item that has just forked to level_2_plus, with a completed prologue
+  # An item that has just forked to full, with a completed prologue
   # sitting on top of it, asking to enter learn.reflect. That is a legal fork
   # branch and an itinerary node, so the refusal can only come from the
   # lifecycle-adjacency arm.
   { itinerary
     prologue task spec.intake
-    entry spec.intake          state    created       spec.complexity-fork
-    entry spec.complexity-fork observed level_2_plus  spec.plan
+    entry spec.intake          state    created       spec.route-fork
+    entry spec.route-fork observed full  spec.plan
     prologue reflect learn.reflect; } > "$TEST_TMP/p8.yaml"
   run_pv "$TEST_TMP/p8.yaml" --can-enter learn.reflect
   expect_exit 1
-  expect_out "not a legal edge out of spec.complexity-fork"
+  expect_out "not a legal edge out of spec.route-fork"
 
 t "--can-enter still REFUSES starting a prologue while a node is open"
   # Resumption outranks the command boundary: an open node is the interruption,
@@ -628,7 +628,7 @@ t "BUG-68 control: a CRLF ledger with a real violation still fails"
   expect_out "P3"
 
 # ---------------------------------------------------------------------------
-# Level 1 fast path (2026-09-27). The complexity fork used to send level_1 into
+# Level 1 fast path (2026-09-27). The complexity fork used to send fast into
 # build.phase-each, the full build loop, which /sparkle:task's fast path never
 # enters. So a fast-path task could reach learn.reflect only by recording build
 # and verify nodes that never ran: one Hello World run did exactly that and got
@@ -642,12 +642,12 @@ l1_ledger() {
   local out="$TEST_TMP/l1-$1.$RANDOM.yaml"
   {
     printf 'provenance:\n'
-    entry spec.intake state created spec.complexity-fork
+    entry spec.intake state created spec.route-fork
     case "$1" in
-      fork)         entry spec.complexity-fork observed level_1 build.fast-path ;;
-      fast|reflect) entry spec.complexity-fork observed level_1 build.fast-path
+      fork)         entry spec.route-fork observed fast build.fast-path ;;
+      fast|reflect) entry spec.route-fork observed fast build.fast-path
                     entry build.fast-path state committed learn.reflect ;;
-      full)         entry spec.complexity-fork observed level_1_full build.phase-each ;;
+      full)         entry spec.route-fork observed fast_full build.phase-each ;;
     esac
     [ "$1" = reflect ] && entry learn.reflect state written learn.rules-extract
     true
@@ -664,22 +664,22 @@ t "Level 1: learn.reflect may be entered once build.fast-path is done"
   expect_exit 0
   expect_out "PERMIT"
 
-t "Level 1: the fork's level_1 edge is build.fast-path"
+t "Level 1: the fork's fast edge is build.fast-path"
   run_pv "$(l1_ledger fork)" --can-enter build.fast-path
   expect_exit 0
   expect_out "PERMIT"
 
-t "Level 1: level_1 recorded against the old build.phase-each edge is a P12 mismatch"
+t "Level 1: fast recorded against the old build.phase-each edge is a P12 mismatch"
   old="$TEST_TMP/l1-old.$RANDOM.yaml"
   { printf 'provenance:\n'
-    entry spec.intake state created spec.complexity-fork
-    entry spec.complexity-fork observed level_1 build.phase-each
+    entry spec.intake state created spec.route-fork
+    entry spec.route-fork observed fast build.phase-each
   } > "$old"
   run_pv "$old"
   expect_exit 1
   expect_out "P12"
 
-t "Level 1 --full: level_1_full takes the build loop, build.phase-each"
+t "fast --full: fast_full takes the build loop, build.phase-each"
   run_pv "$(l1_ledger full)"
   expect_exit 0
 
@@ -691,14 +691,14 @@ t "Level 1 control: learn.reflect straight after spec.intake is still refused"
   expect_out "REFUSE"
 
 # ---------------------------------------------------------------------------
-# P7 on a Level 1 `--full` task: it has no itinerary, so no plan-time ceiling
+# P7 on a fast `--full` task: it has no itinerary, so no plan-time ceiling
 # ---------------------------------------------------------------------------
 #
 # build.phase-each's budget is `plan:phase_count`, which only an itinerary can fix.
 # `/sparkle:task --full` never runs /sparkle:plan, so before this its ledger failed P7
 # ("no ceiling in force") the moment build.build was entered -- the 2026-10-28 E1a
 # run reached that point once the guard let the dispatch through (ROADMAP.md Phase 96).
-# The one case with a defined answer is a fork that recorded level_1_full: a single
+# The one case with a defined answer is a fork that recorded fast_full: a single
 # phase, ceiling 1. Every other item with no itinerary still has no ceiling.
 
 # l1_full_run <phases-built> <fork-result> <end> — a ledger with no itinerary, where
@@ -709,11 +709,11 @@ l1_full_run() {
   out="$TEST_TMP/l1fr-$n-$result-$end.$RANDOM.yaml"
   {
     printf 'provenance:\n'
-    entry spec.intake state created spec.complexity-fork
-    if [ "$result" = level_1_full ]; then
-      entry spec.complexity-fork observed level_1_full build.phase-each
+    entry spec.intake state created spec.route-fork
+    if [ "$result" = fast_full ]; then
+      entry spec.route-fork observed fast_full build.phase-each
     else
-      entry spec.complexity-fork observed "$result" spec.plan
+      entry spec.route-fork observed "$result" spec.plan
     fi
     for i in $(seq 1 "$n"); do
       entry build.phase-each observed continue build.build
@@ -729,30 +729,30 @@ l1_full_run() {
   printf '%s' "$out"
 }
 
-t "Level 1 --full: one phase built with no itinerary is inside the ceiling of 1"
-  run_pv "$(l1_full_run 1 level_1_full done)"
+t "fast --full: one phase built with no itinerary is inside the ceiling of 1"
+  run_pv "$(l1_full_run 1 fast_full done)"
   expect_exit 0
   expect_no_out "P7"
 
-t "Level 1 --full: a second phase runs past the ceiling of 1"
-  run_pv "$(l1_full_run 2 level_1_full done)"
+t "fast --full: a second phase runs past the ceiling of 1"
+  run_pv "$(l1_full_run 2 fast_full done)"
   expect_exit 1
   expect_out "over the ceiling of 1"
 
-t "Level 1 --full: --can-enter build.build is permitted for the first phase"
-  run_pv "$(l1_full_run 0 level_1_full open)" --can-enter build.build
+t "fast --full: --can-enter build.build is permitted for the first phase"
+  run_pv "$(l1_full_run 0 fast_full open)" --can-enter build.build
   expect_exit 0
   expect_out "PERMIT"
 
-t "Level 1 --full: --can-enter build.build is refused once the one phase has been built"
-  run_pv "$(l1_full_run 1 level_1_full open)" --can-enter build.build
+t "fast --full: --can-enter build.build is refused once the one phase has been built"
+  run_pv "$(l1_full_run 1 fast_full open)" --can-enter build.build
   expect_exit 1
   expect_out "used its ceiling of 1"
 
-t "control: an item with no itinerary whose fork was NOT level_1_full still has no ceiling"
-  # Same shape, but the fork says level_2_plus. That item skipped /sparkle:plan, which
+t "control: an item with no itinerary whose fork was NOT fast_full still has no ceiling"
+  # Same shape, but the fork says full. That item skipped /sparkle:plan, which
   # is exactly what the missing ceiling exists to catch.
-  run_pv "$(l1_full_run 1 level_2_plus done)"
+  run_pv "$(l1_full_run 1 full done)"
   expect_exit 1
   expect_out "no ceiling in force"
 

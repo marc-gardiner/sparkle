@@ -71,10 +71,11 @@ report() { fail=1; printf '  - %s\n' "$1"; }
 # is still a hard failure — which is the whole point, because the one entry this list
 # held went unnoticed for months precisely because nothing checked.
 #
-# The list is empty. benchmark/ was declared-missing here (ROADMAP.md Phase 14) until it
-# was built, and benchmark/baselines/hello-world- until the first baseline landed
-# (2026-10-28) — each removed rather than left stale once the path existed for real.
+# benchmark/ was declared-missing here (ROADMAP.md Phase 14) until it was built, and
+# benchmark/baselines/hello-world- until the first baseline landed (2026-10-28) — each
+# removed rather than left stale once the path existed for real.
 DECLARED_MISSING="
+context/model-map.md|ROADMAP.md Phase 89 — the model/effort sweep writes it; until then Scout assigns by its interim rule (context/scout.md S3)
 "
 
 declared_missing() {
@@ -149,12 +150,14 @@ scanned=0
 checked=0
 missing_hits=0
 
-# The files in scope, in find order.
+# The files in scope, in find order. benchmark/.runs/ is gitignored scratch: each run
+# copies the whole tree as it was, so a path deleted since then dangles there forever
+# and failed every local run while CI, which never has the directory, passed.
 SCAN=()
 while IFS= read -r f; do
   rel="${f#"$ROOT"/}"
   case "$rel" in
-    docs/*|ROADMAP.md|CHANGELOG.md|tests/*|.untracked/*) continue ;;
+    docs/*|ROADMAP.md|CHANGELOG.md|tests/*|.untracked/*|benchmark/.runs/*) continue ;;
   esac
   SCAN+=("$f")
 done < <(find "$ROOT" -name '*.md' -type f -not -path '*/.git/*' -not -path '*/node_modules/*')

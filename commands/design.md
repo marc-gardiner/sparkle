@@ -1,5 +1,5 @@
 ---
-description: Explore a flagged design decision and record which option you chose, and why. Level 3-4 only; for settling an open technical question with outside evidence first, use /sparkle:research instead
+description: Explore a flagged design decision and record which option you chose, and why. For design tasks Scout split out, or a question a plan flagged; for settling an open technical question with outside evidence first, use /sparkle:research instead
 argument-hint: <slug> [--offline]
 ---
 
@@ -180,7 +180,7 @@ Task tool call:
 - prompt: [See User Journey Agent Prompt Template below — variable task context only]
 ```
 
-**Note**: User Journey Design is REQUIRED for Level 3-4 tasks and should typically run first, as it defines the end-to-end experience that other creative phases must support.
+**Note**: User Journey Design should typically run first in a design task with a user-facing flow, as it defines the end-to-end experience that other creative phases must support.
 
 #### For Architecture Design:
 
@@ -440,7 +440,7 @@ After orchestrating all creative phases:
 ✓ CREATIVE PHASE ORCHESTRATION COMPLETE
 
 Subagents spawned:
-- [ ] User Journey: [feature] → [output file] (Level 3-4 required)
+- [ ] User Journey: [feature] → [output file] (first, for a user-facing flow)
 - [ ] Architecture: [component] → [output file]
 - [ ] UI/UX: [component] → [output file]
 - [ ] Algorithm: [component] → [output file]

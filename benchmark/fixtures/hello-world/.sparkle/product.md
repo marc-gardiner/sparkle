@@ -103,7 +103,7 @@ None.
 None.
 
 ### Technical Constraints
-Must stay small — new features that grow this fixture beyond a Level-1 task
+Must stay small — new features that grow this fixture beyond one fast task
 defeat its purpose (cheap, fast, repeatable runs).
 
 ### Assumptions

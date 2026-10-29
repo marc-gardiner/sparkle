@@ -24,7 +24,7 @@ enter `learn.rules-extract` and walk on through `land.archive` and `land.pr`.
 Deltas for this command:
 
 - `entry.slug-check` requires a slug: `Usage: /sparkle:ship <slug>`. The
-  branch is `feature/<slug>`, or `task/<slug>` for a Level 1 task.
+  branch is `feature/<slug>`, or `task/<slug>` for a fast task.
 - `entry.sync-check` is live — ship resumes an existing branch.
 - `entry.phase-gate` executes the **Phase Gate: /sparkle:ship** section of
   `phase-gates.md` plus any Reference Integrity Checks
@@ -61,8 +61,7 @@ Closes out a single implementation phase (e.g., Phase 1: Foundation) when that p
 
 **When to use:**
 - After completing a major implementation phase
-- Recommended for Level 3-4 complex phases
-- Task has multiple implementation phases remaining
+- Task has multiple implementation phases remaining (rare: Scout sizes a task to one session)
 
 **Creates:**
 - `.sparkle/completed/<slug>-phase[N]-closeout.md` (committed to the active feature branch — no PR yet)
@@ -73,7 +72,7 @@ Closes out a single implementation phase (e.g., Phase 1: Foundation) when that p
 
 ---
 
-## Mode B: Task Close-Out & Ship (Mandatory for Level 4)
+## Mode B: Task Close-Out & Ship (every task)
 Closes out the ENTIRE task after all implementation phases and reflection are complete, then ships it as a PR.
 
 **When to use:**
@@ -113,7 +112,7 @@ Closes out the ENTIRE task after all implementation phases and reflection are co
 - `.sparkle/roadmap/<feat-slug>.md` (Core State) - Feature status (if linked); plus items opened or appended to by a threshold crossing (`land.archive` § Futures Ledger) or a promoted structural observation (`land.archive` § Promote Structural Observations) → Core State target
 - `.sparkle/agent-rules/_learned/*.md` (Core State) - Merged, retired, or promoted rules with enriched frontmatter (consolidation) → Core State target
 
-**Branch routing (R5)**: Work-Specific writes ride the active `feature/<slug>` branch (`task/<slug>` for Level 1) → feature PR to `pr_target`; Core State writes route to `metadata_branch` (via `chore/sparkle-admin` when `pr_target != metadata_branch`, else they ride the feature branch). Follow the auto-branching sequence and § Sparkle File Taxonomy in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (invariant 5). No auto-merge under any condition.
+**Branch routing (R5)**: Work-Specific writes ride the active `feature/<slug>` branch (`task/<slug>` for a fast task) → feature PR to `pr_target`; Core State writes route to `metadata_branch` (via `chore/sparkle-admin` when `pr_target != metadata_branch`, else they ride the feature branch). Follow the auto-branching sequence and § Sparkle File Taxonomy in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (invariant 5). No auto-merge under any condition.
 
 **Removed in v2** (spec §2): the v1 task registry, narrative progress log, and learning log/metrics files no longer exist — there is nothing to write to them. Git history (`git log -- .sparkle/agent-rules/_learned/`) is the learning audit trail; rule effectiveness lives in each rule file's frontmatter; the task registry is `git ls-tree <metadata_branch> .sparkle/tasks/`.
 
@@ -130,25 +129,9 @@ Closes out the ENTIRE task after all implementation phases and reflection are co
 
 ## Load Close-Out Context
 
-### Determine Complexity Level
-Read the complexity level from `git show <task_branch>:.sparkle/tasks/<slug>.md`.
-
-### Load Complexity-Specific Rules
-
-**Level 1-2 (Optional):**
-```
-Read: ${CLAUDE_PLUGIN_ROOT}/context/levels/level12-archive.md
-```
-
-**Level 3 (Recommended):**
-```
-Read: ${CLAUDE_PLUGIN_ROOT}/context/levels/level3-archive.md
-```
-
-**Level 4 (Mandatory):**
-```
-Read: ${CLAUDE_PLUGIN_ROOT}/context/levels/level4-archive.md
-```
+Read `${CLAUDE_PLUGIN_ROOT}/context/stages/closeout.md` — the close-out steps and template, the
+same for every task. Every task is closed out: the close-out document reaching the metadata branch
+is what marks the task `done` in its feature's graph.
 
 ## Determine Close-Out Mode
 
@@ -193,8 +176,7 @@ Does not advance the ledger — bookkeeping inside `build.phase-each`, not a lif
    - Get phase name and scope from the task state read at `entry.branch-check`
 
 2. **Load Close-Out Context**
-   - Get complexity level
-   - Load `${CLAUDE_PLUGIN_ROOT}/context/levels/level3-archive.md` or `level4-archive.md`
+   - Load `${CLAUDE_PLUGIN_ROOT}/context/stages/closeout.md`
 
 3. **Create Phase Close-Out**
    - Follow close-out template for the specific phase
@@ -219,7 +201,7 @@ Does not advance the ledger — bookkeeping inside `build.phase-each`, not a lif
 ## Mode B: Task Close-Out & Ship
 
 1. **Verify Prerequisites** — all implementation phases complete, reflection document exists on the branch tip. If not, return an error with guidance.
-2. **Load Close-Out Context** — complexity level, `level3-archive.md` or `level4-archive.md`.
+2. **Load Close-Out Context** — `context/stages/closeout.md`.
 3. **`learn.rules-extract`** — consolidate this task's learnings into `agent-rules/_learned/`. See below.
 4. **`land.archive`** — write the close-out doc, run the freshness/ledger/structural-observation checks, mark the task COMPLETE, update the roadmap, and route Core State bookkeeping by taxonomy bucket. See below.
 5. **`land.pr`** — the mandatory safety gate, then push and open/extend the PR (or local-merge, for non-protected solo targets). See below.
@@ -355,7 +337,7 @@ If any files were changed, run `/sparkle:rules-index` to update the agent-rules 
 
 #### Create Task Close-Out
 
-- Follow the level-specific close-out template
+- Follow the close-out template in `context/stages/closeout.md`
 - Include ALL phases from Implementation Roadmap
 - Save as `.sparkle/completed/<slug>-closeout.md` — **Core State**, written in the Core State target checkout (§ Route Bookkeeping by Taxonomy Bucket below): the feature branch when collapsed, else `chore/sparkle-admin`
 
@@ -556,7 +538,6 @@ FOR each promotable item:
           version: next
           status: proposed
           priority: low
-          linked_tasks: []
           created: <today>
           ---
 
@@ -572,9 +553,9 @@ FOR each promotable item:
           **Observed in**: <slug>
 ```
 
-Leave `complexity` unset. It is evaluated by `/sparkle:roadmap feature update` when a human
-schedules the item — guessing it here would put a number a nobody-reviewed judgment produced
-in front of planning as though it were assessed.
+Write no `tasks:` graph. Scout splits the item (`/sparkle:roadmap feature scout`) when a human
+schedules it — guessing a split here would put a plan nobody reviewed in front of the next
+session as though it were approved.
 
 **Do not open a task, and do not fix it now** — the same rule as a threshold crossing, for the
 same reason. An observation promoted at ship time is an input to planning, not an
@@ -602,10 +583,10 @@ done, each with the `next` it hands to. `land.pr` closes once the PR
 exists (below), and `land.worktree-clean` is `/sparkle:go cleanup`'s node, not this
 command's.
 
-**Update Roadmap Feature (if linked).** If the task file's frontmatter links a roadmap feature (`feature: <feat-slug>`):
+**Update the Roadmap Feature's Status.** The task file's frontmatter names its feature (`feature: <feat-slug>`). The graph itself is not edited — the close-out document is what marks this task `done`:
 
 - `roadmap/<feat-slug>.md` is **Core State** → it is written in the Core State target checkout (below). Baseline content from `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md`.
-- Mark this task complete in `linked_tasks`; if all linked tasks are now COMPLETE, set the feature's frontmatter `status` to `completed`
+- Run `scripts/scout-ready.sh` on it, counting this task as done. Set the feature's frontmatter `status` to `complete` when every task in the graph is done, otherwise to `in_progress`. Skip the edit when the status already matches.
 - **Routing**: when collapsed (`pr_target == metadata_branch`) this rides the feature branch + PR exactly as before. When split, it routes to `chore/sparkle-admin` so the status reaches `metadata_branch` — discovery reads roadmap completion from `metadata_branch`, so a feature-branch edit (which would land on `pr_target`/dev) would be invisible to it.
 
 #### Route Bookkeeping by Taxonomy Bucket

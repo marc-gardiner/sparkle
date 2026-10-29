@@ -1,15 +1,14 @@
 ---
-description: Talk a rough idea into a task that's ready to build
+description: Talk a rough idea into a design and a graph of tasks that are ready to build
 argument-hint: [idea or feat-slug] [--offline]
 ---
 
 # SPARKLE-_BRAINSTORM Command — Conversational Front-End
 
-Turns an idea into a build-ready task through natural, one-question-at-a-time
-dialogue, producing the same artifacts and meeting the same standard as
-`/sparkle:roadmap feature create` →
-`/sparkle:plan` → `/sparkle:design`, with complexity inferred silently (no L1–L4
-prompt). The conversational engine is `${CLAUDE_PLUGIN_ROOT}/context/brainstorming.md`.
+Turns an idea into an approved design through natural, one-question-at-a-time
+dialogue, then hands the design to Scout (`${CLAUDE_PLUGIN_ROOT}/context/scout.md`), which
+splits it into a graph of session-sized tasks for the human to approve. The conversational
+engine is `${CLAUDE_PLUGIN_ROOT}/context/brainstorming.md`.
 
 ## Entry
 
@@ -94,11 +93,11 @@ follow it exactly. In summary:
 
 1. **Argument handling** (`$ARGUMENTS`):
    - Empty or free-text idea → start a fresh brainstorm from the idea.
-   - An existing `feat-slug` (resolve against `git show <metadata_branch>:.sparkle/roadmap/<slug>.md`, falling back to the `chore/sparkle-admin` tip) → brainstorm to flesh out and plan that existing feature; reuse its name/description/priority and skip re-creating it in Task 5.
+   - An existing `feat-slug` (resolve against `git show <metadata_branch>:.sparkle/roadmap/<slug>.md`, falling back to the `chore/sparkle-admin` tip) → brainstorm to flesh out that existing feature; reuse its name/description/priority rather than creating a new one. Scout then re-splits it, and tasks already done stay as they are (as `/sparkle:roadmap feature scout`).
 2. **Assess scope first** — decompose multi-subsystem ideas before refining.
 3. **Ask clarifying questions one at a time**, multiple-choice preferred,
-   grounded in the knowledge just loaded. Never ask about or mention
-   complexity / L1–L4.
+   grounded in the knowledge just loaded. Never ask the user to size the work;
+   Scout measures it.
 4. **Propose 2–3 approaches** with trade-offs and a lead recommendation.
 5. **Present the design section by section** (architecture, components, data
    flow, error handling, testing); get approval after each.
@@ -112,153 +111,52 @@ to **Artifact Production**.
 
 ## Artifact Production (after design approval only)
 
+The conversation's output is two things: the design, written down, and Scout's graph of the
+tasks that build it. No task file is written here. Each task's file is written when that task
+starts (`/sparkle:task <slug>` or `/sparkle:plan <slug>`), so nothing is created that the next
+session would have to undo if the graph changes.
+
 ### A. Derive the slug
-Derive `<feat-slug>` / `<slug>` from the feature name per
+Derive `<feat-slug>` from the feature name per
 `${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md` (kebab-case, ≤60 chars). Run the
 creation-time collision policy against `git ls-tree <metadata_branch> .sparkle/roadmap/`,
-`.sparkle/tasks/`, the `chore/sparkle-admin` tip, and in-flight branches from
-discovery — on conflict offer (a) resume the existing entry, (b) a different
-slug, (c) abort. For a brainstorm that started from an existing `feat-slug`,
-reuse it (no new feature created).
+the `chore/sparkle-admin` tip, and in-flight branches from discovery — on conflict offer
+(a) resume the existing entry, (b) a different slug, (c) abort. For a brainstorm that
+started from an existing `feat-slug`, reuse it (no new feature created).
 
-### B. Infer complexity (never prompt)
-From the approved design's scope, component count, and design depth, derive
-Level 1–4 using `${CLAUDE_PLUGIN_ROOT}/context/complexity-evaluation.md` as the
-rubric. Record it — do NOT display the decision tree or ask the user to confirm.
-Both the feature and task files get `Complexity rationale: inferred by /sparkle:brainstorm`.
+### B. Write the design doc
+Write `.sparkle/creative/<feat-slug>-design.md` capturing the conversational design:
+approaches considered, the decision, and rationale (the conversational equivalent of a
+`/sparkle:design` output), plus the facts already agreed — invocation, success message,
+persistence, verification — that the Spec Writer will need later. `/sparkle:plan` passes this
+file to the Spec Writer as its `## Approved Design` block, so the agreement reached here is not
+re-litigated when each task is planned.
 
-### C. Create the feature branch
-Create `feature/<slug>` off `origin/<pr_target>` (the feature base ref —
-branch-routing.md § Base Ref by Bucket; collapsed, == `origin/<metadata_branch>`)
-per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` and switch to it. Work-Specific
-writes below (task file, creative doc) happen in this checkout (the invariant-6
-exception for files this command authors); the Core State roadmap file routes per
-Step D.
+### C. Run Scout
+Run Scout per `${CLAUDE_PLUGIN_ROOT}/context/scout.md`, S1 to S6, with the approved design and
+the path of the design doc as its input. The conversation already settled the design, so a
+question the design doc answers is not an open design question and gets no design task.
 
-### D. Write the roadmap feature file (unless resuming an existing feature)
-Write `.sparkle/roadmap/<feat-slug>.md` with the exact shape in
-`commands/roadmap.md` (frontmatter `version: next`, `status: planned`,
-`priority`, `complexity`, `linked_tasks: [<slug>]`, `created: <date>`; body =
-description + `**Complexity rationale**`). Add `<feat-slug>` to the `features:`
-list in `.sparkle/roadmap/versions/next.md` (create it with `status: planning`
-if absent). **Routing (roadmap/** is Core State — branch-routing.md § Sparkle File Taxonomy):**
-- **COLLAPSED** (`pr_target == metadata_branch`, the default): these ride the feature branch (the spec §4.1 link exception — single PR). This is the accepted decision: do not re-route feature creation through `chore/sparkle-admin`.
-- **SPLIT** (distinct `pr_target` such as `dev`): the single-PR decision was made for the collapsed case; under a split the roadmap file MUST reach `metadata_branch` (discovery reads the roadmap from there, so a feature-branch edit landing on `pr_target`/dev would be invisible). Commit `roadmap/<feat-slug>.md` and `roadmap/versions/next.md` on `chore/sparkle-admin` (stash-around-checkout flow) instead; the task + creative docs still ride `feature/<slug>`.
+S6 commits the graph and the design doc together through the rolling `chore/sparkle-admin` PR
+(`commands/roadmap.md` § Admin Write Path). The design doc rides with the graph rather than a
+task branch, because it belongs to the feature and every task's plan reads it.
 
-### E. Write the conversational sections of the task file
-Create `.sparkle/tasks/<slug>.md` from
-`${CLAUDE_PLUGIN_ROOT}/templates/task-template.md`, populated from the approved
-design with everything **except** the `## Specification` section (that is
-authored by the Spec Writer Agent in Step E' — leave its placeholder in place):
-frontmatter (`slug`, `feature: <feat-slug>`), header (Complexity, Roadmap,
-Branch), Task Description, User Journey Definition, Test Strategy,
-Implementation Roadmap (phases), Creative Phases (marked complete), and the
-`## Workflow Provenance` block.
-
-### E'. Dispatch the Spec Writer Agent to author `## Specification`
-Delegate `## Specification` authoring to the Spec Writer Agent — the single owner
-of the spec standard — so brainstorm and `/sparkle:plan` stay in lockstep. Use the
-**same prompt template as `/sparkle:plan` §3.1** (`commands/plan.md`, "Spec Writer
-Agent Prompt Template"), with these brainstorm-specific fills:
-
-- **Task Context** — paste the full task description, feature name, and Feature
-  Type, **plus an `## Approved Design` block** capturing the conversation's
-  outcome: chosen approach, decisions and rationale, the user journey, and any
-  concrete invocation / success / persistence / verification facts already agreed.
-  The agent honors this as authoritative (see its "Approved Design Mode").
-- **Feature/roadmap context** — the roadmap file is freshly written on
-  `feature/<slug>` and is **not yet on `<metadata_branch>`**, so the agent cannot
-  `git show <metadata_branch>:…` it; the `## Approved Design` block is its source
-  of feature context. product.md / standards.md / architecture.md / technology.md are still read
-  from `<metadata_branch>` as usual.
-- **Output** — the agent writes the `## Specification` section into
-  `.sparkle/tasks/<slug>.md` in this `feature/<slug>` checkout; this command
-  commits it in Finalize.
-
-Pick the model per `/sparkle:plan` §3.1's complexity table, using the level inferred in
-Step B.
-
-### F. Write the creative design doc
-Write `.sparkle/creative/<slug>-design.md` capturing the conversational
-design: approaches considered, the decision, and rationale (the conversational
-equivalent of a `/sparkle:design` output).
-
-### G. Run the quality gates (must pass before commit)
-1. **Taxonomy lint gate** — reuse `/sparkle:plan` §3.2a verbatim (`commands/plan.md`,
-   "Taxonomy Lint Gate"): run
-   `bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh .sparkle/tasks/<slug>.md`
-   against the just-authored task file and obey its exit code. On exit 1
-   **re-prompt the Spec Writer Agent** (same context + the violation list) up to 2
-   retries. If still failing after retry 2, STOP per §3.2a's `TAXONOMY
-   ENFORCEMENT FAILURE` block — do not commit. Exit 2 stops immediately, with the
-   script's stderr. The Spec Writer owns AC prefixes and section headers, so taxonomy
-   fixes are made by re-dispatching it, never by editing the spec inline here.
-2. **Concrete-spec validation gate** — load
-   `${CLAUDE_PLUGIN_ROOT}/context/acceptance-criteria-requirements.md` and apply the
-   same BLOCKING checklist as `/sparkle:plan` Step 6, **keyed off the task's Feature
-   Type**:
-   - **End-User Feature** → concrete Invocation Location/Element, Success Message,
-     Success Verification Location, Data Persistence, and at least AC-ENTRY-1 +
-     AC-HAPPY-1.
-   - **NFR Infrastructure** → concrete Test Method, Success Metrics, and Observable
-     Location (the Spec Writer emits Verification Method + success metrics for these,
-     not invocation/persistence — do not reject NFR output for lacking End-User
-     fields).
-
-   If the required fields for the task's type are vague, re-dispatch the Spec Writer
-   Agent (or return to the Conversation to settle the missing facts, then
-   re-dispatch) and re-run gate 1.
-3. **Glossary / naming conventions** — soft loader per `/sparkle:plan`'s Glossary
-   Loader: if `git show <metadata_branch>:.sparkle/c4/c4-glossary.md` exists,
-   inject the canonical-terms block and surface any `NEW_TERMS_INTRODUCED`;
-   otherwise log "ℹ Glossary not built" and skip.
-4. **Test Strategy** — ensure the Test Strategy section is populated (emphasis,
-   target count, files to create vs extend, what not to test, per-phase
-   guidance) guided by the Testing Patterns in `standards.md`.
+**Do NOT open a feature PR** — the admin PR carries the graph; each task's own branch carries
+its work, and `/sparkle:ship` opens that task's PR (invariant 5).
 
 ---
 
 ## Finalize & Handoff
 
-1. Write the itinerary into the task file's `## Workflow Provenance` block and
-   record the path the design already walked: `spec.intake` →
-   `spec.complexity-fork` → `spec.plan` → `spec.plan-gate` (the human's
-   approval of the design **is** that gate — record it as
-   `input: {class: human, approved_by: <who>, result: pass}`) →
-   `spec.design-fork`. Then run
-   `provenance-validator.sh .sparkle/tasks/<slug>.md` and obey the exit code.
-   Brainstorm is the one path where planning and its approval happen in the same
-   conversation, so it closes those nodes itself rather than handing to
-   `/sparkle:plan`.
-2. **Commit and push** per the Auto-Branching Sequence in
-   `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, routing by bucket (Step D):
-   - **COLLAPSED** — everything rides `feature/<slug>` in one commit:
-     ```bash
-     git add .sparkle/roadmap/ .sparkle/tasks/<slug>.md .sparkle/creative/<slug>-design.md
-     git commit -m "brainstorm(<slug>): design approved — feature + task + creative (Level <X>, <N> phases)"
-     git push origin feature/<slug>
-     ```
-   - **SPLIT** — Work-Specific on the feature branch; Core State roadmap on `chore/sparkle-admin`:
-     ```bash
-     # feature branch (Work-Specific):
-     git add .sparkle/tasks/<slug>.md .sparkle/creative/<slug>-design.md
-     git commit -m "brainstorm(<slug>): design approved — task + creative (Level <X>, <N> phases)"
-     git push origin feature/<slug>
-     # then, via the chore/sparkle-admin stash-around-checkout flow (Core State):
-     #   commit .sparkle/roadmap/ and push/extend the admin PR
-     ```
-   **Do NOT open a feature PR** — the Work-Specific work rides the feature branch; `/sparkle:ship`
-   opens (or extends) the PR to `pr_target` (invariant 5).
-3. **Final display:**
-   ```
-   BRAINSTORM COMPLETE
+**Final display:**
+```
+BRAINSTORM COMPLETE
 
-   Feature: <feat-slug> (<feature name>)
-   Task:    <slug>
-   Complexity: Level <X> (inferred)
-   Branch:  feature/<slug> (pushed to origin)
-   Phases:  <N>
-   Artifacts: roadmap/<feat-slug>.md · tasks/<slug>.md · creative/<slug>-design.md
+Feature:   <feat-slug> (<feature name>)
+Design:    creative/<feat-slug>-design.md
+Graph:     roadmap/<feat-slug>.md — <n> task(s), on chore/sparkle-admin
+Next task: <slug> (route <fast|full>)
 
-   Next likely: /sparkle:build <slug>
-   ```
+Next likely: /sparkle:task <slug>     (route fast)
+             /sparkle:plan <slug>     (route full)
+```

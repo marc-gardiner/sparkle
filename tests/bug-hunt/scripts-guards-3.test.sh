@@ -306,7 +306,7 @@ t "BUG-47 control: the identical identifier with no Bounded Contexts exemption I
 # `succ(id)` unions every one of a fork's branch targets regardless of which
 # branch was actually recorded as taken, so P3's "is `next` a legal edge"
 # check passed as long as `next` was ANY of the fork's branches — nothing
-# anywhere cross-checked that the recorded `input.result` (e.g. `level_1`)
+# anywhere cross-checked that the recorded `input.result` (e.g. `fast`)
 # actually corresponded to the specific edge named in `next`. A ledger entry
 # that claimed one branch's result while recording the OTHER branch's target
 # as `next` — internally self-contradictory — passed cleanly. A new
@@ -315,7 +315,7 @@ t "BUG-47 control: the identical identifier with no Bounded Contexts exemption I
 # recorded result names the SPECIFIC branch `next` actually took.
 # ---------------------------------------------------------------------------
 
-PV_NODES='spec.intake, spec.complexity-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.batch-each, build.batch-run, build.batch-gate, build.integration-fix-each, build.integration-run, build.integration-gate, build.review-gate, build.adversarial-run, build.adversarial-gate, build.phase-gate, verify.verify-gate, verify.e2e-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end'
+PV_NODES='spec.intake, spec.route-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.batch-each, build.batch-run, build.batch-gate, build.integration-fix-each, build.integration-run, build.integration-gate, build.review-gate, build.adversarial-run, build.adversarial-gate, build.phase-gate, verify.verify-gate, verify.e2e-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end'
 
 mk_branch_mismatch_ledger() { # -> prints path
   local out; out=$(mktemp "$TEST_TMP/prov-mismatch.XXXXXX.md")
@@ -338,18 +338,18 @@ provenance:
     entered: 2026-08-15T09:00:00Z
     completed: 2026-08-15T09:01:00Z
     input: {class: state, result: created}
-    next: spec.complexity-fork
-  - node: spec.complexity-fork
+    next: spec.route-fork
+  - node: spec.route-fork
     entered: 2026-08-15T09:01:00Z
     completed: 2026-08-15T09:02:00Z
-    input: {class: observed, result: level_1}
+    input: {class: observed, result: fast}
     next: spec.plan
 \`\`\`
 EOF
   printf '%s' "$out"
 }
 
-t "BUG-48: a fork entry claiming 'level_1' but taking the 'level_2_plus' edge is caught"
+t "BUG-48: a fork entry claiming 'fast' but taking the 'full' edge is caught"
   run_cmd bash "$PROVENANCE_VALIDATOR" "$(mk_branch_mismatch_ledger)"
   expect_exit 1
   expect_out "P12"
@@ -375,11 +375,11 @@ provenance:
     entered: 2026-08-15T09:00:00Z
     completed: 2026-08-15T09:01:00Z
     input: {class: state, result: created}
-    next: spec.complexity-fork
-  - node: spec.complexity-fork
+    next: spec.route-fork
+  - node: spec.route-fork
     entered: 2026-08-15T09:01:00Z
     completed: 2026-08-15T09:02:00Z
-    input: {class: observed, result: level_2_plus}
+    input: {class: observed, result: full}
     next: spec.plan
 \`\`\`
 EOF
@@ -409,9 +409,9 @@ mk_bad_ledger_task() { # -> prints path to a task file with a tab-indented garba
     printf '    entered: 2026-08-15T09:00:00Z\n'
     printf '    completed: 2026-08-15T09:01:00Z\n'
     printf '    input: {class: state, result: created}\n'
-    printf '    next: spec.complexity-fork\n'
+    printf '    next: spec.route-fork\n'
     printf '\tgarbage_line_with_a_tab: this breaks the parser\n'
-    printf '  - node: spec.complexity-fork\n'
+    printf '  - node: spec.route-fork\n'
     printf '    entered: 2026-08-15T09:01:00Z\n'
     printf '```\n'
   } > "$out"

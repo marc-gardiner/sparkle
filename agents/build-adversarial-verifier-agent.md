@@ -35,7 +35,7 @@ Your dispatch prompt provides:
 - **WORKTREE** (write ALL files here, absolute paths only)
 - **base ref for the phase diff** — the commit the phase started from (`git diff <base>...HEAD`)
 - **test command** and how to run a **single test** (from `standards.md` § Test Execution Strategy)
-- **acceptance criteria** for the phase (Level 2+), and the TDD agent's
+- **acceptance criteria** for the phase (route full), and the TDD agent's
   **`Deliberately NOT Tested`** block
 - **SYSTEM PATTERNS** block (do not re-read `standards.md`)
 

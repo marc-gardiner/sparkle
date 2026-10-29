@@ -18,7 +18,7 @@ when read.
 - **`.sparkle/standards.md`** - How we build and how we test: guiding principles, code organization, testing patterns, and test execution (including the test commands)
 - **`.sparkle/architecture.md`** - How the system is shaped: component structure, system architecture, design and integration patterns, C4 architecture
 - **`.sparkle/technology.md`** - What we build it with: technology stack, external services, API & communication, and the lint/type-check/build commands
-- **`.sparkle/roadmap/<feat-slug>.md`** - One file per roadmap feature (frontmatter: `version`, `linked_tasks`, `status`); required for Level 2-4 tasks
+- **`.sparkle/roadmap/<feat-slug>.md`** - One file per roadmap feature (frontmatter: `version`, `status`, and Scout's `tasks:` graph)
 - **`.sparkle/roadmap/versions/<version-slug>.md`** - One file per version; lists the feature slugs assigned to that version
 - **`.sparkle/creative/<slug>-[feature].md`** - Design decisions, prefixed with the task slug
 - **`.sparkle/reflection/<slug>-reflection.md`** - Task reviews and learnings
@@ -43,16 +43,16 @@ Three invariants govern every Sparkle file interaction:
 
 Full routing table (which file bucket flows to which branch/PR): `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`.
 
-### Complexity Levels
+### Workflow
 
-Tasks are classified into 4 complexity levels — see `${CLAUDE_PLUGIN_ROOT}/context/complexity-evaluation.md` for the decision tree.
+Scout splits a request into a graph of session-sized tasks, a human approves the graph, and it is
+saved in the roadmap feature file — see `${CLAUDE_PLUGIN_ROOT}/context/scout.md`. Each task has a
+route:
 
-- **Level 1**: `/sparkle:task` → `/sparkle:build` → (optional E2E/reflect) → `/sparkle:ship`. No roadmap feature required.
-- **Level 2**: `/sparkle:roadmap feature create` → `/sparkle:plan` → `/sparkle:build` → (recommended E2E) → `/sparkle:ship`.
-- **Level 3**: Add `/sparkle:design` before build; **`/sparkle:verify e2e`** between phase builds and E2E implementation.
-- **Level 4**: Same as Level 3; mandatory archiving.
+- **fast**: `/sparkle:task <slug>` → (optional E2E/reflect) → `/sparkle:ship`. At most 3 files, no open design question.
+- **full**: `/sparkle:plan <slug>` → (`/sparkle:design` if flagged) → `/sparkle:build` → (E2E for a user-facing journey) → `/sparkle:reflect` → `/sparkle:ship`.
 
-The current task's complexity level is documented in `.sparkle/tasks/<slug>.md`.
+`/sparkle:go` names the next ready task. The current task's route is in `.sparkle/tasks/<slug>.md`.
 
 ### Where everything else lives
 
@@ -81,11 +81,11 @@ This file stays short by design; detail loads on demand from the files that alre
 | `/sparkle:ignite` | Sparkle setup |
 | `/sparkle:ignite e2e` | Interview-driven E2E config setup |
 | `/sparkle:ignite ux` | Scaffold ux-patterns.md |
-| `/sparkle:task` | Quick Level 1 execution |
+| `/sparkle:task` | Scout a request into tasks, or start a fast task |
 | `/sparkle:roadmap` | Feature/version management |
-| `/sparkle:plan` | Task planning (Level 2-4) |
+| `/sparkle:plan` | Plan a full task |
 | `/sparkle:research` | Evidence-driven research for high-ambiguity decisions |
-| `/sparkle:design` | Design decisions (Level 3-4) |
+| `/sparkle:design` | Design decisions |
 | `/sparkle:build` | TDD implementation, one phase at a time |
 | `/sparkle:reflect` | Task reflection |
 | `/sparkle:ship` | Close-out + PR |

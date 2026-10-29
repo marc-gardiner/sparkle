@@ -65,20 +65,20 @@ Resolution options:
 ```
 **STOP** — do not proceed.
 
-### Roadmap Feature → Task File
+### Task File → Roadmap Graph
 
-**When**: A command reads a roadmap feature file (`git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md`) and encounters a task slug in its `linked_tasks` frontmatter.
+**When**: A command reads a task file whose frontmatter names a feature (`feature: <feat-slug>`).
 
-**Check**: Verify the referenced task file exists — either on the metadata branch (`git ls-tree <metadata_branch> .sparkle/tasks/<slug>.md`, completed/baseline) or on an in-flight `feature/<slug>` / `task/<slug>` branch tip from discovery.
+**Check**: Verify the feature's Scout graph lists the task — `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (falling back to the `chore/sparkle-admin` tip) has a `tasks:` entry with `slug: <slug>`. The other direction is not checked: a graph entry with no task file is a task nobody has started yet, which is normal.
 
 **If missing**:
 ```
-REFERENCE ERROR: roadmap/<feat-slug>.md links task <slug> but no task file
-exists on <metadata_branch> or any in-flight branch.
+REFERENCE ERROR: tasks/<slug>.md names feature <feat-slug>, but that feature's
+graph has no task <slug>.
 
 Resolution options:
-- Create the task: /sparkle:plan <slug>
-- Remove the stale slug from linked_tasks in .sparkle/roadmap/<feat-slug>.md
-  (via the rolling chore/sparkle-admin branch)
+- Re-scout the feature so the graph covers this work:
+  /sparkle:roadmap feature scout <feat-slug>
+- Correct the task file's feature: frontmatter
 ```
 **STOP** — do not proceed.
