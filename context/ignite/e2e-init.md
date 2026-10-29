@@ -326,7 +326,7 @@ Next steps:
      (E2E's UX-conformance pass requires this file unless you pass
      --skip-ux-check).
 
-  3. When you have a Level 3-4 task with a journey doc, run:
+  3. When you have a task with a journey doc, run:
        /sparkle:verify e2e <task-slug>
 ```
 

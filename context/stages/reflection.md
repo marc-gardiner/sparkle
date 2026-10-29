@@ -1,14 +1,16 @@
-# Level 2 Reflection: Simple Enhancement
+# Reflecting on One Task
 
-## Workflow
-
-Review enhancement with lessons learned.
+`/sparkle:reflect` loads this. One task is one session's worth of work, so the reflection is short:
+what the task set out to do, what happened, and what the next task should do differently.
 
 ## Steps
 
-### 1. Review Completed Enhancement
-- Did it meet requirements?
+### 1. Review the Completed Task
+- Did it meet its acceptance criteria?
 - Were all subtasks completed?
+- Did it fit its budget? Compare Scout's `est_context_tokens` with what the session used
+  (`templates/claude_telemetry.py` reports `peak_context`) — a large miss is worth one line,
+  because it is what calibrates Scout.
 
 ### 2. Document Successes
 - What went well?
@@ -18,7 +20,7 @@ Review enhancement with lessons learned.
 - What was difficult?
 - How was it resolved?
 
-### 4. Extract Key Insights (max 1-2 extractable learnings)
+### 4. Extract Key Insights (max 1-3 extractable learnings)
 - Technical lessons
 - Process lessons
 - **Extractable learnings**: Use the format from the Reflection Agent methodology:
@@ -31,7 +33,7 @@ Review enhancement with lessons learned.
 
 ### 6. Evaluate Claude Code Ecosystem
 - **Commands**: Were `/sparkle:ignite`, `/sparkle:plan`, `/sparkle:build` effective for this task?
-- **Workflow**: Was the PLAN→BUILD→REFLECT sequence appropriate?
+- **Workflow**: Was the task's route (fast or full) the right one? Was the PLAN→BUILD→REFLECT sequence appropriate?
 - **Context Files**: Were the context files helpful or missing information?
 - **Tools**: Which tools worked well? Any limitations?
 - **Suggestions**: What could be improved? (Do NOT implement - just document)
@@ -84,27 +86,26 @@ Mark reflection complete in `.sparkle/tasks/<slug>.md` (on the feature branch) a
 ## Checkpoint
 
 ```
-✓ LEVEL 2 REFLECTION COMPLETE
-- Enhancement reviewed? [YES/NO]
+✓ REFLECTION COMPLETE
+- Task reviewed? [YES/NO]
 - Successes documented? [YES/NO]
 - Challenges documented? [YES/NO]
 - Lessons extracted? [YES/NO]
 - Ecosystem evaluated? [YES/NO]
 - Reflection doc created? [YES/NO]
 
-→ Optional: /sparkle:ship
-→ Or: Task Complete. Use /sparkle:task for quick tasks, or /sparkle:roadmap for features.
+→ Next: /sparkle:ship
 ```
 
 ## Ecosystem Evaluation Guidelines
 
-For Level 2 tasks, evaluate these areas:
+Evaluate these areas:
 
 | Area | Questions to Ask |
 |------|------------------|
 | Commands | Did the commands provide clear guidance? Was anything missing? |
 | Workflow | Was PLAN→BUILD→REFLECT appropriate? Any wasted steps? |
-| Context Files | Were level2-*.md files helpful? Any gaps? |
+| Context Files | Were the context files helpful? Any gaps? |
 | Tools | Grep, Glob, Read, Edit - were they sufficient? |
 | Sparkle | Was the per-task file (tasks/<slug>.md) structure adequate? |
 

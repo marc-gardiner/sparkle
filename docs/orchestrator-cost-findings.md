@@ -136,7 +136,7 @@ benchmark a tier added by analogy before shipping it, not after.
 
 One run of `/sparkle:task --full` on `benchmark/fixtures/hello-world` (add a `--shout` flag;
 one phase), Sparkle 9.3.5, label `e1a-task-full-3`. It is the first run that reaches the build
-orchestrator and its workers; the default benchmark path (the Level 1 fast path) never does. It
+orchestrator and its workers; the default benchmark path (the fast path) never does. It
 stops, as designed, at the human `build.phase-gate`, so reflect and ship were not run. All the
 orchestrator's cost is spent before that gate. Costs are `metrics.py`'s modeled API dollars.
 
@@ -161,9 +161,9 @@ orchestrator under 20% of the run **and** at 25 turns or fewer means folding it 
 little" side.
 
 **How sure.** Moderately, not strongly. It is one run, and a single run is +/-25-35% noise
-(`benchmark/baselines/README.md`). The orchestrator is a Level 1 job: one phase, a few lines of
-code. A multi-phase task gives it more turns per phase to route, so this does not carry to Level
-3-4 without a run there. Read the share as a range: a 35% swing in the orchestrator's cost moves 14.9% to between about
+(`benchmark/baselines/README.md`). The orchestrator is a one-fast-task job: one phase, a few lines of
+code. A multi-phase task gives it more turns per phase to route, so this does not carry to
+larger full-route tasks without a run there. Read the share as a range: a 35% swing in the orchestrator's cost moves 14.9% to between about
 10% and 20%, so the top of the range touches the 20% line. The turn count (11 of 25) is the firmer
 signal.
 

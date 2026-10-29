@@ -47,7 +47,7 @@ itineraries:
     status: active
     confirmed_by: marc
     confirmed_at: 2026-08-15T09:12:00Z
-    nodes: [spec.intake, spec.complexity-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.batch-each, build.batch-run, build.batch-gate, build.integration-fix-each, build.integration-run, build.integration-gate, build.review-gate, build.adversarial-run, build.adversarial-gate, build.phase-gate, verify.verify-gate, verify.e2e-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]
+    nodes: [spec.intake, spec.route-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.batch-each, build.batch-run, build.batch-gate, build.integration-fix-each, build.integration-run, build.integration-gate, build.review-gate, build.adversarial-run, build.adversarial-gate, build.phase-gate, verify.verify-gate, verify.e2e-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]
     budgets:
       build.phase-each: 2
 provenance:
@@ -55,16 +55,16 @@ provenance:
     entered: 2026-08-15T09:00:00Z
     completed: 2026-08-15T09:10:00Z
     input: {class: state, result: created}
-    next: spec.complexity-fork
+    next: spec.route-fork
 EOF
     case "$state" in
-      open)    printf '  - node: spec.complexity-fork\n    entered: 2026-08-15T09:10:01Z\n' ;;
+      open)    printf '  - node: spec.route-fork\n    entered: 2026-08-15T09:10:01Z\n' ;;
       invalid) printf '  - node: land.pr\n    entered: 2026-08-15T09:10:01Z\n' ;;
       done)    cat <<'EOF'
-  - node: spec.complexity-fork
+  - node: spec.route-fork
     entered: 2026-08-15T09:10:01Z
     completed: 2026-08-15T09:10:02Z
-    input: {class: observed, result: level_2_plus}
+    input: {class: observed, result: full}
     next: spec.plan
   - node: spec.plan
     entered: 2026-08-15T09:11:00Z
@@ -443,10 +443,10 @@ tdd_dispatch='{"tool_name":"Agent","tool_input":{"subagent_type":"sparkle:build-
 task_file_edit='{"tool_name":"Edit","tool_input":{"file_path":".sparkle/tasks/greet-flag.md"}}'
 
 task_md_ledger "### Step 4.2" "### Step 4.3" > "$TEST_TMP/l1-created.yaml"
-task_md_ledger "## Step 5" "### If Level 2+" > "$TEST_TMP/l1-closing.yaml"
+task_md_ledger "## Step 5" "## Workflow Summary" > "$TEST_TMP/l1-closing.yaml"
 
 t "Level 1 fast path: the ledger Step 4.2 creates authorises the TDD agent's dispatch"
-  # The reported bug. Before the fix this ended at spec.complexity-fork with
+  # The reported bug. Before the fix this ended at spec.route-fork with
   # nothing open, so the first build-tdd-agent dispatch was refused.
   R_L1=$(l1_repo "$TEST_TMP/l1-created.yaml")
   fire "$R_L1" "$tdd_dispatch"
@@ -475,14 +475,14 @@ t "Level 1 fast path: closing the entry does not append a second build.fast-path
   OUTPUT=$(grep -c '^  - node: build.fast-path' "$TEST_TMP/l1-done.yaml"); STATUS=0
   expect_out "1"
 
-t "Level 1 --full: the ledger records level_1_full -> build.phase-each and opens no fast-path node"
+t "fast --full: the ledger records fast_full -> build.phase-each and opens no fast-path node"
   # --full hands off to /sparkle:build, which opens its own nodes. Opening
   # build.fast-path here would put an unfinished node on the ledger for work
   # that never runs. (Hand-built: task.md documents the --full fork only as a
   # comment on the default one.)
-  { sed '/^  - node: spec.complexity-fork/,$d' "$TEST_TMP/l1-created.yaml"
-    printf '  - node: spec.complexity-fork\n    entered: 2026-10-28T09:00:00Z\n    completed: 2026-10-28T09:00:00Z\n'
-    printf '    input: {class: observed, result: level_1_full}\n    next: build.phase-each\n'
+  { sed '/^  - node: spec.route-fork/,$d' "$TEST_TMP/l1-created.yaml"
+    printf '  - node: spec.route-fork\n    entered: 2026-10-28T09:00:00Z\n    completed: 2026-10-28T09:00:00Z\n'
+    printf '    input: {class: observed, result: fast_full}\n    next: build.phase-each\n'
   } > "$TEST_TMP/l1-full.yaml"
   R_L1f=$(l1_repo "$TEST_TMP/l1-full.yaml")
   OUTPUT=$(bash "$ROOT/scripts/provenance-validator.sh" "$R_L1f/.sparkle/tasks/greet-flag.md" 2>&1); STATUS=$?
@@ -558,7 +558,7 @@ t "a backslash path outside .sparkle/ still passes"
 # --- Phase 95: /sparkle:build opens the orchestrator's node before dispatching it -----
 #
 # The E1a benchmark run (2026-10-28) showed `/sparkle:task --full` ending at
-# spec.complexity-fork -> build.phase-each with nothing open, so the dispatch of
+# spec.route-fork -> build.phase-each with nothing open, so the dispatch of
 # build-orchestrator-agent was refused. Same method as the Level 1 cases above: read
 # the entries out of commands/build.md Step 2.5 and test the DOCUMENTED sequence.
 
@@ -581,7 +581,7 @@ t "build.md Step 2.5 documents the two entries"
 
 # A planned item, stopped where /sparkle:build starts: the ledger runs through
 # spec.design-fork (next: build.phase-each) with nothing open and an itinerary that
-# fixes build.phase-each's ceiling. (A Level 1 `--full` ledger has no itinerary, so it
+# fixes build.phase-each's ceiling. (A fast `--full` ledger has no itinerary, so it
 # cannot be used here -- see ROADMAP.md Phase 96.)
 mk_prebuild() {
   local repo
@@ -644,7 +644,7 @@ t "the first entry alone is not enough: build.build must be open for the dispatc
   fire "$R_seq" "$orch_dispatch"
   expect_exit 2
 
-t "Level 1 --full end to end: Step 2.5's entries on a --full ledger validate, and the dispatch is allowed"
+t "fast --full end to end: Step 2.5's entries on a --full ledger validate, and the dispatch is allowed"
   # The state the E1a run was in, now that a --full ledger has a ceiling of 1 (Phase 96).
   # Before that, this ledger failed P7 and the dispatch was refused for an invalid ledger.
   cat "$TEST_TMP/l1-full.yaml" "$TEST_TMP/build-open.yaml" > "$TEST_TMP/l1-full-opened.yaml"

@@ -8,7 +8,7 @@ If you've run agentic coding sessions before, you already know how they fail: co
 - **Rules that hold.** Committing to a protected branch, committing a credential, and skipping a workflow step are each blocked by a script or hook that exits non-zero — not by a request the model can forget.
 - **Evidence, not assurance.** Each phase's tests, mutation score, and gate verdicts are written down and rendered into a one-screen trust package in the PR body, so a reviewer checks proof instead of taking "tests pass" on faith.
 - **A crash costs one command.** Position is recorded as it goes; re-run the command and it resumes where it stopped.
-- **Cheaper where it counts.** A measured **55% cost reduction** on a Level-3 feature build with no quality drop ([how](docs/orchestrator-cost-findings.md)).
+- **Cheaper where it counts.** A measured **55% cost reduction** on a multi-phase feature build with no quality drop ([how](docs/orchestrator-cost-findings.md)).
 - **It learns, and says how well.** Finished work writes lessons back as rules the next task loads. How much of that learning is checked against real outcomes, rather than the model's own opinion, is stated plainly in [Honest Limits](#honest-limits).
 
 Sparkle is about doing software engineering well, not doing more of it faster. [The Ideas Behind It](#the-ideas-behind-it) explain why it is shaped the way it is; [How It Works](#how-it-works) shows the mechanism behind each claim above.
@@ -59,7 +59,7 @@ A discipline that hides where it is weak isn't one. What Sparkle does not do:
 
 - **It works with Claude Code only.** The plugin loader, hooks, and marketplace are Claude Code's own. The dependency is a deliberate trade, named in [`CLAUDE.md`](CLAUDE.md#claude-code-coupling-the-vendor-seam), not an accident.
 - **Tests-first doesn't prove the tests are good.** It proves they exist and failed before the code. The adversarial verifier's mutation checks close part of that gap; the rest is in [`docs/quality-engineering-strategy.md`](docs/quality-engineering-strategy.md).
-- **Deciding what to build, and whether it worked, leans on model judgment.** The gates around running code (tests fail, then pass; build; lint; commit integrity) rest on something that actually ran. The gates that pick complexity or judge a spec mostly don't yet. [Lens 6](docs/guiding-principles.md#lens-6--compounding-ground-close-label) tracks the gap.
+- **Deciding what to build, and whether it worked, leans on model judgment.** The gates around running code (tests fail, then pass; build; lint; commit integrity) rest on something that actually ran. Splitting work into tasks is half script now — Scout's token budgets are measured, not guessed — but judging a spec mostly isn't yet. [Lens 6](docs/guiding-principles.md#lens-6--compounding-ground-close-label) tracks the gap.
 - **CI checks POSIX only.** A Windows-only break can stay invisible until someone runs the suite under Git Bash by hand.
 
 ## How It Works
@@ -141,8 +141,8 @@ Tests are written before code. Code review happens before commit. No shortcuts, 
 
 Sparkle never loads everything at once. Commands start lean and **pull in context only when needed**:
 
-- **Level 1 task?** Load minimal routing logic, skip planning frameworks
-- **Level 3 feature?** Load architecture patterns, creative methodologies
+- **Fast task?** One TDD agent and the affected tests, no planning framework
+- **Design task?** Load architecture patterns, creative methodologies
 - **Test failing?** Escalate to Opus with debugging context
 
 This two-tier system (minimal commands + detailed context files) means faster execution, lower token costs, and agents that stay focused on the current problem.
@@ -175,7 +175,7 @@ Before:  Orchestrator asks "WHERE does the user start?" → you answer → "WHAT
 After:   Agent reads context, drafts spec → you review → "looks good" or "change X"
 ```
 
-Model routing matches task complexity: Sonnet for Level 2-3, Opus for Level 4.
+Model routing follows Scout's graph: each task carries the `model` it was assigned, and the human approved it with the rest of the graph.
 
 ### Continuous Learning Across Tasks
 
@@ -319,29 +319,34 @@ After installation, set up Sparkle in your project:
 ### First Task
 
 ```bash
-# For a quick fix (Level 1)
-/sparkle:task Fix the null pointer in user service
+# Any change, small or large — Scout sizes it and splits it into tasks
+/sparkle:task "Fix the null pointer in user service"
 
-# For a new feature (Level 2+)
-/sparkle:roadmap feature create User Authentication
-/sparkle:plan
+# Not sure what you want yet? Talk it through first
+/sparkle:brainstorm
 ```
 
 ---
 
 ## Workflow Summary
 
-Sparkle routes tasks through complexity-appropriate workflows:
+Every request starts the same way. **Scout** reads the code the request touches, measures it, and
+splits the work into a graph of tasks, each sized to finish inside one session. You review the
+graph, edit it if you want, and approve it; it is saved in the roadmap feature file so the next
+session picks up the next task. Each task has a route:
 
 ```
-Level 1 (Quick fixes):     /sparkle:task (implements inline) → /sparkle:ship
-Level 2 (Enhancements):    /sparkle:roadmap → /sparkle:plan → /sparkle:build → (recommended) /sparkle:verify e2e → /sparkle:ship
-Level 3-4 (Features):      /sparkle:roadmap → /sparkle:plan → /sparkle:design → /sparkle:build (×N) → /sparkle:verify e2e → /sparkle:build (E2E impl) → /sparkle:reflect → /sparkle:ship
+request ──► Scout ──► you approve the graph ──► one task at a time:
+
+  fast (≤3 files, no open design question):   /sparkle:task <slug> → /sparkle:ship
+  full:                                       /sparkle:plan <slug> → (/sparkle:design) → /sparkle:build
+                                              → (/sparkle:verify e2e) → /sparkle:reflect → /sparkle:ship
 ```
 
-These routes are the [ideas above](#the-ideas-behind-it) applied to scope: the depth of the workflow matches the size of the task.
+`/sparkle:go` tells you which task is ready next. These routes are the [ideas above](#the-ideas-behind-it)
+applied to scope: the depth of the workflow matches the measured size of the task, not a guess.
 
-At Level 1 there is no separate build step: `/sparkle:task`'s default fast path runs one
+On the fast route there is no separate build step: `/sparkle:task`'s default fast path runs one
 TDD agent and one affected-test run inline — plus the spec check below, when the project
 set a Story Complete `universe_path` — so implementation has already happened when the
 command returns. `/sparkle:task --full` hands off to `/sparkle:build` instead.
@@ -350,51 +355,52 @@ command returns. `/sparkle:task --full` hands off to `/sparkle:build` instead.
 
 ## Detailed Workflow
 
-### Complexity Levels
+### Scout's Graph
 
-| Level | When to Use | Characteristics |
-|-------|-------------|-----------------|
-| **1** | Bug fixes, typos, config tweaks | Single file, obvious solution, no design decisions |
-| **2** | Simple enhancements | 2-5 files, clear requirements, follows existing patterns |
-| **3** | New features | Design decisions needed, multiple components, creative phases |
-| **4** | Architectural changes | System-wide impact, multi-phase, mandatory documentation |
+Scout has a model half and a script half. The model (`scout-agent`, Opus, read-only) traces the
+request to the files, callers and tests it touches and proposes a split. The scripts do the
+counting: `scripts/scout-measure.sh` measures each task's files in tokens, and
+`scripts/scout-graph-check.sh` refuses a graph with a missing field, a loop, a task over its
+context budget (40% of the window by default), or a number that does not match a fresh
+measurement. An open design question becomes its own task, ahead of the tasks that need its
+answer. `scripts/scout-ready.sh` reads which tasks are done from git — a task is done when its
+close-out document is on the metadata branch — so nothing has to be kept up to date by hand.
 
 ### Commands
 
-| Command | Purpose | Complexity |
-|---------|---------|------------|
-| `/sparkle:go` | Entrypoint — infers the next action from git state; `status`, `continue`, `cd <slug>`, `cleanup` | All levels |
-| `/sparkle:brainstorm` | Turn an idea into a build-ready task through conversation (roadmap+plan+creative) | All levels |
+| Command | Purpose | Route |
+|---------|---------|-------|
+| `/sparkle:go` | Entrypoint — infers the next action from git state and names the next ready task; `status`, `continue`, `cd <slug>`, `cleanup` | All |
+| `/sparkle:brainstorm` | Talk an idea into an approved design, then a Scout graph | All |
 | `/sparkle:ignite` | Set up Sparkle for a project | - |
 | `/sparkle:ignite e2e` | E2E configuration setup (one-time) | - |
 | `/sparkle:ignite ux` | Scaffold ux-patterns.md (template + optional live walk) | - |
-| `/sparkle:task` | Quick task execution | Level 1 only |
-| `/sparkle:roadmap` | Manage features and versions | All levels |
-| `/sparkle:plan` | Create implementation plans | Level 2-4 |
-| `/sparkle:research` | Evidence-driven research for high-ambiguity decisions | Level 2-4 / pre-planning |
-| `/sparkle:design` | Design exploration | Level 3-4 |
-| `/sparkle:build` | TDD implementation (one phase) | All levels |
+| `/sparkle:task` | Scout a request into tasks, or start a fast task | fast |
+| `/sparkle:roadmap` | Manage features, their graphs, and versions | All |
+| `/sparkle:plan` | Plan one full task | full |
+| `/sparkle:research` | Evidence-driven research for high-ambiguity decisions | full / pre-planning |
+| `/sparkle:design` | Design exploration | design tasks |
+| `/sparkle:build` | TDD implementation (one phase) | full |
 | `/sparkle:c4` | C4 architecture documentation (Code → Component → Container → Context) | Recommended after /sparkle:ignite on large brownfield codebases |
-| `/sparkle:reflect` | Task reflection and analysis | All levels |
-| `/sparkle:ship` | Close out task + open PR | All levels |
-| `/sparkle:verify` | Ad-hoc verification; `--taxonomy` lints a task spec | All levels |
-| `/sparkle:verify e2e` | Browser-driven end-to-end verification | Level 2-4 (after build) |
+| `/sparkle:reflect` | Task reflection and analysis | All |
+| `/sparkle:ship` | Close out task + open PR | All |
+| `/sparkle:verify` | Ad-hoc verification; `--taxonomy` lints a task spec | All |
+| `/sparkle:verify e2e` | Browser-driven end-to-end verification | full (after build) |
 | `/sparkle:rules-index` | Rebuild the agent-rules index so dispatched agents see recent edits | - |
 | `/sparkle:doctor` | Git/config health check (on-demand) | - |
 
 ### Command Details
 
 #### `/sparkle:brainstorm`
-Turns an idea into a build-ready task through a guided, one-question-at-a-time conversation — combining what `/sparkle:roadmap feature create`, `/sparkle:plan`, and `/sparkle:design` do into a single dialogue. Complexity is inferred from the conversation (no L1–L4 prompt) and recorded silently for downstream compatibility.
+Turns an idea into an approved design through a guided, one-question-at-a-time conversation, then runs Scout on that design to split it into tasks.
 
-It loads saved knowledge up front (`product.md`, `standards.md` incl. Guiding Principles, `technology.md`, agent rules including `_learned/`, the roadmap, the c4 glossary, prior tasks/archives) to ground its questions and the final design. The `## Specification` is authored by the **Spec Writer Agent** (the single owner of the spec standard, fed an approved-design block), so brainstorm and `/sparkle:plan` stay in lockstep. All planning-quality gates (concrete-spec validation, Test Strategy, glossary/naming, taxonomy lint) and git hygiene (discovery, clean-tree gate, version gate, protected-branch routing) are retained.
+It loads saved knowledge up front (`product.md`, `standards.md` incl. Guiding Principles, `technology.md`, agent rules including `_learned/`, the roadmap, the c4 glossary, prior tasks/archives) to ground its questions and the final design.
 
-On approval — and only on approval — it creates the same artifacts as the three-command flow on a `feature/<slug>` branch:
-- `.sparkle/roadmap/<feat-slug>.md` and the `versions/next.md` backlog entry
-- `.sparkle/tasks/<slug>.md` — Specification, Test Strategy, Implementation Roadmap
-- `.sparkle/creative/<slug>-design.md` — the agreed design
+On approval — and only on approval — it writes two things through the rolling `chore/sparkle-admin` PR:
+- `.sparkle/creative/<feat-slug>-design.md` — the agreed design, which `/sparkle:plan` later hands the **Spec Writer Agent** as its approved-design block, so each task's spec does not re-argue it
+- `.sparkle/roadmap/<feat-slug>.md` — Scout's graph of tasks, once you approve it
 
-No PR is opened — work rides the feature branch; `/sparkle:ship` opens it later. Ends with `Next likely: /sparkle:build <slug>`.
+No task file is written yet; each task's file is written when that task starts. Ends with the next ready task.
 
 #### `/sparkle:ignite`
 Sets up Sparkle for a new or existing project. For existing codebases, spawns explorer agents to discover tech stack, architecture, and patterns.
@@ -414,15 +420,16 @@ Sets up Sparkle for a new or existing project. For existing codebases, spawns ex
 
 There is no mutable registry file — the task list is `git ls-tree <metadata_branch> .sparkle/tasks/`, and in-flight work is discovered from `feature/*`/`task/*` branches.
 
-#### `/sparkle:task [description]`
-Quick task entry for Level 1 work. Evaluates complexity and either proceeds to build or redirects to roadmap for higher-complexity tasks.
+#### `/sparkle:task ["request" | task-slug]`
+With a request, runs Scout and saves the approved graph; if the graph is one fast task, carries straight on and does it. With a task slug, starts that fast task from its graph. A full task starts at `/sparkle:plan <slug>` instead.
 
 #### `/sparkle:roadmap [subcommand]`
 Manages the product roadmap with versions and features.
 
 ```bash
 /sparkle:roadmap                              # View roadmap
-/sparkle:roadmap feature create [name]        # Create feature (evaluates complexity)
+/sparkle:roadmap feature create [name]        # Create feature (runs Scout)
+/sparkle:roadmap feature scout [feat-slug]    # Re-split a feature whose graph is out of date
 /sparkle:roadmap feature move FEAT-001 v1.0   # Assign to version
 /sparkle:roadmap version create v1.0.0        # Create version
 /sparkle:roadmap version activate v1.0.0      # Start working on version
@@ -430,7 +437,7 @@ Manages the product roadmap with versions and features.
 ```
 
 #### `/sparkle:plan`
-Creates implementation plans for Level 2-4 tasks. Spawns the **Spec Writer Agent** to generate a draft feature specification from product context and codebase analysis, then links task to roadmap feature, analyzes codebase patterns, and generates phased implementation roadmap.
+Plans one full task from a Scout graph. Writes the task file, spawns the **Spec Writer Agent** to draft the specification and its acceptance criteria from product context and the codebase, then plans the tests and the order of the work. It does not re-scope the task — Scout already sized it to one session.
 
 #### `/sparkle:research`
 Runs a multi-source research run before planning or implementation. The command frames ambiguity first, fans out only the relevant research lanes, grades evidence, synthesizes ADOPT / BORROW / TRAP / DEFER verdicts, challenges high-stakes ADOPTs, and writes planning-ready artifacts to `.sparkle/research/`.
@@ -447,7 +454,7 @@ Runs a multi-source research run before planning or implementation. The command 
 - `.sparkle/research/<work-slug>-<artifact-slug>-handoff.md` when the user chooses the planning handoff option
 
 #### `/sparkle:design`
-Spawns specialized design agents for Level 3-4 tasks:
+Spawns specialized design agents for a design task (Scout splits one out for each open design question) or a question a plan flagged:
 - **Architecture Agent** (Opus) - System design, component boundaries
 - **User Journey Agent** (Opus) - End-to-end user experience design
 - **UI/UX Agent** (Sonnet) - Interface design, user flows
@@ -806,11 +813,10 @@ not restated per command.
 
 **Shared context** (`context/`):
 - Used across multiple commands or agents
-- Examples: `complexity-evaluation.md`, `git-operations.md`
+- Examples: `scout.md`, `git-operations.md`
 
-**Level-specific** (`context/levels/`):
-- Named: `level[N]-[phase].md`
-- Phases: planning, implementation, reflection, archive
+**Stage-specific** (`context/stages/`):
+- One file per stage of a task: `planning.md`, `reflection.md`, `closeout.md`
 
 **Agent methodologies** (`agents/`):
 - Named: `[category]-[role]-agent.md`

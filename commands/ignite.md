@@ -10,8 +10,8 @@ Sets up Sparkle for the project. This command creates the knowledge base that po
 It is also the **setup hub**: two one-time configuration flows that used to be their own commands are subcommands here — `/sparkle:ignite e2e` (E2E infrastructure config) and `/sparkle:ignite ux` (UX pattern scaffolding).
 
 **This command does NOT:**
-- Create tasks (use `/sparkle:task` for Level 1 tasks)
-- Evaluate complexity (happens in `/sparkle:task` or `/sparkle:roadmap`)
+- Create tasks (use `/sparkle:task "<request>"` — Scout splits it into tasks)
+- Split work into tasks (Scout runs in `/sparkle:task`, `/sparkle:brainstorm` and `/sparkle:roadmap`)
 - Route to next workflow (user chooses next command)
 
 ---
@@ -110,7 +110,7 @@ No arguments needed for the default branch. It will:
 | Scenario | Command |
 |----------|---------|
 | Quick bug fix or typo | `/sparkle:task Fix the typo in README` |
-| Simple Level 1 task | `/sparkle:task [task description]` |
-| New feature (Level 2+) | `/sparkle:roadmap feature create [name]` |
+| Any change, small or large | `/sparkle:task "<request>"` — Scout sizes it |
+| A feature to track on the roadmap | `/sparkle:roadmap feature create [name]` |
 | View roadmap | `/sparkle:roadmap view` |
 | Set up browser E2E | `/sparkle:ignite e2e` |

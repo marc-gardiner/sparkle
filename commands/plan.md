@@ -1,19 +1,21 @@
 ---
-description: Break a task into phases, each with its own acceptance criteria and tests. Level 2-4 only; Level 1 skips planning and goes straight to /sparkle:task
-argument-hint: <task-slug | feat-slug> [--slug <task-slug>] [--offline]
+description: Plan one full task from Scout's graph — its specification, acceptance criteria and tests. Fast tasks skip planning and go straight to /sparkle:task
+argument-hint: <task-slug> [--offline]
 ---
 
 # SPARKLE-PLAN Command - Task Planning
 
-Creates detailed implementation plans based on complexity level.
+Plans one `full` task from a feature's Scout graph (`${CLAUDE_PLUGIN_ROOT}/context/scout.md`):
+the specification, its acceptance criteria, the tests, and the order of the work. Scout already
+decided what the task covers and that it fits one session; planning does not re-scope it.
 
 ## Entry
 
 **Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`**, then
 enter `spec.plan`. Deltas for this command:
 
-- `entry.slug-check` resolves an argument that may be **either** a task slug or a
-  feature slug, and may have to create the task — see Step 0.0 and Step 0.1,
+- `entry.slug-check` resolves a task slug from a graph, and may have to create the
+  task file — see Step 0.0 and Step 0.1,
   which are this command's own work and are not part of the shared lane.
 - `entry.phase-gate` executes the **Phase Gate: /sparkle:plan** section of
   `phase-gates.md`.
@@ -32,9 +34,10 @@ below (Spec Writer, etc.).
 ## Sparkle Integration
 
 **Reads (via `git show` — never the local working tree, invariant 6):**
-- `git show feature/<slug>:.sparkle/tasks/<slug>.md` - In-flight task state (requirements, complexity level, execution state)
+- `git show feature/<slug>:.sparkle/tasks/<slug>.md` - In-flight task state (requirements, route, execution state)
 - `git show <metadata_branch>:.sparkle/tasks/<slug>.md` - Completed-task lookups
-- `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` - Feature details (frontmatter: `version`, `linked_tasks`, `status`)
+- `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` - Feature details and Scout's `tasks:` graph (this task's goal, route, files, model)
+- `git show <metadata_branch>:.sparkle/creative/<feat-slug>-design.md` - The approved design, when the feature came from `/sparkle:brainstorm`
 - `git show <metadata_branch>:.sparkle/roadmap/versions/<version-slug>.md` - Version gates and feature listings
 - `git show <metadata_branch>:.sparkle/product.md` - Product context (personas, markets, NFRs)
 - `git show <metadata_branch>:.sparkle/standards.md` - Guiding Principles, code and testing conventions
@@ -44,35 +47,24 @@ below (Spec Writer, etc.).
 - `.sparkle/sparkle-config.md` - `metadata_branch`, `protected_branches`, plugin version (config bootstrap)
 
 **Updates (on the `feature/<slug>` branch — committed and pushed, no PR yet; `/sparkle:ship` opens it):**
-- `.sparkle/tasks/<slug>.md` - Created/updated with Specification section (via Spec Writer Agent), implementation plan, roadmap link
-- `.sparkle/roadmap/<feat-slug>.md` - `linked_tasks` frontmatter gains `<slug>` (this edit rides on the feature branch — spec §4.1)
+- `.sparkle/tasks/<slug>.md` - Created/updated with Specification section (via Spec Writer Agent) and implementation plan
 
 There is no registry file to update: the task registry **is** `git ls-tree <metadata_branch> .sparkle/tasks/` plus in-flight branch tips from discovery.
 
 ## Prerequisites
 
-For Level 2-4 tasks, the typical flow is:
-1. `/sparkle:ignite` - Sparkle setup (if not already done)
-2. `/sparkle:roadmap feature create` - Create feature with complexity evaluation
-3. `/sparkle:plan` - This command (creates task linked to feature)
-
 **Required state:**
 - Sparkle is set up (`/sparkle:ignite` completed)
-- Feature created in roadmap with complexity (for new tasks) — visible at `<metadata_branch>:.sparkle/roadmap/<feat-slug>.md`, or pending merge on `chore/sparkle-admin`
-- OR: Task file already has `feature: <feat-slug>` frontmatter (resuming an existing task)
+- The task is in an approved Scout graph — written by `/sparkle:task "<request>"`, `/sparkle:brainstorm`,
+  or `/sparkle:roadmap feature create` — with route `full`, and nothing it waits on is unfinished
+- OR: the task file already exists on `feature/<slug>` (resuming a task already started)
 
-**Note:** The task file (`.sparkle/tasks/<slug>.md`) does NOT need to exist before running this command. `/sparkle:plan` will create it if needed (see Step 0.1).
+**Note:** The task file (`.sparkle/tasks/<slug>.md`) does NOT need to exist before running this command. `/sparkle:plan` writes it from the graph entry (see Step 0.1).
 
 ## Progressive Context Loading
 
-**Before starting workflow**: Load complexity-specific planning rules.
-
-1. **Determine Complexity Level**: Read the task file from the feature branch tip (`git show feature/<slug>:.sparkle/tasks/<slug>.md`), or from the active feature-branch checkout once Branch Setup (Step 0.3) has routed this command there
-
-2. **Load Planning Rules** based on level:
-   - Level 2: Read `${CLAUDE_PLUGIN_ROOT}/context/levels/level2-planning.md`
-   - Level 3: Read `${CLAUDE_PLUGIN_ROOT}/context/levels/level3-planning.md`
-   - Level 4: Read `${CLAUDE_PLUGIN_ROOT}/context/levels/level4-planning.md`
+**Before starting workflow**: read `${CLAUDE_PLUGIN_ROOT}/context/stages/planning.md` — the
+planning steps and plan template, the same for every task.
 
 ## Workflow
 
@@ -118,109 +110,87 @@ Before processing, verify Sparkle compatibility.
 ```
 IF $ARGUMENTS is empty or blank:
     STOP with:
-    "Usage: /sparkle:plan <task-slug | feat-slug>
+    "Usage: /sparkle:plan <task-slug>
 
-    Examples:
-      /sparkle:plan fix-auth-null-pointer       Plan an existing task
-      /sparkle:plan newsletter-distribution     Create a task for a feature and plan it
-
-    To see all features: /sparkle:roadmap view
-    To create a new feature: /sparkle:roadmap feature create [name]"
+    The task slug comes from a feature's Scout graph. To see the next ready task: /sparkle:go
+    To scout new work: /sparkle:task \"<request>\" or /sparkle:roadmap feature create [name]"
 
 ELSE:
     EXTRACT identifier from $ARGUMENTS (first word)
 
-    RESOLVE the slug against discovery + the metadata branch:
+    RESOLVE the slug:
     ├─> task_match  = slug in the discovery index (in-flight feature/<slug>)
     │                 OR git show <metadata_branch>:.sparkle/tasks/<slug>.md exists
-    ├─> feat_match  = git show <metadata_branch>:.sparkle/roadmap/<slug>.md exists
-    │                 (fall back to chore/sparkle-admin tip for features pending merge)
-    └─> IF both match: ask the user which they meant
+    ├─> graph_match = git grep -l -F "  - slug: <slug>" <metadata_branch> -- .sparkle/roadmap/
+    │                 (fall back to the chore/sparkle-admin tip, where a graph waits until
+    │                 its admin PR merges — context/scout.md S6)
+    └─> feat_match  = git show <metadata_branch>:.sparkle/roadmap/<slug>.md exists
 
     IF task_match:
-        ├─> SET slug = identifier
-        ├─> SET task_file = ".sparkle/tasks/<slug>.md"
+        ├─> SET slug = identifier                       (resuming a task already started)
         └─> CONTINUE to Step 0.3 (Branch Setup)
 
+    ELSE IF graph_match:
+        ├─> SET slug = identifier, feat_slug = the feature file's slug
+        ├─> READ the task's graph entry (goal, route, files, model, design_questions)
+        ├─> IF route is fast:
+        │       STOP with "<slug> is a fast task — it needs no plan. Run /sparkle:task <slug>."
+        ├─> RUN scripts/scout-ready.sh --ref <metadata_branch> on the feature file:
+        │       blocked → STOP, naming the tasks it waits on
+        │       done    → STOP, "<slug> has already landed"
+        └─> GOTO Step 0.1 (Start the Task)
+
     ELSE IF feat_match:
-        ├─> SET feat_slug = identifier
-        ├─> READ feature details (description, complexity, version, linked_tasks)
-        │   from git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md
-        ├─> CHECK linked_tasks frontmatter:
-        │   IF a linked task exists (in-flight or on metadata_branch):
-        │       SET slug = linked task slug
-        │       Log: "Feature [feat_slug] already linked to [slug], resuming planning."
-        │       CONTINUE to Step 0.3 (Branch Setup)
-        │   ELSE:
-        │       GOTO Step 0.1 (Create Task for Feature)
-        └─> CONTINUE
+        STOP with the feature's next ready task (scripts/scout-ready.sh), e.g.
+        "newsletter-distribution is a feature. Its next ready task is
+         subscriber-list-import (route full): /sparkle:plan subscriber-list-import"
+        — or, when the feature has no tasks: graph, "Run /sparkle:roadmap feature scout <slug>."
 
     ELSE:
         STOP with:
-        "No task or feature found for: [identifier].
-
-        To plan a feature, create it first:
-          /sparkle:roadmap feature create [name]
-
-        To see available features: /sparkle:roadmap view
-        To see in-flight tasks: discovery index above (feature/* branches)"
+        "No task found for: [identifier].
+        Scout new work first: /sparkle:task \"<request>\""
 ```
 
 ---
 
-### Step 0.1: Create Task for Feature (AUTO-PROVISIONING)
+### Step 0.1: Start the Task
 
-**Purpose**: When `/sparkle:plan` receives a feature with no linked task, automatically create the task file on a new feature branch so planning can proceed.
+**Purpose**: Write the task file the first time a `full` task from a graph is planned.
 
 ```
-1. DETERMINE task slug per ${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md:
-   ├─> Default: slug = feat_slug (or derive from the feature name)
-   ├─> --slug <value> override: validate charset [a-z0-9-], length ≤ 60
-   ├─> Run the creation-time collision policy against discovery (in-flight
-   │   branches) and git ls-tree <metadata_branch> .sparkle/tasks/
-   │   — on conflict offer (a) resume existing branch (b) different slug (c) abort
-   └─> SET task_file = ".sparkle/tasks/<slug>.md"
+1. CHECK the slug for collisions per ${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md against
+   discovery (in-flight branches) and git ls-tree <metadata_branch> .sparkle/tasks/
+   — on conflict offer (a) resume existing branch (b) re-scout the feature (c) abort.
+   The slug is the graph entry's: never derive a second one.
 
-2. VERIFY feature complexity (from the feature file read in Step 0.0):
-   └─> IF complexity not set: STOP with "Feature [feat_slug] has no complexity.
-        Run /sparkle:roadmap feature update [feat_slug] to evaluate complexity."
-
-3. CREATE the feature branch (Step 0.3 mechanics):
+2. CREATE the feature branch (Step 0.3 mechanics):
    └─> feature/<slug> branched off origin/<pr_target> (the feature base ref —
        branch-routing.md § Base Ref by Bucket; collapsed, == origin/<metadata_branch>),
        switch to it
 
-4. CREATE task file from template (on the feature branch):
+3. CREATE task file from template (on the feature branch):
    ├─> Read ${CLAUDE_PLUGIN_ROOT}/templates/task-template.md
    ├─> Fill in:
    │   - Frontmatter: slug: <slug>, feature: <feat_slug>, status: INITIALIZED
-   │   - Task Title: [feature name]
-   │   - Complexity: [from feature]
+   │   - Task Title: [the graph entry's goal]
+   │   - Route: full
    │   - Status: INITIALIZED
    │   - Roadmap: [feat_slug]
    │   - Branch: feature/<slug>
-   │   - Task Description: [from feature description]
+   │   - Task Description: [the graph entry's goal, its files, and the feature description]
    └─> Write to .sparkle/tasks/<slug>.md
 
-5. LINK task to feature (roadmap/** is Core State — route per taxonomy):
-   ├─> Baseline .sparkle/roadmap/<feat-slug>.md from the metadata branch
-   │   (git show <metadata_branch>:... > file)
-   ├─> Update its linked_tasks frontmatter to include <slug>
-   └─> ROUTE the edit per branch-routing.md § Sparkle File Taxonomy:
-       - COLLAPSED (pr_target == metadata_branch): commit on the feature branch
-         (rides the feature PR, as before — spec §4.1)
-       - SPLIT (distinct pr_target): commit on chore/sparkle-admin (stash-around-
-         checkout flow). Discovery reads the roadmap from metadata_branch, so the
-         link MUST reach metadata_branch — a feature-branch edit would land on
-         pr_target/dev and be invisible to discovery.
-
-6. LOG:
-   "Created task <slug> for feature [feat_slug]: [feature name]
-    Complexity: Level [X] (inherited from [feat_slug])
+4. LOG:
+   "Started task <slug> from feature [feat_slug]'s graph
     Branch: feature/<slug>"
 ```
 
+The roadmap feature file is not edited: the graph already lists this task.
+
 **CONTINUE** to `entry.phase-gate` with the newly created task.
+
+---
 
 ---
 
@@ -230,7 +200,7 @@ ELSE:
 branch handling that is specific to planning, because `/sparkle:plan` is where
 `feature/<slug>` first comes into existence.
 
-Work-Specific writes (the plan in `tasks/<slug>.md`) land on `feature/<slug>` — never on a protected branch. The Core State roadmap-link edit (Step 0.1 item 5) routes per the taxonomy. Routing and mechanics: `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (`/sparkle:plan` row: `feature/<slug>`, created at plan time off `origin/<pr_target>`, holds the plan and later the implementation; PR target `pr_target`, but **no PR is opened by this command** — `/sparkle:ship` opens it).
+Work-Specific writes (the plan in `tasks/<slug>.md`) land on `feature/<slug>` — never on a protected branch. Routing and mechanics: `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (`/sparkle:plan` row: `feature/<slug>`, created at plan time off `origin/<pr_target>`, holds the plan and later the implementation; PR target `pr_target`, but **no PR is opened by this command** — `/sparkle:ship` opens it).
 
 ```
 IF feature/<slug> already exists (discovery index):
@@ -241,7 +211,7 @@ ELSE:
         auto-branching sequence in branch-routing.md, switch to it
 ```
 
-From this point on, `.sparkle/tasks/<slug>.md` (and the roadmap-link edit) may be read and edited directly in this checkout — it is the file this command is about to write (the invariant-6 exception).
+From this point on, `.sparkle/tasks/<slug>.md` may be read and edited directly in this checkout — it is the file this command is about to write (the invariant-6 exception).
 
 ---
 
@@ -258,50 +228,10 @@ starting over. There is no separate check to run and no status to interpret;
 
 ---
 
-### Step 2: Verify Roadmap Feature Link (Level 2-4 Only)
+### Step 2: (removed)
 
-**Purpose**: Link tasks to product roadmap features for traceability.
-
-**Skip if**: Level 1 task OR task already has `feature: <feat-slug>` frontmatter (or `**Roadmap**` header)
-
-```
-1. LIST features from the metadata branch:
-   ├─> git ls-tree --name-only <metadata_branch> .sparkle/roadmap/
-   │   (per-feature files; exclude the versions/ subdirectory)
-   ├─> Determine "next" and "active" versions from
-   │   git show <metadata_branch>:.sparkle/roadmap/versions/<version-slug>.md
-   └─> IF no roadmap/ directory exists: log "📋 No roadmap features yet"
-
-2. DISPLAY available features from "next" and "active" versions
-   └─> List: slug, name, version, status — read each feature's frontmatter via
-       git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md (exclude released)
-
-3. PROMPT user:
-   ├─> [1-N] Select existing feature
-   ├─> [C]   Create new feature — runs the /sparkle:roadmap feature create
-   │         workflow (admin op on chore/sparkle-admin per branch-routing.md)
-   └─> [S]   Skip (with warning)
-
-4. EXECUTE selection:
-   ├─> Selected existing: Add feature: <feat-slug> frontmatter + Roadmap/Branch
-   │   header fields to tasks/<slug>.md (Work-Specific, always commits on
-   │   feature/<slug>), AND update linked_tasks in
-   │   .sparkle/roadmap/<feat-slug>.md — roadmap/** is Core State, so
-   │   ROUTE that edit per branch-routing.md § Sparkle File Taxonomy:
-   │     - COLLAPSED (pr_target == metadata_branch): commit on the feature
-   │       branch (rides the feature PR, as before — spec §4.1)
-   │     - SPLIT (distinct pr_target): commit on chore/sparkle-admin
-   │       (stash-around-checkout flow) — a feature-branch edit would land
-   │       on pr_target/dev and be invisible to discovery
-   ├─> Created new: link as above once the feature file exists
-   └─> Skipped: Log warning — task proceeds without a roadmap link
-```
-
-**`tasks/<slug>.md` header additions when linked:**
-```markdown
-**Roadmap**: newsletter-distribution
-**Branch**: feature/<slug>
-```
+There is no roadmap-link step. The task came from a feature's graph, and its file names that
+feature in `feature:` from the moment Step 0.1 writes it.
 
 ---
 
@@ -381,18 +311,13 @@ The flag is informational — does NOT block the workflow.
 
 #### 3.1: Spawn Spec Writer Agent
 
-**Model selection by complexity:**
-
-| Level | Model | Rationale |
-|-------|-------|-----------|
-| Level 2 | Sonnet | Requirements straightforward, formalize what's known |
-| Level 3 | Sonnet | Deeper analysis, structured output |
-| Level 4 | Opus | Complex system interactions, multiple personas, distributed concerns |
+**Model:** the task's `model` field from its graph entry — Scout assigned it and the human
+approved it. A task with no graph entry (started before Scout) uses Sonnet.
 
 **Agent tool call** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
 ```
 - subagent_type: "sparkle:spec-writer-agent"  # methodology = system prompt (cached)
-- model: [sonnet for L2-L3, opus for L4]   # per-invocation override of the agent's default model
+- model: [the graph entry's model: sonnet | opus]   # per-invocation override of the agent's default model
 - run_in_background: false      # blocks; the written spec + return come back as the tool result — consume it directly
 - description: "Write spec for <slug>"
 - prompt: [See Spec Writer Agent Prompt below — variable task context only]
@@ -404,12 +329,15 @@ You are a Spec Writer Agent generating a feature specification.
 
 ## Your Task
 Generate a draft specification for: [SLUG] - [TASK_NAME]
-Complexity: Level [N]
 
 ## Task Context
 [PASTE from .sparkle/tasks/<slug>.md]:
 - Full task description
-- Feature name and linked roadmap item
+- Feature name, and this task's Scout graph entry (goal, files, blocked_by)
+
+## Approved Design
+[ONLY when git show <metadata_branch>:.sparkle/creative/<feat-slug>-design.md exists —
+the feature came from /sparkle:brainstorm. PASTE it. Omit this whole section otherwise.]
 
 ## Discovery Context
 [PASTE the discovery result: metadata_branch, in-flight index]
@@ -557,13 +485,11 @@ Options:
 
 Based on the Spec Writer Agent's confidence assessment AND human review:
 
-| Level | Spec Status | Action |
-|-------|------------|--------|
-| **Level 2** | All HIGH confidence, human approved | No creative needed, proceed |
-| **Level 2** | Any LOW confidence fields | Flag `Creative: User Journey Design` |
-| **Level 3** | All HIGH confidence, human approved | Creative optional (recommend for UI features) |
-| **Level 3** | Any LOW confidence OR human flagged | **REQUIRED**: Flag appropriate creative phase |
-| **Level 4** | Any status | **REQUIRED**: Creative phase (at minimum User Journey or Architecture) |
+| Task | Spec Status | Action |
+|------|------------|--------|
+| A design task (Scout made it for an open design question — its `files` are `.sparkle/creative/` records) | Any | **REQUIRED**: the creative phase that answers the question |
+| Any other task | All HIGH confidence, human approved | No creative needed, proceed |
+| Any other task | Any LOW confidence field, or human flagged | Flag the creative phase the field needs — and say plainly that Scout missed a design question, so the reflection can record it |
 
 **Creative phases that may be flagged:**
 - `User Journey Design` → `${CLAUDE_PLUGIN_ROOT}/agents/design-user-journey-agent.md` — when invocation or success criteria need design exploration
@@ -613,7 +539,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 
 ### Step 5: Create Implementation Plan
 
-1. **Follow complexity-specific planning rules** (loaded in Progressive Context Loading)
+1. **Follow the planning rules** in `context/stages/planning.md` (loaded in Progressive Context Loading). One phase is the norm: Scout sized the task to one session
 
 2. **Structure plan around specification:**
    - Implementation phases must map to the specification's acceptance criteria
@@ -726,10 +652,8 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
    the lesson captured in all three cases. It is not something to quietly diverge
    from.
 
-3. **Set Creative phases** (from Step 3.3 decision):
-   - Level 4: Creative phase REQUIRED (at minimum User Journey or Architecture Design)
-   - Level 3: REQUIRED if Spec Writer flagged LOW confidence or human flagged creative
-   - Level 2: REQUIRED only if Spec Writer flagged LOW confidence on critical fields
+3. **Set Creative phases** (from the Step 3.3 decision): required for a design task, and for any
+   other task only where the Spec Writer flagged LOW confidence or the human flagged creative
 
 4. **Close the planning nodes on the ledger.** `spec.plan` completes with
    `next: spec.plan-gate`; `spec.plan-gate` records the human's verdict
@@ -740,10 +664,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
    so there is nothing else to mark.
 
 5. **Commit and push the plan (invariant 5 — see branch-routing.md):**
-   - On `feature/<slug>` (Work-Specific), commit `.sparkle/tasks/<slug>.md` with a conventional message, e.g. `plan(<slug>): planning complete (Level [X], [N] phases)`
-   - The `linked_tasks` edit to `.sparkle/roadmap/<feat-slug>.md` is Core State — ROUTE it per branch-routing.md § Sparkle File Taxonomy, same as Step 2:
-     - COLLAPSED (pr_target == metadata_branch): commit alongside the plan on `feature/<slug>` (rides the feature PR, as before — spec §4.1)
-     - SPLIT (distinct pr_target): commit on `chore/sparkle-admin` (stash-around-checkout flow) — a feature-branch edit would land on pr_target/dev and be invisible to discovery
+   - On `feature/<slug>` (Work-Specific), commit `.sparkle/tasks/<slug>.md` with a conventional message, e.g. `plan(<slug>): planning complete ([N] phases)`
    - Push to origin
    - **Do NOT open a PR** for the feature branch — the plan rides on it with the later implementation; `/sparkle:ship` opens (or extends) the PR to `pr_target`
 
@@ -752,25 +673,22 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
    PLANNING COMPLETE
 
    Task: <slug> ([feature name])
-   Complexity: Level [X]
+   Route: full
    Branch: feature/<slug> (pushed to origin)
    Phases: [N]
    Creative: [flagged type(s) | not required]
 
-   Next likely: [/sparkle:design <slug> if a creative phase was flagged (Level 3-4,
-                 or Level 2 with LOW confidence), otherwise /sparkle:build <slug>]
+   Next likely: [/sparkle:design <slug> if a creative phase was flagged,
+                 otherwise /sparkle:build <slug>]
    ```
 
 ## Usage
 
 ```
-/sparkle:plan <task-slug>        # Plan an existing task
-/sparkle:plan <feat-slug>        # Create a task for the feature and plan it
+/sparkle:plan <task-slug>        # Plan a full task from a Scout graph (or resume one already started)
 ```
 
 ## Next Steps
 
-- **Level 2 (journey clear):** `/sparkle:build <slug>`
-- **Level 2 (journey unclear):** `/sparkle:design <slug>` (optional, recommended)
-- **Level 3:** `/sparkle:design <slug>` (required for user journey design)
-- **Level 4:** `/sparkle:design <slug>` (required)
+- **Creative phase flagged** (always, for a design task): `/sparkle:design <slug>`
+- **Otherwise:** `/sparkle:build <slug>`

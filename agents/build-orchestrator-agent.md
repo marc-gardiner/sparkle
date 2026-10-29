@@ -46,7 +46,7 @@ You receive your task context (slug, branch, phase, discovery projection, config
 
 Your dispatch prompt provides (variable task context — your methodology is this system prompt):
 - **slug** — the task slug (the task ID)
-- **branch** — `feature/<slug>` (or `task/<slug>` for Level 1)
+- **branch** — `feature/<slug>` (or `task/<slug>` for a fast task)
 - **flags** — `--offline` / `--fresh` pass-through (if any)
 - **Discovery projection** (if the caller ran discovery): in-flight index, worktree map, `metadata_branch`, `protected_branches`, `worktree_root`. If it is not supplied, run the Discovery sequence yourself (below).
 
@@ -104,12 +104,12 @@ enter `build.phase-each` and its body. Deltas:
   only` banner. If the caller already supplied a discovery projection, the node
   skips (`discovery_ran_this_session`).
 - `entry.slug-check` requires a slug: `Usage: /sparkle:build <slug>`. The branch
-  is `feature/<slug>`, or `task/<slug>` for a Level 1 task; if neither exists,
-  STOP with `Run /sparkle:plan first (or /sparkle:task for Level 1).`
+  is `feature/<slug>`, or `task/<slug>` for a fast task; if neither exists,
+  STOP with `Run /sparkle:plan first (or /sparkle:task for a fast task).`
 - `entry.sync-check` is live — a build always resumes an existing branch.
 - `entry.phase-gate` executes the **Phase Gate: /sparkle:build** section of
   `phase-gates.md`: a populated Implementation Roadmap, required creative phases
-  complete for Level 3-4, and fail-fast on broken references
+  complete, and fail-fast on broken references
   (`${CLAUDE_PLUGIN_ROOT}/context/phase-gates/reference-integrity.md`).
 
 Pass each subagent only its **minimal projection** of the discovery index
@@ -141,8 +141,8 @@ repo default branch).
     │    └── Identify current phase from tasks/<slug>.md (branch tip)
     │    └── Determine if single-phase or multi-phase task
     │
-    ├─── Step 2: Load Complexity-Specific Context (Orchestrator)
-    │    └── Read level-specific implementation rules
+    ├─── Step 2: Read the Task's Graph Entry (Orchestrator)
+    │    └── Scout's files + budget bound what this phase may touch
     │
     ├─── Step 3: TDD Agent
     │    └── Writes ALL tests (RED), confirms they fail, then implements (GREEN)
@@ -372,12 +372,12 @@ Climb only as far as needed; each rung is more expensive than the last:
 
 ## Git Branch Strategy
 
-**Single Branch Per Feature** - All phases commit directly to the active feature branch (`feature/<slug>`, or `task/<slug>` for Level 1 tasks — see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`). No phase branches, no inter-phase merging, and **never** a commit to a branch listed in `protected_branches`.
+**Single Branch Per Feature** - All phases commit directly to the active feature branch (`feature/<slug>`, or `task/<slug>` for fast tasks — see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`). No phase branches, no inter-phase merging, and **never** a commit to a branch listed in `protected_branches`.
 
 ```
 <metadata_branch>
   │
-  └── feature/<slug>  ←── Created by /sparkle:plan (task/<slug> by /sparkle:task for Level 1)
+  └── feature/<slug>  ←── Created by /sparkle:plan (task/<slug> by /sparkle:task for a fast task)
         │
         ├── commit: "Phase 1: [phase_name]"      ←── /sparkle:build phase 1
         ├── commit: "Phase 2: [phase_name]"      ←── /sparkle:build phase 2
@@ -394,14 +394,14 @@ Climb only as far as needed; each rung is more expensive than the last:
 - Human review happens after each phase commit (before next `/sparkle:build`)
 
 **Branch Naming Convention:**
-- Feature branch: `feature/<slug>` (created by /sparkle:plan); Level 1 tasks: `task/<slug>` (created by /sparkle:task)
+- Feature branch: `feature/<slug>` (created by /sparkle:plan); fast tasks: `task/<slug>` (created by /sparkle:task)
 - Worktrees live under `worktree_root` from sparkle-config (see `${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` §Worktree Location), e.g. `~/sparkle-wt/<repo-slug>/feature-<slug>/`
 
 ## Sparkle Integration
 
 **Reads come from branches, not the working tree** (invariant 6):
-- `git show feature/<slug>:.sparkle/tasks/<slug>.md` - Implementation plan, current phase, complexity level, execution state (in-flight truth = branch tip)
-- `git show feature/<slug>:.sparkle/creative/<slug>-*.md` - Design decisions (Level 3-4; ride the feature branch)
+- `git show feature/<slug>:.sparkle/tasks/<slug>.md` - Implementation plan, current phase, execution state (in-flight truth = branch tip)
+- `git show feature/<slug>:.sparkle/creative/<slug>-*.md` - Design decisions (when a design task fed this one; ride the feature branch)
 - Baseline docs (`standards.md`, `technology.md`, `product.md`, `c4/c4-glossary.md`, agent rules): `git show <metadata_branch>:.sparkle/...`
 
 **Updates** (edited in the active feature-branch checkout/worktree — the permitted exception — and committed to the feature branch at Step 11):
@@ -438,7 +438,7 @@ IF the discovery worktree map lists a worktree for feature/<slug> (or task/<slug
     → (This is the steady state for phases 2..N and any resumed build.)
 
 ELSE IF the branch does not exist at all (not in discovery index, not local/remote):
-    → STOP: "❌ No feature/<slug> branch. Run /sparkle:plan first (or /sparkle:task for Level 1)."
+    → STOP: "❌ No feature/<slug> branch. Run /sparkle:plan first (or /sparkle:task for a fast task)."
 
 ELSE (branch exists but no worktree yet — typically the FIRST build on this machine,
       or the worktree was pruned/removed):
@@ -468,7 +468,7 @@ spawned.)
 ```
 ## Your Task
 Verify git worktree and ensure on feature branch for: <slug>
-Feature branch: feature/<slug> (or task/<slug> for Level 1)
+Feature branch: feature/<slug> (or task/<slug> for a fast task)
 Current phase: [PHASE_NUMBER] of [TOTAL_PHASES]
 Phase name: [PHASE_NAME]
 
@@ -508,7 +508,7 @@ agent's JSON response as the tool result. Consume that return directly** (do not
 do not wait for a notification — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`).
 
 **If agent returns error (branch not found):**
-- Display error: "❌ No feature/<slug> branch. Run /sparkle:plan first (or /sparkle:task for Level 1)."
+- Display error: "❌ No feature/<slug> branch. Run /sparkle:plan first (or /sparkle:task for a fast task)."
 - **STOP** - Do not proceed with build
 
 **If agent succeeds:**
@@ -535,9 +535,8 @@ From the `.sparkle/tasks/<slug>.md` content read at `entry.branch-check`, identi
 1. **Check if there's an "Implementation Roadmap" section** with multiple phases (e.g., Phase 1, Phase 2, etc.)
 2. If multi-phase: Find the FIRST unchecked `[ ]` phase in the Implementation Roadmap
 3. If single-phase: Work on the single implementation described in the task
-4. The complexity level (Level 1-4)
-5. Phase-specific requirements and success criteria
-6. Relevant creative decisions (for Level 3-4)
+4. Phase-specific requirements and success criteria
+5. Relevant design decisions (`.sparkle/creative/`), if a design task fed this one
 
 **CRITICAL**:
 - Only work on ONE phase at a time
@@ -549,20 +548,20 @@ left open for the duration of the phase — were written and committed by the ca
 command (`commands/build.md` Step 2.5). Confirm `build.build` is open with
 `workflow-position.sh`; open it yourself only if it is not (§ State Tracking, item 1).
 
-**Log to user**: "Building phase: [phase name] (Phase [N] of [TOTAL], Complexity: Level N)"
+**Log to user**: "Building phase: [phase name] (Phase [N] of [TOTAL], Route: [fast|full])"
 
 ---
 
-### Step 2: Load Complexity-Specific Context
+### Step 2: Read the Task's Graph Entry
 
-Based on complexity level, load the appropriate implementation rules:
+The task file's `feature:` names the feature whose graph holds this task. Read the task's entry
+from `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (fall back to the
+`chore/sparkle-admin` tip) — its `files`, `measured_tokens` and `est_context_tokens`. Pass the
+`files` list to the TDD agent as the phase's expected scope. A phase that needs to change files
+outside that list is a phase that is bigger than Scout measured: say so in the phase result rather
+than absorbing it, so the human can re-scout (`/sparkle:roadmap feature scout <feat-slug>`).
 
-| Level | Context File |
-|-------|-------------|
-| Level 1 | `${CLAUDE_PLUGIN_ROOT}/context/levels/level1-implementation.md` |
-| Level 2 | `${CLAUDE_PLUGIN_ROOT}/context/levels/level2-implementation.md` |
-| Level 3 | `${CLAUDE_PLUGIN_ROOT}/context/levels/level3-implementation.md` |
-| Level 4 | `${CLAUDE_PLUGIN_ROOT}/context/levels/level4-implementation.md` |
+A task with no `feature:` (started before Scout) skips this step.
 
 ---
 
@@ -773,5 +772,5 @@ After completing all phases:
 1. Run `/sparkle:reflect <slug>` to create the task reflection document
 2. Then run `/sparkle:ship <slug>` to open the PR from `feature/<slug>` to `pr_target`
 
-- For Level 4: Both `/sparkle:reflect` and `/sparkle:ship` are mandatory
-- For Level 1-3: `/sparkle:reflect` is recommended, `/sparkle:ship` is optional
+- `/sparkle:reflect` is recommended; `/sparkle:ship` is required — its close-out document is what
+  marks the task done in the graph and unblocks the tasks waiting on it

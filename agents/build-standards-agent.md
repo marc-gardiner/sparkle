@@ -382,7 +382,7 @@ Review each criterion systematically. **For every issue found, note the file pat
 - Only unit tests (no integration tests for API layer)
 - Undocumented endpoints or operations
 
-#### 14. User Journey Compliance (MANDATORY for Level 2+ user-facing features)
+#### 14. User Journey Compliance (MANDATORY for full-route user-facing features)
 
 **Load user journey context if it exists:**
 ```

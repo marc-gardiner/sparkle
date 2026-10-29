@@ -1,14 +1,12 @@
-# Level 3 Archive: Feature Archive
+# Closing Out One Task
 
-Archiving is **recommended** for Level 3 tasks.
+`/sparkle:ship` loads this. Every task gets a close-out document, whatever its route: the file
+`.sparkle/completed/<slug>-closeout.md` reaching the metadata branch is what marks the task `done`
+in its feature's graph (`scripts/scout-ready.sh`). No close-out, and the tasks waiting on this one
+stay blocked. For a small `fast` task the document can be a few lines — Summary, Files Changed, and
+Testing — but it must exist, under exactly that name.
 
-## Purpose
-
-- Preserve feature documentation
-- Link related documents
-- Enable future reference
-
-## Archive Steps
+## Close-out Steps
 
 ### 1. Consolidate Documents
 Gather all related docs (read from the feature branch tip via `git show`):
@@ -19,37 +17,39 @@ Gather all related docs (read from the feature branch tip via `git show`):
   (the feature base ref; collapsed, == `<metadata_branch>`; git history is the
   v2 timeline — there is no narrative progress log)
 
-### 2. Create Archive Summary
-Create comprehensive summary with links.
+### 2. Write the Close-out
+Write the close-out below, with links.
 
-### 3. Update Roadmap (if linked)
-If the task is linked to a roadmap feature:
-- Edit `.sparkle/roadmap/<feat-slug>.md` — `roadmap/**` is **Core State** (see `ship.md`'s `land.archive` § Route Bookkeeping by Taxonomy Bucket)
-- Mark this task complete in `linked_tasks`
-- If all linked tasks are complete, set the feature's `status` to `completed`
-- Routing: rides the feature branch + PR when collapsed (`pr_target == metadata_branch`); routes to `chore/sparkle-admin` → `metadata_branch` when split
+### 3. Update the Feature's Status
+The task file's `feature:` names its feature. Nothing in the graph is edited to mark this task done —
+the close-out document does that. Only the feature's `status` changes:
+- Run `scripts/scout-ready.sh` on `.sparkle/roadmap/<feat-slug>.md`, counting this task as done
+- First task to land → set the feature's `status` to `in_progress`; every task done → `complete`
+- `roadmap/**` is **Core State** (see `ship.md`'s `land.archive` § Route Bookkeeping by Taxonomy Bucket):
+  it rides the feature branch + PR when collapsed (`pr_target == metadata_branch`); routes to
+  `chore/sparkle-admin` → `metadata_branch` when split
 
 ### 4. Update Sparkle files
 - Mark task COMPLETE in the `tasks/<slug>.md` header and close its `land.*` ledger nodes — on the
   feature branch, so COMPLETE lands on `metadata_branch` via the PR
   (no registry file: the registry is `git ls-tree <metadata_branch> .sparkle/tasks/`)
 
-## Archive Template
+## Close-out Template
 
 Create `.sparkle/completed/<slug>-closeout.md`:
 
 ```markdown
-# Archive: [Feature Name]
+# Close-out: [Task Goal]
 
 ## Metadata
 - Task: <slug>
-- Complexity: Level 3
+- Feature: <feat-slug>
+- Route: [fast | full]
 - Started: YYYY-MM-DD
 - Completed: YYYY-MM-DD
-- Roadmap Link: [<feat-slug> or None]
 
 ## Summary
-[What the feature accomplishes and why it was needed]
+[What the task accomplished and why it was needed]
 
 ## Requirements
 ### Original Requirements
@@ -73,7 +73,7 @@ Create `.sparkle/completed/<slug>-closeout.md`:
    ...
 
 ### Design Decisions
-[Summary of creative phase decisions]
+[Summary of design decisions, if a design task fed this one]
 
 Reference: `.sparkle/creative/<slug>-[feature].md`
 
@@ -102,12 +102,12 @@ Reference: `.sparkle/reflection/<slug>-reflection.md`
 ## Checkpoint
 
 ```
-✓ LEVEL 3 ARCHIVE COMPLETE
+✓ CLOSE-OUT COMPLETE
 - Documents consolidated? [YES/NO]
-- Archive summary created? [YES/NO]
-- Roadmap feature file updated (if linked)? [YES/NO]
+- completed/<slug>-closeout.md written? [YES/NO]
+- Feature status updated? [YES/NO]
 - tasks/<slug>.md status COMPLETE (on the feature branch)? [YES/NO]
 - PR to pr_target opened or extended? [YES/NO]
 
-→ Next likely: merge the PR, then /sparkle:task or /sparkle:plan for the next item.
+→ Next likely: merge the PR, then /sparkle:go for the next ready task.
 ```

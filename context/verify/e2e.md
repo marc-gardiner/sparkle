@@ -424,14 +424,12 @@ Per Sparkle observability standards:
 
 ## Workflow Integration
 
-Per-complexity recommended placement:
+Recommended placement, by the task's route:
 
-| Complexity | Workflow with E2E                                                                                                                  |
-|------------|------------------------------------------------------------------------------------------------------------------------------------|
-| Level 1    | `/sparkle:task` → `/sparkle:build` → (optional) `/sparkle:verify e2e` → `/sparkle:ship`                                                    |
-| Level 2    | `/sparkle:roadmap feature create` → `/sparkle:plan` → `/sparkle:build` → (recommended) `/sparkle:verify e2e` → (optional) `/sparkle:reflect` → `/sparkle:ship` |
-| Level 3    | `/sparkle:roadmap` → `/sparkle:plan` → `/sparkle:design` → `/sparkle:build` → **`/sparkle:verify e2e`** → `/sparkle:build` (E2E impl) → `/sparkle:reflect` → `/sparkle:ship` |
-| Level 4    | Same as Level 3, with E2E **strongly recommended**                                                                                 |
+| Route | Workflow with E2E                                                                                                                  |
+|-------|------------------------------------------------------------------------------------------------------------------------------------|
+| fast  | `/sparkle:task <slug>` → (optional) `/sparkle:verify e2e` → `/sparkle:ship`                                                        |
+| full  | `/sparkle:plan <slug>` → (`/sparkle:design` if flagged) → `/sparkle:build` → **`/sparkle:verify e2e`** for a user-facing journey → `/sparkle:build` (E2E impl) → `/sparkle:reflect` → `/sparkle:ship` |
 
 **E2E FAIL → Build**: User invokes `/sparkle:build <slug>`. Build reads the report and treats Blocker findings as task work. Re-run `/sparkle:verify e2e` after build completes.
 

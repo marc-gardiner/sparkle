@@ -1,21 +1,27 @@
 ---
-description: Fix a bug or make a small change — the short path, no planning step
-argument-hint: [task description] [--slug <slug>] [--full]
+description: Fix a bug or make a change — Scout sizes it first, and a small one runs straight through
+argument-hint: [request | task-slug] [--slug <slug>] [--full]
 ---
 
-# TASK Command - Quick Task Execution
+# TASK Command - Start Work
 
-Execute quick, Level 1 tasks without requiring roadmap features or extensive planning.
+Two ways in, one command:
 
-**Use this for:** Bug fixes, typos, simple config changes, and other quick tasks.
+- **`/sparkle:task "<request>"`** — a new request. Scout reads the code and splits it into a
+  graph of session-sized tasks (`${CLAUDE_PLUGIN_ROOT}/context/scout.md`), a human approves the
+  graph, and it is saved in the roadmap feature file. If the graph is one `fast` task, this
+  command carries straight on and does it, so a one-file fix is still one command.
+- **`/sparkle:task <task-slug>`** — start a `fast` task from an approved graph. A `full` task
+  starts at `/sparkle:plan <task-slug>` instead.
 
-**Do NOT use this for:** Features requiring planning, design decisions, or multi-component changes. Use `/sparkle:roadmap feature create` instead.
+There are no complexity levels. Whether a task takes the fast path is its `route` field, which
+Scout set from the measured size and the human approved.
 
 ---
 
-## Fast Path (default for Level 1)
+## Fast Path (the default for a `fast` task)
 
-Level 1 tasks run a **collapsed pipeline by default** — the full 11-step build
+A `fast` task runs a **collapsed pipeline by default** — the full 11-step build
 gauntlet is overkill for a one-file fix. The fast path:
 
 - **Lazy/cached discovery** — use the short-TTL discovery cache (per
@@ -27,7 +33,7 @@ gauntlet is overkill for a one-file fix. The fast path:
   — no test batching, no parallel groups.
 - **One spec check, when the project has a universe** — `scripts/spec-gate.sh`, a single
   command rather than an agent (Step 5 below). The fast path skips the build verifier,
-  so without this a Level 1 change would be the one route past the spec gate
+  so without this a fast-path change would be the one route past the spec gate
   (ROADMAP.md Phase 18a; Marc's ruling 2026-09-27, option B).
 - **No creative, no phase-gate machinery.**
 
@@ -46,16 +52,16 @@ ceremony, never safety.
 **Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`**, then
 enter `spec.intake`. Deltas for this command:
 
-- `entry.discovery-check` serves from the short-TTL cache on the Level 1 fast
+- `entry.discovery-check` serves from the short-TTL cache on the fast
   path (`discovery.md` § Async / Cached Discovery) rather than fetching;
   `--fresh` forces a fetch, and the live branch tip is re-validated before any
   write regardless (P2-3 hard guard). `--offline` skips the fetch with a
   `WARNING: cached refs only` banner. The index supplies the in-flight slugs the
   collision check in Step 3 needs.
 - `entry.slug-check` **skips** — `skip_when: invocation_names_no_work_item`.
-  This command's argument is a task *description*, not a slug; deriving the slug
-  is Step 3, and it is this command's own work because `spec.intake` is where a
-  work item comes into existence.
+  For a new request the argument is a description, not a slug; for a task slug the
+  task file does not exist yet. Either way `spec.intake` is where the work item comes
+  into existence, so resolving it is this command's own work (Steps 1-3).
 - `entry.sync-check` **skips** — `skip_when: branch_not_behind_its_base`. There
   is no prior branch to be behind.
 - `entry.phase-gate` **skips** — `skip_when: command_has_no_phase_gate`.
@@ -69,6 +75,7 @@ Pass any subagent only its minimal projection of the discovery index
 ## Sparkle Integration
 
 **Reads from:**
+- `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` — Scout's graph; a task slug's entry (route, files, goal)
 - Discovery index — in-flight `task/*`/`feature/*` branches and their slugs (creation-time collision check)
 - `git ls-tree <metadata_branch> .sparkle/tasks/` — completed/baseline task registry (v2 has no registry file; the per-task files are the registry)
 - `git show <metadata_branch>:.sparkle/sparkle-config.md` — `metadata_branch`, `protected_branches`
@@ -77,13 +84,14 @@ Pass any subagent only its minimal projection of the discovery index
 All baseline/completed Sparkle state is read via `git show <metadata_branch>:.sparkle/...`; in-flight task state via `git show <branch>:.sparkle/tasks/<slug>.md` (invariant 6). The new task file this command creates on the routed `task/<slug>` branch is the one exception — it may be read/written normally in that checkout.
 
 **Creates:**
+- `.sparkle/roadmap/<feat-slug>.md` — Scout's graph, for a new request (`context/scout.md` S4-S6)
 - `.sparkle/tasks/<slug>.md` — per-task file (from `${CLAUDE_PLUGIN_ROOT}/templates/task-template.md`), committed on `task/<slug>` and pushed
 
 **Updates:**
 - (none — there is no shared registry to update; the `task/<slug>` branch tip is the in-flight truth source)
 
 **References:**
-- `${CLAUDE_PLUGIN_ROOT}/context/complexity-evaluation.md` - Complexity decision tree
+- `${CLAUDE_PLUGIN_ROOT}/context/scout.md` - Scout: the graph, its gate, its approval
 - `${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md` - Slug generation, `--slug` override, collision policy
 - `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Routing Table + § Auto-Branching Sequence
 - `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` § Discovery Sequence + § Fetch Policy
@@ -162,7 +170,7 @@ IF .sparkle/ directory does NOT exist:
 
 ---
 
-## Step 1: Capture Task Description
+## Step 1: Read the Argument
 
 **Arguments provided**: `$ARGUMENTS`
 
@@ -172,81 +180,94 @@ Parse $ARGUMENTS:
         Extract the value as slug_override
         Validate against ${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md
         (charset [a-z0-9-], ≤ 60 chars); invalid → reject with a corrected suggestion
-    The remainder is the task description
+    The remainder is the argument
 
-IF task description is empty:
-    Ask user: "What task would you like to complete?"
+IF the argument is empty:
+    Ask user: "What would you like to do?"
     Wait for response
+
+IF the argument is a task slug in an approved graph:
+    git grep -l -F "  - slug: <argument>" <metadata_branch> -- .sparkle/roadmap/
+    (falling back to the chore/sparkle-admin tip, where a graph waits until its
+    admin PR merges — context/scout.md S6)
+    → Step 3 with that task's graph entry
 ELSE:
-    Use the remainder as task description
+    → Step 2: it is a new request
 ```
 
 ---
 
-## Step 2: Evaluate Complexity
+## Step 2: Scout a New Request
 
-Load and apply the complexity decision tree from:
+Run Scout per `${CLAUDE_PLUGIN_ROOT}/context/scout.md`, S1 to S6, with the request as its input.
+A `--slug` override names the feature and, for a one-task graph, the task.
+
+When the human has approved the graph and it is committed:
+
 ```
-Read: ${CLAUDE_PLUGIN_ROOT}/context/complexity-evaluation.md
+IF the graph is exactly one task AND its route is fast:
+    → Step 3 with that task
+ELSE:
+    Print the graph and the first ready task:
+      bash ${CLAUDE_PLUGIN_ROOT}/scripts/scout-ready.sh --ref <metadata_branch> .sparkle/roadmap/<feat-slug>.md
+    Next likely: /sparkle:task <slug>   (route fast)
+                 /sparkle:plan <slug>   (route full)
+    STOP — each task is its own session.
 ```
-
-Walk through the decision tree:
-
-1. **Q1:** Is this a bug fix, typo, or simple config change?
-   - YES → **Level 1** (continue to Step 3)
-   - NO → Continue to Q2
-
-2. **Q2:** Does it affect a single file or 2-3 files max? AND Is the solution obvious/straightforward?
-   - YES to both → **Level 1** (continue to Step 3)
-   - NO → Continue to Q3
-
-3. **Q3:** Is it a simple enhancement with clear requirements? AND No design decisions needed?
-   - YES to both → **Level 2** (redirect to roadmap)
-   - NO → **Level 3+** (redirect to roadmap)
 
 ---
 
-## Step 3: Handle Based on Complexity
+## Step 3: Start the Task
 
-### If Level 1: Generate Slug
+### If its route is full: hand off to plan
 
-#### Step 3.1: Derive the Slug
+```
+TASK <slug> is route: full — it gets a plan first.
+Next likely: /sparkle:plan <slug>
+```
 
-Generate the slug from the task description per `${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md`:
-- Kebab-case, ≤ 60 characters, derived from the title (lowercase → strip punctuation → spaces to hyphens → collapse repeats → trim → truncate at a word boundary)
-- If the user supplied `--slug <value>` in Step 1, the validated override wins
+**STOP.** Create nothing.
 
-The slug is the canonical identifier and the display label everywhere — never invent a numeric ID.
+### If its route is fast
+
+#### Step 3.1: Check it can start
+
+Run `scripts/scout-ready.sh --ref <metadata_branch>` on the task's feature file. A task whose
+state is `blocked` cannot start: print the tasks it waits on and stop. A task that is `done`
+has already landed: say so and stop.
+
+The slug is the graph entry's slug — the canonical identifier and the display label
+everywhere. Never derive a second one or invent a numeric ID.
 
 #### Step 3.2: Creation-Time Collision Check
 
-Check the derived slug against the discovery index (in-flight `task/*`/`feature/*` branches) and against `git ls-tree <metadata_branch> .sparkle/tasks/` (completed tasks).
+Check the slug against the discovery index (in-flight `task/*`/`feature/*` branches) and against `git ls-tree <metadata_branch> .sparkle/tasks/` (completed tasks).
 
 ```
-IF the slug collides:
+IF a branch for the slug already exists:
     Offer three options (per ${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md):
     (a) Resume the existing branch — show its recent scope:
         git log --oneline -10 <existing-branch>
         On accept: check out the existing branch and skip to Step 5
-    (b) Pick a different slug — present 2-3 suggestions that distinguish
-        the new work from the existing branch's recent commits
+    (b) Re-scout — the graph is out of date; run Step 2 again for this feature
     (c) Abort — STOP, create nothing
 ```
 
 **Output to user (no collision, or after resolution):**
 ```
 TASK SLUG: <slug>
-Complexity: Level 1 (Quick Task)
-Description: [task description]
+Feature: <feat-slug>
+Route: fast
+Goal: [the graph entry's goal]
 
 Setting up git branch...
 ```
 
 ---
 
-## Step 4: Branch Routing and Task File Creation (Level 1 Tasks)
+## Step 4: Branch Routing and Task File Creation (fast tasks)
 
-Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, Level 1 tasks write on `task/<slug>`, created at task time off `origin/<pr_target>` (the Work-Specific base ref — § Base Ref by Bucket; collapsed, == `origin/<metadata_branch>`); the PR target is `pr_target`.
+Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, a fast task writes on `task/<slug>`, created at task time off `origin/<pr_target>` (the Work-Specific base ref — § Base Ref by Bucket; collapsed, == `origin/<metadata_branch>`); the PR target is `pr_target`.
 
 ### Step 4.1: Create and Switch to the Task Branch
 
@@ -256,26 +277,26 @@ Follow the auto-branching sequence in `${CLAUDE_PLUGIN_ROOT}/context/branch-rout
 
 ### Step 4.2: Create the Task File
 
-Create `.sparkle/tasks/<slug>.md` on the task branch, from `${CLAUDE_PLUGIN_ROOT}/templates/task-template.md`. For a Level 1 quick task, fill the frontmatter and header and trim the plan-level sections:
+Create `.sparkle/tasks/<slug>.md` on the task branch, from `${CLAUDE_PLUGIN_ROOT}/templates/task-template.md`. For a fast task, fill the frontmatter and header from the task's graph entry and trim the plan-level sections:
 
 ```markdown
 ---
 slug: <slug>
-feature:
+feature: <feat-slug>
 status: INITIALIZED
 ---
 
-# <slug>: [Task Description]
+# <slug>: [the graph entry's goal]
 
-**Complexity**: Level 1
+**Route**: fast
 **Status**: INITIALIZED
-**Roadmap**: N/A
+**Roadmap**: <feat-slug>
 **Branch**: task/<slug>
-**Worktree**: N/A (Level 1 uses direct branch, not worktree)
+**Worktree**: N/A (a fast task uses a direct branch, not a worktree)
 
 ## Task Description
 
-[User's full task description]
+[The graph entry's goal, and the request it came from]
 
 ## Implementation Notes
 
@@ -299,28 +320,28 @@ provenance:
     entered: [ISO-8601 UTC]
     completed: [ISO-8601 UTC]
     input: {class: state, result: created}
-    next: spec.complexity-fork
+    next: spec.route-fork
 ```
 ```
 
-**No `itineraries` block for a Level 1 task, deliberately.** An itinerary is a
-commitment confirmed at the plan-approval gate, and a Level 1 task has no plan
+**No `itineraries` block for a fast task, deliberately.** An itinerary is a
+commitment confirmed at the plan-approval gate, and a fast task has no plan
 to approve — inventing a `confirmed_by` for a gate nobody stood at would make the
 ledger claim something untrue. Adjacency and completeness still apply; only
 conformance is absent, because there is nothing to conform to. If the work turns
 out to need a plan after all, that is `/sparkle:plan`, and the itinerary is
 written then.
 
-Then record the complexity fork. On the fast path (the default) it takes
-`level_1`, which routes to `build.fast-path`; with `--full` it takes
-`level_1_full`, which routes to `build.phase-each` and `/sparkle:build`. Record
+Then record the route fork. On the fast path (the default) it takes
+`fast`, which routes to `build.fast-path`; with `--full` it takes
+`fast_full`, which routes to `build.phase-each` and `/sparkle:build`. Record
 exactly the one this invocation will actually run:
 
 ```yaml
-  - node: spec.complexity-fork
+  - node: spec.route-fork
     entered: [ISO-8601 UTC]
     completed: [ISO-8601 UTC]
-    input: {class: observed, result: level_1}      # level_1_full with --full
+    input: {class: observed, result: fast}      # fast_full with --full
     next: build.fast-path                          # build.phase-each with --full
 ```
 
@@ -354,7 +375,7 @@ entry claims nothing finished: Step 4.3 commits and pushes it, so a crash leaves
 
 ```bash
 git add .sparkle/tasks/<slug>.md
-git commit -m "task(<slug>): create Level 1 task file"
+git commit -m "task(<slug>): create task file"
 git push -u origin task/<slug>
 ```
 
@@ -453,147 +474,89 @@ prints its own `Next likely` breadcrumb when it stops.
 
 ---
 
-### If Level 2+: Redirect to Roadmap
-
-**Output to user:**
-```
-COMPLEXITY ASSESSMENT: Level [2/3/4]
-
-This task appears to require [planning/design decisions/multiple components/etc.].
-
-Level 2+ tasks should be tracked as roadmap features for proper planning and tracking.
-
-RECOMMENDED NEXT STEPS:
-1. Create a feature: /sparkle:roadmap feature create [suggested name]
-2. The feature will be assigned the appropriate complexity level
-3. Then run /sparkle:plan to create a linked task
-
-Alternatively, if you believe this is actually a Level 1 task, you can:
-- Provide more context to clarify it's a simple change
-- Break it into smaller, independent Level 1 tasks
-
-Next likely: /sparkle:roadmap feature create [suggested name]
-```
-
-**STOP** - Do not create a task file. Let user decide how to proceed.
-
----
-
 ## Workflow Summary
 
 ```
-User provides task description
-         |
-         v
-    /sparkle:task
-         |
-         v
-[Discovery + clean-tree gate]
-         |
-         v
-[Complexity Evaluation]
-         |
-    +----+----+
-    |         |
-Level 1    Level 2+
-    |         |
-    v         v
-Generate   STOP with
-slug +     Redirect to
-collision  /sparkle:roadmap
-check
-    |
-    v
-task/<slug> off origin/<pr_target>
-(collapsed, == origin/<metadata_branch>)
-    |
-    v
-Create .sparkle/tasks/<slug>.md
-(fast path: ledger leaves build.fast-path open)
-Commit + push
-    |
-    v
-+------+------+
-|             |
-fast path   --full
-(default)     |
-    |         v
-    |    /sparkle:build <slug>
-    |    (full pipeline)
-    v         |
-[TDD Implementation, inline] |
-    |         |
-    +----+----+
-         |
-         v
-(optional) /sparkle:reflect
-    |
-    v
-/sparkle:ship  →  PR to <metadata_branch>
+/sparkle:task "<request>"                  /sparkle:task <task-slug>
+         |                                          |
+         v                                          |
+   SCOUT (context/scout.md)                         |
+   trace -> measure -> gate -> human approves       |
+   graph saved in .sparkle/roadmap/<feat-slug>.md   |
+         |                                          |
+   one fast task? --no--> print next task, STOP     |
+         | yes                                      |
+         +--------------------+---------------------+
+                              v
+                     route full? --yes--> /sparkle:plan <slug>, STOP
+                              | no
+                              v
+               blocked? done? --yes--> say so, STOP
+                              | no
+                              v
+               task/<slug> off origin/<pr_target>
+               Create .sparkle/tasks/<slug>.md
+               (ledger leaves build.fast-path open)
+               Commit + push
+                              |
+                      +-------+-------+
+                      |               |
+               fast path          --full
+               (default)              |
+                      |               v
+                      |      /sparkle:build <slug>
+                      v               |
+          [TDD, inline + spec check]  |
+                      +-------+-------+
+                              v
+                 (optional) /sparkle:reflect
+                              v
+                 /sparkle:ship  ->  PR to <pr_target>
 ```
 
 ---
 
 ## Usage Examples
 
-### Example 1: Bug Fix (Level 1)
+### Example 1: Bug fix
 ```
 User: /sparkle:task Fix null pointer exception in user service
 
-→ Complexity: Level 1 (bug fix, likely single file)
-→ Slug: fix-null-pointer-exception-in-user-service
-→ Branch: task/fix-null-pointer-exception-in-user-service (off origin/<pr_target>)
-→ Task file committed and pushed
-→ Fast path (default): TDD agent runs inline, single affected-test run, commit
-→ Next likely: /sparkle:reflect fix-null-pointer-exception-in-user-service
+→ Scout: 1 task, fix-null-pointer-in-user-service, 2 files, route fast
+→ Human approves the graph; it is committed
+→ Branch: task/fix-null-pointer-in-user-service (off origin/<pr_target>)
+→ Fast path: TDD agent runs inline, single affected-test run, commit
+→ Next likely: /sparkle:reflect fix-null-pointer-in-user-service
 ```
 
-### Example 2: Feature Request (Level 2+)
+### Example 2: A request that is really several tasks
 ```
 User: /sparkle:task Add user authentication with OAuth
 
-→ Complexity: Level 3 (requires design decisions, multiple components)
-→ STOP with redirect message
-→ User runs: /sparkle:roadmap feature create User Authentication OAuth integration
+→ Scout: 4 tasks — oauth-provider-choice (design, full), oauth-callback (full,
+  blocked by the design), session-store (full), login-button (fast, blocked by
+  oauth-callback)
+→ Human approves the graph; it is committed
+→ Next likely: /sparkle:plan oauth-provider-choice   (its design fork leads to /sparkle:design)
 ```
 
-### Example 3: Typo Fix with Slug Override (Level 1)
+### Example 3: Starting the next task from a graph
 ```
-User: /sparkle:task Fix typo in README.md --slug fix-typo-readme
+User: /sparkle:task login-button
 
-→ Complexity: Level 1 (typo, single file)
-→ Slug: fix-typo-readme (user override, validated)
-→ Branch: task/fix-typo-readme
-→ Fast path (default): TDD agent runs inline, single affected-test run, commit
-→ Next likely: /sparkle:reflect fix-typo-readme
-```
-
-### Example 4: Config Change with Collision (Level 1)
-```
-User: /sparkle:task Update database timeout to 30 seconds
-
-→ Complexity: Level 1 (config change, single file)
-→ Slug: update-database-timeout-to-30-seconds
-→ Collision: task/update-database-timeout-to-30-seconds already in flight (@kevin)
-→ Options: (a) resume existing branch (b) different slug (c) abort
-→ User picks (a) → checks out existing branch → /sparkle:build
+→ Graph entry found in .sparkle/roadmap/user-authentication.md: route fast
+→ scout-ready.sh: ready (oauth-callback is done)
+→ Branch: task/login-button
+→ Fast path: TDD agent runs inline, single affected-test run, commit
 ```
 
----
+### Example 4: A collision
+```
+User: /sparkle:task update-database-timeout
 
-## Quick Reference
-
-| Scenario | Complexity | Branch | Action |
-|----------|------------|--------|--------|
-| Bug fix | Level 1 | `task/<slug>` | Generate slug → task branch → /sparkle:build |
-| Error/crash fix | Level 1 | `task/<slug>` | Generate slug → task branch → /sparkle:build |
-| Typo/docs | Level 1 | `task/<slug>` | Generate slug → task branch → /sparkle:build |
-| Config change | Level 1 | `task/<slug>` | Generate slug → task branch → /sparkle:build |
-| Simple refactor | Level 1 | `task/<slug>` | Generate slug → task branch → /sparkle:build |
-| New endpoint (existing patterns) | Level 2 | - | Redirect to /sparkle:roadmap |
-| New feature | Level 3+ | - | Redirect to /sparkle:roadmap |
-| Multi-component change | Level 3+ | - | Redirect to /sparkle:roadmap |
-| Architecture change | Level 4 | - | Redirect to /sparkle:roadmap |
+→ task/update-database-timeout already in flight (@kevin)
+→ Options: (a) resume existing branch (b) re-scout (c) abort
+```
 
 ---
 
@@ -611,16 +574,7 @@ HALT: Uncommitted Sparkle changes: <files>.
 Commit or stash before proceeding.
 ```
 
-### Ambiguous Complexity
-If complexity is unclear after evaluation:
-```
-COMPLEXITY UNCLEAR
-
-This task could be Level 1 or Level 2. Help me understand:
-
-1. How many files do you expect to change? (1-3 = likely Level 1)
-2. Is the solution obvious, or do you need to explore options?
-3. Are there any design decisions to make?
-
-[Wait for user response to refine assessment]
-```
+### A Task That Turns Out Bigger Than Scout Measured
+If the work outgrows the task while it runs — more files, a design question nobody named —
+stop and re-scout the feature (Step 2) rather than widening the task in place. The graph is the
+plan; change it there, where the human approves it.

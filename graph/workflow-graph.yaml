@@ -106,7 +106,12 @@ lanes: [entry, spec, build, verify, learn, land, ops]
 # that runs BEFORE a task file exists is the ordinary way to use it, so a ledger
 # whose first lifecycle node is `spec.research` is a legal run, and without the
 # declaration the completeness check would reject it.
-entry_points: [entry.context-check, spec.research, spec.intake]
+#
+# `spec.scout` is declared because every request starts there (ROADMAP.md Phase
+# 89), usually before research has anything to say. It records nothing — no task
+# file exists until the graph is approved — so in practice the first entry on a
+# task's ledger is still `spec.intake`.
+entry_points: [entry.context-check, spec.research, spec.scout, spec.intake]
 
 nodes:
 
@@ -222,12 +227,12 @@ nodes:
   # --- spec ---------------------------------------------------------------
   #
   # spec.research sits ahead of spec.intake rather than hanging off
-  # spec.complexity-fork. The fork asks how big the work is; whether the work
+  # spec.route-fork. The fork asks how the work is built; whether the work
   # needs research first is a different question, and answering both at one
   # branch point would make the fork mean two things. Ahead of intake is also
   # where it actually runs: research is what a task file gets WRITTEN FROM, so
   # the common case is that no task file exists yet — which is why it is a
-  # declared entry point and why its `next` is intake. Running it against an
+  # declared entry point and why its `next` leads to intake, through Scout. Running it against an
   # existing slug still works; that path enters at the fork's `research` branch
   # and the ledger records it like any other lifecycle node. See the file header
   # for why `--topic` mode records nothing.
@@ -236,31 +241,54 @@ nodes:
     kind: work
     does: Run evidence-driven research and write a planning-ready ADOPT/BORROW/TRAP/DEFER verdict artifact.
     command: sparkle:research
+    next: spec.scout
+
+  # spec.scout: the first step for every request (context/scout.md). It reads the
+  # code, splits the request into session-sized tasks, measures them with
+  # scripts/scout-measure.sh, and writes the graph into the roadmap feature file.
+  # /sparkle:task names it as the command for a direct request; /sparkle:brainstorm
+  # and `/sparkle:roadmap feature create` run the same step. Like research --topic it
+  # records no provenance: there is no task file to record against until the
+  # graph is approved, and the graph file is what is saved.
+  - id: spec.scout
+    kind: work
+    does: Read the code, split the request into tasks that each fit one session, measure each, and write them as a graph.
+    command: sparkle:task
+    context: [scout.md]
+    next: spec.scout-gate
+
+  - id: spec.scout-gate
+    kind: gate
+    does: Get a human to review, edit and approve the task graph before any task starts. Gated first by scripts/scout-graph-check.sh.
+    decided_by: human
     next: spec.intake
+    on_fail: spec.scout
 
   - id: spec.intake
     kind: work
-    does: Write the task file — slug, complexity level, and acceptance criteria that name what a user can observe.
+    does: Start one task from the approved graph — write its task file from its graph entry.
     command: sparkle:task
-    context: [complexity-evaluation.md, acceptance-criteria-requirements.md]
-    next: spec.complexity-fork
+    context: [scout.md, acceptance-criteria-requirements.md]
+    next: spec.route-fork
 
-  # level_1 is /sparkle:task's fast path; level_1_full is `/sparkle:task
-  # --full`, which hands off to the whole build loop. level_1 used to route to
-  # build.phase-each too, a loop the fast path never enters — so a fast-path
-  # task could reach learn.reflect only by recording build and verify nodes
-  # that never ran (found 2026-09-27 on Hello World runs: one did exactly that,
-  # the next refused to and was stopped at reflect). The `--full` flag is an
-  # observed fact about the invocation by the time the fork is recorded, so
-  # the fork stays decided_by: observed.
-  - id: spec.complexity-fork
+  # The branch is the task's `route` field in Scout's graph. fast is
+  # /sparkle:task's fast path; fast_full is a fast task run with `/sparkle:task
+  # --full`, which hands off to the whole build loop without a plan; full gets a
+  # plan first (until Phase 98 moves acceptance criteria out of /sparkle:plan).
+  # fast used to route to build.phase-each too, a loop the fast path never
+  # enters — so a fast-path task could reach learn.reflect only by recording
+  # build and verify nodes that never ran (found 2026-09-27 on Hello World runs).
+  # The route and the `--full` flag are both facts read off the graph entry and
+  # the invocation by the time the fork is recorded, so the fork stays
+  # decided_by: observed.
+  - id: spec.route-fork
     kind: fork
-    does: Level 1 takes the fast path, or the full build loop with --full. Level 2 and up gets a plan first.
+    does: A fast task takes the fast path, or the full build loop with --full. A full task gets a plan first.
     decided_by: observed
     branches:
-      level_1: build.fast-path
-      level_1_full: build.phase-each
-      level_2_plus: spec.plan
+      fast: build.fast-path
+      fast_full: build.phase-each
+      full: spec.plan
 
   - id: spec.plan
     kind: work
@@ -292,7 +320,7 @@ nodes:
 
   # --- make ---------------------------------------------------------------
 
-  # build.fast-path: /sparkle:task's Level 1 fast path (commands/task.md) —
+  # build.fast-path: /sparkle:task's fast path for a `fast` task (commands/task.md) —
   # one TDD agent, one affected-test run, the opt-in spec check, one commit.
   # None of build.phase-each's batching, review, adversarial verification or
   # human phase gate, which is the point of it, so it is one work node that
