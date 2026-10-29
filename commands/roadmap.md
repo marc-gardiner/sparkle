@@ -101,7 +101,7 @@ There is no monolithic roadmap file and no task registry file. The roadmap is **
 - `git ls-tree --name-only <metadata_branch> .sparkle/roadmap/` - Feature listing (the `versions/` subdirectory holds version files)
 - `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` - Feature details (frontmatter: `version`, `status`, `priority`, and Scout's `tasks:` graph)
 - `git show <metadata_branch>:.sparkle/roadmap/versions/<version-slug>.md` - Version status + feature slug list
-- `scripts/scout-ready.sh --ref <metadata_branch>` - which of a feature's tasks are done, ready or blocked
+- `scripts/scout-ready.sh --ref <metadata_branch>` - which of a feature's tasks are done, in progress (by whom, at which step), ready or blocked
 - `.sparkle/sparkle-config.md` - `metadata_branch`, `protected_branches`, plugin version (config bootstrap)
 - `${CLAUDE_PLUGIN_ROOT}/context/scout.md` - Scout: splitting a feature into a graph of tasks
 
@@ -264,7 +264,7 @@ Before processing any operation, verify Sparkle compatibility.
 1. **List entities**: `git ls-tree --name-only <metadata_branch> .sparkle/roadmap/` (feature files) and `git ls-tree --name-only <metadata_branch> .sparkle/roadmap/versions/` (version files)
 2. **Read frontmatter** of each version file and each feature file via `git show <metadata_branch>:.sparkle/roadmap/...`
 3. **Pending admin changes**: run the same listing against the `chore/sparkle-admin` tip; entries present there but not on `<metadata_branch>` display with *(pending merge — chore/sparkle-admin)*
-4. **Task status**: `scripts/scout-ready.sh --ref <metadata_branch>` on each feature file (done / ready / blocked); in-flight tasks from the discovery index (`feature/*` and `task/*` branch tips)
+4. **Task status**: `scripts/scout-ready.sh --ref <metadata_branch>` on each feature file (done / in-progress / ready / blocked; an in-progress row also carries its branch, owner and step)
 5. **Compute summary statistics** (total features, versions by status, progress percentages) from what was read
 
 Displays:
@@ -603,8 +603,9 @@ Computed at `view` time from the per-entity files — never stored:
 feature_progress = (done_tasks / total_tasks) * 100
 ```
 Task states come from `scripts/scout-ready.sh --ref <metadata_branch> .sparkle/roadmap/<feat-slug>.md`:
-`done` when the task's close-out document is on the metadata branch, otherwise `ready` or `blocked`.
-In-flight work on a task's branch shows up through the discovery index.
+`done` when the task's close-out document is on the metadata branch; `in-progress` when its
+`task/<slug>` or `feature/<slug>` branch exists, with that branch's owner and the step it is at;
+otherwise `ready` or `blocked`.
 
 ### Version Progress
 ```
