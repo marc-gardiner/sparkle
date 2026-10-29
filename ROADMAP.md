@@ -203,8 +203,9 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **55** | Grounding the feedback loops — vertical slices, `verify`→`spec`, ecosystem promotion | Extends Phase 22; its two cheapest prerequisites (human phase-gate verdict, delete the E2E learning exclusion) have shipped (see CHANGELOG.md), but it still sits behind 22 as a whole for the rest of that phase's history. The vertical-slice rule touches the same planning-context files as Phases 40 and 50 and adds one graph edge; take it after Phase 52's command-structure churn so the `verify`-reachability edge is not written twice. |
 | **56** | Deterministic context selection for the agentic code review | Independent. Applies the determinism ladder's "replace a judgment with a check" to *context selection* rather than to a gate verdict: the orchestrator resolves which conditional checklists/rule files the reviewer needs from structured signals already in the task file, instead of the sub-agent deciding. Shares `build-code-reviewer-agent.md` with Phases 23 and 45 — sequence loosely after both (redesign risk, same file). No dependency on the harness; validation can ride Phase 14 once baselined but the reproducibility claim does not need it. |
 | **89** | Scout — read the code, split a request into a graph of session-sized tasks, delete the levels | **Immediate priority (Marc, 2026-10-29).** Its number is its arrival order, not its position: take it ahead of Phases 21, 27 and 34, whose effort-sweep and model-tier items it carries out. Scout, the graph and the removal of the levels shipped in 10.0.0. Left: the sweep and its model map, which need two heavier fixtures first (Phase 14's baseline is one-file work only); deleting `/sparkle:plan`, which waits for Phase 98. |
-| **97** | Remove resume and interruption recovery | Follows 89: `/sparkle:go` needs Scout's graph before the ledger can go. Undoes the resume half of Phases 6 and 7. |
+| **97** | Remove resume and interruption recovery: the plan is the tracker | Follows 89: `/sparkle:go` needs Scout's graph before the ledger can go. Undoes Phases 6 and 7's ledger and, unless something live still reads it, the workflow graph itself. Each task's close-out records who, which model and tokens used against Scout's estimate. |
 | **98** | A home for acceptance criteria | Gates 89's deletion of `/sparkle:plan`. Settle before Phase 87 fixes its registry entry shape, so "done" is defined once. |
+| **99** | A repo map at ignite, and C4 built from it by scripts where it can be | Independent to start. Scout is the first reader (Phase 89). The extraction-tool decision (awk, ctags or tree-sitter) comes first, because it decides whether Sparkle gains an install dependency. |
 
 **Phases 27–34 have no ordering constraint among themselves.** They are numbered so the file has
 one sequence, but any of them can be taken in any order once Phase 14 (the harness) and the
@@ -5049,12 +5050,30 @@ both thresholds. What is left is what the run left open.
 
 ---
 
-## Phase 97 — Remove resume and interruption recovery: a session finishes or it does not
+## Phase 97 — Remove resume and interruption recovery: the plan is the tracker
 
 Added 2026-10-29 (Marc), split out of Phase 89's review. Marc's position, recorded so it is not
 re-argued: a session either finishes or it does not. If it does not, the task is run again, or
 the session is picked up with Claude Code's own `/resume`. Sparkle does not need its own
 machinery for "interrupted".
+
+**Extended 2026-10-29 (Marc): replace the workflow with the project plan.** Scout's graph of
+tasks (`tasks:` in `.sparkle/roadmap/<feat-slug>.md`) is now the thing to track, not a path
+through workflow nodes inside one task. Every state a task can be in is already answerable from
+git, so none of it needs recording by hand:
+
+| State | Answered by | Exists today |
+|---|---|---|
+| done | its close-out, `.sparkle/completed/<slug>-closeout.md`, is on the metadata branch | `scripts/scout-ready.sh` |
+| in progress, and by whom | a `task/<slug>` or `feature/<slug>` branch exists; its author is the owner | `context/discovery.md` indexes these branches |
+| ready | not done, and every task in `blocked_by` is done | `scripts/scout-ready.sh` |
+| blocked | some task in `blocked_by` is not done | `scripts/scout-ready.sh` |
+
+What is missing is a record of *how* a task was done: who shipped it, which model ran, and what
+it cost against Scout's estimate. That belongs in each task's close-out, not in one shared ledger
+file: two sessions shipping at once would both edit a shared file and conflict, while one file
+per task cannot. The project-wide view is then a query over close-outs, not a file kept up to
+date.
 
 **Intent.** After this phase Sparkle keeps no record of where a half-finished task stopped. There
 is no ledger in the task file, no transition check, and no resume step in any command. Order
@@ -5088,10 +5107,24 @@ the matching cases in `tests/bug-hunt/` (check `phase86-mutants.tsv` for rows th
       checked from git. Inside a task: the orchestrator's step sequence. Name any order the
       transition guard catches today that neither of those covers; if there is one, keep a
       check for that case only, as a script with no ledger behind it.
-- [ ] **Decide what `graph/workflow-graph.yaml` is for afterwards.** Once nothing records a
-      position on it, it describes the commands and their order but enforces nothing. Either it
-      shrinks to that description (and `scripts/graph-validator.sh` checks only that), or it
-      goes. Decide from what still reads it.
+- [ ] **Delete `graph/workflow-graph.yaml` unless something live still needs it.** Marc's lean
+      (2026-10-29) is that the plan replaces the workflow. Once nothing records a position on
+      the graph, it describes the commands and their order but enforces nothing. List what
+      still reads it (`scripts/graph-validator.sh`, the `scripts/lib/graph-*.awk` parsers,
+      `context/workflow-graph.md`, `context/entry-lane.md`, the `ops` lane) and keep a piece
+      only if a reader has no other source. The graph, its validators, the hook, the parsers
+      and the two context files come to 2,890 lines across 13 files (`wc -l`, 2026-10-29).
+- [ ] **Record how each task was done, in its close-out.** Add to the close-out's `## Metadata`
+      (`context/stages/closeout.md`): the model(s) that ran, the session's tokens used, and
+      Scout's `est_context_tokens` and `measured_tokens` for the task beside them. Who and when
+      come from the commit that lands the close-out, so they are read from git, not written by
+      hand. Tokens used come from the session transcript (`templates/claude_telemetry.py`
+      already sums them per session), not from the model's own report. Used against estimated
+      is the data Phase 89's calibration item needs.
+- [ ] **Extend `scripts/scout-ready.sh` into the plan view.** Add the in-progress state and its
+      owner (from branches, as `context/discovery.md` already finds them) and, for done tasks,
+      the close-out's who/model/tokens. This is what `/sparkle:go` and Phase 80 read in place
+      of `scripts/workflow-position.sh`.
 - [ ] **Update `scripts/hello-world-check.sh` and the benchmark harness** if either reads the
       ledger to judge a run.
 - [ ] **Say what is deliberately out of scope.** No replacement resume mechanism. No record of
@@ -5103,7 +5136,10 @@ already names the next task from Scout's graph and git (`scripts/scout-ready.sh`
 here waits any longer. Phase 6 and Phase 7 built this machinery
 (shipped 2026-08-15); this phase undoes the resume half of their work and keeps whatever
 command description is still useful. Phase 93 ("CI failure is a position on the graph") assumes
-positions are recorded; it needs restating against git state before it is taken up.
+positions are recorded; it needs restating against git state before it is taken up. Phase 80
+(`/sparkle:project-status`) draws lanes from the graph file, positions from
+`workflow-position.sh` and a complexity level per feature card; it needs restating against the
+plan view above, which is a smaller job than the one it describes.
 
 ---
 
@@ -5149,6 +5185,80 @@ connects them.
 Phase 87 (dimensions), Phase 92 (profile), Phase 18 (the universe and Test Continuity) and Phase
 22 (grounding what "it worked" means). Settle it before Phase 87's registry fixes its entry
 shape, or the two will each define "done" separately.
+
+---
+
+## Phase 99 — A repo map at ignite, and C4 built from it by scripts where it can be
+
+Added 2026-10-29 (Marc). Marc's position, recorded so it is not re-argued: **C4 is the right
+output model** for what Sparkle knows about a codebase, and Sparkle should get there by
+deterministic steps wherever it can, leaving to a model only the parts that need judgment.
+
+**Intent.** `/sparkle:ignite` builds a repo map: a script-made list of facts about every tracked
+file. Scout reads it instead of re-tracing the code each time, and `/sparkle:c4` builds its
+documents from it, with scripts doing the mechanical parts that models do today. The C4 output
+(the `.sparkle/c4/` documents and the blocks in `architecture.md` and `technology.md`) does not
+change shape; how it is produced does.
+
+**What it is today, sized 2026-10-29.**
+
+- **Scout starts from nothing each run.** `scout-agent` reads code to trace a request, with up
+  to 400,000 tokens of context, and `scripts/scout-measure.sh` finds each file's dependents and
+  tests by searching the whole repo for the file's name stem, once per file.
+- **`/sparkle:c4` is nine agents and no scripts.** `ls scripts | grep c4` is empty. Several of
+  the agents do work their own descriptions call mechanical:
+
+| Part of `/sparkle:c4` | Done by today | Could be |
+|---|---|---|
+| Code-level walk: files, symbols, imports per directory | `c4-code-agent` (Haiku), one per directory | a script, from the map |
+| Entity and glossary merge across code docs | `c4-entity-aggregator-agent`, `c4-glossary-aggregator-agent` (Haiku): "Mechanical merge, no synthesis" | a script |
+| Term filtering | a model applying the regex stoplists in `context/c4-term-extraction.md` | a script running those regexes |
+| Parent/child cross-links, marker blocks | `c4-backlink-agent`, `c4-annotator-agent` (Haiku) | a script |
+| Coverage and manifest-vs-disk drift | `c4-verifier-agent` (Haiku) | a script; it is a comparison |
+| IaC → container inventory | a model applying `context/c4-iac-adapters.md` | a script per adapter where the format can be parsed; open below |
+| Grouping into components, mapping to containers, the system context, every description | `c4-component-agent`, `c4-container-agent`, `c4-context-agent` (Sonnet) | stays a model, fed the map rather than raw code |
+
+Staleness is already deterministic: `templates/c4-manifest-template.md` keeps a hash per walked
+directory and re-walks only the ones that changed. The map should reuse that idea, not invent a
+second one.
+
+- [ ] **Define the map's contents before building it.** Per tracked file: path, language, size in
+      tokens (`scout-measure.sh`'s formula, so the two never disagree), symbols it defines,
+      files it references, tests that cover it, and the git blob hash. Per map: the commit it
+      was built from. Write the contract down first; nothing reads assumed field names.
+- [ ] **Decide how symbols and references are extracted.** This is the hard choice.
+      `scout-measure.sh` deliberately rejected a per-language parser written in bash ("a third
+      copy of logic that already drifts"). The candidates: regexes per language in awk (no new
+      install, least accurate), universal-ctags (one install, symbols only), tree-sitter (most
+      accurate, heaviest install). Sparkle's scripts need only bash and git today, so any new
+      tool is a dependency every user must install; weigh that against accuracy. Record the
+      choice as a design record in `docs/`.
+- [ ] **Decide where the map lives.** Default: `.sparkle/.local/`, the gitignored cache, since
+      the map can always be rebuilt and is never a source of truth. Commit it only if a reader
+      on another machine needs it without rebuilding.
+- [ ] **Build it in `/sparkle:ignite`, and keep it fresh cheaply.** Ignite builds the full map.
+      Every reader first updates only the files changed since the map's commit
+      (`git diff --name-only <built>..HEAD`), so no run pays for a full rebuild.
+- [ ] **Point Scout at the map.** `scout-measure.sh` reads dependents and tests from it instead
+      of searching per file. `scout-agent` starts its trace from the map and opens only the
+      files it needs. Measure Scout's tokens per run before and after on the same requests.
+- [ ] **Move C4's mechanical parts to scripts, one agent at a time.** In the table's order. For
+      each: run `/sparkle:c4` on a fixture before and after, and require the same documents
+      (or a diff explained line by line) at lower cost. An agent is deleted only once its
+      script matches it.
+- [ ] **Decide whether code-level C4 docs stay as files.** If the map holds everything a
+      `c4-code-<dir>.md` says, the file may be a rendering of the map rather than something
+      kept separately.
+- [ ] **Say what is deliberately out of scope.** No change to the C4 output that other commands
+      read. No new C4 levels. The component, container and context judgments stay with a
+      model.
+
+**Relationship to open phases.** Feeds Phase 89: Scout is the map's first reader, and its
+calibration item gets cheaper runs to measure. Phase 30 (C4 as the SDLC spine) and Phase 41
+(schedule by locality) both need to know which C4 construct a task touches; the map can answer
+that from file paths. Phase 30 also gates on the workflow graph and on complexity levels, so it
+needs restating after Phase 97 regardless. Phase 53 (Agentic Archaeology) is meant to work on day
+one in a new repo, and a map built at ignite is something it could start from.
 
 ---
 
