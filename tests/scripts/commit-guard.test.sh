@@ -486,12 +486,19 @@ t "ENH-03: exactly the one missing name among many is reported"
 t "ENH-03: glob and bracket characters in a name are matched literally"
   R03b=$(mk_repo)
   commit_files "$R03b" 'lit/[a]*.md'
-  printf 'lit/[a]*.md\n' > "$TEST_TMP/e03b.txt"
-  run_guard "$R03b" --expect "$TEST_TMP/e03b.txt"
-  expect_exit 0
-  printf 'lit/a.md\n' > "$TEST_TMP/e03c.txt"
-  run_guard "$R03b" --expect "$TEST_TMP/e03c.txt"
-  expect_exit 1
+  # Windows cannot store `*` in a filename: Git Bash writes U+F02A in its place, so
+  # git records a different name and there is no literal `*` left to look up. Skip
+  # only where the name did not survive — CI (Linux) runs the case in full.
+  if [ "$(git -C "$R03b" -c core.quotepath=false ls-tree -r --name-only HEAD lit/)" != 'lit/[a]*.md' ]; then
+    printf '  skip  %s (filesystem cannot store * in a name)\n' "$_current"
+  else
+    printf 'lit/[a]*.md\n' > "$TEST_TMP/e03b.txt"
+    run_guard "$R03b" --expect "$TEST_TMP/e03b.txt"
+    expect_exit 0
+    printf 'lit/a.md\n' > "$TEST_TMP/e03c.txt"
+    run_guard "$R03b" --expect "$TEST_TMP/e03c.txt"
+    expect_exit 1
+  fi
 
 t "ENH-03: a name that is a PREFIX of a committed name is not present"
   R03d=$(mk_repo)
