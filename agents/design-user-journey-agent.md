@@ -1,6 +1,6 @@
 ---
 name: design-user-journey-agent
-description: End-to-end user-journey design for the /sparkle:design workflow (Level 3-4). Dispatched by sparkle commands — not for general use.
+description: End-to-end user-journey design for the /sparkle:design workflow (design tasks). Dispatched by sparkle commands — not for general use.
 model: opus
 effort: high
 tools: Read, Write, Edit, Glob, Grep

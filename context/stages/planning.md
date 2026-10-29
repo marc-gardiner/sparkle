@@ -1,4 +1,11 @@
-# Level 2 Planning: Simple Enhancement
+# Planning One Task
+
+`/sparkle:plan` loads this for a `full` task. The task is already scoped: Scout traced it, measured
+its files, and a human approved its slot in the graph (`${CLAUDE_PLUGIN_ROOT}/context/scout.md`).
+Planning adds what Scout does not: the specification, its acceptance criteria, the tests, and the
+order of the work. It does not re-scope. If planning finds the task is bigger than the graph says —
+more files, a design question nobody named — stop and re-scout the feature rather than widening the
+task in place.
 
 ## Context Loading
 
@@ -18,7 +25,7 @@ This provides:
 1. Review product brief for context
 2. **Spec Writer Agent** generates feature specification with invocation, success criteria, and ACs
 3. Human reviews and approves spec
-4. Break down into subtasks
+4. Break down into subtasks — starting from the files Scout listed for the task
 5. Update `.sparkle/tasks/<slug>.md` with subtasks (on the feature branch)
 6. Document dependencies
 
@@ -40,7 +47,8 @@ Break the enhancement into discrete subtasks:
 ```
 
 ### 3. File Identification
-List files that will be modified:
+Start from the task's `files` in the graph entry. List what changes in each, and add a file only
+with a reason — a file Scout did not measure is a sign the task is bigger than its budget:
 
 ```markdown
 ### Files to Modify
@@ -137,7 +145,7 @@ If any checked, flag for build phase:
 ## Checkpoint
 
 ```
-✓ LEVEL 2 PLANNING COMPLETE
+✓ PLANNING COMPLETE
 - Requirements clearly defined? [YES/NO]
 - Subtasks identified? [YES/NO]
 - Files listed? [YES/NO]

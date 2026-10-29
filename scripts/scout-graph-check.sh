@@ -91,39 +91,8 @@ taxonomy_load "$TAXONOMY" "scout-graph-check" SCOUT_FIELDS SCOUT_ROUTES SCOUT_MO
 # --- parse ------------------------------------------------------------------
 #
 # A strict subset of YAML, read by awk so the gate needs nothing installed. The
-# list lives in the frontmatter (between the first two `---` lines) under a
-# column-0 `tasks:` key. It emits:
-#   F <TAB> task-index <TAB> line <TAB> key <TAB> value
-#   BAD <TAB> line <TAB> text           a line inside the list it cannot read
-#   NOFM                                no frontmatter at all
-parse() {
-  awk '
-    function unquote(v) {
-      if (v ~ /^".*"$/ || v ~ /^\047.*\047$/) v = substr(v, 2, length(v) - 2)
-      return v
-    }
-    NR == 1 { if ($0 != "---") { print "NOFM"; exit } ; next }
-    $0 == "---" { exit }
-    /^tasks:[[:space:]]*$/ { in_tasks = 1; next }
-    !in_tasks { next }
-    /^[^[:space:]]/ { in_tasks = 0; next }           # the next top-level key
-    /^[[:space:]]*$/ || /^[[:space:]]*#/ { next }
-    match($0, /^  - [a-z_]+:/) {
-      n++
-      line = substr($0, 5)
-    }
-    !match($0, /^  - [a-z_]+:/) && match($0, /^    [a-z_]+:/) {
-      if (n == 0) { printf "BAD\t%d\t%s\n", NR, $0; next }
-      line = substr($0, 5)
-    }
-    !match($0, /^  - [a-z_]+:/) && !match($0, /^    [a-z_]+:/) { printf "BAD\t%d\t%s\n", NR, $0; next }
-    {
-      key = line; sub(/:.*/, "", key)
-      val = line; sub(/^[a-z_]+:[[:space:]]*/, "", val); sub(/[[:space:]]+$/, "", val)
-      printf "F\t%d\t%d\t%s\t%s\n", n, NR, key, unquote(val)
-    }
-  ' "$GRAPH"
-}
+# parser is shared with scripts/scout-ready.sh: scripts/lib/scout-graph-parse.awk.
+parse() { awk -f "$SCRIPT_DIR/lib/scout-graph-parse.awk" "$GRAPH"; }
 
 declare -A VAL LINE_OF
 FAILS=()

@@ -18,7 +18,7 @@ Every Sparkle path falls into **exactly one** bucket. This is the authoritative 
 | Bucket | Files | Base ref / lives on → flows to | Why |
 |---|---|---|---|
 | **Core State** (global, cross-task truth) | `sparkle-config.md`, `product.md`, `standards.md`, `architecture.md`, `technology.md`, `roadmap/**`, `agent-rules/**` (incl. `_learned/**`), `agent-rules-index.md`, `completed/**`, `c4/**`, `ux-patterns.md`, `e2e-config.md` | base `origin/<metadata_branch>` → `metadata_branch` via `chore/sparkle-admin` (or `chore/sparkle-init` / `chore/sparkle-upgrade-*`) | True regardless of any one task; the shared baseline every command reads via `git show <metadata_branch>:…` |
-| **Work-Specific** (one task's artifacts) | `tasks/<slug>.md`, `creative/<slug>-*.md`, `reflection/<slug>-*.md` | base `origin/<pr_target>` → `pr_target` riding `feature/<slug>` (`task/<slug>` for Level 1) with the code diff | Only meaningful for this task; belongs with the code diff it describes, reviewed in the same PR |
+| **Work-Specific** (one task's artifacts) | `tasks/<slug>.md`, `creative/<slug>-*.md`, `reflection/<slug>-*.md` | base `origin/<pr_target>` → `pr_target` riding `feature/<slug>` (`task/<slug>` for a fast task) with the code diff | Only meaningful for this task; belongs with the code diff it describes, reviewed in the same PR |
 
 **Collapse rule (single-branch projects):** when `pr_target == metadata_branch` (the `/sparkle:ignite` default — no separate `dev`), both buckets resolve to the same branch and target. Every split below collapses to today's single-PR behavior with **zero** regression. The split only materializes when a project promotes through a distinct `pr_target` (e.g. `dev`).
 
@@ -40,13 +40,13 @@ Any range/diff/merged check **must** use the branch's own base ref. Using `metad
 | Operation | Branch (base ref) | PR target |
 |---|---|---|
 | `/sparkle:ignite` | `chore/sparkle-init` (off `origin/<metadata_branch>`) | `metadata_branch` |
-| `/sparkle:task <title>` (Level 1) | `task/<slug>` (created at task time, off `origin/<pr_target>`) | `pr_target` |
-| `/sparkle:plan <title-or-feat>` | `feature/<slug>` (created at plan time off `origin/<pr_target>`, holds plan + later impl) | `pr_target` |
+| `/sparkle:task <task-slug>` (route fast) | `task/<slug>` (created at task time, off `origin/<pr_target>`) | `pr_target` |
+| `/sparkle:plan <task-slug>` (route full) | `feature/<slug>` (created at plan time off `origin/<pr_target>`, holds plan + later impl) | `pr_target` |
 | `/sparkle:design`, `build`, `reflect` | the active `feature/<slug>` branch | (no PR yet) |
 | `/sparkle:ship` (Work-Specific: code, `tasks/<slug>.md` COMPLETE marker, `creative/`, `reflection/`) | the active `feature/<slug>` branch | `pr_target` (PR opened or extended) |
 | `/sparkle:ship` (Core State bookkeeping: `completed/<slug>-*`, `_learned/**` consolidation, `roadmap/<feat>` status) | **`chore/sparkle-admin`** when split; rides the feature branch when collapsed | `metadata_branch` (admin PR) when split |
 | `/sparkle:roadmap *` (all admin operations) | **`chore/sparkle-admin`** (long-lived rolling, off `origin/<metadata_branch>`) | `metadata_branch` |
-| `/sparkle:roadmap feature link <feat> <slug>` | Core State → `chore/sparkle-admin` when split; rides the active `feature/<slug>` branch when collapsed | `metadata_branch` (or rides along when collapsed) |
+| Scout's graph (`roadmap/<feat-slug>.md` `tasks:`, plus `creative/<feat-slug>-design.md` from `/sparkle:brainstorm`) — whichever command ran Scout | **`chore/sparkle-admin`** | `metadata_branch` |
 | Other Sparkle-writing commands (`/sparkle:c4`, `/sparkle:rules-index`, `/sparkle:ignite ux`, E2E artifacts when `artifact_git_policy: commit`) | `chore/sparkle-admin` (off `origin/<metadata_branch>`) | `metadata_branch` |
 
 > **Archive splits into two PRs only when `pr_target != metadata_branch`.** The feature PR (to `pr_target`) carries the code + Work-Specific docs; a second commit on the rolling `chore/sparkle-admin` PR carries the Core State bookkeeping to `metadata_branch`. When collapsed, all of it rides the single feature PR exactly as before. See `${CLAUDE_PLUGIN_ROOT}/commands/ship.md`'s `land.archive` § Route Bookkeeping by Taxonomy Bucket.

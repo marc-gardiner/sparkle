@@ -195,8 +195,8 @@ END {
     # supersedes the template but does not un-traverse the nodes already
     # completed under the old one, and those are not re-entered.
     visited[id] = 1
-    # A fork that took level_1_full is a single-phase item by definition (plan_ceiling).
-    if (id == "spec.complexity-fork" && ein[e, "result"] == "level_1_full") single_phase = 1
+    # A fork that took fast_full is a single-phase item by definition (plan_ceiling).
+    if (id == "spec.route-fork" && ein[e, "result"] == "fast_full") single_phase = 1
 
     # --- P6 the decider is recorded ------------------------------------------
     # Only a COMPLETED entry can have recorded its decider: a node that has
@@ -380,7 +380,7 @@ function transition(   last, lastlife, i, why, L, ceil, resuming) {
 # It comes from the active itinerary. `/sparkle:task --full` never runs
 # /sparkle:plan, so its ledger has none, and without this the first build.build entry
 # failed P7 ("no ceiling in force"). The one case with a defined answer is a fork that
-# recorded level_1_full: Level 1 is a single phase, so the ceiling is 1. Any other item
+# recorded fast_full: a fast task is a single phase, so the ceiling is 1. Any other item
 # with no itinerary still has no ceiling, and P7 still fails it, closed.
 function plan_ceiling(L) {
   if (cur != "") return itbudget[cur, L]

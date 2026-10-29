@@ -492,7 +492,7 @@ The `CLAUDE.md` file is **critical** for proper Sparkle workflow operation:
 
 1. **Provides Project Context to Claude Code** - When Claude Code opens a project, it reads `CLAUDE.md` to understand how to work with the codebase
 2. **Documents Sparkle** - Explains where task tracking, context, and progress files are located
-3. **Defines Complexity Levels & Workflows** - Guides Claude through the correct workflow for each task type
+3. **Defines the Workflow** - Scout splits work into tasks; each task's route (fast or full) picks its commands
 4. **Establishes Standards** - 12-Factor App, Observability, API conventions
 5. **Enables Interruption Recovery** - Explains how state tracking and resumption work
 6. **Configures Model Selection** - Documents which models to use for which operations
@@ -534,7 +534,7 @@ configuration. This file tells Claude Code how to work with this codebase.
 
 Key sections included:
 - Sparkle (file locations, workflow)
-- Complexity Levels (Level 1-4 workflows)
+- Workflow (Scout, and the fast and full routes)
 - Product Roadmap Management
 - Progressive Context Loading
 - Model Selection Strategy
@@ -733,7 +733,7 @@ After installation or merge, verify the file contains required sections.
 **IMPORTANT**: Use the **Grep** tool (not Bash) for each check below:
 
 1. Grep for `^## Sparkle` (or the older `^## Memory`) in `CLAUDE.md`
-2. Grep for `Complexity Levels` in `CLAUDE.md`
+2. Grep for `### Workflow` (or the older `Complexity Levels`) in `CLAUDE.md`
 3. Grep for `sparkle:build` in `CLAUDE.md`
 4. Grep for `Progressive Context Loading` in `CLAUDE.md`
 
@@ -964,13 +964,13 @@ Files created/updated:
 Next steps:
   [If a PR was opened] Merge the [sparkle:ignite] PR first: [URL]
 
-  For features requiring planning (Level 2-4):
+  For any change — Scout splits it into session-sized tasks:
+    /sparkle:task "<request>"
+
+  For a feature to track on the roadmap:
     /sparkle:roadmap feature create [name]
 
-  For quick bug fixes or simple tasks (Level 1):
-    /sparkle:task [description]
-
-Next likely: /sparkle:roadmap feature create <name>
+Next likely: /sparkle:task "<request>"
 ```
 
 (R8 breadcrumb: the final display always ends with `Next likely: /sparkle:roadmap feature create <name>` — or `Next likely: /sparkle:task <description>` when the user indicated their first piece of work is a quick fix.)

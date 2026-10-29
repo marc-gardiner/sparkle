@@ -147,7 +147,7 @@ Before drafting, read these files in order:
 
 1. **Canonical taxonomy** (`${CLAUDE_PLUGIN_ROOT}/context/canonical-taxonomy.md`) — closed sets for all token types. Load this FIRST and keep it in context throughout.
 2. **Critique-paste guard** (`${CLAUDE_PLUGIN_ROOT}/context/critique-paste-guard.md`) — behavioral rule for detecting and mapping non-canonical tokens in user pastes.
-3. **Task file** (`.sparkle/tasks/<slug>.md`) — task description, complexity, linked feature
+3. **Task file** (`.sparkle/tasks/<slug>.md`) — task description, route, and its feature
 4. **Product brief** (`.sparkle/product.md`) — personas, user flows, NFRs, integration points
 5. **Standards** (`.sparkle/standards.md`) — guiding principles, code and testing conventions
 5b. **Architecture** (`.sparkle/architecture.md`) — existing patterns, component boundaries

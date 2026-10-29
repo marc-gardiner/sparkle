@@ -91,7 +91,7 @@ These are registered agents; their tier is in their own frontmatter. The rationa
 | Subagent | Rationale |
 |-----------|-----------|
 | **Architecture Design** | Complex system design requiring deep architectural thinking |
-| **User Journey Design** | End-to-end UX reasoning across the whole flow; grounds acceptance criteria and Level 3-4's mandatory first creative phase |
+| **User Journey Design** | End-to-end UX reasoning across the whole flow; grounds acceptance criteria and normally runs first in a design task |
 | **UI/UX Design** | Design exploration but more structured than architecture |
 | **Algorithm Design** | Complex algorithmic thinking, performance analysis |
 
@@ -287,7 +287,7 @@ the agent's frontmatter, never off this page.**
 > 2026-10-23, Claude Code 2.1.309) tells Claude to set `effort` **only when instructions
 > explicitly ask**. So the per-call value only happens if a command or context file
 > spells it out at the dispatch site. For Phase 89 that means: an agent's frontmatter
-> `effort` stays its default, and the complexity map overrides it per phase by being
+> `effort` stays its default, and the model map (`context/model-map.md`, once Phase 89's sweep writes it) overrides it per task by being
 > written into the dispatch instruction. A user who sets `CLAUDE_CODE_EFFORT_LEVEL`
 > overrides the map, and the plugin cannot stop that. What belongs here is the character of each agent's work, which is what
 justifies a setting (eval-gate before lowering any agent — `low` is a capability
@@ -303,6 +303,7 @@ reduction, fine for mechanical work, risky for hard reasoning):
 | build-adversarial-verifier-agent | hostile reasoning about test-coverage gaps; procedurally independent |
 | reflection-agent | structured analysis |
 | design-uiux-agent | structured design exploration |
+| scout-agent | read-only trace of a request through the code, then a judgment on where to split it |
 | spec-writer-agent | planning / strategy |
 | design-architecture-agent | deep system design |
 | design-algorithm-agent | algorithmic trade-offs |
@@ -456,6 +457,6 @@ Quick Reference:
 
 Potential improvements to model selection:
 1. **Dynamic cost tracking** - Monitor token usage per phase
-2. **Task complexity auto-detection** - Use heuristics to select model
+2. **Calibrated model assignment** - Scout's interim rule (`context/scout.md` S3) replaced by the measured model map
 3. **Learning from history** - Analyze which model performed best for similar tasks
 4. **Hybrid approaches** - Use multiple models for different aspects of same task

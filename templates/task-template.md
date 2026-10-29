@@ -1,14 +1,14 @@
 ---
 slug: [kebab-slug]
-feature: [feat-slug or omit]   # roadmap feature link
+feature: [feat-slug]          # the feature whose Scout graph lists this task
 status: INITIALIZED
 ---
 
 # [slug]: [Task Title]
 
-<!-- Level is a closed set — taxonomy://COMPLEXITY_LEVEL. Scoring and routing:
-     context/complexity-evaluation.md. -->
-**Complexity**: Level [1-4]
+<!-- Route is Scout's: fast or full, copied from this task's entry in the feature's
+     graph (taxonomy://SCOUT_TASK_FIELDS, context/scout.md). -->
+**Route**: [fast | full]
 <!-- Status is COARSE and binary: INITIALIZED until /sparkle:ship flips it to
      COMPLETE. It is NOT the item's position — that is a node id in the
      ## Workflow Provenance ledger below. Do not reintroduce intermediate
@@ -152,7 +152,7 @@ itineraries:
     # this repo has E2E configured and the task ships an end-user journey. Those
     # are the optional nodes — including one you do not visit fails the run just
     # as surely as visiting one you did not list.
-    nodes: [spec.intake, spec.complexity-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.phase-gate, verify.verify-gate, verify.e2e-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]
+    nodes: [spec.intake, spec.route-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.phase-gate, verify.verify-gate, verify.e2e-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end]
     budgets:
       build.phase-each: [phase count from the Implementation Roadmap]
 provenance:
@@ -160,7 +160,7 @@ provenance:
     entered: [ISO-8601 UTC]
     completed: [ISO-8601 UTC]
     input: {class: state, result: created}
-    next: spec.complexity-fork
+    next: spec.route-fork
 ```
 
 ---

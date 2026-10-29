@@ -83,7 +83,7 @@ t "G4: a lane not in the declared lane list fails"
 # ---------------------------------------------------------------------------
 
 t "G5: an edge to a node that does not exist fails"
-  run_gv "$(mutate 's/^    next: spec.complexity-fork$/    next: spec.nowhere/')"
+  run_gv "$(mutate 's/^    next: spec.route-fork$/    next: spec.nowhere/')"
   expect_exit 1
   expect_out "edge points at 'spec.nowhere'"
 

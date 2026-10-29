@@ -329,7 +329,7 @@ func TestGetResource(t *testing.T) {
 | PUT/PATCH | Happy path, not found, validation, partial updates |
 | DELETE | Happy path, not found, cascade effects |
 
-### Contract Testing (Recommended for Level 3-4)
+### Contract Testing (Recommended when other teams consume the API)
 
 For APIs consumed by external clients:
 - Use OpenAPI-based contract tests

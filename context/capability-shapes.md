@@ -97,6 +97,7 @@ research-oss-production           extract
 research-planning-handoff         author
 research-practitioner-discourse   extract
 research-synthesis-agent          aggregate
+scout-agent                       extract
 spec-writer-agent                 author
 e2e-spec-writer-agent         author
 e2e-synthesizer-agent             aggregate

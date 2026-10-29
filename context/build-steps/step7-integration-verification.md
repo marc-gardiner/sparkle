@@ -197,9 +197,9 @@ that this phase's tests exercise the universe's scenes; that is Test Continuity,
 Phase 18b. Known validator gaps are listed in the trust package's `### Not covered`
 (`${CLAUDE_PLUGIN_ROOT}/context/ship/trust-package.md`).
 
-#### Step 7.5: Acceptance Criteria Verification (Level 2+ Tasks)
+#### Step 7.5: Acceptance Criteria Verification (full-route Tasks)
 
-**For user-facing features (Level 2+)**, verify that acceptance criteria from the user journey document actually pass.
+**For user-facing features (route full)**, verify that acceptance criteria from the user journey document actually pass.
 
 **Check if user journey document exists:**
 ```
@@ -268,7 +268,7 @@ Spawning TDD Agent to fix acceptance criteria failures...
 | Build | PASS | ✅ Mandatory |
 | Lint | PASS | ✅ Mandatory |
 | Spec | PASS or n/a | ✅ Mandatory when `universe_path` is set (Step 7.4) |
-| Acceptance Criteria | PASS | ✅ Mandatory (Level 2+) |
+| Acceptance Criteria | PASS | ✅ Mandatory (route full) |
 
 **If any verification fails after max iterations:**
 ```markdown

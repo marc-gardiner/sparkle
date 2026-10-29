@@ -174,7 +174,7 @@ t "BUG-37 control: the identical LF-terminated file passes A1"
 # kind), computed as a suffix flag before the walk.
 # ---------------------------------------------------------------------------
 
-PV_NODES='spec.intake, spec.complexity-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.batch-each, build.batch-run, build.batch-gate, build.integration-fix-each, build.integration-run, build.integration-gate, build.review-gate, build.adversarial-run, build.adversarial-gate, build.phase-gate, verify.verify-gate, verify.e2e-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end'
+PV_NODES='spec.intake, spec.route-fork, spec.plan, spec.plan-gate, spec.design-fork, build.phase-each, build.build, build.batch-each, build.batch-run, build.batch-gate, build.integration-fix-each, build.integration-run, build.integration-gate, build.review-gate, build.adversarial-run, build.adversarial-gate, build.phase-gate, verify.verify-gate, verify.e2e-fork, learn.reflect, learn.rules-extract, land.archive, land.pr, land.worktree-clean, land.done-end'
 
 mk_midflight_replan_ledger() { # -> prints path to a task file
   local out; out=$(mktemp "$TEST_TMP/prov.XXXXXX.md")
@@ -238,8 +238,8 @@ provenance:
     entered: 2026-08-15T09:00:00Z
     completed: 2026-08-15T09:01:00Z
     input: {class: state, result: created}
-    next: spec.complexity-fork
-  - node: spec.complexity-fork
+    next: spec.route-fork
+  - node: spec.route-fork
     entered: 2026-08-15T09:01:00Z
   - node: spec.plan
     entered: 2026-08-15T09:05:00Z
