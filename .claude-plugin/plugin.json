@@ -12,10 +12,9 @@
   "keywords": [
     "workflow",
     "tdd",
-    "memory",
     "task-management",
     "subagents",
-    "complexity-routing",
+    "task-planning",
     "context-loading"
   ],
   "commands": "./commands"
