@@ -23,9 +23,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   loop that applied more fixes than its ceiling: 3 per test batch, and per phase 2 in Step 7
   and 2 in Step 8, told apart by the log's `Trigger:`. The ledger carried these budgets as
   loop entries the orchestrator wrote about itself; the iteration logs are written per fix.
+- **The plan view: `scripts/scout-ready.sh` says which tasks are in progress, who owns each,
+  and what step it is at.** A task with a `task/<slug>` or `feature/<slug>` branch (local or
+  on origin) is `in-progress`, not `ready`, and is never `next`. Three columns are added at
+  the end of each row: the branch, its owner (the author of the branch's own latest commit,
+  shown by its team-roster name), and the step, worked out from what is on the branch: `plan`,
+  `design`, `build phase 2/3`, `build gate 1`, `build changes-requested 1`,
+  `build missing-evidence 1`, `reflect` or `ship` for a full task; `task`, `reflect` or `ship`
+  for a fast one. The first word is the command to run. A new `--base` flag sets what a
+  branch's own commits are counted from. `/sparkle:go` reads this in place of
+  `scripts/workflow-position.sh`, and the discovery index takes its step and owner from it.
+  Part of ROADMAP.md Phase 97: where a task stands is read from git, not from the ledger.
 
 ### Changed
 
+- **`scripts/phase-approval-check.sh` reads the task file through
+  `scripts/lib/task-phases.awk`**, the parser the plan view's step column also uses, so the
+  gate and the step `/sparkle:go` names cannot disagree about what counts as a phase. Its
+  behaviour is unchanged.
 - **Step 7's fix ceiling is one shared limit of 2.** The prose said 2 each for test, build
   and lint fixes; the ledger enforced 2 in total, which I9 now keeps. The TDD agent's
   `Trigger:` gains `Step 7 lint` and is required on every fix.

@@ -32,46 +32,44 @@ resolve.
 
 ## Inference (no argument)
 
-**Ask the graph. Do not keep a routing table here.** Guidance is derived from
-`graph/workflow-graph.yaml` plus the item's own ledger, per
-`${CLAUDE_PLUGIN_ROOT}/context/workflow-graph.md`. This used to be a five-row table
-whose own footnote said "if a future command changes a status token, update this
-table in lockstep" — a hand-maintained mirror of machine-readable truth, and the
-reason guidance could only ever be command-granular.
+**Ask the plan view. Do not keep a routing table here.** Where a task stands is
+worked out by `scripts/scout-ready.sh` from git: whether its branch exists, what its
+task file says on that branch, and whether its close-out has landed. The rules for
+the step it is at live in that script's header and are tested there; this file does
+not restate them, so they cannot drift apart.
 
 1. **Not on a `feature/<slug>` or `task/<slug>` branch** → show team status
    (see `status` below), which ends with the next task to start from Scout's graphs. On `chore/sparkle-admin`, show instead: "Currently editing
    roadmap; commit and push when ready (the rolling admin PR auto-updates)."
 
-2. **On a work-item branch** → read the position and the next step:
+2. **On a work-item branch** → find the task's feature (the `feature:` line in the task
+   file's frontmatter, read off the branch tip) and ask the plan view. The script takes
+   a path, so materialize the feature file from `<metadata_branch>` first (the
+   `chore/sparkle-admin` tip for a graph pending merge):
 
    ```bash
-   bash "${CLAUDE_PLUGIN_ROOT}/scripts/workflow-position.sh" .sparkle/tasks/<slug>.md
+   git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md > "${TMPDIR:-/tmp}/<feat-slug>.graph.md"
+   bash "${CLAUDE_PLUGIN_ROOT}/scripts/scout-ready.sh" --ref <metadata_branch> \
+     --base origin/<pr_target> "${TMPDIR:-/tmp}/<feat-slug>.graph.md"
    ```
 
-   Print that report verbatim — it *is* the answer to "where am I / what's next /
-   what's left / where do I go back to". Then dispatch the command it names:
+   Print the task's row. Its last column is the step, and the step's first word is
+   the command: run `/sparkle:<first word> <slug>`, announcing it and why. Two steps
+   are not dispatched as they stand:
+   - `build missing-evidence <n>` — phase `n` was ticked built with no Trust Ledger
+     block, so nothing shows its verifier, standards and adversarial steps ran. Tell
+     the human; `/sparkle:build` would refuse it at its phase gate
+     (`phase-gates.md` § build, check 4).
+   - `build changes-requested <n>` — the human said no at phase `n`'s gate. Say so
+     and ask what they want changed before running `/sparkle:build`.
 
-   ```bash
-   bash "${CLAUDE_PLUGIN_ROOT}/scripts/workflow-position.sh" .sparkle/tasks/<slug>.md --mode command
-   ```
+3. **The task is in no feature's graph** (it was started before Scout, or outside
+   Sparkle) → fall back to team status and say why. Do not infer a step from prose.
 
-   - Exit 0 → run that command for `<slug>`, announcing it and why.
-   - Exit 1 → a fork decides first, and the report already lists the ways out and
-     what decides each. Ask the user to choose rather than guessing; a fork with a
-     `human` decider is a decision that belongs to them.
-
-3. **The item has no `## Workflow Provenance` section** (it predates the graph, or
-   was started outside Sparkle) → fall back to team status and say why. Do not
-   infer a position from prose.
-
-Reading the task file off the branch tip (`git show <branch>:.sparkle/tasks/<slug>.md`)
-is fine when the worktree is not checked out; pass the extracted file to the script.
-
-Announce dispatches with the position, not just the verdict:
+Announce dispatches with the step, not just the command:
 
 ```
-fix-auth-null-pointer · build.phase-each (6 of 16) → running /sparkle:build fix-auth-null-pointer
+fix-auth-null-pointer · build phase 2/3 → running /sparkle:build fix-auth-null-pointer
 ```
 
 **Domain routing is a considered non-goal, not a missing feature.** This inference
@@ -94,9 +92,9 @@ Also the default display when there is no in-flight context. Format (spec §8):
 [myrepo · main · 3 in-flight by team]
 
 In-flight features:
-  feature/newsletter-distribution     @sarah   build.phase-each 6/16   updated 2h ago
-  feature/payment-integration         @kevin   spec.plan-gate 4/16   updated 4h ago
-  feature/fix-auth-null-pointer       @you     build.build 7/16        updated 12m ago
+  feature/newsletter-distribution     @Sarah   build phase 2/3   updated 2h ago
+  feature/payment-integration         @Kevin   build gate 1      updated 4h ago
+  feature/fix-auth-null-pointer       @you     reflect           updated 12m ago
 
 Pending review:
   [sparkle:feature] feature/payment-integration #234   awaiting review
@@ -108,10 +106,10 @@ Ready to start (from Scout's graphs):
   newsletter-distribution   subscriber-list-import   route full   (2 of 5 done)
   user-authentication       login-button             route fast   (3 of 4 done)
 
-Next likely: /sparkle:go continue (resume your fix-auth-null-pointer)
+Next likely: /sparkle:go continue (pick up your fix-auth-null-pointer)
 ```
 
-- **In-flight features**: from the discovery index — every `feature/*`/`task/*` branch (local + remote), owner = most recent committer (`git log -1 --format='%an' <branch>`; render the current git user as `@you`), position from `scripts/workflow-position.sh` against the branch-tip task file (blank for items with no ledger), updated-ago from the last commit date.
+- **In-flight features**: from the discovery index — every `feature/*`/`task/*` branch (local + remote). Owner and step come from the task's `in-progress` row in `scripts/scout-ready.sh` (run as in Inference step 2; owner follows `context/discovery.md` § Owner Attribution, roster name included); render the current git user as `@you`. A branch no graph lists shows its discovery owner and a blank step. Updated-ago is the branch's last commit date.
 - **Pending review**: open sparkle PRs via the provider CLI, e.g. `gh pr list --state open --search "[sparkle:" --json number,title,headRefName`. For the rolling admin PR, show the count of commits since branch creation as "N changes since last review". Skip the section silently if no PR CLI.
 - **Admin branch line**: show a single standing line for the `chore/sparkle-admin` lifecycle so a returning user never reads the post-merge deleted state as an error. Pick the one that applies:
   - rolling PR open → `Admin branch: chore/sparkle-admin #<n> open — N changes pending review` (this is also the Pending-review row; omit the duplicate line when shown there).
@@ -120,18 +118,18 @@ Next likely: /sparkle:go continue (resume your fix-auth-null-pointer)
   Skip silently if no PR CLI (can't tell merged-vs-never).
 - **Ready to start**: for every feature file on `<metadata_branch>` (and the `chore/sparkle-admin` tip, for graphs pending merge) with `status: planned` or `in_progress` and a `tasks:` graph, run
   ```bash
-  bash "${CLAUDE_PLUGIN_ROOT}/scripts/scout-ready.sh" --ref <metadata_branch> <feature-file>
+  bash "${CLAUDE_PLUGIN_ROOT}/scripts/scout-ready.sh" --ref <metadata_branch> --base origin/<pr_target> <feature-file>
   ```
-  and list each `ready` task that has no in-flight branch yet, with its route and the feature's done count. Git answers this; nothing records it. Omit the section when there are none.
+  and list each `ready` task, with its route and the feature's done count. A task with a branch is `in-progress`, never `ready`, so the in-flight list and this one do not overlap. Git answers this; nothing records it. Omit the section when there are none.
 - **Next likely**: the current user's most recently updated in-flight branch → `/sparkle:go continue`; with no in-flight work of their own → the first ready task: `/sparkle:task <task-slug>` (route fast) or `/sparkle:plan <task-slug>` (route full); with nothing ready either → `/sparkle:task "<request>"`.
 
 ---
 
 ## `continue`
 
-Resume the user's own most recently updated in-flight feature: pick the in-flight branch whose last committer is the current git user with the newest commit date, then apply the Inference steps above to it (cd guidance + dispatch). If the user has no in-flight work, show team status.
+Pick up the user's own most recently updated in-flight feature: pick the in-flight branch whose owner is the current git user with the newest commit date, then apply the Inference steps above to it (cd guidance + dispatch). If the user has no in-flight work, show team status.
 
-An item whose last ledger entry is `entered` with no `completed` was interrupted mid-node; `workflow-position.sh` says so and names the node to resume at. Resumption needs no separate check — it is the same query.
+A session that stopped partway leaves its branch as it was, and the step is read from what is on the branch, so the same query names where to carry on. Sparkle keeps no separate record of where a session stopped (ROADMAP.md Phase 97).
 
 ---
 
@@ -172,7 +170,7 @@ Remove orphans left behind by merged/abandoned work. **Never touches branches li
 
 ```
 /sparkle:go                # infer: status, or next step for the current branch
-/sparkle:go continue       # resume your most recent in-flight feature
+/sparkle:go continue       # pick up your most recent in-flight feature
 /sparkle:go status         # team-aware status display
 /sparkle:go cd fix-auth    # print the worktree path to jump to
 /sparkle:go cleanup        # remove orphan worktrees/branches

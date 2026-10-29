@@ -206,7 +206,7 @@ sparkle/
 │   ├── spec-gate.sh             # opt-in Story Complete gate: nsm-validate over sparkle-config's universe_path (build entry, Step 7.4, task fast path)
 │   ├── scout-measure.sh         # Scout's script half: tokens, dependents and covering tests for a task's files (Phase 89)
 │   ├── scout-graph-check.sh     # G1…G10 over Scout's task graph: fields, budgets, blocked_by, no loops, measurements real
-│   ├── scout-ready.sh           # which of a graph's tasks are done / ready / blocked, read from close-outs on a git ref
+│   ├── scout-ready.sh           # the plan view: each task done / in progress (owner, step) / ready / blocked, read from git
 │   ├── commit-guard.sh          # commit-integrity gate for /sparkle:build Step 11
 │   ├── worktree-setup.sh        # worktree creation, as a gate rather than an agent's free-hand git
 │   ├── pr-body-guard.sh         # PR bodies against pr-conventions.md § 1; also run by CI
@@ -219,7 +219,7 @@ sparkle/
 │   ├── futures-ledger.sh        # appends one structural reading per archived task, reports trends
 │   ├── hello-world-check.sh     # pre-PR mechanical smoke over the Hello World benchmark fixture
 │   ├── lib/taxonomy-sets.sh     # shared reader for canonical-taxonomy.md's closed sets
-│   └── lib/*.awk                # shared strict-subset parsers for the graph and the ledger
+│   └── lib/*.awk                # shared strict-subset parsers: the workflow graph and ledger, Scout's graph, a task file's phases
 ├── hooks/                  # PreToolUse / PostToolUse / PermissionRequest / SessionEnd hooks
 │   ├── hooks.json                    # which script runs on which event and tool matcher
 │   ├── lib/hook-common.sh            # shared payload read (one jq) + per-segment git-command walker

@@ -138,6 +138,7 @@ ELSE:
         ├─> RUN scripts/scout-ready.sh --ref <metadata_branch> on the feature file:
         │       blocked → STOP, naming the tasks it waits on
         │       done    → STOP, "<slug> has already landed"
+        │       in-progress → continue; its branch already exists and Step 0.1 uses it
         └─> GOTO Step 0.1 (Start the Task)
 
     ELSE IF feat_match:
