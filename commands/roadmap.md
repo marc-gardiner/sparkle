@@ -264,7 +264,7 @@ Before processing any operation, verify Sparkle compatibility.
 1. **List entities**: `git ls-tree --name-only <metadata_branch> .sparkle/roadmap/` (feature files) and `git ls-tree --name-only <metadata_branch> .sparkle/roadmap/versions/` (version files)
 2. **Read frontmatter** of each version file and each feature file via `git show <metadata_branch>:.sparkle/roadmap/...`
 3. **Pending admin changes**: run the same listing against the `chore/sparkle-admin` tip; entries present there but not on `<metadata_branch>` display with *(pending merge — chore/sparkle-admin)*
-4. **Task status**: `scripts/scout-ready.sh --ref <metadata_branch>` on each feature file (done / in-progress / ready / blocked; an in-progress row also carries its branch, owner and step)
+4. **Task status**: `scripts/scout-ready.sh --ref <metadata_branch>` on each feature file (done / in-progress / ready / blocked; an in-progress row also carries its branch, owner and step, a done row its models and tokens used)
 5. **Compute summary statistics** (total features, versions by status, progress percentages) from what was read
 
 Displays:
@@ -605,7 +605,8 @@ feature_progress = (done_tasks / total_tasks) * 100
 Task states come from `scripts/scout-ready.sh --ref <metadata_branch> .sparkle/roadmap/<feat-slug>.md`:
 `done` when the task's close-out document is on the metadata branch; `in-progress` when its
 `task/<slug>` or `feature/<slug>` branch exists, with that branch's owner and the step it is at;
-otherwise `ready` or `blocked`.
+otherwise `ready` or `blocked`. A `done` row also carries the models and tokens its close-out
+recorded (`scripts/closeout-usage.sh`), which is how a feature's cost is read back.
 
 ### Version Progress
 ```

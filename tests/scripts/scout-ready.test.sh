@@ -170,6 +170,26 @@ close_out "$r" a-task
 run_guard --root "$r" "$F"
 expect_out "a-task	done	fast	-	-	-	-"
 
+t "D1: a done task's close-out with no usage lines (written before them) shows - for model and tokens"
+expect_out "a-task	done	fast	-	-	-	-	-	-"
+
+t "D2: a done task shows the close-out's models and tokens used, as two appended columns"
+printf '# Close-out\r\n\r\n## Metadata\r\n- Task: c-task\r\n- Models: claude-opus-5-5, claude-haiku-5-5\r\n- Tokens used: 5482 (uncached input 1120, cache read 4000, cache write 300, output 62)\r\n' \
+  > "$r/.sparkle/completed/c-task-closeout.md"
+git -C "$r" add -A && git -C "$r" commit -qm "close c-task"
+run_guard --root "$r" "$F"
+expect_out "c-task	done	fast	-	-	-	-	claude-opus-5-5, claude-haiku-5-5	5482"
+
+t "D3: unknown tokens in a close-out show as -"
+printf -- '- Models: unknown\n- Tokens used: unknown\n' > "$r/.sparkle/completed/a-task-closeout.md"
+git -C "$r" add -A && git -C "$r" commit -qm "a-task unknown"
+run_guard --root "$r" "$F"
+expect_out "a-task	done	fast	-	-	-	-	-	-"
+
+t "D4: rows that are not done carry - in the model and tokens columns"
+expect_out "b-task	in-progress	full	-	feature/b-task	Sparkle Test (no branch commits yet)	plan	-	-"
+expect_out "d-task	blocked	full	b-task	-	-	-	-	-"
+
 # --- the step column, full route ---
 
 r=$(mk_graph_repo)

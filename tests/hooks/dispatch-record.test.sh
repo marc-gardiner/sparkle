@@ -50,6 +50,21 @@ t "the record's first field is a clock reading the hook took, not text from the 
   OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '$1 ~ /^[0-9]+$/ {print "numeric"}'); STATUS=$?
   expect_out "numeric"
 
+t "the record's fourth field is the session that dispatched, for the close-out's token count"
+  repo=$(on_branch task/fix-auth)
+  json=$(agent_call sparkle:build-tdd-agent "x" | jq -c '. + {session_id:"8a41bace-7639-4a25"}')
+  fire "$repo" "$json"
+  OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print NF "|" $3 "|" $4}'); STATUS=$?
+  expect_out "4|fix-auth|8a41bace-7639-4a25"
+
+t "a session id that could forge a log line is left out, and the line stays one line"
+  repo=$(on_branch task/fix-auth)
+  json=$(agent_call sparkle:build-tdd-agent "x" | jq -c --arg s "$(printf 'a\nb\tc')" '. + {session_id:$s}')
+  fire "$repo" "$json"
+  OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print NR "|" NF "|[" $4 "]"}'); STATUS=$?
+  expect_out "1|4|[]"
+  expect_no_out "2|"
+
 t "a feature/ branch gives its slug the same way"
   repo=$(on_branch feature/fix-auth)
   fire "$repo" "$(agent_call sparkle:build-standards-agent "check it")"

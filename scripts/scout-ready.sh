@@ -46,6 +46,14 @@
 #          parser scripts/phase-approval-check.sh uses, so the step named here and the
 #          gate that command runs agree.
 #
+# For a done task it also says how the task was done, from its close-out on <ref>:
+#
+#   model   the close-out's `- Models:` line (most tokens first)
+#   tokens  the first number on its `- Tokens used:` line
+#
+# Both come from scripts/closeout-usage.sh, which /sparkle:ship runs. A close-out
+# written before those lines, or one that says `unknown`, shows -.
+#
 # Usage:
 #   scout-ready.sh [--root <dir>] [--ref <git-ref>] [--base <git-ref>] <graph-file>
 #     --root <dir>   the repository (default: git top level of the current directory)
@@ -57,7 +65,8 @@
 #
 # Output, tab-separated, one line per task in file order:
 #   <slug>  done|in-progress|ready|blocked  route  <blocked-by slugs not done, or ->
-#           <branch or ->  <owner or ->  <step or ->
+#           <branch or ->  <owner or ->  <step or ->  <model or ->  <tokens or ->
+# Columns are only ever appended, so a reader of the first ones keeps working.
 # then one line:
 #   next  <slug of the first ready task, or ->
 # An in-progress task is never `next`: somebody has started it.
@@ -210,12 +219,26 @@ step_of() {
   fi
 }
 
+# usage_of <slug> — "<model>\t<tokens>" from the task's close-out on REF, - for either
+# the close-out does not give.
+usage_of() {
+  show_at "$REF" ".sparkle/completed/$1-closeout.md" | awk '
+    { sub(/\r$/, "") }
+    /^- Models: / && model == "" { model = substr($0, 11) }
+    /^- Tokens used: / && tokens == "" { tokens = substr($0, 16); sub(/[^0-9].*$/, "", tokens) }
+    END {
+      if (model == "" || model == "unknown") model = "-"
+      if (tokens == "") tokens = "-"
+      printf "%s\t%s", model, tokens
+    }'
+}
+
 next="-"
 for ((i = 1; i <= N; i++)); do
   s="${VAL[$i:slug]:-task-$i}"
   route="${VAL[$i:route]:--}"
   if [ -n "${DONE[$s]+x}" ]; then
-    printf '%s\tdone\t%s\t-\t-\t-\t-\n' "$s" "$route"
+    printf '%s\tdone\t%s\t-\t-\t-\t-\t%s\n' "$s" "$route" "$(usage_of "$s")"
     continue
   fi
   waiting=""
@@ -229,13 +252,13 @@ for ((i = 1; i <= N; i++)); do
   done
   branch=$(branch_of "$s" "$route")
   if [ -n "$branch" ]; then
-    printf '%s\tin-progress\t%s\t%s\t%s\t%s\t%s\n' "$s" "$route" "${waiting:--}" \
+    printf '%s\tin-progress\t%s\t%s\t%s\t%s\t%s\t-\t-\n' "$s" "$route" "${waiting:--}" \
       "$branch" "$(owner_of "$branch")" "$(step_of "$s" "$route" "$branch")"
   elif [ -z "$waiting" ]; then
-    printf '%s\tready\t%s\t-\t-\t-\t-\n' "$s" "$route"
+    printf '%s\tready\t%s\t-\t-\t-\t-\t-\t-\n' "$s" "$route"
     [ "$next" = "-" ] && next="$s"
   else
-    printf '%s\tblocked\t%s\t%s\t-\t-\t-\n' "$s" "$route" "$waiting"
+    printf '%s\tblocked\t%s\t%s\t-\t-\t-\t-\t-\n' "$s" "$route" "$waiting"
   fi
 done
 printf 'next\t%s\n' "$next"

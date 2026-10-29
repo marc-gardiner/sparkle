@@ -188,7 +188,7 @@ sparkle/
 │   ├── ux-patterns-template.md
 │   ├── claude_hook_session_end.sh    # Session logging hook (copied to .agent-logs/ on init)
 │   ├── claude_transcript_to_md.py    # Transcript→Markdown converter (copied to .agent-logs/ on init)
-│   ├── claude_telemetry.py               # Per-session token/latency aggregation from the same transcript
+│   ├── claude_telemetry.py               # Per-session token/latency aggregation (session + subagent transcripts); --usage for the close-out
 │   └── sparkle-probe.sh                  # Consolidated read-only env probe (run once by /sparkle:ignite discovery)
 ├── graph/
 │   └── workflow-graph.yaml # THE workflow graph — lifecycle spine, validated by scripts/graph-validator.sh
@@ -206,7 +206,8 @@ sparkle/
 │   ├── spec-gate.sh             # opt-in Story Complete gate: nsm-validate over sparkle-config's universe_path (build entry, Step 7.4, task fast path)
 │   ├── scout-measure.sh         # Scout's script half: tokens, dependents and covering tests for a task's files (Phase 89)
 │   ├── scout-graph-check.sh     # G1…G10 over Scout's task graph: fields, budgets, blocked_by, no loops, measurements real
-│   ├── scout-ready.sh           # the plan view: each task done / in progress (owner, step) / ready / blocked, read from git
+│   ├── scout-ready.sh           # the plan view: each task done (model, tokens) / in progress (owner, step) / ready / blocked, read from git
+│   ├── closeout-usage.sh        # a close-out's usage lines: models, tokens used, Scout's estimate beside them (Phase 97)
 │   ├── commit-guard.sh          # commit-integrity gate for /sparkle:build Step 11
 │   ├── worktree-setup.sh        # worktree creation, as a gate rather than an agent's free-hand git
 │   ├── pr-body-guard.sh         # PR bodies against pr-conventions.md § 1; also run by CI

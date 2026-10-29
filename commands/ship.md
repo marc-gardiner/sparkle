@@ -339,6 +339,7 @@ If any files were changed, run `/sparkle:rules-index` to update the agent-rules 
 
 - Follow the close-out template in `context/stages/closeout.md`
 - Include ALL phases from Implementation Roadmap
+- Run `scripts/closeout-usage.sh` as `context/stages/closeout.md` § 2 shows and paste its six lines into `## Metadata` unchanged (models, tokens used, peak context, Scout's estimate and measurement, and which sessions were counted)
 - Save as `.sparkle/completed/<slug>-closeout.md` — **Core State**, written in the Core State target checkout (§ Route Bookkeeping by Taxonomy Bucket below): the feature branch when collapsed, else `chore/sparkle-admin`
 
 #### ux-patterns.md Freshness Check (soft warning)
