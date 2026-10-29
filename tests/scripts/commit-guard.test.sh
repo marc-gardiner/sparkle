@@ -512,19 +512,22 @@ t "ENH-03: a name that is a PREFIX of a committed name is not present"
 # The first live `/sparkle:task --full` run had the build orchestrator do the TDD,
 # verify, standards and adversarial steps itself and write a ledger saying they ran.
 # The ledger validator accepted it: it checks the ledger's shape, not that work was done.
-# C6 asks the dispatch log the workflow hook keeps (hooks/workflow-transition-guard.sh).
+# C6 asks the dispatch log hooks/dispatch-record.sh keeps, one line per agent that ran.
+# It judges a full task, one whose task file has an Implementation Roadmap; it reads no
+# workflow ledger (ROADMAP.md Phase 97).
 
 WORKERS6="build-tdd-agent build-verifier-agent build-standards-agent build-adversarial-verifier-agent"
 
-# mk_build <branch> — a repo on <branch> whose task file has opened build.build.
+# mk_build <branch> — a repo on <branch> whose task file is a full task's: it has an
+# Implementation Roadmap, the phase list /sparkle:build works through.
 mk_build() {
   local repo slug="${1#*/}"
   repo=$(mk_repo)
   git -C "$repo" checkout -qb "$1"
   mkdir -p "$repo/.sparkle/tasks"
-  printf '# t\n\n## Workflow Provenance\n\n```yaml\nprovenance:\n  - node: build.build\n    entered: 2026-10-28T12:21:32Z\n```\n' > "$repo/.sparkle/tasks/$slug.md"
+  printf '# t\n\n## Implementation Roadmap\n\n- [ ] Phase 1: greet\n' > "$repo/.sparkle/tasks/$slug.md"
   git -C "$repo" add -A
-  git -C "$repo" commit -qm "build($slug): open phase"
+  git -C "$repo" commit -qm "build($slug): phase 1"
   printf '%s' "$repo"
 }
 
@@ -579,16 +582,26 @@ t "C6: a branch that is not feature/ or task/ is untouched"
   run_guard "$R6g"
   expect_exit 0
 
-t "C6: a task branch whose task file never opened build.build is untouched"
+t "C6: a task branch whose task file has no Implementation Roadmap is untouched"
+  # A fast task records Completed Bug Fixes in its place, and runs no build phase.
   R6h=$(mk_repo)
   git -C "$R6h" checkout -qb task/demo
   mkdir -p "$R6h/.sparkle/tasks"
-  printf '# t\n\n## Workflow Provenance\n\n```yaml\nprovenance:\n  - node: spec.intake\n    entered: 2026-10-28T12:20:55Z\n```\n' > "$R6h/.sparkle/tasks/demo.md"
+  printf '# t\n\n## Completed Bug Fixes\n\n- greet takes a name\n' > "$R6h/.sparkle/tasks/demo.md"
   git -C "$R6h" add -A; git -C "$R6h" commit -qm task
   run_guard "$R6h"
   expect_exit 0
 
-t "C6: a CRLF task file is still recognised as a build"
+t "C6: Implementation Roadmap named only in prose or a deeper heading does not count"
+  R6m=$(mk_repo)
+  git -C "$R6m" checkout -qb task/demo
+  mkdir -p "$R6m/.sparkle/tasks"
+  printf '# t\n\nSee ## Implementation Roadmap later.\n\n### Implementation Roadmap notes\n' > "$R6m/.sparkle/tasks/demo.md"
+  git -C "$R6m" add -A; git -C "$R6m" commit -qm task
+  run_guard "$R6m"
+  expect_exit 0
+
+t "C6: a CRLF task file is still recognised as a full task"
   R6i=$(mk_build task/demo)
   sed -i 's/$/\r/' "$R6i/.sparkle/tasks/demo.md"
   git -C "$R6i" add -A; git -C "$R6i" commit -qm crlf
