@@ -20,7 +20,8 @@
 # commit/push/merge/rebase at all" — and `[ -z "$VERB_MATCH" ] && exit 0`
 # fired. Both hooks did zero I/O and allowed the command unconditionally.
 #
-# hooks/workflow-transition-guard.sh:95 was NOT vulnerable to this shape: its
+# hooks/workflow-transition-guard.sh (removed in ROADMAP.md Phase 97) was NOT
+# vulnerable to this shape: its
 # verb pattern is `git[[:space:]]+([-a-zA-Z0-9=_/.]+[[:space:]]+)*commit`,
 # which tolerates arbitrary flags before the subcommand. Both hooks now use
 # an equivalently tolerant token group instead of the narrow `-C`-only one.

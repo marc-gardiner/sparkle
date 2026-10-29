@@ -12,11 +12,9 @@ Validates the project's Sparkle git and configuration state and reports green/ye
 ## Entry
 
 **Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.** Doctor
-is read-only and names no work item, so most of the lane skips:
-`entry.clean-tree-check` (`command_writes_no_memory` — doctor *reports* dirty
-Sparkle edits rather than refusing over them), and `entry.slug-check` /
-`entry.sync-check` / `entry.branch-check` (`invocation_names_no_work_item`). It
-enters `ops.doctor`, task-independent, so it records no provenance.
+is read-only and names no work item, so most of the lane does not apply: the
+clean-tree check (doctor *reports* dirty Sparkle edits rather than refusing over
+them), and slug resolution, the branch sync and the checkout.
 
 ---
 
@@ -266,14 +264,6 @@ rename still carries the old names; this check finds them so `--normalize` can m
   /sparkle:doctor --normalize to rewrite the '## UAT' config section header to '## E2E'`.
 - Use Glob for `.sparkle/uat/` (directory). Present → RED, fix: `Run /sparkle:doctor
   --normalize to move .sparkle/uat/ to .sparkle/e2e/`.
-- Any in-flight task's `## Workflow Provenance` ledger recording an entry at
-  `verify.uat-fork`, `verify.uat-gate`, or `ops.uat-init` (Grep across
-  `git ls-tree <metadata_branch> .sparkle/tasks/` plus every `feature/*`/`task/*` branch tip)
-  → RED, fix: `<slug> ledger records a pre-rename node id — rewrite verify.uat-fork /
-  verify.uat-gate / ops.uat-init to verify.e2e-fork / verify.e2e-gate / ops.e2e-init before
-  the next command touches that item (provenance check P2 fails otherwise)`. This one is
-  **report-only even under --normalize** — a ledger is append-only history on a task branch,
-  not a file `--normalize` moves; the fix line above is the whole remedy, done by hand.
 - None of the above found → GREEN.
 
 ---
@@ -350,9 +340,7 @@ Reconciles drift back to the canonical state: **C8** structure/naming drift, the
    `.sparkle/sparkle-config.md` to `## E2E` in place; `git mv .sparkle/uat/ .sparkle/e2e/`
    (carries `artifacts/` and every report/spec file along with the directory — filenames
    inside are left as-is, since only the directory name was ever the drift). These are file
-   writes and ride the same admin PR as step 5. The ledger-entry finding from C15 is
-   report-only — print its fix line again in the summary; `--normalize` does not rewrite
-   ledger history.
+   writes and ride the same admin PR as step 5.
 
 **Idempotent**: re-running after a clean normalize finds no drift, all labels present, and writes nothing.
 

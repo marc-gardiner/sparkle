@@ -1,8 +1,7 @@
 ### Step 8b: Spawn Adversarial Verifier
 
-Graph position: `build.adversarial-run` → `build.adversarial-gate` —
-`docs/workflow-graph-design.md` §9d. Runs after Step 8a's standards gate is clean, on
-the final phase code.
+Adversarial verification. Runs after Step 8a's standards check is clean, on the final
+phase code.
 
 > ROADMAP.md Phase 61 — the *"are the tests any good?"* half of the old code reviewer,
 > and the home for Phase 25's mutation check (an independent grader, not the agent that
@@ -45,10 +44,10 @@ Single test: [how to run one test in this project]
 [SYSTEM PATTERNS block here — do NOT re-read standards.md]
 ```
 
-**GATE LOGIC (`build.adversarial-gate` — you own the decision, the agent only reports):**
+**GATE LOGIC (you own the decision, the agent only reports):**
 
 1. **`verdict: DEFECT_FOUND`** (a candidate test failed against unmodified production
-   code — a real bug) → route the `defects` list into `build.review-fix-each`, exactly
+   code — a real bug) → route the `defects` list into the standards fix loop, exactly
    like a Step 8a Blocker finding. The TDD Agent's fix runs under
    `${CLAUDE_PLUGIN_ROOT}/context/iron-law.md`; its records are gated by
    `scripts/investigation-guard.sh`. After the fix, Step 8a re-runs, then this step.

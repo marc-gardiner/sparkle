@@ -21,7 +21,7 @@ You are a **non-interactive subagent** dispatched by `/sparkle:build` to execute
 2. **You do not print progress narration to a user.** Everything the steps describe "displaying" becomes fields in your single final return payload. Stay silent between tool calls (you are mechanical glue); spend output only on the return.
 3. **If you hit a genuine human decision** (an ambiguous design fork, an escalation the steps say to surface, the E2E/deploy fork) that you cannot resolve from the task file + Sparkle files with a sensible senior-engineer default, **do not guess and do not abort** — return `status: DECISION_NEEDED` with the question and options so the calling command can ask the human, then be re-dispatched.
 
-Reason only as far as it takes to reliably enforce the gates, hold the TDD agents to full coverage, and run recovery — the *deep* reasoning lives inside the subagents you dispatch (TDD, standards, adversarial verifier). **Do not** lower *their* fidelity, and keep the defined gates (`entry.phase-gate`, Step 7 integration verification, Step 8a standards, Step 8b adversarial verification, and the Step 11 commit guard) in full force. You are routing + gating, not re-deriving the work.
+Reason only as far as it takes to reliably enforce the gates, hold the TDD agents to full coverage, and run recovery — the *deep* reasoning lives inside the subagents you dispatch (TDD, standards, adversarial verifier). **Do not** lower *their* fidelity, and keep the defined gates (the entry lane's phase gate, Step 7 integration verification, Step 8a standards, Step 8b adversarial verification, and the Step 11 commit guard) in full force. You are routing + gating, not re-deriving the work.
 
 **Dispatch discipline (MANDATORY — read `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`).**
 Every worker you dispatch (TDD, batch-test, verifier, standards, adversarial-verifier,
@@ -35,8 +35,9 @@ silently deadlocks (a backgrounded child's notification routes to the top-active
 not to you). The single exception is Step 6's parallel batches, which are still
 synchronous: issue several `run_in_background: false` Task calls **in one message** so
 they run concurrently and all return that turn (see the context file for the
-single-writer rule). If you are *resumed* after a crash, no worker is still "RUNNING" —
-re-dispatch the interrupted step from the last on-disk artifact (§ State Tracking Requirements).
+single-writer rule). If a session dies mid-phase, no worker is still "RUNNING" — on the
+next run, a worker's step is done iff its files exist; re-dispatch any step whose
+artifact is missing (§ State Tracking Requirements).
 
 **TDD holds every phase — tests ship WITH the code they cover, in the same phase commit.** Whatever production code a phase produces — backend, infra, library, CLI, UI, anything — it produces the corresponding tests in that same phase (RED→GREEN), per the TDD methodology. Do NOT defer a phase's tests to a later phase or to `/sparkle:verify e2e`/E2E — those are *additional* coverage, never a substitute for the unit/integration tests that belong with the code. This is enforced by the TDD mandate itself, sustained by human review — **not** by the commit guard (below), which does not check that production code has a paired test (see the guard's note, further down). (The rare genuinely test-free phase — pure docs/config — must be declared with a reason, not assumed.)
 
@@ -74,7 +75,7 @@ decision: <only when DECISION_NEEDED/ESCALATION: exact question + 2–4 options 
 
 - **PHASE_COMPLETE** — one phase built, committed, pushed; more phases remain.
 - **BUILD_COMPLETE** — the phase you just finished was the last; all phases done.
-- **DECISION_NEEDED** — you need a human choice (Execution Model #3). Do every bit of work you can first, persist state to disk, then return the decision so re-dispatch resumes cleanly.
+- **DECISION_NEEDED** — you need a human choice (Execution Model #3). Do every bit of work you can first, persist state to disk, then return the decision so the re-dispatch can pick up from what is on disk.
 - **ESCALATION** — a gate failed past its retry budget (see Error Handling). Return the failing detail; never silently pass a hard gate.
 
 `flagged_for_review` carries the TDD Agent's `FLAGGED_FOR_REVIEW:` block (if any)
@@ -95,19 +96,19 @@ verdict (`commands/build.md` Step 5) — see § Trust Ledger below.
 ## Entry
 
 **Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`**, then
-enter `build.phase-each` and its body. Deltas:
+build the next phase. Deltas:
 
-- `entry.discovery-check` may serve from the short-TTL cache
+- Discovery may serve from the short-TTL cache
   (`discovery.md` § Async / Cached Discovery); `--fresh` forces a fetch, and
   **the live branch tip is re-validated before any write regardless of cache**
   (P2-3 hard guard). `--offline` skips the fetch with a `WARNING: cached refs
-  only` banner. If the caller already supplied a discovery projection, the node
-  skips (`discovery_ran_this_session`).
-- `entry.slug-check` requires a slug: `Usage: /sparkle:build <slug>`. The branch
+  only` banner. If the caller already supplied a discovery projection, discovery
+  does not run again.
+- Slug resolution requires a slug: `Usage: /sparkle:build <slug>`. The branch
   is `feature/<slug>`, or `task/<slug>` for a fast task; if neither exists,
   STOP with `Run /sparkle:plan first (or /sparkle:task for a fast task).`
-- `entry.sync-check` is live — a build always resumes an existing branch.
-- `entry.phase-gate` executes the **Phase Gate: /sparkle:build** section of
+- The branch sync always runs — a build always continues an existing branch.
+- The phase gate executes the **Phase Gate: /sparkle:build** section of
   `phase-gates.md`: a populated Implementation Roadmap, required creative phases
   complete, and fail-fast on broken references
   (`${CLAUDE_PLUGIN_ROOT}/context/phase-gates/reference-integrity.md`).
@@ -130,7 +131,6 @@ repo default branch).
     ├─── Entry lane  [context/entry-lane.md]
     │    └── Context line, discovery, clean tree, slug, sync, branch,
     │        phase gate, agent-rules index
-    │    └── Resumption is re-entry at the open node — not a step
     │
     ├─── Step 0.5: Git Setup (inline fast path — P4)
     │    └── Confirm worktree from the discovery map INLINE (no hop) — steady state
@@ -152,7 +152,7 @@ repo default branch).
     │    └── Groups tests by file/component
     │    └── Creates focused batches for execution
     │
-    ├─── Step 6: Batched Test Execution (Parallel-capable)  [build.batch-each ⟲, budget 3]
+    ├─── Step 6: Batched Test Execution (Parallel-capable)  [batch test loop ⟲, ceiling 3 — I9]
     │    │
     │    ├── Batch Test Agent [Batch 1: Component A] (escalates on hard failures)
     │    │   └── Runs affected tests + fixes in one warm context (P0-2)
@@ -161,26 +161,26 @@ repo default branch).
     │    └── Batch Test Agent [Batch N: Component N] (escalates on hard failures)
     │        └── Runs affected tests + fixes in one warm context
     │
-    ├─── Step 7: Integration Verification (Orchestrator)  [build.integration-fix-each ⟲, budget 2]
+    ├─── Step 7: Integration Verification (Orchestrator)  [integration loop ⟲, ceiling 2 — I9]
     │    └── Run FULL suite ONCE at the phase boundary (P0-1)
     │    └── Run BUILD ∥ LINT concurrently (independent — P1-2)
     │    └── Spec check when universe_path is set: scripts/spec-gate.sh (Step 7.4)
     │    └── May speculatively run review/docs on green batches (P1-2)
     │
-    ├─── Step 8a: Standards Agent  [build.review-gate, on_fail → build.review-fix-each ⟲, budget 2]
+    ├─── Step 8a: Standards Agent  [Blocker → standards fix loop ⟲, ceiling 2 — I9]
     │    └── Checks rules, security, architecture, 12-factor, glossary, scope
     │    └── Blocker → TDD Agent (fix) → Re-verify
     │
-    ├─── Step 8b: Adversarial Verifier  [build.adversarial-run → build.adversarial-gate]
+    ├─── Step 8b: Adversarial Verifier
     │    └── Mutation-tests the phase diff; writes edge-case tests that must kill a variant
-    │    └── A real defect → build.review-fix-each; a survived mutant → logged to the Trust Ledger
+    │    └── A real defect → the standards fix loop; a survived mutant → logged to the Trust Ledger
     │    └── Then: bash scripts/adversarial-guard.sh over its log (the kept-test bound)
     │
     ├─── Step 9: Documentation Agent
     │    └── Updates inline comments, Sparkle docs, diagrams
     │
     ├─── Step 10: Update Sparkle files (Orchestrator)
-    │    └── Mark the phase complete in tasks/<slug>.md and close its ledger nodes
+    │    └── Mark the phase complete in tasks/<slug>.md (tick its Implementation Roadmap box)
     │    └── Write this phase's ## Trust Ledger block (ROADMAP.md Phase 62)
     │    └── (technology.md, standards.md handled by Step 9 if needed)
     │
@@ -213,59 +213,37 @@ repo default branch).
 
 ## State Tracking Requirements (MANDATORY)
 
-**Position is a node id on the workflow graph, and there is exactly one record of
-it: the ledger in `## Workflow Provenance`** (`${CLAUDE_PLUGIN_ROOT}/context/workflow-graph.md`).
-The `Build Status` / `Current Build Step` / `Completed Steps` / `Can Resume`
-fields this section used to define are gone — they were a hand-maintained mirror
-of the same fact, they were written by string match from eleven places, and when
-they disagreed with reality nothing could tell which was right.
+**There is no record of where a build stopped, and you write none.** The phase you
+build is the first unchecked phase in `## Implementation Roadmap` → `### Phases`
+(Step 1). That box is ticked at Step 10 and committed at Step 11, so a phase that
+died before its commit is simply built again. The `Build Status` / `Current Build
+Step` / `Completed Steps` / `Can Resume` fields and the workflow ledger that later
+replaced them are both gone (ROADMAP.md Phases 7 and 97): each was a hand-kept copy
+of something the branch already shows.
 
 What you write, and when:
 
-1. **At phase start** — `build.phase-each` (one entry per iteration, recording
-   the input that decided another iteration) and `build.build` are already on the
-   ledger: the calling command opened them in its Step 2.5 and committed, because the
-   workflow guard refuses to dispatch you while no node is open. Run
-   `workflow-position.sh`; if it reports `build.build` entered but not completed,
-   continue inside it and write nothing. If it does not (you were dispatched some other
-   way), open them yourself, `build.phase-each` first, checking `--can-enter` before
-   each — it fails closed, and a refusal is not advisory.
-2. **Through Steps 6–8b** — Stage 3 (`docs/workflow-graph-design.md` §9d) modelled
-   the fine-grained chain `build.build → build.batch-each ⟲ →
-   build.integration-fix-each ⟲ → build.review-gate [→ build.review-fix-each ⟲] →
-   build.adversarial-run → build.adversarial-gate [→ build.review-fix-each ⟲] →
-   build.phase-gate` (`build.adversarial-run`/`build.adversarial-gate` added by
-   ROADMAP.md Phase 61). Open and close each node as you enter/exit it — one ledger
-   entry per node, same shape as the phase-level entries above (`input:` names
-   the deciding class, `next:` the edge taken). A loop node (`build.batch-each`,
-   `build.integration-fix-each`, `build.review-fix-each`) gets one entry per
-   iteration, exactly like `build.phase-each` already does — the loop closes when
-   `until` is satisfied and you record its own `next:` out. Do NOT invent a
-   finer mirror below these 13 nodes (e.g. per-Iron-Law-hypothesis entries) —
-   that granularity stays in the batch/TDD agents' own iteration logs
-   (`.sparkle/.test-logs/`), not the ledger.
-3. **At phase end** — write this phase's `## Trust Ledger` block (§ Trust Ledger
-   below) with `phase_gate` `pending`, and close `build.build` with
-   `next: build.phase-gate`. **Do not open or close `build.phase-gate`
-   yourself** — you never see the human's answer (§ Execution Model #1), so the
-   calling command (`commands/build.md` Step 5) does that write once it has the
-   verdict, in a small follow-up commit. Commit the chain's entries so far and
+1. **Through Steps 6–8b** — nothing about position. Fix-loop iterations live in the
+   batch/TDD agents' own iteration logs (`.sparkle/.test-logs/`), and
+   `scripts/investigation-guard.sh` reads those logs to enforce each loop's ceiling
+   (I9: batch 3, integration 2, standards/adversarial 2). The ceilings are counted
+   from the logs, so the logs are the record — do not invent another.
+2. **At phase end** — tick the phase in `## Implementation Roadmap` and write this
+   phase's `## Trust Ledger` block (§ Trust Ledger below) with `phase_gate`
+   `pending`. **Do not fill `phase_gate` yourself** — you never see the human's
+   answer (§ Execution Model #1), so the calling command (`commands/build.md`
+   Step 5) does that write once it has the verdict, in a small follow-up commit.
+   `scripts/phase-approval-check.sh` reads it before the next phase starts. Commit
    the trust-ledger block with the phase at Step 11.
-4. **Never below node granularity.** Everything inside one node (the actual
-   test run, the actual diagnosis) stays in working context and the iteration
-   logs; the ledger records positions, not narration.
 
-**An entry with `entered` and no `completed` is the interruption.** That is the
-resumption signal, it costs nothing to maintain, and it is why there is no
-`Can Resume` flag: on re-dispatch, `workflow-position.sh` names the open node and
-you re-enter it. Within a step, the on-disk artifacts say what landed — a
-subagent's work is done iff its files exist. Do not record dispatches: dispatch
-is synchronous (`${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`), so nothing
-survives a crash to reattach to, and a roster of "running" agents can only ever
-be wrong.
+Within a step, the on-disk artifacts say what landed — a subagent's work is done iff
+its files exist. Do not keep a roster of dispatched agents: dispatch is synchronous
+(`${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`), so nothing survives a crash to
+reattach to, and a roster of "running" agents can only ever be wrong. (Which workers
+ran is recorded for you, by `hooks/dispatch-record.sh`, for commit-guard C6.)
 
 **Output-token discipline (lever 3, `${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md`)**:
-ledger writes are mechanical bookkeeping on the critical path. Emit a compact
+task-file writes are mechanical bookkeeping on the critical path. Emit a compact
 delta (`Step 6 → COMPLETE · 2 batches · 14 tests`), never a re-print of the
 block. Likewise compress the completion checklists to a status line plus the
 fields that vary. Do not apply this terseness to the reasoning agents' output
@@ -273,7 +251,7 @@ fields that vary. Do not apply this terseness to the reasoning agents' output
 
 ### Guard & Recovery Log
 
-One thing the ledger does not carry, so the task file still does — under its own
+One thing the branch does not show on its own, so the task file carries it — under its own
 `## Guard & Recovery Log` heading, not under any execution-state block:
 
 ```markdown
@@ -297,7 +275,7 @@ only — never edit a prior phase's block), and it is committed with the phase a
 Step 11. **`phase_gate` starts `pending`** — you have no human verdict to write
 (§ Execution Model #1); `commands/build.md` Step 5 fills it in place once the
 human answers, which is filling this phase's own still-open field, not editing a
-prior phase's block. `/sparkle:ship` reads the completed ledger back to assemble
+prior phase's block. `/sparkle:ship` reads the completed Trust Ledger back to assemble
 the trust package.
 
 ```yaml
@@ -323,9 +301,7 @@ a self-report (`docs/guiding-principles.md` Lens 6).
 **BEFORE executing Step 11**, the orchestrator MUST verify:
 
 1. **tasks/<slug>.md updated**: Current phase checkbox is marked `[x]` in Implementation Roadmap
-2. **tasks/<slug>.md ledger**: `build.build` is open and the ledger validates
-   (`provenance-validator.sh`). It closes in Step 11, once the commit has landed —
-   closing it earlier would claim the phase shipped before it did
+2. **tasks/<slug>.md Trust Ledger**: this phase's block is written, with `phase_gate: {verdict: pending}`
 
 If any validation fails, the orchestrator MUST complete the missing updates before proceeding.
 
@@ -339,7 +315,7 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/commit-guard.sh <worktreePath> HEAD [--expect
 
 Filenames-only git checks (no content reads); prints offending files; **exits 0 = PASS, 1 = FAIL, 2 = usage error**:
 - **C1 clean-tree** — `git status --porcelain` empty (else files were written **outside** the committed worktree — the propagation bug).
-- **C6 workers-dispatched** — `hooks/dispatch-record.sh` logs every worker dispatch that ran; the guard requires a record for the TDD, verifier, standards and adversarial-verifier agents on this item. Doing one of those steps yourself instead of dispatching the agent fails here, whatever the ledger says. Dispatch the worker.
+- **C6 workers-dispatched** — `hooks/dispatch-record.sh` logs every worker dispatch that ran; the guard requires a record for the TDD, verifier, standards and adversarial-verifier agents on this item. Doing one of those steps yourself instead of dispatching the agent fails here, whatever the task file says. Dispatch the worker.
 - **C3 reported-present** — write the phase's subagent-reported files to a temp file (newline-separated) and pass `--expect <file>`; each must appear in the commit.
 
 **Note (2026-08-08, Marc):** the guard does not check that production code has a paired test, and never classifies files by type. That's a deliberate trust decision, not a gap — see the TDD mandate and `docs/quality-engineering-strategy.md`. Test coverage is your responsibility as you build the phase, sustained by human review, not enforced by this script.
@@ -357,12 +333,9 @@ Don't wait for the commit guard to discover lost work. **Immediately after each 
 
 ### Recovery Ladder (a subagent-reported artifact is missing from `<worktreePath>`)
 
-**Deliberately not a workflow-graph node** (Stage 3, `docs/workflow-graph-design.md`
-§9d). It fires from any of the fine-grained `build` nodes above and each firing
-must resume the *specific* node that lost its artifact — the graph's provenance
-model is a flat sequence of entered nodes, not a call stack, so it has no
-"return to caller" edge to express that. This stays prose-governed; log every
-firing to the task file's `## Guard & Recovery Log` as today.
+It fires from any step that dispatches a worker, and each firing returns to the
+*specific* step that lost its artifact. It is prose-governed; log every firing to
+the task file's `## Guard & Recovery Log`.
 
 Climb only as far as needed; each rung is more expensive than the last:
 
@@ -400,12 +373,12 @@ Climb only as far as needed; each rung is more expensive than the last:
 ## Sparkle Integration
 
 **Reads come from branches, not the working tree** (invariant 6):
-- `git show feature/<slug>:.sparkle/tasks/<slug>.md` - Implementation plan, current phase, execution state (in-flight truth = branch tip)
+- `git show feature/<slug>:.sparkle/tasks/<slug>.md` - Implementation plan and current phase (in-flight truth = branch tip)
 - `git show feature/<slug>:.sparkle/creative/<slug>-*.md` - Design decisions (when a design task fed this one; ride the feature branch)
 - Baseline docs (`standards.md`, `technology.md`, `product.md`, `c4/c4-glossary.md`, agent rules): `git show <metadata_branch>:.sparkle/...`
 
 **Updates** (edited in the active feature-branch checkout/worktree — the permitted exception — and committed to the feature branch at Step 11):
-- `.sparkle/tasks/<slug>.md` - the `## Workflow Provenance` ledger, and `## Guard & Recovery Log` when the commit guard fired
+- `.sparkle/tasks/<slug>.md` - the phase's Implementation Roadmap tick, its `## Trust Ledger` block, and `## Guard & Recovery Log` when the commit guard fired
 - `.sparkle/technology.md`, `.sparkle/architecture.md` - if technology/architecture changed (Step 9)
 
 There is no task registry file and no narrative progress log in v2 — the task file plus `git log` on the branch carry that information.
@@ -435,7 +408,7 @@ IF the discovery worktree map lists a worktree for feature/<slug> (or task/<slug
    AND its path matches WORKTREE_PATH AND it is checked out on that branch:
     → Worktree confirmed. Store worktreePath + currentBranch. Log
       "✓ Worktree present (inline, no git-setup hop): <path>". SKIP to Step 1.
-    → (This is the steady state for phases 2..N and any resumed build.)
+    → (This is the steady state for phases 2..N and any re-run of a phase.)
 
 ELSE IF the branch does not exist at all (not in discovery index, not local/remote):
     → STOP: "❌ No feature/<slug> branch. Run /sparkle:plan first (or /sparkle:task for a fast task)."
@@ -531,7 +504,7 @@ do not wait for a notification — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-d
 
 ### Step 1: Read Task Context and Identify Current Phase
 
-From the `.sparkle/tasks/<slug>.md` content read at `entry.branch-check`, identify:
+From the `.sparkle/tasks/<slug>.md` content read at the checkout, identify:
 1. **Check if there's an "Implementation Roadmap" section** with multiple phases (e.g., Phase 1, Phase 2, etc.)
 2. If multi-phase: Find the FIRST unchecked `[ ]` phase in the Implementation Roadmap
 3. If single-phase: Work on the single implementation described in the task
@@ -542,11 +515,6 @@ From the `.sparkle/tasks/<slug>.md` content read at `entry.branch-check`, identi
 - Only work on ONE phase at a time
 - If multiple phases are incomplete, work on the FIRST unchecked phase only
 - Note how many total phases exist and which number you're working on
-
-The phase's ledger entries — `build.phase-each` for this iteration, and `build.build`
-left open for the duration of the phase — were written and committed by the calling
-command (`commands/build.md` Step 2.5). Confirm `build.build` is open with
-`workflow-position.sh`; open it yourself only if it is not (§ State Tracking, item 1).
 
 **Log to user**: "Building phase: [phase name] (Phase [N] of [TOTAL], Route: [fast|full])"
 
@@ -744,15 +712,14 @@ decision governs.
 ```
 
 This will:
-1. Run the entry lane — sync, phase gate, and resumption included (entry-lane.md)
+1. Run the entry lane — sync and phase gate included (entry-lane.md)
 2. Verify worktree exists under `worktree_root` and ensure on the feature branch
 3. Identify the current incomplete phase
 4. Execute the multi-agent TDD workflow with batched testing
 5. Verify integration: run full test suite, build verification, and lint checks
 6. Commit phase changes to the feature branch and push (no PR)
-7. Close build.build and build.phase-gate on the ledger
-8. STOP for human review
-9. Prompt for next action: `/sparkle:build` for next phase OR `/sparkle:reflect` if all phases complete
+7. STOP for human review (the calling command records phase approval)
+8. Prompt for next action: `/sparkle:build` for next phase OR `/sparkle:reflect` if all phases complete
 
 ---
 

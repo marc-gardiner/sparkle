@@ -213,39 +213,25 @@ Phase 1 is deliberately narrow and end-to-end rather than complete-and-horizonta
 
 Each phase produces a working, tested increment and the evidence behind it. You approve each phase against its acceptance criteria using that evidence, not by reading plans. Bad decisions get caught early, not after 2000 lines of generated code.
 
-### Crash-Resilient State Tracking
+### The Plan Is the Tracker
 
-Every command enters a **node on the workflow graph** — seven lanes cover the whole
-command surface, not just the build lifecycle: `spec → build → verify → learn → land`
-tracks a work item from intake to shipped PR, and `ops` covers the commands that
-generate knowledge about the codebase or configure the repo (`c4`,
-`rules-index`, `ignite ux`, `ignite`, `doctor`, `roadmap`, `ignite e2e`). A command that
-advances a work item records its node as an append-only entry on that task's file
-(`tasks/<slug>.md` § Workflow Provenance, committed to the task's branch). Terminal
-crash? Session timeout? Network hiccup? Just run the command again—Sparkle re-enters
-the node that never completed and **resumes from exactly where it stopped**.
-
-`ops` commands are task-independent — no slug, no task file — so they enter a
-real node but write no ledger entry; there is nothing to resume because there is no
-task to resume against. The distinction is *has a work item*, not *read vs. write*:
-`/sparkle:c4` and `/sparkle:ignite` both write real files and still record nothing.
-`/sparkle:research` sits on either side depending on how it is invoked — with a work
-slug it records an entry, with `--topic` it has no work file and records none.
-
-```yaml
-provenance:
-  - node: build.build
-    entered: 2026-08-15T09:44:05Z      # no `completed` — this IS the interruption
-```
-
-An entry with `entered` and no `completed` is the resumption signal, so nothing has to
-track a separate "can resume" flag and get it wrong. `/sparkle:go` reads it back to you:
+Scout's plan is what you track, and every state a task can be in is read from git, so
+nothing records it by hand. `/sparkle:go` reads it from `scripts/scout-ready.sh`, one row
+per task (columns abridged here):
 
 ```
-fix-auth  ·  build.build  (7 of 16)
-→ Build this phase — failing tests first, then the code that passes them, then review, then commit.
-  (entered but not completed — this is where the run was interrupted; resume here)
+add-auth-login     done          model and tokens from its close-out
+add-auth-session   in-progress   feature/add-auth-session · its owner · build phase 2/3
+add-auth-reset     ready
+add-auth-lockout   blocked       blocked_by add-auth-session
 ```
+
+A task is done when its close-out is on the metadata branch, in progress while its branch
+exists, ready when every task it is blocked by is done. Sparkle keeps no record of where a
+half-finished run stopped: terminal crash, session timeout, network hiccup — run the
+command again. `/sparkle:build` builds the first phase not yet ticked, and a phase only
+starts once the one before it is approved. Claude Code's own `/resume` also picks a
+session up where it left off.
 
 ---
 
@@ -604,20 +590,13 @@ See `docs/agent-rules-examples.md` for example rules.
 
 ### State Management
 
-Position is a node id on the workflow graph, recorded in the task file's append-only
-`## Workflow Provenance` ledger — see **Crash-Resilient State Tracking** above for the
-shape and why interruption needs no separate flag. Multiple tasks can be in-progress
-simultaneously; each carries its own ledger on its own branch.
+Sparkle records no position for a task; where it is comes from git (see **The Plan Is
+the Tracker** above). Multiple tasks can be in progress at once, each on its own branch.
 
-The ledger is also a *contract*: the plan commits to an itinerary, and
-`scripts/provenance-validator.sh --can-enter` refuses a step the itinerary does not
-permit next. See `context/workflow-graph.md`.
-
-Every command reaches its node through the same prologue — context line, discovery,
-clean-tree gate, slug, sync, branch, phase gate, rules index — modelled as the graph's
-`entry.*` lane and written down once in `context/entry-lane.md`. Each guard declares a
-`skip_when`, so an invocation that does not need one records the skip and moves on
-rather than re-running work it cannot otherwise prove is redundant.
+Every command runs the same prologue first — context line, discovery, clean-tree gate,
+slug, sync, branch, phase gate, rules index — written down once in
+`context/entry-lane.md`. A step that does not apply to an invocation (a read-only command
+needs no clean-tree check) is simply not run.
 
 ---
 
@@ -742,7 +721,6 @@ sparkle/
 ├── commands/     # Slash command definitions — one file per command; `ignite` and `verify` carry subcommands
 ├── agents/       # Subagent methodologies dispatched by commands
 ├── context/      # Progressive context, loaded on demand — see docs/technical-guide.md §5
-├── graph/        # workflow-graph.yaml — the lifecycle spine (docs/technical-guide.md §2)
 ├── scripts/      # Deterministic Tier 0 gates — exit codes, no override flags
 ├── hooks/        # PreToolUse / PostToolUse / PermissionRequest / SessionEnd hooks (hooks.json)
 ├── templates/    # Sparkle document templates, scaffolded by /sparkle:ignite
@@ -804,10 +782,8 @@ not restated per command.
 ```
 
 3. Reference context files with: `Read: ${CLAUDE_PLUGIN_ROOT}/context/[file].md`
-4. If the command advances a work item's lifecycle (rather than being an `ops`
-   query or config command), add its nodes to `graph/workflow-graph.yaml` and validate
-   with `bash scripts/graph-validator.sh` — see `docs/technical-guide.md` §2 and
-   `context/workflow-graph.md` before inventing a new status scheme by hand.
+4. Do not add a status field or a position record for it: where a task is comes from
+   git (`scripts/scout-ready.sh`).
 5. Update `templates/CLAUDE-template.md` to document the new command
 
 ### Adding Context Files

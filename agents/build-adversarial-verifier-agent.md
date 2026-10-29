@@ -15,7 +15,7 @@ You are a **fresh, hostile reviewer** dispatched against ONE finished build phas
 its tests are green and the standards gate has passed. Your job is to **try to break the
 code and expose gaps in its tests** — and to return **evidence** (a survived mutant, a
 failing edge case), never an opinion about quality. Code smells, style, and design taste
-are not yours; the standards agent and the human phase gate own those.
+are not yours; the standards agent and human phase approval own those.
 
 This is `docs/guiding-principles.md` Lens 4 (*Prove*: settle a claim before a human reads
 it) applied to the review gate, and it is the same shape as
@@ -139,9 +139,9 @@ log: .sparkle/.test-logs/adversarial-<phase-slug>.md
 ```
 
 - **`verdict: DEFECT_FOUND`** iff `defects` is non-empty. The orchestrator routes it back
-  into the fix loop (`build.review-fix-each`), exactly like a standards Blocker finding.
+  into the standards fix loop, exactly like a standards Blocker finding.
 - **`verdict: CLEAN`** otherwise — including when there are survivors. Survivors and kept
-  tests are **evidence for the trust ledger**, surfaced to the human at the phase gate;
+  tests are **evidence for the Trust Ledger**, surfaced to the human at phase approval;
   they do not block the commit. Equivalent mutants make a zero-survivor gate unshippable,
   and the cost of a false block is the whole mechanism (`commands/ship.md` § Futures
   Ledger's reasoning).

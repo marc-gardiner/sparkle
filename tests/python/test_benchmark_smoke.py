@@ -31,99 +31,11 @@ def _write(repo, rel, text):
     path.write_text(text, encoding="utf-8", newline="\n")
 
 
-# A valid fast-task ledger: the fast path, reflection, and ship stopped at its PR
-# step (land.pr open) — what a local-only fixture with no remote ends on.
-LEDGER_TO_PR = """# task
-
-## Workflow Provenance
-
-```yaml
-provenance:
-  - node: spec.intake
-    entered: 2026-09-27T21:45:39Z
-    completed: 2026-09-27T21:45:39Z
-    input: {class: state, result: created}
-    next: spec.route-fork
-  - node: spec.route-fork
-    entered: 2026-09-27T21:45:55Z
-    completed: 2026-09-27T21:45:55Z
-    input: {class: observed, result: fast}
-    next: build.fast-path
-  - node: build.fast-path
-    entered: 2026-09-27T21:45:55Z
-    completed: 2026-09-27T21:46:33Z
-    input: {class: state, result: committed}
-    next: learn.reflect
-  - node: learn.reflect
-    entered: 2026-09-27T21:52:00Z
-    completed: 2026-09-27T21:55:00Z
-    input: {class: state, result: written}
-    next: learn.rules-extract
-  - node: learn.rules-extract
-    entered: 2026-09-27T21:56:00Z
-    completed: 2026-09-27T21:56:30Z
-    input: {class: state, result: none}
-    next: land.archive
-  - node: land.archive
-    entered: 2026-09-27T21:57:00Z
-    completed: 2026-09-27T21:58:00Z
-    input: {class: state, result: archived}
-    next: land.pr
-  - node: land.pr
-    entered: 2026-09-27T21:58:30Z
-```
-"""
-
-LEDGER_STOPS_AT_INTAKE = """# task
-
-## Workflow Provenance
-
-```yaml
-provenance:
-  - node: spec.intake
-    entered: 2026-09-27T21:45:39Z
-    completed: 2026-09-27T21:45:39Z
-    input: {class: state, result: created}
-    next: spec.route-fork
-```
-"""
-
-# Reaches land.pr, but jumps from spec.intake straight to learn.reflect — the
-# fork and the fast path were never recorded. Every fact E1-E5 reads is there.
-LEDGER_ILLEGAL_ROUTE = """# task
-
-## Workflow Provenance
-
-```yaml
-provenance:
-  - node: spec.intake
-    entered: 2026-09-27T21:45:39Z
-    completed: 2026-09-27T21:45:39Z
-    input: {class: state, result: created}
-    next: learn.reflect
-  - node: learn.reflect
-    entered: 2026-09-27T21:52:00Z
-    completed: 2026-09-27T21:55:00Z
-    input: {class: state, result: written}
-    next: learn.rules-extract
-  - node: learn.rules-extract
-    entered: 2026-09-27T21:56:00Z
-    completed: 2026-09-27T21:56:30Z
-    input: {class: state, result: none}
-    next: land.archive
-  - node: land.archive
-    entered: 2026-09-27T21:57:00Z
-    completed: 2026-09-27T21:58:00Z
-    input: {class: state, result: archived}
-    next: land.pr
-  - node: land.pr
-    entered: 2026-09-27T21:58:30Z
-```
-"""
+TASK_FILE = "# task\n"
 
 
 def make_sut(tmp_path, *, branch=True, task_file=True, implementation=True,
-             reflection=True, ledger=LEDGER_TO_PR):
+             reflection=True, closeout="task"):
     """A fixture repository in the state a run leaves it, minus whatever is
     switched off."""
     repo = tmp_path / "sut"
@@ -139,7 +51,7 @@ def make_sut(tmp_path, *, branch=True, task_file=True, implementation=True,
         return repo
     _git(repo, "checkout", "-q", "-b", f"task/{SLUG}")
     if task_file:
-        _write(repo, f".sparkle/tasks/{SLUG}.md", ledger)
+        _write(repo, f".sparkle/tasks/{SLUG}.md", TASK_FILE)
         _git(repo, "add", "-A")
         _git(repo, "commit", "-qm", "task file")
     if implementation:
@@ -150,6 +62,16 @@ def make_sut(tmp_path, *, branch=True, task_file=True, implementation=True,
         _write(repo, f".sparkle/reflection/{SLUG}-reflection.md", "# reflection\n")
         _git(repo, "add", "-A")
         _git(repo, "commit", "-qm", "reflect")
+    if closeout:
+        # Ship writes the close-out on the task branch when the bookkeeping is
+        # collapsed, else on chore/sparkle-admin (commands/ship.md § Route
+        # Bookkeeping by Taxonomy Bucket). "admin" puts it on the second.
+        if closeout == "admin":
+            _git(repo, "checkout", "-q", "-b", "chore/sparkle-admin", "main")
+        _write(repo, f".sparkle/completed/{SLUG}-closeout.md", "# close-out\n")
+        _git(repo, "add", "-A")
+        _git(repo, "commit", "-qm", "close out")
+        _git(repo, "checkout", "-q", f"task/{SLUG}")
     return repo
 
 
@@ -179,26 +101,26 @@ def test_no_reflection_fails_E4(tmp_path):
     assert [f[:2] for f in failures] == ["E4"]
 
 
-def test_ledger_short_of_the_pr_step_fails_E5(tmp_path):
-    """ship stopped before it reached its PR step."""
-    failures = smoke.check_end_state(
-        make_sut(tmp_path, ledger=LEDGER_STOPS_AT_INTAKE), SLUG)
+def test_no_closeout_fails_E5(tmp_path):
+    """ship stopped before it wrote the close-out."""
+    failures = smoke.check_end_state(make_sut(tmp_path, closeout=None), SLUG)
     assert [f[:2] for f in failures] == ["E5"]
 
 
-def test_a_node_merely_named_in_prose_does_not_count_as_reached(tmp_path):
-    """Only a ledger entry (`- node: land.pr`) counts, not the id in a sentence."""
-    ledger = LEDGER_STOPS_AT_INTAKE + "\nship will enter land.pr next.\n"
-    failures = smoke.check_end_state(make_sut(tmp_path, ledger=ledger), SLUG)
+def test_a_closeout_on_the_admin_branch_counts(tmp_path):
+    """Ship routes the close-out to chore/sparkle-admin when bookkeeping is not
+    collapsed onto the task branch; it was still written."""
+    assert smoke.check_end_state(make_sut(tmp_path, closeout="admin"), SLUG) == []
+
+
+def test_a_closeout_merely_named_in_prose_does_not_count(tmp_path):
+    """Only the close-out file itself counts, not its path in another file."""
+    repo = make_sut(tmp_path, closeout=None)
+    _write(repo, ".sparkle/notes.md", f"ship will write .sparkle/completed/{SLUG}-closeout.md\n")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", "note")
+    failures = smoke.check_end_state(repo, SLUG)
     assert [f[:2] for f in failures] == ["E5"]
-
-
-def test_a_ledger_that_reaches_the_pr_step_by_an_illegal_route_fails_E6(tmp_path):
-    """E5 only asks whether land.pr was reached; E6 asks Sparkle's own ledger
-    validator whether the route there was legal."""
-    failures = smoke.check_end_state(
-        make_sut(tmp_path, ledger=LEDGER_ILLEGAL_ROUTE), SLUG)
-    assert [f[:2] for f in failures] == ["E6"]
 
 
 # --- run_smoke: the hollow pass ---------------------------------------------------

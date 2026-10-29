@@ -338,7 +338,7 @@ t "T-006: ## headings outside Specification are never flagged"
   mk_task "t006-toplevel.md" "$(clean_nfr)
 ## Implementation Roadmap
 
-## Workflow Provenance
+## Trust Ledger
 "
   run_lint "$TASK_PATH"
   expect_exit 0
@@ -368,18 +368,42 @@ Build Status: IN_PROGRESS
 "
   run_lint "$TASK_PATH"
   expect_out "T-009"
-  expect_out "Workflow Provenance ledger"
+  expect_out "Deleted by ROADMAP.md Phase 7"
+  expect_no_out "Workflow Provenance ledger"
+
+# ROADMAP.md Phase 97 removed the workflow ledger and research's resume record. Task
+# files written before it still carry them: a warning that says they are safe to
+# delete, never a block.
+t "T-009: a leftover Workflow Provenance section warns that it is safe to delete"
+  mk_task "t009-prov.md" "$(clean_nfr)
+## Workflow Provenance
+"
+  run_lint "$TASK_PATH"
+  expect_exit 0
+  expect_out "T-009"
+  expect_out "## Workflow Provenance"
+  expect_out "Removed by ROADMAP.md Phase 97; safe to delete"
+
+t "T-009: a leftover Research State section warns that it is safe to delete"
+  mk_task "t009-rstate.md" "$(clean_nfr)
+## Research State
+"
+  run_lint "$TASK_PATH"
+  expect_exit 0
+  expect_out "T-009"
+  expect_out "## Research State"
+  expect_out "Removed by ROADMAP.md Phase 97; safe to delete"
 
 t "T-009: every section the shipped surface writes is accepted"
-  # The three that survived Execution State's deletion are the ones most likely
-  # to be forgotten when the set is edited, so they are named explicitly.
+  # Guard & Recovery Log survived Execution State's deletion and is the one most
+  # likely to be forgotten when the set is edited, so it is named explicitly.
   mk_task "t009-all.md" "$(clean_nfr)
 ## Task Description
 ## Implementation Roadmap
+## Completed Bug Fixes
 ## Creative Phases
-## Workflow Provenance
 ## Guard & Recovery Log
-## Research State
+## Trust Ledger
 "
   run_lint "$TASK_PATH"
   expect_exit 0

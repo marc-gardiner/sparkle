@@ -10,15 +10,15 @@ Orchestrates structured design exploration using specialized subagents. Each cre
 ## Entry
 
 **Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`**, then
-enter `spec.design`. Deltas for this command:
+do the design work below. Deltas for this command:
 
-- **Skips nothing.** Design resumes an existing feature branch, so
-  `entry.sync-check` is live and `entry.slug-check` requires a slug argument:
+- **Every step applies.** Design works on an existing feature branch, so
+  the branch sync runs and slug resolution requires a slug argument:
   `Usage: /sparkle:design <slug>`.
-- `entry.phase-gate` executes the **Phase Gate: /sparkle:design** section of
+- The phase gate executes the **Phase Gate: /sparkle:design** section of
   `phase-gates.md`, plus any Reference Integrity Checks that apply to the task
   file (`${CLAUDE_PLUGIN_ROOT}/context/phase-gates/reference-integrity.md`).
-- `--offline` skips `entry.discovery-check`'s fetch with a
+- `--offline` skips discovery's fetch with a
   `WARNING: cached refs only` banner. The rest of the lane still runs.
 
 Hold the discovery index in memory for the duration of this command and pass it
@@ -48,8 +48,8 @@ to every subagent in its dispatch prompt.
 
 - `/sparkle:plan <slug>` completed — the `feature/<slug>` branch exists and carries the plan
 - Creative phases identified in `.sparkle/tasks/<slug>.md` (read from the `feature/<slug>` branch tip)
-- The item's ledger sits at `spec.design-fork`, having taken the
-  `design_required` branch. `entry.phase-gate` is what checks this.
+- At least one creative phase in the task file is still pending. The phase gate
+  is what checks this.
 
 ## Branch Routing
 
@@ -63,12 +63,7 @@ committed to `feature/<slug>`; the PR to `pr_target` opens later at
 
 ### Step 1: Read Task Context
 
-Open `spec.design` on the ledger — check `--can-enter`, then append the entry
-with `entered` set (`${CLAUDE_PLUGIN_ROOT}/context/workflow-graph.md`). That open
-entry is the resumption signal and the thing that authorises the writes below;
-nothing else needs to record that design work is under way.
-
-From the task-file content read at `entry.branch-check`, identify:
+From the task-file content read at the checkout, identify:
 1. The current task description
 2. Which creative phases are required (look for "Creative Phases" section)
 3. The specific components needing design
@@ -231,9 +226,8 @@ somebody had to remember to write. `git log` on the branch is the timeline.
 Update `.sparkle/tasks/<slug>.md` (in the feature-branch checkout):
 - Mark completed creative phases in the Creative Phases section
 
-Then close `spec.design` on the ledger: set `completed` and
-`next: build.phase-each`. That is what moves the item on, and `/sparkle:go` reads
-it directly.
+That is what moves the item on: once no creative phase is pending, the plan view
+(`scripts/scout-ready.sh`, which `/sparkle:go` reads) puts the task at build.
 
 **Commit and push** the design documents and task-file updates on
 `feature/<slug>` per the Auto-Branching Sequence in
@@ -426,7 +420,6 @@ For most tasks, run all creative phases in parallel using multiple Task tool cal
 
 6. Update .sparkle/tasks/report-generation-system.md:
    → Mark creative phases complete
-   → Close spec.design on the ledger, next: build.phase-each
    Commit + push on feature/report-generation-system (no PR)
 ```
 

@@ -86,6 +86,21 @@ t "phase 1 with changes requested: blocked, and says so"
   expect_exit 1
   expect_out "changes-requested"
 
+# commands/build.md Step 5.3: a gate asked again keeps the earlier answer after the
+# new verdict. The check reads the first verdict on the line, not the earlier one.
+t "approved on a second asking, earlier changes-requested kept: passes"
+  task t4b $'- [x] Phase 1: greet\n- [ ] Phase 2: farewell' \
+    "$(block 1 '{verdict: approved, by: human, at: 2026-10-29T11:00:00Z, earlier: "changes-requested at 2026-10-29T10:00:00Z: rename it"}')"
+  run_check "$TASK"
+  expect_exit 0
+
+t "changes requested on a second asking, earlier answer kept: still blocked"
+  task t4c $'- [x] Phase 1: greet\n- [ ] Phase 2: farewell' \
+    "$(block 1 '{verdict: changes-requested, by: human, at: 2026-10-29T11:00:00Z, earlier: "changes-requested at 2026-10-29T10:00:00Z: rename it"}')"
+  run_check "$TASK"
+  expect_exit 1
+  expect_out "changes-requested"
+
 t "a ticked phase with no Trust Ledger block: blocked — its evidence is missing"
   task t5 $'- [x] Phase 1: greet\n- [x] Phase 2: farewell\n- [ ] Phase 3: wave' "$(block 1 "$APPROVED")"
   run_check "$TASK"

@@ -12,18 +12,18 @@ decided what the task covers and that it fits one session; planning does not re-
 ## Entry
 
 **Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`**, then
-enter `spec.plan`. Deltas for this command:
+plan. Deltas for this command:
 
-- `entry.slug-check` resolves a task slug from a graph, and may have to create the
+- Slug resolution resolves a task slug from a graph, and may have to create the
   task file — see Step 0.0 and Step 0.1,
   which are this command's own work and are not part of the shared lane.
-- `entry.phase-gate` executes the **Phase Gate: /sparkle:plan** section of
+- The phase gate executes the **Phase Gate: /sparkle:plan** section of
   `phase-gates.md`.
-- `entry.rules-check` reads the metadata branch rather than the working tree
+- The rules-index check reads the metadata branch rather than the working tree
   here, because planning runs before the feature checkout is necessarily
   populated: compare `git log -1 --format=%ct <metadata_branch> -- .sparkle/agent-rules/`
   against the same for `agent-rules-index.md`.
-- `--offline` skips `entry.discovery-check`'s fetch with a
+- `--offline` skips discovery's fetch with a
   `WARNING: cached refs only` banner.
 
 Hold the discovery index in memory and pass it to every subagent dispatched
@@ -57,7 +57,7 @@ There is no registry file to update: the task registry **is** `git ls-tree <meta
 - Sparkle is set up (`/sparkle:ignite` completed)
 - The task is in an approved Scout graph — written by `/sparkle:task "<request>"`, `/sparkle:brainstorm`,
   or `/sparkle:roadmap feature create` — with route `full`, and nothing it waits on is unfinished
-- OR: the task file already exists on `feature/<slug>` (resuming a task already started)
+- OR: the task file already exists on `feature/<slug>` (a task already started)
 
 **Note:** The task file (`.sparkle/tasks/<slug>.md`) does NOT need to exist before running this command. `/sparkle:plan` writes it from the graph entry (see Step 0.1).
 
@@ -127,7 +127,7 @@ ELSE:
     └─> feat_match  = git show <metadata_branch>:.sparkle/roadmap/<slug>.md exists
 
     IF task_match:
-        ├─> SET slug = identifier                       (resuming a task already started)
+        ├─> SET slug = identifier                       (a task already started)
         └─> CONTINUE to Step 0.3 (Branch Setup)
 
     ELSE IF graph_match:
@@ -162,7 +162,7 @@ ELSE:
 ```
 1. CHECK the slug for collisions per ${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md against
    discovery (in-flight branches) and git ls-tree <metadata_branch> .sparkle/tasks/
-   — on conflict offer (a) resume existing branch (b) re-scout the feature (c) abort.
+   — on conflict offer (a) continue on the existing branch (b) re-scout the feature (c) abort.
    The slug is the graph entry's: never derive a second one.
 
 2. CREATE the feature branch (Step 0.3 mechanics):
@@ -189,7 +189,7 @@ ELSE:
 
 The roadmap feature file is not edited: the graph already lists this task.
 
-**CONTINUE** to `entry.phase-gate` with the newly created task.
+**CONTINUE** to the phase gate with the newly created task.
 
 ---
 
@@ -197,7 +197,7 @@ The roadmap feature file is not edited: the graph already lists this task.
 
 ### Step 0.3: Branch Setup (invariant 5)
 
-`entry.branch-check` routes reads and the checkout; this is the one piece of
+The checkout step routes reads and the checkout; this is the one piece of
 branch handling that is specific to planning, because `/sparkle:plan` is where
 `feature/<slug>` first comes into existence.
 
@@ -216,16 +216,11 @@ From this point on, `.sparkle/tasks/<slug>.md` may be read and edited directly i
 
 ---
 
-### Step 1: Open the Planning Node
+### Step 1: (removed)
 
-Check `--can-enter spec.plan`, then append the ledger entry with `entered` set.
-
-**If `spec.plan` is already open** — entered on a previous invocation and never
-completed — that is an interrupted planning session, and re-entering it is the
-resumption. Read what the task file already carries (an Implementation Roadmap
-section means partial work), review it, and continue from there rather than
-starting over. There is no separate check to run and no status to interpret;
-`workflow-position.sh` says so directly.
+There is no step to open. If the task file on the branch already carries an
+Implementation Roadmap, an earlier planning run got that far: review it and continue
+from there rather than starting over.
 
 ---
 
@@ -596,7 +591,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 
 1. **VALIDATION GATE - Verify Specification is Concrete (BLOCKING)**
 
-   > ⛔ **DO NOT close `spec.plan`** until this checklist passes:
+   > ⛔ **DO NOT finish planning** until this checklist passes:
 
    **For End-User Features:**
    - [ ] Invocation Location is concrete (exact page/screen, not "in the UI")
@@ -618,58 +613,20 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 
    **IF ANY checkbox fails**: Return to Step 3 and resolve, or flag Creative Phase.
 
-2. **Emit the itinerary and confirm it at THIS gate** (no new approval step — the
-   plan approval the human is already giving is the confirmation).
-
-   The itinerary is the path this work item commits to taking through the workflow
-   graph. See `${CLAUDE_PLUGIN_ROOT}/context/workflow-graph.md` for the full
-   contract; the rules that bind here:
-
-   - It is a **path template, not an unrolled sequence.** It fixes which nodes are
-     visited, their order, which optional nodes are in or out, and every loop's
-     budget ceiling. It does **not** fix how many times a loop body runs — a phase
-     that fails its tests once is not a deviation.
-   - Include `spec.design` only if Step 2 below flags a creative phase; include
-     `verify.e2e-gate` only if this repo has E2E configured and the task ships an
-     end-user journey. Those are the optional nodes, and what you choose here is
-     what conformance is judged against.
-   - Set `build.phase-each`'s budget to the phase count from the Implementation
-     Roadmap. The graph declares that ceiling as `plan:phase_count` precisely
-     because only planning knows it.
-   - Record `confirmed_by` as the human who approved the plan. An itinerary nobody
-     confirmed is not a commitment, and the validator rejects it.
-
-   Write it into the task file's `## Workflow Provenance` section (the template
-   ships the section, so fill it rather than inventing a shape), then check it:
-
-   ```bash
-   bash "${CLAUDE_PLUGIN_ROOT}/scripts/provenance-validator.sh" .sparkle/tasks/<slug>.md
-   ```
-
-   **Obey the exit code.** There is no override flag. From here on, every node
-   entered is checked against this itinerary, and any step outside it fails the
-   run rather than being absorbed. If the plan turns out to be wrong mid-flight,
-   that is an `amend` / `replan` / `restart` — recorded, human-approved, and with
-   the lesson captured in all three cases. It is not something to quietly diverge
-   from.
-
-3. **Set Creative phases** (from the Step 3.3 decision): required for a design task, and for any
+2. **Set Creative phases** (from the Step 3.3 decision): required for a design task, and for any
    other task only where the Spec Writer flagged LOW confidence or the human flagged creative
 
-4. **Close the planning nodes on the ledger.** `spec.plan` completes with
-   `next: spec.plan-gate`; `spec.plan-gate` records the human's verdict
-   (`input: {class: human, approved_by: <who>, result: pass}`) and hands to
-   `spec.design-fork`; the fork records `design_required` or
-   `design_not_required` per item 3 above and routes to `spec.design` or
-   `build.phase-each`. That fork entry is the whole answer to "what happens next",
-   so there is nothing else to mark.
+3. **Say what comes next.** Design, if item 2 flagged a creative phase; otherwise
+   build. The task file's Creative Phases section is the whole record of that choice,
+   and the plan view (`scripts/scout-ready.sh`) reads it, so there is nothing else to
+   mark.
 
-5. **Commit and push the plan (invariant 5 — see branch-routing.md):**
+4. **Commit and push the plan (invariant 5 — see branch-routing.md):**
    - On `feature/<slug>` (Work-Specific), commit `.sparkle/tasks/<slug>.md` with a conventional message, e.g. `plan(<slug>): planning complete ([N] phases)`
    - Push to origin
    - **Do NOT open a PR** for the feature branch — the plan rides on it with the later implementation; `/sparkle:ship` opens (or extends) the PR to `pr_target`
 
-6. **Final display:**
+5. **Final display:**
    ```
    PLANNING COMPLETE
 
@@ -686,7 +643,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 ## Usage
 
 ```
-/sparkle:plan <task-slug>        # Plan a full task from a Scout graph (or resume one already started)
+/sparkle:plan <task-slug>        # Plan a full task from a Scout graph (or continue one already started)
 ```
 
 ## Next Steps

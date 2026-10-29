@@ -5098,27 +5098,17 @@ Tests that go with them: `tests/scripts/provenance-validator.test.sh`,
 `tests/scripts/workflow-position.test.sh`, `tests/hooks/workflow-transition-guard.test.sh`, and
 the matching cases in `tests/bug-hunt/` (check `phase86-mutants.tsv` for rows that guard them).
 
-- [ ] **Delete the ledger and everything that reads or writes it.** The pieces in the table, the
-      ledger-writing step in each command, the resume and re-entry steps in
-      `context/entry-lane.md`, the `skip_when` records that exist only to make a skip visible in
-      the ledger, and the Interruption Recovery sections in `CLAUDE.md`, `README.md` and
-      `docs/technical-guide.md`.
-- [ ] **Say what covers order once the guard is gone.** Between tasks: Scout's `blocked_by`,
-      checked from git. Inside a task: the orchestrator's step sequence. Name any order the
-      transition guard catches today that neither of those covers; if there is one, keep a
-      check for that case only, as a script with no ledger behind it.
-- [ ] **Delete `graph/workflow-graph.yaml` unless something live still needs it.** Marc's lean
-      (2026-10-29) is that the plan replaces the workflow. Once nothing records a position on
-      the graph, it describes the commands and their order but enforces nothing. List what
-      still reads it (`scripts/graph-validator.sh`, the `scripts/lib/graph-*.awk` parsers,
-      `context/workflow-graph.md`, `context/entry-lane.md`, the `ops` lane) and keep a piece
-      only if a reader has no other source. The graph, its validators, the hook, the parsers
-      and the two context files come to 2,890 lines across 13 files (`wc -l`, 2026-10-29).
-- [ ] **Update `scripts/hello-world-check.sh` and the benchmark harness** if either reads the
-      ledger to judge a run.
-- [ ] **Say what is deliberately out of scope.** No replacement resume mechanism. No record of
-      partial progress inside a task. A task that dies is rerun from its branch, or resumed with
-      `/resume`.
+The ledger, the graph, the transition hook and every command's resume step are gone; the
+two orders the ledger enforced that guard quality are kept as scripts (phase approval,
+`scripts/phase-approval-check.sh`; fix-loop ceilings, `investigation-guard.sh` I9). See
+CHANGELOG.md [Unreleased].
+
+- [ ] **Docs pass and release 11.0.0.** `CLAUDE.md`, `README.md`, `docs/technical-guide.md`,
+      `docs/user-guide.md`, `docs/field-guide.html` and
+      `docs/sparkle-and-story-complete-guide.md` checked against disk (a major bump); a
+      superseded note on `docs/workflow-graph-design.md` and
+      `docs/lane-mirrored-command-structure-design.md`; Phases 80 and 93 restated (below);
+      `.claude-plugin/plugin.json` to 11.0.0.
 
 **Relationship to open phases.** Follows Phase 89, whose graph landed in 10.0.0: `/sparkle:go`
 already names the next task from Scout's graph and git (`scripts/scout-ready.sh`), so nothing

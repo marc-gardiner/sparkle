@@ -37,24 +37,22 @@ Phase 4  Artifact     → HUMAN GATE #2 (A/B/C) → write options analysis
   synthesis, Phase 3 adversarial / first-principles / peer-review, and Phase 4 artifact write
   are all implemented below with their dispatch contracts and agents authored.
 - Edge-case hardening (build Phase 5) is in place: uninitialized Sparkle (AC-ERROR-3),
-  unknown work slug (AC-ERROR-2), and interrupted-run detection with an explicit
-  re-run/resume gate that never silently overwrites a partial run (AC-ASYNC-3, Step 1.5).
+  unknown work slug (AC-ERROR-2), and partial-run detection that moves a partial run aside
+  before starting fresh, so it is never silently overwritten (AC-ASYNC-3, Step 1.5).
 
 ---
 
 ## Entry
 
 **Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.** A research run
-is research that happens *before* a plan exists — it enters `spec.research`,
-task-independent, so it records no provenance; `entry.sync-check` and
-`entry.branch-check` skip. On any
+is research that happens *before* a plan exists, so the branch sync and the
+checkout do not apply. On any
 error computing the context line, print the short form `[<repo>]` and continue.
 
-`entry.slug-check` here resolves either a work slug or, with `--topic`, a free
-topic — see Step 1, which is this command's own work. Its interrupted-run
-detection (Step 1.5) is about a partial **research artifact**, not a partial
-workflow node, so it stays a step: the resumption-is-re-entry rule covers the
-graph, and a half-written options analysis is not on the graph.
+Slug resolution here resolves either a work slug or, with `--topic`, a free
+topic — see Step 1, which is this command's own work. Its partial-run detection
+(Step 1.5) is not a resume: it exists so a half-written options analysis is never
+overwritten, and it always starts the run fresh.
 
 ---
 
@@ -107,11 +105,12 @@ Derive `artifact_slug` from the work/topic (kebab-case, ≤60 chars). Re-runs us
 
 ---
 
-## Step 1.5: Interrupted-Run Detection (REQUIRED — AC-ASYNC-3)
+## Step 1.5: Partial-Run Detection (REQUIRED — AC-ASYNC-3)
 
-A prior `/sparkle:research <work_slug>` may have been interrupted mid-phase (context reset, timeout,
-Ctrl-C). Before any framing or fan-out runs, detect a partial run and let the human choose —
-**never silently overwrite a partial artifact.**
+A prior `/sparkle:research <work_slug>` may have stopped mid-phase (context reset, timeout,
+Ctrl-C). Before any framing or fan-out runs, detect a partial run and move it aside —
+**never silently overwrite a partial artifact.** There is no resume: the run always starts
+fresh at Phase 0.
 
 **1. Scan for partial-run signal files.** Use **Glob** `.sparkle/research/<work_slug>-*`
 (for `--topic` runs, the same prefix). Classify each match:
@@ -130,7 +129,7 @@ Ctrl-C). Before any framing or fan-out runs, detect a partial run and let the hu
 
 ```
 IF an -options-analysis.md exists with `status: approved`:
-    → This is a COMPLETED, IMMUTABLE research run — NOT an interrupted run. Do NOT offer resume.
+    → This is a COMPLETED, IMMUTABLE research run — NOT a partial run. Never move it aside.
       If the human re-invoked with the SAME artifact_slug, STOP with:
 
         An approved options analysis already exists at
@@ -141,43 +140,32 @@ IF an -options-analysis.md exists with `status: approved`:
       (A different artifact_slug is a fresh re-run — fall through to Step 2.)
 ```
 
-**3. Read the resumable phase.** If `source = work`, read `## Research State` →
-`Research Phase: N` from the work file. The "last completed phase" is the max of the
-Execution-State phase and the highest phase implied by the signal files above.
-
-**4. Prompt — only when partial signals (or an in-progress `Research Phase` that is not
-`4 — complete`) exist:**
+**3. Prompt — only when partial signals exist:**
 
 ```
 A previous research run for <work_slug> was not completed.
-  Last completed phase: <Phase N — name>   (from <Research State | staging files>)
+  Last phase reached: <Phase N — name>   (from the staging files)
   Partial files: <list of matched signal files>
 
 Options:
-  [A] Re-run from scratch  — move the partial files aside (timestamped, not deleted)
-                             and start fresh at Phase 0.
-  [B] Attempt resume from the last completed phase  — keep valid staging files and
-                             continue from Phase <N+1>.
+  [A] Move the partial files aside and start fresh at Phase 0  (recommended)
+  [S] Stop — leave the files where they are
 ```
 
 ```
-IF A (re-run):
+IF A:
     → Move every matched partial signal file to
       .sparkle/research/_interrupted/<work_slug>-<run_date>/ (create if absent) — never delete;
       the human can recover them. Then CONTINUE to Step 2 as a clean run.
-IF B (resume):
-    → Set a `resume_from_phase: <N+1>` flag in Research State and CONTINUE. Downstream steps
-      reuse staging files only when valid: lane/DRP cards are honored solely if their header
-      `framing_sha` + `approved_depth` + `approved_lanes` match the current run (Step 4 reuse
-      rule); any mismatch makes a card stale → it is re-dispatched, not silently consumed.
-      Resume skips re-framing only if the framing brief is intact; otherwise it re-runs Phase 0.
+IF S:
+    → STOP. Nothing is moved or written.
 ```
 
-If **no** partial signal exists and Research State shows no in-progress `Research Phase` (or none
-at all), this is a normal new run — CONTINUE to Step 2 without prompting.
+If **no** partial signal exists, this is a normal new run — CONTINUE to Step 2 without
+prompting.
 
 *(Satisfies AC-ASYNC-3: partial-run detection by checking `.sparkle/research/`, an explicit
-A/B prompt, and no silent overwrite of a partial artifact. Approved-artifact immutability is
+prompt, and no silent overwrite of a partial artifact. Approved-artifact immutability is
 enforced here and re-stated at Step 7b.)*
 
 ---
@@ -204,11 +192,8 @@ stable-prefix-first per `${CLAUDE_PLUGIN_ROOT}/context/cacheable-prompt-layout.m
 ```
 
 The agent writes `.sparkle/research/<work_slug>-framing.md` and returns a distilled
-summary. The orchestrator holds the workflow state; it does **not** inline the full brief.
-
-**Initialize Research State** in the work file (if `source = work`) per the interruption-recovery
-pattern (`${CLAUDE_PLUGIN_ROOT}/context/...`): `Research Phase: 0 — framing` so a context reset
-resumes from the gate. For ad-hoc topics (no work file), state lives only in the staging file.
+summary. The orchestrator holds the run's state in its own context; it does **not** inline
+the full brief.
 
 ---
 
@@ -257,7 +242,7 @@ IF narrow:
     → Apply the human's narrowing (lanes/depth/objectives, or a probe's question/disposition),
       update the framing staging file, and RE-DISPLAY this gate. Loop until proceed or abort.
 IF proceed:
-    → Record the approved lane set + depth + per-probe gate_dispositions in Research State, then
+    → Hold the approved lane set + depth + per-probe gate_dispositions for the rest of the run, then
       CONTINUE to Step 4 (Research Fan-Out). Approved probes run in Step 4b (Phase 1b); the lane
       agents ship as of build Phase 2 and the build-status guard now sits before Phase 2 synthesis.
 ```
@@ -271,7 +256,7 @@ IF proceed:
 **Run identity (compute once, at fan-out start)**: `framing_sha` = short hash of the framing brief
 (`git hash-object <brief>` or `sha256sum | cut -c1-12`); `run_id` = `<YYYYMMDD>-<framing_sha>`. These,
 plus the Gate #1 `approved_depth` and `approved_lanes`, are passed to every lane and stamped into each
-card header — they gate card reuse (see the resume bullet below and the contract's *Card identity & reuse*).
+card header (the contract's *Card identity & reuse*).
 
 The approved lanes run now. Dispatch the **ACTIVATED** lane agents (from the Phase 0 brief) in
 **one message** (concurrent — the Sparkle parallel pattern); the orchestrator blocks until all return
@@ -295,15 +280,10 @@ a distilled summary (the orchestrator does not inline card bodies).
   point of use; the card header records `mcp_servers_available`/`fallback_used`. With **all** MCP
   servers absent the fan-out still completes on fallbacks — no hard failure. SKIP lanes are recorded,
   never dispatched.
-- **Interrupted-run resume (AC-ASYNC-3)**: before dispatching a lane, reuse its existing card **only if**
-  the card header's `framing_sha` + `approved_depth` + `approved_lanes` all match the current run AND its
-  `Status` is COMPLETE/EMPTY. Any mismatch (framing brief changed, re-scoped depth/lanes, different run)
-  or a non-terminal status makes the card **stale** → ignore it and re-dispatch the lane. Dispatch only
-  lanes whose cards are missing, incomplete, or stale — so a later `/sparkle:research` on the same slug never
-  silently consumes an out-of-date card. `## Research State` (`Research Phase: 1 — fan-out`, with `run_id`)
-  tracks which lanes have returned this run.
+- **Fresh cards only (AC-ASYNC-3)**: Step 1.5 moved any earlier partial cards aside, so every activated
+  lane is dispatched and no run consumes a card from another run.
 
-After all activated lanes return, record the lane summaries in Research State and CONTINUE.
+After all activated lanes return, CONTINUE.
 
 ---
 
@@ -323,8 +303,7 @@ For each probe with `gate_disposition: approve` and `run_mode: human-assist`:
        `Status: PENDING`) — *AC-VERIFY-6B*.
 2. **Pause for the human**: "Approved human-assist probe(s) DRP-00N: copy each `-prompt.md` into
    Claude.ai Deep Research, paste the report into the matching `-pasteback.md` under
-   `## Raw Deep Research Output`, set `Status: COMPLETE`, then reply `proceed`." Record
-   `Research Phase: 1b — awaiting pasteback` in Research State (resumable).
+   `## Raw Deep Research Output`, set `Status: COMPLETE`, then reply `proceed`."
 3. **Normalize** each `COMPLETE` pasteback into a staging evidence brief conforming to the shared contract
    (`${CLAUDE_PLUGIN_ROOT}/context/evidence-brief-contract.md`) with `source_tool: deep-research-human`,
    stamping `run_id`/`framing_sha`/`approved_depth`/`approved_lanes` (reuse-safe like a lane card). Write
@@ -350,7 +329,7 @@ The Phase 4 artifact's `## Activated Lanes` lists each probe's gate disposition 
 (COMPLETE/SKIPPED/DEGRADED/PENDING) — *AC-VERIFY-6A*. Both paths emit the same staging-card shape Phase 2
 synthesis consumes; synthesis does not branch on probe path, only on card content + grades.
 
-After Step 4 + Step 4b complete, record results in Research State and CONTINUE to Step 5.
+After Step 4 + Step 4b complete, CONTINUE to Step 5.
 
 ---
 
@@ -367,7 +346,6 @@ each rationale cites findings — AC-INTEGRATION-2), `## Knowns` / `## Unknowns 
 (≥1 per top-3 Unknown — AC-VERIFY-10); and it flags high-stakes ADOPTs (≤3) to
 `.sparkle/research/<work_slug>-decisions-pending.md`. The **ADOPT evidence gate** (≥1 A or ≥2 independent
 B — AC-VERIFY-8) is enforced **excluding** `OUT-OF-WINDOW`/`[SOURCE UNVERIFIED]` rows (contract guard).
-Record `Research Phase: 2 — synthesis` in Research State.
 
 ## Step 6: Phase 3 — Adversarial + Phase 3b first-principles + peer-review  (build Phase 3 — IMPLEMENTED)
 
@@ -405,7 +383,7 @@ single point that guarantees no review is lost:
   **explicitly accept** at the Phase 4 gate. **The final artifact must never contain an unchanged ADOPT
   after a Revised / hard-reject / FATAL disposition** (no silent ADOPT).
 - A first-principles **Unsupported** assumption under an ADOPT is added to `## Phase 4 Overrides` too.
-- Record the reconciliation (verdicts changed; overrides pending) in Research State, then CONTINUE to Step 7.
+- Hold the reconciliation (verdicts changed; overrides pending) for Step 7, then CONTINUE.
 
 ## Step 7: Phase 4 — Human Gate #2 + Artifact write + handoff  (build Phase 4 — IMPLEMENTED)
 
@@ -451,7 +429,7 @@ On **option A** only, dispatch `sparkle:research-planning-handoff` over the writ
 `.sparkle/research/<work_slug>-<artifact_slug>-handoff.md` (top-3 ADOPTs / Unknowns / MVEs + narrative)
 for `/sparkle:plan`'s Spec Writer. **Option C** writes nothing and re-enters Phase 0 with narrowed angles.
 
-Record `Research Phase: 4 — complete` in Research State. `/sparkle:research` now runs end-to-end.
+`/sparkle:research` now runs end-to-end.
 
 ---
 
@@ -463,19 +441,10 @@ Record `Research Phase: 4 — complete` in Research State. `/sparkle:research` n
 | 2 Synthesis, 3 Adversarial | Opus | same |
 
 **There is no automatic downgrade.** If a phase's model is unavailable, STOP and tell the
-user; the research run resumes from its `## Research State` when the model is back. Phases 2 and
+user, and re-run the research when the model is back (Step 1.5 moves the partial run aside). Phases 2 and
 3 assign the verdicts and then try to refute them — a weaker model produces output in the
 same shape, so a downgrade is invisible at the point where it matters most. Only an
 explicit override in `sparkle-config.md` changes a phase's model.
-
-## Interruption Recovery
-
-Each phase boundary updates the work file's `## Research State` (`Research Phase: N`). On
-re-invocation, **Step 1.5 detects a partial run** (staging files in `.sparkle/research/` +
-the Execution-State phase) and gives the human an explicit **[A] re-run / [B] resume** choice
-before any work — a partial artifact is never silently overwritten (AC-ASYNC-3). On resume,
-completed lane cards / staging files are reused **only when their identity fields match the
-current run** (Step 4 reuse rule); stale cards are re-dispatched, not regenerated blindly.
 
 ## Usage
 

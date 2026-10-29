@@ -1,9 +1,8 @@
 ### Step 8a: Spawn Standards Agent
 
-Graph position: `build.review-gate` — `docs/workflow-graph-design.md` §9d. A Blocker
-verdict routes to `build.review-fix-each` (loop, budget 2, escalates to human:
-`build.review-apply-fix → build.review-gate`); a clean verdict goes on to Step 8b
-(`build.adversarial-run`).
+The standards check. A Blocker verdict routes to the standards fix loop (fix → check
+again; ceiling 2, counted by `scripts/investigation-guard.sh` I9, escalates to a
+human); a clean verdict goes on to Step 8b (adversarial verification).
 
 > ROADMAP.md Phase 61 split the old code reviewer. This step runs the **conformance
 > and security half** — `build-standards-agent`. The *"are the tests any good?"* half

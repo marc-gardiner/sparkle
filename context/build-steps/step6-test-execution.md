@@ -1,8 +1,8 @@
 ### Step 6: Execute Test Batches (With Parallelization Logic)
 
-Graph position: `build.batch-each` (loop, budget 3, escalates to human) —
-`docs/workflow-graph-design.md` §9d. Each batch's run/investigate/fix cycle is
-`build.batch-run → build.batch-gate → [on_fail] build.batch-fix → build.batch-run`.
+The batch test loop: each batch runs, is checked, and on a failure is fixed and run
+again — at most 3 fixes per batch, counted by `scripts/investigation-guard.sh` I9 from
+the batch's iteration logs, then it escalates to a human.
 
 **IMPORTANT**: Before spawning agents, analyze batches to detect which can run in parallel.
 
@@ -176,7 +176,7 @@ Active branch: [BRANCH]
 
 **Hold each group's results in working context** — the group's Task calls all
 returned together, so there are no agent IDs and nothing to poll. Batch results
-are not written to the task file: they are per-step state inside `build.build`,
+are not written to the task file: they are per-step state inside the phase's build,
 and the phase either reaches its commit or it does not. `git log` on the branch
 is the timeline.
 
