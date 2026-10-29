@@ -32,9 +32,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`/sparkle:build` after a changes-requested gate now says what actually happens.** The
   text said a re-run moves on to the next phase; the ledger stopped it. Step 2.4 now stops it
   and says why.
-
-### Changed
-
 - **The record that the build's quality agents ran now has its own hook, and records only
   agents that ran.** `hooks/dispatch-record.sh` appends one line per subagent dispatch to
   `<git common dir>/sparkle-dispatches.log`, the log `scripts/commit-guard.sh` C6 reads to
