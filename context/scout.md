@@ -160,8 +160,11 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/scout-ready.sh --ref <metadata_branch> .spark
 ```
 
 A task is `done` when its close-out document (`.sparkle/completed/<task-slug>-closeout.md`) is on the
-metadata branch — that is what `/sparkle:ship` writes. It is `ready` when every task it is
-blocked by is done, and `blocked` otherwise. Git answers this; nothing records it.
+metadata branch — that is what `/sparkle:ship` writes. It is `in-progress` when a `task/<slug>`
+or `feature/<slug>` branch exists for it; that row also names the branch, its owner and the
+step it is at. Otherwise it is `ready` when every task it is blocked by is done, and `blocked`
+when one is not. Git answers all of it; nothing records it. The script's header lists the rules
+for the step.
 
 ## What Scout does not do
 

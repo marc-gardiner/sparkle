@@ -87,3 +87,187 @@ t "U2: a file with no tasks is a usage error"
 printf -- '---\nversion: next\n---\n' > "$r/empty.md"
 run_guard --root "$r" "$r/empty.md"
 expect_exit 2
+
+t "U3: --base with no ref is a usage error"
+run_guard --root "$r" "$F" --base
+expect_exit 2
+
+# --- the plan view: in progress, its owner, and the step it is at (Phase 97) ---
+
+# on_branch <repo> <branch> <path> <content> — commits <content> at <path> on
+# <branch>, cutting the branch from the current one if it does not exist yet, then
+# goes back. GIT_AUTHOR_* in the caller's environment sets who wrote the commit.
+on_branch() {
+  local repo="$1" b="$2" p="$3" c="$4" cur
+  cur=$(git -C "$repo" rev-parse --abbrev-ref HEAD)
+  if git -C "$repo" rev-parse --verify --quiet "refs/heads/$b" >/dev/null; then
+    git -C "$repo" checkout -q "$b"
+  else
+    git -C "$repo" checkout -q -b "$b"
+  fi
+  mkdir -p "$repo/$(dirname "$p")"
+  printf '%s\n' "$c" > "$repo/$p"
+  git -C "$repo" add -A && git -C "$repo" commit -qm "on $b"
+  git -C "$repo" checkout -q "$cur"
+}
+
+# full_task <phases> [trust-yaml] [creative] — a full task file's text.
+full_task() {
+  printf '# b-task\n\n**Route**: full\n\n## Implementation Roadmap\n\n### Phases\n%s\n\n' "$1"
+  printf '## Creative Phases\n\n%s\n\n' "${3:-}"
+  printf '## Trust Ledger\n\n```yaml\n%s\n```\n' "${2:-}"
+}
+
+block() { # block <phase> <verdict>
+  printf -- '- phase: %s\n  verifier: {tests: 3/3, build: pass, lint: pass}\n  phase_gate: {verdict: %s}\n' "$1" "$2"
+}
+
+TASKF=.sparkle/tasks/b-task.md
+TWO='- [ ] Phase 1: parse
+- [ ] Phase 2: render'
+
+r=$(mk_graph_repo)
+F="$r/.sparkle/roadmap/feat.md"
+
+t "P1: a task with a branch is in progress, not ready, and is not next"
+on_branch "$r" task/a-task .sparkle/tasks/a-task.md "# a-task"
+run_guard --root "$r" "$F"
+expect_exit 0
+expect_out "a-task	in-progress	fast	-	task/a-task	"
+expect_no_out "a-task	ready"
+expect_out "next	-"
+
+t "P1: rows that are not in progress carry - in the new columns"
+expect_out "b-task	blocked	full	a-task	-	-	-"
+
+t "P2: the owner is the author of the branch's own latest commit"
+GIT_AUTHOR_NAME="Sarah Dev" GIT_AUTHOR_EMAIL=sarah@example.com \
+  on_branch "$r" task/a-task src/a.txt "change"
+run_guard --root "$r" "$F"
+expect_out "task/a-task	Sarah Dev	"
+
+t "P3: the team roster's name is shown in place of the git name"
+printf -- '# config\n\n```yaml\nteam:\n  # <git-email>: <friendly first name>\n  sarah@example.com: Sarah\n```\n' > "$r/.sparkle/sparkle-config.md"
+git -C "$r" add -A && git -C "$r" commit -qm "roster"
+run_guard --root "$r" "$F"
+expect_out "task/a-task	Sarah	"
+expect_no_out "Sarah Dev"
+
+t "P4: a branch with no commits of its own falls back to the tip author, and says so"
+git -C "$r" branch -q feature/b-task
+run_guard --root "$r" "$F"
+expect_out "b-task	in-progress	full	a-task	feature/b-task	Sparkle Test (no branch commits yet)	plan"
+
+t "P5: a branch that exists only on the remote counts"
+on_branch "$r" task/c-task .sparkle/tasks/c-task.md "# c-task"
+git -C "$r" update-ref refs/remotes/origin/task/c-task task/c-task
+git -C "$r" branch -q -D task/c-task
+run_guard --root "$r" "$F"
+expect_out "c-task	in-progress	fast	a-task	origin/task/c-task	"
+
+t "P6: a done task stays done while its branch lingers"
+close_out "$r" a-task
+run_guard --root "$r" "$F"
+expect_out "a-task	done	fast	-	-	-	-"
+
+# --- the step column, full route ---
+
+r=$(mk_graph_repo)
+F="$r/.sparkle/roadmap/feat.md"
+
+t "S1: a full task's branch with no task file is at plan"
+on_branch "$r" feature/b-task src/scratch.txt "x"
+run_guard --root "$r" "$F"
+expect_out "feature/b-task	Sparkle Test	plan"
+
+t "S2: a task file whose phases are still the template's is at plan"
+on_branch "$r" feature/b-task "$TASKF" "$(full_task '- [ ] Phase 1: [phase name]')"
+run_guard --root "$r" "$F"
+expect_out "	plan"
+
+t "S3: an open design with no design document is at design"
+on_branch "$r" feature/b-task "$TASKF" "$(full_task "$TWO" '' '- [ ] Architecture design → pending')"
+run_guard --root "$r" "$F"
+expect_out "	design"
+
+t "S3: the template's design placeholder is not an open design"
+on_branch "$r" feature/b-task "$TASKF" "$(full_task "$TWO" '' '- [ ] [Architecture | User Journey | UI/UX | Algorithm] design → pending')"
+run_guard --root "$r" "$F"
+expect_out "	build phase 1/2"
+
+t "S3: another task's design document whose name contains this slug does not count"
+on_branch "$r" feature/b-task "$TASKF" "$(full_task "$TWO" '' '- [ ] Architecture design → pending')"
+on_branch "$r" feature/b-task .sparkle/creative/sub-b-task-notes.md "# not b-task's"
+run_guard --root "$r" "$F"
+expect_out "	design"
+
+t "S4: once the design document is on the branch, the task is at its first phase"
+on_branch "$r" feature/b-task .sparkle/creative/b-task-architecture.md "# design"
+run_guard --root "$r" "$F"
+expect_out "	build phase 1/2"
+
+t "S5: a built phase still pending its gate is at that gate"
+on_branch "$r" feature/b-task "$TASKF" "$(full_task '- [x] Phase 1: parse
+- [ ] Phase 2: render' "$(block 1 pending)")"
+run_guard --root "$r" "$F"
+expect_out "	build gate 1"
+
+t "S6: a built phase with changes requested says so"
+on_branch "$r" feature/b-task "$TASKF" "$(full_task '- [x] Phase 1: parse
+- [ ] Phase 2: render' "$(block 1 changes-requested)")"
+run_guard --root "$r" "$F"
+expect_out "	build changes-requested 1"
+
+t "S7: a built phase with no Trust Ledger block is named as missing its evidence"
+on_branch "$r" feature/b-task "$TASKF" "$(full_task '- [x] Phase 1: parse
+- [ ] Phase 2: render')"
+run_guard --root "$r" "$F"
+expect_out "	build missing-evidence 1"
+
+t "S8: with phase 1 approved, the task is at phase 2"
+on_branch "$r" feature/b-task "$TASKF" "$(full_task '- [x] Phase 1: parse
+- [ ] Phase 2: render' "$(block 1 approved)")"
+run_guard --root "$r" "$F"
+expect_out "	build phase 2/2"
+
+t "S9: every phase built and approved, with no reflection, is at reflect"
+on_branch "$r" feature/b-task "$TASKF" "$(full_task '- [x] Phase 1: parse
+- [x] Phase 2: render' "$(block 1 approved; block 2 approved)")"
+run_guard --root "$r" "$F"
+expect_out "	reflect"
+
+t "S10: with the reflection on the branch, the task is at ship"
+on_branch "$r" feature/b-task .sparkle/reflection/b-task-reflection.md "# reflection"
+run_guard --root "$r" "$F"
+expect_out "	ship"
+
+# --- the step column, fast route ---
+
+t "F1: a fast task with no change outside .sparkle/ is at task"
+on_branch "$r" task/a-task .sparkle/tasks/a-task.md "# a-task"
+run_guard --root "$r" "$F"
+expect_out "task/a-task	Sparkle Test	task"
+
+t "F2: once a commit changes code, the fast task is at reflect"
+on_branch "$r" task/a-task src/a.txt "change"
+run_guard --root "$r" "$F"
+expect_out "task/a-task	Sparkle Test	reflect"
+
+t "F3: with its reflection on the branch, the fast task is at ship"
+on_branch "$r" task/a-task .sparkle/reflection/a-task-reflection.md "# reflection"
+run_guard --root "$r" "$F"
+expect_out "task/a-task	Sparkle Test	ship"
+
+t "B1: --base sets the line a branch's own commits are counted from"
+# The code commit is on devline, not on the task branch, so against devline the
+# fast task has changed nothing yet; against the default base it has.
+r=$(mk_graph_repo)
+F="$r/.sparkle/roadmap/feat.md"
+on_branch "$r" devline src/other.txt "theirs"
+git -C "$r" branch -q task/a-task devline
+on_branch "$r" task/a-task .sparkle/tasks/a-task.md "# a-task"
+run_guard --root "$r" --base devline "$F"
+expect_out "task/a-task	Sparkle Test	task"
+run_guard --root "$r" "$F"
+t "B1: without --base, the base is --ref, and devline's commit counts as the branch's"
+expect_out "task/a-task	Sparkle Test	reflect"

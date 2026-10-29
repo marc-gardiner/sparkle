@@ -363,8 +363,9 @@ counting: `scripts/scout-measure.sh` measures each task's files in tokens, and
 `scripts/scout-graph-check.sh` refuses a graph with a missing field, a loop, a task over its
 context budget (40% of the window by default), or a number that does not match a fresh
 measurement. An open design question becomes its own task, ahead of the tasks that need its
-answer. `scripts/scout-ready.sh` reads which tasks are done from git — a task is done when its
-close-out document is on the metadata branch — so nothing has to be kept up to date by hand.
+answer. `scripts/scout-ready.sh` reads where every task stands from git — done when its
+close-out document is on the metadata branch, in progress (with its owner and the step it is at)
+when its branch exists — so nothing has to be kept up to date by hand.
 
 ### Commands
 

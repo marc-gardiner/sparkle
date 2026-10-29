@@ -26,9 +26,11 @@ Runs once at the start of a `/sparkle:*` invocation. The result is held in memor
    Exclude STALE branches from the in-flight set; record them under `stale[]`
    for `/sparkle:go cleanup` to prune. (`git fetch --prune` clears remote-tracking
    refs but never deletes local branches, so a merged+deleted branch lingers.)
-6. For each remaining (non-stale) in-flight branch:
-     git show <branch>:.sparkle/tasks/<slug>.md           (or roadmap path)
-7. Build in-memory index: { slug → (branch, worktree?, phase, last-commit, owner) }
+6. For each remaining (non-stale) in-flight branch, its step and owner come from
+   the plan view, not from reading the task file by hand:
+     scripts/scout-ready.sh --ref <metadata_branch> --base origin/<pr_target> <feature file>
+   (the task's in-progress row; a branch no graph lists has no step)
+7. Build in-memory index: { slug → (branch, worktree?, step, last-commit, owner) }
 8. Refresh .sparkle/.local/feature-index.json (advisory cache)
 ```
 
@@ -45,7 +47,7 @@ Notes:
 |---|---|
 | Which tasks/features are in-flight? | `feature/*`, `chore/*`, `task/*` branches (local + remote) |
 | Where is feature `<slug>` checked out? | `git worktree list` |
-| What phase is feature `<slug>` at? | `git show feature/<slug>:.sparkle/tasks/<slug>.md` |
+| What step is task `<slug>` at, and who owns it? | `scripts/scout-ready.sh` on its feature file — the plan view reads the branch tip for you |
 | What tasks are complete? | Core State on `metadata_branch`: `roadmap/<feat>` feature `status: completed` + the `completed/<slug>-closeout.md` entry. (The live `tasks/<slug>.md` is Work-Specific and rides to `pr_target` with the code, so it is NOT a completion truth-source when `pr_target != metadata_branch`; the COMPLETE marker on it is advisory. When collapsed, the task file lands on `metadata_branch` too and either source agrees.) |
 | Roadmap | `metadata_branch:.sparkle/roadmap/*` |
 | Learned rules | `metadata_branch:.sparkle/agent-rules/_learned/*` |
@@ -147,6 +149,8 @@ git log -1 --format='%ae|%an' <base_ref>..<branch>   # author email | author nam
 # authors. When collapsed the two refs are equal.
 ```
 
+`scripts/scout-ready.sh` applies this rule, roster lookup included, for every task in a Scout graph; work it out by hand only for a branch no graph lists.
+
 Using `git log -1 <branch>` (tip committer) misattributes: a branch freshly cut off its base ref with no dev commit yet reports the base-ref tip author — typically whoever squash-merged the last PR, not the feature's owner. Squash merges, `Co-Authored-By:` trailers, and rebases all skew the raw tip. The `<base_ref>..<branch>` range excludes shared history so the result is the first/only person who actually committed on this branch.
 
 **Resolve through the team roster when present.** If `.sparkle/sparkle-config.md` declares a `team:` map (git email → friendly first name — see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Team Roster), look up the author email (`%ae`) and display the friendly name; otherwise fall back to the raw author name (`%an`). This keeps every display (`status`, context line, `@you`) referring to real humans (`Sarah is mid-build`) instead of a skewed git handle. The roster self-populates as devs work, so an author may not be in it yet — the `%an` fallback covers that. If the range is empty (no branch-unique commit yet), fall back to the tip author with a `(no branch commits yet)` note.
@@ -165,7 +169,7 @@ Using `git log -1 <branch>` (tip committer) misattributes: a branch freshly cut 
       "slug": "fix-auth-null-pointer",
       "branch": "feature/fix-auth-null-pointer",
       "worktree": "~/sparkle-wt/myrepo/feature-fix-auth-null-pointer/",
-      "phase": "1/3",
+      "step": "build phase 1/3",
       "last_commit": "2026-06-11T13:22:41Z",
       "owner": "sarah"
     }
