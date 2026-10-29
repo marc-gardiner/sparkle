@@ -19,8 +19,8 @@ A hand-written `ux-patterns.md` is a **first-class supported input** to
 entirely; the scaffolded template leads with the cross-file consistency guardrail so
 hand authors see the rule on first contact.
 
-**Graph node**: `ops.ux-ingest`. `commands/ignite.md` has already run the entry lane
-and classified the subcommand before loading this file; `entry.phase-gate` executed
+`commands/ignite.md` has already run the entry lane and classified the subcommand
+before loading this file; the phase gate executed
 the **Phase Gate: /sparkle:ignite ux** section of `phase-gates.md`.
 
 ---
@@ -60,7 +60,7 @@ If both `--scaffold` and `--live-walk` are given, STOP with usage error.
 
 ### What the Phase Gate Covers
 
-`entry.phase-gate` checks:
+The phase gate checks:
 
 1. **Mode-specific input** — `--live-walk` requires a URL AND `.sparkle/e2e-config.md` (for persona credential resolution); STOPs if missing.
 2. **Existing file protection** — if `.sparkle/ux-patterns.md` exists AND `--force` is not set, STOPs with options.

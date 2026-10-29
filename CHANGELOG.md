@@ -59,9 +59,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Step 7's fix ceiling is one shared limit of 2.** The prose said 2 each for test, build
   and lint fixes; the ledger enforced 2 in total, which I9 now keeps. The TDD agent's
   `Trigger:` gains `Step 7 lint` and is required on every fix.
-- **`/sparkle:build` after a changes-requested gate now says what actually happens.** The
-  text said a re-run moves on to the next phase; the ledger stopped it. Step 2.4 now stops it
-  and says why.
+- **`/sparkle:build` asks a phase's gate again after `changes-requested`.** The text once
+  said a re-run moves on to the next phase; the ledger stopped it, and then Step 2.4 stopped
+  it with nothing to do but edit by hand. Now Step 2.4 prints the note and asks the gate
+  again once the human has made the change. The new answer replaces the verdict and keeps
+  the earlier one in an `earlier:` field on the same line, so the rework stays on record;
+  `scripts/phase-approval-check.sh` reads the first verdict, and is run after the write to
+  prove it reads the new one.
+- **No command opens, closes or checks a workflow position any more** (ROADMAP.md Phase 97).
+  Every `/sparkle:*` command, the build agents and their context files lose their ledger
+  writes, `--can-enter` checks and resume steps; node ids such as `build.phase-gate` become
+  plain step names ("phase approval"). `context/entry-lane.md` is a plain list of the
+  prologue's steps and when each does not apply; nothing records a skip. `/sparkle:build`
+  loses Step 2.5, which only opened ledger entries. `/sparkle:research` keeps "never overwrite
+  a partial run" (it moves the partial files to `_interrupted/` and starts fresh) and drops
+  its resume option and `## Research State`; `/sparkle:c4` keeps its manifest re-walk, which
+  skips unchanged directories and redoes missing output, without calling it a resume.
+- **The E2E gate's "task is built" check uses the reflect gate's test**:
+  `scripts/phase-approval-check.sh --all-built` for a full task, a commit outside `.sparkle/`
+  for a fast one, in place of `--can-enter verify.e2e-gate`.
+- **`taxonomy-lint.sh` T-009 warns that a leftover `## Workflow Provenance` or
+  `## Research State` section is safe to delete.** Both left `taxonomy://TASK_SECTIONS`. It is
+  a warning, so task files written before 11.0.0 still build.
+- **The Hello World smoke check's E5 reads git, not the ledger**: a commit on any branch adds
+  the task's close-out (ship writes it on the task branch or on `chore/sparkle-admin`). E6,
+  which ran the ledger validator, is gone.
 - **The record that the build's quality agents ran now has its own hook, and records only
   agents that ran.** `hooks/dispatch-record.sh` appends one line per subagent dispatch to
   `<git common dir>/sparkle-dispatches.log`, the log `scripts/commit-guard.sh` C6 reads to
@@ -88,6 +110,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the session's file, so `subagents_aggregate` was 0 on every record. It now reads both
   (`telemetry_schema` 3). `benchmark/metrics.py` already did; records before schema 3 undercount
   every session that dispatched an agent.
+
+### Removed
+
+- **The workflow ledger, the workflow graph, and what read them** (ROADMAP.md Phase 97).
+  Sparkle no longer records where a half-finished task stopped. A command that dies is run
+  again; `/sparkle:build` builds the first phase not yet ticked, and `/sparkle:go` reads where
+  each task stands from git (`scripts/scout-ready.sh`). Removed: the task file's
+  `## Workflow Provenance` section, `scripts/provenance-validator.sh`,
+  `scripts/workflow-position.sh`, `scripts/graph-validator.sh`, their six `scripts/lib/*.awk`
+  parsers, `hooks/workflow-transition-guard.sh` and its two `hooks.json` entries,
+  `graph/workflow-graph.yaml`, `context/workflow-graph.md`, and their tests: the bug-hunt
+  cases for BUG-12, 23, 38, 45, 46, 48 and 49, and the `phase86-mutants.tsv` rows that
+  patched the removed files (BUG-64 to 68). The BUG-66 row for `protected-branch-guard.sh`
+  stays, now guarded by that hook's own test file.
+  What the ledger enforced is kept where it guards quality: a phase starts only after the
+  previous one is approved, and fix loops stop at their ceiling (both added above). Lost on
+  purpose: amend/replan/restart events, the record of a skipped step, and a record that the
+  human approved the plan (`/sparkle:plan` still asks).
+
 
 ## [10.0.0] - 2026-10-29
 

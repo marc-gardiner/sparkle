@@ -2,8 +2,9 @@
 # Repro tests for the authorization/backstop hooks.
 # See .untracked/bug-hunt-2026-08-28.md.
 #
-# Every bug in this file — BUG-21, BUG-22 and BUG-23 — is fixed, so every case
-# here runs unconditionally as a regression test. tests/bug-hunt/gate.sh is
+# Every bug in this file — BUG-21 and BUG-22 — is fixed, so every case here runs
+# unconditionally as a regression test. BUG-23's cases left with
+# hooks/workflow-transition-guard.sh (ROADMAP.md Phase 97). tests/bug-hunt/gate.sh is
 # still sourced because the sibling files' PR3-PR5 cases need it.
 
 . "$(dirname "$0")/gate.sh"
@@ -86,63 +87,3 @@ t "BUG-22 control: without realpath, a genuine plugin path is still approved"
     | PATH="$stub:$PATH" bash "$AUTO_APPROVE_HOOK" 2>&1)
   STATUS=$?
   expect_exit 0
-
-# ---------------------------------------------------------------------------
-# BUG-23  hooks/workflow-transition-guard.sh — FIXED, kept as a regression test
-#
-# The guard used to resolve the repo and branch by running `git rev-parse` /
-# `git branch --show-current` in the HOOK's OWN cwd. It never read the `-C
-# <dir>` argument out of the command, and never fell back to the payload's
-# `.cwd` — both of which its two sibling hooks in the same directory do.
-#
-# Sparkle commits from a worktree with `git -C "$WT" commit`
-# (build-orchestrator-agent Step 11) while the session's cwd is the main repo,
-# which is typically on a protected branch. `case "$BRANCH" in feature/*|task/*`
-# then failed and the hook exited 0 — so the backstop was off for exactly the
-# commits it was built to watch. It now resolves `-C`, then `.cwd`, then here.
-# ---------------------------------------------------------------------------
-
-mk_worktree_fixture() { # prints "<main-repo> <worktree>"
-  local main wt
-  main=$(mktemp -d "$TEST_TMP/main.XXXXXX")
-  {
-    git -C "$main" init -q -b main
-    git -C "$main" config user.email "test@example.invalid"
-    git -C "$main" config user.name "Sparkle Test"
-    git -C "$main" config commit.gpgsign false
-    mkdir -p "$main/.sparkle/tasks"
-    # A ledger that does NOT validate: the node is not on the graph.
-    cat > "$main/.sparkle/tasks/add-auth.md" <<'TASKEOF'
-# add-auth
-
-## Workflow Provenance
-
-```yaml
-provenance:
-  - node: totally.bogus-node
-    entered: 2026-01-01T00:00:00Z
-```
-TASKEOF
-    git -C "$main" add -A
-    git -C "$main" commit -qm baseline
-    git -C "$main" branch feature/add-auth
-  } >/dev/null 2>&1
-  wt="${main}-wt"
-  git -C "$main" worktree add -q "$wt" feature/add-auth >/dev/null 2>&1
-  printf '%s %s' "$main" "$wt"
-}
-
-t "BUG-23: a 'git -C <worktree> commit' on an invalid ledger is blocked"
-  read -r main wt <<< "$(mk_worktree_fixture)"
-  OUTPUT=$(cd "$main" && printf '{"tool_name":"Bash","tool_input":{"command":"git -C %s commit -m x"},"cwd":"%s"}' "$wt" "$wt" \
-    | bash "$TRANSITION_HOOK" 2>&1)
-  STATUS=$?
-  expect_exit 2
-  expect_out "workflow ledger does not validate"
-
-t "BUG-23 control: the same commit with cwd INSIDE the worktree is blocked"
-  read -r main wt <<< "$(mk_worktree_fixture)"
-  OUTPUT=$(cd "$wt" && printf '{"tool_name":"Bash","tool_input":{"command":"git commit -m x"},"cwd":"%s"}' "$wt" \
-    | bash "$TRANSITION_HOOK" 2>&1)
-  STATUS=$?
-  expect_exit 2

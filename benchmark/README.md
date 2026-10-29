@@ -30,7 +30,7 @@ config for that fixture's sequence.
   analysis. Drives `/sparkle:task` → `/sparkle:reflect` →
   `/sparkle:ship`, then checks the fixture's git history for what each step
   must leave behind: the task branch and task file, a committed code
-  change, the reflection, and a ledger entry for `land.pr`
+  change, the reflection, and a commit adding the task's close-out
   (`check_end_state()`, E0–E5). A step that stops politely and explains
   why raises no error, so "every step returned" alone once printed SMOKE
   PASS over a run that reflected and shipped nothing.

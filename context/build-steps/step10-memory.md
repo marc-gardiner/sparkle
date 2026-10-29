@@ -1,6 +1,6 @@
 ### Step 10: Update Sparkle files (ORCHESTRATOR ACTION - CRITICAL)
 
-**Purpose**: The orchestrator MUST perform these Sparkle file updates. This is NOT delegated to a subagent. All edits happen in the active feature-branch checkout (the permitted exception to the git-show rule) and are committed to the feature branch in Step 11. In v2 there is no registry file and no narrative progress log — the task file's ledger is the execution record and `git log` on the branch is the timeline. (The Documentation Agent already updated standards.md / technology.md / product.md in the feature checkout during Step 9, if needed.)
+**Purpose**: The orchestrator MUST perform these Sparkle file updates. This is NOT delegated to a subagent. All edits happen in the active feature-branch checkout (the permitted exception to the git-show rule) and are committed to the feature branch in Step 11. In v2 there is no registry file and no narrative progress log — the task file (ticked phases + Trust Ledger) is the execution record and `git log` on the branch is the timeline. (The Documentation Agent already updated standards.md / technology.md / product.md in the feature checkout during Step 9, if needed.)
 
 **ORCHESTRATOR ACTIONS (perform in order):**
 
@@ -40,10 +40,8 @@ The orchestrator MUST directly edit the task file (in the feature-branch checkou
 
 1. ✓ `tasks/<slug>.md`: Phase checkbox changed from `[ ]` to `[x]` in Implementation Roadmap
 2. ✓ `tasks/<slug>.md`: this phase's `## Trust Ledger` block is present and its
-     `adversarial:` / `verifier:` / `standards:` fields are filled from the subagent returns
-3. ✓ `tasks/<slug>.md` ledger: `build.build` is still open (Step 11 closes it, after
-     the commit lands) and the ledger validates:
-     `bash ${CLAUDE_PLUGIN_ROOT}/scripts/provenance-validator.sh .sparkle/tasks/<slug>.md`
+     `adversarial:` / `verifier:` / `standards:` fields are filled from the subagent returns,
+     and its `phase_gate` is `{verdict: pending}`
 
 **If any validation fails:**
 - Log: "⚠️ Sparkle validation failed: [which file]"

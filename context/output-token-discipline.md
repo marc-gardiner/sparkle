@@ -25,8 +25,8 @@ on **easy/scoped/mechanical** work but can shallow out **hard reasoning**. So pr
 
 1. **Emit deltas, not full re-prints.** The biggest Sparkle win: the orchestrator updates
    execution state with a one-line delta (`Step 6 → COMPLETE · 2 batches · 14 tests`),
-   not a re-print of the whole `## Workflow Provenance` block every step. Write the full
-   block only at phase boundaries / for crash-recovery checkpoints.
+   not a re-print of the whole task file section every step. Write a full block (the
+   phase's `## Trust Ledger` entry) only at phase boundaries.
 2. **Compress checklists/reports** to a one-line status + only the fields that vary.
 3. **Suppress preamble/postamble** — no "Here's what I'll do…", no "In summary…".
 4. **Don't restate context** — never re-echo the task, re-quote a file just read, or

@@ -15,17 +15,8 @@ BUG-62-noall	hooks/secrets-scan-guard.sh	    if commits_all "$seg" || commits_pa
 BUG-62-nocluster	hooks/secrets-scan-guard.sh	(-[a-zA-Z]*a[a-zA-Z]*|--all)	(-a|--all)	tests/hooks/secrets-scan-guard
 BUG-63-revert	hooks/auto-approve-plugin-reads.sh	-	<REVERT>	tests/hooks/auto-approve
 BUG-63-noevent	hooks/auto-approve-plugin-reads.sh	"hookEventName":"PermissionRequest",	<EMPTY>	tests/hooks/auto-approve
-BUG-64-revert	hooks/workflow-transition-guard.sh	-	<REVERT>	tests/hooks/workflow-transition-guard
-BUG-64-taskonly	hooks/workflow-transition-guard.sh	  Task|Agent)	  Task)	tests/hooks/workflow-transition-guard
-BUG-65-revert	hooks/workflow-transition-guard.sh	-	<REVERT>	tests/hooks/workflow-transition-guard
-BUG-65-cwd	hooks/workflow-transition-guard.sh	    dir=$(dirname "$FP")	    dir="${HOOK_CWD:-.}"	tests/hooks/workflow-transition-guard
-BUG-66-revert	hooks/workflow-transition-guard.sh	-	<REVERT>	tests/hooks/workflow-transition-guard
-BUG-66-revert	hooks/protected-branch-guard.sh	-	<REVERT>	tests/hooks/workflow-transition-guard
+BUG-66-revert	hooks/protected-branch-guard.sh	-	<REVERT>	tests/hooks/protected-branch-guard
 BUG-66-nocd	hooks/lib/hook-common.sh	    if [ -n "$c" ]; then base=$(_hook_join "$base" "$c"); continue; fi	    if [ -n "$c" ]; then continue; fi	tests/hooks/
-BUG-67-revert	scripts/lib/provenance-validate.awk	-	<REVERT>	tests/scripts/provenance-validator
-BUG-67-noresume	scripts/lib/provenance-validate.awk	    else resuming = 1	    else resuming = 0	tests/scripts/provenance-validator
-BUG-68-revert-ledger	scripts/lib/ledger-parse.awk	-	<REVERT>	tests/scripts/provenance-validator
-BUG-68-revert-graph	scripts/lib/graph-parse.awk	-	<REVERT>	tests/scripts/provenance-validator
 BUG-69-revert	scripts/pr-body-guard.sh	-	<REVERT>	tests/scripts/pr-body-guard
 BUG-69-nomultiline	scripts/pr-body-guard.sh	if (inc) { i = index(line, "-->"); if (!i) { line = ""; break }; line = substr(line, i + 3); inc = 0 }	if (inc) { inc = 0 }	tests/scripts/pr-body-guard
 BUG-70-revert	scripts/adversarial-guard.sh	-	<REVERT>	tests/scripts/adversarial-guard

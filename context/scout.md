@@ -18,9 +18,7 @@ A one-file fix is not exempt: it becomes a graph of one task. That is the point 
 measurement decides that it is small.
 
 Scout writes no task file. A task file is written when that task's session starts
-(`spec.intake`, `/sparkle:task <task-slug>`), from its entry in the graph. Scout records nothing
-on a ledger: no task file exists yet, the same reason `/sparkle:research --topic` records nothing
-(`context/workflow-graph.md`).
+(intake, `/sparkle:task <task-slug>`), from its entry in the graph.
 
 ## The steps
 

@@ -49,19 +49,16 @@ Resolution options:
 
 ### Task File → Reflection Document
 
-**When**: A command finds `learn.reflect` closed on the ledger and needs the reflection document.
+**When**: A command needs the task's reflection document (ship's close-out reads it).
 
 **Check**: Verify the document exists on the branch tip: `git show <branch>:.sparkle/reflection/<slug>-reflection.md`.
 
 **If missing**:
 ```
-REFERENCE ERROR: <slug> has learn.reflect closed on its ledger but no
-reflection document at .sparkle/reflection/<slug>-reflection.md on <branch>.
+REFERENCE ERROR: <slug> has no reflection document at
+.sparkle/reflection/<slug>-reflection.md on <branch>.
 
-Resolution options:
-- Re-run reflection: /sparkle:reflect <slug>
-- Record an amend if reflection was not actually completed — do not hand-edit
-  the ledger to match
+Resolution: run reflection — /sparkle:reflect <slug>
 ```
 **STOP** — do not proceed.
 

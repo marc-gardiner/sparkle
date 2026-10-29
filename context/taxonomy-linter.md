@@ -58,11 +58,14 @@ and does not block** — that split is the shipped behaviour and the script pres
 3. **`##`-level headings are checked against `taxonomy://TASK_SECTIONS` (T-009), which did
    not exist until 2026-08-16.** Before that there was no set to check them against: a task
    file legitimately carries `## Task Description`, `## Implementation Roadmap` and
-   `## Workflow Provenance`, so a rule without the set would have fired on every file ever
+   `## Trust Ledger`, so a rule without the set would have fired on every file ever
    written. Declaring the set is what made the rule possible. The old rule text — "every
    `## ` and `### ` heading inside the `## Specification` section (up to the next `## `
    heading)" — remains incoherent as written and is not what T-009 does: T-009 is
-   file-scoped, not Specification-scoped.
+   file-scoped, not Specification-scoped. A section that was removed gets its own hint
+   rather than the generic one: a leftover `## Workflow Provenance` or `## Research State`
+   says "Removed by ROADMAP.md Phase 97; safe to delete", so task files written before
+   that phase warn without blocking.
 4. **A malformed `Work Item Type` still classifies the task.**
    `NFR Infrastructure (analytical deliverable)` is a T-002 violation *and* an NFR task,
    so T-005, T-008 and T-010 report in the same run rather than one rerun later. A file

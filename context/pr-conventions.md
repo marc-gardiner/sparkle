@@ -120,16 +120,16 @@ Everything in § 1 applies. Sparkle adds source artifacts, so one beat that a pl
 
 ## 2.1 `Where it deviated`
 
-Its own section, placed directly after `Intent` and before `Story`: where the work departed from the approved plan, and why. Source: `tasks/<slug>.md` plan vs execution state.
+Its own section, placed directly after `Intent` and before `Story`: where the work departed from the approved plan, and why. Source: the plan in `tasks/<slug>.md` against what the branch shows — its commits, the `## Trust Ledger` blocks (phase-gate verdicts, `changes-requested` answers), and the reflection.
 
 **This is the highest-value beat Sparkle can add**, and it is mandatory once the artifacts exist — including when nothing deviated, which is stated explicitly rather than omitted. A reviewer's real question is never "what does this do" (the diff says that); it is *"where did this stop matching the plan, and did anyone notice?"* State it, or the reviewer has to reconstruct it from the diff.
 
-It is not the same beat as `Story`: `Where it deviated` is one specific fact placed where a reviewer looks for it first; `Story` is the fuller narrative. Until the provenance ledger lands (`ROADMAP.md` — workflow graph I), this beat is written by the agent and the guard can only check that it is present and non-empty. Once provenance exists it becomes derived, and a body claiming three phases where the task file records four is a blocking failure.
+It is not the same beat as `Story`: `Where it deviated` is one specific fact placed where a reviewer looks for it first; `Story` is the fuller narrative. This beat is written by the agent from those sources, and the guard can only check that it is present and non-empty.
 
 ## 2.2 Beats that gain a link or citation
 
 - A 💡 **Decided** beat that corresponds to a creative-phase decision links the decision document (`creative/<slug>-*.md`).
-- A beat driven by a specific `/sparkle:*` command cites that command, sourced from the workflow provenance ledger (`tasks/<slug>.md` § Workflow Provenance) — e.g. "🔀 **Pivot** — after `/sparkle:build` phase 2 surfaced X." The citation is derived from the ledger, never asserted freehand; if the ledger doesn't tie a command to that beat, the beat states the fact without inventing one.
+- A beat driven by a specific `/sparkle:*` command cites that command, sourced from the branch's commits (each command commits under its own message, e.g. `build(<slug>): …`) or the Trust Ledger — e.g. "🔀 **Pivot** — after `/sparkle:build` phase 2 surfaced X." The citation is derived from those, never asserted freehand; if nothing on the branch ties a command to that beat, the beat states the fact without inventing one.
 - `Verification` bullets sourced from build execution state cite phase-gate verdicts, `commit-guard.sh` results, and E2E report status directly rather than re-describing them.
 - A closing line — `Related: roadmap/<feat-slug>.md` — names the roadmap feature or task slug, when one exists.
 
@@ -218,15 +218,15 @@ Code-level impact is deliberately excluded from this table — it is what the ex
 - **Context** — new external integration: Stripe Refunds API.
 ```
 
-**Enforcement is staged, same posture as 2.1 before the provenance ledger existed.** Informational only until Phase 30's `spec.c4-gate` and the manifest-diff plumbing exist end-to-end. `pr-body-guard.sh` gains a blocking check — a claimed level must match the manifest diff, an omitted level must correspond to an actual unchanged hash — only once that data is reliably derivable. Shipping the block before its check exists would be exactly the self-attested-claim problem § 1.3 already rules out for author-written checkboxes.
+**Enforcement is staged, same posture as 2.1.** Informational only until Phase 30's C4 gate and the manifest-diff plumbing exist end-to-end. `pr-body-guard.sh` gains a blocking check — a claimed level must match the manifest diff, an omitted level must correspond to an actual unchanged hash — only once that data is reliably derivable. Shipping the block before its check exists would be exactly the self-attested-claim problem § 1.3 already rules out for author-written checkboxes.
 
 ## 2.7 The trust package (generated, mandatory once the Trust Ledger exists)
 
 **Renders after `Verification`**, last in the body. It is the artifact `docs/guiding-principles.md` Lens 4 (Reviewer Load: Route, Prove, Bound) states — one screen a human reads to decide whether the PR is safe to merge, when an agent-authored change has no track record to lean on (§ 1.1).
 
-`/sparkle:ship` assembles it in `land.pr` per `${CLAUDE_PLUGIN_ROOT}/context/ship/trust-package.md` from artifacts that already exist — the task file's `## Trust Ledger` blocks (verifier verdict, standards result, mutation score, survivors, adversarial tests kept, `deliberately_not_tested`, phase-gate verdicts), the provenance ledger (which optional gates ran), the E2E report, and the reflection's deferred findings. **It transcribes and cites; it computes nothing** — every line names the agent, phase, or artifact that settled it (Lens 4 § Prove).
+`/sparkle:ship` assembles it when it opens the PR, per `${CLAUDE_PLUGIN_ROOT}/context/ship/trust-package.md` from artifacts that already exist — the task file's `## Trust Ledger` blocks (verifier verdict, standards result, mutation score, survivors, adversarial tests kept, `deliberately_not_tested`, phase-gate verdicts), the E2E report, and the reflection's deferred findings. **It transcribes and cites; it computes nothing** — every line names the agent, phase, or artifact that settled it (Lens 4 § Prove).
 
-Shape: one line per evidence class — **Tests, Mutation, Adversarial tests, Standards, E2E, Spec, Human gates** (E2E and Spec only when they ran) — then a **`### Not covered`** list. `### Not covered` is not optional: a package that lists only green is an advert. It carries every mutation survivor, every deliberately-untested path, every deferred reflection debt item, every still-open E2E finding, every optional gate the itinerary lists that no phase entered, every budget-ceiling or replan event, and — when the Story Complete spec check ran — what `nsm-validate` does not check and its known open gaps — each citing its source.
+Shape: one line per evidence class — **Tests, Mutation, Adversarial tests, Standards, E2E, Spec, Human gates** (E2E and Spec only when they ran) — then a **`### Not covered`** list. `### Not covered` is not optional: a package that lists only green is an advert. It carries every mutation survivor, every deliberately-untested path, every deferred reflection debt item, every still-open E2E finding, and — when the Story Complete spec check ran — what `nsm-validate` does not check and its known open gaps — each citing its source.
 
 **Bound**: one screen. If the section needs a long body to be navigable, the change probably needed splitting (§ 1.7, Lens 4 § Bound).
 

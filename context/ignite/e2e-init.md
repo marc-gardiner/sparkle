@@ -13,8 +13,8 @@ parallelism cap, isolation strategy, and screenshot retention.
 ergonomics). That section is written by `/sparkle:ignite`'s default flow and edited
 freely by users.
 
-**Graph node**: `ops.e2e-init`. `commands/ignite.md` has already run the entry lane
-and classified the subcommand before loading this file; `entry.phase-gate` executed
+`commands/ignite.md` has already run the entry lane and classified the subcommand
+before loading this file; the phase gate executed
 the **Phase Gate: /sparkle:ignite e2e** section of `phase-gates.md`, whose only
 behaviour is the soft overwrite prompt in `§ Overwrite Prompt` below.
 
@@ -53,7 +53,7 @@ Remaining $ARGUMENTS:
 
 ### Overwrite Prompt
 
-`entry.phase-gate` has no hard checks here. Its only behaviour: if
+The phase gate has no hard checks here. Its only behaviour: if
 `.sparkle/e2e-config.md` already exists, prompt:
 
 ```

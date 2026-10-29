@@ -4,6 +4,3 @@
 *.sh text eol=lf
 *.py text eol=lf
 *.awk text eol=lf
-# The workflow graph is parsed by scripts/lib/graph-parse.awk, which strips a
-# trailing CR itself (BUG-68); this keeps the committed checkout LF regardless.
-graph/*.yaml text eol=lf

@@ -7,7 +7,7 @@
 
 **IMPORTANT - Responsibility Split:**
 - **Documentation Agent (Step 9)**: Inline comments, technology.md, standards.md, diagrams, READMEs (all edited in the feature-branch checkout; committed to the feature branch at Step 11)
-- **Orchestrator (Step 10)**: tasks/<slug>.md phase completion and the ledger
+- **Orchestrator (Step 10)**: tasks/<slug>.md phase completion and the Trust Ledger
 
 **Task tool call** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
 ```
@@ -55,7 +55,7 @@ conventions or architecture changed
 
 ## NOT YOUR SCOPE (Orchestrator handles these in Step 10)
 - DO NOT touch tasks/<slug>.md at all — neither its phase checkboxes nor its
-  workflow ledger. Both are the orchestrator's
+  Trust Ledger. Both are the orchestrator's
 
 ## Output Requirements
 1. Add appropriate inline documentation
