@@ -60,6 +60,20 @@
 #                       which is exactly the signal context/iron-law.md names as
 #                       beyond the current context, not a reason to spend another
 #                       attempt on it.
+#   I9 ceiling          no fix loop applied more fixes than its ceiling. Counted from the
+#                       logs whose `Fix Applied: yes`, per loop:
+#                         batch-<id>-iter-<N>.md   3 per batch (build Step 6)
+#                         tdd-<phase>-iter-<N>.md  2 per phase whose `Trigger:` names Step 7
+#                                                  (test, build and lint share it), and 2
+#                                                  whose `Trigger:` names Step 8 (standards
+#                                                  or adversarial findings)
+#                       A tdd- fix log whose Trigger names neither step fails: its ceiling
+#                       cannot be told. Any other filename has no ceiling here. These are
+#                       the loop budgets the workflow ledger carried until ROADMAP.md Phase
+#                       97, where the count came from entries the orchestrator wrote about
+#                       itself; the logs are written per fix and gated above. A ceiling is
+#                       a limit, not a target: context/iron-law.md escalates on what the
+#                       investigation shows, usually well before it.
 #
 # Exit 0 = PASS, 1 = FAIL (prints every violation), 2 = usage/error.
 
@@ -106,7 +120,7 @@ done
 parse_log() {
   awk '
     BEGIN {
-      nl = split("Fix Applied|Root Cause|Falsifying Observation|Reproduction", LBL, "|")
+      nl = split("Fix Applied|Root Cause|Falsifying Observation|Reproduction|Trigger", LBL, "|")
     }
     {
       if ($0 ~ /^[[:space:]]*[*]*Fix Applied[*]*:/) decl++
@@ -153,8 +167,9 @@ violations=0
 report() { violations=$((violations + 1)); printf '  %s\n' "$1"; }
 
 i8_input=""
+declare -A I9_FIXES=() I9_CEIL=()
 for log in "$@"; do
-  declared=0; applied=""; cause=""; falsifier=""; repro=""; has_cause=0; has_falsifier=0; has_repro=0
+  declared=0; applied=""; cause=""; falsifier=""; repro=""; trigger=""; has_cause=0; has_falsifier=0; has_repro=0
   entries=()
   while IFS=$'\037' read -r kind a b; do
     case "$kind" in
@@ -165,6 +180,7 @@ for log in "$@"; do
           "Root Cause") cause="$b" ;;
           "Falsifying Observation") falsifier="$b" ;;
           "Reproduction") repro="$b" ;;
+          "Trigger") trigger="$b" ;;
         esac ;;
       HAS)
         case "$a" in
@@ -186,6 +202,22 @@ for log in "$@"; do
     # earlier iteration — I8 then named the wrong iteration as the offender
     # (BUG-11, ROADMAP.md Phase 54).
     i8_input+=$(printf '%s\037%05d\037%s\037%s\037%s' "$key" "$((10#$n))" "$applied" "$repro" "$log")$'\n'
+
+    # I9 counts applied fixes per loop. Which loop a tdd- log belongs to is its
+    # Trigger, because Steps 7 and 8 both write tdd-<phase> logs.
+    if [ "$applied" = "yes" ]; then
+      loop=""
+      case "$key" in
+        batch-*) loop="$key"; I9_CEIL[$loop]=3 ;;
+        tdd-*)
+          case "$trigger" in
+            *"Step 7"*) loop="$key (Step 7)"; I9_CEIL[$loop]=2 ;;
+            *"Step 8"*) loop="$key (Step 8)"; I9_CEIL[$loop]=2 ;;
+            *) report "I9 ceiling: $log applied a fix but its 'Trigger:' names neither Step 7 nor Step 8, so its loop's ceiling cannot be told" ;;
+          esac ;;
+      esac
+      [ -n "$loop" ] && I9_FIXES[$loop]=$(( ${I9_FIXES[$loop]:-0} + 1 ))
+    fi
   fi
 
   if [ "$declared" -eq 0 ]; then
@@ -256,6 +288,12 @@ if [ -n "$i8_rows" ]; then
     prev_key="$key"; prev_applied="$applied"; prev_repro="$repro"
   done <<< "$i8_rows"
 fi
+
+for loop in "${!I9_FIXES[@]}"; do
+  if [ "${I9_FIXES[$loop]}" -gt "${I9_CEIL[$loop]}" ]; then
+    report "I9 ceiling: $loop applied ${I9_FIXES[$loop]} fixes, over its ceiling of ${I9_CEIL[$loop]} — escalate to a human"
+  fi
+done
 
 if [ "$violations" -gt 0 ]; then
   printf 'investigation-guard: FAIL (%s violation(s) across %s log(s))\n' "$violations" "$#"
