@@ -4660,10 +4660,10 @@ workflow graph, and the complexity levels deleted (`context/complexity-evaluatio
       Test agents. Leave other sites alone until that one has landed. Build Phase 34's
       `model-tier-lint.sh` here (it does not exist yet), diffing each agent's frontmatter
       against the map, and check that Phase 34 item off.
-- [ ] **Calibrate the estimate.** Telemetry records `peak_context` per agent since 9.4.0, and
-      the reflection now asks whether the task fit its estimate. What is left: record Scout's
-      estimate against the measured peak per task and print the ratio at close-out. Set the
-      tolerance after the first ten tasks of data rather than inventing one now.
+- [ ] **Calibrate the estimate.** Every close-out now records its `Peak context` against
+      `Scout estimate`, with the ratio (`scripts/closeout-usage.sh`, Phase 97), and the
+      reflection asks whether the task fit. What is left: set the tolerance after the first ten
+      tasks of data rather than inventing one now.
 - [ ] **Re-measure before a task starts** (D7). `scout-graph-check.sh --drift <slug>` (9.4.0)
       re-measures one task and reports the drift. What is left: run it as a task's session
       starts (`/sparkle:task <slug>` Step 3, `/sparkle:plan` Step 0.1), and once calibration has
@@ -5114,17 +5114,6 @@ the matching cases in `tests/bug-hunt/` (check `phase86-mutants.tsv` for rows th
       `context/workflow-graph.md`, `context/entry-lane.md`, the `ops` lane) and keep a piece
       only if a reader has no other source. The graph, its validators, the hook, the parsers
       and the two context files come to 2,890 lines across 13 files (`wc -l`, 2026-10-29).
-- [ ] **Record how each task was done, in its close-out.** Add to the close-out's `## Metadata`
-      (`context/stages/closeout.md`): the model(s) that ran, the session's tokens used, and
-      Scout's `est_context_tokens` and `measured_tokens` for the task beside them. Who and when
-      come from the commit that lands the close-out, so they are read from git, not written by
-      hand. Tokens used come from the session transcript (`templates/claude_telemetry.py`
-      already sums them per session), not from the model's own report. Used against estimated
-      is the data Phase 89's calibration item needs.
-- [ ] **Extend `scripts/scout-ready.sh` into the plan view.** Add the in-progress state and its
-      owner (from branches, as `context/discovery.md` already finds them) and, for done tasks,
-      the close-out's who/model/tokens. This is what `/sparkle:go` and Phase 80 read in place
-      of `scripts/workflow-position.sh`.
 - [ ] **Update `scripts/hello-world-check.sh` and the benchmark harness** if either reads the
       ledger to judge a run.
 - [ ] **Say what is deliberately out of scope.** No replacement resume mechanism. No record of
