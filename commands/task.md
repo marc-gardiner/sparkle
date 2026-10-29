@@ -234,7 +234,8 @@ Next likely: /sparkle:plan <slug>
 
 Run `scripts/scout-ready.sh --ref <metadata_branch>` on the task's feature file. A task whose
 state is `blocked` cannot start: print the tasks it waits on and stop. A task that is `done`
-has already landed: say so and stop.
+has already landed: say so and stop. A task that is `in-progress` already has a branch: Step 3.2
+offers to pick it up.
 
 The slug is the graph entry's slug — the canonical identifier and the display label
 everywhere. Never derive a second one or invent a numeric ID.

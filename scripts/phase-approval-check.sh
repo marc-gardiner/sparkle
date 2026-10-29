@@ -25,9 +25,8 @@
 # 4.2) has no phases and passes here. Whether a fast task's change was made is a git
 # question the caller answers (a commit on the branch outside .sparkle/).
 #
-# The Trust Ledger's own example block (`- phase: [N]`) is not a phase: only a numeric
-# `phase:` counts. Only `### Phases` lines of the form `- [x] Phase <N>` are phases;
-# the New Source Files checkboxes are not.
+# What counts as a phase, and why the Trust Ledger's example block does not, is
+# scripts/lib/task-phases.awk's to say.
 #
 # Usage:
 #   phase-approval-check.sh <task-file> [--all-built]
@@ -50,45 +49,15 @@ done
 [ -n "$TASK" ] || die "usage: phase-approval-check.sh <task-file> [--all-built]"
 [ -f "$TASK" ] || die "task file not found: $TASK"
 
-# One read. Emits:
-#   ROADMAP                the file has an `## Implementation Roadmap` section
-#   P <n> <ticked 0|1>     one `### Phases` line
-#   B <n>                  a Trust Ledger block for phase <n>
-#   V <n> <verdict>        that block's phase_gate verdict (empty when it has none)
-parsed=$(awk '
-  { sub(/\r$/, "") }
-  /^## / {
-    sec = $0; sub(/^## +/, "", sec); sub(/[[:space:]]+$/, "", sec)
-    sub3 = ""
-    if (sec == "Implementation Roadmap") print "ROADMAP"
-    next
-  }
-  /^### / { sub3 = $0; sub(/^### +/, "", sub3); sub(/[[:space:]]+$/, "", sub3); next }
-  sec == "Implementation Roadmap" && sub3 == "Phases" && /^[[:space:]]*[-*] \[[ xX]\] Phase [0-9]+/ {
-    t = ($0 ~ /\[[xX]\]/) ? 1 : 0
-    n = $0; sub(/^.*\] Phase /, "", n); sub(/[^0-9].*$/, "", n)
-    print "P\t" n "\t" t
-    next
-  }
-  sec == "Trust Ledger" && /^[[:space:]]*-[[:space:]]+phase:/ {
-    v = $0; sub(/^[^:]*:[[:space:]]*/, "", v); sub(/[[:space:]]*(#.*)?$/, "", v)
-    cur = (v ~ /^[0-9]+$/) ? v : ""
-    if (cur != "") print "B\t" cur
-    next
-  }
-  sec == "Trust Ledger" && cur != "" && /^[[:space:]]*phase_gate:/ {
-    v = $0
-    if (match(v, /verdict:[[:space:]]*"?[a-z-]+/)) {
-      v = substr(v, RSTART, RLENGTH); sub(/^verdict:[[:space:]]*"?/, "", v)
-    } else v = ""
-    print "V\t" cur "\t" v
-  }
-' "$TASK")
+# One read, through the parser scout-ready.sh's step column shares
+# (scripts/lib/task-phases.awk lists what it emits).
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+parsed=$(awk -f "$SCRIPT_DIR/lib/task-phases.awk" "$TASK")
 
 has_roadmap=0
 declare -A TICKED=() BLOCK=() VERDICT=()
 ORDER=()
-while IFS=$'\t' read -r kind a b; do
+while IFS=$'\t' read -r kind a b _; do
   case "$kind" in
     ROADMAP) has_roadmap=1 ;;
     P) ORDER+=("$a"); TICKED[$a]="$b" ;;
