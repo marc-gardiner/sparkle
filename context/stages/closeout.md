@@ -3,8 +3,8 @@
 `/sparkle:ship` loads this. Every task gets a close-out document, whatever its route: the file
 `.sparkle/completed/<slug>-closeout.md` reaching the metadata branch is what marks the task `done`
 in its feature's graph (`scripts/scout-ready.sh`). No close-out, and the tasks waiting on this one
-stay blocked. For a small `fast` task the document can be a few lines — Summary, Files Changed, and
-Testing — but it must exist, under exactly that name.
+stay blocked. For a small `fast` task the document can be a few lines — the usage lines, Summary,
+Files Changed, and Testing — but it must exist, under exactly that name.
 
 ## Close-out Steps
 
@@ -19,6 +19,27 @@ Gather all related docs (read from the feature branch tip via `git show`):
 
 ### 2. Write the Close-out
 Write the close-out below, with links.
+
+**The usage lines record how the task was done** (ROADMAP.md Phase 97): the models that ran, the
+tokens used, and Scout's estimate beside them. Run, from the task's worktree or checkout, against
+the feature file as it is on `<metadata_branch>` (the graph lives there; a feature branch may not
+carry it):
+
+```bash
+git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md > "${TMPDIR:-/tmp}/<feat-slug>.graph.md"
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/closeout-usage.sh <slug> "${TMPDIR:-/tmp}/<feat-slug>.graph.md"
+```
+
+Paste its six lines into `## Metadata` exactly as printed. Do not round, edit or fill them in by
+hand: the tokens are read from the session transcripts and Scout's numbers from the graph, and a
+number the model writes about its own work proves nothing. `unknown` is an answer; leave it. The
+`Tokens source` line says which sessions were counted and what is left out (other clones, a session
+that dispatched no agent for this task, the rest of this session). `scripts/scout-ready.sh` reads
+`Models` and `Tokens used` back for the plan view, and Phase 89's calibration reads `Peak context`
+against `Scout estimate`.
+
+Who shipped it and when are not written here: they are the author and date of the commit that lands
+the close-out.
 
 ### 3. Update the Feature's Status
 The task file's `feature:` names its feature. Nothing in the graph is edited to mark this task done —
@@ -47,6 +68,12 @@ Create `.sparkle/completed/<slug>-closeout.md`:
 - Route: [fast | full]
 - Started: YYYY-MM-DD
 - Completed: YYYY-MM-DD
+- Models: <from scripts/closeout-usage.sh — paste its six lines here, unchanged>
+- Tokens used: …
+- Peak context: …
+- Scout estimate: …
+- Scout measured: …
+- Tokens source: …
 
 ## Summary
 [What the task accomplished and why it was needed]
@@ -105,6 +132,7 @@ Reference: `.sparkle/reflection/<slug>-reflection.md`
 ✓ CLOSE-OUT COMPLETE
 - Documents consolidated? [YES/NO]
 - completed/<slug>-closeout.md written? [YES/NO]
+- Usage lines pasted from scripts/closeout-usage.sh, unchanged? [YES/NO]
 - Feature status updated? [YES/NO]
 - tasks/<slug>.md status COMPLETE (on the feature branch)? [YES/NO]
 - PR to pr_target opened or extended? [YES/NO]

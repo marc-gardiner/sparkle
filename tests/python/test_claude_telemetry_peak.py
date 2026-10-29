@@ -93,4 +93,4 @@ def test_a_split_response_counts_once_for_the_peak_too(tmp_path):
     record = _run(tmp_path, [line, line])
     assert record["main_loop"]["peak_context"] == 1010
     assert record["main_loop"]["turns"] == 1
-    assert record["telemetry_schema"] == 2
+    assert record["telemetry_schema"] == 3

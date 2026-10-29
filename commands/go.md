@@ -53,8 +53,8 @@ not restate them, so they cannot drift apart.
      --base origin/<pr_target> "${TMPDIR:-/tmp}/<feat-slug>.graph.md"
    ```
 
-   Print the task's row. Its last column is the step, and the step's first word is
-   the command: run `/sparkle:<first word> <slug>`, announcing it and why. Two steps
+   Print the task's row. Its seventh column is the step (columns are only ever
+   appended, so count from the left), and the step's first word is the command: run `/sparkle:<first word> <slug>`, announcing it and why. Two steps
    are not dispatched as they stand:
    - `build missing-evidence <n>` — phase `n` was ticked built with no Trust Ledger
      block, so nothing shows its verifier, standards and adversarial steps ran. Tell
