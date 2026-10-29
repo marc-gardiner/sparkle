@@ -202,6 +202,8 @@ sparkle/
 │   ├── investigation-guard.sh   # I1…I8 over a fix loop's iteration logs; gates build Steps 6, 7, 8a, 8b
 │   ├── adversarial-guard.sh     # AV1…AV6: every test the adversarial verifier keeps carries its clean-pass/variant-fail proof (build Step 8b)
 │   ├── spec-gate.sh             # opt-in Story Complete gate: nsm-validate over sparkle-config's universe_path (build entry, Step 7.4, task fast path)
+│   ├── scout-measure.sh         # Scout's script half: tokens, dependents and covering tests for a task's files (Phase 89)
+│   ├── scout-graph-check.sh     # G1…G10 over Scout's task graph: fields, budgets, blocked_by, no loops, measurements real
 │   ├── commit-guard.sh          # commit-integrity gate for /sparkle:build Step 11
 │   ├── worktree-setup.sh        # worktree creation, as a gate rather than an agent's free-hand git
 │   ├── pr-body-guard.sh         # PR bodies against pr-conventions.md § 1; also run by CI

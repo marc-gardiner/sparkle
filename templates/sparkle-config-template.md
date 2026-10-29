@@ -110,6 +110,16 @@ universe. Empty or absent means off, and nothing below changes how Sparkle behav
                                      # Needs nsm-validate on PATH — Story Complete's Python package
                                      # `story-complete` (pipx install; see that repo's docs/SETUP.md)
 
+## Scout
+
+Context budgets for Scout's graph (ROADMAP.md Phase 89). `scripts/scout-graph-check.sh`
+fails any task whose `est_context_tokens` is over its model's budget, and Scout splits it.
+Absent means 400000: 40% of the 1M-token window every 5.5 model has
+([models overview](https://platform.claude.com/docs/en/about-claude/models/overview)).
+
+- **context_budget_sonnet**: 400000
+- **context_budget_opus**: 400000
+
 ## Notes
 
 Add any additional context:

@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [9.4.0] - 2026-10-29
+
+The first piece of Scout (ROADMAP.md Phase 89): the parts that need no model. A script measures
+the files a task will touch, and a gate checks the task graph Scout will write before a human
+approves it. Nothing calls them yet; Scout itself, and the commands that hand work to it, come
+next. Telemetry now records how full one context got, not only what the session cost.
+
+### Added
+
+- **`scripts/scout-measure.sh`.** Given a task's files, prints each file's size in tokens, how
+  many other files refer to it, and how many test files cover it, plus totals. Tokens are
+  bytes × 2 / 5, from Anthropic's own "1M tokens is roughly 2.5M characters"; references are a
+  whole-word name match, the same rule for every language. The header says how each number is
+  wrong, so nobody mistakes a name match for a parse.
+- **`scripts/scout-graph-check.sh`.** The gate on Scout's graph, rules G1…G10: every task has
+  every field and no others; route, model and effort are in their closed sets; every
+  `blocked_by` names a task in the file; no loops; each estimate is under its model's budget and
+  at least the size of the files it must read; and the measured numbers match what
+  `scout-measure.sh` reports, so they cannot be typed by hand. `--drift <slug>` re-measures one
+  task and reports how far its files have moved, report-only until calibration sets a
+  tolerance. No override flag.
+- **`taxonomy://SCOUT_TASK_FIELDS`** in `context/canonical-taxonomy.md`: the twelve fields of a
+  task, and the closed sets for route (`fast`, `full`), model (`sonnet`, `opus`) and effort
+  (`low` to `xhigh`). Haiku is left out on purpose: it does not run tasks.
+- **`context_budget_sonnet` / `context_budget_opus`** in the `sparkle-config.md` template.
+  Default 400000, 40% of the 1M window every 5.5 model has.
+- **`peak_context` in session telemetry** (`templates/claude_telemetry.py`, schema 2): the
+  largest input any single response carried, per bucket and per agent. The existing token
+  totals are sums across turns, which is cost; this is the number Scout's estimate is compared
+  with.
+
 ## [9.3.7] - 2026-10-28
 
 Sparkle no longer calls its own files "Memory". Where a message or heading used "Memory" for

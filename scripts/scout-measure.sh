@@ -1,0 +1,146 @@
+#!/usr/bin/env bash
+# Scout's script half (ROADMAP.md Phase 89): measure the files one task touches.
+#
+# Scout's model half traces a request to the files it will change. This script
+# turns that file list into numbers, so a task's size comes from a measurement
+# and not from the model's estimate of its own work.
+#
+# Usage:
+#   scout-measure.sh [--root <dir>] <file>...
+#     --root <dir>  the repository to measure in (default: the git top level of
+#                   the current directory)
+#     <file>        a path relative to the root. A file that does not exist yet
+#                   (the task will create it) measures 0 tokens and state "new".
+#
+# Output, tab-separated, one line per file then one total line:
+#   file   tokens   dependents   tests   state
+#   total  <sum>    <distinct>   <distinct>   -
+#
+# How each number is counted, and how it is wrong:
+#
+#   tokens      ceil(bytes * 2 / 5). Anthropic's models overview says 1M tokens is
+#               "roughly ... 2.5M Unicode characters on the current tokenizer"
+#               (https://platform.claude.com/docs/en/about-claude/models/overview,
+#               § Compare models, Context window note). Bytes stand in for
+#               characters, which over-counts non-ASCII text; for a budget,
+#               over-counting is the safe direction. There is no tokenizer in bash.
+#               Phase 89's calibration item compares this with real context use.
+#
+#   dependents  tracked files, other than the file itself and other than test
+#               files, that contain the file's name stem as a whole word. The stem
+#               is the basename without its last extension; a generic stem
+#               (index, main, mod, __init__, init) is replaced by its directory's
+#               name. This is a name match, not a parse: it over-counts a common
+#               name and misses a dynamic import. One rule for every language,
+#               on purpose — a per-language parser in bash would be a third copy
+#               of logic that already drifts.
+#
+#   tests       tracked test files that contain the same stem as a whole word. A
+#               test file is one under a test/, tests/, spec/ or __tests__/
+#               directory, or named test_*, *_test.*, *.test.*, *.spec.*, *Test.*
+#               or *Tests.*.
+#
+# The total's dependents and tests are distinct files across the whole list, so
+# a file two inputs share is counted once.
+#
+# No model, no judgment. Exit 0 = measured, 2 = usage/error.
+
+set -uo pipefail
+
+die() { printf 'scout-measure: %s\n' "$1" >&2; exit 2; }
+
+ROOT=""
+FILES=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --root)
+      [ $# -ge 2 ] || die "--root requires a directory"
+      ROOT="$2"; shift 2 ;;
+    --*) die "unknown flag '$1' — the only flag is --root" ;;
+    *) FILES+=("$1"); shift ;;
+  esac
+done
+
+[ "${#FILES[@]}" -gt 0 ] || die "usage: scout-measure.sh [--root <dir>] <file>..."
+
+if [ -z "$ROOT" ]; then
+  ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || die "not inside a git repository; pass --root"
+fi
+[ -d "$ROOT" ] || die "--root is not a directory: $ROOT"
+git -C "$ROOT" rev-parse --git-dir >/dev/null 2>&1 || die "not a git repository: $ROOT"
+
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/scout-measure.XXXXXX") || die "cannot create a temp directory"
+trap 'rm -rf "$WORK"' EXIT
+
+# is_test_path <path> — 0 when the path is a test file by the rule in the header.
+is_test_path() {
+  local p="$1" base="${1##*/}"
+  case "/$p" in
+    */test/*|*/tests/*|*/spec/*|*/__tests__/*) return 0 ;;
+  esac
+  case "$base" in
+    test_*|*_test.*|*.test.*|*.spec.*|*Test.*|*Tests.*) return 0 ;;
+  esac
+  return 1
+}
+
+# stem_of <path> — the name a dependent would use to refer to this file.
+stem_of() {
+  local p="$1" base stem dir
+  base="${p##*/}"
+  stem="${base%.*}"
+  [ -n "$stem" ] || stem="$base"     # a dotfile such as .env
+  case "$stem" in
+    index|main|mod|__init__|init)
+      dir="${p%/*}"
+      if [ "$dir" != "$p" ] && [ -n "$dir" ]; then
+        stem="${dir##*/}"
+      fi ;;
+  esac
+  printf '%s' "$stem"
+}
+
+: > "$WORK/all-deps"
+: > "$WORK/all-tests"
+total_tokens=0
+
+printf 'file\ttokens\tdependents\ttests\tstate\n'
+
+for f in "${FILES[@]}"; do
+  f="${f#./}"
+  if [ -f "$ROOT/$f" ]; then
+    state="exists"
+    bytes=$(wc -c < "$ROOT/$f" | tr -d '[:space:]')
+  else
+    state="new"
+    bytes=0
+  fi
+  tokens=$(( (bytes * 2 + 4) / 5 ))
+  total_tokens=$((total_tokens + tokens))
+
+  stem=$(stem_of "$f")
+  : > "$WORK/deps"
+  : > "$WORK/tests"
+  # -z keeps a path with spaces or newlines as one record. git grep exits 1 when
+  # nothing matches, which is a count of zero here, not an error.
+  while IFS= read -r -d '' hit; do
+    [ "$hit" = "$f" ] && continue
+    if is_test_path "$hit"; then
+      printf '%s\n' "$hit" >> "$WORK/tests"
+    else
+      printf '%s\n' "$hit" >> "$WORK/deps"
+    fi
+  done < <(git -C "$ROOT" grep -z -l -w -F -I -e "$stem" -- . 2>/dev/null)
+
+  deps=$(sort -u "$WORK/deps" | grep -c . || true)
+  tests=$(sort -u "$WORK/tests" | grep -c . || true)
+  cat "$WORK/deps" >> "$WORK/all-deps"
+  cat "$WORK/tests" >> "$WORK/all-tests"
+
+  printf '%s\t%s\t%s\t%s\t%s\n' "$f" "$tokens" "$deps" "$tests" "$state"
+done
+
+total_deps=$(sort -u "$WORK/all-deps" | grep -c . || true)
+total_tests=$(sort -u "$WORK/all-tests" | grep -c . || true)
+printf 'total\t%s\t%s\t%s\t-\n' "$total_tokens" "$total_deps" "$total_tests"
+exit 0

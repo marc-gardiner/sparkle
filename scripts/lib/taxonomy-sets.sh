@@ -24,6 +24,10 @@
 #   SPEC_HEADERS         ### sub-headers legal under ## Specification
 #   TEST_HEADERS         ### sub-headers legal under ## Test Strategy
 #   VERIFICATION_FIELDS  the four required Verification Method field names
+#   SCOUT_FIELDS         the fields every task in Scout's graph carries
+#   SCOUT_ROUTES         fast, full
+#   SCOUT_MODELS         sonnet, opus
+#   SCOUT_EFFORTS        low, medium, high, xhigh
 #
 # and these maps, from the taxonomy's own forbidden-pattern tables, so a hint
 # is a lookup rather than a model's guess:
@@ -144,6 +148,14 @@ taxonomy_load() {
     | grep -v '^[[:space:]]*$' | _tx_trim)
   mapfile -t VERIFICATION_FIELDS < <(_tx_extract "taxonomy://VERIFICATION_METHOD_FIELDS" "REQUIRED FIELDS (exact bold-key strings):" \
     | sed -nE 's/^[[:space:]]*-[[:space:]]*\*\*([^*]+)\*\*:.*$/\1/p')
+  mapfile -t SCOUT_FIELDS < <(_tx_extract "taxonomy://SCOUT_TASK_FIELDS" "REQUIRED FIELDS:" \
+    | awk 'NF { print $1 }')
+  mapfile -t SCOUT_ROUTES < <(_tx_extract "taxonomy://SCOUT_TASK_FIELDS" "ROUTE VALUES (exact strings, case-sensitive):" \
+    | awk 'NF { print $1 }')
+  mapfile -t SCOUT_MODELS < <(_tx_extract "taxonomy://SCOUT_TASK_FIELDS" "MODEL VALUES (exact strings, case-sensitive):" \
+    | awk 'NF { print $1 }')
+  mapfile -t SCOUT_EFFORTS < <(_tx_extract "taxonomy://SCOUT_TASK_FIELDS" "EFFORT VALUES (exact strings, case-sensitive):" \
+    | awk 'NF { print $1 }')
 
   # Project-local extensions join the base prefix set. "(none)" is the shipped
   # placeholder and is not a prefix.
