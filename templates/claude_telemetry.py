@@ -13,6 +13,11 @@ This record captures turns, subagent dispatch (hop) counts, the cached/uncached
 input + output token split, and per-model usage so a turn-reduction / effort /
 output-discipline change can be measured against a real baseline.
 
+It also records `peak_context`: the largest input any single response carried
+(uncached + cache read + cache write). The token totals are SUMS across turns,
+which is cost; peak_context is how full one context actually got, which is what
+Scout's `est_context_tokens` estimates (ROADMAP.md Phase 89, calibration item).
+
 Schema note: the transcript per-message schema is not formally documented. Every
 field is read defensively (missing -> 0 / skipped); the script always exits 0 so it
 never breaks the hook chain.
@@ -24,7 +29,7 @@ import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
-TELEMETRY_SCHEMA = 1
+TELEMETRY_SCHEMA = 2  # 2: peak_context per bucket + peak_context_by_agent
 
 # Claude API usage-field conventions (read defensively — names not formally documented for transcripts)
 USAGE_KEYS = {
@@ -62,7 +67,17 @@ def parse_ts(value):
 
 
 def empty_bucket():
-    return {"turns": 0, "input": 0, "cache_read": 0, "cache_creation": 0, "output": 0}
+    return {"turns": 0, "input": 0, "cache_read": 0, "cache_creation": 0, "output": 0, "peak_context": 0}
+
+
+def context_of(usage):
+    """The input one response carried: uncached + cache read + cache write."""
+    total = 0
+    for key in ("input", "cache_read", "cache_creation"):
+        v = usage.get(USAGE_KEYS[key])
+        if isinstance(v, (int, float)):
+            total += int(v)
+    return total
 
 
 def add_usage(bucket, usage):
@@ -71,6 +86,7 @@ def add_usage(bucket, usage):
         v = usage.get(api_name)
         if isinstance(v, (int, float)):
             bucket[key] += int(v)
+    bucket["peak_context"] = max(bucket["peak_context"], context_of(usage))
 
 
 def with_total_input(bucket):
@@ -113,6 +129,7 @@ def main():
     subagents = empty_bucket()
     by_model = {}          # model id -> bucket
     dispatches = {}        # subagent_type -> dispatch (hop) count
+    peak_by_agent = {}     # "main" or a sidechain's agentId -> peak_context
     timestamps = []
     unrecognized_usage = 0
     # Claude Code writes ONE assistant API response as several transcript lines
@@ -156,6 +173,15 @@ def main():
             add_usage(bucket, usage)
             model = msg.get("model", "unknown")
             add_usage(by_model.setdefault(model, empty_bucket()), usage)
+            # Each subagent runs in its own context, so its peak is its own. The
+            # agentId field is read defensively like every other transcript field;
+            # without it every sidechain shares one key and the peak is the max.
+            if ev.get("isSidechain"):
+                agent = ev.get("agentId") or "(sidechain)"
+                agent = agent if isinstance(agent, str) else "(sidechain)"
+            else:
+                agent = "main"
+            peak_by_agent[agent] = max(peak_by_agent.get(agent, 0), context_of(usage))
         elif isinstance(usage, dict):
             unrecognized_usage += 1
 
@@ -176,6 +202,7 @@ def main():
         "subagents_aggregate": with_total_input(subagents),
         "by_model": {m: with_total_input(b) for m, b in by_model.items()},
         "subagent_dispatches": dispatches,
+        "peak_context_by_agent": peak_by_agent,
         "totals": {
             "turns": main_loop["turns"] + subagents["turns"],
             "output_tokens": main_loop["output"] + subagents["output"],
