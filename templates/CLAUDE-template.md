@@ -84,7 +84,7 @@ This file stays short by design; detail loads on demand from the files that alre
 | `/sparkle:ignite ux` | Scaffold ux-patterns.md |
 | `/sparkle:task` | Scout a request into tasks, or start a fast task |
 | `/sparkle:roadmap` | Feature/version management |
-| `/sparkle:spec` | Plan a full task |
+| `/sparkle:spec` | Specify a full task |
 | `/sparkle:research` | Evidence-driven research for high-ambiguity decisions |
 | `/sparkle:design` | Design decisions |
 | `/sparkle:build` | TDD implementation, one phase at a time |

@@ -1,15 +1,15 @@
-# Planning One Task
+# Specifying One Task
 
 `/sparkle:spec` loads this for a `full` task. The task is already scoped: Scout traced it, measured
 its files, and a human approved its slot in the graph (`${CLAUDE_PLUGIN_ROOT}/context/scout.md`).
-Planning adds what Scout does not: the specification, its acceptance criteria, the tests, and the
-order of the work. It does not re-scope. If planning finds the task is bigger than the graph says —
+This stage adds what Scout does not: the specification, its acceptance criteria, the tests, and the
+order of the work. It does not re-scope. If this stage finds the task is bigger than the graph says —
 more files, a design question nobody named — stop and re-scout the feature rather than widening the
 task in place.
 
 ## Context Loading
 
-Before planning, read the product brief (baseline state — read from the metadata branch, never a local working-tree copy) to understand the product context:
+Before specifying, read the product brief (baseline state — read from the metadata branch, never a local working-tree copy) to understand the product context:
 ```
 git show <metadata_branch>:.sparkle/product.md
 ```
@@ -20,7 +20,7 @@ This provides:
 - Markets serviced (domain context)
 - Integration points (what systems this connects to)
 
-## Planning Workflow
+## Spec Workflow
 
 1. Review product brief for context
 2. **Spec Writer Agent** generates feature specification with invocation, success criteria, and ACs
