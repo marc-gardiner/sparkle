@@ -22,11 +22,12 @@ approving a built phase. Where it says to add a graph node or run `graph-validat
 step to the command and skip the graph. A phase is restated when it is next taken up.
 
 **The stages are being cut to four (Phase 101, planned).** `spec -> build -> verify -> land`.
-`/sparkle:plan` becomes `/sparkle:spec`, `/sparkle:verify` becomes the browser walk only, and
-`/sparkle:reflect` is folded into build and land. Until Phase 101 ships, read `spec` where a phase
-below says `/sparkle:plan`, and read "the capture at the end of build" where it says
-`/sparkle:reflect`. The `learn.*` and `land.*` node ids are the deleted graph's; `learn` is no
-longer a stage.
+`/sparkle:plan` becomes `/sparkle:spec`, `/sparkle:ship` becomes `/sparkle:land`, `/sparkle:verify`
+becomes a required stage that runs the real thing the way a user would, and learning is captured
+automatically, with `/sparkle:reflect` kept as an optional deeper look. Until Phase 101 ships,
+read `spec` where a phase below says `/sparkle:plan` and `land` where it says `/sparkle:ship`. The
+`learn.*` and `land.*` node ids are the deleted graph's; `learn` is no longer a stage, and a stage
+and its command now share a name.
 
 Audit provenance, kept because the evidence is checkable: model fit, native large-codebase
 features, prose quality, and the Story Complete spine audited 2026-08-05; determinism ladder
@@ -221,7 +222,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **98** | A home for acceptance criteria | No longer gates a deletion (Phase 101 renames plan to spec, so the Spec Writer stays). Still settle it before Phase 87 fixes its registry entry shape, so "done" is defined once. |
 | **99** | A repo map at ignite, and C4 built from it by scripts where it can be | Independent to start. Scout is the first reader (Phase 89). The extraction-tool decision (awk, ctags or tree-sitter) comes first, because it decides whether Sparkle gains an install dependency. |
 | **100** | Scout justifies the steps a task skips; fast and full go away | The step list is a closed set: the four stages (Phase 101) plus `design` and build's quality steps. No longer behind 98. |
-| **101** | Four stages: spec, build, verify, land | **Decided 2026-10-30 (Marc).** `plan` becomes `spec`, `verify` shrinks to the browser walk, learn folds into build and land. Take it with 89's remaining work and ahead of 79, whose inventory it shrinks. |
+| **101** | Four stages: spec, build, verify, land | **Decided 2026-10-30 (Marc).** `plan` becomes `spec`, `ship` becomes `land`, verify is a required stage that adapts to the project, learn folds into verify and land, and `reflect` stays optional. Take it with 89's remaining work and ahead of 79, whose inventory it shrinks. |
 
 **Phases 27–34 have no ordering constraint among themselves.** They are numbered so the file has
 one sequence, but any of them can be taken in any order once Phase 14 (the harness) and the
@@ -3959,7 +3960,7 @@ it instead of promoting it. `/sparkle:go` stays the entrypoint that says what to
 Phase 78 already adds its three commands without subcommands, so it is not part of this.
 
 **Restated 2026-10-30 (Marc), by Phase 101.** Three rows change. `/sparkle:verify` becomes the
-browser walk and nothing else, so `verify e2e` needs no new name and `/sparkle:verify-e2e` is not
+single verify command (the browser walk for a web app, Phase 101), so `verify e2e` needs no new name and `/sparkle:verify-e2e` is not
 created. `/sparkle:cleanup` stays, but as a rare manual command for orphaned worktrees, because
 worktree cleanup now runs on its own at the end of land. `verify --taxonomy` stays retired, and
 the check now runs at the end of `/sparkle:spec`.
@@ -3968,7 +3969,7 @@ the check now runs at the end of `/sparkle:spec`.
 
 | Today | Proposed | Note |
 |---|---|---|
-| `verify e2e` | `/sparkle:verify` (**changed 2026-10-30**) | `verify` is the browser walk, so the subcommand word just goes. No `verify-e2e`. `/sparkle:verify e2e` prints a redirect for one major version. Phase 67's `e2e` name stays on the report and the config. |
+| `verify e2e` | `/sparkle:verify` (**changed 2026-10-30**) | `verify` is the one command, so the subcommand word just goes. No `verify-e2e`. `/sparkle:verify e2e` prints a redirect for one major version. Phase 67's `e2e` name stays on the report and the config. |
 | `ignite e2e` | `/sparkle:ignite-e2e` | Sets up E2E config. Sorts beside `ignite`. |
 | `ignite ux` | `/sparkle:ignite-ux` | Sets up the UX baseline. Sorts beside `ignite`. |
 | `go status` | `/sparkle:project-status` | Where the project stands: team in-flight work, pending reviews. Becomes the visual in Phase 80. A standalone task, not a variant of `go`, so no prefix. |
@@ -3984,7 +3985,7 @@ files, which arguably makes it a different task from checking; decide separately
 ### Work
 
 - [ ] New `commands/ignite-e2e.md`, `ignite-ux.md`, `project-status.md`,
-      `cleanup.md`. (`verify-e2e.md` is not created: `verify.md` itself becomes the browser walk,
+      `cleanup.md`. (`verify-e2e.md` is not created: `verify.md` itself becomes the e2e walk,
       Phase 101.) `project-status` also lists each in-flight item's worktree path (already
       available from `git worktree list --porcelain`). Each is
       thin, loads the context file the old branch loaded (`context/ignite/e2e-init.md`,
@@ -5222,7 +5223,7 @@ Added 2026-10-30 (Marc), from asking what `/sparkle:plan`, `/sparkle:verify`, `/
 
 **Intent.** After this phase a user moves through four stages and each command's name says what it
 does. `spec` writes the acceptance criteria. `build` proves the code works as it is written.
-`verify` is the one check that needs the finished app running. `land` marks the task done and opens
+`verify` runs the finished thing the way a user would. `land` marks the task done and opens
 the PR. Learning stops being a stage someone has to remember to run: it happens as a side effect of
 the others. The five-lane vocabulary (`spec -> build -> verify -> learn -> land`) came from the
 workflow graph that Phase 97 deleted, so this finishes what 97 started.
@@ -5233,8 +5234,16 @@ workflow graph that Phase 97 deleted, so this finishes what 97 started.
 |---|---|---|---|
 | **spec** | `/sparkle:spec` (was `plan`) | The Spec Writer drafts the acceptance criteria, the taxonomy lint checks them (retrying twice), a human approves. | Everything that split work or sized it is Scout's. The `--taxonomy` check runs at the end of spec instead of as a separate verify mode. |
 | **build** | `/sparkle:build` | Unchanged. Tests first, batch tests, the Step 7 test/build/lint pass, standards, adversarial, human approval. | Nothing. All code verification stays here, as the code is written. |
-| **verify** | `/sparkle:verify` | Walks a user journey in a real browser against the running app. Advisory. | Only this. The standalone lint/type/test mode repeats build's Step 7, so it goes. |
-| **land** | `/sparkle:ship` or `/sparkle:land` (open, D1) | Writes the close-out document the plan view reads as "done", promotes learned rules, opens the PR. | Worktree and orphan cleanup run on their own at the end. |
+| **verify** | `/sparkle:verify` | Runs the finished thing the way a user would: a browser for a web app, the real command for a CLI, a real request for an API. A default stage, not advisory. | The standalone lint/type/test mode repeats build's Step 7, so it goes. Verify gains a required place in every task's step list. |
+| **land** | `/sparkle:land` (was `ship`) | Writes the close-out document the plan view reads as "done", promotes learned rules, opens the PR. | Worktree and orphan cleanup run on their own at the end. |
+
+**Verify is required, and adapts (Marc, 2026-10-30).** Today `verify.md` says the e2e walk is
+"advisory, not a hard gate" and ship proceeds regardless, and the walk needs an e2e config and a
+running app, so many tasks skip it. That was how it was built, not a decision. After this phase
+verify is in every task's step list. It adapts to the project: a web app gets the browser walk,
+and a CLI, library or API gets its real entry point run the way a user would. A task can drop it
+only the way Phase 100 lets Scout drop any step, with a one-line reason the human approves (a
+docs-only change, say). Land proceeds when verify ran or has an approved reason for being dropped.
 
 **Learn, folded in.** `/sparkle:reflect` is a separate Opus agent that is only recommended, so it
 runs when someone remembers, after the details have gone cold. Its inputs already exist while the
@@ -5250,19 +5259,30 @@ all attach there).
       found 171 for a similar rename; grep for the literal invocations) and run
       `scripts/reference-guard.sh`. For one major version `/sparkle:plan` prints "moved to
       `/sparkle:spec`" and stops.
-- [ ] **Cut `/sparkle:verify` to the browser walk.** `commands/verify.md` becomes what
-      `context/verify/e2e.md` runs today. Retire the default code mode and `--taxonomy`
+- [ ] **Cut `/sparkle:verify` to one job.** `commands/verify.md` starts from what
+      `context/verify/e2e.md` runs today and grows the non-browser case below. Retire the default code mode and `--taxonomy`
       (Phase 79 already decided to retire `--taxonomy`). `/sparkle:verify e2e` prints a redirect for
       one major version. Phase 40's lint and layering hooks, which name `/sparkle:verify` Step 2a,
       move to build's Step 7 only.
+- [ ] **Make verify required and adapting.** Add `verify` to every task's step list, with the
+      browser walk for a web app and the project's real entry point for anything else (how it finds
+      that entry point is a design question: `technology.md` already holds the development
+      commands). Replace "ship proceeds regardless of E2E status" with "verify ran or has an
+      approved reason for being dropped". Phase 64's note that `/sparkle:verify e2e` is on-demand
+      changes with it.
 - [ ] **Write the automatic capture.** A short record made from the logs and numbers that already
       exist, with the questions from `agents/reflection-agent.md` that fed learned rules and
-      structural observations (Phase 10), and Phase 66's satisfaction pulse. Where it runs is the
-      first thing to settle: verify is optional, so it must be a place every task passes.
+      structural observations (Phase 10), and Phase 66's satisfaction pulse. It runs as the last step
+      of verify, which every task passes; if verify was dropped with a reason, the capture still
+      runs and says so.
 - [ ] **Replace the reflect gate with a check that the capture exists.** `context/phase-gates.md`
       runs `phase-approval-check.sh --all-built` as the reflect gate today. Land requires the
-      capture instead.
-- [ ] **Shrink `/sparkle:ship`.** Worktree cleanup and orphan cleanup run on their own at the end
+      capture, and verify run-or-dropped-with-a-reason, instead.
+- [ ] **Rename `/sparkle:ship` to `/sparkle:land` and shrink it.** For one major version
+      `/sparkle:ship` prints "moved to `/sparkle:land`" and stops. Rename `context/ship/` to match.
+      Wherever the roadmap, docs or scripts map a stage to a differently named command (the
+      `learn.*` and `land.*` ids, the lane table), delete the mapping: the stage is the command.
+      Worktree cleanup and orphan cleanup run on their own at the end
       (`context/ship/worktree-cleanup.md`, `orphaned-files-cleanup.md`). Phase 79's
       `/sparkle:cleanup` stays as the rare manual command for orphans. Evaluate it as a
       decomposition candidate (Phase 27) after the trim, not before.
@@ -5275,14 +5295,15 @@ all attach there).
       "done" score. Scout does not write acceptance criteria. No change to where criteria are
       stored (Phase 98).
 
-**Decided (Marc, 2026-10-30).** Four stages, with learn folded into the others. `verify` is the
-browser walk only and the standalone code check is retired. The command is `/sparkle:spec`.
-`/sparkle:verify-e2e` is not created. `/sparkle:cleanup` stays as a small manual command.
+**Decided (Marc, 2026-10-30).** Four stages, with learn folded into the others. The standalone
+code check is retired. The first command is `/sparkle:spec`. `/sparkle:verify-e2e` is not
+created. `/sparkle:cleanup` stays as a small manual command. The last command is `/sparkle:land`,
+so a stage and its command share a name and the mapping between them can go. `/sparkle:reflect`
+stays as an optional deeper look. Verify is a required stage that adapts to the project, and the
+capture runs at the end of it.
 
-**Open decisions.** D1: is the last stage's command `/sparkle:ship` (renamed from `archive` in
-Phase 24) or `/sparkle:land`? The stage is called land either way. D2: does `/sparkle:reflect`
-stay as an optional deeper look, or go? Recommendation: keep it until the automatic capture has run
-on real tasks, then retire it if nobody used it. D3: where the capture runs.
+**Open decisions.** D1: how does verify find the real entry point of a project that is not a web
+app? Start from `technology.md`'s development commands.
 
 **Relationship to open phases.** Phase 89's `/sparkle:plan` deletion becomes this phase's rename.
 Phase 98 decides where criteria live and no longer gates anything. Phase 100's step list uses these
