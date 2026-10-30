@@ -19,7 +19,7 @@ code changes reach it via PR. See `.sparkle/sparkle-config.md`.
 ### Workflow
 
 This fixture only ever runs requests that Scout splits into one fast task
-(`/sparkle:task "<request>"`) — it exists to stay small, so anything needing `/sparkle:plan` or `/sparkle:design`
+(`/sparkle:task "<request>"`) — it exists to stay small, so anything needing `/sparkle:spec` or `/sparkle:design`
 belongs in a different, heavier fixture, not here.
 
 ### Commands

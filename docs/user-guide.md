@@ -134,7 +134,7 @@ After `/sparkle:ignite` finishes, you're ready to give Sparkle its first task.
 
 ## 5. The Only Command You Need to Memorize
 
-Everything in Sparkle can be driven by explicit commands (`/sparkle:plan`, `/sparkle:build`, etc.), but you don't need to remember the sequence. One command figures out what to do next by looking at the state of your project:
+Everything in Sparkle can be driven by explicit commands (`/sparkle:spec`, `/sparkle:build`, etc.), but you don't need to remember the sequence. One command figures out what to do next by looking at the state of your project:
 
 ```
 /sparkle:go
@@ -228,7 +228,7 @@ Scout splits the feature into tasks and shows you the list to approve — say `r
 **2. Plan the first task.**
 
 ```
-/sparkle:plan reset-request-form
+/sparkle:spec reset-request-form
 ```
 
 Sparkle reads everything it knows about your product and codebase, then drafts a specification — what triggers this feature, what "success" looks like, exactly which button/page/message is involved. You review it: approve as-is, request changes, or flag that a design decision is still needed.
@@ -304,7 +304,7 @@ Every command starts with `/sparkle:`. Arguments in `<angle brackets>` are requi
 | `/sparkle:brainstorm <idea>` | Turn a rough idea into an approved design through conversation, then let Scout split it into tasks. |
 | `/sparkle:task "<request>"` | Scout any request into tasks; a single small task runs straight through. `/sparkle:task <task-slug>` starts a fast task from the list. |
 | `/sparkle:roadmap [subcommand]` | Manage the running list of features, their tasks, and releases (see table below). |
-| `/sparkle:plan <task-slug>` | Write a detailed plan for one full task from Scout's list. |
+| `/sparkle:spec <task-slug>` | Write the specification, tests and phases for one full task from Scout's list. |
 | `/sparkle:research <question>` | Before committing to an approach on something genuinely uncertain, research it first — surveys documentation, real-world usage, and known pitfalls, then gives a verdict (adopt it / borrow the idea / treat it as a trap / decide later). Optional, used for higher-stakes unknowns. |
 | `/sparkle:design <slug>` | Explore and settle a design decision (how a screen should work, how a system should be structured, how a tricky algorithm should behave) before building. |
 
@@ -361,7 +361,7 @@ Then, one task at a time (/sparkle:go names the next one):
 
   fast task:  /sparkle:task <slug> → (build happens automatically) → /sparkle:ship
 
-  full task:  /sparkle:plan <slug> → (/sparkle:design, if flagged) → /sparkle:build
+  full task:  /sparkle:spec <slug> → (/sparkle:design, if flagged) → /sparkle:build
                 → (recommended for a user-facing journey) /sparkle:verify e2e
                 → /sparkle:reflect → /sparkle:ship
 ```
@@ -382,7 +382,7 @@ Roughly, the helpers group into:
 | Group | What they do |
 |---|---|
 | **Build team** | Sets up the workspace, writes tests then code (in that order — this is the TDD rule from [§1](#1-what-sparkle-actually-does)), runs the tests and fixes failures, reviews the code for quality, and updates Sparkle files with what changed. |
-| **Design team** | Explores structural, interface, user-journey, and algorithm decisions during `/sparkle:design`, and drafts specifications during `/sparkle:plan`. |
+| **Design team** | Explores structural, interface, user-journey, and algorithm decisions during `/sparkle:design`, and drafts specifications during `/sparkle:spec`. |
 | **Research team** | Used by `/sparkle:research` — gathers evidence from documentation, real-world usage, and expert discussion before you commit to a risky approach, and stress-tests the strongest candidates before recommending one. |
 | **Testing team** | Drives the browser during `/sparkle:verify e2e`, checks for accessibility problems, and (on success) writes an automated regression test. |
 | **Mapping team** | Used by `/sparkle:c4` — reads through the whole codebase directory by directory and builds up an increasingly high-level map of how the system fits together. |

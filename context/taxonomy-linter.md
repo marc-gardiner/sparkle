@@ -43,7 +43,7 @@ holds no second copy of them.
 | **T-009** | `##` sections are in `taxonomy://TASK_SECTIONS` | WARNING |
 | **T-010** | Every `## Specification` sub-header is legal in this file's `Work Item Type` | WARNING |
 
-**ERROR blocks `/sparkle:build` and the `/sparkle:plan` lint gate. WARNING is surfaced
+**ERROR blocks `/sparkle:build` and the `/sparkle:spec` lint gate. WARNING is surfaced
 and does not block** — that split is the shipped behaviour and the script preserves it.
 
 ### Five scope decisions, stated because the prose was ambiguous and code cannot be
@@ -122,7 +122,8 @@ code and nothing else changes it.
 
 | Where | File | On FAIL |
 |---|---|---|
-| `/sparkle:plan` § 3.2a lint gate | `commands/plan.md` | Re-prompt the Spec Writer with the violation list, 2 retries |
+| `/sparkle:spec` § 3.2a lint gate | `commands/spec.md` | Re-prompt the Spec Writer with the violation list, 2 retries |
+| `/sparkle:spec` § Step 6, the whole file | `commands/spec.md` | Fix the named section, 2 fixes at most; do not commit |
 | `/sparkle:brainstorm` § G.1 quality gate | `commands/brainstorm.md` | Same re-prompt loop; do not commit |
 | `/sparkle:verify --taxonomy` | `commands/verify.md` | Report and hard-block |
 | Phase gate before `/sparkle:build` | `context/phase-gates.md` | Refuse to enter the build |

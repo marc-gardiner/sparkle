@@ -5,7 +5,7 @@ argument-hint: [continue | status | cd <slug> | cleanup]
 
 # GO Command — Single Entrypoint
 
-The one command a team member needs to know. With no argument, `/sparkle:go` inspects discovery state and runs the right thing; subcommands cover team status, worktree navigation, and cleanup. The original commands (`/sparkle:task`, `/sparkle:plan`, `/sparkle:build`, ...) remain as explicit aliases for muscle memory and scripting.
+The one command a team member needs to know. With no argument, `/sparkle:go` inspects discovery state and runs the right thing; subcommands cover team status, worktree navigation, and cleanup. The original commands (`/sparkle:task`, `/sparkle:spec`, `/sparkle:build`, ...) remain as explicit aliases for muscle memory and scripting.
 
 ---
 
@@ -120,7 +120,7 @@ Next likely: /sparkle:go continue (pick up your fix-auth-null-pointer)
   bash "${CLAUDE_PLUGIN_ROOT}/scripts/scout-ready.sh" --ref <metadata_branch> --base origin/<pr_target> <feature-file>
   ```
   and list each `ready` task, with its route and the feature's done count. A task with a branch is `in-progress`, never `ready`, so the in-flight list and this one do not overlap. Git answers this; nothing records it. Omit the section when there are none.
-- **Next likely**: the current user's most recently updated in-flight branch → `/sparkle:go continue`; with no in-flight work of their own → the first ready task: `/sparkle:task <task-slug>` (route fast) or `/sparkle:plan <task-slug>` (route full); with nothing ready either → `/sparkle:task "<request>"`.
+- **Next likely**: the current user's most recently updated in-flight branch → `/sparkle:go continue`; with no in-flight work of their own → the first ready task: `/sparkle:task <task-slug>` (route fast) or `/sparkle:spec <task-slug>` (route full); with nothing ready either → `/sparkle:task "<request>"`.
 
 ---
 

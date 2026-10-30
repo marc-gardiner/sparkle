@@ -279,7 +279,7 @@ Displays:
 End the display with:
 ```
 Next likely: the first ready task of the top planned feature in the active/next version —
-             /sparkle:task <task-slug> (route fast) or /sparkle:plan <task-slug> (route full)
+             /sparkle:task <task-slug> (route fast) or /sparkle:spec <task-slug> (route full)
              — or /sparkle:roadmap feature create [name] if the backlog is empty
 ```
 
@@ -369,7 +369,7 @@ Version: next | Priority: medium | Tasks: 3 (next: subscriber-list-import, route
 Commit: roadmap(newsletter-distribution): Scout graph — 3 task(s) (chore/sparkle-admin)
 Admin PR: <URL — opened or extended>
 
-Next likely: /sparkle:plan subscriber-list-import
+Next likely: /sparkle:spec subscriber-list-import
 ```
 
 A one-task graph is fine — Scout does not refuse small work, and a one-file fix tracked on the
@@ -518,7 +518,7 @@ Summary statistics are computed at `view` time — there is no stored Summary se
 
 **Display ends with:**
 ```
-Next likely: /sparkle:plan <feat-slug>   (first planned feature in <version>)
+Next likely: /sparkle:spec <feat-slug>   (first planned feature in <version>)
 ```
 
 #### Release Version
@@ -633,8 +633,8 @@ version_progress = (complete_features / total_features) * 100
 - `/sparkle:task "<request>"` runs Scout too, and writes its graph to a feature file the same way
 - `/sparkle:task <task-slug>` starts a `fast` task from a graph
 
-### `/sparkle:plan` Integration
-`/sparkle:plan <task-slug>` starts a `full` task from a graph: it reads the task's entry from the feature file via `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (falling back to the `chore/sparkle-admin` tip for graphs pending merge) and writes the task file on the task's own `feature/<task-slug>` branch.
+### `/sparkle:spec` Integration
+`/sparkle:spec <task-slug>` starts a `full` task from a graph: it reads the task's entry from the feature file via `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (falling back to the `chore/sparkle-admin` tip for graphs pending merge) and writes the task file on the task's own `feature/<task-slug>` branch.
 
 ### `/sparkle:build` Integration
 The task's branch is `feature/<task-slug>` (created at plan time); worktrees live under `worktree_root` from sparkle-config. Each task is one phase, sized by Scout to fit one session.

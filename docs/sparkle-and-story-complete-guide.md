@@ -1077,7 +1077,7 @@ Every request goes to **Scout** before anything is built. Scout reads the code t
 | Route | When Scout picks it | Path |
 |---|---|---|
 | **fast** | At most 3 files, no open design question | `/sparkle:task <slug>` → `/sparkle:ship` |
-| **full** | Anything else | `/sparkle:plan` → (`/sparkle:design`) → `/sparkle:build` → `/sparkle:reflect` → `/sparkle:ship` |
+| **full** | Anything else | `/sparkle:spec` → (`/sparkle:design`) → `/sparkle:build` → `/sparkle:reflect` → `/sparkle:ship` |
 
 An open design question becomes its own task, ahead of the tasks that need its answer.
 
@@ -1180,12 +1180,12 @@ For genuinely uncertain, higher-stakes choices *before* committing. It is for ch
                          options analysis (+ optional planning handoff)
 ```
 
-Output: `.sparkle/research/<work-slug>-<artifact>-options-analysis.md`, and a `-handoff.md` if you choose to pass it to `/sparkle:plan`.
+Output: `.sparkle/research/<work-slug>-<artifact>-options-analysis.md`, and a `-handoff.md` if you choose to pass it to `/sparkle:spec`.
 
-### `/sparkle:plan` — break a task into phases (full route)
+### `/sparkle:spec` — break a task into phases (full route)
 
 ```
-/sparkle:plan <task-slug | feat-slug> [--slug <task-slug>] [--offline]
+/sparkle:spec <task-slug | feat-slug> [--slug <task-slug>] [--offline]
 ```
 
 The Spec Writer Agent reads your product and codebase and drafts a specification: how the feature is invoked, what success looks like, acceptance criteria, and scope boundaries. **Each field gets a confidence rating (HIGH / MEDIUM / LOW).** Low confidence flags exactly what needs a design decision. You approve, change, or flag it. Then Sparkle writes a phased implementation roadmap.
@@ -1336,7 +1336,7 @@ On demand only, never automatic. Reports green, yellow, or red for each check, w
 fast task    /sparkle:task <slug> ──────────────────────────► /sparkle:ship
 
 full task    /sparkle:task "<request>" (Scout splits it, you approve)
-                ─► /sparkle:plan ─► (/sparkle:design if a decision is open)
+                ─► /sparkle:spec ─► (/sparkle:design if a decision is open)
                 ─► /sparkle:build (repeat per phase) ─► (recommended) /sparkle:verify e2e
                 ─► /sparkle:reflect ─► /sparkle:ship
 
@@ -1862,7 +1862,7 @@ The PR has the intent, the story, the verification, and the trust package, inclu
 | A command refuses: "uncommitted memory changes" | Deliberate. Commit or discard edits inside `.sparkle/`, then re-run. Ask Claude if unsure how |
 | A task is bigger than Scout said | Sparkle stops rather than growing it. Re-split the feature with `/sparkle:roadmap feature scout <feat-slug>` |
 | `PHASE GATE FAILED: taxonomy violations` | Run `/sparkle:verify --taxonomy <slug>` for the report, fix the ERRORs (warnings do not block) |
-| `PHASE GATE FAILED: no implementation plan` | Run `/sparkle:plan <slug>` first |
+| `PHASE GATE FAILED: no implementation plan` | Run `/sparkle:spec <slug>` first |
 | `PHASE GATE FAILED: required creative phases not complete` | Run `/sparkle:design <slug>`  |
 | `PHASE GATE FAILED: … Story Complete universe that cannot be validated` | The project set `universe_path`. Fix what the message names (path, empty universe, or install `nsm-validate`), or clear the key |
 | Build stopped with `spec: FAIL` | The spec has a problem. Run `nsm-validate --path <universe_path>` and fix it |
@@ -2024,7 +2024,7 @@ nsm-rename OLD NEW [--dry-run]
 | Talk an idea into a plan | `/sparkle:brainstorm <idea>` |
 | Manage features and releases | `/sparkle:roadmap …` |
 | Settle an uncertain choice with evidence | `/sparkle:research <slug>` |
-| Plan phases | `/sparkle:plan <slug>` |
+| Plan phases | `/sparkle:spec <slug>` |
 | Record a design decision | `/sparkle:design <slug>` |
 | Build one phase | `/sparkle:build <slug>` |
 | Run tests, build, lint | `/sparkle:verify` |

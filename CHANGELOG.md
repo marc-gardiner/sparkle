@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Phase 101 (ROADMAP.md) cuts the stages to four: `spec -> build -> verify -> land`. This is the
+first step; the rest lands before the major bump.
+
+### Added
+
+- **`/sparkle:spec` is the first stage of a `full` task.** It does what `/sparkle:plan` did:
+  the Spec Writer drafts the acceptance criteria, the taxonomy lint checks them (two retries),
+  a human approves, then the test strategy and phases are written. It also lints the whole task
+  file once more before committing (new Step 6), so the Test Strategy and section-order rules
+  (T-007, T-009) are checked at spec time, not only when `/sparkle:build` starts.
+
+### Changed
+
+- **`/sparkle:plan` is now `/sparkle:spec`.** `commands/plan.md` is a stub that prints
+  "moved to `/sparkle:spec`" and stops; it is removed in the next major version.
+  `context/stages/planning.md` is now `context/stages/spec.md`. Every live reference in
+  commands, agents, context, templates and the user-facing docs follows. The task file's commit
+  message is now `spec(<slug>): specification complete`. Dated design records and earlier
+  changelog entries keep the old name.
+
 ## [11.0.0] - 2026-10-30
 
 Sparkle no longer records where a half-finished task stopped. The plan Scout writes is

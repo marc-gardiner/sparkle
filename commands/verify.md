@@ -80,7 +80,7 @@ This mode runs the taxonomy linter against a task file and reports violations. I
 IF a slug is provided:
     target = .sparkle/tasks/<slug>.md (read from the task branch tip in a v2 project;
              the active feature-branch checkout copy is equivalent post sync)
-ELSE IF current working context has a task (e.g. from prior /sparkle:plan):
+ELSE IF current working context has a task (e.g. from prior /sparkle:spec):
     target = that task's file
 ELSE:
     STOP with: "Usage: /sparkle:verify --taxonomy <slug>"
