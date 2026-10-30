@@ -72,26 +72,11 @@ Read (silently — for question prefill, not output):
 
 If `product.md` is missing or empty, default to `["admin", "user"]` for the persona prompt.
 
-### Resume Check
-
-Before Q1, check for `.sparkle/.local/e2e-init-draft.md` (gitignored advisory cache — never a
-truth source, per `context/memory-manifest.md`). If present, it holds answers from an
-interview that was cancelled or interrupted before completion. Tell the user:
-
-```
-Found a partial E2E setup from a previous run (answered through Q<n>/12).
-Resume where you left off? [Y/n]
-```
-
-On Y, prefill Q1..Qn from the draft and resume at Q<n+1>, skipping the already-answered
-questions rather than re-asking them. On n, discard the draft and start fresh at Q1.
-
 ### Conduct the Interview (One Question at a Time)
 
 Ask each question, wait for the user's answer, validate, store, then move to the next. Echo the running config back to the user every 3-4 questions so they can sanity-check.
 
-**After every answer**, upsert it into `.sparkle/.local/e2e-init-draft.md` (question number
-+ value) so a cancel or crash loses nothing already answered.
+Nothing is saved until the final confirmation. A run that is cancelled starts again at Q1.
 
 **Q1. Base URL(s)**
 
@@ -296,8 +281,7 @@ Show the rendered config to the user (full file contents). Ask:
 Write this to .sparkle/e2e-config.md? [Y/n]:
 ```
 
-On Y, write the file and delete `.sparkle/.local/e2e-init-draft.md` (no longer needed —
-the real config is the source of truth). On n, ask which question to revise and re-prompt only that question, then re-render.
+On Y, write the file. On n, ask which question to revise and re-prompt only that question, then re-render.
 
 ### Verify .gitignore
 
@@ -345,7 +329,7 @@ Next steps:
 
 | Situation                                          | Behavior                                                              |
 |----------------------------------------------------|-----------------------------------------------------------------------|
-| User cancels mid-interview                         | Keep `.sparkle/.local/e2e-init-draft.md` (answers so far); offer it back as a resume point next run; do not write a half-built `e2e-config.md` |
+| User cancels mid-interview                         | Write nothing; do not write a half-built `e2e-config.md`. The next run starts at Q1 |
 | Vault path is not in `.gitignore`                  | Prompt to add; user can decline (warned but not blocked)              |
 | `product.md` is missing                       | Default persona prompt to `admin` + `user`; user can add more         |
 | User selects `incognito` isolation strategy        | Allow; warn that today the `/sparkle:verify e2e` phase gate will fail; record |

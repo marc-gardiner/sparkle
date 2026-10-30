@@ -1,5 +1,8 @@
 # The Learner Loop — a second learning track, for the human
 
+> **Note (Phase 97, v11.0.0):** `learn.rules-extract` below is a plain step name in
+> `/sparkle:ship` now, not a node on a workflow graph (the graph was removed).
+
 **Status**: Design only. Nothing below is built. §§ 1-8 (the Learner Loop proper) are promoted
 from an external source — see Promoted from, below; § 9 (the Dreaming Pass) is a sketch, not a
 committed design, and needs a spike before it's more than that (§ 9.5).

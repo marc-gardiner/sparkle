@@ -403,7 +403,7 @@ follows, and `ROADMAP.md` Phase 34 for the audit that named them.
 - **`${CLAUDE_PLUGIN_ROOT}`** — an environment variable populated by Claude Code's
   plugin loader at dispatch time, pointing at the installed plugin's root directory.
   Used as a path-resolution primitive throughout `commands/`, `agents/`, and
-  `context/` (468 references across 83 files, per a 2026-09-02 grep); there is no
+  `context/` (464 references across 80 files, per a 2026-10-30 grep); there is no
   documented fallback or equivalent for a host without that loader convention.
 - **`hooks/hooks.json`** — the `PreToolUse`, `PostToolUse`, `PermissionRequest`, and
   `SessionEnd` events are Claude Code's own hook system. No other harness is known to expose an

@@ -401,6 +401,8 @@ t "T-009: every section the shipped surface writes is accepted"
 ## Task Description
 ## Implementation Roadmap
 ## Completed Bug Fixes
+## Implementation Notes
+## Out of Scope
 ## Creative Phases
 ## Guard & Recovery Log
 ## Trust Ledger

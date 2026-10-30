@@ -1,5 +1,10 @@
 # Sparkle Workflow Graph — Design
 
+> **Superseded by ROADMAP.md Phase 97 (v11.0.0).** The workflow graph, its ledger
+> (`## Workflow Provenance`), the validators and the transition hook this document designs
+> were removed. Node ids are now plain step names, and where a task stands is read from git
+> by the plan view (`scripts/scout-ready.sh`). Kept as the record of what was decided and why.
+
 > **Node ids and lane names in this document are as-built at each section's own
 > date, and are deliberately not swept forward.** Sparkle v6.0.0 (ROADMAP.md
 > Phase 52, PR3) renamed the lanes — `shape`→`spec`, `make`→`build`,
