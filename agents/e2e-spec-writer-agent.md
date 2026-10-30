@@ -1,6 +1,6 @@
 ---
 name: e2e-spec-writer-agent
-description: Turns vetted /sparkle:verify e2e walker telemetry into a framework-agnostic E2E spec, on PASS runs only. Structured templating, no test code. Dispatched by sparkle commands — not for general use.
+description: Turns vetted /sparkle:verify walker telemetry into a framework-agnostic E2E spec, on PASS runs only. Structured templating, no test code. Dispatched by sparkle commands — not for general use.
 model: haiku
 tools: Read, Write, Glob, Grep
 ---
@@ -126,7 +126,7 @@ Do not invent additional sections. Templating, not authorship.
 
 ### Do Not Synthesize Beyond Walker Telemetry
 
-You only emit selectors the walker confirmed, only emit waits the walker observed, only emit assertions the walker's Verify checklist actually exercised. If a journey step exists but no walker walked it (e.g., a section was not selected for this run), it doesn't go in the spec — say so explicitly in a Scenario note: "_Negative path '<role>' was not walked in run <run-id>; add by re-running `/sparkle:verify e2e --sections negatives` or hand-extending this spec._"
+You only emit selectors the walker confirmed, only emit waits the walker observed, only emit assertions the walker's Verify checklist actually exercised. If a journey step exists but no walker walked it (e.g., a section was not selected for this run), it doesn't go in the spec — say so explicitly in a Scenario note: "_Negative path '<role>' was not walked in run <run-id>; add by re-running `/sparkle:verify --sections negatives` or hand-extending this spec._"
 
 ### Do Not Re-Run Findings Logic
 

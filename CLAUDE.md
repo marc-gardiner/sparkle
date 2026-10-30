@@ -5,7 +5,7 @@ A Claude Code plugin implementing an agentic build workflow with structured task
 ## Overview
 
 This plugin provides a complete development workflow system for Claude Code with:
-- **Slash commands** for task lifecycle management (one `/sparkle:go` entrypoint, one `/sparkle:brainstorm` conversational entrypoint + explicit aliases; `/sparkle:ignite` and `/sparkle:verify` carry subcommands)
+- **Slash commands** for task lifecycle management (one `/sparkle:go` entrypoint, one `/sparkle:brainstorm` conversational entrypoint + explicit aliases; `/sparkle:ignite` carries subcommands)
 - **Scout** — splits a request into a human-approved graph of session-sized tasks, each with a measured token budget and a route (fast or full)
 - **Subagent delegation** to specialized agents, to prevent context window overflow
 - **TDD enforcement** with batched test execution
@@ -70,7 +70,7 @@ sparkle/
 │   ├── ship.md            # Close out completed task + create pull request
 │   ├── spec.md            # Specify one full task: acceptance criteria, tests, phases
 │   ├── task.md            # Scout a request into tasks; start a fast task
-│   └── verify.md          # Code verification (+ `e2e` subcommand)
+│   └── verify.md          # Run the finished work the way a user would (the one verify job)
 ├── agents/                 # Subagent methodologies
 │   ├── build-orchestrator-agent.md   # runs one /sparkle:build phase pipeline as a subagent
 │   ├── build-git-setup-agent.md
@@ -115,7 +115,7 @@ sparkle/
 │   ├── stages/                  # One file per stage of a task: spec, reflection, close-out
 │   ├── build-steps/             # Per-step detail for /sparkle:build (step3-tdd, step8a-standards-check, step8b-adversarial-verification … step11-git-completion)
 │   ├── ignite/                  # /sparkle:ignite sub-flows (default flow, brownfield, permissions, Sparkle refresh, e2e-init, ux-ingest, sbom-init)
-│   ├── verify/                  # /sparkle:verify sub-flows (code-verification, e2e)
+│   ├── verify/                  # /sparkle:verify's two modes (e2e browser walk, entry-point run) and the capture that ends both
 │   ├── c4-steps/                # Per-step detail for /sparkle:c4 (step5-container)
 │   ├── ship/                    # /sparkle:ship's sub-flows (merge-and-pr, trust-package, worktree + orphan cleanup)
 │   ├── phase-gates/             # The two largest phase-gate sections, split out (e2e-gate, reference-integrity); the other 8 stay in phase-gates.md
@@ -203,6 +203,7 @@ sparkle/
 │   ├── scout-graph-check.sh     # G1…G10 over Scout's task graph: fields, budgets, blocked_by, no loops, measurements real
 │   ├── scout-ready.sh           # the plan view: each task done (model, tokens) / in progress (owner, step) / ready / blocked, read from git
 │   ├── closeout-usage.sh        # a close-out's usage lines: models, tokens used, Scout's estimate beside them (Phase 97)
+│   ├── capture-facts.sh         # the numbers half of verify's capture: Trust Ledger, guard log, fix loops, usage (Phase 101)
 │   ├── commit-guard.sh          # commit-integrity gate for /sparkle:build Step 11
 │   ├── worktree-setup.sh        # worktree creation, as a gate rather than an agent's free-hand git
 │   ├── pr-body-guard.sh         # PR bodies against pr-conventions.md § 1; also run by CI
@@ -244,7 +245,7 @@ sparkle/
 | `/sparkle:spec` | Write one full task's specification — its acceptance criteria, tests and phases — and get it approved. Fast tasks skip this and go straight to `/sparkle:task` | full |
 | `/sparkle:design` | Explore a flagged design decision and record which option you chose, and why. For design tasks Scout split out, or a question a plan flagged; for settling an open technical question with outside evidence first, use `/sparkle:research` instead | design tasks |
 | `/sparkle:build` | Write the failing tests, then the code that passes them — one phase per run. For full tasks; a fast task runs through `/sparkle:task` instead | full |
-| `/sparkle:verify` | Check the work holds up — tests, build and lint; add `e2e` to walk the journey in a browser | All |
+| `/sparkle:verify` | Run the finished work the way a user would — a browser for a web app, the real command for anything else | All |
 | `/sparkle:reflect` | Look back at finished work and record what the next task should do differently | All |
 | `/sparkle:ship` | Close out the finished task, promote what it taught, and open the PR | All |
 | `/sparkle:c4` | Map the codebase as C4 architecture docs, built up from the code. Safe to re-run. | - |

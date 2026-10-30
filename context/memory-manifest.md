@@ -17,7 +17,7 @@ Exact names — all lower-case, kebab-case where multi-word, `.md` extension:
 | `standards.md` | **How we build and how we test**: guiding principles, code organization, testing patterns, and test execution | yes |
 | `architecture.md` | **How the system is shaped**: component structure, system architecture, design/integration patterns, C4 architecture | yes |
 | `technology.md` | **What we build it with**: technology stack, external services, API & communication, development commands, C4 references | yes |
-| `e2e-config.md` | `/sparkle:verify e2e` configuration | optional (E2E projects) |
+| `e2e-config.md` | `/sparkle:verify` configuration | optional (E2E projects) |
 | `ux-patterns.md` | Component-usage / behavioral-UI rules | optional (UI projects) |
 | `futures-ledger.md` | Append-only structural reading per archived task, written by `/sparkle:ship`'s close-out (`commands/ship.md` § Futures Ledger). Never edit or delete a row — the series is the signal. | optional (generated; present once a task has been archived) |
 | `agent-rules-index.md` | Generated index of `agent-rules/` — written by `/sparkle:rules-index`, read by every subagent via `context/agent-rules-loading.md`. Regenerate rather than hand-edit. | optional (generated; present once `/sparkle:rules-index` has run) |
@@ -40,7 +40,7 @@ Exact names — all lower-case, kebab-case where multi-word, `.md` extension:
 | `roadmap/versions/` | `<version-slug>.md` per version | `.gitkeep` |
 | `creative/` | `<slug>-<feature>.md` design docs, written by `/sparkle:design` | `.gitkeep` |
 | `research/` | `/sparkle:research` artifacts, all prefixed `<work-slug>-`: the `-options-analysis.md` verdict artifact plus its `-framing`, `-staging-*-evidence-brief`, `-DRP-*`, `-decisions-pending` and `-handoff` files, and `_interrupted/` | optional (research projects) |
-| `reflection/` | `<slug>-reflection.md` | `.gitkeep` |
+| `reflection/` | `<slug>-reflection.md`, and `<slug>-capture.md` written by `/sparkle:verify` | `.gitkeep` |
 | `completed/` | `<slug>-*.md` completed-task close-out docs | `.gitkeep` |
 | `agent-rules/` | user-authored rule files (`<topic>.md`) | `.gitkeep` |
 | `agent-rules/_learned/` | auto-learned rule files | `.gitkeep` |

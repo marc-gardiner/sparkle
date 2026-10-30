@@ -80,7 +80,7 @@ cacheable prefix stable across dispatches.
 ## Fetch Policy
 
 - **Mutating commands** (`task`, `brainstorm`, `plan`, `build`, `creative`, `reflect`, `archive`, `roadmap *`, `ignite`): may serve discovery from the short-TTL cache (see § Async / Cached Discovery) instead of paying a synchronous fetch on every invocation; `--fresh` forces a fetch.
-- **Read-only commands** (`status`, bare `/sparkle:go`, `doctor`, `verify` — but not `verify e2e`, which writes a report and follows the mutating policy above): display cached results immediately, fetch in the background, refresh the display when the fetch completes (show a "syncing…" indicator in between).
+- **Read-only commands** (`status`, bare `/sparkle:go`, `doctor`): display cached results immediately, fetch in the background, refresh the display when the fetch completes (show a "syncing…" indicator in between).
 - `--offline` flag on any command skips the fetch with a `WARNING: cached refs only` banner.
 
 ---

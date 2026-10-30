@@ -84,7 +84,7 @@ Sparkle files:
 - [x] All Sparkle file updates committed on feature/<slug>
 
 Status: BUILD_COMPLETE
-Next: /sparkle:reflect to create task reflection, then /sparkle:ship
+Next: /sparkle:verify to run it the way a user would, then /sparkle:reflect, then /sparkle:ship
 
 Next likely: /sparkle:reflect <slug>
 ```

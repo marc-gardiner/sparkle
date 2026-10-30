@@ -16,7 +16,7 @@ This file is created and maintained by `/sparkle:ignite e2e`. It carries project
 | dev      | https://dev.example.com             | yes     |
 | staging  | https://staging.example.com         | no      |
 
-> `/sparkle:verify e2e` refuses to run against environments where `name == "prod"`. There is no override flag — production E2E must be intentionally invoked via a separate (future) command.
+> `/sparkle:verify` refuses to run against environments where `name == "prod"`. There is no override flag — production E2E must be intentionally invoked via a separate (future) command.
 
 ## Auth
 

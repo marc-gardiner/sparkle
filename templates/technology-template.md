@@ -74,6 +74,20 @@ Leave a subsection at its placeholder and discovery owns the question.
 [e.g., npm run build --workspace api]
 ```
 
+### Running
+`/sparkle:verify` reads this section to run the project the way a user would, when there is
+no browser journey to walk. Record the command a user types, or the request they send, and
+anything that must be running first. Leave it at the placeholder and verify looks for a
+command in `package.json`, `pyproject.toml`, a `Makefile` or the main file, and says what it
+found before it runs it.
+```bash
+# How a user starts or calls this project
+[Your command, e.g., mytool --help, python -m myapp, npm start]
+
+# For a server: start it, then a sample request
+[e.g., npm start &  then  curl -s localhost:3000/health]
+```
+
 <!-- AUTO-MANAGED: c4-references-start -->
 ## C4 References
 

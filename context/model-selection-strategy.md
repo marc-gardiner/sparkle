@@ -63,9 +63,8 @@ to**, not the session model the command itself runs under — no command carries
 `model:` field; see § Build Phase Subagents for why this distinction matters for
 thin-dispatcher commands like `/sparkle:build` and `/sparkle:ship`.
 
-Rows are **invocations, not files.** `/sparkle:verify` and `/sparkle:verify e2e` are one
-command file dispatching to different work, so they carry different tiers; the same holds
-for the three `/sparkle:ignite` rows.
+Rows are **invocations, not files.** One command file can dispatch to different work, so
+the rows carry different tiers; that holds for the three `/sparkle:ignite` rows.
 
 | Command | Model | Rationale |
 |---------|-------|-----------|
@@ -77,8 +76,7 @@ for the three `/sparkle:ignite` rows.
 | `/sparkle:build` | **Sonnet** | Orchestration logic (delegates to subagents) |
 | `/sparkle:reflect` | **Sonnet** | Orchestration logic; spawns the Reflection Agent |
 | `/sparkle:ship` | **Haiku** | Structured documentation following templates |
-| `/sparkle:verify` | **Haiku** | Running tests, linting, basic validation |
-| `/sparkle:verify e2e` | **Sonnet** | Orchestration logic (delegates to E2E walker, synthesizer, spec writer) |
+| `/sparkle:verify` | **Sonnet** | Orchestration logic (delegates to E2E walker, synthesizer, spec writer) |
 | `/sparkle:roadmap` | **Sonnet** | Product planning and feature management |
 | `/sparkle:c4` | **Sonnet** | Orchestration (delegates to c4-code, c4-component, c4-entity-aggregator, c4-glossary-aggregator, c4-container, c4-context, c4-annotator, c4-backlink, c4-verifier); makes grouping judgments between code-level docs and component synthesis |
 

@@ -3,6 +3,9 @@
 **Journey**: [journey-id]
 **Run Date**: [ISO 8601]
 **Run ID**: [uuid-short]
+<!-- Mode: `browser` for a walker run (context/verify/e2e.md); `entry-point` when
+     context/verify/entry-point.md wrote the report. -->
+**Mode**: [browser | entry-point]
 **Task**: [<task-slug> or n/a]
 **Feature**: [<feat-slug> or n/a]
 **Sections Run**: [happy, mobile, ...]
