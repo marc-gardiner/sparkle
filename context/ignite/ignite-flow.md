@@ -770,10 +770,10 @@ After CLAUDE.md is in place, prompt the user about E2E configuration. This step 
 
 ```
 ─────────────────────────────────────────────────────────────────────────────
-OPTIONAL: Browser-Based End-to-End Verification (/sparkle:verify e2e)
+OPTIONAL: Browser-Based End-to-End Verification (/sparkle:verify)
 ─────────────────────────────────────────────────────────────────────────────
 
-Sparkle ships /sparkle:verify e2e — agentic E2E that walks documented user
+Sparkle ships /sparkle:verify — agentic E2E that walks documented user
 journeys in a real Chromium instance via the Claude-in-Chrome MCP. It emits
 findings reports and, on PASS, generates framework-agnostic E2E specs.
 

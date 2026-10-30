@@ -1,24 +1,23 @@
-# Verify — the `e2e` subcommand
+# Verify — the browser walk
 
-**Loaded by** `${CLAUDE_PLUGIN_ROOT}/commands/verify.md` when `/sparkle:verify e2e`
-is invoked. Drives a real Chromium instance (via Claude-in-Chrome MCP) through a
+**Loaded by** `${CLAUDE_PLUGIN_ROOT}/commands/verify.md`, which is all `/sparkle:verify`
+does. Drives a real Chromium instance (via Claude-in-Chrome MCP) through a
 documented user journey under a specific persona. Emits a categorized findings report
 and, on PASS, a framework-agnostic E2E test specification that `/sparkle:build`
 implements.
 
-This is a validation phase, not a phase-completion milestone. E2E is advisory —
-`/sparkle:ship` proceeds regardless of E2E status (teams that want E2E-as-gate
-enforce it via external CI).
+This is a validation phase, not a phase-completion milestone. It is required: `/sparkle:ship`
+needs its report, or a human-written reason for dropping it (`phase-gates.md` §
+Phase Gate: /sparkle:ship, check 2).
 
-The E2E gate is a distinct step from plain verification, sharing one command file.
-`commands/verify.md` has already run the entry lane and classified the subcommand
-before loading this file; its E2E deltas (slug-or-journey resolution, the E2E phase
-gate) are stated there.
+`commands/verify.md` has already run the entry lane and handled the retired `e2e` word and
+`--taxonomy` flag before loading this file; its deltas (slug-or-journey resolution, the
+E2E phase gate) are stated there.
 
 ## Architecture Overview
 
 ```
-/sparkle:verify e2e (Orchestrator — Sonnet)
+/sparkle:verify (Orchestrator — Sonnet)
     │
     ├─ Entry     entry-lane.md — context line, discovery, slug, sync, branch,
     │            phase gate.
@@ -42,7 +41,8 @@ gate) are stated there.
     │
     ├─ Step 6    Spawn E2E Spec Writer agent — framework-agnostic spec
     ├─ Step 7    Git commit E2E artifacts
-    └─ Step 8    Report completion (do NOT auto-invoke /sparkle:build)
+    ├─ Step 8    Report completion (do NOT auto-invoke /sparkle:build)
+    └─ Step 9    The capture (context/verify/capture.md), unless the result is FAIL
 ```
 
 ## Sparkle Integration
@@ -87,18 +87,18 @@ gate) are stated there.
 4. **NO AUTO-INVOCATION** — on PASS, do NOT auto-invoke `/sparkle:build`. Report and exit; the user drives the next step.
 5. **DO NOT TRIGGER NATIVE BROWSER DIALOGS** — `window.alert/confirm/prompt` lock the MCP session. Walkers must detect these affordances and emit a Blocker finding instead.
 6. **SAME-PERSONA-ONLY isolation by default** — walkers under different personas serialize (cookie jar collision risk). Auto-strategy probes for incognito and falls back; full incognito is reserved for a future Claude-in-Chrome release.
-7. **STATE TRACKING** — none beyond the run's own files. The report (Step 4) carries the run's result; the run artifacts under `.sparkle/e2e/artifacts/<run-id>/` are its progress record, and unlike a status line they can be checked. A run that stops part-way is not continued: run `/sparkle:verify e2e` again, which starts a fresh run.
+7. **STATE TRACKING** — none beyond the run's own files. The report (Step 4) carries the run's result; the run artifacts under `.sparkle/e2e/artifacts/<run-id>/` are its progress record, and unlike a status line they can be checked. A run that stops part-way is not continued: run `/sparkle:verify` again, which starts a fresh run.
 
 ## Orchestration Workflow
 
 ### Step 0: Parse Args + Resolve Journey
 
-**Arguments**: `$ARGUMENTS`. `commands/verify.md` has already consumed the `e2e`
-token; everything below reads the remainder.
+**Arguments**: `$ARGUMENTS`. `commands/verify.md` has already dropped a leading `e2e`
+token, if there was one; everything below reads the remainder.
 
 ```
-IF no argument remains after the `e2e` token:
-    STOP with: "Usage: /sparkle:verify e2e <slug | journey-id> [--sections csv] [--skip-ux-check] [--max-tabs N] [--persona-override role=email,...]"
+IF no argument remains:
+    STOP with: "Usage: /sparkle:verify <slug | journey-id> [--sections csv] [--skip-ux-check] [--max-tabs N] [--persona-override role=email,...]"
 ```
 
 Parse:
@@ -346,7 +346,7 @@ Recommended next step:
 Feed this report path to the build cycle:
   .sparkle/e2e/e2e-<id>.md
 
-After the build, re-run /sparkle:verify e2e to validate the fixes.
+After the build, re-run /sparkle:verify to validate the fixes.
 ```
 
 **On PASS / PASS_WITH_MAJOR_FINDINGS**:
@@ -367,6 +367,11 @@ so the build can target the right harness.
 
 Do NOT auto-invoke /sparkle:build. The user drives the next step.
 ```
+
+### Step 9: The capture
+
+Unless the result is `FAIL`, load `${CLAUDE_PLUGIN_ROOT}/context/verify/capture.md` and write
+the capture. It is the last thing a verify run does, whichever mode ran.
 
 ---
 
@@ -415,29 +420,29 @@ Recommended placement, by the task's route:
 
 | Route | Workflow with E2E                                                                                                                  |
 |-------|------------------------------------------------------------------------------------------------------------------------------------|
-| fast  | `/sparkle:task <slug>` → (optional) `/sparkle:verify e2e` → `/sparkle:ship`                                                        |
-| full  | `/sparkle:spec <slug>` → (`/sparkle:design` if flagged) → `/sparkle:build` → **`/sparkle:verify e2e`** for a user-facing journey → `/sparkle:build` (E2E impl) → `/sparkle:reflect` → `/sparkle:ship` |
+| fast  | `/sparkle:task <slug>` → `/sparkle:verify` → `/sparkle:ship`                                                        |
+| full  | `/sparkle:spec <slug>` → (`/sparkle:design` if flagged) → `/sparkle:build` → **`/sparkle:verify`** → `/sparkle:build` (E2E impl) → `/sparkle:reflect` → `/sparkle:ship` |
 
-**E2E FAIL → Build**: User invokes `/sparkle:build <slug>`. Build reads the report and treats Blocker findings as task work. Re-run `/sparkle:verify e2e` after build completes.
+**E2E FAIL → Build**: User invokes `/sparkle:build <slug>`. Build reads the report and treats Blocker findings as task work. Re-run `/sparkle:verify` after build completes.
 
 **E2E PASS → Build (E2E implementation)**: User invokes `/sparkle:build <slug>`. Build reads the spec and implements it as runnable E2E tests using the project's existing test-writer agent + detected framework.
 
-**Neither path is auto-invoked by `/sparkle:verify e2e`.** Report and exit; user drives next.
+**Neither path is auto-invoked by `/sparkle:verify`.** Report and exit; user drives next.
 
-`/sparkle:ship` does NOT depend on E2E — it proceeds on `REFLECTION_COMPLETE` regardless of E2E status (advisory). Teams that want E2E-as-gate enforce it via external CI or by setting `e2e_required_for_archive: true` in `sparkle-config.md` (a soft warning today, not a block).
+`/sparkle:ship` requires a verify report that is not FAIL, or a human-written `**Verify dropped**: <reason>` line in the task file (`phase-gates.md` § Phase Gate: /sparkle:ship, check 2).
 
 ---
 
 ## Usage
 
 ```
-/sparkle:verify e2e add-newsletter-distribution           # task-scoped; resolves journey from task or feature
-/sparkle:verify e2e 18-admin-comms-workshops              # journey-id direct
-/sparkle:verify e2e add-newsletter-distribution --sections happy,mobile   # explicit sections
-/sparkle:verify e2e add-newsletter-distribution --sections all            # full walkthrough (~12-16 min)
-/sparkle:verify e2e add-newsletter-distribution --sections errors         # only error scenarios
-/sparkle:verify e2e --skip-ux-check                       # bypass ux-patterns.md gate (first-time setup)
-/sparkle:verify e2e add-newsletter-distribution --persona-override admin=test@example.com,ceo=ceo@example.com
+/sparkle:verify add-newsletter-distribution           # task-scoped; resolves journey from task or feature
+/sparkle:verify 18-admin-comms-workshops              # journey-id direct
+/sparkle:verify add-newsletter-distribution --sections happy,mobile   # explicit sections
+/sparkle:verify add-newsletter-distribution --sections all            # full walkthrough (~12-16 min)
+/sparkle:verify add-newsletter-distribution --sections errors         # only error scenarios
+/sparkle:verify --skip-ux-check                       # bypass ux-patterns.md gate (first-time setup)
+/sparkle:verify add-newsletter-distribution --persona-override admin=test@example.com,ceo=ceo@example.com
 ```
 
 ---
@@ -451,12 +456,12 @@ There is no E2E-specific status vocabulary in the task file — the run's report
 |---|---|---|
 | PASS / PASS_WITH_MAJOR_FINDINGS | no Blocker findings; the E2E spec is written | `/sparkle:reflect` |
 | FAIL | Blocker findings; the journey does not work | `/sparkle:build` |
-| no report | the run stopped part-way | re-run `/sparkle:verify e2e`; it starts a fresh run |
+| no report | the run stopped part-way | re-run `/sparkle:verify`; it starts a fresh run |
 
 ---
 
 ## Next Steps
 
-After `/sparkle:verify e2e`:
-- **FAIL**: `/sparkle:build <slug>` to address Blocker findings, then re-run `/sparkle:verify e2e`
+After `/sparkle:verify`:
+- **FAIL**: `/sparkle:build <slug>` to address Blocker findings, then re-run `/sparkle:verify`
 - **PASS**: `/sparkle:build <slug>` to implement the E2E spec

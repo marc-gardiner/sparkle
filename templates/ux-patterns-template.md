@@ -20,7 +20,7 @@
     | Persona definitions, user roles, NFRs          | product.md        |
 
   REFERENCE syntax — write `see technology.md → Design Tokens`, NOT inline copies.
-  The /sparkle:verify e2e synthesizer follows references when checking conformance; a
+  The /sparkle:verify synthesizer follows references when checking conformance; a
   missing reference target itself becomes a finding.
 
   Why: duplicate facts drift. When ux-patterns.md, standards.md, and
