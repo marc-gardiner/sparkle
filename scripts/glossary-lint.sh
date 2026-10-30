@@ -57,7 +57,7 @@
 # of "every identifier in the codebase" needs real judgment, not a Tier 0
 # script. New-term surfacing already happens earlier and elsewhere: task
 # creation's NEW_TERMS_INTRODUCED: flow (commands/task.md,
-# commands/plan.md, commands/brainstorm.md) is where a human/model-in-the-
+# commands/spec.md, commands/brainstorm.md) is where a human/model-in-the-
 # loop decides a term is new. Flagging every identifier this script has never
 # seen before would flood a review with generic non-domain names (index,
 # count, temp, url, ...) and get the whole check routed around — the harm

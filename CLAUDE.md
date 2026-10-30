@@ -62,12 +62,13 @@ sparkle/
 │   ├── doctor.md          # Git/config health check (on-demand)
 │   ├── go.md              # Single entrypoint (inference, status, cd, cleanup)
 │   ├── ignite.md          # Sparkle setup (+ `e2e` / `ux` setup subcommands)
-│   ├── plan.md            # Planning one full task
+│   ├── plan.md            # Moved to spec: prints a redirect and stops (removed in the next major)
 │   ├── reflect.md         # Task reflection
 │   ├── research.md        # Evidence-driven research
 │   ├── roadmap.md         # Product roadmap management
 │   ├── rules-index.md     # Agent-rules index generation
 │   ├── ship.md            # Close out completed task + create pull request
+│   ├── spec.md            # Specify one full task: acceptance criteria, tests, phases
 │   ├── task.md            # Scout a request into tasks; start a fast task
 │   └── verify.md          # Code verification (+ `e2e` subcommand)
 ├── agents/                 # Subagent methodologies
@@ -111,7 +112,7 @@ sparkle/
 │   ├── ux-walker-agent.md
 │   └── e2e-walker-agent.md
 ├── context/                # Progressive context files (loaded on demand, never all at once)
-│   ├── stages/                  # One file per stage of a task: planning, reflection, close-out
+│   ├── stages/                  # One file per stage of a task: spec, reflection, close-out
 │   ├── build-steps/             # Per-step detail for /sparkle:build (step3-tdd, step8a-standards-check, step8b-adversarial-verification … step11-git-completion)
 │   ├── ignite/                  # /sparkle:ignite sub-flows (default flow, brownfield, permissions, Sparkle refresh, e2e-init, ux-ingest, sbom-init)
 │   ├── verify/                  # /sparkle:verify sub-flows (code-verification, e2e)
@@ -240,7 +241,7 @@ sparkle/
 | `/sparkle:brainstorm` | Talk a rough idea into a design and a graph of tasks that are ready to build | All |
 | `/sparkle:research` | Settle an open question with graded evidence before you commit to an approach. For choosing between approaches, not for recording a decision already made — use `/sparkle:design` for that | full / pre-planning |
 | `/sparkle:roadmap` | Track what you're building and when — features, versions, releases | All |
-| `/sparkle:plan` | Plan one full task from Scout's graph — its specification, acceptance criteria and tests. Fast tasks skip planning and go straight to `/sparkle:task` | full |
+| `/sparkle:spec` | Write one full task's specification — its acceptance criteria, tests and phases — and get it approved. Fast tasks skip this and go straight to `/sparkle:task` | full |
 | `/sparkle:design` | Explore a flagged design decision and record which option you chose, and why. For design tasks Scout split out, or a question a plan flagged; for settling an open technical question with outside evidence first, use `/sparkle:research` instead | design tasks |
 | `/sparkle:build` | Write the failing tests, then the code that passes them — one phase per run. For full tasks; a fast task runs through `/sparkle:task` instead | full |
 | `/sparkle:verify` | Check the work holds up — tests, build and lint; add `e2e` to walk the journey in a browser | All |
@@ -268,7 +269,7 @@ saved as `tasks:` in `.sparkle/roadmap/<feat-slug>.md`. Each task has a route:
 | Route | When Scout picks it | Workflow |
 |-------|---------------------|----------|
 | **fast** | At most 3 files, no open design question | `/sparkle:task <slug>` (implements inline) -> `/sparkle:ship` |
-| **full** | Anything else | `/sparkle:plan <slug>` -> (`/sparkle:design`) -> `/sparkle:build` -> `/sparkle:reflect` -> `/sparkle:ship` |
+| **full** | Anything else | `/sparkle:spec <slug>` -> (`/sparkle:design`) -> `/sparkle:build` -> `/sparkle:reflect` -> `/sparkle:ship` |
 
 An open design question becomes its own task, ahead of the tasks that need its answer.
 A task is done when `.sparkle/completed/<slug>-closeout.md` is on the metadata branch;
@@ -306,7 +307,7 @@ The plugin spawns specialized subagents for complex work:
 - **Research Lane Agents** - Academic, OSS/production, practitioner discourse, official docs, and codebase evidence gathering
 - **Research Synthesis Agent** - Assigns ADOPT / BORROW / TRAP / DEFER verdicts and builds the decision surface
 - **Research Adversarial / First-Principles Agents** - Challenge high-stakes ADOPTs and audit assumptions
-- **Research Planning Handoff Agent** - Produces concise `/sparkle:plan` handoff context
+- **Research Planning Handoff Agent** - Produces concise `/sparkle:spec` handoff context
 
 ### C4 Agents
 Dispatched by `/sparkle:c4`, bottom-up: code → component → container → context.
@@ -323,7 +324,7 @@ Dispatched by `/sparkle:c4`, bottom-up: code → component → container → con
 
 ### Other Agents
 - **Scout** - Traces a request through the code and proposes its split into session-sized tasks, for `/sparkle:task`, `/sparkle:brainstorm` and `/sparkle:roadmap` (read-only; the scripts measure and gate)
-- **Spec Writer** - Authors the `## Specification` for `/sparkle:plan` — the single owner of the spec standard
+- **Spec Writer** - Authors the `## Specification` for `/sparkle:spec` — the single owner of the spec standard
 - **Reflection Agent** - Task and ecosystem evaluation
 
 ## Sparkle Structure

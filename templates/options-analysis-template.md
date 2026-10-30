@@ -17,7 +17,7 @@ status: <draft|approved>
 <!--
   Canonical options analysis for /sparkle:research. The YAML preamble above is the provenance header (AC-VERIFY-5):
   the first lines carry work_slug/artifact_slug/run_date/model/angles_activated/mcp_servers_available/
-  fallback_used so a future /sparkle:plan can confirm the analysis is current. Do NOT auto-write to
+  fallback_used so a future /sparkle:spec can confirm the analysis is current. Do NOT auto-write to
   standards.md — use Pattern Candidates + the promotion gate. The 14 `##` sections below appear in
   the AC-VERIFY-1 order; `## Findings by Angle` is an additional evidence section (AC-INTEGRATION-1).
 -->
@@ -119,7 +119,7 @@ status: <draft|approved>
 
 1. <highest-leverage action grounded in ADOPT/BORROW verdicts>
 2. <action to resolve the most critical Unknown>
-3. <action — e.g., proceed to /sparkle:plan, or re-run a narrowed question>
+3. <action — e.g., proceed to /sparkle:spec, or re-run a narrowed question>
 
 ## Pattern Candidates
 <!-- Reusable ideas surfaced by this research run. NOT promoted to standards.md automatically — see the

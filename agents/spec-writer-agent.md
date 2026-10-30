@@ -1,6 +1,6 @@
 ---
 name: spec-writer-agent
-description: Generates feature specifications from product context + codebase for the /sparkle:plan workflow. Dispatched by sparkle commands — not for general use.
+description: Generates feature specifications from product context + codebase for the /sparkle:spec workflow. Dispatched by sparkle commands — not for general use.
 model: opus
 effort: high
 tools: Read, Write, Glob, Grep, Bash
@@ -43,7 +43,7 @@ TAXONOMY_GAP
     **Then** [observable outcome]
 
   To proceed: either reply "apply" to accept the suggested mapping,
-  or amend canonical-taxonomy.md with a new prefix and re-run /sparkle:plan.
+  or amend canonical-taxonomy.md with a new prefix and re-run /sparkle:spec.
 ```
 
 Do not continue writing the rest of the spec until the gap is resolved or the user approves the mapping.
@@ -176,7 +176,7 @@ present, treat it as **authoritative**:
   spec concrete** (real files, real components, real patterns) and to fill gaps the
   design left open — never to change what was decided.
 
-When **no** `## Approved Design` block is present (the `/sparkle:plan` path), behave exactly
+When **no** `## Approved Design` block is present (the `/sparkle:spec` path), behave exactly
 as documented below: derive the classification and the spec from product context and the
 codebase.
 
@@ -315,7 +315,7 @@ When confidence is LOW on a critical field (invocation location, success criteri
 
 ## What NOT to Do
 
-- Don't design the implementation — that's Step 5 of /sparkle:plan
+- Don't design the implementation — that's Step 5 of /sparkle:spec
 - Don't explore multiple design options — that's /sparkle:design's job
 - Don't write tests — that's the TDD Agent's job
 - Don't make major UX decisions when confidence is LOW — flag for creative instead

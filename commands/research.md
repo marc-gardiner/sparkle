@@ -17,7 +17,7 @@ high-stakes ADOPTs, and writes a planning-ready artifact to
 > probes (if any) run.
 
 **Use this for**: pre-engagement scoping, build-shaping research, architecture/build-vs-buy
-questions, evaluating an unfamiliar space. The artifact feeds directly into `/sparkle:plan`.
+questions, evaluating an unfamiliar space. The artifact feeds directly into `/sparkle:spec`.
 
 ---
 
@@ -395,7 +395,7 @@ Present a structured summary **before writing anything**:
   `## Phase 4 Overrides` (OV-IDs) needing an explicit decision.
 - Top 3 Recommended Next Steps.
 
-Then offer at least: **(A)** Write artifact and continue to /sparkle:plan · **(B)** Write artifact only ·
+Then offer at least: **(A)** Write artifact and continue to /sparkle:spec · **(B)** Write artifact only ·
 **(C)** Discard and re-run with different angles. **Do not write the artifact until an option is selected.**
 
 **Override resolution**: for each `## Phase 4 Overrides` item the developer explicitly accepts (keep the
@@ -427,7 +427,7 @@ re-run uses a new artifact slug or `-v2`.
 
 On **option A** only, dispatch `sparkle:research-planning-handoff` over the written artifact; it writes
 `.sparkle/research/<work_slug>-<artifact_slug>-handoff.md` (top-3 ADOPTs / Unknowns / MVEs + narrative)
-for `/sparkle:plan`'s Spec Writer. **Option C** writes nothing and re-enters Phase 0 with narrowed angles.
+for `/sparkle:spec`'s Spec Writer. **Option C** writes nothing and re-enters Phase 0 with narrowed angles.
 
 `/sparkle:research` now runs end-to-end.
 

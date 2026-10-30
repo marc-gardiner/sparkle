@@ -23,7 +23,7 @@
 
 # Canonical Taxonomy — Sparkle Framework Closed Sets
 
-This file is the **single source of truth** for all token allow-lists enforced by the Sparkle framework. The Spec Writer Agent, TDD Agent, taxonomy linter, and `/sparkle:plan` lint gate all load this file rather than redeclaring values.
+This file is the **single source of truth** for all token allow-lists enforced by the Sparkle framework. The Spec Writer Agent, TDD Agent, taxonomy linter, and `/sparkle:spec` lint gate all load this file rather than redeclaring values.
 
 ---
 

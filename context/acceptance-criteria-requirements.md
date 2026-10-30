@@ -146,7 +146,7 @@ Every user-facing feature MUST include acceptance criteria in these categories:
 
 ## Acceptance Criteria in Workflow
 
-### During /sparkle:plan (Spec Writer Agent)
+### During /sparkle:spec (Spec Writer Agent)
 
 The **Spec Writer Agent** produces initial acceptance criteria as part of the feature specification:
 1. Generates ACs from the canonical `taxonomy://AC_PREFIX` allow-list only (see `canonical-taxonomy.md`)

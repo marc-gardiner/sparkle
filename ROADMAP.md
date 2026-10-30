@@ -5253,12 +5253,6 @@ what Phase 89's scouting reports are made from. Turning the capture into learned
 land (Phase 88's checkable-or-judgment sort, Phase 71's learner log and Phase 72's consolidation
 all attach there).
 
-- [ ] **Rename `/sparkle:plan` to `/sparkle:spec` and cut it down.** `commands/plan.md` (652
-      lines) keeps the Spec Writer dispatch, the taxonomy lint with its retry, and the human
-      review. Move the taxonomy lint to the end of the command. Update every reference (Phase 79
-      found 171 for a similar rename; grep for the literal invocations) and run
-      `scripts/reference-guard.sh`. For one major version `/sparkle:plan` prints "moved to
-      `/sparkle:spec`" and stops.
 - [ ] **Cut `/sparkle:verify` to one job.** `commands/verify.md` starts from what
       `context/verify/e2e.md` runs today and grows the non-browser case below. Retire the default code mode and `--taxonomy`
       (Phase 79 already decided to retire `--taxonomy`). `/sparkle:verify e2e` prints a redirect for
@@ -5294,6 +5288,14 @@ all attach there).
 - [ ] **Say what is deliberately out of scope.** No change to build's internals. No composite
       "done" score. Scout does not write acceptance criteria. No change to where criteria are
       stored (Phase 98).
+
+**Done so far (unreleased, see CHANGELOG `[Unreleased]`).** `/sparkle:plan` is renamed
+`/sparkle:spec` with a redirect stub. `commands/spec.md` did not shrink: Steps 4-6 (test strategy,
+Implementation Roadmap, new-source-file list) are what `/sparkle:build`, `commit-guard.sh`,
+`phase-approval-check.sh` and `task-phases.awk` read, so cutting them changes build's input, which
+this phase rules out. Moving them into build is a separate decision. The taxonomy lint now runs
+twice: before the human sees the draft (where the Spec Writer retry loop belongs) and over the whole
+file before commit (new Step 6).
 
 **Decided (Marc, 2026-10-30).** Four stages, with learn folded into the others. The standalone
 code check is retired. The first command is `/sparkle:spec`. `/sparkle:verify-e2e` is not

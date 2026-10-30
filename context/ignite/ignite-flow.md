@@ -803,7 +803,7 @@ If **Y**:
 
 ### Optional C4 Architecture Documentation (Brownfield Only)
 
-After E2E setup, recommend `/sparkle:c4` for **large brownfield codebases**. C4 documentation is purely additive — projects that don't run `/sparkle:c4` are unaffected — but for enterprise-scale codebases it provides the file-level mapping that lets `/sparkle:plan`, `/sparkle:design`, and `/sparkle:build` ground decisions in the existing system.
+After E2E setup, recommend `/sparkle:c4` for **large brownfield codebases**. C4 documentation is purely additive — projects that don't run `/sparkle:c4` are unaffected — but for enterprise-scale codebases it provides the file-level mapping that lets `/sparkle:spec`, `/sparkle:design`, and `/sparkle:build` ground decisions in the existing system.
 
 **Skip this step entirely when:**
 - The project was classified as **greenfield** in `§ Brownfield Detection & Sparkle Bootstrap` (too small to need C4)

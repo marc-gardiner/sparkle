@@ -13,7 +13,7 @@ tools: Read, Glob, Grep, Bash
 ## Purpose
 Handle all git-related setup operations for the build workflow, including worktree creation and validation. This agent isolates git operations from the orchestrator to reduce token consumption.
 
-**v2 branch model**: the task's branch (`feature/<slug>` or `task/<slug>`) already exists by build time — created off `origin/<pr_target>` (the Work-Specific base ref — branch-routing.md § Base Ref by Bucket; collapsed, == `origin/<metadata_branch>`) by `/sparkle:plan` (feature) or `/sparkle:task` (fast task). This agent verifies or creates the **worktree** for that branch under `worktree_root`. It never commits to, and never checks out for writes, any branch listed in `protected_branches`.
+**v2 branch model**: the task's branch (`feature/<slug>` or `task/<slug>`) already exists by build time — created off `origin/<pr_target>` (the Work-Specific base ref — branch-routing.md § Base Ref by Bucket; collapsed, == `origin/<metadata_branch>`) by `/sparkle:spec` (feature) or `/sparkle:task` (fast task). This agent verifies or creates the **worktree** for that branch under `worktree_root`. It never commits to, and never checks out for writes, any branch listed in `protected_branches`.
 
 ## Responsibilities
 1. Verify git repository status
@@ -89,7 +89,7 @@ WORKTREE_PATH="${WORKTREE_ROOT}/$(echo "${BRANCH}" | tr '/' '-')"
 {
   "error": "PROTECTED_BRANCH",
   "message": "Branch ${BRANCH} is listed in protected_branches. Builds run on feature/<slug> or task/<slug> branches only.",
-  "resolution": "Run /sparkle:plan <slug> (or /sparkle:task for a fast task) to create the routed branch."
+  "resolution": "Run /sparkle:spec <slug> (or /sparkle:task for a fast task) to create the routed branch."
 }
 ```
 
@@ -100,7 +100,7 @@ WORKTREE_PATH="${WORKTREE_ROOT}/$(echo "${BRANCH}" | tr '/' '-')"
 {
   "error": "BRANCH_MISSING",
   "message": "No ${BRANCH} branch exists. It is created at plan time (feature/<slug>) or task time (task/<slug>).",
-  "resolution": "Run /sparkle:plan <slug> first (or /sparkle:task for a fast task)."
+  "resolution": "Run /sparkle:spec <slug> first (or /sparkle:task for a fast task)."
 }
 ```
 - **Branch exists remotely but not locally**: it will be materialized by `git worktree add` from the remote ref (Step 3a).
@@ -261,7 +261,7 @@ Output final status to orchestrator in JSON format:
 **Resolution**: Never check out or write to a branch in `protected_branches`. Route to `feature/<slug>` / `task/<slug>` per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`.
 
 ### Error: Branch Missing
-**Resolution**: Branches are created at plan/task time off `origin/<pr_target>` (collapsed, == `origin/<metadata_branch>`). Point the user at `/sparkle:plan <slug>` (or `/sparkle:task`).
+**Resolution**: Branches are created at spec/task time off `origin/<pr_target>` (collapsed, == `origin/<metadata_branch>`). Point the user at `/sparkle:spec <slug>` (or `/sparkle:task`).
 
 ### Error: Worktree Already Exists
 **Action**: Use `git worktree list` to verify, then use existing worktree.
@@ -299,7 +299,7 @@ Always output a JSON object with these fields:
 | Aspect | Feature branch | Task branch (fast task) |
 |--------|----------------|------------------------|
 | Branch | `feature/<slug>` | `task/<slug>` |
-| Created by | `/sparkle:plan` (off `origin/<pr_target>`) | `/sparkle:task` (off `origin/<pr_target>`) |
+| Created by | `/sparkle:spec` (off `origin/<pr_target>`) | `/sparkle:task` (off `origin/<pr_target>`) |
 | Worktree | `<worktree_root>/feature-<slug>/` | `<worktree_root>/task-<slug>/` |
 | Phase commits | All phases commit to the feature branch | All commits to the task branch |
 | Reaches `metadata_branch` | via PR opened by `/sparkle:ship` | via PR |

@@ -106,7 +106,7 @@ build the next phase. Deltas:
   does not run again.
 - Slug resolution requires a slug: `Usage: /sparkle:build <slug>`. The branch
   is `feature/<slug>`, or `task/<slug>` for a fast task; if neither exists,
-  STOP with `Run /sparkle:plan first (or /sparkle:task for a fast task).`
+  STOP with `Run /sparkle:spec first (or /sparkle:task for a fast task).`
 - The branch sync always runs — a build always continues an existing branch.
 - The phase gate executes the **Phase Gate: /sparkle:build** section of
   `phase-gates.md`: a populated Implementation Roadmap, required creative phases
@@ -350,7 +350,7 @@ Climb only as far as needed; each rung is more expensive than the last:
 ```
 <metadata_branch>
   │
-  └── feature/<slug>  ←── Created by /sparkle:plan (task/<slug> by /sparkle:task for a fast task)
+  └── feature/<slug>  ←── Created by /sparkle:spec (task/<slug> by /sparkle:task for a fast task)
         │
         ├── commit: "Phase 1: [phase_name]"      ←── /sparkle:build phase 1
         ├── commit: "Phase 2: [phase_name]"      ←── /sparkle:build phase 2
@@ -367,7 +367,7 @@ Climb only as far as needed; each rung is more expensive than the last:
 - Human review happens after each phase commit (before next `/sparkle:build`)
 
 **Branch Naming Convention:**
-- Feature branch: `feature/<slug>` (created by /sparkle:plan); fast tasks: `task/<slug>` (created by /sparkle:task)
+- Feature branch: `feature/<slug>` (created by /sparkle:spec); fast tasks: `task/<slug>` (created by /sparkle:task)
 - Worktrees live under `worktree_root` from sparkle-config (see `${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` §Worktree Location), e.g. `~/sparkle-wt/<repo-slug>/feature-<slug>/`
 
 ## Sparkle Integration
@@ -411,7 +411,7 @@ IF the discovery worktree map lists a worktree for feature/<slug> (or task/<slug
     → (This is the steady state for phases 2..N and any re-run of a phase.)
 
 ELSE IF the branch does not exist at all (not in discovery index, not local/remote):
-    → STOP: "❌ No feature/<slug> branch. Run /sparkle:plan first (or /sparkle:task for a fast task)."
+    → STOP: "❌ No feature/<slug> branch. Run /sparkle:spec first (or /sparkle:task for a fast task)."
 
 ELSE (branch exists but no worktree yet — typically the FIRST build on this machine,
       or the worktree was pruned/removed):
@@ -455,8 +455,8 @@ Phase name: [PHASE_NAME]
      to hyphens — see ${CLAUDE_PLUGIN_ROOT}/context/git-operations.md §Worktree Location)
    - Check the discovery worktree map first (`git worktree list --porcelain`)
    - If no worktree exists: create one for the existing feature/<slug> branch
-     per §Create Worktree (the branch already exists — created by /sparkle:plan)
-   - If the branch itself does not exist, ERROR: "No feature/<slug> branch. Run /sparkle:plan first."
+     per §Create Worktree (the branch already exists — created by /sparkle:spec)
+   - If the branch itself does not exist, ERROR: "No feature/<slug> branch. Run /sparkle:spec first."
 
 2. **Ensure on Feature Branch**
    - Switch to worktree directory
@@ -481,7 +481,7 @@ agent's JSON response as the tool result. Consume that return directly** (do not
 do not wait for a notification — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`).
 
 **If agent returns error (branch not found):**
-- Display error: "❌ No feature/<slug> branch. Run /sparkle:plan first (or /sparkle:task for a fast task)."
+- Display error: "❌ No feature/<slug> branch. Run /sparkle:spec first (or /sparkle:task for a fast task)."
 - **STOP** - Do not proceed with build
 
 **If agent succeeds:**

@@ -80,7 +80,7 @@ orchestrator agent never talks to a human (§ Execution Model in
 `agents/build-orchestrator-agent.md`), so it writes this phase's `## Trust
 Ledger` block with `phase_gate: {verdict: pending}` and stops. This command is
 the one thing in the pipeline that *can* ask a human, so it owns filling that
-field — the same way `commands/plan.md` owns plan approval itself rather than
+field — the same way `commands/spec.md` owns plan approval itself rather than
 delegating it. `scripts/phase-approval-check.sh` reads the verdict at Step 2.4 of
 the next run, so the next phase cannot start until this answer is `approved`.
 

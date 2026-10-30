@@ -72,7 +72,7 @@ for the three `/sparkle:ignite` rows.
 | `/sparkle:ignite` | **Haiku** | Simple file reading, task analysis, routing logic |
 | `/sparkle:ignite e2e` | **Sonnet** | Interview-driven setup — structured but conversational |
 | `/sparkle:ignite ux` | **Sonnet** | Orchestration (spawns the UX walker for live-walk mode) |
-| `/sparkle:plan` | **Opus** | Complex planning requiring deep strategic thinking |
+| `/sparkle:spec` | **Opus** | Acceptance criteria and phase breakdown needing deep strategic thinking |
 | `/sparkle:design` | **Sonnet** | Orchestration logic (delegates to subagents) |
 | `/sparkle:build` | **Sonnet** | Orchestration logic (delegates to subagents) |
 | `/sparkle:reflect` | **Sonnet** | Orchestration logic; spawns the Reflection Agent |
