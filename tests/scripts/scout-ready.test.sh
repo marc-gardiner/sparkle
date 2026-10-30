@@ -250,14 +250,19 @@ on_branch "$r" feature/b-task "$TASKF" "$(full_task '- [x] Phase 1: parse
 run_guard --root "$r" "$F"
 expect_out "	build phase 2/2"
 
-t "S9: every phase built and approved, with no reflection, is at reflect"
+t "S9: every phase built and approved, with no capture, is at verify"
 on_branch "$r" feature/b-task "$TASKF" "$(full_task '- [x] Phase 1: parse
 - [x] Phase 2: render' "$(block 1 approved; block 2 approved)")"
 run_guard --root "$r" "$F"
-expect_out "	reflect"
+expect_out "	verify"
 
-t "S10: with the reflection on the branch, the task is at ship"
+t "S10a: a reflection alone does not stand in for the capture"
 on_branch "$r" feature/b-task .sparkle/reflection/b-task-reflection.md "# reflection"
+run_guard --root "$r" "$F"
+expect_out "	verify"
+
+t "S10: with the capture on the branch, the task is at ship"
+on_branch "$r" feature/b-task .sparkle/reflection/b-task-capture.md "# capture"
 run_guard --root "$r" "$F"
 expect_out "	ship"
 
@@ -268,13 +273,13 @@ on_branch "$r" task/a-task .sparkle/tasks/a-task.md "# a-task"
 run_guard --root "$r" "$F"
 expect_out "task/a-task	Sparkle Test	task"
 
-t "F2: once a commit changes code, the fast task is at reflect"
+t "F2: once a commit changes code, the fast task is at verify"
 on_branch "$r" task/a-task src/a.txt "change"
 run_guard --root "$r" "$F"
-expect_out "task/a-task	Sparkle Test	reflect"
+expect_out "task/a-task	Sparkle Test	verify"
 
-t "F3: with its reflection on the branch, the fast task is at ship"
-on_branch "$r" task/a-task .sparkle/reflection/a-task-reflection.md "# reflection"
+t "F3: with its capture on the branch, the fast task is at ship"
+on_branch "$r" task/a-task .sparkle/reflection/a-task-capture.md "# capture"
 run_guard --root "$r" "$F"
 expect_out "task/a-task	Sparkle Test	ship"
 
@@ -290,4 +295,4 @@ run_guard --root "$r" --base devline "$F"
 expect_out "task/a-task	Sparkle Test	task"
 run_guard --root "$r" "$F"
 t "B1: without --base, the base is --ref, and devline's commit counts as the branch's"
-expect_out "task/a-task	Sparkle Test	reflect"
+expect_out "task/a-task	Sparkle Test	verify"

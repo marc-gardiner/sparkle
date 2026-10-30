@@ -35,7 +35,7 @@ TASK_FILE = "# task\n"
 
 
 def make_sut(tmp_path, *, branch=True, task_file=True, implementation=True,
-             reflection=True, closeout="task"):
+             capture=True, closeout="task"):
     """A fixture repository in the state a run leaves it, minus whatever is
     switched off."""
     repo = tmp_path / "sut"
@@ -58,10 +58,10 @@ def make_sut(tmp_path, *, branch=True, task_file=True, implementation=True,
         _write(repo, "hello.py", "def greet(shout=False):\n    return 'HI' if shout else 'hi'\n")
         _git(repo, "add", "-A")
         _git(repo, "commit", "-qm", "implement")
-    if reflection:
-        _write(repo, f".sparkle/reflection/{SLUG}-reflection.md", "# reflection\n")
+    if capture:
+        _write(repo, f".sparkle/reflection/{SLUG}-capture.md", "# capture\n")
         _git(repo, "add", "-A")
-        _git(repo, "commit", "-qm", "reflect")
+        _git(repo, "commit", "-qm", "capture")
     if closeout:
         # Ship writes the close-out on the task branch when the bookkeeping is
         # collapsed, else on chore/sparkle-admin (commands/ship.md § Route
@@ -95,9 +95,9 @@ def test_no_implementation_commit_fails_E3(tmp_path):
     assert [f[:2] for f in failures] == ["E3"]
 
 
-def test_no_reflection_fails_E4(tmp_path):
-    """The third Hello World run: reflect refused and wrote nothing."""
-    failures = smoke.check_end_state(make_sut(tmp_path, reflection=False), SLUG)
+def test_no_capture_fails_E4(tmp_path):
+    """The third Hello World run's shape: the step before ship wrote nothing."""
+    failures = smoke.check_end_state(make_sut(tmp_path, capture=False), SLUG)
     assert [f[:2] for f in failures] == ["E4"]
 
 
@@ -131,11 +131,11 @@ def test_run_smoke_fails_when_every_step_returns_but_the_work_is_missing(monkeyp
     kept = []
     monkeypatch.setattr(smoke, "run_lifecycle", lambda config: [])
     monkeypatch.setattr(smoke, "check_end_state",
-                        lambda sut, slug: ["E4 no reflection on task/x"])
+                        lambda sut, slug: ["E4 no capture on task/x"])
     monkeypatch.setattr(smoke, "teardown", lambda config, keep: kept.append(keep))
     assert smoke.run_smoke(label="t") is False
     assert kept == [True]
-    assert "E4 no reflection" in capsys.readouterr().err
+    assert "E4 no capture" in capsys.readouterr().err
 
 
 def test_run_smoke_passes_when_the_work_is_all_there(monkeypatch):

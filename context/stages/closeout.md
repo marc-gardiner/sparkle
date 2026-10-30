@@ -12,7 +12,7 @@ Files Changed, and Testing — but it must exist, under exactly that name.
 Gather all related docs (read from the feature branch tip via `git show`):
 - Plan from `tasks/<slug>.md`
 - Creative docs: `.sparkle/creative/<slug>-*.md`
-- Reflection: `.sparkle/reflection/<slug>-reflection.md`
+- Capture: `.sparkle/reflection/<slug>-capture.md` (and `<slug>-reflection.md` if `/sparkle:reflect` was run)
 - Implementation timeline from `git log <pr_target>..feature/<slug>`
   (the feature base ref; collapsed, == `<metadata_branch>`; git history is the
   v2 timeline — there is no narrative progress log)
@@ -113,12 +113,12 @@ Reference: `.sparkle/creative/<slug>-[feature].md`
 - `path/to/file2.ts` - [Description]
 
 ## Lessons Learned
-[Key takeaways from reflection]
+[Key takeaways from the capture]
 
-Reference: `.sparkle/reflection/<slug>-reflection.md`
+Reference: `.sparkle/reflection/<slug>-capture.md`
 
 ## References
-- Reflection: `.sparkle/reflection/<slug>-reflection.md`
+- Capture: `.sparkle/reflection/<slug>-capture.md`
 - Creative: `.sparkle/creative/<slug>-[feature].md`
 
 ## Follow-up

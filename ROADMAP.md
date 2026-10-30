@@ -5259,9 +5259,6 @@ all attach there).
       `**Verify dropped**: <reason>` line in the task file). Left: add `verify` to every task's
       step list once Phase 100 builds the list, make the dropped step's reason replace the interim
       line, and delete that line from `phase-gates.md`'s ship gate.
-- [ ] **Replace the reflect gate with a check that the capture exists.** `context/phase-gates.md`
-      runs `phase-approval-check.sh --all-built` as the reflect gate today. Land requires the
-      capture, and verify run-or-dropped-with-a-reason, instead.
 - [ ] **Rename `/sparkle:ship` to `/sparkle:land` and shrink it.** For one major version
       `/sparkle:ship` prints "moved to `/sparkle:land`" and stops. Rename `context/ship/` to match.
       Wherever the roadmap, docs or scripts map a stage to a differently named command (the
@@ -5281,10 +5278,11 @@ all attach there).
 
 **Done so far (unreleased, see CHANGELOG `[Unreleased]`).** The automatic capture is written as
 verify's last step (`context/verify/capture.md`, `scripts/capture-facts.sh`), to
-`.sparkle/reflection/<slug>-capture.md`. Nothing reads it yet: `/sparkle:ship` still takes its
-learned rules and structural observations from `<slug>-reflection.md`, and
-`scripts/scout-ready.sh` still shows `reflect` as a task's next step until that file exists. Both
-change with the next two items. `/sparkle:verify` is one job: the
+`.sparkle/reflection/<slug>-capture.md`. `/sparkle:ship`'s gate requires it, ship takes its
+learned rules and structural observations from it (and from a reflection too, when
+`/sparkle:reflect` was run), and `scripts/scout-ready.sh` shows `verify` as a task's next step until
+it exists. `/sparkle:reflect`'s own gate (the build is finished) is unchanged, since reflect stays
+as the optional deeper look. `/sparkle:verify` is one job: the
 browser walk. The default code mode (`context/verify/code-verification.md`) and `--taxonomy` are
 gone, `verify e2e` prints a notice and runs the walk, and Phase 40's hooks now name build's Step 7.
 `/sparkle:plan` is renamed

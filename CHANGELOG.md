@@ -67,6 +67,18 @@ first step; the rest lands before the major bump.
   task file) runs the capture alone and says so. `/sparkle:reflect` is unchanged and stays the
   optional deeper look.
 
+- **`/sparkle:ship` now needs the capture, not a reflection.** Its phase gate checks that
+  `.sparkle/reflection/<slug>-capture.md` is on the branch tip (a reflection alone does not
+  stand in for it), in addition to the verify report or the human-written `**Verify dropped**`
+  line. Because the capture is only written once verify passed or was dropped, its presence also
+  shows the build was finished. Ship reads Extractable Learnings and Technical Debt & Future Work
+  from the capture, and from `<slug>-reflection.md` too when `/sparkle:reflect` was run. The plan
+  view (`scripts/scout-ready.sh`) shows `verify` as a task's next step until the capture exists,
+  where it showed `reflect`. The reflect gate itself is unchanged: `/sparkle:reflect` still needs
+  a finished build. The Hello World benchmark drives `task` -> `verify` -> `ship` and its smoke
+  check E4 looks for the capture; baselines recorded with `reflect` in the sequence are not
+  comparable to new runs.
+
 ### Removed
 
 - **The default code check in `/sparkle:verify`** (`context/verify/code-verification.md`, and

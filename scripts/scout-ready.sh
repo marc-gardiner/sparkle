@@ -35,12 +35,14 @@
 #              build gate <n>               phase n's phase_gate is not answered
 #              build changes-requested <n>  phase n's gate answer was no
 #              build phase <n>/<total>      phase n is the first not built
-#              reflect                      no .sparkle/reflection/<slug>-reflection.md
+#              verify                       no .sparkle/reflection/<slug>-capture.md
+#                                           (verify writes it last, once it passed or
+#                                           was dropped with a reason)
 #              ship                         otherwise
 #            fast route
 #              task                         no commit in <base>..<branch> touches
 #                                           anything outside .sparkle/
-#              reflect                      no reflection document
+#              verify                       no capture
 #              ship                         otherwise
 #          The phase rules read the task file with scripts/lib/task-phases.awk, the
 #          parser scripts/phase-approval-check.sh uses, so the step named here and the
@@ -212,10 +214,10 @@ step_of() {
     done
     [ -z "$first_open" ] || { printf 'build phase %s/%s' "$first_open" "${#order[@]}"; return; }
   fi
-  if [ -n "$(git -C "$ROOT" ls-tree --name-only "$b" -- ".sparkle/reflection/$s-reflection.md" 2>/dev/null)" ]; then
+  if [ -n "$(git -C "$ROOT" ls-tree --name-only "$b" -- ".sparkle/reflection/$s-capture.md" 2>/dev/null)" ]; then
     printf 'ship'
   else
-    printf 'reflect'
+    printf 'verify'
   fi
 }
 
