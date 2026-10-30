@@ -75,7 +75,7 @@ report() { fail=1; printf '  - %s\n' "$1"; }
 # benchmark/baselines/hello-world- until the first baseline landed (2026-10-28) — each
 # removed rather than left stale once the path existed for real.
 DECLARED_MISSING="
-context/model-map.md|ROADMAP.md Phase 89 — the model/effort sweep writes it; until then Scout assigns by its interim rule (context/scout.md S3)
+context/model-map.md|ROADMAP.md Phase 89 — the model-map design writes it; until then Scout assigns by its interim rule (context/scout.md S3)
 "
 
 declared_missing() {
