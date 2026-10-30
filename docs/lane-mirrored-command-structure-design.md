@@ -1,5 +1,9 @@
 # Lane-Mirrored Command Structure
 
+> **Superseded by ROADMAP.md Phase 97 (v11.0.0)** for the graph and lanes it describes:
+> `graph/workflow-graph.yaml` and the lane-per-node model were removed. The command renames
+> and merges it records still stand. Kept as history.
+
 *Revised 2026-08-26 after a design review against the repo. The review corrected one
 factual claim (the benchmark harness's command sequence), resolved one open question (where
 the lane list is declared), added mechanics the reclassification of `spike` needs to be

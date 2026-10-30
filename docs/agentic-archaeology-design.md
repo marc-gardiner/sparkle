@@ -1,5 +1,9 @@
 # Agentic Archaeology — systematic investigation of inherited code
 
+> **Note (Phase 97, v11.0.0):** the workflow graph this design hooks into
+> (`graph/workflow-graph.yaml`, `spec.*` node ids, ledger "provenance") no longer exists.
+> Read those ids as plain step names. The design itself is unchanged.
+
 **Status**: Not built. This is the design record for `ROADMAP.md` Phase 53; nothing below has
 shipped.
 **Date**: 2026-08-26
