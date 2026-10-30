@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Phase 101 (ROADMAP.md) cuts the stages to four: `spec -> build -> verify -> land`. This is the
+Phase 101 (ROADMAP.md) cuts the stages to four: `spec -> build -> verify -> close`. This is the
 first step; the rest lands before the major bump.
 
 ### Added
