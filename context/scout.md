@@ -52,7 +52,7 @@ does not match.
 
 ### S3. Assign
 
-Until the Phase 89 sweep writes `context/model-map.md`, every task runs the models that run
+Until Phase 89's model-map design is written as `context/model-map.md`, every task runs the models that run
 today, so the fields are set by this interim rule and nothing else:
 
 | Field | Interim rule |
@@ -63,7 +63,7 @@ today, so the fields are set by this interim rule and nothing else:
 | `est_context_tokens` | the agent's estimate, never below `measured_tokens` |
 
 The 3-file line is the old Level 1 indicator (files changed 1-3), kept so routing does not move
-until the sweep says where it should be.
+until Phase 100 replaces the two routes.
 
 An open design question becomes **its own task** ahead of the tasks it blocks: route `full`,
 `files` the design record it will write (`.sparkle/creative/<slug>-<type>.md`). It starts like
