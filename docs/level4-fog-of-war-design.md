@@ -1,5 +1,10 @@
 # Level 4 Planning — Fog of War (design sketch, pre-spike)
 
+> **Note (Phase 97, v11.0.0):** `graph/workflow-graph.yaml` and the `build.phase-each` node
+> were removed. A build is now a sequence of phases in the task file's
+> `## Implementation Roadmap`, each approved before the next
+> (`scripts/phase-approval-check.sh`). Read the node ids below as that, not as a graph.
+
 **Status**: Not built. This is a design sketch laying out the problem and the option space for
 `ROADMAP.md` Phase 48's spike — it is deliberately not a finished design, because the spike's
 first job is confirming the problem is real before anyone designs a fix for it.

@@ -170,6 +170,8 @@ ALLOWED SECTIONS (exact strings):
   Test Strategy           sub-headers are taxonomy://TEST_STRATEGY_HEADERS
   Implementation Roadmap  new source files and the phase list
   Completed Bug Fixes     fast tasks only — /sparkle:task's record, in place of Implementation Roadmap
+  Implementation Notes    fast tasks only — inferred context about the fix, written by /sparkle:task
+  Out of Scope            fast tasks only — adjacent work the fix deliberately leaves alone
   Creative Phases         one entry per taxonomy://CREATIVE_PHASE_TYPE
   Guard & Recovery Log    written by /sparkle:build — observed guard/recovery signals
   Trust Ledger            written by /sparkle:build — per-phase evidence for the trust package (ROADMAP.md Phase 62)

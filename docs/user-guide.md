@@ -449,7 +449,7 @@ Type `/sparkle:go`. It's designed exactly for this — it reads the state of you
 Yes. Every task lives on its own branch, so multiple tasks (yours, or a teammate's) can be in progress simultaneously without interfering. `/sparkle:go status` shows everything currently in flight.
 
 **What if Claude Code crashes or I close the terminal mid-task?**
-Nothing is lost. Progress is continuously written to the task's file as work happens. Just run the command again (or `/sparkle:go`) and it picks up exactly where it stopped.
+Nothing that was committed is lost. Sparkle keeps no record of where a run stopped, so run the command again. `/sparkle:build` builds the first phase not yet ticked, and `/sparkle:go` shows which tasks are done, in progress, ready or blocked, read from git. Claude Code's own `/resume` also picks the session back up.
 
 **Where do I see what Sparkle verified?**
 At the end of every phase, `/sparkle:build` shows that phase's evidence before asking you to approve it. When the work is finished, the Pull Request that `/sparkle:ship` opens collects it all in a trust package, including a list of what was not covered. The diff is there too if you want it; the link is printed for you.

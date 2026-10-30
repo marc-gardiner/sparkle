@@ -195,7 +195,7 @@ The following belong to the full ingest, which is designed but unbuilt
 
 - **Multi-source ingestion** — Figma REST, Storybook crawl, design-doc parsing, token-file parsing
 - **Merge precedence** — design-doc > Figma > Storybook > live walk
-- **User-interview loop** — disambiguating conflicts and ambiguities; resumable interview state
+- **User-interview loop** — disambiguating conflicts and ambiguities
 - **Conflict blocks** — auto-emitted `## Conflicts Requiring Resolution` entries
 - **Drift detection** — `.sparkle/ux-patterns-drift.md` with freshness scoring and orphan-rule flagging
 - **Provenance per rule** — `{source, source_hash, captured_at, confidence}` block per rule

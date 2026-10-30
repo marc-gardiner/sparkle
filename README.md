@@ -7,7 +7,7 @@ If you've run agentic coding sessions before, you already know how they fail: co
 **Why you might care:**
 - **Rules that hold.** Committing to a protected branch, committing a credential, and skipping a workflow step are each blocked by a script or hook that exits non-zero — not by a request the model can forget.
 - **Evidence, not assurance.** Each phase's tests, mutation score, and gate verdicts are written down and rendered into a one-screen trust package in the PR body, so a reviewer checks proof instead of taking "tests pass" on faith.
-- **A crash costs one command.** Position is recorded as it goes; re-run the command and it resumes where it stopped.
+- **A crash costs one command.** Re-run the command: `/sparkle:build` builds the first phase not yet ticked, and `/sparkle:go` shows which tasks are done, in progress, ready or blocked, read from git.
 - **Cheaper where it counts.** A measured **55% cost reduction** on a multi-phase feature build with no quality drop ([how](docs/orchestrator-cost-findings.md)).
 - **It learns, and says how well.** Finished work writes lessons back as rules the next task loads. How much of that learning is checked against real outcomes, rather than the model's own opinion, is stated plainly in [Honest Limits](#honest-limits).
 
