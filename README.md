@@ -364,7 +364,7 @@ when its branch exists — so nothing has to be kept up to date by hand.
 | `/sparkle:ignite ux` | Scaffold ux-patterns.md (template + optional live walk) | - |
 | `/sparkle:task` | Scout a request into tasks, or start a fast task | fast |
 | `/sparkle:roadmap` | Manage features, their graphs, and versions | All |
-| `/sparkle:spec` | Plan one full task | full |
+| `/sparkle:spec` | Write one full task's specification | full |
 | `/sparkle:research` | Evidence-driven research for high-ambiguity decisions | full / pre-planning |
 | `/sparkle:design` | Design exploration | design tasks |
 | `/sparkle:build` | TDD implementation (one phase) | full |
@@ -424,7 +424,7 @@ Manages the product roadmap with versions and features.
 ```
 
 #### `/sparkle:spec`
-Plans one full task from a Scout graph. Writes the task file, spawns the **Spec Writer Agent** to draft the specification and its acceptance criteria from product context and the codebase, then plans the tests and the order of the work. It does not re-scope the task — Scout already sized it to one session.
+The first stage of a `full` task. Writes the task file, spawns the **Spec Writer Agent** to draft the specification and its acceptance criteria from product context and the codebase, then plans the tests and the order of the work, and lints the result against the canonical taxonomy. It does not re-scope the task — Scout already sized it to one session. (`/sparkle:plan` is the old name; it prints a redirect.)
 
 #### `/sparkle:research`
 Runs a multi-source research run before planning or implementation. The command frames ambiguity first, fans out only the relevant research lanes, grades evidence, synthesizes ADOPT / BORROW / TRAP / DEFER verdicts, challenges high-stakes ADOPTs, and writes planning-ready artifacts to `.sparkle/research/`.
@@ -793,7 +793,7 @@ not restated per command.
 - Examples: `scout.md`, `git-operations.md`
 
 **Stage-specific** (`context/stages/`):
-- One file per stage of a task: `planning.md`, `reflection.md`, `closeout.md`
+- One file per stage of a task: `spec.md`, `reflection.md`, `closeout.md`
 
 **Agent methodologies** (`agents/`):
 - Named: `[category]-[role]-agent.md`

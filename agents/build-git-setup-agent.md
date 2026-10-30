@@ -261,7 +261,7 @@ Output final status to orchestrator in JSON format:
 **Resolution**: Never check out or write to a branch in `protected_branches`. Route to `feature/<slug>` / `task/<slug>` per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`.
 
 ### Error: Branch Missing
-**Resolution**: Branches are created at plan/task time off `origin/<pr_target>` (collapsed, == `origin/<metadata_branch>`). Point the user at `/sparkle:spec <slug>` (or `/sparkle:task`).
+**Resolution**: Branches are created at spec/task time off `origin/<pr_target>` (collapsed, == `origin/<metadata_branch>`). Point the user at `/sparkle:spec <slug>` (or `/sparkle:task`).
 
 ### Error: Worktree Already Exists
 **Action**: Use `git worktree list` to verify, then use existing worktree.

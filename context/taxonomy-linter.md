@@ -123,6 +123,7 @@ code and nothing else changes it.
 | Where | File | On FAIL |
 |---|---|---|
 | `/sparkle:spec` § 3.2a lint gate | `commands/spec.md` | Re-prompt the Spec Writer with the violation list, 2 retries |
+| `/sparkle:spec` § Step 6, the whole file | `commands/spec.md` | Fix the named section, 2 fixes at most; do not commit |
 | `/sparkle:brainstorm` § G.1 quality gate | `commands/brainstorm.md` | Same re-prompt loop; do not commit |
 | `/sparkle:verify --taxonomy` | `commands/verify.md` | Report and hard-block |
 | Phase gate before `/sparkle:build` | `context/phase-gates.md` | Refuse to enter the build |

@@ -1,18 +1,19 @@
 ---
-description: Plan one full task from Scout's graph — its specification, acceptance criteria and tests. Fast tasks skip planning and go straight to /sparkle:task
+description: Write one full task's specification — its acceptance criteria, tests and phases — and get it approved. Fast tasks skip this and go straight to /sparkle:task
 argument-hint: <task-slug> [--offline]
 ---
 
-# SPARKLE-PLAN Command - Task Planning
+# SPARKLE-SPEC Command - Task Specification
 
-Plans one `full` task from a feature's Scout graph (`${CLAUDE_PLUGIN_ROOT}/context/scout.md`):
+Specifies one `full` task from a feature's Scout graph (`${CLAUDE_PLUGIN_ROOT}/context/scout.md`):
 the specification, its acceptance criteria, the tests, and the order of the work. Scout already
-decided what the task covers and that it fits one session; planning does not re-scope it.
+decided what the task covers and that it fits one session; this command does not re-scope it.
+It is the first of the four stages: `spec -> build -> verify -> land`.
 
 ## Entry
 
 **Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`**, then
-plan. Deltas for this command:
+specify. Deltas for this command:
 
 - Slug resolution resolves a task slug from a graph, and may have to create the
   task file — see Step 0.0 and Step 0.1,
@@ -20,7 +21,7 @@ plan. Deltas for this command:
 - The phase gate executes the **Phase Gate: /sparkle:spec** section of
   `phase-gates.md`.
 - The rules-index check reads the metadata branch rather than the working tree
-  here, because planning runs before the feature checkout is necessarily
+  here, because spec runs before the feature checkout is necessarily
   populated: compare `git log -1 --format=%ct <metadata_branch> -- .sparkle/agent-rules/`
   against the same for `agent-rules-index.md`.
 - `--offline` skips discovery's fetch with a
@@ -64,7 +65,7 @@ There is no registry file to update: the task registry **is** `git ls-tree <meta
 ## Progressive Context Loading
 
 **Before starting workflow**: read `${CLAUDE_PLUGIN_ROOT}/context/stages/spec.md` — the
-planning steps and plan template, the same for every task.
+spec steps and the task-file layout, the same for every task.
 
 ## Workflow
 
@@ -134,7 +135,7 @@ ELSE:
         ├─> SET slug = identifier, feat_slug = the feature file's slug
         ├─> READ the task's graph entry (goal, route, files, model, design_questions)
         ├─> IF route is fast:
-        │       STOP with "<slug> is a fast task — it needs no plan. Run /sparkle:task <slug>."
+        │       STOP with "<slug> is a fast task — it needs no spec. Run /sparkle:task <slug>."
         ├─> RUN scripts/scout-ready.sh --ref <metadata_branch> on the feature file:
         │       blocked → STOP, naming the tasks it waits on
         │       done    → STOP, "<slug> has already landed"
@@ -157,7 +158,7 @@ ELSE:
 
 ### Step 0.1: Start the Task
 
-**Purpose**: Write the task file the first time a `full` task from a graph is planned.
+**Purpose**: Write the task file the first time a `full` task from a graph is specified.
 
 ```
 1. CHECK the slug for collisions per ${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md against
@@ -193,12 +194,10 @@ The roadmap feature file is not edited: the graph already lists this task.
 
 ---
 
----
-
 ### Step 0.3: Branch Setup (invariant 5)
 
 The checkout step routes reads and the checkout; this is the one piece of
-branch handling that is specific to planning, because `/sparkle:spec` is where
+branch handling that is specific to this command, because `/sparkle:spec` is where
 `feature/<slug>` first comes into existence.
 
 Work-Specific writes (the plan in `tasks/<slug>.md`) land on `feature/<slug>` — never on a protected branch. Routing and mechanics: `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (`/sparkle:spec` row: `feature/<slug>`, created at plan time off `origin/<pr_target>`, holds the plan and later the implementation; PR target `pr_target`, but **no PR is opened by this command** — `/sparkle:ship` opens it).
@@ -213,21 +212,6 @@ ELSE:
 ```
 
 From this point on, `.sparkle/tasks/<slug>.md` may be read and edited directly in this checkout — it is the file this command is about to write (the invariant-6 exception).
-
----
-
-### Step 1: (removed)
-
-There is no step to open. If the task file on the branch already carries an
-Implementation Roadmap, an earlier planning run got that far: review it and continue
-from there rather than starting over.
-
----
-
-### Step 2: (removed)
-
-There is no roadmap-link step. The task came from a feature's graph, and its file names that
-feature in `feature:` from the moment Step 0.1 writes it.
 
 ---
 
@@ -293,7 +277,7 @@ The flag is informational — does NOT block the workflow.
 
 ### Step 3: Generate Feature Specification (CRITICAL STEP)
 
-> ⚠️ **THIS IS THE MOST IMPORTANT STEP OF PLANNING**
+> ⚠️ **THIS IS THE MOST IMPORTANT STEP OF THIS COMMAND**
 >
 > A feature without a clear, validated specification will fail to deliver value.
 > Getting this right prevents wasted implementation effort.
@@ -587,11 +571,34 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 
 ---
 
-### Step 6: Finalize
+### Step 6: Taxonomy Lint — the whole file (HARD GATE)
+
+Step 3.2a linted the draft Specification before a human saw it. The task file now also
+carries a Test Strategy and an Implementation Roadmap (Steps 4–5), and rules T-007 and
+T-009 check those, so lint the whole file once more before it is committed. This is the same
+check `/sparkle:verify --taxonomy` runs on its own, which Phase 101 retires.
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh .sparkle/tasks/<slug>.md
+```
+
+Obey the exit code, as in Step 3.2a:
+
+- **Exit 0** (CLEAN or PASS WITH WARNINGS): continue to Step 7. Show any warnings in the
+  final display.
+- **Exit 2**: the linter could not read its allow-lists. STOP and report its stderr.
+- **Exit 1** (ERROR): fix each violation in the section it names, then run the linter again.
+  Two fixes at most, then STOP and report the remaining violations. If a fix changed the
+  Specification, show the changed sections to the human again (Step 3.2) before committing.
+  Do NOT commit a file that fails the lint.
+
+---
+
+### Step 7: Finalize
 
 1. **VALIDATION GATE - Verify Specification is Concrete (BLOCKING)**
 
-   > ⛔ **DO NOT finish planning** until this checklist passes:
+   > ⛔ **DO NOT finish this command** until this checklist passes:
 
    **For End-User Features:**
    - [ ] Invocation Location is concrete (exact page/screen, not "in the UI")
@@ -622,13 +629,13 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
    mark.
 
 4. **Commit and push the plan (invariant 5 — see branch-routing.md):**
-   - On `feature/<slug>` (Work-Specific), commit `.sparkle/tasks/<slug>.md` with a conventional message, e.g. `plan(<slug>): planning complete ([N] phases)`
+   - On `feature/<slug>` (Work-Specific), commit `.sparkle/tasks/<slug>.md` with a conventional message, e.g. `spec(<slug>): specification complete ([N] phases)`
    - Push to origin
    - **Do NOT open a PR** for the feature branch — the plan rides on it with the later implementation; `/sparkle:ship` opens (or extends) the PR to `pr_target`
 
 5. **Final display:**
    ```
-   PLANNING COMPLETE
+   SPEC COMPLETE
 
    Task: <slug> ([feature name])
    Route: full
@@ -643,7 +650,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 ## Usage
 
 ```
-/sparkle:spec <task-slug>        # Plan a full task from a Scout graph (or continue one already started)
+/sparkle:spec <task-slug>        # Specify a full task from a Scout graph (or continue one already started)
 ```
 
 ## Next Steps

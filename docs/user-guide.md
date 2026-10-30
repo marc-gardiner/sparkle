@@ -304,7 +304,7 @@ Every command starts with `/sparkle:`. Arguments in `<angle brackets>` are requi
 | `/sparkle:brainstorm <idea>` | Turn a rough idea into an approved design through conversation, then let Scout split it into tasks. |
 | `/sparkle:task "<request>"` | Scout any request into tasks; a single small task runs straight through. `/sparkle:task <task-slug>` starts a fast task from the list. |
 | `/sparkle:roadmap [subcommand]` | Manage the running list of features, their tasks, and releases (see table below). |
-| `/sparkle:spec <task-slug>` | Write a detailed plan for one full task from Scout's list. |
+| `/sparkle:spec <task-slug>` | Write the specification, tests and phases for one full task from Scout's list. |
 | `/sparkle:research <question>` | Before committing to an approach on something genuinely uncertain, research it first — surveys documentation, real-world usage, and known pitfalls, then gives a verdict (adopt it / borrow the idea / treat it as a trap / decide later). Optional, used for higher-stakes unknowns. |
 | `/sparkle:design <slug>` | Explore and settle a design decision (how a screen should work, how a system should be structured, how a tricky algorithm should behave) before building. |
 
