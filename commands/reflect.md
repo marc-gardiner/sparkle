@@ -70,7 +70,7 @@ reflect. Deltas for this command:
 - `git show feature/<slug>:.sparkle/tasks/<slug>.md` - Task details, implementation roadmap, route, git workspace info (post-rebase tip)
 - `git show feature/<slug>:.sparkle/creative/<slug>-*.md` - Design decisions (when a design task fed this one; list via `git ls-tree feature/<slug> .sparkle/creative/`)
 - `git log <pr_target>..feature/<slug>` - Phase completion timeline, commit history (the feature base ref is `pr_target` — branch-routing.md § Base Ref by Bucket; collapsed, == `<metadata_branch>..feature/<slug>`; git history is the v2 timeline source — there is no narrative progress log)
-- `git show feature/<slug>:.sparkle/e2e/e2e-<slug>.md` - E2E report, if one exists (`git ls-tree feature/<slug> .sparkle/e2e/` first — most tasks never run `/sparkle:verify e2e`, so absence is normal, not an error). The most grounded signal Sparkle produces — real Chromium, real DOM, real axe-core violations — and a source the reflection agent's Extractable Learnings can draw on (ROADMAP.md Phase 22; `context/verify/e2e.md` § Never touches)
+- `git show feature/<slug>:.sparkle/e2e/e2e-<slug>.md` - E2E report, if one exists (`git ls-tree feature/<slug> .sparkle/e2e/` first — a task whose verify was dropped with a reason has no report, so absence is not an error). The most grounded signal Sparkle produces — real Chromium, real DOM, real axe-core violations — and a source the reflection agent's Extractable Learnings can draw on (ROADMAP.md Phase 22; `context/verify/e2e.md` § Never touches)
 - `.untracked/agent-logs/claude/by-task/<slug>/` - Task-specific session logs for metrics (local logs, not Sparkle files; if available)
 
 **Creates (in the active feature-branch checkout):**
@@ -168,7 +168,7 @@ the commit history: git log --oneline <pr_target>..<task_branch>  (the feature b
 
 ## E2E Report (if one exists)
 [Check via git ls-tree <task_branch> .sparkle/e2e/ for e2e-<slug>.md; absence is
-normal — most tasks never run /sparkle:verify e2e. If present, PASTE from
+normal for a task whose verify was dropped with a reason. If present, PASTE from
 git show <task_branch>:.sparkle/e2e/e2e-<slug>.md]:
 - **Result**, the Required/Recommended/Optional counts, Sections Run
 - Any finding worth surfacing as a candidate Extractable Learning — this is the

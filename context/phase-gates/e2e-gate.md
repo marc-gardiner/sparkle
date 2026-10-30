@@ -1,13 +1,13 @@
-# Phase Gate: /sparkle:verify e2e
+# Phase Gate: /sparkle:verify
 
-Extracted from `context/phase-gates.md` (ROADMAP.md Phase 11): the `/sparkle:verify e2e`
+Extracted from `context/phase-gates.md` (ROADMAP.md Phase 11): the `/sparkle:verify`
 gate is the single largest section of that file and only one invocation ever needs it,
 so it loads on its own. `context/phase-gates.md` § How to Use This File still governs —
 each command loads only the gate its invocation runs.
 
 ---
 
-## Phase Gate: /sparkle:verify e2e
+## Phase Gate: /sparkle:verify
 
 **Runs at**: the phase gate (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
 
@@ -15,7 +15,7 @@ each command loads only the gate its invocation runs.
 
 1. **Journey file exists**
    - If `--journey <id>` passed: use **Glob** for `.sparkle/e2e-journeys/<id>.md`
-   - If a task slug passed: per `/sparkle:verify e2e` Step 0 resolution order — check `creative/<slug>-*-user-journey.md`, then `e2e-journeys/<feat-slug>.md`
+   - If a task slug passed: per `/sparkle:verify` Step 0 resolution order — check `creative/<slug>-*-user-journey.md`, then `e2e-journeys/<feat-slug>.md`
    - If NOT found:
      ```
      PHASE GATE FAILED: No journey file found for [<slug> | journey-id].
@@ -114,7 +114,7 @@ each command loads only the gate its invocation runs.
    - Read the resolved environment from `e2e-config.md` (per `default_environment` in `sparkle-config.md` E2E section, fallback to first env marked Default)
    - If the environment row's `name` is `prod`:
      ```
-     PHASE GATE FAILED: /sparkle:verify e2e refuses to run against environments named 'prod'.
+     PHASE GATE FAILED: /sparkle:verify refuses to run against environments named 'prod'.
 
      There is no override flag — production E2E must be intentionally invoked
      via a separate command (future work).

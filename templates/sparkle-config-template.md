@@ -64,9 +64,9 @@ If the map is absent or has no entry for an author, displays fall back to the ra
 
 ## E2E
 
-Project-wide defaults for `/sparkle:verify e2e`. Edit freely — these are read at the start of every E2E run. All keys are optional; omitted keys fall back to plugin defaults.
+Project-wide defaults for `/sparkle:verify`. Edit freely — these are read at the start of every E2E run. All keys are optional; omitted keys fall back to plugin defaults.
 
-- **default_sections**: happy,mobile         # Default for `/sparkle:verify e2e` when --sections is not passed.
+- **default_sections**: happy,mobile         # Default for `/sparkle:verify` when --sections is not passed.
                                               # Vocabulary: happy | mobile | negatives | errors | all
                                               # Examples:
                                               #   happy,mobile         (fastest signal — recommended for most teams)
@@ -76,8 +76,6 @@ Project-wide defaults for `/sparkle:verify e2e`. Edit freely — these are read 
 - **default_environment**: dev                # Which `environments[*].name` from e2e-config.md to use
 - **artifact_git_policy**: ignore             # ignore | commit — controls whether run-scoped artifacts
                                               # (screenshots, GIFs) are committed alongside the markdown report
-- **e2e_required_for_archive**: false         # When true, /sparkle:ship surfaces a warning unless a
-                                              # PASS report exists for the task
 
 ## Glossary
 

@@ -6,7 +6,7 @@ Phase gates are **hard blocks** that prevent a command from proceeding without p
 
 **Two sections live in their own files** (ROADMAP.md Phase 11 — they were the largest, and each is reached by only one part of the command surface):
 
-- **`/sparkle:verify e2e` gate** → `${CLAUDE_PLUGIN_ROOT}/context/phase-gates/e2e-gate.md`
+- **`/sparkle:verify` gate** → `${CLAUDE_PLUGIN_ROOT}/context/phase-gates/e2e-gate.md`
 - **Reference Integrity Checks (Fail-Fast)** → `${CLAUDE_PLUGIN_ROOT}/context/phase-gates/reference-integrity.md`
 
 **Exempt invocation**: bare `/sparkle:ignite` — it bootstraps state and is exempt from all checks. Its `e2e` and `ux` subcommands are not exempt; each has its own section below.
@@ -104,8 +104,8 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      This ensures the TDD Agent works from a canonical spec,
      preventing silent dispatch mismatches.
 
-     Run: /sparkle:verify --taxonomy <slug>
-     to see the full violation report and fix instructions.
+     Run: bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh <task-file>
+     to see the full violation report, then fix it with /sparkle:spec <slug>.
      ```
      **STOP** — do not proceed.
    - Warnings (severity = WARNING) do NOT block build; surface them in a
@@ -245,6 +245,35 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      ```
      **STOP** — do not proceed.
 
+2. **Verify ran, or a human dropped it with a reason** *(ROADMAP.md Phase 101)*
+   - Read the report: `git show <branch>:.sparkle/e2e/e2e-<slug>.md`, and its `**Result**` field.
+     It is the same path for a browser walk and an entry-point run.
+   - `Result` is `PASS` or `PASS_WITH_MAJOR_FINDINGS` → the check passes.
+   - `Result` is `FAIL`:
+     ```
+     PHASE GATE FAILED: /sparkle:verify found Blocker findings for <slug>.
+
+     Report: .sparkle/e2e/e2e-<slug>.md
+
+     Resolution: Run /sparkle:build <slug> to fix them, then /sparkle:verify <slug> again.
+     ```
+     **STOP** — do not proceed.
+   - No report: look in the task file (`git show <branch>:.sparkle/tasks/<slug>.md`) for a
+     line `**Verify dropped**: <reason>` with a non-empty reason. Present → the check passes;
+     print `Verify dropped for <slug>: <reason>` so the close-out shows it. **Only a human
+     writes that line** (a docs-only change, say); no agent adds it to get past this gate.
+     It is an interim stand-in: Phase 100's step list replaces it with a reason on the dropped
+     step, and this line is deleted then.
+   - Neither:
+     ```
+     PHASE GATE FAILED: <slug> has no verify report.
+
+     Verify is a required stage. Run /sparkle:verify <slug>.
+     If the change has nothing to run (a docs-only change, say), add this line to the task
+     file yourself: **Verify dropped**: <one-line reason>
+     ```
+     **STOP** — do not proceed.
+
 ---
 
 ## Phase Gate: /sparkle:ignite e2e
@@ -348,24 +377,5 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      Resolution options:
        - Delete .sparkle/c4/ and re-run /sparkle:c4 (full regeneration)
        - Restore manifest from git history if it was hand-edited
-     ```
-     **STOP** — do not proceed.
-
----
-
-## Phase Gate: /sparkle:verify
-
-**Runs at**: the phase gate (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
-
-**Checks (only when neither `--taxonomy` mode nor the `e2e` subcommand is active — `e2e` has its own gate above — and a task slug argument is provided):**
-
-1. **Task file exists and has implementation**
-   - Read the task file from the branch tip: `git show <branch>:.sparkle/tasks/<slug>.md`
-   - Check that `## Implementation Roadmap` has at least one phase
-   - If no implementation content:
-     ```
-     PHASE GATE FAILED: <slug> has no implementation to verify.
-
-     Resolution: Run /sparkle:spec <slug> and /sparkle:build <slug> first.
      ```
      **STOP** — do not proceed.

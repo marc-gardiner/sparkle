@@ -576,7 +576,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 Step 3.2a linted the draft Specification before a human saw it. The task file now also
 carries a Test Strategy and an Implementation Roadmap (Steps 4–5), and rules T-007 and
 T-009 check those, so lint the whole file once more before it is committed. This is the same
-check `/sparkle:verify --taxonomy` runs on its own, which Phase 101 retires.
+check `/sparkle:build` runs again at its phase gate.
 
 ```bash
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh .sparkle/tasks/<slug>.md

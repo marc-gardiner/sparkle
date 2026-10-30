@@ -344,7 +344,7 @@ If any files were changed, run `/sparkle:rules-index` to update the agent-rules 
 
 #### ux-patterns.md Freshness Check (soft warning)
 
-**Purpose**: Surface a recommendation to refresh `.sparkle/ux-patterns.md` when this task touched UI files. The patterns file drifts as the UI evolves; without a nudge, teams silently lose UX-conformance signal in `/sparkle:verify e2e`.
+**Purpose**: Surface a recommendation to refresh `.sparkle/ux-patterns.md` when this task touched UI files. The patterns file drifts as the UI evolves; without a nudge, teams silently lose UX-conformance signal in `/sparkle:verify`.
 
 **Soft check only — does NOT block shipping.**
 
@@ -383,7 +383,7 @@ If this task introduced or shifted any of the following:
   - new mobile breakpoints or responsive behavior
   - new toast or banner styles
 
-…consider refreshing ux-patterns.md so future /sparkle:verify e2e runs catch
+…consider refreshing ux-patterns.md so future /sparkle:verify runs catch
 regressions accurately:
 
   /sparkle:ignite ux --live-walk <dev-base-url>      # scaffold + live walk
@@ -392,20 +392,6 @@ regressions accurately:
 This is advisory — shipping proceeds either way.
 ─────────────────────────────────────────────────────────────────────────
 ```
-
-**Hard-Block (Opt-In).** If `sparkle-config.md` `## E2E` `e2e_required_for_archive: true` is set, AND no PASS E2E report exists for this task (check `.sparkle/e2e/e2e-<slug>.md` on the branch tip via `git show <task_branch>:.sparkle/e2e/e2e-<slug>.md` and read its `**Result**` field):
-
-Display:
-```
-⚠️  e2e_required_for_archive is set to true in sparkle-config.md.
-
-No PASS E2E report found for <slug> at .sparkle/e2e/e2e-<slug>.md.
-
-Run /sparkle:verify e2e <slug> before shipping, OR set e2e_required_for_archive
-to false in sparkle-config.md if you want to ship without E2E.
-```
-
-**STOP** — do not proceed to the PR.
 
 #### Futures Ledger (measurement, never a gate)
 

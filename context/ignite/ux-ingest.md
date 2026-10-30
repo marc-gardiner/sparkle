@@ -1,7 +1,7 @@
 # Init — the `ux` subcommand
 
 **Loaded by** `${CLAUDE_PLUGIN_ROOT}/commands/ignite.md` when `/sparkle:ignite ux` is
-invoked. Scaffolds `.sparkle/ux-patterns.md` so `/sparkle:verify e2e`'s
+invoked. Scaffolds `.sparkle/ux-patterns.md` so `/sparkle:verify`'s
 UX-conformance pass has something to check against.
 
 > **What ships is a STUB, deliberately.** It does ONE thing: scaffold the template
@@ -15,7 +15,7 @@ UX-conformance pass has something to check against.
 > every mention of it below as "if it is ever built", not "in the next release".
 
 A hand-written `ux-patterns.md` is a **first-class supported input** to
-`/sparkle:verify e2e`. Teams that prefer to author by hand can skip this subcommand
+`/sparkle:verify`. Teams that prefer to author by hand can skip this subcommand
 entirely; the scaffolded template leads with the cross-file consistency guardrail so
 hand authors see the rule on first contact.
 
@@ -87,7 +87,7 @@ read it before adding content. The short version:
   - Tech stack, design tokens, architecture, personas — REFERENCE the canonical
     source (technology.md, standards.md, product.md), don't copy
 
-The /sparkle:verify e2e synthesizer follows references and applies the resolved
+The /sparkle:verify synthesizer follows references and applies the resolved
 content as the rule. Missing references become Recommended findings.
 
 Next:
@@ -118,7 +118,7 @@ Available roles (from e2e-config.md):
 Choose [1-N]:
 ```
 
-Resolve the persona's email + auth reference per the same logic `/sparkle:verify e2e` uses (token path OR env var).
+Resolve the persona's email + auth reference per the same logic `/sparkle:verify` uses (token path OR env var).
 
 #### Spawn UX Walker Agent
 
@@ -142,7 +142,7 @@ The dispatch returns synchronously — verify the file exists.
 ```
 ✓ .sparkle/ux-patterns.md drafted from live walk.
 
-This is a DRAFT. Review by hand before relying on it for /sparkle:verify e2e
+This is a DRAFT. Review by hand before relying on it for /sparkle:verify
 UX-conformance findings.
 
 Pages walked: <N>
@@ -155,7 +155,7 @@ Next:
   - Convert any remaining TODO placeholders to real rules
   - Verify cross-file references resolve to actual sections in
     technology.md / standards.md / product.md
-  - Then run /sparkle:verify e2e to validate against the patterns
+  - Then run /sparkle:verify to validate against the patterns
 
 Full multi-source ingest (Figma + Storybook + design-doc + interview loop) is
 designed but unbuilt — see docs/ux-ingest-roadmap.md.
@@ -171,7 +171,7 @@ this command (or hand-edit) when:
 
   - You introduce a new component pattern (new dialog kind, new layout shape)
   - You ship a redesign that changes layout primitives
-  - You catch yourself overriding /sparkle:verify e2e findings because "the rule
+  - You catch yourself overriding /sparkle:verify findings because "the rule
     is wrong" — that's a sign the rule needs an update, not a workaround
 ```
 

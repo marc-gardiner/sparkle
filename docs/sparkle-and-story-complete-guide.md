@@ -1631,7 +1631,6 @@ Project-wide defaults for `/sparkle:verify e2e`. All optional.
 | `default_skip_ux_check` | `true` / `false` | Treat `--skip-ux-check` as on |
 | `default_environment` | a name from `e2e-config.md` | Which environment to use |
 | `artifact_git_policy` | `ignore` / `commit` | Whether screenshots and GIFs are committed |
-| `e2e_required_for_archive` | `true` / `false` | `/sparkle:ship` warns unless a PASS report exists |
 
 ### `## Glossary`
 

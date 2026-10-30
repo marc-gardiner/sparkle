@@ -1,135 +1,114 @@
 ---
-description: Check the work holds up — tests, build and lint; add e2e to walk the journey in a browser
-argument-hint: [e2e] [slug] [--taxonomy] [--sections csv] [--skip-ux-check]
+description: Run the finished work the way a user would — a browser for a web app, the real command for anything else
+argument-hint: <slug | journey-id> [--sections csv] [--skip-ux-check] [--max-tabs N] [--persona-override role=email,...]
 ---
 
-# VERIFY - Code Verification & Testing
+# VERIFY - Run It Like a User
 
-Prove the work actually works. Three modes share this command because they are the
-same question asked at three altitudes: does the spec hold (`--taxonomy`), does the
-code hold (default), does the journey hold for a real user (`e2e`).
+Prove the finished work holds up for a real user. `/sparkle:verify` runs the thing the way a
+user would and reports what it found: a browser walk through the task's documented user
+journey for a web app, the project's real command or request for anything else. It is the
+third stage: `spec -> build -> verify -> land`.
+
+It does one job. The checks that read the code — lint, types, build, tests — run inside
+`/sparkle:build` (Step 7), as the code is written, and the taxonomy lint runs at the end of
+`/sparkle:spec`. Verify does not repeat either.
 
 ## Entry
 
-**Classify the subcommand first.** Read the first token of `$ARGUMENTS` and pick the
-branch in Step 0.1 before running anything else. Which sub-flow you load — and which
-phase gate runs — depends on it, and classification is pure argument parsing:
-it costs no bash and no tool call.
+**Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md` up to its phase gate,
+choose the mode (§ Step 0.2 below), then run the phase gate that mode names.** Verify writes a
+report, so it is a mutating invocation, and the deltas are:
 
-**Then run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.**
-Two deltas are shared by every branch:
-
-- Slug resolution, the branch sync and the checkout do not apply when the
-  invocation names no work item.
-- `--offline` on any branch skips the fetch with a `WARNING: cached refs only` banner.
-
-The rest differ by branch, and the difference is real rather than cosmetic: the
-default and `--taxonomy` branches write nothing, `e2e` writes a report.
-
-| Branch | Entry-lane delta |
-|---|---|
-| *(none)* / `--taxonomy` | Discovery fetches in the **background** — these branches read far more than they write, so they display cached results immediately rather than paying the fetch tax (`discovery.md` § Fetch Policy, read-only commands). The clean-tree check does not apply — neither branch writes Sparkle state, so uncommitted Sparkle edits cannot corrupt anything they do. The phase gate executes **Phase Gate: /sparkle:verify** in `phase-gates.md`, and only when a slug was provided. |
-| `e2e` | A mutating invocation, so discovery follows the mutating-command policy (cache-eligible, `--fresh` forces a fetch) and the clean-tree check runs for real. Slug resolution accepts **either** a task slug or a journey id, and the resolution order is command-specific — see § Step 0 of `context/verify/e2e.md`. The phase gate executes the gate in `${CLAUDE_PLUGIN_ROOT}/context/phase-gates/e2e-gate.md`. In `journey` mode there is no work item, so slug resolution, the branch sync and the checkout do not apply. |
+- Discovery follows the mutating-command policy (cache-eligible, `--fresh` forces a fetch).
+- The clean-tree check runs for real.
+- Slug resolution accepts **either** a task slug or a journey id, and the resolution order
+  is specific to this command — see § Step 0 of `context/verify/e2e.md`. In `journey` mode
+  there is no work item, so slug resolution, the branch sync and the checkout do not apply.
+- The phase gate depends on the mode. A browser walk executes
+  `${CLAUDE_PLUGIN_ROOT}/context/phase-gates/e2e-gate.md`. An entry-point run has no
+  `phase-gates.md` section; `context/verify/entry-point.md` Step 0 checks what it needs. A
+  dropped verify (below) needs no gate.
+- `--offline` skips the fetch with a `WARNING: cached refs only` banner.
 
 Verify works on both v1 and v2 Sparkle structures — no v1 guard.
-
-## When to Use
-
-Use `/sparkle:verify` to:
-- Verify changes before committing
-- Run linting and type checking
-- Ensure test coverage for changed files
-- Run unit and integration tests
-- Lint a task file against the canonical taxonomy before `/sparkle:build` (`--taxonomy`)
-- Walk a documented user journey in a real browser (`e2e`)
-
----
 
 ## Step 0.1: Check Arguments
 
 **Arguments provided**: `$ARGUMENTS`
 
-### Dispatch
+Classify by argument parsing alone — no bash, no tool call.
 
-| First token / flag | Branch | Load and execute in full |
+| `$ARGUMENTS` | Action |
+|---|---|
+| contains `--taxonomy` | Print the text below and **stop**. Do not run the entry lane. |
+| first token is `e2e` | Print the one-line notice below, drop the `e2e` token, and carry on with the rest. |
+| anything else (including empty) | Carry on. |
+
+`--taxonomy` text:
+
+```
+/sparkle:verify --taxonomy has been retired. The taxonomy lint runs at the end of
+/sparkle:spec and again before /sparkle:build starts. To run it by hand:
+  bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh .sparkle/tasks/<slug>.md
+```
+
+`e2e` notice (printed once, then the walk runs as normal):
+
+```
+"/sparkle:verify e2e" is now just "/sparkle:verify". The e2e word is ignored for now and
+the redirect is removed in the next major version.
+```
+
+The lint, type, build and test checks the bare `/sparkle:verify` used to run are not
+replaced by anything here: `/sparkle:build` runs them in Step 7 of every phase. Empty `$ARGUMENTS`
+is a usage error (§ Step 0.2).
+
+## Step 0.2: Choose the mode
+
+| Situation | Mode | Load and execute in full |
 |---|---|---|
-| `e2e` | browser-based E2E | `${CLAUDE_PLUGIN_ROOT}/context/verify/e2e.md` |
-| `--taxonomy` anywhere in `$ARGUMENTS` | taxonomy spec gate | § Step 0-taxonomy below — stays inline, it is short and other commands cite it by name |
-| anything else (including empty) | code verification | `${CLAUDE_PLUGIN_ROOT}/context/verify/code-verification.md` |
+| No argument | none | Print `Usage: /sparkle:verify <slug | journey-id>` and stop |
+| A task slug whose task file (read from the branch tip) has a `**Verify dropped**: <reason>` line | none run; capture only | `${CLAUDE_PLUGIN_ROOT}/context/verify/capture.md` |
+| The argument is a journey id (a file in `.sparkle/e2e-journeys/`) | browser walk | `${CLAUDE_PLUGIN_ROOT}/context/verify/e2e.md` |
+| A task slug whose user-journey document exists, by `e2e.md` § Step 0's resolution order | browser walk | `${CLAUDE_PLUGIN_ROOT}/context/verify/e2e.md` |
+| A task slug with no user-journey document | entry-point run | `${CLAUDE_PLUGIN_ROOT}/context/verify/entry-point.md` |
 
-**Load exactly one of those.** They are mutually exclusive branches, not chapters of
-one document — loading a sub-flow you are not running is the whole cost this dispatch
-exists to avoid. Everything after the load is that file's own step numbering; pass it
-the remaining arguments (the subcommand token is consumed here).
+A journey document is the signal that the task has a browser flow to walk, so a task that
+has one gets the browser walk even if `e2e-config.md` is missing: the E2E gate then tells
+you to run `/sparkle:ignite e2e`, which is the right answer. Say which mode was chosen, and
+why, in one line before starting.
 
-`e2e` wins over `--taxonomy` if somebody passes both: `/sparkle:verify e2e --taxonomy`
-is an E2E run with an argument E2E ignores, not a taxonomy lint.
+A human wrote the `Verify dropped` line, so it wins over a journey document. Nothing is run
+and no report is written; the capture says verify was dropped and gives the reason.
 
----
+Load **one** file for the run. They are two modes, not two chapters. Everything after the load is that
+file's own step numbering; pass it the remaining arguments (the `e2e` token, if there was
+one, is already consumed).
 
-### Step 0-taxonomy: Taxonomy-Only Mode (`--taxonomy`)
+## The last step: the capture
 
-> **When invoked:** `/sparkle:verify --taxonomy [<slug>]` or `/sparkle:verify --taxonomy` (against current task context)
-
-This mode runs the taxonomy linter against a task file and reports violations. It is a **spec gate** — it does not run code verification. It is also registered as a **hard phase gate before `/sparkle:build`** (see `context/phase-gates.md`).
-
-**Contract**: `${CLAUDE_PLUGIN_ROOT}/context/taxonomy-linter.md`
-
-**Determine target file:**
-```
-IF a slug is provided:
-    target = .sparkle/tasks/<slug>.md (read from the task branch tip in a v2 project;
-             the active feature-branch checkout copy is equivalent post sync)
-ELSE IF current working context has a task (e.g. from prior /sparkle:spec):
-    target = that task's file
-ELSE:
-    STOP with: "Usage: /sparkle:verify --taxonomy <slug>"
-```
-
-**Run linter:**
-
-```bash
-bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh <target-file>
-```
-
-**Output the script's report verbatim.** Do not re-derive, summarize, or second-guess it —
-the verdict is the exit code.
-
-**Exit conditions:**
-
-| Exit | Output | Action |
-|---|---|---|
-| `0`, report CLEAN | The report, plus `<slug> is ready for /sparkle:build` | Done |
-| `0`, report PASS WITH WARNINGS | The full report | Done (build not blocked) |
-| `1` | The full violation report | **HARD BLOCK** — print: "TAXONOMY GATE FAILED: fix ERRORs before running /sparkle:build." |
-| `2` | The script's stderr | **HARD BLOCK** — the allow-lists could not be read, which is not a pass |
-
-After reporting, return. Do not load the code-verification sub-flow.
-
----
+Every verify run ends with the capture (`${CLAUDE_PLUGIN_ROOT}/context/verify/capture.md`): a
+short record of how the task went, built from the logs and numbers that already exist, plus one
+question to you about whether it felt like flow or overhead. `e2e.md` and `entry-point.md` load
+it after their report is committed. A run that ends `FAIL` does not write it; the task is going
+back to build.
 
 ## Usage
 
 ```
-/sparkle:verify                      # Verify code in project root
-/sparkle:verify <slug>               # Verify code in the task's worktree (if active)
-/sparkle:verify --taxonomy <slug>    # Lint the task file against the canonical taxonomy
-/sparkle:verify e2e <slug>           # Walk the task's journey in a browser
-/sparkle:verify e2e <journey-id>     # Walk a journey directly, with no work item
+/sparkle:verify <slug>               # Browser walk if the task has a journey, else run its real entry point
+/sparkle:verify <journey-id>         # Walk a journey directly, with no work item
+/sparkle:verify <slug> --sections all
 ```
 
-Each branch is documented in full in the file it loads. The short version of the
-default branch: determine the working directory, read project configuration from
-`.sparkle/technology.md` and `.sparkle/standards.md`, detect changed components via
-git, lint / type check / test each one, add missing unit tests, then run integration
-tests and report.
+The browser options (`--sections` and the rest) and their examples are at the end of
+`context/verify/e2e.md`. An entry-point run takes only the slug.
 
 ## Notes
 
-- Always run this before committing changes
-- Ensures code quality and test coverage across all modified components
-- Integration tests run after all unit tests pass
-- Consult standards.md for project-specific test exclusions
-- Auto-fixes linting issues when possible
-- Follow the test execution strategy documented in standards.md
-- `e2e` is advisory, not a hard gate — `/sparkle:ship` proceeds regardless of E2E status
+- `/sparkle:ship` requires this report (not FAIL), or a human-written `**Verify dropped**:
+  <reason>` line in the task file — `phase-gates.md` § Phase Gate: /sparkle:ship, check 2.
+- A browser walk needs `.sparkle/e2e-config.md` and a running app (set up once with
+  `/sparkle:ignite e2e`). An entry-point run needs a command a user would run, recorded in
+  `.sparkle/technology.md` § Running or discoverable from the project's own files.

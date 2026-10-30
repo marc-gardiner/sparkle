@@ -71,7 +71,7 @@ EXAMPLES:
   /sparkle:ignite ux                                   Scaffold .sparkle/ux-patterns.md
   /sparkle:ignite ux --live-walk https://dev.example.com   Scaffold + draft from a live walk
 
-The e2e and ux subcommands are one-time setup for /sparkle:verify e2e.
+The e2e and ux subcommands are one-time setup for /sparkle:verify.
 Run them in any order; neither depends on the other.
 ```
 
@@ -100,7 +100,7 @@ No arguments needed for the default branch. It will:
 - **After significant codebase changes**: Refreshes Sparkle files
 - **Starting fresh session**: Verifies Sparkle files are current
 - **User requests refresh**: Forces full refresh
-- **Before your first `/sparkle:verify e2e` run**: `/sparkle:ignite e2e`, then optionally `/sparkle:ignite ux`
+- **Before your first `/sparkle:verify` run**: `/sparkle:ignite e2e`, then optionally `/sparkle:ignite ux`
 
 ---
 
