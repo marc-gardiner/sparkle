@@ -69,7 +69,7 @@ OPTIONAL: Learner Loop Setup (skill map for the human running Sparkle)
 Sparkle's agent-rules loop already learns from every task for the next agent.
 The Learner Loop is the same idea for the human: a skill map — generated from
 what this project is actually built from (an SBOM), not a hand-written list —
-that /sparkle:plan, /sparkle:build, and /sparkle:reflect can use later to spot
+that /sparkle:spec, /sparkle:build, and /sparkle:reflect can use later to spot
 which arms a task touches and suggest a hands-on phase.
 
 This step is entirely local: it writes a generated SBOM (sbom.cdx.json), a

@@ -1,6 +1,6 @@
 # Planning One Task
 
-`/sparkle:plan` loads this for a `full` task. The task is already scoped: Scout traced it, measured
+`/sparkle:spec` loads this for a `full` task. The task is already scoped: Scout traced it, measured
 its files, and a human approved its slot in the graph (`${CLAUDE_PLUGIN_ROOT}/context/scout.md`).
 Planning adds what Scout does not: the specification, its acceptance criteria, the tests, and the
 order of the work. It does not re-scope. If planning finds the task is bigger than the graph says —

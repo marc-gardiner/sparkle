@@ -41,7 +41,7 @@ Any range/diff/merged check **must** use the branch's own base ref. Using `metad
 |---|---|---|
 | `/sparkle:ignite` | `chore/sparkle-init` (off `origin/<metadata_branch>`) | `metadata_branch` |
 | `/sparkle:task <task-slug>` (route fast) | `task/<slug>` (created at task time, off `origin/<pr_target>`) | `pr_target` |
-| `/sparkle:plan <task-slug>` (route full) | `feature/<slug>` (created at plan time off `origin/<pr_target>`, holds plan + later impl) | `pr_target` |
+| `/sparkle:spec <task-slug>` (route full) | `feature/<slug>` (created at plan time off `origin/<pr_target>`, holds plan + later impl) | `pr_target` |
 | `/sparkle:design`, `build`, `reflect` | the active `feature/<slug>` branch | (no PR yet) |
 | `/sparkle:ship` (Work-Specific: code, `tasks/<slug>.md` COMPLETE marker, `creative/`, `reflection/`) | the active `feature/<slug>` branch | `pr_target` (PR opened or extended) |
 | `/sparkle:ship` (Core State bookkeeping: `completed/<slug>-*`, `_learned/**` consolidation, `roadmap/<feat>` status) | **`chore/sparkle-admin`** when split; rides the feature branch when collapsed | `metadata_branch` (admin PR) when split |

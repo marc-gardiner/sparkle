@@ -53,7 +53,7 @@ matches the command that writes it. Renaming it looks like a one-line fix and is
 not: the directory is one member of a task-file *schema* cluster —
 `## Creative Phases` and `**Creative Phase Required**` are entries in
 `taxonomy://TASK_SECTIONS` and `taxonomy://CREATIVE_PHASE_TYPE`, enforced by
-`scripts/taxonomy-lint.sh`, which gates `/sparkle:plan` and `/sparkle:build`.
+`scripts/taxonomy-lint.sh`, which gates `/sparkle:spec` and `/sparkle:build`.
 Renaming the directory alone splits one vocabulary across two names; renaming
 the cluster invalidates every task file ever written, through a hard gate rather
 than an advisory one. The cluster moves together in its own change, or not at

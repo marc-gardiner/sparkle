@@ -215,7 +215,7 @@ class RunConfig:
     # The fixture's request is one fast task, so `/sparkle:task "<request>"`
     # scouts it and carries straight on. Confirmed live (before Scout):
     # /sparkle:task's fast path already does the full TDD implementation inline (no
-    # /sparkle:plan phases, no Implementation Roadmap for anything to
+    # /sparkle:spec phases, no Implementation Roadmap for anything to
     # iterate over), so the fixture goes straight from `task` to reflection.
     #
     # `reflect` before `ship`: /sparkle:ship requires a reflection doc to

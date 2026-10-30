@@ -12,7 +12,7 @@ Two ways in, one command:
   graph, and it is saved in the roadmap feature file. If the graph is one `fast` task, this
   command carries straight on and does it, so a one-file fix is still one command.
 - **`/sparkle:task <task-slug>`** — start a `fast` task from an approved graph. A `full` task
-  starts at `/sparkle:plan <task-slug>` instead.
+  starts at `/sparkle:spec <task-slug>` instead.
 
 There are no complexity levels. Whether a task takes the fast path is its `route` field, which
 Scout set from the measured size and the human approved.
@@ -209,7 +209,7 @@ ELSE:
     Print the graph and the first ready task:
       bash ${CLAUDE_PLUGIN_ROOT}/scripts/scout-ready.sh --ref <metadata_branch> .sparkle/roadmap/<feat-slug>.md
     Next likely: /sparkle:task <slug>   (route fast)
-                 /sparkle:plan <slug>   (route full)
+                 /sparkle:spec <slug>   (route full)
     STOP — each task is its own session.
 ```
 
@@ -221,7 +221,7 @@ ELSE:
 
 ```
 TASK <slug> is route: full — it gets a plan first.
-Next likely: /sparkle:plan <slug>
+Next likely: /sparkle:spec <slug>
 ```
 
 **STOP.** Create nothing.
@@ -419,7 +419,7 @@ prints its own `Next likely` breadcrumb when it stops.
          | yes                                      |
          +--------------------+---------------------+
                               v
-                     route full? --yes--> /sparkle:plan <slug>, STOP
+                     route full? --yes--> /sparkle:spec <slug>, STOP
                               | no
                               v
                blocked? done? --yes--> say so, STOP
@@ -467,7 +467,7 @@ User: /sparkle:task Add user authentication with OAuth
   blocked by the design), session-store (full), login-button (fast, blocked by
   oauth-callback)
 → Human approves the graph; it is committed
-→ Next likely: /sparkle:plan oauth-provider-choice   (its design fork leads to /sparkle:design)
+→ Next likely: /sparkle:spec oauth-provider-choice   (its design fork leads to /sparkle:design)
 ```
 
 ### Example 3: Starting the next task from a graph

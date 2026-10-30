@@ -726,7 +726,7 @@ too — the reflection wrote it and nobody would otherwise learn it went nowhere
   ⚑ NOT PROMOTED — <the observation, one line>
       names a code smell, not a future cost — left in the reflection document
 
-Next likely: merge the PR(s), then /sparkle:task or /sparkle:plan for the next item
+Next likely: merge the PR(s), then /sparkle:task or /sparkle:spec for the next item
 ```
 
 **Mode B output (local-merge):**
@@ -735,7 +735,7 @@ Task <slug> Shipped Successfully
 Close-out: .sparkle/completed/<slug>-closeout.md
 Merged into [target branch] locally; worktree cleaned up.
 
-Next likely: /sparkle:task or /sparkle:plan for the next item
+Next likely: /sparkle:task or /sparkle:spec for the next item
 ```
 
 ---

@@ -416,7 +416,7 @@ Recommended placement, by the task's route:
 | Route | Workflow with E2E                                                                                                                  |
 |-------|------------------------------------------------------------------------------------------------------------------------------------|
 | fast  | `/sparkle:task <slug>` → (optional) `/sparkle:verify e2e` → `/sparkle:ship`                                                        |
-| full  | `/sparkle:plan <slug>` → (`/sparkle:design` if flagged) → `/sparkle:build` → **`/sparkle:verify e2e`** for a user-facing journey → `/sparkle:build` (E2E impl) → `/sparkle:reflect` → `/sparkle:ship` |
+| full  | `/sparkle:spec <slug>` → (`/sparkle:design` if flagged) → `/sparkle:build` → **`/sparkle:verify e2e`** for a user-facing journey → `/sparkle:build` (E2E impl) → `/sparkle:reflect` → `/sparkle:ship` |
 
 **E2E FAIL → Build**: User invokes `/sparkle:build <slug>`. Build reads the report and treats Blocker findings as task work. Re-run `/sparkle:verify e2e` after build completes.
 

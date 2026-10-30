@@ -46,7 +46,7 @@ to every subagent in its dispatch prompt.
 
 ## Prerequisites
 
-- `/sparkle:plan <slug>` completed — the `feature/<slug>` branch exists and carries the plan
+- `/sparkle:spec <slug>` completed — the `feature/<slug>` branch exists and carries the plan
 - Creative phases identified in `.sparkle/tasks/<slug>.md` (read from the `feature/<slug>` branch tip)
 - At least one creative phase in the task file is still pending. The phase gate
   is what checks this.

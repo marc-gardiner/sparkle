@@ -32,7 +32,7 @@ what the task set out to do, what happened, and what the next task should do dif
 - Follow-up tasks (if any)
 
 ### 6. Evaluate Claude Code Ecosystem
-- **Commands**: Were `/sparkle:ignite`, `/sparkle:plan`, `/sparkle:build` effective for this task?
+- **Commands**: Were `/sparkle:ignite`, `/sparkle:spec`, `/sparkle:build` effective for this task?
 - **Workflow**: Was the task's route (fast or full) the right one? Was the PLAN→BUILD→REFLECT sequence appropriate?
 - **Context Files**: Were the context files helpful or missing information?
 - **Tools**: Which tools worked well? Any limitations?

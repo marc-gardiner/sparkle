@@ -19,11 +19,11 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 ---
 
-## Phase Gate: /sparkle:plan
+## Phase Gate: /sparkle:spec
 
 **Runs at**: the phase gate (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
 
-**Note**: `/sparkle:plan` auto-provisions tasks in Step 0/0.1 when given a feature slug or when the task file is missing. The phase gate runs AFTER auto-provisioning, so the task file should exist by this point.
+**Note**: `/sparkle:spec` auto-provisions tasks in Step 0/0.1 when given a feature slug or when the task file is missing. The phase gate runs AFTER auto-provisioning, so the task file should exist by this point.
 
 **Checks:**
 
@@ -34,9 +34,9 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      PHASE GATE FAILED: .sparkle/tasks/<slug>.md does not exist on <branch>.
 
      This is unexpected after auto-provisioning. The task file should have been
-     created and committed in Step 0.1 of /sparkle:plan.
+     created and committed in Step 0.1 of /sparkle:spec.
 
-     Resolution: Re-run /sparkle:plan <slug>, or run /sparkle:roadmap feature create
+     Resolution: Re-run /sparkle:spec <slug>, or run /sparkle:roadmap feature create
      to set up the feature first.
      ```
      **STOP** — do not proceed.
@@ -59,7 +59,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      The creative phase requires a plan to exist first so design exploration
      is grounded in concrete implementation phases.
 
-     Resolution: Run /sparkle:plan <slug> first.
+     Resolution: Run /sparkle:spec <slug> first.
      ```
      **STOP** — do not proceed.
 
@@ -121,7 +121,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      Cannot build without a plan. The Implementation Roadmap must contain
      at least one concrete phase before building can start.
 
-     Resolution: Run /sparkle:plan <slug> first.
+     Resolution: Run /sparkle:spec <slug> first.
      ```
      **STOP** — do not proceed.
 
@@ -366,6 +366,6 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      ```
      PHASE GATE FAILED: <slug> has no implementation to verify.
 
-     Resolution: Run /sparkle:plan <slug> and /sparkle:build <slug> first.
+     Resolution: Run /sparkle:spec <slug> and /sparkle:build <slug> first.
      ```
      **STOP** — do not proceed.
