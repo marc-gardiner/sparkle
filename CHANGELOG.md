@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [11.0.0] - 2026-10-30
+
+Sparkle no longer records where a half-finished task stopped. The plan Scout writes is
+what you track, and every state a task can be in is read from git.
+
+**Upgrading.** Task files written before 11.0.0 still carry a `## Workflow Provenance`
+section. Nothing reads it now. `taxonomy-lint.sh` T-009 warns that it is safe to delete, and
+never blocks a build. Update an installed copy with
+`claude plugin marketplace update marc-gardiner-plugins`, then
+`claude plugin update sparkle@marc-gardiner-plugins`, and restart Claude Code.
+
 ### Added
 
 - **A phase starts only when every phase already built has its evidence and a human's
@@ -49,6 +60,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The plan view shows a done task's models and tokens used.** `scripts/scout-ready.sh`
   appends two columns, read from the close-out on `--ref`; `-` for a close-out written before
   these lines, or for a task that is not done. The first seven columns are unchanged.
+- **`docs/sparkle-and-story-complete-guide.md` is in the repo.** It was written against 9.3.0
+  and sat untracked. It now describes Scout's routes and the plan view in place of the complexity
+  levels, the workflow graph and interruption recovery, and its stamp reads 11.0.0.
+- **ROADMAP.md Phase 100: Scout justifies the steps a task skips, and `fast` / `full` go away.**
+  Recorded, not built. Every task would start from the full set of steps, and Scout would say why
+  each dropped step is not needed; a quality step could not be dropped without a reason the human
+  approves.
 
 ### Changed
 
@@ -101,6 +119,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   unchanged.
 - **`/sparkle:go` finds the step as the row's seventh column**, not its last, now that the
   plan view has columns after it.
+- **The docs describe the plan view and the entry prologue, and no longer describe a workflow
+  graph, a ledger or interruption recovery.** `docs/technical-guide.md` has a new lifecycle
+  diagram (Scout, route, phase approval, ship) and a build-phase diagram by step; the field guide's
+  size switch is now Scout's routes; `README.md` and `docs/user-guide.md` no longer say position
+  is "recorded as you go". `CLAUDE.md`'s count of `${CLAUDE_PLUGIN_ROOT}` references is
+  recounted (464 across 80 files). Five design records that name the graph
+  (`workflow-graph-design.md`, `lane-mirrored-command-structure-design.md`,
+  `agentic-archaeology-design.md`, `level4-fog-of-war-design.md`, `learner-loop-design.md`) carry a
+  note at the top; they stay as history.
+- **ROADMAP.md: Phase 97 is removed (its substance is above). Phases 80, 93 and 30 are restated**
+  against the plan view and the plan flow, and the open items that told a reader to edit
+  `graph/workflow-graph.yaml` or run `graph-validator.sh` now point at the command that owns the
+  step. A note at the top says how to read the node ids and complexity levels that older phases
+  still name.
 
 ### Fixed
 
@@ -110,6 +142,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the session's file, so `subagents_aggregate` was 0 on every record. It now reads both
   (`telemetry_schema` 3). `benchmark/metrics.py` already did; records before schema 3 undercount
   every session that dispatched an agent.
+- **A fast task no longer makes `taxonomy-lint.sh` warn.** The fast-task file template writes
+  `## Implementation Notes` and `## Out of Scope`, which were not in `taxonomy://TASK_SECTIONS`,
+  so T-009 warned on every fast task. Both are in the set now.
 
 ### Removed
 
@@ -128,7 +163,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   previous one is approved, and fix loops stop at their ceiling (both added above). Lost on
   purpose: amend/replan/restart events, the record of a skipped step, and a record that the
   human approved the plan (`/sparkle:plan` still asks).
-
+- **`/sparkle:ignite e2e` no longer resumes a cancelled interview.** It wrote each answer to
+  `.sparkle/.local/e2e-init-draft.md` and offered to pick up from it. Nothing is saved until the
+  final confirmation, and a cancelled run starts again at question 1. A draft left behind by an
+  older version is ignored and can be deleted.
 
 ## [10.0.0] - 2026-10-29
 

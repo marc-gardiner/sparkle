@@ -13,6 +13,14 @@ phases; § Where the old numbers went maps every one of them.
 **Cross-references name the phase, not just the number** (`Phase 14 — the benchmark harness`),
 so a reference still resolves after the next resequence. Renumber freely; keep the names.
 
+**Older phases still name things that no longer exist.** Phase 89 (10.0.0) removed the complexity
+levels, and Phase 97 (11.0.0) removed the workflow graph (`graph/workflow-graph.yaml`), its ledger,
+its validators and its hook. Where a phase below still says "Level 2+", read it as a Scout `full`
+task. Where it names a node id (`spec.plan-gate`, `build.phase-each`, `build.phase-gate`), read a
+plain step name in the command that owns it; `build.phase-gate` is now "phase approval", the human
+approving a built phase. Where it says to add a graph node or run `graph-validator.sh`, add the
+step to the command and skip the graph. A phase is restated when it is next taken up.
+
 Audit provenance, kept because the evidence is checkable: model fit, native large-codebase
 features, prose quality, and the Story Complete spine audited 2026-08-05; determinism ladder
 from `.untracked/sparkle-determinism-design-2026-08-05.md`. 2026-08-06 added the first audit of
@@ -203,9 +211,9 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **55** | Grounding the feedback loops — vertical slices, `verify`→`spec`, ecosystem promotion | Extends Phase 22; its two cheapest prerequisites (human phase-gate verdict, delete the E2E learning exclusion) have shipped (see CHANGELOG.md), but it still sits behind 22 as a whole for the rest of that phase's history. The vertical-slice rule touches the same planning-context files as Phases 40 and 50 and adds one graph edge; take it after Phase 52's command-structure churn so the `verify`-reachability edge is not written twice. |
 | **56** | Deterministic context selection for the agentic code review | Independent. Applies the determinism ladder's "replace a judgment with a check" to *context selection* rather than to a gate verdict: the orchestrator resolves which conditional checklists/rule files the reviewer needs from structured signals already in the task file, instead of the sub-agent deciding. Shares `build-code-reviewer-agent.md` with Phases 23 and 45 — sequence loosely after both (redesign risk, same file). No dependency on the harness; validation can ride Phase 14 once baselined but the reproducibility claim does not need it. |
 | **89** | Scout — read the code, split a request into a graph of session-sized tasks, delete the levels | **Immediate priority (Marc, 2026-10-29).** Its number is its arrival order, not its position: take it ahead of Phases 21, 27 and 34, whose effort-sweep and model-tier items it carries out. Scout, the graph and the removal of the levels shipped in 10.0.0. Left: the sweep and its model map, which need two heavier fixtures first (Phase 14's baseline is one-file work only); deleting `/sparkle:plan`, which waits for Phase 98. |
-| **97** | Remove resume and interruption recovery: the plan is the tracker | Follows 89: `/sparkle:go` needs Scout's graph before the ledger can go. Undoes Phases 6 and 7's ledger and, unless something live still reads it, the workflow graph itself. Each task's close-out records who, which model and tokens used against Scout's estimate. |
 | **98** | A home for acceptance criteria | Gates 89's deletion of `/sparkle:plan`. Settle before Phase 87 fixes its registry entry shape, so "done" is defined once. |
 | **99** | A repo map at ignite, and C4 built from it by scripts where it can be | Independent to start. Scout is the first reader (Phase 89). The extraction-tool decision (awk, ctags or tree-sitter) comes first, because it decides whether Sparkle gains an install dependency. |
+| **100** | Scout justifies the steps a task skips; fast and full go away | Behind 98: `plan` is the step that writes acceptance criteria today, and the quality steps Scout may not drop (tests first, verifier, standards, adversarial) need a home to be named in. |
 
 **Phases 27–34 have no ordering constraint among themselves.** They are numbered so the file has
 one sequence, but any of them can be taken in any order once Phase 14 (the harness) and the
@@ -279,13 +287,14 @@ a rule against it), **Verification** last (completed facts, not reviewer
 homework). No numeric length bound; a real story is not truncated to hit a
 target. The guard and template were rewritten to match, tests included.
 
-- [ ] **Fill `Where it deviated` from provenance, not from the agent.** § 2.1
+- [ ] **Fill `Where it deviated` from the task file, not from the agent.** § 2.1
       makes the beat mandatory for Sparkle-harnessed projects but it is currently
       self-reported, which Phase 22 (outcome-based evidence) explicitly objects
-      to. Once the workflow graph's provenance ledger exists, a body claiming
-      three phases where the task file records four becomes a blocking failure.
-      **Blocked on the workflow graph phases; do not wire self-reported
-      deviations to a validator in the meantime.**
+      to. The task file's phases and per-phase Trust Ledger blocks record what was
+      built (`scripts/phase-approval-check.sh` already reads both); a body claiming
+      three phases where they record four becomes a blocking failure. The workflow
+      ledger this once waited on was removed in Phase 97, so nothing blocks it
+      but the work; do not wire self-reported deviations to a validator.
 - [ ] **Capture reviewer corrections as observed evidence.** A reviewer
       correcting an agent on a PR is the most reliable *observed* signal Sparkle
       could collect, and it currently dies in the PR thread. This is the return
@@ -722,12 +731,6 @@ range no longer existed. Re-measure before acting on any line number in this pha
       `templates/CLAUDE-template.md` and `phase-gates.md` worth the exposure-first treatment.
       Confirm which of its six sections a given command actually needs versus loads unconditionally,
       following the `phase-gates.md` split as precedent rather than starting from a fresh audit.
-- [ ] **Audit `skip_when` coverage across all 51 `graph/workflow-graph.yaml` nodes**, not only
-      `entry.phase-gate` (fixed this phase, 2026-09, `[Unreleased]`). 11 of 51 nodes currently
-      declare `skip_when`; some of the remaining 40 are legitimately unconditional, but the set
-      has not been walked node-by-node to separate "correctly always-on" from "silent
-      unrecorded skip" the way the phase-gate node was. Per the entry lane's own rule, an
-      unrecorded skip is an omission, not an optimisation.
 - [ ] **Give this phase's own lossless cuts a regression gate, the way `/sparkle:doctor` C13
       did for `templates/CLAUDE-template.md`.** The box-art removal (v4.19.2) and the
       per-language example-dump deletion in `build-documentation-agent.md` (v4.19.4) have no
@@ -1409,6 +1412,9 @@ The system-test altitude of the futures ladder in Phase 5.
 
 ## Phase 30 — C4 as the SDLC spine: progressive artifacts gate discovery and development, not just the creative phase
 
+*Restated 2026-10-30 (Phase 97): this phase's graph dependency is gone. The two "nodes" below are steps in
+`/sparkle:plan`'s flow, and "Level" means a Scout `fast` or `full` task.*
+
 Raised in review, checked against the repo rather than taken on the premise. Four claims to check: C4 pairs with DDD; the C4 creator advises Context/Container before Component/Code; existing tooling (Structurizr) should be seriously evaluated; C4 needs to be reasoned about alongside Sparkle, Story Complete, and Wardley Mapping. Verified 2026-08-09 — findings split two ways, and the split is the useful result.
 
 **Finding 1 — Sparkle's C4 is bottom-up by design, and that's the wrong direction for exactly the population it never runs against.** `commands/c4.md:2,8` states the order plainly: *"Code → Component → Container → Context) bottom-up"*, *"Designed for enterprise-scale brownfield codebases where a complete file-level mapping is needed before higher-level architectural understanding can land."* That's a defensible reversal of Simon Brown's advised Context-first order — you cannot accurately diagram a system's boundary from outside if nobody wrote it down and the only ground truth is the code. **But nothing runs the other direction.** `agents/design-architecture-agent.md` — the one place Sparkle does forward design, before code exists — has **zero C4 references** and produces no Context/Container-level artifact (checked 2026-08-09, confirmed empty). A new feature's bounded context gets decided in prose during `/sparkle:design`, never as a C4 Context/Container sketch, and the first C4 artifact for that code shows up later, inferred bottom-up from whatever got built. Brownfield reverse-engineering is the right call for existing code; greenfield/new-feature work is exactly where Brown's top-down order applies, and Sparkle has no seam there at all.
@@ -1445,11 +1451,11 @@ Either way the task file's declared construct resolves to a real doc before the 
 | Component | Level 2+ (anything with a `spec.plan`) | Cheap, and Level 2+ already produces a plan the component-level construct can attach to. |
 | Container / Context | Level 3-4, and Level 2 only when `spec.design-fork` flags it | The expensive path — a full bottom-up subtree walk or a prospective DSL authoring pass. Gated exactly where `/sparkle:design` already gates today, so no task gains a NEW gate it didn't already clear; the gate that exists gets a C4 artifact requirement added to it. |
 
-**Where it sits on the graph.** Two new nodes, both schema-compatible with the already-shipped graph (`ROADMAP.md` Phases 6/7/20/24 — new node ids and edges, no change to the lane list or node-kind vocabulary in `docs/workflow-graph-design.md` §3):
+**Where it sits.** Two new steps in `/sparkle:plan`'s flow, after the plan check and before any design task:
 
 - `spec.c4-gate` (kind: `gate`) — inserted between `spec.plan-gate` and `spec.design-fork`. Reads the task file's `**C4 Constructs**` field, resolves each slug against `.sparkle/c4/`. All resolve → continue. Any miss → route to `spec.c4-retrofit`. `skip_when: complexity_level_1` for the Container/Context check (Code-level linkage still runs, per the table above, but through `build.phase-gate`'s cheaper path, not this gate).
 - `spec.c4-retrofit` (kind: `work`) — dispatches the bottom-up scoped walk or the top-down DSL seam per the linkage mechanism above, then loops back to `spec.c4-gate` for re-resolution. Bounded like every other loop in the graph (a ceiling, not an unbounded retry — same discipline `build.batch-each` already applies).
-- `build.phase-gate` (existing node, `graph/workflow-graph.yaml:360`) gains a Component/Code-level refresh step: dispatch `/sparkle:c4 --refresh-from component --scope <phase's touched paths>` before the phase closes, piggybacking on `build-documentation-agent`'s existing post-phase memory-update dispatch rather than adding a new agent call.
+- Phase approval (the human approving a built phase) gains a Component/Code-level refresh step: dispatch `/sparkle:c4 --refresh-from component --scope <phase's touched paths>` before the phase closes, piggybacking on `build-documentation-agent`'s existing post-phase memory-update dispatch rather than adding a new agent call.
 
 **Review as a C4 stack — settled 2026-08-19, specified in `pr-conventions.md` § 2.6.** Not one summary beat but altitude-scaled, conditional content: each C4 level a change reached (Component / Container / Context — Code is what the existing diff already covers) gets its own minimum write-up, sourced from the `/sparkle:c4` manifest's before/after hashes, never hand-typed. A level the change never reached is **omitted, not stubbed** — the same convention `task-template.md` already uses for its Feature-Type-conditional blocks, which is what keeps this from being the four-heading-always-renders checklist shape `pr-conventions.md` § 1.3 already rejected once (`ROADMAP.md` Phase 1b's history). A routine bugfix renders nothing here; a new bounded context renders all three rows, deepest at whichever altitude the actual decision lived.
 
@@ -1457,16 +1463,16 @@ Either way the task file's declared construct resolves to a real doc before the 
 
 - [ ] **Add a `**C4 Constructs**` header field to `task-template.md`**, alongside `**Roadmap**` — one or more slugs referencing `.sparkle/c4/c4-context.md` / `c4-container.md` / `c4-component-*.md` entries, or `N/A — Level 1 (code-level only)`.
 - [ ] **Add taxonomy rule T-011** (`context/taxonomy-linter.md`, next available slot after T-010): the field must be present and non-empty for Level 2+ tasks; ERROR severity, same enforcement path as T-002/T-005 — a script check, not a reviewer's judgment call, per the determinism ladder's placement test.
-- [ ] **Add `spec.c4-gate` and `spec.c4-retrofit` to `graph/workflow-graph.yaml`**, per the placement and `skip_when` rules above. Validate with `scripts/graph-validator.sh` before merging — the graph cannot mean one thing to the file and another to a reader.
-- [ ] **Extend `build.phase-gate`'s dispatch to include the scoped Component/Code refresh**, reusing `build-documentation-agent`'s existing post-phase call rather than adding a new dispatch point.
+- [ ] **Add the C4 gate and the C4 retrofit as steps in `/sparkle:plan`'s flow**, per the placement and skip rules above (the graph file this once edited was removed in Phase 97). `scripts/reference-guard.sh` and `taxonomy-lint.sh` stay green.
+- [ ] **Extend the phase-approval step's dispatch to include the scoped Component/Code refresh**, reusing `build-documentation-agent`'s existing post-phase call rather than adding a new dispatch point.
 - [ ] **Give `/sparkle:design`'s architecture agent a top-down C4 seam, authored as Structurizr DSL.** When a task's blast radius touches a new or existing bounded context (per the glossary), have `design-architecture-agent` draft or update the Context/Container structure for that work as DSL, **not** hand-written markdown — this is the direct fix for Finding 1/2 (decide the boundary before code) using the format Finding 3 identifies as the closest fit, rather than reinventing a second Context/Container authoring convention natively. This is `spec.c4-retrofit`'s top-down path.
 - [ ] **Export DSL → Mermaid via `structurizr-cli` and embed the output in the existing C4 markdown templates.** No new format for any agent to read; the templates already contain the same Mermaid C4 macro vocabulary the exporter emits.
 - [ ] **Reconcile forward-declared boundaries against the bottom-up walk, using the mechanism that already exists.** When C4 re-walks a directory the task touched, diff the inferred container/bounded-context against the one `/sparkle:design` declared going in via DSL. A mismatch is a real signal — feed it into `c4-verifier-agent`'s existing drift report rather than building a second one.
 - [ ] **Spike the specific pattern above, not a generic "evaluate Structurizr."** Per Finding 3, what needs checking is narrower than a tool-adoption call: (a) the CLI/Java footprint in CI and local dev, (b) whether an LLM agent authors correct, buildable DSL reliably, (c) whether the exported Mermaid is a drop-in match for the templates' existing macro usage. Route through `/sparkle:research` and an ADOPT/BORROW/TRAP/DEFER verdict — this is exactly the evidence-gated decision that machinery exists for.
 - [ ] **Do not use Structurizr, or any generation step, on the bottom-up brownfield walk (`c4-code`/`c4-component`).** That pipeline infers structure from code that already exists; Structurizr authors structure prospectively. The two are complementary, not substitutable — scope the spike to the top-down/creative seam only.
-- [ ] **Wire body composition to actually populate § 2.6** once `spec.c4-gate`'s manifest-diff plumbing exists — `/sparkle:ship`'s body-assembly step (`context/ship/merge-and-pr.md`) reads the pre/post manifest hashes for the task's linked C4 Constructs and renders only the rows that changed.
+- [ ] **Wire body composition to actually populate § 2.6** once the C4 gate's manifest-diff plumbing exists — `/sparkle:ship`'s body-assembly step (`context/ship/merge-and-pr.md`) reads the pre/post manifest hashes for the task's linked C4 Constructs and renders only the rows that changed.
 - [ ] **Add the `pr-body-guard.sh` blocking check** — a claimed level must match the manifest diff, an omitted level must correspond to an actually-unchanged hash — only after the above is reliably derivable. Do not ship a checkable field before the thing that checks it exists.
-- [ ] **Ship `spec.c4-gate` advisory-only first** (`halt_on_fail: false`); do not flip to a hard block until Phase 14 has measured it. This is the phase's single biggest cost risk, and the rollout is the mitigation, not a footnote.
+- [ ] **Ship the C4 gate advisory-only first** (`halt_on_fail: false`); do not flip to a hard block until Phase 14 has measured it. This is the phase's single biggest cost risk, and the rollout is the mitigation, not a footnote.
 **The Story Complete / C4 vocabulary question is not a Phase 30 deliverable** — it was
 relocated to Phase 19's own checklist on 2026-08-23, and the resolution belongs to Seam 1's
 vocabulary routing. Look for it there, not here.
@@ -1899,8 +1905,8 @@ the same temporal slot the research spike's Phase 3 occupies relative to Phase 4
 just moved off `spec.research` and onto `spec.plan`'s own gate. `/futures`'s output style — read-only, judgment layered on
 cited evidence, no fixes applied — is worth borrowing; its mechanism and timing are not.
 
-- [ ] **Place the node between `spec.plan` and `spec.plan-gate`**, gated the same way
-      `spec.design-fork` already is: a `spec.constraint-fork` (`decided_by: state`) deciding
+- [ ] **Place the step between planning and the plan check** (the graph nodes this once named
+      were removed in Phase 97), gated the same way the design decision is: a state check deciding
       whether the plan carries a load-bearing constraint worth attacking — an irreversible
       choice, a security/compliance boundary, or an assumption the plan states as settled fact.
       Flagged → `spec.constraint-check`; not flagged → straight to `spec.plan-gate`, the same
@@ -2014,7 +2020,7 @@ both being circuit breakers in the Lens 2 §5 sense.
 - `PreToolUse` hooks can already deny a specific tool call outright — exit code 2, or JSON
   `{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", ...}}`
   ([Hooks reference](https://code.claude.com/docs/en/hooks.md)) — the same mechanism
-  `hooks/workflow-transition-guard.sh` already uses as a backstop. A budget guard for the
+  `hooks/protected-branch-guard.sh` already uses as a backstop. A budget guard for the
   interactive case is a `PreToolUse` hook of this same shape, not a new hook system.
 - The two-tier split this phase proposes — an **advisory** budget the agent paces itself
   against, and a **hard** budget that stops the run — is not a novel design; it is what Anthropic
@@ -2026,9 +2032,8 @@ both being circuit breakers in the Lens 2 §5 sense.
   session at its cap **pauses to `idle` with `stop_reason: budget_reached` — it does not
   terminate** — preserving history and the sandbox, and resumes automatically once the budget is
   raised or cleared ([Session budgets](https://platform.claude.com/docs/en/managed-agents/budgets)).
-  That is the same "position is recorded, not lost" property Sparkle's own workflow-graph
-  provenance ledger already gives every interruption (`context/workflow-graph.md`) — a
-  budget-triggered halt should be that, not a bare process kill.
+  A budget-triggered halt should keep that property: stop at a step boundary with the work
+  committed, not a bare process kill.
 - The general pattern this phase is an instance of — trip on a threshold, fail fast, stop feeding
   a doomed call — is Fowler's Circuit Breaker
   ([martinfowler.com/bliki/CircuitBreaker.html](https://martinfowler.com/bliki/CircuitBreaker.html)),
@@ -2040,10 +2045,10 @@ spend is the wrong Tier 0 signal on its own — a legitimately large phase and a
 look like "many tokens" at any single instant, and a static ceiling either fires too late on a
 fast loop or kills a slow legitimate one. The check worth building is **spend since the last
 recorded state change**, which Sparkle can already compute without new infrastructure: every
-workflow-graph node entry is timestamped in the work item's provenance ledger (Phase 6), so "N
-turns or $X spent since the last `entered`/`completed` row" is a Tier 0 query over data that
-already exists, not a new tracking system. High spend *with* ledger movement is a large phase;
-high spend *without* it is the runaway signature — the same "replace a judgment with a check"
+phase ends in a commit on the task's branch, so "N turns or $X spent since the last commit" is a
+Tier 0 query over data that already exists, not a new tracking system (restated 2026-10-30; the
+workflow ledger this once read was removed in Phase 97). High spend *with* commit movement is a
+large phase; high spend *without* it is the runaway signature — the same "replace a judgment with a check"
 move this roadmap's organizing principle already names, applied to cost instead of correctness.
 
 - [ ] **Wire `--max-budget-usd` (and `--max-turns` as a fallback where a dollar figure isn't
@@ -2056,14 +2061,14 @@ move this roadmap's organizing principle already names, applied to cost instead 
       session-scoped config surface before assuming a wrapper script is the only option. This is
       the harder half, and it blocks recommending the practice for Marc's own day-to-day
       interactive use, which is most of Sparkle's actual usage today.
-- [ ] **Add the "spend since last ledger movement" check as a Tier 0 script**, reading the same
-      provenance list `scripts/provenance-validator.sh` already parses — advisory first (log to
+- [ ] **Add the "spend since last commit" check as a Tier 0 script**, reading the task branch's
+      commit times and the session's telemetry — advisory first (log to
       the futures ledger, Phase 5's precedent for "measure before gating"), promoted to a hard
       `PreToolUse` block once the false-positive rate is known, the same promotion path Phase 5
       itself declined to skip.
-- [ ] **On a hard trip, halt the same way an interruption already halts** — an `entered`-no-
-      `completed` provenance row, not a bare kill — so `/sparkle:go` resumption picks it up for
-      free rather than needing a second recovery path.
+- [ ] **On a hard trip, halt at a step boundary with the work committed**, not a bare kill, so
+      the plan view (`/sparkle:go`) shows the task in progress and the next run picks it up from
+      its branch, with no second recovery path.
 - [ ] **Declare a per-agent-dispatch advisory turn budget in agent frontmatter** (mirroring
       `tools:`/`model:`), surfaced through Phase 17's telemetry once it lands rather than gating
       on it — an agent that reliably overruns its own declared budget is itself a finding worth a
@@ -2250,9 +2255,8 @@ findings don't yet feed the learning loop, Phase 22) that a reader of the user g
 
 - [ ] **Add an "It's working if" subsection under each command group** in `user-guide.md` §8: 2-4
       observable signals a human can check without reading source. E.g. for `/sparkle:build`: it
-      stopped for your review before committing; the task file's Workflow Provenance ledger shows
-      `entered`-then-`completed` rows, not `entered` with no `completed`; TDD showed RED before
-      GREEN in the transcript.
+      stopped for your review before committing; the task file has a Trust Ledger block for the
+      phase; TDD showed RED before GREEN in the transcript.
 - [ ] **Add a "Common questions" subsection per command group, sourced from `ROADMAP.md`'s own
       recorded findings, not invented.** Surfacing that the subagent roster has never been
       benchmarked against its dispatch cost (Phase 27) or that `/sparkle:uat` findings don't yet feed the learning loop
@@ -2261,8 +2265,8 @@ findings don't yet feed the learning loop, Phase 22) that a reader of the user g
       already exists for nearly every open gap worth admitting to a reader.
 - [ ] **Build a generator** — mirroring `story-complete/tools/nsm_context.py`'s derivation of
       `docs/AUTHORING-GUIDE.generated.md` from `nsm/meta.*.yaml` — that produces §8's command-
-      reference table from `commands/*.md` frontmatter descriptions plus `graph/workflow-graph.yaml`'s
-      `does` lines, so the table can't drift from the commands it describes. Stage this after the
+      reference table from `commands/*.md` frontmatter descriptions alone (the graph's `does` lines it once also read
+      were removed in Phase 97), so the table can't drift from the commands it describes. Stage this after the
       two content items above: the generator's job is keeping already-good content in sync, not
       writing it the first time.
 - [ ] **Do not build 19 separate per-command pages.** The four-section template earns its place as
@@ -2670,9 +2674,9 @@ arrives at maximum blast radius.
       "scaffolding". SPIDR (the split INVEST's Negotiable is cut with, already cited in Phase 22
       and the determinism-ladder section) is the reference for cutting a slice thin without
       cutting it horizontal.
-- [ ] **Let `verify` run from inside `build.phase-each`.** Today `verify` is only reachable
-      after the build loop. Add an optional, budget-bounded per-slice checkpoint edge from the
-      phase loop to `verify` so a completed slice can be tested and UAT-walked before the next
+- [ ] **Let `verify` run between build phases.** Today `verify` is only reachable
+      after the last phase. Add an optional, budget-bounded per-slice checkpoint after a phase's
+      approval so a completed slice can be tested and UAT-walked before the next
       one starts — not a second mandatory gate.
 - [ ] **Grow the UAT E2E spec incrementally.** `uat-e2e-spec-writer-agent` (`context/verify/uat.md`) runs once, PASS-only,
       at the end of build. With per-slice verify available, each slice's walker telemetry can
@@ -2681,7 +2685,7 @@ arrives at maximum blast radius.
 
 Product framing (Sparkle is a maturity system, not a factory): this is not about shipping
 faster. It shrinks the distance between a decision and the evidence that it was wrong — the
-`replan` signal, which `context/workflow-graph.md` already calls "a learning event about the
+`replan` signal, which `docs/workflow-graph-design.md` calls "a learning event about the
 planner… [that] fires mid-flight when the evidence is freshest", gets cheaper and earlier.
 
 ### The two loops Phase 22 did not cover
@@ -3652,7 +3656,7 @@ per `context/capability-shapes.md:36` ("Holds no work of its own; the only shape
 yet carries `tools: Read, Write, Edit, Glob, Grep, Bash, Task, TodoWrite`
 (`agents/build-orchestrator-agent.md:6`) — a broader grant than either agent Phase 3 tightened.
 Its Rule 14 ("mechanical glue... do NOT narrate") and its ledger-write responsibilities
-(`## Workflow Provenance`, `## Trust Ledger`, `## Guard & Recovery Log`) are real and need
+(`## Trust Ledger`, `## Guard & Recovery Log`) are real and need
 `Write`/`Edit` — the gap isn't that it holds those tools, it's that nothing scopes them the way
 Phase 3 scoped `c4-verifier-agent`'s `Write` grant to its own report path.
 
@@ -3846,8 +3850,7 @@ ported into the repo; the originals stop being a second source of truth (see Ope
 - [ ] `commands/futures.md`, with its flow in `context/futures/` loaded on demand, and a
       `description:` that says what it does. `commands/docs-review.md` and
       `commands/bug-hunt.md` follow in 78b and 78c. Shared material (the finding contract) sits
-      in `context/audit/`, a folder, not a command. Graph nodes and `entry.*` branch keys
-      above; `graph-validator.sh` clean.
+      in `context/audit/`, a folder, not a command.
 - [ ] Port the scanner into `scripts/` with tests. `structure-scan.sh` is a repo-wide
       *snapshot*; `futures-scan.py` is a per-branch *guardrail* (deleted tests, added skips,
       always-pass assertions, test gaps) — complementary, not duplicates. Read both first and
@@ -3858,11 +3861,10 @@ ported into the repo; the originals stop being a second source of truth (see Ope
       skipped silently. Cite Kent Beck's features-vs-futures split and the
       [Cognitive Complexity paper](https://www.sonarsource.com/docs/CognitiveComplexity.pdf)
       beside the claims (`CLAUDE.md` § Citing External Documentation).
-- [ ] `build.futures-run` node and step: run the scan on the phase diff after
+- [ ] `build.futures-run` step: run the scan on the phase diff after
       `build.adversarial-gate`, record the reading and any detector hits to the Trust Ledger,
       surface them in the Trust Package at the human gate. Per-phase detectors run only on files
-      the phase touched. Add the node to `graph/workflow-graph.yaml` and re-run
-      `graph-validator.sh`; update `build-orchestrator-agent.md` and its gate list.
+      the phase touched. Update `build-orchestrator-agent.md` and its gate list.
 - [ ] `agents/audit-futures-agent.md`; row in `capability-shapes.md`; entry in
       `model-selection-strategy.md`. Rule 0 applies: the script measures, the model ranks and
       justifies. Keep the plain-language "why this is worth doing" the original requires.
@@ -3971,10 +3973,6 @@ files, which arguably makes it a different task from checking; decide separately
 
 ### Work
 
-- [ ] Rename the nodes' `command:` fields in `graph/workflow-graph.yaml`
-      (`sparkle:ignite ux` → `sparkle:ux-setup`, and the rest) and the `entry.*` branch keys
-      `verify_e2e`, `ignite_ux`, `ignite_e2e`. Node ids (`verify.e2e-gate`, `ops.ux-ingest`,
-      `ops.e2e-init`) are internal and stay. `graph-validator.sh` clean.
 - [ ] New `commands/verify-e2e.md`, `ignite-e2e.md`, `ignite-ux.md`, `project-status.md`,
       `cleanup.md`. `project-status` also lists each in-flight item's worktree path (already
       available from `git worktree list --porcelain`). Each is
@@ -3986,7 +3984,7 @@ files, which arguably makes it a different task from checking; decide separately
       `/sparkle:ignite ux|e2e` print "moved to `/sparkle:<name>`" and stop.
 - [ ] Update every reference. A grep for the literal invocations alone found at least 171
       across 40 files outside `CHANGELOG.md` and `ROADMAP.md`: agents, `context/`, templates,
-      README, the user and technical guides, and `tests/scripts/graph-validator.test.sh`. Run
+      README, and the user and technical guides. Run
       `reference-guard.sh` after.
 - [ ] **A check that keeps it fixed.** A test that fails when a command's `argument-hint:`
       offers a bare-word mode list (`[e2e|ux]`, `[continue | status | …]`), so subcommands
@@ -4006,10 +4004,11 @@ capability stays reachable another way. The table names the route for each.
 
 ## Phase 80 — `/sparkle:project-status` shows the plan, not a list
 
-Added 2026-09-21 (Marc). Today's status is a text list of in-flight branches. Nothing shows the
-plan itself: which features sit in which version, which task serves which feature, which phase
-a task is in, and where each one stands on the workflow graph. `scripts/workflow-position.sh`
-answers that for one work item at a time, in text. Marc wants a plan visualization.
+Added 2026-09-21 (Marc); restated 2026-10-30 against the plan view (Phase 97). `/sparkle:go` now
+reads the plan view, `scripts/scout-ready.sh`: one row per task in Scout's graph, either done,
+in progress (with its branch, owner and step), ready or blocked, and a done task shows its model
+and tokens. What nothing shows is the plan as a picture: which features sit in which version,
+which task serves which feature, and how far along each one is. Marc wants a plan visualization.
 
 **Name.** `project-status`, decided in Phase 79. `plan-status` reads as the status of the
 `plan` command and covers less than this shows (roadmap, tasks, team). A single plan is a
@@ -4018,18 +4017,17 @@ it stays an argument, per Phase 79's rule.
 
 **Shape, proposed.**
 - **Data is Tier 0, not model work** (`context/model-selection-strategy.md` Rule 0). A script
-  reads git, not memory files on a checkout: `.sparkle/roadmap/` and
-  `git ls-tree <metadata_branch> .sparkle/tasks/`, each task's position from
-  `workflow-position.sh`, owner and updated-ago from discovery, open PRs via the provider CLI
-  (skipped silently without one, as `go.md` already does). It emits structured data; nothing
-  renders from a model's recall.
-- **The graph is the map.** Lanes and nodes are drawn from `graph/workflow-graph.yaml`, not
-  hardcoded. `workflow-position.sh` exists because a hand-kept routing table drifted; a
-  hand-kept diagram would repeat that.
-- **Four views in one file:** a roadmap board (versions as columns, feature cards with their
-  linked tasks and complexity level); each in-flight task as a marker on the lane track,
-  interrupted nodes flagged; phase progress within a task (the `6/16` the text list shows);
-  and the team panel (owner, updated-ago, pending review).
+  reads git, not memory files on a checkout: `.sparkle/roadmap/` for versions, features and
+  each feature's `tasks:` graph, `scripts/scout-ready.sh` for each task's state, owner and
+  updated-ago from discovery, open PRs via the provider CLI (skipped silently without one, as
+  `go.md` already does). It emits structured data; nothing renders from a model's recall.
+- **The plan is the map.** Columns come from the roadmap's versions, and each feature's tasks are
+  drawn from its `tasks:` list with Scout's `blocked_by` as the arrows. Nothing is hardcoded.
+  `scout-ready.sh` exists because a hand-kept status drifted; a hand-kept diagram would repeat that.
+- **Three views in one file:** a roadmap board (versions as columns, feature cards with their
+  tasks); each feature's task graph, coloured by state (done, in progress, ready, blocked); and
+  the team panel (owner, updated-ago, pending review). Phase progress within an in-progress task
+  (the `6/16` the text list shows) is the plan view's step column.
 - **Output:** one self-contained HTML file in `.untracked/` (Marc's rule for HTML reports),
   plus a compact text summary and the file's path in the terminal, so nothing depends on a
   browser. It never opens itself.
@@ -4038,11 +4036,12 @@ it stays an argument, per Phase 79's rule.
   `18-editor-triage-board.html`. The plugin cannot reference that folder, so the chosen
   template is ported into `templates/`, the same constraint as Phase 78.
 
-- [ ] Read a task file's plan and Trust Ledger sections and `.sparkle/roadmap/*.md` to fix the
-      data contract before designing any view. Nothing here is built on assumed field names.
+- [ ] Read `scout-ready.sh`'s output, a task file's plan and Trust Ledger sections and
+      `.sparkle/roadmap/*.md` to fix the data contract before designing any view. Nothing here is
+      built on assumed field names.
 - [ ] `scripts/project-status.py` (or bash if the read stays small): data out, tested against
-      a fixture repo with a roadmap, two tasks at different nodes, and one interrupted.
-- [ ] HTML template in `templates/`, drawn from the graph file at run time.
+      a fixture repo with a roadmap and tasks in each of the four states.
+- [ ] HTML template in `templates/`, filled in at run time from that data.
 - [ ] `commands/project-status.md`: text summary always, HTML path, optional `<slug>` filter.
 - [ ] Ship: `reference-guard.sh`, `bash tests/run.sh project-status`, `hello-world-check.sh`,
       changelog and minor bump. Land after Phase 79 so the rename is not done twice.
@@ -4452,7 +4451,7 @@ existing project sees no change until it opts in; and the net line count of
       it a closed set with the same discipline as `context/canonical-taxonomy.md`, so a linter can
       reject an unknown dimension id. Record which families come from ISO/IEC 25010:2023 and which
       are Sparkle's own.
-- [ ] **The registry and its validator.** A YAML file in the style of `graph/workflow-graph.yaml`.
+- [ ] **The registry and its validator.** A YAML file, a closed set in the style of `context/canonical-taxonomy.md`.
       Per entry: `id`, `family`, `asks` (the one-line question), `applies_when` (a detected
       surface: UI, API, LLM, data store), `evidence` (`tier0` | `agent-lens` | `human-attested`),
       `checker` (a path), `default_standard`, `default_mode`. A Tier 0 validator fails when an
@@ -4614,14 +4613,13 @@ than 40% of the context window.
 Reframed 2026-10-29 (Marc), priority immediate: the request text cannot say how much work there
 is, so the first step is **Scout**, which reads the real code, splits the request into tasks,
 measures each, and links them into a graph. Each task is one session. **Scout replaces the
-complexity levels, it does not feed them.** Resume and interruption recovery are Phase 97.
+complexity levels, it does not feed them.** Resume and interruption recovery were removed in 11.0.0.
 
 **Shipped.** 9.4.0: the script half (`scripts/scout-measure.sh`, `scripts/scout-graph-check.sh`,
 the budget keys, `peak_context` telemetry). 10.0.0: the model half (`agents/scout-agent.md`,
 `context/scout.md`), the graph in the roadmap feature file with one human approval gate,
 `scripts/scout-ready.sh`, Scout as the front door of `/sparkle:task`, `/sparkle:brainstorm` and
-`/sparkle:roadmap feature create`, `spec.scout` / `spec.scout-gate` / `spec.route-fork` on the
-workflow graph, and the complexity levels deleted (`context/complexity-evaluation.md`,
+`/sparkle:roadmap feature create`, and the complexity levels deleted (`context/complexity-evaluation.md`,
 `context/levels/`, `taxonomy://COMPLEXITY_LEVEL`, `linked_tasks`). Each task carries a `route`
 (D9). Model and effort come from Scout's interim rule (`context/scout.md` S3) — Sonnet at
 `medium` for every task — until the sweep below draws the real map.
@@ -4629,8 +4627,8 @@ workflow graph, and the complexity levels deleted (`context/complexity-evaluatio
 - [ ] **Delete `/sparkle:plan`, after Phase 98 has given the acceptance criteria a home.** In
       10.0.0 plan shrank to one full task from a graph: no feature-slug mode, no roadmap link, no
       level tables. What it still does that Scout does not is have the Spec Writer write the
-      acceptance criteria. Once Phase 98 gives them a home, remove the command, `spec.plan` and
-      `spec.plan-gate`, and every pointer to it; a full task then starts at the build.
+      acceptance criteria. Once Phase 98 gives them a home, remove the command, its phase gate and
+      every pointer to it; a full task then starts at the build.
 - [ ] **Price Scout against what it saves.** Scout's own cost, run once per request, must stay
       well under the saving from moving one session from Opus to Sonnet (Opus is 2x Sonnet, so
       one session moved saves half its cost). Because Scout runs on every request, it must also
@@ -4935,7 +4933,7 @@ anywhere public, such as a README badge, or only inside the project?
 
 ---
 
-## Phase 93 — After the PR: CI failure is a position on the graph, with a capped repair
+## Phase 93 — After the PR: a failing check shows in the plan view, with a capped repair
 
 Added 2026-10-22, from assessing Skill Bill, whose last stage watches CI and repairs failing checks.
 **Related to Phase 90** (which gives a project CI worth watching) and **Phase 43** (spend cap).
@@ -4952,11 +4950,12 @@ on a task is to open the PR; what CI says afterwards is read by a human on GitHu
 
 **Constraint: this must replace surface area, not add it.** No new command, no new agent, no
 background watcher (`context/subagent-dispatch.md` forbids polling; the human runs `/sparkle:go`
-after pushing, or uses `/loop`). It is one Tier 0 fact in the position query and a route into the
-existing Iron Law fix loop.
+after pushing, or uses `/loop`). It is one Tier 0 fact on an in-progress task's row in the plan view (restated 2026-10-30,
+Phase 97) and a route into the existing Iron Law fix loop.
 
 - [ ] **Report the PR's check state in `/sparkle:go`.** One read-only line: passing, failing (which
-      checks), or pending. Via `scripts/workflow-position.sh` so the fact has one source.
+      checks), or pending. Read from the PR of the task's branch and shown on the task's row from
+      `scripts/scout-ready.sh`, so the fact has one source.
 - [ ] **Route a failure into the existing fix loop, capped at three attempts.** Each attempt cites
       the failing check and its log evidence and records a root cause first, under the same
       investigation guard as Steps 6-8. Same cap as every other bounded loop in the build.
@@ -4967,7 +4966,7 @@ existing Iron Law fix loop.
 - [ ] **Say what is deliberately out of scope.** No merge-conflict repair. No autonomous polling.
       No repair of a check that failed before the PR existed.
 
-**Open decisions.** D1: which graph node owns this (a new `land` node, or a re-entry at `make.fix-each`).
+**Open decisions.** D1: where the repair re-enters the fix loop (at the Step 7 fix, or a step of its own).
 D2: do CI attempts count against the Phase 43 budget (recommendation: yes, same ledger).
 
 ---
@@ -4991,7 +4990,8 @@ generated from it, so a release cannot ship with a guide describing a previous v
   cleanly (backtick and bold formatting), so "no drift" is not established for them. The file
   already says the table is a copy and copies drift.
 - Citations drift. Phase 39's hand sweep found 10 of 28 `file:line` citations in `ROADMAP.md` wrong.
-- Typed numbers will rot: `CLAUDE.md:390` states "468 references across 83 files" from one dated grep.
+- Typed numbers will rot: `CLAUDE.md` states "464 references across 80 files" from one dated grep
+  (2026-10-30; it said 468 across 83 on 2026-09-02).
 - Version stamps are unchecked: the new `docs/sparkle-and-story-complete-guide.md` says it covers
   9.3.0, which equals `plugin.json` today and is compared by nothing.
 
@@ -5047,78 +5047,6 @@ both thresholds. What is left is what the run left open.
       little; this is a decision for Marc, not a measurement.
 - [ ] **Fix `metrics.py`'s dispatch count** so a nested worker is counted once.
 - [ ] **Decide whether C6 should also require batch-test, and how a skipped batch is recorded.**
-
----
-
-## Phase 97 — Remove resume and interruption recovery: the plan is the tracker
-
-Added 2026-10-29 (Marc), split out of Phase 89's review. Marc's position, recorded so it is not
-re-argued: a session either finishes or it does not. If it does not, the task is run again, or
-the session is picked up with Claude Code's own `/resume`. Sparkle does not need its own
-machinery for "interrupted".
-
-**Extended 2026-10-29 (Marc): replace the workflow with the project plan.** Scout's graph of
-tasks (`tasks:` in `.sparkle/roadmap/<feat-slug>.md`) is now the thing to track, not a path
-through workflow nodes inside one task. Every state a task can be in is already answerable from
-git, so none of it needs recording by hand:
-
-| State | Answered by | Exists today |
-|---|---|---|
-| done | its close-out, `.sparkle/completed/<slug>-closeout.md`, is on the metadata branch | `scripts/scout-ready.sh` |
-| in progress, and by whom | a `task/<slug>` or `feature/<slug>` branch exists; its author is the owner | `context/discovery.md` indexes these branches |
-| ready | not done, and every task in `blocked_by` is done | `scripts/scout-ready.sh` |
-| blocked | some task in `blocked_by` is not done | `scripts/scout-ready.sh` |
-
-What is missing is a record of *how* a task was done: who shipped it, which model ran, and what
-it cost against Scout's estimate. That belongs in each task's close-out, not in one shared ledger
-file: two sessions shipping at once would both edit a shared file and conflict, while one file
-per task cannot. The project-wide view is then a query over close-outs, not a file kept up to
-date.
-
-**Intent.** After this phase Sparkle keeps no record of where a half-finished task stopped. There
-is no ledger in the task file, no transition check, and no resume step in any command. Order
-between tasks comes from Scout's graph (Phase 89): a task starts when its `blocked_by` tasks are
-merged, which git answers. Order inside a task is the build orchestrator running its steps in
-sequence, which it already does. The system loses a whole layer of bookkeeping that every
-command writes and no user reads.
-
-**What it is today, sized 2026-10-29.** The ledger (`## Workflow Provenance` in every task file)
-is not only a resume record; it also blocks steps from running out of order. So removing it
-removes both jobs, and the second has to be covered by something else before the first goes.
-
-| Piece | Job | References |
-|---|---|---|
-| `## Workflow Provenance` ledger | resume point + order record | 39 lines, 25 files |
-| `scripts/provenance-validator.sh` | validates the ledger; `--can-enter` blocks an out-of-order step | 41 lines, 22 files |
-| `hooks/workflow-transition-guard.sh` | blocks a commit or `.sparkle` write with no open step | 16 lines, 14 files |
-| `scripts/workflow-position.sh` | the "where am I" query behind `/sparkle:go` | 33 lines, 18 files |
-| "resume" / "interrupt" prose | | 166 lines across `commands/`, `agents/`, `context/`, `docs/` |
-
-Tests that go with them: `tests/scripts/provenance-validator.test.sh`,
-`tests/scripts/workflow-position.test.sh`, `tests/hooks/workflow-transition-guard.test.sh`, and
-the matching cases in `tests/bug-hunt/` (check `phase86-mutants.tsv` for rows that guard them).
-
-The ledger, the graph, the transition hook and every command's resume step are gone; the
-two orders the ledger enforced that guard quality are kept as scripts (phase approval,
-`scripts/phase-approval-check.sh`; fix-loop ceilings, `investigation-guard.sh` I9). See
-CHANGELOG.md [Unreleased].
-
-- [ ] **Docs pass and release 11.0.0.** `CLAUDE.md`, `README.md`, `docs/technical-guide.md`,
-      `docs/user-guide.md`, `docs/field-guide.html` and
-      `docs/sparkle-and-story-complete-guide.md` checked against disk (a major bump); a
-      superseded note on `docs/workflow-graph-design.md` and
-      `docs/lane-mirrored-command-structure-design.md`; Phases 80 and 93 restated (below);
-      `.claude-plugin/plugin.json` to 11.0.0.
-
-**Relationship to open phases.** Follows Phase 89, whose graph landed in 10.0.0: `/sparkle:go`
-already names the next task from Scout's graph and git (`scripts/scout-ready.sh`), so nothing
-here waits any longer. Phase 6 and Phase 7 built this machinery
-(shipped 2026-08-15); this phase undoes the resume half of their work and keeps whatever
-command description is still useful. Phase 93 ("CI failure is a position on the graph") assumes
-positions are recorded; it needs restating against git state before it is taken up. Phase 80
-(`/sparkle:project-status`) draws lanes from the graph file, positions from
-`workflow-position.sh` and a complexity level per feature card; it needs restating against the
-plan view above, which is a smaller job than the one it describes.
 
 ---
 
@@ -5235,9 +5163,45 @@ second one.
 **Relationship to open phases.** Feeds Phase 89: Scout is the map's first reader, and its
 calibration item gets cheaper runs to measure. Phase 30 (C4 as the SDLC spine) and Phase 41
 (schedule by locality) both need to know which C4 construct a task touches; the map can answer
-that from file paths. Phase 30 also gates on the workflow graph and on complexity levels, so it
-needs restating after Phase 97 regardless. Phase 53 (Agentic Archaeology) is meant to work on day
+that from file paths. Phase 30 has been restated against the plan flow and Scout's routes (above). Phase 53 (Agentic Archaeology) is meant to work on day
 one in a new repo, and a map built at ignite is something it could start from.
+
+---
+
+## Phase 100 — Scout justifies the steps a task skips; "fast" and "full" go away
+
+Added 2026-10-30 (Marc). Today Scout gives each task one of two fixed routes. `fast` (at most 3
+files, no open design question) runs `/sparkle:task`: one TDD agent, one affected-test run, a
+commit. `full` runs plan, design, build, reflect and ship. Marc's position, recorded so it is not
+re-argued: tasks differ in more than one way, so two fixed routes are an oversimplification of
+project plan patterns, and Sparkle should not prescribe them.
+
+**Intent.** After this phase every task starts from the full set of steps, and Scout decides which
+ones that task does not need and says why, in the graph the human approves. A step Scout cannot
+justify dropping stays in. The steps that prove the work (tests first, the verifier, standards, the
+adversarial verifier) are the default for every implementation; dropping one is a stated exception
+the human approves, not a side effect of a route.
+
+**Today's gap, checked 2026-10-30.** A fast task runs only the TDD agent. No verifier, standards or
+adversarial agent runs, and `scripts/commit-guard.sh` C6 (which checks those agents ran) fires only
+at build Step 11, which a fast task never reaches.
+
+- [ ] **Replace each task's `route` with a list of the steps it runs.** Scout's graph carries, per
+      task, the steps it keeps and, for each step it drops, a one-line reason.
+- [ ] **Gate the reasons.** `scripts/scout-graph-check.sh` fails a task that drops a step with no
+      reason, and fails one that drops a quality step (tests first, verifier, standards,
+      adversarial) without one. The human sees the reasons in the table they approve.
+- [ ] **Run the quality steps on every implementation by default**, including what `/sparkle:task`
+      runs today, and extend C6 (or a sibling check) to cover whatever replaces the fast path.
+- [ ] **Remove `fast` and `full` from the commands, docs and taxonomy** once the above holds
+      (`context/scout.md`, `commands/task.md`, `commands/plan.md`, the guides).
+- [ ] **Say what is deliberately out of scope.** No fixed catalogue of plan patterns: Scout derives
+      the steps from the task, it does not pick from a menu.
+
+**Open decisions.** D1: is a step list a closed set the linter knows (like
+`context/canonical-taxonomy.md`) or free text? D2: does Phase 98 land first, since `plan` is the
+step that writes acceptance criteria today? D3: may the same human gate that approves the graph
+approve dropping a quality step, or does that need a stronger one?
 
 ---
 
@@ -5284,16 +5248,16 @@ is the same work twice.
 Considered 2026-10-22 (Marc asked how LangGraph would best be used). **Not scheduled as the
 engine.** Sparkle's graph nodes are Claude Code commands and subagents. A LangGraph node would
 have to shell out to `claude -p`, so LangGraph would be a state machine wrapped around Claude Code,
-which is what `graph/workflow-graph.yaml`, the ledger and `scripts/workflow-position.sh` already
-are. Adopting it means a Python runtime dependency and a second copy of the graph to keep in
-step with the first, for a property Sparkle already has: LangGraph resumes from a saved checkpoint
+which is what Sparkle's workflow graph, its ledger and `scripts/workflow-position.sh` were
+until Phase 97 removed them. Adopting it means a Python runtime dependency and a second copy of the graph to keep in
+step with the first, for a property Sparkle chose to drop: LangGraph resumes from a saved checkpoint
 and re-runs the interrupted node, so its [docs](https://docs.langchain.com/oss/python/langgraph/durable-execution)
-tell authors to make nodes deterministic and idempotent; Sparkle's ledger resumes by re-entering
-the node with an `entered` and no `completed` entry, under the same rule.
+tell authors to make nodes deterministic and idempotent; Sparkle's ledger resumed by re-entering
+the node with an `entered` and no `completed` entry, under the same rule, before Phase 97 removed it.
 
 **What would change the answer:** the Phase 34 port, if Sparkle ever has to run headless outside
-Claude Code. At that point, compiling `workflow-graph.yaml` into a host's graph engine is a
-reasonable spike, and it also tests whether the schema is host-neutral. Not before.
+Claude Code. At that point, compiling Scout's task graph (`tasks:` in the roadmap feature file) into a host's
+graph engine is a reasonable spike, and it also tests whether that schema is host-neutral. Not before.
 
 **Where LangGraph does earn a place:** as a test subject for Phase 87's AI-specific dimensions
 (see that phase), because projects built with it are the ones those checks have to judge.

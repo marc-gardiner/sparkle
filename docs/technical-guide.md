@@ -21,7 +21,7 @@ doc it links to ever disagree, the linked doc is correct; open an issue against 
 ## 1. System at a glance
 
 Sparkle is a Claude Code plugin: markdown command definitions, markdown subagent
-methodologies, markdown context files loaded on demand, one YAML workflow graph, and a
+methodologies, markdown context files loaded on demand, and a
 set of deterministic bash gates — no compiled code, no server. It ships once
 (`marc-gardiner/claude-marketplace`) and runs inside every project that installs it.
 
@@ -35,9 +35,8 @@ flowchart LR
         Commands["commands/*.md"]
         Agents["agents/*.md<br/>subagent methodologies"]
         Context["context/*.md<br/>progressive context, loaded on demand"]
-        Graph["graph/workflow-graph.yaml<br/>the lifecycle spine"]
         Scripts["scripts/*.sh<br/>deterministic Tier 0 gates"]
-        Hooks["hooks/hooks.json<br/>PreToolUse backstops"]
+        Hooks["hooks/hooks.json<br/>PreToolUse / PostToolUse backstops"]
     end
 
     subgraph Project["Consumer project"]
@@ -51,7 +50,6 @@ flowchart LR
     Commands -->|dispatches| Agents
     Commands -->|"Read:"| Context
     Agents -->|"Read:"| Context
-    Commands -->|query| Graph
     Commands -->|invoke| Scripts
     Hooks -.->|watches| Commands
     Agents -->|read / write| Memory
@@ -61,138 +59,113 @@ flowchart LR
 
 Three things worth noticing here before the rest of the guide:
 
-- **Commands are thin.** A command file is a dispatcher — it runs the shared `entry.*`
+- **Commands are thin.** A command file is a dispatcher — it runs the shared entry
   prologue (§5), then hands off to a subagent or a script. The reasoning happens one
   level down, in `agents/`, where context is fresh and focused.
 - **Context is pulled, not pushed.** Nothing loads `context/` wholesale. A command or
-  agent reads exactly the files its current branch through the workflow graph needs —
-  see §5.
+  agent reads exactly the files its current step needs — see §5.
 - **The `.sparkle/` folder is the only shared state.** There is no database and no server-side session.
   Everything Sparkle "remembers" between commands, between tasks, and between
   contributors is a file in `.sparkle/`, committed to git like any other change.
 
 ---
 
-## 2. The lifecycle spine
+## 2. The lifecycle
 
-Every unit of work — a one-file fix, a multi-task feature — moves through the same five
-lifecycle lanes, modelled as a graph so the question *"where is this, and what happens
-next"* has one answer instead of nineteen commands each half-implying their own. Canonical
-source: [`context/workflow-graph.md`](../context/workflow-graph.md); full design and
-rationale: [`docs/workflow-graph-design.md`](workflow-graph-design.md).
+Every request starts at **Scout**, which splits it into session-sized tasks and gives each a
+route. A human approves that plan before any task starts. From there a task takes one of two
+routes and ends at `/sparkle:ship`. Canonical source for the split:
+[`context/scout.md`](../context/scout.md); each command's own file holds its steps.
 
 ```mermaid
 flowchart LR
-    Entry["entry.*<br/>prologue every command runs first"] --> Spec
+    Req["a request"] --> Scout["Scout<br/>trace, measure, split into tasks"]
+    Scout --> Approve{"human approves<br/>the task graph"}
+    Approve --> Route{"each task's route"}
 
-    subgraph Spec["spec — decide what to build"]
-        SR["spec.research<br/>(optional, also an entry point)"] --> SS["spec.scout<br/>split into session-sized tasks"]
-        SS --> SSG{"spec.scout-gate<br/>human approves the graph"}
-        SSG --> SI["spec.intake<br/>start one task"]
-        SI --> SCF{"spec.route-fork"}
-        SCF -->|"fast --full"| SkipToBuild["straight to build"]
-        SCF -->|"full"| SP["spec.plan"] --> SPG{"spec.plan-gate"}
-        SPG --> SCF2{"spec.design-fork"}
-        SCF2 -->|"design decision needed"| SC["spec.design"]
-    end
+    Route -->|"fast: at most 3 files,<br/>no open design question"| Task["/sparkle:task<br/>one TDD agent, affected tests, commit"]
+    Route -->|"full"| Plan["/sparkle:plan<br/>spec, acceptance criteria, tests"]
+    Plan --> Design["/sparkle:design<br/>only if a decision is open"]
+    Design --> Build
+    Plan --> Build["/sparkle:build<br/>one phase per run (§2b)"]
+    Build --> Approval{"phase approval<br/>human reviews the phase"}
+    Approval -->|"next phase"| Build
+    Approval -->|"last phase"| Verify["/sparkle:verify<br/>(add e2e for a browser walk)"]
 
-    Spec --> Build
-
-    subgraph Build["build — build it, one phase at a time"]
-        MPE["build.phase-each — loop, one iteration per phase<br/>(detail: §2b)"]
-        FP["build.fast-path — a fast task: one change,<br/>tested and committed by /sparkle:task"]
-    end
-
-    MPE --> Verify
-
-    subgraph Verify["verify — prove it actually works"]
-        PVG{"verify.verify-gate"} --> PUF{"verify.e2e-fork"} --> PUG{"verify.e2e-gate"}
-    end
-
-    Verify --> Learn
-
-    subgraph Learn["learn — capture what it taught"]
-        LR["learn.reflect"] --> LRE["learn.rules-extract"]
-    end
-
-    Learn --> Land
-
-    SCF -->|"fast"| FP
-    FP --> LR
-
-    subgraph Land["land — ship it"]
-        LA["land.archive"] --> LP["land.pr"] --> LWC["land.worktree-clean"] --> LDE(["land.done-end"])
-    end
+    Task --> Reflect
+    Verify --> Reflect["/sparkle:reflect"]
+    Reflect --> Ship["/sparkle:ship<br/>close-out, learned rules, PR"]
 ```
 
-`spec.scout` runs once per request, not once per task: it writes the feature's graph of tasks
-([`context/scout.md`](../context/scout.md)), the human approves it at `spec.scout-gate`, and
-each task then enters at `spec.intake` in a session of its own. Scout records no ledger entry,
-because no task file exists yet; the graph itself, committed to the roadmap feature file, is
-the record.
+Scout runs once per request, not once per task. Its graph is saved as `tasks:` in
+`.sparkle/roadmap/<feat-slug>.md`, and each task is then run in a session of its own.
+`/sparkle:research` can run ahead of any of this when an approach is still open, and
+`/sparkle:brainstorm` is the conversational front door to the same graph.
 
-A node id (`build.phase-each`, `spec.plan-gate`) is not a status label — it is a position
-on this graph, and the suffix tells you what kind of node it is: `-check` is a guard,
-`-fork` picks one path with no side effects, `-gate` judges finished work and can route
-backward, `-each` is a bounded loop, no suffix means real side effects, `-end` means the
-run stops there. A work item's position is recorded as an append-only ledger entry in its
-own `.sparkle/tasks/<slug>.md`, so interruption recovery is just "re-enter the last
-`entered`-with-no-`completed` node" — not a separate recovery mechanism.
+Commands that configure the repo or generate knowledge rather than advance a task
+(`/sparkle:c4`, `/sparkle:rules-index`, `/sparkle:ignite`, `/sparkle:doctor`,
+`/sparkle:roadmap`) sit outside this flow.
 
-One lane sits outside this spine and carries **no ledger entry**, because its commands
-generate knowledge or configure the repo rather than advancing a work item: `ops`
-(`/sparkle:c4`, `/sparkle:rules-index`, `/sparkle:ignite ux`, `/sparkle:ignite`,
-`/sparkle:doctor`, `/sparkle:roadmap`, `/sparkle:ignite e2e`).
+### The plan is the tracker
 
-`/sparkle:research` is the one command that can go either way. It is a lifecycle node
-(`spec.research`, ahead of `spec.intake`) because research is what a task file gets
-written from — but `/sparkle:research <topic> --topic` has no work file, so there is no
-ledger to append to and it records nothing. The no-provenance rule is stated about the
-invocation, not the lane, which is what lets one node cover both modes.
+Sparkle keeps no record of where a half-finished task stopped. The plan view,
+`scripts/scout-ready.sh`, reads that from git:
 
-### 2b. Inside `build.phase-each` — the fix loops
+| State | How git says so |
+|---|---|
+| done | `.sparkle/completed/<slug>-closeout.md` is on the metadata branch (the row also shows the model and tokens used) |
+| in progress | a `task/<slug>` or `feature/<slug>` branch exists; the row names the branch, its owner and the step |
+| ready | not started, and every task it is blocked by is done |
+| blocked | not started, and a task it is blocked by is not done |
 
-This is the part of the graph the design doc calls the hardest case, because one phase's
-build is itself nested retry loops, each with its own budget and its own gate. It is
+`/sparkle:go` shows this view. A command that dies is run again; `/sparkle:build` builds the
+first unchecked phase in `## Implementation Roadmap`. A session can also be picked up with
+Claude Code's own `/resume`.
+
+Three order checks stayed, as scripts, because they prove quality work happened rather than
+record where a task is: `scripts/phase-approval-check.sh` (a phase starts only after the one
+before is approved), `scripts/investigation-guard.sh` I9 (fix-loop ceilings), and
+`scripts/commit-guard.sh` C6 (the TDD, verifier, standards and adversarial agents ran).
+
+### 2b. Inside one build phase — the fix loops
+
+One phase's build is nested retry loops, each with its own budget and its own gate. It is
 dispatched by `/sparkle:build` — one phase, human reviews after (see §3).
 
 ```mermaid
 flowchart TD
-    Start(["one phase begins"]) --> Build["build.build<br/>TDD Agent: tests RED, then GREEN"]
+    Start(["one phase begins"]) --> Build["Step 3: TDD Agent<br/>tests RED, then GREEN"]
 
-    Build --> BatchEach["build.batch-each — loop"]
-    subgraph BatchLoop["per test batch"]
-        BR["build.batch-run"] --> BG{"build.batch-gate"}
-        BG -->|"fail"| BF["build.batch-fix"] --> BR
+    Build --> Batches
+    subgraph BatchLoop["Steps 5-6: per test batch"]
+        Batches["run the batch"] --> BG{"pass?"}
+        BG -->|"fail"| BF["investigate, then fix"] --> Batches
     end
 
-    BatchEach --> IntEach["build.integration-fix-each — loop"]
-    subgraph IntLoop["Step 7 — full suite + build + lint (+ spec, opt-in)"]
-        IR["build.integration-run"] --> IG{"build.integration-gate"}
-        IG -->|"fail"| IF["build.integration-fix"] --> IR
+    BG -->|"pass"| Int
+    subgraph IntLoop["Step 7: full suite + build + lint (+ spec, opt-in)"]
+        Int["Verifier Agent"] --> IG{"pass?"}
+        IG -->|"fail"| IF["fix"] --> Int
     end
 
-    IntEach --> ReviewGate{"build.review-gate"}
-    subgraph ReviewLoop["Step 8a — standards + 8b adversarial"]
-        ReviewGate -->|"findings"| RFE["build.review-fix-each — loop"] --> RAF["build.review-apply-fix"] --> ReviewGate
+    IG -->|"pass"| Standards
+    subgraph ReviewLoop["Step 8a: standards, 8b: adversarial"]
+        Standards["Standards Agent"] -->|"findings"| RF["fix"] --> Standards
+        Standards -->|"clean"| Adv["Adversarial Verifier<br/>mutation + edge-case tests"]
+        Adv -->|"real defect"| RF
     end
 
-    ReviewGate -->|"clean"| AdvRun["build.adversarial-run<br/>mutation + edge-case tests"]
-    AdvRun --> AdvGate{"build.adversarial-gate"}
-    AdvGate -->|"real defect"| RFE
-    AdvGate -->|"survivor logged / clean"| PhaseGate{"build.phase-gate"}
-    PhaseGate --> Commit(["phase committed — human reviews before the next phase"])
+    Adv -->|"survivor logged / clean"| Docs["Steps 9-10: docs, Sparkle files"]
+    Docs --> Commit["Step 11: commit-guard, then commit"]
+    Commit --> Approval(["phase approval — human reviews before the next phase"])
 ```
 
-Every loop here carries a **ceiling** fixed by the itinerary at plan time (the graph
-itself can't know, e.g., how many phases a plan needs) — a loop hitting its budget with
-the gate still failing is a halt, not silent retries forever. The one loop deliberately
-*not* modelled as a graph node is the **Recovery Ladder** (a subagent-reported artifact
-that turns out to be missing from the commit): it fires from six different dispatch points
-and resumes the specific step that lost its artifact, which doesn't fit a flat
-"entered → completed" ledger. It's real, it's documented in
-`agents/build-orchestrator-agent.md`, and it's logged to the task file's
-`## Guard & Recovery Log` — see `docs/workflow-graph-design.md` §9d for why it stays prose.
+Every fix loop carries a **ceiling** (`investigation-guard.sh` I9) — a loop hitting its
+budget with the check still failing is a halt, not silent retries forever. The other
+recovery path is the **Recovery Ladder**: when a subagent reports an artifact that turns out
+to be missing from the commit, it fires from six dispatch points and re-runs the specific
+step that lost its artifact. It's documented in `agents/build-orchestrator-agent.md`, and
+logged to the task file's `## Guard & Recovery Log`.
 
 ---
 
@@ -399,15 +372,12 @@ Two things this diagram can't show but matter in practice:
 No command or agent reads `context/` wholesale. The mechanism that keeps that true has two
 parts:
 
-- **The `entry.*` prologue is authored once.** Every command used to restate its own
+- **The entry prologue is authored once.** Every command used to restate its own
   version of "check preconditions, sync the branch, resolve the slug" in its own numbering
-  scheme; that's gone. It's one chain now — context line, discovery, clean-tree gate, slug
-  resolution, branch sync, phase gate, agent-rules index — written once in
-  [`context/entry-lane.md`](../context/entry-lane.md) and modelled as the graph's `entry`
-  lane (§2). Every guard in it declares a `skip_when` — and so does `entry.phase-gate`,
-  the one gate, which many commands reach with no precondition to check — so a command
-  that doesn't need a node *records the skip* rather than silently omitting it; an
-  unrecorded skip reads as an omission, not an optimization.
+  scheme; that's gone. It's one chain now — context line, discovery, clean-tree check, slug
+  resolution, branch sync, checkout, phase gate, agent-rules index — written once in
+  [`context/entry-lane.md`](../context/entry-lane.md). A step that doesn't apply to a
+  command (a read-only command needs no clean-tree check) is simply not run.
 - **Everything past the prologue is branch-scoped.** A build step reads
   `context/build-steps/step<N>.md` only for the step it's currently executing; a C4 agent
   reads `context/c4-term-extraction.md` only if the directory it's walking has
@@ -430,10 +400,9 @@ self-report.** A sample of the load-bearing ones — not the complete set, which
 
 | Gate | Fires at | Checks |
 |---|---|---|
-| `scripts/graph-validator.sh` | CI, after any graph edit | The workflow graph itself is well-formed |
-| `scripts/provenance-validator.sh` | Every node transition | A work item's ledger — can this node be entered next; is the ledger complete at archive |
-| `scripts/workflow-position.sh` | `/sparkle:go` and on demand | The GPS query: where a work item is, what's next, what's left |
-| `scripts/taxonomy-lint.sh` | `/sparkle:plan`, `/sparkle:build` | A task file's taxonomy fields (rules T-001…T-008) |
+| `scripts/scout-graph-check.sh` | Scout, before the human approves | Scout's task graph: fields, no loops, every task under its context budget (G1…G10) |
+| `scripts/scout-ready.sh` | `/sparkle:go` and on demand | The plan view: each task is done, in progress, ready or blocked, read from git |
+| `scripts/taxonomy-lint.sh` | `/sparkle:plan`, `/sparkle:build` | A task file's taxonomy fields (rules T-001…T-010) |
 | `scripts/investigation-guard.sh` | Build Steps 6, 7, 8a, 8b | A fix loop recorded a real root-cause investigation before editing, not just a re-edit, and stayed under its ceiling of applied fixes (I9) |
 | `scripts/phase-approval-check.sh` | `/sparkle:build` Step 2.4 and phase gate; `/sparkle:reflect` phase gate | Every phase already built has its Trust Ledger evidence and a human-approved phase gate |
 | `scripts/adversarial-guard.sh` | Build Step 8b | Every test the adversarial verifier keeps carries its recorded clean-pass / variant-fail proof |
@@ -442,7 +411,6 @@ self-report.** A sample of the load-bearing ones — not the complete set, which
 | `scripts/rules-safety-guard.sh` | `/sparkle:rules-index` | A user-supplied agent rule contains no prompt injection, role hijacking, or non-dev content |
 | `scripts/pr-body-guard.sh` | Every PR by a contributor; `/sparkle:ship` runs it with `--require-trust-package` | The PR body follows `context/pr-conventions.md` § 1, and (from `/sparkle:ship`) carries a non-empty trust package with a `### Not covered` list |
 | `hooks/protected-branch-guard.sh` | `PreToolUse` | Blocks a local commit/merge into a protected branch |
-| `hooks/workflow-transition-guard.sh` | `PreToolUse` | Backstop for the same transition check `provenance-validator.sh` runs — catches a *bypass*, not a *deviation* |
 | `hooks/secrets-scan-guard.sh` | `PreToolUse` on commit/push | Blocks a commit that would introduce a credential |
 | `hooks/dispatch-record.sh` | `PostToolUse` on `Agent` | Records each subagent dispatch that ran; the evidence `commit-guard.sh` C6 checks. Never blocks |
 
@@ -475,7 +443,7 @@ This guide only orients. Each of these is the actual source of truth for its top
 | Topic | Read |
 |---|---|
 | Using Sparkle day to day, no engineering background assumed | [`docs/user-guide.md`](user-guide.md) |
-| The workflow graph — full schema, validation rules, naming | [`docs/workflow-graph-design.md`](workflow-graph-design.md) |
+| How Scout splits a request and how the plan view reads git | [`context/scout.md`](../context/scout.md) |
 | Branch/PR routing, protected-branch hygiene, the metadata lane | [`context/branch-routing.md`](../context/branch-routing.md), [`context/metadata-branch-sync.md`](../context/metadata-branch-sync.md) |
 | Which model tier an agent should run at, and why | [`context/model-selection-strategy.md`](../context/model-selection-strategy.md) |
 | Why subagents are dispatched the way they are (no polling, no background) | [`context/subagent-dispatch.md`](../context/subagent-dispatch.md) |
