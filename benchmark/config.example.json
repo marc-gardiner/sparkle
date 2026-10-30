@@ -16,7 +16,7 @@
   "feature_brief": "Add an optional --shout flag to hello.py that uppercases the greeting",
   "commands": [
     ["task", "\"{brief}\" --slug {slug}"],
-    ["reflect", "{slug}"],
+    ["verify", "{slug}"],
     ["ship", "{slug}"]
   ],
   "resolutions": {}

@@ -27,13 +27,13 @@ config for that fixture's sequence.
 ## Two consumers, one harness core
 
 - **`smoke.py`** (+ `scripts/hello-world-check.sh`) — fast, no cost
-  analysis. Drives `/sparkle:task` → `/sparkle:reflect` →
+  analysis. Drives `/sparkle:task` → `/sparkle:verify` →
   `/sparkle:ship`, then checks the fixture's git history for what each step
   must leave behind: the task branch and task file, a committed code
-  change, the reflection, and a commit adding the task's close-out
+  change, the capture, and a commit adding the task's close-out
   (`check_end_state()`, E0–E5). A step that stops politely and explains
   why raises no error, so "every step returned" alone once printed SMOKE
-  PASS over a run that reflected and shipped nothing.
+  PASS over a run that verified and shipped nothing.
   Meant to run before a PR against this repo that touches `commands/`,
   `agents/`, or `context/` — the surfaces most likely to break a handoff
   silently.

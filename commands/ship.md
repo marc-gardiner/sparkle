@@ -29,7 +29,7 @@ Deltas for this command:
 - The phase gate executes the **Phase Gate: /sparkle:ship** section of
   `phase-gates.md` plus any Reference Integrity Checks
   (`${CLAUDE_PLUGIN_ROOT}/context/phase-gates/reference-integrity.md`). For a
-  Task Ship (Mode B) that includes verifying the reflection document exists.
+  Task Ship (Mode B) that includes verifying the capture exists and verify ran (or was dropped with a reason).
 - `--offline` skips discovery's fetch with a
   `WARNING: cached refs only` banner.
 
@@ -73,10 +73,10 @@ Closes out a single implementation phase (e.g., Phase 1: Foundation) when that p
 ---
 
 ## Mode B: Task Close-Out & Ship (every task)
-Closes out the ENTIRE task after all implementation phases and reflection are complete, then ships it as a PR.
+Closes out the ENTIRE task after all implementation phases and verify are complete, then ships it as a PR.
 
 **When to use:**
-- After `/sparkle:reflect` completes (reflection document created)
+- After `/sparkle:verify` completes (it writes the capture as its last step)
 - When ALL implementation phases are complete
 - Ready to close out the task completely
 
@@ -96,7 +96,8 @@ Closes out the ENTIRE task after all implementation phases and reflection are co
 
 **Reads (via `git show`, invariant 6 — never from a working tree other than files this command writes):**
 - `git show feature/<slug>:.sparkle/tasks/<slug>.md` - Task details, Implementation Roadmap, git workspace info (post-rebase tip), and the `## Trust Ledger` blocks the trust package (§ 2.7) is assembled from
-- `git show feature/<slug>:.sparkle/reflection/<slug>-reflection.md` - Reflection incl. Extractable Learnings (rule extraction) and Technical Debt & Future Work (the close-out § Promote Structural Observations) — one read serves both (for task close-out)
+- `git show feature/<slug>:.sparkle/reflection/<slug>-capture.md` - The capture `/sparkle:verify` wrote, incl. Extractable Learnings (rule extraction) and Technical Debt & Future Work (the close-out § Promote Structural Observations) — one read serves both (for task close-out)
+- `git show feature/<slug>:.sparkle/reflection/<slug>-reflection.md` - The reflection, only if `/sparkle:reflect` was run (`git ls-tree` first; absence is not an error). Same two sections, read the same way, in addition to the capture's
 - `git show feature/<slug>:.sparkle/reflection/<slug>-phase[N]-reflection.md` - Phase reflection (for phase close-out, if it exists)
 - `git show feature/<slug>:.sparkle/creative/<slug>-*.md` - Creative phase documents (list via `git ls-tree feature/<slug> .sparkle/creative/`)
 - `git log <pr_target>..feature/<slug>` - Phase completion timeline (the feature's base ref is `pr_target` — branch-routing.md § Base Ref by Bucket; collapsed, this equals `<metadata_branch>..feature/<slug>`)
@@ -124,8 +125,8 @@ Closes out the ENTIRE task after all implementation phases and reflection are co
 
 **For Task Close-Out & Ship:**
 - ALL implementation phases complete
-- `/sparkle:reflect` completed (reflection document created)
-- Task-level reflection document exists at `.sparkle/reflection/<slug>-reflection.md` on the feature branch tip
+- `/sparkle:verify` completed, or was dropped with a reason (the phase gate checks both)
+- The capture exists at `.sparkle/reflection/<slug>-capture.md` on the feature branch tip. A reflection from `/sparkle:reflect` is optional and does not replace it
 
 ## Load Close-Out Context
 
@@ -150,7 +151,7 @@ From the task state read at the checkout:
    → DO NOT mark task as complete; DO NOT open the PR
    ```
 
-**ELSE IF** all implementation phases are complete AND reflection exists:
+**ELSE IF** all implementation phases are complete AND the capture exists:
    ```
    → This is a TASK CLOSE-OUT & SHIP (Mode B)
    → Close out the entire task
@@ -161,8 +162,8 @@ From the task state read at the checkout:
 **ELSE**:
    ```
    -> ERROR: Cannot ship yet
-   -> Either implementation incomplete or reflection missing
-   -> Guidance: Run /sparkle:build for remaining phases, then /sparkle:reflect when all phases complete
+   -> Either implementation incomplete or the capture missing
+   -> Guidance: Run /sparkle:build for remaining phases, then /sparkle:verify when all phases complete
    ```
 
 ---
@@ -200,7 +201,7 @@ Does not finish the task — bookkeeping inside the phase loop.
 
 ## Mode B: Task Close-Out & Ship
 
-1. **Verify Prerequisites** — all implementation phases complete, reflection document exists on the branch tip. If not, return an error with guidance.
+1. **Verify Prerequisites** — all implementation phases complete, the capture exists on the branch tip. If not, return an error with guidance.
 2. **Load Close-Out Context** — `context/stages/closeout.md`.
 3. **Rule extraction** — consolidate this task's learnings into `agent-rules/_learned/`. See below.
 4. **The close-out** — write the close-out doc, run the freshness/futures-ledger/structural-observation checks, mark the task COMPLETE, update the roadmap, and route Core State bookkeeping by taxonomy bucket. See below.
@@ -218,7 +219,7 @@ Does not finish the task — bookkeeping inside the phase loop.
 
 **Baseline reads**: list rules via `git ls-tree <metadata_branch> .sparkle/agent-rules/_learned/` and read each via `git show <metadata_branch>:.sparkle/agent-rules/_learned/<file>.md`. If the feature branch tip already carries `_learned/` edits (e.g., a rebase brought them in), prefer the branch-tip version.
 
-**Skip if**: `_learned/` is empty on both `metadata_branch` and the branch tip AND the reflection document has no Extractable Learnings.
+**Skip if**: `_learned/` is empty on both `metadata_branch` and the branch tip AND neither the capture nor a reflection document (if one exists) has any Extractable Learnings.
 
 #### Enriched frontmatter (spec §2)
 
@@ -235,9 +236,9 @@ superseded_by: <slug>                      # set when this rule was merged into 
 
 (plus the existing fields: topics, globs, priority, auto_generated). Read these fields when deciding whether to merge, retire, or promote a rule. `git log -- .sparkle/agent-rules/_learned/` provides the full audit trail — there is no separate learning log to write.
 
-#### Extract Learnings from the Reflection Document
+#### Extract Learnings from the Capture (and the Reflection, if there is one)
 
-Read the **Extractable Learnings** section from `git show <task_branch>:.sparkle/reflection/<slug>-reflection.md`. For each learning:
+Read the **Extractable Learnings** section from `git show <task_branch>:.sparkle/reflection/<slug>-capture.md`, and from `<slug>-reflection.md` too when `/sparkle:reflect` was run. A capture item that reads `None — …` is an empty answer, not a learning. For each learning:
 
 ```
 IF it confirms an existing rule (same pattern, same topic):
@@ -447,7 +448,7 @@ Report the crossings in § Report below so the human sees them at the end of the
 
 #### Promote Structural Observations (advisory, never a gate)
 
-**Purpose**: give the reflection document's `### Technical Debt & Future Work` section the
+**Purpose**: give the capture's `### Technical Debt & Future Work` section (and the reflection's, if there is one) the
 same promotion path `### Extractable Learnings` has had since v2 — read it, judge it, and
 route what survives to `.sparkle/roadmap/` as `status: proposed`.
 
@@ -466,10 +467,10 @@ reason: these items are taste. A blocking structure gate at the branch altitude 
 shipping on an opinion, which is the one thing the no-override doctrine is *not* for. Gate
 the guardrails; advise the plan.
 
-**Skip if**: the reflection document has no `### Technical Debt & Future Work` section, or it
+**Skip if**: neither the capture nor a reflection document has a `### Technical Debt & Future Work` section, or it
 reads "None — no structural observations this task."
 
-**Read and judge.** Read the section from `git show <task_branch>:.sparkle/reflection/<slug>-reflection.md` — the
+**Read and judge.** Read the section from `git show <task_branch>:.sparkle/reflection/<slug>-capture.md` (and `<slug>-reflection.md` if it exists) — the
 same read the rules-extraction step makes for Extractable Learnings, so no second fetch.
 
 For each item, apply the one judgment this step makes (**Tier 3 — it stays a judgment**; see
@@ -480,7 +481,7 @@ Does the item name a FUTURE COST — something a named change will make
 expensive, slow, or risky, and for whom?
 
 NO  (it restates the code: "low cohesion", "tightly coupled", "duplication")
-    → DO NOT PROMOTE. Leave it in the reflection document.
+    → DO NOT PROMOTE. Leave it in the capture (or reflection) it came from.
       Report it in § Report as not-promoted with the reason, so the gap is
       visible rather than silent.
 
@@ -704,13 +705,13 @@ time, not blockers; the ship has already succeeded by the time this prints.]
 
 [When the Promote Structural Observations step promoted or declined anything, list it here.
 Promotions are findings for planning time, same as a crossing. A declined item is printed
-too — the reflection wrote it and nobody would otherwise learn it went nowhere.]
+too — the capture wrote it and nobody would otherwise learn it went nowhere.]
 
   ⚑ PROMOTED — <the observation's future cost, one line>
     → roadmap item: .sparkle/roadmap/<feat-slug>.md (status: proposed)
       [or: → merged into .sparkle/roadmap/<feat-slug>.md (THRESHOLD <id> this run)]
   ⚑ NOT PROMOTED — <the observation, one line>
-      names a code smell, not a future cost — left in the reflection document
+      names a code smell, not a future cost — left in the capture
 
 Next likely: merge the PR(s), then /sparkle:task or /sparkle:spec for the next item
 ```

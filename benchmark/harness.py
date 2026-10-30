@@ -216,11 +216,13 @@ class RunConfig:
     # scouts it and carries straight on. Confirmed live (before Scout):
     # /sparkle:task's fast path already does the full TDD implementation inline (no
     # /sparkle:spec phases, no Implementation Roadmap for anything to
-    # iterate over), so the fixture goes straight from `task` to reflection.
+    # iterate over), so the fixture goes straight from `task` to verify.
     #
-    # `reflect` before `ship`: /sparkle:ship requires a reflection doc to
-    # exist first (confirmed live via its own phase-gate halt message;
-    # `commands/ship.md:127-128` still states the same precondition).
+    # `verify` before `ship`: /sparkle:ship requires the capture, which
+    # /sparkle:verify writes as its last step, to exist first (its phase gate,
+    # context/phase-gates.md § Phase Gate: /sparkle:ship, ROADMAP.md Phase 101).
+    # Before that phase the stand-in was `reflect`; baselines recorded with it
+    # are not comparable to a run of this sequence.
     #
     # `ship` replaced `archive` here in ROADMAP.md Phase 52 PR1. Phase 24
     # folded /sparkle:archive into /sparkle:ship and this sequence was never
@@ -229,7 +231,7 @@ class RunConfig:
     commands: list = field(
         default_factory=lambda: [
             ("task", '"{brief}" --slug {slug}'),
-            ("reflect", "{slug}"),
+            ("verify", "{slug}"),
             ("ship", "{slug}"),
         ]
     )

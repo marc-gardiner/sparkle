@@ -736,8 +736,8 @@ governs both.
 ## Next Steps
 
 After completing all phases:
-1. Run `/sparkle:reflect <slug>` to create the task reflection document
+1. Run `/sparkle:verify <slug>`; it runs the finished work and writes the capture
 2. Then run `/sparkle:ship <slug>` to open the PR from `feature/<slug>` to `pr_target`
 
-- `/sparkle:reflect` is recommended; `/sparkle:ship` is required — its close-out document is what
+- `/sparkle:reflect` is an optional deeper look; `/sparkle:verify` and `/sparkle:ship` are required — its close-out document is what
   marks the task done in the graph and unblocks the tasks waiting on it
