@@ -296,7 +296,7 @@ ALLOWED VALUES (exact strings, case-sensitive):
 ## `taxonomy://FINDING_SEVERITY` — Finding Severity
 
 The one severity scale for every finding-emitting agent: the E2E agents (a finding in a
-`/sparkle:verify e2e` report) and `build-standards-agent.md` Step 3 (a phase-review finding).
+`/sparkle:verify` report) and `build-standards-agent.md` Step 3 (a phase-review finding).
 Before 2026-09 these were two separate 3-tier vocabularies for the same concept —
 `UAT_SEVERITY`'s Required/Recommended/Optional and the standards agent's own
 BLOCKING/RECOMMENDED/OPTIONAL — merged here (ROADMAP.md Phase 67).
@@ -309,7 +309,7 @@ ALLOWED VALUES (exact strings, case-sensitive):
   Minor      low impact, polish
 ```
 
-`Blocker` is the one tier that fails the gate: a `/sparkle:verify e2e` run with Blocker
+`Blocker` is the one tier that fails the gate: a `/sparkle:verify` run with Blocker
 findings fails the E2E gate and goes back to the build; a phase review with Blocker
 findings re-enters the fix loop.
 

@@ -1777,7 +1777,7 @@ typecheck back-pressure but a different check (an architectural rule, not a styl
 gap worth a new one.** `agents/build-code-reviewer-agent.md:735-848`'s "Security Review
 (MANDATORY)" section already makes security evaluation blocking on every review; the framework's
 SAST suggestion would harden that judgment with tooling, which is a `technology.md`-resolved lint
-command a consumer project can already wire into `/sparkle:verify` Step 2a — no new Sparkle
+command a consumer project can already wire into `build-verifier-agent` Step 7 — no new Sparkle
 mechanism needed, same reasoning Phase 33 applies to project-specific tooling generally.
 Property-based testing is genuinely absent, but deciding *which* functions warrant a property
 test (versus example-based) is a per-case judgment call, the kind this document's own placement
@@ -1787,7 +1787,7 @@ RED→GREEN sequence already does.
 
 - [ ] **Promote OpenAPI/GraphQL schema validation from a self-reported checkbox to a Tier 0
       script check.** Resolve the validation command from `technology.md` (same resolution
-      pattern `/sparkle:verify` Step 2 already uses for lint/build/test), run it in
+      pattern `build-verifier-agent` Step 7 already uses for lint/build/test), run it in
       `build-verifier-agent`'s Step 7 pass, hard-block on non-zero exit — no override flag, same
       no-override convention as every other Tier 0 gate in this roadmap. Delete the two
       checkbox lines this replaces (`api-rest-requirements.md:355`,
@@ -1797,7 +1797,7 @@ RED→GREEN sequence already does.
       layer may import which) and language-specific (dependency-cruiser for JS/TS,
       import-linter for Python, ArchUnit for Java, `go vet`/depguard for Go). Add a `## Layering
       Rules` field to `architecture-template.md` for a project to declare its rule and the tool
-      that enforces it; when populated, `/sparkle:verify` and `build-verifier-agent` Step 7 run
+      that enforces it; when populated, `build-verifier-agent` Step 7 runs
       that project's own configured command exactly like lint/build/test, per the existing
       `technology.md`-resolution pattern — Sparkle does not ship or pick the tool. Absent
       config, the check is silently skipped (there is no rule to enforce), same posture as
@@ -3027,8 +3027,8 @@ file-level edits: `docs/nfr-quality-dimensions-design.md`.
 
 - [ ] **Accessibility — WCAG 2.2 AA.** Not a new scan — `e2e-walker-agent.md` already injects
       axe-core and classifies findings by `impact`. The gap is declaration (no target
-      conformance level is named anywhere) and mandate (`/sparkle:verify e2e` is on-demand, so a
-      UI-surface task can ship without ever running it). Surface the WCAG success-criterion tag
+      conformance level is named anywhere) and mandate (Phase 101 made `/sparkle:verify` required: ship
+      needs its report or a human-written reason, so the mandate half is done). Surface the WCAG success-criterion tag
       axe already attaches to each violation rather than only its `impact` level.
 - [ ] **Security (general) — OWASP ASVS.** Pin the existing hand-rolled Code-Level Security
       Checklist (`build-standards-agent.md`) to a named ASVS level (L1 default, L2 for
@@ -5253,22 +5253,12 @@ what Phase 89's scouting reports are made from. Turning the capture into learned
 land (Phase 88's checkable-or-judgment sort, Phase 71's learner log and Phase 72's consolidation
 all attach there).
 
-- [ ] **Cut `/sparkle:verify` to one job.** `commands/verify.md` starts from what
-      `context/verify/e2e.md` runs today and grows the non-browser case below. Retire the default code mode and `--taxonomy`
-      (Phase 79 already decided to retire `--taxonomy`). `/sparkle:verify e2e` prints a redirect for
-      one major version. Phase 40's lint and layering hooks, which name `/sparkle:verify` Step 2a,
-      move to build's Step 7 only.
-- [ ] **Make verify required and adapting.** Add `verify` to every task's step list, with the
-      browser walk for a web app and the project's real entry point for anything else (how it finds
-      that entry point is a design question: `technology.md` already holds the development
-      commands). Replace "ship proceeds regardless of E2E status" with "verify ran or has an
-      approved reason for being dropped". Phase 64's note that `/sparkle:verify e2e` is on-demand
-      changes with it.
-- [ ] **Write the automatic capture.** A short record made from the logs and numbers that already
-      exist, with the questions from `agents/reflection-agent.md` that fed learned rules and
-      structural observations (Phase 10), and Phase 66's satisfaction pulse. It runs as the last step
-      of verify, which every task passes; if verify was dropped with a reason, the capture still
-      runs and says so.
+- [ ] **Put `verify` in the step list (waits on Phase 100).** Done so far: the non-web
+      entry-point run, `technology.md`'s `### Running` subsection (D1), verify shown on both
+      routes, and ship's gate (a verify report that is not FAIL, or a human-written
+      `**Verify dropped**: <reason>` line in the task file). Left: add `verify` to every task's
+      step list once Phase 100 builds the list, make the dropped step's reason replace the interim
+      line, and delete that line from `phase-gates.md`'s ship gate.
 - [ ] **Replace the reflect gate with a check that the capture exists.** `context/phase-gates.md`
       runs `phase-approval-check.sh --all-built` as the reflect gate today. Land requires the
       capture, and verify run-or-dropped-with-a-reason, instead.
@@ -5289,7 +5279,15 @@ all attach there).
       "done" score. Scout does not write acceptance criteria. No change to where criteria are
       stored (Phase 98).
 
-**Done so far (unreleased, see CHANGELOG `[Unreleased]`).** `/sparkle:plan` is renamed
+**Done so far (unreleased, see CHANGELOG `[Unreleased]`).** The automatic capture is written as
+verify's last step (`context/verify/capture.md`, `scripts/capture-facts.sh`), to
+`.sparkle/reflection/<slug>-capture.md`. Nothing reads it yet: `/sparkle:ship` still takes its
+learned rules and structural observations from `<slug>-reflection.md`, and
+`scripts/scout-ready.sh` still shows `reflect` as a task's next step until that file exists. Both
+change with the next two items. `/sparkle:verify` is one job: the
+browser walk. The default code mode (`context/verify/code-verification.md`) and `--taxonomy` are
+gone, `verify e2e` prints a notice and runs the walk, and Phase 40's hooks now name build's Step 7.
+`/sparkle:plan` is renamed
 `/sparkle:spec` with a redirect stub. `commands/spec.md` did not shrink: Steps 4-6 (test strategy,
 Implementation Roadmap, new-source-file list) are what `/sparkle:build`, `commit-guard.sh`,
 `phase-approval-check.sh` and `task-phases.awk` read, so cutting them changes build's input, which
@@ -5304,8 +5302,15 @@ so a stage and its command share a name and the mapping between them can go. `/s
 stays as an optional deeper look. Verify is a required stage that adapts to the project, and the
 capture runs at the end of it.
 
-**Open decisions.** D1: how does verify find the real entry point of a project that is not a web
-app? Start from `technology.md`'s development commands.
+**D1, decided (Marc, 2026-10-30): the entry point lives in `technology.md`.** Add a
+`### Running` subsection to `templates/technology-template.md` § Development Commands, beside
+Linting, Type Checking and Building: how a user starts or calls the project (a CLI invocation, an
+API start command with a sample request). It follows build Step 7's pattern. A command recorded
+there is the one that runs. If the subsection is still at its placeholder, verify discovers one
+from `package.json` (`bin`, `scripts.start`), `pyproject.toml` scripts, a `Makefile` or the
+project's main file, and says what it found before it runs it. `/sparkle:ignite` fills the
+subsection in once, so there is no per-task work. Scout does not carry an entry point per task,
+and `sparkle-config.md` does not get a `verify_command` key.
 
 **Relationship to open phases.** Phase 89's `/sparkle:plan` deletion becomes this phase's rename.
 Phase 98 decides where criteria live and no longer gates anything. Phase 100's step list uses these

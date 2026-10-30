@@ -311,7 +311,7 @@ Next steps:
      --skip-ux-check).
 
   3. When you have a task with a journey doc, run:
-       /sparkle:verify e2e <task-slug>
+       /sparkle:verify <task-slug>
 ```
 
 ---
@@ -332,7 +332,7 @@ Next steps:
 | User cancels mid-interview                         | Write nothing; do not write a half-built `e2e-config.md`. The next run starts at Q1 |
 | Vault path is not in `.gitignore`                  | Prompt to add; user can decline (warned but not blocked)              |
 | `product.md` is missing                       | Default persona prompt to `admin` + `user`; user can add more         |
-| User selects `incognito` isolation strategy        | Allow; warn that today the `/sparkle:verify e2e` phase gate will fail; record |
+| User selects `incognito` isolation strategy        | Allow; warn that today the `/sparkle:verify` phase gate will fail; record |
 |                                                    | (forward-compatible — works once Claude-in-Chrome adds support)       |
 
 ---

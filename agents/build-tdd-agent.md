@@ -139,7 +139,7 @@ If you encounter an AC prefix NOT in this table, **STOP** and report:
 ```
 TDD AGENT BLOCKED: Unknown AC prefix "[PREFIX]" found in task file.
 This prefix is not in the canonical taxonomy (taxonomy://AC_PREFIX).
-Run: /sparkle:verify --taxonomy <slug>
+Run: bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh .sparkle/tasks/<slug>.md
 ```
 
 If no user journey document exists for a full-route task, STOP and report:

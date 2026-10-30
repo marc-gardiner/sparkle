@@ -324,9 +324,9 @@ session picks up the next task. Each task has a route:
 ```
 request ──► Scout ──► you approve the graph ──► one task at a time:
 
-  fast (≤3 files, no open design question):   /sparkle:task <slug> → /sparkle:ship
+  fast (≤3 files, no open design question):   /sparkle:task <slug> → /sparkle:verify → /sparkle:ship
   full:                                       /sparkle:spec <slug> → (/sparkle:design) → /sparkle:build
-                                              → (/sparkle:verify e2e) → /sparkle:reflect → /sparkle:ship
+                                              → /sparkle:verify → /sparkle:reflect → /sparkle:ship
 ```
 
 `/sparkle:go` tells you which task is ready next. These routes are the [ideas above](#the-ideas-behind-it)
@@ -371,8 +371,7 @@ when its branch exists — so nothing has to be kept up to date by hand.
 | `/sparkle:c4` | C4 architecture documentation (Code → Component → Container → Context) | Recommended after /sparkle:ignite on large brownfield codebases |
 | `/sparkle:reflect` | Task reflection and analysis | All |
 | `/sparkle:ship` | Close out task + open PR | All |
-| `/sparkle:verify` | Ad-hoc verification; `--taxonomy` lints a task spec | All |
-| `/sparkle:verify e2e` | Browser-driven end-to-end verification | full (after build) |
+| `/sparkle:verify` | Run the finished work the way a user would: a browser for a web app, the real command for anything else | full (after build) |
 | `/sparkle:rules-index` | Rebuild the agent-rules index so dispatched agents see recent edits | - |
 | `/sparkle:doctor` | Git/config health check (on-demand) | - |
 
@@ -466,8 +465,8 @@ Each phase's evidence (tests, mutation score, survivors, gate verdicts) is writt
 
 Human review required between phases for multi-phase tasks.
 
-#### `/sparkle:verify e2e`
-Drives a real Chromium instance (via the Claude-in-Chrome MCP) through a documented user journey, taking on the persona of a real user. Emits a categorized findings report and, on PASS, generates a framework-agnostic E2E test specification that the next `/sparkle:build` cycle implements.
+#### `/sparkle:verify`
+The one verify job. Lint, type, build and test checks run inside `/sparkle:build`; the taxonomy lint runs in `/sparkle:spec`. Drives a real Chromium instance (via the Claude-in-Chrome MCP) through a documented user journey, taking on the persona of a real user. Emits a categorized findings report and, on PASS, generates a framework-agnostic E2E test specification that the next `/sparkle:build` cycle implements.
 
 **Subagents:**
 - **E2E Walker** (Sonnet) — drives one section per spawn (`happy`, `mobile`, `negatives-<slug>`, `errors-<slug>`); injects axe-core for deterministic a11y findings; captures screenshots and confirmed selectors
@@ -476,7 +475,7 @@ Drives a real Chromium instance (via the Claude-in-Chrome MCP) through a documen
 
 **Severity rubric:** Blocker (acceptance failure / RBAC bypass / axe critical / native dialog) → FAIL; Major (UX violations / axe serious-or-moderate) → does not gate PASS; Minor (polish / axe minor). Every finding carries mandatory evidence (screenshot, console, network, DOM, or axe violation) — empty-evidence findings are dropped at the synthesizer.
 
-**Project-wide E2E defaults** in `.sparkle/sparkle-config.md` `## E2E`: `default_sections`, `default_skip_ux_check`, `default_environment`, `artifact_git_policy`, `e2e_required_for_archive`.
+**Project-wide E2E defaults** in `.sparkle/sparkle-config.md` `## E2E`: `default_sections`, `default_skip_ux_check`, `default_environment`, `artifact_git_policy`.
 
 **Setup:** run `/sparkle:ignite e2e` once per project to populate `.sparkle/e2e-config.md` (base URL, persona map, auth strategy). Optionally run `/sparkle:ignite ux --scaffold` (or hand-edit) to set up `.sparkle/ux-patterns.md` for the UX-conformance pass.
 
@@ -541,9 +540,6 @@ Closes out completed tasks:
 - Consolidates the task's learnings into `agent-rules/_learned/`
 - Marks the task COMPLETE
 - Opens or extends the feature branch's PR to `pr_target` (never merges locally into a protected branch)
-
-#### `/sparkle:verify`
-Ad-hoc verification at any time - runs linting, tests, and validation.
 
 #### `/sparkle:rules-index`
 Indexes user-supplied agent rules from `.sparkle/agent-rules/`.
@@ -718,7 +714,7 @@ so it can't go stale the way a second full copy would:
 ```
 sparkle/
 ├── .claude-plugin/plugin.json  # Plugin manifest
-├── commands/     # Slash command definitions — one file per command; `ignite` and `verify` carry subcommands
+├── commands/     # Slash command definitions — one file per command; `ignite` carries subcommands
 ├── agents/       # Subagent methodologies dispatched by commands
 ├── context/      # Progressive context, loaded on demand — see docs/technical-guide.md §5
 ├── scripts/      # Deterministic Tier 0 gates — exit codes, no override flags

@@ -24,8 +24,8 @@ detail is repeated here.
 | The phase gate | Check this command's preconditions. | `phase-gates.md` (+ sidecars `phase-gates/reference-integrity.md`, `phase-gates/e2e-gate.md`) |
 | The rules-index check | Rebuild the agent-rules index if it is stale. | `agent-rules-loading.md` |
 
-Then the command goes on to its own work. A subcommand is part of the invocation:
-`/sparkle:verify e2e` runs the E2E phase gate, not plain verify's.
+Then the command goes on to its own work. A subcommand is part of the invocation: each
+runs the phase gate section written for it, not its parent command's.
 
 A failed phase gate stops the command. The work item has not moved, and the next
 attempt starts the steps again from the top.
@@ -43,7 +43,7 @@ A step whose condition holds is not run. Nothing records that it was skipped.
 |---|---|
 | The context line | the header was already printed in this invocation |
 | Discovery | discovery already ran this session and its index is still in memory |
-| The clean-tree check | the invocation only reads — `doctor`, `verify`, bare `go` |
+| The clean-tree check | the invocation only reads — `doctor`, bare `go` |
 | Slug resolution | no slug argument and none inferable — `ignite`, `doctor`, `roadmap`, `c4`, `rules-index` |
 | The branch sync | the work item branch is already current with its base |
 | The checkout | as slug resolution |

@@ -27,6 +27,57 @@ first step; the rest lands before the major bump.
   message is now `spec(<slug>): specification complete`. Dated design records and earlier
   changelog entries keep the old name.
 
+- **`/sparkle:verify` does one job: walk the finished work's journey in a browser.** What
+  `/sparkle:verify e2e` ran is now the bare command. `/sparkle:verify e2e <slug>` still works
+  for this major version: it prints a one-line notice, ignores the `e2e` word and runs the
+  walk. `commands/verify.md` is now an entry lane plus the walk (`context/verify/e2e.md`), and
+  it is a mutating command (it writes a report), so it no longer takes the read-only
+  discovery and clean-tree exemptions. Live references in commands, agents, context and
+  templates say `/sparkle:verify`. The README and `CLAUDE.md` command tables follow; the user
+  and technical guides are updated in the Phase 101 docs pass. Where a gate told you to run
+  `/sparkle:verify --taxonomy <slug>` (the build phase gate, the TDD agent), it now names
+  `scripts/taxonomy-lint.sh`. Phase 40's planned lint and layering checks now name build's
+  Step 7 (`build-verifier-agent`), not verify.
+
+- **`/sparkle:verify` is a required stage and runs non-web projects too.** A task with a
+  user-journey document gets the browser walk as before. A task without one gets an
+  entry-point run (`context/verify/entry-point.md`): verify runs the project's real command or
+  request, checks the task's user-visible acceptance criteria against what comes back, and
+  writes the same report (`.sparkle/e2e/e2e-<slug>.md`, new `**Mode**` field). The command comes
+  from a new `### Running` subsection of `technology.md`'s Development Commands; if it is left at
+  its placeholder, verify finds one in `package.json`, `pyproject.toml`, a `Makefile` or the main
+  file, says what it found, and stops if there is none. `/sparkle:ship`'s phase gate now needs
+  that report with a `Result` other than `FAIL`, or a `**Verify dropped**: <reason>` line a human
+  wrote in the task file (an interim stand-in for the reason Phase 100's step list will carry).
+  The route lines in the README, the CLAUDE template and `e2e.md` show verify as a step on
+  both routes. The old opt-in `e2e_required_for_archive` key is gone, replaced by this rule.
+
+- **Every verify run ends with a short capture of how the task went.** `context/verify/capture.md`
+  writes `.sparkle/reflection/<slug>-capture.md` as verify's last step, so learning no longer
+  depends on someone remembering `/sparkle:reflect` after the details have gone cold. Its
+  numbers are printed by the new `scripts/capture-facts.sh` from records that already exist
+  (Trust Ledger, Guard & Recovery Log, the fix loops' iteration logs, and the usage lines
+  `closeout-usage.sh` reads from the transcripts), pasted unchanged. Its questions are the ones
+  `agents/reflection-agent.md` asks that feed learned rules and structural observations
+  (guardrail misses, up to 3 extractable learnings, up to 3 technical-debt items that each name a
+  future cost), answered only from those records; an item with no source is dropped and an empty
+  answer is written as `None`. It also asks the human once for a 1-5 rating and where the task
+  dragged (the satisfaction pulse, ROADMAP.md Phase 66), recorded as given or `not given`. A run
+  that ends `FAIL` writes no capture; a task whose verify was dropped (`**Verify dropped**` in the
+  task file) runs the capture alone and says so. `/sparkle:reflect` is unchanged and stays the
+  optional deeper look.
+
+### Removed
+
+- **The default code check in `/sparkle:verify`** (`context/verify/code-verification.md`, and
+  its "Phase Gate: /sparkle:verify" section in `phase-gates.md`). It repeated what
+  `/sparkle:build` Step 7 already runs on every phase: lint, types, build and tests.
+- **`/sparkle:verify --taxonomy`.** The lint still runs at the end of `/sparkle:spec`, before
+  `/sparkle:build` starts, and by hand with `bash scripts/taxonomy-lint.sh <task-file>`.
+  Passing the flag now prints that and stops.
+- **`e2e_required_for_archive`** in `sparkle-config.md`'s `## E2E` section. Ship's phase gate
+  now requires verify for every task.
+
 ## [11.0.0] - 2026-10-30
 
 Sparkle no longer records where a half-finished task stopped. The plan Scout writes is

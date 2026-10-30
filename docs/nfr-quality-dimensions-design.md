@@ -57,9 +57,10 @@ Nothing here proposes a new subagent, a new gate script, or a new report format.
    WCAG conformance level the project is checking against — a `moderate` violation is a
    judgment call on severity today, not a stated non-conformance with a numbered success
    criterion.
-2. **Not mandatory.** `/sparkle:verify e2e` is on-demand (see `CLAUDE.md`'s command table); a
-   task can ship with a UI surface and never run the walker that would have caught an axe
-   violation.
+2. **Not mandatory** *(changed by Phase 101, 2026-10-30)*. `/sparkle:verify` was on-demand when
+   this was written, so a task could ship with a UI surface and never run the walker that would
+   have caught an axe violation. Ship now requires a verify report, or a human-written reason
+   for dropping it.
 3. **Not named in the release-facing evidence.** The Trust Package's "E2E" bullet cites the
    walk's `Result` and finding counts, never "WCAG 2.2 AA" by name.
 

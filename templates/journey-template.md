@@ -16,7 +16,7 @@ template is not that.
 
 **Role**: [persona role, matching a role in `product.md` Key Personas]
 
-The persona `/sparkle:verify e2e` resolves for the `happy` and (unless overridden
+The persona `/sparkle:verify` resolves for the `happy` and (unless overridden
 below) `mobile` sections.
 
 ---
@@ -24,7 +24,7 @@ below) `mobile` sections.
 ## Test Accounts Used
 
 Maps each persona role this journey exercises to a resolvable test account.
-`/sparkle:verify e2e` checks this table before falling back to `e2e-config.md`'s
+`/sparkle:verify` checks this table before falling back to `e2e-config.md`'s
 persona map — fill it in only for roles specific to this journey; leave a row
 out to fall back to the project-wide default.
 
@@ -62,7 +62,7 @@ seeded user". Leave "None" if nothing needs teardown.]
 
 [Mobile-specific concern this journey needs covered — a layout, gesture, or
 viewport-dependent behavior the happy path doesn't exercise. Delete this
-section if the journey has no mobile-specific behavior to test; `/sparkle:verify e2e`
+section if the journey has no mobile-specific behavior to test; `/sparkle:verify`
 skips dispatching a mobile walker when it's absent.]
 
 **Actor**: [role, if different from Primary Actor above]
@@ -84,7 +84,7 @@ skips dispatching a mobile walker when it's absent.]
 ## Negative / Access-Denied Paths
 
 One entry per role that should be denied, or see a restricted view of, this
-journey. `/sparkle:verify e2e` dispatches one walker per entry.
+journey. `/sparkle:verify` dispatches one walker per entry.
 
 ### [role] sees [restriction]
 
@@ -105,7 +105,7 @@ journey. `/sparkle:verify e2e` dispatches one walker per entry.
 ## Error Scenarios
 
 One entry per failure mode worth walking deliberately (network failure,
-validation error, conflict/race condition). `/sparkle:verify e2e` dispatches one
+validation error, conflict/race condition). `/sparkle:verify` dispatches one
 walker per entry.
 
 ### [error condition]
