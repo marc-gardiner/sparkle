@@ -13,7 +13,7 @@ engine is `${CLAUDE_PLUGIN_ROOT}/context/brainstorming.md`.
 ## Entry
 
 **Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.**
-Brainstorm ends by handing to `/sparkle:task` or `/sparkle:plan`, which do
+Brainstorm ends by handing to `/sparkle:task` or `/sparkle:spec`, which do
 intake or planning themselves. Deltas:
 
 - The clean-tree check checks **the current checkout only**, not every
@@ -112,7 +112,7 @@ to **Artifact Production**.
 
 The conversation's output is two things: the design, written down, and Scout's graph of the
 tasks that build it. No task file is written here. Each task's file is written when that task
-starts (`/sparkle:task <slug>` or `/sparkle:plan <slug>`), so nothing is created that the next
+starts (`/sparkle:task <slug>` or `/sparkle:spec <slug>`), so nothing is created that the next
 session would have to undo if the graph changes.
 
 ### A. Derive the slug
@@ -127,7 +127,7 @@ started from an existing `feat-slug`, reuse it (no new feature created).
 Write `.sparkle/creative/<feat-slug>-design.md` capturing the conversational design:
 approaches considered, the decision, and rationale (the conversational equivalent of a
 `/sparkle:design` output), plus the facts already agreed — invocation, success message,
-persistence, verification — that the Spec Writer will need later. `/sparkle:plan` passes this
+persistence, verification — that the Spec Writer will need later. `/sparkle:spec` passes this
 file to the Spec Writer as its `## Approved Design` block, so the agreement reached here is not
 re-litigated when each task is planned.
 
@@ -157,5 +157,5 @@ Graph:     roadmap/<feat-slug>.md — <n> task(s), on chore/sparkle-admin
 Next task: <slug> (route <fast|full>)
 
 Next likely: /sparkle:task <slug>     (route fast)
-             /sparkle:plan <slug>     (route full)
+             /sparkle:spec <slug>     (route full)
 ```

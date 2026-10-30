@@ -67,7 +67,7 @@ until Phase 100 replaces the two routes.
 
 An open design question becomes **its own task** ahead of the tasks it blocks: route `full`,
 `files` the design record it will write (`.sparkle/creative/<slug>-<type>.md`). It starts like
-any `full` task, with `/sparkle:plan <slug>`, whose design fork sends it on to `/sparkle:design`.
+any `full` task, with `/sparkle:spec <slug>`, whose design fork sends it on to `/sparkle:design`.
 The tasks that depend on the answer list it in `blocked_by`, so none of them can start until the
 design task's close-out lands.
 
@@ -115,7 +115,7 @@ Then tell the human what is next — the first task with nothing blocking it —
 that starts it (`/sparkle:go` prints the same thing later):
 
 - route `fast` → `/sparkle:task <task-slug>`
-- route `full` → `/sparkle:plan <task-slug>`
+- route `full` → `/sparkle:spec <task-slug>`
 
 `/sparkle:task "<request>"` whose graph is a single `fast` task carries straight on into that
 task, so a one-file fix is still one command.
@@ -168,6 +168,6 @@ for the step.
 
 - **Write acceptance criteria.** They are Sparkle's definition of done and get their own home in
   Phase 98. Until then a `fast` task's criteria are written when it starts (`/sparkle:task`), and
-  a `full` task's by `/sparkle:plan`.
+  a `full` task's by `/sparkle:spec`.
 - **Pick a level.** There are none.
 - **Run tasks in parallel.** The graph gives an order, not a scheduler.

@@ -16,7 +16,7 @@ FUTURES_LEDGER="$BUGHUNT_ROOT/scripts/futures-ledger.sh"
 # T-003 finds the Priority with `^\*\*Priority\*\*:` and T-004 finds
 # Given/When/Then with `^(\*\*Given\*\*|Given)` — both anchored at column 0, so
 # the ordinary markdown form `- **Priority**: MUST` inside an AC block is not
-# seen. T-003 is ERROR severity and gates /sparkle:plan and /sparkle:build, so a
+# seen. T-003 is ERROR severity and gates /sparkle:spec and /sparkle:build, so a
 # correctly-specified AC is rejected for its bullet.
 #
 # T-005 in the SAME file already tolerates the bulleted form

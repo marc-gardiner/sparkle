@@ -50,7 +50,7 @@ saved in the roadmap feature file — see `${CLAUDE_PLUGIN_ROOT}/context/scout.m
 route:
 
 - **fast**: `/sparkle:task <slug>` → (optional E2E/reflect) → `/sparkle:ship`. At most 3 files, no open design question.
-- **full**: `/sparkle:plan <slug>` → (`/sparkle:design` if flagged) → `/sparkle:build` → (E2E for a user-facing journey) → `/sparkle:reflect` → `/sparkle:ship`.
+- **full**: `/sparkle:spec <slug>` → (`/sparkle:design` if flagged) → `/sparkle:build` → (E2E for a user-facing journey) → `/sparkle:reflect` → `/sparkle:ship`.
 
 `/sparkle:go` names the next ready task. The current task's route is in `.sparkle/tasks/<slug>.md`.
 
@@ -84,7 +84,7 @@ This file stays short by design; detail loads on demand from the files that alre
 | `/sparkle:ignite ux` | Scaffold ux-patterns.md |
 | `/sparkle:task` | Scout a request into tasks, or start a fast task |
 | `/sparkle:roadmap` | Feature/version management |
-| `/sparkle:plan` | Plan a full task |
+| `/sparkle:spec` | Plan a full task |
 | `/sparkle:research` | Evidence-driven research for high-ambiguity decisions |
 | `/sparkle:design` | Design decisions |
 | `/sparkle:build` | TDD implementation, one phase at a time |

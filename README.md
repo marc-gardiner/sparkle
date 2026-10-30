@@ -325,7 +325,7 @@ session picks up the next task. Each task has a route:
 request ──► Scout ──► you approve the graph ──► one task at a time:
 
   fast (≤3 files, no open design question):   /sparkle:task <slug> → /sparkle:ship
-  full:                                       /sparkle:plan <slug> → (/sparkle:design) → /sparkle:build
+  full:                                       /sparkle:spec <slug> → (/sparkle:design) → /sparkle:build
                                               → (/sparkle:verify e2e) → /sparkle:reflect → /sparkle:ship
 ```
 
@@ -364,7 +364,7 @@ when its branch exists — so nothing has to be kept up to date by hand.
 | `/sparkle:ignite ux` | Scaffold ux-patterns.md (template + optional live walk) | - |
 | `/sparkle:task` | Scout a request into tasks, or start a fast task | fast |
 | `/sparkle:roadmap` | Manage features, their graphs, and versions | All |
-| `/sparkle:plan` | Plan one full task | full |
+| `/sparkle:spec` | Plan one full task | full |
 | `/sparkle:research` | Evidence-driven research for high-ambiguity decisions | full / pre-planning |
 | `/sparkle:design` | Design exploration | design tasks |
 | `/sparkle:build` | TDD implementation (one phase) | full |
@@ -384,7 +384,7 @@ Turns an idea into an approved design through a guided, one-question-at-a-time c
 It loads saved knowledge up front (`product.md`, `standards.md` incl. Guiding Principles, `technology.md`, agent rules including `_learned/`, the roadmap, the c4 glossary, prior tasks/archives) to ground its questions and the final design.
 
 On approval — and only on approval — it writes two things through the rolling `chore/sparkle-admin` PR:
-- `.sparkle/creative/<feat-slug>-design.md` — the agreed design, which `/sparkle:plan` later hands the **Spec Writer Agent** as its approved-design block, so each task's spec does not re-argue it
+- `.sparkle/creative/<feat-slug>-design.md` — the agreed design, which `/sparkle:spec` later hands the **Spec Writer Agent** as its approved-design block, so each task's spec does not re-argue it
 - `.sparkle/roadmap/<feat-slug>.md` — Scout's graph of tasks, once you approve it
 
 No task file is written yet; each task's file is written when that task starts. Ends with the next ready task.
@@ -408,7 +408,7 @@ Sets up Sparkle for a new or existing project. For existing codebases, spawns ex
 There is no mutable registry file — the task list is `git ls-tree <metadata_branch> .sparkle/tasks/`, and in-flight work is discovered from `feature/*`/`task/*` branches.
 
 #### `/sparkle:task ["request" | task-slug]`
-With a request, runs Scout and saves the approved graph; if the graph is one fast task, carries straight on and does it. With a task slug, starts that fast task from its graph. A full task starts at `/sparkle:plan <slug>` instead.
+With a request, runs Scout and saves the approved graph; if the graph is one fast task, carries straight on and does it. With a task slug, starts that fast task from its graph. A full task starts at `/sparkle:spec <slug>` instead.
 
 #### `/sparkle:roadmap [subcommand]`
 Manages the product roadmap with versions and features.
@@ -423,7 +423,7 @@ Manages the product roadmap with versions and features.
 /sparkle:roadmap version release v1.0.0       # Lock version as released
 ```
 
-#### `/sparkle:plan`
+#### `/sparkle:spec`
 Plans one full task from a Scout graph. Writes the task file, spawns the **Spec Writer Agent** to draft the specification and its acceptance criteria from product context and the codebase, then plans the tests and the order of the work. It does not re-scope the task — Scout already sized it to one session.
 
 #### `/sparkle:research`
@@ -434,7 +434,7 @@ Runs a multi-source research run before planning or implementation. The command 
 - **Research lane agents** (Sonnet) — academic, OSS/production, practitioner discourse, official docs, and codebase/internal evidence gathering
 - **Research Synthesis Agent** (Opus) — assigns verdicts, Decision Register entries, Known/Unknown maps, and MVEs
 - **Research Adversarial / First-Principles agents** (Opus) — challenge high-stakes ADOPTs and audit assumptions
-- **Research Planning Handoff Agent** (Haiku) — turns an approved options analysis into concise `/sparkle:plan` context
+- **Research Planning Handoff Agent** (Haiku) — turns an approved options analysis into concise `/sparkle:spec` context
 
 **Outputs:**
 - `.sparkle/research/<work-slug>-<artifact-slug>-options-analysis.md`
@@ -577,7 +577,7 @@ priority: medium  # low | medium | high | critical
 **How it works:**
 1. Create rule files in `.sparkle/agent-rules/`
 2. Run `/sparkle:rules-index` to generate the index
-3. `/sparkle:plan`, `/sparkle:design`, `/sparkle:build` auto-check if reindex needed
+3. `/sparkle:spec`, `/sparkle:design`, `/sparkle:build` auto-check if reindex needed
 4. Subagents load matching rules based on files they touch
 5. Higher priority rules win on conflicts
 
@@ -702,7 +702,7 @@ cd /path/to/sparkle
 git pull
 ```
 
-After updating, run `/sparkle:ignite` in your project to refresh Sparkle files, session logging scripts, and other project-level files. Commands like `/sparkle:roadmap` and `/sparkle:plan` warn you when your project's Sparkle files are out of date; ignite detects outdated scripts by comparing schema versions and upgrades them automatically.
+After updating, run `/sparkle:ignite` in your project to refresh Sparkle files, session logging scripts, and other project-level files. Commands like `/sparkle:roadmap` and `/sparkle:spec` warn you when your project's Sparkle files are out of date; ignite detects outdated scripts by comparing schema versions and upgrades them automatically.
 
 ---
 
@@ -852,7 +852,7 @@ When rules conflict, higher priority wins, then the more specific pattern, then 
 
 1. Create `.md` rule files in `.sparkle/agent-rules/`
 2. Run `/sparkle:rules-index` to validate and generate the index
-3. `/sparkle:plan`, `/sparkle:design`, and `/sparkle:build` auto-reindex when rule files change
+3. `/sparkle:spec`, `/sparkle:design`, and `/sparkle:build` auto-reindex when rule files change
 4. Subagents (coding, test writer, code reviewer) load matching rules before starting work
 
 **Safety validation:** The indexer rejects rules containing prompt injection attempts, role hijacking, non-development content (marketing, legal, financial), safety bypass instructions, or data exfiltration patterns. Only software development instructions are accepted.

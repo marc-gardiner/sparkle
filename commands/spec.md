@@ -17,7 +17,7 @@ plan. Deltas for this command:
 - Slug resolution resolves a task slug from a graph, and may have to create the
   task file — see Step 0.0 and Step 0.1,
   which are this command's own work and are not part of the shared lane.
-- The phase gate executes the **Phase Gate: /sparkle:plan** section of
+- The phase gate executes the **Phase Gate: /sparkle:spec** section of
   `phase-gates.md`.
 - The rules-index check reads the metadata branch rather than the working tree
   here, because planning runs before the feature checkout is necessarily
@@ -59,11 +59,11 @@ There is no registry file to update: the task registry **is** `git ls-tree <meta
   or `/sparkle:roadmap feature create` — with route `full`, and nothing it waits on is unfinished
 - OR: the task file already exists on `feature/<slug>` (a task already started)
 
-**Note:** The task file (`.sparkle/tasks/<slug>.md`) does NOT need to exist before running this command. `/sparkle:plan` writes it from the graph entry (see Step 0.1).
+**Note:** The task file (`.sparkle/tasks/<slug>.md`) does NOT need to exist before running this command. `/sparkle:spec` writes it from the graph entry (see Step 0.1).
 
 ## Progressive Context Loading
 
-**Before starting workflow**: read `${CLAUDE_PLUGIN_ROOT}/context/stages/planning.md` — the
+**Before starting workflow**: read `${CLAUDE_PLUGIN_ROOT}/context/stages/spec.md` — the
 planning steps and plan template, the same for every task.
 
 ## Workflow
@@ -110,7 +110,7 @@ Before processing, verify Sparkle compatibility.
 ```
 IF $ARGUMENTS is empty or blank:
     STOP with:
-    "Usage: /sparkle:plan <task-slug>
+    "Usage: /sparkle:spec <task-slug>
 
     The task slug comes from a feature's Scout graph. To see the next ready task: /sparkle:go
     To scout new work: /sparkle:task \"<request>\" or /sparkle:roadmap feature create [name]"
@@ -144,7 +144,7 @@ ELSE:
     ELSE IF feat_match:
         STOP with the feature's next ready task (scripts/scout-ready.sh), e.g.
         "newsletter-distribution is a feature. Its next ready task is
-         subscriber-list-import (route full): /sparkle:plan subscriber-list-import"
+         subscriber-list-import (route full): /sparkle:spec subscriber-list-import"
         — or, when the feature has no tasks: graph, "Run /sparkle:roadmap feature scout <slug>."
 
     ELSE:
@@ -198,10 +198,10 @@ The roadmap feature file is not edited: the graph already lists this task.
 ### Step 0.3: Branch Setup (invariant 5)
 
 The checkout step routes reads and the checkout; this is the one piece of
-branch handling that is specific to planning, because `/sparkle:plan` is where
+branch handling that is specific to planning, because `/sparkle:spec` is where
 `feature/<slug>` first comes into existence.
 
-Work-Specific writes (the plan in `tasks/<slug>.md`) land on `feature/<slug>` — never on a protected branch. Routing and mechanics: `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (`/sparkle:plan` row: `feature/<slug>`, created at plan time off `origin/<pr_target>`, holds the plan and later the implementation; PR target `pr_target`, but **no PR is opened by this command** — `/sparkle:ship` opens it).
+Work-Specific writes (the plan in `tasks/<slug>.md`) land on `feature/<slug>` — never on a protected branch. Routing and mechanics: `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (`/sparkle:spec` row: `feature/<slug>`, created at plan time off `origin/<pr_target>`, holds the plan and later the implementation; PR target `pr_target`, but **no PR is opened by this command** — `/sparkle:ship` opens it).
 
 ```
 IF feature/<slug> already exists (discovery index):
@@ -438,7 +438,7 @@ Resolution options:
      The linter still decides; applying a hint is a new draft to be re-checked,
      never a waiver of the violation it came from.
   B. Amend canonical-taxonomy.md to add a new prefix (for genuinely novel categories)
-     then re-run /sparkle:plan <slug>.
+     then re-run /sparkle:spec <slug>.
 
 The task file has NOT been updated with a non-canonical draft.
 ```
@@ -535,7 +535,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 
 ### Step 5: Create Implementation Plan
 
-1. **Follow the planning rules** in `context/stages/planning.md` (loaded in Progressive Context Loading). One phase is the norm: Scout sized the task to one session
+1. **Follow the planning rules** in `context/stages/spec.md` (loaded in Progressive Context Loading). One phase is the norm: Scout sized the task to one session
 
 2. **Structure plan around specification:**
    - Implementation phases must map to the specification's acceptance criteria
@@ -643,7 +643,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 ## Usage
 
 ```
-/sparkle:plan <task-slug>        # Plan a full task from a Scout graph (or continue one already started)
+/sparkle:spec <task-slug>        # Plan a full task from a Scout graph (or continue one already started)
 ```
 
 ## Next Steps

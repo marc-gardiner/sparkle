@@ -84,7 +84,7 @@ flowchart LR
     Approve --> Route{"each task's route"}
 
     Route -->|"fast: at most 3 files,<br/>no open design question"| Task["/sparkle:task<br/>one TDD agent, affected tests, commit"]
-    Route -->|"full"| Plan["/sparkle:plan<br/>spec, acceptance criteria, tests"]
+    Route -->|"full"| Plan["/sparkle:spec<br/>spec, acceptance criteria, tests"]
     Plan --> Design["/sparkle:design<br/>only if a decision is open"]
     Design --> Build
     Plan --> Build["/sparkle:build<br/>one phase per run (§2b)"]
@@ -402,7 +402,7 @@ self-report.** A sample of the load-bearing ones — not the complete set, which
 |---|---|---|
 | `scripts/scout-graph-check.sh` | Scout, before the human approves | Scout's task graph: fields, no loops, every task under its context budget (G1…G10) |
 | `scripts/scout-ready.sh` | `/sparkle:go` and on demand | The plan view: each task is done, in progress, ready or blocked, read from git |
-| `scripts/taxonomy-lint.sh` | `/sparkle:plan`, `/sparkle:build` | A task file's taxonomy fields (rules T-001…T-010) |
+| `scripts/taxonomy-lint.sh` | `/sparkle:spec`, `/sparkle:build` | A task file's taxonomy fields (rules T-001…T-010) |
 | `scripts/investigation-guard.sh` | Build Steps 6, 7, 8a, 8b | A fix loop recorded a real root-cause investigation before editing, not just a re-edit, and stayed under its ceiling of applied fixes (I9) |
 | `scripts/phase-approval-check.sh` | `/sparkle:build` Step 2.4 and phase gate; `/sparkle:reflect` phase gate | Every phase already built has its Trust Ledger evidence and a human-approved phase gate |
 | `scripts/adversarial-guard.sh` | Build Step 8b | Every test the adversarial verifier keeps carries its recorded clean-pass / variant-fail proof |

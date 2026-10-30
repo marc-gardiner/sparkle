@@ -1,7 +1,7 @@
 # Reference Integrity Checks (Fail-Fast)
 
 Extracted from `context/phase-gates.md` (ROADMAP.md Phase 11). These checks are shared by
-several commands (`/sparkle:plan`, `/sparkle:design`, `/sparkle:reflect`, `/sparkle:ship`,
+several commands (`/sparkle:spec`, `/sparkle:design`, `/sparkle:reflect`, `/sparkle:ship`,
 and the build orchestrator), so they load on their own rather than dragging the whole
 phase-gates file in behind them.
 
@@ -23,7 +23,7 @@ REFERENCE ERROR: branch <branch> is in flight but carries no task file at
 .sparkle/tasks/<slug>.md.
 
 Resolution options:
-- Create the task file: /sparkle:plan <slug>
+- Create the task file: /sparkle:spec <slug>
 - Delete the orphaned branch if the work was abandoned (/sparkle:go cleanup)
 ```
 **STOP** — do not proceed.

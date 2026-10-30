@@ -108,7 +108,7 @@ This project's architecture is documented at four progressively zoomed-in C4 lev
 
 ### How Agents Should Use the C4 Docs
 
-- **Planning agents** (`/sparkle:plan`): read `c4-context.md` and `c4-container.md` to ground plans in the existing system shape. Drill into specific components only when the task affects them.
+- **Planning agents** (`/sparkle:spec`): read `c4-context.md` and `c4-container.md` to ground plans in the existing system shape. Drill into specific components only when the task affects them.
 - **TDD Agent** (`/sparkle:build`): when introducing or modifying a component, read its `components/c4-component-<name>.md` first. Update the affected component doc as part of the build (or rerun `/sparkle:c4` after the build).
 - **TDD Agent**: use `c4-component.md` (the lean index) to find which component owns the code under test, then read its `components/c4-component-<name>.md` detail doc for interface signatures and integration points worth covering.
 - **Reflection Agent**: cite C4 levels when reflecting on architectural drift ("This task added cross-container traffic not yet in c4-container.md").
