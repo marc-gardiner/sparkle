@@ -7,6 +7,58 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [13.0.0] - 2026-10-31
+
+Phase 100 (ROADMAP.md), first slice: each task in Scout's graph now says which steps it runs and
+gives a reason for every step it skips.
+
+**Breaking: a Scout graph written before 13.0.0 has no `steps` or `dropped` field on its tasks,
+so `scripts/scout-graph-check.sh` fails it (G3, "missing 'steps'").** No migration script is
+shipped: no project has a real graph history yet (Phase 89), and the two ways out are short. Run
+`/sparkle:roadmap feature scout <feat-slug>`, which re-splits the tasks that are not done and
+gates the result; or add two lines to each task by hand, `steps:` and `dropped:` as shown in
+`context/scout.md` § The graph file (for a `fast` task, drop `spec` and `design` with a reason
+each; for a `full` task, keep every step and write `dropped: []`). The plan view
+(`scripts/scout-ready.sh`) still reads an old graph; only the gate refuses it.
+
+### Added
+
+- **A task's step list: `steps` and `dropped`.** The closed set is `spec`, `design`, `build`,
+  `verify`, `close`, plus build's quality steps `tests-first`, `verifier`, `standards`,
+  `adversarial`. It lives in `taxonomy://SCOUT_TASK_FIELDS` in `context/canonical-taxonomy.md`,
+  beside the other Scout sets, and `scripts/lib/taxonomy-sets.sh` reads it (`SCOUT_STEPS`,
+  `SCOUT_QUALITY_STEPS`). Every step is kept (in `steps`) or dropped (in `dropped`, as
+  `step: one-line reason`, entries joined by `;`). A one-task graph that keeps every step and
+  drops none (`dropped: []`) is valid: it is the shape a request too small to scout will get when
+  `/sparkle:task`'s front door is changed (Phase 100, D4).
+- **Six new graph checks, G11 to G16, in `scripts/scout-graph-check.sh`.** G11: a step outside the
+  closed set, listed twice, or both kept and dropped. G12: a dropped step with no reason. G13: a
+  dropped quality step with no reason. G14: a step in neither list, which is a silent drop. G15: a
+  quality step kept while `build` is dropped. G16: `route` disagrees with `steps`. G1 to G10 are
+  unchanged. Dropping `build` drops its four quality steps with it, and they need no reasons of
+  their own.
+- **The gate prints the dropped quality steps for the human to approve.** On a pass it adds one
+  `note  DROPPED QUALITY STEP  <task>  <step>  <reason>` line per dropped quality step, and
+  `context/scout.md` S5 puts those in their own marked block under the approval table (D3). One
+  approval covers the graph and the dropped quality steps; the marked block stops a dropped
+  quality step being approved by accident. In a headless run the `DECISION_NEEDED: approve Scout
+  graph` line names them.
+- **The plan view shows what a task drops.** `scripts/scout-ready.sh` appends a last column, the
+  names of the steps the task drops (`-` for none). A task that dropped `verify` is at `close`
+  once built, and one that dropped `design` is never sent to `design`.
+
+### Changed
+
+- **Scout proposes the steps.** `agents/scout-agent.md` starts every task with every step kept,
+  drops one only with a reason it can state, and treats the quality steps as the default for every
+  implementation. `context/scout.md` S3 sets `route` from the list (`fast` when `spec` is
+  dropped), and its interim rule for dropping `spec` and `design` is the old three-file line.
+- **`route` is kept, derived and checked.** `/sparkle:task` and the plan view still read it, so it
+  stays a required field until the rest of Phase 100 removes `fast` and `full`. G16 stops it
+  drifting from `steps` in the meantime. `/sparkle:task`'s behaviour is unchanged: its fast path
+  still runs only the TDD agent, so a fast task's `steps` names quality steps that command does
+  not yet run (ROADMAP.md Phase 100, "Run the quality steps on every implementation").
+
 ## [12.0.0] - 2026-10-31
 
 Phase 101 (ROADMAP.md) cuts the stages to four: `spec -> build -> verify -> close`.

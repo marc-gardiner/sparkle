@@ -319,7 +319,9 @@ After installation, set up Sparkle in your project:
 Every request starts the same way. **Scout** reads the code the request touches, measures it, and
 splits the work into a graph of tasks, each sized to finish inside one session. You review the
 graph, edit it if you want, and approve it; it is saved in the roadmap feature file so the next
-session picks up the next task. Each task has a route:
+session picks up the next task. Each task lists the steps it keeps and the steps it drops, with a
+reason for every drop, and a dropped quality step (tests first, verifier, standards, adversarial)
+is shown in its own marked row so you cannot approve it by accident. Each task also has a route:
 
 ```
 request ──► Scout ──► you approve the graph ──► one task at a time:
@@ -349,8 +351,8 @@ Scout has a model half and a script half. The model (`scout-agent`, Opus, read-o
 request to the files, callers and tests it touches and proposes a split. The scripts do the
 counting: `scripts/scout-measure.sh` measures each task's files in tokens, and
 `scripts/scout-graph-check.sh` refuses a graph with a missing field, a loop, a task over its
-context budget (40% of the window by default), or a number that does not match a fresh
-measurement. An open design question becomes its own task, ahead of the tasks that need its
+context budget (40% of the window by default), a number that does not match a fresh
+measurement, or a step a task drops without a one-line reason. An open design question becomes its own task, ahead of the tasks that need its
 answer. `scripts/scout-ready.sh` reads where every task stands from git — done when its
 close-out document is on the metadata branch, in progress (with its owner and the step it is at)
 when its branch exists — so nothing has to be kept up to date by hand.

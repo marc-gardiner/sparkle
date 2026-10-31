@@ -1,6 +1,6 @@
 # Sparkle and Story Complete — The Complete User Guide
 
-**Covers:** Sparkle 12.0.0 (Claude Code plugin) · Story Complete engine 0.5.0, schema 1.21
+**Covers:** Sparkle 13.0.0 (Claude Code plugin) · Story Complete engine 0.5.0, schema 1.21
 **Written:** 2026-10-21, from the two repositories as they stand today
 
 This guide explains every feature of both tools, how to set each one up, how to use them together, and where each one stops. Where something is planned but not built, it says so.
@@ -1537,7 +1537,7 @@ These are backstops, not replacements for GitHub's own branch protection or secr
 
 | Script | Question it answers |
 |---|---|
-| `scout-graph-check.sh` | Is Scout's task graph sound? Fields, no loops, every task under its context budget |
+| `scout-graph-check.sh` | Is Scout's task graph sound? Fields, no loops, every task under its context budget, every step kept or dropped with a reason |
 | `scout-ready.sh` | Where does each task stand? (the plan view behind `/sparkle:go`) |
 | `taxonomy-lint.sh` | Is the task file canonical? (T-001 to T-010) |
 | `spec-gate.sh` | Is the Story Complete universe present and valid? (opt-in) |

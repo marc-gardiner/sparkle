@@ -106,7 +106,9 @@ already exist. `/sparkle:close` needs that capture, and takes its learned rules 
 `/sparkle:reflect` is optional, and close reads its reflection too when there is one.
 
 Scout runs once per request, not once per task. Its graph is saved as `tasks:` in
-`.sparkle/roadmap/<feat-slug>.md`, and each task is then run in a session of its own.
+`.sparkle/roadmap/<feat-slug>.md`, and each task is then run in a session of its own. Each task
+names the steps it keeps and the steps it drops, with a reason for every drop; the human approves
+a dropped quality step in its own marked row (`context/scout.md` S5).
 `/sparkle:research` can run ahead of any of this when an approach is still open, and
 `/sparkle:brainstorm` is the conversational front door to the same graph.
 
@@ -408,7 +410,7 @@ self-report.** A sample of the load-bearing ones — not the complete set, which
 
 | Gate | Fires at | Checks |
 |---|---|---|
-| `scripts/scout-graph-check.sh` | Scout, before the human approves | Scout's task graph: fields, no loops, every task under its context budget (G1…G10) |
+| `scripts/scout-graph-check.sh` | Scout, before the human approves | Scout's task graph: fields, no loops, every task under its context budget, every step kept or dropped with a reason (G1…G16) |
 | `scripts/scout-ready.sh` | `/sparkle:go` and on demand | The plan view: each task is done, in progress, ready or blocked, read from git |
 | `scripts/taxonomy-lint.sh` | `/sparkle:spec`, `/sparkle:build` | A task file's taxonomy fields (rules T-001…T-010) |
 | `scripts/investigation-guard.sh` | Build Steps 6, 7, 8a, 8b | A fix loop recorded a real root-cause investigation before editing, not just a re-edit, and stayed under its ceiling of applied fixes (I9) |
