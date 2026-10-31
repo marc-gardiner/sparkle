@@ -11,7 +11,7 @@ This plugin provides a complete development workflow system for Claude Code with
 - **TDD enforcement** with batched test execution
 - **Progressive context loading** to minimize token usage
 - **A plan view** — which tasks are done, in progress (and by whom), ready or blocked, read from git
-- **Continuous learning** — auto-extracts patterns from reflections into reusable agent rules
+- **Continuous learning** — verify writes a short capture of each task, and close turns it (and any reflection) into reusable agent rules
 - **Spec Writer Agent** — generates feature specifications from product context and codebase
 
 ## Installation
@@ -113,7 +113,7 @@ sparkle/
 │   ├── ux-walker-agent.md
 │   └── e2e-walker-agent.md
 ├── context/                # Progressive context files (loaded on demand, never all at once)
-│   ├── stages/                  # One file per stage of a task: spec, reflection, close-out
+│   ├── stages/                  # One file per stage document: spec, close-out, and the optional reflection
 │   ├── build-steps/             # Per-step detail for /sparkle:build (step3-tdd, step8a-standards-check, step8b-adversarial-verification … step11-git-completion)
 │   ├── ignite/                  # /sparkle:ignite sub-flows (default flow, brownfield, permissions, Sparkle refresh, e2e-init, ux-ingest, sbom-init)
 │   ├── verify/                  # /sparkle:verify's two modes (e2e browser walk, entry-point run) and the capture that ends both
@@ -281,8 +281,9 @@ A task is done when `.sparkle/completed/<slug>-closeout.md` is on the metadata b
 one TDD agent, one affected-test run, commit — implementation has already happened by
 the time the command returns, so there is no separate build step left to invoke. Pass
 `--full` and `/sparkle:task` hands off to `/sparkle:build` for the complete pipeline
-instead. `/sparkle:reflect` is recommended; `/sparkle:close` is required, because its
-close-out document is what unblocks the next task.
+instead. `/sparkle:verify` and `/sparkle:close` are required: verify's capture is what close
+needs, and close's close-out document is what unblocks the next task. `/sparkle:reflect` is
+an optional deeper look.
 
 ## Subagents
 
@@ -348,7 +349,7 @@ When initialized, the plugin creates:
 ├── agent-rules/_learned/ # Auto-learned rules (frontmatter: derived_from, evidence_count, last_validated, superseded_by)
 ├── creative/             # Design decision documents (<slug>-feature-type.md), written by /sparkle:design
 ├── research/             # /sparkle:research options analyses (<work-slug>-*)
-├── reflection/           # Task reflection documents (<slug>-reflection.md)
+├── reflection/           # Captures (<slug>-capture.md, from verify) and reflections (<slug>-reflection.md)
 ├── completed/            # Completed task close-out docs (<slug>-*.md)
 └── .local/               # Gitignored advisory cache (never a truth source)
 ```

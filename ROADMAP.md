@@ -21,11 +21,11 @@ plain step name in the command that owns it; `build.phase-gate` is now "phase ap
 approving a built phase. Where it says to add a graph node or run `graph-validator.sh`, add the
 step to the command and skip the graph. A phase is restated when it is next taken up.
 
-**The stages are being cut to four (Phase 101, planned).** `spec -> build -> verify -> close`.
+**The stages are cut to four (Phase 101, released in 12.0.0).** `spec -> build -> verify -> close`.
 `/sparkle:plan` becomes `/sparkle:spec`, `/sparkle:ship` becomes `/sparkle:close`, `/sparkle:verify`
 becomes a required stage that runs the real thing the way a user would, and learning is captured
-automatically, with `/sparkle:reflect` kept as an optional deeper look. The renames have
-landed (unreleased, bump pending); phases below still say `/sparkle:plan` and `/sparkle:ship`, so
+automatically, with `/sparkle:reflect` kept as an optional deeper look. The renames shipped
+in 12.0.0; phases below still say `/sparkle:plan` and `/sparkle:ship`, so
 read `spec` and `close`. The
 `learn.*` and `land.*` node ids are the deleted graph's; `learn` is no longer a stage, and a stage
 and its command now share a name.
@@ -223,7 +223,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **98** | A home for acceptance criteria | No longer gates a deletion (Phase 101 renames plan to spec, so the Spec Writer stays). Still settle it before Phase 87 fixes its registry entry shape, so "done" is defined once. |
 | **99** | A repo map at ignite, and C4 built from it by scripts where it can be | Independent to start. Scout is the first reader (Phase 89). The extraction-tool decision (awk, ctags or tree-sitter) comes first, because it decides whether Sparkle gains an install dependency. |
 | **100** | Scout justifies the steps a task skips; fast and full go away | The step list is a closed set: the four stages (Phase 101) plus `design` and build's quality steps. No longer behind 98. |
-| **101** | Four stages: spec, build, verify, close | **Decided 2026-10-30 (Marc).** `plan` becomes `spec`, `ship` becomes `close`, verify is a required stage that adapts to the project, learn folds into verify and close, and `reflect` stays optional. Take it with 89's remaining work and ahead of 79, whose inventory it shrinks. |
+| **101** | Four stages: spec, build, verify, close | **Decided 2026-10-30 (Marc).** `plan` becomes `spec`, `ship` becomes `close`, verify is a required stage that adapts to the project, learn folds into verify and close, and `reflect` stays optional. Take it with 89's remaining work and ahead of 79, whose inventory it shrinks. Released in 12.0.0; two items are open (verify in the step list, waits on 100; the Hello World run and baselines). |
 
 **Phases 27–34 have no ordering constraint among themselves.** They are numbered so the file has
 one sequence, but any of them can be taken in any order once Phase 14 (the harness) and the
@@ -5256,23 +5256,21 @@ all attach there).
 
 - [ ] **Put `verify` in the step list (waits on Phase 100).** Done so far: the non-web
       entry-point run, `technology.md`'s `### Running` subsection (D1), verify shown on both
-      routes, and ship's gate (a verify report that is not FAIL, or a human-written
+      routes, and close's gate (a verify report that is not FAIL, or a human-written
       `**Verify dropped**: <reason>` line in the task file). Left: add `verify` to every task's
       step list once Phase 100 builds the list, make the dropped step's reason replace the interim
-      line, and delete that line from `phase-gates.md`'s ship gate.
-- [ ] **Docs pass and a major bump.** Command names change, so per `CLAUDE.md` § Updating the
-      Plugin: bump `version` in `.claude-plugin/plugin.json` by a major, move the change out of
-      `[Unreleased]`, and check README, `CLAUDE.md`'s command table and Plugin Structure tree, and the
-      user and technical guides against what is on disk. Run `bash tests/run.sh` and
-      `bash scripts/hello-world-check.sh`. Then re-record the Hello World baselines in
-      `benchmark/baselines/`: they were recorded with `reflect` in the sequence
-      (`task -> reflect -> ship`), and the sequence is now `task -> verify -> close`, so their
-      numbers are not comparable to a new run.
+      line, and delete that line from `phase-gates.md`'s close gate.
+- [ ] **Run the Hello World check and re-record its baselines.** Run
+      `bash scripts/hello-world-check.sh` (it drives a real `claude` session). Then re-record the
+      Hello World baselines in `benchmark/baselines/`: they were recorded with `reflect` in the
+      sequence (`task -> reflect -> ship`), and the sequence is now `task -> verify -> close`, so
+      their numbers are not comparable to a new run. Also run the full `bash tests/run.sh` once
+      (hours on Windows) now that the docs pass and bump have landed.
 - [ ] **Say what is deliberately out of scope.** No change to build's internals. No composite
       "done" score. Scout does not write acceptance criteria. No change to where criteria are
       stored (Phase 98).
 
-**Done so far (unreleased, see CHANGELOG `[Unreleased]`).** The automatic capture is written as
+**Done so far (released in 12.0.0, see CHANGELOG).** The automatic capture is written as
 verify's last step (`context/verify/capture.md`, `scripts/capture-facts.sh`), to
 `.sparkle/reflection/<slug>-capture.md`. `/sparkle:close`'s gate requires it, close takes its
 learned rules and structural observations from it (and from a reflection too, when
@@ -5293,7 +5291,10 @@ Implementation Roadmap, new-source-file list) are what `/sparkle:build`, `commit
 `phase-approval-check.sh` and `task-phases.awk` read, so cutting them changes build's input, which
 this phase rules out. Moving them into build is a separate decision. The taxonomy lint now runs
 twice: before the human sees the draft (where the Spec Writer retry loop belongs) and over the whole
-file before commit (new Step 6).
+file before commit (new Step 6). The docs pass and the major bump to 12.0.0 are done: README,
+`CLAUDE.md`, the user, technical and Sparkle-and-Story-Complete guides and the `CLAUDE.md`
+template follow the four stages, and the end-of-build and end-of-task `Next likely:` lines now
+point at `/sparkle:verify`, not `/sparkle:reflect`.
 
 **Decided (Marc, 2026-10-30).** Four stages, with learn folded into the others. The standalone
 code check is retired. The first command is `/sparkle:spec`. `/sparkle:verify-e2e` is not
