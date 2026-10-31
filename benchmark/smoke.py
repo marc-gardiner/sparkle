@@ -3,19 +3,20 @@
 commit -> PR-gate handoff chain still work end to end?
 
 Drives the Hello World fixture through `harness.RunConfig`'s default
-sequence — task -> reflect -> ship. No cost/token analysis (that's
+sequence — task -> verify -> close. No cost/token analysis (that's
 benchmark/metrics.py + compare.py) — this is a pass/fail check, meant to
 run before a PR against the Sparkle repo itself
 (`scripts/hello-world-check.sh`).
 
 Success takes two things. First, `run_lifecycle()` completes without
-raising `HarnessHalt` — `ship` is in `expected_halt_commands` below, since
+raising `HarnessHalt` — `close` is in `expected_halt_commands` below, since
 it's expected to halt at the PR-creation gate (`gh` unauthenticated / no
 remote, see docs/automation-notes.md §3) on a local-only fixture. Second,
 `check_end_state()` finds in the fixture's git history what each step must
 leave behind. The second half exists because the first was never enough: on
 2026-09-27 `/sparkle:reflect` refused at its own entry check and wrote
-nothing, `/sparkle:ship` refused for lack of a reflection, and this printed
+nothing, `/sparkle:close` refused for lack of a reflection (it now wants the
+capture `/sparkle:verify` writes, same failure shape), and this printed
 SMOKE PASS — a command that stops politely and says why is not an error.
 
 Earlier versions of this script re-matched literal marker text per phase
@@ -43,7 +44,7 @@ def _git(sut_dir: Path, *args: str) -> subprocess.CompletedProcess:
 
 
 def check_end_state(sut_dir: Path, slug: str) -> list:
-    """What the task -> reflect -> ship run must have left in the fixture,
+    """What the task -> verify -> close run must have left in the fixture,
     read from git rather than from anything a command said about itself.
     Returns one line per missing fact, each led by its check id; [] is a pass.
 
@@ -52,10 +53,10 @@ def check_end_state(sut_dir: Path, slug: str) -> list:
       E2  the task file is on it
       E3  a commit on it, not on main, changes something outside .sparkle/
           (task implemented the change, not just its bookkeeping)
-      E4  the reflection is on it                      (reflect did its job)
+      E4  the capture is on it                         (verify did its job)
       E5  a commit on some branch adds the task's close-out
-          (ship reached its close-out; it writes it on the task branch, or on
-          chore/sparkle-admin — commands/ship.md § Route Bookkeeping)
+          (close reached its close-out; it writes it on the task branch, or on
+          chore/sparkle-admin — commands/close.md § Route Bookkeeping)
     """
     if not Path(sut_dir).is_dir():
         return [f"E0 no fixture repository at {sut_dir}"]
@@ -75,22 +76,22 @@ def check_end_state(sut_dir: Path, slug: str) -> list:
         failures.append(f"E3 no commit on {branch} changes anything outside .sparkle/ "
                         "— the task's change was never committed")
 
-    reflection = f".sparkle/reflection/{slug}-reflection.md"
-    if _git(sut_dir, "cat-file", "-e", f"{branch}:{reflection}").returncode != 0:
-        failures.append(f"E4 no {reflection} on {branch} — /sparkle:reflect wrote nothing")
+    capture = f".sparkle/reflection/{slug}-capture.md"
+    if _git(sut_dir, "cat-file", "-e", f"{branch}:{capture}").returncode != 0:
+        failures.append(f"E4 no {capture} on {branch} — /sparkle:verify wrote no capture")
 
-    # The file itself, on any branch: ship halts at the PR step on a local-only
+    # The file itself, on any branch: close halts at the PR step on a local-only
     # fixture, after the close-out is committed and before anything is merged.
     closeout = f".sparkle/completed/{slug}-closeout.md"
     added = _git(sut_dir, "log", "--all", "--diff-filter=A", "--format=%H", "--", closeout)
     if not added.stdout.strip():
-        failures.append(f"E5 no commit adds {closeout} — /sparkle:ship stopped before its close-out")
+        failures.append(f"E5 no commit adds {closeout} — /sparkle:close stopped before its close-out")
     return failures
 
 
 def run_smoke(label: str = None) -> bool:
     label = label or f"smoke-{uuid.uuid4().hex[:8]}"
-    config = RunConfig(label=label, expected_halt_commands=frozenset({"ship"}))
+    config = RunConfig(label=label, expected_halt_commands=frozenset({"close"}))
     # Pessimistic until the run proves otherwise, with teardown() in `finally`.
     # It used to run after a try that caught only HarnessHalt, so any other
     # exception skipped it entirely (BUG-54, Phase 85). Same shape as

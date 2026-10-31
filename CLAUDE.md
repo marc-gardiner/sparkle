@@ -58,6 +58,7 @@ sparkle/
 │   ├── brainstorm.md      # Conversational front-end (roadmap+plan+design)
 │   ├── build.md           # TDD implementation
 │   ├── c4.md              # C4 architecture documentation
+│   ├── close.md           # Close out the finished task + open the pull request (last stage; was ship)
 │   ├── design.md          # Design decisions (design tasks)
 │   ├── doctor.md          # Git/config health check (on-demand)
 │   ├── go.md              # Single entrypoint (inference, status, cd, cleanup)
@@ -67,7 +68,7 @@ sparkle/
 │   ├── research.md        # Evidence-driven research
 │   ├── roadmap.md         # Product roadmap management
 │   ├── rules-index.md     # Agent-rules index generation
-│   ├── ship.md            # Close out completed task + create pull request
+│   ├── ship.md            # Moved to close: prints a redirect and stops (removed in the next major)
 │   ├── spec.md            # Specify one full task: acceptance criteria, tests, phases
 │   ├── task.md            # Scout a request into tasks; start a fast task
 │   └── verify.md          # Run the finished work the way a user would (the one verify job)
@@ -117,7 +118,7 @@ sparkle/
 │   ├── ignite/                  # /sparkle:ignite sub-flows (default flow, brownfield, permissions, Sparkle refresh, e2e-init, ux-ingest, sbom-init)
 │   ├── verify/                  # /sparkle:verify's two modes (e2e browser walk, entry-point run) and the capture that ends both
 │   ├── c4-steps/                # Per-step detail for /sparkle:c4 (step5-container)
-│   ├── ship/                    # /sparkle:ship's sub-flows (merge-and-pr, trust-package, worktree + orphan cleanup)
+│   ├── close/                   # /sparkle:close's sub-flows (merge-and-pr, trust-package, worktree + orphan cleanup)
 │   ├── phase-gates/             # The two largest phase-gate sections, split out (e2e-gate, reference-integrity); the other 8 stay in phase-gates.md
 │   ├── iron-law/                # iron-law.md phase 1's disclosed reference (reproduction-catalog: loop menu, flaky + perf routes)
 │   ├── entry-lane.md            # THE prologue every command runs — authored once, not restated
@@ -247,7 +248,7 @@ sparkle/
 | `/sparkle:build` | Write the failing tests, then the code that passes them — one phase per run. For full tasks; a fast task runs through `/sparkle:task` instead | full |
 | `/sparkle:verify` | Run the finished work the way a user would — a browser for a web app, the real command for anything else | All |
 | `/sparkle:reflect` | Look back at finished work and record what the next task should do differently | All |
-| `/sparkle:ship` | Close out the finished task, promote what it taught, and open the PR | All |
+| `/sparkle:close` | Close out the finished task, promote what it taught, and open the PR | All |
 | `/sparkle:c4` | Map the codebase as C4 architecture docs, built up from the code. Safe to re-run. | - |
 | `/sparkle:rules-index` | Rebuild your agent-rules index so dispatched agents pick up recent edits | - |
 | `/sparkle:ignite` | Set up Sparkle in this project — its files, git config, optional browser E2E | - |
@@ -269,8 +270,8 @@ saved as `tasks:` in `.sparkle/roadmap/<feat-slug>.md`. Each task has a route:
 
 | Route | When Scout picks it | Workflow |
 |-------|---------------------|----------|
-| **fast** | At most 3 files, no open design question | `/sparkle:task <slug>` (implements inline) -> `/sparkle:ship` |
-| **full** | Anything else | `/sparkle:spec <slug>` -> (`/sparkle:design`) -> `/sparkle:build` -> `/sparkle:reflect` -> `/sparkle:ship` |
+| **fast** | At most 3 files, no open design question | `/sparkle:task <slug>` (implements inline) -> `/sparkle:verify` -> `/sparkle:close` |
+| **full** | Anything else | `/sparkle:spec <slug>` -> (`/sparkle:design`) -> `/sparkle:build` -> `/sparkle:verify` -> `/sparkle:close` |
 
 An open design question becomes its own task, ahead of the tasks that need its answer.
 A task is done when `.sparkle/completed/<slug>-closeout.md` is on the metadata branch;
@@ -280,7 +281,7 @@ A task is done when `.sparkle/completed/<slug>-closeout.md` is on the metadata b
 one TDD agent, one affected-test run, commit — implementation has already happened by
 the time the command returns, so there is no separate build step left to invoke. Pass
 `--full` and `/sparkle:task` hands off to `/sparkle:build` for the complete pipeline
-instead. `/sparkle:reflect` is recommended; `/sparkle:ship` is required, because its
+instead. `/sparkle:reflect` is recommended; `/sparkle:close` is required, because its
 close-out document is what unblocks the next task.
 
 ## Subagents

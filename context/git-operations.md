@@ -611,7 +611,7 @@ git worktree remove --force path
 - Work in isolated branch
 - Create commit after reflection
 
-### SHIP Phase
+### CLOSE Phase
 - Push feature branch to remote
 - Create PR targeting `pr_target` (per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, invariant 5)
 - Worktree and branch are cleaned up at the first discovery after the PR merges

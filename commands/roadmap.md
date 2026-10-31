@@ -271,7 +271,7 @@ Displays:
 - All versions with their features
 - All features with their status and their tasks (done / ready / blocked, route)
 - Features at `status: proposed` marked *(proposed — unassessed)* and counted
-  separately from the backlog. `/sparkle:ship` opened them (a threshold crossing or a
+  separately from the backlog. `/sparkle:close` opened them (a threshold crossing or a
   promoted structural observation) and no one has scouted one yet, so they have no
   tasks to display; showing them as ordinary backlog would present a machine
   suggestion as an accepted plan.
@@ -614,7 +614,7 @@ version_progress = (complete_features / total_features) * 100
 
 ### Auto-Status Updates
 
-**Feature status auto-updates based on its tasks** (written by `/sparkle:ship` via its PR, the operation that observes the change):
+**Feature status auto-updates based on its tasks** (written by `/sparkle:close` via its PR, the operation that observes the change):
 - `planned` → `in_progress`: When the first task lands
 - `in_progress` → `complete`: When every task in the graph is done
 
@@ -639,8 +639,8 @@ version_progress = (complete_features / total_features) * 100
 ### `/sparkle:build` Integration
 The task's branch is `feature/<task-slug>` (created at plan time); worktrees live under `worktree_root` from sparkle-config. Each task is one phase, sized by Scout to fit one session.
 
-### `/sparkle:ship` Integration
-When a task lands, its close-out document is what marks it `done` in the graph. Ship sets the feature's `status` from `scripts/scout-ready.sh`: `complete` when every task is done.
+### `/sparkle:close` Integration
+When a task lands, its close-out document is what marks it `done` in the graph. Close sets the feature's `status` from `scripts/scout-ready.sh`: `complete` when every task is done.
 
 ---
 
@@ -674,7 +674,7 @@ tasks:                          # Scout's graph; absent while status is proposed
 Description...
 ```
 
-**`proposed` is what `/sparkle:ship` writes, and no human has read it yet.** Steps 4C.5
+**`proposed` is what `/sparkle:close` writes, and no human has read it yet.** Steps 4C.5
 (a futures-ledger threshold crossing) and 4C.6 (a structural observation promoted from a
 reflection) both open items at this status, so it means *machine-suggested, unassessed* —
 distinct from `planned`, which is a human saying yes. Such an item carries no `tasks:` graph

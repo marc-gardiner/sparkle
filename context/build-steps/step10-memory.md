@@ -18,7 +18,7 @@ The orchestrator MUST directly edit the task file (in the feature-branch checkou
    (verifier verdict, standards result, adversarial mutation score / survivors / kept
    tests, deliberately-not-tested, phase-gate verdict). Shape and rationale:
    `agents/build-orchestrator-agent.md` § Trust Ledger. Append only — never edit a
-   prior phase's block. `/sparkle:ship` reads it back for the trust package (Phase 62).
+   prior phase's block. `/sparkle:close` reads it back for the trust package (Phase 62).
 4. Mark the overall task status `COMPLETE` only once all implementation phases are done
 
 **Example edit:**

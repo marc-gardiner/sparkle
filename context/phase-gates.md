@@ -225,23 +225,29 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 ---
 
-## Phase Gate: /sparkle:ship
+## Phase Gate: /sparkle:close
 
 **Runs at**: the phase gate (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
 
 **Checks (Task Close-Out / Mode B only):**
 
-1. **Reflection document exists**
-   - Check the branch tip: `git show <branch>:.sparkle/reflection/<slug>-reflection.md`
+1. **The capture exists** *(ROADMAP.md Phase 101 — it replaces the reflection document)*
+   - Check the branch tip: `git show <branch>:.sparkle/reflection/<slug>-capture.md`
+   - `/sparkle:verify` writes it as its last step, once verify passed or was dropped with a
+     reason (`context/verify/capture.md`), so its presence also means the build was finished
+     and approved: verify's own gate ran `phase-approval-check.sh --all-built` first.
+   - A reflection document (`<slug>-reflection.md`) is not required and does not stand in for
+     the capture. `/sparkle:reflect` stays as an optional deeper look.
    - If NOT found:
      ```
-     PHASE GATE FAILED: No reflection document found for <slug>.
+     PHASE GATE FAILED: No capture found for <slug>.
 
-     Expected: .sparkle/reflection/<slug>-reflection.md on <branch>
+     Expected: .sparkle/reflection/<slug>-capture.md on <branch>
 
-     Task close-out requires a reflection document.
+     Task close-out requires the capture, which /sparkle:verify writes when it finishes.
 
-     Resolution: Run /sparkle:reflect <slug> first.
+     Resolution: Run /sparkle:verify <slug> first. A FAIL result writes no capture;
+     fix what it found with /sparkle:build <slug>, then run verify again.
      ```
      **STOP** — do not proceed.
 

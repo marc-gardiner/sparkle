@@ -11,7 +11,7 @@ log hooks/dispatch-record.sh keeps, plus the session running it
 (`CLAUDE_CODE_SESSION_ID`, https://code.claude.com/docs/en/env-vars). Transcripts are
 found under `<CLAUDE_CONFIG_DIR>/projects/*/<id>.jsonl`
 (https://code.claude.com/docs/en/sessions#where-transcripts-are-stored). Run as a
-subprocess, the way ship runs it.
+subprocess, the way close runs it.
 """
 
 import json
@@ -115,7 +115,7 @@ def test_usage_sums_the_task_sessions_and_this_one_and_nothing_else(tmp_path):
     _write(tmp_path / PROJECTS / "p1" / "s1.jsonl", [_assistant("m1", inp=100, out=10, model="claude-opus-5-5")])
     _write(tmp_path / PROJECTS / "p1" / "s1" / "subagents" / "agent-x.jsonl",
            [_assistant("x1", inp=1000, cache_read=4000, out=50, sidechain=True, agent="x")])
-    # s2: the session running ship, in another project directory (a worktree).
+    # s2: the session running close, in another project directory (a worktree).
     _write(tmp_path / PROJECTS / "p2" / "s2.jsonl", [_assistant("m2", inp=20, cache_write=300, out=2, model="claude-opus-5-5")])
     # s3: dispatched for a different task.
     _write(tmp_path / PROJECTS / "p1" / "s3.jsonl", [_assistant("m3", inp=99999)])

@@ -110,8 +110,8 @@ _RATE_LIMIT_RE = re.compile("|".join(RATE_LIMIT_PATTERNS), re.IGNORECASE)
 # an internal step label in commands/task.md, not something the model's
 # reply is guaranteed to echo) -- task-phase success is judged by
 # `is_error` alone instead, not a marker match. "HALT" (not "HALTED") is
-# commands/ship.md's actual vocabulary word for the PR-gate stop
-# (`commands/ship.md:658`); an upper-case tense suffix is allowed
+# commands/close.md's actual vocabulary word for the PR-gate stop
+# (`commands/close.md` § The PR); an upper-case tense suffix is allowed
 # (HALT/HALTED) so the model's exact tense doesn't have to be predicted.
 # It used to be matched case-INsensitively, which also swept up every
 # lower-case "halt"/"escalation" in ordinary prose — see BUG-24.
@@ -216,21 +216,22 @@ class RunConfig:
     # scouts it and carries straight on. Confirmed live (before Scout):
     # /sparkle:task's fast path already does the full TDD implementation inline (no
     # /sparkle:spec phases, no Implementation Roadmap for anything to
-    # iterate over), so the fixture goes straight from `task` to reflection.
+    # iterate over), so the fixture goes straight from `task` to verify.
     #
-    # `reflect` before `ship`: /sparkle:ship requires a reflection doc to
-    # exist first (confirmed live via its own phase-gate halt message;
-    # `commands/ship.md:127-128` still states the same precondition).
+    # `verify` before `close`: /sparkle:close requires the capture, which
+    # /sparkle:verify writes as its last step, to exist first (its phase gate,
+    # context/phase-gates.md § Phase Gate: /sparkle:close, ROADMAP.md Phase 101).
+    # Before that phase the stand-in was `reflect`; baselines recorded with it
+    # are not comparable to a run of this sequence.
     #
-    # `ship` replaced `archive` here in ROADMAP.md Phase 52 PR1. Phase 24
-    # folded /sparkle:archive into /sparkle:ship and this sequence was never
-    # updated, so every default run since has ended by invoking a command
-    # that does not exist.
+    # `close` was `ship` until ROADMAP.md Phase 101 renamed the command to match
+    # its stage, and `archive` before Phase 52 PR1. A stale name here ends every
+    # default run by invoking a command that does not exist (or only redirects).
     commands: list = field(
         default_factory=lambda: [
             ("task", '"{brief}" --slug {slug}'),
-            ("reflect", "{slug}"),
-            ("ship", "{slug}"),
+            ("verify", "{slug}"),
+            ("close", "{slug}"),
         ]
     )
     # Pre-declared answers for a known DECISION_NEEDED point, keyed by the
@@ -241,7 +242,7 @@ class RunConfig:
         default_factory=lambda: {"task": "Approve the Scout graph as shown, then continue."}
     )
     # Commands where a HALT/ESCALATION marker is an expected, graceful stop
-    # rather than a failure — e.g. "ship" hitting the PR-creation gate on
+    # rather than a failure — e.g. "close" hitting the PR-creation gate on
     # a local-only fixture with no `gh`/remote (docs/automation-notes.md
     # §3). Empty by default: a HALT/ESCALATION is a failure unless the
     # caller explicitly says otherwise for that command.

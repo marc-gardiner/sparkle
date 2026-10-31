@@ -8,7 +8,7 @@ ever runs as part of the default init flow, on first run when the user opts in.
 
 **What this builds**: the Learner Loop's backbone, per `docs/learner-loop-design.md` § 3-5 —
 a generated SBOM, a hand-kept toolchain manifest, and the first skill map derived from the two.
-It does not build the rest of the Learner Loop (ROADMAP.md Phase 71 Steps 1-4 — the ship-time
+It does not build the rest of the Learner Loop (ROADMAP.md Phase 71 Steps 1-4 — the close-time
 log entry, the plan-time preview, `/sparkle:learn`, measurement); those read `skill-map.yaml`
 once it exists but are not part of this step.
 
@@ -190,7 +190,7 @@ Read `templates/toolchain-template.yaml`, substitute the answers, write to
    This step does not run a calibration interview — that is project-specific content
    (`docs/learner-loop-design.md`'s intro note: a personal skill assessment stays out of a
    tracked repo) and is explicitly out of scope here. The human recalibrates by hand, or
-   through a future ship-time proposal (Phase 71 Step 1, not built yet).
+   through a future close-time proposal (Phase 71 Step 1, not built yet).
 
 5. **`future_arms` (§ 3.5, optional)**: if `product.md` or `architecture.md` names an
    approved-but-unbuilt dependency (a roadmap item, an "eventually we'll add X" note), add it
@@ -206,7 +206,7 @@ Read `templates/toolchain-template.yaml`, substitute the answers, write to
 mkdir -p .sparkle/.local/learning/log .sparkle/.local/learning/digest
 ```
 
-Both start empty — Phase 71 Step 1 (`/sparkle:ship` writing a log entry) and Step 3
+Both start empty — Phase 71 Step 1 (`/sparkle:close` writing a log entry) and Step 3
 (`/sparkle:learn` writing a digest) are what populate them; neither is built yet.
 
 ### Summary

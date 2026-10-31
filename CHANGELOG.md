@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Phase 101 (ROADMAP.md) cuts the stages to four: `spec -> build -> verify -> land`. This is the
+Phase 101 (ROADMAP.md) cuts the stages to four: `spec -> build -> verify -> close`. This is the
 first step; the rest lands before the major bump.
 
 ### Added
@@ -66,6 +66,45 @@ first step; the rest lands before the major bump.
   that ends `FAIL` writes no capture; a task whose verify was dropped (`**Verify dropped**` in the
   task file) runs the capture alone and says so. `/sparkle:reflect` is unchanged and stays the
   optional deeper look.
+
+- **`/sparkle:ship` now needs the capture, not a reflection.** Its phase gate checks that
+  `.sparkle/reflection/<slug>-capture.md` is on the branch tip (a reflection alone does not
+  stand in for it), in addition to the verify report or the human-written `**Verify dropped**`
+  line. Because the capture is only written once verify passed or was dropped, its presence also
+  shows the build was finished. Ship reads Extractable Learnings and Technical Debt & Future Work
+  from the capture, and from `<slug>-reflection.md` too when `/sparkle:reflect` was run. The plan
+  view (`scripts/scout-ready.sh`) shows `verify` as a task's next step until the capture exists,
+  where it showed `reflect`. The reflect gate itself is unchanged: `/sparkle:reflect` still needs
+  a finished build. The Hello World benchmark drives `task` -> `verify` -> `ship` and its smoke
+  check E4 looks for the capture; baselines recorded with `reflect` in the sequence are not
+  comparable to new runs.
+
+- **`/sparkle:ship` is now `/sparkle:close`.** The last stage is named for what it does: it
+  writes the close-out document the plan view reads as "done", folds the task's learnings into
+  the learned rules, and opens the PR. It never merges, which `ship` and `land` both implied.
+  `commands/ship.md` is a stub that prints "moved to `/sparkle:close`" and stops; it is removed
+  in the next major version. `context/ship/` is now `context/close/`, and "Phase Gate:
+  /sparkle:ship" in `phase-gates.md` is "Phase Gate: /sparkle:close". Every live reference
+  follows: commands, agents, context, scripts, hooks, templates, the benchmark skill, the README
+  and `CLAUDE.md` command tables. `scripts/scout-ready.sh` now shows `close` as the step of a task
+  that has its capture, and its tests follow. Dated design records and earlier changelog entries
+  keep the old name.
+
+- **Worktree and orphan cleanup run on their own at the end of `/sparkle:close`.** Nothing
+  starts them and the human decides nothing in the common case: the worktree is kept for the open
+  PR (removed at the first discovery after it merges, or by `/sparkle:go cleanup`), or removed
+  when the target is not protected and the work was merged locally. The orphaned-files gate still
+  runs before the push, because it protects work that a push or a removal would lose.
+  `commands/close.md` lost its `SHIP`/`learn`/`land` wording and the stale `learn.reflect` line
+  in `/sparkle:reflect`'s checklist is gone: a stage and its command share a name, so nothing maps
+  one to the other.
+
+- **The Hello World benchmark drives `task` -> `verify` -> `close`.** `benchmark/harness.py`
+  (commands and `expected_halt_commands`), `smoke.py`, `config.example.json`, the fixture's
+  `CLAUDE.md` and `product.md`, `scripts/hello-world-check.sh`, `skills/benchmark-compare` and the
+  `tests/python/test_benchmark_*.py` files follow. The stored baselines in `benchmark/baselines/`
+  were recorded with `reflect` in the sequence and need re-recording; they are not re-recorded
+  here.
 
 ### Removed
 

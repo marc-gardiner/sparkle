@@ -59,7 +59,7 @@ what you didn't print.
 - Name files descriptively: `.claude-logs/{command}-{timestamp}.log`.
 - After the command completes, use Read or Grep on the log file for analysis — do not re-run
   the command to see output you already discarded.
-- Clean up `.claude-logs/` at the end of each `/sparkle:build` or `/sparkle:ship` cycle.
+- Clean up `.claude-logs/` at the end of each `/sparkle:build` or `/sparkle:close` cycle.
 
 ```
 BAD (output lost — must re-run 8-minute test to see failures):

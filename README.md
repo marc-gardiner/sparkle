@@ -324,9 +324,9 @@ session picks up the next task. Each task has a route:
 ```
 request ──► Scout ──► you approve the graph ──► one task at a time:
 
-  fast (≤3 files, no open design question):   /sparkle:task <slug> → /sparkle:verify → /sparkle:ship
+  fast (≤3 files, no open design question):   /sparkle:task <slug> → /sparkle:verify → /sparkle:close
   full:                                       /sparkle:spec <slug> → (/sparkle:design) → /sparkle:build
-                                              → /sparkle:verify → /sparkle:reflect → /sparkle:ship
+                                              → /sparkle:verify → /sparkle:reflect → /sparkle:close
 ```
 
 `/sparkle:go` tells you which task is ready next. These routes are the [ideas above](#the-ideas-behind-it)
@@ -370,7 +370,7 @@ when its branch exists — so nothing has to be kept up to date by hand.
 | `/sparkle:build` | TDD implementation (one phase) | full |
 | `/sparkle:c4` | C4 architecture documentation (Code → Component → Container → Context) | Recommended after /sparkle:ignite on large brownfield codebases |
 | `/sparkle:reflect` | Task reflection and analysis | All |
-| `/sparkle:ship` | Close out task + open PR | All |
+| `/sparkle:close` | Close out task + open PR | All |
 | `/sparkle:verify` | Run the finished work the way a user would: a browser for a web app, the real command for anything else | full (after build) |
 | `/sparkle:rules-index` | Rebuild the agent-rules index so dispatched agents see recent edits | - |
 | `/sparkle:doctor` | Git/config health check (on-demand) | - |
@@ -459,7 +459,7 @@ TDD implementation workflow executing **one phase at a time**:
 6. **Documentation** - Update Sparkle files
 7. **Git Commit** - Commit phase changes
 
-Each phase's evidence (tests, mutation score, survivors, gate verdicts) is written to the task file's Trust Ledger, and `/sparkle:ship` renders it into a one-screen **trust package** in the PR body.
+Each phase's evidence (tests, mutation score, survivors, gate verdicts) is written to the task file's Trust Ledger, and `/sparkle:close` renders it into a one-screen **trust package** in the PR body.
 
 **Story Complete spec gate (opt-in).** If your project keeps its specification as a [Story Complete](https://github.com/marc-gardiner/story-complete) universe, set `universe_path` in `.sparkle/sparkle-config.md` (`## Story Complete`). Then `/sparkle:build` refuses to start until the universe exists and `nsm-validate` is installed, every phase's integration verification runs `nsm-validate` over the universe, and `/sparkle:task`'s fast path is told to run the same check before it commits — all through `scripts/spec-gate.sh`. The fast-path check is an instruction, not enforced: Test Continuity (Phase 18b) is meant to close that gap. A problem in the spec and a broken setup are reported as different results, and both stop the work. The check proves the universe is present and internally valid, not that the tests cover it (that is Test Continuity, ROADMAP.md Phase 18b). Leave the key empty and nothing changes.
 
@@ -534,7 +534,7 @@ Post-implementation analysis after all build phases complete:
 
 Output: `.sparkle/reflection/<slug>-reflection.md` + updated learned rules
 
-#### `/sparkle:ship`
+#### `/sparkle:close`
 Closes out completed tasks:
 - Writes a close-out document to `.sparkle/completed/`
 - Consolidates the task's learnings into `agent-rules/_learned/`
@@ -669,7 +669,7 @@ your-project/
 │   ├── creative/           # Design decision documents (/sparkle:design)
 │   ├── research/           # Options analyses (/sparkle:research)
 │   ├── reflection/         # Task reflection documents (/sparkle:reflect)
-│   ├── completed/          # Completed task close-out docs (/sparkle:ship)
+│   ├── completed/          # Completed task close-out docs (/sparkle:close)
 │   └── .local/             # Gitignored advisory cache
 └── ...your existing files
 ```

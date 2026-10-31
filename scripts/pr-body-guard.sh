@@ -11,7 +11,7 @@
 #
 #   --require-trust-package  adds B4 (the trust package, ROADMAP.md Phase 62). This
 #     is MODE SELECTION, not an override — it adds a check, never removes one.
-#     /sparkle:ship always passes it; a hand-written PR on this repo does not, which
+#     /sparkle:close always passes it; a hand-written PR on this repo does not, which
 #     keeps the rest of this gate § 1-universal. Same category as commit-guard's
 #     --expect. There is otherwise NO override/skip flag: a gate the caller can
 #     self-waive is not a gate. Same rule as scripts/commit-guard.sh.
@@ -50,7 +50,7 @@ shopt -s nocasematch   # bash 3.2-compatible case-insensitive [[ ]] matching
 die() { printf 'pr-body-guard: %s\n' "$1" >&2; exit 2; }
 
 # --require-trust-package is MODE SELECTION, not an override: it adds a check
-# (B4), it never removes one. /sparkle:ship always passes it; a hand-written PR
+# (B4), it never removes one. /sparkle:close always passes it; a hand-written PR
 # on this repo does not, which is what keeps the rest of this gate § 1-universal.
 # Same category as commit-guard's --expect.
 REQUIRE_TRUST_PACKAGE=0
@@ -159,7 +159,7 @@ fi
 
 # --- B4 the trust package (only with --require-trust-package) ----------------
 # The trust package (ROADMAP.md Phase 62, context/pr-conventions.md § 2.7) is a
-# generated evidence section /sparkle:ship assembles from the task file's Trust
+# generated evidence section /sparkle:close assembles from the task file's Trust
 # Ledger. Two facts, not opinions: the section is present and non-empty, and it
 # carries a non-empty "### Not covered" subsection — a package that lists only
 # green is an advert (Phase 62), so an empty "not covered" is treated as suspect.

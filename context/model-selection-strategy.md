@@ -61,7 +61,7 @@ a spec from raw requirements is Sonnet; rendering a spec from a vetted walk is H
 The following names the model tier of the **primary subagent each command dispatches
 to**, not the session model the command itself runs under — no command carries its own
 `model:` field; see § Build Phase Subagents for why this distinction matters for
-thin-dispatcher commands like `/sparkle:build` and `/sparkle:ship`.
+thin-dispatcher commands like `/sparkle:build` and `/sparkle:close`.
 
 Rows are **invocations, not files.** One command file can dispatch to different work, so
 the rows carry different tiers; that holds for the three `/sparkle:ignite` rows.
@@ -75,7 +75,7 @@ the rows carry different tiers; that holds for the three `/sparkle:ignite` rows.
 | `/sparkle:design` | **Sonnet** | Orchestration logic (delegates to subagents) |
 | `/sparkle:build` | **Sonnet** | Orchestration logic (delegates to subagents) |
 | `/sparkle:reflect` | **Sonnet** | Orchestration logic; spawns the Reflection Agent |
-| `/sparkle:ship` | **Haiku** | Structured documentation following templates |
+| `/sparkle:close` | **Haiku** | Structured documentation following templates |
 | `/sparkle:verify` | **Sonnet** | Orchestration logic (delegates to E2E walker, synthesizer, spec writer) |
 | `/sparkle:roadmap` | **Sonnet** | Product planning and feature management |
 | `/sparkle:c4` | **Sonnet** | Orchestration (delegates to c4-code, c4-component, c4-entity-aggregator, c4-glossary-aggregator, c4-container, c4-context, c4-annotator, c4-backlink, c4-verifier); makes grouping judgments between code-level docs and component synthesis |

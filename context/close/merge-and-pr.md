@@ -74,7 +74,7 @@ Options:
 2. Force push (DANGEROUS - only if you're sure):
    git push origin ${BRANCH} --force-with-lease
 
-Run /sparkle:ship again after resolving.
+Run /sparkle:close again after resolving.
 ```
 **STOP** - Do not proceed.
 
@@ -165,7 +165,7 @@ REVIEW: mutating change — learning consolidation modified/retired existing `_l
 
 ## Trust package
 
-[Generated — assemble it per ${CLAUDE_PLUGIN_ROOT}/context/ship/trust-package.md from the
+[Generated — assemble it per ${CLAUDE_PLUGIN_ROOT}/context/close/trust-package.md from the
 task file's ## Trust Ledger blocks, the E2E report, and the reflection. One screen: one
 line per evidence class (Tests, Mutation, Adversarial tests, Standards, E2E, Human gates),
 then a `### Not covered` list. Transcribe and cite — compute nothing. § 2.7.
@@ -197,7 +197,7 @@ bash "${CLAUDE_PLUGIN_ROOT}/scripts/pr-body-guard.sh" --require-trust-package "$
 ```
 
 **`--require-trust-package` adds the B4 check** (the trust package and its `### Not covered`
-subsection are present and non-empty). It is **mode selection, not an override** — `/sparkle:ship`
+subsection are present and non-empty). It is **mode selection, not an override** — `/sparkle:close`
 always passes it; a hand-written PR does not. It never removes a check.
 
 **Obey the exit code — this command does not decide.** Exit 0 proceeds (warnings may have
@@ -312,7 +312,7 @@ Your local ${TARGET_BRANCH} is [N] commits behind origin/${TARGET_BRANCH}.
 Please update:
   git pull origin ${TARGET_BRANCH}
 
-Then run /sparkle:ship again.
+Then run /sparkle:close again.
 ```
 **STOP** - Do not proceed.
 
@@ -340,25 +340,25 @@ Resolution options:
    - Resolve conflicts
    - git add .
    - git commit
-   - Run /sparkle:ship again
+   - Run /sparkle:close again
 
 2. Accept Target Branch (Discard Feature Changes):
    - git checkout --theirs .
    - git add .
    - git commit
-   - Run /sparkle:ship again
+   - Run /sparkle:close again
 
 3. Accept Feature (Override Target):
    - git checkout --ours .
    - git add .
    - git commit
-   - Run /sparkle:ship again
+   - Run /sparkle:close again
 
 4. Abort Merge:
    - git merge --abort
    - Reconsider merge strategy
 
-Please resolve conflicts and run /sparkle:ship again.
+Please resolve conflicts and run /sparkle:close again.
 ```
 **STOP** - Do not proceed.
 

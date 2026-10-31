@@ -24,6 +24,6 @@ belongs in a different, heavier fixture, not here.
 
 ### Commands
 
-Standard Sparkle commands apply: `/sparkle:task`, `/sparkle:reflect`,
-`/sparkle:ship`, `/sparkle:doctor`. See the Sparkle plugin's own
+Standard Sparkle commands apply: `/sparkle:task`, `/sparkle:verify`,
+`/sparkle:close`, `/sparkle:doctor`. See the Sparkle plugin's own
 `CLAUDE.md` for the full command/agent roster.

@@ -302,7 +302,7 @@ Always output a JSON object with these fields:
 | Created by | `/sparkle:spec` (off `origin/<pr_target>`) | `/sparkle:task` (off `origin/<pr_target>`) |
 | Worktree | `<worktree_root>/feature-<slug>/` | `<worktree_root>/task-<slug>/` |
 | Phase commits | All phases commit to the feature branch | All commits to the task branch |
-| Reaches `metadata_branch` | via PR opened by `/sparkle:ship` | via PR |
+| Reaches `metadata_branch` | via PR opened by `/sparkle:close` | via PR |
 
 ---
 

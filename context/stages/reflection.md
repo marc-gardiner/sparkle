@@ -94,7 +94,7 @@ Mark reflection complete in `.sparkle/tasks/<slug>.md` (on the feature branch) a
 - Ecosystem evaluated? [YES/NO]
 - Reflection doc created? [YES/NO]
 
-→ Next: /sparkle:ship
+→ Next: /sparkle:close
 ```
 
 ## Ecosystem Evaluation Guidelines

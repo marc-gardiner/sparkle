@@ -6,7 +6,7 @@ a candidate run against one of these.
 ## Anchors
 
 **`hello-world-9.3.1.json`** — promoted 2026-10-28. It is run c of three
-(`task` → `reflect` → `ship`, Opus 5.5 pinned, ship halting at the PR gate on the
+(`task` → `reflect` → `ship` — before Phase 101 swapped `reflect` for `verify`; Opus 5.5 pinned, ship halting at the PR gate on the
 fixture's missing remote). The three runs, each with `gate_passed: true` and
 `rates_verified: true`:
 
