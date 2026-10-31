@@ -34,7 +34,19 @@ a script, writes it, gates it, and shows it to a human.
      will produce (`.sparkle/creative/<slug>-<type>.md`). Tasks that depend on the answer are
      blocked by it.
    - A task blocked by another must name it in `blocked_by`. Do not create loops.
-5. **Estimate each task's context use.** Count what the session will read (its files, their
+5. **Choose each task's steps.** Start with every step kept: `spec`, `design`, `build`, `verify`,
+   `close`, and build's quality steps `tests-first`, `verifier`, `standards`, `adversarial`
+   (`taxonomy://SCOUT_TASK_FIELDS`, which is the only list; do not invent a step). Drop a step
+   only when you can say in one line why this task does not need it, and write that line.
+   - A step you cannot justify dropping stays in.
+   - The quality steps are what proves the work. Drop one only as a stated exception, name the
+     specific reason (for example "a rename, nothing to mutate"), and expect the human to be
+     asked about it on its own. "The task is small" is not a reason to drop one.
+   - Until `/sparkle:task` runs the quality steps itself, a task that touches at most 3 files
+     and has no open design question drops `spec` and `design` ("touches at most 3 files", "no
+     open design question"). Every other task keeps both. A design task keeps both.
+   - Dropping `build` drops its four quality steps with it; do not list them.
+6. **Estimate each task's context use.** Count what the session will read (its files, their
    tests, the callers it must check, the Sparkle files), what it will write, and the test and
    tool output it will see. Give one number. It must be at least the size of the files.
 
@@ -48,11 +60,15 @@ Return only this, one block per task, in the order they should run:
   blocked_by: [<slug>, ...]
   files: [<path relative to the repo root>, ...]
   design_questions: <count>
+  steps: [<each step kept, from the closed set>]
+  dropped: [<step>: <one-line reason>; <step>: <one-line reason>]
   est_context_tokens: <whole number>
   questions:
     - <each open design question, one line>
   why: <one or two lines: why this is one task and not two>
 ```
+
+`dropped` is `[]` when nothing is dropped.
 
 Then one line: `split: <n> task(s)`.
 
@@ -60,6 +76,9 @@ Then one line: `split: <n> task(s)`.
 
 - **Every path is real or is a file the task will create.** A path you did not open is a guess;
   open it or leave it out.
+- **Every step is kept or dropped, never silent.** Each step in the closed set appears in `steps` or in
+  `dropped` with a reason (the four quality steps may be left out of both when `build` is
+  dropped). Separate `dropped` entries with `;`, not `,`: a reason may contain commas.
 - **No levels.** Do not say Level 1-4 or classify the request by size. The script measures; you
   trace and split.
 - **No acceptance criteria.** They are written when the task starts.

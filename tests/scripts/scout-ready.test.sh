@@ -296,3 +296,103 @@ expect_out "task/a-task	Sparkle Test	task"
 run_guard --root "$r" "$F"
 t "B1: without --base, the base is --ref, and devline's commit counts as the branch's"
 expect_out "task/a-task	Sparkle Test	verify"
+
+# --- the step list (ROADMAP.md Phase 100): dropped steps ---
+
+# entry_d <slug> <blocked_by> <route> <dropped> — an entry that carries a dropped list.
+entry_d() {
+  printf '  - slug: %s\n    goal: g\n    blocked_by: %s\n    route: %s\n    dropped: %s\n' "$1" "$2" "$3" "$4"
+}
+
+# row <slug> — the output line for that task.
+row() { printf '%s\n' "$OUTPUT" | grep "^$1	"; }
+
+# expect_row <slug> <exact line> — the task's whole line, not a substring of it.
+expect_row() {
+  local got
+  got=$(row "$1")
+  if [ "$got" = "$2" ]; then _ok; else _no "expected row: $2"; printf '        got: %s\n' "$got"; fi
+}
+
+# mk_dropped_repo <entry>... — a repo whose feature file holds just those entries.
+mk_dropped_repo() {
+  local rr
+  rr=$(mk_repo)
+  mkdir -p "$rr/.sparkle/roadmap" "$rr/.sparkle/completed"
+  { printf -- '---\nversion: next\ntasks:\n'; printf '%s\n' "$@"; printf -- 'created: 2026-10-31\n---\n'; } > "$rr/.sparkle/roadmap/feat.md"
+  git -C "$rr" add -A && git -C "$rr" commit -qm "graph"
+  printf '%s' "$rr"
+}
+
+t "X1: a ready task lists the steps it drops as a last column, names only"
+r=$(mk_dropped_repo "$(entry_d a-task '[]' fast '[spec: tiny, one file; design: no open design question]')")
+F="$r/.sparkle/roadmap/feat.md"
+run_guard --root "$r" "$F"
+expect_exit 0
+expect_row a-task "a-task	ready	fast	-	-	-	-	-	-	spec,design"
+
+t "X2: a task that drops nothing shows - in the dropped column"
+r=$(mk_dropped_repo "$(entry_d a-task '[]' full '[]')")
+F="$r/.sparkle/roadmap/feat.md"
+run_guard --root "$r" "$F"
+expect_row a-task "a-task	ready	full	-	-	-	-	-	-	-"
+
+t "X3: a graph written before the step list (no dropped field) still reads, with - in the column"
+r=$(mk_graph_repo)
+F="$r/.sparkle/roadmap/feat.md"
+run_guard --root "$r" "$F"
+expect_exit 0
+expect_row a-task "a-task	ready	fast	-	-	-	-	-	-	-"
+
+t "X4: blocked and done rows carry the dropped column too"
+r=$(mk_dropped_repo "$(entry_d a-task '[]' fast '[spec: tiny]')" "$(entry_d b-task '[a-task]' fast '[spec: tiny; verify: nothing a user sees]')")
+F="$r/.sparkle/roadmap/feat.md"
+run_guard --root "$r" "$F"
+expect_row b-task "b-task	blocked	fast	a-task	-	-	-	-	-	spec,verify"
+close_out "$r" a-task
+run_guard --root "$r" "$F"
+expect_row a-task "a-task	done	fast	-	-	-	-	-	-	spec"
+
+t "X5: a fast task that dropped verify is at close once its code is committed, with no capture"
+r=$(mk_dropped_repo "$(entry_d a-task '[]' fast '[spec: tiny; verify: nothing a user sees]')")
+F="$r/.sparkle/roadmap/feat.md"
+on_branch "$r" task/a-task .sparkle/tasks/a-task.md "# a-task"
+on_branch "$r" task/a-task src/a.txt "change"
+run_guard --root "$r" "$F"
+expect_out "task/a-task	Sparkle Test	close"
+
+t "X5: the same task keeping verify is still at verify"
+r=$(mk_dropped_repo "$(entry_d a-task '[]' fast '[spec: tiny]')")
+F="$r/.sparkle/roadmap/feat.md"
+on_branch "$r" task/a-task .sparkle/tasks/a-task.md "# a-task"
+on_branch "$r" task/a-task src/a.txt "change"
+run_guard --root "$r" "$F"
+expect_out "task/a-task	Sparkle Test	verify"
+
+t "X6: a fast task that dropped verify but has not changed code is still at task"
+r=$(mk_dropped_repo "$(entry_d a-task '[]' fast '[spec: tiny; verify: nothing a user sees]')")
+F="$r/.sparkle/roadmap/feat.md"
+on_branch "$r" task/a-task .sparkle/tasks/a-task.md "# a-task"
+run_guard --root "$r" "$F"
+expect_out "task/a-task	Sparkle Test	task"
+
+t "X7: a full task that dropped design is not sent to design by an open design in its task file"
+r=$(mk_dropped_repo "$(entry_d b-task '[]' full '[design: no open design question]')")
+F="$r/.sparkle/roadmap/feat.md"
+on_branch "$r" feature/b-task "$TASKF" "$(full_task "$TWO" '' '- [ ] Architecture design → pending')"
+run_guard --root "$r" "$F"
+expect_out "	build phase 1/2"
+
+t "X7: the same task keeping design is sent to design"
+r=$(mk_dropped_repo "$(entry_d b-task '[]' full '[]')")
+F="$r/.sparkle/roadmap/feat.md"
+on_branch "$r" feature/b-task "$TASKF" "$(full_task "$TWO" '' '- [ ] Architecture design → pending')"
+run_guard --root "$r" "$F"
+expect_out "	design"
+
+t "X8: a full task that dropped verify is at close once every phase is built and approved, with no capture"
+r=$(mk_dropped_repo "$(entry_d b-task '[]' full '[verify: nothing a user sees]')")
+F="$r/.sparkle/roadmap/feat.md"
+on_branch "$r" feature/b-task "$TASKF" "$(full_task '- [x] Phase 1: parse' "$(block 1 approved)")"
+run_guard --root "$r" "$F"
+expect_out "	close"

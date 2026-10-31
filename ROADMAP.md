@@ -222,7 +222,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **89** | Scout — read the code, split a request into a graph of session-sized tasks, delete the levels | **Immediate priority (Marc, 2026-10-29).** Its number is its arrival order, not its position. Scout, the graph and the removal of the levels shipped in 10.0.0. **Restated 2026-10-30:** the model sweep, its test tasks and the cost pricing are dropped. Left: write the model rule as a design, make dispatch read it and warn on an override, run Scout on demand, and feed overruns back as scouting reports. The `/sparkle:plan` deletion became a rename (Phase 101). |
 | **98** | A home for acceptance criteria | No longer gates a deletion (Phase 101 renames plan to spec, so the Spec Writer stays). Still settle it before Phase 87 fixes its registry entry shape, so "done" is defined once. |
 | **99** | A repo map at ignite, and C4 built from it by scripts where it can be | Independent to start. Scout is the first reader (Phase 89). The extraction-tool decision (awk, ctags or tree-sitter) comes first, because it decides whether Sparkle gains an install dependency. |
-| **100** | Scout justifies the steps a task skips; fast and full go away | The step list is a closed set: the four stages (Phase 101) plus `design` and build's quality steps. No longer behind 98. |
+| **100** | Scout justifies the steps a task skips; fast and full go away | The step list is a closed set: the four stages (Phase 101) plus `design` and build's quality steps. No longer behind 98. **First slice shipped in 13.0.0:** the step list in the graph and its gate. Left: run the quality steps on every implementation, then remove `fast`, `full` and `route`. |
 | **101** | Four stages: spec, build, verify, close | **Decided 2026-10-30 (Marc).** `plan` becomes `spec`, `ship` becomes `close`, verify is a required stage that adapts to the project, learn folds into verify and close, and `reflect` stays optional. Take it with 89's remaining work and ahead of 79, whose inventory it shrinks. Released in 12.0.0; two items are open (verify in the step list, waits on 100; the Hello World run and baselines). |
 
 **Phases 27–34 have no ordering constraint among themselves.** They are numbered so the file has
@@ -5194,15 +5194,20 @@ the human approves, not a side effect of a route.
 adversarial agent runs, and `scripts/commit-guard.sh` C6 (which checks those agents ran) fires only
 at build Step 11, which a fast task never reaches.
 
-- [ ] **Replace each task's `route` with a list of the steps it runs.** Scout's graph carries, per
-      task, the steps it keeps and, for each step it drops, a one-line reason.
-- [ ] **Gate the reasons.** `scripts/scout-graph-check.sh` fails a task that drops a step with no
-      reason, and fails one that drops a quality step (tests first, verifier, standards,
-      adversarial) without one. The human sees the reasons in the table they approve.
+**First slice shipped (13.0.0).** Each task in Scout's graph carries `steps` and `dropped` (a
+reason for every step it drops), the closed set of steps lives in `taxonomy://SCOUT_TASK_FIELDS`,
+`scripts/scout-graph-check.sh` gates it (G11-G16), and the approval table shows a dropped quality
+step in its own marked row. `route` is still in the graph, derived from `steps` and checked
+against them (G16), because `/sparkle:task` reads it. What is left:
+
 - [ ] **Run the quality steps on every implementation by default**, including what `/sparkle:task`
       runs today, and extend C6 (or a sibling check) to cover whatever replaces the fast path.
+      Until this lands a fast task's `steps` names quality steps the command does not run.
 - [ ] **Remove `fast` and `full` from the commands, docs and taxonomy** once the above holds
-      (`context/scout.md`, `commands/task.md`, `commands/plan.md`, the guides).
+      (`context/scout.md`, `commands/task.md`, `commands/spec.md`, `commands/go.md`, the guides),
+      and with them the `route` field, `SCOUT_ROUTES` and G16. `/sparkle:task` then reads `steps`.
+- [ ] **Give a small request a one-task graph, written silently (D4).** The schema holds it
+      already (`dropped: []`); `/sparkle:task`'s front door does not write it yet.
 - [ ] **Say what is deliberately out of scope.** No fixed catalogue of plan patterns: Scout derives
       the steps from the task, it does not pick from a menu.
 
@@ -5211,9 +5216,11 @@ at build Step 11, which a fast task never reaches.
 quality steps (tests first, verifier, standards, adversarial). D2: Phase 98 does not gate this
 phase any more; the Spec Writer stays under `/sparkle:spec`.
 
-**Open decisions.** D3: may the same human gate that approves the graph approve dropping a quality
-step, or does that need a stronger one? D4: Phase 89 now runs Scout on demand, so what does a small
-request with no graph run? It needs a step list too. Settle it here.
+**Decided 2026-10-31 (Marc).** D3: the same human gate that approves the graph also approves
+dropping a quality step. A dropped quality step is shown in its own clearly marked row in the table
+the human approves, so it cannot be approved by accident. D4: a small request with no graph gets a
+one-task graph written silently, carrying the full step list. Nothing special-cases "no graph", and
+the human still sees the steps.
 
 ---
 

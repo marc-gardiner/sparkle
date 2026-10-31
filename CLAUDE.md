@@ -6,7 +6,7 @@ A Claude Code plugin implementing an agentic build workflow with structured task
 
 This plugin provides a complete development workflow system for Claude Code with:
 - **Slash commands** for task lifecycle management (one `/sparkle:go` entrypoint, one `/sparkle:brainstorm` conversational entrypoint + explicit aliases; `/sparkle:ignite` carries subcommands)
-- **Scout** — splits a request into a human-approved graph of session-sized tasks, each with a measured token budget and a route (fast or full)
+- **Scout** — splits a request into a human-approved graph of session-sized tasks, each with a measured token budget, a route (fast or full) and the steps it keeps or drops
 - **Subagent delegation** to specialized agents, to prevent context window overflow
 - **TDD enforcement** with batched test execution
 - **Progressive context loading** to minimize token usage
@@ -201,7 +201,7 @@ sparkle/
 │   ├── adversarial-guard.sh     # AV1…AV6: every test the adversarial verifier keeps carries its clean-pass/variant-fail proof (build Step 8b)
 │   ├── spec-gate.sh             # opt-in Story Complete gate: nsm-validate over sparkle-config's universe_path (build entry, Step 7.4, task fast path)
 │   ├── scout-measure.sh         # Scout's script half: tokens, dependents and covering tests for a task's files (Phase 89)
-│   ├── scout-graph-check.sh     # G1…G10 over Scout's task graph: fields, budgets, blocked_by, no loops, measurements real
+│   ├── scout-graph-check.sh     # G1…G16 over Scout's task graph: fields, budgets, blocked_by, no loops, measurements real, every step kept or dropped with a reason
 │   ├── scout-ready.sh           # the plan view: each task done (model, tokens) / in progress (owner, step) / ready / blocked, read from git
 │   ├── closeout-usage.sh        # a close-out's usage lines: models, tokens used, Scout's estimate beside them (Phase 97)
 │   ├── capture-facts.sh         # the numbers half of verify's capture: Trust Ledger, guard log, fix loops, usage (Phase 101)
@@ -266,7 +266,12 @@ goes through **Scout** (`context/scout.md`): `scout-agent` traces it through the
 proposes a split, `scripts/scout-measure.sh` measures each task's files, and
 `scripts/scout-graph-check.sh` gates the graph — fields, no loops, every task under its
 context budget (40% of the window by default). A human approves the graph, and it is
-saved as `tasks:` in `.sparkle/roadmap/<feat-slug>.md`. Each task has a route:
+saved as `tasks:` in `.sparkle/roadmap/<feat-slug>.md`. Each task also lists the steps it
+keeps (`steps`) and the steps it drops, each with a one-line reason (`dropped`); the closed set is
+`spec`, `design`, `build`, `verify`, `close` and build's quality steps (`tests-first`, `verifier`,
+`standards`, `adversarial`). A dropped quality step is shown to the human in its own marked row.
+Each task has a route, which is now derived from those lists (`fast` when `spec` is dropped) and
+is removed by the rest of ROADMAP.md Phase 100:
 
 | Route | When Scout picks it | Workflow |
 |-------|---------------------|----------|

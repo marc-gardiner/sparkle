@@ -48,6 +48,12 @@
 #          parser scripts/phase-approval-check.sh uses, so the step named here and the
 #          gate that command runs agree.
 #
+# A step the task dropped (its `dropped:` list in the graph, ROADMAP.md Phase 100) is never
+# the next step: with `design` dropped the design rule above is skipped, and with `verify`
+# dropped a task that has finished building is at close. The rest of the list is not read
+# here; scripts/scout-graph-check.sh is what checks it. The graph's `route` still picks
+# the branch prefix and which rule list applies, until a later slice of Phase 100 removes it.
+#
 # For a done task it also says how the task was done, from its close-out on <ref>:
 #
 #   model   the close-out's `- Models:` line (most tokens first)
@@ -68,6 +74,7 @@
 # Output, tab-separated, one line per task in file order:
 #   <slug>  done|in-progress|ready|blocked  route  <blocked-by slugs not done, or ->
 #           <branch or ->  <owner or ->  <step or ->  <model or ->  <tokens or ->
+#           <dropped steps, comma-separated, or ->
 # Columns are only ever appended, so a reader of the first ones keeps working.
 # then one line:
 #   next  <slug of the first ready task, or ->
@@ -131,6 +138,24 @@ show_at() {
   [ -n "$oid" ] && git -C "$ROOT" cat-file blob "$oid"
 }
 
+# dropped_of <task-index> — the names of the steps the task drops, comma-separated, or -.
+# The graph's `dropped:` value is `[step: reason; step: reason]`; only the names are wanted.
+dropped_of() {
+  local v="${VAL[$1:dropped]:-}" entry out="" name
+  local -a parts=()
+  v="${v#[}"; v="${v%]}"
+  IFS=';' read -r -a parts <<< "$v"
+  for entry in "${parts[@]}"; do
+    name="${entry%%:*}"
+    name="${name#"${name%%[![:space:]]*}"}"; name="${name%"${name##*[![:space:]]}"}"
+    [ -n "$name" ] && out="${out:+$out,}$name"
+  done
+  printf '%s' "${out:--}"
+}
+
+# is_dropped <csv> <step> — whether <step> is among the comma-separated names.
+is_dropped() { case ",$1," in *",$2,"*) return 0 ;; esac; return 1; }
+
 # branch_of <slug> <route> — the task's branch, as a short ref name, or nothing.
 branch_of() {
   local first=feature second=task p
@@ -175,9 +200,9 @@ owner_of() {
   printf '%s%s' "$name" "$note"
 }
 
-# step_of <slug> <route> <branch> — the rules are in the header, in the same order.
+# step_of <slug> <route> <branch> <dropped> — the rules are in the header, in the same order.
 step_of() {
-  local s="$1" route="$2" b="$3"
+  local s="$1" route="$2" b="$3" dropped="${4:--}"
   if [ "$route" = fast ]; then
     if [ -z "$(git -C "$ROOT" log --format= --name-only "$BASE..$b" -- . ':(exclude).sparkle' 2>/dev/null)" ]; then
       printf 'task'; return
@@ -196,7 +221,7 @@ step_of() {
       esac
     done < <(printf '%s\n' "$task" | awk -f "$SCRIPT_DIR/lib/task-phases.awk")
     [ "$real" = 1 ] || { printf 'plan'; return; }
-    if [ "$design" = 1 ] && ! git -C "$ROOT" ls-tree --name-only "$b" .sparkle/creative/ 2>/dev/null \
+    if [ "$design" = 1 ] && ! is_dropped "$dropped" design && ! git -C "$ROOT" ls-tree --name-only "$b" .sparkle/creative/ 2>/dev/null \
          | sed 's#.*/##' | awk -v p="$s-" 'index($0, p) == 1 { f = 1 } END { exit (f ? 0 : 1) }'; then
       printf 'design'; return
     fi
@@ -214,7 +239,7 @@ step_of() {
     done
     [ -z "$first_open" ] || { printf 'build phase %s/%s' "$first_open" "${#order[@]}"; return; }
   fi
-  if [ -n "$(git -C "$ROOT" ls-tree --name-only "$b" -- ".sparkle/reflection/$s-capture.md" 2>/dev/null)" ]; then
+  if is_dropped "$dropped" verify || [ -n "$(git -C "$ROOT" ls-tree --name-only "$b" -- ".sparkle/reflection/$s-capture.md" 2>/dev/null)" ]; then
     printf 'close'
   else
     printf 'verify'
@@ -239,8 +264,9 @@ next="-"
 for ((i = 1; i <= N; i++)); do
   s="${VAL[$i:slug]:-task-$i}"
   route="${VAL[$i:route]:--}"
+  dropped=$(dropped_of "$i")
   if [ -n "${DONE[$s]+x}" ]; then
-    printf '%s\tdone\t%s\t-\t-\t-\t-\t%s\n' "$s" "$route" "$(usage_of "$s")"
+    printf '%s\tdone\t%s\t-\t-\t-\t-\t%s\t%s\n' "$s" "$route" "$(usage_of "$s")" "$dropped"
     continue
   fi
   waiting=""
@@ -254,13 +280,13 @@ for ((i = 1; i <= N; i++)); do
   done
   branch=$(branch_of "$s" "$route")
   if [ -n "$branch" ]; then
-    printf '%s\tin-progress\t%s\t%s\t%s\t%s\t%s\t-\t-\n' "$s" "$route" "${waiting:--}" \
-      "$branch" "$(owner_of "$branch")" "$(step_of "$s" "$route" "$branch")"
+    printf '%s\tin-progress\t%s\t%s\t%s\t%s\t%s\t-\t-\t%s\n' "$s" "$route" "${waiting:--}" \
+      "$branch" "$(owner_of "$branch")" "$(step_of "$s" "$route" "$branch" "$dropped")" "$dropped"
   elif [ -z "$waiting" ]; then
-    printf '%s\tready\t%s\t-\t-\t-\t-\t-\t-\n' "$s" "$route"
+    printf '%s\tready\t%s\t-\t-\t-\t-\t-\t-\t%s\n' "$s" "$route" "$dropped"
     [ "$next" = "-" ] && next="$s"
   else
-    printf '%s\tblocked\t%s\t%s\t-\t-\t-\t-\t-\n' "$s" "$route" "$waiting"
+    printf '%s\tblocked\t%s\t%s\t-\t-\t-\t-\t-\t%s\n' "$s" "$route" "$waiting" "$dropped"
   fi
 done
 printf 'next\t%s\n' "$next"

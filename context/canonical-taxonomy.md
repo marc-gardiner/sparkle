@@ -330,7 +330,9 @@ REQUIRED FIELDS:
   slug                 [a-z0-9-], at most 60 characters, unique in the file (context/slug-rules.md)
   goal                 one line: what is different when this task is done
   blocked_by           inline list of slugs in this file; [] when nothing blocks it
-  route                see ROUTE VALUES
+  route                see ROUTE VALUES (interim: derived from steps, goes away with Phase 100's next slice)
+  steps                inline list of the steps this task runs, from STEP VALUES and QUALITY STEP VALUES
+  dropped              inline list of steps skipped, each `step: one-line reason`, joined by `;` ([] if none)
   model                see MODEL VALUES
   effort               see EFFORT VALUES
   est_context_tokens   Scout's estimate of the session's context use; at or under the model's budget
@@ -346,6 +348,34 @@ ROUTE VALUES (exact strings, case-sensitive):
   fast    /sparkle:task's fast path: one TDD agent, one affected-test run, one commit
   full    the full /sparkle:build pipeline
 ```
+
+`route` is read only by `/sparkle:task` and the plan view until Phase 100 removes it. It is no
+longer chosen on its own: `fast` means the task drops `spec`, `full` means it keeps it, and
+`scripts/scout-graph-check.sh` (G16) fails a task whose `route` and `steps` disagree.
+
+Every step below is either kept (in `steps`) or dropped (in `dropped`, with a reason). A step
+in neither is a step Scout dropped without saying so, and the gate fails it.
+
+```
+STEP VALUES (exact strings, case-sensitive):
+  spec     /sparkle:spec: the acceptance criteria, the tests and the phases
+  design   /sparkle:design: record which option was chosen, and why
+  build    /sparkle:build, or the fast path's one TDD run
+  verify   /sparkle:verify: run the finished work the way a user would
+  close    /sparkle:close: the close-out document and the pull request
+```
+
+```
+QUALITY STEP VALUES (exact strings, case-sensitive):
+  tests-first   build's TDD agent writes the failing tests before the code
+  verifier      build Step 7: the full test suite, build and lint
+  standards     build Step 8a: the diff against the project's rules, security and architecture
+  adversarial   build Step 8b: mutation and edge-case tests that must catch something
+```
+
+The quality steps are what prove the work. They are kept by default; a task drops one only as a
+stated exception, and the human approves it in its own marked row (`context/scout.md` S5). They
+are parts of `build`, so a task that drops `build` drops them with it and need not list them.
 
 ```
 MODEL VALUES (exact strings, case-sensitive):

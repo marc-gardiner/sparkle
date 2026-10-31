@@ -35,8 +35,8 @@ Dispatch the Scout agent (synchronous — `context/subagent-dispatch.md`):
 ```
 
 It returns a proposed split: per task a slug, a one-line goal, the files it touches,
-`blocked_by`, the open design questions it found, and its estimate of the session's context use.
-It writes nothing.
+`blocked_by`, the open design questions it found, its estimate of the session's context use, and
+the steps it keeps and the steps it drops, each drop with a reason. It writes nothing.
 
 ### S2. Measure (the script half)
 
@@ -59,17 +59,42 @@ today, so the fields are set by this interim rule and nothing else:
 |---|---|
 | `model` | `sonnet` (the TDD agent's frontmatter) |
 | `effort` | `medium` (the TDD agent's frontmatter) |
-| `route` | `fast` when the task touches at most 3 files and has no open design question; otherwise `full` |
+| `steps`, `dropped` | the agent's lists, checked by the gate (S4). Every step starts kept; see "Steps" below |
+| `route` | derived from `steps`, never chosen on its own: `fast` when `spec` is dropped, otherwise `full` |
 | `est_context_tokens` | the agent's estimate, never below `measured_tokens` |
 
-The 3-file line is the old Level 1 indicator (files changed 1-3), kept so routing does not move
-until Phase 100 replaces the two routes.
+`route` stays in the graph for now only because `/sparkle:task` and the plan view read it to
+pick a path. Phase 100's next slice removes it; until then G16 fails a graph whose `route` and
+`steps` disagree, so there is one answer, not two.
 
-An open design question becomes **its own task** ahead of the tasks it blocks: route `full`,
-`files` the design record it will write (`.sparkle/creative/<slug>-<type>.md`). It starts like
-any `full` task, with `/sparkle:spec <slug>`, whose design fork sends it on to `/sparkle:design`.
+An open design question becomes **its own task** ahead of the tasks it blocks. It keeps `spec`
+and `design` (so `route` is `full`), and its `files` are the design record it will write
+(`.sparkle/creative/<slug>-<type>.md`). It starts with `/sparkle:spec <slug>`, whose design fork
+sends it on to `/sparkle:design`.
 The tasks that depend on the answer list it in `blocked_by`, so none of them can start until the
 design task's close-out lands.
+
+#### Steps
+
+The closed set (`taxonomy://SCOUT_TASK_FIELDS`, so the gate and this page cannot disagree):
+`spec`, `design`, `build`, `verify`, `close`, and build's four quality steps, `tests-first`,
+`verifier`, `standards`, `adversarial`. Each task keeps a step (it is in `steps`) or drops it (it
+is in `dropped`, as `step: one-line reason`). A step in neither is a step dropped without a word,
+and the gate fails it.
+
+- **Everything stays unless Scout can say why it goes.** A step Scout cannot justify dropping
+  stays in. There is no menu of plan patterns: Scout derives the list from the task.
+- **The quality steps are the default for every implementation.** They are what proves the work.
+  Dropping one is a stated exception, and the human approves it in its own marked row (S5), not
+  as a side effect of the task being small. They are parts of `build`: a task that drops `build`
+  drops them with it, and `build`'s reason covers them.
+- **Interim rule for `spec` and `design`.** A task that touches at most 3 files and has no open
+  design question drops both, with the reasons "touches at most 3 files" and "no open design
+  question" (the old Level 1 line, kept so `/sparkle:task`'s path does not move). Every other
+  task keeps both.
+- **`steps` is what the task is meant to run, not yet a record of what the command did.**
+  `/sparkle:task`'s fast path still runs only the TDD agent; running the quality steps on it is
+  Phase 100's next slice (ROADMAP.md Phase 100, "Run the quality steps on every implementation").
 
 ### S4. Write the graph and gate it
 
@@ -81,17 +106,40 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/scout-graph-check.sh .sparkle/roadmap/<feat-s
 ```
 
 Exit 1 means fix and re-run; never show a failing graph to the human. An over-budget task (G8)
-is split into two tasks and both are re-measured. There is no override flag.
+is split into two tasks and both are re-measured. A dropped step with no reason (G12, G13), a
+step in neither list (G14) and a `route` that disagrees with `steps` (G16) are fixed the same
+way. There is no override flag.
+
+On a pass the gate also prints one `note  DROPPED QUALITY STEP  <task>  <step>  <reason>` line
+for every quality step a task drops. Copy those lines into the table in S5; do not retype them.
 
 ### S5. Approval (the one human gate)
 
-Show the graph as a table — slug, goal, blocked by, route, files, measured tokens, estimate — and
-ask for approval. The human may edit any field. After an edit, re-run S2 for any task whose
-`files` changed, then S4. Do not continue until the human approves and the gate passes.
+Show the graph as a table — slug, goal, blocked by, steps dropped (each with its reason), files,
+measured tokens, estimate — and ask for approval. Then show the quality steps the graph drops, in
+their own block under it, copied from the gate's `note` lines:
 
-With no one to ask (a headless `claude -p` run), end the reply with the table and a line that
-starts `DECISION_NEEDED: approve Scout graph`, and stop. The caller answers in the next turn —
-the benchmark harness does this from a declared resolution. Never treat silence as approval.
+```
+QUALITY STEPS DROPPED — approving this graph approves each of these
+
+| task          | quality step dropped | reason                           |
+|---------------|----------------------|----------------------------------|
+| login-form    | adversarial          | a rename, nothing to mutate      |
+```
+
+With none, print `Quality steps dropped: none.` so the human can see there are none. The same
+approval covers both: one gate, not a second one for quality steps (Phase 100, D3). The marked
+block is what keeps a dropped quality step from being approved by accident.
+
+The human may edit any field, and dropping or restoring a step is an edit like any other. After
+an edit, re-run S2 for any task whose `files` changed, then S4. Do not continue until the human
+approves and the gate passes.
+
+With no one to ask (a headless `claude -p` run), end the reply with the table, the marked block,
+and a line that starts `DECISION_NEEDED: approve Scout graph` (add
+` — includes dropped quality steps: <task>:<step>, ...` when there are any), and stop. The caller
+answers in the next turn — the benchmark harness does this from a declared resolution. Never
+treat silence as approval.
 
 A wrong split costs every task after it, which is why this is the gate and there is no second
 one per task.
@@ -133,6 +181,8 @@ tasks:
     goal: A visitor can sign in with email and password
     blocked_by: []
     route: full
+    steps: [spec, design, build, tests-first, verifier, standards, adversarial, verify, close]
+    dropped: []
     model: sonnet
     effort: medium
     est_context_tokens: 180000
@@ -150,6 +200,19 @@ tasks:
 
 Every field is required and its closed set is `taxonomy://SCOUT_TASK_FIELDS`. Lists are inline
 `[a, b]`; values may not span lines.
+
+`dropped` is a list of `step: reason` entries joined by `;`, not `,`, because a reason may
+contain commas (it may not contain `;` or end in `]`). A task that drops steps looks like this:
+
+```yaml
+    route: fast
+    steps: [build, tests-first, verifier, standards, verify, close]
+    dropped: [spec: touches 1 file, no new behaviour; design: no open design question; adversarial: a rename, nothing to mutate]
+```
+
+A one-task graph that keeps every step (`dropped: []`) is valid. It is the shape a request too
+small to scout will get when `/sparkle:task` writes its graph silently (Phase 100, D4); the gate
+accepts it today, and `/sparkle:task`'s front door is unchanged in this slice.
 
 ## Which task is next
 
@@ -170,4 +233,6 @@ for the step.
   Phase 98. Until then a `fast` task's criteria are written when it starts (`/sparkle:task`), and
   a `full` task's by `/sparkle:spec`.
 - **Pick a level.** There are none.
+- **Pick a plan pattern from a menu.** It derives the steps from the task. The closed set is the
+  vocabulary, not a catalogue of shapes.
 - **Run tasks in parallel.** The graph gives an order, not a scheduler.
