@@ -57,7 +57,7 @@ Design work rides **the active `feature/<slug>` branch — no PR yet** (see
 `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, invariant 5). All writes (design
 documents, task-file updates) happen in the feature-branch checkout and are
 committed to `feature/<slug>`; the PR to `pr_target` opens later at
-`/sparkle:ship`.
+`/sparkle:close`.
 
 ## Orchestration Workflow
 
@@ -233,7 +233,7 @@ That is what moves the item on: once no creative phase is pending, the plan view
 `feature/<slug>` per the Auto-Branching Sequence in
 `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (write → conventional
 commit → push). **No PR is opened by this command** — design rides the
-feature branch; the PR opens at `/sparkle:ship`.
+feature branch; the PR opens at `/sparkle:close`.
 
 ```
 git add .sparkle/creative/ .sparkle/tasks/<slug>.md

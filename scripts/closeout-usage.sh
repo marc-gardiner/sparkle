@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # How a task was done: the usage lines of its close-out (ROADMAP.md Phase 97).
 #
-# /sparkle:ship runs this and pastes its output into the close-out's ## Metadata
+# /sparkle:close runs this and pastes its output into the close-out's ## Metadata
 # verbatim, so the numbers come from transcripts and Scout's graph, not from what
 # the model remembers or estimates about itself. It prints:
 #

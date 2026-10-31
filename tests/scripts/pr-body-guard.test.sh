@@ -281,8 +281,8 @@ t "REGRESSION: a CRLF body does not false-fail every check"
 
 # --- the shipped archive template --------------------------------------------
 #
-# /sparkle:ship is now REQUIRED to run this guard over the body it composes
-# (context/ship/merge-and-pr.md Step 5A.3b), with no override. That makes the
+# /sparkle:close is now REQUIRED to run this guard over the body it composes
+# (context/close/merge-and-pr.md Step 5A.3b), with no override. That makes the
 # template it composes from a dependency of the gate: if the shipped shape
 # cannot pass, every archive run halts on a body the command itself wrote.
 #
@@ -292,7 +292,7 @@ t "REGRESSION: a CRLF body does not false-fail every check"
 # / Summary / Implementation Phases / Risk Class) cannot come back unnoticed.
 
 REPO_ROOT=$(cd "$(dirname "$ASSERT")/../.." && pwd)
-TEMPLATE_SRC="$REPO_ROOT/context/ship/merge-and-pr.md"
+TEMPLATE_SRC="$REPO_ROOT/context/close/merge-and-pr.md"
 
 # The first fenced markdown block after the 5A.3 heading — the body template.
 extract_archive_template() {
@@ -314,8 +314,8 @@ t "archive template: the shipped body shape PASSES the gate archive must run"
   run_pr_guard "$ADD_REPO" "$b" "$ADD_BASE"
   expect_exit 0
 
-t "archive template: PASSES with --require-trust-package (the flag ship actually passes)"
-  # ship runs `pr-body-guard.sh --require-trust-package` — if the template's own
+t "archive template: PASSES with --require-trust-package (the flag close actually passes)"
+  # close runs `pr-body-guard.sh --require-trust-package` — if the template's own
   # Trust package / Not covered shape cannot clear B4, every archive halts.
   b=$(extract_archive_template | mk_body "$ADD_REPO" tmpl1b.md)
   run_pr_guard "$ADD_REPO" --require-trust-package "$b" "$ADD_BASE"

@@ -6,7 +6,7 @@
 # records it:
 #
 #   done         its close-out document, .sparkle/completed/<slug>-closeout.md, is on
-#                <ref>. That is what /sparkle:ship writes when the task lands. The name
+#                <ref>. That is what /sparkle:close writes when the task lands. The name
 #                is matched exactly: a prefix match would count `login` done the moment
 #                `login-form` closed out. Done wins over a branch that lingers.
 #   in-progress  not done, and a task/<slug> or feature/<slug> branch exists, local or
@@ -38,12 +38,12 @@
 #              verify                       no .sparkle/reflection/<slug>-capture.md
 #                                           (verify writes it last, once it passed or
 #                                           was dropped with a reason)
-#              ship                         otherwise
+#              close                        otherwise
 #            fast route
 #              task                         no commit in <base>..<branch> touches
 #                                           anything outside .sparkle/
 #              verify                       no capture
-#              ship                         otherwise
+#              close                        otherwise
 #          The phase rules read the task file with scripts/lib/task-phases.awk, the
 #          parser scripts/phase-approval-check.sh uses, so the step named here and the
 #          gate that command runs agree.
@@ -53,7 +53,7 @@
 #   model   the close-out's `- Models:` line (most tokens first)
 #   tokens  the first number on its `- Tokens used:` line
 #
-# Both come from scripts/closeout-usage.sh, which /sparkle:ship runs. A close-out
+# Both come from scripts/closeout-usage.sh, which /sparkle:close runs. A close-out
 # written before those lines, or one that says `unknown`, shows -.
 #
 # Usage:
@@ -215,7 +215,7 @@ step_of() {
     [ -z "$first_open" ] || { printf 'build phase %s/%s' "$first_open" "${#order[@]}"; return; }
   fi
   if [ -n "$(git -C "$ROOT" ls-tree --name-only "$b" -- ".sparkle/reflection/$s-capture.md" 2>/dev/null)" ]; then
-    printf 'ship'
+    printf 'close'
   else
     printf 'verify'
   fi

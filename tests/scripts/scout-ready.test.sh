@@ -27,7 +27,7 @@ mk_graph_repo() {
   printf '%s' "$r"
 }
 
-close_out() { # close_out <repo> <slug> — what /sparkle:ship leaves behind
+close_out() { # close_out <repo> <slug> — what /sparkle:close leaves behind
   printf 'done\n' > "$1/.sparkle/completed/$2-closeout.md"
   git -C "$1" add -A && git -C "$1" commit -qm "close $2"
 }
@@ -261,10 +261,10 @@ on_branch "$r" feature/b-task .sparkle/reflection/b-task-reflection.md "# reflec
 run_guard --root "$r" "$F"
 expect_out "	verify"
 
-t "S10: with the capture on the branch, the task is at ship"
+t "S10: with the capture on the branch, the task is at close"
 on_branch "$r" feature/b-task .sparkle/reflection/b-task-capture.md "# capture"
 run_guard --root "$r" "$F"
-expect_out "	ship"
+expect_out "	close"
 
 # --- the step column, fast route ---
 
@@ -278,10 +278,10 @@ on_branch "$r" task/a-task src/a.txt "change"
 run_guard --root "$r" "$F"
 expect_out "task/a-task	Sparkle Test	verify"
 
-t "F3: with its capture on the branch, the fast task is at ship"
+t "F3: with its capture on the branch, the fast task is at close"
 on_branch "$r" task/a-task .sparkle/reflection/a-task-capture.md "# capture"
 run_guard --root "$r" "$F"
-expect_out "task/a-task	Sparkle Test	ship"
+expect_out "task/a-task	Sparkle Test	close"
 
 t "B1: --base sets the line a branch's own commits are counted from"
 # The code commit is on devline, not on the task branch, so against devline the

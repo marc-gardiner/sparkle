@@ -1,6 +1,6 @@
 # The trust package — assembly
 
-**Loaded by** `/sparkle:ship` at the close-out, before it composes the PR body.
+**Loaded by** `/sparkle:close` at the close-out, before it composes the PR body.
 **Purpose**: turn the evidence a build already produced into one screen a human reads to
 decide *"is this safe to merge?"* — the artifact `docs/guiding-principles.md` Lens 4
 (Reviewer Load: Route, Prove, Bound) states and, until ROADMAP.md Phase 62, never shipped.
@@ -87,5 +87,5 @@ deleting the heading.
 
 **No new judgement.** Everything here is a field read from an artifact and a citation. The one
 place discretion enters — whether a reflection debt item is worth a `Not covered` line — is
-already the close-out's call (`commands/ship.md` § Promote Structural Observations); reuse its outcome, don't
+already the close-out's call (`commands/close.md` § Promote Structural Observations); reuse its outcome, don't
 re-decide it.

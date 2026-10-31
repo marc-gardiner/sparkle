@@ -125,7 +125,7 @@ for something the tools answer directly.
 
 1. Glob `.sparkle/agent-rules/**/*.md`. No matches → **skip the check**;
    agent rules are optional. The glob
-   is recursive on purpose — `_learned/` rules (written by `/sparkle:ship`'s
+   is recursive on purpose — `_learned/` rules (written by `/sparkle:close`'s
    rule extraction) count, and a project can have those with no
    hand-authored rule file at the top level. A non-recursive `*.md` here would
    skip the check and silently drop every learned rule.

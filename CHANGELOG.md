@@ -79,6 +79,33 @@ first step; the rest lands before the major bump.
   check E4 looks for the capture; baselines recorded with `reflect` in the sequence are not
   comparable to new runs.
 
+- **`/sparkle:ship` is now `/sparkle:close`.** The last stage is named for what it does: it
+  writes the close-out document the plan view reads as "done", folds the task's learnings into
+  the learned rules, and opens the PR. It never merges, which `ship` and `land` both implied.
+  `commands/ship.md` is a stub that prints "moved to `/sparkle:close`" and stops; it is removed
+  in the next major version. `context/ship/` is now `context/close/`, and "Phase Gate:
+  /sparkle:ship" in `phase-gates.md` is "Phase Gate: /sparkle:close". Every live reference
+  follows: commands, agents, context, scripts, hooks, templates, the benchmark skill, the README
+  and `CLAUDE.md` command tables. `scripts/scout-ready.sh` now shows `close` as the step of a task
+  that has its capture, and its tests follow. Dated design records and earlier changelog entries
+  keep the old name.
+
+- **Worktree and orphan cleanup run on their own at the end of `/sparkle:close`.** Nothing
+  starts them and the human decides nothing in the common case: the worktree is kept for the open
+  PR (removed at the first discovery after it merges, or by `/sparkle:go cleanup`), or removed
+  when the target is not protected and the work was merged locally. The orphaned-files gate still
+  runs before the push, because it protects work that a push or a removal would lose.
+  `commands/close.md` lost its `SHIP`/`learn`/`land` wording and the stale `learn.reflect` line
+  in `/sparkle:reflect`'s checklist is gone: a stage and its command share a name, so nothing maps
+  one to the other.
+
+- **The Hello World benchmark drives `task` -> `verify` -> `close`.** `benchmark/harness.py`
+  (commands and `expected_halt_commands`), `smoke.py`, `config.example.json`, the fixture's
+  `CLAUDE.md` and `product.md`, `scripts/hello-world-check.sh`, `skills/benchmark-compare` and the
+  `tests/python/test_benchmark_*.py` files follow. The stored baselines in `benchmark/baselines/`
+  were recorded with `reflect` in the sequence and need re-recording; they are not re-recorded
+  here.
+
 ### Removed
 
 - **The default code check in `/sparkle:verify`** (`context/verify/code-verification.md`, and

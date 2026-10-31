@@ -1,6 +1,6 @@
 # Closing Out One Task
 
-`/sparkle:ship` loads this. Every task gets a close-out document, whatever its route: the file
+`/sparkle:close` loads this. Every task gets a close-out document, whatever its route: the file
 `.sparkle/completed/<slug>-closeout.md` reaching the metadata branch is what marks the task `done`
 in its feature's graph (`scripts/scout-ready.sh`). No close-out, and the tasks waiting on this one
 stay blocked. For a small `fast` task the document can be a few lines — the usage lines, Summary,
@@ -46,7 +46,7 @@ The task file's `feature:` names its feature. Nothing in the graph is edited to 
 the close-out document does that. Only the feature's `status` changes:
 - Run `scripts/scout-ready.sh` on `.sparkle/roadmap/<feat-slug>.md`, counting this task as done
 - First task to land → set the feature's `status` to `in_progress`; every task done → `complete`
-- `roadmap/**` is **Core State** (see `ship.md` § Route Bookkeeping by Taxonomy Bucket):
+- `roadmap/**` is **Core State** (see `close.md` § Route Bookkeeping by Taxonomy Bucket):
   it rides the feature branch + PR when collapsed (`pr_target == metadata_branch`); routes to
   `chore/sparkle-admin` → `metadata_branch` when split
 

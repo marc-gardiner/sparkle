@@ -199,7 +199,7 @@ The following belong to the full ingest, which is designed but unbuilt
 - **Conflict blocks** — auto-emitted `## Conflicts Requiring Resolution` entries
 - **Drift detection** — `.sparkle/ux-patterns-drift.md` with freshness scoring and orphan-rule flagging
 - **Provenance per rule** — `{source, source_hash, captured_at, confidence}` block per rule
-- **`/sparkle:ship` integration** — staleness check on UI-touching change sets
+- **`/sparkle:close` integration** — staleness check on UI-touching change sets
 
 ---
 

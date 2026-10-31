@@ -1,7 +1,7 @@
 # Reference Integrity Checks (Fail-Fast)
 
 Extracted from `context/phase-gates.md` (ROADMAP.md Phase 11). These checks are shared by
-several commands (`/sparkle:spec`, `/sparkle:design`, `/sparkle:reflect`, `/sparkle:ship`,
+several commands (`/sparkle:spec`, `/sparkle:design`, `/sparkle:reflect`, `/sparkle:close`,
 and the build orchestrator), so they load on their own rather than dragging the whole
 phase-gates file in behind them.
 
@@ -49,7 +49,7 @@ Resolution options:
 
 ### Task File → Capture
 
-**When**: A command needs the task's capture (ship's close-out reads it).
+**When**: A command needs the task's capture (close's close-out reads it).
 
 **Check**: Verify the document exists on the branch tip: `git show <branch>:.sparkle/reflection/<slug>-capture.md`.
 

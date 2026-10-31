@@ -85,7 +85,7 @@ Standards Agent and are never retried or resolved on your own initiative.
 
 `trust_ledger` carries the phase's `## Trust Ledger` block (§ Trust Ledger below) —
 the verifier verdict, the standards result, and the adversarial verifier's mutation
-score / survivors / kept tests — committed with the phase so `/sparkle:ship` can
+score / survivors / kept tests — committed with the phase so `/sparkle:close` can
 assemble the trust package from it later (ROADMAP.md Phase 62). Its `phase_gate`
 is `pending`: the calling command uses the returned `phase` number and `commit`
 sha to locate this exact block and fill `phase_gate` once it has the human's
@@ -186,7 +186,7 @@ repo default branch).
     │
     └─── Step 11: Phase Git Completion (Orchestrator)
          └── Commit phase changes to the active feature branch
-         └── Push to remote (no PR — /sparkle:ship opens it)
+         └── Push to remote (no PR — /sparkle:close opens it)
          └── STOP for human review
          └── Prompt for next action (/sparkle:build for next phase OR /sparkle:reflect if all complete)
 ```
@@ -201,7 +201,7 @@ repo default branch).
 5. **INTEGRATION VERIFICATION** - Full test suite, build, AND linting must pass after batches complete
 6. **STANDARDS GATE** - Step 8a Standards Agent Blocker findings must be addressed before completion
 7. **ADVERSARIAL VERIFY** - Step 8b runs after the standards gate is clean: a real defect blocks and routes to the fix loop; a survived mutant is logged to the Trust Ledger, never blocked (ROADMAP.md Phase 61/62)
-8. **PHASE COMMIT REQUIRED** - Each phase commits to the active feature branch and pushes for human review; no PR is opened by this command (the PR to `pr_target` opens at `/sparkle:ship`)
+8. **PHASE COMMIT REQUIRED** - Each phase commits to the active feature branch and pushes for human review; no PR is opened by this command (the PR to `pr_target` opens at `/sparkle:close`)
 9. **SECURITY BY DESIGN** - All code must be written to prevent common vulnerabilities (XSS, SQL injection, command injection, etc.)
 10. **DEPENDENCY SECURITY AUDIT** - the Standards Agent checks for security updates; significant upgrades deferred to product.md
 12. **PROTECTED-BRANCH ROUTING** - Route per invariant 5 (`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`); `hooks/protected-branch-guard.sh` blocks a violation regardless
@@ -269,13 +269,13 @@ usable as evidence later.
 
 The evidence a build phase produces — the verifier verdict, the standards result,
 the adversarial verifier's mutation score / survivors / kept tests — lives only in
-those subagents' returns and is gone by the time `/sparkle:ship` runs. So at Step 10
+those subagents' returns and is gone by the time `/sparkle:close` runs. So at Step 10
 you append one block per phase to the task file's `## Trust Ledger` section (append
 only — never edit a prior phase's block), and it is committed with the phase at
 Step 11. **`phase_gate` starts `pending`** — you have no human verdict to write
 (§ Execution Model #1); `commands/build.md` Step 5 fills it in place once the
 human answers, which is filling this phase's own still-open field, not editing a
-prior phase's block. `/sparkle:ship` reads the completed Trust Ledger back to assemble
+prior phase's block. `/sparkle:close` reads the completed Trust Ledger back to assemble
 the trust package.
 
 ```yaml
@@ -357,7 +357,7 @@ Climb only as far as needed; each rung is more expensive than the last:
         ├── commit: "Phase 3: [phase_name]"      ←── /sparkle:build phase 3
         └── ...
               │
-              └── /sparkle:ship: PR feature/<slug> → <pr_target>
+              └── /sparkle:close: PR feature/<slug> → <pr_target>
 ```
 
 **Benefits:**
@@ -737,7 +737,7 @@ governs both.
 
 After completing all phases:
 1. Run `/sparkle:verify <slug>`; it runs the finished work and writes the capture
-2. Then run `/sparkle:ship <slug>` to open the PR from `feature/<slug>` to `pr_target`
+2. Then run `/sparkle:close <slug>` to open the PR from `feature/<slug>` to `pr_target`
 
-- `/sparkle:reflect` is an optional deeper look; `/sparkle:verify` and `/sparkle:ship` are required — its close-out document is what
+- `/sparkle:reflect` is an optional deeper look; `/sparkle:verify` and `/sparkle:close` are required — its close-out document is what
   marks the task done in the graph and unblocks the tasks waiting on it

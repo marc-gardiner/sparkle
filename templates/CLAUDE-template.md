@@ -23,7 +23,7 @@ when read.
 - **`.sparkle/creative/<slug>-[feature].md`** - Design decisions, prefixed with the task slug
 - **`.sparkle/reflection/<slug>-reflection.md`** - Task reviews and learnings
 - **`.sparkle/completed/`** - Completed task close-out docs (`<slug>-*.md`)
-- **`.sparkle/futures-ledger.md`** - One structural reading per archived task (health score plus its components, and the files that task touched). Append-only. Written by `/sparkle:ship`; a threshold crossing opens a roadmap item, never a task
+- **`.sparkle/futures-ledger.md`** - One structural reading per archived task (health score plus its components, and the files that task touched). Append-only. Written by `/sparkle:close`; a threshold crossing opens a roadmap item, never a task
 - **`.sparkle/agent-rules/`** - User-authored rule files, loaded contextually by file pattern, path, or topic; `_learned/` under it holds the rules `/sparkle:reflect` extracts
 - **`.sparkle/agent-rules-index.md`** - Generated index of `agent-rules/`, written by `/sparkle:rules-index`. Regenerate it rather than hand-editing
 - **`.sparkle/.local/`** - Gitignored advisory cache; never a truth source, safe to delete at any time
@@ -49,8 +49,8 @@ Scout splits a request into a graph of session-sized tasks, a human approves the
 saved in the roadmap feature file — see `${CLAUDE_PLUGIN_ROOT}/context/scout.md`. Each task has a
 route:
 
-- **fast**: `/sparkle:task <slug>` → `/sparkle:verify` → (optional reflect) → `/sparkle:ship`. At most 3 files, no open design question.
-- **full**: `/sparkle:spec <slug>` → (`/sparkle:design` if flagged) → `/sparkle:build` → `/sparkle:verify` → `/sparkle:reflect` → `/sparkle:ship`.
+- **fast**: `/sparkle:task <slug>` → `/sparkle:verify` → (optional reflect) → `/sparkle:close`. At most 3 files, no open design question.
+- **full**: `/sparkle:spec <slug>` → (`/sparkle:design` if flagged) → `/sparkle:build` → `/sparkle:verify` → `/sparkle:reflect` → `/sparkle:close`.
 
 `/sparkle:go` names the next ready task. The current task's route is in `.sparkle/tasks/<slug>.md`.
 
@@ -68,7 +68,7 @@ This file stays short by design; detail loads on demand from the files that alre
 | Bash/file-creation/log-preservation discipline | `${CLAUDE_PLUGIN_ROOT}/context/tool-usage-conventions.md` |
 | Model selection strategy | `${CLAUDE_PLUGIN_ROOT}/context/model-selection-strategy.md` |
 | Agent-rules format & loading | `${CLAUDE_PLUGIN_ROOT}/context/agent-rules-loading.md` |
-| Continuous learning (`_learned/` rules) | `/sparkle:reflect` and `/sparkle:ship` (where it's implemented) |
+| Continuous learning (`_learned/` rules) | `/sparkle:reflect` and `/sparkle:close` (where it's implemented) |
 | Roadmap CLI reference, version lifecycle | `/sparkle:roadmap` (self-documenting) |
 | C4 architecture docs, flags | `/sparkle:c4` (self-documenting) |
 | E2E setup, severity rubric | `/sparkle:ignite e2e`, `/sparkle:verify` (self-documenting) |
@@ -89,7 +89,7 @@ This file stays short by design; detail loads on demand from the files that alre
 | `/sparkle:design` | Design decisions |
 | `/sparkle:build` | TDD implementation, one phase at a time |
 | `/sparkle:reflect` | Task reflection |
-| `/sparkle:ship` | Close-out + PR |
+| `/sparkle:close` | Close-out + PR |
 | `/sparkle:verify` | Ad-hoc verification |
 | `/sparkle:verify` | Browser-based acceptance testing |
 | `/sparkle:doctor` | Git/config health check |

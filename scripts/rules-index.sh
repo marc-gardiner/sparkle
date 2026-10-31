@@ -154,7 +154,7 @@ while IFS= read -r f; do
   fm=$(printf '%s\n' "$content" | awk 'NR==1{next} /^---$/{exit} {print}')
 
   # A rule whose `superseded_by` is set is RETIRED — merged into another rule,
-  # or expired (commands/ship.md § Merge Overlapping Files / Expire Stale
+  # or expired (commands/close.md § Merge Overlapping Files / Expire Stale
   # Bullets: "the merged-away rule is retired, NOT deleted"). It stays on disk
   # for the audit trail and must stop loading. Indexing it anyway handed every
   # matching agent the retired rule AND the rule that absorbed it — the same
