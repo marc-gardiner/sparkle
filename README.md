@@ -179,9 +179,9 @@ Model routing follows Scout's graph: each task carries the `model` it was assign
 
 ### Continuous Learning Across Tasks
 
-Every task teaches something. Sparkle's **continuous learning system** automatically extracts actionable patterns from task reflections and stores them as agent rules that improve future work.
+Every task teaches something. Sparkle's **continuous learning system** automatically extracts actionable patterns from what each task recorded and stores them as agent rules that improve future work.
 
-After `/sparkle:reflect`, the Pattern Extraction step reads the reflection document and writes terse, topic-scoped rules to `.sparkle/agent-rules/_learned/`. These rules flow through the same pipeline that human-authored rules use — no special handling needed. Every subagent picks them up automatically.
+At `/sparkle:close`, the rule-extraction step reads the capture that `/sparkle:verify` wrote (and the reflection too, if `/sparkle:reflect` was run) and writes terse, topic-scoped rules to `.sparkle/agent-rules/_learned/`. These rules flow through the same pipeline that human-authored rules use — no special handling needed. Every subagent picks them up automatically.
 
 ```
 .sparkle/agent-rules/_learned/
@@ -326,7 +326,9 @@ request ──► Scout ──► you approve the graph ──► one task at a 
 
   fast (≤3 files, no open design question):   /sparkle:task <slug> → /sparkle:verify → /sparkle:close
   full:                                       /sparkle:spec <slug> → (/sparkle:design) → /sparkle:build
-                                              → /sparkle:verify → /sparkle:reflect → /sparkle:close
+                                              → /sparkle:verify → /sparkle:close
+
+  /sparkle:reflect is an optional deeper look between verify and close.
 ```
 
 `/sparkle:go` tells you which task is ready next. These routes are the [ideas above](#the-ideas-behind-it)
@@ -369,9 +371,9 @@ when its branch exists — so nothing has to be kept up to date by hand.
 | `/sparkle:design` | Design exploration | design tasks |
 | `/sparkle:build` | TDD implementation (one phase) | full |
 | `/sparkle:c4` | C4 architecture documentation (Code → Component → Container → Context) | Recommended after /sparkle:ignite on large brownfield codebases |
-| `/sparkle:reflect` | Task reflection and analysis | All |
-| `/sparkle:close` | Close out task + open PR | All |
-| `/sparkle:verify` | Run the finished work the way a user would: a browser for a web app, the real command for anything else | full (after build) |
+| `/sparkle:verify` | Run the finished work the way a user would: a browser for a web app, the real command for anything else. Required for every task; ends by writing the capture | All |
+| `/sparkle:reflect` | Optional deeper look back at a finished task | All |
+| `/sparkle:close` | Close out task, promote its learnings + open PR | All |
 | `/sparkle:rules-index` | Rebuild the agent-rules index so dispatched agents see recent edits | - |
 | `/sparkle:doctor` | Git/config health check (on-demand) | - |
 
@@ -466,7 +468,7 @@ Each phase's evidence (tests, mutation score, survivors, gate verdicts) is writt
 Human review required between phases for multi-phase tasks.
 
 #### `/sparkle:verify`
-The one verify job. Lint, type, build and test checks run inside `/sparkle:build`; the taxonomy lint runs in `/sparkle:spec`. Drives a real Chromium instance (via the Claude-in-Chrome MCP) through a documented user journey, taking on the persona of a real user. Emits a categorized findings report and, on PASS, generates a framework-agnostic E2E test specification that the next `/sparkle:build` cycle implements.
+The one verify job, and a required stage of every task. Lint, type, build and test checks run inside `/sparkle:build`; the taxonomy lint runs in `/sparkle:spec`. A project with no user-journey document gets its real entry point run instead (the command or request recorded under `### Running` in `technology.md`) and the task's user-visible acceptance criteria checked against what comes back; the same report is written either way. A run that does not FAIL ends by writing a short capture of how the task went (`.sparkle/reflection/<slug>-capture.md`), which `/sparkle:close` needs. For a web app it drives a real Chromium instance (via the Claude-in-Chrome MCP) through a documented user journey, taking on the persona of a real user. Emits a categorized findings report and, on PASS, generates a framework-agnostic E2E test specification that the next `/sparkle:build` cycle implements.
 
 **Subagents:**
 - **E2E Walker** (Sonnet) — drives one section per spawn (`happy`, `mobile`, `negatives-<slug>`, `errors-<slug>`); injects axe-core for deterministic a11y findings; captures screenshots and confirmed selectors
@@ -482,13 +484,14 @@ The one verify job. Lint, type, build and test checks run inside `/sparkle:build
 **Outputs:**
 - `.sparkle/e2e/e2e-[task_id].md` — findings report
 - `.sparkle/e2e/spec-[task_id]-e2e.md` — framework-agnostic E2E spec (PASS only)
+- `.sparkle/reflection/<slug>-capture.md` — the capture (not written on FAIL)
 - `.sparkle/e2e/artifacts/<run-id>/` — screenshots, GIFs, walker JSONs
 
 #### `/sparkle:ignite e2e`
-Interview-driven setup for `/sparkle:verify e2e`. Populates `.sparkle/e2e-config.md` (base URLs, auth strategy, credential vault, persona-role → test-account map, viewport presets, parallelism cap, isolation strategy, screenshot retention). Auto-prompted by `/sparkle:ignite` (greenfield).
+Interview-driven setup for the browser walk in `/sparkle:verify`. Populates `.sparkle/e2e-config.md` (base URLs, auth strategy, credential vault, persona-role → test-account map, viewport presets, parallelism cap, isolation strategy, screenshot retention). Auto-prompted by `/sparkle:ignite` (greenfield).
 
 #### `/sparkle:ignite ux`
-Scaffolds `.sparkle/ux-patterns.md` for the `/sparkle:verify e2e` UX-conformance pass. What ships today is deliberately a stub: a template scaffold (default) plus an optional single-source live walk via `--live-walk <base-url>`. Hand-written `ux-patterns.md` is a first-class supported input — teams who prefer to author by hand can skip this subcommand entirely. The full multi-source ingest (Figma + Storybook + design-doc + interview loop) is designed but unbuilt; it lives in [`docs/ux-ingest-roadmap.md`](docs/ux-ingest-roadmap.md), not in `ROADMAP.md`'s queue, so it has no scheduled position.
+Scaffolds `.sparkle/ux-patterns.md` for the `/sparkle:verify` UX-conformance pass. What ships today is deliberately a stub: a template scaffold (default) plus an optional single-source live walk via `--live-walk <base-url>`. Hand-written `ux-patterns.md` is a first-class supported input — teams who prefer to author by hand can skip this subcommand entirely. The full multi-source ingest (Figma + Storybook + design-doc + interview loop) is designed but unbuilt; it lives in [`docs/ux-ingest-roadmap.md`](docs/ux-ingest-roadmap.md), not in `ROADMAP.md`'s queue, so it has no scheduled position.
 
 #### `/sparkle:c4`
 Builds robust [C4 model](https://c4model.com/) architecture documentation into `.sparkle/c4/` using a bottom-up approach: walks every source directory (Code level) → synthesizes logical components (Component level) → maps to deployment topology (Container level) → distills system context with personas (Context level). Designed for **enterprise-scale brownfield codebases** where a complete file-level mapping unlocks better planning and creative decisions.
@@ -525,19 +528,18 @@ Builds robust [C4 model](https://c4model.com/) architecture documentation into `
 - `.sparkle/c4/archive/<run-id>/` — old docs for directories no longer in source
 
 #### `/sparkle:reflect`
-Post-implementation analysis after all build phases complete:
+Optional deeper look after all build phases complete. `/sparkle:verify` already writes a short capture of how the task went; reflect goes further:
 - Task implementation quality evaluation
 - Claude Code ecosystem effectiveness review
 - Learnings and improvement suggestions
 - Build session metrics from task-scoped agent logs (`.untracked/agent-logs/claude/by-task/[task_id]/`)
-- **Pattern Extraction** (continuous learning) — extracts actionable learnings into `agent-rules/_learned/` as topic-scoped rules
 
-Output: `.sparkle/reflection/<slug>-reflection.md` + updated learned rules
+Output: `.sparkle/reflection/<slug>-reflection.md`. It does not touch the learned rules; `/sparkle:close` reads the reflection (when there is one) alongside the capture and turns both into rules.
 
 #### `/sparkle:close`
-Closes out completed tasks:
+Closes out completed tasks. Needs `/sparkle:verify` to have run (its capture is on the branch), or a human-written `**Verify dropped**: <reason>` line in the task file:
 - Writes a close-out document to `.sparkle/completed/`
-- Consolidates the task's learnings into `agent-rules/_learned/`
+- Consolidates the task's learnings (from the capture, and the reflection when there is one) into `agent-rules/_learned/`
 - Marks the task COMPLETE
 - Opens or extends the feature branch's PR to `pr_target` (never merges locally into a protected branch)
 
@@ -665,10 +667,10 @@ your-project/
 │   ├── architecture.md     # Component structure, architecture, patterns, C4
 │   ├── technology.md       # Tech stack, external services, API, dev commands
 │   ├── agent-rules/        # User-supplied + auto-learned rules
-│   │   └── _learned/       # Auto-generated rules from reflections (frontmatter carries effectiveness metadata)
+│   │   └── _learned/       # Auto-generated rules from captures and reflections (frontmatter carries effectiveness metadata)
 │   ├── creative/           # Design decision documents (/sparkle:design)
 │   ├── research/           # Options analyses (/sparkle:research)
-│   ├── reflection/         # Task reflection documents (/sparkle:reflect)
+│   ├── reflection/         # Captures (/sparkle:verify) and reflections (/sparkle:reflect)
 │   ├── completed/          # Completed task close-out docs (/sparkle:close)
 │   └── .local/             # Gitignored advisory cache
 └── ...your existing files
@@ -789,7 +791,7 @@ not restated per command.
 - Examples: `scout.md`, `git-operations.md`
 
 **Stage-specific** (`context/stages/`):
-- One file per stage of a task: `spec.md`, `reflection.md`, `closeout.md`
+- One file per stage document: `spec.md`, `closeout.md`, and the optional `reflection.md`
 
 **Agent methodologies** (`agents/`):
 - Named: `[category]-[role]-agent.md`

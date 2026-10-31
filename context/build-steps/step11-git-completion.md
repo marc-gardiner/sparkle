@@ -109,10 +109,10 @@ Git Status:
   All phase commits on feature branch
 
 Next Steps:
-  1. Run /sparkle:reflect to create task reflection
+  1. Run /sparkle:verify to run it the way a user would (/sparkle:reflect is an optional deeper look)
   2. Then run /sparkle:close to open the PR to pr_target
 
-Next likely: /sparkle:reflect <slug>
+Next likely: /sparkle:verify <slug>
 ```
 
-**STOP HERE** - Wait for human to run `/sparkle:reflect`. The final display ends with the `Next likely: /sparkle:reflect <slug>` breadcrumb.
+**STOP HERE** - Wait for human to run `/sparkle:verify`. The final display ends with the `Next likely: /sparkle:verify <slug>` breadcrumb.
