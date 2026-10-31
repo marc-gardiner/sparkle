@@ -1,6 +1,6 @@
 # Sparkle and Story Complete — The Complete User Guide
 
-**Covers:** Sparkle 11.0.0 (Claude Code plugin) · Story Complete engine 0.5.0, schema 1.21
+**Covers:** Sparkle 12.0.0 (Claude Code plugin) · Story Complete engine 0.5.0, schema 1.21
 **Written:** 2026-10-21, from the two repositories as they stand today
 
 This guide explains every feature of both tools, how to set each one up, how to use them together, and where each one stops. Where something is planned but not built, it says so.
@@ -61,7 +61,7 @@ Two separate products, each fixing one weakness of AI-assisted software work.
 
 | | **Story Complete** | **Sparkle** |
 |---|---|---|
-| **What it is** | A way to write down what your product must do, as a graph of stories, plus a validator that checks the graph | A Claude Code plugin that runs the build: plan, test first, code, review, ship |
+| **What it is** | A way to write down what your product must do, as a graph of stories, plus a validator that checks the graph | A Claude Code plugin that runs the build: spec, test first, code, verify, close |
 | **Weakness it fixes** | A spec in prose can hide gaps and contradictions. Nobody can check it by machine | An AI that builds without a process forgets decisions, skips tests, and leaves no evidence |
 | **Where it lives** | A Python package (`nsm-validate` and friends) plus markdown files in your spec repo | A plugin installed into Claude Code, plus a `.sparkle/` folder in your project |
 | **Who runs it** | Spec authors (often product managers working with Claude) | Developers (and anyone driving Claude Code to build) |
@@ -72,8 +72,8 @@ Two separate products, each fixing one weakness of AI-assisted software work.
 ```
  STORY COMPLETE (what must be true)           SPARKLE (how work moves)
  ┌──────────────────────────────┐             ┌──────────────────────────────┐
- │ universe/  (markdown nodes)  │             │ plan -> build -> verify ->   │
- │        │                     │             │ reflect -> ship              │
+ │ universe/  (markdown nodes)  │             │ spec -> build -> verify ->   │
+ │        │                     │             │ close                        │
  │        ▼                     │             │        │                     │
  │ nsm-validate  (4 passes)     │◄────────────┤ phase gate runs nsm-validate │
  │        │                     │  "is the    │ before every commit          │
@@ -1076,12 +1076,12 @@ Every request goes to **Scout** before anything is built. Scout reads the code t
 
 | Route | When Scout picks it | Path |
 |---|---|---|
-| **fast** | At most 3 files, no open design question | `/sparkle:task <slug>` → `/sparkle:ship` |
-| **full** | Anything else | `/sparkle:spec` → (`/sparkle:design`) → `/sparkle:build` → `/sparkle:reflect` → `/sparkle:ship` |
+| **fast** | At most 3 files, no open design question | `/sparkle:task <slug>` → `/sparkle:verify` → `/sparkle:close` |
+| **full** | Anything else | `/sparkle:spec` → (`/sparkle:design`) → `/sparkle:build` → `/sparkle:verify` → `/sparkle:close` |
 
 An open design question becomes its own task, ahead of the tasks that need its answer.
 
-**A fast task does not call `/sparkle:build`.** `/sparkle:task` runs a *fast path*: one test-writing agent, one run of the affected tests, one commit. Pass `--full` and it hands off to the full build pipeline instead. `/sparkle:reflect` is recommended; `/sparkle:ship` is required, because its close-out document is what unblocks the next task.
+**A fast task does not call `/sparkle:build`.** `/sparkle:task` runs a *fast path*: one test-writing agent, one run of the affected tests, one commit. Pass `--full` and it hands off to the full build pipeline instead. `/sparkle:verify` and `/sparkle:close` are required: verify runs the finished work the way a user would and writes a short capture of how the task went, and close needs that capture, because its close-out document is what unblocks the next task. `/sparkle:reflect` is an optional deeper look.
 
 **A task that turns out bigger than Scout said** is stopped, not quietly grown. Re-split the feature with `/sparkle:roadmap feature scout <feat-slug>`.
 
@@ -1129,7 +1129,7 @@ Works out where your work stands and what to run next. If unsure, type this.
 /sparkle:task <description> [--slug <slug>] [--full]
 ```
 
-Scout sizes the request. If it is one small task, Sparkle makes a slug (`fix-typo-welcome-email-subject`), a branch (`task/fix-typo-welcome-email-subject`), and a task file. Then, in one pass: a test proving the correct behaviour, the fix, and a run of the affected tests. It commits and suggests `/sparkle:ship`. If the work is bigger, Scout splits it into several tasks for you to approve. `--full` runs the full build pipeline.
+Scout sizes the request. If it is one small task, Sparkle makes a slug (`fix-typo-welcome-email-subject`), a branch (`task/fix-typo-welcome-email-subject`), and a task file. Then, in one pass: a test proving the correct behaviour, the fix, and a run of the affected tests. It commits and suggests `/sparkle:verify`. If the work is bigger, Scout splits it into several tasks for you to approve. `--full` runs the full build pipeline.
 
 If the project opted in to the Story Complete gate, this path is told to run it before committing (an instruction, not enforced yet; see section 27).
 
@@ -1200,7 +1200,7 @@ Feature: User Authentication
 └── Phase 4: password reset, lockout, remaining paths
 ```
 
-The plan is held to the **canonical taxonomy** (a fixed vocabulary for acceptance-criteria prefixes, work-item types, and section headers). A script, `taxonomy-lint.sh`, checks it (rules T-001 to T-010) and gates both plan and build.
+The plan is held to the **canonical taxonomy** (a fixed vocabulary for acceptance-criteria prefixes, work-item types, and section headers). A script, `taxonomy-lint.sh`, checks it (rules T-001 to T-010) and gates both spec and build.
 
 ### `/sparkle:design` — settle a design decision (design tasks)
 
@@ -1220,20 +1220,18 @@ Builds **exactly one phase**, then stops for your approval. Run it again for the
 
 > There used to be an `/sparkle:auto-build` that ran every phase back-to-back. It was removed because it could not stop itself mid-run when a phase looked risky, and nothing measured whether it did better work. One phase at a time is the only mode.
 
-### `/sparkle:verify` — three kinds of "does it hold?"
+### `/sparkle:verify` — run it the way a user would
 
 ```
-/sparkle:verify                      # tests, build, and lint on demand
-/sparkle:verify --taxonomy [slug]    # lint a task file against the canonical taxonomy
-/sparkle:verify e2e [slug]           # drive a real browser through the feature
+/sparkle:verify [slug]
         [--sections csv] [--skip-ux-check]
 ```
 
-| Mode | Question | Writes |
-|---|---|---|
-| default | Does the **code** hold? | Nothing |
-| `--taxonomy` | Does the **spec** hold? (spec gate, also a hard gate before build) | Nothing |
-| `e2e` | Does the **journey** hold for a real user? | A report |
+One job: does the finished work hold up for a real user? It is a required stage of every task. A web app gets a browser walk through its documented journey. A project with no journey document gets its real entry point run instead (the command or request recorded under `### Running` in `technology.md`, or one verify finds in `package.json`, `pyproject.toml`, a `Makefile` or the main file), with the task's user-visible acceptance criteria checked against what comes back. Either way it writes a report, `.sparkle/e2e/e2e-<slug>.md`, and then a short **capture** of how the task went (below). The lint, type, build and test checks run inside `/sparkle:build`, and the taxonomy lint runs at the end of `/sparkle:spec` (or by hand with `bash scripts/taxonomy-lint.sh <task-file>`). `/sparkle:verify e2e <slug>` still works for this major version: it prints a notice and runs the same walk.
+
+A human can drop verify for a task by writing a `**Verify dropped**: <reason>` line in the task file (a docs-only change, say). Close accepts that line in place of a passing report.
+
+**The capture.** When a run ends without a FAIL, verify writes `.sparkle/reflection/<slug>-capture.md`: numbers copied from records that already exist (Trust Ledger, fix-loop logs, token usage), the lessons and technical debt those records support, and a 1 to 5 rating you give once. A run that FAILs writes none.
 
 **E2E in detail.** Drives a real Chromium through a documented journey as a persona, using the Claude-in-Chrome tool. One walker agent runs per section:
 
@@ -1254,23 +1252,23 @@ Each walker injects axe-core for accessibility findings and captures screenshots
 
 Every finding must carry evidence (screenshot, console, network, DOM, or axe violation). On a PASS, an **E2E spec writer** also produces a framework-agnostic E2E test spec for the next build to implement. Outputs: `.sparkle/e2e/e2e-<slug>.md`, `.sparkle/e2e/spec-<slug>-e2e.md`, and `.sparkle/e2e/artifacts/<run-id>/`. Run `/sparkle:ignite e2e` once first.
 
-### `/sparkle:reflect` — look back, write rules for next time
+### `/sparkle:reflect` — an optional deeper look back
 
 ```
 /sparkle:reflect <slug> [--offline]
 ```
 
-Run after all build phases. It evaluates the implementation and how well the Claude Code setup worked, summarises session metrics, lists learnings, and runs **Pattern Extraction**: lessons become terse, topic-scoped rules in `.sparkle/agent-rules/_learned/` (section 23). Output: `.sparkle/reflection/<slug>-reflection.md`.
+Optional, and run after all build phases. It evaluates the implementation and how well the Claude Code setup worked, summarises session metrics and lists learnings. It does not write rules: `/sparkle:close` turns the capture (and this reflection, when there is one) into terse, topic-scoped rules in `.sparkle/agent-rules/_learned/` (section 23). Output: `.sparkle/reflection/<slug>-reflection.md`.
 
 Session logs and telemetry are written only when `SPARKLE_SESSION_LOGS=1` is set (for example under `env` in `settings.json`). Turn it on **before** you run `/sparkle:reflect`, which is the only reader.
 
-### `/sparkle:ship` — close out and open the PR
+### `/sparkle:close` — close out and open the PR
 
 ```
-/sparkle:ship <slug> [--offline]
+/sparkle:close <slug> [--offline]
 ```
 
-Does six things: writes a close-out document to `.sparkle/completed/`; consolidates learnings into `_learned/`; marks the task COMPLETE; routes bookkeeping; opens (or extends) the feature branch's PR to the target branch; and cleans up the worktree. **It never merges into a protected branch locally.** The PR body leads with intent, then the story, then verification, then the trust package (section 21). A script checks the body shape. Read the PR link it prints, and merge when happy.
+Needs the capture from `/sparkle:verify` on the branch (or a human-written `**Verify dropped**` line). Does six things: writes a close-out document to `.sparkle/completed/`; consolidates learnings into `_learned/`; marks the task COMPLETE; routes bookkeeping; opens (or extends) the feature branch's PR to the target branch; and cleans up the worktree. **It never merges into a protected branch locally.** The PR body leads with intent, then the story, then verification, then the trust package (section 21). A script checks the body shape. Read the PR link it prints, and merge when happy.
 
 ### `/sparkle:c4` — map a codebase
 
@@ -1333,12 +1331,12 @@ On demand only, never automatic. Reports green, yellow, or red for each check, w
 ### The typical path
 
 ```
-fast task    /sparkle:task <slug> ──────────────────────────► /sparkle:ship
+fast task    /sparkle:task <slug> ─► /sparkle:verify ─► /sparkle:close
 
 full task    /sparkle:task "<request>" (Scout splits it, you approve)
                 ─► /sparkle:spec ─► (/sparkle:design if a decision is open)
-                ─► /sparkle:build (repeat per phase) ─► (recommended) /sparkle:verify e2e
-                ─► /sparkle:reflect ─► /sparkle:ship
+                ─► /sparkle:build (repeat per phase) ─► /sparkle:verify
+                ─► /sparkle:close          (/sparkle:reflect is an optional extra before close)
 
 Any request  /sparkle:brainstorm ─► (it figures out the path)
 ```
@@ -1415,7 +1413,7 @@ Crash, closed terminal, network drop: run the command (or `/sparkle:go`) again. 
 
 ## 21. The trust package
 
-`/sparkle:ship` puts a one-screen **Trust package** in the PR body so a reviewer can decide "is this safe to merge?" without reading everything. The rule: **transcribe and cite, compute nothing.** Every line is a fact from something that already ran, with a pointer to where.
+`/sparkle:close` puts a one-screen **Trust package** in the PR body so a reviewer can decide "is this safe to merge?" without reading everything. The rule: **transcribe and cite, compute nothing.** Every line is a fact from something that already ran, with a pointer to where.
 
 | Line | Source |
 |---|---|
@@ -1500,7 +1498,7 @@ Then run `/sparkle:rules-index`. Any agent touching a matching file loads the ru
 
 ### Learned rules
 
-After `/sparkle:reflect` (and `/sparkle:ship`), Sparkle extracts patterns into `.sparkle/agent-rules/_learned/`:
+At `/sparkle:close` (from the verify capture, and the reflection when there is one), Sparkle extracts patterns into `.sparkle/agent-rules/_learned/`:
 
 ```
 .sparkle/agent-rules/_learned/
@@ -1586,7 +1584,7 @@ Sparkle hands each job to a focused **subagent** that receives only the context 
 | Research synthesis, adversarial, first-principles | The evidence | Verdicts, challenges, assumption audit | Opus (high) |
 | Reflection Agent | A finished task | Retrospective and extractable lessons | Sonnet (medium) |
 
-The orchestrating commands themselves run on a tier suited to their job (`/sparkle:ship` on Haiku, `/sparkle:reflect` and `/sparkle:c4` on Sonnet). Tier choices and their reasons are in `context/model-selection-strategy.md`.
+The orchestrating commands themselves run on a tier suited to their job (`/sparkle:close` on Haiku, `/sparkle:reflect` and `/sparkle:c4` on Sonnet). Tier choices and their reasons are in `context/model-selection-strategy.md`.
 
 **Least privilege.** Each agent gets only the tools its job needs. The Standards Agent, for example, has no Write or Edit tool: it can read and report, not change code. The deterministic gates (commit guard, investigation guard, adversarial guard) use **no model at all**.
 
@@ -1623,7 +1621,7 @@ sync_automation: github-actions
 Maps git email → first name. Fills itself in. Safe to edit by hand.
 
 ### `## E2E`
-Project-wide defaults for `/sparkle:verify e2e`. All optional.
+Project-wide defaults for the browser walk in `/sparkle:verify`. All optional.
 
 | Key | Values | Default meaning |
 |---|---|---|
@@ -1781,7 +1779,7 @@ nsm-validate --path universe/acme
 
 If it says a precondition is unsatisfiable, a scene is missing upstream (for example, nothing produces "verified email"). Author that scene, or fix the name. If it flags a story as oversized, split it. When it reports `Overall: PASS`, the spec is coherent.
 
-### Step 2 — plan and build (Sparkle)
+### Step 2 — spec and build (Sparkle)
 
 ```
 /sparkle:brainstorm Password reset by email, matching universe/acme
@@ -1805,12 +1803,11 @@ Run `/sparkle:build password-reset` again for each remaining phase until `BUILD_
 
 **If someone edits the spec and breaks it mid-way**, the next phase's Step 7.4 prints `spec: FAIL (…)` and the work stops until the spec is fixed.
 
-### Step 3 — verify, reflect, ship
+### Step 3 — verify, close
 
 ```
-/sparkle:verify e2e password-reset    # drive a real browser through it (after /sparkle:ignite e2e)
-/sparkle:reflect password-reset       # lessons become learned rules
-/sparkle:ship password-reset          # close-out docs + PR with the trust package
+/sparkle:verify password-reset        # drive a real browser through it (after /sparkle:ignite e2e), then write the capture
+/sparkle:close password-reset         # close-out docs, lessons become learned rules, PR with the trust package
 ```
 
 The PR has the intent, the story, the verification, and the trust package, including a **Spec** line and a **Not covered** list that says the tests were not checked against the universe. In CI, the spec repo's merge gate (section 11) validates the universe independently.
@@ -1860,7 +1857,7 @@ The PR has the intent, the story, the verification, and the trust package, inclu
 | `Permission denied (publickey)` on install | Set `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` in `~/.claude/settings.json`, re-run |
 | A command refuses: "uncommitted memory changes" | Deliberate. Commit or discard edits inside `.sparkle/`, then re-run. Ask Claude if unsure how |
 | A task is bigger than Scout said | Sparkle stops rather than growing it. Re-split the feature with `/sparkle:roadmap feature scout <feat-slug>` |
-| `PHASE GATE FAILED: taxonomy violations` | Run `/sparkle:verify --taxonomy <slug>` for the report, fix the ERRORs (warnings do not block) |
+| `PHASE GATE FAILED: taxonomy violations` | Run `bash scripts/taxonomy-lint.sh <task-file>` for the report, fix the ERRORs (warnings do not block) |
 | `PHASE GATE FAILED: no implementation plan` | Run `/sparkle:spec <slug>` first |
 | `PHASE GATE FAILED: required creative phases not complete` | Run `/sparkle:design <slug>`  |
 | `PHASE GATE FAILED: … Story Complete universe that cannot be validated` | The project set `universe_path`. Fix what the message names (path, empty universe, or install `nsm-validate`), or clear the key |
@@ -1960,7 +1957,7 @@ The full reasoning for how the two relate is in `docs/story-complete-integration
 | **Precondition** | What must be true before a scene can happen |
 | **Pull Request (PR)** | A reviewable request to merge a branch into the main project |
 | **Ratification** | Story Complete: a recorded human approval on a node (`{by, on, sha}`) |
-| **Route** | A task's path: **fast** (small, nothing to decide) or **full** (plan first). Scout picks it; you approve it |
+| **Route** | A task's path: **fast** (small, nothing to decide) or **full** (specification first). Scout picks it; you approve it |
 | **Reasoning module** | Story Complete: a registered, bounded AI call |
 | **Roadmap** | Sparkle: the running list of planned features and releases |
 | **Rule** | Story Complete: a constraint true everywhere (an NFR) |
@@ -2026,11 +2023,9 @@ nsm-rename OLD NEW [--dry-run]
 | Plan phases | `/sparkle:spec <slug>` |
 | Record a design decision | `/sparkle:design <slug>` |
 | Build one phase | `/sparkle:build <slug>` |
-| Run tests, build, lint | `/sparkle:verify` |
-| Lint the task spec | `/sparkle:verify --taxonomy <slug>` |
-| Test as a real user | `/sparkle:verify e2e <slug>` |
-| Look back and learn | `/sparkle:reflect <slug>` |
-| Close out and open the PR | `/sparkle:ship <slug>` |
+| Test as a real user (required) | `/sparkle:verify <slug>` |
+| Look back more deeply (optional) | `/sparkle:reflect <slug>` |
+| Close out and open the PR | `/sparkle:close <slug>` |
 | Map a big codebase | `/sparkle:c4` |
 | Refresh the rules index | `/sparkle:rules-index` |
 | Check health | `/sparkle:doctor [--normalize]` |

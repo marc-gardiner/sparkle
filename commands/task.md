@@ -393,11 +393,11 @@ Step 7.4 has the table):
 The work is left uncommitted on `task/<slug>` in both failure cases, so nothing is lost:
 fix the spec or the setup, run the spec check again, and commit once it exits 0.
 
-That commit is what lets `/sparkle:reflect` in (its phase gate wants a commit outside
-`.sparkle/` on the branch), and what the plan view (`scripts/scout-ready.sh`, read by
-`/sparkle:go`) reads to say "reflect next".
+That commit is what lets `/sparkle:verify` and `/sparkle:reflect` in (their phase gates want
+a commit outside `.sparkle/` on the branch), and what the plan view
+(`scripts/scout-ready.sh`, read by `/sparkle:go`) reads to say "verify next".
 
-On a commit, end with `Next likely: /sparkle:reflect <slug>` —
+On a commit, end with `Next likely: /sparkle:verify <slug>` —
 implementation already ran inline, so there is no separate `/sparkle:build`
 step left to invoke. If `--full` was passed, **automatically invoke
 `/sparkle:build <slug>`** to run the complete pipeline instead; `/sparkle:build`
@@ -439,7 +439,7 @@ prints its own `Next likely` breadcrumb when it stops.
           [TDD, inline + spec check]  |
                       +-------+-------+
                               v
-                 (optional) /sparkle:reflect
+                 /sparkle:verify  (writes the capture)
                               v
                  /sparkle:close  ->  PR to <pr_target>
 ```
@@ -456,7 +456,7 @@ User: /sparkle:task Fix null pointer exception in user service
 → Human approves the graph; it is committed
 → Branch: task/fix-null-pointer-in-user-service (off origin/<pr_target>)
 → Fast path: TDD agent runs inline, single affected-test run, commit
-→ Next likely: /sparkle:reflect fix-null-pointer-in-user-service
+→ Next likely: /sparkle:verify fix-null-pointer-in-user-service
 ```
 
 ### Example 2: A request that is really several tasks

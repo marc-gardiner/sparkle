@@ -143,4 +143,4 @@ the next run, so the next phase cannot start until this answer is `approved`.
 /sparkle:build <slug>
 ```
 
-One invocation builds one phase and stops for review. Re-invoke for the next phase; after the final phase the breadcrumb points to `/sparkle:reflect`.
+One invocation builds one phase and stops for review. Re-invoke for the next phase; after the final phase the breadcrumb points to `/sparkle:verify`.

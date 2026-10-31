@@ -421,7 +421,7 @@ Recommended placement, by the task's route:
 | Route | Workflow with E2E                                                                                                                  |
 |-------|------------------------------------------------------------------------------------------------------------------------------------|
 | fast  | `/sparkle:task <slug>` → `/sparkle:verify` → `/sparkle:close`                                                        |
-| full  | `/sparkle:spec <slug>` → (`/sparkle:design` if flagged) → `/sparkle:build` → **`/sparkle:verify`** → `/sparkle:build` (E2E impl) → `/sparkle:reflect` → `/sparkle:close` |
+| full  | `/sparkle:spec <slug>` → (`/sparkle:design` if flagged) → `/sparkle:build` → **`/sparkle:verify`** → `/sparkle:build` (E2E impl) → `/sparkle:close` |
 
 **E2E FAIL → Build**: User invokes `/sparkle:build <slug>`. Build reads the report and treats Blocker findings as task work. Re-run `/sparkle:verify` after build completes.
 
@@ -454,7 +454,7 @@ There is no E2E-specific status vocabulary in the task file — the run's report
 
 | Report result | Meaning | What comes next |
 |---|---|---|
-| PASS / PASS_WITH_MAJOR_FINDINGS | no Blocker findings; the E2E spec is written | `/sparkle:reflect` |
+| PASS / PASS_WITH_MAJOR_FINDINGS | no Blocker findings; the E2E spec is written | `/sparkle:close` |
 | FAIL | Blocker findings; the journey does not work | `/sparkle:build` |
 | no report | the run stopped part-way | re-run `/sparkle:verify`; it starts a fresh run |
 

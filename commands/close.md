@@ -620,7 +620,7 @@ Read git config from `git show <metadata_branch>:.sparkle/sparkle-config.md`: `m
 Expected to find commit SHA in tasks/<slug>.md header Latest Commit field.
 Cannot close without a commit.
 
-Please ensure /sparkle:build <slug> and /sparkle:reflect <slug> completed successfully.
+Please ensure /sparkle:build <slug> and /sparkle:verify <slug> completed successfully.
 ```
 
 **If git repository with commit:**

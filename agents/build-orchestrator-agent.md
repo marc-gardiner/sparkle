@@ -69,7 +69,7 @@ checklist: |
   ${CLAUDE_PLUGIN_ROOT}/context/build-steps/completion-checklists.md>
 sparkle_files: <task file + any technology/architecture/standards updates committed>
 trust_ledger: <this phase's ## Trust Ledger block, as committed — verifier, standards, adversarial>
-next: /sparkle:build <slug>                     # or /sparkle:reflect <slug> when status=BUILD_COMPLETE
+next: /sparkle:build <slug>                     # or /sparkle:verify <slug> when status=BUILD_COMPLETE
 decision: <only when DECISION_NEEDED/ESCALATION: exact question + 2–4 options + recommended default>
 ```
 
@@ -188,7 +188,7 @@ repo default branch).
          └── Commit phase changes to the active feature branch
          └── Push to remote (no PR — /sparkle:close opens it)
          └── STOP for human review
-         └── Prompt for next action (/sparkle:build for next phase OR /sparkle:reflect if all complete)
+         └── Prompt for next action (/sparkle:build for next phase OR /sparkle:verify if all complete)
 ```
 
 ## Critical Rules
@@ -719,7 +719,7 @@ This will:
 5. Verify integration: run full test suite, build verification, and lint checks
 6. Commit phase changes to the feature branch and push (no PR)
 7. STOP for human review (the calling command records phase approval)
-8. Prompt for next action: `/sparkle:build` for next phase OR `/sparkle:reflect` if all phases complete
+8. Prompt for next action: `/sparkle:build` for next phase OR `/sparkle:verify` if all phases complete
 
 ---
 
