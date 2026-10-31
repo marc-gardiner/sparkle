@@ -47,6 +47,30 @@
 #                    started, earlier tasks will have moved its files, so later
 #                    checks use --drift.
 #
+# The step list (ROADMAP.md Phase 100). Every task runs the steps in `steps` and
+# skips the ones in `dropped`, each with a one-line reason. The closed sets are
+# STEP VALUES and QUALITY STEP VALUES in taxonomy://SCOUT_TASK_FIELDS. The quality
+# steps (tests-first, verifier, standards, adversarial) are parts of `build`.
+#   G11 steps        steps and dropped are inline [lists]; every step in them is
+#                    in the closed set; no step is listed twice or both kept and
+#                    dropped
+#   G12 reason       every dropped step carries a reason: `step: why`, entries
+#                    joined by `;`
+#   G13 quality      a dropped quality step carries a reason too. Separate from
+#                    G12 because this is the exception the human approves in its
+#                    own marked row (context/scout.md S5). Needs no reason when
+#                    `build` itself is dropped: the reason for that covers it.
+#   G14 accounted    every step is kept or dropped. A step in neither is dropped
+#                    without a word, which is the thing the reasons exist to stop.
+#                    The quality steps are exempt when `build` is dropped.
+#   G15 needs-build  no quality step is kept while `build` is dropped
+#   G16 route        `route` agrees with `steps`: fast when spec is dropped, full
+#                    when it is kept. `route` is read by /sparkle:task until a
+#                    later slice of Phase 100 removes it; until then it must not
+#                    be able to disagree with the list that replaces it.
+# On PASS the gate also prints one `note` line per dropped quality step, so the
+# row the human approves is copied from the script and never typed.
+#
 # There is deliberately NO override flag: a gate the caller can self-waive is not
 # a gate. An over-budget task is split by Scout, not waved through.
 #
@@ -86,7 +110,8 @@ fi
 
 # shellcheck source=lib/taxonomy-sets.sh
 . "$SCRIPT_DIR/lib/taxonomy-sets.sh"
-taxonomy_load "$TAXONOMY" "scout-graph-check" SCOUT_FIELDS SCOUT_ROUTES SCOUT_MODELS SCOUT_EFFORTS || exit 2
+taxonomy_load "$TAXONOMY" "scout-graph-check" SCOUT_FIELDS SCOUT_ROUTES SCOUT_STEPS SCOUT_QUALITY_STEPS \
+  SCOUT_MODELS SCOUT_EFFORTS || exit 2
 
 # --- parse ------------------------------------------------------------------
 #
@@ -96,6 +121,7 @@ parse() { awk -f "$SCRIPT_DIR/lib/scout-graph-parse.awk" "$GRAPH"; }
 
 declare -A VAL LINE_OF
 FAILS=()
+NOTES=()
 fail() { FAILS+=("$1"); }
 N=0
 NOFM=0
@@ -128,6 +154,13 @@ list_items() {
 }
 
 is_int() { [[ "$1" =~ ^[0-9]+$ ]]; }
+
+is_stage()   { taxonomy_in_list "$1" SCOUT_STEPS; }
+is_quality() { taxonomy_in_list "$1" SCOUT_QUALITY_STEPS; }
+is_step()    { is_stage "$1" || is_quality "$1"; }
+
+# trim <text> — without leading or trailing whitespace.
+trim() { local v="$1"; v="${v#"${v%%[![:space:]]*}"}"; printf '%s' "${v%"${v##*[![:space:]]}"}"; }
 
 slug_of() { printf '%s' "${VAL[$1:slug]:-task $1}"; }
 
@@ -229,6 +262,92 @@ for ((i = 1; i <= N; i++)); do
   fi
 done
 
+# G11-G16: the step list. Only read when both fields are there; a missing one is
+# already a G3 failure and a second message about it would only be noise.
+check_steps() {
+  local i="$1" s v st entry reason
+  local -A kept=() drop=() why=()
+  local -a parts=()
+  s=$(slug_of "$i")
+  [ -n "${LINE_OF[$i:steps]+x}" ] && [ -n "${LINE_OF[$i:dropped]+x}" ] || return 0
+  local expected; expected="$(taxonomy_join SCOUT_STEPS), $(taxonomy_join SCOUT_QUALITY_STEPS)"
+
+  v="${VAL[$i:steps]}"
+  if ! list_items "$v" >/dev/null; then
+    fail "G11 steps       $s: steps must be an inline list like [spec, build] (got '$v')"
+  else
+    while IFS= read -r st; do
+      [ -n "$st" ] || continue
+      if ! is_step "$st"; then
+        fail "G11 steps       $s: steps has '$st', which is not a step — expected one of: $expected"
+      elif [ -n "${kept[$st]+x}" ]; then
+        fail "G11 steps       $s: '$st' is listed twice in steps"
+      else
+        kept[$st]=1
+      fi
+    done < <(list_items "$v")
+  fi
+
+  v="${VAL[$i:dropped]}"
+  if [[ "$v" != \[*\] ]]; then
+    fail "G11 steps       $s: dropped must be an inline list like [design: no open design question] (got '$v')"
+  else
+    v="${v#[}"; v="${v%]}"
+    IFS=';' read -r -a parts <<< "$v"
+    for entry in "${parts[@]}"; do
+      entry=$(trim "$entry")
+      [ -n "$entry" ] || continue
+      if [[ "$entry" == *:* ]]; then st=$(trim "${entry%%:*}"); reason=$(trim "${entry#*:}"); else st="$entry"; reason=""; fi
+      if ! is_step "$st"; then
+        fail "G11 steps       $s: dropped has '$st', which is not a step — expected one of: $expected"
+      elif [ -n "${drop[$st]+x}" ]; then
+        fail "G11 steps       $s: '$st' is dropped twice"
+      elif [ -n "${kept[$st]+x}" ]; then
+        fail "G11 steps       $s: '$st' is both kept (in steps) and dropped"
+      else
+        drop[$st]=1; why[$st]="$reason"
+      fi
+    done
+  fi
+
+  local no_build=0
+  [ -n "${drop[build]+x}" ] && no_build=1
+
+  for st in "${!drop[@]}"; do
+    [ -n "${why[$st]}" ] && continue
+    if is_quality "$st"; then
+      [ "$no_build" = 1 ] || fail "G13 quality      $s: drops the quality step '$st' with no reason — a dropped quality step is approved only with its reason (write '$st: why')"
+    else
+      fail "G12 reason       $s: drops '$st' with no reason (write '$st: why')"
+    fi
+  done
+
+  for st in "${SCOUT_STEPS[@]}" "${SCOUT_QUALITY_STEPS[@]}"; do
+    if is_quality "$st" && [ "$no_build" = 1 ]; then
+      [ -z "${kept[$st]+x}" ] || fail "G15 needs-build   $s: keeps the quality step '$st' but drops build, which it is part of"
+      continue
+    fi
+    [ -n "${kept[$st]+x}" ] || [ -n "${drop[$st]+x}" ] \
+      || fail "G14 accounted    $s: '$st' is in neither steps nor dropped — keep it, or drop it with a reason (dropped entries are joined by ';', not ',')"
+  done
+
+  case "${VAL[$i:route]:-}" in
+    fast) [ -z "${kept[spec]+x}" ] \
+            || fail "G16 route        $s: route is fast, but spec is kept — fast means spec is dropped" ;;
+    full) [ -z "${drop[spec]+x}" ] \
+            || fail "G16 route        $s: route is full, but spec is dropped — full means spec is kept" ;;
+  esac
+
+  if [ "$no_build" = 0 ]; then
+    for st in "${SCOUT_QUALITY_STEPS[@]}"; do
+      [ -n "${drop[$st]+x}" ] && NOTES+=("note  DROPPED QUALITY STEP  $s  $st  ${why[$st]:-(no reason given)}")
+    done
+  fi
+  return 0
+}
+
+for ((i = 1; i <= N; i++)); do check_steps "$i"; done
+
 # G6: every blocked_by names another task. Edges feed the loop check.
 EDGES=""
 for ((i = 1; i <= N; i++)); do
@@ -280,7 +399,8 @@ done
 # --- report -----------------------------------------------------------------
 
 if [ "${#FAILS[@]}" -eq 0 ]; then
-  printf 'ok    %s task(s): fields, budgets, blocked_by and measurements all check\n' "$N"
+  printf 'ok    %s task(s): fields, steps, budgets, blocked_by and measurements all check\n' "$N"
+  [ "${#NOTES[@]}" -eq 0 ] || printf '%s\n' "${NOTES[@]}"
   printf '\nVERDICT: PASS\n'
   exit 0
 fi

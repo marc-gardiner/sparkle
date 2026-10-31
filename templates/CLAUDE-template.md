@@ -47,7 +47,7 @@ Full routing table (which file bucket flows to which branch/PR): `${CLAUDE_PLUGI
 
 Scout splits a request into a graph of session-sized tasks, a human approves the graph, and it is
 saved in the roadmap feature file — see `${CLAUDE_PLUGIN_ROOT}/context/scout.md`. Each task has a
-route:
+route (it also lists the steps it keeps and the steps it drops, each drop with a reason):
 
 - **fast**: `/sparkle:task <slug>` → `/sparkle:verify` → `/sparkle:close`. At most 3 files, no open design question.
 - **full**: `/sparkle:spec <slug>` → (`/sparkle:design` if flagged) → `/sparkle:build` → `/sparkle:verify` → `/sparkle:close`. `/sparkle:reflect` is an optional deeper look before close.

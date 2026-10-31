@@ -354,6 +354,8 @@ tasks:
     goal: An editor can import a subscriber list from CSV
     blocked_by: []
     route: full
+    steps: [...]
+    dropped: []
     ...
 ---
 

@@ -169,7 +169,7 @@ Let's walk through the simplest possible case — a quick fix — end to end.
 /sparkle:task Fix the typo in the welcome email subject line
 ```
 
-Scout reads the code, finds the one file involved, and shows you a one-row table: one task, `fix-typo-welcome-email-subject`, route **fast**. You approve it. Because it's a single fast task, Sparkle carries straight on:
+Scout reads the code, finds the one file involved, and shows you a one-row table: one task, `fix-typo-welcome-email-subject`, route **fast**, with the steps it skips (the specification and the design) and why. You approve it. Because it's a single fast task, Sparkle carries straight on:
 
 - Creates a branch for it: `task/fix-typo-welcome-email-subject`
 - Writes a task file describing what's being done

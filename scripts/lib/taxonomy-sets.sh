@@ -26,6 +26,8 @@
 #   VERIFICATION_FIELDS  the four required Verification Method field names
 #   SCOUT_FIELDS         the fields every task in Scout's graph carries
 #   SCOUT_ROUTES         fast, full
+#   SCOUT_STEPS          spec, design, build, verify, close
+#   SCOUT_QUALITY_STEPS  tests-first, verifier, standards, adversarial (build's parts)
 #   SCOUT_MODELS         sonnet, opus
 #   SCOUT_EFFORTS        low, medium, high, xhigh
 #
@@ -151,6 +153,10 @@ taxonomy_load() {
   mapfile -t SCOUT_FIELDS < <(_tx_extract "taxonomy://SCOUT_TASK_FIELDS" "REQUIRED FIELDS:" \
     | awk 'NF { print $1 }')
   mapfile -t SCOUT_ROUTES < <(_tx_extract "taxonomy://SCOUT_TASK_FIELDS" "ROUTE VALUES (exact strings, case-sensitive):" \
+    | awk 'NF { print $1 }')
+  mapfile -t SCOUT_STEPS < <(_tx_extract "taxonomy://SCOUT_TASK_FIELDS" "STEP VALUES (exact strings, case-sensitive):" \
+    | awk 'NF { print $1 }')
+  mapfile -t SCOUT_QUALITY_STEPS < <(_tx_extract "taxonomy://SCOUT_TASK_FIELDS" "QUALITY STEP VALUES (exact strings, case-sensitive):" \
     | awk 'NF { print $1 }')
   mapfile -t SCOUT_MODELS < <(_tx_extract "taxonomy://SCOUT_TASK_FIELDS" "MODEL VALUES (exact strings, case-sensitive):" \
     | awk 'NF { print $1 }')
