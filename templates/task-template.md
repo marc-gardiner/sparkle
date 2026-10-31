@@ -9,7 +9,7 @@ status: INITIALIZED
 <!-- Route is Scout's: fast or full, copied from this task's entry in the feature's
      graph (taxonomy://SCOUT_TASK_FIELDS, context/scout.md). -->
 **Route**: [fast | full]
-<!-- Status is COARSE and binary: INITIALIZED until /sparkle:ship flips it to
+<!-- Status is COARSE and binary: INITIALIZED until /sparkle:close flips it to
      COMPLETE. It is NOT the item's position — the task file records no
      position; git does (scripts/scout-ready.sh, the plan view). Do not
      reintroduce intermediate tokens here; ROADMAP.md Phase 7 deleted them for
@@ -135,7 +135,7 @@ status: INITIALIZED
   APPEND-ONLY beyond that — never edit a prior phase's block. Every field
   traces to a process that ran (the verifier, the standards agent, the
   adversarial verifier, the human phase gate) — grounded evidence, not a
-  self-report. /sparkle:ship reads this back to assemble the trust package that
+  self-report. /sparkle:close reads this back to assemble the trust package that
   makes the human merge decision cheap (ROADMAP.md Phase 62). Absent until the
   first phase is built.
   Contract: ${CLAUDE_PLUGIN_ROOT}/agents/build-orchestrator-agent.md § Trust Ledger.

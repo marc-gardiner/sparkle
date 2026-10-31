@@ -23,7 +23,7 @@ Create a comprehensive reflection document that evaluates:
 
 **Phase-gate verdicts are grounded evidence — cite them, don't re-derive them.** The task file's `## Trust Ledger` carries one `phase_gate: {verdict: approved|changes-requested, by: human, at: ..., note: ...}` per phase, recorded by `commands/build.md` from the human's own answer at the time — not a self-report (`docs/guiding-principles.md` Lens 6). Read every phase's verdict as part of the task state read above; **Overall Task Success** (§ Conclusion) must be consistent with them, or say plainly why your assessment differs.
 
-**Writes**: your only output is the reflection document, written in the active feature-branch checkout and committed to that branch. Do NOT write any learning log or learning metrics file — those v1 narrative files do not exist in v2. Learnings stay inside the reflection doc; consolidation into `.sparkle/agent-rules/_learned/` happens only at `/sparkle:ship`.
+**Writes**: your only output is the reflection document, written in the active feature-branch checkout and committed to that branch. Do NOT write any learning log or learning metrics file — those v1 narrative files do not exist in v2. Learnings stay inside the reflection doc; consolidation into `.sparkle/agent-rules/_learned/` happens only at `/sparkle:close`.
 
 ## Two-Dimensional Evaluation Framework
 
@@ -65,7 +65,7 @@ Evaluate the technical implementation:
 Evaluate the workflow system itself:
 
 **Command Workflow:**
-- Was the command sequence appropriate? (/sparkle:ignite -> /sparkle:spec -> /sparkle:design -> /sparkle:build -> /sparkle:reflect -> /sparkle:ship)
+- Was the command sequence appropriate? (/sparkle:ignite -> /sparkle:spec -> /sparkle:design -> /sparkle:build -> /sparkle:reflect -> /sparkle:close)
 - Note: Reflection is invoked via the /sparkle:reflect command after all /sparkle:build phases complete
 - Any missing commands that would have helped?
 - Any unnecessary steps?
@@ -128,7 +128,7 @@ The build's deterministic commit guard (`scripts/commit-guard.sh`) and the Recov
 
 1. **What did the agent get wrong the first time?** (e.g., committed production with zero tests; wrote files to the wrong tree.)
 2. **WHY — trace past "the agent missed it" to the systemic cause.** The highest-value causes are **stale or incorrect Sparkle guidance that misdirected the agent**: a `standards.md` "what is NOT tested" entry that is no longer true, a drifted `standards.md` convention, a missing test convention for a whole layer. **Decisive heuristic: if multiple agents independently made the *same* "mistake," it is almost certainly the instructions, not the agents.** A correct-but-stale instruction injected into every dispatch will systematically misdirect every agent that doesn't override it.
-3. **Propose the exact correction.** Name the file + section + change, e.g.: *"standards.md → Test Scope Preferences: remove 'frontend JSX components (no frontend test framework yet)'; the project has Vitest + N frontend test files — document the frontend test convention."* Record it in the reflection doc's **Sparkle Corrections** section (below) as a high-priority fix. (You write only the reflection doc; the correction lands at `/sparkle:ship` or by a human — your job is to surface it, loudly and specifically.)
+3. **Propose the exact correction.** Name the file + section + change, e.g.: *"standards.md → Test Scope Preferences: remove 'frontend JSX components (no frontend test framework yet)'; the project has Vitest + N frontend test files — document the frontend test convention."* Record it in the reflection doc's **Sparkle Corrections** section (below) as a high-priority fix. (You write only the reflection doc; the correction lands at `/sparkle:close` or by a human — your job is to surface it, loudly and specifically.)
 
 If zero guard flags / re-invocations occurred, say so explicitly — a clean build is a signal too.
 
@@ -193,7 +193,7 @@ Create the reflection document with these sections:
 ### Technical Debt & Future Work
 
 Structural observations a measurement cannot make — a seam that is missing, an abstraction
-that leaked, a place two features now fight over. **`/sparkle:ship`'s close-out § Promote Structural Observations promotes the
+that leaked, a place two features now fight over. **`/sparkle:close`'s close-out § Promote Structural Observations promotes the
 items in this section to `.sparkle/roadmap/` as `status: proposed`**, so what you write here
 reaches planning time rather than being filed. Write it for the person deciding what to
 schedule next quarter.
@@ -214,7 +214,7 @@ change will run into.
 An item that names no cost is **not promoted**. It stays here as a note and reaches nobody,
 so a real concern written as a smell is a concern you have thrown away.
 
-**Do not repeat what the Futures Ledger already measures.** `/sparkle:ship`'s close-out § Futures Ledger records file
+**Do not repeat what the Futures Ledger already measures.** `/sparkle:close`'s close-out § Futures Ledger records file
 sizes, coupling, test ratio and recurring hotspots in `.sparkle/futures-ledger.md`, and opens
 a roadmap item on its own when a trend crosses a leverage threshold — so "this file is getting
 long" adds nothing. What the Futures Ledger cannot see is *why*. If a number is genuinely load-bearing
@@ -290,7 +290,7 @@ If none, write "None — no structural observations this task."
 
 ### Sparkle Corrections (from Guardrail Misses) — ACT ON THESE
 
-Concrete, high-priority corrections traced from this build's guard FAILs / re-invocations (see Guardrail Misses & Root-Cause Analysis). Each entry is a specific edit a Sparkle file needs so the systemic miss does not recur — applied at `/sparkle:ship` or by a human, NOT a generic "nice to have."
+Concrete, high-priority corrections traced from this build's guard FAILs / re-invocations (see Guardrail Misses & Root-Cause Analysis). Each entry is a specific edit a Sparkle file needs so the systemic miss does not recur — applied at `/sparkle:close` or by a human, NOT a generic "nice to have."
 
 | File · section | Current (stale/wrong) | Correction | Evidence (guard flag / re-invocation) |
 |---|---|---|---|
@@ -319,7 +319,7 @@ If none, write "None — no guardrail misses this build."
 
 ### Extractable Learnings (for Continuous Learning)
 
-These learnings stay in this reflection document; `/sparkle:ship` later consolidates them into `agent-rules/_learned/` as reusable rules (reflection itself writes nothing outside this doc). A well-evidenced, high-confidence finding from this task's **E2E report** (§ E2E Report above, if one exists) is eligible source material on the same footing as anything else here — it is the most grounded observation Sparkle produces (real Chromium, real DOM, real axe-core violations), not something to leave uncited because it came from a browser run instead of the build itself (ROADMAP.md Phase 22). Each learning MUST follow this format:
+These learnings stay in this reflection document; `/sparkle:close` later consolidates them into `agent-rules/_learned/` as reusable rules (reflection itself writes nothing outside this doc). A well-evidenced, high-confidence finding from this task's **E2E report** (§ E2E Report above, if one exists) is eligible source material on the same footing as anything else here — it is the most grounded observation Sparkle produces (real Chromium, real DOM, real axe-core violations), not something to leave uncited because it came from a browser run instead of the build itself (ROADMAP.md Phase 22). Each learning MUST follow this format:
 
 **Format**: `- **[category]** ([scope hint])[ high-stakes]: [1-line actionable directive]`
 
@@ -328,8 +328,8 @@ These learnings stay in this reflection document; `/sparkle:ship` later consolid
 - **`high-stakes`** *(append only when it applies; omit otherwise)*: mark it when getting this
   wrong is irreversible, unsafe, or destructive — data loss/corruption, a security exposure, a
   production incident, an invariant that must never be violated. This is a judgment about **the
-  cost of being wrong**, not about how often the situation will recur. `/sparkle:ship`'s
-  consolidation (§ Expire Stale Bullets, § Prune Long Files in `commands/ship.md`) exempts a
+  cost of being wrong**, not about how often the situation will recur. `/sparkle:close`'s
+  consolidation (§ Expire Stale Bullets, § Prune Long Files in `commands/close.md`) exempts a
   `high-stakes` bullet from removal by elapsed time or a low evidence/reinforcement count — a
   lesson learned once from a real incident doesn't stop mattering because nobody hit that exact
   path again, and "never reinforced" is true of almost every genuinely severe, low-frequency
@@ -354,7 +354,7 @@ These learnings stay in this reflection document; `/sparkle:ship` later consolid
 
 ### Learned Rules Applied
 
-List any rules from `.sparkle/agent-rules/_learned/` (read via `git show <metadata_branch>:.sparkle/agent-rules/_learned/...`) that were relevant to this task's implementation. This closes the feedback loop — helping measure whether learned rules are actually useful (`/sparkle:ship` uses it when updating rule frontmatter `evidence_count` / `last_validated`).
+List any rules from `.sparkle/agent-rules/_learned/` (read via `git show <metadata_branch>:.sparkle/agent-rules/_learned/...`) that were relevant to this task's implementation. This closes the feedback loop — helping measure whether learned rules are actually useful (`/sparkle:close` uses it when updating rule frontmatter `evidence_count` / `last_validated`).
 
 - [rule file]: [how it helped, or "loaded but not applicable"]
 - (If no learned rules exist yet, write "No learned rules available")

@@ -64,7 +64,7 @@ Two rules that keep this honest:
   passed every phase first try`). Do not invent a lesson to fill the heading. A capture that
   is mostly `None` on a clean task is correct.
 
-`/sparkle:ship` reads the last two headings the same way it reads a reflection's, so the
+`/sparkle:close` reads the last two headings the same way it reads a reflection's, so the
 format has to match.
 
 ## Step 3: The satisfaction question
@@ -111,6 +111,6 @@ Write `.sparkle/reflection/<slug>-capture.md` in the task's worktree (or checkou
 ```
 
 Commit it on the task's branch with the message `capture: <slug>`. Do NOT push; pushing
-happens at `/sparkle:ship`.
+happens at `/sparkle:close`.
 
 Print: `Capture written: .sparkle/reflection/<slug>-capture.md`.

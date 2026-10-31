@@ -143,7 +143,7 @@ log: .sparkle/.test-logs/adversarial-<phase-slug>.md
 - **`verdict: CLEAN`** otherwise — including when there are survivors. Survivors and kept
   tests are **evidence for the Trust Ledger**, surfaced to the human at phase approval;
   they do not block the commit. Equivalent mutants make a zero-survivor gate unshippable,
-  and the cost of a false block is the whole mechanism (`commands/ship.md` § Futures
+  and the cost of a false block is the whole mechanism (`commands/close.md` § Futures
   Ledger's reasoning).
 
 ## Hard Rules

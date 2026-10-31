@@ -1,7 +1,7 @@
 """benchmark/smoke.py passes only when the work it drove actually exists.
 
 Found 2026-09-27 on the third Hello World run for 9.2.1: `/sparkle:reflect` was
-refused at its own entry check and wrote nothing, `/sparkle:ship` then refused
+refused at its own entry check and wrote nothing, `/sparkle:close` then refused
 for lack of a reflection, and the smoke check printed SMOKE PASS. A command that
 stops politely and explains why is not an error, so `run_lifecycle()` finishing
 without raising was never evidence that the lifecycle worked.
@@ -35,7 +35,7 @@ TASK_FILE = "# task\n"
 
 
 def make_sut(tmp_path, *, branch=True, task_file=True, implementation=True,
-             reflection=True, closeout="task"):
+             capture=True, closeout="task"):
     """A fixture repository in the state a run leaves it, minus whatever is
     switched off."""
     repo = tmp_path / "sut"
@@ -58,13 +58,13 @@ def make_sut(tmp_path, *, branch=True, task_file=True, implementation=True,
         _write(repo, "hello.py", "def greet(shout=False):\n    return 'HI' if shout else 'hi'\n")
         _git(repo, "add", "-A")
         _git(repo, "commit", "-qm", "implement")
-    if reflection:
-        _write(repo, f".sparkle/reflection/{SLUG}-reflection.md", "# reflection\n")
+    if capture:
+        _write(repo, f".sparkle/reflection/{SLUG}-capture.md", "# capture\n")
         _git(repo, "add", "-A")
-        _git(repo, "commit", "-qm", "reflect")
+        _git(repo, "commit", "-qm", "capture")
     if closeout:
-        # Ship writes the close-out on the task branch when the bookkeeping is
-        # collapsed, else on chore/sparkle-admin (commands/ship.md § Route
+        # Close writes the close-out on the task branch when the bookkeeping is
+        # collapsed, else on chore/sparkle-admin (commands/close.md § Route
         # Bookkeeping by Taxonomy Bucket). "admin" puts it on the second.
         if closeout == "admin":
             _git(repo, "checkout", "-q", "-b", "chore/sparkle-admin", "main")
@@ -95,20 +95,20 @@ def test_no_implementation_commit_fails_E3(tmp_path):
     assert [f[:2] for f in failures] == ["E3"]
 
 
-def test_no_reflection_fails_E4(tmp_path):
-    """The third Hello World run: reflect refused and wrote nothing."""
-    failures = smoke.check_end_state(make_sut(tmp_path, reflection=False), SLUG)
+def test_no_capture_fails_E4(tmp_path):
+    """The third Hello World run's shape: the step before close wrote nothing."""
+    failures = smoke.check_end_state(make_sut(tmp_path, capture=False), SLUG)
     assert [f[:2] for f in failures] == ["E4"]
 
 
 def test_no_closeout_fails_E5(tmp_path):
-    """ship stopped before it wrote the close-out."""
+    """close stopped before it wrote the close-out."""
     failures = smoke.check_end_state(make_sut(tmp_path, closeout=None), SLUG)
     assert [f[:2] for f in failures] == ["E5"]
 
 
 def test_a_closeout_on_the_admin_branch_counts(tmp_path):
-    """Ship routes the close-out to chore/sparkle-admin when bookkeeping is not
+    """Close routes the close-out to chore/sparkle-admin when bookkeeping is not
     collapsed onto the task branch; it was still written."""
     assert smoke.check_end_state(make_sut(tmp_path, closeout="admin"), SLUG) == []
 
@@ -116,7 +116,7 @@ def test_a_closeout_on_the_admin_branch_counts(tmp_path):
 def test_a_closeout_merely_named_in_prose_does_not_count(tmp_path):
     """Only the close-out file itself counts, not its path in another file."""
     repo = make_sut(tmp_path, closeout=None)
-    _write(repo, ".sparkle/notes.md", f"ship will write .sparkle/completed/{SLUG}-closeout.md\n")
+    _write(repo, ".sparkle/notes.md", f"close will write .sparkle/completed/{SLUG}-closeout.md\n")
     _git(repo, "add", "-A")
     _git(repo, "commit", "-qm", "note")
     failures = smoke.check_end_state(repo, SLUG)
@@ -131,11 +131,11 @@ def test_run_smoke_fails_when_every_step_returns_but_the_work_is_missing(monkeyp
     kept = []
     monkeypatch.setattr(smoke, "run_lifecycle", lambda config: [])
     monkeypatch.setattr(smoke, "check_end_state",
-                        lambda sut, slug: ["E4 no reflection on task/x"])
+                        lambda sut, slug: ["E4 no capture on task/x"])
     monkeypatch.setattr(smoke, "teardown", lambda config, keep: kept.append(keep))
     assert smoke.run_smoke(label="t") is False
     assert kept == [True]
-    assert "E4 no reflection" in capsys.readouterr().err
+    assert "E4 no capture" in capsys.readouterr().err
 
 
 def test_run_smoke_passes_when_the_work_is_all_there(monkeypatch):

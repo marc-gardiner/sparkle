@@ -195,7 +195,7 @@ and the install command when that is the cause.
 internally valid — schema, references, graph, universe assertions. It does **not** check
 that this phase's tests exercise the universe's scenes; that is Test Continuity, ROADMAP.md
 Phase 18b. Known validator gaps are listed in the trust package's `### Not covered`
-(`${CLAUDE_PLUGIN_ROOT}/context/ship/trust-package.md`).
+(`${CLAUDE_PLUGIN_ROOT}/context/close/trust-package.md`).
 
 #### Step 7.5: Acceptance Criteria Verification (full-route Tasks)
 

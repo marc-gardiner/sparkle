@@ -66,7 +66,7 @@ def test_control_a_harnesshalt_exception_calls_teardown():
         teardown_calls.append((config, keep))
 
     def fake_run_lifecycle_raises(config):
-        raise HarnessHalt("expected halt at the ship gate")
+        raise HarnessHalt("expected halt at the close gate")
 
     with mock.patch.object(smoke, "run_lifecycle", fake_run_lifecycle_raises), mock.patch.object(
         smoke, "teardown", fake_teardown

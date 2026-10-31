@@ -54,7 +54,7 @@ Single test: [how to run one test in this project]
 2. **`verdict: CLEAN`** (including with survivors) → **do not block**. Survivors and a
    weak mutation score are recorded, not fixed. Equivalent mutants make a zero-survivor
    gate unshippable, and the first false block is the day the mechanism is switched off
-   (same reasoning as `commands/ship.md` § Futures Ledger). Proceed to Step 9.
+   (same reasoning as `commands/close.md` § Futures Ledger). Proceed to Step 9.
 
 **BOUND CHECK (the agent's kept tests must earn their place — ROADMAP.md Phase 61):**
 

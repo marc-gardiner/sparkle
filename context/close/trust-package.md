@@ -1,6 +1,6 @@
 # The trust package — assembly
 
-**Loaded by** `/sparkle:ship` at the close-out, before it composes the PR body.
+**Loaded by** `/sparkle:close` at the close-out, before it composes the PR body.
 **Purpose**: turn the evidence a build already produced into one screen a human reads to
 decide *"is this safe to merge?"* — the artifact `docs/guiding-principles.md` Lens 4
 (Reviewer Load: Route, Prove, Bound) states and, until ROADMAP.md Phase 62, never shipped.
@@ -18,9 +18,9 @@ behind it costs more trust than an honest gap (Lens 4 § Prove).
 | Trust Ledger | `git show <task_branch>:.sparkle/tasks/<slug>.md` § Trust Ledger | per-phase tests/build/lint, the `spec` result, standards result, mutation score, survivors, adversarial tests kept, `deliberately_not_tested`, phase-gate verdicts |
 | Guard & Recovery Log | same file, § Guard & Recovery Log (absent if the commit guard passed every phase) | commit-guard FAILs and the recovery taken |
 | E2E report | `git show <task_branch>:.sparkle/e2e/e2e-<slug>.md` (skip if absent) | `**Result**`, the Required/Recommended/Optional counts, `Sections Run`, any `— unverified` UX rows |
-| Reflection | `git show <task_branch>:.sparkle/reflection/<slug>-reflection.md` | `### Technical Debt & Future Work`, and any deferred item under `### Extractable Learnings` |
+| Capture | `git show <task_branch>:.sparkle/reflection/<slug>-capture.md` (and `<slug>-reflection.md` if `/sparkle:reflect` was run) | `### Technical Debt & Future Work`, and any deferred item under `### Extractable Learnings` |
 
-The Trust Ledger and reflection reads are the same ones rule extraction and the
+The Trust Ledger and capture reads are the same ones rule extraction and the
 close-out already make — no extra fetch.
 
 ---
@@ -87,5 +87,5 @@ deleting the heading.
 
 **No new judgement.** Everything here is a field read from an artifact and a citation. The one
 place discretion enters — whether a reflection debt item is worth a `Not covered` line — is
-already the close-out's call (`commands/ship.md` § Promote Structural Observations); reuse its outcome, don't
+already the close-out's call (`commands/close.md` § Promote Structural Observations); reuse its outcome, don't
 re-decide it.

@@ -1,7 +1,7 @@
 # Reference Integrity Checks (Fail-Fast)
 
 Extracted from `context/phase-gates.md` (ROADMAP.md Phase 11). These checks are shared by
-several commands (`/sparkle:spec`, `/sparkle:design`, `/sparkle:reflect`, `/sparkle:ship`,
+several commands (`/sparkle:spec`, `/sparkle:design`, `/sparkle:reflect`, `/sparkle:close`,
 and the build orchestrator), so they load on their own rather than dragging the whole
 phase-gates file in behind them.
 
@@ -47,18 +47,18 @@ Resolution options:
 ```
 **STOP** — do not proceed.
 
-### Task File → Reflection Document
+### Task File → Capture
 
-**When**: A command needs the task's reflection document (ship's close-out reads it).
+**When**: A command needs the task's capture (close's close-out reads it).
 
-**Check**: Verify the document exists on the branch tip: `git show <branch>:.sparkle/reflection/<slug>-reflection.md`.
+**Check**: Verify the document exists on the branch tip: `git show <branch>:.sparkle/reflection/<slug>-capture.md`.
 
 **If missing**:
 ```
-REFERENCE ERROR: <slug> has no reflection document at
-.sparkle/reflection/<slug>-reflection.md on <branch>.
+REFERENCE ERROR: <slug> has no capture at
+.sparkle/reflection/<slug>-capture.md on <branch>.
 
-Resolution: run reflection — /sparkle:reflect <slug>
+Resolution: run verify, which writes it — /sparkle:verify <slug>
 ```
 **STOP** — do not proceed.
 

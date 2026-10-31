@@ -93,7 +93,7 @@ Do not add a glyph without retiring one — the vocabulary earns its keep by sta
 
 `scripts/pr-body-guard.sh <body-file> [base-ref]` checks the body against the repository:
 
-- **Blocking** — `Intent`/`Story`/`Verification` present and non-empty; no account-gated `session_` URL; a breaking claim carries a version bump in the diff. With `--require-trust-package` (which `/sparkle:ship` always passes, § 2.7): a non-empty `## Trust package` with a non-empty `### Not covered`.
+- **Blocking** — `Intent`/`Story`/`Verification` present and non-empty; no account-gated `session_` URL; a breaking claim carries a version bump in the diff. With `--require-trust-package` (which `/sparkle:close` always passes, § 2.7): a non-empty `## Trust package` with a non-empty `### Not covered`.
 - **Warning** — a heading with nothing under it; an unfilled template placeholder left in.
 
 Blocking checks are facts, not opinions — a missing section or a dead link isn't a matter of taste. Warnings never fail the gate: a check that blocks a teammate's hand-written body on formatting is a check that gets disabled, taking the blocking checks down with it. Inherits the no-override rule from `scripts/commit-guard.sh` — no skip flags.
@@ -137,9 +137,9 @@ It is not the same beat as `Story`: `Where it deviated` is one specific fact pla
 
 | Category | Prefix | Opened by |
 |---|---|---|
-| Feature/task work | `[sparkle:feature]` | `/sparkle:ship` |
+| Feature/task work | `[sparkle:feature]` | `/sparkle:close` |
 | Rolling admin operations | `[sparkle:chore-admin]` | `/sparkle:roadmap` and other admin writers |
-| Learning consolidation | `[sparkle:learning]` | `/sparkle:ship` |
+| Learning consolidation | `[sparkle:learning]` | `/sparkle:close` |
 | Sparkle setup | `[sparkle:ignite]` | `/sparkle:ignite` |
 | Structural migration | `[sparkle:migration]` | `/sparkle:doctor --normalize` |
 
@@ -159,9 +159,9 @@ Every sparkle PR carries exactly one `sparkle:*` category label so teams can rou
 
 | Label | Color (hex) | Description | Applied by |
 |---|---|---|---|
-| `sparkle:feature` | `0e8a16` (green) | Feature/task work | `/sparkle:ship` |
+| `sparkle:feature` | `0e8a16` (green) | Feature/task work | `/sparkle:close` |
 | `sparkle:chore-admin` | `1d76db` (blue) | Rolling admin operations | `/sparkle:roadmap` + admin writers |
-| `sparkle:learning-consolidation` | `5319e7` (purple) | Learned-rule consolidation | `/sparkle:ship` |
+| `sparkle:learning-consolidation` | `5319e7` (purple) | Learned-rule consolidation | `/sparkle:close` |
 | `sparkle:ignite` | `c5def5` (light blue) | Sparkle setup | `/sparkle:ignite` |
 | `sparkle:migration` | `d93f0b` (orange) | Structural migration | `/sparkle:doctor --normalize` |
 
@@ -224,10 +224,10 @@ Code-level impact is deliberately excluded from this table — it is what the ex
 
 **Renders after `Verification`**, last in the body. It is the artifact `docs/guiding-principles.md` Lens 4 (Reviewer Load: Route, Prove, Bound) states — one screen a human reads to decide whether the PR is safe to merge, when an agent-authored change has no track record to lean on (§ 1.1).
 
-`/sparkle:ship` assembles it when it opens the PR, per `${CLAUDE_PLUGIN_ROOT}/context/ship/trust-package.md` from artifacts that already exist — the task file's `## Trust Ledger` blocks (verifier verdict, standards result, mutation score, survivors, adversarial tests kept, `deliberately_not_tested`, phase-gate verdicts), the E2E report, and the reflection's deferred findings. **It transcribes and cites; it computes nothing** — every line names the agent, phase, or artifact that settled it (Lens 4 § Prove).
+`/sparkle:close` assembles it when it opens the PR, per `${CLAUDE_PLUGIN_ROOT}/context/close/trust-package.md` from artifacts that already exist — the task file's `## Trust Ledger` blocks (verifier verdict, standards result, mutation score, survivors, adversarial tests kept, `deliberately_not_tested`, phase-gate verdicts), the E2E report, and the reflection's deferred findings. **It transcribes and cites; it computes nothing** — every line names the agent, phase, or artifact that settled it (Lens 4 § Prove).
 
 Shape: one line per evidence class — **Tests, Mutation, Adversarial tests, Standards, E2E, Spec, Human gates** (E2E and Spec only when they ran) — then a **`### Not covered`** list. `### Not covered` is not optional: a package that lists only green is an advert. It carries every mutation survivor, every deliberately-untested path, every deferred reflection debt item, every still-open E2E finding, and — when the Story Complete spec check ran — what `nsm-validate` does not check and its known open gaps — each citing its source.
 
 **Bound**: one screen. If the section needs a long body to be navigable, the change probably needed splitting (§ 1.7, Lens 4 § Bound).
 
-**Gated** by `scripts/pr-body-guard.sh --require-trust-package` (B4): the `## Trust package` section and its `### Not covered` subsection must both be present and non-empty. The flag is **mode selection, not an override** — it adds a check, never removes one; `/sparkle:ship` always passes it, a hand-written PR on this repo does not, which keeps § 1 universal. Enforcement is not staged the way 2.1 and 2.6 were: the Trust Ledger is written by `/sparkle:build` from day one, so the data B4 needs is already reliably on disk.
+**Gated** by `scripts/pr-body-guard.sh --require-trust-package` (B4): the `## Trust package` section and its `### Not covered` subsection must both be present and non-empty. The flag is **mode selection, not an override** — it adds a check, never removes one; `/sparkle:close` always passes it, a hand-written PR on this repo does not, which keeps § 1 universal. Enforcement is not staged the way 2.1 and 2.6 were: the Trust Ledger is written by `/sparkle:build` from day one, so the data B4 needs is already reliably on disk.

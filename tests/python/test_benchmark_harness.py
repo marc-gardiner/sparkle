@@ -58,8 +58,8 @@ class TestBuildClaudeArgv:
     def test_qualified_command_form_used_in_prompt(self, tmp_path):
         # automation-notes.md §1: scripted input must use /sparkle:<command>
         config = make_config(tmp_path)
-        argv = bh.build_claude_argv(config, "/sparkle:ship some-slug", session_id="x", resume=True)
-        assert argv[2] == "/sparkle:ship some-slug"
+        argv = bh.build_claude_argv(config, "/sparkle:close some-slug", session_id="x", resume=True)
+        assert argv[2] == "/sparkle:close some-slug"
 
     def test_optional_flags_only_included_when_set(self, tmp_path):
         config = make_config(tmp_path, model=None, settings_file=None)
@@ -306,7 +306,7 @@ class TestRunLifecycle:
         assert results[0].status_marker == "DECISION_NEEDED"
 
     def test_halted_marker_raises(self, tmp_path):
-        config = make_config(tmp_path, commands=[("ship", "{slug}")])
+        config = make_config(tmp_path, commands=[("close", "{slug}")])
         execute = fake_execute_factory([
             {"result": "HALTED: gh not authenticated", "is_error": False},
         ])
@@ -314,10 +314,10 @@ class TestRunLifecycle:
             bh.run_lifecycle(config, execute=execute)
 
     def test_halted_marker_allowed_for_expected_halt_commands(self, tmp_path):
-        # e.g. smoke.py's ship->PR-gate halt: expected, not a failure.
+        # e.g. smoke.py's close->PR-gate halt: expected, not a failure.
         config = make_config(
-            tmp_path, commands=[("ship", "{slug}")],
-            expected_halt_commands=frozenset({"ship"}),
+            tmp_path, commands=[("close", "{slug}")],
+            expected_halt_commands=frozenset({"close"}),
         )
         execute = fake_execute_factory([
             {"result": "HALT before PR creation, branch pushed", "is_error": False},
@@ -328,7 +328,7 @@ class TestRunLifecycle:
     def test_escalation_still_raises_even_if_command_is_in_expected_halt_for_a_different_phase(self, tmp_path):
         config = make_config(
             tmp_path, commands=[("build", "{slug}")],
-            expected_halt_commands=frozenset({"ship"}),  # not "build"
+            expected_halt_commands=frozenset({"close"}),  # not "build"
         )
         execute = fake_execute_factory([
             {"result": "ESCALATION: cannot proceed", "is_error": False},
