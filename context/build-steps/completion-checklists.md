@@ -84,11 +84,11 @@ Sparkle files:
 - [x] All Sparkle file updates committed on feature/<slug>
 
 Status: BUILD_COMPLETE
-Next: /sparkle:verify to run it the way a user would, then /sparkle:reflect, then /sparkle:close
+Next: /sparkle:verify to run it the way a user would, then /sparkle:close
 
-Next likely: /sparkle:reflect <slug>
+Next likely: /sparkle:verify <slug>
 ```
 
 The final display always ends with the `Next likely:` breadcrumb —
-`/sparkle:build <slug>` when phases remain, `/sparkle:reflect <slug>` when all
+`/sparkle:build <slug>` when phases remain, `/sparkle:verify <slug>` when all
 phases are complete.

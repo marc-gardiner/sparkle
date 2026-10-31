@@ -7,8 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Phase 101 (ROADMAP.md) cuts the stages to four: `spec -> build -> verify -> close`. This is the
-first step; the rest lands before the major bump.
+## [12.0.0] - 2026-10-31
+
+Phase 101 (ROADMAP.md) cuts the stages to four: `spec -> build -> verify -> close`.
+`/sparkle:plan` and `/sparkle:ship` print a redirect (use `/sparkle:spec` and `/sparkle:close`)
+and are removed in the next major version.
 
 ### Added
 
@@ -105,6 +108,19 @@ first step; the rest lands before the major bump.
   `tests/python/test_benchmark_*.py` files follow. The stored baselines in `benchmark/baselines/`
   were recorded with `reflect` in the sequence and need re-recording; they are not re-recorded
   here.
+
+- **The docs follow the four stages, and the build and task endings point at verify.**
+  README, `CLAUDE.md`, the user guide, the technical guide (its lifecycle diagram now runs
+  `task`/`build` -> `verify` -> `close`, with `reflect` dashed and optional), the Sparkle and
+  Story Complete guide (now stamped 12.0.0) and the `CLAUDE.md` template say `spec`, `verify`
+  and `close`, show `/sparkle:reflect` as an optional deeper look, and say the learned rules
+  are written at close from the capture. The README no longer says `reflect` extracts rules;
+  it never did (`commands/reflect.md` forbids it). The `CLAUDE.md` template listed
+  `/sparkle:verify` twice; it lists it once. The end-of-build display
+  (`context/build-steps/step11-git-completion.md`, `completion-checklists.md`,
+  `agents/build-orchestrator-agent.md`, `commands/build.md`) and the end of a fast
+  `/sparkle:task` now print `Next likely: /sparkle:verify <slug>`; they printed
+  `/sparkle:reflect`, which sent a user to an optional step ahead of the required one.
 
 ### Removed
 

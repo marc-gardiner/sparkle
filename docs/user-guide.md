@@ -34,7 +34,7 @@ Sparkle is a structured process layered on top of Claude Code that fixes this. T
 
 - **It never forgets.** Every decision, plan, and piece of progress gets written to a folder of files in your project (the `.sparkle/` folder). Every AI helper reads from and writes to the same folder, so picking a task back up tomorrow — or having a teammate pick it up — starts from the full picture, not a blank slate.
 - **It proves the work, not just claims it.** Before any code gets written, a test is written that describes what "working" looks like. The code isn't considered done until that test passes. This is called **Test-Driven Development (TDD)**, and Sparkle enforces it — there's no "I'll add tests later."
-- **It matches effort to the size of the job.** A one-line typo fix and a new payment system shouldn't go through the same process. Before anything is built, a helper called **Scout** reads the code the work touches, measures it, and splits it into tasks small enough to finish in one sitting. Small tasks take a short path; bigger ones get a plan first.
+- **It matches effort to the size of the job.** A one-line typo fix and a new payment system shouldn't go through the same process. Before anything is built, a helper called **Scout** reads the code the work touches, measures it, and splits it into tasks small enough to finish in one sitting. Small tasks take a short path; bigger ones get a specification first.
 
 The result: you (or a small team) can hand Claude real, unsupervised chunks of work and trust that it stays organized, tested, and reviewable.
 
@@ -67,7 +67,7 @@ You see the list as a table and approve it — or change it first. Sparkle saves
 | Route | What it looks like | How much process it gets |
 |---|---|---|
 | **fast** | A typo, a broken link, a small fix — at most 3 files, nothing to decide | Minimal — jump straight to a tested fix |
-| **full** | Anything bigger, or anything that needs a decision | A plan, a design if needed, then build |
+| **full** | Anything bigger, or anything that needs a decision | A specification, a design if needed, then build |
 
 You never have to guess the size yourself — Scout measures it.
 
@@ -175,25 +175,29 @@ Scout reads the code, finds the one file involved, and shows you a one-row table
 - Writes a task file describing what's being done
 - Immediately writes a test proving the correct subject line, fixes the code, and confirms the test now passes — all in one continuous pass, since fast tasks skip the heavier multi-step process bigger tasks get
 
-### Step 2: Review
+### Step 2: Verify
 
 Sparkle prints what changed and a suggested next step, something like:
 
 ```
-Next likely: /sparkle:reflect fix-typo-welcome-email-subject
+Next likely: /sparkle:verify fix-typo-welcome-email-subject
 ```
 
-`/sparkle:reflect` is optional for small work — it's a short "what did we learn" note. For a one-line typo fix you can usually skip straight to wrapping up.
-
-### Step 3: Ship it
-
 ```
-/sparkle:ship fix-typo-welcome-email-subject
+/sparkle:verify fix-typo-welcome-email-subject
 ```
 
-This writes a short summary of the completed task, and — this is the important part — **opens a Pull Request** so the change can be reviewed and merged into the main project. Sparkle prints you the PR link. Go look at it, and merge it when you're happy (or ask a teammate to).
+This runs the finished fix the way a real user would: a browser for a web app, the project's real command or request for anything else. It checks what comes back against what the task promised, and at the end it writes a short note of how the task went (what was hard, what to do differently next time). Every task goes through verify. The only way to skip it is to write a one-line reason in the task file yourself, such as a docs-only change.
 
-That's the entire loop for small work: describe it, let Sparkle build it, review, wrap up.
+### Step 3: Close it
+
+```
+/sparkle:close fix-typo-welcome-email-subject
+```
+
+This writes a short summary of the completed task, saves what the task taught as learned rules, and — this is the important part — **opens a Pull Request** so the change can be reviewed and merged into the main project. Sparkle prints you the PR link. Go look at it, and merge it when you're happy (or ask a teammate to).
+
+That's the entire loop for small work: describe it, let Sparkle build it, verify, close.
 
 ---
 
@@ -225,7 +229,7 @@ If you already know roughly what you want and prefer to drive each stage yoursel
 
 Scout splits the feature into tasks and shows you the list to approve — say `reset-request-form`, `reset-email-link`, and `new-password-screen`, each with what it waits on. Sparkle records the feature and its tasks. This is your project's running list of "things we plan to build" — visible any time with `/sparkle:roadmap view`. Each step below is for one task; `/sparkle:go` always tells you which task is ready next.
 
-**2. Plan the first task.**
+**2. Specify the first task.**
 
 ```
 /sparkle:spec reset-request-form
@@ -259,29 +263,21 @@ Each call to `/sparkle:build` completes exactly **one phase** — writes tests f
 
 > **One phase at a time is the only mode.** There used to be an `/sparkle:auto-build` that ran every remaining phase back-to-back without stopping; it was removed because it never got the two things an unattended run needs — a way to stop itself mid-run when a phase's blast radius looks wrong, and any measurement of whether it did better work than the phase-by-phase path. Repeat `/sparkle:build` and look at each phase's real code.
 
-**5. Test it like a real user (recommended).**
+**5. Test it like a real user (required).**
 
 ```
-/sparkle:verify e2e reset-request-form
+/sparkle:verify reset-request-form
 ```
 
-Sparkle drives an actual browser through the feature — clicking, typing, checking what appears on screen — playing the role of a real user, including checking accessibility. It reports anything broken or confusing, categorized by severity. On a full pass, it also writes an automated test that future builds can re-run to catch regressions. (One-time setup: run `/sparkle:ignite e2e` the first time you use this in a project.)
+Sparkle drives an actual browser through the feature — clicking, typing, checking what appears on screen — playing the role of a real user, including checking accessibility. It reports anything broken or confusing, categorized by severity. On a full pass, it also writes an automated test that future builds can re-run to catch regressions. (One-time setup: run `/sparkle:ignite e2e` the first time you use this in a project.) A project that is not a web app gets its real command or request run instead, and the result checked against the task's acceptance criteria. Either way, verify ends by writing a short note of how the task went, which `/sparkle:close` uses.
 
-**6. Reflect.**
-
-```
-/sparkle:reflect reset-request-form
-```
-
-A short retrospective: what worked, what to improve. Sparkle also extracts any reusable lessons and quietly folds them into a "learned rules" file so future tasks benefit automatically — you don't have to re-explain the same correction twice.
-
-**7. Ship it.**
+**6. Close it.**
 
 ```
-/sparkle:ship reset-request-form
+/sparkle:close reset-request-form
 ```
 
-Writes the final summary, marks the task complete, and opens the Pull Request. Review it, merge it. That summary is also what tells Scout's list the task is done, so the tasks that were waiting on it become ready — run `/sparkle:go` to see the next one.
+Writes the final summary, marks the task complete, folds any reusable lessons from verify's note into a "learned rules" file so future tasks benefit automatically — you don't have to re-explain the same correction twice — and opens the Pull Request. Review it, merge it. That summary is also what tells Scout's list the task is done, so the tasks that were waiting on it become ready — run `/sparkle:go` to see the next one.
 
 ---
 
@@ -304,7 +300,7 @@ Every command starts with `/sparkle:`. Arguments in `<angle brackets>` are requi
 | `/sparkle:brainstorm <idea>` | Turn a rough idea into an approved design through conversation, then let Scout split it into tasks. |
 | `/sparkle:task "<request>"` | Scout any request into tasks; a single small task runs straight through. `/sparkle:task <task-slug>` starts a fast task from the list. |
 | `/sparkle:roadmap [subcommand]` | Manage the running list of features, their tasks, and releases (see table below). |
-| `/sparkle:spec <task-slug>` | Write the specification, tests and phases for one full task from Scout's list. |
+| `/sparkle:spec <task-slug>` | Write the specification, tests and phases for one full task from Scout's list. This is the first stage of a full task. |
 | `/sparkle:research <question>` | Before committing to an approach on something genuinely uncertain, research it first — surveys documentation, real-world usage, and known pitfalls, then gives a verdict (adopt it / borrow the idea / treat it as a trap / decide later). Optional, used for higher-stakes unknowns. |
 | `/sparkle:design <slug>` | Explore and settle a design decision (how a screen should work, how a system should be structured, how a tricky algorithm should behave) before building. |
 
@@ -328,22 +324,21 @@ Every command starts with `/sparkle:`. Arguments in `<angle brackets>` are requi
 |---|---|
 | `/sparkle:build <slug>` | Build one phase: write tests, write code to pass them, review it, update Sparkle files. Stops after each phase for you to approve it on its evidence. |
 
-### Testing & documentation
+### Verifying & documentation
 
 | Command | What it does |
 |---|---|
-| `/sparkle:verify` | Run your tests/linting/build checks on demand, any time, without going through the full build process. |
-| `/sparkle:verify e2e <slug>` | Drive a real browser through a finished feature as a test user would, checking functionality and accessibility. |
-| `/sparkle:ignite e2e` | One-time setup for `/sparkle:verify e2e` — records your site's URL, login details, and test personas. |
-| `/sparkle:ignite ux` | One-time (and periodic refresh) setup that teaches Sparkle your project's UI conventions, so `/sparkle:verify e2e` can flag inconsistencies. |
+| `/sparkle:verify <slug>` | Run the finished work the way a user would, and write the short note of how it went that `/sparkle:close` needs: a real browser for a web app (checking functionality and accessibility), the project's real command or request for anything else. Required for every task. |
+| `/sparkle:ignite e2e` | One-time setup for the browser walk in `/sparkle:verify` — records your site's URL, login details, and test personas. |
+| `/sparkle:ignite ux` | One-time (and periodic refresh) setup that teaches Sparkle your project's UI conventions, so `/sparkle:verify` can flag inconsistencies. |
 | `/sparkle:c4` | Builds a detailed, navigable map of a codebase's structure — useful mainly for large, pre-existing projects so planning has accurate ground truth to work from. |
 
 ### Wrapping up
 
 | Command | What it does |
 |---|---|
-| `/sparkle:reflect <slug>` | A short retrospective after a task's implementation is complete; also feeds the continuous-learning system. |
-| `/sparkle:ship <slug>` | Finalize a completed task and open the Pull Request that gets it reviewed and merged. |
+| `/sparkle:close <slug>` | Close out a verified task: write its summary, fold what it taught into the learned rules, and open the Pull Request that gets it reviewed and merged. |
+| `/sparkle:reflect <slug>` | Optional. A deeper retrospective on a finished task, beyond the short note verify already wrote; `/sparkle:close` reads it too when it exists. |
 
 ### Maintenance
 
@@ -359,11 +354,12 @@ Any request:  /sparkle:task "<request>"  (or /sparkle:brainstorm, or /sparkle:ro
 
 Then, one task at a time (/sparkle:go names the next one):
 
-  fast task:  /sparkle:task <slug> → (build happens automatically) → /sparkle:ship
+  fast task:  /sparkle:task <slug> (build happens automatically) → /sparkle:verify → /sparkle:close
 
   full task:  /sparkle:spec <slug> → (/sparkle:design, if flagged) → /sparkle:build
-                → (recommended for a user-facing journey) /sparkle:verify e2e
-                → /sparkle:reflect → /sparkle:ship
+                → /sparkle:verify → /sparkle:close
+
+  Optional, between verify and close: /sparkle:reflect <slug> for a deeper look back.
 ```
 
 ---
@@ -384,9 +380,9 @@ Roughly, the helpers group into:
 | **Build team** | Sets up the workspace, writes tests then code (in that order — this is the TDD rule from [§1](#1-what-sparkle-actually-does)), runs the tests and fixes failures, reviews the code for quality, and updates Sparkle files with what changed. |
 | **Design team** | Explores structural, interface, user-journey, and algorithm decisions during `/sparkle:design`, and drafts specifications during `/sparkle:spec`. |
 | **Research team** | Used by `/sparkle:research` — gathers evidence from documentation, real-world usage, and expert discussion before you commit to a risky approach, and stress-tests the strongest candidates before recommending one. |
-| **Testing team** | Drives the browser during `/sparkle:verify e2e`, checks for accessibility problems, and (on success) writes an automated regression test. |
+| **Testing team** | Drives the browser during `/sparkle:verify`, checks for accessibility problems, and (on success) writes an automated regression test. |
 | **Mapping team** | Used by `/sparkle:c4` — reads through the whole codebase directory by directory and builds up an increasingly high-level map of how the system fits together. |
-| **Wrap-up team** | Reviews finished work after all phases are done and extracts lessons for `/sparkle:reflect`. |
+| **Wrap-up team** | Reviews finished work after all phases are done and extracts lessons for `/sparkle:reflect`, the optional deeper look after `/sparkle:verify`. |
 
 ---
 
@@ -410,7 +406,7 @@ The `globs` field says which files this rule applies to (here: any TypeScript fi
 
 Run `/sparkle:rules-index` once after adding rules (Sparkle will usually remind you if it's out of date). From then on, any AI helper touching a matching file automatically follows your rule — no need to repeat it.
 
-**Sparkle also learns on its own.** After every `/sparkle:reflect`, it looks for patterns worth remembering ("this kind of mistake happened, and here's the fix") and quietly writes them into `.sparkle/agent-rules/_learned/` as low-priority rules. These never override your own rules, they fade out automatically if never reinforced, and you can always inspect, edit, or delete them like any other file.
+**Sparkle also learns on its own.** At `/sparkle:close` (from the note `/sparkle:verify` wrote, and from `/sparkle:reflect` too if you ran it), it looks for patterns worth remembering ("this kind of mistake happened, and here's the fix") and quietly writes them into `.sparkle/agent-rules/_learned/` as low-priority rules. These never override your own rules, they fade out automatically if never reinforced, and you can always inspect, edit, or delete them like any other file.
 
 ---
 
@@ -452,7 +448,7 @@ Yes. Every task lives on its own branch, so multiple tasks (yours, or a teammate
 Nothing that was committed is lost. Sparkle keeps no record of where a run stopped, so run the command again. `/sparkle:build` builds the first phase not yet ticked, and `/sparkle:go` shows which tasks are done, in progress, ready or blocked, read from git. Claude Code's own `/resume` also picks the session back up.
 
 **Where do I see what Sparkle verified?**
-At the end of every phase, `/sparkle:build` shows that phase's evidence before asking you to approve it. When the work is finished, the Pull Request that `/sparkle:ship` opens collects it all in a trust package, including a list of what was not covered. The diff is there too if you want it; the link is printed for you.
+At the end of every phase, `/sparkle:build` shows that phase's evidence before asking you to approve it. When the work is finished, the Pull Request that `/sparkle:close` opens collects it all in a trust package, including a list of what was not covered. The diff is there too if you want it; the link is printed for you.
 
 **My project describes what it should do as a Story Complete universe. Can Sparkle check the work against it?**
 Yes, if you turn it on. Put the folder that holds your universe in `.sparkle/sparkle-config.md`, under `## Story Complete`, as `universe_path` (for example `universe/my-product`). From then on `/sparkle:build` won't start until that folder exists and Story Complete's `nsm-validate` tool is installed, and every build phase runs `nsm-validate` before it commits. `/sparkle:task` quick fixes are asked to run it too, but that isn't enforced yet. If the universe itself has a problem, Sparkle stops and says so. If the check couldn't run at all (the tool isn't installed, or the folder is empty or wrong), it stops with a different message that tells you what to fix or install. What it does not check yet is whether your tests actually cover the universe's scenes; that comes later.
@@ -470,13 +466,13 @@ Yes, if you turn it on. Put the folder that holds your universe in `.sparkle/spa
 | **Branch** | A separate, safe copy of the project for making changes without affecting the main version. |
 | **Commit** | A saved checkpoint of changes, with a short description of what changed. |
 | **Feature** | A planned piece of work tracked on the roadmap. Scout splits it into tasks. |
-| **Route** | A task's path: **fast** (small, nothing to decide — straight to a tested fix) or **full** (plan first). Scout picks it; you approve it. |
+| **Route** | A task's path: **fast** (small, nothing to decide — straight to a tested fix) or **full** (specification first). Scout picks it; you approve it. |
 | **Scout** | The helper that reads the code a request touches, measures it, and splits the work into session-sized tasks for you to approve (see [§2](#2-five-ideas-worth-understanding-before-you-start)). |
 | **`.sparkle/` folder** | The `.sparkle/` folder — the project's shared, persistent record of context, decisions, and progress. |
 | **Phase** | One reviewable chunk of a multi-step build. Bigger features are split into several phases, each completed and checked before the next begins. |
 | **Pull Request (PR)** | A formal, reviewable request to merge a branch's changes into the main project. |
 | **Roadmap** | The running list of planned features, grouped into versions/releases. |
-| **Ship** | The final wrap-up step for a task: write a summary, mark it complete, and open the Pull Request. |
+| **Close** | The final step for a task (`/sparkle:close`): write a summary, mark it complete, and open the Pull Request. It never merges. |
 | **Slug** | A short, readable, URL-safe identifier for a task or feature, e.g. `fix-login-button`. |
 | **TDD (Test-Driven Development)** | Writing a test that defines "working" before writing the code that makes it pass. |
 | **E2E (End-to-End Testing)** | Testing a feature the way a real person would use it — in this case, an AI helper actually driving a browser. |

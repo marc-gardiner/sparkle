@@ -65,7 +65,7 @@ Evaluate the technical implementation:
 Evaluate the workflow system itself:
 
 **Command Workflow:**
-- Was the command sequence appropriate? (/sparkle:ignite -> /sparkle:spec -> /sparkle:design -> /sparkle:build -> /sparkle:reflect -> /sparkle:close)
+- Was the command sequence appropriate? (/sparkle:ignite -> /sparkle:spec -> /sparkle:design -> /sparkle:build -> /sparkle:verify -> /sparkle:reflect (optional) -> /sparkle:close)
 - Note: Reflection is invoked via the /sparkle:reflect command after all /sparkle:build phases complete
 - Any missing commands that would have helped?
 - Any unnecessary steps?

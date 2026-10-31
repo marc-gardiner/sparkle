@@ -74,7 +74,7 @@ Three things worth noticing here before the rest of the guide:
 
 Every request starts at **Scout**, which splits it into session-sized tasks and gives each a
 route. A human approves that plan before any task starts. From there a task takes one of two
-routes and ends at `/sparkle:ship`. Canonical source for the split:
+routes and ends at `/sparkle:close`. Canonical source for the split:
 [`context/scout.md`](../context/scout.md); each command's own file holds its steps.
 
 ```mermaid
@@ -90,12 +90,20 @@ flowchart LR
     Plan --> Build["/sparkle:build<br/>one phase per run (§2b)"]
     Build --> Approval{"phase approval<br/>human reviews the phase"}
     Approval -->|"next phase"| Build
-    Approval -->|"last phase"| Verify["/sparkle:verify<br/>(add e2e for a browser walk)"]
+    Approval -->|"last phase"| Verify["/sparkle:verify<br/>run it the way a user would,<br/>then write the capture"]
 
-    Task --> Reflect
-    Verify --> Reflect["/sparkle:reflect"]
-    Reflect --> Ship["/sparkle:ship<br/>close-out, learned rules, PR"]
+    Task --> Verify
+    Verify --> Close["/sparkle:close<br/>close-out, learned rules, PR"]
+    Verify -.->|"optional"| Reflect["/sparkle:reflect<br/>deeper look"]
+    Reflect -.-> Close
 ```
+
+The four stages are `spec -> build -> verify -> close`; a `fast` task skips `spec` and
+`build` and runs through `/sparkle:task`. `/sparkle:verify` is required: it opens a browser for
+a web app and runs the project's real command or request for anything else, then writes a short
+capture of how the task went (`.sparkle/reflection/<slug>-capture.md`) from records that
+already exist. `/sparkle:close` needs that capture, and takes its learned rules from it.
+`/sparkle:reflect` is optional, and close reads its reflection too when there is one.
 
 Scout runs once per request, not once per task. Its graph is saved as `tasks:` in
 `.sparkle/roadmap/<feat-slug>.md`, and each task is then run in a session of its own.
@@ -204,7 +212,7 @@ same-tier specialists, no second orchestration layer:
 | `/sparkle:design` | Architecture, User Journey, UI/UX, Algorithm design agents | Opus (Architecture, Journey, Algorithm) / Sonnet (UI/UX) |
 | `/sparkle:research` | Framing → 5 research lane agents → Synthesis → Adversarial / First-Principles → Planning Handoff | Sonnet (framing, lanes, handoff) / Opus (synthesis, adversarial) |
 | `/sparkle:c4` | code → component → container → context → annotator → backlink → verifier, plus entity/glossary aggregators | Haiku (code, annotator, verifier) / Sonnet (component, container, context) |
-| `/sparkle:verify e2e` | Walker (one per journey section) → Synthesizer → E2E Spec Writer | Sonnet (walker, synthesizer) / Haiku (spec writer) |
+| `/sparkle:verify` | Walker (one per journey section) → Synthesizer → E2E Spec Writer | Sonnet (walker, synthesizer) / Haiku (spec writer) |
 
 Full rationale for every tier assignment lives in one place —
 [`context/model-selection-strategy.md`](../context/model-selection-strategy.md) — and
@@ -261,7 +269,7 @@ reviewer split), all reproducible from the command above:
 
 - **`walk` is two agents that differ only in what they write at the end.**
   `e2e-walker-agent` and `ux-walker-agent` share a 14-entry tool grant, byte for byte, and
-  both drive a live app in a browser. One writes journey findings for `/sparkle:verify e2e`,
+  both drive a live app in a browser. One writes journey findings for `/sparkle:verify`,
   the other drafts `ux-patterns.md` for `/sparkle:ignite ux`. The browser-driving half is
   identical; only the output contract differs.
 - **Fan-in aggregation ships under four names.** `c4-entity-aggregator-agent`,
@@ -305,14 +313,14 @@ templating," which makes it neither clearly general nor clearly E2E-shaped.
 Its four agents are the only members of `author` doing open-ended generation at Opus tier, and
 they share a grant with each other rather than with anything outside `design` — so by shape
 they are a coherent set, which is an argument *for* the command, not against it. What the map
-cannot see is invocation: whether the lanes that would nest them (`plan`, `build`) actually
+cannot see is invocation: whether the lanes that would nest them (`spec`, `build`) actually
 reach for design work often enough to justify the nesting. That is a usage question, and no
 usage data exists. Marc's standing call is **no action** on this until the map exists; the map
 now exists and hands back a coherent set plus a missing measurement, not a verdict.
 
 **(c) Is the command surface cohesive enough for `/sparkle:go` to sit at the top of it?** By
 ownership, yes with one visible seam: 11 of 15 commands own no agents at all, and the four
-that do (`build`, `c4`, `research`, `design`, plus single-agent `plan`, `reflect`, `verify`,
+that do (`build`, `c4`, `research`, `design`, plus single-agent `spec`, `reflect`, `verify`,
 `init`) are the multi-agent fan-outs of §3. The seam is that `ux-walker-agent` is owned by
 `/sparkle:ignite` while its three siblings are owned by `/sparkle:verify` — one capability
 reached through two front doors, which is a cohesion cost the naming currently hides.
@@ -409,7 +417,7 @@ self-report.** A sample of the load-bearing ones — not the complete set, which
 | `scripts/commit-guard.sh` | `/sparkle:build` Step 11 | Every file a subagent reported writing is actually in the commit; the working tree is clean after; the TDD, verifier, standards and adversarial agents each ran (C6) |
 | `scripts/reference-guard.sh` | CI | Every path the plugin's own prose points at actually exists |
 | `scripts/rules-safety-guard.sh` | `/sparkle:rules-index` | A user-supplied agent rule contains no prompt injection, role hijacking, or non-dev content |
-| `scripts/pr-body-guard.sh` | Every PR by a contributor; `/sparkle:ship` runs it with `--require-trust-package` | The PR body follows `context/pr-conventions.md` § 1, and (from `/sparkle:ship`) carries a non-empty trust package with a `### Not covered` list |
+| `scripts/pr-body-guard.sh` | Every PR by a contributor; `/sparkle:close` runs it with `--require-trust-package` | The PR body follows `context/pr-conventions.md` § 1, and (from `/sparkle:close`) carries a non-empty trust package with a `### Not covered` list |
 | `hooks/protected-branch-guard.sh` | `PreToolUse` | Blocks a local commit/merge into a protected branch |
 | `hooks/secrets-scan-guard.sh` | `PreToolUse` on commit/push | Blocks a commit that would introduce a credential |
 | `hooks/dispatch-record.sh` | `PostToolUse` on `Agent` | Records each subagent dispatch that ran; the evidence `commit-guard.sh` C6 checks. Never blocks |
