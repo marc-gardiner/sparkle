@@ -24,8 +24,9 @@ step to the command and skip the graph. A phase is restated when it is next take
 **The stages are being cut to four (Phase 101, planned).** `spec -> build -> verify -> close`.
 `/sparkle:plan` becomes `/sparkle:spec`, `/sparkle:ship` becomes `/sparkle:close`, `/sparkle:verify`
 becomes a required stage that runs the real thing the way a user would, and learning is captured
-automatically, with `/sparkle:reflect` kept as an optional deeper look. Until Phase 101 ships,
-read `spec` where a phase below says `/sparkle:plan` and `close` where it says `/sparkle:ship`. The
+automatically, with `/sparkle:reflect` kept as an optional deeper look. The renames have
+landed (unreleased, bump pending); phases below still say `/sparkle:plan` and `/sparkle:ship`, so
+read `spec` and `close`. The
 `learn.*` and `land.*` node ids are the deleted graph's; `learn` is no longer a stage, and a stage
 and its command now share a name.
 
@@ -1339,7 +1340,7 @@ The field's advice on subagents reads as contradictory because two different mov
 
 - [ ] **Adopt the metric: does a subagent remove more parent turns than it adds?** Prefix size is nearly free (~96% `cache_read` at 0.1×); turn count is the cost driver. A dispatch replacing eight parent turns wins even with a fat cold start; one replacing a single turn is pure loss. This is measurable via the harness's `$/turn` × `turns` split (Phase 14 (the benchmark harness)) and is the honest answer to "is this agent worth it."
 - [ ] **Audit the roster against it** once the harness exists. Clear passes today: `build-batch-test-agent` (observation-heavy, returns a one-line summary — textbook), `build-verifier-agent`, the spike lanes, `c4-code-agent`, the UAT walkers. Questionable: `build-documentation-agent`. (`auto-build-phase-reviewer-agent`, the other name on this list, was deleted with `/sparkle:auto-build`.)
-- [ ] **Evaluate `/sparkle:ship` as a decomposition candidate once the metric exists.** `commands/ship.md` (745 lines as of the Phase 24 rename/restructure — verify current count before acting) is a mechanical, well-defined pipeline that dispatches no subagent at all — its `learn.rules-extract` section (`:230–319`) extracts learnings from a reflection doc, merges overlapping rule files, expires stale bullets, promotes validated rules, prunes long files, and reindexes, entirely inline in the main conversation. That is the same shape of work already isolated elsewhere (`c4-glossary-aggregator-agent` for file-merging, `build-documentation-agent` for doc updates) — ship just never got one. A real candidate by the metric above (batch text-processing, easy to summarize on return), but **do not build it without the measurement** — same discipline as the line below. **Phase 101 trims ship first (worktree and orphan cleanup run on their own, and learning folds in), so measure the trimmed command, not this 745-line one.**
+- [ ] **Evaluate `/sparkle:close` as a decomposition candidate once the metric exists.** `commands/close.md` (was `commands/ship.md`; 745 lines at the Phase 24 restructure, 735 after Phase 101's rename and cleanup trim — the trim moved cleanup text, it did not cut the learning section — verify current count before acting) is a mechanical, well-defined pipeline that dispatches no subagent at all — its § Rule extraction (`:214–333`) extracts learnings from the capture (and a reflection, when there is one), merges overlapping rule files, expires stale bullets, promotes validated rules, prunes long files, and reindexes, entirely inline in the main conversation. That is the same shape of work already isolated elsewhere (`c4-glossary-aggregator-agent` for file-merging, `build-documentation-agent` for doc updates) — close just never got one. A real candidate by the metric above (batch text-processing, easy to summarize on return), but **do not build it without the measurement** — same discipline as the line below. **Phase 101's trim is done (the rename, and worktree and orphan cleanup running on their own), so measure `commands/close.md` as it stands.** Noted as a candidate only; not decomposed.
 - [ ] **Do not decompose further** without a measurement. Adding specialists is the move the evidence is against; adding tiers is the move it supports.
 - [ ] **Benchmark any new tier before shipping it, never after.** The precedent is `/sparkle:auto-build`, removed in Phase 52 without ever being measured: Part 8 labelled its tier extension *"projected, not yet benchmarked"* and added a **fourth** level (command → auto-build orchestrator → build orchestrator → workers) on an argument by analogy from the single-phase result. The single-phase −52% to −61% was measured; the extension never was, and it shipped anyway. A tier justified by analogy, running where no human looks until the end, is the most expensive place to be wrong — so this audit gates *additions*, not just the existing roster.
 
@@ -5259,26 +5260,21 @@ all attach there).
       `**Verify dropped**: <reason>` line in the task file). Left: add `verify` to every task's
       step list once Phase 100 builds the list, make the dropped step's reason replace the interim
       line, and delete that line from `phase-gates.md`'s ship gate.
-- [ ] **Rename `/sparkle:ship` to `/sparkle:close` and shrink it.** For one major version
-      `/sparkle:ship` prints "moved to `/sparkle:close`" and stops. Rename `context/ship/` to match.
-      Wherever the roadmap, docs or scripts map a stage to a differently named command (the
-      `learn.*` and `land.*` ids, the lane table), delete the mapping: the stage is the command.
-      Worktree cleanup and orphan cleanup run on their own at the end
-      (`context/ship/worktree-cleanup.md`, `orphaned-files-cleanup.md`). Phase 79's
-      `/sparkle:cleanup` stays as the rare manual command for orphans. Evaluate it as a
-      decomposition candidate (Phase 27) after the trim, not before.
 - [ ] **Docs pass and a major bump.** Command names change, so per `CLAUDE.md` § Updating the
       Plugin: bump `version` in `.claude-plugin/plugin.json` by a major, move the change out of
       `[Unreleased]`, and check README, `CLAUDE.md`'s command table and Plugin Structure tree, and the
       user and technical guides against what is on disk. Run `bash tests/run.sh` and
-      `bash scripts/hello-world-check.sh`.
+      `bash scripts/hello-world-check.sh`. Then re-record the Hello World baselines in
+      `benchmark/baselines/`: they were recorded with `reflect` in the sequence
+      (`task -> reflect -> ship`), and the sequence is now `task -> verify -> close`, so their
+      numbers are not comparable to a new run.
 - [ ] **Say what is deliberately out of scope.** No change to build's internals. No composite
       "done" score. Scout does not write acceptance criteria. No change to where criteria are
       stored (Phase 98).
 
 **Done so far (unreleased, see CHANGELOG `[Unreleased]`).** The automatic capture is written as
 verify's last step (`context/verify/capture.md`, `scripts/capture-facts.sh`), to
-`.sparkle/reflection/<slug>-capture.md`. `/sparkle:ship`'s gate requires it, ship takes its
+`.sparkle/reflection/<slug>-capture.md`. `/sparkle:close`'s gate requires it, close takes its
 learned rules and structural observations from it (and from a reflection too, when
 `/sparkle:reflect` was run), and `scripts/scout-ready.sh` shows `verify` as a task's next step until
 it exists. `/sparkle:reflect`'s own gate (the build is finished) is unchanged, since reflect stays
@@ -5286,7 +5282,13 @@ as the optional deeper look. `/sparkle:verify` is one job: the
 browser walk. The default code mode (`context/verify/code-verification.md`) and `--taxonomy` are
 gone, `verify e2e` prints a notice and runs the walk, and Phase 40's hooks now name build's Step 7.
 `/sparkle:plan` is renamed
-`/sparkle:spec` with a redirect stub. `commands/spec.md` did not shrink: Steps 4-6 (test strategy,
+`/sparkle:spec` with a redirect stub, and `/sparkle:ship` is renamed `/sparkle:close` the same
+way (`commands/ship.md` is the stub, `context/ship/` is `context/close/`). The stage-to-command
+mappings (the `learn.*` and `land.*` ids, the lane table) are gone from live files, and the plan
+view's step column says `close`. Worktree and orphan cleanup run on their own as the last step
+of close; the orphaned-files gate stays ahead of the push, because it protects work a push or a
+removal would lose. `/sparkle:cleanup` (Phase 79) is not built yet and stays the rare manual
+command for orphans. `commands/spec.md` did not shrink: Steps 4-6 (test strategy,
 Implementation Roadmap, new-source-file list) are what `/sparkle:build`, `commit-guard.sh`,
 `phase-approval-check.sh` and `task-phases.awk` read, so cutting them changes build's input, which
 this phase rules out. Moving them into build is a separate decision. The taxonomy lint now runs

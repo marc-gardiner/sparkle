@@ -17,7 +17,7 @@
   "commands": [
     ["task", "\"{brief}\" --slug {slug}"],
     ["verify", "{slug}"],
-    ["ship", "{slug}"]
+    ["close", "{slug}"]
   ],
   "resolutions": {}
 }

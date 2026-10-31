@@ -28,7 +28,7 @@ config for that fixture's sequence.
 
 - **`smoke.py`** (+ `scripts/hello-world-check.sh`) — fast, no cost
   analysis. Drives `/sparkle:task` → `/sparkle:verify` →
-  `/sparkle:ship`, then checks the fixture's git history for what each step
+  `/sparkle:close`, then checks the fixture's git history for what each step
   must leave behind: the task branch and task file, a committed code
   change, the capture, and a commit adding the task's close-out
   (`check_end_state()`, E0–E5). A step that stops politely and explains

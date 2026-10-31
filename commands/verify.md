@@ -8,7 +8,7 @@ argument-hint: <slug | journey-id> [--sections csv] [--skip-ux-check] [--max-tab
 Prove the finished work holds up for a real user. `/sparkle:verify` runs the thing the way a
 user would and reports what it found: a browser walk through the task's documented user
 journey for a web app, the project's real command or request for anything else. It is the
-third stage: `spec -> build -> verify -> land`.
+third stage: `spec -> build -> verify -> close`.
 
 It does one job. The checks that read the code — lint, types, build, tests — run inside
 `/sparkle:build` (Step 7), as the code is written, and the taxonomy lint runs at the end of
@@ -107,8 +107,8 @@ The browser options (`--sections` and the rest) and their examples are at the en
 
 ## Notes
 
-- `/sparkle:ship` requires this report (not FAIL), or a human-written `**Verify dropped**:
-  <reason>` line in the task file — `phase-gates.md` § Phase Gate: /sparkle:ship, check 2.
+- `/sparkle:close` requires this report (not FAIL), or a human-written `**Verify dropped**:
+  <reason>` line in the task file — `phase-gates.md` § Phase Gate: /sparkle:close, check 2.
 - A browser walk needs `.sparkle/e2e-config.md` and a running app (set up once with
   `/sparkle:ignite e2e`). An entry-point run needs a command a user would run, recorded in
   `.sparkle/technology.md` § Running or discoverable from the project's own files.

@@ -225,7 +225,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 ---
 
-## Phase Gate: /sparkle:ship
+## Phase Gate: /sparkle:close
 
 **Runs at**: the phase gate (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
 

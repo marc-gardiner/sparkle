@@ -129,7 +129,7 @@ the next run, so the next phase cannot start until this answer is `approved`.
 
 6. **End the invocation:**
    - **Approved, more phases remain** — `Next likely: /sparkle:build <slug>` (next phase).
-   - **Approved, that was the last phase** — `Next likely: /sparkle:verify <slug>`. Do NOT auto-run verify/ship.
+   - **Approved, that was the last phase** — `Next likely: /sparkle:verify <slug>`. Do NOT auto-run verify/close.
    - **Changes requested** — state plainly that the verdict and note are
      recorded, but the phase's commit and its Implementation Roadmap checkbox
      stand as-is: **there is no automatic rework**. Re-running

@@ -103,7 +103,7 @@ Result: `FAIL` if any Blocker; `PASS_WITH_MAJOR_FINDINGS` if Majors only; otherw
 ## Step 5: Write the report
 
 Use `${CLAUDE_PLUGIN_ROOT}/templates/e2e-report-template.md`, at the same path the browser
-walk uses: `.sparkle/e2e/e2e-<slug>.md`. That path is what `/sparkle:ship` looks for, so one
+walk uses: `.sparkle/e2e/e2e-<slug>.md`. That path is what `/sparkle:close` looks for, so one
 check covers both modes. Fill the header like this:
 
 - `Mode`: `entry-point`
@@ -128,4 +128,4 @@ Criteria exercised: N of M
 
 Do NOT push. Unless the result is `FAIL`, load `${CLAUDE_PLUGIN_ROOT}/context/verify/capture.md`
 and write the capture. Then print the result, the counts, the report path and the next step:
-`FAIL` → `/sparkle:build <slug>` with the report path; otherwise `/sparkle:ship <slug>`.
+`FAIL` → `/sparkle:build <slug>` with the report path; otherwise `/sparkle:close <slug>`.

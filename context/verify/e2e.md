@@ -6,9 +6,9 @@ documented user journey under a specific persona. Emits a categorized findings r
 and, on PASS, a framework-agnostic E2E test specification that `/sparkle:build`
 implements.
 
-This is a validation phase, not a phase-completion milestone. It is required: `/sparkle:ship`
+This is a validation phase, not a phase-completion milestone. It is required: `/sparkle:close`
 needs its report, or a human-written reason for dropping it (`phase-gates.md` §
-Phase Gate: /sparkle:ship, check 2).
+Phase Gate: /sparkle:close, check 2).
 
 `commands/verify.md` has already run the entry lane and handled the retired `e2e` word and
 `--taxonomy` flag before loading this file; its deltas (slug-or-journey resolution, the
@@ -321,7 +321,7 @@ Sections walked: <list>
 
 If the project uses a worktree (per `tasks/<slug>.md` `**Worktree**` field), commit there. Otherwise commit at repo root.
 
-Do NOT push. Pushing happens during `/sparkle:ship` (or per the team's convention).
+Do NOT push. Pushing happens during `/sparkle:close` (or per the team's convention).
 
 ---
 
@@ -410,7 +410,7 @@ Per Sparkle observability standards:
 - Synthesizer log: `.claude-logs/e2e-<run-id>-synth.log`
 - E2E Spec Writer log: `.claude-logs/e2e-<run-id>-spec.log`
 - Each entry includes: `runId`, `section`, `stepNumber`, `persona`, `traceId` (W3C)
-- `.claude-logs/` is cleaned at the end of `/sparkle:ship` (existing Sparkle behavior)
+- `.claude-logs/` is cleaned at the end of `/sparkle:close` (existing Sparkle behavior)
 
 ---
 
@@ -420,8 +420,8 @@ Recommended placement, by the task's route:
 
 | Route | Workflow with E2E                                                                                                                  |
 |-------|------------------------------------------------------------------------------------------------------------------------------------|
-| fast  | `/sparkle:task <slug>` → `/sparkle:verify` → `/sparkle:ship`                                                        |
-| full  | `/sparkle:spec <slug>` → (`/sparkle:design` if flagged) → `/sparkle:build` → **`/sparkle:verify`** → `/sparkle:build` (E2E impl) → `/sparkle:reflect` → `/sparkle:ship` |
+| fast  | `/sparkle:task <slug>` → `/sparkle:verify` → `/sparkle:close`                                                        |
+| full  | `/sparkle:spec <slug>` → (`/sparkle:design` if flagged) → `/sparkle:build` → **`/sparkle:verify`** → `/sparkle:build` (E2E impl) → `/sparkle:reflect` → `/sparkle:close` |
 
 **E2E FAIL → Build**: User invokes `/sparkle:build <slug>`. Build reads the report and treats Blocker findings as task work. Re-run `/sparkle:verify` after build completes.
 
@@ -429,7 +429,7 @@ Recommended placement, by the task's route:
 
 **Neither path is auto-invoked by `/sparkle:verify`.** Report and exit; user drives next.
 
-`/sparkle:ship` requires a verify report that is not FAIL, or a human-written `**Verify dropped**: <reason>` line in the task file (`phase-gates.md` § Phase Gate: /sparkle:ship, check 2).
+`/sparkle:close` requires a verify report that is not FAIL, or a human-written `**Verify dropped**: <reason>` line in the task file (`phase-gates.md` § Phase Gate: /sparkle:close, check 2).
 
 ---
 

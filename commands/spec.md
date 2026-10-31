@@ -8,7 +8,7 @@ argument-hint: <task-slug> [--offline]
 Specifies one `full` task from a feature's Scout graph (`${CLAUDE_PLUGIN_ROOT}/context/scout.md`):
 the specification, its acceptance criteria, the tests, and the order of the work. Scout already
 decided what the task covers and that it fits one session; this command does not re-scope it.
-It is the first of the four stages: `spec -> build -> verify -> land`.
+It is the first of the four stages: `spec -> build -> verify -> close`.
 
 ## Entry
 
@@ -47,7 +47,7 @@ below (Spec Writer, etc.).
 - `git show <metadata_branch>:.sparkle/agent-rules/_learned/*.md` - Learned patterns (read by Spec Writer Agent)
 - `.sparkle/sparkle-config.md` - `metadata_branch`, `protected_branches`, plugin version (config bootstrap)
 
-**Updates (on the `feature/<slug>` branch — committed and pushed, no PR yet; `/sparkle:ship` opens it):**
+**Updates (on the `feature/<slug>` branch — committed and pushed, no PR yet; `/sparkle:close` opens it):**
 - `.sparkle/tasks/<slug>.md` - Created/updated with Specification section (via Spec Writer Agent) and implementation plan
 
 There is no registry file to update: the task registry **is** `git ls-tree <metadata_branch> .sparkle/tasks/` plus in-flight branch tips from discovery.
@@ -200,7 +200,7 @@ The checkout step routes reads and the checkout; this is the one piece of
 branch handling that is specific to this command, because `/sparkle:spec` is where
 `feature/<slug>` first comes into existence.
 
-Work-Specific writes (the plan in `tasks/<slug>.md`) land on `feature/<slug>` — never on a protected branch. Routing and mechanics: `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (`/sparkle:spec` row: `feature/<slug>`, created at plan time off `origin/<pr_target>`, holds the plan and later the implementation; PR target `pr_target`, but **no PR is opened by this command** — `/sparkle:ship` opens it).
+Work-Specific writes (the plan in `tasks/<slug>.md`) land on `feature/<slug>` — never on a protected branch. Routing and mechanics: `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (`/sparkle:spec` row: `feature/<slug>`, created at plan time off `origin/<pr_target>`, holds the plan and later the implementation; PR target `pr_target`, but **no PR is opened by this command** — `/sparkle:close` opens it).
 
 ```
 IF feature/<slug> already exists (discovery index):
@@ -631,7 +631,7 @@ Obey the exit code, as in Step 3.2a:
 4. **Commit and push the plan (invariant 5 — see branch-routing.md):**
    - On `feature/<slug>` (Work-Specific), commit `.sparkle/tasks/<slug>.md` with a conventional message, e.g. `spec(<slug>): specification complete ([N] phases)`
    - Push to origin
-   - **Do NOT open a PR** for the feature branch — the plan rides on it with the later implementation; `/sparkle:ship` opens (or extends) the PR to `pr_target`
+   - **Do NOT open a PR** for the feature branch — the plan rides on it with the later implementation; `/sparkle:close` opens (or extends) the PR to `pr_target`
 
 5. **Final display:**
    ```

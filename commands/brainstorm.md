@@ -141,7 +141,7 @@ S6 commits the graph and the design doc together through the rolling `chore/spar
 task branch, because it belongs to the feature and every task's plan reads it.
 
 **Do NOT open a feature PR** — the admin PR carries the graph; each task's own branch carries
-its work, and `/sparkle:ship` opens that task's PR (invariant 5).
+its work, and `/sparkle:close` opens that task's PR (invariant 5).
 
 ---
 
