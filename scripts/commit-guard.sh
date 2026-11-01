@@ -190,7 +190,7 @@ c6_check_workers() {
 # in order:
 #   1. the task's entry in Scout's graph (its roadmap feature file), read from the checked
 #      commit's tree, then the metadata branch, then the chore/sparkle-admin tip -- see
-#      ag_approved_dropped. A human approved that graph, so it wins over the task file.
+#      ag_approved_field. A human approved that graph, so it wins over the task file.
 #   2. only when no graph has the entry anywhere: the `dropped:` line in the task file's
 #      frontmatter, which /sparkle:task copied from the graph entry. The model wrote that
 #      copy, so it is the fallback and never the first choice. A step in it still needs a
@@ -203,7 +203,7 @@ c6_demanded_workers() {
   feature=$(printf '%s\n' "$tf" | ag_frontmatter_value feature)
   case "$feature" in ""|*[!a-z0-9-]*) feature="" ;; esac
   if [ -n "$feature" ]; then
-    dropped=$(ag_approved_dropped "$slug" "$feature") || dropped=""
+    dropped=$(ag_approved_field "$slug" "$feature" dropped) || dropped=""
   fi
   [ -n "$dropped" ] || dropped=$(printf '%s\n' "$tf" | ag_frontmatter_value dropped)
   excused=" $(printf '%s' "$dropped" | ag_excused_steps | tr '\n' ' ') "

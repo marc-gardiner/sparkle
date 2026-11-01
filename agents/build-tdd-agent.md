@@ -383,7 +383,10 @@ whose Trigger names neither.
 **Then apply the MINIMAL fix** the root cause implies (don't refactor unrelated code),
 document what changed, and flag concerns for the reviewer. Escalate on the Iron Law's
 signals — the failure will not reproduce, hypotheses are exhausted, or the cause lies
-outside this phase's files — rather than on how many attempts you have made.
+outside this phase's files — rather than on how many attempts you have made. End that return with
+`Escalation Trigger: [hypotheses exhausted | root cause outside your scope | evidence unavailable]`
+and the file the root cause lies in, if you know it; the caller decides from that line
+(`context/model-map.md` § The rescue). Number your iteration logs on from the highest one already there.
 
 ---
 

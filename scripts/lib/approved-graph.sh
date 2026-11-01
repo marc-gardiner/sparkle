@@ -1,7 +1,8 @@
-# Reads what Scout's approved graph says a task dropped. Sourced, not run.
-# Shared by scripts/commit-guard.sh (C6: which quality steps a no-spec task owes) and
+# Reads a task's fields from Scout's approved graph. Sourced, not run.
+# Shared by scripts/commit-guard.sh (C6: which quality steps a no-spec task owes),
 # scripts/step-dropped.sh (which /sparkle:close and /sparkle:verify ask whether `verify`
-# was dropped), so the two cannot disagree about where the graph is.
+# was dropped) and scripts/task-model.sh (the model and effort a task's agents run at), so
+# they cannot disagree about where the graph is.
 #
 # The caller sets two variables first:
 #   WT   a worktree (or any checkout) of the repository
@@ -38,25 +39,40 @@ ag_frontmatter_value() {
     index($0, k ":") == 1 { v = substr($0, length(k) + 2); sub(/^[[:space:]]+/, "", v); sub(/[[:space:]]+$/, "", v); print v; exit }'
 }
 
-# ag_graph_dropped <slug> -- stdin: a roadmap feature file. Prints the `dropped` value of the
-# entry for <slug> (exit 0), or prints nothing and exits 1 when the file has no such entry.
-ag_graph_dropped() {
+# ag_graph_field <slug> <field>... -- stdin: a roadmap feature file. Prints the entry for <slug>'s
+# values for those fields, tab-separated (exit 0). Prints nothing and exits 1 when the file has no
+# such entry, or the entry lacks one of the fields.
+ag_graph_field() {
+  local slug="$1"; shift
   awk -f "$(dirname "${BASH_SOURCE[0]}")/scout-graph-parse.awk" 2>/dev/null \
-    | awk -F'\t' -v s="$1" '
+    | awk -F'\t' -v s="$slug" -v fields="$*" '
+        BEGIN { n = split(fields, f, " ") }
         $1 == "F" && $4 == "slug" && $5 == s { want[$2] = 1 }
-        $1 == "F" && $4 == "dropped" { d[$2] = $5 }
-        END { for (i in want) if (i in d) { print d[i]; exit } exit 1 }'
+        $1 == "F" { v[$2, $4] = $5; has[$2, $4] = 1 }
+        END {
+          for (i in want) {
+            line = ""; ok = 1
+            for (j = 1; j <= n; j++) {
+              if (!((i, f[j]) in has)) { ok = 0; break }
+              line = line (j > 1 ? "\t" : "") v[i, f[j]]
+            }
+            if (ok) { print line; exit 0 }
+          }
+          exit 1
+        }'
 }
 
-# ag_approved_dropped <slug> <feature> -- the `dropped` value from Scout's graph, wherever the
-# graph is. Prints it and exits 0, or exits 1 when no graph has an entry for <slug>.
+# ag_approved_field <slug> <feature> <field>... -- those fields from Scout's graph, wherever the
+# graph is. Prints them tab-separated and exits 0, or exits 1 when no graph has an entry for <slug>
+# with all of them. All the values come from one graph, so two fields can never mix two graphs.
 # Looked up in the same places the other readers look (commands/task.md Step 1, context/scout.md S6):
 #   1. the checked commit's own tree
 #   2. the metadata branch (its name is `metadata_branch:` in the tree's sparkle-config.md)
 #   3. the chore/sparkle-admin tip, where a graph waits until its admin PR merges
 # For 2 and 3 the remote-tracking ref is tried first because it is the fresher one.
-ag_approved_dropped() {
+ag_approved_field() {
   local slug="$1" feature="$2" mb ref gf out
+  shift 2
   mb=$(git -C "$WT" show "$REF:.sparkle/sparkle-config.md" 2>/dev/null | tr -d '\r' \
     | awk '/^metadata_branch:/ { v = $2; sub(/#.*/, "", v); print v; exit }')
   case "$mb" in ""|*[!A-Za-z0-9._/-]*) mb="" ;; esac
@@ -68,7 +84,7 @@ ag_approved_dropped() {
     ref=$(git -C "$WT" rev-parse --verify --quiet "$ref^{commit}" 2>/dev/null) || continue
     gf=$(git -C "$WT" show "$ref:.sparkle/roadmap/$feature.md" 2>/dev/null | tr -d '\r')
     [ -n "$gf" ] || continue
-    if out=$(printf '%s\n' "$gf" | ag_graph_dropped "$slug") && [ -n "$out" ]; then
+    if out=$(printf '%s\n' "$gf" | ag_graph_field "$slug" "$@") && [ -n "$out" ]; then
       printf '%s\n' "$out"; return 0
     fi
   done

@@ -49,6 +49,14 @@ There is no override flag. `context/phase-gates.md` § build check 4 runs the sa
 script inside the orchestrator, as the backstop for this step.
 
 ## Step 3: Dispatch the build orchestrator
+First show the human any override of the task's model or effort. Run this on the task's branch, `feature/<slug>` or `task/<slug>`, whichever exists:
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/task-model.sh "$(git rev-parse --show-toplevel)" <slug> <branch>
+```
+
+Print each `warning:` line it prints, then carry on whatever its exit code. It never stops a build, and the orchestrator reads the two values itself.
+
 Spawn the orchestrator agent to build the **next incomplete phase**. Pass only the variable context — its methodology is its system prompt; do NOT restate the steps.
 
 ```
