@@ -210,11 +210,11 @@ class RunConfig:
     feature_brief: str = "Add an optional --shout flag to hello.py that uppercases the greeting"
     # Command sequence as (command, args-template) pairs. `{slug}` and
     # `{brief}` are substituted. Swap this for a heavier sequence
-    # (plan/design/build) for a fixture whose Scout graph has full-route tasks.
+    # (plan/design/build) for a fixture whose Scout graph has tasks that keep `spec`.
     #
-    # The fixture's request is one fast task, so `/sparkle:task "<request>"`
+    # The fixture's request is one task that drops `spec`, so `/sparkle:task "<request>"`
     # scouts it and carries straight on. Confirmed live (before Scout):
-    # /sparkle:task's fast path already does the full TDD implementation inline (no
+    # /sparkle:task's no-spec path already does the full TDD implementation inline (no
     # /sparkle:spec phases, no Implementation Roadmap for anything to
     # iterate over), so the fixture goes straight from `task` to verify.
     #
