@@ -1,0 +1,231 @@
+#!/usr/bin/env bash
+# Tests for scripts/task-model.sh (ROADMAP.md Phase 89 -- the task's model and effort from
+# Scout's graph, and a warning when the user's settings override them).
+#
+# The properties worth pinning: the values come only from the approved graph, wherever it is;
+# no usable entry means exit 1, so the agent runs at its frontmatter; and a warning never
+# changes the exit code.
+
+# shellcheck source=../lib/assert.sh
+. "$ASSERT"
+
+SCRIPT="$(cd "$(dirname "$ASSERT")/../.." && pwd)/scripts/task-model.sh"
+run_script() {
+  run_cmd env -u CLAUDE_CODE_EFFORT_LEVEL -u CLAUDE_CODE_SUBAGENT_MODEL -u CLAUDE_CODE_SUBAGENT_MODEL_FORCE \
+    "$@"
+}
+
+# mk_task <slug> [<task-file-extra>] -- a repo on task/<slug> whose task file names feat-x.
+mk_task() {
+  local repo
+  repo=$(mk_repo)
+  git -C "$repo" checkout -qb "task/$1"
+  mkdir -p "$repo/.sparkle/tasks"
+  { printf -- '---\nslug: %s\nfeature: feat-x\n' "$1"
+    [ -z "${2:-}" ] || printf '%s\n' "$2"
+    printf -- '---\n\n# t\n'; } > "$repo/.sparkle/tasks/$1.md"
+  git -C "$repo" add -A
+  git -C "$repo" commit -qm "task($1)"
+  printf '%s' "$repo"
+}
+
+# graph_in_tree <repo> <slug> <model> <effort> -- commits a feat-x graph to the current branch.
+graph_in_tree() {
+  mkdir -p "$1/.sparkle/roadmap"
+  printf -- '---\nversion: next\nstatus: planned\ntasks:\n  - slug: other\n    model: sonnet\n    effort: low\n  - slug: %s\n    model: %s\n    effort: %s\n---\n\n# Feature\n' \
+    "$2" "$3" "$4" > "$1/.sparkle/roadmap/feat-x.md"
+  git -C "$1" add -A; git -C "$1" commit -qm graph
+}
+
+# graph_on_branch <repo> <branch> <slug> <model> <effort> -- the same graph on another branch.
+graph_on_branch() {
+  local cur
+  cur=$(git -C "$1" rev-parse --abbrev-ref HEAD)
+  git -C "$1" checkout -qb "$2" "$cur~1"
+  graph_in_tree "$1" "$3" "$4" "$5"
+  git -C "$1" checkout -q "$cur"
+}
+
+t "usage: too few arguments exits 2"
+  run_script bash "$SCRIPT" "$TEST_TMP"
+  expect_exit 2
+  expect_out "usage"
+
+t "usage: a slug with a path in it exits 2"
+  R=$(mk_task demo)
+  run_script bash "$SCRIPT" "$R" "../demo"
+  expect_exit 2
+  expect_out "not a task slug"
+
+t "usage: a ref that resolves to nothing exits 2"
+  R=$(mk_task demo)
+  run_script bash "$SCRIPT" "$R" demo no-such-ref
+  expect_exit 2
+  expect_out "not a commit"
+
+t "no-override: the script has no flags"
+  R=$(mk_task demo)
+  run_script bash "$SCRIPT" "$R" demo --force
+  expect_exit 2
+
+t "the graph in the tree gives both values, for this task and not the one before it"
+  R=$(mk_task demo)
+  graph_in_tree "$R" demo opus high
+  run_script bash "$SCRIPT" "$R" demo
+  expect_exit 0
+  expect_out "model: opus"
+  expect_out "effort: high"
+  expect_no_out "low"
+  expect_no_out "warning"
+
+t "a task with no graph entry exits 1 and prints nothing: the agent runs at its frontmatter"
+  R=$(mk_task demo)
+  graph_in_tree "$R" someone-else opus high
+  run_script bash "$SCRIPT" "$R" demo
+  expect_exit 1
+  expect_no_out "model:"
+
+t "no graph anywhere exits 1"
+  R=$(mk_task demo)
+  run_script bash "$SCRIPT" "$R" demo
+  expect_exit 1
+
+t "no graph: values in the task file do not count"
+  R=$(mk_task demo $'model: opus\neffort: high')
+  run_script bash "$SCRIPT" "$R" demo
+  expect_exit 1
+  expect_no_out "opus"
+
+t "no task file at all exits 1"
+  R=$(mk_repo)
+  run_script bash "$SCRIPT" "$R" demo
+  expect_exit 1
+
+t "a task file with no feature: key exits 1"
+  R=$(mk_repo)
+  mkdir -p "$R/.sparkle/tasks"
+  printf -- '---\nslug: demo\n---\n\n# t\n' > "$R/.sparkle/tasks/demo.md"
+  graph_in_tree "$R" demo opus high
+  run_script bash "$SCRIPT" "$R" demo
+  expect_exit 1
+
+t "a graph only on the admin tip is read"
+  R=$(mk_task demo)
+  graph_on_branch "$R" chore/sparkle-admin demo opus high
+  run_script bash "$SCRIPT" "$R" demo
+  expect_exit 0
+  expect_out "model: opus"
+
+t "a graph only on the metadata branch is read, ahead of the admin tip"
+  R=$(mk_task demo)
+  printf 'metadata_branch: sparkle-metadata\n' > "$R/.sparkle/sparkle-config.md"
+  git -C "$R" add -A; git -C "$R" commit -qm config
+  graph_on_branch "$R" sparkle-metadata demo sonnet high
+  git -C "$R" checkout -q task/demo
+  graph_on_branch "$R" chore/sparkle-admin demo opus high
+  run_script bash "$SCRIPT" "$R" demo
+  expect_exit 0
+  expect_out "model: sonnet"
+
+t "a branch name with a slash works as the ref (commands/build.md passes one)"
+  R=$(mk_task demo)
+  graph_in_tree "$R" demo opus high
+  git -C "$R" checkout -q -b elsewhere HEAD~2
+  run_script bash "$SCRIPT" "$R" demo task/demo
+  expect_exit 0
+  expect_out "model: opus"
+
+t "a CRLF graph gives clean values"
+  R=$(mk_task demo)
+  mkdir -p "$R/.sparkle/roadmap"
+  printf -- '---\r\ntasks:\r\n  - slug: demo\r\n    model: opus\r\n    effort: high\r\n---\r\n' > "$R/.sparkle/roadmap/feat-x.md"
+  git -C "$R" add -A; git -C "$R" commit -qm graph
+  run_script bash "$SCRIPT" "$R" demo
+  expect_exit 0
+  expect_out "effort: high"
+
+t "an entry with only one of the two fields does not take the other from an older graph"
+  R=$(mk_task demo)
+  printf 'metadata_branch: sparkle-metadata\n' > "$R/.sparkle/sparkle-config.md"
+  git -C "$R" add -A; git -C "$R" commit -qm config
+  graph_on_branch "$R" sparkle-metadata demo opus low
+  mkdir -p "$R/.sparkle/roadmap"
+  printf -- '---\ntasks:\n  - slug: demo\n    model: sonnet\n---\n' > "$R/.sparkle/roadmap/feat-x.md"
+  git -C "$R" add -A; git -C "$R" commit -qm partial
+  run_script bash "$SCRIPT" "$R" demo
+  expect_exit 0
+  expect_out "model: opus"
+  expect_out "effort: low"
+
+t "a model outside the closed set is refused with a warning, not passed to a dispatch"
+  R=$(mk_task demo)
+  graph_in_tree "$R" demo haiku high
+  run_script bash "$SCRIPT" "$R" demo
+  expect_exit 1
+  expect_out "warning:"
+  expect_no_out "model: haiku"
+
+t "an effort outside the closed set is refused the same way"
+  R=$(mk_task demo)
+  graph_in_tree "$R" demo sonnet "ludicrous"
+  run_script bash "$SCRIPT" "$R" demo
+  expect_exit 1
+  expect_out "warning:"
+
+t "CLAUDE_CODE_EFFORT_LEVEL that differs warns, names both values, and still exits 0"
+  R=$(mk_task demo)
+  graph_in_tree "$R" demo sonnet high
+  run_cmd env -u CLAUDE_CODE_SUBAGENT_MODEL_FORCE CLAUDE_CODE_EFFORT_LEVEL=low bash "$SCRIPT" "$R" demo
+  expect_exit 0
+  expect_out "effort: high"
+  expect_out "recommended effort high"
+  expect_out "CLAUDE_CODE_EFFORT_LEVEL=low"
+
+t "CLAUDE_CODE_EFFORT_LEVEL that matches does not warn"
+  R=$(mk_task demo)
+  graph_in_tree "$R" demo sonnet high
+  run_cmd env -u CLAUDE_CODE_SUBAGENT_MODEL_FORCE CLAUDE_CODE_EFFORT_LEVEL=high bash "$SCRIPT" "$R" demo
+  expect_exit 0
+  expect_no_out "warning"
+
+t "CLAUDE_CODE_SUBAGENT_MODEL alone ranks below a per-call model, so it does not warn"
+  R=$(mk_task demo)
+  graph_in_tree "$R" demo opus high
+  run_cmd env -u CLAUDE_CODE_EFFORT_LEVEL -u CLAUDE_CODE_SUBAGENT_MODEL_FORCE CLAUDE_CODE_SUBAGENT_MODEL=haiku bash "$SCRIPT" "$R" demo
+  expect_exit 0
+  expect_no_out "warning"
+
+t "_FORCE with a different model warns and names that model"
+  R=$(mk_task demo)
+  graph_in_tree "$R" demo opus high
+  run_cmd env -u CLAUDE_CODE_EFFORT_LEVEL CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1 CLAUDE_CODE_SUBAGENT_MODEL=haiku bash "$SCRIPT" "$R" demo
+  expect_exit 0
+  expect_out "recommended model opus"
+  expect_out "every subagent on haiku"
+
+t "_FORCE alone warns that the main conversation's model runs instead"
+  R=$(mk_task demo)
+  graph_in_tree "$R" demo opus high
+  run_cmd env -u CLAUDE_CODE_EFFORT_LEVEL -u CLAUDE_CODE_SUBAGENT_MODEL CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1 bash "$SCRIPT" "$R" demo
+  expect_exit 0
+  expect_out "main conversation's model"
+
+t "_FORCE with the recommended model does not warn"
+  R=$(mk_task demo)
+  graph_in_tree "$R" demo opus high
+  run_cmd env -u CLAUDE_CODE_EFFORT_LEVEL CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1 CLAUDE_CODE_SUBAGENT_MODEL=opus bash "$SCRIPT" "$R" demo
+  expect_exit 0
+  expect_no_out "warning"
+
+t "_FORCE switched off does not warn"
+  R=$(mk_task demo)
+  graph_in_tree "$R" demo opus high
+  run_cmd env -u CLAUDE_CODE_EFFORT_LEVEL CLAUDE_CODE_SUBAGENT_MODEL_FORCE=0 CLAUDE_CODE_SUBAGENT_MODEL=haiku bash "$SCRIPT" "$R" demo
+  expect_exit 0
+  expect_no_out "warning"
+
+t "no graph entry: nothing was recommended, so an override has nothing to warn about"
+  R=$(mk_task demo)
+  run_cmd env CLAUDE_CODE_EFFORT_LEVEL=low CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1 bash "$SCRIPT" "$R" demo
+  expect_exit 1
+  expect_no_out "warning"

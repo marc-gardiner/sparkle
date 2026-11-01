@@ -529,7 +529,18 @@ from `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (fall back to 
 outside that list is a phase that is bigger than Scout measured: say so in the phase result rather
 than absorbing it, so the human can re-scout (`/sparkle:roadmap feature scout <feat-slug>`).
 
-A task with no `feature:` (started before Scout) skips this step.
+Then read the task's model and effort, and pass them on every TDD and Batch Test dispatch in this
+phase (Steps 3, 6, 7, 8a and 8b):
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/task-model.sh <worktreePath> <slug>
+```
+
+Exit 0 prints `model:` and `effort:`. Exit 1 means no usable graph entry: leave both out of those
+dispatches, and the agents run at their frontmatter. `commands/build.md` has already shown the
+human any `warning:` line, so go on past them. Exit 2: fix the invocation.
+
+A task with no `feature:` (started before Scout) reads no files list here, and the script exits 1.
 
 ---
 
