@@ -7,7 +7,7 @@ because a no-spec task has no worktree, no phases and no human phase approval.
 
 **The agents are the build agents, dispatched the same way.** Each runs with its own contract
 (Phase 59: the verifier only runs and reports; Phase 61: the adversarial verifier returns evidence,
-not an opinion), at its own model tier, synchronously
+not an opinion), at its own model tier (the TDD agent at the task's, below), synchronously
 (`${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`). The no-spec path owns the gate decisions, as the
 build orchestrator does. Nothing here is a lighter copy of an agent, because a copy is a second
 contract that can drift from the first.
@@ -48,6 +48,11 @@ Substitutions in every prompt template on those pages:
   dispatch even if the agent's working directory is not on `task/<slug>`.
 - **Where the Trust Ledger note goes**: the `## Quality Steps` block below. A no-spec task has no ledger.
 
+**The task's model and effort.** Before the first dispatch, run
+`bash ${CLAUDE_PLUGIN_ROOT}/scripts/task-model.sh "$(git rev-parse --show-toplevel)" <slug>` and print
+each `warning:` line. Exit 0: pass its `model` and `effort` on every `build-tdd-agent` dispatch,
+fix loop included. Exit 1: leave both out, and the agent runs at its frontmatter.
+
 Run the steps in the order above, one at a time. A step runs on the final code, so any fix
 re-runs every step after it, and the one that found the problem.
 
@@ -57,7 +62,9 @@ Each page's gate logic decides, not the agent. A verifier FAIL, a Blocker from s
 adversarial `DEFECT_FOUND` goes to the same fix loop the build uses: re-dispatch
 `build-tdd-agent` under `${CLAUDE_PLUGIN_ROOT}/context/iron-law.md`, run
 `scripts/investigation-guard.sh` over its iteration logs (the ceiling is 2 fixes per loop, I9),
-re-run the affected tests, then the step that failed and the ones after it. At the ceiling, or on
+re-run the affected tests, then the step that failed and the ones after it. An `Escalation Trigger:`
+of `hypotheses exhausted` or `root cause outside your scope` gets the rescue in
+`${CLAUDE_PLUGIN_ROOT}/context/model-map.md` § The rescue. At the ceiling, or on
 a guard exit 1 that a re-dispatch does not clear, **stop**: leave the work uncommitted on
 `task/<slug>`, show what failed, and let the human decide. A survived mutant is recorded and does
 not block, as in build.

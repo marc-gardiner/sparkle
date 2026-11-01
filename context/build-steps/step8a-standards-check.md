@@ -56,7 +56,7 @@ Your output MUST include:
 ```
 
 **LOOP LOGIC:**
-- If Blocker issues → Spawn TDD Agent with fixes → Re-run affected test batch → Integration verify → re-run this step
+- If Blocker issues → Spawn TDD Agent with fixes (at the task's `model` and `effort`, as Step 3) → Re-run affected test batch → Integration verify → re-run this step
 - If no Blocker issues → handle security recommendations (below), then proceed to Step 8b
 - Maximum 2 fix iterations per phase, shared with Step 8b's (`investigation-guard.sh` I9 counts the `tdd-<PHASE_SLUG>` logs whose `Trigger:` names Step 8), then escalate — or immediately on a same-failure recurrence (context/iron-law.md), regardless of iterations remaining
 
@@ -72,7 +72,7 @@ debugging — build it, and expect no investigation record.
 After the Standards Agent completes, parse the Security Section from its output:
 
 1. **IN-SPRINT Upgrades:**
-   - If any IN-SPRINT upgrades recommended, spawn TDD Agent to apply them
+   - If any IN-SPRINT upgrades recommended, spawn TDD Agent to apply them (at the task's `model` and `effort`, as Step 3)
    - Re-run affected test batches to verify upgrade doesn't break functionality
    - Re-run the Standards Agent to verify fixes
 

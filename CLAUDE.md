@@ -214,12 +214,14 @@ sparkle/
 │   ├── rules-index.sh           # builds agent-rules-index.md — the whole of /sparkle:rules-index
 │   ├── critique-paste-guard.sh  # non-canonical-token scan over pasted external critique
 │   ├── agent-registry-guard.sh  # agents/*.md frontmatter vs. their dispatch sites; --map prints the capability map
+│   ├── model-tier-lint.sh       # an agent's frontmatter tier vs. its table row, its dispatch literals and the model map's start
+│   ├── task-model.sh            # the task's model and effort from Scout's graph, and a warning when a user setting overrides them
 │   ├── reference-guard.sh       # every path the plugin's prose points at actually exists
 │   ├── structure-scan.sh        # structural measurement of a repo — Tier 0 half of the futures ledger
 │   ├── futures-ledger.sh        # appends one structural reading per archived task, reports trends
 │   ├── hello-world-check.sh     # pre-PR mechanical smoke over the Hello World benchmark fixture
 │   ├── lib/taxonomy-sets.sh     # shared reader for canonical-taxonomy.md's closed sets
-│   ├── lib/approved-graph.sh    # where Scout's approved graph is (tree, metadata branch, admin tip) and what it dropped; C6 and step-dropped.sh share it
+│   ├── lib/approved-graph.sh    # where Scout's approved graph is (tree, metadata branch, admin tip) and a task's fields in it; C6, step-dropped.sh and task-model.sh share it
 │   └── lib/*.awk                # shared strict-subset parsers: Scout's graph, a task file's phases
 ├── hooks/                  # PreToolUse / PostToolUse / PermissionRequest / SessionEnd hooks
 │   ├── hooks.json                    # which script runs on which event and tool matcher
@@ -306,7 +308,7 @@ The plugin spawns specialized subagents for complex work:
 - **Build Orchestrator** - Runs one `/sparkle:build` phase pipeline (Steps 0.5–11) as a subagent, dispatching the workers below
 - **Git Setup** - Worktree management
 - **TDD Agent** - Writes tests (RED) then implements (GREEN) in one warm context; on fix-loop re-entry it investigates to a root cause before editing
-- **Batch Test Agent** - Runs affected tests per batch in one context, investigates each failure to a root cause before editing, then fixes; observation masking + pre-generation routing
+- **Batch Test Agent** - Runs affected tests per batch in one context, investigates each failure to a root cause before editing, then fixes; observation masking
 - **Verifier** - Step 7 integration verification (full test suite + build + lint, plus `scripts/spec-gate.sh` when the project set a Story Complete `universe_path`), returns a structured verdict
 - **Standards Agent** - Step 8a: checks the phase diff against `agent-rules/`, the security checklist, the architecture, 12-factor/observability, API docs, the glossary, and change scope
 - **Adversarial Verifier** - Step 8b: attacks the finished phase — mutation-tests the diff, writes edge-case tests it must prove kill a variant; a real defect blocks, a survived mutant is logged to the Trust Ledger. Home of Phase 25's mutation check

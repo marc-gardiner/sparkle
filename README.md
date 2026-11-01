@@ -462,7 +462,7 @@ TDD implementation workflow executing **one phase at a time**:
 
 1. **Git Setup** - Create worktree and feature branch
 2. **TDD Agent** - Write tests first (RED), then implement to pass (GREEN)
-3. **Batch Test Agent** - Run affected tests + fix per batch (pre-generation routing to Opus on hard failures)
+3. **Batch Test Agent** - Run affected tests + fix per batch (at the model and effort Scout set for the task)
 4. **Standards Agent** - Rules, security, and architecture conformance gate before commit
 5. **Adversarial Verifier** - Mutation-tests the diff and adds edge-case tests it proves catch a fault; survivors logged to the Trust Ledger
 6. **Documentation** - Update Sparkle files

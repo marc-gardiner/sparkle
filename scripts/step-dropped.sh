@@ -31,5 +31,5 @@ case "$REF" in -*) echo "step-dropped: '$REF' is not a ref (no flags: this scrip
 . "$(dirname "${BASH_SOURCE[0]}")/lib/approved-graph.sh"
 
 feature=$(ag_task_feature "$slug") || exit 1
-dropped=$(ag_approved_dropped "$slug" "$feature") || exit 1
+dropped=$(ag_approved_field "$slug" "$feature" dropped) || exit 1
 printf '%s' "$dropped" | ag_reason_of "$step"

@@ -219,7 +219,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **53** | Agentic Archaeology — why the code is shaped this way | **The next new capability (Marc, 2026-08-26)**, and the first Sparkle command useful on day one in a repo that has never run Sparkle — every other command needs a task, a plan, or a completed build before it does anything. Sits directly behind Phase 52 rather than ahead of it: it declares a command name and a graph node that Phase 52's PR3 would immediately rename, which is Phase 52's own "pay for those references twice" argument applied to itself. Design record: `docs/agentic-archaeology-design.md`. |
 | **55** | Grounding the feedback loops — vertical slices, `verify`→`spec`, ecosystem promotion | Extends Phase 22; its two cheapest prerequisites (human phase-gate verdict, delete the E2E learning exclusion) have shipped (see CHANGELOG.md), but it still sits behind 22 as a whole for the rest of that phase's history. The vertical-slice rule touches the same planning-context files as Phases 40 and 50 and adds one graph edge; take it after Phase 52's command-structure churn so the `verify`-reachability edge is not written twice. |
 | **56** | Deterministic context selection for the agentic code review | Independent. Applies the determinism ladder's "replace a judgment with a check" to *context selection* rather than to a gate verdict: the orchestrator resolves which conditional checklists/rule files the reviewer needs from structured signals already in the task file, instead of the sub-agent deciding. Shares `build-code-reviewer-agent.md` with Phases 23 and 45 — sequence loosely after both (redesign risk, same file). No dependency on the harness; validation can ride Phase 14 once baselined but the reproducibility claim does not need it. |
-| **89** | Scout — read the code, split a request into a graph of session-sized tasks, delete the levels | **Immediate priority (Marc, 2026-10-29).** Its number is its arrival order, not its position. Scout, the graph and the removal of the levels shipped in 10.0.0. **Restated 2026-10-30:** the model sweep, its test tasks and the cost pricing are dropped. Left: make dispatch read the model rule (`context/model-map.md`, 16.1.0) and warn on an override, and feed overruns back as scouting reports. The `/sparkle:plan` deletion became a rename (Phase 101). |
+| **89** | Scout — read the code, split a request into a graph of session-sized tasks, delete the levels | **Immediate priority (Marc, 2026-10-29).** Its number is its arrival order, not its position. Scout, the graph and the removal of the levels shipped in 10.0.0. **Restated 2026-10-30:** the model sweep, its test tasks and the cost pricing are dropped. Dispatch reads the model rule since 16.2.0. Left: feed overruns back as scouting reports. The `/sparkle:plan` deletion became a rename (Phase 101). |
 | **98** | A home for acceptance criteria | No longer gates a deletion (Phase 101 renames plan to spec, so the Spec Writer stays). Still settle it before Phase 87 fixes its registry entry shape, so "done" is defined once. |
 | **99** | A repo map at ignite, and C4 built from it by scripts where it can be | Independent to start. Scout is the first reader (Phase 89). The extraction-tool decision (awk, ctags or tree-sitter) comes first, because it decides whether Sparkle gains an install dependency. |
 | **100** | Scout justifies the steps a task skips; fast and full go away | **Shipped 2026-11-01 (13.0.0 to 15.1.0).** The step list is in the graph and its gate, a no-spec task runs every quality step it keeps (C6 refuses a commit that skipped one), `route` is removed, and a one-task graph that drops no quality step is saved without a question. |
@@ -1545,10 +1545,9 @@ pointer folded in), and `docs/superpowers/` renamed to `docs/design-records/` (n
 cited it by the time this landed — the assumed `commands/brainstorm.md` citation had already
 been removed by an earlier pass).
 
-Two items remain:
+One item remains:
 
 - [ ] **Audit `skills/benchmark-compare/SKILL.md` and the Skills mechanism generally against the same standard**, once Skills usage grows beyond the one file it's in today — currently a single instance, not yet worth a dedicated item, but the same unmarked-coupling pattern as hooks/plugin.json if it expands.
-- [ ] **Enforce the model-tier route, not just document it.** Revises this phase's own scope decision ("naming the seams, not building an abstraction layer over them") for this one seam specifically: `context/model-selection-strategy.md` is framed as canonical, but the `model:` literal an agent actually runs at is typed independently in each of ~107 sites across 49 files, so the table can go stale against reality with nothing to notice — exactly what happened to `c4-entity-aggregator` (Phase 3: table argued Sonnet, `commands/c4.md` dispatched Haiku, nobody caught the disagreement until registration forced a frontmatter value to exist). `scripts/agent-registry-guard.sh` already solves the adjacent problem — declared tool grant vs. actual use — so add a `model-tier-lint.sh` in the same family: read each agent's frontmatter `model` and diff it against `model-selection-strategy.md`'s table, failing when they disagree. A drift *detector*, not a runtime lookup layer — cheap, reuses a pattern already trusted, and turns "canonical source" from a claim into something checked.
 
 Scope is naming the seams, not building an abstraction layer over them.
 
@@ -4633,7 +4632,8 @@ the budget keys, `peak_context` telemetry). 10.0.0: the model half (`agents/scou
 `scripts/scout-ready.sh`, Scout as the front door of `/sparkle:task`, `/sparkle:brainstorm` and
 `/sparkle:roadmap feature create`, and the complexity levels deleted (`context/complexity-evaluation.md`,
 `context/levels/`, `taxonomy://COMPLEXITY_LEVEL`, `linked_tasks`). Each task carries a `route`
-(D9). 16.1.0: `context/model-map.md`, the written rule Scout sets `model` and `effort` from.
+(D9). 16.1.0: `context/model-map.md`, the written rule Scout sets `model` and `effort` from. 16.2.0:
+the TDD and Batch Test dispatches read those fields, with Phase 34's `scripts/model-tier-lint.sh`.
 
 **Restated 2026-10-30 (Marc).** Scout's job is to cut the work into executable chunks and give
 each one a model and an effort. It reads the real files a task touches, so it has far more to go
@@ -4643,12 +4643,6 @@ were. Scout also does not write acceptance criteria; that is the Spec Writer's j
 `/sparkle:spec` (Phase 101). The dropped items, with reasons, are in § Dropped under "Phase 89's
 model sweep and what hung off it".
 
-- [ ] **Make dispatch read the fields, and warn on an override.** Start with the build path:
-      the orchestrator's dispatches of the TDD and Batch Test agents. If the user's config picks a
-      different model or effort, print a warning that says which was recommended and carry on. It
-      never blocks. Leave other sites alone until that one has landed. Build Phase 34's
-      `model-tier-lint.sh` here (it does not exist yet), diffing each agent's frontmatter against
-      the map, and check that Phase 34 item off.
 - [ ] **Warn on overruns and keep scouting reports.** When a task goes past its token budget,
       misses its Scout estimate (`scripts/closeout-usage.sh` already records `Peak context`
       against `Scout estimate`, with the ratio), or its session runs over, tell the human a
@@ -4671,14 +4665,14 @@ model sweep and what hung off it".
 because someone has to write the acceptance criteria. Phase 98 still decides where the criteria
 live, but nothing waits on it.
 
-**Relationship to open phases.** Phase 34's model-tier route item is built here. Phase 21's
+**Relationship to open phases.** Phase 21's
 effort-sweep items are dropped with the sweep. Phase 98 (a home for acceptance criteria) no longer
 gates anything here. Phase 101 owns the plan-to-spec rename. Phase 100 replaced the `route` field
 with a list of steps (15.0.0). Phase 81's decision maps are a graph of open decisions with `blocked_by` and a
 script-computed frontier; Scout's graph is the same shape over tasks, and `scripts/scout-ready.sh`
 is its frontier script — Phase 81 should reuse it rather than build a second. Phase 43's spend
 breaker is the hard stop; this phase's overrun warning is the same signal at a lower threshold, so
-build the numbers once. Phase 56 is the natural way to inject the map into a dispatch.
+build the numbers once.
 
 **Decided 2026-10-29 (Marc).** One task is one session, and Scout sizes each task to fit. Scout's
 output is the graph file; a human reviews, edits and approves it before any task starts, one gate,

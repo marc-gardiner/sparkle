@@ -7,6 +7,52 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [16.2.0] - 2026-11-01
+
+The model and effort Scout sets for a task now take effect: the TDD and Batch Test agents run at
+them, in `/sparkle:build` and on `/sparkle:task`'s no-spec path. Until now they showed at the
+approval gate and changed nothing. A task Scout rates as risky therefore costs more than it did:
+`high` reasons more at the same price per token, and `opus` costs 2× `sonnet`. Not breaking: existing
+graphs stay valid, a task with no graph entry runs as before, and no action is needed.
+
+### Added
+
+- **`scripts/task-model.sh` (ROADMAP.md Phase 89).** Reads a task's `model` and `effort` from Scout's
+  graph, through the lookup C6 and `step-dropped.sh` already use. With no usable entry it exits 1, and
+  the agents run at their frontmatter. It prints a warning, and never blocks, when
+  `CLAUDE_CODE_EFFORT_LEVEL` or `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` will override a value.
+  `context/model-map.md` lists what it cannot see.
+- **`scripts/model-tier-lint.sh` (ROADMAP.md Phase 34).** Fails when an agent's frontmatter `model`
+  disagrees with its row in `model-selection-strategy.md` or a `model:` literal at a dispatch site,
+  when a TDD or Batch Test dispatch types a literal at all, or when those two agents' frontmatter is
+  off the map's starting row. It has no override flag. Both roadmap items asked for a different
+  comparison, which could not work: the map sets per-task values, and only 13 of the 39 agents have
+  a tier in the table.
+- **The rescue (`context/model-map.md`).** When a TDD or Batch Test agent runs out of hypotheses, or
+  the root cause is outside the files it may change, its caller re-dispatches it once at `opus` and
+  `high`. A root cause outside the task's graph `files` goes to the human instead, because Opus could
+  not change that file either. The rescue adds no fixes: the logs keep counting, so I9's ceilings
+  are unchanged, and a same-failure recurrence (I8) still goes straight to the human.
+
+### Changed
+
+- **The TDD and Batch Test dispatches** (build Steps 3, 6, 7, 8a and 8b, and
+  `context/task-quality-steps.md`) pass the task's `model` and `effort`, and `/sparkle:build` and
+  `/sparkle:task` show any override warning.
+- **The TDD agent's escalation** ends with an `Escalation Trigger:` line, as the Batch Test agent's
+  already did, so its caller can decide from it.
+
+### Removed
+
+- **The Sonnet-then-Opus route**: "pre-generation routing", the "escalate after iteration 3" fallback
+  and the "agent self-escalates to Opus" wording. An agent has no way to change its own model, so the
+  self-escalation never happened. The route's "5th iteration" was stale too: the real ceilings
+  are I9's, 3 fixes per batch and 2 for the other loops.
+- **The "override to Opus if the standards agent flags complex refactoring" rule.** It could not
+  fire: the standards agent is told not to raise "this should be refactored" findings.
+- **`model-selection-strategy.md` § Verify Phase Subagents.** Its two rows named agents that do not
+  exist, and the lint now requires every tier row to name a real agent.
+
 ## [16.1.0] - 2026-11-01
 
 Scout now gives a task a stronger model or more effort when its measurements say the task is
