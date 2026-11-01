@@ -80,7 +80,7 @@ steps it keeps. A human approves that plan before any task starts. From there a 
 ```mermaid
 flowchart LR
     Req["a request"] --> Scout["Scout<br/>trace, measure, split into tasks"]
-    Scout --> Approve{"human approves the task graph<br/>(silent for one task that keeps<br/>every quality step)"}
+    Scout --> Approve{"human approves the task graph<br/>(silent for one task that keeps<br/>every quality step and verify)"}
     Approve --> Route{"does the task keep spec?"}
 
     Route -->|"no: at most 3 files,<br/>no open design question"| Task["/sparkle:task<br/>TDD, verifier, standards, adversarial (each unless dropped), commit"]
@@ -108,7 +108,7 @@ already exist. `/sparkle:close` needs that capture, and takes its learned rules 
 Scout runs once per request, not once per task. Its graph is saved as `tasks:` in
 `.sparkle/roadmap/<feat-slug>.md`, and each task is then run in a session of its own. Each task
 names the steps it keeps and the steps it drops, with a reason for every drop; the human approves
-a dropped quality step in its own marked row (`context/scout.md` S5).
+a dropped quality step, or a dropped `verify`, in its own marked row (`context/scout.md` S5).
 `/sparkle:research` can run ahead of any of this when an approach is still open, and
 `/sparkle:brainstorm` is the conversational front door to the same graph.
 

@@ -69,7 +69,7 @@ is a usage error (§ Step 0.2).
 | Situation | Mode | Load and execute in full |
 |---|---|---|
 | No argument | none | Print `Usage: /sparkle:verify <slug | journey-id>` and stop |
-| A task slug whose task file (read from the branch tip) has a `**Verify dropped**: <reason>` line | none run; capture only | `${CLAUDE_PLUGIN_ROOT}/context/verify/capture.md` |
+| A task slug whose approved graph drops `verify` (`bash ${CLAUDE_PLUGIN_ROOT}/scripts/step-dropped.sh . <slug> verify <branch>` exits 0) | none run; capture only | `${CLAUDE_PLUGIN_ROOT}/context/verify/capture.md` |
 | The argument is a journey id (a file in `.sparkle/e2e-journeys/`) | browser walk | `${CLAUDE_PLUGIN_ROOT}/context/verify/e2e.md` |
 | A task slug whose user-journey document exists, by `e2e.md` § Step 0's resolution order | browser walk | `${CLAUDE_PLUGIN_ROOT}/context/verify/e2e.md` |
 | A task slug with no user-journey document | entry-point run | `${CLAUDE_PLUGIN_ROOT}/context/verify/entry-point.md` |
@@ -79,8 +79,9 @@ has one gets the browser walk even if `e2e-config.md` is missing: the E2E gate t
 you to run `/sparkle:ignite e2e`, which is the right answer. Say which mode was chosen, and
 why, in one line before starting.
 
-A human wrote the `Verify dropped` line, so it wins over a journey document. Nothing is run
-and no report is written; the capture says verify was dropped and gives the reason.
+A human approved the graph that drops `verify` (the gate prints `approval  required` for it), so
+the drop wins over a journey document. Nothing is run and no report is written; the capture says
+verify was dropped and gives the reason the script printed.
 
 Load **one** file for the run. They are two modes, not two chapters. Everything after the load is that
 file's own step numbering; pass it the remaining arguments (the `e2e` token, if there was
@@ -107,8 +108,8 @@ The browser options (`--sections` and the rest) and their examples are at the en
 
 ## Notes
 
-- `/sparkle:close` requires this report (not FAIL), or a human-written `**Verify dropped**:
-  <reason>` line in the task file — `phase-gates.md` § Phase Gate: /sparkle:close, check 2.
+- `/sparkle:close` requires this report (not FAIL), or a graph that drops `verify` with an
+  approved reason — `phase-gates.md` § Phase Gate: /sparkle:close, check 2.
 - A browser walk needs `.sparkle/e2e-config.md` and a running app (set up once with
   `/sparkle:ignite e2e`). An entry-point run needs a command a user would run, recorded in
   `.sparkle/technology.md` § Running or discoverable from the project's own files.

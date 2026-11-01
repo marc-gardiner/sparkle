@@ -174,7 +174,7 @@ Scout reads the code, finds the one file involved, and shows you a one-row table
 - Creates a branch for it: `task/fix-typo-welcome-email-subject`
 - Writes a task file describing what's being done
 - Writes a test proving the correct subject line, fixes the code, and confirms the test now passes
-- Then runs the same checks a bigger task gets: a verifier (full test suite, build, lint), a standards check, and an adversarial verifier that tries to break the change. Scout can skip one of these for a task, and says why in a marked row you approve (a task that skips one is not saved silently). No-spec tasks skip the specification, the design and the phase-by-phase approval, not the checks
+- Then runs the same checks a bigger task gets: a verifier (full test suite, build, lint), a standards check, and an adversarial verifier that tries to break the change. Scout can skip one of these for a task, and says why in a marked row you approve (a task that skips one is not saved silently). Verify works the same way: Scout can drop it for a task with nothing to run, such as a docs-only change, only with a reason you approve. No-spec tasks skip the specification, the design and the phase-by-phase approval, not the checks
 
 ### Step 2: Verify
 

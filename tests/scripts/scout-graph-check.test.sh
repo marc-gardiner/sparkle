@@ -451,3 +451,52 @@ f=$(one "$(T_STEPS="$(without verifier)" task login-form '[]' '[src/login.ts]' "
 run_guard --root "$r" "$f"
 expect_exit 1
 expect_no_out "approval  "
+
+# --- a dropped verify needs the human too (ROADMAP.md Phase 101) ---
+# /sparkle:close accepts the graph's reason for a dropped verify in place of a verify report,
+# so the model that wrote the graph must not be able to waive it silently.
+
+t "V1: one task that drops verify needs approval, with a marked note carrying the reason"
+f=$(one "$(T_STEPS="$(without verify)" T_DROPPED='[verify: docs only, nothing to run]' task login-form '[]' '[src/login.ts]' "$r")")
+run_guard --root "$r" "$f"
+expect_exit 0
+expect_out "approval  required  verify is dropped"
+expect_out "DROPPED VERIFY  login-form  docs only, nothing to run"
+expect_no_out "approval  silent"
+
+t "V2: a dropped verify with no reason fails (G12), and prints no approval line"
+f=$(one "$(T_STEPS="$(without verify)" T_DROPPED='[verify]' task login-form '[]' '[src/login.ts]' "$r")")
+run_guard --root "$r" "$f"
+expect_exit 1
+expect_out "G12 reason"
+expect_no_out "approval  "
+
+t "V3: verify and a quality step both dropped -> required, and both notes are printed"
+f=$(one "$(T_STEPS="$(without verify adversarial)" T_DROPPED='[verify: docs only; adversarial: a rename]' task login-form '[]' '[src/login.ts]' "$r")")
+run_guard --root "$r" "$f"
+expect_exit 0
+expect_out "approval  required"
+expect_out "DROPPED VERIFY  login-form  docs only"
+expect_out "DROPPED QUALITY STEP  login-form  adversarial  a rename"
+
+t "V4: dropping build does not drop verify; a task that drops both still prints the verify note"
+f=$(one "$(T_STEPS='[close]' T_DROPPED='[spec: docs only; design: none; build: docs only; verify: nothing to run]' task login-form '[]' '[src/login.ts]' "$r")")
+run_guard --root "$r" "$f"
+expect_exit 0
+expect_out "DROPPED VERIFY  login-form  nothing to run"
+
+t "V5: a task that drops spec and design but keeps verify is still silent"
+f=$(one "$(T_STEPS="$(without spec design)" T_DROPPED='[spec: touches at most 3 files; design: no open design question]' task login-form '[]' '[src/login.ts]' "$r")")
+run_guard --root "$r" "$f"
+expect_exit 0
+expect_out "approval  silent"
+expect_no_out "DROPPED VERIFY"
+
+t "V6: two tasks, one dropping verify: the note names the task that dropped it"
+f=$(graph "$r" "$(T_STEPS="$(without verify)" T_DROPPED='[verify: docs only]' task login-form '[]' '[src/login.ts]' "$r")
+$(task session-store '[login-form]' '[src/session.ts]' "$r")
+")
+run_guard --root "$r" "$f"
+expect_exit 0
+expect_out "DROPPED VERIFY  login-form  docs only"
+expect_no_out "DROPPED VERIFY  session-store"

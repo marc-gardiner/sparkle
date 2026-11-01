@@ -319,9 +319,9 @@ After installation, set up Sparkle in your project:
 Every request starts the same way. **Scout** reads the code the request touches, measures it, and
 splits the work into a graph of tasks, each sized to finish inside one session. You review the
 graph, edit it if you want, and approve it; it is saved in the roadmap feature file so the next
-session picks up the next task. A request that comes out as one task with every quality step kept
+session picks up the next task. A request that comes out as one task with every quality step kept and `verify` kept
 has nothing left to approve, so it is saved without a question and you are shown the steps it will run. Each task lists the steps it keeps and the steps it drops, with a
-reason for every drop, and a dropped quality step (tests first, verifier, standards, adversarial)
+reason for every drop, and a dropped quality step (tests first, verifier, standards, adversarial) or a dropped `verify`
 is shown in its own marked row so you cannot approve it by accident. Which command starts a task follows from the steps it keeps:
 
 ```
@@ -544,7 +544,7 @@ Optional deeper look after all build phases complete. `/sparkle:verify` already 
 Output: `.sparkle/reflection/<slug>-reflection.md`. It does not touch the learned rules; `/sparkle:close` reads the reflection (when there is one) alongside the capture and turns both into rules.
 
 #### `/sparkle:close`
-Closes out completed tasks. Needs `/sparkle:verify` to have run (its capture is on the branch), or a human-written `**Verify dropped**: <reason>` line in the task file:
+Closes out completed tasks. Needs `/sparkle:verify` to have run (its capture is on the branch), or Scout's graph to have dropped `verify` with a reason a human approved:
 - Writes a close-out document to `.sparkle/completed/`
 - Consolidates the task's learnings (from the capture, and the reflection when there is one) into `agent-rules/_learned/`
 - Marks the task COMPLETE

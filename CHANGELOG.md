@@ -7,25 +7,67 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Phase 100 (ROADMAP.md) is closed. No shipped behaviour changes here, so there is no version bump.
+## [16.0.0] - 2026-11-01
+
+Phase 101 (ROADMAP.md): `verify` is dropped the same way every other step is, in Scout's approved
+graph, and a human approves the drop. Before this, `/sparkle:close` accepted a
+`**Verify dropped**: <reason>` line typed into the task file, a stand-in that Phase 100's step list
+was meant to replace. The step list already held `verify` (since 13.0.0), so what changed is who
+reads the drop and who must approve it. Phase 100 is also closed (see "Changed").
+
+**Breaking: a `**Verify dropped**: <reason>` line in the task file no longer lets
+`/sparkle:close` or `/sparkle:verify` skip verify. Only the task's entry in Scout's graph does.**
+**Migration:** none for a task whose graph already keeps `verify` (run `/sparkle:verify` as before).
+A task that relied on the line, such as a docs-only change, needs its graph entry to drop `verify`
+with a reason: remove `verify` from the task's `steps`, add `verify: <reason>` to its `dropped` in
+`.sparkle/roadmap/<feat-slug>.md`, and have the graph approved (the gate now prints
+`approval  required` for it). A task with no graph entry anywhere owes a verify report.
+
+### Added
+
+- **`scripts/step-dropped.sh <worktree> <slug> <step> [ref]`.** Prints the reason and exits 0 when
+  Scout's approved graph drops `<step>` for the task, exits 1 when it does not (the task keeps the
+  step, no graph has an entry for it, or the entry names the step with no reason). It looks in the
+  checked commit's tree, then the metadata branch, then the `chore/sparkle-admin` tip, the same
+  places C6 looks. It never reads the task file and has no flag that reports a step as dropped.
+- **`scripts/lib/approved-graph.sh`.** That lookup, moved out of `scripts/commit-guard.sh` so C6
+  and `step-dropped.sh` share one copy. C6's behaviour is unchanged (its 168 tests pass as before).
+- **A dropped `verify` is the second thing the gate sends to a human.** `scripts/scout-graph-check.sh`
+  prints `note  DROPPED VERIFY  <task>  <reason>` and `approval  required  verify is dropped`.
+  A graph that keeps `verify` and drops no quality step is still `approval  silent`.
 
 ### Changed
 
+- **`/sparkle:close` (phase-gates.md, close check 2) and `/sparkle:verify` (Step 0.2)** ask
+  `step-dropped.sh` whether the graph dropped `verify`, in place of looking for the task-file line.
+  The capture records the reason the script printed. `context/scout.md` S5 shows a dropped
+  `verify` in its own marked block, and a headless run adds ` — drops verify: <task>` to its
+  `DECISION_NEEDED` line.
+- Guides and READMEs say so (`README.md`, `CLAUDE.md`, `docs/user-guide.md`,
+  `docs/technical-guide.md`, `docs/sparkle-and-story-complete-guide.md`).
+- **Phase 100 is closed** in ROADMAP.md: collapsed to a one-line summary, its summary-table row says
+  shipped, and the Hello World fixture's "one fast task" wording moved to Phase 101's baseline
+  re-record item.
 - **Benchmark docs use the new words** (PR #207). `benchmark/README.md`,
   `benchmark/baselines/README.md` and the `benchmark/harness.py` comments say a task that drops
   `spec` (the no-spec path, started with `/sparkle:task`) and a task that keeps `spec` (started
   with `/sparkle:spec`), not "fast" and "full route". Nothing parses that text.
-- **ROADMAP.md.** Phase 100 is collapsed to a one-line summary and its summary-table row says
-  shipped. The "Put `verify` in the step list" item under Phase 101 no longer waits on Phase 100.
-  The Hello World fixture's "one fast task" wording moved to Phase 101's baseline re-record item.
+
+### Removed
+
+- **The interim `**Verify dropped**: <reason>` task-file line**, from the close gate, verify's
+  mode table, the capture and the guides.
 
 ### Decided
 
+- **A dropped `verify` needs the human, like a dropped quality step.** Close accepts the graph's
+  reason in place of a verify report, so a reason the model wrote on its own could not be allowed
+  to waive it. Dropping `spec` or `design` still does not need one.
 - **Silent graph approval (D4).** "Silent" means one task and no quality step dropped, and the
   gate (`scripts/scout-graph-check.sh`, its `approval` line) decides, not the model. It does not
   mean the task drops nothing: Scout still drops `spec` and `design` for a task of at most 3 files
-  with no open design question, and the table shows that. Only dropping a quality step (or a graph
-  of more than one task) goes to the human.
+  with no open design question, and the table shows that. Only dropping a quality step, or
+  `verify` (since 16.0.0), or a graph of more than one task goes to the human.
 - **Out of scope, on purpose.** There is no fixed catalogue of plan patterns. Scout derives the
   steps from the task; it does not pick from a menu.
 - **The Hello World fixture's wording is left for the baseline re-record.** The fixture's
