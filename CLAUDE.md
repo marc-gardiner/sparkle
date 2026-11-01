@@ -266,8 +266,9 @@ There are no complexity levels (removed in v10.0.0, ROADMAP.md Phase 89). Every 
 goes through **Scout** (`context/scout.md`): `scout-agent` traces it through the code and
 proposes a split, `scripts/scout-measure.sh` measures each task's files, and
 `scripts/scout-graph-check.sh` gates the graph — fields, no loops, every task under its
-context budget (40% of the window by default). A human approves the graph, and it is
-saved as `tasks:` in `.sparkle/roadmap/<feat-slug>.md`. Each task also lists the steps it
+context budget (40% of the window by default). A human approves the graph, unless it is one task
+that drops no quality step: the gate prints `approval  silent` for that, and it is saved without a
+question and shown. It is saved as `tasks:` in `.sparkle/roadmap/<feat-slug>.md`. Each task also lists the steps it
 keeps (`steps`) and the steps it drops, each with a one-line reason (`dropped`); the closed set is
 `spec`, `design`, `build`, `verify`, `close` and build's quality steps (`tests-first`, `verifier`,
 `standards`, `adversarial`). A dropped quality step is shown to the human in its own marked row.

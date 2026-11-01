@@ -67,6 +67,14 @@
 # On PASS the gate also prints one `note` line per dropped quality step, so the
 # row the human approves is copied from the script and never typed.
 #
+# The approval line (ROADMAP.md Phase 100, D4). On PASS the gate prints exactly one of
+#   approval  silent    the graph is ONE task and drops no quality step (nor `build`,
+#                       which takes them with it): nothing is left for a human to approve,
+#                       so the caller saves it and prints the steps without asking
+#   approval  required  more than one task (the split is the human's to approve), or a
+#                       quality step is dropped (D3: approved in its own marked row)
+# so whether to ask is this script's answer, not the model's.
+#
 # There is deliberately NO override flag: a gate the caller can self-waive is not
 # a gate. An over-budget task is split by Scout, not waved through.
 #
@@ -118,6 +126,7 @@ parse() { awk -f "$SCRIPT_DIR/lib/scout-graph-parse.awk" "$GRAPH"; }
 declare -A VAL LINE_OF
 FAILS=()
 NOTES=()
+QUALITY_DROPPED=0
 fail() { FAILS+=("$1"); }
 N=0
 NOFM=0
@@ -308,6 +317,10 @@ check_steps() {
 
   local no_build=0
   [ -n "${drop[build]+x}" ] && no_build=1
+  # Dropping `build` skips the quality steps with it, so it counts as dropping them for the
+  # approval line at the end.
+  [ "$no_build" = 1 ] && QUALITY_DROPPED=1
+  for st in "${SCOUT_QUALITY_STEPS[@]}"; do [ -z "${drop[$st]+x}" ] || QUALITY_DROPPED=1; done
 
   for st in "${!drop[@]}"; do
     [ -n "${why[$st]}" ] && continue
@@ -390,6 +403,13 @@ done
 if [ "${#FAILS[@]}" -eq 0 ]; then
   printf 'ok    %s task(s): fields, steps, budgets, blocked_by and measurements all check\n' "$N"
   [ "${#NOTES[@]}" -eq 0 ] || printf '%s\n' "${NOTES[@]}"
+  if [ "$N" -ne 1 ]; then
+    printf 'approval  required  %s tasks: the human approves the split\n' "$N"
+  elif [ "$QUALITY_DROPPED" = 1 ]; then
+    printf 'approval  required  a quality step is dropped: the human approves it\n'
+  else
+    printf 'approval  silent  one task, every quality step kept\n'
+  fi
   printf '\nVERDICT: PASS\n'
   exit 0
 fi

@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [15.1.0] - 2026-11-01
+
+Phase 100 (ROADMAP.md), D4: a request that Scout turns into one task with every quality step kept
+is no longer put to the human for approval. The graph is gated, saved and shown, and the work
+carries on, so a one-file fix is again one command with no question in the middle. A graph that
+drops a quality step, or has more than one task, is approved exactly as before.
+
+### Added
+
+- **An `approval` line on the graph gate** (`scripts/scout-graph-check.sh`). On PASS it prints
+  `approval  silent` when the graph is one task and no quality step is dropped (dropping `build`
+  counts, because it takes the quality steps with it), and `approval  required` otherwise, with the
+  reason. Whether to ask is the script's answer, not the model's.
+
+### Changed
+
+- **`context/scout.md` S5 and `/sparkle:task` Step 2.** On `approval  silent` the graph is saved
+  without a question, the human is still shown the same table (steps kept, steps dropped with
+  their reasons, files, tokens) with `Quality steps dropped: none.`, and may still edit it; an edit
+  that drops a quality step turns the answer to `required`. A failing graph is never shown or saved,
+  silent or not. `/sparkle:brainstorm` and `/sparkle:roadmap feature create` follow the same line.
+- A headless run no longer ends in `DECISION_NEEDED: approve Scout graph` for a silent graph; it
+  still does for `approval  required`.
+- Guides and READMEs say so (`README.md`, `CLAUDE.md`, `docs/user-guide.md`,
+  `docs/technical-guide.md`, `docs/sparkle-and-story-complete-guide.md`).
+
+### Decided
+
+- **"Silent" does not mean "drops nothing".** Scout still drops `spec` and `design` for a task of at
+  most 3 files with no open design question, and that is shown in the table, which is what keeps a
+  one-file fix at `/sparkle:task`. Only dropping a quality step needs the human (D3), and that keeps
+  its own marked row.
+
 ## [15.0.1] - 2026-11-01
 
 Phase 100 (ROADMAP.md): `scripts/commit-guard.sh` C6 now reads the dropped-steps list from Scout's

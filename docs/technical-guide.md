@@ -80,7 +80,7 @@ steps it keeps. A human approves that plan before any task starts. From there a 
 ```mermaid
 flowchart LR
     Req["a request"] --> Scout["Scout<br/>trace, measure, split into tasks"]
-    Scout --> Approve{"human approves<br/>the task graph"}
+    Scout --> Approve{"human approves the task graph<br/>(silent for one task that keeps<br/>every quality step)"}
     Approve --> Route{"does the task keep spec?"}
 
     Route -->|"no: at most 3 files,<br/>no open design question"| Task["/sparkle:task<br/>TDD, verifier, standards, adversarial (each unless dropped), commit"]

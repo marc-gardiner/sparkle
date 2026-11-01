@@ -397,3 +397,57 @@ expect_exit 0
 expect_out "DROPPED QUALITY STEP  login-form  standards  generated file only"
 expect_out "DROPPED QUALITY STEP  session-store  verifier  no runnable surface"
 expect_out "DROPPED QUALITY STEP  session-store  adversarial  nothing to mutate"
+
+# --- the approval line (Phase 100, D4): is there anything left for a human to approve? ---
+
+t "A1: one task that keeps every step is silent -- nothing to approve"
+f=$(one "$(task login-form '[]' '[src/login.ts]' "$r")")
+run_guard --root "$r" "$f"
+expect_exit 0
+expect_out "approval  silent  one task, every quality step kept"
+expect_no_out "approval  required"
+
+t "A2: one task that drops spec and design (not quality steps) is still silent"
+f=$(one "$(T_STEPS="$(without spec design)" T_DROPPED='[spec: touches at most 3 files; design: no open design question]' task login-form '[]' '[src/login.ts]' "$r")")
+run_guard --root "$r" "$f"
+expect_exit 0
+expect_out "approval  silent"
+
+for q in tests-first verifier standards adversarial; do
+  t "A3: one task that drops the quality step '$q' needs approval, and its marked note is still printed"
+  f=$(one "$(T_STEPS="$(without "$q")" T_DROPPED="[$q: for the test]" task login-form '[]' '[src/login.ts]' "$r")")
+  run_guard --root "$r" "$f"
+  expect_exit 0
+  expect_out "approval  required  a quality step is dropped"
+  expect_out "DROPPED QUALITY STEP  login-form  $q  for the test"
+  expect_no_out "approval  silent"
+done
+
+t "A4: one task that drops build takes the quality steps with it, so it needs approval"
+f=$(one "$(T_STEPS='[verify, close]' T_DROPPED='[spec: docs only; design: none; build: docs only]' task login-form '[]' '[src/login.ts]' "$r")")
+run_guard --root "$r" "$f"
+expect_exit 0
+expect_out "approval  required  a quality step is dropped"
+
+t "A5: a graph of two tasks needs approval even when nothing is dropped"
+f=$(graph "$r" "$(task login-form '[]' '[src/login.ts]' "$r")
+$(task session-store '[login-form]' '[src/session.ts]' "$r")
+")
+run_guard --root "$r" "$f"
+expect_exit 0
+expect_out "approval  required  2 tasks"
+expect_no_out "approval  silent"
+
+t "A6: the approval line appears once, after the notes and before the verdict"
+f=$(one "$(T_STEPS="$(without adversarial)" T_DROPPED='[adversarial: a rename]' task login-form '[]' '[src/login.ts]' "$r")")
+run_guard --root "$r" "$f"
+n=$(printf '%s\n' "$OUTPUT" | grep -c '^approval  ')
+if [ "$n" = 1 ]; then _ok; else _no "expected one approval line, got $n"; fi
+ord=$(printf '%s\n' "$OUTPUT" | grep '^note \|^approval \|^VERDICT' | cut -c1-4 | tr '\n' ' ')
+case "$ord" in "note appr VERD ") _ok ;; *) _no "wrong order: $ord" ;; esac
+
+t "A7: a failing graph prints no approval line (a failing graph is never shown, so there is nothing to approve or skip)"
+f=$(one "$(T_STEPS="$(without verifier)" task login-form '[]' '[src/login.ts]' "$r")")
+run_guard --root "$r" "$f"
+expect_exit 1
+expect_no_out "approval  "

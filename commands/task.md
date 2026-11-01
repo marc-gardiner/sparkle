@@ -8,9 +8,11 @@ argument-hint: [request | task-slug] [--slug <slug>] [--full]
 Two ways in, one command:
 
 - **`/sparkle:task "<request>"`** — a new request. Scout reads the code and splits it into a
-  graph of session-sized tasks (`${CLAUDE_PLUGIN_ROOT}/context/scout.md`), a human approves the
-  graph, and it is saved in the roadmap feature file. If the graph is one task that drops `spec`, this
-  command carries straight on and does it, so a one-file fix is still one command.
+  graph of session-sized tasks (`${CLAUDE_PLUGIN_ROOT}/context/scout.md`), and it is saved in the roadmap
+  feature file. A human approves the graph, unless it is one task that drops no quality step: the
+  gate says `approval  silent` for that, it is saved without a question, and the human is shown the steps
+  it will run. If the graph is one task that drops `spec`, this command carries straight on and
+  does it, so a one-file fix is still one command.
 - **`/sparkle:task <task-slug>`** — start a task that drops `spec` from an approved graph. A task
   that keeps `spec` starts at `/sparkle:spec <task-slug>` instead.
 
@@ -213,7 +215,8 @@ ELSE:
 Run Scout per `${CLAUDE_PLUGIN_ROOT}/context/scout.md`, S1 to S6, with the request as its input.
 A `--slug` override names the feature and, for a one-task graph, the task.
 
-When the human has approved the graph and it is committed:
+When the graph is committed — approved by the human, or saved without a question because the gate
+said `approval  silent` (scout.md S5; the steps were shown either way):
 
 ```
 IF the graph is exactly one task AND it drops `spec`:
