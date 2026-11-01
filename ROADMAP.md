@@ -5190,20 +5190,23 @@ justify dropping stays in. The steps that prove the work (tests first, the verif
 adversarial verifier) are the default for every implementation; dropping one is a stated exception
 the human approves, not a side effect of a route.
 
-**Today's gap, checked 2026-10-30.** A fast task runs only the TDD agent. No verifier, standards or
-adversarial agent runs, and `scripts/commit-guard.sh` C6 (which checks those agents ran) fires only
-at build Step 11, which a fast task never reaches.
-
 **First slice shipped (13.0.0).** Each task in Scout's graph carries `steps` and `dropped` (a
 reason for every step it drops), the closed set of steps lives in `taxonomy://SCOUT_TASK_FIELDS`,
 `scripts/scout-graph-check.sh` gates it (G11-G16), and the approval table shows a dropped quality
 step in its own marked row. `route` is still in the graph, derived from `steps` and checked
-against them (G16), because `/sparkle:task` reads it. What is left:
+against them (G16), because `/sparkle:task` reads it.
 
-- [ ] **Run the quality steps on every implementation by default**, including what `/sparkle:task`
-      runs today, and extend C6 (or a sibling check) to cover whatever replaces the fast path.
-      Until this lands a fast task's `steps` names quality steps the command does not run.
-- [ ] **Remove `fast` and `full` from the commands, docs and taxonomy** once the above holds
+**Second slice shipped (14.0.0).** `/sparkle:task`'s fast path dispatches the build's own
+verifier, standards and adversarial agents (plus the TDD agent) for every quality step its task
+keeps (`context/fast-quality-steps.md`), and `scripts/commit-guard.sh` C6 refuses a fast task's
+commit when a kept step has no recorded dispatch. What is left:
+
+- [ ] **Read the approved graph, not a copy of it, when the graph is not on the task branch.** C6
+      prefers the task's graph entry when the feature file is in the checked commit's tree, and
+      otherwise reads the `dropped:` line `/sparkle:task` copied into the task file, which the
+      model wrote. A graph still waiting on the admin PR is therefore the one case where a quality
+      step can be waived by editing the task file (with a reason, but not an approved one).
+- [ ] **Remove `fast` and `full` from the commands, docs and taxonomy**
       (`context/scout.md`, `commands/task.md`, `commands/spec.md`, `commands/go.md`, the guides),
       and with them the `route` field, `SCOUT_ROUTES` and G16. `/sparkle:task` then reads `steps`.
 - [ ] **Give a small request a one-task graph, written silently (D4).** The schema holds it

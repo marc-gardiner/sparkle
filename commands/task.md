@@ -21,24 +21,35 @@ Scout set from the measured size and the human approved.
 
 ## Fast Path (the default for a `fast` task)
 
-A `fast` task runs a **collapsed pipeline by default** — the full 11-step build
-gauntlet is overkill for a one-file fix. The fast path:
+A `fast` task skips the planning and the build ceremony (one phase, no batching, no
+worktree, no human phase approval). It does **not** skip the steps that prove the work. It runs
+the quality steps its graph entry keeps (`steps`), and skips one only if the graph drops it with a
+reason (`dropped`, which the human approved). The fast path:
 
 - **Lazy/cached discovery** — use the short-TTL discovery cache (per
   `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` § Async / Cached Discovery) instead
   of a synchronous fetch; `--fresh` forces a fetch.
-- **One TDD agent** (`${CLAUDE_PLUGIN_ROOT}/agents/build-tdd-agent.md`) — writes
-  tests (RED) and implements (GREEN) in one context.
-- **One affected-test run** (`${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md`)
-  — no test batching, no parallel groups.
-- **One spec check, when the project has a universe** — `scripts/spec-gate.sh`, a single
-  command rather than an agent (Step 5 below). The fast path skips the build verifier,
-  so without this a fast-path change would be the one route past the spec gate
-  (ROADMAP.md Phase 18a; Marc's ruling 2026-09-27, option B).
+- **Tests first** (`tests-first`) — the TDD agent
+  (`${CLAUDE_PLUGIN_ROOT}/agents/build-tdd-agent.md`) writes tests (RED) and implements
+  (GREEN) in one context, then **one affected-test run**
+  (`${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md`) — no test batching, no
+  parallel groups.
+- **The verifier** (`verifier`) — `build-verifier-agent` runs the full test suite, build and
+  lint, and the spec check when the project has a universe (ROADMAP.md Phase 18a).
+- **Standards** (`standards`) — `build-standards-agent` checks the change against the
+  project's rules, the security checklist and the architecture.
+- **The adversarial verifier** (`adversarial`) — `build-adversarial-verifier-agent`
+  mutation-tests the change and keeps only edge-case tests that prove they catch something.
 - **No creative, no phase-gate machinery.**
 
+These are the build's own agents, run the way build runs them; how the fast path dispatches each
+one, what it changes in their prompts and what happens when one finds a problem is in
+`${CLAUDE_PLUGIN_ROOT}/context/fast-quality-steps.md`. After the commit,
+`scripts/commit-guard.sh` C6 checks the dispatch log for every quality step the task keeps, and
+the commit does not count until it passes.
+
 `--full` runs the complete `/sparkle:build` pipeline instead (batching, full-suite
-integration verification, code review, documentation).
+integration verification between phases, documentation).
 
 **Invariants preserved (safety, not ceremony):** the fast path STILL runs the
 clean-tree gate, protected-branch routing, and re-validates the live branch tip
@@ -90,6 +101,7 @@ All baseline/completed Sparkle state is read via `git show <metadata_branch>:.sp
 
 **References:**
 - `${CLAUDE_PLUGIN_ROOT}/context/scout.md` - Scout: the graph, its gate, its approval
+- `${CLAUDE_PLUGIN_ROOT}/context/fast-quality-steps.md` - The quality steps the fast path runs, and the commit check after them
 - `${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md` - Slug generation, `--slug` override, collision policy
 - `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Routing Table + § Auto-Branching Sequence
 - `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` § Discovery Sequence + § Fetch Policy
@@ -283,6 +295,8 @@ Create `.sparkle/tasks/<slug>.md` on the task branch, from `${CLAUDE_PLUGIN_ROOT
 slug: <slug>
 feature: <feat-slug>
 status: INITIALIZED
+steps: <the graph entry's steps line, copied verbatim>
+dropped: <the graph entry's dropped line, copied verbatim>
 ---
 
 # <slug>: [the graph entry's goal]
@@ -311,8 +325,15 @@ work to exclude."]
 
 ```
 
-Nothing else goes in the file. The fast path does not run the build loop,
-`/sparkle:verify`, or a human phase approval, so the file claims none of them.
+**Copy the `steps` and `dropped` lines, never retype them.** `scripts/commit-guard.sh` C6
+reads `dropped` to decide which quality steps this task owes (where the graph entry is on the
+branch it reads that instead, so a copy that disagrees with the approved graph does not win). A
+task with no graph entry has no such lines, and keeps all four quality steps. Copy exactly
+what the entry says: a quality step is skipped only if `dropped` lists it with a reason.
+
+Nothing else goes in the file when it is created. The fast path does not run the build loop,
+`/sparkle:verify`, or a human phase approval, so the file claims none of them. The one block
+added later is `## Quality Steps` (Step 5), a one-line result per quality step.
 `/sparkle:reflect`'s phase gate lets a fast task in once its branch carries a commit
 outside `.sparkle/` (`context/phase-gates.md` § Phase Gate: /sparkle:reflect). With
 `--full`, `/sparkle:build` takes the task from Step 5 and runs the full pipeline.
@@ -357,19 +378,25 @@ TASK READY
 Slug: <slug>
 Branch: task/<slug>
 PR target (later, via /sparkle:close): <metadata_branch>
-Mode: fast path (default) — one TDD agent + one affected-test run (+ spec check if universe_path is set)
+Mode: fast path (default) — quality steps this task keeps: <tests-first, verifier, standards, adversarial, less any dropped>
+Skipped (reason approved with the graph): <step: reason, or "none">
 ```
 
 **Continue execution on the fast path (default).** If you got here by continuing on an
 existing branch (Step 3.2 option a), read what the branch already carries before
 dispatching, so work already committed is not redone.
-Run the TDD agent
-(`${CLAUDE_PLUGIN_ROOT}/agents/build-tdd-agent.md`) for the task, then a single
-affected-test run, then the spec check below, then commit on `task/<slug>`
-(clean-tree gate + branch-tip re-validation still apply).
+Run the quality steps this task keeps, in order, as
+`${CLAUDE_PLUGIN_ROOT}/context/fast-quality-steps.md` sets out: the TDD agent
+(`${CLAUDE_PLUGIN_ROOT}/agents/build-tdd-agent.md`) and one affected-test run, then the
+verifier, standards and adversarial agents. Read which steps to skip from the task file's
+`dropped:` line; a step with no reason there is run. Then the spec check below if it applies,
+then commit on `task/<slug>` (clean-tree gate + branch-tip re-validation still apply), then
+run the commit check (`fast-quality-steps.md` § Then the commit is checked) and obey its exit code.
 
-**The spec check** (ROADMAP.md Phase 18a). After the affected tests pass and before
-the commit, run:
+**The spec check** (ROADMAP.md Phase 18a). When the verifier ran, it ran this check already
+(`spec:` line in its return, decided per Step 7.4) — do not run it twice. When the task
+dropped `verifier`, run it here yourself: after the affected tests pass and before the
+commit,
 
 ```bash
 git show <metadata_branch>:.sparkle/sparkle-config.md > "${TMPDIR:-/tmp}/<slug>.sparkle-config.md"
@@ -393,12 +420,16 @@ Step 7.4 has the table):
 The work is left uncommitted on `task/<slug>` in both failure cases, so nothing is lost:
 fix the spec or the setup, run the spec check again, and commit once it exits 0.
 
+The commit check can fail even when every step above passed: it refuses a commit when a kept
+quality step has no dispatch recorded. Do not push the commit or print the breadcrumb until it
+exits 0.
+
 That commit is what lets `/sparkle:verify` and `/sparkle:reflect` in (their phase gates want
 a commit outside `.sparkle/` on the branch), and what the plan view
 (`scripts/scout-ready.sh`, read by `/sparkle:go`) reads to say "verify next".
 
-On a commit, end with `Next likely: /sparkle:verify <slug>` —
-implementation already ran inline, so there is no separate `/sparkle:build`
+Once the commit check exits 0, end with `Next likely: /sparkle:verify <slug>` —
+implementation and its quality steps already ran, so there is no separate `/sparkle:build`
 step left to invoke. If `--full` was passed, **automatically invoke
 `/sparkle:build <slug>`** to run the complete pipeline instead; `/sparkle:build`
 prints its own `Next likely` breadcrumb when it stops.
@@ -436,7 +467,8 @@ prints its own `Next likely` breadcrumb when it stops.
                       |               v
                       |      /sparkle:build <slug>
                       v               |
-          [TDD, inline + spec check]  |
+          [TDD, verifier, standards,  |
+           adversarial, commit check] |
                       +-------+-------+
                               v
                  /sparkle:verify  (writes the capture)
@@ -455,7 +487,8 @@ User: /sparkle:task Fix null pointer exception in user service
 → Scout: 1 task, fix-null-pointer-in-user-service, 2 files, route fast
 → Human approves the graph; it is committed
 → Branch: task/fix-null-pointer-in-user-service (off origin/<pr_target>)
-→ Fast path: TDD agent runs inline, single affected-test run, commit
+→ Fast path: TDD agent, one affected-test run, then verifier, standards and adversarial
+  agents (a step the graph dropped with a reason is skipped), commit, commit check passes
 → Next likely: /sparkle:verify fix-null-pointer-in-user-service
 ```
 
@@ -477,7 +510,7 @@ User: /sparkle:task login-button
 → Graph entry found in .sparkle/roadmap/user-authentication.md: route fast
 → scout-ready.sh: ready (oauth-callback is done)
 → Branch: task/login-button
-→ Fast path: TDD agent runs inline, single affected-test run, commit
+→ Fast path: the quality steps its graph entry keeps, then commit and commit check
 ```
 
 ### Example 4: A collision

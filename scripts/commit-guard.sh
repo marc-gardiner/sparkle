@@ -37,7 +37,10 @@
 #   C6 workers-dispatched  on a full task's build (feature/* or task/* branch whose task file
 #                       has an `## Implementation Roadmap`), the TDD, verifier, standards and
 #                       adversarial agents each have a dispatch recorded for this item -- by
-#                       hooks/dispatch-record.sh, not by anything the model writes.
+#                       hooks/dispatch-record.sh, not by anything the model writes. On a fast
+#                       task (a task/* branch whose task file has no Implementation Roadmap)
+#                       the same agents are required for each quality step the task keeps; a
+#                       step it dropped WITH A REASON is not demanded (ROADMAP.md Phase 100).
 # Exit 0 = PASS, 1 = FAIL (prints offending files), 2 = usage/error.
 #
 # NOTE (2026-08-08, Marc): the prior C2 check ("any production file in the commit
@@ -151,31 +154,99 @@ esac
 # steps itself and write a ledger saying they ran; the ledger validator accepted it
 # because it checks the ledger's shape, not that work happened.
 #
-# Scope, deliberately narrow: only a feature/* or task/* branch whose task file has an
-# `## Implementation Roadmap` heading -- a full task, the kind /sparkle:build runs. A
-# fast task's file has none (commands/task.md Step 4.2). A commit in any other repo or
-# on any other branch is untouched. This reads no workflow ledger (ROADMAP.md Phase 97).
+# Scope, deliberately narrow: only a feature/* or task/* branch with a task file.
+#   * full task -- the task file has an `## Implementation Roadmap` heading, the kind
+#     /sparkle:build runs. All four workers are required.
+#   * fast task -- a task/* branch whose task file has no Implementation Roadmap, the kind
+#     /sparkle:task runs (ROADMAP.md Phase 100). The workers are required for the quality
+#     steps the task KEEPS; see c6_demanded_workers below.
+# A commit in any other repo or on any other branch is untouched. This reads no workflow
+# ledger (ROADMAP.md Phase 97).
 # The record is per ITEM, not per phase: it proves each worker ran at least once, not once
 # per phase. A missing log fails (fail closed) -- the hooks did not run, so nothing can be
 # shown. This check has no override, like the rest.
 WORKERS="build-tdd-agent build-verifier-agent build-standards-agent build-adversarial-verifier-agent"
+
+# c6_check_workers <slug> <common-dir> <worker>... -- one add_fail per worker with no record.
+c6_check_workers() {
+  local slug="$1" common="$2" w log; shift 2
+  log="$common/sparkle-dispatches.log"
+  for w in "$@"; do
+    if [ ! -f "$log" ]; then
+      add_fail "C6 workers-dispatched: no dispatch log at $log, so no dispatch of $w can be shown (are the plugin hooks running? they need jq)"
+    elif ! awk -F'\t' -v a="$w" -v s="$slug" '$2==a && $3==s {f=1} END{exit !f}' "$log"; then
+      add_fail "C6 workers-dispatched: no dispatch of $w is recorded for $slug -- the phase did that step itself instead of dispatching the agent"
+    fi
+  done
+}
+
+# c6_excused_steps -- stdin: a `dropped` value like `[spec: why; adversarial: why]`.
+# Prints each step dropped WITH a non-empty reason, one per line. A step named with no
+# reason excuses nothing: scripts/scout-graph-check.sh G13 refuses that graph, so the
+# guard must not treat it as approved either.
+c6_excused_steps() {
+  sed -e 's/^[[:space:]]*\[//' -e 's/\][[:space:]]*$//' | awk -v RS=';' '
+    { i = index($0, ":"); if (i == 0) next
+      st = substr($0, 1, i - 1); rs = substr($0, i + 1)
+      gsub(/^[[:space:]]+|[[:space:]]+$/, "", st); gsub(/^[[:space:]]+|[[:space:]]+$/, "", rs)
+      if (rs != "") print st }'
+}
+
+# c6_frontmatter_value <key> -- stdin: a file; prints the value of `<key>:` from its frontmatter.
+c6_frontmatter_value() {
+  awk -v k="$1" '
+    NR == 1 { if ($0 != "---") exit; next }
+    $0 == "---" { exit }
+    index($0, k ":") == 1 { v = substr($0, length(k) + 2); sub(/^[[:space:]]+/, "", v); sub(/[[:space:]]+$/, "", v); print v; exit }'
+}
+
+# c6_demanded_workers <slug> -- the workers a fast task owes: every quality step's worker,
+# unless the task dropped that step with a reason. A task that dropped `build` with a reason
+# dropped the quality steps with it (context/scout.md "Steps"). The dropped list comes from,
+# in order:
+#   1. the task's entry in its roadmap feature file, when that file is in the checked
+#      commit's tree -- Scout's graph, which a human approved; it wins over the task file
+#   2. the `dropped:` line in the task file's frontmatter, which /sparkle:task copies from
+#      the graph entry (the graph may still be waiting on the admin PR, not on this branch)
+#   3. neither: nothing was dropped, so all four are demanded -- a task with no graph
+#      entry keeps all four
+c6_demanded_workers() {
+  local slug="$1" tf feature gf dropped="" excused
+  tf=$(git -C "$WT" show "$REF:.sparkle/tasks/$slug.md" 2>/dev/null | tr -d '\r')
+  feature=$(printf '%s\n' "$tf" | c6_frontmatter_value feature)
+  case "$feature" in ""|*[!a-z0-9-]*) feature="" ;; esac
+  if [ -n "$feature" ]; then
+    gf=$(git -C "$WT" show "$REF:.sparkle/roadmap/$feature.md" 2>/dev/null | tr -d '\r')
+    if [ -n "$gf" ]; then
+      dropped=$(printf '%s\n' "$gf" | awk -f "$(dirname "$0")/lib/scout-graph-parse.awk" 2>/dev/null \
+        | awk -F'\t' -v s="$slug" '
+            $1 == "F" && $4 == "slug" && $5 == s { want[$2] = 1 }
+            $1 == "F" && $4 == "dropped" { d[$2] = $5 }
+            END { for (i in want) if (i in d) { print d[i]; exit } exit 1 }') || dropped=""
+    fi
+  fi
+  [ -n "$dropped" ] || dropped=$(printf '%s\n' "$tf" | c6_frontmatter_value dropped)
+  excused=" $(printf '%s' "$dropped" | c6_excused_steps | tr '\n' ' ') "
+  case "$excused" in *" build "*) return 0 ;; esac
+  case "$excused" in *" tests-first "*) ;; *) echo build-tdd-agent ;; esac
+  case "$excused" in *" verifier "*) ;; *) echo build-verifier-agent ;; esac
+  case "$excused" in *" standards "*) ;; *) echo build-standards-agent ;; esac
+  case "$excused" in *" adversarial "*) ;; *) echo build-adversarial-verifier-agent ;; esac
+}
+
 c6_branch=$(git -C "$WT" branch --show-current 2>/dev/null)
 case "$c6_branch" in
   feature/*|task/*)
     c6_slug="${c6_branch#*/}"
     c6_root=$(git -C "$WT" rev-parse --show-toplevel 2>/dev/null)
     c6_task="$c6_root/.sparkle/tasks/$c6_slug.md"
+    c6_common=$(git -C "$WT" rev-parse --git-common-dir 2>/dev/null)
+    case "$c6_common" in /*|[A-Za-z]:*) ;; *) c6_common="$WT/$c6_common" ;; esac
     if [ -f "$c6_task" ] && grep -q '^## Implementation Roadmap[[:space:]]*$' "$c6_task"; then
-      c6_common=$(git -C "$WT" rev-parse --git-common-dir 2>/dev/null)
-      case "$c6_common" in /*|[A-Za-z]:*) ;; *) c6_common="$WT/$c6_common" ;; esac
-      c6_log="$c6_common/sparkle-dispatches.log"
-      for w in $WORKERS; do
-        if [ ! -f "$c6_log" ]; then
-          add_fail "C6 workers-dispatched: no dispatch log at $c6_log, so no dispatch of $w can be shown (are the plugin hooks running? they need jq)"
-        elif ! awk -F'\t' -v a="$w" -v s="$c6_slug" '$2==a && $3==s {f=1} END{exit !f}' "$c6_log"; then
-          add_fail "C6 workers-dispatched: no dispatch of $w is recorded for $c6_slug -- the phase did that step itself instead of dispatching the agent"
-        fi
-      done
+      c6_check_workers "$c6_slug" "$c6_common" $WORKERS
+    elif [ "${c6_branch#task/}" != "$c6_branch" ] && git -C "$WT" cat-file -e "$REF:.sparkle/tasks/$c6_slug.md" 2>/dev/null; then
+      # shellcheck disable=SC2046  # one worker name per word is the point
+      c6_check_workers "$c6_slug" "$c6_common" $(c6_demanded_workers "$c6_slug")
     fi
     ;;
 esac
