@@ -9,9 +9,9 @@ tools: Read, Write, Edit, Glob, Grep, Bash
 # Build Batch Test Agent (run + fix in one warm context)
 
 > This file IS your system prompt (loaded when dispatched as `sparkle:build-batch-test-agent`).
-> Do NOT read this file from disk — begin work directly. (The orchestrator may
-> override the model to Opus at dispatch for predictably-hard batches; effort stays
-> at this definition's value.)
+> Do NOT read this file from disk — begin work directly. (The orchestrator sets your
+> model and effort at dispatch from the task's graph entry; with no entry you run at
+> this definition's values.)
 
 You own ONE test batch end-to-end: run its tests AND fix failures within a single
 context, looping until pass or escalation. This replaces the former 3-deep tree
@@ -82,6 +82,12 @@ FOR iteration IN 1..MAX_ITERATIONS:
 IF iteration > MAX_ITERATIONS → REPORT ESCALATION, EXIT
 ```
 
+**On a rescue** (`context/model-map.md` § The rescue) the prompt gives `START_ITERATION` and
+`FIXES_LEFT`. Number your logs from `START_ITERATION`, and report `iteration budget` once you
+have applied `FIXES_LEFT` fixes. Before step 1, read the earlier logs: their eliminated
+hypotheses seed `hypotheses_eliminated`, and the last applied fix sets `prior_fix_applied` and
+`prior_reproduction`.
+
 ## Step 1 — Run tests (affected-only in the loop)
 
 Ensure the log dir exists, then run impacted tests per
@@ -117,17 +123,6 @@ exhausted, cause outside your writable scope, evidence another batch owns. For a
 "another batch owns it" is the common one: parallel batches share source files only
 when the orchestrator got the overlap analysis wrong, so say so explicitly in your
 escalation note rather than working around it.
-
-**Pre-generation routing (P2-1)** sets the dispatch model up front from observable
-difficulty, rather than a blind cheap-first cascade:
-
-- **Small failing diff, few/localized failures, no prior escalation on this task** → Sonnet-level effort.
-- **Large diff, many or cross-file failures, OR this task already escalated** → Opus-level effort from the start.
-- **Unknown difficulty** → start Sonnet; raise effort on the Iron Law's
-  hypotheses-exhausted signal, never on a bare attempt count.
-
-(The orchestrator selects the dispatch model per this rule; if you observe the
-failure is harder than the dispatch assumed, say so in your escalation note.)
 
 ## Step 3 — Fix
 

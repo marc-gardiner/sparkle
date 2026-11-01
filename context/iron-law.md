@@ -96,10 +96,12 @@ the *diagnosis* is beyond the current context, and any one of them is enough:
   this signal is missed — but do not wait for the script. Recognising it yourself, on
   the iteration it happens, is the whole point; the check exists for when it isn't.
 
-The second raises effort (Opus-level) within your own loop. The others — including the
-new one — are not difficulty at all; they are the wrong agent holding the problem, or
-the loop being asked to mask non-deterministic behaviour by spending tokens on it rather
-than surfacing it. Escalate immediately rather than spending the remaining iterations.
+The second and the third can earn one re-dispatch on Opus, which your caller decides from
+your escalation (`context/model-map.md` § The rescue); an agent stays on the model it started
+on. The others — including the new one — are not difficulty at all; they are the wrong agent
+holding the problem, or the loop being asked to mask non-deterministic behaviour by spending
+tokens on it rather than surfacing it. Whichever signal fires, escalate immediately rather
+than spending the remaining iterations.
 
 ## The iteration record
 

@@ -71,14 +71,16 @@ For EACH parallel group (sequentially), spawn Batch Test Agents IN PARALLEL with
 
    Task tool call 1:
    - subagent_type: "sparkle:build-batch-test-agent"
-   - model: "sonnet"  # batch agent self-escalates to Opus on hard failures (P2-1)
+   - model: <the task's model>     # from scripts/task-model.sh (the orchestrator's Step 2)
+   - effort: <the task's effort>   # write both into each call; with no graph entry leave both out and the agent runs at its frontmatter
    - run_in_background: false   # blocks; all results return this same turn
    - description: "Test batch: [component name A]"
    - prompt: [See Batch Test Agent Prompt below for Batch A]
 
    Task tool call 2:
    - subagent_type: "sparkle:build-batch-test-agent"
-   - model: "sonnet"
+   - model: <the task's model>
+   - effort: <the task's effort>
    - run_in_background: false
    - description: "Test batch: [component name B]"
    - prompt: [See Batch Test Agent Prompt below for Batch B]
@@ -120,6 +122,12 @@ For EACH parallel group (sequentially), spawn Batch Test Agents IN PARALLEL with
 
    Keep the batch marked failed and preserve its logs, whichever check failed.
 
+6. **A batch returns `BATCH_STATUS: ESCALATE`.** Its `Escalation Trigger:` decides. On
+   `hypotheses exhausted` or `root cause outside your scope`, run the rescue in
+   `${CLAUDE_PLUGIN_ROOT}/context/model-map.md` § The rescue. Any other trigger, or a
+   rescue the page rules out, goes to the human
+   (`${CLAUDE_PLUGIN_ROOT}/context/build-steps/error-handling.md`).
+
 **IMPORTANT - One Batch Agent per batch (flattened, P0-2):**
 
 Each batch is handled by ONE `build-batch-test-agent` that runs AND fixes in a
@@ -127,21 +135,16 @@ single warm context — no separate coordinator, runner, or fixer subagents are
 spawned (the former 3-deep tree is gone). The agent:
 
 ```
-Batch Test Agent (self-escalates on hard failures)
+Batch Test Agent
     ├── Runs affected tests (P0-1), tees FULL output to .sparkle/.test-logs/
     ├── Investigates to a root cause before editing (the Iron Law), recording the
     │   falsifying observation in the iteration log
     ├── Fixes failures in its own context (it already holds the batch's files)
     ├── Masks raw output between iterations (P1-4); keeps reasoning + fix summaries
-    ├── Pre-generation model routing on observable difficulty (P2-1)
     └── Repeats until success or max iterations (3), then escalates to human
     └── Escalates immediately on a same-failure recurrence, regardless of budget
         (context/iron-law.md; scripts/investigation-guard.sh's I8 backstop)
 ```
-
-**Model Selection:**
-- **Batch Test Agent**: Sonnet, self-escalating to Opus on hard failures per
-  pre-generation routing (`${CLAUDE_PLUGIN_ROOT}/context/model-selection-strategy.md`).
 
 **Batch Test Agent Prompt Template** — ordered stable-prefix-first, variable-last
 per `${CLAUDE_PLUGIN_ROOT}/context/cacheable-prompt-layout.md`:

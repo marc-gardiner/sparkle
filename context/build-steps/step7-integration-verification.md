@@ -44,7 +44,8 @@ recorded in the same section; run them per what it says rather than assuming.
 independent — only the test gate (7.1) precedes them. Run them in parallel as two
 concurrent **bash** invocations with PID-based management (build and lint are
 shell commands, not subagents). BOTH must pass; do not serialize lint behind build.
-Any fix-loop re-dispatch below (a focused Batch Test Agent or the TDD Agent) is a
+Any fix-loop re-dispatch below (a focused Batch Test Agent or the TDD Agent) passes the
+task's `model` and `effort`, as Steps 3 and 6 do, and is a
 **synchronous** subagent dispatch (`run_in_background: false`) whose structured
 return you consume directly — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`.
 
@@ -72,6 +73,10 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/investigation-guard.sh \
   `context/iron-law.md`'s I8 signal exists to stop, not a second chance.
 
 There is no override flag either way.
+
+When the agent returns an `Escalation Trigger:` of `hypotheses exhausted` or
+`root cause outside your scope`, run the rescue in
+`${CLAUDE_PLUGIN_ROOT}/context/model-map.md` § The rescue. Any other trigger goes to the human.
 
 **A return that reports source changes but carries no `Fix Loop Logs:` line is the same
 failure** — the record was never written, so treat it as exit 1 rather than as an

@@ -1550,6 +1550,8 @@ These are backstops, not replacements for GitHub's own branch protection or secr
 | `rules-index.sh` | Build the rules index |
 | `critique-paste-guard.sh` | Does pasted outside critique use tokens outside the canonical vocabulary? |
 | `agent-registry-guard.sh` | Do each agent's declared tools match where it is dispatched? |
+| `model-tier-lint.sh` | Do an agent's frontmatter, its table row and its dispatch sites agree on its model? |
+| `task-model.sh` | What model and effort did Scout set for this task, and does a user setting override them? |
 | `reference-guard.sh` | Does every path the plugin's prose points at exist? |
 | `glossary-lint.sh`, `glossary-hash.sh` | Naming drift against the C4 glossary |
 | `placeholder-scan.sh` | How much of a memory file is still template text? (advisory) |
