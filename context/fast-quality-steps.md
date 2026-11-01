@@ -1,0 +1,95 @@
+# Fast path: the quality steps
+
+`/sparkle:task` Step 5 loads this page when it implements a task inline. It is the fast path's
+version of build Steps 3, 7, 8a and 8b (ROADMAP.md Phase 100). It does not restate those steps. It
+names the agent each one dispatches, the page that owns the prompt and the gate, and what differs
+because a fast task has no worktree, no phases and no human phase approval.
+
+**The agents are the build agents, dispatched the same way.** Each runs with its own contract
+(Phase 59: the verifier only runs and reports; Phase 61: the adversarial verifier returns evidence,
+not an opinion), at its own model tier, synchronously
+(`${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`). The fast path owns the gate decisions, as the
+build orchestrator does. Nothing here is a lighter copy of an agent, because a copy is a second
+contract that can drift from the first.
+
+## Which steps run
+
+Read the task file's frontmatter. `dropped:` is copied there from the task's graph entry
+(`commands/task.md` Step 4.2). A quality step listed in `dropped` with a reason is skipped, and
+the run prints `<step>: skipped — <reason>`. A step not listed is run. A task file with no
+`dropped:` line (a task with no graph entry) runs all four. `build` dropped with a reason skips
+all four, since they are parts of it (`context/scout.md` "Steps").
+
+`scripts/commit-guard.sh` C6 reads the same list and the dispatch log. A step you skip without a
+reason is a step it demands.
+
+## Order and dispatch
+
+| # | Step | Agent | Prompt and gate: follow this page | What differs on the fast path |
+|---|---|---|---|---|
+| 1 | `tests-first` | `build-tdd-agent` | `build-steps/step3-tdd.md` | One pass for the whole task. Record `BASE=$(git rev-parse HEAD)` first. |
+| — | affected tests | none | `affected-test-selection.md` | One run after the TDD agent. Unchanged. |
+| 2 | `verifier` | `build-verifier-agent` | `build-steps/step7-integration-verification.md`, incl. 7.4 | The verifier runs the spec check itself, so the separate inline spec check in `commands/task.md` Step 5 runs only when this step is dropped. |
+| 3 | `standards` | `build-standards-agent` | `build-steps/step8a-standards-check.md` | — |
+| 4 | `adversarial` | `build-adversarial-verifier-agent` | `build-steps/step8b-adversarial-verification.md`, incl. its bound check | The log is `.sparkle/.test-logs/adversarial-<slug>.md`. |
+
+Substitutions in every prompt template on those pages:
+
+- **Working directory**: the repo root, `git rev-parse --show-toplevel`. A fast task uses a direct
+  branch, not a worktree.
+- **Phase name** (and "phase N of M"): the task's goal; there is one phase.
+- **The diff**: nothing is committed yet, so the three-dot form `git diff <base>...HEAD` shows
+  nothing. Give the agent `git diff BASE` plus the untracked files from
+  `git status --porcelain`, as the files changed.
+- **Acceptance criteria**: the graph entry's goal. Scout writes none for a fast task.
+- **Add a `slug: <slug>` line** to each prompt, so `hooks/dispatch-record.sh` can attribute the
+  dispatch even if the agent's working directory is not on `task/<slug>`.
+- **Where the Trust Ledger note goes**: the `## Quality Steps` block below. A fast task has no ledger.
+
+Run the steps in the order above, one at a time. A step runs on the final code, so any fix
+re-runs every step after it, and the one that found the problem.
+
+## A step finds something
+
+Each page's gate logic decides, not the agent. A verifier FAIL, a Blocker from standards, or an
+adversarial `DEFECT_FOUND` goes to the same fix loop the build uses: re-dispatch
+`build-tdd-agent` under `${CLAUDE_PLUGIN_ROOT}/context/iron-law.md`, run
+`scripts/investigation-guard.sh` over its iteration logs (the ceiling is 2 fixes per loop, I9),
+re-run the affected tests, then the step that failed and the ones after it. At the ceiling, or on
+a guard exit 1 that a re-dispatch does not clear, **stop**: leave the work uncommitted on
+`task/<slug>`, show what failed, and let the human decide. A survived mutant is recorded and does
+not block, as in build.
+
+Run `scripts/adversarial-guard.sh` over the adversarial log, as Step 8b says. You run it; the
+agent does not.
+
+## What gets written
+
+After the steps, append one block to the task file and commit it with the work. It is a
+reading aid for the human and for `/sparkle:verify`'s capture. It is not evidence: C6 reads the
+dispatch log, never this block.
+
+```markdown
+## Quality Steps
+
+- tests-first: ran
+- verifier: PASS (tests 12/12, build n/a, lint PASS; spec: n/a)
+- standards: no Blockers
+- adversarial: CLEAN (mutation 4/5 killed; 1 survivor logged)
+```
+
+A skipped step reads `- adversarial: skipped — a rename, nothing to mutate`.
+
+## Then the commit is checked
+
+Commit, then run the guard before anything else uses the commit:
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/commit-guard.sh "$(git rev-parse --show-toplevel)" HEAD
+```
+
+Exit 0: the task is committed. Exit 1: the guard names each step with no recorded dispatch. The
+commit does not count. Do not push it and do not print `Next likely`. Run each named step
+(a dropped step with no reason in `dropped` is demanded, so either run it or have the human
+approve the drop by editing the graph), amend the commit, and run the guard again. Exit 2: fix
+the invocation. There is no override.

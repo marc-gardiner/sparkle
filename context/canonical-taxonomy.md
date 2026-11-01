@@ -345,7 +345,7 @@ REQUIRED FIELDS:
 
 ```
 ROUTE VALUES (exact strings, case-sensitive):
-  fast    /sparkle:task's fast path: one TDD agent, one affected-test run, one commit
+  fast    /sparkle:task's fast path: the quality steps the task keeps, one commit
   full    the full /sparkle:build pipeline
 ```
 
@@ -360,7 +360,7 @@ in neither is a step Scout dropped without saying so, and the gate fails it.
 STEP VALUES (exact strings, case-sensitive):
   spec     /sparkle:spec: the acceptance criteria, the tests and the phases
   design   /sparkle:design: record which option was chosen, and why
-  build    /sparkle:build, or the fast path's one TDD run
+  build    /sparkle:build, or the fast path's TDD run and quality steps
   verify   /sparkle:verify: run the finished work the way a user would
   close    /sparkle:close: the close-out document and the pull request
 ```
