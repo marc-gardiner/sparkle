@@ -184,7 +184,7 @@ t "--all-built: an Implementation Roadmap with no phases at all fails"
   expect_exit 1
   expect_out "no phases"
 
-t "--all-built: no Implementation Roadmap (a fast task) is left to the caller's git check"
+t "--all-built: no Implementation Roadmap (a no-spec task) is left to the caller's git check"
   TASK="$TEST_TMP/fast2.md"
   printf '# Task: demo\n\n## Task Description\n\nFix it.\n' > "$TASK"
   run_check "$TASK" --all-built

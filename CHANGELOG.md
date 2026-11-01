@@ -7,6 +7,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [15.0.0] - 2026-11-01
+
+Phase 100 (ROADMAP.md), third slice: the `route` field, and with it "fast" and "full" as names for
+kinds of task, are gone. Which command starts a task is now read from the steps it keeps: a task
+that keeps `spec` starts at `/sparkle:spec`, and one that drops it starts at `/sparkle:task`.
+Nothing about what either command does changed.
+
+**Breaking: a Scout graph with a `route:` line on a task now fails `scripts/scout-graph-check.sh`
+(G3, unknown field `route`), and the third column of `scripts/scout-ready.sh` no longer says
+`fast` or `full`.** **Migration:** delete the `route:` line from each task in every
+`.sparkle/roadmap/<feat-slug>.md` (the `steps` and `dropped` lines already say the same thing, and
+G16 had been enforcing that they agree). A reader of the plan view's third column should expect
+`task` (the task drops `spec`) or `spec` (it keeps it) instead of `fast` / `full`. `--full` on
+`/sparkle:task` is unchanged: it is a flag, not a graph field.
+
+### Changed
+
+- **Plan view, third column** (`scripts/scout-ready.sh`). It holds the command that starts the
+  task, `spec` or `task`, worked out from the task's `dropped` list. Same position, so a reader
+  that counts columns from the left keeps working. A graph written before the step list (no
+  `dropped`) reads as `spec`.
+- **`/sparkle:task`, `/sparkle:spec`, `/sparkle:go`, `/sparkle:brainstorm`, `/sparkle:roadmap`.**
+  Each decides by `steps` / `dropped` where it used to read `route`, and prints the command that
+  starts a task instead of "route fast" or "route full".
+- **The no-spec path.** What the guides called the fast path is now the no-spec path, and
+  `context/fast-quality-steps.md` is `context/task-quality-steps.md`. Its contents are as in 14.0.0.
+- **Task files and close-outs no longer carry a `Route` line**, and the reflection and close-out
+  templates, the task template and the phase gates no longer ask for one. The design phase gate
+  tells a task that dropped `spec` from one that kept it by whether its task file has an
+  `## Implementation Roadmap`, which is how `scripts/commit-guard.sh` C6 already told them apart.
+- **Guides and READMEs** describe two ways a task starts, by whether it keeps `spec`, rather than
+  two routes.
+
+### Removed
+
+- **`route`** from the task fields in `taxonomy://SCOUT_TASK_FIELDS`, with `ROUTE VALUES`.
+- **`SCOUT_ROUTES`** from `scripts/lib/taxonomy-sets.sh`.
+- **G16** from `scripts/scout-graph-check.sh`. It only existed to keep `route` and `steps` from
+  disagreeing; with one of them gone nothing can disagree.
+
 ## [14.0.0] - 2026-10-31
 
 Phase 100 (ROADMAP.md), second slice: a fast task now runs the quality steps its graph entry

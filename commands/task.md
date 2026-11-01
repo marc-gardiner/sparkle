@@ -9,22 +9,23 @@ Two ways in, one command:
 
 - **`/sparkle:task "<request>"`** — a new request. Scout reads the code and splits it into a
   graph of session-sized tasks (`${CLAUDE_PLUGIN_ROOT}/context/scout.md`), a human approves the
-  graph, and it is saved in the roadmap feature file. If the graph is one `fast` task, this
+  graph, and it is saved in the roadmap feature file. If the graph is one task that drops `spec`, this
   command carries straight on and does it, so a one-file fix is still one command.
-- **`/sparkle:task <task-slug>`** — start a `fast` task from an approved graph. A `full` task
-  starts at `/sparkle:spec <task-slug>` instead.
+- **`/sparkle:task <task-slug>`** — start a task that drops `spec` from an approved graph. A task
+  that keeps `spec` starts at `/sparkle:spec <task-slug>` instead.
 
-There are no complexity levels. Whether a task takes the fast path is its `route` field, which
-Scout set from the measured size and the human approved.
+There are no complexity levels. Whether a task takes the no-spec path is read from its `steps`: a task that drops `spec` takes it,
+and one that keeps `spec` starts at `/sparkle:spec`. Scout set the steps from the measured size, and
+the human approved them.
 
 ---
 
-## Fast Path (the default for a `fast` task)
+## No-spec Path (the default for a task that drops `spec`)
 
-A `fast` task skips the planning and the build ceremony (one phase, no batching, no
+A task that drops `spec` skips the planning and the build ceremony (one phase, no batching, no
 worktree, no human phase approval). It does **not** skip the steps that prove the work. It runs
 the quality steps its graph entry keeps (`steps`), and skips one only if the graph drops it with a
-reason (`dropped`, which the human approved). The fast path:
+reason (`dropped`, which the human approved). The no-spec path:
 
 - **Lazy/cached discovery** — use the short-TTL discovery cache (per
   `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` § Async / Cached Discovery) instead
@@ -42,18 +43,18 @@ reason (`dropped`, which the human approved). The fast path:
   mutation-tests the change and keeps only edge-case tests that prove they catch something.
 - **No creative, no phase-gate machinery.**
 
-These are the build's own agents, run the way build runs them; how the fast path dispatches each
+These are the build's own agents, run the way build runs them; how the no-spec path dispatches each
 one, what it changes in their prompts and what happens when one finds a problem is in
-`${CLAUDE_PLUGIN_ROOT}/context/fast-quality-steps.md`. After the commit,
+`${CLAUDE_PLUGIN_ROOT}/context/task-quality-steps.md`. After the commit,
 `scripts/commit-guard.sh` C6 checks the dispatch log for every quality step the task keeps, and
 the commit does not count until it passes.
 
 `--full` runs the complete `/sparkle:build` pipeline instead (batching, full-suite
 integration verification between phases, documentation).
 
-**Invariants preserved (safety, not ceremony):** the fast path STILL runs the
+**Invariants preserved (safety, not ceremony):** the no-spec path STILL runs the
 clean-tree gate, protected-branch routing, and re-validates the live branch tip
-before any write — exactly as the full pipeline does. The fast path drops
+before any write — exactly as the full pipeline does. The no-spec path drops
 ceremony, never safety.
 
 ---
@@ -63,7 +64,7 @@ ceremony, never safety.
 **Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`**, then
 do intake (Steps 1-4). Deltas for this command:
 
-- Discovery serves from the short-TTL cache on the fast
+- Discovery serves from the short-TTL cache on the no-spec
   path (`discovery.md` § Async / Cached Discovery) rather than fetching;
   `--fresh` forces a fetch, and the live branch tip is re-validated before any
   write regardless (P2-3 hard guard). `--offline` skips the fetch with a
@@ -84,7 +85,7 @@ Pass any subagent only its minimal projection of the discovery index
 ## Sparkle Integration
 
 **Reads from:**
-- `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` — Scout's graph; a task slug's entry (route, files, goal)
+- `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` — Scout's graph; a task slug's entry (steps, dropped, files, goal)
 - Discovery index — in-flight `task/*`/`feature/*` branches and their slugs (creation-time collision check)
 - `git ls-tree <metadata_branch> .sparkle/tasks/` — completed/baseline task registry (v2 has no registry file; the per-task files are the registry)
 - `git show <metadata_branch>:.sparkle/sparkle-config.md` — `metadata_branch`, `protected_branches`
@@ -101,7 +102,7 @@ All baseline/completed Sparkle state is read via `git show <metadata_branch>:.sp
 
 **References:**
 - `${CLAUDE_PLUGIN_ROOT}/context/scout.md` - Scout: the graph, its gate, its approval
-- `${CLAUDE_PLUGIN_ROOT}/context/fast-quality-steps.md` - The quality steps the fast path runs, and the commit check after them
+- `${CLAUDE_PLUGIN_ROOT}/context/task-quality-steps.md` - The quality steps the no-spec path runs, and the commit check after them
 - `${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md` - Slug generation, `--slug` override, collision policy
 - `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Routing Table + § Auto-Branching Sequence
 - `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` § Discovery Sequence + § Fetch Policy
@@ -215,13 +216,13 @@ A `--slug` override names the feature and, for a one-task graph, the task.
 When the human has approved the graph and it is committed:
 
 ```
-IF the graph is exactly one task AND its route is fast:
+IF the graph is exactly one task AND it drops `spec`:
     → Step 3 with that task
 ELSE:
     Print the graph and the first ready task:
       bash ${CLAUDE_PLUGIN_ROOT}/scripts/scout-ready.sh --ref <metadata_branch> .sparkle/roadmap/<feat-slug>.md
-    Next likely: /sparkle:task <slug>   (route fast)
-                 /sparkle:spec <slug>   (route full)
+    Next likely: /sparkle:task <slug>   (the task drops spec)
+                 /sparkle:spec <slug>   (the task keeps spec)
     STOP — each task is its own session.
 ```
 
@@ -229,16 +230,16 @@ ELSE:
 
 ## Step 3: Start the Task
 
-### If its route is full: hand off to plan
+### If it keeps `spec`: hand off to spec
 
 ```
-TASK <slug> is route: full — it gets a plan first.
+TASK <slug> keeps spec — it gets a specification first.
 Next likely: /sparkle:spec <slug>
 ```
 
 **STOP.** Create nothing.
 
-### If its route is fast
+### If it drops `spec`
 
 #### Step 3.1: Check it can start
 
@@ -268,7 +269,7 @@ IF a branch for the slug already exists:
 ```
 TASK SLUG: <slug>
 Feature: <feat-slug>
-Route: fast
+Steps: <the graph entry's steps line>
 Goal: [the graph entry's goal]
 
 Setting up git branch...
@@ -276,9 +277,9 @@ Setting up git branch...
 
 ---
 
-## Step 4: Branch Routing and Task File Creation (fast tasks)
+## Step 4: Branch Routing and Task File Creation (no-spec tasks)
 
-Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, a fast task writes on `task/<slug>`, created at task time off `origin/<pr_target>` (the Work-Specific base ref — § Base Ref by Bucket; collapsed, == `origin/<metadata_branch>`); the PR target is `pr_target`.
+Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, a no-spec task writes on `task/<slug>`, created at task time off `origin/<pr_target>` (the Work-Specific base ref — § Base Ref by Bucket; collapsed, == `origin/<metadata_branch>`); the PR target is `pr_target`.
 
 ### Step 4.1: Create and Switch to the Task Branch
 
@@ -288,7 +289,7 @@ Follow the auto-branching sequence in `${CLAUDE_PLUGIN_ROOT}/context/branch-rout
 
 ### Step 4.2: Create the Task File
 
-Create `.sparkle/tasks/<slug>.md` on the task branch, from `${CLAUDE_PLUGIN_ROOT}/templates/task-template.md`. For a fast task, fill the frontmatter and header from the task's graph entry and trim the plan-level sections:
+Create `.sparkle/tasks/<slug>.md` on the task branch, from `${CLAUDE_PLUGIN_ROOT}/templates/task-template.md`. For a no-spec task, fill the frontmatter and header from the task's graph entry and trim the plan-level sections:
 
 ```markdown
 ---
@@ -301,11 +302,10 @@ dropped: <the graph entry's dropped line, copied verbatim>
 
 # <slug>: [the graph entry's goal]
 
-**Route**: fast
 **Status**: INITIALIZED
 **Roadmap**: <feat-slug>
 **Branch**: task/<slug>
-**Worktree**: N/A (a fast task uses a direct branch, not a worktree)
+**Worktree**: N/A (a no-spec task uses a direct branch, not a worktree)
 
 ## Task Description
 
@@ -331,10 +331,10 @@ branch it reads that instead, so a copy that disagrees with the approved graph d
 task with no graph entry has no such lines, and keeps all four quality steps. Copy exactly
 what the entry says: a quality step is skipped only if `dropped` lists it with a reason.
 
-Nothing else goes in the file when it is created. The fast path does not run the build loop,
+Nothing else goes in the file when it is created. The no-spec path does not run the build loop,
 `/sparkle:verify`, or a human phase approval, so the file claims none of them. The one block
 added later is `## Quality Steps` (Step 5), a one-line result per quality step.
-`/sparkle:reflect`'s phase gate lets a fast task in once its branch carries a commit
+`/sparkle:reflect`'s phase gate lets a no-spec task in once its branch carries a commit
 outside `.sparkle/` (`context/phase-gates.md` § Phase Gate: /sparkle:reflect). With
 `--full`, `/sparkle:build` takes the task from Step 5 and runs the full pipeline.
 
@@ -378,20 +378,20 @@ TASK READY
 Slug: <slug>
 Branch: task/<slug>
 PR target (later, via /sparkle:close): <metadata_branch>
-Mode: fast path (default) — quality steps this task keeps: <tests-first, verifier, standards, adversarial, less any dropped>
+Mode: no-spec path (default) — quality steps this task keeps: <tests-first, verifier, standards, adversarial, less any dropped>
 Skipped (reason approved with the graph): <step: reason, or "none">
 ```
 
-**Continue execution on the fast path (default).** If you got here by continuing on an
+**Continue execution on the no-spec path (default).** If you got here by continuing on an
 existing branch (Step 3.2 option a), read what the branch already carries before
 dispatching, so work already committed is not redone.
 Run the quality steps this task keeps, in order, as
-`${CLAUDE_PLUGIN_ROOT}/context/fast-quality-steps.md` sets out: the TDD agent
+`${CLAUDE_PLUGIN_ROOT}/context/task-quality-steps.md` sets out: the TDD agent
 (`${CLAUDE_PLUGIN_ROOT}/agents/build-tdd-agent.md`) and one affected-test run, then the
 verifier, standards and adversarial agents. Read which steps to skip from the task file's
 `dropped:` line; a step with no reason there is run. Then the spec check below if it applies,
 then commit on `task/<slug>` (clean-tree gate + branch-tip re-validation still apply), then
-run the commit check (`fast-quality-steps.md` § Then the commit is checked) and obey its exit code.
+run the commit check (`task-quality-steps.md` § Then the commit is checked) and obey its exit code.
 
 **The spec check** (ROADMAP.md Phase 18a). When the verifier ran, it ran this check already
 (`spec:` line in its return, decided per Step 7.4) — do not run it twice. When the task
@@ -446,11 +446,11 @@ prints its own `Next likely` breadcrumb when it stops.
    trace -> measure -> gate -> human approves       |
    graph saved in .sparkle/roadmap/<feat-slug>.md   |
          |                                          |
-   one fast task? --no--> print next task, STOP     |
+   one no-spec task? --no--> print next task, STOP     |
          | yes                                      |
          +--------------------+---------------------+
                               v
-                     route full? --yes--> /sparkle:spec <slug>, STOP
+                  keeps spec? --yes--> /sparkle:spec <slug>, STOP
                               | no
                               v
                blocked? done? --yes--> say so, STOP
@@ -462,7 +462,7 @@ prints its own `Next likely` breadcrumb when it stops.
                               |
                       +-------+-------+
                       |               |
-               fast path          --full
+               no-spec path          --full
                (default)              |
                       |               v
                       |      /sparkle:build <slug>
@@ -484,10 +484,10 @@ prints its own `Next likely` breadcrumb when it stops.
 ```
 User: /sparkle:task Fix null pointer exception in user service
 
-→ Scout: 1 task, fix-null-pointer-in-user-service, 2 files, route fast
+→ Scout: 1 task, fix-null-pointer-in-user-service, 2 files, drops spec
 → Human approves the graph; it is committed
 → Branch: task/fix-null-pointer-in-user-service (off origin/<pr_target>)
-→ Fast path: TDD agent, one affected-test run, then verifier, standards and adversarial
+→ No-spec path: TDD agent, one affected-test run, then verifier, standards and adversarial
   agents (a step the graph dropped with a reason is skipped), commit, commit check passes
 → Next likely: /sparkle:verify fix-null-pointer-in-user-service
 ```
@@ -496,9 +496,9 @@ User: /sparkle:task Fix null pointer exception in user service
 ```
 User: /sparkle:task Add user authentication with OAuth
 
-→ Scout: 4 tasks — oauth-provider-choice (design, full), oauth-callback (full,
-  blocked by the design), session-store (full), login-button (fast, blocked by
-  oauth-callback)
+→ Scout: 4 tasks — oauth-provider-choice (design, keeps spec), oauth-callback (keeps spec,
+  blocked by the design), session-store (keeps spec), login-button (drops spec,
+  blocked by oauth-callback)
 → Human approves the graph; it is committed
 → Next likely: /sparkle:spec oauth-provider-choice   (its design fork leads to /sparkle:design)
 ```
@@ -507,10 +507,10 @@ User: /sparkle:task Add user authentication with OAuth
 ```
 User: /sparkle:task login-button
 
-→ Graph entry found in .sparkle/roadmap/user-authentication.md: route fast
+→ Graph entry found in .sparkle/roadmap/user-authentication.md: drops spec
 → scout-ready.sh: ready (oauth-callback is done)
 → Branch: task/login-button
-→ Fast path: the quality steps its graph entry keeps, then commit and commit check
+→ No-spec path: the quality steps its graph entry keeps, then commit and commit check
 ```
 
 ### Example 4: A collision

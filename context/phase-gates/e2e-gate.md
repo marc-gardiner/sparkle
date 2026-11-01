@@ -89,13 +89,13 @@ each command loads only the gate its invocation runs.
 
 6. **Task readiness** (only when a task slug provided, not `--journey <id>`)
    - The same check as the reflect gate (`${CLAUDE_PLUGIN_ROOT}/context/phase-gates.md`
-     § Phase Gate: /sparkle:reflect, check 1): for a full task, every phase built with
+     § Phase Gate: /sparkle:reflect, check 1): for a spec task, every phase built with
      its evidence and an approved gate —
      ```bash
      git show <branch>:.sparkle/tasks/<slug>.md > "${TMPDIR:-/tmp}/<slug>.e2e.md"
      bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh" "${TMPDIR:-/tmp}/<slug>.e2e.md" --all-built
      ```
-     and for a fast task (no Implementation Roadmap), a commit on `<branch>` that
+     and for a no-spec task (no Implementation Roadmap), a commit on `<branch>` that
      changes something outside `.sparkle/`.
    - On a failure → print the script's output (or "no commit on <branch> changes
      anything outside .sparkle/") followed by:

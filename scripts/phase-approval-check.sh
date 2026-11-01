@@ -21,8 +21,8 @@
 # could not be entered until the phase gate closed. That record goes; these facts are
 # already in the task file for their own reasons, so the check needs no new record.
 #
-# A task file with no `## Implementation Roadmap` (a fast task, commands/task.md Step
-# 4.2) has no phases and passes here. Whether a fast task's change was made is a git
+# A task file with no `## Implementation Roadmap` (a no-spec task, commands/task.md Step
+# 4.2) has no phases and passes here. Whether a no-spec task's change was made is a git
 # question the caller answers (a commit on the branch outside .sparkle/).
 #
 # What counts as a phase, and why the Trust Ledger's example block does not, is
@@ -67,7 +67,7 @@ while IFS=$'\t' read -r kind a b _; do
 done <<< "$parsed"
 
 if [ "$has_roadmap" -eq 0 ]; then
-  printf 'phase-approval-check: PASS — no Implementation Roadmap, so no phases to check (a fast task: its change is checked from git)\n'
+  printf 'phase-approval-check: PASS — no Implementation Roadmap, so no phases to check (a no-spec task: its change is checked from git)\n'
   exit 0
 fi
 

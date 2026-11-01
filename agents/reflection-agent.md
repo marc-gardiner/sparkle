@@ -69,7 +69,7 @@ Evaluate the workflow system itself:
 - Note: Reflection is invoked via the /sparkle:reflect command after all /sparkle:build phases complete
 - Any missing commands that would have helped?
 - Any unnecessary steps?
-- Was Scout's sizing accurate — did the task fit its `est_context_tokens` budget, and was its route right?
+- Was Scout's sizing accurate — did the task fit its `est_context_tokens` budget, and were the steps it kept and dropped right?
 
 **Context Files:**
 - Were the loaded context files helpful?
@@ -140,7 +140,6 @@ Create the reflection document with these sections:
 # Reflection: <slug> - [TASK_NAME]
 
 **Date**: [timestamp]
-**Route**: [fast|full]
 **Total Phases**: [N]
 **Duration**: [start] to [end]
 

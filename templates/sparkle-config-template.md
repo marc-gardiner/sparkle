@@ -102,7 +102,7 @@ universe. Empty or absent means off, and nothing below changes how Sparkle behav
                                      # Set, it does two things (both via scripts/spec-gate.sh):
                                      #   - /sparkle:build refuses to start until the universe exists,
                                      #     holds at least one node, and nsm-validate is installed
-                                     #   - every build phase (Step 7) and /sparkle:task's fast path
+                                     #   - every build phase (Step 7) and /sparkle:task's no-spec path
                                      #     run `nsm-validate --path <universe_path>`; a spec problem
                                      #     or a broken setup stops the work before it commits
                                      # Needs nsm-validate on PATH — Story Complete's Python package

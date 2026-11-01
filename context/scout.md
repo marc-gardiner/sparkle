@@ -60,15 +60,15 @@ today, so the fields are set by this interim rule and nothing else:
 | `model` | `sonnet` (the TDD agent's frontmatter) |
 | `effort` | `medium` (the TDD agent's frontmatter) |
 | `steps`, `dropped` | the agent's lists, checked by the gate (S4). Every step starts kept; see "Steps" below |
-| `route` | derived from `steps`, never chosen on its own: `fast` when `spec` is dropped, otherwise `full` |
 | `est_context_tokens` | the agent's estimate, never below `measured_tokens` |
 
-`route` stays in the graph for now only because `/sparkle:task` and the plan view read it to
-pick a path. Phase 100's next slice removes it; until then G16 fails a graph whose `route` and
-`steps` disagree, so there is one answer, not two.
+There is no `route` field (removed in v15.0.0, ROADMAP.md Phase 100). Which command starts a task
+is read from `steps`: a task that keeps `spec` starts at `/sparkle:spec`, and one that drops it
+starts at `/sparkle:task`. A graph that still carries a `route` line fails the gate (G3, unknown
+field).
 
 An open design question becomes **its own task** ahead of the tasks it blocks. It keeps `spec`
-and `design` (so `route` is `full`), and its `files` are the design record it will write
+and `design`, and its `files` are the design record it will write
 (`.sparkle/creative/<slug>-<type>.md`). It starts with `/sparkle:spec <slug>`, whose design fork
 sends it on to `/sparkle:design`.
 The tasks that depend on the answer list it in `blocked_by`, so none of them can start until the
@@ -92,8 +92,8 @@ and the gate fails it.
   design question drops both, with the reasons "touches at most 3 files" and "no open design
   question" (the old Level 1 line, kept so `/sparkle:task`'s path does not move). Every other
   task keeps both.
-- **`steps` is what the task is meant to run, and `/sparkle:task`'s fast path runs it.** It
-  dispatches the agent for each quality step the task keeps (`context/fast-quality-steps.md`), and
+- **`steps` is what the task is meant to run, and `/sparkle:task`'s no-spec path runs it.** It
+  dispatches the agent for each quality step the task keeps (`context/task-quality-steps.md`), and
   `scripts/commit-guard.sh` C6 refuses the commit when a kept step has no dispatch recorded. It
   reads `dropped` for this, so a quality step is skipped only if it is dropped with a reason. A
   record of dispatches is not a record of what each agent decided; the verifier's verdict, the
@@ -110,8 +110,7 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/scout-graph-check.sh .sparkle/roadmap/<feat-s
 
 Exit 1 means fix and re-run; never show a failing graph to the human. An over-budget task (G8)
 is split into two tasks and both are re-measured. A dropped step with no reason (G12, G13), a
-step in neither list (G14) and a `route` that disagrees with `steps` (G16) are fixed the same
-way. There is no override flag.
+step in neither list (G14) are fixed the same way. There is no override flag.
 
 On a pass the gate also prints one `note  DROPPED QUALITY STEP  <task>  <step>  <reason>` line
 for every quality step a task drops. Copy those lines into the table in S5; do not retype them.
@@ -165,11 +164,11 @@ resolves a feature slug.
 Then tell the human what is next — the first task with nothing blocking it — and the command
 that starts it (`/sparkle:go` prints the same thing later):
 
-- route `fast` → `/sparkle:task <task-slug>`
-- route `full` → `/sparkle:spec <task-slug>`
+- the task drops `spec` → `/sparkle:task <task-slug>`
+- the task keeps `spec` → `/sparkle:spec <task-slug>`
 
-`/sparkle:task "<request>"` whose graph is a single `fast` task carries straight on into that
-task, so a one-file fix is still one command.
+`/sparkle:task "<request>"` whose graph is a single task that drops `spec` carries straight on
+into that task, so a one-file fix is still one command.
 
 ## The graph file
 
@@ -183,7 +182,6 @@ tasks:
   - slug: add-login-form
     goal: A visitor can sign in with email and password
     blocked_by: []
-    route: full
     steps: [spec, design, build, tests-first, verifier, standards, adversarial, verify, close]
     dropped: []
     model: sonnet
@@ -208,7 +206,6 @@ Every field is required and its closed set is `taxonomy://SCOUT_TASK_FIELDS`. Li
 contain commas (it may not contain `;` or end in `]`). A task that drops steps looks like this:
 
 ```yaml
-    route: fast
     steps: [build, tests-first, verifier, standards, verify, close]
     dropped: [spec: touches 1 file, no new behaviour; design: no open design question; adversarial: a rename, nothing to mutate]
 ```
@@ -233,8 +230,8 @@ for the step.
 ## What Scout does not do
 
 - **Write acceptance criteria.** They are Sparkle's definition of done and get their own home in
-  Phase 98. Until then a `fast` task's criteria are written when it starts (`/sparkle:task`), and
-  a `full` task's by `/sparkle:spec`.
+  Phase 98. Until then the criteria of a task that drops `spec` are written when it starts (`/sparkle:task`),
+  and those of a task that keeps it by `/sparkle:spec`.
 - **Pick a level.** There are none.
 - **Pick a plan pattern from a menu.** It derives the steps from the task. The closed set is the
   vocabulary, not a catalogue of shapes.

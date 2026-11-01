@@ -29,7 +29,7 @@ measured() {
 
 # task <slug> <blocked_by> <files> <repo> [model] [est] — one well-formed entry
 # whose measured fields are the real ones. It keeps every step and drops none, with
-# route full. A case changes that with T_ROUTE, T_STEPS and T_DROPPED set in front of
+# spec kept. A case changes that with T_STEPS and T_DROPPED set in front of
 # the call: T_DROPPED='[spec: tiny]' T_STEPS='[...]' task ...
 ALL_STEPS='spec, design, build, tests-first, verifier, standards, adversarial, verify, close'
 task() {
@@ -37,7 +37,7 @@ task() {
   local list=() t d c
   IFS=',' read -r -a list <<< "$(printf '%s' "$files" | tr -d '[] ')"
   read -r t d c < <(measured "$r" "${list[@]}")
-  printf '  - slug: %s\n    goal: do the %s thing\n    blocked_by: %s\n    route: %s\n' "$slug" "$slug" "$blocked" "${T_ROUTE:-full}"
+  printf '  - slug: %s\n    goal: do the %s thing\n    blocked_by: %s\n' "$slug" "$slug" "$blocked"
   printf '    steps: %s\n    dropped: %s\n' "${T_STEPS:-[$ALL_STEPS]}" "${T_DROPPED:-[]}"
   printf '    model: %s\n    effort: medium\n    est_context_tokens: %s\n    files: %s\n' "$model" "$est" "$files"
   printf '    measured_tokens: %s\n    dependents: %s\n    covering_tests: %s\n    design_questions: 0\n' "$t" "$d" "$c"
@@ -246,14 +246,14 @@ run_guard --root "$r" "$f"
 expect_exit 0
 expect_out "VERDICT: PASS"
 
-t "S2: a task that drops spec and design, each with a reason, passes as route fast"
-f=$(one "$(T_ROUTE=fast T_STEPS="$(without spec design)" T_DROPPED='[spec: one file, no open question; design: no open design question]' task login-form '[]' '[src/login.ts]' "$r")")
+t "S2: a task that drops spec and design, each with a reason, passes"
+f=$(one "$(T_STEPS="$(without spec design)" T_DROPPED='[spec: one file, no open question; design: no open design question]' task login-form '[]' '[src/login.ts]' "$r")")
 run_guard --root "$r" "$f"
 expect_exit 0
 expect_no_out "DROPPED QUALITY STEP"
 
 t "S3: a reason may contain commas"
-f=$(one "$(T_ROUTE=fast T_STEPS="$(without spec)" T_DROPPED='[spec: tiny, one file, no new behaviour]' task login-form '[]' '[src/login.ts]' "$r")")
+f=$(one "$(T_STEPS="$(without spec)" T_DROPPED='[spec: tiny, one file, no new behaviour]' task login-form '[]' '[src/login.ts]' "$r")")
 run_guard --root "$r" "$f"
 expect_exit 0
 
@@ -303,14 +303,14 @@ expect_exit 1
 expect_out "steps must be an inline list"
 
 t "G12: a dropped step with no reason fails and names the step"
-f=$(one "$(T_ROUTE=fast T_STEPS="$(without spec design)" T_DROPPED='[spec: tiny; design]' task login-form '[]' '[src/login.ts]' "$r")")
+f=$(one "$(T_STEPS="$(without spec design)" T_DROPPED='[spec: tiny; design]' task login-form '[]' '[src/login.ts]' "$r")")
 run_guard --root "$r" "$f"
 expect_exit 1
 expect_out "G12 reason"
 expect_out "drops 'design' with no reason"
 
 t "G12: an empty reason after the colon is no reason"
-f=$(one "$(T_ROUTE=fast T_STEPS="$(without spec design)" T_DROPPED='[spec: tiny; design:   ]' task login-form '[]' '[src/login.ts]' "$r")")
+f=$(one "$(T_STEPS="$(without spec design)" T_DROPPED='[spec: tiny; design:   ]' task login-form '[]' '[src/login.ts]' "$r")")
 run_guard --root "$r" "$f"
 expect_exit 1
 expect_out "drops 'design' with no reason"
@@ -351,48 +351,42 @@ expect_out "G14 accounted"
 expect_out "'verifier' is in neither steps nor dropped"
 
 t "G14: dropped entries joined with commas swallow the second one, and the gate says so"
-f=$(one "$(T_ROUTE=fast T_STEPS="$(without spec design)" T_DROPPED='[spec: tiny, design: none]' task login-form '[]' '[src/login.ts]' "$r")")
+f=$(one "$(T_STEPS="$(without spec design)" T_DROPPED='[spec: tiny, design: none]' task login-form '[]' '[src/login.ts]' "$r")")
 run_guard --root "$r" "$f"
 expect_exit 1
 expect_out "'design' is in neither steps nor dropped"
 expect_out "not ','"
 
 t "G15: a quality step kept while build is dropped fails"
-f=$(one "$(T_ROUTE=fast T_STEPS="$(without spec design build)" T_DROPPED='[spec: docs only; design: none; build: docs only]' task login-form '[]' '[src/login.ts]' "$r")")
+f=$(one "$(T_STEPS="$(without spec design build)" T_DROPPED='[spec: docs only; design: none; build: docs only]' task login-form '[]' '[src/login.ts]' "$r")")
 run_guard --root "$r" "$f"
 expect_exit 1
 expect_out "G15 needs-build"
 expect_out "keeps the quality step 'tests-first' but drops build"
 
 t "G15: dropping build takes the quality steps with it, with no reasons of their own"
-f=$(one "$(T_ROUTE=fast T_STEPS='[verify, close]' T_DROPPED='[spec: docs only; design: none; build: docs only]' task login-form '[]' '[src/login.ts]' "$r")")
+f=$(one "$(T_STEPS='[verify, close]' T_DROPPED='[spec: docs only; design: none; build: docs only]' task login-form '[]' '[src/login.ts]' "$r")")
 run_guard --root "$r" "$f"
 expect_exit 0
 expect_no_out "DROPPED QUALITY STEP"
 
 t "G15: build dropped with no reason is still G12"
-f=$(one "$(T_ROUTE=fast T_STEPS='[verify, close]' T_DROPPED='[spec: docs only; design: none; build]' task login-form '[]' '[src/login.ts]' "$r")")
+f=$(one "$(T_STEPS='[verify, close]' T_DROPPED='[spec: docs only; design: none; build]' task login-form '[]' '[src/login.ts]' "$r")")
 run_guard --root "$r" "$f"
 expect_exit 1
 expect_out "drops 'build' with no reason"
 
 t "G15: with build dropped, a quality step listed in dropped without a reason is not a second failure"
-f=$(one "$(T_ROUTE=fast T_STEPS='[verify, close]' T_DROPPED='[spec: docs only; design: none; build: docs only; verifier]' task login-form '[]' '[src/login.ts]' "$r")")
+f=$(one "$(T_STEPS='[verify, close]' T_DROPPED='[spec: docs only; design: none; build: docs only; verifier]' task login-form '[]' '[src/login.ts]' "$r")")
 run_guard --root "$r" "$f"
 expect_exit 0
 
-t "G16: route fast with spec kept fails"
-f=$(one "$(T_ROUTE=fast task login-form '[]' '[src/login.ts]' "$r")")
+t "G3: a task that still carries a route field fails (Phase 100 removed it; steps say which command starts the task)"
+f=$(graph "$r" "$(task login-form '[]' '[src/login.ts]' "$r" | awk '{ print } /^    blocked_by:/ { print "    route: full" }')
+")
 run_guard --root "$r" "$f"
 expect_exit 1
-expect_out "G16 route"
-expect_out "route is fast, but spec is kept"
-
-t "G16: route full with spec dropped fails"
-f=$(one "$(T_ROUTE=full T_STEPS="$(without spec)" T_DROPPED='[spec: tiny]' task login-form '[]' '[src/login.ts]' "$r")")
-run_guard --root "$r" "$f"
-expect_exit 1
-expect_out "route is full, but spec is dropped"
+expect_out "unknown field 'route'"
 
 t "N1: each task's dropped quality steps get their own note line"
 f=$(graph "$r" "$(T_STEPS="$(without standards)" T_DROPPED='[standards: generated file only]' task login-form '[]' '[src/login.ts]' "$r")
