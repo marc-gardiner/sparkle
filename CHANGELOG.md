@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Decided
+
+- **Scout runs on every request (Marc, 2026-11-01).** The roadmap item "Run Scout on demand, not on
+  every request" is dropped, with its reason in ROADMAP.md § Dropped: a request cannot be known to
+  be small until Scout has inspected it, so nothing can decide to skip Scout beforehand. A small
+  request gets a one-task graph, saved without a question (15.1.0), not no graph.
+
 ## [16.0.0] - 2026-11-01
 
 Phase 101 (ROADMAP.md): `verify` is dropped the same way every other step is, in Scout's approved

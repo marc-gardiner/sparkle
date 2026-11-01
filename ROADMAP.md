@@ -219,7 +219,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **53** | Agentic Archaeology — why the code is shaped this way | **The next new capability (Marc, 2026-08-26)**, and the first Sparkle command useful on day one in a repo that has never run Sparkle — every other command needs a task, a plan, or a completed build before it does anything. Sits directly behind Phase 52 rather than ahead of it: it declares a command name and a graph node that Phase 52's PR3 would immediately rename, which is Phase 52's own "pay for those references twice" argument applied to itself. Design record: `docs/agentic-archaeology-design.md`. |
 | **55** | Grounding the feedback loops — vertical slices, `verify`→`spec`, ecosystem promotion | Extends Phase 22; its two cheapest prerequisites (human phase-gate verdict, delete the E2E learning exclusion) have shipped (see CHANGELOG.md), but it still sits behind 22 as a whole for the rest of that phase's history. The vertical-slice rule touches the same planning-context files as Phases 40 and 50 and adds one graph edge; take it after Phase 52's command-structure churn so the `verify`-reachability edge is not written twice. |
 | **56** | Deterministic context selection for the agentic code review | Independent. Applies the determinism ladder's "replace a judgment with a check" to *context selection* rather than to a gate verdict: the orchestrator resolves which conditional checklists/rule files the reviewer needs from structured signals already in the task file, instead of the sub-agent deciding. Shares `build-code-reviewer-agent.md` with Phases 23 and 45 — sequence loosely after both (redesign risk, same file). No dependency on the harness; validation can ride Phase 14 once baselined but the reproducibility claim does not need it. |
-| **89** | Scout — read the code, split a request into a graph of session-sized tasks, delete the levels | **Immediate priority (Marc, 2026-10-29).** Its number is its arrival order, not its position. Scout, the graph and the removal of the levels shipped in 10.0.0. **Restated 2026-10-30:** the model sweep, its test tasks and the cost pricing are dropped. Left: write the model rule as a design, make dispatch read it and warn on an override, run Scout on demand, and feed overruns back as scouting reports. The `/sparkle:plan` deletion became a rename (Phase 101). |
+| **89** | Scout — read the code, split a request into a graph of session-sized tasks, delete the levels | **Immediate priority (Marc, 2026-10-29).** Its number is its arrival order, not its position. Scout, the graph and the removal of the levels shipped in 10.0.0. **Restated 2026-10-30:** the model sweep, its test tasks and the cost pricing are dropped. Left: write the model rule as a design, make dispatch read it and warn on an override, and feed overruns back as scouting reports. The `/sparkle:plan` deletion became a rename (Phase 101). |
 | **98** | A home for acceptance criteria | No longer gates a deletion (Phase 101 renames plan to spec, so the Spec Writer stays). Still settle it before Phase 87 fixes its registry entry shape, so "done" is defined once. |
 | **99** | A repo map at ignite, and C4 built from it by scripts where it can be | Independent to start. Scout is the first reader (Phase 89). The extraction-tool decision (awk, ctags or tree-sitter) comes first, because it decides whether Sparkle gains an install dependency. |
 | **100** | Scout justifies the steps a task skips; fast and full go away | **Shipped 2026-11-01 (13.0.0 to 15.1.0).** The step list is in the graph and its gate, a no-spec task runs every quality step it keeps (C6 refuses a commit that skipped one), `route` is removed, and a one-task graph that drops no quality step is saved without a question. |
@@ -4658,12 +4658,6 @@ model sweep and what hung off it".
       never blocks. Leave other sites alone until that one has landed. Build Phase 34's
       `model-tier-lint.sh` here (it does not exist yet), diffing each agent's frontmatter against
       the map, and check that Phase 34 item off.
-- [ ] **Run Scout on demand, not on every request.** Reverses the 2026-10-29 decision below that
-      every request goes through Scout. A small request runs without a graph. Scout runs when the
-      human asks for it, and where a graph is the point (`/sparkle:brainstorm`,
-      `/sparkle:roadmap feature create`). Open: what a request with no Scout looks like at the
-      front door of `/sparkle:task`. Phase 100 (15.1.0) answered it for now: a small request gets a
-      one-task graph, saved without a question, so every request still has a graph.
 - [ ] **Warn on overruns and keep scouting reports.** When a task goes past its token budget,
       misses its Scout estimate (`scripts/closeout-usage.sh` already records `Peak context`
       against `Scout estimate`, with the ratio), or its session runs over, tell the human a
@@ -4701,9 +4695,12 @@ because a wrong split costs every task after it (D6). The complexity levels are 
 computed. Haiku does not run tasks. D9: a `route` field (`fast` or `full`) in each task's entry
 picked `/sparkle:task`'s fast path (removed in Phase 100, 15.0.0).
 
-**Decided 2026-10-30 (Marc).** Scout runs on demand, not on every request. The model rule is a
-written design, not a sweep. A task that passes its estimate or budget warns the human, who decides
+**Decided 2026-10-30 (Marc).** The model rule is a written design, not a sweep. A task that passes its estimate or budget warns the human, who decides
 whether to re-plan or re-scout (D3, answered). Scout does not write acceptance criteria.
+
+**Decided 2026-11-01 (Marc).** Every request goes through Scout, as decided on 2026-10-29. The
+2026-10-30 idea of running Scout on demand is dropped (§ Dropped): a request cannot be known to be
+small enough to skip a plan until Scout has inspected it.
 
 **Open decisions.** D2: may the human at the gate override a field, and if so is that logged
 (recommendation: yes, logged; an agent may never override it). Today the human may edit any
@@ -5301,6 +5298,15 @@ Not done, not scheduled, and deliberately so. Each was a real finding whose moti
 removed; the reasoning is kept because the alternative is someone re-discovering the item and
 re-arguing it from scratch.
 
+### Running Scout on demand, not on every request (2026-11-01)
+
+**Dropped 2026-11-01 (Marc).** The idea was that a small request skips Scout and only a big one
+gets a graph. Whether a request is small is the very thing Scout finds out by reading the code, so
+nothing can decide to skip Scout before it has run. A request that looks like a one-line change can
+touch a caller, a shared file or an open design question. Phase 100 (15.1.0) is the answer to
+what a small request looks like: it gets a graph of one task, the same measurement and gate as
+any other, and it is saved without a question when it drops no quality step and keeps `verify`.
+
 ### Phase 89's model sweep and what hung off it (2026-10-30)
 
 **Dropped 2026-10-30 (Marc).** Scout reads the real files a task touches, so it has far more to
@@ -5309,8 +5315,9 @@ on different models would need a score for quality, and quality is not something
 judge. Scoring on cost alone ends at Haiku. That is the trap the complexity levels were, and the
 sweep would have rebuilt it one step later. The model rule is a written design instead (Phase 89).
 
-- ~~Price Scout against what it saves~~ — Scout runs on demand now, so it does not tax every
-  request. It still scales down: a one-file request gets a one-file Scout.
+- ~~Price Scout against what it saves~~ — Scout still runs on every request (see "Scout on
+  demand" below), so this is not a tax to avoid. It scales down instead: a one-file request gets a
+  one-file Scout and a one-task graph saved without a question (Phase 100).
 - ~~Build two fixtures for the sweep (a multi-file feature and a known-hard task)~~ — nothing reads
   them. Phase 14's Hello World baseline stays as a regression check.
 - ~~Run the sweep (Sonnet 5.5 at `medium` and `high`, Opus 5.5 at `low` and `medium`)~~ and settle
