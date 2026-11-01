@@ -15,8 +15,8 @@ Three commands run this step, and only these three:
 | `/sparkle:roadmap feature create` | a feature added to the roadmap | the feature description |
 
 A one-file fix is not exempt: it becomes a graph of one task. That is the point — the same
-measurement decides that it is small. A graph of one task that drops no quality step has nothing
-left for a human to approve, so it is saved without a question and the human is shown the steps
+measurement decides that it is small. A graph of one task that drops no quality step and keeps
+`verify` has nothing left for a human to approve, so it is saved without a question and the human is shown the steps
 (S5); nothing else about it is special.
 
 Scout writes no task file. A task file is written when that task's session starts
@@ -123,15 +123,16 @@ It then prints one `approval` line, `approval  silent` or `approval  required`, 
 The gate's last line before the verdict says whether there is anything for a human to approve
 (Phase 100, D4). It is the script's answer, not a judgment:
 
-- **`approval  silent`** — the graph is one task and drops no quality step (dropping `build` drops them
-  with it, so that does not count as silent). Save it without asking. The human is still shown what
+- **`approval  silent`** — the graph is one task, drops no quality step (dropping `build` drops them
+  with it, so that does not count as silent) and keeps `verify`. Save it without asking. The human is still shown what
   will run: the same table as below, then `Quality steps dropped: none.` and the line
   `Saved without a question: one task, every quality step kept. Say so if you want a step changed.`
   The steps Scout dropped that are not quality steps (`spec`, `design`, each with its reason) are in
   the table; they are what lets a small fix start at `/sparkle:task`. The human may still edit; an edit
-  that drops a quality step makes the gate print `approval  required`, and the rest of this page
-  applies.
-- **`approval  required`** — more than one task, or a quality step is dropped. Ask, as follows.
+  that drops a quality step or `verify` makes the gate print `approval  required`, and the rest of
+  this page applies.
+- **`approval  required`** — more than one task, or a quality step is dropped, or `verify` is
+  dropped. Ask, as follows.
 
 Show the graph as a table — slug, goal, blocked by, steps dropped (each with its reason), files,
 measured tokens, estimate — and ask for approval. Then show the quality steps the graph drops, in
@@ -149,13 +150,26 @@ With none, print `Quality steps dropped: none.` so the human can see there are n
 approval covers both: one gate, not a second one for quality steps (Phase 100, D3). The marked
 block is what keeps a dropped quality step from being approved by accident.
 
+A dropped `verify` gets its own marked line under it, copied from the gate's
+`note  DROPPED VERIFY` line, because `/sparkle:close` accepts this reason in place of a verify
+report (`scripts/step-dropped.sh`; Phase 101). With none, print nothing:
+
+```
+VERIFY DROPPED — approving this graph means /sparkle:close will not ask for a verify report
+
+| task          | reason                           |
+|---------------|----------------------------------|
+| docs-only-fix | docs only, nothing to run        |
+```
+
 The human may edit any field, and dropping or restoring a step is an edit like any other. After
 an edit, re-run S2 for any task whose `files` changed, then S4. Do not continue until the human
 approves and the gate passes.
 
 With no one to ask (a headless `claude -p` run) and `approval  required`, end the reply with the table, the marked block,
 and a line that starts `DECISION_NEEDED: approve Scout graph` (add
-` — includes dropped quality steps: <task>:<step>, ...` when there are any), and stop. The caller
+` — includes dropped quality steps: <task>:<step>, ...` when there are any, and
+` — drops verify: <task>` for each task that does), and stop. The caller
 answers in the next turn — the benchmark harness does this from a declared resolution. Never
 treat silence as approval.
 

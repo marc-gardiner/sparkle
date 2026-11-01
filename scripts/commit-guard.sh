@@ -74,6 +74,10 @@ while [ $# -gt 0 ]; do
 done
 [ -z "$WT" ] && { echo "commit-guard: usage: commit-guard.sh <worktree> [ref] [--expect <file>]" >&2; exit 2; }
 
+# The graph lookup C6 uses, shared with scripts/step-dropped.sh (reads $WT and $REF).
+# shellcheck source=lib/approved-graph.sh
+. "$(dirname "$0")/lib/approved-graph.sh"
+
 # Parent count first: it validates the ref (a bad one exits 2 here) AND decides how to read the
 # commit. `git diff-tree <merge>` prints NOTHING for a merge commit, so every check downstream
 # would see an empty file list — C3 would fail every --expect entry, or check nothing at all.
@@ -180,86 +184,29 @@ c6_check_workers() {
   done
 }
 
-# c6_excused_steps -- stdin: a `dropped` value like `[spec: why; adversarial: why]`.
-# Prints each step dropped WITH a non-empty reason, one per line. A step named with no
-# reason excuses nothing: scripts/scout-graph-check.sh G13 refuses that graph, so the
-# guard must not treat it as approved either.
-c6_excused_steps() {
-  sed -e 's/^[[:space:]]*\[//' -e 's/\][[:space:]]*$//' | awk -v RS=';' '
-    { i = index($0, ":"); if (i == 0) next
-      st = substr($0, 1, i - 1); rs = substr($0, i + 1)
-      gsub(/^[[:space:]]+|[[:space:]]+$/, "", st); gsub(/^[[:space:]]+|[[:space:]]+$/, "", rs)
-      if (rs != "") print st }'
-}
-
-# c6_frontmatter_value <key> -- stdin: a file; prints the value of `<key>:` from its frontmatter.
-c6_frontmatter_value() {
-  awk -v k="$1" '
-    NR == 1 { if ($0 != "---") exit; next }
-    $0 == "---" { exit }
-    index($0, k ":") == 1 { v = substr($0, length(k) + 2); sub(/^[[:space:]]+/, "", v); sub(/[[:space:]]+$/, "", v); print v; exit }'
-}
-
-# c6_graph_dropped <slug> -- stdin: a roadmap feature file. Prints the `dropped` value of the
-# entry for <slug> (exit 0), or prints nothing and exits 1 when the file has no such entry.
-c6_graph_dropped() {
-  awk -f "$(dirname "$0")/lib/scout-graph-parse.awk" 2>/dev/null \
-    | awk -F'\t' -v s="$1" '
-        $1 == "F" && $4 == "slug" && $5 == s { want[$2] = 1 }
-        $1 == "F" && $4 == "dropped" { d[$2] = $5 }
-        END { for (i in want) if (i in d) { print d[i]; exit } exit 1 }'
-}
-
-# c6_approved_dropped <slug> <feature> -- the `dropped` value from Scout's graph, wherever the
-# graph is. Prints it and exits 0, or exits 1 when no graph has an entry for <slug>.
-# Looked up in the same places the other readers look (commands/task.md Step 1, context/scout.md S6):
-#   1. the checked commit's own tree
-#   2. the metadata branch (its name is `metadata_branch:` in the tree's sparkle-config.md)
-#   3. the chore/sparkle-admin tip, where a graph waits until its admin PR merges
-# For 2 and 3 the remote-tracking ref is tried first because it is the fresher one.
-c6_approved_dropped() {
-  local slug="$1" feature="$2" mb ref gf out
-  mb=$(git -C "$WT" show "$REF:.sparkle/sparkle-config.md" 2>/dev/null | tr -d '\r' \
-    | awk '/^metadata_branch:/ { v = $2; sub(/#.*/, "", v); print v; exit }')
-  case "$mb" in ""|*[!A-Za-z0-9._/-]*) mb="" ;; esac
-  for ref in "$REF" ${mb:+"origin/$mb" "$mb"} origin/chore/sparkle-admin chore/sparkle-admin; do
-    # Resolve the name to a commit id first. Under Git Bash on Windows, an argument like
-    # `chore/sparkle-admin:.sparkle/roadmap/x.md` (a slash before the colon) is rewritten as a
-    # path list before git sees it, so `git show` of a slashed branch name fails there. A
-    # commit id has no slash, so `<id>:<path>` is passed through untouched.
-    ref=$(git -C "$WT" rev-parse --verify --quiet "$ref^{commit}" 2>/dev/null) || continue
-    gf=$(git -C "$WT" show "$ref:.sparkle/roadmap/$feature.md" 2>/dev/null | tr -d '\r')
-    [ -n "$gf" ] || continue
-    if out=$(printf '%s\n' "$gf" | c6_graph_dropped "$slug") && [ -n "$out" ]; then
-      printf '%s\n' "$out"; return 0
-    fi
-  done
-  return 1
-}
-
 # c6_demanded_workers <slug> -- the workers a no-spec task owes: every quality step's worker,
 # unless the task dropped that step with a reason. A task that dropped `build` with a reason
 # dropped the quality steps with it (context/scout.md "Steps"). The dropped list comes from,
 # in order:
 #   1. the task's entry in Scout's graph (its roadmap feature file), read from the checked
 #      commit's tree, then the metadata branch, then the chore/sparkle-admin tip -- see
-#      c6_approved_dropped. A human approved that graph, so it wins over the task file.
+#      ag_approved_dropped. A human approved that graph, so it wins over the task file.
 #   2. only when no graph has the entry anywhere: the `dropped:` line in the task file's
 #      frontmatter, which /sparkle:task copied from the graph entry. The model wrote that
 #      copy, so it is the fallback and never the first choice. A step in it still needs a
-#      reason (c6_excused_steps).
+#      reason (ag_excused_steps).
 #   3. neither: nothing was dropped, so all four are demanded -- a task with no graph
 #      entry keeps all four
 c6_demanded_workers() {
   local slug="$1" tf feature dropped="" excused
   tf=$(git -C "$WT" show "$REF:.sparkle/tasks/$slug.md" 2>/dev/null | tr -d '\r')
-  feature=$(printf '%s\n' "$tf" | c6_frontmatter_value feature)
+  feature=$(printf '%s\n' "$tf" | ag_frontmatter_value feature)
   case "$feature" in ""|*[!a-z0-9-]*) feature="" ;; esac
   if [ -n "$feature" ]; then
-    dropped=$(c6_approved_dropped "$slug" "$feature") || dropped=""
+    dropped=$(ag_approved_dropped "$slug" "$feature") || dropped=""
   fi
-  [ -n "$dropped" ] || dropped=$(printf '%s\n' "$tf" | c6_frontmatter_value dropped)
-  excused=" $(printf '%s' "$dropped" | c6_excused_steps | tr '\n' ' ') "
+  [ -n "$dropped" ] || dropped=$(printf '%s\n' "$tf" | ag_frontmatter_value dropped)
+  excused=" $(printf '%s' "$dropped" | ag_excused_steps | tr '\n' ' ') "
   case "$excused" in *" build "*) return 0 ;; esac
   case "$excused" in *" tests-first "*) ;; *) echo build-tdd-agent ;; esac
   case "$excused" in *" verifier "*) ;; *) echo build-verifier-agent ;; esac

@@ -23,7 +23,7 @@ short version that always happens.
 |---|---|
 | The verify run ended `PASS` or `PASS_WITH_MAJOR_FINDINGS` | Write the capture. |
 | The verify run ended `FAIL` | **Do not write it.** The task is going back to build; say `Capture waits for a passing verify.` and stop. Re-running verify writes it. |
-| The task file has a `**Verify dropped**: <reason>` line | Verify did not run (`commands/verify.md` § Step 0.2). Write the capture anyway, and say so in its header. |
+| The approved graph drops `verify` for this task | Verify did not run (`commands/verify.md` § Step 0.2). Write the capture anyway, and say so in its header. |
 
 Running it again replaces the file; there is one capture per task.
 
@@ -89,7 +89,7 @@ Write `.sparkle/reflection/<slug>-capture.md` in the task's worktree (or checkou
 
 **Written by**: /sparkle:verify, <ISO 8601 date>
 **Verify**: <Mode> — <Result>, report `.sparkle/e2e/e2e-<slug>.md`
-             | dropped — <the reason from the task file, verbatim>
+             | dropped — <the reason `scripts/step-dropped.sh` printed, verbatim>
 
 ## Numbers
 <capture-facts.sh output, unchanged>

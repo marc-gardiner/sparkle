@@ -1,6 +1,6 @@
 # Sparkle and Story Complete — The Complete User Guide
 
-**Covers:** Sparkle 15.1.0 (Claude Code plugin) · Story Complete engine 0.5.0, schema 1.21
+**Covers:** Sparkle 16.0.0 (Claude Code plugin) · Story Complete engine 0.5.0, schema 1.21
 **Written:** 2026-10-21, from the two repositories as they stand today
 
 This guide explains every feature of both tools, how to set each one up, how to use them together, and where each one stops. Where something is planned but not built, it says so.
@@ -1229,7 +1229,7 @@ Builds **exactly one phase**, then stops for your approval. Run it again for the
 
 One job: does the finished work hold up for a real user? It is a required stage of every task. A web app gets a browser walk through its documented journey. A project with no journey document gets its real entry point run instead (the command or request recorded under `### Running` in `technology.md`, or one verify finds in `package.json`, `pyproject.toml`, a `Makefile` or the main file), with the task's user-visible acceptance criteria checked against what comes back. Either way it writes a report, `.sparkle/e2e/e2e-<slug>.md`, and then a short **capture** of how the task went (below). The lint, type, build and test checks run inside `/sparkle:build`, and the taxonomy lint runs at the end of `/sparkle:spec` (or by hand with `bash scripts/taxonomy-lint.sh <task-file>`). `/sparkle:verify e2e <slug>` still works for this major version: it prints a notice and runs the same walk.
 
-A human can drop verify for a task by writing a `**Verify dropped**: <reason>` line in the task file (a docs-only change, say). Close accepts that line in place of a passing report.
+Scout can drop verify for a task (a docs-only change, say) by listing `verify: <reason>` in the task's `dropped` in the graph. Dropping it is something only a human approves: the gate prints `approval  required` and the reason is shown in its own marked row. Close accepts that approved drop in place of a passing report; a `**Verify dropped**` line in the task file no longer counts.
 
 **The capture.** When a run ends without a FAIL, verify writes `.sparkle/reflection/<slug>-capture.md`: numbers copied from records that already exist (Trust Ledger, fix-loop logs, token usage), the lessons and technical debt those records support, and a 1 to 5 rating you give once. A run that FAILs writes none.
 
@@ -1268,7 +1268,7 @@ Session logs and telemetry are written only when `SPARKLE_SESSION_LOGS=1` is set
 /sparkle:close <slug> [--offline]
 ```
 
-Needs the capture from `/sparkle:verify` on the branch (or a human-written `**Verify dropped**` line). Does six things: writes a close-out document to `.sparkle/completed/`; consolidates learnings into `_learned/`; marks the task COMPLETE; routes bookkeeping; opens (or extends) the feature branch's PR to the target branch; and cleans up the worktree. **It never merges into a protected branch locally.** The PR body leads with intent, then the story, then verification, then the trust package (section 21). A script checks the body shape. Read the PR link it prints, and merge when happy.
+Needs the capture from `/sparkle:verify` on the branch (written even when the graph dropped verify). Does six things: writes a close-out document to `.sparkle/completed/`; consolidates learnings into `_learned/`; marks the task COMPLETE; routes bookkeeping; opens (or extends) the feature branch's PR to the target branch; and cleans up the worktree. **It never merges into a protected branch locally.** The PR body leads with intent, then the story, then verification, then the trust package (section 21). A script checks the body shape. Read the PR link it prints, and merge when happy.
 
 ### `/sparkle:c4` — map a codebase
 

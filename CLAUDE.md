@@ -207,6 +207,7 @@ sparkle/
 │   ├── closeout-usage.sh        # a close-out's usage lines: models, tokens used, Scout's estimate beside them (Phase 97)
 │   ├── capture-facts.sh         # the numbers half of verify's capture: Trust Ledger, guard log, fix loops, usage (Phase 101)
 │   ├── commit-guard.sh          # commit-integrity gate for /sparkle:build Step 11 and /sparkle:task's no-spec path
+│   ├── step-dropped.sh          # did Scout's approved graph drop a step, and why; /sparkle:close and /sparkle:verify ask it about verify
 │   ├── worktree-setup.sh        # worktree creation, as a gate rather than an agent's free-hand git
 │   ├── pr-body-guard.sh         # PR bodies against pr-conventions.md § 1; also run by CI
 │   ├── rules-safety-guard.sh    # safety scan over user-supplied agent-rule files
@@ -218,6 +219,7 @@ sparkle/
 │   ├── futures-ledger.sh        # appends one structural reading per archived task, reports trends
 │   ├── hello-world-check.sh     # pre-PR mechanical smoke over the Hello World benchmark fixture
 │   ├── lib/taxonomy-sets.sh     # shared reader for canonical-taxonomy.md's closed sets
+│   ├── lib/approved-graph.sh    # where Scout's approved graph is (tree, metadata branch, admin tip) and what it dropped; C6 and step-dropped.sh share it
 │   └── lib/*.awk                # shared strict-subset parsers: Scout's graph, a task file's phases
 ├── hooks/                  # PreToolUse / PostToolUse / PermissionRequest / SessionEnd hooks
 │   ├── hooks.json                    # which script runs on which event and tool matcher
@@ -267,11 +269,12 @@ goes through **Scout** (`context/scout.md`): `scout-agent` traces it through the
 proposes a split, `scripts/scout-measure.sh` measures each task's files, and
 `scripts/scout-graph-check.sh` gates the graph — fields, no loops, every task under its
 context budget (40% of the window by default). A human approves the graph, unless it is one task
-that drops no quality step: the gate prints `approval  silent` for that, and it is saved without a
-question and shown. It is saved as `tasks:` in `.sparkle/roadmap/<feat-slug>.md`. Each task also lists the steps it
+that drops no quality step and keeps `verify`: the gate prints `approval  silent` for that, and it is
+saved without a question and shown. It is saved as `tasks:` in `.sparkle/roadmap/<feat-slug>.md`. Each task also lists the steps it
 keeps (`steps`) and the steps it drops, each with a one-line reason (`dropped`); the closed set is
 `spec`, `design`, `build`, `verify`, `close` and build's quality steps (`tests-first`, `verifier`,
-`standards`, `adversarial`). A dropped quality step is shown to the human in its own marked row.
+`standards`, `adversarial`). A dropped quality step, or a dropped `verify`, is shown to the human in its
+own marked row.
 There is no route field (removed in v15.0.0, ROADMAP.md Phase 100). The steps a task keeps say
 which command starts it:
 
