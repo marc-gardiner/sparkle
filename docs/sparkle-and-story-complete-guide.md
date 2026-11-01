@@ -1,6 +1,6 @@
 # Sparkle and Story Complete — The Complete User Guide
 
-**Covers:** Sparkle 15.0.0 (Claude Code plugin) · Story Complete engine 0.5.0, schema 1.21
+**Covers:** Sparkle 15.0.1 (Claude Code plugin) · Story Complete engine 0.5.0, schema 1.21
 **Written:** 2026-10-21, from the two repositories as they stand today
 
 This guide explains every feature of both tools, how to set each one up, how to use them together, and where each one stops. Where something is planned but not built, it says so.

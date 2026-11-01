@@ -766,6 +766,97 @@ GRAPH
   run_guard "$F13"
   expect_exit 0
 
+# A graph still waiting on the admin PR is not in the task branch's tree. The task file is
+# written by the model, so C6 reads Scout's approved graph where the other readers do -- the
+# metadata branch, then the chore/sparkle-admin tip -- and trusts the task file's copy only when
+# no graph has the entry (commands/task.md Step 1, context/scout.md S6).
+
+# graph_on_branch <repo> <branch> <dropped-line> [<slug>] -- cuts <branch> from the commit before
+# the task branch's tip and commits a feat-x graph there with one entry (slug default: demo),
+# then returns to the task branch.
+graph_on_branch() {
+  local repo="$1" branch="$2" dropped="$3" slug="${4:-demo}" cur
+  cur=$(git -C "$repo" rev-parse --abbrev-ref HEAD)
+  git -C "$repo" checkout -qb "$branch" "$cur~1"
+  mkdir -p "$repo/.sparkle/roadmap"
+  printf -- '---\nversion: next\nstatus: planned\ntasks:\n  - slug: %s\n    dropped: %s\n---\n\n# Feature\n' \
+    "$slug" "$dropped" > "$repo/.sparkle/roadmap/feat-x.md"
+  git -C "$repo" add -A; git -C "$repo" commit -qm "graph on $branch"
+  git -C "$repo" checkout -q "$cur"
+}
+
+t "C6 no-spec: a graph only on the admin branch waives MORE than the task file claims -> the claim is ignored"
+  F15=$(mk_fast demo "[verifier: skip; standards: skip; adversarial: skip]")
+  graph_on_branch "$F15" chore/sparkle-admin "[]"
+  log_dispatch "$F15" build-tdd-agent demo
+  run_guard "$F15"
+  expect_exit 1
+  expect_out "no dispatch of build-verifier-agent"
+  expect_out "no dispatch of build-standards-agent"
+  expect_out "no dispatch of build-adversarial-verifier-agent"
+
+t "C6 no-spec: a graph only on the admin branch waives LESS than the task file claims -> its own drop is honoured"
+  F16=$(mk_fast demo "")
+  graph_on_branch "$F16" chore/sparkle-admin "[adversarial: a rename, nothing to mutate]"
+  for w in build-tdd-agent build-verifier-agent build-standards-agent; do log_dispatch "$F16" "$w" demo; done
+  run_guard "$F16"
+  expect_exit 0
+
+t "C6 no-spec: the remote-tracking admin ref is read too"
+  F17=$(mk_fast demo "[verifier: skip; standards: skip; adversarial: skip]")
+  graph_on_branch "$F17" chore/sparkle-admin "[]"
+  git -C "$F17" update-ref refs/remotes/origin/chore/sparkle-admin chore/sparkle-admin
+  git -C "$F17" branch -q -D chore/sparkle-admin
+  log_dispatch "$F17" build-tdd-agent demo
+  run_guard "$F17"
+  expect_exit 1
+  expect_out "no dispatch of build-verifier-agent"
+
+t "C6 no-spec: a graph only on the metadata branch (named in sparkle-config.md) is read"
+  F18=$(mk_fast demo "[verifier: skip; standards: skip; adversarial: skip]")
+  printf 'metadata_branch: sparkle-metadata    # truth lives here\nprotected_branches: [main]\n' > "$F18/.sparkle/sparkle-config.md"
+  git -C "$F18" add -A; git -C "$F18" commit -qm config
+  graph_on_branch "$F18" sparkle-metadata "[]"
+  log_dispatch "$F18" build-tdd-agent demo
+  run_guard "$F18"
+  expect_exit 1
+  expect_out "no dispatch of build-standards-agent"
+
+t "C6 no-spec: the metadata branch is looked at before the admin tip"
+  F19=$(mk_fast demo "")
+  printf 'metadata_branch: sparkle-metadata\n' > "$F19/.sparkle/sparkle-config.md"
+  git -C "$F19" add -A; git -C "$F19" commit -qm config
+  graph_on_branch "$F19" sparkle-metadata "[adversarial: a rename, nothing to mutate]"
+  git -C "$F19" checkout -q task/demo
+  graph_on_branch "$F19" chore/sparkle-admin "[]"
+  for w in build-tdd-agent build-verifier-agent build-standards-agent; do log_dispatch "$F19" "$w" demo; done
+  run_guard "$F19"
+  expect_exit 0
+
+t "C6 no-spec: a graph on another branch with no entry for this task is not an answer -> the task file's copy is the fallback"
+  F20=$(mk_fast demo "[adversarial: a rename, nothing to mutate]")
+  graph_on_branch "$F20" chore/sparkle-admin "[]" some-other-task
+  for w in build-tdd-agent build-verifier-agent build-standards-agent; do log_dispatch "$F20" "$w" demo; done
+  run_guard "$F20"
+  expect_exit 0
+
+t "C6 no-spec: found nowhere, the fallback still needs a reason for each dropped step"
+  F21=$(mk_fast demo "[adversarial:; verifier: ]")
+  graph_on_branch "$F21" chore/sparkle-admin "[]" some-other-task
+  for w in build-tdd-agent build-standards-agent; do log_dispatch "$F21" "$w" demo; done
+  run_guard "$F21"
+  expect_exit 1
+  expect_out "no dispatch of build-verifier-agent"
+  expect_out "no dispatch of build-adversarial-verifier-agent"
+
+t "C6 no-spec: found nowhere and no dropped line at all demands all four"
+  F22=$(mk_fast demo "")
+  graph_on_branch "$F22" chore/sparkle-admin "[]" some-other-task
+  run_guard "$F22"
+  expect_exit 1
+  expect_out "no dispatch of build-tdd-agent"
+  expect_out "no dispatch of build-adversarial-verifier-agent"
+
 t "C6 no-spec: a feature/ branch with no Implementation Roadmap is still untouched"
   F14=$(mk_repo)
   git -C "$F14" checkout -qb feature/demo
