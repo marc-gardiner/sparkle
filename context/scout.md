@@ -15,7 +15,9 @@ Three commands run this step, and only these three:
 | `/sparkle:roadmap feature create` | a feature added to the roadmap | the feature description |
 
 A one-file fix is not exempt: it becomes a graph of one task. That is the point — the same
-measurement decides that it is small.
+measurement decides that it is small. A graph of one task that drops no quality step has nothing
+left for a human to approve, so it is saved without a question and the human is shown the steps
+(S5); nothing else about it is special.
 
 Scout writes no task file. A task file is written when that task's session starts
 (intake, `/sparkle:task <task-slug>`), from its entry in the graph.
@@ -108,14 +110,28 @@ if this is a new feature. Then:
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/scout-graph-check.sh .sparkle/roadmap/<feat-slug>.md
 ```
 
-Exit 1 means fix and re-run; never show a failing graph to the human. An over-budget task (G8)
+Exit 1 means fix and re-run; never show a failing graph to the human, and never save one. An over-budget task (G8)
 is split into two tasks and both are re-measured. A dropped step with no reason (G12, G13), a
 step in neither list (G14) are fixed the same way. There is no override flag.
 
 On a pass the gate also prints one `note  DROPPED QUALITY STEP  <task>  <step>  <reason>` line
 for every quality step a task drops. Copy those lines into the table in S5; do not retype them.
+It then prints one `approval` line, `approval  silent` or `approval  required`, which S5 obeys.
 
 ### S5. Approval (the one human gate)
+
+The gate's last line before the verdict says whether there is anything for a human to approve
+(Phase 100, D4). It is the script's answer, not a judgment:
+
+- **`approval  silent`** — the graph is one task and drops no quality step (dropping `build` drops them
+  with it, so that does not count as silent). Save it without asking. The human is still shown what
+  will run: the same table as below, then `Quality steps dropped: none.` and the line
+  `Saved without a question: one task, every quality step kept. Say so if you want a step changed.`
+  The steps Scout dropped that are not quality steps (`spec`, `design`, each with its reason) are in
+  the table; they are what lets a small fix start at `/sparkle:task`. The human may still edit; an edit
+  that drops a quality step makes the gate print `approval  required`, and the rest of this page
+  applies.
+- **`approval  required`** — more than one task, or a quality step is dropped. Ask, as follows.
 
 Show the graph as a table — slug, goal, blocked by, steps dropped (each with its reason), files,
 measured tokens, estimate — and ask for approval. Then show the quality steps the graph drops, in
@@ -137,7 +153,7 @@ The human may edit any field, and dropping or restoring a step is an edit like a
 an edit, re-run S2 for any task whose `files` changed, then S4. Do not continue until the human
 approves and the gate passes.
 
-With no one to ask (a headless `claude -p` run), end the reply with the table, the marked block,
+With no one to ask (a headless `claude -p` run) and `approval  required`, end the reply with the table, the marked block,
 and a line that starts `DECISION_NEEDED: approve Scout graph` (add
 ` — includes dropped quality steps: <task>:<step>, ...` when there are any), and stop. The caller
 answers in the next turn — the benchmark harness does this from a declared resolution. Never
@@ -210,9 +226,8 @@ contain commas (it may not contain `;` or end in `]`). A task that drops steps l
     dropped: [spec: touches 1 file, no new behaviour; design: no open design question; adversarial: a rename, nothing to mutate]
 ```
 
-A one-task graph that keeps every step (`dropped: []`) is valid. It is the shape a request too
-small to scout will get when `/sparkle:task` writes its graph silently (Phase 100, D4); the gate
-accepts it today, and `/sparkle:task`'s front door is unchanged in this slice.
+A one-task graph that keeps every step (`dropped: []`) is valid, and so is one that drops only `spec` and
+`design`. Either one gets `approval  silent` from the gate and is saved without a question (S5).
 
 ## Which task is next
 

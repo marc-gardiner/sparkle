@@ -169,12 +169,12 @@ Let's walk through the simplest possible case — a quick fix — end to end.
 /sparkle:task Fix the typo in the welcome email subject line
 ```
 
-Scout reads the code, finds the one file involved, and shows you a one-row table: one task, `fix-typo-welcome-email-subject`, with the steps it skips (the specification and the design) and why. You approve it. Because it's a single no-spec task, Sparkle carries straight on:
+Scout reads the code, finds the one file involved, and shows you a one-row table: one task, `fix-typo-welcome-email-subject`, with the steps it skips (the specification and the design) and why. Because it's a single task and every check stays in, there is nothing for you to approve: Sparkle saves it without asking, shows you that table so you can see what will run, and carries straight on (say so if you want a step changed):
 
 - Creates a branch for it: `task/fix-typo-welcome-email-subject`
 - Writes a task file describing what's being done
 - Writes a test proving the correct subject line, fixes the code, and confirms the test now passes
-- Then runs the same checks a bigger task gets: a verifier (full test suite, build, lint), a standards check, and an adversarial verifier that tries to break the change. Scout can skip one of these for a task, and says why in the table you approve. No-spec tasks skip the specification, the design and the phase-by-phase approval, not the checks
+- Then runs the same checks a bigger task gets: a verifier (full test suite, build, lint), a standards check, and an adversarial verifier that tries to break the change. Scout can skip one of these for a task, and says why in a marked row you approve (a task that skips one is not saved silently). No-spec tasks skip the specification, the design and the phase-by-phase approval, not the checks
 
 ### Step 2: Verify
 

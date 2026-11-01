@@ -319,7 +319,8 @@ After installation, set up Sparkle in your project:
 Every request starts the same way. **Scout** reads the code the request touches, measures it, and
 splits the work into a graph of tasks, each sized to finish inside one session. You review the
 graph, edit it if you want, and approve it; it is saved in the roadmap feature file so the next
-session picks up the next task. Each task lists the steps it keeps and the steps it drops, with a
+session picks up the next task. A request that comes out as one task with every quality step kept
+has nothing left to approve, so it is saved without a question and you are shown the steps it will run. Each task lists the steps it keeps and the steps it drops, with a
 reason for every drop, and a dropped quality step (tests first, verifier, standards, adversarial)
 is shown in its own marked row so you cannot approve it by accident. Which command starts a task follows from the steps it keeps:
 
@@ -415,7 +416,7 @@ Sets up Sparkle for a new or existing project. For existing codebases, spawns ex
 There is no mutable registry file — the task list is `git ls-tree <metadata_branch> .sparkle/tasks/`, and in-flight work is discovered from `feature/*`/`task/*` branches.
 
 #### `/sparkle:task ["request" | task-slug]`
-With a request, runs Scout and saves the approved graph; if the graph is one no-spec task, carries straight on and does it. With a task slug, starts that no-spec task from its graph. A spec task starts at `/sparkle:spec <slug>` instead.
+With a request, runs Scout and saves the approved graph (a one-task graph that keeps every quality step is saved without a question, and its steps are shown); if the graph is one no-spec task, carries straight on and does it. With a task slug, starts that no-spec task from its graph. A spec task starts at `/sparkle:spec <slug>` instead.
 
 #### `/sparkle:roadmap [subcommand]`
 Manages the product roadmap with versions and features.
