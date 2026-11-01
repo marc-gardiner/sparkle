@@ -1,6 +1,6 @@
 # Sparkle and Story Complete — The Complete User Guide
 
-**Covers:** Sparkle 13.0.0 (Claude Code plugin) · Story Complete engine 0.5.0, schema 1.21
+**Covers:** Sparkle 14.0.0 (Claude Code plugin) · Story Complete engine 0.5.0, schema 1.21
 **Written:** 2026-10-21, from the two repositories as they stand today
 
 This guide explains every feature of both tools, how to set each one up, how to use them together, and where each one stops. Where something is planned but not built, it says so.
@@ -1081,7 +1081,7 @@ Every request goes to **Scout** before anything is built. Scout reads the code t
 
 An open design question becomes its own task, ahead of the tasks that need its answer.
 
-**A fast task does not call `/sparkle:build`.** `/sparkle:task` runs a *fast path*: one test-writing agent, one run of the affected tests, one commit. Pass `--full` and it hands off to the full build pipeline instead. `/sparkle:verify` and `/sparkle:close` are required: verify runs the finished work the way a user would and writes a short capture of how the task went, and close needs that capture, because its close-out document is what unblocks the next task. `/sparkle:reflect` is an optional deeper look.
+**A fast task does not call `/sparkle:build`.** `/sparkle:task` runs a *fast path*: the quality steps its task keeps (a test-writing agent and one run of the affected tests, then the verifier, the standards agent and the adversarial verifier), then one commit that `scripts/commit-guard.sh` checks. Pass `--full` and it hands off to the full build pipeline instead. `/sparkle:verify` and `/sparkle:close` are required: verify runs the finished work the way a user would and writes a short capture of how the task went, and close needs that capture, because its close-out document is what unblocks the next task. `/sparkle:reflect` is an optional deeper look.
 
 **A task that turns out bigger than Scout said** is stopped, not quietly grown. Re-split the feature with `/sparkle:roadmap feature scout <feat-slug>`.
 
@@ -1129,7 +1129,7 @@ Works out where your work stands and what to run next. If unsure, type this.
 /sparkle:task <description> [--slug <slug>] [--full]
 ```
 
-Scout sizes the request. If it is one small task, Sparkle makes a slug (`fix-typo-welcome-email-subject`), a branch (`task/fix-typo-welcome-email-subject`), and a task file. Then, in one pass: a test proving the correct behaviour, the fix, and a run of the affected tests. It commits and suggests `/sparkle:verify`. If the work is bigger, Scout splits it into several tasks for you to approve. `--full` runs the full build pipeline.
+Scout sizes the request. If it is one small task, Sparkle makes a slug (`fix-typo-welcome-email-subject`), a branch (`task/fix-typo-welcome-email-subject`), and a task file. Then, in one pass: a test proving the correct behaviour, the fix, a run of the affected tests, and the verifier, standards and adversarial checks (any one of which Scout may have dropped, with a reason you approved). It commits, the commit check confirms each kept check's agent ran, and it suggests `/sparkle:verify`. If the work is bigger, Scout splits it into several tasks for you to approve. `--full` runs the full build pipeline.
 
 If the project opted in to the Story Complete gate, this path is told to run it before committing (an instruction, not enforced yet; see section 27).
 
@@ -1678,8 +1678,8 @@ If your project keeps its spec as a Story Complete universe, Sparkle can refuse 
                                                         ▼
                             standards ─► adversarial ─► commit ─► human gate
                                                         │
- /sparkle:task (fast path) ── told to run the same check before it commits
-                              (an instruction, NOT enforced yet)
+ /sparkle:task (fast path) ── the verifier runs the same check; the commit check
+                              confirms the verifier ran (not what it decided)
 ```
 
 ### Set it up
