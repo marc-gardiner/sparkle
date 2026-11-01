@@ -18,7 +18,7 @@ fixture's missing remote). The three runs, each with `gate_passed: true` and
 
 Mean $2.09; the three sit between 18% below and 19% above it, inside the ±25–35%
 noise range below. Treat a cost difference under about 20% on this fixture as noise.
-It is a one-fast-task fixture, so it says nothing about the full route. It predates Scout, which adds a trace before the task starts. The prior FEAT-013/`ai-portal` anchor ($119.94, referenced in
+It is a one-task fixture whose task drops `spec`, so it says nothing about a task that keeps `spec`. It predates Scout, which adds a trace before the task starts. The prior FEAT-013/`ai-portal` anchor ($119.94, referenced in
 `docs/orchestrator-cost-findings.md`) is orphaned, not reproduced —
 that project isn't reachable from this repo. Do not try to recreate its
 exact numbers against the Hello World fixture; they measure different

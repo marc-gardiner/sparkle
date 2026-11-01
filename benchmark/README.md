@@ -15,11 +15,11 @@ anchored on a small, disposable fixture checked into this repo:
 at a fixed base commit.
 
 **This orphans the old $119.94 FEAT-013 anchor.** That's a deliberate
-trade, not an oversight: a one-fast-task fixture is cheap enough to run *repeatedly*,
+trade, not an oversight: a one-task fixture (a task that drops `spec`) is cheap enough to run *repeatedly*,
 which the original design needed and never had — `docs/orchestrator-cost-findings.md`
 recorded ±25–35% single-run variance
 that only repeat runs can resolve. A fixture too expensive to repeat can't
-fix that. A heavier fixture, whose Scout graph has full-route and design tasks, can be added later under
+fix that. A heavier fixture, whose Scout graph has tasks that keep `spec`, and design tasks, can be added later under
 `benchmark/fixtures/` for work the Hello World fixture is too small to
 exercise (`/sparkle:design`, multi-phase plans) — swap `commands` in the
 config for that fixture's sequence.
@@ -128,8 +128,9 @@ bash scripts/hello-world-check.sh
 - **Baselined 2026-10-28.** `benchmark/baselines/hello-world-9.3.1.json` is run c
   of three on the Hello World fixture ($1.72, $2.49, $2.07; all gates passed,
   rates verified). The spread is within the ±25–35% noise range, so read a
-  cost difference under about 20% on this fixture as noise. It covers the fast
-  route only; full-route comparisons need a heavier fixture. It predates Scout
+  cost difference under about 20% on this fixture as noise. It covers only a
+  task that drops `spec` (the no-spec path, started with `/sparkle:task`); a task
+  that keeps `spec` (started with `/sparkle:spec`) needs a heavier fixture. It predates Scout
   (10.0.0), which adds one Opus trace before the task starts, so a 10.x run is
   not comparable with it until it is re-baselined. The first live run
   (2026-08-18, 91 turns) confirmed the command → agent → worktree → commit
