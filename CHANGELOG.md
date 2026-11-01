@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Phase 100 (ROADMAP.md) is closed. No shipped behaviour changes here, so there is no version bump.
+
+### Changed
+
+- **Benchmark docs use the new words** (PR #207). `benchmark/README.md`,
+  `benchmark/baselines/README.md` and the `benchmark/harness.py` comments say a task that drops
+  `spec` (the no-spec path, started with `/sparkle:task`) and a task that keeps `spec` (started
+  with `/sparkle:spec`), not "fast" and "full route". Nothing parses that text.
+- **ROADMAP.md.** Phase 100 is collapsed to a one-line summary and its summary-table row says
+  shipped. The "Put `verify` in the step list" item under Phase 101 no longer waits on Phase 100.
+  The Hello World fixture's "one fast task" wording moved to Phase 101's baseline re-record item.
+
+### Decided
+
+- **Silent graph approval (D4).** "Silent" means one task and no quality step dropped, and the
+  gate (`scripts/scout-graph-check.sh`, its `approval` line) decides, not the model. It does not
+  mean the task drops nothing: Scout still drops `spec` and `design` for a task of at most 3 files
+  with no open design question, and the table shows that. Only dropping a quality step (or a graph
+  of more than one task) goes to the human.
+- **Out of scope, on purpose.** There is no fixed catalogue of plan patterns. Scout derives the
+  steps from the task; it does not pick from a menu.
+- **The Hello World fixture's wording is left for the baseline re-record.** The fixture's
+  `CLAUDE.md` and `.sparkle/product.md` still say "one fast task". The model reads them during a
+  benchmark run, so editing them changes what is measured; they are reworded with the re-record
+  (ROADMAP.md Phase 101).
+
 ## [15.1.0] - 2026-11-01
 
 Phase 100 (ROADMAP.md), D4: a request that Scout turns into one task with every quality step kept
