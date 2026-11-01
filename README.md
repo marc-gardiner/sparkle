@@ -141,7 +141,7 @@ Tests are written before code. Code review happens before commit. No shortcuts, 
 
 Sparkle never loads everything at once. Commands start lean and **pull in context only when needed**:
 
-- **Fast task?** Tests first, then the same checks a full task gets (verifier, standards, adversarial), no planning framework
+- **No-spec task?** Tests first, then the same checks a spec task gets (verifier, standards, adversarial), no planning framework
 - **Design task?** Load architecture patterns, creative methodologies
 - **Test failing?** Escalate to Opus with debugging context
 
@@ -321,22 +321,22 @@ splits the work into a graph of tasks, each sized to finish inside one session. 
 graph, edit it if you want, and approve it; it is saved in the roadmap feature file so the next
 session picks up the next task. Each task lists the steps it keeps and the steps it drops, with a
 reason for every drop, and a dropped quality step (tests first, verifier, standards, adversarial)
-is shown in its own marked row so you cannot approve it by accident. Each task also has a route:
+is shown in its own marked row so you cannot approve it by accident. Which command starts a task follows from the steps it keeps:
 
 ```
 request ──► Scout ──► you approve the graph ──► one task at a time:
 
-  fast (≤3 files, no open design question):   /sparkle:task <slug> → /sparkle:verify → /sparkle:close
-  full:                                       /sparkle:spec <slug> → (/sparkle:design) → /sparkle:build
-                                              → /sparkle:verify → /sparkle:close
+  drops spec (small, no open design question): /sparkle:task <slug> → /sparkle:verify → /sparkle:close
+  keeps spec:                                  /sparkle:spec <slug> → (/sparkle:design) → /sparkle:build
+                                               → /sparkle:verify → /sparkle:close
 
   /sparkle:reflect is an optional deeper look between verify and close.
 ```
 
-`/sparkle:go` tells you which task is ready next. These routes are the [ideas above](#the-ideas-behind-it)
+`/sparkle:go` tells you which task is ready next. These two paths are the [ideas above](#the-ideas-behind-it)
 applied to scope: the depth of the workflow matches the measured size of the task, not a guess.
 
-On the fast route there is no separate build step: `/sparkle:task`'s default fast path runs the
+For a task that drops spec there is no separate build step: `/sparkle:task`'s default no-spec path runs the
 quality steps the task keeps — the TDD agent and one affected-test run, then the verifier (which
 also runs the spec check below, when the project set a Story Complete `universe_path`), the
 standards agent and the adversarial verifier — so implementation has already happened when the
@@ -363,19 +363,19 @@ when its branch exists — so nothing has to be kept up to date by hand.
 
 ### Commands
 
-| Command | Purpose | Route |
+| Command | Purpose | Tasks |
 |---------|---------|-------|
 | `/sparkle:go` | Entrypoint — infers the next action from git state and names the next ready task; `status`, `continue`, `cd <slug>`, `cleanup` | All |
 | `/sparkle:brainstorm` | Talk an idea into an approved design, then a Scout graph | All |
 | `/sparkle:ignite` | Set up Sparkle for a project | - |
 | `/sparkle:ignite e2e` | E2E configuration setup (one-time) | - |
 | `/sparkle:ignite ux` | Scaffold ux-patterns.md (template + optional live walk) | - |
-| `/sparkle:task` | Scout a request into tasks, or start a fast task | fast |
+| `/sparkle:task` | Scout a request into tasks, or start a no-spec task | drop spec |
 | `/sparkle:roadmap` | Manage features, their graphs, and versions | All |
-| `/sparkle:spec` | Write one full task's specification | full |
-| `/sparkle:research` | Evidence-driven research for high-ambiguity decisions | full / pre-planning |
+| `/sparkle:spec` | Write one spec task's specification | keep spec |
+| `/sparkle:research` | Evidence-driven research for high-ambiguity decisions | keep spec / pre-planning |
 | `/sparkle:design` | Design exploration | design tasks |
-| `/sparkle:build` | TDD implementation (one phase) | full |
+| `/sparkle:build` | TDD implementation (one phase) | keep spec |
 | `/sparkle:c4` | C4 architecture documentation (Code → Component → Container → Context) | Recommended after /sparkle:ignite on large brownfield codebases |
 | `/sparkle:verify` | Run the finished work the way a user would: a browser for a web app, the real command for anything else. Required for every task; ends by writing the capture | All |
 | `/sparkle:reflect` | Optional deeper look back at a finished task | All |
@@ -415,7 +415,7 @@ Sets up Sparkle for a new or existing project. For existing codebases, spawns ex
 There is no mutable registry file — the task list is `git ls-tree <metadata_branch> .sparkle/tasks/`, and in-flight work is discovered from `feature/*`/`task/*` branches.
 
 #### `/sparkle:task ["request" | task-slug]`
-With a request, runs Scout and saves the approved graph; if the graph is one fast task, carries straight on and does it. With a task slug, starts that fast task from its graph. A full task starts at `/sparkle:spec <slug>` instead.
+With a request, runs Scout and saves the approved graph; if the graph is one no-spec task, carries straight on and does it. With a task slug, starts that no-spec task from its graph. A spec task starts at `/sparkle:spec <slug>` instead.
 
 #### `/sparkle:roadmap [subcommand]`
 Manages the product roadmap with versions and features.
@@ -469,7 +469,7 @@ TDD implementation workflow executing **one phase at a time**:
 
 Each phase's evidence (tests, mutation score, survivors, gate verdicts) is written to the task file's Trust Ledger, and `/sparkle:close` renders it into a one-screen **trust package** in the PR body.
 
-**Story Complete spec gate (opt-in).** If your project keeps its specification as a [Story Complete](https://github.com/marc-gardiner/story-complete) universe, set `universe_path` in `.sparkle/sparkle-config.md` (`## Story Complete`). Then `/sparkle:build` refuses to start until the universe exists and `nsm-validate` is installed, every phase's integration verification runs `nsm-validate` over the universe, and `/sparkle:task`'s fast path is told to run the same check before it commits — all through `scripts/spec-gate.sh`. The fast-path check is an instruction, not enforced: Test Continuity (Phase 18b) is meant to close that gap. A problem in the spec and a broken setup are reported as different results, and both stop the work. The check proves the universe is present and internally valid, not that the tests cover it (that is Test Continuity, ROADMAP.md Phase 18b). Leave the key empty and nothing changes.
+**Story Complete spec gate (opt-in).** If your project keeps its specification as a [Story Complete](https://github.com/marc-gardiner/story-complete) universe, set `universe_path` in `.sparkle/sparkle-config.md` (`## Story Complete`). Then `/sparkle:build` refuses to start until the universe exists and `nsm-validate` is installed, every phase's integration verification runs `nsm-validate` over the universe, and `/sparkle:task`'s no-spec path is told to run the same check before it commits — all through `scripts/spec-gate.sh`. The fast-path check is an instruction, not enforced: Test Continuity (Phase 18b) is meant to close that gap. A problem in the spec and a broken setup are reported as different results, and both stop the work. The check proves the universe is present and internally valid, not that the tests cover it (that is Test Continuity, ROADMAP.md Phase 18b). Leave the key empty and nothing changes.
 
 Human review required between phases for multi-phase tasks.
 

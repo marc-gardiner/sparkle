@@ -6,9 +6,6 @@ status: INITIALIZED
 
 # [slug]: [Task Title]
 
-<!-- Route is Scout's: fast or full, copied from this task's entry in the feature's
-     graph (taxonomy://SCOUT_TASK_FIELDS, context/scout.md). -->
-**Route**: [fast | full]
 <!-- Status is COARSE and binary: INITIALIZED until /sparkle:close flips it to
      COMPLETE. It is NOT the item's position — the task file records no
      position; git does (scripts/scout-ready.sh, the plan view). Do not
@@ -21,7 +18,7 @@ status: INITIALIZED
 
 ## Task Description
 
-[Full task description and context]
+[Spec task description and context]
 
 ## Specification
 

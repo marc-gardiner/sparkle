@@ -154,8 +154,8 @@ BRAINSTORM COMPLETE
 Feature:   <feat-slug> (<feature name>)
 Design:    creative/<feat-slug>-design.md
 Graph:     roadmap/<feat-slug>.md — <n> task(s), on chore/sparkle-admin
-Next task: <slug> (route <fast|full>)
+Next task: <slug>
 
-Next likely: /sparkle:task <slug>     (route fast)
-             /sparkle:spec <slug>     (route full)
+Next likely: /sparkle:task <slug>     (the task drops spec)
+             /sparkle:spec <slug>     (the task keeps spec)
 ```

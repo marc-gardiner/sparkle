@@ -43,7 +43,7 @@ How would you like to proceed? [1/2]:
 
 ```bash
 TARGET_BRANCH=[pr_target from sparkle-config.md, e.g., "main" or "dev"]
-BRANCH="[the active feature/<slug> branch (task/<slug> for a fast task) from the task file header]"
+BRANCH="[the active feature/<slug> branch (task/<slug> for a no-spec task) from the task file header]"
 ```
 
 ---

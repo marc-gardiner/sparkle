@@ -47,7 +47,7 @@ You receive your task context (slug, branch, phase, discovery projection, config
 
 Your dispatch prompt provides (variable task context — your methodology is this system prompt):
 - **slug** — the task slug (the task ID)
-- **branch** — `feature/<slug>` (or `task/<slug>` for a fast task)
+- **branch** — `feature/<slug>` (or `task/<slug>` for a no-spec task)
 - **flags** — `--offline` / `--fresh` pass-through (if any)
 - **Discovery projection** (if the caller ran discovery): in-flight index, worktree map, `metadata_branch`, `protected_branches`, `worktree_root`. If it is not supplied, run the Discovery sequence yourself (below).
 
@@ -105,8 +105,8 @@ build the next phase. Deltas:
   only` banner. If the caller already supplied a discovery projection, discovery
   does not run again.
 - Slug resolution requires a slug: `Usage: /sparkle:build <slug>`. The branch
-  is `feature/<slug>`, or `task/<slug>` for a fast task; if neither exists,
-  STOP with `Run /sparkle:spec first (or /sparkle:task for a fast task).`
+  is `feature/<slug>`, or `task/<slug>` for a no-spec task; if neither exists,
+  STOP with `Run /sparkle:spec first (or /sparkle:task for a no-spec task).`
 - The branch sync always runs — a build always continues an existing branch.
 - The phase gate executes the **Phase Gate: /sparkle:build** section of
   `phase-gates.md`: a populated Implementation Roadmap, required creative phases
@@ -132,7 +132,7 @@ repo default branch).
     │    └── Context line, discovery, clean tree, slug, sync, branch,
     │        phase gate, agent-rules index
     │
-    ├─── Step 0.5: Git Setup (inline fast path — P4)
+    ├─── Step 0.5: Git Setup (inline no-spec path — P4)
     │    └── Confirm worktree from the discovery map INLINE (no hop) — steady state
     │    └── Spawn Git Setup Agent ONLY when a worktree must be created
     │    └── Ensure on the active feature branch; return working path
@@ -345,12 +345,12 @@ Climb only as far as needed; each rung is more expensive than the last:
 
 ## Git Branch Strategy
 
-**Single Branch Per Feature** - All phases commit directly to the active feature branch (`feature/<slug>`, or `task/<slug>` for fast tasks — see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`). No phase branches, no inter-phase merging, and **never** a commit to a branch listed in `protected_branches`.
+**Single Branch Per Feature** - All phases commit directly to the active feature branch (`feature/<slug>`, or `task/<slug>` for no-spec tasks — see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`). No phase branches, no inter-phase merging, and **never** a commit to a branch listed in `protected_branches`.
 
 ```
 <metadata_branch>
   │
-  └── feature/<slug>  ←── Created by /sparkle:spec (task/<slug> by /sparkle:task for a fast task)
+  └── feature/<slug>  ←── Created by /sparkle:spec (task/<slug> by /sparkle:task for a no-spec task)
         │
         ├── commit: "Phase 1: [phase_name]"      ←── /sparkle:build phase 1
         ├── commit: "Phase 2: [phase_name]"      ←── /sparkle:build phase 2
@@ -367,7 +367,7 @@ Climb only as far as needed; each rung is more expensive than the last:
 - Human review happens after each phase commit (before next `/sparkle:build`)
 
 **Branch Naming Convention:**
-- Feature branch: `feature/<slug>` (created by /sparkle:spec); fast tasks: `task/<slug>` (created by /sparkle:task)
+- Feature branch: `feature/<slug>` (created by /sparkle:spec); no-spec tasks: `task/<slug>` (created by /sparkle:task)
 - Worktrees live under `worktree_root` from sparkle-config (see `${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` §Worktree Location), e.g. `~/sparkle-wt/<repo-slug>/feature-<slug>/`
 
 ## Sparkle Integration
@@ -387,7 +387,7 @@ There is no task registry file and no narrative progress log in v2 — the task 
 
 ## Orchestration Workflow
 
-### Step 0.5: Git Setup (inline fast path; subagent only to CREATE — P4)
+### Step 0.5: Git Setup (inline no-spec path; subagent only to CREATE — P4)
 
 **Purpose**: Verify the git worktree for the feature branch exists under `worktree_root` (create it if missing) and ensure we're on the feature branch.
 
@@ -411,7 +411,7 @@ IF the discovery worktree map lists a worktree for feature/<slug> (or task/<slug
     → (This is the steady state for phases 2..N and any re-run of a phase.)
 
 ELSE IF the branch does not exist at all (not in discovery index, not local/remote):
-    → STOP: "❌ No feature/<slug> branch. Run /sparkle:spec first (or /sparkle:task for a fast task)."
+    → STOP: "❌ No feature/<slug> branch. Run /sparkle:spec first (or /sparkle:task for a no-spec task)."
 
 ELSE (branch exists but no worktree yet — typically the FIRST build on this machine,
       or the worktree was pruned/removed):
@@ -441,7 +441,7 @@ spawned.)
 ```
 ## Your Task
 Verify git worktree and ensure on feature branch for: <slug>
-Feature branch: feature/<slug> (or task/<slug> for a fast task)
+Feature branch: feature/<slug> (or task/<slug> for a no-spec task)
 Current phase: [PHASE_NUMBER] of [TOTAL_PHASES]
 Phase name: [PHASE_NAME]
 
@@ -481,7 +481,7 @@ agent's JSON response as the tool result. Consume that return directly** (do not
 do not wait for a notification — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`).
 
 **If agent returns error (branch not found):**
-- Display error: "❌ No feature/<slug> branch. Run /sparkle:spec first (or /sparkle:task for a fast task)."
+- Display error: "❌ No feature/<slug> branch. Run /sparkle:spec first (or /sparkle:task for a no-spec task)."
 - **STOP** - Do not proceed with build
 
 **If agent succeeds:**
@@ -516,7 +516,7 @@ From the `.sparkle/tasks/<slug>.md` content read at the checkout, identify:
 - If multiple phases are incomplete, work on the FIRST unchecked phase only
 - Note how many total phases exist and which number you're working on
 
-**Log to user**: "Building phase: [phase name] (Phase [N] of [TOTAL], Route: [fast|full])"
+**Log to user**: "Building phase: [phase name] (Phase [N] of [TOTAL])"
 
 ---
 

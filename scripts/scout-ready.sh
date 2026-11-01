@@ -11,8 +11,9 @@
 #                `login-form` closed out. Done wins over a branch that lingers.
 #   in-progress  not done, and a task/<slug> or feature/<slug> branch exists, local or
 #                on origin (a remote-tracking ref: this script does not fetch; the
-#                caller's discovery step has). The route's own prefix is looked for
-#                first: task/ for fast, feature/ for full. Local before origin.
+#                caller's discovery step has). The prefix of the command that starts
+#                the task is looked for first: task/ when the task drops `spec`,
+#                feature/ when it keeps it. Local before origin.
 #   ready        not done, no branch, and every task in its blocked_by is done.
 #   blocked      not done, no branch, and some task in its blocked_by is not done.
 #
@@ -26,7 +27,7 @@
 #   step   the command to run next, worked out from what is on the branch tip. The
 #          first word is always the command; the rest says why. First rule that
 #          matches wins:
-#            full route
+#            a task that keeps spec
 #              plan                         no task file, or no phase that is not
 #                                           the template's placeholder
 #              design                       an open design (## Creative Phases) and
@@ -39,7 +40,7 @@
 #                                           (verify writes it last, once it passed or
 #                                           was dropped with a reason)
 #              close                        otherwise
-#            fast route
+#            a task that drops spec
 #              task                         no commit in <base>..<branch> touches
 #                                           anything outside .sparkle/
 #              verify                       no capture
@@ -51,8 +52,8 @@
 # A step the task dropped (its `dropped:` list in the graph, ROADMAP.md Phase 100) is never
 # the next step: with `design` dropped the design rule above is skipped, and with `verify`
 # dropped a task that has finished building is at close. The rest of the list is not read
-# here; scripts/scout-graph-check.sh is what checks it. The graph's `route` still picks
-# the branch prefix and which rule list applies, until a later slice of Phase 100 removes it.
+# here; scripts/scout-graph-check.sh is what checks it. Whether `spec` is dropped picks the
+# branch prefix and which rule list applies (the graph has no route field since Phase 100).
 #
 # For a done task it also says how the task was done, from its close-out on <ref>:
 #
@@ -68,13 +69,15 @@
 #     --ref <ref>    where close-out documents are read from (default: HEAD). Callers
 #                    pass the metadata branch, since that is where completed state lives.
 #     --base <ref>   what a branch's own commits are counted from, for its owner and the
-#                    fast route's change check (default: --ref). Callers pass
+#                    change check for a task that drops spec (default: --ref). Callers pass
 #                    origin/<pr_target>; when that is the metadata branch, --ref covers it.
 #
 # Output, tab-separated, one line per task in file order:
-#   <slug>  done|in-progress|ready|blocked  route  <blocked-by slugs not done, or ->
+#   <slug>  done|in-progress|ready|blocked  entry  <blocked-by slugs not done, or ->
 #           <branch or ->  <owner or ->  <step or ->  <model or ->  <tokens or ->
 #           <dropped steps, comma-separated, or ->
+# entry is the command that starts the task: `spec` when the task keeps spec, `task` when
+# it drops it. (This column held the graph's `route`, fast or full, before Phase 100.)
 # Columns are only ever appended, so a reader of the first ones keeps working.
 # then one line:
 #   next  <slug of the first ready task, or ->
@@ -156,10 +159,10 @@ dropped_of() {
 # is_dropped <csv> <step> — whether <step> is among the comma-separated names.
 is_dropped() { case ",$1," in *",$2,"*) return 0 ;; esac; return 1; }
 
-# branch_of <slug> <route> — the task's branch, as a short ref name, or nothing.
+# branch_of <slug> <entry> — the task's branch, as a short ref name, or nothing.
 branch_of() {
   local first=feature second=task p
-  [ "$2" = fast ] && { first=task; second=feature; }
+  [ "$2" = task ] && { first=task; second=feature; }
   for p in "$first" "$second"; do
     if git -C "$ROOT" rev-parse --verify --quiet "refs/heads/$p/$1" >/dev/null; then
       printf '%s' "$p/$1"; return
@@ -200,10 +203,10 @@ owner_of() {
   printf '%s%s' "$name" "$note"
 }
 
-# step_of <slug> <route> <branch> <dropped> — the rules are in the header, in the same order.
+# step_of <slug> <entry> <branch> <dropped> — the rules are in the header, in the same order.
 step_of() {
-  local s="$1" route="$2" b="$3" dropped="${4:--}"
-  if [ "$route" = fast ]; then
+  local s="$1" entry="$2" b="$3" dropped="${4:--}"
+  if [ "$entry" = task ]; then
     if [ -z "$(git -C "$ROOT" log --format= --name-only "$BASE..$b" -- . ':(exclude).sparkle' 2>/dev/null)" ]; then
       printf 'task'; return
     fi
@@ -263,10 +266,10 @@ usage_of() {
 next="-"
 for ((i = 1; i <= N; i++)); do
   s="${VAL[$i:slug]:-task-$i}"
-  route="${VAL[$i:route]:--}"
   dropped=$(dropped_of "$i")
+  if is_dropped "$dropped" spec; then entry=task; else entry=spec; fi
   if [ -n "${DONE[$s]+x}" ]; then
-    printf '%s\tdone\t%s\t-\t-\t-\t-\t%s\t%s\n' "$s" "$route" "$(usage_of "$s")" "$dropped"
+    printf '%s\tdone\t%s\t-\t-\t-\t-\t%s\t%s\n' "$s" "$entry" "$(usage_of "$s")" "$dropped"
     continue
   fi
   waiting=""
@@ -278,15 +281,15 @@ for ((i = 1; i <= N; i++)); do
     [ -n "$dep" ] || continue
     [ -n "${DONE[$dep]+x}" ] || waiting="${waiting:+$waiting,}$dep"
   done
-  branch=$(branch_of "$s" "$route")
+  branch=$(branch_of "$s" "$entry")
   if [ -n "$branch" ]; then
-    printf '%s\tin-progress\t%s\t%s\t%s\t%s\t%s\t-\t-\t%s\n' "$s" "$route" "${waiting:--}" \
-      "$branch" "$(owner_of "$branch")" "$(step_of "$s" "$route" "$branch" "$dropped")" "$dropped"
+    printf '%s\tin-progress\t%s\t%s\t%s\t%s\t%s\t-\t-\t%s\n' "$s" "$entry" "${waiting:--}" \
+      "$branch" "$(owner_of "$branch")" "$(step_of "$s" "$entry" "$branch" "$dropped")" "$dropped"
   elif [ -z "$waiting" ]; then
-    printf '%s\tready\t%s\t-\t-\t-\t-\t-\t-\t%s\n' "$s" "$route" "$dropped"
+    printf '%s\tready\t%s\t-\t-\t-\t-\t-\t-\t%s\n' "$s" "$entry" "$dropped"
     [ "$next" = "-" ] && next="$s"
   else
-    printf '%s\tblocked\t%s\t%s\t-\t-\t-\t-\t-\t%s\n' "$s" "$route" "$waiting" "$dropped"
+    printf '%s\tblocked\t%s\t%s\t-\t-\t-\t-\t-\t%s\n' "$s" "$entry" "$waiting" "$dropped"
   fi
 done
 printf 'next\t%s\n' "$next"

@@ -1,14 +1,14 @@
-# Fast path: the quality steps
+# No-spec path: the quality steps
 
-`/sparkle:task` Step 5 loads this page when it implements a task inline. It is the fast path's
+`/sparkle:task` Step 5 loads this page when it implements a task inline. It is the no-spec path's
 version of build Steps 3, 7, 8a and 8b (ROADMAP.md Phase 100). It does not restate those steps. It
 names the agent each one dispatches, the page that owns the prompt and the gate, and what differs
-because a fast task has no worktree, no phases and no human phase approval.
+because a no-spec task has no worktree, no phases and no human phase approval.
 
 **The agents are the build agents, dispatched the same way.** Each runs with its own contract
 (Phase 59: the verifier only runs and reports; Phase 61: the adversarial verifier returns evidence,
 not an opinion), at its own model tier, synchronously
-(`${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`). The fast path owns the gate decisions, as the
+(`${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`). The no-spec path owns the gate decisions, as the
 build orchestrator does. Nothing here is a lighter copy of an agent, because a copy is a second
 contract that can drift from the first.
 
@@ -25,7 +25,7 @@ reason is a step it demands.
 
 ## Order and dispatch
 
-| # | Step | Agent | Prompt and gate: follow this page | What differs on the fast path |
+| # | Step | Agent | Prompt and gate: follow this page | What differs on the no-spec path |
 |---|---|---|---|---|
 | 1 | `tests-first` | `build-tdd-agent` | `build-steps/step3-tdd.md` | One pass for the whole task. Record `BASE=$(git rev-parse HEAD)` first. |
 | — | affected tests | none | `affected-test-selection.md` | One run after the TDD agent. Unchanged. |
@@ -35,16 +35,16 @@ reason is a step it demands.
 
 Substitutions in every prompt template on those pages:
 
-- **Working directory**: the repo root, `git rev-parse --show-toplevel`. A fast task uses a direct
+- **Working directory**: the repo root, `git rev-parse --show-toplevel`. A no-spec task uses a direct
   branch, not a worktree.
 - **Phase name** (and "phase N of M"): the task's goal; there is one phase.
 - **The diff**: nothing is committed yet, so the three-dot form `git diff <base>...HEAD` shows
   nothing. Give the agent `git diff BASE` plus the untracked files from
   `git status --porcelain`, as the files changed.
-- **Acceptance criteria**: the graph entry's goal. Scout writes none for a fast task.
+- **Acceptance criteria**: the graph entry's goal. Scout writes none for a no-spec task.
 - **Add a `slug: <slug>` line** to each prompt, so `hooks/dispatch-record.sh` can attribute the
   dispatch even if the agent's working directory is not on `task/<slug>`.
-- **Where the Trust Ledger note goes**: the `## Quality Steps` block below. A fast task has no ledger.
+- **Where the Trust Ledger note goes**: the `## Quality Steps` block below. A no-spec task has no ledger.
 
 Run the steps in the order above, one at a time. A step runs on the final code, so any fix
 re-runs every step after it, and the one that found the problem.

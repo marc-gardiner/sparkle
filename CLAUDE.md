@@ -6,7 +6,7 @@ A Claude Code plugin implementing an agentic build workflow with structured task
 
 This plugin provides a complete development workflow system for Claude Code with:
 - **Slash commands** for task lifecycle management (one `/sparkle:go` entrypoint, one `/sparkle:brainstorm` conversational entrypoint + explicit aliases; `/sparkle:ignite` carries subcommands)
-- **Scout** — splits a request into a human-approved graph of session-sized tasks, each with a measured token budget, a route (fast or full) and the steps it keeps or drops
+- **Scout** — splits a request into a human-approved graph of session-sized tasks, each with a measured token budget and the steps it keeps or drops
 - **Subagent delegation** to specialized agents, to prevent context window overflow
 - **TDD enforcement** with batched test execution
 - **Progressive context loading** to minimize token usage
@@ -69,8 +69,8 @@ sparkle/
 │   ├── roadmap.md         # Product roadmap management
 │   ├── rules-index.md     # Agent-rules index generation
 │   ├── ship.md            # Moved to close: prints a redirect and stops (removed in the next major)
-│   ├── spec.md            # Specify one full task: acceptance criteria, tests, phases
-│   ├── task.md            # Scout a request into tasks; start a fast task
+│   ├── spec.md            # Specify one spec task: acceptance criteria, tests, phases
+│   ├── task.md            # Scout a request into tasks; start a no-spec task
 │   └── verify.md          # Run the finished work the way a user would (the one verify job)
 ├── agents/                 # Subagent methodologies
 │   ├── build-orchestrator-agent.md   # runs one /sparkle:build phase pipeline as a subagent
@@ -143,7 +143,7 @@ sparkle/
 │   ├── cacheable-prompt-layout.md           # Stable-prefix-first dispatch prompts
 │   ├── output-token-discipline.md           # Terse mechanical output, delta state-tracking
 │   ├── affected-test-selection.md           # Run the tests a change can affect, not the suite
-│   ├── fast-quality-steps.md     # The quality steps /sparkle:task's fast path runs, and the commit check after them
+│   ├── task-quality-steps.md     # The quality steps /sparkle:task's no-spec path runs, and the commit check after them
 │   ├── agent-rules-loading.md   # How agent-rules/ + agent-rules-index.md reach a subagent
 │   ├── process-management.md    # Long-running process handling
 │   ├── brainstorming.md         # /sparkle:brainstorm conversational flow
@@ -200,13 +200,13 @@ sparkle/
 │   ├── investigation-guard.sh   # I1…I9 over a fix loop's iteration logs (I9: fix ceiling per loop); gates build Steps 6, 7, 8a, 8b
 │   ├── phase-approval-check.sh  # every built phase has its Trust Ledger evidence and an approved gate; gates build and reflect
 │   ├── adversarial-guard.sh     # AV1…AV6: every test the adversarial verifier keeps carries its clean-pass/variant-fail proof (build Step 8b)
-│   ├── spec-gate.sh             # opt-in Story Complete gate: nsm-validate over sparkle-config's universe_path (build entry, Step 7.4, task fast path)
+│   ├── spec-gate.sh             # opt-in Story Complete gate: nsm-validate over sparkle-config's universe_path (build entry, Step 7.4, task no-spec path)
 │   ├── scout-measure.sh         # Scout's script half: tokens, dependents and covering tests for a task's files (Phase 89)
-│   ├── scout-graph-check.sh     # G1…G16 over Scout's task graph: fields, budgets, blocked_by, no loops, measurements real, every step kept or dropped with a reason
+│   ├── scout-graph-check.sh     # G1…G15 over Scout's task graph: fields, budgets, blocked_by, no loops, measurements real, every step kept or dropped with a reason
 │   ├── scout-ready.sh           # the plan view: each task done (model, tokens) / in progress (owner, step) / ready / blocked, read from git
 │   ├── closeout-usage.sh        # a close-out's usage lines: models, tokens used, Scout's estimate beside them (Phase 97)
 │   ├── capture-facts.sh         # the numbers half of verify's capture: Trust Ledger, guard log, fix loops, usage (Phase 101)
-│   ├── commit-guard.sh          # commit-integrity gate for /sparkle:build Step 11 and /sparkle:task's fast path
+│   ├── commit-guard.sh          # commit-integrity gate for /sparkle:build Step 11 and /sparkle:task's no-spec path
 │   ├── worktree-setup.sh        # worktree creation, as a gate rather than an agent's free-hand git
 │   ├── pr-body-guard.sh         # PR bodies against pr-conventions.md § 1; also run by CI
 │   ├── rules-safety-guard.sh    # safety scan over user-supplied agent-rule files
@@ -237,16 +237,16 @@ sparkle/
 
 ## Commands
 
-| Command | Purpose | Route |
+| Command | Purpose | Tasks |
 |---------|---------|------------|
 | `/sparkle:go` | Start here. Works out where your work stands and what to run next. | All |
-| `/sparkle:task` | Fix a bug or make a change — Scout sizes it first, and a small one runs straight through | fast |
+| `/sparkle:task` | Fix a bug or make a change — Scout sizes it first, and a small one runs straight through | drop spec |
 | `/sparkle:brainstorm` | Talk a rough idea into a design and a graph of tasks that are ready to build | All |
-| `/sparkle:research` | Settle an open question with graded evidence before you commit to an approach. For choosing between approaches, not for recording a decision already made — use `/sparkle:design` for that | full / pre-planning |
+| `/sparkle:research` | Settle an open question with graded evidence before you commit to an approach. For choosing between approaches, not for recording a decision already made — use `/sparkle:design` for that | keep spec / pre-planning |
 | `/sparkle:roadmap` | Track what you're building and when — features, versions, releases | All |
-| `/sparkle:spec` | Write one full task's specification — its acceptance criteria, tests and phases — and get it approved. Fast tasks skip this and go straight to `/sparkle:task` | full |
+| `/sparkle:spec` | Write one spec task's specification — its acceptance criteria, tests and phases — and get it approved. No-spec tasks skip this and go straight to `/sparkle:task` | keep spec |
 | `/sparkle:design` | Explore a flagged design decision and record which option you chose, and why. For design tasks Scout split out, or a question a plan flagged; for settling an open technical question with outside evidence first, use `/sparkle:research` instead | design tasks |
-| `/sparkle:build` | Write the failing tests, then the code that passes them — one phase per run. For full tasks; a fast task runs through `/sparkle:task` instead | full |
+| `/sparkle:build` | Write the failing tests, then the code that passes them — one phase per run. For spec tasks; a no-spec task runs through `/sparkle:task` instead | keep spec |
 | `/sparkle:verify` | Run the finished work the way a user would — a browser for a web app, the real command for anything else | All |
 | `/sparkle:reflect` | Look back at finished work and record what the next task should do differently | All |
 | `/sparkle:close` | Close out the finished task, promote what it taught, and open the PR | All |
@@ -260,7 +260,7 @@ menu actually renders — this table is a copy, and copies drift.** It had alrea
 `c4` and `rules-index` entirely before v6.0.1 restored them. Change the frontmatter
 first, then this table. Removing the duplication outright is tracked in `ROADMAP.md`.
 
-## Scout and Routes
+## Scout and Steps
 
 There are no complexity levels (removed in v10.0.0, ROADMAP.md Phase 89). Every request
 goes through **Scout** (`context/scout.md`): `scout-agent` traces it through the code and
@@ -271,23 +271,23 @@ saved as `tasks:` in `.sparkle/roadmap/<feat-slug>.md`. Each task also lists the
 keeps (`steps`) and the steps it drops, each with a one-line reason (`dropped`); the closed set is
 `spec`, `design`, `build`, `verify`, `close` and build's quality steps (`tests-first`, `verifier`,
 `standards`, `adversarial`). A dropped quality step is shown to the human in its own marked row.
-Each task has a route, which is now derived from those lists (`fast` when `spec` is dropped) and
-is removed by the rest of ROADMAP.md Phase 100:
+There is no route field (removed in v15.0.0, ROADMAP.md Phase 100). The steps a task keeps say
+which command starts it:
 
-| Route | When Scout picks it | Workflow |
-|-------|---------------------|----------|
-| **fast** | At most 3 files, no open design question | `/sparkle:task <slug>` (implements inline) -> `/sparkle:verify` -> `/sparkle:close` |
-| **full** | Anything else | `/sparkle:spec <slug>` -> (`/sparkle:design`) -> `/sparkle:build` -> `/sparkle:verify` -> `/sparkle:close` |
+| The task | Typically | Workflow |
+|----------|-----------|----------|
+| **drops `spec`** | At most 3 files, no open design question | `/sparkle:task <slug>` (implements inline) -> `/sparkle:verify` -> `/sparkle:close` |
+| **keeps `spec`** | Anything else | `/sparkle:spec <slug>` -> (`/sparkle:design`) -> `/sparkle:build` -> `/sparkle:verify` -> `/sparkle:close` |
 
 An open design question becomes its own task, ahead of the tasks that need its answer.
 A task is done when `.sparkle/completed/<slug>-closeout.md` is on the metadata branch;
 `scripts/scout-ready.sh` reads that from git, so nothing records it by hand.
 
-**A fast task does not call `/sparkle:build`.** `/sparkle:task`'s fast path is the default:
+**A no-spec task does not call `/sparkle:build`.** `/sparkle:task`'s no-spec path is the default:
 it runs the quality steps its task keeps (the TDD agent and one affected-test run, then the
 verifier, standards and adversarial agents), commits, and runs `scripts/commit-guard.sh`, whose
 C6 refuses the commit if a kept step has no dispatch on record
-(`context/fast-quality-steps.md`). Implementation has already happened by
+(`context/task-quality-steps.md`). Implementation has already happened by
 the time the command returns, so there is no separate build step left to invoke. Pass
 `--full` and `/sparkle:task` hands off to `/sparkle:build` for the complete pipeline
 instead. `/sparkle:verify` and `/sparkle:close` are required: verify's capture is what close
@@ -377,7 +377,7 @@ Tests are written before implementation. The build workflow enforces:
 3. Standards Agent (Step 8a) checks conformance and security; Adversarial Verifier (Step 8b) attacks the tests — mutation + edge cases — before commit
 
 ### Story Complete Spec Gate (opt-in)
-A project that sets `universe_path` in `.sparkle/sparkle-config.md` gets its Story Complete universe validated by `nsm-validate` through one Tier 0 script, `scripts/spec-gate.sh`: at `/sparkle:build` entry (`--presence` — refuse to build without a universe), at Step 7.4 of every phase (the verifier reports a `spec:` line; the orchestrator decides), and on `/sparkle:task`'s fast path before it commits (an instruction there, not enforced — Phase 18b's Continuity check is the intended cover). `nsm-validate` exit 1 (the spec has a problem) and exit 2 (run wrong / nothing to validate) map to `FAIL` and `ERROR`, never one result; the script also refuses an empty universe itself, because Story Complete releases before its BUG-A03 fix report PASS over one. No key, no change. It proves the universe is present and internally valid — linking tests to the spec is Test Continuity, ROADMAP.md Phase 18b.
+A project that sets `universe_path` in `.sparkle/sparkle-config.md` gets its Story Complete universe validated by `nsm-validate` through one Tier 0 script, `scripts/spec-gate.sh`: at `/sparkle:build` entry (`--presence` — refuse to build without a universe), at Step 7.4 of every phase (the verifier reports a `spec:` line; the orchestrator decides), and on `/sparkle:task`'s no-spec path before it commits (an instruction there, not enforced — Phase 18b's Continuity check is the intended cover). `nsm-validate` exit 1 (the spec has a problem) and exit 2 (run wrong / nothing to validate) map to `FAIL` and `ERROR`, never one result; the script also refuses an empty universe itself, because Story Complete releases before its BUG-A03 fix report PASS over one. No key, no change. It proves the universe is present and internally valid — linking tests to the spec is Test Continuity, ROADMAP.md Phase 18b.
 
 ### One Prologue, Not Fifteen
 

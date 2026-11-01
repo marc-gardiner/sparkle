@@ -5198,17 +5198,25 @@ against them (G16), because `/sparkle:task` reads it.
 
 **Second slice shipped (14.0.0).** `/sparkle:task`'s fast path dispatches the build's own
 verifier, standards and adversarial agents (plus the TDD agent) for every quality step its task
-keeps (`context/fast-quality-steps.md`), and `scripts/commit-guard.sh` C6 refuses a fast task's
-commit when a kept step has no recorded dispatch. What is left:
+keeps (`context/task-quality-steps.md`), and `scripts/commit-guard.sh` C6 refuses a fast task's
+commit when a kept step has no recorded dispatch.
+
+**Third slice shipped (15.0.0).** The `route` field, `SCOUT_ROUTES` and G16 are gone, and "fast" and
+"full" are no longer names for kinds of task. `/sparkle:task`, `/sparkle:spec`, `/sparkle:go` and
+the plan view read `steps` / `dropped`: a task that keeps `spec` starts at `/sparkle:spec`, one that
+drops it at `/sparkle:task`. `scripts/scout-ready.sh`'s third column now says `spec` or `task`.
+`/sparkle:task --full` stays, as a flag. What is left:
 
 - [ ] **Read the approved graph, not a copy of it, when the graph is not on the task branch.** C6
       prefers the task's graph entry when the feature file is in the checked commit's tree, and
       otherwise reads the `dropped:` line `/sparkle:task` copied into the task file, which the
       model wrote. A graph still waiting on the admin PR is therefore the one case where a quality
       step can be waived by editing the task file (with a reason, but not an approved one).
-- [ ] **Remove `fast` and `full` from the commands, docs and taxonomy**
-      (`context/scout.md`, `commands/task.md`, `commands/spec.md`, `commands/go.md`, the guides),
-      and with them the `route` field, `SCOUT_ROUTES` and G16. `/sparkle:task` then reads `steps`.
+- [ ] **Finish the vocabulary in the benchmark.** `benchmark/README.md`, `benchmark/baselines/README.md`,
+      `benchmark/harness.py` comments and the Hello World fixture's `CLAUDE.md` and `product.md` still
+      say "one fast task" and "full-route". They are prose, nothing parses them, and they were left
+      alone because the benchmark and the fixture have their own baselines. Rename them with the
+      next change that re-runs the benchmark.
 - [ ] **Give a small request a one-task graph, written silently (D4).** The schema holds it
       already (`dropped: []`); `/sparkle:task`'s front door does not write it yet.
 - [ ] **Say what is deliberately out of scope.** No fixed catalogue of plan patterns: Scout derives

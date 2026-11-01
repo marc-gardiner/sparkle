@@ -269,7 +269,7 @@ Before processing any operation, verify Sparkle compatibility.
 Displays:
 - Summary statistics (total features, versions by status)
 - All versions with their features
-- All features with their status and their tasks (done / ready / blocked, route)
+- All features with their status and their tasks (done / ready / blocked, the command that starts it)
 - Features at `status: proposed` marked *(proposed — unassessed)* and counted
   separately from the backlog. `/sparkle:close` opened them (a threshold crossing or a
   promoted structural observation) and no one has scouted one yet, so they have no
@@ -279,7 +279,7 @@ Displays:
 End the display with:
 ```
 Next likely: the first ready task of the top planned feature in the active/next version —
-             /sparkle:task <task-slug> (route fast) or /sparkle:spec <task-slug> (route full)
+             /sparkle:task <task-slug> (it drops spec) or /sparkle:spec <task-slug> (it keeps spec)
              — or /sparkle:roadmap feature create [name] if the backlog is empty
 ```
 
@@ -353,7 +353,6 @@ tasks:
   - slug: subscriber-list-import
     goal: An editor can import a subscriber list from CSV
     blocked_by: []
-    route: full
     steps: [...]
     dropped: []
     ...
@@ -367,7 +366,7 @@ tasks:
 **Display after completion:**
 ```
 FEATURE CREATED: newsletter-distribution
-Version: next | Priority: medium | Tasks: 3 (next: subscriber-list-import, route full)
+Version: next | Priority: medium | Tasks: 3 (next: subscriber-list-import)
 Commit: roadmap(newsletter-distribution): Scout graph — 3 task(s) (chore/sparkle-admin)
 Admin PR: <URL — opened or extended>
 
@@ -633,10 +632,10 @@ version_progress = (complete_features / total_features) * 100
 
 ### `/sparkle:task` Integration
 - `/sparkle:task "<request>"` runs Scout too, and writes its graph to a feature file the same way
-- `/sparkle:task <task-slug>` starts a `fast` task from a graph
+- `/sparkle:task <task-slug>` starts a task that drops `spec` from a graph
 
 ### `/sparkle:spec` Integration
-`/sparkle:spec <task-slug>` starts a `full` task from a graph: it reads the task's entry from the feature file via `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (falling back to the `chore/sparkle-admin` tip for graphs pending merge) and writes the task file on the task's own `feature/<task-slug>` branch.
+`/sparkle:spec <task-slug>` starts a task that keeps `spec` from a graph: it reads the task's entry from the feature file via `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (falling back to the `chore/sparkle-admin` tip for graphs pending merge) and writes the task file on the task's own `feature/<task-slug>` branch.
 
 ### `/sparkle:build` Integration
 The task's branch is `feature/<task-slug>` (created at plan time); worktrees live under `worktree_root` from sparkle-config. Each task is one phase, sized by Scout to fit one session.

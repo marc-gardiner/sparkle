@@ -62,12 +62,12 @@ When you set Sparkle up in a project, it creates a `.sparkle/` folder. This isn'
 
 Before anything is built, **Scout** looks at what you asked for. It reads the actual code the work would touch, counts how big those files are, and splits the work into a short list of tasks — each one small enough for Claude to finish in one session without running out of room to think. If something needs a decision first ("how should this screen work?"), that decision becomes its own task, at the front of the list.
 
-You see the list as a table and approve it — or change it first. Sparkle saves it, so tomorrow (or a teammate) can pick up the next task without starting over. Each task gets one of two routes:
+You see the list as a table and approve it — or change it first. Sparkle saves it, so tomorrow (or a teammate) can pick up the next task without starting over. Each task lists the steps it keeps and the ones it drops, and that decides how much process it gets:
 
-| Route | What it looks like | How much process it gets |
+| The task | What it looks like | How much process it gets |
 |---|---|---|
-| **fast** | A typo, a broken link, a small fix — at most 3 files, nothing to decide | Minimal — jump straight to a tested fix |
-| **full** | Anything bigger, or anything that needs a decision | A specification, a design if needed, then build |
+| **drops the specification** | A typo, a broken link, a small fix — at most 3 files, nothing to decide | Minimal — jump straight to a tested fix |
+| **keeps the specification** | Anything bigger, or anything that needs a decision | A specification, a design if needed, then build |
 
 You never have to guess the size yourself — Scout measures it.
 
@@ -169,12 +169,12 @@ Let's walk through the simplest possible case — a quick fix — end to end.
 /sparkle:task Fix the typo in the welcome email subject line
 ```
 
-Scout reads the code, finds the one file involved, and shows you a one-row table: one task, `fix-typo-welcome-email-subject`, route **fast**, with the steps it skips (the specification and the design) and why. You approve it. Because it's a single fast task, Sparkle carries straight on:
+Scout reads the code, finds the one file involved, and shows you a one-row table: one task, `fix-typo-welcome-email-subject`, with the steps it skips (the specification and the design) and why. You approve it. Because it's a single no-spec task, Sparkle carries straight on:
 
 - Creates a branch for it: `task/fix-typo-welcome-email-subject`
 - Writes a task file describing what's being done
 - Writes a test proving the correct subject line, fixes the code, and confirms the test now passes
-- Then runs the same checks a bigger task gets: a verifier (full test suite, build, lint), a standards check, and an adversarial verifier that tries to break the change. Scout can skip one of these for a task, and says why in the table you approve. Fast tasks skip the specification, the design and the phase-by-phase approval, not the checks
+- Then runs the same checks a bigger task gets: a verifier (full test suite, build, lint), a standards check, and an adversarial verifier that tries to break the change. Scout can skip one of these for a task, and says why in the table you approve. No-spec tasks skip the specification, the design and the phase-by-phase approval, not the checks
 
 ### Step 2: Verify
 
@@ -299,9 +299,9 @@ Every command starts with `/sparkle:`. Arguments in `<angle brackets>` are requi
 | Command | What it does |
 |---|---|
 | `/sparkle:brainstorm <idea>` | Turn a rough idea into an approved design through conversation, then let Scout split it into tasks. |
-| `/sparkle:task "<request>"` | Scout any request into tasks; a single small task runs straight through. `/sparkle:task <task-slug>` starts a fast task from the list. |
+| `/sparkle:task "<request>"` | Scout any request into tasks; a single small task runs straight through. `/sparkle:task <task-slug>` starts a no-spec task from the list. |
 | `/sparkle:roadmap [subcommand]` | Manage the running list of features, their tasks, and releases (see table below). |
-| `/sparkle:spec <task-slug>` | Write the specification, tests and phases for one full task from Scout's list. This is the first stage of a full task. |
+| `/sparkle:spec <task-slug>` | Write the specification, tests and phases for one spec task from Scout's list. This is the first stage of a spec task. |
 | `/sparkle:research <question>` | Before committing to an approach on something genuinely uncertain, research it first — surveys documentation, real-world usage, and known pitfalls, then gives a verdict (adopt it / borrow the idea / treat it as a trap / decide later). Optional, used for higher-stakes unknowns. |
 | `/sparkle:design <slug>` | Explore and settle a design decision (how a screen should work, how a system should be structured, how a tricky algorithm should behave) before building. |
 
@@ -355,9 +355,9 @@ Any request:  /sparkle:task "<request>"  (or /sparkle:brainstorm, or /sparkle:ro
 
 Then, one task at a time (/sparkle:go names the next one):
 
-  fast task:  /sparkle:task <slug> (build happens automatically) → /sparkle:verify → /sparkle:close
+  no-spec task:  /sparkle:task <slug> (build happens automatically) → /sparkle:verify → /sparkle:close
 
-  full task:  /sparkle:spec <slug> → (/sparkle:design, if flagged) → /sparkle:build
+  spec task:  /sparkle:spec <slug> → (/sparkle:design, if flagged) → /sparkle:build
                 → /sparkle:verify → /sparkle:close
 
   Optional, between verify and close: /sparkle:reflect <slug> for a deeper look back.
@@ -467,7 +467,7 @@ Yes, if you turn it on. Put the folder that holds your universe in `.sparkle/spa
 | **Branch** | A separate, safe copy of the project for making changes without affecting the main version. |
 | **Commit** | A saved checkpoint of changes, with a short description of what changed. |
 | **Feature** | A planned piece of work tracked on the roadmap. Scout splits it into tasks. |
-| **Route** | A task's path: **fast** (small, nothing to decide — straight to a tested fix) or **full** (specification first). Scout picks it; you approve it. |
+| **Steps** | The steps a task keeps and the ones it drops, each drop with a reason. A task that drops the specification goes straight to a tested fix; one that keeps it gets the specification first. Scout writes the list; you approve it. |
 | **Scout** | The helper that reads the code a request touches, measures it, and splits the work into session-sized tasks for you to approve (see [§2](#2-five-ideas-worth-understanding-before-you-start)). |
 | **`.sparkle/` folder** | The `.sparkle/` folder — the project's shared, persistent record of context, decisions, and progress. |
 | **Phase** | One reviewable chunk of a multi-step build. Bigger features are split into several phases, each completed and checked before the next begins. |
