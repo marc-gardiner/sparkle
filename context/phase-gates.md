@@ -251,7 +251,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      ```
      **STOP** — do not proceed.
 
-2. **Verify ran, or a human dropped it with a reason** *(ROADMAP.md Phase 101)*
+2. **Verify ran, or Scout's approved graph dropped it with a reason** *(ROADMAP.md Phase 101)*
    - Read the report: `git show <branch>:.sparkle/e2e/e2e-<slug>.md`, and its `**Result**` field.
      It is the same path for a browser walk and an entry-point run.
    - `Result` is `PASS` or `PASS_WITH_MAJOR_FINDINGS` → the check passes.
@@ -264,19 +264,22 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      Resolution: Run /sparkle:build <slug> to fix them, then /sparkle:verify <slug> again.
      ```
      **STOP** — do not proceed.
-   - No report: look in the task file (`git show <branch>:.sparkle/tasks/<slug>.md`) for a
-     line `**Verify dropped**: <reason>` with a non-empty reason. Present → the check passes;
-     print `Verify dropped for <slug>: <reason>` so the close-out shows it. **Only a human
-     writes that line** (a docs-only change, say); no agent adds it to get past this gate.
-     It is an interim stand-in: Phase 100's step list replaces it with a reason on the dropped
-     step, and this line is deleted then.
+   - No report: ask the script whether the approved graph dropped `verify` for this task:
+     `bash ${CLAUDE_PLUGIN_ROOT}/scripts/step-dropped.sh . <slug> verify <branch>`. Exit 0 → the check passes; it printed the reason, so print
+     `Verify dropped for <slug>: <reason>` and the close-out shows it. Exit 1 → fall through to
+     the failure below. The script reads Scout's graph (the branch tip, the metadata branch,
+     then the `chore/sparkle-admin` tip), never a line in the task file. A dropped `verify`
+     makes `scripts/scout-graph-check.sh` print `approval  required`, so a human approved the
+     reason; no agent adds one to get past this gate.
    - Neither:
      ```
      PHASE GATE FAILED: <slug> has no verify report.
 
      Verify is a required stage. Run /sparkle:verify <slug>.
-     If the change has nothing to run (a docs-only change, say), add this line to the task
-     file yourself: **Verify dropped**: <one-line reason>
+     If the change has nothing to run (a docs-only change, say), have Scout's graph drop it:
+     add `verify: <one-line reason>` to the task's `dropped` list in
+     .sparkle/roadmap/<feat-slug>.md (and take `verify` out of its `steps`), and get the
+     graph approved (context/scout.md S5).
      ```
      **STOP** — do not proceed.
 

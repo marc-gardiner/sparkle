@@ -9,8 +9,8 @@ Two ways in, one command:
 
 - **`/sparkle:task "<request>"`** — a new request. Scout reads the code and splits it into a
   graph of session-sized tasks (`${CLAUDE_PLUGIN_ROOT}/context/scout.md`), and it is saved in the roadmap
-  feature file. A human approves the graph, unless it is one task that drops no quality step: the
-  gate says `approval  silent` for that, it is saved without a question, and the human is shown the steps
+  feature file. A human approves the graph, unless it is one task that drops no quality step and
+  keeps `verify`: the gate says `approval  silent` for that, it is saved without a question, and the human is shown the steps
   it will run. If the graph is one task that drops `spec`, this command carries straight on and
   does it, so a one-file fix is still one command.
 - **`/sparkle:task <task-slug>`** — start a task that drops `spec` from an approved graph. A task

@@ -223,7 +223,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **98** | A home for acceptance criteria | No longer gates a deletion (Phase 101 renames plan to spec, so the Spec Writer stays). Still settle it before Phase 87 fixes its registry entry shape, so "done" is defined once. |
 | **99** | A repo map at ignite, and C4 built from it by scripts where it can be | Independent to start. Scout is the first reader (Phase 89). The extraction-tool decision (awk, ctags or tree-sitter) comes first, because it decides whether Sparkle gains an install dependency. |
 | **100** | Scout justifies the steps a task skips; fast and full go away | **Shipped 2026-11-01 (13.0.0 to 15.1.0).** The step list is in the graph and its gate, a no-spec task runs every quality step it keeps (C6 refuses a commit that skipped one), `route` is removed, and a one-task graph that drops no quality step is saved without a question. |
-| **101** | Four stages: spec, build, verify, close | **Decided 2026-10-30 (Marc).** `plan` becomes `spec`, `ship` becomes `close`, verify is a required stage that adapts to the project, learn folds into verify and close, and `reflect` stays optional. Take it with 89's remaining work and ahead of 79, whose inventory it shrinks. Released in 12.0.0; two items are open (verify in the step list, waits on 100; the Hello World run and baselines). |
+| **101** | Four stages: spec, build, verify, close | **Decided 2026-10-30 (Marc).** `plan` becomes `spec`, `ship` becomes `close`, verify is a required stage that adapts to the project, learn folds into verify and close, and `reflect` stays optional. Take it with 89's remaining work and ahead of 79, whose inventory it shrinks. Released in 12.0.0; `verify` in the step list shipped in 16.0.0. One item is open: the Hello World run and baselines. |
 
 **Phases 27–34 have no ordering constraint among themselves.** They are numbered so the file has
 one sequence, but any of them can be taken in any order once Phase 14 (the harness) and the
@@ -5218,12 +5218,6 @@ what Phase 89's scouting reports are made from. Turning the capture into learned
 close (Phase 88's checkable-or-judgment sort, Phase 71's learner log and Phase 72's consolidation
 all attach there).
 
-- [ ] **Put `verify` in the step list (Phase 100 built the list in 15.1.0, so this is unblocked).** Done so far: the non-web
-      entry-point run, `technology.md`'s `### Running` subsection (D1), verify shown on both
-      routes, and close's gate (a verify report that is not FAIL, or a human-written
-      `**Verify dropped**: <reason>` line in the task file). Left: add `verify` to every task's
-      step list, make the dropped step's reason replace the interim
-      line, and delete that line from `phase-gates.md`'s close gate.
 - [ ] **Run the Hello World check and re-record its baselines.** Run
       `bash scripts/hello-world-check.sh` (it drives a real `claude` session). Then re-record the
       Hello World baselines in `benchmark/baselines/`: they were recorded with `reflect` in the

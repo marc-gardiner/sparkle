@@ -429,7 +429,7 @@ Recommended placement, by whether the task keeps `spec`:
 
 **Neither path is auto-invoked by `/sparkle:verify`.** Report and exit; user drives next.
 
-`/sparkle:close` requires a verify report that is not FAIL, or a human-written `**Verify dropped**: <reason>` line in the task file (`phase-gates.md` § Phase Gate: /sparkle:close, check 2).
+`/sparkle:close` requires a verify report that is not FAIL, or a graph that drops `verify` with an approved reason (`phase-gates.md` § Phase Gate: /sparkle:close, check 2).
 
 ---
 

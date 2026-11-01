@@ -1,0 +1,84 @@
+# Reads what Scout's approved graph says a task dropped. Sourced, not run.
+# Shared by scripts/commit-guard.sh (C6: which quality steps a no-spec task owes) and
+# scripts/step-dropped.sh (which /sparkle:close and /sparkle:verify ask whether `verify`
+# was dropped), so the two cannot disagree about where the graph is.
+#
+# The caller sets two variables first:
+#   WT   a worktree (or any checkout) of the repository
+#   REF  the commit whose tree to read first (default HEAD)
+
+# ag_excused_steps -- stdin: a `dropped` value like `[spec: why; adversarial: why]`.
+# Prints each step dropped WITH a non-empty reason, one per line. A step named with no
+# reason excuses nothing: scripts/scout-graph-check.sh G12/G13 refuse that graph, so a
+# reader must not treat it as approved either.
+ag_excused_steps() {
+  sed -e 's/^[[:space:]]*\[//' -e 's/\][[:space:]]*$//' | awk -v RS=';' '
+    { i = index($0, ":"); if (i == 0) next
+      st = substr($0, 1, i - 1); rs = substr($0, i + 1)
+      gsub(/^[[:space:]]+|[[:space:]]+$/, "", st); gsub(/^[[:space:]]+|[[:space:]]+$/, "", rs)
+      if (rs != "") print st }'
+}
+
+# ag_reason_of <step> -- stdin: a `dropped` value. Prints the reason given for <step> and
+# exits 0, or prints nothing and exits 1 when <step> is not in it or has no reason.
+ag_reason_of() {
+  sed -e 's/^[[:space:]]*\[//' -e 's/\][[:space:]]*$//' | awk -v RS=';' -v want="$1" '
+    { i = index($0, ":"); if (i == 0) next
+      st = substr($0, 1, i - 1); rs = substr($0, i + 1)
+      gsub(/^[[:space:]]+|[[:space:]]+$/, "", st); gsub(/^[[:space:]]+|[[:space:]]+$/, "", rs)
+      if (st == want && rs != "") { print rs; found = 1; exit } }
+    END { exit found ? 0 : 1 }'
+}
+
+# ag_frontmatter_value <key> -- stdin: a file; prints the value of `<key>:` from its frontmatter.
+ag_frontmatter_value() {
+  awk -v k="$1" '
+    NR == 1 { if ($0 != "---") exit; next }
+    $0 == "---" { exit }
+    index($0, k ":") == 1 { v = substr($0, length(k) + 2); sub(/^[[:space:]]+/, "", v); sub(/[[:space:]]+$/, "", v); print v; exit }'
+}
+
+# ag_graph_dropped <slug> -- stdin: a roadmap feature file. Prints the `dropped` value of the
+# entry for <slug> (exit 0), or prints nothing and exits 1 when the file has no such entry.
+ag_graph_dropped() {
+  awk -f "$(dirname "${BASH_SOURCE[0]}")/scout-graph-parse.awk" 2>/dev/null \
+    | awk -F'\t' -v s="$1" '
+        $1 == "F" && $4 == "slug" && $5 == s { want[$2] = 1 }
+        $1 == "F" && $4 == "dropped" { d[$2] = $5 }
+        END { for (i in want) if (i in d) { print d[i]; exit } exit 1 }'
+}
+
+# ag_approved_dropped <slug> <feature> -- the `dropped` value from Scout's graph, wherever the
+# graph is. Prints it and exits 0, or exits 1 when no graph has an entry for <slug>.
+# Looked up in the same places the other readers look (commands/task.md Step 1, context/scout.md S6):
+#   1. the checked commit's own tree
+#   2. the metadata branch (its name is `metadata_branch:` in the tree's sparkle-config.md)
+#   3. the chore/sparkle-admin tip, where a graph waits until its admin PR merges
+# For 2 and 3 the remote-tracking ref is tried first because it is the fresher one.
+ag_approved_dropped() {
+  local slug="$1" feature="$2" mb ref gf out
+  mb=$(git -C "$WT" show "$REF:.sparkle/sparkle-config.md" 2>/dev/null | tr -d '\r' \
+    | awk '/^metadata_branch:/ { v = $2; sub(/#.*/, "", v); print v; exit }')
+  case "$mb" in ""|*[!A-Za-z0-9._/-]*) mb="" ;; esac
+  for ref in "$REF" ${mb:+"origin/$mb" "$mb"} origin/chore/sparkle-admin chore/sparkle-admin; do
+    # Resolve the name to a commit id first. Under Git Bash on Windows, an argument like
+    # `chore/sparkle-admin:.sparkle/roadmap/x.md` (a slash before the colon) is rewritten as a
+    # path list before git sees it, so `git show` of a slashed branch name fails there. A
+    # commit id has no slash, so `<id>:<path>` is passed through untouched.
+    ref=$(git -C "$WT" rev-parse --verify --quiet "$ref^{commit}" 2>/dev/null) || continue
+    gf=$(git -C "$WT" show "$ref:.sparkle/roadmap/$feature.md" 2>/dev/null | tr -d '\r')
+    [ -n "$gf" ] || continue
+    if out=$(printf '%s\n' "$gf" | ag_graph_dropped "$slug") && [ -n "$out" ]; then
+      printf '%s\n' "$out"; return 0
+    fi
+  done
+  return 1
+}
+
+# ag_task_feature <slug> -- the feature slug in the task file at $REF, or nothing.
+ag_task_feature() {
+  local feature
+  feature=$(git -C "$WT" show "$REF:.sparkle/tasks/$1.md" 2>/dev/null | tr -d '\r' | ag_frontmatter_value feature)
+  case "$feature" in ""|*[!a-z0-9-]*) return 1 ;; esac
+  printf '%s\n' "$feature"
+}

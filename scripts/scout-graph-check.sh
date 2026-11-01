@@ -64,15 +64,21 @@
 #                    without a word, which is the thing the reasons exist to stop.
 #                    The quality steps are exempt when `build` is dropped.
 #   G15 needs-build  no quality step is kept while `build` is dropped
-# On PASS the gate also prints one `note` line per dropped quality step, so the
-# row the human approves is copied from the script and never typed.
+#   (verify) `verify` is dropped like any step, with a reason (G12). A dropped `verify`
+#                    is the second thing only a human may approve; see the approval line.
+# On PASS the gate also prints one `note` line per dropped quality step, and one per
+# dropped `verify`, so the row the human approves is copied from the script and never typed.
 #
 # The approval line (ROADMAP.md Phase 100, D4). On PASS the gate prints exactly one of
 #   approval  silent    the graph is ONE task and drops no quality step (nor `build`,
-#                       which takes them with it): nothing is left for a human to approve,
-#                       so the caller saves it and prints the steps without asking
+#                       which takes them with it) and keeps `verify`: nothing is left for a
+#                       human to approve, so the caller saves it and prints the steps
+#                       without asking
 #   approval  required  more than one task (the split is the human's to approve), or a
-#                       quality step is dropped (D3: approved in its own marked row)
+#                       quality step is dropped (D3: approved in its own marked row), or
+#                       `verify` is dropped (ROADMAP.md Phase 101: /sparkle:close accepts the
+#                       graph's reason in place of a verify report, so a model cannot waive
+#                       verify on its own say-so)
 # so whether to ask is this script's answer, not the model's.
 #
 # There is deliberately NO override flag: a gate the caller can self-waive is not
@@ -127,6 +133,7 @@ declare -A VAL LINE_OF
 FAILS=()
 NOTES=()
 QUALITY_DROPPED=0
+VERIFY_DROPPED=0
 fail() { FAILS+=("$1"); }
 N=0
 NOFM=0
@@ -321,6 +328,7 @@ check_steps() {
   # approval line at the end.
   [ "$no_build" = 1 ] && QUALITY_DROPPED=1
   for st in "${SCOUT_QUALITY_STEPS[@]}"; do [ -z "${drop[$st]+x}" ] || QUALITY_DROPPED=1; done
+  [ -z "${drop[verify]+x}" ] || VERIFY_DROPPED=1
 
   for st in "${!drop[@]}"; do
     [ -n "${why[$st]}" ] && continue
@@ -345,6 +353,7 @@ check_steps() {
       [ -n "${drop[$st]+x}" ] && NOTES+=("note  DROPPED QUALITY STEP  $s  $st  ${why[$st]:-(no reason given)}")
     done
   fi
+  [ -z "${drop[verify]+x}" ] || NOTES+=("note  DROPPED VERIFY  $s  ${why[verify]:-(no reason given)}")
   return 0
 }
 
@@ -407,6 +416,8 @@ if [ "${#FAILS[@]}" -eq 0 ]; then
     printf 'approval  required  %s tasks: the human approves the split\n' "$N"
   elif [ "$QUALITY_DROPPED" = 1 ]; then
     printf 'approval  required  a quality step is dropped: the human approves it\n'
+  elif [ "$VERIFY_DROPPED" = 1 ]; then
+    printf 'approval  required  verify is dropped: the human approves it\n'
   else
     printf 'approval  silent  one task, every quality step kept\n'
   fi
