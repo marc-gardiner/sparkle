@@ -219,7 +219,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **53** | Agentic Archaeology — why the code is shaped this way | **The next new capability (Marc, 2026-08-26)**, and the first Sparkle command useful on day one in a repo that has never run Sparkle — every other command needs a task, a plan, or a completed build before it does anything. Sits directly behind Phase 52 rather than ahead of it: it declares a command name and a graph node that Phase 52's PR3 would immediately rename, which is Phase 52's own "pay for those references twice" argument applied to itself. Design record: `docs/agentic-archaeology-design.md`. |
 | **55** | Grounding the feedback loops — vertical slices, `verify`→`spec`, ecosystem promotion | Extends Phase 22; its two cheapest prerequisites (human phase-gate verdict, delete the E2E learning exclusion) have shipped (see CHANGELOG.md), but it still sits behind 22 as a whole for the rest of that phase's history. The vertical-slice rule touches the same planning-context files as Phases 40 and 50 and adds one graph edge; take it after Phase 52's command-structure churn so the `verify`-reachability edge is not written twice. |
 | **56** | Deterministic context selection for the agentic code review | Independent. Applies the determinism ladder's "replace a judgment with a check" to *context selection* rather than to a gate verdict: the orchestrator resolves which conditional checklists/rule files the reviewer needs from structured signals already in the task file, instead of the sub-agent deciding. Shares `build-code-reviewer-agent.md` with Phases 23 and 45 — sequence loosely after both (redesign risk, same file). No dependency on the harness; validation can ride Phase 14 once baselined but the reproducibility claim does not need it. |
-| **89** | Scout — read the code, split a request into a graph of session-sized tasks, delete the levels | **Immediate priority (Marc, 2026-10-29).** Its number is its arrival order, not its position. Scout, the graph and the removal of the levels shipped in 10.0.0. **Restated 2026-10-30:** the model sweep, its test tasks and the cost pricing are dropped. Left: write the model rule as a design, make dispatch read it and warn on an override, and feed overruns back as scouting reports. The `/sparkle:plan` deletion became a rename (Phase 101). |
+| **89** | Scout — read the code, split a request into a graph of session-sized tasks, delete the levels | **Immediate priority (Marc, 2026-10-29).** Its number is its arrival order, not its position. Scout, the graph and the removal of the levels shipped in 10.0.0. **Restated 2026-10-30:** the model sweep, its test tasks and the cost pricing are dropped. Left: make dispatch read the model rule (`context/model-map.md`, 16.1.0) and warn on an override, and feed overruns back as scouting reports. The `/sparkle:plan` deletion became a rename (Phase 101). |
 | **98** | A home for acceptance criteria | No longer gates a deletion (Phase 101 renames plan to spec, so the Spec Writer stays). Still settle it before Phase 87 fixes its registry entry shape, so "done" is defined once. |
 | **99** | A repo map at ignite, and C4 built from it by scripts where it can be | Independent to start. Scout is the first reader (Phase 89). The extraction-tool decision (awk, ctags or tree-sitter) comes first, because it decides whether Sparkle gains an install dependency. |
 | **100** | Scout justifies the steps a task skips; fast and full go away | **Shipped 2026-11-01 (13.0.0 to 15.1.0).** The step list is in the graph and its gate, a no-spec task runs every quality step it keeps (C6 refuses a commit that skipped one), `route` is removed, and a one-task graph that drops no quality step is saved without a question. |
@@ -4633,8 +4633,7 @@ the budget keys, `peak_context` telemetry). 10.0.0: the model half (`agents/scou
 `scripts/scout-ready.sh`, Scout as the front door of `/sparkle:task`, `/sparkle:brainstorm` and
 `/sparkle:roadmap feature create`, and the complexity levels deleted (`context/complexity-evaluation.md`,
 `context/levels/`, `taxonomy://COMPLEXITY_LEVEL`, `linked_tasks`). Each task carries a `route`
-(D9). Model and effort come from Scout's interim rule (`context/scout.md` S3) — Sonnet at
-`medium` for every task — until the model rule below is written.
+(D9). 16.1.0: `context/model-map.md`, the written rule Scout sets `model` and `effort` from.
 
 **Restated 2026-10-30 (Marc).** Scout's job is to cut the work into executable chunks and give
 each one a model and an effort. It reads the real files a task touches, so it has far more to go
@@ -4644,15 +4643,7 @@ were. Scout also does not write acceptance criteria; that is the Spec Writer's j
 `/sparkle:spec` (Phase 101). The dropped items, with reasons, are in § Dropped under "Phase 89's
 model sweep and what hung off it".
 
-- [ ] **Write `context/model-map.md` as a design, not a measurement.** The rule that turns what
-      Scout already measures (files touched, callers, covering tests, open design question,
-      token estimate) into a model and an effort, with the reason for each line. Start at
-      `medium`; name what makes Scout raise it (for example `xhigh` for the build agents on a task
-      Scout flags as hard) and write why. Haiku does not run tasks. This replaces the interim
-      rule in `context/scout.md` S3. `scripts/reference-guard.sh` declares the file missing until
-      it exists.
-- [ ] **Make dispatch read the fields, and warn on an override.** `/sparkle:plan` (soon
-      `/sparkle:spec`) already passes the task's `model` to the Spec Writer. Next is the build path:
+- [ ] **Make dispatch read the fields, and warn on an override.** Start with the build path:
       the orchestrator's dispatches of the TDD and Batch Test agents. If the user's config picks a
       different model or effort, print a warning that says which was recommended and carry on. It
       never blocks. Leave other sites alone until that one has landed. Build Phase 34's

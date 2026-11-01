@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [16.1.0] - 2026-11-01
+
+Scout now gives a task a stronger model or more effort when its measurements say the task is
+risky, instead of `sonnet` at `medium` for everything. Specs are written on Opus again. Nothing
+else runs differently yet: the build path starts reading the fields with Phase 89's next item.
+Not breaking: existing graphs stay valid, and no action is needed.
+
+### Added
+
+- **`context/model-map.md` (ROADMAP.md Phase 89).** The written rule from Scout's numbers to a
+  task's `model` and `effort`: `sonnet`/`medium` to start, `high` on one signal (many callers,
+  callers with no tests, a long session), `opus`/`high` on an open design question or two signals.
+  `high` is the ceiling. It also answers the two questions the dropped sweep left: the
+  Sonnet-then-Opus cascade becomes a rescue instead of a plan, and Sonnet at `high` is preferred to
+  Opus at `low`. Reasoned, not measured.
+
+### Changed
+
+- **`context/scout.md` S3** reads the map in place of the interim rule.
+- **`/sparkle:spec`** runs the Spec Writer at its frontmatter `opus`, whatever the task's `model`
+  says. The interim rule's `sonnet` was overriding it, so every spec was being written on Sonnet,
+  against `context/model-selection-strategy.md`.
+- **`context/model-selection-strategy.md`** points at the map where it deferred to the dropped
+  sweep. The cascade itself stays in place until dispatch reads the map.
+
+### Removed
+
+- **`context/model-map.md` from `scripts/reference-guard.sh`'s declared-missing list**, now the
+  file exists.
+
 ### Decided
 
 - **Scout runs on every request (Marc, 2026-11-01).** The roadmap item "Run Scout on demand, not on

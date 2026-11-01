@@ -133,7 +133,7 @@ ELSE:
 
     ELSE IF graph_match:
         ├─> SET slug = identifier, feat_slug = the feature file's slug
-        ├─> READ the task's graph entry (goal, steps, files, model, design_questions)
+        ├─> READ the task's graph entry (goal, steps, files, design_questions)
         ├─> IF `spec` is in the entry's `dropped` list:
         │       STOP with "<slug> is a no-spec task — it needs no spec. Run /sparkle:task <slug>."
         ├─> RUN scripts/scout-ready.sh --ref <metadata_branch> on the feature file:
@@ -290,13 +290,13 @@ The flag is informational — does NOT block the workflow.
 
 #### 3.1: Spawn Spec Writer Agent
 
-**Model:** the task's `model` field from its graph entry — Scout assigned it and the human
-approved it. A task with no graph entry (started before Scout) uses Sonnet.
+**Model:** the agent's own frontmatter, because a poor spec costs every phase after it
+(`context/model-selection-strategy.md` § Scenario: Planning Phase). The task's `model` field is
+for the agents that implement it (`context/model-map.md`).
 
 **Agent tool call** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
 ```
 - subagent_type: "sparkle:spec-writer-agent"  # methodology = system prompt (cached)
-- model: [the graph entry's model: sonnet | opus]   # per-invocation override of the agent's default model
 - run_in_background: false      # blocks; the written spec + return come back as the tool result — consume it directly
 - description: "Write spec for <slug>"
 - prompt: [See Spec Writer Agent Prompt below — variable task context only]
