@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [15.0.1] - 2026-11-01
+
+Phase 100 (ROADMAP.md): `scripts/commit-guard.sh` C6 now reads the dropped-steps list from Scout's
+approved graph even when that graph is not on the task branch. Before, a graph still waiting on the
+admin PR was the one case where a quality step could be waived by editing the `dropped:` line in
+the task file, which the model writes. Nothing changes for a task whose graph is in the commit's tree.
+
+### Fixed
+
+- **C6 reads the approved graph, not a copy of it.** When the task's entry is not in the checked
+  commit's tree, the guard looks where the other readers do: the metadata branch (named by
+  `metadata_branch:` in the tree's `sparkle-config.md`), then the `chore/sparkle-admin` tip,
+  trying the remote-tracking ref of each first. The first graph with the task's entry wins. Only
+  when none has it does the guard use the task file's `dropped:` line, and that fallback is as strict
+  as before: a dropped step needs a reason, and with no line all four steps are demanded.
+- **Slashed branch names work under Git Bash on Windows.** The lookup turns each branch name into a
+  commit id before running `git show <id>:<path>`, because Git Bash rewrites an argument such as
+  `chore/sparkle-admin:.sparkle/roadmap/x.md` before git sees it and the read silently found nothing.
+
+### Changed
+
+- `context/task-quality-steps.md` says where C6 reads the dropped list.
+
 ## [15.0.0] - 2026-11-01
 
 Phase 100 (ROADMAP.md), third slice: the `route` field, and with it "fast" and "full" as names for
