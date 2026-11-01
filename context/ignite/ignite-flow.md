@@ -492,7 +492,7 @@ The `CLAUDE.md` file is **critical** for proper Sparkle workflow operation:
 
 1. **Provides Project Context to Claude Code** - When Claude Code opens a project, it reads `CLAUDE.md` to understand how to work with the codebase
 2. **Documents Sparkle** - Explains where task tracking, context, and progress files are located
-3. **Defines the Workflow** - Scout splits work into tasks; each task's route (fast or full) picks its commands
+3. **Defines the Workflow** - Scout splits work into tasks; each task's steps (which it keeps and which it drops) pick its commands
 4. **Establishes Standards** - 12-Factor App, Observability, API conventions
 5. **Configures Model Selection** - Documents which models to use for which operations
 
@@ -533,7 +533,7 @@ configuration. This file tells Claude Code how to work with this codebase.
 
 Key sections included:
 - Sparkle (file locations, workflow)
-- Workflow (Scout, and the fast and full routes)
+- Workflow (Scout, and the steps each task keeps)
 - Product Roadmap Management
 - Progressive Context Loading
 - Model Selection Strategy

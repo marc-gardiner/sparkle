@@ -15,7 +15,7 @@ Features can pass all technical checks (unit tests, integration tests, build, li
 
 ## Solution: Mandatory Acceptance Criteria
 
-Every full-route feature MUST have explicit acceptance criteria defined in the user journey document. These criteria become **mandatory test cases** that must pass before the feature is considered complete.
+Every feature with a spec MUST have explicit acceptance criteria defined in the user journey document. These criteria become **mandatory test cases** that must pass before the feature is considered complete.
 
 ---
 

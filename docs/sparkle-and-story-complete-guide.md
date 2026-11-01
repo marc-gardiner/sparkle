@@ -1,6 +1,6 @@
 # Sparkle and Story Complete — The Complete User Guide
 
-**Covers:** Sparkle 14.0.0 (Claude Code plugin) · Story Complete engine 0.5.0, schema 1.21
+**Covers:** Sparkle 15.0.0 (Claude Code plugin) · Story Complete engine 0.5.0, schema 1.21
 **Written:** 2026-10-21, from the two repositories as they stand today
 
 This guide explains every feature of both tools, how to set each one up, how to use them together, and where each one stops. Where something is planned but not built, it says so.
@@ -31,7 +31,7 @@ This guide explains every feature of both tools, how to set each one up, how to 
 **Part 3 — Sparkle (the build process)**
 16. [What Sparkle is](#16-what-sparkle-is)
 17. [Install and set up a project](#17-install-and-set-up-sparkle)
-18. [Scout, routes and the workflow](#18-scout-routes-and-the-workflow)
+18. [Scout, steps and the workflow](#18-scout-steps-and-the-workflow)
 19. [Command reference, one by one](#19-sparkle-command-reference)
 20. [Inside `/sparkle:build`](#20-inside-sparklebuild)
 21. [The trust package](#21-the-trust-package)
@@ -953,7 +953,7 @@ Ask an AI to "just build it" and it forgets earlier decisions, loses track of wh
 |---|---|
 | **It never forgets** | Every decision, plan, and progress note goes into files in your project (the `.sparkle/` folder, called **Memory**). Every AI helper reads and writes the same files. Pick a task back up tomorrow, or hand it to a teammate, and the full picture is there |
 | **It proves the work** | A test is written first and must fail. Then the code is written until it passes. This is **TDD** (test-driven development), and there is no "I'll add tests later" |
-| **Effort matches size** | A typo and a payment system should not get the same process. A helper called **Scout** measures the work and splits it into tasks, each with a **route**: a small one runs straight through, a bigger one gets a plan first |
+| **Effort matches size** | A typo and a payment system should not get the same process. A helper called **Scout** measures the work and splits it into tasks, each with the steps it keeps: a small one runs straight through, a bigger one gets a specification first |
 | **A human approves each step** | Big work is cut into phases. Each phase stops for you to approve it on its evidence |
 | **You can see where everything stands** | Scout's plan is the tracker. Which tasks are done, in progress, ready or blocked is read straight from git, so nothing is kept by hand |
 | **It learns** | Lessons from finished work become rules that later tasks follow |
@@ -1070,18 +1070,18 @@ There is **no registry file to keep in sync.** Git is the registry: the task lis
 
 ---
 
-## 18. Scout, routes and the workflow
+## 18. Scout, steps and the workflow
 
-Every request goes to **Scout** before anything is built. Scout reads the code the request touches, measures it, and splits the work into session-sized tasks. You approve the list. Each task then gets one of two routes:
+Every request goes to **Scout** before anything is built. Scout reads the code the request touches, measures it, and splits the work into session-sized tasks. You approve the list. Each task then lists the steps it keeps and the steps it drops, each drop with a reason. That list decides which command starts it:
 
-| Route | When Scout picks it | Path |
+| The task | Typically | Path |
 |---|---|---|
-| **fast** | At most 3 files, no open design question | `/sparkle:task <slug>` → `/sparkle:verify` → `/sparkle:close` |
-| **full** | Anything else | `/sparkle:spec` → (`/sparkle:design`) → `/sparkle:build` → `/sparkle:verify` → `/sparkle:close` |
+| **drops `spec`** | At most 3 files, no open design question | `/sparkle:task <slug>` → `/sparkle:verify` → `/sparkle:close` |
+| **keeps `spec`** | Anything else | `/sparkle:spec` → (`/sparkle:design`) → `/sparkle:build` → `/sparkle:verify` → `/sparkle:close` |
 
 An open design question becomes its own task, ahead of the tasks that need its answer.
 
-**A fast task does not call `/sparkle:build`.** `/sparkle:task` runs a *fast path*: the quality steps its task keeps (a test-writing agent and one run of the affected tests, then the verifier, the standards agent and the adversarial verifier), then one commit that `scripts/commit-guard.sh` checks. Pass `--full` and it hands off to the full build pipeline instead. `/sparkle:verify` and `/sparkle:close` are required: verify runs the finished work the way a user would and writes a short capture of how the task went, and close needs that capture, because its close-out document is what unblocks the next task. `/sparkle:reflect` is an optional deeper look.
+**A no-spec task does not call `/sparkle:build`.** `/sparkle:task` runs a *no-spec path*: the quality steps its task keeps (a test-writing agent and one run of the affected tests, then the verifier, the standards agent and the adversarial verifier), then one commit that `scripts/commit-guard.sh` checks. Pass `--full` and it hands off to the full build pipeline instead. `/sparkle:verify` and `/sparkle:close` are required: verify runs the finished work the way a user would and writes a short capture of how the task went, and close needs that capture, because its close-out document is what unblocks the next task. `/sparkle:reflect` is an optional deeper look.
 
 **A task that turns out bigger than Scout said** is stopped, not quietly grown. Re-split the feature with `/sparkle:roadmap feature scout <feat-slug>`.
 
@@ -1122,7 +1122,7 @@ Works out where your work stands and what to run next. If unsure, type this.
 
 `go` is a query. It reports where work is without moving it, and records nothing. When it dispatches to a mutating command, that command runs its own full opening checks. Guidance comes from the plan view (`scripts/scout-ready.sh`), not a hand-kept routing table.
 
-### `/sparkle:task` — small fixes (fast route)
+### `/sparkle:task` — small fixes (tasks that drop spec)
 
 ```
 /sparkle:task Fix the typo in the welcome email subject line
@@ -1182,7 +1182,7 @@ For genuinely uncertain, higher-stakes choices *before* committing. It is for ch
 
 Output: `.sparkle/research/<work-slug>-<artifact>-options-analysis.md`, and a `-handoff.md` if you choose to pass it to `/sparkle:spec`.
 
-### `/sparkle:spec` — break a task into phases (full route)
+### `/sparkle:spec` — break a task into phases (tasks that keep spec)
 
 ```
 /sparkle:spec <task-slug | feat-slug> [--slug <task-slug>] [--offline]
@@ -1331,9 +1331,9 @@ On demand only, never automatic. Reports green, yellow, or red for each check, w
 ### The typical path
 
 ```
-fast task    /sparkle:task <slug> ─► /sparkle:verify ─► /sparkle:close
+no-spec task    /sparkle:task <slug> ─► /sparkle:verify ─► /sparkle:close
 
-full task    /sparkle:task "<request>" (Scout splits it, you approve)
+spec task    /sparkle:task "<request>" (Scout splits it, you approve)
                 ─► /sparkle:spec ─► (/sparkle:design if a decision is open)
                 ─► /sparkle:build (repeat per phase) ─► /sparkle:verify
                 ─► /sparkle:close          (/sparkle:reflect is an optional extra before close)
@@ -1678,7 +1678,7 @@ If your project keeps its spec as a Story Complete universe, Sparkle can refuse 
                                                         ▼
                             standards ─► adversarial ─► commit ─► human gate
                                                         │
- /sparkle:task (fast path) ── the verifier runs the same check; the commit check
+ /sparkle:task (no-spec path) ── the verifier runs the same check; the commit check
                               confirms the verifier ran (not what it decided)
 ```
 
@@ -1895,7 +1895,7 @@ The PR has the intent, the story, the verification, and the trust package, inclu
 |---|---|
 | Sparkle ↔ Story Complete | The opt-in validity gate (Phase 18a) is shipped in Sparkle 9.2.0. It proves the universe is present and valid. It does **not** prove tests cover it |
 | Test coverage against the spec | Story Complete has the Continuity tools. **Not wired into Sparkle.** Sparkle's roadmap item for this (Phase 18b) is blocked |
-| Fast-path check | `/sparkle:task` is *told* to run the spec gate. Nothing enforces it |
+| No-spec path check | `/sparkle:task` is *told* to run the spec gate. Nothing enforces it |
 | Story Complete signatures | `nsm-ratify` records them. Checking them is disabled |
 | Hosted validation | Shelved. Validation is local plus CI |
 | Warn handling in the gate | The gate is binary. A spec WARN passes as "PASS with warnings". A distinct WARN state is on the roadmap |
@@ -1957,7 +1957,7 @@ The full reasoning for how the two relate is in `docs/story-complete-integration
 | **Precondition** | What must be true before a scene can happen |
 | **Pull Request (PR)** | A reviewable request to merge a branch into the main project |
 | **Ratification** | Story Complete: a recorded human approval on a node (`{by, on, sha}`) |
-| **Route** | A task's path: **fast** (small, nothing to decide) or **full** (specification first). Scout picks it; you approve it |
+| **Steps** | The list of steps a task keeps and the ones it drops, each drop with a reason. A task that drops the specification goes straight to a tested fix; one that keeps it gets the specification first. Scout writes the list; you approve it |
 | **Reasoning module** | Story Complete: a registered, bounded AI call |
 | **Roadmap** | Sparkle: the running list of planned features and releases |
 | **Rule** | Story Complete: a constraint true everywhere (an NFR) |

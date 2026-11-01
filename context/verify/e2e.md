@@ -155,7 +155,7 @@ specific to E2E, not because this step performs them. They live in
 4. Claude-in-Chrome MCP reachable (`tabs_context_mcp` ping with 10s timeout)
 5. Isolation strategy feasibility (only when `incognito` is the configured strategy)
 6. Task readiness (only when a task slug is provided): every phase built and
-   approved (`scripts/phase-approval-check.sh --all-built`), or for a fast task a
+   approved (`scripts/phase-approval-check.sh --all-built`), or for a no-spec task a
    commit on the branch outside `.sparkle/`
 
 ---
@@ -272,7 +272,7 @@ The dispatch blocks and returns the synthesizer's result — parse its `SYNTHESI
 ```
 IF Blocker count > 0:
     ├─> The run FAILS. A journey a user cannot complete is a build problem:
-    │     the next step is /sparkle:build (or /sparkle:task for a fast task),
+    │     the next step is /sparkle:build (or /sparkle:task for a no-spec task),
     │     then this command again.
     ├─> Skip Step 6 (no E2E spec on FAIL)
     └─> Proceed to Step 7 (commit) and Step 8 (report)
@@ -416,12 +416,12 @@ Per Sparkle observability standards:
 
 ## Workflow Integration
 
-Recommended placement, by the task's route:
+Recommended placement, by whether the task keeps `spec`:
 
-| Route | Workflow with E2E                                                                                                                  |
+| Task | Workflow with E2E                                                                                                                  |
 |-------|------------------------------------------------------------------------------------------------------------------------------------|
-| fast  | `/sparkle:task <slug>` → `/sparkle:verify` → `/sparkle:close`                                                        |
-| full  | `/sparkle:spec <slug>` → (`/sparkle:design` if flagged) → `/sparkle:build` → **`/sparkle:verify`** → `/sparkle:build` (E2E impl) → `/sparkle:close` |
+| drops spec | `/sparkle:task <slug>` → `/sparkle:verify` → `/sparkle:close`                                                        |
+| keeps spec | `/sparkle:spec <slug>` → (`/sparkle:design` if flagged) → `/sparkle:build` → **`/sparkle:verify`** → `/sparkle:build` (E2E impl) → `/sparkle:close` |
 
 **E2E FAIL → Build**: User invokes `/sparkle:build <slug>`. Build reads the report and treats Blocker findings as task work. Re-run `/sparkle:verify` after build completes.
 

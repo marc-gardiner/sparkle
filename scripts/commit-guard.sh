@@ -34,10 +34,10 @@
 #                       C4 are deliberately not reused here: C2 was the removed test-presence
 #                       check, see the note below; C4 is reserved in ROADMAP.md for the
 #                       not-yet-built characterization check, so this is C5 to avoid a collision.)
-#   C6 workers-dispatched  on a full task's build (feature/* or task/* branch whose task file
+#   C6 workers-dispatched  on a spec task's build (feature/* or task/* branch whose task file
 #                       has an `## Implementation Roadmap`), the TDD, verifier, standards and
 #                       adversarial agents each have a dispatch recorded for this item -- by
-#                       hooks/dispatch-record.sh, not by anything the model writes. On a fast
+#                       hooks/dispatch-record.sh, not by anything the model writes. On a no-spec
 #                       task (a task/* branch whose task file has no Implementation Roadmap)
 #                       the same agents are required for each quality step the task keeps; a
 #                       step it dropped WITH A REASON is not demanded (ROADMAP.md Phase 100).
@@ -155,9 +155,9 @@ esac
 # because it checks the ledger's shape, not that work happened.
 #
 # Scope, deliberately narrow: only a feature/* or task/* branch with a task file.
-#   * full task -- the task file has an `## Implementation Roadmap` heading, the kind
+#   * spec task -- the task file has an `## Implementation Roadmap` heading, the kind
 #     /sparkle:build runs. All four workers are required.
-#   * fast task -- a task/* branch whose task file has no Implementation Roadmap, the kind
+#   * no-spec task -- a task/* branch whose task file has no Implementation Roadmap, the kind
 #     /sparkle:task runs (ROADMAP.md Phase 100). The workers are required for the quality
 #     steps the task KEEPS; see c6_demanded_workers below.
 # A commit in any other repo or on any other branch is untouched. This reads no workflow
@@ -200,7 +200,7 @@ c6_frontmatter_value() {
     index($0, k ":") == 1 { v = substr($0, length(k) + 2); sub(/^[[:space:]]+/, "", v); sub(/[[:space:]]+$/, "", v); print v; exit }'
 }
 
-# c6_demanded_workers <slug> -- the workers a fast task owes: every quality step's worker,
+# c6_demanded_workers <slug> -- the workers a no-spec task owes: every quality step's worker,
 # unless the task dropped that step with a reason. A task that dropped `build` with a reason
 # dropped the quality steps with it (context/scout.md "Steps"). The dropped list comes from,
 # in order:

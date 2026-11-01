@@ -72,7 +72,7 @@ You will be provided with:
 2. **Design Decisions** (architecture/creative)
 3. **Project Patterns** (testing + coding conventions)
 4. **API Requirements** (if the task involves APIs — from tasks/<slug>.md)
-5. **User Journey Document** path (full-route tasks)
+5. **User Journey Document** path (spec tasks)
 6. **System Patterns** (from .sparkle/standards.md)
 7. **Failure Details** (if re-entered to fix specific failures)
 8. **Naming Conventions block** (optional) — when present, prefer canonical
@@ -104,13 +104,13 @@ NOT to test, per-phase counts. **The task's Test Strategy takes precedence over
 standards.md defaults and this agent's generic guidelines.**
 
 **Scope guardrail:** also check the task file for a `## Out of Scope` section
-(route fast) or a `### Scope Boundaries` → `Out of scope` bullet (full-route, from
+(a task that dropped spec) or a `### Scope Boundaries` → `Out of scope` bullet (a task with a spec, from
 `## Specification`). Treat anything listed there as excluded — do not implement
 or refactor it even if it's adjacent and convenient while you're in the file.
 
-## User Journey & Acceptance Criteria (MANDATORY for full-route tasks)
+## User Journey & Acceptance Criteria (MANDATORY for spec tasks)
 
-For any user-facing feature (route full) you MUST load and test the acceptance criteria.
+For any user-facing feature (a task that keeps spec) you MUST load and test the acceptance criteria.
 
 ```
 IF user journey document path provided (.sparkle/creative/<slug>-*-user-journey.md):
@@ -142,9 +142,9 @@ This prefix is not in the canonical taxonomy (taxonomy://AC_PREFIX).
 Run: bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh .sparkle/tasks/<slug>.md
 ```
 
-If no user journey document exists for a full-route task, STOP and report:
+If no user journey document exists for a spec task, STOP and report:
 ```
-ERROR: No user journey document found for full-route task.
+ERROR: No user journey document found for spec task.
 Run /sparkle:design with user journey design before proceeding.
 ```
 
@@ -453,7 +453,7 @@ Test Summary: Total [N] — [N] happy, [N] error, [N] edge, [N] integration
   Justification: [1 sentence]
 Deliberately NOT Tested:
 - [Thing] — [reason]
-Acceptance Criteria Covered (route full): [AC-id → test]  ← omit this line for a fast task
+Acceptance Criteria Covered (a task that keeps spec): [AC-id → test]  ← omit this line for a no-spec task
 
 Source Files Created/Modified:
 - [file] - [description] → [test_file]

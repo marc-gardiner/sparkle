@@ -513,12 +513,12 @@ t "ENH-03: a name that is a PREFIX of a committed name is not present"
 # verify, standards and adversarial steps itself and write a ledger saying they ran.
 # The ledger validator accepted it: it checks the ledger's shape, not that work was done.
 # C6 asks the dispatch log hooks/dispatch-record.sh keeps, one line per agent that ran.
-# It judges a full task, one whose task file has an Implementation Roadmap; it reads no
+# It judges a spec task, one whose task file has an Implementation Roadmap; it reads no
 # workflow ledger (ROADMAP.md Phase 97).
 
 WORKERS6="build-tdd-agent build-verifier-agent build-standards-agent build-adversarial-verifier-agent"
 
-# mk_build <branch> â€” a repo on <branch> whose task file is a full task's: it has an
+# mk_build <branch> â€” a repo on <branch> whose task file is a spec task's: it has an
 # Implementation Roadmap, the phase list /sparkle:build works through.
 mk_build() {
   local repo slug="${1#*/}"
@@ -536,7 +536,7 @@ log_dispatch() {
   printf '1\t%s\t%s\n' "$2" "$3" >> "$1/.git/sparkle-dispatches.log"
 }
 
-# mk_fast <slug> <dropped-line> — a repo on task/<slug> whose task file is a FAST task's
+# mk_fast <slug> <dropped-line> — a repo on task/<slug> whose task file is a no-spec task's
 # (commands/task.md Step 4.2): no Implementation Roadmap. <dropped-line> is the `dropped:` value
 # /sparkle:task copies from Scout's graph entry into the task file's frontmatter; "" writes no line.
 mk_fast() {
@@ -605,15 +605,15 @@ t "C6: a task branch with no task file is untouched"
   run_guard "$R6h"
   expect_exit 0
 
-t "C6: Implementation Roadmap named only in prose or a deeper heading does not make a full task"
-  # It is a fast task: the fast rule applies (it demands the agents it keeps), the full rule does not.
+t "C6: Implementation Roadmap named only in prose or a deeper heading does not make a spec task"
+  # It is a no-spec task: the no-spec rule applies (it demands the agents it keeps), the spec rule does not.
   R6m=$(mk_fast demo "[build: no code]")
   printf '\nSee ## Implementation Roadmap later.\n\n### Implementation Roadmap notes\n' >> "$R6m/.sparkle/tasks/demo.md"
   git -C "$R6m" add -A; git -C "$R6m" commit -qm task
   run_guard "$R6m"
   expect_exit 0
 
-t "C6: a CRLF task file is still recognised as a full task"
+t "C6: a CRLF task file is still recognised as a spec task"
   R6i=$(mk_build task/demo)
   sed -i 's/$/\r/' "$R6i/.sparkle/tasks/demo.md"
   git -C "$R6i" add -A; git -C "$R6i" commit -qm crlf
@@ -632,14 +632,14 @@ t "C6: it has no override â€” --skip-workers is rejected, not honoured"
   run_guard "$R6k" --skip-workers
   expect_exit 2
 
-# --- C6 on a FAST task (ROADMAP.md Phase 100) -------------------------------------
+# --- C6 on a no-spec task (ROADMAP.md Phase 100) -------------------------------------
 #
-# A fast task has no Implementation Roadmap and never reaches build Step 11, so C6 used to
+# A no-spec task has no Implementation Roadmap and never reaches build Step 11, so C6 used to
 # skip it: the quality steps its Scout graph entry says it keeps were not checked at all.
 # Now the same dispatch log must show an agent for each quality step the task KEEPS. A step
 # dropped with a reason is not demanded; a step dropped with no reason is.
 
-t "C6 fast: a fast task with no agent dispatched fails, naming each quality step's agent"
+t "C6 no-spec: a no-spec task with no agent dispatched fails, naming each quality step's agent"
   F1=$(mk_fast demo "")
   log_dispatch "$F1" other-agent other-item
   run_guard "$F1"
@@ -650,13 +650,13 @@ t "C6 fast: a fast task with no agent dispatched fails, naming each quality step
   expect_out "no dispatch of build-standards-agent"
   expect_out "no dispatch of build-adversarial-verifier-agent"
 
-t "C6 fast: with all four agents logged for the item it passes"
+t "C6 no-spec: with all four agents logged for the item it passes"
   F2=$(mk_fast demo "")
   for w in $WORKERS6; do log_dispatch "$F2" "$w" demo; done
   run_guard "$F2"
   expect_exit 0
 
-t "C6 fast: only the TDD agent logged (what the fast path used to do) fails on the other three"
+t "C6 no-spec: only the TDD agent logged (what the no-spec path used to do) fails on the other three"
   F3=$(mk_fast demo "[]")
   log_dispatch "$F3" build-tdd-agent demo
   run_guard "$F3"
@@ -666,13 +666,13 @@ t "C6 fast: only the TDD agent logged (what the fast path used to do) fails on t
   expect_out "no dispatch of build-standards-agent"
   expect_out "no dispatch of build-adversarial-verifier-agent"
 
-t "C6 fast: a step dropped WITH a reason is not demanded"
+t "C6 no-spec: a step dropped WITH a reason is not demanded"
   F4=$(mk_fast demo "[spec: touches 1 file; adversarial: a rename, nothing to mutate]")
   for w in build-tdd-agent build-verifier-agent build-standards-agent; do log_dispatch "$F4" "$w" demo; done
   run_guard "$F4"
   expect_exit 0
 
-t "C6 fast: dropping one step demands the others -- the dropped step excuses only itself"
+t "C6 no-spec: dropping one step demands the others -- the dropped step excuses only itself"
   F5=$(mk_fast demo "[adversarial: a rename, nothing to mutate]")
   log_dispatch "$F5" build-tdd-agent demo
   run_guard "$F5"
@@ -681,7 +681,7 @@ t "C6 fast: dropping one step demands the others -- the dropped step excuses onl
   expect_out "no dispatch of build-standards-agent"
   expect_no_out "no dispatch of build-adversarial-verifier-agent"
 
-t "C6 fast: a quality step named in dropped with NO reason is still demanded"
+t "C6 no-spec: a quality step named in dropped with NO reason is still demanded"
   F6=$(mk_fast demo "[adversarial:; verifier: ]")
   for w in build-tdd-agent build-standards-agent; do log_dispatch "$F6" "$w" demo; done
   run_guard "$F6"
@@ -689,31 +689,31 @@ t "C6 fast: a quality step named in dropped with NO reason is still demanded"
   expect_out "no dispatch of build-verifier-agent"
   expect_out "no dispatch of build-adversarial-verifier-agent"
 
-t "C6 fast: a dropped list that is not step: reason entries excuses nothing"
+t "C6 no-spec: a dropped list that is not step: reason entries excuses nothing"
   F7=$(mk_fast demo "[verifier, standards, adversarial]")
   log_dispatch "$F7" build-tdd-agent demo
   run_guard "$F7"
   expect_exit 1
   expect_out "no dispatch of build-verifier-agent"
 
-t "C6 fast: build dropped with a reason drops the quality steps with it"
+t "C6 no-spec: build dropped with a reason drops the quality steps with it"
   F8=$(mk_fast demo "[build: docs only, no code to test]")
   run_guard "$F8"
   expect_exit 0
 
-t "C6 fast: agents logged for a DIFFERENT item do not count"
+t "C6 no-spec: agents logged for a DIFFERENT item do not count"
   F9=$(mk_fast demo "")
   for w in $WORKERS6; do log_dispatch "$F9" "$w" other-item; done
   run_guard "$F9"
   expect_exit 1
 
-t "C6 fast: with no dispatch log at all it fails closed and says why"
+t "C6 no-spec: with no dispatch log at all it fails closed and says why"
   F10=$(mk_fast demo "")
   run_guard "$F10"
   expect_exit 1
   expect_out "no dispatch log"
 
-t "C6 fast: a CRLF task file still reads its dropped line"
+t "C6 no-spec: a CRLF task file still reads its dropped line"
   F11=$(mk_fast demo "[adversarial: a rename, nothing to mutate]")
   sed -i 's/$/\r/' "$F11/.sparkle/tasks/demo.md"
   git -C "$F11" add -A; git -C "$F11" commit -qm crlf
@@ -723,7 +723,7 @@ t "C6 fast: a CRLF task file still reads its dropped line"
 
 # The task file is written by the model, so where Scout's approved graph is in the commit's
 # tree it wins: a task file cannot waive a step the human did not approve dropping.
-t "C6 fast: the graph entry in the tree wins over a task file that claims more was dropped"
+t "C6 no-spec: the graph entry in the tree wins over a task file that claims more was dropped"
   F12=$(mk_fast demo "[verifier: skip; standards: skip; adversarial: skip]")
   mkdir -p "$F12/.sparkle/roadmap"
   cat > "$F12/.sparkle/roadmap/feat-x.md" <<'GRAPH'
@@ -747,7 +747,7 @@ GRAPH
   expect_out "no dispatch of build-standards-agent"
   expect_out "no dispatch of build-adversarial-verifier-agent"
 
-t "C6 fast: the graph entry's own dropped list excuses a step"
+t "C6 no-spec: the graph entry's own dropped list excuses a step"
   F13=$(mk_fast demo "")
   mkdir -p "$F13/.sparkle/roadmap"
   cat > "$F13/.sparkle/roadmap/feat-x.md" <<'GRAPH'
@@ -766,7 +766,7 @@ GRAPH
   run_guard "$F13"
   expect_exit 0
 
-t "C6 fast: a feature/ branch with no Implementation Roadmap is still untouched"
+t "C6 no-spec: a feature/ branch with no Implementation Roadmap is still untouched"
   F14=$(mk_repo)
   git -C "$F14" checkout -qb feature/demo
   mkdir -p "$F14/.sparkle/tasks"

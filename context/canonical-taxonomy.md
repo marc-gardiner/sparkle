@@ -169,9 +169,9 @@ ALLOWED SECTIONS (exact strings):
   Specification           the spec — sub-headers are taxonomy://SPEC_SECTION_HEADERS
   Test Strategy           sub-headers are taxonomy://TEST_STRATEGY_HEADERS
   Implementation Roadmap  new source files and the phase list
-  Completed Bug Fixes     fast tasks only — /sparkle:task's record, in place of Implementation Roadmap
-  Implementation Notes    fast tasks only — inferred context about the fix, written by /sparkle:task
-  Out of Scope            fast tasks only — adjacent work the fix deliberately leaves alone
+  Completed Bug Fixes     tasks that drop `spec` only — /sparkle:task's record, in place of Implementation Roadmap
+  Implementation Notes    tasks that drop `spec` only — inferred context about the fix, written by /sparkle:task
+  Out of Scope            tasks that drop `spec` only — adjacent work the fix deliberately leaves alone
   Creative Phases         one entry per taxonomy://CREATIVE_PHASE_TYPE
   Guard & Recovery Log    written by /sparkle:build — observed guard/recovery signals
   Trust Ledger            written by /sparkle:build — per-phase evidence for the trust package (ROADMAP.md Phase 62)
@@ -330,7 +330,6 @@ REQUIRED FIELDS:
   slug                 [a-z0-9-], at most 60 characters, unique in the file (context/slug-rules.md)
   goal                 one line: what is different when this task is done
   blocked_by           inline list of slugs in this file; [] when nothing blocks it
-  route                see ROUTE VALUES (interim: derived from steps, goes away with Phase 100's next slice)
   steps                inline list of the steps this task runs, from STEP VALUES and QUALITY STEP VALUES
   dropped              inline list of steps skipped, each `step: one-line reason`, joined by `;` ([] if none)
   model                see MODEL VALUES
@@ -343,15 +342,9 @@ REQUIRED FIELDS:
   design_questions     how many open design questions Scout named for this task
 ```
 
-```
-ROUTE VALUES (exact strings, case-sensitive):
-  fast    /sparkle:task's fast path: the quality steps the task keeps, one commit
-  full    the full /sparkle:build pipeline
-```
-
-`route` is read only by `/sparkle:task` and the plan view until Phase 100 removes it. It is no
-longer chosen on its own: `fast` means the task drops `spec`, `full` means it keeps it, and
-`scripts/scout-graph-check.sh` (G16) fails a task whose `route` and `steps` disagree.
+There is no `route` field. Which command starts a task is read from `steps`: a task that keeps
+`spec` starts at `/sparkle:spec`, and one that drops it starts at `/sparkle:task`. A graph that
+still carries a `route` line fails the gate as an unknown field.
 
 Every step below is either kept (in `steps`) or dropped (in `dropped`, with a reason). A step
 in neither is a step Scout dropped without saying so, and the gate fails it.
@@ -360,7 +353,7 @@ in neither is a step Scout dropped without saying so, and the gate fails it.
 STEP VALUES (exact strings, case-sensitive):
   spec     /sparkle:spec: the acceptance criteria, the tests and the phases
   design   /sparkle:design: record which option was chosen, and why
-  build    /sparkle:build, or the fast path's TDD run and quality steps
+  build    /sparkle:build, or the TDD run and quality steps /sparkle:task runs when spec is dropped
   verify   /sparkle:verify: run the finished work the way a user would
   close    /sparkle:close: the close-out document and the pull request
 ```

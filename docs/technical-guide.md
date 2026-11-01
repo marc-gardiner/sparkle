@@ -72,19 +72,19 @@ Three things worth noticing here before the rest of the guide:
 
 ## 2. The lifecycle
 
-Every request starts at **Scout**, which splits it into session-sized tasks and gives each a
-route. A human approves that plan before any task starts. From there a task takes one of two
-routes and ends at `/sparkle:close`. Canonical source for the split:
+Every request starts at **Scout**, which splits it into session-sized tasks and gives each the
+steps it keeps. A human approves that plan before any task starts. From there a task starts at
+`/sparkle:task` or `/sparkle:spec`, depending on whether it keeps `spec`, and ends at `/sparkle:close`. Canonical source for the split:
 [`context/scout.md`](../context/scout.md); each command's own file holds its steps.
 
 ```mermaid
 flowchart LR
     Req["a request"] --> Scout["Scout<br/>trace, measure, split into tasks"]
     Scout --> Approve{"human approves<br/>the task graph"}
-    Approve --> Route{"each task's route"}
+    Approve --> Route{"does the task keep spec?"}
 
-    Route -->|"fast: at most 3 files,<br/>no open design question"| Task["/sparkle:task<br/>TDD, verifier, standards, adversarial (each unless dropped), commit"]
-    Route -->|"full"| Plan["/sparkle:spec<br/>spec, acceptance criteria, tests"]
+    Route -->|"no: at most 3 files,<br/>no open design question"| Task["/sparkle:task<br/>TDD, verifier, standards, adversarial (each unless dropped), commit"]
+    Route -->|"yes"| Plan["/sparkle:spec<br/>spec, acceptance criteria, tests"]
     Plan --> Design["/sparkle:design<br/>only if a decision is open"]
     Design --> Build
     Plan --> Build["/sparkle:build<br/>one phase per run (§2b)"]
@@ -98,7 +98,7 @@ flowchart LR
     Reflect -.-> Close
 ```
 
-The four stages are `spec -> build -> verify -> close`; a `fast` task skips `spec` and
+The four stages are `spec -> build -> verify -> close`; a task that drops `spec` skips it and
 `build` and runs through `/sparkle:task`. `/sparkle:verify` is required: it opens a browser for
 a web app and runs the project's real command or request for anything else, then writes a short
 capture of how the task went (`.sparkle/reflection/<slug>-capture.md`) from records that
@@ -135,7 +135,7 @@ Claude Code's own `/resume`.
 Three order checks stayed, as scripts, because they prove quality work happened rather than
 record where a task is: `scripts/phase-approval-check.sh` (a phase starts only after the one
 before is approved), `scripts/investigation-guard.sh` I9 (fix-loop ceilings), and
-`scripts/commit-guard.sh` C6 (the TDD, verifier, standards and adversarial agents ran, for a fast task those it keeps).
+`scripts/commit-guard.sh` C6 (the TDD, verifier, standards and adversarial agents ran, for a no-spec task those it keeps).
 
 ### 2b. Inside one build phase — the fix loops
 
@@ -410,13 +410,13 @@ self-report.** A sample of the load-bearing ones — not the complete set, which
 
 | Gate | Fires at | Checks |
 |---|---|---|
-| `scripts/scout-graph-check.sh` | Scout, before the human approves | Scout's task graph: fields, no loops, every task under its context budget, every step kept or dropped with a reason (G1…G16) |
+| `scripts/scout-graph-check.sh` | Scout, before the human approves | Scout's task graph: fields, no loops, every task under its context budget, every step kept or dropped with a reason (G1…G15) |
 | `scripts/scout-ready.sh` | `/sparkle:go` and on demand | The plan view: each task is done, in progress, ready or blocked, read from git |
 | `scripts/taxonomy-lint.sh` | `/sparkle:spec`, `/sparkle:build` | A task file's taxonomy fields (rules T-001…T-010) |
 | `scripts/investigation-guard.sh` | Build Steps 6, 7, 8a, 8b | A fix loop recorded a real root-cause investigation before editing, not just a re-edit, and stayed under its ceiling of applied fixes (I9) |
 | `scripts/phase-approval-check.sh` | `/sparkle:build` Step 2.4 and phase gate; `/sparkle:reflect` phase gate | Every phase already built has its Trust Ledger evidence and a human-approved phase gate |
 | `scripts/adversarial-guard.sh` | Build Step 8b | Every test the adversarial verifier keeps carries its recorded clean-pass / variant-fail proof |
-| `scripts/commit-guard.sh` | `/sparkle:build` Step 11, and `/sparkle:task`'s fast path after its commit | Every file a subagent reported writing is actually in the commit; the working tree is clean after; the TDD, verifier, standards and adversarial agents each ran (C6; on a fast task, each one the task keeps) |
+| `scripts/commit-guard.sh` | `/sparkle:build` Step 11, and `/sparkle:task`'s no-spec path after its commit | Every file a subagent reported writing is actually in the commit; the working tree is clean after; the TDD, verifier, standards and adversarial agents each ran (C6; on a no-spec task, each one the task keeps) |
 | `scripts/reference-guard.sh` | CI | Every path the plugin's own prose points at actually exists |
 | `scripts/rules-safety-guard.sh` | `/sparkle:rules-index` | A user-supplied agent rule contains no prompt injection, role hijacking, or non-dev content |
 | `scripts/pr-body-guard.sh` | Every PR by a contributor; `/sparkle:close` runs it with `--require-trust-package` | The PR body follows `context/pr-conventions.md` § 1, and (from `/sparkle:close`) carries a non-empty trust package with a `### Not covered` list |
