@@ -54,13 +54,9 @@ does not match.
 
 ### S3. Assign
 
-Until Phase 89's model-map design is written as `context/model-map.md`, every task runs the models that run
-today, so the fields are set by this interim rule and nothing else:
-
-| Field | Interim rule |
+| Field | Rule |
 |---|---|
-| `model` | `sonnet` (the TDD agent's frontmatter) |
-| `effort` | `medium` (the TDD agent's frontmatter) |
+| `model`, `effort` | read them off `context/model-map.md`, using the numbers from S2 and the agent's estimate |
 | `steps`, `dropped` | the agent's lists, checked by the gate (S4). Every step starts kept; see "Steps" below |
 | `est_context_tokens` | the agent's estimate, never below `measured_tokens` |
 

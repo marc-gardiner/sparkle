@@ -127,8 +127,8 @@ starting cheap and waiting for failed iterations:
 - Large diff, many or cross-file failures, OR this task already escalated → **Opus from iteration 1**.
 - Unknown difficulty → Sonnet, escalate to Opus after iteration 3 (legacy cascade fallback).
 
-With Opus 5.5 at 2× Sonnet 5.5, whether this route still pays is an open question for
-the Phase 89 sweep (see § Performance vs Cost Trade-offs). It is unchanged until then.
+`context/model-map.md` § The cascade replaces this route once dispatch reads the map
+(ROADMAP.md Phase 89).
 
 **Why pre-generation routing:**
 - A blind cheap-first cascade has a structural cost/latency ceiling — you pay for
@@ -264,7 +264,7 @@ finding below). The API default depends on the model: `medium` on Opus 5.5 and H
 `high` on Sonnet 5.5, whose levels are also recalibrated from Sonnet 5
 ([Effort](https://platform.claude.com/docs/en/build-with-claude/effort#how-effort-works),
 checked 2026-10-23). Every frontmatter `effort` value in `agents/` was set against older
-models; ROADMAP.md Phase 89's sweep is what re-tunes them. **Read the current value off
+models; `context/model-map.md` sets the task-level override. **Read the current value off
 the agent's frontmatter, never off this page.**
 
 > **Finding, 2026-10-23: a dispatch can set `effort` per call.** Corrects the earlier
@@ -285,7 +285,7 @@ the agent's frontmatter, never off this page.**
 > 2026-10-23, Claude Code 2.1.309) tells Claude to set `effort` **only when instructions
 > explicitly ask**. So the per-call value only happens if a command or context file
 > spells it out at the dispatch site. For Phase 89 that means: an agent's frontmatter
-> `effort` stays its default, and the model map (`context/model-map.md`, once Phase 89's sweep writes it) overrides it per task by being
+> `effort` stays its default, and the model map (`context/model-map.md`) overrides it per task by being
 > written into the dispatch instruction. A user who sets `CLAUDE_CODE_EFFORT_LEVEL`
 > overrides the map, and the plugin cannot stop that. What belongs here is the character of each agent's work, which is what
 justifies a setting (eval-gate before lowering any agent — `low` is a capability
@@ -320,8 +320,8 @@ accepts all five levels and defaults to `medium`
 for the Sonnet agents with no `effort` line (the C4, E2E and UX walker agents): they run
 at Sonnet 5.5's `high` default, which is higher than the `medium` set on most Sonnet
 agents that do declare one. Whether to set these — `low` for the mechanical C4 and
-templating agents is the obvious candidate — is a question for the Phase 89 sweep, not
-for this correction.
+templating agents is the obvious candidate — is a separate decision, not part of this
+correction.
 
 **The C4 and E2E agents are registered agents like every other** (ROADMAP Phase 3, shipped
 2026-08-15). They previously had no frontmatter and dispatched as
@@ -377,8 +377,7 @@ Implementation:
    - Hard debugging problems (after Sonnet attempts)
    - Adversarial verification (hostile reasoning about test gaps)
 
-4. **Escalation Strategy** (under review — see the open question in § Performance vs
-   Cost Trade-offs):
+4. **Escalation Strategy** (being replaced: `context/model-map.md` § The cascade):
    - Start with cheaper model
    - Escalate to expensive model only when:
      - Multiple attempts failed (Batch Test Agent)
@@ -421,17 +420,9 @@ carries the same numbers.
 - Con: Adds orchestration complexity; the switch to Opus starts a cold cache
 - **Cost**: between the two (adaptive)
 
-> **Open question for the Phase 89 sweep (added 2026-10-23): is the escalation still
-> worth it?** Option C was chosen when Opus cost about 5× Sonnet. At 2×, the saving from
-> starting on Sonnet is much smaller. Against it: prompt caches are kept per model, so
-> moving a batch to Opus throws away the warm cache the Sonnet iterations built, and the
-> failed Sonnet iterations still cost time and tokens. For Opus 5.5, Anthropic says to
-> "run an effort sweep on your own evals rather than carrying settings over from an
-> earlier model"
-> ([Effort](https://platform.claude.com/docs/en/build-with-claude/effort), section
-> "Recommended effort levels for Claude Opus 5.5"). Opus 5.5 at `low` or `medium` against the current
-> Sonnet-then-Opus route, judged on cost per finished task, is one of the sweep's two
-> questions. **The cascade is unchanged until that result exists.**
+> **Answered 2026-11-01:** choose the model up front and keep Opus as a rescue only.
+> The reasons are in `context/model-map.md` § The cascade. Option C stays in place until
+> dispatch reads the map (ROADMAP.md Phase 89).
 
 ### Scenario: Planning Phase
 
@@ -455,6 +446,5 @@ Quick Reference:
 
 Potential improvements to model selection:
 1. **Dynamic cost tracking** - Monitor token usage per phase
-2. **Calibrated model assignment** - Scout's interim rule (`context/scout.md` S3) replaced by the measured model map
-3. **Learning from history** - Analyze which model performed best for similar tasks
-4. **Hybrid approaches** - Use multiple models for different aspects of same task
+2. **Learning from history** - Analyze which model performed best for similar tasks
+3. **Hybrid approaches** - Use multiple models for different aspects of same task
