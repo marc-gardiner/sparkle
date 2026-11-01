@@ -7,6 +7,59 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [14.0.0] - 2026-10-31
+
+Phase 100 (ROADMAP.md), second slice: a fast task now runs the quality steps its graph entry
+keeps, and a commit that skipped one is refused. Before this, `/sparkle:task` ran only the TDD
+agent, so a fast task's `steps` named verifier, standards and adversarial checks that nothing ran.
+
+**Breaking: a fast task's commit now fails `scripts/commit-guard.sh` C6 unless the verifier,
+standards and adversarial agents (and the TDD agent) were each dispatched for it, except for steps
+its graph entry drops with a reason.** Each fast task also costs more: three more agent runs, the
+largest being the Opus adversarial verifier (see "Changed"). **Migration:** none for a task started
+on 14.0.0, since `/sparkle:task` runs the agents. A fast task already in flight (a `task/<slug>`
+branch created before the upgrade, with its work not yet committed) has no `steps` or `dropped`
+lines in its task file and so owes all four; either run the missing steps with
+`/sparkle:task <slug>`, or have the graph drop a step with a reason (edit the graph entry, get it
+approved, copy its `dropped` line into the task file). Nothing else reads the new guard path:
+`/sparkle:build` and `--full` are unchanged.
+
+### Added
+
+- **`context/fast-quality-steps.md`.** The fast path's version of build Steps 3, 7, 8a and 8b: the
+  order, the agent each step dispatches, which build-step page owns its prompt and gate, what
+  changes on a direct branch with nothing committed yet (repo root for the working directory, the
+  task's goal for the phase, `git diff BASE` for the diff), the shared fix loop under the Iron
+  Law, and the commit check. The agents are dispatched as they are in build, with their own
+  contracts, not copied.
+- **`## Quality Steps` block in a fast task's task file.** One line per step with its result, or
+  `skipped — <reason>`. It is for the reader and for verify's capture; the guard never reads it.
+- **`steps:` and `dropped:` in a fast task's task file.** `/sparkle:task` Step 4.2 copies both
+  lines from the graph entry.
+- **C6 on a fast task** (`scripts/commit-guard.sh`). A `task/<slug>` branch whose task file has no
+  `## Implementation Roadmap` now owes a recorded dispatch (`hooks/dispatch-record.sh`) of the
+  agent for each quality step it keeps. A step counts as dropped only if `dropped` gives it a
+  reason (the same rule as scout-graph-check G13), and `build` dropped with a reason drops all
+  four. Where the task's graph entry is in the commit's tree, the entry is read instead of the task
+  file's copy, so the copy cannot waive more than the human approved.
+
+### Changed
+
+- **`/sparkle:task` fast path.** It runs the TDD agent and one affected-test run, then the
+  verifier, standards and adversarial agents, skipping any the task dropped with a reason, then
+  commits and runs the guard. The verifier runs the spec check, so the inline spec check runs only
+  when `verifier` is dropped. The commit does not count, and the `Next likely` line is not printed,
+  until the guard exits 0.
+- **What it adds per fast task.** `docs/orchestrator-cost-findings.md` (E1a) measured these agents
+  on a one-phase, few-line task: verifier 2 turns and $0.01, standards 2 turns and $0.17,
+  adversarial verifier 13 turns and $0.78 (Opus), against $0.16 for the TDD agent. That is 17 more
+  agent turns and about $0.96 more per task, roughly seven times the cost of the work it checks,
+  and about four fifths of it is the adversarial verifier. It is one run (the file puts
+  run-to-run noise at 25-35%), and the verifier's wall time is the project's full test suite.
+- `context/scout.md` ("steps is what the task is meant to run") and the README, user guide,
+  technical guide, field guide, Sparkle-and-Story-Complete guide and `context/canonical-taxonomy.md`
+  descriptions now say the fast path runs the quality steps, not one TDD agent.
+
 ## [13.0.0] - 2026-10-31
 
 Phase 100 (ROADMAP.md), first slice: each task in Scout's graph now says which steps it runs and

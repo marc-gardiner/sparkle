@@ -173,7 +173,8 @@ Scout reads the code, finds the one file involved, and shows you a one-row table
 
 - Creates a branch for it: `task/fix-typo-welcome-email-subject`
 - Writes a task file describing what's being done
-- Immediately writes a test proving the correct subject line, fixes the code, and confirms the test now passes — all in one continuous pass, since fast tasks skip the heavier multi-step process bigger tasks get
+- Writes a test proving the correct subject line, fixes the code, and confirms the test now passes
+- Then runs the same checks a bigger task gets: a verifier (full test suite, build, lint), a standards check, and an adversarial verifier that tries to break the change. Scout can skip one of these for a task, and says why in the table you approve. Fast tasks skip the specification, the design and the phase-by-phase approval, not the checks
 
 ### Step 2: Verify
 

@@ -141,7 +141,7 @@ Tests are written before code. Code review happens before commit. No shortcuts, 
 
 Sparkle never loads everything at once. Commands start lean and **pull in context only when needed**:
 
-- **Fast task?** One TDD agent and the affected tests, no planning framework
+- **Fast task?** Tests first, then the same checks a full task gets (verifier, standards, adversarial), no planning framework
 - **Design task?** Load architecture patterns, creative methodologies
 - **Test failing?** Escalate to Opus with debugging context
 
@@ -336,10 +336,14 @@ request ──► Scout ──► you approve the graph ──► one task at a 
 `/sparkle:go` tells you which task is ready next. These routes are the [ideas above](#the-ideas-behind-it)
 applied to scope: the depth of the workflow matches the measured size of the task, not a guess.
 
-On the fast route there is no separate build step: `/sparkle:task`'s default fast path runs one
-TDD agent and one affected-test run inline — plus the spec check below, when the project
-set a Story Complete `universe_path` — so implementation has already happened when the
-command returns. `/sparkle:task --full` hands off to `/sparkle:build` instead.
+On the fast route there is no separate build step: `/sparkle:task`'s default fast path runs the
+quality steps the task keeps — the TDD agent and one affected-test run, then the verifier (which
+also runs the spec check below, when the project set a Story Complete `universe_path`), the
+standards agent and the adversarial verifier — so implementation has already happened when the
+command returns. Scout can drop a quality step for a task, with a reason you approve with the
+graph; a step with no reason is run. After the commit, `scripts/commit-guard.sh` checks that each
+kept step's agent was dispatched, and the commit does not count until it passes.
+`/sparkle:task --full` hands off to `/sparkle:build` instead.
 
 ---
 

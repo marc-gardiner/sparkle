@@ -92,9 +92,12 @@ and the gate fails it.
   design question drops both, with the reasons "touches at most 3 files" and "no open design
   question" (the old Level 1 line, kept so `/sparkle:task`'s path does not move). Every other
   task keeps both.
-- **`steps` is what the task is meant to run, not yet a record of what the command did.**
-  `/sparkle:task`'s fast path still runs only the TDD agent; running the quality steps on it is
-  Phase 100's next slice (ROADMAP.md Phase 100, "Run the quality steps on every implementation").
+- **`steps` is what the task is meant to run, and `/sparkle:task`'s fast path runs it.** It
+  dispatches the agent for each quality step the task keeps (`context/fast-quality-steps.md`), and
+  `scripts/commit-guard.sh` C6 refuses the commit when a kept step has no dispatch recorded. It
+  reads `dropped` for this, so a quality step is skipped only if it is dropped with a reason. A
+  record of dispatches is not a record of what each agent decided; the verifier's verdict, the
+  standards findings and the adversarial log are what show that.
 
 ### S4. Write the graph and gate it
 

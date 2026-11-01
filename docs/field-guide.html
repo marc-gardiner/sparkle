@@ -389,7 +389,7 @@ th.us{color:var(--spark-ink)}
 <script>
 (function(){
   var SIZES=[
-    {s:{research:0,plan:0,design:0,build:1,verify:2,reflect:2,ship:1},n:"A fast task: at most 3 files and nothing to decide. <code>/sparkle:task</code> writes the test and the fix in one pass and runs the affected tests. No plan, no design."},
+    {s:{research:0,plan:0,design:0,build:1,verify:2,reflect:2,ship:1},n:"A fast task: at most 3 files and nothing to decide. <code>/sparkle:task</code> writes the test and the fix in one pass, runs the affected tests, then the verifier, standards and adversarial checks. No plan, no design."},
     {s:{research:2,plan:1,design:0,build:1,verify:1,reflect:2,ship:1},n:"A full task. A plan with acceptance criteria, then build, one phase at a time."},
     {s:{research:2,plan:1,design:1,build:1,verify:1,reflect:2,ship:1},n:"A choice has to be made first. Scout splits the decision out as its own task, ahead of the ones that need its answer. Then plan, build in phases, and ship."}
   ];

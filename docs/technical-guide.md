@@ -83,7 +83,7 @@ flowchart LR
     Scout --> Approve{"human approves<br/>the task graph"}
     Approve --> Route{"each task's route"}
 
-    Route -->|"fast: at most 3 files,<br/>no open design question"| Task["/sparkle:task<br/>one TDD agent, affected tests, commit"]
+    Route -->|"fast: at most 3 files,<br/>no open design question"| Task["/sparkle:task<br/>TDD, verifier, standards, adversarial (each unless dropped), commit"]
     Route -->|"full"| Plan["/sparkle:spec<br/>spec, acceptance criteria, tests"]
     Plan --> Design["/sparkle:design<br/>only if a decision is open"]
     Design --> Build
@@ -135,7 +135,7 @@ Claude Code's own `/resume`.
 Three order checks stayed, as scripts, because they prove quality work happened rather than
 record where a task is: `scripts/phase-approval-check.sh` (a phase starts only after the one
 before is approved), `scripts/investigation-guard.sh` I9 (fix-loop ceilings), and
-`scripts/commit-guard.sh` C6 (the TDD, verifier, standards and adversarial agents ran).
+`scripts/commit-guard.sh` C6 (the TDD, verifier, standards and adversarial agents ran, for a fast task those it keeps).
 
 ### 2b. Inside one build phase — the fix loops
 
@@ -416,7 +416,7 @@ self-report.** A sample of the load-bearing ones — not the complete set, which
 | `scripts/investigation-guard.sh` | Build Steps 6, 7, 8a, 8b | A fix loop recorded a real root-cause investigation before editing, not just a re-edit, and stayed under its ceiling of applied fixes (I9) |
 | `scripts/phase-approval-check.sh` | `/sparkle:build` Step 2.4 and phase gate; `/sparkle:reflect` phase gate | Every phase already built has its Trust Ledger evidence and a human-approved phase gate |
 | `scripts/adversarial-guard.sh` | Build Step 8b | Every test the adversarial verifier keeps carries its recorded clean-pass / variant-fail proof |
-| `scripts/commit-guard.sh` | `/sparkle:build` Step 11 | Every file a subagent reported writing is actually in the commit; the working tree is clean after; the TDD, verifier, standards and adversarial agents each ran (C6) |
+| `scripts/commit-guard.sh` | `/sparkle:build` Step 11, and `/sparkle:task`'s fast path after its commit | Every file a subagent reported writing is actually in the commit; the working tree is clean after; the TDD, verifier, standards and adversarial agents each ran (C6; on a fast task, each one the task keeps) |
 | `scripts/reference-guard.sh` | CI | Every path the plugin's own prose points at actually exists |
 | `scripts/rules-safety-guard.sh` | `/sparkle:rules-index` | A user-supplied agent rule contains no prompt injection, role hijacking, or non-dev content |
 | `scripts/pr-body-guard.sh` | Every PR by a contributor; `/sparkle:close` runs it with `--require-trust-package` | The PR body follows `context/pr-conventions.md` § 1, and (from `/sparkle:close`) carries a non-empty trust package with a `### Not covered` list |

@@ -143,6 +143,7 @@ sparkle/
 │   ├── cacheable-prompt-layout.md           # Stable-prefix-first dispatch prompts
 │   ├── output-token-discipline.md           # Terse mechanical output, delta state-tracking
 │   ├── affected-test-selection.md           # Run the tests a change can affect, not the suite
+│   ├── fast-quality-steps.md     # The quality steps /sparkle:task's fast path runs, and the commit check after them
 │   ├── agent-rules-loading.md   # How agent-rules/ + agent-rules-index.md reach a subagent
 │   ├── process-management.md    # Long-running process handling
 │   ├── brainstorming.md         # /sparkle:brainstorm conversational flow
@@ -205,7 +206,7 @@ sparkle/
 │   ├── scout-ready.sh           # the plan view: each task done (model, tokens) / in progress (owner, step) / ready / blocked, read from git
 │   ├── closeout-usage.sh        # a close-out's usage lines: models, tokens used, Scout's estimate beside them (Phase 97)
 │   ├── capture-facts.sh         # the numbers half of verify's capture: Trust Ledger, guard log, fix loops, usage (Phase 101)
-│   ├── commit-guard.sh          # commit-integrity gate for /sparkle:build Step 11
+│   ├── commit-guard.sh          # commit-integrity gate for /sparkle:build Step 11 and /sparkle:task's fast path
 │   ├── worktree-setup.sh        # worktree creation, as a gate rather than an agent's free-hand git
 │   ├── pr-body-guard.sh         # PR bodies against pr-conventions.md § 1; also run by CI
 │   ├── rules-safety-guard.sh    # safety scan over user-supplied agent-rule files
@@ -283,7 +284,10 @@ A task is done when `.sparkle/completed/<slug>-closeout.md` is on the metadata b
 `scripts/scout-ready.sh` reads that from git, so nothing records it by hand.
 
 **A fast task does not call `/sparkle:build`.** `/sparkle:task`'s fast path is the default:
-one TDD agent, one affected-test run, commit — implementation has already happened by
+it runs the quality steps its task keeps (the TDD agent and one affected-test run, then the
+verifier, standards and adversarial agents), commits, and runs `scripts/commit-guard.sh`, whose
+C6 refuses the commit if a kept step has no dispatch on record
+(`context/fast-quality-steps.md`). Implementation has already happened by
 the time the command returns, so there is no separate build step left to invoke. Pass
 `--full` and `/sparkle:task` hands off to `/sparkle:build` for the complete pipeline
 instead. `/sparkle:verify` and `/sparkle:close` are required: verify's capture is what close
