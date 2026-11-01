@@ -35,7 +35,7 @@ Base ref: [the commit this phase started from — diff with `git diff <base>...H
 Full: [test command from standards.md § Test Execution Strategy]
 Single test: [how to run one test in this project]
 
-## Acceptance criteria (route full)
+## Acceptance criteria (a task that keeps spec)
 [paste the phase's MUST criteria]
 
 ## Deliberately NOT Tested (from the TDD Agent)

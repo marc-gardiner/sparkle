@@ -15,7 +15,7 @@ Phase gates are **hard blocks** that prevent a command from proceeding without p
 
 Each command loads this file at its Phase Gate step and executes ONLY the section relevant to that **invocation** — a subcommand has its own section, so classify the subcommand before picking one. Checks on Sparkle state read from branch tips via `git show <branch>:.sparkle/...` (invariant 6 — never from a local working-tree copy); use **Glob** and **Read** only for files outside that source of truth (plugin context files, working-tree artifacts).
 
-`<branch>` below means the task's routed branch from discovery: `feature/<slug>` (route `full`) or `task/<slug>` (route `fast`). `<metadata_branch>` comes from `.sparkle/sparkle-config.md`.
+`<branch>` below means the task's routed branch from discovery: `feature/<slug>` (a task that keeps `spec`) or `task/<slug>` (one that drops it). `<metadata_branch>` comes from `.sparkle/sparkle-config.md`.
 
 ---
 
@@ -63,13 +63,13 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      ```
      **STOP** — do not proceed.
 
-2. **The task's route supports a design phase**
-   - Read the `**Route**` field from the task file header (same branch-tip read)
-   - If `fast`:
+2. **The task keeps `spec`, so it can have a design phase**
+   - Read the task file (same branch-tip read). It has no `## Implementation Roadmap` when `/sparkle:task` created it for a task that dropped `spec`
+   - If it has none:
      ```
-     PHASE GATE FAILED: <slug> is a fast task.
+     PHASE GATE FAILED: <slug> is a no-spec task.
 
-     Scout routed it fast because it has no open design question. A design
+     Scout dropped its spec because it has no open design question. A design
      question found now means the graph is out of date.
 
      Resolution: re-scout the feature — /sparkle:roadmap feature scout <feat-slug> —
@@ -205,8 +205,8 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      git show <branch>:.sparkle/tasks/<slug>.md > "${TMPDIR:-/tmp}/<slug>.reflect.md"
      bash ${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh "${TMPDIR:-/tmp}/<slug>.reflect.md" --all-built
      ```
-   - A fast task has no Implementation Roadmap, so the script passes it and says so.
-     For a fast task, the evidence that its change was made is a commit on the branch
+   - A no-spec task has no Implementation Roadmap, so the script passes it and says so.
+     For a no-spec task, the evidence that its change was made is a commit on the branch
      that touches something outside `.sparkle/` (the same test as the benchmark's
      smoke check E3):
      ```bash
@@ -218,8 +218,8 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      ```
      PHASE GATE FAILED: <slug> has not been through the build phase yet.
 
-     Resolution: Run /sparkle:build <slug> (or /sparkle:task <slug> for a fast
-     task) to implement it first, and answer each phase's gate.
+     Resolution: Run /sparkle:build <slug> (or /sparkle:task <slug> for a task that
+     dropped spec) to implement it first, and answer each phase's gate.
      ```
      **STOP** — do not proceed.
 

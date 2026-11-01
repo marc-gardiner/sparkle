@@ -46,13 +46,13 @@ Full routing table (which file bucket flows to which branch/PR): `${CLAUDE_PLUGI
 ### Workflow
 
 Scout splits a request into a graph of session-sized tasks, a human approves the graph, and it is
-saved in the roadmap feature file — see `${CLAUDE_PLUGIN_ROOT}/context/scout.md`. Each task has a
-route (it also lists the steps it keeps and the steps it drops, each drop with a reason):
+saved in the roadmap feature file — see `${CLAUDE_PLUGIN_ROOT}/context/scout.md`. Each task lists the
+steps it keeps and the steps it drops, each drop with a reason. Which command starts it follows from that list:
 
-- **fast**: `/sparkle:task <slug>` → `/sparkle:verify` → `/sparkle:close`. At most 3 files, no open design question.
-- **full**: `/sparkle:spec <slug>` → (`/sparkle:design` if flagged) → `/sparkle:build` → `/sparkle:verify` → `/sparkle:close`. `/sparkle:reflect` is an optional deeper look before close.
+- **Drops `spec`**: `/sparkle:task <slug>` → `/sparkle:verify` → `/sparkle:close`. A small task with no open design question.
+- **Keeps `spec`**: `/sparkle:spec <slug>` → (`/sparkle:design` if flagged) → `/sparkle:build` → `/sparkle:verify` → `/sparkle:close`. `/sparkle:reflect` is an optional deeper look before close.
 
-`/sparkle:go` names the next ready task. The current task's route is in `.sparkle/tasks/<slug>.md`.
+`/sparkle:go` names the next ready task. The current task's steps are in `.sparkle/tasks/<slug>.md`.
 
 ### Where everything else lives
 
@@ -82,9 +82,9 @@ This file stays short by design; detail loads on demand from the files that alre
 | `/sparkle:ignite` | Sparkle setup |
 | `/sparkle:ignite e2e` | Interview-driven E2E config setup |
 | `/sparkle:ignite ux` | Scaffold ux-patterns.md |
-| `/sparkle:task` | Scout a request into tasks, or start a fast task |
+| `/sparkle:task` | Scout a request into tasks, or start a no-spec task |
 | `/sparkle:roadmap` | Feature/version management |
-| `/sparkle:spec` | Specify a full task |
+| `/sparkle:spec` | Specify a spec task |
 | `/sparkle:research` | Evidence-driven research for high-ambiguity decisions |
 | `/sparkle:design` | Design decisions |
 | `/sparkle:build` | TDD implementation, one phase at a time |

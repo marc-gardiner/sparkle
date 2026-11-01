@@ -27,7 +27,7 @@
 #   G2 shape         every line of the list is `  - key: value` or `    key: value`
 #   G3 fields        every task has every field in taxonomy://SCOUT_TASK_FIELDS,
 #                    no other field, and no field twice
-#   G4 values        route, model and effort are in their closed sets; slug
+#   G4 values        model and effort are in their closed sets; slug
 #                    follows context/slug-rules.md; the numeric fields are
 #                    whole numbers; blocked_by and files are inline [lists]
 #                    and files is not empty
@@ -64,10 +64,6 @@
 #                    without a word, which is the thing the reasons exist to stop.
 #                    The quality steps are exempt when `build` is dropped.
 #   G15 needs-build  no quality step is kept while `build` is dropped
-#   G16 route        `route` agrees with `steps`: fast when spec is dropped, full
-#                    when it is kept. `route` is read by /sparkle:task until a
-#                    later slice of Phase 100 removes it; until then it must not
-#                    be able to disagree with the list that replaces it.
 # On PASS the gate also prints one `note` line per dropped quality step, so the
 # row the human approves is copied from the script and never typed.
 #
@@ -110,7 +106,7 @@ fi
 
 # shellcheck source=lib/taxonomy-sets.sh
 . "$SCRIPT_DIR/lib/taxonomy-sets.sh"
-taxonomy_load "$TAXONOMY" "scout-graph-check" SCOUT_FIELDS SCOUT_ROUTES SCOUT_STEPS SCOUT_QUALITY_STEPS \
+taxonomy_load "$TAXONOMY" "scout-graph-check" SCOUT_FIELDS SCOUT_STEPS SCOUT_QUALITY_STEPS \
   SCOUT_MODELS SCOUT_EFFORTS || exit 2
 
 # --- parse ------------------------------------------------------------------
@@ -222,7 +218,7 @@ for ((i = 1; i <= N; i++)); do
   if [ -n "$v" ] && ! [[ "$v" =~ ^[a-z0-9-]+$ && ${#v} -le 60 ]]; then
     fail "G4 values     task $i: slug '$v' must be [a-z0-9-], at most 60 characters (context/slug-rules.md)"
   fi
-  for pair in "route:SCOUT_ROUTES" "model:SCOUT_MODELS" "effort:SCOUT_EFFORTS"; do
+  for pair in "model:SCOUT_MODELS" "effort:SCOUT_EFFORTS"; do
     f="${pair%%:*}"; set_name="${pair#*:}"
     [ -n "${LINE_OF[$i:$f]+x}" ] || continue
     taxonomy_in_list "${VAL[$i:$f]}" "$set_name" \
@@ -262,7 +258,7 @@ for ((i = 1; i <= N; i++)); do
   fi
 done
 
-# G11-G16: the step list. Only read when both fields are there; a missing one is
+# G11-G15: the step list. Only read when both fields are there; a missing one is
 # already a G3 failure and a second message about it would only be noise.
 check_steps() {
   local i="$1" s v st entry reason
@@ -330,13 +326,6 @@ check_steps() {
     [ -n "${kept[$st]+x}" ] || [ -n "${drop[$st]+x}" ] \
       || fail "G14 accounted    $s: '$st' is in neither steps nor dropped — keep it, or drop it with a reason (dropped entries are joined by ';', not ',')"
   done
-
-  case "${VAL[$i:route]:-}" in
-    fast) [ -z "${kept[spec]+x}" ] \
-            || fail "G16 route        $s: route is fast, but spec is kept — fast means spec is dropped" ;;
-    full) [ -z "${drop[spec]+x}" ] \
-            || fail "G16 route        $s: route is full, but spec is dropped — full means spec is kept" ;;
-  esac
 
   if [ "$no_build" = 0 ]; then
     for st in "${SCOUT_QUALITY_STEPS[@]}"; do

@@ -1,5 +1,5 @@
 ---
-description: Write one full task's specification — its acceptance criteria, tests and phases — and get it approved. Fast tasks skip this and go straight to /sparkle:task
+description: Write one spec task's specification — its acceptance criteria, tests and phases — and get it approved. No-spec tasks skip this and go straight to /sparkle:task
 argument-hint: <task-slug> [--offline]
 ---
 
@@ -35,9 +35,9 @@ below (Spec Writer, etc.).
 ## Sparkle Integration
 
 **Reads (via `git show` — never the local working tree, invariant 6):**
-- `git show feature/<slug>:.sparkle/tasks/<slug>.md` - In-flight task state (requirements, route, execution state)
+- `git show feature/<slug>:.sparkle/tasks/<slug>.md` - In-flight task state (requirements, steps, execution state)
 - `git show <metadata_branch>:.sparkle/tasks/<slug>.md` - Completed-task lookups
-- `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` - Feature details and Scout's `tasks:` graph (this task's goal, route, files, model)
+- `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` - Feature details and Scout's `tasks:` graph (this task's goal, steps, files, model)
 - `git show <metadata_branch>:.sparkle/creative/<feat-slug>-design.md` - The approved design, when the feature came from `/sparkle:brainstorm`
 - `git show <metadata_branch>:.sparkle/roadmap/versions/<version-slug>.md` - Version gates and feature listings
 - `git show <metadata_branch>:.sparkle/product.md` - Product context (personas, markets, NFRs)
@@ -57,7 +57,7 @@ There is no registry file to update: the task registry **is** `git ls-tree <meta
 **Required state:**
 - Sparkle is set up (`/sparkle:ignite` completed)
 - The task is in an approved Scout graph — written by `/sparkle:task "<request>"`, `/sparkle:brainstorm`,
-  or `/sparkle:roadmap feature create` — with route `full`, and nothing it waits on is unfinished
+  or `/sparkle:roadmap feature create` — that keeps `spec`, and nothing it waits on is unfinished
 - OR: the task file already exists on `feature/<slug>` (a task already started)
 
 **Note:** The task file (`.sparkle/tasks/<slug>.md`) does NOT need to exist before running this command. `/sparkle:spec` writes it from the graph entry (see Step 0.1).
@@ -133,9 +133,9 @@ ELSE:
 
     ELSE IF graph_match:
         ├─> SET slug = identifier, feat_slug = the feature file's slug
-        ├─> READ the task's graph entry (goal, route, files, model, design_questions)
-        ├─> IF route is fast:
-        │       STOP with "<slug> is a fast task — it needs no spec. Run /sparkle:task <slug>."
+        ├─> READ the task's graph entry (goal, steps, files, model, design_questions)
+        ├─> IF `spec` is in the entry's `dropped` list:
+        │       STOP with "<slug> is a no-spec task — it needs no spec. Run /sparkle:task <slug>."
         ├─> RUN scripts/scout-ready.sh --ref <metadata_branch> on the feature file:
         │       blocked → STOP, naming the tasks it waits on
         │       done    → STOP, "<slug> has already landed"
@@ -145,7 +145,7 @@ ELSE:
     ELSE IF feat_match:
         STOP with the feature's next ready task (scripts/scout-ready.sh), e.g.
         "newsletter-distribution is a feature. Its next ready task is
-         subscriber-list-import (route full): /sparkle:spec subscriber-list-import"
+         subscriber-list-import: /sparkle:spec subscriber-list-import"
         — or, when the feature has no tasks: graph, "Run /sparkle:roadmap feature scout <slug>."
 
     ELSE:
@@ -176,7 +176,6 @@ ELSE:
    ├─> Fill in:
    │   - Frontmatter: slug: <slug>, feature: <feat_slug>, status: INITIALIZED
    │   - Task Title: [the graph entry's goal]
-   │   - Route: full
    │   - Status: INITIALIZED
    │   - Roadmap: [feat_slug]
    │   - Branch: feature/<slug>
@@ -312,7 +311,7 @@ Generate a draft specification for: [SLUG] - [TASK_NAME]
 
 ## Task Context
 [PASTE from .sparkle/tasks/<slug>.md]:
-- Full task description
+- Spec task description
 - Feature name, and this task's Scout graph entry (goal, files, blocked_by)
 
 ## Approved Design
@@ -638,7 +637,6 @@ Obey the exit code, as in Step 3.2a:
    SPEC COMPLETE
 
    Task: <slug> ([feature name])
-   Route: full
    Branch: feature/<slug> (pushed to origin)
    Phases: [N]
    Creative: [flagged type(s) | not required]
@@ -650,7 +648,7 @@ Obey the exit code, as in Step 3.2a:
 ## Usage
 
 ```
-/sparkle:spec <task-slug>        # Specify a full task from a Scout graph (or continue one already started)
+/sparkle:spec <task-slug>        # Specify a spec task from a Scout graph (or continue one already started)
 ```
 
 ## Next Steps

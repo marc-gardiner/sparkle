@@ -46,7 +46,7 @@ Write tests and implement: [PHASE NAME]
 - Success criteria
 - Relevant creative/design decisions
 
-## User Journey Document (CRITICAL for full-route)
+## User Journey Document (CRITICAL for a task with a spec)
 [IF exists]: .sparkle/creative/<slug>-[feature]-user-journey.md
 You MUST create E2E tests for ALL "MUST" acceptance criteria.
 

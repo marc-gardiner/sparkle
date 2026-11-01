@@ -11,7 +11,7 @@ After all batches complete, run FULL verification including tests, build, and li
 
 Per `${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md`:
 
-- **During Step 6 fix iterations**: each batch ran AFFECTED tests only (fast path).
+- **During Step 6 fix iterations**: each batch ran AFFECTED tests only (no-spec path).
 - **At this phase boundary (Step 7)**: run the **FULL suite ONCE** to catch
   cross-batch regressions and any false-negatives that affected-test selection
   missed. This is the single authoritative full run — do NOT re-run the full
@@ -197,9 +197,9 @@ that this phase's tests exercise the universe's scenes; that is Test Continuity,
 Phase 18b. Known validator gaps are listed in the trust package's `### Not covered`
 (`${CLAUDE_PLUGIN_ROOT}/context/close/trust-package.md`).
 
-#### Step 7.5: Acceptance Criteria Verification (full-route Tasks)
+#### Step 7.5: Acceptance Criteria Verification (Tasks With a Spec)
 
-**For user-facing features (route full)**, verify that acceptance criteria from the user journey document actually pass.
+**For user-facing features (a task that keeps spec)**, verify that acceptance criteria from the user journey document actually pass.
 
 **Check if user journey document exists:**
 ```
@@ -268,7 +268,7 @@ Spawning TDD Agent to fix acceptance criteria failures...
 | Build | PASS | ✅ Mandatory |
 | Lint | PASS | ✅ Mandatory |
 | Spec | PASS or n/a | ✅ Mandatory when `universe_path` is set (Step 7.4) |
-| Acceptance Criteria | PASS | ✅ Mandatory (route full) |
+| Acceptance Criteria | PASS | ✅ Mandatory (a task that keeps spec) |
 
 **If any verification fails after max iterations:**
 ```markdown

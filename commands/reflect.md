@@ -13,7 +13,7 @@ Creates a comprehensive reflection document analyzing the completed task impleme
 reflect. Deltas for this command:
 
 - Slug resolution requires a slug: `Usage: /sparkle:reflect <slug>`. The
-  branch is `feature/<slug>`, or `task/<slug>` for a fast task.
+  branch is `feature/<slug>`, or `task/<slug>` for a no-spec task.
 - The branch sync runs — reflection works on an existing branch.
 - The phase gate executes the **Phase Gate: /sparkle:reflect** section of
   `phase-gates.md`, plus any Reference Integrity Checks that apply to the task
@@ -67,7 +67,7 @@ reflect. Deltas for this command:
 ## Sparkle Integration
 
 **Reads (via `git show`, invariant 6 — never from a working tree other than files this command writes):**
-- `git show feature/<slug>:.sparkle/tasks/<slug>.md` - Task details, implementation roadmap, route, git workspace info (post-rebase tip)
+- `git show feature/<slug>:.sparkle/tasks/<slug>.md` - Task details, implementation roadmap, steps, git workspace info (post-rebase tip)
 - `git show feature/<slug>:.sparkle/creative/<slug>-*.md` - Design decisions (when a design task fed this one; list via `git ls-tree feature/<slug> .sparkle/creative/`)
 - `git log <pr_target>..feature/<slug>` - Phase completion timeline, commit history (the feature base ref is `pr_target` — branch-routing.md § Base Ref by Bucket; collapsed, == `<metadata_branch>..feature/<slug>`; git history is the v2 timeline source — there is no narrative progress log)
 - `git show feature/<slug>:.sparkle/e2e/e2e-<slug>.md` - E2E report, if one exists (`git ls-tree feature/<slug> .sparkle/e2e/` first — a task whose verify was dropped with a reason has no report, so absence is not an error). The most grounded signal Sparkle produces — real Chromium, real DOM, real axe-core violations — and a source the reflection agent's Extractable Learnings can draw on (ROADMAP.md Phase 22; `context/verify/e2e.md` § Never touches)
@@ -150,10 +150,10 @@ Reflect on the ENTIRE implementation for: [SLUG] - [TASK_NAME]
 
 ## Task Context
 [PASTE from git show <task_branch>:.sparkle/tasks/<slug>.md]:
-- Full task description
+- Spec task description
 - All implementation phases
 - Success criteria
-- Route, and Scout's est_context_tokens from the task's graph entry
+- The steps kept and dropped, and Scout's est_context_tokens from the task's graph entry
 
 ## Implementation Artifacts
 [PASTE from the task file's phase completion summaries, plus
@@ -330,7 +330,6 @@ Nothing further needs recording: the reflection document on the branch is the re
 REFLECTION COMPLETE
 
 Task: <slug>
-Route: [fast|full]
 
 Reflection Document:
   .sparkle/reflection/<slug>-reflection.md
@@ -353,7 +352,6 @@ Next likely: /sparkle:close <slug>
 REFLECTION COMPLETE
 
 Task: <slug>
-Route: [fast|full]
 
 Reflection Document:
   .sparkle/reflection/<slug>-reflection.md

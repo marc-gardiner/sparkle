@@ -1,5 +1,5 @@
 ---
-description: Write the failing tests, then the code that passes them — one phase per run. For full tasks; a fast task runs through /sparkle:task instead
+description: Write the failing tests, then the code that passes them — one phase per run. For spec tasks; a no-spec task runs through /sparkle:task instead
 argument-hint: <slug> [--offline] [--fresh]
 ---
 
@@ -19,7 +19,7 @@ IF `$ARGUMENTS` is empty: STOP with `Usage: /sparkle:build <slug>`.
 
 A phase starts only when every phase already built has its evidence and a human's
 approval. Read the task file off the item's branch (`feature/<slug>`, or `task/<slug>`
-for a fast task handed over by `/sparkle:task --full`) and run the check:
+for a no-spec task handed over by `/sparkle:task --full`) and run the check:
 
 ```bash
 git show <branch>:.sparkle/tasks/<slug>.md > "${TMPDIR:-/tmp}/<slug>.gate.md"
@@ -95,7 +95,7 @@ the next run, so the next phase cannot start until this answer is `approved`.
 
 2. **Locate the worktree.** `git worktree list --porcelain` and find the path
    whose branch is `refs/heads/feature/<slug>` (or `refs/heads/task/<slug>`, for a
-   fast task that `/sparkle:task --full` handed to this command). `cd` into it and confirm
+   no-spec task that `/sparkle:task --full` handed to this command). `cd` into it and confirm
    `git rev-parse HEAD` matches the agent's returned `commit` — a mismatch
    means something else wrote to this worktree since the agent returned;
    surface that to the human and stop rather than writing over it.

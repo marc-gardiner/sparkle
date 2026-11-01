@@ -13,7 +13,7 @@ mk_task_repo() {
   local r
   r=$(mk_repo)
   mkdir -p "$r/.sparkle/roadmap"
-  printf -- '---\nversion: next\ntasks:\n  - slug: login\n    goal: g\n    blocked_by: []\n    route: fast\n    est_context_tokens: 10000\n    measured_tokens: 4200\n  - slug: bare\n    goal: g\n    blocked_by: []\n    route: fast\ncreated: 2026-10-29\n---\n' \
+  printf -- '---\nversion: next\ntasks:\n  - slug: login\n    goal: g\n    blocked_by: []\n    est_context_tokens: 10000\n    measured_tokens: 4200\n  - slug: bare\n    goal: g\n    blocked_by: []\ncreated: 2026-10-29\n---\n' \
     > "$r/.sparkle/roadmap/feat.md"
   git -C "$r" add -A && git -C "$r" commit -qm graph
   printf '%s' "$r"

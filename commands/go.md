@@ -102,8 +102,8 @@ Pending review:
 Admin branch: merged & deleted — will recreate fresh off main on the next admin op
 
 Ready to start (from Scout's graphs):
-  newsletter-distribution   subscriber-list-import   route full   (2 of 5 done)
-  user-authentication       login-button             route fast   (3 of 4 done)
+  newsletter-distribution   subscriber-list-import   spec   (2 of 5 done)
+  user-authentication       login-button             task   (3 of 4 done)
 
 Next likely: /sparkle:go continue (pick up your fix-auth-null-pointer)
 ```
@@ -119,8 +119,8 @@ Next likely: /sparkle:go continue (pick up your fix-auth-null-pointer)
   ```bash
   bash "${CLAUDE_PLUGIN_ROOT}/scripts/scout-ready.sh" --ref <metadata_branch> --base origin/<pr_target> <feature-file>
   ```
-  and list each `ready` task, with its route and the feature's done count. A task with a branch is `in-progress`, never `ready`, so the in-flight list and this one do not overlap. Git answers this; nothing records it. Omit the section when there are none.
-- **Next likely**: the current user's most recently updated in-flight branch → `/sparkle:go continue`; with no in-flight work of their own → the first ready task: `/sparkle:task <task-slug>` (route fast) or `/sparkle:spec <task-slug>` (route full); with nothing ready either → `/sparkle:task "<request>"`.
+  and list each `ready` task, with the command that starts it (`spec` or `task`, the plan view's third column) and the feature's done count. A task with a branch is `in-progress`, never `ready`, so the in-flight list and this one do not overlap. Git answers this; nothing records it. Omit the section when there are none.
+- **Next likely**: the current user's most recently updated in-flight branch → `/sparkle:go continue`; with no in-flight work of their own → the first ready task: `/sparkle:task <task-slug>` (the task drops spec) or `/sparkle:spec <task-slug>` (it keeps spec); with nothing ready either → `/sparkle:task "<request>"`.
 
 ---
 

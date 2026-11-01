@@ -1,9 +1,9 @@
 # Closing Out One Task
 
-`/sparkle:close` loads this. Every task gets a close-out document, whatever its route: the file
+`/sparkle:close` loads this. Every task gets a close-out document, whatever steps it kept: the file
 `.sparkle/completed/<slug>-closeout.md` reaching the metadata branch is what marks the task `done`
 in its feature's graph (`scripts/scout-ready.sh`). No close-out, and the tasks waiting on this one
-stay blocked. For a small `fast` task the document can be a few lines — the usage lines, Summary,
+stay blocked. For a small task that dropped `spec` the document can be a few lines — the usage lines, Summary,
 Files Changed, and Testing — but it must exist, under exactly that name.
 
 ## Close-out Steps
@@ -64,7 +64,6 @@ Create `.sparkle/completed/<slug>-closeout.md`:
 ## Metadata
 - Task: <slug>
 - Feature: <feat-slug>
-- Route: [fast | full]
 - Started: YYYY-MM-DD
 - Completed: YYYY-MM-DD
 - Models: <from scripts/closeout-usage.sh — paste its six lines here, unchanged>

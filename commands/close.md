@@ -24,7 +24,7 @@ run rule extraction, the close-out and the PR, in that order.
 Deltas for this command:
 
 - Slug resolution requires a slug: `Usage: /sparkle:close <slug>`. The
-  branch is `feature/<slug>`, or `task/<slug>` for a fast task.
+  branch is `feature/<slug>`, or `task/<slug>` for a no-spec task.
 - The branch sync runs — close works on an existing branch.
 - The phase gate executes the **Phase Gate: /sparkle:close** section of
   `phase-gates.md` plus any Reference Integrity Checks
@@ -113,7 +113,7 @@ Closes out the ENTIRE task after all implementation phases and verify are comple
 - `.sparkle/roadmap/<feat-slug>.md` (Core State) - Feature status (if linked); plus items opened or appended to by a threshold crossing (the close-out § Futures Ledger) or a promoted structural observation (the close-out § Promote Structural Observations) → Core State target
 - `.sparkle/agent-rules/_learned/*.md` (Core State) - Merged, retired, or promoted rules with enriched frontmatter (consolidation) → Core State target
 
-**Branch routing (R5)**: Work-Specific writes ride the active `feature/<slug>` branch (`task/<slug>` for a fast task) → feature PR to `pr_target`; Core State writes route to `metadata_branch` (via `chore/sparkle-admin` when `pr_target != metadata_branch`, else they ride the feature branch). Follow the auto-branching sequence and § Sparkle File Taxonomy in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (invariant 5). No auto-merge under any condition.
+**Branch routing (R5)**: Work-Specific writes ride the active `feature/<slug>` branch (`task/<slug>` for a no-spec task) → feature PR to `pr_target`; Core State writes route to `metadata_branch` (via `chore/sparkle-admin` when `pr_target != metadata_branch`, else they ride the feature branch). Follow the auto-branching sequence and § Sparkle File Taxonomy in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (invariant 5). No auto-merge under any condition.
 
 **Removed in v2** (spec §2): the v1 task registry, narrative progress log, and learning log/metrics files no longer exist — there is nothing to write to them. Git history (`git log -- .sparkle/agent-rules/_learned/`) is the learning audit trail; rule effectiveness lives in each rule file's frontmatter; the task registry is `git ls-tree <metadata_branch> .sparkle/tasks/`.
 
@@ -732,4 +732,4 @@ Next likely: /sparkle:task or /sparkle:spec for the next item
 /sparkle:close <slug>           # Auto-detect mode based on task status
 ```
 
-The command will automatically determine whether to do a phase close-out or a full task close-out based on the Implementation Roadmap in the task file (read from the feature branch tip).
+The command will automatically determine whether to do a phase close-out or a spec task close-out based on the Implementation Roadmap in the task file (read from the feature branch tip).
