@@ -329,7 +329,7 @@ Read `git show <metadata_branch>:.sparkle/roadmap/versions/<version-slug>.md`, t
    - If description not provided inline: prompt for it (under `--yes`, an empty description is allowed — proceed with a placeholder the user can edit later).
    - **Priority**: if `--priority` was passed, use it. Else if `--yes`, default to `medium`. Else prompt (high/medium/low).
 
-3. **Run Scout** per `${CLAUDE_PLUGIN_ROOT}/context/scout.md`, S1 to S6, with the description as its input. Scout writes the `tasks:` graph into the feature file, gates it, shows it for approval, and commits the feature file and its line in `.sparkle/roadmap/versions/next.md` (created with `status: planning` if missing) through the **Admin Write Path** — one commit, `roadmap(<feat-slug>): Scout graph — <n> task(s)`.
+3. **Run Scout** per `${CLAUDE_PLUGIN_ROOT}/context/scout.md`, S1 to S6, with the description as its input. Scout writes the `tasks:` graph into the feature file, gates it, shows it for approval (a one-task graph that drops no quality step is saved without a question, scout.md S5), and commits the feature file and its line in `.sparkle/roadmap/versions/next.md` (created with `status: planning` if missing) through the **Admin Write Path** — one commit, `roadmap(<feat-slug>): Scout graph — <n> task(s)`.
 
 **Examples:**
 ```

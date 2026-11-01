@@ -1,6 +1,6 @@
 # Sparkle and Story Complete — The Complete User Guide
 
-**Covers:** Sparkle 15.0.1 (Claude Code plugin) · Story Complete engine 0.5.0, schema 1.21
+**Covers:** Sparkle 15.1.0 (Claude Code plugin) · Story Complete engine 0.5.0, schema 1.21
 **Written:** 2026-10-21, from the two repositories as they stand today
 
 This guide explains every feature of both tools, how to set each one up, how to use them together, and where each one stops. Where something is planned but not built, it says so.
@@ -1072,7 +1072,7 @@ There is **no registry file to keep in sync.** Git is the registry: the task lis
 
 ## 18. Scout, steps and the workflow
 
-Every request goes to **Scout** before anything is built. Scout reads the code the request touches, measures it, and splits the work into session-sized tasks. You approve the list. Each task then lists the steps it keeps and the steps it drops, each drop with a reason. That list decides which command starts it:
+Every request goes to **Scout** before anything is built. Scout reads the code the request touches, measures it, and splits the work into session-sized tasks. You approve the list, unless it is a single task that keeps every check (tests first, verifier, standards, adversarial): then there is nothing to approve, so it is saved without a question and you are shown the steps. Each task then lists the steps it keeps and the steps it drops, each drop with a reason. That list decides which command starts it:
 
 | The task | Typically | Path |
 |---|---|---|
@@ -1129,7 +1129,7 @@ Works out where your work stands and what to run next. If unsure, type this.
 /sparkle:task <description> [--slug <slug>] [--full]
 ```
 
-Scout sizes the request. If it is one small task, Sparkle makes a slug (`fix-typo-welcome-email-subject`), a branch (`task/fix-typo-welcome-email-subject`), and a task file. Then, in one pass: a test proving the correct behaviour, the fix, a run of the affected tests, and the verifier, standards and adversarial checks (any one of which Scout may have dropped, with a reason you approved). It commits, the commit check confirms each kept check's agent ran, and it suggests `/sparkle:verify`. If the work is bigger, Scout splits it into several tasks for you to approve. `--full` runs the full build pipeline.
+Scout sizes the request. If it is one small task, it is saved without a question and you see its steps; Sparkle makes a slug (`fix-typo-welcome-email-subject`), a branch (`task/fix-typo-welcome-email-subject`), and a task file. Then, in one pass: a test proving the correct behaviour, the fix, a run of the affected tests, and the verifier, standards and adversarial checks (any one of which Scout may have dropped, with a reason you approved, which is the case where it would have asked you first). It commits, the commit check confirms each kept check's agent ran, and it suggests `/sparkle:verify`. If the work is bigger, Scout splits it into several tasks for you to approve. `--full` runs the full build pipeline.
 
 If the project opted in to the Story Complete gate, this path is told to run it before committing (an instruction, not enforced yet; see section 27).
 
