@@ -1,0 +1,4 @@
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. CRLF from Windows jq in tools/context-status-line/status-helper.sh. Git Bash strips a CR inside $(...), so the two $(...) reads can only fail on Linux.
+source-keeps-cr	tools/context-status-line/status-helper.sh	    SOURCE=${SOURCE%$'\r'}	<EMPTY>	tests/tools/context-status-line/status-helper
+session-id-keeps-cr	tools/context-status-line/status-helper.sh	        SESSION_ID=${SESSION_ID%$'\r'}	<EMPTY>	tests/tools/context-status-line/status-helper	only:linux
+model-keeps-cr	tools/context-status-line/status-helper.sh	RAW_MODEL=${RAW_MODEL%$'\r'}	<EMPTY>	tests/tools/context-status-line/status-helper	only:linux
