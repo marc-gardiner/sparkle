@@ -205,6 +205,7 @@ sparkle/
 │   ├── scout-graph-check.sh     # G1…G15 over Scout's task graph: fields, budgets, blocked_by, no loops, measurements real, every step kept or dropped with a reason
 │   ├── scout-ready.sh           # the plan view: each task done (model, tokens) / in progress (owner, step) / ready / blocked, read from git
 │   ├── closeout-usage.sh        # a close-out's usage lines: models, tokens used, Scout's estimate beside them (Phase 97)
+│   ├── scout-misses.sh          # did a task miss its budget or estimate: /sparkle:close's warning, and the numbers-only report Scout reads
 │   ├── capture-facts.sh         # the numbers half of verify's capture: Trust Ledger, guard log, fix loops, usage (Phase 101)
 │   ├── commit-guard.sh          # commit-integrity gate for /sparkle:build Step 11 and /sparkle:task's no-spec path
 │   ├── step-dropped.sh          # did Scout's approved graph drop a step, and why; /sparkle:close and /sparkle:verify ask it about verify
