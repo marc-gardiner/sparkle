@@ -1363,9 +1363,9 @@ The build refuses to start unless:
  │ 1 GIT SETUP         worktree + branch (done by a script, not free-hand)   │
  │ 2 TDD AGENT         write failing tests FIRST (RED), then the code (GREEN)│
  │                     in one context. RED gates GREEN                       │
- │ 3 BATCH TEST AGENT  run affected tests in batches; investigate each       │
- │                     failure to a root cause, then fix. Budget 3 loops,    │
- │                     then escalate to a human                              │
+ │ 3 AFFECTED TESTS    one run of the affected tests; a failure goes         │
+ │                     back to the TDD agent: root cause, then fix.          │
+ │                     Shares Step 7's 2 fixes, then escalates               │
  │ 4 INTEGRATION       full test suite + build + lint (Step 7)               │
  │   VERIFY            + the Story Complete spec check, if configured (7.4)  │
  │ 5 STANDARDS AGENT   rules, security, architecture, 12-factor, API docs,   │
@@ -1382,7 +1382,7 @@ The build refuses to start unless:
 | Stage | What it really does |
 |---|---|
 | **TDD agent** | Tests are written first and must fail. Then the minimum code makes them pass. Only affected tests run, not the whole suite |
-| **Batch test agent** | Groups tests into batches. Batches that touch different source files run in parallel. Hard failures route to a stronger model before it writes a fix |
+| **Affected tests** | One run of the tests the change can affect, right after the TDD agent. A failure goes back to the TDD agent's fix loop, inside Step 7's ceiling of 2 fixes. Hard failures route to a stronger model before it writes a fix |
 | **Integration verify** | The only step that runs the **whole** suite. Returns a structured verdict and makes no gate decision. The orchestrator decides |
 | **Standards agent** | Read-only (it cannot edit). Reports violations against `agent-rules/`, the security checklist, and the architecture |
 | **Adversarial verifier** | **Mutation testing**: it makes small deliberate breaks in the changed code and checks that a test notices. It also writes edge-case tests and must prove each one catches a break. A real defect blocks. A mutant that survives is logged, not hidden |
@@ -1572,7 +1572,6 @@ Sparkle hands each job to a focused **subagent** that receives only the context 
 | UI/UX design | A flow to design | Interface options | Sonnet (medium) |
 | Build Orchestrator | One phase | A structured phase result | Sonnet (medium) |
 | TDD Agent | One phase's acceptance criteria | Failing tests, then the code that passes them | Sonnet (medium) |
-| Batch Test Agent | One batch of failing tests | The same tests passing, plus the root cause | Sonnet (medium); hard failures route up to Opus |
 | Verifier | The built phase | Test, build, lint (and spec) verdict | Haiku |
 | Standards Agent | A phase's diff | Blocker rule, security, and architecture violations | Sonnet (low) |
 | Adversarial Verifier | A diff and its tests | Mutation score, survivors, proven edge-case tests | Opus (high) |
@@ -1671,7 +1670,7 @@ If your project keeps its spec as a Story Complete universe, Sparkle can refuse 
                     │ nsm-validate installed?        no ──► STOP, say what to fix
                     └──────────────────────────┬──────────────────────────────┘
                                                ▼
-                    TDD ─► batch tests ─► ┌───────────────────────────────────┐
+                    TDD ─► affected tests►┌───────────────────────────────────┐
                                           │ STEP 7.4  integration verify      │
                                           │ nsm-validate over the universe    │
                                           │ verifier prints a `spec:` line    │
@@ -1796,7 +1795,7 @@ Approve the design. Sparkle writes the roadmap entry, task plan (phases as verti
 What happens, in order:
 
 1. **Phase gate.** Taxonomy lint passes, the plan exists, and `spec-gate.sh --presence` says `spec: ready`.
-2. The TDD agent writes a failing test for phase 1, then the code. Affected tests run in batches.
+2. The TDD agent writes a failing test for phase 1, then the code. The affected tests run once.
 3. **Integration verify** runs the whole suite, build, lint, and `nsm-validate --path universe/acme`. The verifier prints `spec: PASS (…)`.
 4. The standards agent checks the diff. The adversarial verifier mutates the diff and proves its edge-case tests catch breaks.
 5. A guarded commit. Sparkle shows the **trust ledger**, and you approve phase 1.

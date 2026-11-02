@@ -57,9 +57,10 @@ You MUST create E2E tests for ALL "MUST" acceptance criteria.
 
 **The dispatch blocks and returns the agent's final message.** From that return,
 **verify it contains both `RED CONFIRMED:` and `GREEN:` lines** (TDD gate evidence).
-Capture test files, source files, and the source→test mapping (needed for Step 5
-batching). Do NOT poll the agent's output file for a completion marker and do NOT wait
+Capture test files, source files, and the source→test mapping (Step 7.0's affected-test
+run selects from them). Do NOT poll the agent's output file for a completion marker and do NOT wait
 for a background notification — the blocking dispatch already delivered the result.
 
-**Next**: proceed to Step 5 (Test Batching). There is no separate Step 4 — the TDD
-agent already produced the initial implementation.
+**Next**: proceed to Step 7 (it opens with the affected-test run, 7.0). There are no
+Steps 4–6: the TDD agent already produced the initial implementation, and the test
+batches that were Steps 5–6 were removed in v16.3.4.

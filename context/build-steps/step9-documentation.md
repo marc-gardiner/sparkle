@@ -1,8 +1,5 @@
 ### Step 9: Spawn Documentation Agent
 
-> May be invoked speculatively on already-green batches (P1-2, read-only). If a
-> covered file changes afterward, this step re-runs on the final code.
-
 **Purpose**: Update inline documentation and technical context files.
 
 **IMPORTANT - Responsibility Split:**

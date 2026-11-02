@@ -16,6 +16,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that list, or a listed file that stopped being a redirect, fails. Its test runs it against
   the real repo, so CI enforces it. Breaks of it are in `tests/mutants/command-table.tsv`.
 
+## [16.3.4] - 2026-11-02
+
+`/sparkle:build` checks the TDD agent's work the same way the no-spec path does: one run of the
+tests the change can affect, and a failure goes back to the TDD agent's fix loop. The batch-test
+agent and its own loop are gone. Builds reach the same result with one less agent and one less
+loop. Not breaking, and no action is needed. Fold 2 of
+`docs/design-records/2026-11-02-agent-fold-design.md`.
+
+### Changed
+
+- **Build Steps 5-6 are now Step 7.0, one affected-test run**
+  (`context/build-steps/step7-integration-verification.md`). The orchestrator runs the affected
+  tests itself, with no agent, right after Step 3. A red run re-dispatches the TDD agent with
+  `Trigger: Step 7 affected tests`, so its fixes count against Step 7's existing ceiling of 2
+  (shared with test, build and lint fixes). Step 7's regression path now re-dispatches the TDD
+  agent instead of a "focused Batch Test Agent". The orchestrator no longer dispatches workers in
+  parallel anywhere.
+- **`scripts/investigation-guard.sh` I9**: the `batch-<id>` loop and its ceiling of 3 are gone.
+  A `batch-*-iter-*.md` log left by an older build now has no ceiling (I1-I8 still check it), and
+  nothing writes or passes such logs now.
+- **`scripts/model-tier-lint.sh` L3** covers the TDD agent only (it covered the Batch Test agent
+  too).
+- **The TDD agent's fix-loop entry** names the affected-test run as a re-entry point and adds
+  `Step 7 affected tests` to its `Trigger:` list. `context/model-map.md` § The rescue drops the
+  Batch Test agent's `START_ITERATION` / `FIXES_LEFT` hand-off; the TDD agent already numbers its
+  logs on from the highest one.
+- **Docs and references**: `CLAUDE.md`, `README.md`, `docs/technical-guide.md` (the fix-loop
+  diagram), `docs/sparkle-and-story-complete-guide.md`, the completion checklists, the Step 11
+  summary, `error-handling.md`, `subagent-dispatch.md`, `model-selection-strategy.md`,
+  `capability-shapes.md`, `environment-management.md` (its `.env` rules move under the TDD agent)
+  and `reflection-agent.md`'s table.
+- **ROADMAP.md**: Phase 96 loses the fold 2 item, and also "Decide whether C6 should also require
+  batch-test, and how a skipped batch is recorded": the agent is gone, so the question is too.
+  Phase 27's audit item no longer names the agent as a clear pass. Phase 38's item for
+  `build-batch-test-agent.md` becomes the same step on the TDD agent's fix-loop re-entry.
+
+### Removed
+
+- **`agents/build-batch-test-agent.md`** (233 lines) and the three step files that dispatched it:
+  `context/build-steps/step5-test-batching.md` (39), `step6-test-execution.md` (187) and
+  `parallel-execution.md` (55).
+- **Speculative standards and docs on green batches** (Step 7.7, and its notes in Steps 8a and 9).
+  With one affected-test run there are no batches still fixing for it to overlap with.
+
 ## [16.3.3] - 2026-11-02
 
 `/sparkle:build` creates a missing worktree with one script call instead of starting a Haiku

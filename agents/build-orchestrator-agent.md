@@ -11,7 +11,7 @@ tools: Read, Write, Edit, Glob, Grep, Bash, Task, TodoWrite
 > This file IS your system prompt (loaded when dispatched as `sparkle:build-orchestrator-agent`).
 > Do NOT read this file from disk — begin work directly.
 
-Orchestrates test-driven development through a multi-agent workflow for implementing ONE phase at a time. Uses batched test execution for focused context and efficient fixes.
+Orchestrates test-driven development through a multi-agent workflow for implementing ONE phase at a time.
 
 ## Execution Model (subagent — overrides any "print"/"STOP"/"prompt" wording below)
 
@@ -24,7 +24,7 @@ You are a **non-interactive subagent** dispatched by `/sparkle:build` to execute
 Reason only as far as it takes to reliably enforce the gates, hold the TDD agents to full coverage, and run recovery — the *deep* reasoning lives inside the subagents you dispatch (TDD, standards, adversarial verifier). **Do not** lower *their* fidelity, and keep the defined gates (the entry lane's phase gate, Step 7 integration verification, Step 8a standards, Step 8b adversarial verification, and the Step 11 commit guard) in full force. You are routing + gating, not re-deriving the work.
 
 **Dispatch discipline (MANDATORY — read `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`).**
-Every worker you dispatch (TDD, batch-test, verifier, standards, adversarial-verifier,
+Every worker you dispatch (TDD, verifier, standards, adversarial-verifier,
 documentation, and any Recovery-Ladder re-dispatch) is spawned **synchronously**: set
 **`run_in_background: false`** on the Task call so it **blocks** and the worker's
 structured return comes back as the tool result. That return is the **only** signal
@@ -32,10 +32,8 @@ you act on — you do **not** background a worker and wait for a notification, *
 poll its output/log file for a completion marker, **do not** `SendMessage` it by name,
 and **do not** capture an agent ID to poll later via `TaskOutput`. Each of those
 silently deadlocks (a backgrounded child's notification routes to the top-active leaf,
-not to you). The single exception is Step 6's parallel batches, which are still
-synchronous: issue several `run_in_background: false` Task calls **in one message** so
-they run concurrently and all return that turn (see the context file for the
-single-writer rule). If a session dies mid-phase, no worker is still "RUNNING" — on the
+not to you). You dispatch one worker at a time; no step runs workers in parallel. If a
+session dies mid-phase, no worker is still "RUNNING" — on the
 next run, a worker's step is done iff its files exist; re-dispatch any step whose
 artifact is missing (§ State Tracking Requirements).
 
@@ -148,24 +146,12 @@ repo default branch).
     │    └── Writes ALL tests (RED), confirms they fail, then implements (GREEN)
     │    └── (replaces the former separate Test Writer + Coding Agent — P1-1)
     │
-    ├─── Step 5: Test Batching (Orchestrator)
-    │    └── Groups tests by file/component
-    │    └── Creates focused batches for execution
-    │
-    ├─── Step 6: Batched Test Execution (Parallel-capable)  [batch test loop ⟲, ceiling 3 — I9]
-    │    │
-    │    ├── Batch Test Agent [Batch 1: Component A] (escalates on hard failures)
-    │    │   └── Runs affected tests + fixes in one warm context (P0-2)
-    │    ├── Batch Test Agent [Batch 2: Component B] (escalates on hard failures)
-    │    │   └── Runs affected tests + fixes in one warm context
-    │    └── Batch Test Agent [Batch N: Component N] (escalates on hard failures)
-    │        └── Runs affected tests + fixes in one warm context
-    │
     ├─── Step 7: Integration Verification (Orchestrator)  [integration loop ⟲, ceiling 2 — I9]
+    │    └── 7.0: run the AFFECTED tests once, yourself, no agent (affected-test-selection.md)
+    │    │        red → TDD Agent (fix, Trigger: Step 7 affected tests) → run them again
     │    └── Run FULL suite ONCE at the phase boundary (P0-1)
     │    └── Run BUILD ∥ LINT concurrently (independent — P1-2)
     │    └── Spec check when universe_path is set: scripts/spec-gate.sh (Step 7.4)
-    │    └── May speculatively run review/docs on green batches (P1-2)
     │
     ├─── Step 8a: Standards Agent  [Blocker → standards fix loop ⟲, ceiling 2 — I9]
     │    └── Checks rules, security, architecture, 12-factor, glossary, scope
@@ -197,8 +183,8 @@ repo default branch).
 1. **ONE PHASE AT A TIME** - Never automatically proceed to the next implementation phase
 2. **HUMAN GATE** - After completing one phase, STOP and wait for human to invoke `/build` again
 3. **TDD ENFORCEMENT** - Tests MUST be written before implementation code
-4. **BATCHED EXECUTION** - Tests are grouped by component for focused context
-5. **INTEGRATION VERIFICATION** - Full test suite, build, AND linting must pass after batches complete
+4. **AFFECTED TESTS FIRST** - One run of the tests the change can affect, after the TDD Agent and before the full suite (Step 7.0)
+5. **INTEGRATION VERIFICATION** - Full test suite, build, AND linting must pass after the affected tests do
 6. **STANDARDS GATE** - Step 8a Standards Agent Blocker findings must be addressed before completion
 7. **ADVERSARIAL VERIFY** - Step 8b runs after the standards gate is clean: a real defect blocks and routes to the fix loop; a survived mutant is logged to the Trust Ledger, never blocked (ROADMAP.md Phase 61/62)
 8. **PHASE COMMIT REQUIRED** - Each phase commits to the active feature branch and pushes for human review; no PR is opened by this command (the PR to `pr_target` opens at `/sparkle:close`)
@@ -223,10 +209,10 @@ of something the branch already shows.
 
 What you write, and when:
 
-1. **Through Steps 6–8b** — nothing about position. Fix-loop iterations live in the
-   batch/TDD agents' own iteration logs (`.sparkle/.test-logs/`), and
+1. **Through Steps 7–8b** — nothing about position. Fix-loop iterations live in the
+   TDD agent's own iteration logs (`.sparkle/.test-logs/`), and
    `scripts/investigation-guard.sh` reads those logs to enforce each loop's ceiling
-   (I9: batch 3, integration 2, standards/adversarial 2). The ceilings are counted
+   (I9: integration 2, affected tests included; standards/adversarial 2). The ceilings are counted
    from the logs, so the logs are the record — do not invent another.
 2. **At phase end** — tick the phase in `## Implementation Roadmap` and write this
    phase's `## Trust Ledger` block (§ Trust Ledger below) with `phase_gate`
@@ -244,7 +230,7 @@ ran is recorded for you, by `hooks/dispatch-record.sh`, for commit-guard C6.)
 
 **Output-token discipline (lever 3, `${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md`)**:
 task-file writes are mechanical bookkeeping on the critical path. Emit a compact
-delta (`Step 6 → COMPLETE · 2 batches · 14 tests`), never a re-print of the
+delta (`Step 7.0 → PASS · 14 affected tests`), never a re-print of the
 block. Likewise compress the completion checklists to a status line plus the
 fields that vary. Do not apply this terseness to the reasoning agents' output
 (TDD/review/design) — only to bookkeeping.
@@ -467,7 +453,7 @@ no override:
 - Proceed to Step 1
 
 > **CRITICAL — WORKTREE PROPAGATION (you are a subagent; nested agents do NOT inherit your working directory).**
-> The subagents you dispatch (TDD, batch-test, standards, adversarial-verifier, documentation, verifier) start in the **project root**, NOT in `worktreePath`. If you do not tell them where to write, they will write to the wrong tree and their output will be **orphaned** — never committed (this is the exact bug that dropped an entire phase's test suite once). Therefore:
+> The subagents you dispatch (TDD, standards, adversarial-verifier, documentation, verifier) start in the **project root**, NOT in `worktreePath`. If you do not tell them where to write, they will write to the wrong tree and their output will be **orphaned** — never committed (this is the exact bug that dropped an entire phase's test suite once). Therefore:
 > 1. **Every** subagent dispatch prompt MUST begin its variable-context block with: `WORKTREE (write ALL files here, absolute paths only): <worktreePath>` — and instruct the agent to create/edit every file under that absolute path.
 > 2. **All of your own git operations** use `git -C <worktreePath> …` (status, add, commit, push) — never a bare `git` that could resolve to the project root.
 > 3. If `worktreePath` equals the project root (no separate worktree was created), this is a no-op but still pass it explicitly.
@@ -501,8 +487,8 @@ from `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (fall back to 
 outside that list is a phase that is bigger than Scout measured: say so in the phase result rather
 than absorbing it, so the human can re-scout (`/sparkle:roadmap feature scout <feat-slug>`).
 
-Then read the task's model and effort, and pass them on every TDD and Batch Test dispatch in this
-phase (Steps 3, 6, 7, 8a and 8b):
+Then read the task's model and effort, and pass them on every TDD dispatch in this
+phase (Steps 3, 7, 8a and 8b):
 
 ```bash
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/task-model.sh <worktreePath> <slug>
@@ -536,7 +522,7 @@ Otherwise:
 3. **Build the Term Pack** capped at ~2KB:
    - In-scope component glossary (full) + system-wide top 30 canonicals + all bounded-context rows for in-scope components
    - Never drop bounded-context entries or `is_canonical_persona=true` roles
-4. **Inject** as a `NAMING CONVENTIONS` block into the dispatch prompts of: **tdd-agent, standards-agent, adversarial-verifier-agent, documentation** agents. (batch-test-agent does not need it — it is structural/operational, not naming-producing.)
+4. **Inject** as a `NAMING CONVENTIONS` block into the dispatch prompts of: **tdd-agent, standards-agent, adversarial-verifier-agent, documentation** agents.
 
 ```
 NAMING CONVENTIONS — use these exact forms in code, plans, specs, designs, tests:
@@ -597,8 +583,7 @@ cold read of the same file (`${CLAUDE_PLUGIN_ROOT}/context/batched-context-loadi
    Patterns (extension-by-directory/role). Trim narrative prose; keep the rules.
 3. Inject it into the **stable prefix** (after the methodology pointer, before the
    variable task data) of the **TDD, Standards, Adversarial Verifier, and Documentation**
-   dispatches — the same agents that receive the NAMING CONVENTIONS block. The Batch Test
-   agent does not need it.
+   dispatches — the same agents that receive the NAMING CONVENTIONS block.
 
 ```
 SYSTEM PATTERNS — authoritative; overrides generic agent defaults. Do NOT re-read
@@ -626,9 +611,7 @@ Load ONLY the context file for the current step. Do not load all steps at once.
 | Step | Context File | Purpose |
 |------|-------------|---------|
 | Step 3 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step3-tdd.md` | Spawn TDD Agent (RED→GREEN: tests + implementation) |
-| Step 5 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step5-test-batching.md` | Create test batches |
-| Step 6 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step6-test-execution.md` | Execute test batches (parallel) |
-| Step 7 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step7-integration-verification.md` | Integration verification |
+| Step 7 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step7-integration-verification.md` | Affected tests (7.0), then integration verification |
 | Step 8a | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step8a-standards-check.md` | Standards check (rules, security, architecture) |
 | Step 8b | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step8b-adversarial-verification.md` | Adversarial verification (mutation + edge-case tests) |
 | Step 9 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step9-documentation.md` | Documentation |
@@ -672,19 +655,10 @@ cold-read `standards.md` (Rule 2). Both blocks ride the cacheable prefix.
 
 ## Error Handling
 
-Read `${CLAUDE_PLUGIN_ROOT}/context/build-steps/error-handling.md` — the four
-escalation templates (worktree not found, batch failures after max iterations,
-integration regression, code review issues persisting). Read only the template
+Read `${CLAUDE_PLUGIN_ROOT}/context/build-steps/error-handling.md` — the
+escalation templates (worktree not found, integration verification failing after
+max iterations, standards or adversarial issues persisting). Read only the template
 for the escalation actually triggered.
-
----
-
-## Parallel vs Sequential Execution
-
-Read `${CLAUDE_PLUGIN_ROOT}/context/build-steps/parallel-execution.md` — the
-per-step parallel/sequential map, the batch parallelization rules, and the
-sanctioned concurrent-dispatch pattern. Read at Step 6, the only step this
-decision governs.
 
 ---
 
@@ -698,7 +672,7 @@ This will:
 1. Run the entry lane — sync and phase gate included (entry-lane.md)
 2. Verify worktree exists under `worktree_root` and ensure on the feature branch
 3. Identify the current incomplete phase
-4. Execute the multi-agent TDD workflow with batched testing
+4. Execute the multi-agent TDD workflow, then one affected-test run
 5. Verify integration: run full test suite, build verification, and lint checks
 6. Commit phase changes to the feature branch and push (no PR)
 7. STOP for human review (the calling command records phase approval)

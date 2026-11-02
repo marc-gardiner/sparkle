@@ -33,7 +33,7 @@ mk() {
   LOG="$TEST_TMP/$1"
 }
 
-PASSING_FIX=$'BATCH 3 - Iteration 2/5\n\nFix Applied: yes\nReproduction: npx vitest run src/window.test.ts -t "0-length span"\nRoot Cause: parse_window() truncates on a 0-length span because the guard clause tests > rather than >=\nFalsifying Observation: a 1-element span would also truncate if the cause were the loop bound; it does not\n'
+PASSING_FIX=$'TDD FIX - p1 - Iteration 2\n\nFix Applied: yes\nReproduction: npx vitest run src/window.test.ts -t "0-length span"\nRoot Cause: parse_window() truncates on a 0-length span because the guard clause tests > rather than >=\nFalsifying Observation: a 1-element span would also truncate if the cause were the loop bound; it does not\n'
 
 # --- usage and error paths (exit 2) -----------------------------------------
 
@@ -55,7 +55,7 @@ t "usage: a missing log exits 2 rather than being skipped"
 # --- I1 fix-declared --------------------------------------------------------
 
 t "I1: a log with no 'Fix Applied' line fails"
-  mk "i1-absent.md" $'BATCH 1 - Iteration 1/5\nRun: FAIL (3 passed, 1 failed)\n'
+  mk "i1-absent.md" $'TDD FIX - p1 - Iteration 1\nRun: FAIL (3 passed, 1 failed)\n'
   run_guard "$LOG"
   expect_exit 1
   expect_out "I1 fix-declared"
@@ -162,7 +162,7 @@ t "I7 is independent of I2/I3 — a record can satisfy those and still miss this
 # --- I5 omitted-when-no -----------------------------------------------------
 
 t "a no-fix log with neither field passes — the final passing run"
-  mk "i5-clean.md" $'BATCH 3 - Iteration 3/5\nRun: PASS (4 passed, 0 failed)\nFix Applied: no\n'
+  mk "i5-clean.md" $'TDD FIX - p1 - Iteration 3\nRun: PASS (4 passed, 0 failed)\nFix Applied: no\n'
   run_guard "$LOG"
   expect_exit 0
 
@@ -221,13 +221,13 @@ t "every log is checked, not just the first"
   expect_exit 1
   expect_out "I3 falsifiable"
 
-t "the failure names the offending log, so a 5-iteration batch is navigable"
+t "the failure names the offending log, so a 5-iteration loop is navigable"
   mk "multi-ok2.md" "$PASSING_FIX"; OK="$LOG"
-  mk "batch-7-iter-4.md" $'Fix Applied: yes\nReproduction: npx vitest run src/window.test.ts -t "0-length span"\nRoot Cause: off-by-one\n'
+  mk "loop-7-iter-4.md" $'Fix Applied: yes\nReproduction: npx vitest run src/window.test.ts -t "0-length span"\nRoot Cause: off-by-one\n'
   run_guard "$OK" "$LOG"
-  expect_out "batch-7-iter-4.md"
+  expect_out "loop-7-iter-4.md"
 
-t "a clean multi-log batch passes and says how many it read"
+t "a clean multi-log loop passes and says how many it read"
   mk "m1.md" "$PASSING_FIX"; A="$LOG"
   mk "m2.md" $'Fix Applied: no\n'
   run_guard "$A" "$LOG"
@@ -236,43 +236,43 @@ t "a clean multi-log batch passes and says how many it read"
 # --- I8 same-failure ---------------------------------------------------------
 
 t "I8: the identical Reproduction failing again right after a claimed fix fails"
-  mk "batch-3-iter-1.md" "$PASSING_FIX"; ONE="$LOG"
-  mk "batch-3-iter-2.md" $'Fix Applied: yes\nReproduction: npx vitest run src/window.test.ts -t "0-length span"\nRoot Cause: a different guess this time\nFalsifying Observation: checked the loop bound instead\n'
+  mk "loop-3-iter-1.md" "$PASSING_FIX"; ONE="$LOG"
+  mk "loop-3-iter-2.md" $'Fix Applied: yes\nReproduction: npx vitest run src/window.test.ts -t "0-length span"\nRoot Cause: a different guess this time\nFalsifying Observation: checked the loop bound instead\n'
   run_guard "$ONE" "$LOG"
   expect_exit 1
   expect_out "I8 same-failure"
   expect_out "escalate, do not retry"
 
 t "I8 names the second log — the one that proves the first fix did not hold"
-  mk "batch-9-iter-1.md" "$PASSING_FIX"; ONE="$LOG"
-  mk "batch-9-iter-2.md" $'Fix Applied: yes\nReproduction: npx vitest run src/window.test.ts -t "0-length span"\nRoot Cause: still guessing\nFalsifying Observation: none that held\n'
+  mk "loop-9-iter-1.md" "$PASSING_FIX"; ONE="$LOG"
+  mk "loop-9-iter-2.md" $'Fix Applied: yes\nReproduction: npx vitest run src/window.test.ts -t "0-length span"\nRoot Cause: still guessing\nFalsifying Observation: none that held\n'
   run_guard "$ONE" "$LOG"
-  expect_out "batch-9-iter-2.md"
+  expect_out "loop-9-iter-2.md"
 
 t "I8: a DIFFERENT failure on the next iteration is not a same-failure violation"
-  mk "batch-4-iter-1.md" "$PASSING_FIX"; ONE="$LOG"
-  mk "batch-4-iter-2.md" $'Fix Applied: yes\nReproduction: npx vitest run src/other.test.ts -t "a different case"\nRoot Cause: unrelated regression the first fix introduced\nFalsifying Observation: reverting the first fix alone clears this one\n'
+  mk "loop-4-iter-1.md" "$PASSING_FIX"; ONE="$LOG"
+  mk "loop-4-iter-2.md" $'Fix Applied: yes\nReproduction: npx vitest run src/other.test.ts -t "a different case"\nRoot Cause: unrelated regression the first fix introduced\nFalsifying Observation: reverting the first fix alone clears this one\n'
   run_guard "$ONE" "$LOG"
   expect_exit 0
   expect_no_out "I8"
 
 t "I8: a passing run right after a fix is not a violation — Reproduction is omitted on Fix Applied: no"
-  mk "batch-5-iter-1.md" "$PASSING_FIX"; ONE="$LOG"
-  mk "batch-5-iter-2.md" $'Fix Applied: no\n'
+  mk "loop-5-iter-1.md" "$PASSING_FIX"; ONE="$LOG"
+  mk "loop-5-iter-2.md" $'Fix Applied: no\n'
   run_guard "$ONE" "$LOG"
   expect_exit 0
   expect_no_out "I8"
 
 t "I8: two logs from DIFFERENT loops with the same Reproduction do not cross-contaminate"
-  mk "batch-1-iter-1.md" "$PASSING_FIX"; A="$LOG"
-  mk "batch-2-iter-1.md" "$PASSING_FIX"; B="$LOG"
+  mk "loop-1-iter-1.md" "$PASSING_FIX"; A="$LOG"
+  mk "loop-2-iter-1.md" "$PASSING_FIX"; B="$LOG"
   run_guard "$A" "$B"
   expect_exit 0
   expect_no_out "I8"
 
 t "I8: log order on the command line does not matter — grouped and sorted by iteration"
-  mk "batch-6-iter-2.md" $'Fix Applied: yes\nReproduction: npx vitest run src/window.test.ts -t "0-length span"\nRoot Cause: still guessing\nFalsifying Observation: none that held\n'; TWO="$LOG"
-  mk "batch-6-iter-1.md" "$PASSING_FIX"; ONE="$LOG"
+  mk "loop-6-iter-2.md" $'Fix Applied: yes\nReproduction: npx vitest run src/window.test.ts -t "0-length span"\nRoot Cause: still guessing\nFalsifying Observation: none that held\n'; TWO="$LOG"
+  mk "loop-6-iter-1.md" "$PASSING_FIX"; ONE="$LOG"
   run_guard "$TWO" "$ONE"
   expect_exit 1
   expect_out "I8 same-failure"
@@ -335,8 +335,11 @@ t "ENH-09: I8 still pairs iterations of the same loop across a log that fails I1
 
 # --- I9 ceiling (ROADMAP.md Phase 97) ---------------------------------------
 #
-# Each fix loop has a ceiling on applied fixes: 3 per test batch (build Step 6), and
-# per phase 2 in Step 7 (integration) and 2 in Step 8 (review). The workflow ledger
+# Each fix loop has a ceiling on applied fixes: per phase, 2 in Step 7 (integration,
+# which opens with the affected-test run) and 2 in Step 8 (review). Until v16.3.4 a
+# batch-<id> loop at build Step 6 had its own ceiling of 3; that loop and its agent are
+# gone, and a red affected-test run now re-enters the TDD agent with a Step 7 Trigger
+# (context/build-steps/step7-integration-verification.md Step 7.0). The workflow ledger
 # used to carry these as loop budgets, counted from entries the orchestrator wrote
 # about itself. The iteration logs are written per fix and already gated here, so
 # the count comes from them.
@@ -349,29 +352,40 @@ fixlog() {
   } > "$TEST_TMP/$1"
 }
 
-t "I9: three fixes in one batch is the ceiling, and passes"
-  for n in 1 2 3; do fixlog "batch-b1-iter-$n.md" "pytest -k t$n"; done
-  run_guard "$TEST_TMP"/batch-b1-iter-*.md
-  expect_exit 0
-
-t "I9: a fourth fix in one batch fails and names the batch"
-  for n in 1 2 3 4; do fixlog "batch-b2-iter-$n.md" "pytest -k t$n"; done
-  run_guard "$TEST_TMP"/batch-b2-iter-*.md
-  expect_exit 1
-  expect_out "I9 ceiling"
-  expect_out "batch-b2"
-  expect_out "4"
-
 t "I9: a no-fix iteration (a passing run) does not count against the ceiling"
-  for n in 1 2 3; do fixlog "batch-b3-iter-$n.md" "pytest -k t$n"; done
-  printf 'Fix Applied: no\n' > "$TEST_TMP/batch-b3-iter-4.md"
-  run_guard "$TEST_TMP"/batch-b3-iter-*.md
+  fixlog tdd-n1-iter-1.md "npm test a" "Step 7 affected tests"
+  fixlog tdd-n1-iter-2.md "npm test b" "Step 7 regression"
+  printf 'Trigger: Step 7 regression\nFix Applied: no\n' > "$TEST_TMP/tdd-n1-iter-3.md"
+  run_guard "$TEST_TMP"/tdd-n1-iter-*.md
   expect_exit 0
 
-t "I9: two batches are counted apart"
-  for n in 1 2 3; do fixlog "batch-b4-iter-$n.md" "pytest -k a$n"; fixlog "batch-b5-iter-$n.md" "pytest -k b$n"; done
-  run_guard "$TEST_TMP"/batch-b4-iter-*.md "$TEST_TMP"/batch-b5-iter-*.md
+t "I9: two phases are counted apart"
+  for p in pa pb; do
+    fixlog "tdd-$p-iter-1.md" "npm test $p 1" "Step 7 regression"
+    fixlog "tdd-$p-iter-2.md" "npm test $p 2" "Step 7 build"
+  done
+  run_guard "$TEST_TMP"/tdd-pa-iter-*.md "$TEST_TMP"/tdd-pb-iter-*.md
   expect_exit 0
+
+t "I9: a red affected-test run's fix is a Step 7 fix — with one more Step 7 fix it is at the ceiling, and passes"
+  fixlog tdd-af1-iter-1.md "npm test -- related src/a.ts" "Step 7 affected tests"
+  fixlog tdd-af1-iter-2.md "npm run build" "Step 7 build"
+  run_guard "$TEST_TMP"/tdd-af1-iter-*.md
+  expect_exit 0
+
+t "I9: an affected-test fix counts against Step 7's ceiling of 2 — a third Step 7 fix fails"
+  fixlog tdd-af2-iter-1.md "npm test -- related src/a.ts" "Step 7 affected tests"
+  fixlog tdd-af2-iter-2.md "npm test b" "Step 7 regression"
+  fixlog tdd-af2-iter-3.md "npm run lint" "Step 7 lint"
+  run_guard "$TEST_TMP"/tdd-af2-iter-*.md
+  expect_exit 1
+  expect_out "I9 ceiling: tdd-af2 (Step 7) applied 3 fixes, over its ceiling of 2"
+
+t "I9: two affected-test fixes alone fill Step 7's ceiling — a third fails"
+  for n in 1 2 3; do fixlog "tdd-af3-iter-$n.md" "npm test -- related src/a$n.ts" "Step 7 affected tests"; done
+  run_guard "$TEST_TMP"/tdd-af3-iter-*.md
+  expect_exit 1
+  expect_out "tdd-af3 (Step 7)"
 
 t "I9: two Step 7 fixes and two Step 8 fixes in one phase pass — separate loops"
   fixlog tdd-p1-iter-1.md "npm test a" "Step 7 regression"
@@ -410,7 +424,17 @@ t "I9: a bold Trigger label reads the same"
   run_guard "$TEST_TMP/tdd-p5-iter-1.md"
   expect_exit 0
 
-t "I9: a log not named batch- or tdd- has no ceiling here"
+t "I9: a log not named tdd- has no ceiling here"
   for n in 1 2 3 4 5; do fixlog "adhoc-iter-$n.md" "make t$n"; done
   run_guard "$TEST_TMP"/adhoc-iter-*.md
   expect_exit 0
+
+t "I9: a batch- log left by a build from before v16.3.4 has no ceiling now; I1-I8 still read it"
+  for n in 1 2 3 4; do fixlog "batch-old-iter-$n.md" "pytest -k t$n"; done
+  run_guard "$TEST_TMP"/batch-old-iter-*.md
+  expect_exit 0
+  expect_no_out "I9"
+  printf 'Fix Applied: yes\nReproduction: pytest -k t5\n' > "$TEST_TMP/batch-old-iter-5.md"
+  run_guard "$TEST_TMP"/batch-old-iter-*.md
+  expect_exit 1
+  expect_out "I2 root-cause"

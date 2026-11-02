@@ -65,7 +65,6 @@ AGENT SHAPES (agent -> shape):
 
 ```
 build-adversarial-verifier-agent  mutate
-build-batch-test-agent            mutate
 build-documentation-agent         mutate
 build-orchestrator-agent          orchestrate
 build-standards-agent             verify

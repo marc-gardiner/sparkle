@@ -24,7 +24,7 @@ the human approved them.
 
 ## No-spec Path (the default for a task that drops `spec`)
 
-A task that drops `spec` skips the planning and the build ceremony (one phase, no batching, no
+A task that drops `spec` skips the planning and the build ceremony (one phase, no
 worktree, no human phase approval). It does **not** skip the steps that prove the work. It runs
 the quality steps its graph entry keeps (`steps`), and skips one only if the graph drops it with a
 reason (`dropped`, which the human approved). The no-spec path:
@@ -35,8 +35,7 @@ reason (`dropped`, which the human approved). The no-spec path:
 - **Tests first** (`tests-first`) — the TDD agent
   (`${CLAUDE_PLUGIN_ROOT}/agents/build-tdd-agent.md`) writes tests (RED) and implements
   (GREEN) in one context, then **one affected-test run**
-  (`${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md`) — no test batching, no
-  parallel groups.
+  (`${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md`), as `/sparkle:build` does.
 - **The verifier** (`verifier`) — `build-verifier-agent` runs the full test suite, build and
   lint, and the spec check when the project has a universe (ROADMAP.md Phase 18a).
 - **Standards** (`standards`) — `build-standards-agent` checks the change against the
@@ -51,8 +50,8 @@ one, what it changes in their prompts and what happens when one finds a problem 
 `scripts/commit-guard.sh` C6 checks the dispatch log for every quality step the task keeps, and
 the commit does not count until it passes.
 
-`--full` runs the complete `/sparkle:build` pipeline instead (batching, full-suite
-integration verification between phases, documentation).
+`--full` runs the complete `/sparkle:build` pipeline instead (phases, full-suite
+integration verification between them, documentation).
 
 **Invariants preserved (safety, not ceremony):** the no-spec path STILL runs the
 clean-tree gate, protected-branch routing, and re-validates the live branch tip
