@@ -25,7 +25,7 @@ Reason only as far as it takes to reliably enforce the gates, hold the TDD agent
 
 **Dispatch discipline (MANDATORY — read `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`).**
 Every worker you dispatch (TDD, batch-test, verifier, standards, adversarial-verifier,
-documentation, git-setup, and any Recovery-Ladder re-dispatch) is spawned **synchronously**: set
+documentation, and any Recovery-Ladder re-dispatch) is spawned **synchronously**: set
 **`run_in_background: false`** on the Task call so it **blocks** and the worker's
 structured return comes back as the tool result. That return is the **only** signal
 you act on — you do **not** background a worker and wait for a notification, **do not**
@@ -132,9 +132,9 @@ repo default branch).
     │    └── Context line, discovery, clean tree, slug, sync, branch,
     │        phase gate, agent-rules index
     │
-    ├─── Step 0.5: Git Setup (inline no-spec path — P4)
-    │    └── Confirm worktree from the discovery map INLINE (no hop) — steady state
-    │    └── Spawn Git Setup Agent ONLY when a worktree must be created
+    ├─── Step 0.5: Git Setup (inline, no subagent — P4)
+    │    └── Confirm worktree from the discovery map — steady state
+    │    └── Run scripts/worktree-setup.sh ONLY when a worktree must be created
     │    └── Ensure on the active feature branch; return working path
     │
     ├─── Step 1: Read Task Context (Orchestrator)
@@ -387,27 +387,34 @@ There is no task registry file and no narrative progress log in v2 — the task 
 
 ## Orchestration Workflow
 
-### Step 0.5: Git Setup (inline no-spec path; subagent only to CREATE — P4)
+### Step 0.5: Git Setup (inline; `scripts/worktree-setup.sh` creates — P4)
 
 **Purpose**: Verify the git worktree for the feature branch exists under `worktree_root` (create it if missing) and ensure we're on the feature branch.
 
 **Note**: All phases commit directly to the feature branch. No phase branches are created. Never check out a protected branch for writes.
 
-#### Step 0.5a: Inline worktree check (no hop on the common path)
+No subagent runs at this step. Confirming a worktree is a read of the discovery map, and
+creating one is a single script call, so both happen here. (Before v16.3.3 creation was
+handed to a Haiku `build-git-setup-agent` whose whole job was this script call; see
+`docs/design-records/2026-11-02-agent-fold-design.md` § 3.)
+
+#### Step 0.5a: Inline worktree check (the common path)
 
 Discovery (above) already produced the worktree map (`git worktree list --porcelain`).
-**Do NOT spawn the Git Setup agent just to read that map** — a subagent spawn is a
-full critical-path hop (spawn + methodology load + round-trip), paid once **per phase**.
-Resolve inline first:
+Resolve from it:
 
 ```
 Compute WORKTREE_PATH = <worktree_root>/<branch-with-slashes→hyphens>
   (e.g. ~/sparkle-wt/<repo>/feature-<slug>/) per context/git-operations.md §Worktree Location.
 
-IF the discovery worktree map lists a worktree for feature/<slug> (or task/<slug>)
-   AND its path matches WORKTREE_PATH AND it is checked out on that branch:
+IF the branch is listed in protected_branches:
+    → STOP: "❌ <branch> is a protected branch. Builds run on feature/<slug> or task/<slug> only."
+
+ELSE IF the discovery worktree map lists a worktree for feature/<slug> (or task/<slug>)
+   AND its path matches WORKTREE_PATH AND it is checked out on that branch
+   AND the entry has no `prunable` line (its directory still exists):
     → Worktree confirmed. Store worktreePath + currentBranch. Log
-      "✓ Worktree present (inline, no git-setup hop): <path>". SKIP to Step 1.
+      "✓ Worktree present: <path>". SKIP to Step 1.
     → (This is the steady state for phases 2..N and any re-run of a phase.)
 
 ELSE IF the branch does not exist at all (not in discovery index, not local/remote):
@@ -415,81 +422,46 @@ ELSE IF the branch does not exist at all (not in discovery index, not local/remo
 
 ELSE (branch exists but no worktree yet — typically the FIRST build on this machine,
       or the worktree was pruned/removed):
-    → Worktree creation is needed. Spawn the Git Setup agent (Step 0.5b) — creation
-      is the one case worth the hop (mkdir, `git worktree add`, edge-case handling).
+    → Worktree creation is needed. Go to Step 0.5b.
 ```
 
-The protected-branch guard still applies inline: never select a `protected_branches`
-entry as the build branch.
+#### Step 0.5b: Create the worktree with `worktree-setup.sh`
 
-#### Step 0.5b: Git Setup Agent — only when a worktree must be CREATED
+Reached only from the ELSE branch above. Run from the main repository, never from inside
+a worktree:
 
-Reached only from the ELSE branch above. (The agent also still handles its own
-existing-worktree verification defensively, but on the steady-state path it is never
-spawned.)
-
-**Task tool call:**
-```
-- subagent_type: "sparkle:build-git-setup-agent"  # methodology = system prompt (cached)
-- model: "haiku"
-- run_in_background: false      # synchronous — blocks; consume the returned JSON (subagent-dispatch.md)
-- description: "Git setup for <slug> phase [N]"
-- prompt: [See Git Setup Agent Prompt below — variable task context only]
+```bash
+git -C "<repo>" worktree prune     # drop the record of a worktree whose directory was removed;
+                                   # without this, `git worktree add` refuses the stale path
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/worktree-setup.sh" "<repo>" "<worktree_root>" "<branch>"
 ```
 
-**Git Setup Agent Prompt Template** (variable task context — the agent's methodology is its system prompt; do NOT restate it):
-```
-## Your Task
-Verify git worktree and ensure on feature branch for: <slug>
-Feature branch: feature/<slug> (or task/<slug> for a no-spec task)
-Current phase: [PHASE_NUMBER] of [TOTAL_PHASES]
-Phase name: [PHASE_NAME]
+The branch already exists (Step 0.5a stopped otherwise), so the call takes no fourth
+argument; the script finds the branch locally or on `origin` itself. The four-argument
+form below cuts a genuinely **new** branch, and the base ref must start with `origin/`
+(the script refuses anything else). Step 0.5a never reaches it today; it is written here so
+the one place that creates a build worktree carries the whole calling convention:
 
-## Discovery Context
-[PASTE the discovery result: in-flight index, worktree map, metadata_branch, worktree_root]
-
-## Git Operations Required
-
-1. **Verify Worktree Exists**
-   - Expected path: <worktree_root>/feature-<slug>/ (branch slashes flattened
-     to hyphens — see ${CLAUDE_PLUGIN_ROOT}/context/git-operations.md §Worktree Location)
-   - Check the discovery worktree map first (`git worktree list --porcelain`)
-   - If no worktree exists: create one for the existing feature/<slug> branch
-     per §Create Worktree (the branch already exists — created by /sparkle:spec)
-   - If the branch itself does not exist, ERROR: "No feature/<slug> branch. Run /sparkle:spec first."
-
-2. **Ensure on Feature Branch**
-   - Switch to worktree directory
-   - Verify on feature branch (or checkout if needed)
-   - Never check out a branch listed in protected_branches for writes
-
-## Output JSON
-Return a JSON response:
-{
-  "worktreeExists": boolean,
-  "worktreePath": string,
-  "featureBranch": string,
-  "currentBranch": string,
-  "message": string
-}
-
-Begin by checking the discovery worktree map for feature/<slug>.
+```bash
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/worktree-setup.sh" "<repo>" "<worktree_root>" "<branch>" "origin/<pr_target>"   # == origin/<metadata_branch> when collapsed
 ```
 
-**The dispatch is synchronous (`run_in_background: false`) — it blocks and returns the
-agent's JSON response as the tool result. Consume that return directly** (do not poll,
-do not wait for a notification — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`).
+No fetch is needed first: discovery already ran `git fetch origin --prune`
+(`context/discovery.md` § Discovery Sequence). Act on the exit code. There is no retry and
+no override:
 
-**If agent returns error (branch not found):**
-- Display error: "❌ No feature/<slug> branch. Run /sparkle:spec first (or /sparkle:task for a no-spec task)."
-- **STOP** - Do not proceed with build
+| Exit | Meaning | Action |
+|---|---|---|
+| 0 | Worktree created | Read `WORKTREE_PATH=` from stdout and use **that** value as worktreePath. It is not always the computed path: on a name collision the script adds a short suffix. Read `BRANCH=` as currentBranch. Continue below |
+| 1 | `git worktree add` (or `mkdir`) failed | Return `status: ESCALATION` with git's own error from stderr, verbatim |
+| 2 | Usage error, or a state the script will not guess at (not a repository, branch nowhere, both the path and its suffixed form already exist) | A bug in this call or a tangle to resolve by hand. Return `status: ESCALATION` with the script's stderr, verbatim |
 
-**If agent succeeds:**
+**On exit 0:**
 - Store worktreePath and currentBranch for passing to subsequent agents
 - Update `tasks/<slug>.md` header (in the worktree) if Worktree field is empty:
   ```markdown
   **Worktree**: [worktreePath]
-  **Branch**: [featureBranch]
+  **Branch**: [currentBranch]
   ```
 - Log success message to user
 - Proceed to Step 1
@@ -564,7 +536,7 @@ Otherwise:
 3. **Build the Term Pack** capped at ~2KB:
    - In-scope component glossary (full) + system-wide top 30 canonicals + all bounded-context rows for in-scope components
    - Never drop bounded-context entries or `is_canonical_persona=true` roles
-4. **Inject** as a `NAMING CONVENTIONS` block into the dispatch prompts of: **tdd-agent, standards-agent, adversarial-verifier-agent, documentation** agents. (batch-test-agent and git-setup do not need it — they are structural/operational, not naming-producing.)
+4. **Inject** as a `NAMING CONVENTIONS` block into the dispatch prompts of: **tdd-agent, standards-agent, adversarial-verifier-agent, documentation** agents. (batch-test-agent does not need it — it is structural/operational, not naming-producing.)
 
 ```
 NAMING CONVENTIONS — use these exact forms in code, plans, specs, designs, tests:
@@ -626,7 +598,7 @@ cold read of the same file (`${CLAUDE_PLUGIN_ROOT}/context/batched-context-loadi
 3. Inject it into the **stable prefix** (after the methodology pointer, before the
    variable task data) of the **TDD, Standards, Adversarial Verifier, and Documentation**
    dispatches — the same agents that receive the NAMING CONVENTIONS block. The Batch Test
-   and Git Setup agents do not need it.
+   agent does not need it.
 
 ```
 SYSTEM PATTERNS — authoritative; overrides generic agent defaults. Do NOT re-read

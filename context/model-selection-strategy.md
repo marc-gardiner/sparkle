@@ -222,8 +222,8 @@ orchestrator reads shared stable docs (`standards.md`, the glossary term pack)
 **once per command** and injects them into the cacheable prefix of the agents that
 need them rather than having each agent cold-read the same file (Rule 2). Orchestrators
 also avoid spawning a subagent merely to read state already in hand — e.g. the build
-confirms an existing worktree inline from the discovery map and spawns the Git Setup
-agent only to CREATE one (P4).
+confirms an existing worktree inline from the discovery map, and creates a missing one
+with a direct `scripts/worktree-setup.sh` call rather than an agent (P4).
 
 ### Reasoning Effort per Agent (lever 1)
 
@@ -264,7 +264,6 @@ reduction, fine for mechanical work, risky for hard reasoning):
 
 | Agent | Character of the work |
 |-------|-----------------------|
-| build-git-setup-agent | mechanical bash; no reasoning |
 | build-documentation-agent | structured templating |
 | build-tdd-agent | agentic coding default |
 | build-batch-test-agent | investigate-then-fix debugging loop |

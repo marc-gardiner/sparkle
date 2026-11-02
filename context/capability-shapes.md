@@ -67,7 +67,6 @@ AGENT SHAPES (agent -> shape):
 build-adversarial-verifier-agent  mutate
 build-batch-test-agent            mutate
 build-documentation-agent         mutate
-build-git-setup-agent             mutate
 build-orchestrator-agent          orchestrate
 build-standards-agent             verify
 build-tdd-agent                   mutate
@@ -110,7 +109,7 @@ e2e-walker-agent                  walk
 ## Half-fits
 
 An agent that half-fits a shape is a finding about the vocabulary, recorded rather than
-rounded off. Six, as classified above:
+rounded off. Five, as classified above:
 
 - **`build-documentation-agent` — filed `mutate`, half `author`.** It writes inline comments
   into source *and* authors Sparkle docs. Filed under the wider capability: writing to source
@@ -123,8 +122,6 @@ rounded off. Six, as classified above:
   They edit only between declared markers, only in `.sparkle/` docs, and never touch source —
   the one pair in `mutate` that the shape's own distinguishing clause ("writes outside
   `.sparkle/`") does not describe.
-- **`build-git-setup-agent` — filed `mutate`, but changes no file's content.** What it mutates
-  is the working tree: a worktree created, a branch checked out.
 - **`build-adversarial-verifier-agent` — filed `mutate`, half `verify`.** Its *output* is an
   evidence bundle a gate consumes (adversarial verification's check, build Step 8b), which is `verify`'s job. But it
   executes code, drives a mutation tool over source, and writes adversarial tests into the

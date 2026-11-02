@@ -64,7 +64,6 @@ see `${CLAUDE_PLUGIN_ROOT}/context/cacheable-prompt-layout.md`).
 
 | Agent | Needs |
 |-------|-------|
-| Git Setup | `worktree_root`, `metadata_branch`, `pr_target` (the feature base ref; == metadata_branch when collapsed), worktree map, target branch |
 | TDD agent / Coding | `worktree_path`, active branch |
 | Batch test agent | `worktree_path`, active branch |
 | Standards agent | `worktree_path`, active branch |
