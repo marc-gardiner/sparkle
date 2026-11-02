@@ -16,7 +16,7 @@ output-discipline change can be measured against a real baseline.
 It also records `peak_context`: the largest input any single response carried
 (uncached + cache read + cache write). The token totals are SUMS across turns,
 which is cost; peak_context is how full one context actually got, which is what
-Scout's `est_context_tokens` estimates (ROADMAP.md Phase 89, calibration item).
+Scout's `est_context_tokens` estimates (ROADMAP.md Phase 89).
 
 Subagent turns are not in the session's transcript. Claude Code writes each subagent
 to its own `<session_id>/subagents/agent-<id>.jsonl` beside `<session_id>.jsonl`

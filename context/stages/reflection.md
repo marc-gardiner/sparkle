@@ -9,8 +9,8 @@ what the task set out to do, what happened, and what the next task should do dif
 - Did it meet its acceptance criteria?
 - Were all subtasks completed?
 - Did it fit its budget? Compare Scout's `est_context_tokens` with what the session used
-  (`templates/claude_telemetry.py` reports `peak_context`) — a large miss is worth one line,
-  because it is what calibrates Scout.
+  (`templates/claude_telemetry.py` reports `peak_context`) — a large miss is worth one line
+  saying why. Scout gets the numbers from `scripts/scout-misses.sh`, and only a person reads the why.
 
 ### 2. Document Successes
 - What went well?

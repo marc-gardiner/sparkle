@@ -219,7 +219,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **53** | Agentic Archaeology — why the code is shaped this way | **The next new capability (Marc, 2026-08-26)**, and the first Sparkle command useful on day one in a repo that has never run Sparkle — every other command needs a task, a plan, or a completed build before it does anything. Sits directly behind Phase 52 rather than ahead of it: it declares a command name and a graph node that Phase 52's PR3 would immediately rename, which is Phase 52's own "pay for those references twice" argument applied to itself. Design record: `docs/agentic-archaeology-design.md`. |
 | **55** | Grounding the feedback loops — vertical slices, `verify`→`spec`, ecosystem promotion | Extends Phase 22; its two cheapest prerequisites (human phase-gate verdict, delete the E2E learning exclusion) have shipped (see CHANGELOG.md), but it still sits behind 22 as a whole for the rest of that phase's history. The vertical-slice rule touches the same planning-context files as Phases 40 and 50 and adds one graph edge; take it after Phase 52's command-structure churn so the `verify`-reachability edge is not written twice. |
 | **56** | Deterministic context selection for the agentic code review | Independent. Applies the determinism ladder's "replace a judgment with a check" to *context selection* rather than to a gate verdict: the orchestrator resolves which conditional checklists/rule files the reviewer needs from structured signals already in the task file, instead of the sub-agent deciding. Shares `build-code-reviewer-agent.md` with Phases 23 and 45 — sequence loosely after both (redesign risk, same file). No dependency on the harness; validation can ride Phase 14 once baselined but the reproducibility claim does not need it. |
-| **89** | Scout — read the code, split a request into a graph of session-sized tasks, delete the levels | **Immediate priority (Marc, 2026-10-29).** Its number is its arrival order, not its position. Scout, the graph and the removal of the levels shipped in 10.0.0. **Restated 2026-10-30:** the model sweep, its test tasks and the cost pricing are dropped. Dispatch reads the model rule since 16.2.0. Left: feed overruns back as scouting reports. The `/sparkle:plan` deletion became a rename (Phase 101). |
+| **89** | Scout — read the code, split a request into a graph of session-sized tasks, delete the levels | **Immediate priority (Marc, 2026-10-29).** Its number is its arrival order, not its position. Scout, the graph and the removal of the levels shipped in 10.0.0. **Restated 2026-10-30:** the model sweep, its test tasks and the cost pricing are dropped. Dispatch reads the model rule since 16.2.0. Overruns warn the human and feed Scout since 16.3.0. Left: keeping model-specific prompt tuning out of the agent files, and decisions D2 and D4. The `/sparkle:plan` deletion became a rename (Phase 101). |
 | **98** | A home for acceptance criteria | No longer gates a deletion (Phase 101 renames plan to spec, so the Spec Writer stays). Still settle it before Phase 87 fixes its registry entry shape, so "done" is defined once. |
 | **99** | A repo map at ignite, and C4 built from it by scripts where it can be | Independent to start. Scout is the first reader (Phase 89). The extraction-tool decision (awk, ctags or tree-sitter) comes first, because it decides whether Sparkle gains an install dependency. |
 | **100** | Scout justifies the steps a task skips; fast and full go away | **Shipped 2026-11-01 (13.0.0 to 15.1.0).** The step list is in the graph and its gate, a no-spec task runs every quality step it keeps (C6 refuses a commit that skipped one), `route` is removed, and a one-task graph that drops no quality step is saved without a question. |
@@ -2090,11 +2090,12 @@ move this roadmap's organizing principle already names, applied to cost instead 
       agent-rule promotion (Phase 19/22) is a separate decision for whichever of those phases
       lands second, not an assumption to bake in here.
 
-**Warn first, stop second (Marc, 2026-10-30).** Phase 89 now warns the human when a task passes
-its token budget or misses Scout's estimate, and tells them a re-plan or re-scout is needed. That
-is the same signal as this phase's ceiling, read at a lower threshold. Build it once: the warning
-and the hard stop read the same numbers, and the hard stop is the backstop for a run nobody is
-watching.
+**Warn first, stop second (Marc, 2026-10-30).** Phase 89 warns the human when a task passes its
+token budget or misses Scout's estimate (`scripts/scout-misses.sh`, 16.3.0). The warning reads
+close-outs, so it fires after the task and can stop nothing. This phase's ceiling has to fire during
+a run, so it needs running numbers the close-outs do not hold. What the two share is the
+`context_budget_<model>` keys and how peak context is computed (`templates/claude_telemetry.py`).
+The hard stop stays the backstop for a run nobody is watching.
 
 **Not worth building:** a bespoke token-counting/accounting layer inside Sparkle — the CLI and
 API already report usage (`--output-format json`'s cost fields, `response.usage`), and
@@ -4634,6 +4635,7 @@ the budget keys, `peak_context` telemetry). 10.0.0: the model half (`agents/scou
 `context/levels/`, `taxonomy://COMPLEXITY_LEVEL`, `linked_tasks`). Each task carries a `route`
 (D9). 16.1.0: `context/model-map.md`, the written rule Scout sets `model` and `effort` from. 16.2.0:
 the TDD and Batch Test dispatches read those fields, with Phase 34's `scripts/model-tier-lint.sh`.
+16.3.0: `scripts/scout-misses.sh`, the overrun warning at `/sparkle:close` and the report Scout reads.
 
 **Restated 2026-10-30 (Marc).** Scout's job is to cut the work into executable chunks and give
 each one a model and an effort. It reads the real files a task touches, so it has far more to go
@@ -4642,24 +4644,6 @@ cannot be judged by a number, and cost alone ends at Haiku, which is the trap th
 were. Scout also does not write acceptance criteria; that is the Spec Writer's job, in
 `/sparkle:spec` (Phase 101). The dropped items, with reasons, are in § Dropped under "Phase 89's
 model sweep and what hung off it".
-
-- [ ] **Warn on overruns and keep scouting reports.** When a task goes past its token budget,
-      misses its Scout estimate (`scripts/closeout-usage.sh` already records `Peak context`
-      against `Scout estimate`, with the ratio), or its session runs over, tell the human a
-      re-plan or a re-scout is needed. A warning, not a stop; Phase 43's hard stop is the
-      backstop and reads the same numbers. Record each miss as a scouting report that later Scout
-      runs read as context, so the next split learns from this one. This replaces "calibrate the
-      estimate after ten tasks": it learns from every miss. Where the reports live is the first
-      thing to settle.
-- [ ] **Say what is deliberately out of scope.** No splitting the TDD agent into a test designer
-      and an implementer: RED gating GREEN in one warm context is the reason it was fused. No
-      per-turn model switching inside an agent. No duration estimates. No running tasks in
-      parallel: the graph gives an order, not a scheduler. No mid-run context guard until it is
-      known whether an agent can read its own context use; if it cannot, the check is the
-      telemetry after the fact, and the plan says so. No migration of existing multi-phase task
-      files or old `linked_tasks` features: no project has a real history yet, and
-      `/sparkle:roadmap feature scout` re-splits a feature that has no graph. No scoring of
-      models by quality or cost to pick the rule. No re-measuring a task before it starts.
 
 **Moved.** Deleting `/sparkle:plan` is now a rename and a trim, in Phase 101: the Spec Writer stays,
 because someone has to write the acceptance criteria. Phase 98 still decides where the criteria
@@ -4671,8 +4655,8 @@ gates anything here. Phase 101 owns the plan-to-spec rename. Phase 100 replaced 
 with a list of steps (15.0.0). Phase 81's decision maps are a graph of open decisions with `blocked_by` and a
 script-computed frontier; Scout's graph is the same shape over tasks, and `scripts/scout-ready.sh`
 is its frontier script — Phase 81 should reuse it rather than build a second. Phase 43's spend
-breaker is the hard stop; this phase's overrun warning is the same signal at a lower threshold, so
-build the numbers once.
+breaker is the hard stop; this phase's overrun warning fires after the task, so the two share the
+budget keys and how peak context is computed, not the moment they read it.
 
 **Decided 2026-10-29 (Marc).** One task is one session, and Scout sizes each task to fit. Scout's
 output is the graph file; a human reviews, edits and approves it before any task starts, one gate,
@@ -4686,6 +4670,25 @@ whether to re-plan or re-scout (D3, answered). Scout does not write acceptance c
 **Decided 2026-11-01 (Marc).** Every request goes through Scout, as decided on 2026-10-29. The
 2026-10-30 idea of running Scout on demand is dropped (§ Dropped): a request cannot be known to be
 small enough to skip a plan until Scout has inspected it.
+
+**Decided 2026-11-01 (Marc): overrun warnings and scouting reports.** There is nothing new to store:
+close-outs on the metadata branch already hold the numbers, so `scripts/scout-misses.sh` derives the
+misses on demand. A miss is a peak over budget, or a peak at least 2x or at most 0.5x the estimate and
+at least 100000 tokens away from it. Those numbers, and the report's bound of the newest 5 misses
+among the newest 30 close-outs, are judgment. `/sparkle:close` warns and carries on. Scout reads the
+whole repository's misses, because a new feature has no history of its own, and only as context for
+its estimate. "Its session runs over" is dropped from this item: a session's size is what
+`Peak context` already measures, nothing reads compaction, and duration has no estimate to run over.
+
+**Decided 2026-11-01 (Marc): out of scope, each checked against disk that day, so none is re-argued.**
+No splitting the TDD agent into a test designer and an implementer: RED gating GREEN in one warm
+context is the reason it was fused. No per-turn model switching inside an agent. No duration
+estimates. No running tasks in parallel: the graph gives an order, not a scheduler. No mid-run
+context guard until it is known whether an agent can read its own context use; until then the check
+is the telemetry after the fact. No migration of existing multi-phase task files or old
+`linked_tasks` features: no project has a real history yet, and `/sparkle:roadmap feature scout`
+re-splits a feature that has no graph. No scoring of models by quality or cost to pick the rule. No
+re-measuring a task before it starts.
 
 **Open decisions.** D2: may the human at the gate override a field, and if so is that logged
 (recommendation: yes, logged; an agent may never override it). Today the human may edit any
@@ -5146,8 +5149,7 @@ second one.
       read. No new C4 levels. The component, container and context judgments stay with a
       model.
 
-**Relationship to open phases.** Feeds Phase 89: Scout is the map's first reader, and its
-calibration item gets cheaper runs to measure. Phase 30 (C4 as the SDLC spine) and Phase 41
+**Relationship to open phases.** Feeds Phase 89: Scout is the map's first reader. Phase 30 (C4 as the SDLC spine) and Phase 41
 (schedule by locality) both need to know which C4 construct a task touches; the map can answer
 that from file paths. Phase 30 has been restated against the plan flow and Scout's routes (above). Phase 53 (Agentic Archaeology) is meant to work on day
 one in a new repo, and a map built at ignite is something it could start from.
@@ -5195,8 +5197,9 @@ docs-only change, say). Close proceeds when verify ran or has an approved reason
 **Learn, folded in.** `/sparkle:reflect` is a separate Opus agent that is only recommended, so it
 runs when someone remembers, after the details have gone cold. Its inputs already exist while the
 work runs: the fix-loop logs, the trust ledger blocks, and the estimate against what happened
-(`scripts/closeout-usage.sh`). So a short capture is written automatically from those, and it is
-what Phase 89's scouting reports are made from. Turning the capture into learned rules happens at
+(`scripts/closeout-usage.sh`). So a short capture is written automatically from those. Phase 89's
+scouting reports read the same numbers from the close-out, which every task has even when `verify`
+is dropped. Turning the capture into learned rules happens at
 close (Phase 88's checkable-or-judgment sort, Phase 71's learner log and Phase 72's consolidation
 all attach there).
 

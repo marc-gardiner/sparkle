@@ -26,14 +26,24 @@ Scout writes no task file. A task file is written when that task's session start
 
 ### S1. Trace (the model half)
 
+Ask for the scouting report first:
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/scout-misses.sh --ref <metadata_branch>
+```
+
+It prints earlier tasks that missed their budget or their estimate, as numbers with their own
+instructions, or nothing. On exit 2 carry on with no report: the report is context, not a gate.
+
 Dispatch the Scout agent (synchronous — `context/subagent-dispatch.md`):
 
 ```
 - subagent_type: "sparkle:scout-agent"
 - run_in_background: false
 - description: "Scout <feat-slug>"
-- prompt: the request (or approved design / feature description), the feat-slug, and the
-          discovery projection. Nothing else: the agent reads the code itself.
+- prompt: the request (or approved design / feature description), the feat-slug, the
+          discovery projection and, last and unchanged, whatever the script printed. Add
+          nothing else: the agent reads the code itself.
 ```
 
 It returns a proposed split: per task a slug, a one-line goal, the files it touches,
@@ -115,6 +125,9 @@ for every quality step a task drops. Copy those lines into the table in S5; do n
 It then prints one `approval` line, `approval  silent` or `approval  required`, which S5 obeys.
 
 ### S5. Approval (the one human gate)
+
+When S1's script printed a report, show it above the graph, unchanged: the human is approving
+estimates that were weighed against it.
 
 The gate's last line before the verdict says whether there is anything for a human to approve
 (Phase 100, D4). It is the script's answer, not a judgment:
