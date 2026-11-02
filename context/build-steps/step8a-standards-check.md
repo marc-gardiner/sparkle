@@ -8,9 +8,6 @@ human); a clean verdict goes on to Step 8b (adversarial verification).
 > and security half** — `build-standards-agent`. The *"are the tests any good?"* half
 > is Step 8b (`build-adversarial-verifier-agent`), which runs after this one.
 
-> May be invoked speculatively on already-green batches (P1-2, read-only). If a
-> covered file changes afterward, this step re-runs on the final code.
-
 **Purpose**: Check the phase diff against the project's rules, guiding principles,
 architecture, security checklist, 12-factor/observability requirements, API-doc
 requirements, glossary, and change-scope discipline.
@@ -56,7 +53,7 @@ Your output MUST include:
 ```
 
 **LOOP LOGIC:**
-- If Blocker issues → Spawn TDD Agent with fixes (at the task's `model` and `effort`, as Step 3) → Re-run affected test batch → Integration verify → re-run this step
+- If Blocker issues → Spawn TDD Agent with fixes (at the task's `model` and `effort`, as Step 3) → Re-run the affected tests → Integration verify → re-run this step
 - If no Blocker issues → handle security recommendations (below), then proceed to Step 8b
 - Maximum 2 fix iterations per phase, shared with Step 8b's (`investigation-guard.sh` I9 counts the `tdd-<PHASE_SLUG>` logs whose `Trigger:` names Step 8), then escalate — or immediately on a same-failure recurrence (context/iron-law.md), regardless of iterations remaining
 
@@ -73,7 +70,7 @@ After the Standards Agent completes, parse the Security Section from its output:
 
 1. **IN-SPRINT Upgrades:**
    - If any IN-SPRINT upgrades recommended, spawn TDD Agent to apply them (at the task's `model` and `effort`, as Step 3)
-   - Re-run affected test batches to verify upgrade doesn't break functionality
+   - Re-run the affected tests to verify upgrade doesn't break functionality
    - Re-run the Standards Agent to verify fixes
 
 2. **DEDICATED-TASK Upgrades:**

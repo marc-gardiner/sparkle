@@ -201,7 +201,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **34** | Vendor neutrality | Annotations on files the graph phases restructure — land them after 24, or write them twice. |
 | **35** | Glossary as a graph invariant | Needs the graph from Seam 1. Promotes naming from convention to invariant. |
 | **37** | GitHub Issues integration | No dependency on anything above — independent, adoption-motivated, and cheap now that Phase 2 made GitHub the only supported host. 36 stays skipped — it's the already-shipped memory-bank rename, cited by that number in `CHANGELOG.md`. |
-| **38** | Per-cycle lint/typecheck back-pressure in the TDD loop | Independent — same touch points as Phases 9 and 25 (`build-tdd-agent.md`, `build-batch-test-agent.md`) but a different check with no shared machinery to build once. No dependency on anything above. |
+| **38** | Per-cycle lint/typecheck back-pressure in the TDD loop | Independent — same touch point as Phases 9 and 25 (`build-tdd-agent.md`) but a different check with no shared machinery to build once. No dependency on anything above. |
 | **39** | Citation staleness | Independent — pure git-date proxy, no dependency on the graph or benchmark phases. Reuses `affected-test-selection.md`'s diff-scoping principle rather than building a new one. |
 | **40** | Progressive C4-tiered verification | Independent — the schema-validation item sits beside Phase 38 in `build-verifier-agent` Step 7 (same file, different check); the layering-rules item is a template field plus a `technology.md`-resolved command, no shared machinery to build first. |
 | **41** | Schedule by locality, not just priority | Needs Phase 30's `**C4 Constructs**` field to exist before it has anything to sort by. |
@@ -1339,7 +1339,7 @@ The field's advice on subagents reads as contradictory because two different mov
 **Sparkle's measured win was tiering, not decomposition** — and the repo already acted on the skeptical side: this is *"the ~15× anti-pattern,"* which is why the Test Writer + Coding merge and the 3-deep test tree flattening happened.
 
 - [ ] **Adopt the metric: does a subagent remove more parent turns than it adds?** Prefix size is nearly free (~96% `cache_read` at 0.1×); turn count is the cost driver. A dispatch replacing eight parent turns wins even with a fat cold start; one replacing a single turn is pure loss. This is measurable via the harness's `$/turn` × `turns` split (Phase 14 (the benchmark harness)) and is the honest answer to "is this agent worth it."
-- [ ] **Audit the roster against it** once the harness exists. Clear passes today: `build-batch-test-agent` (observation-heavy, returns a one-line summary — textbook), `build-verifier-agent`, the spike lanes, `c4-code-agent`, the UAT walkers. Questionable: `build-documentation-agent`. (`auto-build-phase-reviewer-agent`, the other name on this list, was deleted with `/sparkle:auto-build`.)
+- [ ] **Audit the roster against it** once the harness exists. Clear passes today: `build-verifier-agent`, the spike lanes, `c4-code-agent`, the UAT walkers. Questionable: `build-documentation-agent`. (`auto-build-phase-reviewer-agent`, the other name on this list, was deleted with `/sparkle:auto-build`; `build-batch-test-agent`, once filed a clear pass, was folded into the TDD agent in 16.3.4.)
 - [ ] **Evaluate `/sparkle:close` as a decomposition candidate once the metric exists.** `commands/close.md` (was `commands/ship.md`; 745 lines at the Phase 24 restructure, 735 after Phase 101's rename and cleanup trim — the trim moved cleanup text, it did not cut the learning section — verify current count before acting) is a mechanical, well-defined pipeline that dispatches no subagent at all — its § Rule extraction (`:214–333`) extracts learnings from the capture (and a reflection, when there is one), merges overlapping rule files, expires stale bullets, promotes validated rules, prunes long files, and reindexes, entirely inline in the main conversation. That is the same shape of work already isolated elsewhere (`c4-glossary-aggregator-agent` for file-merging, `build-documentation-agent` for doc updates) — close just never got one. A real candidate by the metric above (batch text-processing, easy to summarize on return), but **do not build it without the measurement** — same discipline as the line below. **Phase 101's trim is done (the rename, and worktree and orphan cleanup running on their own), so measure `commands/close.md` as it stands.** Noted as a candidate only; not decomposed.
 - [ ] **Do not decompose further** without a measurement. Adding specialists is the move the evidence is against; adding tiers is the move it supports.
 - [ ] **Benchmark any new tier before shipping it, never after.** The precedent is `/sparkle:auto-build`, removed in Phase 52 without ever being measured: Part 8 labelled its tier extension *"projected, not yet benchmarked"* and added a **fourth** level (command → auto-build orchestrator → build orchestrator → workers) on an argument by analogy from the single-phase result. The single-phase −52% to −61% was measured; the extension never was, and it shipped anyway. A tier justified by analogy, running where no human looks until the end, is the most expensive place to be wrong — so this audit gates *additions*, not just the existing roster.
@@ -1638,7 +1638,7 @@ phase closes, exactly the "one review at the end" shape the article calls out �
 relevant check as early as it can run.
 
 **Why now and not folded into Phase 25.** Same touch point — `build-tdd-agent.md`'s RED→GREEN
-sequence and `build-batch-test-agent.md`'s fix-confirmation step — but a different check with a
+sequence and its fix-loop re-entry — but a different check with a
 different failure mode (a mutant surviving is a test-quality question; a lint/type violation is
 a style/correctness question already fully specified by the project's own tool). Phase 25 itself
 warns against merging unrelated checks into one mechanism; this sits beside it, not inside it.
@@ -1649,9 +1649,10 @@ warns against merging unrelated checks into one mechanism; this sits beside it, 
       language table — do not re-derive them) scoped to the files just touched, not the full
       tree. Report `LINT: PASS|FAIL`, `TYPECHECK: PASS|FAIL|n/a`, the same terse shape as the
       existing `RED CONFIRMED` / `GREEN` lines.
-- [ ] **Add the equivalent step to `build-batch-test-agent.md`** after its own fix is confirmed
-      passing, mirroring how Phase 9 and Phase 25 both reached both Iron Law fix-loop consumers,
-      not just the first-pass authoring path.
+- [ ] **Run the same step on the TDD agent's fix-loop re-entry** after its fix is confirmed
+      passing, not just on the first-pass authoring path. (This was a step for
+      `build-batch-test-agent.md`; that agent was folded into the TDD agent in 16.3.4, so the
+      TDD agent is now the only fix-loop consumer.)
 - [ ] **Scope strictly to files changed in this cycle** — never a full-tree lint/typecheck run
       inside the TDD loop. Full-tree stays Step 7's job; this step exists to catch a violation
       while the agent that introduced it still holds the context, not to duplicate the
@@ -1976,7 +1977,7 @@ breaker — files touched/deleted looking anomalous mid-run — scoped to the
 no-human-until-the-end mode of a command removed in 5.0.0, and Marc deliberately deprioritized
 it 2026-08-08 because the default is human-in-the-loop, not unattended autonomy. This phase is a *spend* circuit breaker,
 and it applies even when a human is watching the top-level conversation: a dispatched subagent
-(`build-tdd-agent`, `build-batch-test-agent`, any spike lane) can loop for many turns burning
+(`build-tdd-agent`, any spike lane) can loop for many turns burning
 tokens before it returns control and the human sees anything — which is Lens 2 §7's gap
 ("a run that only reports at the end has deferred every checkpoint to the point where reversing
 course is most expensive") applying *per dispatch*, not only across a whole unattended run.
@@ -2764,7 +2765,7 @@ the signal is ambiguous.
       pulling its own context is lower-risk — its output is checked by the tests it must
       pass and by the reviewer downstream. The reviewer is the last automated gate before a
       human, so its input selection is where non-determinism costs the most. Do not extend
-      this to the TDD or batch-test agents without a separate reason.
+      this to the TDD agent without a separate reason.
 
 Relation to other phases: shares `build-code-reviewer-agent.md` with **Phase 23**
 (`build-code-reviewer-agent` independence, severity fast-path) and **Phase 45** (the missing
@@ -5010,14 +5011,10 @@ both thresholds. What is left is what the run left open.
       boundary the model cannot move (for example, the commit that opens the phase).
 **The fold decision is made: fold it** (Marc, 2026-11-02). The reasoning, the per-agent table
 and the order are in `docs/design-records/2026-11-02-agent-fold-design.md` (§ 3, § 8, § 12).
-Fold 1 (git-setup into a direct `scripts/worktree-setup.sh` call) shipped in 16.3.3. The
-remaining folds, in the record's order, each with its gate before merge:
+Fold 1 (git-setup into a direct `scripts/worktree-setup.sh` call) shipped in 16.3.3, and fold 2
+(batch-test into the TDD agent: one affected-test run, failures to the Step 7 fix loop) in 16.3.4.
+The remaining folds, in the record's order, each with its gate before merge:
 
-- [ ] **Fold 2: `build-batch-test-agent` into the TDD agent**, matching the no-spec path: one
-      affected-test run after the TDD agent, failures go to the TDD fix loop. Gate: the existing
-      tests. A run cannot show anything, because Level 1 never dispatches batch-test. Surfaces
-      in § 7 of the record (step5/step6/parallel-execution step files, the `batch-*` loop and
-      I9 ceiling in `scripts/investigation-guard.sh`, `scripts/model-tier-lint.sh` L3).
 - [ ] **Fold 3: `build-orchestrator-agent` into `commands/build.md`.** Gate: a pair of `--full`
       runs on the Level 1 fixture against E1a, with the quality gate passing and cost within
       noise. Every worker prompt must carry a `slug: <slug>` line, and the PR must check where
@@ -5034,7 +5031,6 @@ remaining folds, in the record's order, each with its gate before merge:
       - `spec-writer-agent` and the four `design-*` agents: need a Level 2+ fixture or the first
         real project (Phase 15); Level 1 never reaches the spec or design route.
 - [ ] **Fix `metrics.py`'s dispatch count** so a nested worker is counted once.
-- [ ] **Decide whether C6 should also require batch-test, and how a skipped batch is recorded.**
 
 ---
 

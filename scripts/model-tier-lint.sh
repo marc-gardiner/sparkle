@@ -11,12 +11,13 @@
 #   L2  each dispatch site in commands/, context/ and agents/ that types a `model: "<tier>"`
 #       literal within two lines of its `subagent_type: "sparkle:<name>"`. A literal further
 #       away is not seen.
-#   L3  the TDD and Batch Test agents. They take the task's model and effort from Scout's graph,
-#       so a literal at their dispatch sites would silently beat the map (L3a), and with no graph
-#       entry they run at frontmatter, which must be the map's starting row (L3b).
+#   L3  the TDD agent. It takes the task's model and effort from Scout's graph, so a literal at
+#       its dispatch sites would silently beat the map (L3a), and with no graph entry it runs at
+#       frontmatter, which must be the map's starting row (L3b). (The Batch Test agent was the
+#       second agent here until it was folded into the TDD agent in v16.3.4.)
 #
 # It does not compare frontmatter with the map in general: the map sets per-task values, and
-# only these two agents read them (context/model-map.md).
+# only this agent reads them (context/model-map.md).
 #
 # Usage: model-tier-lint.sh [repo-root]     (defaults to the repo this script lives in)
 # There is deliberately NO override flag, per scripts/commit-guard.sh.
@@ -88,7 +89,7 @@ while IFS=$'\t' read -r loc agent tier; do
   sites=$((sites + 1))
   rel="${loc#"$ROOT"/}"
   case "$agent" in
-    build-tdd-agent|build-batch-test-agent)
+    build-tdd-agent)
       report "L3a $rel: types model \"$tier\" for $agent, which would beat the task's model from Scout's graph" ;;
     *)
       # An unknown agent is agent-registry-guard.sh A2's finding, not this one's.
@@ -120,7 +121,7 @@ start=$(tr -d '\r' < "$MAP" | sed -nE 's/^\| No signal fires \| `([a-z]+)` \| `(
 [ -n "$start" ] || { echo "model-tier-lint: found no 'No signal fires' row in $MAP -- its table format may have changed" >&2; exit 2; }
 start_model=${start%%$'\t'*}
 start_effort=${start#*$'\t'}
-for agent in build-tdd-agent build-batch-test-agent; do
+for agent in build-tdd-agent; do
   if [ "${MODEL[$agent]:-}" != "$start_model" ] || [ "${EFFORT[$agent]:-}" != "$start_effort" ]; then
     report "L3b $agent's frontmatter is '${MODEL[$agent]:-}' at '${EFFORT[$agent]:-}', the map starts at $start_model at $start_effort"
   fi
@@ -130,5 +131,5 @@ if [ "$fail" -ne 0 ]; then
   echo "model-tier-lint: FAIL"
   exit 1
 fi
-echo "model-tier-lint: PASS ($rows table rows, $sites dispatch sites, 2 agents against the map)"
+echo "model-tier-lint: PASS ($rows table rows, $sites dispatch sites, 1 agent against the map)"
 exit 0

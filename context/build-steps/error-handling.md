@@ -11,26 +11,18 @@ If Step 0.5 cannot find or create the worktree:
 ```
 **STOP** - Do not proceed with build.
 
-### Batch Test Failures After Max Iterations (or a same-failure recurrence, whichever comes first)
-If a batch still fails after 3 iterations — or escalates earlier because the identical
-failure reproduced right after a claimed fix (`context/iron-law.md`; the "no re-dispatch
-first" case in `context/build-steps/step6-test-execution.md`):
+### Integration Verification Failing After Max Iterations (or a same-failure recurrence, whichever comes first)
+If the affected tests, the full suite, the build or the lint still fail after Step 7's
+2 fixes — or the loop escalates earlier because the identical failure reproduced right
+after a claimed fix (`context/iron-law.md`; the I8 case in
+`context/build-steps/step7-integration-verification.md`):
 ```
-⚠️ ESCALATION: Batch [BATCH_NAME] failing after [N] attempt(s)
-- Failing tests: [list]
-- Attempted fixes: [list]
+⚠️ ESCALATION: Step 7 failing after [N] fix(es)
+- Failing check: [affected tests | full suite | build | lint]
+- Failing tests or errors: [list]
+- Root causes recorded: [one line per fix log]
 - Same-failure recurrence: [yes — <reproduction> repeated after a claimed fix | no — budget exhausted]
-- Proceeding with other batches
-- Human intervention required for this batch
-```
-
-### Integration Regression After Batch Completion
-If full suite fails after batches pass:
-```
-⚠️ INTEGRATION REGRESSION DETECTED
-- Passing batches caused conflict
-- Conflicting tests: [list]
-- Spawning focused fix agent...
+- Human intervention required before this phase continues
 ```
 
 ### Standards / Adversarial Blocker Issues Persist

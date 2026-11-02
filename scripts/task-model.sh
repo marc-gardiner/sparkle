@@ -12,7 +12,7 @@
 #   Exit 2  usage error
 #
 # The build orchestrator (Step 2) and /sparkle:task's no-spec path pass these two values on
-# every TDD and Batch Test dispatch; commands/build.md and commands/task.md show the warnings.
+# every TDD dispatch; commands/build.md and commands/task.md show the warnings.
 # The rule that sets the values, and what no script can detect, is context/model-map.md.
 #
 # The lookup is scripts/lib/approved-graph.sh, shared with commit-guard C6 and step-dropped.sh,

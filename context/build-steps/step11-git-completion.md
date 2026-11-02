@@ -24,7 +24,7 @@
 
    ## Test Results
    - Tests: [count] passing
-   - Batches: [count] executed
+   - Affected tests: [count] run, [F] fixes
    - Standards: [status]
    - Adversarial: mutation [K]/[M] killed, [S] survivor(s) logged
 
@@ -62,12 +62,7 @@ PHASE COMPLETE - BUILD PAUSED
 Phase: [N/TOTAL] - [PHASE NAME]
 Status: COMPLETE
 
-Test Execution Summary:
-| Batch | Tests | Status | Fixes |
-|---|---|---|---|
-| [Component A] | [N] | PASS | [N] |
-| [Component B] | [N] | PASS | [N] |
-
+Affected Tests: [N] PASS, [F] fixes
 Integration Verification: PASS
 Standards Check: [PASS / PASS WITH NOTES]
 Adversarial Verification: [CLEAN] — mutation [K]/[M] killed, [N] edge-case tests added, [S] survivor(s) logged

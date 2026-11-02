@@ -253,7 +253,6 @@ If none, write "None — no structural observations this task."
 | Agent Type | Invocations | Model | Effectiveness |
 |------------|-------------|-------|---------------|
 | TDD Agent | [N] | Sonnet | [assessment] |
-| Batch Test Agent | [N] | Sonnet→Opus | [assessment] |
 | Standards Agent | [N] | Sonnet | [assessment] |
 | Adversarial Verifier | [N] | Opus | [assessment] |
 | Documentation | [N] | Haiku | [assessment] |
