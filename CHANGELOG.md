@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Repository test tooling only; nothing an installed copy of Sparkle runs changes.
+
+### Added
+
+- **`tests/mutants.sh`**: break each check and prove its test goes red, several breaks at
+  once. It replaces `tests/bug-hunt/phase86-mutants.sh`, which did the same for one phase,
+  one break at a time. It keeps that script's table format and its rule that a missing
+  `<old>` text is INVALID, never killed. New: `--jobs` workers (default 4), each with its
+  own reused copy and `TMPDIR`; results printed in table order; a per-break `--timeout`;
+  rows that can only be proven on one OS (`only:linux`); no new break while free memory
+  is under 1 GB; and the lowest free memory reported. Only a run that reached the
+  runner's summary and failed a real case counts as killed. A run that died, timed out,
+  matched no test, or failed only through a test file crashing is reported as such and
+  fails the tool, because memory pressure produces exactly those.
+- **`SPARKLE_FAIL_FAST=1`** in `tests/lib/assert.sh` and `tests/run.sh`: stop at the first
+  failed case and the first failing file. Only `tests/mutants.sh` sets it, for breaks;
+  unset, both behave exactly as before.
+- **`tests/mutants/scout-misses.tsv`**: the 23 breaks of `scripts/scout-misses.sh`, ported
+  from a throwaway script.
+
+### Changed
+
+- **The Phase 86 table** moved to `tests/mutants/phase86.tsv`; its pytest rows now name
+  their test file.
+- **`.gitattributes`** keeps `*.tsv` at LF line endings. A Windows checkout used to get
+  CRLF, which left a `\r` on every row's last field.
+
+### Removed
+
+- **`tests/bug-hunt/phase86-mutants.sh`**, replaced by `tests/mutants.sh`.
+
 ## [16.3.1] - 2026-11-02
 
 Phase 89 is finished. The `context_budget_<model>` keys now say what they measure: the session's whole

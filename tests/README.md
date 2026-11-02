@@ -169,14 +169,69 @@ Findings, failure scenarios and fix instructions live in
 Phase 86's 27 defects were fixed in the PR that found them, so their cases went straight
 into `tests/hooks/`, `tests/scripts/` and `tests/tools/` (each file's section headed
 "bug hunt 2026-09-27"), plus `tests/python/test_bughunt_phase86.py` — not into this
-directory. What this directory gained is `phase86-mutants.sh` and its table
-`phase86-mutants.tsv`: a mutation check that reverts each fix, and applies a one-line
-mutant to it, in a throwaway copy of the tree, and requires the guarding tests to go red.
+directory. Every fix was also proven by breaking it: that table is now
+`tests/mutants/phase86.tsv` (below), run with `--base d39f145^1`, the commit before the
+fixes.
+
+## `tests/mutants.sh` — break each check, prove its test goes red
+
+A test only counts if it fails when the code it guards is broken. `tests/mutants.sh`
+checks that for a table of breaks, each in a throwaway copy of the tree at HEAD:
 
 ```bash
-bash tests/bug-hunt/phase86-mutants.sh <base-ref> [id-filter]
+bash tests/mutants.sh <table> [--jobs N] [--base <ref>] [--timeout SECS] [id-filter]
 ```
 
-A mutant row whose `<old>` text no longer occurs is reported INVALID, never counted as
-killed — so a refactor that moves the fixed line shows up here instead of silently
-weakening the check.
+**When.** A new check, or a fix to a check, lands: add rows for it to a table in
+`tests/mutants/` and run that table. `scout-misses.tsv` and `phase86.tsv` are the
+examples to copy. Commit first — the copies are of HEAD, and the tool warns when the
+tree is dirty.
+
+**A row** is TAB-separated, LF line endings (`.gitattributes` enforces that for `.tsv`):
+
+```
+<id>  <file>  <old text>  <new text>  <filter>  [only:<os>]
+```
+
+- Rows sharing an id are one break, applied together.
+- `<old>` is replaced at its first occurrence. If it is not in the file the break is
+  `INVALID`, never killed — a refactor that moves the line shows up here instead of
+  quietly weakening the proof.
+- `<new>` may be `<EMPTY>` (delete `<old>`; an empty field cannot be written between two
+  TABs) or `<REVERT>` (put back the whole file as it was at `--base`).
+- `<filter>` is a `tests/run.sh` filter, or `py:<test file> <pytest -k expression>`.
+- `only:linux` (or `windows`, `macos`) marks a break that can only be proven on that OS.
+  On 2026-11-01 a break removing `{ sub(/\r$/, "") }` survived a CRLF test under Git Bash,
+  because Git Bash's gawk strips the CR as it reads; the line only matters on Linux.
+  Elsewhere such a row is reported `skipped`, by name, rather than as a permanent
+  survivor. **A table proven on one OS has not been proven on the other**: the tool
+  prints which OS it ran on.
+
+**Verdicts.** Only the first is proof.
+
+| Verdict | Meaning |
+|---|---|
+| `killed` | `tests/run.sh` reached its own summary and reported a failed case. The first FAIL line is printed as the evidence. |
+| `SURVIVED` | The tests passed with the break in place. |
+| `NO VERDICT` | The run died without its summary line, matched no test file, or failed only through a crash the runner reported for a test file. A file killed from outside — for memory, say — looks exactly like that, so it is not proof. |
+| `TIMEOUT` | Over `--timeout` (default 1200s). A break can cause an endless loop; read it and decide. It fails the run. |
+| `INVALID` | An `<old>` text, or a `<REVERT>` file, was not found. |
+| `skipped` | `only:<os>` names another OS. |
+
+The tool exits 0 only when the unbroken copy passes every filter first (the baseline;
+against a red baseline a kill proves nothing) and every break run is killed. A table
+or id filter that selects no break is refused — running nothing proves nothing.
+
+**How it runs.** `--jobs` workers (default 4) each get their own copy and their own
+`TMPDIR`, and reuse that copy between breaks, restoring it from a private git index and
+checking it is back to pristine. Results print in table order whatever order the
+workers finish in, so two runs can be compared with `diff`. Do not raise the default:
+two runs at once were once stopped by Claude Code for low memory, cause never found. No
+new break starts while free memory is under 1 GB (a judgment call, not a measurement);
+the tool waits, says so on stderr, and reports the lowest free memory it saw.
+
+Breaks run with `SPARKLE_FAIL_FAST=1`: `tests/lib/assert.sh` stops a file at its first
+failed case and `tests/run.sh` stops at the first failing file (`-x` for pytest). The
+baseline runs without it. A break that survives still costs its whole test file, so
+fail-fast only speeds up the kills. Nothing else sets the variable; unset, both files
+behave exactly as before.
