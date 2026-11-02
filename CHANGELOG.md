@@ -7,6 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [16.3.0] - 2026-11-01
+
+When a task misses its context budget or Scout's estimate, `/sparkle:close` now says so, by how much,
+and that a re-plan or re-scout may be needed; then it carries on. Later Scout runs see the recent
+misses as numbers, so the next estimate can learn from the last one. Not breaking: existing graphs and
+close-outs stay valid, a repository with no misses gets the Scout prompt it had, and no action is
+needed. Nothing can yet show that Scout's estimates improve from this: that needs real tasks.
+
+### Added
+
+- **`scripts/scout-misses.sh` (ROADMAP.md Phase 89).** Reads the usage lines already in close-outs and
+  decides, with no model involved, whether a task missed: a peak over `context_budget_<model>`, or a
+  peak at least 2x or at most 0.5x the estimate and at least 100000 tokens away from it. Those numbers
+  are judgment. `unknown` is neither a miss nor a pass, and an over-estimate is not judged when a
+  session's transcript is missing, because the peak may then be too low. There is no new file or folder
+  to keep: the close-outs on the metadata branch are the record.
+- **The scouting report (`context/scout.md` S1).** The same script, with no `--closeout`, prints the
+  newest 5 misses among the newest 30 close-outs in the repository, and the caller adds that to the
+  Scout agent's prompt and shows it to the human at S5. It prints only whole numbers and slugs from
+  `## Metadata` lines of the exact shape `closeout-usage.sh` writes, so a close-out's prose cannot reach
+  the prompt. It sets no rule and changes no `model`, `effort` or gate. With no misses it prints nothing.
+
+### Changed
+
+- **`/sparkle:close`** runs the check on the close-out it wrote and puts the `Overrun check:` lines in
+  its report (`context/stages/closeout.md` § 2).
+- **Phase 43's note on sharing numbers with this warning is corrected.** The warning reads close-outs,
+  after the task. A mid-run stop cannot, so the two share the budget keys and how peak context is
+  computed, not the read.
+
+### Removed
+
+- **"Or its session runs over" (Phase 89).** Nothing can detect it as a signal of its own: a session's
+  size is what `Peak context` measures, and duration has no estimate to run over.
+- **The remaining "calibration" wording**, in `scout-measure.sh`, `claude_telemetry.py`,
+  `context/stages/closeout.md`, `context/stages/reflection.md` and `scout-graph-check.sh --drift`'s
+  output, which promised a ten-task calibration that the reports replaced. G8 is unchanged.
+
 ## [16.2.0] - 2026-11-01
 
 The model and effort Scout sets for a task now take effect: the TDD and Batch Test agents run at

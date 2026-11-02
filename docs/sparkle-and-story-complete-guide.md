@@ -1539,6 +1539,7 @@ These are backstops, not replacements for GitHub's own branch protection or secr
 |---|---|
 | `scout-graph-check.sh` | Is Scout's task graph sound? Fields, no loops, every task under its context budget, every step kept or dropped with a reason |
 | `scout-ready.sh` | Where does each task stand? (the plan view behind `/sparkle:go`) |
+| `scout-misses.sh` | Did a task miss its context budget or Scout's estimate? `/sparkle:close` warns, and later Scout runs read the numbers. It never stops anything |
 | `taxonomy-lint.sh` | Is the task file canonical? (T-001 to T-010) |
 | `spec-gate.sh` | Is the Story Complete universe present and valid? (opt-in) |
 | `commit-guard.sh` | Did the commit contain what the agents said it did, in the right tree? |

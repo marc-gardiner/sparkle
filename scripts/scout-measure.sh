@@ -24,7 +24,7 @@
 #               § Compare models, Context window note). Bytes stand in for
 #               characters, which over-counts non-ASCII text; for a budget,
 #               over-counting is the safe direction. There is no tokenizer in bash.
-#               Phase 89's calibration item compares this with real context use.
+#               scripts/scout-misses.sh reports it beside real context use.
 #
 #   dependents  tracked files, other than the file itself and other than test
 #               files, that contain the file's name stem as a whole word. The stem

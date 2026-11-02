@@ -35,8 +35,18 @@ hand: the tokens are read from the session transcripts and Scout's numbers from 
 number the model writes about its own work proves nothing. `unknown` is an answer; leave it. The
 `Tokens source` line says which sessions were counted and what is left out (other clones, a session
 that dispatched no agent for this task, the rest of this session). `scripts/scout-ready.sh` reads
-`Models` and `Tokens used` back for the plan view, and Phase 89's calibration reads `Peak context`
-against `Scout estimate`.
+`Models` and `Tokens used` back for the plan view, and `scripts/scout-misses.sh` reads the other
+four back for the overrun warning and for Scout's next report.
+
+**Then check the task for an overrun** (a task close-out, not a phase close-out), once the file is
+written:
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/scout-misses.sh --ref <metadata_branch> --closeout <path to <slug>-closeout.md>
+```
+
+Copy its `Overrun check:` lines into the close's report unchanged. It warns and the close carries
+on, whatever it says.
 
 Who shipped it and when are not written here: they are the author and date of the commit that lands
 the close-out.
@@ -131,6 +141,7 @@ Reference: `.sparkle/reflection/<slug>-capture.md`
 - Documents consolidated? [YES/NO]
 - completed/<slug>-closeout.md written? [YES/NO]
 - Usage lines pasted from scripts/closeout-usage.sh, unchanged? [YES/NO]
+- Overrun check lines from scripts/scout-misses.sh copied to the report? [YES/NO]
 - Feature status updated? [YES/NO]
 - tasks/<slug>.md status COMPLETE (on the feature branch)? [YES/NO]
 - PR to pr_target opened or extended? [YES/NO]
