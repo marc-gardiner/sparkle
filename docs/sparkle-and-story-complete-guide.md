@@ -1581,7 +1581,7 @@ Sparkle hands each job to a focused **subagent** that receives only the context 
 | UX Walker | A live app URL | A first draft of `ux-patterns.md` | Sonnet |
 | C4 Code, Entity and Glossary aggregators, Annotator, Backlink, Verifier | Source folders or finished docs | Per-folder docs, merged lists, cross-references, drift report | Haiku |
 | C4 Component, Container, Context | Lower-level docs | Layered architecture docs | Sonnet |
-| Research framing, lanes, handoff | A research question | Ambiguity map, graded evidence, planning handoff | Sonnet |
+| Research framing, lanes | A research question | Ambiguity map, graded evidence | Sonnet |
 | Research synthesis, adversarial, first-principles | The evidence | Verdicts, challenges, assumption audit | Opus (high) |
 | Reflection Agent | A finished task | Retrospective and extractable lessons | Sonnet (medium) |
 

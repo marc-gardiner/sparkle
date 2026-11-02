@@ -92,7 +92,6 @@ research-docs                     extract
 research-first-principles-review  verify
 research-framing-agent            author
 research-oss-production           extract
-research-planning-handoff         author
 research-practitioner-discourse   extract
 research-synthesis-agent          aggregate
 scout-agent                       extract
