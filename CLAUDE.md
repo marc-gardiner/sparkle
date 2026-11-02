@@ -74,7 +74,6 @@ sparkle/
 │   └── verify.md          # Run the finished work the way a user would (the one verify job)
 ├── agents/                 # Subagent methodologies
 │   ├── build-orchestrator-agent.md   # runs one /sparkle:build phase pipeline as a subagent
-│   ├── build-git-setup-agent.md
 │   ├── build-tdd-agent.md            # fused test-writer + coding (RED→GREEN); Iron Law on fix-loop re-entry
 │   ├── build-batch-test-agent.md     # investigates then fixes a batch in one warm context
 │   ├── build-verifier-agent.md       # Step 7 integration verify (test/build/lint)
@@ -311,7 +310,6 @@ The plugin spawns specialized subagents for complex work:
 
 ### Build Agents
 - **Build Orchestrator** - Runs one `/sparkle:build` phase pipeline (Steps 0.5–11) as a subagent, dispatching the workers below
-- **Git Setup** - Worktree management
 - **TDD Agent** - Writes tests (RED) then implements (GREEN) in one warm context; on fix-loop re-entry it investigates to a root cause before editing
 - **Batch Test Agent** - Runs affected tests per batch in one context, investigates each failure to a root cause before editing, then fixes; observation masking
 - **Verifier** - Step 7 integration verification (full test suite + build + lint, plus `scripts/spec-gate.sh` when the project set a Story Complete `universe_path`), returns a structured verdict

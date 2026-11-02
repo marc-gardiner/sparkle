@@ -2463,9 +2463,15 @@ with PR3; the items below are what it deliberately did not do.**
       recording as permanent. The reasoning is in `context/memory-manifest.md`; do not let a
       future rename sweep decide it by accident.
 
-- [ ] **Make `scripts/agent-registry-guard.sh` recursive before any agent moves into a subfolder.**
-      It globs `agents/*.md` non-recursively today, so moved agents would silently stop being
-      checked rather than failing — the worse of the two outcomes, and invisible at runtime.
+- [ ] **Make `scripts/agent-registry-guard.sh` fail when any `.md` sits under a subfolder of
+      `agents/`.** It globs `agents/*.md` non-recursively today, so an agent moved into a
+      subfolder would silently stop being checked rather than failing — the worse of the two
+      outcomes, and invisible at runtime. Reshaped from "make it recursive" by
+      `docs/design-records/2026-11-02-agent-fold-design.md` § 8: the folds (Phase 96) shrink the
+      roster and put nothing in a subfolder, no subfolder move is planned, and whether Claude
+      Code loads plugin agents from subfolders was never checked. A loud failure is a few lines
+      beside the two globs (`scripts/agent-registry-guard.sh:92`, `:142`) and guesses at no
+      layout. Not built.
 - [ ] **Time-box a `skills/`-layout test before scheduling Phase 3 (D3's blocking prerequisite).**
       One hour: move one low-traffic command to `skills/<name>/SKILL.md`, confirm Claude Code
       registers it and that it can bundle its own supporting files. If per-command directories
@@ -5002,8 +5008,31 @@ both thresholds. What is left is what the run left open.
       (`sparkle-dispatches.log`, commit-guard C6) shows each worker ran at least once for the
       item. On a multi-phase task a later phase could still skip a worker. Needs a per-phase
       boundary the model cannot move (for example, the commit that opens the phase).
-- [ ] **Decide whether to drop the fold phase** (design Phase C). The rule says the fold buys
-      little; this is a decision for Marc, not a measurement.
+**The fold decision is made: fold it** (Marc, 2026-11-02). The reasoning, the per-agent table
+and the order are in `docs/design-records/2026-11-02-agent-fold-design.md` (§ 3, § 8, § 12).
+Fold 1 (git-setup into a direct `scripts/worktree-setup.sh` call) shipped in 16.3.3. The
+remaining folds, in the record's order, each with its gate before merge:
+
+- [ ] **Fold 2: `build-batch-test-agent` into the TDD agent**, matching the no-spec path: one
+      affected-test run after the TDD agent, failures go to the TDD fix loop. Gate: the existing
+      tests. A run cannot show anything, because Level 1 never dispatches batch-test. Surfaces
+      in § 7 of the record (step5/step6/parallel-execution step files, the `batch-*` loop and
+      I9 ceiling in `scripts/investigation-guard.sh`, `scripts/model-tier-lint.sh` L3).
+- [ ] **Fold 3: `build-orchestrator-agent` into `commands/build.md`.** Gate: a pair of `--full`
+      runs on the Level 1 fixture against E1a, with the quality gate passing and cost within
+      noise. Every worker prompt must carry a `slug: <slug>` line, and the PR must check where
+      the session's cwd is when it dispatches (record § 6, the `hooks/dispatch-record.sh` seam).
+      Decide whether the `orchestrate` shape is dropped or kept empty.
+- [ ] **Fold 4: `research-planning-handoff` into `/sparkle:research`.** Gate: the existing tests.
+- [ ] **Measure the seven unclear agents before folding any of them** (record § 4):
+      - `build-documentation-agent`: a `--full` run whose phase changes `architecture.md` or
+        `technology.md`, once with the agent and once with the work in the TDD agent; compare
+        the cost line and whether the doc changes survive the phase gate. Also a product
+        question: should a build phase write docs the no-spec path never writes?
+      - `reflection-agent`: `delegation_margin_usd` for its dispatch, by re-reading the
+        `hello-world-9.3.1` baseline transcripts with today's `metrics.py`, if they still exist.
+      - `spec-writer-agent` and the four `design-*` agents: need a Level 2+ fixture or the first
+        real project (Phase 15); Level 1 never reaches the spec or design route.
 - [ ] **Fix `metrics.py`'s dispatch count** so a nested worker is counted once.
 - [ ] **Decide whether C6 should also require batch-test, and how a skipped batch is recorded.**
 

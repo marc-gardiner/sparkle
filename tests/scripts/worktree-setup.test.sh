@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Tests for scripts/worktree-setup.sh — the deterministic worktree-creation
 # gate that replaces the freehand `mkdir -p`/`git worktree add` construction
-# agents/build-git-setup-agent.md used to have the model do by hand.
+# the build-git-setup agent used to have the model do by hand. That agent is
+# gone (v16.3.3); the build orchestrator's Step 0.5b now calls the script itself.
 #
 # Pure exit-code-and-stdout testing against real throwaway repos, same
 # convention as tests/scripts/commit-guard.test.sh. No mocking.

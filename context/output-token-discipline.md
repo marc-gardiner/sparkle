@@ -14,8 +14,8 @@ on **easy/scoped/mechanical** work but can shallow out **hard reasoning**. So pr
 **per-stage**, never globally:
 
 - **PRUNE freely on mechanical/structured output:** execution-state tracking, completion
-  checklists/reports, documentation, git-setup JSON, status lines. These map to the
-  Haiku agents (git-setup, documentation) and orchestrator bookkeeping. Haiku takes no
+  checklists/reports, documentation, status lines. These map to the
+  Haiku agents (documentation, verifier) and orchestrator bookkeeping. Haiku takes no
   `effort`, so for those the prompt is the only lever.
 - **PRESERVE verbosity where the output IS the reasoning:** TDD implementation decisions,
   code-review judgment, architecture/algorithm/journey design. These are the
@@ -31,8 +31,8 @@ on **easy/scoped/mechanical** work but can shallow out **hard reasoning**. So pr
 3. **Suppress preamble/postamble** — no "Here's what I'll do…", no "In summary…".
 4. **Don't restate context** — never re-echo the task, re-quote a file just read, or
    repeat a provided block (SYSTEM PATTERNS, NAMING). Reference it; don't reprint it.
-5. **Prefer structured/terse returns** — a fixed JSON/structured block (git-setup already
-   does this) decodes far fewer tokens than prose narration.
+5. **Prefer structured/terse returns** — a fixed JSON/structured block (the verifier
+   already does this) decodes far fewer tokens than prose narration.
 
 ## Where it applies in Sparkle
 
