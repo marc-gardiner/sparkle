@@ -129,11 +129,21 @@ t "component docs' ## Glossary (Bounded Context) section is included too"
 # hasher_path <tool>... — a PATH holding git, awk, cut, dirname and the named
 # hash tools, and NOT sha256sum (the macOS shape). Symlinks, so every tool is
 # the host's own binary.
+#
+# Git Bash: `ln -s` makes a copy, and a Windows program looks for its DLLs in
+# its own directory and then on PATH, which here holds only this directory.
+# So every copied tool exited 127 before the hash code ran. The DLLs ldd names
+# are linked in beside them. Elsewhere ldd names no .dll, and this adds nothing.
 hasher_path() {
-  local d t
+  local d t p dll
   d=$(mktemp -d "$TEST_TMP/bin.XXXXXX")
   for t in git awk cut dirname "$@"; do
-    command -v "$t" >/dev/null 2>&1 && ln -s "$(command -v "$t")" "$d/$t"
+    p=$(command -v "$t" 2>/dev/null) || continue
+    ln -s "$p" "$d/$t"
+    command -v ldd >/dev/null 2>&1 || continue
+    while IFS= read -r dll; do
+      [ -e "$d/${dll##*/}" ] || ln -s "$dll" "$d/"
+    done < <(ldd "$p" 2>/dev/null | awk '$3 ~ /\.dll$/ && tolower($3) !~ /windows|system32/ { print $3 }')
   done
   printf '%s' "$d"
 }
