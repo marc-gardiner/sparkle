@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`scripts/command-table-check.sh`** (repo-only): fails when `CLAUDE.md`'s `## Commands`
+  table and `commands/*.md` disagree: a command file with no row, a row with no command file,
+  a duplicated row, or a Purpose that differs from the file's `description:` (backticks
+  aside). `plan` and `ship` are named in the script as redirects; a "Moved to" file not on
+  that list, or a listed file that stopped being a redirect, fails. Its test runs it against
+  the real repo, so CI enforces it. Breaks of it are in `tests/mutants/command-table.tsv`.
+
 ## [16.3.2] - 2026-11-02
 
 On Windows, the context status line now shows 🎯 when its reading is fresh from your session;

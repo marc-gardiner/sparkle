@@ -215,7 +215,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **49** | Human-centered docs — verification signals, honest limitations, a generated reference | Content half is independent and cheap; the generator half is more machinery, staged after — same lossless/lossy split as Phase 11. |
 | **50** | Test seam — a declared, human-confirmed test boundary | Independent — touches `spec-writer-agent`, `build-tdd-agent`, and the reviewer's Spec axis, but adds one field and one checkpoint to each rather than a new mechanism. Feeds Phase 44's Leading Words worked example once shipped. |
 | **51** | A canonical registry of Sparkle's own leading words | Independent and deliberately small — a hand-maintained file plus an advisory lint check, kept separate from Phase 44 so the lens document doesn't grow into a second deliverable. |
-| **52** | Lane-mirrored command structure | **PR1–PR3 shipped (5.0.0 / 5.1.0 / 6.0.0); five cleanup items left.** Pulled to the front 2026-08-26 (Marc), following Phase 18/19's precedent. Its number is its arrival order, not its position; nothing above it is a prerequisite. Cuts `/sparkle:auto-build`, merges 19 command files to 15, and renames the jargon commands, so it changes the surface every later phase edits — doing it after them means doing those phases' file references twice. Design record: `docs/lane-mirrored-command-structure-design.md`. |
+| **52** | Lane-mirrored command structure | **PR1–PR3 shipped (5.0.0 / 5.1.0 / 6.0.0); four cleanup items left.** Pulled to the front 2026-08-26 (Marc), following Phase 18/19's precedent. Its number is its arrival order, not its position; nothing above it is a prerequisite. Cuts `/sparkle:auto-build`, merges 19 command files to 15, and renames the jargon commands, so it changes the surface every later phase edits — doing it after them means doing those phases' file references twice. Design record: `docs/lane-mirrored-command-structure-design.md`. |
 | **53** | Agentic Archaeology — why the code is shaped this way | **The next new capability (Marc, 2026-08-26)**, and the first Sparkle command useful on day one in a repo that has never run Sparkle — every other command needs a task, a plan, or a completed build before it does anything. Sits directly behind Phase 52 rather than ahead of it: it declares a command name and a graph node that Phase 52's PR3 would immediately rename, which is Phase 52's own "pay for those references twice" argument applied to itself. Design record: `docs/agentic-archaeology-design.md`. |
 | **55** | Grounding the feedback loops — vertical slices, `verify`→`spec`, ecosystem promotion | Extends Phase 22; its two cheapest prerequisites (human phase-gate verdict, delete the E2E learning exclusion) have shipped (see CHANGELOG.md), but it still sits behind 22 as a whole for the rest of that phase's history. The vertical-slice rule touches the same planning-context files as Phases 40 and 50 and adds one graph edge; take it after Phase 52's command-structure churn so the `verify`-reachability edge is not written twice. |
 | **56** | Deterministic context selection for the agentic code review | Independent. Applies the determinism ladder's "replace a judgment with a check" to *context selection* rather than to a gate verdict: the orchestrator resolves which conditional checklists/rule files the reviewer needs from structured signals already in the task file, instead of the sub-agent deciding. Shares `build-code-reviewer-agent.md` with Phases 23 and 45 — sequence loosely after both (redesign risk, same file). No dependency on the harness; validation can ride Phase 14 once baselined but the reproducibility claim does not need it. |
@@ -2381,7 +2381,7 @@ document doesn't grow into a second deliverable.
 
 ## Phase 52 — Lane-mirrored command structure
 
-**Mostly shipped; five cleanup items remain.** Added 2026-08-26 and pulled to the front of the
+**Mostly shipped; four cleanup items remain.** Added 2026-08-26 and pulled to the front of the
 queue in the same edit (Marc), following the precedent Phases 18 and 19 set: the number records
 when it arrived, not where it sits. PR1–PR3 landed in `5.0.0`, `5.1.0` and `6.0.0` — the command
 surface is already renamed and merged, so **the structural churn this phase warned about is
@@ -2462,26 +2462,6 @@ with PR3; the items below are what it deliberately did not do.**
       gate rather than an advisory one. Worth doing only alongside a migration helper, or worth
       recording as permanent. The reasoning is in `context/memory-manifest.md`; do not let a
       future rename sweep decide it by accident.
-- [ ] **Stop `CLAUDE.md`'s command table from carrying a second copy of every command's
-      description.** v6.0.1 rewrote all fifteen `description:` frontmatter lines and synced the
-      table to match, but syncing preserves the defect it just fixed: two sources for one fact,
-      which is exactly what `docs/guiding-principles.md` Lens 1 tracks. The proof it drifts is
-      that the table had already lost `/sparkle:c4` and `/sparkle:rules-index` entirely before
-      v6.0.1 restored them, and its wording had diverged from the frontmatter on all thirteen
-      rows it did carry. Either generate the table from `commands/*.md` frontmatter, or add a
-      guard check that fails when they disagree (the cross-check is ~15 lines of awk — a row per
-      command file, purpose matching `description:` verbatim). The `Complexity` column is genuine
-      extra information and has no home in the frontmatter, so deleting the table outright is not
-      the answer.
-      This is one instance of a general class — a restated fact (prose copy of a frontmatter
-      field, a doc claim about what a script/check does) going stale independently of its source
-      — that `docs/guiding-principles.md` Lens 1 already names and that `doctor` C8/C14/C15 and
-      `scripts/reference-guard.sh`/`glossary-lint.sh` each already gate one narrow slice of
-      (memory-file naming, glossary staleness, path existence). **Scope this fix to the one
-      table**, not a general-purpose "document drift" checker/fixer command: Sparkle is
-      low-adoption today, so new surface area is a cost to justify per instance, not something to
-      build ahead of a second confirmed case. If a third restated-fact defect turns up elsewhere,
-      that is the point to revisit whether a shared mechanism earns its keep — not before.
 
 - [ ] **Make `scripts/agent-registry-guard.sh` recursive before any agent moves into a subfolder.**
       It globs `agents/*.md` non-recursively today, so moved agents would silently stop being
