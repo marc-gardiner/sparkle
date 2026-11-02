@@ -1,0 +1,24 @@
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of scripts/scout-misses.sh.
+budget-at-the-budget-counts-as-over	scripts/scout-misses.sh	[ "$p" -gt "$b" ]	[ "$p" -ge "$b" ]	tests/scripts/scout-misses
+budget-check-removed	scripts/scout-misses.sh	if [ "$b" != "-" ] && [ "$p" -gt "$b" ]; then MISS="over-budget"; fi	:	tests/scripts/scout-misses
+under-estimate-exactly-2x-no-longer-counts	scripts/scout-misses.sh	[ "$p" -ge "$((e * 2))" ]	[ "$p" -gt "$((e * 2))" ]	tests/scripts/scout-misses
+over-estimate-exactly-0-5x-no-longer-counts	scripts/scout-misses.sh	[ "$((p * 2))" -le "$e" ]	[ "$((p * 2))" -lt "$e" ]	tests/scripts/scout-misses
+gap-floor-removed	scripts/scout-misses.sh	[ "$gap" -ge "$MIN_GAP" ] || return 0	:	tests/scripts/scout-misses
+gap-exactly-on-the-floor-no-longer-counts	scripts/scout-misses.sh	[ "$gap" -ge "$MIN_GAP" ]	[ "$gap" -gt "$MIN_GAP" ]	tests/scripts/scout-misses
+missing-session-no-longer-stops-an-over-estimate	scripts/scout-misses.sh	if [ "$complete" = 1 ]; then	if true; then	tests/scripts/scout-misses
+usage-lines-read-outside-metadata	scripts/scout-misses.sh	    !meta { next }	<EMPTY>	tests/scripts/scout-misses
+crlf-not-stripped	scripts/scout-misses.sh	    { sub(/\r$/, "") }	<EMPTY>	tests/scripts/scout-misses	only:linux
+first-line-no-longer-wins	scripts/scout-misses.sh	/^- Peak context: / && peak == "" {	/^- Peak context: / {	tests/scripts/scout-misses
+peak-passed-through-unchecked	scripts/scout-misses.sh	peak = num(v) ? v : (v == "unknown" ? "unknown" : "bad")	peak = v	tests/scripts/scout-misses
+estimate-passed-through-unchecked	scripts/scout-misses.sh	est = num(v) ? v : "-"	est = v	tests/scripts/scout-misses
+feature-passed-through-unchecked	scripts/scout-misses.sh	feature = (v ~ /^[a-z0-9-]+$/) ? v : "-"	feature = v	tests/scripts/scout-misses
+unknown-counted-as-within-in-the-report	scripts/scout-misses.sh	case "$peak" in unknown|none|bad) unreadable=$((unreadable + 1)); continue ;; esac	case "$peak" in unknown|none|bad) peak=0 ;; esac	tests/scripts/scout-misses
+unknown-not-reported-by-the-warning	scripts/scout-misses.sh	unknown) printf 'Overrun check: %s could not be read: Peak context is unknown. No verdict, neither a miss nor a pass.\n' "$slug"; exit 0 ;;	unknown) peak=0 ;;	tests/scripts/scout-misses
+shown-bound-raised	scripts/scout-misses.sh	MAX_SHOWN=5	MAX_SHOWN=6	tests/scripts/scout-misses
+read-bound-raised	scripts/scout-misses.sh	MAX_READ=30	MAX_READ=31	tests/scripts/scout-misses
+report-no-longer-silent-with-no-misses	scripts/scout-misses.sh	[ "$missed" -gt 0 ] || exit 0	:	tests/scripts/scout-misses
+close-outs-no-graph-lists-are-counted	scripts/scout-misses.sh	budget_for "$slug" "$feature" || continue	budget_for "$slug" "$feature" || true	tests/scripts/scout-misses
+config-budget-ignored	scripts/scout-misses.sh	*) printf '%s' "$((10#$v))" ;; esac	*) printf '%s' "$DEFAULT_BUDGET" ;; esac	tests/scripts/scout-misses
+report-reads-head-not-ref	scripts/scout-misses.sh	--diff-filter=A "$REF" --	--diff-filter=A HEAD --	tests/scripts/scout-misses
+oldest-first	scripts/scout-misses.sh	!seen[$0]++')	!seen[$0]++' | sort)	tests/scripts/scout-misses
+warning-exits-non-zero-on-a-miss	scripts/scout-misses.sh	The close carries on.\n' "$target"	The close carries on.\n' "$target"; exit 1	tests/scripts/scout-misses

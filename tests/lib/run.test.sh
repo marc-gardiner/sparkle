@@ -27,9 +27,12 @@ fixture() {
   printf '. "$ASSERT"\n%s\n' "$3" > "$1/$2.test.sh"
 }
 
+# Fail-fast off unless RUNNER_FF=1, whatever this file's own run was given.
 run_runner() {
   local dir="$1"; shift
-  run_cmd env SPARKLE_TESTS_DIR="$dir" bash "$RUNNER" "$@"
+  local ff=(-u SPARKLE_FAIL_FAST)
+  [ "${RUNNER_FF:-}" = 1 ] && ff=(SPARKLE_FAIL_FAST=1)
+  run_cmd env "${ff[@]}" SPARKLE_TESTS_DIR="$dir" bash "$RUNNER" "$@"
 }
 
 t "a passing file exits 0"
@@ -144,7 +147,39 @@ t "test files are run in a stable, sorted order"
                          STATUS=0; expect_exit 0'
   fixture "$d" 1_first  't "f"
                          STATUS=0; expect_exit 0'
-  run_cmd env SPARKLE_TESTS_DIR="$d" bash "$RUNNER"
+  run_cmd env -u SPARKLE_FAIL_FAST SPARKLE_TESTS_DIR="$d" bash "$RUNNER"
   first_listed=$(printf '%s' "$OUTPUT" | grep -o '[12]_[a-z]*\.test\.sh' | head -1)
   run_cmd test "$first_listed" = "1_first.test.sh"
   expect_exit 0
+
+# --- SPARKLE_FAIL_FAST (tests/mutants.sh) -----------------------------------
+
+t "fail-fast: the runner stops at the first failing file"
+  d=$(fixture_dir)
+  fixture "$d" a_bad   't "red"
+                        STATUS=1; expect_exit 0'
+  fixture "$d" b_after 't "would run"
+                        STATUS=0; expect_exit 0'
+  RUNNER_FF=1 run_runner "$d"
+  expect_exit 1
+  expect_no_out "b_after.test.sh"
+
+t "fail-fast: a stopped file is counted as a failure, not called a crash"
+  expect_out "1 failed, 0 passed (1 files)"
+  expect_no_out "aborted mid-run"
+  expect_no_out "without reporting"
+
+t "fail-fast: files before the first failure all run"
+  d=$(fixture_dir)
+  fixture "$d" a_ok  't "green"
+                      STATUS=0; expect_exit 0'
+  fixture "$d" b_bad 't "red"
+                      STATUS=1; expect_exit 0'
+  fixture "$d" c_after 't "would run"
+                        STATUS=0; expect_exit 0'
+  RUNNER_FF=1 run_runner "$d"
+  expect_out "1 failed, 1 passed (2 files)"
+
+t "fail-fast off: every file still runs after a failure"
+  run_runner "$d"
+  expect_out "1 failed, 2 passed (3 files)"

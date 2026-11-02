@@ -14,7 +14,9 @@
 . "$ASSERT"
 
 # run_child <body> — writes a test file, runs it, sets STATUS/OUTPUT and the
-# CHILD_PASS/CHILD_FAIL counts it reported.
+# CHILD_PASS/CHILD_FAIL counts it reported. The child runs with fail-fast off
+# unless CHILD_FF=1, whatever this file's own run was given — tests/mutants.sh
+# runs this file with it on.
 run_child() {
   local f="$TEST_TMP/child.$RANDOM.test.sh"
   local rf="$TEST_TMP/child-result.$RANDOM"
@@ -22,7 +24,9 @@ run_child() {
     printf '. "$ASSERT"\n'
     printf '%s\n' "$1"
   } > "$f"
-  OUTPUT=$(ASSERT="$ASSERT" RESULT_FILE="$rf" bash "$f" 2>&1)
+  local ff=(-u SPARKLE_FAIL_FAST)
+  [ "${CHILD_FF:-}" = 1 ] && ff=(SPARKLE_FAIL_FAST=1)
+  OUTPUT=$(env "${ff[@]}" ASSERT="$ASSERT" RESULT_FILE="$rf" bash "$f" 2>&1)
   STATUS=$?
   CHILD_PASS=""; CHILD_FAIL=""; CHILD_RC=""
   [ -s "$rf" ] && read -r CHILD_PASS CHILD_FAIL CHILD_RC < "$rf"
@@ -101,6 +105,46 @@ t "a clean file reports a zero dying status"
   run_child 't "one"
              STATUS=0; expect_exit 0'
   run_cmd test "$CHILD_RC" = "0"
+  expect_exit 0
+
+# --- SPARKLE_FAIL_FAST (tests/mutants.sh) -----------------------------------
+
+t "fail-fast: a file stops at its first failure"
+  CHILD_FF=1 run_child 't "first fails"
+                        STATUS=9; expect_exit 0
+                        t "never reached"
+                        STATUS=0; expect_exit 0'
+  expect_exit 1
+  expect_out "first fails"
+  expect_no_out "never reached"
+
+t "fail-fast: the stopped file still reports its counts, as a clean stop, not a crash"
+  run_cmd test "$CHILD_PASS $CHILD_FAIL $CHILD_RC" = "0 1 0"
+  expect_exit 0
+
+t "fail-fast: the failure's output block is still printed before it stops"
+  CHILD_FF=1 run_child 't "with output"
+                        OUTPUT="the evidence"; STATUS=9; expect_exit 0'
+  expect_out "--- output ---"
+  expect_out "the evidence"
+
+t "fail-fast: passes before the failure are counted"
+  CHILD_FF=1 run_child 't "one"
+                        STATUS=0; expect_exit 0
+                        t "two"
+                        STATUS=1; expect_exit 0
+                        t "three"
+                        STATUS=0; expect_exit 0'
+  run_cmd test "$CHILD_PASS $CHILD_FAIL $CHILD_RC" = "1 1 0"
+  expect_exit 0
+
+t "fail-fast off: every case still runs after a failure"
+  run_child 't "one"
+             STATUS=1; expect_exit 0
+             t "two"
+             STATUS=0; expect_exit 0'
+  expect_out "two"
+  run_cmd test "$CHILD_PASS $CHILD_FAIL" = "1 1"
   expect_exit 0
 
 t "fixtures are cleaned up when a test file exits"
