@@ -4,3 +4,5 @@
 *.sh text eol=lf
 *.py text eol=lf
 *.awk text eol=lf
+# Mutation tables (tests/mutants/) are read line by line by bash.
+*.tsv text eol=lf

@@ -1,4 +1,4 @@
-# id	file	old	new	filter  —  see phase86-mutants.sh. <REVERT> restores the file from the base ref.
+# id	file	old	new	filter  —  see tests/mutants.sh. ROADMAP.md Phase 86 (bug hunt 2026-09-27); --base is the commit before its fixes, d39f145^1.
 BUG-57-revert	hooks/protected-branch-guard.sh	-	<REVERT>	tests/hooks/protected-branch-guard
 BUG-57-nosplit	hooks/lib/hook-common.sh	sed -E 's/(&&|\|\||;|\|)/	sed -E 's/(\|\||;|\|)/	tests/hooks/protected-branch-guard
 BUG-58-revert	hooks/protected-branch-guard.sh	-	<REVERT>	tests/hooks/protected-branch-guard
@@ -37,15 +37,15 @@ BUG-77-revert	scripts/agent-registry-guard.sh	-	<REVERT>	tests/scripts/agent-reg
 BUG-77-dquote	scripts/agent-registry-guard.sh	s/[[:space:]]+$//; s/^"(.*)"$/\1/; 	s/[[:space:]]+$//; 	tests/scripts/agent-registry-guard
 BUG-78-revert	scripts/placeholder-scan.sh	-	<REVERT>	tests/scripts/placeholder-scan
 BUG-78-rawline	scripts/placeholder-scan.sh	has_placeholder "$visible" || continue	has_placeholder "$line" || continue	tests/scripts/placeholder-scan
-BUG-79-revert-telemetry	templates/claude_telemetry.py	-	<REVERT>	py:bug79 and telemetry
-BUG-79-revert-metrics	benchmark/metrics.py	-	<REVERT>	py:bug79 and metrics
-BUG-79-nodedupe	templates/claude_telemetry.py	                if key in seen_responses:	                if False:	py:bug79 and telemetry
-BUG-80-revert	templates/claude_transcript_to_md.py	-	<REVERT>	py:bug80
-BUG-80-notrim	templates/claude_transcript_to_md.py	trimmed, was_trimmed = trim_long_output(result_content_text)	trimmed, was_trimmed = result_content_text, False	py:bug80
-BUG-81-revert	benchmark/harness.py	-	<REVERT>	py:bug81
-BUG-81-fixture	benchmark/harness.py	            kwargs["fixture_dir"] = _resolve(data["fixture_dir"])	            kwargs["fixture_dir"] = Path(data["fixture_dir"])	py:bug81
-BUG-82-revert	benchmark/harness.py	-	<REVERT>	py:bug82
-BUG-82-optimistic	benchmark/harness.py	    failed = True	    failed = False	py:bug82
+BUG-79-revert-telemetry	templates/claude_telemetry.py	-	<REVERT>	py:tests/python/test_bughunt_phase86.py bug79 and telemetry
+BUG-79-revert-metrics	benchmark/metrics.py	-	<REVERT>	py:tests/python/test_bughunt_phase86.py bug79 and metrics
+BUG-79-nodedupe	templates/claude_telemetry.py	                if key in seen_responses:	                if False:	py:tests/python/test_bughunt_phase86.py bug79 and telemetry
+BUG-80-revert	templates/claude_transcript_to_md.py	-	<REVERT>	py:tests/python/test_bughunt_phase86.py bug80
+BUG-80-notrim	templates/claude_transcript_to_md.py	trimmed, was_trimmed = trim_long_output(result_content_text)	trimmed, was_trimmed = result_content_text, False	py:tests/python/test_bughunt_phase86.py bug80
+BUG-81-revert	benchmark/harness.py	-	<REVERT>	py:tests/python/test_bughunt_phase86.py bug81
+BUG-81-fixture	benchmark/harness.py	            kwargs["fixture_dir"] = _resolve(data["fixture_dir"])	            kwargs["fixture_dir"] = Path(data["fixture_dir"])	py:tests/python/test_bughunt_phase86.py bug81
+BUG-82-revert	benchmark/harness.py	-	<REVERT>	py:tests/python/test_bughunt_phase86.py bug82
+BUG-82-optimistic	benchmark/harness.py	    failed = True	    failed = False	py:tests/python/test_bughunt_phase86.py bug82
 BUG-83-revert	tools/context-status-line/install.sh	-	<REVERT>	tests/tools/context-status-line/install
 BUG-83-anyline	tools/context-status-line/install.sh	(^|/)status-helper\\.sh$	.*	tests/tools/context-status-line/install
 ENH-01-keepspaces	scripts/glossary-lint.sh	    concat="${words// /}"	    concat="${words}"	tests/scripts/glossary-lint

@@ -235,7 +235,7 @@ sparkle/
 ├── tools/                  # Opt-in developer tooling (context-status-line)
 ├── vendor/                 # Vendored third-party assets (axe-core — see vendor/README.md)
 ├── benchmark/              # Cost/quality harness — `python benchmark/harness.py` (see benchmark/README.md)
-├── tests/                  # `bash tests/run.sh` — shell suite + a pytest step (see tests/README.md)
+├── tests/                  # `bash tests/run.sh` — shell suite + a pytest step; `tests/mutants.sh` breaks each check to prove its test goes red (see tests/README.md)
 ├── docs/                   # User guide, technical guide, guiding principles, design records
 └── README.md
 ```
@@ -467,10 +467,20 @@ Phase 54 are in [`tests/README.md`](tests/README.md).
 run ungated in the ordinary suite as regression tests; `SPARKLE_BUGHUNT` gates nothing.
 
 A fix's regression test is only evidence if it goes red when the fix is taken away.
-`bash tests/bug-hunt/phase86-mutants.sh <base-ref>` checks that for ROADMAP.md Phase 86:
-it reverts each fix, and applies a one-line mutant to it, in a throwaway copy of the tree
-and requires the guarding tests to fail. Run it by hand when one of those fixes or its
-test changes; it is not a `*.test.sh`, because it copies the tree once per mutant.
+`tests/mutants.sh` checks that: each row of a table in `tests/mutants/` is one break (a
+one-line edit, or a whole file reverted to before the fix), applied in a throwaway copy
+of the tree, and the tests named on the row must fail.
+
+```bash
+bash tests/mutants.sh tests/mutants/scout-misses.tsv            # 4 workers
+bash tests/mutants.sh tests/mutants/phase86.tsv --base d39f145^1 BUG-57
+```
+
+**Whenever a new check, or a fix to a check, lands, add rows for it to a table and run
+it.** Commit first: it copies HEAD, not the working tree. Only `killed` is proof; a run
+that dies, times out or matches no test is reported as such and fails the tool. Format,
+verdicts and the OS caveat are in [`tests/README.md`](tests/README.md). It is not a
+`*.test.sh`: it runs test files many times over, so it is run by hand.
 
 Touching `commands/`, `agents/`, or `context/`? Those are the surfaces most likely to
 break a handoff silently and the shell suite cannot see them. `bash scripts/hello-world-check.sh`

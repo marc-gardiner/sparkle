@@ -9,6 +9,10 @@
 # framework to install, which is why this is also exactly what CI runs. A
 # second step then runs tests/python/ under pytest (ROADMAP.md Phase 13),
 # gated behind the same FILTER.
+#
+# SPARKLE_FAIL_FAST=1 stops at the first failing case and the first failing
+# file (and passes -x to pytest). Only tests/mutants.sh sets it; unset, the
+# runner behaves exactly as it always has.
 set -uo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -93,6 +97,9 @@ while IFS= read -r f; do
   fi
 
   [ "$status" -ne 0 ] && failed_files="$failed_files $rel"
+
+  # Opt-in, for tests/mutants.sh: one red file is the whole answer it needs.
+  [ "${SPARKLE_FAIL_FAST:-}" = 1 ] && [ "$total_fail" -gt 0 ] && break
 done <<EOF
 $(find "$TESTS_DIR" -name '*.test.sh' -type f | sort)
 EOF
@@ -105,6 +112,11 @@ py_dir="$TESTS_DIR/python"
 run_py=1
 if [ -n "$FILTER" ]; then
   case "python" in *"$FILTER"*) ;; *) run_py=0 ;; esac
+fi
+py_args=""
+if [ "${SPARKLE_FAIL_FAST:-}" = 1 ]; then
+  [ "$total_fail" -gt 0 ] && run_py=0
+  py_args="-x"
 fi
 if [ "$run_py" -eq 1 ] && [ -d "$py_dir" ] && find "$py_dir" -name 'test_*.py' -type f | grep -q .; then
   if command -v pytest >/dev/null 2>&1; then
@@ -120,7 +132,7 @@ if [ "$run_py" -eq 1 ] && [ -d "$py_dir" ] && find "$py_dir" -name 'test_*.py' -
     total_fail=$((total_fail + 1))
     py_ran=1
   else
-    py_output=$($PYTEST_BIN "$py_dir" -q 2>&1)
+    py_output=$($PYTEST_BIN "$py_dir" -q $py_args 2>&1)
     py_status=$?
     echo "$py_output"
     py_ran=1
