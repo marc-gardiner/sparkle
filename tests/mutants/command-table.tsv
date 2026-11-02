@@ -1,0 +1,12 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of scripts/command-table-check.sh.
+purpose-compared-by-prefix-only	scripts/command-table-check.sh	elif [ "$purpose" != "${DESC[$name]}" ]; then	elif [ "${purpose:0:20}" != "${DESC[$name]:0:20}" ]; then	tests/scripts/command-table-check
+purpose-never-compared	scripts/command-table-check.sh	elif [ "$purpose" != "${DESC[$name]}" ]; then	elif false; then	tests/scripts/command-table-check
+command-without-row-ignored	scripts/command-table-check.sh	[ -n "${SEEN[$name]:-}" ] || report	true || report	tests/scripts/command-table-check
+row-without-command-ignored	scripts/command-table-check.sh	if [ -z "${DESC[$name]+x}" ]; then	if false; then	tests/scripts/command-table-check
+duplicate-row-ignored	scripts/command-table-check.sh	[ "${SEEN[$name]}" -le 1 ] ||	true ||	tests/scripts/command-table-check
+redirect-in-table-allowed	scripts/command-table-check.sh	elif [ -n "${REDIR[$name]:-}" ]; then	elif false; then	tests/scripts/command-table-check
+any-moved-to-file-exempt	scripts/command-table-check.sh	"Moved to "*) [ -n "${REDIR[$name]:-}" ] || report	"Moved to "*) true || report	tests/scripts/command-table-check
+stale-redirect-entry-ignored	scripts/command-table-check.sh	*) [ -z "${REDIR[$name]:-}" ] || report	*) true || report	tests/scripts/command-table-check
+empty-table-passes	scripts/command-table-check.sh	[ "$nrows" -gt 0 ] || {	true || {	tests/scripts/command-table-check
+crlf-not-stripped-from-table	scripts/command-table-check.sh	done < <(tr -d '\r' < "$DOC" | awk '	done < <(cat "$DOC" | awk '	tests/scripts/command-table-check	only:linux
+table-section-never-ends	scripts/command-table-check.sh	on && /^#/ { exit }	on && /^#ZZ/ { exit }	tests/scripts/command-table-check

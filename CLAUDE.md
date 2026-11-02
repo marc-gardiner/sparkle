@@ -216,6 +216,7 @@ sparkle/
 │   ├── critique-paste-guard.sh  # non-canonical-token scan over pasted external critique
 │   ├── agent-registry-guard.sh  # agents/*.md frontmatter vs. their dispatch sites; --map prints the capability map
 │   ├── model-tier-lint.sh       # an agent's frontmatter tier vs. its table row, its dispatch literals and the model map's start
+│   ├── command-table-check.sh   # CLAUDE.md's command table vs. commands/*.md: a row per command, Purpose equal to its description:
 │   ├── task-model.sh            # the task's model and effort from Scout's graph, and a warning when a user setting overrides them
 │   ├── reference-guard.sh       # every path the plugin's prose points at actually exists
 │   ├── structure-scan.sh        # structural measurement of a repo — Tier 0 half of the futures ledger
@@ -263,7 +264,10 @@ sparkle/
 **Purpose mirrors each command's own `description:` frontmatter, which is what the slash
 menu actually renders — this table is a copy, and copies drift.** It had already lost
 `c4` and `rules-index` entirely before v6.0.1 restored them. Change the frontmatter
-first, then this table. Removing the duplication outright is tracked in `ROADMAP.md`.
+first, then this table. `scripts/command-table-check.sh` now fails (and CI runs it, through
+`tests/scripts/command-table-check.test.sh`) when a command file has no row, a row names no
+command file, or a Purpose differs from its `description:` (backticks aside). The Tasks column
+has no home in the frontmatter and is not checked.
 
 ## Scout and Steps
 
