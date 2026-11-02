@@ -16,6 +16,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that list, or a listed file that stopped being a redirect, fails. Its test runs it against
   the real repo, so CI enforces it. Breaks of it are in `tests/mutants/command-table.tsv`.
 
+## [16.3.3] - 2026-11-02
+
+`/sparkle:build` creates a missing worktree with one script call instead of starting a Haiku
+subagent to make that call. Builds behave the same; one agent and one cold start are gone. Not
+breaking, and no action is needed. Fold 1 of `docs/design-records/2026-11-02-agent-fold-design.md`.
+
+### Changed
+
+- **Build Step 0.5 runs `scripts/worktree-setup.sh` directly**
+  (`agents/build-orchestrator-agent.md` Step 0.5b). It prunes stale worktree records first,
+  reads `WORKTREE_PATH=` from the script's stdout (so a suffixed path from a name collision is
+  used as-is), and turns exit 1 (git failed) or exit 2 (usage error, or a state to resolve by
+  hand) into `status: ESCALATION` with the script's own message. No retry, no override. Step
+  0.5a now also refuses a protected branch as an explicit first check, and treats a `prunable`
+  worktree entry as no worktree.
+- **ROADMAP.md**: Phase 52's recursive-guard item is reshaped to "fail when any `.md` sits under
+  a subfolder of `agents/`" (still not built). Phase 96's "decide whether to drop the fold phase"
+  is replaced by the decision (fold it, 2026-11-02) and the remaining folds 2-4 with their gates,
+  plus the measurements that would settle the seven unclear agents.
+
+### Removed
+
+- **`agents/build-git-setup-agent.md`** (320 lines), and its rows in
+  `context/capability-shapes.md`, `context/model-selection-strategy.md` and
+  `context/discovery.md`'s minimal-projection table. The roster is 38 agents.
+
 ## [16.3.2] - 2026-11-02
 
 On Windows, the context status line now shows 🎯 when its reading is fresh from your session;

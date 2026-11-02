@@ -109,7 +109,8 @@ the original contract and removes every fragile bridge at once.
 
 Every dispatch in `agents/build-orchestrator-agent.md` and every
 `context/build-steps/*.md` worker dispatch (step3 TDD, step6 batch tests, step7
-verifier, step8 code review, step9 documentation, plus the Step 0.5 git-setup and
-Recovery-Ladder re-dispatches). When
+verifier, step8 code review, step9 documentation, plus the Recovery-Ladder
+re-dispatches). Step 0.5 dispatches nothing: it runs `scripts/worktree-setup.sh`
+directly. When
 editing or adding any dispatch block, set `run_in_background: false` and consume the
 structured return — never introduce a forbidden completion signal above.

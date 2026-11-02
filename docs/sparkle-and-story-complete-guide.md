@@ -1571,7 +1571,6 @@ Sparkle hands each job to a focused **subagent** that receives only the context 
 | Architecture, User Journey, Algorithm design | A component and its constraints | Two to four options and a justified decision | Opus (high) |
 | UI/UX design | A flow to design | Interface options | Sonnet (medium) |
 | Build Orchestrator | One phase | A structured phase result | Sonnet (medium) |
-| Git Setup | A slug | A verified worktree | Haiku |
 | TDD Agent | One phase's acceptance criteria | Failing tests, then the code that passes them | Sonnet (medium) |
 | Batch Test Agent | One batch of failing tests | The same tests passing, plus the root cause | Sonnet (medium); hard failures route up to Opus |
 | Verifier | The built phase | Test, build, lint (and spec) verdict | Haiku |
