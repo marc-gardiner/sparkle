@@ -120,3 +120,37 @@ t "ENH-08: a field missing from the cache still prints as 'null', as four separa
   run_status_helper "$home" "$tmp"
   expect_out "Context: 9% | null/200k |"
   expect_no_out "🎯"
+
+# --- Windows jq writes CRLF --------------------------------------------------
+# Windows builds of jq end every line with \r\n. The last field `read` took
+# from it was "session\r", so a Windows status line never showed 🎯. A wrapper
+# that adds the CR makes the case fail on every OS, not only under Git Bash.
+
+crlf_jq_dir() {
+  local d
+  d=$(mktemp -d "$TEST_TMP/crlfjq.XXXXXX")
+  cat > "$d/jq" <<EOF
+#!/usr/bin/env bash
+"$(command -v jq)" "\$@" | awk '{ printf "%s\r\n", \$0 }'
+EOF
+  chmod +x "$d/jq"
+  printf '%s' "$d"
+}
+
+t "CRLF from jq: a fresh session-sourced cache still shows the fresh indicator"
+  read -r home tmp <<< "$(mk_home)"
+  sid="sess-crlf"
+  register_session "$home" "$sid"
+  printf '{"model":"claude-sonnet-4-6"}' > "$home/.claude/settings.json"
+  jq -n --arg ts "$(date +%s)" \
+    '{timestamp: ($ts|tonumber), percent: 42, tokens_used: "50k", tokens_total: "200k", model: "m", source: "session"}' \
+    > "$tmp/claude-ctx-${sid}.json"
+  PATH="$(crlf_jq_dir):$PATH" run_status_helper "$home" "$tmp"
+  expect_out "Context: 42% | 50k/200k | Sonnet 4.6 🎯"
+
+t "CRLF from jq: an unrecognised model name is printed without a carriage return"
+  read -r home tmp <<< "$(mk_home)"
+  printf '{"model":"custom-model"}' > "$home/.claude/settings.json"
+  PATH="$(crlf_jq_dir):$PATH" run_status_helper "$home" "$tmp"
+  run_cmd test "$(printf '%s' "$OUTPUT" | tr -d '\n' | tr '\r' '#')" = "$(printf '%s' "$OUTPUT" | tr -d '\n')"
+  expect_exit 0

@@ -7,7 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Repository test tooling only; nothing an installed copy of Sparkle runs changes.
+## [16.3.2] - 2026-11-02
+
+On Windows, the context status line now shows 🎯 when its reading is fresh from your session;
+it showed 📍 every time. Everything else here is repository test tooling. Not breaking, and no
+action is needed.
 
 ### Added
 
@@ -39,6 +43,15 @@ Repository test tooling only; nothing an installed copy of Sparkle runs changes.
 
 ### Fixed
 
+- **`tools/context-status-line/status-helper.sh` on Windows.** Windows builds of `jq` end
+  lines with CRLF, and the last field the helper reads from `jq` came back as `session\r`,
+  so the fresh indicator (🎯) never showed. Every `jq` read now drops a trailing CR. A new
+  case runs the helper through a `jq` that adds the CR, so it fails on Linux too;
+  `tests/mutants/status-helper.tsv` breaks each of the three strips.
+- **`tests/scripts/glossary-hash.test.sh` on Windows.** Its BUG-74 cases build a narrow
+  `PATH` without `sha256sum`. Under Git Bash `ln -s` copies, and the copied tools could not
+  find their DLLs, so they exited 127 before any hashing ran. The DLLs `ldd` names are now
+  linked in beside them.
 - **The BUG-76 control test in `tests/scripts/reference-guard.test.sh`** could no longer
   fail. It ran the real guard, whose declared-missing list has been empty since the first
   baseline landed, so the check it guards never ran. It now uses the same injected copy as
