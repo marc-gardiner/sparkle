@@ -26,6 +26,8 @@ Repository test tooling only; nothing an installed copy of Sparkle runs changes.
   unset, both behave exactly as before.
 - **`tests/mutants/scout-misses.tsv`**: the 23 breaks of `scripts/scout-misses.sh`, ported
   from a throwaway script.
+- **`tests/mutants/test-harness.tsv`**: 7 breaks of the harness itself: fail-fast in
+  `assert.sh` and `run.sh`, and the tool's own crash, timeout, restore and baseline rules.
 
 ### Changed
 
