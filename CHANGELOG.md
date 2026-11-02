@@ -16,6 +16,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that list, or a listed file that stopped being a redirect, fails. Its test runs it against
   the real repo, so CI enforces it. Breaks of it are in `tests/mutants/command-table.tsv`.
 
+## [16.3.5] - 2026-11-02
+
+`/sparkle:research` writes its option-A planning handoff itself instead of sending it to an agent.
+The file, its path and its shape are the same; one cold start is gone, and the session that just
+wrote the options analysis is the one that summarises it. Not breaking, and no action is needed.
+Fold 4 of `docs/design-records/2026-11-02-agent-fold-design.md`.
+
+### Changed
+
+- **`/sparkle:research` Step 7c** writes `.sparkle/research/<work_slug>-<artifact_slug>-handoff.md`
+  inline. The agent's whole output contract moved into the step: the sections to draw from, the
+  four rules (distill only, carry reconciled verdicts verbatim, never promote Pattern Candidates,
+  keep it compact), the exact file template with its ≤3 caps and the no-ADOPT fallback, and the
+  one-line report of what it carried.
+- **Step 7c now says plainly that nothing loads the handoff automatically.** The agent's
+  description said `/sparkle:spec`'s Spec Writer reads it; neither `commands/spec.md` nor
+  `agents/spec-writer-agent.md` reads `.sparkle/research/`, and no version since 1.0.0 did.
+  `README.md` says the same.
+- **Docs and references**: `CLAUDE.md` (tree and Research Agents list), `README.md`,
+  `docs/technical-guide.md` (the fan-out table; `research` owns 10 agents),
+  `docs/sparkle-and-story-complete-guide.md` (the agent table), `context/capability-shapes.md`.
+- **ROADMAP.md**: Phase 96 loses the fold 4 item and gains one: decide whether `/sparkle:spec`
+  reads the handoff, or option A stops writing it. Phase 53's PR3 item names the Step 7c file
+  instead of the agent.
+
+### Removed
+
+- **`agents/research-planning-handoff.md`** (61 lines). The roster is 36 agents.
+
 ## [16.3.4] - 2026-11-02
 
 `/sparkle:build` checks the TDD agent's work the same way the no-spec path does: one run of the
