@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [16.3.1] - 2026-11-02
+
+Phase 89 is finished. The `context_budget_<model>` keys now say what they measure: the session's whole
+context, start-up cost included. Nothing else changes in behavior, not breaking, and no action is needed.
+
+### Changed
+
+- **`templates/sparkle-config-template.md`** says the budget is the whole session's context, that the
+  gate (G8) checks Scout's estimate, which leaves start-up cost out, and that `/sparkle:close` warns
+  when the real peak passes it (Phase 89, D4).
+
+### Removed
+
+- **"Keep model-specific prompt tuning out of the agent files" (Phase 89).** No agent file holds any
+  model-specific text, so a supplement mechanism would carry nothing. Reasons in ROADMAP.md § Dropped.
+
 ## [16.3.0] - 2026-11-01
 
 When a task misses its context budget or Scout's estimate, `/sparkle:close` now says so, by how much,
