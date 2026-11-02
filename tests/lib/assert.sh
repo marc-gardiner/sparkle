@@ -19,6 +19,7 @@
 _pass=0
 _fail=0
 _current="(unnamed)"
+_stopped=0
 
 # Per-run scratch root. mk_repo carves fixtures out of this so cleanup is one
 # rm -rf — mk_repo runs in a $(...) subshell and cannot append to a parent list.
@@ -30,6 +31,9 @@ _finish() {
   # without this, a file that blew up after 3 of 50 cases reported "3 passed,
   # 0 failed" and the run went green. A crash must not look like a clean file.
   local rc=$?
+  # A fail-fast stop (see _no) is a deliberate exit, not a crash: report it
+  # clean so the runner counts the failure rather than calling the file aborted.
+  [ "$_stopped" = 1 ] && rc=0
   rm -rf "$TEST_TMP"
   # The runner reads counts from here; stdout is for humans.
   [ -n "${RESULT_FILE:-}" ] && printf '%s %s %s\n' "$_pass" "$_fail" "$rc" > "$RESULT_FILE"
@@ -47,18 +51,26 @@ _ok() {
   printf '  ok    %s\n' "$_current"
 }
 
+# _no <message> [output] — records a failure; the optional second argument is
+# printed under it as the "--- output ---" block.
+#
+# SPARKLE_FAIL_FAST=1 stops the file right here, after the failure is counted
+# and printed. tests/mutants.sh sets it for its breaks, where one red case is
+# all the proof needed. Off by default, and CI never sets it.
 _no() {
   _fail=$((_fail + 1))
   printf '  FAIL  %s\n' "$_current"
   printf '        %s\n' "$1"
+  [ "$#" -ge 2 ] && printf '        --- output ---\n%s\n' "$2" | sed 's/^/        /'
+  if [ "${SPARKLE_FAIL_FAST:-}" = 1 ]; then _stopped=1; exit 1; fi
+  return 0
 }
 
 expect_exit() {
   if [ "$STATUS" = "$1" ]; then
     _ok
   else
-    _no "expected exit $1, got $STATUS"
-    printf '        --- output ---\n%s\n' "$OUTPUT" | sed 's/^/        /'
+    _no "expected exit $1, got $STATUS" "$OUTPUT"
   fi
 }
 
@@ -66,15 +78,13 @@ expect_exit() {
 expect_out() {
   case "$OUTPUT" in
     *"$1"*) _ok ;;
-    *) _no "expected output to contain: $1"
-       printf '        --- output ---\n%s\n' "$OUTPUT" | sed 's/^/        /' ;;
+    *) _no "expected output to contain: $1" "$OUTPUT" ;;
   esac
 }
 
 expect_no_out() {
   case "$OUTPUT" in
-    *"$1"*) _no "expected output NOT to contain: $1"
-            printf '        --- output ---\n%s\n' "$OUTPUT" | sed 's/^/        /' ;;
+    *"$1"*) _no "expected output NOT to contain: $1" "$OUTPUT" ;;
     *) _ok ;;
   esac
 }

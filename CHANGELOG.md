@@ -7,6 +7,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Repository test tooling only; nothing an installed copy of Sparkle runs changes.
+
+### Added
+
+- **`tests/mutants.sh`**: break each check and prove its test goes red, several breaks at
+  once. It replaces `tests/bug-hunt/phase86-mutants.sh`, which did the same for one phase,
+  one break at a time. It keeps that script's table format and its rule that a missing
+  `<old>` text is INVALID, never killed. New: `--jobs` workers (default 4), each with its
+  own reused copy and `TMPDIR`; results printed in table order; a per-break `--timeout`;
+  rows that can only be proven on one OS (`only:linux`); no new break while free memory
+  is under 1 GB; and the lowest free memory reported. Only a run that reached the
+  runner's summary and failed a real case counts as killed. A run that died, timed out,
+  matched no test, or failed only through a test file crashing is reported as such and
+  fails the tool, because memory pressure produces exactly those.
+- **`SPARKLE_FAIL_FAST=1`** in `tests/lib/assert.sh` and `tests/run.sh`: stop at the first
+  failed case and the first failing file. Only `tests/mutants.sh` sets it, for breaks;
+  unset, both behave exactly as before.
+- **`tests/mutants/scout-misses.tsv`**: the 23 breaks of `scripts/scout-misses.sh`, ported
+  from a throwaway script.
+- **`tests/mutants/test-harness.tsv`**: 7 breaks of the harness itself: fail-fast in
+  `assert.sh` and `run.sh`, and the tool's own crash, timeout, restore and baseline rules.
+
+### Changed
+
+- **The Phase 86 table** moved to `tests/mutants/phase86.tsv`; its pytest rows now name
+  their test file.
+- **`.gitattributes`** keeps `*.tsv` at LF line endings, as it already did for `.sh`, `.py`
+  and `.awk`: a table is data that bash reads line by line, and a Windows checkout gave it
+  CRLF. `tests/mutants.sh` also strips a trailing CR itself.
+
+### Fixed
+
+- **The BUG-76 control test in `tests/scripts/reference-guard.test.sh`** could no longer
+  fail. It ran the real guard, whose declared-missing list has been empty since the first
+  baseline landed, so the check it guards never ran. It now uses the same injected copy as
+  the BUG-76 test beside it. `tests/mutants.sh` found it: `BUG-76-noglob` survived.
+
+### Removed
+
+- **`tests/bug-hunt/phase86-mutants.sh`**, replaced by `tests/mutants.sh`.
+
 ## [16.3.1] - 2026-11-02
 
 Phase 89 is finished. The `context_budget_<model>` keys now say what they measure: the session's whole
