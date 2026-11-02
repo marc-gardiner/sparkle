@@ -12,13 +12,12 @@ REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 LINT="$REPO_ROOT/scripts/model-tier-lint.sh"
 run_lint() { run_cmd bash "$LINT" "$@"; }
 
-# mk_tree -- a consistent fixture: two map-reading agents, one table agent, one dispatch.
+# mk_tree -- a consistent fixture: the map-reading TDD agent, table agents, one dispatch.
 mk_tree() {
   local d
   d=$(mktemp -d "$TEST_TMP/tree.XXXXXX")
   mkdir -p "$d/agents" "$d/commands" "$d/context/steps"
   add_agent "$d" build-tdd-agent sonnet medium
-  add_agent "$d" build-batch-test-agent sonnet medium
   add_agent "$d" c4-code-agent haiku
   add_agent "$d" e2e-walker-agent sonnet
   printf '| Subagent | Model | Rationale |\n|---|---|---|\n| **c4-code** | **Haiku** | why |\n| **E2E Walker** | **Sonnet** | why |\n' \
@@ -39,7 +38,7 @@ t "a consistent tree passes and counts what it checked"
   T=$(mk_tree)
   run_lint "$T"
   expect_exit 0
-  expect_out "PASS (2 table rows, 1 dispatch sites, 2 agents against the map)"
+  expect_out "PASS (2 table rows, 1 dispatch sites, 1 agent against the map)"
 
 t "CRLF files read the same as LF ones"
   T=$(mk_tree)
@@ -148,12 +147,15 @@ t "L3a: a model literal at a TDD dispatch fails, even one that matches frontmatt
   expect_exit 1
   expect_out "L3a"
 
-t "L3a: a model literal at a Batch Test dispatch fails"
+# L3 covered the Batch Test agent too until v16.3.4 folded it into the TDD agent. An agent
+# by that name now is an ordinary one: a literal at its dispatch is L2's to judge, not L3a's.
+t "L3a: a literal at a non-TDD dispatch that matches frontmatter passes (L3 is the TDD agent only)"
   T=$(mk_tree)
-  printf -- '- subagent_type: "sparkle:build-batch-test-agent"\n- model: "opus"\n' > "$T/context/steps/s.md"
+  add_agent "$T" build-batch-test-agent sonnet medium
+  printf -- '- subagent_type: "sparkle:build-batch-test-agent"\n- model: "sonnet"\n' > "$T/context/steps/s.md"
   run_lint "$T"
-  expect_exit 1
-  expect_out "L3a"
+  expect_exit 0
+  expect_no_out "L3a"
 
 t "L3a: a dispatch that reads the task's model passes"
   T=$(mk_tree)
@@ -168,12 +170,19 @@ t "L3b: TDD frontmatter off the map's model fails"
   expect_exit 1
   expect_out "L3b build-tdd-agent"
 
-t "L3b: Batch Test frontmatter off the map's effort fails"
+t "L3b: TDD frontmatter off the map's effort fails"
+  T=$(mk_tree)
+  add_agent "$T" build-tdd-agent sonnet high
+  run_lint "$T"
+  expect_exit 1
+  expect_out "L3b build-tdd-agent"
+
+t "L3b: a non-TDD agent off the map passes (L3 is the TDD agent only)"
   T=$(mk_tree)
   add_agent "$T" build-batch-test-agent sonnet high
   run_lint "$T"
-  expect_exit 1
-  expect_out "L3b build-batch-test-agent"
+  expect_exit 0
+  expect_no_out "L3b"
 
 t "every disagreement is reported in one run"
   T=$(mk_tree)

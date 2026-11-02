@@ -65,7 +65,8 @@ Do **NOT** use any of these to detect or await a child's completion:
 
 ## Parallelism — foreground-concurrent only
 
-Some steps (only Step 6 batch-test execution today) genuinely want concurrency. Get
+Some steps genuinely want concurrency — `/sparkle:c4`'s walkers and `/sparkle:research`'s
+lane fan-out today; `/sparkle:build` has none since its test batches went in v16.3.4. Get
 it **without** backgrounding:
 
 - Issue **multiple `run_in_background: false` dispatches in ONE assistant message.**
@@ -75,7 +76,7 @@ it **without** backgrounding:
   parallelism reintroduces every failure mode above.
 - **Single-writer safety (shared checkout).** Concurrently-dispatched children write
   to the same worktree. Only co-schedule children whose file sets are **disjoint**
-  (the Step 6 source-file overlap analysis). Children that share files run in
+  (c4's per-directory outputs are distinct files). Children that share files run in
   **separate, sequential** messages, not the same concurrent batch. (If a future step
   needs concurrent writers over overlapping files, give each its own worktree — but
   that is not the case today.)
@@ -108,7 +109,7 @@ the original contract and removes every fragile bridge at once.
 ## Applies to
 
 Every dispatch in `agents/build-orchestrator-agent.md` and every
-`context/build-steps/*.md` worker dispatch (step3 TDD, step6 batch tests, step7
+`context/build-steps/*.md` worker dispatch (step3 TDD, step7
 verifier, step8 code review, step9 documentation, plus the Recovery-Ladder
 re-dispatches). Step 0.5 dispatches nothing: it runs `scripts/worktree-setup.sh`
 directly. When

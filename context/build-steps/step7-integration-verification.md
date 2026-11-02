@@ -5,17 +5,34 @@ escalates to a human). It bundles all three checks below into one loop rather th
 three, mirroring how `/sparkle:verify` already bundles the same three checks —
 matches build ∥ lint actually running concurrently, not sequentially.
 
-After all batches complete, run FULL verification including tests, build, and linting. **All three must pass** — and, for a project that set `universe_path` in `sparkle-config.md`, so must the spec check (Step 7.4).
+It starts with one run of the affected tests (Step 7.0), then runs FULL verification including tests, build, and linting. **All three must pass** — and, for a project that set `universe_path` in `sparkle-config.md`, so must the spec check (Step 7.4).
 
-#### Step 7.1: Run Tests (affected in-loop, FULL suite at this phase boundary)
+#### Step 7.0: Affected tests (one run, yours, no agent)
 
-Per `${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md`:
+Straight after Step 3, run the tests the TDD agent's change can affect, once, per
+`${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md`. The changed files are the
+source and test files the TDD agent reported. You run this yourself: it is one command, so
+no agent is dispatched for it. Tee the full output per
+`${CLAUDE_PLUGIN_ROOT}/context/tool-usage-conventions.md`. This is the no-spec path's shape
+too (`${CLAUDE_PLUGIN_ROOT}/context/task-quality-steps.md` § Order and dispatch).
 
-- **During Step 6 fix iterations**: each batch ran AFFECTED tests only (no-spec path).
-- **At this phase boundary (Step 7)**: run the **FULL suite ONCE** to catch
-  cross-batch regressions and any false-negatives that affected-test selection
-  missed. This is the single authoritative full run — do NOT re-run the full
-  suite per batch (P0-1: stop running the suite twice).
+- **Green** — go on to Step 7.1.
+- **Red** — this is the Step 7 fix loop, not a loop of its own. Re-dispatch the TDD Agent
+  with the failing output and `Trigger: Step 7 affected tests`, and tell it to fix the
+  code, not the tests, unless its root cause is in a test. Its records go through
+  the fix-loop investigation gate below, and its fixes count against Step 7's one
+  ceiling of 2, shared with test, build and lint fixes (I9). On its return, run the guard,
+  then run the affected tests again, then go on to Step 7.1.
+
+Say which mode ran (affected, or the full-suite fallback) in the phase result's
+`summary`. Step 7.1's full run still happens either way: it is the authoritative one.
+
+#### Step 7.1: Run Tests (FULL suite at this phase boundary)
+
+Per `${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md`, run the **FULL suite
+ONCE** here to catch regressions outside the affected set and any false negatives that
+affected-test selection missed. This is the single authoritative full run (P0-1: stop
+running the suite twice).
 
 **Take the command from `.sparkle/standards.md` § Test Execution Strategy when it
 records one** — that section is the project's own answer and beats inference. Only when
@@ -34,25 +51,24 @@ Integration tests and their prerequisites (services up, database seeded, env var
 recorded in the same section; run them per what it says rather than assuming.
 
 **If test regressions found:**
-1. Identify which batch's fix caused the regression
-2. Spawn a focused Batch Test Agent for the conflicting tests
-3. Agent must fix without breaking other tests
-4. Re-run full suite
+1. Spawn the TDD Agent with the failing tests (`Trigger: Step 7 regression`)
+2. Agent must fix without breaking other tests
+3. Re-run the affected tests, then the full suite
 5. Maximum 2 fix iterations across tests, build and lint together (I9), then escalate — or immediately on a same-failure recurrence (context/iron-law.md), regardless of iterations remaining
 
 **Build ∥ Lint run CONCURRENTLY (P1-2):** Steps 7.2 (Build) and 7.3 (Lint) are
 independent — only the test gate (7.1) precedes them. Run them in parallel as two
 concurrent **bash** invocations with PID-based management (build and lint are
 shell commands, not subagents). BOTH must pass; do not serialize lint behind build.
-Any fix-loop re-dispatch below (a focused Batch Test Agent or the TDD Agent) passes the
-task's `model` and `effort`, as Steps 3 and 6 do, and is a
+Any fix-loop re-dispatch in this step (always the TDD Agent) passes the
+task's `model` and `effort`, as Step 3 does, and is a
 **synchronous** subagent dispatch (`run_in_background: false`) whose structured
 return you consume directly — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`.
 
-#### The fix-loop investigation gate (applies to every TDD-Agent re-dispatch below, and in Steps 8a/8b)
+#### The fix-loop investigation gate (applies to every TDD-Agent re-dispatch in this step, and in Steps 8a/8b)
 
 A re-dispatched TDD Agent is debugging, so `${CLAUDE_PLUGIN_ROOT}/context/iron-law.md`
-governs it and its iteration records are gated the same way Step 6's batches are. Pass
+governs it and its iteration records are gated. Pass
 the phase slug in the dispatch prompt (`PHASE_SLUG: <slug>`), and when the agent
 returns:
 
@@ -84,7 +100,7 @@ absence. The one legitimate no-log return is a re-dispatch that only *built some
 absent* (a missing acceptance criterion, a review finding naming an unimplemented case);
 that is not debugging and the Iron Law does not apply to it.
 
-**The iteration budgets below are ceilings, not targets.** Test, build and lint fixes
+**The iteration budgets below are ceilings, not targets.** Affected-test, test, build and lint fixes
 share one ceiling of 2 fixes per phase, counted by `scripts/investigation-guard.sh` I9 from
 the `tdd-<PHASE_SLUG>` logs whose `Trigger:` names Step 7. If the agent reports an Iron
 Law escalation signal — the failure will not reproduce, hypotheses are exhausted, the
@@ -300,21 +316,3 @@ Log error to user and STOP build:
 
 Human intervention required before proceeding.
 ```
-
----
-
-#### Step 7.7: Speculative read-only standards/docs (P1-2)
-
-While remaining batches still fix in Step 6, you MAY speculatively start the Step 8a
-standards check and Documentation (Step 9) on batches that are **ALREADY GREEN** —
-these stages are read-only, so speculation is safe. The Step 8b adversarial verifier
-is **not** speculative — it mutates the diff and must run on the final, standards-clean
-code.
-
-Rules:
-- Speculate only on read-only stages (standards check, docs, verification reads); leave
-  fix application until a batch's inputs are final.
-- **Discard and re-run** a speculative result if a later fix touches a file it
-  covered (the review/docs would be stale).
-- Wasted speculation is the only cost; correctness is preserved because nothing
-  speculative is committed until its inputs are final.

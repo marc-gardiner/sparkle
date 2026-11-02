@@ -2,7 +2,7 @@
 
 ## Problem
 
-When multiple agents run in parallel (e.g., test batches), using pattern-based kill commands like `pkill -f "npm test"` will kill ALL matching processes, not just the one you started. This breaks other agents' work.
+When several processes or agents run at once (e.g., build ∥ lint, or a dev server beside a test run), using pattern-based kill commands like `pkill -f "npm test"` will kill ALL matching processes, not just the one you started. This breaks other agents' work.
 
 ## Solution: PID-Based Process Control
 

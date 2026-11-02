@@ -2,8 +2,8 @@
 
 Scout (`context/scout.md` S3) sets each task's two fields from this page, using the numbers S2
 measured and the agent's estimate. The fields name what the agents that implement the task run
-at: the TDD and Batch Test agents, in `/sparkle:build` and on `/sparkle:task`'s no-spec path, which
-read them with `scripts/task-model.sh`. A task with no graph entry runs at those agents' frontmatter,
+at: the TDD agent, in `/sparkle:build` and on `/sparkle:task`'s no-spec path, which
+read them with `scripts/task-model.sh`. A task with no graph entry runs at that agent's frontmatter,
 which is this page's starting row (`scripts/model-tier-lint.sh` L3b). Every other
 agent runs at its own frontmatter, whatever the task. This rule is a written design, reasoned and
 not measured (ROADMAP.md § Dropped, "Phase 89's model sweep"). The human can edit either field at
@@ -57,7 +57,7 @@ count.
 ## The rescue
 
 An agent cannot change its own model, so the caller runs the rescue: the build orchestrator, or
-`/sparkle:task` on the no-spec path. It applies when a TDD or Batch Test agent escalates with the
+`/sparkle:task` on the no-spec path. It applies when the TDD agent escalates with the
 trigger `hypotheses exhausted` or `root cause outside your scope`, and it runs at most once per
 fix loop.
 
@@ -69,9 +69,8 @@ fix loop.
 | `root cause outside your scope`, and the file is in the task's graph `files` | Re-dispatch at `opus` and `high`, with that file added to what it may change |
 | `hypotheses exhausted` | Re-dispatch at `opus` and `high` |
 
-The re-dispatch is the same agent, with its iteration logs on disk to read. Tell a Batch Test agent
-where to carry on: `START_ITERATION`, one past its highest log, and `FIXES_LEFT`, its ceiling minus
-the logs that say `Fix Applied: yes`. The logs keep counting, so a rescue adds no fixes: I9's ceilings
+The re-dispatch is the same agent, with its iteration logs on disk to read. It numbers its logs on
+from the highest one already there. The logs keep counting, so a rescue adds no fixes: I9's ceilings
 stay as they are. Run the investigation guard on its return as usual. A same-failure recurrence
 (I8), and every other trigger, goes to the human with no rescue.
 

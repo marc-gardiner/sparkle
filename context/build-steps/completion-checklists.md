@@ -5,9 +5,7 @@
 
 Subagents executed:
 - [x] TDD Agent: [N] tests across [M] files (RED→GREEN), initial implementation complete (secure by design)
-- [x] Test Batches:
-      - Batch 1 [Component A]: [N] tests, [F] fixes, lint: PASS
-      - Batch 2 [Component B]: [N] tests, [F] fixes, lint: PASS
+- [x] Affected Tests (Step 7.0): [N] tests, [F] fixes, mode: [affected | full-suite fallback]
 - [x] Integration Verification:
       - Tests: PASS ([N]/[N] passing)
       - Build: PASS

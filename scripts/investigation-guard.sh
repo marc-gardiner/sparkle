@@ -12,9 +12,9 @@
 # silent. Tier 2 on the determinism ladder: the model generates, the script
 # verifies the generation exists.
 #
-# The discipline itself is context/iron-law.md; this is its check. Consumers today
-# are agents/build-batch-test-agent.md (build Step 6) and agents/build-tdd-agent.md
-# (the fix loop re-entered from Steps 7 and 8).
+# The discipline itself is context/iron-law.md; this is its check. Its consumer is
+# agents/build-tdd-agent.md, the one fix loop, re-entered from Steps 7 and 8 (Step 7
+# opens with the affected-test run) and from the no-spec path (context/task-quality-steps.md).
 #
 # Usage:
 #   investigation-guard.sh <iteration-log> [<iteration-log> ...]
@@ -62,13 +62,15 @@
 #                       attempt on it.
 #   I9 ceiling          no fix loop applied more fixes than its ceiling. Counted from the
 #                       logs whose `Fix Applied: yes`, per loop:
-#                         batch-<id>-iter-<N>.md   3 per batch (build Step 6)
 #                         tdd-<phase>-iter-<N>.md  2 per phase whose `Trigger:` names Step 7
-#                                                  (test, build and lint share it), and 2
-#                                                  whose `Trigger:` names Step 8 (standards
-#                                                  or adversarial findings)
+#                                                  (affected tests, full suite, build and lint
+#                                                  share it), and 2 whose `Trigger:` names
+#                                                  Step 8 (standards or adversarial findings)
 #                       A tdd- fix log whose Trigger names neither step fails: its ceiling
-#                       cannot be told. Any other filename has no ceiling here. These are
+#                       cannot be told. Any other filename has no ceiling here. That
+#                       includes a batch-<id>-iter-<N>.md log left by a build from before
+#                       v16.3.4, when build Step 6 had its own batch loop with a ceiling of
+#                       3; nothing writes or passes those logs now. These are
 #                       the loop budgets the workflow ledger carried until ROADMAP.md Phase
 #                       97, where the count came from entries the orchestrator wrote about
 #                       itself; the logs are written per fix and gated above. A ceiling is
@@ -208,7 +210,6 @@ for log in "$@"; do
     if [ "$applied" = "yes" ]; then
       loop=""
       case "$key" in
-        batch-*) loop="$key"; I9_CEIL[$loop]=3 ;;
         tdd-*)
           case "$trigger" in
             *"Step 7"*) loop="$key (Step 7)"; I9_CEIL[$loop]=2 ;;

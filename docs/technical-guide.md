@@ -146,16 +146,12 @@ dispatched by `/sparkle:build` — one phase, human reviews after (see §3).
 flowchart TD
     Start(["one phase begins"]) --> Build["Step 3: TDD Agent<br/>tests RED, then GREEN"]
 
-    Build --> Batches
-    subgraph BatchLoop["Steps 5-6: per test batch"]
-        Batches["run the batch"] --> BG{"pass?"}
-        BG -->|"fail"| BF["investigate, then fix"] --> Batches
-    end
-
-    BG -->|"pass"| Int
-    subgraph IntLoop["Step 7: full suite + build + lint (+ spec, opt-in)"]
-        Int["Verifier Agent"] --> IG{"pass?"}
-        IG -->|"fail"| IF["fix"] --> Int
+    Build --> Aff
+    subgraph IntLoop["Step 7: affected tests, then full suite + build + lint (+ spec, opt-in), one ceiling of 2"]
+        Aff["7.0: affected tests<br/>one run, no agent"] --> AG{"pass?"}
+        AG -->|"fail"| IF["TDD Agent: investigate, then fix"] --> Aff
+        AG -->|"pass"| Int["Verifier Agent"] --> IG{"pass?"}
+        IG -->|"fail"| IF
     end
 
     IG -->|"pass"| Standards
@@ -173,7 +169,7 @@ flowchart TD
 Every fix loop carries a **ceiling** (`investigation-guard.sh` I9) — a loop hitting its
 budget with the check still failing is a halt, not silent retries forever. The other
 recovery path is the **Recovery Ladder**: when a subagent reports an artifact that turns out
-to be missing from the commit, it fires from six dispatch points and re-runs the specific
+to be missing from the commit, it fires from any step that dispatches a worker and re-runs the specific
 step that lost its artifact. It's documented in `agents/build-orchestrator-agent.md`, and
 logged to the task file's `## Guard & Recovery Log`.
 
@@ -190,7 +186,6 @@ flowchart TD
     User(["/sparkle:build &lt;slug&gt;"]) --> BO["build-orchestrator-agent<br/>Sonnet — owns one phase, Steps 0.5–11"]
 
     BO --> W1["TDD Agent<br/>Sonnet — RED then GREEN"]
-    BO --> W2["Batch-Test Agent<br/>Sonnet, Opus on hard failures"]
     BO --> W3["Verifier<br/>Haiku — run and report"]
     BO --> W4["Standards Agent<br/>Sonnet — rules, security, architecture"]
     BO --> W6["Adversarial Verifier<br/>Opus — mutation + edge-case tests, evidence not opinion"]
@@ -413,7 +408,7 @@ self-report.** A sample of the load-bearing ones — not the complete set, which
 | `scripts/scout-graph-check.sh` | Scout, before the human approves | Scout's task graph: fields, no loops, every task under its context budget, every step kept or dropped with a reason (G1…G15) |
 | `scripts/scout-ready.sh` | `/sparkle:go` and on demand | The plan view: each task is done, in progress, ready or blocked, read from git |
 | `scripts/taxonomy-lint.sh` | `/sparkle:spec`, `/sparkle:build` | A task file's taxonomy fields (rules T-001…T-010) |
-| `scripts/investigation-guard.sh` | Build Steps 6, 7, 8a, 8b | A fix loop recorded a real root-cause investigation before editing, not just a re-edit, and stayed under its ceiling of applied fixes (I9) |
+| `scripts/investigation-guard.sh` | Build Steps 7, 8a, 8b | A fix loop recorded a real root-cause investigation before editing, not just a re-edit, and stayed under its ceiling of applied fixes (I9) |
 | `scripts/phase-approval-check.sh` | `/sparkle:build` Step 2.4 and phase gate; `/sparkle:reflect` phase gate | Every phase already built has its Trust Ledger evidence and a human-approved phase gate |
 | `scripts/adversarial-guard.sh` | Build Step 8b | Every test the adversarial verifier keeps carries its recorded clean-pass / variant-fail proof |
 | `scripts/commit-guard.sh` | `/sparkle:build` Step 11, and `/sparkle:task`'s no-spec path after its commit | Every file a subagent reported writing is actually in the commit; the working tree is clean after; the TDD, verifier, standards and adversarial agents each ran (C6; on a no-spec task, each one the task keeps) |
