@@ -275,13 +275,17 @@ t "BUG-76: D1 fires once a file matching a declared-missing PREFIX exists"
   expect_exit 1
   expect_out "D1 declared-missing entry is stale: benchmark/baselines/hello-world-"
 
+# Through the same injected copy: with the real, empty list the D1 loop never
+# runs, so this control passed even with the glob's `*` removed (every entry
+# then reads as stale). Found by tests/mutants/phase86.tsv, BUG-76-noglob.
 t "BUG-76 control: an unrelated file in the same directory does not trip D1"
   R76b=$(mk_root)
   md "$R76b" README.md "# x"
   mkdir -p "$R76b/benchmark/baselines"
   printf 'x\n' > "$R76b/benchmark/baselines/README.md"
-  run_ref "$R76b"
+  run_cmd bash "$guard_copy" "$R76b"
   expect_exit 0
+  expect_no_out "D1 declared-missing entry is stale"
 
 # --- bug hunt 2026-09-27 (ROADMAP.md Phase 86): ENH-10, one extraction pass ---
 
