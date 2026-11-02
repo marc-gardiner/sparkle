@@ -35,6 +35,13 @@ Repository test tooling only; nothing an installed copy of Sparkle runs changes.
   and `.awk`: a table is data that bash reads line by line, and a Windows checkout gave it
   CRLF. `tests/mutants.sh` also strips a trailing CR itself.
 
+### Fixed
+
+- **The BUG-76 control test in `tests/scripts/reference-guard.test.sh`** could no longer
+  fail. It ran the real guard, whose declared-missing list has been empty since the first
+  baseline landed, so the check it guards never ran. It now uses the same injected copy as
+  the BUG-76 test beside it. `tests/mutants.sh` found it: `BUG-76-noglob` survived.
+
 ### Removed
 
 - **`tests/bug-hunt/phase86-mutants.sh`**, replaced by `tests/mutants.sh`.
