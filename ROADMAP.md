@@ -2537,7 +2537,7 @@ test reference twice — Phase 52's own argument, applied to Phase 52.
       without fixing `research/` doubles the hole; both go in together.
 - [ ] **PR3 — retarget the adversarial pass and feed the forward loop.** Point
       `research-adversarial-agent` at the deletion-licensing verdicts, and write the `/sparkle:plan`
-      handoff (the `research-planning-handoff` shape) so a plan touching archaeologically-marked code
+      handoff (the shape of the file `/sparkle:research` Step 7c writes) so a plan touching archaeologically-marked code
       inherits its `CONSTRAINT` rows automatically. **This is the payoff** — without it the artifact
       is a report nobody reads at the moment it matters.
 - [ ] **Confirm the git-query path is shared with Phase 22, not duplicated.** Phase 22 already
@@ -5012,15 +5012,15 @@ both thresholds. What is left is what the run left open.
 **The fold decision is made: fold it** (Marc, 2026-11-02). The reasoning, the per-agent table
 and the order are in `docs/design-records/2026-11-02-agent-fold-design.md` (§ 3, § 8, § 12).
 Fold 1 (git-setup into a direct `scripts/worktree-setup.sh` call) shipped in 16.3.3, and fold 2
-(batch-test into the TDD agent: one affected-test run, failures to the Step 7 fix loop) in 16.3.4.
-The remaining folds, in the record's order, each with its gate before merge:
+(batch-test into the TDD agent: one affected-test run, failures to the Step 7 fix loop) in 16.3.4,
+and fold 4 (research-planning-handoff: `/sparkle:research` Step 7c writes the handoff itself) in
+16.3.5. The remaining fold, with its gate before merge:
 
 - [ ] **Fold 3: `build-orchestrator-agent` into `commands/build.md`.** Gate: a pair of `--full`
       runs on the Level 1 fixture against E1a, with the quality gate passing and cost within
       noise. Every worker prompt must carry a `slug: <slug>` line, and the PR must check where
       the session's cwd is when it dispatches (record § 6, the `hooks/dispatch-record.sh` seam).
       Decide whether the `orchestrate` shape is dropped or kept empty.
-- [ ] **Fold 4: `research-planning-handoff` into `/sparkle:research`.** Gate: the existing tests.
 - [ ] **Measure the seven unclear agents before folding any of them** (record § 4):
       - `build-documentation-agent`: a `--full` run whose phase changes `architecture.md` or
         `technology.md`, once with the agent and once with the work in the TDD agent; compare

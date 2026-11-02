@@ -441,11 +441,10 @@ Runs a multi-source research run before planning or implementation. The command 
 - **Research lane agents** (Sonnet) — academic, OSS/production, practitioner discourse, official docs, and codebase/internal evidence gathering
 - **Research Synthesis Agent** (Opus) — assigns verdicts, Decision Register entries, Known/Unknown maps, and MVEs
 - **Research Adversarial / First-Principles agents** (Opus) — challenge high-stakes ADOPTs and audit assumptions
-- **Research Planning Handoff Agent** (Haiku) — turns an approved options analysis into concise `/sparkle:spec` context
 
 **Outputs:**
 - `.sparkle/research/<work-slug>-<artifact-slug>-options-analysis.md`
-- `.sparkle/research/<work-slug>-<artifact-slug>-handoff.md` when the user chooses the planning handoff option
+- `.sparkle/research/<work-slug>-<artifact-slug>-handoff.md` when the user chooses the planning handoff option: a short summary of the analysis for `/sparkle:spec`, written by the command itself (`/sparkle:spec` does not load it automatically)
 
 #### `/sparkle:design`
 Spawns specialized design agents for a design task (Scout splits one out for each open design question) or a question a plan flagged:

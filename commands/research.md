@@ -425,9 +425,53 @@ re-run uses a new artifact slug or `-v2`.
 
 ### Step 7c — Option A handoff (AC-ASYNC-4)
 
-On **option A** only, dispatch `sparkle:research-planning-handoff` over the written artifact; it writes
-`.sparkle/research/<work_slug>-<artifact_slug>-handoff.md` (top-3 ADOPTs / Unknowns / MVEs + narrative)
-for `/sparkle:spec`'s Spec Writer. **Option C** writes nothing and re-enters Phase 0 with narrowed angles.
+On **option A** only, after Step 7b has written the artifact, write the handoff yourself — no agent:
+you just wrote and reconciled the artifact, so you already hold everything it needs. It is a compact
+summary meant for `/sparkle:spec`'s Spec Writer. **Nothing loads it automatically today**:
+`commands/spec.md` and `agents/spec-writer-agent.md` do not read `.sparkle/research/`, so tell the user
+where it is.
+
+Draw only from the written artifact's Verdict Table, Decision Register, Unknowns → Path to Known,
+Minimum Viable Experiments and Provenance. Rules:
+
+1. **Distill only.** Everything traces to the approved artifact: no new entities, verdicts or sources.
+   Do not re-research, re-verdict or re-grade.
+2. **Carry the post-review (Step 6.5 reconciled) verdicts verbatim**, including demotions: a DEFER that
+   came from an adversarial Revised stays DEFER. Never resurrect an ADOPT the artifact demoted.
+3. **Never promote Pattern Candidates.** PC-IDs stay candidates (promotion needs build evidence and
+   human approval).
+4. **Keep it compact.** It is supplemental context for the Spec Writer, not a second artifact.
+
+Write `.sparkle/research/<work_slug>-<artifact_slug>-handoff.md` in exactly this shape:
+
+```markdown
+# Research Handoff → /sparkle:spec — <work-slug> (<artifact-slug>)
+**Source artifact**: <work-slug>-<artifact-slug>-options-analysis.md  |  **Run date**: <date>  |  **Research status**: approved
+
+## Narrative (one paragraph)
+<≤6 sentences for the Spec Writer: what the research run concluded, the recommended direction, and the biggest
+remaining risk/unknown. Plain, decision-oriented prose.>
+
+## Top ADOPTs (carry verbatim from the Verdict Table; ≤3)
+| DR-ID | Decision (ADOPT) | Evidence basis (grade) | Reversibility |
+|-------|------------------|------------------------|---------------|
+<!-- If the reconciled artifact has 0 ADOPTs, state "No ADOPTs — all recommendations are BORROW/DEFER/TRAP" and list the strongest BORROW/DEFER instead. -->
+
+## Top open Unknowns (≤3, each with its Path to Known)
+| Unknown | Path to Known |
+|---------|---------------|
+
+## Top MVEs to run before committing (≤3)
+| MVE-ID | Experiment | Converts which Unknown |
+|--------|-----------|------------------------|
+
+## Decision inheritance
+DR-IDs carried for planning: <list>. Overrides accepted at the gate: <OV-IDs or none>.
+```
+
+Then tell the user, in one line, the handoff path and how many ADOPTs, Unknowns and MVEs it carries.
+
+**Option C** writes nothing and re-enters Phase 0 with narrowed angles.
 
 `/sparkle:research` now runs end-to-end.
 

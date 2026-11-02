@@ -102,7 +102,6 @@ sparkle/
 │   ├── research-first-principles-review.md
 │   ├── research-framing-agent.md
 │   ├── research-oss-production.md
-│   ├── research-planning-handoff.md
 │   ├── research-practitioner-discourse.md
 │   ├── research-synthesis-agent.md
 │   ├── spec-writer-agent.md
@@ -326,7 +325,8 @@ The plugin spawns specialized subagents for complex work:
 - **Research Lane Agents** - Academic, OSS/production, practitioner discourse, official docs, and codebase evidence gathering
 - **Research Synthesis Agent** - Assigns ADOPT / BORROW / TRAP / DEFER verdicts and builds the decision surface
 - **Research Adversarial / First-Principles Agents** - Challenge high-stakes ADOPTs and audit assumptions
-- **Research Planning Handoff Agent** - Produces concise `/sparkle:spec` handoff context
+
+On option A, `/sparkle:research` Step 7c writes the short `/sparkle:spec` handoff itself; no agent.
 
 ### C4 Agents
 Dispatched by `/sparkle:c4`, bottom-up: code → component → container → context.

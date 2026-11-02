@@ -207,7 +207,7 @@ same-tier specialists, no second orchestration layer:
 | Command | Fans out to | Model tier(s) |
 |---|---|---|
 | `/sparkle:design` | Architecture, User Journey, UI/UX, Algorithm design agents | Opus (Architecture, Journey, Algorithm) / Sonnet (UI/UX) |
-| `/sparkle:research` | Framing → 5 research lane agents → Synthesis → Adversarial / First-Principles → Planning Handoff | Sonnet (framing, lanes, handoff) / Opus (synthesis, adversarial) |
+| `/sparkle:research` | Framing → 5 research lane agents → Synthesis → Adversarial / First-Principles (the session writes the planning handoff itself) | Sonnet (framing, lanes) / Opus (synthesis, adversarial) |
 | `/sparkle:c4` | code → component → container → context → annotator → backlink → verifier, plus entity/glossary aggregators | Haiku (code, annotator, verifier) / Sonnet (component, container, context) |
 | `/sparkle:verify` | Walker (one per journey section) → Synthesizer → E2E Spec Writer | Sonnet (walker, synthesizer) / Haiku (spec writer) |
 
@@ -223,7 +223,7 @@ sibling agent it happened to be copied from.
 §3 answers *who dispatches whom*. It cannot answer *do any two of these do the same job*,
 because the roster is named after callers: an agent is `e2e-`something because `/sparkle:verify`
 needed it first, not because walking a live app is an E2E-specific act. Sort by owning command
-and duplication hides in plain sight — `research` owns 11 agents, `c4` owns 9, and
+and duplication hides in plain sight — `research` owns 10 agents, `c4` owns 9, and
 `go`/`doctor`/`roadmap`/`rules-index` own none, which is a fact you can already get from `ls`.
 
 So the map is keyed on **capability shape**, with the owning command demoted to a column.
