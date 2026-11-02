@@ -1,0 +1,8 @@
+# id	file	old	new	filter  —  see tests/mutants.sh. Breaks of the test harness itself: fail-fast in assert.sh and run.sh, and the tool's own verdicts.
+ff-no-stop	tests/lib/assert.sh	if [ "${SPARKLE_FAIL_FAST:-}" = 1 ]; then _stopped=1; exit 1; fi	:	tests/lib/assert
+ff-stop-looks-like-crash	tests/lib/assert.sh	[ "$_stopped" = 1 ] && rc=0	:	tests/lib/assert
+ff-runner-no-stop	tests/run.sh	[ "${SPARKLE_FAIL_FAST:-}" = 1 ] && [ "$total_fail" -gt 0 ] && break	:	tests/lib/run
+crash-counts-as-killed	tests/mutants.sh	'^  FAIL  [^<]|^FAILED '	'^  FAIL  |^FAILED '	tests/scripts/mutants
+timeout-not-named	tests/mutants.sh	VERDICT=timeout; DETAIL="over ${TIMEOUT}s"; return	:	tests/scripts/mutants
+copy-not-restored	tests/mutants.sh	wgit "$1" reset -q --hard && wgit "$1" clean -fdxq &&	true &&	tests/scripts/mutants
+baseline-red-ignored	tests/mutants.sh	if [ "$BASELINE_BAD" = 1 ]; then	if false; then	tests/scripts/mutants
