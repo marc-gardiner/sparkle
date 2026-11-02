@@ -31,8 +31,9 @@ Repository test tooling only; nothing an installed copy of Sparkle runs changes.
 
 - **The Phase 86 table** moved to `tests/mutants/phase86.tsv`; its pytest rows now name
   their test file.
-- **`.gitattributes`** keeps `*.tsv` at LF line endings. A Windows checkout used to get
-  CRLF, which left a `\r` on every row's last field.
+- **`.gitattributes`** keeps `*.tsv` at LF line endings, as it already did for `.sh`, `.py`
+  and `.awk`: a table is data that bash reads line by line, and a Windows checkout gave it
+  CRLF. `tests/mutants.sh` also strips a trailing CR itself.
 
 ### Removed
 
