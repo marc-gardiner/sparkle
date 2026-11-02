@@ -341,6 +341,7 @@ If any files were changed, run `/sparkle:rules-index` to update the agent-rules 
 - Follow the close-out template in `context/stages/closeout.md`
 - Include ALL phases from Implementation Roadmap
 - Run `scripts/closeout-usage.sh` as `context/stages/closeout.md` § 2 shows and paste its six lines into `## Metadata` unchanged (models, tokens used, peak context, Scout's estimate and measurement, and which sessions were counted)
+- Run `scripts/scout-misses.sh` on it as the same section shows, and keep its `Overrun check:` lines for § Report. It warns and the close carries on
 - Save as `.sparkle/completed/<slug>-closeout.md` — **Core State**, written in the Core State target checkout (§ Route Bookkeeping by Taxonomy Bucket below): the feature branch when collapsed, else `chore/sparkle-admin`
 
 #### ux-patterns.md Freshness Check (soft warning)
@@ -695,6 +696,9 @@ Worktree: preserved; auto-removed at next discovery after merge
 
 (Omit the Admin PR line when collapsed — everything rode the feature PR.)
 
+[The Overrun check lines from scripts/scout-misses.sh, verbatim. A miss is a finding for the human,
+who decides whether to re-plan or re-scout; the close has already succeeded.]
+
 [When the Futures Ledger step reported one or more crossings, list them here — verbatim, one per
 line, followed by the roadmap item each was written to. They are findings for planning
 time, not blockers; the close has already succeeded by the time this prints.]
@@ -720,6 +724,7 @@ Next likely: merge the PR(s), then /sparkle:task or /sparkle:spec for the next i
 Task <slug> Closed Out Successfully
 Close-out: .sparkle/completed/<slug>-closeout.md
 Merged into [target branch] locally; worktree cleaned up.
+[The Overrun check lines from scripts/scout-misses.sh, verbatim.]
 
 Next likely: /sparkle:task or /sparkle:spec for the next item
 ```

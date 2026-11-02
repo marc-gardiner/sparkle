@@ -19,8 +19,8 @@
 #                      <root>/.sparkle/sparkle-config.md
 #     --drift <slug>   MODE SELECTION, not an override: re-measure one task and
 #                      report how far its files have moved since Scout measured
-#                      them. Report-only, always exit 0 — Phase 89 sets the
-#                      tolerance from calibration data before anything acts on it.
+#                      them. Report-only, always exit 0: nothing acts on it and
+#                      no tolerance is set.
 #
 # ERROR checks (any one fails the gate):
 #   G1 tasks         the frontmatter has a non-empty `tasks:` list
@@ -209,7 +209,7 @@ if [ -n "$DRIFT" ]; then
   printf '  measured_tokens  recorded %s  now %s  change %s%%\n' "$rec_t" "$now_t" "$pct"
   printf '  dependents       recorded %s  now %s\n' "${VAL[$idx:dependents]:-?}" "$now_d"
   printf '  covering_tests   recorded %s  now %s\n' "${VAL[$idx:covering_tests]:-?}" "$now_c"
-  printf 'report only: no tolerance is set until calibration has ten tasks of data\n'
+  printf 'report only: no tolerance is set\n'
   exit 0
 fi
 

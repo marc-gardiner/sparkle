@@ -1,4 +1,4 @@
-"""templates/claude_telemetry.py's peak_context (ROADMAP.md Phase 89, calibration item).
+"""templates/claude_telemetry.py's peak_context (ROADMAP.md Phase 89).
 
 The token totals are sums across turns, which is cost. Scout's estimate is how full
 ONE context gets, so the record carries the largest single response's input as well.
