@@ -219,7 +219,7 @@ ordering to keep in sync, which is what the old Execution-order table became.
 | **53** | Agentic Archaeology — why the code is shaped this way | **The next new capability (Marc, 2026-08-26)**, and the first Sparkle command useful on day one in a repo that has never run Sparkle — every other command needs a task, a plan, or a completed build before it does anything. Sits directly behind Phase 52 rather than ahead of it: it declares a command name and a graph node that Phase 52's PR3 would immediately rename, which is Phase 52's own "pay for those references twice" argument applied to itself. Design record: `docs/agentic-archaeology-design.md`. |
 | **55** | Grounding the feedback loops — vertical slices, `verify`→`spec`, ecosystem promotion | Extends Phase 22; its two cheapest prerequisites (human phase-gate verdict, delete the E2E learning exclusion) have shipped (see CHANGELOG.md), but it still sits behind 22 as a whole for the rest of that phase's history. The vertical-slice rule touches the same planning-context files as Phases 40 and 50 and adds one graph edge; take it after Phase 52's command-structure churn so the `verify`-reachability edge is not written twice. |
 | **56** | Deterministic context selection for the agentic code review | Independent. Applies the determinism ladder's "replace a judgment with a check" to *context selection* rather than to a gate verdict: the orchestrator resolves which conditional checklists/rule files the reviewer needs from structured signals already in the task file, instead of the sub-agent deciding. Shares `build-code-reviewer-agent.md` with Phases 23 and 45 — sequence loosely after both (redesign risk, same file). No dependency on the harness; validation can ride Phase 14 once baselined but the reproducibility claim does not need it. |
-| **89** | Scout — read the code, split a request into a graph of session-sized tasks, delete the levels | **Immediate priority (Marc, 2026-10-29).** Its number is its arrival order, not its position. Scout, the graph and the removal of the levels shipped in 10.0.0. **Restated 2026-10-30:** the model sweep, its test tasks and the cost pricing are dropped. Dispatch reads the model rule since 16.2.0. Overruns warn the human and feed Scout since 16.3.0. Left: keeping model-specific prompt tuning out of the agent files, and decisions D2 and D4. The `/sparkle:plan` deletion became a rename (Phase 101). |
+| **89** | Scout — read the code, split a request into a graph of session-sized tasks, delete the levels | **Immediate priority (Marc, 2026-10-29).** Its number is its arrival order, not its position. Scout, the graph and the removal of the levels shipped in 10.0.0. **Restated 2026-10-30:** the model sweep, its test tasks and the cost pricing are dropped. Dispatch reads the model rule since 16.2.0. Overruns warn the human and feed Scout since 16.3.0. Complete 2026-11-02: D2 and D4 are decided and the prompt-tuning item is dropped. The `/sparkle:plan` deletion became a rename (Phase 101). |
 | **98** | A home for acceptance criteria | No longer gates a deletion (Phase 101 renames plan to spec, so the Spec Writer stays). Still settle it before Phase 87 fixes its registry entry shape, so "done" is defined once. |
 | **99** | A repo map at ignite, and C4 built from it by scripts where it can be | Independent to start. Scout is the first reader (Phase 89). The extraction-tool decision (awk, ctags or tree-sitter) comes first, because it decides whether Sparkle gains an install dependency. |
 | **100** | Scout justifies the steps a task skips; fast and full go away | **Shipped 2026-11-01 (13.0.0 to 15.1.0).** The step list is in the graph and its gate, a no-spec task runs every quality step it keeps (C6 refuses a commit that skipped one), `route` is removed, and a one-task graph that drops no quality step is saved without a question. |
@@ -4635,7 +4635,8 @@ the budget keys, `peak_context` telemetry). 10.0.0: the model half (`agents/scou
 `context/levels/`, `taxonomy://COMPLEXITY_LEVEL`, `linked_tasks`). Each task carries a `route`
 (D9). 16.1.0: `context/model-map.md`, the written rule Scout sets `model` and `effort` from. 16.2.0:
 the TDD and Batch Test dispatches read those fields, with Phase 34's `scripts/model-tier-lint.sh`.
-16.3.0: `scripts/scout-misses.sh`, the overrun warning at `/sparkle:close` and the report Scout reads.
+16.3.0: `scripts/scout-misses.sh`, the overrun warning at `/sparkle:close` and the report Scout reads. 16.3.1: the budget key says it
+means the session's whole context (D4).
 
 **Restated 2026-10-30 (Marc).** Scout's job is to cut the work into executable chunks and give
 each one a model and an effort. It reads the real files a task touches, so it has far more to go
@@ -4690,25 +4691,15 @@ is the telemetry after the fact. No migration of existing multi-phase task files
 re-splits a feature that has no graph. No scoring of models by quality or cost to pick the rule. No
 re-measuring a task before it starts.
 
-**Open decisions.** D2: may the human at the gate override a field, and if so is that logged
-(recommendation: yes, logged; an agent may never override it). Today the human may edit any
-field and the gate re-runs, but nothing logs the edit. D4: is the 40% budget the task's working
-context or the orchestrator's whole context including its overhead?
+**Decided 2026-11-02 (Marc): the two open decisions and the last item.** D2: the human at the gate may
+override any field and an agent never may (the gate has no override flag). The edit is not logged: the
+approved graph in git is the record, and a log would need a new stored file for something nothing reads.
+D4: the 40% budget is the session's whole context, start-up cost included, which is what `Peak context`
+measures. G8 checks Scout's estimate against it, and the estimate leaves out start-up cost, so the
+overrun warning is what catches the rest; no start-up allowance is added, because its size would be
+unmeasured judgment. "Keep model-specific prompt tuning out of the agent files" is dropped (§ Dropped).
 
-**Added 2026-10-22 from the [Opus 5.5 prompting guide](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5#calibrate-effort):**
-
-- [ ] **Keep model-specific prompt tuning out of the agent files.** Added 2026-10-22 from Skill
-      Bill's `model-specific-phase-strategies.md`: every phase keeps one canonical prompt, and a
-      short supplement for a named model is appended at dispatch (roughly 6-12 lines: what to
-      keep, scope, finish line and block conditions, evidence and reporting). The supplement is
-      chosen by the exact model id, recorded in the task's graph entry, and a rerun uses the
-      recorded one, so a config change never changes a half-finished task. Phase 23's items were
-      written for Opus 5 ("can widen a task", "narrates its corrections") and sit in every agent
-      file; when the model changes they rot unseen. As supplements they are dated and deletable.
-      Settle with the model map. Must fit `context/cacheable-prompt-layout.md` (stable prefix first,
-      supplement last). Skill Bill's own supplement rules are a useful checklist: define "done"
-      as an end state, name the only reasons to stop, list destructive actions as block
-      conditions, ask for a short rationale and never for the model's reasoning.
+**Phase 89 is complete** (16.3.1). Nothing in it is open.
 
 ---
 
@@ -5318,6 +5309,11 @@ sweep would have rebuilt it one step later. The model rule is a written design i
   facts in `context/model-selection-strategy.md`, not constraints on anything.
 - ~~Calibrate the estimate after the first ten tasks~~ — replaced by scouting reports, which learn
   from every miss (Phase 89).
+- ~~Keep model-specific prompt tuning out of the agent files~~ (dropped 2026-11-02, Marc) — the plan
+  was a per-model supplement appended at dispatch to hold Phase 23's Opus 5 lines (scope discipline,
+  corrections). None of those lines exists in any agent file: Phase 23's items are all still
+  unchecked, so the mechanism would carry nothing. Take it up again only when a first
+  model-specific line is written, and fit it to `context/cacheable-prompt-layout.md` then.
 - ~~Re-measure a task before it starts (D7)~~ — not required. `scripts/scout-graph-check.sh
   --drift` (9.4.0) stays in the script, unwired.
 - ~~Phase 27 sharing the sweep's cost-per-finished-task measure~~ — Phase 27 measures turns
