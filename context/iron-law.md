@@ -85,7 +85,7 @@ the *diagnosis* is beyond the current context, and any one of them is enough:
 - Two hypotheses eliminated with no third surviving its observation.
 - The root cause lies outside the files you may modify, so no fix you are permitted to
   make can address it.
-- The evidence needed depends on state another agent or batch owns.
+- The evidence needed depends on state another agent owns.
 - **The exact failure you just applied a fix for reproduces again on the very next
   attempt.** A "different" fix that predicts nothing different from the last one is not
   a new hypothesis — it is guesswork wearing a root-cause template. This is stronger

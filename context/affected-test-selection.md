@@ -28,4 +28,4 @@ Affected-test selection is a fast-path optimizer, NOT a correctness guarantee
 - **Phase boundary (before Step 7 passes / before `/sparkle:close`):** run the
   FULL suite once to catch what selection missed.
 
-Report which mode ran in the batch agent's return. It is per-step state inside one phase's build, so it is held in working context, not written to the task file.
+Report which mode ran; in the build that is the phase result's `summary` (Step 7.0). It is per-step state inside one phase's build, so it is held in working context, not written to the task file.

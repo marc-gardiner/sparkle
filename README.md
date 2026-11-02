@@ -91,7 +91,6 @@ Read this table as **what goes in → what comes back**. That is the contract; t
 | Spec Writer | Product context + codebase | A drafted specification, each field confidence-rated | Sonnet / Opus |
 | Architecture Design | A component and its constraints | 2-4 explored options and a justified decision | Opus |
 | TDD Agent | One phase's acceptance criteria | Failing tests, then the code that passes them | Sonnet |
-| Batch Test Agent | One batch of failing tests | The same tests, passing, plus what the root cause was | Sonnet → Opus |
 | Standards Agent | A phase's diff | Blocker rule / security / architecture violations | Sonnet |
 | Adversarial Verifier | A phase's diff + its tests | Mutation score, survived-mutant locations, edge-case tests proven to catch a fault | Opus |
 | E2E Walker | One journey section + a live app | What happened, with screenshots, console and axe-core findings | Sonnet |
@@ -125,7 +124,7 @@ The build process follows a **strict, repeatable sequence** that enforces qualit
 ├─────────────────────────────────────────────────────────────────┤
 │  1. Git Setup      → Create worktree, branch from main          │
 │  2. TDD Agent      → Write failing tests FIRST, then implement   │
-│  3. Batch Test Agent → Run affected tests + fix per batch        │
+│  3. Affected tests → One run; a failure goes back to TDD Agent   │
 │  4. Standards Agent → Rules / security / architecture gate       │
 │  5. Adversarial Verifier → Attacks the tests (mutation + edges)  │
 │  6. Documentation  → Update Sparkle files with learnings                │
@@ -462,7 +461,7 @@ TDD implementation workflow executing **one phase at a time**:
 
 1. **Git Setup** - Create worktree and feature branch
 2. **TDD Agent** - Write tests first (RED), then implement to pass (GREEN)
-3. **Batch Test Agent** - Run affected tests + fix per batch (at the model and effort Scout set for the task)
+3. **Affected tests** - One run of the tests the change can affect; a failure goes back to the TDD Agent's fix loop (at the model and effort Scout set for the task)
 4. **Standards Agent** - Rules, security, and architecture conformance gate before commit
 5. **Adversarial Verifier** - Mutation-tests the diff and adds edge-case tests it proves catch a fault; survivors logged to the Trust Ledger
 6. **Documentation** - Update Sparkle files

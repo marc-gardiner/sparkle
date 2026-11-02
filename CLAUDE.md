@@ -8,7 +8,7 @@ This plugin provides a complete development workflow system for Claude Code with
 - **Slash commands** for task lifecycle management (one `/sparkle:go` entrypoint, one `/sparkle:brainstorm` conversational entrypoint + explicit aliases; `/sparkle:ignite` carries subcommands)
 - **Scout** — splits a request into a human-approved graph of session-sized tasks, each with a measured token budget and the steps it keeps or drops
 - **Subagent delegation** to specialized agents, to prevent context window overflow
-- **TDD enforcement** with batched test execution
+- **TDD enforcement**, then one run of the affected tests
 - **Progressive context loading** to minimize token usage
 - **A plan view** — which tasks are done, in progress (and by whom), ready or blocked, read from git
 - **Continuous learning** — verify writes a short capture of each task, and close turns it (and any reflection) into reusable agent rules
@@ -75,7 +75,6 @@ sparkle/
 ├── agents/                 # Subagent methodologies
 │   ├── build-orchestrator-agent.md   # runs one /sparkle:build phase pipeline as a subagent
 │   ├── build-tdd-agent.md            # fused test-writer + coding (RED→GREEN); Iron Law on fix-loop re-entry
-│   ├── build-batch-test-agent.md     # investigates then fixes a batch in one warm context
 │   ├── build-verifier-agent.md       # Step 7 integration verify (test/build/lint)
 │   ├── build-standards-agent.md            # Step 8a: rules / security / architecture conformance (conformance half of the old code reviewer)
 │   ├── build-adversarial-verifier-agent.md # Step 8b: attacks the code — mutation + edge-case tests; evidence, not opinion (Phase 61; Phase 25's mutation check lives here)
@@ -196,7 +195,7 @@ sparkle/
 │   ├── glossary-lint.sh         # glossary drift against a project's c4-glossary.md
 │   ├── glossary-hash.sh         # THE canonical terms_input_hash the glossary pair agrees on
 │   ├── placeholder-scan.sh      # how much of a Sparkle file is still its template (advisory)
-│   ├── investigation-guard.sh   # I1…I9 over a fix loop's iteration logs (I9: fix ceiling per loop); gates build Steps 6, 7, 8a, 8b
+│   ├── investigation-guard.sh   # I1…I9 over a fix loop's iteration logs (I9: fix ceiling per loop); gates build Steps 7, 8a, 8b
 │   ├── phase-approval-check.sh  # every built phase has its Trust Ledger evidence and an approved gate; gates build and reflect
 │   ├── adversarial-guard.sh     # AV1…AV6: every test the adversarial verifier keeps carries its clean-pass/variant-fail proof (build Step 8b)
 │   ├── spec-gate.sh             # opt-in Story Complete gate: nsm-validate over sparkle-config's universe_path (build entry, Step 7.4, task no-spec path)
@@ -311,7 +310,6 @@ The plugin spawns specialized subagents for complex work:
 ### Build Agents
 - **Build Orchestrator** - Runs one `/sparkle:build` phase pipeline (Steps 0.5–11) as a subagent, dispatching the workers below
 - **TDD Agent** - Writes tests (RED) then implements (GREEN) in one warm context; on fix-loop re-entry it investigates to a root cause before editing
-- **Batch Test Agent** - Runs affected tests per batch in one context, investigates each failure to a root cause before editing, then fixes; observation masking
 - **Verifier** - Step 7 integration verification (full test suite + build + lint, plus `scripts/spec-gate.sh` when the project set a Story Complete `universe_path`), returns a structured verdict
 - **Standards Agent** - Step 8a: checks the phase diff against `agent-rules/`, the security checklist, the architecture, 12-factor/observability, API docs, the glossary, and change scope
 - **Adversarial Verifier** - Step 8b: attacks the finished phase — mutation-tests the diff, writes edge-case tests it must prove kill a variant; a real defect blocks, a survived mutant is logged to the Trust Ledger. Home of Phase 25's mutation check
@@ -382,7 +380,7 @@ Commands load only the context files needed for the current task, minimizing tok
 ### TDD Enforcement
 Tests are written before implementation. The build workflow enforces:
 1. TDD Agent writes tests first and confirms they fail (RED), then implements to pass them (GREEN) — RED gates GREEN inside the agent
-2. Batch Test Agents run affected tests (and fix) in batches
+2. One run of the affected tests; a failure goes back to the TDD Agent's fix loop, inside Step 7's ceiling
 3. Standards Agent (Step 8a) checks conformance and security; Adversarial Verifier (Step 8b) attacks the tests — mutation + edge cases — before commit
 
 ### Story Complete Spec Gate (opt-in)

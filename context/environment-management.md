@@ -134,13 +134,11 @@ If tests require different configuration from development:
 
 ## Agent-Specific Guidance
 
-### Batch Test Agent
-- NEVER modify .env to make tests pass
+### TDD Agent
+- NEVER modify .env to make tests pass, including in the fix loop
 - Use inline environment variables for test commands
 - If tests need specific config, create .env.test (not .env)
 - Check `package.json` scripts for existing test env patterns
-
-### TDD Agent
 - Read config from environment variables with sensible defaults
 - Document required variables in .env.example
 - Never hardcode environment-specific values

@@ -336,8 +336,8 @@ matches implementation.
 
 ## Handling Test Failures (fix loop, when re-entered with failure details)
 
-You are re-entered here from Step 7 (integration verify: a test regression, a build
-error, an acceptance-criterion miss) or Step 8 (a code-review finding). **This is
+You are re-entered here from Step 7 (a red affected-test run; integration verify: a test
+regression, a build error, an acceptance-criterion miss) or Step 8 (a code-review finding). **This is
 debugging, and the Iron Law governs it: no fix without a root cause first.**
 
 **FIRST action on re-entry: read `${CLAUDE_PLUGIN_ROOT}/context/iron-law.md`.** It is
@@ -362,7 +362,7 @@ with no diagnosis behind it fails the step rather than passing quietly. The shap
 
 ```
 TDD FIX - [PHASE_SLUG] - Iteration [N]
-Trigger: [Step 7 regression | Step 7 build | Step 7 lint | Step 7 acceptance criterion | Step 8 review finding]
+Trigger: [Step 7 affected tests | Step 7 regression | Step 7 build | Step 7 lint | Step 7 acceptance criterion | Step 8 review finding]
 Fix Applied: yes
 Reproduction: [the single-test or single-command invocation that re-triggers it]
 Root Cause: [what actually produced it]
@@ -460,7 +460,7 @@ Acceptance Criteria Covered (a task that keeps spec): [AC-id → test]  ← omit
 
 Source Files Created/Modified:
 - [file] - [description] → [test_file]
-Source → Test Mapping (for batching):
+Source → Test Mapping (for the affected-test run):
 - [source_file] → [test_file]
 
 Dependencies Added: [package or None]
@@ -474,5 +474,5 @@ FLAGGED_FOR_REVIEW: [block if any]
 Fix Loop Logs: [.sparkle/.test-logs/tdd-<PHASE_SLUG>-iter-*.md — omit this line
   entirely when you were not re-entered in the fix loop]
 
-Ready for batched test execution / code review.
+Ready for the affected-test run / code review.
 ```

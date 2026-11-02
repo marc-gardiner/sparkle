@@ -5,7 +5,7 @@ argument-hint: <slug> [--offline] [--fresh]
 
 # SPARKLE-BUILD Command — Code Implementation (subagent orchestrated)
 
-Implements ONE phase of a task via TDD with batched testing, then STOPS for human review. The phase pipeline (discovery, gates, Steps 0.5–11) runs inside the **`sparkle:build-orchestrator-agent`** so the expensive main-loop model is not spent on mechanical orchestration. This command is a thin dispatcher that owns only the **human gate** between phases.
+Implements ONE phase of a task via TDD, then STOPS for human review. The phase pipeline (discovery, gates, Steps 0.5–11) runs inside the **`sparkle:build-orchestrator-agent`** so the expensive main-loop model is not spent on mechanical orchestration. This command is a thin dispatcher that owns only the **human gate** between phases.
 
 > **Why this shape:** the orchestration is mechanical glue (dispatch → gate → commit). Running it in a cheaper subagent tier with a fresh per-phase context cuts cost on two axes (lower rate + no cross-phase context accumulation) without changing *what* runs — the gates, TDD RED→GREEN, code review, and integration verification all execute in full inside the agent and its subagents. See `docs/orchestrator-cost-findings.md`.
 
