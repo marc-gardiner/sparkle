@@ -1,6 +1,6 @@
 {
   "name": "sparkle",
-  "version": "16.3.1",
+  "version": "16.3.2",
   "description": "Agentic build workflow with structured task management, TDD enforcement, and progressive context loading",
   "author": {
     "name": "Marc Gardiner",

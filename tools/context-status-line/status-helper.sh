@@ -29,7 +29,11 @@ STALE_LOCK_SECONDS=25
 mtime() { stat -c %Y "$1" 2>/dev/null || stat -f %m "$1" 2>/dev/null || echo 0; }
 
 # ── Model display name ───────────────────────────────────────
+# Every jq read below drops a trailing CR: Windows builds of jq end lines with
+# CRLF. Git Bash happens to strip it inside $(...), but not in `read`, which
+# left the last field as "session\r" and the fresh indicator (🎯) never showed.
 RAW_MODEL=$(jq -r '.model // "sonnet"' "$HOME/.claude/settings.json" 2>/dev/null)
+RAW_MODEL=${RAW_MODEL%$'\r'}
 case "$RAW_MODEL" in
     *sonnet-4-6*)              MODEL_DISPLAY="Sonnet 4.6" ;;
     *sonnet-4*|sonnet)         MODEL_DISPLAY="Sonnet 4" ;;
@@ -49,6 +53,7 @@ for _ in 1 2 3 4 5 6 7 8; do
     MATCH=$(grep -rlE "\"pid\":${WALK}([^0-9]|\$)" "$HOME/.claude/sessions/" 2>/dev/null | head -1)
     if [ -n "$MATCH" ]; then
         SESSION_ID=$(jq -r '.sessionId' "$MATCH" 2>/dev/null)
+        SESSION_ID=${SESSION_ID%$'\r'}
         break
     fi
     WALK=$(ps -p "$WALK" -o ppid= 2>/dev/null | tr -d ' ')
@@ -83,6 +88,7 @@ if [ -n "$CACHE_FILE" ] && [ -f "$CACHE_FILE" ] && [ "$CACHE_AGE" -lt 300 ]; the
     IFS=$'\t' read -r PERCENT USED_K TOTAL_K SOURCE < <(jq -r \
         '[.percent, .tokens_used, .tokens_total, .source] | map(tostring) | join("\t")' \
         "$CACHE_FILE" 2>/dev/null)
+    SOURCE=${SOURCE%$'\r'}
 
     if   [ "$CACHE_AGE" -lt 45 ] && [ "$SOURCE" = "session" ]; then INDICATOR="🎯"
     elif [ "$CACHE_AGE" -lt 90 ];                              then INDICATOR="📍"
