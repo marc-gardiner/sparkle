@@ -5031,6 +5031,12 @@ and fold 4 (research-planning-handoff: `/sparkle:research` Step 7c writes the ha
       - `spec-writer-agent` and the four `design-*` agents: need a Level 2+ fixture or the first
         real project (Phase 15); Level 1 never reaches the spec or design route.
 - [ ] **Fix `metrics.py`'s dispatch count** so a nested worker is counted once.
+- [ ] **Decide whether `/sparkle:spec` reads the research handoff, or option A stops writing
+      it.** Found in fold 4: `/sparkle:research` Step 7c writes
+      `.sparkle/research/<work_slug>-<artifact_slug>-handoff.md` "for the Spec Writer", but
+      neither `commands/spec.md` nor `agents/spec-writer-agent.md` reads `.sparkle/research/`, and
+      no version since 1.0.0 did. A product question, not a measurement. Phase 53's PR3 item wants
+      a plan handoff that is read automatically, which may be the same answer.
 
 ---
 

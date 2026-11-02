@@ -37,7 +37,8 @@ Fold 4 of `docs/design-records/2026-11-02-agent-fold-design.md`.
 - **Docs and references**: `CLAUDE.md` (tree and Research Agents list), `README.md`,
   `docs/technical-guide.md` (the fan-out table; `research` owns 10 agents),
   `docs/sparkle-and-story-complete-guide.md` (the agent table), `context/capability-shapes.md`.
-- **ROADMAP.md**: Phase 96 loses the fold 4 item. Phase 53's PR3 item names the Step 7c file
+- **ROADMAP.md**: Phase 96 loses the fold 4 item and gains one: decide whether `/sparkle:spec`
+  reads the handoff, or option A stops writing it. Phase 53's PR3 item names the Step 7c file
   instead of the agent.
 
 ### Removed
