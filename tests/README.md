@@ -184,7 +184,8 @@ bash tests/mutants.sh <table> [--jobs N] [--base <ref>] [--timeout SECS] [id-fil
 
 **When.** A new check, or a fix to a check, lands: add rows for it to a table in
 `tests/mutants/` and run that table. `scout-misses.tsv` and `phase86.tsv` are the
-examples to copy. Commit first — the copies are of HEAD, and the tool warns when the
+examples to copy; `test-harness.tsv` breaks fail-fast and this tool itself. Run a change
+to either through it. Commit first — the copies are of HEAD, and the tool warns when the
 tree is dirty.
 
 **A row** is TAB-separated, LF line endings (`.gitattributes` enforces that for `.tsv`):
