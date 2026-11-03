@@ -35,6 +35,7 @@
 # word, so eval assigns it verbatim whatever it contains. Without jq, or on a
 # payload jq cannot parse, every field is empty — the hooks then allow, as they
 # always have: a hook that cannot read its input must not block on a guess.
+# shellcheck disable=SC2034  # the HOOK_* fields it sets are read by the hooks that source this file
 hook_read_input() {
   HOOK_INPUT=$(cat)
   HOOK_TOOL=""; HOOK_COMMAND=""; HOOK_FILE_PATH=""; HOOK_SUBAGENT=""; HOOK_PROMPT=""; HOOK_CWD=""; HOOK_SESSION=""
@@ -88,6 +89,7 @@ _hook_unquote() {
     \"*\") w=${w#\"}; w=${w%\"} ;;
     \'*\') w=${w#\'}; w=${w%\'} ;;
   esac
+  # shellcheck disable=SC2088  # matching a literal "~" token, to expand it
   case "$w" in
     "~") w="$HOME" ;;
     "~/"*) w="$HOME/${w#\~/}" ;;
