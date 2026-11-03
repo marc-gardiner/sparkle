@@ -128,6 +128,7 @@ for ((i = 1; i <= N; i++)); do
   s="${VAL[$i:slug]:-}"
   [ -n "$s" ] || continue
   while IFS= read -r name; do
+    # shellcheck disable=SC1081,SC1069  # DONE is the array declared above, not the loop keyword
     [ "$name" = "$s-closeout.md" ] && DONE[$s]=1
   done <<< "$completed"
 done

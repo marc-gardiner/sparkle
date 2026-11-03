@@ -111,6 +111,7 @@ py_ran=0
 py_dir="$TESTS_DIR/python"
 run_py=1
 if [ -n "$FILTER" ]; then
+  # shellcheck disable=SC2194  # the constant is the point: does the filter match "python"?
   case "python" in *"$FILTER"*) ;; *) run_py=0 ;; esac
 fi
 py_args=""

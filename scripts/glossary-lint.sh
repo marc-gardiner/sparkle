@@ -136,6 +136,7 @@ add_finding_source() {
     case "${WHOLE_LOOKUP[$concat]:-}" in RENAME'|'*) return ;; esac
   fi
   WHOLE_LOOKUP["$concat"]="${kind}|${target}"
+  # shellcheck disable=SC2207  # split on purpose; glossary identifiers carry no glob characters
   local words=($(normalize_words "$raw"))
   if [ "${#words[@]}" -eq 1 ]; then
     if [ "$kind" = "AMBIGUOUS" ]; then
@@ -150,6 +151,7 @@ add_exempt() {
   local concat; concat=$(concat_words "$raw")
   [ -z "$concat" ] && return
   EXEMPT["$concat"]=1
+  # shellcheck disable=SC2207  # split on purpose; glossary identifiers carry no glob characters
   local words=($(normalize_words "$raw"))
   [ "${#words[@]}" -eq 1 ] && EXEMPT["w:${words[0]}"]=1
 }
@@ -323,6 +325,7 @@ for f in "${FILES[@]}"; do
   for occ in "${OCC[@]}"; do
     lineno="${occ%%:*}"
     tok="${occ#*:}"
+    # shellcheck disable=SC2178  # a global string, not add_term's local array of the same name
     words="${NORM[$tok]}"
     concat="${words// /}"
     [ -z "$concat" ] && continue
@@ -337,6 +340,7 @@ for f in "${FILES[@]}"; do
     # User, Client = an unrelated exempt Bounded Contexts term) stopped
     # being flagged the moment `Client` was declared exempt, though nothing
     # about `Client` excuses `usr` (bug hunt 2026-09-26, BUG-47).
+    # shellcheck disable=SC2128  # words is a string here; see above
     for one in $words; do
       [ -n "${EXEMPT[w:$one]:-}" ] && continue
       cand="${SINGLE_LOOKUP[$one]:-}"

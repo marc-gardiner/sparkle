@@ -15,3 +15,15 @@ jobs:
       # only that second stage of tests/run.sh.
       - run: pip install pytest
       - run: bash tests/run.sh
+
+  # ROADMAP.md Phase 54. shellcheck comes preinstalled on ubuntu-latest (Ubuntu
+  # 24.04: https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md).
+  # Fails on errors and warnings, not style notes. A finding is fixed, or marked on
+  # its own line with `# shellcheck disable=SCxxxx  # <reason>`; tests/.shellcheckrc
+  # turns off SC2034 for tests/ only, and says why.
+  shellcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck --version
+      - run: git ls-files -z '*.sh' | xargs -0 shellcheck -S warning

@@ -121,6 +121,7 @@ start=$(tr -d '\r' < "$MAP" | sed -nE 's/^\| No signal fires \| `([a-z]+)` \| `(
 [ -n "$start" ] || { echo "model-tier-lint: found no 'No signal fires' row in $MAP -- its table format may have changed" >&2; exit 2; }
 start_model=${start%%$'\t'*}
 start_effort=${start#*$'\t'}
+# shellcheck disable=SC2043  # a list of one: another agent is a one-word addition
 for agent in build-tdd-agent; do
   if [ "${MODEL[$agent]:-}" != "$start_model" ] || [ "${EFFORT[$agent]:-}" != "$start_effort" ]; then
     report "L3b $agent's frontmatter is '${MODEL[$agent]:-}' at '${EFFORT[$agent]:-}', the map starts at $start_model at $start_effort"

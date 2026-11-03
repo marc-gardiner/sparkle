@@ -1,0 +1,7 @@
+# shellcheck settings for tests/ only (ROADMAP.md Phase 54).
+#
+# SC2034 "appears unused": a test sets STATUS and OUTPUT (and GUARD, for
+# run_guard), and the assertions in tests/lib/assert.sh read them. shellcheck
+# checks one file at a time, so it cannot see that read. Every other warning
+# still applies here, and scripts/ and hooks/ keep SC2034 in full.
+disable=SC2034

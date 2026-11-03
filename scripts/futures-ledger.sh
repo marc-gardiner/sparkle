@@ -60,7 +60,9 @@ read_scan() {
   while IFS= read -r line; do
     case "$line" in
       HEALTH=*|LARGE_FILES=*|HUGE_FILES=*|MAX_LINES=*|MAX_IMPORTS=*|TEST_RATIO_PCT=*|TODO_MARKERS=*|HOTSPOTS=*|MAX_LINES_FILE=*|MAX_IMPORTS_FILE=*|SOURCE_LINE_LIMIT=*)
-        key=${line%%=*}; val=${line#*=}
+        key=${line%%=*}
+        # shellcheck disable=SC2034  # val is read inside the eval string below
+        val=${line#*=}
         eval "SCAN_$key=\$val" ;;
     esac
   done < "$file"
