@@ -13,3 +13,4 @@ walker-drops-tags	agents/e2e-walker-agent.md	"axe_tags": [	"tags": [	tests/conte
 synthesizer-ignores-table	agents/e2e-synthesizer-agent.md	written exactly as `${CLAUDE_PLUGIN_ROOT}/context/wcag-criteria.md` says	written as you see fit	tests/context/wcag-criteria
 report-has-no-wcag-line	templates/e2e-report-template.md	- **WCAG**: [	- **Standard**: [	tests/context/wcag-criteria
 report-names-no-target	templates/e2e-report-template.md	**Accessibility target**: WCAG 2.2 AA	**Accessibility target**: WCAG	tests/context/wcag-criteria
+walker-target-size-off	agents/e2e-walker-agent.md	axe.run({ rules: { 'target-size': { enabled: true } } })	axe.run()	tests/context/wcag-criteria
