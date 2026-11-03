@@ -396,7 +396,7 @@ Turns an idea into an approved design through a guided, one-question-at-a-time c
 It loads saved knowledge up front (`product.md`, `standards.md` incl. Guiding Principles, `technology.md`, agent rules including `_learned/`, the roadmap, the c4 glossary, prior tasks/archives) to ground its questions and the final design.
 
 On approval — and only on approval — it writes two things through the rolling `chore/sparkle-admin` PR:
-- `.sparkle/creative/<feat-slug>-design.md` — the agreed design, which `/sparkle:spec` later hands the **Spec Writer Agent** as its approved-design block, so each task's spec does not re-argue it
+- `.sparkle/design/<feat-slug>-design.md` — the agreed design, which `/sparkle:spec` later hands the **Spec Writer Agent** as its approved-design block, so each task's spec does not re-argue it
 - `.sparkle/roadmap/<feat-slug>.md` — Scout's graph of tasks, once you approve it
 
 No task file is written yet; each task's file is written when that task starts. Ends with the next ready task.
@@ -458,7 +458,7 @@ Spawns specialized design agents for a design task (Scout splits one out for eac
 - **UI/UX Agent** (Sonnet) - Interface design, user flows
 - **Algorithm Agent** (Opus) - Performance-critical logic design
 
-Outputs to `.sparkle/creative/<slug>-<feature>-<type>.md`
+Outputs to `.sparkle/design/<slug>-<feature>-<type>.md`
 
 #### `/sparkle:build`
 TDD implementation workflow executing **one phase at a time**:

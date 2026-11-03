@@ -116,7 +116,7 @@ on_branch() {
 # spec_task <phases> [trust-yaml] [creative] — a spec task file's text.
 spec_task() {
   printf '# b-task\n\n## Implementation Roadmap\n\n### Phases\n%s\n\n' "$1"
-  printf '## Creative Phases\n\n%s\n\n' "${3:-}"
+  printf '## Design Decisions\n\n%s\n\n' "${3:-}"
   printf '## Trust Ledger\n\n```yaml\n%s\n```\n' "${2:-}"
 }
 
@@ -219,12 +219,12 @@ expect_out "	build phase 1/2"
 
 t "S3: another task's design document whose name contains this slug does not count"
 on_branch "$r" feature/b-task "$TASKF" "$(spec_task "$TWO" '' '- [ ] Architecture design → pending')"
-on_branch "$r" feature/b-task .sparkle/creative/sub-b-task-notes.md "# not b-task's"
+on_branch "$r" feature/b-task .sparkle/design/sub-b-task-notes.md "# not b-task's"
 run_guard --root "$r" "$F"
 expect_out "	design"
 
 t "S4: once the design document is on the branch, the task is at its first phase"
-on_branch "$r" feature/b-task .sparkle/creative/b-task-architecture.md "# design"
+on_branch "$r" feature/b-task .sparkle/design/b-task-architecture.md "# design"
 run_guard --root "$r" "$F"
 expect_out "	build phase 1/2"
 

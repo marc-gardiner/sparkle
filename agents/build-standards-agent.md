@@ -343,7 +343,7 @@ reason behind a line, read that section of `${CLAUDE_PLUGIN_ROOT}/context/observ
 
 **Load user journey context if it exists:**
 ```
-IF .sparkle/creative/<slug>-*-user-journey.md exists for this feature:
+IF .sparkle/design/<slug>-*-user-journey.md exists for this feature:
     → Load the acceptance criteria section
     → Verify implementation matches the journey design
 ```

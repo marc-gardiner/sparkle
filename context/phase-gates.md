@@ -56,7 +56,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      ```
      PHASE GATE FAILED: <slug> has no implementation plan.
 
-     The creative phase requires a plan to exist first so design exploration
+     The design decision requires a plan to exist first so design exploration
      is grounded in concrete implementation phases.
 
      Resolution: Run /sparkle:spec <slug> first.
@@ -125,15 +125,15 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      ```
      **STOP** — do not proceed.
 
-2. **Required creative phases are complete**
-   - Check the `## Creative Phases` section in the task file
-   - If any creative phase is marked as required (listed) but not marked complete (`[x]`):
-     - Check whether the corresponding creative doc exists on the branch tip: `git ls-tree <branch> --name-only .sparkle/creative/` filtered for `<slug>-*`
-     - If creative doc is missing AND creative phase is not marked `[x]`:
+2. **Required design decisions are complete**
+   - Check the `## Design Decisions` section in the task file
+   - If any design decision is marked as required (listed) but not marked complete (`[x]`):
+     - Check whether the corresponding design doc exists on the branch tip: `git ls-tree <branch> --name-only .sparkle/design/` filtered for `<slug>-*`
+     - If design doc is missing AND design decision is not marked `[x]`:
        ```
-       PHASE GATE FAILED: <slug> has required creative phases that are not complete.
+       PHASE GATE FAILED: <slug> has required design decisions that are not complete.
 
-       Incomplete creative phases:
+       Incomplete design decisions:
        - [list incomplete phases]
 
        Resolution: Run /sparkle:design <slug> to complete design exploration.

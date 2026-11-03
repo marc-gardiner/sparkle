@@ -139,7 +139,7 @@ Produce a **draft specification** for a feature that includes:
 2. Verifiable success criteria (what "done" looks like)
 3. Acceptance criteria in Given/When/Then format
 4. Scope boundaries (in/out of scope)
-5. An honest assessment of what needs creative exploration
+5. An honest assessment of what needs design exploration
 
 ## What You Read
 
@@ -218,14 +218,14 @@ Write the specification directly into the task file. This becomes the "User Jour
 
 **Work Item Type**: End-User Feature
 **Primary Persona**: [from product.md — name and goals]
-**Creative Exploration Needed**: [Yes: {specific questions} | No]
+**Design Exploration Needed**: [Yes: {specific questions} | No]
 
 ### Invocation Method
 - **Location**: [exact page/screen/component — reference existing UI from codebase]
 - **Element**: [exact button/link/command/API endpoint]
 - **Visibility**: [always visible | conditional on X | behind menu/settings]
 - **Navigation**: [steps from app entry point — reference existing nav from codebase]
-- **Confidence**: [HIGH: found exact pattern in codebase | MEDIUM: inferred from similar features | LOW: needs creative exploration]
+- **Confidence**: [HIGH: found exact pattern in codebase | MEDIUM: inferred from similar features | LOW: needs design exploration]
 
 ### Success Criteria
 - **User sees**: [exact feedback/message/screen change]
@@ -268,7 +268,7 @@ Write the specification directly into the task file. This becomes the "User Jour
 - **Dependencies**: [other features/services this requires]
 - **NFR implications**: [from product.md — performance, security, accessibility. A group marked `**Assessed**: no` has NOT been assessed; write "not assessed" for it rather than inferring a target. An invented threshold reads as a requirement and gets built to.]
 
-### Creative Exploration Needed
+### Design Exploration Needed
 [If NO: "Specification is concrete — proceed to implementation planning."]
 [If YES: List specific questions that need design exploration, e.g.:
   - "3 possible locations for the entry point — need UX decision"
@@ -282,7 +282,7 @@ Write the specification directly into the task file. This becomes the "User Jour
 ## Specification
 
 **Work Item Type**: NFR Infrastructure
-**Creative Exploration Needed**: [Yes: {specific questions} | No]
+**Design Exploration Needed**: [Yes: {specific questions} | No]
 
 ### Verification Method
 - **Test method**: [exact command/tool/process — reference existing test infrastructure]
@@ -313,9 +313,9 @@ Be honest about your confidence. For each section, assess:
 
 - **HIGH**: Found exact pattern in codebase, product.md has clear guidance, similar feature exists
 - **MEDIUM**: Inferred from similar features or general patterns, reasonable assumptions
-- **LOW**: Multiple valid approaches, needs human input or creative exploration
+- **LOW**: Multiple valid approaches, needs human input or design exploration
 
-When confidence is LOW on a critical field (invocation location, success criteria), flag it explicitly in "Creative Exploration Needed" rather than guessing.
+When confidence is LOW on a critical field (invocation location, success criteria), flag it explicitly in "Design Exploration Needed" rather than guessing.
 
 ## Guidelines
 

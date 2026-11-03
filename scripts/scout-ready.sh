@@ -30,8 +30,8 @@
 #            a task that keeps spec
 #              plan                         no task file, or no phase that is not
 #                                           the template's placeholder
-#              design                       an open design (## Creative Phases) and
-#                                           no .sparkle/creative/<slug>-* document
+#              design                       an open design (## Design Decisions) and
+#                                           no .sparkle/design/<slug>-* document
 #              build missing-evidence <n>   phase n is ticked with no Trust Ledger block
 #              build gate <n>               phase n's phase_gate is not answered
 #              build changes-requested <n>  phase n's gate answer was no
@@ -224,7 +224,7 @@ step_of() {
       esac
     done < <(printf '%s\n' "$task" | awk -f "$SCRIPT_DIR/lib/task-phases.awk")
     [ "$real" = 1 ] || { printf 'plan'; return; }
-    if [ "$design" = 1 ] && ! is_dropped "$dropped" design && ! git -C "$ROOT" ls-tree --name-only "$b" .sparkle/creative/ 2>/dev/null \
+    if [ "$design" = 1 ] && ! is_dropped "$dropped" design && ! git -C "$ROOT" ls-tree --name-only "$b" .sparkle/design/ 2>/dev/null \
          | sed 's#.*/##' | awk -v p="$s-" 'index($0, p) == 1 { f = 1 } END { exit (f ? 0 : 1) }'; then
       printf 'design'; return
     fi

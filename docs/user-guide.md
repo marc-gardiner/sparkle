@@ -238,7 +238,7 @@ Sparkle reads everything it knows about your product and codebase, then drafts a
 
 **3. Design it, if needed.**
 
-When the task is a decision Scout split out, or the plan found something still unclear, Sparkle runs a **creative phase**:
+When the task is a decision Scout split out, or the plan found something still unclear, Sparkle runs a **design decision**:
 
 ```
 /sparkle:design reset-request-form

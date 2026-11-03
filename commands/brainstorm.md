@@ -97,7 +97,7 @@ the `chore/sparkle-admin` tip, and in-flight branches from discovery — on conf
 started from an existing `feat-slug`, reuse it (no new feature created).
 
 ### B. Write the design doc
-Write `.sparkle/creative/<feat-slug>-design.md` capturing the conversational design:
+Write `.sparkle/design/<feat-slug>-design.md` capturing the conversational design:
 approaches considered, the decision, and rationale (the conversational equivalent of a
 `/sparkle:design` output), plus the facts already agreed — invocation, success message,
 persistence, verification — that the Spec Writer will need later. `/sparkle:spec` passes this
@@ -125,7 +125,7 @@ its work, and `/sparkle:close` opens that task's PR (invariant 5).
 BRAINSTORM COMPLETE
 
 Feature:   <feat-slug> (<feature name>)
-Design:    creative/<feat-slug>-design.md
+Design:    design/<feat-slug>-design.md
 Graph:     roadmap/<feat-slug>.md — <n> task(s), on chore/sparkle-admin
 Next task: <slug>
 

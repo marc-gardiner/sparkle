@@ -56,7 +56,7 @@ The orchestrator provides:
    - `.sparkle/technology.md` — for context-light tech callouts (only when relevant) AND § External Services + § API & Communication (concrete external integrations + the system's own exposed APIs which become inbound boundaries for programmatic personas)
    - `.sparkle/architecture.md` — § Integration Patterns (architectural-level integration descriptions)
 4. **Existing journey docs** — orchestrator pre-globs:
-   - `.sparkle/creative/*-user-journey.md`
+   - `.sparkle/design/*-user-journey.md`
    - `.sparkle/e2e-journeys/*.md`
 5. **Run metadata** — `run_id`, plugin version, timestamp
 6. **Output path** — `.sparkle/c4/c4-context.md`
@@ -109,7 +109,7 @@ Features are typically derivable by reading container interfaces. The lean `c4-c
 ### Step 5: User Journeys
 
 Surface existing journey docs:
-- `.sparkle/creative/<TASK>-*-user-journey.md` — task-scoped journeys
+- `.sparkle/design/<TASK>-*-user-journey.md` — task-scoped journeys
 - `.sparkle/e2e-journeys/<id>.md` — cross-task / persistent journeys
 
 For each:

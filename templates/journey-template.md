@@ -7,7 +7,7 @@
 Hand-authored, reusable, cross-task. Use this template when a journey through
 the product is worth walking on every E2E run — not tied to one task's
 lifetime. For a journey scoped to a single task's build, `/sparkle:design`
-generates one under `.sparkle/creative/<slug>-*-user-journey.md` instead; this
+generates one under `.sparkle/design/<slug>-*-user-journey.md` instead; this
 template is not that.
 
 ---

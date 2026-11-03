@@ -83,7 +83,7 @@ the rows carry different tiers; that holds for the three `/sparkle:ignite` rows.
 
 ## Subagent Model Selection
 
-### Creative Phase Subagents
+### Design Decision Subagents
 
 These are registered agents; their tier is in their own frontmatter. The rationale:
 

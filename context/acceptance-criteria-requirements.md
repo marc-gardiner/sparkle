@@ -155,7 +155,7 @@ The **Spec Writer Agent** produces initial acceptance criteria as part of the fe
 
 ### During /sparkle:design (User Journey Phase — if flagged)
 
-When creative exploration is needed, the User Journey Design Agent:
+When design exploration is needed, the User Journey Design Agent:
 1. Refines and expands acceptance criteria from the Spec Writer's draft
 2. Adds criteria for design decisions that were flagged as LOW confidence
 3. Produces the full set of acceptance criteria with verification checklists
@@ -355,7 +355,7 @@ For features involving backend services/workers/AI:
 
 Acceptance criteria are initially generated in: `.sparkle/tasks/<slug>.md` (Specification section, by Spec Writer Agent)
 
-If creative phase runs, expanded criteria live in: `.sparkle/creative/<slug>-{feature}-user-journey.md`
+If design decision runs, expanded criteria live in: `.sparkle/design/<slug>-{feature}-user-journey.md`
 
 They are tracked in: `.sparkle/tasks/<slug>.md` (linked to implementation tasks)
 

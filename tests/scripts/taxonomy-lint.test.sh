@@ -43,7 +43,7 @@ slug: sample-task
 ## Specification
 
 **Work Item Type**: NFR Infrastructure
-**Creative Exploration Needed**: No
+**Design Exploration Needed**: No
 
 ### Verification Method
 - **Test method**: bash tests/run.sh
@@ -403,7 +403,7 @@ t "T-009: every section the shipped surface writes is accepted"
 ## Completed Bug Fixes
 ## Implementation Notes
 ## Out of Scope
-## Creative Phases
+## Design Decisions
 ## Guard & Recovery Log
 ## Trust Ledger
 "
