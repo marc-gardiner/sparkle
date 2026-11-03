@@ -217,7 +217,7 @@ sparkle/
 │   ├── rules-safety-guard.sh    # safety scan over user-supplied agent-rule files
 │   ├── rules-index.sh           # builds agent-rules-index.md — the whole of /sparkle:rules-index
 │   ├── critique-paste-guard.sh  # non-canonical-token scan over pasted external critique
-│   ├── agent-registry-guard.sh  # agents/*.md frontmatter vs. their dispatch sites; --map prints the capability map
+│   ├── agent-registry-guard.sh  # agents/*.md frontmatter vs. their dispatch sites, and no agent .md in a subfolder; --map prints the capability map
 │   ├── model-tier-lint.sh       # an agent's frontmatter tier vs. its table row, its dispatch literals and the model map's start
 │   ├── command-table-check.sh   # CLAUDE.md's command table vs. commands/*.md: a row per command, Purpose equal to its description:
 │   ├── task-model.sh            # the task's model and effort from Scout's graph, and a warning when a user setting overrides them

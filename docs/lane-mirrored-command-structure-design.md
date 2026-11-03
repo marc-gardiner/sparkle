@@ -29,7 +29,8 @@ nothing the graph acts on. **`.sparkle/creative/` keeps its name**, because it i
 of a task-file schema cluster (`taxonomy://TASK_SECTIONS`, `taxonomy://CREATIVE_PHASE_TYPE`)
 that `scripts/taxonomy-lint.sh` gates `/sparkle:plan` and `/sparkle:build` on; renaming the
 directory alone splits one vocabulary across two names, and renaming the cluster invalidates
-every task file ever written. Tracked as its own ROADMAP item under Phase 52.*
+every task file ever written. Tracked as its own ROADMAP item under Phase 52, and since
+2026-11-03 under Phase 65 (Vocabulary audit).*
 
 ## Context
 
@@ -394,7 +395,8 @@ and the rest, or flat-rename if the test says nesting doesn't work, and update t
 references.
 
 **Follow-up sessions — Phase 3:** blocked on D3's one-hour `skills/`-layout test, which is
-now a tracked ROADMAP item rather than an assumption. If lane folders win, classify and move the
+now a tracked ROADMAP item rather than an assumption. *(Dropped 2026-11-03 with the test:
+Phase 97 removed the lanes this reorg would sort by. See ROADMAP.md § Dropped.)* If lane folders win, classify and move the
 100+ `context/` and `templates/` files per the grep-classification rule above; if
 per-command directories win, the reorg is a different shape entirely. Either way, update
 the remaining `${CLAUDE_PLUGIN_ROOT}` references and sweep

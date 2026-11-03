@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [17.0.3] - 2026-11-03
+
+`scripts/agent-registry-guard.sh` now fails when an agent file sits in a subfolder of `agents/`.
+Before, such a file was skipped without a word: the guard only read `agents/*.md`. ROADMAP.md
+Phase 52 is closed.
+
+### Fixed
+
+- **`scripts/agent-registry-guard.sh` A3: an agent `.md` in a subfolder of `agents/` fails the
+  gate.** A1 and A2 glob `agents/*.md`, so a file moved to `agents/<dir>/` at any depth dropped
+  out of both checks, and Claude Code makes the subfolder part of the agent's name, so
+  `sparkle:<file>` would not reach it either. A3 names each such file. A loud failure, not
+  recursion, per `docs/design-records/2026-11-02-agent-fold-design.md` § 8. Non-`.md` files in
+  a subfolder register no agent and are not flagged. A tree whose only agents are in subfolders
+  is a FAIL naming them, not the "no agent files" usage error. Five new cases in
+  `tests/scripts/agent-registry-guard.test.sh`; `tests/mutants/agent-registry-guard.tsv` holds
+  five breaks of the check, all killed.
+
+### Changed
+
+- **ROADMAP.md Phase 52 closed (Marc, 2026-11-03).** The auto-build rebuild condition moved, word
+  for word, into § Dropped's *Unattended-mode hardening* entry; the task-file `creative` →
+  `design` rename moved to Phase 65 (Vocabulary audit), noting its cost only grows; the
+  `skills/`-layout test was dropped, since the lane-folder reorg it gated was superseded by Phase
+  97, and Phase 79 gained a line on whether its new files are commands or skills. The queue
+  renumbers from Phase 65.
+
 ## [17.0.2] - 2026-11-03
 
 `/sparkle:build`, `/sparkle:spec` and the TDD agent carry about 4 KB less text: history notes,
