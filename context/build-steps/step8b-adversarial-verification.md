@@ -27,6 +27,7 @@ Attack: [PHASE NAME] (phase [N] of [TOTAL])
 
 ## Working Directory
 WORKTREE (write ALL files here, absolute paths only): [WORKTREE_PATH]
+slug: <slug>
 
 ## Phase diff
 Base ref: [the commit this phase started from — diff with `git diff <base>...HEAD`]

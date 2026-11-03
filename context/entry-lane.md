@@ -47,7 +47,7 @@ A step whose condition holds is not run. Nothing records that it was skipped.
 | Slug resolution | no slug argument and none inferable — `ignite`, `doctor`, `roadmap`, `c4`, `rules-index` |
 | The branch sync | the work item branch is already current with its base |
 | The checkout | as slug resolution |
-| The phase gate | the command has no Phase Gate section — `go`, `doctor`, `roadmap`, `research`, `brainstorm`, `rules-index`, `task`, and the `build` dispatcher |
+| The phase gate | the command has no Phase Gate section — `go`, `doctor`, `roadmap`, `research`, `brainstorm`, `rules-index`, `task` |
 | The rules-index check | `.sparkle/agent-rules/*.md` is empty |
 
 ---

@@ -80,7 +80,7 @@ You will be provided with:
 
 ## System Patterns Context (MANDATORY)
 
-The orchestrator injects a **SYSTEM PATTERNS** block into your dispatch prompt
+The session that dispatches you injects a **SYSTEM PATTERNS** block into your dispatch prompt
 (read once per build, per `${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md`
 Rule 2). **Use that inline block — do NOT read `.sparkle/standards.md`
 yourself.** Only if the block is absent from your prompt should you read the file
@@ -355,7 +355,7 @@ case — reading it *is* the investigation, and the record stays short and hones
 than being inflated to look like one.
 
 **Per iteration, append the record to `.sparkle/.test-logs/tdd-[PHASE_SLUG]-iter-[N].md`**
-(create the directory if needed). The build orchestrator runs
+(create the directory if needed). The session that dispatched you runs
 `scripts/investigation-guard.sh` over these logs before accepting your return, so a fix
 with no diagnosis behind it fails the step rather than passing quietly. The shape is
 `iron-law.md`'s; nothing here overrides it:
@@ -392,7 +392,7 @@ and the file the root cause lies in, if you know it; the caller decides from tha
 
 ## Naming Conventions
 
-When the orchestrator passes a `NAMING CONVENTIONS:` block:
+When the dispatching session passes a `NAMING CONVENTIONS:` block:
 - Use canonical surface forms in test names, fixtures, assertions, comments, AND
   new code identifiers (classes, functions, variables, enums, fields, docstrings).
 - Bounded-context entries: use the BOUNDED form for the relevant component.

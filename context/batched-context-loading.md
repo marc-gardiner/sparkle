@@ -33,7 +33,7 @@ phase do not each pay a cold read of the same `standards.md`. Injected blocks
 belong in the **cacheable stable prefix** (`${CLAUDE_PLUGIN_ROOT}/context/cacheable-prompt-layout.md`):
 byte-stable, first, cacheable across dispatches; the variable task data stays last.
 
-### What the orchestrator injects (build phase)
+### What the build session injects (build phase)
 
 | Document | Injected into | Source read once from |
 |---|---|---|

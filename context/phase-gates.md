@@ -175,8 +175,8 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
    - It fails when a ticked phase has no `## Trust Ledger` block (no record that its
      verifier, standards and adversarial steps ran), or when a block's `phase_gate` is
      not `approved`. Obey the exit code; there is no override flag.
-   - `commands/build.md` Step 2.4 runs the same script before dispatching and asks the
-     human for a `pending` or `changes-requested` verdict first, so reaching this
+   - `commands/build.md` Step 0.4 runs the same script just before this gate and asks
+     the human for a `pending` or `changes-requested` verdict first, so reaching this
      check with one means that step was skipped. On exit 1:
      ```
      PHASE GATE FAILED: <slug> has a built phase that is not approved.

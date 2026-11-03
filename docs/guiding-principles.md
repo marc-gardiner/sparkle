@@ -227,7 +227,7 @@ behind a pointer what only some branches reach.
 **Why**: Push too little down and the file's top bloats past what any single run needs;
 push too much down and the agent never sees material it actually needed inline. Sparkle
 already applies this instinctively — `context/build-steps/` is exactly the
-disclosed-reference tier for `build-orchestrator-agent.md`'s per-step detail — but the
+disclosed-reference tier for `commands/build.md`'s per-step detail — but the
 branching test itself (does *every* invocation need this, or only some) has not been the
 stated criterion for a split; raw size has (`ROADMAP.md` Phase 26/4a's "files over 1,000
 lines").

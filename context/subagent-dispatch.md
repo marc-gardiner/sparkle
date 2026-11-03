@@ -1,7 +1,7 @@
 # Subagent Dispatch Discipline (control-flow contract)
 
-**All Sparkle orchestration is synchronous.** Every tier — `/sparkle:build` →
-build-orchestrator → workers — dispatches a child, the dispatch call **blocks**, and
+**All Sparkle orchestration is synchronous.** Every dispatcher — the `/sparkle:build`
+session → its workers, and every other command the same way — dispatches a child, the dispatch call **blocks**, and
 the child's structured **Return Contract comes back as the tool result**. You consume
 that return value directly. There is no other completion signal, and you never
 stop-and-wait for one.
@@ -16,7 +16,7 @@ one place a Claude-Code-specific behavior — the Agent/Task tool's background-b
 scheduling — is written down as a dependency instead of assumed. It is also the single
 largest surface a port to another harness would have to rebuild: the blocking-dispatch
 + structured-Return-Contract pattern this file specifies threads through
-`agents/build-orchestrator-agent.md` and every `context/build-steps/*.md` worker
+`commands/build.md` and every `context/build-steps/*.md` worker
 dispatch (§ Applies to below). A future audit or port starts here instead of
 rediscovering the pattern site-by-site.
 `benchmark/harness.py`'s external-driver design — shelling out to the CLI per phase
@@ -85,7 +85,7 @@ it **without** backgrounding:
 
 Because dispatch is synchronous, **a subagent is never "RUNNING" across sessions.**
 Either the dispatch returned (its work is captured, and — for build workers — its
-artifacts were committed at the phase boundary) or the orchestrator was killed
+artifacts were committed at the phase boundary) or the dispatching session was killed
 mid-dispatch, in which case the child died with it and left **no committed
 artifacts**. Running the command again therefore never reattaches to a live child and
 never polls an agent ID: it reads what is on the branch (the task file, plus which
@@ -95,7 +95,7 @@ stops part-way).
 
 ## Why (the deadlock mechanism, for context)
 
-The orchestrator tiers were authored against an older synchronous model ("dispatch →
+Sparkle's dispatchers were authored against an older synchronous model ("dispatch →
 wait for the return → act on it"). The Agent/Task tool later became **background by
 default**. Under that default, "wait for the return" is a contract the harness no
 longer honors on its own: the child runs detached, and re-invoking a *stopped*
@@ -108,7 +108,7 @@ the original contract and removes every fragile bridge at once.
 
 ## Applies to
 
-Every dispatch in `agents/build-orchestrator-agent.md` and every
+Every dispatch in `commands/build.md` and every
 `context/build-steps/*.md` worker dispatch (step3 TDD, step7
 verifier, step8 code review, step9 documentation, plus the Recovery-Ladder
 re-dispatches). Step 0.5 dispatches nothing: it runs `scripts/worktree-setup.sh`

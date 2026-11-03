@@ -3,7 +3,7 @@
 # subagent dispatch that ran, for scripts/commit-guard.sh C6 (ROADMAP.md Phase 96).
 #
 # The record is the evidence that the TDD, verifier, standards and adversarial
-# agents actually ran, rather than the orchestrator doing their steps itself and
+# agents actually ran, rather than the build session doing their steps itself and
 # saying so. These cases moved here from workflow-transition-guard.test.sh when the
 # record left that hook (ROADMAP.md Phase 97), and run against the same JSON a
 # PostToolUse event carries (https://code.claude.com/docs/en/hooks#posttooluse-input).
@@ -127,6 +127,9 @@ t "an indented 'slug:' line counts; 'slug:' inside a sentence does not"
   OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print "slug=[" $3 "]"}'); STATUS=$?
   expect_out "slug=[build-slug]"
 
+# Git for Windows' sed drops a CR before a newline by itself, so on Windows this
+# passes with or without the hook's `tr -d '\r'`; on Linux the `tr` is what passes it
+# (tests/mutants/fold3-orchestrator.tsv marks that break only:linux).
 t "a CRLF prompt still matches the 'slug:' line"
   repo=$(on_branch task/other)
   fire "$repo" "$(agent_call sparkle:build-tdd-agent "$(printf 'slug: build-slug\r\nWrite the tests.\r\n')")"

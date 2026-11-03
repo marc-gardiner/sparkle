@@ -123,19 +123,19 @@ status: INITIALIZED
 ## Trust Ledger
 
 <!--
-  One block per build phase. /sparkle:build's orchestrator agent writes every
-  field except phase_gate at Step 10 and commits it with the phase; phase_gate
-  starts `pending` because the orchestrator never talks to a human
-  (agents/build-orchestrator-agent.md § Execution Model). The dispatcher
-  (commands/build.md Step 5) fills phase_gate in a small follow-up commit once
-  it has the human's answer — the same phase's own block, not a prior one.
+  One block per build phase. The /sparkle:build session writes every field
+  except phase_gate at Step 10 and commits it with the phase; phase_gate
+  starts `pending` because the phase commit is pushed before the human is
+  asked. Step 12 of commands/build.md fills phase_gate in a small follow-up
+  commit once it has the human's answer — the same phase's own block, not a
+  prior one.
   APPEND-ONLY beyond that — never edit a prior phase's block. Every field
   traces to a process that ran (the verifier, the standards agent, the
   adversarial verifier, the human phase gate) — grounded evidence, not a
   self-report. /sparkle:close reads this back to assemble the trust package that
   makes the human merge decision cheap (ROADMAP.md Phase 62). Absent until the
   first phase is built.
-  Contract: ${CLAUDE_PLUGIN_ROOT}/agents/build-orchestrator-agent.md § Trust Ledger.
+  Contract: ${CLAUDE_PLUGIN_ROOT}/context/build-steps/step10-memory.md § The Trust Ledger block.
 -->
 
 ```yaml
@@ -149,6 +149,6 @@ status: INITIALIZED
     adversarial_tests_discarded: 0
     defects_found: 0
   deliberately_not_tested: []
-  phase_gate: {verdict: pending}   # filled by commands/build.md Step 5 once the human answers
+  phase_gate: {verdict: pending}   # filled by commands/build.md Step 12 once the human answers
                                     # → {verdict: approved|changes-requested, by: human, at: [ISO-8601 UTC][, note: "..."]}
 ```

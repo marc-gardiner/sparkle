@@ -29,7 +29,7 @@ to every subagent in its dispatch prompt.
 ## Architecture Overview
 
 ```
-/sparkle:design <slug> (Orchestrator)
+/sparkle:design <slug> (this session)
     │
     ├── Task Agent: User Journey Design
     │   └── Writes: .sparkle/creative/<slug>-*-user-journey.md
@@ -141,7 +141,7 @@ The flag is informational — does NOT block the workflow.
 
 ### Step 3: For Each Required Creative Phase, Spawn a Subagent
 
-Use the **Task tool** with the native `subagent_type: "sparkle:design-<phase>-agent"` (see each phase below) to spawn specialized design agents. Each agent's methodology is its **system prompt** (framework-loaded and cached) — the orchestrator does NOT paste or read it.
+Use the **Task tool** with the native `subagent_type: "sparkle:design-<phase>-agent"` (see each phase below) to spawn specialized design agents. Each agent's methodology is its **system prompt** (framework-loaded and cached) — this session does NOT paste or read it.
 
 **CRITICAL**: Each Task agent call's `prompt` carries ONLY the variable task context:
 1. The relevant task context from `.sparkle/tasks/<slug>.md` (the branch-tip content already in hand — paste it; agents must not re-read Sparkle files from arbitrary working trees)

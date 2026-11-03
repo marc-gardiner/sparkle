@@ -21,7 +21,7 @@ map is not.
 
 ## capability://SHAPES
 
-Seven shapes, closed. The test a shape has to pass: **two agents sharing a shape are a
+Six shapes, closed. The test a shape has to pass: **two agents sharing a shape are a
 plausible merge**, and two agents in different shapes are not. A vocabulary that fails that
 test is grouping by topic, not by capability.
 
@@ -33,7 +33,6 @@ test is grouping by topic, not by capability.
 | `author` | Writes a new artifact from context and judgment | No corpus to extract from and no siblings to merge — the content did not exist anywhere first |
 | `verify` | Re-derives a claim independently and returns a verdict | Changes nothing it inspects; the output is a judgment about work already done |
 | `mutate` | Changes the repository — source, tests, docs at declared markers, or the working tree | The only shape that writes **outside `.sparkle/`** |
-| `orchestrate` | Dispatches other agents and assembles their results | Holds no work of its own; the only shape granted `Task` |
 
 ALLOWED SHAPES (exact strings, case-sensitive):
 
@@ -44,15 +43,21 @@ aggregate
 author
 verify
 mutate
-orchestrate
 ```
 
 The review that opened this work (`ROADMAP.md` Phase 58, now in `CHANGELOG.md`) proposed five
 candidates — walk, extract, aggregate, author, verify — and asked for them to be confirmed
 against the real roster rather than assumed. Confirming them added two: `mutate` and
-`orchestrate`. Ten agents write to the repository or dispatch other agents, and neither of
+`orchestrate`. Ten agents wrote to the repository or dispatched other agents, and neither of
 those is *authoring an artifact from evidence*; filing them under `author` would have hidden
 the one distinction with a security consequence, which is the shape that touches source code.
+
+`orchestrate` was dropped in v16.4.0, when its last member, `build-orchestrator-agent`, was
+folded into `/sparkle:build` (`docs/design-records/2026-11-02-agent-fold-design.md` § 7). **With
+it gone, no Sparkle agent holds `Task` (or `Agent`), so no agent can dispatch another: only a
+command's session dispatches.** `tests/scripts/agent-registry-guard.test.sh` pins both halves:
+the shipped map has no `orchestrate` heading, and every agent lists its tools without `Task` or
+`Agent`. Bringing the shape back means reopening that property on purpose.
 
 ---
 
@@ -66,7 +71,6 @@ AGENT SHAPES (agent -> shape):
 ```
 build-adversarial-verifier-agent  mutate
 build-documentation-agent         mutate
-build-orchestrator-agent          orchestrate
 build-standards-agent             verify
 build-tdd-agent                   mutate
 build-verifier-agent              verify
@@ -113,9 +117,10 @@ rounded off. Five, as classified above:
   into source *and* authors Sparkle docs. Filed under the wider capability: writing to source
   is what constrains its tool grant, and a reader checking "which agents can touch code" must
   find it.
-- **`research-framing-agent` — filed `author`, half `orchestrate`.** Its artifact is a routing
+- **`research-framing-agent` — filed `author`, but a router.** Its artifact is a routing
   decision (which lanes activate), not a document about the problem. It is the only agent
-  whose output changes which other agents run without itself dispatching them.
+  whose output changes which other agents run without itself dispatching them. (It was
+  "half `orchestrate`" until that shape was dropped in v16.4.0.)
 - **`c4-annotator-agent` and `c4-backlink-agent` — filed `mutate`, but the narrowest kind.**
   They edit only between declared markers, only in `.sparkle/` docs, and never touch source —
   the one pair in `mutate` that the shape's own distinguishing clause ("writes outside

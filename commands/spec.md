@@ -343,7 +343,7 @@ Then explore the codebase to find:
 ## Output
 Write the Specification section following your methodology template.
 Save directly to: .sparkle/tasks/<slug>.md
-(in the active feature/<slug> checkout — the orchestrator commits it;
+(in the active feature/<slug> checkout — this session commits it;
 add the ## Specification section after the Task Description section)
 
 Be concrete. Reference actual files and patterns from the codebase.
@@ -417,7 +417,7 @@ Remaining violations:
 
 Resolution options:
   A. Accept the suggested canonical mappings by replying "apply mappings" — the
-     orchestrator will apply the Hint suggestions and re-run the linter once more.
+     session will apply the Hint suggestions and re-run the linter once more.
      The linter still decides; applying a hint is a new draft to be re-checked,
      never a waiver of the violation it came from.
   B. Amend canonical-taxonomy.md to add a new prefix (for genuinely novel categories)
