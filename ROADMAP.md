@@ -120,8 +120,9 @@ The front groups may need a test project bigger than Hello World (Phase 14).
 | 58 | 34 — Vendor neutrality | One audit item, when skills grow past one file. |
 | 59 | 49 — Human-centered docs | "It's working if" and common questions per command group. |
 | 60 | 51 — Leading words registry | Documents only the terms 65 kept. |
+| 61 | 104 — Windows in CI | Not a problem yet (Marc, 2026-11-03). Moved out of 54. |
 | | **The last step** | |
-| 61 | 101 — Hello World re-record | Re-record the baselines once everything above is clear. |
+| 62 | 101 — Hello World re-record | Re-record the baselines once everything above is clear. |
 
 ---
 
@@ -1716,16 +1717,6 @@ proposed fix as a hypothesis, not an instruction.
       would have caught BUG-17 outright (SC2064) and flagged BUG-20's vicinity (SC2086).
       One line in the workflow; it is a continuous gate, which is why it belongs in CI
       rather than in a hunt.
-- [ ] **Run the suite on Windows in CI, or accept that nothing does.** Fixing the 25 above
-      makes the suite green on Windows *today*; nothing keeps it that way. Every one of
-      those failures existed because `.github/workflows/tests.yml` runs `ubuntu-latest`
-      and nothing else. Adding `windows-latest` to a matrix is a few lines, but it was
-      deliberately **not** bundled into the fix: the suite was verified green on this
-      machine's Git Bash, and GitHub's Windows image is a different layout again
-      (its `jq`, its Git Bash, its Python), so a job added blind would likely land red on
-      the next PR — and a CI job people learn to ignore is worse than none. Verify the
-      suite against that image first, then add the job. Until then `tests/README.md`
-      states plainly that Windows is unverified by CI.
 
 **Areas the sweep did not cover**, so a second pass has a starting point rather than
 re-deriving one: `scripts/lib/*.awk` (Scout's graph and task-phase parsers, written after the hunt),
@@ -4185,6 +4176,24 @@ config key is `close_strategy`. See `CHANGELOG.md` 18.0.0.
 *Memory*, *entry lane*, *metadata lane*, *term pack* and *archive* as a verb are gone from the
 plugin: `context/sparkle-manifest.md`, `context/ignite/refresh.md`, `context/preflight.md`, probe
 key `sparkle_exists`. See `CHANGELOG.md` 18.1.0.
+
+---
+
+## Phase 104 — Windows in CI: run the suite on Windows, or accept that nothing does
+
+Moved out of Phase 54 on 2026-11-03 (Marc): not a problem yet, so it waits at the back of the
+queue.
+
+- [ ] **Run the suite on Windows in CI, or accept that nothing does.** Phase 54 fixed 25
+      Windows failures and made the suite green on Windows *then*; nothing keeps it that
+      way. Every one of those failures existed because `.github/workflows/tests.yml` runs
+      `ubuntu-latest` and nothing else. GitHub's Windows image is a different layout again
+      from a developer's Git Bash (its `jq`, its Git Bash, its Python), so a job added blind
+      would likely land red — and a CI job people learn to ignore is worse than none. Verify
+      the suite against that image first, then add the job. The full suite takes about 3
+      hours on Windows, so the options are a manual or nightly job, a fast subset on PRs, or
+      accepting that CI covers POSIX only. Until then `tests/README.md` states plainly that
+      Windows is unverified by CI.
 
 ---
 
