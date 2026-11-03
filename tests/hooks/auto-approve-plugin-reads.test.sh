@@ -198,3 +198,41 @@ t "BUG-22 control: without realpath, a genuine plugin path is still approved"
     | PATH="$stub:$PATH" bash "$AUTO_APPROVE_HOOK" 2>&1)
   STATUS=$?
   expect_exit 0
+
+# ---------------------------------------------------------------------------
+# BUG-42  hooks/auto-approve-plugin-reads.sh — NOT a bug, pinned so it stays so
+#
+# Reported 2026-09-26 at lower confidence and never reproduced: a glob
+# character (`?`, `*`) in CLAUDE_PLUGIN_ROOT might act as a wildcard in the
+# `[[ == ]]` boundary check, so the hook would approve paths outside the root.
+# It does not: both comparisons quote "$NORMALIZED_ROOT", and inside [[ ]] a
+# quoted operand is matched literally whatever characters it holds. These cases
+# prove it, and tests/mutants/auto-approve-plugin-reads.tsv removes each quote
+# to show they go red when it is gone.
+# ---------------------------------------------------------------------------
+
+t "BUG-42: a '?' in the plugin root does not stand for another character below the root"
+  export CLAUDE_PLUGIN_ROOT="/plugin/r?ot"
+  OUTPUT=$(printf '%s' '{"tool_name":"Read","tool_input":{"file_path":"/plugin/rxot/secret"}}' \
+    | bash "$AUTO_APPROVE_HOOK" 2>&1)
+  STATUS=$?
+  expect_exit 0
+  expect_no_out "allow"
+
+t "BUG-42: a '?' in the plugin root does not stand for another character in the root itself"
+  export CLAUDE_PLUGIN_ROOT="/plugin/r?ot"
+  OUTPUT=$(printf '%s' '{"tool_name":"Read","tool_input":{"file_path":"/plugin/rxot"}}' \
+    | bash "$AUTO_APPROVE_HOOK" 2>&1)
+  STATUS=$?
+  expect_exit 0
+  expect_no_out "allow"
+
+t "BUG-42 control: a path under a root holding a literal '?' is still approved"
+  # Without this, the two cases above would also pass if a '?' simply broke
+  # path normalization and the hook stopped approving anything.
+  export CLAUDE_PLUGIN_ROOT="/plugin/r?ot"
+  OUTPUT=$(printf '%s' '{"tool_name":"Read","tool_input":{"file_path":"/plugin/r?ot/context/x.md"}}' \
+    | bash "$AUTO_APPROVE_HOOK" 2>&1)
+  STATUS=$?
+  expect_exit 0
+  expect_out '"behavior":"allow"'
