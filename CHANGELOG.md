@@ -24,7 +24,7 @@ you directly when it needs a decision, and asks you to approve the phase at the 
 orchestration now runs on your session's model, and on a multi-phase task the session carries
 each phase's worker returns unless you start a fresh one per phase. The dispatch record also
 files a build's workers under the right task when your main checkout sits on another task's
-branch. Not breaking, and no action is needed. Fold 3 of
+branch, and `/sparkle:task --full`, broken since v15.0.0, reaches the build again. Not breaking, and no action is needed. Fold 3 of
 `docs/design-records/2026-11-02-agent-fold-design.md`, the last of the four.
 
 ### Changed
@@ -81,6 +81,14 @@ branch. Not breaking, and no action is needed. Fold 3 of
   passed for work it did not get. The hole predates the fold; the fold made the session the
   dispatcher. Six new cases in `tests/hooks/dispatch-record.test.sh`; four breaks in
   `tests/mutants/fold3-orchestrator.tsv`.
+- **`/sparkle:task --full` reaches the build again.** Since v15.0.0 a no-spec task file has
+  no `## Implementation Roadmap`, and `/sparkle:build`'s phase gate check 1 refuses a task
+  without one ("Run /sparkle:spec first"), so `--full` stopped at the gate on every no-spec
+  task; the old orchestrator ran the same gate. With `--full`, `/sparkle:task` Step 4.2 now
+  writes a one-phase roadmap named for the graph entry's goal, and build's Step 0.5a uses the
+  main checkout as the build directory when the task's branch is checked out there (a no-spec
+  task builds on a direct branch, and `git worktree add` refuses a branch that is already
+  checked out). Found by the fold's first benchmark run.
 
 ### Removed
 

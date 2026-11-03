@@ -164,6 +164,11 @@ ELSE IF the discovery worktree map lists a worktree for the branch
     → Worktree confirmed. Keep worktreePath. Log "✓ Worktree present: <path>". Go to Step 1.
     → (The steady state for phases 2..N and any re-run of a phase.)
 
+ELSE IF the branch is checked out in the main repository itself (a no-spec task handed
+   over by `/sparkle:task --full` builds on a direct branch, not a worktree):
+    → worktreePath = the repository root. Go to Step 1. (`git worktree add` would refuse a
+      branch that is already checked out.)
+
 ELSE IF the branch does not exist at all (not in discovery, not local, not remote):
     → STOP: "❌ No feature/<slug> branch. Run /sparkle:spec first (or /sparkle:task for a no-spec task)."
 
