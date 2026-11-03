@@ -7,6 +7,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [18.1.0] - 2026-11-03
+
+The last five words the Phase 65 vocabulary audit retired are gone from the plugin. *Memory*
+collided with Claude Code's own memory, *entry lane* and *metadata lane* named lanes that no
+longer ship, *term pack* had no meaning outside Sparkle, and *archive* was the old name for
+closing a task. ROADMAP.md Phase 103.
+
+**Nothing a project owns moves.** The renamed paths and the probe key are the plugin's own. A
+project's existing `.sparkle/futures-ledger.md` keeps its old header line ("per archived task");
+only new ledgers get the new one, and nothing reads that line.
+
+| Was | Is now |
+|---|---|
+| `context/memory-manifest.md` | `context/sparkle-manifest.md` |
+| `context/ignite/memory-refresh.md` | `context/ignite/refresh.md` |
+| `context/entry-lane.md`, *the entry lane* | `context/preflight.md`, *the preflight* |
+| probe keys `memory_exists`, `porcelain_memory` | `sparkle_exists`, `porcelain_sparkle` |
+| *metadata lane* | *metadata branch* |
+| *term pack* | *glossary excerpt* |
+| *archive* (closing a task), *Archive Strategy* | *close-out*, *Close Strategy* |
+
+### Changed
+
+- **The three context files move with `git mv`**, and every citation follows: the commands,
+  `CLAUDE.md`, `README.md`, the templates, and `docs/` guides. `scripts/reference-guard.sh`
+  proves no path points at an old name.
+- **`templates/sparkle-probe.sh` prints `sparkle_exists` and `porcelain_sparkle`**, and
+  `context/ignite/ignite-flow.md` reads them. No fallback reads the old keys.
+  `tests/templates/sparkle-probe.test.sh` now also fails if `memory_exists` or
+  `porcelain_memory` comes back.
+- **`ignite-flow.md`'s § Scaffold the Dedicated `sparkle-metadata` Branch** is renamed together
+  with the citation in `commands/doctor.md`.
+- **Close-out prose and output say *close-out*.** `context/close/orphaned-files-cleanup.md`
+  ("CLOSE-OUT GATE", "Close-out aborted."), `context/close/merge-and-pr.md` and
+  `context/ignite/ignite-flow.md` ("Close Strategy", matching the `close_strategy` key),
+  `commands/close.md`'s close-out heading, `context/discovery.md` and `commands/go.md` (which
+  still listed the old `archive` command), and the comments and trend messages of
+  `scripts/futures-ledger.sh` and `scripts/structure-scan.sh`. `.sparkle/c4/archive/`,
+  `.sparkle/.archive-drift/` and `git archive` are not the verb and are unchanged.
+- **`ROADMAP.md` Phase 103 is done** and leaves the queue, which renumbers. Phase 51's dictionary
+  gains *preflight*.
+
 ## [18.0.0] - 2026-11-03
 
 The `creative` names are gone: the design step's task-file section, field, spec sub-header,

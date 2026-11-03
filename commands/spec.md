@@ -17,7 +17,7 @@ specify. Deltas for this command:
 
 - Slug resolution resolves a task slug from a graph, and may have to create the
   task file — see Step 0.0 and Step 0.1,
-  which are this command's own work and are not part of the shared lane.
+  which are this command's own work and are not part of the shared preflight.
 - The phase gate executes the **Phase Gate: /sparkle:spec** section of
   `phase-gates.md`.
 - The rules-index check reads the metadata branch rather than the working tree

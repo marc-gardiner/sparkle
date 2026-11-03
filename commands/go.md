@@ -19,12 +19,12 @@ is a query — it reports where work is, it does not move it. Deltas:
   Policy). `--offline` skips it with a `WARNING: cached refs only` banner.
 - The clean-tree check does not apply — bare `go` and `status` write nothing.
 - `cleanup` is the exception: it performs worktree cleanup, so it runs the
-  full lane.
+  full preflight.
 
 When inference dispatches to a mutating command (build/reflect/close), that
 command runs its own preflight — do not skip it on the grounds that this one
 already ran. Discovery does not run twice in one session (`preflight.md` § When a
-step does not apply); the rest of the lane is about the work item, which `go` did not
+step does not apply); the rest of the preflight is about the work item, which `go` did not
 resolve.
 
 ---

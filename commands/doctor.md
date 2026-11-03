@@ -12,7 +12,7 @@ Validates the project's Sparkle git and configuration state and reports green/ye
 ## Entry
 
 **Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`.** Doctor
-is read-only and names no work item, so most of the lane does not apply: the
+is read-only and names no work item, so most of the preflight does not apply: the
 clean-tree check (doctor *reports* dirty Sparkle edits rather than refusing over
 them), and slug resolution, the branch sync and the checkout.
 

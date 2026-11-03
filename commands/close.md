@@ -323,7 +323,7 @@ If any files were changed, run `/sparkle:rules-index` to update the agent-rules 
 
 ---
 
-### The close-out — Archive Docs, Freshness Checks, Futures Ledger, Mark Complete, Route Bookkeeping (TASK CLOSE-OUT ONLY)
+### The close-out — Close-Out Docs, Freshness Checks, Futures Ledger, Mark Complete, Route Bookkeeping (TASK CLOSE-OUT ONLY)
 
 #### Create Task Close-Out
 
