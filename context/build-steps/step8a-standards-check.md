@@ -75,7 +75,7 @@ After the Standards Agent completes, parse the Security Section from its output:
    - Re-run the Standards Agent to verify fixes
 
 2. **DEDICATED-TASK Upgrades:**
-   - For each DEDICATED-TASK recommendation, append to `.sparkle/product.md` — **Core State** (branch-routing.md § Sparkle File Taxonomy). When collapsed (`pr_target == metadata_branch`), write it in the feature-branch checkout; it rides the feature branch to `metadata_branch` via the archive PR. When split, route this append to `metadata_branch` (via `chore/sparkle-admin`) so it does not land on `pr_target`/dev where product truth is not read:
+   - For each DEDICATED-TASK recommendation, append to `.sparkle/product.md` — **Core State** (branch-routing.md § Sparkle File Taxonomy). When collapsed (`pr_target == metadata_branch`), write it in the feature-branch checkout; it rides the feature branch to `metadata_branch` via the close-out PR. When split, route this append to `metadata_branch` (via `chore/sparkle-admin`) so it does not land on `pr_target`/dev where product truth is not read:
      ```markdown
      ## Security Debt (Auto-Generated)
 

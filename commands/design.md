@@ -9,7 +9,7 @@ Orchestrates structured design exploration using specialized subagents. Each des
 
 ## Entry
 
-**Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`**, then
+**Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`**, then
 do the design work below. Deltas for this command:
 
 - **Every step applies.** Design works on an existing feature branch, so

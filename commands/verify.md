@@ -16,7 +16,7 @@ It does one job. The checks that read the code — lint, types, build, tests —
 
 ## Entry
 
-**Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md` up to its phase gate,
+**Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md` up to its phase gate,
 choose the mode (§ Step 0.2 below), then run the phase gate that mode names.** Verify writes a
 report, so it is a mutating invocation, and the deltas are:
 
@@ -41,7 +41,7 @@ Classify by argument parsing alone — no bash, no tool call.
 
 | `$ARGUMENTS` | Action |
 |---|---|
-| contains `--taxonomy` | Print the text below and **stop**. Do not run the entry lane. |
+| contains `--taxonomy` | Print the text below and **stop**. Do not run the preflight. |
 | first token is `e2e` | Print the one-line notice below, drop the `e2e` token, and carry on with the rest. |
 | anything else (including empty) | Carry on. |
 

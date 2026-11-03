@@ -5,7 +5,7 @@ walk to run: a CLI, a library, an API, a script. It runs the project the way a u
 (the real command, a real request) and checks what comes back against the task's
 acceptance criteria. A web app with `.sparkle/e2e-config.md` gets `e2e.md` instead.
 
-`commands/verify.md` has already run the entry lane. This flow runs inline in the
+`commands/verify.md` has already run the preflight. This flow runs inline in the
 command's own session: no walker, no synthesizer, no new agent.
 
 It proves what `/sparkle:build` cannot: build's tests call the code from inside the
@@ -35,7 +35,7 @@ IF $ARGUMENTS names a task slug:
     CHECK the task file's `## Implementation Roadmap` has at least one phase. If not, STOP with:
     "PHASE GATE FAILED: <slug> has no implementation to verify. Run /sparkle:spec <slug> and
     /sparkle:build <slug> first."
-ELSE (journey-id, or nothing the entry lane could resolve):
+ELSE (journey-id, or nothing the preflight could resolve):
     STOP with: "Usage: /sparkle:verify <slug>. Without a browser walk, verify needs a task to
     take its acceptance criteria from."
 ```

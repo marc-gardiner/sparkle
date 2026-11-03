@@ -19,7 +19,7 @@ A hand-written `ux-patterns.md` is a **first-class supported input** to
 entirely; the scaffolded template leads with the cross-file consistency guardrail so
 hand authors see the rule on first contact.
 
-`commands/ignite.md` has already run the entry lane and classified the subcommand
+`commands/ignite.md` has already run the preflight and classified the subcommand
 before loading this file; the phase gate executed
 the **Phase Gate: /sparkle:ignite ux** section of `phase-gates.md`.
 

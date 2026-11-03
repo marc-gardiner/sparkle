@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The futures ledger: append one structural reading per archived task, and report
+# The futures ledger: append one structural reading per closed task, and report
 # which accumulated trends have crossed a leverage threshold (ROADMAP.md Phase 5).
 #
 # WHY A SERIES. A single structural reading is noise. Structure damage accumulates
@@ -33,7 +33,7 @@
 #
 # Exit 0 = ran (whether or not thresholds fired — a crossing is a finding, not a
 # failure), 2 = usage/error. There is deliberately no exit 1: this is a ledger, not
-# a gate, and nothing here may block an archive.
+# a gate, and nothing here may block a close-out.
 
 set -o pipefail
 
@@ -46,7 +46,7 @@ LEDGER="${1:-}"; MODE="${2:-}"
 HEALTH_DROP_POINTS=10     # health falling this far...
 HEALTH_DROP_WINDOW=5      # ...across this many entries
 IMPORT_LIMIT=15           # max imports on one file before it reads as a God object
-HOTSPOT_STREAK=3          # same file touched in this many consecutive archives
+HOTSPOT_STREAK=3          # same file touched in this many consecutive close-outs
 
 HEADER_1='| Date | Task | Health | Large | MaxLines | MaxImports | Test% | TODOs | Hotspots |'
 HEADER_2='|------|------|-------:|------:|---------:|-----------:|------:|------:|----------|'
@@ -90,7 +90,7 @@ case "$MODE" in
       {
         echo "# Futures Ledger"
         echo
-        echo "One structural reading per archived task, appended by \`/sparkle:close\`."
+        echo "One structural reading per closed task, appended by \`/sparkle:close\`."
         echo "Append-only: never edit or delete a row — the series IS the signal, and a"
         echo "corrected row destroys the trend it was correcting. \`git log\` is the timeline."
         echo
@@ -101,7 +101,7 @@ case "$MODE" in
         echo "Columns are the components, not just the score: a composite that only ever moves"
         echo "down cannot tell you which dimension is drifting. \`Large\` counts production files"
         echo "over the scanner's line limit; \`Hotspots\` are the production files that task"
-        echo "touched, which is what makes \"the same file, K archives running\" answerable."
+        echo "touched, which is what makes \"the same file, K close-outs running\" answerable."
         echo
         echo "$HEADER_1"
         echo "$HEADER_2"
@@ -149,12 +149,12 @@ l_hotspots=$(field "$last" 9)
 fired=0
 fire() { fired=$((fired + 1)); printf 'THRESHOLD %s | %s | %s\n' "$1" "$2" "$3"; }
 
-# T1 — a new file has crossed the large-file line since the previous archive.
+# T1 — a new file has crossed the large-file line since the previous close-out.
 if [ "$count" -ge 2 ]; then
   p_large=$(field "$prev" 4)
   if [ "${l_large:-0}" -gt "${p_large:-0}" ]; then
     fire T1-large-file-count "split-oversized-files" \
-      "production files over the line limit rose ${p_large} → ${l_large} since the last archive; the largest is now ${l_maxlines} lines"
+      "production files over the line limit rose ${p_large} → ${l_large} since the last close-out; the largest is now ${l_maxlines} lines"
   fi
 fi
 
@@ -191,11 +191,11 @@ if [ "$count" -ge "$HEALTH_DROP_WINDOW" ]; then
   drop=$(( ${b_health:-0} - ${l_health:-0} ))
   if [ "$drop" -ge "$HEALTH_DROP_POINTS" ]; then
     fire T4-health-slide "structural-health-review" \
-      "health fell ${b_health} → ${l_health} (−${drop}) across the last ${HEALTH_DROP_WINDOW} archives; read the component columns to see which dimension moved"
+      "health fell ${b_health} → ${l_health} (−${drop}) across the last ${HEALTH_DROP_WINDOW} close-outs; read the component columns to see which dimension moved"
   fi
 fi
 
-# T5 — the same production file in K consecutive archives. Three PRs each adding a
+# T5 — the same production file in K consecutive close-outs. Three PRs each adding a
 # near-duplicate helper are three clean diffs and one duplication problem; this is the
 # only reading that can notice.
 if [ "$count" -ge "$HOTSPOT_STREAK" ] && [ -n "$l_hotspots" ]; then
@@ -209,7 +209,7 @@ $recent
 EOF
     if [ "$hits" -ge "$HOTSPOT_STREAK" ]; then
       fire T5-recurring-hotspot "refactor-$(printf '%s' "$f" | tr '/.' '--' | tr -cd 'A-Za-z0-9-' | cut -c1-40)" \
-        "$f was touched in ${hits} consecutive archives — repeated edits to one file are the shape of a missing seam"
+        "$f was touched in ${hits} consecutive close-outs — repeated edits to one file are the shape of a missing seam"
     fi
   done
 fi

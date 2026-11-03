@@ -143,10 +143,10 @@ t "check: an empty ledger reports no trend rather than erroring"
   expect_out "no readings yet"
 
 # ---------------------------------------------------------------------------
-# T1 — large-file count rising between consecutive archives
+# T1 — large-file count rising between consecutive close-outs
 # ---------------------------------------------------------------------------
 
-t "T1: fires when the large-file count rose since the previous archive"
+t "T1: fires when the large-file count rose since the previous close-out"
   led="$TEST_TMP/t1.md"; mk_ledger "$led"
   row "$led" 90 2 600 9
   row "$led" 88 4 620 9
@@ -230,7 +230,7 @@ t "T4: stays quiet for a small drift across the same window"
   run_ledger "$led" check
   expect_no_out "T4-health-slide"
 
-t "T4: a big one-archive drop alone does not fire it — the window is the point"
+t "T4: a big one-close-out drop alone does not fire it — the window is the point"
   led="$TEST_TMP/t4c.md"; mk_ledger "$led"
   row "$led" 95 1 300 9
   row "$led" 60 1 300 9
@@ -244,13 +244,13 @@ t "T4: recovery inside the window does not fire it"
   expect_no_out "T4-health-slide"
 
 # ---------------------------------------------------------------------------
-# T5 — the same file in K consecutive archives
+# T5 — the same file in K consecutive close-outs
 #
 # Three PRs each adding a near-duplicate helper are three clean diffs and one
 # duplication problem. This is the only reading that can notice.
 # ---------------------------------------------------------------------------
 
-t "T5: fires when one file appears in three consecutive archives"
+t "T5: fires when one file appears in three consecutive close-outs"
   led="$TEST_TMP/t5.md"; mk_ledger "$led"
   row "$led" 90 1 300 9 "src/god.ts src/a.ts"
   row "$led" 90 1 300 9 "src/god.ts src/b.ts"
@@ -278,7 +278,7 @@ t "T5: a file touched three times but NOT consecutively does not fire"
 
 # Matching must be on the whole path. Under substring matching the bare `a.ts` in
 # the newest row would match the `src/a.ts` in the two before it, inventing a
-# three-archive streak out of two different files — and a threshold that invents
+# three-close-out streak out of two different files — and a threshold that invents
 # findings is the one failure mode that gets the whole ledger switched off.
 t "T5: matching is whole-path — a bare filename does not match a path ending in it"
   led="$TEST_TMP/t5d.md"; mk_ledger "$led"
@@ -290,7 +290,7 @@ t "T5: matching is whole-path — a bare filename does not match a path ending i
 
 # The other direction: the same path really repeated must still fire, so the fix for
 # the case above cannot be "never match anything".
-t "T5: the whole-path rule still fires on a genuine three-archive streak"
+t "T5: the whole-path rule still fires on a genuine three-close-out streak"
   led="$TEST_TMP/t5e.md"; mk_ledger "$led"
   row "$led" 90 1 300 9 "src/a.ts other.ts"
   row "$led" 90 1 300 9 "src/a.ts"
@@ -302,7 +302,7 @@ t "T5: the whole-path rule still fires on a genuine three-archive streak"
 # check with a pending reading
 # ---------------------------------------------------------------------------
 
-# So a caller can see what an archive WOULD report before committing the row.
+# So a caller can see what a close-out WOULD report before committing the row.
 t "check: a pending scan is evaluated as if it were the newest row"
   led="$TEST_TMP/pend.md"; mk_ledger "$led"
   row "$led" 90 2 300 9
@@ -324,7 +324,7 @@ t "check: a pending scan is NOT written to the ledger"
 # The ledger is not a gate
 # ---------------------------------------------------------------------------
 
-# A crossing is a finding, not a failure. If a threshold could fail an archive, the
+# A crossing is a finding, not a failure. If a threshold could fail a close-out, the
 # first false positive would get the whole mechanism switched off — and the ledger's
 # value is entirely in being uninterrupted across months.
 t "not-a-gate: every threshold crossing still exits 0"

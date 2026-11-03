@@ -12,7 +12,7 @@ engine is `${CLAUDE_PLUGIN_ROOT}/context/brainstorming.md`.
 
 ## Entry
 
-**Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.**
+**Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`.**
 Brainstorm ends by handing to `/sparkle:task` or `/sparkle:spec`, which do
 intake or planning themselves. Deltas:
 

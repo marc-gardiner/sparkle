@@ -13,7 +13,7 @@ This is the **admin-operations hub**: every mutating roadmap operation lands as 
 
 ## Entry
 
-**Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.** Roadmap
+**Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`.** Roadmap
 manages features and versions rather than work items, so slug resolution, the
 branch sync and the checkout do not apply. Deltas:
 

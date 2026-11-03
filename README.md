@@ -393,7 +393,7 @@ when its branch exists — so nothing has to be kept up to date by hand.
 #### `/sparkle:brainstorm`
 Turns an idea into an approved design through a guided, one-question-at-a-time conversation, then runs Scout on that design to split it into tasks.
 
-It loads saved knowledge up front (`product.md`, `standards.md` incl. Guiding Principles, `technology.md`, agent rules including `_learned/`, the roadmap, the c4 glossary, prior tasks/archives) to ground its questions and the final design.
+It loads saved knowledge up front (`product.md`, `standards.md` incl. Guiding Principles, `technology.md`, agent rules including `_learned/`, the roadmap, the c4 glossary, prior tasks/close-outs) to ground its questions and the final design.
 
 On approval — and only on approval — it writes two things through the rolling `chore/sparkle-admin` PR:
 - `.sparkle/design/<feat-slug>-design.md` — the agreed design, which `/sparkle:spec` later hands the **Spec Writer Agent** as its approved-design block, so each task's spec does not re-argue it
@@ -603,7 +603,7 @@ the Tracker** above). Multiple tasks can be in progress at once, each on its own
 
 Every command runs the same prologue first — context line, discovery, version check, clean-tree gate,
 slug, sync, branch, phase gate, rules index — written down once in
-`context/entry-lane.md`. A step that does not apply to an invocation (a read-only command
+`context/preflight.md`. A step that does not apply to an invocation (a read-only command
 needs no clean-tree check) is simply not run.
 
 ---
@@ -759,10 +759,10 @@ Purpose and when to use.
 
 ## Entry
 
-Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`, then go on to this
+Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`, then go on to this
 command's own first step. List only the deltas from the shared
 prologue that are true of THIS command (a guard that skips here, a value only this
-command supplies) — the prologue itself is authored once and lives in entry-lane.md,
+command supplies) — the prologue itself is authored once and lives in preflight.md,
 not restated per command.
 
 ---
@@ -912,7 +912,7 @@ claude --plugin-dir /path/to/sparkle
 
 **Command files:**
 - Run the shared prologue via `## Entry` (see § Adding a New Command above) — never
-  hand-roll a "Step 0: Check Prerequisites"; that's `context/entry-lane.md`'s job
+  hand-roll a "Step 0: Check Prerequisites"; that's `context/preflight.md`'s job
 - **Name the command's own remaining steps** with a plain, descriptive heading, never
   a "Step N.M" prefix. A
   numeric label tells a reader nothing until they've looked it up, and it rots

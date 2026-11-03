@@ -30,7 +30,7 @@ mk_refguard_fixture() { # mk_refguard_fixture <content> -> prints root
   # The path BUG-44's fixtures cite must actually exist IN THE FIXTURE ROOT —
   # reference-guard.sh resolves against the root it's given, never the real
   # sparkle repo this test runs from.
-  printf '# Entry Lane\n' > "$root/context/entry-lane.md"
+  printf '# Preflight\n' > "$root/context/preflight.md"
   printf '%s' "$1" > "$root/context/probe.md"
   printf '%s' "$root"
 }
@@ -70,13 +70,13 @@ t "BUG-43 control: the same declared-missing path in backtick (R2) form IS exemp
 # ---------------------------------------------------------------------------
 
 t "BUG-44: a real path immediately followed by an ellipsis still resolves"
-  root=$(mk_refguard_fixture 'Read ${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md... then continue.
+  root=$(mk_refguard_fixture 'Read ${CLAUDE_PLUGIN_ROOT}/context/preflight.md... then continue.
 ')
   run_cmd bash "$REFERENCE_GUARD" "$root"
   expect_exit 0
 
 t "BUG-44 control: the same path followed by a single period resolves"
-  root=$(mk_refguard_fixture 'Read ${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md.
+  root=$(mk_refguard_fixture 'Read ${CLAUDE_PLUGIN_ROOT}/context/preflight.md.
 ')
   run_cmd bash "$REFERENCE_GUARD" "$root"
   expect_exit 0

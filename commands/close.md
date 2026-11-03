@@ -19,7 +19,7 @@ When `pr_target == metadata_branch` (collapsed — the default), both land on th
 
 ## Entry
 
-**Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`**, then
+**Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`**, then
 run rule extraction, the close-out and the PR, in that order.
 Deltas for this command:
 
@@ -479,7 +479,7 @@ After the gate passes, **commit the Work-Specific edits to the feature branch** 
 
 **Load**: `${CLAUDE_PLUGIN_ROOT}/context/close/merge-and-pr.md`
 
-This file determines the archive strategy from `sparkle-config.md` (or asks the user if not configured), then follows one of two **mutually exclusive** paths per the routing rules in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`:
+This file determines the close strategy from `sparkle-config.md` (or asks the user if not configured), then follows one of two **mutually exclusive** paths per the routing rules in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`:
 
 - **Strategy A (`push-and-pr`)**: Pushes the feature branch to remote and **opens the PR to `pr_target` — or extends the already-open PR** (the push auto-updates it; refresh the PR body). Push + PR ONLY — does NOT merge anything locally.
 - **Strategy B (`local-merge`)**: Valid **only when the target branch is NOT in `protected_branches`** (solo projects). Merges the feature branch locally. Does NOT push or create a PR.

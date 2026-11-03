@@ -11,7 +11,7 @@ The one command a team member needs to know. With no argument, `/sparkle:go` ins
 
 ## Entry
 
-**Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.** `/sparkle:go`
+**Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`.** `/sparkle:go`
 is a query — it reports where work is, it does not move it. Deltas:
 
 - Discovery fetches in the **background** and shows a "syncing…"
@@ -21,9 +21,9 @@ is a query — it reports where work is, it does not move it. Deltas:
 - `cleanup` is the exception: it performs worktree cleanup, so it runs the
   full lane.
 
-When inference dispatches to a mutating command (build/reflect/archive), that
-command runs its own entry lane — do not skip it on the grounds that this one
-already ran. Discovery does not run twice in one session (`entry-lane.md` § When a
+When inference dispatches to a mutating command (build/reflect/close), that
+command runs its own preflight — do not skip it on the grounds that this one
+already ran. Discovery does not run twice in one session (`preflight.md` § When a
 step does not apply); the rest of the lane is about the work item, which `go` did not
 resolve.
 

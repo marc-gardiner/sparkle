@@ -26,7 +26,7 @@ below after the fact.
   the optional C4 recommendation (`context/ignite/ignite-flow.md § Optional C4 Architecture Documentation (Brownfield Only)`),
   on **both** greenfield and brownfield first runs — only when the user opts in.
 - On every re-run once `skill-map.yaml` already exists, this file is **not** re-entered — the
-  refresh instead runs through `context/ignite/memory-refresh.md`'s SBOM diff sub-step, which
+  refresh instead runs through `context/ignite/refresh.md`'s SBOM diff sub-step, which
   updates the same files without repeating the interview.
 
 ## Sparkle Integration
@@ -252,6 +252,6 @@ after declining it, re-run `/sparkle:ignite` (that section re-offers it as long 
 
 - This step is **idempotent by absence**: once `skill-map.yaml` exists,
   `context/ignite/ignite-flow.md § Optional Learner Loop Setup (Greenfield + Brownfield)` never re-offers it —
-  `context/ignite/memory-refresh.md`'s SBOM diff sub-step takes over from here on every re-run.
+  `context/ignite/refresh.md`'s SBOM diff sub-step takes over from here on every re-run.
 - Nothing this file writes is read by an agent (`docs/learner-loop-design.md` § 2 principle 1)
   — it is written for a human, and for Phase 71's later steps once they're built.

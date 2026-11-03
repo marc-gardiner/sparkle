@@ -62,7 +62,7 @@ ceremony, never safety.
 
 ## Entry
 
-**Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`**, then
+**Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`**, then
 do intake (Steps 1-4). Deltas for this command:
 
 - Discovery serves from the short-TTL cache on the no-spec

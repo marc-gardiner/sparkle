@@ -1,6 +1,6 @@
 #### 5.0: CRITICAL - Check for Orphaned Files (MANDATORY GATE)
 
-**⚠️ THIS STEP IS A BLOCKING GATE** - Archive CANNOT proceed until the worktree is clean.
+**⚠️ THIS STEP IS A BLOCKING GATE** - Close-out CANNOT proceed until the worktree is clean.
 
 Before ANY merge or cleanup operations, thoroughly check for uncommitted or untracked files that could be permanently lost.
 
@@ -28,7 +28,7 @@ git log origin/$(git rev-parse --abbrev-ref HEAD)..HEAD --oneline 2>/dev/null ||
 
 **ALWAYS display the full status to the user:**
 ```
-WORKTREE STATUS CHECK - ARCHIVE GATE
+WORKTREE STATUS CHECK - CLOSE-OUT GATE
 
 Worktree: ${WORKTREE}
 Branch: ${CURRENT_BRANCH}
@@ -86,7 +86,7 @@ The following [N] files have changes that are NOT committed:
 OPTIONS:
 
   1. COMMIT ALL CHANGES (Recommended)
-     Stage and commit all uncommitted changes before archiving.
+     Stage and commit all uncommitted changes before closing out.
      This preserves your work in the git history.
 
   2. SHOW DIFF FIRST
@@ -97,8 +97,8 @@ OPTIONS:
      Permanently delete all uncommitted changes and proceed.
      ⚠️  THIS CANNOT BE UNDONE.
 
-  4. ABORT ARCHIVE
-     Stop the archive process so you can manually review and
+  4. ABORT CLOSE-OUT
+     Stop the close-out so you can manually review and
      handle changes yourself.
 
 How would you like to proceed? [1/2/3/4]:
@@ -117,7 +117,7 @@ git status --short
 
 # Commit with descriptive message
 git commit -m "$(cat <<'EOF'
-chore: include all uncommitted work before archive
+chore: include all uncommitted work before close-out
 
 This commit includes work that was not previously committed
 before running /sparkle:close.
@@ -166,7 +166,7 @@ Re-prompt with the original options.
 
 **If user selects 4 (Abort):**
 ```
-Archive aborted.
+Close-out aborted.
 
 To review your changes:
   cd ${WORKTREE}
@@ -217,8 +217,8 @@ OPTIONS:
      Delete all untracked files and proceed.
      ⚠️  THIS CANNOT BE UNDONE.
 
-  5. ABORT ARCHIVE
-     Stop the archive process so you can manually handle files.
+  5. ABORT CLOSE-OUT
+     Stop the close-out so you can manually handle files.
 
 How would you like to proceed? [1/2/3/4/5]:
 ```
@@ -236,7 +236,7 @@ git status --short
 
 # Commit
 git commit -m "$(cat <<'EOF'
-chore: include untracked files before archive
+chore: include untracked files before close-out
 
 This commit includes files that were not previously tracked
 before running /sparkle:close.
@@ -304,7 +304,7 @@ Continue to Step 5.1.
 
 **If user selects 5 (Abort):**
 ```
-Archive aborted.
+Close-out aborted.
 
 To review untracked files:
   cd ${WORKTREE}

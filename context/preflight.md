@@ -1,4 +1,4 @@
-# The Entry Lane — the prologue, authored once
+# The Preflight — the prologue, authored once
 
 **Canonical source for what every `/sparkle:*` command does before it does
 anything.** Commands reference this file; they do not restate it. Until Phase 7

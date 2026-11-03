@@ -1,4 +1,4 @@
-# The glossary loader — the term pack, authored once
+# The glossary loader — the glossary excerpt, authored once
 
 Five commands hand their agents the project's canonical vocabulary before any writing starts:
 `/sparkle:task`, `/sparkle:spec`, `/sparkle:design`, `/sparkle:roadmap` and `/sparkle:build`.
@@ -37,7 +37,7 @@ The command names one of two rules:
   that matches `git show <metadata_branch>:.sparkle/c4/c4-component.md`). One or more
   components resolved → component-scoped; none → system-wide.
 
-## 3. Build the term pack
+## 3. Build the glossary excerpt
 
 Cap it at about 2KB.
 
