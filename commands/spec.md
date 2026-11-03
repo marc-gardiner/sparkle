@@ -192,15 +192,10 @@ Run `${CLAUDE_PLUGIN_ROOT}/context/glossary-loader.md` before the Spec Writer di
 
 ### Step 3: Generate Feature Specification (CRITICAL STEP)
 
-> ⚠️ **THIS IS THE MOST IMPORTANT STEP OF THIS COMMAND**
->
-> A feature without a clear, validated specification will fail to deliver value.
-> Getting this right prevents wasted implementation effort.
->
-> **MANDATORY**: Load acceptance criteria requirements:
-> `${CLAUDE_PLUGIN_ROOT}/context/acceptance-criteria-requirements.md`
+**MANDATORY**: Load acceptance criteria requirements:
+`${CLAUDE_PLUGIN_ROOT}/context/acceptance-criteria-requirements.md`
 
-**Purpose**: Spawn the **Spec Writer Agent** to generate a draft specification from product context and codebase analysis. This replaces manual Q&A — the agent reads context and produces a concrete spec for human review.
+**Purpose**: Spawn the **Spec Writer Agent** to generate a draft specification from product context and codebase analysis, for human review.
 
 ---
 
@@ -271,8 +266,6 @@ add the ## Specification section after the Task Description section)
 Be concrete. Reference actual files and patterns from the codebase.
 Be honest about confidence levels — flag LOW confidence for creative exploration.
 ```
-
-**The dispatch blocks and returns the agent's result** — consume it directly (no polling, no notification wait).
 
 ---
 
@@ -397,8 +390,6 @@ Based on the Spec Writer Agent's confidence assessment AND human review:
 - `Architecture Design` → `${CLAUDE_PLUGIN_ROOT}/agents/design-architecture-agent.md` — when system design decisions are needed
 - `Algorithm Design` → `${CLAUDE_PLUGIN_ROOT}/agents/design-algorithm-agent.md` — when algorithmic approach needs exploration
 - `UI/UX Design` → `${CLAUDE_PLUGIN_ROOT}/agents/design-uiux-agent.md` — when interface design needs exploration
-
-> When creative IS needed, the specification makes the creative phase **faster and more focused** — instead of "design the whole journey", it becomes "resolve these specific design questions identified in the spec."
 
 ---
 
@@ -572,8 +563,3 @@ Obey the exit code, as in Step 3.2a:
 ```
 /sparkle:spec <task-slug>        # Specify a spec task from a Scout graph (or continue one already started)
 ```
-
-## Next Steps
-
-- **Creative phase flagged** (always, for a design task): `/sparkle:design <slug>`
-- **Otherwise:** `/sparkle:build <slug>`
