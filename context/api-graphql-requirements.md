@@ -505,6 +505,35 @@ describe('GraphQL Schema', () => {
 });
 ```
 
+## Security Requirements — OWASP API Security Top 10 (2023)
+
+**Pinned standard:** [OWASP API Security Top 10, 2023 edition](https://api-security.owasp.org/editions/2023/en/0x11-t10)
+(checked 2026-11-03; still the current edition). The IDs and names below are copied from that
+page. A newer edition is a deliberate edit to this file, never a silent update.
+
+The list is written for every API style. In GraphQL one endpoint carries every operation, so
+the checks move from routes to resolvers, fields and query shape. Check every type, field,
+query, mutation and subscription the phase adds or changes against each row. A finding cites
+the row's ID (`API1:2023`) and the `file:line` where the check is missing. A row the diff cannot
+touch is `n/a`, not a pass.
+
+| ID | Risk | What to check in the diff | Blocker when |
+|----|------|---------------------------|--------------|
+| API1:2023 | Broken Object Level Authorization | Every resolver that loads an object by ID (`node(id:)`, `user(id:)`, a mutation's input ID) checks the caller may access *that* object; nested resolvers check too, not only the root | An ID from the operation reaches a data read or write with no ownership/permission check |
+| API2:2023 | Broken Authentication | The context builder verifies the token before any resolver runs; login and token mutations are rate-limited, counting each operation in a batched or aliased request | An operation meant to be protected runs without a verified credential |
+| API3:2023 | Broken Object Property Level Authorization | Sensitive fields carry field-level auth (a directive or a resolver check), not just type-level; input types expose only fields the caller may set | A field the caller should not see resolves, or an input field the caller should not set is accepted |
+| API4:2023 | Unrestricted Resource Consumption | Query depth and complexity limits are set; list fields have a maximum `first`/`limit`; batching and aliases are capped; costly resolvers (paid calls, heavy joins) are rate-limited | One operation can ask for unbounded depth, size or paid work |
+| API5:2023 | Broken Function Level Authorization | Admin mutations and queries check the caller's role on the server; hiding them from the client's schema is not a check | A privileged operation runs for a normal user |
+| API6:2023 | Unrestricted Access to Sensitive Business Flows | Mutations that are worth automating (sign-up, checkout, booking, voting) have a guard against bulk use, including through aliases in one request | Major, not Blocker: whether a flow is sensitive is a product decision. Name the flow and ask |
+| API7:2023 | Server Side Request Forgery | Any URL argument a resolver fetches is checked against an allow-list (scheme, host, port) | An argument-supplied URL is fetched with no allow-list |
+| API8:2023 | Security Misconfiguration | Introspection and the playground are off in production unless the API is public on purpose; errors carry no stack trace (`extensions.exception`) or internal detail; CORS is not `*` on credentialed requests | A stack trace or internal detail reaches a response, or introspection is on in production for a private API |
+| API9:2023 | Improper Inventory Management | Every new or changed field is in the published schema with a description (§ Schema Documentation above); deprecated fields carry `@deprecated(reason:)` and a removal plan | A field or operation ships reachable and undocumented |
+| API10:2023 | Unsafe Consumption of APIs | Data from third-party APIs and federated subgraphs is validated like user input; calls use TLS, timeouts and a size limit | Third-party data reaches a query, file path or shell with no validation |
+
+Each Blocker row also needs a test: an integration test that sends the attack (another user's
+ID, a missing token, a forbidden field, a too-deep query) and expects the refusal. The
+authorization cases in § Test Categories Required are where `API1`, `API3` and `API5` belong.
+
 ## Verification Checklist
 
 Before completing GraphQL API implementation:
@@ -534,6 +563,7 @@ Before completing GraphQL API implementation:
 - [ ] Tests exercise actual GraphQL layer
 - [ ] Tests cover documented error scenarios
 - [ ] N+1 query issues addressed (dataloaders, etc.)
+- [ ] Every OWASP API Security Top 10 (2023) row checked or marked `n/a`; each finding cites its ID
 
 ## Common Issues to Avoid
 

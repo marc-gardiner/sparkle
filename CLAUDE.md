@@ -155,6 +155,7 @@ sparkle/
 │   ├── observability-requirements.md # The full requirements and patterns behind the checklist
 │   ├── api-rest-requirements.md
 │   ├── api-graphql-requirements.md
+│   ├── api-llm-requirements.md  # OWASP LLM Top 10 (2025) checklist; loaded when scripts/llm-surface.sh says yes
 │   ├── environment-management.md
 │   ├── tool-usage-conventions.md    # Tool-choice conventions handed to build subagents
 │   ├── c4-term-extraction.md    # Per-language term extraction for c4-code
@@ -212,6 +213,7 @@ sparkle/
 │   ├── capture-facts.sh         # the numbers half of verify's capture: Trust Ledger, guard log, fix loops, usage (Phase 101)
 │   ├── commit-guard.sh          # commit-integrity gate for /sparkle:build Step 11 and /sparkle:task's no-spec path
 │   ├── step-dropped.sh          # did Scout's approved graph drop a step, and why; /sparkle:close and /sparkle:verify ask it about verify
+│   ├── llm-surface.sh           # does the phase touch an LLM or agent (SDK import, LLM endpoint, tool loop, or declared)? The standards agent loads api-llm-requirements.md on yes
 │   ├── worktree-setup.sh        # worktree creation, as a gate rather than an agent's free-hand git
 │   ├── pr-body-guard.sh         # PR bodies against pr-conventions.md § 1; also run by CI
 │   ├── rules-safety-guard.sh    # safety scan over user-supplied agent-rule files

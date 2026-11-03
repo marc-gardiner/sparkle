@@ -54,6 +54,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to 6. `sparkle-probe.test.sh` had the same `cd` shape and gets the same change. shellcheck
   SC2164 pointed at both.
 
+## [18.2.0] - 2026-11-03
+
+The standards check now reviews API and LLM code against two named, pinned security standards
+instead of a list nobody had audited: the [OWASP API Security Top 10
+(2023)](https://api-security.owasp.org/editions/2023/en/0x11-t10) for REST and GraphQL work, and
+the [OWASP Top 10 for LLM Applications (2025)](https://genai.owasp.org/llm-top-10/) for code
+that calls a model, runs an agent or offers tools. Each finding cites its item ID (`API1:2023`,
+`LLM06:2025`). Whether the LLM checklist loads is decided by a script, never by the agent, and
+the decision is logged in every review. ROADMAP.md Phase 87, Wave 1b item 1;
+`docs/nfr-quality-dimensions-design.md` §§ 3.3-3.4.
+
+### Added
+
+- **`context/api-llm-requirements.md`.** The same shape as the two API files: when to load it,
+  the notes an LLM integration must carry (pinned model, where prompts live, which input is
+  untrusted, each tool and who authorizes it, where output goes, limits), and a ten-row table
+  for the OWASP LLM Top 10, 2025 edition, each row with when it applies, what to check, and when
+  it is a Blocker. A control kept only in a prompt does not count. Written so Phase 87 Wave 2's
+  lens move can lift it as it is.
+- **`scripts/llm-surface.sh`, the load condition.** It reads the changed files and the task file
+  and says `llm-surface: yes` (exit 0) when a code file imports a known LLM or agent SDK
+  (Python, JavaScript/TypeScript, Go, Java, C#, Ruby, Rust), calls a hosted LLM endpoint, or
+  drives a model's tool calls, or when the task declares `**LLM Integration**: Yes`. Otherwise it
+  says `llm-surface: no` (exit 1) with what it checked. Documentation files are skipped. It is a
+  heuristic, as decision D3 accepted: revisit the pattern list only if the benchmark
+  shows a real false rate. 48 cases in `tests/scripts/llm-surface.test.sh`, each pattern family
+  with a near-miss control; `tests/mutants/llm-surface.tsv` breaks it 27 ways.
+- **An OWASP API Security Top 10 (2023) section** in `context/api-rest-requirements.md` and
+  `context/api-graphql-requirements.md`: ten rows, what to check and when it is a Blocker, with
+  GraphQL's version moved from routes to resolvers, fields and query shape (depth limits,
+  aliases, introspection). Each file's Standards Check Checklist gains one line for it.
+- **`**LLM Integration**: Yes`**, the declared surface, in `context/stages/spec.md` § 6 beside
+  the REST and GraphQL flags.
+
+### Changed
+
+- **`agents/build-standards-agent.md` ends 31 lines shorter.** § API Context Loading always runs
+  `scripts/llm-surface.sh` and loads the LLM file on exit 0, and the report's Summary carries
+  the script's first line. Item 13's inline REST and GraphQL checklists, copies of the context
+  files' own Verification Checklists, are replaced by a pointer to those files.
+
+Still open: the design record's § 9 exit check (a real API phase's review cites an OWASP API
+item by ID) needs a real API phase, so it waits for Phase 15.
+
 ## [18.1.0] - 2026-11-03
 
 The last five words the Phase 65 vocabulary audit retired are gone from the plugin. *Memory*

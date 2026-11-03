@@ -106,6 +106,16 @@ If any checked, flag for build phase:
 - **Schema Location**: [Location]
 ```
 
+**LLM or agent changes:**
+- [ ] Calling an LLM, running an agent, or offering tools to a model
+
+If checked, flag for build phase (`scripts/llm-surface.sh` reads this line, beside its scan of
+the changed files):
+```markdown
+### API Requirements
+- **LLM Integration**: Yes → Load `${CLAUDE_PLUGIN_ROOT}/context/api-llm-requirements.md` during build
+```
+
 ## Plan Template
 
 ```markdown
@@ -135,6 +145,7 @@ If any checked, flag for build phase:
 ### API Requirements (if applicable)
 - **REST API**: [Yes/No] → [OpenAPI spec location]
 - **GraphQL API**: [Yes/No] → [Schema location]
+- **LLM Integration**: [Yes/No]
 
 ### Testing
 - [How it will be tested]
