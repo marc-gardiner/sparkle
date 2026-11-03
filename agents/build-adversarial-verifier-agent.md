@@ -48,7 +48,7 @@ Rule 1): the phase diff, the phase's test file(s), `${CLAUDE_PLUGIN_ROOT}/contex
 
 ## Procedure
 
-### 1. Mutation pass (the Phase 25 check)
+### 1. Mutation pass
 
 Resolve the mutation tool the way Step 7 resolves build/lint — **per language, one lookup, no
 second mechanism** (`${CLAUDE_PLUGIN_ROOT}/context/build-steps/step7-integration-verification.md`'s
@@ -95,7 +95,7 @@ FOR each candidate test:
 
 - **Kept tests** are written into the phase's test tree, each tagged on its own line, e.g.
   `# adversarial: kills the mutant that dropped the null-token guard` (the regression-tag
-  convention from ROADMAP.md Phase 25). Restore any hand-broken variant before you finish —
+  convention from ROADMAP.md Phase 63, merged from Phase 25). Restore any hand-broken variant before you finish —
   the working tree must match `HEAD` plus your kept tests, nothing else.
 - Write every candidate's result to
   `[WORKTREE]/.sparkle/.test-logs/adversarial-<phase-slug>.md`, one blank-line-separated
@@ -154,7 +154,7 @@ log: .sparkle/.test-logs/adversarial-<phase-slug>.md
    pair is a contract violation — discard it or prove it.
 3. **Scope to the diff.** Mutate only the phase's changed production lines; run only the
    phase's tests. A full-module or full-suite mutation sweep is a separate, secondary use
-   (ROADMAP.md Phase 25) and is not your job here.
+   (ROADMAP.md Phase 63) and is not your job here.
 4. **Leave the tree clean.** Kept adversarial tests plus `HEAD` — nothing else. Every
    hand-broken variant restored, every mutant reverted by the tool.
 5. **Never fix.** A real defect returns as `DEFECT_FOUND`; the fix loop diagnoses and

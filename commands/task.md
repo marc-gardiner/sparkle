@@ -111,64 +111,15 @@ All baseline/completed Sparkle state is read via `git show <metadata_branch>:.sp
 
 ---
 
-## Glossary Loader (Soft — Skippable When c4-glossary.md Missing)
+## Glossary Loader (skippable when there is no glossary)
 
-This step runs implicitly before any task-creation or dispatch step. Its purpose: enforce canonical naming from the project's C4 glossary in task descriptions and build dispatch context. It is the **ratification path** the build-time enforcement (`agents/build-standards-agent.md` Step 0.5, `scripts/glossary-lint.sh`) points at for a genuinely new term — `NEW_TERMS_INTRODUCED:` below is where a new term gets surfaced and, via `/sparkle:c4 --refresh-from glossary`, ratified into the glossary, rather than being blocked at review time with no way forward (ROADMAP.md Phase 16 item 3).
+Run `${CLAUDE_PLUGIN_ROOT}/context/glossary-loader.md` before any task-creation or dispatch step. For this command:
 
-**Procedure**:
-
-If `git show <metadata_branch>:.sparkle/c4/c4-glossary.md` fails (file absent on the metadata branch):
-- Log: "ℹ Glossary not built. Proceeding without Naming Conventions context."
-- Skip this step.
-
-Otherwise:
-
-1. **Read** the glossary via `git show <metadata_branch>:.sparkle/c4/c4-glossary.md`.
-2. **Scope resolution**:
-   - Examine the task description for component names matching entries in `git show <metadata_branch>:.sparkle/c4/c4-component.md` (master index)
-   - If exactly one component matches: component-scoped
-   - Else: system-wide
-3. **Build the Term Pack** capped at ~2KB:
-   - Component-scoped: top 30 canonicals from in-scope component's glossary + all `## Bounded Contexts` rows for that component
-   - System-wide: top 30 canonicals across all categories + all bounded-context rows
-   - Never drop bounded-context entries or `is_canonical_persona=true` roles when truncating
-4. **Inject** into the task-creation dispatch prompt (and any downstream subagent prompts) using this block:
-
-```
-NAMING CONVENTIONS — use these exact forms in code, plans, specs, designs, tests:
-
-CANONICAL TERMS:
-  entity:     <Canonical> (preferred over: <variants>)
-  action:     <canonical> (preferred over: <variants>)
-  qualifier:  <canonical>
-  role:       <canonical> (canonical persona)
-  event:      <Canonical>
-
-BOUNDED CONTEXTS (term has component-specific meaning):
-  - In `<component>`, `<term>` = <definition>. Does NOT refer to <other component context>.
-
-NEW TERMS — if you introduce a term not listed here, flag it in your
-output with a structured block at the end:
-
-NEW_TERMS_INTRODUCED:
-  - term: <surface form>
-    category: <entity|action|qualifier|role|event>
-    context: <one-line where/why>
-    likely_synonym_of: <existing canonical OR `none`>
-```
-
-5. After task creation, search the produced task file (`.sparkle/tasks/<slug>.md`, in the routed `task/<slug>` checkout) for `NEW_TERMS_INTRODUCED:`. If present, surface to the user:
-
-```
-⚠ N new term(s) introduced this run:
-  - <term> (<category>) — context: <context>
-    likely_synonym_of: <synonym or "none">
-
-  Run /sparkle:c4 --refresh-from glossary to ratify these into the
-  ubiquitous language, or proceed with current vocabulary.
-```
-
-The flag is informational — does NOT block the workflow.
+- **Scope**: component-scoped when the request names exactly one component in the C4 component
+  index; otherwise system-wide.
+- **Inject into**: the task-creation dispatch and every downstream subagent prompt.
+- **New terms**: search the produced task file (`.sparkle/tasks/<slug>.md`, in the routed
+  `task/<slug>` checkout).
 
 ---
 

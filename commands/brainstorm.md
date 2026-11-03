@@ -25,33 +25,6 @@ intake or planning themselves. Deltas:
 
 ---
 
-### Version Gate
-
-Before processing, verify Sparkle compatibility.
-
-1. Use **Glob** to check if `.sparkle/sparkle-config.md` exists.
-2. **If sparkle-config.md does not exist:**
-   ```
-   SPARKLE VERSION UNKNOWN
-
-   No .sparkle/sparkle-config.md found.
-   Run /sparkle:ignite to set up or update Sparkle in this project.
-   ```
-   **STOP** — do not proceed.
-3. **If sparkle-config.md exists**: Read it and extract the `**Sparkle Version**` value.
-4. Read `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json` and extract the `version` value.
-5. **Compare versions** (major.minor only — patch differences are OK):
-   - If project major.minor matches plugin major.minor: **Continue**.
-   - If project version is older:
-     ```
-     SPARKLE VERSION MISMATCH
-
-     Run /sparkle:ignite to bring this project's Sparkle files to the latest format.
-     ```
-     **STOP** — do not proceed until the refresh is complete.
-
----
-
 ## Sparkle Knowledge Load (run before any question)
 
 Read the following from the metadata branch via `git show <metadata_branch>:...`
@@ -66,7 +39,7 @@ skipped with a one-line informational note — never block the conversation.
 | `.sparkle/technology.md` | Tech stack, components, APIs — ground approaches in what exists |
 | `.sparkle/agent-rules/*.md` + `.sparkle/agent-rules/_learned/*.md` | User-supplied + auto-learned rules — inject into the design context |
 | `.sparkle/roadmap/` (features + `versions/`) | Avoid duplicating existing features; offer to relate/link; new feature lands in `next` |
-| `.sparkle/c4/c4-glossary.md` | Canonical vocabulary (see Glossary Loader in the gates step) |
+| `.sparkle/c4/c4-glossary.md` | Canonical vocabulary (`${CLAUDE_PLUGIN_ROOT}/context/glossary-loader.md` § 1) |
 | existing `.sparkle/tasks/` + `.sparkle/completed/` | Surface similar prior work and patterns to reuse |
 
 **Agent-rules index currency (read-only here):** if rule files exist on the

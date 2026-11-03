@@ -277,54 +277,13 @@ so those agents do not each cold-read the same files (Rule 2).
 
 ### Glossary term pack (skippable when there is no glossary)
 
-Read `git show <metadata_branch>:.sparkle/c4/c4-glossary.md`. If it does not exist, log
-`ℹ Glossary not built. Proceeding without Naming Conventions context.` and skip. Otherwise:
+Run `${CLAUDE_PLUGIN_ROOT}/context/glossary-loader.md`. For this command:
 
-1. **Scope**: the phase's primary component, from the Implementation Roadmap (or
-   `git show <metadata_branch>:.sparkle/c4/c4-component.md` if the task names a component).
-   Component-scoped when resolvable; else system-wide.
-2. **Build the term pack**, capped at ~2KB: the in-scope component's glossary in full, the
-   system-wide top 30 canonicals, and every bounded-context row for in-scope components.
-   Never drop a bounded-context entry or an `is_canonical_persona=true` role.
-3. **Inject** it as this block:
-
-```
-NAMING CONVENTIONS — use these exact forms in code, plans, specs, designs, tests:
-
-CANONICAL TERMS:
-  entity:     <Canonical> (preferred over: <variants>)
-  action:     <canonical> (preferred over: <variants>)
-  qualifier:  <canonical>
-  role:       <canonical> (canonical persona)
-  event:      <Canonical>
-
-BOUNDED CONTEXTS (term has component-specific meaning):
-  - In `<component>`, `<term>` = <definition>. Does NOT refer to <other component context>.
-
-NEW TERMS — if you introduce a term not listed here, flag it in your
-output with a structured block at the end:
-
-NEW_TERMS_INTRODUCED:
-  - term: <surface form>
-    category: <entity|action|qualifier|role|event>
-    context: <one-line where/why>
-    likely_synonym_of: <existing canonical OR `none`>
-```
-
-4. After the phase, gather every `NEW_TERMS_INTRODUCED:` block from the workers' returns and
-   show them at Step 12:
-
-```
-⚠ N new term(s) introduced across build outputs this run:
-  - <term> (<category>) — context: <context>
-    likely_synonym_of: <synonym or "none">
-
-  Run /sparkle:c4 --refresh-from glossary to ratify these into the
-  ubiquitous language, or proceed with current vocabulary.
-```
-
-It is informational and never blocks. The standards agent treats non-canonical naming as a
-soft finding.
+- **Scope**: component-scoped on the phase's primary component, from the Implementation Roadmap
+  (or the C4 component index if the task names a component); otherwise system-wide.
+- **Inject into**: the stable prefix of the TDD, Standards, Adversarial Verifier and
+  Documentation dispatches.
+- **New terms**: every worker's return for the phase, shown at Step 12.
 
 ### SYSTEM PATTERNS (P3)
 
