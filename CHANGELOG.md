@@ -16,6 +16,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that list, or a listed file that stopped being a redirect, fails. Its test runs it against
   the real repo, so CI enforces it. Breaks of it are in `tests/mutants/command-table.tsv`.
 
+## [16.4.1] - 2026-11-03
+
+A build in a project with C4 docs now actually checks them for drift. The documentation agent
+was told to dispatch the C4 verifier, but it has no tool to dispatch with, so the check never
+ran. Not breaking, and no action is needed.
+
+### Fixed
+
+- **The C4 drift check runs.** `agents/build-documentation-agent.md` Step 8.4 told the agent to
+  dispatch `c4-verifier-agent`, but its tools (`Read, Write, Edit, Glob, Grep, Bash`) include no
+  Agent tool, and no Sparkle agent can dispatch another. The agent now finds the changed source
+  directories and the manifest's settings and returns them; the build session dispatches the
+  verifier in `drift` mode (`context/build-steps/step9-documentation.md` § C4 drift check) and
+  puts its one-line result in the Step 12 phase summary. The check still never fails a phase.
+- **`README.md`'s cost headline.** It claimed a measured 55% cost reduction from moving
+  orchestration off the Opus main loop, which v16.4.0 reversed. The headline now states the
+  tiering, and the Tiered Orchestration section gives the fold's measured cost (+19% and +26%
+  for a one-phase build against 9.3.5) and says a multi-phase build has not been re-measured.
+
+### Changed
+
+- **`scripts/agent-registry-guard.sh` A2 also reads `context/`.** The build's step files hold
+  its dispatches (the four C6 workers, the documentation agent and now the C4 verifier), and A2
+  read only `commands/` and `agents/`, so a misspelled agent name there passed. Ten `context/`
+  files carry dispatches; all resolve. One new test; one break in
+  `tests/mutants/doc-agent-c4.tsv`.
+
 ## [16.4.0] - 2026-11-03
 
 `/sparkle:build` runs its phase in your session instead of handing it to a build-orchestrator
