@@ -52,7 +52,7 @@ if [ -z "$ROOT" ]; then ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
 # --- Trust Ledger: one awk pass over the yaml blocks ------------------------------------
 # Only a numeric `phase:` is a block; the template's example (`- phase: [N]`) is not.
 # A mutant that survived is one that was not killed, so survivors = total - killed; the
-# free-text survivor list is not parsed (build-orchestrator-agent.md writes it inline, and
+# free-text survivor list is not parsed (build Step 10 writes it inline, and
 # counting commas in prose would be a guess).
 ledger=$(awk '
   { sub(/\r$/, "") }
@@ -94,7 +94,7 @@ else
   else printf -- '- Rule violations fixed in-loop: none recorded\n'; fi
 fi
 
-# --- Guard & Recovery Log: one line per commit-guard FAIL (build-orchestrator-agent.md) ---
+# --- Guard & Recovery Log: one line per commit-guard FAIL (commands/build.md) ---
 guard=$(awk '
   { sub(/\r$/, "") }
   /^## / { insec = ($0 ~ /^## +Guard & Recovery Log[[:space:]]*$/); next }

@@ -11,7 +11,7 @@
 #           both fields out, so the agent runs at its own frontmatter.
 #   Exit 2  usage error
 #
-# The build orchestrator (Step 2) and /sparkle:task's no-spec path pass these two values on
+# The /sparkle:build session (Step 2) and /sparkle:task's no-spec path pass these two values on
 # every TDD dispatch; commands/build.md and commands/task.md show the warnings.
 # The rule that sets the values, and what no script can detect, is context/model-map.md.
 #

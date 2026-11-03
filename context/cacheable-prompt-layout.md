@@ -24,7 +24,7 @@ Order every dispatch prompt as:
      (`${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md`)
    - Tool/output-format definitions
    - Shared-context blocks constant for the run — `NAMING CONVENTIONS`, and the
-     `SYSTEM PATTERNS` block the orchestrator injects once per build (P3) so agents
+     `SYSTEM PATTERNS` block the build session injects once per run (P3) so agents
      do not each re-read `standards.md`
 2. **VARIABLE SUFFIX (never cached, always LAST):**
    - The task/phase specifics, the minimal discovery projection (see

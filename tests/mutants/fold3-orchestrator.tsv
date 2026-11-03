@@ -1,0 +1,10 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Fold 3 (v16.4.0, ROADMAP.md Phase 96): hooks/dispatch-record.sh takes the slug from a line-anchored `slug:` prompt line before the cwd's branch. cr-tolerance-dropped is only:linux: Git for Windows' sed drops a CR before a newline itself, so on Windows the tr is redundant and that break cannot fail a test.
+cwd-branch-first	hooks/dispatch-record.sh	slug=$(line_slug)	slug=$(branch_slug)	tests/hooks/dispatch-record
+line-anchor-dropped	hooks/dispatch-record.sh	s/^[[:blank:]]*slug:	s/.*slug:	tests/hooks/dispatch-record
+cr-tolerance-dropped	hooks/dispatch-record.sh	"$HOOK_PROMPT" | tr -d '\r' \	"$HOOK_PROMPT" \	tests/hooks/dispatch-record	only:linux
+last-slug-line-wins	hooks/dispatch-record.sh	[[:blank:]]*$/\1/p' | head -1	[[:blank:]]*$/\1/p' | tail -1	tests/hooks/dispatch-record
+# The orchestrate shape is gone (v16.4.0): orchestrate-back restores the old shapes doc (orchestrate in ALLOWED SHAPES), drops the deleted orchestrator's row and files the TDD agent under orchestrate; task-grant-back gives an agent the Agent tool.
+orchestrate-back	context/capability-shapes.md	-	<REVERT>	tests/scripts/agent-registry-guard
+orchestrate-back	context/capability-shapes.md	build-orchestrator-agent          orchestrate	<EMPTY>	tests/scripts/agent-registry-guard
+orchestrate-back	context/capability-shapes.md	build-tdd-agent                   mutate	build-tdd-agent                   orchestrate	tests/scripts/agent-registry-guard
+task-grant-back	agents/build-tdd-agent.md	tools: Read, Write, Edit, Glob, Grep, Bash	tools: Read, Write, Edit, Glob, Grep, Bash, Agent	tests/scripts/agent-registry-guard

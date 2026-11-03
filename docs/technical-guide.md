@@ -140,7 +140,7 @@ before is approved), `scripts/investigation-guard.sh` I9 (fix-loop ceilings), an
 ### 2b. Inside one build phase — the fix loops
 
 One phase's build is nested retry loops, each with its own budget and its own gate. It is
-dispatched by `/sparkle:build` — one phase, human reviews after (see §3).
+run by the `/sparkle:build` session — one phase, human reviews after (see §3).
 
 ```mermaid
 flowchart TD
@@ -170,20 +170,23 @@ Every fix loop carries a **ceiling** (`investigation-guard.sh` I9) — a loop hi
 budget with the check still failing is a halt, not silent retries forever. The other
 recovery path is the **Recovery Ladder**: when a subagent reports an artifact that turns out
 to be missing from the commit, it fires from any step that dispatches a worker and re-runs the specific
-step that lost its artifact. It's documented in `agents/build-orchestrator-agent.md`, and
+step that lost its artifact. It's documented in `commands/build.md`, and
 logged to the task file's `## Guard & Recovery Log`.
 
 ---
 
 ## 3. Tiered orchestration — cheap glue, expensive where it counts
 
-`/sparkle:build` nests: the command is a thin dispatcher, a `build-orchestrator-agent` owns
-one phase's whole pipeline (§2b), and that orchestrator dispatches the workers. Two
-orchestration levels, then leaves.
+`/sparkle:build` runs one phase's whole pipeline (§2b) in the session itself and dispatches
+the workers: one orchestration level, then leaves, the same shape as `/sparkle:task`'s no-spec
+path. The orchestration runs on the session's model; the workers run at their own tiers. Until
+v16.4.0 a Sonnet `build-orchestrator-agent` sat between the command and the workers. It was
+folded into the command for less surface and one orchestration shape instead of two
+([fold record](design-records/2026-11-02-agent-fold-design.md) § 3, § 12).
 
 ```mermaid
 flowchart TD
-    User(["/sparkle:build &lt;slug&gt;"]) --> BO["build-orchestrator-agent<br/>Sonnet — owns one phase, Steps 0.5–11"]
+    BO(["/sparkle:build &lt;slug&gt; — the session<br/>its own model — runs one phase, Steps 0.5–12"])
 
     BO --> W1["TDD Agent<br/>Sonnet — RED then GREEN"]
     BO --> W3["Verifier<br/>Haiku — run and report"]
@@ -191,7 +194,7 @@ flowchart TD
     BO --> W6["Adversarial Verifier<br/>Opus — mutation + edge-case tests, evidence not opinion"]
     BO --> W5["Documentation Agent<br/>Haiku — Sparkle file updates"]
 
-    BO --> Done(["PHASE_COMPLETE — a human runs the next phase"])
+    BO --> Done(["Step 12: the human approves the phase, then runs the next"])
 ```
 
 The phase boundary is where a human approves the phase against its acceptance criteria, using the evidence it produced (its Trust Ledger block), and there is no mode that skips it.
@@ -201,8 +204,8 @@ blast-radius circuit breaker or the benchmarking that would justify running unat
 carrying an unproven autonomous tier contradicted this repo's own guiding principles
 ([`docs/guiding-principles.md`](guiding-principles.md) Lens 2, Principles 6 and 7).
 
-The other multi-agent commands fan out rather than nest — one dispatcher, several
-same-tier specialists, no second orchestration layer:
+The other multi-agent commands have the same single layer — one dispatcher, several
+specialists:
 
 | Command | Fans out to | Model tier(s) |
 |---|---|---|
@@ -227,7 +230,7 @@ and duplication hides in plain sight — `research` owns 10 agents, `c4` owns 9,
 `go`/`doctor`/`roadmap`/`rules-index` own none, which is a fact you can already get from `ls`.
 
 So the map is keyed on **capability shape**, with the owning command demoted to a column.
-Seven shapes, closed, defined in
+Six shapes, closed, defined in
 [`context/capability-shapes.md`](../context/capability-shapes.md):
 
 | Shape | What it does | What makes it distinct |
@@ -238,7 +241,6 @@ Seven shapes, closed, defined in
 | `author` | Writes a new artifact from context and judgment | No corpus to extract from and no siblings to merge |
 | `verify` | Re-derives a claim independently and returns a verdict | Changes nothing it inspects |
 | `mutate` | Changes the repository — source, tests, docs at declared markers, or the working tree | The only shape that writes **outside `.sparkle/`** |
-| `orchestrate` | Dispatches other agents and assembles their results | Holds no work of its own; the only shape granted `Task` |
 
 **The map is generated, not written here.** A table pasted into this file would be a copy, and
 copies drift — the same defect `CLAUDE.md` already records against its own Commands table,
@@ -326,14 +328,15 @@ reached through two front doors, which is a cohesion cost the naming currently h
 
 The review that commissioned this map proposed five shapes — walk, extract, aggregate, author,
 verify — to be confirmed against the real roster rather than assumed. Confirming them **added
-two**: nine agents write to the repository or dispatch other agents, and neither act is
-authoring an artifact from evidence. `mutate` and `orchestrate` exist because filing those
+two**: nine agents wrote to the repository or dispatched other agents, and neither act is
+authoring an artifact from evidence. `mutate` and `orchestrate` existed because filing those
 nine under `author` would have erased the one distinction with a security consequence — which
 agents can touch source code.
 
-`orchestrate` has exactly one member. A shape of one is a weak row, kept because
-`build-orchestrator-agent` is the only agent granted `Task` and that is a real capability
-boundary, not a naming accident.
+`orchestrate` had exactly one member, `build-orchestrator-agent`, the only agent granted
+`Task`. It was dropped in v16.4.0 when that agent folded into `/sparkle:build`. No agent now
+holds `Task` or `Agent`, so no agent can dispatch another; only a command's session does.
+`tests/scripts/agent-registry-guard.test.sh` pins that.
 
 Five agents half-fit their shape. Those are recorded in
 [`context/capability-shapes.md`](../context/capability-shapes.md) § Half-fits rather than
@@ -409,7 +412,7 @@ self-report.** A sample of the load-bearing ones — not the complete set, which
 | `scripts/scout-ready.sh` | `/sparkle:go` and on demand | The plan view: each task is done, in progress, ready or blocked, read from git |
 | `scripts/taxonomy-lint.sh` | `/sparkle:spec`, `/sparkle:build` | A task file's taxonomy fields (rules T-001…T-010) |
 | `scripts/investigation-guard.sh` | Build Steps 7, 8a, 8b | A fix loop recorded a real root-cause investigation before editing, not just a re-edit, and stayed under its ceiling of applied fixes (I9) |
-| `scripts/phase-approval-check.sh` | `/sparkle:build` Step 2.4 and phase gate; `/sparkle:reflect` phase gate | Every phase already built has its Trust Ledger evidence and a human-approved phase gate |
+| `scripts/phase-approval-check.sh` | `/sparkle:build` Step 0.4 and phase gate; `/sparkle:reflect` phase gate | Every phase already built has its Trust Ledger evidence and a human-approved phase gate |
 | `scripts/adversarial-guard.sh` | Build Step 8b | Every test the adversarial verifier keeps carries its recorded clean-pass / variant-fail proof |
 | `scripts/commit-guard.sh` | `/sparkle:build` Step 11, and `/sparkle:task`'s no-spec path after its commit | Every file a subagent reported writing is actually in the commit; the working tree is clean after; the TDD, verifier, standards and adversarial agents each ran (C6; on a no-spec task, each one the task keeps) |
 | `scripts/reference-guard.sh` | CI | Every path the plugin's own prose points at actually exists |

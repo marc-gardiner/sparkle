@@ -9,7 +9,7 @@ because a no-spec task has no worktree, no phases and no human phase approval.
 (Phase 59: the verifier only runs and reports; Phase 61: the adversarial verifier returns evidence,
 not an opinion), at its own model tier (the TDD agent at the task's, below), synchronously
 (`${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`). The no-spec path owns the gate decisions, as the
-build orchestrator does. Nothing here is a lighter copy of an agent, because a copy is a second
+`/sparkle:build` session does. Nothing here is a lighter copy of an agent, because a copy is a second
 contract that can drift from the first.
 
 ## Which steps run

@@ -1,12 +1,12 @@
-### Step 10: Update Sparkle files (ORCHESTRATOR ACTION - CRITICAL)
+### Step 10: Update Sparkle files (YOUR ACTION - CRITICAL)
 
-**Purpose**: The orchestrator MUST perform these Sparkle file updates. This is NOT delegated to a subagent. All edits happen in the active feature-branch checkout (the permitted exception to the git-show rule) and are committed to the feature branch in Step 11. In v2 there is no registry file and no narrative progress log — the task file (ticked phases + Trust Ledger) is the execution record and `git log` on the branch is the timeline. (The Documentation Agent already updated standards.md / technology.md / product.md in the feature checkout during Step 9, if needed.)
+**Purpose**: You make these Sparkle file updates yourself; no agent is dispatched for them. All edits happen in the build's worktree (the permitted exception to the git-show rule) and are committed to the item's branch in Step 11. There is no registry file and no narrative progress log — the task file (ticked phases + Trust Ledger) is the execution record and `git log` on the branch is the timeline. (The Documentation Agent already updated standards.md / technology.md / product.md in the worktree during Step 9, if needed.)
 
-**ORCHESTRATOR ACTIONS (perform in order):**
+**Perform in order:**
 
 #### 10.1: Update `.sparkle/tasks/<slug>.md`
 
-The orchestrator MUST directly edit the task file (in the feature-branch checkout):
+Edit the task file in the worktree:
 
 1. **Mark phase complete**: In the Implementation Roadmap section, change `- [ ] Phase N:` to `- [x] Phase N:`
 2. **Add test results** (if not already present):
@@ -14,11 +14,8 @@ The orchestrator MUST directly edit the task file (in the feature-branch checkou
    **Test Results**: [total] tests passing
    **Standards Check**: PASS
    ```
-3. **Append this phase's `## Trust Ledger` block** — the per-phase evidence record
-   (verifier verdict, standards result, adversarial mutation score / survivors / kept
-   tests, deliberately-not-tested, phase-gate verdict). Shape and rationale:
-   `agents/build-orchestrator-agent.md` § Trust Ledger. Append only — never edit a
-   prior phase's block. `/sparkle:close` reads it back for the trust package (Phase 62).
+3. **Append this phase's `## Trust Ledger` block** (§ The Trust Ledger block, below).
+   Append only — never edit a prior phase's block.
 4. Mark the overall task status `COMPLETE` only once all implementation phases are done
 
 **Example edit:**
@@ -40,10 +37,42 @@ The orchestrator MUST directly edit the task file (in the feature-branch checkou
 
 1. ✓ `tasks/<slug>.md`: Phase checkbox changed from `[ ]` to `[x]` in Implementation Roadmap
 2. ✓ `tasks/<slug>.md`: this phase's `## Trust Ledger` block is present and its
-     `adversarial:` / `verifier:` / `standards:` fields are filled from the subagent returns,
+     `adversarial:` / `verifier:` / `standards:` fields are filled from the workers' returns,
      and its `phase_gate` is `{verdict: pending}`
 
 **If any validation fails:**
 - Log: "⚠️ Sparkle validation failed: [which file]"
 - Fix the missing update before proceeding
 - Proceed to Step 11 (git operations) only after all validations above pass
+
+#### The Trust Ledger block (one per phase, ROADMAP.md Phase 62)
+
+The evidence a build phase produces — the verifier verdict, the standards result, the
+adversarial verifier's mutation score / survivors / kept tests — lives only in those
+workers' returns, and is gone by the time `/sparkle:close` runs. So this step appends one
+block per phase to the task file's `## Trust Ledger` section, and Step 11 commits it with
+the phase. `/sparkle:close` reads the completed ledger back to assemble the trust package.
+
+```yaml
+- phase: <N>
+  verifier: {tests: <p>/<t>, build: pass|fail|n/a, lint: pass|fail|n/a, spec: pass|pass-with-warnings|n/a, preexisting_failures: <N>}
+  standards: {rule_violations_fixed: <N>, security: pass|blocking-<N>, deferred_upgrades: <N>}
+  adversarial:
+    mutation: "<killed>/<total> killed on phase diff"   # or "n/a — <reason>"
+    survivors: [<file:line> — <what no test asserts>]    # [] if none
+    adversarial_tests_kept: <N>
+    adversarial_tests_discarded: <N>
+    defects_found: <N>
+  deliberately_not_tested: [<the TDD agent's block for this phase, one line each>]
+  phase_gate: {verdict: pending}   # filled by commands/build.md Step 12 once the human answers
+```
+
+**`phase_gate` starts `pending`.** The phase commit carries the block before the human is
+asked; `commands/build.md` Step 12 fills the field in place, in its own small commit, once
+the human answers (why: Step 12's opening note). That fills this phase's own still-open
+field; it is not an edit of a prior phase's block.
+
+`Trust Ledger` is a `taxonomy://TASK_SECTIONS` heading, so `taxonomy-lint.sh` T-009 accepts
+it. Every field traces to a process that ran — grounded evidence, not a self-report
+(`docs/guiding-principles.md` Lens 6). `scripts/phase-approval-check.sh` reads it before the
+next phase starts.

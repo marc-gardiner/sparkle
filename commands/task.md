@@ -337,8 +337,24 @@ Nothing else goes in the file when it is created. The no-spec path does not run 
 `/sparkle:verify`, or a human phase approval, so the file claims none of them. The one block
 added later is `## Quality Steps` (Step 5), a one-line result per quality step.
 `/sparkle:reflect`'s phase gate lets a no-spec task in once its branch carries a commit
-outside `.sparkle/` (`context/phase-gates.md` § Phase Gate: /sparkle:reflect). With
-`--full`, `/sparkle:build` takes the task from Step 5 and runs the full pipeline.
+outside `.sparkle/` (`context/phase-gates.md` § Phase Gate: /sparkle:reflect).
+
+**With `--full`, add one more section**, because `/sparkle:build` builds phases and its phase
+gate refuses a task file with no `## Implementation Roadmap` (`context/phase-gates.md` § Phase
+Gate: /sparkle:build, check 1). The task is one phase, named for the graph entry's goal:
+
+```markdown
+## Implementation Roadmap
+
+### Phases
+- [ ] Phase 1: [the graph entry's goal]
+```
+
+`/sparkle:build` then takes the task from Step 5 and runs the full pipeline: it ticks that box,
+writes the phase's Trust Ledger block and asks for the phase approval, like any spec task.
+With a roadmap, `scripts/commit-guard.sh` C6 treats the task as a spec task and requires all
+four quality workers, which the build runs anyway. (From v15.0.0 until v16.4.0 nothing wrote
+this section, so `--full` stopped at build's phase gate on every no-spec task.)
 
 ### Step 4.3: Commit and Push
 

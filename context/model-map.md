@@ -56,7 +56,7 @@ count.
 
 ## The rescue
 
-An agent cannot change its own model, so the caller runs the rescue: the build orchestrator, or
+An agent cannot change its own model, so the caller runs the rescue: the `/sparkle:build` session, or
 `/sparkle:task` on the no-spec path. It applies when the TDD agent escalates with the
 trigger `hypotheses exhausted` or `root cause outside your scope`, and it runs at most once per
 fix loop.

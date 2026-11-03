@@ -11,20 +11,49 @@
 #
 # WHY PostToolUse. It fires only after a tool call succeeds, so a dispatch that was
 # blocked or failed is never recorded -- the line means the agent ran and returned.
-# It also fires for tool calls made inside subagents, which is where the build
-# orchestrator dispatches its workers (https://code.claude.com/docs/en/hooks#hook-lifecycle,
-# #hook-locations). Sparkle dispatch is synchronous (context/subagent-dispatch.md),
-# so "returned" is "finished". Before ROADMAP.md Phase 97 the record was kept by a
-# PreToolUse hook (since removed), which logged the dispatch before it ran.
+# It also fires for tool calls made inside subagents, so a dispatch is recorded
+# whichever context made it (https://code.claude.com/docs/en/hooks#hook-lifecycle,
+# #hook-locations). Since v16.4.0 the /sparkle:build session dispatches the workers
+# itself, as /sparkle:task's no-spec path always has. Sparkle dispatch is synchronous
+# (context/subagent-dispatch.md), so "returned" is "finished". Before ROADMAP.md
+# Phase 97 the record was kept by a PreToolUse hook (since removed), which logged the
+# dispatch before it ran.
 #
 # WHERE. Inside .git, so it is never committed or diffed, and shared by every
-# worktree of the repo. Nested workers do not always inherit the orchestrator's
-# worktree cwd, which is why the log is keyed to the common dir and not to a worktree.
+# worktree of the repo. The session that dispatches usually sits in the main checkout,
+# not the build's worktree (below), which is why the log is keyed to the common dir
+# and not to a worktree.
 #
-# WHICH SLUG. The cwd's branch when it is feature/* or task/*; otherwise the slug
-# the dispatch prompt names (`slug: <slug>`, or a feature/ or task/ branch name). A
-# dispatch that names neither is recorded with no slug and counts for nothing -- an
-# unattributed record must not satisfy anyone's check.
+# WHICH SLUG. First match wins, in this order:
+#   1. A prompt line that is only `slug: <slug>` (leading spaces or tabs and a
+#      trailing CR allowed; the first such line). Every Sparkle worker dispatch
+#      carries one (commands/build.md, context/task-quality-steps.md).
+#   2. The cwd's branch, when it is feature/* or task/*.
+#   3. A looser match anywhere in the prompt: `slug:` mid-line, or a feature/ or
+#      task/ branch name.
+# A dispatch that names none of them is recorded with no slug and counts for
+# nothing -- an unattributed record must not satisfy anyone's check.
+#
+# Why the prompt line beats the cwd (v16.4.0). The cwd is where the dispatching
+# session's shell sits, and that is often not the item being built:
+#   - "A subagent starts in the main conversation's current working directory."
+#     (https://code.claude.com/docs/en/sub-agents, "Write subagent files")
+#   - A main-session `cd` carries over only while it stays inside the project
+#     directory (or an added directory); outside, "Claude Code resets to the
+#     project directory" (https://code.claude.com/docs/en/tools-reference, "What
+#     persists between commands").
+#   - The payload's `cwd` is the "Current working directory when the hook is
+#     invoked" (https://code.claude.com/docs/en/hooks, "Common input fields").
+# A build worktree defaults to ~/sparkle-wt/<repo-slug>/ (context/git-operations.md
+# § Worktree Location), outside the project, so the session dispatches from the main
+# checkout, on whatever branch that is. If it is on another task's task/ or feature/
+# branch (say, mid no-spec task), a cwd-first rule files this build's dispatches under
+# the other task: this build's C6 fails, or the other task's C6 passes for work it did
+# not get. The line-anchored prompt line names the item the dispatcher meant.
+#
+# This opens no new forgery path. The prompt line is written by a model, but so is the
+# loose fallback that has always run when the cwd is off a task branch; and the agent
+# still has to actually run and return for PostToolUse to fire at all.
 #
 # WHICH SESSION. The payload's session_id, which is the main session's even for a
 # dispatch made inside a subagent (its transcript sits under that session's
@@ -63,14 +92,25 @@ cwd="${HOOK_CWD:-.}"
 common=$(git -C "$cwd" rev-parse --git-common-dir 2>/dev/null) || exit 0
 case "$common" in /*|[A-Za-z]:*) ;; *) common="$cwd/$common" ;; esac
 
-slug=""
-branch=$(git -C "$cwd" branch --show-current 2>/dev/null)
-case "$branch" in feature/*|task/*) slug="${branch#*/}" ;; esac
-if [ -z "$slug" ]; then
-  slug=$(printf '%s\n' "$HOOK_PROMPT" \
+# The three sources, in WHICH SLUG's order. Each prints a slug or nothing.
+line_slug() {
+  printf '%s\n' "$HOOK_PROMPT" | tr -d '\r' \
+    | sed -nE 's/^[[:blank:]]*slug:[[:blank:]]*([a-z0-9][a-z0-9-]*)[[:blank:]]*$/\1/p' | head -1
+}
+branch_slug() {
+  local branch
+  branch=$(git -C "$cwd" branch --show-current 2>/dev/null)
+  case "$branch" in feature/*|task/*) printf '%s' "${branch#*/}" ;; esac
+}
+loose_slug() {
+  printf '%s\n' "$HOOK_PROMPT" \
     | sed -nE 's/.*(^|[^A-Za-z0-9_-])(slug:[[:space:]]*|feature\/|task\/)([a-z0-9][a-z0-9-]*).*/\3/p' \
-    | head -1)
-fi
+    | head -1
+}
+
+slug=$(line_slug)
+[ -n "$slug" ] || slug=$(branch_slug)
+[ -n "$slug" ] || slug=$(loose_slug)
 
 session="$HOOK_SESSION"
 case "$session" in *[!A-Za-z0-9_-]*) session="" ;; esac
