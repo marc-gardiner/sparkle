@@ -1,0 +1,174 @@
+#!/usr/bin/env bash
+# Tests for scripts/llm-surface.sh (ROADMAP.md Phase 87, Wave 1b item 1) -- does this phase
+# touch an LLM or agent surface, so the standards agent must load
+# context/api-llm-requirements.md?
+#
+# The property worth pinning: the answer is a fact about the changed files (an SDK import, an
+# LLM endpoint, a tool-calling loop) or the task file's declared `LLM Integration: Yes`, and
+# every answer, yes or no, prints one line saying why. Each pattern family has a case that
+# fires and a near-miss control that must not.
+
+# shellcheck source=../lib/assert.sh
+. "$ASSERT"
+
+GUARD="$(cd "$(dirname "$ASSERT")/../.." && pwd)/scripts/llm-surface.sh"
+
+# src <relpath> <content> -- writes one file under a fresh dir, prints its path.
+src() {
+  local d
+  d=$(mktemp -d "$TEST_TMP/src.XXXXXX")
+  mkdir -p "$d/$(dirname "$1")"
+  printf '%s\n' "$2" > "$d/$1"
+  printf '%s' "$d/$1"
+}
+
+# fires <case name> <kind> <relpath> <content> -- the file alone must resolve to yes.
+fires() {
+  t "$1"
+    f=$(src "$3" "$4")
+    run_guard "$f"
+    expect_exit 0
+    expect_out "llm-surface: yes"
+    expect_out "$2"
+}
+
+# quiet <case name> <relpath> <content> -- the file alone must resolve to no.
+quiet() {
+  t "$1"
+    f=$(src "$2" "$3")
+    run_guard "$f"
+    expect_exit 1
+    expect_out "llm-surface: no"
+}
+
+# --- usage -----------------------------------------------------------------
+
+t "usage: no arguments is a usage error"
+  run_guard
+  expect_exit 2
+  expect_out "usage"
+
+t "usage: --task with no path is a usage error"
+  run_guard --task
+  expect_exit 2
+
+t "usage: an unknown flag is a usage error, not a file to check"
+  run_guard --nope
+  expect_exit 2
+
+# --- sdk-import, by language -----------------------------------------------
+
+fires "python: import anthropic"                 sdk-import app/chat.py 'import anthropic'
+fires "python: from openai import OpenAI"        sdk-import app/chat.py 'from openai import OpenAI'
+fires "python: from google import genai"         sdk-import app/chat.py 'from google import genai'
+fires "python: langchain submodule"              sdk-import app/chain.py 'from langchain_core.messages import HumanMessage'
+fires "python: an MCP server"                    sdk-import app/srv.py 'from mcp.server.fastmcp import FastMCP'
+fires "python: Claude Agent SDK"                 sdk-import app/agent.py 'from claude_agent_sdk import query'
+fires "js: default import of @anthropic-ai/sdk"  sdk-import src/chat.ts "import Anthropic from '@anthropic-ai/sdk';"
+fires "js: require(\"openai\")"                  sdk-import src/chat.js 'const OpenAI = require("openai");'
+fires "js: Vercel AI SDK, bare 'ai'"             sdk-import src/chat.ts "import { generateText } from 'ai';"
+fires "js: @langchain scoped package"            sdk-import src/chain.ts "import { ChatAnthropic } from '@langchain/anthropic';"
+fires "go: anthropic-sdk-go"                     sdk-import cmd/chat.go '	"github.com/anthropics/anthropic-sdk-go"'
+fires "java: com.anthropic"                      sdk-import src/Chat.java 'import com.anthropic.client.AnthropicClient;'
+fires "csharp: using OpenAI"                     sdk-import src/Chat.cs 'using OpenAI.Chat;'
+fires "ruby: require 'anthropic'"                sdk-import lib/chat.rb "require 'anthropic'"
+
+quiet "control: python import of an unrelated module"   app/x.py 'import os'
+quiet "control: python module that only starts with the SDK name" app/x.py 'import openai_helpers'
+quiet "control: python module 'anthropical'"            app/x.py 'from anthropical import thing'
+quiet "control: js relative import of ./ai"             src/x.ts "import { run } from './ai';"
+quiet "control: js package that starts with 'ai'"      src/x.ts "import aim from 'aim';"
+quiet "control: go import of an unrelated module"       cmd/x.go '	"github.com/spf13/cobra"'
+
+# --- llm-endpoint ------------------------------------------------------------
+
+fires "endpoint: raw HTTP to api.anthropic.com"   llm-endpoint src/x.ts 'await fetch("https://api.anthropic.com/v1/messages", opts);'
+fires "endpoint: boto3 bedrock-runtime client"    llm-endpoint app/x.py 'client = boto3.client("bedrock-runtime")'
+quiet "control: a non-LLM api host"               src/x.ts 'await fetch("https://api.github.com/repos");'
+
+# --- tool-loop -------------------------------------------------------------
+
+fires "tool loop: stop_reason == tool_use"        tool-loop app/loop.py 'if resp.stop_reason == "tool_use":'
+fires "tool loop: tool_calls on a message"        tool-loop app/loop.py 'for call in msg.tool_calls:'
+fires "tool loop: toolChoice in a js call"        tool-loop src/loop.ts "  toolChoice: 'auto',"
+fires "tool loop: tool_choice in a python call"   tool-loop app/loop.py '    tool_choice={"type": "auto"},'
+fires "tool loop: finish_reason == tool_calls"    tool-loop app/loop.py "if choice.finish_reason == 'tool_calls':"
+fires "tool loop: a tool result sent back"        tool-loop src/loop.ts "messages.push({ role: 'tool', content });"
+quiet "control: an identifier that only contains tool_choice" app/x.py 'tool_chooser = 3'
+quiet "control: a camelCase name that only contains toolCall" src/x.ts 'const toolCallable = true;'
+# Code that only reads a saved transcript names tool_use / tool_calls and calls no model
+# (templates/claude_transcript_to_md.py is the real case these two come from).
+quiet "control: transcript parsing checks a block type"  app/x.py 'if item.get("type") == "tool_use":'
+quiet "control: transcript parsing builds a list"        app/x.py 'tool_calls = []'
+
+# --- docs are not code -----------------------------------------------------
+
+t "docs: a markdown file naming an SDK is skipped, and the skip is counted"
+  f=$(src docs/README.md 'import anthropic')
+  run_guard "$f"
+  expect_exit 1
+  expect_out "1 skipped as docs"
+
+# --- the declared surface --------------------------------------------------
+
+t "declared: the task file says LLM Integration: Yes"
+  task=$(src .sparkle/tasks/t.md '- **LLM Integration**: Yes → Load api-llm-requirements.md during build')
+  f=$(src app/x.py 'import os')
+  run_guard --task "$task" "$f"
+  expect_exit 0
+  expect_out "llm-surface: yes"
+  expect_out "declared"
+
+t "declared: LLM Integration: No does not fire"
+  task=$(src .sparkle/tasks/t.md '- **LLM Integration**: No')
+  f=$(src app/x.py 'import os')
+  run_guard --task "$task" "$f"
+  expect_exit 1
+
+t "declared: the spec template's [Yes/No] placeholder does not fire"
+  task=$(src .sparkle/tasks/t.md '- **LLM Integration**: [Yes/No]')
+  run_guard --task "$task"
+  expect_exit 1
+
+t "declared: the task file alone is enough input"
+  task=$(src .sparkle/tasks/t.md '- **LLM Integration**: Yes')
+  run_guard --task "$task"
+  expect_exit 0
+  expect_out "declared"
+
+t "declared: a missing task file is named in the no line, not fatal"
+  f=$(src app/x.py 'import os')
+  run_guard --task "$TEST_TMP/nowhere/t.md" "$f"
+  expect_exit 1
+  expect_out "task file not found"
+
+# --- the log line ----------------------------------------------------------
+
+t "log: a yes names file:line of the signal"
+  f=$(src app/chat.py "$(printf 'import os\nimport anthropic')")
+  run_guard "$f"
+  expect_exit 0
+  expect_out "chat.py:2"
+  expect_out "import anthropic"
+
+t "log: a no says how many files it checked and what it looked for"
+  a=$(src app/a.py 'import os')
+  b=$(src app/b.py 'import sys')
+  run_guard "$a" "$b"
+  expect_exit 1
+  expect_out "2 files checked"
+  expect_out "no LLM or agent SDK import, LLM endpoint or tool-calling loop"
+
+t "log: a changed file that no longer exists (deleted in the phase) is counted, not fatal"
+  f=$(src app/a.py 'import os')
+  run_guard "$f" "$TEST_TMP/gone.py"
+  expect_exit 1
+  expect_out "1 not found"
+
+t "log: one signal among several files still resolves to yes"
+  a=$(src app/a.py 'import os')
+  b=$(src app/b.py 'from anthropic import Anthropic')
+  run_guard "$a" "$b"
+  expect_exit 0
+  expect_out "b.py:1"
+  expect_no_out "a.py:1"

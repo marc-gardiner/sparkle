@@ -78,6 +78,11 @@ IF tasks/<slug>.md contains "REST API: Yes" or mentions REST endpoints:
 IF tasks/<slug>.md contains "GraphQL API: Yes" or mentions GraphQL:
     → Read: ${CLAUDE_PLUGIN_ROOT}/context/api-graphql-requirements.md
     → Apply GraphQL API review checklist
+
+ALWAYS run (a fact about the diff, not your call — never skip or override it):
+    bash ${CLAUDE_PLUGIN_ROOT}/scripts/llm-surface.sh --task .sparkle/tasks/<slug>.md <changed-file-1> [...]
+    exit 0 → Read: ${CLAUDE_PLUGIN_ROOT}/context/api-llm-requirements.md; apply its OWASP LLM checklist
+    exit 1 → do not load it.  Either way, copy its first line into the report's Summary.
 ```
 
 ## Standards Philosophy
@@ -291,47 +296,10 @@ reason behind a line, read that section of `${CLAUDE_PLUGIN_ROOT}/context/observ
 
 #### 13. API Documentation & Testing (if applicable)
 
-**Load API context if task involves APIs:**
-- REST APIs → `${CLAUDE_PLUGIN_ROOT}/context/api-rest-requirements.md`
-- GraphQL APIs → `${CLAUDE_PLUGIN_ROOT}/context/api-graphql-requirements.md`
-
-**REST API Review Checklist:**
-```
-□ OpenAPI Specification
-  □ Spec file exists and is up-to-date
-  □ All endpoints documented with parameters, responses
-  □ Request/response schemas defined with examples
-  □ Error responses documented (400, 401, 403, 404, 500)
-  □ Authentication requirements documented
-  □ Spec validates (swagger-cli validate or equivalent)
-
-□ API Testing
-  □ Integration tests exist (NOT just handler unit tests)
-  □ Tests actually call HTTP endpoints
-  □ Happy path covered for all endpoints
-  □ Validation error paths tested (400s)
-  □ Auth/authz tested (401s, 403s)
-  □ Error response format verified in tests
-```
-
-**GraphQL API Review Checklist:**
-```
-□ Schema Documentation
-  □ All types have descriptions
-  □ All fields have descriptions
-  □ All query/mutation arguments documented
-  □ Error types/codes documented
-  □ Auth requirements documented per operation
-  □ Schema file exported and committed
-
-□ GraphQL Testing
-  □ Integration tests exist (NOT just resolver unit tests)
-  □ Tests execute actual GraphQL operations
-  □ Happy path covered for queries and mutations
-  □ Input validation tested
-  □ Authentication/authorization tested
-  □ Error response format verified
-```
+The checklists live in the files loaded by § API Context Loading above, not here: apply each file's
+§ Verification Checklist and its OWASP table (API Security Top 10 for REST and GraphQL, LLM
+Top 10 for `api-llm-requirements.md`). Every OWASP finding cites its ID (`API1:2023`,
+`LLM06:2025`), with severity from that table's "Blocker when" column.
 
 **API Issues are Blocker severity if:**
 - No OpenAPI spec for REST endpoints
@@ -456,6 +424,7 @@ Summary:
 - Blocker Issues: [N]
 - Major Changes: [N]
 - Minor Suggestions: [N]
+- LLM surface: [llm-surface.sh's first line, verbatim]
 
 Blocker ISSUES (must fix):
 
@@ -725,7 +694,7 @@ same tokens as the real content.
 [PASS / Blocker - list issues]
 
 ## API Documentation & Testing Review — OMIT THIS ENTIRE SECTION when this phase has no API work
-- Context Loaded: [api-rest-requirements.md / api-graphql-requirements.md]
+- Context Loaded: [api-rest-requirements.md / api-graphql-requirements.md / api-llm-requirements.md]
 - API Type: [REST / GraphQL / Both]
 
 ### REST API Review — omit this subsection if the API is not REST

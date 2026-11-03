@@ -3444,11 +3444,6 @@ tell the clean code from the broken code is thrown away.
 
 Precondition: none. Write each checklist as a file Wave 2's lens move can lift as it is.
 
-- [ ] **OWASP API Security Top 10 and OWASP Top 10 for LLM Applications.** API: add the ten items
-      to `context/api-rest-requirements.md` and `context/api-graphql-requirements.md`, which the
-      standards agent already loads for API work. LLM: a new `context/api-llm-requirements.md` in
-      the same shape, loaded on a fact about the diff (a known LLM or agent SDK import, a
-      tool-calling loop), never on the agent's judgment.
 - [ ] **OWASP ASVS citations on the standards agent's security checklist.** Level 1 by default,
       Level 2 for auth, payment or personal-data work. Citations only; behaviour does not change.
 - [ ] **WCAG 2.2 AA: show the success criterion for each accessibility finding.** axe-core already
