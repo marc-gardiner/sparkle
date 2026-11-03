@@ -48,6 +48,8 @@ Read the `**Sparkle Version**` line from `.sparkle/sparkle-config.md` and the `v
   No .sparkle/sparkle-config.md, or no Sparkle Version line in it.
   Run /sparkle:ignite to set up or update Sparkle in this project.
   ```
+- **A pre-release stamp** (one with a `-` suffix, such as the benchmark fixture's
+  `0.0.0-fixture`) — carry on. It marks a test project, not a release to upgrade from.
 - **The project's major version is older than the plugin's** — stop:
   ```
   SPARKLE VERSION MISMATCH
