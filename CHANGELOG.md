@@ -63,6 +63,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to 6. `sparkle-probe.test.sh` had the same `cd` shape and gets the same change. shellcheck
   SC2164 pointed at both.
 
+## [18.2.0] - 2026-11-03
+
+Each accessibility finding in an E2E report now names the WCAG success criterion it breaks,
+such as "1.4.3 Contrast (Minimum), AA", and the report names its target, WCAG 2.2 AA, with a
+link to the W3C Recommendation. Before, a finding showed only axe-core's `impact` level.
+ROADMAP.md Phase 87, Wave 1b.
+
+### Added
+
+- **`context/wcag-criteria.md`.** A table from each success-criterion tag the vendored
+  axe-core 4.10.2 can emit (`wcag143`, `wcag1412`, ...) to its number, title and level in WCAG
+  2.2, checked against the [W3C Recommendation of 12 December 2024](https://www.w3.org/TR/WCAG22/),
+  plus the rule for writing the report's `WCAG` line. A finding from an axe `best-practice` rule
+  says `none — axe best-practice rule, not a WCAG success criterion` rather than inventing a
+  criterion; 4.1.1 Parsing says it was removed in 2.2; an AAA criterion says it is above the
+  target. The file also says what it does not cover: a clean axe run is not conformance, and
+  axe's default run leaves `target-size` (2.5.8) and the AAA rules off.
+- **`tests/context/wcag-criteria.test.sh`** holds the table to `vendor/axe.min.js` itself: every
+  criterion tag axe can emit has one row, no row names a tag axe cannot emit, each tag matches
+  its number, and the level axe gives each rule equals the lowest level the table gives its
+  criteria. Refreshing axe without the table turns it red. `tests/mutants/wcag-criteria.tsv`
+  has 14 breaks.
+
+### Changed
+
+- **The E2E walker copies axe's `tags` onto each accessibility finding** (`axe_tags`); the
+  synthesizer writes a `WCAG` line from them using the table; `templates/e2e-report-template.md`
+  gains that line and an `Accessibility target` header line (`n/a` in entry-point mode). Severity
+  still comes from `impact`, and when `/sparkle:verify` runs is unchanged.
+
 ## [18.1.0] - 2026-11-03
 
 The last five words the Phase 65 vocabulary audit retired are gone from the plugin. *Memory*

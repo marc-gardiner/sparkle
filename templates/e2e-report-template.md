@@ -10,6 +10,8 @@
 **Feature**: [<feat-slug> or n/a]
 **Sections Run**: [happy, mobile, ...]
 **Environment**: [base URL]
+<!-- Pinned in context/wcag-criteria.md. `n/a` in entry-point mode. -->
+**Accessibility target**: WCAG 2.2 AA ([W3C Recommendation](https://www.w3.org/TR/WCAG22/)), checked by axe-core 4.10.2
 **E2E Agent Version**: [plugin version]
 **Result**: [PASS | PASS_WITH_MAJOR_FINDINGS | FAIL]
 
@@ -40,6 +42,7 @@
 - **Step(s)**: Step N ([step title from journey])
 - **Persona**: [role]
 - **Class**: [functional | accessibility | ux-consistency | responsive]
+- **WCAG**: [accessibility findings only, written per context/wcag-criteria.md — e.g. `1.4.3 Contrast (Minimum), AA`, or `none — axe best-practice rule, not a WCAG success criterion`]
 - **What happened**: [narrative]
 - **Expected**: [from journey Verify checklist / acceptance criterion]
 - **Observed**: [what actually occurred]
