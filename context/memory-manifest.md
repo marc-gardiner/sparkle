@@ -57,7 +57,7 @@ not: the directory is one member of a task-file *schema* cluster —
 Renaming the directory alone splits one vocabulary across two names; renaming
 the cluster invalidates every task file ever written, through a hard gate rather
 than an advisory one. The cluster moves together in its own change, or not at
-all. See ROADMAP.md Phase 52.
+all. ROADMAP.md Phase 65 (Vocabulary audit) decides which.
 
 ---
 

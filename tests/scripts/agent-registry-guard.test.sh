@@ -269,6 +269,69 @@ t "A2: a tree with no commands/ directory is fine (agents can ship alone)"
   expect_exit 0
 
 # ---------------------------------------------------------------------------
+# A3 — no agent file in a subfolder of agents/ (ROADMAP.md Phase 52)
+#
+# A1 and A2 glob agents/*.md, so a well-formed agent moved one level down used to
+# pass with nothing said: it simply dropped out of the check.
+# ---------------------------------------------------------------------------
+
+t "A3: a well-formed agent in a subfolder fails and names its path"
+  tree=$(mk_tree)
+  add_agent "$tree" alpha-agent
+  mkdir -p "$tree/agents/build"
+  add_agent "$tree" beta-agent
+  mv "$tree/agents/beta-agent.md" "$tree/agents/build/beta-agent.md"
+  run_registry "$tree"
+  expect_exit 1
+  expect_out "A3 agents/build/beta-agent.md"
+  expect_out "VERDICT: FAIL"
+
+t "A3: any depth counts, and every nested file is reported"
+  tree=$(mk_tree)
+  add_agent "$tree" alpha-agent
+  mkdir -p "$tree/agents/one/two"
+  printf 'x\n' > "$tree/agents/one/first.md"
+  printf 'x\n' > "$tree/agents/one/two/second.md"
+  run_registry "$tree"
+  expect_exit 1
+  expect_out "A3 agents/one/first.md"
+  expect_out "A3 agents/one/two/second.md"
+
+# Claude Code registers agents from Markdown files only, so an asset beside them
+# (an image, a JSON fixture) registers nothing and has nothing to check.
+t "A3: a non-.md file in a subfolder is not a finding"
+  tree=$(mk_tree)
+  add_agent "$tree" alpha-agent
+  mkdir -p "$tree/agents/assets"
+  printf '{}\n' > "$tree/agents/assets/fixture.json"
+  printf 'x\n' > "$tree/agents/assets/notes.txt"
+  run_registry "$tree"
+  expect_exit 0
+  expect_out "VERDICT: PASS"
+
+# Every agent moved down a level is the same defect, louder — a FAIL that names
+# the files, not the "no agent files" usage error that names none.
+t "A3: a tree whose only agents are in subfolders fails, not a usage error"
+  tree=$(mk_tree)
+  mkdir -p "$tree/agents/build"
+  add_agent "$tree" alpha-agent
+  mv "$tree/agents/alpha-agent.md" "$tree/agents/build/alpha-agent.md"
+  run_registry "$tree"
+  expect_exit 1
+  expect_out "A3 agents/build/alpha-agent.md"
+
+t "A3: --map prints no map while an agent sits in a subfolder"
+  tree=$(mk_tree)
+  add_agent "$tree" alpha-agent
+  add_shapes "$tree" "alpha-agent  walk"
+  mkdir -p "$tree/agents/build"
+  printf 'x\n' > "$tree/agents/build/beta-agent.md"
+  run_registry --map "$tree"
+  expect_exit 1
+  expect_out "A3 agents/build/beta-agent.md"
+  expect_no_out "CAPABILITY MAP"
+
+# ---------------------------------------------------------------------------
 # The shipped plugin
 #
 # The one case that runs against the real agents/ and commands/. "Sparkle as
