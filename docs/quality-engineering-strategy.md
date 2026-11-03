@@ -2,6 +2,7 @@
 
 **Status**: Draft — 2026-08-08. First cut, written the day `scripts/commit-guard.sh` stopped enforcing test presence by script. Owns the question that check used to answer: *how does Sparkle actually know the code it ships is tested and sound, if nothing is classifying files and blocking commits over it?*
 **Decision it implements**: Marc, 2026-08-08 — Sparkle will carry a TDD mandate and this strategy instead of a deterministic per-file test-presence gate. *"We will not be helping it differentiate file types, we will trust it, and we will watch it to sustain that trust."*
+**Which testing techniques are in, and who owns each**: [`docs/quality-programme-design.md`](quality-programme-design.md) § 13 (decided 2026-11-03). Check it before proposing a technique.
 **Related**: [`docs/guiding-principles.md`](guiding-principles.md) Lens 2 §7 (human-in-the-loop cadence) is the standing principle this strategy is an instance of. `ROADMAP.md` § Dropped ("The test-presence check and its dependents" and "Test-weakening as a `commit-guard.sh` check") carries the history of what was removed and why.
 
 ---
