@@ -55,7 +55,7 @@ The front groups may need a test project bigger than Hello World (Phase 14).
 | # | Phase | Why here |
 |---:|---|---|
 | | **Shrink Sparkle itself** | |
-| 1 | 11 — Cut context weight (+ 21) | Less text loaded per command, starting with the files Claude Code loads whole on every run. The lossy items wait for 14's gate. |
+| 1 | 11 — Cut context weight (+ 21) | The lossless items are done (17.0.1, 17.0.2). What is left is lossy and waits for 14's gate. |
 | 2 | 52 — Lane-mirrored command structure | Four leftovers from the command merge, all small. |
 | 3 | 65 — Vocabulary audit | Retire Sparkle's invented words where industry already has one. Before 51. |
 | | **Sparkle's own quality** | |
@@ -274,9 +274,10 @@ its author notes, `task.md` its workflow diagram. The "Sparkle Integration" list
 `roadmap` and `c4` were checked and kept: each is about 2-3 KB, and it is the one place that
 lists everything the command reads and which branch each write lands on.
 
-- [ ] **Examine `commands/build.md` (30 KB), `commands/spec.md` (27 KB) and
-      `agents/build-tdd-agent.md` (25 KB) the same way** — line by line against the steps that
-      use them, cutting only text a step already says. Not looked at in the 2026-11-03 pass.
+**Then `build.md`, `spec.md` and the TDD agent (17.0.2), about 4 KB of 81 KB.** These three are
+almost all working instructions; what went was history, a hype banner, rationale quotes and a
+few repeated lines. A further lossless pass over the main-path files is not worth a phase item:
+what is left to cut is lossy and waits for the eval gate below.
 - [ ] **The single-rule judgment test.** Blocked on Phase 14/15's eval gate: the point is to
       measure whether one rule changes an agent's output, and there is no trustworthy number
       to measure against until the harness has a committed baseline and verified rates.
