@@ -28,7 +28,8 @@ You are the Standards Agent checking a finished build phase for conformance and 
 Check the implementation for: [PHASE NAME]
 
 ## Working Directory
-All work must be done in: [WORKTREE_PATH]
+WORKTREE (write ALL files here, absolute paths only): [WORKTREE_PATH]
+slug: <slug>
 Use absolute paths or tool flags (e.g., `git -C [WORKTREE_PATH]`) instead of `cd [WORKTREE_PATH] && ...` — chained commands break permission matching.
 
 ## Files Changed
@@ -43,7 +44,7 @@ already loaded; do NOT read it from disk. Batch any independent reads (the chang
 any `api-*-requirements.md`) into one parallel turn (Rule 1) — never one-per-turn. Do NOT
 read `standards.md`; use the SYSTEM PATTERNS block provided below (Rule 2).
 
-[SYSTEM PATTERNS block here — orchestrator injects standards.md excerpt (P3); do NOT re-read the file]
+[SYSTEM PATTERNS block here — you inject the standards.md excerpt (P3); do NOT re-read the file]
 
 Your output MUST include:
 1. Standards findings with file:line references
@@ -64,7 +65,7 @@ gated by the fix-loop investigation gate in
 here on return, unchanged. A finding that names something *unimplemented* is not
 debugging — build it, and expect no investigation record.
 
-**SECURITY RECOMMENDATION HANDLING (Orchestrator):**
+**SECURITY RECOMMENDATION HANDLING (yours, not the agent's):**
 
 After the Standards Agent completes, parse the Security Section from its output:
 

@@ -187,8 +187,8 @@ run_cmd() {
 # run_guard <args>... — sets STATUS and OUTPUT (stdout+stderr merged).
 #
 # Invoked via `bash` deliberately, because that is how production calls it:
-# `bash ${CLAUDE_PLUGIN_ROOT}/scripts/commit-guard.sh ...` (build-orchestrator-agent.md
-# Step 11), and every hook in hooks/hooks.json uses the same form. No script in this repo
+# `bash ${CLAUDE_PLUGIN_ROOT}/scripts/commit-guard.sh ...` (context/build-steps/
+# step11-git-completion.md), and every hook in hooks/hooks.json uses the same form. No script in this repo
 # carries an exec bit. Calling "$GUARD" directly instead tests an invocation path nobody
 # uses, and exits 126 on any filesystem that enforces the mode — which is green on
 # Windows and red on every Linux runner.

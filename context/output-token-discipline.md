@@ -15,7 +15,7 @@ on **easy/scoped/mechanical** work but can shallow out **hard reasoning**. So pr
 
 - **PRUNE freely on mechanical/structured output:** execution-state tracking, completion
   checklists/reports, documentation, status lines. These map to the
-  Haiku agents (documentation, verifier) and orchestrator bookkeeping. Haiku takes no
+  Haiku agents (documentation, verifier) and the build session's bookkeeping. Haiku takes no
   `effort`, so for those the prompt is the only lever.
 - **PRESERVE verbosity where the output IS the reasoning:** TDD implementation decisions,
   code-review judgment, architecture/algorithm/journey design. These are the
@@ -23,7 +23,7 @@ on **easy/scoped/mechanical** work but can shallow out **hard reasoning**. So pr
 
 ## Techniques (apply to the mechanical side)
 
-1. **Emit deltas, not full re-prints.** The biggest Sparkle win: the orchestrator updates
+1. **Emit deltas, not full re-prints.** The biggest Sparkle win: the build session updates
    execution state with a one-line delta (`Step 7.0 → PASS · 14 affected tests`),
    not a re-print of the whole task file section every step. Write a full block (the
    phase's `## Trust Ledger` entry) only at phase boundaries.
@@ -36,7 +36,7 @@ on **easy/scoped/mechanical** work but can shallow out **hard reasoning**. So pr
 
 ## Where it applies in Sparkle
 
-- **Orchestrator execution-state tracking** (`commands/build.md` State Tracking) — delta
+- **Build-session state tracking** (`commands/build.md` Rule 9) — delta
   updates per step; full block only at phase boundary. (See the note there.)
 - **Phase Completion / Final checklists** — compress to status + varying fields.
 - **Agent completion signals** — one-line per iteration; keep every report as terse.

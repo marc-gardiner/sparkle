@@ -76,7 +76,8 @@ number).
   main loop rather than in subagents — watch it move on a change that
   touches dispatch structure. It counts turns, not dollars: the ~−55% win
   from moving orchestration into `build-orchestrator-agent` (Sonnet rate +
-  fresh per-phase context) was measured on total `cost_usd`, not on this.
+  fresh per-phase context; the agent was folded back into `/sparkle:build`
+  in v16.4.0) was measured on total `cost_usd`, not on this.
 - **Consolidating agents** speeds up wall-clock but can *raise* cost if it
   adds orchestrator turns — verify with `compare.py`, don't assume.
 

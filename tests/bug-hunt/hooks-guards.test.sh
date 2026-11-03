@@ -16,7 +16,7 @@
 # "rebase" the guard then took the section-3 branch and `exit 0`d, leaving
 # invariant 1 ("never commit into a protected branch") unenforced entirely.
 #
-# Sparkle reached this on its own happy path: build-orchestrator-agent commits
+# Sparkle reached this on its own happy path: a build (then run by its orchestrator agent) commits
 # with `git -C "$WT"`, and $WT is named after the task slug — so a task called
 # add-push-notifications or rebase-cleanup silently disabled the guard.
 #

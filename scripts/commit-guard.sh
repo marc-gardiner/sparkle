@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Deterministic commit-integrity gate for /sparkle:build Step 11.
 #
-# Pass/fail is THIS SCRIPT'S EXIT CODE — never an LLM judgment. The build
-# orchestrator runs this and obeys the exit code; it does not decide.
+# Pass/fail is THIS SCRIPT'S EXIT CODE — never an LLM judgment. The /sparkle:build
+# session (and /sparkle:task's no-spec path) runs this and obeys the exit code; it does not decide.
 #
 # Usage:
 #   commit-guard.sh <worktree> [ref] [--expect <file-with-newline-list>]

@@ -12,7 +12,7 @@
 # exists.
 #
 # The discipline is agents/build-adversarial-verifier-agent.md; this is its check.
-# The orchestrator runs it at build Step 8b, never the agent being checked — a gate
+# The dispatching session runs it at build Step 8b, never the agent being checked — a gate
 # the checked party runs on itself is not a gate (scripts/commit-guard.sh).
 #
 # Log format (one block per candidate test, blank-line separated):

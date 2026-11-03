@@ -27,16 +27,16 @@ reflect. Deltas for this command:
 ## Architecture Overview
 
 ```
-/sparkle:reflect <slug> (Orchestrator)
+/sparkle:reflect <slug> (this session)
     │
     ├─── Entry lane (context-line.md → discovery → clean tree → slug →
     │    sync → branch → phase gate → rules index)   [entry-lane.md]
     │
-    ├─── Step 1: Verify Prerequisites (Orchestrator)
+    ├─── Step 1: Verify Prerequisites (session)
     │    └── Check all implementation phases complete
     │    └── Verify task status in tasks/<slug>.md
     │
-    ├─── Step 2: Load Reflection Context (Orchestrator)
+    ├─── Step 2: Load Reflection Context (session)
     │    └── Read context/stages/reflection.md
     │
     ├─── Step 3: Reflection Agent
@@ -45,11 +45,11 @@ reflect. Deltas for this command:
     │    └── Create reflection document (incl. Extractable Learnings and
     │        Technical Debt & Future Work — both promoted at /sparkle:close)
     │
-    ├─── Step 4: Git Commit (Orchestrator)
+    ├─── Step 4: Git Commit (session)
     │    └── Commit reflection document to the active feature branch
     │    └── Update task file status
     │
-    └─── Step 5: Report Completion (Orchestrator)
+    └─── Step 5: Report Completion (session)
          └── Display summary
          └── Next likely: /sparkle:close <slug>
 ```

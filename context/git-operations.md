@@ -132,7 +132,7 @@ Worktrees are reserved for `feature/*` and `task/*` branches — chore branches 
 
 ### Create Worktree
 
-Use `scripts/worktree-setup.sh` rather than constructing `mkdir -p`/`git worktree add` by hand — it resolves local-vs-remote-vs-new-branch itself and rejects any base ref not prefixed `origin/` (never off local main). See `agents/build-orchestrator-agent.md` Step 0.5b for the calling convention and what each exit code means.
+Use `scripts/worktree-setup.sh` rather than constructing `mkdir -p`/`git worktree add` by hand — it resolves local-vs-remote-vs-new-branch itself and rejects any base ref not prefixed `origin/` (never off local main). See `commands/build.md` Step 0.5b for the calling convention and what each exit code means.
 
 ```bash
 SLUG="[slug]"

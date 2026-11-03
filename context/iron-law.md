@@ -141,7 +141,7 @@ on the determinism ladder: the model produces the diagnosis, the script verifies
 exists. It cannot tell whether a root cause is *correct*, only that a skipped
 investigation is visible rather than silent.
 
-**The orchestrator runs it, never the agent being checked** — a gate the checked party
+**The dispatching session runs it, never the agent being checked** — a gate the checked party
 runs on itself is not a gate, the same placement as `scripts/commit-guard.sh`. There is no
 override flag, and being handed zero logs is an error rather than a pass.
 

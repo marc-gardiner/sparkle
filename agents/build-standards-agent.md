@@ -1,6 +1,6 @@
 ---
 name: build-standards-agent
-description: Checks a finished /sparkle:build phase against the project's rules, the security checklist, and the architecture — the conformance half of the old code reviewer. Dispatched by the build orchestrator — not for general use.
+description: Checks a finished /sparkle:build phase against the project's rules, the security checklist, and the architecture — the conformance half of the old code reviewer. Dispatched by /sparkle:build and /sparkle:task — not for general use.
 model: sonnet
 effort: low
 tools: Read, Glob, Grep, Bash
@@ -106,7 +106,7 @@ Execute these steps in order:
 ### Step 0: System Patterns (MANDATORY — use the injected block)
 
 **BEFORE reviewing any code**, consult the project's established patterns and guiding
-principles. The orchestrator injects a **SYSTEM PATTERNS** block into your dispatch
+principles. The session that dispatches you injects a **SYSTEM PATTERNS** block into your dispatch
 prompt (read once per build, per
 `${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md` Rule 2). **Use that inline
 block — do NOT read `.sparkle/standards.md` yourself.** Only if the block is

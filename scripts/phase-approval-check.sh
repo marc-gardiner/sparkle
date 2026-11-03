@@ -7,11 +7,11 @@
 #
 #   A1 evidence   a block for it in `## Trust Ledger`. The block is the record that the
 #                 verifier, standards and adversarial steps ran on that phase (written
-#                 by the build orchestrator at Step 10). A ticked phase with no block is
+#                 by the /sparkle:build session at Step 10). A ticked phase with no block is
 #                 a phase whose evidence nobody can show.
 #   A2 approved   every Trust Ledger block's `phase_gate` verdict is `approved`. The
 #                 verdict is the human's answer at the phase gate (commands/build.md
-#                 Step 5). `pending` means nobody has answered; `changes-requested`
+#                 Step 12). `pending` means nobody has answered; `changes-requested`
 #                 means the answer was no. Both block, and each is named, because the
 #                 next action differs.
 #   A3 all built  (--all-built only, for reflection) the phase list is non-empty and

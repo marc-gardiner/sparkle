@@ -24,8 +24,8 @@ too (`${CLAUDE_PLUGIN_ROOT}/context/task-quality-steps.md` § Order and dispatch
   ceiling of 2, shared with test, build and lint fixes (I9). On its return, run the guard,
   then run the affected tests again, then go on to Step 7.1.
 
-Say which mode ran (affected, or the full-suite fallback) in the phase result's
-`summary`. Step 7.1's full run still happens either way: it is the authoritative one.
+Say which mode ran (affected, or the full-suite fallback) in the phase summary
+you show the human at the phase gate (`commands/build.md` Step 12). Step 7.1's full run still happens either way: it is the authoritative one.
 
 #### Step 7.1: Run Tests (FULL suite at this phase boundary)
 
@@ -69,7 +69,8 @@ return you consume directly — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-disp
 
 A re-dispatched TDD Agent is debugging, so `${CLAUDE_PLUGIN_ROOT}/context/iron-law.md`
 governs it and its iteration records are gated. Pass
-the phase slug in the dispatch prompt (`PHASE_SLUG: <slug>`), and when the agent
+the phase slug in the dispatch prompt (`PHASE_SLUG: <slug>`), beside the `slug: <slug>`
+line every worker prompt carries, and when the agent
 returns:
 
 ```bash
@@ -180,14 +181,14 @@ still at their placeholders, discover them by checking:
 
 ROADMAP.md Phase 18a. A project that set `universe_path` in `.sparkle/sparkle-config.md`
 keeps its specification as a Story Complete universe, and this step runs Story Complete's
-validator over it. **The verifier runs it; the orchestrator decides.**
+validator over it. **The verifier runs it; you decide.**
 
 ```bash
 git show <metadata_branch>:.sparkle/sparkle-config.md > "${TMPDIR:-/tmp}/<slug>.sparkle-config.md"
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/spec-gate.sh --config "${TMPDIR:-/tmp}/<slug>.sparkle-config.md" [WORKTREE_PATH]
 ```
 
-The orchestrator materializes the config (invariant 6 — config is read from the
+You materialize the config (invariant 6 — config is read from the
 metadata branch tip, never the working tree) and passes the file path to the verifier.
 `scripts/spec-gate.sh` owns every decision about the result — whether the key is set,
 whether `nsm-validate` is installed, whether the universe holds any nodes, and what
