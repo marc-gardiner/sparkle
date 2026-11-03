@@ -11,7 +11,7 @@ Validates the project's Sparkle git and configuration state and reports green/ye
 
 ## Entry
 
-**Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.** Doctor
+**Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`.** Doctor
 is read-only and names no work item, so most of the lane does not apply: the
 clean-tree check (doctor *reports* dirty Sparkle edits rather than refusing over
 them), and slug resolution, the branch sync and the checkout.
@@ -103,7 +103,7 @@ Run every check; never stop at the first failure. Collect results, then render t
 
 ### C8: Sparkle structure / naming drift
 
-Detects files that have drifted from the canonical layout (`${CLAUDE_PLUGIN_ROOT}/context/memory-manifest.md`) — case/name collisions like `product.md` vs `Product.md`, mis-cased or misplaced files, and missing required files. **Report-only** (like every other check); the fix is `/sparkle:doctor --normalize`.
+Detects files that have drifted from the canonical layout (`${CLAUDE_PLUGIN_ROOT}/context/sparkle-manifest.md`) — case/name collisions like `product.md` vs `Product.md`, mis-cased or misplaced files, and missing required files. **Report-only** (like every other check); the fix is `/sparkle:doctor --normalize`.
 
 - Enumerate tracked Sparkle paths with **git, not a working-tree glob** (git is case-sensitive; a case-insensitive filesystem can hide one side of a collision):
   ```bash
@@ -331,7 +331,7 @@ Reconciles drift back to the canonical state: **C8** structure/naming drift, the
 6. Print a summary: per-file action taken, labels provisioned, CODEOWNERS status, plus any RED manual-merge items the user must resolve.
 7. **Dedicated-lane reconciliation** (only in dedicated-lane mode): create `sparkle-metadata` off
    `pr_target` if missing; scaffold the sync automation for the detected host and best-effort
-   circuit-breaker patch (reuse `context/ignite/ignite-flow.md § Scaffold the Dedicated sparkle-metadata Lane`'s sync-automation-rendering and deploy-circuit-breaker sub-steps);
+   circuit-breaker patch (reuse `context/ignite/ignite-flow.md § Scaffold the Dedicated sparkle-metadata Branch`'s sync-automation-rendering and deploy-circuit-breaker sub-steps);
    provision `sparkle:sync` + `needs-manual-review` (repo-API, direct). Print the
    `CLAUDE_CODE_OAUTH_TOKEN` instruction if the probe in C11 found it absent. File writes route
    through the normalize PR; label provisioning is direct.

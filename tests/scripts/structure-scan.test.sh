@@ -300,7 +300,7 @@ t "hotspots: an unreadable range exits 2 rather than reporting an empty scan"
 # The scanner is not a gate
 # ---------------------------------------------------------------------------
 
-# Structural drift is not a defect in the commit that carries it, and an archive
+# Structural drift is not a defect in the commit that carries it, and a close-out
 # must never be blocked by a measurement. Pinned so nobody "improves" this into a
 # gate without the test turning red.
 t "not-a-gate: a repo full of structural problems still exits 0"

@@ -24,7 +24,7 @@ when read.
 - **`.sparkle/reflection/<slug>-capture.md`** - Short capture of how the task went, written by `/sparkle:verify`; `/sparkle:close` needs it
 - **`.sparkle/reflection/<slug>-reflection.md`** - Optional deeper review, written by `/sparkle:reflect`
 - **`.sparkle/completed/`** - Completed task close-out docs (`<slug>-*.md`)
-- **`.sparkle/futures-ledger.md`** - One structural reading per archived task (health score plus its components, and the files that task touched). Append-only. Written by `/sparkle:close`; a threshold crossing opens a roadmap item, never a task
+- **`.sparkle/futures-ledger.md`** - One structural reading per closed task (health score plus its components, and the files that task touched). Append-only. Written by `/sparkle:close`; a threshold crossing opens a roadmap item, never a task
 - **`.sparkle/agent-rules/`** - User-authored rule files, loaded contextually by file pattern, path, or topic; `_learned/` under it holds the rules `/sparkle:close` extracts
 - **`.sparkle/agent-rules-index.md`** - Generated index of `agent-rules/`, written by `/sparkle:rules-index`. Regenerate it rather than hand-editing
 - **`.sparkle/.local/`** - Gitignored advisory cache; never a truth source, safe to delete at any time
@@ -63,7 +63,7 @@ This file stays short by design; detail loads on demand from the files that alre
 | Topic | Read |
 |---|---|
 | Where each task stands (done, in progress, ready, blocked) | `${CLAUDE_PLUGIN_ROOT}/scripts/scout-ready.sh` (what `/sparkle:go` reads) |
-| What every command does first | `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md` |
+| What every command does first | `${CLAUDE_PLUGIN_ROOT}/context/preflight.md` |
 | Phase gates & reference integrity | `${CLAUDE_PLUGIN_ROOT}/context/phase-gates.md` (+ `context/phase-gates/` sidecars) |
 | 12-Factor & observability requirements | `${CLAUDE_PLUGIN_ROOT}/context/observability-requirements.md` |
 | Process management for parallel agents | `${CLAUDE_PLUGIN_ROOT}/context/process-management.md` |

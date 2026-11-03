@@ -23,15 +23,15 @@ branch in `§ Classify the Subcommand` before running anything else. Which sub-f
 load — and which phase gate runs — depends on it, and classification is pure
 argument parsing: it costs no bash and no tool call.
 
-**Then run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.** Every
+**Then run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`.** Every
 branch here configures a repo rather than advancing a work item, so slug
 resolution, the branch sync and the checkout do not apply. Per-branch deltas:
 
-| Branch | Entry-lane delta |
+| Branch | Preflight delta |
 |---|---|
-| *(none)* | The entry lane runs **after** `context/ignite/ignite-flow.md § Pre-Provision the Deny List` — the one ordering exception in the plugin: permissions are pre-provisioned before any bash runs, and discovery runs bash. |
-| `e2e` | The phase gate executes **Phase Gate: /sparkle:ignite e2e** in `phase-gates.md` (soft overwrite prompt only). No ordering exception — the entry lane runs first. |
-| `ux` | The phase gate executes **Phase Gate: /sparkle:ignite ux** in `phase-gates.md`. No ordering exception — the entry lane runs first. |
+| *(none)* | The preflight runs **after** `context/ignite/ignite-flow.md § Pre-Provision the Deny List` — the one ordering exception in the plugin: permissions are pre-provisioned before any bash runs, and discovery runs bash. |
+| `e2e` | The phase gate executes **Phase Gate: /sparkle:ignite e2e** in `phase-gates.md` (soft overwrite prompt only). No ordering exception — the preflight runs first. |
+| `ux` | The phase gate executes **Phase Gate: /sparkle:ignite ux** in `phase-gates.md`. No ordering exception — the preflight runs first. |
 
 ---
 

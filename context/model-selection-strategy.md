@@ -116,7 +116,7 @@ for the assignment, which is what goes stale slowly.
 | **Adversarial Guard** (Step 8b kept-test check) | **No model at all — a deterministic script.** `${CLAUDE_PLUGIN_ROOT}/scripts/adversarial-guard.sh` checks that every test the verifier keeps carries its clean-pass / variant-fail proof. Tier 2, same placement and no-override doctrine as the Commit Guard and Investigation Guard: the dispatching session runs it, not the agent being checked. |
 | **Investigation Guard** (fix-loop record check) | **No model at all — a deterministic script**, same reason as the Commit Guard. `${CLAUDE_PLUGIN_ROOT}/scripts/investigation-guard.sh` checks that each iteration that edited source recorded a reproduction, a root cause, and the observation that would have falsified it. It covers the one fix loop, the TDD agent re-entered from Steps 7/8a/8b (Step 7 includes the affected-test run). Tier 2: the agent generates the diagnosis, the script verifies one exists — it cannot check that a root cause is *right*, only that a skipped investigation is visible rather than silent. The dispatching session runs it, not the agent it checks. |
 
-> **`/sparkle:build` runs its phase in the session** (`commands/build.md`): it runs the entry lane and Steps 0.5–12 itself, dispatches the workers above, and asks the human at the phase gate. No command pins its model, so the build's orchestration runs on the session's model. Until v16.4.0 a Sonnet `build-orchestrator-agent` ran the phase instead; E1a measured it at 14.9% of the run (`docs/orchestrator-cost-findings.md` § E1a), too little to justify a second orchestration contract beside the no-spec path's, and it was folded (`docs/design-records/2026-11-02-agent-fold-design.md` § 3, § 12). On a multi-phase task the session carries each phase's worker returns unless a fresh session runs each phase.
+> **`/sparkle:build` runs its phase in the session** (`commands/build.md`): it runs the preflight and Steps 0.5–12 itself, dispatches the workers above, and asks the human at the phase gate. No command pins its model, so the build's orchestration runs on the session's model. Until v16.4.0 a Sonnet `build-orchestrator-agent` ran the phase instead; E1a measured it at 14.9% of the run (`docs/orchestrator-cost-findings.md` § E1a), too little to justify a second orchestration contract beside the no-spec path's, and it was folded (`docs/design-records/2026-11-02-agent-fold-design.md` § 3, § 12). On a multi-phase task the session carries each phase's worker returns unless a fresh session runs each phase.
 
 ### E2E Phase Subagents
 
@@ -216,7 +216,7 @@ without this ordering can *regress* TTFT (P0-3).
 Wall-clock is dominated by the COUNT of sequential model turns, not tokens. Every
 dispatch and every agent follows `${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md`:
 subagents batch independent reads into one parallel turn (Rule 1), and the
-orchestrator reads shared stable docs (`standards.md`, the glossary term pack)
+orchestrator reads shared stable docs (`standards.md`, the glossary excerpt)
 **once per command** and injects them into the cacheable prefix of the agents that
 need them rather than having each agent cold-read the same file (Rule 2). Orchestrators
 also avoid spawning a subagent merely to read state already in hand — e.g. the build

@@ -2,7 +2,7 @@
 
 `.sparkle/sparkle-config.md` holds **machine-config only** — settings sparkle reads for routing and automation: version stamp, git/branching keys, the team roster, E2E defaults, glossary policy, and the opt-in Story Complete universe path. It carries **no** reference or narrative content.
 
-> Component structure, development commands, and test execution strategy do **not** live here — their single home is `.sparkle/standards.md` (see `context/memory-manifest.md`). Project foundation and product context live in `.sparkle/product.md`.
+> Component structure, development commands, and test execution strategy do **not** live here — their single home is `.sparkle/standards.md` (see `context/sparkle-manifest.md`). Project foundation and product context live in `.sparkle/product.md`.
 
 ## Sparkle
 
@@ -28,7 +28,7 @@ worktree_root: ~/sparkle-wt/<repo-slug>/
 
 Defaults shown are for single-branch (solo) projects — **classic mode**, where
 `metadata_branch` is a protected branch and bookkeeping reaches it via PR (unchanged from
-v2.0). For teams, `/sparkle:ignite` proposes the **dedicated `sparkle-metadata` lane** (see
+v2.0). For teams, `/sparkle:ignite` proposes the **dedicated `sparkle-metadata` branch** (see
 `context/metadata-branch-sync.md`): a fixed-name, **unprotected** Sparkle branch that
 CI auto-syncs to a protected `pr_target`. Mode is **derived** from config —
 `dedicated-lane ⇔ metadata_branch ∉ protected_branches` — never a flag. The dedicated-lane
@@ -37,7 +37,7 @@ shape is:
 ```yaml
 metadata_branch: sparkle-metadata    # truth lives here; sparkle reads + writes bookkeeping here
 protected_branches: [dev, main]  # sparkle-metadata is deliberately NOT protected
-pr_target: dev                   # code archives target dev; bookkeeping pushed directly to sparkle-metadata
+pr_target: dev                   # code close-outs target dev; bookkeeping pushed directly to sparkle-metadata
 sync_automation: github-actions  # what was scaffolded; doctor verifies it
 ```
 

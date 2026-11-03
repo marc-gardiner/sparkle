@@ -1,4 +1,4 @@
-# Metadata Branch Sync — The Dedicated `sparkle-metadata` Lane
+# Metadata Branch Sync — The Dedicated `sparkle-metadata` Branch
 
 This is the GitHub-only contract for the dedicated Sparkle write lane (Sparkle supports GitHub
 only — see CHANGELOG.md). `/sparkle:ignite` renders it; `/sparkle:doctor` verifies it. It

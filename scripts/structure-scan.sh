@@ -17,7 +17,7 @@
 # sees only its own diff. But structure damage accumulates ACROSS branches and is
 # invisible to every individual scan — a file growing 40 lines per PR for ten PRs
 # never trips a size threshold on any single one. So the measurements below are
-# repo-wide snapshots, comparable across archives, and the task's own touched files
+# repo-wide snapshots, comparable across close-outs, and the task's own touched files
 # are reported separately as HOTSPOTS so "the same file keeps appearing" is
 # answerable later.
 #
@@ -123,7 +123,7 @@ todo_count=0
 
 # Every source file is measured in ONE awk pass (batched by xargs), not with a
 # `wc`, a `tr` and two `grep`s each — four processes per file made a 3,000-file
-# repository take ~23s at every archive. The awk reads each file with RS set to
+# repository take ~23s at every close-out. The awk reads each file with RS set to
 # a control character that source text does not contain, so a file is (almost
 # always) one record and its line count is the number of newlines in it: exactly
 # `wc -l`, including a last line with no trailing newline, which awk's own NR

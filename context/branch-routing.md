@@ -49,7 +49,7 @@ Any range/diff/merged check **must** use the branch's own base ref. Using `metad
 | Scout's graph (`roadmap/<feat-slug>.md` `tasks:`, plus `design/<feat-slug>-design.md` from `/sparkle:brainstorm`) — whichever command ran Scout | **`chore/sparkle-admin`** | `metadata_branch` |
 | Other Sparkle-writing commands (`/sparkle:c4`, `/sparkle:rules-index`, `/sparkle:ignite ux`, E2E artifacts when `artifact_git_policy: commit`) | `chore/sparkle-admin` (off `origin/<metadata_branch>`) | `metadata_branch` |
 
-> **Archive splits into two PRs only when `pr_target != metadata_branch`.** The feature PR (to `pr_target`) carries the code + Work-Specific docs; a second commit on the rolling `chore/sparkle-admin` PR carries the Core State bookkeeping to `metadata_branch`. When collapsed, all of it rides the single feature PR exactly as before. See `${CLAUDE_PLUGIN_ROOT}/commands/close.md` § Route Bookkeeping by Taxonomy Bucket.
+> **Close-out splits into two PRs only when `pr_target != metadata_branch`.** The feature PR (to `pr_target`) carries the code + Work-Specific docs; a second commit on the rolling `chore/sparkle-admin` PR carries the Core State bookkeeping to `metadata_branch`. When collapsed, all of it rides the single feature PR exactly as before. See `${CLAUDE_PLUGIN_ROOT}/commands/close.md` § Route Bookkeeping by Taxonomy Bucket.
 
 ---
 
@@ -151,7 +151,7 @@ only**:
   and re-pushes — it simply targets `sparkle-metadata` and skips PR creation (steps 8–9).
 - **Reads** are unchanged: `git show sparkle-metadata:.sparkle/...` for baseline/completed
   state.
-- **Code archives are unchanged**: `/sparkle:close` still opens a PR to `pr_target` (reviewed +
+- **Code close-outs are unchanged**: `/sparkle:close` still opens a PR to `pr_target` (reviewed +
   deployed there as today). Feature/task branches and worktrees are unchanged.
 - **CI lands truth on `pr_target`**: the `Guard`+`Sync` automation
   (`${CLAUDE_PLUGIN_ROOT}/context/metadata-branch-sync.md`) merges `sparkle-metadata → pr_target`

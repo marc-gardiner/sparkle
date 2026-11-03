@@ -9,7 +9,7 @@ Creates a comprehensive reflection document analyzing the completed task impleme
 
 ## Entry
 
-**Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`**, then
+**Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`**, then
 reflect. Deltas for this command:
 
 - Slug resolution requires a slug: `Usage: /sparkle:reflect <slug>`. The
@@ -29,8 +29,8 @@ reflect. Deltas for this command:
 ```
 /sparkle:reflect <slug> (this session)
     │
-    ├─── Entry lane (context-line.md → discovery → clean tree → slug →
-    │    sync → branch → phase gate → rules index)   [entry-lane.md]
+    ├─── Preflight (context-line.md → discovery → clean tree → slug →
+    │    sync → branch → phase gate → rules index)   [preflight.md]
     │
     ├─── Step 1: Verify Prerequisites (session)
     │    └── Check all implementation phases complete
@@ -416,7 +416,7 @@ Manual commit:
 
 This will:
 1. Run discovery, halt on uncommitted Sparkle edits, and resolve the task slug
-2. Run the entry lane (entry-lane.md) — sync and phase gate included
+2. Run the preflight (preflight.md) — sync and phase gate included
 3. Verify all implementation phases are complete
 4. Load the reflection context
 5. Spawn Reflection Agent to create reflection document

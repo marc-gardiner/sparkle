@@ -14,7 +14,7 @@ script and costs zero model turns. Run the script, report what it printed.
 
 ## Entry
 
-**Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.** This
+**Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`.** This
 command *is* what the rules-index check runs when the index is stale, so it does
 not run that check itself — that would recurse. It names no work item, so slug
 resolution, the branch sync and the checkout do not apply.

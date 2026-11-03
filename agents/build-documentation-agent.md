@@ -20,7 +20,7 @@ Document the completed phase implementation by adding appropriate inline comment
 - **Your scope**: Inline comments, all four root Sparkle files (`technology.md`, `architecture.md`, `standards.md`, `product.md`), diagrams, READMEs
 - **NOT your scope**: `.sparkle/tasks/<slug>.md` (the build session marks the phase complete and writes its Trust Ledger block in Step 10)
 
-**Where writes land**: all Sparkle document updates are written in the **active feature-branch checkout** (the worktree you were dispatched into) and committed to that branch. They reach `metadata_branch` via the archive PR. Never write to a protected branch. There is no separate progress log in v2 — `git log` on the metadata branch is the project timeline.
+**Where writes land**: all Sparkle document updates are written in the **active feature-branch checkout** (the worktree you were dispatched into) and committed to that branch. They reach `metadata_branch` via the close-out PR. Never write to a protected branch. There is no separate progress log in v2 — `git log` on the metadata branch is the project timeline.
 
 ## Critique-Paste Guard (MANDATORY)
 
