@@ -3421,13 +3421,9 @@ Precondition: none. Edits `agents/build-adversarial-verifier-agent.md` and
 `scripts/adversarial-guard.sh`. Use the design record's recommendations unless the Wave 0 record
 changes them.
 
-- [ ] **Fault injection, and the `TECHNIQUES` plumbing every technique uses.** Mutation testing
-      asks whether a test catches a broken implementation; fault injection asks whether the system
-      fails gracefully when something it depends on fails (an exception, a timeout, a malformed
-      response, a dropped connection). Inject faults only at the seam the phase just added and
-      check them against the tests that phase wrote, using the stack's own mocking library, no new
-      dependency. Adds the guard's optional `Technique:` field; every adversarial log already on
-      disk must still pass the guard unchanged.
+Fault injection and the `TECHNIQUES` plumbing shipped in v18.2.0 (`scripts/adversarial-techniques.sh`;
+see `CHANGELOG.md`). A new technique adds a row to that script and a name to the guard's `TECHNIQUES` set.
+
 - [ ] **Contract testing, and property-based testing as a way to generate candidates.** Contract
       testing fires when a task crosses a service boundary. Property-based testing is not a pass
       of its own; it goes into the existing step that writes adversarial tests. Phase 91's
@@ -3438,7 +3434,10 @@ changes them.
 
 Exit check, from the design record's § 11: the old logs still pass; a phase where no technique
 fires costs nothing extra; fault injection catches a real past bug; and a candidate that does not
-tell the clean code from the broken code is thrown away.
+tell the clean code from the broken code is thrown away. v18.2.0 proves the first and last with
+tests, and that the common case resolves to `mutation, edge-case` only. Still open: measuring
+Step 8b's turns and tokens on a no-fire phase, and replaying fault injection against a past
+retry/fallback bug. Both need a real agent run (Phase 15).
 
 ### Wave 1b — Security and accessibility checklists (`docs/nfr-quality-dimensions-design.md` § 8, PR2-PR4)
 

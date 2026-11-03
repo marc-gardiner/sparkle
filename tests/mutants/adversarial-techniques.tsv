@@ -1,0 +1,25 @@
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of scripts/adversarial-techniques.sh and the Technique: field of scripts/adversarial-guard.sh (Phase 87 Wave 1a).
+never-fires	scripts/adversarial-techniques.sh	if [ -n "$FIRED" ]; then	if false; then	tests/scripts/adversarial-techniques
+always-fires	scripts/adversarial-techniques.sh	if [ -n "$FIRED" ]; then	if true; then	tests/scripts/adversarial-techniques
+uncommitted-ignored	scripts/adversarial-techniques.sh	diff --no-color --no-ext-diff --no-renames -U0 "$BASE" --)	diff --no-color --no-ext-diff --no-renames -U0 "$BASE" HEAD --)	tests/scripts/adversarial-techniques
+untracked-ignored	scripts/adversarial-techniques.sh	  done <<< "$UNTRACKED"	  done <<< ""	tests/scripts/adversarial-techniques
+removed-lines-ignored	scripts/adversarial-techniques.sh	!header && path != "" && /^[-+]/ {	!header && path != "" && /^[+]/ {	tests/scripts/adversarial-techniques
+hunk-header-read-as-content	scripts/adversarial-techniques.sh	/^@@/ { header = 0; next }	/^@@/ { header = 0; print path "\t" $0; next }	tests/scripts/adversarial-techniques
+header-state-not-tracked	scripts/adversarial-techniques.sh	header && /^\+\+\+ / {	/^\+\+\+ / {	tests/scripts/adversarial-techniques
+prose-not-excluded	scripts/adversarial-techniques.sh	    if (p ~ /\.(md|markdown|rst|txt|adoc)$/) return 0	<EMPTY>	tests/scripts/adversarial-techniques
+test-dirs-not-excluded	scripts/adversarial-techniques.sh	    if (p ~ /(^|\/)(test|tests|__tests__|spec|specs)\//) return 0	<EMPTY>	tests/scripts/adversarial-techniques
+test-file-names-not-excluded	scripts/adversarial-techniques.sh	    if (b ~ /^test_/ || b ~ /_test\.[^.]+$/ || b ~ /\.(test|spec)\./) return 0	<EMPTY>	tests/scripts/adversarial-techniques
+spec-file-names-not-excluded	scripts/adversarial-techniques.sh	|| b ~ /\.(test|spec)\./)	)	tests/scripts/adversarial-techniques
+short-words-no-boundary	scripts/adversarial-techniques.sh	"(^|[^a-z0-9_])(try|catch|except|finally|raise|throws?|rescue|recover)([^a-z0-9_]|$)"	"(try|catch|except|finally|raise|throws?|rescue|recover)"	tests/scripts/adversarial-techniques
+long-words-dropped	scripts/adversarial-techniques.sh	    L = "retr(y|ies|ying)|backoff|timeout|timed_?out|fallback|circuit_?breaker|on_?error|err != nil"	    L = "^$"	tests/scripts/adversarial-techniques
+case-sensitive	scripts/adversarial-techniques.sh	    low = tolower(line)	    low = line	tests/scripts/adversarial-techniques
+cr-not-stripped	scripts/adversarial-techniques.sh	sub(/\r$/, "", line)	line = line	tests/scripts/adversarial-techniques	only:linux
+evidence-not-capped	scripts/adversarial-techniques.sh	      if (n <= 3) out	      if (n <= 99) out	tests/scripts/adversarial-techniques
+no-reason-when-not-run	scripts/adversarial-techniques.sh	  printf 'why: fault-injection: not run	  printf 'why: fault-injection: skipped	tests/scripts/adversarial-techniques
+flag-accepted	scripts/adversarial-techniques.sh	  -*) die "unknown flag '$1' — this script has no flags" ;;	  -*) : ;;	tests/scripts/adversarial-techniques
+bad-base-accepted	scripts/adversarial-techniques.sh	>/dev/null || die "base ref not found: $BASE"	>/dev/null || true	tests/scripts/adversarial-techniques
+guard-default-not-edge-case	scripts/adversarial-guard.sh	  [ -n "$tech" ] || tech=edge-case	<EMPTY>	tests/scripts/adversarial-guard
+guard-technique-not-validated	scripts/adversarial-guard.sh	    *) fail AV2 "$label: Technique is	    *) : "$label: Technique is	tests/scripts/adversarial-guard
+guard-technique-case-sensitive	scripts/adversarial-guard.sh	sed -n 's/^Technique:[[:space:]]*//p'   | head -n1 | tr 'A-Z' 'a-z'	sed -n 's/^Technique:[[:space:]]*//p'   | head -n1	tests/scripts/adversarial-guard
+guard-fault-injection-not-in-set	scripts/adversarial-guard.sh	TECHNIQUES="edge-case fault-injection"	TECHNIQUES="edge-case"	tests/scripts/adversarial-guard
+guard-tally-not-printed	scripts/adversarial-guard.sh	printf 'info  techniques: %s\n' "${tally:-none}"	:	tests/scripts/adversarial-guard

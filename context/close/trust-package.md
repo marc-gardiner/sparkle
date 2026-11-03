@@ -15,7 +15,7 @@ behind it costs more trust than an honest gap (Lens 4 § Prove).
 
 | Source | Path | Contributes |
 |---|---|---|
-| Trust Ledger | `git show <task_branch>:.sparkle/tasks/<slug>.md` § Trust Ledger | per-phase tests/build/lint, the `spec` result, standards result, mutation score, survivors, adversarial tests kept, `deliberately_not_tested`, phase-gate verdicts |
+| Trust Ledger | `git show <task_branch>:.sparkle/tasks/<slug>.md` § Trust Ledger | per-phase tests/build/lint, the `spec` result, standards result, mutation score, survivors, adversarial tests kept, `techniques_resolved` / `techniques_run`, `deliberately_not_tested`, phase-gate verdicts |
 | Guard & Recovery Log | same file, § Guard & Recovery Log (absent if the commit guard passed every phase) | commit-guard FAILs and the recovery taken |
 | E2E report | `git show <task_branch>:.sparkle/e2e/e2e-<slug>.md` (skip if absent) | `**Result**`, the Required/Recommended/Optional counts, `Sections Run`, any `— unverified` UX rows |
 | Capture | `git show <task_branch>:.sparkle/reflection/<slug>-capture.md` (and `<slug>-reflection.md` if `/sparkle:reflect` was run) | `### Technical Debt & Future Work`, and any deferred item under `### Extractable Learnings` |
@@ -43,6 +43,7 @@ Generated from `tasks/<slug>.md` § Trust Ledger, `e2e/e2e-<slug>.md`, and the r
   (`build-adversarial-verifier-agent`). <"Survivor: auth.ts:44 — <what no test asserts>. Logged, not fixed." per survivor, or "no survivors">.
 - **Adversarial tests** — <sum of adversarial_tests_kept> added, each proven to kill a
   variant. <sum of adversarial_tests_discarded> discarded as non-discriminating.
+  Techniques run: <each phase's techniques_run, e.g. "mutation, edge-case; phase 2 also fault-injection">.
 - **Standards** — <sum of rule_violations_fixed> rule violation(s) fixed in-loop; security
   review <PASS | "Blocker — see phase N">; <deferred_upgrades> dependency upgrade(s)
   deferred to `product.md`.
@@ -62,6 +63,8 @@ Generated from `tasks/<slug>.md` § Trust Ledger, `e2e/e2e-<slug>.md`, and the r
 suspect — re-check the sources below before shipping a green-only package>
 
 - <each mutation survivor> — no test asserts it.
+- <each technique a phase's techniques_resolved fired but its techniques_run leaves out> —
+  resolved for phase N, not run.
 - <each `deliberately_not_tested` entry across all phases> — <the phase's reason if given>.
 - <each `### Technical Debt & Future Work` item from the reflection> — tracked in the reflection.
 - <each still-open E2E Recommended/Optional finding, and each `— unverified` UX row>.
