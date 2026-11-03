@@ -4000,10 +4000,39 @@ generated from it, so a release cannot ship with a guide describing a previous v
 - Version stamps are unchecked: the new `docs/sparkle-and-story-complete-guide.md` says it covers
   9.3.0, which equals `plugin.json` today and is compared by nothing.
 
-- [ ] **Sweep first.** Check the claims in `README.md`, `docs/user-guide.md`,
-      `docs/technical-guide.md` and the new guide against disk (commands, counts, versions,
-      behaviours). Record the drift rate and the classes here, as Phase 39 did. The sweep picks
-      which of the next items are worth building.
+**Swept 2026-11-03, at 17.0.0.** Four read-only reviews covered the README, `CLAUDE.md`, the
+CLAUDE template, the user, technical and Story Complete guides, the docs under `docs/` that are
+not dated records, both HTML pages and the READMEs under `benchmark/`, `tests/`, `vendor/`,
+`tools/` and `skills/`. They found 39 wrong claims, 51 stale and 51 weak, fixed in one docs PR.
+The classes, most common first:
+
+- **Removed or renamed names** — plan, ship, init, `uat`, Levels, routes, test batches, the
+  workflow graph and the orchestrator, each surviving in some doc after its release.
+- **A release the docs did not follow** — 17.0.0's version check missing from every prologue
+  list; version stamps one to eight majors old.
+- **Behaviour written from memory** — learned-rule limits, the status line, `BUILD_COMPLETE`,
+  a "Spike Synthesis Agent", commit-guard before the commit, a `feature link` subcommand.
+- **Counts** — agents, references, tier literals, commands that own agents: all drifted.
+- **Claude Code claims with no link** — about 30; the checkable ones were checked and linked.
+  Two were wrong (project MCP servers live in `.mcp.json`; there is no `/plugin update`), and
+  a test on 2.1.317 showed `plugin enable` reports success for a plugin that is not installed.
+
+So the check worth building first is names and stamps (the next two items); counts are better
+dropped from prose than checked.
+
+- [ ] **Leftovers in shipped files** (they need a version bump, so the docs PR left them):
+      `commands/spec.md:8,126` ("a `full` task"); `agents/e2e-spec-writer-agent.md:13` (says the
+      next `/sparkle:build` implements the E2E spec — nothing reads it);
+      `context/model-selection-strategy.md` (says the documentation agent dispatches
+      `c4-verifier`; the build session does); `commands/verify.md` (the `e2e` redirect "removed in
+      the next major", which has passed several times).
+- [ ] **Shrink the Story Complete half of `docs/sparkle-and-story-complete-guide.md`** (its
+      sections 2–15, about 840 lines) to a summary and links to Story Complete's own docs. This
+      repo cannot check it, and it pins engine and schema versions that will drift.
+- [ ] **What the sweep left open:** the field guide's five-lane framing (learn, land) against
+      today's four stages; whether `tools/context-status-line` needs WSL or works under Git Bash;
+      the Story Complete guide's build diagram numbering its boxes 1–8 instead of the real steps;
+      the Claude Code claims no fetched page supported (listed in the docs PR).
 - [ ] **Generate a copy rather than check it.** `scripts/command-table-check.sh` now fails when
       `CLAUDE.md`'s command table drifts from the commands' frontmatter; `README.md`'s table and
       typed counts are still unchecked. Either generate them (Phase 49's generator) or extend the
@@ -4033,6 +4062,14 @@ a periodic sweep.
 E1a measured the orchestrator (9.3.5), the four folds shipped (16.3.3 to 16.4.0), C6 became per
 phase and `/sparkle:spec` reads the research handoff (16.5.0). The unclear seven were measured
 where a Hello World run can measure them; the rest moved to Phase 27. Results in CHANGELOG.md.
+
+---
+
+## Phase 97 — Track the plan, not the run: done (11.0.0, 2026-10-30)
+
+Removed the workflow graph, its ledger, node ids, validators and transition hook; where a task stands
+is read from git by `scripts/scout-ready.sh`. Several design records still cite it by number. See
+`CHANGELOG.md`.
 
 ---
 

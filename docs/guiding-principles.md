@@ -2,13 +2,13 @@
 
 **Status**: Active — read before non-trivial changes to `commands/`, `agents/`, or `context/`, and before any audit or analysis pass over the plugin itself
 **Scope**: Six lenses for judging whether Sparkle's own prompts, agents, and command surface are engineered soundly, independent of whether any given feature works. None of the lenses asks "does this accomplish the task" — five ask "is this built the way a harness at this scale should be built," and the sixth asks "does running it make the next run better."
-**Related**: [`ROADMAP.md`](../ROADMAP.md) carries the current findings against these principles (Phases 11, 17, 21, 26, and 27 for Lens 1, Phases 2-3 for Lens 2, Phases 33-34 for Lens 3, the PR-conventions phase for Lens 4, Phase 26 for Lens 5, Phase 22 and Phase 55 for Lens 6). This document is the standard; the roadmap is the punch list against it. When a roadmap item lands, it moves to `CHANGELOG.md` as usual — this document does not change: a new lens is added when a new class of debt is found, but an existing lens is not rewritten when its findings land.
+**Related**: [`ROADMAP.md`](../ROADMAP.md) carries the current findings against these principles (Phases 11, 15 and 27 for Lens 1, Phases 33-34 for Lens 3, Phase 1b for Lens 4, Phase 22 and Phase 55 for Lens 6; the Lens 2 phases (2-3) and Phase 26 (Lenses 1 and 5) are done). This document is the standard; the roadmap is the punch list against it. When a roadmap item lands, it moves to `CHANGELOG.md` as usual — this document does not change: a new lens is added when a new class of debt is found, but an existing lens is not rewritten when its findings land.
 
 ---
 
 ## Why these exist
 
-A harness this size accumulates five kinds of debt that ordinary code review doesn't catch: prompts and agents that work but cost more context than they need to, agents that work but are trusted with more capability than their job requires, design choices that work only because they lean on one vendor's specific mechanics without saying so, output that is correct but expensive for a human to check, and feedback loops that look like they close but resolve on the system's own inference. None shows up as a bug. All five show up as risk, cost, or switching cost that compounds quietly. These principles name what "sound" looks like on each axis, so a change or a review can be checked against a standard instead of a feeling.
+A harness this size accumulates six kinds of debt that ordinary code review doesn't catch: prompts and agents that work but cost more context than they need to, agents that work but are trusted with more capability than their job requires, design choices that work only because they lean on one vendor's specific mechanics without saying so, output that is correct but expensive for a human to check, instructions an agent reads that do not change what it does, and feedback loops that look like they close but resolve on the system's own inference. None shows up as a bug. All six show up as risk, cost, or switching cost that compounds quietly. These principles name what "sound" looks like on each axis, so a change or a review can be checked against a standard instead of a feeling.
 
 Lens 1 and Lens 4 are the same discipline pointed at different budgets: Lens 1 rations the **model's** context, Lens 4 rations the **human's** attention. The second is the scarcer of the two, and until Lens 4 existed it was the only one nothing here measured.
 
@@ -26,9 +26,9 @@ Unlike the lenses below, these are not tests to apply. They are settled choices,
 
 **Why subagent delegation?** Three separate wins that happen to share a mechanism: a fresh context per agent means a long task cannot overflow the one it started in; independent work runs concurrently rather than in sequence; and an agent given one job with one set of inputs can be evaluated, improved, or replaced on its own. The constraint that keeps it honest is Lens 1's *Isolate* — delegation only pays when the work moved out is larger than the context needed to describe it, which is why `context/subagent-dispatch.md` exists rather than a general encouragement to spawn agents.
 
-**Why TDD enforcement?** A test written before the code is a specification; a test written after it is a description of whatever got built. Writing it first is what makes the difference between the two checkable. It catches defects while the author still holds the context, and it is what makes later refactoring safe enough to attempt. Batched execution keeps the fix loop's context small (`context/affected-test-selection.md`). What TDD alone does *not* prove is whether the tests are any good — that gap, and what closes it, is `docs/quality-engineering-strategy.md`.
+**Why TDD enforcement?** A test written before the code is a specification; a test written after it is a description of whatever got built. Writing it first is what makes the difference between the two checkable. It catches defects while the author still holds the context, and it is what makes later refactoring safe enough to attempt. Running only the tests a change can affect keeps the fix loop fast and its context small (`context/affected-test-selection.md`). What TDD alone does *not* prove is whether the tests are any good — that gap, and what closes it, is `docs/quality-engineering-strategy.md`.
 
-**What decides the shape of the harness?** The topography of a harness should be informed by your product ontology, but driven by user workflows and failure modes. The ontology — the things the product is about — names the nouns and shows where the natural seams are. It does not say where a command, an agent, or a gate belongs. That comes from two other things: how a person actually moves through the work, and where the work actually breaks. So the graph's lanes follow the path someone walks (`spec → build → verify → learn → land`), not the shape of the data, and a gate earns its place by a failure it prevents, not by a tidy taxonomy. When a proposed command, agent, or guard can be justified only by the ontology ("there is a Foo, so there should be a Foo agent"), that is the signal to ask which workflow it serves and which failure it stops.
+**What decides the shape of the harness?** The topography of a harness should be informed by your product ontology, but driven by user workflows and failure modes. The ontology — the things the product is about — names the nouns and shows where the natural seams are. It does not say where a command, an agent, or a gate belongs. That comes from two other things: how a person actually moves through the work, and where the work actually breaks. So the stages follow the path someone walks (`spec → build → verify → close`), not the shape of the data, and a gate earns its place by a failure it prevents, not by a tidy taxonomy. When a proposed command, agent, or guard can be justified only by the ontology ("there is a Foo, so there should be a Foo agent"), that is the signal to ask which workflow it serves and which failure it stops.
 
 ---
 
@@ -36,7 +36,7 @@ Unlike the lenses below, these are not tests to apply. They are settled choices,
 
 Three independent ways a harness keeps a model from holding more than it needs to. Apply them in the order a real cut actually needs: find the exposure that matters most before trimming what's easiest to inspect, confirm what you found is real, then decide whether the cut is free or a trade.
 
-**Find the lever before you pull it.** A file's size is not its cost — its cost is size × how often it's actually loaded, and that second number is invisible to a grep. Sparkle's context-economy work to date (Phase 11, Phase 26) was done entirely by inspection because the telemetry to answer *which agents ever fire, which context files a real session actually reads* doesn't exist yet (Phase 17). Every cut below is sound on its own terms, but none of them is provably the highest-value one available until that measurement exists — inspection finds real waste, it just can't rank it.
+**Find the lever before you pull it.** A file's size is not its cost — its cost is size × how often it's actually loaded, and that second number is invisible to a grep. Sparkle's context-economy work to date (Phase 11, Phase 26) was done entirely by inspection. Tokens per session and per subagent are now recorded (`templates/claude_telemetry.py`), but *which context files a real session actually reads* is still not measured (`ROADMAP.md` Phase 15, which absorbed the old Phase 17). Every cut below is sound on its own terms, but none of them is provably the highest-value one available until that measurement exists — inspection finds real waste, it just can't rank it.
 
 **Then verify what the audit found.** An audit's own numbers are a claim, not a fact, until re-derived. A 2026-08-05 count of decorative box-drawing glyphs came from a locale bug that inflated the true figure roughly 7× (`grep -P`'s Unicode classes silently degrading to byte-matching under the `POSIX` locale) and stood unquestioned until someone re-ran it under the right locale. Cheaper to re-check one number before editing forty files than to redo the edit after.
 
@@ -56,13 +56,13 @@ New prose — a code comment, an agent instruction, a skill's markdown — state
 
 **Why**: Context that could be a file reference instead of inline text pays its cost on every subsequent turn, not just once.
 
-**How to check it holds**: Confirm state is checkpointed at boundaries (phase start/end), not reprinted every step. Confirm a subagent that produces a long report writes it somewhere and returns a summary, not the report itself. Ask, for any file being read into context: would a script produce the same answer without holding the file's content at all? And for any conditional load — a section that only applies to some invocations — confirm the case where it doesn't apply is a flag a script can check (`skip_when` or equivalent) and not a full read that ends in "nothing to do here." The entry lane's own rule is that an unrecorded skip is an omission, not an optimisation; the same test applies to any conditional read, not only the entry lane's own gates.
+**How to check it holds**: Confirm state is checkpointed at boundaries (phase start/end), not reprinted every step. Confirm a subagent that produces a long report writes it somewhere and returns a summary, not the report itself. Ask, for any file being read into context: would a script produce the same answer without holding the file's content at all? And for any conditional load — a section that only applies to some invocations — confirm the case where it doesn't apply is a condition that can be decided without the read (the way `context/entry-lane.md` § When a step does not apply names each step's condition) and not a full read that ends in "nothing to do here."
 
 ### Isolate — delegate token-heavy or mechanical work, but only when it pays for itself
 
 **Principle**: A subagent exists because it removes more parent turns than it adds, not because a file or a step is long. New decomposition is justified by that measurement, not by inspection. The same discipline applies to any change that trades capability for tokens, not only a new subagent — a higher or lower effort level, a categorical rule rewritten as judgment, a model moved to a cheaper tier. All of these are bets against quality, and a bet needs a baseline to be checked against.
 
-**Why**: Decomposition and tiering are opposite economics — multi-agent fan-out can run ~15× the tokens of doing the same work in one context when the work isn't independent enough to summarize cheaply on return. Isolating the wrong thing is a net loss dressed up as good architecture. The same failure shows up without any new agent involved: `/sparkle:auto-build` shipped a fourth orchestration tier on an argument by analogy from a single measured result, labelled "projected, not yet benchmarked" in its own roadmap entry, and was later removed having never been measured at all. A trade that ships before its baseline exists is not provably a win by the time anyone finds out it wasn't.
+**Why**: Decomposition and tiering are opposite economics — multi-agent systems use about 15× the tokens of a chat, against about 4× for a single agent ([Anthropic, *How we built our multi-agent research system*](https://www.anthropic.com/engineering/multi-agent-research-system)), and the extra spend is wasted when the work isn't independent enough to summarize cheaply on return. Isolating the wrong thing is a net loss dressed up as good architecture. The same failure shows up without any new agent involved: `/sparkle:auto-build` shipped a fourth orchestration tier on an argument by analogy from a single measured result, labelled "projected, not yet benchmarked" in its own roadmap entry, and was later removed having never been measured at all. A trade that ships before its baseline exists is not provably a win by the time anyone finds out it wasn't.
 
 **How to check it holds**: Compare a command with no subagent dispatches against already-isolated work of the same shape elsewhere in the plugin — mechanical, multi-step, well-defined work is the right candidate; a single long judgment call is not. Any proposal for a new agent should name the turns-removed measurement it rests on, or be recorded as a candidate pending that measurement rather than built. The same question applies before shipping any other capability trade: what is this being checked against, and does that baseline exist yet? If the answer is "it doesn't yet," the trade waits, the same way a new agent would.
 
@@ -126,7 +126,7 @@ Sparkle ships as a Claude Code plugin, and some of that coupling is a deliberate
 
 **Principle**: Where the plugin's correctness depends on a specific host's mechanics — a tool's scheduling/backgrounding semantics, a hook event's firing contract, a caching strategy tied to one provider's infrastructure — that dependency is documented in exactly one file that says "this is the seam," and every other file that relies on it points there rather than re-deriving or silently assuming the behavior.
 
-**Why**: `context/subagent-dispatch.md` already does this well for one case — it names Claude Code's Agent/Task-tool background-by-default behavior explicitly and explains why every dispatch pins `run_in_background: false`. That is what a found seam looks like. Most of the plugin's other host-coupling is not written down anywhere as coupling; it is simply the way things are done, which means a future port (or a future Claude Code behavior change) has to rediscover each one by reading code, not by reading a list.
+**Why**: `context/subagent-dispatch.md` already does this well for one case — it names Claude Code's Agent/Task-tool background-by-default behavior ([Claude Code docs](https://code.claude.com/docs/en/sub-agents#run-subagents-in-foreground-or-background)) explicitly and explains why every dispatch pins `run_in_background: false`. That is what a found seam looks like. Most of the plugin's other host-coupling is not written down anywhere as coupling; it is simply the way things are done, which means a future port (or a future Claude Code behavior change) has to rediscover each one by reading code, not by reading a list.
 
 **How to check it holds**: For any file whose instructions would silently break under a different tool-scheduling model, a different hook system, or a different caching mechanism — does it say so, and does it point at a canonical seam doc, or does it just work today by assumption? Grep for host-specific tool names, hook event names, and scheduling assumptions (`run_in_background`, `subagent_type`) outside `context/subagent-dispatch.md` and confirm each hit is a reference, not a fresh, unlinked assumption.
 
@@ -134,7 +134,7 @@ Sparkle ships as a Claude Code plugin, and some of that coupling is a deliberate
 
 **Principle**: A string that names something about the vendor or host — a model tier (`"sonnet"`, `"opus"`, `"haiku"`), a plugin-root path variable (`${CLAUDE_PLUGIN_ROOT}`), a hook event name — has exactly one canonical mapping the rest of the plugin reads, the same discipline Lens 1's "Reduce" principle already requires for behavioral facts, applied here specifically to vendor-identifying literals.
 
-**Why**: `context/model-selection-strategy.md` is the stated canonical source for model-tier rationale, but the literals themselves — `sonnet`, `opus`, `haiku` — are hardcoded directly in 40 agents' frontmatter and referenced as bare strings roughly 107 times across 49 files, not read from that table. `${CLAUDE_PLUGIN_ROOT}` appears as a raw literal 455 times across 87 files. Neither is wrong to use, but a plugin with one lookup for "which vendor tier does this agent run at" swaps vendors by editing one table; a plugin with the literal copied 107 times swaps vendors by finding and judging each of the 107 individually — the same distinction Lens 1 draws between a fact with one source and a fact restated everywhere, just for identifiers that name the vendor instead of identifiers that name behavior.
+**Why**: `context/model-selection-strategy.md` is the stated canonical source for model-tier rationale, but the literals themselves — `sonnet`, `opus`, `haiku` — are hardcoded directly in all 35 agents' frontmatter and referenced as bare strings roughly 90 times across 51 files, not read from that table. `${CLAUDE_PLUGIN_ROOT}` appears as a raw literal 503 times across 91 files (counts from 2026-11-03, over `commands/`, `agents/`, `context/`, `scripts/`, `hooks/`, `templates/`, `skills/` and `tools/`). Neither is wrong to use, but a plugin with one lookup for "which vendor tier does this agent run at" swaps vendors by editing one table; a plugin with the literal copied 90 times swaps vendors by finding and judging each of the 90 individually — the same distinction Lens 1 draws between a fact with one source and a fact restated everywhere, just for identifiers that name the vendor instead of identifiers that name behavior.
 
 **How to check it holds**: Grep for a vendor-tier literal or a host-specific template variable; count files touched outside its canonical source. A high, unrouted count is the finding — it does not have to be zero to be sound, but every hit should be traceable to "read from the table" rather than "typed here independently."
 
@@ -202,7 +202,7 @@ one branch written twice, not two.
 **Why**: The source skill calls a weakly worded pointer to a must-have target a variance
 bug — sharpen the wording first, and inline the material only if sharpening fails.
 Sparkle already runs the structural half of this well (`context/entry-lane.md`'s
-per-node scoping, `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step*.md`'s "read ONLY the
+per-step conditions, `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step*.md`'s "read ONLY the
 file for the step you are executing"), but a pointer's *wording* has never been the
 audited thing on its own terms, separately from whether the target exists and resolves
 (already covered by `scripts/reference-guard.sh`).
@@ -229,8 +229,8 @@ push too much down and the agent never sees material it actually needed inline. 
 already applies this instinctively — `context/build-steps/` is exactly the
 disclosed-reference tier for `commands/build.md`'s per-step detail — but the
 branching test itself (does *every* invocation need this, or only some) has not been the
-stated criterion for a split; raw size has (`ROADMAP.md` Phase 26/4a's "files over 1,000
-lines").
+stated criterion for a split; raw size has (the old Phase 4a's "files over 1,000
+lines", now part of `ROADMAP.md` Phase 11).
 
 **How to check it holds**: For an in-file reference section over a screenful, does every
 branch through this file need it, or only some? If only some, it belongs behind a
@@ -335,7 +335,7 @@ verdict can only be judgment, it is named as judgment, not dressed as a check.
 and a model asked to grade its own output grades it generously. Sparkle's contact with the
 grounded classes is concentrated in a narrow band around code execution: inside the build
 loop four of eight gates are genuinely grounded (TDD RED, tests green, build/lint,
-commit-guard), but *deciding what to build* (Scout's task graph, taxonomy lint, spec quality)
+commit-guard; `ROADMAP.md` Phase 22's count), but *deciding what to build* (Scout's task graph, taxonomy lint, spec quality)
 and *learning whether it worked* (human verdict, E2E, production) run almost entirely on
 inference. A gate that infers where it could observe can be talked out of its verdict by
 the thing it is judging.
@@ -374,13 +374,14 @@ the system's own outputs are decorative, which discounts the outputs that are no
 that following it produced a better result. How often the rule was mentioned, and that it
 has not yet expired, are not that evidence.
 
-**Why**: `commands/ship.md` increments a rule's `evidence_count` from the reflecting agent
+**Why**: `commands/close.md` increments a rule's `evidence_count` from the reflecting agent
 listing rules "relevant to this task's implementation" — a measure of salience, not
 validity — so a rule that is wrong but conspicuous outscores one that is right but quiet,
 and the merge on higher `evidence_count` keeps the louder rule. The 90-day expiry of
 unreinforced rules compounds it: it selects for *unused*, not *wrong*, so a
-wrong-but-followed rule never expires. Phase 8 then promotes sufficient `evidence_count`
-into a `rule.` node the graph validator enforces — the harness enforcing its own guesses.
+wrong-but-followed rule never expires. `commands/close.md` then raises a rule with
+`evidence_count` of 3 or more from `low` to `medium` priority, and `ROADMAP.md` Phase 19 plans
+to turn such a rule into an enforced check — the harness enforcing its own guesses.
 Phase 22 states the sequencing constraint this principle generalizes: do not wire rule
 promotion to the validator until `evidence_count` has an external signal.
 
@@ -396,10 +397,10 @@ wrong thing.
 
 1. **Pick the surface** — a file, a command, an agent, or the whole plugin.
 2. **Run Lens 1 against it** if the concern is cost: check the largest or most-loaded pieces first (size × load frequency, not size alone), and check whether declared conventions are actually referenced by what they claim to govern.
-3. **Run Lens 2 against it** if the concern is trust: work each of the six principles as a standing question, using the checks above — grep for the specific pattern implied by each check rather than reasoning about what the codebase probably does.
+3. **Run Lens 2 against it** if the concern is trust: work each of the seven principles as a standing question, using the checks above — grep for the specific pattern implied by each check rather than reasoning about what the codebase probably does.
 4. **Run Lens 4 against it** if the concern is human cost: take one artifact a person actually reads to decide something — a PR body, a command's terminal output, a report — and ask what it makes them do that a script could have done for them.
 5. **Run Lens 3 against it** if the concern is switching cost: for each host- or vendor-specific mechanic the surface relies on, confirm it is isolated behind a named seam, routed through one canonical lookup rather than copied as a literal, and — if it is a deliberate trade — declared as one in writing.
 6. **Run Lens 5 against it** if the concern is instruction craft: for a passage some command or agent already loads, check that it sits at the right tier, front-loads its trigger word, steers by the positive target rather than the prohibition, and carries no sentence the model would already obey by default.
 7. **Run Lens 6 against it** if the concern is whether the system learns: for each gate or feedback loop on the surface, name the evidence class behind its verdict, and trace whether the signal it emits is read back by anything that can act on it.
-8. **Log findings against `ROADMAP.md`**, in the phase the finding matches (Phase 11 and Phase 26 for Lens 1, Phases 2-3 for Lens 2, Phase 33 for Lens 3, the PR-conventions phase for Lens 4, Phase 26 for Lens 5, Phase 22 and Phase 55 for Lens 6), not in this document.
+8. **Log findings against `ROADMAP.md`**, in the phase the finding matches (Phase 11 for Lens 1, Phases 33-34 for Lens 3, Phase 1b for Lens 4, Phase 22 and Phase 55 for Lens 6), not in this document. Lens 2's phases (2-3) and Lens 5's (26) are done, so a finding there opens a new phase.
 9. **Know when a pass is done.** Returns on this kind of review decline predictably: broad passes find structural absences, narrower follow-ups find specific instances of the same absences, and eventually a targeted search mostly rediscovers findings already tracked. That's the signal a pass is complete — not a failure of the method. Stop, fix what's found, and return to it later once enough has changed to be worth re-checking.

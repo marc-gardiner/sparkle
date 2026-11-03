@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Docs sweep (ROADMAP.md Phase 94).** Two shipped files carry text-only fixes, with no behaviour
+  change: `templates/CLAUDE-template.md` (command Purposes copied from each command's
+  `description:`, the verify capture listed, where a task's kept steps live) and
+  `skills/benchmark-compare/SKILL.md` (the cost rates are verified; the only baseline predates
+  Scout). The rest of the sweep is repo docs.
+
 ## [17.0.0] - 2026-11-03
 
 Sparkle no longer stops you after every minor update: the version check now stops a command

@@ -13,7 +13,7 @@ when read.
 ### Core Sparkle Files
 
 - **`.sparkle/tasks/<slug>.md`** - Per-task file: full plan, user journey, implementation roadmap, and live execution state for one task. The slug **is** the task ID (kebab-case, derived from the task title — there are no numeric task IDs)
-- **`.sparkle/sparkle-config.md`** - Machine-config only (auto-managed by `/sparkle:ignite`): version stamp and the v2 git keys `metadata_branch`, `protected_branches`, `pr_target`, `archive_strategy`, `worktree_root`, `sync_automation`, plus the team roster and E2E defaults. No prose
+- **`.sparkle/sparkle-config.md`** - Machine-config only (auto-managed by `/sparkle:ignite`): version stamp and the v2 git keys `metadata_branch`, `protected_branches`, `pr_target`, `archive_strategy`, `worktree_root`, `sync_automation`, plus the team roster, E2E defaults, glossary policy and the opt-in Story Complete `universe_path`. No prose
 - **`.sparkle/product.md`** - Product & project context: project foundation, objectives, repository structure, key functionality, markets, personas, NFRs, and integrations
 - **`.sparkle/standards.md`** - How we build and how we test: guiding principles, code organization, testing patterns, and test execution (including the test commands)
 - **`.sparkle/architecture.md`** - How the system is shaped: component structure, system architecture, design and integration patterns, C4 architecture
@@ -21,7 +21,8 @@ when read.
 - **`.sparkle/roadmap/<feat-slug>.md`** - One file per roadmap feature (frontmatter: `version`, `status`, and Scout's `tasks:` graph)
 - **`.sparkle/roadmap/versions/<version-slug>.md`** - One file per version; lists the feature slugs assigned to that version
 - **`.sparkle/creative/<slug>-[feature].md`** - Design decisions, prefixed with the task slug
-- **`.sparkle/reflection/<slug>-reflection.md`** - Task reviews and learnings
+- **`.sparkle/reflection/<slug>-capture.md`** - Short capture of how the task went, written by `/sparkle:verify`; `/sparkle:close` needs it
+- **`.sparkle/reflection/<slug>-reflection.md`** - Optional deeper review, written by `/sparkle:reflect`
 - **`.sparkle/completed/`** - Completed task close-out docs (`<slug>-*.md`)
 - **`.sparkle/futures-ledger.md`** - One structural reading per archived task (health score plus its components, and the files that task touched). Append-only. Written by `/sparkle:close`; a threshold crossing opens a roadmap item, never a task
 - **`.sparkle/agent-rules/`** - User-authored rule files, loaded contextually by file pattern, path, or topic; `_learned/` under it holds the rules `/sparkle:close` extracts
@@ -52,7 +53,8 @@ steps it keeps and the steps it drops, each drop with a reason. Which command st
 - **Drops `spec`**: `/sparkle:task <slug>` → `/sparkle:verify` → `/sparkle:close`. A small task with no open design question.
 - **Keeps `spec`**: `/sparkle:spec <slug>` → (`/sparkle:design` if flagged) → `/sparkle:build` → `/sparkle:verify` → `/sparkle:close`. `/sparkle:reflect` is an optional deeper look before close.
 
-`/sparkle:go` names the next ready task. The current task's steps are in `.sparkle/tasks/<slug>.md`.
+`/sparkle:go` names the next ready task. Which steps a task keeps or drops is in its feature's `tasks:` graph
+(`.sparkle/roadmap/<feat-slug>.md`); its phases and live state are in `.sparkle/tasks/<slug>.md`.
 
 ### Where everything else lives
 
@@ -77,20 +79,20 @@ This file stays short by design; detail loads on demand from the files that alre
 
 | Command | Purpose |
 |---------|---------|
-| `/sparkle:go` | Entrypoint — infers next action from git state |
-| `/sparkle:brainstorm` | Conversational idea → build-ready task |
-| `/sparkle:ignite` | Sparkle setup |
+| `/sparkle:go` | Start here. Works out where your work stands and what to run next. |
+| `/sparkle:brainstorm` | Talk a rough idea into a design and a graph of tasks that are ready to build |
+| `/sparkle:ignite` | Set up Sparkle in this project — its files, git config, optional browser E2E |
 | `/sparkle:ignite e2e` | Interview-driven E2E config setup |
 | `/sparkle:ignite ux` | Scaffold ux-patterns.md |
-| `/sparkle:task` | Scout a request into tasks, or start a no-spec task |
-| `/sparkle:roadmap` | Feature/version management |
-| `/sparkle:spec` | Specify a spec task |
-| `/sparkle:research` | Evidence-driven research for high-ambiguity decisions |
-| `/sparkle:design` | Design decisions |
-| `/sparkle:build` | TDD implementation, one phase at a time |
-| `/sparkle:reflect` | Optional deeper task reflection |
-| `/sparkle:close` | Close-out + PR |
-| `/sparkle:verify` | Run the finished work the way a user would (required), then write the capture |
-| `/sparkle:doctor` | Git/config health check |
-| `/sparkle:c4` | C4 architecture documentation |
-| `/sparkle:rules-index` | Regenerate the agent-rules index |
+| `/sparkle:task` | Fix a bug or make a change — Scout sizes it first, and a small one runs straight through |
+| `/sparkle:roadmap` | Track what you're building and when — features, versions, releases |
+| `/sparkle:spec` | Write one spec task's specification — its acceptance criteria, tests and phases — and get it approved. No-spec tasks skip this and go straight to `/sparkle:task` |
+| `/sparkle:research` | Settle an open question with graded evidence before you commit to an approach. For choosing between approaches, not for recording a decision already made — use `/sparkle:design` for that |
+| `/sparkle:design` | Explore a flagged design decision and record which option you chose, and why. For design tasks Scout split out, or a question a plan flagged; for settling an open technical question with outside evidence first, use `/sparkle:research` instead |
+| `/sparkle:build` | Write the failing tests, then the code that passes them — one phase per run. For spec tasks; a no-spec task runs through `/sparkle:task` instead |
+| `/sparkle:reflect` | Look back at finished work and record what the next task should do differently |
+| `/sparkle:close` | Close out the finished task, promote what it taught, and open the PR |
+| `/sparkle:verify` | Run the finished work the way a user would — a browser for a web app, the real command for anything else |
+| `/sparkle:doctor` | Check git and config health, with a one-line fix for each problem found |
+| `/sparkle:c4` | Map the codebase as C4 architecture docs, built up from the code. Safe to re-run. |
+| `/sparkle:rules-index` | Rebuild your agent-rules index so dispatched agents pick up recent edits |
