@@ -22,7 +22,7 @@ protected_branches: [main]       # sparkle never commits to these — all writes
 pr_target: main                  # sparkle PRs target this (normally = metadata_branch)
 sync_automation: none            # status record for /sparkle:doctor (NOT a mode switch):
                                  # none | github-actions
-archive_strategy: push-and-pr
+close_strategy: push-and-pr
 worktree_root: ~/sparkle-wt/<repo-slug>/
 ```
 

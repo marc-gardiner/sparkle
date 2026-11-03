@@ -31,7 +31,7 @@ status: INITIALIZED
      NFR Infrastructure one has Verification Method instead. -->
 
 **Work Item Type**: [End-User Feature | NFR Infrastructure]
-**Creative Phase Required**: [Yes - Type | No]
+**Design Required**: [Yes - Type | No]
 
 ### Invocation Method
 - **Location**: [exact page/screen/component]
@@ -110,9 +110,9 @@ status: INITIALIZED
 - [ ] Phase 1: [phase name]
 - [ ] Phase 2: [phase name]
 
-## Creative Phases
+## Design Decisions
 
-<!-- Type is a closed set — taxonomy://CREATIVE_PHASE_TYPE. It selects which agent
+<!-- Type is a closed set — taxonomy://DESIGN_TYPE. It selects which agent
      /sparkle:design dispatches, so a token outside the set is a routing failure,
      not a naming preference. -->
 

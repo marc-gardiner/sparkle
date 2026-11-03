@@ -77,7 +77,7 @@ field).
 
 An open design question becomes **its own task** ahead of the tasks it blocks. It keeps `spec`
 and `design`, and its `files` are the design record it will write
-(`.sparkle/creative/<slug>-<type>.md`). It starts with `/sparkle:spec <slug>`, whose design fork
+(`.sparkle/design/<slug>-<type>.md`). It starts with `/sparkle:spec <slug>`, whose design fork
 sends it on to `/sparkle:design`.
 The tasks that depend on the answer list it in `blocked_by`, so none of them can start until the
 design task's close-out lands.

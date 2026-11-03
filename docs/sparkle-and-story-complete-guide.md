@@ -1050,7 +1050,7 @@ Run once per project, from inside Claude Code in the project folder.
 | `architecture.md` | Component structure, design patterns, C4 references |
 | `technology.md` | Tech stack, external services, dev commands |
 | `agent-rules/` | Your custom rules (starts empty) plus `_learned/` |
-| `creative/` | Design decision documents |
+| `design/` | Design decision documents |
 | `research/` | Research analyses |
 | `reflection/` | Task retrospectives |
 | `completed/` | Close-out documents for finished tasks |
@@ -1143,7 +1143,7 @@ If the project opted in to the Story Complete gate, the verifier runs it on this
 
 A one-question-at-a-time conversation. It loads what Sparkle already knows (product, standards, technology, rules including learned ones, the roadmap, the C4 glossary, earlier tasks) and grounds each question in it. It proposes approaches with trade-offs and walks the design section by section. **Nothing is written until you approve the whole design.** Scout then splits the design into tasks.
 
-On approval it writes the design document, `.sparkle/creative/<feat-slug>-design.md`, and Scout's task graph in `.sparkle/roadmap/<feat-slug>.md`. Both are committed together through the rolling `chore/sparkle-admin` PR; no feature branch or feature PR is opened. It ends by naming the next task: `/sparkle:task <slug>` if that task drops spec, `/sparkle:spec <slug>` if it keeps it. `/sparkle:spec` hands the design document to the **Spec Writer Agent**, so what you agreed in the conversation is not argued again when each task is specified.
+On approval it writes the design document, `.sparkle/design/<feat-slug>-design.md`, and Scout's task graph in `.sparkle/roadmap/<feat-slug>.md`. Both are committed together through the rolling `chore/sparkle-admin` PR; no feature branch or feature PR is opened. It ends by naming the next task: `/sparkle:task <slug>` if that task drops spec, `/sparkle:spec <slug>` if it keeps it. `/sparkle:spec` hands the design document to the **Spec Writer Agent**, so what you agreed in the conversation is not argued again when each task is specified.
 
 ### `/sparkle:roadmap` — what you plan to build
 
@@ -1211,7 +1211,7 @@ The plan is held to the **canonical taxonomy** (a fixed vocabulary for acceptanc
 /sparkle:design <slug> [--offline]
 ```
 
-Runs focused design agents, each in its own context: **Architecture**, **User Journey**, **UI/UX**, and **Algorithm**. It explores two to four options and records which you chose and why, in `.sparkle/creative/<slug>-…md`. You approve before any code. Build refuses to start if a required design phase is not complete.
+Runs focused design agents, each in its own context: **Architecture**, **User Journey**, **UI/UX**, and **Algorithm**. It explores two to four options and records which you chose and why, in `.sparkle/design/<slug>-…md`. You approve before any code. Build refuses to start if a required design phase is not complete.
 
 ### `/sparkle:build` — one phase, tests first
 
@@ -1356,7 +1356,7 @@ The build refuses to start unless:
 
 1. **Taxonomy is clean.** `taxonomy-lint.sh` exits clean. Warnings do not block. An unreadable allow-list blocks like an error.
 2. **The task has a plan.** The Implementation Roadmap has at least one real phase.
-3. **Design is done.** Every creative phase the task file lists as required is complete (`/sparkle:design`).
+3. **Design is done.** Every design decision the task file lists as required is complete (`/sparkle:design`).
 4. **A universe exists, if the project opted in** (Story Complete; section 27).
 5. **Every phase already built is approved.** `scripts/phase-approval-check.sh` finds a Trust Ledger block and an approved gate for each ticked phase.
 
@@ -1443,7 +1443,7 @@ A script checks the section exists and that `Not covered` is not empty. An empty
 | `product.md`, `standards.md`, `architecture.md`, `technology.md` | Project context. Each fact has **one** home (for example, test commands live only in `standards.md`) |
 | `tasks/<slug>.md` | Per-task: Specification, Test Strategy, Implementation Roadmap, Trust Ledger, Guard & Recovery Log |
 | `roadmap/` | Feature files (frontmatter: version, status, and Scout's `tasks:` graph) and one file per version |
-| `creative/`, `research/`, `reflection/`, `completed/` | Output of design, research, verify and reflect (captures and reflections), and close |
+| `design/`, `research/`, `reflection/`, `completed/` | Output of design, research, verify and reflect (captures and reflections), and close |
 | `sparkle-config.md` | Machine config only. No narrative |
 
 ### Branch rules (v2): the core promise
@@ -1616,7 +1616,7 @@ metadata_branch: main            # canonical branch for project state
 protected_branches: [main]       # Sparkle never commits here; writes go via PR
 pr_target: main                  # Sparkle PRs target this (normally = metadata_branch)
 sync_automation: none            # none | github-actions — a record for doctor, not a mode switch
-archive_strategy: push-and-pr
+close_strategy: push-and-pr
 worktree_root: ~/sparkle-wt/<repo-slug>/
 ```
 
@@ -1879,7 +1879,7 @@ The PR has the intent, the story, the verification, and the trust package, inclu
 | A task is bigger than Scout said | Sparkle stops rather than growing it. Re-split the feature with `/sparkle:roadmap feature scout <feat-slug>` |
 | `PHASE GATE FAILED: taxonomy violations` | Run `bash scripts/taxonomy-lint.sh <task-file>` for the report, fix the ERRORs (warnings do not block) |
 | `PHASE GATE FAILED: no implementation plan` | Run `/sparkle:spec <slug>` first |
-| `PHASE GATE FAILED: required creative phases not complete` | Run `/sparkle:design <slug>`  |
+| `PHASE GATE FAILED: required design decisions not complete` | Run `/sparkle:design <slug>`  |
 | `PHASE GATE FAILED: … Story Complete universe that cannot be validated` | The project set `universe_path`. Fix what the message names (path, empty universe, or install `nsm-validate`), or clear the key |
 | Build stopped with `spec: FAIL` | The spec has a problem. Run `nsm-validate --path <universe_path>` and fix it |
 | Build stopped with `spec: ERROR` | The setup is wrong. Install the tool or fix the path |
@@ -1956,7 +1956,7 @@ The full reasoning for how the two relate is in `docs/story-complete-integration
 | **Condition** | Story Complete: a named, reusable true/false world state |
 | **Continuity** | Story Complete: checking tests (and later architecture and UI) against the spec |
 | **Contradicts** | A connection saying two nodes' outcomes cannot both be true. Merge-blocking |
-| **Creative phase** | Sparkle: a design exploration step in `/sparkle:design` |
+| **Design** | Sparkle: the step that explores an open question and records which option was chosen, and why (`/sparkle:design`, written to `.sparkle/design/`) |
 | **Determinism boundary** | Everything deterministic stays out of AI calls. Only registered reasoning modules may call an AI |
 | **eval_result** | Story Complete: an immutable record of one scene evaluation run |
 | **E2E** | End-to-end testing: a real browser driven through a user journey |

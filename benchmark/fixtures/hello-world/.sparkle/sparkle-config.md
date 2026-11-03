@@ -20,7 +20,7 @@ metadata_branch: main
 protected_branches: [main]
 pr_target: main
 sync_automation: none
-archive_strategy: push-and-pr
+close_strategy: push-and-pr
 worktree_root: {{WORKTREE_ROOT}}
 ```
 

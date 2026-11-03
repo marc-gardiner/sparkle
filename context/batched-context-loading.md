@@ -51,7 +51,7 @@ With Rules 1–2, a build subagent's startup collapses from ~6 serial reads
 its methodology read + one batched wave of any remaining task-specific docs. The
 methodology read is the one mandatory remaining round-trip.
 
-> **Methodology read fully eliminated (implemented).** Each build/plan/creative/reflect
+> **Methodology read fully eliminated (implemented).** Each build/plan/design/reflect
 > agent in `agents/*.md` now carries frontmatter (`name`/`description`/`model`/`effort`)
 > and its body IS the agent's **system prompt** — framework-loaded and cached. Commands
 > dispatch by the native `subagent_type: "sparkle:<agent>"` (production namespace; the plugin

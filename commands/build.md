@@ -92,14 +92,14 @@ Step 0.4 slotted in just before its phase gate. Deltas:
   `WARNING: cached refs only` banner.
 - **The branch sync** always runs — a build always continues an existing branch.
 - **The phase gate** executes the **Phase Gate: /sparkle:build** section of `phase-gates.md`:
-  a clean taxonomy, a populated Implementation Roadmap, required creative phases complete,
+  a clean taxonomy, a populated Implementation Roadmap, required design decisions complete,
   a universe for a project that opted in, every built phase approved (check 4, the backstop
   for Step 0.4), and fail-fast on broken references
   (`${CLAUDE_PLUGIN_ROOT}/context/phase-gates/reference-integrity.md`).
 
 `metadata_branch`, `protected_branches`, `pr_target` and `worktree_root` come from
 `git show <metadata_branch>:.sparkle/sparkle-config.md`. **Reads come from branches, not the working tree** (invariant 6): the task file and
-creative docs from `git show <branch>:…`, baseline docs (`standards.md`, `technology.md`,
+design docs from `git show <branch>:…`, baseline docs (`standards.md`, `technology.md`,
 `product.md`, `c4/c4-glossary.md`, agent rules) from `git show <metadata_branch>:…`. The
 writes this command makes land in the build's worktree and are committed to the item's
 branch at Step 11 (Step 12's verdict in its own small commit).
@@ -213,7 +213,7 @@ From the task file (`git show <branch>:.sparkle/tasks/<slug>.md`):
 1. The phase to build is the **first unchecked `[ ]` phase** in `## Implementation Roadmap`
    → `### Phases`. With a single implementation and no phase list, build that.
 2. Its requirements and success criteria, and the design decisions in
-   `.sparkle/creative/<slug>-*.md` if a design task fed this one.
+   `.sparkle/design/<slug>-*.md` if a design task fed this one.
 3. How many phases there are, and which number this is.
 
 Log: `Building phase: <name> (Phase <N> of <TOTAL>)`.

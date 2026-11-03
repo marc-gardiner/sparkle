@@ -38,7 +38,7 @@ below (Spec Writer, etc.).
 - `git show feature/<slug>:.sparkle/tasks/<slug>.md` - In-flight task state (requirements, steps, execution state)
 - `git show <metadata_branch>:.sparkle/tasks/<slug>.md` - Completed-task lookups
 - `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` - Feature details and Scout's `tasks:` graph (this task's goal, steps, files, model)
-- `git show <metadata_branch>:.sparkle/creative/<feat-slug>-design.md` - The approved design, when the feature came from `/sparkle:brainstorm`
+- `git show <metadata_branch>:.sparkle/design/<feat-slug>-design.md` - The approved design, when the feature came from `/sparkle:brainstorm`
 - `git show <metadata_branch>:.sparkle/roadmap/versions/<version-slug>.md` - Version gates and feature listings
 - `git show <metadata_branch>:.sparkle/product.md` - Product context (personas, markets, NFRs)
 - `git show <metadata_branch>:.sparkle/standards.md` - Guiding Principles, code and testing conventions
@@ -226,7 +226,7 @@ Generate a draft specification for: [SLUG] - [TASK_NAME]
 - Feature name, and this task's Scout graph entry (goal, files, blocked_by)
 
 ## Approved Design
-[ONLY when git show <metadata_branch>:.sparkle/creative/<feat-slug>-design.md exists —
+[ONLY when git show <metadata_branch>:.sparkle/design/<feat-slug>-design.md exists —
 the feature came from /sparkle:brainstorm. PASTE it. Omit this whole section otherwise.]
 
 ## Research Handoff
@@ -264,7 +264,7 @@ Save directly to: .sparkle/tasks/<slug>.md
 add the ## Specification section after the Task Description section)
 
 Be concrete. Reference actual files and patterns from the codebase.
-Be honest about confidence levels — flag LOW confidence for creative exploration.
+Be honest about confidence levels — flag LOW confidence for design exploration.
 ```
 
 ---
@@ -361,31 +361,31 @@ Key fields to validate:
   - Invocation Method: [summary]
   - Success Criteria: [summary]
   - Acceptance Criteria: [count] criteria defined
-  - Creative Exploration: [Yes/No — if Yes, what questions]
+  - Design Exploration: [Yes/No — if Yes, what questions]
 
 Options:
   [A] Approve — specification is concrete, proceed to codebase analysis
   [B] Adjust — I'll make changes, then approve
-  [C] Creative needed — flag for /sparkle:design to explore design questions
+  [C] Design needed — flag for /sparkle:design to explore design questions
 ```
 
 **If human approves (A)**: Proceed to Step 4.
 **If human adjusts (B)**: Wait for edits, then proceed to Step 4.
-**If human flags creative (C)**: Record creative needs, proceed to Step 4.
+**If human flags design (C)**: Record the design questions, proceed to Step 4.
 
 ---
 
-#### 3.3: Creative Phase Decision
+#### 3.3: Design Decision
 
 Based on the Spec Writer Agent's confidence assessment AND human review:
 
 | Task | Spec Status | Action |
 |------|------------|--------|
-| A design task (Scout made it for an open design question — its `files` are `.sparkle/creative/` records) | Any | **REQUIRED**: the creative phase that answers the question |
-| Any other task | All HIGH confidence, human approved | No creative needed, proceed |
-| Any other task | Any LOW confidence field, or human flagged | Flag the creative phase the field needs — and say plainly that Scout missed a design question, so the reflection can record it |
+| A design task (Scout made it for an open design question — its `files` are `.sparkle/design/` records) | Any | **REQUIRED**: the design decision that answers the question |
+| Any other task | All HIGH confidence, human approved | No design needed, proceed |
+| Any other task | Any LOW confidence field, or human flagged | Flag the design decision the field needs — and say plainly that Scout missed a design question, so the reflection can record it |
 
-**Creative phases that may be flagged:**
+**Design decisions that may be flagged:**
 - `User Journey Design` → `${CLAUDE_PLUGIN_ROOT}/agents/design-user-journey-agent.md` — when invocation or success criteria need design exploration
 - `Architecture Design` → `${CLAUDE_PLUGIN_ROOT}/agents/design-architecture-agent.md` — when system design decisions are needed
 - `Algorithm Design` → `${CLAUDE_PLUGIN_ROOT}/agents/design-algorithm-agent.md` — when algorithmic approach needs exploration
@@ -402,7 +402,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 
 **Work Item Type**: [End-User Feature | NFR Infrastructure]
 **Primary Persona**: [from product.md]
-**Creative Exploration Needed**: [Yes: {specific questions} | No]
+**Design Exploration Needed**: [Yes: {specific questions} | No]
 
 ### Invocation Method
 [filled by Spec Writer Agent, validated by human]
@@ -479,7 +479,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
    - Include documentation phase as explicit deliverable
    - Documentation is a required artifact, not optional
 
-6. **Document plan in `tasks/<slug>.md`** (Test Strategy, Implementation Roadmap, and Creative Phases sections)
+6. **Document plan in `tasks/<slug>.md`** (Test Strategy, Implementation Roadmap, and Design Decisions sections)
 
 ---
 
@@ -530,13 +530,13 @@ Obey the exit code, as in Step 3.2a:
    - [ ] Implementation approach respects Guiding Principles in standards.md
    - [ ] No undocumented deviations from established architectural patterns
 
-   **IF ANY checkbox fails**: Return to Step 3 and resolve, or flag Creative Phase.
+   **IF ANY checkbox fails**: Return to Step 3 and resolve, or flag a design decision.
 
-2. **Set Creative phases** (from the Step 3.3 decision): required for a design task, and for any
-   other task only where the Spec Writer flagged LOW confidence or the human flagged creative
+2. **Set Design Decisions** (from the Step 3.3 decision): required for a design task, and for any
+   other task only where the Spec Writer flagged LOW confidence or the human flagged design
 
-3. **Say what comes next.** Design, if item 2 flagged a creative phase; otherwise
-   build. The task file's Creative Phases section is the whole record of that choice,
+3. **Say what comes next.** Design, if item 2 flagged a design decision; otherwise
+   build. The task file's Design Decisions section is the whole record of that choice,
    and the plan view (`scripts/scout-ready.sh`) reads it, so there is nothing else to
    mark.
 
@@ -552,9 +552,9 @@ Obey the exit code, as in Step 3.2a:
    Task: <slug> ([feature name])
    Branch: feature/<slug> (pushed to origin)
    Phases: [N]
-   Creative: [flagged type(s) | not required]
+   Design: [flagged type(s) | not required]
 
-   Next likely: [/sparkle:design <slug> if a creative phase was flagged,
+   Next likely: [/sparkle:design <slug> if a design decision was flagged,
                  otherwise /sparkle:build <slug>]
    ```
 

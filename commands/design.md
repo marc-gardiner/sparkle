@@ -5,7 +5,7 @@ argument-hint: <slug> [--offline]
 
 # DESIGN Command — Design Decisions
 
-Orchestrates structured design exploration using specialized subagents. Each creative phase runs in its own subagent to prevent context window overflow.
+Orchestrates structured design exploration using specialized subagents. Each design decision runs in its own subagent to prevent context window overflow.
 
 ## Entry
 
@@ -32,23 +32,23 @@ to every subagent in its dispatch prompt.
 /sparkle:design <slug> (this session)
     │
     ├── Task Agent: User Journey Design
-    │   └── Writes: .sparkle/creative/<slug>-*-user-journey.md
+    │   └── Writes: .sparkle/design/<slug>-*-user-journey.md
     │
     ├── Task Agent: Architecture Design
-    │   └── Writes: .sparkle/creative/<slug>-*-architecture.md
+    │   └── Writes: .sparkle/design/<slug>-*-architecture.md
     │
     ├── Task Agent: UI/UX Design
-    │   └── Writes: .sparkle/creative/<slug>-*-uiux.md
+    │   └── Writes: .sparkle/design/<slug>-*-uiux.md
     │
     └── Task Agent: Algorithm Design
-        └── Writes: .sparkle/creative/<slug>-*-algorithm.md
+        └── Writes: .sparkle/design/<slug>-*-algorithm.md
 ```
 
 ## Prerequisites
 
 - `/sparkle:spec <slug>` completed — the `feature/<slug>` branch exists and carries the plan
-- Creative phases identified in `.sparkle/tasks/<slug>.md` (read from the `feature/<slug>` branch tip)
-- At least one creative phase in the task file is still pending. The phase gate
+- Design decisions identified in `.sparkle/tasks/<slug>.md` (read from the `feature/<slug>` branch tip)
+- At least one design decision in the task file is still pending. The phase gate
   is what checks this.
 
 ## Branch Routing
@@ -65,7 +65,7 @@ committed to `feature/<slug>`; the PR to `pr_target` opens later at
 
 From the task-file content read at the checkout, identify:
 1. The current task description
-2. Which creative phases are required (look for "Creative Phases" section)
+2. Which design decisions are required (look for "Design Decisions" section)
 3. The specific components needing design
 
 ### Step 2: Ensure Design-Document Directory Exists
@@ -73,7 +73,7 @@ From the task-file content read at the checkout, identify:
 In the feature-branch checkout:
 
 ```bash
-mkdir -p .sparkle/creative
+mkdir -p .sparkle/design
 ```
 
 ---
@@ -85,12 +85,12 @@ Run `${CLAUDE_PLUGIN_ROOT}/context/glossary-loader.md` before any design-agent d
 - **Scope**: system-wide (design work may span the whole architecture).
 - **Inject into**: each dispatched design agent's prompt (architecture, UX, algorithm, user
   journey).
-- **New terms**: each agent's output (`.sparkle/creative/<slug>-<type>.md`), gathered across all
+- **New terms**: each agent's output (`.sparkle/design/<slug>-<type>.md`), gathered across all
   of them and shown at the end of the design phase.
 
 ---
 
-### Step 3: For Each Required Creative Phase, Spawn a Subagent
+### Step 3: For Each Required Design Decision, Spawn a Subagent
 
 Use the **Task tool** with the native `subagent_type: "sparkle:design-<phase>-agent"` (see each phase below) to spawn specialized design agents. Each agent's methodology is its **system prompt** (framework-loaded and cached) — this session does NOT paste or read it.
 
@@ -105,7 +105,7 @@ Use the **Task tool** with the native `subagent_type: "sparkle:design-<phase>-ag
 
 **Dispatch discipline (`${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):** every
 design-agent dispatch below sets **`run_in_background: false`** and blocks; its output
-document + return come back as the tool result. Independent creative phases write
+document + return come back as the tool result. Independent design decisions write
 **different** output files, so you MAY run them concurrently — issue their Task calls
 (each `run_in_background: false`) **in ONE assistant message** and they all return that
 turn. Do NOT background them and rejoin, do NOT poll output files, do NOT hold agent IDs.
@@ -126,7 +126,7 @@ Task tool call:
 - prompt: [See User Journey Agent Prompt Template below — variable task context only]
 ```
 
-**Note**: User Journey Design should typically run first in a design task with a user-facing flow, as it defines the end-to-end experience that other creative phases must support.
+**Note**: User Journey Design should typically run first in a design task with a user-facing flow, as it defines the end-to-end experience that other design decisions must support.
 
 #### For Architecture Design:
 
@@ -164,7 +164,7 @@ Task tool call:
 ### Step 4: Validate Outputs
 
 After each subagent completes:
-1. Verify the output file exists in `.sparkle/creative/` (feature-branch checkout)
+1. Verify the output file exists in `.sparkle/design/` (feature-branch checkout)
 2. Verify it contains a decision (look for "**Chosen**:" or "## Decision")
 3. Report any issues
 
@@ -175,9 +175,9 @@ somebody had to remember to write. `git log` on the branch is the timeline.
 ### Step 5: Update Task Status and Commit to the Feature Branch
 
 Update `.sparkle/tasks/<slug>.md` (in the feature-branch checkout):
-- Mark completed creative phases in the Creative Phases section
+- Mark completed design decisions in the Design Decisions section
 
-That is what moves the item on: once no creative phase is pending, the plan view
+That is what moves the item on: once no design decision is pending, the plan view
 (`scripts/scout-ready.sh`, which `/sparkle:go` reads) puts the task at build.
 
 **Commit and push** the design documents and task-file updates on
@@ -187,7 +187,7 @@ commit → push). **No PR is opened by this command** — design rides the
 feature branch; the PR opens at `/sparkle:close`.
 
 ```
-git add .sparkle/creative/ .sparkle/tasks/<slug>.md
+git add .sparkle/design/ .sparkle/tasks/<slug>.md
 git commit -m "design(<slug>): design decisions — [types]"
 git push origin feature/<slug>
 ```
@@ -226,7 +226,7 @@ This file contains the complete journey design framework including:
 - Evaluation criteria
 
 ## Output Requirements
-1. Create file: .sparkle/creative/<slug>-[feature]-user-journey.md (in the feature-branch checkout at [CHECKOUT PATH])
+1. Create file: .sparkle/design/<slug>-[feature]-user-journey.md (in the feature-branch checkout at [CHECKOUT PATH])
 2. Follow the template exactly
 3. Explore 2-4 journey approaches with different orchestration patterns
 4. Consider distributed system boundaries
@@ -261,7 +261,7 @@ Design the architecture for: [COMPONENT NAME]
 This file contains the full exploration template, evaluation criteria, and decision-making framework.
 
 ## Output Requirements
-1. Create file: .sparkle/creative/<slug>-[feature]-architecture.md (in the feature-branch checkout at [CHECKOUT PATH])
+1. Create file: .sparkle/design/<slug>-[feature]-architecture.md (in the feature-branch checkout at [CHECKOUT PATH])
 2. Follow the template exactly
 3. Explore 2-4 real options (not artificial alternatives)
 4. Make a justified decision
@@ -291,7 +291,7 @@ Design the user interface for: [COMPONENT NAME]
 This file contains the full design exploration template, evaluation criteria, and decision-making framework.
 
 ## Output Requirements
-1. Create file: .sparkle/creative/<slug>-[feature]-uiux.md (in the feature-branch checkout at [CHECKOUT PATH])
+1. Create file: .sparkle/design/<slug>-[feature]-uiux.md (in the feature-branch checkout at [CHECKOUT PATH])
 2. Follow the template exactly
 3. Explore 2-4 real design approaches
 4. Make a justified decision with implementation guidance
@@ -322,7 +322,7 @@ Design the algorithm for: [COMPONENT NAME]
 This file contains the full algorithmic exploration template, complexity analysis framework, and decision-making criteria.
 
 ## Output Requirements
-1. Create file: .sparkle/creative/<slug>-[feature]-algorithm.md (in the feature-branch checkout at [CHECKOUT PATH])
+1. Create file: .sparkle/design/<slug>-[feature]-algorithm.md (in the feature-branch checkout at [CHECKOUT PATH])
 2. Follow the template exactly
 3. Explore 2-4 algorithmic approaches with complexity analysis
 4. Make a justified decision
@@ -335,14 +335,14 @@ Begin by reading the methodology file, then read relevant codebase files to unde
 ## Parallel vs Sequential Execution
 
 **Run subagents in parallel when:**
-- Creative phases are independent (most common)
+- Design decisions are independent (most common)
 - No decision depends on another
 
 **Run sequentially when:**
 - One decision informs another (e.g., architecture must be decided before algorithm)
 - Explicitly stated dependencies
 
-For most tasks, run all creative phases in parallel using multiple Task tool calls in a single message.
+For most tasks, run all design decisions in parallel using multiple Task tool calls in a single message.
 
 ---
 
@@ -365,12 +365,12 @@ For most tasks, run all creative phases in parallel using multiple Task tool cal
 4. All dispatches return in that turn — read each design doc from its return (no polling)
 
 5. Validate outputs:
-   → ✓ .sparkle/creative/report-generation-system-user-journey.md exists
-   → ✓ .sparkle/creative/report-generation-system-report-builder-architecture.md exists
-   → ✓ .sparkle/creative/report-generation-system-report-dashboard-uiux.md exists
+   → ✓ .sparkle/design/report-generation-system-user-journey.md exists
+   → ✓ .sparkle/design/report-generation-system-report-builder-architecture.md exists
+   → ✓ .sparkle/design/report-generation-system-report-dashboard-uiux.md exists
 
 6. Update .sparkle/tasks/report-generation-system.md:
-   → Mark creative phases complete
+   → Mark design decisions complete
    Commit + push on feature/report-generation-system (no PR)
 ```
 
@@ -378,10 +378,10 @@ For most tasks, run all creative phases in parallel using multiple Task tool cal
 
 ## Completion Checklist
 
-After orchestrating all creative phases:
+After orchestrating all design decisions:
 
 ```
-✓ CREATIVE PHASE ORCHESTRATION COMPLETE
+✓ DESIGN ORCHESTRATION COMPLETE
 
 Subagents spawned:
 - [ ] User Journey: [feature] → [output file] (first, for a user-facing flow)
@@ -393,7 +393,7 @@ Validation:
 - [ ] All output files exist (with <slug> prefix)
 - [ ] All decisions documented
 - [ ] User journey defines clear entry → success path
-- [ ] tasks/<slug>.md Creative Phases marked complete
+- [ ] tasks/<slug>.md Design Decisions marked complete
 - [ ] Design docs + task file committed and pushed on feature/<slug>
 
 Next likely: /sparkle:build <slug>

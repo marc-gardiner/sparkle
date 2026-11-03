@@ -11,7 +11,7 @@ Files Changed, and Testing — but it must exist, under exactly that name.
 ### 1. Consolidate Documents
 Gather all related docs (read from the feature branch tip via `git show`):
 - Plan from `tasks/<slug>.md`
-- Creative docs: `.sparkle/creative/<slug>-*.md`
+- Design docs: `.sparkle/design/<slug>-*.md`
 - Capture: `.sparkle/reflection/<slug>-capture.md` (and `<slug>-reflection.md` if `/sparkle:reflect` was run)
 - Implementation timeline from `git log <pr_target>..feature/<slug>`
   (the feature base ref; collapsed, == `<metadata_branch>`; git history is the
@@ -110,7 +110,7 @@ Create `.sparkle/completed/<slug>-closeout.md`:
 ### Design Decisions
 [Summary of design decisions, if a design task fed this one]
 
-Reference: `.sparkle/creative/<slug>-[feature].md`
+Reference: `.sparkle/design/<slug>-[feature].md`
 
 ## Testing
 - Unit tests: [Count] added/modified
@@ -128,7 +128,7 @@ Reference: `.sparkle/reflection/<slug>-capture.md`
 
 ## References
 - Capture: `.sparkle/reflection/<slug>-capture.md`
-- Creative: `.sparkle/creative/<slug>-[feature].md`
+- Design: `.sparkle/design/<slug>-[feature].md`
 
 ## Follow-up
 [Any follow-up tasks or considerations]

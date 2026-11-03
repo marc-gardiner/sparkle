@@ -92,12 +92,12 @@
 - **Description**: [What the feature does, in user terms]
 - **Users**: [which personas use it]
 - **Implementing Containers**: [container names — see c4-container.md]
-- **User Journey**: [link to a journey doc when one exists, e.g., creative/<slug>-*-user-journey.md]
+- **User Journey**: [link to a journey doc when one exists, e.g., design/<slug>-*-user-journey.md]
 
 ## User Journeys
 
 <!--
-  When the project has authored journey docs (.sparkle/creative/<TASK>-*-user-journey.md
+  When the project has authored journey docs (.sparkle/design/<TASK>-*-user-journey.md
   or .sparkle/e2e-journeys/<id>.md), link them here. The c4-context agent does NOT
   invent journeys — it surfaces existing ones and identifies gaps.
 -->
