@@ -743,3 +743,100 @@ t "the template's spec sub-headers are scoped to ## Specification for T-006"
   run_lint "$TASK_PATH"
   expect_out "T-006"
   expect_out "Deliverable Definition"
+
+# === Bug-hunt regression cases ============================================
+# Moved here from tests/bug-hunt/ (ROADMAP.md Phase 54). Each BUG-id is a
+# defect from the 2026-08-28 or 2026-09-26 bug hunt, fixed and recorded in
+# CHANGELOG.md; each case keeps the control beside it.
+
+# ---------------------------------------------------------------------------
+# BUG-18  lib/taxonomy-sets.sh — FIXED, kept as a regression test
+#
+# _tx_extract set seen_anchor at its section heading and never cleared it at
+# the NEXT heading, so a section that did not carry its own block marker
+# silently adopted the block of a LATER section. The load still succeeded --
+# the "parsed zero entries" guard only fires on an EMPTY set, not a wrong one
+# -- so the gate quietly enforced the wrong allow-list. canonical-taxonomy.md
+# is documented as per-project editable, so this was reachable by design.
+# Extraction now stops at the next "## ", which turns an absent block into an
+# empty set -- exactly what the existing guard is there to catch loudly.
+# ---------------------------------------------------------------------------
+
+t "BUG-18: a section with no block of its own does not inherit a later section's"
+  cat > "$TEST_TMP/tax.md" <<'EOF'
+# Canonical Taxonomy
+
+## `taxonomy://WORK_ITEM_TYPE` — Work Item Type Values
+
+This project documents its values in prose, with no ALLOWED VALUES block.
+
+## `taxonomy://AC_PRIORITY` — Priorities
+
+```
+ALLOWED VALUES (exact strings, case-sensitive):
+  MUST
+  SHOULD
+  COULD
+```
+EOF
+  cat > "$TEST_TMP/tax-probe.sh" <<EOF
+. "$ROOT/scripts/lib/taxonomy-sets.sh"
+taxonomy_load "$TEST_TMP/tax.md" probe WORK_ITEM_TYPES 2>/dev/null
+printf 'WORK_ITEM_TYPES=[%s]\n' "\${WORK_ITEM_TYPES[*]}"
+EOF
+  run_cmd bash "$TEST_TMP/tax-probe.sh"
+  # MUST/SHOULD/COULD are AC priorities. They must never appear as Work Item Types.
+  expect_no_out "MUST"
+
+# ---------------------------------------------------------------------------
+# BUG-27  scripts/taxonomy-lint.sh:266,271-273
+#
+# T-003 finds the Priority with `^\*\*Priority\*\*:` and T-004 finds
+# Given/When/Then with `^(\*\*Given\*\*|Given)` — both anchored at column 0, so
+# the ordinary markdown form `- **Priority**: MUST` inside an AC block is not
+# seen. T-003 is ERROR severity and gates /sparkle:spec and /sparkle:build, so a
+# correctly-specified AC is rejected for its bullet.
+#
+# T-005 in the SAME file already tolerates the bulleted form
+# (`^[[:space:]]*[-*]?[[:space:]]*\*\*"$field"\*\*:`, line 325) — the fix landed
+# on one rule and not on its siblings.
+# ---------------------------------------------------------------------------
+
+write_task() { # write_task <file> <priority-line> <given-line>
+  cat > "$1" <<EOF
+---
+slug: demo
+---
+
+# Demo
+
+## Specification
+
+**Work Item Type**: End-User Feature
+
+### Acceptance Criteria
+
+#### AC-HAPPY-1: the thing works
+
+$2
+$3
+**When** the user clicks it
+**Then** it works
+EOF
+}
+
+t "BUG-27: a bulleted '- **Priority**: MUST' satisfies T-003"
+  write_task "$TEST_TMP/bulleted.md" '- **Priority**: MUST' '- **Given** a logged-in user'
+  run_cmd bash "$TAXONOMY_LINT" "$TEST_TMP/bulleted.md"
+  expect_exit 0
+  expect_no_out "T-003"
+
+t "BUG-27 control: the column-0 form passes"
+  write_task "$TEST_TMP/plainac.md" '**Priority**: MUST' '**Given** a logged-in user'
+  run_cmd bash "$TAXONOMY_LINT" "$TEST_TMP/plainac.md"
+  expect_exit 0
+
+t "BUG-27 control: a genuinely missing Priority is still an error"
+  write_task "$TEST_TMP/noprio.md" '' '**Given** a logged-in user'
+  run_cmd bash "$TAXONOMY_LINT" "$TEST_TMP/noprio.md"
+  expect_out "T-003"

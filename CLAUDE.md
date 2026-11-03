@@ -471,8 +471,9 @@ under Git Bash by hand — that is how 25 failures once accumulated unnoticed
 while iterating. Conventions, helpers, and the portability rules that came out of
 Phase 54 are in [`tests/README.md`](tests/README.md).
 
-`tests/bug-hunt/` holds the repros from past bug hunts. Every one is fixed, so they
-run ungated in the ordinary suite as regression tests; `SPARKLE_BUGHUNT` gates nothing.
+Cases from past bug hunts sit beside their siblings in `tests/hooks/`, `tests/scripts/`
+and `tests/tools/`, each with its BUG-id and a control. Every one is fixed, so they run as
+ordinary regression tests.
 
 A fix's regression test is only evidence if it goes red when the fix is taken away.
 `tests/mutants.sh` checks that: each row of a table in `tests/mutants/` is one break (a

@@ -356,3 +356,175 @@ t "ENH-06: names with spaces and non-ASCII bytes are measured and attributed"
   expect_out "SOURCE_FILES=2"
   expect_out "MAX_IMPORTS_FILE=src dir/café.py"
   expect_out "MAX_LINES_FILE=src dir/café.py"
+
+# === Bug-hunt regression cases ============================================
+# Moved here from tests/bug-hunt/ (ROADMAP.md Phase 54). Each BUG-id is a
+# defect from the 2026-08-28 or 2026-09-26 bug hunt, fixed and recorded in
+# CHANGELOG.md; each case keeps the control beside it.
+
+# ---------------------------------------------------------------------------
+# BUG-28  scripts/structure-scan.sh:122
+#
+#   [ "$n" -gt $((LIMIT * 2 - 100)) ] && huge_files=...
+#
+# "roughly twice the limit" is written as an affine expression that only holds
+# near the default LIMIT=500. At the documented, user-settable
+# `--source-line-limit 50` the threshold is 0, so EVERY source file counts as
+# huge — including files that are not even over the "large" limit, which is a
+# contradiction in terms. HUGE_FILES feeds the health score at -3 apiece.
+# ---------------------------------------------------------------------------
+
+mk_small_repo() { # three 10-line production files
+  local d i n
+  d=$(mktemp -d "$TEST_TMP/scan.XXXXXX")
+  mkdir -p "$d/src"
+  for i in 1 2 3; do
+    for n in $(seq 10); do echo "x = $n"; done > "$d/src/mod$i.py"
+  done
+  {
+    git -C "$d" init -q -b main
+    git -C "$d" config user.email "test@example.invalid"
+    git -C "$d" config user.name "Sparkle Test"
+    git -C "$d" add -A
+    git -C "$d" commit -qm baseline
+  } >/dev/null 2>&1
+  printf '%s' "$d"
+}
+
+t "BUG-28: a file that is not even 'large' is never counted as 'huge'"
+  repo=$(mk_small_repo)
+  out=$(bash "$SCAN_SH" "$repo" --source-line-limit 50 2>&1)
+  large=$(printf '%s\n' "$out" | sed -n 's/^LARGE_FILES=//p')
+  huge=$(printf '%s\n' "$out" | sed -n 's/^HUGE_FILES=//p')
+  # HUGE is a strict subset of LARGE by definition: twice a limit exceeds it.
+  if [ "${huge:-0}" -le "${large:-0}" ]; then STATUS=0; else STATUS=1; fi
+  OUTPUT="LARGE_FILES=$large HUGE_FILES=$huge (three 10-line files, limit 50)"
+  expect_exit 0
+
+t "BUG-28 control: at the default limit the same repo reports no huge files"
+  repo=$(mk_small_repo)
+  run_cmd bash "$SCAN_SH" "$repo"
+  expect_out "HUGE_FILES=0"
+
+# ---------------------------------------------------------------------------
+# BUG-29  scripts/structure-scan.sh — FIXED, kept as a regression test
+#
+# The file list was `git ls-files`, which C-quotes a non-ASCII path, and the
+# quoted string then failed `[ -f "$REPO/$f" ]` and was skipped by `continue`.
+# The file contributed to NO measurement: not SOURCE_FILES, not SOURCE_LINES,
+# not LARGE_FILES, not MAX_LINES, not TODO_MARKERS.
+#
+# This was the third instance of the git-quoting shape in this repo (see BUG-04
+# in commit-guard and BUG-05 in glossary-hash); it was listed separately because
+# it is a separate fix in a separate file, and here the consequence was a ledger
+# whose numbers were quietly wrong rather than a gate that failed loudly.
+#
+# Both lists are now read `-z` NUL-terminated. The fourth call site — the
+# --touched read that feeds HOTSPOTS, fixed in the same pass — is covered by
+# the case below it, which is the same defect with a different symptom.
+# ---------------------------------------------------------------------------
+
+t "BUG-29: a non-ASCII production file is included in the measurement"
+  repo=$(mktemp -d "$TEST_TMP/scan2.XXXXXX")
+  mkdir -p "$repo/src"
+  for n in $(seq 10); do echo "x = $n"; done > "$repo/src/plain.py"
+  {
+    git -C "$repo" init -q -b main
+    git -C "$repo" config user.email "test@example.invalid"
+    git -C "$repo" config user.name "Sparkle Test"
+    git -C "$repo" config core.autocrlf false
+    git -C "$repo" add -A
+    git -C "$repo" commit -qm baseline
+  } >/dev/null 2>&1
+  before=$(bash "$SCAN_SH" "$repo" 2>&1 | sed -n 's/^SOURCE_LINES=//p')
+
+  for n in $(seq 200); do echo "y = $n"; done > "$repo/src/café.py"
+  { git -C "$repo" add -A; git -C "$repo" commit -qm accented; } >/dev/null 2>&1
+  after=$(bash "$SCAN_SH" "$repo" 2>&1 | sed -n 's/^SOURCE_LINES=//p')
+
+  if [ "${after:-0}" -gt "${before:-0}" ]; then STATUS=0; else STATUS=1; fi
+  OUTPUT="SOURCE_LINES before=$before after=$after (a 200-line file was added)"
+  expect_exit 0
+
+# ---------------------------------------------------------------------------
+# BUG-29, fourth call site  scripts/structure-scan.sh — the --touched read
+#
+# Found by grep during the fix, not by the hunt: `git diff --name-only
+# "$TOUCHED"` C-quotes the same way, and here the quoted name ends in a double
+# quote rather than an extension — so is_source()'s `case` on extension
+# suffixes returned 1 and the file was dropped before any of the other filters
+# ran. Every non-ASCII file a task touched went missing from HOTSPOTS, which is
+# the one field the futures ledger exists to make comparable across entries.
+# ---------------------------------------------------------------------------
+
+mk_touched_repo() {  # mk_touched_repo <dir-infix> <second-commit-filename>
+  local repo
+  repo=$(mktemp -d "$TEST_TMP/$1.XXXXXX")
+  mkdir -p "$repo/src"
+  {
+    git -C "$repo" init -q -b main
+    git -C "$repo" config user.email "test@example.invalid"
+    git -C "$repo" config user.name "Sparkle Test"
+    git -C "$repo" config core.autocrlf false
+    echo "x = 1" > "$repo/src/plain.py"
+    git -C "$repo" add -A
+    git -C "$repo" commit -qm baseline
+    echo "y = 1" > "$repo/src/$2"
+    git -C "$repo" add -A
+    git -C "$repo" commit -qm touched
+  } >/dev/null 2>&1
+  printf '%s' "$repo"
+}
+
+t "BUG-29 (4th site): a non-ASCII touched file appears in HOTSPOTS"
+  repo=$(mk_touched_repo "hotspot1" "café.py")
+  OUTPUT=$(bash "$SCAN_SH" "$repo" --touched HEAD~1..HEAD 2>&1)
+  STATUS=$?
+  expect_exit 0
+  expect_out "café.py"
+
+t "BUG-29 (4th site) control: an ASCII touched file appears in HOTSPOTS"
+  repo=$(mk_touched_repo "hotspot2" "cafe.py")
+  OUTPUT=$(bash "$SCAN_SH" "$repo" --touched HEAD~1..HEAD 2>&1)
+  STATUS=$?
+  expect_exit 0
+  expect_out "cafe.py"
+
+# ---------------------------------------------------------------------------
+# BUG-50  scripts/structure-scan.sh:52 (validator) and :146 (arithmetic use)
+#         — FIXED, kept as a regression test
+#
+# `--source-line-limit` is validated with `*[!0-9]*` (all-digits), which
+# accepts a leading zero. `LIMIT` is used unquoted inside a bash arithmetic
+# context (`$(( (LIMIT * 9 + 4) / 5 ))`), and bash's arithmetic evaluator
+# reads a leading-zero numeral as OCTAL. `--source-line-limit 050` used to
+# silently measure the "huge" threshold against decimal 40, not the 50 the
+# caller wrote, misclassifying a file the caller's real limit would not
+# consider huge at all. `LIMIT` is now forced to base 10 (`$((10#$2))`) at
+# assignment.
+# ---------------------------------------------------------------------------
+
+mk_line_count_repo() { # <n> -> prints repo path with one <n>-line source file
+  local d n="$1"
+  d=$(mktemp -d "$TEST_TMP/octal.XXXXXX")
+  mkdir -p "$d/src"
+  for i in $(seq "$n"); do echo "x = $i"; done > "$d/src/mid.py"
+  {
+    git -C "$d" init -q -b main
+    git -C "$d" config user.email "test@example.invalid"
+    git -C "$d" config user.name "Sparkle Test"
+    git -C "$d" add -A
+    git -C "$d" commit -qm baseline
+  } >/dev/null 2>&1
+  printf '%s' "$d"
+}
+
+t "BUG-50: '--source-line-limit 050' measures against 50, not octal 40"
+  repo=$(mk_line_count_repo 80)
+  run_cmd bash "$SCAN_SH" "$repo" --source-line-limit 050
+  expect_out "HUGE_FILES=0"
+
+t "BUG-50 control: '--source-line-limit 50' (no leading zero) measures correctly"
+  repo=$(mk_line_count_repo 80)
+  run_cmd bash "$SCAN_SH" "$repo" --source-line-limit 50
+  expect_out "HUGE_FILES=0"

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The bug-hunt cases live beside their siblings.** `tests/bug-hunt/`'s 80 cases moved into
+  the test file for the script or hook each one checks (`tests/hooks/`, `tests/scripts/`,
+  `tests/tools/context-status-line/`), each under a "Bug-hunt regression cases" heading with
+  its BUG-id, comment and control. `gate.sh` is gone: `mk_repo` takes an optional
+  directory name in place of its `mk_bare_repo`, `protected_repo` passes one through in place
+  of `mk_sparkle_repo`, and the moved cases use their new file's own path variables and
+  `run_hook`/`run_pr_guard`. Test layout only; no shipped file changes. ROADMAP.md Phase 54.
+
 ## [18.1.0] - 2026-11-03
 
 The last five words the Phase 65 vocabulary audit retired are gone from the plugin. *Memory*

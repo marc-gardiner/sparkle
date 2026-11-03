@@ -121,52 +121,35 @@ Some cases assert current behaviour that is a known defect. Label them
 flips them, and say why in a comment. They exist to make the change visible in
 a diff when someone makes it — not to bless it.
 
-## `tests/bug-hunt/` — repros that are now regression tests
+## Bug-hunt cases — repros that are now regression tests
 
 The opposite of the section above. A `KNOWN GAP` case pins behaviour that is
 wrong so a future change is visible; a bug-hunt case asserted the **correct**
 behaviour of a defect that still existed, so it was red on the day it was
 written and became an ordinary regression test the moment the bug was fixed.
 
-**Every gate is gone.** All 30 of Phase 54's defects shipped across PR1–PR5.
-Phase 85's hunt (2026-09-26) brought `bug_gate` back for its unfixed repros, and
-the last eight — BUG-39, 40, 41, 51, 52, 53, 54 and 55 — shipped in 9.1.7. So
-every case here, and every `tests/python/test_bughunt_*` file, now runs
-unconditionally in the ordinary suite:
+Every hunt's defects are fixed, and every case runs in the ordinary suite,
+beside its siblings in `tests/hooks/`, `tests/scripts/` and `tests/tools/`.
+Search a test file for `BUG-` to find them. Each keeps its BUG-id, the comment
+saying what was wrong, and a **control** beside it asserting the neighbouring
+correct behaviour. A fix that turns a control red is too broad.
 
-```bash
-bash tests/run.sh bug-hunt     # green, like any other directory
-```
-
-`SPARKLE_BUGHUNT` no longer gates anything — shell or Python — and `bug_gate`
-has been deleted from `gate.sh` along with its last caller. Setting the variable
-changes nothing. Phase 85's BUG-42 is still open, but it never had a repro test,
-so nothing here waits on it. What remains in `gate.sh` is fixtures: the paths `run.sh` does
-not export, plus the repo and hook helpers these cases need beyond
-`tests/lib/assert.sh`.
-
-Every case has a **control** beside it asserting the neighbouring correct
-behaviour. A fix that turns a control red is too broad.
-
-**This directory is now ready to dissolve.** It is a staging area, not a
-permanent home: with no gates left, the cases belong in `tests/scripts/` and
-`tests/hooks/` beside their siblings and `gate.sh`'s fixtures belong in
-`tests/lib/assert.sh`. That move is tracked in `ROADMAP.md` Phase 54 and is
-deliberately not bundled with the fixes — relocating its green cases is a
-test-layout change, and doing it inside a fix PR would bury the fixes.
+The 2026-08-28 and 2026-09-26 hunts' cases started in a `tests/bug-hunt/`
+staging folder, red and skipped unless `SPARKLE_BUGHUNT=1` was set, until their
+fixes shipped. ROADMAP.md Phase 54 moved them out: each target file's section
+is headed "Bug-hunt regression cases", and the folder's fixtures went into
+`tests/lib/assert.sh` (`mk_repo [dir-infix]`) or the test file that needed them.
+`SPARKLE_BUGHUNT` gates nothing.
 
 The `test_bughunt_*` Python files keep their names and their per-bug
 commentary; that history is why each case exists.
-
-Findings, failure scenarios and fix instructions live in
-`.untracked/bug-hunt-2026-08-28.md`; the queue entry is `ROADMAP.md` Phase 54.
 
 ### Phase 86 (2026-09-27): fixed in the same PR, tested beside their siblings
 
 Phase 86's 27 defects were fixed in the PR that found them, so their cases went straight
 into `tests/hooks/`, `tests/scripts/` and `tests/tools/` (each file's section headed
-"bug hunt 2026-09-27"), plus `tests/python/test_bughunt_phase86.py` — not into this
-directory. Every fix was also proven by breaking it: that table is now
+"bug hunt 2026-09-27"), plus `tests/python/test_bughunt_phase86.py` — never into a
+staging folder. Every fix was also proven by breaking it: that table is now
 `tests/mutants/phase86.tsv` (below), run with `--base d39f145^1`, the commit before the
 fixes.
 

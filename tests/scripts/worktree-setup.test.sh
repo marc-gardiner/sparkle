@@ -140,3 +140,27 @@ t "local branch existence wins over a supplied base-ref — case 1 takes precede
   run_setup "$clone/repo" "$wtroot4" "feature/already-local" "origin/main"
   expect_exit 0
   expect_out "WORKTREE_PATH=$wtroot4/feature-already-local"
+
+# === Bug-hunt regression cases ============================================
+# Moved here from tests/bug-hunt/ (ROADMAP.md Phase 54). Each BUG-id is a
+# defect from the 2026-08-28 or 2026-09-26 bug hunt, fixed and recorded in
+# CHANGELOG.md; each case keeps the control beside it.
+
+# ---------------------------------------------------------------------------
+# BUG-06  worktree-setup.sh:74
+#
+# The worktree path is the branch name with '/' replaced by '-', which is not
+# injective: feature/add-auth and feature-add-auth both flatten to
+# feature-add-auth. The second worktree cannot be created, and the failure
+# surfaces as git's opaque "already exists" rather than a name collision.
+# ---------------------------------------------------------------------------
+
+t "BUG-06: two distinct branches get two distinct worktree paths"
+  repo=$(mk_repo "worktree")
+  git -C "$repo" branch "feature/add-auth" >/dev/null 2>&1
+  git -C "$repo" branch "feature-add-auth" >/dev/null 2>&1
+  run_cmd bash "$WORKTREE_SETUP" "$repo" "$TEST_TMP/wt-$$" "feature/add-auth"
+  first="$OUTPUT"
+  run_cmd bash "$WORKTREE_SETUP" "$repo" "$TEST_TMP/wt-$$" "feature-add-auth"
+  expect_exit 0
+  expect_no_out "already exists"
