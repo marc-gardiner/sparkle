@@ -3399,10 +3399,9 @@ Precondition: none. Write each checklist as a file Wave 2's lens move can lift a
       tool-calling loop), never on the agent's judgment.
 - [ ] **OWASP ASVS citations on the standards agent's security checklist.** Level 1 by default,
       Level 2 for auth, payment or personal-data work. Citations only; behaviour does not change.
-- [ ] **WCAG 2.2 AA: show the success criterion for each accessibility finding.** axe-core already
-      tags each violation with it; the E2E report shows only the `impact` level today.
 
-Exit check, from the design record's § 9: items 2 and 3 need a real API phase and a real UI walk.
+Exit check, from the design record's § 9: the ASVS item needs a real API phase, and the WCAG item
+(shipped in 18.2.0) a real UI walk whose report names a WCAG criterion on a real violation.
 Record them as open until Phase 15 provides one.
 
 ### Wave 1c — Mutation testing housekeeping (was Phase 25)

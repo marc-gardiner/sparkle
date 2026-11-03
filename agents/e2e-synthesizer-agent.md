@@ -156,6 +156,7 @@ Write `.sparkle/e2e/e2e-<slug>.md` (task-scoped) or `.sparkle/e2e/e2e-<journey-i
 - Header block with all run metadata (counts, confidence distribution, artifacts path)
 - 1-paragraph **Summary** — what was walked, top 1–2 issues
 - **Findings** sections by severity (Blocker, Major, Minor). For each finding, include all template fields. Reference evidence by relative path under `artifacts/<run-id>/`.
+- A **WCAG** line on each `class: accessibility` finding, from its `axe_tags` (or, if missing, the `tags` of its `axe_violation` evidence), written exactly as `${CLAUDE_PLUGIN_ROOT}/context/wcag-criteria.md` says. Never name a criterion that table does not give you. A merged finding lists every criterion its occurrences carry.
 - **Journey Coverage** by section — checklist style, per-step PASS/FAIL with finding IDs linked
 - **UX Pattern Conformance** table from Step 6
 - **Next Action** — branch on whether Blocker count is 0:
