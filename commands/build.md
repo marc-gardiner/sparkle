@@ -25,7 +25,8 @@ and gate; the workers do the work.
    `build-tdd-agent`, `build-verifier-agent`, `build-standards-agent`,
    `build-adversarial-verifier-agent`. `hooks/dispatch-record.sh` logs each dispatch that
    ran, and `scripts/commit-guard.sh` C6 refuses the phase commit when one of the four has no
-   record for this slug, whatever the task file says. Reason only as far as it takes to
+   record for this slug since the commit the phase is built on, whatever the task file says.
+   Phase 1's dispatches do not cover phase 2. Reason only as far as it takes to
    enforce the gates and run recovery; the deep work lives in the workers. Do not lower their
    fidelity.
 3. **TDD holds every phase.** Whatever production code a phase produces, its tests ship in

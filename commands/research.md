@@ -427,8 +427,10 @@ re-run uses a new artifact slug or `-v2`.
 
 On **option A** only, after Step 7b has written the artifact, write the handoff yourself — no agent:
 you just wrote and reconciled the artifact, so you already hold everything it needs. It is a compact
-summary meant for `/sparkle:spec`'s Spec Writer. **Nothing loads it automatically today**:
-`commands/spec.md` and `agents/spec-writer-agent.md` do not read `.sparkle/research/`, so tell the user
+summary for `/sparkle:spec`'s Spec Writer: `/sparkle:spec <slug>` finds
+`.sparkle/research/<slug>-*-handoff.md` in the checkout and pastes it into the Spec Writer's prompt
+(`commands/spec.md` Step 3.1). That match is by slug, so it reaches a spec only when this run's
+`work_slug` is the task's slug; a `--topic` run's handoff is read by no command, so tell the user
 where it is.
 
 Draw only from the written artifact's Verdict Table, Decision Register, Unknowns → Path to Known,

@@ -326,6 +326,7 @@ The `/sparkle:build` session runs one phase's pipeline (Steps 0.5–12) itself a
 - **Research Adversarial / First-Principles Agents** - Challenge high-stakes ADOPTs and audit assumptions
 
 On option A, `/sparkle:research` Step 7c writes the short `/sparkle:spec` handoff itself; no agent.
+`/sparkle:spec <slug>` pastes it into the Spec Writer's prompt when the slugs match.
 
 ### C4 Agents
 Dispatched by `/sparkle:c4`, bottom-up: code → component → container → context.

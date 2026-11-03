@@ -20,7 +20,8 @@ the run prints `<step>: skipped — <reason>`. A step not listed is run. A task 
 `dropped:` line (a task with no graph entry) runs all four. `build` dropped with a reason skips
 all four, since they are parts of it (`context/scout.md` "Steps").
 
-`scripts/commit-guard.sh` C6 reads the dispatch log, and the dropped list from Scout's graph itself
+`scripts/commit-guard.sh` C6 reads the dispatch log (only dispatches since the task file's commit, the
+one this commit is built on, count), and the dropped list from Scout's graph itself
 rather than from the task file's copy: first the commit's own tree, then the metadata branch, then the
 `chore/sparkle-admin` tip (where a graph waits until its admin PR merges). Only when no graph has the task's
 entry does it use the task file's `dropped:` line. A step you skip without a reason is a step it demands.
