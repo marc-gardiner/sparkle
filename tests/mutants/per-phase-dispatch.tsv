@@ -1,0 +1,5 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. v16.5.0 (ROADMAP.md Phase 96): commit-guard C6 counts a worker dispatch only at or after the committer time of the commit the phase is built on.
+boundary-ignored	scripts/commit-guard.sh	if ($1+0 >= t+0) now=1; else old=1	now=1	tests/scripts/commit-guard
+boundary-strict	scripts/commit-guard.sh	if ($1+0 >= t+0) now=1	if ($1+0 > t+0) now=1	tests/scripts/commit-guard
+boundary-at-ref	scripts/commit-guard.sh	PHASE_SINCE=$(git -C "$WT" log -1 --format=%ct "$REF^1" 2>/dev/null)	PHASE_SINCE=$(git -C "$WT" log -1 --format=%ct "$REF" 2>/dev/null)	tests/scripts/commit-guard
+root-not-handled	scripts/commit-guard.sh	|| PHASE_SINCE=0	|| PHASE_SINCE=9999999999	tests/scripts/commit-guard

@@ -180,6 +180,21 @@ When **no** `## Approved Design` block is present (the `/sparkle:spec` path), be
 as documented below: derive the classification and the spec from product context and the
 codebase.
 
+## Research Handoff (only when one is supplied)
+
+Your Task Context **may** include a `## Research Handoff` block: the compact summary
+`/sparkle:research` wrote after a human approved its options analysis. Use it this way:
+
+- **ADOPTs are the chosen direction.** Build the spec on them; do not pick an approach the
+  handoff rejected. A verdict it lists as DEFER, BORROW or TRAP stays that: never treat it as
+  an ADOPT.
+- **Its open Unknowns are open questions.** Name each one in the spec where it bears on a
+  criterion, and mark the affected decision LOW confidence rather than guessing an answer.
+- **Its MVEs are candidate first steps.** Where an MVE settles an Unknown the spec depends on,
+  propose it as the first phase or as a design question.
+- An `## Approved Design` block, when both are present, wins where the two disagree: it was
+  approved later, in conversation, and says what was decided.
+
 ## Feature Classification
 
 First, classify the feature:

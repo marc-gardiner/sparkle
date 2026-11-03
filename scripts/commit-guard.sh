@@ -36,7 +36,8 @@
 #                       not-yet-built characterization check, so this is C5 to avoid a collision.)
 #   C6 workers-dispatched  on a spec task's build (feature/* or task/* branch whose task file
 #                       has an `## Implementation Roadmap`), the TDD, verifier, standards and
-#                       adversarial agents each have a dispatch recorded for this item -- by
+#                       adversarial agents each have a dispatch recorded for this item since
+#                       the commit this one is built on, i.e. in this phase -- by
 #                       hooks/dispatch-record.sh, not by anything the model writes. On a no-spec
 #                       task (a task/* branch whose task file has no Implementation Roadmap)
 #                       the same agents are required for each quality step the task keeps; a
@@ -153,7 +154,8 @@ esac
 
 # C6 workers-dispatched. A build phase dispatches the TDD, verifier, standards and
 # adversarial-verifier agents; hooks/dispatch-record.sh logs each dispatch that ran to
-# <git common dir>/sparkle-dispatches.log. Require one line per worker for this item.
+# <git common dir>/sparkle-dispatches.log. Require one line per worker for this item, in this
+# phase (see "Per PHASE" below).
 # The first live `--full` run (ROADMAP.md Phase 96) had the orchestrator do all four
 # steps itself and write a ledger saying they ran; the ledger validator accepted it
 # because it checks the ledger's shape, not that work happened.
@@ -166,19 +168,42 @@ esac
 #     steps the task KEEPS; see c6_demanded_workers below.
 # A commit in any other repo or on any other branch is untouched. This reads no workflow
 # ledger (ROADMAP.md Phase 97).
-# The record is per ITEM, not per phase: it proves each worker ran at least once, not once
-# per phase. A missing log fails (fail closed) -- the hooks did not run, so nothing can be
-# shown. This check has no override, like the rest.
+# Per PHASE, not per item (v16.5.0, ROADMAP.md Phase 96). A phase is one commit: Step 11
+# commits it once, and every repair after a guard FAIL amends that commit rather than adding
+# one (commands/build.md Recovery Ladder; context/task-quality-steps.md for the no-spec path).
+# So the phase began when the commit it is built on was made, and a dispatch counts only if
+# the hook logged it at or after that commit's committer time. Before this, phase 1's four
+# dispatches satisfied the check for every later phase of the same item, so phase 2 could
+# skip a worker and pass. The boundary is a commit that exists before the phase starts and
+# that the phase does not rewrite; the model would have to rewrite history to move it.
+# Both times are read on one machine in the normal case; a parent made on a teammate's
+# machine whose clock runs ahead could make a dispatch look early, which fails closed.
+# A root commit has no parent and so no boundary. A missing log fails (fail closed) -- the
+# hooks did not run, so nothing can be shown. This check has no override, like the rest.
 WORKERS="build-tdd-agent build-verifier-agent build-standards-agent build-adversarial-verifier-agent"
 
-# c6_check_workers <slug> <common-dir> <worker>... -- one add_fail per worker with no record.
+# The phase's start: the committer time of the commit this one is built on (first parent, as
+# for the file list above). A root commit has none, so every logged dispatch counts.
+PHASE_SINCE=$(git -C "$WT" log -1 --format=%ct "$REF^1" 2>/dev/null) || PHASE_SINCE=0
+[ -n "$PHASE_SINCE" ] || PHASE_SINCE=0
+PHASE_BASE=$(git -C "$WT" rev-parse --short "$REF^1" 2>/dev/null) || PHASE_BASE="none"
+
+# c6_check_workers <slug> <common-dir> <worker>... -- one add_fail per worker with no record
+# in this phase. awk exits 0 = logged in this phase, 2 = logged only before it, 1 = never.
 c6_check_workers() {
-  local slug="$1" common="$2" w log; shift 2
+  local slug="$1" common="$2" w log rc; shift 2
   log="$common/sparkle-dispatches.log"
   for w in "$@"; do
     if [ ! -f "$log" ]; then
       add_fail "C6 workers-dispatched: no dispatch log at $log, so no dispatch of $w can be shown (are the plugin hooks running? they need jq)"
-    elif ! awk -F'\t' -v a="$w" -v s="$slug" '$2==a && $3==s {f=1} END{exit !f}' "$log"; then
+      continue
+    fi
+    awk -F'\t' -v a="$w" -v s="$slug" -v t="$PHASE_SINCE" \
+      '$2==a && $3==s { if ($1+0 >= t+0) now=1; else old=1 } END { exit now ? 0 : (old ? 2 : 1) }' "$log"
+    rc=$?
+    if [ "$rc" -eq 2 ]; then
+      add_fail "C6 workers-dispatched: $w was dispatched for $slug only before this phase began (before $PHASE_BASE, the commit this phase is built on) -- each phase dispatches its own workers"
+    elif [ "$rc" -ne 0 ]; then
       add_fail "C6 workers-dispatched: no dispatch of $w is recorded for $slug -- the phase did that step itself instead of dispatching the agent"
     fi
   done
