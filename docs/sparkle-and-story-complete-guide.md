@@ -1956,7 +1956,7 @@ The full reasoning for how the two relate is in `docs/story-complete-integration
 | **Condition** | Story Complete: a named, reusable true/false world state |
 | **Continuity** | Story Complete: checking tests (and later architecture and UI) against the spec |
 | **Contradicts** | A connection saying two nodes' outcomes cannot both be true. Merge-blocking |
-| **Design decision** | Sparkle: a design exploration step in `/sparkle:design` |
+| **Design** | Sparkle: the step that explores an open question and records which option was chosen, and why (`/sparkle:design`, written to `.sparkle/design/`) |
 | **Determinism boundary** | Everything deterministic stays out of AI calls. Only registered reasoning modules may call an AI |
 | **eval_result** | Story Complete: an immutable record of one scene evaluation run |
 | **E2E** | End-to-end testing: a real browser driven through a user journey |

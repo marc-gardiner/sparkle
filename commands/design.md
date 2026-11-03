@@ -73,7 +73,7 @@ From the task-file content read at the checkout, identify:
 In the feature-branch checkout:
 
 ```bash
-mkdir -p .sparkle/creative
+mkdir -p .sparkle/design
 ```
 
 ---

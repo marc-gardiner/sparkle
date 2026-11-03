@@ -355,7 +355,7 @@ For features involving backend services/workers/AI:
 
 Acceptance criteria are initially generated in: `.sparkle/tasks/<slug>.md` (Specification section, by Spec Writer Agent)
 
-If design decision runs, expanded criteria live in: `.sparkle/design/<slug>-{feature}-user-journey.md`
+If the design step runs, expanded criteria live in: `.sparkle/design/<slug>-{feature}-user-journey.md`
 
 They are tracked in: `.sparkle/tasks/<slug>.md` (linked to implementation tasks)
 

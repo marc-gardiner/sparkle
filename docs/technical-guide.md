@@ -361,7 +361,7 @@ against. Canonical source: [`context/branch-routing.md`](../context/branch-routi
 flowchart LR
     subgraph Buckets["Every .sparkle/ path is exactly one of these"]
         CS["Core State — global, cross-task<br/>product.md, standards.md, architecture.md,<br/>technology.md, roadmap/, agent-rules/, completed/, c4/"]
-        WS["Work-Specific — one task's artifacts<br/>tasks/&lt;slug&gt;.md, creative/, reflection/"]
+        WS["Work-Specific — one task's artifacts<br/>tasks/&lt;slug&gt;.md, design/, reflection/"]
     end
 
     CS -->|"chore/sparkle-admin<br/>rolling PR"| MB(("metadata_branch"))

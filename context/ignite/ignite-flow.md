@@ -106,7 +106,7 @@ Check if `.sparkle/` directory and core files exist.
 ├── tasks/            ← per-task slug files (<slug>.md); the directory listing IS the registry
 ├── roadmap/          ← per-feature files (<feat-slug>.md)
 │   └── versions/     ← per-version files (<version-slug>.md)
-├── creative/         ← design decision documents (<slug>-<feature-type>.md)
+├── design/           ← design decision documents (<slug>-<feature-type>.md)
 ├── reflection/       ← reflection documents (<slug>-reflection.md)
 ├── completed/        ← completed task close-out docs
 ├── .local/           ← gitignored advisory cache (never a truth source)
@@ -946,7 +946,7 @@ Files created/updated:
     - technology.md          - Tech stack, services, API, dev commands
     - tasks/                 - Per-task slug files (git ls-tree = registry)
     - roadmap/ + versions/   - Per-feature & per-version roadmap files
-    - creative/, reflection/, completed/ - Artifact directories
+    - design/, reflection/, completed/ - Artifact directories
     - .local/                - Advisory cache (gitignored)
     - sparkle-config.md      - Machine-config: version, git, team, E2E
     - agent-rules/ + _learned/ - Rule files (empty) + continuous-learning dir

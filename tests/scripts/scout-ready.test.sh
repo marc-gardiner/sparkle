@@ -113,7 +113,7 @@ on_branch() {
   git -C "$repo" checkout -q "$cur"
 }
 
-# spec_task <phases> [trust-yaml] [creative] — a spec task file's text.
+# spec_task <phases> [trust-yaml] [design] — a spec task file's text.
 spec_task() {
   printf '# b-task\n\n## Implementation Roadmap\n\n### Phases\n%s\n\n' "$1"
   printf '## Design Decisions\n\n%s\n\n' "${3:-}"

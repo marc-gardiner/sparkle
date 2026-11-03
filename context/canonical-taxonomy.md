@@ -172,7 +172,7 @@ ALLOWED SECTIONS (exact strings):
   Completed Bug Fixes     tasks that drop `spec` only — /sparkle:task's record, in place of Implementation Roadmap
   Implementation Notes    tasks that drop `spec` only — inferred context about the fix, written by /sparkle:task
   Out of Scope            tasks that drop `spec` only — adjacent work the fix deliberately leaves alone
-  Design Decisions         one entry per taxonomy://DESIGN_TYPE
+  Design Decisions        one entry per taxonomy://DESIGN_TYPE
   Guard & Recovery Log    written by /sparkle:build — observed guard/recovery signals
   Trust Ledger            written by /sparkle:build — per-phase evidence for the trust package (ROADMAP.md Phase 62)
 ```
