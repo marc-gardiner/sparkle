@@ -55,73 +55,67 @@ The front groups may need a test project bigger than Hello World (Phase 14).
 | # | Phase | Why here |
 |---:|---|---|
 | | **Sparkle's own quality** | |
-| 1 | 85 — BUG-42 | One open low-confidence note in a hook. |
-| 2 | 68 — Golden-output evals for the Haiku roster | Regression checks for the agents that run on the cheapest model. |
-| 3 | 82 — Grounding guard (+ 39) | Checks that what an agent cites exists and says what it claims. Citation staleness first. |
-| 4 | 94 — Sparkle's own docs and agent files | Docs match disk. The 2026-11-03 docs review is its first sweep. |
+| 1 | 68 — Golden-output evals for the Haiku roster | Regression checks for the agents that run on the cheapest model. |
+| 2 | 82 — Grounding guard (+ 39) | Checks that what an agent cites exists and says what it claims. Citation staleness first. |
+| 3 | 94 — Sparkle's own docs and agent files | Docs match disk. The 2026-11-03 docs review is its first sweep. |
 | | **Less surface in target projects** | |
-| 5 | 69 — Ignite writes a project profile | A short profile that points at existing docs instead of a copied doc set. |
-| 6 | 88 — Learned rules become checks | A rule that can be a check becomes one, and the prose retires. |
+| 4 | 69 — Ignite writes a project profile | A short profile that points at existing docs instead of a copied doc set. |
+| 5 | 88 — Learned rules become checks | A rule that can be a check becomes one, and the prose retires. |
 | | **Quality in target projects** | |
-| 7 | 63 — Quality engineering plan (+ 25) | Which testing kinds Sparkle runs, and which it leaves out on purpose. |
-| 8 | 98 — A home for acceptance criteria | Define "done" once, before 87 fixes its entry shape. |
-| 9 | 87 — Quality-dimension registry | Every quality dimension checked, or its absence recorded. Needs 98. |
-| 10 | 64 — NFR quality dimensions | Pins each non-functional dimension to an existing standard (WCAG, OWASP, SLOs). Feeds 87. |
-| 11 | 38 — Lint inside the TDD loop | Catches lint and type errors per cycle, not only at Step 7. |
-| 12 | 70 — The Iron Law on bug fixes | A bug fix on the no-spec path gets a root cause, not just a patch. |
-| 13 | 90 — CI emitted from the registry | One cadence per dimension. Needs 87. |
-| 14 | 92 — The sparkle profile | A target per dimension and where the project stands. Needs 87. |
-| 15 | 77 — Evidence at the human gate (+ 84) | Raw evidence, a WARN state and a picture of the change where the human approves. |
+| 6 | 87 — The quality programme (+ 63, 64, 90, 92, 98) | Five waves of PR-sized items, with a kick-off prompt per wave. Run Phase 15 at the checkpoint after Wave 2. |
+| 7 | 38 — Lint inside the TDD loop | Catches lint and type errors per cycle, not only at Step 7. |
+| 8 | 70 — The Iron Law on bug fixes | A bug fix on the no-spec path gets a root cause, not just a patch. |
+| 9 | 77 — Evidence at the human gate (+ 84) | Raw evidence, a WARN state and a picture of the change where the human approves. |
 | | **First real use** | |
-| 16 | 15 — Prove it works (+ 17) | Sparkle has never run end to end on a real project. Likely Chronium, with 18a's gate. |
-| 17 | 99 — A repo map at ignite | Scout reads a map instead of grepping. The extraction-tool decision comes first. |
+| 10 | 15 — Prove it works (+ 17) | Sparkle has never run end to end on a real project. Likely Chronium, with 18a's gate. |
+| 11 | 99 — A repo map at ignite | Scout reads a map instead of grepping. The extraction-tool decision comes first. |
 | | **Then** | |
-| 18 | 23 — Behavioural prompt edits | Four small edits for current models. |
-| 19 | 1b — The PR body as a reviewed artifact | Two follow-ups: deviations from the task file, reviewer corrections as evidence. |
-| 20 | 12 — Permission posture | One re-check of the entries called already aligned. |
-| 21 | 14 — The benchmark harness | The eval gate the lossy work needs, and a test project bigger than Hello World. |
-| 22 | 27 — Subagent roster audit | Which agents earn their dispatch, by turns removed. Needs 14. |
-| 23 | 28 — Agent descriptions | Written once, against the roster 27 leaves. |
-| 24 | 22 — Outcome-based evidence | Gates grounded in outcomes, not self-report. Needs run history from 15. |
-| 25 | 55 — Grounding the feedback loops | Vertical slices, `verify` → `spec`, ecosystem promotion. Extends 22. |
-| 26 | 66 — SPACE-native measurement | Measure the human's load, the real bottleneck. |
-| 27 | 33 — Large-codebase remainder | Worktrees, monorepos, native hooks. Do once a real run shows what bites. |
-| 28 | 13 — Test the shipped executable surface | One test gap, `claude_telemetry.py`, paired with 15's telemetry. |
-| 29 | 60 — Work item types | Five types, and modernization gets a home. Before 83. |
-| 30 | 83 — Modernization-grade proof | Behaviour-preservation evidence. Needs 60 and 63. |
-| 31 | 91 — API design conformance | A spec linter and spec-versus-code drift for API projects. |
-| 32 | 40 — C4-tiered verification | Schema validation as a check, and an opt-in layering rule. |
-| 33 | 50 — Test seam | A declared, human-confirmed test boundary. |
-| 34 | 45 — Code review smell baseline | Nine missing smells for the standards agent. |
-| 35 | 75 — Bounded fix authority | The build session applies script-derived fixes itself. |
-| 36 | 76 — Engineered handoffs | Carry a phase's real interface into the next phase's dispatch. |
-| 37 | 56 — Context selection for review | The build session, not the agent, picks what the standards agent loads. |
-| 38 | 42 — Adversarial constraint review | Attack a spec's load-bearing constraints before approval. |
-| 39 | 43 — Spend circuit breaker | A budget kill switch for dispatched work. |
-| 40 | 93 — After the PR | A failing CI check shows in the plan view, with a capped repair. |
-| 41 | 18 — Story Complete seam 2 | 18b, Test Continuity, is blocked on Story Complete's BUG-A01 and Priority 9. |
-| 42 | 19 — Story Complete seams 1 and 4 (+ 35) | After 18 is used on real work. Rule promotion waits for 22. |
-| 43 | 29 — Domain health at version boundaries | Needs C4 artifacts from a real project. |
-| 44 | 30 — C4 as the SDLC spine | The advisory C4 gate can ship alone; the hard block waits for 14. |
-| 45 | 41 — Schedule by locality | Needs 30's `C4 Constructs` field. |
+| 12 | 23 — Behavioural prompt edits | Four small edits for current models. |
+| 13 | 1b — The PR body as a reviewed artifact | Two follow-ups: deviations from the task file, reviewer corrections as evidence. |
+| 14 | 12 — Permission posture | One re-check of the entries called already aligned. |
+| 15 | 14 — The benchmark harness | The eval gate the lossy work needs, and a test project bigger than Hello World. |
+| 16 | 27 — Subagent roster audit | Which agents earn their dispatch, by turns removed. Needs 14. |
+| 17 | 28 — Agent descriptions | Written once, against the roster 27 leaves. |
+| 18 | 22 — Outcome-based evidence | Gates grounded in outcomes, not self-report. Needs run history from 15. |
+| 19 | 55 — Grounding the feedback loops | Vertical slices, `verify` → `spec`, ecosystem promotion. Extends 22. |
+| 20 | 66 — SPACE-native measurement | Measure the human's load, the real bottleneck. |
+| 21 | 33 — Large-codebase remainder | Worktrees, monorepos, native hooks. Do once a real run shows what bites. |
+| 22 | 13 — Test the shipped executable surface | One test gap, `claude_telemetry.py`, paired with 15's telemetry. |
+| 23 | 60 — Work item types | Five types, and modernization gets a home. Before 83. |
+| 24 | 83 — Modernization-grade proof | Behaviour-preservation evidence. Needs 60 and 87's Wave 1a. |
+| 25 | 91 — API design conformance | A spec linter and spec-versus-code drift for API projects. |
+| 26 | 40 — C4-tiered verification | Schema validation as a check, and an opt-in layering rule. |
+| 27 | 50 — Test seam | A declared, human-confirmed test boundary. |
+| 28 | 45 — Code review smell baseline | Nine missing smells for the standards agent. |
+| 29 | 75 — Bounded fix authority | The build session applies script-derived fixes itself. |
+| 30 | 76 — Engineered handoffs | Carry a phase's real interface into the next phase's dispatch. |
+| 31 | 56 — Context selection for review | The build session, not the agent, picks what the standards agent loads. |
+| 32 | 42 — Adversarial constraint review | Attack a spec's load-bearing constraints before approval. |
+| 33 | 43 — Spend circuit breaker | A budget kill switch for dispatched work. |
+| 34 | 93 — After the PR | A failing CI check shows in the plan view, with a capped repair. |
+| 35 | 18 — Story Complete seam 2 | 18b, Test Continuity, is blocked on Story Complete's BUG-A01 and Priority 9. |
+| 36 | 19 — Story Complete seams 1 and 4 (+ 35) | After 18 is used on real work. Rule promotion waits for 22. |
+| 37 | 29 — Domain health at version boundaries | Needs C4 artifacts from a real project. |
+| 38 | 30 — C4 as the SDLC spine | The advisory C4 gate can ship alone; the hard block waits for 14. |
+| 39 | 41 — Schedule by locality | Needs 30's `C4 Constructs` field. |
 | | **New commands and new surface: last, until real use asks for them** | |
-| 46 | 73 — Dead-zone detector | A new script. The 2026-11-03 hand count found no dead files, so it pays only once the plugin grows again. |
-| 47 | 79 — Retire subcommands | Four new commands replace mode words. A major bump. |
-| 48 | 80 — `/sparkle:project-status` shows the plan | A picture of the plan. After 79. |
-| 49 | 81 — Decision maps (+ 48) | Check against Scout's graph first. After 80. |
-| 50 | 78 — Whole-repo sweeps | `/sparkle:futures`, `bug-hunt` and `docs-review` as Sparkle commands. |
-| 51 | 53 — Agentic Archaeology | Why the code is shaped this way. D1 to D5 first. |
-| 52 | 71 — The Learner Loop | A learning track for the human, and a new command. |
-| 53 | 72 — The Dreaming Pass | Consolidation beyond `_learned/`. A spike first. |
-| 54 | 46 — Grilling | A shared interview primitive for brainstorm. |
-| 55 | 37 — GitHub Issues integration | One-way, opt-in. |
-| 56 | 31 — Reversibility decay | A note convention and one doctor check. |
-| 57 | 34 — Vendor neutrality | One audit item, when skills grow past one file. |
-| 58 | 49 — Human-centered docs | "It's working if" and common questions per command group. |
-| 59 | 51 — Leading words registry | Documents only the terms 65 kept. |
-| 60 | 104 — Windows in CI | Not a problem yet (Marc, 2026-11-03). Moved out of 54. |
+| 40 | 73 — Dead-zone detector | A new script. The 2026-11-03 hand count found no dead files, so it pays only once the plugin grows again. |
+| 41 | 79 — Retire subcommands | Four new commands replace mode words. A major bump. |
+| 42 | 80 — `/sparkle:project-status` shows the plan | A picture of the plan. After 79. |
+| 43 | 81 — Decision maps (+ 48) | Check against Scout's graph first. After 80. |
+| 44 | 78 — Whole-repo sweeps | `/sparkle:futures`, `bug-hunt` and `docs-review` as Sparkle commands. |
+| 45 | 53 — Agentic Archaeology | Why the code is shaped this way. D1 to D5 first. |
+| 46 | 71 — The Learner Loop | A learning track for the human, and a new command. |
+| 47 | 72 — The Dreaming Pass | Consolidation beyond `_learned/`. A spike first. |
+| 48 | 46 — Grilling | A shared interview primitive for brainstorm. |
+| 49 | 37 — GitHub Issues integration | One-way, opt-in. |
+| 50 | 31 — Reversibility decay | A note convention and one doctor check. |
+| 51 | 34 — Vendor neutrality | One audit item, when skills grow past one file. |
+| 52 | 49 — Human-centered docs | "It's working if" and common questions per command group. |
+| 53 | 51 — Leading words registry | Documents only the terms 65 kept. |
+| 54 | 104 — Windows in CI | Not a problem yet (Marc, 2026-11-03). Moved out of 54. |
 | | **The last step** | |
-| 61 | 101 — Hello World re-record | Re-record the baselines once everything above is clear. |
+| 55 | 101 — Hello World re-record | Re-record the baselines once everything above is clear. |
 
 ---
 
@@ -1998,162 +1992,6 @@ The trust package: the human gate's evidence assembled into the PR body (`contex
 
 ---
 
-## Phase 63 — Quality engineering: an implementation plan, not a decision record
-
-Added 2026-09-03 from the README review. **Depends on Phase 60** — characterization testing
-only has a home once `Technology` is a work item type that can require it.
-
-`docs/quality-engineering-strategy.md` is named like a strategy and scoped like a decision
-record: it answers exactly one question — why the file-classification test-presence gate was
-removed on 2026-08-08 — and its § "Watching for the signal that trust is drifting" concedes
-the honest gap. Marc's call, 2026-09-03: it needs a real implementation plan.
-
-The gaps below were checked against the repo, not assumed. Each entry needs **where it plugs
-in, which agent owns it, which gate it reports to** — or an explicit statement that it is out
-of scope, with the reason.
-
-**Design record for three of these gaps:**
-[`docs/adversarial-technique-gating-design.md`](docs/adversarial-technique-gating-design.md)
-(2026-09-08) answers *fault injection*, *contract testing*, and *characterization testing* as
-gated passes added to the shipped `build-adversarial-verifier-agent` (Phase 61) rather than a new
-subagent per technique — the roster stays flat, and Phase 61's existing clean-pass/variant-fail
-bound generalizes across all three without a new script check. It also settles the *"say what is
-deliberately out of scope"* bullet for two other gaps: *diff coverage* and *flake detection* are
-Tier-0 facts about a test run, not adversarial attacks, and belong beside `build-verifier-agent`
-or in a new script gate, not in this agent; *property-based testing* is not a fourth pass at all
-but a candidate-generation strategy folded into the existing adversarial-test-authoring step. Not
-built — see the doc's own § 9 open decisions and § 10 execution plan before starting PR1.
-
-- [ ] **Mutation testing** — the diff-scoped per-phase check **shipped 7.2.0** in
-      `build-adversarial-verifier-agent` (Phase 61): runs at build Step 8b, survivors logged to
-      the Trust Ledger, `scripts/adversarial-guard.sh` bounds the tests it keeps. What this plan
-      still owns: the full-codebase sweep for legacy code, and the hardening-run documentation
-      standard (the subsection below, merged from Phase 25). This entry is now "reference the shipped check and
-      cover the sweep," not "the whole story of how Sparkle checks its tests." Also still owned
-      here: the tool table (`build-adversarial-verifier-agent.md`'s Python / JS-TS / Java / Rust /
-      Go list) covers five language ecosystems — any stack outside it silently falls to
-      `mutation: n/a`, quietly losing Step 8b's core check. Extend the table as new stacks gain a
-      real mutation tool rather than treating the current five as the permanent boundary (found
-      2026-09-17, checking an external harness-pipeline lesson against this phase).
-- [ ] **Fault injection testing** — nothing today, confirmed by search, and distinct from
-      mutation testing above rather than a duplicate of it: mutation testing asks whether a
-      test would catch a broken *implementation*; fault injection asks whether the *system*
-      degrades correctly when something it depends on fails — a thrown exception, a timeout,
-      a malformed response, a dropped connection. Needed wherever a phase's code adds an
-      error-handling, retry, or fallback path, which `Architecture`/integration work does by
-      definition. Scope it the same way Phase 25 scopes mutation testing: faults injected at
-      the seam a single phase's code just introduced, checked against the tests that phase
-      just wrote — not a standing chaos-engineering harness against a live system, which is a
-      different, larger, and separately-justified piece of work if it's ever wanted.
-- [ ] **Characterization / approval testing** — nothing today, and it is the gap that matters
-      most once Phase 60 lands: the entire verification story for a framework upgrade is
-      "behaviour did not change," and Sparkle currently has no vocabulary for that claim. Open question carried from the
-      2026-08-05 design notes: such a check is cheap for unit tests and expensive when a fix
-      touches an integration suite, so settle its cost on large suites before building it.
-- [ ] **Contract testing** — nothing today. Needed the moment a task crosses a service
-      boundary, which `Architecture` work does by definition.
-- [ ] **Property-based testing** — nothing today.
-- [ ] **Diff coverage rather than global coverage** — nothing today. Global coverage is a
-      vanity number; coverage of the lines this phase just wrote is actionable, and it is the
-      same scoping doctrine `context/affected-test-selection.md` already applies to test
-      selection.
-- [ ] **Flake detection** — nothing today.
-- [ ] **Say what is deliberately out of scope, and why.** The doc's current value is that it
-      stops the test-presence gate being re-proposed; the expanded version should stop each
-      of these being re-proposed too, in whichever direction they are settled.
-
-### Merged from Phase 25 — Prove tests have teeth: a mutation check in both Iron Law fix loops
-
-*Merged 2026-11-03.* The diff-scoped mutation check shipped in 7.2.0 inside
-`build-adversarial-verifier-agent` (Phase 61), once per phase on the final diff; survived mutants are
-logged to the Trust Ledger, not blocked on (equivalent mutants make a zero-survivor gate
-unshippable). Design detail is in `CHANGELOG.md` 7.2.0. What is open is the secondary use, below.
-
-- [ ] **A full-codebase sweep remains a separate, secondary use** — auditing the existing suite's trustworthiness where no phase-scoped check ever ran (legacy code, or code written before this item exists). That's a one-off or periodic diagnostic, closer to how Story Complete's own bug-hunt notes used `mutmut` — aim it at a suspect module, not a standing gate. Worth a line in the NFR quality-dimensions report if that work gets built, but not a reason to wait on building it here.
-- [ ] **Documentation standard for what a hardening run leaves behind — applies to the sweep above, whenever it's run.** Mutants are ephemeral: generated and killed in a throwaway context, then discarded, same as any other harness finding is never the raw scratch work. What persists is metadata about the run, mirroring how Phase 28 and the NFR quality-dimensions work in § Blocked already treat their own findings (report + log + trend, not code): a mutation score report (score, killed/survived counts, per-file breakdown) archived as a CI artifact, never committed as source; survivors as the actual signal — killed mutants just confirm existing coverage and are discardable, survivors get logged (line ref + diff snippet + what the suite missed) in the report or as a backlog item; a lightweight score-trend record per run/module, the same shape as a coverage trend line; and the mutation config itself (mutators, excluded files/lines, one justification per exclusion) as the only durable in-repo artifact. One narrow, explicitly bounded exception: a handful of curated survived-then-fixed mutants may be kept as regression tests, tagged `// regression: killed mutant that flipped this boolean` — not license to commit mutants at scale. No branch, worktree, or PR should ever carry the full generated-mutant set; combinatorial volume, no review value.
-- [ ] **A `doctor` check for whether the sweep above has ever run, advisory only.** The mutation
-      config file the bullet above already designates as "the only durable in-repo artifact" is
-      itself the project-level indicator — nothing new needs inventing to get one. Per language
-      (same table `build-adversarial-verifier-agent.md` already resolves against: `mutmut`,
-      Stryker, PIT, `cargo-mutants`, `go-mutesting`/`gremlins`), check whether that tool's config
-      exists. Absent → **ℹ INFO**, `no mutation baseline established — run a one-off sweep
-      (ROADMAP.md Phase 25)`. Present → report the score-trend record's most recent date if the
-      bullet above's trend record exists. **Must stay INFO, never YELLOW/RED** — the bullet above
-      is explicit that this is "a periodic diagnostic, not a standing gate," and a blocking check
-      would contradict the restraint it's promoting.
-- [ ] **A place for a project to say it's done this, mirroring `### Test Commands`.**
-      `templates/standards-template.md`'s Testing Patterns section has no mention of mutation
-      testing today, despite the per-language default-tool table already living in
-      `build-adversarial-verifier-agent.md`. Add a `### Mutation Testing` subsection there —
-      tool, command, config path, baseline-established date — the same shape as the existing
-      `### Test Commands` block. This is the promotion point: the file every Sparkle-using
-      project already fills in gains one honest question, no new command required.
-
----
-
-## Phase 64 — NFR quality dimensions as checkable rules
-
-**Promoted 2026-09-17 from § Blocked** (Marc) — resolves the prerequisite decision itself:
-industry standards already supply a checkable rule per dimension, so nothing new needs
-inventing before this can be scheduled. History of the original finding (2026-08-08, Osmani
-corroboration 2026-08-17) stays at the § Blocked pointer rather than being duplicated here.
-
-**Depends on nothing new.** Reuses `taxonomy://VERIFICATION_METHOD_FIELDS`/T-005 (already
-`NFR Infrastructure`-scoped), the `AC-PERF` prefix (already legal, never emitted),
-`build-standards-agent`'s existing conditional context-loading step, the axe-core already
-wired into `e2e-walker-agent.md`, and the Trust Package's existing "transcribe and cite,
-compute nothing" report shape. Five gaps, four of which extend a mechanism already in the repo
-rather than requiring a new one. Design record, with the full standard-by-standard mapping and
-file-level edits: `docs/nfr-quality-dimensions-design.md`.
-
-- [ ] **Accessibility — WCAG 2.2 AA.** Not a new scan — `e2e-walker-agent.md` already injects
-      axe-core and classifies findings by `impact`. The gap is declaration (no target
-      conformance level is named anywhere) and mandate (Phase 101 made `/sparkle:verify` required: ship
-      needs its report or a human-written reason, so the mandate half is done). Surface the WCAG success-criterion tag
-      axe already attaches to each violation rather than only its `impact` level.
-- [ ] **Security (general) — OWASP ASVS.** Pin the existing hand-rolled Code-Level Security
-      Checklist (`build-standards-agent.md`) to a named ASVS level (L1 default, L2 for
-      auth/payment/PII work) — citation, not a rewrite; the checklist already covers most of
-      ASVS L1's injection/validation chapters.
-- [ ] **Security (API surface) — OWASP API Security Top 10.** Add its ten items to
-      `context/api-rest-requirements.md` / `context/api-graphql-requirements.md`, already loaded
-      conditionally by `build-standards-agent`'s API Context Loading step. No new trigger needed.
-- [ ] **Security (LLM/agent surface) — OWASP Top 10 for LLM Applications.** Nothing today,
-      confirmed by search. New `context/api-llm-requirements.md`, same shape as the two API
-      files, triggered the same way Phase 63 § 6 resolves its technique table — a fact about the
-      diff (known LLM/agent SDK import, tool-calling loop), not agent judgment.
-- [ ] **Performance — Apdex and Core Web Vitals.** Backend/service latency fits the existing
-      `### Verification Method` **Success metrics** field as-is (an Apdex target is a specific
-      threshold). User-facing UI work should actually emit the already-legal, never-used
-      `AC-PERF` acceptance-criteria prefix with a Core Web Vitals budget.
-- [ ] **Reliability — SRE SLO/SLI.** Same declaration path as performance — `Success metrics`
-      already fits an SLO number; the only missing piece is naming which standard it's drawn
-      from (next item).
-- [ ] **The one new field.** Add `**Standard**:` to `### Verification Method` and to
-      `taxonomy://VERIFICATION_METHOD_FIELDS` — a citation field, not a new kind of information.
-      T-005 already validates the field set generically; this needs a data-file change, not new
-      script logic. `none — <reason>` is a legal value, satisfying the same "say what's out of
-      scope, and why" discipline Phase 63 already requires.
-- [ ] **Trust Package + release-facing rollup.** One more bullet in `trust-package.md`'s
-      rendered section (`- **NFR** — <dimension>: <standard> — <measured> vs <threshold>`), and
-      one markdown table per version boundary once the per-task data exists. **Distinct from
-      Phase 29** (structural/architectural health at the same boundary) — same cadence, different
-      axis; do not merge into one report.
-
-**Not a dependency of Phase 60** — every dimension routes off the existing two-value
-`taxonomy://WORK_ITEM_TYPE` plus a detected surface (API/LLM/UI), never off a `Technology` type,
-unlike Phase 63's characterization-testing item. Loosely sequenced alongside Phase 63 (same
-files, `build-standards-agent`/`build-verifier-agent`, redesign risk) and Phase 45/56 for the
-same reason. See the design record § 9 for open scheduling questions — chiefly whether a
-UI-surface task's phase gate should require a completed E2E walk, which is Phase 67's territory
-as much as this one's.
-
-**Sequencing with Phase 87 — a quality-dimension registry.** The five dimensions here become
-that registry's first entries. If Phase 87 is scheduled, build it first (or alongside PR1) so
-these PRs add registry entries and not more hard-wired sections in `build-standards-agent.md`.
-
----
-
 ## Phase 65 — Vocabulary audit: done (docs only, 2026-11-03)
 
 Every Sparkle-coined term was put to one test, *does industry already have a word for this?*, and
@@ -3428,30 +3266,10 @@ Phase 60 for the type it keys on.
 
 ---
 
-## Phase 85 — Bug-hunt: one lower-confidence note left open
+## Phase 85 — Bug-hunt: BUG-42 pinned as not a bug: done (tests only, 2026-11-03)
 
-Opened 2026-09-26 with 25 verified defects from an adversarial sweep of `hooks/`, `scripts/`,
-`templates/`, `benchmark/` and `tools/`. All 25 are fixed and recorded in `CHANGELOG.md`, the
-last eight in 9.1.7. BUG-42 below was never one of the 25: it is a lower-confidence
-observation with no repro test, kept for the record.
-
-- [ ] **BUG-42 — `hooks/auto-approve-plugin-reads.sh`:83, lower confidence.** The plugin-root
-      boundary check (`"$NORMALIZED_PATH" == "$NORMALIZED_ROOT/"*`) interpolates
-      `$NORMALIZED_ROOT` unquoted on the right of `[[ ]]`, so a glob metacharacter in
-      `CLAUDE_PLUGIN_ROOT` would be read as a wildcard rather than a literal. Not included as
-      a repro test: no realistic scenario was found where an attacker controls
-      `CLAUDE_PLUGIN_ROOT` without already having equivalent access, and the traversal/prefix
-      cases Phase 54's BUG-21/BUG-22 fixed were independently re-verified as still closed.
-      Recorded for whoever picks up BUG-31/32/33 next, since it is the same file family.
-      **Assessed 2026-09-26, left unfixed, entry kept open:** re-read against a live bash
-      (5.x) — the cited line actually reads `"$NORMALIZED_PATH" == "$NORMALIZED_ROOT" ||
-      "$NORMALIZED_PATH" == "$NORMALIZED_ROOT/"*`, and `$NORMALIZED_ROOT` IS double-quoted in
-      both branches; only the trailing bare `*` is unquoted. Verified empirically
-      (`NORMALIZED_ROOT="/tmp/pl?gin"` against both a glob-matching and a literal `?` path)
-      that `[[ ]]` treats a quoted operand literally regardless of the characters it holds —
-      no glob interpretation occurs. No exploit could be constructed because the premise
-      doesn't hold against the code as written; left `[ ]` rather than checked off, since
-      that means "not fixed" more precisely than "found safe by inspection."
+Its one open note was never a bug: the hook quotes the plugin root, so a glob character in it
+matches literally. Three cases and a mutant table now prove it. See `CHANGELOG.md`.
 
 ---
 
@@ -3465,122 +3283,388 @@ settled, are in `docs/bug-hunt-2026-09-27-decisions.md`.
 
 ---
 
-## Phase 87 — A quality-dimension registry: every dimension inspected, or its absence recorded
+## Phase 87 — The quality programme: a dimension registry, and what hangs off it (+ 63, 64, 90, 92, 98)
 
-Added 2026-09-30 from a coverage assessment of software quality dimensions: 52 dimensions in
-nine families, of which 7 are enforced on every build, 22 partial, 6 declared but never read,
-and 17 have nothing. Full table, evidence per row, and a sketch of the target design:
-`docs/quality-dimensions-coverage.md` (rendered copy: `docs/quality-dimensions-coverage.html`).
-Families 1-7 follow
-[ISO/IEC 25010:2023](https://www.iso.org/standard/78176.html)'s product quality model
-loosely; families 8 (quality of the evidence itself) and 9 (AI-specific) are Sparkle's additions.
+*Merged 2026-11-03 (Marc).* Phases 63 (quality engineering, which held 25), 64 (NFR quality
+dimensions), 90 (CI emitted from the registry), 92 (the sparkle profile) and 98 (a home for
+acceptance criteria) are planned here as one programme of waves. Their full text, with the
+history and reasoning behind each item, is in git history (`git show 6c075b0:ROADMAP.md`).
 
-**Intent.** After this phase a project chooses which quality dimensions apply to it, and every
-phase's evidence says, for each dimension, either what was measured against what threshold or
-"not covered — <reason>". Today the dimensions are fixed sections inside
-`agents/build-standards-agent.md` (1,032 lines), the `Assessed: yes/no` groups in
-`templates/product-template.md` are read by no agent (the template's own comment says so), and
-nothing reports which dimensions a build skipped. The gap is not only missing checks; it is that
-there is no place to say what is checked, and no place to see what was not.
+**Intent.** After this phase a project chooses which quality dimensions apply to it. Every phase's
+evidence says, for each one, what was measured against what threshold, or "not covered —
+<reason>". CI runs each dimension at its own pace, one picture shows where the project stands
+against its targets, and "done" for a task is defined in one place.
 
-**Relationship to open phases.** Phase 64 (NFR quality dimensions) becomes the registry's first
-five entries, unchanged in substance; it gains a home, not a rewrite. Phase 63 (quality
-engineering) supplies checkers, not dimensions. Phase 56 (deterministic context selection) is the
-natural resolver for `applies_when`. Phase 66 (SPACE-native measurement) is adjacent to delivery
-health. Phase 77 (evidence at the human gate) is where the roll-call is read. Phase 71 (Learner
-Loop) owns team comprehension. **Sequence the registry before more dimension-specific work lands
-in `build-standards-agent.md`**, or each Phase 64 PR adds another hard-wired section this phase
-then has to unpick.
+**Why one programme.** The registry is the spine. 90 and 92 read it, 98 has to be settled before
+the registry fixes its entry shape, and 64 and 63 supply its first entries and checkers. Planned
+as six phases, the same field, file and decision would each be built two or three times.
 
-**Constraint: this must replace surface area, not add it.** Sparkle's adoption problem is the
-reason. The default topology must equal today's enforced set (the seven ● dimensions), so an
-existing project sees no change until it opts in; and the net line count of
-`build-standards-agent.md` must fall when the lenses move out.
+**Sources.** `docs/quality-dimensions-coverage.md` (52 dimensions in nine families, with evidence
+per row; families 1-7 follow [ISO/IEC 25010:2023](https://www.iso.org/standard/78176.html)
+loosely), `docs/adversarial-technique-gating-design.md` (Wave 1a),
+`docs/nfr-quality-dimensions-design.md` (Wave 1b), `docs/quality-engineering-strategy.md` (why the
+test-presence gate was removed).
 
-- [ ] **Settle the dimension list and where it lives.** Start from the 52 in the assessment. Make
-      it a closed set with the same discipline as `context/canonical-taxonomy.md`, so a linter can
-      reject an unknown dimension id. Record which families come from ISO/IEC 25010:2023 and which
-      are Sparkle's own.
-- [ ] **The registry and its validator.** A YAML file, a closed set in the style of `context/canonical-taxonomy.md`.
-      Per entry: `id`, `family`, `asks` (the one-line question), `applies_when` (a detected
-      surface: UI, API, LLM, data store), `evidence` (`tier0` | `agent-lens` | `human-attested`),
-      `checker` (a path), `default_standard`, `default_mode`. A Tier 0 validator fails when an
-      entry names a checker that does not exist, the same class of check as
-      `scripts/agent-registry-guard.sh` and `scripts/reference-guard.sh`.
-- [ ] **A per-project topology.** Each dimension is `enforce`, `advise`, `off`, or
-      `n/a — <reason>`, with a target standard (Phase 64's `Standard` field). `/sparkle:ignite`
-      proposes defaults from the detected surface. Decide whether it supersedes the `Assessed`
-      groups in `product.md` or reads them (open decision D1).
-- [ ] **Make a declaration bite.** The Spec Writer turns each `enforce` dimension into acceptance
-      criteria; plan lint (a generalization of T-005) fails when an `enforce` dimension has no
-      verification method. Without this the topology is another set of groups nothing reads.
-- [ ] **One evidence line per dimension per phase.** `dimension / checker / measured / threshold /
-      verdict-or-skipped`, written to the task's `## Trust Ledger`. `context/ship/trust-package.md`
-      prints every dimension, skips included, under its existing "transcribe and cite, compute
-      nothing" rule. No composite quality score: same reason Phase 64 gives.
-- [ ] **Move the standards agent's sections into registry-loaded lenses.** One lens per dimension
-      the agent judges today (complexity, error handling, type safety, observability, API docs,
-      journey compliance, naming, change scope). Land with Phase 56's resolver, or a stopgap that
-      the resolver replaces. Acceptance: the agent file is shorter, and an unmodified project runs
-      the same checks as before.
-- [ ] **A `human-attested` evidence type.** A named attester and a linked artefact. This is the
-      honest form of "inspects" for safety, regulatory compliance and user satisfaction, which no
-      script can measure. The record must show who attested and what they looked at, or it is a
-      rubber stamp.
-- [ ] **Cheapest new Tier 0 checkers first.** A licence allow-list scan; complexity and file-size
-      readings per phase from the existing `scripts/structure-scan.sh` (today repo-wide and
-      advisory); a bundle-size or latency budget command run by `build-verifier-agent`. Diff
-      coverage and flake detection stay with Phase 63. Added 2026-10-22: make the dependency
-      audit a reading, not an agent's advisory note (known vulnerabilities by severity, and how
-      many versions behind latest), and a tech-debt reading (for example TODO/FIXME count and
-      files over the size limit, as a trend). Both change without any commit, so they take a
-      `nightly` cadence in Phase 90, not `per-phase`.
-- [ ] **Add `cadence` to each entry.** Closed set, in `context/canonical-taxonomy.md` style:
-      `per-phase` (the build), `per-push`, `per-pr`, `nightly`, `weekly`, `release`, so Phase 90 can
-      emit a pipeline from the registry. Each dimension gets a default (dependency and licence
-      scans `nightly`; flake detection `nightly`; mutation sweep `weekly`; spec lint `per-pr`), and
-      the project may override it. Added 2026-10-22; Phase 90's copy merged here 2026-11-03.
-- [ ] **Name candidate standards for family 9 (AI-specific), to verify before pinning.** The
-      OWASP AI Testing Guide (a catalogue of tests, so a candidate for `agent-lens` evidence),
-      the NIST AI Risk Management Framework (a risk process, not a pass/fail rule, so
-      `human-attested`), and an AI bill of materials as an extension of Phase 71's SBOM (CycloneDX
-      and SPDX 3 both have an AI/ML form; confirm against their specs, this is from memory).
-      Pin a version per entry, as the "Standard drift" risk below requires. Added 2026-10-22.
-- [ ] **A test subject for family 9.** Family 9 only means something against a project that embeds
-      a model. Add a small fixture agent app with a checkpointer and one human interrupt (a
-      LangGraph agent is the likely stack; see § Dropped for why it is a test subject and not
-      Sparkle's engine). Added 2026-10-22.
-- [ ] **A documentation-accuracy entry (family 7), because the docs are a delivery artifact.**
-      Added 2026-10-22 (Marc). Today it reads "◐: memory docs and C4 are verified, the project's
-      own user docs are not". Give it a spoke and a first checker made of parts that already
-      exist: the paths, commands and links a README or guide names must resolve (the consumer-side
-      twin of `scripts/reference-guard.sh`); Phase 39's citation staleness run over the project's
-      docs, not only `ROADMAP.md`; API spec versus code (Phase 91); and a version stamp
-      ("Covers X 1.2") that must equal the released version. Cadence `per-pr`. Sparkle's own docs
-      are Phase 94.
-- [ ] **Prove the default is unchanged.** A test asserts an unmodified project produces the same
-      gate set before and after the registry lands. Then extend the Hello World fixture with two
-      topologies (a small CLI; a UI plus API) and assert that an `enforce` dimension with no
-      checker fails at plan time and an `off` dimension appears as "not covered".
-      `skills/benchmark-compare` must show no cost regression for the default topology.
-- [ ] **Say what is deliberately out of scope, and why.** In particular: no health score, no
-      fleet-wide chaos or load harness, and no attempt to script dimensions that only a human can
-      judge (they get `human-attested`, not a fake check).
+```
+Wave 0  Decide            where "done" lives, the dimension list, every open decision
+          │
+Wave 1  ┌ 1a  adversarial passes: fault injection, contract, characterization
+(any    ├ 1b  checklists: OWASP API Top 10, LLM Top 10, ASVS, WCAG tags
+ time)  └ 1c  mutation housekeeping: tool table, template section, doctor INFO
+          │
+Wave 2  the registry, in order: pin today's gates → registry + validator → topology →
+        evidence line → spec writer enforces it → lenses move out → prove on the fixture
+          │                                   ◄ checkpoint: run Phase 15 here
+Wave 3  ┌ 3a  new checkers
+        ├ 3b  CI generated from the registry
+        └ 3c  the sparkle profile
+          │
+Wave 4  mutation sweep, AI-specific family, documentation accuracy, release rollup
+```
 
-**Prior art (assessed 2026-10-22): Skill Bill's platform packs.** Nine stack packs, each with a
-manifest declaring its routing signals, review areas, add-ons and validation gate; routing reads
-the manifests, so a pack is added without editing a list. Two rules worth copying for `applies_when`
-and the validator: a pack that owns a path beats the generic fallback, with content signals
-breaking ties between equal matches (this answers D4's resolution order); and the validator fails
-when more than one pack claims to be the fallback (the registry's equivalent: fail when two
-entries claim the same `id` or the same checker for different dimensions). Its ten review areas
-include persistence, which this registry still lacks a data family for.
+### Rules that hold across every wave
 
-**Open decisions.** D1: does the topology live in `sparkle-config.md` (machine config), a new
-`quality.md`, or in `product.md`'s NFR groups? D2: does `advise` ever block, or only report?
-D3: who may set `n/a`, and does it need a reason a reviewer can challenge? D4: does an
-`applies_when` misfire fail closed (run the check) or open (skip and log)? Recommendation for
-D4: fail closed on security dimensions, open elsewhere, and log every resolution either way.
+- **Replace surface, don't add it.** Sparkle's adoption problem is the reason. The default
+  topology equals today's seven enforced dimensions, so an unmodified project sees no change until
+  it opts in. `agents/build-standards-agent.md` (841 lines on 2026-11-03) must end shorter. The
+  generated CI holds no check logic of its own. No new command.
+- **No composite score anywhere.** No health score, grade, overall "done" score, ranking or
+  comparison between projects. A verdict is per dimension; one that fails is not hidden by others
+  that pass.
+- **It works without Story Complete.** `universe_path` is opt-in.
+- **Pin a version of every external standard** (WCAG, OWASP ASVS, the OWASP API Security and LLM
+  Top 10s, Apdex, Core Web Vitals, SRE SLOs), so a standard moving on is a visible change.
+- **A dimension only a human can judge gets `human-attested`, not a fake check:** a named attester
+  and a linked artefact, or it is a rubber stamp.
+- **Out of scope:** a fleet-wide chaos or load harness, a deployment pipeline, any CI host but
+  GitHub, a performance environment, a change to how a test proves a criterion (Phase 18b), and
+  any change written to a project without a human saying yes.
+
+### How a wave session runs
+
+One session does one item (each checkbox below is sized for one PR), then stops. To start the
+next item, paste the same kick-off prompt into a new session. The tracks inside Waves 1 and 3
+touch different files, so they can run at the same time, each in its own session and git worktree.
+
+1. Read this phase, the Wave 0 record (`docs/quality-programme-design.md`) once it exists, and the
+   design record named in the track's heading.
+2. Check the precondition in the wave's heading. If it is not met, stop and say what is missing.
+3. Take the first item still listed in the wave or track. If it is bigger than one session, or
+   needs a decision the Wave 0 record does not settle, stop and ask. Do not decide it yourself.
+4. Branch from the latest `origin/main`. Write the failing test first. Run the filtered tests
+   (`bash tests/run.sh <filter>`), not the full suite. Add `tests/mutants/` rows for every new
+   check or fix to a check, commit, and run them.
+5. In the same PR, bump `.claude-plugin/plugin.json`, add the `CHANGELOG.md` entry, and remove the
+   item from this phase.
+6. Open the PR with the `context/pr-conventions.md` § 1 body, run `scripts/pr-body-guard.sh` on
+   it, and read the published body back. Do not merge. Report the PR link and the next item.
+7. PRs from parallel tracks will clash on the version number and `CHANGELOG.md`. Rebase on `main`
+   before merging and take the next free version.
+
+### Wave 0 — Decide (one session, docs only, no version bump)
+
+Precondition: none.
+
+- [ ] **One design record, `docs/quality-programme-design.md`, that settles every question
+      below.** Ask Marc each one, with the options and a recommendation; the recommendations
+      already on record are noted.
+  - *Where acceptance criteria live (was Phase 98).* First map the three things that each say
+    what "done" means: acceptance criteria (written by the Spec Writer to
+    `context/acceptance-criteria-requirements.md`, prefixes from `taxonomy://AC_PREFIX`, checked
+    by `scripts/taxonomy-lint.sh`), dimension targets, and Story Complete universe nodes
+    (`scripts/spec-gate.sh`). For each: where it is written, who writes it, what reads it and
+    what checks it, and where they overlap (an `NFR-` criterion and a dimension can say the same
+    thing). Then choose: criteria as their own file per feature that tasks link to; criteria as
+    universe nodes; or split by kind, with behaviour in the universe and quality in the registry.
+    The choice must work in a project with no universe.
+  - *The dimension list.* A closed set drawn from the 52, in `context/canonical-taxonomy.md`'s
+    style, so a linter can reject an unknown id. Which families come from ISO/IEC 25010:2023 and
+    which are Sparkle's own (8, the quality of the evidence; 9, AI-specific). Whether to add a
+    persistence family: Skill Bill's review areas have one and the 52 do not.
+  - *The registry entry, decided once:* `id`, `family`, `asks` (the one-line question),
+    `applies_when` (a detected surface: UI, API, LLM, data store), `evidence`, `checker` (a path),
+    `default_standard`, `default_mode`, `cadence`, and the profile's `unit`, `threshold` and
+    `direction` (higher or lower is better). The resolution order for `applies_when`; Skill Bill's
+    rule is that an entry owning a path beats the generic fallback, and content signals break ties.
+  - *87 D1:* where the topology lives: `sparkle-config.md`, a new `quality.md`, or `product.md`'s
+    NFR groups. Whether it replaces `product.md`'s `Assessed` groups (read by no agent today) or
+    reads them.
+  - *87 D2 (also 90 D3 and 91 D2):* does `advise` ever block, or only report?
+  - *87 D3 (also 92 D3):* who may set `n/a`, does it need a reason a reviewer can challenge, and
+    may a project's own author attest a `human-attested` dimension?
+  - *87 D4:* when `applies_when` misfires, does the check run anyway (fail closed) or skip and log
+    (fail open)? On record: closed for security dimensions, open elsewhere, and log every
+    resolution either way.
+  - *90:* when the CI generator runs (inside `/sparkle:ignite`, on each topology change, or on
+    demand); who may change a cadence, and whether the change is logged; where a failed
+    scheduled run reports: a GitHub issue, a failing check on the default branch, or the rolling
+    `chore/sparkle-admin` PR. Pick one.
+  - *92:* where the latest readings are stored (the metadata branch, or recomputed from CI runs);
+    how stale is too stale (on record: twice the dimension's cadence, set in the registry); and
+    whether "sparkles" is shown anywhere public, such as a README badge.
+  - *The two design records' open decisions:* `docs/adversarial-technique-gating-design.md` § 9
+    D1-D4 and `docs/nfr-quality-dimensions-design.md` § 7 D1-D4 each carry a recommendation;
+    accept or change each. The NFR record's D1 (does a UI task's gate need a finished E2E walk)
+    and D2 (where Core Web Vitals are measured) decide Wave 4's last item.
+  - *What characterization testing costs on a large suite.* It is cheap for unit tests and
+    expensive when a change touches an integration suite. Settle it before Wave 1a's
+    characterization item starts firing.
+  - *Each testing technique, in or out (was Phase 63's last item).* For mutation, fault
+    injection, characterization, contract, property-based, diff coverage and flake detection:
+    where it plugs in, which agent owns it, which gate it reports to, or why it is out of scope,
+    so none of them is proposed again from scratch. Point `docs/quality-engineering-strategy.md`
+    at the record.
+
+### Wave 1a — Adversarial passes (`docs/adversarial-technique-gating-design.md` § 10)
+
+Precondition: none. Edits `agents/build-adversarial-verifier-agent.md` and
+`scripts/adversarial-guard.sh`. Use the design record's recommendations unless the Wave 0 record
+changes them.
+
+- [ ] **Fault injection, and the `TECHNIQUES` plumbing every technique uses.** Mutation testing
+      asks whether a test catches a broken implementation; fault injection asks whether the system
+      fails gracefully when something it depends on fails (an exception, a timeout, a malformed
+      response, a dropped connection). Inject faults only at the seam the phase just added and
+      check them against the tests that phase wrote, using the stack's own mocking library, no new
+      dependency. Adds the guard's optional `Technique:` field; every adversarial log already on
+      disk must still pass the guard unchanged.
+- [ ] **Contract testing, and property-based testing as a way to generate candidates.** Contract
+      testing fires when a task crosses a service boundary. Property-based testing is not a pass
+      of its own; it goes into the existing step that writes adversarial tests. Phase 91's
+      spec-versus-code drift test builds on the contract test, so it is not built twice.
+- [ ] **Characterization testing**, keyed on Phase 60's `Technology` work-item type: the check
+      that a framework upgrade did not change behaviour. It lands as a documented no-op until
+      Phase 60 ships, and starts firing the day it does.
+
+Exit check, from the design record's § 11: the old logs still pass; a phase where no technique
+fires costs nothing extra; fault injection catches a real past bug; and a candidate that does not
+tell the clean code from the broken code is thrown away.
+
+### Wave 1b — Security and accessibility checklists (`docs/nfr-quality-dimensions-design.md` § 8, PR2-PR4)
+
+Precondition: none. Write each checklist as a file Wave 2's lens move can lift as it is.
+
+- [ ] **OWASP API Security Top 10 and OWASP Top 10 for LLM Applications.** API: add the ten items
+      to `context/api-rest-requirements.md` and `context/api-graphql-requirements.md`, which the
+      standards agent already loads for API work. LLM: a new `context/api-llm-requirements.md` in
+      the same shape, loaded on a fact about the diff (a known LLM or agent SDK import, a
+      tool-calling loop), never on the agent's judgment.
+- [ ] **OWASP ASVS citations on the standards agent's security checklist.** Level 1 by default,
+      Level 2 for auth, payment or personal-data work. Citations only; behaviour does not change.
+- [ ] **WCAG 2.2 AA: show the success criterion for each accessibility finding.** axe-core already
+      tags each violation with it; the E2E report shows only the `impact` level today.
+
+Exit check, from the design record's § 9: items 2 and 3 need a real API phase and a real UI walk.
+Record them as open until Phase 15 provides one.
+
+### Wave 1c — Mutation testing housekeeping (was Phase 25)
+
+Precondition: none.
+
+- [ ] **One PR, three small parts.** Extend the mutation tool table in
+      `agents/build-adversarial-verifier-agent.md` past its five language ecosystems, wherever a
+      stack has a real tool; anything outside the table quietly gets `mutation: n/a` today. Add a
+      `### Mutation Testing` subsection to `templates/standards-template.md` (tool, command, config
+      path, the date a baseline was set), shaped like `### Test Commands`. Add a `/sparkle:doctor`
+      check that reports whether the stack's mutation config exists: INFO only, never YELLOW or
+      RED, because a sweep is an occasional diagnostic, not a gate.
+
+### Wave 2 — The registry (in order, one PR each)
+
+Precondition: Wave 0 merged. Item 6 also needs Wave 1b.
+
+- [ ] **1. Pin today's behaviour first.** A test that records the set of gates an unmodified
+      project runs today. It must stay green through every later item in this wave.
+- [ ] **2. The registry and its validator.** A YAML closed set with the entry shape and the
+      dimensions Wave 0 chose. `evidence` is `tier0`, `agent-lens` or `human-attested`. `cadence`
+      is `per-phase`, `per-push`, `per-pr`, `nightly`, `weekly` or `release`, with defaults
+      (dependency and licence scans nightly, flake detection nightly, the mutation sweep weekly,
+      spec lint per PR) that a project may override. The default entries are today's seven
+      enforced dimensions plus Phase 64's five, each naming its standard. A Tier 0 validator fails
+      on a checker path that does not exist, a repeated `id`, one checker claimed by two
+      dimensions, or two entries both claiming to be the fallback (the same class of check as
+      `scripts/reference-guard.sh`). A check that Phase 88 lands is a natural `checker` entry.
+- [ ] **3. The per-project topology, and the `Standard` field.** Each dimension is `enforce`,
+      `advise`, `off` or `n/a — <reason>`, with a target standard, stored where Wave 0 decided.
+      `/sparkle:ignite` proposes defaults from the surfaces it detects. Add `**Standard**:` to
+      `### Verification Method` and to `taxonomy://VERIFICATION_METHOD_FIELDS`; T-005 already
+      checks that set, so this is a data change, not new logic, and `none — <reason>` is a legal
+      value. Reliability (an SLO) and backend performance (an Apdex target) are declared through
+      `Success metrics`, naming their standard.
+- [ ] **4. One evidence line per dimension per phase.** `dimension / checker / measured /
+      threshold / verdict-or-skipped`, written to the task's `## Trust Ledger`.
+      `context/close/trust-package.md` prints every dimension, skipped ones included, and computes
+      nothing. This replaces the separate NFR bullet Phase 64 planned. A task that declares no
+      dimension shows a "not covered" block, not an empty or hidden section.
+- [ ] **5. Make a declaration bite.** The Spec Writer turns each `enforce` dimension into
+      acceptance criteria, written where Wave 0 decided criteria live, and emits the already-legal
+      `AC-PERF` prefix with a Core Web Vitals budget for UI work. Plan lint (T-005, generalized)
+      fails when an `enforce` dimension has no verification method. Without this, the topology is
+      one more set of groups nothing reads.
+- [ ] **6. Move the standards agent's sections into lenses the registry loads.** One lens per
+      dimension it judges today (complexity, error handling, type safety, observability, API
+      docs, journey compliance, naming, change scope), plus Wave 1b's checklists. Use a stopgap
+      loader until Phase 56 builds the real one. Acceptance: the agent file is shorter, and item
+      1's test is still green.
+- [ ] **7. Prove it on the fixture.** Give Hello World two topologies, a small CLI and a UI plus
+      an API. An `enforce` dimension with no checker fails at plan time; an `off` dimension shows
+      as "not covered". `skills/benchmark-compare` shows no cost regression for the default
+      topology.
+
+**Checkpoint: run Phase 15 here.** After Wave 2 the core of all six old phases exists. A real
+project run shows which Wave 3 checkers matter, and gives Wave 1b's exit check the API and UI work
+it needs.
+
+### Wave 3a — New checkers
+
+Precondition: Wave 2.
+
+- [ ] **Readings per phase.** A licence allow-list scan; complexity and file size per phase from
+      `scripts/structure-scan.sh` (repo-wide and advisory today); a bundle-size or latency budget
+      command run by `build-verifier-agent`, which is where backend Apdex is measured.
+- [ ] **Facts about the test run (was Phase 63).** Diff coverage: coverage of the lines this phase
+      wrote, the same scoping `context/affected-test-selection.md` applies to choosing tests, not
+      a global percentage. Flake detection, `nightly` because it re-runs the suite many times.
+      Both sit beside `build-verifier-agent` or in a script gate, not in the adversarial agent.
+- [ ] **Readings that change without a commit, `nightly`.** A dependency audit as a reading, not
+      an agent's note (known vulnerabilities by severity, and how many versions behind latest).
+      A tech-debt reading as a trend (the TODO/FIXME count, files over the size limit).
+
+### Wave 3b — CI generated from the registry (was Phase 90)
+
+Precondition: Wave 2.
+
+- [ ] **A generator, not a template.** One script reads the topology and writes
+      `.github/workflows/*.yml`: one file per cadence, one job per `enforce` or `advise` dimension,
+      each job calling the same script or project command the build already runs. Each file has a
+      header naming its source and the topology hash; regenerate it, never hand-edit it. A Tier 0
+      validator fails when a dimension's checker is missing from the generated files, or the files
+      name a checker the registry does not have. With no dimensions declared, it writes one
+      `per-pr` job running today's checks. Scheduled runs use the
+      [`schedule` event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows),
+      which runs on the default branch only and is turned off after 60 days without activity in
+      a public repo, so a nightly job on a quiet repo has to allow for that. A failed scheduled
+      run reports where Wave 0 decided.
+- [ ] **Drift and parity.** `/sparkle:doctor` reports drift between the topology and the
+      workflows, as it already does for `sparkle-metadata-sync.yml`. CI parity: build Step 7
+      finds checks by config file and never reads `.github/workflows/`, so a project can be green
+      locally and red on the PR. The verifier lists the `run:` commands in the project's
+      workflows that Step 7 did not run, report-only. Phase 93 handles a failure after the fact;
+      this prevents the most common cause.
+
+### Wave 3c — The sparkle profile (was Phase 92)
+
+Precondition: Wave 2.
+
+A project sparkles when it meets its target on every dimension it chose. The picture is a radar
+chart: one spoke per dimension, a ring for the targets, and the project's actual shape drawn over
+it.
+
+- [ ] **A renderer script (Tier 0).** It reads the latest evidence line per dimension and writes a
+      deterministic SVG and a text table of the same data, shown in the trust package and in
+      `/sparkle:go`'s status. Nine spokes, one per family; a family's distance is its weakest
+      dimension (a minimum, not an average), with a drill-down chart per family. Only the
+      dimensions the project chose appear; `n/a` ones are listed with their reasons. A script
+      computes each distance (1 means the target is met; for lower-is-better it is threshold over
+      measured; yes/no is 0 or 1); a model does no arithmetic. A missing reading, or one older than
+      the staleness limit, is drawn hollow and counts as not met. A target set below the registry
+      default is marked as overridden. A `human-attested` spoke shows who attested, or stays
+      hollow. Tested against a fixture with a known shape that includes a hollow spoke and an
+      overridden target. If Phase 71 ever builds a radar renderer, share one.
+- [ ] **The verdict and the baseline.** An exit code: `0` when every chosen dimension is at
+      target and fresh, `1` otherwise, listing the spokes that fail. No override flag; usable as a
+      CI step. Extend `templates/sparkle-probe.sh` to record what the project already covers (a
+      coverage config, a `dependabot.yml`, a lint config, an OpenAPI file), so a brownfield ignite
+      draws the first picture and never proposes a dimension the project already covers.
+
+### Wave 4 — What is left
+
+Precondition: Wave 3. The mutation sweep needs Wave 3b's `weekly` cadence.
+
+- [ ] **The full-codebase mutation sweep (was Phase 25).** Aimed at a suspect module, weekly, never
+      a standing gate. What a run leaves behind: a score report (score, killed and survived counts,
+      per file) kept as a CI artifact, never committed; each survivor logged with a line reference,
+      a diff snippet and what the suite missed; a score trend per run and per module; and the
+      mutation config, with one reason per excluded file or line, as the only artifact kept in the
+      repo. A few survived-then-fixed mutants may be kept as tagged regression tests; never the
+      generated set.
+- [ ] **The AI-specific family (9).** Pin its standards after checking each against its own spec
+      (this list is from memory): the OWASP AI Testing Guide as `agent-lens`, the NIST AI Risk
+      Management Framework as `human-attested`, and an AI bill of materials through CycloneDX or
+      SPDX 3, extending Phase 71's SBOM. Add a small fixture agent app with a checkpointer and one
+      human interrupt to test against (LangGraph is the likely stack; § Dropped records why it is a
+      test subject and not Sparkle's engine).
+- [ ] **Documentation accuracy (family 7), `per-pr`.** The paths, commands and links a project's
+      README or guides name must resolve (the project-side twin of `scripts/reference-guard.sh`);
+      Phase 82's citation staleness check runs over the project's docs; API spec against code
+      (Phase 91); and a "covers X.Y.Z" stamp must equal the released version. A part whose phase
+      has not landed reads "not covered". Sparkle's own docs are Phase 94.
+- [ ] **Gaps ordered by cost, the release rollup, and Core Web Vitals.** The profile orders gaps by
+      what they cost to close, not by how far below target they are. One markdown table per
+      version boundary rolls up the per-task evidence, kept separate from Phase 29's structural
+      report. UI Core Web Vitals are measured wherever Wave 0 settled the NFR record's D1 and D2.
+
+### Kick-off prompts
+
+Start a new session at the repo root, or in a fresh worktree for a parallel track, and paste the
+prompt. Paste the same prompt into a new session for the next item.
+
+**Wave 0**
+
+```text
+Run ROADMAP.md Phase 87, Wave 0. This is a decision session. For each question listed in Wave 0,
+show me the options and your recommendation, and ask me; do not decide for me. Then write
+docs/quality-programme-design.md, remove the Wave 0 item from ROADMAP.md, and open a docs-only PR
+with no version bump. Follow the phase's "How a wave session runs".
+```
+
+**Wave 1a, 1b, 1c** (can run at the same time, one session each)
+
+```text
+Run ROADMAP.md Phase 87, Wave 1a (adversarial passes). Follow the phase's "How a wave session
+runs": do the next item in this track as one PR, then stop.
+```
+
+```text
+Run ROADMAP.md Phase 87, Wave 1b (security and accessibility checklists). Follow the phase's "How
+a wave session runs": do the next item in this track as one PR, then stop.
+```
+
+```text
+Run ROADMAP.md Phase 87, Wave 1c (mutation testing housekeeping). Follow the phase's "How a wave
+session runs": do the item in this track as one PR, then stop.
+```
+
+**Wave 2** (one item at a time, in order)
+
+```text
+Run ROADMAP.md Phase 87, Wave 2 (the registry). Follow the phase's "How a wave session runs": do
+the lowest-numbered item still listed as one PR, then stop. Item 1's test must stay green.
+```
+
+**Wave 3a, 3b, 3c** (can run at the same time, one session each)
+
+```text
+Run ROADMAP.md Phase 87, Wave 3a (new checkers). Follow the phase's "How a wave session runs": do
+the next item in this track as one PR, then stop.
+```
+
+```text
+Run ROADMAP.md Phase 87, Wave 3b (CI generated from the registry). Follow the phase's "How a wave
+session runs": do the next item in this track as one PR, then stop.
+```
+
+```text
+Run ROADMAP.md Phase 87, Wave 3c (the sparkle profile). Follow the phase's "How a wave session
+runs": do the next item in this track as one PR, then stop.
+```
+
+**Wave 4**
+
+```text
+Run ROADMAP.md Phase 87, Wave 4. Follow the phase's "How a wave session runs": do the next item
+as one PR, then stop.
+```
 
 ---
 
@@ -3666,66 +3750,6 @@ Scout splits each request into a graph of session-sized tasks with measured budg
 
 ---
 
-## Phase 90 — The CI pipeline, emitted from the quality topology: one cadence per dimension
-
-Added 2026-10-22 (Marc). **Depends on Phase 87** — it needs a registry to emit from, and a
-dimension's `cadence` is a field on that registry entry.
-
-**Intent.** After this phase a project that has declared its quality dimensions gets a CI workflow
-generated from them, and each dimension runs at the pace that suits it: on every push, on every
-pull request, nightly, weekly, or at release. Today every Sparkle check runs only inside a
-`/sparkle:build` run on one developer's machine; if nobody runs a build, nothing is checked.
-
-**Why one cadence for all does not work.** Some dimensions change without any commit. A dependency
-gets a new CVE on a day when no code moved, so a per-commit scan misses it and a nightly one does
-not. Flake detection means re-running the suite many times, which is too slow for every push. A
-whole-codebase mutation sweep (Phase 63) is the same. Cheap facts about the diff (lint, secrets,
-spec lint) belong on every push. So the cadence is a property of the dimension and is recorded
-with it, not chosen once for the whole pipeline.
-
-**Pipeline format.** The common pipeline definition formats are YAML for GitHub Actions, GitLab
-CI, Azure Pipelines and CircleCI, a Groovy `Jenkinsfile`, and code-defined pipelines such as
-Dagger. Sparkle supports GitHub only (Phase 37 records the GitLab/Bitbucket removal), so the
-generator emits `.github/workflows/*.yml` and nothing else. Scheduled runs use the
-[`schedule` event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)
-(cron syntax; runs on the default branch only; disabled after 60 days without repository
-activity in public repos, which a nightly job on a quiet repo must plan for).
-
-**Constraint: this must replace surface area, not add it.** The generated workflow calls the same
-scripts the build already runs (`bash scripts/<name>.sh`, or the project's own commands from
-`technology.md`). It contains no check logic of its own, so a check has one definition, and a
-check that works in the build works in CI.
-
-- [ ] **A generator, not a template.** One script reads the project's topology and writes the
-      workflow files: one file per cadence, one job per `enforce` or `advise` dimension. A Tier 0
-      validator fails when a dimension's `checker` is missing from the generated file or the file
-      names a checker the registry does not have (same class as `scripts/reference-guard.sh`).
-- [ ] **A scheduled run needs a place to report.** Decide where a failed nightly lands: a GitHub
-      issue (Phase 37 is one-way into Sparkle, so this is a new direction), a failing check on the
-      default branch, or an entry in the rolling `chore/sparkle-admin` PR. Pick one; do not build
-      all three.
-- [ ] **Regenerate, never hand-edit.** The generated files carry a header naming their source and
-      the topology hash. `/sparkle:doctor` reports drift between topology and workflow, the same
-      way it already checks `sparkle-metadata-sync.yml` (`commands/doctor.md:158`).
-- [ ] **CI parity: the local gate should run what the project's CI runs.** Added 2026-10-22 from
-      Skill Bill's validation phase, which discovers the required checks from instructions, build
-      files, scripts and CI rather than a fixed list. Checked on disk: build Step 7
-      (`context/build-steps/step7-integration-verification.md`) finds checks by config file
-      (`pyproject.toml`, `setup.cfg`, and so on) and never reads `.github/workflows/`, so a
-      project whose CI runs a type check or a security scan that Step 7 does not know about can be
-      reported green locally and red on the pull request. First version: list the `run:` commands
-      in the project's workflows that Step 7 did not run, report-only, in the verifier's return.
-      Phase 93 handles the failure after the fact; this prevents the common cause.
-- [ ] **Say what is deliberately out of scope.** No other CI host. No deployment pipeline. No
-      performance or load environment. No pipeline for a project that declared no dimensions
-      (the default topology emits one `per-pr` job running the checks it already runs).
-
-**Open decisions.** D1: is the generator part of `/sparkle:ignite`, run on each topology change,
-or on demand? D2: who may change a cadence, and is the change logged? D3: does an `advise`
-dimension fail the workflow or only annotate it (this is Phase 87's D2 again; settle it once).
-
----
-
 ## Phase 91 — API design conformance: a ruleset, the ten basic rules, and spec-versus-code drift
 
 Added 2026-10-22 (Marc). Becomes a Phase 87 registry entry (`api-design`, family 6). **Related to
@@ -3789,85 +3813,6 @@ rules linter is built on it). Before choosing, check whether a Spectral ruleset 
 in OpenLint; if it does, write the ten rules once and the choice stays reversible. Revisit when
 OpenLint has a release a project could pin. D2: does a ruleset violation block or advise (Phase
 87's D2).
-
----
-
-## Phase 92 — The sparkle profile: a target on every dimension, and the shape the project has
-
-Added 2026-10-22 (Marc), reshaped the same day after Marc defined the term. **Depends on Phase 87**
-(the dimension list, the topology, and the evidence line).
-
-**What "sparkle" means (Marc).** A project sparkles when it meets its desired quality on every
-dimension it has chosen. Picture a radar chart (also called a spider or snowflake chart): one
-spoke per dimension, a target ring drawn from each dimension's minimum, and the project's actual
-shape drawn over it. The dimensions have different units (seconds, percent, counts, yes/no), so
-the picture is abstract: each spoke shows how far that dimension is from its own target. The
-project sparkles when its shape reaches the ring on every spoke.
-
-**Intent.** After this phase a project can see, in one picture and one list, which dimensions meet
-their target, which fall short and by how much, and which have no reading yet. Setting Sparkle up
-in an existing repo produces the first picture (the baseline) and the gaps ordered by cost.
-Nothing is switched on without asking.
-
-**Rules that keep it honest.** These follow Phase 64's and Phase 87's "no composite score" and
-the determinism ladder, and they are the part most likely to be got wrong.
-
-- **The verdict is per spoke, and "sparkles" is all of them.** No average, no total, no single
-  number. One failing spoke means the project does not sparkle, however good the rest look. A mean
-  would let a strong spoke hide a weak one.
-- **The drawn distance is for the eye; the verdict is not drawn.** Each registry entry declares its
-  `unit`, its `threshold` and a `direction` (higher or lower is better). A script turns a reading
-  into a 0-to-1 distance from target (1 means target met; for lower-is-better it is
-  threshold over measured). Yes/no dimensions are 0 or 1. A model does none of this arithmetic.
-- **A missing reading is a gap, not a zero.** A dimension with no checker, or whose last reading is
-  older than its Phase 90 cadence, is drawn hollow and counts as not sparkling. It cannot be
-  waved through; it can only be `n/a` with a reason (Phase 87's D3).
-- **Targets are the project's, and lowering one is visible.** A target starts at the registry's
-  standard-derived default. Setting it below the default is allowed, is marked as overridden on the
-  chart, and shows in the diff for review. Otherwise the cheapest way to sparkle is to set every
-  target to zero.
-- **Human-attested spokes show who attested** (Phase 87), or stay hollow.
-
-**Reading the chart.** Radar charts get hard to read past about a dozen spokes, and Phase 87 has
-52 dimensions in nine families. Draw nine spokes, one per family, where a family's distance is
-its weakest dimension (a minimum, not a mean), with a drill-down chart per family listing its own
-spokes. Only the dimensions the project chose appear; `n/a` ones are listed with their reasons.
-
-**Today's gap.** `docs/quality-dimensions-coverage.md` did this by hand, once, for Sparkle itself
-(52 dimensions, evidence per row), as a table with no target and no picture. `/sparkle:ignite`'s
-brownfield flow explores structure and stack but does not ask which dimensions the project already
-covers. Phase 87 stores a threshold and a verdict per dimension per phase but nothing shows them
-together.
-
-**Constraint: this must replace surface area, not add it.** No new command. The chart is a
-rendering of Phase 87's evidence lines, in the trust package and `/sparkle:go`'s status, plus a
-step in the brownfield flow built on `templates/sparkle-probe.sh` (which already reads CI config,
-lockfiles and test layout). If the Learner Loop (Phase 71) builds a snowflake renderer for its
-skill chart (`docs/learner-loop-design.md` § snowflake), share it rather than write a second one.
-
-- [ ] **Add `unit`, `threshold` and `direction` to the Phase 87 registry entry** (or confirm the
-      entry's existing `default_standard` can carry them). The evidence line already has
-      `measured` and `threshold`.
-- [ ] **A renderer script (Tier 0).** Reads the latest evidence line per dimension and writes a
-      deterministic SVG plus a text table of the same data. Output is checked in tests against a
-      fixture with a known shape, including a hollow spoke and an overridden target.
-- [ ] **The sparkle verdict as an exit code.** `0` when every chosen dimension is at target and
-      fresh, `1` otherwise, listing the failing spokes. Usable as a CI step (Phase 90) and as the
-      project-level counterpart to the per-phase gates. No override flag.
-- [ ] **Read existing signals first, for the baseline.** Extend the probe so it records, per
-      dimension, what the project already has (a coverage config, a `dependabot.yml`, a lint
-      config, an OpenAPI file). A dimension the project already covers is reported as covered,
-      never re-proposed.
-- [ ] **Order the gaps by cost, not by dimension number.** Same rule the coverage document uses:
-      the spokes furthest below target are not necessarily the next to fix.
-- [ ] **Say what is deliberately out of scope.** No composite or overall score, no grade, no
-      comparison between projects, no ranking. No changes written without a human saying yes.
-
-**Open decisions.** D1: where the latest readings are stored so the chart can be redrawn
-(the metadata branch, or only recomputed from CI runs). D2: how stale is too stale; recommendation:
-twice the dimension's cadence, set in the registry. D3: may a project sparkle with a `human-attested`
-spoke whose attester is its own author (Phase 87's rubber-stamp concern). D4: is "sparkles" shown
-anywhere public, such as a README badge, or only inside the project?
 
 ---
 
@@ -4003,52 +3948,6 @@ where a Hello World run can measure them; the rest moved to Phase 27. Results in
 Removed the workflow graph, its ledger, node ids, validators and transition hook; where a task stands
 is read from git by `scripts/scout-ready.sh`. Several design records still cite it by number. See
 `CHANGELOG.md`.
-
----
-
-## Phase 98 — A home for acceptance criteria: Sparkle's definition of done
-
-Added 2026-10-29 (Marc), from Phase 89's review. Acceptance criteria are the core of what Sparkle
-offers: a definition of done that a user can observe and a test can check. They should not end up as
-one more field on Scout's graph. **Restated 2026-10-30:** this phase no longer gates a deletion.
-`/sparkle:plan` is renamed `/sparkle:spec` (Phase 101) and the Spec Writer keeps writing the
-criteria there, so nothing waits. What is left is the question of where the criteria live.
-
-**Why it needs its own home.** Three things in Sparkle each say what "done" means, and each was
-built separately:
-
-- **Acceptance criteria**, written per task by the Spec Writer inside `/sparkle:plan`, to the
-  standard in `context/acceptance-criteria-requirements.md`, with prefixes from
-  `taxonomy://AC_PREFIX` and checked by `scripts/taxonomy-lint.sh`.
-- **Quality dimensions** (Phase 87's registry, Phase 92's profile): a target per dimension per
-  project, and evidence per phase of what was measured or why not.
-- **The Story Complete universe**: rules, scenes and stories that `scripts/spec-gate.sh`
-  validates (Phase 18a), and that Test Continuity (Phase 18b) would link tests to.
-
-A task's criteria today live and die with the task file. A dimension target lives with the
-project. A universe node lives with the domain. "Done" for one task is some of each, and nothing
-connects them.
-
-- [ ] **Map what exists.** For each of the three, where it is written, who writes it, what reads
-      it, and what checks it. Note where they already overlap (an `NFR-` criterion and a quality
-      dimension can say the same thing).
-- [ ] **Decide the home, as a design record.** Candidates to weigh, none chosen yet: criteria as
-      their own file per feature that tasks link to; criteria as nodes in the Story Complete
-      universe; criteria split by kind, with behaviour in the universe and quality in the
-      dimension registry. Record the choice in `docs/` with the reasons, the way
-      `docs/story-complete-integration-design.md` records Seam 2.
-- [ ] **Keep it working without Story Complete.** Story Complete is opt-in (`universe_path` in
-      `sparkle-config.md`), so the home must work in a project that has no universe.
-- [ ] **Point the writer and the checks at the new home.** `/sparkle:spec` (Phase 101) and the
-      taxonomy lint that checks the criteria write to and read from wherever the decision above
-      puts them.
-- [ ] **Say what is deliberately out of scope.** No composite "done" score (Phase 87 and 92's
-      rule). No change to how a test proves a criterion; that is Phase 18b.
-
-**Relationship to open phases.** Phase 101's `/sparkle:spec` writes into whatever home this phase picks. Shares ground with
-Phase 87 (dimensions), Phase 92 (profile), Phase 18 (the universe and Test Continuity) and Phase
-22 (grounding what "it worked" means). Settle it before Phase 87's registry fixes its entry
-shape, or the two will each define "done" separately.
 
 ---
 
@@ -4508,14 +4407,19 @@ PRs, and `docs/` still resolve.
 | 19 (file naming) | 1 — Canonical memory-bank file names *(shipped 2026-08-11; see `CHANGELOG.md`)* |
 | 19 (agent security) | 2 — Deterministic guardrails · 3 — Register the agents · 4 · 23 · Blocked |
 | 20 (C4 / DDD / Structurizr) | 30 — C4 as the SDLC spine (progressive artifacts + Structurizr spike) |
-| 20 (NFR quality) | 64 — NFR quality dimensions as checkable rules |
-| 21 (mutation testing) | 63 — Quality engineering (merged from 25) |
+| 20 (NFR quality) | 87 — The quality programme (merged from 64) |
+| 21 (mutation testing) | 87 — The quality programme (merged from 63, which held 25) |
 | 22 (vendor neutrality) | 34 — Vendor neutrality |
 | 17 (telemetry, 2026-11-03) | 15 — Prove it works |
 | 21 (cache measurement, 2026-11-03) | 11 — Cut context weight |
-| 25 (mutation check, 2026-11-03) | 63 — Quality engineering |
+| 25 (mutation check, 2026-11-03) | 87 — The quality programme, Waves 1c and 4 |
 | 35 (glossary invariant, 2026-11-03) | 19 — Story Complete seams 1 and 4 |
 | 39 (citation staleness, 2026-11-03) | 82 — Grounding guard |
 | 48 (Wayfinder, 2026-11-03) | 81 — Decision maps |
 | 74 (orchestrator access, 2026-11-03) | Dropped — see § Dropped, the 2026-11-03 prune |
 | 84 (show the change, 2026-11-03) | 77 — Evidence and attention at the human gate |
+| 63 (quality engineering, 2026-11-03) | 87 — The quality programme, Waves 0, 1a, 1c, 3a and 4 |
+| 64 (NFR quality dimensions, 2026-11-03) | 87 — The quality programme, Waves 1b and 2 |
+| 90 (CI from the registry, 2026-11-03) | 87 — The quality programme, Wave 3b |
+| 92 (the sparkle profile, 2026-11-03) | 87 — The quality programme, Wave 3c |
+| 98 (a home for acceptance criteria, 2026-11-03) | 87 — The quality programme, Wave 0 and Wave 2 item 5 |
