@@ -55,74 +55,73 @@ The front groups may need a test project bigger than Hello World (Phase 14).
 | # | Phase | Why here |
 |---:|---|---|
 | | **Sparkle's own quality** | |
-| 1 | 54 — Bug-hunt remediation | A `shellcheck` gate in CI. |
-| 2 | 85 — BUG-42 | One open low-confidence note in a hook. |
-| 3 | 68 — Golden-output evals for the Haiku roster | Regression checks for the agents that run on the cheapest model. |
-| 4 | 82 — Grounding guard (+ 39) | Checks that what an agent cites exists and says what it claims. Citation staleness first. |
-| 5 | 94 — Sparkle's own docs and agent files | Docs match disk. The 2026-11-03 docs review is its first sweep. |
+| 1 | 85 — BUG-42 | One open low-confidence note in a hook. |
+| 2 | 68 — Golden-output evals for the Haiku roster | Regression checks for the agents that run on the cheapest model. |
+| 3 | 82 — Grounding guard (+ 39) | Checks that what an agent cites exists and says what it claims. Citation staleness first. |
+| 4 | 94 — Sparkle's own docs and agent files | Docs match disk. The 2026-11-03 docs review is its first sweep. |
 | | **Less surface in target projects** | |
-| 6 | 69 — Ignite writes a project profile | A short profile that points at existing docs instead of a copied doc set. |
-| 7 | 88 — Learned rules become checks | A rule that can be a check becomes one, and the prose retires. |
+| 5 | 69 — Ignite writes a project profile | A short profile that points at existing docs instead of a copied doc set. |
+| 6 | 88 — Learned rules become checks | A rule that can be a check becomes one, and the prose retires. |
 | | **Quality in target projects** | |
-| 8 | 63 — Quality engineering plan (+ 25) | Which testing kinds Sparkle runs, and which it leaves out on purpose. |
-| 9 | 98 — A home for acceptance criteria | Define "done" once, before 87 fixes its entry shape. |
-| 10 | 87 — Quality-dimension registry | Every quality dimension checked, or its absence recorded. Needs 98. |
-| 11 | 64 — NFR quality dimensions | Pins each non-functional dimension to an existing standard (WCAG, OWASP, SLOs). Feeds 87. |
-| 12 | 38 — Lint inside the TDD loop | Catches lint and type errors per cycle, not only at Step 7. |
-| 13 | 70 — The Iron Law on bug fixes | A bug fix on the no-spec path gets a root cause, not just a patch. |
-| 14 | 90 — CI emitted from the registry | One cadence per dimension. Needs 87. |
-| 15 | 92 — The sparkle profile | A target per dimension and where the project stands. Needs 87. |
-| 16 | 77 — Evidence at the human gate (+ 84) | Raw evidence, a WARN state and a picture of the change where the human approves. |
+| 7 | 63 — Quality engineering plan (+ 25) | Which testing kinds Sparkle runs, and which it leaves out on purpose. |
+| 8 | 98 — A home for acceptance criteria | Define "done" once, before 87 fixes its entry shape. |
+| 9 | 87 — Quality-dimension registry | Every quality dimension checked, or its absence recorded. Needs 98. |
+| 10 | 64 — NFR quality dimensions | Pins each non-functional dimension to an existing standard (WCAG, OWASP, SLOs). Feeds 87. |
+| 11 | 38 — Lint inside the TDD loop | Catches lint and type errors per cycle, not only at Step 7. |
+| 12 | 70 — The Iron Law on bug fixes | A bug fix on the no-spec path gets a root cause, not just a patch. |
+| 13 | 90 — CI emitted from the registry | One cadence per dimension. Needs 87. |
+| 14 | 92 — The sparkle profile | A target per dimension and where the project stands. Needs 87. |
+| 15 | 77 — Evidence at the human gate (+ 84) | Raw evidence, a WARN state and a picture of the change where the human approves. |
 | | **First real use** | |
-| 17 | 15 — Prove it works (+ 17) | Sparkle has never run end to end on a real project. Likely Chronium, with 18a's gate. |
-| 18 | 99 — A repo map at ignite | Scout reads a map instead of grepping. The extraction-tool decision comes first. |
+| 16 | 15 — Prove it works (+ 17) | Sparkle has never run end to end on a real project. Likely Chronium, with 18a's gate. |
+| 17 | 99 — A repo map at ignite | Scout reads a map instead of grepping. The extraction-tool decision comes first. |
 | | **Then** | |
-| 19 | 23 — Behavioural prompt edits | Four small edits for current models. |
-| 20 | 1b — The PR body as a reviewed artifact | Two follow-ups: deviations from the task file, reviewer corrections as evidence. |
-| 21 | 12 — Permission posture | One re-check of the entries called already aligned. |
-| 22 | 14 — The benchmark harness | The eval gate the lossy work needs, and a test project bigger than Hello World. |
-| 23 | 27 — Subagent roster audit | Which agents earn their dispatch, by turns removed. Needs 14. |
-| 24 | 28 — Agent descriptions | Written once, against the roster 27 leaves. |
-| 25 | 22 — Outcome-based evidence | Gates grounded in outcomes, not self-report. Needs run history from 15. |
-| 26 | 55 — Grounding the feedback loops | Vertical slices, `verify` → `spec`, ecosystem promotion. Extends 22. |
-| 27 | 66 — SPACE-native measurement | Measure the human's load, the real bottleneck. |
-| 28 | 33 — Large-codebase remainder | Worktrees, monorepos, native hooks. Do once a real run shows what bites. |
-| 29 | 13 — Test the shipped executable surface | One test gap, `claude_telemetry.py`, paired with 15's telemetry. |
-| 30 | 60 — Work item types | Five types, and modernization gets a home. Before 83. |
-| 31 | 83 — Modernization-grade proof | Behaviour-preservation evidence. Needs 60 and 63. |
-| 32 | 91 — API design conformance | A spec linter and spec-versus-code drift for API projects. |
-| 33 | 40 — C4-tiered verification | Schema validation as a check, and an opt-in layering rule. |
-| 34 | 50 — Test seam | A declared, human-confirmed test boundary. |
-| 35 | 45 — Code review smell baseline | Nine missing smells for the standards agent. |
-| 36 | 75 — Bounded fix authority | The build session applies script-derived fixes itself. |
-| 37 | 76 — Engineered handoffs | Carry a phase's real interface into the next phase's dispatch. |
-| 38 | 56 — Context selection for review | The build session, not the agent, picks what the standards agent loads. |
-| 39 | 42 — Adversarial constraint review | Attack a spec's load-bearing constraints before approval. |
-| 40 | 43 — Spend circuit breaker | A budget kill switch for dispatched work. |
-| 41 | 93 — After the PR | A failing CI check shows in the plan view, with a capped repair. |
-| 42 | 18 — Story Complete seam 2 | 18b, Test Continuity, is blocked on Story Complete's BUG-A01 and Priority 9. |
-| 43 | 19 — Story Complete seams 1 and 4 (+ 35) | After 18 is used on real work. Rule promotion waits for 22. |
-| 44 | 29 — Domain health at version boundaries | Needs C4 artifacts from a real project. |
-| 45 | 30 — C4 as the SDLC spine | The advisory C4 gate can ship alone; the hard block waits for 14. |
-| 46 | 41 — Schedule by locality | Needs 30's `C4 Constructs` field. |
+| 18 | 23 — Behavioural prompt edits | Four small edits for current models. |
+| 19 | 1b — The PR body as a reviewed artifact | Two follow-ups: deviations from the task file, reviewer corrections as evidence. |
+| 20 | 12 — Permission posture | One re-check of the entries called already aligned. |
+| 21 | 14 — The benchmark harness | The eval gate the lossy work needs, and a test project bigger than Hello World. |
+| 22 | 27 — Subagent roster audit | Which agents earn their dispatch, by turns removed. Needs 14. |
+| 23 | 28 — Agent descriptions | Written once, against the roster 27 leaves. |
+| 24 | 22 — Outcome-based evidence | Gates grounded in outcomes, not self-report. Needs run history from 15. |
+| 25 | 55 — Grounding the feedback loops | Vertical slices, `verify` → `spec`, ecosystem promotion. Extends 22. |
+| 26 | 66 — SPACE-native measurement | Measure the human's load, the real bottleneck. |
+| 27 | 33 — Large-codebase remainder | Worktrees, monorepos, native hooks. Do once a real run shows what bites. |
+| 28 | 13 — Test the shipped executable surface | One test gap, `claude_telemetry.py`, paired with 15's telemetry. |
+| 29 | 60 — Work item types | Five types, and modernization gets a home. Before 83. |
+| 30 | 83 — Modernization-grade proof | Behaviour-preservation evidence. Needs 60 and 63. |
+| 31 | 91 — API design conformance | A spec linter and spec-versus-code drift for API projects. |
+| 32 | 40 — C4-tiered verification | Schema validation as a check, and an opt-in layering rule. |
+| 33 | 50 — Test seam | A declared, human-confirmed test boundary. |
+| 34 | 45 — Code review smell baseline | Nine missing smells for the standards agent. |
+| 35 | 75 — Bounded fix authority | The build session applies script-derived fixes itself. |
+| 36 | 76 — Engineered handoffs | Carry a phase's real interface into the next phase's dispatch. |
+| 37 | 56 — Context selection for review | The build session, not the agent, picks what the standards agent loads. |
+| 38 | 42 — Adversarial constraint review | Attack a spec's load-bearing constraints before approval. |
+| 39 | 43 — Spend circuit breaker | A budget kill switch for dispatched work. |
+| 40 | 93 — After the PR | A failing CI check shows in the plan view, with a capped repair. |
+| 41 | 18 — Story Complete seam 2 | 18b, Test Continuity, is blocked on Story Complete's BUG-A01 and Priority 9. |
+| 42 | 19 — Story Complete seams 1 and 4 (+ 35) | After 18 is used on real work. Rule promotion waits for 22. |
+| 43 | 29 — Domain health at version boundaries | Needs C4 artifacts from a real project. |
+| 44 | 30 — C4 as the SDLC spine | The advisory C4 gate can ship alone; the hard block waits for 14. |
+| 45 | 41 — Schedule by locality | Needs 30's `C4 Constructs` field. |
 | | **New commands and new surface: last, until real use asks for them** | |
-| 47 | 73 — Dead-zone detector | A new script. The 2026-11-03 hand count found no dead files, so it pays only once the plugin grows again. |
-| 48 | 79 — Retire subcommands | Four new commands replace mode words. A major bump. |
-| 49 | 80 — `/sparkle:project-status` shows the plan | A picture of the plan. After 79. |
-| 50 | 81 — Decision maps (+ 48) | Check against Scout's graph first. After 80. |
-| 51 | 78 — Whole-repo sweeps | `/sparkle:futures`, `bug-hunt` and `docs-review` as Sparkle commands. |
-| 52 | 53 — Agentic Archaeology | Why the code is shaped this way. D1 to D5 first. |
-| 53 | 71 — The Learner Loop | A learning track for the human, and a new command. |
-| 54 | 72 — The Dreaming Pass | Consolidation beyond `_learned/`. A spike first. |
-| 55 | 46 — Grilling | A shared interview primitive for brainstorm. |
-| 56 | 37 — GitHub Issues integration | One-way, opt-in. |
-| 57 | 31 — Reversibility decay | A note convention and one doctor check. |
-| 58 | 34 — Vendor neutrality | One audit item, when skills grow past one file. |
-| 59 | 49 — Human-centered docs | "It's working if" and common questions per command group. |
-| 60 | 51 — Leading words registry | Documents only the terms 65 kept. |
-| 61 | 104 — Windows in CI | Not a problem yet (Marc, 2026-11-03). Moved out of 54. |
+| 46 | 73 — Dead-zone detector | A new script. The 2026-11-03 hand count found no dead files, so it pays only once the plugin grows again. |
+| 47 | 79 — Retire subcommands | Four new commands replace mode words. A major bump. |
+| 48 | 80 — `/sparkle:project-status` shows the plan | A picture of the plan. After 79. |
+| 49 | 81 — Decision maps (+ 48) | Check against Scout's graph first. After 80. |
+| 50 | 78 — Whole-repo sweeps | `/sparkle:futures`, `bug-hunt` and `docs-review` as Sparkle commands. |
+| 51 | 53 — Agentic Archaeology | Why the code is shaped this way. D1 to D5 first. |
+| 52 | 71 — The Learner Loop | A learning track for the human, and a new command. |
+| 53 | 72 — The Dreaming Pass | Consolidation beyond `_learned/`. A spike first. |
+| 54 | 46 — Grilling | A shared interview primitive for brainstorm. |
+| 55 | 37 — GitHub Issues integration | One-way, opt-in. |
+| 56 | 31 — Reversibility decay | A note convention and one doctor check. |
+| 57 | 34 — Vendor neutrality | One audit item, when skills grow past one file. |
+| 58 | 49 — Human-centered docs | "It's working if" and common questions per command group. |
+| 59 | 51 — Leading words registry | Documents only the terms 65 kept. |
+| 60 | 104 — Windows in CI | Not a problem yet (Marc, 2026-11-03). Moved out of 54. |
 | | **The last step** | |
-| 62 | 101 — Hello World re-record | Re-record the baselines once everything above is clear. |
+| 61 | 101 — Hello World re-record | Re-record the baselines once everything above is clear. |
 
 ---
 
@@ -1703,27 +1702,16 @@ test reference twice — Phase 52's own argument, applied to Phase 52.
 
 ---
 
-## Phase 54 — Bug-hunt remediation: 30 verified defects in the executable surface
+## Phase 54 — Bug-hunt remediation: done (6.0.4, 2026-09-01 to 2026-11-03)
 
-Added 2026-08-28 from an adversarial sweep of `scripts/`, `hooks/`, `benchmark/` and `tools/`. All 30
-defects shipped in PR1 to PR5 (2026-09-01 to 09-02), and 25 Windows failures were fixed in 6.0.4; see
-`CHANGELOG.md`. **The lesson for the next hunt:** three of the hunt's own proposed fixes were wrong,
-each checked against its defect but not against the tests already pinned around it. Treat a hunt's
-proposed fix as a hypothesis, not an instruction.
-
-- [ ] **Add a `shellcheck` gate to `.github/workflows/tests.yml`.** Infrastructure finding,
-      not a defect: the repo is ~24 hand-written shell scripts, `# shellcheck` directives
-      already appear in the source, and the tool is consulted by hand but never run. It
-      would have caught BUG-17 outright (SC2064) and flagged BUG-20's vicinity (SC2086).
-      One line in the workflow; it is a continuous gate, which is why it belongs in CI
-      rather than in a hunt.
-
-**Areas the sweep did not cover**, so a second pass has a starting point rather than
-re-deriving one: `scripts/lib/*.awk` (Scout's graph and task-phase parsers, written after the hunt),
-
-`templates/claude_transcript_to_md.py`, `taxonomy-lint.sh`'s rule bodies, `glossary-lint.sh`,
-and the `commands/`/`agents/` prose. Mutation testing was not run; scoped to `benchmark/` it
-is the highest-signal targeting data for that second pass.
+The 2026-08-28 sweep's 30 defects and 25 Windows failures (6.0.4) are fixed, its cases sit
+beside their siblings in `tests/`, and CI runs a `shellcheck` gate; see `CHANGELOG.md`.
+Running the suite on Windows in CI moved to Phase 104. **For the next hunt:** three of this
+one's proposed fixes were wrong, each checked against its defect but not against the tests
+around it, so treat a proposed fix as a hypothesis. The sweep did not cover
+`scripts/lib/*.awk`, `templates/claude_transcript_to_md.py`, `taxonomy-lint.sh`'s rule bodies,
+`glossary-lint.sh` or the `commands/`/`agents/` prose, and mutation testing scoped to
+`benchmark/` is the best place to start.
 
 ---
 

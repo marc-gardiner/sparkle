@@ -313,7 +313,7 @@ run_tests() {
 
 # do_job <worker> <phase> <k> — writes $WORK/<phase>/res.<k>: verdict TAB detail.
 do_job() {
-  local n="$1" phase="$2" k="$3" tree="$WORK/w$1/tree" i rc res
+  local n="$1" phase="$2" k="$3" tree="$WORK/w$1/tree" i rc
   if [ "$phase" = base ]; then
     run_tests "$n" "${F[$k]}" 0
   else

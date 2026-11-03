@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A `shellcheck` gate in CI.** A second job in `.github/workflows/tests.yml` runs
+  `shellcheck -S warning` over every tracked `.sh` file, using the copy preinstalled on
+  `ubuntu-latest`. Every current finding is fixed or marked on its own line with a reason;
+  `tests/.shellcheckrc` turns off SC2034 for `tests/` only, because `tests/lib/assert.sh` reads
+  the `STATUS` and `OUTPUT` a test sets. Shipped scripts gain comment lines only. With BUG-17's
+  unquoted `trap` put back, the gate fails with SC2064. `tests/README.md` § shellcheck.
+  ROADMAP.md Phase 54.
+
 ### Changed
 
 - **The bug-hunt cases live beside their siblings.** `tests/bug-hunt/`'s 80 cases moved into
@@ -16,6 +26,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   directory name in place of its `mk_bare_repo`, `protected_repo` passes one through in place
   of `mk_sparkle_repo`, and the moved cases use their new file's own path variables and
   `run_hook`/`run_pr_guard`. Test layout only; no shipped file changes. ROADMAP.md Phase 54.
+
+### Fixed
+
+- **`claude_hook_session_end.test.sh` could not fail on the exit code.** Each case ran
+  `cd "$repo" && OUTPUT=$(…); cd - >/dev/null` and then read `STATUS=$?`, the exit code of
+  `cd -`, so a hook that exits non-zero passed every "always exits 0" check. The `cd` now runs
+  inside the command substitution; with a stub hook that exits 3, the file goes from 1 failure
+  to 6. `sparkle-probe.test.sh` had the same `cd` shape and gets the same change. shellcheck
+  SC2164 pointed at both.
 
 ## [18.1.0] - 2026-11-03
 

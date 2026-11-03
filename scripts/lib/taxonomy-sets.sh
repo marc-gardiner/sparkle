@@ -115,6 +115,7 @@ _tx_hints() {
 # hostage to a set it never reads: critique-paste-guard.sh has no use for
 # AC_PRIORITIES or VERIFICATION_FIELDS and must not fail when they are absent.
 # Every set is still parsed; the list governs which ones must be non-empty.
+# shellcheck disable=SC2034  # every set this function fills is read by the scripts that source it
 taxonomy_load() {
   _TX_FILE="$1"
   local prog="${2:-taxonomy-sets}"
@@ -172,6 +173,7 @@ taxonomy_load() {
   # it already depends on. set_name is a literal from the loop below, never input.
   local set_name count
   for set_name in "${required[@]}"; do
+    # shellcheck disable=SC1087  # the escaped \${ is eval's array expansion, not a typo
     eval "count=\${#$set_name[@]}"
     if [ "$count" -eq 0 ]; then
       printf '%s: parsed zero entries for %s from %s — taxonomy file format may have changed\n' \

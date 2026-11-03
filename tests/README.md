@@ -78,6 +78,23 @@ shell script CRLF in the working tree. `.gitattributes` (`*.sh text eol=lf`)
 keeps the committed blob correct, so this is invisible in a diff. Pass
 `newline="\n"`, or use `sed`; `file <path>` tells you which ending a file has.
 
+## shellcheck
+
+CI's second job runs `shellcheck -S warning` over every tracked `.sh` file: errors and
+warnings fail it, style notes do not. Run the same command before pushing:
+
+```bash
+git ls-files -z '*.sh' | xargs -0 shellcheck -S warning
+```
+
+Fix a finding, or mark that one line with `# shellcheck disable=SCxxxx  # <reason>`. A
+directive covers the next command only (on a line of `;`-joined commands, only the first),
+and goes in front of a whole `case` or function, never a single case branch.
+`tests/.shellcheckrc` turns off SC2034 ("appears unused") in `tests/` only, because the
+`STATUS` and `OUTPUT` a test sets are read by `tests/lib/assert.sh`, which shellcheck checks
+separately. On Windows, `scoop install shellcheck`. CI uses the copy preinstalled on
+`ubuntu-latest` (0.9.0 on 2026-11-03), and a newer local copy may find more.
+
 ## Writing a test
 
 ```bash
