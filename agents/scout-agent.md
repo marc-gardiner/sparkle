@@ -31,7 +31,7 @@ a script, writes it, gates it, and shows it to a human.
    along seams the code already has: a module, a layer, a migration then its use. Prefer fewer,
    larger tasks while each fits; a split costs a session start and a hand-off.
    - An open design question becomes its own task, first, whose file is the design record it
-     will produce (`.sparkle/creative/<slug>-<type>.md`). Tasks that depend on the answer are
+     will produce (`.sparkle/design/<slug>-<type>.md`). Tasks that depend on the answer are
      blocked by it.
    - A task blocked by another must name it in `blocked_by`. Do not create loops.
 5. **Choose each task's steps.** Start with every step kept: `spec`, `design`, `build`, `verify`,

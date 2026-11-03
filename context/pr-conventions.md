@@ -128,7 +128,7 @@ It is not the same beat as `Story`: `Where it deviated` is one specific fact pla
 
 ## 2.2 Beats that gain a link or citation
 
-- A 💡 **Decided** beat that corresponds to a creative-phase decision links the decision document (`creative/<slug>-*.md`).
+- A 💡 **Decided** beat that corresponds to a design-decision decision links the decision document (`design/<slug>-*.md`).
 - A beat driven by a specific `/sparkle:*` command cites that command, sourced from the branch's commits (each command commits under its own message, e.g. `build(<slug>): …`) or the Trust Ledger — e.g. "🔀 **Pivot** — after `/sparkle:build` phase 2 surfaced X." The citation is derived from those, never asserted freehand; if nothing on the branch ties a command to that beat, the beat states the fact without inventing one.
 - `Verification` bullets sourced from build execution state cite phase-gate verdicts, `commit-guard.sh` results, and E2E report status directly rather than re-describing them.
 - A closing line — `Related: roadmap/<feat-slug>.md` — names the roadmap feature or task slug, when one exists.

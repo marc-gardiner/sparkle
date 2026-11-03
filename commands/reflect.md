@@ -17,7 +17,7 @@ reflect. Deltas for this command:
 - The branch sync runs — reflection works on an existing branch.
 - The phase gate executes the **Phase Gate: /sparkle:reflect** section of
   `phase-gates.md`, plus any Reference Integrity Checks that apply to the task
-  file (creative-phase references marked complete, for instance —
+  file (design-decision references marked complete, for instance —
   `${CLAUDE_PLUGIN_ROOT}/context/phase-gates/reference-integrity.md`).
 - `--offline` skips discovery's fetch with a
   `WARNING: cached refs only` banner.
@@ -68,7 +68,7 @@ reflect. Deltas for this command:
 
 **Reads (via `git show`, invariant 6 — never from a working tree other than files this command writes):**
 - `git show feature/<slug>:.sparkle/tasks/<slug>.md` - Task details, implementation roadmap, steps, git workspace info (post-rebase tip)
-- `git show feature/<slug>:.sparkle/creative/<slug>-*.md` - Design decisions (when a design task fed this one; list via `git ls-tree feature/<slug> .sparkle/creative/`)
+- `git show feature/<slug>:.sparkle/design/<slug>-*.md` - Design decisions (when a design task fed this one; list via `git ls-tree feature/<slug> .sparkle/design/`)
 - `git log <pr_target>..feature/<slug>` - Phase completion timeline, commit history (the feature base ref is `pr_target` — branch-routing.md § Base Ref by Bucket; collapsed, == `<metadata_branch>..feature/<slug>`; git history is the v2 timeline source — there is no narrative progress log)
 - `git show feature/<slug>:.sparkle/e2e/e2e-<slug>.md` - E2E report, if one exists (`git ls-tree feature/<slug> .sparkle/e2e/` first — a task whose verify was dropped with a reason has no report, so absence is not an error). The most grounded signal Sparkle produces — real Chromium, real DOM, real axe-core violations — and a source the reflection agent's Extractable Learnings can draw on (ROADMAP.md Phase 22; `context/verify/e2e.md` § Never touches)
 - `.untracked/agent-logs/claude/by-task/<slug>/` - Task-specific session logs for metrics (local logs, not Sparkle files; if available)
@@ -160,9 +160,9 @@ the commit history: git log --oneline <pr_target>..<task_branch>  (the feature b
 - Test results
 - Issues encountered and resolved
 
-## Creative Decisions (if any)
-[LIST all .sparkle/creative/<slug>-*.md files via git ls-tree <task_branch> .sparkle/creative/]
-- Read each creative decision document via git show <task_branch>:<path>
+## Design Decisions (if any)
+[LIST all .sparkle/design/<slug>-*.md files via git ls-tree <task_branch> .sparkle/design/]
+- Read each design decision document via git show <task_branch>:<path>
 
 ## E2E Report (if one exists)
 [Check via git ls-tree <task_branch> .sparkle/e2e/ for e2e-<slug>.md; absence is
@@ -179,7 +179,7 @@ Analyze task-specific agent logs using this priority:
 
 1. **Primary**: Check .untracked/agent-logs/claude/by-task/<slug>/ directory
    - If this directory exists and contains files, use ONLY these logs
-   - Each file is a session log for this task (plan, creative, build, or subagent session)
+   - Each file is a session log for this task (spec, design, build, or subagent session)
 
 2. **Fallback**: If by-task directory is missing or empty, scan .untracked/agent-logs/claude/ date directories (and, on pre-2026-08-08 projects, .agent-logs/claude/ at the repo root instead)
    - Filter logs by task date range (from task file timestamps)
@@ -197,7 +197,7 @@ Generate build session summary if logs exist.
 ## Startup Reads (batch — one parallel turn)
 Your methodology is your **system prompt** (dispatched as `sparkle:reflection-agent`) —
 already loaded; do NOT read it from disk. Batch any independent reads — the
-creative/design docs, build-session logs, the E2E report (if any), and task file — into ONE parallel turn
+design docs, build-session logs, the E2E report (if any), and task file — into ONE parallel turn
 (per `${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md` Rule 1), never one-per-turn.
 
 ## Two-Dimensional Evaluation

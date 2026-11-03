@@ -50,7 +50,7 @@ E2E phase gate) are stated there.
 **Reads from:**
 - `.sparkle/tasks/<slug>.md` — task → journey resolution; execution state. Read from the task's branch tip: `git show feature/<slug>:.sparkle/tasks/<slug>.md`
 - `.sparkle/roadmap/<feat-slug>.md` — feature → journey resolution. Resolve the task's `feature:` frontmatter, then `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` (`metadata_branch` from `.sparkle/sparkle-config.md`)
-- `.sparkle/creative/<slug>-*-user-journey.md` — primary journey location (design-user-journey-agent output)
+- `.sparkle/design/<slug>-*-user-journey.md` — primary journey location (design-user-journey-agent output)
 - `.sparkle/e2e-journeys/<journey-id>.md` — secondary journey location (cross-task / persistent journeys)
 - `.sparkle/sparkle-config.md` — `## E2E` section (default_sections, default_skip_ux_check, etc.)
 - `.sparkle/e2e-config.md` — base URL, persona map, auth, isolation strategy
@@ -126,7 +126,7 @@ Validate sections are in the vocabulary; unknown values STOP with usage error.
 1. `--journey <id>` flag → look in `.sparkle/e2e-journeys/<id>.md` (use **Glob**); else error
 2. Positional task `<slug>`:
    a. Read the task file from the task's branch tip: `git show feature/<slug>:.sparkle/tasks/<slug>.md`; if it references a journey doc by path, use that path
-   b. Otherwise, **Glob** `.sparkle/creative/<slug>-*-user-journey.md` — if exactly one match, use it
+   b. Otherwise, **Glob** `.sparkle/design/<slug>-*-user-journey.md` — if exactly one match, use it
    c. Otherwise, resolve the task's `feature:` frontmatter and read `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md`, then check `.sparkle/e2e-journeys/<feature-slug>.md` (**Glob**)
    d. Otherwise: STOP with creation instructions (run `/sparkle:design` for task-scoped journey, or hand-author one from `${CLAUDE_PLUGIN_ROOT}/templates/journey-template.md` at `.sparkle/e2e-journeys/<id>.md`)
 3. Positional value matches `^\d+-` → treat as journey-id; **Glob** `.sparkle/e2e-journeys/<id>.md`. Anything else is treated as a task slug per step 2; if no in-flight branch or task file exists for it, fall back to the `e2e-journeys/` lookup before erroring
@@ -148,7 +148,7 @@ It has already run — this list is here because these checks are unusually
 specific to E2E, not because this step performs them. They live in
 `${CLAUDE_PLUGIN_ROOT}/context/phase-gates/e2e-gate.md`.
 
-1. Journey file exists (creative or e2e-journeys path resolved)
+1. Journey file exists (design or e2e-journeys path resolved)
 2. `.sparkle/e2e-config.md` exists (else: "Run /sparkle:ignite e2e")
 3. `.sparkle/ux-patterns.md` exists (skipped if `--skip-ux-check`)
 3.1. ux-patterns.md cross-file duplication soft-warning (non-blocking — injects a Major finding)

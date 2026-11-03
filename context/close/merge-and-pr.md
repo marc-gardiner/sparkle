@@ -1,20 +1,20 @@
 ### Step 5.1: Determine Archive Strategy
 
-Read `archive_strategy`, `pr_target`, `protected_branches`, and `metadata_branch` from `git show <metadata_branch>:.sparkle/sparkle-config.md` (Git & Branching section).
+Read `close_strategy`, `pr_target`, `protected_branches`, and `metadata_branch` from `git show <metadata_branch>:.sparkle/sparkle-config.md` (Git & Branching section).
 
 **Protected-branch override (invariant 5 — checked FIRST):**
 
 ```
 IF the target branch (pr_target) is in protected_branches:
-    → Strategy is push-and-pr, regardless of what archive_strategy says.
+    → Strategy is push-and-pr, regardless of what close_strategy says.
     → NEVER merge locally into a protected branch.
     → NEVER auto-merge the PR under any condition.
 ```
 
-**IF archive_strategy is set** (either `push-and-pr` or `local-merge`):
+**IF close_strategy is set** (either `push-and-pr` or `local-merge`):
 - Use the configured strategy (subject to the protected-branch override above). Continue to Step 5.2.
 
-**IF archive_strategy is NOT set** (key missing or empty) AND the target branch is not protected:
+**IF close_strategy is NOT set** (key missing or empty) AND the target branch is not protected:
 - Ask the user:
 
 ```
@@ -33,7 +33,7 @@ How would you like to handle completed tasks?
 How would you like to proceed? [1/2]:
 ```
 
-- Record the user's choice as `archive_strategy: push-and-pr` (or `local-merge`) in `.sparkle/sparkle-config.md` **edited in the active feature-branch checkout**, so the setting rides this archive's PR (invariant 5).
+- Record the user's choice as `close_strategy: push-and-pr` (or `local-merge`) in `.sparkle/sparkle-config.md` **edited in the active feature-branch checkout**, so the setting rides this archive's PR (invariant 5).
 
 - Use the chosen strategy. Continue to Step 5.2.
 
@@ -140,13 +140,13 @@ all N phases built as planned"), never omitted.]
 
 [Chronological, oldest first — the order the work actually happened. One bullet
 per beat that mattered, each opening with a glyph from § 1.4 paired with its
-word. Skip beats that didn't happen. A 💡 Decided beat that came from a creative
+word. Skip beats that didn't happen. A 💡 Decided beat that came from a design
 phase links its decision document (§ 2.2).]
 
 - 🎯 **Goal** — [what kicked this off — the task's Specification]
 - 🔍 **Found** — [a constraint or conflict hit during build, from the reflection]
 - 🔀 **Pivot** — [direction changed once new information came in, and why]
-- 💡 **Decided** — [a choice with a real alternative; link `creative/<slug>-*.md` where one exists]
+- 💡 **Decided** — [a choice with a real alternative; link `design/<slug>-*.md` where one exists]
 - 📌 **Deferred** — [something explicitly punted, and where it's tracked]
 - 🚀 **Impact** — [what this means now that it's done]
 

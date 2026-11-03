@@ -370,7 +370,7 @@ When initialized, the plugin creates:
 ├── architecture.md       # Component structure, system architecture, design/integration patterns, C4
 ├── technology.md         # Tech stack, external services, API, development commands
 ├── agent-rules/_learned/ # Auto-learned rules (frontmatter: derived_from, evidence_count, last_validated, superseded_by)
-├── creative/             # Design decision documents (<slug>-feature-type.md), written by /sparkle:design
+├── design/               # Design decision documents (<slug>-feature-type.md), written by /sparkle:design
 ├── research/             # /sparkle:research options analyses (<work-slug>-*)
 ├── reflection/           # Captures (<slug>-capture.md, from verify) and reflections (<slug>-reflection.md)
 ├── completed/            # Completed task close-out docs (<slug>-*.md)

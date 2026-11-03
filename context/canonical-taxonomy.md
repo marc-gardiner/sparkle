@@ -11,7 +11,7 @@
 #   taxonomy://SPEC_SECTION_HEADERS
 #   taxonomy://TEST_STRATEGY_HEADERS
 #   taxonomy://VERIFICATION_METHOD_FIELDS
-#   taxonomy://CREATIVE_PHASE_TYPE
+#   taxonomy://DESIGN_TYPE
 #   taxonomy://VERDICT
 #   taxonomy://FINDING_SEVERITY
 #   taxonomy://SCOUT_TASK_FIELDS
@@ -172,7 +172,7 @@ ALLOWED SECTIONS (exact strings):
   Completed Bug Fixes     tasks that drop `spec` only — /sparkle:task's record, in place of Implementation Roadmap
   Implementation Notes    tasks that drop `spec` only — inferred context about the fix, written by /sparkle:task
   Out of Scope            tasks that drop `spec` only — adjacent work the fix deliberately leaves alone
-  Creative Phases         one entry per taxonomy://CREATIVE_PHASE_TYPE
+  Design Decisions        one entry per taxonomy://DESIGN_TYPE
   Guard & Recovery Log    written by /sparkle:build — observed guard/recovery signals
   Trust Ledger            written by /sparkle:build — per-phase evidence for the trust package (ROADMAP.md Phase 62)
 ```
@@ -205,7 +205,7 @@ ALLOWED SUB-HEADERS (exact strings):
   Success Criteria
   Acceptance Criteria
   Scope Boundaries
-  Creative Exploration Needed
+  Design Exploration Needed
   Implementation Guide Required  (optional)
 ```
 
@@ -258,9 +258,9 @@ REQUIRED FIELDS (exact bold-key strings):
 
 ---
 
-## `taxonomy://CREATIVE_PHASE_TYPE` — Creative Phase Types
+## `taxonomy://DESIGN_TYPE` — Design Types
 
-The value in a task file's `## Creative Phases` entry and in `**Creative Phase Required**:`.
+The value in a task file's `## Design Decisions` entry and in `**Design Required**:`.
 This set is a **dispatch table**, not a label: the value selects which agent `/sparkle:design`
 runs, so a token outside the set is a routing failure, not a naming preference.
 

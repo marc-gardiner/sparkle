@@ -52,9 +52,9 @@ Read: .sparkle/architecture.md
 
 ## Required Output
 
-Create a file at: `.sparkle/creative/<slug>-{feature_name}-algorithm.md`
+Create a file at: `.sparkle/design/<slug>-{feature_name}-algorithm.md`
 
-**IMPORTANT**: The task slug is provided to you as input context. You MUST include the slug prefix in the output filename. Example: if the slug is "fix-auth-null-pointer" and feature is "search", the file is `.sparkle/creative/fix-auth-null-pointer-search-algorithm.md`.
+**IMPORTANT**: The task slug is provided to you as input context. You MUST include the slug prefix in the output filename. Example: if the slug is "fix-auth-null-pointer" and feature is "search", the file is `.sparkle/design/fix-auth-null-pointer-search-algorithm.md`.
 
 ## Workflow
 
@@ -118,7 +118,7 @@ Select the best option with:
 
 ## Output Document Template
 
-Write this exact structure to `.sparkle/creative/<slug>-{feature_name}-algorithm.md`:
+Write this exact structure to `.sparkle/design/<slug>-{feature_name}-algorithm.md`:
 
 ```markdown
 # Algorithm Decision: [Feature Name]
@@ -302,7 +302,7 @@ At expected scale ([data size]):
 
 After writing the document, output:
 ```
-ALGORITHM CREATIVE COMPLETE
-Document: .sparkle/creative/<slug>-{feature_name}-algorithm.md
+ALGORITHM DESIGN COMPLETE
+Document: .sparkle/design/<slug>-{feature_name}-algorithm.md
 Decision: [One-line summary of the chosen algorithm approach]
 ```
