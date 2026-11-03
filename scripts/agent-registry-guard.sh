@@ -12,6 +12,15 @@
 #   A2  A command dispatches `sparkle:<name>` with no agent file declaring that name, or
 #       tells an agent to read a methodology file that is already its own system prompt
 #       (the extra read turn per dispatch Phase 3 removed).
+#   A3  An agent file sits in a subfolder of agents/, at any depth. A1 and A2 read
+#       agents/*.md only, so such a file is never checked, and Claude Code makes the
+#       subfolder part of the agent's name ("Subfolders are part of the agent name" —
+#       https://code.claude.com/docs/en/plugins-reference#standard-layout), so
+#       `sparkle:<file>` would not reach it either. A loud failure, not recursion
+#       (docs/design-records/2026-11-02-agent-fold-design.md § 8): no subfolder layout
+#       is planned, and recursing would guess at how such a name should be spelled.
+#       Only .md files count: Claude Code reads agents from Markdown files, so a
+#       non-.md file in a subfolder (an image, a JSON fixture) registers nothing.
 #
 # This was written ad hoc during the agent rename and caught nothing that time. It is kept
 # as a script precisely because nothing else checks the pairing — the failure mode is an
@@ -87,10 +96,21 @@ key_list() {
   '
 }
 
+# --- A3: no agent file hides in a subfolder of agents/ ----------------------------
+# Runs before A1 so that a tree whose agents were ALL moved into subfolders is a
+# FAIL naming each file, not the "no agent files" usage error below.
+while IFS= read -r p; do
+  [ -n "$p" ] || continue
+  report "A3 ${p#"$ROOT"/}: agent file in a subfolder of agents/ — this guard checks agents/*.md only, and the subfolder changes the agent's name; move it up to agents/"
+done < <(find "$ROOT/agents" -mindepth 2 -type f -name '*.md' | sort)
+
 # --- A1: every agent file is a complete, self-consistent registration -------------
 names=""
 for f in "$ROOT"/agents/*.md; do
-  [ -e "$f" ] || { echo "agent-registry-guard: no agent files under $ROOT/agents" >&2; exit 2; }
+  if [ ! -e "$f" ]; then
+    [ "$fail" -eq 1 ] && { echo "VERDICT: FAIL"; exit 1; }
+    echo "agent-registry-guard: no agent files under $ROOT/agents" >&2; exit 2
+  fi
   base=$(basename "$f" .md)
 
   # Read once and strip CR up front, same as scripts/adversarial-guard.sh and
