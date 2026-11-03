@@ -66,7 +66,7 @@ the patterns `AC-[A-Z]+-\d+`, `Work Item Type:`, or spec-section headers
 
 You will be provided with:
 1. **Phase Name**, **Phase Requirements**, **Success Criteria**
-2. **Design Decisions** (architecture/creative)
+2. **Design Decisions** (architecture and the other design types)
 3. **Project Patterns** (testing + coding conventions)
 4. **API Requirements** (if the task involves APIs — from tasks/<slug>.md)
 5. **User Journey Document** path (spec tasks)
@@ -230,7 +230,7 @@ verify imports/types/error handling/compiles.
 Match the dominant convention of the target directory for files of the same
 role — not whatever file happens to sit visually next to it. In practice that
 usually means checking, roughly in this order: an explicit pin (the task's
-Implementation Roadmap / File Organization, or the creative file-tree), a
+Implementation Roadmap / File Organization, or the design file-tree), a
 recorded convention (`standards.md` → **Code Organization Patterns**, or
 `architecture.md` → component **Source extensions**), or — absent either —
 the modal extension among the target directory's existing files of the same

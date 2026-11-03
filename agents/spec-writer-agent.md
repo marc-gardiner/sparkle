@@ -333,5 +333,5 @@ When confidence is LOW on a critical field (invocation location, success criteri
 - Don't design the implementation — that's Step 5 of /sparkle:spec
 - Don't explore multiple design options — that's /sparkle:design's job
 - Don't write tests — that's the TDD Agent's job
-- Don't make major UX decisions when confidence is LOW — flag for creative instead
+- Don't make major UX decisions when confidence is LOW — flag for design instead
 - Don't add requirements beyond what the task/feature describes — prevent scope creep

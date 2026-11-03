@@ -76,7 +76,7 @@ Every agent—whether planning, coding, testing, or reviewing—reads from and w
 ├── standards.md       # How we build and how we test
 ├── architecture.md    # How the system is shaped
 ├── technology.md      # What we build it with
-├── creative/          # Design decisions with full reasoning
+├── design/            # Design decisions with full reasoning
 └── ...
 ```
 
@@ -112,7 +112,7 @@ Each agent receives only the context it needs, maximizing the effective use of t
 
 `/sparkle:build` runs each phase in your session: the session runs the gates and the steps, and dispatches the TDD, verifier, standards, adversarial-verifier and documentation agents, each at its own tier — Haiku for mechanical run-and-report, Opus where the reasoning is hard. The session is routing and gating; the **deep reasoning happens in the specialist agents**. On a multi-phase task, start a fresh session per phase to keep its context small.
 
-**Where the cost goes.** Orchestrator cost ≈ **turns × cached-prefix size**. An old single-loop orchestrator paid Opus rates while dragging the entire plan→creative→build history forward, its re-read prefix re-billed on *every* turn; moving orchestration into a per-phase Sonnet subagent cut a pre-10.0.0 Level-3 build's **total cost by ~55%** ([`docs/orchestrator-cost-findings.md`](docs/orchestrator-cost-findings.md)). Once the work itself moved into the specialist agents, the first measured `--full` run put that orchestrator agent at **14.9%** of the run, so v16.4.0 folded it back into the command for less surface and one orchestration shape instead of two ([fold record](docs/design-records/2026-11-02-agent-fold-design.md)). That gave some of the saving back: on a one-phase task the build cost 19% and 26% more than the 9.3.5 run in the fold's two measured runs, because the session's model now does the routing the Sonnet agent did. A multi-phase build has not been re-measured since.
+**Where the cost goes.** Orchestrator cost ≈ **turns × cached-prefix size**. An old single-loop orchestrator paid Opus rates while dragging the entire plan→design→build history forward, its re-read prefix re-billed on *every* turn; moving orchestration into a per-phase Sonnet subagent cut a pre-10.0.0 Level-3 build's **total cost by ~55%** ([`docs/orchestrator-cost-findings.md`](docs/orchestrator-cost-findings.md)). Once the work itself moved into the specialist agents, the first measured `--full` run put that orchestrator agent at **14.9%** of the run, so v16.4.0 folded it back into the command for less surface and one orchestration shape instead of two ([fold record](docs/design-records/2026-11-02-agent-fold-design.md)). That gave some of the saving back: on a one-phase task the build cost 19% and 26% more than the 9.3.5 run in the fold's two measured runs, because the session's model now does the routing the Sonnet agent did. A multi-phase build has not been re-measured since.
 
 **Trust the work, verify the artifacts.** The build session does *not* re-read code a subagent already wrote, and beyond one affected-test run (Step 7.0) it does not repeat a subagent's test runs — that re-verification was the single biggest cost sink. Instead it mechanically confirms the work *landed*: a **deterministic commit-guard script** (not an LLM judgment) catches anything written to the wrong tree or reported-but-missing from the commit; a **self-healing recovery ladder** re-dispatches the responsible agent on a miss, escalating to a human only as a last resort. (Test coverage itself is enforced by the TDD mandate and human review, not by this script — see [`docs/quality-engineering-strategy.md`](docs/quality-engineering-strategy.md).)
 
@@ -143,7 +143,7 @@ Tests are written before code. Code review happens before commit. No shortcuts, 
 Sparkle never loads everything at once. Commands start lean and **pull in context only when needed**:
 
 - **No-spec task?** Tests first, then the same checks a spec task gets (verifier, standards, adversarial), no planning framework
-- **Design task?** Load architecture patterns, creative methodologies
+- **Design task?** Load architecture patterns, design methodologies
 - **Test failing?** Escalate to Opus with debugging context
 
 This two-tier system (minimal commands + detailed context files) means faster execution, lower token costs, and agents that stay focused on the current problem.
@@ -504,7 +504,7 @@ Interview-driven setup for the browser walk in `/sparkle:verify`. Populates `.sp
 Scaffolds `.sparkle/ux-patterns.md` for the `/sparkle:verify` UX-conformance pass. What ships today is deliberately a stub: a template scaffold (default) plus an optional single-source live walk via `--live-walk <base-url>`. Hand-written `ux-patterns.md` is a first-class supported input — teams who prefer to author by hand can skip this subcommand entirely. The full multi-source ingest (Figma + Storybook + design-doc + interview loop) is designed but unbuilt; it lives in [`docs/ux-ingest-roadmap.md`](docs/ux-ingest-roadmap.md), not in `ROADMAP.md`'s queue, so it has no scheduled position.
 
 #### `/sparkle:c4`
-Builds [C4 model](https://c4model.com/) architecture documentation into `.sparkle/c4/` using a bottom-up approach: walks every source directory (Code level) → synthesizes logical components (Component level) → maps to deployment topology (Container level) → distills system context with personas (Context level). Designed for **enterprise-scale brownfield codebases** where a complete file-level mapping unlocks better planning and creative decisions.
+Builds [C4 model](https://c4model.com/) architecture documentation into `.sparkle/c4/` using a bottom-up approach: walks every source directory (Code level) → synthesizes logical components (Component level) → maps to deployment topology (Container level) → distills system context with personas (Context level). Designed for **enterprise-scale brownfield codebases** where a complete file-level mapping unlocks better planning and design decisions.
 
 **Subagents:**
 - **c4-code** (Haiku) — per-directory function/class extraction with file:line refs (parallel batches of 5)
@@ -680,7 +680,7 @@ your-project/
 │   ├── technology.md       # Tech stack, external services, API, dev commands
 │   ├── agent-rules/        # User-supplied + auto-learned rules
 │   │   └── _learned/       # Auto-generated rules from captures and reflections (frontmatter carries effectiveness metadata)
-│   ├── creative/           # Design decision documents (/sparkle:design)
+│   ├── design/             # Design decision documents (/sparkle:design)
 │   ├── research/           # Options analyses (/sparkle:research)
 │   ├── reflection/         # Captures (/sparkle:verify) and reflections (/sparkle:reflect)
 │   ├── completed/          # Completed task close-out docs (/sparkle:close)

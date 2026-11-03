@@ -56,7 +56,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      ```
      PHASE GATE FAILED: <slug> has no implementation plan.
 
-     The design decision requires a plan to exist first so design exploration
+     The design step requires a plan to exist first so design exploration
      is grounded in concrete implementation phases.
 
      Resolution: Run /sparkle:spec <slug> first.

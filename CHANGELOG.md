@@ -7,10 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Docs and roadmap only; nothing that ships changed, so no version bump.
+## [18.0.0] - 2026-11-03
+
+The `creative` names are gone: the design step's task-file section, field, spec sub-header,
+taxonomy anchor and directory all say *design*, the name the command has had since 6.0.0. The
+config key `archive_strategy` is now `close_strategy`, matching `/sparkle:close`. ROADMAP.md
+Phase 102, from the Phase 65 vocabulary audit below.
+
+**Breaking for any initialized project.** Every rename moves something a project owns:
+
+| Was | Is now | What has to move |
+|---|---|---|
+| `## Creative Phases` | `## Design Decisions` | the section in every task file that has one |
+| `**Creative Phase Required**:` | `**Design Required**:` | the field in every task file's spec |
+| `### Creative Exploration Needed` | `### Design Exploration Needed` | the spec sub-header (and its bold-key form) |
+| `taxonomy://CREATIVE_PHASE_TYPE` | `taxonomy://DESIGN_TYPE` | nothing in a project; the anchor is the plugin's |
+| `.sparkle/creative/` | `.sparkle/design/` | the directory and every design record in it |
+| `archive_strategy:` | `close_strategy:` | the key in `.sparkle/sparkle-config.md` |
+
+No migration ships, and the old names are not read anywhere: Sparkle has one user and no
+project written with the old names to carry forward. A task file left with `## Creative Phases`
+gets the generic `scripts/taxonomy-lint.sh` T-009 warning, and the plan view and build's design
+gate do not see its open design until it is renamed. A missing `close_strategy` makes
+`/sparkle:close` ask which strategy to use, as it always has for an unset key.
 
 ### Added
 
+- **`tests/mutants/phase102.tsv`**: three breaks of the rename (the old section name back in
+  `TASK_SECTIONS`, the parser's old section match, `scout-ready.sh`'s old directory), each
+  killed by `tests/scripts/taxonomy-lint.test.sh` or `tests/scripts/scout-ready.test.sh`.
 - **The vocabulary audit (ROADMAP.md Phase 65), decided 2026-11-03 by Marc.**
   `docs/design-records/2026-11-03-vocabulary-audit.md` puts each Sparkle-coined term to one test,
   *does industry already have a word for this?*, with a checked source for every "yes", the cost
@@ -22,6 +47,22 @@ Docs and roadmap only; nothing that ships changed, so no version bump.
 
 ### Changed
 
+- **The `creative` cluster is renamed to *design*, all together.** `context/canonical-taxonomy.md`
+  (`TASK_SECTIONS`, `SPEC_SECTION_HEADERS`, `DESIGN_TYPE`), `scripts/lib/task-phases.awk` (the
+  open-design record `D`), `scripts/scout-ready.sh` (where it looks for a design record),
+  `templates/task-template.md`, the four design agents, the commands and context files that
+  read or write the section or the directory, `README.md`, `CLAUDE.md` and the three guides.
+  Prose follows: a *creative phase* is a *design decision*, and the step is the *design step*.
+  `context/memory-manifest.md`'s note on why `creative/` kept its name now records the rename.
+  `templates/claude_transcript_to_md.py` is unchanged: its `creative` is the old slash command's
+  name, matched in old session logs.
+- **`archive_strategy` → `close_strategy`** in `commands/close.md`,
+  `context/close/merge-and-pr.md`, `context/ignite/ignite-flow.md`,
+  `templates/sparkle-config-template.md`, `templates/CLAUDE-template.md`, the user guide, and the
+  Hello World fixture's `sparkle-config.md`. Not `merge_strategy`: git uses that for its own
+  merge algorithms.
+- **ROADMAP.md Phase 102 is done** and leaves the queue, which renumbers. Phase 51's dictionary
+  gains *design*.
 - **ROADMAP.md Phase 65 is done; its renames are Phases 102 and 103, at the head of the queue.**
   102 is a major version through a hard gate: the `creative` task-file names become `design`, and
   `archive_strategy` becomes `close_strategy`. 103 is a minor version of internal path and prose

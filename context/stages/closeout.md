@@ -128,7 +128,7 @@ Reference: `.sparkle/reflection/<slug>-capture.md`
 
 ## References
 - Capture: `.sparkle/reflection/<slug>-capture.md`
-- Creative: `.sparkle/design/<slug>-[feature].md`
+- Design: `.sparkle/design/<slug>-[feature].md`
 
 ## Follow-up
 [Any follow-up tasks or considerations]

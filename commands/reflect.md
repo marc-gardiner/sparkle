@@ -160,9 +160,9 @@ the commit history: git log --oneline <pr_target>..<task_branch>  (the feature b
 - Test results
 - Issues encountered and resolved
 
-## Creative Decisions (if any)
+## Design Decisions (if any)
 [LIST all .sparkle/design/<slug>-*.md files via git ls-tree <task_branch> .sparkle/design/]
-- Read each creative decision document via git show <task_branch>:<path>
+- Read each design decision document via git show <task_branch>:<path>
 
 ## E2E Report (if one exists)
 [Check via git ls-tree <task_branch> .sparkle/e2e/ for e2e-<slug>.md; absence is
@@ -179,7 +179,7 @@ Analyze task-specific agent logs using this priority:
 
 1. **Primary**: Check .untracked/agent-logs/claude/by-task/<slug>/ directory
    - If this directory exists and contains files, use ONLY these logs
-   - Each file is a session log for this task (plan, creative, build, or subagent session)
+   - Each file is a session log for this task (spec, design, build, or subagent session)
 
 2. **Fallback**: If by-task directory is missing or empty, scan .untracked/agent-logs/claude/ date directories (and, on pre-2026-08-08 projects, .agent-logs/claude/ at the repo root instead)
    - Filter logs by task date range (from task file timestamps)
@@ -197,7 +197,7 @@ Generate build session summary if logs exist.
 ## Startup Reads (batch — one parallel turn)
 Your methodology is your **system prompt** (dispatched as `sparkle:reflection-agent`) —
 already loaded; do NOT read it from disk. Batch any independent reads — the
-creative/design docs, build-session logs, the E2E report (if any), and task file — into ONE parallel turn
+design docs, build-session logs, the E2E report (if any), and task file — into ONE parallel turn
 (per `${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md` Rule 1), never one-per-turn.
 
 ## Two-Dimensional Evaluation

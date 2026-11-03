@@ -7,7 +7,7 @@ This file documents how code is written and how tests are written and run in thi
 <!--
   These principles govern ALL architectural and implementation decisions.
   Agents MUST validate their work against these principles.
-  Deviations require explicit justification in a creative/architecture decision document
+  Deviations require explicit justification in a design decision document
   with a trade-off analysis referencing the specific principle being overridden.
 -->
 
@@ -44,7 +44,7 @@ This file documents how code is written and how tests are written and run in thi
 
 > If a directory has a mixed history, the binding extension is the **dominant
 > extension of that directory** (`git ls-files <dir> | extension-mode`), regardless
-> of any single adjacent file. Pin new files explicitly in the plan/creative
+> of any single adjacent file. Pin new files explicitly in the plan/design
 > file-tree so this is never a build-time guess.
 
 ### Module Structure

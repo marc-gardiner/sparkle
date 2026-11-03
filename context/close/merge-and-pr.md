@@ -140,7 +140,7 @@ all N phases built as planned"), never omitted.]
 
 [Chronological, oldest first — the order the work actually happened. One bullet
 per beat that mattered, each opening with a glyph from § 1.4 paired with its
-word. Skip beats that didn't happen. A 💡 Decided beat that came from a creative
+word. Skip beats that didn't happen. A 💡 Decided beat that came from a design
 phase links its decision document (§ 2.2).]
 
 - 🎯 **Goal** — [what kicked this off — the task's Specification]

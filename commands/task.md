@@ -42,7 +42,7 @@ reason (`dropped`, which the human approved). The no-spec path:
   project's rules, the security checklist and the architecture.
 - **The adversarial verifier** (`adversarial`) — `build-adversarial-verifier-agent`
   mutation-tests the change and keeps only edge-case tests that prove they catch something.
-- **No creative, no phase-gate machinery.**
+- **No design step, no phase-gate machinery.**
 
 These are the build's own agents, run the way build runs them; how the no-spec path dispatches each
 one, what it changes in their prompts and what happens when one finds a problem is in

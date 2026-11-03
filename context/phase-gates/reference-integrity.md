@@ -28,7 +28,7 @@ Resolution options:
 ```
 **STOP** — do not proceed.
 
-### Task File → Creative Documents
+### Task File → Design Documents
 
 **When**: A command reads a task file and encounters design decision references marked as complete.
 
@@ -42,7 +42,7 @@ but no corresponding document found in .sparkle/design/ on <branch>.
 Expected pattern: .sparkle/design/<slug>-*-[type].md
 
 Resolution options:
-- Re-run the design decision: /sparkle:design <slug>
+- Re-run the design: /sparkle:design <slug>
 - Unmark the phase in the task file if it was not actually completed
 ```
 **STOP** — do not proceed.

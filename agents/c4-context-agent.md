@@ -210,7 +210,7 @@ When in doubt: ask "Would a non-technical product owner care about this detail?"
 
 ### Journeys Must Exist
 
-You surface existing journey docs. You do NOT write new journeys. The C4 Context doc is a reference, not a creative artifact. Gaps are documented as gaps.
+You surface existing journey docs. You do NOT write new journeys. The C4 Context doc is a reference, not a design document. Gaps are documented as gaps.
 
 ### Sparkle Scope
 

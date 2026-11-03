@@ -366,12 +366,12 @@ Key fields to validate:
 Options:
   [A] Approve — specification is concrete, proceed to codebase analysis
   [B] Adjust — I'll make changes, then approve
-  [C] Creative needed — flag for /sparkle:design to explore design questions
+  [C] Design needed — flag for /sparkle:design to explore design questions
 ```
 
 **If human approves (A)**: Proceed to Step 4.
 **If human adjusts (B)**: Wait for edits, then proceed to Step 4.
-**If human flags creative (C)**: Record creative needs, proceed to Step 4.
+**If human flags design (C)**: Record the design questions, proceed to Step 4.
 
 ---
 
@@ -382,7 +382,7 @@ Based on the Spec Writer Agent's confidence assessment AND human review:
 | Task | Spec Status | Action |
 |------|------------|--------|
 | A design task (Scout made it for an open design question — its `files` are `.sparkle/design/` records) | Any | **REQUIRED**: the design decision that answers the question |
-| Any other task | All HIGH confidence, human approved | No creative needed, proceed |
+| Any other task | All HIGH confidence, human approved | No design needed, proceed |
 | Any other task | Any LOW confidence field, or human flagged | Flag the design decision the field needs — and say plainly that Scout missed a design question, so the reflection can record it |
 
 **Design decisions that may be flagged:**
@@ -530,10 +530,10 @@ Obey the exit code, as in Step 3.2a:
    - [ ] Implementation approach respects Guiding Principles in standards.md
    - [ ] No undocumented deviations from established architectural patterns
 
-   **IF ANY checkbox fails**: Return to Step 3 and resolve, or flag Design Decision.
+   **IF ANY checkbox fails**: Return to Step 3 and resolve, or flag a design decision.
 
-2. **Set Design decisions** (from the Step 3.3 decision): required for a design task, and for any
-   other task only where the Spec Writer flagged LOW confidence or the human flagged creative
+2. **Set Design Decisions** (from the Step 3.3 decision): required for a design task, and for any
+   other task only where the Spec Writer flagged LOW confidence or the human flagged design
 
 3. **Say what comes next.** Design, if item 2 flagged a design decision; otherwise
    build. The task file's Design Decisions section is the whole record of that choice,
@@ -552,7 +552,7 @@ Obey the exit code, as in Step 3.2a:
    Task: <slug> ([feature name])
    Branch: feature/<slug> (pushed to origin)
    Phases: [N]
-   Creative: [flagged type(s) | not required]
+   Design: [flagged type(s) | not required]
 
    Next likely: [/sparkle:design <slug> if a design decision was flagged,
                  otherwise /sparkle:build <slug>]

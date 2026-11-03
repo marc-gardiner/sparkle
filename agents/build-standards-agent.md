@@ -60,7 +60,7 @@ You will be provided with:
 1. **Phase Name** - The phase that was implemented
 2. **Files Changed** - List of new/modified files
 3. **Test Results** - Confirmation that tests pass
-4. **Design Decisions** - Architecture/creative decisions to verify against
+4. **Design Decisions** - Architecture and other design decisions to verify against
 5. **Previous Feedback** - (If in loop) Previous review issues
 6. **API Requirements** - If the task involves APIs (from tasks/<slug>.md)
 7. **System Patterns** - Established patterns and Guiding Principles (from .sparkle/standards.md, loaded in Step 0)
