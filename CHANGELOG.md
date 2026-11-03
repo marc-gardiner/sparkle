@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Docs and roadmap only; nothing that ships changed, so no version bump.
+
+### Added
+
+- **The vocabulary audit (ROADMAP.md Phase 65), decided 2026-11-03 by Marc.**
+  `docs/design-records/2026-11-03-vocabulary-audit.md` puts each Sparkle-coined term to one test,
+  *does industry already have a word for this?*, with a checked source for every "yes", the cost
+  of renaming it, and the verdict. Eleven terms stay (walker, synthesizer, Scout, Iron Law, Trust
+  Ledger / trust package, phase gate, close-out, capture, futures ledger, Tier 0, rolling admin
+  PR) and become Phase 51's dictionary. Eight are rejected and listed so they are not brought
+  back: *spike card*, *spike artifact*, *creative phase*, *Memory* for `.sparkle/`, *archive* for
+  closing a task, *entry lane*, *metadata lane*, *term pack*.
+
+### Changed
+
+- **ROADMAP.md Phase 65 is done; its renames are Phases 102 and 103, at the head of the queue.**
+  102 is a major version through a hard gate: the `creative` task-file names become `design`, and
+  `archive_strategy` becomes `close_strategy`. 103 is a minor version of internal path and prose
+  renames: `memory-manifest.md`, `memory-refresh.md` and `memory_exists`, `entry-lane.md` to
+  `preflight.md`, *metadata branch*, *glossary excerpt*, and *close-out* for archive as a verb.
+- **`docs/` drops the retired words where the guides used them.** The user guide no longer calls
+  `.sparkle/` "Memory" (Claude Code uses that word for CLAUDE.md and auto memory); its section 22
+  heading, glossary and doctor table follow, and the doctor rows now match `commands/doctor.md`'s
+  own "uncommitted Sparkle edits". *Spike artifact* becomes *options analysis* in
+  `docs/guiding-principles.md` and `docs/agentic-archaeology-design.md`, and
+  `docs/technical-guide.md` says *metadata branch*.
+
 ## [17.0.3] - 2026-11-03
 
 `scripts/agent-registry-guard.sh` now fails when an agent file sits in a subfolder of `agents/`.
