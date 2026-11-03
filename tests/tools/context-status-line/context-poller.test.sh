@@ -133,3 +133,45 @@ t "output with no parseable Tokens line: exits 1, writes no cache"
   STUB_MODE=garbage run_poller "$tmp" "$bin" "sess-garbage"
   expect_exit 1
   if [ -f "$tmp/claude-ctx-sess-garbage.json" ]; then _no "cache written despite unparseable output"; else _ok; fi
+
+# === Bug-hunt regression cases ============================================
+# Moved here from tests/bug-hunt/ (ROADMAP.md Phase 54). Each BUG-id is a
+# defect from the 2026-08-28 or 2026-09-26 bug hunt, fixed and recorded in
+# CHANGELOG.md; each case keeps the control beside it.
+
+# ---------------------------------------------------------------------------
+# BUG-17  context-poller.sh:41
+#
+#   trap "rm -f $LOCK_FILE" EXIT
+#
+# The expansion is inside DOUBLE quotes, so the path is baked into the trap
+# body unquoted. $TMPDIR containing a space -- the ordinary Windows case, and
+# the reason tests/lib/assert.sh ships mk_repo_spacey at all -- splits it into
+# separate arguments: the lock is never removed, and `rm -f` is pointed at
+# whatever the fragments happen to name.
+#
+# The poller exits 1 immediately when given no session id, which is after the
+# lock is taken and the trap installed -- so this needs no `claude` binary.
+# ---------------------------------------------------------------------------
+
+t "BUG-17: the poller removes its own lock when TMPDIR contains a space"
+  spacey=$(mktemp -d "$TEST_TMP/tmp dir.XXXXXX")
+  lock="$spacey/claude-context-poller.lock"
+  rm -f "$lock"
+  OUTPUT=$(TMPDIR="$spacey" bash "$CSL_CONTEXT_POLLER" 2>&1)
+  if [ -f "$lock" ]; then
+    STATUS=1
+    OUTPUT="lock still present after the poller exited: $lock"
+  else
+    STATUS=0
+  fi
+  expect_exit 0
+
+t "BUG-17 control: with a space-free TMPDIR the lock is removed"
+  plain=$(mktemp -d "$TEST_TMP/tmpdir.XXXXXX")
+  lock="$plain/claude-context-poller.lock"
+  rm -f "$lock"
+  OUTPUT=$(TMPDIR="$plain" bash "$CSL_CONTEXT_POLLER" 2>&1)
+  if [ -f "$lock" ]; then STATUS=1; else STATUS=0; fi
+  OUTPUT="lock present after exit: $([ -f "$lock" ] && echo yes || echo no)"
+  expect_exit 0

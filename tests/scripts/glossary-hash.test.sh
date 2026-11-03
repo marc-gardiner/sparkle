@@ -181,3 +181,58 @@ t "BUG-74 control: the default path still prints the known empty-input digest"
   run_hash "$R74e"
   expect_exit 0
   expect_out "$E74"
+
+# === Bug-hunt regression cases ============================================
+# Moved here from tests/bug-hunt/ (ROADMAP.md Phase 54). Each BUG-id is a
+# defect from the 2026-08-28 or 2026-09-26 bug hunt, fixed and recorded in
+# CHANGELOG.md; each case keeps the control beside it.
+
+# ---------------------------------------------------------------------------
+# BUG-05  glossary-hash.sh — FIXED, kept as a regression test
+#
+# The file list came from `git ls-files`, which C-quotes non-ASCII paths, and
+# the quoted string was then handed to awk as a filename. awk could not open it,
+# the error was swallowed, and the document's Terms contributed NOTHING to the
+# digest. The hash is the staleness signal doctor's C14 reads, so a glossary
+# that WAS stale reported fresh -- the check disappearing rather than failing.
+#
+# The list is now read `-z` NUL-terminated.
+# ---------------------------------------------------------------------------
+
+t "BUG-05: adding a non-ASCII c4 doc with new terms changes the glossary hash"
+  repo=$(mk_repo "glossary")
+  mkdir -p "$repo/.sparkle/c4/code"
+  printf '## Terms\n- alpha\n' > "$repo/.sparkle/c4/code/c4-code-plain.md"
+  git -C "$repo" add -A >/dev/null 2>&1
+  git -C "$repo" commit -qm "first c4 doc" >/dev/null 2>&1
+  before=$(bash "$GLOSSARY_HASH" "$repo" 2>/dev/null)
+
+  printf '## Terms\n- brand-new-term\n' > "$repo/.sparkle/c4/code/c4-code-café.md"
+  git -C "$repo" add -A >/dev/null 2>&1
+  git -C "$repo" commit -qm "second c4 doc" >/dev/null 2>&1
+  after=$(bash "$GLOSSARY_HASH" "$repo" 2>/dev/null)
+
+  if [ "$before" != "$after" ]; then
+    STATUS=0
+  else
+    STATUS=1
+  fi
+  OUTPUT="before=$before after=$after"
+  expect_exit 0
+
+t "BUG-05 control: an ASCII c4 doc with new terms does change the hash"
+  repo=$(mk_repo "glossary2")
+  mkdir -p "$repo/.sparkle/c4/code"
+  printf '## Terms\n- alpha\n' > "$repo/.sparkle/c4/code/c4-code-plain.md"
+  git -C "$repo" add -A >/dev/null 2>&1
+  git -C "$repo" commit -qm "first c4 doc" >/dev/null 2>&1
+  before=$(bash "$GLOSSARY_HASH" "$repo" 2>/dev/null)
+
+  printf '## Terms\n- brand-new-term\n' > "$repo/.sparkle/c4/code/c4-code-cafe.md"
+  git -C "$repo" add -A >/dev/null 2>&1
+  git -C "$repo" commit -qm "second c4 doc" >/dev/null 2>&1
+  after=$(bash "$GLOSSARY_HASH" "$repo" 2>/dev/null)
+
+  [ "$before" != "$after" ] && STATUS=0 || STATUS=1
+  OUTPUT="before=$before after=$after"
+  expect_exit 0

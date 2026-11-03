@@ -55,7 +55,7 @@ The front groups may need a test project bigger than Hello World (Phase 14).
 | # | Phase | Why here |
 |---:|---|---|
 | | **Sparkle's own quality** | |
-| 1 | 54 — Bug-hunt remediation | `shellcheck` and Windows in CI, and fold `tests/bug-hunt/` into the suite. |
+| 1 | 54 — Bug-hunt remediation | A `shellcheck` gate in CI. |
 | 2 | 85 — BUG-42 | One open low-confidence note in a hook. |
 | 3 | 68 — Golden-output evals for the Haiku roster | Regression checks for the agents that run on the cheapest model. |
 | 4 | 82 — Grounding guard (+ 39) | Checks that what an agent cites exists and says what it claims. Citation staleness first. |
@@ -120,8 +120,9 @@ The front groups may need a test project bigger than Hello World (Phase 14).
 | 58 | 34 — Vendor neutrality | One audit item, when skills grow past one file. |
 | 59 | 49 — Human-centered docs | "It's working if" and common questions per command group. |
 | 60 | 51 — Leading words registry | Documents only the terms 65 kept. |
+| 61 | 104 — Windows in CI | Not a problem yet (Marc, 2026-11-03). Moved out of 54. |
 | | **The last step** | |
-| 61 | 101 — Hello World re-record | Re-record the baselines once everything above is clear. |
+| 62 | 101 — Hello World re-record | Re-record the baselines once everything above is clear. |
 
 ---
 
@@ -1716,25 +1717,6 @@ proposed fix as a hypothesis, not an instruction.
       would have caught BUG-17 outright (SC2064) and flagged BUG-20's vicinity (SC2086).
       One line in the workflow; it is a continuous gate, which is why it belongs in CI
       rather than in a hunt.
-- [ ] **Run the suite on Windows in CI, or accept that nothing does.** Fixing the 25 above
-      makes the suite green on Windows *today*; nothing keeps it that way. Every one of
-      those failures existed because `.github/workflows/tests.yml` runs `ubuntu-latest`
-      and nothing else. Adding `windows-latest` to a matrix is a few lines, but it was
-      deliberately **not** bundled into the fix: the suite was verified green on this
-      machine's Git Bash, and GitHub's Windows image is a different layout again
-      (its `jq`, its Git Bash, its Python), so a job added blind would likely land red on
-      the next PR — and a CI job people learn to ignore is worse than none. Verify the
-      suite against that image first, then add the job. Until then `tests/README.md`
-      states plainly that Windows is unverified by CI.
-
-- [ ] **Dissolve `tests/bug-hunt/`.** Now unblocked and deliberately not bundled into
-      PR5. Every gate is gone — all 30 defects shipped, `bug_gate` is deleted, and the
-      tree is green un-gated — so by `tests/README.md`'s own rule the directory has
-      served its purpose: the cases belong in `tests/scripts/` and `tests/hooks/` beside
-      their siblings, and `gate.sh`'s remaining fixtures (`mk_bare_repo`,
-      `mk_sparkle_repo`, `run_hook`, `current_branch`) belong in `tests/lib/assert.sh`.
-      Kept separate because relocating 72 passing cases is a test-layout change with its
-      own regression risk, and doing it inside a fix PR buries the fixes it ships with.
 
 **Areas the sweep did not cover**, so a second pass has a starting point rather than
 re-deriving one: `scripts/lib/*.awk` (Scout's graph and task-phase parsers, written after the hunt),
@@ -2332,8 +2314,8 @@ substitute for the real dispatch, which is still open below.
       A reported finding matches an expected one when the file is the same and the lines fall
       within a window (it uses 5); the score is precision (found real ones over everything it
       flagged) and recall (found real ones over all the real ones), per review lane. It never
-      gates anything. Sparkle has a ready source of true positives: each fixed defect in
-      `tests/bug-hunt/` is a real bug with a known pre-fix commit. Start with five cases.
+      gates anything. Sparkle has a ready source of true positives: each fixed `BUG-` case in
+      `tests/hooks/`, `tests/scripts/` and `tests/tools/` is a real bug with a known pre-fix commit. Start with five cases.
       Findings that match nothing are listed for a human to label, and left out of precision.
 
 ---
@@ -4194,6 +4176,24 @@ config key is `close_strategy`. See `CHANGELOG.md` 18.0.0.
 *Memory*, *entry lane*, *metadata lane*, *term pack* and *archive* as a verb are gone from the
 plugin: `context/sparkle-manifest.md`, `context/ignite/refresh.md`, `context/preflight.md`, probe
 key `sparkle_exists`. See `CHANGELOG.md` 18.1.0.
+
+---
+
+## Phase 104 — Windows in CI: run the suite on Windows, or accept that nothing does
+
+Moved out of Phase 54 on 2026-11-03 (Marc): not a problem yet, so it waits at the back of the
+queue.
+
+- [ ] **Run the suite on Windows in CI, or accept that nothing does.** Phase 54 fixed 25
+      Windows failures and made the suite green on Windows *then*; nothing keeps it that
+      way. Every one of those failures existed because `.github/workflows/tests.yml` runs
+      `ubuntu-latest` and nothing else. GitHub's Windows image is a different layout again
+      from a developer's Git Bash (its `jq`, its Git Bash, its Python), so a job added blind
+      would likely land red — and a CI job people learn to ignore is worse than none. Verify
+      the suite against that image first, then add the job. The full suite takes about 3
+      hours on Windows, so the options are a manual or nightly job, a fast subset on PRs, or
+      accepting that CI covers POSIX only. Until then `tests/README.md` states plainly that
+      Windows is unverified by CI.
 
 ---
 

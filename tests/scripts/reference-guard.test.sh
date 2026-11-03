@@ -310,3 +310,118 @@ t "ENH-10: a file with no references still counts as scanned"
   run_ref "$R10b"
   expect_exit 0
   expect_out "across 2 files"
+
+# === Bug-hunt regression cases ============================================
+# Moved here from tests/bug-hunt/ (ROADMAP.md Phase 54). Each BUG-id is a
+# defect from the 2026-08-28 or 2026-09-26 bug hunt, fixed and recorded in
+# CHANGELOG.md; each case keeps the control beside it.
+
+# ---------------------------------------------------------------------------
+# BUG-20  reference-guard.sh:76-79
+#
+# The glob branch iterates `for m in $target` unquoted. Word splitting is
+# deliberate (to expand the glob) but it also splits on the SPACES in the repo
+# root, so under any install path containing a space every globbed reference is
+# reported dangling. This gate has no override and the repo's own test helper
+# (mk_repo_spacey) exists because that path shape is the common Windows case.
+# ---------------------------------------------------------------------------
+
+mk_reference_fixture() { # mk_reference_fixture <dir-infix> -> prints root
+  local root
+  root=$(mktemp -d "$TEST_TMP/${1}.XXXXXX")
+  mkdir -p "$root/context" "$root/agents"
+  printf -- '---\nname: build-alpha\n---\n' > "$root/agents/build-alpha.md"
+  printf 'Read ${CLAUDE_PLUGIN_ROOT}/agents/build-*.md for the build family.\n' \
+    > "$root/context/x.md"
+  {
+    git -C "$root" init -q
+    git -C "$root" config user.email "test@example.invalid"
+    git -C "$root" config user.name "Sparkle Test"
+    git -C "$root" add -A
+    git -C "$root" commit -qm baseline
+  } >/dev/null 2>&1
+  printf '%s' "$root"
+}
+
+t "BUG-20: a glob reference resolves under a repo root containing a space"
+  root=$(mk_reference_fixture "plugin root")
+  run_cmd bash "$GUARD_SH" "$root"
+  expect_exit 0
+  expect_out "all resolve"
+
+t "BUG-20 control: the identical tree under a space-free root passes"
+  root=$(mk_reference_fixture "pluginroot")
+  run_cmd bash "$GUARD_SH" "$root"
+  expect_exit 0
+
+# ---------------------------------------------------------------------------
+# BUG-43  scripts/reference-guard.sh:159-165 (R1) vs :171-177 (R2) — FIXED,
+#         kept as a regression test
+#
+# R2's loop calls `declared_missing "$ref"` before reporting a miss; R1's
+# loop used to have no such call — it reported immediately whenever
+# `resolves "$path"` failed. The identical DECLARED_MISSING target
+# (`benchmark/baselines/hello-world-`) was exempted when cited in R2's
+# backtick form but NOT when cited in R1's `${CLAUDE_PLUGIN_ROOT}/...` form —
+# same path, same declared-missing status, opposite verdict purely from
+# which of the two documented reference syntaxes was used. R1 now calls
+# `declared_missing` too.
+# ---------------------------------------------------------------------------
+
+mk_refguard_fixture() { # mk_refguard_fixture <content> -> prints root
+  local root
+  root=$(mktemp -d "$TEST_TMP/refguard.XXXXXX")
+  mkdir -p "$root/context"
+  # The path BUG-44's fixtures cite must actually exist IN THE FIXTURE ROOT —
+  # reference-guard.sh resolves against the root it's given, never the real
+  # sparkle repo this test runs from.
+  printf '# Preflight\n' > "$root/context/preflight.md"
+  printf '%s' "$1" > "$root/context/probe.md"
+  printf '%s' "$root"
+}
+
+# The real DECLARED_MISSING list is empty now the first benchmark baseline has
+# landed (2026-10-28), so BUG-43's tests run a throwaway copy of the guard with the
+# entry the bug was about injected.
+guard_with_entry() {
+  local copy="$TEST_TMP/guard-bug43.sh"
+  sed 's#^DECLARED_MISSING="$#DECLARED_MISSING="\nbenchmark/baselines/hello-world-|test fixture entry#' "$GUARD_SH" > "$copy"
+  printf '%s' "$copy"
+}
+
+t "BUG-43: a declared-missing path cited in \${CLAUDE_PLUGIN_ROOT} form is exempt, same as backtick form"
+  root=$(mk_refguard_fixture 'See ${CLAUDE_PLUGIN_ROOT}/benchmark/baselines/hello-world-run1.json for the baseline.
+')
+  run_cmd bash "$(guard_with_entry)" "$root"
+  expect_exit 0
+
+t "BUG-43 control: the same declared-missing path in backtick (R2) form IS exempt"
+  root=$(mk_refguard_fixture 'See `benchmark/baselines/hello-world-run1.json` for the baseline.
+')
+  run_cmd bash "$(guard_with_entry)" "$root"
+  expect_exit 0
+
+# ---------------------------------------------------------------------------
+# BUG-44  scripts/reference-guard.sh:162 — FIXED, kept as a regression test
+#
+# `path=${path%%[.,:;\`\)]}` is a bracket-expression suffix removal, which
+# strips exactly ONE trailing character. The R1 grep charset
+# (`[A-Za-z0-9._*/-]*`) includes '.', so a real reference immediately
+# followed by an ellipsis in prose ("...see ${CLAUDE_PLUGIN_ROOT}/context/foo.md...")
+# had all three dots captured as part of the match, and only one was
+# stripped — leaving a path with two trailing dots that does not exist,
+# even though the real file does. The strip now loops until nothing more
+# comes off.
+# ---------------------------------------------------------------------------
+
+t "BUG-44: a real path immediately followed by an ellipsis still resolves"
+  root=$(mk_refguard_fixture 'Read ${CLAUDE_PLUGIN_ROOT}/context/preflight.md... then continue.
+')
+  run_cmd bash "$GUARD_SH" "$root"
+  expect_exit 0
+
+t "BUG-44 control: the same path followed by a single period resolves"
+  root=$(mk_refguard_fixture 'Read ${CLAUDE_PLUGIN_ROOT}/context/preflight.md.
+')
+  run_cmd bash "$GUARD_SH" "$root"
+  expect_exit 0

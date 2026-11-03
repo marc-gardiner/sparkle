@@ -537,3 +537,131 @@ t "ENH-07: --map counts and pairs grants from the cached normalization"
   expect_out "extract     G1    one-agent two-agent"
   expect_no_out "author      G"
   expect_out "sonnet"
+
+# === Bug-hunt regression cases ============================================
+# Moved here from tests/bug-hunt/ (ROADMAP.md Phase 54). Each BUG-id is a
+# defect from the 2026-08-28 or 2026-09-26 bug hunt, fixed and recorded in
+# CHANGELOG.md; each case keeps the control beside it.
+
+# ---------------------------------------------------------------------------
+# BUG-19  agent-registry-guard.sh:69
+#
+# A2 greps for `subagent_type: "sparkle:<name>"` -- the double-quoted form
+# only. A single-quoted or unquoted dispatch is equally valid and is not
+# scanned at all, so a dispatch naming an agent that does not exist passes
+# clean. That is precisely the silent failure the guard exists to catch.
+# ---------------------------------------------------------------------------
+
+mk_agent_fixture() { # mk_agent_fixture <dispatch-line> -> prints root
+  local root
+  root=$(mktemp -d "$TEST_TMP/agentfix.XXXXXX")
+  mkdir -p "$root/agents" "$root/commands"
+  cat > "$root/agents/real-agent.md" <<'EOF'
+---
+name: real-agent
+description: a real one
+model: sonnet
+tools: Read
+---
+body
+EOF
+  printf 'Dispatch it:\n\n  %s\n' "$1" > "$root/commands/go.md"
+  printf '%s' "$root"
+}
+
+t "BUG-19: a single-quoted dispatch of a non-existent agent is caught"
+  root=$(mk_agent_fixture "subagent_type: 'sparkle:ghost-agent'")
+  run_cmd bash "$GUARD_SH" "$root"
+  expect_exit 1
+  expect_out "ghost-agent"
+
+t "BUG-19: an unquoted dispatch of a non-existent agent is caught"
+  root=$(mk_agent_fixture "subagent_type: sparkle:ghost-agent")
+  run_cmd bash "$GUARD_SH" "$root"
+  expect_exit 1
+  expect_out "ghost-agent"
+
+t "BUG-19 control: the double-quoted form IS caught"
+  root=$(mk_agent_fixture 'subagent_type: "sparkle:ghost-agent"')
+  run_cmd bash "$GUARD_SH" "$root"
+  expect_exit 1
+
+# ---------------------------------------------------------------------------
+# BUG-36  scripts/agent-registry-guard.sh:84-86 (A1) — FIXED, kept as a
+#         regression test
+#
+# The per-key frontmatter check used to be
+# `grep -q "^${key}:[[:space:]]*[^[:space:]]"` — it demanded a non-whitespace
+# value on the SAME line as the key. Standard YAML block-sequence style
+# (`tools:` on its own line, `- Read` / `- Write` indented below it) has
+# nothing after the colon, so a complete, valid agent file using that style
+# was reported as missing `tools:` and failed the gate. scripts/rules-index.sh's
+# own fm_list() explicitly supports both spellings ("Both spellings appear in
+# the wild and neither is more correct") — this gate now shares that logic.
+# ---------------------------------------------------------------------------
+
+mk_registry_fixture() { # mk_registry_fixture <agent-file-body> -> prints root
+  local root
+  root=$(mktemp -d "$TEST_TMP/registry.XXXXXX")
+  mkdir -p "$root/agents" "$root/commands"
+  printf '%s' "$1" > "$root/agents/demo-agent.md"
+  printf '%s' "$root"
+}
+
+t "BUG-36: block-style YAML 'tools:' list passes A1"
+  root=$(mk_registry_fixture '---
+name: demo-agent
+description: does a thing for /sparkle:build
+model: sonnet
+tools:
+  - Read
+  - Write
+---
+body
+')
+  run_cmd bash "$GUARD_SH" "$root"
+  expect_exit 0
+
+t "BUG-36 control: the inline form passes A1"
+  root=$(mk_registry_fixture '---
+name: demo-agent
+description: does a thing for /sparkle:build
+model: sonnet
+tools: Read, Write
+---
+body
+')
+  run_cmd bash "$GUARD_SH" "$root"
+  expect_exit 0
+
+# ---------------------------------------------------------------------------
+# BUG-37  scripts/agent-registry-guard.sh:74 (and scripts/rules-index.sh:119,
+#         same defect, same fix) — FIXED, kept as a regression test
+#
+# Frontmatter detection used to be `[ "$(head -n 1 "$f")" != "---" ]`. `head`
+# does not strip a trailing CR, so a CRLF-terminated file's first line read as
+# the four-character string "---\r", which never equalled the literal
+# three-dash string. A Windows-authored agent file with entirely valid
+# frontmatter was reported as having none at all. CLAUDE.md's own "Running
+# the Tests" section names this exact class of gap ("CI verifies POSIX
+# only ... a Windows-only break stays invisible") in these same two scripts.
+# Both scripts now strip CR from the whole file up front, before any
+# line-anchored match — including the closing `---` delimiter, not just the
+# opening one.
+# ---------------------------------------------------------------------------
+
+t "BUG-37: a CRLF-terminated agent file with valid frontmatter passes A1"
+  root=$(mktemp -d "$TEST_TMP/crlf.XXXXXX")
+  mkdir -p "$root/agents" "$root/commands"
+  printf -- '---\r\nname: crlf-agent\r\ndescription: does a thing for /sparkle:build\r\nmodel: sonnet\r\ntools: Read\r\n---\r\nbody\r\n' \
+    > "$root/agents/crlf-agent.md"
+  run_cmd bash "$GUARD_SH" "$root"
+  expect_exit 0
+
+t "BUG-37 control: the identical LF-terminated file passes A1"
+  root=$(mktemp -d "$TEST_TMP/lf.XXXXXX")
+  mkdir -p "$root/agents" "$root/commands"
+  printf -- '---\nname: crlf-agent\ndescription: does a thing for /sparkle:build\nmodel: sonnet\ntools: Read\n---\nbody\n' \
+    > "$root/agents/crlf-agent.md"
+  run_cmd bash "$GUARD_SH" "$root"
+  expect_exit 0
