@@ -7,6 +7,10 @@ real context usage, the way 1.x had it built in:
 Context: 18% | 35.5k/200k | Sonnet 4 🎯
 ```
 
+The model name comes from `model` in `~/.claude/settings.json`, not from the
+running session. Only Sonnet 4 and 4.6 ids get a friendly name; others are
+shown as written.
+
 The status line refreshes about every 30 seconds and updates per-terminal —
 each open Claude Code session gets its own reading, even when several are
 running at once.

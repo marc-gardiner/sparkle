@@ -36,7 +36,7 @@ flowchart LR
         Agents["agents/*.md<br/>subagent methodologies"]
         Context["context/*.md<br/>progressive context, loaded on demand"]
         Scripts["scripts/*.sh<br/>deterministic Tier 0 gates"]
-        Hooks["hooks/hooks.json<br/>PreToolUse / PostToolUse backstops"]
+        Hooks["hooks/hooks.json<br/>PreToolUse / PostToolUse backstops,<br/>PermissionRequest, SessionEnd"]
     end
 
     subgraph Project["Consumer project"]
@@ -59,14 +59,16 @@ flowchart LR
 
 Three things worth noticing here before the rest of the guide:
 
-- **Commands are thin.** A command file is a dispatcher — it runs the shared entry
-  prologue (§5), then hands off to a subagent or a script. The reasoning happens one
-  level down, in `agents/`, where context is fresh and focused.
+- **The session coordinates; agents do the focused work.** A command runs the shared entry
+  prologue (§5), then its own steps in the session, handing each focused job to a subagent
+  or a script, where context is fresh and narrow. `/sparkle:build` and `/sparkle:task` run a
+  whole pipeline this way (§3).
 - **Context is pulled, not pushed.** Nothing loads `context/` wholesale. A command or
   agent reads exactly the files its current step needs — see §5.
-- **The `.sparkle/` folder is the only shared state.** There is no database and no server-side session.
+- **The `.sparkle/` folder and git are the only shared state.** There is no database and no server-side session.
   Everything Sparkle "remembers" between commands, between tasks, and between
-  contributors is a file in `.sparkle/`, committed to git like any other change.
+  contributors is a file in `.sparkle/`, committed to git like any other change, or a git
+  branch (work in progress, §2).
 
 ---
 
@@ -93,6 +95,7 @@ flowchart LR
     Approval -->|"last phase"| Verify["/sparkle:verify<br/>run it the way a user would,<br/>then write the capture"]
 
     Task --> Verify
+    Task -.->|"--full"| Build
     Verify --> Close["/sparkle:close<br/>close-out, learned rules, PR"]
     Verify -.->|"optional"| Reflect["/sparkle:reflect<br/>deeper look"]
     Reflect -.-> Close
@@ -161,15 +164,15 @@ flowchart TD
         Adv -->|"real defect"| RF
     end
 
-    Adv -->|"survivor logged / clean"| Docs["Steps 9-10: docs, Sparkle files"]
-    Docs --> Commit["Step 11: commit-guard, then commit"]
+    Adv -->|"survivor logged / clean"| Docs["Steps 9-10: docs, tick the phase, Trust Ledger"]
+    Docs --> Commit["Step 11: commit, then commit-guard"]
     Commit --> Approval(["phase approval — human reviews before the next phase"])
 ```
 
 Every fix loop carries a **ceiling** (`investigation-guard.sh` I9) — a loop hitting its
 budget with the check still failing is a halt, not silent retries forever. The other
 recovery path is the **Recovery Ladder**: when a subagent reports an artifact that turns out
-to be missing from the commit, it fires from any step that dispatches a worker and re-runs the specific
+to be missing from the worktree, it fires from any step that dispatches a worker and re-runs the specific
 step that lost its artifact. It's documented in `commands/build.md`, and
 logged to the task file's `## Guard & Recovery Log`.
 
@@ -186,7 +189,7 @@ folded into the command for less surface and one orchestration shape instead of 
 
 ```mermaid
 flowchart TD
-    BO(["/sparkle:build &lt;slug&gt; — the session<br/>its own model — runs one phase, Steps 0.5–12"])
+    BO(["/sparkle:build &lt;slug&gt; — the session<br/>its own model — runs one phase, Steps 0.4–12"])
 
     BO --> W1["TDD Agent<br/>Sonnet — RED then GREEN"]
     BO --> W3["Verifier<br/>Haiku — run and report"]
@@ -210,8 +213,8 @@ specialists:
 | Command | Fans out to | Model tier(s) |
 |---|---|---|
 | `/sparkle:design` | Architecture, User Journey, UI/UX, Algorithm design agents | Opus (Architecture, Journey, Algorithm) / Sonnet (UI/UX) |
-| `/sparkle:research` | Framing → 5 research lane agents → Synthesis → Adversarial / First-Principles (the session writes the planning handoff itself) | Sonnet (framing, lanes) / Opus (synthesis, adversarial) |
-| `/sparkle:c4` | code → component → container → context → annotator → backlink → verifier, plus entity/glossary aggregators | Haiku (code, annotator, verifier) / Sonnet (component, container, context) |
+| `/sparkle:research` | Framing → 5 research lane agents → Synthesis → Adversarial / First-Principles (the session writes the `/sparkle:spec` handoff itself) | Sonnet (framing, lanes) / Opus (synthesis, adversarial) |
+| `/sparkle:c4` | code → component → container → context → annotator → backlink → verifier, plus entity/glossary aggregators | Haiku (code, aggregators, annotator, backlink, verifier) / Sonnet (component, container, context) |
 | `/sparkle:verify` | Walker (one per journey section) → Synthesizer → E2E Spec Writer | Sonnet (walker, synthesizer) / Haiku (spec writer) |
 
 Full rationale for every tier assignment lives in one place —
@@ -299,8 +302,8 @@ Three questions were blocked on it. The map answers them as findings; **acting o
 is separate work and deliberately not done here.**
 
 **(a) Is the walker / report-writer / spec-writer trio actually E2E-specific?** No. The `e2e-`
-prefix names the shape, not the caller — the four `e2e-*` agents are owned by two different
-commands (three by `/sparkle:verify`, one by `/sparkle:ignite`), which is already visible in the
+prefix names the shape, not the caller — the walker family is owned by two different
+commands (the three `e2e-*` agents by `/sparkle:verify`, `ux-walker-agent` by `/sparkle:ignite`), which is already visible in the
 map's owning-command column and is not what a prefix is for. `walk` in particular is general
 capability: driving a live app and recording what happened is the same act whether the output
 is an E2E finding or a UX pattern. The report-writer and spec-writer are weaker cases —
@@ -309,18 +312,22 @@ general; `e2e-spec-writer-agent` sits in `author` but declares itself "structure
 templating," which makes it neither clearly general nor clearly E2E-shaped.
 
 **(b) Does `/sparkle:design` earn its own command?** The map does not settle it, and says so.
-Its four agents are the only members of `author` doing open-ended generation at Opus tier, and
-they share a grant with each other rather than with anything outside `design` — so by shape
-they are a coherent set, which is an argument *for* the command, not against it. What the map
+Its four agents all sit in `author`, but neither tier nor grant sets them apart: three run at
+Opus and `design-uiux-agent` at Sonnet, `spec-writer-agent` is also an Opus `author`, and three
+of the four share grant G5 with `e2e-spec-writer-agent` while `design-user-journey-agent` has
+G4. So the shape gives no argument either way. What the map
 cannot see is invocation: whether the lanes that would nest them (`spec`, `build`) actually
 reach for design work often enough to justify the nesting. That is a usage question, and no
 usage data exists. Marc's standing call is **no action** on this until the map exists; the map
-now exists and hands back a coherent set plus a missing measurement, not a verdict.
+now exists and hands back no shape argument plus a missing measurement, not a verdict.
 
 **(c) Is the command surface cohesive enough for `/sparkle:go` to sit at the top of it?** By
-ownership, yes with one visible seam: 11 of 15 commands own no agents at all, and the four
-that do (`build`, `c4`, `research`, `design`, plus single-agent `spec`, `reflect`, `verify`,
-`init`) are the multi-agent fan-outs of §3. The seam is that `ux-walker-agent` is owned by
+ownership, yes with one visible seam: 6 of 15 commands own no agents (`go`, `doctor`, `roadmap`,
+`rules-index`, `brainstorm`, `close`). The nine that do are the multi-agent fan-outs of §3
+(`build`, `c4`, `research`, `design`, `verify`), `task` (which shares build's verifier,
+standards and adversarial agents), and single-agent `spec`, `reflect` and `ignite`.
+`scout-agent` declares no owning command; `task`, `brainstorm` and `roadmap` reach it through
+`context/scout.md`. The seam is that `ux-walker-agent` is owned by
 `/sparkle:ignite` while its three siblings are owned by `/sparkle:verify` — one capability
 reached through two front doors, which is a cohesion cost the naming currently hides.
 
@@ -346,7 +353,7 @@ rounded off, because a half-fit is evidence about the vocabulary.
 
 ## 4. Sparkle's files and where writes land
 
-`.sparkle/` is the only shared state (§1). Every path in it falls into exactly one of two
+`.sparkle/` holds the shared state (§1). Every path in it falls into exactly one of two
 buckets, and the bucket decides which branch a write rides and which branch it's PR'd
 against. Canonical source: [`context/branch-routing.md`](../context/branch-routing.md).
 
@@ -382,14 +389,14 @@ parts:
 
 - **The entry prologue is authored once.** Every command used to restate its own
   version of "check preconditions, sync the branch, resolve the slug" in its own numbering
-  scheme; that's gone. It's one chain now — context line, discovery, clean-tree check, slug
-  resolution, branch sync, checkout, phase gate, agent-rules index — written once in
+  scheme; that's gone. It's one chain now — context line, discovery, version check, clean-tree
+  check, slug resolution, branch sync, checkout, phase gate, agent-rules index — written once in
   [`context/entry-lane.md`](../context/entry-lane.md). A step that doesn't apply to a
   command (a read-only command needs no clean-tree check) is simply not run.
 - **Everything past the prologue is branch-scoped.** A build step reads
-  `context/build-steps/step<N>.md` only for the step it's currently executing; a C4 agent
-  reads `context/c4-term-extraction.md` only if the directory it's walking has
-  extractable terms. The test for whether something belongs inline versus behind a
+  `context/build-steps/step<N>-*.md` (for example `step3-tdd.md`) only for the step it's
+  currently executing; `/sparkle:verify` loads only one of `context/verify/e2e.md` (a browser
+  walk) or `context/verify/entry-point.md` (anything else). The test for whether something belongs inline versus behind a
   pointer is *branching*, not length: inline what every invocation needs, push behind a
   pointer what only some invocations reach.
 
@@ -423,7 +430,7 @@ self-report.** A sample of the load-bearing ones — not the complete set, which
 | `hooks/dispatch-record.sh` | `PostToolUse` on `Agent` | Records each subagent dispatch that ran; the evidence `commit-guard.sh` C6 checks. Never blocks |
 
 The same line governs work that *builds* something rather than checking it.
-`/sparkle:rules-index` used to walk seven prose steps — scan, parse frontmatter, count
+`/sparkle:rules-index` used to walk a series of prose steps — scan, parse frontmatter, count
 lines, classify, generate, report — every one of them mechanical, all of them run by a
 model. `scripts/rules-index.sh` now owns the build and the command is a wrapper.
 
@@ -436,7 +443,7 @@ about whether they agree.
 
 None of these ship with an override flag. Where a check *can't* be reduced to a script —
 whether a design document reasons soundly, whether a rule violation has a defensible
-justification — that's where an agent (the Standards Agent, the Spike Synthesis Agent) is
+justification — that's where an agent (the Standards Agent, the Research Synthesis Agent) is
 deliberately doing judgment work a script structurally cannot. Whether code is well
 *designed* is left to the human at the phase gate; whether its *tests* have teeth is the
 Adversarial Verifier's, which returns evidence (a survived mutant) rather than an opinion.
@@ -458,6 +465,6 @@ This guide only orients. Each of these is the actual source of truth for its top
 | The prompt-caching trade behind dispatch-prompt layout | [`context/cacheable-prompt-layout.md`](../context/cacheable-prompt-layout.md) |
 | Why TDD enforcement isn't a file-classifying script | [`docs/quality-engineering-strategy.md`](quality-engineering-strategy.md) |
 | The standard this plugin's own code is held to | [`docs/guiding-principles.md`](guiding-principles.md) |
-| Measured cost/performance findings from real builds | [`docs/orchestrator-cost-findings.md`](orchestrator-cost-findings.md) |
+| Cost findings measured under the old Level 3 / orchestrator setup (historical, not reproducible) | [`docs/orchestrator-cost-findings.md`](orchestrator-cost-findings.md) |
 | Open questions, known gaps, planned work | [`ROADMAP.md`](../ROADMAP.md) |
 | What shipped and when | [`CHANGELOG.md`](../CHANGELOG.md) |

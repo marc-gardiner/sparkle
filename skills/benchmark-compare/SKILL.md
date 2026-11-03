@@ -10,9 +10,9 @@ reducing the quality of what it builds?"** — or the cheaper adjacent
 question, **"do the mechanical handoffs still work at all?"**
 
 The tooling lives in `benchmark/`; read `benchmark/README.md` for internals,
-including what's still unverified (pricing rates, transcript-location
-assumption — see its "What's still open" section before trusting a cost
-number).
+including what's still unverified (the transcript-location assumption,
+and two known gaps in the pricing rates — see its "What's still open"
+section before trusting a cost number).
 
 ## Which mode
 
@@ -38,15 +38,17 @@ number).
    (defaults to `task` → `verify` → `close`).
 2. **A baseline** to compare against, from `benchmark/baselines/`. For an
    apples-to-apples result the candidate must run against the **same
-   fixture** the baseline did.
+   fixture** the baseline did. The only stored baseline,
+   `hello-world-9.3.1.json`, predates Scout (10.0.0), so a 10.x+ run is
+   not comparable with it until it is re-baselined (`benchmark/README.md`).
 
 ## Procedure
 
 1. `python benchmark/harness.py --config <candidate>.json` — stages a
    clean, disposable copy of the fixture, drives the command sequence via
    `claude -p`/`--resume`, writes `benchmark/.runs/<label>/<label>.harness.log`.
-2. `python benchmark/metrics.py --run-dir benchmark/.runs/<label> --label <label> --cwd benchmark/.runs/<label>/sut --out runs/<label>.metrics.json`
-3. `python benchmark/compare.py benchmark/baselines/<baseline>.json runs/<label>.metrics.json --quality-gate --sut-dir benchmark/.runs/<label>/sut --config benchmark/config.json`
+2. `python benchmark/metrics.py --run-dir benchmark/.runs/<label> --label <label> --cwd benchmark/.runs/<label>/sut --out benchmark/.runs/<label>/<label>.metrics.json`
+3. `python benchmark/compare.py benchmark/baselines/<baseline>.json benchmark/.runs/<label>/<label>.metrics.json --quality-gate --sut-dir benchmark/.runs/<label>/sut --config <candidate>.json`
    Reports cost / turns / `$/turn` deltas, main-loop turn share, a
    deterministic quality gate (test-suite exit code + a config-driven
    production-vs-test LOC delta — no model judgment in the pass/fail), and
@@ -89,11 +91,12 @@ number).
   explicitly. Repeat runs cost nothing in dollars but still consume your
   plan's usage/rate-limit window; a rate-limit hit halts with its own
   distinct message rather than a generic error.
-- **`benchmark/metrics.py`'s `RATES` are placeholders** until verified
-  against current published pricing — `rates_verified: false` in the
-  output means don't trust the cost figure yet, and even once verified it's
-  a modeled comparison unit, not a real invoice line, under subscription
-  auth.
+- **`benchmark/metrics.py`'s `RATES` were checked against published
+  pricing on 2026-10-23** (`rates_verified: true`). Two known gaps: cache
+  writes are priced at the 1-hour rate, and Haiku's higher rate for prompts
+  over 100K tokens is not applied. Metrics written before that date carry
+  `false`; don't compare against them. Under subscription auth the cost is
+  a modeled comparison unit, not a real invoice line.
 - Keep conditions identical to the baseline: same model, same fixture,
   same command sequence, sequential execution (no contention with another
   run).

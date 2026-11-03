@@ -25,26 +25,32 @@ claude plugin marketplace add marc-gardiner/claude-marketplace
 # Step 2: Install the plugin
 claude plugin install sparkle@marc-gardiner-plugins
 
-# Step 3: Enable it (install does NOT auto-enable)
+# Step 3: Enable it (if the install already did, this prints "already enabled" -- that is fine)
 claude plugin enable sparkle@marc-gardiner-plugins
 ```
 
-Restart Claude Code afterwards — commands register at startup. Verify with
-`claude plugin list` rather than trusting the `enable` output, which reports success
-even when nothing was installed.
+Start a new Claude Code session afterwards, or run `/reload-plugins` — a shell install loads at
+the next start ([docs](https://code.claude.com/docs/en/plugins/install#install-from-your-shell)). Verify with
+`claude plugin list` rather than trusting the `enable` output: on Claude Code 2.1.317,
+`enable` reported success for a plugin that was never installed.
 
-**Notes:** `enable` requires the full `sparkle@marc-gardiner-plugins` form; a bare name
-fails. Both repositories are private, and access uses your existing git credentials —
-but Sparkle is a `github`-source plugin, and those **clone over SSH by default**. If the
-install fails with `Permission denied (publickey)` while your `gh` CLI is authenticated
-over HTTPS, set `{ "env": { "CLAUDE_CODE_PLUGIN_PREFER_HTTPS": "1" } }` in
-`~/.claude/settings.json` and re-run.
+**Notes:** use the full `sparkle@marc-gardiner-plugins` form. A bare `sparkle` has failed with
+*"not found in any editable settings scope"*; on 2.1.317 it worked once Sparkle was already
+enabled. The full name works either way. Both repositories are private, and access
+uses your existing git credentials — but for a GitHub `owner/repo` source, Claude Code
+**clones over SSH whenever your SSH key authenticates to github.com**, and over HTTPS
+otherwise. If the install fails with `Permission denied (publickey)` while your `gh` CLI is
+authenticated over HTTPS, set `{ "env": { "CLAUDE_CODE_PLUGIN_PREFER_HTTPS": "1" } }` in
+`~/.claude/settings.json` and re-run ([docs](https://code.claude.com/docs/en/plugins/install#add-a-private-marketplace)).
 
 ### Manual Installation (Development)
 
 ```bash
-cc --plugin-dir /path/to/sparkle
+claude --plugin-dir /path/to/sparkle
 ```
+
+`--plugin-dir` loads the plugin for one session only
+([docs](https://code.claude.com/docs/en/plugins/cli-reference#flags-that-load-a-plugin-for-one-session)).
 
 After installation, run `/sparkle:ignite` to set up Sparkle in your project.
 
@@ -55,7 +61,7 @@ sparkle/
 ├── .claude-plugin/
 │   └── plugin.json         # Plugin manifest
 ├── commands/               # slash commands
-│   ├── brainstorm.md      # Conversational front-end (roadmap+plan+design)
+│   ├── brainstorm.md      # Conversational front-end (roadmap+spec+design)
 │   ├── build.md           # TDD implementation
 │   ├── c4.md              # C4 architecture documentation
 │   ├── close.md           # Close out the finished task + open the pull request (last stage; was ship)
@@ -123,16 +129,17 @@ sparkle/
 │   ├── pr-conventions.md        # PR title prefixes, bodies, labels, CODEOWNERS
 │   ├── git-operations.md        # commit/push/worktree mechanics
 │   ├── discovery.md             # In-flight work index from git refs
-│   ├── memory-manifest.md       # Canonical Sparkle structure + drift classification (doctor C8/--normalize, init)
+│   ├── memory-manifest.md       # Canonical Sparkle structure + drift classification (doctor C8/--normalize, ignite)
 │   ├── slug-rules.md            # Canonical slug IDs (generation, collisions, immutability)
 │   ├── context-line.md          # Persistent context line (printed by every command)
 │   ├── scout.md                 # Scout: trace, measure, assign, gate, approve, commit the task graph
 │   ├── canonical-taxonomy.md    # Task-type vocabulary the linter enforces
 │   ├── capability-shapes.md     # The six capability shapes + every agent's; read by agent-registry-guard --map
-│   ├── taxonomy-linter.md       # Contract for scripts/taxonomy-lint.sh (rules T-001…T-008)
+│   ├── taxonomy-linter.md       # Contract for scripts/taxonomy-lint.sh (rules T-001…T-010)
 │   ├── acceptance-criteria-requirements.md  # What a testable AC must contain
 │   ├── phase-gates.md           # The gate each build phase must clear
 │   ├── model-selection-strategy.md          # Which tier + effort each agent runs at
+│   ├── model-map.md             # Scout's numbers → a task's model + effort (read by scripts/task-model.sh)
 │   ├── subagent-dispatch.md     # Synchronous dispatch discipline (no polling, no agent IDs)
 │   ├── batched-context-loading.md           # Collapse an agent's startup reads into one wave
 │   ├── cacheable-prompt-layout.md           # Stable-prefix-first dispatch prompts
@@ -188,7 +195,7 @@ sparkle/
 │   ├── claude_telemetry.py               # Per-session token/latency aggregation (session + subagent transcripts); --usage for the close-out
 │   └── sparkle-probe.sh                  # Consolidated read-only env probe (run once by /sparkle:ignite discovery)
 ├── scripts/                # Tier 0 gates (exit codes, no override flags)
-│   ├── taxonomy-lint.sh         # T-001…T-010 over a task file; gates plan and build
+│   ├── taxonomy-lint.sh         # T-001…T-010 over a task file; gates spec and build
 │   ├── glossary-lint.sh         # glossary drift against a project's c4-glossary.md
 │   ├── glossary-hash.sh         # THE canonical terms_input_hash the glossary pair agrees on
 │   ├── placeholder-scan.sh      # how much of a Sparkle file is still its template (advisory)
@@ -305,7 +312,7 @@ an optional deeper look.
 The plugin spawns specialized subagents for complex work:
 
 ### Build Agents
-The `/sparkle:build` session runs one phase's pipeline (Steps 0.5–12) itself and dispatches these; no agent dispatches another (v16.4.0 folded the build orchestrator agent into the command).
+The `/sparkle:build` session runs one phase's pipeline (Steps 0.4–12) itself and dispatches these; no agent dispatches another (v16.4.0 folded the build orchestrator agent into the command).
 - **TDD Agent** - Writes tests (RED) then implements (GREEN) in one warm context; on fix-loop re-entry it investigates to a root cause before editing
 - **Verifier** - Step 7 integration verification (full test suite + build + lint, plus `scripts/spec-gate.sh` when the project set a Story Complete `universe_path`), returns a structured verdict
 - **Standards Agent** - Step 8a: checks the phase diff against `agent-rules/`, the security checklist, the architecture, 12-factor/observability, API docs, the glossary, and change scope
@@ -411,7 +418,7 @@ Teams can route Sparkle bookkeeping through a fixed-name, unprotected `sparkle-m
 ### Model Selection Strategy
 Different models are used for different tasks:
 - **Haiku** - Simple routing, structured tasks
-- **Sonnet** - General coding, orchestration
+- **Sonnet** - General coding, review
 - **Opus** - Complex planning, architecture, hard debugging
 
 ### Claude Code Coupling (the vendor seam)
@@ -419,13 +426,14 @@ Three mechanics below are Claude Code's own, not neutral plumbing — see
 `docs/guiding-principles.md` Lens 3 (Isolate/Route/Declare) for the standard this
 follows, and `ROADMAP.md` Phase 34 for the audit that named them.
 
-- **`${CLAUDE_PLUGIN_ROOT}`** — an environment variable populated by Claude Code's
-  plugin loader at dispatch time, pointing at the installed plugin's root directory.
+- **`${CLAUDE_PLUGIN_ROOT}`** — a path Claude Code sets to the installed plugin's
+  directory ([docs](https://code.claude.com/docs/en/plugins/loading#find-plugins-on-disk)).
   Used as a path-resolution primitive throughout `commands/`, `agents/`, and
-  `context/` (464 references across 80 files, per a 2026-10-30 grep); there is no
+  `context/` (466 references across 79 files, per a 2026-11-03 grep); there is no
   documented fallback or equivalent for a host without that loader convention.
 - **`hooks/hooks.json`** — the `PreToolUse`, `PostToolUse`, `PermissionRequest`, and
-  `SessionEnd` events are Claude Code's own hook system. No other harness is known to expose an
+  `SessionEnd` events are Claude Code's own hook system
+  ([docs](https://code.claude.com/docs/en/hooks#hook-lifecycle)). No other harness is known to expose an
   equivalent contract.
 - **The marketplace install flow** (`claude plugin marketplace add` / `install` /
   `enable`, see Installation above) and `.claude-plugin/plugin.json` — Claude Code's
@@ -440,7 +448,7 @@ Claude-Code-plugin-distribution trade, not a dispatch-layer one.
 
 ## Development
 
-**This repo is not built using Sparkle.** It has no `.sparkle/` directory of its own and isn't dogfooded on itself, so `CLAUDE.md` — not a `/sparkle:*` workflow — is what governs how work on this codebase actually happens. New to the codebase? [`docs/technical-guide.md`](docs/technical-guide.md) is a diagram-first orientation to the workflow graph, subagent tiering, and where Sparkle writes land and branch routing — read it before this file's Plugin Structure tree if you want the "why" before the "where." Read [`docs/guiding-principles.md`](docs/guiding-principles.md) before making non-trivial changes to `commands/`, `agents/`, or `context/`, and before any audit/analysis pass over the plugin itself (context-economy or agent-security review, a `/futures`-style structural pass, etc.). It documents the lenses used to find the issues tracked in `ROADMAP.md` (Lens 1 in Phase 11, Lens 2 in Phases 2-3, Lens 3 in Phase 33), written so they can be re-applied rather than re-derived each time.
+**This repo is not built using Sparkle.** It has no `.sparkle/` directory of its own and isn't dogfooded on itself, so `CLAUDE.md` — not a `/sparkle:*` workflow — is what governs how work on this codebase actually happens. New to the codebase? [`docs/technical-guide.md`](docs/technical-guide.md) is a diagram-first orientation to the task lifecycle, subagent tiering, and where Sparkle writes land and branch routing — read it before this file's Plugin Structure tree if you want the "why" before the "where." Read [`docs/guiding-principles.md`](docs/guiding-principles.md) before making non-trivial changes to `commands/`, `agents/`, or `context/`, and before any audit/analysis pass over the plugin itself (context-economy or agent-security review, a `/futures`-style structural pass, etc.). It documents the lenses used to find the issues tracked in `ROADMAP.md` (its **Related** line maps each of its six lenses to its `ROADMAP.md` phases), written so they can be re-applied rather than re-derived each time.
 
 ### Project Tech Stack
 - **Markdown** — every command, agent, and context file. This is the product; the code exists to gate it
@@ -487,9 +495,10 @@ drives the Hello World fixture through a real `claude` session and checks the
 command → agent → worktree → commit → PR-gate chain end to end.
 
 ### Adding Commands
-1. Create new `.md` file in `commands/`
-2. Follow existing command structure
-3. Reference context files using `${CLAUDE_PLUGIN_ROOT}/context/...`
+1. Create new `.md` file in `commands/`, with a `description:` frontmatter line
+2. Add its row to the `## Commands` table above, Purpose equal to that `description:` — `scripts/command-table-check.sh` fails otherwise
+3. Follow existing command structure
+4. Reference context files using `${CLAUDE_PLUGIN_ROOT}/context/...`
 
 ### Adding Context
 1. Add to appropriate subdirectory in `context/`
@@ -498,8 +507,10 @@ command → agent → worktree → commit → PR-gate chain end to end.
 
 ### Adding Agents
 1. Create methodology file in `agents/`
-2. Define in orchestrating command (e.g., `/sparkle:build`)
-3. Update `context/model-selection-strategy.md` if needed
+2. Dispatch it from the command that uses it (e.g., `/sparkle:build`)
+3. Add its row to `context/capability-shapes.md` — `scripts/agent-registry-guard.sh` fails (M1) on an agent with no shape
+4. Add its row to the tier table in `context/model-selection-strategy.md` — `scripts/model-tier-lint.sh` checks the agent's `model:` frontmatter against it
+5. Add it to the Plugin Structure tree above
 
 ### Citing External Documentation
 
@@ -507,9 +518,9 @@ When a claim in `commands/`, `agents/`, `context/`, `docs/`, or `ROADMAP.md` res
 
 ### Updating the Plugin
 
-Sparkle is distributed as a `github`-source plugin (`marc-gardiner/claude-marketplace`, see Installation above). Claude Code's native update check compares the `version` field in `.claude-plugin/plugin.json` against what's installed — it does **not** diff commits. A merge to `main` is invisible to every installed copy until that field moves.
+Sparkle is distributed as a `github`-source plugin (`marc-gardiner/claude-marketplace`, see Installation above). Claude Code's native update check compares the `version` field in `.claude-plugin/plugin.json` against what's installed — it does **not** diff commits ([docs](https://code.claude.com/docs/en/plugins/loading#versions-and-updates)). A merge to `main` is invisible to every installed copy until that field moves.
 
-**Any PR meant to reach an installed copy must bump `version` in `.claude-plugin/plugin.json`**, following SemVer (patch = fix, minor = feature, major = breaking) — and move the change from `CHANGELOG.md`'s `[Unreleased]` section into a new dated `## [x.y.z] - YYYY-MM-DD` section in the same PR. Purely internal changes (docs, roadmap bookkeeping with no shipped behavior change) don't need a bump. Users then pick it up with `claude plugin marketplace update marc-gardiner-plugins` followed by `claude plugin update sparkle@marc-gardiner-plugins`.
+**Any PR meant to reach an installed copy must bump `version` in `.claude-plugin/plugin.json`**, following SemVer (patch = fix, minor = feature, major = breaking) — and move the change from `CHANGELOG.md`'s `[Unreleased]` section into a new dated `## [x.y.z] - YYYY-MM-DD` section in the same PR. Purely internal changes (docs, roadmap bookkeeping with no shipped behavior change) don't need a bump. Users then pick it up with `claude plugin marketplace update marc-gardiner-plugins` followed by `claude plugin update sparkle@marc-gardiner-plugins` ([docs](https://code.claude.com/docs/en/plugins/cli-reference#plugin-marketplace-update), [docs](https://code.claude.com/docs/en/plugins/cli-reference#plugin-update)).
 
 ### PRs opened against this repo
 
