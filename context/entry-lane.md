@@ -10,13 +10,14 @@ operation had a different number in every file.
 
 ## The steps
 
-Eight steps, in order. Each names the file carrying its detail; none of that
+Nine steps, in order. Each names the file carrying its detail; none of that
 detail is repeated here.
 
 | Step | What it does | Detail |
 |---|---|---|
 | The context line | Print the one-line context header. | `context-line.md` |
 | Discovery | Fetch refs, index in-flight branches. | `discovery.md` § Discovery Sequence |
+| The version check | Stop if the project's Sparkle files are from an older major version. | § The version check, below |
 | The clean-tree check | Refuse to run over uncommitted Sparkle edits. | `discovery.md` § Invariants Enforced (7) |
 | Slug resolution | Resolve which work item this is about. | `slug-rules.md` |
 | The branch sync | Rebase the work item branch onto its base ref. | `discovery.md` § Sync-Before-Resume |
@@ -35,6 +36,36 @@ the short form `[<repo> · <branch>]` and carry on. It is a road sign, not a gat
 
 ---
 
+## The version check
+
+Read the `**Sparkle Version**` line from `.sparkle/sparkle-config.md` and the `version` from
+`${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`.
+
+- **No `sparkle-config.md`, or no version line in it** — stop:
+  ```
+  SPARKLE VERSION UNKNOWN
+
+  No .sparkle/sparkle-config.md, or no Sparkle Version line in it.
+  Run /sparkle:ignite to set up or update Sparkle in this project.
+  ```
+- **A pre-release stamp** (one with a `-` suffix, such as the benchmark fixture's
+  `0.0.0-fixture`) — carry on. It marks a test project, not a release to upgrade from.
+- **The project's major version is older than the plugin's** — stop:
+  ```
+  SPARKLE VERSION MISMATCH
+
+  Project Sparkle:   v<project_version>
+  Installed plugin:  v<plugin_version>
+
+  This project's Sparkle files predate the current major release.
+  Run /sparkle:ignite to bring them to the latest format.
+  ```
+- **Same major version** — carry on. Minor and patch differences never stop a command. Until
+  17.0.0 three commands stopped on a minor difference too, and Sparkle ships a minor release
+  most days.
+
+---
+
 ## When a step does not apply
 
 A step whose condition holds is not run. Nothing records that it was skipped.
@@ -43,6 +74,7 @@ A step whose condition holds is not run. Nothing records that it was skipped.
 |---|---|
 | The context line | the header was already printed in this invocation |
 | Discovery | discovery already ran this session and its index is still in memory |
+| The version check | `ignite` (it writes the version stamp) and `doctor` (it reports a missing stamp itself) |
 | The clean-tree check | the invocation only reads — `doctor`, bare `go` |
 | Slug resolution | no slug argument and none inferable — `ignite`, `doctor`, `roadmap`, `c4`, `rules-index` |
 | The branch sync | the work item branch is already current with its base |

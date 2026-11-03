@@ -4,7 +4,7 @@ Adversarial verification. Runs after Step 8a's standards check is clean, on the 
 phase code.
 
 > ROADMAP.md Phase 61 — the *"are the tests any good?"* half of the old code reviewer,
-> and the home for Phase 25's mutation check (an independent grader, not the agent that
+> and the home of the per-phase mutation check (an independent grader, not the agent that
 > wrote the code). Its output is **evidence**, not an opinion.
 
 **Purpose**: Attack the finished phase. Mutation-test the diff; write edge-case tests

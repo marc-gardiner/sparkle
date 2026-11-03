@@ -78,64 +78,15 @@ mkdir -p .sparkle/creative
 
 ---
 
-## Glossary Loader (Soft — Skippable When c4-glossary.md Missing)
+## Glossary Loader (skippable when there is no glossary)
 
-This step runs implicitly before any design-agent dispatch. Its purpose: enforce canonical naming from `.sparkle/c4/c4-glossary.md` in produced design artifacts. Design work spans the whole system, so scope is system-wide.
+Run `${CLAUDE_PLUGIN_ROOT}/context/glossary-loader.md` before any design-agent dispatch. For this command:
 
-**Procedure**:
-
-Read the glossary from the metadata branch:
-`git show <metadata_branch>:.sparkle/c4/c4-glossary.md`
-
-If the file does NOT exist on `<metadata_branch>` (git show errors):
-- Log: "ℹ Glossary not built. Proceeding without Naming Conventions context."
-- Skip this step.
-
-Otherwise:
-
-1. Use the glossary content read above.
-2. **Scope**: system-wide (design work may span the whole architecture).
-3. **Build the Term Pack** capped at ~2KB:
-   - Top 30 most-frequent canonicals across all categories
-   - All bounded-context rows
-   - Never drop bounded-context entries or `is_canonical_persona=true` roles
-4. **Inject** into EACH dispatched design agent's prompt (architecture, UX, algorithm, user-journey) using this block:
-
-```
-NAMING CONVENTIONS — use these exact forms in code, plans, specs, designs, tests:
-
-CANONICAL TERMS:
-  entity:     <Canonical> (preferred over: <variants>)
-  action:     <canonical> (preferred over: <variants>)
-  qualifier:  <canonical>
-  role:       <canonical> (canonical persona)
-  event:      <Canonical>
-
-BOUNDED CONTEXTS (term has component-specific meaning):
-  - In `<component>`, `<term>` = <definition>. Does NOT refer to <other component context>.
-
-NEW TERMS — if you introduce a term not listed here, flag it in your
-output with a structured block at the end:
-
-NEW_TERMS_INTRODUCED:
-  - term: <surface form>
-    category: <entity|action|qualifier|role|event>
-    context: <one-line where/why>
-    likely_synonym_of: <existing canonical OR `none`>
-```
-
-5. After each design agent completes, parse its output (`.sparkle/creative/<slug>-<type>.md`) for `NEW_TERMS_INTRODUCED:`. Aggregate findings across all dispatched design agents and surface at the end of the creative phase:
-
-```
-⚠ N new term(s) introduced across design outputs this run:
-  - <term> (<category>) — context: <context>
-    likely_synonym_of: <synonym or "none">
-
-  Run /sparkle:c4 --refresh-from glossary to ratify these into the
-  ubiquitous language, or proceed with current vocabulary.
-```
-
-The flag is informational — does NOT block the workflow.
+- **Scope**: system-wide (design work may span the whole architecture).
+- **Inject into**: each dispatched design agent's prompt (architecture, UX, algorithm, user
+  journey).
+- **New terms**: each agent's output (`.sparkle/creative/<slug>-<type>.md`), gathered across all
+  of them and shown at the end of the design phase.
 
 ---
 
@@ -444,8 +395,6 @@ Validation:
 - [ ] User journey defines clear entry → success path
 - [ ] tasks/<slug>.md Creative Phases marked complete
 - [ ] Design docs + task file committed and pushed on feature/<slug>
-
-Ledger: spec.design closed → build.phase-each
 
 Next likely: /sparkle:build <slug>
 ```

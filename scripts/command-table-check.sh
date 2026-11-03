@@ -8,10 +8,9 @@
 #   T2  a row's Purpose cell equals that file's `description:` exactly. The table wraps
 #       /sparkle:<name> in backticks and the frontmatter does not, so backticks are removed
 #       from both sides before comparing; nothing else is normalised.
-#   T3  the redirect files are named below, not detected. A file is exempt from T1 only if it
-#       is listed here AND its description starts "Moved to "; a "Moved to" file that is not
-#       listed, or a listed file that no longer says so, fails. So no real command can be
-#       exempted by its wording alone.
+#
+# Until 17.0.0 a T3 exempted the `plan` and `ship` redirect stubs from T1. Both stubs were
+# deleted in 17.0.0, so every command file now needs a row; there is no exemption.
 #
 # The third column (Tasks) has no home in the frontmatter and is not checked.
 #
@@ -20,8 +19,6 @@
 # Exit 0 = PASS, 1 = FAIL (prints every disagreement), 2 = usage/error.
 
 set -o pipefail
-
-REDIRECTS="plan ship"
 
 ROOT=""
 while [ $# -gt 0 ]; do
@@ -57,15 +54,6 @@ for f in "$ROOT"/commands/*.md; do
   DESC["$name"]="$d"
 done
 
-declare -A REDIR
-for r in $REDIRECTS; do REDIR["$r"]=1; done
-for name in "${!DESC[@]}"; do
-  case "${DESC[$name]}" in
-    "Moved to "*) [ -n "${REDIR[$name]:-}" ] || report "T3 commands/$name.md says \"Moved to\" but is not in the redirect list of this script" ;;
-    *) [ -z "${REDIR[$name]:-}" ] || report "T3 commands/$name.md is in the redirect list but its description does not start \"Moved to \"" ;;
-  esac
-done
-
 # Table rows: "name<TAB>purpose", read between the `## Commands` heading and the next heading.
 declare -A SEEN
 nrows=0
@@ -75,8 +63,6 @@ while IFS=$'\t' read -r name purpose; do
   SEEN["$name"]=$(( ${SEEN["$name"]:-0} + 1 ))
   if [ -z "${DESC[$name]+x}" ]; then
     report "T1 table row /sparkle:$name has no commands/$name.md"
-  elif [ -n "${REDIR[$name]:-}" ]; then
-    report "T1 table row /sparkle:$name is a redirect file and must not be listed"
   elif [ "$purpose" != "${DESC[$name]}" ]; then
     report "T2 /sparkle:$name Purpose differs from its description:"
     printf '      table:       %s\n      description: %s\n' "$purpose" "${DESC[$name]}"
@@ -99,13 +85,12 @@ for name in "${!SEEN[@]}"; do
   [ "${SEEN[$name]}" -le 1 ] || report "T1 /sparkle:$name has ${SEEN[$name]} rows, expected 1"
 done
 for name in "${!DESC[@]}"; do
-  [ -z "${REDIR[$name]:-}" ] || continue
   ncmd=$((ncmd + 1))
   [ -n "${SEEN[$name]:-}" ] || report "T1 commands/$name.md has no row in CLAUDE.md's table"
 done
 
 if [ "$fail" -eq 0 ]; then
-  echo "command-table-check: PASS ($nrows rows, $ncmd commands, ${#REDIR[@]} redirects)"
+  echo "command-table-check: PASS ($nrows rows, $ncmd commands)"
   exit 0
 fi
 echo "command-table-check: FAIL"
