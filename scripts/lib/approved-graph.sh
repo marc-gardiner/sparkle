@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Reads a task's fields from Scout's approved graph. Sourced, not run.
 # Shared by scripts/commit-guard.sh (C6: which quality steps a no-spec task owes),
 # scripts/step-dropped.sh (which /sparkle:close and /sparkle:verify ask whether `verify`

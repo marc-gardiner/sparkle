@@ -75,6 +75,7 @@ fi
 # A commit id, because Git Bash rewrites an argument like `feature/x:path` before git sees it.
 REF=$(git -C "$ROOT" rev-parse --verify --quiet "$REF_ARG^{commit}" 2>/dev/null) \
   || die "not a commit in $ROOT: $REF_ARG"
+# shellcheck disable=SC2034  # read by lib/approved-graph.sh, sourced below
 WT="$ROOT"
 # shellcheck source=lib/approved-graph.sh
 . "$SCRIPT_DIR/lib/approved-graph.sh"

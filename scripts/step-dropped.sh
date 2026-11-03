@@ -22,6 +22,7 @@ set -o pipefail
 if [ "$#" -lt 3 ] || [ "$#" -gt 4 ]; then
   echo "step-dropped: usage: step-dropped.sh <worktree> <slug> <step> [ref]" >&2; exit 2
 fi
+# shellcheck disable=SC2034  # WT is read by lib/approved-graph.sh, sourced below
 WT="$1"; slug="$2"; step="$3"; REF="${4:-HEAD}"
 case "$slug" in ""|*[!a-z0-9-]*) echo "step-dropped: '$slug' is not a task slug (a-z, 0-9 and -)" >&2; exit 2 ;; esac
 case "$step" in ""|-*|*[!a-z-]*) echo "step-dropped: '$step' is not a step name" >&2; exit 2 ;; esac

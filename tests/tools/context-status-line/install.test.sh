@@ -66,6 +66,7 @@ t "fresh install: places both scripts, merges statusLine, creates settings.json"
   expect_exit 0
   [ -x "$home/.claude/status-helper.sh" ]  && _ok || _no "status-helper.sh missing or not executable"
   [ -x "$home/.claude/context-poller.sh" ] && _ok || _no "context-poller.sh missing or not executable"
+  # shellcheck disable=SC2088  # install.sh writes a literal ~ into settings.json
   [ "$(jq -r '.statusLine.command' "$home/.claude/settings.json" 2>/dev/null)" = "~/.claude/status-helper.sh" ] \
     && _ok || _no "statusLine.command not merged into settings.json"
 
@@ -79,6 +80,7 @@ t "existing settings.json is backed up and its other keys survive the merge"
     && _ok || _no "backup lost the pre-existing setting"
   [ "$(jq -r '.otherSetting' "$home/.claude/settings.json" 2>/dev/null)" = "keep-me" ] \
     && _ok || _no "merge dropped a pre-existing setting it didn't own"
+  # shellcheck disable=SC2088  # install.sh writes a literal ~ into settings.json
   [ "$(jq -r '.statusLine.command' "$home/.claude/settings.json" 2>/dev/null)" = "~/.claude/status-helper.sh" ] \
     && _ok || _no "statusLine.command not merged alongside the pre-existing setting"
 

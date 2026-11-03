@@ -23,7 +23,7 @@ run_rules_guard() {
 # mk_rule <name> <content> — writes a rule file under TEST_TMP, echoes nothing
 # (path is fixed per case name so a stale file from a prior case is never read).
 mk_rule() {
-  local name="$1" content="$2" path="$TEST_TMP/$1"
+  local content="$2" path="$TEST_TMP/$1"
   printf '%s' "$content" > "$path"
   RULE_PATH="$path"
 }

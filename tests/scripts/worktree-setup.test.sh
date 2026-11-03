@@ -160,7 +160,6 @@ t "BUG-06: two distinct branches get two distinct worktree paths"
   git -C "$repo" branch "feature/add-auth" >/dev/null 2>&1
   git -C "$repo" branch "feature-add-auth" >/dev/null 2>&1
   run_cmd bash "$WORKTREE_SETUP" "$repo" "$TEST_TMP/wt-$$" "feature/add-auth"
-  first="$OUTPUT"
   run_cmd bash "$WORKTREE_SETUP" "$repo" "$TEST_TMP/wt-$$" "feature-add-auth"
   expect_exit 0
   expect_no_out "already exists"

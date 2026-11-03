@@ -490,6 +490,7 @@ t "ENH-03: glob and bracket characters in a name are matched literally"
   # git records a different name and there is no literal `*` left to look up. Skip
   # only where the name did not survive — CI (Linux) runs the case in full.
   if [ "$(git -C "$R03b" -c core.quotepath=false ls-tree -r --name-only HEAD lit/)" != 'lit/[a]*.md' ]; then
+    # shellcheck disable=SC2154  # _current is set by t() in tests/lib/assert.sh
     printf '  skip  %s (filesystem cannot store * in a name)\n' "$_current"
   else
     printf 'lit/[a]*.md\n' > "$TEST_TMP/e03b.txt"
