@@ -85,6 +85,62 @@ branch: task/fix-auth")"
   OUTPUT=$(dispatch_log "$repo"); STATUS=$?
   expect_out "	build-verifier-agent	fix-auth"
 
+# --- which slug wins (v16.4.0) ----------------------------------------------------
+# The /sparkle:build session dispatches from the main checkout, which can sit on
+# another task's branch. A prompt line that is only `slug: <slug>` names the item
+# the dispatcher meant, so it beats the cwd's branch.
+
+t "a 'slug:' line beats the cwd's branch: a build dispatched from another task's checkout is filed under the build"
+  repo=$(on_branch task/other)
+  fire "$repo" "$(agent_call sparkle:build-tdd-agent "WORKTREE (write ALL files here, absolute paths only): /wt/feature-build-slug
+slug: build-slug
+Write the tests.")"
+  expect_exit 0
+  OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print "slug=[" $3 "]"}'); STATUS=$?
+  expect_out "slug=[build-slug]"
+  expect_no_out "slug=[other]"
+
+t "with no 'slug:' line, the cwd's task branch still names the item"
+  repo=$(on_branch task/fix-auth)
+  fire "$repo" "$(agent_call sparkle:build-tdd-agent "write the tests")"
+  OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print "slug=[" $3 "]"}'); STATUS=$?
+  expect_out "slug=[fix-auth]"
+
+t "a loose mention in the prompt does not beat the cwd's task branch"
+  repo=$(on_branch task/fix-auth)
+  fire "$repo" "$(agent_call sparkle:build-tdd-agent "compare with feature/other and its slug: other")"
+  OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print "slug=[" $3 "]"}'); STATUS=$?
+  expect_out "slug=[fix-auth]"
+
+t "a YAML list item '- slug: x' is not the slug line; the line that is only 'slug: <slug>' wins"
+  repo=$(on_branch task/other)
+  fire "$repo" "$(agent_call sparkle:build-tdd-agent "earlier tasks:
+- slug: not-this-one
+  slug: build-slug")"
+  OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print "slug=[" $3 "]"}'); STATUS=$?
+  expect_out "slug=[build-slug]"
+
+t "an indented 'slug:' line counts; 'slug:' inside a sentence does not"
+  repo=$(on_branch task/other)
+  fire "$repo" "$(agent_call sparkle:build-tdd-agent "the old slug: stale-one was renamed
+	slug: build-slug")"
+  OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print "slug=[" $3 "]"}'); STATUS=$?
+  expect_out "slug=[build-slug]"
+
+t "a CRLF prompt still matches the 'slug:' line"
+  repo=$(on_branch task/other)
+  fire "$repo" "$(agent_call sparkle:build-tdd-agent "$(printf 'slug: build-slug\r\nWrite the tests.\r\n')")"
+  OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print "slug=[" $3 "]"}'); STATUS=$?
+  expect_out "slug=[build-slug]"
+
+t "the first 'slug:' line wins over a later one"
+  repo=$(on_branch task/other)
+  fire "$repo" "$(agent_call sparkle:build-tdd-agent "slug: build-slug
+context from an earlier dispatch:
+slug: later-slug")"
+  OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print "slug=[" $3 "]"}'); STATUS=$?
+  expect_out "slug=[build-slug]"
+
 t "a dispatch that names no item is recorded with no slug"
   repo=$(mk_repo)
   fire "$repo" "$(agent_call sparkle:build-verifier-agent "run the tests")"

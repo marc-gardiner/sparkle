@@ -1,0 +1,5 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Fold 3 (v16.4.0, ROADMAP.md Phase 96): hooks/dispatch-record.sh takes the slug from a line-anchored `slug:` prompt line before the cwd's branch.
+cwd-branch-first	hooks/dispatch-record.sh	slug=$(line_slug)	slug=$(branch_slug)	tests/hooks/dispatch-record
+line-anchor-dropped	hooks/dispatch-record.sh	s/^[[:blank:]]*slug:	s/.*slug:	tests/hooks/dispatch-record
+cr-tolerance-dropped	hooks/dispatch-record.sh	"$HOOK_PROMPT" | tr -d '\r' \	"$HOOK_PROMPT" \	tests/hooks/dispatch-record
+last-slug-line-wins	hooks/dispatch-record.sh	[[:blank:]]*$/\1/p' | head -1	[[:blank:]]*$/\1/p' | tail -1	tests/hooks/dispatch-record
