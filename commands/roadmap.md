@@ -155,96 +155,15 @@ PR title, body, labels, and the mutating-change callout follow `${CLAUDE_PLUGIN_
 
 ---
 
-## Glossary Loader (Soft — Skippable When c4-glossary.md Missing)
+## Glossary Loader (skippable when there is no glossary)
 
-This step runs implicitly before any roadmap-edit work-dispatch step. Its purpose: enforce canonical naming from the c4 glossary in roadmap entries (feature names, persona references, action verbs).
+Run `${CLAUDE_PLUGIN_ROOT}/context/glossary-loader.md` before any roadmap edit, so feature names, persona references and action verbs use the
+canonical terms. For this command:
 
-**Procedure**:
-
-If `git show <metadata_branch>:.sparkle/c4/c4-glossary.md` fails (file absent on the metadata branch):
-- Log: "ℹ Glossary not built (run /sparkle:c4 to enable canonical-term enforcement). Proceeding without Naming Conventions context."
-- Skip this step.
-
-Otherwise:
-
-1. **Read** the glossary via `git show <metadata_branch>:.sparkle/c4/c4-glossary.md` and parse `## Canonical Terms` per-category tables + `## Bounded Contexts` table.
-2. **Scope**: system-wide (roadmap entries touch global vocabulary).
-3. **Build the Term Pack** capped at ~2KB:
-   - Top 30 most-frequent canonicals across all categories combined
-   - All rows in `## Bounded Contexts`
-   - Never drop bounded-context entries or `is_canonical_persona=true` roles when truncating
-4. **Inject** into all roadmap-edit prompts (or, if the command edits the roadmap directly without a subagent, prepend this Naming Conventions reminder to your own working context):
-
-```
-NAMING CONVENTIONS — use these exact forms in code, plans, specs, designs, tests:
-
-CANONICAL TERMS:
-  entity:     <Canonical> (preferred over: <variants>)
-  action:     <canonical> (preferred over: <variants>)
-  qualifier:  <canonical>
-  role:       <canonical> (canonical persona)
-  event:      <Canonical>
-
-BOUNDED CONTEXTS (term has component-specific meaning):
-  - In `<component>`, `<term>` = <definition>. Does NOT refer to <other component context>.
-
-NEW TERMS — if you introduce a term not listed here, flag it in your
-output with a structured block at the end:
-
-NEW_TERMS_INTRODUCED:
-  - term: <surface form>
-    category: <entity|action|qualifier|role|event>
-    context: <one-line where/why>
-    likely_synonym_of: <existing canonical OR `none`>
-```
-
-5. After the roadmap edit completes, search the produced text for `NEW_TERMS_INTRODUCED:`. If present, surface to the user:
-
-```
-⚠ N new term(s) introduced this run:
-  - <term> (<category>) — context: <context>
-    likely_synonym_of: <synonym or "none">
-
-  Run /sparkle:c4 --refresh-from glossary to ratify these into the
-  ubiquitous language, or proceed with current vocabulary.
-```
-
-The flag is informational — does NOT block the workflow.
-
----
-
-## Version Gate
-
-Before processing any operation, verify Sparkle compatibility.
-
-1. Use **Glob** to check if `.sparkle/sparkle-config.md` exists.
-
-2. **If sparkle-config.md does not exist:**
-   ```
-   SPARKLE VERSION UNKNOWN
-
-   No .sparkle/sparkle-config.md found.
-   Run /sparkle:ignite to set up or update Sparkle in this project.
-   ```
-   **STOP** — do not proceed.
-
-3. **If sparkle-config.md exists**: Read it and extract the `**Sparkle Version**` value.
-
-4. Read `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json` and extract the `version` value.
-
-5. **Compare versions** (major.minor only — patch differences are OK):
-   - If project major.minor matches plugin major.minor: **Continue** to operations.
-   - If project version is older:
-     ```
-     SPARKLE VERSION MISMATCH
-
-     Project Sparkle:  v[project_version]
-     Installed plugin:      v[plugin_version]
-
-     This project's Sparkle files predate the current release.
-     Run /sparkle:ignite to bring this project's Sparkle files to the latest format.
-     ```
-     **STOP** — do not proceed until the refresh is complete.
+- **Scope**: system-wide (roadmap entries touch global vocabulary).
+- **Inject into**: every roadmap-edit prompt or, when the command edits the roadmap without a
+  subagent, your own working context.
+- **New terms**: the text the edit produced.
 
 ---
 
@@ -519,7 +438,8 @@ Summary statistics are computed at `view` time — there is no stored Summary se
 
 **Display ends with:**
 ```
-Next likely: /sparkle:spec <feat-slug>   (first planned feature in <version>)
+Next likely: the first ready task of the first planned feature in <version> —
+             /sparkle:task <task-slug> (it drops spec) or /sparkle:spec <task-slug> (it keeps spec)
 ```
 
 #### Release Version

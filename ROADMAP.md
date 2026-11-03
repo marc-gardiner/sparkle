@@ -2457,6 +2457,10 @@ it.
       prose. What survives: the profile, plus content that lives nowhere else and the user has
       confirmed (personas; the stage / "adoption is the blocker" framing) as clearly-marked
       non-derived sections.
+- [ ] With them, cut the copies of their section layouts from
+      `context/build-steps/documentation-templates.md` (about 135 of its 369 lines repeat
+      `templates/architecture-template.md` and `technology-template.md`). Found in the
+      2026-11-03 surface prune and left for this phase, since the files it describes go here.
 - [ ] `context/memory-manifest.md` — rewrite the canonical structure around the profile;
       `commands/doctor.md` C8 / `--normalize` and the drift-classification rule follow.
       `templates/` — replace the four templates; `scripts/placeholder-scan.sh` retargets (§ Proof).

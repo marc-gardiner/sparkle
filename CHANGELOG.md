@@ -7,14 +7,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [17.0.0] - 2026-11-03
+
+Sparkle no longer stops you after every minor update: the version check now stops a command
+only when the project's Sparkle files are from an older **major** version, and every command
+runs it the same way. The `/sparkle:plan` and `/sparkle:ship` redirects are gone, which is why
+this is a major release. **Action:** run `/sparkle:ignite` once in each project to stamp 17.x;
+a project on 16.x is stopped until you do. Use `/sparkle:spec` and `/sparkle:close` in place of
+the two removed names. This is ROADMAP.md Phase 11 work (less surface).
+
 ### Added
 
+- **`context/glossary-loader.md`** — the glossary term-pack procedure, written once. `build`,
+  `design`, `roadmap`, `spec` and `task` each carried their own ~57-line copy, already
+  drifting in wording; each now keeps only what differs for it (scope, who receives the
+  block, where new terms are looked for). About 200 lines lighter; no behaviour change.
 - **`scripts/command-table-check.sh`** (repo-only): fails when `CLAUDE.md`'s `## Commands`
   table and `commands/*.md` disagree: a command file with no row, a row with no command file,
   a duplicated row, or a Purpose that differs from the file's `description:` (backticks
-  aside). `plan` and `ship` are named in the script as redirects; a "Moved to" file not on
-  that list, or a listed file that stopped being a redirect, fails. Its test runs it against
-  the real repo, so CI enforces it. Breaks of it are in `tests/mutants/command-table.tsv`.
+  aside). Every command file needs a row; with the redirects gone there is no exemption, and
+  a test proves a "Moved to" stub gets none. Its test runs it against the real repo, so CI
+  enforces it. Breaks of it are in `tests/mutants/command-table.tsv`.
+
+### Changed
+
+- **The version check is one step of the shared prologue** (`context/entry-lane.md`
+  § The version check), and it stops only on an older major version. Before, `brainstorm`,
+  `roadmap` and `spec` each carried a copy that stopped on any major.minor difference (so
+  near-daily), and no other command checked at all. `ignite` (it writes the stamp) and
+  `doctor` (it reports a missing one) skip it. A pre-release stamp such as the benchmark
+  fixture's `0.0.0-fixture` never stops a command.
+
+### Fixed
+
+- `commands/roadmap.md`'s `version activate` display suggested `/sparkle:spec <feat-slug>`;
+  spec takes a task slug. It now names the first ready task, as the plain display already did.
+- `commands/design.md`'s completion display printed a `Ledger:` line from the workflow graph
+  removed in 11.0.0. Gone.
+- Stale phase references: `context/canonical-taxonomy.md` cited Phase 21 for `max` effort; the
+  adversarial verifier and its step file cited Phase 25, now merged into Phase 63.
+
+### Removed
+
+- **`commands/plan.md` and `commands/ship.md`**, the redirect stubs left by 12.0.0. Use
+  `/sparkle:spec` and `/sparkle:close`.
 
 ## [16.5.0] - 2026-11-03
 

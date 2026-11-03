@@ -431,7 +431,7 @@ Manages the product roadmap with versions and features.
 ```
 
 #### `/sparkle:spec`
-The first stage of a `full` task. Writes the task file, spawns the **Spec Writer Agent** to draft the specification and its acceptance criteria from product context and the codebase, then plans the tests and the order of the work, and lints the result against the canonical taxonomy. It does not re-scope the task — Scout already sized it to one session. (`/sparkle:plan` is the old name; it prints a redirect.)
+The first stage of a `full` task. Writes the task file, spawns the **Spec Writer Agent** to draft the specification and its acceptance criteria from product context and the codebase, then plans the tests and the order of the work, and lints the result against the canonical taxonomy. It does not re-scope the task — Scout already sized it to one session. (`/sparkle:plan` was its name before 12.0.0.)
 
 #### `/sparkle:research`
 Runs a multi-source research run before planning or implementation. The command frames ambiguity first, fans out only the relevant research lanes, grades evidence, synthesizes ADOPT / BORROW / TRAP / DEFER verdicts, challenges high-stakes ADOPTs, and writes planning-ready artifacts to `.sparkle/research/`.
