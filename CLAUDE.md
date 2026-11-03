@@ -121,15 +121,15 @@ sparkle/
 │   ├── close/                   # /sparkle:close's sub-flows (merge-and-pr, trust-package, worktree + orphan cleanup, and the two advisory steps: ux-patterns freshness, structural observations)
 │   ├── phase-gates/             # The two largest phase-gate sections, split out (e2e-gate, reference-integrity); the other 8 stay in phase-gates.md
 │   ├── iron-law/                # iron-law.md phase 1's disclosed reference (reproduction-catalog: loop menu, flaky + perf routes)
-│   ├── entry-lane.md            # THE prologue every command runs — authored once, not restated
-│   ├── glossary-loader.md       # THE term-pack procedure five commands run before dispatch
+│   ├── preflight.md             # THE prologue every command runs — authored once, not restated
+│   ├── glossary-loader.md       # THE glossary-excerpt procedure five commands run before dispatch
 │   ├── iron-law.md              # THE debugging discipline every fix loop runs (+ its record)
 │   ├── branch-routing.md        # v2 branch routing, auto-branching, rolling admin PR
-│   ├── metadata-branch-sync.md  # dedicated sparkle-metadata lane + CI auto-sync contract
+│   ├── metadata-branch-sync.md  # dedicated sparkle-metadata branch + CI auto-sync contract
 │   ├── pr-conventions.md        # PR title prefixes, bodies, labels, CODEOWNERS
 │   ├── git-operations.md        # commit/push/worktree mechanics
 │   ├── discovery.md             # In-flight work index from git refs
-│   ├── memory-manifest.md       # Canonical Sparkle structure + drift classification (doctor C8/--normalize, ignite)
+│   ├── sparkle-manifest.md      # Canonical Sparkle structure + drift classification (doctor C8/--normalize, ignite)
 │   ├── slug-rules.md            # Canonical slug IDs (generation, collisions, immutability)
 │   ├── context-line.md          # Persistent context line (printed by every command)
 │   ├── scout.md                 # Scout: trace, measure, assign, gate, approve, commit the task graph
@@ -223,7 +223,7 @@ sparkle/
 │   ├── task-model.sh            # the task's model and effort from Scout's graph, and a warning when a user setting overrides them
 │   ├── reference-guard.sh       # every path the plugin's prose points at actually exists
 │   ├── structure-scan.sh        # structural measurement of a repo — Tier 0 half of the futures ledger
-│   ├── futures-ledger.sh        # appends one structural reading per archived task, reports trends
+│   ├── futures-ledger.sh        # appends one structural reading per closed task, reports trends
 │   ├── hello-world-check.sh     # pre-PR mechanical smoke over the Hello World benchmark fixture
 │   ├── lib/taxonomy-sets.sh     # shared reader for canonical-taxonomy.md's closed sets
 │   ├── lib/approved-graph.sh    # where Scout's approved graph is (tree, metadata branch, admin tip) and a task's fields in it; C6, step-dropped.sh and task-model.sh share it
@@ -395,9 +395,9 @@ A project that sets `universe_path` in `.sparkle/sparkle-config.md` gets its Sto
 
 ### One Prologue, Not Fifteen
 
-Every command runs the same entry sequence before it does anything — context line,
+Every command runs the same preflight before it does anything — context line,
 discovery, version check, clean-tree gate, slug resolution, branch sync, checkout, phase gate,
-agent-rules index. It is authored once in `context/entry-lane.md`; a command's own file
+agent-rules index. It is authored once in `context/preflight.md`; a command's own file
 carries only what is true of that command and not the others. A step whose condition does
 not apply (a read-only command needs no clean-tree check) is simply not run.
 
@@ -413,7 +413,7 @@ command that dies is run again, or the session is picked up with Claude Code's `
 ### Protected-Branch Hygiene (v2)
 Sparkle never commits or merges locally into a protected branch (invariant 5), backed by `hooks/protected-branch-guard.sh` as a local defense-in-depth backstop — not a replacement for GitHub branch protection, which a given consumer repo may or may not have configured. Every command runs discovery (fetch + in-flight branch index) first, refuses to operate over uncommitted Sparkle edits, reads Sparkle state via `git show <branch>:...`, and routes writes per `context/branch-routing.md` — feature work on `feature/<slug>`, admin operations on the rolling `chore/sparkle-admin` PR.
 
-### Dedicated Metadata Lane (teams)
+### Dedicated Metadata Branch (teams)
 Teams can route Sparkle bookkeeping through a fixed-name, unprotected `sparkle-metadata` branch that CI auto-syncs to the protected `pr_target` — keeping protected branches free of doc-only PR/deploy churn. Mode is derived from config; `/sparkle:ignite` proposes it and `/sparkle:doctor` verifies it. See `context/metadata-branch-sync.md`.
 
 ### Model Selection Strategy
@@ -498,11 +498,11 @@ command → agent → worktree → commit → PR-gate chain end to end.
 ### Adding Commands
 1. Create new `.md` file in `commands/`, with a `description:` frontmatter line
 2. Add its row to the `## Commands` table above, Purpose equal to that `description:` — `scripts/command-table-check.sh` fails otherwise
-3. Start it with "Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`". The command's own
-   file carries only what is true of that command and not the others: which entry-lane steps do
-   not apply to it and why (when the reason is not entry-lane's own table), its argument shape and
+3. Start it with "Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`". The command's own
+   file carries only what is true of that command and not the others: which preflight steps do
+   not apply to it and why (when the reason is not preflight's own table), its argument shape and
    usage error, which `phase-gates.md` section or sidecar its phase gate runs, and the work it does
-   after that. A fetch sequence, a clean-tree check or a rebase ladder belongs in the entry lane.
+   after that. A fetch sequence, a clean-tree check or a rebase ladder belongs in the preflight.
 4. Reference context files using `${CLAUDE_PLUGIN_ROOT}/context/...`
 
 ### Adding Context

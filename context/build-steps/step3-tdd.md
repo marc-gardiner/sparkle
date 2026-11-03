@@ -24,7 +24,7 @@ per `${CLAUDE_PLUGIN_ROOT}/context/cacheable-prompt-layout.md`:
 Your methodology is your **system prompt** (dispatched as `sparkle:build-tdd-agent`) — already
 loaded; do NOT read it from disk. For any task-specific docs you need (a user-journey doc,
 an `api-*-requirements.md`), issue those reads TOGETHER in ONE message (parallel calls),
-never one-per-turn (Rule 1). Do NOT read `standards.md` or the naming term pack —
+never one-per-turn (Rule 1). Do NOT read `standards.md` or the naming glossary excerpt —
 use the inline copies below (Rule 2).
 
 ## Output contract

@@ -44,7 +44,7 @@ echo "assumed_metadata_branch: $META"
 
 # ---- Clean-tree gate (invariant 7): uncommitted Sparkle edits in THIS worktree ----
 echo "=== STATUS ==="
-echo "porcelain_memory:"
+echo "porcelain_sparkle:"
 q git status --porcelain -- .sparkle/ | sed 's/^/  /'
 echo "porcelain_all_count: $(q git status --porcelain | wc -l | tr -d ' ')"
 
@@ -70,7 +70,7 @@ q git worktree list --porcelain | sed 's/^/  /'
 
 # ---- Sparkle presence / structure version ----
 echo "=== MB ==="
-[ -d .sparkle ] && echo "memory_exists: true" || echo "memory_exists: false"
+[ -d .sparkle ] && echo "sparkle_exists: true" || echo "sparkle_exists: false"
 [ -f CLAUDE.md ] && echo "claude_md_exists: true" || echo "claude_md_exists: false"
 [ -f .sparkle/sparkle-config.md ] && echo "project_config_present: true" || echo "project_config_present: false"
 [ -f .github/CODEOWNERS ] && echo "codeowners_present: true" || echo "codeowners_present: false"

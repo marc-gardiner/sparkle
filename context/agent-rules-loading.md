@@ -114,7 +114,7 @@ Skip rule loading if:
 
 ## Index Freshness — the rules-index check
 
-The entry lane's rules-index check (`entry-lane.md`) runs this before any command
+The preflight's rules-index check (`preflight.md`) runs this before any command
 dispatches an agent, in the active work item checkout (a regenerated index is a file the
 command writes, so it rides the work branch). It was restated in four places
 before Phase 7; this is the only copy.

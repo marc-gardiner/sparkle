@@ -38,7 +38,7 @@ byte-stable, first, cacheable across dispatches; the variable task data stays la
 | Document | Injected into | Source read once from |
 |---|---|---|
 | `standards.md` (Guiding Principles + Testing/Code-Org patterns) | TDD, Standards, Adversarial Verifier, Documentation | `git show <metadata_branch>:.sparkle/standards.md` |
-| `NAMING CONVENTIONS` term pack | TDD, Standards, Adversarial Verifier, Documentation | glossary loader (already once-per-command) |
+| `NAMING CONVENTIONS` glossary excerpt | TDD, Standards, Adversarial Verifier, Documentation | glossary loader (already once-per-command) |
 
 Conditional, task-specific docs (user-journey, `api-*-requirements.md`,
 `canonical-taxonomy.md`) are NOT pre-injected — the agent loads them itself (batched

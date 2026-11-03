@@ -3,7 +3,7 @@
 This file documents the technology stack, infrastructure, external services, and the commands that build and check this project. It serves as a reference for understanding technical decisions and helps maintain consistency across development phases.
 
 > Test commands do **not** live here — their single home is `.sparkle/standards.md` § Test
-> Execution Strategy, alongside how tests are written (see `context/memory-manifest.md`).
+> Execution Strategy, alongside how tests are written (see `context/sparkle-manifest.md`).
 > Component paths and languages live in `.sparkle/architecture.md` § Component Structure.
 
 ## Technology Stack

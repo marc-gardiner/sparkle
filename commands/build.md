@@ -57,13 +57,13 @@ and gate; the workers do the work.
 
 ```
 /sparkle:build <slug>  (this session)
-    ├─ Entry lane ...................... context line → discovery → clean tree → slug
+    ├─ Preflight ....................... context line → discovery → clean tree → slug
     │                                    → sync → checkout → Step 0.4 → phase gate → rules index
     ├─ Step 0.4  Earlier phases approved (asks any open phase gate first)
     ├─ Step 0.5  Worktree (inline; scripts/worktree-setup.sh only to create one)
     ├─ Step 1    Read the task; find the first unchecked phase
     ├─ Step 2    Read the task's graph entry; the task's model and effort
-    ├─ Loaders   Glossary term pack + SYSTEM PATTERNS, read once
+    ├─ Loaders   Glossary excerpt + SYSTEM PATTERNS, read once
     ├─ Step 3    build-tdd-agent ....................... RED → GREEN
     ├─ Step 7    7.0 affected tests (you) → build-verifier-agent (suite + build ∥ lint + spec)
     │            fix loop ⟲ ceiling 2 (I9)
@@ -79,7 +79,7 @@ and gate; the workers do the work.
 
 ## Entry
 
-**Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`**, in full, with
+**Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`**, in full, with
 Step 0.4 slotted in just before its phase gate. Deltas:
 
 - **Slug resolution** requires a slug: on an empty `$ARGUMENTS`, STOP with
@@ -256,7 +256,7 @@ Batch the two reads into one parallel turn
 stable prefix of the **TDD, Standards, Adversarial Verifier and Documentation** dispatches,
 so those agents do not each cold-read the same files (Rule 2).
 
-### Glossary term pack (skippable when there is no glossary)
+### Glossary excerpt (skippable when there is no glossary)
 
 Run `${CLAUDE_PLUGIN_ROOT}/context/glossary-loader.md`. For this command:
 

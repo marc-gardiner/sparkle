@@ -9,7 +9,7 @@ each command loads only the gate its invocation runs.
 
 ## Phase Gate: /sparkle:verify
 
-**Runs at**: the phase gate (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
+**Runs at**: the phase gate (`${CLAUDE_PLUGIN_ROOT}/context/preflight.md`)
 
 **Checks** (hard blocks — STOP with the error block if any fail):
 

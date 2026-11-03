@@ -391,7 +391,7 @@ parts:
   version of "check preconditions, sync the branch, resolve the slug" in its own numbering
   scheme; that's gone. It's one chain now — context line, discovery, version check, clean-tree
   check, slug resolution, branch sync, checkout, phase gate, agent-rules index — written once in
-  [`context/entry-lane.md`](../context/entry-lane.md). A step that doesn't apply to a
+  [`context/preflight.md`](../context/preflight.md). A step that doesn't apply to a
   command (a read-only command needs no clean-tree check) is simply not run.
 - **Everything past the prologue is branch-scoped.** A build step reads
   `context/build-steps/step<N>-*.md` (for example `step3-tdd.md`) only for the step it's

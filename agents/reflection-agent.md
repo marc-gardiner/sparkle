@@ -374,7 +374,7 @@ List any rules from `.sparkle/agent-rules/_learned/` (read via `git show <metada
 
 **Overall Workflow Effectiveness**: ✅ Highly Effective / ⚠️ Moderately Effective / ❌ Needs Improvement
 
-**Recommendation**: [Ready to archive / Needs follow-up / Other]
+**Recommendation**: [Ready to close / Needs follow-up / Other]
 ```
 
 ## Guidelines for High-Quality Reflections
@@ -401,6 +401,6 @@ Save your reflection to:
 .sparkle/reflection/<slug>-reflection.md
 ```
 
-Write it in the active feature-branch checkout and commit it to that branch — it reaches `metadata_branch` via the archive PR (invariant 5).
+Write it in the active feature-branch checkout and commit it to that branch — it reaches `metadata_branch` via the close-out PR (invariant 5).
 
 Use the structure above as your template.

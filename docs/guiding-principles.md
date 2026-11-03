@@ -56,7 +56,7 @@ New prose — a code comment, an agent instruction, a skill's markdown — state
 
 **Why**: Context that could be a file reference instead of inline text pays its cost on every subsequent turn, not just once.
 
-**How to check it holds**: Confirm state is checkpointed at boundaries (phase start/end), not reprinted every step. Confirm a subagent that produces a long report writes it somewhere and returns a summary, not the report itself. Ask, for any file being read into context: would a script produce the same answer without holding the file's content at all? And for any conditional load — a section that only applies to some invocations — confirm the case where it doesn't apply is a condition that can be decided without the read (the way `context/entry-lane.md` § When a step does not apply names each step's condition) and not a full read that ends in "nothing to do here."
+**How to check it holds**: Confirm state is checkpointed at boundaries (phase start/end), not reprinted every step. Confirm a subagent that produces a long report writes it somewhere and returns a summary, not the report itself. Ask, for any file being read into context: would a script produce the same answer without holding the file's content at all? And for any conditional load — a section that only applies to some invocations — confirm the case where it doesn't apply is a condition that can be decided without the read (the way `context/preflight.md` § When a step does not apply names each step's condition) and not a full read that ends in "nothing to do here."
 
 ### Isolate — delegate token-heavy or mechanical work, but only when it pays for itself
 
@@ -193,7 +193,7 @@ whether every sentence in it earns its place.
 ### 1. A context pointer is judged by its wording, not its target
 
 **Principle**: A context pointer — a `Read: ...` line, a skill description, a row in
-`entry-lane.md` naming a doc — is judged by whether its wording gets the right reader to
+`preflight.md` naming a doc — is judged by whether its wording gets the right reader to
 the right material, not by whether the target file itself is well organized. A pointer
 does two jobs: state what the material is, and name the distinct branches (cases) that
 should trigger reaching it. Two pointers naming different words for the same branch are
@@ -201,14 +201,14 @@ one branch written twice, not two.
 
 **Why**: The source skill calls a weakly worded pointer to a must-have target a variance
 bug — sharpen the wording first, and inline the material only if sharpening fails.
-Sparkle already runs the structural half of this well (`context/entry-lane.md`'s
+Sparkle already runs the structural half of this well (`context/preflight.md`'s
 per-step conditions, `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step*.md`'s "read ONLY the
 file for the step you are executing"), but a pointer's *wording* has never been the
 audited thing on its own terms, separately from whether the target exists and resolves
 (already covered by `scripts/reference-guard.sh`).
 
 **How to check it holds**: For a pointer that always loads (a skill description, an
-entry-lane row, a step-table cell), does its wording front-load the trigger word rather
+preflight row, a step-table cell), does its wording front-load the trigger word rather
 than bury it in a subordinate clause? Does it name one branch per distinct case, or
 repeat one case under two phrasings? For a `Read: ${CLAUDE_PLUGIN_ROOT}/context/...`
 instruction, does the surrounding sentence say what is at the target and why to go
