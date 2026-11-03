@@ -87,5 +87,5 @@ deleting the heading.
 
 **No new judgement.** Everything here is a field read from an artifact and a citation. The one
 place discretion enters — whether a reflection debt item is worth a `Not covered` line — is
-already the close-out's call (`commands/close.md` § Promote Structural Observations); reuse its outcome, don't
+already the close-out's call (`context/close/structural-observations.md`); reuse its outcome, don't
 re-decide it.
