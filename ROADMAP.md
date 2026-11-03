@@ -55,7 +55,7 @@ The front groups may need a test project bigger than Hello World (Phase 14).
 | # | Phase | Why here |
 |---:|---|---|
 | | **Sparkle's own quality** | |
-| 1 | 54 — Bug-hunt remediation | `shellcheck` and Windows in CI, and fold `tests/bug-hunt/` into the suite. |
+| 1 | 54 — Bug-hunt remediation | A `shellcheck` gate in CI. |
 | 2 | 85 — BUG-42 | One open low-confidence note in a hook. |
 | 3 | 68 — Golden-output evals for the Haiku roster | Regression checks for the agents that run on the cheapest model. |
 | 4 | 82 — Grounding guard (+ 39) | Checks that what an agent cites exists and says what it claims. Citation staleness first. |
@@ -1727,15 +1727,6 @@ proposed fix as a hypothesis, not an instruction.
       suite against that image first, then add the job. Until then `tests/README.md`
       states plainly that Windows is unverified by CI.
 
-- [ ] **Dissolve `tests/bug-hunt/`.** Now unblocked and deliberately not bundled into
-      PR5. Every gate is gone — all 30 defects shipped, `bug_gate` is deleted, and the
-      tree is green un-gated — so by `tests/README.md`'s own rule the directory has
-      served its purpose: the cases belong in `tests/scripts/` and `tests/hooks/` beside
-      their siblings, and `gate.sh`'s remaining fixtures (`mk_bare_repo`,
-      `mk_sparkle_repo`, `run_hook`, `current_branch`) belong in `tests/lib/assert.sh`.
-      Kept separate because relocating 72 passing cases is a test-layout change with its
-      own regression risk, and doing it inside a fix PR buries the fixes it ships with.
-
 **Areas the sweep did not cover**, so a second pass has a starting point rather than
 re-deriving one: `scripts/lib/*.awk` (Scout's graph and task-phase parsers, written after the hunt),
 
@@ -2332,8 +2323,8 @@ substitute for the real dispatch, which is still open below.
       A reported finding matches an expected one when the file is the same and the lines fall
       within a window (it uses 5); the score is precision (found real ones over everything it
       flagged) and recall (found real ones over all the real ones), per review lane. It never
-      gates anything. Sparkle has a ready source of true positives: each fixed defect in
-      `tests/bug-hunt/` is a real bug with a known pre-fix commit. Start with five cases.
+      gates anything. Sparkle has a ready source of true positives: each fixed `BUG-` case in
+      `tests/hooks/`, `tests/scripts/` and `tests/tools/` is a real bug with a known pre-fix commit. Start with five cases.
       Findings that match nothing are listed for a human to label, and left out of precision.
 
 ---

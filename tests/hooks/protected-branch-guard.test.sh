@@ -249,10 +249,11 @@ t "a flag merely containing 'force' as a substring (e.g. --force-color) does not
 # Each case below was red against the hook as it stood, and each has a control
 # beside it asserting the neighbouring correct behaviour.
 
-# protected_repo — a repo on its initial branch, which its config protects.
+# protected_repo [dir-infix] — a repo on its initial branch, which its config
+# protects. The infix is passed to mk_repo, for cases about the repo's path.
 protected_repo() {
   local r b
-  r=$(mk_repo)
+  r=$(mk_repo "${1:-}")
   b=$(git -C "$r" symbolic-ref --short HEAD)
   mkdir -p "$r/.sparkle"
   printf 'protected_branches: [%s]\n' "$b" > "$r/.sparkle/sparkle-config.md"
@@ -344,3 +345,116 @@ t "BUG-66: a relative 'cd' is resolved against the payload's cwd"
 t "BUG-66 control: 'cd <feature worktree> && git commit' from a protected cwd is allowed"
   run_hook "cd \"$F66\" && git commit -m x" "$P66"
   expect_exit 0
+
+# === Bug-hunt regression cases ============================================
+# Moved here from tests/bug-hunt/ (ROADMAP.md Phase 54). Each BUG-id is a
+# defect from the 2026-08-28 or 2026-09-26 bug hunt, fixed and recorded in
+# CHANGELOG.md; each case keeps the control beside it.
+
+# ---------------------------------------------------------------------------
+# BUG-01  protected-branch-guard.sh — FIXED, kept as a regression test
+#
+# VERB used to be derived by grepping VERB_MATCH — which INCLUDES the
+# `-C <path>` argument — for the words "merge"/"rebase"/"push", so a worktree
+# path containing one of those words mis-typed the verb. For "push" and
+# "rebase" the guard then took the section-3 branch and `exit 0`d, leaving
+# invariant 1 ("never commit into a protected branch") unenforced entirely.
+#
+# Sparkle reached this on its own happy path: a build (then run by its orchestrator agent) commits
+# with `git -C "$WT"`, and $WT is named after the task slug — so a task called
+# add-push-notifications or rebase-cleanup silently disabled the guard.
+#
+# The verb is now read from the subcommand token at the end of each match.
+# ---------------------------------------------------------------------------
+
+t "BUG-01: a commit onto a protected branch is blocked (worktree path contains 'push')"
+  repo=$(protected_repo "push-service")
+  run_hook "git -C $repo commit -m x" "$repo"
+  expect_exit 2
+  expect_out "protected_branches"
+
+t "BUG-01: a commit onto a protected branch is blocked (worktree path contains 'rebase')"
+  repo=$(protected_repo "rebase-cleanup")
+  run_hook "git -C $repo commit -m x" "$repo"
+  expect_exit 2
+  expect_out "protected_branches"
+
+t "BUG-01 control: the same commit under an ordinary path IS blocked"
+  repo=$(protected_repo "ordinary")
+  run_hook "git -C $repo commit -m x" "$repo"
+  expect_exit 2
+
+t "BUG-01: the blocked verb is reported as the verb actually run"
+  # A path containing "merge" still blocks, but names the wrong operation —
+  # the same mis-typing, visible in the message rather than in the exit code.
+  repo=$(protected_repo "merge-helper")
+  run_hook "git -C $repo commit -m x" "$repo"
+  expect_out "blocked a commit"
+
+# ---------------------------------------------------------------------------
+# BUG-10  protected-branch-guard.sh:105
+#
+# The rolling-branch check is `grep -qF "$b"` against the WHOLE command, so any
+# branch name that merely CONTAINS "chore/sparkle-admin" or "sparkle-metadata"
+# is treated as the shared branch itself. This gate has no override, so a
+# force-push to a legitimately different branch cannot be completed at all.
+# ---------------------------------------------------------------------------
+
+t "BUG-10: force-pushing 'sparkle-metadata-backup' is not blocked as 'sparkle-metadata'"
+  repo=$(protected_repo "rolling")
+  git -C "$repo" checkout -q -b feature/x
+  run_hook "git -C $repo push --force origin sparkle-metadata-backup" "$repo"
+  expect_exit 0
+
+t "BUG-10 control: force-pushing the real 'sparkle-metadata' IS blocked"
+  repo=$(protected_repo "rolling2")
+  git -C "$repo" checkout -q -b feature/x
+  run_hook "git -C $repo push --force origin sparkle-metadata" "$repo"
+  expect_exit 2
+
+# ---------------------------------------------------------------------------
+# BUG-31  hooks/protected-branch-guard.sh:72 — FIXED, kept as a regression test
+#
+# The same narrow VERB_MATCH as secrets-scan-guard.sh had: any global git flag
+# other than `-C <path>` hid the commit from the hook. The full write-up is
+# beside BUG-31's cases in tests/hooks/secrets-scan-guard.test.sh.
+# ---------------------------------------------------------------------------
+
+t "BUG-31: protected-branch-guard.sh still blocks a commit carrying a global git flag"
+  repo=$(protected_repo "globalflag2")
+  run_hook "git -c user.name=x -C $repo commit -m x" "$repo"
+  expect_exit 2
+  expect_out "protected_branches"
+
+t "BUG-31 control: the same commit with no global flag IS blocked"
+  repo=$(protected_repo "noglobalflag2")
+  run_hook "git -C $repo commit -m x" "$repo"
+  expect_exit 2
+  expect_out "protected_branches"
+
+# ---------------------------------------------------------------------------
+# BUG-32  hooks/protected-branch-guard.sh:111 — FIXED, kept as a regression test
+#
+# Force-push detection used to be:
+#   grep -qE -- '(^|[[:space:]])(-f|--force|--force-with-lease)([[:space:]=]|$)'
+# `-f` was only matched as a standalone token. The combined short-flag form
+# `-uf` (set-upstream + force in one token, an entirely ordinary git idiom)
+# did not match `-f` bounded by whitespace on both sides, so IS_FORCE_PUSH
+# stayed 0 and the whole rolling-branch force-push block (section 3) was
+# skipped — the command fell through to the bare `[ "$VERB" = "push" ] &&
+# exit 0` and the force-push on a shared rolling branch was allowed.
+# ---------------------------------------------------------------------------
+
+t "BUG-32: a combined '-uf' force-push to a rolling branch is blocked"
+  repo=$(protected_repo "combinedflag")
+  git -C "$repo" checkout -q -b feature/x
+  run_hook "git -C $repo push -uf origin chore/sparkle-admin" "$repo"
+  expect_exit 2
+  expect_out "force-push"
+
+t "BUG-32 control: '--force' (unambiguous long flag) to the same branch IS blocked"
+  repo=$(protected_repo "longflag")
+  git -C "$repo" checkout -q -b feature/x
+  run_hook "git -C $repo push --force origin chore/sparkle-admin" "$repo"
+  expect_exit 2
+  expect_out "force-push"

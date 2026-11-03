@@ -339,3 +339,63 @@ t "not-a-gate: a crossing routes to a roadmap item, not a task"
   row "$led" 70 1 940 9
   run_ledger "$led" check
   expect_out "open a roadmap item per crossing"
+
+# === Bug-hunt regression cases ============================================
+# Moved here from tests/bug-hunt/ (ROADMAP.md Phase 54). Each BUG-id is a
+# defect from the 2026-08-28 or 2026-09-26 bug hunt, fixed and recorded in
+# CHANGELOG.md; each case keeps the control beside it.
+
+# ---------------------------------------------------------------------------
+# BUG-30  scripts/futures-ledger.sh:163 vs scripts/structure-scan.sh:122
+#
+# structure-scan already answers "is a file at roughly twice the limit?" and
+# publishes it as HUGE_FILES=, derived from the run's own --source-line-limit.
+# futures-ledger parses that key into SCAN_HUGE_FILES (line 62) and then never
+# reads it: T2 is re-derived from MAX_LINES against a hardcoded 900.
+#
+# So for any project whose line limit is not the default 500, T2 — described in
+# its own comment as "the leverage point the phase is built around" — cannot
+# fire. Verified: a 400-line file under a 200-line limit gives HUGE_FILES=1 and
+# no threshold at all.
+# ---------------------------------------------------------------------------
+
+t "BUG-30: T2 fires when the scanner itself reports a file at twice the limit"
+  repo=$(mktemp -d "$TEST_TMP/scan3.XXXXXX")
+  mkdir -p "$repo/src"
+  for n in $(seq 400); do echo "x = $n"; done > "$repo/src/big.py"
+  {
+    git -C "$repo" init -q -b main
+    git -C "$repo" config user.email "test@example.invalid"
+    git -C "$repo" config user.name "Sparkle Test"
+    git -C "$repo" add -A
+    git -C "$repo" commit -qm baseline
+  } >/dev/null 2>&1
+
+  scan="$TEST_TMP/scan-out.txt"
+  bash "$SCAN_SH" "$repo" --source-line-limit 200 > "$scan" 2>&1
+  # Precondition: the scanner agrees the file is huge for THIS project's limit.
+  huge=$(sed -n 's/^HUGE_FILES=//p' "$scan")
+  if [ "${huge:-0}" -lt 1 ]; then
+    STATUS=1; OUTPUT="fixture no longer reproduces: HUGE_FILES=$huge"
+    expect_exit 0
+  else
+    OUTPUT=$(bash "$LEDGER_SH" "$TEST_TMP/ledger.md" check "$scan" 2>&1)
+    STATUS=$?
+    expect_out "T2-file-at-leverage-size"
+  fi
+
+t "BUG-30 control: at the default limit a 1000-line file does fire T2"
+  repo=$(mktemp -d "$TEST_TMP/scan4.XXXXXX")
+  mkdir -p "$repo/src"
+  for n in $(seq 1000); do echo "x = $n"; done > "$repo/src/big.py"
+  {
+    git -C "$repo" init -q -b main
+    git -C "$repo" config user.email "test@example.invalid"
+    git -C "$repo" config user.name "Sparkle Test"
+    git -C "$repo" add -A
+    git -C "$repo" commit -qm baseline
+  } >/dev/null 2>&1
+  scan="$TEST_TMP/scan-out2.txt"
+  bash "$SCAN_SH" "$repo" > "$scan" 2>&1
+  run_cmd bash "$LEDGER_SH" "$TEST_TMP/ledger2.md" check "$scan"
+  expect_out "T2-file-at-leverage-size"

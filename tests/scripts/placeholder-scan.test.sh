@@ -184,3 +184,34 @@ t "BUG-78 control: a placeholder that lives only INSIDE the comment is not count
   cp "$TEST_TMP/b78c.tpl.md" "$TEST_TMP/b78c.md"
   run_cmd bash "$PS78" "$TEST_TMP/b78c.md" "$TEST_TMP/b78c.tpl.md"
   expect_exit 0
+
+# === Bug-hunt regression cases ============================================
+# Moved here from tests/bug-hunt/ (ROADMAP.md Phase 54). Each BUG-id is a
+# defect from the 2026-08-28 or 2026-09-26 bug hunt, fixed and recorded in
+# CHANGELOG.md; each case keeps the control beside it.
+
+# ---------------------------------------------------------------------------
+# BUG-09  placeholder-scan.sh:63
+#
+# has_placeholder is documented as excluding markdown links: "a [bracketed]
+# span not immediately followed by '(', so a markdown link [text](url) is not
+# mistaken for one". The regex is `\[[^]]+\](\(|$|[^(])` -- whose first
+# alternative is the very '(' the comment says to exclude, so it matches
+# everything. Code and comment say opposite things.
+# ---------------------------------------------------------------------------
+
+t "BUG-09: a markdown link is not counted as an unfilled placeholder"
+  mkdir -p "$TEST_TMP/ps"
+  printf '# Doc\n\nSee [the guide](https://example.com/guide) for details.\n' \
+    > "$TEST_TMP/ps/x-template.md"
+  cp "$TEST_TMP/ps/x-template.md" "$TEST_TMP/ps/x.md"
+  run_cmd bash "$PLACEHOLDER_SCAN" "$TEST_TMP/ps/x.md" "$TEST_TMP/ps/x-template.md"
+  expect_exit 0
+  expect_out "no unfilled template lines"
+
+t "BUG-09 control: a real bracketed placeholder is still counted"
+  mkdir -p "$TEST_TMP/ps2"
+  printf '# Doc\n\n**Uptime Target**: [SLA, e.g. 99.9%%]\n' > "$TEST_TMP/ps2/y-template.md"
+  cp "$TEST_TMP/ps2/y-template.md" "$TEST_TMP/ps2/y.md"
+  run_cmd bash "$PLACEHOLDER_SCAN" "$TEST_TMP/ps2/y.md" "$TEST_TMP/ps2/y-template.md"
+  expect_exit 1

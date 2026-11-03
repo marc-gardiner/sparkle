@@ -438,3 +438,42 @@ t "I9: a batch- log left by a build from before v16.3.4 has no ceiling now; I1-I
   run_guard "$TEST_TMP"/batch-old-iter-*.md
   expect_exit 1
   expect_out "I2 root-cause"
+
+# === Bug-hunt regression cases ============================================
+# Moved here from tests/bug-hunt/ (ROADMAP.md Phase 54). Each BUG-id is a
+# defect from the 2026-08-28 or 2026-09-26 bug hunt, fixed and recorded in
+# CHANGELOG.md; each case keeps the control beside it.
+
+# ---------------------------------------------------------------------------
+# BUG-11  investigation-guard.sh:185
+#
+# The I8 sort key is built with `printf '%05d' "$n"`, and bash's printf reads a
+# zero-padded argument as octal -- so iteration 08 and 09 are rejected as
+# "invalid octal number", collapse to 0, and sort BEFORE every earlier
+# iteration. I8 then names the wrong log as the offender, which is the one
+# thing the operator acts on: it says escalate at iteration 7 when iteration 8
+# is what re-broke.
+# ---------------------------------------------------------------------------
+
+write_iter_log() { # write_iter_log <path> <repro>
+  printf 'Fix Applied: yes\nRoot Cause: a stale cache entry\nFalsifying Observation: the cache key differs\nReproduction: %s\n' \
+    "$2" > "$1"
+}
+
+t "BUG-11: I8 names the later iteration, not the earlier one, and logs no printf error"
+  mkdir -p "$TEST_TMP/iter"
+  write_iter_log "$TEST_TMP/iter/loop-iter-07.md" "pytest -k alpha"
+  write_iter_log "$TEST_TMP/iter/loop-iter-08.md" "pytest -k alpha"
+  run_cmd bash "$INVESTIGATION_GUARD" \
+    "$TEST_TMP/iter/loop-iter-07.md" "$TEST_TMP/iter/loop-iter-08.md"
+  expect_exit 1
+  expect_out "loop-iter-08.md reproduces the identical failure"
+  expect_no_out "invalid octal number"
+
+t "BUG-11 control: unpadded iteration numbers name the later log correctly"
+  mkdir -p "$TEST_TMP/iter2"
+  write_iter_log "$TEST_TMP/iter2/loop-iter-7.md" "pytest -k alpha"
+  write_iter_log "$TEST_TMP/iter2/loop-iter-8.md" "pytest -k alpha"
+  run_cmd bash "$INVESTIGATION_GUARD" \
+    "$TEST_TMP/iter2/loop-iter-7.md" "$TEST_TMP/iter2/loop-iter-8.md"
+  expect_out "loop-iter-8.md reproduces the identical failure"
