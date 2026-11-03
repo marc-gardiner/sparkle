@@ -225,7 +225,7 @@ Phase 18b. Known validator gaps are listed in the trust package's `### Not cover
 
 **Check if user journey document exists:**
 ```
-IF .sparkle/creative/<slug>-*-user-journey.md exists for this feature (in the feature-branch checkout):
+IF .sparkle/design/<slug>-*-user-journey.md exists for this feature (in the feature-branch checkout):
     → Load the acceptance criteria section
     → Verify each "MUST" criterion
     → Report which criteria pass/fail

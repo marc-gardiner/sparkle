@@ -15,13 +15,13 @@ each command loads only the gate its invocation runs.
 
 1. **Journey file exists**
    - If `--journey <id>` passed: use **Glob** for `.sparkle/e2e-journeys/<id>.md`
-   - If a task slug passed: per `/sparkle:verify` Step 0 resolution order — check `creative/<slug>-*-user-journey.md`, then `e2e-journeys/<feat-slug>.md`
+   - If a task slug passed: per `/sparkle:verify` Step 0 resolution order — check `design/<slug>-*-user-journey.md`, then `e2e-journeys/<feat-slug>.md`
    - If NOT found:
      ```
      PHASE GATE FAILED: No journey file found for [<slug> | journey-id].
 
      E2E requires a documented user journey to walk. Searched (in order):
-       - .sparkle/creative/<slug>-*-user-journey.md
+       - .sparkle/design/<slug>-*-user-journey.md
        - .sparkle/e2e-journeys/<feat-slug>.md
 
      Resolution:

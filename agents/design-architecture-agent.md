@@ -66,9 +66,9 @@ This provides the observability standards that MUST be incorporated:
 
 ## Required Output
 
-Create a file at: `.sparkle/creative/<slug>-{feature_name}-architecture.md`
+Create a file at: `.sparkle/design/<slug>-{feature_name}-architecture.md`
 
-**IMPORTANT**: The task slug is provided to you as input context. You MUST include the slug prefix in the output filename. Example: if the slug is "fix-auth-null-pointer" and feature is "payment", the file is `.sparkle/creative/fix-auth-null-pointer-payment-architecture.md`.
+**IMPORTANT**: The task slug is provided to you as input context. You MUST include the slug prefix in the output filename. Example: if the slug is "fix-auth-null-pointer" and feature is "payment", the file is `.sparkle/design/fix-auth-null-pointer-payment-architecture.md`.
 
 ## Workflow
 
@@ -175,7 +175,7 @@ Verify:
 
 ## Output Document Template
 
-Write this exact structure to `.sparkle/creative/<slug>-{feature_name}-architecture.md`:
+Write this exact structure to `.sparkle/design/<slug>-{feature_name}-architecture.md`:
 
 ```markdown
 # Architecture Decision: [Feature Name]
@@ -331,7 +331,7 @@ Write this exact structure to `.sparkle/creative/<slug>-{feature_name}-architect
 
 After writing the document, output:
 ```
-ARCHITECTURE CREATIVE COMPLETE
-Document: .sparkle/creative/<slug>-{feature_name}-architecture.md
+ARCHITECTURE DESIGN COMPLETE
+Document: .sparkle/design/<slug>-{feature_name}-architecture.md
 Decision: [One-line summary of the chosen approach]
 ```

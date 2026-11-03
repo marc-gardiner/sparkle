@@ -30,19 +30,19 @@ Resolution options:
 
 ### Task File → Creative Documents
 
-**When**: A command reads a task file and encounters creative phase references marked as complete.
+**When**: A command reads a task file and encounters design decision references marked as complete.
 
-**Check**: For each creative phase marked `[x]` in `## Creative Phases`, verify the corresponding file exists on the branch tip: `git ls-tree <branch> --name-only .sparkle/creative/` filtered for `<slug>-*`.
+**Check**: For each design decision marked `[x]` in `## Design Decisions`, verify the corresponding file exists on the branch tip: `git ls-tree <branch> --name-only .sparkle/design/` filtered for `<slug>-*`.
 
 **If missing**:
 ```
-REFERENCE ERROR: <slug> has creative phase "[phase name]" marked complete,
-but no corresponding document found in .sparkle/creative/ on <branch>.
+REFERENCE ERROR: <slug> has design decision "[phase name]" marked complete,
+but no corresponding document found in .sparkle/design/ on <branch>.
 
-Expected pattern: .sparkle/creative/<slug>-*-[type].md
+Expected pattern: .sparkle/design/<slug>-*-[type].md
 
 Resolution options:
-- Re-run the creative phase: /sparkle:design <slug>
+- Re-run the design decision: /sparkle:design <slug>
 - Unmark the phase in the task file if it was not actually completed
 ```
 **STOP** — do not proceed.

@@ -38,7 +38,7 @@ Exact names — all lower-case, kebab-case where multi-word, `.md` extension:
 | `tasks/` | `<slug>.md` per task (the listing IS the registry) | `.gitkeep` |
 | `roadmap/` | `<feat-slug>.md` per feature | `.gitkeep` |
 | `roadmap/versions/` | `<version-slug>.md` per version | `.gitkeep` |
-| `creative/` | `<slug>-<feature>.md` design docs, written by `/sparkle:design` | `.gitkeep` |
+| `design/` | `<slug>-<feature>.md` design docs, written by `/sparkle:design` | `.gitkeep` |
 | `research/` | `/sparkle:research` artifacts, all prefixed `<work-slug>-`: the `-options-analysis.md` verdict artifact plus its `-framing`, `-staging-*-evidence-brief`, `-DRP-*`, `-decisions-pending` and `-handoff` files, and `_interrupted/` | optional (research projects) |
 | `reflection/` | `<slug>-reflection.md`, and `<slug>-capture.md` written by `/sparkle:verify` | `.gitkeep` |
 | `completed/` | `<slug>-*.md` completed-task close-out docs | `.gitkeep` |
@@ -47,12 +47,12 @@ Exact names — all lower-case, kebab-case where multi-word, `.md` extension:
 | `c4/` | C4 docs + `c4-manifest.md` | optional (C4 projects) |
 | `.local/` | advisory cache, incl. `.local/learning/` — Learner Loop SBOM/toolchain/skill-map (`docs/learner-loop-design.md` § 6, `context/ignite/sbom-init.md`) | **gitignored** — never tracked, no `.gitkeep` |
 
-**`creative/` keeps its name, and that is a decision rather than an oversight.**
+**`design/` keeps its name, and that is a decision rather than an oversight.**
 `/sparkle:creative` became `/sparkle:design` in v6.0.0, so the directory no longer
 matches the command that writes it. Renaming it looks like a one-line fix and is
 not: the directory is one member of a task-file *schema* cluster —
-`## Creative Phases` and `**Creative Phase Required**` are entries in
-`taxonomy://TASK_SECTIONS` and `taxonomy://CREATIVE_PHASE_TYPE`, enforced by
+`## Design Decisions` and `**Design Required**` are entries in
+`taxonomy://TASK_SECTIONS` and `taxonomy://DESIGN_TYPE`, enforced by
 `scripts/taxonomy-lint.sh`, which gates `/sparkle:spec` and `/sparkle:build`.
 Renaming the directory alone splits one vocabulary across two names; renaming
 the cluster invalidates every task file ever written, through a hard gate rather

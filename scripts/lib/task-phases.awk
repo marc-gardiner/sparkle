@@ -9,7 +9,7 @@
 #                                  still the template's `[...]` placeholder
 #   B <n>                          a Trust Ledger block for phase <n>
 #   V <n> <verdict>                that block's phase_gate verdict (empty when it has none)
-#   D                              an unticked `## Creative Phases` line that is not the
+#   D                              an unticked `## Design Decisions` line that is not the
 #                                  template's `[Architecture | ...]` placeholder
 #
 # The Trust Ledger's own example block (`- phase: [N]`) is not a phase: only a numeric
@@ -32,7 +32,7 @@ sec == "Implementation Roadmap" && sub3 == "Phases" && /^[[:space:]]*[-*] \[[ xX
   print "P\t" n "\t" t "\t" tmpl
   next
 }
-sec == "Creative Phases" && /^[[:space:]]*[-*] \[ \] / {
+sec == "Design Decisions" && /^[[:space:]]*[-*] \[ \] / {
   rest = $0; sub(/^[[:space:]]*[-*] \[ \] /, "", rest)
   if (rest !~ /^\[/) print "D"
   next
