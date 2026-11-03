@@ -7,7 +7,7 @@ A Claude Code plugin implementing an agentic build workflow with structured task
 This plugin provides a complete development workflow system for Claude Code with:
 - **Slash commands** for task lifecycle management (one `/sparkle:go` entrypoint, one `/sparkle:brainstorm` conversational entrypoint + explicit aliases; `/sparkle:ignite` carries subcommands)
 - **Scout** — splits a request into a human-approved graph of session-sized tasks, each with a measured token budget and the steps it keeps or drops
-- **Subagent delegation** to specialized agents, to prevent context window overflow
+- **Subagent delegation** — each command's session runs the steps and hands each step's work to a specialized agent, to prevent context window overflow
 - **TDD enforcement**, then one run of the affected tests
 - **Progressive context loading** to minimize token usage
 - **A plan view** — which tasks are done, in progress (and by whom), ready or blocked, read from git
@@ -73,7 +73,6 @@ sparkle/
 │   ├── task.md            # Scout a request into tasks; start a no-spec task
 │   └── verify.md          # Run the finished work the way a user would (the one verify job)
 ├── agents/                 # Subagent methodologies
-│   ├── build-orchestrator-agent.md   # runs one /sparkle:build phase pipeline as a subagent
 │   ├── build-tdd-agent.md            # fused test-writer + coding (RED→GREEN); Iron Law on fix-loop re-entry
 │   ├── build-verifier-agent.md       # Step 7 integration verify (test/build/lint)
 │   ├── build-standards-agent.md            # Step 8a: rules / security / architecture conformance (conformance half of the old code reviewer)
@@ -130,7 +129,7 @@ sparkle/
 │   ├── context-line.md          # Persistent context line (printed by every command)
 │   ├── scout.md                 # Scout: trace, measure, assign, gate, approve, commit the task graph
 │   ├── canonical-taxonomy.md    # Task-type vocabulary the linter enforces
-│   ├── capability-shapes.md     # The seven capability shapes + every agent's; read by agent-registry-guard --map
+│   ├── capability-shapes.md     # The six capability shapes + every agent's; read by agent-registry-guard --map
 │   ├── taxonomy-linter.md       # Contract for scripts/taxonomy-lint.sh (rules T-001…T-008)
 │   ├── acceptance-criteria-requirements.md  # What a testable AC must contain
 │   ├── phase-gates.md           # The gate each build phase must clear
@@ -307,7 +306,7 @@ an optional deeper look.
 The plugin spawns specialized subagents for complex work:
 
 ### Build Agents
-- **Build Orchestrator** - Runs one `/sparkle:build` phase pipeline (Steps 0.5–11) as a subagent, dispatching the workers below
+The `/sparkle:build` session runs one phase's pipeline (Steps 0.5–12) itself and dispatches these; no agent dispatches another (v16.4.0 folded the build orchestrator agent into the command).
 - **TDD Agent** - Writes tests (RED) then implements (GREEN) in one warm context; on fix-loop re-entry it investigates to a root cause before editing
 - **Verifier** - Step 7 integration verification (full test suite + build + lint, plus `scripts/spec-gate.sh` when the project set a Story Complete `universe_path`), returns a structured verdict
 - **Standards Agent** - Step 8a: checks the phase diff against `agent-rules/`, the security checklist, the architecture, 12-factor/observability, API docs, the glossary, and change scope
@@ -384,7 +383,7 @@ Tests are written before implementation. The build workflow enforces:
 3. Standards Agent (Step 8a) checks conformance and security; Adversarial Verifier (Step 8b) attacks the tests — mutation + edge cases — before commit
 
 ### Story Complete Spec Gate (opt-in)
-A project that sets `universe_path` in `.sparkle/sparkle-config.md` gets its Story Complete universe validated by `nsm-validate` through one Tier 0 script, `scripts/spec-gate.sh`: at `/sparkle:build` entry (`--presence` — refuse to build without a universe), at Step 7.4 of every phase (the verifier reports a `spec:` line; the orchestrator decides), and on `/sparkle:task`'s no-spec path before it commits (an instruction there, not enforced — Phase 18b's Continuity check is the intended cover). `nsm-validate` exit 1 (the spec has a problem) and exit 2 (run wrong / nothing to validate) map to `FAIL` and `ERROR`, never one result; the script also refuses an empty universe itself, because Story Complete releases before its BUG-A03 fix report PASS over one. No key, no change. It proves the universe is present and internally valid — linking tests to the spec is Test Continuity, ROADMAP.md Phase 18b.
+A project that sets `universe_path` in `.sparkle/sparkle-config.md` gets its Story Complete universe validated by `nsm-validate` through one Tier 0 script, `scripts/spec-gate.sh`: at `/sparkle:build` entry (`--presence` — refuse to build without a universe), at Step 7.4 of every phase (the verifier reports a `spec:` line; the build session decides), and on `/sparkle:task`'s no-spec path before it commits (an instruction there, not enforced — Phase 18b's Continuity check is the intended cover). `nsm-validate` exit 1 (the spec has a problem) and exit 2 (run wrong / nothing to validate) map to `FAIL` and `ERROR`, never one result; the script also refuses an empty universe itself, because Story Complete releases before its BUG-A03 fix report PASS over one. No key, no change. It proves the universe is present and internally valid — linking tests to the spec is Test Continuity, ROADMAP.md Phase 18b.
 
 ### One Prologue, Not Fifteen
 
@@ -399,7 +398,7 @@ Sparkle keeps no record of where a half-finished task stopped (removed in ROADMA
 97). What a user tracks is Scout's plan: `scripts/scout-ready.sh` reads from git which tasks
 are done (a close-out on the metadata branch), in progress (a `task/<slug>` or
 `feature/<slug>` branch, with its owner and step), ready, or blocked. Order between tasks is
-Scout's `blocked_by`; order inside a task is the build orchestrator's step sequence, and a
+Scout's `blocked_by`; order inside a task is `/sparkle:build`'s step sequence, and a
 phase starts only once the previous one is approved (`scripts/phase-approval-check.sh`). A
 command that dies is run again, or the session is picked up with Claude Code's `/resume`.
 

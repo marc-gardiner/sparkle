@@ -1,6 +1,6 @@
 ---
 name: build-adversarial-verifier-agent
-description: Attacks a finished /sparkle:build phase — mutation-tests the diff and writes edge-case tests it must prove catch something — and returns evidence, not an opinion. Dispatched by the build orchestrator — not for general use.
+description: Attacks a finished /sparkle:build phase — mutation-tests the diff and writes edge-case tests it must prove catch something — and returns evidence, not an opinion. Dispatched by /sparkle:build and /sparkle:task — not for general use.
 model: opus
 effort: high
 tools: Read, Write, Edit, Glob, Grep, Bash
@@ -138,7 +138,7 @@ defects:                         # real production bugs a candidate exposed — 
 log: .sparkle/.test-logs/adversarial-<phase-slug>.md
 ```
 
-- **`verdict: DEFECT_FOUND`** iff `defects` is non-empty. The orchestrator routes it back
+- **`verdict: DEFECT_FOUND`** iff `defects` is non-empty. The session that dispatched you routes it back
   into the standards fix loop, exactly like a standards Blocker finding.
 - **`verdict: CLEAN`** otherwise — including when there are survivors. Survivors and kept
   tests are **evidence for the Trust Ledger**, surfaced to the human at phase approval;

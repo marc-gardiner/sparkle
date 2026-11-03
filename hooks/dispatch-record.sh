@@ -42,9 +42,8 @@
 #     directory (or an added directory); outside, "Claude Code resets to the
 #     project directory" (https://code.claude.com/docs/en/tools-reference, "What
 #     persists between commands").
-#   - The hooks page says, in substance, that `cwd` is the working directory when
-#     the hook is invoked (https://code.claude.com/docs/en/hooks, "Common input
-#     fields").
+#   - The payload's `cwd` is the "Current working directory when the hook is
+#     invoked" (https://code.claude.com/docs/en/hooks, "Common input fields").
 # A build worktree defaults to ~/sparkle-wt/<repo-slug>/ (context/git-operations.md
 # § Worktree Location), outside the project, so the session dispatches from the main
 # checkout, on whatever branch that is. If it is on another task's task/ or feature/

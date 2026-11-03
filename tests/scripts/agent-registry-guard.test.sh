@@ -410,6 +410,26 @@ t "shipped: every agent in this repo carries a capability shape"
   run_registry --map "$REPO_ROOT"
   expect_exit 0
   expect_out "VERDICT: PASS"
+  # v16.4.0 dropped the `orchestrate` shape with its last member, the build
+  # orchestrator. The map prints one "<shape> (<count>)" heading per shape in the
+  # closed set, so a shape that comes back shows up here.
+  expect_no_out "orchestrate ("
+
+# With `orchestrate` gone, no Sparkle agent may dispatch another: only a session does.
+# An agent dispatches through the Agent tool (`Task` is its old name). An agent with no
+# `tools:` line "Inherits every tool available to subagents if omitted"
+# (https://code.claude.com/docs/en/sub-agents, "Frontmatter reference"), so a missing
+# line counts as a grant too.
+t "shipped: no agent can dispatch another (every agent lists its tools, and none lists Task or Agent)"
+  OUTPUT=$(for f in "$REPO_ROOT"/agents/*.md; do
+    tools=$(awk 'NR==1 && !/^---/ {exit} NR>1 && /^---/ {exit} /^tools:/ {sub(/\r$/, ""); print; exit}' "$f")
+    if [ -z "$tools" ]; then echo "NO TOOLS LINE: $(basename "$f")"
+    elif printf '%s\n' "$tools" | tr ',' '\n' | sed 's/^tools://; s/^[[:space:]]*//; s/[[:space:]]*$//' | grep -qxE 'Task|Agent'; then
+      echo "DISPATCHES: $(basename "$f")"
+    fi
+  done); STATUS=0
+  expect_no_out "NO TOOLS LINE"
+  expect_no_out "DISPATCHES"
 
 # --- bug hunt 2026-09-27 (ROADMAP.md Phase 86) --------------------------------
 

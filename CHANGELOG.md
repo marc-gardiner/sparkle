@@ -16,6 +16,76 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that list, or a listed file that stopped being a redirect, fails. Its test runs it against
   the real repo, so CI enforces it. Breaks of it are in `tests/mutants/command-table.tsv`.
 
+## [16.4.0] - 2026-11-03
+
+`/sparkle:build` runs its phase in your session instead of handing it to a build-orchestrator
+agent. The same gates and the same four checked workers run; the session dispatches them, asks
+you directly when it needs a decision, and asks you to approve the phase at the end. The
+orchestration now runs on your session's model, and on a multi-phase task the session carries
+each phase's worker returns unless you start a fresh one per phase. The dispatch record also
+files a build's workers under the right task when your main checkout sits on another task's
+branch. Not breaking, and no action is needed. Fold 3 of
+`docs/design-records/2026-11-02-agent-fold-design.md`, the last of the four.
+
+### Changed
+
+- **`commands/build.md` is the step runner.** It runs the whole entry lane, Step 0.4 (earlier
+  phases approved; was Step 2.4, moved ahead of the phase gate so an open gate is asked before
+  the gate's backstop check refuses it), Steps 0.5-11 for one phase, and Step 12, the human phase
+  gate (was Step 5). Every gate, the State Tracking rule, the Guard & Recovery Log, the Artifact
+  Seam Check, the Recovery Ladder, the glossary and SYSTEM PATTERNS loaders, the progressive
+  step-file table, the Step 7 verifier delegation and spec-gate decision, the dispatch
+  conventions and the Step 2 graph-entry and task-model read moved in from the agent. A decision
+  the agent returned as `DECISION_NEEDED` is now asked with AskUserQuestion in the session;
+  the Recovery Ladder's last rung stops and asks the human instead of returning `ESCALATION`.
+- **Every worker dispatch carries a line that is only `slug: <slug>`** (Steps 3, 7, 8a, 8b, 9
+  prompt templates), beside the `WORKTREE (…)` line, which stays: the session's shell, and every
+  worker, start in the main checkout, not the build's worktree.
+- **The Trust Ledger block's shape** moved to `context/build-steps/step10-memory.md`, and **the
+  commit guard** (C1, C3, C6, the exit-code rules, the "no paired-test check" note) to
+  `context/build-steps/step11-git-completion.md`, which now runs it before the push. Step 11's
+  "STOP HERE" goes to Step 12 instead.
+- **`phase_gate` still starts `pending`, and the verdict is still its own small commit.** The
+  phase commit is pushed and guarded before the human is asked, so a session that ends at the
+  question loses nothing and the next run's Step 0.4 asks it from the branch.
+- **`context/capability-shapes.md`: the `orchestrate` shape is dropped** (seven shapes to six).
+  With it gone, no Sparkle agent holds `Task` or `Agent`, so no agent can dispatch another.
+  `tests/scripts/agent-registry-guard.test.sh` pins it: the shipped map has no `orchestrate`
+  heading, and a new test checks every agent lists its tools without `Task` or `Agent`. The
+  test file's own fixture copy of the shape set is left at seven: it tests the parser, not the
+  shipped set.
+- **`context/model-selection-strategy.md`**: the Build Orchestrator row and the "thin
+  dispatcher" note are gone; the note now says no command pins its model, so the build's
+  orchestration runs on the session's.
+- **Wording**: every build-path mention of the orchestrator now says "you" or "the session":
+  the step files, `subagent-dispatch.md`, `batched-context-loading.md`,
+  `output-token-discipline.md`, `cacheable-prompt-layout.md`, `git-operations.md`,
+  `model-map.md`, `iron-law.md`, `task-quality-steps.md`, `phase-gates.md`,
+  `phase-gates/reference-integrity.md`, `entry-lane.md`, the `build-*` agents (their
+  descriptions now say "Dispatched by /sparkle:build and /sparkle:task"), `commands/reflect.md`,
+  `spec.md`, `design.md`, `templates/task-template.md`, script comments and test comments.
+  Historical records keep their wording.
+- **Docs**: `CLAUDE.md`, `README.md`, `docs/technical-guide.md` (§ 2b, § 3's tiering diagram, the
+  capability map's six shapes), `docs/sparkle-and-story-complete-guide.md` (§ 20, the agent
+  table, and the sentence that said `/sparkle:close` and `/sparkle:reflect` run on fixed tiers:
+  no command pins a model), `docs/guiding-principles.md`, `skills/benchmark-compare/SKILL.md`.
+
+### Fixed
+
+- **`hooks/dispatch-record.sh` takes the slug from a prompt line that is only `slug: <slug>`
+  first**, then the cwd's `feature/*` / `task/*` branch, then the old loose prompt match.
+  Before, the cwd's branch won. The dispatching session sits in the main checkout (a build
+  worktree defaults outside the project, and a subagent starts in the main conversation's
+  working directory), so when that checkout was on another task's branch the build's
+  dispatches were filed under the other task: this build's C6 failed, or the other task's C6
+  passed for work it did not get. The hole predates the fold; the fold made the session the
+  dispatcher. Six new cases in `tests/hooks/dispatch-record.test.sh`; four breaks in
+  `tests/mutants/fold3-orchestrator.tsv`.
+
+### Removed
+
+- **`agents/build-orchestrator-agent.md`** (700 lines). The roster is 35 agents.
+
 ## [16.3.5] - 2026-11-02
 
 `/sparkle:research` writes its option-A planning handoff itself instead of sending it to an agent.

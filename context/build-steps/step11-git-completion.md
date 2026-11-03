@@ -4,17 +4,16 @@
 
 #### Step 11.1: Commit Phase Changes
 
-**In the worktree directory:**
+**In the worktree, with `git -C` (your shell does not stay in the worktree; `commands/build.md` Step 0.5):**
 
 1. **Stage all changes:**
    ```bash
-   cd [worktree_path]
-   git add -A
+   git -C [worktree_path] add -A
    ```
 
 2. **Create commit with phase-labeled message:**
    ```bash
-   git commit -m "$(cat <<'EOF'
+   git -C [worktree_path] commit -m "$(cat <<'EOF'
    Phase [N]: [Phase Name]
 
    ## Changes
@@ -37,12 +36,52 @@
    session (e.g. `Claude Sonnet 5`) — never hardcode a specific model name here,
    since this template outlives any one model generation.
 
-3. **Push to feature branch:**
+3. **Run the commit guard** (below) on the commit. Push only once it exits 0.
+
+4. **Push to feature branch:**
    ```bash
-   git push origin [feature_branch]
+   git -C [worktree_path] push origin [feature_branch]
    ```
 
 **Note**: All phases commit directly to the feature branch. No phase branches or phase PRs are created. The single PR to `pr_target` is opened (or extended) by `/sparkle:close` after all phases are complete.
+
+#### The commit guard (REQUIRED — the artifact-integrity check)
+
+After the phase commit, the integrity check is a **script, not a judgment**: you do not
+decide pass or fail, you run the script and obey its exit code.
+
+```
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/commit-guard.sh <worktreePath> HEAD [--expect <file>]
+```
+
+Filename-only git checks (no content reads); it prints the offending files and
+**exits 0 = PASS, 1 = FAIL, 2 = usage error**:
+- **C1 clean-tree** — `git status --porcelain` is empty (else files were written outside the
+  committed worktree).
+- **C6 workers-dispatched** — `hooks/dispatch-record.sh` logs every worker dispatch that ran;
+  the guard requires a record for the TDD, verifier, standards and adversarial-verifier agents
+  on this item. Doing one of those steps yourself instead of dispatching the agent fails here,
+  whatever the task file says. Dispatch the worker.
+- **C3 reported-present** — write the files the workers reported for this phase to a temp file
+  (newline-separated) and pass `--expect <file>`; each must appear in the commit.
+
+**Note (2026-08-08, Marc):** the guard does not check that production code has a paired test,
+and never classifies files by type. That is a deliberate trust decision, not a gap — see the
+TDD mandate and `docs/quality-engineering-strategy.md`. Test coverage is held by the TDD agent
+and the human's review, not by this script.
+
+Act on the **exit code** mechanically:
+- **exit 1 (FAIL)** — run the Recovery Ladder (`commands/build.md`) against the printed files,
+  then **re-run the script**. Do not ship the phase until it exits 0 or the ladder reaches the
+  human. **Record the FAIL and the recovery taken** (which check, which files, which rung) in
+  the task file's `## Guard & Recovery Log`, committed with the phase.
+- **exit 0 (PASS)** — push.
+- **exit 2** — fix the invocation and re-run. Anything the guard cannot use is an error, never
+  a weakened run: a bad worktree or ref, a third positional argument, `--expect` with no path,
+  a flag where its path should be, or an `--expect` manifest that is not at the path given. If
+  you get `--expect file not found`, C3 did **not** run — write the manifest and re-run.
+
+**Never override or second-guess the exit code** — the script is the gate.
 
 #### Step 11.2: Determine Next Action
 
@@ -80,7 +119,7 @@ READY FOR NEXT PHASE — review the commit, then run /sparkle:build for next pha
 Next likely: /sparkle:build <slug>
 ```
 
-**STOP HERE** - Wait for human to review commit and invoke `/sparkle:build` again. The final display ends with the `Next likely: /sparkle:build <slug>` breadcrumb.
+**Then go to the phase gate** (`commands/build.md` Step 12): it shows this result with the Trust Ledger block and asks the human to approve the phase. Never start the next phase in this run. The final display ends with the `Next likely: /sparkle:build <slug>` breadcrumb.
 
 **CASE B: All Phases Complete (or Single-Phase Task)**
 
@@ -110,4 +149,4 @@ Next Steps:
 Next likely: /sparkle:verify <slug>
 ```
 
-**STOP HERE** - Wait for human to run `/sparkle:verify`. The final display ends with the `Next likely: /sparkle:verify <slug>` breadcrumb.
+**Then go to the phase gate** (`commands/build.md` Step 12) for this last phase. Do not run `/sparkle:verify` yourself. The final display ends with the `Next likely: /sparkle:verify <slug>` breadcrumb.

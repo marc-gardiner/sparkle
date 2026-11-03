@@ -2,7 +2,7 @@
 # Deterministic spec gate: validate a project's Story Complete universe with
 # `nsm-validate` (ROADMAP.md Phase 18a).
 #
-# Pass/fail is THIS SCRIPT'S EXIT CODE — never an LLM judgment. The build orchestrator
+# Pass/fail is THIS SCRIPT'S EXIT CODE — never an LLM judgment. The /sparkle:build session
 # (Step 7, via build-verifier-agent) and /sparkle:task's no-spec path run it and obey the
 # exit code; neither decides. Its last output line is the `spec:` line the verifier
 # copies into its return verbatim.

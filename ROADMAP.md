@@ -5011,16 +5011,12 @@ both thresholds. What is left is what the run left open.
       boundary the model cannot move (for example, the commit that opens the phase).
 **The fold decision is made: fold it** (Marc, 2026-11-02). The reasoning, the per-agent table
 and the order are in `docs/design-records/2026-11-02-agent-fold-design.md` (§ 3, § 8, § 12).
-Fold 1 (git-setup into a direct `scripts/worktree-setup.sh` call) shipped in 16.3.3, and fold 2
+Fold 1 (git-setup into a direct `scripts/worktree-setup.sh` call) shipped in 16.3.3, fold 2
 (batch-test into the TDD agent: one affected-test run, failures to the Step 7 fix loop) in 16.3.4,
-and fold 4 (research-planning-handoff: `/sparkle:research` Step 7c writes the handoff itself) in
-16.3.5. The remaining fold, with its gate before merge:
+fold 4 (research-planning-handoff: `/sparkle:research` Step 7c writes the handoff itself) in
+16.3.5, and fold 3 (`build-orchestrator-agent` into `commands/build.md`, the `orchestrate` shape
+dropped, its run pair in CHANGELOG.md) in 16.4.0. All four folds are done. What is left:
 
-- [ ] **Fold 3: `build-orchestrator-agent` into `commands/build.md`.** Gate: a pair of `--full`
-      runs on the Level 1 fixture against E1a, with the quality gate passing and cost within
-      noise. Every worker prompt must carry a `slug: <slug>` line, and the PR must check where
-      the session's cwd is when it dispatches (record § 6, the `hooks/dispatch-record.sh` seam).
-      Decide whether the `orchestrate` shape is dropped or kept empty.
 - [ ] **Measure the seven unclear agents before folding any of them** (record § 4):
       - `build-documentation-agent`: a `--full` run whose phase changes `architecture.md` or
         `technology.md`, once with the agent and once with the work in the TDD agent; compare

@@ -1345,7 +1345,7 @@ Any request  /sparkle:brainstorm ─► (it figures out the path)
 
 ## 20. Inside `/sparkle:build`
 
-`/sparkle:build` is a thin dispatcher. It spends about two turns on your session's model, then hands the whole phase to a **build-orchestrator agent** running on a cheaper tier with a fresh, small context. The expensive model is kept for judgment calls. Measured on a Level 3 build, this cut total cost by about 55% with no loss of quality (`docs/orchestrator-cost-findings.md`).
+`/sparkle:build` runs one phase in your session. The session runs the gates and steps below and hands each step's work to an agent at its own tier; it asks you to approve the phase at the end. Until v16.4.0 a separate build-orchestrator agent ran the phase on a cheaper model; it cost little (14.9% of the one measured run, `docs/orchestrator-cost-findings.md`) and was folded into the command. On a multi-phase task, a fresh session per phase keeps the context small.
 
 ### Before it starts: the phase gate
 
@@ -1383,7 +1383,7 @@ The build refuses to start unless:
 |---|---|
 | **TDD agent** | Tests are written first and must fail. Then the minimum code makes them pass. Only affected tests run, not the whole suite |
 | **Affected tests** | One run of the tests the change can affect, right after the TDD agent. A failure goes back to the TDD agent's fix loop, inside Step 7's ceiling of 2 fixes. Hard failures route to a stronger model before it writes a fix |
-| **Integration verify** | The only step that runs the **whole** suite. Returns a structured verdict and makes no gate decision. The orchestrator decides |
+| **Integration verify** | The only step that runs the **whole** suite. Returns a structured verdict and makes no gate decision. The build session decides |
 | **Standards agent** | Read-only (it cannot edit). Reports violations against `agent-rules/`, the security checklist, and the architecture |
 | **Adversarial verifier** | **Mutation testing**: it makes small deliberate breaks in the changed code and checks that a test notices. It also writes edge-case tests and must prove each one catches a break. A real defect blocks. A mutant that survives is logged, not hidden |
 | **Commit** | A script (`commit-guard.sh`) catches anything written to the wrong tree or reported but missing from the commit. A self-healing ladder re-dispatches the responsible agent, and only then asks you |
@@ -1570,7 +1570,6 @@ Sparkle hands each job to a focused **subagent** that receives only the context 
 | Spec Writer | Product context and codebase | A drafted specification, each field confidence-rated | Opus |
 | Architecture, User Journey, Algorithm design | A component and its constraints | Two to four options and a justified decision | Opus (high) |
 | UI/UX design | A flow to design | Interface options | Sonnet (medium) |
-| Build Orchestrator | One phase | A structured phase result | Sonnet (medium) |
 | TDD Agent | One phase's acceptance criteria | Failing tests, then the code that passes them | Sonnet (medium) |
 | Verifier | The built phase | Test, build, lint (and spec) verdict | Haiku |
 | Standards Agent | A phase's diff | Blocker rule, security, and architecture violations | Sonnet (low) |
@@ -1585,7 +1584,7 @@ Sparkle hands each job to a focused **subagent** that receives only the context 
 | Research synthesis, adversarial, first-principles | The evidence | Verdicts, challenges, assumption audit | Opus (high) |
 | Reflection Agent | A finished task | Retrospective and extractable lessons | Sonnet (medium) |
 
-The orchestrating commands themselves run on a tier suited to their job (`/sparkle:close` on Haiku, `/sparkle:reflect` and `/sparkle:c4` on Sonnet). Tier choices and their reasons are in `context/model-selection-strategy.md`.
+The commands themselves run on your session's model; no command pins one. Tier choices for the agents, and their reasons, are in `context/model-selection-strategy.md`.
 
 **Least privilege.** Each agent gets only the tools its job needs. The Standards Agent, for example, has no Write or Edit tool: it can read and report, not change code. The deterministic gates (commit guard, investigation guard, adversarial guard) use **no model at all**.
 
@@ -1674,7 +1673,7 @@ If your project keeps its spec as a Story Complete universe, Sparkle can refuse 
                                           │ STEP 7.4  integration verify      │
                                           │ nsm-validate over the universe    │
                                           │ verifier prints a `spec:` line    │
-                                          │ orchestrator decides              │
+                                          │ the build session decides         │
                                           └─────────────┬─────────────────────┘
                                                         ▼
                             standards ─► adversarial ─► commit ─► human gate

@@ -7,7 +7,7 @@ replaces the former separate Test Writer (Step 3) and Coding Agent (Step 4) (P1-
 **Task tool call** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
 ```
 - subagent_type: "sparkle:build-tdd-agent"  # methodology = this agent's system prompt (framework-cached)
-- model: <the task's model>     # from scripts/task-model.sh (the orchestrator's Step 2)
+- model: <the task's model>     # from scripts/task-model.sh (commands/build.md Step 2)
 - effort: <the task's effort>   # write both into the call; with no graph entry leave both out and the agent runs at its frontmatter
 - run_in_background: false      # blocks; the agent's RED/GREEN return is the tool result — do NOT poll its output file for a marker
 - description: "TDD (tests + implementation) for [phase name]"
@@ -32,7 +32,7 @@ use the inline copies below (Rule 2).
 - Emit `GREEN: <n>/<n> passing` after implementing.
 - Report test files, source files, source→test mapping, security/config/observability notes.
 
-[SYSTEM PATTERNS block here — orchestrator injects standards.md excerpt (P3); agent does NOT re-read the file]
+[SYSTEM PATTERNS block here — you inject the standards.md excerpt (P3); agent does NOT re-read the file]
 [NAMING CONVENTIONS block here if the glossary loader produced one]
 
 # VARIABLE SUFFIX (task-specific — always LAST)
@@ -40,7 +40,8 @@ use the inline copies below (Rule 2).
 Write tests and implement: [PHASE NAME]
 
 ## Working Directory
-[WORKTREE_PATH]  (use `git -C [WORKTREE_PATH]` / tool flags, never `cd ... &&`)
+WORKTREE (write ALL files here, absolute paths only): [WORKTREE_PATH]  (use `git -C [WORKTREE_PATH]` / tool flags, never `cd ... &&`)
+slug: <slug>
 
 ## Context from Task (feature-branch tip of .sparkle/tasks/<slug>.md)
 - Phase description and requirements

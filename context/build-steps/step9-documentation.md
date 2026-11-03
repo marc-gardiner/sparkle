@@ -4,7 +4,7 @@
 
 **IMPORTANT - Responsibility Split:**
 - **Documentation Agent (Step 9)**: Inline comments, technology.md, standards.md, diagrams, READMEs (all edited in the feature-branch checkout; committed to the feature branch at Step 11)
-- **Orchestrator (Step 10)**: tasks/<slug>.md phase completion and the Trust Ledger
+- **You, the build session (Step 10)**: tasks/<slug>.md phase completion and the Trust Ledger
 
 **Task tool call** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
 ```
@@ -23,7 +23,8 @@ You are a Documentation Agent ensuring proper documentation of implemented code.
 Document the implementation for: [PHASE NAME]
 
 ## Working Directory
-All work must be done in: [WORKTREE_PATH]
+WORKTREE (write ALL files here, absolute paths only): [WORKTREE_PATH]
+slug: <slug>
 Use absolute paths or tool flags (e.g., `git -C [WORKTREE_PATH]`, `terraform -chdir=[WORKTREE_PATH]`) instead of `cd [WORKTREE_PATH] && ...` — chained commands break permission matching.
 
 ## Files Changed
@@ -41,7 +42,7 @@ source/test files) into one parallel turn (Rule 1) — never one-per-turn. Do NO
 conventions or architecture changed
 (that is a write, not a read).
 
-[SYSTEM PATTERNS block here — orchestrator injects standards.md excerpt (P3)]
+[SYSTEM PATTERNS block here — you inject the standards.md excerpt (P3)]
 
 ## Documentation Requirements (YOUR SCOPE)
 1. **Inline Comments** - Add comments where logic is non-obvious
@@ -50,9 +51,9 @@ conventions or architecture changed
 4. **Diagrams** - Update any architecture diagrams if structure changed
 5. **README Updates** - If new commands or setup steps added
 
-## NOT YOUR SCOPE (Orchestrator handles these in Step 10)
+## NOT YOUR SCOPE (the build session handles these in Step 10)
 - DO NOT touch tasks/<slug>.md at all — neither its phase checkboxes nor its
-  Trust Ledger. Both are the orchestrator's
+  Trust Ledger. Both are the build session's
 
 ## Output Requirements
 1. Add appropriate inline documentation

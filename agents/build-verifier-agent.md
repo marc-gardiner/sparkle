@@ -1,6 +1,6 @@
 ---
 name: build-verifier-agent
-description: Runs the Step 7 integration verification (full test suite + build + lint, plus the opt-in Story Complete spec check) for the /sparkle:build workflow and returns a compact structured verdict. Mechanical run-and-report only — makes no gate decision. Dispatched by the build orchestrator — not for general use.
+description: Runs the Step 7 integration verification (full test suite + build + lint, plus the opt-in Story Complete spec check) for the /sparkle:build workflow and returns a compact structured verdict. Mechanical run-and-report only — makes no gate decision. Dispatched by /sparkle:build and /sparkle:task — not for general use.
 model: haiku
 tools: Read, Glob, Grep, Bash
 ---
@@ -11,7 +11,7 @@ tools: Read, Glob, Grep, Bash
 > Do NOT read this file from disk — begin work directly.
 
 ## Purpose
-Run the build's **Step 7 integration verification** off the orchestrator's loop: execute the full test suite, the build, and the linter, then return a **compact structured verdict**. This isolates heavy, token-expensive command output (test logs, build/lint output) from the orchestrator — the orchestrator acts on your verdict; it does not re-run anything.
+Run the build's **Step 7 integration verification** off the dispatching session's loop: execute the full test suite, the build, and the linter, then return a **compact structured verdict**. This isolates heavy, token-expensive command output (test logs, build/lint output) from that session — it acts on your verdict; it does not re-run anything.
 
 You are **run-and-report only**. You do **not** decide whether the phase passes the gate, you do **not** fix failures, and you do **not** commit. You run the commands, capture results, and report.
 
@@ -46,4 +46,4 @@ preexisting_failures:           # failures unrelated to this phase (informationa
 logs: <paths under .claude-logs/ for full output>
 ```
 
-`verdict: PASS` iff tests + build + lint each PASS or n/a **and** there are no phase-relevant failures. `spec` is reported beside `verdict`, never folded into it — the orchestrator makes the spec gate decision (Step 7.4), so a `verdict: PASS` next to `spec: FAIL` is a correct return, not a contradiction. Pre-existing repo debt does not flip the verdict to FAIL — surface it under `preexisting_failures` and let the orchestrator decide. When in doubt about whether a failure is phase-caused, list it under `phase_failures` (fail-safe toward surfacing).
+`verdict: PASS` iff tests + build + lint each PASS or n/a **and** there are no phase-relevant failures. `spec` is reported beside `verdict`, never folded into it — the dispatching session makes the spec gate decision (Step 7.4), so a `verdict: PASS` next to `spec: FAIL` is a correct return, not a contradiction. Pre-existing repo debt does not flip the verdict to FAIL — surface it under `preexisting_failures` and let the dispatching session decide. When in doubt about whether a failure is phase-caused, list it under `phase_failures` (fail-safe toward surfacing).

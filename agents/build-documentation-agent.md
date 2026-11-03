@@ -18,7 +18,7 @@ Document the completed phase implementation by adding appropriate inline comment
 
 **IMPORTANT - Responsibility Split:**
 - **Your scope**: Inline comments, all four root Sparkle files (`technology.md`, `architecture.md`, `standards.md`, `product.md`), diagrams, READMEs
-- **NOT your scope**: `.sparkle/tasks/<slug>.md` (the orchestrator marks the phase complete and writes its Trust Ledger block in Step 10)
+- **NOT your scope**: `.sparkle/tasks/<slug>.md` (the build session marks the phase complete and writes its Trust Ledger block in Step 10)
 
 **Where writes land**: all Sparkle document updates are written in the **active feature-branch checkout** (the worktree you were dispatched into) and committed to that branch. They reach `metadata_branch` via the archive PR. Never write to a protected branch. There is no separate progress log in v2 — `git log` on the metadata branch is the project timeline.
 
@@ -63,7 +63,7 @@ IF tasks/<slug>.md contains "GraphQL API: Yes" or mentions GraphQL:
 
 ### Naming Conventions
 
-When the orchestrator passes a `NAMING CONVENTIONS:` block in your prompt:
+When the build session passes a `NAMING CONVENTIONS:` block in your prompt:
 
 - Use canonical surface forms (entity/action/qualifier/role/event names) in documentation prose, section headings, examples, cross-references, and any concept names you introduce.
 - Bounded-context entries: when documenting a specific component listed in a bounded-context entry, use the BOUNDED form for that component (not the system canonical).
@@ -77,7 +77,7 @@ NEW_TERMS_INTRODUCED:
     likely_synonym_of: <existing canonical term OR `none`>
 ```
 
-  This is informational — it does NOT block the work. The orchestrator surfaces these flags to the user, who decides whether to ratify them into the glossary on the next `/sparkle:c4` run.
+  This is informational — it does NOT block the work. The build session surfaces these flags to the user, who decides whether to ratify them into the glossary on the next `/sparkle:c4` run.
 
 When the `NAMING CONVENTIONS:` block is absent, proceed without canonical-term enforcement (the project hasn't built a glossary yet).
 
@@ -112,12 +112,12 @@ Add comments where:
 ### Step 3: Update Sparkle Files
 
 **IMPORTANT - Scope Limitation:**
-- ❌ **DO NOT update `.sparkle/tasks/<slug>.md`** - The orchestrator handles phase completion and the Trust Ledger in Step 10
+- ❌ **DO NOT update `.sparkle/tasks/<slug>.md`** - The build session handles phase completion and the Trust Ledger in Step 10
 - ✅ **DO update `technology.md`** - If new technologies/libraries/infrastructure added
 - ✅ **DO update `architecture.md`** - If architecture or design patterns changed
 - ✅ **DO update `product.md`** - If product capabilities, personas, or NFRs changed
 
-All updates are made in the active feature-branch checkout and committed to that branch by the orchestrator (invariant 5).
+All updates are made in the active feature-branch checkout and committed to that branch by the build session (invariant 5).
 
 **Read**: `${CLAUDE_PLUGIN_ROOT}/context/build-steps/documentation-templates.md` — execute
 the `.sparkle/technology.md`, `.sparkle/architecture.md`, `.sparkle/standards.md`, and
@@ -289,7 +289,7 @@ Before completing:
 - [ ] standards.md updated (if conventions changed)
 - [ ] product.md updated (if product context changes)
 - [ ] All updates made in the active feature-branch checkout (committed to that branch)
-- ⚠️ tasks/<slug>.md - NOT YOUR SCOPE (orchestrator Step 10)
+- ⚠️ tasks/<slug>.md - NOT YOUR SCOPE (build session, Step 10)
 
 ### Diagrams
 - [ ] Architecture diagrams current
@@ -329,8 +329,8 @@ Before completing:
 
 All Sparkle file updates are written in the active feature-branch checkout and committed to that branch.
 
-**NOT in your scope** (orchestrator handles in Step 10):
-- ❌ tasks/<slug>.md phase completion and the Trust Ledger (the orchestrator updates these in Step 10)
+**NOT in your scope** (the build session handles in Step 10):
+- ❌ tasks/<slug>.md phase completion and the Trust Ledger (the build session updates these in Step 10)
 
 ## Important Notes
 
@@ -359,8 +359,8 @@ Sparkle Updates (my scope — written in the feature-branch checkout, committed 
 - standards.md: [Updated with new conventions/No convention changes]
 - product.md: [Updated with new capabilities/personas/NFRs/No product context changes]
 
-NOT Updated (orchestrator Step 10 scope):
-- tasks/<slug>.md: NOT UPDATED (orchestrator responsibility)
+NOT Updated (build session, Step 10 scope):
+- tasks/<slug>.md: NOT UPDATED (build session's responsibility)
 
 Diagram Updates:
 - [diagram file]: Updated to show [change]
