@@ -5,6 +5,8 @@
 > `## Implementation Roadmap`, each approved before the next
 > (`scripts/phase-approval-check.sh`). Read the node ids below as that, not as a graph.
 
+> **Note (2026-11-03):** Levels were removed in 10.0.0 and Phase 48 merged into `ROADMAP.md` Phase 81 (Decision maps), where this plan stays open; read "Level 4" as large work Scout splits into many tasks.
+
 **Status**: Not built. This is a design sketch laying out the problem and the option space for
 `ROADMAP.md` Phase 48's spike — it is deliberately not a finished design, because the spike's
 first job is confirming the problem is real before anyone designs a fix for it.

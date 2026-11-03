@@ -1,5 +1,7 @@
 # Adversarial technique gating — extending one verifier instead of building five
 
+> **Note (2026-11-03):** Still not built; open under `ROADMAP.md` Phase 63, which Phase 25 (the mutation check) was merged into.
+
 **Status**: Not built. This is the design record for three of `ROADMAP.md` Phase 63's open
 gaps (fault injection, contract testing, characterization testing) and the scoping call on two
 others (property-based testing, diff coverage/flake detection). Nothing below has shipped.
