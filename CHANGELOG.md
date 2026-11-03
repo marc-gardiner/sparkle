@@ -34,6 +34,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   are settled, and each of the seven testing techniques has an owner. Docs only. ROADMAP.md
   Phase 87, Wave 0 is done.
 
+- **A test pins the gates an unmodified project runs today.** `tests/quality/default-gates.tsv`
+  lists them, keyed by the seven default dimensions in `docs/quality-programme-design.md` § 2: 28
+  rows, each a gate and the place it runs (the build steps, the no-spec path, close, the hooks).
+  `tests/quality/default-gates.test.sh` checks each one is still wired in: the agent's
+  `subagent_type` literal at its step, the script's `bash ${CLAUDE_PLUGIN_ROOT}/...` call, the
+  hook's registration in `hooks/hooks.json`, and, by running `scripts/commit-guard.sh` on a
+  fixture, that C6 demands exactly the four workers on a spec build and on the no-spec path. A
+  mention in prose does not count. A missing gate fails with a line naming it and its dimension.
+  `tests/mutants/default-gates.tsv` unwires each gate in turn. Every later Wave 2 item must keep
+  it green. No shipped file changes. ROADMAP.md Phase 87, Wave 2 item 1.
+
 ### Changed
 
 - **ROADMAP.md Phases 63, 64, 90, 92 and 98 are merged into Phase 87, the quality programme.**
