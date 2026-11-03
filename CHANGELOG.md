@@ -16,8 +16,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the `STATUS` and `OUTPUT` a test sets. Shipped scripts gain comment lines only. With BUG-17's
   unquoted `trap` put back, the gate fails with SC2064. `tests/README.md` § shellcheck.
   ROADMAP.md Phase 54.
+- **BUG-42 is pinned as not a bug.** The 2026-09-26 hunt suspected that a `?` or `*` in
+  `CLAUDE_PLUGIN_ROOT` would act as a wildcard in `hooks/auto-approve-plugin-reads.sh`'s boundary
+  check, so the hook would approve reads outside the plugin. It does not: both comparisons quote
+  the root, and inside `[[ ]]` a quoted value matches literally. Three cases in
+  `tests/hooks/auto-approve-plugin-reads.test.sh` prove it (a `?` root does not match `x` below
+  the root or as the root itself; a path holding the literal `?` is still approved), and
+  `tests/mutants/auto-approve-plugin-reads.tsv` removes each quote to show the cases go red. No
+  shipped file changes. ROADMAP.md Phase 85 is done.
 
 ### Changed
+
+- **ROADMAP.md Phases 63, 64, 90, 92 and 98 are merged into Phase 87, the quality programme.**
+  The six phases were one piece of work around a dimension registry, so they are now one phase in
+  five waves: Wave 0 settles every open decision in one design record; Wave 1's three tracks
+  (adversarial passes, security and accessibility checklists, mutation housekeeping) can run at
+  any time; Wave 2 builds the registry in order; Wave 3's three tracks add checkers, generated CI
+  and the sparkle profile; Wave 4 has what is left. Each item is sized for one PR, and the phase
+  carries the rules a session follows and a kick-off prompt per wave, so each item can run in a
+  new session. The queue drops five rows, and § Where the old numbers went maps each old number
+  to its wave. The full original text is at `git show 6c075b0:ROADMAP.md`.
 
 - **The bug-hunt cases live beside their siblings.** `tests/bug-hunt/`'s 80 cases moved into
   the test file for the script or hook each one checks (`tests/hooks/`, `tests/scripts/`,
