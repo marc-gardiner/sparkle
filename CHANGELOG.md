@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [17.0.2] - 2026-11-03
+
+`/sparkle:build`, `/sparkle:spec` and the TDD agent carry about 4 KB less text: history notes,
+rationale and lines a step already says. Nothing a command or agent does changes. ROADMAP.md
+Phase 11, the last of its lossless items.
+
+### Changed
+
+- `commands/build.md` 29.6 → 27.9 KB: the "why the session runs it" history, version notes on
+  removed agents and fields, and the worktree script's four-argument form, which a build never
+  uses (`context/git-operations.md` documents it). The "why the verdict is a second commit"
+  paragraph is shortened to its rule. Also drops "bootstrap from the repo default branch" from
+  where the config is read: nothing in the plugin does that, and 17.0.0 removed the same claim
+  from `entry-lane.md`.
+- `commands/spec.md` 26.6 → 25.8 KB: the "most important step" banner (its one instruction,
+  load the acceptance-criteria requirements, stays), a repeated dispatch note, a rationale
+  quote, and a Next Steps list the final display already prints.
+- `agents/build-tdd-agent.md` 24.9 → 24.3 KB: a history note, a test-priority list the test
+  categories below it already order, a type-safety bullet the static-typing bullet already
+  covers, and an author's cross-reference.
+
 ## [17.0.1] - 2026-11-03
 
 Sparkle loads about 20 KB (roughly 5,000 tokens) less on a typical no-spec task — task, verify and

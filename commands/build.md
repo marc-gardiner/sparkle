@@ -9,14 +9,6 @@ Builds ONE phase of a task by TDD, then asks the human to approve it. You, the s
 the phase's steps yourself and dispatch a worker agent for each step that has one. You route
 and gate; the workers do the work.
 
-> **Why the session runs it.** Until v16.4.0 this command handed the whole phase to a
-> `build-orchestrator-agent` and only asked the human at the end. That agent bought a cheaper
-> tier and a fresh context, worth 14.9% of the one measured run
-> (`docs/orchestrator-cost-findings.md` § E1a), at the price of a second orchestration
-> contract beside the no-spec path's, a nesting level, and a relay for every question it
-> could not ask. `docs/design-records/2026-11-02-agent-fold-design.md` § 3 and § 12 record
-> the fold. No command pins its model, so this orchestration now runs on the session's.
-
 ## Rules
 
 1. **One phase per run.** Build the first unchecked phase, then stop at the phase gate
@@ -106,8 +98,7 @@ Step 0.4 slotted in just before its phase gate. Deltas:
   (`${CLAUDE_PLUGIN_ROOT}/context/phase-gates/reference-integrity.md`).
 
 `metadata_branch`, `protected_branches`, `pr_target` and `worktree_root` come from
-`git show <metadata_branch>:.sparkle/sparkle-config.md` (bootstrap from the repo default
-branch). **Reads come from branches, not the working tree** (invariant 6): the task file and
+`git show <metadata_branch>:.sparkle/sparkle-config.md`. **Reads come from branches, not the working tree** (invariant 6): the task file and
 creative docs from `git show <branch>:…`, baseline docs (`standards.md`, `technology.md`,
 `product.md`, `c4/c4-glossary.md`, agent rules) from `git show <metadata_branch>:…`. The
 writes this command makes land in the build's worktree and are committed to the item's
@@ -147,8 +138,7 @@ There is no override flag.
 
 All phases commit to the item's branch; no phase branches. Never check out a protected
 branch for writes. No agent runs at this step: confirming a worktree is a read of the
-discovery map, and creating one is a single script call. (Before v16.3.3 creation was a
-Haiku `build-git-setup-agent`; see the fold record § 3.)
+discovery map, and creating one is a single script call.
 
 ### Step 0.5a: Confirm it (the common path)
 
@@ -189,14 +179,7 @@ bash "${CLAUDE_PLUGIN_ROOT}/scripts/worktree-setup.sh" "<repo>" "<worktree_root>
 ```
 
 The branch already exists (Step 0.5a stopped otherwise), so the call takes no fourth
-argument; the script finds the branch locally or on `origin`. The four-argument form cuts a
-genuinely **new** branch, and its base ref must start with `origin/` (the script refuses
-anything else). Step 0.5a never reaches it today; it is written here so the one place that
-creates a build worktree carries the whole calling convention:
-
-```bash
-bash "${CLAUDE_PLUGIN_ROOT}/scripts/worktree-setup.sh" "<repo>" "<worktree_root>" "<branch>" "origin/<pr_target>"   # == origin/<metadata_branch> when collapsed
-```
+argument; the script finds the branch locally or on `origin`.
 
 No fetch first: discovery already ran `git fetch origin --prune`. Act on the exit code;
 there is no retry and no override:
@@ -237,9 +220,7 @@ Log: `Building phase: <name> (Phase <N> of <TOTAL>)`.
 
 **There is no record of where a build stopped, and you write none.** The phase box is
 ticked at Step 10 and committed at Step 11, so a phase that died before its commit is
-simply built again. (The `Build Status` / `Current Build Step` / `Can Resume` fields and the
-workflow ledger that replaced them are gone, ROADMAP.md Phases 7 and 97: each was a hand-kept
-copy of what the branch already shows.) Within a phase, a worker's step is done iff its
+simply built again. Within a phase, a worker's step is done iff its
 files exist in the worktree; re-dispatch a step whose output is missing. Fix-loop
 iterations live in the TDD agent's own logs (`.sparkle/.test-logs/`), which
 `scripts/investigation-guard.sh` counts. Do not keep a roster of dispatched agents:
@@ -325,8 +306,7 @@ Read ONLY the file for the step you are on; read the next one when you move on.
 | 10 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step10-memory.md` | Tick the phase; write its Trust Ledger block |
 | 11 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step11-git-completion.md` | Commit, commit guard, push |
 
-There are no Steps 4–6: the TDD agent writes the first implementation, and the test batches
-that were Steps 5–6 were removed in v16.3.4. An escalation uses the template in
+There are no Steps 4–6. An escalation uses the template in
 `${CLAUDE_PLUGIN_ROOT}/context/build-steps/error-handling.md` (read only the one triggered),
 shown to the human, and the phase stops there.
 
@@ -429,13 +409,11 @@ human approves against — never summarise it away), the completion checklist
 `FLAGGED_FOR_REVIEW:` block, any new glossary terms, and any files outside Scout's list
 (Step 2).
 
-**Why the verdict is a second commit.** Step 10 writes the block with
-`phase_gate: {verdict: pending}`, the phase commit carries it, and the verdict goes in a
-small commit of its own after the human answers. The phase commit is pushed before the
-question, so a session that ends before the human answers loses no work, and the next run's
-Step 0.4 asks that same question from what is on the branch; the guard has already passed on
-the commit the human is approving. Writing the verdict into the phase commit would mean
-asking before the guard, or amending a checked commit.
+**The verdict is a second commit.** Step 10 writes the block with
+`phase_gate: {verdict: pending}` and the phase commit carries it, already pushed and past the
+guard; the verdict goes in a small commit of its own after the human answers (12.5). Never
+write it into the phase commit: that means asking before the guard, or amending a checked
+commit. A session that ends before the answer loses nothing; Step 0.4 asks again.
 
 1. **Ask.** `AskUserQuestion` — one question, two options:
    - *"Approve phase `<N>` — `<phase name>` for `<slug>`?"*
@@ -499,4 +477,4 @@ opens the PR from the item's branch to `pr_target`. `/sparkle:reflect` is an opt
 look; verify and close are required — the close-out is what marks the task done in the graph.
 
 On a multi-phase task this session carries each phase's worker returns into the next run
-unless you start a fresh session per phase (the fold record § 8).
+unless you start a fresh session per phase (`docs/design-records/2026-11-02-agent-fold-design.md` § 8).
