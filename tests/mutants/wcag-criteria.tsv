@@ -1,0 +1,15 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of context/wcag-criteria.md and its wiring (ROADMAP.md Phase 87, Wave 1b).
+row-dropped	context/wcag-criteria.md	| `wcag143` | 1.4.3 | Contrast (Minimum) | AA |	<EMPTY>	tests/context/wcag-criteria
+level-wrong	context/wcag-criteria.md	| 1.4.3 | Contrast (Minimum) | AA |	| 1.4.3 | Contrast (Minimum) | A |	tests/context/wcag-criteria
+multi-criterion-level-wrong	context/wcag-criteria.md	| 2.1.1 | Keyboard | A |	| 2.1.1 | Keyboard | AA |	tests/context/wcag-criteria
+removed-criterion-given-a-level	context/wcag-criteria.md	| 4.1.1 | Parsing | removed |	| 4.1.1 | Parsing | A |	tests/context/wcag-criteria
+tag-and-number-disagree	context/wcag-criteria.md	| `wcag1412` | 1.4.12 |	| `wcag1412` | 1.4.1 |	tests/context/wcag-criteria
+invented-row	context/wcag-criteria.md	The severity still comes from axe's `impact`; the WCAG line names the criterion, it does not	| `wcag413` | 4.1.3 | Status Messages | AA |	tests/context/wcag-criteria
+level-outside-closed-set	context/wcag-criteria.md	| 1.4.6 | Contrast (Enhanced) | AAA |	| 1.4.6 | Contrast (Enhanced) | AAA+ |	tests/context/wcag-criteria
+version-not-pinned	context/wcag-criteria.md	**Target: WCAG 2.2 AA**	**Target: WCAG AA**	tests/context/wcag-criteria
+spec-not-linked	context/wcag-criteria.md	(https://www.w3.org/TR/WCAG22/)	(https://www.w3.org/WAI/standards-guidelines/wcag/)	tests/context/wcag-criteria
+axe-refresh-adds-a-tag	vendor/axe.min.js	"wcag143"	"wcag147"	tests/context/wcag-criteria
+walker-drops-tags	agents/e2e-walker-agent.md	"axe_tags": [	"tags": [	tests/context/wcag-criteria
+synthesizer-ignores-table	agents/e2e-synthesizer-agent.md	written exactly as `${CLAUDE_PLUGIN_ROOT}/context/wcag-criteria.md` says	written as you see fit	tests/context/wcag-criteria
+report-has-no-wcag-line	templates/e2e-report-template.md	- **WCAG**: [	- **Standard**: [	tests/context/wcag-criteria
+report-names-no-target	templates/e2e-report-template.md	**Accessibility target**: WCAG 2.2 AA	**Accessibility target**: WCAG	tests/context/wcag-criteria

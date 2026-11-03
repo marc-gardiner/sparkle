@@ -107,7 +107,7 @@ walk uses: `.sparkle/e2e/e2e-<slug>.md`. That path is what `/sparkle:close` look
 check covers both modes. Fill the header like this:
 
 - `Mode`: `entry-point`
-- `Journey`: `n/a`; `Sections Run`: `n/a`
+- `Journey`: `n/a`; `Sections Run`: `n/a`; `Accessibility target`: `n/a` (no browser, no axe)
 - `Environment`: the command from Step 1
 - `Counts` and `Result`: from Step 4
 
