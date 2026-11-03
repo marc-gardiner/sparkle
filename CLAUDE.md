@@ -118,7 +118,7 @@ sparkle/
 │   ├── ignite/                  # /sparkle:ignite sub-flows (default flow, brownfield, permissions, Sparkle refresh, e2e-init, ux-ingest, sbom-init)
 │   ├── verify/                  # /sparkle:verify's two modes (e2e browser walk, entry-point run) and the capture that ends both
 │   ├── c4-steps/                # Per-step detail for /sparkle:c4 (step5-container)
-│   ├── close/                   # /sparkle:close's sub-flows (merge-and-pr, trust-package, worktree + orphan cleanup)
+│   ├── close/                   # /sparkle:close's sub-flows (merge-and-pr, trust-package, worktree + orphan cleanup, and the two advisory steps: ux-patterns freshness, structural observations)
 │   ├── phase-gates/             # The two largest phase-gate sections, split out (e2e-gate, reference-integrity); the other 8 stay in phase-gates.md
 │   ├── iron-law/                # iron-law.md phase 1's disclosed reference (reproduction-catalog: loop menu, flaky + perf routes)
 │   ├── entry-lane.md            # THE prologue every command runs — authored once, not restated
@@ -151,7 +151,8 @@ sparkle/
 │   ├── brainstorming.md         # /sparkle:brainstorm conversational flow
 │   ├── evidence-brief-contract.md   # Evidence brief shape
 │   ├── critique-paste-guard.md  # Handling user-pasted external critique
-│   ├── observability-requirements.md
+│   ├── observability-checklist.md   # What a service change is checked against (standards, architecture)
+│   ├── observability-requirements.md # The full requirements and patterns behind the checklist
 │   ├── api-rest-requirements.md
 │   ├── api-graphql-requirements.md
 │   ├── environment-management.md
@@ -497,7 +498,11 @@ command → agent → worktree → commit → PR-gate chain end to end.
 ### Adding Commands
 1. Create new `.md` file in `commands/`, with a `description:` frontmatter line
 2. Add its row to the `## Commands` table above, Purpose equal to that `description:` — `scripts/command-table-check.sh` fails otherwise
-3. Follow existing command structure
+3. Start it with "Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`". The command's own
+   file carries only what is true of that command and not the others: which entry-lane steps do
+   not apply to it and why (when the reason is not entry-lane's own table), its argument shape and
+   usage error, which `phase-gates.md` section or sidecar its phase gate runs, and the work it does
+   after that. A fetch sequence, a clean-tree check or a rebase ladder belongs in the entry lane.
 4. Reference context files using `${CLAUDE_PLUGIN_ROOT}/context/...`
 
 ### Adding Context

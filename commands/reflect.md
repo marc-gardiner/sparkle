@@ -81,8 +81,6 @@ reflect. Deltas for this command:
 
 **Branch routing (R5)**: All writes ride the active `feature/<slug>` branch — no PR yet (see `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`). The PR to `pr_target` is opened or extended at `/sparkle:close`.
 
-**Removed in v2** (spec §2): the v1 registry and narrative log files no longer exist — git history + `_learned/*.md` frontmatter replace them. Where a task stands is read from git by the plan view (`scripts/scout-ready.sh`); the header `**Status**` field is only the coarse `INITIALIZED` → `COMPLETE` marker `/sparkle:close` flips, and is advisory.
-
 ---
 
 ## Orchestration Workflow
