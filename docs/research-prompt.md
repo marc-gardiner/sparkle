@@ -10,7 +10,7 @@ Use this prompt to do a deep comparative analysis of your Claude Code plugin aga
 /plan I want you to do deep research and compare, in depth, this project against
 the leading agentic coding workflow projects. Specifically compare against:
 
-1. **everything-claude-code** (https://github.com/anthropics/everything-claude-code) -
+1. **everything-claude-code** (https://github.com/affaan-m/everything-claude-code) -
    the community-driven Claude Code skills/rules ecosystem
 2. **GitHub spec-kit** (https://github.com/github/spec-kit) -
    GitHub's specification-driven approach to AI-assisted development
@@ -26,7 +26,7 @@ For each project (including ours), analyze and compare how they address:
 - **Context Optimization** - How are context windows managed? Progressive loading?
 - **Memory & Persistence** - How does project knowledge persist across sessions?
 - **TDD Enforcement** - How is testing discipline maintained?
-- **Complexity Routing** - How are tasks matched to appropriate workflows?
+- **Work Sizing** - How is a request sized, split, and matched to the right amount of process?
 - **Interruption Recovery** - How are crashes/timeouts handled?
 - **Security** - Code review, prompt injection defense, secrets handling
 - **Cross-Platform Support** - Which IDEs/tools are supported?

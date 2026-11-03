@@ -1,4 +1,4 @@
-# benchmark/ — Sparkl​e's cost + mechanical-handoff harness
+# benchmark/ — Sparkle's cost + mechanical-handoff harness
 
 Implements ROADMAP.md Phase 14. Answers one question:
 **did a change to Sparkle make it cheaper/faster without reducing the
@@ -46,7 +46,7 @@ Both call `harness.py`'s `run_lifecycle()`.
 
 Headless `claude -p`, not the tmux/capture-pane pattern
 `docs/automation-notes.md` documents for TUI automation — confirmed via
-`claude --help` that `-p`, `--output-format json`, `--resume`,
+`claude --help` (and the [CLI reference](https://code.claude.com/docs/en/cli-reference)) that `-p`, `--output-format json`, `--resume`,
 `--plugin-dir`, `--session-id`, and `--permission-mode` all exist. This
 avoids the ghost-text failure mode `automation-notes.md` warns about, and
 gives structured JSON per turn instead of scraped terminal text. Every
@@ -56,7 +56,7 @@ command uses the qualified `/sparkle:<command>` form per
 **Runs against your Claude subscription only — the Anthropic API is not,
 and will not be, a supported path.** Confirmed via `claude --help`: only
 `--bare` mode restricts auth to `ANTHROPIC_API_KEY`/`apiKeyHelper` ("OAuth
-and keychain are never read") — plain `-p` reads the same OAuth session an
+and keychain are never read"; [bare mode](https://code.claude.com/docs/en/headless#start-faster-with-bare-mode)) — plain `-p` reads the same OAuth session an
 interactive `claude` login uses, and `harness.py` never passes `--bare`.
 `harness.py` unconditionally refuses to run if `ANTHROPIC_API_KEY` or
 `ANTHROPIC_AUTH_TOKEN` is present in the environment — no config flag or CLI
@@ -127,17 +127,14 @@ bash scripts/hello-world-check.sh
   under-costed. A model with no row is priced as Sonnet 5.5.
 - **Baselined 2026-10-28.** `benchmark/baselines/hello-world-9.3.1.json` is run c
   of three on the Hello World fixture ($1.72, $2.49, $2.07; all gates passed,
-  rates verified). The spread is within the ±25–35% noise range, so read a
+  rates verified; per-run table in `benchmark/baselines/README.md`). The spread is within the ±25–35% noise range, so read a
   cost difference under about 20% on this fixture as noise. It covers only a
   task that drops `spec` (the no-spec path, started with `/sparkle:task`); a task
   that keeps `spec` (started with `/sparkle:spec`) needs a heavier fixture. It predates Scout
-  (10.0.0), which adds one Opus trace before the task starts, so a 10.x run is
-  not comparable with it until it is re-baselined. The first live run
+  (10.0.0), which adds one Opus trace before the task starts, so no run from
+  10.0.0 on (17.0.0 today) is comparable with it until it is re-baselined. The first live run
   (2026-08-18, 91 turns) confirmed the command → agent → worktree → commit
   chain and `metrics.py`'s transcript-location assumption work for real.
-- **The transcript-location assumption in `metrics.py`'s `find_transcript`**
-  (`~/.claude/projects/<encoded-cwd>/<session_id>.jsonl`) is unconfirmed
-  against a live run — the glob fallback exists precisely because of that.
 - **Per-dispatch numbers are an estimate, not a paired measurement.**
   `metrics.py` (schema 2) lists every subagent that ran with its turns, cold
   start, peak context, cost and a `delegation_margin_usd`: what the dispatch

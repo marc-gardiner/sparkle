@@ -4,7 +4,7 @@ A complete guide to using Sparkle — written for people who have never written 
 
 This guide assumes Claude Code, Git, and GitHub already work on your machine (someone set them up, or you followed their setup guides already). Sparkle is a *plugin* for Claude Code — it adds a structured way of working, but it doesn't replace any of those tools.
 
-Want to know how Sparkle itself is built, rather than how to use it — the workflow graph, the subagent tiers, where Sparkle writes land? See [`docs/technical-guide.md`](technical-guide.md).
+Want to know how Sparkle itself is built, rather than how to use it — the task lifecycle, the subagent tiers, where Sparkle writes land? See [`docs/technical-guide.md`](technical-guide.md).
 
 ---
 
@@ -32,11 +32,11 @@ Building software with an AI assistant sounds simple — just ask it to build th
 
 Sparkle is a structured process layered on top of Claude Code that fixes this. Three ideas do most of the work:
 
-- **It never forgets.** Every decision, plan, and piece of progress gets written to a folder of files in your project (the `.sparkle/` folder). Every AI helper reads from and writes to the same folder, so picking a task back up tomorrow — or having a teammate pick it up — starts from the full picture, not a blank slate.
+- **It writes things down.** Every decision, plan, and piece of progress gets written to a folder of files in your project (the `.sparkle/` folder). Every AI helper reads from and writes to the same folder, so picking a task back up tomorrow — or having a teammate pick it up — starts from the full picture, not a blank slate.
 - **It proves the work, not just claims it.** Before any code gets written, a test is written that describes what "working" looks like. The code isn't considered done until that test passes. This is called **Test-Driven Development (TDD)**, and Sparkle enforces it — there's no "I'll add tests later."
 - **It matches effort to the size of the job.** A one-line typo fix and a new payment system shouldn't go through the same process. Before anything is built, a helper called **Scout** reads the code the work touches, measures it, and splits it into tasks small enough to finish in one sitting. Small tasks take a short path; bigger ones get a specification first.
 
-The result: you (or a small team) can hand Claude real, unsupervised chunks of work and trust that it stays organized, tested, and reviewable.
+The result: the work Claude does for you (or a small team) stays organized, tested, and reviewable, and a person approves it at set points along the way.
 
 ---
 
@@ -88,27 +88,25 @@ claude plugin marketplace add marc-gardiner/claude-marketplace
 # Step 2: Install the plugin
 claude plugin install sparkle@marc-gardiner-plugins
 
-# Step 3: Turn it on — installing does NOT automatically enable it
+# Step 3: Enable it (if the install already did, this prints "already enabled" -- that is fine)
 claude plugin enable sparkle@marc-gardiner-plugins
 ```
 
-Then **restart Claude Code** — commands only register at startup. Confirm it worked with:
+Then **start a new Claude Code session**, or run `/reload-plugins` in one that is already open — a plugin installed from your shell loads at the next start ([Claude Code docs](https://code.claude.com/docs/en/plugins/install#install-from-your-shell)). Confirm it worked with:
 
 ```bash
 claude plugin list
 ```
 
-You're looking for `sparkle@marc-gardiner-plugins` marked `✔ enabled`.
+You're looking for `sparkle@marc-gardiner-plugins` in the list, with a `Status` line showing it is enabled ([Claude Code docs](https://code.claude.com/docs/en/plugins/install#install-a-plugin)).
 
-**If Step 2 fails with `git@github.com: Permission denied (publickey)`** — this happens because Sparkle's install process defaults to a connection method (SSH) your account might not have configured, even if your regular login (`gh auth login`) works fine over the web. Fix it by adding this to `~/.claude/settings.json` and re-running Step 2:
+**If Step 1 or Step 2 fails with `git@github.com: Permission denied (publickey)`** — Claude Code downloads from GitHub over SSH whenever an SSH key on your machine signs in to GitHub, and that key may not have access to Sparkle's private repository, even if your regular login (`gh auth login`) works fine over HTTPS. Tell Claude Code to always use HTTPS by adding this to `~/.claude/settings.json`, then re-run the step that failed ([Claude Code docs](https://code.claude.com/docs/en/plugins/install#add-a-private-marketplace)):
 
 ```json
 { "env": { "CLAUDE_CODE_PLUGIN_PREFER_HTTPS": "1" } }
 ```
 
-No restart needed for that particular fix — it's read fresh each time.
-
-**One more note:** always use the full name `sparkle@marc-gardiner-plugins` for the `enable` step — a shortened `sparkle` on its own will fail.
+**Two more notes:** check `claude plugin list`, not what Step 3 prints. On Claude Code 2.1.317, `enable` reported success for a plugin that was never installed, and printed a failure ("already enabled") for one that was fine. And use the full name `sparkle@marc-gardiner-plugins`: a shortened `sparkle` has failed with *"not found in any editable settings scope"*, while the full name always works.
 
 ---
 
@@ -188,7 +186,7 @@ Next likely: /sparkle:verify fix-typo-welcome-email-subject
 /sparkle:verify fix-typo-welcome-email-subject
 ```
 
-This runs the finished fix the way a real user would: a browser for a web app, the project's real command or request for anything else. It checks what comes back against what the task promised, and at the end it writes a short note of how the task went (what was hard, what to do differently next time). Every task goes through verify. The only way to skip it is to write a one-line reason in the task file yourself, such as a docs-only change.
+This runs the finished fix the way a real user would: a browser for a web app, the project's real command or request for anything else. It checks what comes back against what the task promised, and at the end it writes a short note of how the task went (what was hard, what to do differently next time). Every task goes through verify, unless Scout's task list dropped it with a reason you approved, such as a docs-only change with nothing to run.
 
 ### Step 3: Close it
 
@@ -260,7 +258,7 @@ Each call to `/sparkle:build` completes exactly **one phase** — writes tests f
 /sparkle:build reset-request-form
 ```
 
-...and keep going until it tells you `BUILD_COMPLETE`.
+...and keep going until, after the last phase, it points you to `/sparkle:verify`.
 
 > **One phase at a time is the only mode.** There used to be an `/sparkle:auto-build` that ran every remaining phase back-to-back without stopping; it was removed because it never got the two things an unattended run needs — a way to stop itself mid-run when a phase's blast radius looks wrong, and any measurement of whether it did better work than the phase-by-phase path. Repeat `/sparkle:build` and look at each phase's real code.
 
@@ -270,7 +268,7 @@ Each call to `/sparkle:build` completes exactly **one phase** — writes tests f
 /sparkle:verify reset-request-form
 ```
 
-Sparkle drives an actual browser through the feature — clicking, typing, checking what appears on screen — playing the role of a real user, including checking accessibility. It reports anything broken or confusing, categorized by severity. On a full pass, it also writes an automated test that future builds can re-run to catch regressions. (One-time setup: run `/sparkle:ignite e2e` the first time you use this in a project.) A project that is not a web app gets its real command or request run instead, and the result checked against the task's acceptance criteria. Either way, verify ends by writing a short note of how the task went, which `/sparkle:close` uses.
+Sparkle drives an actual browser through the feature — clicking, typing, checking what appears on screen — playing the role of a real user, including checking accessibility. It reports anything broken or confusing, categorized by severity. On a full pass, it also writes a test spec (plain steps, not test code) that you can turn into an automated regression test. (One-time setup: run `/sparkle:ignite e2e` the first time you use this in a project.) A project that is not a web app gets its real command or request run instead, and the result checked against the task's acceptance criteria. Either way, verify ends by writing a short note of how the task went, which `/sparkle:close` uses.
 
 **6. Close it.**
 
@@ -378,10 +376,10 @@ Roughly, the helpers group into:
 
 | Group | What they do |
 |---|---|
-| **Build team** | Sets up the workspace, writes tests then code (in that order — this is the TDD rule from [§1](#1-what-sparkle-actually-does)), runs the tests and fixes failures, reviews the code for quality, and updates Sparkle files with what changed. |
+| **Build team** | Writes tests then code (in that order — this is the TDD rule from [§1](#1-what-sparkle-actually-does)), runs the tests and fixes failures, reviews the code for quality, and updates Sparkle files with what changed. |
 | **Design team** | Explores structural, interface, user-journey, and algorithm decisions during `/sparkle:design`, and drafts specifications during `/sparkle:spec`. |
 | **Research team** | Used by `/sparkle:research` — gathers evidence from documentation, real-world usage, and expert discussion before you commit to a risky approach, and stress-tests the strongest candidates before recommending one. |
-| **Testing team** | Drives the browser during `/sparkle:verify`, checks for accessibility problems, and (on success) writes an automated regression test. |
+| **Testing team** | Drives the browser during `/sparkle:verify`, checks for accessibility problems, and (on success) writes a test spec you can turn into an automated regression test. |
 | **Mapping team** | Used by `/sparkle:c4` — reads through the whole codebase directory by directory and builds up an increasingly high-level map of how the system fits together. |
 | **Wrap-up team** | Reviews finished work after all phases are done and extracts lessons for `/sparkle:reflect`, the optional deeper look after `/sparkle:verify`. |
 
@@ -407,7 +405,7 @@ The `globs` field says which files this rule applies to (here: any TypeScript fi
 
 Run `/sparkle:rules-index` once after adding rules (Sparkle will usually remind you if it's out of date). From then on, any AI helper touching a matching file automatically follows your rule — no need to repeat it.
 
-**Sparkle also learns on its own.** At `/sparkle:close` (from the note `/sparkle:verify` wrote, and from `/sparkle:reflect` too if you ran it), it looks for patterns worth remembering ("this kind of mistake happened, and here's the fix") and quietly writes them into `.sparkle/agent-rules/_learned/` as low-priority rules. These never override your own rules, they fade out automatically if never reinforced, and you can always inspect, edit, or delete them like any other file.
+**Sparkle also learns on its own.** At `/sparkle:close` (from the note `/sparkle:verify` wrote, and from `/sparkle:reflect` too if you ran it), it looks for patterns worth remembering ("this kind of mistake happened, and here's the fix") and quietly writes them into `.sparkle/agent-rules/_learned/` as low-priority rules. These never override your own rules, a lesson that is never seen again is removed after 90 days (unless it was marked high-stakes), and you can always inspect, edit, or delete them like any other file.
 
 ---
 
@@ -435,6 +433,9 @@ This writes its fixes through the normal Pull Request process — it never silen
 
 **"Uncommitted Sparkle changes" halted a command.**
 Sparkle refuses to run when there are unsaved changes sitting in the `.sparkle/` folder — this is a deliberate safety rule, not a bug. Save (commit) or discard those changes first, then re-run the command. If you're not sure how, ask Claude directly: "I got an 'uncommitted Sparkle changes' error, can you help me commit or stash this?"
+
+**A command stopped with `SPARKLE VERSION MISMATCH` ("This project's Sparkle files predate the current major release").**
+Sparkle was updated to a new major version (say 16.x to 17.x), and your project's `.sparkle/` files still carry the old version stamp. Run `/sparkle:ignite` once in the project to bring them up to date, then re-run your command. Minor and patch updates never stop a command. If the message is `SPARKLE VERSION UNKNOWN` instead, the project has no version stamp yet; `/sparkle:ignite` fixes that too.
 
 **A task turned out bigger than Scout said.**
 It happens — a file nobody expected, a decision nobody named. Sparkle stops and says so rather than quietly growing the task. Re-split the feature with `/sparkle:roadmap feature scout <feat-slug>`; tasks already finished stay as they are, and you approve the new list.
@@ -473,7 +474,7 @@ Yes, if you turn it on. Put the folder that holds your universe in `.sparkle/spa
 | **Phase** | One reviewable chunk of a multi-step build. Bigger features are split into several phases, each completed and checked before the next begins. |
 | **Pull Request (PR)** | A formal, reviewable request to merge a branch's changes into the main project. |
 | **Roadmap** | The running list of planned features, grouped into versions/releases. |
-| **Close** | The final step for a task (`/sparkle:close`): write a summary, mark it complete, and open the Pull Request. It never merges. |
+| **Close** | The final step for a task (`/sparkle:close`): write a summary, mark it complete, and open the Pull Request. With the default settings it never merges. |
 | **Slug** | A short, readable, URL-safe identifier for a task or feature, e.g. `fix-login-button`. |
 | **TDD (Test-Driven Development)** | Writing a test that defines "working" before writing the code that makes it pass. |
 | **E2E (End-to-End Testing)** | Testing a feature the way a real person would use it — in this case, an AI helper actually driving a browser. |

@@ -18,7 +18,7 @@ Sparkle ships as a plugin, so its commands are namespaced from the plugin name (
 # Right (raw input):    /sparkle:roadmap feature create Auth --yes
 ```
 
-Use the deterministic flags (`--level`, `--priority`, `--slug`, `--yes`) to keep mutating commands non-interactive — see `commands/roadmap.md`.
+Use the deterministic flags (`--priority`, `--slug`, `--yes`) to keep mutating commands non-interactive — see `commands/roadmap.md`.
 
 ---
 

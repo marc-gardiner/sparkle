@@ -1,17 +1,14 @@
-# `/sparkle:ignite ux` and UAT — Roadmap Items & Open Questions
+# `/sparkle:ignite ux` and E2E — Roadmap Items & Open Questions
 
 **Status**: Design notes. Nothing here is built, and **nothing here is scheduled** — none of
 it appears in `ROADMAP.md`'s queue, so it has no phase number and no position. It is kept
 because the design is worth not re-deriving, not because it is next.
 **Origin**: Extracted 2026-08-20 from `docs/sparkle-uat-spec.md` §18. The rest of that spec —
-the design for `/sparkle:verify uat` and `/sparkle:ignite uat`, both fully shipped — is archived;
+the design for what is now `/sparkle:verify`'s browser walk and `/sparkle:ignite e2e`, both fully shipped — is archived;
 this section is the one part of it that was never implemented, and it is still cited live from
 `context/ignite/ux-ingest.md`.
 
-**On the version labels this file used to carry.** Every item below was once tagged `v1.9`,
-against a versioning scheme this repo never used: its releases run 1.0.0 → 2.0.0 → … → 6.x,
-and no 1.8 or 1.9 was ever cut. The tags promised a release that could not arrive, so they
-are gone. Order below is rough priority, not a schedule.
+Order below is rough priority, not a schedule.
 
 ## Design items (unscheduled)
 
@@ -26,7 +23,7 @@ if and when they are picked up.
 Real teams need `ux-patterns.md` to stay in sync with multi-source design system inputs
 (Figma + Storybook + design docs + live app) over time, with ambiguity resolved
 interactively rather than by silent precedence rules. Without this, `ux-patterns.md` drifts
-and either becomes noise (false positives in UAT) or gets ignored.
+and either becomes noise (false positives in the E2E walk) or gets ignored.
 
 **Goal**: A `/sparkle:ignite ux` command that ingests from any combination of supported
 sources, surfaces ambiguities and conflicts, runs a structured user-interview to resolve
@@ -38,7 +35,7 @@ them, and writes a `ux-patterns.md` with full provenance and freshness tracking.
    - **Design doc** (`.md` / `.pdf` / `.html`) — highest precedence, treated as intent-of-record
    - **Figma** — via Figma REST API (`X-Figma-Token` from env / `.auth/figma-token`); extracts Variables (design tokens), Components, Styles, and named Frames; supports both single-file and library/team scopes
    - **Storybook** — crawl `/index.json` and per-story metadata; capture canvas screenshots; derive component-usage rules from story names + args; supports `static-storybook` (built dir) and `live-storybook` (URL)
-   - **Live app walk** — reuse `uat-ux-walker-agent`; observe deployed patterns
+   - **Live app walk** — reuse `ux-walker-agent`; observe deployed patterns
    - **Token files** — Style Dictionary `tokens.json`, Tokens Studio export, or W3C Design Tokens (`*.tokens.json`) — direct parse
 2. **User-interview loop** (the differentiator). After the initial multi-source pass, the
    command compiles an **open-questions list** and stops to ask the user:
@@ -48,7 +45,7 @@ them, and writes a `ux-patterns.md` with full provenance and freshness tracking.
    - **Drift signals**: a rule from a previous `ux-patterns.md` no longer appears in any current source
    - **Cross-file reference candidates**: a topic whose canonical source is `technology.md` or `standards.md` — the interviewer asks whether to reference or override, default and recommended answer is "reference"
 
-   Uses the same one-question-at-a-time pattern as `/sparkle:ignite uat` and `/sparkle:ignite`.
+   Uses the same one-question-at-a-time pattern as `/sparkle:ignite e2e` and `/sparkle:ignite`.
    Each answer is recorded in `ux-patterns.md` with provenance (`source: user-interview`,
    timestamp, question text). The interviewer never asks the user to confirm facts whose
    canonical source is `technology.md`, `standards.md`, or `product.md` — those are emitted
@@ -64,8 +61,8 @@ them, and writes a `ux-patterns.md` with full provenance and freshness tracking.
 5. **Drift detection report** — alongside the patterns file, emit `.sparkle/ux-patterns-drift.md`
    with a freshness score (days since last full ingest, count of UI-touching commits since),
    per-source last-ingest timestamps, and a list of orphan rules.
-6. **`/sparkle:ship` integration** — when archiving a task whose changes touched UI files,
-   the archive step checks `ux-patterns-drift.md` freshness and recommends re-ingesting if
+6. **`/sparkle:close` integration** — when closing out a task whose changes touched UI files,
+   the close-out checks `ux-patterns-drift.md` freshness and recommends re-ingesting if
    stale beyond a threshold (default: 30 days or 50 UI commits).
 
 **Subagents (estimated)**
@@ -84,7 +81,7 @@ them, and writes a `ux-patterns.md` with full provenance and freshness tracking.
 
 `ux-patterns.md` gains a per-rule `provenance` block (`{source, source_hash, captured_at,
 confidence}`, `source: user-interview` allowed), a `## Drift Signals` section, and an
-`## Open Interview Questions` section (`/sparkle:verify uat` warns if non-empty). A new
+`## Open Interview Questions` section (`/sparkle:verify`'s E2E walk warns if non-empty). A new
 `ux-ingest-state.md` tracks open/answered questions, source content hashes, and the
 re-ask schedule.
 
@@ -95,7 +92,7 @@ than overwrite.
 **Acceptance**: a team can run ingestion against any combination of sources and end with a
 `ux-patterns.md` whose rules carry provenance, with unresolved conflicts surfaced as
 interview questions; re-running merges rather than replaces; a teammate can trust the file
-without re-running ingestion; `/sparkle:verify uat`'s synthesizer pass works identically against
+without re-running ingestion; `/sparkle:verify`'s synthesizer pass works identically against
 hand-written, stub-generated, and full-ingested `ux-patterns.md` — this work changes how the
 file is *populated*, not how it's *consumed*.
 
@@ -116,7 +113,7 @@ the failure is most often a selector drift, not a regression. The Healer agent o
 failure, replays the failing step in Claude-in-Chrome, captures the actual DOM, suggests a
 selector patch, and re-emits an updated E2E spec.
 
-**Scope**: A `uat-healer-agent.md` (Sonnet) invoked from `/sparkle:verify` on E2E failure
+**Scope**: An `e2e-healer-agent.md` (Sonnet) invoked from `/sparkle:verify` on E2E failure
 (opt-in via `--heal` flag). Reads the failing test, reproduces the step in browser, captures
 DOM, proposes a selector patch with confidence. Does NOT auto-apply — surfaces the patch as
 a PR suggestion.
@@ -131,32 +128,32 @@ input shape. When `standards.md` declares Playwright, `/sparkle:build` should op
 hand the spec to Playwright Agents Generator rather than writing tests from scratch.
 
 **Scope**: A `--prefer-native-generator` flag in `/sparkle:build` and detection logic to
-identify when the project has Playwright Agents installed. Falls back to the existing
-test-writer path otherwise.
+identify when the project has Playwright Agents installed. Falls back to the TDD agent
+otherwise.
 
 ---
 
 ### Visual-diff layer (furthest out)
 
 **Driver**: Pixel diff is semantically blind but mechanically precise; LLM judgment is fuzzy
-but semantic — they're complements. Once UAT walker artifacts include consistent
+but semantic — they're complements. Once E2E walker artifacts include consistent
 screenshots, adding a Chromatic/Lost-Pixel-style baseline pass is a `--baseline <run-id>`
 flag away.
 
-**Scope**: A `--baseline` flag on `/sparkle:verify uat`; baseline management in
-`.sparkle/uat/baselines/`; per-step diff with an LLM noise filter; diff findings emit at
-`severity: Recommended` with `confidence: medium`.
+**Scope**: A `--baseline` flag on `/sparkle:verify`; baseline management in
+`.sparkle/e2e/baselines/`; per-step diff with an LLM noise filter; diff findings emit at
+`severity: Major` with `confidence: medium`.
 
 ---
 
 ## Open questions
 
-1. **Performance signals**: Lighthouse audits during walk. Sidecar to UAT or a separate `/sparkle:perf` command?
-2. **Non-web UAT**: React Native, Electron, native mobile — out of scope until MCP plugins exist for those surfaces.
-3. **CI integration**: Headless UAT runs would need a `login` auth strategy with CI-secret-injected credentials; `uat-config.md` would declare a `ci` environment.
+1. **Performance signals**: Lighthouse audits during walk. Sidecar to the E2E walk or a separate `/sparkle:perf` command?
+2. **Non-web E2E**: React Native, Electron, native mobile — out of scope until MCP plugins exist for those surfaces.
+3. **CI integration**: Headless E2E runs would need a `login` auth strategy with CI-secret-injected credentials; `e2e-config.md` would declare a `ci` environment.
 4. **Streaming report updates**: currently the report is written once at the end; for long runs, a streaming report would let the user tail progress.
 5. **Persona fatigue / load balancing**: if a single account is used across many parallel sections, the backend may rate-limit — auto-create throwaway test accounts per walker?
-6. **Cross-journey UAT**: a feature that spans multiple journeys — UAT a curated set in one command invocation.
-7. **AI-assisted journey authoring**: a command that generates a journey doc from a task's acceptance criteria, which UAT then validates. (`design-user-journey-agent` already partially covers this; the open question is whether to specialize it for UAT-walkable output.)
-8. **Learning-log integration**: recurring Required findings (e.g., "native browser dialog" appears across several journeys) should surface to `agent-rules/_learned/` during `/sparkle:reflect`.
+6. **Cross-journey E2E**: a feature that spans multiple journeys — walk a curated set in one command invocation.
+7. **AI-assisted journey authoring**: a command that generates a journey doc from a task's acceptance criteria, which the E2E walk then validates. (`design-user-journey-agent` already partially covers this; the open question is whether to specialize it for E2E-walkable output.)
+8. **Learning-log integration**: recurring Blocker findings (e.g., "native browser dialog" appears across several journeys) should surface to `agent-rules/_learned/` during `/sparkle:close` (the only command that writes `_learned/`).
 9. **Incognito support in Claude-in-Chrome MCP**: the current MCP surface does not expose incognito tab or window creation — all MCP-managed tabs live in a single shared-cookie window. If a future release adds an incognito-capable tab/window creation call, the incognito isolation strategy becomes viable and should become the new default for `auto`. Tracked upstream at `ChromeDevTools/chrome-devtools-mcp#926`. Until then, same-persona-only is the working default.

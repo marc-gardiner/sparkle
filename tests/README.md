@@ -10,9 +10,6 @@ command — untested code and unrun tests fail the same way.
 
 ## The convention
 
-This is the repo's first test directory, so the shape it sets is the shape
-everything else inherits.
-
 | | |
 |---|---|
 | **Where** | `tests/`, mirroring source paths — `scripts/commit-guard.sh` → `tests/scripts/commit-guard.test.sh` |
@@ -62,7 +59,7 @@ have to remember the reasoning:
 |---|---|---|
 | Pin `PATH` to `"$stub:/usr/bin:/bin"` and assume the tools you need are there | Append `$(bin_dir_of jq)` — `tests/lib/assert.sh` | Git Bash's `/bin` and `/usr/bin` are one mount, and `jq` is not in it. Narrow the pin for the binary you are *stubbing*, resolve the rest |
 | Name an interpreter `"python3"` | `sys.executable` | On Windows `python3` is the Microsoft Store alias — a **different** interpreter from the one running the suite, with different packages installed |
-| Run a sibling script as `"$SCRIPT_DIR/thing.sh" arg` | `bash "$SCRIPT_DIR/thing.sh" arg` | **No script in this repo carries an exec bit** (`git ls-files -s scripts/` is all `100644`). Git Bash reports every file on an NTFS mount as executable, so a bare call runs locally and dies in CI. Applies to production scripts, not just tests |
+| Run a sibling script as `"$SCRIPT_DIR/thing.sh" arg` | `bash "$SCRIPT_DIR/thing.sh" arg` | **Do not rely on the exec bit**: most scripts are committed `100644` and a few `100755` (`git ls-files -s scripts/`). Git Bash reports every file on an NTFS mount as executable, so a bare call runs locally and dies in CI. Applies to production scripts, not just tests |
 
 The same trap in a third form: a fixture that mirrors a production expression
 inline can agree with a bug and stay green. `tests/python/test_benchmark_metrics.py`
@@ -158,7 +155,7 @@ permanent home: with no gates left, the cases belong in `tests/scripts/` and
 deliberately not bundled with the fixes — relocating its green cases is a
 test-layout change, and doing it inside a fix PR would bury the fixes.
 
-The two Python files keep their `test_bughunt_*` names and their per-bug
+The `test_bughunt_*` Python files keep their names and their per-bug
 commentary; that history is why each case exists.
 
 Findings, failure scenarios and fix instructions live in

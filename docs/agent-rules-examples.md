@@ -220,7 +220,7 @@ priority: high
 1. **Start small**: add a rule only after you've watched the model get the same thing wrong twice
 2. **Be specific**: Vague rules are ignored; concrete rules are followed. A rule the model would follow anyway is not worth its context cost
 3. **Prioritize carefully**: Most rules should be `medium`; reserve `high` and `critical`
-4. **Watch context load**: Keep total lines reasonable (< 300 per file pattern)
+4. **Watch context load**: Keep the rules one dispatch loads under about 300 lines in total (`context/agent-rules-loading.md` calls more than that heavy)
 5. **Update regularly**: Run `/sparkle:rules-index` after changes
 
 ## Anti-Patterns to Avoid
