@@ -137,9 +137,11 @@ for f in "$ROOT"/agents/*.md; do
 done
 
 # --- A2: every dispatch resolves, and no command re-reads a system prompt ----------
-# Agents dispatch agents too (build-documentation-agent dispatches c4-verifier), and that
-# site was missed by every prose pass precisely because it does not live in commands/.
-for f in "$ROOT"/commands/*.md "$ROOT"/agents/*.md; do
+# Dispatch sites live outside commands/ too. An agent's dispatch was once missed by every
+# prose pass because it sat in agents/ (since v16.4.0 no agent can dispatch, but the scan
+# stays); the build's step files in context/build-steps/ hold most of /sparkle:build's
+# dispatches, and until v16.4.1 a misspelled name there passed.
+for f in "$ROOT"/commands/*.md "$ROOT"/agents/*.md "$ROOT"/context/*.md "$ROOT"/context/*/*.md; do
   [ -e "$f" ] || continue
   cmd=$(basename "$f")
 
