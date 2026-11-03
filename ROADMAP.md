@@ -55,76 +55,75 @@ The front groups may need a test project bigger than Hello World (Phase 14).
 | # | Phase | Why here |
 |---:|---|---|
 | | **Shrink Sparkle itself** | |
-| 1 | 52 — Lane-mirrored command structure | Four leftovers from the command merge, all small. |
-| 2 | 65 — Vocabulary audit | Retire Sparkle's invented words where industry already has one. Before 51. |
+| 1 | 65 — Vocabulary audit | Retire Sparkle's invented words where industry already has one, the task-file `creative` names included. Before 51. |
 | | **Sparkle's own quality** | |
-| 3 | 54 — Bug-hunt remediation | `shellcheck` and Windows in CI, and fold `tests/bug-hunt/` into the suite. |
-| 4 | 85 — BUG-42 | One open low-confidence note in a hook. |
-| 5 | 68 — Golden-output evals for the Haiku roster | Regression checks for the agents that run on the cheapest model. |
-| 6 | 82 — Grounding guard (+ 39) | Checks that what an agent cites exists and says what it claims. Citation staleness first. |
-| 7 | 94 — Sparkle's own docs and agent files | Docs match disk. The 2026-11-03 docs review is its first sweep. |
+| 2 | 54 — Bug-hunt remediation | `shellcheck` and Windows in CI, and fold `tests/bug-hunt/` into the suite. |
+| 3 | 85 — BUG-42 | One open low-confidence note in a hook. |
+| 4 | 68 — Golden-output evals for the Haiku roster | Regression checks for the agents that run on the cheapest model. |
+| 5 | 82 — Grounding guard (+ 39) | Checks that what an agent cites exists and says what it claims. Citation staleness first. |
+| 6 | 94 — Sparkle's own docs and agent files | Docs match disk. The 2026-11-03 docs review is its first sweep. |
 | | **Less surface in target projects** | |
-| 8 | 69 — Ignite writes a project profile | A short profile that points at existing docs instead of a copied doc set. |
-| 9 | 88 — Learned rules become checks | A rule that can be a check becomes one, and the prose retires. |
+| 7 | 69 — Ignite writes a project profile | A short profile that points at existing docs instead of a copied doc set. |
+| 8 | 88 — Learned rules become checks | A rule that can be a check becomes one, and the prose retires. |
 | | **Quality in target projects** | |
-| 10 | 63 — Quality engineering plan (+ 25) | Which testing kinds Sparkle runs, and which it leaves out on purpose. |
-| 11 | 98 — A home for acceptance criteria | Define "done" once, before 87 fixes its entry shape. |
-| 12 | 87 — Quality-dimension registry | Every quality dimension checked, or its absence recorded. Needs 98. |
-| 13 | 64 — NFR quality dimensions | Pins each non-functional dimension to an existing standard (WCAG, OWASP, SLOs). Feeds 87. |
-| 14 | 38 — Lint inside the TDD loop | Catches lint and type errors per cycle, not only at Step 7. |
-| 15 | 70 — The Iron Law on bug fixes | A bug fix on the no-spec path gets a root cause, not just a patch. |
-| 16 | 90 — CI emitted from the registry | One cadence per dimension. Needs 87. |
-| 17 | 92 — The sparkle profile | A target per dimension and where the project stands. Needs 87. |
-| 18 | 77 — Evidence at the human gate (+ 84) | Raw evidence, a WARN state and a picture of the change where the human approves. |
+| 9 | 63 — Quality engineering plan (+ 25) | Which testing kinds Sparkle runs, and which it leaves out on purpose. |
+| 10 | 98 — A home for acceptance criteria | Define "done" once, before 87 fixes its entry shape. |
+| 11 | 87 — Quality-dimension registry | Every quality dimension checked, or its absence recorded. Needs 98. |
+| 12 | 64 — NFR quality dimensions | Pins each non-functional dimension to an existing standard (WCAG, OWASP, SLOs). Feeds 87. |
+| 13 | 38 — Lint inside the TDD loop | Catches lint and type errors per cycle, not only at Step 7. |
+| 14 | 70 — The Iron Law on bug fixes | A bug fix on the no-spec path gets a root cause, not just a patch. |
+| 15 | 90 — CI emitted from the registry | One cadence per dimension. Needs 87. |
+| 16 | 92 — The sparkle profile | A target per dimension and where the project stands. Needs 87. |
+| 17 | 77 — Evidence at the human gate (+ 84) | Raw evidence, a WARN state and a picture of the change where the human approves. |
 | | **First real use** | |
-| 19 | 15 — Prove it works (+ 17) | Sparkle has never run end to end on a real project. Likely Chronium, with 18a's gate. |
-| 20 | 99 — A repo map at ignite | Scout reads a map instead of grepping. The extraction-tool decision comes first. |
+| 18 | 15 — Prove it works (+ 17) | Sparkle has never run end to end on a real project. Likely Chronium, with 18a's gate. |
+| 19 | 99 — A repo map at ignite | Scout reads a map instead of grepping. The extraction-tool decision comes first. |
 | | **Then** | |
-| 21 | 23 — Behavioural prompt edits | Four small edits for current models. |
-| 22 | 1b — The PR body as a reviewed artifact | Two follow-ups: deviations from the task file, reviewer corrections as evidence. |
-| 23 | 12 — Permission posture | One re-check of the entries called already aligned. |
-| 24 | 14 — The benchmark harness | The eval gate the lossy work needs, and a test project bigger than Hello World. |
-| 25 | 27 — Subagent roster audit | Which agents earn their dispatch, by turns removed. Needs 14. |
-| 26 | 28 — Agent descriptions | Written once, against the roster 27 leaves. |
-| 27 | 22 — Outcome-based evidence | Gates grounded in outcomes, not self-report. Needs run history from 15. |
-| 28 | 55 — Grounding the feedback loops | Vertical slices, `verify` → `spec`, ecosystem promotion. Extends 22. |
-| 29 | 66 — SPACE-native measurement | Measure the human's load, the real bottleneck. |
-| 30 | 33 — Large-codebase remainder | Worktrees, monorepos, native hooks. Do once a real run shows what bites. |
-| 31 | 13 — Test the shipped executable surface | One test gap, `claude_telemetry.py`, paired with 15's telemetry. |
-| 32 | 60 — Work item types | Five types, and modernization gets a home. Before 83. |
-| 33 | 83 — Modernization-grade proof | Behaviour-preservation evidence. Needs 60 and 63. |
-| 34 | 91 — API design conformance | A spec linter and spec-versus-code drift for API projects. |
-| 35 | 40 — C4-tiered verification | Schema validation as a check, and an opt-in layering rule. |
-| 36 | 50 — Test seam | A declared, human-confirmed test boundary. |
-| 37 | 45 — Code review smell baseline | Nine missing smells for the standards agent. |
-| 38 | 75 — Bounded fix authority | The build session applies script-derived fixes itself. |
-| 39 | 76 — Engineered handoffs | Carry a phase's real interface into the next phase's dispatch. |
-| 40 | 56 — Context selection for review | The build session, not the agent, picks what the standards agent loads. |
-| 41 | 42 — Adversarial constraint review | Attack a spec's load-bearing constraints before approval. |
-| 42 | 43 — Spend circuit breaker | A budget kill switch for dispatched work. |
-| 43 | 93 — After the PR | A failing CI check shows in the plan view, with a capped repair. |
-| 44 | 18 — Story Complete seam 2 | 18b, Test Continuity, is blocked on Story Complete's BUG-A01 and Priority 9. |
-| 45 | 19 — Story Complete seams 1 and 4 (+ 35) | After 18 is used on real work. Rule promotion waits for 22. |
-| 46 | 29 — Domain health at version boundaries | Needs C4 artifacts from a real project. |
-| 47 | 30 — C4 as the SDLC spine | The advisory C4 gate can ship alone; the hard block waits for 14. |
-| 48 | 41 — Schedule by locality | Needs 30's `C4 Constructs` field. |
+| 20 | 23 — Behavioural prompt edits | Four small edits for current models. |
+| 21 | 1b — The PR body as a reviewed artifact | Two follow-ups: deviations from the task file, reviewer corrections as evidence. |
+| 22 | 12 — Permission posture | One re-check of the entries called already aligned. |
+| 23 | 14 — The benchmark harness | The eval gate the lossy work needs, and a test project bigger than Hello World. |
+| 24 | 27 — Subagent roster audit | Which agents earn their dispatch, by turns removed. Needs 14. |
+| 25 | 28 — Agent descriptions | Written once, against the roster 27 leaves. |
+| 26 | 22 — Outcome-based evidence | Gates grounded in outcomes, not self-report. Needs run history from 15. |
+| 27 | 55 — Grounding the feedback loops | Vertical slices, `verify` → `spec`, ecosystem promotion. Extends 22. |
+| 28 | 66 — SPACE-native measurement | Measure the human's load, the real bottleneck. |
+| 29 | 33 — Large-codebase remainder | Worktrees, monorepos, native hooks. Do once a real run shows what bites. |
+| 30 | 13 — Test the shipped executable surface | One test gap, `claude_telemetry.py`, paired with 15's telemetry. |
+| 31 | 60 — Work item types | Five types, and modernization gets a home. Before 83. |
+| 32 | 83 — Modernization-grade proof | Behaviour-preservation evidence. Needs 60 and 63. |
+| 33 | 91 — API design conformance | A spec linter and spec-versus-code drift for API projects. |
+| 34 | 40 — C4-tiered verification | Schema validation as a check, and an opt-in layering rule. |
+| 35 | 50 — Test seam | A declared, human-confirmed test boundary. |
+| 36 | 45 — Code review smell baseline | Nine missing smells for the standards agent. |
+| 37 | 75 — Bounded fix authority | The build session applies script-derived fixes itself. |
+| 38 | 76 — Engineered handoffs | Carry a phase's real interface into the next phase's dispatch. |
+| 39 | 56 — Context selection for review | The build session, not the agent, picks what the standards agent loads. |
+| 40 | 42 — Adversarial constraint review | Attack a spec's load-bearing constraints before approval. |
+| 41 | 43 — Spend circuit breaker | A budget kill switch for dispatched work. |
+| 42 | 93 — After the PR | A failing CI check shows in the plan view, with a capped repair. |
+| 43 | 18 — Story Complete seam 2 | 18b, Test Continuity, is blocked on Story Complete's BUG-A01 and Priority 9. |
+| 44 | 19 — Story Complete seams 1 and 4 (+ 35) | After 18 is used on real work. Rule promotion waits for 22. |
+| 45 | 29 — Domain health at version boundaries | Needs C4 artifacts from a real project. |
+| 46 | 30 — C4 as the SDLC spine | The advisory C4 gate can ship alone; the hard block waits for 14. |
+| 47 | 41 — Schedule by locality | Needs 30's `C4 Constructs` field. |
 | | **New commands and new surface: last, until real use asks for them** | |
-| 49 | 73 — Dead-zone detector | A new script. The 2026-11-03 hand count found no dead files, so it pays only once the plugin grows again. |
-| 50 | 79 — Retire subcommands | Four new commands replace mode words. A major bump. |
-| 51 | 80 — `/sparkle:project-status` shows the plan | A picture of the plan. After 79. |
-| 52 | 81 — Decision maps (+ 48) | Check against Scout's graph first. After 80. |
-| 53 | 78 — Whole-repo sweeps | `/sparkle:futures`, `bug-hunt` and `docs-review` as Sparkle commands. |
-| 54 | 53 — Agentic Archaeology | Why the code is shaped this way. D1 to D5 first. |
-| 55 | 71 — The Learner Loop | A learning track for the human, and a new command. |
-| 56 | 72 — The Dreaming Pass | Consolidation beyond `_learned/`. A spike first. |
-| 57 | 46 — Grilling | A shared interview primitive for brainstorm. |
-| 58 | 37 — GitHub Issues integration | One-way, opt-in. |
-| 59 | 31 — Reversibility decay | A note convention and one doctor check. |
-| 60 | 34 — Vendor neutrality | One audit item, when skills grow past one file. |
-| 61 | 49 — Human-centered docs | "It's working if" and common questions per command group. |
-| 62 | 51 — Leading words registry | After 65. |
+| 48 | 73 — Dead-zone detector | A new script. The 2026-11-03 hand count found no dead files, so it pays only once the plugin grows again. |
+| 49 | 79 — Retire subcommands | Four new commands replace mode words. A major bump. |
+| 50 | 80 — `/sparkle:project-status` shows the plan | A picture of the plan. After 79. |
+| 51 | 81 — Decision maps (+ 48) | Check against Scout's graph first. After 80. |
+| 52 | 78 — Whole-repo sweeps | `/sparkle:futures`, `bug-hunt` and `docs-review` as Sparkle commands. |
+| 53 | 53 — Agentic Archaeology | Why the code is shaped this way. D1 to D5 first. |
+| 54 | 71 — The Learner Loop | A learning track for the human, and a new command. |
+| 55 | 72 — The Dreaming Pass | Consolidation beyond `_learned/`. A spike first. |
+| 56 | 46 — Grilling | A shared interview primitive for brainstorm. |
+| 57 | 37 — GitHub Issues integration | One-way, opt-in. |
+| 58 | 31 — Reversibility decay | A note convention and one doctor check. |
+| 59 | 34 — Vendor neutrality | One audit item, when skills grow past one file. |
+| 60 | 49 — Human-centered docs | "It's working if" and common questions per command group. |
+| 61 | 51 — Leading words registry | After 65. |
 | | **The last step** | |
-| 63 | 101 — Hello World re-record | Re-record the baselines once everything above is clear. |
+| 62 | 101 — Hello World re-record | Re-record the baselines once everything above is clear. |
 
 ---
 
@@ -1620,52 +1619,13 @@ document doesn't grow into a second deliverable.
 
 ---
 
-## Phase 52 — Lane-mirrored command structure
+## Phase 52 — Lane-mirrored command structure: done (5.0.0 to 17.0.3, 2026-08-26 to 2026-11-03)
 
-**PR1 to PR3 shipped (5.0.0, 5.1.0 and 6.0.0, 2026-08-26):** `/sparkle:auto-build` removed, commands
-merged, `creative` and `spike` renamed to `design` and `research`. See `CHANGELOG.md` and the design
-record, [`docs/lane-mirrored-command-structure-design.md`](docs/lane-mirrored-command-structure-design.md),
-which holds decisions D1 to D3 (D1, no lane prefixes, is reversed for menu naming by Phase 79). What
-is left is what PR3 deliberately did not do:
-
-- [ ] **Auto-build does not come back without the two things it never had.** The guiding
-      principles argue for hardening rather than prohibition, and the call in PR1 was to cut
-      now and rebuild compliant later — so this is the standing condition on any rebuild, in
-      any form, under any name: a **blast-radius circuit breaker** that can stop an in-progress
-      run when a phase's actual diff looks anomalous against the phase plan
-      (`docs/guiding-principles.md` Lens 2 P7), and a **benchmark** showing the autonomous tier
-      does better work than repeated `/sparkle:build`, not merely faster work (P6, and Phase 27's
-      own "projected, not yet benchmarked"). The punch list from the four 2026-08-08 audit passes
-      is preserved in § Dropped, under *Unattended-mode hardening for `/sparkle:auto-build`*; it
-      is the starting spec, not a separate effort.
-- [ ] **Finish the `creative` → `design` rename in the task-file schema, or decide it never
-      moves.** PR3 renamed the command, its four agents and its graph node, and deliberately
-      stopped at the schema: `## Creative Phases` and `**Creative Phase Required**` are entries
-      in `taxonomy://TASK_SECTIONS` and `taxonomy://CREATIVE_PHASE_TYPE`, and `.sparkle/creative/`
-      is the directory they name. Those three move together or not at all — renaming the
-      directory alone splits one vocabulary across two names. The cost is what kept it out of
-      PR3: `scripts/taxonomy-lint.sh` gates `/sparkle:spec` and `/sparkle:build`, so renaming a
-      required section invalidates **every task file ever written**, not just in-flight ones —
-      a strictly harder migration than the ledger one PR3 already imposed, and through a hard
-      gate rather than an advisory one. Worth doing only alongside a migration helper, or worth
-      recording as permanent. The reasoning is in `context/memory-manifest.md`; do not let a
-      future rename sweep decide it by accident.
-
-- [ ] **Make `scripts/agent-registry-guard.sh` fail when any `.md` sits under a subfolder of
-      `agents/`.** It globs `agents/*.md` non-recursively today, so an agent moved into a
-      subfolder would silently stop being checked rather than failing — the worse of the two
-      outcomes, and invisible at runtime. Reshaped from "make it recursive" by
-      `docs/design-records/2026-11-02-agent-fold-design.md` § 8: the folds (Phase 96) shrink the
-      roster and put nothing in a subfolder, no subfolder move is planned, and whether Claude
-      Code loads plugin agents from subfolders was never checked. A loud failure is a few lines
-      beside the two globs (`scripts/agent-registry-guard.sh:92`, `:142`) and guesses at no
-      layout. Not built.
-- [ ] **Time-box a `skills/`-layout test before the design record's Phase 3 is scheduled** (D3's blocking prerequisite; the
-      lane-folder reorg in `docs/lane-mirrored-command-structure-design.md`, not ROADMAP Phase 3).
-      One hour: move one low-traffic command to `skills/<name>/SKILL.md`, confirm Claude Code
-      registers it and that it can bundle its own supporting files. If per-command directories
-      win, Phase 3's reorg is a different shape entirely and the lane-folder classification never
-      happens. Do not schedule Phase 3 on a guess.
+`/sparkle:auto-build` was cut, the commands merged, and `creative` and `spike` renamed to `design` and
+`research` (5.0.0 to 6.0.0). `scripts/agent-registry-guard.sh` fails on an agent file in a subfolder
+of `agents/` (17.0.3). Of the other leftovers, the auto-build condition and the `skills/`-layout test
+went to § Dropped and the task-file `creative` rename to Phase 65 (2026-11-03, Marc). See
+`CHANGELOG.md`.
 
 ---
 
@@ -2240,6 +2200,20 @@ have been industry words all along.
       already settled the first four — *evidence brief*, *options analysis*, and
       `.sparkle/completed/`; this phase is the general rule that catches the rest and the
       next ones.
+- [ ] **Finish the `creative` → `design` rename in the task-file schema, or decide it never
+      moves** (moved here from Phase 52 on 2026-11-03, Marc, so it is decided with the rest of
+      the vocabulary rather than alone). 6.0.0 renamed the command, its four agents and its
+      graph node, and deliberately stopped at the schema: `## Creative Phases` and
+      `**Creative Phase Required**` are entries in `taxonomy://TASK_SECTIONS` and
+      `taxonomy://CREATIVE_PHASE_TYPE`, and `.sparkle/creative/` is the directory they name.
+      Those three move together or not at all — renaming the directory alone splits one
+      vocabulary across two names. `scripts/taxonomy-lint.sh` gates `/sparkle:spec` and
+      `/sparkle:build`, so renaming a required section invalidates every task file ever
+      written. **That cost is at its lowest now and only grows:** Sparkle has never run on a
+      real project, so today "every task file" is the Hello World fixture and the test
+      fixtures. A rename is a major version and its own PR: the linter, the templates, the
+      design agents and every fixture. The reasoning is in `context/memory-manifest.md`; do
+      not let a rename sweep decide it by accident.
 - [ ] **Only what survives the filter earns a dictionary entry.** Then Phase 51 documents the
       survivors — which is a much smaller and much more defensible dictionary than the one it
       would have written unfiltered.
@@ -3123,6 +3097,15 @@ files, which arguably makes it a different task from checking; decide separately
       thin, loads the context file the old branch loaded (`context/ignite/e2e-init.md`,
       `context/ignite/ux-ingest.md`), and has a `description:` that stands alone in the menu.
       Remove the dispatch tables and `argument-hint` mode lists from `ignite.md` and `go.md`.
+- [ ] **Decide first whether the new files are commands or skills** (added 2026-11-03, from the
+      dropped Phase 52 `skills/`-layout test). Claude Code's docs say "Custom commands have been
+      merged into skills" and old command files "keep working"
+      ([skills](https://code.claude.com/docs/en/skills)); the plugin layout table says of
+      `commands/` "Prefer `skills/` for new plugins"
+      ([plugins reference](https://code.claude.com/docs/en/plugins-reference#standard-layout)).
+      A plugin skill still runs as `/sparkle:<name>`, and its folder can hold its own supporting
+      files. Settle it before writing them; whether all of `commands/` moves is a separate
+      question.
 - [ ] **Redirect, don't silently break.** For one major version, `/sparkle:ignite ux|e2e` print
       "moved to `/sparkle:<name>`" and stop. (`/sparkle:verify e2e` already prints its notice and
       carries on, `commands/verify.md`.)
@@ -4239,6 +4222,19 @@ Not done, not scheduled, and deliberately so. Each was a real finding whose moti
 removed; the reasoning is kept because the alternative is someone re-discovering the item and
 re-arguing it from scratch.
 
+### The 2026-11-03 Phase 52 leftovers
+
+**Dropped 2026-11-03 (Marc).** The full text is in git history (`git show 3f1a7f9:ROADMAP.md`).
+
+- ~~Phase 52: time-box a one-hour `skills/`-layout test before the design record's Phase 3 is
+  scheduled~~ — the test answered D3 in `docs/lane-mirrored-command-structure-design.md` (lane
+  folders, or one directory per command) for a lane-folder reorg. Phase 97 (11.0.0) removed the
+  lanes, the record is marked superseded, and the reorg is in no queue. The question it brushed,
+  whether commands become skills, is now a line in Phase 79.
+- ~~Phase 52: auto-build does not come back without the two things it never had~~ — not dropped
+  but moved: it is a condition on a rebuild nobody plans, so it sits with the evidence for it in
+  *Unattended-mode hardening for `/sparkle:auto-build`* below.
+
 ### The 2026-11-03 Phase 11 re-assessment
 
 **Dropped 2026-11-03 (Marc).** Measured against what a run actually loads; the full text is in git
@@ -4412,8 +4408,19 @@ with its three agents. All four items below propose work *on* that command — g
 tier, adding an anomaly circuit breaker, adding a checkpoint mode, and moving its single
 pre-flight human touchpoint — so none of them is buildable as written. They are kept here, not
 deleted, because they are the reason the command was cut and would be the starting spec for any
-rebuilt unattended mode. Phase 52's standing condition on such a rebuild already names the two
-gates the first two items describe; that condition is the live item, this list is its evidence.
+rebuilt unattended mode.
+
+**The standing condition on any rebuild** (moved here from Phase 52 on 2026-11-03, Marc, word for
+word; nobody plans a rebuild, so it is not open work). *Auto-build does not come back without the
+two things it never had.* The guiding principles argue for hardening rather than prohibition, and
+the call in PR1 was to cut now and rebuild compliant later — so this is the standing condition on
+any rebuild, in any form, under any name: a **blast-radius circuit breaker** that can stop an
+in-progress run when a phase's actual diff looks anomalous against the phase plan
+(`docs/guiding-principles.md` Lens 2 P7), and a **benchmark** showing the autonomous tier does
+better work than repeated `/sparkle:build`, not merely faster work (P6, and Phase 27's own
+"projected, not yet benchmarked"). The benchmark half is also Phase 27's open item *Benchmark any
+new tier before shipping it, never after*. The list below is the starting spec, not a separate
+effort.
 
 **The circuit-breaker item was checked for relocation before dropping, and stays here.** Its
 thesis — nothing pauses an in-progress run when a phase's actual diff looks anomalous against
