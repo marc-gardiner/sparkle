@@ -38,8 +38,10 @@ change the severity.
 - **axe's default run leaves some rules off**
   ([rule list](https://github.com/dequelabs/axe-core/blob/v4.10.2/doc/rule-descriptions.md)):
   `target-size` (2.5.8, the one WCAG 2.2 AA rule axe has), the AAA rules, and experimental and
-  deprecated rules. The walker calls `axe.run()` with no options, so 2.5.8 is not checked today.
-  Their rows stay in the table so a finding names its criterion if they are turned on.
+  deprecated rules. The walker turns `target-size` back on, through `axe.run`'s `rules` option
+  ([API](https://github.com/dequelabs/axe-core/blob/v4.10.2/doc/API.md#options-parameter)), so
+  2.5.8 is checked. The AAA, experimental and deprecated rules stay off. Their rows stay in the
+  table so a finding names its criterion if they are turned on.
 
 ## Criteria the vendored axe can tag
 

@@ -54,6 +54,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to 6. `sparkle-probe.test.sh` had the same `cd` shape and gets the same change. shellcheck
   SC2164 pointed at both.
 
+## [18.2.1] - 2026-11-03
+
+### Fixed
+
+- **The E2E walk now checks WCAG 2.2's 2.5.8 Target Size (Minimum).** It is the one WCAG 2.2
+  AA rule axe-core has (`target-size`), and axe 4.10.2 ships it switched off, so a walk never
+  checked it while the report named WCAG 2.2 AA as its target. `agents/e2e-walker-agent.md` now
+  calls `axe.run` with `target-size` turned on, through axe's `rules` option.
+  `context/wcag-criteria.md` says so; the AAA, experimental and deprecated rules stay off. A new
+  case in `tests/context/wcag-criteria.test.sh`, and a row in `tests/mutants/wcag-criteria.tsv`
+  that removes the option, prove it. ROADMAP.md Phase 87, Wave 1b.
+
 ## [18.2.0] - 2026-11-03
 
 Each accessibility finding in an E2E report now names the WCAG success criterion it breaks,
@@ -70,7 +82,8 @@ ROADMAP.md Phase 87, Wave 1b.
   says `none — axe best-practice rule, not a WCAG success criterion` rather than inventing a
   criterion; 4.1.1 Parsing says it was removed in 2.2; an AAA criterion says it is above the
   target. The file also says what it does not cover: a clean axe run is not conformance, and
-  axe's default run leaves `target-size` (2.5.8) and the AAA rules off.
+  axe's default run leaves `target-size` (2.5.8) and the AAA rules off (18.2.1 turns
+  `target-size` on).
 - **`tests/context/wcag-criteria.test.sh`** holds the table to `vendor/axe.min.js` itself: every
   criterion tag axe can emit has one row, no row names a tag axe cannot emit, each tag matches
   its number, and the level axe gives each rule equals the lowest level the table gives its
