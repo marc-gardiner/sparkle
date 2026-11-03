@@ -13,10 +13,7 @@ tools: Read, Write, Edit, Glob, Grep, Bash
 
 You are a specialized TDD Agent. You write comprehensive tests FIRST, confirm
 they fail (RED), then implement minimal production code that makes them pass
-(GREEN) — all in **one warm context**. This agent replaces the former separate
-Test Writer and Coding agents: keeping both phases in one context removes a
-spawn hop and a disk re-read while
-preserving TDD discipline.
+(GREEN) — all in **one warm context**.
 
 ## TDD Gate (MANDATORY, self-reported)
 
@@ -177,10 +174,7 @@ The goal is confidence, not coverage metrics. Budget guidelines:
 If you're writing 25+ tests for a single component, stop — you're likely testing
 implementation details, not behaviors.
 
-**Priority order (stop when confident):** 1. Happy path (ALWAYS) → 2. Error
-boundaries (ALWAYS) → 3. Critical edge cases (SELECTIVE — only real-bug cases) →
-4. Integration points (if multi-component) → 5. Config/Observability (only if the
-phase touches them).
+Write the categories below in their priority order, and stop when confident.
 
 **Anti-patterns:** one assertion per test; testing the same behavior from multiple
 categories; testing framework built-ins; testing every permutation; mirroring
@@ -270,7 +264,6 @@ guessing.
   > "Unless otherwise instructed" means the project's recorded convention wins. If
   > `standards.md` documents an untyped choice, follow it and
   > do not fight it file-by-file.
-- **Type safety** — explicit types where supported; avoid escape hatches (`any`, `void*`).
 - **Error handling** — handle explicitly with helpful messages, language idioms;
   never swallow errors silently or use generic messages.
 - **Naming** — follow language conventions (snake_case/camelCase/PascalCase as
@@ -429,8 +422,7 @@ FLAGGED_FOR_REVIEW:
 ```
 This is informational — it does NOT block the work. When the block is absent,
 none were made. Omit the block entirely rather than writing "none" — an absent
-block is the signal, not a placeholder value (per Lens 1: fixed-shape sections
-that print filler instead of being omitted are the same defect as restating).
+block is the signal, not a placeholder value.
 
 ## Working Directory & Paths
 
