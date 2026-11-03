@@ -318,6 +318,12 @@ Generate a draft specification for: [SLUG] - [TASK_NAME]
 [ONLY when git show <metadata_branch>:.sparkle/creative/<feat-slug>-design.md exists —
 the feature came from /sparkle:brainstorm. PASTE it. Omit this whole section otherwise.]
 
+## Research Handoff
+[ONLY when Glob `.sparkle/research/<slug>-*-handoff.md` finds a file in this checkout —
+/sparkle:research <slug> ended with option A (its Step 7c). PASTE it; if there are several,
+the newest by modification time, and name the others in one line. Omit this whole section
+otherwise.]
+
 ## Discovery Context
 [PASTE the discovery result: metadata_branch, in-flight index]
 

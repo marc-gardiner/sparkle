@@ -16,6 +16,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that list, or a listed file that stopped being a redirect, fails. Its test runs it against
   the real repo, so CI enforces it. Breaks of it are in `tests/mutants/command-table.tsv`.
 
+## [16.5.0] - 2026-11-03
+
+The commit check now proves every phase dispatched its own workers, not just that each worker
+ran once for the task, so phase 2 of a build can no longer skip the adversarial verifier on the
+strength of phase 1. And `/sparkle:spec` now hands the Spec Writer the summary
+`/sparkle:research` writes, so a research run's chosen direction reaches the spec. Not
+breaking, and no action is needed. This closes ROADMAP.md Phase 96.
+
+### Added
+
+- **`/sparkle:spec` reads the research handoff.** `/sparkle:research` option A has written
+  `.sparkle/research/<work_slug>-<artifact_slug>-handoff.md` "for the Spec Writer" since 1.0.0,
+  but no command read it. `commands/spec.md` Step 3.1 now pastes it into the Spec Writer's prompt
+  when the slugs match (the newest, if there are several), and `agents/spec-writer-agent.md`
+  § Research Handoff says how to use it: ADOPTs are the direction, open Unknowns stay open and
+  LOW confidence, MVEs are candidate first steps, and an approved design wins where the two
+  disagree. A `--topic` run's handoff still reaches no command; `/sparkle:research` says so.
+
+### Changed
+
+- **`scripts/commit-guard.sh` C6 is per phase.** A worker's dispatch counts only if the hook
+  logged it at or after the committer time of the commit the checked one is built on. A phase
+  is one commit, and every repair after a guard FAIL amends it (now stated in Step 11 and
+  `commands/build.md` rule 2), so that parent is where the phase began. Before, phase 1's four
+  dispatches satisfied C6 for every later phase of the same task. A worker logged only before
+  the boundary gets its own message ("dispatched ... only before this phase began"). A root
+  commit has no boundary. Five new cases in `tests/scripts/commit-guard.test.sh`; four breaks in
+  `tests/mutants/per-phase-dispatch.tsv`.
+
+### Phase 96 measurements (no code change)
+
+- **`reflection-agent`**, re-read from the three `hello-world-9.3.1` baseline runs with today's
+  `metrics.py`: $0.15-$0.18 a dispatch, 7-9% of the run, `delegation_margin_usd` -$0.05 to
+  -$0.09, and the same work priced inline at Opus rates $0.10-$0.16. No cost case either way;
+  whether to fold it is now a ROADMAP.md Phase 27 item.
+- **`build-documentation-agent`** cost $0.01 a phase on Haiku in both fold 3 runs (16.4.0), so
+  moving its work into the Sonnet TDD agent cannot save money; no run pair was needed.
+- **`spec-writer-agent` and the four `design-*` agents** need a Level 2+ fixture or a real
+  project; that measurement moved to ROADMAP.md Phase 27.
+- **`metrics.py`'s double dispatch count** no longer occurs: it came from an agent dispatching
+  workers, which no agent can do since 16.4.0, and both fold 3 runs counted one per dispatch.
+
 ## [16.4.1] - 2026-11-03
 
 A build in a project with C4 docs now actually checks them for drift. The documentation agent

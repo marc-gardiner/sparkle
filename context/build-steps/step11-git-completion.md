@@ -60,7 +60,8 @@ Filename-only git checks (no content reads); it prints the offending files and
   committed worktree).
 - **C6 workers-dispatched** — `hooks/dispatch-record.sh` logs every worker dispatch that ran;
   the guard requires a record for the TDD, verifier, standards and adversarial-verifier agents
-  on this item. Doing one of those steps yourself instead of dispatching the agent fails here,
+  on this item, logged since the commit this phase is built on: a dispatch from an earlier phase
+  does not count. Doing one of those steps yourself instead of dispatching the agent fails here,
   whatever the task file says. Dispatch the worker.
 - **C3 reported-present** — write the files the workers reported for this phase to a temp file
   (newline-separated) and pass `--expect <file>`; each must appear in the commit.
@@ -74,7 +75,10 @@ Act on the **exit code** mechanically:
 - **exit 1 (FAIL)** — run the Recovery Ladder (`commands/build.md`) against the printed files,
   then **re-run the script**. Do not ship the phase until it exits 0 or the ladder reaches the
   human. **Record the FAIL and the recovery taken** (which check, which files, which rung) in
-  the task file's `## Guard & Recovery Log`, committed with the phase.
+  the task file's `## Guard & Recovery Log`, committed with the phase. **Every repair amends the
+  phase commit** (`git -C <worktreePath> commit --amend --no-edit` after staging); never add a
+  second commit. C6 counts dispatches from the commit the phase is built on, so a second commit
+  would move the phase's start past its own workers and fail it.
 - **exit 0 (PASS)** — push.
 - **exit 2** — fix the invocation and re-run. Anything the guard cannot use is an error, never
   a weakened run: a bad worktree or ref, a third positional argument, `--expect` with no path,

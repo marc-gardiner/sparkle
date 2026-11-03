@@ -1339,8 +1339,16 @@ The field's advice on subagents reads as contradictory because two different mov
 **Sparkle's measured win was tiering, not decomposition** — and the repo already acted on the skeptical side: this is *"the ~15× anti-pattern,"* which is why the Test Writer + Coding merge and the 3-deep test tree flattening happened.
 
 - [ ] **Adopt the metric: does a subagent remove more parent turns than it adds?** Prefix size is nearly free (~96% `cache_read` at 0.1×); turn count is the cost driver. A dispatch replacing eight parent turns wins even with a fat cold start; one replacing a single turn is pure loss. This is measurable via the harness's `$/turn` × `turns` split (Phase 14 (the benchmark harness)) and is the honest answer to "is this agent worth it."
-- [ ] **Audit the roster against it** once the harness exists. Clear passes today: `build-verifier-agent`, the spike lanes, `c4-code-agent`, the UAT walkers. Questionable: `build-documentation-agent`. (`auto-build-phase-reviewer-agent`, the other name on this list, was deleted with `/sparkle:auto-build`; `build-batch-test-agent`, once filed a clear pass, was folded into the TDD agent in 16.3.4.)
+- [ ] **Audit the roster against it** once the harness exists. Clear passes today: `build-verifier-agent`, the spike lanes, `c4-code-agent`, the UAT walkers. `build-documentation-agent` costs $0.01 a phase on Haiku (both fold 3 runs, 16.4.0), so no fold can save money; whether a build phase should write docs the no-spec path never writes is a product question, not a cost one. (`auto-build-phase-reviewer-agent`, the other name on this list, was deleted with `/sparkle:auto-build`; `build-batch-test-agent`, once filed a clear pass, was folded into the TDD agent in 16.3.4.)
 - [ ] **Evaluate `/sparkle:close` as a decomposition candidate once the metric exists.** `commands/close.md` (was `commands/ship.md`; 745 lines at the Phase 24 restructure, 735 after Phase 101's rename and cleanup trim — the trim moved cleanup text, it did not cut the learning section — verify current count before acting) is a mechanical, well-defined pipeline that dispatches no subagent at all — its § Rule extraction (`:214–333`) extracts learnings from the capture (and a reflection, when there is one), merges overlapping rule files, expires stale bullets, promotes validated rules, prunes long files, and reindexes, entirely inline in the main conversation. That is the same shape of work already isolated elsewhere (`c4-glossary-aggregator-agent` for file-merging, `build-documentation-agent` for doc updates) — close just never got one. A real candidate by the metric above (batch text-processing, easy to summarize on return), but **do not build it without the measurement** — same discipline as the line below. **Phase 101's trim is done (the rename, and worktree and orphan cleanup running on their own), so measure `commands/close.md` as it stands.** Noted as a candidate only; not decomposed.
+- [ ] **Measure `spec-writer-agent` and the four `design-*` agents** (moved from Phase 96;
+      `docs/design-records/2026-11-02-agent-fold-design.md` § 4). Both need a Level 2+ fixture
+      or the first real project (Phase 15): Level 1 never reaches the spec or design route.
+- [ ] **Decide whether to fold `reflection-agent` into `/sparkle:reflect`.** Measured in Phase 96
+      on the three `hello-world-9.3.1` baseline runs: $0.15-$0.18 a dispatch (7-9% of the run),
+      `delegation_margin_usd` -$0.05 to -$0.09, and the same work priced inline at Opus rates
+      $0.10-$0.16. It buys no cost either way, so the case to keep it is the clean context it
+      gives a look-back, not money.
 - [ ] **Do not decompose further** without a measurement. Adding specialists is the move the evidence is against; adding tiers is the move it supports.
 - [ ] **Benchmark any new tier before shipping it, never after.** The precedent is `/sparkle:auto-build`, removed in Phase 52 without ever being measured: Part 8 labelled its tier extension *"projected, not yet benchmarked"* and added a **fourth** level (command → auto-build orchestrator → build orchestrator → workers) on an argument by analogy from the single-phase result. The single-phase −52% to −61% was measured; the extension never was, and it shipped anyway. A tier justified by analogy, running where no human looks until the end, is the most expensive place to be wrong — so this audit gates *additions*, not just the existing roster.
 
@@ -4988,51 +4996,11 @@ a periodic sweep.
 
 ---
 
-## Phase 96 — Run the build orchestrator once, on a Level 1 `--full` task (E1a)
+## Phase 96 — Run the build orchestrator once, then fold the agents that buy nothing: done (16.5.0, 2026-11-03)
 
-Added 2026-10-28. The E1a run is done (third attempt, 9.3.5; result in
-`docs/orchestrator-cost-findings.md`): the orchestrator took 14.9% of the run and 11 turns, under
-both thresholds. What is left is what the run left open.
-
-**What is known, and how well.**
-
-- One Level 1, single-phase run of `/sparkle:task --full` reached `build.phase-gate` with every
-  worker dispatched except batch-test and documentation. One run is +/-25-35% noise.
-- It cannot answer whether batch-test finds anything the TDD agent misses (design risk R4):
-  batch-test was never dispatched, and the ledger still recorded `batch_green`. Commit-guard C6
-  does not require batch-test.
-- `metrics.py` reports 2 dispatches for each worker the orchestrator dispatched (9 in all
-  against 5 real ones). `subagents` and the per-dispatch records are right; the dispatch counts
-  are not.
-
-- [ ] **Make the worker-dispatch record per phase, not per item.** The 9.3.5 record
-      (`sparkle-dispatches.log`, commit-guard C6) shows each worker ran at least once for the
-      item. On a multi-phase task a later phase could still skip a worker. Needs a per-phase
-      boundary the model cannot move (for example, the commit that opens the phase).
-**The fold decision is made: fold it** (Marc, 2026-11-02). The reasoning, the per-agent table
-and the order are in `docs/design-records/2026-11-02-agent-fold-design.md` (§ 3, § 8, § 12).
-Fold 1 (git-setup into a direct `scripts/worktree-setup.sh` call) shipped in 16.3.3, fold 2
-(batch-test into the TDD agent: one affected-test run, failures to the Step 7 fix loop) in 16.3.4,
-fold 4 (research-planning-handoff: `/sparkle:research` Step 7c writes the handoff itself) in
-16.3.5, and fold 3 (`build-orchestrator-agent` into `commands/build.md`, the `orchestrate` shape
-dropped, its run pair in CHANGELOG.md) in 16.4.0. All four folds are done. What is left:
-
-- [ ] **Measure the seven unclear agents before folding any of them** (record § 4):
-      - `build-documentation-agent`: a `--full` run whose phase changes `architecture.md` or
-        `technology.md`, once with the agent and once with the work in the TDD agent; compare
-        the cost line and whether the doc changes survive the phase gate. Also a product
-        question: should a build phase write docs the no-spec path never writes?
-      - `reflection-agent`: `delegation_margin_usd` for its dispatch, by re-reading the
-        `hello-world-9.3.1` baseline transcripts with today's `metrics.py`, if they still exist.
-      - `spec-writer-agent` and the four `design-*` agents: need a Level 2+ fixture or the first
-        real project (Phase 15); Level 1 never reaches the spec or design route.
-- [ ] **Fix `metrics.py`'s dispatch count** so a nested worker is counted once.
-- [ ] **Decide whether `/sparkle:spec` reads the research handoff, or option A stops writing
-      it.** Found in fold 4: `/sparkle:research` Step 7c writes
-      `.sparkle/research/<work_slug>-<artifact_slug>-handoff.md` "for the Spec Writer", but
-      neither `commands/spec.md` nor `agents/spec-writer-agent.md` reads `.sparkle/research/`, and
-      no version since 1.0.0 did. A product question, not a measurement. Phase 53's PR3 item wants
-      a plan handoff that is read automatically, which may be the same answer.
+E1a measured the orchestrator (9.3.5), the four folds shipped (16.3.3 to 16.4.0), C6 became per
+phase and `/sparkle:spec` reads the research handoff (16.5.0). The unclear seven were measured
+where a Level 1 run can measure them; the rest moved to Phase 27. Results in CHANGELOG.md.
 
 ---
 
