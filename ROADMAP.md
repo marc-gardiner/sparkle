@@ -3449,8 +3449,6 @@ Precondition: none. Write each checklist as a file Wave 2's lens move can lift a
       standards agent already loads for API work. LLM: a new `context/api-llm-requirements.md` in
       the same shape, loaded on a fact about the diff (a known LLM or agent SDK import, a
       tool-calling loop), never on the agent's judgment.
-- [ ] **OWASP ASVS citations on the standards agent's security checklist.** Level 1 by default,
-      Level 2 for auth, payment or personal-data work. Citations only; behaviour does not change.
 - [ ] **WCAG 2.2 AA: show the success criterion for each accessibility finding.** axe-core already
       tags each violation with it; the E2E report shows only the `impact` level today.
 
