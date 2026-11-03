@@ -25,6 +25,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `tests/mutants/auto-approve-plugin-reads.tsv` removes each quote to show the cases go red. No
   shipped file changes. ROADMAP.md Phase 85 is done.
 
+- **The quality programme's decisions are written down.** `docs/quality-programme-design.md` is
+  Phase 87's Wave 0 record, and every later wave reads it first. Acceptance criteria are split by
+  kind: behaviour stays in the task file, and quality targets live only in a new
+  `.sparkle/quality.md`, which replaces `product.md`'s `Assessed` NFR groups. The 52 dimensions
+  become a closed set of 53 ids in nine families. `advise` never blocks. A failed scheduled CI run
+  opens a GitHub issue. The profile keeps no public badge. Both design records' open decisions
+  are settled, and each of the seven testing techniques has an owner. Docs only. ROADMAP.md
+  Phase 87, Wave 0 is done.
+
 ### Changed
 
 - **ROADMAP.md Phases 63, 64, 90, 92 and 98 are merged into Phase 87, the quality programme.**
