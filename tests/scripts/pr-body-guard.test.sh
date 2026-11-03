@@ -309,7 +309,7 @@ t "close-out template: the 5A.3 block is still extractable"
   OUTPUT="$TEMPLATE"; STATUS=0
   expect_out "## Intent"
 
-t "close-out template: the shipped body shape PASSES the gate close must run"
+t "close-out template: the shipped body shape PASSES the gate /sparkle:close must run"
   b=$(extract_closeout_template | mk_body "$ADD_REPO" tmpl1.md)
   run_pr_guard "$ADD_REPO" "$b" "$ADD_BASE"
   expect_exit 0

@@ -22,7 +22,7 @@ classic mode         ⇔  metadata_branch ∈ protected_branches
 | **Classic** | solo / single-branch | a protected branch (`main`) | routed branch → PR into `metadata_branch` (unchanged) |
 | **Dedicated-lane** | teams / multi-branch | `sparkle-metadata` (fixed name, **unprotected**) | direct push to `sparkle-metadata`; CI syncs → `pr_target` |
 
-When the dedicated lane is used the branch is **always** named `sparkle-metadata` — never
+When the dedicated metadata branch is used the branch is **always** named `sparkle-metadata` — never
 parameterized. That fixed name is what kills cross-project divergence.
 
 `sync_automation` in sparkle-config records what was scaffolded so `/sparkle:doctor` can verify

@@ -121,7 +121,7 @@ sparkle/
 │   ├── close/                   # /sparkle:close's sub-flows (merge-and-pr, trust-package, worktree + orphan cleanup, and the two advisory steps: ux-patterns freshness, structural observations)
 │   ├── phase-gates/             # The two largest phase-gate sections, split out (e2e-gate, reference-integrity); the other 8 stay in phase-gates.md
 │   ├── iron-law/                # iron-law.md phase 1's disclosed reference (reproduction-catalog: loop menu, flaky + perf routes)
-│   ├── preflight.md            # THE prologue every command runs — authored once, not restated
+│   ├── preflight.md             # THE prologue every command runs — authored once, not restated
 │   ├── glossary-loader.md       # THE glossary-excerpt procedure five commands run before dispatch
 │   ├── iron-law.md              # THE debugging discipline every fix loop runs (+ its record)
 │   ├── branch-routing.md        # v2 branch routing, auto-branching, rolling admin PR
@@ -129,7 +129,7 @@ sparkle/
 │   ├── pr-conventions.md        # PR title prefixes, bodies, labels, CODEOWNERS
 │   ├── git-operations.md        # commit/push/worktree mechanics
 │   ├── discovery.md             # In-flight work index from git refs
-│   ├── sparkle-manifest.md       # Canonical Sparkle structure + drift classification (doctor C8/--normalize, ignite)
+│   ├── sparkle-manifest.md      # Canonical Sparkle structure + drift classification (doctor C8/--normalize, ignite)
 │   ├── slug-rules.md            # Canonical slug IDs (generation, collisions, immutability)
 │   ├── context-line.md          # Persistent context line (printed by every command)
 │   ├── scout.md                 # Scout: trace, measure, assign, gate, approve, commit the task graph
@@ -395,7 +395,7 @@ A project that sets `universe_path` in `.sparkle/sparkle-config.md` gets its Sto
 
 ### One Prologue, Not Fifteen
 
-Every command runs the same entry sequence before it does anything — context line,
+Every command runs the same preflight before it does anything — context line,
 discovery, version check, clean-tree gate, slug resolution, branch sync, checkout, phase gate,
 agent-rules index. It is authored once in `context/preflight.md`; a command's own file
 carries only what is true of that command and not the others. A step whose condition does

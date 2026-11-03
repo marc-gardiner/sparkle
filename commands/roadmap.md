@@ -17,7 +17,7 @@ This is the **admin-operations hub**: every mutating roadmap operation lands as 
 manages features and versions rather than work items, so slug resolution, the
 branch sync and the checkout do not apply. Deltas:
 
-- **Classify the subcommand first.** If `$ARGUMENTS` is empty, skip the lane
+- **Classify the subcommand first.** If `$ARGUMENTS` is empty, skip the preflight
   entirely — Step 0.1 displays usage and stops.
 - `view` is read-only: discovery fetches in the background behind a
   "syncing…" indicator, and the clean-tree check does not apply (it writes

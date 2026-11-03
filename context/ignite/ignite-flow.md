@@ -311,7 +311,7 @@ How would you like to proceed? [1/2]:
 
 #### Scaffold the Dedicated `sparkle-metadata` Branch
 
-Only when the Multi-Stage Promotion Question above chose the dedicated lane; skip otherwise.
+Only when the Multi-Stage Promotion Question above chose the dedicated metadata branch; skip otherwise.
 Follow `${CLAUDE_PLUGIN_ROOT}/context/metadata-branch-sync.md`.
 
 - **Create the branch** off `pr_target` (skip if it already exists locally/remotely —

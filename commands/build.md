@@ -57,7 +57,7 @@ and gate; the workers do the work.
 
 ```
 /sparkle:build <slug>  (this session)
-    ├─ Preflight ...................... context line → discovery → clean tree → slug
+    ├─ Preflight ....................... context line → discovery → clean tree → slug
     │                                    → sync → checkout → Step 0.4 → phase gate → rules index
     ├─ Step 0.4  Earlier phases approved (asks any open phase gate first)
     ├─ Step 0.5  Worktree (inline; scripts/worktree-setup.sh only to create one)
