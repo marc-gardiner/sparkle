@@ -35,7 +35,8 @@ the two removed names. This is ROADMAP.md Phase 11 work (less surface).
   § The version check), and it stops only on an older major version. Before, `brainstorm`,
   `roadmap` and `spec` each carried a copy that stopped on any major.minor difference (so
   near-daily), and no other command checked at all. `ignite` (it writes the stamp) and
-  `doctor` (it reports a missing one) skip it.
+  `doctor` (it reports a missing one) skip it. A pre-release stamp such as the benchmark
+  fixture's `0.0.0-fixture` never stops a command.
 
 ### Fixed
 
