@@ -7,8 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [17.0.1] - 2026-11-03
+
+Sparkle loads about 20 KB (roughly 5,000 tokens) less on a typical no-spec task — task, verify and
+close plus the standards agent — and a build phase with service code loads a 3 KB observability
+checklist instead of a 20 KB file. Nothing changes in what any command or agent does. ROADMAP.md
+Phase 11, lossless half.
+
+### Added
+
+- **`context/observability-checklist.md`** — the one copy of the observability checklist, blocker
+  list and quick reference. The standards agent kept its own fuller copy and also loaded the whole
+  requirements file; it now loads only the checklist, and only for service code. The architecture
+  agent reads it too. The TDD agent still loads the full requirements, since it writes the code.
+- **`context/close/ux-patterns-freshness.md`** and **`context/close/structural-observations.md`** —
+  `/sparkle:close`'s two conditional advisory steps, moved word for word. Each step's skip check
+  stays in `commands/close.md`, so the text loads only on a close that runs it.
+
 ### Changed
 
+- `commands/close.md` 43.6 → 34.7 KB: the two moves above, the Futures Ledger's rationale trimmed
+  (every rule kept), and the Creates/Updates lists and v2 history dropped from its Sparkle
+  Integration (each path is in the step that writes it).
+- `agents/build-standards-agent.md` 40.0 → 35.5 KB: the Review Checklist dropped (it restated
+  Step 2's sixteen checks), the two worked report examples merged into one template with the same
+  headings and verdict lines, check 12 pointing at the observability checklist.
+- `context/entry-lane.md`, read whole by every command, 5.4 → 4.1 KB: "A command that stops
+  part-way" (already in `subagent-dispatch.md` and `CLAUDE.md`) and "What a command still writes
+  for itself" (now in `CLAUDE.md` § Adding Commands) moved out.
+- `commands/task.md` 22.3 → 19.9 KB: the Workflow Summary diagram and the Creates/Updates/References
+  lines its steps already state. `commands/reflect.md` lost its v2 history note.
 - **Docs sweep (ROADMAP.md Phase 94).** Two shipped files carry text-only fixes, with no behaviour
   change: `templates/CLAUDE-template.md` (command Purposes copied from each command's
   `description:`, the verify capture listed, where a task's kept steps live) and

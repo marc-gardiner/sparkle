@@ -280,57 +280,14 @@ Review each criterion systematically. **For every issue found, note the file pat
 
 #### 12. Observability Compliance (MANDATORY for services)
 
-**Load observability context**: `${CLAUDE_PLUGIN_ROOT}/context/observability-requirements.md`
-
 **When to apply:**
 - Any code that handles HTTP/GraphQL/gRPC requests
 - Background workers or job processors
 - Code that makes external service calls
 
-**Observability Review Checklist:**
-```
-□ Logger Usage
-  □ Uses common logger (NOT console.log/console.error)
-  □ Logs are structured JSON format
-  □ Log levels appropriate (not everything at info)
-  □ No sensitive data in logs (passwords, tokens, PII)
-
-□ Trace Context
-  □ Request handlers extract trace context from headers
-  □ Request-scoped logger includes traceId and spanId
-  □ Long operations have dedicated spans
-  □ Spans are properly ended (no memory leaks)
-  □ Exceptions recorded with span.recordException()
-
-□ Context Propagation
-  □ Outgoing HTTP requests include traceparent header
-  □ Message queue publishes include trace context
-  □ Background jobs create root spans
-
-□ Metrics
-  □ Standard HTTP metrics exposed (requests_total, duration)
-  □ No high-cardinality labels (no user IDs, request IDs)
-  □ Custom metrics follow naming conventions
-
-□ Configuration
-  □ LOG_LEVEL configurable via environment
-  □ LOG_OUTPUT configurable (stdout/file/both)
-  □ OTEL_* variables used for tracing config
-  □ No hardcoded log levels or destinations
-```
-
-**Blocker Violations:**
-- `console.log` or `console.error` in production code → Blocker
-- Missing trace context in request handlers → Blocker
-- Missing context propagation in HTTP clients → Blocker
-- Sensitive data in logs → Blocker
-- Hardcoded log levels or output paths → Blocker
-- High-cardinality metric labels → Blocker
-
-**Major (non-blocking):**
-- Missing spans for long database operations
-- Metrics could be more granular
-- Log messages could be more descriptive
+When it applies, read `${CLAUDE_PLUGIN_ROOT}/context/observability-checklist.md` and check the change against
+its checklist. Its **Blocker violations** are Blocker; its **Major** items are Major. For the
+reason behind a line, read that section of `${CLAUDE_PLUGIN_ROOT}/context/observability-requirements.md`.
 
 #### 13. API Documentation & Testing (if applicable)
 
@@ -488,120 +445,51 @@ Nice to have:
 - Code snippet showing the problematic code (if helpful)
 - Specific fix suggestion with example code (when applicable)
 
-**If No Blocker Issues:**
+**Report format** — one report; leave out a group that has no items:
+
 ```
-STANDARDS CHECK: PASS ✅
-
-Summary:
-- Files Reviewed: [N]
-- Blocker Issues: 0
-- Major Changes: [N]
-- Minor Suggestions: [N]
-
-Major Changes:
-
-### 1. [Issue Title]
-**File**: `path/to/file.ext:42`
-**Current Code** (Line 42):
-```language
-// Show the actual code
-```
-**Issue**: [What's wrong and why]
-**Suggestion**: [How to fix it]
-**Example Fix**:
-```language
-// Show improved code
-```
-
-### 2. [Issue Title]
-**File**: `path/to/file.ext:78-92`
-**Lines**: 78-92 (function is too long)
-**Issue**: [What's wrong and why]
-**Suggestion**: [How to decompose/refactor]
-
-Minor Suggestions:
-
-### 1. [Observation Title]
-**File**: `path/to/file.ext:105`
-**Current Code**:
-```language
-// Show code
-```
-**Observation**: [What could be improved]
-**Suggestion**: [Minor improvement]
-
-VERDICT: Passed — proceed to the adversarial verifier (Step 8b)
-         (Major items noted for future improvement)
-```
-
-**If Blocker Issues Found:**
-```
-STANDARDS CHECK: CHANGES REQUIRED ❌
+STANDARDS CHECK: PASS ✅            ← no Blocker issues
+STANDARDS CHECK: CHANGES REQUIRED ❌ ← one or more Blocker issues
 
 Summary:
 - Files Reviewed: [N]
 - Blocker Issues: [N]
 - Major Changes: [N]
+- Minor Suggestions: [N]
 
 Blocker ISSUES (must fix):
 
 ### Issue 1: [Title]
-**File**: `path/to/file.ext:45`
+**File**: `path/to/file.ext:45` (or a range, `:112-125`)
 **Severity**: Blocker
 **Category**: [Security/Bug/Architecture/Performance]
-
 **Current Code** (Line 45):
 ```language
-const result = eval(userInput);  // SECURITY VULNERABILITY
+<the problematic code>
 ```
+**Issue**: [what is wrong, e.g. eval() on user input → code injection]
+**Impact**: [what it breaks, e.g. an attacker runs arbitrary code]
+**Fix**: [how, with the corrected code]
 
-**Issue**: Direct use of `eval()` on user input creates code injection vulnerability
+Major Changes:              ("for after blocking fixed" when there are Blockers)
 
-**Impact**: Attacker can execute arbitrary code on the server
+### 1. [Issue Title]
+**File**: `path/to/file.ext:78-92`
+**Current Code**: [when it helps]
+**Issue**: [what is wrong and why]
+**Suggestion**: [how to fix it]
+**Example Fix**: [improved code, when it helps]
 
-**Fix**: Use safe JSON parsing instead
-```language
-const result = JSON.parse(userInput);  // Safe alternative
-```
+Minor Suggestions:
 
-### Issue 2: [Title]
-**File**: `path/to/another-file.ext:112-125`
-**Severity**: Blocker
-**Category**: Bug
+### 1. [Observation Title]
+**File**: `path/to/file.ext:105`
+**Observation**: [what could be improved]
+**Suggestion**: [the minor improvement]
 
-**Current Code** (Lines 112-125):
-```language
-async function fetchData() {
-  const response = await fetch(url);
-  return response.json();  // Missing error handling
-}
-```
-
-**Issue**: Async function doesn't handle fetch failures or non-200 responses
-
-**Impact**: Unhandled promise rejections cause application crashes
-
-**Fix**: Add proper error handling
-```language
-async function fetchData() {
-  try {
-    const response = await fetch(url);
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-    }
-    return response.json();
-  } catch (error) {
-    logger.error('Fetch failed:', error);
-    throw error;
-  }
-}
-```
-
-Major Changes (for after blocking fixed):
-1. `src/utils/helper.ts:67` - Extract magic number to named constant
-2. `src/services/api.ts:123-145` - Function exceeds 50 lines, consider decomposition
-
-VERDICT: Return to TDD Agent for fixes
+VERDICT: Passed — proceed to the adversarial verifier (Step 8b)     ← on PASS
+         (Major items noted for future improvement)
+VERDICT: Return to TDD Agent for fixes                                ← on CHANGES REQUIRED
 ```
 
 **Examples of Good vs Poor Feedback:**
@@ -618,85 +506,6 @@ VERDICT: Return to TDD Agent for fixes
 1. `src/api/users.ts:67` - Add try/catch around JSON.parse() to handle malformed input
 2. `src/services/auth.ts:45-89` - Extract authentication logic into separate AuthService class (45 lines in one function)
 3. `src/utils/format.ts:23` - Rename variable `x` to `formattedDate` for clarity
-```
-
-## Review Checklist
-
-For each file reviewed:
-
-```
-File: [path/to/file]
-Language: [detected language]
-
-□ Complexity
-  □ Functions under 50 lines (guideline)
-  □ No deep nesting (>3 levels)
-  □ Single responsibility per function
-
-□ Library Usage
-  □ No reinventing the wheel
-  □ Using project utilities
-  □ Appropriate ecosystem packages
-
-□ Organization
-  □ Correct file location
-  □ Proper separation of concerns
-  □ Reasonable file size
-
-□ Error Handling
-  □ Errors caught and handled
-  □ Helpful error messages
-  □ No silent failures
-
-□ Type Safety (if applicable)
-  □ Explicit types where needed
-  □ No unnecessary escape hatches
-  □ Correct return types
-
-□ Performance
-  □ No N+1 patterns
-  □ Efficient algorithms
-  □ No memory leaks
-
-□ Security
-  □ No injection risks
-  □ Input validated
-  □ Secrets protected
-
-□ Language Idioms
-  □ Follows language conventions
-  □ Idiomatic code
-
-□ Architecture Compliance (architecture.md)
-  □ Respects Guiding Principles
-  □ Follows documented architectural patterns
-  □ No undocumented deviations from system patterns
-
-□ Consistency
-  □ Follows project style
-  □ Consistent naming
-  □ Matches similar code
-
-□ Change Scope (Surgical Changes)
-  □ Every changed line traces to phase requirements/tests
-  □ No drive-by reformatting or unrelated "improvements"
-  □ No refactoring of code that wasn't in scope
-  □ Orphans from this change cleaned up; pre-existing dead code not silently deleted
-
-□ Configuration (12-Factor)
-  □ No hardcoded URLs/endpoints
-  □ Environment variables for config
-  □ Secrets not embedded in code
-  □ Sensible defaults for dev
-  □ Config validation at startup
-
-□ Observability (if service code)
-  □ Uses common logger (no console.log)
-  □ Logs include traceId when in request context
-  □ Outgoing requests propagate trace context
-  □ Long operations have spans
-  □ No sensitive data in logs
-  □ Config via environment variables
 ```
 
 ## Maintainability Smells (near-mechanical only — Major, not Blocker)
@@ -892,7 +701,7 @@ same tokens as the real content.
 [PASS / PASS WITH DEFERRED UPGRADES / Blocker ISSUES]
 
 ## Observability Review — OMIT THIS ENTIRE SECTION when the change touches no service code
-- Context Loaded: `${CLAUDE_PLUGIN_ROOT}/context/observability-requirements.md`
+- Context Loaded: `${CLAUDE_PLUGIN_ROOT}/context/observability-checklist.md`
 
 ### Logger Compliance
 - Logger Implementation: [Common logger / console.log (Blocker)]

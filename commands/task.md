@@ -94,19 +94,7 @@ Pass any subagent only its minimal projection of the discovery index
 
 All baseline/completed Sparkle state is read via `git show <metadata_branch>:.sparkle/...`; in-flight task state via `git show <branch>:.sparkle/tasks/<slug>.md` (invariant 6). The new task file this command creates on the routed `task/<slug>` branch is the one exception — it may be read/written normally in that checkout.
 
-**Creates:**
-- `.sparkle/roadmap/<feat-slug>.md` — Scout's graph, for a new request (`context/scout.md` S4-S6)
-- `.sparkle/tasks/<slug>.md` — per-task file (from `${CLAUDE_PLUGIN_ROOT}/templates/task-template.md`), committed on `task/<slug>` and pushed
-
-**Updates:**
-- (none — there is no shared registry to update; the `task/<slug>` branch tip is the in-flight truth source)
-
-**References:**
-- `${CLAUDE_PLUGIN_ROOT}/context/scout.md` - Scout: the graph, its gate, its approval
-- `${CLAUDE_PLUGIN_ROOT}/context/task-quality-steps.md` - The quality steps the no-spec path runs, and the commit check after them
-- `${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md` - Slug generation, `--slug` override, collision policy
-- `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` § Routing Table + § Auto-Branching Sequence
-- `${CLAUDE_PLUGIN_ROOT}/context/discovery.md` § Discovery Sequence + § Fetch Policy
+**References** (the rest are named in the steps that use them):
 - `${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` § Commit Operations (heredoc message, Step 4.3's convention)
 
 ---
@@ -402,48 +390,6 @@ implementation and its quality steps already ran, so there is no separate `/spar
 step left to invoke. If `--full` was passed, **automatically invoke
 `/sparkle:build <slug>`** to run the complete pipeline instead; `/sparkle:build`
 prints its own `Next likely` breadcrumb when it stops.
-
----
-
-## Workflow Summary
-
-```
-/sparkle:task "<request>"                  /sparkle:task <task-slug>
-         |                                          |
-         v                                          |
-   SCOUT (context/scout.md)                         |
-   trace -> measure -> gate -> human approves       |
-   graph saved in .sparkle/roadmap/<feat-slug>.md   |
-         |                                          |
-   one no-spec task? --no--> print next task, STOP     |
-         | yes                                      |
-         +--------------------+---------------------+
-                              v
-                  keeps spec? --yes--> /sparkle:spec <slug>, STOP
-                              | no
-                              v
-               blocked? done? --yes--> say so, STOP
-                              | no
-                              v
-               task/<slug> off origin/<pr_target>
-               Create .sparkle/tasks/<slug>.md
-               Commit + push
-                              |
-                      +-------+-------+
-                      |               |
-               no-spec path          --full
-               (default)              |
-                      |               v
-                      |      /sparkle:build <slug>
-                      v               |
-          [TDD, verifier, standards,  |
-           adversarial, commit check] |
-                      +-------+-------+
-                              v
-                 /sparkle:verify  (writes the capture)
-                              v
-                 /sparkle:close  ->  PR to <pr_target>
-```
 
 ---
 

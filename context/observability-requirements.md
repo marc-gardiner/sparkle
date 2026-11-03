@@ -545,30 +545,8 @@ it('should propagate trace context across service calls', async () => {
 
 ## 10. Standards Check Checklist
 
-The Standards Agent (build Step 8a) MUST verify:
-
-### Observability Compliance (MANDATORY)
-
-- [ ] **Logger Usage**: Uses common logger, not console.log/console.error
-- [ ] **Trace Context**: All logs include traceId when in request context
-- [ ] **Structured Logging**: Logs are structured JSON, not string concatenation
-- [ ] **Appropriate Level**: Log levels match severity (not everything at info)
-- [ ] **No Sensitive Data**: No secrets, tokens, or PII in logs
-- [ ] **Configuration**: All settings read from environment variables
-- [ ] **Span Creation**: Long operations have dedicated spans
-- [ ] **Error Recording**: Exceptions recorded in spans with span.recordException()
-- [ ] **Context Propagation**: Outgoing requests include trace headers
-- [ ] **Semantic Conventions**: OpenTelemetry semantic conventions followed
-
-### Blocker Violations
-
-These MUST be fixed before merge:
-- `console.log` or `console.error` in production code
-- Hardcoded log levels or output destinations
-- Missing trace context in request handlers
-- Sensitive data in logs
-- Missing context propagation in service calls
-- High-cardinality metric labels
+The checklist the Standards Agent (build Step 8a) applies, with its blocker list and a quick
+reference card, is `${CLAUDE_PLUGIN_ROOT}/context/observability-checklist.md`. It is the one copy.
 
 ---
 
@@ -694,17 +672,9 @@ go.uber.org/zap
 
 ## Quick Reference Card
 
-| Requirement | Implementation |
-|-------------|----------------|
-| Logger | Use `createLogger()` from `@company/observability` |
-| Log Format | Structured JSON with traceId, spanId, service, level |
-| Config | All via environment variables (LOG_LEVEL, etc.) |
-| Tracing | OpenTelemetry SDK with W3C Trace Context |
-| Propagation | HTTP headers (traceparent), message attributes |
-| Metrics | Prometheus format, OpenTelemetry SDK |
-| Error Recording | `span.recordException(error)` + structured log |
-| Never Log | Passwords, tokens, PII, full auth headers |
+In `${CLAUDE_PLUGIN_ROOT}/context/observability-checklist.md` § Quick reference.
 
 ---
 
-*This document is referenced by: TDD Agent, Standards Agent, Documentation Agent, and Architecture Design Agent.*
+*This document is read by the TDD Agent and the Documentation Agent, and by the Standards and
+Architecture Design Agents for a section the checklist points them to.*
