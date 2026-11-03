@@ -238,7 +238,7 @@ task-independent, no ledger entry.
 ### 6.2 The Sparkle manifest has a pre-existing hole
 
 `context/memory-manifest.md` § Canonical Directories lists ten directories. **`.sparkle/research/`
-is not among them** — grep returns no match for `research` in that file — so every spike artifact
+is not among them** — grep returns no match for `research` in that file — so every options analysis
 already tracked under `.sparkle/` classifies as **STRAY** under the drift rule (advisory only, so
 nothing has failed, which is why it has gone unnoticed).
 

@@ -35,7 +35,7 @@ This guide explains the main features of both tools, how to set each one up, how
 19. [Command reference, one by one](#19-sparkle-command-reference)
 20. [Inside `/sparkle:build`](#20-inside-sparklebuild)
 21. [The trust package](#21-the-trust-package)
-22. [Memory, branches, and where files land](#22-memory-branches-and-where-files-land)
+22. [The `.sparkle/` folder, branches, and where files land](#22-the-sparkle-folder-branches-and-where-files-land)
 23. [Agent rules and continuous learning](#23-agent-rules-and-continuous-learning)
 24. [Safety nets: hooks and gate scripts](#24-safety-nets-hooks-and-gate-scripts)
 25. [Subagents and model tiers](#25-subagents-and-model-tiers)
@@ -951,7 +951,7 @@ Ask an AI to "just build it" and it forgets earlier decisions, loses track of wh
 
 | Idea | What it means for you |
 |---|---|
-| **It keeps a written record** | Every decision, plan, and progress note goes into files in your project (the `.sparkle/` folder, called **Memory**). Every AI helper reads and writes the same files. Pick a task back up tomorrow, or hand it to a teammate, and the full picture is there |
+| **It keeps a written record** | Every decision, plan, and progress note goes into files in your project (the `.sparkle/` folder). Every AI helper reads and writes the same files. Pick a task back up tomorrow, or hand it to a teammate, and the full picture is there |
 | **It proves the work** | A test is written first and must fail. Then the code is written until it passes. This is **TDD** (test-driven development), and there is no "I'll add tests later" |
 | **Effort matches size** | A typo and a payment system should not get the same process. A helper called **Scout** measures the work and splits it into tasks, each with the steps it keeps: a small one runs straight through, a bigger one gets a specification first |
 | **A human approves each step** | Big work is cut into phases. Each phase stops for you to approve it on its evidence |
@@ -971,7 +971,7 @@ Ask an AI to "just build it" and it forgets earlier decisions, loses track of wh
 
 **Pull requests (PRs).** A PR asks to merge a branch back into main, with a written description. **Sparkle never changes protected branches directly.** Everything goes through a PR, even solo.
 
-**Memory (`.sparkle/`).** Not code. The project's shared brain: what the product is, what is being built, what was decided and why.
+**The `.sparkle/` folder.** Not code. The project's shared brain: what the product is, what is being built, what was decided and why.
 
 **Slugs.** Instead of ticket numbers, everything has a short readable name from the task title, like `fix-login-button`. The slug is the ID in branch names, file names, and commands.
 
@@ -1034,7 +1034,7 @@ Run once per project, from inside Claude Code in the project folder.
       ├─ new project, or existing code?
       │     ├─ existing → explorer agents read the tech stack, structure, patterns
       │     └─ new      → minimal memory
-      ├─ create .sparkle/ memory
+      ├─ create the .sparkle/ folder
       └─ offers (opt-in):  C4 map (big brownfield) · E2E setup · Learner Loop setup
 ```
 
@@ -1319,17 +1319,17 @@ On demand only, never automatic. Reports green, yellow, or red for each check, w
 | C4 | PR command-line tool installed and signed in |
 | C5 | Orphan branches and worktrees |
 | C6 | Metadata branch reflects merged Sparkle PRs |
-| C7 | No uncommitted memory edits anywhere |
-| C8 | Memory structure and naming drift |
+| C7 | No uncommitted Sparkle edits anywhere |
+| C8 | `.sparkle/` structure and naming drift |
 | C9 | Sparkle PR labels exist |
 | C10 | Dedicated-lane integrity (team mode) |
 | C11 | Sync automation present |
-| C12 | Memory files still carrying their template text |
+| C12 | Sparkle files still carrying their template text |
 | C13 | Context weight (how heavy the loaded context is) |
 | C14 | Glossary staleness |
 | C15 | Pre-rename E2E config and runtime paths |
 
-`--normalize` fixes structural drift (wrong place, duplicate, misnamed memory files), through the normal PR process. `--dry-run` previews. It never silently rewrites your project.
+`--normalize` fixes structural drift (wrong place, duplicate, misnamed Sparkle files), through the normal PR process. `--dry-run` previews. It never silently rewrites your project.
 
 ### The typical path
 
@@ -1376,7 +1376,7 @@ The build refuses to start unless:
  │                     glossary naming, change scope (Step 8a)               │
  │ 6 ADVERSARIAL       attacks the tests: mutation + edge cases (Step 8b)    │
  │   VERIFIER                                                                │
- │ 7 DOCUMENTATION     update Memory; C4 drift check if C4 docs exist        │
+ │ 7 DOCUMENTATION     update .sparkle/; C4 drift check if C4 docs exist     │
  │ 8 COMMIT            atomic commit, guarded by a script                    │
  └──────────────────────────────────────────────────────────────────────────┘
                                    │
@@ -1434,9 +1434,9 @@ A script checks the section exists and that `Not covered` is not empty. An empty
 
 ---
 
-## 22. Memory, branches, and where files land
+## 22. The `.sparkle/` folder, branches, and where files land
 
-### Memory files
+### Sparkle files
 
 | File | Role |
 |---|---|
@@ -1448,7 +1448,7 @@ A script checks the section exists and that `Not covered` is not empty. An empty
 
 ### Branch rules (v2): the core promise
 
-**Sparkle never commits or merges locally into a protected branch.** Every command begins with discovery (fetch plus an index of in-flight branches), refuses to run over uncommitted memory edits, reads state from a branch with `git show <branch>:…`, and routes writes like this:
+**Sparkle never commits or merges locally into a protected branch.** Every command begins with discovery (fetch plus an index of in-flight branches), refuses to run over uncommitted Sparkle edits, reads state from a branch with `git show <branch>:…`, and routes writes like this:
 
 | Kind of work | Where it goes |
 |---|---|
@@ -1586,7 +1586,7 @@ Sparkle hands each job to a focused **subagent** that receives only the context 
 | Verifier | The built phase | Test, build, lint (and spec) verdict | Haiku |
 | Standards Agent | A phase's diff | Blocker rule, security, and architecture violations | Sonnet (low) |
 | Adversarial Verifier | A diff and its tests | Mutation score, survivors, proven edge-case tests | Opus (high) |
-| Documentation Agent | The finished phase | Memory updates | Haiku |
+| Documentation Agent | The finished phase | Sparkle file updates | Haiku |
 | E2E Walker, Synthesizer | A journey and a live app | Findings, then one deduped report | Sonnet |
 | E2E Spec Writer | A passing run's vetted telemetry | A framework-agnostic test spec | Haiku |
 | UX Walker | A live app URL | A first draft of `ux-patterns.md` | Sonnet |
@@ -1875,7 +1875,7 @@ The PR has the intent, the story, the verification, and the trust package, inclu
 | Command not found after install | Restart Claude Code. Commands register at startup. Check `claude plugin list` |
 | `enable` "worked" but nothing is there | `enable` reports success even when nothing installed. Trust `claude plugin list` |
 | `Permission denied (publickey)` on install | Set `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` in `~/.claude/settings.json`, re-run |
-| A command refuses: "uncommitted memory changes" | Deliberate. Commit or discard edits inside `.sparkle/`, then re-run. Ask Claude if unsure how |
+| A command refuses: "uncommitted Sparkle edits" | Deliberate. Commit or discard edits inside `.sparkle/`, then re-run. Ask Claude if unsure how |
 | A task is bigger than Scout said | Sparkle stops rather than growing it. Re-split the feature with `/sparkle:roadmap feature scout <feat-slug>` |
 | `PHASE GATE FAILED: taxonomy violations` | Run `bash scripts/taxonomy-lint.sh <task-file>` for the report, fix the ERRORs (warnings do not block) |
 | `PHASE GATE FAILED: no implementation plan` | Run `/sparkle:spec <slug>` first |
@@ -1967,7 +1967,6 @@ The full reasoning for how the two relate is in `docs/story-complete-integration
 | **Location** | Story Complete: a context or system state, not a screen |
 | **Manifest (continuity)** | An extracted list of the tests that exist, with provenance |
 | **MCP** | Model Context Protocol: how Claude Code and other tools call external tools |
-| **Memory** | Sparkle: the `.sparkle/` folder. The project's shared, persistent record |
 | **Metadata branch** | The branch holding completed Sparkle state (`main`, or `sparkle-metadata` in team mode) |
 | **Mutation testing** | Making small deliberate breaks in code to check that a test notices |
 | **Node** | Story Complete: one markdown file in the universe |

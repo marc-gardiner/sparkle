@@ -150,7 +150,7 @@ Sparkle ships as a Claude Code plugin, and some of that coupling is a deliberate
 
 ## Lens 4 — Reviewer Load: Route, Prove, Bound
 
-Lens 1 rations the model's context. This one rations the human's attention, which is the scarcer resource and the one nothing here measured until now. It applies to any artifact a person reads in order to decide something: a PR body, a command's terminal output, a doctor report, a spike artifact.
+Lens 1 rations the model's context. This one rations the human's attention, which is the scarcer resource and the one nothing here measured until now. It applies to any artifact a person reads in order to decide something: a PR body, a command's terminal output, a doctor report, an options analysis.
 
 The governing asymmetry: **an agent-authored artifact has no track record to draw on.** A colleague's work earns provisional trust from history; an agent's earns none, so the artifact itself has to carry the evidence a reputation would otherwise carry. That is not politeness — it is load-bearing, and it is why "trust me, tests pass" is a weaker sentence from an agent than from a person.
 

@@ -40,7 +40,7 @@ flowchart LR
     end
 
     subgraph Project["Consumer project"]
-        Memory[".sparkle/ folder<br/>tasks, roadmap, standards, architecture..."]
+        SparkleDir[".sparkle/ folder<br/>tasks, roadmap, standards, architecture..."]
         Code["Source code"]
     end
 
@@ -52,7 +52,7 @@ flowchart LR
     Agents -->|"Read:"| Context
     Commands -->|invoke| Scripts
     Hooks -.->|watches| Commands
-    Agents -->|read / write| Memory
+    Agents -->|read / write| SparkleDir
     Agents -->|read / write| Code
     Commands -->|open / update| GitHub
 ```
@@ -459,7 +459,7 @@ This guide only orients. Each of these is the actual source of truth for its top
 |---|---|
 | Using Sparkle day to day, no engineering background assumed | [`docs/user-guide.md`](user-guide.md) |
 | How Scout splits a request and how the plan view reads git | [`context/scout.md`](../context/scout.md) |
-| Branch/PR routing, protected-branch hygiene, the metadata lane | [`context/branch-routing.md`](../context/branch-routing.md), [`context/metadata-branch-sync.md`](../context/metadata-branch-sync.md) |
+| Branch/PR routing, protected-branch hygiene, the metadata branch | [`context/branch-routing.md`](../context/branch-routing.md), [`context/metadata-branch-sync.md`](../context/metadata-branch-sync.md) |
 | Which model tier an agent should run at, and why | [`context/model-selection-strategy.md`](../context/model-selection-strategy.md) |
 | Why subagents are dispatched the way they are (no polling, no background) | [`context/subagent-dispatch.md`](../context/subagent-dispatch.md) |
 | The prompt-caching trade behind dispatch-prompt layout | [`context/cacheable-prompt-layout.md`](../context/cacheable-prompt-layout.md) |
