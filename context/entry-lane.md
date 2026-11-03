@@ -81,34 +81,3 @@ A step whose condition holds is not run. Nothing records that it was skipped.
 | The checkout | as slug resolution |
 | The phase gate | the command has no Phase Gate section — `go`, `doctor`, `roadmap`, `research`, `brainstorm`, `rules-index`, `task` |
 | The rules-index check | `.sparkle/agent-rules/*.md` is empty |
-
----
-
-## A command that stops part-way
-
-There is no resume step in any command, and no record of where a run stopped. A
-command that dies is run again. Its steps read what is already on the branch:
-`/sparkle:build` builds the first unchecked phase in `## Implementation Roadmap`,
-and `/sparkle:go` reads the plan view (`scripts/scout-ready.sh`) to say which tasks
-are in progress and at which step. A session can also be picked up with Claude
-Code's own `/resume`.
-
-Dispatch is synchronous (`subagent-dispatch.md`), so no subagent survives a
-stopped session: an artifact is done if its output file exists, and re-dispatched
-otherwise. Never hold agent ids across sessions.
-
----
-
-## What a command still writes for itself
-
-Everything above is shared. A command's own file carries only what is **true of
-that command and not of the others**:
-
-- which steps do not apply to it, and why, when the reason is not the table above
-- its argument shape and usage error
-- which `phase-gates.md` section (or sidecar — `phase-gates/reference-integrity.md`,
-  `phase-gates/e2e-gate.md`) its phase gate executes
-- the work it does once the steps are done
-
-If you find yourself writing a fetch sequence, a clean-tree check, or a rebase
-ladder into a command, it belongs here instead — or it is already here.

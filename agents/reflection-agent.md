@@ -192,7 +192,7 @@ Create the reflection document with these sections:
 ### Technical Debt & Future Work
 
 Structural observations a measurement cannot make — a seam that is missing, an abstraction
-that leaked, a place two features now fight over. **`/sparkle:close`'s close-out § Promote Structural Observations promotes the
+that leaked, a place two features now fight over. **`/sparkle:close`'s close-out (`context/close/structural-observations.md`) promotes the
 items in this section to `.sparkle/roadmap/` as `status: proposed`**, so what you write here
 reaches planning time rather than being filed. Write it for the person deciding what to
 schedule next quarter.

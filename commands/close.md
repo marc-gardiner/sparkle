@@ -96,7 +96,7 @@ Closes out the ENTIRE task after all implementation phases and verify are comple
 
 **Reads (via `git show`, invariant 6 — never from a working tree other than files this command writes):**
 - `git show feature/<slug>:.sparkle/tasks/<slug>.md` - Task details, Implementation Roadmap, git workspace info (post-rebase tip), and the `## Trust Ledger` blocks the trust package (§ 2.7) is assembled from
-- `git show feature/<slug>:.sparkle/reflection/<slug>-capture.md` - The capture `/sparkle:verify` wrote, incl. Extractable Learnings (rule extraction) and Technical Debt & Future Work (the close-out § Promote Structural Observations) — one read serves both (for task close-out)
+- `git show feature/<slug>:.sparkle/reflection/<slug>-capture.md` - The capture `/sparkle:verify` wrote, incl. Extractable Learnings (rule extraction) and Technical Debt & Future Work (§ Promote Structural Observations) — one read serves both (for task close-out)
 - `git show feature/<slug>:.sparkle/reflection/<slug>-reflection.md` - The reflection, only if `/sparkle:reflect` was run (`git ls-tree` first; absence is not an error). Same two sections, read the same way, in addition to the capture's
 - `git show feature/<slug>:.sparkle/reflection/<slug>-phase[N]-reflection.md` - Phase reflection (for phase close-out, if it exists)
 - `git show feature/<slug>:.sparkle/creative/<slug>-*.md` - Creative phase documents (list via `git ls-tree feature/<slug> .sparkle/creative/`)
@@ -104,18 +104,7 @@ Closes out the ENTIRE task after all implementation phases and verify are comple
 - `git show <metadata_branch>:.sparkle/agent-rules/_learned/<file>.md` - Baseline learned rules for consolidation (list via `git ls-tree <metadata_branch> .sparkle/agent-rules/_learned/`) — plus any `_learned/` edits already on the feature branch tip
 - `git show <metadata_branch>:.sparkle/sparkle-config.md` - `metadata_branch`, `protected_branches`, `pr_target`, `archive_strategy`, `worktree_root`
 
-**Creates (`archive/**` is Core State — written in the Core State target checkout per the close-out § Route Bookkeeping by Taxonomy Bucket: the feature branch when collapsed, else `chore/sparkle-admin`):**
-- **Phase Close-Out**: `.sparkle/completed/<slug>-phase[N]-closeout.md`
-- **Task Close-Out**: `.sparkle/completed/<slug>-closeout.md`
-
-**Updates (Task Close-Out only — routed by taxonomy bucket, see the close-out § Route Bookkeeping by Taxonomy Bucket):**
-- `.sparkle/tasks/<slug>.md` (Work-Specific) - header status to COMPLETE → feature branch
-- `.sparkle/roadmap/<feat-slug>.md` (Core State) - Feature status (if linked); plus items opened or appended to by a threshold crossing (the close-out § Futures Ledger) or a promoted structural observation (the close-out § Promote Structural Observations) → Core State target
-- `.sparkle/agent-rules/_learned/*.md` (Core State) - Merged, retired, or promoted rules with enriched frontmatter (consolidation) → Core State target
-
 **Branch routing (R5)**: Work-Specific writes ride the active `feature/<slug>` branch (`task/<slug>` for a no-spec task) → feature PR to `pr_target`; Core State writes route to `metadata_branch` (via `chore/sparkle-admin` when `pr_target != metadata_branch`, else they ride the feature branch). Follow the auto-branching sequence and § Sparkle File Taxonomy in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (invariant 5). No auto-merge under any condition.
-
-**Removed in v2** (spec §2): the v1 task registry, narrative progress log, and learning log/metrics files no longer exist — there is nothing to write to them. Git history (`git log -- .sparkle/agent-rules/_learned/`) is the learning audit trail; rule effectiveness lives in each rule file's frontmatter; the task registry is `git ls-tree <metadata_branch> .sparkle/tasks/`.
 
 ## Prerequisites
 
@@ -346,70 +335,21 @@ If any files were changed, run `/sparkle:rules-index` to update the agent-rules 
 
 #### ux-patterns.md Freshness Check (soft warning)
 
-**Purpose**: Surface a recommendation to refresh `.sparkle/ux-patterns.md` when this task touched UI files. The patterns file drifts as the UI evolves; without a nudge, teams silently lose UX-conformance signal in `/sparkle:verify`.
-
-**Soft check only — does NOT block the close.**
-
-**Skip if**:
-- `.sparkle/ux-patterns.md` does not exist on `metadata_branch` (project hasn't opted in to E2E yet)
-- The task's changes do not appear to touch UI files (heuristic below)
-
-**Detect UI-Touching Changes.** Run from the worktree root:
-
-```bash
-git diff --name-only origin/<pr_target>...HEAD 2>/dev/null
-# the feature's base ref (branch-routing.md § Base Ref by Bucket); collapsed, == origin/<metadata_branch>
-```
-
-Treat the change set as **UI-touching** if any line matches:
-- A directory prefix: `components/`, `pages/`, `app/`, `apps/*/components/`, `apps/*/pages/`, `apps/*/app/`
-- A filename pattern: `*.tsx`, `*.jsx`, `*.vue`, `*.svelte`, `*.scss`, `*.sass`, `*.less`, `*.css`
-- A config file: `tailwind.config.*`, `postcss.config.*`
-
-If none match, skip to "Mark Task Complete + Update Roadmap" below.
-
-**Read Patterns File Last-Updated Date.** Read the `**Last Updated**` field from `git show <metadata_branch>:.sparkle/ux-patterns.md`. If absent or unparseable, treat as `unknown`.
-
-**Emit Soft Warning.** Display (do NOT block):
-
-```
-─────────────────────────────────────────────────────────────────────────
-ℹ️  ux-patterns.md freshness check (advisory)
-
-This task touched UI files. .sparkle/ux-patterns.md was last updated
-on <date | unknown>.
-
-If this task introduced or shifted any of the following:
-  - new component patterns (e.g., a new dialog kind, a new inspector layout)
-  - changed primary-action placement / form-validation timing / loading states
-  - new mobile breakpoints or responsive behavior
-  - new toast or banner styles
-
-…consider refreshing ux-patterns.md so future /sparkle:verify runs catch
-regressions accurately:
-
-  /sparkle:ignite ux --live-walk <dev-base-url>      # scaffold + live walk
-  (or hand-edit .sparkle/ux-patterns.md directly)
-
-This is advisory — the close proceeds either way.
-─────────────────────────────────────────────────────────────────────────
-```
+**Skip if** `.sparkle/ux-patterns.md` does not exist on `metadata_branch` (the project has not
+opted in to E2E). Otherwise read and run
+`${CLAUDE_PLUGIN_ROOT}/context/close/ux-patterns-freshness.md`: it checks whether this task
+touched UI files and, if so, prints an advisory. It never blocks the close.
 
 #### Futures Ledger (measurement, never a gate)
 
 **Purpose**: append one structural reading for this task to `.sparkle/futures-ledger.md`,
 and report any accumulated trend that has crossed a leverage threshold.
 
-Every other gate in this workflow asks *does it work?* — TDD RED→GREEN, the test suite,
-build and lint, the commit guard, code review, the phase gates, E2E. None asks **what did
-this change cost the structure?** This step is that question. It is Kent Beck's
-features-vs-futures split, and until now sparkle implemented only the left half.
+Every other gate asks *does it work?*; this step asks **what did this change cost the
+structure?**
 
 **This step CANNOT fail the close.** Both scripts exit 0 or 2 and never 1; a threshold
-crossing is a finding, not a failure. That is deliberate: structural drift is not a defect
-in the commit that carries it, and the first time a false positive blocked a close is
-the day the whole mechanism gets switched off — taking with it the only record that spans
-months.
+crossing is a finding, not a failure.
 
 **Skip if**: the repo has no tracked source files the scanner recognises (the scan reports
 `SOURCE_FILES=0`), or `git` is unavailable. Never skip because the reading looks bad.
@@ -438,121 +378,20 @@ is wrong, the fix is to fix the scanner and let the next reading show it.
 `.sparkle/roadmap/<feat-slug>.md` (Core State, same routing as above) with `status:
 proposed`, the threshold id, and the printed rationale verbatim.
 
-**Do not open a task, and do not fix it now.** The entire point of a threshold is that it
-fires when the fix has *become* worth doing — splitting a file at 340 lines is churn,
-splitting it at 900 when four people are colliding in it is leverage. Routing it to
-`roadmap/` puts it in front of a human at planning time instead of interrupting a build.
-If a crossing repeats across several close-outs without being scheduled, that is information
-about priorities, not a reason to escalate it into the current task.
+**Do not open a task, and do not fix it now.** A threshold fires when the fix has *become*
+worth doing; `roadmap/` puts it in front of a human at planning time instead of interrupting
+the close. A crossing that repeats unscheduled is information about priorities, not a reason
+to escalate it into the current task.
 
 Report the crossings in § Report below so the human sees them at the end of the close.
 
 #### Promote Structural Observations (advisory, never a gate)
 
-**Purpose**: give the capture's `### Technical Debt & Future Work` section (and the reflection's, if there is one) the
-same promotion path `### Extractable Learnings` has had since v2 — read it, judge it, and
-route what survives to `.sparkle/roadmap/` as `status: proposed`.
-
-The Futures Ledger step above records the measurable half of what this change cost the
-structure and fires a threshold when a *trend* crosses a leverage point. It cannot see
-**why** a seam is missing, and no scanner can. That half is written by the Reflection Agent
-and, until now, was read by nothing — one file wrote the section and no file consumed it.
-This step consumes it.
-
-**Runs after the Futures Ledger step, and depends on it having run.** That order is what
-lets the ledger's numbers and the reflection's reasons land in one roadmap item instead of
-two.
-
-**This step CANNOT fail the close.** Same posture as the Futures Ledger, and for a stronger
-reason: these items are taste. A blocking structure gate at the branch altitude would stall
-the close on an opinion, which is the one thing the no-override doctrine is *not* for. Gate
-the guardrails; advise the plan.
-
-**Skip if**: neither the capture nor a reflection document has a `### Technical Debt & Future Work` section, or it
-reads "None — no structural observations this task."
-
-**Read and judge.** Read the section from `git show <task_branch>:.sparkle/reflection/<slug>-capture.md` (and `<slug>-reflection.md` if it exists) — the
-same read the rules-extraction step makes for Extractable Learnings, so no second fetch.
-
-For each item, apply the one judgment this step makes (**Tier 3 — it stays a judgment**; see
-`${CLAUDE_PLUGIN_ROOT}/context/model-selection-strategy.md`):
-
-```
-Does the item name a FUTURE COST — something a named change will make
-expensive, slow, or risky, and for whom?
-
-NO  (it restates the code: "low cohesion", "tightly coupled", "duplication")
-    → DO NOT PROMOTE. Leave it in the capture (or reflection) it came from.
-      Report it in § Report as not-promoted with the reason, so the gap is
-      visible rather than silent.
-
-YES → continue below.
-```
-
-Two competent reviewers can disagree about whether a cost is worth paying, which is why this
-is not a check. They cannot disagree about whether a sentence names one at all — so if you
-find yourself arguing the item's merits, you have already passed the test and should promote.
-
-**Reuse the scan — do not re-derive it.** The facts are already measured. **Read
-`/tmp/sparkle-scan-<slug>.txt` from the Futures Ledger step**; never re-run
-`structure-scan.sh`, and never count lines, imports, or files by hand.
-
-If the item names a production file that appears in the scan's `HOTSPOTS`, `LARGE_LIST`, or
-`MAX_LINES_FILE`, quote that file's reading in the roadmap item verbatim (`MAX_LINES`,
-`MAX_IMPORTS`, or the hotspot streak). If it names no file the scan knows, promote it with no
-numbers — an unmeasurable observation is exactly what this section exists to carry, and
-inventing a metric for it is worse than having none.
-
-**Merge with this run's crossings, then route.**
-
-```
-FOR each promotable item:
-    IF a crossing from the Futures Ledger step in THIS run covers the same file or seam:
-        → DO NOT open a second item. Append the observation to that
-          crossing's roadmap file under "## Why it matters", and report
-          it in § Report as merged into <feat-slug>.
-          (The ledger contributed the what; the reflection the why.
-          Two items for one problem is how a roadmap stops being read.)
-
-    ELSE IF .sparkle/roadmap/<feat-slug>.md already exists with
-            status: proposed for the same concern:
-        → Append under "## Why it matters" and add <slug> to the
-          "Observed in" list. Do not restate an existing bullet.
-
-    ELSE:
-        → Create .sparkle/roadmap/<feat-slug>.md (slug per
-          ${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md):
-
-          ---
-          version: next
-          status: proposed
-          priority: low
-          created: <today>
-          ---
-
-          # <Title>
-
-          ## Why it matters
-          <the item verbatim — the cost it names is the content>
-
-          ## Measurement
-          <the scan reading, or "not measurable — structural
-           observation from <slug>'s reflection">
-
-          **Observed in**: <slug>
-```
-
-Write no `tasks:` graph. Scout splits the item (`/sparkle:roadmap feature scout`) when a human
-schedules it — guessing a split here would put a plan nobody reviewed in front of the next
-session as though it were approved.
-
-**Do not open a task, and do not fix it now** — the same rule as a threshold crossing, for the
-same reason. An observation promoted at close time is an input to planning, not an
-interruption of the close that surfaced it.
-
-**Routing**: `roadmap/<feat-slug>.md` is **Core State** → written in the Core State target
-checkout chosen below, exactly like a Futures Ledger crossing. Report the promotions in
-§ Report.
+Runs after the Futures Ledger step. **Skip if** neither the capture nor a reflection has a
+`### Technical Debt & Future Work` section, or it reads "None — no structural observations this
+task." Otherwise read and run `${CLAUDE_PLUGIN_ROOT}/context/close/structural-observations.md`:
+it judges each item and routes what names a future cost to `.sparkle/roadmap/` as
+`status: proposed`. It never fails the close.
 
 #### Mark Task Complete + Update Roadmap
 

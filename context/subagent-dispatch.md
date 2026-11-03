@@ -90,8 +90,7 @@ mid-dispatch, in which case the child died with it and left **no committed
 artifacts**. Running the command again therefore never reattaches to a live child and
 never polls an agent ID: it reads what is on the branch (the task file, plus which
 output files exist) and **re-dispatches the step whose output is missing** from clean
-state. There are no live agent handles to recover (`entry-lane.md` § A command that
-stops part-way).
+state. There are no live agent handles to recover.
 
 ## Why (the deadlock mechanism, for context)
 

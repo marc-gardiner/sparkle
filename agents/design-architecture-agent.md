@@ -45,7 +45,7 @@ Read: .sparkle/architecture.md
 
 For service-level architecture, also read:
 ```
-Read: ${CLAUDE_PLUGIN_ROOT}/context/observability-requirements.md
+Read: ${CLAUDE_PLUGIN_ROOT}/context/observability-checklist.md
 ```
 
 This provides the observability standards that MUST be incorporated:
@@ -304,7 +304,7 @@ Write this exact structure to `.sparkle/creative/<slug>-{feature_name}-architect
 - [ ] Respects established patterns in architecture.md
 - [ ] Observability architecture defined
 - [ ] Trace context propagation across all service boundaries
-- [ ] Logging strategy consistent with observability-requirements.md
+- [ ] Logging strategy consistent with observability-checklist.md
 - [ ] Metrics strategy follows naming conventions
 
 ## Risk Assessment
