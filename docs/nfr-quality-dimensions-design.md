@@ -222,6 +222,10 @@ warning.
 
 ## 7. Open decisions
 
+*Decided 2026-11-03. D1 was already settled by Phase 101; D2-D4 took the recommendations below.
+See [`docs/quality-programme-design.md`](quality-programme-design.md) § 11, which also corrects
+D4: `AC-PERF` is labelled a project extension today, and Wave 2 relabels it.*
+
 **D1 — Does a UI-surface task's phase gate require a completed E2E walk, or stay advisory?**
 Making it mandatory is a real behavior change to when `/sparkle:verify e2e` runs, and overlaps
 Phase 67's own scope (it renames and restructures that lane). *Recommendation: land the WCAG
