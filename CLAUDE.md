@@ -63,12 +63,10 @@ sparkle/
 │   ├── doctor.md          # Git/config health check (on-demand)
 │   ├── go.md              # Single entrypoint (inference, status, cd, cleanup)
 │   ├── ignite.md          # Sparkle setup (+ `e2e` / `ux` setup subcommands)
-│   ├── plan.md            # Moved to spec: prints a redirect and stops (removed in the next major)
 │   ├── reflect.md         # Task reflection
 │   ├── research.md        # Evidence-driven research
 │   ├── roadmap.md         # Product roadmap management
 │   ├── rules-index.md     # Agent-rules index generation
-│   ├── ship.md            # Moved to close: prints a redirect and stops (removed in the next major)
 │   ├── spec.md            # Specify one spec task: acceptance criteria, tests, phases
 │   ├── task.md            # Scout a request into tasks; start a no-spec task
 │   └── verify.md          # Run the finished work the way a user would (the one verify job)
@@ -76,7 +74,7 @@ sparkle/
 │   ├── build-tdd-agent.md            # fused test-writer + coding (RED→GREEN); Iron Law on fix-loop re-entry
 │   ├── build-verifier-agent.md       # Step 7 integration verify (test/build/lint)
 │   ├── build-standards-agent.md            # Step 8a: rules / security / architecture conformance (conformance half of the old code reviewer)
-│   ├── build-adversarial-verifier-agent.md # Step 8b: attacks the code — mutation + edge-case tests; evidence, not opinion (Phase 61; Phase 25's mutation check lives here)
+│   ├── build-adversarial-verifier-agent.md # Step 8b: attacks the code — mutation + edge-case tests; evidence, not opinion (Phase 61; the per-phase mutation check lives here)
 │   ├── build-documentation-agent.md
 │   ├── c4-annotator-agent.md
 │   ├── c4-backlink-agent.md
@@ -118,6 +116,7 @@ sparkle/
 │   ├── phase-gates/             # The two largest phase-gate sections, split out (e2e-gate, reference-integrity); the other 8 stay in phase-gates.md
 │   ├── iron-law/                # iron-law.md phase 1's disclosed reference (reproduction-catalog: loop menu, flaky + perf routes)
 │   ├── entry-lane.md            # THE prologue every command runs — authored once, not restated
+│   ├── glossary-loader.md       # THE term-pack procedure five commands run before dispatch
 │   ├── iron-law.md              # THE debugging discipline every fix loop runs (+ its record)
 │   ├── branch-routing.md        # v2 branch routing, auto-branching, rolling admin PR
 │   ├── metadata-branch-sync.md  # dedicated sparkle-metadata lane + CI auto-sync contract
@@ -310,7 +309,7 @@ The `/sparkle:build` session runs one phase's pipeline (Steps 0.5–12) itself a
 - **TDD Agent** - Writes tests (RED) then implements (GREEN) in one warm context; on fix-loop re-entry it investigates to a root cause before editing
 - **Verifier** - Step 7 integration verification (full test suite + build + lint, plus `scripts/spec-gate.sh` when the project set a Story Complete `universe_path`), returns a structured verdict
 - **Standards Agent** - Step 8a: checks the phase diff against `agent-rules/`, the security checklist, the architecture, 12-factor/observability, API docs, the glossary, and change scope
-- **Adversarial Verifier** - Step 8b: attacks the finished phase — mutation-tests the diff, writes edge-case tests it must prove kill a variant; a real defect blocks, a survived mutant is logged to the Trust Ledger. Home of Phase 25's mutation check
+- **Adversarial Verifier** - Step 8b: attacks the finished phase — mutation-tests the diff, writes edge-case tests it must prove kill a variant; a real defect blocks, a survived mutant is logged to the Trust Ledger. Home of the per-phase mutation check
 - **Documentation** - Sparkle file updates
 
 ### Design Agents
@@ -389,7 +388,7 @@ A project that sets `universe_path` in `.sparkle/sparkle-config.md` gets its Sto
 ### One Prologue, Not Fifteen
 
 Every command runs the same entry sequence before it does anything — context line,
-discovery, clean-tree gate, slug resolution, branch sync, checkout, phase gate,
+discovery, version check, clean-tree gate, slug resolution, branch sync, checkout, phase gate,
 agent-rules index. It is authored once in `context/entry-lane.md`; a command's own file
 carries only what is true of that command and not the others. A step whose condition does
 not apply (a read-only command needs no clean-tree check) is simply not run.

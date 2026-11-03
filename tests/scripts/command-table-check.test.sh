@@ -15,14 +15,13 @@ run_check() { run_cmd bash "$CHECK" "$@"; }
 
 add_cmd() { printf -- '---\ndescription: %s\n---\n\n# %s\n' "$3" "$2" > "$1/commands/$2.md"; }
 
-# mk_tree -- two real commands, one redirect, and a table that agrees with them.
+# mk_tree -- two commands and a table that agrees with them.
 mk_tree() {
   local d
   d=$(mktemp -d "$TEST_TMP/tree.XXXXXX")
   mkdir -p "$d/commands"
   add_cmd "$d" go "Start here. Works out what to run next."
   add_cmd "$d" close "Close out the task, then use /sparkle:go again"
-  add_cmd "$d" ship "Moved to /sparkle:close. Prints a redirect and stops"
   cat > "$d/CLAUDE.md" <<'EOF'
 # Proj
 
@@ -46,7 +45,7 @@ t "a consistent tree passes and counts what it checked"
   T=$(mk_tree)
   run_check "$T"
   expect_exit 0
-  expect_out "PASS (2 rows, 2 commands, 2 redirects)"
+  expect_out "PASS (2 rows, 2 commands)"
 
 t "CRLF files read the same as LF ones"
   T=$(mk_tree)
@@ -101,26 +100,12 @@ t "T1: a duplicated row fails"
   expect_exit 1
   expect_out "T1 /sparkle:go has 2 rows"
 
-t "T1: a redirect file listed in the table fails"
+t "T1: a 'Moved to' stub gets no exemption -- it needs a row like any command"
   T=$(mk_tree)
-  sed -i 's#^Prose under the table.#| `/sparkle:ship` | Moved to /sparkle:close. Prints a redirect and stops | - |#' "$T/CLAUDE.md"
+  add_cmd "$T" ship "Moved to /sparkle:close. Prints a redirect and stops"
   run_check "$T"
   expect_exit 1
-  expect_out "T1 table row /sparkle:ship is a redirect"
-
-t "T3: a real command whose description starts 'Moved to' is not silently exempted"
-  T=$(mk_tree)
-  add_cmd "$T" sneaky "Moved to nowhere, but still a command"
-  run_check "$T"
-  expect_exit 1
-  expect_out "T3 commands/sneaky.md says"
-
-t "T3: a listed redirect that stopped being a redirect fails"
-  T=$(mk_tree)
-  add_cmd "$T" ship "Ships things"
-  run_check "$T"
-  expect_exit 1
-  expect_out "T3 commands/ship.md is in the redirect list"
+  expect_out "T1 commands/ship.md has no row"
 
 t "a command file with no description: fails"
   T=$(mk_tree)

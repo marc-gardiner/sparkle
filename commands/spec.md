@@ -69,41 +69,6 @@ spec steps and the task-file layout, the same for every task.
 
 ## Workflow
 
-### Version Gate
-
-Before processing, verify Sparkle compatibility.
-
-1. Use **Glob** to check if `.sparkle/sparkle-config.md` exists.
-
-2. **If sparkle-config.md does not exist:**
-   ```
-   SPARKLE VERSION UNKNOWN
-
-   No .sparkle/sparkle-config.md found.
-   Run /sparkle:ignite to set up or update Sparkle in this project.
-   ```
-   **STOP** — do not proceed.
-
-3. **If sparkle-config.md exists**: Read it and extract the `**Sparkle Version**` value.
-
-4. Read `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json` and extract the `version` value.
-
-5. **Compare versions** (major.minor only — patch differences are OK):
-   - If project major.minor matches plugin major.minor: **Continue**.
-   - If project version is older:
-     ```
-     SPARKLE VERSION MISMATCH
-
-     Project Sparkle:  v[project_version]
-     Installed plugin:      v[plugin_version]
-
-     This project's Sparkle files predate the current release.
-     Run /sparkle:ignite to bring this project's Sparkle files to the latest format.
-     ```
-     **STOP** — do not proceed until the refresh is complete.
-
----
-
 ### Step 0.0: Parse Arguments and Resolve Task (REQUIRED)
 
 **Arguments provided**: `$ARGUMENTS`
@@ -214,63 +179,14 @@ From this point on, `.sparkle/tasks/<slug>.md` may be read and edited directly i
 
 ---
 
-## Glossary Loader (Soft — Skippable When c4-glossary.md Missing)
+## Glossary Loader (skippable when there is no glossary)
 
-This step runs implicitly before the planning-agent dispatch. Its purpose: enforce canonical naming from the c4 glossary in the produced plan. It is the **ratification path** the build-time enforcement (`agents/build-standards-agent.md` Step 0.5, `scripts/glossary-lint.sh`) points at for a genuinely new term — `NEW_TERMS_INTRODUCED:` below is where a new term gets surfaced and, via `/sparkle:c4 --refresh-from glossary`, ratified into the glossary, rather than being blocked at review time with no way forward (ROADMAP.md Phase 16 item 3).
+Run `${CLAUDE_PLUGIN_ROOT}/context/glossary-loader.md` before the Spec Writer dispatch. For this command:
 
-**Procedure**:
-
-If `git show <metadata_branch>:.sparkle/c4/c4-glossary.md` fails (file absent on the metadata branch):
-- Log: "ℹ Glossary not built. Proceeding without Naming Conventions context."
-- Skip this step.
-
-Otherwise:
-
-1. **Read** the glossary via `git show <metadata_branch>:.sparkle/c4/c4-glossary.md`.
-2. **Scope resolution**:
-   - **Read** the task file (`.sparkle/tasks/<slug>.md`) for any component-scope hint
-   - If hint names component(s): scope = those components
-   - Else: system-wide
-3. **Build the Term Pack** capped at ~2KB:
-   - System-wide canonicals (top 30 most-frequent) + in-scope component glossaries (full) + all bounded-context rows
-   - Never drop bounded-context entries or `is_canonical_persona=true` roles
-4. **Inject** into the planning-agent dispatch prompt using this block:
-
-```
-NAMING CONVENTIONS — use these exact forms in code, plans, specs, designs, tests:
-
-CANONICAL TERMS:
-  entity:     <Canonical> (preferred over: <variants>)
-  action:     <canonical> (preferred over: <variants>)
-  qualifier:  <canonical>
-  role:       <canonical> (canonical persona)
-  event:      <Canonical>
-
-BOUNDED CONTEXTS (term has component-specific meaning):
-  - In `<component>`, `<term>` = <definition>. Does NOT refer to <other component context>.
-
-NEW TERMS — if you introduce a term not listed here, flag it in your
-output with a structured block at the end:
-
-NEW_TERMS_INTRODUCED:
-  - term: <surface form>
-    category: <entity|action|qualifier|role|event>
-    context: <one-line where/why>
-    likely_synonym_of: <existing canonical OR `none`>
-```
-
-5. After plan generation, parse the plan output for `NEW_TERMS_INTRODUCED:`. Surface to the user:
-
-```
-⚠ N new term(s) introduced this run:
-  - <term> (<category>) — context: <context>
-    likely_synonym_of: <synonym or "none">
-
-  Run /sparkle:c4 --refresh-from glossary to ratify these into the
-  ubiquitous language, or proceed with current vocabulary.
-```
-
-The flag is informational — does NOT block the workflow.
+- **Scope**: component-scoped when the task file (`.sparkle/tasks/<slug>.md`) names one or more
+  components; otherwise system-wide.
+- **Inject into**: the Spec Writer's dispatch prompt.
+- **New terms**: the Spec Writer's output.
 
 ---
 

@@ -386,7 +386,7 @@ EFFORT VALUES (exact strings, case-sensitive):
   xhigh
 ```
 
-`max` is not in the set: Phase 21 reserves it for nothing by default.
+`max` is not in the set: no task runs at it by default.
 
 ---
 
