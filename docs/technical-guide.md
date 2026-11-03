@@ -135,7 +135,7 @@ Claude Code's own `/resume`.
 Three order checks stayed, as scripts, because they prove quality work happened rather than
 record where a task is: `scripts/phase-approval-check.sh` (a phase starts only after the one
 before is approved), `scripts/investigation-guard.sh` I9 (fix-loop ceilings), and
-`scripts/commit-guard.sh` C6 (the TDD, verifier, standards and adversarial agents ran, for a no-spec task those it keeps).
+`scripts/commit-guard.sh` C6 (the TDD, verifier, standards and adversarial agents ran in this phase, for a no-spec task those it keeps).
 
 ### 2b. Inside one build phase — the fix loops
 

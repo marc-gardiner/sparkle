@@ -531,9 +531,10 @@ mk_build() {
   printf '%s' "$repo"
 }
 
-# log_dispatch <repo> <agent> <slug> — what the hook writes.
+# log_dispatch <repo> <agent> <slug> [epoch] — what the hook writes. The epoch defaults to
+# now, which is after every fixture commit, so it falls inside the phase being checked.
 log_dispatch() {
-  printf '1\t%s\t%s\n' "$2" "$3" >> "$1/.git/sparkle-dispatches.log"
+  printf '%s\t%s\t%s\n' "${4:-$(date +%s)}" "$2" "$3" >> "$1/.git/sparkle-dispatches.log"
 }
 
 # mk_fast <slug> <dropped-line> � a repo on task/<slug> whose task file is a no-spec task's
@@ -591,6 +592,66 @@ t "C6: a dispatch logged with no slug counts for nothing"
   for w in $WORKERS6; do log_dispatch "$R6f" "$w" ""; done
   run_guard "$R6f"
   expect_exit 1
+
+# C6 is per phase (v16.5.0): a dispatch counts only at or after the committer time of the
+# commit the checked one is built on. mk_phases makes that timeline explicit: the previous
+# phase's commit at T1, this phase's commit at T3, so a dispatch at T2 is in this phase and
+# one at T0 belongs to an earlier one.
+T0=1700000000; T1=1700000100; T2=1700000200; T3=1700000300
+# mk_phases <branch> — a spec task on <branch>: phase 1's commit at T1, phase 2's at T3.
+mk_phases() {
+  local repo slug="${1#*/}"
+  repo=$(mk_repo)
+  git -C "$repo" checkout -qb "$1"
+  mkdir -p "$repo/.sparkle/tasks"
+  printf '# t\n\n## Implementation Roadmap\n\n- [x] Phase 1: greet\n- [ ] Phase 2: wave\n' > "$repo/.sparkle/tasks/$slug.md"
+  git -C "$repo" add -A
+  GIT_COMMITTER_DATE="@$T1 +0000" git -C "$repo" commit -qm "Phase 1: greet"
+  printf 'x\n' > "$repo/wave.py"
+  git -C "$repo" add -A
+  GIT_COMMITTER_DATE="@$T3 +0000" git -C "$repo" commit -qm "Phase 2: wave"
+  printf '%s' "$repo"
+}
+
+t "C6 per phase: four workers dispatched during this phase pass"
+  P1=$(mk_phases task/demo)
+  for w in $WORKERS6; do log_dispatch "$P1" "$w" demo "$T2"; done
+  run_guard "$P1"
+  expect_exit 0
+
+t "C6 per phase: phase 1's dispatches do not cover phase 2 (a skipped worker fails)"
+  P2=$(mk_phases task/demo)
+  for w in $WORKERS6; do log_dispatch "$P2" "$w" demo "$T0"; done
+  for w in build-tdd-agent build-verifier-agent build-standards-agent; do log_dispatch "$P2" "$w" demo "$T2"; done
+  run_guard "$P2"
+  expect_exit 1
+  expect_out "build-adversarial-verifier-agent was dispatched for demo only before this phase began"
+  expect_no_out "build-tdd-agent was dispatched"
+
+t "C6 per phase: a dispatch in the same second as the phase's base commit counts"
+  P3=$(mk_phases task/demo)
+  for w in $WORKERS6; do log_dispatch "$P3" "$w" demo "$T1"; done
+  run_guard "$P3"
+  expect_exit 0
+
+t "C6 per phase: the boundary is the parent commit, not the checked commit itself"
+  P4=$(mk_phases task/demo)
+  for w in $WORKERS6; do log_dispatch "$P4" "$w" demo "$T2"; done
+  run_guard "$P4"
+  expect_exit 0
+  expect_no_out "only before this phase began"
+
+t "C6 per phase: a root commit has no boundary, so every logged dispatch counts"
+  P5=$(mktemp -d "$TEST_TMP/root.XXXXXX")
+  _init_repo "$P5"
+  git -C "$P5" checkout -qb task/demo
+  mkdir -p "$P5/.sparkle/tasks"
+  printf '# t\n\n## Implementation Roadmap\n\n- [ ] Phase 1: greet\n' > "$P5/.sparkle/tasks/demo.md"
+  git -C "$P5" add -A
+  git -C "$P5" commit -qm "Phase 1: greet"
+  for w in $WORKERS6; do log_dispatch "$P5" "$w" demo 1; done
+  run_guard "$P5"
+  expect_exit 0
 
 t "C6: a branch that is not feature/ or task/ is untouched"
   R6g=$(mk_repo)
