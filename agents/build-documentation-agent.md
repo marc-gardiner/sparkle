@@ -196,6 +196,10 @@ Documentation — execute the REST or GraphQL sub-section matching this phase's 
 
 You do NOT auto-refresh C4 docs from inside the build — refresh requires re-walking source directories with the c4-code agent (potentially many dispatches), which would slow the build. The right pattern is **detect drift, surface a recommendation, leave the refresh to the user.**
 
+You find the inputs; the build session runs the check. You have no Agent tool, so you cannot
+dispatch `c4-verifier-agent` yourself: no Sparkle agent can dispatch another
+(`context/capability-shapes.md`).
+
 #### Step 8.1: Check for C4 Documentation
 
 Use **Glob** to check if `.sparkle/c4/c4-manifest.md` exists.
@@ -209,7 +213,7 @@ From the input "Files Changed" list, extract the unique parent directories of ev
 
 Skip directories that are clearly outside the C4 walk scope (e.g., `.sparkle/`, `.claude/`, `.github/`, top-level config files at repo root). C4 only documents source code.
 
-If the affected-directory list is empty (e.g., the build only changed config or docs), **skip to Step 8.5** and emit a one-line "no source changes — C4 docs unaffected" note in the completion signal. No verifier dispatch needed.
+If the affected-directory list is empty (e.g., the build only changed config or docs), **skip to Step 8.4** and report `none` as the affected directories. The build session then dispatches nothing.
 
 #### Step 8.3: Read Manifest Settings
 
@@ -219,57 +223,20 @@ If the affected-directory list is empty (e.g., the build only changed config or 
 
 These MUST match what the verifier uses or it will produce false positives.
 
-#### Step 8.4: Dispatch c4-verifier in `drift` Mode
+#### Step 8.4: Hand the Drift Check to the Build Session
 
-Use the **Task tool** with (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
-- `subagent_type: "sparkle:c4-verifier-agent"`  # methodology = system prompt (cached)
-- `model: "haiku"`
-- `run_in_background: false`   # blocks; consume the verifier's return directly (no polling, no notification wait)
-- `description: "C4 drift check for phase <phase_name>"`
-- prompt MUST include:
-  1. Mode: `drift` (don't recompute coverage — only check if hashes drifted on existing entries; faster than `full`)
-  3. Plugin version + a build-scoped run_id (`build-<slug>-<phase_name>-<ISO8601>`) + ISO 8601 timestamp
-  4. Manifest path: `.sparkle/c4/c4-manifest.md`
-  5. Source include patterns: read from `.sparkle/architecture.md` § Component Structure if present, else use `**/*.{ts,tsx,js,jsx,py,go,rs,java,kt,rb,php,cs,swift,scala,clj,ex,erl,c,cpp,h,hpp}`
-  6. Exclusions: from the manifest's `## Excluded Patterns`
-  7. Hash strategy: from manifest's `## Run Metadata`
-  8. **Scope**: a comma-separated list of the affected directories from Step 8.2 (passed as the `Scope` input). The verifier limits its drift pass to this scope.
-  9. Output path: `.sparkle/c4/c4-verification-<slug>-<phase_name>.md` (build-scoped report so it doesn't overwrite the post-`/sparkle:c4` verification report)
+Put what the verifier needs in the completion signal's `C4 Documentation Drift Check` block
+(below). The build session dispatches `c4-verifier-agent` in `drift` mode from it, and shows
+the human the result (`${CLAUDE_PLUGIN_ROOT}/context/build-steps/step9-documentation.md` §
+C4 drift check):
 
-The dispatch returns synchronously — parse the `C4-VERIFIER STATUS` line.
-
-#### Step 8.5: Surface Recommendation
-
-Based on the verifier's status:
-
-```
-IF status == CLEAN:
-    Note in completion signal: "C4 docs unaffected by this build."
-
-IF status == DRIFT_DETECTED:
-    Note in completion signal:
-      "⚠ C4 docs may be stale: <count> drifted code-level entries
-       affected by this build. Recommended: run /sparkle:c4 (incremental;
-       only the drifted subtrees re-walk). See:
-       .sparkle/c4/c4-verification-<slug>-<phase_name>.md"
-
-IF status == COVERAGE_GAP:
-    Note in completion signal:
-      "⚠ C4 verification gap detected: <details>. This is unrelated to
-       the build. Run /sparkle:c4 to repair. See: <verification path>"
-
-IF status == ABORTED:
-    Note in completion signal:
-      "C4 drift check could not run: <reason from verifier>.
-       This is non-fatal for the build. Investigate the C4 manifest
-       state with /sparkle:c4 --dry-run."
-```
+- the affected source directories from Step 8.2
+- `Hash Strategy` and the `## Excluded Patterns` block from Step 8.3, verbatim (they must
+  match what `/sparkle:c4` used, or the verifier reports false drift)
+- the source include patterns: from `.sparkle/architecture.md` § Component Structure if it
+  lists them, else `**/*.{ts,tsx,js,jsx,py,go,rs,java,kt,rb,php,cs,swift,scala,clj,ex,erl,c,cpp,h,hpp}`
 
 **DO NOT** invoke `/sparkle:c4` from inside the build. Always defer to the user.
-
-#### Step 8.6: Update Completion Signal
-
-Add a "C4 Documentation" line to the completion signal output (Step "Completion Signal" below). See the updated signal block.
 
 ## Documentation Quality Checklist
 
@@ -390,10 +357,10 @@ Observability Documentation (if service code):
 
 C4 Documentation Drift Check:
 - C4 manifest present: [YES / NO — skipped Step 8]
-- Affected source directories: [N / 0 (build did not touch source)]
-- Verifier status: [CLEAN | DRIFT_DETECTED | COVERAGE_GAP | ABORTED | SKIPPED]
-- Drifted code-level entries: [N / 0 / N/A]
-- Recommendation: [None | "Run /sparkle:c4 to refresh: <path-to-verification-report>" | "Investigate verifier abort: <reason>"]
+- Affected source directories: [comma-separated list / none (build did not touch source)]
+- Hash strategy: [from the manifest / N/A]
+- Excluded patterns: [the manifest's block, verbatim / N/A]
+- Source include patterns: [from architecture.md / the default list / N/A]
 
 Documentation complete for Phase [X].
 ```

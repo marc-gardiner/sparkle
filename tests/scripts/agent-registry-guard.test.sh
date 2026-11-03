@@ -222,13 +222,25 @@ t "A2: a 'do NOT read' note is not flagged"
   run_registry "$tree"
   expect_exit 0
 
-# Agents dispatch agents (build-documentation-agent dispatches c4-verifier), and that
-# site sat unmigrated through the whole Phase 3 prose pass precisely because it is not
-# in commands/. A guard that only reads commands/ would have blessed it.
+# An agent's dispatch (build-documentation-agent's, before v16.4.0) sat unmigrated through
+# the whole Phase 3 prose pass precisely because it was not in commands/. A guard that only
+# reads commands/ would have blessed it.
 t "A2: a dangling dispatch inside an AGENT file is caught, not just in commands/"
   tree=$(mk_tree)
   add_agent "$tree" alpha-agent
   printf -- '---\nname: caller-agent\ndescription: A fixture agent.\nmodel: haiku\ntools: Task\n---\n\n# Caller\n\n- `subagent_type: "sparkle:ghost-agent"`\n' > "$tree/agents/caller-agent.md"
+  run_registry "$tree"
+  expect_exit 1
+  expect_out "dispatches sparkle:ghost-agent"
+
+# The build's step files hold most of /sparkle:build's dispatches (the four C6 workers, the
+# documentation agent, the C4 verifier). Until v16.4.1 A2 read only commands/ and agents/,
+# so a misspelled name in a step file passed.
+t "A2: a dangling dispatch inside a context/ step file is caught (v16.4.1)"
+  tree=$(mk_tree)
+  add_agent "$tree" alpha-agent
+  mkdir -p "$tree/context/build-steps"
+  printf -- '### Step 9\n\n- subagent_type: "sparkle:ghost-agent"\n' > "$tree/context/build-steps/step9-x.md"
   run_registry "$tree"
   expect_exit 1
   expect_out "dispatches sparkle:ghost-agent"
