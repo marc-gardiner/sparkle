@@ -69,6 +69,18 @@ branch, and `/sparkle:task --full`, broken since v15.0.0, reaches the build agai
   capability map's six shapes), `docs/sparkle-and-story-complete-guide.md` (§ 20, the agent
   table, and the sentence that said `/sparkle:close` and `/sparkle:reflect` run on fixed tiers:
   no command pins a model), `docs/guiding-principles.md`, `skills/benchmark-compare/SKILL.md`.
+- **Run pair (the merge gate, record § 8 row 3).** Two `/sparkle:task --full` runs on the
+  Level 1 fixture (labels `fold3-task-full-a` / `-b`, Opus 5.5, `metrics.py` modeled cost) against
+  E1a (`e1a-task-full-3`, 9.3.5). Quality gate: both reached the human phase gate with all four
+  C6 workers dispatched under the right slug, `commit-guard.sh` exit 0, and the phase's Trust
+  Ledger block written with `phase_gate: pending`. Cost: $3.40 and $3.31 against E1a's $2.40,
+  above the ±35% band's $3.24. The runs are not like for like: both also ran Scout (scout-agent
+  $0.24 / $0.23 plus about $0.33 more main-loop setup), which 9.3.5 did not have. The build
+  alone (main loop from `/sparkle:build` on, plus its workers) cost $2.21 and $2.10 against
+  E1a's $1.76 (+26%, +19%). Its orchestration line rose from $0.64 (E1a's main-loop build turns
+  plus the Sonnet orchestrator) to $1.17 and $1.25 per phase, above the record's +$0.2 to
+  +$0.4 estimate. The adversarial verifier, the largest worker line, fell from $0.78 to $0.66 and
+  $0.49. A first run before the `--full` fix below stopped at build's phase gate ($1.33).
 
 ### Fixed
 
