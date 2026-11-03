@@ -157,3 +157,45 @@ t "BUG-70 control: 'fail (unknown)' is still a placeholder kill description"
   run_guard "$TEST_TMP/av70d.md"
   expect_exit 1
   expect_out "AV6"
+
+# === Bug-hunt regression cases ============================================
+# Moved here from tests/bug-hunt/ (ROADMAP.md Phase 54). Each BUG-id is a
+# defect from the 2026-08-28 or 2026-09-26 bug hunt, fixed and recorded in
+# CHANGELOG.md; each case keeps the control beside it.
+
+# ---------------------------------------------------------------------------
+# BUG-34  scripts/adversarial-guard.sh:87-137 — FIXED, kept as a regression test
+#
+# check_block() used to open with `[ -n "$name" ] || return 0`. `name` is
+# whatever follows "CANDIDATE:" on the header line. A bare `CANDIDATE:` line
+# (nothing, or only whitespace, after the colon) made `name` empty, so the
+# entire block — Disposition, Clean run, Variant run, Kept as, the
+# placeholder scan — was skipped. AV1's count (`grep -c '^CANDIDATE:'`) still
+# included the block, so AV1 passed too. A "kept" test whose clean run FAILED
+# (should trip AV3), whose variant run PASSED — caught nothing (should trip
+# AV4) — and with no `Kept as:` path (should trip AV5) reported a clean PASS.
+# ---------------------------------------------------------------------------
+
+t "BUG-34: an unnamed CANDIDATE block with a failed clean-run proof still blocks"
+  cat > "$TEST_TMP/av-unnamed.log" <<'EOF'
+CANDIDATE:
+Disposition: kept
+Clean run: fail
+Variant run: pass
+Kept as:
+EOF
+  run_cmd bash "$ADVERSARIAL_GUARD" "$TEST_TMP/av-unnamed.log"
+  expect_exit 1
+  expect_out "AV3"
+
+t "BUG-34 control: the identical block WITH a name is caught"
+  cat > "$TEST_TMP/av-named.log" <<'EOF'
+CANDIDATE: test_alpha_negative_amount
+Disposition: kept
+Clean run: fail
+Variant run: pass
+Kept as:
+EOF
+  run_cmd bash "$ADVERSARIAL_GUARD" "$TEST_TMP/av-named.log"
+  expect_exit 1
+  expect_out "AV3"

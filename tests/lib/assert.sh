@@ -98,9 +98,13 @@ expect_no_out() {
 # the files under test in the first commit measures nothing. Every fixture
 # therefore commits on top of a baseline — which is also what a real phase
 # commit is.
+#
+# mk_repo [dir-infix] — the infix goes into the repo's PATH, so a case can put
+# "push", a space or a non-ASCII byte in the path itself. mktemp keeps two
+# calls with the same infix from colliding.
 mk_repo() {
   local d
-  d=$(mktemp -d "$TEST_TMP/repo.XXXXXX")
+  d=$(mktemp -d "$TEST_TMP/${1:-repo}.XXXXXX")
   _init_repo "$d"
   : > "$d/.baseline"
   git -C "$d" add -A

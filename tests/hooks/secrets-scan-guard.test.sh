@@ -235,3 +235,131 @@ t "control: a merge resolved with clean content pushes"
   merge_with_resolved "$RM2" "main and side"
   run_hook "git push" "$RM2"
   expect_exit 0
+
+# === Bug-hunt regression cases ============================================
+# Moved here from tests/bug-hunt/ (ROADMAP.md Phase 54). Each BUG-id is a
+# defect from the 2026-08-28 or 2026-09-26 bug hunt, fixed and recorded in
+# CHANGELOG.md; each case keeps the control beside it.
+
+# ---------------------------------------------------------------------------
+# BUG-02  secrets-scan-guard.sh — FIXED, kept as a regression test
+#
+# Same VERB-from-the-path defect, different blast radius. A `git commit` whose
+# -C path contained "push" was scanned as a PUSH: the guard resolved @{u},
+# found no upstream, and `exit 0`d -- so the staged diff, the content the
+# commit was about to introduce, was never scanned for credentials at all.
+# ---------------------------------------------------------------------------
+
+# A credential-shaped string, assembled at run time from two halves.
+#
+# Written this way because the literal cannot appear in this file: Sparkle's own
+# secrets-scan-guard is installed as a PreToolUse hook here and blocks any commit
+# whose added content matches the AWS access-key shape -- it refused this very file,
+# and the guard has no override, correctly. Splitting the literal is the remedy the
+# guard's own message recommends. The fixture is still a real credential shape by the
+# time it reaches the staged diff, which is what these cases exercise.
+FAKE_AWS_KEY="AKIA""IOSFODNN7EXAMPLE"
+
+stage_secret() { # stage_secret <repo>
+  printf 'aws_key=%s\n' "$FAKE_AWS_KEY" > "$1/creds.txt"
+  git -C "$1" add -A
+}
+
+t "BUG-02: a staged AWS key is blocked (worktree path contains 'push')"
+  repo=$(mk_repo "push-service")
+  stage_secret "$repo"
+  run_hook "git -C $repo commit -m x" "$repo"
+  expect_exit 2
+  expect_out "AWS Access Key ID"
+
+t "BUG-02 control: the same staged key under an ordinary path IS blocked"
+  repo=$(mk_repo "ordinary")
+  stage_secret "$repo"
+  run_hook "git -C $repo commit -m x" "$repo"
+  expect_exit 2
+
+# ---------------------------------------------------------------------------
+# BUG-03  secrets-scan-guard.sh — FIXED, kept as a regression test
+#
+# Added lines used to be selected with `grep -E '^\+[^+]'`, which dropped any
+# added line whose own first character is '+' -- the diff renders it '++...'
+# and the filter read that as a '+++' file header, so a credential on such a
+# line was never scanned. The filter now excludes the three-character '+++ '
+# header specifically, in one `added_lines` helper both diff paths read through.
+# ---------------------------------------------------------------------------
+
+t "BUG-03: an AWS key on an added line beginning with '+' is blocked"
+  repo=$(mk_repo "leadingplus")
+  printf '+%s\n' "$FAKE_AWS_KEY" > "$repo/creds.txt"
+  git -C "$repo" add -A
+  run_hook "git -C $repo commit -m x" "$repo"
+  expect_exit 2
+  expect_out "AWS Access Key ID"
+
+# ---------------------------------------------------------------------------
+# BUG-31  hooks/secrets-scan-guard.sh:54 and hooks/protected-branch-guard.sh:72
+#         (same VERB_MATCH regex, shared root cause, two files) — FIXED, kept
+#         as a regression test
+#
+# VERB_MATCH used to be:
+#   (^|[;&|]|[[:space:]])git([[:space:]]+-C[[:space:]]+("[^"]+"|[^[:space:]]+))?[[:space:]]+(commit|push)([[:space:]]|$)
+# (protected-branch-guard.sh's copy also included merge|rebase). The only
+# thing tolerated between `git` and the subcommand was an optional `-C <path>`
+# — the Phase 54 BUG-01/BUG-02 fix. Any OTHER global git flag (`-c key=val`,
+# `--git-dir=`, `--no-pager`, ...) was not accounted for, so the whole
+# alternation failed to match — not "misreads the verb", but "sees no git
+# commit/push/merge/rebase at all" — and `[ -z "$VERB_MATCH" ] && exit 0`
+# fired. Both hooks did zero I/O and allowed the command unconditionally.
+#
+# hooks/workflow-transition-guard.sh (removed in ROADMAP.md Phase 97) was NOT
+# vulnerable to this shape: its
+# verb pattern is `git[[:space:]]+([-a-zA-Z0-9=_/.]+[[:space:]]+)*commit`,
+# which tolerates arbitrary flags before the subcommand. Both hooks now use
+# an equivalently tolerant token group instead of the narrow `-C`-only one.
+# ---------------------------------------------------------------------------
+
+
+t "BUG-31: secrets-scan-guard.sh still scans a commit carrying a global git flag"
+  repo=$(mk_repo "globalflag")
+  printf 'aws_key=%s\n' "$FAKE_AWS_KEY" > "$repo/creds.txt"
+  git -C "$repo" add -A
+  run_hook "git -c commit.gpgsign=false -C $repo commit -m x" "$repo"
+  expect_exit 2
+  expect_out "AWS Access Key ID"
+
+t "BUG-31 control: the same staged key with no global flag IS blocked"
+  repo=$(mk_repo "noglobalflag")
+  printf 'aws_key=%s\n' "$FAKE_AWS_KEY" > "$repo/creds.txt"
+  git -C "$repo" add -A
+  run_hook "git -C $repo commit -m x" "$repo"
+  expect_exit 2
+  expect_out "AWS Access Key ID"
+
+# ---------------------------------------------------------------------------
+# BUG-33  hooks/secrets-scan-guard.sh:134 — FIXED, kept as a regression test
+#
+# The generic "name = 'looks like a secret'" catch-all used to require the
+# value to be wrapped in a quote character:
+#   (api[_-]?key|secret|password|passwd|access[_-]?key|private[_-]?key)[[:space:]]*[:=][[:space:]]*["'][A-Za-z0-9/+=_-]{8,}["']
+# Real .env files and shell `export` lines are conventionally UNQUOTED
+# (`DATABASE_PASSWORD=abcdefgh12345678ijklmnop`), which never matched. A
+# secret in exactly the most common secret-file convention was never even
+# considered by the "generic" catch-all whose whole documented purpose is to
+# catch what the seven vendor-specific formats miss.
+# ---------------------------------------------------------------------------
+
+t "BUG-33: an unquoted .env-style password assignment is blocked"
+  repo=$(mk_repo "unquoted")
+  printf 'DATABASE_PASSWORD=abcdefgh12345678ijklmnop\n' > "$repo/.env"
+  git -C "$repo" add -A
+  run_hook "git -C $repo commit -m x" "$repo"
+  expect_exit 2
+  expect_out "Generic secret-looking assignment"
+
+t "BUG-33 control: the same password quoted IS blocked"
+  repo=$(mk_repo "quoted")
+  printf 'DATABASE_PASSWORD="abcdefgh12345678ijklmnop"\n' > "$repo/.env"
+  git -C "$repo" add -A
+  run_hook "git -C $repo commit -m x" "$repo"
+  expect_exit 2
+  expect_out "Generic secret-looking assignment"

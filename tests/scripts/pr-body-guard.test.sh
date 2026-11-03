@@ -412,3 +412,133 @@ EOF2
 )
   run_pr_guard "$R69" "$B69d" HEAD
   expect_exit 0
+
+# === Bug-hunt regression cases ============================================
+# Moved here from tests/bug-hunt/ (ROADMAP.md Phase 54). Each BUG-id is a
+# defect from the 2026-08-28 or 2026-09-26 bug hunt, fixed and recorded in
+# CHANGELOG.md; each case keeps the control beside it.
+
+# ---------------------------------------------------------------------------
+# BUG-07  pr-body-guard.sh:80,101
+#
+# B1 matches headings with an exact string compare, so "## Intent " (one
+# trailing space -- legal, invisible markdown) is read as a missing section and
+# the body is BLOCKED. This is a no-override gate, so the author has no way
+# past it and no hint that whitespace is what did it.
+# ---------------------------------------------------------------------------
+
+pr_body_verdict() { # pr_body_verdict <body-content>
+  local repo
+  repo=$(mk_repo "prbody")
+  printf '%s' "$1" > "$repo/body.md"
+  run_pr_guard "$repo" body.md "$(git -C "$repo" symbolic-ref --quiet --short HEAD)"
+}
+
+# SP is spelled as an escape, never typed literally: a trailing space in this
+# file is exactly the kind of thing an editor or a formatter strips, which
+# would silently turn this repro into its own control.
+BODY_TRAILING_WS=$(printf '## Intent\x20\nreal intent\n\n## Story\nreal story\n\n## Verification\nran the suite\n')
+BODY_CLEAN=$(printf '## Intent\nreal intent\n\n## Story\nreal story\n\n## Verification\nran the suite\n')
+
+t "BUG-07: a heading with trailing whitespace still counts as present"
+  pr_body_verdict "$BODY_TRAILING_WS"
+  expect_exit 0
+  expect_no_out "Intent(missing)"
+
+t "BUG-07 control: the same body without the trailing space passes"
+  pr_body_verdict "$BODY_CLEAN"
+  expect_exit 0
+
+# ---------------------------------------------------------------------------
+# BUG-08  pr-body-guard.sh:36,144
+#
+# `shopt -s nocasematch` is set once at the top of the file and never unset, so
+# it leaks into every later [[ ]] -- including W2's placeholder scan. The
+# ordinary English word "todo" in prose is then reported as an unfilled
+# template placeholder. W2 is a warning, so this misinforms rather than blocks.
+# ---------------------------------------------------------------------------
+
+t "BUG-08: the ordinary word 'todo' in prose is not a template placeholder"
+  pr_body_verdict '## Intent
+we removed the old todo list rendering
+
+## Story
+one commit
+
+## Verification
+ran the suite
+'
+  expect_no_out "W2"
+
+t "BUG-08 control: a real '<what>' placeholder still warns"
+  pr_body_verdict '## Intent
+<what> this changes
+
+## Story
+one commit
+
+## Verification
+ran the suite
+'
+  expect_out "W2"
+
+# ---------------------------------------------------------------------------
+# BUG-56  scripts/pr-body-guard.sh:194-200 (B3) — FIXED, kept as a regression test
+#
+# B3's "breaking change carries a version bump" check used to scan every
+# `*.json` file touched by the diff for any ADDED line containing the
+# substring `"version"` — it never checked that `.claude-plugin/plugin.json`'s
+# OWN `version` field changed, which is what CLAUDE.md's "Updating the
+# Plugin" section actually requires. A PR that bumped an unrelated JSON
+# file's own `"version"` key (a package-lock.json dependency, a fixture)
+# satisfied B3 without the plugin's real version stamp ever moving. B3 is now
+# scoped to `.claude-plugin/plugin.json` specifically.
+# ---------------------------------------------------------------------------
+
+mk_b3_fixture() { # -> prints repo path, two commits: baseline, then a "breaking"
+                  # change to app.py plus an unrelated package-lock.json version bump
+  local d
+  d=$(mktemp -d "$TEST_TMP/b3.XXXXXX")
+  {
+    git -C "$d" init -q -b main
+    git -C "$d" config user.email "test@example.invalid"
+    git -C "$d" config user.name "Sparkle Test"
+    git -C "$d" config commit.gpgsign false
+    mkdir -p "$d/.claude-plugin"
+    printf '{"name":"demo","version":"1.0.0"}\n' > "$d/.claude-plugin/plugin.json"
+    printf '{"dependencies":{"foo":{"version":"1.0.0"}}}\n' > "$d/package-lock.json"
+    git -C "$d" add -A
+    git -C "$d" commit -qm baseline
+    printf 'def f(): pass\n' > "$d/app.py"
+    printf '{"dependencies":{"foo":{"version":"1.0.1"}}}\n' > "$d/package-lock.json"
+    git -C "$d" add -A
+    git -C "$d" commit -qm "breaking change to app.py"
+  } >/dev/null 2>&1
+  printf '%s' "$d"
+}
+
+t "BUG-56: an unrelated package-lock.json version bump does not satisfy B3"
+  repo=$(mk_b3_fixture)
+  body=$(mktemp "$TEST_TMP/b3-body.XXXXXX.md")
+  printf '## Intent\nreal intent\n\n## Story\n**Breaking**: existing callers of f() must update.\n\n## Verification\nran the suite\n' > "$body"
+  plugin_diff=$(git -C "$repo" diff main~1...HEAD -- .claude-plugin/plugin.json)
+  if [ -n "$plugin_diff" ]; then
+    OUTPUT="fixture no longer reproduces: plugin.json itself changed: $plugin_diff"
+    STATUS=1
+  else
+    run_pr_guard "$repo" "$body" main~1
+  fi
+  # B3 now names plugin.json specifically, not any *.json's "version" key.
+  expect_exit 1
+  expect_out "B3"
+
+t "BUG-56 control: a breaking change with NO version bump anywhere is still caught"
+  repo=$(mk_b3_fixture)
+  # Undo the package-lock.json bump so nothing in the diff carries a version bump.
+  git -C "$repo" show HEAD~1:package-lock.json > "$repo/package-lock.json"
+  git -C "$repo" -c user.email=test@example.invalid -c user.name=t commit -qam "revert the version bump"
+  body=$(mktemp "$TEST_TMP/b3-body-control.XXXXXX.md")
+  printf '## Intent\nreal intent\n\n## Story\n**Breaking**: existing callers of f() must update.\n\n## Verification\nran the suite\n' > "$body"
+  run_pr_guard "$repo" "$body" main~2
+  expect_exit 1
+  expect_out "B3"

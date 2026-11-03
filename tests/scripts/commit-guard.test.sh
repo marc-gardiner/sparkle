@@ -926,3 +926,39 @@ t "C6 no-spec: a feature/ branch with no Implementation Roadmap is still untouch
   git -C "$F14" add -A; git -C "$F14" commit -qm t
   run_guard "$F14"
   expect_exit 0
+
+# === Bug-hunt regression cases ============================================
+# Moved here from tests/bug-hunt/ (ROADMAP.md Phase 54). Each BUG-id is a
+# defect from the 2026-08-28 or 2026-09-26 bug hunt, fixed and recorded in
+# CHANGELOG.md; each case keeps the control beside it.
+
+# ---------------------------------------------------------------------------
+# BUG-04  commit-guard.sh (C3) — FIXED, kept as a regression test
+#
+# C3 used to compare the --expect manifest against `git diff-tree --name-only`,
+# which C-quotes any path with a non-ASCII byte ("caf\303\251.md"). The manifest
+# carries the raw UTF-8 name, so grep -Fxq never matched and C3 reported a file
+# that IS in the commit as missing. The gate has no override, so a phase that
+# touched an accented filename could not pass it at all.
+#
+# Both branches now read `-z` NUL-terminated names and compare whole names.
+# ---------------------------------------------------------------------------
+
+t "BUG-04: C3 finds a committed file whose name is non-ASCII"
+  repo=$(mk_repo "nonascii")
+  printf 'x\n' > "$repo/café.md"
+  git -C "$repo" add -A >/dev/null 2>&1
+  git -C "$repo" commit -qm "phase commit" >/dev/null 2>&1
+  printf 'café.md\n' > "$TEST_TMP/expect-nonascii.txt"
+  run_guard "$repo" HEAD --expect "$TEST_TMP/expect-nonascii.txt"
+  expect_exit 0
+  expect_out "PASS"
+
+t "BUG-04 control: the same shape with an ASCII name passes"
+  repo=$(mk_repo "ascii")
+  printf 'x\n' > "$repo/cafe.md"
+  git -C "$repo" add -A >/dev/null 2>&1
+  git -C "$repo" commit -qm "phase commit" >/dev/null 2>&1
+  printf 'cafe.md\n' > "$TEST_TMP/expect-ascii.txt"
+  run_guard "$repo" HEAD --expect "$TEST_TMP/expect-ascii.txt"
+  expect_exit 0
