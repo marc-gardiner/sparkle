@@ -469,7 +469,8 @@ POSIX only**, so a Windows-only break stays invisible until someone runs the sui
 under Git Bash by hand — that is how 25 failures once accumulated unnoticed
 (`ROADMAP.md` Phase 54). The full suite is slow on Windows; use the filter argument
 while iterating. Conventions, helpers, and the portability rules that came out of
-Phase 54 are in [`tests/README.md`](tests/README.md).
+Phase 54 are in [`tests/README.md`](tests/README.md). CI's second job runs `shellcheck -S warning`
+over every tracked `.sh` file; how to fix or mark a finding is in `tests/README.md` § shellcheck.
 
 Cases from past bug hunts sit beside their siblings in `tests/hooks/`, `tests/scripts/`
 and `tests/tools/`, each with its BUG-id and a control. Every one is fixed, so they run as
