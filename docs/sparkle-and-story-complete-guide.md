@@ -1100,7 +1100,7 @@ Order between tasks is Scout's `blocked_by`. Order inside a task is the build pi
 
 **If a run stops part-way,** run the command again. `/sparkle:build` builds the first unchecked phase in `## Implementation Roadmap`. Claude Code's own `/resume` picks a session back up.
 
-**One opening, not fifteen.** Every command runs the same entry sequence, written once in `context/entry-lane.md`: context line, discovery, version check, clean-tree check, slug, branch sync, checkout, phase gate, rules index. A step that does not apply to a command is not run.
+**One opening, not fifteen.** Every command runs the same entry sequence, written once in `context/preflight.md`: context line, discovery, version check, clean-tree check, slug, branch sync, checkout, phase gate, rules index. A step that does not apply to a command is not run.
 
 **The version check** stops a command only when the project's Sparkle files are from an older *major* version than the installed plugin; run `/sparkle:ignite` to update them. A minor or patch difference never stops it, and neither does a pre-release stamp (one with a `-` suffix). `/sparkle:ignite` and `/sparkle:doctor` skip the check.
 
@@ -1567,7 +1567,7 @@ These are backstops, not replacements for GitHub's own branch protection or secr
 | `reference-guard.sh` | Does every path the plugin's prose points at exist? |
 | `glossary-lint.sh`, `glossary-hash.sh` | Naming drift against the C4 glossary |
 | `placeholder-scan.sh` | How much of a memory file is still template text? (advisory) |
-| `structure-scan.sh`, `futures-ledger.sh` | Structural measurement of a repo, and one reading per archived task |
+| `structure-scan.sh`, `futures-ledger.sh` | Structural measurement of a repo, and one reading per closed task |
 | `hello-world-check.sh` | Does the whole chain work end to end on a fixture? |
 
 ---

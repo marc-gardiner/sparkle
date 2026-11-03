@@ -44,7 +44,7 @@ Phase 4  Artifact     → HUMAN GATE #2 (A/B/C) → write options analysis
 
 ## Entry
 
-**Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`.** A research run
+**Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`.** A research run
 is research that happens *before* a plan exists, so the branch sync and the
 checkout do not apply. On any
 error computing the context line, print the short form `[<repo>]` and continue.

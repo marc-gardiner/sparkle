@@ -2,7 +2,7 @@
 
 Helper utility that builds an in-memory index of all in-flight sparkle work from git refs. Git branches — not local files — are the source of truth for what is in flight.
 
-**Status**: **mandatory** pre-step for every mutating command (`task`, `brainstorm`, `plan`, `build`, `design`, `reflect`, `archive`, `roadmap *`, `ignite`); read-only commands (`status`, bare `/sparkle:go`, `doctor`, `verify` without its `e2e` subcommand) background-fetch instead (see Fetch Policy).
+**Status**: **mandatory** pre-step for every mutating command (`task`, `brainstorm`, `plan`, `build`, `design`, `reflect`, `close`, `roadmap *`, `ignite`); read-only commands (`status`, bare `/sparkle:go`, `doctor`, `verify` without its `e2e` subcommand) background-fetch instead (see Fetch Policy).
 
 ---
 
@@ -78,7 +78,7 @@ cacheable prefix stable across dispatches.
 
 ## Fetch Policy
 
-- **Mutating commands** (`task`, `brainstorm`, `plan`, `build`, `design`, `reflect`, `archive`, `roadmap *`, `ignite`): may serve discovery from the short-TTL cache (see § Async / Cached Discovery) instead of paying a synchronous fetch on every invocation; `--fresh` forces a fetch.
+- **Mutating commands** (`task`, `brainstorm`, `plan`, `build`, `design`, `reflect`, `close`, `roadmap *`, `ignite`): may serve discovery from the short-TTL cache (see § Async / Cached Discovery) instead of paying a synchronous fetch on every invocation; `--fresh` forces a fetch.
 - **Read-only commands** (`status`, bare `/sparkle:go`, `doctor`): display cached results immediately, fetch in the background, refresh the display when the fetch completes (show a "syncing…" indicator in between).
 - `--offline` flag on any command skips the fetch with a `WARNING: cached refs only` banner.
 
@@ -107,7 +107,7 @@ This is advisory cache only (`.local/` is gitignored, never a truth source).
 
 ## Sync-Before-Resume
 
-For commands that continue work on an existing feature branch (`build`, `design`, `reflect`, `archive`), run immediately after discovery:
+For commands that continue work on an existing feature branch (`build`, `design`, `reflect`, `close`), run immediately after discovery:
 
 ```
 1. Compare HEAD of the current feature branch to origin/<pr_target>

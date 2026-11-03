@@ -21,7 +21,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 ## Phase Gate: /sparkle:spec
 
-**Runs at**: the phase gate (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
+**Runs at**: the phase gate (`${CLAUDE_PLUGIN_ROOT}/context/preflight.md`)
 
 **Note**: `/sparkle:spec` auto-provisions tasks in Step 0/0.1 when given a feature slug or when the task file is missing. The phase gate runs AFTER auto-provisioning, so the task file should exist by this point.
 
@@ -45,7 +45,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 ## Phase Gate: /sparkle:design
 
-**Runs at**: the phase gate (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
+**Runs at**: the phase gate (`${CLAUDE_PLUGIN_ROOT}/context/preflight.md`)
 
 **Checks:**
 
@@ -81,7 +81,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 ## Phase Gate: /sparkle:build
 
-**Runs at**: the phase gate (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
+**Runs at**: the phase gate (`${CLAUDE_PLUGIN_ROOT}/context/preflight.md`)
 
 **Checks:**
 
@@ -193,7 +193,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 ## Phase Gate: /sparkle:reflect
 
-**Runs at**: the phase gate (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
+**Runs at**: the phase gate (`${CLAUDE_PLUGIN_ROOT}/context/preflight.md`)
 
 > Note: `/sparkle:reflect` Step 1 also reads the Implementation Roadmap. This gate is the deterministic version of that check, plus each phase's evidence and approval.
 
@@ -227,7 +227,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 ## Phase Gate: /sparkle:close
 
-**Runs at**: the phase gate (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
+**Runs at**: the phase gate (`${CLAUDE_PLUGIN_ROOT}/context/preflight.md`)
 
 **Checks (Task Close-Out / Mode B only):**
 
@@ -287,7 +287,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 ## Phase Gate: /sparkle:ignite e2e
 
-**Runs at**: the phase gate (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
+**Runs at**: the phase gate (`${CLAUDE_PLUGIN_ROOT}/context/preflight.md`)
 
 **Checks**: None — always runnable.
 
@@ -297,7 +297,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 ## Phase Gate: /sparkle:ignite ux
 
-**Runs at**: the phase gate (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
+**Runs at**: the phase gate (`${CLAUDE_PLUGIN_ROOT}/context/preflight.md`)
 
 **Checks**:
 
@@ -330,7 +330,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 ## Phase Gate: /sparkle:c4
 
-**Runs at**: the phase gate (`${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`)
+**Runs at**: the phase gate (`${CLAUDE_PLUGIN_ROOT}/context/preflight.md`)
 
 **Checks** (hard blocks — STOP with the error block if any fail):
 

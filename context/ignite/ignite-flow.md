@@ -14,7 +14,7 @@ the real heading has them (the checker strips those before comparing), never a b
 number; `scripts/reference-guard.sh` (R3) checks that every such citation still
 resolves.
 `commands/doctor.md` cites
-`context/ignite/ignite-flow.md § Scaffold the Dedicated sparkle-metadata Lane` by that name.
+`context/ignite/ignite-flow.md § Scaffold the Dedicated sparkle-metadata Branch` by that name.
 
 ---
 
@@ -55,10 +55,10 @@ If `§ Pre-Provision the Deny List` confirmed (or the project already had) `defa
 
 ### Clean-Tree Gate
 
-After discovery, enforce invariant 7 — **skip gracefully if `.sparkle/` does not exist yet** (nothing to protect on first init). Use the probe's already-captured `porcelain_memory:` (current checkout) and `WORKTREES ===` output rather than re-running `git status`:
+After discovery, enforce invariant 7 — **skip gracefully if `.sparkle/` does not exist yet** (nothing to protect on first init). Use the probe's already-captured `porcelain_sparkle:` (current checkout) and `WORKTREES ===` output rather than re-running `git status`:
 
 ```
-IF probe memory_exists: true AND probe porcelain_memory is non-empty
+IF probe sparkle_exists: true AND probe porcelain_sparkle is non-empty
    (current checkout; for additional worktrees consult the probe's WORKTREES section):
     HALT with message:
     "Uncommitted Sparkle changes: <files>. Commit or stash before proceeding."
@@ -78,13 +78,13 @@ IF probe memory_exists: true AND probe porcelain_memory is non-empty
 - `.sparkle/roadmap/` + `.sparkle/roadmap/versions/` - Per-feature and per-version roadmap files (created empty)
 - `.sparkle/design/`, `.sparkle/reflection/`, `.sparkle/completed/` - Artifact directories (created empty)
 - `.sparkle/.local/` - Gitignored advisory cache (discovery's `feature-index.json` lives here)
-- `.sparkle/sparkle-config.md` - Machine-config only: version tracking, Git & Branching (v2) keys, team roster, E2E defaults (no reference/prose content — see `${CLAUDE_PLUGIN_ROOT}/context/memory-manifest.md`)
+- `.sparkle/sparkle-config.md` - Machine-config only: version tracking, Git & Branching (v2) keys, team roster, E2E defaults (no reference/prose content — see `${CLAUDE_PLUGIN_ROOT}/context/sparkle-manifest.md`)
 - `.sparkle/agent-rules/` + `.sparkle/agent-rules/_learned/` - Directories for user-authored and auto-generated learned rules (created empty; no default rule file is scaffolded — see `docs/agent-rules-examples.md` for copy-and-adapt starting points)
 - `.gitignore` - Gains `.sparkle/.local/` and `.untracked/` entries
 - `.agent-logs/` - Session logging scripts (copied from plugin; the logs they generate write to `.untracked/agent-logs/`, not here)
 - `.claude/settings.local.json` - Hook configuration for session logging
 
-**Does NOT create any state file, because v2 has none.** The task registry is `git ls-tree <metadata_branch> .sparkle/tasks/`, the progress timeline is `git log` on `metadata_branch`, and learning metadata lives in `_learned/*.md` frontmatter. A mutable registry or narrative log under `.sparkle/` is a category error, not a missing feature — anything outside the canonical set in `${CLAUDE_PLUGIN_ROOT}/context/memory-manifest.md` is drift, classified by its **Drift Classification Rule** and reported by `/sparkle:doctor` C8.
+**Does NOT create any state file, because v2 has none.** The task registry is `git ls-tree <metadata_branch> .sparkle/tasks/`, the progress timeline is `git log` on `metadata_branch`, and learning metadata lives in `_learned/*.md` frontmatter. A mutable registry or narrative log under `.sparkle/` is a category error, not a missing feature — anything outside the canonical set in `${CLAUDE_PLUGIN_ROOT}/context/sparkle-manifest.md` is drift, classified by its **Drift Classification Rule** and reported by `/sparkle:doctor` C8.
 
 ---
 
@@ -134,7 +134,7 @@ If classified as **greenfield**, skip to `§ Create Minimal Sparkle Setup (Green
 
 ### Sparkle Refresh (Existing Repos)
 
-**Load**: `${CLAUDE_PLUGIN_ROOT}/context/ignite/memory-refresh.md`
+**Load**: `${CLAUDE_PLUGIN_ROOT}/context/ignite/refresh.md`
 
 This file contains the 3 parallel refresh agents (Tech Stack, Standards + Architecture, Product Brief) and the apply/log workflow. After refresh, proceed to `§ Git Environment Detection`.
 
@@ -144,7 +144,7 @@ This file contains the 3 parallel refresh agents (Tech Stack, Standards + Archit
 
 For greenfield projects, create minimal placeholder files (the blocks immediately below). The three blocks at the end of this step — **v2 directory structure**, **.gitignore entry**, and **sparkle-config.md** — run for BOTH greenfield and brownfield paths (brownfield runs them after `§ Brownfield Detection & Sparkle Bootstrap`'s synthesis writes the content files).
 
-**Note**: Even greenfield projects should have repository structure recorded (from `context/ignite/brownfield-exploration.md § Repository Structure Detection (Mono-repo vs Poly-repo)`) — it goes in product.md § Project Foundation, per `${CLAUDE_PLUGIN_ROOT}/context/memory-manifest.md`.
+**Note**: Even greenfield projects should have repository structure recorded (from `context/ignite/brownfield-exploration.md § Repository Structure Detection (Mono-repo vs Poly-repo)`) — it goes in product.md § Project Foundation, per `${CLAUDE_PLUGIN_ROOT}/context/sparkle-manifest.md`.
 
 **All four root files are scaffolded from their templates** — copy each with the Read and Write
 tools (not `cp` — the plugin root is an env-var path, which would trigger a permission prompt as
@@ -251,7 +251,7 @@ The `## Git & Branching (v2)` section is added in `§ Git Environment Detection`
 
   (If you genuinely need a value the probe didn't capture, run a single targeted command rather than re-running the whole detection battery.)
 
-- **Determine Archive Strategy** (only if git repo)
+- **Determine Close Strategy** (only if git repo)
 
   Ask the user how they want completed tasks handled:
   ```
@@ -268,8 +268,8 @@ The `## Git & Branching (v2)` section is added in `§ Git Environment Detection`
   How would you like to proceed? [1/2]:
   ```
 
-  - If user selects 1: Archive Strategy = `push-and-pr`
-  - If user selects 2: Archive Strategy = `local-merge`
+  - If user selects 1: Close Strategy = `push-and-pr`
+  - If user selects 2: Close Strategy = `local-merge`
   - If no remote URL detected: Default to `local-merge` (skip prompt)
 
 #### Multi-Stage Promotion Question
@@ -286,12 +286,12 @@ How would you like to proceed? [1/2]:
 ```
 
 - If **No** (default): `metadata_branch: main` (or the detected default branch), `protected_branches: [main]`, `pr_target: main`
-- If **Yes**: propose the **dedicated `sparkle-metadata` lane** (recommended for teams; see
+- If **Yes**: propose the **dedicated `sparkle-metadata` branch** (recommended for teams; see
   `${CLAUDE_PLUGIN_ROOT}/context/metadata-branch-sync.md`):
   ```
   Route Sparkle bookkeeping through a dedicated, auto-synced branch?
 
-    1. Yes - dedicated sparkle-metadata lane (recommended for teams)
+    1. Yes - dedicated sparkle-metadata branch (recommended for teams)
        Bookkeeping pushes directly to an unprotected `sparkle-metadata` branch; CI
        auto-syncs it to dev. Keeps dev's review queue + deploys free of doc-only churn.
 
@@ -302,16 +302,16 @@ How would you like to proceed? [1/2]:
   ```
   - **Yes (1, default for teams)** — dedicated-lane mode:
     `metadata_branch: sparkle-metadata`, `protected_branches: [dev, main]`, `pr_target: dev`.
-    Continue to `§ Scaffold the Dedicated sparkle-metadata Lane`.
+    Continue to `§ Scaffold the Dedicated sparkle-metadata Branch`.
   - **No (2)** — classic multi-stage: `metadata_branch: dev`,
     `protected_branches: [dev, main]`, `pr_target: dev`. `sync_automation: none`. Skip that section.
 - If not a git repo or no remote: skip the prompt and use the single-branch defaults (current branch or `main`)
 
 **Note**: the `dev → main` promotion is the team's release process — sparkle does not manage it.
 
-#### Scaffold the Dedicated `sparkle-metadata` Lane
+#### Scaffold the Dedicated `sparkle-metadata` Branch
 
-Only when the Multi-Stage Promotion Question above chose the dedicated lane; skip otherwise.
+Only when the Multi-Stage Promotion Question above chose the dedicated metadata branch; skip otherwise.
 Follow `${CLAUDE_PLUGIN_ROOT}/context/metadata-branch-sync.md`.
 
 - **Create the branch** off `pr_target` (skip if it already exists locally/remotely —
@@ -359,8 +359,8 @@ Add (or update) the `## Git & Branching (v2)` section in `.sparkle/sparkle-confi
 metadata_branch: [main | dev | sparkle-metadata — from the promotion question above]
 protected_branches: [[main] | [dev, main]]
 pr_target: [main | dev]
-sync_automation: [none | github-actions — set by the sparkle-metadata lane scaffold above]
-close_strategy: [push-and-pr or local-merge — from Determine Archive Strategy above]
+sync_automation: [none | github-actions — set by the sparkle-metadata branch scaffold above]
+close_strategy: [push-and-pr or local-merge — from Determine Close Strategy above]
 worktree_root: ~/sparkle-wt/<repo-slug>/
 ```
 
@@ -395,7 +395,7 @@ Then, still within Git Environment Detection:
   - **Metadata Branch**: [main/dev/sparkle-metadata]
   - **Routing Mode**: classic | dedicated-lane (sparkle-metadata)
   - **Sync Automation**: none | github-actions
-  - **Archive Strategy**: push-and-pr / local-merge
+  - **Close Strategy**: push-and-pr / local-merge
   ```
 
 - **Check current branch status** (if git repo)
@@ -857,7 +857,7 @@ additive and entirely local: everything it writes lives under the gitignored
 
 **Skip this step entirely when:**
 - `.sparkle/.local/learning/skill-map.yaml` already exists (already configured — Sparkle
-  Refresh's SBOM diff sub-step takes over on re-runs, per `context/ignite/memory-refresh.md`).
+  Refresh's SBOM diff sub-step takes over on re-runs, per `context/ignite/refresh.md`).
 - Discovery's `ECOSYSTEM ===` section found no package manifest (nothing to build an SBOM
   from).
 

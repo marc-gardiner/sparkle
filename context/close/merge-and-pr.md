@@ -1,4 +1,4 @@
-### Step 5.1: Determine Archive Strategy
+### Step 5.1: Determine Close Strategy
 
 Read `close_strategy`, `pr_target`, `protected_branches`, and `metadata_branch` from `git show <metadata_branch>:.sparkle/sparkle-config.md` (Git & Branching section).
 
@@ -18,7 +18,7 @@ IF the target branch (pr_target) is in protected_branches:
 - Ask the user:
 
 ```
-📦 ARCHIVE STRATEGY NOT CONFIGURED
+📦 CLOSE STRATEGY NOT CONFIGURED
 
 How would you like to handle completed tasks?
 
@@ -33,7 +33,7 @@ How would you like to handle completed tasks?
 How would you like to proceed? [1/2]:
 ```
 
-- Record the user's choice as `close_strategy: push-and-pr` (or `local-merge`) in `.sparkle/sparkle-config.md` **edited in the active feature-branch checkout**, so the setting rides this archive's PR (invariant 5).
+- Record the user's choice as `close_strategy: push-and-pr` (or `local-merge`) in `.sparkle/sparkle-config.md` **edited in the active feature-branch checkout**, so the setting rides this close-out's PR (invariant 5).
 
 - Use the chosen strategy. Continue to Step 5.2.
 
@@ -50,7 +50,7 @@ BRANCH="[the active feature/<slug> branch (task/<slug> for a no-spec task) from 
 
 ## Strategy A: Push & PR (`push-and-pr`)
 
-**IF Archive Strategy = `push-and-pr`** (including when forced by the protected-branch override): Follow Steps 5A.1 through 5A.6. This is the auto-branching sequence steps 5–8 from `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`.
+**IF Close Strategy = `push-and-pr`** (including when forced by the protected-branch override): Follow Steps 5A.1 through 5A.6. This is the auto-branching sequence steps 5–8 from `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`.
 
 **DO NOT merge locally. DO NOT push the target branch. DO NOT auto-merge the PR.**
 
@@ -103,7 +103,7 @@ Install/auth the CLI for automated PR creation:
 
 #### 5A.3: Generate PR Description
 
-Read the reflection and archive documents (branch tip) to compose the body in the shape
+Read the reflection and close-out documents (branch tip) to compose the body in the shape
 `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § 1.2 specifies, plus the § 2.1
 `Where it deviated` beat that Sparkle's artifacts make derivable. **Write it to a file** —
 Step 5A.3b checks that file and Step 5A.4 publishes from it, so the body is never
@@ -274,7 +274,7 @@ Continue to **Step 7**. Note: in push-and-pr mode, the worktree and feature bran
 
 ## Strategy B: Local Merge (`local-merge`) — NON-PROTECTED TARGETS ONLY
 
-**IF Archive Strategy = `local-merge`**: first re-verify the gate —
+**IF Close Strategy = `local-merge`**: first re-verify the gate —
 
 ```
 IF TARGET_BRANCH is in protected_branches:

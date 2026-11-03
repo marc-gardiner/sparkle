@@ -9,7 +9,7 @@ Orchestrates structured design exploration using specialized subagents. Each des
 
 ## Entry
 
-**Run the entry lane per `${CLAUDE_PLUGIN_ROOT}/context/entry-lane.md`**, then
+**Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`**, then
 do the design work below. Deltas for this command:
 
 - **Every step applies.** Design works on an existing feature branch, so
@@ -19,7 +19,7 @@ do the design work below. Deltas for this command:
   `phase-gates.md`, plus any Reference Integrity Checks that apply to the task
   file (`${CLAUDE_PLUGIN_ROOT}/context/phase-gates/reference-integrity.md`).
 - `--offline` skips discovery's fetch with a
-  `WARNING: cached refs only` banner. The rest of the lane still runs.
+  `WARNING: cached refs only` banner. The rest of the preflight still runs.
 
 Hold the discovery index in memory for the duration of this command and pass it
 to every subagent in its dispatch prompt.

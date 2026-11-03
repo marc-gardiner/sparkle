@@ -10,7 +10,7 @@ This is a validation phase, not a phase-completion milestone. It is required: `/
 needs its report, or a human-written reason for dropping it (`phase-gates.md` §
 Phase Gate: /sparkle:close, check 2).
 
-`commands/verify.md` has already run the entry lane and handled the retired `e2e` word and
+`commands/verify.md` has already run the preflight and handled the retired `e2e` word and
 `--taxonomy` flag before loading this file; its deltas (slug-or-journey resolution, the
 E2E phase gate) are stated there.
 
@@ -19,7 +19,7 @@ E2E phase gate) are stated there.
 ```
 /sparkle:verify (Orchestrator — Sonnet)
     │
-    ├─ Entry     entry-lane.md — context line, discovery, slug, sync, branch,
+    ├─ Entry     preflight.md — context line, discovery, slug, sync, branch,
     │            phase gate.
     ├─ Step 0    Parse args + resolve journey source
     ├─ Step 0.5  Assign the run id

@@ -13,7 +13,7 @@ parallelism cap, isolation strategy, and screenshot retention.
 ergonomics). That section is written by `/sparkle:ignite`'s default flow and edited
 freely by users.
 
-`commands/ignite.md` has already run the entry lane and classified the subcommand
+`commands/ignite.md` has already run the preflight and classified the subcommand
 before loading this file; the phase gate executed
 the **Phase Gate: /sparkle:ignite e2e** section of `phase-gates.md`, whose only
 behaviour is the soft overwrite prompt in `§ Overwrite Prompt` below.
