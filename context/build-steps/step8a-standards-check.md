@@ -94,4 +94,4 @@ After the Standards Agent completes, parse the Security Section from its output:
    - Log: "✅ Security review passed - no upgrades required"
 
 **Record for the trust ledger.** After this step settles, note for the phase's
-`## Trust Ledger` block (Step 10): `standards: {rule_violations_fixed: N, security: pass|blocking-<n>, deferred_upgrades: N, llm_surface: yes|no}` (`llm_surface` is the agent's `scripts/llm-surface.sh` answer).
+`## Trust Ledger` block (Step 10): `standards: {rule_violations_fixed: N, security: pass|blocking-<n>, deferred_upgrades: N, llm_surface: yes|no, observability: pass|blocking-<n>|n/a, naming: N|n/a}` (`llm_surface` is the agent's `scripts/llm-surface.sh` answer; `observability` is its Observability Summary verdict, `n/a` when it omitted the block because no service code changed; `naming` is its `Naming findings:` count, `n/a` when Step 0.5 did not run). `scripts/quality-evidence.sh` reads the last two for the `observability` and `naming-glossary` evidence lines.

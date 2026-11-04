@@ -1,0 +1,544 @@
+#!/usr/bin/env bash
+# Tests for scripts/quality-evidence.sh, the evidence lines a phase records per quality
+# dimension (ROADMAP.md Phase 87, Wave 2 item 4; docs/quality-programme-design.md § 14).
+#
+# The script writes one line per dimension into a phase's Trust Ledger block (or a no-spec
+# task's ## Quality Steps block): dimension | mode | checker | measured | threshold | result.
+# Every measured value is read from a field the block already holds, through a fixed table;
+# the model writes none of them. --guard-exit fills process-integrity at Step 12, and
+# --render prints the trust package's Quality bullet and its Not covered lines.
+#
+# Every case runs against the REAL registry and taxonomy, through the real
+# scripts/quality-topology-check.sh, so the seven default dimensions, their checkers and
+# thresholds here are facts about the shipped registry (53 ids, 7 enforced by default).
+
+# shellcheck source=../lib/assert.sh
+. "$ASSERT"
+
+REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+QE="$REPO_ROOT/scripts/quality-evidence.sh"
+TEMPLATE="$REPO_ROOT/templates/task-template.md"
+
+run_qe() { OUTPUT=$(cd "$TEST_TMP" && bash "$QE" "$@" 2>&1); STATUS=$?; }
+
+# The block fields. Each case changes the one it is about.
+VER='{tests: 12/12, build: pass, lint: pass, spec: n/a, preexisting_failures: 0}'
+STD='{rule_violations_fixed: 1, security: pass, deferred_upgrades: 0, llm_surface: no, observability: n/a — no service code, naming: 0}'
+GUARD='guard: pass'
+reset_fields() {
+  VER='{tests: 12/12, build: pass, lint: pass, spec: n/a, preexisting_failures: 0}'
+  STD='{rule_violations_fixed: 1, security: pass, deferred_upgrades: 0, llm_surface: no, observability: n/a — no service code, naming: 0}'
+  GUARD='guard: pass'
+}
+
+# blk <phase> -- one Trust Ledger block, built from VER, STD and GUARD.
+blk() {
+  printf -- '- phase: %s\n' "$1"
+  printf '  verifier: %s\n' "$VER"
+  printf '  standards: %s\n' "$STD"
+  printf '  adversarial:\n'
+  printf '    mutation: "4/5 killed on phase diff"\n'
+  printf '    survivors: [src/a.py:3 — nothing asserts the log line]\n'
+  printf '    adversarial_tests_kept: 2\n'
+  printf '    adversarial_tests_discarded: 0\n'
+  printf '    defects_found: 0\n'
+  [ -n "$GUARD" ] && printf '    %s\n' "$GUARD"
+  printf '  deliberately_not_tested: []\n'
+  printf '  phase_gate: {verdict: pending}\n'
+}
+
+# mk_task <blocks> -- a spec task file whose Trust Ledger holds <blocks>. Sets T.
+mk_task() {
+  T="$TEST_TMP/task-$RANDOM$RANDOM.md"
+  {
+    printf '# Task: t\n\n## Implementation Roadmap\n\n### Phases\n- [x] Phase 1: one\n- [x] Phase 2: two\n\n'
+    printf '## Trust Ledger\n\n```yaml\n%s\n```\n\n## Guard & Recovery Log\n' "$1"
+  } > "$T"
+}
+
+# mk_nospec <lines> -- a no-spec task file with a ## Quality Steps block. Sets T.
+mk_nospec() {
+  T="$TEST_TMP/nospec-$RANDOM$RANDOM.md"
+  printf -- '---\nslug: t\n---\n# Task: t\n\n## Quality Steps\n\n%s\n\n## Notes\n\nafter\n' "$1" > "$T"
+}
+
+# mk_topology <entries> -- a quality.md. Sets Q.
+mk_topology() {
+  Q="$TEST_TMP/quality-$RANDOM$RANDOM.md"
+  printf '# Quality\n\n## Topology\n\n```yaml\ndimensions:\n%s\n```\n' "$1" > "$Q"
+}
+
+L_FC='    - functional-correctness | enforce | agents/build-tdd-agent.md | yes | yes | pass'
+L_RS='    - regression-safety | enforce | agents/build-verifier-agent.md | 0 | 0 | pass'
+L_OB='    - observability | enforce | context/observability-checklist.md | - | 0 | skipped — no service code'
+L_CS='    - code-security | enforce | agents/build-standards-agent.md | 0 | 0 | pass'
+L_NG='    - naming-glossary | enforce | scripts/glossary-lint.sh | 0 | 0 | pass'
+L_TE='    - test-effectiveness | enforce | scripts/adversarial-guard.sh | yes | yes | pass'
+L_PI='    - process-integrity | enforce | scripts/commit-guard.sh | - | yes | pending'
+
+# ---------------------------------------------------------------------------
+# Usage
+# ---------------------------------------------------------------------------
+
+t "usage: no arguments exits 2"
+  run_qe
+  expect_exit 2
+  expect_out "usage"
+
+t "usage: an override flag is refused"
+  mk_task "$(blk 1)"
+  run_qe --force "$T" 1
+  expect_exit 2
+  expect_out "no override"
+
+t "usage: a phase that is not a number exits 2"
+  mk_task "$(blk 1)"
+  run_qe "$T" one
+  expect_exit 2
+  expect_out "phase number or --no-spec"
+
+t "usage: a missing task file exits 2"
+  run_qe "$TEST_TMP/no-such-task.md" 1
+  expect_exit 2
+  expect_out "not found"
+
+t "usage: --guard-exit takes 0 or 1 only"
+  mk_task "$(blk 1)"
+  run_qe --guard-exit 2 "$T" 1
+  expect_exit 2
+  expect_out "--guard-exit takes 0 or 1"
+
+t "usage: --render takes the task file only"
+  mk_task "$(blk 1)"
+  run_qe --render "$T" 1
+  expect_exit 2
+
+# ---------------------------------------------------------------------------
+# Writing a phase's lines: the default topology
+# ---------------------------------------------------------------------------
+
+t "write: no quality.md gives the seven default dimensions, in registry order, before phase_gate"
+  reset_fields; mk_task "$(blk 1)"
+  run_qe "$T" 1
+  expect_exit 0
+  OUTPUT=$(cat "$T")
+  expect_out "  quality:   # dimension | mode | checker | measured | threshold | result
+$L_FC
+$L_RS
+$L_OB
+$L_CS
+$L_NG
+$L_TE
+$L_PI
+  quality_off_by_default: 46
+  phase_gate: {verdict: pending}"
+
+t "write: process-integrity starts pending — its guard runs at Step 11, after the block"
+  expect_out "$L_PI"
+
+t "write: a failing test that is not pre-existing is a regression, and functional-correctness is no"
+  reset_fields; VER='{tests: 147/148, build: pass, lint: pass, spec: n/a, preexisting_failures: 0}'
+  mk_task "$(blk 1)"; run_qe "$T" 1; OUTPUT=$(cat "$T")
+  expect_out "    - regression-safety | enforce | agents/build-verifier-agent.md | 1 | 0 | fail"
+  expect_out "    - functional-correctness | enforce | agents/build-tdd-agent.md | no | yes | fail"
+
+t "write: pre-existing failures are not counted as regressions"
+  reset_fields; VER='{tests: 146/148, build: pass, lint: pass, spec: n/a, preexisting_failures: 2}'
+  mk_task "$(blk 1)"; run_qe "$T" 1; OUTPUT=$(cat "$T")
+  expect_out "$L_RS"
+  expect_out "$L_FC"
+
+t "write: observability blocking-2 is measured 2, and fails"
+  reset_fields; STD='{rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no, observability: blocking-2, naming: 0}'
+  mk_task "$(blk 1)"; run_qe "$T" 1; OUTPUT=$(cat "$T")
+  expect_out "    - observability | enforce | context/observability-checklist.md | 2 | 0 | fail"
+
+t "write: observability pass is measured 0"
+  reset_fields; STD='{rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no, observability: pass, naming: 0}'
+  mk_task "$(blk 1)"; run_qe "$T" 1; OUTPUT=$(cat "$T")
+  expect_out "    - observability | enforce | context/observability-checklist.md | 0 | 0 | pass"
+
+t "write: a bare observability n/a is skipped with the standard reason"
+  reset_fields; STD='{rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no, observability: n/a, naming: 0}'
+  mk_task "$(blk 1)"; run_qe "$T" 1; OUTPUT=$(cat "$T")
+  expect_out "    - observability | enforce | context/observability-checklist.md | - | 0 | skipped — the change touches no service code"
+
+t "write: security blocking-1 is measured 1, and fails"
+  reset_fields; STD='{rule_violations_fixed: 0, security: blocking-1, deferred_upgrades: 0, llm_surface: no, observability: pass, naming: 0}'
+  mk_task "$(blk 1)"; run_qe "$T" 1; OUTPUT=$(cat "$T")
+  expect_out "    - code-security | enforce | agents/build-standards-agent.md | 1 | 0 | fail"
+
+t "write: naming findings are counted against the threshold"
+  reset_fields; STD='{rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no, observability: pass, naming: 2}'
+  mk_task "$(blk 1)"; run_qe "$T" 1; OUTPUT=$(cat "$T")
+  expect_out "    - naming-glossary | enforce | scripts/glossary-lint.sh | 2 | 0 | fail"
+
+t "write: naming n/a (no glossary) is skipped"
+  reset_fields; STD='{rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no, observability: pass, naming: n/a}'
+  mk_task "$(blk 1)"; run_qe "$T" 1; OUTPUT=$(cat "$T")
+  expect_out "    - naming-glossary | enforce | scripts/glossary-lint.sh | - | 0 | skipped — no glossary built, or glossary_enforcement: off"
+
+t "write: guard fail is measured no"
+  reset_fields; GUARD='guard: fail'
+  mk_task "$(blk 1)"; run_qe "$T" 1; OUTPUT=$(cat "$T")
+  expect_out "    - test-effectiveness | enforce | scripts/adversarial-guard.sh | no | yes | fail"
+
+t "write: a field the block does not record reads not covered, naming the field"
+  reset_fields; GUARD=''
+  mk_task "$(blk 1)"; run_qe "$T" 1; OUTPUT=$(cat "$T")
+  expect_out "    - test-effectiveness | enforce | scripts/adversarial-guard.sh | - | yes | not covered — no adversarial.guard recorded for this phase"
+
+t "write: a field with a value that is not a reading fails, and writes nothing"
+  reset_fields; STD='{rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no, observability: pass, naming: lots}'
+  mk_task "$(blk 1)"; before=$(cat "$T")
+  run_qe "$T" 1
+  expect_exit 1
+  expect_out "standards.naming is 'lots'"
+  OUTPUT=$(cat "$T")
+  [ "$OUTPUT" = "$before" ] && _ok || _no "the task file changed"
+
+t "write: an unreadable verifier tests value fails"
+  reset_fields; VER='{tests: twelve, build: pass, lint: pass, spec: n/a, preexisting_failures: 0}'
+  mk_task "$(blk 1)"
+  run_qe "$T" 1
+  expect_exit 1
+  expect_out "verifier.tests"
+
+# ---------------------------------------------------------------------------
+# Writing: a project's own quality.md
+# ---------------------------------------------------------------------------
+
+t "write: quality.md's advise, n/a, off and threshold override all appear, and the off count drops"
+  reset_fields; STD='{rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no, observability: pass, naming: 2}'
+  mk_topology '  - id: accessibility
+    mode: advise
+  - id: llm-security
+    mode: "n/a — the product makes no model calls"
+  - id: latency
+    mode: off
+  - id: naming-glossary
+    mode: enforce
+    threshold: "3"'
+  mk_task "$(blk 1)"
+  run_qe --quality "$Q" "$T" 1
+  expect_exit 0
+  OUTPUT=$(cat "$T")
+  expect_out "    - latency | off | none | - | 0.85 | not covered — off in quality.md"
+  expect_out "    - llm-security | n/a | context/api-llm-requirements.md | - | - | skipped — the product makes no model calls"
+  expect_out "    - accessibility | advise | agents/e2e-walker-agent.md | - | 0 | not covered — no per-phase reading is recorded for it yet"
+  expect_out "    - naming-glossary | enforce | scripts/glossary-lint.sh | 2 | 3 | pass"
+  expect_out "  quality_off_by_default: 43"
+
+t "write: a default dimension set off is listed, not dropped"
+  reset_fields
+  mk_topology '  - id: code-security
+    mode: off'
+  mk_task "$(blk 1)"
+  run_qe --quality "$Q" "$T" 1
+  OUTPUT=$(cat "$T")
+  expect_out "    - code-security | off | agents/build-standards-agent.md | - | 0 | not covered — off in quality.md"
+  expect_out "  quality_off_by_default: 46"
+
+t "write: a quality.md the topology check fails stops it, and nothing is written"
+  reset_fields
+  mk_topology '  - id: no-such-dimension
+    mode: enforce'
+  mk_task "$(blk 1)"; before=$(cat "$T")
+  run_qe --quality "$Q" "$T" 1
+  expect_exit 1
+  expect_out "QT3"
+  OUTPUT=$(cat "$T")
+  [ "$OUTPUT" = "$before" ] && _ok || _no "the task file changed"
+
+# ---------------------------------------------------------------------------
+# Writing: which block
+# ---------------------------------------------------------------------------
+
+t "block: only the named phase's block gets lines"
+  reset_fields; mk_task "$(blk 1)
+$(blk 2)"
+  run_qe "$T" 2
+  expect_exit 0
+  OUTPUT=$(awk '/^- phase: 1/,/^- phase: 2/' "$T")
+  expect_no_out "quality:"
+  OUTPUT=$(awk '/^- phase: 2/,0' "$T")
+  expect_out "$L_PI"
+
+t "block: a phase with no block fails"
+  reset_fields; mk_task "$(blk 1)"
+  run_qe "$T" 3
+  expect_exit 1
+  expect_out "no Trust Ledger block for phase 3"
+
+t "block: a block with no phase_gate line fails"
+  reset_fields; mk_task "$(blk 1 | grep -v phase_gate)"
+  run_qe "$T" 1
+  expect_exit 1
+  expect_out "no phase_gate line"
+
+t "block: a block that already has lines is refused, and left alone"
+  reset_fields; mk_task "$(blk 1)"
+  run_qe "$T" 1
+  before=$(cat "$T")
+  run_qe "$T" 1
+  expect_exit 1
+  expect_out "already has evidence lines"
+  OUTPUT=$(cat "$T")
+  [ "$OUTPUT" = "$before" ] && _ok || _no "the task file changed"
+
+t "block: the template's example block (phase: [N]) is not a phase"
+  cp "$TEMPLATE" "$TEST_TMP/tmpl.md"
+  run_qe "$TEST_TMP/tmpl.md" 1
+  expect_exit 1
+  expect_out "no Trust Ledger block for phase 1"
+
+# ---------------------------------------------------------------------------
+# The no-spec path: ## Quality Steps
+# ---------------------------------------------------------------------------
+
+t "no-spec: the same lines go at the end of ## Quality Steps"
+  mk_nospec '- tests-first: ran
+- verifier: PASS {tests: 12/12, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}
+- standards: no Blockers {security: pass, observability: n/a — no service code, naming: 0, llm_surface: no}
+- adversarial: CLEAN (mutation 4/5 killed; 1 survivor logged) {guard: pass}'
+  run_qe "$T" --no-spec
+  expect_exit 0
+  OUTPUT=$(cat "$T")
+  expect_out "{guard: pass}
+- quality:   # dimension | mode | checker | measured | threshold | result
+  - functional-correctness | enforce | agents/build-tdd-agent.md | yes | yes | pass"
+  expect_out "  - process-integrity | enforce | scripts/commit-guard.sh | - | yes | pending
+- quality_off_by_default: 46
+
+## Notes"
+
+t "no-spec: a step Scout dropped skips the dimensions it would have measured"
+  mk_nospec '- tests-first: ran
+- verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}
+- standards: no Blockers {security: pass, observability: pass, naming: 0, llm_surface: no}
+- adversarial: skipped — a rename, nothing to mutate'
+  run_qe "$T" --no-spec
+  expect_exit 0
+  OUTPUT=$(cat "$T")
+  expect_out "  - test-effectiveness | enforce | scripts/adversarial-guard.sh | - | yes | skipped — adversarial dropped: a rename, nothing to mutate"
+
+t "no-spec: a task file with no ## Quality Steps fails"
+  T="$TEST_TMP/bare-$RANDOM.md"; printf '# Task\n\n## Notes\n' > "$T"
+  run_qe "$T" --no-spec
+  expect_exit 1
+  expect_out "no ## Quality Steps"
+
+# ---------------------------------------------------------------------------
+# --guard-exit: process-integrity, filled at Step 12
+# ---------------------------------------------------------------------------
+
+t "guard: exit 0 fills process-integrity yes / pass, and changes nothing else"
+  reset_fields; mk_task "$(blk 1)"; run_qe "$T" 1
+  before=$(grep -v process-integrity "$T")
+  run_qe --guard-exit 0 "$T" 1
+  expect_exit 0
+  OUTPUT=$(cat "$T")
+  expect_out "    - process-integrity | enforce | scripts/commit-guard.sh | yes | yes | pass"
+  OUTPUT=$(grep -v process-integrity "$T")
+  [ "$OUTPUT" = "$before" ] && _ok || _no "a line other than process-integrity changed"
+
+t "guard: exit 1 fills it no / fail"
+  reset_fields; mk_task "$(blk 1)"; run_qe "$T" 1
+  run_qe --guard-exit 1 "$T" 1
+  OUTPUT=$(cat "$T")
+  expect_out "    - process-integrity | enforce | scripts/commit-guard.sh | no | yes | fail"
+
+t "guard: a line already filled is refused"
+  run_qe --guard-exit 0 "$T" 1
+  expect_exit 1
+  expect_out "not pending"
+
+t "guard: only the named phase's line is filled"
+  reset_fields; mk_task "$(blk 1)
+$(blk 2)"
+  run_qe "$T" 1; run_qe "$T" 2
+  run_qe --guard-exit 0 "$T" 2
+  OUTPUT=$(awk '/^- phase: 1/,/^- phase: 2/' "$T")
+  expect_out "$L_PI"
+
+t "guard: a phase whose lines were never written fails"
+  reset_fields; mk_task "$(blk 1)"
+  run_qe --guard-exit 0 "$T" 1
+  expect_exit 1
+  expect_out "no evidence lines"
+
+t "guard: process-integrity off — nothing to fill, exit 0"
+  reset_fields
+  mk_topology '  - id: process-integrity
+    mode: off'
+  mk_task "$(blk 1)"; run_qe --quality "$Q" "$T" 1
+  run_qe --guard-exit 0 "$T" 1
+  expect_exit 0
+  expect_out "nothing to fill"
+
+t "guard: the no-spec block is filled the same way"
+  mk_nospec '- verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}
+- standards: no Blockers {security: pass, observability: pass, naming: 0, llm_surface: no}
+- adversarial: CLEAN {guard: pass}'
+  run_qe "$T" --no-spec
+  run_qe --guard-exit 0 "$T" --no-spec
+  expect_exit 0
+  OUTPUT=$(cat "$T")
+  expect_out "  - process-integrity | enforce | scripts/commit-guard.sh | yes | yes | pass"
+
+# ---------------------------------------------------------------------------
+# --render: the trust package's Quality bullet and Not covered lines
+# ---------------------------------------------------------------------------
+
+t "render: every phase alike is said once"
+  reset_fields; mk_task "$(blk 1)
+$(blk 2)"
+  run_qe "$T" 1; run_qe "$T" 2; run_qe --guard-exit 0 "$T" 1; run_qe --guard-exit 0 "$T" 2
+  run_qe --render "$T"
+  expect_exit 0
+  expect_out "QUALITY BULLET"
+  expect_out "- **Quality** — 7 dimension(s), 2 phase(s)"
+  expect_out '  - `regression-safety` (enforce) — agents/build-verifier-agent.md — 0 vs 0: pass, every phase'
+  expect_out '  - `observability` (enforce) — context/observability-checklist.md — skipped — no service code, every phase'
+  expect_out "NOT COVERED"
+  expect_out "- 46 other dimensions — off by default, not named in quality.md."
+
+t "render: phases that differ are listed phase by phase"
+  reset_fields; b1=$(blk 1)
+  STD='{rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no, observability: n/a — no service code, naming: 2}'
+  mk_task "$b1
+$(blk 2)"
+  run_qe "$T" 1; run_qe "$T" 2
+  run_qe --render "$T"
+  expect_out '  - `naming-glossary` (enforce) — scripts/glossary-lint.sh — phase 1: 0 vs 0: pass; phase 2: 2 vs 0: fail'
+
+t "render: a pending line is not covered, naming the phase"
+  expect_out '- `process-integrity` — still pending: never filled from the commit guard (phase 1, phase 2).'
+
+t "render: advise says it does not block; off and n/a show their reasons"
+  reset_fields
+  mk_topology '  - id: accessibility
+    mode: advise
+  - id: llm-security
+    mode: "n/a — the product makes no model calls"
+  - id: latency
+    mode: off'
+  mk_task "$(blk 1)"; run_qe --quality "$Q" "$T" 1
+  run_qe --render "$T"
+  expect_exit 0
+  expect_out '  - `accessibility` (advise, does not block) — agents/e2e-walker-agent.md — not covered — no per-phase reading is recorded for it yet'
+  expect_out '  - `llm-security` (n/a) — context/api-llm-requirements.md — skipped — the product makes no model calls'
+  expect_out '- `latency` — off in quality.md (phase 1).'
+  expect_out '- `accessibility` — no per-phase reading is recorded for it yet (phase 1).'
+  expect_out "- 43 other dimensions"
+
+t "render: a task with no evidence lines gets a not-covered block, not an empty section"
+  reset_fields; mk_task "$(blk 1)"
+  run_qe --render "$T"
+  expect_exit 0
+  expect_out "- **Quality** — no evidence lines in this task file."
+  expect_out "- No quality dimension was checked for this task: the task file has no evidence lines"
+
+t "render: a task whose every dimension is off or n/a gets the not-covered block"
+  reset_fields
+  mk_topology '  - id: functional-correctness
+    mode: off
+  - id: regression-safety
+    mode: off
+  - id: observability
+    mode: "n/a — no services"
+  - id: code-security
+    mode: off
+  - id: naming-glossary
+    mode: off
+  - id: test-effectiveness
+    mode: off
+  - id: process-integrity
+    mode: off'
+  mk_task "$(blk 1)"; run_qe --quality "$Q" "$T" 1
+  run_qe --render "$T"
+  expect_exit 0
+  expect_out "- No quality dimension was checked for this task: every dimension listed is off or n/a in quality.md."
+
+t "render: the no-spec block renders with no phase numbers"
+  mk_nospec '- verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}
+- standards: no Blockers {security: pass, observability: pass, naming: 0, llm_surface: no}
+- adversarial: CLEAN {guard: pass}'
+  run_qe "$T" --no-spec; run_qe --guard-exit 0 "$T" --no-spec
+  run_qe --render "$T"
+  expect_exit 0
+  expect_out "- **Quality** — 7 dimension(s), no-spec task"
+  expect_out '  - `code-security` (enforce) — agents/build-standards-agent.md — 0 vs 0: pass'
+  expect_no_out "every phase"
+
+t "render: the template's example lines are not read"
+  run_qe --render "$TEMPLATE"
+  expect_exit 0
+  expect_out "no evidence lines in this task file"
+
+# mk_lines <item lines> -- a phase-1 block whose quality list is given as is.
+mk_lines() {
+  mk_task "- phase: 1
+  quality:   # dimension | mode | checker | measured | threshold | result
+$1
+  phase_gate: {verdict: approved, by: human, at: 2026-11-04T00:00:00Z}"
+}
+
+t "QE1 shape: a line without six fields fails"
+  mk_lines '    - code-security | enforce | agents/build-standards-agent.md | 0 | pass'
+  run_qe --render "$T"
+  expect_exit 1
+  expect_out "QE1 shape"
+
+t "QE2 id: an unknown dimension fails"
+  mk_lines '    - speed | enforce | x | 0 | 0 | pass'
+  run_qe --render "$T"
+  expect_exit 1
+  expect_out "QE2 id"
+
+t "QE3 mode: an unknown mode fails"
+  mk_lines '    - code-security | maybe | x | 0 | 0 | pass'
+  run_qe --render "$T"
+  expect_exit 1
+  expect_out "QE3 mode"
+
+t "QE4 result: an unknown result, or skipped with no reason, fails"
+  mk_lines '    - code-security | enforce | x | 0 | 0 | fine
+    - observability | enforce | x | - | 0 | skipped'
+  run_qe --render "$T"
+  expect_exit 1
+  expect_out "QE4 result    phase 1: code-security"
+  expect_out "QE4 result    phase 1: observability"
+
+t "QE5 once: a dimension twice in one phase fails"
+  mk_lines '    - code-security | enforce | x | 0 | 0 | pass
+    - code-security | enforce | x | 0 | 0 | pass'
+  run_qe --render "$T"
+  expect_exit 1
+  expect_out "QE5 once"
+
+t "control: a hand-checked set of lines renders"
+  mk_lines '    - code-security | enforce | x | 0 | 0 | pass
+    - latency | off | none | - | 0.85 | not covered — off in quality.md'
+  run_qe --render "$T"
+  expect_exit 0
+
+# ---------------------------------------------------------------------------
+# The other readers of the Trust Ledger are not disturbed
+# ---------------------------------------------------------------------------
+
+t "readers: capture-facts prints the same numbers with the lines in"
+  reset_fields; mk_task "$(blk 1)"
+  sed -i 's/phase_gate: {verdict: pending}/phase_gate: {verdict: approved, by: human, at: 2026-11-04T00:00:00Z}/' "$T"
+  sed -i 's/- \[x\] Phase 2: two/- [ ] Phase 2: two/' "$T"
+  before=$(bash "$REPO_ROOT/scripts/capture-facts.sh" --root "$TEST_TMP" t "$T" 2>&1)
+  run_qe "$T" 1; run_qe --guard-exit 0 "$T" 1
+  OUTPUT=$(bash "$REPO_ROOT/scripts/capture-facts.sh" --root "$TEST_TMP" t "$T" 2>&1)
+  [ "$OUTPUT" = "$before" ] && _ok || _no "capture-facts output changed" "$before
+---
+$OUTPUT"
+
+t "readers: phase-approval-check still passes"
+  run_cmd bash "$PHASE_APPROVAL_CHECK" "$T"
+  expect_exit 0
+  expect_out "PASS"
