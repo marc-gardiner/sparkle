@@ -84,7 +84,7 @@ dispatch log, never this block.
 
 - tests-first: ran
 - verifier: PASS (tests 12/12, build n/a, lint PASS; spec: n/a)
-- standards: no Blockers
+- standards: no Blockers (llm-surface: no)
 - adversarial: CLEAN (mutation 4/5 killed; 1 survivor logged)
 ```
 

@@ -81,7 +81,7 @@ IF tasks/<slug>.md contains "GraphQL API: Yes" or mentions GraphQL:
 
 ALWAYS run (a fact about the diff, not your call — never skip or override it):
     bash ${CLAUDE_PLUGIN_ROOT}/scripts/llm-surface.sh --task .sparkle/tasks/<slug>.md <changed-file-1> [...]
-    exit 0 → Read: ${CLAUDE_PLUGIN_ROOT}/context/api-llm-requirements.md; apply its OWASP LLM checklist
+    exit 0 or 2 → Read: ${CLAUDE_PLUGIN_ROOT}/context/api-llm-requirements.md; apply its OWASP LLM checklist
     exit 1 → do not load it.  Either way, copy its first line into the report's Summary.
 ```
 

@@ -77,9 +77,11 @@ the decision is logged in every review. ROADMAP.md Phase 87, Wave 1b item 1;
   and says `llm-surface: yes` (exit 0) when a code file imports a known LLM or agent SDK
   (Python, JavaScript/TypeScript, Go, Java, C#, Ruby, Rust), calls a hosted LLM endpoint, or
   drives a model's tool calls, or when the task declares `**LLM Integration**: Yes`. Otherwise it
-  says `llm-surface: no` (exit 1) with what it checked. Documentation files are skipped. It is a
-  heuristic, as decision D3 accepted: revisit the pattern list only if the benchmark
-  shows a real false rate. 48 cases in `tests/scripts/llm-surface.test.sh`, each pattern family
+  says `llm-surface: no` (exit 1) with what it checked. Documentation files are skipped. LLM
+  security is a security dimension, so it fails closed (`docs/quality-programme-design.md` § 7):
+  a task file it cannot read is a yes marked `uncertain`, and a usage error (exit 2) still loads
+  the checklist. It is a heuristic, as decision D3 accepted: revisit the pattern list only if the
+  benchmark shows a real false rate. 49 cases in `tests/scripts/llm-surface.test.sh`, each pattern family
   with a near-miss control; `tests/mutants/llm-surface.tsv` breaks it 27 ways.
 - **An OWASP API Security Top 10 (2023) section** in `context/api-rest-requirements.md` and
   `context/api-graphql-requirements.md`: ten rows, what to check and when it is a Blocker, with
@@ -91,9 +93,14 @@ the decision is logged in every review. ROADMAP.md Phase 87, Wave 1b item 1;
 ### Changed
 
 - **`agents/build-standards-agent.md` ends 31 lines shorter.** § API Context Loading always runs
-  `scripts/llm-surface.sh` and loads the LLM file on exit 0, and the report's Summary carries
+  `scripts/llm-surface.sh` and loads the LLM file on exit 0 or 2, and the report's Summary carries
   the script's first line. Item 13's inline REST and GraphQL checklists, copies of the context
   files' own Verification Checklists, are replaced by a pointer to those files.
+- **The Trust Ledger's `standards:` line gains `llm_surface: yes|no`**, so each phase's
+  decision is in the phase record (`context/build-steps/step8a-standards-check.md`,
+  `step10-memory.md`, `templates/task-template.md`; the no-spec path's Quality Steps block in
+  `context/task-quality-steps.md`). `scripts/capture-facts.sh` reads only
+  `rule_violations_fixed` from that line, so nothing that parses it changes.
 
 Still open: the design record's § 9 exit check (a real API phase's review cites an OWASP API
 item by ID) needs a real API phase, so it waits for Phase 15.

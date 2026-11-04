@@ -56,7 +56,7 @@ the phase. `/sparkle:close` reads the completed ledger back to assemble the trus
 ```yaml
 - phase: <N>
   verifier: {tests: <p>/<t>, build: pass|fail|n/a, lint: pass|fail|n/a, spec: pass|pass-with-warnings|n/a, preexisting_failures: <N>}
-  standards: {rule_violations_fixed: <N>, security: pass|blocking-<N>, deferred_upgrades: <N>}
+  standards: {rule_violations_fixed: <N>, security: pass|blocking-<N>, deferred_upgrades: <N>, llm_surface: yes|no}
   adversarial:
     mutation: "<killed>/<total> killed on phase diff"   # or "n/a — <reason>"
     survivors: [<file:line> — <what no test asserts>]    # [] if none

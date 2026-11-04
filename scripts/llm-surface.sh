@@ -6,17 +6,20 @@
 #
 #   Exit 0  yes: prints "llm-surface: yes — ..." and one line per signal (file:line, kind, text)
 #   Exit 1  no:  prints one "llm-surface: no — ..." line saying what was checked
-#   Exit 2  usage error
+#   Exit 2  usage error. The caller loads the checklist anyway (fail closed, below)
 #
 # The answer is a fact about the changed files or the task file, never the agent's judgment
-# (ROADMAP.md Phase 87, decision D3 of docs/nfr-quality-dimensions-design.md § 7). Four kinds
-# of signal, any one is enough:
+# (ROADMAP.md Phase 87; docs/nfr-quality-dimensions-design.md § 7 D3, accepted in
+# docs/quality-programme-design.md § 11). Five kinds of signal, any one is enough:
 #
 #   sdk-import    a changed code file imports a known LLM or agent SDK (by language, below)
 #   llm-endpoint  a changed code file names a hosted LLM endpoint (raw HTTP, no SDK)
 #   tool-loop     a changed code file drives a model's tool calls (offers tools, reads the
 #                 stop reason, sends a tool result back)
 #   declared      the task file says `LLM Integration: Yes` (context/stages/spec.md § 6)
+#   uncertain     the task file named by --task could not be read. LLM security is a security
+#                 dimension, and those fail closed: when the surface is uncertain, the check
+#                 runs (docs/quality-programme-design.md § 7)
 #
 # It is a heuristic, and on purpose: the patterns are a list a test exercises
 # (tests/scripts/llm-surface.test.sh), and every answer, yes or no, prints why, so a miss or a
@@ -44,8 +47,8 @@ done
 [ -n "$TASK" ] || [ "${#FILES[@]}" -gt 0 ] || usage
 
 # --- the patterns (POSIX ERE, grep -E) --------------------------------------
-# An identifier boundary, since ERE has no \b everywhere this runs.
-B='(^|[^A-Za-z0-9_])'
+# The end of an identifier, since ERE has no \b everywhere this runs. No start boundary: a
+# name that ends in tool_choice (default_tool_choice) is still a tool choice.
 E='([^A-Za-z0-9_]|$)'
 
 SDK_IMPORT=(
@@ -77,7 +80,7 @@ LLM_ENDPOINT=(
 TOOL_LOOP=(
   "stop_reason.{0,40}['\"]tool_use['\"]"
   "finish_reason.{0,40}['\"]tool_calls['\"]"
-  "${B}(tool_choice|toolChoice)${E}"
+  "(tool_choice|toolChoice)${E}"
   "\\.(tool_calls|toolCalls)${E}"
   "role['\"]?[[:space:]]*[:=][[:space:]]*['\"]tool['\"]"
 )
@@ -110,8 +113,9 @@ done
 
 task_note=""
 if [ -n "$TASK" ]; then
-  if [ ! -f "$TASK" ]; then
-    task_note="; task file not found: $TASK"
+  if [ ! -f "$TASK" ] || [ ! -r "$TASK" ]; then
+    # Fail closed: an unread task file may declare the surface the scan cannot see.
+    hits+=("  $TASK  uncertain  task file not found or unreadable, so the declared surface is unknown")
   else
     while IFS= read -r line; do
       hits+=("  $TASK:${line%%:*}  declared  $(printf '%s' "${line#*:}" | sed 's/^[[:space:]]*//' | cut -c1-120)")
