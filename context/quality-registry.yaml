@@ -11,7 +11,8 @@
 # enforced dimensions (§ 2's default topology), each listing as `checker` the gates pinned for it
 # in tests/quality/default-gates.tsv, so nothing changes until a project opts in. Phase 64's five
 # (accessibility, api-security, llm-security, latency, availability-slo) name a pinned standard
-# and default to `off`. The other 41 are legal ids with no checker yet, also `off`.
+# and default to `off`. The other 41 are legal ids, also `off`; one (technique-breadth) names a
+# checker that already exists, the rest have none yet.
 #
 # checker is a LIST because a dimension can have several gates (process-integrity has six). One
 # path still belongs to one dimension only: the validator fails a path two entries both list.
@@ -22,6 +23,7 @@
 # empty together while nothing measures a dimension.
 #
 # Pinned standards, checked 2026-11-03:
+#   OWASP ASVS 5.0.0                  https://github.com/OWASP/ASVS/releases/tag/v5.0.0_release (as agents/build-standards-agent.md cites it)
 #   WCAG 2.2 AA                       https://www.w3.org/TR/WCAG22/ (also context/wcag-criteria.md)
 #   OWASP API Security Top 10 2023    https://api-security.owasp.org/editions/2023/en/0x11-t10
 #   OWASP Top 10 for LLM Apps 2025    https://genai.owasp.org/llm-top-10/
@@ -247,19 +249,22 @@ dimensions:
     applies_when: [always]
     evidence: agent-lens
     checker: [agents/build-standards-agent.md, hooks/secrets-scan-guard.sh]
-    default_standard: "none — Sparkle's own security checklist; OWASP ASVS citations come with Wave 1b"
+    default_standard: "OWASP ASVS 5.0.0, Level 1; Level 2 for auth, payment or personal-data work"
     default_mode: enforce
     cadence: per-phase
     unit: count
     threshold: "0"
     direction: lower
 
+  # Wave 1b's checklists. The standards agent loads them today, inside code-security's run, when
+  # the diff is API- or LLM-shaped; Wave 2 item 6 moves them into lenses the registry loads.
+  # Until then default_mode stays off, so the default topology is still today's seven.
   - id: api-security
     family: protects-people-and-data
     asks: "Does the API resist the OWASP API Security Top 10 risks?"
     applies_when: [api]
     evidence: agent-lens
-    checker: []
+    checker: [context/api-rest-requirements.md, context/api-graphql-requirements.md]
     default_standard: "OWASP API Security Top 10 2023"
     default_mode: off
     cadence: per-phase
@@ -272,7 +277,7 @@ dimensions:
     asks: "Does the model or agent integration resist the OWASP Top 10 for LLM Applications?"
     applies_when: [llm]
     evidence: agent-lens
-    checker: []
+    checker: [context/api-llm-requirements.md, scripts/llm-surface.sh]
     default_standard: "OWASP Top 10 for LLM Applications 2025"
     default_mode: off
     cadence: per-phase
@@ -632,12 +637,14 @@ dimensions:
     threshold:
     direction:
 
+  # scripts/adversarial-techniques.sh chooses the techniques Step 8b runs (Wave 1a); the techniques
+  # themselves run inside test-effectiveness's checker.
   - id: technique-breadth
     family: evidence-quality
     asks: "Were the testing techniques this change needs used: property, contract, fault injection, characterization?"
     applies_when: [always]
     evidence: agent-lens
-    checker: []
+    checker: [scripts/adversarial-techniques.sh]
     default_standard: "none — not chosen yet"
     default_mode: off
     cadence: per-phase

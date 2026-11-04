@@ -74,6 +74,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to 6. `sparkle-probe.test.sh` had the same `cd` shape and gets the same change. shellcheck
   SC2164 pointed at both.
 
+## [18.7.0] - 2026-11-03
+
+Sparkle now has one list of every quality dimension it knows: 53 of them, each with the question
+it asks, the files that check it, its pinned standard and what an unmodified project gets. A
+script holds that list to the repo, so a dimension cannot point at a checker that is gone, and
+two dimensions cannot claim one id or one checker. Nothing reads the list at run time yet, so no
+project sees a change; Wave 2 item 3 (a project's own `.sparkle/quality.md`) is its first
+reader. ROADMAP.md Phase 87, Wave 2 item 2; `docs/quality-programme-design.md` §§ 2-3.
+
+### Added
+
+- **`context/quality-registry.yaml`, the registry.** One entry per id, in the Wave 0 entry shape
+  (`id`, `family`, `asks`, `applies_when`, `evidence`, `checker`, `default_standard`,
+  `default_mode`, `cadence`, `unit`, `threshold`, `direction`, and an optional `fallback`).
+  Today's seven enforced dimensions are the only `default_mode: enforce` entries, and each lists
+  as `checker` exactly the gates `tests/quality/default-gates.tsv` pins for it. Phase 64's five
+  (`accessibility`, `api-security`, `llm-security`, `latency`, `availability-slo`) name pinned
+  standards (WCAG 2.2 AA, OWASP API Security Top 10 2023, OWASP Top 10 for LLM Applications 2025,
+  Apdex 1.1 with Core Web Vitals, the Google SRE book's SLO chapter) and default to `off`, as do
+  the other 41. Wave 1's checklists are named as checkers but stay `off`: the OWASP API files for
+  `api-security`, `api-llm-requirements.md` and `llm-surface.sh` for `llm-security`, and
+  `adversarial-techniques.sh` for `technique-breadth`; `code-security` names OWASP ASVS 5.0.0,
+  which its checklist now cites. `checker` is a list, because one dimension can have several gates
+  (`process-integrity` has six); one path still belongs to one dimension only. Cadence defaults:
+  dependency and licence scans and flake detection `nightly`, spec lint and documentation
+  accuracy `per-pr`.
+- **`taxonomy://QUALITY_DIMENSIONS`** in `context/canonical-taxonomy.md`: the 53 ids by family,
+  the registry's fields, and the closed sets for surfaces, evidence, modes, cadences, units and
+  directions. `scripts/lib/taxonomy-sets.sh` reads it in one pass (`taxonomy_load_quality`).
+- **`scripts/quality-registry-check.sh`, the validator (Q1-Q9).** Fails on a checker path that
+  does not exist, a repeated id, one checker claimed by two dimensions, two entries claiming to be
+  the fallback, a field or value outside its closed set, an id with no entry, a family the id
+  does not sit under, and a dimension enforced by default with no checker. No override flag.
+  `scripts/lib/quality-registry-parse.awk` reads the YAML subset, so nothing needs installing.
+  `tests/scripts/quality-registry-check.test.sh` runs it in CI and cross-checks the registry
+  against `default-gates.tsv` both ways; `tests/mutants/quality-registry.tsv` breaks it 30 ways.
+
+### Changed
+
+- **`tests/quality/default-gates.test.sh` reads the default dimensions from the registry**
+  instead of a literal list, as its own comment said it would once the registry existed.
+
 ## [18.5.0] - 2026-11-03
 
 The standards check now reviews API and LLM code against two named, pinned security standards
