@@ -9,8 +9,12 @@
 #   1. A project's OWN bracketed prose is not a placeholder. The check compares
 #      against the template rather than grepping for brackets precisely so this
 #      holds; without it the check fires on real content and gets ignored.
-#   2. `**Assessed**: no` is NOT unfilled. It is a recorded decision, and
-#      conflating the two would undo the reason it was introduced.
+#   2. A commented-out exemplar is not unfilled, and an uncommented one that was
+#      never filled in is.
+#
+# product.md's `**Assessed**: no` NFR groups, and the separate count the scan
+# kept for them, went in ROADMAP.md Phase 87 Wave 2 item 3: quality targets live
+# in .sparkle/quality.md now (docs/quality-programme-design.md § 4).
 
 # shellcheck source=../lib/assert.sh
 . "$ASSERT"
@@ -128,35 +132,42 @@ t "a line matching the template but carrying no placeholder is not counted"
   run_scan "$TARGET" "$TPL"
   expect_exit 0
 
-# --- the Assessed distinction -----------------------------------------------
+# --- commented exemplars ------------------------------------------------------
 
-t "'**Assessed**: no' is reported as recorded, not as unfilled"
-  mk "assessed.md" $'## Non-Functional Requirements\n\n### Performance\n\n**Assessed**: no\n'
-  run_scan "$TARGET" "$TPL"
-  expect_exit 0
-  expect_out "recorded, not missing"
-
-t "the shipped template's NFR groups are all recorded, none unfilled"
-  # B's whole point: the NFR block contributes 0 unfilled lines because its
-  # exemplars are commented, and 8 recorded 'Assessed: no' groups instead.
-  cp "$TPL" "$TEST_TMP/nfr.md"
-  run_scan "$TEST_TMP/nfr.md" "$TPL"
-  expect_out "8 group(s) explicitly marked"
-  expect_no_out "Uptime Target"
+# A template of its own, so this pins the scan and not the product template's
+# current content.
+printf '## Targets\n\n<!--\n- **Response Time**: [Target latency, e.g., p95 < 200ms]\n-->\n' > "$TEST_TMP/exemplar.tpl.md"
 
 t "commented-out exemplars are not counted as unfilled content"
-  mk "commented.md" $'## Non-Functional Requirements\n\n### Performance\n\n**Assessed**: no\n\n<!--\n- **Response Time**: [Target latency, e.g., p95 < 200ms, p99 < 500ms]\n-->\n'
-  run_scan "$TARGET" "$TPL"
+  mk "commented.md" $'## Targets\n\n<!--\n- **Response Time**: [Target latency, e.g., p95 < 200ms]\n-->\n'
+  run_scan "$TARGET" "$TEST_TMP/exemplar.tpl.md"
   expect_exit 0
   expect_no_out "Response Time"
 
 t "uncommenting an exemplar without filling it DOES count"
   # The other direction: once a field is live in the document, an unreplaced
   # exemplar is a real gap again.
-  mk "uncommented.md" $'## Non-Functional Requirements\n\n### Performance\n\n**Assessed**: yes\n\n- **Response Time**: [Target latency, e.g., p95 < 200ms, p99 < 500ms]\n'
-  run_scan "$TARGET" "$TPL"
+  mk "uncommented.md" $'## Targets\n\n- **Response Time**: [Target latency, e.g., p95 < 200ms]\n'
+  run_scan "$TARGET" "$TEST_TMP/exemplar.tpl.md"
   expect_exit 1
   expect_out "Response Time"
+
+# --- the NFR groups moved to quality.md (Phase 87 Wave 2 item 3) --------------
+
+t "the shipped product template has no NFR groups left"
+  if grep -qE '^## Non-Functional Requirements|\*\*Assessed\*\*' "$TPL"; then
+    OUTPUT="templates/product-template.md still carries an NFR group"; STATUS=1
+  else
+    OUTPUT="none"; STATUS=0
+  fi
+  expect_exit 0
+
+t "a leftover '**Assessed**: no' line in an old product.md is neither counted nor reported"
+  mk "assessed.md" $'## Non-Functional Requirements\n\n### Performance\n\n**Assessed**: no\n'
+  run_scan "$TARGET" "$TPL"
+  expect_exit 0
+  expect_out "no unfilled template lines"
+  expect_no_out "Assessed"
 
 # --- bug hunt 2026-09-27 (ROADMAP.md Phase 86) --------------------------------
 

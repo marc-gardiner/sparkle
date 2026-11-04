@@ -148,7 +148,8 @@ Before drafting, read these files in order:
 1. **Canonical taxonomy** (`${CLAUDE_PLUGIN_ROOT}/context/canonical-taxonomy.md`) — closed sets for all token types. Load this FIRST and keep it in context throughout.
 2. **Critique-paste guard** (`${CLAUDE_PLUGIN_ROOT}/context/critique-paste-guard.md`) — behavioral rule for detecting and mapping non-canonical tokens in user pastes.
 3. **Task file** (`.sparkle/tasks/<slug>.md`) — task description, steps, and its feature
-4. **Product brief** (`.sparkle/product.md`) — personas, user flows, NFRs, integration points
+4. **Product brief** (`.sparkle/product.md`) — personas, user flows, integration points
+4b. **Quality topology** (`.sparkle/quality.md`, read from `<metadata_branch>`; absent is normal) — which quality dimensions the project enforces, only reports, turns off, or marks `n/a — <reason>`, with each one's standard and any threshold, plus free-text `## Notes`. A dimension it does not list keeps its `default_mode` in `${CLAUDE_PLUGIN_ROOT}/context/quality-registry.yaml`; with no file, that is the seven Sparkle has always enforced (`functional-correctness`, `regression-safety`, `observability`, `code-security`, `naming-glossary`, `test-effectiveness`, `process-integrity`) and every other dimension is `off`
 5. **Standards** (`.sparkle/standards.md`) — guiding principles, code and testing conventions
 5b. **Architecture** (`.sparkle/architecture.md`) — existing patterns, component boundaries
 6. **Tech context** (`.sparkle/technology.md`) — tech stack, existing components, APIs
@@ -266,7 +267,7 @@ Write the specification directly into the task file. This becomes the "User Jour
 - **In scope**: [what this feature DOES — be specific]
 - **Out of scope**: [what this feature does NOT do — prevents scope creep]
 - **Dependencies**: [other features/services this requires]
-- **NFR implications**: [from product.md — performance, security, accessibility. A group marked `**Assessed**: no` has NOT been assessed; write "not assessed" for it rather than inferring a target. An invented threshold reads as a requirement and gets built to.]
+- **NFR implications**: [from quality.md — each `enforce` or `advise` dimension this feature touches, by id, with its standard and threshold as quality.md or the registry gives them; an `n/a` one with its reason. A dimension that is `off`, or that nothing sets, is "not covered" — write that rather than inferring a target. An invented threshold reads as a requirement and gets built to.]
 
 ### Design Exploration Needed
 [If NO: "Specification is concrete — proceed to implementation planning."]
@@ -286,7 +287,8 @@ Write the specification directly into the task file. This becomes the "User Jour
 
 ### Verification Method
 - **Test method**: [exact command/tool/process — reference existing test infrastructure]
-- **Success metrics**: [specific measurable thresholds]
+- **Success metrics**: [specific measurable thresholds. An SLO or an Apdex target names its dimension id: `availability-slo: 99.5% of requests succeed over 28 days`, `latency: Apdex >= 0.85 at T=300ms`. When quality.md sets that dimension's threshold, use its number, never a different one]
+- **Standard**: [the external standard the threshold comes from, version pinned — `Google SRE book ch. 4, SLOs`, `Apdex Technical Specification 1.1`, `OWASP ASVS 5.0.0 L1` — or `none — <reason>` when no standard covers this task]
 - **Observable at**: [dashboard/logs/metrics endpoint]
 - **Verification frequency**: [one-time | continuous | on-deploy]
 

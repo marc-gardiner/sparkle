@@ -251,7 +251,7 @@ When any of the following inputs change, the orchestrator marks the correspondin
 
 | Input | Affects | Reason |
 |-------|---------|--------|
-| `.sparkle/product.md` (personas, NFRs) | Context | Personas drive context-level diagrams |
+| `.sparkle/product.md` (personas) | Context | Personas drive context-level diagrams |
 | **All IaC files** (per the adapter glob in `${CLAUDE_PLUGIN_ROOT}/context/c4-iac-adapters.md`) | Container + IaC Inventory | Container topology = IaC inventory; any IaC change can add/remove/rename containers |
 | `.sparkle/architecture.md` (component structure) | Container | Tech-stack mapping |
 | Any constituent code-level entry | Component | Component is a synthesis of its code docs |
