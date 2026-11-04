@@ -3397,11 +3397,10 @@ Precondition: none. Write each checklist as a file Wave 2's lens move can lift a
       standards agent already loads for API work. LLM: a new `context/api-llm-requirements.md` in
       the same shape, loaded on a fact about the diff (a known LLM or agent SDK import, a
       tool-calling loop), never on the agent's judgment.
-- [ ] **OWASP ASVS citations on the standards agent's security checklist.** Level 1 by default,
-      Level 2 for auth, payment or personal-data work. Citations only; behaviour does not change.
 
-Exit check, from the design record's § 9: the ASVS item needs a real API phase, and the WCAG item
-(shipped in 18.2.0) a real UI walk whose report names a WCAG criterion on a real violation.
+Exit check, from the design record's § 9: the ASVS item (shipped in 18.3.1) needs a real API
+phase, and the WCAG item (shipped in 18.2.0) a real UI walk whose report names a WCAG criterion
+on a real violation.
 Record them as open until Phase 15 provides one.
 
 ### Wave 1c — Mutation testing housekeeping (was Phase 25)

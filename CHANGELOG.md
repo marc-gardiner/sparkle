@@ -63,6 +63,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to 6. `sparkle-probe.test.sh` had the same `cd` shape and gets the same change. shellcheck
   SC2164 pointed at both.
 
+## [18.3.1] - 2026-11-03
+
+### Changed
+
+- **The standards agent's security checklist cites OWASP ASVS 5.0.0.** Each item in
+  `agents/build-standards-agent.md`'s Code-Level Security Checklist, and the Dependency Security
+  Audit, now carries the ASVS requirement it maps to and that requirement's level, e.g.
+  `[1.2.4 L1]` for parameterized queries. The version is pinned and linked to the
+  [v5.0.0 release](https://github.com/OWASP/ASVS/releases/tag/v5.0.0_release); every ID was
+  checked against the text at that tag. An item ASVS has no requirement for is marked
+  `[Sparkle]`: fail-fast rejection and ten of the twelve 12-factor configuration items. The
+  target level is stated once: L1 by default, L2 for auth, payment or personal-data work. What
+  the agent checks does not change. ROADMAP.md Phase 87, Wave 1b.
+
 ## [18.3.0] - 2026-11-03
 
 Mutation testing now reaches six more languages, and a project has one place to record its
