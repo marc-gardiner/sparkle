@@ -1,0 +1,31 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 2 item 2: each break switches off one check scripts/quality-registry-check.sh makes (Q1-Q9), the loader guard behind it, or the registry data that item 1's gates are cross-checked against, and tests/scripts/quality-registry-check.test.sh (or tests/quality/default-gates.test.sh, for the rows that say so) must go red.
+q1-bad-line-ignored	scripts/quality-registry-check.sh	    BAD) fail "Q1 shape	    BAD) true "Q1 shape	tests/scripts/quality-registry-check
+q1-no-list-ignored	scripts/quality-registry-check.sh	  fail "Q1 shape     no	  true "Q1 shape     no	tests/scripts/quality-registry-check
+q2-field-twice-ignored	scripts/quality-registry-check.sh	        fail "Q2 fields    entry	        true "Q2 fields    entry	tests/scripts/quality-registry-check
+q2-missing-field-ignored	scripts/quality-registry-check.sh	|| fail "Q2 fields    $who: no $f"	|| true	tests/scripts/quality-registry-check
+q2-unknown-field-ignored	scripts/quality-registry-check.sh	      || fail "Q2 fields    $who: unknown field	      || true "Q2 fields    $who: unknown field	tests/scripts/quality-registry-check
+q3-unknown-id-ignored	scripts/quality-registry-check.sh	      fail "Q3 id        unknown id	      true "Q3 id        unknown id	tests/scripts/quality-registry-check
+q3-repeated-id-ignored	scripts/quality-registry-check.sh	      fail "Q3 id        $id appears twice	      true "Q3 id        $id appears twice	tests/scripts/quality-registry-check
+q3-missing-id-ignored	scripts/quality-registry-check.sh	|| fail "Q3 id        no entry	|| true "Q3 id        no entry	tests/scripts/quality-registry-check
+q4-unknown-family-ignored	scripts/quality-registry-check.sh	      fail "Q4 family    $who: unknown family	      true "Q4 family    $who: unknown family	tests/scripts/quality-registry-check
+q4-wrong-family-ignored	scripts/quality-registry-check.sh	      fail "Q4 family    $id sits under	      true "Q4 family    $id sits under	tests/scripts/quality-registry-check
+q5-closed-set-ignored	scripts/quality-registry-check.sh	    || fail "Q5 values    $who: unknown $field	    || true "Q5 values    $who: unknown $field	tests/scripts/quality-registry-check
+q5-empty-asks-ignored	scripts/quality-registry-check.sh	    && fail "Q5 values    $who: asks is empty	    && true "Q5 values    $who: asks is empty	tests/scripts/quality-registry-check
+q5-empty-surfaces-ignored	scripts/quality-registry-check.sh	|| fail "Q5 values    $who: applies_when is empty	|| true "Q5 values    $who: applies_when is empty	tests/scripts/quality-registry-check
+q5-unknown-surface-ignored	scripts/quality-registry-check.sh	          || fail "Q5 values    $who: unknown applies_when	          || true "Q5 values    $who: unknown applies_when	tests/scripts/quality-registry-check
+q5-always-not-alone-ignored	scripts/quality-registry-check.sh	        fail "Q5 values    $who: applies_when ${VAL[$i:applies_when]} — always	        true "Q5 values    $who: applies_when ${VAL[$i:applies_when]} — always	tests/scripts/quality-registry-check
+q5-surfaces-not-list-ignored	scripts/quality-registry-check.sh	      fail "Q5 values    $who: applies_when '${VAL	      true "Q5 values    $who: applies_when '${VAL	tests/scripts/quality-registry-check
+q5-partial-measure-ignored	scripts/quality-registry-check.sh	    fail "Q5 values    $who: unit, threshold	    true "Q5 values    $who: unit, threshold	tests/scripts/quality-registry-check
+q5-empty-standard-ignored	scripts/quality-registry-check.sh	      fail "Q5 values    $who: default_standard is empty	      true "Q5 values    $who: default_standard is empty	tests/scripts/quality-registry-check
+q5-bare-none-ignored	scripts/quality-registry-check.sh	      fail "Q5 values    $who: default_standard '$std'	      true "Q5 values    $who: default_standard '$std'	tests/scripts/quality-registry-check
+q5-fallback-value-ignored	scripts/quality-registry-check.sh	      *) fail "Q5 values    $who: fallback	      *) true "Q5 values    $who: fallback	tests/scripts/quality-registry-check
+q5-checker-not-list-ignored	scripts/quality-registry-check.sh	      fail "Q5 values    $who: checker '	      true "Q5 values    $who: checker '	tests/scripts/quality-registry-check
+q6-missing-checker-ignored	scripts/quality-registry-check.sh	|| fail "Q6 checker	|| true "Q6 checker	tests/scripts/quality-registry-check
+q7-shared-checker-ignored	scripts/quality-registry-check.sh	          fail "Q7 shared	          true "Q7 shared	tests/scripts/quality-registry-check
+q8-two-fallbacks-allowed	scripts/quality-registry-check.sh	if [ "${#FALLBACKS[@]}" -gt 1 ]; then	if [ "${#FALLBACKS[@]}" -gt 2 ]; then	tests/scripts/quality-registry-check
+q8-false-counts-as-fallback	scripts/quality-registry-check.sh	      false) ;;	      false) FALLBACKS+=("$who") ;;	tests/scripts/quality-registry-check
+q9-enforce-without-checker-ignored	scripts/quality-registry-check.sh	        fail "Q9 enforce	        true "Q9 enforce	tests/scripts/quality-registry-check
+loader-empty-set-allowed	scripts/lib/taxonomy-sets.sh	    if [ "$count" -eq 0 ]; then	    if false; then	tests/scripts/quality-registry-check
+registry-gate-dropped	context/quality-registry.yaml	    checker: [scripts/glossary-lint.sh]	    checker: []	tests/scripts/quality-registry-check
+registry-enforces-fewer	context/quality-registry.yaml	    default_mode: enforce	    default_mode: off	tests/quality/default-gates
+default-gates-reads-nothing	tests/quality/default-gates.test.sh	$5 == "enforce" {	$5 == "enforced" {	tests/quality/default-gates
