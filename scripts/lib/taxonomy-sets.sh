@@ -40,7 +40,8 @@
 #   QUALITY_UNITS        ms, count, ratio, yes/no
 #   QUALITY_DIRECTIONS   higher, lower
 #
-# and QUALITY_FAMILY_OF[<id>]=<family>, from the same block.
+# and QUALITY_FAMILY_OF[<id>]=<family>, from the same block. The QUALITY_* sets are filled by
+# taxonomy_load_quality, not taxonomy_load, so the existing callers pay nothing for them.
 #
 # and these maps, from the taxonomy's own forbidden-pattern tables, so a hint
 # is a lookup rather than a model's guess:
@@ -242,8 +243,6 @@ taxonomy_load() {
     | awk 'NF { print $1 }')
   mapfile -t SCOUT_EFFORTS < <(_tx_extract "taxonomy://SCOUT_TASK_FIELDS" "EFFORT VALUES (exact strings, case-sensitive):" \
     | awk 'NF { print $1 }')
-
-  _tx_quality
 
   # Project-local extensions join the base prefix set. "(none)" is the shipped
   # placeholder and is not a prefix.

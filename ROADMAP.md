@@ -3403,21 +3403,13 @@ Done in 18.3.0: the tool table covers eleven languages, `standards-template.md` 
 
 ### Wave 2 — The registry (in order, one PR each)
 
-Precondition: Wave 0 merged. Item 6 also needs Wave 1b. Item 1 is done: every later item keeps
-`tests/quality/default-gates.test.sh` green (`bash tests/run.sh tests/quality/default-gates`). It
+Precondition: Wave 0 merged. Item 6 also needs Wave 1b. Items 1 and 2 are done; item 2 is
+`context/quality-registry.yaml`, checked by `scripts/quality-registry-check.sh` (18.7.0). Every
+later item keeps `tests/quality/default-gates.test.sh` green (`bash tests/run.sh tests/quality/default-gates`). It
 pins the gates an unmodified project runs today, listed in `tests/quality/default-gates.tsv` by
 dimension. An item that moves a gate changes that row's site in the same PR; it never deletes a
 row.
 
-- [ ] **2. The registry and its validator.** A YAML closed set with the entry shape and the
-      dimensions Wave 0 chose. `evidence` is `tier0`, `agent-lens` or `human-attested`. `cadence`
-      is `per-phase`, `per-push`, `per-pr`, `nightly`, `weekly` or `release`, with defaults
-      (dependency and licence scans nightly, flake detection nightly, the mutation sweep weekly,
-      spec lint per PR) that a project may override. The default entries are today's seven
-      enforced dimensions plus Phase 64's five, each naming its standard. A Tier 0 validator fails
-      on a checker path that does not exist, a repeated `id`, one checker claimed by two
-      dimensions, or two entries both claiming to be the fallback (the same class of check as
-      `scripts/reference-guard.sh`). A check that Phase 88 lands is a natural `checker` entry.
 - [ ] **3. The per-project topology, and the `Standard` field.** Each dimension is `enforce`,
       `advise`, `off` or `n/a — <reason>`, with a target standard, in a new `.sparkle/quality.md`
       (Wave 0 record § 4). `product.md`'s `Assessed` NFR groups are deleted, and ignite moves any
