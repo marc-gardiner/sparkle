@@ -46,10 +46,16 @@ status: INITIALIZED
 - **Observable within**: [timeframe]
 
 ### Verification Method
-<!-- NFR Infrastructure only. All four fields are required — taxonomy-lint.sh
-     T-005 fails the task file if any is missing. -->
+<!-- NFR Infrastructure only. All five fields are required — taxonomy-lint.sh
+     T-005 fails the task file if any is missing. Standard is the external standard
+     the threshold comes from, version pinned, or `none — <reason>`. An SLO or an
+     Apdex target goes in Success metrics, naming its dimension id: e.g.
+     `availability-slo: 99.5% of requests succeed over 28 days` with Standard
+     `Google SRE book ch. 4, SLOs`, or `latency: Apdex >= 0.85 at T=300ms` with
+     `Apdex Technical Specification 1.1`. -->
 - **Test method**: [exact command/tool]
 - **Success metrics**: [specific thresholds]
+- **Standard**: [named standard + version/level, or none — <reason>]
 - **Observable at**: [dashboard/log location]
 - **Verification frequency**: [one-time | continuous | on-deploy]
 
