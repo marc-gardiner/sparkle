@@ -200,6 +200,9 @@ the return contract — no new plumbing.
 
 ## 9. Open decisions
 
+*Decided 2026-11-03: every recommendation below was accepted. See
+[`docs/quality-programme-design.md`](quality-programme-design.md) § 10.*
+
 **D1 — Signal precision for the resolution table.** § 6's fault-injection and contract triggers are
 keyword/heuristic greps over the diff and task file. *Recommendation: ship the heuristic, log every
 resolution decision (which techniques fired and why) into the phase record so a wrong call is
