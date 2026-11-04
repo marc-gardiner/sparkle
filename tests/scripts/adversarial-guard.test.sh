@@ -126,6 +126,56 @@ t "AV6: a placeholder in a field fails"
   expect_exit 1
   expect_out "AV6"
 
+# --- Technique: (ROADMAP.md Phase 87 Wave 1a) ------------------------------
+# An optional field naming which pass wrote the candidate. Absent means
+# edge-case, so a log written before the field existed passes unchanged — every
+# fixture above is one, and none of them was edited when it landed.
+
+FI_KEPT=$'CANDIDATE: serves the cached rate when the rates API times out\nTechnique: fault-injection\nDisposition: kept\nClean run: pass\nVariant run: fail (removed the except TimeoutError branch at rates.py:31)\nKept as: tests/test_rates.py'
+
+t "backward compat: a log with no Technique: lines passes, every block counted as edge-case"
+  mk "old.md" "$KEPT_OK"$'\n\n'"$DISCARDED_OK"
+  run_guard "$LOG"
+  expect_exit 0
+  expect_out "techniques: edge-case 2"$'\n'
+
+t "a kept fault-injection candidate with its proof passes and is counted as one"
+  mk "fi.md" "$FI_KEPT"$'\n\n'"$KEPT_OK"
+  run_guard "$LOG"
+  expect_exit 0
+  expect_out "techniques: edge-case 1, fault-injection 1"
+
+t "Technique: is read case-insensitively, like Disposition:"
+  mk "fi-case.md" "${FI_KEPT/fault-injection/Fault-Injection}"
+  run_guard "$LOG"
+  expect_exit 0
+  expect_out "techniques: fault-injection 1"
+
+t "design § 11.4: a fault-injection candidate that also passes the broken variant cannot be kept"
+  mk "fi-weak.md" $'CANDIDATE: tolerates a timeout\nTechnique: fault-injection\nDisposition: kept\nClean run: pass\nVariant run: pass\nKept as: tests/test_rates.py\n'
+  run_guard "$LOG"
+  expect_exit 1
+  expect_out "AV4"
+
+t "design § 11.4 control: the same candidate, discarded, passes"
+  mk "fi-disc.md" $'CANDIDATE: tolerates a timeout\nTechnique: fault-injection\nDisposition: discarded\nClean run: pass\nVariant run: pass\n'
+  run_guard "$LOG"
+  expect_exit 0
+  expect_out "techniques: fault-injection 1"
+
+t "AV2: a Technique outside the closed set fails"
+  mk "tech-bad.md" "${FI_KEPT/fault-injection/chaos}"
+  run_guard "$LOG"
+  expect_exit 1
+  expect_out "FAIL  AV2"
+  expect_out "chaos"
+
+t "AV6: a placeholder Technique fails"
+  mk "tech-tbd.md" "${FI_KEPT/fault-injection/TBD}"
+  run_guard "$LOG"
+  expect_exit 1
+  expect_out "AV6"
+
 # --- Windows line endings --------------------------------------------------
 
 t "a CRLF log is read the same as an LF one"

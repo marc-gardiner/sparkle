@@ -10,6 +10,19 @@ phase code.
 **Purpose**: Attack the finished phase. Mutation-test the diff; write edge-case tests
 that must prove they catch something. Report what the tests fail to catch.
 
+**Resolve the techniques first.** Which attacks run is a fact about the diff, not the
+agent's call (`docs/adversarial-technique-gating-design.md` § 6), so you run:
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/adversarial-techniques.sh [WORKTREE_PATH] <base>
+```
+
+It prints a `TECHNIQUES:` line and one `why:` line per technique, fired or not. `mutation`
+and `edge-case` always run; `fault-injection` runs when a changed production line (not a
+test, not prose) carries an error-handling keyword. It reads committed, uncommitted and
+untracked changes since `<base>`. Paste its output into the prompt below as it is. Exit 2
+is a usage error; fix the invocation.
+
 **Task tool call** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
 ```
 - subagent_type: "sparkle:build-adversarial-verifier-agent"  # methodology = system prompt (cached)
@@ -31,6 +44,9 @@ slug: <slug>
 
 ## Phase diff
 Base ref: [the commit this phase started from — diff with `git diff <base>...HEAD`]
+
+## Techniques
+[the output of scripts/adversarial-techniques.sh, as it is]
 
 ## Test commands
 Full: [test command from standards.md § Test Execution Strategy]
@@ -77,6 +93,8 @@ is a usage error — fix the invocation. There is no override flag.
 
 ```
 adversarial:
+  techniques_resolved: "<the script's why: lines, joined with '; '>"
+  techniques_run: [<the agent's techniques_run line>]
   mutation: "<killed>/<total> killed on phase diff"   # or "n/a — <reason>"
   survivors: [<file:line> — <what no test asserts>]    # [] if none
   adversarial_tests_kept: <N>

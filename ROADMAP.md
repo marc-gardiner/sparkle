@@ -3306,11 +3306,11 @@ loosely), `docs/adversarial-technique-gating-design.md` (Wave 1a),
 test-presence gate was removed).
 
 ```
-Wave 0  Decide            where "done" lives, the dimension list, every open decision
+Wave 0  Decide            done: docs/quality-programme-design.md
           │
 Wave 1  ┌ 1a  adversarial passes: fault injection, contract, characterization
-(any    ├ 1b  checklists: OWASP API Top 10, LLM Top 10, ASVS, WCAG tags
- time)  └ 1c  mutation housekeeping: tool table, template section, doctor INFO
+(any    ├ 1b  checklists (done, 18.2.0-18.5.0)
+ time)  └ 1c  mutation housekeeping (done, 18.3.0)
           │
 Wave 2  the registry, in order: pin today's gates → registry + validator → topology →
         evidence line → spec writer enforces it → lenses move out → prove on the fixture
@@ -3346,8 +3346,8 @@ One session does one item (each checkbox below is sized for one PR), then stops.
 next item, paste the same kick-off prompt into a new session. The tracks inside Waves 1 and 3
 touch different files, so they can run at the same time, each in its own session and git worktree.
 
-1. Read this phase, the Wave 0 record (`docs/quality-programme-design.md`) once it exists, and the
-   design record named in the track's heading.
+1. Read this phase, the Wave 0 record (`docs/quality-programme-design.md`), and the design record
+   named in the track's heading.
 2. Check the precondition in the wave's heading. If it is not met, stop and say what is missing.
 3. Take the first item still listed in the wave or track. If it is bigger than one session, or
    needs a decision the Wave 0 record does not settle, stop and ask. Do not decide it yourself.
@@ -3361,59 +3361,7 @@ touch different files, so they can run at the same time, each in its own session
 7. PRs from parallel tracks will clash on the version number and `CHANGELOG.md`. Rebase on `main`
    before merging and take the next free version.
 
-### Wave 0 — Decide (one session, docs only, no version bump)
-
-Precondition: none.
-
-- [ ] **One design record, `docs/quality-programme-design.md`, that settles every question
-      below.** Ask Marc each one, with the options and a recommendation; the recommendations
-      already on record are noted.
-  - *Where acceptance criteria live (was Phase 98).* First map the three things that each say
-    what "done" means: acceptance criteria (written by the Spec Writer to
-    `context/acceptance-criteria-requirements.md`, prefixes from `taxonomy://AC_PREFIX`, checked
-    by `scripts/taxonomy-lint.sh`), dimension targets, and Story Complete universe nodes
-    (`scripts/spec-gate.sh`). For each: where it is written, who writes it, what reads it and
-    what checks it, and where they overlap (an `NFR-` criterion and a dimension can say the same
-    thing). Then choose: criteria as their own file per feature that tasks link to; criteria as
-    universe nodes; or split by kind, with behaviour in the universe and quality in the registry.
-    The choice must work in a project with no universe.
-  - *The dimension list.* A closed set drawn from the 52, in `context/canonical-taxonomy.md`'s
-    style, so a linter can reject an unknown id. Which families come from ISO/IEC 25010:2023 and
-    which are Sparkle's own (8, the quality of the evidence; 9, AI-specific). Whether to add a
-    persistence family: Skill Bill's review areas have one and the 52 do not.
-  - *The registry entry, decided once:* `id`, `family`, `asks` (the one-line question),
-    `applies_when` (a detected surface: UI, API, LLM, data store), `evidence`, `checker` (a path),
-    `default_standard`, `default_mode`, `cadence`, and the profile's `unit`, `threshold` and
-    `direction` (higher or lower is better). The resolution order for `applies_when`; Skill Bill's
-    rule is that an entry owning a path beats the generic fallback, and content signals break ties.
-  - *87 D1:* where the topology lives: `sparkle-config.md`, a new `quality.md`, or `product.md`'s
-    NFR groups. Whether it replaces `product.md`'s `Assessed` groups (read by no agent today) or
-    reads them.
-  - *87 D2 (also 90 D3 and 91 D2):* does `advise` ever block, or only report?
-  - *87 D3 (also 92 D3):* who may set `n/a`, does it need a reason a reviewer can challenge, and
-    may a project's own author attest a `human-attested` dimension?
-  - *87 D4:* when `applies_when` misfires, does the check run anyway (fail closed) or skip and log
-    (fail open)? On record: closed for security dimensions, open elsewhere, and log every
-    resolution either way.
-  - *90:* when the CI generator runs (inside `/sparkle:ignite`, on each topology change, or on
-    demand); who may change a cadence, and whether the change is logged; where a failed
-    scheduled run reports: a GitHub issue, a failing check on the default branch, or the rolling
-    `chore/sparkle-admin` PR. Pick one.
-  - *92:* where the latest readings are stored (the metadata branch, or recomputed from CI runs);
-    how stale is too stale (on record: twice the dimension's cadence, set in the registry); and
-    whether "sparkles" is shown anywhere public, such as a README badge.
-  - *The two design records' open decisions:* `docs/adversarial-technique-gating-design.md` § 9
-    D1-D4 and `docs/nfr-quality-dimensions-design.md` § 7 D1-D4 each carry a recommendation;
-    accept or change each. The NFR record's D1 (does a UI task's gate need a finished E2E walk)
-    and D2 (where Core Web Vitals are measured) decide Wave 4's last item.
-  - *What characterization testing costs on a large suite.* It is cheap for unit tests and
-    expensive when a change touches an integration suite. Settle it before Wave 1a's
-    characterization item starts firing.
-  - *Each testing technique, in or out (was Phase 63's last item).* For mutation, fault
-    injection, characterization, contract, property-based, diff coverage and flake detection:
-    where it plugs in, which agent owns it, which gate it reports to, or why it is out of scope,
-    so none of them is proposed again from scratch. Point `docs/quality-engineering-strategy.md`
-    at the record.
+### Wave 0 — Decide: done (2026-11-03, `docs/quality-programme-design.md`)
 
 ### Wave 1a — Adversarial passes (`docs/adversarial-technique-gating-design.md` § 10)
 
@@ -3421,13 +3369,9 @@ Precondition: none. Edits `agents/build-adversarial-verifier-agent.md` and
 `scripts/adversarial-guard.sh`. Use the design record's recommendations unless the Wave 0 record
 changes them.
 
-- [ ] **Fault injection, and the `TECHNIQUES` plumbing every technique uses.** Mutation testing
-      asks whether a test catches a broken implementation; fault injection asks whether the system
-      fails gracefully when something it depends on fails (an exception, a timeout, a malformed
-      response, a dropped connection). Inject faults only at the seam the phase just added and
-      check them against the tests that phase wrote, using the stack's own mocking library, no new
-      dependency. Adds the guard's optional `Technique:` field; every adversarial log already on
-      disk must still pass the guard unchanged.
+Fault injection and the `TECHNIQUES` plumbing shipped in v18.4.0 (`scripts/adversarial-techniques.sh`;
+see `CHANGELOG.md`). A new technique adds a row to that script and a name to the guard's `TECHNIQUES` set.
+
 - [ ] **Contract testing, and property-based testing as a way to generate candidates.** Contract
       testing fires when a task crosses a service boundary. Property-based testing is not a pass
       of its own; it goes into the existing step that writes adversarial tests. Phase 91's
@@ -3438,31 +3382,24 @@ changes them.
 
 Exit check, from the design record's § 11: the old logs still pass; a phase where no technique
 fires costs nothing extra; fault injection catches a real past bug; and a candidate that does not
-tell the clean code from the broken code is thrown away.
+tell the clean code from the broken code is thrown away. v18.4.0 proves the first and last with
+tests, and that the common case resolves to `mutation, edge-case` only. Still open: measuring
+Step 8b's turns and tokens on a no-fire phase, and replaying fault injection against a past
+retry/fallback bug. Both need a real agent run (Phase 15).
 
 ### Wave 1b — Security and accessibility checklists (`docs/nfr-quality-dimensions-design.md` § 8, PR2-PR4)
 
-Precondition: none. Write each checklist as a file Wave 2's lens move can lift as it is.
+All three items are done: WCAG criteria (18.2.0, 2.5.8 turned on in 18.3.2), ASVS citations
+(18.3.1), and the OWASP API and LLM Top 10 checklists (18.5.0).
 
-- [ ] **OWASP ASVS citations on the standards agent's security checklist.** Level 1 by default,
-      Level 2 for auth, payment or personal-data work. Citations only; behaviour does not change.
-- [ ] **WCAG 2.2 AA: show the success criterion for each accessibility finding.** axe-core already
-      tags each violation with it; the E2E report shows only the `impact` level today.
-
-Exit check, from the design record's § 9: items 2 and 3 need a real API phase and a real UI walk.
-Record them as open until Phase 15 provides one.
+Exit check, from the design record's § 9, still open: the OWASP API and ASVS items need a real API
+phase whose standards review cites an item by ID, and the WCAG item a real UI walk whose report
+names a WCAG criterion on a real violation. Record them as open until Phase 15 provides one.
 
 ### Wave 1c — Mutation testing housekeeping (was Phase 25)
 
-Precondition: none.
-
-- [ ] **One PR, three small parts.** Extend the mutation tool table in
-      `agents/build-adversarial-verifier-agent.md` past its five language ecosystems, wherever a
-      stack has a real tool; anything outside the table quietly gets `mutation: n/a` today. Add a
-      `### Mutation Testing` subsection to `templates/standards-template.md` (tool, command, config
-      path, the date a baseline was set), shaped like `### Test Commands`. Add a `/sparkle:doctor`
-      check that reports whether the stack's mutation config exists: INFO only, never YELLOW or
-      RED, because a sweep is an occasional diagnostic, not a gate.
+Done in 18.3.0: the tool table covers eleven languages, `standards-template.md` has
+`### Mutation Testing`, and `/sparkle:doctor` C16 reports the config as INFO. See `CHANGELOG.md`.
 
 ### Wave 2 — The registry (in order, one PR each)
 
@@ -3480,8 +3417,9 @@ Precondition: Wave 0 merged. Item 6 also needs Wave 1b.
       dimensions, or two entries both claiming to be the fallback (the same class of check as
       `scripts/reference-guard.sh`). A check that Phase 88 lands is a natural `checker` entry.
 - [ ] **3. The per-project topology, and the `Standard` field.** Each dimension is `enforce`,
-      `advise`, `off` or `n/a — <reason>`, with a target standard, stored where Wave 0 decided.
-      `/sparkle:ignite` proposes defaults from the surfaces it detects. Add `**Standard**:` to
+      `advise`, `off` or `n/a — <reason>`, with a target standard, in a new `.sparkle/quality.md`
+      (Wave 0 record § 4). `product.md`'s `Assessed` NFR groups are deleted, and ignite moves any
+      filled-in group into it. `/sparkle:ignite` proposes defaults from the surfaces it detects. Add `**Standard**:` to
       `### Verification Method` and to `taxonomy://VERIFICATION_METHOD_FIELDS`; T-005 already
       checks that set, so this is a data change, not new logic, and `none — <reason>` is a legal
       value. Reliability (an SLO) and backend performance (an Apdex target) are declared through
@@ -3493,7 +3431,7 @@ Precondition: Wave 0 merged. Item 6 also needs Wave 1b.
       dimension shows a "not covered" block, not an empty or hidden section.
 - [ ] **5. Make a declaration bite.** The Spec Writer turns each `enforce` dimension into
       acceptance criteria, written where Wave 0 decided criteria live, and emits the already-legal
-      `AC-PERF` prefix with a Core Web Vitals budget for UI work. Plan lint (T-005, generalized)
+      `AC-PERF` prefix (relabelled Sparkle-native in `taxonomy://AC_PREFIX`, Wave 0 record § 11) with a Core Web Vitals budget for UI work. Plan lint (T-005, generalized)
       fails when an `enforce` dimension has no verification method. Without this, the topology is
       one more set of groups nothing reads.
 - [ ] **6. Move the standards agent's sections into lenses the registry loads.** One lens per
@@ -3604,30 +3542,11 @@ Precondition: Wave 3. The mutation sweep needs Wave 3b's `weekly` cadence.
 Start a new session at the repo root, or in a fresh worktree for a parallel track, and paste the
 prompt. Paste the same prompt into a new session for the next item.
 
-**Wave 0**
-
-```text
-Run ROADMAP.md Phase 87, Wave 0. This is a decision session. For each question listed in Wave 0,
-show me the options and your recommendation, and ask me; do not decide for me. Then write
-docs/quality-programme-design.md, remove the Wave 0 item from ROADMAP.md, and open a docs-only PR
-with no version bump. Follow the phase's "How a wave session runs".
-```
-
-**Wave 1a, 1b, 1c** (can run at the same time, one session each)
+**Wave 1a**
 
 ```text
 Run ROADMAP.md Phase 87, Wave 1a (adversarial passes). Follow the phase's "How a wave session
 runs": do the next item in this track as one PR, then stop.
-```
-
-```text
-Run ROADMAP.md Phase 87, Wave 1b (security and accessibility checklists). Follow the phase's "How
-a wave session runs": do the next item in this track as one PR, then stop.
-```
-
-```text
-Run ROADMAP.md Phase 87, Wave 1c (mutation testing housekeeping). Follow the phase's "How a wave
-session runs": do the item in this track as one PR, then stop.
 ```
 
 **Wave 2** (one item at a time, in order)

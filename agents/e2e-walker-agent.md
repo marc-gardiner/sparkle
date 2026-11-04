@@ -112,8 +112,11 @@ Inject axe-core via `javascript_tool`. The plugin vendors `${CLAUDE_PLUGIN_ROOT}
 
 ```js
 // pseudo: inject the vendored blob, then run
-axe.run().then(results => window.__axe_last = results);
+axe.run({ rules: { 'target-size': { enabled: true } } })
+  .then(results => window.__axe_last = results);
 ```
+
+`target-size` checks WCAG 2.2's 2.5.8, and axe ships it switched off; leave the option in.
 
 After injection, read `window.__axe_last` back out (also via `javascript_tool`). Emit each `violation` as a candidate finding with:
 - `class: "accessibility"`
@@ -124,6 +127,7 @@ After injection, read `window.__axe_last` back out (also via `javascript_tool`).
   - `moderate` → Major
   - `minor` → Minor
 - `evidence: [{ type: "axe_violation", value: <full axe violation object including id, impact, nodes[]> }]`
+- `axe_tags`: the violation's `tags` array, copied as it is. The synthesizer names the WCAG criterion from it; do not interpret it here
 
 Record `passes`, `violations`, and `incomplete` counts in the step's `axe_results` object.
 
@@ -234,7 +238,8 @@ Write `.sparkle/e2e/artifacts/<run-id>/walker-<section>.json` matching this sche
         { "type": "screenshot", "path": "<filename>" }
       ],
       "suggested_fix": "string",
-      "references": ["<optional ux-patterns.md anchor>"]
+      "references": ["<optional ux-patterns.md anchor>"],
+      "axe_tags": ["<accessibility findings only: the axe violation's tags, e.g. wcag2aa, wcag143>"]
     }
   ],
   "gif_path": "<filename> | null"
