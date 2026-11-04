@@ -132,6 +132,13 @@ IF user journey document path provided (.sparkle/design/<slug>-*-user-journey.md
 | `AC-NAV` | E2E | State preserved/reset correctly on navigation |
 | `AC-PERF` | Performance | Threshold met under specified load |
 
+**A quality dimension's criterion** carries `**Dimension**: <id>` and `**Verified by**:`. Test
+it only when `Verified by` names you or a test you write. When it names another checker (the
+E2E walker's axe pass, the standards agent, a project command) or says `n/a — <reason>`, write
+no test for it: that checker runs it where named. Never hard-code its threshold in a test;
+read it from the quality topology, where the criterion says it lives. In your return, list it
+under Acceptance Criteria Covered as `AC-id → <its Verified by>`.
+
 If you encounter an AC prefix NOT in this table, **STOP** and report:
 ```
 TDD AGENT BLOCKED: Unknown AC prefix "[PREFIX]" found in task file.

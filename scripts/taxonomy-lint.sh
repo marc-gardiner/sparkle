@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deterministic taxonomy lint for a Sparkle task file — rules T-001..T-008,
+# Deterministic taxonomy lint for a Sparkle task file — rules T-001..T-010,
 # previously executed by an agent reading context/taxonomy-linter.md and
 # self-reporting what it found.
 #
@@ -8,8 +8,12 @@
 # scripts/critique-paste-guard.sh.
 #
 # Usage:
-#   taxonomy-lint.sh <task-file>
+#   taxonomy-lint.sh [--quality <quality.md>] <task-file>
 #     <task-file>   .sparkle/tasks/<slug>.md, or any file to check
+#     --quality     the project's quality topology, for T-005's dimension criteria. Left out:
+#                   scripts/quality-topology-check.sh's own default, .sparkle/quality.md in the
+#                   current directory, or the registry's defaults when there is none. A path
+#                   to read, not a way to skip anything: a named file that is missing exits 2.
 #
 # There is deliberately NO override/skip flag: a gate the caller can
 # self-waive is not a gate.
@@ -37,10 +41,15 @@ TAXONOMY="${TAXONOMY:-$SCRIPT_DIR/../context/canonical-taxonomy.md}"
 
 die() { printf 'taxonomy-lint: %s\n' "$1" >&2; exit 2; }
 
+QUALITY=""
+if [ "${1:-}" = --quality ]; then
+  [ $# -ge 2 ] && [ -n "$2" ] || die "--quality takes the path to a quality.md"
+  QUALITY="$2"; shift 2
+fi
 FILE="${1:-}"
 case "$FILE" in
-  -*) die "unknown flag '$FILE' — this gate has no override flags" ;;
-  "") die "usage: taxonomy-lint.sh <task-file>" ;;
+  -*) die "unknown flag '$FILE' — this gate takes --quality <file> and has no override flags" ;;
+  "") die "usage: taxonomy-lint.sh [--quality <quality.md>] <task-file>" ;;
 esac
 [ $# -le 1 ] || die "too many arguments (got $#, expected 1)"
 [ -f "$FILE" ] || die "file not found: $FILE"
@@ -97,6 +106,7 @@ mapfile -t LINES < "$FILE"
 # Both are needed before any rule can fire, so they are gathered first.
 
 IS_NFR=0
+SPEC_LINE=0   # line of "## Specification"; 0 when the file has none (a no-spec task)
 FT_LINE=0
 FT_CANON=""   # "" when the file declares no recognisable Work Item Type
 declare -a SECTION_OF
@@ -106,6 +116,7 @@ for ((i = 0; i < ${#LINES[@]}; i++)); do
   line="${LINES[i]}"
   if [[ "$line" == '## '* ]]; then
     section="$(trim_ws "${line#\#\# }")"
+    [ "$section" = Specification ] && [ "$SPEC_LINE" -eq 0 ] && SPEC_LINE=$((i + 1))
   fi
   SECTION_OF[i]="$section"
 
@@ -132,6 +143,10 @@ done
 # --- pass 2: line rules -------------------------------------------------------
 
 declare -a AC_BLOCK_START   # line indices of "#### AC-*" headings, for T-003/T-004
+# A dimension criterion (T-005): an AC block carrying **Dimension**: <id>. One entry per such
+# block, filled in pass 3: the dimension and its line, the block's heading line, and the
+# **Verified by** value and its line (0 when the block has none).
+CRIT_DIM=() CRIT_LINE=() CRIT_AC_LINE=() CRIT_VB=() CRIT_VB_LINE=()
 
 for ((i = 0; i < ${#LINES[@]}; i++)); do
   line="${LINES[i]}"
@@ -259,6 +274,10 @@ for start in ${AC_BLOCK_START[@]+"${AC_BLOCK_START[@]}"}; do
 
   prio_line=0
   prio_val=""
+  dim_line=0
+  dim_val=""
+  vb_line=0
+  vb_val=""
   has_given=0
   has_when=0
   has_then=0
@@ -268,6 +287,14 @@ for start in ${AC_BLOCK_START[@]+"${AC_BLOCK_START[@]}"}; do
     if [ "$prio_line" -eq 0 ] && [[ "$body" =~ ^[[:space:]]*[-*]?[[:space:]]*\*\*Priority\*\*:(.*)$ ]]; then
       prio_line=$((j + 1))
       prio_val="$(trim_ws "${BASH_REMATCH[1]}")"
+    fi
+    if [ "$dim_line" -eq 0 ] && [[ "$body" =~ ^[[:space:]]*[-*]?[[:space:]]*\*\*Dimension\*\*:(.*)$ ]]; then
+      dim_line=$((j + 1))
+      dim_val="$(trim_ws "${BASH_REMATCH[1]}")"
+    fi
+    if [ "$vb_line" -eq 0 ] && [[ "$body" =~ ^[[:space:]]*[-*]?[[:space:]]*\*\*Verified[[:space:]]by\*\*:(.*)$ ]]; then
+      vb_line=$((j + 1))
+      vb_val="$(trim_ws "${BASH_REMATCH[1]}")"
     fi
     [[ "$body" =~ ^[[:space:]]*[-*]?[[:space:]]*(\*\*Given\*\*|Given)([[:space:]]|$) ]] && has_given=1
     [[ "$body" =~ ^[[:space:]]*[-*]?[[:space:]]*(\*\*When\*\*|When)([[:space:]]|$) ]]   && has_when=1
@@ -283,6 +310,11 @@ for start in ${AC_BLOCK_START[@]+"${AC_BLOCK_START[@]}"}; do
     add "$prio_line" ERROR T-003 "**Priority**: $prio_val" \
       "$(taxonomy_join AC_PRIORITIES | sed 's/, / | /g')" \
       "Correct the priority value."
+  fi
+
+  if [ "$dim_line" -gt 0 ]; then
+    CRIT_DIM+=("$dim_val"); CRIT_LINE+=("$dim_line"); CRIT_AC_LINE+=("$ac_line")
+    CRIT_VB+=("$vb_val"); CRIT_VB_LINE+=("$vb_line")
   fi
 
   # --- T-004: every AC block must contain Given / When / Then (WARNING) ------
@@ -333,6 +365,83 @@ if [ "$IS_NFR" -eq 1 ]; then
         "All ${#VERIFICATION_FIELDS[@]}: $(taxonomy_join VERIFICATION_FIELDS)" \
         "Add the missing field to ### Verification Method."
     done
+  fi
+fi
+
+# --- pass 5: T-005, every raised dimension has a criterion saying what checks it (ERROR) --
+#
+# ROADMAP.md Phase 87, Wave 2 item 5; docs/quality-programme-design.md §§ 1 and 15. A
+# project's .sparkle/quality.md may raise a dimension to `enforce` above its registry default
+# (accessibility, say). That declaration bites here: the spec must carry, for each raised
+# dimension, an AC block naming it (`**Dimension**: <id>`) and what checks it
+# (`**Verified by**: <checker or command>`, or `n/a — <reason>` when the task does not touch
+# it). The seven dimensions enforced by default need none: the build checks them every phase
+# and records an evidence line for each. A criterion never restates its threshold (§ 1); the
+# checker reads it from the topology.
+#
+# Every dimension's mode, and which ones are raised, come from
+# `scripts/quality-topology-check.sh --effective`, so the defaults and the project's overrides
+# are merged in that one script. A file with no ## Specification (a no-spec task) and no
+# dimension criterion is not judged, and the topology is not read.
+
+if [ "$SPEC_LINE" -gt 0 ] || [ "${#CRIT_DIM[@]}" -gt 0 ]; then
+  eff=$(bash "$SCRIPT_DIR/quality-topology-check.sh" --effective ${QUALITY:+"$QUALITY"} 2>&1); rc=$?
+  if [ "$rc" -eq 2 ]; then
+    printf '%s\n' "$eff" >&2
+    die "scripts/quality-topology-check.sh could not run (exit 2)"
+  fi
+  if [ "$rc" -ne 0 ]; then
+    first_line="$SPEC_LINE"; [ "$first_line" -gt 0 ] || first_line="${CRIT_LINE[0]}"
+    add "$first_line" ERROR T-005 "(the project's quality.md fails scripts/quality-topology-check.sh)" \
+      "a quality.md that passes its check" \
+      "Run scripts/quality-topology-check.sh and fix what it reports; no dimension criterion can be judged until then."
+  else
+    declare -A EFF_MODE NAMED_DIM
+    RAISED=()
+    while IFS=$'\t' read -r q_id q_mode _ _ _ q_default; do
+      [ -n "$q_id" ] || continue
+      EFF_MODE[$q_id]="$q_mode"
+      [ "$q_mode" = enforce ] && [ "$q_default" != enforce ] && RAISED+=("$q_id")
+    done <<< "$eff"
+
+    for ((c = 0; c < ${#CRIT_DIM[@]}; c++)); do
+      d="${CRIT_DIM[c]}" dl="${CRIT_LINE[c]}" vb="${CRIT_VB[c]}" vbl="${CRIT_VB_LINE[c]}"
+      if [ -z "$d" ]; then
+        add "$dl" ERROR T-005 "**Dimension**: (empty)" \
+          "a dimension id from taxonomy://QUALITY_DIMENSIONS" \
+          "Name the dimension this criterion checks, or delete the **Dimension** line."
+        continue
+      fi
+      NAMED_DIM[$d]=1
+      mode="${EFF_MODE[$d]:-}"
+      if [ -z "$mode" ]; then
+        add "$dl" ERROR T-005 "**Dimension**: $d (not a dimension id)" \
+          "an id in taxonomy://QUALITY_DIMENSIONS" \
+          "Use the id as context/quality-registry.yaml spells it."
+      elif [ "$mode" = off ] || [[ "$mode" == n/a* ]]; then
+        add "$dl" ERROR T-005 "**Dimension**: $d (it is $mode in the topology)" \
+          "a dimension the topology sets to enforce or advise" \
+          "Set $d to enforce or advise in .sparkle/quality.md, or delete this criterion: nothing checks an off or n/a dimension."
+      fi
+      if [ "$vbl" -eq 0 ] || [ -z "$vb" ]; then
+        add "${CRIT_AC_LINE[c]}" ERROR T-005 "(no **Verified by** for $d)" \
+          "**Verified by**: <the checker or command> | n/a — <reason>" \
+          "Name what checks $d (its checkers are in context/quality-registry.yaml), or say why it does not apply to this task."
+      elif [[ "$vb" =~ ^n/a[[:space:]]*(—|-|:)?[[:space:]]*$ ]]; then
+        add "$vbl" ERROR T-005 "**Verified by**: $vb" \
+          "n/a — <reason>" \
+          "Say why $d does not apply to this task; a bare n/a hides the reason a reviewer needs."
+      fi
+    done
+
+    if [ "$SPEC_LINE" -gt 0 ]; then
+      for d in ${RAISED[@]+"${RAISED[@]}"}; do
+        [ -n "${NAMED_DIM[$d]+x}" ] && continue
+        add "$SPEC_LINE" ERROR T-005 "(no criterion for $d, which quality.md raises to enforce)" \
+          "a #### AC block with **Dimension**: $d and **Verified by**: <checker | n/a — reason>" \
+          "Add it under ### Acceptance Criteria: AC-PERF for a performs-and-scales dimension, otherwise AC-VERIFY. Name the dimension, never its threshold."
+      done
+    fi
   fi
 fi
 

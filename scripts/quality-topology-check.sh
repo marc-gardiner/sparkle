@@ -28,9 +28,12 @@
 #   quality-topology-check.sh --effective [quality.md]
 #       The same check; on a pass, instead of the summary, one tab-separated row per registry
 #       dimension, in registry order: id, effective mode (n/a with its reason), `named` when the
-#       file lists it or `default`, the effective threshold (`-` when none), and the registry's
-#       checker paths, comma-separated (`-` when none). scripts/quality-evidence.sh reads it, so
-#       the defaults and the file's overrides are merged here and nowhere else.
+#       file lists it or `default`, the effective threshold (`-` when none), the registry's
+#       checker paths, comma-separated (`-` when none), and the registry's default_mode.
+#       scripts/quality-evidence.sh and scripts/taxonomy-lint.sh (T-005) read it, so the
+#       defaults and the file's overrides are merged here and nowhere else. A row whose mode is
+#       enforce and whose default_mode is not is a dimension the project raised; T-005 wants a
+#       criterion naming it in every spec.
 #
 # ERROR checks on a file (any one fails it; all are reported in one run):
 #   QT1 shape     the file has a `dimensions:` list (it may be empty), and every line in it is
@@ -263,7 +266,7 @@ if [ "$EFFECTIVE" = 1 ]; then
     src=default; [ -n "${NAMED_ID[$id]+x}" ] && src=named
     thr="${THR_OF[$id]:-${REG_THR[$id]}}"
     chk="${REG_CHECKER[$id]//[[:space:]]/}"; chk="${chk#[}"; chk="${chk%]}"
-    printf '%s\t%s\t%s\t%s\t%s\n' "$id" "${MODE_OF[$id]:-${REG_MODE[$id]}}" "$src" "${thr:--}" "${chk:--}"
+    printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "${MODE_OF[$id]:-${REG_MODE[$id]}}" "$src" "${thr:--}" "${chk:--}" "${REG_MODE[$id]}"
   done
   exit 0
 fi

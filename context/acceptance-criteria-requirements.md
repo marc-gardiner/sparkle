@@ -164,7 +164,9 @@ When design exploration is needed, the User Journey Design Agent:
 
 **TDD Agent MUST**:
 1. Load the user journey document
-2. Create tests for EVERY acceptance criterion
+2. Create tests for EVERY acceptance criterion, except a quality dimension's criterion whose
+   `**Verified by**` names another checker or says `n/a — <reason>` (`canonical-taxonomy.md`
+   § `taxonomy://AC_PREFIX`): that checker covers it
 3. Include E2E tests for UI-based criteria
 
 **Standards Agent MUST**:

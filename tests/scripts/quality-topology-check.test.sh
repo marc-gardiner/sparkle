@@ -131,8 +131,9 @@ t "effective: an entry changes only its own dimension"
   expect_out "advise   availability-slo"
   expect_out "n/a      llm-security — no model calls"
 
-# --effective is what scripts/quality-evidence.sh reads (Wave 2 item 4): one tab-separated row
-# per registry dimension — id, effective mode, named|default, effective threshold, checkers.
+# --effective is what scripts/quality-evidence.sh (Wave 2 item 4) and scripts/taxonomy-lint.sh
+# T-005 (item 5) read: one tab-separated row per registry dimension — id, effective mode,
+# named|default, effective threshold, checkers, the registry's default mode.
 TAB=$(printf '\t')
 
 t "effective: with no file, one row per registry dimension, the seven enforce by default"
@@ -156,6 +157,21 @@ t "effective: a file's entries are named, with the override threshold and the fu
   expect_out "naming-glossary${TAB}advise${TAB}named${TAB}3${TAB}scripts/glossary-lint.sh"
   expect_out "llm-security${TAB}n/a — no model calls${TAB}named${TAB}0${TAB}"
   expect_out "code-security${TAB}enforce${TAB}default${TAB}"
+
+t "effective: the last field is the registry's default mode, so a raised dimension can be told apart"
+  # scripts/taxonomy-lint.sh T-005 (Wave 2 item 5) wants a criterion for every dimension the
+  # file raises to enforce above its default, and none for one enforced by default.
+  mk_topology '  - id: accessibility
+    mode: enforce
+  - id: code-security
+    mode: enforce'
+  run_check --effective "$Q"
+  expect_exit 0
+  expect_out "accessibility${TAB}enforce${TAB}named${TAB}0${TAB}agents/e2e-walker-agent.md,context/wcag-criteria.md${TAB}off"
+  expect_out "code-security${TAB}enforce${TAB}named${TAB}0${TAB}agents/build-standards-agent.md,hooks/secrets-scan-guard.sh${TAB}enforce"
+  expect_out "latency${TAB}off${TAB}default${TAB}0.85${TAB}-${TAB}off"
+  bad=$(printf '%s\n' "$OUTPUT" | awk -F'\t' 'NF != 6' | head -1)
+  [ -z "$bad" ] && _ok || _no "every row has six fields" "$bad"
 
 t "effective: a failing file still fails, with no rows"
   mk_topology '  - id: speed

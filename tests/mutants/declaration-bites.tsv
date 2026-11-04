@@ -1,0 +1,22 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 2 item 5: each break switches off one thing generalized T-005 does (which dimensions are raised, what a criterion must carry, where the topology comes from), or the taxonomy and --effective data it reads.
+raised-never	scripts/taxonomy-lint.sh	[ "$q_mode" = enforce ] && [ "$q_default" != enforce ] && RAISED+=	false && [ "$q_default" != enforce ] && RAISED+=	tests/scripts/taxonomy-lint-dimensions
+defaults-raised	scripts/taxonomy-lint.sh	[ "$q_mode" = enforce ] && [ "$q_default" != enforce ] && RAISED+=	[ "$q_mode" = enforce ] && RAISED+=	tests/scripts/taxonomy-lint-dimensions
+criterion-not-counted	scripts/taxonomy-lint.sh	[ -n "${NAMED_DIM[$d]+x}" ] && continue	false && continue	tests/scripts/taxonomy-lint-dimensions
+nospec-asked	scripts/taxonomy-lint.sh	    if [ "$SPEC_LINE" -gt 0 ]; then	    if true; then	tests/scripts/taxonomy-lint-dimensions
+unknown-id-passes	scripts/taxonomy-lint.sh	if [ -z "$mode" ]; then	if false; then	tests/scripts/taxonomy-lint-dimensions
+off-passes	scripts/taxonomy-lint.sh	elif [ "$mode" = off ] || [[ "$mode" == n/a* ]]; then	elif false; then	tests/scripts/taxonomy-lint-dimensions
+na-mode-passes	scripts/taxonomy-lint.sh	 || [[ "$mode" == n/a* ]]; then	; then	tests/scripts/taxonomy-lint-dimensions
+no-vb-passes	scripts/taxonomy-lint.sh	if [ "$vbl" -eq 0 ] || [ -z "$vb" ]; then	if false; then	tests/scripts/taxonomy-lint-dimensions
+empty-vb-passes	scripts/taxonomy-lint.sh	if [ "$vbl" -eq 0 ] || [ -z "$vb" ]; then	if [ "$vbl" -eq 0 ]; then	tests/scripts/taxonomy-lint-dimensions
+bare-na-passes	scripts/taxonomy-lint.sh	elif [[ "$vb" =~ ^n/a	elif false && [[ "$vb" =~ ^n/a	tests/scripts/taxonomy-lint-dimensions
+na-dash-passes	scripts/taxonomy-lint.sh	(—|-|:)?[[:space:]]*$ ]]; then	(-|:)?[[:space:]]*$ ]]; then	tests/scripts/taxonomy-lint-dimensions
+empty-dim-passes	scripts/taxonomy-lint.sh	      if [ -z "$d" ]; then	      if false; then	tests/scripts/taxonomy-lint-dimensions
+topology-fail-passes	scripts/taxonomy-lint.sh	  if [ "$rc" -ne 0 ]; then	  if false; then	tests/scripts/taxonomy-lint-dimensions
+missing-quality-exit1	scripts/taxonomy-lint.sh	  if [ "$rc" -eq 2 ]; then	  if false; then	tests/scripts/taxonomy-lint-dimensions
+quality-flag-ignored	scripts/taxonomy-lint.sh	QUALITY="$2"; shift 2	shift 2	tests/scripts/taxonomy-lint-dimensions
+dimension-field-unread	scripts/taxonomy-lint.sh	\*\*Dimension\*\*:(.*)$	\*\*Dimensions\*\*:(.*)$	tests/scripts/taxonomy-lint-dimensions
+verified-by-field-unread	scripts/taxonomy-lint.sh	\*\*Verified[[:space:]]by\*\*:(.*)$	\*\*VerifiedBy\*\*:(.*)$	tests/scripts/taxonomy-lint-dimensions
+verify-row-restored	context/canonical-taxonomy.md	  AC-INTEGRATION         NFR Infrastructure	  AC-VERIFY              NFR Infrastructure	tests/scripts/taxonomy-lint.test
+effective-default-is-effective	scripts/quality-topology-check.sh	"${chk:--}" "${REG_MODE[$id]}"	"${chk:--}" "${MODE_OF[$id]:-${REG_MODE[$id]}}"	tests/scripts/quality-topology-check
+effective-default-lint	scripts/quality-topology-check.sh	"${chk:--}" "${REG_MODE[$id]}"	"${chk:--}" "${MODE_OF[$id]:-${REG_MODE[$id]}}"	tests/scripts/taxonomy-lint-dimensions
+evidence-reads-sixth	scripts/quality-evidence.sh	read -r id mode src thr chk _; do	read -r id mode src thr chk; do	tests/scripts/quality-evidence
