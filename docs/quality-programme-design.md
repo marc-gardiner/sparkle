@@ -29,6 +29,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 12 | What characterization costs | Unit level in the session, integration level in CI |
 | 13 | Each testing technique, in or out | All seven in, each with an owner (§ 13) |
 | 14 | The evidence lines (Wave 2 item 4, decided 2026-11-04) | A script writes them from the fields the phase already records. Six fields, `mode` included (§ 14) |
+| 15 | A declaration that bites (Wave 2 item 5, decided 2026-11-04) | Only a dimension the project raises to `enforce` needs a criterion. It is an AC block naming the dimension and its checker, never the threshold (§ 15) |
 
 ---
 
@@ -284,3 +285,39 @@ Built in 18.11.0 as `scripts/quality-evidence.sh`.
   `fail`, `pending`, `skipped — <reason>` (n/a, or a dropped step) or `not covered — <reason>`
   (off, or no reading). The trust package prints every listed line through `--render`, which
   computes nothing beyond saying an alike result once.
+
+## 15. A declaration that bites (decided 2026-11-04, Wave 2 item 5)
+
+§ 1 said where quality criteria live and that they name a dimension, not a threshold. Item 5
+needed four more decisions. Marc took the recommendation on each. Built in 18.12.0.
+
+- **Only raised dimensions need a criterion.** A dimension is raised when `quality.md` sets it
+  to `enforce` and its registry `default_mode` is not `enforce`. The seven enforced by default
+  need none: the build checks them every phase and § 14 gives each an evidence line, so a
+  criterion would restate the pipeline. A raised dimension a task does not touch still gets a
+  block, with `**Verified by**: n/a — <reason>`, as `Standard: none — <reason>` works. No
+  `quality.md` raises nothing, so no existing task file newly fails. Only a file with a
+  `## Specification` is asked; a no-spec task has no criteria to carry one.
+- **The form is an ordinary AC block** with two more lines, `**Dimension**: <id>` and
+  `**Verified by**: <checker or command | n/a — reason>`. The prefix is `AC-PERF` for a
+  performs-and-scales dimension and `AC-VERIFY` otherwise. `AC-VERIFY`'s NFR-only row is
+  deleted from `taxonomy://APPLICABILITY`, because an End-User feature had no legal prefix for,
+  say, an accessibility criterion. That removes a rule instead of adding a token. The TDD agent
+  writes no test for a block whose `Verified by` names another checker.
+- **`AC-PERF`'s Core Web Vitals budget names the standard's band, not numbers:** "LCP, INP and
+  CLS in the 'good' band at the 75th percentile", citing [web.dev](https://web.dev/articles/vitals),
+  which defines both. The registry already pins the standard, so no schema change is needed and
+  no number enters the task file. It is written for UI work only while `latency` is `enforce`
+  or `advise`. `latency` has no checker yet, so it can only be `advise` (QT8), and its
+  `Verified by` says it is not measured until `/sparkle:verify` reads Core Web Vitals (§ 11 D2,
+  Wave 4).
+- **`product.md`'s `[Uptime targets]` and `[Latency targets]` placeholders are gone.** One line
+  points at `quality.md`'s `availability-slo` and `latency`, so each number is written once.
+
+**The check:** `scripts/taxonomy-lint.sh` T-005, generalized. It reads every dimension's mode
+from `scripts/quality-topology-check.sh --effective`, which gains a sixth column, the
+registry's default mode, so the defaults and the overrides are still merged in one script. It
+fails a spec with no criterion for a raised dimension, and a criterion that names an unknown,
+`off` or `n/a` dimension, has no `Verified by`, or has a bare `n/a`. A `quality.md` that fails
+its own check fails the lint too. `/sparkle:spec` and the build phase gate pass the copy on
+`<metadata_branch>` with `--quality`, the copy the Spec Writer read.

@@ -270,6 +270,10 @@ requirement files (§ 3.3); new `context/api-llm-requirements.md` plus its load-
 **PR3 — ASVS citations on the existing security checklist** (§ 3.2) — citation-only edit to
 `build-standards-agent.md`'s Security Review section, no behavior change.
 
+*Done for `AC-PERF` in 18.12.0, as Phase 87 Wave 2 item 5 (`docs/quality-programme-design.md`
+§ 15): the budget names the standard's "good" band rather than numbers, and is written only
+while `latency` is `enforce` or `advise`.*
+
 **PR4 — `AC-PERF` actually emitted** by `spec-writer-agent.md` for UI-surface tasks (§ 3.5),
 plus the WCAG success-criterion citation surfaced from axe's existing `tags` field (§ 3.1) —
 grouped because both are "use data that's already there," not "build something new."

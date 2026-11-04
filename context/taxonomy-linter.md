@@ -4,14 +4,18 @@ The taxonomy lint gate is **`scripts/taxonomy-lint.sh`**, a Tier 0 check. It is 
 reading protocol, and no agent applies these rules by hand.
 
 ```bash
-bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh .sparkle/tasks/<slug>.md
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh [--quality <quality.md>] .sparkle/tasks/<slug>.md
 ```
+
+`--quality` is the project's quality topology, which T-005 reads. Left out, it is
+`.sparkle/quality.md` in the current directory, or the registry's defaults when there is
+none. `/sparkle:spec` and the build phase gate pass the copy on `<metadata_branch>`.
 
 | Exit | Meaning | Blocks? |
 |---|---|---|
 | `0` | PASS, or PASS WITH WARNINGS | No |
 | `1` | FAIL — one or more ERROR-severity violations | **Yes** |
-| `2` | Usage error, or `canonical-taxonomy.md` missing/unparseable | **Yes** |
+| `2` | Usage error, `canonical-taxonomy.md` missing/unparseable, or `scripts/quality-topology-check.sh` could not run (a `--quality` file that does not exist, say) | **Yes** |
 
 There is **no override flag**. Exit 2 blocks as surely as exit 1: a linter that cannot
 read its own allow-lists has not found the file clean, it has failed to look.
@@ -36,7 +40,7 @@ holds no second copy of them.
 | **T-002** | `Work Item Type` is exactly one of `taxonomy://WORK_ITEM_TYPE` — no trailing parentheticals | ERROR |
 | **T-003** | Every `#### AC-*` block has a `**Priority**` from `taxonomy://AC_PRIORITY` | ERROR |
 | **T-004** | Every `#### AC-*` block has all of Given / When / Then | WARNING |
-| **T-005** | An NFR task has `### Verification Method` with all of `taxonomy://VERIFICATION_METHOD_FIELDS` | ERROR |
+| **T-005** | An NFR task has `### Verification Method` with all of `taxonomy://VERIFICATION_METHOD_FIELDS`. Generalized (18.12.0): a spec has an AC block with `**Dimension**: <id>` and `**Verified by**:` for every dimension `quality.md` raises to `enforce` above its registry default; a criterion's dimension is a known id the topology sets to `enforce` or `advise`; its `Verified by` is not empty and not a bare `n/a`. A `quality.md` that fails its own check fails this too | ERROR |
 | **T-006** | `###` sub-headers under `## Specification` are in `taxonomy://SPEC_SECTION_HEADERS` | WARNING |
 | **T-007** | `###` sub-headers under `## Test Strategy` are in `taxonomy://TEST_STRATEGY_HEADERS` | WARNING |
 | **T-008** | Every AC prefix is legal in this file's `Work Item Type`, per `taxonomy://APPLICABILITY` | ERROR |
@@ -46,7 +50,7 @@ holds no second copy of them.
 **ERROR blocks `/sparkle:build` and the `/sparkle:spec` lint gate. WARNING is surfaced
 and does not block** — that split is the shipped behaviour and the script preserves it.
 
-### Five scope decisions, stated because the prose was ambiguous and code cannot be
+### Six scope decisions, stated because the prose was ambiguous and code cannot be
 
 1. **An AC declaration is line-anchored**: `#### AC-X-1:` (what `agents/spec-writer-agent.md`
    emits) or `- AC-X-1:` (hand-written shorthand). A mid-sentence mention of `AC-VERIFY-3`
@@ -77,6 +81,12 @@ and does not block** — that split is the shipped behaviour and the script pres
    wins, because it is the source of truth both the lint gate and
    `scripts/critique-paste-guard.sh` read — and the two must not disagree about what
    "canonical" means. Removing them from the allow-list is how a project opts out.
+6. **T-005's dimension half asks for criteria only in a file with a `## Specification`.** A
+   no-spec task has no acceptance criteria to carry one, and Scout already showed the human
+   that it drops `spec`. A dimension criterion found anywhere is still checked. Only the
+   dimensions a project *raised* need one: the seven enforced by default are checked by the
+   build every phase and get an evidence line each (`scripts/quality-evidence.sh`), so a
+   criterion for them would restate the pipeline (`docs/quality-programme-design.md` § 15).
 
 ---
 

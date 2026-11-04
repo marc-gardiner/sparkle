@@ -63,7 +63,10 @@ status: INITIALIZED
 
 <!-- One `#### AC-<TYPE>-<n>:` block each, with a Priority and a Given/When/Then
      body. The block form is load-bearing: T-003 and T-004 have nothing to check
-     in a one-line list item. AC-ENTRY and AC-HAPPY are End-User only (T-008). -->
+     in a one-line list item. AC-ENTRY and AC-HAPPY are End-User only (T-008).
+     Every dimension .sparkle/quality.md raises to enforce gets a block of its own,
+     with **Dimension**: <id> and **Verified by**: <checker | n/a — <reason>>, and
+     no threshold: T-005 fails the file without it (canonical-taxonomy.md). -->
 
 #### AC-ENTRY-1: [user can find the feature]
 **Priority**: MUST
