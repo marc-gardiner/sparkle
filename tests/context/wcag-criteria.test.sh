@@ -124,6 +124,12 @@ t "the walker carries axe's tags on each accessibility finding"
   run_cmd cat "$REPO_ROOT/agents/e2e-walker-agent.md"
   expect_out '"axe_tags"'
 
+# axe ships target-size (2.5.8, its only WCAG 2.2 AA rule) switched off. Without this
+# option the report claims a 2.2 AA target that one of its criteria is never checked for.
+t "the walker turns on target-size, which axe ships switched off"
+  run_cmd cat "$REPO_ROOT/agents/e2e-walker-agent.md"
+  expect_out "'target-size': { enabled: true }"
+
 t "the synthesizer reads this table to name the criterion"
   run_cmd cat "$REPO_ROOT/agents/e2e-synthesizer-agent.md"
   expect_out 'context/wcag-criteria.md'
