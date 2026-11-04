@@ -105,21 +105,15 @@ the error is surfaced rather than swallowed).
 
 ### 2b. Contract — only if `TECHNIQUES` names `contract`
 
-The phase's code sits on a service boundary: it calls another service, or serves an API
-others call. Break the agreement the way a real partner would — a field renamed, missing or
-of the wrong type, an unexpected null, an extra field where the schema is closed, an
-undeclared status code — and assert the code rejects it loudly or is tolerant by design.
+The phase's code calls another service or serves an API. Break the agreement the way a real
+partner would (a field renamed, missing or mistyped, an unexpected null, an undeclared status
+code) and assert the code rejects it loudly or tolerates it by design. 2a's rules hold.
 
-- If the contract is in a file (an OpenAPI or AsyncAPI file, a `.proto`, a GraphQL schema),
-  that file is the oracle: check the payload against it with the validator the project
-  already uses. Keep it a plain test against the file; Phase 91's spec-versus-code drift
-  test builds on it.
-- 2a's rules hold: the project's own libraries, no live service, only the boundary this
-  phase's diff touches. If it touches none (the task file named the boundary, this phase
-  did not reach it), write no contract candidate and leave `contract` out of `techniques_run`.
-- The step 3 variant is the validation or mapping removed, or the output changed so it no
-  longer matches the contract.
-- Log each candidate with `Technique: contract`.
+- A contract file (OpenAPI, AsyncAPI, `.proto`, GraphQL schema) is the oracle: validate the
+  payload against it with the project's own validator, as a plain test against the file.
+  Phase 91's spec-versus-code drift test builds on it.
+- If this phase's diff touches no boundary, write no candidate; leave `contract` out of `techniques_run`.
+- The step 3 variant is the validation or mapping removed. Log `Technique: contract`.
 
 ### 3. Prove each candidate discriminates (the bound — ROADMAP.md Phase 61)
 
