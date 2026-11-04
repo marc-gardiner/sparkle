@@ -3409,10 +3409,12 @@ Done in 18.3.0: the tool table covers eleven languages, `standards-template.md` 
 
 ### Wave 2 — The registry (in order, one PR each)
 
-Precondition: Wave 0 merged. Item 6 also needs Wave 1b.
+Precondition: Wave 0 merged. Item 6 also needs Wave 1b. Item 1 is done: every later item keeps
+`tests/quality/default-gates.test.sh` green (`bash tests/run.sh tests/quality/default-gates`). It
+pins the gates an unmodified project runs today, listed in `tests/quality/default-gates.tsv` by
+dimension. An item that moves a gate changes that row's site in the same PR; it never deletes a
+row.
 
-- [ ] **1. Pin today's behaviour first.** A test that records the set of gates an unmodified
-      project runs today. It must stay green through every later item in this wave.
 - [ ] **2. The registry and its validator.** A YAML closed set with the entry shape and the
       dimensions Wave 0 chose. `evidence` is `tier0`, `agent-lens` or `human-attested`. `cadence`
       is `per-phase`, `per-push`, `per-pr`, `nightly`, `weekly` or `release`, with defaults
@@ -3444,7 +3446,7 @@ Precondition: Wave 0 merged. Item 6 also needs Wave 1b.
       dimension it judges today (complexity, error handling, type safety, observability, API
       docs, journey compliance, naming, change scope), plus Wave 1b's checklists. Use a stopgap
       loader until Phase 56 builds the real one. Acceptance: the agent file is shorter, and item
-      1's test is still green.
+      1's test (`tests/quality/default-gates.test.sh`) is still green.
 - [ ] **7. Prove it on the fixture.** Give Hello World two topologies, a small CLI and a UI plus
       an API. An `enforce` dimension with no checker fails at plan time; an `off` dimension shows
       as "not covered". `skills/benchmark-compare` shows no cost regression for the default
@@ -3564,7 +3566,8 @@ a wave session runs": do the next item in this track as one PR, then stop.
 
 ```text
 Run ROADMAP.md Phase 87, Wave 2 (the registry). Follow the phase's "How a wave session runs": do
-the lowest-numbered item still listed as one PR, then stop. Item 1's test must stay green.
+the lowest-numbered item still listed as one PR, then stop. Item 1's test,
+tests/quality/default-gates.test.sh, must stay green.
 ```
 
 **Wave 3a, 3b, 3c** (can run at the same time, one session each)
