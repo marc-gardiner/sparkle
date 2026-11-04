@@ -3372,7 +3372,7 @@ changes them.
 Fault injection and the `TECHNIQUES` plumbing shipped in v18.4.0 (`scripts/adversarial-techniques.sh`;
 see `CHANGELOG.md`). A new technique adds a row to that script and a name to the guard's `TECHNIQUES` set.
 Contract testing, and property-based testing as a way to generate Step 2's candidates, shipped in
-v18.6.0.
+v18.8.0.
 
 - [ ] **Characterization testing**, keyed on Phase 60's `Technology` work-item type: the check
       that a framework upgrade did not change behaviour. It lands as a documented no-op until
@@ -3401,21 +3401,13 @@ Done in 18.3.0: the tool table covers eleven languages, `standards-template.md` 
 
 ### Wave 2 — The registry (in order, one PR each)
 
-Precondition: Wave 0 merged. Item 6 also needs Wave 1b. Item 1 is done: every later item keeps
-`tests/quality/default-gates.test.sh` green (`bash tests/run.sh tests/quality/default-gates`). It
+Precondition: Wave 0 merged. Item 6 also needs Wave 1b. Items 1 and 2 are done; item 2 is
+`context/quality-registry.yaml`, checked by `scripts/quality-registry-check.sh` (18.7.0). Every
+later item keeps `tests/quality/default-gates.test.sh` green (`bash tests/run.sh tests/quality/default-gates`). It
 pins the gates an unmodified project runs today, listed in `tests/quality/default-gates.tsv` by
 dimension. An item that moves a gate changes that row's site in the same PR; it never deletes a
 row.
 
-- [ ] **2. The registry and its validator.** A YAML closed set with the entry shape and the
-      dimensions Wave 0 chose. `evidence` is `tier0`, `agent-lens` or `human-attested`. `cadence`
-      is `per-phase`, `per-push`, `per-pr`, `nightly`, `weekly` or `release`, with defaults
-      (dependency and licence scans nightly, flake detection nightly, the mutation sweep weekly,
-      spec lint per PR) that a project may override. The default entries are today's seven
-      enforced dimensions plus Phase 64's five, each naming its standard. A Tier 0 validator fails
-      on a checker path that does not exist, a repeated `id`, one checker claimed by two
-      dimensions, or two entries both claiming to be the fallback (the same class of check as
-      `scripts/reference-guard.sh`). A check that Phase 88 lands is a natural `checker` entry.
 - [ ] **3. The per-project topology, and the `Standard` field.** Each dimension is `enforce`,
       `advise`, `off` or `n/a — <reason>`, with a target standard, in a new `.sparkle/quality.md`
       (Wave 0 record § 4). `product.md`'s `Assessed` NFR groups are deleted, and ignite moves any
@@ -3708,7 +3700,7 @@ disagree?):
       read: which operations are sensitive or critical, and server-side validation.
 - [ ] **Spec-versus-code drift as a test, not a checklist line.** Replace "matches implementation"
       with the contract test the file already describes (Prism proxy, lines 341-342). Build it
-      with Phase 63's contract-testing item rather than twice. That item shipped in 18.6.0:
+      with Phase 63's contract-testing item rather than twice. That item shipped in 18.8.0:
       `scripts/adversarial-techniques.sh` already notices a changed spec file (`openapi*`,
       `.proto`, `.graphql`) and names it in a `why: contract:` line, and the adversarial
       verifier's Step 2b uses that file as the oracle for the phase's own diff. This item makes

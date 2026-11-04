@@ -1,0 +1,759 @@
+# The quality registry: every quality dimension Sparkle knows, one entry each.
+# ROADMAP.md Phase 87, Wave 2 item 2. Decided in docs/quality-programme-design.md § 2 (the 53
+# ids) and § 3 (the entry's fields). The closed sets every field is checked against are
+# taxonomy://QUALITY_DIMENSIONS in context/canonical-taxonomy.md.
+#
+# Checked by scripts/quality-registry-check.sh (run by tests/scripts/quality-registry-check.test.sh
+# in CI). Nothing reads this file at run time yet; Wave 2 item 3 (.sparkle/quality.md, a
+# project's own choices) is the first reader.
+#
+# What an unmodified project gets is default_mode. It is `enforce` on exactly today's seven
+# enforced dimensions (§ 2's default topology), each listing as `checker` the gates pinned for it
+# in tests/quality/default-gates.tsv, so nothing changes until a project opts in. Phase 64's five
+# (accessibility, api-security, llm-security, latency, availability-slo) name a pinned standard
+# and default to `off`. The other 41 are legal ids, also `off`; one (technique-breadth) names a
+# checker that already exists, the rest have none yet.
+#
+# checker is a LIST because a dimension can have several gates (process-integrity has six). One
+# path still belongs to one dimension only: the validator fails a path two entries both list.
+#
+# Format: a strict subset of YAML, read by scripts/lib/quality-registry-parse.awk (no yq).
+# `  - id: ...` starts an entry, `    key: value` continues it, lists are inline [a, b], and
+# a `#` comment sits on its own line, never after a value. unit, threshold and direction stay
+# empty together while nothing measures a dimension.
+#
+# Pinned standards, checked 2026-11-03:
+#   OWASP ASVS 5.0.0                  https://github.com/OWASP/ASVS/releases/tag/v5.0.0_release (as agents/build-standards-agent.md cites it)
+#   WCAG 2.2 AA                       https://www.w3.org/TR/WCAG22/ (also context/wcag-criteria.md)
+#   OWASP API Security Top 10 2023    https://api-security.owasp.org/editions/2023/en/0x11-t10
+#   OWASP Top 10 for LLM Apps 2025    https://genai.owasp.org/llm-top-10/
+#   Apdex Technical Specification 1.1 https://en.wikipedia.org/wiki/Apdex (links the Apdex Alliance spec, V11)
+#   Core Web Vitals (LCP, INP, CLS)   https://web.dev/articles/vitals (INP replaced FID in 2024)
+#   Google SRE book, ch. 4 SLOs       https://sre.google/sre-book/service-level-objectives/
+# The latency and availability thresholds are the examples docs/nfr-quality-dimensions-design.md
+# § 4 gives (Apdex 0.85, SLO 99.5%); they are Sparkle's defaults, not the standards' own.
+
+dimensions:
+
+  # --- 1. behaves-correctly ---------------------------------------------------------------
+
+  - id: functional-correctness
+    family: behaves-correctly
+    asks: "Does the code do what its acceptance criteria say?"
+    applies_when: [always]
+    evidence: tier0
+    checker: [agents/build-tdd-agent.md, scripts/step-dropped.sh]
+    default_standard: "none — Sparkle's own TDD rule: a test per criterion, seen failing first"
+    default_mode: enforce
+    cadence: per-phase
+    unit: yes/no
+    threshold: "yes"
+    direction: higher
+
+  - id: functional-completeness
+    family: behaves-correctly
+    asks: "Is every behaviour the spec asks for built, not only the ones that got a test?"
+    applies_when: [always]
+    evidence: tier0
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: per-phase
+    unit:
+    threshold:
+    direction:
+
+  - id: solves-real-problem
+    family: behaves-correctly
+    asks: "Does the shipped work solve the problem its users actually have?"
+    applies_when: [always]
+    evidence: human-attested
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: release
+    unit:
+    threshold:
+    direction:
+
+  - id: regression-safety
+    family: behaves-correctly
+    asks: "Does everything that worked before still work?"
+    applies_when: [always]
+    evidence: tier0
+    checker: [agents/build-verifier-agent.md, context/affected-test-selection.md]
+    default_standard: "none — the project's own test suite"
+    default_mode: enforce
+    cadence: per-phase
+    unit: count
+    threshold: "0"
+    direction: lower
+
+  - id: data-integrity
+    family: behaves-correctly
+    asks: "Does stored data stay correct and consistent through every change?"
+    applies_when: [data-store]
+    evidence: agent-lens
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: per-phase
+    unit:
+    threshold:
+    direction:
+
+  - id: migration-safety
+    family: behaves-correctly
+    asks: "Can a schema or data migration run, and roll back, without losing data?"
+    applies_when: [data-store]
+    evidence: tier0
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: per-phase
+    unit:
+    threshold:
+    direction:
+
+  # --- 2. performs-and-scales -------------------------------------------------------------
+
+  # Two standards for two surfaces: Apdex for a service, Core Web Vitals for a UI
+  # (docs/nfr-quality-dimensions-design.md § 3.5). The default threshold is the Apdex one.
+  - id: latency
+    family: performs-and-scales
+    asks: "Does it respond fast enough for the people and systems that use it?"
+    applies_when: [ui, api]
+    evidence: tier0
+    checker: []
+    default_standard: "Apdex Technical Specification 1.1 (service, T=300ms); Core Web Vitals LCP/INP/CLS as of 2024 (UI)"
+    default_mode: off
+    cadence: per-phase
+    unit: ratio
+    threshold: "0.85"
+    direction: higher
+
+  - id: resource-use
+    family: performs-and-scales
+    asks: "Does it stay within its CPU, memory, size and energy budget?"
+    applies_when: [always]
+    evidence: tier0
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: per-phase
+    unit:
+    threshold:
+    direction:
+
+  - id: capacity-scalability
+    family: performs-and-scales
+    asks: "Does it keep working as load and data grow?"
+    applies_when: [api, data-store]
+    evidence: tier0
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: release
+    unit:
+    threshold:
+    direction:
+
+  - id: cost-efficiency
+    family: performs-and-scales
+    asks: "Does the built product cost what it should to run?"
+    applies_when: [always]
+    evidence: human-attested
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: release
+    unit:
+    threshold:
+    direction:
+
+  # --- 3. stays-up ------------------------------------------------------------------------
+
+  - id: availability-slo
+    family: stays-up
+    asks: "Does the service meet its availability target?"
+    applies_when: [api]
+    evidence: human-attested
+    checker: []
+    default_standard: "Service level objectives, Google SRE book ch. 4 (sre.google, read 2026-11-03)"
+    default_mode: off
+    cadence: release
+    unit: ratio
+    threshold: "0.995"
+    direction: higher
+
+  - id: fault-tolerance
+    family: stays-up
+    asks: "Does it fail gracefully when something it depends on fails?"
+    applies_when: [always]
+    evidence: agent-lens
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: per-phase
+    unit:
+    threshold:
+    direction:
+
+  - id: recoverability
+    family: stays-up
+    asks: "Can it be rolled back, or restored after data loss?"
+    applies_when: [always]
+    evidence: human-attested
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: release
+    unit:
+    threshold:
+    direction:
+
+  # The checklist's own "When it applies" narrows this to service code (requests, background
+  # jobs, calls to other services). The surface set has no `service` value, so the entry says
+  # `always` and the checklist keeps deciding, as it does today.
+  - id: observability
+    family: stays-up
+    asks: "Can the people running it see what it is doing, through logs, traces and metrics?"
+    applies_when: [always]
+    evidence: agent-lens
+    checker: [context/observability-checklist.md]
+    default_standard: "none — Sparkle's own checklist, context/observability-checklist.md"
+    default_mode: enforce
+    cadence: per-phase
+    unit: count
+    threshold: "0"
+    direction: lower
+
+  - id: operability
+    family: stays-up
+    asks: "Can someone who did not write it deploy, configure and run it?"
+    applies_when: [always]
+    evidence: agent-lens
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: per-phase
+    unit:
+    threshold:
+    direction:
+
+  # --- 4. protects-people-and-data --------------------------------------------------------
+
+  - id: code-security
+    family: protects-people-and-data
+    asks: "Is the code free of the known classes of security flaw?"
+    applies_when: [always]
+    evidence: agent-lens
+    checker: [agents/build-standards-agent.md, hooks/secrets-scan-guard.sh]
+    default_standard: "OWASP ASVS 5.0.0, Level 1; Level 2 for auth, payment or personal-data work"
+    default_mode: enforce
+    cadence: per-phase
+    unit: count
+    threshold: "0"
+    direction: lower
+
+  # Wave 1b's checklists. The standards agent loads them today, inside code-security's run, when
+  # the diff is API- or LLM-shaped; Wave 2 item 6 moves them into lenses the registry loads.
+  # Until then default_mode stays off, so the default topology is still today's seven.
+  - id: api-security
+    family: protects-people-and-data
+    asks: "Does the API resist the OWASP API Security Top 10 risks?"
+    applies_when: [api]
+    evidence: agent-lens
+    checker: [context/api-rest-requirements.md, context/api-graphql-requirements.md]
+    default_standard: "OWASP API Security Top 10 2023"
+    default_mode: off
+    cadence: per-phase
+    unit: count
+    threshold: "0"
+    direction: lower
+
+  - id: llm-security
+    family: protects-people-and-data
+    asks: "Does the model or agent integration resist the OWASP Top 10 for LLM Applications?"
+    applies_when: [llm]
+    evidence: agent-lens
+    checker: [context/api-llm-requirements.md, scripts/llm-surface.sh]
+    default_standard: "OWASP Top 10 for LLM Applications 2025"
+    default_mode: off
+    cadence: per-phase
+    unit: count
+    threshold: "0"
+    direction: lower
+
+  - id: supply-chain
+    family: protects-people-and-data
+    asks: "Are its dependencies free of known vulnerabilities?"
+    applies_when: [always]
+    evidence: tier0
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: nightly
+    unit:
+    threshold:
+    direction:
+
+  - id: licence-compliance
+    family: protects-people-and-data
+    asks: "Is every dependency's licence one the project allows?"
+    applies_when: [always]
+    evidence: tier0
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: nightly
+    unit:
+    threshold:
+    direction:
+
+  - id: privacy
+    family: protects-people-and-data
+    asks: "Is personal data collected, kept and logged only as the project allows?"
+    applies_when: [always]
+    evidence: agent-lens
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: per-phase
+    unit:
+    threshold:
+    direction:
+
+  - id: regulatory-compliance
+    family: protects-people-and-data
+    asks: "Does it meet the regulations it is subject to, such as GDPR, SOC 2 or HIPAA?"
+    applies_when: [always]
+    evidence: human-attested
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: release
+    unit:
+    threshold:
+    direction:
+
+  - id: safety
+    family: protects-people-and-data
+    asks: "Could it harm people, physically or otherwise?"
+    applies_when: [always]
+    evidence: human-attested
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: release
+    unit:
+    threshold:
+    direction:
+
+  # --- 5. usable-by-people ----------------------------------------------------------------
+
+  # The walker runs axe-core during /sparkle:verify, once per task, so the cadence is per-pr.
+  # context/wcag-criteria.md is the lens that names the WCAG criterion on each finding.
+  - id: accessibility
+    family: usable-by-people
+    asks: "Can people using assistive technology complete the journey?"
+    applies_when: [ui]
+    evidence: agent-lens
+    checker: [agents/e2e-walker-agent.md, context/wcag-criteria.md]
+    default_standard: "WCAG 2.2 AA (W3C Recommendation, 12 December 2024)"
+    default_mode: off
+    cadence: per-pr
+    unit: count
+    threshold: "0"
+    direction: lower
+
+  - id: usability
+    family: usable-by-people
+    asks: "Can people do their task without confusion or avoidable error?"
+    applies_when: [ui]
+    evidence: agent-lens
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: per-pr
+    unit:
+    threshold:
+    direction:
+
+  - id: ux-consistency
+    family: usable-by-people
+    asks: "Does the UI follow the project's own UX patterns?"
+    applies_when: [ui]
+    evidence: agent-lens
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: per-pr
+    unit:
+    threshold:
+    direction:
+
+  - id: internationalization
+    family: usable-by-people
+    asks: "Does it work in every language and locale it claims to support?"
+    applies_when: [ui]
+    evidence: agent-lens
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: per-pr
+    unit:
+    threshold:
+    direction:
+
+  - id: responsive-fit
+    family: usable-by-people
+    asks: "Does the UI work on every screen size and device it claims to support?"
+    applies_when: [ui]
+    evidence: agent-lens
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: per-pr
+    unit:
+    threshold:
+    direction:
+
+  - id: user-satisfaction
+    family: usable-by-people
+    asks: "Are the people using it getting what they came for?"
+    applies_when: [always]
+    evidence: human-attested
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: release
+    unit:
+    threshold:
+    direction:
+
+  # --- 6. fits-surroundings ---------------------------------------------------------------
+
+  # Spec lint (Phase 91's API linter) lands here, per-pr.
+  - id: interoperability
+    family: fits-surroundings
+    asks: "Does it keep its contracts with the systems it talks to?"
+    applies_when: [api]
+    evidence: tier0
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: per-pr
+    unit:
+    threshold:
+    direction:
+
+  - id: api-compatibility
+    family: fits-surroundings
+    asks: "Does a change keep existing API clients working?"
+    applies_when: [api]
+    evidence: tier0
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: per-pr
+    unit:
+    threshold:
+    direction:
+
+  - id: platform-support
+    family: fits-surroundings
+    asks: "Does it run on every browser and platform it claims to support?"
+    applies_when: [always]
+    evidence: tier0
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: release
+    unit:
+    threshold:
+    direction:
+
+  - id: portability
+    family: fits-surroundings
+    asks: "Can it be installed, or moved to a new environment, without rework?"
+    applies_when: [always]
+    evidence: tier0
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: release
+    unit:
+    threshold:
+    direction:
+
+  # --- 7. easy-to-change ------------------------------------------------------------------
+
+  - id: readability-complexity
+    family: easy-to-change
+    asks: "Is the code simple enough to read and change?"
+    applies_when: [always]
+    evidence: tier0
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: per-phase
+    unit:
+    threshold:
+    direction:
+
+  - id: structure-drift
+    family: easy-to-change
+    asks: "Does the code still follow the project's intended architecture?"
+    applies_when: [always]
+    evidence: agent-lens
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: per-phase
+    unit:
+    threshold:
+    direction:
+
+  - id: code-smells
+    family: easy-to-change
+    asks: "Is the code free of dead code, magic numbers and other smells?"
+    applies_when: [always]
+    evidence: agent-lens
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: per-phase
+    unit:
+    threshold:
+    direction:
+
+  - id: testability
+    family: easy-to-change
+    asks: "Can each part of the code be tested on its own?"
+    applies_when: [always]
+    evidence: agent-lens
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: per-phase
+    unit:
+    threshold:
+    direction:
+
+  - id: documentation-accuracy
+    family: easy-to-change
+    asks: "Do the project's docs still match what the code does?"
+    applies_when: [always]
+    evidence: tier0
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: per-pr
+    unit:
+    threshold:
+    direction:
+
+  - id: tech-debt-freshness
+    family: easy-to-change
+    asks: "Are dependencies current, and is known debt shrinking?"
+    applies_when: [always]
+    evidence: tier0
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: nightly
+    unit:
+    threshold:
+    direction:
+
+  - id: naming-glossary
+    family: easy-to-change
+    asks: "Does the code use the project's glossary terms consistently?"
+    applies_when: [always]
+    evidence: tier0
+    checker: [scripts/glossary-lint.sh]
+    default_standard: "none — the project's own c4-glossary.md"
+    default_mode: enforce
+    cadence: per-phase
+    unit: count
+    threshold: "0"
+    direction: lower
+
+  - id: team-comprehension
+    family: easy-to-change
+    asks: "Do the people on the team understand the code they own?"
+    applies_when: [always]
+    evidence: human-attested
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: release
+    unit:
+    threshold:
+    direction:
+
+  # --- 8. evidence-quality ----------------------------------------------------------------
+
+  # The per-phase mutation check. The weekly full-codebase sweep (Wave 4) is a second checker
+  # of this same dimension at another cadence; an entry has one cadence, so the sweep's
+  # `weekly` is recorded when it lands, not here.
+  - id: test-effectiveness
+    family: evidence-quality
+    asks: "Would the tests catch the code being broken?"
+    applies_when: [always]
+    evidence: tier0
+    checker: [agents/build-adversarial-verifier-agent.md, scripts/adversarial-guard.sh]
+    default_standard: "none — Sparkle's own per-phase mutation and edge-case check"
+    default_mode: enforce
+    cadence: per-phase
+    unit: yes/no
+    threshold: "yes"
+    direction: higher
+
+  - id: diff-coverage
+    family: evidence-quality
+    asks: "Are the lines this change wrote covered by a test?"
+    applies_when: [always]
+    evidence: tier0
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: per-phase
+    unit:
+    threshold:
+    direction:
+
+  - id: flake-detection
+    family: evidence-quality
+    asks: "Do the tests give the same answer on every run?"
+    applies_when: [always]
+    evidence: tier0
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: nightly
+    unit:
+    threshold:
+    direction:
+
+  # scripts/adversarial-techniques.sh chooses the techniques Step 8b runs (Wave 1a); the techniques
+  # themselves run inside test-effectiveness's checker.
+  - id: technique-breadth
+    family: evidence-quality
+    asks: "Were the testing techniques this change needs used: property, contract, fault injection, characterization?"
+    applies_when: [always]
+    evidence: agent-lens
+    checker: [scripts/adversarial-techniques.sh]
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: per-phase
+    unit:
+    threshold:
+    direction:
+
+  - id: traceability
+    family: evidence-quality
+    asks: "Can each requirement be traced to the test that proves it?"
+    applies_when: [always]
+    evidence: tier0
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: per-phase
+    unit:
+    threshold:
+    direction:
+
+  - id: review-quality
+    family: evidence-quality
+    asks: "Did the human at the gate actually review the change?"
+    applies_when: [always]
+    evidence: human-attested
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: per-pr
+    unit:
+    threshold:
+    direction:
+
+  - id: delivery-health
+    family: evidence-quality
+    asks: "How fast, and how safely, does change reach users?"
+    applies_when: [always]
+    evidence: tier0
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: weekly
+    unit:
+    threshold:
+    direction:
+
+  - id: process-integrity
+    family: evidence-quality
+    asks: "Did every required step actually run, in order, and leave its record?"
+    applies_when: [always]
+    evidence: tier0
+    checker: [scripts/commit-guard.sh, scripts/phase-approval-check.sh, scripts/investigation-guard.sh, scripts/pr-body-guard.sh, hooks/protected-branch-guard.sh, hooks/dispatch-record.sh]
+    default_standard: "none — Sparkle's own process gates"
+    default_mode: enforce
+    cadence: per-phase
+    unit: yes/no
+    threshold: "yes"
+    direction: higher
+
+  # --- 9. ai-specific ---------------------------------------------------------------------
+
+  - id: output-accuracy-evals
+    family: ai-specific
+    asks: "Does the model's output pass its evals?"
+    applies_when: [llm]
+    evidence: tier0
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: per-pr
+    unit:
+    threshold:
+    direction:
+
+  - id: grounding
+    family: ai-specific
+    asks: "Is the model's output grounded in its sources, not invented?"
+    applies_when: [llm]
+    evidence: agent-lens
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: per-pr
+    unit:
+    threshold:
+    direction:
+
+  - id: fairness-transparency
+    family: ai-specific
+    asks: "Is the model fair to the people it affects, and open about how it decides?"
+    applies_when: [llm]
+    evidence: human-attested
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: release
+    unit:
+    threshold:
+    direction:
+
+  - id: model-cost-drift
+    family: ai-specific
+    asks: "Do the model's cost and behaviour stay within bounds over time?"
+    applies_when: [llm]
+    evidence: tier0
+    checker: []
+    default_standard: "none — not chosen yet"
+    default_mode: off
+    cadence: nightly
+    unit:
+    threshold:
+    direction:

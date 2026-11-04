@@ -15,6 +15,7 @@
 #   taxonomy://VERDICT
 #   taxonomy://FINDING_SEVERITY
 #   taxonomy://SCOUT_TASK_FIELDS
+#   taxonomy://QUALITY_DIMENSIONS
 #
 # Version: 1.0 (this file's own version, not the plugin's)
 # How to extend: amend this file — see § Project Extension Block.
@@ -387,6 +388,104 @@ EFFORT VALUES (exact strings, case-sensitive):
 ```
 
 `max` is not in the set: no task runs at it by default.
+
+---
+
+## `taxonomy://QUALITY_DIMENSIONS` — Quality Dimensions and the Registry's Fields
+
+The quality programme's closed set (ROADMAP.md Phase 87, decided in
+`docs/quality-programme-design.md` § 2 and § 3). Every dimension id a project, a task file or a
+checker may name is one of the 53 below. `context/quality-registry.yaml` holds one entry per id;
+`scripts/quality-registry-check.sh` reads these blocks at run time and fails an entry with an
+unknown id, family, field or value. A dimension with no checker is still a legal id. Renaming one
+is a visible change to this block, never a quiet edit.
+
+Families 1-7 follow [ISO/IEC 25010:2023](https://www.iso.org/standard/78176.html) loosely; 8
+(quality of the evidence) and 9 (AI-specific) are Sparkle's own.
+
+```
+FAMILIES AND THEIR IDS (the family first, then its ids; exact strings):
+  behaves-correctly          functional-correctness functional-completeness solves-real-problem regression-safety data-integrity migration-safety
+  performs-and-scales        latency resource-use capacity-scalability cost-efficiency
+  stays-up                   availability-slo fault-tolerance recoverability observability operability
+  protects-people-and-data   code-security api-security llm-security supply-chain licence-compliance privacy regulatory-compliance safety
+  usable-by-people           accessibility usability ux-consistency internationalization responsive-fit user-satisfaction
+  fits-surroundings          interoperability api-compatibility platform-support portability
+  easy-to-change             readability-complexity structure-drift code-smells testability documentation-accuracy tech-debt-freshness naming-glossary team-comprehension
+  evidence-quality           test-effectiveness diff-coverage flake-detection technique-breadth traceability review-quality delivery-health process-integrity
+  ai-specific                output-accuracy-evals grounding fairness-transparency model-cost-drift
+```
+
+Every registry entry carries every field below, once.
+
+```
+REGISTRY FIELDS:
+  id                 one of the ids above, once in the file
+  family             the family that id sits under above
+  asks               the one-line question the dimension answers
+  applies_when       inline list from SURFACE VALUES; `always` stands alone
+  evidence           one of EVIDENCE VALUES
+  checker            inline list of paths, from the plugin root, to the scripts, agents or lenses that check it; [] when nothing does yet. A path belongs to one dimension only
+  default_standard   a named external standard with its version pinned, or `none — <reason>`
+  default_mode       one of MODE VALUES: what a project with no .sparkle/quality.md gets
+  cadence            one of CADENCE VALUES; a project may override it
+  unit               one of UNIT VALUES; empty, with threshold and direction, while nothing measures it
+  threshold          a default only; a project may override it
+  direction          one of DIRECTION VALUES
+```
+
+```
+OPTIONAL FIELDS:
+  fallback           `true` on the entry that applies when no other entry owns a path; at most one entry, and none yet
+```
+
+```
+SURFACE VALUES (exact strings, case-sensitive):
+  ui           the project has a rendered user interface
+  api          the project serves an API
+  llm          the project calls a model or runs an agent loop
+  data-store   the project stores data it owns
+  always       every project
+```
+
+```
+EVIDENCE VALUES (exact strings, case-sensitive):
+  tier0            a script or a test run decides, pass or fail
+  agent-lens       an agent judges by reading, against a written checklist
+  human-attested   a named person signs off, with a linked artefact
+```
+
+```
+MODE VALUES (exact strings, case-sensitive):
+  enforce   checked, and a failure blocks
+  advise    checked and reported; never blocks
+  off       not checked; shown as not covered
+  n/a       does not apply; a project's topology gives the reason
+```
+
+```
+CADENCE VALUES (exact strings, case-sensitive):
+  per-phase   every /sparkle:build phase
+  per-push    every push
+  per-pr      every pull request
+  nightly     once a night
+  weekly      once a week
+  release     at each release
+```
+
+```
+UNIT VALUES (exact strings, case-sensitive):
+  ms       milliseconds
+  count    how many (findings, failures, violations)
+  ratio    a number from 0 to 1
+  yes/no   passed or did not
+```
+
+```
+DIRECTION VALUES (exact strings, case-sensitive):
+  higher   more is better
+  lower    less is better
+```
 
 ---
 
