@@ -266,6 +266,26 @@ rename still carries the old names; this check finds them so `--normalize` can m
   --normalize to move .sparkle/uat/ to .sparkle/e2e/`.
 - None of the above found → GREEN.
 
+### C16: mutation config present
+
+Reports whether the project has set up a whole-codebase mutation sweep. **ℹ INFO in every
+case, never YELLOW or RED, and never GREEN either**: a sweep is an occasional diagnostic aimed at
+a suspect module, not a gate, and the adversarial verifier mutation-tests every phase's own diff
+without one. A missing config is not a defect, so this check has nothing to fail.
+
+- Read `**Config path**:` and `**Baseline set**:` under `### Mutation Testing` in
+  `.sparkle/standards.md` (Grep). A bracketed template placeholder counts as not recorded.
+- Recorded → check the path exists (Glob):
+  - present → ℹ INFO, `mutation config at <path>, baseline set <date>` (or `no baseline date
+    recorded`).
+  - absent → ℹ INFO, `standards.md names <path> for mutation config, but it is not there`.
+- Not recorded → look for the files in the **Config file** column of the Step 1 tool table in
+  `${CLAUDE_PLUGIN_ROOT}/agents/build-adversarial-verifier-agent.md` (Glob for a file; Grep the
+  build file for a section or plugin name, such as `[tool.mutmut]` or `pitest-maven`):
+  - found → ℹ INFO, `found <path> — record it under ### Mutation Testing in standards.md`.
+  - none → ℹ INFO, `no mutation baseline established — a one-off sweep on a suspect module sets
+    one`.
+
 ---
 
 ## Output Format
@@ -288,6 +308,7 @@ SPARKLE DOCTOR
   C13 context weight ................. GREEN
   C14 glossary staleness ............. ℹ INFO  (no glossary yet — run /sparkle:c4)
   C15 pre-rename E2E paths ........... GREEN
+  C16 mutation config ................ ℹ INFO  (no mutation baseline established)
 
 DOCTOR: 6 green, 2 yellow, 1 red
 ```

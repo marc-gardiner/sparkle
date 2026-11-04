@@ -1,0 +1,254 @@
+# The quality programme: decisions
+
+**Status**: Decided. Nothing below is built yet. This is the Wave 0 record for `ROADMAP.md`
+Phase 87, which every later wave reads first.
+**Date**: 2026-11-03
+**Decided by**: Marc, one question at a time, each shown with its options and a recommendation.
+Marc took the recommendation on every question except one: § 4, where the topology lives.
+**Sources**: `docs/quality-dimensions-coverage.md` (the 52 dimensions),
+`docs/adversarial-technique-gating-design.md` (§ 9 D1-D4), `docs/nfr-quality-dimensions-design.md`
+(§ 7 D1-D4), `docs/quality-engineering-strategy.md`.
+
+---
+
+## At a glance
+
+| # | Question | Decision |
+|---|---|---|
+| 1 | Where acceptance criteria live (was Phase 98) | Split by kind. Behaviour criteria stay in the task file (or the universe, when opted in). Quality targets live only in the topology |
+| 2 | The dimension list | All 52, as a closed set of 53 ids (data integrity splits in two). No persistence family |
+| 3 | The registry entry | The field list as proposed. `threshold` is a default a project may override |
+| 4 | 87 D1: where the topology lives | A new `.sparkle/quality.md`. `product.md`'s NFR groups are deleted, and their content moves into it |
+| 5 | 87 D2: does `advise` ever block | Never |
+| 6 | 87 D3: `n/a` and `human-attested` | Anyone may set either, with a reason or a named attester. The Trust Package shows each one, and marks self-attestation |
+| 7 | 87 D4: when `applies_when` misfires | Security dimensions fail closed, the rest fail open. Every resolution is logged |
+| 8 | 90: the CI generator | Run by `/sparkle:ignite`, drift reported by `/sparkle:doctor`. Git history is the cadence log. A failed scheduled run opens a GitHub issue |
+| 9 | 92: the sparkle profile | Readings on the metadata branch. Stale at twice the cadence. No public badge |
+| 10 | Adversarial record D1-D4 | All four recommendations accepted |
+| 11 | NFR record D1-D4 | D1 is already settled by Phase 101. D2-D4 recommendations accepted |
+| 12 | What characterization costs | Unit level in the session, integration level in CI |
+| 13 | Each testing technique, in or out | All seven in, each with an owner (§ 13) |
+
+---
+
+## 1. Where acceptance criteria live (was Phase 98)
+
+**Today, three things each say what "done" means:**
+
+| | Written where | Written by | Read by | Checked by |
+|---|---|---|---|---|
+| Acceptance criteria | The task file, `### Acceptance Criteria` under `## Specification` | Spec Writer, to `context/acceptance-criteria-requirements.md`, with prefixes from `taxonomy://AC_PREFIX` | TDD agent (one test per criterion), Trust Package | `scripts/taxonomy-lint.sh` |
+| Story Complete universe nodes | `universe/<slug>/`, opt-in through `universe_path` | The project's own process | `scripts/spec-gate.sh` | `nsm-validate`, through `spec-gate.sh` |
+| Dimension targets | Nowhere yet. The nearest thing is `product.md`'s `Assessed` NFR groups | A human, by hand | Only the Spec Writer, as background ("not assessed" when `no`) | Nothing |
+
+**The overlap:** a quality criterion (an `AC-VERIFY` threshold, or a future `AC-PERF` budget) and a
+dimension target can state the same number in two places, and the two drift apart.
+
+**Decision: split by kind.**
+
+- **Behaviour** ("the user can do X") stays where it is today: the task file. When a project has
+  opted in to Story Complete, the universe holds it. A project with no universe loses nothing.
+- **Quality** ("fast enough", "WCAG 2.2 AA") lives only in the topology (§ 4). A quality criterion
+  in a task file names the dimension id and does not restate the threshold. The checker reads the
+  threshold from the topology, so the number is written in one place.
+- No new file type for criteria.
+
+**What it changes:** Wave 2 item 5 writes `enforce` dimensions into the task file as criteria
+that name a dimension id. Plan lint (T-005, generalized) checks the id exists in the topology.
+
+## 2. The dimension list
+
+**Decision:** all 52 dimensions in `docs/quality-dimensions-coverage.md` become a closed set, in
+`context/canonical-taxonomy.md`'s style, so a linter can reject an unknown id. A dimension with no
+checker is still a legal id: a project sets it `off` or `n/a`, and the profile shows it as "not
+covered". Listing every id now means nobody invents one later. The 52 become **53 ids**, because
+"Data integrity and migrations" splits into `data-integrity` and `migration-safety`.
+
+**No persistence family.** Skill Bill's review areas have one, and the 52 do not. Its concerns
+sit in family 1 (`data-integrity`, `migration-safety`) and family 3 (`recoverability`).
+
+**Families.** 1-7 follow [ISO/IEC 25010:2023](https://www.iso.org/standard/78176.html) loosely, as
+the coverage doc does. 8 (quality of the evidence) and 9 (AI-specific) are Sparkle's own; the
+standard covers neither.
+
+| Family | Ids |
+|---|---|
+| 1 `behaves-correctly` | `functional-correctness`, `functional-completeness`, `solves-real-problem`, `regression-safety`, `data-integrity`, `migration-safety` |
+| 2 `performs-and-scales` | `latency`, `resource-use`, `capacity-scalability`, `cost-efficiency` |
+| 3 `stays-up` | `availability-slo`, `fault-tolerance`, `recoverability`, `observability`, `operability` |
+| 4 `protects-people-and-data` | `code-security`, `api-security`, `llm-security`, `supply-chain`, `licence-compliance`, `privacy`, `regulatory-compliance`, `safety` |
+| 5 `usable-by-people` | `accessibility`, `usability`, `ux-consistency`, `internationalization`, `responsive-fit`, `user-satisfaction` |
+| 6 `fits-surroundings` | `interoperability`, `api-compatibility`, `platform-support`, `portability` |
+| 7 `easy-to-change` | `readability-complexity`, `structure-drift`, `code-smells`, `testability`, `documentation-accuracy`, `tech-debt-freshness`, `naming-glossary`, `team-comprehension` |
+| 8 `evidence-quality` | `test-effectiveness`, `diff-coverage`, `flake-detection`, `technique-breadth`, `traceability`, `review-quality`, `delivery-health`, `process-integrity` |
+| 9 `ai-specific` | `output-accuracy-evals`, `grounding`, `fairness-transparency`, `model-cost-drift` |
+
+The ids are the names Wave 2 item 2 builds the registry with. A rename after that point is a
+visible taxonomy change, not a quiet edit.
+
+**The default topology** (what an unmodified project gets) is today's seven enforced dimensions:
+`functional-correctness`, `regression-safety`, `observability` (only when the diff touches
+service code), `code-security`, `naming-glossary`, `test-effectiveness`, `process-integrity`.
+The registry's default entries add Phase 64's five, each naming its standard: `accessibility`,
+`api-security`, `llm-security`, `latency`, `availability-slo`.
+
+## 3. The registry entry
+
+**Decision: the field list as proposed, decided once.**
+
+| Field | Meaning |
+|---|---|
+| `id` | One of § 2's ids |
+| `family` | One of § 2's nine families |
+| `asks` | The one-line question the dimension answers |
+| `applies_when` | The detected surface it needs: `ui`, `api`, `llm`, `data-store`, or `always` |
+| `evidence` | `tier0`, `agent-lens` or `human-attested` |
+| `checker` | A path to the script, agent or lens that checks it. Empty when nothing does yet |
+| `default_standard` | A named, pinned external standard, or `none — <reason>` |
+| `default_mode` | `enforce`, `advise`, `off` or `n/a` |
+| `cadence` | `per-phase`, `per-push`, `per-pr`, `nightly`, `weekly` or `release` |
+| `unit` | What a reading is measured in (`ms`, `count`, `ratio`, `yes/no`) |
+| `threshold` | **A default only.** A project's topology may override it. The profile marks an override set below the default |
+| `direction` | `higher` or `lower` is better |
+
+**The `applies_when` resolution order:** an entry that owns a path beats the generic fallback, and
+content signals (an import, a file type) break ties. This is Skill Bill's rule. Only one entry may
+claim to be the fallback; the Wave 2 validator fails on two.
+
+## 4. 87 D1: where the topology lives
+
+**Decision: a new `.sparkle/quality.md`.** It holds one entry per dimension the project has a
+view on: its mode (`enforce`, `advise`, `off`, or `n/a — <reason>`), its standard, and any
+threshold override. The machine-read part is a YAML block, the shape the coverage doc sketched.
+(Recommended was a `## Quality` block in `sparkle-config.md`. Marc chose a file of its own.)
+
+**`product.md`'s `Assessed` NFR groups are deleted** from `templates/product-template.md`.
+`/sparkle:ignite` moves any group a project filled in into a `quality.md` entry. The Spec Writer
+reads `quality.md` instead of the groups. That leaves one place that says what the quality
+targets are, and it removes a section only one agent read, as background.
+
+**What it changes:** Wave 2 item 3 adds `quality.md` to the Sparkle structure
+(`context/sparkle-manifest.md`, the template set, `CLAUDE.md`'s tree) and does the move out of
+`product.md`. `/sparkle:doctor`'s placeholder count stops counting `Assessed: no` groups.
+
+## 5. 87 D2: does `advise` ever block (also 90 D3, 91 D2)
+
+**Decision: never.** An `advise` dimension reports, locally and in CI, and fails nothing. To make
+a dimension block, set it to `enforce`. Two modes with two clear meanings, and no mode that
+changes itself.
+
+## 6. 87 D3: who may set `n/a`, and who may attest (also 92 D3)
+
+**Decision:**
+
+- **Anyone may set `n/a`, but it needs a written reason.** The Trust Package shows every `n/a`
+  and its reason at the human gate, where the reviewer can challenge it.
+- **A project's own author may attest a `human-attested` dimension**, with a named attester and a
+  linked artefact, or the attestation is a rubber stamp. When the attester is also the PR's
+  author, the Trust Package marks it `self-attested`. Solo projects keep working, and a reviewer
+  can see what nobody else checked.
+
+## 7. 87 D4: when `applies_when` misfires
+
+**Decision, as already on record:** security dimensions (family 4) fail closed. When the surface
+is uncertain, the check runs. Every other dimension fails open: it skips, and the skip is logged.
+Every resolution, whichever way it goes, is logged in the phase record, so a wrong call can be
+seen and fixed.
+
+## 8. Phase 90: the generated CI
+
+**Decision:**
+
+- **When it runs.** `/sparkle:ignite` runs the generator at setup and whenever it changes the
+  topology. `/sparkle:doctor` reports drift between `quality.md` and the workflows, with a
+  one-line fix, as it already does for `sparkle-metadata-sync.yml`. No new command.
+- **Who changes a cadence.** Anyone, by editing `quality.md`. Its git history is the log, so
+  there is no separate log file.
+- **Where a failed scheduled run reports.** A GitHub issue, one per failing dimension. A repeat
+  failure updates the open issue and does not open a new one, and the next passing run closes
+  it. A red check on the default branch is easy to miss, and the rolling `chore/sparkle-admin` PR
+  may not exist. GitHub's
+  [`schedule` event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)
+  runs on the default branch only, and is turned off after 60 days without activity in a public
+  repo; the generated workflows have to allow for that.
+
+## 9. Phase 92: the sparkle profile
+
+**Decision:**
+
+- **Where readings are stored.** On the metadata branch. Per-phase readings already live there, in
+  each task's `## Trust Ledger`. Scheduled CI readings are appended to a readings file there, the
+  way `scripts/futures-ledger.sh` appends one structural reading per closed task. Recomputing from
+  CI runs is out: artifacts expire, and the history goes with them.
+- **How stale is too stale.** Twice the dimension's cadence, set in the registry. A stale reading
+  is drawn hollow and counts as not met.
+- **Shown in public?** No. A single "sparkles: yes/no" badge is a composite score, which the
+  programme rules out.
+
+## 10. The adversarial record's open decisions (`docs/adversarial-technique-gating-design.md` § 9)
+
+All four recommendations accepted:
+
+- **D1:** the fault-injection and contract triggers are the keyword grep over the diff and task
+  file. Every resolution is logged; revisit only if the benchmark shows a real false rate.
+- **D2:** fault injection is written by hand with the stack's own mocking library. No new
+  dependency. Scoped to the seam the phase added.
+- **D3:** the `characterization` row lands now, as a documented no-op keyed on Phase 60's
+  `Technology` type.
+- **D4:** no AV7 check yet. `techniques_run` in the return contract and the Trust Ledger makes a
+  skipped technique visible; gating it is its own later change.
+
+## 11. The NFR record's open decisions (`docs/nfr-quality-dimensions-design.md` § 7)
+
+- **D1, does a UI task's gate need a finished E2E walk: already settled by Phase 101.** The
+  record wanted this decided with Phase 67, which shipped in 8.0.0. Phase 101 then made
+  `/sparkle:verify` required: `/sparkle:close` needs a verify report, or a reason Scout recorded
+  for dropping verify, shown to the human in its own row. A UI task already runs the walk. No new
+  gate.
+- **D2, where performance is measured:** backend Apdex is one more command
+  `build-verifier-agent` runs at Step 7. UI Core Web Vitals are measured during
+  `/sparkle:verify`'s E2E walk, which already has the live page. This is where Wave 4's last item
+  puts them.
+- **D3, the LLM-surface trigger:** the same answer as the adversarial record's D1: a heuristic
+  over facts about the diff, every resolution logged.
+- **D4, `AC-PERF`:** no `APPLICABILITY` row. It stays legal in both work-item types, per
+  `canonical-taxonomy.md` § 5 ("add a row to constrain a token"). **One correction to the record:**
+  `taxonomy://AC_PREFIX` labels `AC-PERF` "Project extension; NOT auto-generated", although the
+  linter already accepts it. Wave 2 item 5 relabels it Sparkle-native, generated for UI work. That
+  is a data change, not linter logic.
+
+## 12. What characterization testing costs
+
+Characterization runs the tests at the base ref and at head and compares the results. That's
+cheap for unit tests. When a framework upgrade touches an integration suite, it is expensive,
+because nearly every test counts as affected.
+
+**Decision:**
+
+- **In the build session:** the affected unit-level tests (`context/affected-test-selection.md`),
+  at both refs.
+- **Integration level:** at the `per-pr` CI cadence (Wave 3b). Until 3b lands, it reads "not
+  covered".
+- **If the base ref cannot build** (for example, the old dependencies no longer install), the
+  pass records `n/a — <reason>` rather than failing.
+
+It fires only on `Technology` tasks (Phase 60).
+
+## 13. Each testing technique, in or out (was Phase 63's last item)
+
+All seven are in. Each one's home is recorded here, so none of them is proposed again from
+scratch.
+
+| Technique | Where it plugs in | Owner | Reports to | Wave |
+|---|---|---|---|---|
+| Mutation, per phase | Build Step 8b | `build-adversarial-verifier-agent` | `scripts/adversarial-guard.sh`, Trust Ledger | shipped (Phase 61) |
+| Mutation, full sweep | Weekly CI, aimed at a suspect module | CI job | Score report kept as a CI artifact | 4 |
+| Fault injection | Step 8b, when `TECHNIQUES` names it | `build-adversarial-verifier-agent` | `adversarial-guard.sh` (`Technique:` field) | 1a |
+| Contract | Step 8b, when `TECHNIQUES` names it | `build-adversarial-verifier-agent` | `adversarial-guard.sh` | 1a |
+| Characterization | Step 8b on `Technology` tasks; integration level in CI | `build-adversarial-verifier-agent` | `adversarial-guard.sh` | 1a (no-op until Phase 60) |
+| Property-based | Generates Step 8b's candidates when the stack already has a framework. Not a pass of its own | `build-adversarial-verifier-agent` | Same proof as any candidate (AV3/AV4) | 1a |
+| Diff coverage | Beside Step 7, or a Tier 0 script gate | `build-verifier-agent` or a script | Trust Ledger evidence line | 3a |
+| Flake detection | Nightly CI (it re-runs the suite many times) | CI job | The § 8 GitHub issue | 3a |
+
+Diff coverage and flake detection are facts about a test run, not attacks, so they are not the
+adversarial agent's job. `docs/adversarial-technique-gating-design.md` § 5 gives the reasoning.
