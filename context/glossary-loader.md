@@ -5,8 +5,8 @@ Five commands hand their agents the project's canonical vocabulary before any wr
 This file is the procedure. Each command's own file says only what differs for it: the
 **scope**, **who receives the block**, and **where to look for new terms** afterwards.
 
-It is the **ratification path** the build-time enforcement (`agents/build-standards-agent.md`
-Step 0.5, `scripts/glossary-lint.sh`) points at for a genuinely new term.
+It is the **ratification path** the build-time enforcement (`context/lenses/naming-glossary.md`,
+`scripts/glossary-lint.sh`) points at for a genuinely new term.
 `NEW_TERMS_INTRODUCED:` is where a new term gets surfaced and, via
 `/sparkle:c4 --refresh-from glossary`, ratified into the glossary, instead of being blocked at
 review time with no way forward (ROADMAP.md Phase 16).

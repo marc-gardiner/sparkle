@@ -40,17 +40,18 @@ Use absolute paths or tool flags (e.g., `git -C [WORKTREE_PATH]`) instead of `cd
 
 ## Startup reads (batch — per ${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md)
 Your methodology is your **system prompt** (dispatched as `sparkle:build-standards-agent`) —
-already loaded; do NOT read it from disk. Batch any independent reads (the changed files,
-any `api-*-requirements.md`) into one parallel turn (Rule 1) — never one-per-turn. Do NOT
+already loaded; do NOT read it from disk. Run `scripts/quality-lenses.sh` first (your Step
+0.5), then batch any independent reads (the changed files, every lens it lists as `load`, any
+`api-*-requirements.md`) into one parallel turn (Rule 1) — never one-per-turn. Do NOT
 read `standards.md`; use the SYSTEM PATTERNS block provided below (Rule 2).
 
 [SYSTEM PATTERNS block here — you inject the standards.md excerpt (P3); do NOT re-read the file]
 
 Your output MUST include:
 1. Standards findings with file:line references
-2. Security Review section (code-level)
-3. Dependency Security Audit section
-4. Upgrade Recommendations (IN-SPRINT vs DEDICATED-TASK)
+2. The `Lenses:` list, every line quality-lenses.sh printed
+3. When the code-security lens loaded: the Security Review section (code-level), the
+   Dependency Security Audit, and the Upgrade Recommendations (IN-SPRINT vs DEDICATED-TASK)
 ```
 
 **LOOP LOGIC:**
@@ -94,4 +95,4 @@ After the Standards Agent completes, parse the Security Section from its output:
    - Log: "✅ Security review passed - no upgrades required"
 
 **Record for the trust ledger.** After this step settles, note for the phase's
-`## Trust Ledger` block (Step 10): `standards: {rule_violations_fixed: N, security: pass|blocking-<n>, deferred_upgrades: N, llm_surface: yes|no, observability: pass|blocking-<n>|n/a, naming: N|n/a}` (`llm_surface` is the agent's `scripts/llm-surface.sh` answer; `observability` is its Observability Summary verdict, `n/a` when it omitted the block because no service code changed; `naming` is its `Naming findings:` count, `n/a` when Step 0.5 did not run). `scripts/quality-evidence.sh` reads the last two for the `observability` and `naming-glossary` evidence lines.
+`## Trust Ledger` block (Step 10): `standards: {rule_violations_fixed: N, security: pass|blocking-<n>, deferred_upgrades: N, llm_surface: yes|no, observability: pass|blocking-<n>|n/a, naming: N|n/a}` (`llm_surface` is the agent's `scripts/llm-surface.sh` answer; `observability` is its Observability Summary verdict, `n/a` when it omitted the block because no service code changed; `naming` is its `Naming findings:` count, `n/a` when the naming-glossary lens did not run). `scripts/quality-evidence.sh` reads the last two for the `observability` and `naming-glossary` evidence lines.

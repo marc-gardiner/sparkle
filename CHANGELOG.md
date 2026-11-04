@@ -74,6 +74,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to 6. `sparkle-probe.test.sh` had the same `cd` shape and gets the same change. shellcheck
   SC2164 pointed at both.
 
+## [18.13.0] - 2026-11-04
+
+The standards agent no longer decides what to check. Its observability, naming, security and
+change-scope sections are now lenses, one file per quality dimension, and a script reads the
+project's quality topology to say which of them apply. A project that turns a dimension off
+stops being checked for it, and every report lists what was loaded and what was skipped, so a
+missing check shows. A project with no `quality.md` checks exactly what it checked before.
+ROADMAP.md Phase 87, Wave 2 item 6a; `docs/quality-programme-design.md` § 16.
+
+### Added
+
+- **`scripts/quality-lenses.sh`**, the stopgap lens loader. One line per lens: `load` or `skip`,
+  the path, the dimension, its effective mode and why. A lens loads when its dimension is
+  `enforce` or `advise`; an `advise` lens never blocks. A dimension that applies to only some
+  surfaces fails closed when it is a security one and open otherwise, until item 6b wires in
+  the surface facts. A `quality.md` that fails its own check exits 1. No override flags.
+  `tests/scripts/quality-lenses.test.sh`.
+- **Four lenses** in `context/lenses/`: `observability.md`, `naming-glossary.md`,
+  `code-security.md` (the ASVS checklist, the configuration anti-patterns, the dependency audit
+  and the Security Review report section) and `process-integrity.md` (change scope). Each is a
+  checker of its dimension in `context/quality-registry.yaml`.
+- **A `loaded` check in `tests/quality/default-gates.test.sh`**: the site runs the loader, and
+  the loader, on a project with no `quality.md`, lists the lens. One row per lens.
+
+### Changed
+
+- **`agents/build-standards-agent.md`** runs the loader as its Step 0.5, reads exactly the lenses
+  it lists, and copies the list into its report as `Lenses:`. The four sections moved out, so
+  the file is 231 lines shorter. The glossary check that was its Step 0.5 is now the naming
+  lens's Step 1. The Security, Observability and Naming summary lines are left out when their
+  lens was not loaded.
+- **Build Step 8a** (`context/build-steps/step8a-standards-check.md`) asks for the Security
+  Review sections only when the code-security lens loaded, and for the `Lenses:` list always.
+- **`tests/quality/default-gates.tsv`**: the observability checklist's and the glossary lint's
+  rows moved their site from the agent to the lens that now carries them.
+
 ## [18.12.0] - 2026-11-04
 
 A project's quality declaration now bites at plan time. When `.sparkle/quality.md` raises a

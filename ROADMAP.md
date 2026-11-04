@@ -3399,17 +3399,28 @@ item 3 is a project's `.sparkle/quality.md`, checked by `scripts/quality-topolog
 (18.9.0), and item 4 is one evidence line per dimension per phase, written by
 `scripts/quality-evidence.sh` (18.11.0; its decisions are `docs/quality-programme-design.md`
 § 14), and item 5 makes a raised dimension need a criterion in every spec, checked by
-`scripts/taxonomy-lint.sh` T-005 (18.12.0; § 15). Every
+`scripts/taxonomy-lint.sh` T-005 (18.12.0; § 15). Item 6a, the lens loader and the four lenses
+for dimensions enforced by default, is in 18.13.0 (§ 16). Every
 later item keeps `tests/quality/default-gates.test.sh` green (`bash tests/run.sh tests/quality/default-gates`). It
 pins the gates an unmodified project runs today, listed in `tests/quality/default-gates.tsv` by
 dimension. An item that moves a gate changes that row's site in the same PR; it never deletes a
 row.
 
-- [ ] **6. Move the standards agent's sections into lenses the registry loads.** One lens per
-      dimension it judges today (complexity, error handling, type safety, observability, API
-      docs, journey compliance, naming, change scope), plus Wave 1b's checklists. Use a stopgap
-      loader until Phase 56 builds the real one. Acceptance: the agent file is shorter, and item
-      1's test (`tests/quality/default-gates.test.sh`) is still green.
+- [ ] **6. Move the standards agent's remaining sections into lenses** (`context/lenses/`,
+      loaded by `scripts/quality-lenses.sh`; the mapping and the rules are
+      `docs/quality-programme-design.md` § 16). Acceptance for each: the agent file is shorter,
+      an unmodified project checks what it checked before, and
+      `tests/quality/default-gates.test.sh` is still green.
+  - [ ] **6b. The API and LLM checklists.** `api-security` (the REST and GraphQL OWASP lists)
+        and `llm-security` (`context/api-llm-requirements.md`) become lenses, both raised to
+        `enforce` by default. The loader gains the surface facts they need (the task file's API
+        flags, `scripts/llm-surface.sh`) in place of § 7's fail-closed rule, and settles the
+        registry's `fallback:` field.
+  - [ ] **6c. The remaining code-quality sections.** Complexity, error handling, the smells,
+        architecture, performance, 12-factor, API docs and journey compliance, each to its
+        § 16 dimension, whose default rises to `enforce` where its section can raise a Blocker
+        and to `advise` where it only raises Major. Each gains an evidence line in
+        `scripts/quality-evidence.sh`.
 - [ ] **7. Prove it on the fixture.** Give Hello World two topologies, a small CLI and a UI plus
       an API. An `enforce` dimension with no checker fails at plan time; an `off` dimension shows
       as "not covered". `skills/benchmark-compare` shows no cost regression for the default
