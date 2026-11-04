@@ -3393,21 +3393,15 @@ Done in 18.3.0: the tool table covers eleven languages, `standards-template.md` 
 
 ### Wave 2 — The registry (in order, one PR each)
 
-Precondition: Wave 0 merged. Item 6 also needs Wave 1b. Items 1 and 2 are done; item 2 is
-`context/quality-registry.yaml`, checked by `scripts/quality-registry-check.sh` (18.7.0). Every
+Precondition: Wave 0 merged. Item 6 also needs Wave 1b. Items 1 to 3 are done; item 2 is
+`context/quality-registry.yaml`, checked by `scripts/quality-registry-check.sh` (18.7.0), and
+item 3 is a project's `.sparkle/quality.md`, checked by `scripts/quality-topology-check.sh`
+(18.9.0). Every
 later item keeps `tests/quality/default-gates.test.sh` green (`bash tests/run.sh tests/quality/default-gates`). It
 pins the gates an unmodified project runs today, listed in `tests/quality/default-gates.tsv` by
 dimension. An item that moves a gate changes that row's site in the same PR; it never deletes a
 row.
 
-- [ ] **3. The per-project topology, and the `Standard` field.** Each dimension is `enforce`,
-      `advise`, `off` or `n/a — <reason>`, with a target standard, in a new `.sparkle/quality.md`
-      (Wave 0 record § 4). `product.md`'s `Assessed` NFR groups are deleted, and ignite moves any
-      filled-in group into it. `/sparkle:ignite` proposes defaults from the surfaces it detects. Add `**Standard**:` to
-      `### Verification Method` and to `taxonomy://VERIFICATION_METHOD_FIELDS`; T-005 already
-      checks that set, so this is a data change, not new logic, and `none — <reason>` is a legal
-      value. Reliability (an SLO) and backend performance (an Apdex target) are declared through
-      `Success metrics`, naming their standard.
 - [ ] **4. One evidence line per dimension per phase.** `dimension / checker / measured /
       threshold / verdict-or-skipped`, written to the task's `## Trust Ledger`.
       `context/close/trust-package.md` prints every dimension, skipped ones included, and computes

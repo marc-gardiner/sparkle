@@ -100,7 +100,6 @@ sed -E 's/[[:space:]]+$//' "$TEMPLATE" | grep -v '^[[:space:]]*$' | sort -u > "$
 in_template() { grep -qxF -- "$1" "$TPL_LINES"; }
 
 unfilled=0
-unassessed=0
 section=""
 declare -a REPORT
 
@@ -116,13 +115,6 @@ while IFS= read -r pair; do
       section="${section# }"
       ;;
   esac
-
-  # An explicitly-declared "not assessed" group is the GOOD state — it is a
-  # recorded fact, not a gap. Counted separately so the two never blur.
-  if [ "$line" = "**Assessed**: no" ]; then
-    unassessed=$((unassessed + 1))
-    continue
-  fi
 
   has_placeholder "$visible" || continue
   in_template "$line" || continue
@@ -142,7 +134,6 @@ if [ "$unfilled" -gt 0 ]; then
 else
   echo "VERDICT: no unfilled template lines"
 fi
-[ "$unassessed" -gt 0 ] && echo "  ($unassessed group(s) explicitly marked '**Assessed**: no' — recorded, not missing)"
 
 [ "$unfilled" -gt 0 ] && exit 1
 exit 0

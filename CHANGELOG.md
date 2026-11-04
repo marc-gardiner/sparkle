@@ -102,6 +102,68 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   section folds into the opening paragraph, and the reasons the session's gate already gives are
   pointed at rather than repeated. With Step 2c, the file goes from 203 to 210 lines.
 
+## [18.9.0] - 2026-11-04
+
+A project can now say which quality dimensions it holds itself to, in one file of its own,
+`.sparkle/quality.md`: per dimension `enforce`, `advise`, `off` or `n/a — <reason>`, with the
+standard it is measured against. A script checks the file against the registry, and
+`/sparkle:ignite` proposes entries from what the project is (a UI, an API, a model call, a data
+store) and writes them only when a human says yes. A project with no `quality.md` behaves
+exactly as before: the same seven dimensions are enforced. NFR tasks now name the standard
+their threshold comes from. ROADMAP.md Phase 87, Wave 2 item 3; `docs/quality-programme-design.md` § 4.
+
+### Added
+
+- **`templates/quality-template.md`, the shape of `.sparkle/quality.md`.** A `dimensions:` list
+  in the registry's YAML subset, one entry per dimension the project has a view on: `id` and
+  `mode` (required), and `standard`, `threshold` and `cadence` to replace the registry's
+  defaults. A dimension it does not list keeps its `default_mode`. A `## Notes` section holds
+  free text per dimension, which nothing parses. `context/sparkle-manifest.md` lists the file as
+  optional, and quality targets now live only there.
+- **`scripts/quality-topology-check.sh` (QT1-QT8).** Fails a file with an unreadable line or no
+  `dimensions:` list, an entry missing `id` or `mode`, a field outside
+  `taxonomy://QUALITY_DIMENSIONS`'s new TOPOLOGY FIELDS block, an unknown or repeated id, a mode
+  outside the closed set, `n/a` with no reason (or a reason on any other mode), an empty
+  standard or a bare `none`, a threshold on a dimension with no unit or one that does not fit
+  its unit, an unknown cadence, and `enforce` on a dimension nothing checks. It reports every
+  problem in one run, and on a pass prints the effective `enforce`, `advise` and `n/a` lists.
+  With no file it passes and prints the registry's seven. `--propose <surfaces>` prints the
+  entries ignite offers: every dimension that applies to a detected surface and has a checker,
+  as `enforce` with its pinned standard, with the ones nothing checks yet listed as comments. It
+  reads the registry and quality.md with `scripts/lib/quality-registry-parse.awk` and the closed
+  sets through `taxonomy_load_quality`, so nothing is parsed twice. No override flag.
+  `tests/scripts/quality-topology-check.test.sh`; `tests/mutants/quality-topology.tsv`.
+- **`/sparkle:ignite` proposes the topology** (`context/ignite/quality-topology.md`), on every
+  path: from the surfaces the flow already found, from the brownfield and refresh explorers'
+  new QUALITY block, and from any Non-Functional Requirements group an older `product.md` filled
+  in (Performance becomes `latency`, Security `code-security`, Accessibility `accessibility`, and
+  so on; each group's text is copied word for word into `## Notes`). It shows the whole file,
+  asks once, and on yes writes it, runs the check, and removes the old product.md section.
+- **`/sparkle:doctor` C17** runs the check: no file is INFO, a pass GREEN, a failure RED.
+
+### Changed
+
+- **`**Standard**:` is a required `### Verification Method` field** (`taxonomy://VERIFICATION_METHOD_FIELDS`,
+  four fields become five). T-005 already checks that set, so the linter gains no logic; its
+  message now counts the fields rather than saying "four". `none — <reason>` is legal. The task
+  template and the Spec Writer say how to declare an SLO or an Apdex target in `Success metrics`,
+  naming the dimension id (`availability-slo`, `latency`) and its standard. An NFR task file
+  written before this release, with no `Standard` line, now fails T-005 until the line is added.
+- **The Spec Writer reads `quality.md`** for a feature's NFR implications, instead of
+  `product.md`'s NFR groups: each `enforce` or `advise` dimension the feature touches, with its
+  standard and threshold; an `n/a` one with its reason; an `off` one as "not covered".
+  `/sparkle:spec`, `/sparkle:brainstorm` and the research framing agent read it too.
+- **`docs/quality-programme-design.md` § 3 now says `checker` is a list of paths**, which #247
+  made it.
+
+### Removed
+
+- **`product.md`'s Non-Functional Requirements groups** (`templates/product-template.md`, eight
+  groups behind `**Assessed**: no`), and with them `scripts/placeholder-scan.sh`'s separate count
+  of `Assessed: no` lines and `/sparkle:doctor` C12's note about it. The brownfield explorer no
+  longer writes NFRs into product.md, and the documentation agent no longer updates them there:
+  a human sets quality targets.
+
 ## [18.8.0] - 2026-11-04
 
 ### Added

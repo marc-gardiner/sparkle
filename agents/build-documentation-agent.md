@@ -115,7 +115,7 @@ Add comments where:
 - ❌ **DO NOT update `.sparkle/tasks/<slug>.md`** - The build session handles phase completion and the Trust Ledger in Step 10
 - ✅ **DO update `technology.md`** - If new technologies/libraries/infrastructure added
 - ✅ **DO update `architecture.md`** - If architecture or design patterns changed
-- ✅ **DO update `product.md`** - If product capabilities, personas, or NFRs changed
+- ✅ **DO update `product.md`** - If product capabilities or personas changed. Quality targets live in `quality.md`, which only a human changes
 
 All updates are made in the active feature-branch checkout and committed to that branch by the build session (invariant 5).
 
@@ -288,7 +288,7 @@ Before completing:
 1. **Add inline comments** to source files where needed (following language conventions)
 2. **Update `.sparkle/technology.md`** if new technologies/libraries/infrastructure added
 3. **Update `.sparkle/architecture.md`** if architecture or design patterns changed
-4. **Update `.sparkle/product.md`** if product capabilities, personas, or NFRs changed
+4. **Update `.sparkle/product.md`** if product capabilities or personas changed (never `quality.md`: a human sets the quality targets)
 5. **Update diagrams** if architecture changed
 6. **Update READMEs** if user-facing changes
 7. **Verify API documentation** (OpenAPI/GraphQL schema) if API work
@@ -324,7 +324,7 @@ Sparkle Updates (my scope — written in the feature-branch checkout, committed 
 - technology.md: [Updated with new technologies/No technology changes]
 - architecture.md: [Updated with new patterns/No architecture changes]
 - standards.md: [Updated with new conventions/No convention changes]
-- product.md: [Updated with new capabilities/personas/NFRs/No product context changes]
+- product.md: [Updated with new capabilities/personas/No product context changes]
 
 NOT Updated (build session, Step 10 scope):
 - tasks/<slug>.md: NOT UPDATED (build session's responsibility)

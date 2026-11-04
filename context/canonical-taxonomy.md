@@ -247,15 +247,23 @@ ALLOWED SUB-HEADERS (exact strings):
 
 ## `taxonomy://VERIFICATION_METHOD_FIELDS` — Required Fields in Verification Method
 
-For NFR Infrastructure tasks, the `### Verification Method` block must include all four fields.
+For NFR Infrastructure tasks, the `### Verification Method` block must include all five fields.
 
 ```
 REQUIRED FIELDS (exact bold-key strings):
   - **Test method**:
   - **Success metrics**:
+  - **Standard**:
   - **Observable at**:
   - **Verification frequency**:
 ```
+
+`Standard` names the external standard the threshold is drawn from, with its version or level
+pinned (`OWASP ASVS 5.0.0 L1`, `WCAG 2.2 AA`, `Apdex 1.1, T=300ms`, `Google SRE SLO`), or says
+`none — <reason>` when the task has no surface a standard covers. `none — <reason>` is a legal
+value. Reliability (an SLO) and backend performance (an Apdex target) are declared in
+`Success metrics`, naming their dimension id (`availability-slo`, `latency`) and this standard
+(ROADMAP.md Phase 87, Wave 2 item 3; `docs/nfr-quality-dimensions-design.md` § 4).
 
 ---
 
@@ -437,6 +445,21 @@ REGISTRY FIELDS:
 ```
 OPTIONAL FIELDS:
   fallback           `true` on the entry that applies when no other entry owns a path; at most one entry, and none yet
+```
+
+A project's own choices live in `.sparkle/quality.md` (from `templates/quality-template.md`): a
+`dimensions:` list in the same strict YAML subset, one entry per dimension the project has a
+view on. A dimension it does not list keeps the registry's `default_mode`, so a project with no
+`quality.md`, or an empty list, gets exactly the registry's defaults.
+`scripts/quality-topology-check.sh` checks each entry against the fields below and the registry.
+
+```
+TOPOLOGY FIELDS (a .sparkle/quality.md entry; required or optional):
+  id          required   one of the ids above, once in the file
+  mode        required   one of MODE VALUES; n/a is written `n/a — <reason>`, and no other mode takes a reason
+  standard    optional   replaces default_standard: a named standard with its version pinned, or `none — <reason>`
+  threshold   optional   replaces the registry's threshold, in the registry's unit; only where the registry has a unit
+  cadence     optional   replaces the registry's cadence; one of CADENCE VALUES
 ```
 
 ```
