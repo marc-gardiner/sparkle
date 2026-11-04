@@ -4,8 +4,8 @@
 # taxonomy://QUALITY_DIMENSIONS in context/canonical-taxonomy.md.
 #
 # Checked by scripts/quality-registry-check.sh (run by tests/scripts/quality-registry-check.test.sh
-# in CI). Nothing reads this file at run time yet; Wave 2 item 3 (.sparkle/quality.md, a
-# project's own choices) is the first reader.
+# in CI). Its first reader is scripts/quality-topology-check.sh (Wave 2 item 3), which checks a
+# project's own choices, .sparkle/quality.md, against it and proposes entries for /sparkle:ignite.
 #
 # What an unmodified project gets is default_mode. It is `enforce` on exactly today's seven
 # enforced dimensions (§ 2's default topology), each listing as `checker` the gates pinned for it

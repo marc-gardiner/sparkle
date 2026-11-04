@@ -48,6 +48,7 @@ slug: sample-task
 ### Verification Method
 - **Test method**: bash tests/run.sh
 - **Success metrics**: all assertions pass
+- **Standard**: none — an internal gate, no external standard covers it
 - **Observable at**: CI log
 - **Verification frequency**: on-deploy
 
@@ -298,6 +299,23 @@ t "T-005: each missing field is reported by name"
   expect_exit 1
   expect_out "T-005"
   expect_out "missing field: Verification frequency"
+
+t "T-005: a Verification Method with no Standard is an ERROR, naming it (Phase 87 Wave 2 item 3)"
+  mk_task "t005-std.md" "$(clean_nfr | sed '/^- \*\*Standard\*\*/d')"
+  run_lint "$TASK_PATH"
+  expect_exit 1
+  expect_out "missing field: Standard"
+  expect_out "All 5:"
+
+t "T-005: 'none — <reason>' is a legal Standard, and a named one is too"
+  mk_task "t005-none.md" "$(clean_nfr)"
+  run_lint "$TASK_PATH"
+  expect_exit 0
+  expect_no_out "T-005"
+  mk_task "t005-named.md" "$(clean_nfr | sed 's/^- \*\*Standard\*\*:.*$/- **Standard**: Apdex Technical Specification 1.1, T=300ms/')"
+  run_lint "$TASK_PATH"
+  expect_exit 0
+  expect_no_out "T-005"
 
 t "T-005: an End-User task is not required to have a Verification Method"
   mk_task "t005-eu.md" "$(clean_enduser)"

@@ -13,10 +13,11 @@ Exact names — all lower-case, kebab-case where multi-word, `.md` extension:
 | File | Purpose | Required |
 |---|---|---|
 | `sparkle-config.md` | **Machine-config only**: version stamp, v2 git keys (incl. sync_automation), team roster, E2E defaults, glossary policy, the opt-in Story Complete `universe_path`, and Scout's per-model context budgets. Holds **no** prose/reference content. | yes |
-| `product.md` | **Product & project context**: project foundation/objectives/repo structure **and** product functionality, markets, personas, NFRs | yes |
+| `product.md` | **Product & project context**: project foundation/objectives/repo structure **and** product functionality, markets, personas | yes |
 | `standards.md` | **How we build and how we test**: guiding principles, code organization, testing patterns, and test execution | yes |
 | `architecture.md` | **How the system is shaped**: component structure, system architecture, design/integration patterns, C4 architecture | yes |
 | `technology.md` | **What we build it with**: technology stack, external services, API & communication, development commands, C4 references | yes |
+| `quality.md` | **The quality topology**: per quality dimension the project has a view on, its mode (`enforce`, `advise`, `off`, `n/a — <reason>`), standard and any threshold or cadence override, in a `dimensions:` YAML block, plus free-text notes. From `templates/quality-template.md`; checked by `scripts/quality-topology-check.sh` (`/sparkle:doctor` C17). Absent = the registry's defaults | optional (written by `/sparkle:ignite` when the human accepts its proposal) |
 | `e2e-config.md` | `/sparkle:verify` configuration | optional (E2E projects) |
 | `ux-patterns.md` | Component-usage / behavioral-UI rules | optional (UI projects) |
 | `futures-ledger.md` | Append-only structural reading per closed task, written by `/sparkle:close`'s close-out (`commands/close.md` § Futures Ledger). Never edit or delete a row — the series is the signal. | optional (generated; present once a task has been closed) |
@@ -27,7 +28,8 @@ Exact names — all lower-case, kebab-case where multi-word, `.md` extension:
 > - **Anything structural lives in `architecture.md`** — component paths and languages as much as diagrams and patterns. Descriptive ("what the layout is") and prescriptive ("what shape a new module takes") are the same subject and the same file.
 > - **`technology.md` names things and the commands that drive them** — versions, services, endpoints, and the lint/type-check/build commands. Test commands are the exception and live in `standards.md` per the first rule.
 > - **`sparkle-config.md` is machine-config only** (settings sparkle reads); it carries no narrative or reference prose. The name says whose file it is.
-> - **`product.md` is the only file about users and the business** — personas, markets, NFR targets, project foundation.
+> - **`product.md` is the only file about users and the business** — personas, markets, project foundation.
+> - **Quality targets live only in `quality.md`** — which dimensions are enforced, their standards and thresholds (`docs/quality-programme-design.md` § 1, § 4). product.md's Non-Functional Requirements groups moved there in 18.9.0; a task file names a dimension id and does not restate its threshold.
 
 **Why the cut falls here:** the boundary is the read boundary, not a doc-type taxonomy. `context/batched-context-loading.md` records that the TDD, Standards, Adversarial Verifier, and Documentation agents receive guiding principles + testing/code-organization patterns as **one injected block** — so that bundle is one file. The earlier descriptive-vs-prescriptive rule split structural facts across two files by a line no filename carried, which is why nothing could predict where a fact would land.
 
