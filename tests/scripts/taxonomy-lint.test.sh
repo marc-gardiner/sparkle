@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for scripts/taxonomy-lint.sh — the Tier 0 port of rules T-001..T-008,
+# Tests for scripts/taxonomy-lint.sh — the Tier 0 port of rules T-001..T-010,
 # which used to be an agent reading context/taxonomy-linter.md and reporting
 # what it believed it found.
 #
@@ -474,14 +474,21 @@ t "T-008: the hint is derived from the allow-list, not a fixed suggestion"
   expect_out "AC-INTEGRATION"
   expect_out "numbered -1"
 
-t "T-008: the reverse direction — AC-VERIFY in an End-User task — is an ERROR"
+t "T-008: the reverse direction — AC-INTEGRATION in an End-User task — is an ERROR"
   # The hardcoded AC-ENTRY/AC-HAPPY pair never looked for this; reading
-  # applicability as data is what makes the rule symmetric.
-  mk_task "t008-reverse.md" "$(clean_enduser | sed 's/#### AC-ENTRY-1:/#### AC-VERIFY-1:/')"
+  # applicability as data is what makes the rule symmetric. (It used AC-VERIFY
+  # until 18.12.0, when AC-VERIFY became legal in both types.)
+  mk_task "t008-reverse.md" "$(clean_enduser | sed 's/#### AC-ENTRY-1:/#### AC-INTEGRATION-1:/')"
   run_lint "$TASK_PATH"
   expect_exit 1
   expect_out "T-008"
-  expect_out "AC-VERIFY is legal only in: NFR Infrastructure"
+  expect_out "AC-INTEGRATION is legal only in: NFR Infrastructure"
+
+t "T-008: AC-VERIFY is legal in an End-User task (a quality dimension's criterion takes it)"
+  mk_task "t008-verify-eu.md" "$(clean_enduser | sed 's/#### AC-HAPPY-1:/#### AC-VERIFY-1:/')"
+  run_lint "$TASK_PATH"
+  expect_exit 0
+  expect_no_out "T-008"
 
 t "T-008: a file with no recognisable Work Item Type is not judged on applicability"
   mk_task "t008-noft.md" $'## Specification\n\n### Acceptance Criteria\n\n#### AC-VERIFY-1: x\n**Priority**: MUST\n**Given** a\n**When** b\n**Then** c\n'

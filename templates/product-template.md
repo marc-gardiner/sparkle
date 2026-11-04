@@ -83,8 +83,8 @@ Core capabilities this product provides:
 - [Feature adoption rates]
 
 ### Technical Metrics
-- [Uptime targets]
-- [Latency targets]
+- Uptime and latency targets live in `.sparkle/quality.md`, as the `availability-slo` and
+  `latency` dimensions, so each number is written once
 - [Error rate thresholds]
 
 ## Integration Points

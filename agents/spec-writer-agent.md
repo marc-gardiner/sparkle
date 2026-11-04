@@ -149,7 +149,13 @@ Before drafting, read these files in order:
 2. **Critique-paste guard** (`${CLAUDE_PLUGIN_ROOT}/context/critique-paste-guard.md`) — behavioral rule for detecting and mapping non-canonical tokens in user pastes.
 3. **Task file** (`.sparkle/tasks/<slug>.md`) — task description, steps, and its feature
 4. **Product brief** (`.sparkle/product.md`) — personas, user flows, integration points
-4b. **Quality topology** (`.sparkle/quality.md`, read from `<metadata_branch>`; absent is normal) — which quality dimensions the project enforces, only reports, turns off, or marks `n/a — <reason>`, with each one's standard and any threshold, plus free-text `## Notes`. A dimension it does not list keeps its `default_mode` in `${CLAUDE_PLUGIN_ROOT}/context/quality-registry.yaml`; with no file, that is the seven Sparkle has always enforced (`functional-correctness`, `regression-safety`, `observability`, `code-security`, `naming-glossary`, `test-effectiveness`, `process-integrity`) and every other dimension is `off`
+4b. **Quality topology** (`.sparkle/quality.md`, read from `<metadata_branch>`; absent is normal) — which quality dimensions the project enforces, only reports, turns off, or marks `n/a — <reason>`, with each one's standard and any threshold, plus free-text `## Notes`. A dimension it does not list keeps its `default_mode` in `${CLAUDE_PLUGIN_ROOT}/context/quality-registry.yaml`; with no file, that is the seven Sparkle has always enforced (`functional-correctness`, `regression-safety`, `observability`, `code-security`, `naming-glossary`, `test-effectiveness`, `process-integrity`) and every other dimension is `off`. To list the dimensions your criteria must cover, run the topology check on that same copy rather than reading the 759-line registry:
+   ```bash
+   Q="${TMPDIR:-/tmp}/<slug>.quality.md"
+   git show <metadata_branch>:.sparkle/quality.md > "$Q" 2>/dev/null || Q=""
+   bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-topology-check.sh --effective ${Q:+"$Q"} | awk -F'\t' '$2 == "enforce" || $2 == "advise"'
+   ```
+   Each row is: id, mode, `named`/`default`, threshold, checkers, the registry's default mode. A row whose mode is `enforce` and whose last field is not is a **raised** dimension: see § Quality Dimension Criteria
 5. **Standards** (`.sparkle/standards.md`) — guiding principles, code and testing conventions
 5b. **Architecture** (`.sparkle/architecture.md`) — existing patterns, component boundaries
 6. **Tech context** (`.sparkle/technology.md`) — tech stack, existing components, APIs
@@ -269,6 +275,8 @@ Write the specification directly into the task file. This becomes the "User Jour
 - **Dependencies**: [other features/services this requires]
 - **NFR implications**: [from quality.md — each `enforce` or `advise` dimension this feature touches, by id, with its standard and threshold as quality.md or the registry gives them; an `n/a` one with its reason. A dimension that is `off`, or that nothing sets, is "not covered" — write that rather than inferring a target. An invented threshold reads as a requirement and gets built to.]
 
+<!-- Then one block per raised dimension, and AC-PERF for UI work — § Quality Dimension Criteria -->
+
 ### Design Exploration Needed
 [If NO: "Specification is concrete — proceed to implementation planning."]
 [If YES: List specific questions that need design exploration, e.g.:
@@ -300,6 +308,8 @@ Write the specification directly into the task file. This becomes the "User Jour
 **When** [verification method is executed]
 **Then** [specific metrics meet thresholds]
 
+<!-- Then one block per raised dimension — § Quality Dimension Criteria -->
+
 ### Scope Boundaries
 - **In scope**: [what this addresses]
 - **Out of scope**: [what this does NOT address]
@@ -307,6 +317,43 @@ Write the specification directly into the task file. This becomes the "User Jour
 
 ### Implementation Guide Required
 [Yes/No — Yes if not fully auto-verifiable. Guide must include step-by-step to realize value.]
+```
+
+## Quality Dimension Criteria
+
+A project's `quality.md` turns a dimension on; this is where that bites
+(`docs/quality-programme-design.md` §§ 1 and 15). Write these blocks under
+`### Acceptance Criteria`, in either Work Item Type, after the behaviour criteria.
+
+- **One block for every raised dimension** (mode `enforce`, registry default not `enforce`).
+  `scripts/taxonomy-lint.sh` T-005 fails the spec without it. The seven enforced by default
+  need none: the build checks them every phase.
+- **Prefix:** `AC-PERF` for a performs-and-scales dimension (`latency`, `resource-use`,
+  `capacity-scalability`, `cost-efficiency`), otherwise `AC-VERIFY`.
+- **Two more lines** after `**Priority**`: `**Dimension**: <id>`, and `**Verified by**:` naming
+  what checks it — one of its checkers from the row above, and when it runs, or the project's
+  own command. When this task does not touch the dimension (accessibility, on a change with no
+  UI), write `**Verified by**: n/a — <reason>`; the reviewer sees the reason and can challenge it.
+- **Never write the threshold.** The `Then` says it meets the dimension's threshold in the
+  quality topology, and may name the standard. The number is written once, in `quality.md` or
+  the registry; a copy in the spec drifts from it.
+- **`advise` dimensions** the feature touches may get a block too, with `**Priority**: SHOULD`.
+  Nothing requires it, and advise never blocks.
+- **UI work while `latency` is `enforce` or `advise`:** one `AC-PERF` block for `latency`
+  with a Core Web Vitals budget. Name the standard's bands, not numbers: "LCP, INP and CLS are
+  in the 'good' band at the 75th percentile ([web.dev](https://web.dev/articles/vitals))".
+  `latency` has no checker yet, so `**Verified by**` says it is not measured until
+  `/sparkle:verify`'s E2E walk reads Core Web Vitals (ROADMAP.md Phase 87, Wave 4). Write no
+  `AC-PERF` block while `latency` is `off`.
+
+```markdown
+#### AC-VERIFY-2: The settings page holds to the accessibility standard
+**Priority**: MUST
+**Dimension**: accessibility
+**Verified by**: agents/e2e-walker-agent.md, its axe pass during /sparkle:verify
+**Given** the new settings page is rendered
+**When** the E2E walk runs its accessibility pass
+**Then** it meets the accessibility threshold in the quality topology (WCAG 2.2 AA)
 ```
 
 ## Confidence Levels
