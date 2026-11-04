@@ -29,6 +29,18 @@
 #   SCOUT_QUALITY_STEPS  tests-first, verifier, standards, adversarial (build's parts)
 #   SCOUT_MODELS         sonnet, opus
 #   SCOUT_EFFORTS        low, medium, high, xhigh
+#   QUALITY_FAMILIES     the nine quality families (taxonomy://QUALITY_DIMENSIONS)
+#   QUALITY_IDS          the 53 dimension ids
+#   QUALITY_FIELDS       the fields every quality-registry entry carries
+#   QUALITY_OPTIONAL_FIELDS  fields an entry may carry (fallback)
+#   QUALITY_SURFACES     ui, api, llm, data-store, always
+#   QUALITY_EVIDENCE     tier0, agent-lens, human-attested
+#   QUALITY_MODES        enforce, advise, off, n/a
+#   QUALITY_CADENCES     per-phase, per-push, per-pr, nightly, weekly, release
+#   QUALITY_UNITS        ms, count, ratio, yes/no
+#   QUALITY_DIRECTIONS   higher, lower
+#
+# and QUALITY_FAMILY_OF[<id>]=<family>, from the same block.
 #
 # and these maps, from the taxonomy's own forbidden-pattern tables, so a hint
 # is a lookup rather than a model's guess:
@@ -38,6 +50,7 @@
 declare -A AC_HINTS
 declare -A HEADER_HINTS
 declare -A APPLICABILITY
+declare -A QUALITY_FAMILY_OF
 
 # _tx_extract <section-anchor> <block-marker> — the lines inside the fenced
 # block that follows <block-marker>, itself inside the "## ..." section named
@@ -105,6 +118,75 @@ _tx_hints() {
   ' "$_TX_FILE"
 }
 
+# _tx_quality — the QUALITY_* sets, from taxonomy://QUALITY_DIMENSIONS, in ONE awk pass over
+# the section (a block per set, named by its first line). One pass rather than one extract per
+# block: under Git Bash on Windows each subprocess costs a noticeable fraction of a second.
+# shellcheck disable=SC2034  # every set this function fills is read by the scripts that source it
+_tx_quality() {
+  QUALITY_FAMILIES=(); QUALITY_IDS=(); QUALITY_FIELDS=(); QUALITY_OPTIONAL_FIELDS=()
+  QUALITY_SURFACES=(); QUALITY_EVIDENCE=(); QUALITY_MODES=(); QUALITY_CADENCES=()
+  QUALITY_UNITS=(); QUALITY_DIRECTIONS=(); QUALITY_FAMILY_OF=()
+  local tag first rest id
+  while IFS=$'\t' read -r tag first rest; do
+    case "$tag" in
+      FAM)
+        QUALITY_FAMILIES+=("$first")
+        for id in $rest; do QUALITY_IDS+=("$id"); QUALITY_FAMILY_OF["$id"]="$first"; done ;;
+      FIELDS)    QUALITY_FIELDS+=("$first") ;;
+      OPTIONAL)  QUALITY_OPTIONAL_FIELDS+=("$first") ;;
+      SURFACE)   QUALITY_SURFACES+=("$first") ;;
+      EVIDENCE)  QUALITY_EVIDENCE+=("$first") ;;
+      MODE)      QUALITY_MODES+=("$first") ;;
+      CADENCE)   QUALITY_CADENCES+=("$first") ;;
+      UNIT)      QUALITY_UNITS+=("$first") ;;
+      DIRECTION) QUALITY_DIRECTIONS+=("$first") ;;
+    esac
+  done < <(awk '
+    { sub(/\r$/, "") }
+    /^## / { in_sec = index($0, "taxonomy://QUALITY_DIMENSIONS") > 0; next }
+    !in_sec { next }
+    /^```/ { in_block = !in_block; tag = ""; head = 1; next }
+    !in_block { next }
+    head {
+      head = 0
+      if (index($0, "FAMILIES AND THEIR IDS (the family first, then its ids; exact strings):")) tag = "FAM"
+      else if (index($0, "REGISTRY FIELDS:")) tag = "FIELDS"
+      else if (index($0, "OPTIONAL FIELDS:")) tag = "OPTIONAL"
+      else if (index($0, "VALUES (exact strings, case-sensitive):")) { tag = $1 }
+      next
+    }
+    tag != "" && NF {
+      rest = ""
+      if (tag == "FAM") for (i = 2; i <= NF; i++) rest = rest (i > 2 ? " " : "") $i
+      print tag "\t" $1 "\t" rest
+    }
+  ' "$_TX_FILE")
+}
+
+# taxonomy_load_quality <canonical-taxonomy.md> <prog-name> — the QUALITY_* sets only, for a
+# caller that reads nothing else (scripts/quality-registry-check.sh). Same guard as
+# taxonomy_load: a missing file, or any set that parses empty, returns 1.
+taxonomy_load_quality() {
+  _TX_FILE="$1"
+  local prog="${2:-taxonomy-sets}" set_name count
+  if [ ! -f "$_TX_FILE" ]; then
+    printf '%s: canonical-taxonomy.md not found: %s\n' "$prog" "$_TX_FILE" >&2
+    return 1
+  fi
+  _tx_quality
+  for set_name in QUALITY_FAMILIES QUALITY_IDS QUALITY_FIELDS QUALITY_OPTIONAL_FIELDS \
+    QUALITY_SURFACES QUALITY_EVIDENCE QUALITY_MODES QUALITY_CADENCES QUALITY_UNITS QUALITY_DIRECTIONS; do
+    # shellcheck disable=SC1087  # the escaped \${ is eval's array expansion, not a typo
+    eval "count=\${#$set_name[@]}"
+    if [ "$count" -eq 0 ]; then
+      printf '%s: parsed zero entries for %s from %s — taxonomy file format may have changed\n' \
+        "$prog" "$set_name" "$_TX_FILE" >&2
+      return 1
+    fi
+  done
+  return 0
+}
+
 # taxonomy_load <canonical-taxonomy.md> <prog-name> [required-set ...]
 #
 # Returns 1 (with the reason on stderr) if the file is missing or any REQUIRED
@@ -160,6 +242,8 @@ taxonomy_load() {
     | awk 'NF { print $1 }')
   mapfile -t SCOUT_EFFORTS < <(_tx_extract "taxonomy://SCOUT_TASK_FIELDS" "EFFORT VALUES (exact strings, case-sensitive):" \
     | awk 'NF { print $1 }')
+
+  _tx_quality
 
   # Project-local extensions join the base prefix set. "(none)" is the shipped
   # placeholder and is not a prefix.

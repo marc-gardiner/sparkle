@@ -1,0 +1,36 @@
+# Strict-subset parser for the quality registry, context/quality-registry.yaml (ROADMAP.md
+# Phase 87, Wave 2 item 2). Shared by scripts/quality-registry-check.sh and the tests, so the
+# gate and every later reader see one file the same way. No yq: awk reads the subset below.
+#
+# The list sits under a column-0 `dimensions:` key. An entry starts at `  - key: value`; its
+# other fields are `    key: value`. Blank lines and `#` comment lines are skipped anywhere.
+# A value may be wrapped in "double" or 'single' quotes, which are taken off.
+#
+# Emits:
+#   F <TAB> entry-index <TAB> line <TAB> key <TAB> value
+#   BAD <TAB> line <TAB> text           a line inside the list it cannot read
+#   NOLIST                              no `dimensions:` key at all
+function unquote(v) {
+  if (v ~ /^".*"$/ || v ~ /^\047.*\047$/) v = substr(v, 2, length(v) - 2)
+  return v
+}
+{ sub(/\r$/, "") }
+/^[[:space:]]*$/ || /^[[:space:]]*#/ { next }
+/^dimensions:[[:space:]]*$/ { in_list = 1; seen = 1; next }
+!in_list { next }
+/^[^[:space:]]/ { in_list = 0; next }            # the next top-level key
+match($0, /^  - [a-z_]+:/) {
+  n++
+  line = substr($0, 5)
+}
+!match($0, /^  - [a-z_]+:/) && match($0, /^    [a-z_]+:/) {
+  if (n == 0) { printf "BAD\t%d\t%s\n", NR, $0; next }
+  line = substr($0, 5)
+}
+!match($0, /^  - [a-z_]+:/) && !match($0, /^    [a-z_]+:/) { printf "BAD\t%d\t%s\n", NR, $0; next }
+{
+  key = line; sub(/:.*/, "", key)
+  val = line; sub(/^[a-z_]+:[[:space:]]*/, "", val); sub(/[[:space:]]+$/, "", val)
+  printf "F\t%d\t%d\t%s\t%s\n", n, NR, key, unquote(val)
+}
+END { if (!seen) print "NOLIST" }
