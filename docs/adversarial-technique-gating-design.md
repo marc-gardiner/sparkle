@@ -1,6 +1,10 @@
 # Adversarial technique gating — extending one verifier instead of building five
 
-> **Note (2026-11-03):** Still not built; open under `ROADMAP.md` Phase 63, which Phase 25 (the mutation check) was merged into.
+> **Note (2026-11-03):** PR1 (§ 10: fault injection and the `TECHNIQUES` plumbing) shipped in
+> v18.4.0 as `scripts/adversarial-techniques.sh`. Two differences from § 6: the resolver reads
+> the diff only, because `taxonomy://WORK_ITEM_TYPE` has no integration or `Architecture` value to
+> key on; and the guard checks a `Technique:` value against a closed set under AV2. PR2 and PR3
+> are open under `ROADMAP.md` Phase 87, Wave 1a.
 
 **Status**: Not built. This is the design record for three of `ROADMAP.md` Phase 63's open
 gaps (fault injection, contract testing, characterization testing) and the scoping call on two
