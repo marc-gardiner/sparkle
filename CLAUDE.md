@@ -155,6 +155,7 @@ sparkle/
 │   ├── observability-requirements.md # The full requirements and patterns behind the checklist
 │   ├── api-rest-requirements.md
 │   ├── api-graphql-requirements.md
+│   ├── wcag-criteria.md         # axe-core tag → WCAG 2.2 success criterion, for the E2E report's accessibility findings
 │   ├── environment-management.md
 │   ├── tool-usage-conventions.md    # Tool-choice conventions handed to build subagents
 │   ├── c4-term-extraction.md    # Per-language term extraction for c4-code

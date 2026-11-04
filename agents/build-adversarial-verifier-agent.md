@@ -56,13 +56,19 @@ Resolve the mutation tool the way Step 7 resolves build/lint — **per language,
 second mechanism** (`${CLAUDE_PLUGIN_ROOT}/context/build-steps/step7-integration-verification.md`'s
 language table is the model):
 
-| Language | Tool |
-|---|---|
-| Python | `mutmut` |
-| JS / TS | Stryker (`@stryker-mutator/core`) |
-| Java | PIT (`pitest`) |
-| Rust | `cargo-mutants` |
-| Go | `go-mutesting` or `gremlins` |
+| Language | Tool | Config file |
+|---|---|---|
+| Python | `mutmut` | `[tool.mutmut]` in `pyproject.toml`, or `[mutmut]` in `setup.cfg` |
+| JS / TS | Stryker (`@stryker-mutator/core`) | `stryker.config.*` or `stryker.conf.*`, dot-prefixed or not (`json`, `js`, `mjs`, `cjs`) |
+| Java | PIT (`pitest`) | the `pitest-maven` plugin in `pom.xml`, or `info.solidsoft.pitest` in `build.gradle(.kts)` |
+| Rust | `cargo-mutants` | `.cargo/mutants.toml` |
+| Go | `go-mutesting` or `gremlins` | `.gremlins.yaml` (`go-mutesting` has no default file) |
+| C# / .NET | Stryker.NET (`dotnet stryker`) | `stryker-config.json` in the test project |
+| Scala | Stryker4s (`sbt stryker`) | `stryker4s.conf` at the project root |
+| PHP | Infection | `infection.json5` or `infection.json` (each may end `.dist`) |
+| Ruby | `mutant` (free for open source; commercial use needs a paid licence) | `.mutant.yml`, `mutant.yml` or `config/mutant.yml` |
+| C / C++ | Mull (a Clang compiler plugin, then `mull-runner`) | `mull.yml` |
+| Swift | Muter | `muter.conf.yml` |
 
 - **Mutate only the phase diff's production lines** — never the whole module, never the
   whole tree. Run **only the phase's tests** (unit tests plus any tests the fix loop added)

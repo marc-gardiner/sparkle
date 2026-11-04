@@ -25,6 +25,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `tests/mutants/auto-approve-plugin-reads.tsv` removes each quote to show the cases go red. No
   shipped file changes. ROADMAP.md Phase 85 is done.
 
+- **The quality programme's decisions are written down.** `docs/quality-programme-design.md` is
+  Phase 87's Wave 0 record, and every later wave reads it first. Acceptance criteria are split by
+  kind: behaviour stays in the task file, and quality targets live only in a new
+  `.sparkle/quality.md`, which replaces `product.md`'s `Assessed` NFR groups. The 52 dimensions
+  become a closed set of 53 ids in nine families. `advise` never blocks. A failed scheduled CI run
+  opens a GitHub issue. The profile keeps no public badge. Both design records' open decisions
+  are settled, and each of the seven testing techniques has an owner. Docs only. ROADMAP.md
+  Phase 87, Wave 0 is done.
+
 ### Changed
 
 - **ROADMAP.md Phases 63, 64, 90, 92 and 98 are merged into Phase 87, the quality programme.**
@@ -54,7 +63,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to 6. `sparkle-probe.test.sh` had the same `cd` shape and gets the same change. shellcheck
   SC2164 pointed at both.
 
-## [18.2.0] - 2026-11-03
+## [18.4.0] - 2026-11-03
 
 ### Added
 
@@ -83,6 +92,87 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   proof is the same whatever pass wrote the candidate, and a test shows a fault-injection
   candidate that also passes the broken variant cannot be kept (design § 11.4). The guard prints a
   count per technique, never gated.
+
+## [18.3.2] - 2026-11-03
+
+### Fixed
+
+- **The E2E walk now checks WCAG 2.2's 2.5.8 Target Size (Minimum).** It is the one WCAG 2.2
+  AA rule axe-core has (`target-size`), and axe 4.10.2 ships it switched off, so a walk never
+  checked it while the report named WCAG 2.2 AA as its target. `agents/e2e-walker-agent.md` now
+  calls `axe.run` with `target-size` turned on, through axe's `rules` option.
+  `context/wcag-criteria.md` says so; the AAA, experimental and deprecated rules stay off. A new
+  case in `tests/context/wcag-criteria.test.sh`, and a row in `tests/mutants/wcag-criteria.tsv`
+  that removes the option, prove it. ROADMAP.md Phase 87, Wave 1b.
+
+## [18.3.1] - 2026-11-03
+
+### Changed
+
+- **The standards agent's security checklist cites OWASP ASVS 5.0.0.** Each item in
+  `agents/build-standards-agent.md`'s Code-Level Security Checklist, and the Dependency Security
+  Audit, now carries the ASVS requirement it maps to and that requirement's level, e.g.
+  `[1.2.4 L1]` for parameterized queries. The version is pinned and linked to the
+  [v5.0.0 release](https://github.com/OWASP/ASVS/releases/tag/v5.0.0_release); every ID was
+  checked against the text at that tag. An item ASVS has no requirement for is marked
+  `[Sparkle]`: fail-fast rejection and ten of the twelve 12-factor configuration items. The
+  target level is stated once: L1 by default, L2 for auth, payment or personal-data work. What
+  the agent checks does not change. ROADMAP.md Phase 87, Wave 1b.
+
+## [18.3.0] - 2026-11-03
+
+Mutation testing now reaches six more languages, and a project has one place to record its
+mutation setup. Before this, a C#, Scala, PHP, Ruby, C/C++ or Swift phase quietly got
+`mutation: n/a`, because the adversarial verifier's tool table stopped at five languages.
+ROADMAP.md Phase 87, Wave 1c (was Phase 25).
+
+### Added
+
+- **Six languages in the mutation tool table** (`agents/build-adversarial-verifier-agent.md`
+  Step 1): C# / .NET (Stryker.NET), Scala (Stryker4s), PHP (Infection), Ruby (`mutant`, free for
+  open source only), C / C++ (Mull) and Swift (Muter). Each was checked against its own docs and
+  repository on 2026-11-03 and had a release or commit within the last month. The table gains a
+  **Config file** column, filled for all eleven rows from each tool's docs. Other languages, such
+  as Kotlin, Elixir, Dart and Haskell, were not checked and still get `mutation: n/a`.
+- **`### Mutation Testing` in `templates/standards-template.md`**: tool, config path, the date a
+  baseline was set, and the sweep command, shaped like `### Test Commands`. Only new projects get
+  it; an existing `standards.md` is not touched.
+- **`/sparkle:doctor` C16, mutation config present.** It reads the config path from
+  `standards.md`, or looks for the files in the tool table's new column, and reports what it
+  finds. It is ℹ INFO in every case, never YELLOW, RED or GREEN, because a sweep is an occasional
+  diagnostic, not a gate. The check is prose, like most of doctor's checks, so there is no new
+  script and no test.
+
+## [18.2.0] - 2026-11-03
+
+Each accessibility finding in an E2E report now names the WCAG success criterion it breaks,
+such as "1.4.3 Contrast (Minimum), AA", and the report names its target, WCAG 2.2 AA, with a
+link to the W3C Recommendation. Before, a finding showed only axe-core's `impact` level.
+ROADMAP.md Phase 87, Wave 1b.
+
+### Added
+
+- **`context/wcag-criteria.md`.** A table from each success-criterion tag the vendored
+  axe-core 4.10.2 can emit (`wcag143`, `wcag1412`, ...) to its number, title and level in WCAG
+  2.2, checked against the [W3C Recommendation of 12 December 2024](https://www.w3.org/TR/WCAG22/),
+  plus the rule for writing the report's `WCAG` line. A finding from an axe `best-practice` rule
+  says `none — axe best-practice rule, not a WCAG success criterion` rather than inventing a
+  criterion; 4.1.1 Parsing says it was removed in 2.2; an AAA criterion says it is above the
+  target. The file also says what it does not cover: a clean axe run is not conformance, and
+  axe's default run leaves `target-size` (2.5.8) and the AAA rules off (18.3.2 turns
+  `target-size` on).
+- **`tests/context/wcag-criteria.test.sh`** holds the table to `vendor/axe.min.js` itself: every
+  criterion tag axe can emit has one row, no row names a tag axe cannot emit, each tag matches
+  its number, and the level axe gives each rule equals the lowest level the table gives its
+  criteria. Refreshing axe without the table turns it red. `tests/mutants/wcag-criteria.tsv`
+  has 14 breaks.
+
+### Changed
+
+- **The E2E walker copies axe's `tags` onto each accessibility finding** (`axe_tags`); the
+  synthesizer writes a `WCAG` line from them using the table; `templates/e2e-report-template.md`
+  gains that line and an `Accessibility target` header line (`n/a` in entry-point mode). Severity
+  still comes from `impact`, and when `/sparkle:verify` runs is unchanged.
 
 ## [18.1.0] - 2026-11-03
 
