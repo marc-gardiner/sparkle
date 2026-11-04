@@ -177,6 +177,22 @@ t "design § 11.4: a contract candidate that also passes the broken variant cann
   expect_exit 1
   expect_out "AV4"
 
+# Characterization inverts the proof (design § 4): the clean run passes at head
+# and at the base ref (parity), and the variant is the pinned output changed by hand.
+CH_KEPT=$'CANDIDATE: formats a rate to two places, as the base ref did\nTechnique: characterization\nDisposition: kept\nClean run: pass (at head and at the base ref)\nVariant run: fail (rounded the pinned rate to one place in format.py:12)\nKept as: tests/test_format.py'
+
+t "a kept characterization candidate with its proof passes and is counted"
+  mk "ch.md" "$CH_KEPT"$'\n\n'"$CT_KEPT"$'\n\n'"$FI_KEPT"$'\n\n'"$KEPT_OK"
+  run_guard "$LOG"
+  expect_exit 0
+  expect_out "techniques: edge-case 1, fault-injection 1, contract 1, characterization 1"
+
+t "design § 4: a characterization candidate that cannot tell base from head behaviour cannot be kept"
+  mk "ch-weak.md" "${CH_KEPT/fail (rounded the pinned rate to one place in format.py:12)/pass}"
+  run_guard "$LOG"
+  expect_exit 1
+  expect_out "AV4"
+
 t "AV2: a Technique outside the closed set fails"
   mk "tech-bad.md" "${FI_KEPT/fault-injection/chaos}"
   run_guard "$LOG"

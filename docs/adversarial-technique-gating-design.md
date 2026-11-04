@@ -6,7 +6,9 @@
 > key on; and the guard checks a `Technique:` value against a closed set under AV2. PR2 (contract,
 > and property-based candidates in Step 2) shipped in v18.8.0: the resolver now also reads the task
 > file, for § 6's contract trigger, and fires on a changed interface schema file as well as a
-> client, adapter or gateway module. PR3 is open under `ROADMAP.md` Phase 87, Wave 1a.
+> client, adapter or gateway module. PR3 (characterization, Step 2c) shipped in v18.10.0 as the
+> documented no-op D3 chose: the resolver fires it only on a task file whose Work Item Type is
+> `Technology`, which `taxonomy://WORK_ITEM_TYPE` does not allow until Phase 60 adds it.
 
 **Status**: Not built. This is the design record for three of `ROADMAP.md` Phase 63's open
 gaps (fault injection, contract testing, characterization testing) and the scoping call on two
