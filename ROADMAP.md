@@ -3310,7 +3310,7 @@ Wave 0  Decide            done: docs/quality-programme-design.md
           │
 Wave 1  ┌ 1a  adversarial passes: fault injection, contract, characterization
 (any    ├ 1b  checklists: OWASP API Top 10, LLM Top 10, ASVS, WCAG tags
- time)  └ 1c  mutation housekeeping: tool table, template section, doctor INFO
+ time)  └ 1c  mutation housekeeping (done, 18.3.0)
           │
 Wave 2  the registry, in order: pin today's gates → registry + validator → topology →
         evidence line → spec writer enforces it → lenses move out → prove on the fixture
@@ -3406,15 +3406,8 @@ Record them as open until Phase 15 provides one.
 
 ### Wave 1c — Mutation testing housekeeping (was Phase 25)
 
-Precondition: none.
-
-- [ ] **One PR, three small parts.** Extend the mutation tool table in
-      `agents/build-adversarial-verifier-agent.md` past its five language ecosystems, wherever a
-      stack has a real tool; anything outside the table quietly gets `mutation: n/a` today. Add a
-      `### Mutation Testing` subsection to `templates/standards-template.md` (tool, command, config
-      path, the date a baseline was set), shaped like `### Test Commands`. Add a `/sparkle:doctor`
-      check that reports whether the stack's mutation config exists: INFO only, never YELLOW or
-      RED, because a sweep is an occasional diagnostic, not a gate.
+Done in 18.3.0: the tool table covers eleven languages, `standards-template.md` has
+`### Mutation Testing`, and `/sparkle:doctor` C16 reports the config as INFO. See `CHANGELOG.md`.
 
 ### Wave 2 — The registry (in order, one PR each)
 
@@ -3557,7 +3550,7 @@ Precondition: Wave 3. The mutation sweep needs Wave 3b's `weekly` cadence.
 Start a new session at the repo root, or in a fresh worktree for a parallel track, and paste the
 prompt. Paste the same prompt into a new session for the next item.
 
-**Wave 1a, 1b, 1c** (can run at the same time, one session each)
+**Wave 1a, 1b** (can run at the same time, one session each)
 
 ```text
 Run ROADMAP.md Phase 87, Wave 1a (adversarial passes). Follow the phase's "How a wave session
@@ -3567,11 +3560,6 @@ runs": do the next item in this track as one PR, then stop.
 ```text
 Run ROADMAP.md Phase 87, Wave 1b (security and accessibility checklists). Follow the phase's "How
 a wave session runs": do the next item in this track as one PR, then stop.
-```
-
-```text
-Run ROADMAP.md Phase 87, Wave 1c (mutation testing housekeeping). Follow the phase's "How a wave
-session runs": do the item in this track as one PR, then stop.
 ```
 
 **Wave 2** (one item at a time, in order)
