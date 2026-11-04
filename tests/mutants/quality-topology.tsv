@@ -1,0 +1,27 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 2 item 3: each break switches off one check scripts/quality-topology-check.sh makes on a project's .sparkle/quality.md (QT1-QT8), its defaults or its --propose, the loader behind it, the Standard field T-005 now demands, or the removal of product.md's Assessed NFR groups; the named test must go red.
+qt1-bad-line-ignored	scripts/quality-topology-check.sh	      BAD) fail "QT1 shape	      BAD) true "QT1 shape	tests/scripts/quality-topology-check
+qt1-no-list-ignored	scripts/quality-topology-check.sh	[ "$NOLIST" = 1 ] && fail "QT1 shape	[ "$NOLIST" = 1 ] && true "QT1 shape	tests/scripts/quality-topology-check
+qt2-field-twice-ignored	scripts/quality-topology-check.sh	          fail "QT2 fields    entry $a	          true "QT2 fields    entry $a	tests/scripts/quality-topology-check
+qt2-missing-field-ignored	scripts/quality-topology-check.sh	|| fail "QT2 fields    $who: no $f"	|| true	tests/scripts/quality-topology-check
+qt2-unknown-field-ignored	scripts/quality-topology-check.sh	        || fail "QT2 fields    $who: unknown field	        || true "QT2 fields    $who: unknown field	tests/scripts/quality-topology-check
+qt3-unknown-id-ignored	scripts/quality-topology-check.sh	        fail "QT3 id        unknown id	        true "QT3 id        unknown id	tests/scripts/quality-topology-check
+qt3-repeated-id-ignored	scripts/quality-topology-check.sh	        fail "QT3 id        $id appears twice	        true "QT3 id        $id appears twice	tests/scripts/quality-topology-check
+qt4-bare-na-allowed	scripts/quality-topology-check.sh	          || fail "QT4 mode      $who: mode	          || true "QT4 mode      $who: mode	tests/scripts/quality-topology-check
+qt4-reason-on-other-mode-allowed	scripts/quality-topology-check.sh	        fail "QT4 mode      $who: mode '$mode' — only n/a	        true "QT4 mode      $who: mode '$mode' — only n/a	tests/scripts/quality-topology-check
+qt4-unknown-mode-ignored	scripts/quality-topology-check.sh	        fail "QT4 mode      $who: unknown mode	        true "QT4 mode      $who: unknown mode	tests/scripts/quality-topology-check
+qt5-empty-standard-ignored	scripts/quality-topology-check.sh	        fail "QT5 standard  $who: standard is empty	        true "QT5 standard  $who: standard is empty	tests/scripts/quality-topology-check
+qt5-bare-none-ignored	scripts/quality-topology-check.sh	        fail "QT5 standard  $who: standard '$std'	        true "QT5 standard  $who: standard '$std'	tests/scripts/quality-topology-check
+qt6-no-unit-ignored	scripts/quality-topology-check.sh	        "") fail "QT6 threshold	        "") true "QT6 threshold	tests/scripts/quality-topology-check
+qt6-count-takes-anything	scripts/quality-topology-check.sh	count|ms) [[ "$thr" =~ ^[0-9]+$ ]]	count|ms) [[ "$thr" =~ ^.*$ ]]	tests/scripts/quality-topology-check
+qt6-ratio-above-one	scripts/quality-topology-check.sh	^(0(\.[0-9]+)?|\.[0-9]+|1(\.0+)?)$	^[0-9]+(\.[0-9]+)?$	tests/scripts/quality-topology-check
+qt6-yesno-takes-anything	scripts/quality-topology-check.sh	[[ "$thr" == yes || "$thr" == no ]] || fail	true || fail	tests/scripts/quality-topology-check
+qt7-cadence-ignored	scripts/quality-topology-check.sh	        || fail "QT7 cadence	        || true "QT7 cadence	tests/scripts/quality-topology-check
+qt8-enforce-without-checker-allowed	scripts/quality-topology-check.sh	      fail "QT8 enforce	      true "QT8 enforce	tests/scripts/quality-topology-check
+default-is-off-not-registry	scripts/quality-topology-check.sh	m="${MODE_OF[$id]:-${REG_MODE[$id]}}"	m="${MODE_OF[$id]:-off}"	tests/scripts/quality-topology-check
+entries-ignored	scripts/quality-topology-check.sh	m="${MODE_OF[$id]:-${REG_MODE[$id]}}"	m="${REG_MODE[$id]}"	tests/scripts/quality-topology-check
+propose-without-checker	scripts/quality-topology-check.sh	    if has_checker "$id"; then	    if true; then	tests/scripts/quality-topology-check
+propose-always-allowed	scripts/quality-topology-check.sh	    if [ "$s" = always ] ||	    if false ||	tests/scripts/quality-topology-check
+loader-required-misread	scripts/lib/taxonomy-sets.sh	[ "$rest" = required ] && QUALITY_TOPOLOGY_REQUIRED	[ "$rest" = optional ] && QUALITY_TOPOLOGY_REQUIRED	tests/scripts/quality-topology-check
+taxonomy-standard-dropped	context/canonical-taxonomy.md	  - **Standard**:	  - **Observable at**:	tests/scripts/taxonomy-lint
+scan-counts-assessed-again	scripts/placeholder-scan.sh	  echo "VERDICT: no unfilled template lines"	  echo "VERDICT: no unfilled template lines"; grep -q "Assessed" "$FILE" && echo "  (1 group(s) explicitly marked Assessed: no)"	tests/scripts/placeholder-scan
+template-keeps-nfr-groups	templates/product-template.md	## Integration Points	## Non-Functional Requirements	tests/scripts/placeholder-scan

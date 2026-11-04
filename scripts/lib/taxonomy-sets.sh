@@ -23,7 +23,7 @@
 #   TASK_SECTIONS        ## sections a task file may carry
 #   SPEC_HEADERS         ### sub-headers legal under ## Specification
 #   TEST_HEADERS         ### sub-headers legal under ## Test Strategy
-#   VERIFICATION_FIELDS  the four required Verification Method field names
+#   VERIFICATION_FIELDS  the required Verification Method field names (five)
 #   SCOUT_FIELDS         the fields every task in Scout's graph carries
 #   SCOUT_STEPS          spec, design, build, verify, close
 #   SCOUT_QUALITY_STEPS  tests-first, verifier, standards, adversarial (build's parts)
@@ -39,6 +39,8 @@
 #   QUALITY_CADENCES     per-phase, per-push, per-pr, nightly, weekly, release
 #   QUALITY_UNITS        ms, count, ratio, yes/no
 #   QUALITY_DIRECTIONS   higher, lower
+#   QUALITY_TOPOLOGY_FIELDS    the fields a .sparkle/quality.md entry may carry
+#   QUALITY_TOPOLOGY_REQUIRED  the ones it must carry (id, mode)
 #
 # and QUALITY_FAMILY_OF[<id>]=<family>, from the same block. The QUALITY_* sets are filled by
 # taxonomy_load_quality, not taxonomy_load, so the existing callers pay nothing for them.
@@ -127,6 +129,7 @@ _tx_quality() {
   QUALITY_FAMILIES=(); QUALITY_IDS=(); QUALITY_FIELDS=(); QUALITY_OPTIONAL_FIELDS=()
   QUALITY_SURFACES=(); QUALITY_EVIDENCE=(); QUALITY_MODES=(); QUALITY_CADENCES=()
   QUALITY_UNITS=(); QUALITY_DIRECTIONS=(); QUALITY_FAMILY_OF=()
+  QUALITY_TOPOLOGY_FIELDS=(); QUALITY_TOPOLOGY_REQUIRED=()
   local tag first rest id
   while IFS=$'\t' read -r tag first rest; do
     case "$tag" in
@@ -141,6 +144,9 @@ _tx_quality() {
       CADENCE)   QUALITY_CADENCES+=("$first") ;;
       UNIT)      QUALITY_UNITS+=("$first") ;;
       DIRECTION) QUALITY_DIRECTIONS+=("$first") ;;
+      TOPO)
+        QUALITY_TOPOLOGY_FIELDS+=("$first")
+        [ "$rest" = required ] && QUALITY_TOPOLOGY_REQUIRED+=("$first") ;;
     esac
   done < <(awk '
     { sub(/\r$/, "") }
@@ -153,12 +159,14 @@ _tx_quality() {
       if (index($0, "FAMILIES AND THEIR IDS (the family first, then its ids; exact strings):")) tag = "FAM"
       else if (index($0, "REGISTRY FIELDS:")) tag = "FIELDS"
       else if (index($0, "OPTIONAL FIELDS:")) tag = "OPTIONAL"
+      else if (index($0, "TOPOLOGY FIELDS")) tag = "TOPO"
       else if (index($0, "VALUES (exact strings, case-sensitive):")) { tag = $1 }
       next
     }
     tag != "" && NF {
       rest = ""
       if (tag == "FAM") for (i = 2; i <= NF; i++) rest = rest (i > 2 ? " " : "") $i
+      if (tag == "TOPO") rest = $2
       print tag "\t" $1 "\t" rest
     }
   ' "$_TX_FILE")
@@ -176,7 +184,8 @@ taxonomy_load_quality() {
   fi
   _tx_quality
   for set_name in QUALITY_FAMILIES QUALITY_IDS QUALITY_FIELDS QUALITY_OPTIONAL_FIELDS \
-    QUALITY_SURFACES QUALITY_EVIDENCE QUALITY_MODES QUALITY_CADENCES QUALITY_UNITS QUALITY_DIRECTIONS; do
+    QUALITY_SURFACES QUALITY_EVIDENCE QUALITY_MODES QUALITY_CADENCES QUALITY_UNITS QUALITY_DIRECTIONS \
+    QUALITY_TOPOLOGY_FIELDS QUALITY_TOPOLOGY_REQUIRED; do
     # shellcheck disable=SC1087  # the escaped \${ is eval's array expansion, not a typo
     eval "count=\${#$set_name[@]}"
     if [ "$count" -eq 0 ]; then
