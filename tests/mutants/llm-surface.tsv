@@ -14,15 +14,15 @@ tool-loop-stop-reason-dropped	scripts/llm-surface.sh	"stop_reason.{0,40}	"XXstop
 tool-loop-finish-reason-dropped	scripts/llm-surface.sh	"finish_reason.{0,40}	"XXfinish_reason.{0,40}	tests/scripts/llm-surface
 tool-loop-role-tool-dropped	scripts/llm-surface.sh	"role['\"]?	"XXrole['\"]?	tests/scripts/llm-surface
 tool-loop-bare-tool-calls	scripts/llm-surface.sh	"\\.(tool_calls|toolCalls)	"(tool_calls|toolCalls)	tests/scripts/llm-surface
-tool-loop-word-start-dropped	scripts/llm-surface.sh	"${B}(tool_choice|toolChoice)${E}"	"(tool_choice|toolChoice)"	tests/scripts/llm-surface
 docs-not-skipped	scripts/llm-surface.sh	*.md|*.MD|*.markdown|	*.markdown|	tests/scripts/llm-surface
 missing-file-not-counted	scripts/llm-surface.sh	if [ ! -f "$f" ]; then missing=$((missing + 1)); continue; fi	:	tests/scripts/llm-surface
 declared-name-wrong	scripts/llm-surface.sh	LLM Integration(\*\*)?[[:space:]]*:	LLM Integrations(\*\*)?[[:space:]]*:	tests/scripts/llm-surface
 declared-placeholder-fires	scripts/llm-surface.sh	:(\*\*)?[[:space:]]*yes([^A-Za-z]|$)	:.*yes([^A-Za-z]|$)	tests/scripts/llm-surface
-missing-task-file-silent	scripts/llm-surface.sh	task_note="; task file not found: $TASK"	task_note=""	tests/scripts/llm-surface
+missing-task-file-fails-open	scripts/llm-surface.sh	    hits+=("  $TASK  uncertain	    nohits=("  $TASK  uncertain	tests/scripts/llm-surface
 yes-exits-1	scripts/llm-surface.sh	  exit 0	  exit 1	tests/scripts/llm-surface
 no-input-not-usage	scripts/llm-surface.sh	[ -n "$TASK" ] || [ "${#FILES[@]}" -gt 0 ] || usage	:	tests/scripts/llm-surface
 unknown-flag-taken-as-file	scripts/llm-surface.sh	    -*) usage ;;	    -*) FILES+=("$1"); shift ;;	tests/scripts/llm-surface
 agent-names-missing-script	agents/build-standards-agent.md	${CLAUDE_PLUGIN_ROOT}/scripts/llm-surface.sh --task	${CLAUDE_PLUGIN_ROOT}/scripts/llm-surfaces.sh --task	tests/scripts/reference-guard
 agent-names-missing-llm-checklist	agents/build-standards-agent.md	${CLAUDE_PLUGIN_ROOT}/context/api-llm-requirements.md; apply	${CLAUDE_PLUGIN_ROOT}/context/api-llm-requirement.md; apply	tests/scripts/reference-guard
 no-exits-0	scripts/llm-surface.sh	exit 1	exit 0	tests/scripts/llm-surface
+tool-loop-word-end-dropped	scripts/llm-surface.sh	"(tool_choice|toolChoice)${E}"	"(tool_choice|toolChoice)"	tests/scripts/llm-surface

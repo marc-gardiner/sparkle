@@ -94,7 +94,8 @@ fires "tool loop: toolChoice in a js call"        tool-loop src/loop.ts "  toolC
 fires "tool loop: tool_choice in a python call"   tool-loop app/loop.py '    tool_choice={"type": "auto"},'
 fires "tool loop: finish_reason == tool_calls"    tool-loop app/loop.py "if choice.finish_reason == 'tool_calls':"
 fires "tool loop: a tool result sent back"        tool-loop src/loop.ts "messages.push({ role: 'tool', content });"
-quiet "control: an identifier that only contains tool_choice" app/x.py 'tool_chooser = 3'
+quiet "control: an identifier that only starts with tool_choice" app/x.py 'tool_choices = load_menu()'
+fires "tool loop: a name that ends in tool_choice" tool-loop app/loop.py 'default_tool_choice = "auto"'
 quiet "control: a camelCase name that only contains toolCall" src/x.ts 'const toolCallable = true;'
 # Code that only reads a saved transcript names tool_use / tool_calls and calls no model
 # (templates/claude_transcript_to_md.py is the real case these two come from).
@@ -136,10 +137,14 @@ t "declared: the task file alone is enough input"
   expect_exit 0
   expect_out "declared"
 
-t "declared: a missing task file is named in the no line, not fatal"
+# LLM security is a security dimension, so an uncertain surface fails closed: the checklist
+# loads (docs/quality-programme-design.md § 7).
+t "declared: a missing task file fails closed: yes, marked uncertain"
   f=$(src app/x.py 'import os')
   run_guard --task "$TEST_TMP/nowhere/t.md" "$f"
-  expect_exit 1
+  expect_exit 0
+  expect_out "llm-surface: yes"
+  expect_out "uncertain"
   expect_out "task file not found"
 
 # --- the log line ----------------------------------------------------------

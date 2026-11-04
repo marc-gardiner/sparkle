@@ -14,9 +14,14 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/llm-surface.sh --task .sparkle/tasks/<slug>.m
 
 - **Exit 0** (`llm-surface: yes`) — load this file and check the phase against it.
 - **Exit 1** (`llm-surface: no`) — do not load it.
-- **Exit 2** — the call was wrong. Fix the call; do not guess the answer.
+- **Exit 2** (the call was wrong) — load it anyway, and say so in the review.
 
-Copy the script's first line into the review either way, so every decision is on record.
+LLM security is a security dimension, and security dimensions fail closed: when the surface is
+uncertain, the check runs (`docs/quality-programme-design.md` § 7). That is why exit 2 loads the
+file, and why the script says yes, marked `uncertain`, when it cannot read the task file.
+
+Copy the script's first line into the review, and its yes or no into the phase's Trust Ledger
+`standards:` line (`llm_surface: yes|no`), so every decision is on record.
 
 The script says yes when any changed code file:
 
@@ -27,7 +32,7 @@ The script says yes when any changed code file:
   sends a tool result back);
 
 or when the task file declares `**LLM Integration**: Yes` (written at spec time,
-`${CLAUDE_PLUGIN_ROOT}/context/stages/spec.md` § 6).
+`${CLAUDE_PLUGIN_ROOT}/context/stages/spec.md` § 6), or cannot be read.
 
 It is a heuristic (a pattern list), chosen over judgment on purpose: it can be tested, and
 every answer says why. If it missed an LLM surface, or fired on code that calls no model, say
