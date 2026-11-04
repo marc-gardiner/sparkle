@@ -1,0 +1,452 @@
+#!/usr/bin/env bash
+# One evidence line per quality dimension per phase (ROADMAP.md Phase 87, Wave 2 item 4;
+# docs/quality-programme-design.md § 14).
+#
+# A phase's Trust Ledger block already holds what its checkers returned: the verifier's test
+# count, the standards agent's security, observability and naming results, the adversarial
+# guard's result. This script turns them into one line per dimension the project chose, so the
+# trust package and, later, the sparkle profile (Wave 3c) can read each dimension's reading
+# without a model restating it:
+#
+#   dimension | mode | checker | measured | threshold | result
+#
+#   result is pass or fail (measured against threshold), pending (process-integrity, until
+#   Step 12 fills it), `skipped — <reason>` (n/a, or a step Scout dropped), or
+#   `not covered — <reason>` (off, no reading recorded, or no checker that reports per phase).
+#
+# Which dimensions: every one .sparkle/quality.md names, plus every one whose registry default
+# is not off (today's seven), in registry order, read from
+# `scripts/quality-topology-check.sh --effective`. The rest are counted on one line,
+# `quality_off_by_default: <N>`. The measured value comes from THE TABLE below, a fixed map
+# from dimension to the block field its checker's return was copied into. A dimension with a
+# checker but no row reads "not covered — no per-phase reading is recorded for it yet" (Wave 2
+# item 6 adds rows as the standards agent's sections become lenses).
+#
+# Usage:
+#   quality-evidence.sh [--quality <quality.md>] <task-file> <phase>
+#       Build Step 10: insert phase <phase>'s lines into its Trust Ledger block, just above
+#       its phase_gate line. --quality is the project's quality.md (left out: the topology
+#       check's own default, .sparkle/quality.md in the current directory, or the registry's
+#       defaults when there is none).
+#   quality-evidence.sh [--quality <quality.md>] <task-file> --no-spec
+#       /sparkle:task's no-spec path: the same lines, at the end of ## Quality Steps.
+#   quality-evidence.sh --guard-exit <0|1> <task-file> <phase|--no-spec>
+#       Fill process-integrity from scripts/commit-guard.sh's exit code: 0 is yes, 1 is no.
+#       Build Step 12 runs it in the commit that records the phase gate.
+#   quality-evidence.sh --render <task-file>
+#       Print the trust package's Quality bullet and its Not covered lines from every phase's
+#       evidence lines, checking each line first (QE1-QE5). It transcribes; the grouping of
+#       alike phases is the only thing it does to them.
+#
+# QE checks on --render (any one fails it; all are reported):
+#   QE1 shape   a line has six ` | `-separated fields
+#   QE2 id      the dimension is in taxonomy://QUALITY_DIMENSIONS
+#   QE3 mode    enforce, advise, off or n/a
+#   QE4 result  pass, fail, pending, `skipped — <reason>` or `not covered — <reason>`
+#   QE5 once    a dimension appears once per phase
+#
+# There is deliberately NO override flag, per scripts/commit-guard.sh.
+# Exit 0 = written / printed, 1 = FAIL (nothing is written), 2 = usage/error.
+
+set -uo pipefail
+
+die() { printf 'quality-evidence: %s\n' "$1" >&2; exit 2; }
+fail_now() { printf 'quality-evidence: FAIL — %s\n' "$1" >&2; exit 1; }
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TOPO="$SCRIPT_DIR/quality-topology-check.sh"
+TAXONOMY="$SCRIPT_DIR/../context/canonical-taxonomy.md"
+
+ACTION=write QUALITY="" GEXIT="" TASK="" WHERE=""
+USAGE="usage: quality-evidence.sh [--quality <quality.md>] <task-file> <phase|--no-spec> | --guard-exit <0|1> <task-file> <phase|--no-spec> | --render <task-file>"
+[ $# -gt 0 ] || die "$USAGE"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --quality) [ $# -ge 2 ] || die "--quality takes a file"; QUALITY="$2"; shift 2 ;;
+    --guard-exit)
+      [ $# -ge 2 ] && [[ "$2" =~ ^[01]$ ]] || die "--guard-exit takes 0 or 1 (scripts/commit-guard.sh's exit code)"
+      ACTION=guard; GEXIT="$2"; shift 2 ;;
+    --render) ACTION=render; shift ;;
+    --no-spec) [ -z "$WHERE" ] || die "one phase only"; WHERE=nospec; shift ;;
+    -*) die "unknown flag '$1' — the flags are --quality, --guard-exit, --render and --no-spec; there is no override" ;;
+    *)
+      if [ -z "$TASK" ]; then TASK="$1"
+      elif [ -z "$WHERE" ]; then WHERE="$1"
+      else die "too many arguments — $USAGE"; fi
+      shift ;;
+  esac
+done
+[ -n "$TASK" ] || die "$USAGE"
+[ -f "$TASK" ] || die "task file not found: $TASK"
+if [ "$ACTION" = render ]; then
+  [ -z "$WHERE" ] || die "--render takes the task file only: it reads every phase"
+  [ -z "$QUALITY" ] || die "--render reads the lines already written; it takes no --quality"
+else
+  [ -n "$WHERE" ] || die "give a phase number or --no-spec — $USAGE"
+  [ "$WHERE" = nospec ] || [[ "$WHERE" =~ ^[0-9]+$ ]] || die "'$WHERE' is not a phase number or --no-spec"
+  [ "$ACTION" = write ] || [ -z "$QUALITY" ] || die "--guard-exit fills a line already written; it takes no --quality"
+fi
+
+HEADER='quality:   # dimension | mode | checker | measured | threshold | result'
+if [ "$WHERE" = nospec ]; then UNIT=task; PLACE="## Quality Steps"; else UNIT=phase; PLACE="phase $WHERE's Trust Ledger block"; fi
+
+# --- locate: the block, its fields, and where the lines go -----------------------------
+# Emits START/END/LAST (block lines), GATE <line> <indent>, HASQ, PI <line>,
+# F <field> <value> and DROP <step> <reason>.
+LOCATE_AWK='
+function kv(line, key,   s) {
+  if (!match(line, "[{ ,]" key ":[[:space:]]*[^,}]*")) return "\001"
+  s = substr(line, RSTART + 1, RLENGTH - 1)
+  sub("^" key ":[[:space:]]*", "", s); sub(/[[:space:]]+$/, "", s)
+  return s
+}
+function put(field, v) { if (v != "\001") print "F\t" field "\t" v }
+function close_block(n) { if (inb) { print "END\t" n; print "LAST\t" lastnb; inb = 0; done = 1 } }
+{ sub(/\r$/, "") }
+/^## / {
+  close_block(NR - 1)
+  sec = $0; sub(/^## +/, "", sec); sub(/[[:space:]]+$/, "", sec)
+  if (want == "nospec" && sec == "Quality Steps" && !done) { inb = 1; lastnb = NR; print "START\t" NR }
+  next
+}
+want != "nospec" && sec == "Trust Ledger" && /^[[:space:]]*-[[:space:]]+phase:/ {
+  close_block(NR - 1)
+  v = $0; sub(/^[^:]*:[[:space:]]*/, "", v); sub(/[[:space:]]*(#.*)?$/, "", v)
+  if (v == want && !done) { inb = 1; lastnb = NR; print "START\t" NR }
+  next
+}
+want != "nospec" && inb && /^[[:space:]]*```/ { close_block(NR - 1); next }
+!inb { next }
+/[^[:space:]]/ { lastnb = NR }
+/^[[:space:]]*(-[[:space:]]+)?quality(_off_by_default)?:/ { print "HASQ"; next }
+/^[[:space:]]*-[[:space:]]+[a-z0-9-]+[[:space:]]+\|/ {
+  id = $0; sub(/^[[:space:]]*-[[:space:]]+/, "", id); sub(/[[:space:]]*\|.*$/, "", id)
+  if (id == "process-integrity") print "PI\t" NR
+  next
+}
+/^[[:space:]]*phase_gate:/ { ind = $0; sub(/[^[:space:]].*$/, "", ind); print "GATE\t" NR "\t" length(ind) }
+/^[[:space:]]*(-[[:space:]]+)?(verifier|standards|adversarial):[[:space:]]*skipped[[:space:]]+—/ {
+  st = $0; sub(/^[[:space:]]*(-[[:space:]]+)?/, "", st); sub(/:.*$/, "", st)
+  r = $0; sub(/^[^—]*—[[:space:]]*/, "", r)
+  print "DROP\t" st "\t" r
+  next
+}
+/verifier:/ { put("verifier.tests", kv($0, "tests")); put("verifier.preexisting_failures", kv($0, "preexisting_failures")) }
+/standards:/ {
+  put("standards.security", kv($0, "security"))
+  put("standards.observability", kv($0, "observability"))
+  put("standards.naming", kv($0, "naming"))
+}
+/[{ ,]guard:/ { put("adversarial.guard", kv($0, "guard")) }
+END { close_block(NR) }
+'
+
+START="" END_L="" LAST="" GATE="" GATE_IND=0 HASQ=0 PI=""
+declare -A F=() DROP=()
+want="$WHERE"
+while IFS=$'\t' read -r kind a b; do
+  case "$kind" in
+    START) START="$a" ;;
+    END) END_L="$a" ;;
+    LAST) LAST="$a" ;;
+    GATE) GATE="$a"; GATE_IND="$b" ;;
+    HASQ) HASQ=1 ;;
+    PI) PI="$a" ;;
+    F) F[$a]="$b" ;;
+    DROP) DROP[$a]="$b" ;;
+  esac
+done < <( [ "$ACTION" = render ] || awk -v want="$want" "$LOCATE_AWK" "$TASK")
+: "$END_L"
+
+need_block() {
+  if [ -z "$START" ]; then
+    if [ "$WHERE" = nospec ]; then fail_now "no ## Quality Steps section in $TASK — write the block first (context/task-quality-steps.md)"; fi
+    fail_now "no Trust Ledger block for phase $WHERE in $TASK — write it first (build Step 10)"
+  fi
+}
+
+# --- the table: dimension -> checker, step, field ---------------------------------------
+# C (checker), M (measured), R (result); ERRS collects field values that are not a reading.
+ERRS=()
+skip_reason() { # <value> <default reason>
+  local v="$1"
+  if [[ "$v" == "n/a — "* ]]; then printf '%s' "${v#n/a — }"; else printf '%s' "$2"; fi
+}
+measure() { # <id> <threshold>; returns 1 when the table has no row for <id>
+  local id="$1" thr="$2" step field v fails
+  C="" M="-" R=""
+  case "$id" in
+    functional-correctness) C=agents/build-tdd-agent.md; step=verifier; field=verifier.tests ;;
+    regression-safety) C=agents/build-verifier-agent.md; step=verifier; field=verifier.tests ;;
+    observability) C=context/observability-checklist.md; step=standards; field=standards.observability ;;
+    code-security) C=agents/build-standards-agent.md; step=standards; field=standards.security ;;
+    naming-glossary) C=scripts/glossary-lint.sh; step=standards; field=standards.naming ;;
+    test-effectiveness) C=scripts/adversarial-guard.sh; step=adversarial; field=adversarial.guard ;;
+    process-integrity) C=scripts/commit-guard.sh; R=pending; return 0 ;;
+    *) return 1 ;;
+  esac
+  if [ -n "${DROP[$step]+x}" ]; then R="skipped — $step dropped: ${DROP[$step]}"; return 0; fi
+  if [ -z "${F[$field]+x}" ]; then R="not covered — no $field recorded for this $UNIT"; return 0; fi
+  v="${F[$field]}"
+  case "$id" in
+    functional-correctness|regression-safety)
+      local pre="${F[verifier.preexisting_failures]:-0}"
+      if ! [[ "$v" =~ ^([0-9]+)/([0-9]+)$ ]]; then ERRS+=("verifier.tests is '$v' — expected <passing>/<total>"); return 0; fi
+      local passing="${BASH_REMATCH[1]}" total="${BASH_REMATCH[2]}"
+      [[ "$pre" =~ ^[0-9]+$ ]] || { ERRS+=("verifier.preexisting_failures is '$pre' — expected a whole number"); return 0; }
+      fails=$(( total - passing - pre )); [ "$fails" -lt 0 ] && fails=0
+      if [ "$id" = functional-correctness ]; then
+        if [ "$fails" -eq 0 ]; then M=yes; else M=no; fi
+      else M="$fails"; fi ;;
+    observability|code-security)
+      case "$v" in
+        pass) M=0 ;;
+        blocking-*) M="${v#blocking-}"; [[ "$M" =~ ^[0-9]+$ ]] || { ERRS+=("$field is '$v' — expected pass or blocking-<N>"); return 0; } ;;
+        n/a|"n/a — "*)
+          if [ "$id" = observability ]; then R="skipped — $(skip_reason "$v" "the change touches no service code")"; return 0; fi
+          ERRS+=("$field is '$v' — the security review always runs: expected pass or blocking-<N>"); return 0 ;;
+        *) ERRS+=("$field is '$v' — expected pass, blocking-<N>$([ "$id" = observability ] && printf ' or n/a')"); return 0 ;;
+      esac ;;
+    naming-glossary)
+      case "$v" in
+        n/a|"n/a — "*) R="skipped — $(skip_reason "$v" "no glossary built, or glossary_enforcement: off")"; return 0 ;;
+        *) [[ "$v" =~ ^[0-9]+$ ]] || { ERRS+=("$field is '$v' — expected the number of naming findings, or n/a"); return 0; }; M="$v" ;;
+      esac ;;
+    test-effectiveness)
+      case "$v" in
+        pass) M=yes ;;
+        fail) M=no ;;
+        n/a|"n/a — "*) R="skipped — $(skip_reason "$v" "the adversarial step did not run")"; return 0 ;;
+        *) ERRS+=("$field is '$v' — expected pass, fail or n/a"); return 0 ;;
+      esac ;;
+  esac
+  # Counts are lower-is-better, yes/no must equal the threshold (the registry's direction).
+  if [[ "$M" =~ ^[0-9]+$ ]] && [[ "$thr" =~ ^[0-9]+$ ]]; then
+    if [ "$M" -le "$thr" ]; then R=pass; else R=fail; fi
+  elif [ "$M" = "$thr" ]; then R=pass
+  else R=fail; fi
+  return 0
+}
+
+# insert <line> <0 before | 1 after> <file of lines>
+insert_at() {
+  local tmp; tmp=$(mktemp "${TMPDIR:-/tmp}/qe.XXXXXX") || die "cannot make a temp file"
+  awk -v at="$1" -v after="$2" -v ins="$3" '
+    function emit(   l) { while ((getline l < ins) > 0) print l; close(ins) }
+    NR == at && after == 0 { emit() }
+    { print }
+    NR == at && after == 1 { emit() }
+  ' "$TASK" > "$tmp" && cat "$tmp" > "$TASK"
+  rm -f "$tmp"
+}
+
+# split_line <text after "- "> -> D_ID D_MODE D_CHK D_M D_THR D_R; returns 1 on fewer than six fields
+split_line() {
+  local rest="$1"
+  local -a f=()
+  for _ in 1 2 3 4 5; do
+    [[ "$rest" == *" | "* ]] || return 1
+    f+=("${rest%% | *}"); rest="${rest#* | }"
+  done
+  D_ID="${f[0]}" D_MODE="${f[1]}" D_CHK="${f[2]}" D_M="${f[3]}" D_THR="${f[4]}" D_R="$rest"
+  return 0
+}
+
+# ======================================================================================
+case "$ACTION" in
+write)
+  need_block
+  [ "$HASQ" = 0 ] || fail_now "$PLACE already has evidence lines — the ledger is append-only; they are written once, at Step 10"
+  [ "$WHERE" = nospec ] || [ -n "$GATE" ] || fail_now "$PLACE has no phase_gate line — the lines go just above it (build Step 10's block shape)"
+
+  eff=$(bash "$TOPO" --effective ${QUALITY:+"$QUALITY"} 2>&1); rc=$?
+  if [ "$rc" -ne 0 ]; then
+    printf '%s\n' "$eff"
+    [ "$rc" -eq 1 ] && fail_now "the project's quality.md fails scripts/quality-topology-check.sh — fix it first"
+    die "scripts/quality-topology-check.sh could not run (exit $rc)"
+  fi
+
+  LINES=() OFF=0
+  while IFS=$'\t' read -r id mode src thr chk; do
+    [ -n "$id" ] || continue
+    base="$mode"; reason=""
+    if [[ "$mode" == n/a* ]]; then base=n/a; reason="${mode#n/a — }"; fi
+    if [ "$src" != named ] && [ "$base" = off ]; then OFF=$((OFF + 1)); continue; fi
+    first="${chk%%,*}"; [ "$chk" = - ] && first=none
+    case "$base" in
+      off) LINES+=("$id | off | $first | - | $thr | not covered — off in quality.md") ;;
+      n/a) LINES+=("$id | n/a | $first | - | - | skipped — $reason") ;;
+      *)
+        if ! measure "$id" "$thr"; then
+          C="$first" M=- R="not covered — no per-phase reading is recorded for it yet"
+        fi
+        LINES+=("$id | $base | $C | $M | $thr | $R") ;;
+    esac
+  done <<< "$eff"
+
+  if [ "${#ERRS[@]}" -gt 0 ]; then
+    for e in "${ERRS[@]}"; do printf 'FAIL  %s\n' "$e"; done
+    fail_now "$PLACE holds a field that is not a reading (above); fix the field, then run this again. Nothing was written"
+  fi
+
+  ins=$(mktemp "${TMPDIR:-/tmp}/qe-ins.XXXXXX") || die "cannot make a temp file"
+  if [ "$WHERE" = nospec ]; then
+    { printf -- '- %s\n' "$HEADER"
+      for l in "${LINES[@]}"; do printf '  - %s\n' "$l"; done
+      printf -- '- quality_off_by_default: %s\n' "$OFF"; } > "$ins"
+    insert_at "$LAST" 1 "$ins"
+  else
+    ind=$(printf '%*s' "$GATE_IND" '')
+    { printf '%s%s\n' "$ind" "$HEADER"
+      for l in "${LINES[@]}"; do printf '%s  - %s\n' "$ind" "$l"; done
+      printf '%squality_off_by_default: %s\n' "$ind" "$OFF"; } > "$ins"
+    insert_at "$GATE" 0 "$ins"
+  fi
+  rm -f "$ins"
+  printf 'quality-evidence: %s line(s) written to %s (%s other dimension(s) off by default)\n' "${#LINES[@]}" "$PLACE" "$OFF"
+  exit 0
+  ;;
+
+guard)
+  need_block
+  [ "$HASQ" = 1 ] || fail_now "$PLACE has no evidence lines — write them first: quality-evidence.sh <task-file> <phase|--no-spec>"
+  if [ -z "$PI" ]; then
+    printf 'quality-evidence: process-integrity is not listed in %s — nothing to fill\n' "$PLACE"; exit 0
+  fi
+  raw=$(sed -n "${PI}p" "$TASK" | tr -d '\r')
+  prefix="${raw%%process-integrity | *}"
+  split_line "${raw#"$prefix"}" || fail_now "the process-integrity line in $PLACE is not six fields: '$raw'"
+  case "$D_MODE" in
+    off|n/a) printf 'quality-evidence: process-integrity is %s in %s — nothing to fill\n' "$D_MODE" "$PLACE"; exit 0 ;;
+  esac
+  [ "$D_R" = pending ] || fail_now "process-integrity in $PLACE is not pending (it reads '$D_R') — it is filled once"
+  if [ "$GEXIT" = 0 ]; then M=yes; else M=no; fi
+  if [ "$M" = "$D_THR" ]; then R=pass; else R=fail; fi
+  ins=$(mktemp "${TMPDIR:-/tmp}/qe-ins.XXXXXX") || die "cannot make a temp file"
+  printf '%s%s | %s | %s | %s | %s | %s\n' "$prefix" "$D_ID" "$D_MODE" "$D_CHK" "$M" "$D_THR" "$R" > "$ins"
+  tmp=$(mktemp "${TMPDIR:-/tmp}/qe.XXXXXX") || die "cannot make a temp file"
+  awk -v at="$PI" -v ins="$ins" 'NR == at { getline l < ins; print l; next } { print }' "$TASK" > "$tmp" && cat "$tmp" > "$TASK"
+  rm -f "$tmp" "$ins"
+  printf 'quality-evidence: process-integrity in %s filled: %s (scripts/commit-guard.sh exit %s)\n' "$PLACE" "$R" "$GEXIT"
+  exit 0
+  ;;
+esac
+
+# ======================================================================================
+# --render
+# shellcheck source=lib/taxonomy-sets.sh
+. "$SCRIPT_DIR/lib/taxonomy-sets.sh"
+taxonomy_load_quality "$TAXONOMY" "quality-evidence" || exit 2
+
+RENDER_AWK='
+{ sub(/\r$/, "") }
+/^## / { sec = $0; sub(/^## +/, "", sec); sub(/[[:space:]]+$/, "", sec); inq = 0
+         ph = (sec == "Quality Steps") ? "-" : ""; next }
+sec == "Trust Ledger" && /^[[:space:]]*-[[:space:]]+phase:/ {
+  v = $0; sub(/^[^:]*:[[:space:]]*/, "", v); sub(/[[:space:]]*(#.*)?$/, "", v)
+  ph = (v ~ /^[0-9]+$/) ? v : ""; inq = 0; next
+}
+sec != "Trust Ledger" && sec != "Quality Steps" { next }
+ph == "" { next }
+/^[[:space:]]*(-[[:space:]]+)?quality:/ { inq = 1; next }
+/^[[:space:]]*(-[[:space:]]+)?quality_off_by_default:/ {
+  n = $0; sub(/^.*quality_off_by_default:[[:space:]]*/, "", n); sub(/[[:space:]]*(#.*)?$/, "", n)
+  print "O\t" ph "\t" n; inq = 0; next
+}
+inq && /^[[:space:]]*-[[:space:]]/ { l = $0; sub(/^[[:space:]]*-[[:space:]]+/, "", l); print "Q\t" ph "\t" l; next }
+{ inq = 0 }
+'
+
+FAILS=()
+declare -A SEEN=() STR=() MODE_L=() CHK_L=() NC=() NC_PH=()
+IDS=() PHASES=() NCKEYS=()
+OFFN="" ACTIVE=0
+where_of() { if [ "$1" = - ]; then printf 'no-spec'; else printf 'phase %s' "$1"; fi; }
+while IFS=$'\t' read -r kind ph rest; do
+  case "$kind" in
+    O) OFFN="$rest"; continue ;;
+    Q) ;;
+    *) continue ;;
+  esac
+  w=$(where_of "$ph")
+  if ! split_line "$rest"; then
+    FAILS+=("QE1 shape     $w: '$rest' — expected six fields: dimension | mode | checker | measured | threshold | result"); continue
+  fi
+  ok=1
+  taxonomy_in_list "$D_ID" QUALITY_IDS || { FAILS+=("QE2 id        $w: unknown dimension '$D_ID' — the ids are taxonomy://QUALITY_DIMENSIONS"); ok=0; }
+  case "$D_MODE" in enforce|advise|off|n/a) ;; *) FAILS+=("QE3 mode      $w: $D_ID: unknown mode '$D_MODE' — expected enforce, advise, off or n/a"); ok=0 ;; esac
+  case "$D_R" in
+    pass|fail|pending) ;;
+    "skipped — "?*|"not covered — "?*) ;;
+    *) FAILS+=("QE4 result    $w: $D_ID: result '$D_R' — expected pass, fail, pending, 'skipped — <reason>' or 'not covered — <reason>'"); ok=0 ;;
+  esac
+  if [ -n "${SEEN[$ph:$D_ID]+x}" ]; then FAILS+=("QE5 once      $w: $D_ID appears twice"); ok=0; fi
+  SEEN[$ph:$D_ID]=1
+  [ "$ok" = 1 ] || continue
+
+  [ -n "${STR[$D_ID]+x}" ] || { IDS+=("$D_ID"); STR[$D_ID]=""; }
+  case " ${PHASES[*]-} " in *" $ph "*) ;; *) PHASES+=("$ph") ;; esac
+  MODE_L[$D_ID]="$D_MODE"; CHK_L[$D_ID]="$D_CHK"
+  case "$D_MODE" in enforce|advise) ACTIVE=1 ;; esac
+  case "$D_R" in
+    pass|fail) s="$D_M vs $D_THR: $D_R" ;;
+    *) s="$D_R" ;;
+  esac
+  STR[$D_ID]+="${ph}"$'\x1f'"${s}"$'\x1e'
+  reason=""
+  case "$D_R" in
+    "not covered — "*) reason="${D_R#not covered — }" ;;
+    pending) reason="still pending: never filled from the commit guard" ;;
+  esac
+  if [ -n "$reason" ]; then
+    k="$D_ID"$'\x1f'"$reason"
+    [ -n "${NC[$k]+x}" ] || { NCKEYS+=("$k"); NC[$k]=1; NC_PH[$k]=""; }
+    [ "$ph" = - ] || NC_PH[$k]+="${NC_PH[$k]:+, }phase $ph"
+  fi
+done < <(awk "$RENDER_AWK" "$TASK")
+
+if [ "${#FAILS[@]}" -gt 0 ]; then
+  for m in "${FAILS[@]}"; do printf 'FAIL  %s\n' "$m"; done
+  printf '\nVERDICT: FAIL (%s problem(s)) in %s\n' "${#FAILS[@]}" "$TASK"
+  exit 1
+fi
+
+printf 'QUALITY BULLET\n'
+if [ "${#IDS[@]}" -eq 0 ]; then
+  printf -- '- **Quality** — no evidence lines in this task file.\n'
+  printf 'NOT COVERED\n'
+  printf -- '- No quality dimension was checked for this task: the task file has no evidence lines (scripts/quality-evidence.sh did not run, or the task predates it).\n'
+  exit 0
+fi
+
+np="${#PHASES[@]}"
+if [ "$np" -eq 1 ] && [ "${PHASES[0]}" = - ]; then scope="no-spec task"; else scope="$np phase(s)"; fi
+printf -- '- **Quality** — %s dimension(s), %s, from each phase'"'"'s evidence lines (`scripts/quality-evidence.sh`):\n' "${#IDS[@]}" "$scope"
+for id in "${IDS[@]}"; do
+  case "${MODE_L[$id]}" in advise) label="advise, does not block" ;; *) label="${MODE_L[$id]}" ;; esac
+  IFS=$'\x1e' read -ra parts <<< "${STR[$id]}"
+  first="" same=1 joined=""
+  for p in "${parts[@]}"; do
+    [ -n "$p" ] || continue
+    pph="${p%%$'\x1f'*}" ps="${p#*$'\x1f'}"
+    if [ -z "$first" ]; then first="$ps"; elif [ "$ps" != "$first" ]; then same=0; fi
+    joined+="${joined:+; }$(where_of "$pph"): $ps"
+  done
+  if [ "$same" = 1 ]; then
+    out="$first"; [ "${#parts[@]}" -gt 1 ] && out+=", every phase"
+  else out="$joined"; fi
+  printf '  - `%s` (%s) — %s — %s\n' "$id" "$label" "${CHK_L[$id]}" "$out"
+done
+
+printf 'NOT COVERED\n'
+[ "$ACTIVE" = 1 ] || printf -- '- No quality dimension was checked for this task: every dimension listed is off or n/a in quality.md.\n'
+for k in "${NCKEYS[@]+"${NCKEYS[@]}"}"; do
+  [ -n "$k" ] || continue
+  id="${k%%$'\x1f'*}" reason="${k#*$'\x1f'}"
+  if [ -n "${NC_PH[$k]}" ]; then printf -- '- `%s` — %s (%s).\n' "$id" "$reason" "${NC_PH[$k]}"
+  else printf -- '- `%s` — %s.\n' "$id" "$reason"; fi
+done
+if [[ "$OFFN" =~ ^[0-9]+$ ]] && [ "$OFFN" -gt 0 ]; then
+  printf -- '- %s other dimensions — off by default, not named in quality.md.\n' "$OFFN"
+fi
+exit 0

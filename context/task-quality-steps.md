@@ -77,22 +77,34 @@ agent does not.
 ## What gets written
 
 After the steps, append one block to the task file and commit it with the work. It is a
-reading aid for the human and for `/sparkle:verify`'s capture. It is not evidence: C6 reads the
-dispatch log, never this block.
+reading aid for the human, for `/sparkle:verify`'s capture and for the trust package.
+`scripts/commit-guard.sh` C6 never reads it; it reads the dispatch log.
 
 ```markdown
 ## Quality Steps
 
 - tests-first: ran
-- verifier: PASS (tests 12/12, build n/a, lint PASS; spec: n/a)
-- standards: no Blockers (llm-surface: no)
-- adversarial: CLEAN (mutation 4/5 killed; 1 survivor logged)
+- verifier: PASS {tests: 12/12, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}
+- standards: no Blockers {security: pass, observability: n/a, naming: 0, llm_surface: no}
+- adversarial: CLEAN (mutation 4/5 killed; 1 survivor logged) {guard: pass}
   techniques: mutation, edge-case: always; fault-injection: not run — no changed production line handles an error; contract: src/rates_client.py (client module); characterization: not run — Technology work-item type does not exist yet (Phase 60)
 ```
 
 The `techniques:` line is the resolver's `why:` lines, joined, so the decision is on record.
 
 A skipped step reads `- adversarial: skipped — a rename, nothing to mutate`.
+
+The `{...}` fields are the same ones build Steps 7, 8a and 8b record in a Trust Ledger
+(`build-steps/step10-memory.md` § The Trust Ledger block), copied from the same returns. Then
+add the evidence lines with the script, never by hand. It appends them to this block, one per
+quality dimension, and reads every measured value from those fields:
+
+```bash
+Q=$(mktemp); git show <metadata_branch>:.sparkle/quality.md > "$Q" 2>/dev/null || Q=""
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh ${Q:+--quality "$Q"} .sparkle/tasks/<slug>.md --no-spec
+```
+
+A dimension whose step was skipped reads `skipped — <step> dropped: <reason>`.
 
 ## Then the commit is checked
 
@@ -102,7 +114,15 @@ Commit, then run the guard before anything else uses the commit:
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/commit-guard.sh "$(git rev-parse --show-toplevel)" HEAD
 ```
 
-Exit 0: the task is committed. Exit 1: the guard names each step with no recorded dispatch. The
+Exit 0: the task is committed. Fill `process-integrity`'s evidence line from that exit code,
+and commit the one-line change on its own:
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh --guard-exit 0 .sparkle/tasks/<slug>.md --no-spec
+git add .sparkle/tasks/<slug>.md && git commit -m "task(<slug>): record the commit guard's result"
+```
+
+Exit 1: the guard names each step with no recorded dispatch. The
 commit does not count. Do not push it and do not print `Next likely`. Run each named step
 (a dropped step with no reason in `dropped` is demanded, so either run it or have the human
 approve the drop by editing the graph), amend the commit, and run the guard again. Exit 2: fix

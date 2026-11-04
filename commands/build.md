@@ -446,6 +446,13 @@ commit. A session that ends before the answer loses nothing; Step 0.4 asks again
    second `changes-requested` keeps both earlier answers in `earlier`, oldest first,
    separated by `; `.
 
+   **Fill `process-integrity`'s evidence line** from Step 11's commit-guard exit code (0, or
+   this step would not be running):
+   `bash "${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh" --guard-exit 0 <worktreePath>/.sparkle/tasks/<slug>.md <N>`.
+   It changes that one line from `pending` to its reading and goes in the same commit (12.5).
+   When the gate is asked again its line is already filled: the script says `not pending`,
+   and there is nothing to do.
+
 4. **Check it.** `bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh" <worktreePath>/.sparkle/tasks/<slug>.md`.
    On approval it must exit 0. On changes-requested it must fail naming this phase as
    `changes-requested`. Anything else means the line was written wrong: fix the line, not the

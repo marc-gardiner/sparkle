@@ -105,4 +105,5 @@ adversarial:
   adversarial_tests_kept: <N>
   adversarial_tests_discarded: <N>
   defects_found: <N>
+  guard: pass   # scripts/adversarial-guard.sh exited 0 above; the test-effectiveness evidence line reads it
 ```

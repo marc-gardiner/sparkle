@@ -134,7 +134,9 @@ status: INITIALIZED
   starts `pending` because the phase commit is pushed before the human is
   asked. Step 12 of commands/build.md fills phase_gate in a small follow-up
   commit once it has the human's answer — the same phase's own block, not a
-  prior one.
+  prior one. The quality: lines are written by scripts/quality-evidence.sh
+  at Step 10, never by hand; Step 12 fills process-integrity's from the
+  commit guard's exit code, in the same commit as phase_gate.
   APPEND-ONLY beyond that — never edit a prior phase's block. Every field
   traces to a process that ran (the verifier, the standards agent, the
   adversarial verifier, the human phase gate) — grounded evidence, not a
@@ -147,14 +149,19 @@ status: INITIALIZED
 ```yaml
 - phase: [N]
   verifier: {tests: [p]/[t], build: pass, lint: pass, spec: n/a, preexisting_failures: 0}   # spec: pass | pass-with-warnings | n/a (no universe_path)
-  standards: {rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no}
+  standards: {rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no, observability: n/a, naming: 0}
   adversarial:
     mutation: "[killed]/[total] killed on phase diff"   # or "n/a — <reason>"
     survivors: []                                        # [file:line — what no test asserts]
     adversarial_tests_kept: 0
     adversarial_tests_discarded: 0
     defects_found: 0
+    guard: pass
   deliberately_not_tested: []
+  quality:   # dimension | mode | checker | measured | threshold | result
+    - regression-safety | enforce | agents/build-verifier-agent.md | [failures] | 0 | pass
+    - process-integrity | enforce | scripts/commit-guard.sh | - | yes | pending
+  quality_off_by_default: [N]
   phase_gate: {verdict: pending}   # filled by commands/build.md Step 12 once the human answers
                                     # → {verdict: approved|changes-requested, by: human, at: [ISO-8601 UTC][, note: "..."]}
 ```
