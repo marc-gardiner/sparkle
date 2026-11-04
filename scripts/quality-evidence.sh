@@ -267,7 +267,7 @@ write)
   fi
 
   LINES=() OFF=0
-  while IFS=$'\t' read -r id mode src thr chk; do
+  while IFS=$'\t' read -r id mode src thr chk _; do
     [ -n "$id" ] || continue
     base="$mode"; reason=""
     if [[ "$mode" == n/a* ]]; then base=n/a; reason="${mode#n/a — }"; fi

@@ -281,8 +281,15 @@ After the Spec Writer Agent writes the draft, immediately run the taxonomy linte
 script replaces (ROADMAP.md Phase 8).
 
 ```bash
-bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh .sparkle/tasks/<slug>.md
+Q="${TMPDIR:-/tmp}/<slug>.quality.md"
+git show <metadata_branch>:.sparkle/quality.md > "$Q" 2>/dev/null || Q=""
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh ${Q:+--quality "$Q"} .sparkle/tasks/<slug>.md
 ```
+
+The topology goes in because T-005 checks the spec against it: every dimension `quality.md`
+raises to `enforce` needs a criterion naming it, and a criterion may not name an `off` one. It
+is the copy the Spec Writer read (1b above). When `<metadata_branch>` has none, the linter
+uses the registry's defaults, which raise nothing.
 
 **If exit 0 and the report says CLEAN:**
 
@@ -292,8 +299,8 @@ Continue to Step 3.2 (Human Review) without comment. Append `[Taxonomy: CLEAN]` 
 
 Continue to Step 3.2, but surface the warnings in the human review block so the human can decide whether to accept them.
 
-**If exit 2:** the linter could not read its allow-lists. STOP and report the script's
-own stderr — an unreadable taxonomy is not a clean one.
+**If exit 2:** the linter could not read its allow-lists, or the topology check could not
+run. STOP and report the script's own stderr — an unreadable taxonomy is not a clean one.
 
 **If exit 1 (FAIL, one or more errors):**
 
@@ -494,7 +501,9 @@ T-009 check those, so lint the whole file once more before it is committed. This
 check `/sparkle:build` runs again at its phase gate.
 
 ```bash
-bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh .sparkle/tasks/<slug>.md
+Q="${TMPDIR:-/tmp}/<slug>.quality.md"
+git show <metadata_branch>:.sparkle/quality.md > "$Q" 2>/dev/null || Q=""
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh ${Q:+--quality "$Q"} .sparkle/tasks/<slug>.md
 ```
 
 Obey the exit code, as in Step 3.2a:

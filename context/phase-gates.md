@@ -87,15 +87,19 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 0. **Taxonomy is clean** *(HARD — a script since ROADMAP.md Phase 8)*
    - The task file is read from the branch tip, so materialize it before linting —
-     `scripts/taxonomy-lint.sh` takes a path, not a git ref:
+     `scripts/taxonomy-lint.sh` takes a path, not a git ref. The quality topology comes from
+     `<metadata_branch>`, the copy `/sparkle:spec` linted against (T-005: a criterion for
+     every dimension it raises to `enforce`; none there means the registry's defaults):
      ```bash
      git show <branch>:.sparkle/tasks/<slug>.md > "${TMPDIR:-/tmp}/<slug>.lint.md"
-     bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh "${TMPDIR:-/tmp}/<slug>.lint.md"
+     Q="${TMPDIR:-/tmp}/<slug>.quality.md"
+     git show <metadata_branch>:.sparkle/quality.md > "$Q" 2>/dev/null || Q=""
+     bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh ${Q:+--quality "$Q"} "${TMPDIR:-/tmp}/<slug>.lint.md"
      ```
    - Contract: `${CLAUDE_PLUGIN_ROOT}/context/taxonomy-linter.md`. Obey the exit code;
      do not apply the rules by reading them.
    - Exit `2` blocks exactly as exit `1` does — a linter that could not read its
-     allow-lists has not found the file clean.
+     allow-lists, or run the topology check, has not found the file clean.
    - If exit `1` (ANY errors, severity = ERROR):
      ```
      PHASE GATE FAILED: <slug> has taxonomy violations.

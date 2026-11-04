@@ -3393,22 +3393,18 @@ Done in 18.3.0: the tool table covers eleven languages, `standards-template.md` 
 
 ### Wave 2 — The registry (in order, one PR each)
 
-Precondition: Wave 0 merged. Item 6 also needs Wave 1b. Items 1 to 4 are done; item 2 is
+Precondition: Wave 0 merged. Item 6 also needs Wave 1b. Items 1 to 5 are done; item 2 is
 `context/quality-registry.yaml`, checked by `scripts/quality-registry-check.sh` (18.7.0),
 item 3 is a project's `.sparkle/quality.md`, checked by `scripts/quality-topology-check.sh`
 (18.9.0), and item 4 is one evidence line per dimension per phase, written by
 `scripts/quality-evidence.sh` (18.11.0; its decisions are `docs/quality-programme-design.md`
-§ 14). Every
+§ 14), and item 5 makes a raised dimension need a criterion in every spec, checked by
+`scripts/taxonomy-lint.sh` T-005 (18.12.0; § 15). Every
 later item keeps `tests/quality/default-gates.test.sh` green (`bash tests/run.sh tests/quality/default-gates`). It
 pins the gates an unmodified project runs today, listed in `tests/quality/default-gates.tsv` by
 dimension. An item that moves a gate changes that row's site in the same PR; it never deletes a
 row.
 
-- [ ] **5. Make a declaration bite.** The Spec Writer turns each `enforce` dimension into
-      acceptance criteria, written where Wave 0 decided criteria live, and emits the already-legal
-      `AC-PERF` prefix (relabelled Sparkle-native in `taxonomy://AC_PREFIX`, Wave 0 record § 11) with a Core Web Vitals budget for UI work. Plan lint (T-005, generalized)
-      fails when an `enforce` dimension has no verification method. Without this, the topology is
-      one more set of groups nothing reads.
 - [ ] **6. Move the standards agent's sections into lenses the registry loads.** One lens per
       dimension it judges today (complexity, error handling, type safety, observability, API
       docs, journey compliance, naming, change scope), plus Wave 1b's checklists. Use a stopgap
