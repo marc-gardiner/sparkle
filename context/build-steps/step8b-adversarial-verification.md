@@ -10,16 +10,19 @@ phase code.
 **Purpose**: Attack the finished phase. Mutation-test the diff; write edge-case tests
 that must prove they catch something. Report what the tests fail to catch.
 
-**Resolve the techniques first.** Which attacks run is a fact about the diff, not the
-agent's call (`docs/adversarial-technique-gating-design.md` § 6), so you run:
+**Resolve the techniques first.** Which attacks run is a fact about the diff and the task
+file, not the agent's call (`docs/adversarial-technique-gating-design.md` § 6), so you run:
 
 ```bash
-bash ${CLAUDE_PLUGIN_ROOT}/scripts/adversarial-techniques.sh [WORKTREE_PATH] <base>
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/adversarial-techniques.sh [WORKTREE_PATH] <base> \
+  [WORKTREE_PATH]/.sparkle/tasks/<slug>.md
 ```
 
 It prints a `TECHNIQUES:` line and one `why:` line per technique, fired or not. `mutation`
 and `edge-case` always run; `fault-injection` runs when a changed production line (not a
-test, not prose) carries an error-handling keyword. It reads committed, uncommitted and
+test, not prose) carries an error-handling keyword; `contract` runs when the task crosses a
+service boundary (a changed client, adapter, gateway or interface schema file, or a task
+file that flags `REST API: Yes` or names one). It reads committed, uncommitted and
 untracked changes since `<base>`. Paste its output into the prompt below as it is. Exit 2
 is a usage error; fix the invocation.
 

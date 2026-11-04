@@ -45,7 +45,7 @@ Your dispatch prompt provides:
 
 Batch these into a single parallel turn (`${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md`
 Rule 1): the phase diff, the phase's test file(s), `${CLAUDE_PLUGIN_ROOT}/context/iron-law.md`
-(you re-run its record shape when you find a defect), and — only if the task file names APIs —
+(you re-run its record shape when you find a defect), and — only if `TECHNIQUES` names `contract` —
 `${CLAUDE_PLUGIN_ROOT}/context/api-rest-requirements.md` / `api-graphql-requirements.md`.
 
 ## Procedure
@@ -85,6 +85,9 @@ language table is the model):
 Write candidate tests for the gaps the TDD budget skipped — boundary values, error and
 failure paths, malformed or hostile input, concurrency and ordering, and anything on the
 `Deliberately NOT Tested` list that looks load-bearing rather than genuinely out of scope.
+If the stack already has a property-based framework (Hypothesis, fast-check, proptest, …;
+check `technology.md`, never add one), let it generate these candidates instead of picking
+them by hand. A generated candidate needs the same step 3 proof as any other.
 
 ### 2a. Fault injection — only if `TECHNIQUES` names `fault-injection`
 
@@ -99,6 +102,24 @@ the error is surfaced rather than swallowed).
 - The step 3 variant is the handling removed or bypassed. A fault injected where the code
   never reads it passes both runs, and step 3 discards it.
 - Log each candidate with `Technique: fault-injection`.
+
+### 2b. Contract — only if `TECHNIQUES` names `contract`
+
+The phase's code sits on a service boundary: it calls another service, or serves an API
+others call. Break the agreement the way a real partner would — a field renamed, missing or
+of the wrong type, an unexpected null, an extra field where the schema is closed, an
+undeclared status code — and assert the code rejects it loudly or is tolerant by design.
+
+- If the contract is in a file (an OpenAPI or AsyncAPI file, a `.proto`, a GraphQL schema),
+  that file is the oracle: check the payload against it with the validator the project
+  already uses. Keep it a plain test against the file; Phase 91's spec-versus-code drift
+  test builds on it.
+- 2a's rules hold: the project's own libraries, no live service, only the boundary this
+  phase's diff touches. If it touches none (the task file named the boundary, this phase
+  did not reach it), write no contract candidate and leave `contract` out of `techniques_run`.
+- The step 3 variant is the validation or mapping removed, or the output changed so it no
+  longer matches the contract.
+- Log each candidate with `Technique: contract`.
 
 ### 3. Prove each candidate discriminates (the bound — ROADMAP.md Phase 61)
 
@@ -126,7 +147,7 @@ FOR each candidate test:
 
   ```
   CANDIDATE: <test name>
-  Technique: edge-case | fault-injection   (the step that wrote it; omitted means edge-case)
+  Technique: edge-case | fault-injection | contract   (the step that wrote it; omitted means edge-case)
   Disposition: kept | discarded
   Clean run: pass            (the test against unmodified production code)
   Variant run: fail (<the mutant or hand-broken variant it killed>)
@@ -150,7 +171,7 @@ Emit nothing but tool calls during the run, then one block. Terse, structured, m
 
 ```
 verdict: CLEAN | DEFECT_FOUND
-techniques_run: mutation, edge-case[, fault-injection]   # what you actually ran
+techniques_run: mutation, edge-case[, fault-injection][, contract]   # what you actually ran
 mutation: <killed>/<total> killed on the phase diff   tool: <name>   (or: n/a — <reason>)
 survivors:                       # empty if none
   - <file:line> — <what the mutation changed> — <what no test asserts>

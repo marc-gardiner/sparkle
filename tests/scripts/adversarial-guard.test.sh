@@ -163,6 +163,20 @@ t "design § 11.4 control: the same candidate, discarded, passes"
   expect_exit 0
   expect_out "techniques: fault-injection 1"
 
+CT_KEPT=$'CANDIDATE: rejects a rates response with no currency field\nTechnique: contract\nDisposition: kept\nClean run: pass\nVariant run: fail (removed the required-field check at rates_client.py:18)\nKept as: tests/test_rates_client.py'
+
+t "a kept contract candidate with its proof passes and is counted"
+  mk "ct.md" "$CT_KEPT"$'\n\n'"$FI_KEPT"$'\n\n'"$KEPT_OK"
+  run_guard "$LOG"
+  expect_exit 0
+  expect_out "techniques: edge-case 1, fault-injection 1, contract 1"
+
+t "design § 11.4: a contract candidate that also passes the broken variant cannot be kept"
+  mk "ct-weak.md" "${CT_KEPT/fail (removed the required-field check at rates_client.py:18)/pass}"
+  run_guard "$LOG"
+  expect_exit 1
+  expect_out "AV4"
+
 t "AV2: a Technique outside the closed set fails"
   mk "tech-bad.md" "${FI_KEPT/fault-injection/chaos}"
   run_guard "$LOG"

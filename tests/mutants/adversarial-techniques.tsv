@@ -15,11 +15,37 @@ long-words-dropped	scripts/adversarial-techniques.sh	    L = "retr(y|ies|ying)|b
 case-sensitive	scripts/adversarial-techniques.sh	    low = tolower(line)	    low = line	tests/scripts/adversarial-techniques
 cr-not-stripped	scripts/adversarial-techniques.sh	sub(/\r$/, "", line)	line = line	tests/scripts/adversarial-techniques	only:linux
 evidence-not-capped	scripts/adversarial-techniques.sh	      if (n <= 3) out	      if (n <= 99) out	tests/scripts/adversarial-techniques
-no-reason-when-not-run	scripts/adversarial-techniques.sh	  printf 'why: fault-injection: not run	  printf 'why: fault-injection: skipped	tests/scripts/adversarial-techniques
+no-reason-when-not-run	scripts/adversarial-techniques.sh	  WHY_FI='why: fault-injection: not run	  WHY_FI='why: fault-injection: skipped	tests/scripts/adversarial-techniques
 flag-accepted	scripts/adversarial-techniques.sh	  -*) die "unknown flag '$1' — this script has no flags" ;;	  -*) : ;;	tests/scripts/adversarial-techniques
 bad-base-accepted	scripts/adversarial-techniques.sh	>/dev/null || die "base ref not found: $BASE"	>/dev/null || true	tests/scripts/adversarial-techniques
 guard-default-not-edge-case	scripts/adversarial-guard.sh	  [ -n "$tech" ] || tech=edge-case	<EMPTY>	tests/scripts/adversarial-guard
 guard-technique-not-validated	scripts/adversarial-guard.sh	    *) fail AV2 "$label: Technique is	    *) : "$label: Technique is	tests/scripts/adversarial-guard
 guard-technique-case-sensitive	scripts/adversarial-guard.sh	sed -n 's/^Technique:[[:space:]]*//p'   | head -n1 | tr 'A-Z' 'a-z'	sed -n 's/^Technique:[[:space:]]*//p'   | head -n1	tests/scripts/adversarial-guard
-guard-fault-injection-not-in-set	scripts/adversarial-guard.sh	TECHNIQUES="edge-case fault-injection"	TECHNIQUES="edge-case"	tests/scripts/adversarial-guard
+guard-fault-injection-not-in-set	scripts/adversarial-guard.sh	TECHNIQUES="edge-case fault-injection contract"	TECHNIQUES="edge-case contract"	tests/scripts/adversarial-guard
 guard-tally-not-printed	scripts/adversarial-guard.sh	printf 'info  techniques: %s\n' "${tally:-none}"	:	tests/scripts/adversarial-guard
+ct-never-fires	scripts/adversarial-techniques.sh	if [ -n "$CONTRACT" ]; then	if false; then	tests/scripts/adversarial-techniques
+ct-always-fires	scripts/adversarial-techniques.sh	if [ -n "$CONTRACT" ]; then	if true; then	tests/scripts/adversarial-techniques
+ct-task-file-optional	scripts/adversarial-techniques.sh	[ $# -eq 3 ] ||	[ $# -ge 2 ] ||	tests/scripts/adversarial-techniques
+ct-missing-task-accepted	scripts/adversarial-techniques.sh	[ -f "$TASK" ] || die "task file not found: $TASK"	:	tests/scripts/adversarial-techniques
+ct-ledger-read	scripts/adversarial-techniques.sh	  low ~ /^## (trust ledger|quality steps|guard & recovery log)/ { exit }	<EMPTY>	tests/scripts/adversarial-techniques
+ct-quality-steps-read	scripts/adversarial-techniques.sh	(trust ledger|quality steps|guard & recovery log)	(trust ledger|guard & recovery log)	tests/scripts/adversarial-techniques
+ct-api-yes-dropped	scripts/adversarial-techniques.sh	    YES = B "(rest|graphql) api[* ]*:[* ]*yes" E	    YES = "^$"	tests/scripts/adversarial-techniques
+ct-api-no-fires	scripts/adversarial-techniques.sh	api[* ]*:[* ]*yes" E	api" E	tests/scripts/adversarial-techniques
+ct-graphql-yes-dropped	scripts/adversarial-techniques.sh	(rest|graphql) api[* ]*	(rest) api[* ]*	tests/scripts/adversarial-techniques
+ct-named-dropped	scripts/adversarial-techniques.sh	    NAMED = B "(openapi|swagger|asyncapi|grpc|protobuf|webhooks?)" E	    NAMED = "^$"	tests/scripts/adversarial-techniques
+ct-named-no-boundary	scripts/adversarial-techniques.sh	    NAMED = B "(openapi|swagger|asyncapi|grpc|protobuf|webhooks?)" E	    NAMED = "(openapi|swagger|asyncapi|grpc|protobuf|webhooks?)"	tests/scripts/adversarial-techniques
+ct-outside-dropped	scripts/adversarial-techniques.sh	    OUTSIDE = B "(external|third[- ]party) (apis?|services?|systems?)" E	    OUTSIDE = "^$"	tests/scripts/adversarial-techniques
+ct-outside-any-noun	scripts/adversarial-techniques.sh	(external|third[- ]party) (apis?|services?|systems?)	(external|third[- ]party) [a-z]+	tests/scripts/adversarial-techniques
+ct-task-case-sensitive	scripts/adversarial-techniques.sh	sub(/\r$/, "", line); low = tolower(line) }	sub(/\r$/, "", line); low = line }	tests/scripts/adversarial-techniques
+ct-task-cr-not-stripped	scripts/adversarial-techniques.sh	{ line = $0; sub(/\r$/, "", line); low	{ line = $0; low	tests/scripts/adversarial-techniques	only:linux
+ct-schema-dropped	scripts/adversarial-techniques.sh	      if (b ~ /^(openapi|swagger|asyncapi)[^\/]*\.(ya?ml|json)$/ || b ~ /\.(proto|graphqls?|gql)$/) {	      if (0) {	tests/scripts/adversarial-techniques
+ct-any-yaml-is-schema	scripts/adversarial-techniques.sh	b ~ /^(openapi|swagger|asyncapi)[^\/]*\.(ya?ml|json)$/	b ~ /\.(ya?ml|json)$/	tests/scripts/adversarial-techniques
+ct-module-dropped	scripts/adversarial-techniques.sh	      } else if (match(b, /client|adapter|gateway/)) {	      } else if (0) {	tests/scripts/adversarial-techniques
+ct-dir-dropped	scripts/adversarial-techniques.sh	      } else if (match(p, /(^|\/)(clients|adapters?|gateways?)\//)) {	      } else if (0) {	tests/scripts/adversarial-techniques
+ct-client-dir-counts	scripts/adversarial-techniques.sh	(clients|adapters?|gateways?)	(clients?|adapters?|gateways?)	tests/scripts/adversarial-techniques
+ct-path-case-sensitive	scripts/adversarial-techniques.sh	p = tolower($0); b = p;	p = $0; b = p;	tests/scripts/adversarial-techniques
+ct-tests-not-excluded	scripts/adversarial-techniques.sh	  production($1)')	  1')	tests/scripts/adversarial-techniques
+ct-evidence-not-capped	scripts/adversarial-techniques.sh	  { n++; if (n <= 3) out	  { n++; if (n <= 99) out	tests/scripts/adversarial-techniques
+ct-no-reason-when-not-run	scripts/adversarial-techniques.sh	  WHY_CT='why: contract: not run	  WHY_CT='why: contract: skipped	tests/scripts/adversarial-techniques
+ct-order-swapped	scripts/adversarial-techniques.sh	  TECH="$TECH, contract"	  TECH="mutation, edge-case, contract${TECH#mutation, edge-case}"	tests/scripts/adversarial-techniques
+guard-contract-not-in-set	scripts/adversarial-guard.sh	TECHNIQUES="edge-case fault-injection contract"	TECHNIQUES="edge-case fault-injection"	tests/scripts/adversarial-guard
