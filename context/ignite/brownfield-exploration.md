@@ -221,7 +221,9 @@ Then discover:
    - Look at: user roles in code, permission systems, UI flows, documentation
 6. User Flows - Primary flows, onboarding, key workflows
 7. Success Metrics - Any KPIs or metrics tracked in code
-8. Non-Functional Requirements:
+8. Quality targets and surfaces (these go to .sparkle/quality.md, not product.md — report
+   them in a separate QUALITY block at the end, one line each, with the file that shows it):
+   - Surfaces: a rendered UI, an API it serves, a model or agent call, a data store it owns
    - Performance (response times, throughput, concurrency)
    - Scalability (user counts, data volumes, growth expectations)
    - Security (authentication, authorization, compliance requirements)
@@ -250,7 +252,8 @@ After all explorer agents complete:
    discovery — project name and description, core purpose and goals, key stakeholders (if
    discoverable), high-level scope — plus the **Repository Structure section** (from
    `§ Repository Structure Detection (Mono-repo vs Poly-repo)`). Mark any section Agent 5
-   could not determine as `[To be determined]`.
+   could not determine as `[To be determined]`. Agent 5's QUALITY block does not go here:
+   hold it for `context/ignite/quality-topology.md`, which proposes `.sparkle/quality.md` from it.
 
 2. **Create `.sparkle/technology.md`** with:
    - Technology stack summary

@@ -49,7 +49,7 @@ This is non-negotiable. Read it before walking.
 | Design tokens (color, spacing, typography, breakpoints) | `technology.md` OR `tailwind.config.*` / `tokens.json` | `Spacing: see technology.md → Design Tokens` |
 | Architecture patterns, error conventions                | `architecture.md`               | `Error handling: see architecture.md → Error Conventions` |
 | Testing patterns, what's deliberately untested          | `standards.md`               | (skip — UX-conformance does not testify here)   |
-| Persona definitions, user roles, NFRs                   | `product.md`                 | `Persona context: see product.md → Key Personas` |
+| Persona definitions, user roles                         | `product.md`                 | `Persona context: see product.md → Key Personas` |
 
 **Authoritative for ux-patterns.md** (you may state directly):
 - Component-usage rules (AlertDialog for destructive, Drawer vs Modal, Tabs vs Sections, when to use Toasts)

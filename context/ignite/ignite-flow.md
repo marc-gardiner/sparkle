@@ -70,7 +70,8 @@ IF probe sparkle_exists: true AND probe porcelain_sparkle is non-empty
 
 **Creates/Updates:**
 - `CLAUDE.md` - **Project guidance for Claude Code** (Sparkle workflow configuration)
-- `.sparkle/product.md` - Product & project context (foundation, objectives, repo structure, personas, NFRs, integrations)
+- `.sparkle/product.md` - Product & project context (foundation, objectives, repo structure, personas, integrations)
+- `.sparkle/quality.md` - The quality topology, only when the human says yes to a proposal (`§ Quality Topology`); with none, the registry's defaults apply
 - `.sparkle/standards.md` - Guiding principles, code organization, testing patterns, test execution
 - `.sparkle/architecture.md` - Component structure, system architecture, design/integration patterns
 - `.sparkle/technology.md` - Technology stack, external services, API, development commands
@@ -110,7 +111,8 @@ Check if `.sparkle/` directory and core files exist.
 ├── reflection/       ← reflection documents (<slug>-reflection.md)
 ├── completed/        ← completed task close-out docs
 ├── .local/           ← gitignored advisory cache (never a truth source)
-├── product.md        ← product & project context (foundation, objectives, personas, NFRs)
+├── product.md        ← product & project context (foundation, objectives, personas)
+├── quality.md        ← quality topology: which dimensions are enforced (optional; § Quality Topology)
 ├── standards.md      ← principles, code organization, testing patterns, test execution
 ├── architecture.md   ← component structure, system architecture, patterns, C4
 ├── technology.md     ← tech stack, external services, API, dev commands
@@ -758,6 +760,18 @@ All required Sparkle sections are present.
 
 ---
 
+### Quality Topology (Greenfield + Brownfield + Refresh)
+
+**Load**: `${CLAUDE_PLUGIN_ROOT}/context/ignite/quality-topology.md` and follow it in full.
+
+It proposes `.sparkle/quality.md` from the surfaces the project has (UI, API, model calls, a
+data store) and from any Non-Functional Requirements group an older product.md filled in,
+shows the result, and writes it, removing that product.md section, only when the human says
+yes. Nothing to propose → it skips silently, and the registry's defaults apply. Runs on every
+path, after the Sparkle files exist and before the optional setups below.
+
+---
+
 ### Optional E2E Setup (Greenfield + Brownfield)
 
 After CLAUDE.md is in place, prompt the user about E2E configuration. This step is **optional** — E2E is purely additive and projects without `e2e-config.md` are unaffected.
@@ -940,7 +954,8 @@ Files created/updated:
   Project Root:
     - CLAUDE.md              - Claude Code guidance (Sparkle workflows)
   Sparkle (.sparkle/):
-    - product.md             - Product & project context (foundation, NFRs)
+    - product.md             - Product & project context (foundation, personas)
+    - quality.md             - Quality topology [written / not proposed / declined]
     - standards.md           - Principles, code org, testing, test execution
     - architecture.md        - Component structure, architecture, patterns
     - technology.md          - Tech stack, services, API, dev commands

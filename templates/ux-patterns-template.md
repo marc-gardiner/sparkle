@@ -17,7 +17,7 @@
     |                                                | tailwind.config.*      |
     | Architecture patterns, error conventions       | architecture.md   |
     | Testing patterns, what's deliberately untested | standards.md      |
-    | Persona definitions, user roles, NFRs          | product.md        |
+    | Persona definitions, user roles                | product.md        |
 
   REFERENCE syntax — write `see technology.md → Design Tokens`, NOT inline copies.
   The /sparkle:verify synthesizer follows references when checking conformance; a

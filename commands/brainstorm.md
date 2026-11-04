@@ -34,7 +34,8 @@ skipped with a one-line informational note — never block the conversation.
 
 | Source | Use |
 |--------|-----|
-| `.sparkle/product.md` | Personas (pick the Primary Persona for the spec), objectives, NFRs, repo structure |
+| `.sparkle/product.md` | Personas (pick the Primary Persona for the spec), objectives, repo structure |
+| `.sparkle/quality.md` | Quality targets: which dimensions are enforced, and against what standard (absent = the registry's defaults) |
 | `.sparkle/standards.md` | **Guiding Principles** + code/testing conventions — proposed approaches must respect these; flag any deviation with justification |
 | `.sparkle/technology.md` | Tech stack, components, APIs — ground approaches in what exists |
 | `.sparkle/agent-rules/*.md` + `.sparkle/agent-rules/_learned/*.md` | User-supplied + auto-learned rules — inject into the design context |
