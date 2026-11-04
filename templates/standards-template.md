@@ -132,6 +132,22 @@ SKIP_EXTERNAL_TESTS=1   # Skip tests requiring external services
 TEST_DATABASE_URL=...   # Test database connection
 ```
 
+### Mutation Testing
+
+A sweep breaks the code on purpose and counts how many breaks the tests catch. It is an
+occasional check on a suspect module, not a gate: `/sparkle:build` already mutation-tests each
+phase's own diff without any of this. Record the setup here once a sweep has run;
+`/sparkle:doctor` (C16) reports what it finds.
+
+- **Tool**: [e.g., mutmut, Stryker, PIT, cargo-mutants]
+- **Config path**: [e.g., pyproject.toml [tool.mutmut], stryker.config.json, .cargo/mutants.toml]
+- **Baseline set**: [YYYY-MM-DD of the first full sweep, or "not yet"]
+
+```bash
+# Run a sweep over one module
+[Your command, e.g., mutmut run, npx stryker run, cargo mutants]
+```
+
 ---
 
 ## Notes

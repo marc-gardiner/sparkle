@@ -43,7 +43,8 @@ Substitutions in every prompt template on those pages:
 - **Phase name** (and "phase N of M"): the task's goal; there is one phase.
 - **The diff**: nothing is committed yet, so the three-dot form `git diff <base>...HEAD` shows
   nothing. Give the agent `git diff BASE` plus the untracked files from
-  `git status --porcelain`, as the files changed.
+  `git status --porcelain`, as the files changed. `scripts/adversarial-techniques.sh` takes `BASE`
+  as it is; it reads uncommitted and untracked changes itself.
 - **Acceptance criteria**: the graph entry's goal. Scout writes none for a no-spec task.
 - **Add a `slug: <slug>` line** to each prompt, so `hooks/dispatch-record.sh` can attribute the
   dispatch even if the agent's working directory is not on `task/<slug>`.
@@ -86,7 +87,10 @@ dispatch log, never this block.
 - verifier: PASS (tests 12/12, build n/a, lint PASS; spec: n/a)
 - standards: no Blockers (llm-surface: no)
 - adversarial: CLEAN (mutation 4/5 killed; 1 survivor logged)
+  techniques: mutation, edge-case: always; fault-injection: not run — no changed production line handles an error
 ```
+
+The `techniques:` line is the resolver's `why:` lines, joined, so the decision is on record.
 
 A skipped step reads `- adversarial: skipped — a rename, nothing to mutate`.
 

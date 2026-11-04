@@ -68,7 +68,8 @@ and gate; the workers do the work.
     ├─ Step 7    7.0 affected tests (you) → build-verifier-agent (suite + build ∥ lint + spec)
     │            fix loop ⟲ ceiling 2 (I9)
     ├─ Step 8a   build-standards-agent ................ Blocker → fix loop ⟲ ceiling 2 (I9)
-    ├─ Step 8b   build-adversarial-verifier-agent ...... + scripts/adversarial-guard.sh
+    ├─ Step 8b   scripts/adversarial-techniques.sh → build-adversarial-verifier-agent
+    │            + scripts/adversarial-guard.sh
     ├─ Step 9    build-documentation-agent
     ├─ Step 10   Tick the phase; write its Trust Ledger block (you)
     ├─ Step 11   Commit, scripts/commit-guard.sh, push (no PR — /sparkle:close opens it)

@@ -1328,6 +1328,7 @@ On demand only, never automatic. Reports green, yellow, or red for each check, w
 | C13 | Context weight (how heavy the loaded context is) |
 | C14 | Glossary staleness |
 | C15 | Pre-rename E2E config and runtime paths |
+| C16 | Mutation config present (information only, never a warning) |
 
 `--normalize` fixes structural drift (wrong place, duplicate, misnamed Sparkle files), through the normal PR process. `--dry-run` previews. It never silently rewrites your project.
 
