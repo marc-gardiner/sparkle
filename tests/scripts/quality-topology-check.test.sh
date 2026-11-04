@@ -154,7 +154,7 @@ t "effective: a file's entries are named, with the override threshold and the fu
     mode: "n/a — no model calls"'
   run_check --effective "$Q"
   expect_exit 0
-  expect_out "naming-glossary${TAB}advise${TAB}named${TAB}3${TAB}scripts/glossary-lint.sh"
+  expect_out "naming-glossary${TAB}advise${TAB}named${TAB}3${TAB}context/lenses/naming-glossary.md,scripts/glossary-lint.sh"
   expect_out "llm-security${TAB}n/a — no model calls${TAB}named${TAB}0${TAB}"
   expect_out "code-security${TAB}enforce${TAB}default${TAB}"
 
@@ -168,7 +168,7 @@ t "effective: the last field is the registry's default mode, so a raised dimensi
   run_check --effective "$Q"
   expect_exit 0
   expect_out "accessibility${TAB}enforce${TAB}named${TAB}0${TAB}agents/e2e-walker-agent.md,context/wcag-criteria.md${TAB}off"
-  expect_out "code-security${TAB}enforce${TAB}named${TAB}0${TAB}agents/build-standards-agent.md,hooks/secrets-scan-guard.sh${TAB}enforce"
+  expect_out "code-security${TAB}enforce${TAB}named${TAB}0${TAB}agents/build-standards-agent.md,context/lenses/code-security.md,hooks/secrets-scan-guard.sh${TAB}enforce"
   expect_out "latency${TAB}off${TAB}default${TAB}0.85${TAB}-${TAB}off"
   bad=$(printf '%s\n' "$OUTPUT" | awk -F'\t' 'NF != 6' | head -1)
   [ -z "$bad" ] && _ok || _no "every row has six fields" "$bad"

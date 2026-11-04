@@ -26,6 +26,6 @@ q8-two-fallbacks-allowed	scripts/quality-registry-check.sh	if [ "${#FALLBACKS[@]
 q8-false-counts-as-fallback	scripts/quality-registry-check.sh	      false) ;;	      false) FALLBACKS+=("$who") ;;	tests/scripts/quality-registry-check
 q9-enforce-without-checker-ignored	scripts/quality-registry-check.sh	        fail "Q9 enforce	        true "Q9 enforce	tests/scripts/quality-registry-check
 loader-empty-set-allowed	scripts/lib/taxonomy-sets.sh	    if [ "$count" -eq 0 ]; then	    if false; then	tests/scripts/quality-registry-check
-registry-gate-dropped	context/quality-registry.yaml	    checker: [scripts/glossary-lint.sh]	    checker: []	tests/scripts/quality-registry-check
+registry-gate-dropped	context/quality-registry.yaml	    checker: [context/lenses/naming-glossary.md, scripts/glossary-lint.sh]	    checker: []	tests/scripts/quality-registry-check
 registry-enforces-fewer	context/quality-registry.yaml	    default_mode: enforce	    default_mode: off	tests/quality/default-gates
 default-gates-reads-nothing	tests/quality/default-gates.test.sh	$5 == "enforce" {	$5 == "enforced" {	tests/quality/default-gates

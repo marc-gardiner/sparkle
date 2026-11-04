@@ -1,0 +1,16 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 2 item 6a: each break switches off one thing scripts/quality-lenses.sh or the standards agent's lens wiring does, and the named tests must go red.
+override-flag-accepted	scripts/quality-lenses.sh	    *) die "unknown argument	    *) shift; continue; die "unknown argument	tests/scripts/quality-lenses
+missing-quality-ignored	scripts/quality-lenses.sh	eff=$(bash "$TOPO" --effective ${QUALITY:+"$QUALITY"} 2>&1); rc=$?	eff=$(bash "$TOPO" --effective 2>&1); rc=$?	tests/scripts/quality-lenses
+bad-topology-listed	scripts/quality-lenses.sh	[ "$rc" -eq 1 ] && { printf	[ "$rc" -eq 9 ] && { printf	tests/scripts/quality-lenses
+non-lens-listed	scripts/quality-lenses.sh	[[ "$path" == "$LENS_DIR"* ]] || continue	:	tests/scripts/quality-lenses
+off-loaded	scripts/quality-lenses.sh	      enforce|advise) ;;	      enforce|advise|off*|n/a*) ;;	tests/scripts/quality-lenses
+advise-skipped	scripts/quality-lenses.sh	      enforce|advise) ;;	      enforce) ;;	tests/scripts/quality-lenses
+security-fails-open	scripts/quality-lenses.sh	elif [ "${FAMILY[$id]}" = protects-people-and-data ]; then	elif false; then	tests/scripts/quality-lenses
+surface-fails-closed	scripts/quality-lenses.sh	elif [ "${FAMILY[$id]}" = protects-people-and-data ]; then	elif true; then	tests/scripts/quality-lenses
+always-not-loaded	scripts/quality-lenses.sh	if [ "$applies" = always ]; then	if false; then	tests/scripts/quality-lenses
+agent-no-loader	agents/build-standards-agent.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-lenses.sh	the lens list	tests/quality/default-gates
+registry-drops-security-lens	context/quality-registry.yaml	context/lenses/code-security.md, 	<EMPTY>	tests/quality/default-gates
+registry-drops-naming-lens	context/quality-registry.yaml	checker: [context/lenses/naming-glossary.md, scripts/glossary-lint.sh]	checker: [scripts/glossary-lint.sh]	tests/scripts/quality-lenses
+registry-drops-scope-lens	context/quality-registry.yaml	, context/lenses/process-integrity.md]	]	tests/quality/default-gates
+observability-lens-unlinked	context/lenses/observability.md	${CLAUDE_PLUGIN_ROOT}/context/observability-checklist.md` and check	the checklist and check	tests/quality/default-gates
+observability-lens-unlinked	context/lenses/observability.md	- Context Loaded: `${CLAUDE_PLUGIN_ROOT}/context/observability-checklist.md`	- Context Loaded: the checklist	tests/quality/default-gates

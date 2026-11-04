@@ -19,9 +19,9 @@ adversarial-guard-not-run-8b	context/build-steps/step8b-adversarial-verification
 adversarial-guard-gone-nospec	context/task-quality-steps.md	Run `scripts/adversarial-guard.sh` over	Run the guard over	tests/quality/default-gates
 investigation-guard-not-run-step7	context/build-steps/step7-integration-verification.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/investigation-guard.sh \	<EMPTY>	tests/quality/default-gates
 investigation-guard-gone-nospec	context/task-quality-steps.md	`scripts/investigation-guard.sh` over its iteration logs	the guard over its iteration logs	tests/quality/default-gates
-glossary-lint-not-run	agents/build-standards-agent.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/glossary-lint.sh	<EMPTY>	tests/quality/default-gates
-observability-checklist-not-loaded	agents/build-standards-agent.md	${CLAUDE_PLUGIN_ROOT}/context/observability-checklist.md	the checklist	tests/quality/default-gates
-observability-checklist-not-loaded	agents/build-standards-agent.md	${CLAUDE_PLUGIN_ROOT}/context/observability-checklist.md	the checklist	tests/quality/default-gates
+glossary-lint-not-run	context/lenses/naming-glossary.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/glossary-lint.sh	<EMPTY>	tests/quality/default-gates
+observability-checklist-not-loaded	context/lenses/observability.md	${CLAUDE_PLUGIN_ROOT}/context/observability-checklist.md	the checklist	tests/quality/default-gates
+observability-checklist-not-loaded	context/lenses/observability.md	${CLAUDE_PLUGIN_ROOT}/context/observability-checklist.md	the checklist	tests/quality/default-gates
 affected-tests-gone-step7	context/build-steps/step7-integration-verification.md	${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md	the selection page	tests/quality/default-gates
 affected-tests-gone-step7	context/build-steps/step7-integration-verification.md	${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md	the selection page	tests/quality/default-gates
 affected-tests-gone-nospec	context/task-quality-steps.md	`affected-test-selection.md`	the selection page	tests/quality/default-gates

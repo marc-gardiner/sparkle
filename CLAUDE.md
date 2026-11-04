@@ -119,6 +119,7 @@ sparkle/
 │   ├── verify/                  # /sparkle:verify's two modes (e2e browser walk, entry-point run) and the capture that ends both
 │   ├── c4-steps/                # Per-step detail for /sparkle:c4 (step5-container)
 │   ├── close/                   # /sparkle:close's sub-flows (merge-and-pr, trust-package, worktree + orphan cleanup, and the two advisory steps: ux-patterns freshness, structural observations)
+│   ├── lenses/                  # One standards-agent lens per quality dimension; scripts/quality-lenses.sh says which load (Phase 87)
 │   ├── phase-gates/             # The two largest phase-gate sections, split out (e2e-gate, reference-integrity); the other 8 stay in phase-gates.md
 │   ├── iron-law/                # iron-law.md phase 1's disclosed reference (reproduction-catalog: loop menu, flaky + perf routes)
 │   ├── preflight.md             # THE prologue every command runs — authored once, not restated
@@ -230,6 +231,7 @@ sparkle/
 │   ├── reference-guard.sh       # every path the plugin's prose points at actually exists
 │   ├── quality-registry-check.sh # Q1…Q9 over context/quality-registry.yaml: closed sets, checkers exist, one owner each, one fallback
 │   ├── quality-topology-check.sh # QT1…QT8 over a project's .sparkle/quality.md against the registry; --propose for ignite; --effective for quality-evidence.sh and taxonomy-lint.sh; doctor C17
+│   ├── quality-lenses.sh        # which context/lenses/ files the standards agent reads, from the effective topology; it copies the list into its report
 │   ├── quality-evidence.sh      # one evidence line per quality dimension per phase, into the Trust Ledger (or Quality Steps); --render for the trust package (QE1…QE5)
 │   ├── structure-scan.sh        # structural measurement of a repo — Tier 0 half of the futures ledger
 │   ├── futures-ledger.sh        # appends one structural reading per closed task, reports trends

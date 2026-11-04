@@ -321,3 +321,46 @@ fails a spec with no criterion for a raised dimension, and a criterion that name
 `off` or `n/a` dimension, has no `Verified by`, or has a bare `n/a`. A `quality.md` that fails
 its own check fails the lint too. `/sparkle:spec` and the build phase gate pass the copy on
 `<metadata_branch>` with `--quality`, the copy the Spec Writer read.
+
+## 16. The standards agent's lenses (decided 2026-11-04, Wave 2 item 6)
+
+Item 6 cuts `agents/build-standards-agent.md` into lenses: one file per dimension, under
+`context/lenses/<dimension>.md`, each named as a checker of its dimension in the registry. Four
+decisions; Marc took the recommendation on each.
+
+- **Defaults rise to match today.** Every candidate dimension the agent already judges
+  defaulted to `off`, so turning its section into a lens the registry loads would have
+  silently dropped a check an unmodified project runs today. Instead each such dimension's
+  default rises: to `enforce` where today's section can raise a Blocker, to `advise` where it
+  only raises Major. An unmodified project checks exactly what it checked before.
+- **Which section is which dimension.** Complexity → `readability-complexity`; error
+  handling → `fault-tolerance`; library usage, type safety, idioms, consistency and the
+  maintainability smells → `code-smells`; file organization and architecture →
+  `structure-drift`; performance → `resource-use`; 12-factor → `operability`; observability →
+  `observability`; API docs and integration tests → `documentation-accuracy`; the REST and
+  GraphQL OWASP lists → `api-security`; the OWASP LLM list → `llm-security`; journey
+  compliance → `functional-completeness`; naming → `naming-glossary`; change scope →
+  `process-integrity`; code-level security and the Security Review (ASVS, the dependency
+  audit) → `code-security`.
+- **Three PRs.** 6a (18.13.0): the loader, and the lenses for the four dimensions already
+  enforced by default (observability, naming-glossary, code-security, process-integrity's
+  change scope). No default changes. 6b: the API and LLM checklists as lenses, `api-security`
+  and `llm-security` raised to `enforce`, and the surface facts the loader needs for them. 6c:
+  the remaining code-quality lenses and their default changes.
+- **A script lists, the agent reads.** `scripts/quality-lenses.sh` prints one line per lens
+  (`load` or `skip`, the path, the dimension, its mode, and why). The agent runs it first,
+  reads exactly the files it lists as `load`, and copies every line into its report as
+  `Lenses:`, so a missing lens shows. It is the stopgap until Phase 56 has the build session
+  inject the lenses itself.
+
+**The loader's rules.** A lens loads when its dimension's effective mode (`quality-topology-check.sh
+--effective`) is `enforce` or `advise`, and is skipped, with the mode, when `off` or `n/a`. An
+`advise` lens's findings are Major at most (§ 5). For a dimension whose `applies_when` is not
+`always`, the loader follows § 7 until 6b wires in the surface facts: a security dimension loads
+(fails closed), any other skips with the reason logged. A `quality.md` that fails its own check
+exits 1 and lists nothing. The registry's `fallback:` field is still unset: it decides which
+entry a changed file belongs to, and 6a matches no files. 6b, which does, settles it.
+
+**The test.** `tests/quality/default-gates.tsv` gains the `loaded` check: the site runs the
+loader, and the loader, on a project with no `quality.md`, lists the lens. The observability
+checklist's and the glossary lint's rows moved their site to the lens that now carries them.
