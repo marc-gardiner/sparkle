@@ -20,9 +20,11 @@
 REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 DATA="$REPO_ROOT/tests/quality/default-gates.tsv"
 
-# The default topology, docs/quality-programme-design.md § 2. When Wave 2 item 2's registry
-# exists, its default `enforce` set is the place to read this from.
-DEFAULT_DIMENSIONS="functional-correctness regression-safety observability code-security naming-glossary test-effectiveness process-integrity"
+# The default topology, docs/quality-programme-design.md § 2: the registry's default `enforce`
+# set (context/quality-registry.yaml, Wave 2 item 2). tests/scripts/quality-registry-check.test.sh
+# pins that set to today's seven, and checks each one's checkers against this file's gates.
+DEFAULT_DIMENSIONS=$(awk -f "$REPO_ROOT/scripts/lib/quality-registry-parse.awk" "$REPO_ROOT/context/quality-registry.yaml" |
+  awk -F'\t' '$1 == "F" && $4 == "id" { id = $5 } $1 == "F" && $4 == "default_mode" && $5 == "enforce" { printf "%s ", id }')
 
 # rows -- the data rows of the list, comments and blank lines dropped, CR stripped.
 rows() { tr -d '\r' < "$DATA" | grep -v '^#' | grep -v '^[[:space:]]*$'; }
@@ -199,6 +201,10 @@ t "control: an unknown how is a bad row, not a pass"
 t "list: every row has five TAB-separated fields"
   bad=$(rows | awk -F'\t' 'NF != 5 { print "  line: " $0 }')
   if [ -z "$bad" ]; then _ok; else _no "rows without exactly 5 fields" "$bad"; fi
+
+t "list: the registry's default enforce set was read"
+  if [ -n "${DEFAULT_DIMENSIONS// /}" ]; then _ok
+  else _no "no default_mode: enforce entry read from context/quality-registry.yaml"; fi
 
 t "list: every row's dimension is one of the seven default dimensions"
   bad=""
