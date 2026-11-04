@@ -56,7 +56,7 @@ the phase. `/sparkle:close` reads the completed ledger back to assemble the trus
 ```yaml
 - phase: <N>
   verifier: {tests: <p>/<t>, build: pass|fail|n/a, lint: pass|fail|n/a, spec: pass|pass-with-warnings|n/a, preexisting_failures: <N>}
-  standards: {rule_violations_fixed: <N>, security: pass|blocking-<N>, deferred_upgrades: <N>}
+  standards: {rule_violations_fixed: <N>, security: pass|blocking-<N>, deferred_upgrades: <N>, llm_surface: yes|no}
   adversarial:
     techniques_resolved: "<scripts/adversarial-techniques.sh's why: lines, joined with '; '>"
     techniques_run: [<the agent's techniques_run line>]
