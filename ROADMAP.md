@@ -3309,7 +3309,7 @@ test-presence gate was removed).
 Wave 0  Decide            done: docs/quality-programme-design.md
           │
 Wave 1  ┌ 1a  adversarial passes: fault injection, contract, characterization
-(any    ├ 1b  checklists: OWASP API Top 10, LLM Top 10, ASVS, WCAG tags
+(any    ├ 1b  checklists (done, 18.2.0-18.5.0)
  time)  └ 1c  mutation housekeeping (done, 18.3.0)
           │
 Wave 2  the registry, in order: pin today's gates → registry + validator → topology →
@@ -3389,18 +3389,12 @@ retry/fallback bug. Both need a real agent run (Phase 15).
 
 ### Wave 1b — Security and accessibility checklists (`docs/nfr-quality-dimensions-design.md` § 8, PR2-PR4)
 
-Precondition: none. Write each checklist as a file Wave 2's lens move can lift as it is.
+All three items are done: WCAG criteria (18.2.0, 2.5.8 turned on in 18.3.2), ASVS citations
+(18.3.1), and the OWASP API and LLM Top 10 checklists (18.5.0).
 
-- [ ] **OWASP API Security Top 10 and OWASP Top 10 for LLM Applications.** API: add the ten items
-      to `context/api-rest-requirements.md` and `context/api-graphql-requirements.md`, which the
-      standards agent already loads for API work. LLM: a new `context/api-llm-requirements.md` in
-      the same shape, loaded on a fact about the diff (a known LLM or agent SDK import, a
-      tool-calling loop), never on the agent's judgment.
-
-Exit check, from the design record's § 9: the ASVS item (shipped in 18.3.1) needs a real API
-phase, and the WCAG item (shipped in 18.2.0) a real UI walk whose report names a WCAG criterion
-on a real violation.
-Record them as open until Phase 15 provides one.
+Exit check, from the design record's § 9, still open: the OWASP API and ASVS items need a real API
+phase whose standards review cites an item by ID, and the WCAG item a real UI walk whose report
+names a WCAG criterion on a real violation. Record them as open until Phase 15 provides one.
 
 ### Wave 1c — Mutation testing housekeeping (was Phase 25)
 
@@ -3550,16 +3544,11 @@ Precondition: Wave 3. The mutation sweep needs Wave 3b's `weekly` cadence.
 Start a new session at the repo root, or in a fresh worktree for a parallel track, and paste the
 prompt. Paste the same prompt into a new session for the next item.
 
-**Wave 1a, 1b** (can run at the same time, one session each)
+**Wave 1a**
 
 ```text
 Run ROADMAP.md Phase 87, Wave 1a (adversarial passes). Follow the phase's "How a wave session
 runs": do the next item in this track as one PR, then stop.
-```
-
-```text
-Run ROADMAP.md Phase 87, Wave 1b (security and accessibility checklists). Follow the phase's "How
-a wave session runs": do the next item in this track as one PR, then stop.
 ```
 
 **Wave 2** (one item at a time, in order)
