@@ -170,4 +170,4 @@ C4Context
 - **Components (index)**: [`c4-component.md`](./c4-component.md) — components grouped by container
 - **Component relationships**: [`c4-component-relationships.md`](./c4-component-relationships.md) — cross-component dependency graph
 - **Personas (canonical)**: `.sparkle/product.md` § Key Personas
-- **NFRs**: `.sparkle/product.md` § Non-Functional Requirements
+- **Quality targets**: `.sparkle/quality.md` (absent = the registry's defaults)

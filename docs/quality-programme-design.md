@@ -103,7 +103,7 @@ The registry's default entries add Phase 64's five, each naming its standard: `a
 | `asks` | The one-line question the dimension answers |
 | `applies_when` | The detected surface it needs: `ui`, `api`, `llm`, `data-store`, or `always` |
 | `evidence` | `tier0`, `agent-lens` or `human-attested` |
-| `checker` | A path to the script, agent or lens that checks it. Empty when nothing does yet |
+| `checker` | A list of paths to the scripts, agents or lenses that check it, one dimension per path; `[]` when nothing does yet (a list since #247, which found dimensions with several gates) |
 | `default_standard` | A named, pinned external standard, or `none — <reason>` |
 | `default_mode` | `enforce`, `advise`, `off` or `n/a` |
 | `cadence` | `per-phase`, `per-push`, `per-pr`, `nightly`, `weekly` or `release` |

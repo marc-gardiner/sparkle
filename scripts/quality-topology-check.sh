@@ -1,0 +1,267 @@
+#!/usr/bin/env bash
+# The check on a project's quality topology, .sparkle/quality.md (ROADMAP.md Phase 87, Wave 2
+# item 3; docs/quality-programme-design.md § 4).
+#
+# quality.md says, for each quality dimension the project has a view on, whether it is
+# enforced, only reported, off, or does not apply, and may name a standard, a threshold and a
+# cadence. A dimension the file does not list keeps the registry's default_mode
+# (context/quality-registry.yaml), so a project with no quality.md gets the seven dimensions
+# Sparkle has always enforced, and nothing else. Later items read the file (the evidence
+# lines, the spec writer's criteria, the generated CI), so a typo'd id or a mode with no
+# reason would quietly turn into a wrong verdict there. This is what stops that.
+#
+# The closed sets come from taxonomy://QUALITY_DIMENSIONS (context/canonical-taxonomy.md),
+# through scripts/lib/taxonomy-sets.sh; quality.md and the registry are read with the
+# registry's own parser, scripts/lib/quality-registry-parse.awk. Nothing is restated here.
+#
+# Usage:
+#   quality-topology-check.sh [quality.md]
+#       Check the file (default .sparkle/quality.md, from the current directory). With no
+#       argument and no file, the project has no topology of its own: it passes, and the
+#       defaults are printed. A file named on the command line must exist.
+#   quality-topology-check.sh --propose <surface>[,<surface>...]
+#       Print the entries /sparkle:ignite proposes for the surfaces it detected (ui, api, llm,
+#       data-store): every dimension that applies to one of them and has a checker, as
+#       `enforce` with its registry standard. Those that apply but have no checker
+#       yet are listed as comments, staying off. The output is ready to paste under
+#       `dimensions:`. It proposes; a human says yes before anything is written.
+#
+# ERROR checks on a file (any one fails it; all are reported in one run):
+#   QT1 shape     the file has a `dimensions:` list (it may be empty), and every line in it is
+#                 `  - key: value` or `    key: value`
+#   QT2 fields    every entry has id and mode, nothing outside TOPOLOGY FIELDS, no field twice
+#   QT3 id        every id is in the closed set, and appears once
+#   QT4 mode      the mode is in MODE VALUES; n/a is written `n/a — <reason>`, and no other
+#                 mode takes a reason
+#   QT5 standard  a standard, when given, is not empty, and `none` is written `none — <reason>`
+#   QT6 threshold a threshold, when given, is for a dimension the registry gives a unit, and
+#                 fits it: a whole number for count and ms, a ratio from 0 to 1, or yes/no
+#   QT7 cadence   a cadence, when given, is in CADENCE VALUES
+#   QT8 enforce   an enforced dimension has a checker in the registry
+#
+# On a pass it prints the effective topology: the enforce, advise and n/a dimensions, in
+# registry order, after the file's entries are applied to the defaults.
+#
+# There is deliberately NO override flag, per scripts/commit-guard.sh.
+# Exit 0 = PASS (or a proposal printed), 1 = FAIL, 2 = usage/error.
+
+set -uo pipefail
+
+die() { printf 'quality-topology-check: %s\n' "$1" >&2; exit 2; }
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$SCRIPT_DIR/.."
+REGISTRY="$ROOT/context/quality-registry.yaml"
+TAXONOMY="$ROOT/context/canonical-taxonomy.md"
+PARSE_AWK="$SCRIPT_DIR/lib/quality-registry-parse.awk"
+
+FILE="" NAMED=0 PROPOSE="" PROPOSING=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --propose)
+      [ $# -ge 2 ] && [ -n "$2" ] && [[ "$2" != -* ]] \
+        || die "--propose takes a comma-separated list of surfaces, e.g. --propose ui,api"
+      PROPOSE="$2"; PROPOSING=1; shift 2 ;;
+    -*) die "unknown flag '$1' — this check takes a quality.md path or --propose, and has no override flags" ;;
+    *) [ -z "$FILE" ] || die "one file only (got '$FILE' and '$1')"; FILE="$1"; NAMED=1; shift ;;
+  esac
+done
+[ "$PROPOSING" = 0 ] || [ -z "$FILE" ] || die "--propose reads no quality.md (got '$FILE')"
+[ -f "$REGISTRY" ] || die "registry not found: $REGISTRY"
+
+# shellcheck source=lib/taxonomy-sets.sh
+. "$SCRIPT_DIR/lib/taxonomy-sets.sh"
+taxonomy_load_quality "$TAXONOMY" "quality-topology-check" || exit 2
+
+# --- the registry: each id's defaults, in file order ---------------------------
+
+declare -A RV REG_MODE REG_CHECKER REG_UNIT REG_STANDARD REG_APPLIES
+REG_ORDER=()
+rn=0
+while IFS=$'\t' read -r kind a _ c d; do
+  [ "$kind" = F ] || continue
+  RV[$a:$c]="$d"
+  [ "$a" -gt "$rn" ] && rn="$a"
+done < <(awk -f "$PARSE_AWK" "$REGISTRY")
+for ((i = 1; i <= rn; i++)); do
+  id="${RV[$i:id]:-}"
+  [ -n "$id" ] || continue
+  REG_ORDER+=("$id")
+  REG_MODE[$id]="${RV[$i:default_mode]:-}"
+  REG_CHECKER[$id]="${RV[$i:checker]:-[]}"
+  REG_UNIT[$id]="${RV[$i:unit]:-}"
+  REG_STANDARD[$id]="${RV[$i:default_standard]:-}"
+  REG_APPLIES[$id]="${RV[$i:applies_when]:-}"
+done
+[ "${#REG_ORDER[@]}" -gt 0 ] || die "no entries read from $REGISTRY — run scripts/quality-registry-check.sh"
+
+# has_checker <id> -- the registry lists at least one checker path for it.
+has_checker() { local c="${REG_CHECKER[$1]:-[]}"; c="${c//[[:space:]]/}"; [ "$c" != "[]" ] && [ -n "$c" ]; }
+
+# --- --propose: entries for the detected surfaces ------------------------------
+
+if [ "$PROPOSING" = 1 ]; then
+  IFS=',' read -ra SURF <<< "$PROPOSE"
+  for s in "${SURF[@]}"; do
+    if [ "$s" = always ] || ! taxonomy_in_list "$s" QUALITY_SURFACES; then
+      die "unknown surface '$s' — expected one or more of: $(printf '%s\n' "${QUALITY_SURFACES[@]}" | grep -vx always | paste -sd, - | sed 's/,/, /g')"
+    fi
+  done
+  printf '  # Proposed for the detected surfaces: %s\n' "${SURF[*]}"
+  LATER=()
+  # A surface is never `always`, so the seven enforced by default (all `always`) never match.
+  for id in "${REG_ORDER[@]}"; do
+    match=0 applies="${REG_APPLIES[$id]}"
+    applies="${applies//[[:space:]]/}"; applies="${applies#[}"; applies="${applies%]}"
+    for s in "${SURF[@]}"; do
+      [[ ",$applies," == *",$s,"* ]] && match=1
+    done
+    [ "$match" = 1 ] || continue
+    if has_checker "$id"; then
+      printf '  - id: %s\n    mode: enforce\n    standard: "%s"\n' "$id" "${REG_STANDARD[$id]}"
+    else
+      LATER+=("$id")
+    fi
+  done
+  if [ "${#LATER[@]}" -gt 0 ]; then
+    printf '  # These apply to the same surfaces, but nothing checks them yet, so they stay off:\n'
+    for id in "${LATER[@]}"; do printf '  #   %s\n' "$id"; done
+  fi
+  exit 0
+fi
+
+# --- the project's file --------------------------------------------------------
+
+declare -A MODE_OF
+N=0
+FAILS=()
+fail() { FAILS+=("$1"); }
+
+if [ -z "$FILE" ]; then
+  FILE=".sparkle/quality.md"
+fi
+if [ ! -f "$FILE" ]; then
+  [ "$NAMED" = 1 ] && die "not found: $FILE"
+  printf 'ok    no .sparkle/quality.md — every dimension keeps its registry default\n'
+else
+  declare -A VAL LINE_OF KEYS ID_AT
+  NOLIST=0
+  while IFS=$'\t' read -r kind a b c d; do
+    case "$kind" in
+      NOLIST) NOLIST=1 ;;
+      BAD) fail "QT1 shape     line $a: cannot read '$b' (expected '  - key: value' or '    key: value')" ;;
+      F)
+        [ "$a" -gt "$N" ] && N="$a"
+        if [ -n "${LINE_OF[$a:$c]+x}" ]; then
+          fail "QT2 fields    entry $a: '$c' appears twice (lines ${LINE_OF[$a:$c]} and $b)"
+        else
+          VAL[$a:$c]="$d"; LINE_OF[$a:$c]="$b"; KEYS[$a]="${KEYS[$a]:-} $c"
+        fi ;;
+    esac
+  done < <(awk -f "$PARSE_AWK" "$FILE")
+  [ "$NOLIST" = 1 ] && fail "QT1 shape     no 'dimensions:' list in $FILE — the template's ## Topology block has one"
+
+  for ((i = 1; i <= N; i++)); do
+    id="${VAL[$i:id]:-}"
+    who="${id:-entry $i}"
+    known=0
+
+    # QT2: fields
+    for f in "${QUALITY_TOPOLOGY_REQUIRED[@]}"; do
+      [ -n "${LINE_OF[$i:$f]+x}" ] || fail "QT2 fields    $who: no $f"
+    done
+    for f in ${KEYS[$i]:-}; do
+      taxonomy_in_list "$f" QUALITY_TOPOLOGY_FIELDS \
+        || fail "QT2 fields    $who: unknown field '$f' (line ${LINE_OF[$i:$f]}) — expected one of: $(taxonomy_join QUALITY_TOPOLOGY_FIELDS)"
+    done
+
+    # QT3: id
+    if [ -n "$id" ]; then
+      if ! taxonomy_in_list "$id" QUALITY_IDS; then
+        fail "QT3 id        unknown id '$id' (line ${LINE_OF[$i:id]}) — the ids are taxonomy://QUALITY_DIMENSIONS"
+      elif [ -n "${ID_AT[$id]+x}" ]; then
+        fail "QT3 id        $id appears twice (lines ${ID_AT[$id]} and ${LINE_OF[$i:id]})"
+      else
+        known=1
+      fi
+      [ -n "${ID_AT[$id]+x}" ] || ID_AT[$id]="${LINE_OF[$i:id]}"
+    fi
+
+    # QT4: mode
+    base=""
+    if [ -n "${LINE_OF[$i:mode]+x}" ]; then
+      mode="${VAL[$i:mode]}"
+      if [[ "$mode" == n/a* ]]; then
+        base="n/a"
+        [[ "$mode" =~ ^n/a\ —\ .*[^[:space:]] ]] \
+          || fail "QT4 mode      $who: mode '$mode' — write it as 'n/a — <reason>'; the reason is required"
+      elif [[ "$mode" == *" — "* ]]; then
+        fail "QT4 mode      $who: mode '$mode' — only n/a takes a reason"
+      elif taxonomy_in_list "$mode" QUALITY_MODES; then
+        base="$mode"
+      else
+        fail "QT4 mode      $who: unknown mode '$mode' — expected one of: $(taxonomy_join QUALITY_MODES)"
+      fi
+      [ "$known" = 1 ] && [ -n "$base" ] && MODE_OF[$id]="$mode"
+    fi
+
+    # QT5: standard
+    if [ -n "${LINE_OF[$i:standard]+x}" ]; then
+      std="${VAL[$i:standard]}"
+      if [ -z "$std" ]; then
+        fail "QT5 standard  $who: standard is empty — name a pinned standard, write 'none — <reason>', or leave the field out to keep the registry's"
+      elif [[ "$std" == none* ]] && ! [[ "$std" =~ ^none\ —\ .*[^[:space:]] ]]; then
+        fail "QT5 standard  $who: standard '$std' — write it as 'none — <reason>'"
+      fi
+    fi
+
+    # QT6: threshold
+    if [ -n "${LINE_OF[$i:threshold]+x}" ] && [ "$known" = 1 ]; then
+      thr="${VAL[$i:threshold]}" unit="${REG_UNIT[$id]}"
+      case "$unit" in
+        "") fail "QT6 threshold $who: threshold '$thr' — the registry gives $id no unit, so there is nothing to measure it in" ;;
+        count|ms) [[ "$thr" =~ ^[0-9]+$ ]] || fail "QT6 threshold $who: '$thr' is not a $unit (a whole number)" ;;
+        ratio) [[ "$thr" =~ ^(0(\.[0-9]+)?|\.[0-9]+|1(\.0+)?)$ ]] || fail "QT6 threshold $who: '$thr' is not a ratio (a number from 0 to 1; write 99.9% as 0.999)" ;;
+        yes/no) [[ "$thr" == yes || "$thr" == no ]] || fail "QT6 threshold $who: '$thr' is not yes or no" ;;
+      esac
+    fi
+
+    # QT7: cadence
+    if [ -n "${LINE_OF[$i:cadence]+x}" ]; then
+      taxonomy_in_list "${VAL[$i:cadence]}" QUALITY_CADENCES \
+        || fail "QT7 cadence   $who: unknown cadence '${VAL[$i:cadence]}' — expected one of: $(taxonomy_join QUALITY_CADENCES)"
+    fi
+
+    # QT8: enforce needs a checker
+    if [ "$known" = 1 ] && [ "$base" = enforce ] && ! has_checker "$id"; then
+      fail "QT8 enforce   $id: mode is enforce, and nothing checks it yet (the registry lists no checker) — set it to advise or off until one lands"
+    fi
+  done
+fi
+
+# --- report --------------------------------------------------------------------
+
+if [ "${#FAILS[@]}" -gt 0 ]; then
+  for m in "${FAILS[@]}"; do printf 'FAIL  %s\n' "$m"; done
+  printf '\nVERDICT: FAIL (%s problem(s))\n' "${#FAILS[@]}"
+  exit 1
+fi
+
+if [ -f "$FILE" ]; then
+  if [ "$N" -eq 1 ]; then noun=entry; else noun=entries; fi
+  printf 'ok    %s %s in %s: ids, modes, standards and overrides all check\n' "$N" "$noun" "$FILE"
+fi
+ENF=() ADV=() NA=()
+for id in "${REG_ORDER[@]}"; do
+  m="${MODE_OF[$id]:-${REG_MODE[$id]}}"
+  case "$m" in
+    enforce) ENF+=("$id") ;;
+    advise) ADV+=("$id") ;;
+    n/a*) NA+=("$id ${m#n/a }") ;;
+  esac
+done
+printf 'enforce  %s\n' "${ENF[*]:-(none)}"
+[ "${#ADV[@]}" -gt 0 ] && printf 'advise   %s\n' "${ADV[*]}"
+for x in ${NA[@]+"${NA[@]}"}; do printf 'n/a      %s\n' "$x"; done
+printf '\nVERDICT: PASS\n'
+exit 0

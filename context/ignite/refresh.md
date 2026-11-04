@@ -61,8 +61,12 @@ Prompt: "Review and update the product brief. Compare current codebase against
 1. New features or functionality added
 2. Changes to user personas or roles
 3. New market indicators or domain concepts
-4. Updated non-functional requirements
-5. New user flows or capabilities
+4. New user flows or capabilities
+
+Quality targets (performance, security, availability, accessibility and the like) are not
+product.md's: they live in .sparkle/quality.md. Report any you find, and any surface the
+project gained (a UI, an API, a model call, a data store), in a separate QUALITY block, one
+line each with the file that shows it.
 
 Read the existing product.md first, then analyze the codebase.
 Output ONLY the changes/additions needed, or 'NO CHANGES' if current."
@@ -73,7 +77,8 @@ Output ONLY the changes/additions needed, or 'NO CHANGES' if current."
 After all refresh agents complete:
 
 1. **For each file with changes**:
-   - Apply the identified updates
+   - Apply the identified updates. Agent R3's QUALITY block is not applied to product.md:
+     hold it for `context/ignite/quality-topology.md`, which runs later in the flow.
    - Add/update `## Last Refreshed: [date]` at the bottom of the file
 
 2. **Log refresh summary**:

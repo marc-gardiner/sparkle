@@ -171,8 +171,8 @@ Applies only in dedicated-lane mode (same gate as C10) → else ℹ INFO skip.
 
 ### C12: Sparkle files still carrying their template
 
-**The only script-backed check here** — run it and report its output; do not re-derive the
-answer by reading the files:
+**Script-backed** — run it and report its output; do not re-derive the answer by reading the
+files:
 
 ```bash
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/placeholder-scan.sh .sparkle/<file>.md
@@ -191,10 +191,12 @@ them.
   for a long time, and this reports distance from a *starting point*, not a defect — so it
   never blocks and there is nothing to override. Report the count per file and name the
   sections, not every line.
-- `**Assessed**: no` groups are **not** unfilled; the script counts them separately and so
-  should the report. They are a recorded decision, which is the entire reason that marker
-  exists.
 - All four filled (or absent) → GREEN.
+
+`quality.md` is not scanned here: it carries no placeholders, and C17 checks it. A product.md
+from before 18.9.0 may still hold `**Assessed**:` NFR groups; they are neither counted nor
+reported, and `/sparkle:ignite`'s refresh moves them into `quality.md`
+(`context/ignite/quality-topology.md`).
 
 ### C13: Context weight
 
@@ -286,6 +288,23 @@ without one. A missing config is not a defect, so this check has nothing to fail
   - none → ℹ INFO, `no mutation baseline established — a one-off sweep on a suspect module sets
     one`.
 
+### C17: quality topology
+
+Checks the project's `.sparkle/quality.md` (ROADMAP.md Phase 87, Wave 2 item 3) against the
+quality registry. Script-backed — run it from the project root and report its output:
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-topology-check.sh
+```
+
+- No `quality.md` → **ℹ INFO**, `no quality.md — the registry's seven defaults apply`. That is
+  the normal state for a project that never chose otherwise, not a defect.
+- Exit 0 → **GREEN**, with the script's `enforce` line.
+- Exit 1 → **RED**: a later step reads this file, and a wrong entry turns into a wrong verdict
+  there. Name each `FAIL` line's code and dimension; fix: `edit .sparkle/quality.md — <the
+  FAIL line's advice>`.
+- Exit 2 → **YELLOW**, `could not run the quality check — <its message>`.
+
 ---
 
 ## Output Format
@@ -309,6 +328,7 @@ SPARKLE DOCTOR
   C14 glossary staleness ............. ℹ INFO  (no glossary yet — run /sparkle:c4)
   C15 pre-rename E2E paths ........... GREEN
   C16 mutation config ................ ℹ INFO  (no mutation baseline established)
+  C17 quality topology ............... ℹ INFO  (no quality.md — the registry's seven defaults apply)
 
 DOCTOR: 6 green, 2 yellow, 1 red
 ```
