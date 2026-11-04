@@ -173,6 +173,10 @@ human fills in. Both tracks end at the same Trust Ledger shape (§ 5).
 
 ## 5. Reporting — the existing shape, one more bullet
 
+**Superseded (2026-11-04).** The NFR bullet below was never built. Phase 87, Wave 2 item 4
+replaced it with one evidence line per dimension per phase, printed by
+`scripts/quality-evidence.sh --render` (`docs/quality-programme-design.md` § 14).
+
 `context/ship/trust-package.md`'s own rule: *"transcribe and cite, compute nothing."* Add one
 bullet to the rendered section, same shape as the existing five:
 

@@ -16,7 +16,8 @@ Edit the task file in the worktree:
    ```
 3. **Append this phase's `## Trust Ledger` block** (§ The Trust Ledger block, below).
    Append only — never edit a prior phase's block.
-4. Mark the overall task status `COMPLETE` only once all implementation phases are done
+4. **Write its evidence lines with the script** (§ The evidence lines, below). Never by hand.
+5. Mark the overall task status `COMPLETE` only once all implementation phases are done
 
 **Example edit:**
 ```markdown
@@ -39,6 +40,8 @@ Edit the task file in the worktree:
 2. ✓ `tasks/<slug>.md`: this phase's `## Trust Ledger` block is present and its
      `adversarial:` / `verifier:` / `standards:` fields are filled from the workers' returns,
      and its `phase_gate` is `{verdict: pending}`
+3. ✓ `tasks/<slug>.md`: the block has its `quality:` lines, written by
+     `scripts/quality-evidence.sh` (it exited 0)
 
 **If any validation fails:**
 - Log: "⚠️ Sparkle validation failed: [which file]"
@@ -56,7 +59,7 @@ the phase. `/sparkle:close` reads the completed ledger back to assemble the trus
 ```yaml
 - phase: <N>
   verifier: {tests: <p>/<t>, build: pass|fail|n/a, lint: pass|fail|n/a, spec: pass|pass-with-warnings|n/a, preexisting_failures: <N>}
-  standards: {rule_violations_fixed: <N>, security: pass|blocking-<N>, deferred_upgrades: <N>, llm_surface: yes|no}
+  standards: {rule_violations_fixed: <N>, security: pass|blocking-<N>, deferred_upgrades: <N>, llm_surface: yes|no, observability: pass|blocking-<N>|n/a, naming: <N>|n/a}
   adversarial:
     techniques_resolved: "<scripts/adversarial-techniques.sh's why: lines, joined with '; '>"
     techniques_run: [<the agent's techniques_run line>]
@@ -66,7 +69,11 @@ the phase. `/sparkle:close` reads the completed ledger back to assemble the trus
     adversarial_tests_kept: <N>
     adversarial_tests_discarded: <N>
     defects_found: <N>
+    guard: pass                   # scripts/adversarial-guard.sh's result at Step 8b (n/a — <reason> if 8b did not run)
   deliberately_not_tested: [<the TDD agent's block for this phase, one line each>]
+  quality:   # dimension | mode | checker | measured | threshold | result   ← scripts/quality-evidence.sh writes these
+    - <one line per dimension>
+  quality_off_by_default: <N>
   phase_gate: {verdict: pending}   # filled by commands/build.md Step 12 once the human answers
 ```
 
@@ -79,3 +86,24 @@ field; it is not an edit of a prior phase's block.
 it. Every field traces to a process that ran — grounded evidence, not a self-report
 (`docs/guiding-principles.md` Lens 6). `scripts/phase-approval-check.sh` reads it before the
 next phase starts.
+
+#### The evidence lines (ROADMAP.md Phase 87, Wave 2 item 4)
+
+Once the block is written, run the script; it inserts the `quality:` lines just above
+`phase_gate`. Pass the project's `quality.md` from the metadata branch when there is one;
+without it, the registry's defaults apply (today's seven dimensions).
+
+```bash
+Q=$(mktemp); git show <metadata_branch>:.sparkle/quality.md > "$Q" 2>/dev/null || Q=""
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh ${Q:+--quality "$Q"} .sparkle/tasks/<slug>.md <N>
+```
+
+One line per dimension the project chose, `dimension | mode | checker | measured | threshold |
+result`, then a count of the dimensions left off by default. Every measured value is read from a
+field above, through the script's fixed table (`docs/quality-programme-design.md` § 14), so the
+fields must be filled from the workers' returns first. Exit 1 means a field is not a reading, or
+`quality.md` fails its check: fix that, then run it again. It writes nothing on a failure.
+
+`process-integrity` starts `pending`: its gate, `scripts/commit-guard.sh`, runs at Step 11,
+after this block is written. Step 12 fills it from the guard's exit code
+(`quality-evidence.sh --guard-exit 0 ...`), in the same commit as the phase gate.

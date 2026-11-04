@@ -28,6 +28,7 @@ Marc took the recommendation on every question except one: § 4, where the topol
 | 11 | NFR record D1-D4 | D1 is already settled by Phase 101. D2-D4 recommendations accepted |
 | 12 | What characterization costs | Unit level in the session, integration level in CI |
 | 13 | Each testing technique, in or out | All seven in, each with an owner (§ 13) |
+| 14 | The evidence lines (Wave 2 item 4, decided 2026-11-04) | A script writes them from the fields the phase already records. Six fields, `mode` included (§ 14) |
 
 ---
 
@@ -252,3 +253,34 @@ scratch.
 
 Diff coverage and flake detection are facts about a test run, not attacks, so they are not the
 adversarial agent's job. `docs/adversarial-technique-gating-design.md` § 5 gives the reasoning.
+
+## 14. Evidence lines (decided 2026-11-04, Wave 2 item 4)
+
+Item 4 needed five decisions this record did not settle. Marc took the recommendation on each.
+Built in 18.11.0 as `scripts/quality-evidence.sh`.
+
+- **Where "measured" comes from: a script, not a model.** `scripts/quality-evidence.sh <task-file>
+  <phase>` reads the effective topology (`scripts/quality-topology-check.sh --effective`) and the
+  phase block's own fields, through a fixed dimension → field table. Three fields are added, each
+  copied from a return that already exists: `standards.observability` (the standards agent's
+  Observability verdict), `standards.naming` (its `Naming findings:` count) and
+  `adversarial.guard` (`scripts/adversarial-guard.sh`'s result). No line is written by a model.
+  A dimension with a checker but no table row reads "not covered — no per-phase reading is
+  recorded for it yet"; Wave 2 item 6 adds rows as lenses land.
+- **process-integrity is filled late.** Its gate, `scripts/commit-guard.sh`, runs at Step 11,
+  after the block is written. The line is written `pending` at Step 10 and filled from the
+  guard's exit code (`--guard-exit`) in Step 12's existing second commit, the one that records
+  the phase gate.
+- **Which dimensions are listed.** Every one `quality.md` names (any mode), plus every one whose
+  registry default is not `off` (today's seven), in registry order. The rest are one count,
+  `quality_off_by_default: <N>`, which the trust package prints as "N other dimensions — off
+  by default, not named in quality.md". This keeps the package to one screen.
+- **No-spec tasks get the same lines.** The same script writes them into the `## Quality Steps`
+  block, with no phase number (`--no-spec`). That block now carries the same `{...}` fields as a
+  ledger block.
+- **Six fields, not five.** `dimension | mode | checker | measured | threshold | result`. `mode`
+  is added because a `fail` blocks under `enforce` and only reports under `advise` (§ 5), so a
+  line read on its own, as Wave 3c's profile reads it, has to say which. `result` is `pass`,
+  `fail`, `pending`, `skipped — <reason>` (n/a, or a dropped step) or `not covered — <reason>`
+  (off, or no reading). The trust package prints every listed line through `--render`, which
+  computes nothing beyond saying an alike result once.

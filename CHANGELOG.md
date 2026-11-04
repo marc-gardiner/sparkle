@@ -74,6 +74,54 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to 6. `sparkle-probe.test.sh` had the same `cd` shape and gets the same change. shellcheck
   SC2164 pointed at both.
 
+## [18.11.0] - 2026-11-04
+
+Every built phase now records one evidence line per quality dimension the project chose: what
+checked it, what it measured, against what threshold, and the result, or why it was skipped or
+not covered. A script writes the lines from what the phase's checkers already returned, so no
+model restates a number, and the trust package prints them, every dimension included, with a
+"not covered" block when nothing was checked. A project with no `quality.md` gets lines for the
+same seven dimensions it has always enforced. ROADMAP.md Phase 87, Wave 2 item 4;
+`docs/quality-programme-design.md` § 14.
+
+### Added
+
+- **`scripts/quality-evidence.sh`.** Build Step 10 runs `quality-evidence.sh <task-file> <phase>`
+  after writing the phase's Trust Ledger block. It inserts, above `phase_gate`, one line per
+  dimension, `dimension | mode | checker | measured | threshold | result`, for every dimension
+  `quality.md` names plus every one whose registry default is not `off`, then
+  `quality_off_by_default: <N>`. Each measured value comes from a fixed table: regression-safety
+  and functional-correctness from the verifier's `tests` less `preexisting_failures`,
+  code-security from `standards.security`, observability and naming-glossary from the two new
+  standards fields, test-effectiveness from `adversarial.guard`. `n/a` and a dropped step read
+  `skipped — <reason>`; `off`, a missing field and a checker that reports no per-phase reading
+  read `not covered — <reason>`. A field that is not a reading, or a `quality.md` that fails its
+  check, stops it with nothing written; it refuses a block that already has lines.
+  `--guard-exit <0|1>` fills `process-integrity`, which starts `pending` because
+  `scripts/commit-guard.sh` runs after the block is written. `--no-spec` writes the same lines
+  into a no-spec task's `## Quality Steps`. `--render` prints the trust package's Quality bullet
+  and Not covered lines after checking every line (QE1 six fields, QE2 known id, QE3 mode, QE4
+  result, QE5 once per phase). No override flag. `tests/scripts/quality-evidence.test.sh`;
+  `tests/mutants/quality-evidence.tsv`.
+- **`scripts/quality-topology-check.sh --effective`** prints one tab-separated row per registry
+  dimension (id, effective mode, named or default, effective threshold, checkers), so the merge of
+  defaults and `quality.md` overrides stays in one script.
+- **`docs/quality-programme-design.md` § 14** records the five decisions behind the lines.
+
+### Changed
+
+- **The Trust Ledger block gains three fields**, each copied from a return that already exists:
+  `standards.observability` (`pass|blocking-<N>|n/a`) and `standards.naming` (`<N>|n/a`) at
+  Step 8a, and `adversarial.guard` at Step 8b. `templates/task-template.md`'s example shows them
+  and the `quality:` lines. Build Step 12 fills `process-integrity` in the commit that records
+  the phase gate.
+- **The no-spec `## Quality Steps` block carries the same `{...}` fields**, and the no-spec path
+  runs the script after the steps and fills `process-integrity` in a one-line commit once
+  `scripts/commit-guard.sh` passes (`context/task-quality-steps.md`).
+- **The trust package prints the Quality bullet from `--render`, verbatim**
+  (`context/close/trust-package.md`). It replaces the "load/perf not measured" line and the NFR
+  bullet Phase 64 planned (`docs/nfr-quality-dimensions-design.md` § 5 is marked superseded).
+
 ## [18.10.0] - 2026-11-04
 
 ### Added
