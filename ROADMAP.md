@@ -1977,6 +1977,8 @@ bug ever filed has had to declare itself an `End-User Feature`.
       `scripts/taxonomy-lint.sh`, the applicability table, `agents/spec-writer-agent.md`,
       `templates/task-template.md`, and the complexity/levels context. A closed set means a
       missed site fails a gate rather than degrading quietly, which is the good news.
+      `scripts/adversarial-techniques.sh` already fires `characterization` on `Technology`
+      (Phase 87 Wave 1a); its "does not exist yet" reason must change, and its test fails until it does.
 
 ---
 
@@ -3308,7 +3310,7 @@ test-presence gate was removed).
 ```
 Wave 0  Decide            done: docs/quality-programme-design.md
           │
-Wave 1  ┌ 1a  adversarial passes: fault injection, contract, characterization
+Wave 1  ┌ 1a  adversarial passes (done, 18.4.0-18.10.0)
 (any    ├ 1b  checklists (done, 18.2.0-18.5.0)
  time)  └ 1c  mutation housekeeping (done, 18.3.0)
           │
@@ -3365,25 +3367,15 @@ touch different files, so they can run at the same time, each in its own session
 
 ### Wave 1a — Adversarial passes (`docs/adversarial-technique-gating-design.md` § 10)
 
-Precondition: none. Edits `agents/build-adversarial-verifier-agent.md` and
-`scripts/adversarial-guard.sh`. Use the design record's recommendations unless the Wave 0 record
-changes them.
+All three items are done: fault injection and the `TECHNIQUES` plumbing (18.4.0), contract testing
+and property-based candidates (18.8.0), and characterization (18.10.0, a no-op until Phase 60 adds
+the `Technology` work-item type; a test goes red the day it does).
 
-Fault injection and the `TECHNIQUES` plumbing shipped in v18.4.0 (`scripts/adversarial-techniques.sh`;
-see `CHANGELOG.md`). A new technique adds a row to that script and a name to the guard's `TECHNIQUES` set.
-Contract testing, and property-based testing as a way to generate Step 2's candidates, shipped in
-v18.8.0.
-
-- [ ] **Characterization testing**, keyed on Phase 60's `Technology` work-item type: the check
-      that a framework upgrade did not change behaviour. It lands as a documented no-op until
-      Phase 60 ships, and starts firing the day it does.
-
-Exit check, from the design record's § 11: the old logs still pass; a phase where no technique
-fires costs nothing extra; fault injection catches a real past bug; and a candidate that does not
-tell the clean code from the broken code is thrown away. v18.4.0 proves the first and last with
-tests, and that the common case resolves to `mutation, edge-case` only. Still open: measuring
-Step 8b's turns and tokens on a no-fire phase, and replaying fault injection against a past
-retry/fallback bug. Both need a real agent run (Phase 15).
+Exit check, from the design record's § 11: tests prove that the old logs still pass, that the
+common case resolves to `mutation, edge-case` only, and that a candidate which does not tell the
+clean code from the broken code is thrown away. Still open: measuring Step 8b's turns and tokens
+on a no-fire phase, and replaying fault injection against a past retry/fallback bug. Both need a
+real agent run (Phase 15).
 
 ### Wave 1b — Security and accessibility checklists (`docs/nfr-quality-dimensions-design.md` § 8, PR2-PR4)
 
@@ -3533,13 +3525,6 @@ Precondition: Wave 3. The mutation sweep needs Wave 3b's `weekly` cadence.
 
 Start a new session at the repo root, or in a fresh worktree for a parallel track, and paste the
 prompt. Paste the same prompt into a new session for the next item.
-
-**Wave 1a**
-
-```text
-Run ROADMAP.md Phase 87, Wave 1a (adversarial passes). Follow the phase's "How a wave session
-runs": do the next item in this track as one PR, then stop.
-```
 
 **Wave 2** (one item at a time, in order)
 

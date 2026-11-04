@@ -22,8 +22,9 @@ It prints a `TECHNIQUES:` line and one `why:` line per technique, fired or not. 
 and `edge-case` always run; `fault-injection` runs when a changed production line (not a
 test, not prose) carries an error-handling keyword; `contract` runs when the task crosses a
 service boundary (a changed client, adapter, gateway or interface schema file, or a task
-file that flags `REST API: Yes` or names one). It reads committed, uncommitted and
-untracked changes since `<base>`. Paste its output into the prompt below as it is. Exit 2
+file that flags `REST API: Yes` or names one); `characterization` runs when the task file's
+Work Item Type is `Technology`, a value Phase 60 adds, so until then it never fires. It reads
+committed, uncommitted and untracked changes since `<base>`. Paste its output into the prompt below as it is. Exit 2
 is a usage error; fix the invocation.
 
 **Task tool call** (synchronous — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
@@ -99,6 +100,7 @@ adversarial:
   techniques_resolved: "<the script's why: lines, joined with '; '>"
   techniques_run: [<the agent's techniques_run line>]
   mutation: "<killed>/<total> killed on phase diff"   # or "n/a — <reason>"
+  characterization: "<the agent's characterization line>"   # only when it ran
   survivors: [<file:line> — <what no test asserts>]    # [] if none
   adversarial_tests_kept: <N>
   adversarial_tests_discarded: <N>

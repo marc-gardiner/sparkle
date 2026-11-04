@@ -61,6 +61,7 @@ the phase. `/sparkle:close` reads the completed ledger back to assemble the trus
     techniques_resolved: "<scripts/adversarial-techniques.sh's why: lines, joined with '; '>"
     techniques_run: [<the agent's techniques_run line>]
     mutation: "<killed>/<total> killed on phase diff"   # or "n/a — <reason>"
+    characterization: "<the agent's characterization line>"   # only when it ran
     survivors: [<file:line> — <what no test asserts>]    # [] if none
     adversarial_tests_kept: <N>
     adversarial_tests_discarded: <N>

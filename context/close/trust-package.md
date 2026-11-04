@@ -65,6 +65,9 @@ suspect — re-check the sources below before shipping a green-only package>
 - <each mutation survivor> — no test asserts it.
 - <each technique a phase's techniques_resolved fired but its techniques_run leaves out> —
   resolved for phase N, not run.
+- <each phase whose techniques_run has characterization> — parity at integration level is not
+  covered until per-pr CI runs it (ROADMAP.md Phase 87, Wave 3b); <its `n/a — <reason>` if the
+  base ref would not build>.
 - <each `deliberately_not_tested` entry across all phases> — <the phase's reason if given>.
 - <each `### Technical Debt & Future Work` item from the reflection> — tracked in the reflection.
 - <each still-open E2E Recommended/Optional finding, and each `— unverified` UX row>.

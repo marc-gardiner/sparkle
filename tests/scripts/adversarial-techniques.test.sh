@@ -407,3 +407,74 @@ t "many contract files: three are named, the rest counted"
   expect_out "$CONTRACT_ONLY"
   expect_out "and 2 more"
   expect_no_out "src/c4_client.py"
+
+# --- characterization: only on a Technology task (Phase 60) -----------------
+
+CHAR_ONLY='TECHNIQUES: mutation, edge-case, characterization'
+CHAR_NOT_YET='why: characterization: not run — Technology work-item type does not exist yet (Phase 60)'
+
+# The real Work Item Types, read from the taxonomy the linter enforces, so a value
+# Phase 60 adds is tested here the day it lands.
+# shellcheck source=../../scripts/lib/taxonomy-sets.sh
+. "$ROOT/scripts/lib/taxonomy-sets.sh"
+taxonomy_load "$ROOT/context/canonical-taxonomy.md" adversarial-techniques-test WORK_ITEM_TYPES
+
+repo=$(mk_repo); base=$(git -C "$repo" rev-parse HEAD)
+put "$repo" src/total.py 'def total(xs):\n    return sum(xs)\n'
+commit "$repo"
+
+t "a task whose Work Item Type is Technology fires characterization, naming the field"
+  run_tech "$repo" "$base" "$(task '# upgrade\n\n**Work Item Type**: Technology\n')"
+  expect_exit 0
+  expect_out "$CHAR_ONLY"$'\n'
+  expect_out "why: characterization: task file (Work Item Type: Technology)"
+
+t "the field without bold, with CRLF and spaces around the value, fires too"
+  run_tech "$repo" "$base" "$(task 'Work Item Type:   Technology  \r\n')"
+  expect_out "$CHAR_ONLY"
+  expect_no_out $'\r'
+
+t "no real Work Item Type fires characterization"
+  for v in "${WORK_ITEM_TYPES[@]}"; do
+    [ "$v" = Technology ] && continue
+    run_tech "$repo" "$base" "$(task "# t\n\n**Work Item Type**: $v\n")"
+    expect_out "$ALWAYS"$'\n'
+    expect_out "why: characterization: not run"
+  done
+
+t "the not-run reason says Technology does not exist yet — and goes red the day Phase 60 adds it"
+  run_tech "$repo" "$base" "$NOTASK"
+  if taxonomy_in_list Technology WORK_ITEM_TYPES; then
+    expect_no_out "does not exist yet"
+  else
+    expect_out "$CHAR_NOT_YET"
+  fi
+
+t "the value is matched exactly, as T-002 does: not lower case, not a longer value"
+  for v in technology 'Technology Upgrade' 'NFR Infrastructure (Technology)'; do
+    run_tech "$repo" "$base" "$(task "**Work Item Type**: $v\n")"
+    expect_out "$ALWAYS"$'\n'
+  done
+
+t "Technology in prose, or in another field, does not fire"
+  run_tech "$repo" "$base" "$(task '# t\n\nUpgrade the Technology stack.\n**Radar Quadrant**: Technology\n')"
+  expect_out "$ALWAYS"$'\n'
+
+t "the first Work Item Type line decides"
+  run_tech "$repo" "$base" "$(task '**Work Item Type**: End-User Feature\n**Work Item Type**: Technology\n')"
+  expect_out "$ALWAYS"$'\n'
+
+t "a Technology field below the Trust Ledger does not fire — that is the resolver's own record"
+  run_tech "$repo" "$base" "$(task '# t\n\n## Trust Ledger\n\n**Work Item Type**: Technology\n')"
+  expect_out "$ALWAYS"$'\n'
+
+t "control: the same field above the Trust Ledger fires"
+  run_tech "$repo" "$base" "$(task '# t\n\n**Work Item Type**: Technology\n\n## Trust Ledger\n')"
+  expect_out "$CHAR_ONLY"
+
+t "all four extra-cost techniques fire together, characterization last"
+  repo=$(mk_repo); base=$(git -C "$repo" rev-parse HEAD)
+  put "$repo" src/rates_client.py 'try:\n    get()\nexcept TimeoutError:\n    pass\n'
+  commit "$repo"
+  run_tech "$repo" "$base" "$(task '**Work Item Type**: Technology\n')"
+  expect_out "TECHNIQUES: mutation, edge-case, fault-injection, contract, characterization"$'\n'

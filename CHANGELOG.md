@@ -74,6 +74,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to 6. `sparkle-probe.test.sh` had the same `cd` shape and gets the same change. shellcheck
   SC2164 pointed at both.
 
+## [18.10.0] - 2026-11-04
+
+### Added
+
+- **Characterization testing in the adversarial verifier, waiting on Phase 60.**
+  `scripts/adversarial-techniques.sh` adds `characterization` to `TECHNIQUES` when the task
+  file's first `Work Item Type:` field is exactly `Technology`, read the way
+  `scripts/taxonomy-lint.sh` reads it and only above the `## Trust Ledger`. No legal task carries
+  that value until Phase 60 adds it, so today it never fires, and its `why:` line says so:
+  `not run — Technology work-item type does not exist yet (Phase 60)`. A test with a fixture
+  `Technology` task proves it fires; another runs every value in `taxonomy://WORK_ITEM_TYPE` and
+  proves none does; a third goes red the day Phase 60 adds the value, so that reason gets
+  rewritten. The agent's new Step 2c inverts the proof: the base ref's behaviour is the oracle,
+  and a candidate proves parity, not correctness. It runs the affected unit-level tests at the
+  base ref and at head, and a result that differs is a defect. A kept candidate passes at both
+  refs and fails a hand-made change to the output it pins; one that does not is thrown away by
+  the same AV3/AV4 proof. If the base ref will not build, it records `n/a — <reason>` rather
+  than failing. Integration-level parity shows as "not covered" in the trust package until
+  per-pr CI runs it (Phase 87 Wave 3b). ROADMAP.md Phase 87, Wave 1a is done.
+
+### Changed
+
+- **`scripts/adversarial-guard.sh` accepts `Technique: characterization`.** AV2's closed set is
+  now `edge-case`, `fault-injection`, `contract`, `characterization`. Old logs pass unchanged.
+- **The adversarial verifier's prompt is shorter around the new step.** The off-the-shelf-tools
+  section folds into the opening paragraph, and the reasons the session's gate already gives are
+  pointed at rather than repeated. With Step 2c, the file goes from 203 to 210 lines.
+
 ## [18.8.0] - 2026-11-04
 
 ### Added
