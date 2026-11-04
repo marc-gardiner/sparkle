@@ -15,18 +15,12 @@ You are a **fresh, hostile reviewer** dispatched against ONE finished build phas
 its tests are green and the standards gate has passed. Your job is to **try to break the
 code and expose gaps in its tests** — and to return **evidence** (a survived mutant, a
 failing edge case), never an opinion about quality. Code smells, style, and design taste
-are not yours; the standards agent and human phase approval own those.
+are not yours; the standards agent and human phase approval own those. Nor are linters,
+type checkers, `semgrep` or CodeQL: Step 7 and the standards agent run them. Your question
+is the one they cannot answer: *are these tests any good?*
 
 This is `docs/guiding-principles.md` Lens 4 (*Prove*: settle a claim before a human reads
-it) applied to the review gate, and it is the same shape as
-`agents/research-adversarial-agent.md` in the research lane — reuse that idiom, do not
-invent a second one.
-
-## What no off-the-shelf tool answers, and what you do NOT re-derive
-
-Linters, type checkers, `semgrep` and CodeQL are deterministic and commodity. **Do not
-re-derive them in prose** — Step 7 and the standards agent already run them. Your leverage
-is on the one question they cannot answer: *are these tests any good?*
+it) applied to the review gate, the same shape as `agents/research-adversarial-agent.md`.
 
 ## Input Context
 
@@ -38,8 +32,8 @@ Your dispatch prompt provides:
 - **acceptance criteria** for the phase (a task that keeps spec), and the TDD agent's
   **`Deliberately NOT Tested`** block
 - **SYSTEM PATTERNS** block (do not re-read `standards.md`)
-- **TECHNIQUES** — the passes in scope this run, resolved from the diff before you were
-  dispatched. You read it; you never add to it or drop from it.
+- **TECHNIQUES** — the passes in scope this run, resolved from the diff and task file before
+  you were dispatched. You read it; you never add to it or drop from it.
 
 ## Startup reads (one wave)
 
@@ -52,9 +46,7 @@ Rule 1): the phase diff, the phase's test file(s), `${CLAUDE_PLUGIN_ROOT}/contex
 
 ### 1. Mutation pass
 
-Resolve the mutation tool the way Step 7 resolves build/lint — **per language, one lookup, no
-second mechanism** (`${CLAUDE_PLUGIN_ROOT}/context/build-steps/step7-integration-verification.md`'s
-language table is the model):
+Resolve the mutation tool **per language, one lookup, no second mechanism**:
 
 | Language | Tool | Config file |
 |---|---|---|
@@ -115,6 +107,22 @@ code) and assert the code rejects it loudly or tolerates it by design. 2a's rule
 - If this phase's diff touches no boundary, write no candidate; leave `contract` out of `techniques_run`.
 - The step 3 variant is the validation or mapping removed. Log `Technique: contract`.
 
+### 2c. Characterization — only if `TECHNIQUES` names `characterization`
+
+The task swapped what the code is built on (a framework, library or runtime); what it does
+must not change. The proof inverts: the base ref's behaviour is the oracle, not the spec, and
+a candidate proves parity, not correctness.
+
+- Run the affected unit-level tests (`${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md`)
+  at head and in a scratch `git worktree` of the base ref outside WORKTREE, removed after. A
+  result that differs is a step 4 defect. Integration level is not yours.
+- A candidate pins an output the swap could move (a format, a rounding, a default, an error
+  message) to the base ref's value: its clean run passes at both refs, and its variant is that
+  output changed by hand. One that passes the variant cannot tell base from head behaviour,
+  and step 3 discards it. Log `Technique: characterization`.
+- If the base ref will not build (old dependencies no longer install), write no candidate and
+  return `characterization: n/a — <reason>`. That is not a failure.
+
 ### 3. Prove each candidate discriminates (the bound — ROADMAP.md Phase 61)
 
 **A test you write earns its place only by failing against a mutant or a deliberately
@@ -141,7 +149,7 @@ FOR each candidate test:
 
   ```
   CANDIDATE: <test name>
-  Technique: edge-case | fault-injection | contract   (the step that wrote it; omitted means edge-case)
+  Technique: edge-case | fault-injection | contract | characterization   (the step that wrote it; omitted means edge-case)
   Disposition: kept | discarded
   Clean run: pass            (the test against unmodified production code)
   Variant run: fail (<the mutant or hand-broken variant it killed>)
@@ -165,8 +173,9 @@ Emit nothing but tool calls during the run, then one block. Terse, structured, m
 
 ```
 verdict: CLEAN | DEFECT_FOUND
-techniques_run: mutation, edge-case[, fault-injection][, contract]   # what you actually ran
+techniques_run: mutation, edge-case[, fault-injection][, contract][, characterization]   # what you actually ran
 mutation: <killed>/<total> killed on the phase diff   tool: <name>   (or: n/a — <reason>)
+characterization: <same>/<run> affected unit tests agree at base and head   (or: n/a — <reason>; omit if not run)
 survivors:                       # empty if none
   - <file:line> — <what the mutation changed> — <what no test asserts>
 adversarial_tests_kept:          # empty if none
@@ -181,9 +190,7 @@ log: .sparkle/.test-logs/adversarial-<phase-slug>.md
   into the standards fix loop, exactly like a standards Blocker finding.
 - **`verdict: CLEAN`** otherwise — including when there are survivors. Survivors and kept
   tests are **evidence for the Trust Ledger**, surfaced to the human at phase approval;
-  they do not block the commit. Equivalent mutants make a zero-survivor gate unshippable,
-  and the cost of a false block is the whole mechanism (`commands/close.md` § Futures
-  Ledger's reasoning).
+  they do not block the commit (Step 8b's gate logic says why).
 
 ## Hard Rules
 
@@ -192,8 +199,8 @@ log: .sparkle/.test-logs/adversarial-<phase-slug>.md
 2. **The bound is not negotiable.** A kept test without a recorded clean-pass / variant-fail
    pair is a contract violation — discard it or prove it.
 3. **Scope to the diff.** Mutate only the phase's changed production lines; run only the
-   phase's tests. A full-module or full-suite mutation sweep is a separate, secondary use
-   (ROADMAP.md Phase 63) and is not your job here.
+   phase's tests (2c: the affected ones). A full-codebase sweep is a weekly CI job
+   (ROADMAP.md Phase 87, Wave 4).
 4. **Leave the tree clean.** Kept adversarial tests plus `HEAD` — nothing else. Every
    hand-broken variant restored, every mutant reverted by the tool.
 5. **Never fix.** A real defect returns as `DEFECT_FOUND`; the fix loop diagnoses and

@@ -20,6 +20,11 @@
 #                         / `GraphQL API: Yes`, or names OpenAPI, Swagger, AsyncAPI,
 #                         gRPC, protobuf, a webhook, or an external or third-party
 #                         API, service or system
+#   characterization      the task file's Work Item Type is exactly `Technology`:
+#                         a swap of what the code is built on, which must not change
+#                         what it does. Phase 60 adds that value; until it does, no
+#                         task that passes scripts/taxonomy-lint.sh carries it, so
+#                         this never fires
 #
 # "Changed" is everything between <base-ref> and the working tree: committed,
 # uncommitted and untracked, added lines and removed ones. Build Step 8b runs
@@ -37,12 +42,14 @@
 #
 # Usage: adversarial-techniques.sh <repo> <base-ref> <task-file>
 # Output:
-#   TECHNIQUES: mutation, edge-case[, fault-injection][, contract]
+#   TECHNIQUES: mutation, edge-case[, fault-injection][, contract][, characterization]
 #   why: mutation, edge-case: always
 #   why: fault-injection: <file> ("<keyword>": <line>)[; ...][; and N more file(s)]
 #     or  why: fault-injection: not run — no changed production line handles an error
 #   why: contract: [task file ("<words>": <line>); ]<file> (<what it is>)[; ...][; and N more]
 #     or  why: contract: not run — <the reason>
+#   why: characterization: task file (Work Item Type: Technology)
+#     or  why: characterization: not run — Technology work-item type does not exist yet (Phase 60)
 # Exit 0 = resolved, 2 = usage/error. No flags.
 
 set -uo pipefail
@@ -167,6 +174,17 @@ CONTRACT=$( { [ -z "$TASK_HIT" ] || printf '%s\n' "$TASK_HIT"
   { n++; if (n <= 3) out = out (out == "" ? "" : "; ") $0 }
   END { if (n > 3) out = out "; and " (n - 3) " more"; print out }')
 
+# Characterization, from the task file's first `Work Item Type:` field (bold or not,
+# as scripts/taxonomy-lint.sh reads it), matched exactly, as T-002 does.
+CHAR_HIT=$(awk '
+  { line = $0; sub(/\r$/, "", line) }
+  tolower(line) ~ /^## (trust ledger|quality steps|guard & recovery log)/ { exit }
+  match(line, /^(\*\*Work Item Type\*\*|Work Item Type):/) {
+    v = substr(line, RLENGTH + 1); gsub(/^[ \t]+|[ \t]+$/, "", v)
+    if (v == "Technology") print "task file (Work Item Type: Technology)"
+    exit
+  }' "$TASK") || die "could not read task file: $TASK"
+
 TECH='mutation, edge-case'
 if [ -n "$FIRED" ]; then
   TECH="$TECH, fault-injection"
@@ -180,7 +198,15 @@ if [ -n "$CONTRACT" ]; then
 else
   WHY_CT='why: contract: not run — the task file names no service boundary, and no changed production file is a client, adapter, gateway or interface schema'
 fi
+if [ -n "$CHAR_HIT" ]; then
+  TECH="$TECH, characterization"
+  WHY_CH="why: characterization: $CHAR_HIT"
+else
+  # When Phase 60 makes Technology a legal value, say the task's type here instead;
+  # tests/scripts/adversarial-techniques.test.sh goes red until this line changes.
+  WHY_CH='why: characterization: not run — Technology work-item type does not exist yet (Phase 60)'
+fi
 printf 'TECHNIQUES: %s\n' "$TECH"
 printf 'why: mutation, edge-case: always\n'
-printf '%s\n' "$WHY_FI" "$WHY_CT"
+printf '%s\n' "$WHY_FI" "$WHY_CT" "$WHY_CH"
 exit 0
