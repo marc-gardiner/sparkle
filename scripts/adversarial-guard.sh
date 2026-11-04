@@ -18,7 +18,7 @@
 # Log format (one block per candidate test, blank-line separated):
 #
 #   CANDIDATE: <test name>
-#   Technique: edge-case | fault-injection | contract   (optional; absent means edge-case)
+#   Technique: edge-case | fault-injection | contract | characterization   (optional; absent means edge-case)
 #   Disposition: kept | discarded
 #   Clean run: pass | fail            (the test against unmodified production code)
 #   Variant run: fail (<what it killed>) | pass
@@ -77,7 +77,7 @@ PLACEHOLDER='n/?a|tbd|to-?do|unknown|tk|xxx'
 
 # The passes that write candidates. Mutation (Step 1) writes none; it supplies
 # mutants. scripts/adversarial-techniques.sh decides which of these run.
-TECHNIQUES="edge-case fault-injection contract"
+TECHNIQUES="edge-case fault-injection contract characterization"
 declare -A tech_count
 
 # --- AV1 at least one candidate, or an explicit none ------------------------

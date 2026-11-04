@@ -21,7 +21,7 @@ bad-base-accepted	scripts/adversarial-techniques.sh	>/dev/null || die "base ref 
 guard-default-not-edge-case	scripts/adversarial-guard.sh	  [ -n "$tech" ] || tech=edge-case	<EMPTY>	tests/scripts/adversarial-guard
 guard-technique-not-validated	scripts/adversarial-guard.sh	    *) fail AV2 "$label: Technique is	    *) : "$label: Technique is	tests/scripts/adversarial-guard
 guard-technique-case-sensitive	scripts/adversarial-guard.sh	sed -n 's/^Technique:[[:space:]]*//p'   | head -n1 | tr 'A-Z' 'a-z'	sed -n 's/^Technique:[[:space:]]*//p'   | head -n1	tests/scripts/adversarial-guard
-guard-fault-injection-not-in-set	scripts/adversarial-guard.sh	TECHNIQUES="edge-case fault-injection contract"	TECHNIQUES="edge-case contract"	tests/scripts/adversarial-guard
+guard-fault-injection-not-in-set	scripts/adversarial-guard.sh	TECHNIQUES="edge-case fault-injection contract characterization"	TECHNIQUES="edge-case contract characterization"	tests/scripts/adversarial-guard
 guard-tally-not-printed	scripts/adversarial-guard.sh	printf 'info  techniques: %s\n' "${tally:-none}"	:	tests/scripts/adversarial-guard
 ct-never-fires	scripts/adversarial-techniques.sh	if [ -n "$CONTRACT" ]; then	if false; then	tests/scripts/adversarial-techniques
 ct-always-fires	scripts/adversarial-techniques.sh	if [ -n "$CONTRACT" ]; then	if true; then	tests/scripts/adversarial-techniques
@@ -48,4 +48,20 @@ ct-tests-not-excluded	scripts/adversarial-techniques.sh	  production($1)')	  1')
 ct-evidence-not-capped	scripts/adversarial-techniques.sh	  { n++; if (n <= 3) out	  { n++; if (n <= 99) out	tests/scripts/adversarial-techniques
 ct-no-reason-when-not-run	scripts/adversarial-techniques.sh	  WHY_CT='why: contract: not run	  WHY_CT='why: contract: skipped	tests/scripts/adversarial-techniques
 ct-order-swapped	scripts/adversarial-techniques.sh	  TECH="$TECH, contract"	  TECH="mutation, edge-case, contract${TECH#mutation, edge-case}"	tests/scripts/adversarial-techniques
-guard-contract-not-in-set	scripts/adversarial-guard.sh	TECHNIQUES="edge-case fault-injection contract"	TECHNIQUES="edge-case fault-injection"	tests/scripts/adversarial-guard
+guard-contract-not-in-set	scripts/adversarial-guard.sh	TECHNIQUES="edge-case fault-injection contract characterization"	TECHNIQUES="edge-case fault-injection characterization"	tests/scripts/adversarial-guard
+ch-never-fires	scripts/adversarial-techniques.sh	if [ -n "$CHAR_HIT" ]; then	if false; then	tests/scripts/adversarial-techniques
+ch-always-fires	scripts/adversarial-techniques.sh	if [ -n "$CHAR_HIT" ]; then	if true; then	tests/scripts/adversarial-techniques
+ch-ledger-read	scripts/adversarial-techniques.sh	  tolower(line) ~ /^## (trust ledger|quality steps|guard & recovery log)/ { exit }	<EMPTY>	tests/scripts/adversarial-techniques
+ch-ledger-case-sensitive	scripts/adversarial-techniques.sh	  tolower(line) ~ /^## (trust ledger	  line ~ /^## (trust ledger	tests/scripts/adversarial-techniques
+ch-bold-only	scripts/adversarial-techniques.sh	match(line, /^(\*\*Work Item Type\*\*|Work Item Type):/)	match(line, /^\*\*Work Item Type\*\*:/)	tests/scripts/adversarial-techniques
+ch-plain-only	scripts/adversarial-techniques.sh	match(line, /^(\*\*Work Item Type\*\*|Work Item Type):/)	match(line, /^Work Item Type:/)	tests/scripts/adversarial-techniques
+ch-any-field-line	scripts/adversarial-techniques.sh	match(line, /^(\*\*Work Item Type\*\*|Work Item Type):/) {	match(line, /^(\*\*Work Item Type\*\*|Work Item Type):/) && /Technology/ {	tests/scripts/adversarial-techniques
+ch-not-trimmed	scripts/adversarial-techniques.sh	v = substr(line, RLENGTH + 1); gsub(/^[ \t]+|[ \t]+$/, "", v)	v = substr(line, RLENGTH + 1); sub(/^ /, "", v)	tests/scripts/adversarial-techniques
+ch-prefix-match	scripts/adversarial-techniques.sh	if (v == "Technology")	if (v ~ /^Technology/)	tests/scripts/adversarial-techniques
+ch-case-insensitive	scripts/adversarial-techniques.sh	if (v == "Technology")	if (tolower(v) == "technology")	tests/scripts/adversarial-techniques
+ch-prose-fires	scripts/adversarial-techniques.sh	if (v == "Technology")	if (v ~ /Technology/)	tests/scripts/adversarial-techniques
+ch-cr-not-stripped	scripts/adversarial-techniques.sh	  { line = $0; sub(/\r$/, "", line) }	  { line = $0 }	tests/scripts/adversarial-techniques	only:linux
+ch-reason-reworded	scripts/adversarial-techniques.sh	WHY_CH='why: characterization: not run — Technology work-item type does not exist yet (Phase 60)'	WHY_CH='why: characterization: not run'	tests/scripts/adversarial-techniques
+ch-why-not-printed	scripts/adversarial-techniques.sh	"$WHY_FI" "$WHY_CT" "$WHY_CH"	"$WHY_FI" "$WHY_CT"	tests/scripts/adversarial-techniques
+ch-order-swapped	scripts/adversarial-techniques.sh	  TECH="$TECH, characterization"	  TECH="mutation, edge-case, characterization${TECH#mutation, edge-case}"	tests/scripts/adversarial-techniques
+guard-characterization-not-in-set	scripts/adversarial-guard.sh	TECHNIQUES="edge-case fault-injection contract characterization"	TECHNIQUES="edge-case fault-injection contract"	tests/scripts/adversarial-guard
