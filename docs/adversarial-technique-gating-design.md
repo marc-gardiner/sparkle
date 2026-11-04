@@ -3,8 +3,10 @@
 > **Note (2026-11-03):** PR1 (§ 10: fault injection and the `TECHNIQUES` plumbing) shipped in
 > v18.4.0 as `scripts/adversarial-techniques.sh`. Two differences from § 6: the resolver reads
 > the diff only, because `taxonomy://WORK_ITEM_TYPE` has no integration or `Architecture` value to
-> key on; and the guard checks a `Technique:` value against a closed set under AV2. PR2 and PR3
-> are open under `ROADMAP.md` Phase 87, Wave 1a.
+> key on; and the guard checks a `Technique:` value against a closed set under AV2. PR2 (contract,
+> and property-based candidates in Step 2) shipped in v18.6.0: the resolver now also reads the task
+> file, for § 6's contract trigger, and fires on a changed interface schema file as well as a
+> client, adapter or gateway module. PR3 is open under `ROADMAP.md` Phase 87, Wave 1a.
 
 **Status**: Not built. This is the design record for three of `ROADMAP.md` Phase 63's open
 gaps (fault injection, contract testing, characterization testing) and the scoping call on two
