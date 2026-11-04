@@ -3371,11 +3371,9 @@ changes them.
 
 Fault injection and the `TECHNIQUES` plumbing shipped in v18.4.0 (`scripts/adversarial-techniques.sh`;
 see `CHANGELOG.md`). A new technique adds a row to that script and a name to the guard's `TECHNIQUES` set.
+Contract testing, and property-based testing as a way to generate Step 2's candidates, shipped in
+v18.8.0.
 
-- [ ] **Contract testing, and property-based testing as a way to generate candidates.** Contract
-      testing fires when a task crosses a service boundary. Property-based testing is not a pass
-      of its own; it goes into the existing step that writes adversarial tests. Phase 91's
-      spec-versus-code drift test builds on the contract test, so it is not built twice.
 - [ ] **Characterization testing**, keyed on Phase 60's `Technology` work-item type: the check
       that a framework upgrade did not change behaviour. It lands as a documented no-op until
       Phase 60 ships, and starts firing the day it does.
@@ -3696,7 +3694,11 @@ disagree?):
       read: which operations are sensitive or critical, and server-side validation.
 - [ ] **Spec-versus-code drift as a test, not a checklist line.** Replace "matches implementation"
       with the contract test the file already describes (Prism proxy, lines 341-342). Build it
-      with Phase 63's contract-testing item rather than twice.
+      with Phase 63's contract-testing item rather than twice. That item shipped in 18.8.0:
+      `scripts/adversarial-techniques.sh` already notices a changed spec file (`openapi*`,
+      `.proto`, `.graphql`) and names it in a `why: contract:` line, and the adversarial
+      verifier's Step 2b uses that file as the oracle for the phase's own diff. This item makes
+      the same check a standing test.
 - [ ] **Breaking-change detection between two versions of the spec.** Name the tool in the phase's
       first PR; do not pick one here.
 - [ ] **Say what is deliberately out of scope.** GraphQL (Spectral reads OpenAPI and AsyncAPI, so
