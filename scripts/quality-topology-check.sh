@@ -25,6 +25,12 @@
 #       `enforce` with its registry standard. Those that apply but have no checker
 #       yet are listed as comments, staying off. The output is ready to paste under
 #       `dimensions:`. It proposes; a human says yes before anything is written.
+#   quality-topology-check.sh --effective [quality.md]
+#       The same check; on a pass, instead of the summary, one tab-separated row per registry
+#       dimension, in registry order: id, effective mode (n/a with its reason), `named` when the
+#       file lists it or `default`, the effective threshold (`-` when none), and the registry's
+#       checker paths, comma-separated (`-` when none). scripts/quality-evidence.sh reads it, so
+#       the defaults and the file's overrides are merged here and nowhere else.
 #
 # ERROR checks on a file (any one fails it; all are reported in one run):
 #   QT1 shape     the file has a `dimensions:` list (it may be empty), and every line in it is
@@ -55,18 +61,20 @@ REGISTRY="$ROOT/context/quality-registry.yaml"
 TAXONOMY="$ROOT/context/canonical-taxonomy.md"
 PARSE_AWK="$SCRIPT_DIR/lib/quality-registry-parse.awk"
 
-FILE="" NAMED=0 PROPOSE="" PROPOSING=0
+FILE="" NAMED=0 PROPOSE="" PROPOSING=0 EFFECTIVE=0
 while [ $# -gt 0 ]; do
   case "$1" in
+    --effective) EFFECTIVE=1; shift ;;
     --propose)
       [ $# -ge 2 ] && [ -n "$2" ] && [[ "$2" != -* ]] \
         || die "--propose takes a comma-separated list of surfaces, e.g. --propose ui,api"
       PROPOSE="$2"; PROPOSING=1; shift 2 ;;
-    -*) die "unknown flag '$1' — this check takes a quality.md path or --propose, and has no override flags" ;;
+    -*) die "unknown flag '$1' — this check takes a quality.md path, --propose or --effective, and has no override flags" ;;
     *) [ -z "$FILE" ] || die "one file only (got '$FILE' and '$1')"; FILE="$1"; NAMED=1; shift ;;
   esac
 done
 [ "$PROPOSING" = 0 ] || [ -z "$FILE" ] || die "--propose reads no quality.md (got '$FILE')"
+[ "$PROPOSING" = 0 ] || [ "$EFFECTIVE" = 0 ] || die "--propose and --effective are two different questions; ask one"
 [ -f "$REGISTRY" ] || die "registry not found: $REGISTRY"
 
 # shellcheck source=lib/taxonomy-sets.sh
@@ -75,7 +83,7 @@ taxonomy_load_quality "$TAXONOMY" "quality-topology-check" || exit 2
 
 # --- the registry: each id's defaults, in file order ---------------------------
 
-declare -A RV REG_MODE REG_CHECKER REG_UNIT REG_STANDARD REG_APPLIES
+declare -A RV REG_MODE REG_CHECKER REG_UNIT REG_STANDARD REG_APPLIES REG_THR
 REG_ORDER=()
 rn=0
 while IFS=$'\t' read -r kind a _ c d; do
@@ -92,6 +100,7 @@ for ((i = 1; i <= rn; i++)); do
   REG_UNIT[$id]="${RV[$i:unit]:-}"
   REG_STANDARD[$id]="${RV[$i:default_standard]:-}"
   REG_APPLIES[$id]="${RV[$i:applies_when]:-}"
+  REG_THR[$id]="${RV[$i:threshold]:-}"
 done
 [ "${#REG_ORDER[@]}" -gt 0 ] || die "no entries read from $REGISTRY — run scripts/quality-registry-check.sh"
 
@@ -132,7 +141,7 @@ fi
 
 # --- the project's file --------------------------------------------------------
 
-declare -A MODE_OF
+declare -A MODE_OF THR_OF NAMED_ID
 N=0
 FAILS=()
 fail() { FAILS+=("$1"); }
@@ -142,7 +151,7 @@ if [ -z "$FILE" ]; then
 fi
 if [ ! -f "$FILE" ]; then
   [ "$NAMED" = 1 ] && die "not found: $FILE"
-  printf 'ok    no .sparkle/quality.md — every dimension keeps its registry default\n'
+  [ "$EFFECTIVE" = 1 ] || printf 'ok    no .sparkle/quality.md — every dimension keeps its registry default\n'
 else
   declare -A VAL LINE_OF KEYS ID_AT
   NOLIST=0
@@ -183,6 +192,7 @@ else
         fail "QT3 id        $id appears twice (lines ${ID_AT[$id]} and ${LINE_OF[$i:id]})"
       else
         known=1
+        NAMED_ID[$id]=1
       fi
       [ -n "${ID_AT[$id]+x}" ] || ID_AT[$id]="${LINE_OF[$i:id]}"
     fi
@@ -224,6 +234,7 @@ else
         ratio) [[ "$thr" =~ ^(0(\.[0-9]+)?|\.[0-9]+|1(\.0+)?)$ ]] || fail "QT6 threshold $who: '$thr' is not a ratio (a number from 0 to 1; write 99.9% as 0.999)" ;;
         yes/no) [[ "$thr" == yes || "$thr" == no ]] || fail "QT6 threshold $who: '$thr' is not yes or no" ;;
       esac
+      THR_OF[$id]="$thr"
     fi
 
     # QT7: cadence
@@ -245,6 +256,16 @@ if [ "${#FAILS[@]}" -gt 0 ]; then
   for m in "${FAILS[@]}"; do printf 'FAIL  %s\n' "$m"; done
   printf '\nVERDICT: FAIL (%s problem(s))\n' "${#FAILS[@]}"
   exit 1
+fi
+
+if [ "$EFFECTIVE" = 1 ]; then
+  for id in "${REG_ORDER[@]}"; do
+    src=default; [ -n "${NAMED_ID[$id]+x}" ] && src=named
+    thr="${THR_OF[$id]:-${REG_THR[$id]}}"
+    chk="${REG_CHECKER[$id]//[[:space:]]/}"; chk="${chk#[}"; chk="${chk%]}"
+    printf '%s\t%s\t%s\t%s\t%s\n' "$id" "${MODE_OF[$id]:-${REG_MODE[$id]}}" "$src" "${thr:--}" "${chk:--}"
+  done
+  exit 0
 fi
 
 if [ -f "$FILE" ]; then

@@ -15,7 +15,8 @@ behind it costs more trust than an honest gap (Lens 4 § Prove).
 
 | Source | Path | Contributes |
 |---|---|---|
-| Trust Ledger | `git show <task_branch>:.sparkle/tasks/<slug>.md` § Trust Ledger | per-phase tests/build/lint, the `spec` result, standards result, mutation score, survivors, adversarial tests kept, `techniques_resolved` / `techniques_run`, `deliberately_not_tested`, phase-gate verdicts |
+| Trust Ledger | `git show <task_branch>:.sparkle/tasks/<slug>.md` § Trust Ledger | per-phase tests/build/lint, the `spec` result, standards result, mutation score, survivors, adversarial tests kept, `techniques_resolved` / `techniques_run`, `deliberately_not_tested`, phase-gate verdicts, and each phase's `quality:` evidence lines (read only through `scripts/quality-evidence.sh --render`, below) |
+| Quality Steps | same file, § Quality Steps (a no-spec task, which has no Trust Ledger) | the same `quality:` evidence lines, with no phase number, through the same script |
 | Guard & Recovery Log | same file, § Guard & Recovery Log (absent if the commit guard passed every phase) | commit-guard FAILs and the recovery taken |
 | E2E report | `git show <task_branch>:.sparkle/e2e/e2e-<slug>.md` (skip if absent) | `**Result**`, the Required/Recommended/Optional counts, `Sections Run`, any `— unverified` UX rows |
 | Capture | `git show <task_branch>:.sparkle/reflection/<slug>-capture.md` (and `<slug>-reflection.md` if `/sparkle:reflect` was run) | `### Technical Debt & Future Work`, and any deferred item under `### Extractable Learnings` |
@@ -47,6 +48,7 @@ Generated from `tasks/<slug>.md` § Trust Ledger, `e2e/e2e-<slug>.md`, and the r
 - **Standards** — <sum of rule_violations_fixed> rule violation(s) fixed in-loop; security
   review <PASS | "Blocker — see phase N">; <deferred_upgrades> dependency upgrade(s)
   deferred to `product.md`.
+<the QUALITY BULLET lines from `scripts/quality-evidence.sh --render`, verbatim>
 - **E2E** — <Result> (`e2e-<slug>.md`). <sections run>. <"M Major findings open" if any>.
   (omit this bullet entirely if no E2E report exists)
 - **Spec** — `nsm-validate` <PASS | PASS with warnings> on the Story Complete universe in
@@ -71,7 +73,7 @@ suspect — re-check the sources below before shipping a green-only package>
 - <each `deliberately_not_tested` entry across all phases> — <the phase's reason if given>.
 - <each `### Technical Debt & Future Work` item from the reflection> — tracked in the reflection.
 - <each still-open E2E Recommended/Optional finding, and each `— unverified` UX row>.
-- <load/perf, if the task declared no NFR criteria> — not measured.
+- <the NOT COVERED lines from `scripts/quality-evidence.sh --render`, verbatim>
 - <only when the Spec bullet is present — these two lines, verbatim:>
   Spec coverage — `nsm-validate` checks that the universe is present and internally
   valid, not that the tests exercise it. Test Continuity is ROADMAP.md Phase 18b.
@@ -79,6 +81,25 @@ suspect — re-check the sources below before shipping a green-only package>
   `resolution_note` clears a Rule #4 merge block; BUG-A06: a scene with a null
   `primary_character`/`location`/`object` passes clean. A spec PASS does not rule these out.
 ```
+
+**The Quality bullet is printed by a script, not written.** Run it on the task file as fetched
+from the task branch:
+
+```bash
+git show <task_branch>:.sparkle/tasks/<slug>.md > "$TASK_FILE"
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh --render "$TASK_FILE"
+```
+
+It prints a `QUALITY BULLET` part and a `NOT COVERED` part. Paste each where the template
+above marks it, word for word. It lists every dimension the phases recorded, `skipped` (n/a, or
+a dropped step) and `not covered` (off, or no reading) ones included, each with its reason, and
+says an alike result once for every phase. The Not covered part lists every not-covered and
+still-pending dimension, then how many other dimensions are off by default. A task with no
+evidence lines, or whose every dimension is off or n/a, gets a "No quality dimension was checked
+for this task" line, never an empty or missing section. Exit 1 means a line is malformed
+(QE1-QE5): say so in the package and fix the task file; do not hand-write the bullet instead.
+This replaces the NFR bullet `docs/nfr-quality-dimensions-design.md` § 5 planned
+(`docs/quality-programme-design.md` § 14).
 
 **The known-gaps line is maintained here, by hand.** It names Story Complete bugs that were
 open when Phase 18a shipped (2026-09-27, that repo's `docs/ROADMAP.md` Priority 6). Drop a

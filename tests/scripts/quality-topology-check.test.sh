@@ -131,6 +131,44 @@ t "effective: an entry changes only its own dimension"
   expect_out "advise   availability-slo"
   expect_out "n/a      llm-security — no model calls"
 
+# --effective is what scripts/quality-evidence.sh reads (Wave 2 item 4): one tab-separated row
+# per registry dimension — id, effective mode, named|default, effective threshold, checkers.
+TAB=$(printf '\t')
+
+t "effective: with no file, one row per registry dimension, the seven enforce by default"
+  d=$(mktemp -d "$TEST_TMP/proj.XXXXXX")
+  OUTPUT=$(cd "$d" && bash "$CHECK_SH" --effective 2>&1); STATUS=$?
+  expect_exit 0
+  [ "$(printf '%s\n' "$OUTPUT" | grep -c .)" = 53 ] && _ok || _no "expected 53 rows" "$OUTPUT"
+  expect_out "regression-safety${TAB}enforce${TAB}default${TAB}0${TAB}agents/build-verifier-agent.md,context/affected-test-selection.md"
+  expect_out "latency${TAB}off${TAB}default${TAB}0.85${TAB}-"
+  expect_out "functional-completeness${TAB}off${TAB}default${TAB}-${TAB}-"
+  expect_no_out "VERDICT"
+
+t "effective: a file's entries are named, with the override threshold and the full n/a reason"
+  mk_topology '  - id: naming-glossary
+    mode: advise
+    threshold: "3"
+  - id: llm-security
+    mode: "n/a — no model calls"'
+  run_check --effective "$Q"
+  expect_exit 0
+  expect_out "naming-glossary${TAB}advise${TAB}named${TAB}3${TAB}scripts/glossary-lint.sh"
+  expect_out "llm-security${TAB}n/a — no model calls${TAB}named${TAB}0${TAB}"
+  expect_out "code-security${TAB}enforce${TAB}default${TAB}"
+
+t "effective: a failing file still fails, with no rows"
+  mk_topology '  - id: speed
+    mode: enforce'
+  run_check --effective "$Q"
+  expect_exit 1
+  expect_out "QT3"
+  expect_no_out "${TAB}default${TAB}"
+
+t "usage: --effective with --propose is refused"
+  run_check --effective --propose ui
+  expect_exit 2
+
 # ---------------------------------------------------------------------------
 # QT1 shape
 # ---------------------------------------------------------------------------
