@@ -207,7 +207,7 @@ sparkle/
 │   ├── investigation-guard.sh   # I1…I9 over a fix loop's iteration logs (I9: fix ceiling per loop); gates build Steps 7, 8a, 8b
 │   ├── phase-approval-check.sh  # every built phase has its Trust Ledger evidence and an approved gate; gates build and reflect
 │   ├── adversarial-guard.sh     # AV1…AV6: every test the adversarial verifier keeps carries its clean-pass/variant-fail proof (build Step 8b)
-│   ├── adversarial-techniques.sh # which attacks Step 8b runs (mutation, edge-case, fault-injection), from the diff, with the reason for each
+│   ├── adversarial-techniques.sh # which attacks Step 8b runs (mutation, edge-case, fault-injection, contract), from the diff and task file, with the reason for each
 │   ├── spec-gate.sh             # opt-in Story Complete gate: nsm-validate over sparkle-config's universe_path (build entry, Step 7.4, task no-spec path)
 │   ├── scout-measure.sh         # Scout's script half: tokens, dependents and covering tests for a task's files (Phase 89)
 │   ├── scout-graph-check.sh     # G1…G15 over Scout's task graph: fields, budgets, blocked_by, no loops, measurements real, every step kept or dropped with a reason

@@ -9,12 +9,20 @@
 #      committed, uncommitted or untracked, added or removed. Not on a test, not on prose,
 #      not on a line that was already there, not on a word that only contains the keyword.
 #   3. Every decision is printed with its reason (Wave 0 D1), fired or not.
+#   4. `contract` fires when the task file names a service boundary, or a changed production
+#      file is a client, adapter or gateway module or an interface schema. Not on what the
+#      task file's Trust Ledger says, not on a front end's `client/` folder, not on the
+#      shipped task template.
 
 # shellcheck source=../lib/assert.sh
 . "$ASSERT"
 
 ROOT=$(cd "$(dirname "$ASSERT")/../.." && pwd)
 TECH="$ROOT/scripts/adversarial-techniques.sh"
+
+# A task file that names no service boundary: what most tests pass.
+NOTASK="$TEST_TMP/notask.md"
+printf '# total: add up a list\n\n## Task Description\n\nSum the numbers.\n' > "$NOTASK"
 
 run_tech() { run_cmd bash "$TECH" "$@"; }
 
@@ -41,15 +49,27 @@ t "usage: a flag exits 2 — there are no flags"
   expect_out "no flags"
 
 t "usage: a directory that is not a git repo exits 2"
-  run_tech "$TEST_TMP" HEAD
+  run_tech "$TEST_TMP" HEAD "$NOTASK"
   expect_exit 2
   expect_out "not a git repository"
 
 t "usage: a base ref that does not exist exits 2"
   repo=$(mk_repo)
-  run_tech "$repo" no-such-ref
+  run_tech "$repo" no-such-ref "$NOTASK"
   expect_exit 2
   expect_out "base ref not found"
+
+t "usage: two arguments exits 2 — the task file is required"
+  repo=$(mk_repo)
+  run_tech "$repo" HEAD
+  expect_exit 2
+  expect_out "usage"
+
+t "usage: a task file that does not exist exits 2"
+  repo=$(mk_repo)
+  run_tech "$repo" HEAD "$TEST_TMP/no-such-task.md"
+  expect_exit 2
+  expect_out "task file not found"
 
 # --- the always-on pair ----------------------------------------------------
 
@@ -57,7 +77,7 @@ t "a diff with no error handling runs only mutation and edge-case"
   repo=$(mk_repo); base=$(git -C "$repo" rev-parse HEAD)
   put "$repo" src/total.py 'def total(xs):\n    return sum(xs)\n'
   commit "$repo"
-  run_tech "$repo" "$base"
+  run_tech "$repo" "$base" "$NOTASK"
   expect_exit 0
   expect_out "$ALWAYS"$'\n'
   expect_no_out "fault-injection, "
@@ -66,9 +86,12 @@ t "a diff with no error handling runs only mutation and edge-case"
 t "the decision not to run fault-injection is logged with its reason"
   expect_out "why: fault-injection: not run"
 
+t "the decision not to run contract is logged with its reason"
+  expect_out "why: contract: not run"
+
 t "an empty diff still prints the always-on pair, exit 0"
   repo=$(mk_repo)
-  run_tech "$repo" HEAD
+  run_tech "$repo" HEAD "$NOTASK"
   expect_exit 0
   expect_out "$ALWAYS"
 
@@ -78,7 +101,7 @@ t "a committed except branch fires fault-injection, naming the file and keyword"
   repo=$(mk_repo); base=$(git -C "$repo" rev-parse HEAD)
   put "$repo" src/client.py 'def fetch(c):\n    try:\n        return c.get()\n    except TimeoutError:\n        return None\n'
   commit "$repo"
-  run_tech "$repo" "$base"
+  run_tech "$repo" "$base" "$NOTASK"
   expect_exit 0
   expect_out "$FIRED"
   expect_out "why: fault-injection: src/client.py"
@@ -89,13 +112,13 @@ t "an uncommitted change fires — Step 8b runs before the phase commit"
   commit "$repo" base
   base=$(git -C "$repo" rev-parse HEAD)
   put "$repo" src/a.py 'x = 1\nfor attempt in retry(3):\n    pass\n'
-  run_tech "$repo" "$base"
+  run_tech "$repo" "$base" "$NOTASK"
   expect_out "$FIRED"
 
 t "an untracked new file fires — the no-spec path commits nothing before the step"
   repo=$(mk_repo); base=$(git -C "$repo" rev-parse HEAD)
   put "$repo" src/new_client.go 'func get() error {\n\tif err != nil {\n\t\treturn err\n\t}\n}\n'
-  run_tech "$repo" "$base"
+  run_tech "$repo" "$base" "$NOTASK"
   expect_out "$FIRED"
   expect_out "src/new_client.go"
 
@@ -106,21 +129,21 @@ t "a removed fallback line fires — removing handling touches it"
   base=$(git -C "$repo" rev-parse HEAD)
   put "$repo" src/b.ts 'const v = load();\nconst w = 2;\n'
   commit "$repo"
-  run_tech "$repo" "$base"
+  run_tech "$repo" "$base" "$NOTASK"
   expect_out "$FIRED"
 
 t "a keyword inside a camelCase name fires (withRetry, requestTimeout)"
   repo=$(mk_repo); base=$(git -C "$repo" rev-parse HEAD)
   put "$repo" src/c.js 'const r = await withRetry(call, { requestTimeout: 5 });\n'
   commit "$repo"
-  run_tech "$repo" "$base"
+  run_tech "$repo" "$base" "$NOTASK"
   expect_out "$FIRED"
 
 t "a CRLF file is read the same as an LF one"
   repo=$(mk_repo); base=$(git -C "$repo" rev-parse HEAD)
   put "$repo" src/d.py 'try:\r\n    go()\r\nexcept:\r\n    pass\r\n'
   commit "$repo"
-  run_tech "$repo" "$base"
+  run_tech "$repo" "$base" "$NOTASK"
   expect_out "$FIRED"
   expect_no_out $'\r'
 
@@ -130,14 +153,14 @@ t "a short keyword inside another word does not fire (entry, country)"
   repo=$(mk_repo); base=$(git -C "$repo" rev-parse HEAD)
   put "$repo" src/e.py 'entry = country_code\nretrieve = 1\n'
   commit "$repo"
-  run_tech "$repo" "$base"
+  run_tech "$repo" "$base" "$NOTASK"
   expect_out "$ALWAYS"$'\n'
 
 t "control: the same short keyword as a whole word fires"
   repo=$(mk_repo); base=$(git -C "$repo" rev-parse HEAD)
   put "$repo" src/e.py 'entry = country_code\ntry:\n    go()\nfinally:\n    stop()\n'
   commit "$repo"
-  run_tech "$repo" "$base"
+  run_tech "$repo" "$base" "$NOTASK"
   expect_out "$FIRED"
 
 t "a keyword only in test files does not fire (tests/, test_*, *_test.*, *.test.*, *.spec.*)"
@@ -149,7 +172,7 @@ t "a keyword only in test files does not fire (tests/, test_*, *_test.*, *.test.
   put "$repo" web/client.spec.ts 'it("falls back", () => fallback());\n'
   put "$repo" src/total.py 'def total(xs):\n    return sum(xs)\n'
   commit "$repo"
-  run_tech "$repo" "$base"
+  run_tech "$repo" "$base" "$NOTASK"
   expect_out "$ALWAYS"$'\n'
 
 t "a keyword only in prose does not fire (.md, .txt, .rst)"
@@ -158,13 +181,13 @@ t "a keyword only in prose does not fire (.md, .txt, .rst)"
   put "$repo" docs/notes.txt 'timeout is 5s\n'
   put "$repo" docs/guide.rst 'raise on failure\n'
   commit "$repo"
-  run_tech "$repo" "$base"
+  run_tech "$repo" "$base" "$NOTASK"
   expect_out "$ALWAYS"$'\n'
 
 t "control: the same keyword in a production file beside them fires"
   put "$repo" src/f.py 'raise ValueError()\n'
   commit "$repo"
-  run_tech "$repo" "$base"
+  run_tech "$repo" "$base" "$NOTASK"
   expect_out "$FIRED"
   expect_out "src/f.py"
   expect_no_out "README.md"
@@ -176,7 +199,7 @@ t "error handling that was already there before the base does not fire"
   base=$(git -C "$repo" rev-parse HEAD)
   put "$repo" src/g.py 'def f():\n    try:\n        go()\n    except Exception:\n        pass\n\nx = 2\n'
   commit "$repo"
-  run_tech "$repo" "$base"
+  run_tech "$repo" "$base" "$NOTASK"
   expect_out "$ALWAYS"$'\n'
 
 t "a keyword only in a hunk header's function name does not fire"
@@ -186,7 +209,7 @@ t "a keyword only in a hunk header's function name does not fire"
   base=$(git -C "$repo" rev-parse HEAD)
   put "$repo" src/h.py 'def retry_fetch():\n    a = 1\n    b = 2\n    c = 3\n    d = 5\n'
   commit "$repo"
-  run_tech "$repo" "$base"
+  run_tech "$repo" "$base" "$NOTASK"
   expect_out "$ALWAYS"$'\n'
 
 t "a changed line that starts with ++ is still read as content, not a header"
@@ -196,7 +219,7 @@ t "a changed line that starts with ++ is still read as content, not a header"
   base=$(git -C "$repo" rev-parse HEAD)
   put "$repo" src/i.c 'int f() {\n++ retries;\n}\n'
   commit "$repo"
-  run_tech "$repo" "$base"
+  run_tech "$repo" "$base" "$NOTASK"
   expect_out "$FIRED"
 
 # --- the evidence stays short ----------------------------------------------
@@ -205,7 +228,182 @@ t "many matching files: three are named, the rest counted"
   repo=$(mk_repo); base=$(git -C "$repo" rev-parse HEAD)
   for n in 1 2 3 4 5; do put "$repo" "src/m$n.py" 'raise X\n'; done
   commit "$repo"
-  run_tech "$repo" "$base"
+  run_tech "$repo" "$base" "$NOTASK"
   expect_out "$FIRED"
   expect_out "and 2 more file(s)"
   expect_no_out "src/m4.py"
+
+# --- contract fires: the diff ------------------------------------------------
+
+CONTRACT_ONLY='TECHNIQUES: mutation, edge-case, contract'
+
+t "a changed client module fires contract, naming the file"
+  repo=$(mk_repo); base=$(git -C "$repo" rev-parse HEAD)
+  put "$repo" src/payments/stripe_client.py 'def charge(amount):\n    return post("/charges", amount)\n'
+  commit "$repo"
+  run_tech "$repo" "$base" "$NOTASK"
+  expect_exit 0
+  expect_out "$CONTRACT_ONLY"$'\n'
+  expect_out "why: contract: src/payments/stripe_client.py (client module)"
+
+t "an adapter or gateway in a CamelCase file name fires (RatesAdapter.ts, PaymentGateway.java)"
+  repo=$(mk_repo); base=$(git -C "$repo" rev-parse HEAD)
+  put "$repo" src/RatesAdapter.ts 'export const rates = () => 1;\n'
+  commit "$repo"
+  run_tech "$repo" "$base" "$NOTASK"
+  expect_out "$CONTRACT_ONLY"
+  expect_out "(adapter module)"
+  repo=$(mk_repo); base=$(git -C "$repo" rev-parse HEAD)
+  put "$repo" src/main/java/PaymentGateway.java 'class PaymentGateway {}\n'
+  commit "$repo"
+  run_tech "$repo" "$base" "$NOTASK"
+  expect_out "$CONTRACT_ONLY"
+  expect_out "(gateway module)"
+
+t "a file under an adapters/, clients/ or gateway/ directory fires"
+  for d in adapters clients gateway; do
+    repo=$(mk_repo); base=$(git -C "$repo" rev-parse HEAD)
+    put "$repo" "src/$d/stripe.py" 'x = 1\n'
+    commit "$repo"
+    run_tech "$repo" "$base" "$NOTASK"
+    expect_out "$CONTRACT_ONLY"
+    expect_out "($d/ directory)"
+  done
+
+t "an untracked client module fires — the same changes fault-injection reads"
+  repo=$(mk_repo); base=$(git -C "$repo" rev-parse HEAD)
+  put "$repo" pkg/rates/http_client.go 'package rates\n'
+  run_tech "$repo" "$base" "$NOTASK"
+  expect_out "$CONTRACT_ONLY"
+
+t "a changed interface schema fires (openapi.yaml, .proto, .graphql)"
+  for f in api/openapi.yaml proto/rates.proto schema/rates.graphql; do
+    repo=$(mk_repo); base=$(git -C "$repo" rev-parse HEAD)
+    put "$repo" "$f" 'rates: 1\n'
+    commit "$repo"
+    run_tech "$repo" "$base" "$NOTASK"
+    expect_out "$CONTRACT_ONLY"
+    expect_out "why: contract: $f (interface schema)"
+  done
+
+t "a file name is matched case-insensitively (OpenAPI.yml)"
+  repo=$(mk_repo); base=$(git -C "$repo" rev-parse HEAD)
+  put "$repo" OpenAPI.yml 'openapi: 3.1.0\n'
+  commit "$repo"
+  run_tech "$repo" "$base" "$NOTASK"
+  expect_out "$CONTRACT_ONLY"
+
+# --- contract does NOT fire: the diff ---------------------------------------
+
+t "a front end's client/ folder does not fire — it is the web app, not an API client"
+  repo=$(mk_repo); base=$(git -C "$repo" rev-parse HEAD)
+  put "$repo" client/src/App.tsx 'export const App = () => null;\n'
+  commit "$repo"
+  run_tech "$repo" "$base" "$NOTASK"
+  expect_out "$ALWAYS"$'\n'
+
+t "control: a client module inside that folder fires"
+  put "$repo" client/src/apiClient.ts 'export const get = () => fetch("/x");\n'
+  commit "$repo"
+  run_tech "$repo" "$base" "$NOTASK"
+  expect_out "$CONTRACT_ONLY"
+  expect_out "client/src/apiClient.ts"
+  expect_no_out "App.tsx"
+
+t "a client-named test or prose file does not fire"
+  repo=$(mk_repo); base=$(git -C "$repo" rev-parse HEAD)
+  put "$repo" tests/test_stripe_client.py 'def test_x(): pass\n'
+  put "$repo" web/apiClient.spec.ts 'it("x", () => 1);\n'
+  put "$repo" docs/gateway.md 'How the gateway works.\n'
+  commit "$repo"
+  run_tech "$repo" "$base" "$NOTASK"
+  expect_out "$ALWAYS"$'\n'
+
+t "a yaml or json file that is not a known schema does not fire"
+  repo=$(mk_repo); base=$(git -C "$repo" rev-parse HEAD)
+  put "$repo" config/settings.yaml 'debug: true\n'
+  put "$repo" package.json '{}\n'
+  commit "$repo"
+  run_tech "$repo" "$base" "$NOTASK"
+  expect_out "$ALWAYS"$'\n'
+
+# --- contract fires: the task file ------------------------------------------
+
+# task <content> — writes a task file (printf %b) and prints its path.
+task() {
+  local f
+  f=$(mktemp "$TEST_TMP/task.XXXXXX")
+  printf '%b' "$1" > "$f"
+  printf '%s' "$f"
+}
+
+t "a task file flagged REST API: Yes fires contract with an unrelated diff, naming the line"
+  repo=$(mk_repo); base=$(git -C "$repo" rev-parse HEAD)
+  put "$repo" src/total.py 'def total(xs):\n    return sum(xs)\n'
+  commit "$repo"
+  run_tech "$repo" "$base" "$(task '# rates\n\n### API Requirements\n- **REST API**: Yes -> api/openapi.yaml\n')"
+  expect_exit 0
+  expect_out "$CONTRACT_ONLY"$'\n'
+  expect_out "why: contract: task file"
+  expect_out "**REST API**: Yes"
+
+t "GraphQL API: Yes fires too"
+  run_tech "$repo" "$base" "$(task '- **GraphQL API**: yes\n')"
+  expect_out "$CONTRACT_ONLY"
+
+t "REST API: No and GraphQL API: No do not fire"
+  run_tech "$repo" "$base" "$(task '- **REST API**: No\n- **GraphQL API**: No\n')"
+  expect_out "$ALWAYS"$'\n'
+
+t "each named boundary fires: OpenAPI, Swagger, AsyncAPI, gRPC, protobuf, webhook, external or third-party API/service/system"
+  for line in 'Publish the OpenAPI document' 'Serve swagger docs' 'Emit AsyncAPI events' \
+              'A gRPC call to rates' 'Encode with protobuf' 'Handle the Stripe webhooks' \
+              'Calls an external API' 'Wraps a third-party service' 'Talks to the external system'; do
+    run_tech "$repo" "$base" "$(task "## Task Description\n\n$line.\n")"
+    expect_out "$CONTRACT_ONLY"
+  done
+
+t "the task file is read case-insensitively and with CRLF line endings"
+  run_tech "$repo" "$base" "$(task '## Task Description\r\n\r\nCALLS AN EXTERNAL API.\r\n')"
+  expect_out "$CONTRACT_ONLY"
+  expect_no_out $'\r'
+
+# --- contract does NOT fire: the task file ----------------------------------
+
+t "a bare API, an external dependency, or a keyword inside a word does not fire"
+  run_tech "$repo" "$base" "$(task '## Task Description\n\nAdd a public API method. Bump an external dependency.\nThe webhooksmith and grpcurl tools stay.\n')"
+  expect_out "$ALWAYS"$'\n'
+
+t "a boundary named only in the Trust Ledger or Quality Steps does not fire — that is the resolver's own record"
+  run_tech "$repo" "$base" "$(task '# t\n\n## Trust Ledger\n\nCalls an external API.\n')"
+  expect_out "$ALWAYS"$'\n'
+  run_tech "$repo" "$base" "$(task '# t\n\n## Quality Steps\n\n- techniques: OpenAPI\n')"
+  expect_out "$ALWAYS"$'\n'
+
+t "control: the same words above the Trust Ledger fire"
+  run_tech "$repo" "$base" "$(task '# t\n\nCalls an external API.\n\n## Trust Ledger\n')"
+  expect_out "$CONTRACT_ONLY"
+
+t "the shipped task template does not fire"
+  run_tech "$repo" "$base" "$ROOT/templates/task-template.md"
+  expect_out "$ALWAYS"$'\n'
+
+# --- both, and the evidence --------------------------------------------------
+
+t "both new techniques fire together, in a fixed order"
+  repo=$(mk_repo); base=$(git -C "$repo" rev-parse HEAD)
+  put "$repo" src/rates_client.py 'try:\n    get()\nexcept TimeoutError:\n    pass\n'
+  commit "$repo"
+  run_tech "$repo" "$base" "$NOTASK"
+  expect_out "TECHNIQUES: mutation, edge-case, fault-injection, contract"$'\n'
+  expect_out "why: fault-injection: src/rates_client.py"
+  expect_out "why: contract: src/rates_client.py (client module)"
+
+t "many contract files: three are named, the rest counted"
+  repo=$(mk_repo); base=$(git -C "$repo" rev-parse HEAD)
+  for n in 1 2 3 4 5; do put "$repo" "src/c${n}_client.py" 'x = 1\n'; done
+  commit "$repo"
+  run_tech "$repo" "$base" "$NOTASK"
+  expect_out "$CONTRACT_ONLY"
+  expect_out "and 2 more"
+  expect_no_out "src/c4_client.py"

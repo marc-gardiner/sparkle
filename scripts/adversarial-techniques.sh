@@ -2,7 +2,7 @@
 # Which attack techniques the adversarial verifier runs on a phase
 # (ROADMAP.md Phase 87 Wave 1a; docs/adversarial-technique-gating-design.md § 6).
 #
-# A fact about the diff, not the agent's call: the session that dispatches
+# A fact about the diff and the task file, not the agent's call: the session that dispatches
 # build-adversarial-verifier-agent runs this first and pastes the result into the
 # prompt as TECHNIQUES (context/build-steps/step8b-adversarial-verification.md).
 # The agent reads the list; it never decides it.
@@ -11,6 +11,15 @@
 #   fault-injection       a changed production line carries an error-handling
 #                         keyword (try/catch/except/raise/throw, retry, backoff,
 #                         timeout, fallback, circuit breaker, `err != nil`, ...)
+#   contract              the task crosses a service boundary: a changed production
+#                         file is a client, adapter or gateway module (by its file
+#                         name, or a clients/ adapters/ gateways/ folder; a bare
+#                         client/ folder is a web front end, so it does not count)
+#                         or an interface schema (openapi*, swagger*, asyncapi*,
+#                         .proto, .graphql); or the task file flags `REST API: Yes`
+#                         / `GraphQL API: Yes`, or names OpenAPI, Swagger, AsyncAPI,
+#                         gRPC, protobuf, a webhook, or an external or third-party
+#                         API, service or system
 #
 # "Changed" is everything between <base-ref> and the working tree: committed,
 # uncommitted and untracked, added lines and removed ones. Build Step 8b runs
@@ -18,17 +27,22 @@
 # steps, so a diff of commits alone would see neither.
 # "Production" leaves out test files and prose (.md .txt .rst ...): a test that
 # expects an exception, or a README that says "retries", adds no seam to attack.
+# The task file is read down to its `## Trust Ledger` (or `## Quality Steps`, or
+# `## Guard & Recovery Log`): below that is the record of earlier runs, including
+# this script's own why: lines, which must not decide the next run.
 #
 # It is a keyword heuristic, deliberately (Phase 87 Wave 0 D1). So every decision is
 # printed with its reason, fired or not, and the session copies those lines into the
 # phase's Trust Ledger, where a wrong call is visible and can be corrected.
 #
-# Usage: adversarial-techniques.sh <repo> <base-ref>
+# Usage: adversarial-techniques.sh <repo> <base-ref> <task-file>
 # Output:
-#   TECHNIQUES: mutation, edge-case[, fault-injection]
+#   TECHNIQUES: mutation, edge-case[, fault-injection][, contract]
 #   why: mutation, edge-case: always
 #   why: fault-injection: <file> ("<keyword>": <line>)[; ...][; and N more file(s)]
 #     or  why: fault-injection: not run — no changed production line handles an error
+#   why: contract: [task file ("<words>": <line>); ]<file> (<what it is>)[; ...][; and N more]
+#     or  why: contract: not run — <the reason>
 # Exit 0 = resolved, 2 = usage/error. No flags.
 
 set -uo pipefail
@@ -38,11 +52,13 @@ die() { printf 'adversarial-techniques: %s\n' "$1" >&2; exit 2; }
 case "${1:-}" in
   -*) die "unknown flag '$1' — this script has no flags" ;;
 esac
-[ $# -eq 2 ] || die "usage: adversarial-techniques.sh <repo> <base-ref>"
+[ $# -eq 3 ] || die "usage: adversarial-techniques.sh <repo> <base-ref> <task-file>"
 REPO=$1
 BASE=$2
+TASK=$3
 git -C "$REPO" rev-parse --git-dir >/dev/null 2>&1 || die "not a git repository: $REPO"
 git -C "$REPO" rev-parse --verify --quiet "$BASE^{commit}" >/dev/null || die "base ref not found: $BASE"
+[ -f "$TASK" ] || die "task file not found: $TASK"
 
 # Read at the top level, so a failed git call stops the script rather than looking
 # like a diff with nothing in it.
@@ -73,11 +89,8 @@ changed_lines() {
   done <<< "$UNTRACKED"
 }
 
-# The match. mawk (Ubuntu's awk) has no \b or \y, so a short keyword's word
-# boundary is spelled out as "not a letter, digit or underscore" — `entry` and
-# `country` do not hold a `try`. The longer keywords match anywhere in a word, so
-# `withRetry` and `requestTimeout` do.
-FIRED=$(changed_lines | awk -F '\t' '
+# The changed production lines, which both triggers below read.
+PROD=$(changed_lines | awk -F '\t' '
   function production(p,   b) {
     if (p ~ /\.(md|markdown|rst|txt|adoc)$/) return 0
     if (p ~ /(^|\/)(test|tests|__tests__|spec|specs)\//) return 0
@@ -85,13 +98,20 @@ FIRED=$(changed_lines | awk -F '\t' '
     if (b ~ /^test_/ || b ~ /_test\.[^.]+$/ || b ~ /\.(test|spec)\./) return 0
     return 1
   }
+  production($1)')
+
+# The match. mawk (Ubuntu's awk) has no \b or \y, so a short keyword's word
+# boundary is spelled out as "not a letter, digit or underscore" — `entry` and
+# `country` do not hold a `try`. The longer keywords match anywhere in a word, so
+# `withRetry` and `requestTimeout` do.
+FIRED=$(printf '%s\n' "$PROD" | awk -F '\t' '
   BEGIN {
     W = "(^|[^a-z0-9_])(try|catch|except|finally|raise|throws?|rescue|recover)([^a-z0-9_]|$)"
     L = "retr(y|ies|ying)|backoff|timeout|timed_?out|fallback|circuit_?breaker|on_?error|err != nil"
   }
   {
     path = $1; line = substr($0, length($1) + 2); sub(/\r$/, "", line)
-    if (path in seen || !production(path)) next
+    if (path == "" || path in seen) next
     low = tolower(line)
     if (match(low, W) || match(low, L)) {
       kw = substr(low, RSTART, RLENGTH); gsub(/^[^a-z]+|[^a-z]+$/, "", kw)
@@ -106,13 +126,61 @@ FIRED=$(changed_lines | awk -F '\t' '
     print out
   }')
 
+# Contract, from the task file: its first line that names a service boundary.
+# `REST API: Yes` / `GraphQL API: Yes` is the flag the spec stage writes
+# (context/stages/spec.md § 6); `No` does not fire, and neither does a bare "API",
+# which a library task uses for its own functions.
+TASK_HIT=$(awk '
+  BEGIN {
+    B = "(^|[^a-z0-9_])"; E = "([^a-z0-9_]|$)"
+    YES = B "(rest|graphql) api[* ]*:[* ]*yes" E
+    NAMED = B "(openapi|swagger|asyncapi|grpc|protobuf|webhooks?)" E
+    OUTSIDE = B "(external|third[- ]party) (apis?|services?|systems?)" E
+  }
+  { line = $0; sub(/\r$/, "", line); low = tolower(line) }
+  low ~ /^## (trust ledger|quality steps|guard & recovery log)/ { exit }
+  match(low, YES) || match(low, NAMED) || match(low, OUTSIDE) {
+    kw = substr(low, RSTART, RLENGTH); gsub(/^[^a-z]+|[^a-z]+$/, "", kw)
+    gsub(/^[ \t]+|[ \t]+$/, "", line)
+    if (length(line) > 60) line = substr(line, 1, 57) "..."
+    print "task file (\"" kw "\": " line ")"
+    exit
+  }' "$TASK") || die "could not read task file: $TASK"
+
+# Contract, from the diff: each changed production file that is a client, adapter
+# or gateway module, or an interface schema. Matched on the lowercased path.
+CONTRACT=$( { [ -z "$TASK_HIT" ] || printf '%s\n' "$TASK_HIT"
+  printf '%s\n' "$PROD" | cut -f1 | awk '
+    $0 == "" || seen[$0]++ { next }
+    {
+      p = tolower($0); b = p; sub(/.*\//, "", b)
+      if (b ~ /^(openapi|swagger|asyncapi)[^\/]*\.(ya?ml|json)$/ || b ~ /\.(proto|graphqls?|gql)$/) {
+        print $0 " (interface schema)"
+      } else if (match(b, /client|adapter|gateway/)) {
+        print $0 " (" substr(b, RSTART, RLENGTH) " module)"
+      } else if (match(p, /(^|\/)(clients|adapters?|gateways?)\//)) {
+        d = substr(p, RSTART, RLENGTH); gsub(/\//, "", d)
+        print $0 " (" d "/ directory)"
+      }
+    }'
+} | awk '
+  { n++; if (n <= 3) out = out (out == "" ? "" : "; ") $0 }
+  END { if (n > 3) out = out "; and " (n - 3) " more"; print out }')
+
+TECH='mutation, edge-case'
 if [ -n "$FIRED" ]; then
-  printf 'TECHNIQUES: mutation, edge-case, fault-injection\n'
-  printf 'why: mutation, edge-case: always\n'
-  printf 'why: fault-injection: %s\n' "$FIRED"
+  TECH="$TECH, fault-injection"
+  WHY_FI="why: fault-injection: $FIRED"
 else
-  printf 'TECHNIQUES: mutation, edge-case\n'
-  printf 'why: mutation, edge-case: always\n'
-  printf 'why: fault-injection: not run — no changed production line handles an error\n'
+  WHY_FI='why: fault-injection: not run — no changed production line handles an error'
 fi
+if [ -n "$CONTRACT" ]; then
+  TECH="$TECH, contract"
+  WHY_CT="why: contract: $CONTRACT"
+else
+  WHY_CT='why: contract: not run — the task file names no service boundary, and no changed production file is a client, adapter, gateway or interface schema'
+fi
+printf 'TECHNIQUES: %s\n' "$TECH"
+printf 'why: mutation, edge-case: always\n'
+printf '%s\n' "$WHY_FI" "$WHY_CT"
 exit 0

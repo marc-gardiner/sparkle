@@ -136,6 +136,41 @@ their threshold comes from. ROADMAP.md Phase 87, Wave 2 item 3; `docs/quality-pr
   longer writes NFRs into product.md, and the documentation agent no longer updates them there:
   a human sets quality targets.
 
+## [18.8.0] - 2026-11-04
+
+### Added
+
+- **Contract testing in the adversarial verifier.** `scripts/adversarial-techniques.sh` adds
+  `contract` to `TECHNIQUES` when the task crosses a service boundary: a changed production file
+  is a client, adapter or gateway module (by its file name, or a `clients/`, `adapters/` or
+  `gateways/` folder; a bare `client/` folder is a web front end and does not count), or an
+  interface schema (`openapi*`, `swagger*`, `asyncapi*`, `.proto`, `.graphql`); or the task file
+  flags `REST API: Yes` / `GraphQL API: Yes`, or names OpenAPI, Swagger, AsyncAPI, gRPC, protobuf,
+  a webhook, or an external or third-party API, service or system. A bare "API" does not fire.
+  Like fault injection, it is a keyword check, and the `why: contract:` line names the file or
+  task-file line that fired it, or says why it did not (Phase 87 Wave 0 D1). The agent's new
+  Step 2b breaks the agreement at that boundary (a field renamed, missing or mistyped, an
+  unexpected null, an undeclared status code) and proves the code rejects it or tolerates it by
+  design. When the contract is in a file, that file is the oracle; Phase 91's spec-versus-code
+  drift test builds on that check rather than a second one. ROADMAP.md Phase 87, Wave 1a.
+- **Property-based candidates.** Step 2 of the adversarial verifier now lets the stack's existing
+  property-based framework (Hypothesis, fast-check, proptest, …) generate its candidates, never
+  adding one. A generated candidate needs the same clean-pass / variant-fail proof. No new step,
+  no new gate.
+
+### Changed
+
+- **`scripts/adversarial-techniques.sh` takes the task file as a third argument**, required:
+  `<repo> <base-ref> <task-file>`. It reads the file down to its `## Trust Ledger` (or
+  `## Quality Steps`), so its own earlier `why:` lines never decide the next run. Build Step 8b
+  and the no-spec quality steps pass `.sparkle/tasks/<slug>.md`. The shipped task template does
+  not fire it; a test pins that.
+- **`scripts/adversarial-guard.sh` accepts `Technique: contract`.** AV2's closed set is now
+  `edge-case`, `fault-injection`, `contract`. Old logs pass unchanged; a contract candidate that
+  also passes the broken variant still cannot be kept (AV4).
+- **The adversarial verifier loads the API requirement pages only when `TECHNIQUES` names
+  `contract`**, instead of when it judges that the task file names APIs.
+
 ## [18.7.0] - 2026-11-03
 
 Sparkle now has one list of every quality dimension it knows: 53 of them, each with the question
