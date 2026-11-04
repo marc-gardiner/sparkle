@@ -4,7 +4,7 @@
 > v18.4.0 as `scripts/adversarial-techniques.sh`. Two differences from § 6: the resolver reads
 > the diff only, because `taxonomy://WORK_ITEM_TYPE` has no integration or `Architecture` value to
 > key on; and the guard checks a `Technique:` value against a closed set under AV2. PR2 (contract,
-> and property-based candidates in Step 2) shipped in v18.6.0: the resolver now also reads the task
+> and property-based candidates in Step 2) shipped in v18.8.0: the resolver now also reads the task
 > file, for § 6's contract trigger, and fires on a changed interface schema file as well as a
 > client, adapter or gateway module. PR3 is open under `ROADMAP.md` Phase 87, Wave 1a.
 

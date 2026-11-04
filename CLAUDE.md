@@ -133,7 +133,8 @@ sparkle/
 │   ├── slug-rules.md            # Canonical slug IDs (generation, collisions, immutability)
 │   ├── context-line.md          # Persistent context line (printed by every command)
 │   ├── scout.md                 # Scout: trace, measure, assign, gate, approve, commit the task graph
-│   ├── canonical-taxonomy.md    # Task-type vocabulary the linter enforces
+│   ├── canonical-taxonomy.md    # Task-type vocabulary the linter enforces, and the 53 quality dimension ids
+│   ├── quality-registry.yaml    # One entry per quality dimension: what it asks, its checkers, its default mode (Phase 87)
 │   ├── capability-shapes.md     # The six capability shapes + every agent's; read by agent-registry-guard --map
 │   ├── taxonomy-linter.md       # Contract for scripts/taxonomy-lint.sh (rules T-001…T-010)
 │   ├── acceptance-criteria-requirements.md  # What a testable AC must contain
@@ -226,12 +227,13 @@ sparkle/
 │   ├── command-table-check.sh   # CLAUDE.md's command table vs. commands/*.md: a row per command, Purpose equal to its description:
 │   ├── task-model.sh            # the task's model and effort from Scout's graph, and a warning when a user setting overrides them
 │   ├── reference-guard.sh       # every path the plugin's prose points at actually exists
+│   ├── quality-registry-check.sh # Q1…Q9 over context/quality-registry.yaml: closed sets, checkers exist, one owner each, one fallback
 │   ├── structure-scan.sh        # structural measurement of a repo — Tier 0 half of the futures ledger
 │   ├── futures-ledger.sh        # appends one structural reading per closed task, reports trends
 │   ├── hello-world-check.sh     # pre-PR mechanical smoke over the Hello World benchmark fixture
 │   ├── lib/taxonomy-sets.sh     # shared reader for canonical-taxonomy.md's closed sets
 │   ├── lib/approved-graph.sh    # where Scout's approved graph is (tree, metadata branch, admin tip) and a task's fields in it; C6, step-dropped.sh and task-model.sh share it
-│   └── lib/*.awk                # shared strict-subset parsers: Scout's graph, a task file's phases
+│   └── lib/*.awk                # shared strict-subset parsers: Scout's graph, a task file's phases, the quality registry
 ├── hooks/                  # PreToolUse / PostToolUse / PermissionRequest / SessionEnd hooks
 │   ├── hooks.json                    # which script runs on which event and tool matcher
 │   ├── lib/hook-common.sh            # shared payload read (one jq) + per-segment git-command walker
