@@ -1,0 +1,398 @@
+#!/usr/bin/env bash
+# Tests for scripts/quality-topology-check.sh, the Tier 0 check on a project's own quality
+# topology, .sparkle/quality.md (ROADMAP.md Phase 87, Wave 2 item 3).
+#
+# quality.md says, per dimension, whether the project enforces it, only reports it, turns it
+# off, or says it does not apply. A dimension it leaves out keeps the registry's default, so a
+# project with no quality.md must get exactly what it got before the file existed: the seven
+# dimensions Sparkle has always enforced. The last block pins that against the real registry.
+#
+# Every case writes a small quality.md and runs the check against the REAL registry and
+# taxonomy, so the dimensions used here (latency has no checker, accessibility has one,
+# functional-completeness has no unit) are facts about the shipped registry.
+
+# shellcheck source=../lib/assert.sh
+. "$ASSERT"
+
+REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+CHECK_SH="$REPO_ROOT/scripts/quality-topology-check.sh"
+TEMPLATE="$REPO_ROOT/templates/quality-template.md"
+
+# The default topology, docs/quality-programme-design.md § 2, in registry order. A literal on
+# purpose: it is what a project with no quality.md must still get.
+DEFAULT_SEVEN="functional-correctness regression-safety observability code-security naming-glossary test-effectiveness process-integrity"
+
+run_check() { run_cmd bash "$CHECK_SH" "$@"; }
+
+# mk_topology <entries> -- writes a quality.md whose dimensions: list holds <entries> (already
+# indented), wrapped in markdown the way the template wraps it. Sets Q.
+mk_topology() {
+  Q="$TEST_TMP/quality-$RANDOM$RANDOM.md"
+  {
+    printf '# Quality\n\nSome prose.\n\n## Topology\n\n```yaml\ndimensions:\n'
+    printf '%s\n' "$1"
+    printf '```\n\n## Notes\n\nFree text: not read.\n'
+  } > "$Q"
+}
+
+# ---------------------------------------------------------------------------
+# Usage
+# ---------------------------------------------------------------------------
+
+t "usage: an override flag is refused"
+  run_check --skip
+  expect_exit 2
+  expect_out "no override flags"
+
+t "usage: two files are refused"
+  run_check a.md b.md
+  expect_exit 2
+  expect_out "one file only"
+
+t "usage: a file named but missing exits 2, so a typo cannot pass for no file"
+  run_check "$TEST_TMP/no-such-quality.md"
+  expect_exit 2
+  expect_out "not found"
+
+t "usage: --propose with no surface exits 2"
+  run_check --propose
+  expect_exit 2
+  expect_out "--propose takes"
+
+t "usage: --propose with an unknown surface exits 2"
+  run_check --propose ui,desktop
+  expect_exit 2
+  expect_out "unknown surface 'desktop'"
+
+t "usage: --propose always is refused, every project already has the always dimensions"
+  run_check --propose always
+  expect_exit 2
+  expect_out "unknown surface 'always'"
+
+# ---------------------------------------------------------------------------
+# No quality.md, and the shipped template: the registry's defaults
+# ---------------------------------------------------------------------------
+
+t "no file: with no .sparkle/quality.md the project gets the registry's seven"
+  d=$(mktemp -d "$TEST_TMP/proj.XXXXXX")
+  OUTPUT=$(cd "$d" && bash "$CHECK_SH" 2>&1); STATUS=$?
+  expect_exit 0
+  expect_out "no .sparkle/quality.md"
+  expect_out "enforce  $DEFAULT_SEVEN"
+  expect_out "VERDICT: PASS"
+
+t "no file: an empty dimensions list is the same seven"
+  mk_topology "  # nothing yet"
+  run_check "$Q"
+  expect_exit 0
+  expect_out "0 entries"
+  expect_out "enforce  $DEFAULT_SEVEN"
+
+t "template: the shipped template passes, and gives the seven"
+  run_check "$TEMPLATE"
+  expect_exit 0
+  expect_out "enforce  $DEFAULT_SEVEN"
+  expect_out "VERDICT: PASS"
+
+t "control: a quality.md using every field passes"
+  mk_topology '  - id: accessibility
+    mode: enforce
+    standard: "WCAG 2.2 AA (W3C Recommendation, 12 December 2024)"
+    cadence: per-pr
+  - id: availability-slo
+    mode: advise
+    threshold: "0.999"
+  - id: llm-security
+    mode: "n/a — the product makes no model calls"
+  - id: latency
+    mode: off
+    standard: "none — no service yet"'
+  run_check "$Q"
+  expect_exit 0
+  expect_out "4 entries"
+  expect_out "VERDICT: PASS"
+
+# ---------------------------------------------------------------------------
+# The effective topology it prints
+# ---------------------------------------------------------------------------
+
+t "effective: an entry changes only its own dimension"
+  mk_topology '  - id: accessibility
+    mode: enforce
+  - id: naming-glossary
+    mode: off
+  - id: availability-slo
+    mode: advise
+  - id: llm-security
+    mode: "n/a — no model calls"'
+  run_check "$Q"
+  expect_exit 0
+  expect_out "enforce  functional-correctness regression-safety observability code-security accessibility test-effectiveness process-integrity"
+  expect_out "advise   availability-slo"
+  expect_out "n/a      llm-security — no model calls"
+
+# ---------------------------------------------------------------------------
+# QT1 shape
+# ---------------------------------------------------------------------------
+
+t "QT1 shape: a line inside the list it cannot read fails, with its line number"
+  mk_topology '  - id: accessibility
+   mode: enforce'
+  run_check "$Q"
+  expect_exit 1
+  expect_out "QT1 shape"
+  expect_out "line 10"
+
+t "QT1 shape: a file with no dimensions: list fails"
+  printf '# Quality\n\nNothing here.\n' > "$TEST_TMP/nolist.md"
+  run_check "$TEST_TMP/nolist.md"
+  expect_exit 1
+  expect_out "QT1 shape"
+  expect_out "no 'dimensions:' list"
+
+# ---------------------------------------------------------------------------
+# QT2 fields
+# ---------------------------------------------------------------------------
+
+t "QT2 fields: an entry with no mode fails"
+  mk_topology '  - id: accessibility
+    standard: "WCAG 2.2 AA"'
+  run_check "$Q"
+  expect_exit 1
+  expect_out "QT2 fields"
+  expect_out "accessibility: no mode"
+
+t "QT2 fields: an entry with no id fails"
+  mk_topology '  - mode: enforce'
+  run_check "$Q"
+  expect_exit 1
+  expect_out "QT2 fields"
+  expect_out "entry 1: no id"
+
+t "QT2 fields: a field outside the topology fields fails, naming it"
+  mk_topology '  - id: accessibility
+    mode: enforce
+    checker: [scripts/mine.sh]'
+  run_check "$Q"
+  expect_exit 1
+  expect_out "QT2 fields"
+  expect_out "unknown field 'checker'"
+
+t "QT2 fields: a field given twice fails"
+  mk_topology '  - id: accessibility
+    mode: enforce
+    mode: off'
+  run_check "$Q"
+  expect_exit 1
+  expect_out "QT2 fields"
+  expect_out "'mode' appears twice"
+
+# ---------------------------------------------------------------------------
+# QT3 id
+# ---------------------------------------------------------------------------
+
+t "QT3 id: an id outside the closed set fails"
+  mk_topology '  - id: speed
+    mode: enforce'
+  run_check "$Q"
+  expect_exit 1
+  expect_out "QT3 id"
+  expect_out "unknown id 'speed'"
+
+t "QT3 id: an id listed twice fails"
+  mk_topology '  - id: accessibility
+    mode: enforce
+  - id: accessibility
+    mode: off'
+  run_check "$Q"
+  expect_exit 1
+  expect_out "QT3 id"
+  expect_out "accessibility appears twice"
+
+# ---------------------------------------------------------------------------
+# QT4 mode
+# ---------------------------------------------------------------------------
+
+t "QT4 mode: a mode outside the closed set fails"
+  mk_topology '  - id: accessibility
+    mode: strict'
+  run_check "$Q"
+  expect_exit 1
+  expect_out "QT4 mode"
+  expect_out "unknown mode 'strict'"
+
+t "QT4 mode: n/a with no reason fails"
+  mk_topology '  - id: accessibility
+    mode: n/a'
+  run_check "$Q"
+  expect_exit 1
+  expect_out "QT4 mode"
+  expect_out "write it as 'n/a — <reason>'"
+
+t "QT4 mode: n/a with a dash and nothing after it fails"
+  mk_topology '  - id: accessibility
+    mode: "n/a — "'
+  run_check "$Q"
+  expect_exit 1
+  expect_out "QT4 mode"
+
+t "QT4 mode: only n/a takes a reason"
+  mk_topology '  - id: accessibility
+    mode: "off — not yet"'
+  run_check "$Q"
+  expect_exit 1
+  expect_out "QT4 mode"
+  expect_out "only n/a takes a reason"
+
+# ---------------------------------------------------------------------------
+# QT5 standard
+# ---------------------------------------------------------------------------
+
+t "QT5 standard: an empty standard fails"
+  mk_topology '  - id: accessibility
+    mode: enforce
+    standard: ""'
+  run_check "$Q"
+  expect_exit 1
+  expect_out "QT5 standard"
+  expect_out "standard is empty"
+
+t "QT5 standard: a bare none fails"
+  mk_topology '  - id: accessibility
+    mode: enforce
+    standard: none'
+  run_check "$Q"
+  expect_exit 1
+  expect_out "QT5 standard"
+  expect_out "write it as 'none — <reason>'"
+
+# ---------------------------------------------------------------------------
+# QT6 threshold
+# ---------------------------------------------------------------------------
+
+t "QT6 threshold: a threshold on a dimension the registry gives no unit fails"
+  mk_topology '  - id: functional-completeness
+    mode: off
+    threshold: "5"'
+  run_check "$Q"
+  expect_exit 1
+  expect_out "QT6 threshold"
+  expect_out "no unit"
+
+t "QT6 threshold: a threshold that is not a number fails, for a counted dimension"
+  mk_topology '  - id: code-security
+    mode: enforce
+    threshold: "few"'
+  run_check "$Q"
+  expect_exit 1
+  expect_out "QT6 threshold"
+  expect_out "'few' is not a count"
+
+t "QT6 threshold: a ratio above 1 fails"
+  mk_topology '  - id: availability-slo
+    mode: advise
+    threshold: "99.9"'
+  run_check "$Q"
+  expect_exit 1
+  expect_out "QT6 threshold"
+  expect_out "'99.9' is not a ratio"
+
+t "QT6 threshold: a yes/no dimension takes yes or no only"
+  mk_topology '  - id: functional-correctness
+    mode: enforce
+    threshold: "1"'
+  run_check "$Q"
+  expect_exit 1
+  expect_out "QT6 threshold"
+  expect_out "'1' is not yes or no"
+
+t "QT6 threshold: control, a ratio of 1 and a count of 0 pass"
+  mk_topology '  - id: availability-slo
+    mode: advise
+    threshold: "1"
+  - id: code-security
+    mode: enforce
+    threshold: "0"'
+  run_check "$Q"
+  expect_exit 0
+
+# ---------------------------------------------------------------------------
+# QT7 cadence
+# ---------------------------------------------------------------------------
+
+t "QT7 cadence: a cadence outside the closed set fails"
+  mk_topology '  - id: accessibility
+    mode: enforce
+    cadence: hourly'
+  run_check "$Q"
+  expect_exit 1
+  expect_out "QT7 cadence"
+  expect_out "unknown cadence 'hourly'"
+
+# ---------------------------------------------------------------------------
+# QT8 enforce
+# ---------------------------------------------------------------------------
+
+t "QT8 enforce: enforcing a dimension nothing checks fails"
+  mk_topology '  - id: latency
+    mode: enforce'
+  run_check "$Q"
+  expect_exit 1
+  expect_out "QT8 enforce"
+  expect_out "latency"
+  expect_out "nothing checks it yet"
+
+t "QT8 enforce: control, advise on the same dimension passes (advise never blocks)"
+  mk_topology '  - id: latency
+    mode: advise'
+  run_check "$Q"
+  expect_exit 0
+
+t "every problem is reported in one run, not the first only"
+  mk_topology '  - id: speed
+    mode: enforce
+  - id: latency
+    mode: enforce
+  - id: accessibility
+    mode: n/a'
+  run_check "$Q"
+  expect_exit 1
+  expect_out "QT3 id"
+  expect_out "QT8 enforce"
+  expect_out "QT4 mode"
+  expect_out "3 problem(s)"
+
+# ---------------------------------------------------------------------------
+# --propose: what /sparkle:ignite offers for the surfaces it detected
+# ---------------------------------------------------------------------------
+
+t "propose: a UI proposes accessibility, enforced, with its pinned standard"
+  run_check --propose ui
+  expect_exit 0
+  expect_out "  - id: accessibility"
+  expect_out "    mode: enforce"
+  expect_out 'standard: "WCAG 2.2 AA'
+
+t "propose: a dimension on the surface with no checker is listed as staying off, not proposed"
+  run_check --propose ui
+  expect_out "#   latency"
+  expect_no_out "  - id: latency"
+
+t "propose: an API and a model call propose their two security dimensions"
+  run_check --propose api,llm
+  expect_exit 0
+  expect_out "  - id: api-security"
+  expect_out "  - id: llm-security"
+  expect_no_out "  - id: accessibility"
+
+t "propose: what it proposes is itself a passing quality.md"
+  run_check --propose ui,api,llm,data-store
+  mk_topology "$OUTPUT"
+  run_check "$Q"
+  expect_exit 0
+  expect_out "VERDICT: PASS"
+
+t "propose: it never proposes a dimension every project already enforces"
+  run_check --propose ui,api,llm,data-store
+  expect_no_out "  - id: code-security"
+  expect_no_out "  - id: observability"

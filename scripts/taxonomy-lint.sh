@@ -311,7 +311,7 @@ if [ "$IS_NFR" -eq 1 ]; then
 
   if [ "$vm_line" -eq 0 ]; then
     add "${FT_LINE:-1}" ERROR T-005 "(no ### Verification Method section)" \
-      "### Verification Method with all four fields" \
+      "### Verification Method with all ${#VERIFICATION_FIELDS[@]} fields" \
       "Add ### Verification Method after ## Specification."
   else
     vm_end=${#LINES[@]}
@@ -330,7 +330,7 @@ if [ "$IS_NFR" -eq 1 ]; then
         fi
       done
       [ "$found" -eq 0 ] && add "$vm_line" ERROR T-005 "(missing field: $field)" \
-        "All four: $(taxonomy_join VERIFICATION_FIELDS)" \
+        "All ${#VERIFICATION_FIELDS[@]}: $(taxonomy_join VERIFICATION_FIELDS)" \
         "Add the missing field to ### Verification Method."
     done
   fi

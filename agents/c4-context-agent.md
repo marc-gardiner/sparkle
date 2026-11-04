@@ -33,7 +33,7 @@ You do **NOT** describe internal containers, components, or tech in detail (link
 │ Responsibilities:                                              │
 │ • Read c4-container.md (for system boundary + external systems)│
 │ • Read c4-component.md (for feature inference)                 │
-│ • Read product.md (personas, NFRs, purpose, repo struct.) │
+│ • Read product.md (personas, purpose, repo struct.)       │
 │ • Surface existing user journey docs (do NOT invent journeys)  │
 │ • Emit .sparkle/c4/c4-context.md                            │
 └────────────────────────────────────────────────────────────────┘
@@ -52,7 +52,7 @@ The orchestrator provides:
    - `.sparkle/c4/c4-component.md` — Level 3 lean index
    - `.sparkle/c4/containers/c4-container-*.md` — per-container detail (use only when you need a specific container's interface list to derive a feature)
 3. **Sparkle inputs**:
-   - `.sparkle/product.md` — Key Personas, NFRs (CANONICAL persona source) AND § Integration Points (CANONICAL external-integration source); also § Project Foundation for system purpose, goals, repository structure
+   - `.sparkle/product.md` — Key Personas (CANONICAL persona source) AND § Integration Points (CANONICAL external-integration source); also § Project Foundation for system purpose, goals, repository structure
    - `.sparkle/technology.md` — for context-light tech callouts (only when relevant) AND § External Services + § API & Communication (concrete external integrations + the system's own exposed APIs which become inbound boundaries for programmatic personas)
    - `.sparkle/architecture.md` — § Integration Patterns (architectural-level integration descriptions)
 4. **Existing journey docs** — orchestrator pre-globs:

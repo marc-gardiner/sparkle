@@ -40,7 +40,8 @@ below (Spec Writer, etc.).
 - `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md` - Feature details and Scout's `tasks:` graph (this task's goal, steps, files, model)
 - `git show <metadata_branch>:.sparkle/design/<feat-slug>-design.md` - The approved design, when the feature came from `/sparkle:brainstorm`
 - `git show <metadata_branch>:.sparkle/roadmap/versions/<version-slug>.md` - Version gates and feature listings
-- `git show <metadata_branch>:.sparkle/product.md` - Product context (personas, markets, NFRs)
+- `git show <metadata_branch>:.sparkle/product.md` - Product context (personas, markets)
+- `git show <metadata_branch>:.sparkle/quality.md` - The quality topology: which dimensions are enforced, and against what standard (absent = the registry's defaults; read by Spec Writer Agent)
 - `git show <metadata_branch>:.sparkle/standards.md` - Guiding Principles, code and testing conventions
 - `git show <metadata_branch>:.sparkle/architecture.md` - Architecture, design and integration patterns
 - `git show <metadata_branch>:.sparkle/technology.md` - Tech stack, components, APIs (read by Spec Writer Agent)
@@ -244,7 +245,9 @@ already loaded; do NOT read it from disk. Per
 `${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md` Rule 1, your FIRST action
 issues ALL of the following reads TOGETHER in a single message (parallel calls), never
 one-per-turn — none of their paths depend on another's contents:
-1. git show <metadata_branch>:.sparkle/product.md — personas, user flows, NFRs
+1. git show <metadata_branch>:.sparkle/product.md — personas, user flows
+1b. git show <metadata_branch>:.sparkle/quality.md — the quality topology (absent is
+   normal: every dimension keeps its registry default)
 2. git show <metadata_branch>:.sparkle/standards.md — guiding principles, conventions
 2b. git show <metadata_branch>:.sparkle/architecture.md — architecture patterns
 3. git show <metadata_branch>:.sparkle/technology.md — tech stack, components, APIs
