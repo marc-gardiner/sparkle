@@ -220,7 +220,7 @@ dimensions:
     asks: "Can the people running it see what it is doing, through logs, traces and metrics?"
     applies_when: [always]
     evidence: agent-lens
-    checker: [context/observability-checklist.md]
+    checker: [context/lenses/observability.md, context/observability-checklist.md]
     default_standard: "none — Sparkle's own checklist, context/observability-checklist.md"
     default_mode: enforce
     cadence: per-phase
@@ -248,7 +248,7 @@ dimensions:
     asks: "Is the code free of the known classes of security flaw?"
     applies_when: [always]
     evidence: agent-lens
-    checker: [agents/build-standards-agent.md, hooks/secrets-scan-guard.sh]
+    checker: [agents/build-standards-agent.md, context/lenses/code-security.md, hooks/secrets-scan-guard.sh]
     default_standard: "OWASP ASVS 5.0.0, Level 1; Level 2 for auth, payment or personal-data work"
     default_mode: enforce
     cadence: per-phase
@@ -572,7 +572,7 @@ dimensions:
     asks: "Does the code use the project's glossary terms consistently?"
     applies_when: [always]
     evidence: tier0
-    checker: [scripts/glossary-lint.sh]
+    checker: [context/lenses/naming-glossary.md, scripts/glossary-lint.sh]
     default_standard: "none — the project's own c4-glossary.md"
     default_mode: enforce
     cadence: per-phase
@@ -696,7 +696,7 @@ dimensions:
     asks: "Did every required step actually run, in order, and leave its record?"
     applies_when: [always]
     evidence: tier0
-    checker: [scripts/commit-guard.sh, scripts/phase-approval-check.sh, scripts/investigation-guard.sh, scripts/pr-body-guard.sh, hooks/protected-branch-guard.sh, hooks/dispatch-record.sh]
+    checker: [scripts/commit-guard.sh, scripts/phase-approval-check.sh, scripts/investigation-guard.sh, scripts/pr-body-guard.sh, hooks/protected-branch-guard.sh, hooks/dispatch-record.sh, context/lenses/process-integrity.md]
     default_standard: "none — Sparkle's own process gates"
     default_mode: enforce
     cadence: per-phase

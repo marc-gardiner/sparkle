@@ -41,7 +41,7 @@ check_row() {
     echo "MISSING GATE [$dim]: $gate does not exist"; return 1
   fi
   case "$how" in
-    dispatched|invoked|referenced)
+    dispatched|invoked|referenced|loaded)
       if [ ! -f "$root/$site" ]; then
         echo "MISSING GATE [$dim]: $gate is wired in at $site, and $site does not exist"; return 1
       fi ;;
@@ -56,6 +56,17 @@ check_row() {
     referenced)
       grep -qF "${gate##*/}" "$root/$site" && return 0
       echo "MISSING GATE [$dim]: $site no longer names ${gate##*/}"; return 1 ;;
+    loaded)
+      # The site runs the lens loader, and the loader, on a project with no quality.md, lists
+      # the gate as a lens to read (Wave 2 item 6). Both halves, or the lens is not read.
+      local proj listed
+      if ! grep -qF -e "bash \${CLAUDE_PLUGIN_ROOT}/scripts/quality-lenses.sh" -e "bash \"\${CLAUDE_PLUGIN_ROOT}/scripts/quality-lenses.sh" "$root/$site"; then
+        echo "MISSING GATE [$dim]: $site no longer runs scripts/quality-lenses.sh, so no lens is read there"; return 1
+      fi
+      proj=$(mktemp -d "$TEST_TMP/proj.XXXXXX")
+      listed=$(cd "$proj" && bash "$root/scripts/quality-lenses.sh" 2>/dev/null | tr -d '\r')
+      printf '%s\n' "$listed" | awk -F'\t' -v g="$gate" -v d="$dim" '$1 == "load" && $2 == g && $3 == d { f = 1 } END { exit !f }' && return 0
+      echo "MISSING GATE [$dim]: scripts/quality-lenses.sh does not load $gate for $dim on a project with no quality.md"; return 1 ;;
     registered)
       event="${site%%:*}"; matcher="${site#*:}"
       if ! command -v jq >/dev/null 2>&1; then
@@ -167,6 +178,24 @@ t "control: referenced fails when the site no longer names the file"
   run_cmd check_row "$T" observability scripts/demo-guard.sh referenced context/site.md
   expect_exit 1
   expect_out "no longer names demo-guard.sh"
+
+t "control: loaded fails when the site does not run the lens loader"
+  T=$(mk_tree)
+  printf 'Read the lenses yourself.\n' > "$T/context/site.md"
+  run_cmd check_row "$T" observability scripts/demo-guard.sh loaded context/site.md
+  expect_exit 1
+  expect_out "no longer runs scripts/quality-lenses.sh"
+
+t "control: loaded fails when the loader does not list the lens, and passes when it does"
+  T=$(mk_tree)
+  printf 'bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-lenses.sh\n' > "$T/context/site.md"
+  printf '#!/usr/bin/env bash\nprintf "skip\\tscripts/demo-guard.sh\\tobservability\\toff\\tx\\n"\n' > "$T/scripts/quality-lenses.sh"
+  run_cmd check_row "$T" observability scripts/demo-guard.sh loaded context/site.md
+  expect_exit 1
+  expect_out "does not load scripts/demo-guard.sh for observability"
+  printf '#!/usr/bin/env bash\nprintf "load\\tscripts/demo-guard.sh\\tobservability\\tenforce\\tx\\n"\n' > "$T/scripts/quality-lenses.sh"
+  run_cmd check_row "$T" observability scripts/demo-guard.sh loaded context/site.md
+  expect_exit 0
 
 t "control: registered fails when the hook sits under another matcher"
   T=$(mk_tree)
