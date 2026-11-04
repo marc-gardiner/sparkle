@@ -63,6 +63,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to 6. `sparkle-probe.test.sh` had the same `cd` shape and gets the same change. shellcheck
   SC2164 pointed at both.
 
+## [18.4.0] - 2026-11-03
+
+### Added
+
+- **Fault injection in the adversarial verifier, chosen by a script.** A new
+  `scripts/adversarial-techniques.sh <repo> <base>` decides which attacks Step 8b runs, from the
+  diff, before the agent is dispatched: `mutation` and `edge-case` always, and `fault-injection`
+  when a changed production line (not a test file, not prose) carries an error-handling keyword
+  (`try`/`except`/`catch`/`raise`/`throw`, retry, backoff, timeout, fallback, circuit breaker,
+  `err != nil`). It reads committed, uncommitted and untracked changes, added and removed lines,
+  and prints a `why:` line for every technique, fired or not, which the session copies into the
+  Trust Ledger as `techniques_resolved` (Phase 87 Wave 0 D1). The agent's new Step 2a makes the
+  dependency the phase wraps fail (an exception, a timeout, a malformed response, a dropped
+  connection) with the project's own mocking library, never a new dependency, and only at the
+  seam the phase added (D2). Each candidate still has to pass Step 3's clean-pass / variant-fail
+  proof. The agent returns a `techniques_run:` line, each kept test names its technique, and the
+  trust package prints the techniques run and lists, under `### Not covered`, any technique a
+  phase resolved but did not run. `tests/scripts/adversarial-techniques.test.sh`,
+  `tests/mutants/adversarial-techniques.tsv`. ROADMAP.md Phase 87, Wave 1a.
+
+### Changed
+
+- **`scripts/adversarial-guard.sh` reads an optional `Technique:` line per block.** Absent, it
+  means `edge-case`, so every log written before this change passes unchanged; the existing
+  fixtures in `tests/scripts/adversarial-guard.test.sh` were not edited and still pass. AV2 also
+  fails a `Technique:` outside `edge-case`, `fault-injection`. No new check (Wave 0 D4): AV3/AV4's
+  proof is the same whatever pass wrote the candidate, and a test shows a fault-injection
+  candidate that also passes the broken variant cannot be kept (design § 11.4). The guard prints a
+  count per technique, never gated.
+
 ## [18.3.2] - 2026-11-03
 
 ### Fixed

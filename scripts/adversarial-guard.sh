@@ -18,6 +18,7 @@
 # Log format (one block per candidate test, blank-line separated):
 #
 #   CANDIDATE: <test name>
+#   Technique: edge-case | fault-injection   (optional; absent means edge-case)
 #   Disposition: kept | discarded
 #   Clean run: pass | fail            (the test against unmodified production code)
 #   Variant run: fail (<what it killed>) | pass
@@ -32,11 +33,18 @@
 #
 # Checks (AV-prefixed):
 #   AV1 candidates      >= 1 `CANDIDATE:` block, OR a `NO CANDIDATES: <reason>` line
-#   AV2 disposition     every block has `Disposition: kept|discarded`
+#   AV2 disposition     every block has `Disposition: kept|discarded`, and a
+#                       `Technique:` from TECHNIQUES below if it has one
 #   AV3 kept-clean      every kept block has `Clean run: pass`
 #   AV4 kept-variant    every kept block has `Variant run: fail (<non-empty>)`
 #   AV5 kept-path       every kept block has a non-empty `Kept as:` path
 #   AV6 not-evasive     no field is a placeholder (N/A, TBD, unknown, ...)
+#
+# `Technique:` names the pass that wrote the candidate (ROADMAP.md Phase 87 Wave 1a).
+# It is optional and defaults to edge-case, so a log written before the field
+# existed passes unchanged. The guard adds no check for it beyond AV2's closed
+# set: the clean-pass / variant-fail bound (AV3/AV4) is the same whichever pass
+# produced the candidate. The count per technique is printed, never gated.
 #
 # Exit 0 = PASS, 1 = FAIL (prints every offending block), 2 = usage/error.
 
@@ -67,6 +75,11 @@ pass() { printf 'ok    %s: %s\n' "$1" "$2"; }
 # "unknown" does. Mirrors investigation-guard.sh's I4.
 PLACEHOLDER='n/?a|tbd|to-?do|unknown|tk|xxx'
 
+# The passes that write candidates. Mutation (Step 1) writes none; it supplies
+# mutants. scripts/adversarial-techniques.sh decides which of these run.
+TECHNIQUES="edge-case fault-injection"
+declare -A tech_count
+
 # --- AV1 at least one candidate, or an explicit none ------------------------
 cand_count=$(printf '%s\n' "$TEXT" | grep -c '^CANDIDATE:')
 if [ "$cand_count" -eq 0 ]; then
@@ -96,7 +109,13 @@ check_block() {
   # as its header line carried no name (bug hunt 2026-09-26, BUG-34).
   [ "$block_started" -eq 1 ] || return 0
   local label="${name:-<unnamed CANDIDATE block>}"
-  local disp clean variant keptas
+  local disp clean variant keptas tech
+  tech=$(printf '%s\n' "$block"    | sed -n 's/^Technique:[[:space:]]*//p'   | head -n1 | tr 'A-Z' 'a-z' | tr -d '[:space:]')
+  [ -n "$tech" ] || tech=edge-case
+  case " $TECHNIQUES " in
+    *" $tech "*) tech_count[$tech]=$(( ${tech_count[$tech]:-0} + 1 )) ;;
+    *) fail AV2 "$label: Technique is '$tech', not one of: $TECHNIQUES" ;;
+  esac
   disp=$(printf '%s\n' "$block"    | sed -n 's/^Disposition:[[:space:]]*//p' | head -n1 | tr 'A-Z' 'a-z' | tr -d '[:space:]')
   clean=$(printf '%s\n' "$block"   | sed -n 's/^Clean run:[[:space:]]*//p'   | head -n1)
   variant=$(printf '%s\n' "$block" | sed -n 's/^Variant run:[[:space:]]*//p' | head -n1)
@@ -156,6 +175,12 @@ done <<< "$TEXT"
 check_block
 
 [ "$fails" -eq 0 ] && pass AV2-AV6 "every kept test carries its clean-pass / variant-fail proof"
+
+tally=""
+for t in $TECHNIQUES; do
+  [ -n "${tech_count[$t]:-}" ] && tally+="${tally:+, }$t ${tech_count[$t]}"
+done
+printf 'info  techniques: %s\n' "${tally:-none}"
 
 printf '\n'
 if [ "$fails" -gt 0 ]; then

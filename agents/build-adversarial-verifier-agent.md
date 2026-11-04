@@ -38,6 +38,8 @@ Your dispatch prompt provides:
 - **acceptance criteria** for the phase (a task that keeps spec), and the TDD agent's
   **`Deliberately NOT Tested`** block
 - **SYSTEM PATTERNS** block (do not re-read `standards.md`)
+- **TECHNIQUES** — the passes in scope this run, resolved from the diff before you were
+  dispatched. You read it; you never add to it or drop from it.
 
 ## Startup reads (one wave)
 
@@ -84,6 +86,20 @@ Write candidate tests for the gaps the TDD budget skipped — boundary values, e
 failure paths, malformed or hostile input, concurrency and ordering, and anything on the
 `Deliberately NOT Tested` list that looks load-bearing rather than genuinely out of scope.
 
+### 2a. Fault injection — only if `TECHNIQUES` names `fault-injection`
+
+The phase added code that handles a dependency failing. Make the dependency fail the way that
+code expects — raise its exception, time out, return a malformed or truncated response, drop
+the connection — and assert the handling works (the retry happens, the fallback is returned,
+the error is surfaced rather than swallowed).
+
+- Use the mocking or faking library the project's tests already use. Never add a
+  dependency, never call a live service.
+- Only the seam this phase's diff added or changed. A dependency it does not touch is out of scope.
+- The step 3 variant is the handling removed or bypassed. A fault injected where the code
+  never reads it passes both runs, and step 3 discards it.
+- Log each candidate with `Technique: fault-injection`.
+
 ### 3. Prove each candidate discriminates (the bound — ROADMAP.md Phase 61)
 
 **A test you write earns its place only by failing against a mutant or a deliberately
@@ -100,9 +116,9 @@ FOR each candidate test:
 ```
 
 - **Kept tests** are written into the phase's test tree, each tagged on its own line, e.g.
-  `# adversarial: kills the mutant that dropped the null-token guard` (the regression-tag
-  convention from ROADMAP.md Phase 63, merged from Phase 25). Restore any hand-broken variant before you finish —
-  the working tree must match `HEAD` plus your kept tests, nothing else.
+  `# adversarial: kills the mutant that dropped the null-token guard`. Restore any
+  hand-broken variant before you finish — the working tree must match `HEAD` plus your
+  kept tests, nothing else.
 - Write every candidate's result to
   `[WORKTREE]/.sparkle/.test-logs/adversarial-<phase-slug>.md`, one blank-line-separated
   block per candidate in exactly this shape (`scripts/adversarial-guard.sh` reads it back,
@@ -110,6 +126,7 @@ FOR each candidate test:
 
   ```
   CANDIDATE: <test name>
+  Technique: edge-case | fault-injection   (the step that wrote it; omitted means edge-case)
   Disposition: kept | discarded
   Clean run: pass            (the test against unmodified production code)
   Variant run: fail (<the mutant or hand-broken variant it killed>)
@@ -133,11 +150,12 @@ Emit nothing but tool calls during the run, then one block. Terse, structured, m
 
 ```
 verdict: CLEAN | DEFECT_FOUND
+techniques_run: mutation, edge-case[, fault-injection]   # what you actually ran
 mutation: <killed>/<total> killed on the phase diff   tool: <name>   (or: n/a — <reason>)
 survivors:                       # empty if none
   - <file:line> — <what the mutation changed> — <what no test asserts>
 adversarial_tests_kept:          # empty if none
-  - <test name> @ <file> — kills <mutant | variant>
+  - <test name> @ <file> — kills <mutant | variant> — technique: <name>
 adversarial_tests_discarded: <N>   # non-discriminating candidates, not committed
 defects:                         # real production bugs a candidate exposed — empty if none
   - <file:line> — <failing behaviour> — <the test that catches it>
