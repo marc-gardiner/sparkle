@@ -94,4 +94,4 @@ After the Standards Agent completes, parse the Security Section from its output:
    - Log: "✅ Security review passed - no upgrades required"
 
 **Record for the trust ledger.** After this step settles, note for the phase's
-`## Trust Ledger` block (Step 10): `standards: {rule_violations_fixed: N, security: pass|blocking-<n>, deferred_upgrades: N}`.
+`## Trust Ledger` block (Step 10): `standards: {rule_violations_fixed: N, security: pass|blocking-<n>, deferred_upgrades: N, llm_surface: yes|no}` (`llm_surface` is the agent's `scripts/llm-surface.sh` answer).

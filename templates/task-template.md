@@ -141,7 +141,7 @@ status: INITIALIZED
 ```yaml
 - phase: [N]
   verifier: {tests: [p]/[t], build: pass, lint: pass, spec: n/a, preexisting_failures: 0}   # spec: pass | pass-with-warnings | n/a (no universe_path)
-  standards: {rule_violations_fixed: 0, security: pass, deferred_upgrades: 0}
+  standards: {rule_violations_fixed: 0, security: pass, deferred_upgrades: 0, llm_surface: no}
   adversarial:
     mutation: "[killed]/[total] killed on phase diff"   # or "n/a — <reason>"
     survivors: []                                        # [file:line — what no test asserts]

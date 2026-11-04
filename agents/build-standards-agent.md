@@ -78,6 +78,11 @@ IF tasks/<slug>.md contains "REST API: Yes" or mentions REST endpoints:
 IF tasks/<slug>.md contains "GraphQL API: Yes" or mentions GraphQL:
     → Read: ${CLAUDE_PLUGIN_ROOT}/context/api-graphql-requirements.md
     → Apply GraphQL API review checklist
+
+ALWAYS run (a fact about the diff, not your call — never skip or override it):
+    bash ${CLAUDE_PLUGIN_ROOT}/scripts/llm-surface.sh --task .sparkle/tasks/<slug>.md <changed-file-1> [...]
+    exit 0 or 2 → Read: ${CLAUDE_PLUGIN_ROOT}/context/api-llm-requirements.md; apply its OWASP LLM checklist
+    exit 1 → do not load it.  Either way, copy its first line into the report's Summary.
 ```
 
 ## Standards Philosophy
@@ -291,47 +296,10 @@ reason behind a line, read that section of `${CLAUDE_PLUGIN_ROOT}/context/observ
 
 #### 13. API Documentation & Testing (if applicable)
 
-**Load API context if task involves APIs:**
-- REST APIs → `${CLAUDE_PLUGIN_ROOT}/context/api-rest-requirements.md`
-- GraphQL APIs → `${CLAUDE_PLUGIN_ROOT}/context/api-graphql-requirements.md`
-
-**REST API Review Checklist:**
-```
-□ OpenAPI Specification
-  □ Spec file exists and is up-to-date
-  □ All endpoints documented with parameters, responses
-  □ Request/response schemas defined with examples
-  □ Error responses documented (400, 401, 403, 404, 500)
-  □ Authentication requirements documented
-  □ Spec validates (swagger-cli validate or equivalent)
-
-□ API Testing
-  □ Integration tests exist (NOT just handler unit tests)
-  □ Tests actually call HTTP endpoints
-  □ Happy path covered for all endpoints
-  □ Validation error paths tested (400s)
-  □ Auth/authz tested (401s, 403s)
-  □ Error response format verified in tests
-```
-
-**GraphQL API Review Checklist:**
-```
-□ Schema Documentation
-  □ All types have descriptions
-  □ All fields have descriptions
-  □ All query/mutation arguments documented
-  □ Error types/codes documented
-  □ Auth requirements documented per operation
-  □ Schema file exported and committed
-
-□ GraphQL Testing
-  □ Integration tests exist (NOT just resolver unit tests)
-  □ Tests execute actual GraphQL operations
-  □ Happy path covered for queries and mutations
-  □ Input validation tested
-  □ Authentication/authorization tested
-  □ Error response format verified
-```
+The checklists live in the files loaded by § API Context Loading above, not here: apply each file's
+§ Verification Checklist and its OWASP table (API Security Top 10 for REST and GraphQL, LLM
+Top 10 for `api-llm-requirements.md`). Every OWASP finding cites its ID (`API1:2023`,
+`LLM06:2025`), with severity from that table's "Blocker when" column.
 
 **API Issues are Blocker severity if:**
 - No OpenAPI spec for REST endpoints
@@ -456,6 +424,7 @@ Summary:
 - Blocker Issues: [N]
 - Major Changes: [N]
 - Minor Suggestions: [N]
+- LLM surface: [llm-surface.sh's first line, verbatim]
 
 Blocker ISSUES (must fix):
 
@@ -550,62 +519,65 @@ Fix: Use environment variables with config objects
 
 ### Code-Level Security Checklist
 
-For EVERY file reviewed, check these categories:
+For EVERY file reviewed, check these categories. **Standard:** [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/releases/tag/v5.0.0_release), pinned.
+`[1.2.4 L1]` cites requirement `v5.0.0-1.2.4` and its ASVS level; `[Sparkle]`: ASVS has no match.
+Target level L1, or L2 for auth, payment or personal-data work; every item is checked at both.
 
 #### 1. Input Validation
 ```
-□ All user inputs sanitized at system boundaries
-□ Type, length, format, and range validated
-□ Allowlists used over denylists where possible
-□ Invalid input rejected early (fail fast)
+□ All user inputs sanitized at system boundaries              [2.2.2 L1]
+□ Type, length, format, and range validated                   [2.2.1 L1]
+□ Allowlists used over denylists where possible               [2.2.1 L1]
+□ Invalid input rejected early (fail fast)                    [Sparkle]
 ```
 
 #### 2. Injection Prevention
 ```
-□ SQL: Parameterized queries only (no string concatenation)
-□ Command: No shell execution with user data (or properly escaped)
-□ XSS: Output properly encoded for context (HTML, JS, CSS, URL)
-□ Path traversal: File paths validated and canonicalized
+□ SQL: Parameterized queries only (no string concatenation)   [1.2.4 L1]
+□ Command: No shell execution with user data (or properly escaped)  [1.2.5 L1]
+□ XSS: Output properly encoded for context (HTML, JS, CSS, URL)     [1.2.1-1.2.3 L1]
+□ Path traversal: File paths validated and canonicalized      [5.3.2 L1]
 ```
 
 #### 3. Authentication/Authorization
 ```
-□ Auth uses established libraries (no custom crypto)
-□ Sessions managed securely (secure cookies, expiration)
-□ Permissions checked server-side (not just UI)
-□ Principle of least privilege applied
+□ Auth uses established libraries (no custom crypto)          [11.2.1 L2]
+□ Sessions managed securely (secure cookies, expiration)      [3.3.1 L1, 7.3.1-7.3.2 L2]
+□ Permissions checked server-side (not just UI)               [8.3.1 L1]
+□ Principle of least privilege applied                        [8.2.1-8.2.2 L1]
 ```
 
 #### 4. Data Protection
 ```
-□ Sensitive data never logged (passwords, tokens, PII)
-□ Secrets not hardcoded in source
-□ Encryption used for sensitive data at rest
-□ HTTPS enforced for data in transit
-□ Error messages don't expose sensitive info
+□ Sensitive data never logged (passwords, tokens, PII)        [16.2.5 L2]
+□ Secrets not hardcoded in source                             [13.3.1 L2]
+□ Encryption used for sensitive data at rest                  [14.2.4 L2]
+□ HTTPS enforced for data in transit                          [12.2.1 L1]
+□ Error messages don't expose sensitive info                  [16.5.1 L2]
 ```
 
 #### 5. Security Anti-Patterns
 ```
 ❌ Blocker if found:
-- eval()/exec() with any external input
-- SQL string concatenation
-- Disabled SSL/TLS verification
-- Hardcoded credentials or API keys
-- Deprecated crypto algorithms (MD5, SHA1 for passwords)
-- Stack traces exposed to users
+- eval()/exec() with any external input                       [1.3.2 L1]
+- SQL string concatenation                                    [1.2.4 L1]
+- Disabled SSL/TLS verification                               [12.3.2 L2]
+- Hardcoded credentials or API keys                           [13.3.1 L2]
+- Deprecated crypto algorithms (MD5, SHA1 for passwords)      [11.4.1 L1, 11.4.2 L2]
+- Stack traces exposed to users                               [16.5.1 L2]
 ```
 
 #### 6. Configuration Anti-Patterns (12-Factor)
 
-**Reference**: `${CLAUDE_PLUGIN_ROOT}/context/environment-management.md`
+**Reference**: `${CLAUDE_PLUGIN_ROOT}/context/environment-management.md`. Every item is
+`[Sparkle]` except the two marked.
 
 ```
 ❌ Blocker if found:
-- Hardcoded API keys, tokens, or secrets
+- Hardcoded API keys, tokens, or secrets                      [13.3.1 L2]
 - Hardcoded production URLs or endpoints
 - Environment-specific logic in business code (if production then...)
-- Database credentials in source code
+- Database credentials in source code                         [13.3.1 L2]
 - Commands that overwrite .env (cp .env.example .env, echo > .env)
 - Code that modifies .env files programmatically
 - Tests that require overwriting .env to pass
@@ -620,7 +592,7 @@ For EVERY file reviewed, check these categories:
 
 ### Dependency Security Audit
 
-**For ALL dependencies (existing and new), you MUST:**
+**For ALL dependencies (existing and new), you MUST:** `[15.2.1 L1]`
 
 #### Step 1: Identify Dependencies Used
 - List all dependencies imported/used in changed files
@@ -725,7 +697,7 @@ same tokens as the real content.
 [PASS / Blocker - list issues]
 
 ## API Documentation & Testing Review — OMIT THIS ENTIRE SECTION when this phase has no API work
-- Context Loaded: [api-rest-requirements.md / api-graphql-requirements.md]
+- Context Loaded: [api-rest-requirements.md / api-graphql-requirements.md / api-llm-requirements.md]
 - API Type: [REST / GraphQL / Both]
 
 ### REST API Review — omit this subsection if the API is not REST

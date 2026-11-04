@@ -1,0 +1,28 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of scripts/llm-surface.sh (ROADMAP.md Phase 87, Wave 1b item 1), and of the standards agent's pointers to it and its checklist.
+python-sdk-name-dropped	scripts/llm-surface.sh	(anthropic|openai|mistralai|	(openai|mistralai|	tests/scripts/llm-surface
+python-word-end-dropped	scripts/llm-surface.sh	google\.genai|mcp)([[:space:].,]|$)'	google\.genai|mcp)'	tests/scripts/llm-surface
+from-google-import-genai-dropped	scripts/llm-surface.sh	'^[[:space:]]*from[[:space:]]+google[[:space:]]+import[[:space:]]+(genai|generativeai)'	'^XX'	tests/scripts/llm-surface
+js-bare-ai-dropped	scripts/llm-surface.sh	llamaindex|ai|@ai-sdk/	llamaindex|@ai-sdk/	tests/scripts/llm-surface
+js-closing-quote-dropped	scripts/llm-surface.sh	@modelcontextprotocol/sdk(/[^'\"]*)?)['\"]"	@modelcontextprotocol/sdk(/[^'\"]*)?)"	tests/scripts/llm-surface
+go-pattern-dropped	scripts/llm-surface.sh	github\.com/anthropics/anthropic-sdk-go	github\.com/anthropicsX/anthropic-sdk-go	tests/scripts/llm-surface
+java-pattern-dropped	scripts/llm-surface.sh	import[[:space:]]+(com\.anthropic|	import[[:space:]]+(comX\.anthropic|	tests/scripts/llm-surface
+csharp-pattern-dropped	scripts/llm-surface.sh	using[[:space:]]+(Anthropic|OpenAI|	using[[:space:]]+(Anthropic|	tests/scripts/llm-surface
+ruby-pattern-dropped	scripts/llm-surface.sh	require[[:space:]]+['\"](anthropic|	require[[:space:]]+['\"](anthropicX|	tests/scripts/llm-surface
+endpoint-anthropic-dropped	scripts/llm-surface.sh	'api\.anthropic\.com|	'	tests/scripts/llm-surface
+endpoint-bedrock-dropped	scripts/llm-surface.sh	googleapis\.com|bedrock-runtime|	googleapis\.com|	tests/scripts/llm-surface
+tool-loop-stop-reason-dropped	scripts/llm-surface.sh	"stop_reason.{0,40}	"XXstop_reason.{0,40}	tests/scripts/llm-surface
+tool-loop-finish-reason-dropped	scripts/llm-surface.sh	"finish_reason.{0,40}	"XXfinish_reason.{0,40}	tests/scripts/llm-surface
+tool-loop-role-tool-dropped	scripts/llm-surface.sh	"role['\"]?	"XXrole['\"]?	tests/scripts/llm-surface
+tool-loop-bare-tool-calls	scripts/llm-surface.sh	"\\.(tool_calls|toolCalls)	"(tool_calls|toolCalls)	tests/scripts/llm-surface
+docs-not-skipped	scripts/llm-surface.sh	*.md|*.MD|*.markdown|	*.markdown|	tests/scripts/llm-surface
+missing-file-not-counted	scripts/llm-surface.sh	if [ ! -f "$f" ]; then missing=$((missing + 1)); continue; fi	:	tests/scripts/llm-surface
+declared-name-wrong	scripts/llm-surface.sh	LLM Integration(\*\*)?[[:space:]]*:	LLM Integrations(\*\*)?[[:space:]]*:	tests/scripts/llm-surface
+declared-placeholder-fires	scripts/llm-surface.sh	:(\*\*)?[[:space:]]*yes([^A-Za-z]|$)	:.*yes([^A-Za-z]|$)	tests/scripts/llm-surface
+missing-task-file-fails-open	scripts/llm-surface.sh	    hits+=("  $TASK  uncertain	    nohits=("  $TASK  uncertain	tests/scripts/llm-surface
+yes-exits-1	scripts/llm-surface.sh	  exit 0	  exit 1	tests/scripts/llm-surface
+no-input-not-usage	scripts/llm-surface.sh	[ -n "$TASK" ] || [ "${#FILES[@]}" -gt 0 ] || usage	:	tests/scripts/llm-surface
+unknown-flag-taken-as-file	scripts/llm-surface.sh	    -*) usage ;;	    -*) FILES+=("$1"); shift ;;	tests/scripts/llm-surface
+agent-names-missing-script	agents/build-standards-agent.md	${CLAUDE_PLUGIN_ROOT}/scripts/llm-surface.sh --task	${CLAUDE_PLUGIN_ROOT}/scripts/llm-surfaces.sh --task	tests/scripts/reference-guard
+agent-names-missing-llm-checklist	agents/build-standards-agent.md	${CLAUDE_PLUGIN_ROOT}/context/api-llm-requirements.md; apply	${CLAUDE_PLUGIN_ROOT}/context/api-llm-requirement.md; apply	tests/scripts/reference-guard
+no-exits-0	scripts/llm-surface.sh	exit 1	exit 0	tests/scripts/llm-surface
+tool-loop-word-end-dropped	scripts/llm-surface.sh	"(tool_choice|toolChoice)${E}"	"(tool_choice|toolChoice)"	tests/scripts/llm-surface

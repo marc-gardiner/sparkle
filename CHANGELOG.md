@@ -74,6 +74,137 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to 6. `sparkle-probe.test.sh` had the same `cd` shape and gets the same change. shellcheck
   SC2164 pointed at both.
 
+## [18.5.0] - 2026-11-03
+
+The standards check now reviews API and LLM code against two named, pinned security standards
+instead of a list nobody had audited: the [OWASP API Security Top 10
+(2023)](https://api-security.owasp.org/editions/2023/en/0x11-t10) for REST and GraphQL work, and
+the [OWASP Top 10 for LLM Applications (2025)](https://genai.owasp.org/llm-top-10/) for code
+that calls a model, runs an agent or offers tools. Each finding cites its item ID (`API1:2023`,
+`LLM06:2025`). Whether the LLM checklist loads is decided by a script, never by the agent, and
+the decision is logged in every review. ROADMAP.md Phase 87, Wave 1b item 1;
+`docs/nfr-quality-dimensions-design.md` §§ 3.3-3.4.
+
+### Added
+
+- **`context/api-llm-requirements.md`.** The same shape as the two API files: when to load it,
+  the notes an LLM integration must carry (pinned model, where prompts live, which input is
+  untrusted, each tool and who authorizes it, where output goes, limits), and a ten-row table
+  for the OWASP LLM Top 10, 2025 edition, each row with when it applies, what to check, and when
+  it is a Blocker. A control kept only in a prompt does not count. Written so Phase 87 Wave 2's
+  lens move can lift it as it is.
+- **`scripts/llm-surface.sh`, the load condition.** It reads the changed files and the task file
+  and says `llm-surface: yes` (exit 0) when a code file imports a known LLM or agent SDK
+  (Python, JavaScript/TypeScript, Go, Java, C#, Ruby, Rust), calls a hosted LLM endpoint, or
+  drives a model's tool calls, or when the task declares `**LLM Integration**: Yes`. Otherwise it
+  says `llm-surface: no` (exit 1) with what it checked. Documentation files are skipped. LLM
+  security is a security dimension, so it fails closed (`docs/quality-programme-design.md` § 7):
+  a task file it cannot read is a yes marked `uncertain`, and a usage error (exit 2) still loads
+  the checklist. It is a heuristic, as decision D3 accepted: revisit the pattern list only if the
+  benchmark shows a real false rate. 49 cases in `tests/scripts/llm-surface.test.sh`, each pattern family
+  with a near-miss control; `tests/mutants/llm-surface.tsv` breaks it 27 ways.
+- **An OWASP API Security Top 10 (2023) section** in `context/api-rest-requirements.md` and
+  `context/api-graphql-requirements.md`: ten rows, what to check and when it is a Blocker, with
+  GraphQL's version moved from routes to resolvers, fields and query shape (depth limits,
+  aliases, introspection). Each file's Standards Check Checklist gains one line for it.
+- **`**LLM Integration**: Yes`**, the declared surface, in `context/stages/spec.md` § 6 beside
+  the REST and GraphQL flags.
+
+### Changed
+
+- **`agents/build-standards-agent.md` ends 31 lines shorter.** § API Context Loading always runs
+  `scripts/llm-surface.sh` and loads the LLM file on exit 0 or 2, and the report's Summary carries
+  the script's first line. Item 13's inline REST and GraphQL checklists, copies of the context
+  files' own Verification Checklists, are replaced by a pointer to those files.
+- **The Trust Ledger's `standards:` line gains `llm_surface: yes|no`**, so each phase's
+  decision is in the phase record (`context/build-steps/step8a-standards-check.md`,
+  `step10-memory.md`, `templates/task-template.md`; the no-spec path's Quality Steps block in
+  `context/task-quality-steps.md`). `scripts/capture-facts.sh` reads only
+  `rule_violations_fixed` from that line, so nothing that parses it changes.
+
+Still open: the design record's § 9 exit check (a real API phase's review cites an OWASP API
+item by ID) needs a real API phase, so it waits for Phase 15.
+
+## [18.4.0] - 2026-11-03
+
+### Added
+
+- **Fault injection in the adversarial verifier, chosen by a script.** A new
+  `scripts/adversarial-techniques.sh <repo> <base>` decides which attacks Step 8b runs, from the
+  diff, before the agent is dispatched: `mutation` and `edge-case` always, and `fault-injection`
+  when a changed production line (not a test file, not prose) carries an error-handling keyword
+  (`try`/`except`/`catch`/`raise`/`throw`, retry, backoff, timeout, fallback, circuit breaker,
+  `err != nil`). It reads committed, uncommitted and untracked changes, added and removed lines,
+  and prints a `why:` line for every technique, fired or not, which the session copies into the
+  Trust Ledger as `techniques_resolved` (Phase 87 Wave 0 D1). The agent's new Step 2a makes the
+  dependency the phase wraps fail (an exception, a timeout, a malformed response, a dropped
+  connection) with the project's own mocking library, never a new dependency, and only at the
+  seam the phase added (D2). Each candidate still has to pass Step 3's clean-pass / variant-fail
+  proof. The agent returns a `techniques_run:` line, each kept test names its technique, and the
+  trust package prints the techniques run and lists, under `### Not covered`, any technique a
+  phase resolved but did not run. `tests/scripts/adversarial-techniques.test.sh`,
+  `tests/mutants/adversarial-techniques.tsv`. ROADMAP.md Phase 87, Wave 1a.
+
+### Changed
+
+- **`scripts/adversarial-guard.sh` reads an optional `Technique:` line per block.** Absent, it
+  means `edge-case`, so every log written before this change passes unchanged; the existing
+  fixtures in `tests/scripts/adversarial-guard.test.sh` were not edited and still pass. AV2 also
+  fails a `Technique:` outside `edge-case`, `fault-injection`. No new check (Wave 0 D4): AV3/AV4's
+  proof is the same whatever pass wrote the candidate, and a test shows a fault-injection
+  candidate that also passes the broken variant cannot be kept (design § 11.4). The guard prints a
+  count per technique, never gated.
+
+## [18.3.2] - 2026-11-03
+
+### Fixed
+
+- **The E2E walk now checks WCAG 2.2's 2.5.8 Target Size (Minimum).** It is the one WCAG 2.2
+  AA rule axe-core has (`target-size`), and axe 4.10.2 ships it switched off, so a walk never
+  checked it while the report named WCAG 2.2 AA as its target. `agents/e2e-walker-agent.md` now
+  calls `axe.run` with `target-size` turned on, through axe's `rules` option.
+  `context/wcag-criteria.md` says so; the AAA, experimental and deprecated rules stay off. A new
+  case in `tests/context/wcag-criteria.test.sh`, and a row in `tests/mutants/wcag-criteria.tsv`
+  that removes the option, prove it. ROADMAP.md Phase 87, Wave 1b.
+
+## [18.3.1] - 2026-11-03
+
+### Changed
+
+- **The standards agent's security checklist cites OWASP ASVS 5.0.0.** Each item in
+  `agents/build-standards-agent.md`'s Code-Level Security Checklist, and the Dependency Security
+  Audit, now carries the ASVS requirement it maps to and that requirement's level, e.g.
+  `[1.2.4 L1]` for parameterized queries. The version is pinned and linked to the
+  [v5.0.0 release](https://github.com/OWASP/ASVS/releases/tag/v5.0.0_release); every ID was
+  checked against the text at that tag. An item ASVS has no requirement for is marked
+  `[Sparkle]`: fail-fast rejection and ten of the twelve 12-factor configuration items. The
+  target level is stated once: L1 by default, L2 for auth, payment or personal-data work. What
+  the agent checks does not change. ROADMAP.md Phase 87, Wave 1b.
+
+## [18.3.0] - 2026-11-03
+
+Mutation testing now reaches six more languages, and a project has one place to record its
+mutation setup. Before this, a C#, Scala, PHP, Ruby, C/C++ or Swift phase quietly got
+`mutation: n/a`, because the adversarial verifier's tool table stopped at five languages.
+ROADMAP.md Phase 87, Wave 1c (was Phase 25).
+
+### Added
+
+- **Six languages in the mutation tool table** (`agents/build-adversarial-verifier-agent.md`
+  Step 1): C# / .NET (Stryker.NET), Scala (Stryker4s), PHP (Infection), Ruby (`mutant`, free for
+  open source only), C / C++ (Mull) and Swift (Muter). Each was checked against its own docs and
+  repository on 2026-11-03 and had a release or commit within the last month. The table gains a
+  **Config file** column, filled for all eleven rows from each tool's docs. Other languages, such
+  as Kotlin, Elixir, Dart and Haskell, were not checked and still get `mutation: n/a`.
+- **`### Mutation Testing` in `templates/standards-template.md`**: tool, config path, the date a
+  baseline was set, and the sweep command, shaped like `### Test Commands`. Only new projects get
+  it; an existing `standards.md` is not touched.
+- **`/sparkle:doctor` C16, mutation config present.** It reads the config path from
+  `standards.md`, or looks for the files in the tool table's new column, and reports what it
+  finds. It is ℹ INFO in every case, never YELLOW, RED or GREEN, because a sweep is an occasional
+  diagnostic, not a gate. The check is prose, like most of doctor's checks, so there is no new
+  script and no test.
+
 ## [18.2.0] - 2026-11-03
 
 Each accessibility finding in an E2E report now names the WCAG success criterion it breaks,
@@ -90,7 +221,8 @@ ROADMAP.md Phase 87, Wave 1b.
   says `none — axe best-practice rule, not a WCAG success criterion` rather than inventing a
   criterion; 4.1.1 Parsing says it was removed in 2.2; an AAA criterion says it is above the
   target. The file also says what it does not cover: a clean axe run is not conformance, and
-  axe's default run leaves `target-size` (2.5.8) and the AAA rules off.
+  axe's default run leaves `target-size` (2.5.8) and the AAA rules off (18.3.2 turns
+  `target-size` on).
 - **`tests/context/wcag-criteria.test.sh`** holds the table to `vendor/axe.min.js` itself: every
   criterion tag axe can emit has one row, no row names a tag axe cannot emit, each tag matches
   its number, and the level axe gives each rule equals the lowest level the table gives its
