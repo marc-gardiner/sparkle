@@ -6,7 +6,7 @@ If you've run agentic coding sessions before, you already know how they fail: co
 
 **Why you might care:**
 - **Rules that hold.** Committing to a protected branch, committing a credential, and skipping a workflow step are each blocked by a script or hook that exits non-zero — not by a request the model can forget.
-- **Evidence, not assurance.** Each phase's tests, mutation score, and gate verdicts are written down and rendered into a one-screen trust package in the PR body, so a reviewer checks proof instead of taking "tests pass" on faith.
+- **Evidence, not assurance.** Each phase's tests, mutation score, gate verdicts, and one line for each quality dimension the project chose are written down and rendered into a one-screen trust package in the PR body, so a reviewer checks proof instead of taking "tests pass" on faith.
 - **A crash costs one command.** Re-run the command: `/sparkle:build` builds the first phase not yet ticked, and `/sparkle:go` shows which tasks are done, in progress, ready or blocked, read from git.
 - **Cheaper where it counts.** Each agent runs on the cheapest model that does its job well: Haiku to run and report, Opus only where the reasoning is hard. Every cost claim comes from a measured run ([how](docs/orchestrator-cost-findings.md)).
 - **It learns, and says how well.** Finished work writes lessons back as rules the next task loads. How much of that learning is checked against real outcomes, rather than the model's own opinion, is stated plainly in [Honest Limits](#honest-limits).
@@ -93,8 +93,8 @@ Read this table as **what goes in → what comes back**. That is the contract; t
 | Architecture Design | A component and its constraints | 2-4 explored options and a justified decision | Opus |
 | TDD Agent | One phase's acceptance criteria | Failing tests, then the code that passes them | Sonnet |
 | Verifier | A finished phase | Full test suite, build and lint results as one verdict | Haiku |
-| Standards Agent | A phase's diff | Blocker rule / security / architecture violations | Sonnet |
-| Adversarial Verifier | A phase's diff + its tests | Mutation score, survived-mutant locations, edge-case tests proven to catch a fault | Opus |
+| Standards Agent | A phase's diff + the lenses pasted into its prompt | One result per lens (security, architecture, error handling, …), Blockers first | Sonnet |
+| Adversarial Verifier | A phase's diff + its tests | Mutation score, survived-mutant locations, edge-case tests proven to catch a fault (plus fault-injection, contract or characterization tests when the diff calls for them) | Opus |
 | E2E Walker | One journey section + a live app | What happened, with screenshots, console and axe-core findings | Sonnet |
 | E2E Synthesizer | Every walker's raw findings | One deduped report, findings ranked by severity | Sonnet |
 | E2E Spec Writer | A passing run's confirmed selectors and steps | A framework-agnostic E2E test spec | Haiku |
@@ -122,15 +122,15 @@ The build process follows a **strict, repeatable sequence** that enforces qualit
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                     /sparkle:build (one iteration/phase)         │
+│                /sparkle:build (one phase per run)               │
 ├─────────────────────────────────────────────────────────────────┤
-│  1. Git Setup      → Create worktree off the PR target          │
-│  2. TDD Agent      → Write failing tests FIRST, then implement   │
-│  3. Verify         → Affected tests, then suite + build + lint   │
-│  4. Standards Agent → Rules / security / architecture gate       │
-│  5. Adversarial Verifier → Attacks the tests (mutation + edges)  │
-│  6. Documentation  → Update Sparkle files with learnings                │
-│  7. Git Commit     → Atomic commit with full context            │
+│  1. Git Setup       → Create worktree off the PR target         │
+│  2. TDD Agent       → Write failing tests FIRST, then implement │
+│  3. Verify          → Affected tests, then suite + build + lint │
+│  4. Standards Agent → Your rules + the quality lenses you chose │
+│  5. Adversarial     → Attacks the tests: mutation, edge cases   │
+│  6. Record          → Docs, Trust Ledger, quality evidence lines│
+│  7. Git Commit      → Atomic commit, checked by commit-guard.sh │
 └─────────────────────────────────────────────────────────────────┘
                               ↓
                     Human reviews, then next phase
@@ -138,13 +138,34 @@ The build process follows a **strict, repeatable sequence** that enforces qualit
 
 Tests are written before code. Code review happens before commit. No shortcuts, no "I'll add tests later."
 
+### Quality Dimensions You Choose
+
+Tests passing is one kind of quality. Sparkle knows 53 kinds — security, accessibility, error
+handling, latency and so on, in nine families — listed in one registry
+(`context/quality-registry.yaml`) with what checks each one and against which standard. A project
+says which ones it holds itself to in `.sparkle/quality.md`: `enforce`, `advise` (reported, never
+blocks), `off`, or `n/a` with a reason. `/sparkle:ignite` proposes the file from what the project is
+(a UI, an API, a model call) and writes it only if you say yes. With no file, you get the defaults:
+15 dimensions enforced and 2 advised, the checks the build has always run.
+
+```
+.sparkle/quality.md ──► spec: an acceptance criterion for each dimension you raised
+                    ──► build: the standards agent gets one lens per dimension that applies
+                    ──► each phase: one evidence line per dimension (measured, threshold, result)
+                    ──► CI: an optional workflow that runs the same test, build and lint commands
+                    ──► the sparkle profile: how far each dimension is from its target,
+                        in the trust package and /sparkle:go status
+```
+
+A dimension nothing checked shows up as "not covered", never as a pass.
+
 ### Progressive Context Disclosure
 
 Sparkle never loads everything at once. Commands start lean and **pull in context only when needed**:
 
 - **No-spec task?** Tests first, then the same checks a spec task gets (verifier, standards, adversarial), no planning framework
 - **Design task?** Load architecture patterns, design methodologies
-- **Test failing?** Escalate to Opus with debugging context
+- **Test failing?** Load the debugging discipline (`context/iron-law.md`): find the root cause, then fix
 
 This two-tier system (minimal commands + detailed context files) means faster execution, lower token costs, and agents that stay focused on the current problem.
 
@@ -303,6 +324,7 @@ The `/sparkle:ignite` command will:
 - Detect if your project is new or existing
 - Discover your tech stack and architecture (for existing projects)
 - Create the `.sparkle/` directory with all tracking files
+- Propose a quality topology (`.sparkle/quality.md`) and a CI workflow, writing each only if you say yes
 - Commit them: directly on an unprotected branch, or through a `[sparkle:ignite]` PR on a protected one.
   **Merge that PR before your first task** — until then, other commands can't see the Sparkle files.
 
@@ -410,7 +432,8 @@ Sets up Sparkle for a new or existing project. For existing codebases, spawns ex
 ├── tasks/             # Per-task files (plan + live execution state; slug IS the ID)
 ├── roadmap/           # Per-feature roadmap files + versions/
 ├── sparkle-config.md  # Machine-config only: version stamp + v2 git keys
-├── product.md         # Product & project context (foundation, objectives, personas, NFRs)
+├── product.md         # Product & project context (foundation, objectives, personas)
+├── quality.md         # Optional: the quality dimensions you hold the project to
 ├── standards.md       # Guiding principles, code organization, testing, test execution
 ├── architecture.md    # Component structure, system architecture, patterns, C4
 ├── technology.md      # Tech stack, external services, API, dev commands
@@ -436,7 +459,7 @@ Manages the product roadmap with versions and features.
 ```
 
 #### `/sparkle:spec`
-The first stage of a task that keeps `spec`. Writes the task file, spawns the **Spec Writer Agent** to draft the specification and its acceptance criteria from product context and the codebase, then plans the tests and the order of the work, and lints the result against the canonical taxonomy. It does not re-scope the task — Scout already sized it to one session. (`/sparkle:plan` was its name before 12.0.0.)
+The first stage of a task that keeps `spec`. Writes the task file, spawns the **Spec Writer Agent** to draft the specification and its acceptance criteria from product context and the codebase, then plans the tests and the order of the work, and lints the result against the canonical taxonomy. For each quality dimension `quality.md` raises, the spec needs an acceptance criterion naming what checks it, or `n/a` with a reason. It does not re-scope the task — Scout already sized it to one session.
 
 #### `/sparkle:research`
 Runs a multi-source research run before planning or implementation. The command frames ambiguity first, fans out only the relevant research lanes, grades evidence, synthesizes ADOPT / BORROW / TRAP / DEFER verdicts, challenges high-stakes ADOPTs, and writes planning-ready artifacts to `.sparkle/research/`.
@@ -465,13 +488,13 @@ TDD implementation workflow executing **one phase at a time**:
 
 1. **Git Setup** - Create worktree and feature branch
 2. **TDD Agent** - Write tests first (RED), then implement to pass (GREEN)
-3. **Affected tests, then the Verifier** - One run of the tests the change can affect; a failure goes back to the TDD Agent's fix loop (at the model and effort Scout set for the task). Then the Verifier runs the full suite, build and lint
-4. **Standards Agent** - Rules, security, and architecture conformance gate before commit
-5. **Adversarial Verifier** - Mutation-tests the diff and adds edge-case tests it proves catch a fault; survivors logged to the Trust Ledger
+3. **Affected tests, then the Verifier** - One run of the tests the change can affect; a failure goes back to the TDD Agent's fix loop (at the model and effort Scout set for the task). Then the Verifier runs the full suite, build and lint, and lists any command your CI workflows run that it did not (a report, not a gate)
+4. **Standards Agent** - Checks the diff against your rules and the lenses your quality topology turns on (security, architecture, error handling and the rest) before commit
+5. **Adversarial Verifier** - Mutation-tests the diff and adds edge-case tests it proves catch a fault, plus fault-injection, contract or characterization tests when the diff calls for them; survivors logged to the Trust Ledger
 6. **Documentation** - Update Sparkle files
 7. **Git Commit** - Commit phase changes
 
-Each phase's evidence (tests, mutation score, survivors, gate verdicts) is written to the task file's Trust Ledger, and `/sparkle:close` renders it into a one-screen **trust package** in the PR body.
+Each phase's evidence (tests, mutation score, survivors, gate verdicts, and one line per quality dimension) is written to the task file's Trust Ledger, and `/sparkle:close` renders it into a one-screen **trust package** in the PR body.
 
 **Story Complete spec gate (opt-in).** If your project keeps its specification as a [Story Complete](https://github.com/marc-gardiner/story-complete) universe, set `universe_path` in `.sparkle/sparkle-config.md` (`## Story Complete`). Then `/sparkle:build` refuses to start until the universe exists and `nsm-validate` is installed, every phase's integration verification runs `nsm-validate` over the universe, and `/sparkle:task`'s no-spec path is told to run the same check before it commits — all through `scripts/spec-gate.sh`. The no-spec path's check is an instruction, not enforced. A problem in the spec and a broken setup are reported as different results, and both stop the work. The check proves the universe is present and internally valid, not that the tests cover it (that is Test Continuity, ROADMAP.md Phase 18b). Leave the key empty and nothing changes.
 
@@ -551,7 +574,7 @@ Closes out completed tasks. Needs `/sparkle:verify` to have run (its capture is 
 - Writes a close-out document to `.sparkle/completed/`
 - Consolidates the task's learnings (from the capture, and the reflection when there is one) into `agent-rules/_learned/`
 - Marks the task COMPLETE
-- Opens or extends the feature branch's PR to `pr_target` (never merges locally into a protected branch)
+- Opens or extends the feature branch's PR to `pr_target` (never merges locally into a protected branch), with the trust package and the sparkle profile in its body
 
 #### `/sparkle:rules-index`
 Indexes user-supplied agent rules from `.sparkle/agent-rules/`.
@@ -674,7 +697,8 @@ your-project/
 │   ├── roadmap/            # Per-feature files
 │   │   └── versions/       # Per-version files
 │   ├── sparkle-config.md   # Machine-config only: version stamp + v2 git keys
-│   ├── product.md          # Product & project context (foundation, personas, NFRs)
+│   ├── product.md          # Product & project context (foundation, personas)
+│   ├── quality.md          # Optional: the quality dimensions you hold the project to
 │   ├── standards.md        # Principles, code organization, testing, test execution
 │   ├── architecture.md     # Component structure, architecture, patterns, C4
 │   ├── technology.md       # Tech stack, external services, API, dev commands
@@ -795,7 +819,8 @@ not restated per command.
 3. Reference context files with: `Read: ${CLAUDE_PLUGIN_ROOT}/context/[file].md`
 4. Do not add a status field or a position record for it: where a task is comes from
    git (`scripts/scout-ready.sh`).
-5. Update `templates/CLAUDE-template.md` to document the new command
+5. Add its row to `CLAUDE.md`'s Commands table, with Purpose equal to its `description:`
+   (`scripts/command-table-check.sh` fails otherwise), and to `templates/CLAUDE-template.md`'s
 
 ### Adding Context Files
 
@@ -813,17 +838,9 @@ not restated per command.
 
 ### Adding Subagents
 
-1. Create methodology file in `agents/`
-2. Define in orchestrating command (e.g., `/sparkle:build`)
-3. Specify model selection in `context/model-selection-strategy.md`
-
-**Model Guidelines:**
-
-| Use Case | Model |
-|----------|-------|
-| Simple routing, structured tasks | Haiku |
-| General coding, orchestration | Sonnet |
-| Complex planning, architecture | Opus |
+Follow [`CLAUDE.md` § Adding Agents](CLAUDE.md#adding-agents): it lists the steps, and the
+scripts that fail when one is missed (a capability shape, a model-tier row). Which tier an agent
+runs at, and why, is in `context/model-selection-strategy.md`.
 
 ### Creating Agent Rules
 
@@ -881,6 +898,7 @@ Templates in `templates/` are used by `/sparkle:ignite`:
 | `CLAUDE-template.md` | Main guidance for projects using the plugin |
 | `task-template.md` | Per-task file structure (plan + live execution state) |
 | `product-template.md` | Product & project context |
+| `quality-template.md` | The shape of `.sparkle/quality.md`, the project's quality topology |
 | `sparkle-config-template.md` | Machine-config sparkle reads (version, git keys, team, E2E, glossary, Story Complete universe) |
 | `standards-template.md` | Guiding principles, code organization, testing, test execution |
 | `architecture-template.md` | Component structure, system architecture, patterns |
