@@ -12,6 +12,8 @@
 # Output is a flat, grep-friendly `KEY: value` / `SECTION ===` report. It never
 # writes to the repo and never exits non-zero — every probe is best-effort and
 # failures degrade to an empty/`(none)` value so the caller can always parse it.
+# The last section, `=== QUALITY ===`, lists the quality configs the project already has
+# (`covered: <dimension-id> <path>`), for ignite's topology step.
 #
 # Usage: bash .agent-logs/sparkle-probe.sh [metadata_branch]
 #   metadata_branch defaults to the remote HEAD branch, else `main`.
@@ -98,5 +100,70 @@ for m in package.json tsconfig.json pyproject.toml setup.py requirements.txt go.
 done
 # web/UI surface signal (for E2E offer)
 { [ -f package.json ] || q find . -maxdepth 2 -name '*.html' -not -path '*/.git/*' | grep -q .; } && echo "web_surface: likely" || echo "web_surface: unlikely"
+
+# ---- What the project already covers outside Sparkle (ROADMAP.md Phase 87 Wave 3c;
+# docs/quality-programme-design.md § 26). One `covered: <dimension-id> <path>` line per config
+# found, so ignite's topology proposal says "covered outside Sparkle by <path>" instead of
+# "nothing checks it yet". A config file says a tool is set up; it is never a reading, so this
+# only prints. File names are the tools' own documented ones (§ 26 cites each).
+echo "=== QUALITY ==="
+qfound=0
+covered() { echo "covered: $1 ${2#./}"; qfound=1; }
+has() { [ -f "$1" ] && q grep -qE "$2" "$1"; }
+lint() { covered readability-complexity "$1"; covered code-smells "$1"; }
+
+# diff-coverage: coverage.py's own files, its sections in shared ones; a jest, vitest, nyc or
+# c8 config only when it sets a threshold; Codecov's file in any of its three folders.
+for f in .coveragerc .coveragerc.toml; do [ -f "$f" ] && covered diff-coverage "$f"; done
+for f in setup.cfg tox.ini; do has "$f" '^\[coverage:' && covered diff-coverage "$f"; done
+has pyproject.toml '^\[tool\.coverage' && covered diff-coverage pyproject.toml
+for f in jest.config.js jest.config.ts jest.config.mjs jest.config.mts jest.config.cjs jest.config.cts jest.config.json; do
+  has "$f" 'coverageThreshold' && covered diff-coverage "$f"
+done
+for f in vitest.config.ts vitest.config.mts vitest.config.cts vitest.config.js vitest.config.mjs vitest.config.cjs \
+         vite.config.ts vite.config.mts vite.config.cts vite.config.js vite.config.mjs vite.config.cjs; do
+  has "$f" 'thresholds' && covered diff-coverage "$f"
+done
+for f in .nycrc .nycrc.json .nycrc.yaml .nycrc.yml nyc.config.js nyc.config.cjs nyc.config.mjs .c8rc .c8rc.json; do
+  has "$f" 'check-coverage|checkCoverage' && covered diff-coverage "$f"
+done
+has package.json '"(coverageThreshold|check-coverage|checkCoverage)"' && covered diff-coverage package.json
+for d in . dev .github; do
+  for f in codecov.yml .codecov.yml; do [ -f "$d/$f" ] && covered diff-coverage "$d/$f"; done
+done
+
+# supply-chain: Dependabot's file (only in .github/), and Renovate's file names.
+[ -f .github/dependabot.yml ] && covered supply-chain .github/dependabot.yml
+for f in renovate.json renovate.jsonc renovate.json5 .github/renovate.json .github/renovate.jsonc .github/renovate.json5 \
+         .gitlab/renovate.json .gitlab/renovate.jsonc .gitlab/renovate.json5 .renovaterc .renovaterc.json .renovaterc.jsonc .renovaterc.json5; do
+  [ -f "$f" ] && covered supply-chain "$f"
+done
+
+# readability-complexity and code-smells: a linter's config. ESLint (flat and eslintrc), Ruff,
+# flake8, Pylint, golangci-lint, RuboCop.
+for f in eslint.config.js eslint.config.mjs eslint.config.cjs eslint.config.ts eslint.config.mts eslint.config.cts \
+         .eslintrc.js .eslintrc.cjs .eslintrc.yaml .eslintrc.yml .eslintrc.json \
+         ruff.toml .ruff.toml .flake8 pylintrc .pylintrc pylintrc.toml .pylintrc.toml \
+         .golangci.yml .golangci.yaml .golangci.toml .golangci.json .rubocop.yml; do
+  [ -f "$f" ] && lint "$f"
+done
+has package.json '"eslintConfig"' && lint package.json
+has pyproject.toml '^\[tool\.(ruff|pylint)' && lint pyproject.toml
+for f in setup.cfg tox.ini; do has "$f" '^\[(flake8\]|pylint\.)' && lint "$f"; done
+
+# api-compatibility, and the api surface: an OpenAPI (or Swagger 2.0) document, found by the
+# root field the specification requires, in the first 4 KB of any JSON or YAML file.
+oas=$(q find . -maxdepth 4 \( -name .git -o -name node_modules -o -name .venv -o -name vendor \) -prune -o \
+        -type f \( -name '*.json' -o -name '*.yaml' -o -name '*.yml' \) -print | sed 's#^\./##' | LC_ALL=C sort |
+      while IFS= read -r f; do
+        head -c 4096 "$f" 2>/dev/null | grep -qE '^(openapi|swagger):|^[[:space:]]*\{?[[:space:]]*"(openapi|swagger)"[[:space:]]*:' && printf '%s\n' "$f"
+      done)
+if [ -n "$oas" ]; then
+  while IFS= read -r f; do
+    echo "surface: api $f"
+    covered api-compatibility "$f"
+  done <<< "$oas"
+fi
+[ "$qfound" = 0 ] && echo "covered: (none)"
 
 echo "=== END ==="
