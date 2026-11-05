@@ -1022,3 +1022,62 @@ Decisions the item and § 22 did not settle:
 - **Not proven.** Byte-identical output across machines rests on awk's `sin` and `cos` agreeing to
   one decimal place. The tests prove the same bytes on one machine (Git Bash here, Linux in CI),
   not between the two.
+
+## 25. The sparkle verdict (decided 2026-11-05, Wave 3c item 2a)
+
+The roadmap item "The verdict and the baseline" asked for an exit code, `0` when every chosen
+dimension is at target and fresh and `1` otherwise, and for the probe to record what a project
+already covers. § 22 did not settle how the exit code relates to the profile, or what counts.
+Marc took the recommendation on each question below, and split the item in two: **2a** (this
+section, built in 19.4.0) is the verdict; **2b** is the baseline (`templates/sparkle-probe.sh`,
+the `--propose` note, ignite's topology step), built on its own branch.
+
+Decided 2026-11-05 (Marc):
+
+- **D1. A `--verdict` flag on `scripts/quality-profile.sh`, not a new script.** Exit 0 when the
+  project sparkles, 1 when it does not, and 1 too when a task file's evidence lines or the
+  topology fail their check (their FAIL lines are printed, as without the flag); 2 is a usage
+  error. `--verdict` and `--rows` are two different questions, and asking both is a usage error.
+  The default exit stays as § 22 has it: 0 whenever the table printed. *Why:* item 1c pastes the
+  table into the trust package and `/sparkle:go` and reads exit 1 as "the evidence is bad";
+  changing the default exit would turn every hollow spoke into a pasted failure. A flag on the
+  script that already works out the rows adds no file, and the verdict cannot read the rows
+  differently from the table.
+- **D2. What counts.** A dimension is counted when its mode is `enforce` and its state is not
+  `not-applied` ("did not apply lately", § 22 D2). A counted dimension that is `below` or
+  `hollow` fails the verdict. That includes a dimension hollow by design (human-attested with no
+  attestation record yet, or a nightly, weekly or release cadence with no scheduled readings
+  file yet), with its reason shown. `advise` is never counted (§ 22 D4); `off` and `n/a` are not
+  chosen. *Why:* "at target and fresh" means what it says; a spoke the data cannot fill is not
+  met. Today QT8 refuses `enforce` on every dimension with no checker, and every human-attested
+  and every scheduled dimension in the registry has none, so the only way to meet this case
+  now is a `cadence:` override on an enforced per-phase dimension.
+- **D3. What it prints.** Only its own lines, never the table. One line per counted dimension
+  that fails, in registry order, tab-separated: `FAIL`, family, id, state, distance, note. Then
+  one closing line: `quality-profile: does not sparkle — …` (exit 1) or `quality-profile:
+  sparkles — …` (exit 0). No count of dimensions, no score. *Why:* a verdict is per dimension
+  (the programme's rule), and a family spoke is only its weakest dimension, so listing families
+  would hide which dimension to fix.
+- **D4. Usable as a CI step; not yet in the generated workflow.** A CI job runs it from the
+  project root with the metadata branch fetched:
+  ```yaml
+  - uses: actions/checkout@v4
+    with: { fetch-depth: 0 }
+  - run: git fetch origin <metadata_branch>:<metadata_branch>
+  - run: bash <sparkle>/scripts/quality-profile.sh --ref <metadata_branch> --verdict [--task .sparkle/tasks/<slug>.md]
+  ```
+  `--task` lays the PR's own task file over the branch's, as the trust package does. Adding the
+  step to the workflow `scripts/quality-ci.sh` generates is a separate roadmap item: it needs the
+  PR's task file, a full fetch, and a `--check` rule, and on a project with no measured task yet
+  it would fail every PR. *Why:* the item asked for a verdict usable as a CI step, not for the
+  generated CI to change.
+
+Further calls, not on the list above:
+
+- **My call; flagged.** A `below` dimension's row has no note, so its FAIL line's note says
+  `measured <m>, target <t>`. Every other note is the row's own.
+- **My call; flagged.** When nothing enforced applies (every chosen dimension is advise, or did
+  not apply lately), the verdict is 0, and its closing line says nothing was counted rather
+  than that every target is met.
+- **Tested in a real repo,** the same fixture as § 22's: `tests/scripts/quality-profile.test.sh`
+  V1-V13. `tests/mutants/quality-verdict.tsv` breaks each rule above.
