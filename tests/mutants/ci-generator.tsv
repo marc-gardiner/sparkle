@@ -1,0 +1,28 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 3b item 1a: each break switches off one rule scripts/quality-ci.sh enforces (QC1-QC7 of --check, the usage refusals, which dimensions it sends to CI, its two hashes, the command blocks) or the --effective cadence column it reads; the named test must go red.
+qc1-stray-file-ignored	scripts/quality-ci.sh	    || fail "QC1 files     $g: no dimension	    || true "QC1 files     $g: no dimension	tests/scripts/quality-ci
+qc1-missing-file-passes	scripts/quality-ci.sh	  fail "QC1 files     $F not found	  true "QC1 files     $F not found	tests/scripts/quality-ci
+qc2-header-ignored	scripts/quality-ci.sh	    fail "QC2 header	    true "QC2 header	tests/scripts/quality-ci
+qc2-marker-not-read	scripts/quality-ci.sh	if [ "$first" != "$MARKER" ] || [ -z "$th" ]	if false || [ -z "$th" ]	tests/scripts/quality-ci
+qc3-hand-edit-ignored	scripts/quality-ci.sh	      || fail "QC3 edited	      || true "QC3 edited	tests/scripts/quality-ci
+qc4-stale-ignored	scripts/quality-ci.sh	      || fail "QC4 stale	      || true "QC4 stale	tests/scripts/quality-ci
+qc5-unknown-ignored	scripts/quality-ci.sh	      || fail "QC5 unknown	      || true "QC5 unknown	tests/scripts/quality-ci
+qc5-registry-not-read	scripts/quality-ci.sh	    for c in "${cs[@]}"; do ALL_CHK[$c]=1; done	    true	tests/scripts/quality-ci
+qc6-dimension-ignored	scripts/quality-ci.sh	      fail "QC6 missing   $id is	      true "QC6 missing   $id is	tests/scripts/quality-ci
+qc6-checker-ignored	scripts/quality-ci.sh	[ -n "${NAMED[$c]+x}" ] || fail "QC6	[ -n "${NAMED[$c]+x}" ] || true "QC6	tests/scripts/quality-ci
+qc7-no-job-ignored	scripts/quality-ci.sh	    fail "QC7 job       $F has no project-checks	    true "QC7 job       $F has no project-checks	tests/scripts/quality-ci
+qc7-empty-job-ignored	scripts/quality-ci.sh	    fail "QC7 job       $F's project-checks job runs no	    true "QC7 job       $F's project-checks job runs no	tests/scripts/quality-ci
+crlf-not-stripped	scripts/quality-ci.sh	  text=$(tr -d '\r' < "$F")	  text=$(cat "$F")	tests/scripts/quality-ci
+no-command-allowed	scripts/quality-ci.sh	  die "give at least one of --test	  true "give at least one of --test	tests/scripts/quality-ci
+command-twice-allowed	scripts/quality-ci.sh	[ -z "${CMD[$k]+x}" ] || die "$1 given twice	true || die "$1 given twice	tests/scripts/quality-ci
+check-takes-commands	scripts/quality-ci.sh	[ "$CMDS" = 0 ] || die "--check reads	true || die "--check reads	tests/scripts/quality-ci
+per-phase-sent-to-ci	scripts/quality-ci.sh	  [ "$cad" = per-phase ] && continue	<EMPTY>	tests/scripts/quality-ci
+off-sent-to-ci	scripts/quality-ci.sh	  case "$mode" in enforce|advise) ;; *) continue ;; esac	  case "$mode" in *) ;; esac	tests/scripts/quality-ci
+checker-lines-dropped	scripts/quality-ci.sh	    for c in "${cs[@]}"; do printf '#     checker: %s\n' "$c"; done	    true	tests/scripts/quality-ci
+topology-hash-not-effective	scripts/quality-ci.sh	TOPO_HASH=$(printf '%s\n' "$eff" | sha256)	TOPO_HASH=$(printf '%s\n' "$SOURCE" | sha256)	tests/scripts/quality-ci
+body-hash-wrong	scripts/quality-ci.sh	  BODY_HASH=$(sha256 < "$tmp")	  BODY_HASH=$(printf x | sha256)	tests/scripts/quality-ci
+command-not-a-block	scripts/quality-ci.sh	    printf '%s\n' "${CMD[$1]}" | sed 's/\r$//; s/^/          /'	    printf '          %s\n' "${CMD[$1]}"	tests/scripts/quality-ci
+na-comment-dropped	scripts/quality-ci.sh	    printf '      # %s: n/a — no command given\n' "$2"	    true	tests/scripts/quality-ci
+failing-topology-writes	scripts/quality-ci.sh	if [ "$rc" != 0 ]; then	if false; then	tests/scripts/quality-ci
+cadence-override-ignored-ci	scripts/quality-topology-check.sh	"${CAD_OF[$id]:-${REG_CAD[$id]}}"	"${REG_CAD[$id]}"	tests/scripts/quality-ci
+cadence-override-ignored-topo	scripts/quality-topology-check.sh	"${CAD_OF[$id]:-${REG_CAD[$id]}}"	"${REG_CAD[$id]}"	tests/scripts/quality-topology-check
+lint-reads-cadence-as-default	scripts/taxonomy-lint.sh	read -r q_id q_mode _ _ _ q_default _; do	read -r q_id q_mode _ _ _ q_default; do	tests/scripts/taxonomy-lint-dimensions

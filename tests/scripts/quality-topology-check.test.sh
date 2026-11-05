@@ -136,7 +136,8 @@ t "effective: an entry changes only its own dimension"
 
 # --effective is what scripts/quality-evidence.sh (Wave 2 item 4) and scripts/taxonomy-lint.sh
 # T-005 (item 5) read: one tab-separated row per registry dimension — id, effective mode,
-# named|default, effective threshold, checkers, the registry's default mode.
+# named|default, effective threshold, checkers, the registry's default mode, and the effective
+# cadence, which scripts/quality-ci.sh (Wave 3b) reads.
 TAB=$(printf '\t')
 
 t "effective: with no file, one row per registry dimension, the fifteen enforce by default"
@@ -175,8 +176,18 @@ t "effective: the last field is the registry's default mode, so a raised dimensi
   expect_out "accessibility${TAB}enforce${TAB}named${TAB}0${TAB}agents/e2e-walker-agent.md,context/wcag-criteria.md${TAB}off"
   expect_out "code-security${TAB}enforce${TAB}named${TAB}0${TAB}agents/build-standards-agent.md,context/lenses/code-security.md,hooks/secrets-scan-guard.sh${TAB}enforce"
   expect_out "latency${TAB}off${TAB}default${TAB}0.85${TAB}-${TAB}off"
-  bad=$(printf '%s\n' "$OUTPUT" | awk -F'\t' 'NF != 6' | head -1)
-  [ -z "$bad" ] && _ok || _no "every row has six fields" "$bad"
+  bad=$(printf '%s\n' "$OUTPUT" | awk -F'\t' 'NF != 7' | head -1)
+  [ -z "$bad" ] && _ok || _no "every row has seven fields" "$bad"
+
+t "effective: the last field is the cadence, the file's when it sets one, else the registry's"
+  mk_topology '  - id: naming-glossary
+    mode: enforce
+    cadence: nightly'
+  run_check --effective "$Q"
+  expect_exit 0
+  expect_out "naming-glossary${TAB}enforce${TAB}named${TAB}0${TAB}context/lenses/naming-glossary.md,scripts/glossary-lint.sh${TAB}enforce${TAB}nightly"
+  expect_out "accessibility${TAB}off${TAB}default${TAB}0${TAB}agents/e2e-walker-agent.md,context/wcag-criteria.md${TAB}off${TAB}per-pr"
+  expect_out "code-security${TAB}enforce${TAB}default${TAB}0${TAB}agents/build-standards-agent.md,context/lenses/code-security.md,hooks/secrets-scan-guard.sh${TAB}enforce${TAB}per-phase"
 
 t "effective: a failing file still fails, with no rows"
   mk_topology '  - id: speed
