@@ -81,6 +81,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to 6. `sparkle-probe.test.sh` had the same `cd` shape and gets the same change. shellcheck
   SC2164 pointed at both.
 
+## [18.17.0] - 2026-11-05
+
+`/sparkle:ignite` now offers to write the project's CI workflow. It shows the file that would
+run the project's test, build and lint commands (the ones `/sparkle:build` Step 7 runs) on every
+pull request, and writes it only when you say yes. On a later run it checks the workflow and asks
+again only when the topology or the commands have moved. ROADMAP.md Phase 87, Wave 3b item 1c;
+`docs/quality-programme-design.md` § 19.
+
+### Added
+
+- **Ignite offers the CI workflow** (`context/ignite/quality-topology.md` § 4). Every time the
+  topology step runs, whatever the human answered there, it gathers the commands from where Step
+  7 takes them (`standards.md` § Test Execution Strategy, `technology.md` § Development Commands)
+  plus an install command for a fresh runner, has `scripts/quality-ci.sh` write a preview into a
+  temporary folder, and shows it. A yes writes `.github/workflows/sparkle-quality-per-pr.yml` and
+  runs `--check`; a no writes nothing and says to run `/sparkle:ignite` again; `edit` changes the
+  commands. An existing workflow is checked with `--check` and compared with the preview first, and
+  a current one asks nothing. With no test, build or lint command, ignite says what to record and
+  setup goes on. `tests/context/ignite-ci.test.sh`, `tests/mutants/ignite-ci.tsv`.
+
+### Changed
+
+- **Where the workflow is committed** (`context/ignite/ignite-flow.md` § Commit Init Writes). It is
+  project code, so it joins the init commit only when `pr_target` is `metadata_branch`, or on the
+  unprotected path's direct commit. Otherwise it is left uncommitted and the summary says to commit
+  it in a pull request to `pr_target`. The final summary gains a line for it.
+- **ROADMAP.md Phase 87, Wave 3b item 1c is done.**
+
 ## [18.15.0] - 2026-11-05
 
 A project's quality topology can now be turned into a GitHub Actions workflow, and checked
