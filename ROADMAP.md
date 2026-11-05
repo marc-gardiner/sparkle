@@ -3446,11 +3446,17 @@ and writes the workflow only after a human says yes (§ 18). Drift and parity ar
 (18.17.0, § 19): `/sparkle:doctor` C18 runs `--check`, and the verifier lists the workflow
 `run:` commands Step 7 did not run (`scripts/ci-parity.sh`, report-only).
 
-- [ ] **1b. A job per dimension, a file per cadence.** One job per `enforce` or `advise`
-      dimension at a CI cadence, each calling the same script or project command the build
-      already runs; the "not covered" lines go. First settle how a checker runs from CI: Sparkle
-      at the pinned version on the runner, each script's arguments from the pull request or the
-      schedule, an agent or lens through a model. One file per cadence
+- [ ] **1b. A job per dimension, a file per cadence. Deferred (Marc, 2026-11-05).** 28
+      dimensions have a CI cadence (10 `per-pr`, 5 `nightly`, 1 `weekly`, 12 `release`), all
+      default to `off`, and only one, `accessibility`, has any checker (the e2e walker agent
+      and `context/wcag-criteria.md`), so 1b would build CI machinery with nothing to run. The
+      generated file keeps its "not covered" lines. **Reopen when** the first CI-cadence
+      dimension gets a script checker, and design 1b against that checker
+      (`docs/quality-programme-design.md` § 17). The plan, when it reopens: one job per
+      `enforce` or `advise` dimension at a CI cadence, each calling the same script or project
+      command the build already runs; the "not covered" lines go. First settle how a checker
+      runs from CI: Sparkle at the pinned version on the runner, each script's arguments from
+      the pull request or the schedule, an agent or lens through a model. One file per cadence
       (`sparkle-quality-<cadence>.yml`), with its trigger; an `advise` job never fails the run.
       QC1 and QC6 then expect jobs. Scheduled runs use the
       [`schedule` event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows),
