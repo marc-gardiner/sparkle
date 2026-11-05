@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Tests for scripts/quality-profile.sh, the sparkle profile's rows and text table (ROADMAP.md
-# Phase 87, Wave 3c item 1a; docs/quality-programme-design.md § 22).
+# Tests for scripts/quality-profile.sh, the sparkle profile's rows, text table and verdict (ROADMAP.md
+# Phase 87, Wave 3c items 1a and 2a; docs/quality-programme-design.md §§ 22 and 25).
 #
 # The script reads the latest evidence line per dimension from the task files on the metadata
 # branch, in commit order, and phase order inside a task, and prints one row per family and per
@@ -302,3 +302,101 @@ git -C "$r3" branch -q dev
 run_qp "$r3" --ref dev --rows
 expect_exit 0
 expect_row "dimension${TAB}behaves-correctly${TAB}functional-correctness${TAB}enforce${TAB}hollow${TAB}-${TAB}-${TAB}yes${TAB}-${TAB}-${TAB}no reading"
+
+# --- --verdict (ROADMAP.md Phase 87 Wave 3c item 2a; docs/quality-programme-design.md § 25) ---
+# Exit 0 when every counted dimension (enforce, and not "did not apply lately") is met; exit 1
+# otherwise, with one FAIL line per counted dimension that is below or hollow.
+
+r=$(mk_profile_repo)
+run_qp "$r" --ref dev --verdict
+VERDICT="$OUTPUT"
+
+t "V1: the fixture does not sparkle: exit 1"
+expect_exit 1
+expect_out "does not sparkle"
+
+t "V2: one FAIL line per counted dimension that is below or hollow: family, id, state, distance, note"
+expect_row "FAIL${TAB}stays-up${TAB}observability${TAB}hollow${TAB}-${TAB}stale: 2 later task(s) recorded no reading"
+expect_row "FAIL${TAB}behaves-correctly${TAB}regression-safety${TAB}hollow${TAB}-${TAB}no reading"
+expect_row "FAIL${TAB}evidence-quality${TAB}test-effectiveness${TAB}below${TAB}0.00${TAB}measured no, target yes"
+
+t "V3: advise is not counted, even below target or hollow"
+expect_no_out "${TAB}readability-complexity${TAB}"
+expect_no_out "${TAB}supply-chain${TAB}"
+expect_no_out "${TAB}solves-real-problem${TAB}"
+
+t "V4: a dimension that did not apply lately is not counted"
+expect_no_out "${TAB}llm-security${TAB}"
+
+t "V5: a met dimension is not listed, and nothing is counted or scored"
+expect_no_out "${TAB}code-security${TAB}"
+expect_no_out "${TAB}functional-correctness${TAB}"
+expect_no_out "score"
+if printf '%s\n' "$OUTPUT" | grep -Eq '[0-9]+ (of|/) [0-9]+'; then _no "a count of dimensions appears" "$OUTPUT"; else _ok; fi
+
+t "V6: the verdict prints only its own lines: no rows, no table"
+expect_no_out "SPARKLE PROFILE"
+expect_no_out "family${TAB}"
+expect_no_out "dimension${TAB}"
+
+t "V7: the same input gives the same verdict, byte for byte"
+run_qp "$r" --ref dev --verdict
+if [ "$OUTPUT" = "$VERDICT" ]; then _ok; else _no "second run differs"; fi
+
+t "V8: without --verdict the exit stays 0 on a project that does not sparkle (1c reads exit 1 as bad evidence)"
+run_qp "$r" --ref dev
+expect_exit 0
+run_qp "$r" --ref dev --rows
+expect_exit 0
+
+# A topology whose only chosen dimension is functional-correctness, in <mode>: every other
+# dimension enforced or advised by default is turned off.
+only_fc_quality() { # only_fc_quality <file> <mode> [extra entry lines]
+  local id
+  { printf '# Quality\n\n```yaml\ndimensions:\n'
+    for id in functional-completeness regression-safety resource-use fault-tolerance observability \
+              operability code-security api-security llm-security structure-drift \
+              documentation-accuracy naming-glossary test-effectiveness process-integrity \
+              readability-complexity code-smells; do
+      printf '  - id: %s\n    mode: off\n' "$id"
+    done
+    printf '  - id: functional-correctness\n    mode: %s\n' "$2"
+    [ -z "${3:-}" ] || printf '%s\n' "$3"
+    printf '```\n'
+  } > "$1"
+}
+
+t "V9: every counted dimension met and fresh: sparkles, exit 0"
+only_fc_quality "$r/.sparkle/quality.md" enforce
+run_qp "$r" --ref dev --verdict
+expect_exit 0
+expect_out "sparkles"
+expect_no_out "FAIL"
+
+t "V10: a dimension hollow by design still fails, with its reason (a nightly cadence on an enforced one)"
+only_fc_quality "$r/.sparkle/quality.md" enforce "    cadence: nightly"
+run_qp "$r" --ref dev --verdict
+expect_exit 1
+expect_row "FAIL${TAB}behaves-correctly${TAB}functional-correctness${TAB}hollow${TAB}-${TAB}no scheduled readings file yet"
+
+t "V11: nothing enforced applies: it sparkles, and says nothing was counted"
+only_fc_quality "$r/.sparkle/quality.md" advise
+run_qp "$r" --ref dev --verdict
+expect_exit 0
+expect_out "no enforced dimension"
+
+t "V12: malformed evidence under --verdict: exit 1, with the FAIL line that names it"
+r4=$(mk_profile_repo)
+git -C "$r4" checkout -q dev
+nospec_task "$r4/.sparkle/tasks/task-e.md" "$(L 'functional-correctness | enforce | yes | pass')"
+git -C "$r4" add -A && git -C "$r4" commit -qm "task-e"
+git -C "$r4" checkout -q -
+run_qp "$r4" --ref dev --verdict
+expect_exit 1
+expect_out "QE1 shape"
+expect_out "task-e.md"
+
+t "V13: --verdict and --rows are two different questions: usage error (exit 2)"
+run_qp "$r4" --ref dev --verdict --rows
+expect_exit 2
+expect_out "--verdict"

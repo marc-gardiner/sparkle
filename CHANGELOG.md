@@ -101,6 +101,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.4.0] - 2026-11-05
+
+Sparkle can now answer one yes-or-no question a CI job can act on: does this project meet its
+target on every quality dimension it enforces, with a reading that is still fresh?
+`scripts/quality-profile.sh --verdict` exits 0 when it does and 1 when it does not, and names each
+dimension that falls short: below its target, or with no fresh reading. Dimensions that only
+advise are never counted, and nothing adds the dimensions up into a score. The profile's table
+and rows still exit 0 whatever they show.
+
+### Added
+
+- **`quality-profile.sh --verdict`** (ROADMAP.md Phase 87, Wave 3c item 2a;
+  `docs/quality-programme-design.md` § 25). Counts each `enforce` dimension that has not been
+  only skipped lately. Exit 0 prints one `sparkles` line; exit 1 prints one tab-separated line
+  per counted dimension that is below or hollow (`FAIL`, family, id, state, distance, note), then
+  a `does not sparkle` line. A dimension hollow by design (human-attested, or a scheduled cadence
+  with no readings file yet) fails, with its reason. Malformed evidence lines or a failing
+  topology are exit 1 too, with their FAIL lines; asking for `--rows` as well is a usage error
+  (exit 2). No override flag. § 25 shows the step a CI job runs; adding it to the generated
+  workflow is a new ROADMAP.md item. `tests/scripts/quality-profile.test.sh` V1-V13,
+  `tests/mutants/quality-verdict.tsv`.
+
+### Changed
+
+- **The `quality-profile.sh` header and usage line** describe `--verdict`, and say why the default
+  exit stays 0 on a project that does not sparkle (the trust package and `/sparkle:go` read exit
+  1 as bad evidence).
+
 ## [19.1.0] - 2026-11-05
 
 Sparkle can now say where a project stands against the quality targets it chose, across all its

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# The sparkle profile, as rows and a text table (ROADMAP.md Phase 87, Wave 3c item 1a;
-# docs/quality-programme-design.md § 22).
+# The sparkle profile, as rows, a text table and a verdict (ROADMAP.md Phase 87, Wave 3c items
+# 1a and 2a; docs/quality-programme-design.md §§ 22 and 25).
 #
 # A project sparkles when it meets its target on every dimension it chose. This script works
 # out, from git, where it stands: for each dimension the project chose (enforce or advise in
@@ -35,9 +35,16 @@
 # capped at 1, and cut (never rounded) to two places, so 1.00 always means met.
 #
 # Usage (from the project root, like scripts/quality-topology-check.sh):
-#   quality-profile.sh --ref <metadata_branch> [--quality <quality.md>] [--task <task-file>] [--rows]
-#     --rows   the machine rows below, for item 1b's drawing (stable; § 22 says what each is)
-#     default  the text table for the trust package and /sparkle:go (the same data)
+#   quality-profile.sh --ref <metadata_branch> [--quality <quality.md>] [--task <task-file>] [--rows | --verdict]
+#     --rows     the machine rows below, for item 1b's drawing (stable; § 22 says what each is)
+#     --verdict  does the project sparkle? (§ 25) Exit 0 when every counted dimension is met;
+#                exit 1 otherwise, with one line per counted dimension that is below or hollow:
+#                  FAIL <family> <id> <state> <distance> <note>   (tab-separated)
+#                Counted = enforce, and not "did not apply lately". Advise is never counted
+#                (§ 22 D4); a dimension hollow by design (human-attested, scheduled) fails like
+#                any other hollow one. A below dimension with no note says what was measured
+#                against what target. No count of dimensions, no score. Usable as a CI step.
+#     default    the text table for the trust package and /sparkle:go (the same data)
 #
 # Rows, tab-separated, per family in registry order: its family row, its dimension rows, its na
 # rows (dimensions in registry order):
@@ -51,8 +58,10 @@
 # An empty value is `-`. No row counts, ranks or averages anything: there is no composite score.
 #
 # There is deliberately NO override flag, per scripts/commit-guard.sh.
-# Exit 0 = printed, 1 = FAIL (a task file's evidence lines, or the topology, fail their check;
-# nothing is printed but the failure), 2 = usage/error.
+# Exit 0 = printed (with --verdict: it sparkles), 1 = FAIL (a task file's evidence lines, or the
+# topology, fail their check, and nothing is printed but the failure; with --verdict, also: it
+# does not sparkle), 2 = usage/error. Without --verdict a project that does not sparkle still
+# exits 0: item 1c reads exit 1 as bad evidence.
 
 set -uo pipefail
 export LC_ALL=C
@@ -66,18 +75,20 @@ LINES_AWK="$SCRIPT_DIR/lib/evidence-lines.awk"
 TOPO="$SCRIPT_DIR/quality-topology-check.sh"
 EVID="$SCRIPT_DIR/quality-evidence.sh"
 
-USAGE="usage: quality-profile.sh --ref <metadata_branch> [--quality <quality.md>] [--task <task-file>] [--rows]"
-REF="" QUALITY="" TASKF="" ROWS=0
+USAGE="usage: quality-profile.sh --ref <metadata_branch> [--quality <quality.md>] [--task <task-file>] [--rows | --verdict]"
+REF="" QUALITY="" TASKF="" ROWS=0 VERDICT=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --ref) [ $# -ge 2 ] || die "--ref takes a branch"; REF="$2"; shift 2 ;;
     --quality) [ $# -ge 2 ] || die "--quality takes a file"; QUALITY="$2"; shift 2 ;;
     --task) [ $# -ge 2 ] || die "--task takes a task file"; TASKF="$2"; shift 2 ;;
     --rows) ROWS=1; shift ;;
-    *) die "unknown argument '$1' — the flags are --ref, --quality, --task and --rows; there is no override. $USAGE" ;;
+    --verdict) VERDICT=1; shift ;;
+    *) die "unknown argument '$1' — the flags are --ref, --quality, --task, --rows and --verdict; there is no override. $USAGE" ;;
   esac
 done
 [ -n "$REF" ] || die "$USAGE"
+[ "$ROWS" = 0 ] || [ "$VERDICT" = 0 ] || die "--verdict and --rows are two different questions; ask one. $USAGE"
 git rev-parse --verify -q "$REF^{commit}" > /dev/null 2>&1 || die "ref '$REF' not found in this repository — run from the project root, and name the metadata branch"
 [ -z "$TASKF" ] || [ -f "$TASKF" ] || die "task file not found: $TASKF"
 
@@ -262,6 +273,33 @@ done
 
 if [ "$ROWS" = 1 ]; then
   printf '%s\n' "${OUTROWS[@]}"
+  exit 0
+fi
+
+# --- the verdict: does the project sparkle? (§ 25) ------------------------------------------
+# Only its own lines are printed: one FAIL line per counted dimension that is not met, then one
+# closing line. Nothing is counted or scored; one failing dimension is never hidden by others.
+if [ "$VERDICT" = 1 ]; then
+  vcounted=0 vfailed=0
+  for r in "${OUTROWS[@]}"; do
+    IFS=$'\t' read -r kind fam id mode state dist meas thr _ _ note <<< "$r"
+    [ "$kind" = dimension ] || continue
+    [ "$mode" = enforce ] || continue
+    [ "$state" != not-applied ] || continue
+    vcounted=1
+    [ "$state" != met ] || continue
+    [ "$note" != - ] || note="measured $meas, target $thr"
+    printf 'FAIL\t%s\t%s\t%s\t%s\t%s\n' "$fam" "$id" "$state" "$dist" "$note"
+    vfailed=1
+  done
+  if [ "$vfailed" = 1 ]; then
+    printf 'quality-profile: does not sparkle — each FAIL line is an enforced dimension below its target or with no fresh reading\n'; exit 1
+  fi
+  if [ "$vcounted" = 0 ]; then
+    printf 'quality-profile: sparkles — no enforced dimension applies, so nothing was counted\n'
+  else
+    printf 'quality-profile: sparkles — every enforced dimension is at its target, and fresh\n'
+  fi
   exit 0
 fi
 
