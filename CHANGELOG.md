@@ -74,6 +74,105 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to 6. `sparkle-probe.test.sh` had the same `cd` shape and gets the same change. shellcheck
   SC2164 pointed at both.
 
+## [18.14.0] - 2026-11-04
+
+The OWASP API and LLM security checks are now lenses, enforced by default, and a script, not
+the standards agent, decides whether a change is API or LLM work. A project can turn either
+off or down to advise in `quality.md`, and every phase's Trust Ledger now records both
+results, so the trust package shows them like the other security reading. A project with no
+`quality.md` gets the same checks as before, on the same kinds of change. ROADMAP.md Phase 87,
+Wave 2 item 6b; `docs/quality-programme-design.md` § 16.
+
+The standards agent's code-quality checks are lenses too: complexity, error handling, the
+smells, architecture, performance, 12-factor configuration, API docs and journey compliance.
+Each is a quality dimension a project can now turn off, down to advise, or up to enforce in
+`quality.md`, and each phase's Trust Ledger records its result, so the trust package shows
+every one of them. Defaults match what the agent did before: the six checks that could block
+are enforced, the two that only ever reported (complexity, the smells) are advised. A project
+with no `quality.md` is checked exactly as before. Wave 2 item 6c, § 16.
+
+Scout now refuses a plan when the project's `quality.md` enforces a dimension nothing checks,
+so a task that skips the spec meets the problem before any code is written, not after. A
+project with no `quality.md` plans exactly as before. The Hello World benchmark fixture gains
+two quality topologies a run can opt into, a small CLI and a UI plus an API; the default run is
+unchanged. The fixture then ran for real, once per side: the default topology on this release
+cost no more than on 18.13.0, the quality gate passed on all four runs, both topologies planned,
+and the trust package listed each `off` dimension as not covered. Wave 2 item 7 (7a, 7b), § 16.
+
+### Added
+
+- **`scripts/api-surface.sh`**: does the change touch an API? Yes when the task file flags
+  `REST API: Yes` or `GraphQL API: Yes`, or a changed file is an interface schema (OpenAPI,
+  Swagger, AsyncAPI, protobuf, GraphQL); yes, marked `uncertain`, when the task file cannot be
+  read. `llm-surface.sh`'s shape: exit 0, 1 or 2, and every answer prints why. No override
+  flags. `tests/scripts/api-surface.test.sh`.
+- **`scripts/lib/api-patterns.sh`**, the flag and schema patterns `api-surface.sh` and
+  `scripts/adversarial-techniques.sh` now share. The techniques' output is unchanged.
+- **Two lenses**: `context/lenses/api-security.md` (the OWASP API Security Top 10 tables in
+  `api-rest-requirements.md` and `api-graphql-requirements.md`) and
+  `context/lenses/llm-security.md` (the OWASP LLM Top 10 table in `api-llm-requirements.md`).
+- **Trust Ledger fields** `api_security` and `llm_security` (`pass`, `blocking-<N>` or `n/a`),
+  and an evidence line for each in `scripts/quality-evidence.sh`.
+- **Eight more lenses** (6c), one per § 16 dimension: `functional-completeness.md` (user journey
+  compliance), `resource-use.md` (performance), `fault-tolerance.md` (error handling),
+  `operability.md` (12-factor configuration), `readability-complexity.md` (complexity),
+  `structure-drift.md` (file organization and architecture), `code-smells.md` (library usage,
+  type safety, idioms, consistency and the smells) and `documentation-accuracy.md` (API docs
+  and integration tests), each under `context/lenses/` and named as its dimension's checker.
+- **Eight more Trust Ledger fields** (6c), copied from the agent's new `Lens results:` line:
+  `functional_completeness` and `documentation_accuracy` (`pass`, `blocking-<N>` or `n/a`),
+  `resource_use`, `fault_tolerance`, `operability` and `structure_drift` (`pass` or
+  `blocking-<N>`; their lens applies to every change, so `n/a` is refused), and
+  `readability_complexity` and `code_smells` (a count of findings). `quality-evidence.sh`
+  writes an evidence line for each; a ledger without them reads "not covered", never a pass.
+- **Two quality topologies for the Hello World fixture** (7a):
+  `benchmark/topologies/small-cli.quality.md` and `ui-api.quality.md`, each raising, lowering,
+  turning off or marking n/a the dimensions such a project would, with its reason above each
+  entry. `benchmark/harness.py` stages one as the fixture's `.sparkle/quality.md` when a run's
+  config sets `quality_topology`; unset, the default, it stages none. The commands are in
+  `benchmark/README.md` § Quality topologies.
+- **`tests/quality/fixture-topologies.test.sh`** (7a): on each topology, an `enforce` dimension
+  with no checker is refused at plan time (G16 on the fixture's no-spec task, T-005 on a spec
+  task), and an `off` dimension reads "not covered" in the evidence lines and the trust
+  package. The fixture with no topology is the control. `tests/python/test_benchmark_harness.py`
+  pins the staging.
+- **The fixture runs** (7b), recorded in `docs/quality-programme-design.md` § 16: the default
+  topology on 18.13.0 (`main`) and on this release, and each topology on this release, four
+  `claude` runs, N=1 each. Default: $7.63 → $4.23, 144 → 92 turns, 26m 53s → 12m 17s
+  (`compare.py`: `cheaper`; within the ±25–35% single-run noise, and `main`'s run had a fix loop
+  the branch's did not). Quality gate passed on all four. The runs also showed the standards
+  agent opening its lens files in only 1 of 8 dispatches, on `main` too; recorded on Phase 56.
+
+### Changed
+
+- **`api-security` and `llm-security` default to `enforce`** in `context/quality-registry.yaml`,
+  so the default topology is nine dimensions. Each lens loads only when its surface check says
+  yes. `quality-topology-check.sh --propose` no longer proposes either.
+- **`scripts/quality-lenses.sh`** takes `--task <task-file>` and the changed files and asks
+  `api-surface.sh` and `llm-surface.sh`. A lens loads when any of its surfaces says yes and is
+  skipped when all say no; a surface with no check yet still follows Wave 0 § 7.
+- **`agents/build-standards-agent.md`** passes the task file and changed files to the loader,
+  no longer runs `llm-surface.sh` itself, and reports `API security:` and `LLM security:`
+  lines. Its § 13 keeps the API documentation and test checks. 575 lines, from 582.
+- **`llm_surface`** may be `n/a`, when the project turns `llm-security` off.
+- **`tests/quality/default-gates.tsv`** pins the two dimensions' gates.
+- **Eight more defaults** (6c): `functional-completeness`, `resource-use`, `fault-tolerance`,
+  `operability`, `structure-drift` and `documentation-accuracy` default to `enforce` (their
+  section could raise a Blocker), `readability-complexity` and `code-smells` to `advise` (theirs
+  only raised Major). The default topology is fifteen enforced and two advised, and each of
+  the eight now has a unit (`count`), a threshold (`"0"`) and `agent-lens` evidence.
+  `documentation-accuracy`'s cadence is `per-phase`, the cadence its lens runs at.
+  `tests/quality/default-gates.tsv` pins the six enforced lenses (`loaded`).
+- **`agents/build-standards-agent.md`** is 371 lines, from 575: its §§ 1-6 and 8-14, the
+  maintainability smells and the API report section moved into the lenses. Step 2 is a table
+  of criterion → lens, the Blocker list drops the four the new lenses now carry, and the completion signal
+  gains a `Lens results:` line.
+- **`scripts/scout-graph-check.sh` G16** (7a): the project's quality topology
+  (`<root>/.sparkle/quality.md`, or `--quality <file>`) must pass
+  `scripts/quality-topology-check.sh`; each problem it reports is a G16 line. No `quality.md`,
+  no check. `context/scout.md` S4: a G16 failure is the human's to fix in `quality.md`, so Scout
+  stops rather than editing it.
+
 ## [18.13.0] - 2026-11-04
 
 The standards agent no longer decides what to check. Its observability, naming, security and

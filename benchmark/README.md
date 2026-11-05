@@ -115,6 +115,34 @@ never ran.
 bash scripts/hello-world-check.sh
 ```
 
+## Quality topologies (ROADMAP.md Phase 87, Wave 2 item 7)
+
+The fixture has no `.sparkle/quality.md`, so a default run gets the registry's defaults and
+stays comparable with the baselines. `benchmark/topologies/` holds two topologies a run can opt
+into: `small-cli.quality.md` (a small command-line tool) and `ui-api.quality.md` (a UI plus an
+API). Set `quality_topology` in the config and `harness.py`'s `stage()` copies that file into
+the staged fixture as `.sparkle/quality.md`, in the pinned commit, before any command runs.
+The path resolves against the repo root, like the config's other paths. Leave it out for the
+default run.
+
+After step 1 of the cost procedure, the three runs are:
+
+```
+# the default topology: config.json as copied, no quality_topology
+python benchmark/harness.py --config benchmark/config.json --label topo-default
+
+# the small CLI: add  "quality_topology": "benchmark/topologies/small-cli.quality.md"  to config.json
+python benchmark/harness.py --config benchmark/config.json --label topo-small-cli
+
+# the UI plus an API: set  "quality_topology": "benchmark/topologies/ui-api.quality.md"
+python benchmark/harness.py --config benchmark/config.json --label topo-ui-api
+```
+
+Steps 3 and 4 then take the same `<label>`. Only the default run has a baseline to compare
+against. `tests/quality/fixture-topologies.test.sh` checks both topologies without a `claude`
+run: an `enforce` dimension with no checker is refused at plan time, and an `off` one reads
+"not covered" in the trust package.
+
 ## What's still open (see ROADMAP.md Phase 14)
 
 - **`RATES` in `metrics.py` were verified on 2026-10-23** against Anthropic's

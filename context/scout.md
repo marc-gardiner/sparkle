@@ -120,6 +120,10 @@ Exit 1 means fix and re-run; never show a failing graph to the human, and never 
 is split into two tasks and both are re-measured. A dropped step with no reason (G12, G13), a
 step in neither list (G14) are fixed the same way. There is no override flag.
 
+G16 is the one failure the graph cannot fix: the project's `.sparkle/quality.md` fails its own
+check, most often because it enforces a dimension nothing checks yet (QT8). Do not edit
+`quality.md`; print the G16 lines and stop. The topology is the human's to change.
+
 On a pass the gate also prints one `note  DROPPED QUALITY STEP  <task>  <step>  <reason>` line
 for every quality step a task drops. Copy those lines into the table in S5; do not retype them.
 It then prints one `approval` line, `approval  silent` or `approval  required`, which S5 obeys.

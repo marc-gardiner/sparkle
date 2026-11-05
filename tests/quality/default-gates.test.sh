@@ -22,7 +22,7 @@ DATA="$REPO_ROOT/tests/quality/default-gates.tsv"
 
 # The default topology, docs/quality-programme-design.md § 2: the registry's default `enforce`
 # set (context/quality-registry.yaml, Wave 2 item 2). tests/scripts/quality-registry-check.test.sh
-# pins that set to today's seven, and checks each one's checkers against this file's gates.
+# pins that set to the fifteen, and checks each one's checkers against this file's gates.
 DEFAULT_DIMENSIONS=$(awk -f "$REPO_ROOT/scripts/lib/quality-registry-parse.awk" "$REPO_ROOT/context/quality-registry.yaml" |
   awk -F'\t' '$1 == "F" && $4 == "id" { id = $5 } $1 == "F" && $4 == "default_mode" && $5 == "enforce" { printf "%s ", id }')
 
@@ -235,14 +235,14 @@ t "list: the registry's default enforce set was read"
   if [ -n "${DEFAULT_DIMENSIONS// /}" ]; then _ok
   else _no "no default_mode: enforce entry read from context/quality-registry.yaml"; fi
 
-t "list: every row's dimension is one of the seven default dimensions"
+t "list: every row's dimension is one of the fifteen default dimensions"
   bad=""
   while IFS=$'\t' read -r dim _; do
     case " $DEFAULT_DIMENSIONS " in *" $dim "*) ;; *) bad="$bad $dim" ;; esac
   done < <(rows)
   if [ -z "$bad" ]; then _ok; else _no "not a default dimension:$bad"; fi
 
-t "list: each of the seven default dimensions has at least one gate"
+t "list: each of the fifteen default dimensions has at least one gate"
   bad=""
   for d in $DEFAULT_DIMENSIONS; do
     rows | awk -F'\t' -v d="$d" '$1 == d { f = 1 } END { exit !f }' || bad="$bad $d"

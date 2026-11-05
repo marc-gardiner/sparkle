@@ -4,9 +4,10 @@
 #
 # The promise: a project with no quality.md gets exactly the lenses the agent applied before
 # they were cut out of it, a project's quality.md can turn one off or down to advise, and the
-# agent never decides for itself. Most cases run against the REAL registry and topology check;
-# the surface cases use a throwaway plugin root, because no lens yet belongs to a dimension
-# that applies to only some surfaces.
+# agent never decides for itself. Most cases run against the REAL registry and topology check.
+# A lens whose dimension applies to some surfaces (api, llm) loads only when that surface's
+# fact script says yes; the § 7 cases (a surface with no fact script yet) use a throwaway
+# plugin root, because no shipped lens has one.
 
 # shellcheck source=../lib/assert.sh
 . "$ASSERT"
@@ -16,7 +17,9 @@ LOADER="$REPO_ROOT/scripts/quality-lenses.sh"
 TAB=$(printf '\t')
 
 # The lenses an unmodified project loads today, in registry order.
-DEFAULT_LENSES="context/lenses/observability.md context/lenses/code-security.md context/lenses/naming-glossary.md context/lenses/process-integrity.md"
+DEFAULT_LENSES="context/lenses/functional-completeness.md context/lenses/resource-use.md context/lenses/fault-tolerance.md context/lenses/observability.md context/lenses/operability.md context/lenses/code-security.md context/lenses/api-security.md context/lenses/llm-security.md context/lenses/readability-complexity.md context/lenses/structure-drift.md context/lenses/code-smells.md context/lenses/documentation-accuracy.md context/lenses/naming-glossary.md context/lenses/process-integrity.md"
+# Of them, the two whose section only ever raised Major load as advise (Wave 2 item 6c, § 16).
+ADVISE_LENSES="context/lenses/readability-complexity.md context/lenses/code-smells.md"
 
 # in_empty_project <loader> [args] -- run a loader from a directory with no .sparkle/quality.md.
 in_empty_project() {
@@ -52,12 +55,19 @@ t "usage: a --quality file that does not exist exits 2, never the defaults"
 
 # --- the default topology ------------------------------------------------------------------
 
-t "default: with no quality.md, exactly today's four lenses load, in registry order"
+t "default: with no quality.md and no task or files, all fourteen lenses load, in registry order"
   in_empty_project "$LOADER"
   expect_exit 0
   [ "$(loaded)" = "$DEFAULT_LENSES" ] && _ok || _no "loaded [$(loaded)], expected [$DEFAULT_LENSES]" "$OUTPUT"
   expect_out "load${TAB}context/lenses/code-security.md${TAB}code-security${TAB}enforce${TAB}applies always"
   expect_no_out "skip"
+
+t "default: the two lenses that only ever raised Major load as advise, every other as enforce"
+  in_empty_project "$LOADER"
+  got=$(printf '%s\n' "$OUTPUT" | awk -F'\t' '$1 == "load" && $4 == "advise" { printf "%s%s", s, $2; s = " " }')
+  [ "$got" = "$ADVISE_LENSES" ] && _ok || _no "advise lenses [$got], expected [$ADVISE_LENSES]" "$OUTPUT"
+  expect_out "load${TAB}context/lenses/structure-drift.md${TAB}structure-drift${TAB}enforce${TAB}applies always"
+  expect_out "load${TAB}context/lenses/documentation-accuracy.md${TAB}documentation-accuracy${TAB}enforce${TAB}applies always"
 
 t "default: only lens files are listed, never the other checkers"
   in_empty_project "$LOADER"
@@ -82,7 +92,7 @@ t "topology: a dimension set off is skipped, with its mode, and the rest still l
   run_cmd bash "$LOADER" --quality "$QF"
   expect_exit 0
   expect_out "skip${TAB}context/lenses/observability.md${TAB}observability${TAB}off${TAB}the topology sets it off"
-  [ "$(loaded)" = "context/lenses/code-security.md context/lenses/naming-glossary.md context/lenses/process-integrity.md" ] \
+  [ "$(loaded)" = "${DEFAULT_LENSES/context\/lenses\/observability.md /}" ] \
     && _ok || _no "loaded [$(loaded)]" "$OUTPUT"
 
 t "topology: n/a is skipped, its reason kept"
@@ -114,10 +124,60 @@ t "topology: the default .sparkle/quality.md in the current directory is read"
   expect_exit 0
   expect_out "skip${TAB}context/lenses/code-security.md${TAB}code-security${TAB}off"
 
-# --- surfaces (Wave 0 § 7), on a throwaway plugin root -------------------------------------
-#
-# Until the surface facts are wired in (item 6b), a lens for a dimension that applies only to
-# some surfaces fails closed for a security dimension and open for any other.
+# --- surfaces with a fact script (Wave 2 item 6b) ---------------------------------------
+
+# mk_task_file <body> -- a task file. Sets TF.
+mk_task_file() {
+  TF="$TEST_TMP/task-$RANDOM$RANDOM.md"
+  printf '# Task: t\n\n%s\n' "$1" > "$TF"
+}
+
+t "surface: a task flagging REST API: Yes loads the API lens, quoting api-surface.sh"
+  mk_task_file '**REST API**: Yes'
+  in_empty_project "$LOADER" --task "$TF" src/app.py
+  expect_exit 0
+  expect_out "load${TAB}context/lenses/api-security.md${TAB}api-security${TAB}enforce${TAB}api: api-surface: yes — 1 signal(s)"
+
+t "surface: a changed OpenAPI file loads the API lens with no flag"
+  mk_task_file 'Nothing about APIs.'
+  in_empty_project "$LOADER" --task "$TF" api/openapi.yaml
+  expect_out "load${TAB}context/lenses/api-security.md${TAB}api-security${TAB}enforce${TAB}api: api-surface: yes"
+
+t "surface: no flag and no schema skips the API lens, saying what was checked"
+  mk_task_file 'REST API: No'
+  in_empty_project "$LOADER" --task "$TF" src/app.py
+  expect_exit 0
+  expect_out "skip${TAB}context/lenses/api-security.md${TAB}api-security${TAB}enforce${TAB}api: api-surface: no — 1 changed file(s) checked"
+
+t "surface: LLM Integration: Yes loads the LLM lens, quoting llm-surface.sh"
+  mk_task_file '**LLM Integration**: Yes'
+  in_empty_project "$LOADER" --task "$TF" src/app.py
+  expect_out "load${TAB}context/lenses/llm-security.md${TAB}llm-security${TAB}enforce${TAB}llm: llm-surface: yes"
+
+t "surface: no LLM signal skips the LLM lens, and the always lenses still load"
+  mk_task_file 'A date formatter.'
+  in_empty_project "$LOADER" --task "$TF" src/app.py
+  expect_out "skip${TAB}context/lenses/llm-security.md${TAB}llm-security${TAB}enforce${TAB}llm: llm-surface: no"
+  [ "$(loaded)" = "$(printf '%s' "$DEFAULT_LENSES" | sed 's| context/lenses/api-security.md context/lenses/llm-security.md||')" ] \
+    && _ok || _no "loaded [$(loaded)]" "$OUTPUT"
+
+t "surface: a task file that cannot be read loads both security lenses (fail closed)"
+  in_empty_project "$LOADER" --task "$TEST_TMP/no-such-task.md" src/app.py
+  expect_out "load${TAB}context/lenses/api-security.md${TAB}api-security${TAB}enforce${TAB}api: api-surface: yes"
+  expect_out "load${TAB}context/lenses/llm-security.md${TAB}llm-security${TAB}enforce${TAB}llm: llm-surface: yes"
+
+t "surface: with neither a task nor files, a security lens loads, saying the check could not answer"
+  in_empty_project "$LOADER"
+  expect_out "load${TAB}context/lenses/api-security.md${TAB}api-security${TAB}enforce${TAB}applies to api; surface uncertain for api (its check could not answer: api-surface: usage:"
+
+t "surface: a dimension the topology turns off is skipped without asking its surface"
+  mk_quality '  - id: llm-security
+    mode: off'
+  mk_task_file '**LLM Integration**: Yes'
+  run_cmd bash "$LOADER" --quality "$QF" --task "$TF" src/app.py
+  expect_out "skip${TAB}context/lenses/llm-security.md${TAB}llm-security${TAB}off${TAB}the topology sets it off"
+
+# --- surfaces with no fact script yet (Wave 0 § 7), on a throwaway plugin root -------------
 
 mk_root() {
   local d
@@ -125,28 +185,42 @@ mk_root() {
   mkdir -p "$d/context/lenses" "$d/scripts/lib"
   cp "$REPO_ROOT/context/canonical-taxonomy.md" "$d/context/"
   tr -d '\r' < "$REPO_ROOT/context/quality-registry.yaml" > "$d/context/quality-registry.yaml"
-  cp "$REPO_ROOT/scripts/quality-lenses.sh" "$REPO_ROOT/scripts/quality-topology-check.sh" "$d/scripts/"
+  cp "$REPO_ROOT/scripts/quality-lenses.sh" "$REPO_ROOT/scripts/quality-topology-check.sh" \
+     "$REPO_ROOT/scripts/api-surface.sh" "$REPO_ROOT/scripts/llm-surface.sh" "$d/scripts/"
   cp "$REPO_ROOT"/scripts/lib/* "$d/scripts/lib/"
   printf '%s' "$d"
 }
 
-t "surface: a security lens that applies to some surfaces loads (fails closed)"
-  R=$(mk_root)
-  sed -i 's|    checker: \[context/api-rest-requirements.md, context/api-graphql-requirements.md\]|    checker: [context/lenses/api-security.md]|' "$R/context/quality-registry.yaml"
-  touch "$R/context/lenses/api-security.md"
-  mk_quality '  - id: api-security
-    mode: enforce'
-  in_empty_project "$R/scripts/quality-lenses.sh" --quality "$QF"
-  expect_exit 0
-  expect_out "load${TAB}context/lenses/api-security.md${TAB}api-security${TAB}enforce${TAB}applies to api; surface not checked yet, and a security dimension fails closed"
+# set_entry <root> <id> <key> <value> -- replace one field of one registry entry.
+set_entry() {
+  awk -v id="$2" -v k="$3" -v nv="$4" '/^  - id: / { cur = $3 } cur == id && $0 ~ ("^    " k ":") { print "    " k ": " nv; next } { print }' \
+    "$1/context/quality-registry.yaml" > "$1/r.new" && mv "$1/r.new" "$1/context/quality-registry.yaml"
+}
 
-t "surface: any other lens that applies to some surfaces is skipped (fails open), and says why"
+t "surface: a security lens on a surface with no check yet loads (fails closed)"
   R=$(mk_root)
-  awk '/^  - id: usability$/ { u = 1 } u && /^    checker:/ { print "    checker: [context/lenses/usability.md]"; u = 0; next } { print }' \
-    "$R/context/quality-registry.yaml" > "$R/r.new" && mv "$R/r.new" "$R/context/quality-registry.yaml"
+  set_entry "$R" api-security applies_when "[ui]"
+  touch "$R/context/lenses/api-security.md"
+  in_empty_project "$R/scripts/quality-lenses.sh" --task "$TEST_TMP/x.md" src/app.py
+  expect_exit 0
+  expect_out "load${TAB}context/lenses/api-security.md${TAB}api-security${TAB}enforce${TAB}applies to ui; surface uncertain for ui (no surface check yet), and a security dimension fails closed"
+
+t "surface: any other lens on a surface with no check yet is skipped (fails open), and says why"
+  R=$(mk_root)
+  set_entry "$R" usability checker "[context/lenses/usability.md]"
   touch "$R/context/lenses/usability.md"
   mk_quality '  - id: usability
     mode: advise'
   in_empty_project "$R/scripts/quality-lenses.sh" --quality "$QF"
   expect_exit 0
-  expect_out "skip${TAB}context/lenses/usability.md${TAB}usability${TAB}advise${TAB}applies to ui; surface not checked yet, and a non-security dimension fails open"
+  expect_out "skip${TAB}context/lenses/usability.md${TAB}usability${TAB}advise${TAB}applies to ui; surface uncertain for ui (no surface check yet), and a non-security dimension fails open"
+
+t "surface: a fact that says yes loads a non-security lens too, whatever its other surfaces"
+  R=$(mk_root)
+  set_entry "$R" latency checker "[context/lenses/latency.md]"
+  touch "$R/context/lenses/latency.md"
+  mk_quality '  - id: latency
+    mode: advise'
+  mk_task_file 'GraphQL API: Yes'
+  in_empty_project "$R/scripts/quality-lenses.sh" --quality "$QF" --task "$TF" src/app.py
+  expect_out "load${TAB}context/lenses/latency.md${TAB}latency${TAB}advise${TAB}api: api-surface: yes"

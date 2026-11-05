@@ -1,0 +1,222 @@
+#!/usr/bin/env bash
+# The Hello World fixture under two quality topologies (ROADMAP.md Phase 87, Wave 2 item 7,
+# its first part; docs/quality-programme-design.md § 16).
+#
+# benchmark/topologies/ holds two .sparkle/quality.md files for the fixture: a small CLI and a
+# UI plus an API. benchmark/harness.py stages one into the fixture when a run's config sets
+# `quality_topology`; the default run stages none. For each topology this file proves, against
+# the real registry, taxonomy and scripts:
+#
+#   - it passes scripts/quality-topology-check.sh as shipped, and Scout's gate accepts the
+#     fixture's one-task graph with it in place;
+#   - the same topology with one dimension set to `enforce` that nothing checks is refused at
+#     plan time: by scripts/scout-graph-check.sh G16 for the fixture's task, which drops spec,
+#     and by scripts/taxonomy-lint.sh T-005 for a task that keeps it;
+#   - a dimension it sets to `off` shows as "not covered" in the evidence lines and in the
+#     trust package's Not covered list (scripts/quality-evidence.sh --render).
+#
+# The fixture with no topology is the control: its off dimensions are only counted.
+
+# shellcheck source=../lib/assert.sh
+. "$ASSERT"
+
+REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+FIXTURE="$REPO_ROOT/benchmark/fixtures/hello-world"
+TOPOS="$REPO_ROOT/benchmark/topologies"
+TOPO_CHECK="$REPO_ROOT/scripts/quality-topology-check.sh"
+GRAPH_CHECK="$REPO_ROOT/scripts/scout-graph-check.sh"
+MEASURE="$REPO_ROOT/scripts/scout-measure.sh"
+LINT="$REPO_ROOT/scripts/taxonomy-lint.sh"
+QE="$REPO_ROOT/scripts/quality-evidence.sh"
+
+# flip <topology> <id> <mode> -- the topology with <id>'s mode line set to <mode>, into a temp
+# file. Sets Q. CR is stripped: a Windows checkout may give the file CRLF endings.
+flip() {
+  Q="$TEST_TMP/flipped-$RANDOM$RANDOM.md"
+  tr -d '\r' < "$1" | awk -v id="$2" -v m="$3" '
+    $0 == "  - id: " id { print; hit = 1; next }
+    hit && /^    mode:/  { print "    mode: " m; hit = 0; done = 1; next }
+    { print }
+    END { if (!done) exit 1 }' > "$Q"
+}
+
+# mk_sut [topology] -- the fixture staged the way benchmark/harness.py stages it: copied, the
+# topology (if any) written as .sparkle/quality.md, and committed. Prints the repo path.
+mk_sut() {
+  local d
+  d=$(mktemp -d "$TEST_TMP/sut.XXXXXX")
+  cp -R "$FIXTURE/." "$d/"
+  [ -z "${1:-}" ] || cp "$1" "$d/.sparkle/quality.md"
+  mkdir -p "$d/.sparkle/roadmap"
+  git -C "$d" init -q
+  git -C "$d" config user.email "test@example.invalid"
+  git -C "$d" config user.name "Sparkle Test"
+  git -C "$d" config commit.gpgsign false
+  git -C "$d" config core.autocrlf false
+  git -C "$d" add -A
+  git -C "$d" commit -qm "pinned hello-world baseline"
+  printf '%s' "$d"
+}
+
+# mk_graph <repo> -- the fixture's request as Scout plans it: one task, spec and design
+# dropped, every quality step kept, measured for real. Prints the feature file's path.
+mk_graph() {
+  local r="$1" f t d c
+  f="$r/.sparkle/roadmap/hello-world-greeting.md"
+  read -r t d c < <(bash "$MEASURE" --root "$r" hello.py test_hello.py | awk -F '\t' '$1 == "total" { print $2, $3, $4 }')
+  {
+    printf -- '---\nversion: next\nstatus: planned\ntasks:\n'
+    printf '  - slug: hello-world-greeting-arg\n    goal: add an optional --shout flag\n    blocked_by: []\n'
+    printf '    steps: [build, tests-first, verifier, standards, adversarial, verify, close]\n'
+    printf '    dropped: [spec: two files; design: no open design question]\n'
+    printf '    model: sonnet\n    effort: medium\n    est_context_tokens: 50000\n    files: [hello.py, test_hello.py]\n'
+    printf '    measured_tokens: %s\n    dependents: %s\n    covering_tests: %s\n    design_questions: 0\n' "$t" "$d" "$c"
+    printf -- 'created: 2026-11-04\n---\n\n# Hello World greeting\n'
+  } > "$f"
+  printf '%s' "$f"
+}
+
+# A spec task, for T-005 at /sparkle:spec.
+mk_spec() {
+  S="$TEST_TMP/spec-$RANDOM$RANDOM.md"
+  printf -- '---\nslug: hello-world-greeting-arg\n---\n## Specification\n\n**Work Item Type**: NFR Infrastructure\n' > "$S"
+}
+
+# A no-spec task's ## Quality Steps block, the fixture's path through /sparkle:task.
+mk_nospec() {
+  T="$TEST_TMP/nospec-$RANDOM$RANDOM.md"
+  printf -- '---\nslug: hello-world-greeting-arg\n---\n# Task: hello-world-greeting-arg\n\n## Quality Steps\n\n' > "$T"
+  printf -- '- tests-first: ran\n' >> "$T"
+  printf -- '- verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}\n' >> "$T"
+  printf -- '- standards: no Blockers {security: pass, observability: n/a — no service code, naming: 0, llm_surface: no, api_security: n/a, llm_security: n/a}\n' >> "$T"
+  printf -- '- adversarial: CLEAN (mutation 4/4 killed) {guard: pass}\n\n## Notes\n\nafter\n' >> "$T"
+}
+
+# evidence <topology|""> -- write the no-spec evidence lines with the topology, fill
+# process-integrity, and render the trust package. OUTPUT is the task file then the render.
+evidence() {
+  mk_nospec
+  local q=()
+  [ -z "$1" ] || q=(--quality "$1")
+  bash "$QE" "${q[@]}" "$T" --no-spec > /dev/null 2>&1 || { OUTPUT="evidence write failed"; STATUS=9; return; }
+  bash "$QE" --guard-exit 0 "$T" --no-spec > /dev/null 2>&1 || { OUTPUT="guard-exit failed"; STATUS=9; return; }
+  run_cmd bash "$QE" --render "$T"
+  OUTPUT="$(cat "$T")
+$OUTPUT"
+}
+
+# ---------------------------------------------------------------------------
+# The default fixture: no topology of its own
+# ---------------------------------------------------------------------------
+
+t "default: the fixture ships no quality.md, so a default run gets the registry's defaults"
+  if [ -e "$FIXTURE/.sparkle/quality.md" ]; then STATUS=1; else STATUS=0; fi
+  expect_exit 0
+
+t "default: Scout's gate passes the fixture's graph, and stays silent"
+  r=$(mk_sut)
+  f=$(mk_graph "$r")
+  run_cmd bash "$GRAPH_CHECK" --root "$r" "$f"
+  expect_exit 0
+  expect_out "approval  silent"
+  expect_no_out "G16"
+
+t "default: an off dimension is only counted, never listed as off in quality.md"
+  evidence ""
+  expect_exit 0
+  expect_out "other dimensions — off by default, not named in quality.md."
+  expect_no_out "off in quality.md."
+
+# ---------------------------------------------------------------------------
+# Each topology, as shipped
+# ---------------------------------------------------------------------------
+
+for name in small-cli ui-api; do
+  topo="$TOPOS/$name.quality.md"
+
+  t "$name: the topology passes its own check"
+    run_cmd bash "$TOPO_CHECK" "$topo"
+    expect_exit 0
+    expect_out "VERDICT: PASS"
+
+  t "$name: Scout's gate passes the fixture's graph with it staged"
+    r=$(mk_sut "$topo")
+    f=$(mk_graph "$r")
+    run_cmd bash "$GRAPH_CHECK" --root "$r" "$f"
+    expect_exit 0
+    expect_out "VERDICT: PASS"
+
+  t "$name: a spec task's T-005 reads the topology without calling it broken"
+    mk_spec
+    run_cmd bash "$LINT" --quality "$topo" "$S"
+    expect_no_out "fails scripts/quality-topology-check.sh"
+done
+
+# ---------------------------------------------------------------------------
+# An enforce dimension with no checker fails at plan time
+# ---------------------------------------------------------------------------
+
+# plan_refuses <name> <topology> <id> -- <id> flipped to enforce is refused by the topology
+# check (QT8), by Scout's gate on the fixture (G16), and by T-005 on a spec task.
+plan_refuses() {
+  local name="$1" topo="$2" id="$3"
+
+  t "$name: $id set to enforce, with no checker, fails the topology check (QT8)"
+    flip "$topo" "$id" enforce || { STATUS=9; OUTPUT="no '$id' entry to flip in $topo"; }
+    run_cmd bash "$TOPO_CHECK" "$Q"
+    expect_exit 1
+    expect_out "QT8 enforce   $id: mode is enforce, and nothing checks it yet"
+
+  t "$name: the same topology staged in the fixture fails Scout's gate (G16), before any code"
+    r=$(mk_sut "$Q")
+    f=$(mk_graph "$r")
+    run_cmd bash "$GRAPH_CHECK" --root "$r" "$f"
+    expect_exit 1
+    expect_out "G16 quality   $r/.sparkle/quality.md: QT8 enforce   $id"
+    expect_no_out "approval"
+
+  t "$name: --quality names the topology to check when it is not in the working tree"
+    r=$(mk_sut)
+    f=$(mk_graph "$r")
+    run_cmd bash "$GRAPH_CHECK" --root "$r" --quality "$Q" "$f"
+    expect_exit 1
+    expect_out "G16 quality   $Q: QT8 enforce   $id"
+
+  t "$name: a spec task against it fails T-005 at /sparkle:spec"
+    mk_spec
+    run_cmd bash "$LINT" --quality "$Q" "$S"
+    expect_exit 1
+    expect_out "T-005"
+    expect_out "fails scripts/quality-topology-check.sh"
+}
+
+plan_refuses small-cli "$TOPOS/small-cli.quality.md" platform-support
+plan_refuses ui-api "$TOPOS/ui-api.quality.md" api-compatibility
+plan_refuses ui-api "$TOPOS/ui-api.quality.md" latency
+
+t "G16: a --quality file that does not exist exits 2, never a pass with no topology"
+  r=$(mk_sut)
+  f=$(mk_graph "$r")
+  run_cmd bash "$GRAPH_CHECK" --root "$r" --quality "$TEST_TMP/nope.md" "$f"
+  expect_exit 2
+  expect_out "--quality file does not exist"
+
+# ---------------------------------------------------------------------------
+# An off dimension shows as "not covered"
+# ---------------------------------------------------------------------------
+
+t "small-cli: platform-support, off in quality.md, is not covered in the evidence and the trust package"
+  evidence "$TOPOS/small-cli.quality.md"
+  expect_exit 0
+  expect_out "  - platform-support | off | none | - | - | not covered — off in quality.md"
+  expect_out "NOT COVERED"
+  expect_out "- \`platform-support\` — off in quality.md."
+  expect_out "  - api-security | n/a | context/lenses/api-security.md | - | - | skipped — a command-line tool with no HTTP or GraphQL surface"
+
+t "ui-api: api-compatibility and ux-consistency, off in quality.md, are not covered"
+  evidence "$TOPOS/ui-api.quality.md"
+  expect_exit 0
+  expect_out "  - api-compatibility | off | none | - | - | not covered — off in quality.md"
+  expect_out "- \`api-compatibility\` — off in quality.md."
+  expect_out "- \`ux-consistency\` — off in quality.md."
+  expect_out "  - accessibility | enforce |"

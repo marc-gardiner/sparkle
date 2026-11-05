@@ -415,7 +415,7 @@ self-report.** A sample of the load-bearing ones — not the complete set, which
 
 | Gate | Fires at | Checks |
 |---|---|---|
-| `scripts/scout-graph-check.sh` | Scout, before the human approves | Scout's task graph: fields, no loops, every task under its context budget, every step kept or dropped with a reason (G1…G15) |
+| `scripts/scout-graph-check.sh` | Scout, before the human approves | Scout's task graph: fields, no loops, every task under its context budget, every step kept or dropped with a reason, and the project's `quality.md` passing its own check (G1…G16) |
 | `scripts/scout-ready.sh` | `/sparkle:go` and on demand | The plan view: each task is done, in progress, ready or blocked, read from git |
 | `scripts/taxonomy-lint.sh` | `/sparkle:spec`, `/sparkle:build` | A task file's taxonomy fields (rules T-001…T-010) |
 | `scripts/investigation-guard.sh` | Build Steps 7, 8a, 8b | A fix loop recorded a real root-cause investigation before editing, not just a re-edit, and stayed under its ceiling of applied fixes (I9) |

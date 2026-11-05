@@ -211,14 +211,15 @@ sparkle/
 │   ├── adversarial-techniques.sh # which attacks Step 8b runs (mutation, edge-case, fault-injection, contract, characterization), from the diff and task file, with the reason for each
 │   ├── spec-gate.sh             # opt-in Story Complete gate: nsm-validate over sparkle-config's universe_path (build entry, Step 7.4, task no-spec path)
 │   ├── scout-measure.sh         # Scout's script half: tokens, dependents and covering tests for a task's files (Phase 89)
-│   ├── scout-graph-check.sh     # G1…G15 over Scout's task graph: fields, budgets, blocked_by, no loops, measurements real, every step kept or dropped with a reason
+│   ├── scout-graph-check.sh     # G1…G16 over Scout's task graph: fields, budgets, blocked_by, no loops, measurements real, every step kept or dropped with a reason, the project's quality.md passing its own check
 │   ├── scout-ready.sh           # the plan view: each task done (model, tokens) / in progress (owner, step) / ready / blocked, read from git
 │   ├── closeout-usage.sh        # a close-out's usage lines: models, tokens used, Scout's estimate beside them (Phase 97)
 │   ├── scout-misses.sh          # did a task miss its budget or estimate: /sparkle:close's warning, and the numbers-only report Scout reads
 │   ├── capture-facts.sh         # the numbers half of verify's capture: Trust Ledger, guard log, fix loops, usage (Phase 101)
 │   ├── commit-guard.sh          # commit-integrity gate for /sparkle:build Step 11 and /sparkle:task's no-spec path
 │   ├── step-dropped.sh          # did Scout's approved graph drop a step, and why; /sparkle:close and /sparkle:verify ask it about verify
-│   ├── llm-surface.sh           # does the phase touch an LLM or agent (SDK import, LLM endpoint, tool loop, or declared)? The standards agent loads api-llm-requirements.md on yes
+│   ├── api-surface.sh           # does the phase touch an API (the task file's REST/GraphQL flag, or a changed interface schema)? The loader loads the api-security lens on yes
+│   ├── llm-surface.sh           # does the phase touch an LLM or agent (SDK import, LLM endpoint, tool loop, or declared)? The loader loads the llm-security lens on yes
 │   ├── worktree-setup.sh        # worktree creation, as a gate rather than an agent's free-hand git
 │   ├── pr-body-guard.sh         # PR bodies against pr-conventions.md § 1; also run by CI
 │   ├── rules-safety-guard.sh    # safety scan over user-supplied agent-rule files
@@ -231,12 +232,13 @@ sparkle/
 │   ├── reference-guard.sh       # every path the plugin's prose points at actually exists
 │   ├── quality-registry-check.sh # Q1…Q9 over context/quality-registry.yaml: closed sets, checkers exist, one owner each, one fallback
 │   ├── quality-topology-check.sh # QT1…QT8 over a project's .sparkle/quality.md against the registry; --propose for ignite; --effective for quality-evidence.sh and taxonomy-lint.sh; doctor C17
-│   ├── quality-lenses.sh        # which context/lenses/ files the standards agent reads, from the effective topology; it copies the list into its report
+│   ├── quality-lenses.sh        # which context/lenses/ files the standards agent reads, from the effective topology and the surface checks; it copies the list into its report
 │   ├── quality-evidence.sh      # one evidence line per quality dimension per phase, into the Trust Ledger (or Quality Steps); --render for the trust package (QE1…QE5)
 │   ├── structure-scan.sh        # structural measurement of a repo — Tier 0 half of the futures ledger
 │   ├── futures-ledger.sh        # appends one structural reading per closed task, reports trends
 │   ├── hello-world-check.sh     # pre-PR mechanical smoke over the Hello World benchmark fixture
 │   ├── lib/taxonomy-sets.sh     # shared reader for canonical-taxonomy.md's closed sets
+│   ├── lib/api-patterns.sh      # the API flag and schema patterns api-surface.sh and adversarial-techniques.sh share
 │   ├── lib/approved-graph.sh    # where Scout's approved graph is (tree, metadata branch, admin tip) and a task's fields in it; C6, step-dropped.sh and task-model.sh share it
 │   └── lib/*.awk                # shared strict-subset parsers: Scout's graph, a task file's phases, the quality registry
 ├── hooks/                  # PreToolUse / PostToolUse / PermissionRequest / SessionEnd hooks
@@ -327,7 +329,7 @@ The plugin spawns specialized subagents for complex work:
 The `/sparkle:build` session runs one phase's pipeline (Steps 0.4–12) itself and dispatches these; no agent dispatches another (v16.4.0 folded the build orchestrator agent into the command).
 - **TDD Agent** - Writes tests (RED) then implements (GREEN) in one warm context; on fix-loop re-entry it investigates to a root cause before editing
 - **Verifier** - Step 7 integration verification (full test suite + build + lint, plus `scripts/spec-gate.sh` when the project set a Story Complete `universe_path`), returns a structured verdict
-- **Standards Agent** - Step 8a: checks the phase diff against `agent-rules/`, the security checklist, the architecture, 12-factor/observability, API docs, the glossary, and change scope
+- **Standards Agent** - Step 8a: checks the phase diff against `agent-rules/` and the lenses `scripts/quality-lenses.sh` lists: the security checklist, the architecture, error handling, complexity and smells, performance, 12-factor/observability, API docs, journey compliance, the glossary, and change scope
 - **Adversarial Verifier** - Step 8b: attacks the finished phase — mutation-tests the diff, writes edge-case tests it must prove kill a variant; a real defect blocks, a survived mutant is logged to the Trust Ledger. Home of the per-phase mutation check
 - **Documentation** - Sparkle file updates
 

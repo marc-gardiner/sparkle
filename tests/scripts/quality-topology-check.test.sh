@@ -4,12 +4,13 @@
 #
 # quality.md says, per dimension, whether the project enforces it, only reports it, turns it
 # off, or says it does not apply. A dimension it leaves out keeps the registry's default, so a
-# project with no quality.md must get exactly what it got before the file existed: the seven
-# dimensions Sparkle has always enforced. The last block pins that against the real registry.
+# project with no quality.md must get exactly what it got before the file existed: the fifteen
+# dimensions the build already enforces and the two it only reports on (§ 16). The last block
+# pins that against the real registry.
 #
 # Every case writes a small quality.md and runs the check against the REAL registry and
 # taxonomy, so the dimensions used here (latency has no checker, accessibility has one,
-# functional-completeness has no unit) are facts about the shipped registry.
+# solves-real-problem has no unit) are facts about the shipped registry.
 
 # shellcheck source=../lib/assert.sh
 . "$ASSERT"
@@ -20,7 +21,8 @@ TEMPLATE="$REPO_ROOT/templates/quality-template.md"
 
 # The default topology, docs/quality-programme-design.md § 2, in registry order. A literal on
 # purpose: it is what a project with no quality.md must still get.
-DEFAULT_SEVEN="functional-correctness regression-safety observability code-security naming-glossary test-effectiveness process-integrity"
+DEFAULT_ENFORCE="functional-correctness functional-completeness regression-safety resource-use fault-tolerance observability operability code-security api-security llm-security structure-drift documentation-accuracy naming-glossary test-effectiveness process-integrity"
+DEFAULT_ADVISE="readability-complexity code-smells"
 
 run_check() { run_cmd bash "$CHECK_SH" "$@"; }
 
@@ -73,25 +75,26 @@ t "usage: --propose always is refused, every project already has the always dime
 # No quality.md, and the shipped template: the registry's defaults
 # ---------------------------------------------------------------------------
 
-t "no file: with no .sparkle/quality.md the project gets the registry's seven"
+t "no file: with no .sparkle/quality.md the project gets the registry's fifteen, and its two advised"
   d=$(mktemp -d "$TEST_TMP/proj.XXXXXX")
   OUTPUT=$(cd "$d" && bash "$CHECK_SH" 2>&1); STATUS=$?
   expect_exit 0
   expect_out "no .sparkle/quality.md"
-  expect_out "enforce  $DEFAULT_SEVEN"
+  expect_out "enforce  $DEFAULT_ENFORCE"
+  expect_out "advise   $DEFAULT_ADVISE"
   expect_out "VERDICT: PASS"
 
-t "no file: an empty dimensions list is the same seven"
+t "no file: an empty dimensions list is the same fifteen"
   mk_topology "  # nothing yet"
   run_check "$Q"
   expect_exit 0
   expect_out "0 entries"
-  expect_out "enforce  $DEFAULT_SEVEN"
+  expect_out "enforce  $DEFAULT_ENFORCE"
 
-t "template: the shipped template passes, and gives the seven"
+t "template: the shipped template passes, and gives the fifteen"
   run_check "$TEMPLATE"
   expect_exit 0
-  expect_out "enforce  $DEFAULT_SEVEN"
+  expect_out "enforce  $DEFAULT_ENFORCE"
   expect_out "VERDICT: PASS"
 
 t "control: a quality.md using every field passes"
@@ -127,8 +130,8 @@ t "effective: an entry changes only its own dimension"
     mode: "n/a — no model calls"'
   run_check "$Q"
   expect_exit 0
-  expect_out "enforce  functional-correctness regression-safety observability code-security accessibility test-effectiveness process-integrity"
-  expect_out "advise   availability-slo"
+  expect_out "enforce  functional-correctness functional-completeness regression-safety resource-use fault-tolerance observability operability code-security api-security accessibility structure-drift documentation-accuracy test-effectiveness process-integrity"
+  expect_out "advise   availability-slo readability-complexity code-smells"
   expect_out "n/a      llm-security — no model calls"
 
 # --effective is what scripts/quality-evidence.sh (Wave 2 item 4) and scripts/taxonomy-lint.sh
@@ -136,14 +139,16 @@ t "effective: an entry changes only its own dimension"
 # named|default, effective threshold, checkers, the registry's default mode.
 TAB=$(printf '\t')
 
-t "effective: with no file, one row per registry dimension, the seven enforce by default"
+t "effective: with no file, one row per registry dimension, the fifteen enforce by default"
   d=$(mktemp -d "$TEST_TMP/proj.XXXXXX")
   OUTPUT=$(cd "$d" && bash "$CHECK_SH" --effective 2>&1); STATUS=$?
   expect_exit 0
   [ "$(printf '%s\n' "$OUTPUT" | grep -c .)" = 53 ] && _ok || _no "expected 53 rows" "$OUTPUT"
   expect_out "regression-safety${TAB}enforce${TAB}default${TAB}0${TAB}agents/build-verifier-agent.md,context/affected-test-selection.md"
   expect_out "latency${TAB}off${TAB}default${TAB}0.85${TAB}-"
-  expect_out "functional-completeness${TAB}off${TAB}default${TAB}-${TAB}-"
+  expect_out "solves-real-problem${TAB}off${TAB}default${TAB}-${TAB}-"
+  expect_out "structure-drift${TAB}enforce${TAB}default${TAB}0${TAB}context/lenses/structure-drift.md"
+  expect_out "code-smells${TAB}advise${TAB}default${TAB}0${TAB}context/lenses/code-smells.md"
   expect_no_out "VERDICT"
 
 t "effective: a file's entries are named, with the override threshold and the full n/a reason"
@@ -325,7 +330,7 @@ t "QT5 standard: a bare none fails"
 # ---------------------------------------------------------------------------
 
 t "QT6 threshold: a threshold on a dimension the registry gives no unit fails"
-  mk_topology '  - id: functional-completeness
+  mk_topology '  - id: solves-real-problem
     mode: off
     threshold: "5"'
   run_check "$Q"
@@ -432,12 +437,13 @@ t "propose: a dimension on the surface with no checker is listed as staying off,
   expect_out "#   latency"
   expect_no_out "  - id: latency"
 
-t "propose: an API and a model call propose their two security dimensions"
+t "propose: an API and a model call propose neither security dimension, both already enforced"
   run_check --propose api,llm
   expect_exit 0
-  expect_out "  - id: api-security"
-  expect_out "  - id: llm-security"
+  expect_no_out "  - id: api-security"
+  expect_no_out "  - id: llm-security"
   expect_no_out "  - id: accessibility"
+  expect_out "#   availability-slo"
 
 t "propose: what it proposes is itself a passing quality.md"
   run_check --propose ui,api,llm,data-store
@@ -450,3 +456,5 @@ t "propose: it never proposes a dimension every project already enforces"
   run_check --propose ui,api,llm,data-store
   expect_no_out "  - id: code-security"
   expect_no_out "  - id: observability"
+  expect_no_out "  - id: api-security"
+  expect_no_out "  - id: llm-security"

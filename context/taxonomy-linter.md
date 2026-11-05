@@ -84,7 +84,7 @@ and does not block** — that split is the shipped behaviour and the script pres
 6. **T-005's dimension half asks for criteria only in a file with a `## Specification`.** A
    no-spec task has no acceptance criteria to carry one, and Scout already showed the human
    that it drops `spec`. A dimension criterion found anywhere is still checked. Only the
-   dimensions a project *raised* need one: the seven enforced by default are checked by the
+   dimensions a project *raised* need one: the fifteen enforced by default are checked by the
    build every phase and get an evidence line each (`scripts/quality-evidence.sh`), so a
    criterion for them would restate the pipeline (`docs/quality-programme-design.md` § 15).
 

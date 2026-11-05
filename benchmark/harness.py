@@ -247,6 +247,12 @@ class RunConfig:
     # §3). Empty by default: a HALT/ESCALATION is a failure unless the
     # caller explicitly says otherwise for that command.
     expected_halt_commands: frozenset = field(default_factory=frozenset)
+    # A quality topology to stage as the SUT's .sparkle/quality.md, e.g.
+    # benchmark/topologies/small-cli.quality.md (ROADMAP.md Phase 87, Wave 2
+    # item 7). None, the default, stages the fixture exactly as checked in: no
+    # quality.md, so the run gets the registry's defaults and stays comparable
+    # with the baselines.
+    quality_topology: Optional[Path] = None
 
     def run_dir(self) -> Path:
         return self.scratch_root / self.label
@@ -287,6 +293,8 @@ class RunConfig:
             kwargs["plugin_dir"] = _resolve(data["plugin_dir"])
         if data.get("settings_file"):
             kwargs["settings_file"] = _resolve(data["settings_file"])
+        if data.get("quality_topology"):
+            kwargs["quality_topology"] = _resolve(data["quality_topology"])
         for key in ("label", "model", "permission_mode", "slug", "feature_brief", "resolutions"):
             if key in data and data[key] is not None:
                 kwargs[key] = data[key]
@@ -381,6 +389,13 @@ def stage(config: RunConfig) -> Path:
         text.replace(WORKTREE_ROOT_PLACEHOLDER, str(worktree_root) + "/"),
         encoding="utf-8",
     )
+
+    # Before the pinned commit, so the topology is on the metadata branch (main)
+    # where every Sparkle command reads it from.
+    if config.quality_topology is not None:
+        if not Path(config.quality_topology).is_file():
+            raise FileNotFoundError(f"quality_topology not found: {config.quality_topology}")
+        shutil.copyfile(config.quality_topology, sut_dir / ".sparkle" / "quality.md")
 
     _run(["git", "init", "-q", "-b", "main"], cwd=sut_dir)
     _run(["git", "add", "-A"], cwd=sut_dir)

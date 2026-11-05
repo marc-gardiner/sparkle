@@ -21,9 +21,12 @@ PARSE_AWK="$REPO_ROOT/scripts/lib/quality-registry-parse.awk"
 REGISTRY="$REPO_ROOT/context/quality-registry.yaml"
 GATES_TSV="$REPO_ROOT/tests/quality/default-gates.tsv"
 
-# The default topology, docs/quality-programme-design.md § 2: today's seven enforced
-# dimensions. Pinned here as a literal on purpose: the registry is what is under test.
-DEFAULT_SEVEN="code-security functional-correctness naming-glossary observability process-integrity regression-safety test-effectiveness"
+# The default topology, docs/quality-programme-design.md § 2: the fifteen enforced dimensions
+# (today's seven; api-security and llm-security since Wave 2 item 6b; the six code-quality
+# lenses whose section could block, since 6c, § 16) and the two advised ones (the sections that
+# only raised Major). Pinned here as literals on purpose: the registry is what is under test.
+DEFAULT_ENFORCE="api-security code-security documentation-accuracy fault-tolerance functional-completeness functional-correctness llm-security naming-glossary observability operability process-integrity regression-safety resource-use structure-drift test-effectiveness"
+DEFAULT_ADVISE="code-smells readability-complexity"
 # Phase 64's five, which the registry adds as default entries, each naming its standard.
 PHASE64_FIVE="accessibility api-security availability-slo latency llm-security"
 
@@ -374,15 +377,23 @@ t "real repo: the registry passes its validator"
   expect_out "53 dimension(s)"
   expect_out "VERDICT: PASS"
 
-t "real repo: the default enforce set is exactly today's seven"
+t "real repo: the default enforce set is exactly the fifteen"
   got=$(for id in "${!MODE_OF[@]}"; do [ "${MODE_OF[$id]}" = enforce ] && echo "$id"; done | sort | tr '\n' ' ')
-  if [ "${got% }" = "$DEFAULT_SEVEN" ]; then _ok
-  else _no "default_mode: enforce on [${got% }], the default topology is [$DEFAULT_SEVEN]"; fi
+  if [ "${got% }" = "$DEFAULT_ENFORCE" ]; then _ok
+  else _no "default_mode: enforce on [${got% }], the default topology is [$DEFAULT_ENFORCE]"; fi
 
-t "real repo: no default mode is advise (an unmodified project sees no new report)"
-  got=""
-  for id in "${!MODE_OF[@]}"; do [ "${MODE_OF[$id]}" = advise ] && got="$got $id"; done
-  if [ -z "$got" ]; then _ok; else _no "default_mode: advise on:$got"; fi
+t "real repo: the default advise set is exactly the two whose section only raised Major (§ 16)"
+  got=$(for id in "${!MODE_OF[@]}"; do [ "${MODE_OF[$id]}" = advise ] && echo "$id"; done | sort | tr '\n' ' ')
+  if [ "${got% }" = "$DEFAULT_ADVISE" ]; then _ok
+  else _no "default_mode: advise on [${got% }], expected [$DEFAULT_ADVISE]"; fi
+
+t "real repo: every dimension on by default lists its own lens, or a gate that is not a lens"
+  bad=""
+  for id in $DEFAULT_ENFORCE $DEFAULT_ADVISE; do
+    [ -f "$REPO_ROOT/context/lenses/$id.md" ] || continue
+    list_items "${CHECKER_OF[$id]:-}" | grep -qxF "context/lenses/$id.md" || bad="$bad $id"
+  done
+  if [ -z "$bad" ]; then _ok; else _no "a lens file exists for these, and their checker list does not name it:$bad"; fi
 
 t "real repo: Phase 64's five each name a pinned standard, not none"
   bad=""

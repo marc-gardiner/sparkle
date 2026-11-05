@@ -8,7 +8,7 @@
 # the measured numbers really measured, and the graph free of loops.
 #
 # Usage:
-#   scout-graph-check.sh [--root <dir>] [--config <file>] <graph-file>
+#   scout-graph-check.sh [--root <dir>] [--config <file>] [--quality <file>] <graph-file>
 #   scout-graph-check.sh [--root <dir>] --drift <slug> <graph-file>
 #
 #     --root <dir>     the repository the task files live in (default: the git
@@ -17,6 +17,8 @@
 #                      (`git show <metadata_branch>:.sparkle/roadmap/<feat>.md`).
 #     --config <file>  read the context budgets from this file instead of
 #                      <root>/.sparkle/sparkle-config.md
+#     --quality <file> check this quality topology instead of
+#                      <root>/.sparkle/quality.md (G16)
 #     --drift <slug>   MODE SELECTION, not an override: re-measure one task and
 #                      report how far its files have moved since Scout measured
 #                      them. Report-only, always exit 0: nothing acts on it and
@@ -64,6 +66,13 @@
 #                    without a word, which is the thing the reasons exist to stop.
 #                    The quality steps are exempt when `build` is dropped.
 #   G15 needs-build  no quality step is kept while `build` is dropped
+#   G16 quality      the project's quality topology, when it has one, passes
+#                    scripts/quality-topology-check.sh. Its QT8 refuses a dimension
+#                    set to enforce that nothing checks, so the plan is refused before
+#                    any code is written, for a task that drops spec as for one that
+#                    keeps it (taxonomy-lint.sh T-005 asks again at /sparkle:spec). No
+#                    quality.md, nothing to check. The fix is the human's, in quality.md,
+#                    not Scout's in the graph.
 #   (verify) `verify` is dropped like any step, with a reason (G12). A dropped `verify`
 #                    is the second thing only a human may approve; see the approval line.
 # On PASS the gate also prints one `note` line per dropped quality step, and one per
@@ -93,20 +102,22 @@ die() { printf 'scout-graph-check: %s\n' "$1" >&2; exit 2; }
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TAXONOMY="$SCRIPT_DIR/../context/canonical-taxonomy.md"
 MEASURE="$SCRIPT_DIR/scout-measure.sh"
+TOPO="$SCRIPT_DIR/quality-topology-check.sh"
 DEFAULT_BUDGET=400000
 
-ROOT=""; CONFIG=""; DRIFT=""; GRAPH=""
+ROOT=""; CONFIG=""; DRIFT=""; GRAPH=""; QUALITY=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --root)   [ $# -ge 2 ] || die "--root requires a directory"; ROOT="$2"; shift 2 ;;
     --config) [ $# -ge 2 ] || die "--config requires a file"; CONFIG="$2"; shift 2 ;;
     --drift)  [ $# -ge 2 ] || die "--drift requires a task slug"; DRIFT="$2"; shift 2 ;;
-    --*) die "unknown flag '$1' — the flags are --root, --config and --drift, and this gate has no override flags" ;;
+    --quality) [ $# -ge 2 ] || die "--quality requires a file"; QUALITY="$2"; shift 2 ;;
+    --*) die "unknown flag '$1' — the flags are --root, --config, --quality and --drift, and this gate has no override flags" ;;
     *) [ -z "$GRAPH" ] || die "one graph file only (got '$GRAPH' and '$1')"; GRAPH="$1"; shift ;;
   esac
 done
 
-[ -n "$GRAPH" ] || die "usage: scout-graph-check.sh [--root <dir>] [--config <file>] [--drift <slug>] <graph-file>"
+[ -n "$GRAPH" ] || die "usage: scout-graph-check.sh [--root <dir>] [--config <file>] [--quality <file>] [--drift <slug>] <graph-file>"
 [ -f "$GRAPH" ] || die "graph file not found: $GRAPH"
 if [ -z "$ROOT" ]; then
   ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || die "not inside a git repository; pass --root"
@@ -116,6 +127,11 @@ if [ -n "$CONFIG" ]; then
   [ -f "$CONFIG" ] || die "--config file does not exist: $CONFIG"
 else
   CONFIG="$ROOT/.sparkle/sparkle-config.md"
+fi
+if [ -n "$QUALITY" ]; then
+  [ -f "$QUALITY" ] || die "--quality file does not exist: $QUALITY"
+else
+  QUALITY="$ROOT/.sparkle/quality.md"
 fi
 
 # shellcheck source=lib/taxonomy-sets.sh
@@ -406,6 +422,21 @@ for ((i = 1; i <= N; i++)); do
       || fail "G10 measured  $s: $f is ${VAL[$i:$f]}, but scout-measure.sh reports $now — copy the script's numbers, do not type them"
   done
 done
+
+# G16: the project's quality topology passes its own check. A dimension enforced
+# with nothing to check it (QT8) is refused here, when the plan is made, and not
+# after the code is written. No quality.md, nothing to check.
+if [ -f "$QUALITY" ]; then
+  qout=$(bash "$TOPO" "$QUALITY" 2>&1); qrc=$?
+  case "$qrc" in
+    0) ;;
+    1) qfails=$(printf '%s\n' "$qout" | grep '^FAIL  ') || qfails="FAIL  it failed and named no problem"
+       while IFS= read -r l; do
+         fail "G16 quality   $QUALITY: ${l#FAIL  } — fix quality.md (the human's call), not the graph"
+       done <<< "$qfails" ;;
+    *) die "scripts/quality-topology-check.sh could not run on $QUALITY (exit $qrc): $qout" ;;
+  esac
+fi
 
 # --- report -----------------------------------------------------------------
 
