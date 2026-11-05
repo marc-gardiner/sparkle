@@ -48,6 +48,10 @@ Substitutions in every prompt template on those pages:
 - **Acceptance criteria**: the graph entry's goal. Scout writes none for a no-spec task.
 - **Add a `slug: <slug>` line** to each prompt, so `hooks/dispatch-record.sh` can attribute the
   dispatch even if the agent's working directory is not on `task/<slug>`.
+- **The standards prompt's Lenses block**: run `quality-lenses.sh --inject` as
+  `build-steps/step8a-standards-check.md` § The Lenses block says, from the repo root, with the
+  same files as the diff above, and paste its whole output. `scripts/commit-guard.sh` C7 checks
+  the task commit for it, as it checks a build phase.
 - **Where the Trust Ledger note goes**: the `## Quality Steps` block below. A no-spec task has no ledger.
 
 **The task's model and effort.** Before the first dispatch, run
@@ -85,7 +89,7 @@ reading aid for the human, for `/sparkle:verify`'s capture and for the trust pac
 
 - tests-first: ran
 - verifier: PASS {tests: 12/12, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}
-- standards: no Blockers {security: pass, observability: n/a, naming: 0, llm_surface: no, api_security: n/a, llm_security: n/a, functional_completeness: n/a, resource_use: pass, fault_tolerance: pass, operability: pass, readability_complexity: 0, structure_drift: pass, code_smells: 0, documentation_accuracy: n/a}
+- standards: no Blockers {security: pass, observability: n/a, naming: 0, llm_surface: no, api_security: n/a, llm_security: n/a, resource_use: pass, fault_tolerance: pass, operability: pass, readability_complexity: 0, structure_drift: pass, code_smells: 0}
 - adversarial: CLEAN (mutation 4/5 killed; 1 survivor logged) {guard: pass}
   techniques: mutation, edge-case: always; fault-injection: not run — no changed production line handles an error; contract: src/rates_client.py (client module); characterization: not run — Technology work-item type does not exist yet (Phase 60)
 ```

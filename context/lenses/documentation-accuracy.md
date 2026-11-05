@@ -9,11 +9,15 @@
 
 ## When it applies
 
-Read `${CLAUDE_PLUGIN_ROOT}/context/api-rest-requirements.md` when `.sparkle/tasks/<slug>.md`
-says `REST API: Yes` or mentions REST endpoints, and
-`${CLAUDE_PLUGIN_ROOT}/context/api-graphql-requirements.md` when it says `GraphQL API: Yes` or
-mentions GraphQL. When it does neither, the phase has no API work: skip this lens, omit its
-report section and its summary block, and report `n/a`.
+Only when the phase is API work. A script decides that, not you: `scripts/quality-lenses.sh`
+lists this lens as `skip` unless `scripts/api-surface.sh` says yes (the task file flags
+`REST API: Yes` or `GraphQL API: Yes`, or a changed file is an interface schema), so you are
+handed this lens only for API work. Its `Lenses:` line quotes the answer. Read the checklist for
+the API it names:
+
+- a REST flag or an OpenAPI/Swagger schema → `${CLAUDE_PLUGIN_ROOT}/context/api-rest-requirements.md`
+- a GraphQL flag or a GraphQL schema → `${CLAUDE_PLUGIN_ROOT}/context/api-graphql-requirements.md`
+- both, an AsyncAPI or protobuf schema, or `uncertain` → both files
 
 ## What to check
 
@@ -71,5 +75,6 @@ API Review Summary:
 ## Result
 
 The completion signal's `Lens results:` line gives `documentation_accuracy: pass` or
-`blocking-<N>`, or `n/a` when the phase has no API work; the build session copies it into the
-Trust Ledger as `standards.documentation_accuracy`.
+`blocking-<N>`; the build session copies it into the Trust Ledger as
+`standards.documentation_accuracy`. Never `n/a`: the script already found API work. When it
+found none, this lens was not handed to you, and you leave the field out.

@@ -1829,10 +1829,13 @@ task."* So `build-code-reviewer-agent.md` today has the sub-agent decide:
 - whether a `creative/<slug>-*-user-journey.md` doc exists and should gate the review.
 
 **Seen on the fixture (2026-11-04, Phase 87 Wave 2 item 7b).** The lens loader moved the choice
-of checklist to a script, but the agent still has to open what it lists, and mostly does not:
-of 8 standards dispatches across four Hello World runs, 1 read the lens files listed as `load`,
-and the evidence lines named each lens as checker anyway (`docs/quality-programme-design.md`
-§ 16, Item 7b). Pushing the lenses into the dispatch prompt closes that.
+of checklist to a script, but the agent still had to open what it listed, and mostly did not:
+of 8 standards dispatches across four Hello World runs, 2 read every lens file listed as `load`
+in full (both re-runs the session ordered with a rewritten prompt), 1 read nearly all and 1 read
+part (both on `main`), and the evidence lines named each lens as checker anyway (`docs/quality-programme-design.md`
+§ 16, Item 7b). The lenses are now pasted into the
+standards dispatch and the paste is proven (§ 20, CHANGELOG 18.18.0). What stays open here is
+the rest of this phase: the other conditional docs below are still the agent's to load.
 
 The signals under those calls are **already structured**: the task file carries a
 `REST API: Yes` line, the plan frontmatter records task type, a user-journey doc either
@@ -3431,6 +3434,25 @@ Precondition: Wave 2.
       wrote, the same scoping `context/affected-test-selection.md` applies to choosing tests, not
       a global percentage. Flake detection, `nightly` because it re-runs the suite many times.
       Both sit beside `build-verifier-agent` or in a script gate, not in the adversarial agent.
+- [ ] **naming-glossary from the script, not the agent's count** (found 2026-11-05,
+      `docs/quality-programme-design.md` § 21). The naming lens tells the standards agent to run
+      `scripts/glossary-lint.sh`, and the agent's `Naming findings:` count is what the evidence
+      line records; on the Item 7b branch-default run the agent never ran the script and the
+      line read `0 | pass`. The checker column now names the lens, which is honest about where
+      the number came from. The fix: `scripts/quality-evidence.sh` runs `glossary-lint.sh`
+      itself over the phase's files (the glossary from `<metadata_branch>`, the
+      `glossary_enforcement` key from `sparkle-config.md`), records its RENAME count as the
+      reading, and names the script as checker again; a glossary that is not built, or
+      enforcement `off`, becomes a script's `skipped` too. Needs the metadata-branch read and a
+      decision on how the agent's own prose findings (Step 2 of the lens) are counted.
+- [ ] **A standards report agrees with itself** (found 2026-11-05, § 21). On the Item 7b
+      small-cli run the agent filed a Major under documentation-accuracy and still wrote
+      `documentation_accuracy: pass` on its `Lens results:` line, and nothing compared the two.
+      A check that does: the report's findings, each tagged with its lens, against that lens's
+      result (a Blocker under a lens whose result is `pass` fails; an advise lens's count must
+      equal its findings). The report is not on disk today, only in the dispatch's tool result,
+      so this needs `hooks/dispatch-record.sh` to keep the result (PostToolUse sees it) or the
+      session to write it, plus a fixed finding format with a lens tag, before a script can read it.
 - [ ] **Readings that change without a commit, `nightly`.** A dependency audit as a reading, not
       an agent's note (known vulnerabilities by severity, and how many versions behind latest).
       A tech-debt reading as a trend (the TODO/FIXME count, files over the size limit).
