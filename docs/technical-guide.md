@@ -460,6 +460,7 @@ merge is written once. Canonical source: [`docs/quality-programme-design.md`](qu
 flowchart LR
     Reg["context/quality-registry.yaml<br/>53 dimensions, defaults"] --> Eff
     Q[".sparkle/quality.md<br/>enforce / advise / off / n/a"] --> Eff["quality-topology-check.sh<br/>--effective"]
+    Probe["sparkle-probe.sh<br/>=== QUALITY === covered: lines"] -.->|"ignite: --propose --covered"| Q
 
     Eff --> Lint["taxonomy-lint.sh T-005<br/>a spec AC per raised dimension"]
     Eff --> G16["scout-graph-check.sh G16<br/>quality.md passes its own check"]
@@ -473,14 +474,16 @@ flowchart LR
     Prof --> TP
     Prof --> Go["/sparkle:go status"]
     Prof --> Svg["quality-profile-svg.sh<br/>radar + per-family pictures"]
+    Prof --> Verd["--verdict<br/>exit 0 sparkles / exit 1 names what falls short"]
+    Prof --> Base["ignite's last step<br/>the first profile, covered list beside it"]
 ```
 
-| Mode | Effect |
-|---|---|
-| `enforce` | Its checker runs and a failure blocks |
-| `advise` | Its checker runs and reports; it never blocks |
-| `off` | Not checked; its evidence line reads "not covered" |
-| `n/a — <reason>` | Does not apply to this project; the reason is recorded |
+| Mode | Effect | Counted by `--verdict` |
+|---|---|---|
+| `enforce` | Its checker runs and a failure blocks | Yes: fails if below target or hollow (no fresh reading) |
+| `advise` | Its checker runs and reports; it never blocks | No |
+| `off` | Not checked; its evidence line reads "not covered" | No |
+| `n/a — <reason>` | Does not apply to this project; the reason is recorded | No |
 
 With no `quality.md`, the registry's defaults apply: 15 dimensions enforced and 2 advised, the
 checks the build ran before the registry existed. `/sparkle:ignite` proposes a `quality.md` from
@@ -490,6 +493,15 @@ which runs the same test, build and lint commands as build Step 7. `/sparkle:doc
 runs `scripts/ci-parity.sh` in Step 7 (7.4a) and reports any command in the project's workflows it
 did not run; that is a report, never a gate. `quality-profile-svg.sh` writes its pictures to
 `.sparkle/.local/profile/`; no command shows them yet.
+
+On an existing codebase the probe's
+`=== QUALITY ===` section lists config files that already cover a dimension (a coverage config,
+Dependabot or Renovate, a linter, an OpenAPI document); `--propose --covered` leaves those out of
+what ignite proposes. Ignite's last step shows the first profile with that list beside it. A
+config file is never a reading, so it marks nothing as met. `quality-profile.sh --verdict` is the one
+yes-or-no answer: exit 0 when every counted `enforce` dimension meets its target with a fresh
+reading, exit 1 naming each one that does not. It can be run as a CI step; the generated workflow
+does not run it yet.
 
 ---
 

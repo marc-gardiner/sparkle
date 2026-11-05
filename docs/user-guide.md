@@ -127,6 +127,8 @@ This is a one-time setup step per project. It will:
 
 **What "quality" means for your project.** Passing tests is one kind of quality. Sparkle knows 53 kinds, called *quality dimensions*: security, accessibility, how errors are handled, how fast a page loads, and so on. `/sparkle:ignite` looks at what your project is (does it have a web page? an API? does it call an AI model?) and suggests a short list in `.sparkle/quality.md`, each one marked `enforce` (must pass), `advise` (reported, never blocks), `off`, or `n/a` with a reason. You read it and say yes or no. If you never make the file, Sparkle uses its defaults, which are the checks it has always run.
 
+If your project already has tools of its own (a test-coverage setting, Dependabot, a code linter), ignite notices them and does not suggest those again. Its last step shows your first **sparkle profile** (see [§5](#5-the-only-command-you-need-to-memorize)), with that list of tools beside it. On a new setup every row says no reading yet, because no task has been checked. That is expected.
+
 For a large existing codebase, `/sparkle:ignite` may also suggest running `/sparkle:c4` (see [§8](#8-complete-command-reference)) to build a detailed map of the system — this makes later planning much more accurate, at the cost of some upfront time.
 
 After `/sparkle:ignite` finishes, you're ready to give Sparkle its first task.
@@ -156,7 +158,7 @@ It also has a few subcommands:
 /sparkle:go cleanup       # tidy up leftover folders/branches from finished work
 ```
 
-The **sparkle profile** in `/sparkle:go status` is a table of the quality dimensions your project chose: for each one, how close the latest check came to its target, and whether that reading is recent.
+The **sparkle profile** in `/sparkle:go status` is a table of the quality dimensions your project chose: for each one, how close the latest check came to its target, and whether that reading is recent. If you want one yes-or-no answer (does every `enforce` dimension meet its target, with a recent reading?), `scripts/quality-profile.sh --verdict` gives it, and can be run as a step in your GitHub workflow.
 
 **Rule of thumb:** if you're not sure what to type next, type `/sparkle:go`.
 

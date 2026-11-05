@@ -1,6 +1,6 @@
 # Sparkle and Story Complete — User Guide
 
-**Covers:** Sparkle 19.3.0 (Claude Code plugin) · Story Complete engine 0.5.0, schema 1.21
+**Covers:** Sparkle 19.5.0 (Claude Code plugin) · Story Complete engine 0.5.0, schema 1.21
 **Updated:** 2026-11-05 for Sparkle; the Story Complete parts as of 2026-11-03
 
 This guide explains the main features of both tools, how to set each one up, how to use them together, and where each one stops. Where something is planned but not built, it says so.
@@ -1035,7 +1035,9 @@ Run once per project, from inside Claude Code in the project folder.
       │     ├─ existing → explorer agents read the tech stack, structure, patterns
       │     └─ new      → minimal Sparkle files
       ├─ create the .sparkle/ folder
-      ├─ propose .sparkle/quality.md, then offer the CI workflow (each only on yes)
+      ├─ propose .sparkle/quality.md (skipping what your own config files already cover),
+      │  then offer the CI workflow (each only on yes)
+      ├─ show the first sparkle profile, with those config files listed beside it
       └─ offers (opt-in):  C4 map (big brownfield) · E2E setup · Learner Loop setup
 ```
 
@@ -1568,12 +1570,12 @@ These are backstops, not replacements for GitHub's own branch protection or secr
 | `adversarial-techniques.sh` | Which attacks should the adversarial verifier run on this diff, and why? (not a gate) |
 | `api-surface.sh`, `llm-surface.sh` | Does this change touch an API, or an LLM or agent? (decides whether those security lenses load) |
 | `quality-registry-check.sh` | Is the quality registry sound? (Q1–Q9) |
-| `quality-topology-check.sh` | Is the project's `quality.md` valid against the registry? (QT1–QT8; `/sparkle:doctor` C17) |
+| `quality-topology-check.sh` | Is the project's `quality.md` valid against the registry? (QT1–QT8; `/sparkle:doctor` C17). With `--propose --covered`, what should ignite suggest, leaving out what a config file already covers? |
 | `quality-lenses.sh` | Which lenses does the standards agent get for this change? |
 | `quality-evidence.sh` | Write and check each phase's quality evidence lines (QE1–QE5) |
 | `quality-ci.sh` | Write the CI workflow from the topology, and check it has not drifted (QC1–QC7; `/sparkle:doctor` C18) |
 | `ci-parity.sh` | Which commands in your GitHub workflows did the build not run? (a report, never a gate) |
-| `quality-profile.sh`, `quality-profile-svg.sh` | The sparkle profile, as a table, and as pictures in `.sparkle/.local/profile/` |
+| `quality-profile.sh`, `quality-profile-svg.sh` | The sparkle profile, as a table, and as pictures in `.sparkle/.local/profile/`. `--verdict`: does every enforced dimension meet its target with a fresh reading? Exit 1 names each that does not; it can be run as a CI step |
 | `pr-body-guard.sh` | Does the PR body match the required shape? (also runs in CI) |
 | `rules-safety-guard.sh` | Is a user-supplied rule file safe? |
 | `rules-index.sh` | Build the rules index |
