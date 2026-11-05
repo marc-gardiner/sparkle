@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for scripts/ci-parity.sh, the report of the `run:` commands in a project's GitHub
 # workflows that /sparkle:build Step 7 did not run (ROADMAP.md Phase 87, Wave 3b, "Drift and
-# parity"; docs/quality-programme-design.md § 18). Report-only: exit 0 whatever it finds, 2 on
+# parity"; docs/quality-programme-design.md § 19). Report-only: exit 0 whatever it finds, 2 on
 # bad input, never 1.
 #
 # The last block checks the wiring: the verifier runs the script and copies its `ci:` line,

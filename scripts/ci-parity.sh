@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The commands a project's CI runs that /sparkle:build Step 7 did not (ROADMAP.md Phase 87,
-# Wave 3b, "Drift and parity"; docs/quality-programme-design.md § 18).
+# Wave 3b, "Drift and parity"; docs/quality-programme-design.md § 19).
 #
 # Step 7 finds its checks from standards.md, technology.md and config files, and never reads
 # .github/workflows/. So a phase can be green in the session and red on the pull request. This
