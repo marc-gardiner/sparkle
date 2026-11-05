@@ -74,6 +74,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to 6. `sparkle-probe.test.sh` had the same `cd` shape and gets the same change. shellcheck
   SC2164 pointed at both.
 
+## [18.15.0] - 2026-11-05
+
+The standards agent is now handed its lenses instead of being told to read them, and the
+commit guard proves it got them. On the Hello World runs, none of the six standards dispatches
+sent with the stock prompt read every lens it listed, yet each report said `pass` for every
+lens. Now the session pastes the lens text into the dispatch, a hook re-hashes what was sent,
+and a phase commit is refused when the last standards dispatch did not carry every lens. An
+evidence line no longer says `pass` for a lens the agent never had. Every project that keeps
+the standards step gets this new refusal; a normal run passes it.
+
+### Added
+
+- **`scripts/quality-lenses.sh --inject`.** After the usual list, it prints each `load` lens's
+  text between `=== LENS <id> sha256:<hash> ===` and `=== END LENS <id> ===`, for the session
+  to paste. The format, the canonical text and the hash live in the new
+  `scripts/lib/lens-block.sh`, shared by the loader, the hook, the guard and the evidence
+  script. `docs/quality-programme-design.md` § 17.
+- **The dispatch record says which lenses were sent.** `hooks/dispatch-record.sh` re-hashes
+  each lens block in a dispatch prompt and adds a fifth field, `lenses=<id>:<hash>:ok` (or
+  `:altered` when the text no longer matches its header). A dispatch with no blocks keeps the
+  four-field line.
+- **commit-guard C7 lenses-delivered.** Wherever C6 demands the standards agent, the guard runs
+  the loader on the commit's own files and task file and refuses the commit unless the last
+  standards dispatch of the phase carried every `load` lens at its file's hash. Each refusal
+  names the lens and the fix: paste `quality-lenses.sh --inject`'s output, unedited, and
+  dispatch again. No override.
+
+### Changed
+
+- **Step 8a pastes the lenses; the agent no longer reads them.** The standards prompt
+  (`context/build-steps/step8a-standards-check.md`, and the no-spec path through
+  `context/task-quality-steps.md`) gains a `## Lenses` section holding the loader's whole
+  `--inject` output. The agent's Step 0.5 now applies every lens its prompt carries, reads no
+  lens file, and its report adds `Lenses applied:`, one result per lens it was given.
+- **An undelivered lens is not a pass.** `scripts/quality-evidence.sh` writes
+  `not covered — lens not delivered to the agent` instead of `pass` for a lens the last
+  standards dispatch did not carry at its file's hash. A `fail` is kept.
+- **`tests/quality/default-gates.tsv`'s `loaded` rows** now point at Step 8a, which runs the
+  loader, instead of the agent file, which no longer does. No row was removed.
+
 ## [18.14.0] - 2026-11-04
 
 The OWASP API and LLM security checks are now lenses, enforced by default, and a script, not

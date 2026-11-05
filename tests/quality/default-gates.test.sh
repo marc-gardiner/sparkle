@@ -270,7 +270,17 @@ for mode in spec no-spec; do
 
   t "C6 ($mode): passes once every pinned worker has a dispatch on record"
     repo=$(cat "$TEST_TMP/c6-$mode.repo" 2>/dev/null)
-    for w in $pinned; do printf '%s\t%s\t%s\n' "$(date +%s)" "$w" demo >> "$repo/.git/sparkle-dispatches.log"; done
+    # A standards dispatch also carries every lens, unedited, as the hook records a normal
+    # run's (commit-guard C7, docs/quality-programme-design.md § 17).
+    lenses=$(. "$REPO_ROOT/scripts/lib/lens-block.sh"
+      for f in "$REPO_ROOT"/context/lenses/*.md; do i="${f##*/}"; printf '%s:%s:ok,' "${i%.md}" "$(lens_hash_file "$f")"; done)
+    for w in $pinned; do
+      if [ "$w" = build-standards-agent ]; then
+        printf '%s\t%s\t%s\t\tlenses=%s\n' "$(date +%s)" "$w" demo "${lenses%,}" >> "$repo/.git/sparkle-dispatches.log"
+      else
+        printf '%s\t%s\t%s\n' "$(date +%s)" "$w" demo >> "$repo/.git/sparkle-dispatches.log"
+      fi
+    done
     run_cmd bash "$REPO_ROOT/scripts/commit-guard.sh" "$repo" HEAD
     expect_exit 0
 done

@@ -13,6 +13,10 @@
 #   result is pass or fail (measured against threshold), pending (process-integrity, until
 #   Step 12 fills it), `skipped — <reason>` (n/a, or a step Scout dropped), or
 #   `not covered — <reason>` (off, no reading recorded, or no checker that reports per phase).
+#   A lens's `pass` also needs the lens to have reached the agent (§ 17): when the last standards
+#   dispatch the hook logged since HEAD (the phase's base commit; this runs before the phase is
+#   committed) did not carry the lens at its file's hash, the line reads
+#   `not covered — lens not delivered to the agent`. A fail is kept: it is a finding either way.
 #
 # Which dimensions: every one .sparkle/quality.md names, plus every one whose registry default
 # is not off (fifteen enforced and two advised by default), in registry order, read from
@@ -55,6 +59,8 @@ fail_now() { printf 'quality-evidence: FAIL — %s\n' "$1" >&2; exit 1; }
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TOPO="$SCRIPT_DIR/quality-topology-check.sh"
+# shellcheck source=lib/lens-block.sh
+. "$SCRIPT_DIR/lib/lens-block.sh"
 TAXONOMY="$SCRIPT_DIR/../context/canonical-taxonomy.md"
 
 ACTION=write QUALITY="" GEXIT="" TASK="" WHERE=""
@@ -257,6 +263,29 @@ measure() { # <id> <threshold>; returns 1 when the table has no row for <id>
   return 0
 }
 
+# lens_given <checkers> -- 0 when none of <checkers> is a lens, or the last standards dispatch
+# logged for this task since HEAD carried that lens at its file's hash (§ 17). The record is
+# read once: the log is <git common dir>/sparkle-dispatches.log of the task file's repo, the
+# slug is the task file's name.
+LENS_REC="" LENS_REC_READ=0
+lens_given() {
+  local p lens="" dir common since id
+  for p in ${1//,/ }; do [[ "$p" == context/lenses/* ]] && { lens="$p"; break; }; done
+  [ -n "$lens" ] || return 0
+  if [ "$LENS_REC_READ" = 0 ]; then
+    LENS_REC_READ=1
+    dir=$(cd "$(dirname "$TASK")" && pwd)
+    if common=$(git -C "$dir" rev-parse --git-common-dir 2>/dev/null); then
+      case "$common" in /*|[A-Za-z]:*) ;; *) common="$dir/$common" ;; esac
+      since=$(git -C "$dir" log -1 --format=%ct HEAD 2>/dev/null) || since=0
+      LENS_REC=$(lens_last_standards "$common/sparkle-dispatches.log" "$(basename "$TASK" .md)" "${since:-0}") || LENS_REC=""
+    fi
+  fi
+  id="${lens##*/}"; id="${id%.md}"
+  case ",$LENS_REC," in *",$id:$(lens_hash_file "$SCRIPT_DIR/../$lens"):"*) return 0 ;; esac
+  return 1
+}
+
 # insert <line> <0 before | 1 after> <file of lines>
 insert_at() {
   local tmp; tmp=$(mktemp "${TMPDIR:-/tmp}/qe.XXXXXX") || die "cannot make a temp file"
@@ -309,6 +338,7 @@ write)
         if ! measure "$id" "$thr"; then
           C="$first" M=- R="not covered — no per-phase reading is recorded for it yet"
         fi
+        if [ "$R" = pass ] && ! lens_given "$chk"; then M=- R="not covered — lens not delivered to the agent"; fi
         LINES+=("$id | $base | $C | $M | $thr | $R") ;;
     esac
   done <<< "$eff"

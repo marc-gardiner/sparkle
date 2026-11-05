@@ -533,9 +533,28 @@ mk_build() {
 }
 
 # log_dispatch <repo> <agent> <slug> [epoch] — what the hook writes. The epoch defaults to
-# now, which is after every fixture commit, so it falls inside the phase being checked.
+# now, which is after every fixture commit, so it falls inside the phase being checked. A
+# standards dispatch also carries every lens file, unedited, as a normal run's does (C7 below).
+CG_ROOT=$(cd "$(dirname "$GUARD")/.." && pwd)
+# shellcheck source=../../scripts/lib/lens-block.sh
+. "$CG_ROOT/scripts/lib/lens-block.sh"
+# lens_field_except <id>... -- the lenses= field the hook writes when every lens file was
+# pasted unedited, leaving out the ids named.
+lens_field_except() {
+  local f id out="" skip=" $* "
+  for f in "$CG_ROOT"/context/lenses/*.md; do
+    id="${f##*/}"; id="${id%.md}"
+    case "$skip" in *" $id "*) continue ;; esac
+    out="${out:+$out,}$id:$(lens_hash_file "$f"):ok"
+  done
+  printf 'lenses=%s' "$out"
+}
 log_dispatch() {
-  printf '%s\t%s\t%s\n' "${4:-$(date +%s)}" "$2" "$3" >> "$1/.git/sparkle-dispatches.log"
+  if [ "$2" = build-standards-agent ]; then
+    printf '%s\t%s\t%s\t\t%s\n' "${4:-$(date +%s)}" "$2" "$3" "$(lens_field_except)" >> "$1/.git/sparkle-dispatches.log"
+  else
+    printf '%s\t%s\t%s\n' "${4:-$(date +%s)}" "$2" "$3" >> "$1/.git/sparkle-dispatches.log"
+  fi
 }
 
 # mk_fast <slug> <dropped-line> � a repo on task/<slug> whose task file is a no-spec task's
@@ -927,6 +946,156 @@ t "C6 no-spec: a feature/ branch with no Implementation Roadmap is still untouch
   git -C "$F14" add -A; git -C "$F14" commit -qm t
   run_guard "$F14"
   expect_exit 0
+
+# --- C7 lenses-delivered (docs/quality-programme-design.md § 17) ---------------------------
+#
+# The standards agent used to be told to read its lens files; on the stock prompt, none of six
+# dispatches read every one, and its report still said `pass` for each. Now the session pastes
+# `scripts/quality-lenses.sh --inject` into the dispatch, hooks/dispatch-record.sh records each
+# pasted lens's hash, and C7 refuses the phase commit unless the LAST standards dispatch of the
+# phase carried every lens the loader lists as `load`, at the hash of the file on disk.
+
+# log_raw <repo> <agent> <slug> <epoch> <fifth field> -- one hook line, written as given.
+log_raw() { printf '%s\t%s\t%s\t\t%s\n' "$4" "$2" "$3" "$5" >> "$1/.git/sparkle-dispatches.log"; }
+# log_others <repo> <slug> -- the three workers other than standards, now.
+log_others() {
+  local w
+  for w in build-tdd-agent build-verifier-agent build-adversarial-verifier-agent; do log_dispatch "$1" "$w" "$2"; done
+}
+
+t "C7: a standards dispatch that carried no lens text fails, naming each lens and the fix"
+  L1=$(mk_build task/demo)
+  log_others "$L1" demo
+  log_raw "$L1" build-standards-agent demo "$(date +%s)" ""
+  run_guard "$L1"
+  expect_exit 1
+  expect_out "C7 lenses-delivered: lens code-security (context/lenses/code-security.md) was not in the last standards dispatch recorded for demo in this phase"
+  expect_out "lens operability"
+  expect_out "paste the output of scripts/quality-lenses.sh --inject into the standards prompt"
+  expect_no_out "C6 workers-dispatched"
+
+t "C7: with every lens pasted at its file's hash, it passes"
+  L2=$(mk_build task/demo)
+  for w in $WORKERS6; do log_dispatch "$L2" "$w" demo; done
+  run_guard "$L2"
+  expect_exit 0
+  expect_no_out "C7"
+
+t "C7: one lens left out fails and names only that lens"
+  L3=$(mk_build task/demo)
+  log_others "$L3" demo
+  log_raw "$L3" build-standards-agent demo "$(date +%s)" "$(lens_field_except operability)"
+  run_guard "$L3"
+  expect_exit 1
+  expect_out "C7 lenses-delivered: lens operability "
+  expect_no_out "lens code-security"
+
+t "C7: a lens pasted with different text fails, and says the text differs"
+  L4=$(mk_build task/demo)
+  log_others "$L4" demo
+  log_raw "$L4" build-standards-agent demo "$(date +%s)" "$(lens_field_except operability),operability:$(printf 'edited\n' | lens_canon | _lens_sha256):altered"
+  run_guard "$L4"
+  expect_exit 1
+  expect_out "C7 lenses-delivered: lens operability reached the last standards dispatch for demo with different text"
+  expect_out "paste scripts/quality-lenses.sh --inject's output unedited"
+
+t "C7: the last standards dispatch counts -- an earlier one that carried the lenses does not cover it"
+  L5=$(mk_build task/demo)
+  log_others "$L5" demo
+  now=$(date +%s)
+  log_raw "$L5" build-standards-agent demo "$now" "$(lens_field_except)"
+  log_raw "$L5" build-standards-agent demo "$now" ""
+  run_guard "$L5"
+  expect_exit 1
+  expect_out "C7 lenses-delivered: lens code-security "
+
+t "C7: lenses pasted before this phase began do not count"
+  L6=$(mk_phases task/demo)
+  for w in build-tdd-agent build-verifier-agent build-adversarial-verifier-agent; do log_dispatch "$L6" "$w" demo "$T2"; done
+  log_raw "$L6" build-standards-agent demo "$T0" "$(lens_field_except)"
+  log_raw "$L6" build-standards-agent demo "$T2" ""
+  run_guard "$L6"
+  expect_exit 1
+  expect_out "C7 lenses-delivered: lens code-security "
+
+t "C7: a lens the project's quality.md turns off is not demanded"
+  L7=$(mk_build task/demo)
+  mkdir -p "$L7/.sparkle"
+  printf '# Quality\n\n```yaml\ndimensions:\n  - id: observability\n    mode: off\n```\n' > "$L7/.sparkle/quality.md"
+  git -C "$L7" add -A; git -C "$L7" commit -qm "phase 1: quality"
+  log_others "$L7" demo
+  log_raw "$L7" build-standards-agent demo "$(date +%s)" "$(lens_field_except observability)"
+  run_guard "$L7"
+  expect_exit 0
+
+t "C7: the phase's own files reach the loader -- an API schema demands the API lens"
+  L8=$(mk_build task/demo)
+  printf 'openapi: 3.0.0\n' > "$L8/openapi.yaml"
+  git -C "$L8" add -A; git -C "$L8" commit -qm "phase 2: api"
+  log_others "$L8" demo
+  log_raw "$L8" build-standards-agent demo "$(date +%s)" "$(lens_field_except api-security)"
+  run_guard "$L8"
+  expect_exit 1
+  expect_out "C7 lenses-delivered: lens api-security "
+  # control: the same phase with no API file does not ask for it
+  L8b=$(mk_build task/demo)
+  printf 'x\n' > "$L8b/notes.txt"
+  git -C "$L8b" add -A; git -C "$L8b" commit -qm "phase 2: notes"
+  log_others "$L8b" demo
+  log_raw "$L8b" build-standards-agent demo "$(date +%s)" "$(lens_field_except api-security llm-security)"
+  run_guard "$L8b"
+  expect_exit 0
+
+t "C7: with no standards dispatch in the phase, C6 refuses it and C7 adds nothing"
+  L9=$(mk_build task/demo)
+  log_others "$L9" demo
+  run_guard "$L9"
+  expect_exit 1
+  expect_out "no dispatch of build-standards-agent"
+  expect_no_out "C7"
+
+t "C7: a quality.md that fails its own check refuses, with the fix"
+  L10=$(mk_build task/demo)
+  mkdir -p "$L10/.sparkle"
+  printf '# Quality\n\n```yaml\ndimensions:\n  - id: speed\n    mode: enforce\n```\n' > "$L10/.sparkle/quality.md"
+  git -C "$L10" add -A; git -C "$L10" commit -qm "phase 1: quality"
+  for w in $WORKERS6; do log_dispatch "$L10" "$w" demo; done
+  run_guard "$L10"
+  expect_exit 1
+  expect_out "C7 lenses-delivered: scripts/quality-lenses.sh could not list this phase's lenses (exit 1"
+
+t "C7 no-spec: a kept standards step demands the lenses"
+  L11=$(mk_fast demo "")
+  log_others "$L11" demo
+  log_raw "$L11" build-standards-agent demo "$(date +%s)" ""
+  run_guard "$L11"
+  expect_exit 1
+  expect_out "C7 lenses-delivered: lens code-security "
+
+t "C7 no-spec: standards dropped with a reason demands no lenses, even if it was dispatched"
+  L12=$(mk_fast demo "[standards: a docs-only change]")
+  log_others "$L12" demo
+  log_raw "$L12" build-standards-agent demo "$(date +%s)" ""
+  run_guard "$L12"
+  expect_exit 0
+
+t "C7: the real hook, sent the real loader's --inject output, records what C7 accepts"
+  if ! command -v jq >/dev/null 2>&1; then _ok; else
+    L13=$(mk_build task/demo)
+    log_others "$L13" demo
+    { printf 'slug: demo\n\n## Files Changed\n.sparkle/tasks/demo.md\n\n'
+      (cd "$L13" && bash "$CG_ROOT/scripts/quality-lenses.sh" --inject --task .sparkle/tasks/demo.md .sparkle/tasks/demo.md); } > "$TEST_TMP/l13-prompt.txt"
+    jq -cn --rawfile p "$TEST_TMP/l13-prompt.txt" --arg c "$L13" \
+      '{hook_event_name:"PostToolUse", tool_name:"Agent", cwd:$c, tool_input:{subagent_type:"sparkle:build-standards-agent", prompt:$p}, tool_response:{}}' \
+      | (cd "$L13" && bash "$CG_ROOT/hooks/dispatch-record.sh")
+    run_guard "$L13"
+    expect_exit 0
+    expect_no_out "C7"
+  fi
+
+t "C7: it has no override -- --skip-lenses is rejected, not honoured"
+  run_guard "$L1" --skip-lenses
+  expect_exit 2
 
 # === Bug-hunt regression cases ============================================
 # Moved here from tests/bug-hunt/ (ROADMAP.md Phase 54). Each BUG-id is a

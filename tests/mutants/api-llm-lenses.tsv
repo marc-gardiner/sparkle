@@ -17,4 +17,4 @@ llm-na-refused	scripts/quality-evidence.sh	            llm-security) R="skipped 
 api-row-dropped	scripts/quality-evidence.sh	    api-security) C=context/lenses/api-security.md; step=standards; field=standards.api_security ;;	<EMPTY>	tests/scripts/quality-evidence
 propose-enforced	scripts/quality-topology-check.sh	    [ "${REG_MODE[$id]}" = enforce ] && continue	    :	tests/scripts/quality-topology-check
 llm-lens-unregistered	context/quality-registry.yaml	    checker: [context/lenses/llm-security.md, context/api-llm-requirements.md, scripts/llm-surface.sh]	    checker: [context/api-llm-requirements.md, scripts/llm-surface.sh]	tests/quality/default-gates
-agent-no-loader	agents/build-standards-agent.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-lenses.sh --task	the lens list --task	tests/quality/default-gates
+agent-no-loader	context/build-steps/step8a-standards-check.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-lenses.sh --inject --task	the lens list --inject --task	tests/quality/default-gates
