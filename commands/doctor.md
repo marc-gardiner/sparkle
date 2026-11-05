@@ -312,8 +312,8 @@ Checks the CI file Sparkle generates from the topology, as C11 checks
 and 18, `docs/quality-programme-design.md`).
 
 - Use Glob for `.github/workflows/sparkle-quality-*.yml`. None → **ℹ INFO**, `no generated CI
-  yet — scripts/quality-ci.sh writes it`. Until `/sparkle:ignite` runs the generator, no file
-  is the normal state, not drift.
+  yet — /sparkle:ignite offers it`. No file is not drift: ignite writes it only after a human
+  says yes, and a no is a valid answer.
 - Any found → script-backed; run it from the project root and report its output:
   ```bash
   bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-ci.sh --check
@@ -352,7 +352,7 @@ SPARKLE DOCTOR
   C15 pre-rename E2E paths ........... GREEN
   C16 mutation config ................ ℹ INFO  (no mutation baseline established)
   C17 quality topology ............... ℹ INFO  (no quality.md — the registry's defaults apply: 15 enforced, 2 advised)
-  C18 generated CI ................... ℹ INFO  (no generated CI yet — scripts/quality-ci.sh writes it)
+  C18 generated CI ................... ℹ INFO  (no generated CI yet — /sparkle:ignite offers it)
 
 DOCTOR: 6 green, 2 yellow, 1 red
 ```

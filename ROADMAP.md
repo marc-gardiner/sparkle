@@ -3440,8 +3440,10 @@ Precondition: Wave 2.
 Precondition: Wave 2. Item 1 is split in three (`docs/quality-programme-design.md` § 17). 1a is
 done (18.15.0): `scripts/quality-ci.sh` writes `.github/workflows/sparkle-quality-per-pr.yml`,
 whose one job runs Step 7's commands, lists each dimension set to run in CI as "not covered",
-and carries the topology hash; `--check` is its validator (QC1-QC7). Drift and parity are done
-(18.18.0, § 18): `/sparkle:doctor` C18 runs `--check`, and the verifier lists the workflow
+and carries the topology hash; `--check` is its validator (QC1-QC7). 1c is done (18.16.0):
+`/sparkle:ignite` runs the script, with Step 7's commands, every time its topology step runs,
+and writes the workflow only after a human says yes (§ 18). Drift and parity are done
+(18.17.0, § 19): `/sparkle:doctor` C18 runs `--check`, and the verifier lists the workflow
 `run:` commands Step 7 did not run (`scripts/ci-parity.sh`, report-only).
 
 - [ ] **1b. A job per dimension, a file per cadence.** One job per `enforce` or `advise`
@@ -3455,8 +3457,6 @@ and carries the topology hash; `--check` is its validator (QC1-QC7). Drift and p
       which runs on the default branch only and is turned off after 60 days without activity in
       a public repo, so a nightly job on a quiet repo has to allow for that. A failed scheduled
       run reports where Wave 0 decided (§ 8: a GitHub issue per failing dimension).
-- [ ] **1c. `/sparkle:ignite` runs the generator** (§ 8), at setup and whenever it changes the
-      topology, with the commands Step 7 uses, and only after a human says yes.
 
 ### Wave 3c — The sparkle profile (was Phase 92)
 
