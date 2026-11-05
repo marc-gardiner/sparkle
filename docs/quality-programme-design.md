@@ -806,3 +806,106 @@ Found with it (the investigation's Q5, 2026-11-05):
   registry's `evidence: agent-lens` already says the reading is an agent's verdict on a written
   checklist. § 20 makes sure that checklist reached the agent; a different spelling of the same
   path would add nothing a reader cannot already see.
+
+## 22. The sparkle profile, first part: the rows (decided 2026-11-05, Wave 3c item 1a)
+
+The renderer item needed eight decisions § 9 did not settle, and was bigger than one PR. Marc
+took the recommendation on each, and the split: **1a** (this section, built in 19.1.0 as
+`scripts/quality-profile.sh`) works out the rows and prints them as a text table; **1b** draws
+the radar and the nine per-family drill-downs from 1a's rows; **1c** shows the table in the
+trust package and in `/sparkle:go`'s status. 1a writes no picture and wires into no command.
+
+Decided 2026-11-05 (Marc):
+
+- **D1. Readings come from the metadata branch, with the current task laid over them.** Every
+  task file under `.sparkle/tasks/` on `<metadata_branch>`, ordered by the last commit on that
+  branch that touched it (commit order, not commit date), and by phase inside a task.
+  `--task <file>` adds a working copy as the newest task, replacing the branch's copy of the
+  same slug. *Why:* one picture serves both the trust package (one task, in flight) and
+  `/sparkle:go` (the whole project), and git decides the order, not a model.
+- **D2. Freshness is counted in runs, and a skip is not a miss.** A per-phase reading goes stale
+  when the two most recent tasks after it recorded no reading for that dimension. Nightly goes
+  stale after 2 days, weekly after 14, release after two releases. A task whose lines are all
+  `skipped` is passed over, back to the last real reading; with no real reading and only skips,
+  the dimension is listed as "did not apply lately" and not counted. *Why:* every one of the 17
+  default dimensions is per-phase, so "twice the cadence" needs a unit that is not time; and an
+  API check skipped on a change with no API must not leave the spoke hollow for ever.
+- **D3. Distance:** 1 when measured meets the target; else threshold over measured (lower is
+  better; 0 when the threshold is 0), or measured over threshold (higher is better); yes/no is
+  0 or 1; capped at 1. *Why:* 15 dimensions are counts with a threshold of 0, where the
+  roadmap's formula gives 0/0 or 0/N. This invents no scale: a threshold-0 count reads met or
+  not met, which is what it is.
+- **D4. `advise` dimensions are drawn, marked, and not counted** in "met" or in a family's
+  distance. *Why:* § 5 says advise never blocks, and item 2's exit code would block in CI.
+- **D5. Nine spokes always.** A family with nothing chosen is shown as "none chosen", neither
+  met nor hollow. *Why:* the picture keeps its shape as a project's choices change, and a radar
+  of one or two spokes is no shape.
+- **D6. "Overridden" means looser than the registry default, by direction** (higher for
+  lower-is-better, lower for higher-is-better, different for yes/no), and the target is
+  today's effective threshold, with the line's own threshold shown when it differs. *Why:*
+  "below the default" is only looser for higher-is-better; and the question is whether the
+  project meets the target it holds now.
+- **D7. A human-attested dimension is always hollow, "no attestation record yet".** No field
+  anywhere records who attested (not the registry, `quality.md`, nor the evidence line). The
+  attestation record is its own later item. *Why:* drawing an attester the data does not hold
+  would be a model's say-so.
+- **D8. Output and display.** The table goes to stdout; 1b writes the SVGs to a folder argument,
+  by default `.sparkle/.local/profile/` (gitignored). The trust package and `/sparkle:go` paste
+  the text table (1c). A PR body cannot show a local SVG inline; committing one to the metadata
+  branch is a separate question. *Why:* the table works in a terminal and a PR body today.
+
+**The interface 1b and 1c consume.** `quality-profile.sh --ref <metadata_branch> [--quality
+<quality.md>] [--task <task-file>] [--rows]`, run from the project root. `--rows` prints
+tab-separated rows, per family in registry order: the family row, then its dimension rows, then
+its n/a rows (dimensions in registry order). An empty value is `-`.
+
+| Row | Fields |
+|---|---|
+| `family` | family, state (`met`, `below`, `hollow`, `advise-only`, `not-applied`, `none-chosen`), distance, decided-by (the dimension that sets the state) |
+| `dimension` | family, id, mode, state (`met`, `below`, `hollow`, `not-applied`), distance, measured, threshold (today's), flags, from (`<slug>:phase-<n>` or `<slug>:no-spec`), note |
+| `na` | family, id, reason |
+
+Flags are a comma list of `advise`, `human-attested`, `overridden:<registry default>` and
+`threshold-was:<the line's threshold>`. A distance is `1.00` or a value cut (not rounded) to two
+places, so `1.00` always means met. Without `--rows` the same rows print as two markdown tables
+(families, then dimensions, the flags in words) and a "Does not apply" list. Same input, same
+bytes: no dates, no timestamps, `LC_ALL=C`. Exit 0 printed, 1 a task file's evidence lines (run
+through `scripts/quality-evidence.sh --render`, QE1-QE5) or the topology fail their check, 2
+usage. No override flag, and no row counts, ranks or averages anything.
+
+Decisions the record did not settle:
+
+- **My call; flagged.** Inside one task, the last phase with a reading supplies it, even when a
+  later phase recorded `not covered`: the task did measure the dimension. Across tasks, a task
+  with no line at all for a chosen dimension is a miss, the same as `not covered`. A dimension a
+  project has just raised is therefore hollow until a task measures it, and fresh from then on.
+- **My call; flagged.** Every task file on the branch counts, closed or not. A task file there
+  whose close-out has not landed still holds real readings, and the order is commit order either
+  way. Files touched by one commit are ordered by path name.
+- **My call; flagged.** Nightly, weekly and release dimensions are hollow, "no scheduled readings
+  file yet", whatever their per-phase lines say, because the readings file § 9 describes is not
+  built (Wave 3b item 1b is deferred). D2's day counts apply once it is. A human-attested
+  dimension's note wins over the cadence's.
+- **My call; flagged.** A family's distance is the lowest distance among its counted dimensions
+  that have a fresh reading. When any counted dimension is hollow the family is `hollow`, decided
+  by the first hollow one in registry order, and still carries that lowest distance (or `-`);
+  1b draws the family spoke hollow. A family whose chosen dimensions are all advise is
+  `advise-only` with no distance; all not-applied is `not-applied`.
+- **My call; flagged.** A dimension with no threshold (no unit in the registry) takes its
+  distance from the line's own result, pass 1 and fail 0. None is chosen by default. A measured
+  value that is not a number where one is needed makes the spoke hollow, with the value in the
+  note.
+- **My call; flagged.** The topology is the working tree's (`--quality`, or
+  `.sparkle/quality.md` from the current directory), as every other topology reader takes it,
+  not the metadata branch's copy.
+- **My call; flagged.** One malformed evidence line in any task file on the branch fails the
+  whole profile (exit 1, naming the file), rather than skipping that task. A skipped task would
+  quietly change which reading counts.
+- **My call; flagged.** The evidence-line reader moved out of `quality-evidence.sh --render`
+  into `scripts/lib/evidence-lines.awk`, shared by both, so the two never read a task file
+  differently. `--render` is otherwise unchanged.
+- **Tested in a real repo.** `tests/scripts/quality-profile.test.sh` builds a throwaway git repo
+  with a real metadata branch (`dev`) and the real registry, taxonomy and topology check;
+  nothing is mocked. Its fixture's newest task is committed with a 2001 date, so the order is
+  proven to be commit order. `--topo-order` only matters on a branch with merges, which the
+  fixture does not build, so no mutant row covers it.
