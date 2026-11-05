@@ -1833,7 +1833,7 @@ of checklist to a script, but the agent still had to open what it listed, and mo
 of 8 standards dispatches across four Hello World runs, 1 read the lens files listed as `load`,
 and the evidence lines named each lens as checker anyway (`docs/quality-programme-design.md`
 § 16, Item 7b). The lenses are now pasted into the
-standards dispatch and the paste is proven (§ 17, CHANGELOG 18.15.0). What stays open here is
+standards dispatch and the paste is proven (§ 18, CHANGELOG 18.16.0). What stays open here is
 the rest of this phase: the other conditional docs below are still the agent's to load.
 
 The signals under those calls are **already structured**: the task file carries a
@@ -3439,19 +3439,24 @@ Precondition: Wave 2.
 
 ### Wave 3b — CI generated from the registry (was Phase 90)
 
-Precondition: Wave 2.
+Precondition: Wave 2. Item 1 is split in three (`docs/quality-programme-design.md` § 17). 1a is
+done (18.15.0): `scripts/quality-ci.sh` writes `.github/workflows/sparkle-quality-per-pr.yml`,
+whose one job runs Step 7's commands, lists each dimension set to run in CI as "not covered",
+and carries the topology hash; `--check` is its validator (QC1-QC7).
 
-- [ ] **A generator, not a template.** One script reads the topology and writes
-      `.github/workflows/*.yml`: one file per cadence, one job per `enforce` or `advise` dimension,
-      each job calling the same script or project command the build already runs. Each file has a
-      header naming its source and the topology hash; regenerate it, never hand-edit it. A Tier 0
-      validator fails when a dimension's checker is missing from the generated files, or the files
-      name a checker the registry does not have. With no dimensions declared, it writes one
-      `per-pr` job running today's checks. Scheduled runs use the
+- [ ] **1b. A job per dimension, a file per cadence.** One job per `enforce` or `advise`
+      dimension at a CI cadence, each calling the same script or project command the build
+      already runs; the "not covered" lines go. First settle how a checker runs from CI: Sparkle
+      at the pinned version on the runner, each script's arguments from the pull request or the
+      schedule, an agent or lens through a model. One file per cadence
+      (`sparkle-quality-<cadence>.yml`), with its trigger; an `advise` job never fails the run.
+      QC1 and QC6 then expect jobs. Scheduled runs use the
       [`schedule` event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows),
       which runs on the default branch only and is turned off after 60 days without activity in
       a public repo, so a nightly job on a quiet repo has to allow for that. A failed scheduled
-      run reports where Wave 0 decided.
+      run reports where Wave 0 decided (§ 8: a GitHub issue per failing dimension).
+- [ ] **1c. `/sparkle:ignite` runs the generator** (§ 8), at setup and whenever it changes the
+      topology, with the commands Step 7 uses, and only after a human says yes.
 - [ ] **Drift and parity.** `/sparkle:doctor` reports drift between the topology and the
       workflows, as it already does for `sparkle-metadata-sync.yml`. CI parity: build Step 7
       finds checks by config file and never reads `.github/workflows/`, so a project can be green

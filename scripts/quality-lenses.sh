@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Which quality lenses the standards agent is given for this project (ROADMAP.md Phase 87, Wave 2
-# item 6; docs/quality-programme-design.md § 16 and § 17). The stopgap loader, until Phase 56.
+# item 6; docs/quality-programme-design.md § 16 and § 18). The stopgap loader, until Phase 56.
 #
 # A lens is one dimension's checklist, cut out of agents/build-standards-agent.md into
 # context/lenses/<dimension>.md and named as a checker of that dimension in
 # context/quality-registry.yaml. This script decides which of them apply, so the agent no
 # longer decides what to check. With --inject it also prints each `load` lens's text, which the
-# session pastes into the standards dispatch (§ 17): the agent is handed its lenses instead of
+# session pastes into the standards dispatch (§ 18): the agent is handed its lenses instead of
 # being told to read them, and hooks/dispatch-record.sh re-hashes what was pasted.
 #
 # A lens loads when its dimension's effective mode is enforce or advise (the defaults merged

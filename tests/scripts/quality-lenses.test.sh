@@ -225,7 +225,7 @@ t "surface: a fact that says yes loads a non-security lens too, whatever its oth
   in_empty_project "$R/scripts/quality-lenses.sh" --quality "$QF" --task "$TF" src/app.py
   expect_out "load${TAB}context/lenses/latency.md${TAB}latency${TAB}advise${TAB}api: api-surface: yes"
 
-# --- --inject: the lens text, for the dispatch prompt (docs/quality-programme-design.md § 17) ---
+# --- --inject: the lens text, for the dispatch prompt (docs/quality-programme-design.md § 18) ---
 #
 # The standards agent used to be told to read its lens files, and on the stock prompt none of six
 # dispatches read every one (.untracked investigation, 2026-11-05). Now the session pastes this

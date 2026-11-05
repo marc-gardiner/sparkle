@@ -13,7 +13,7 @@
 #   result is pass or fail (measured against threshold), pending (process-integrity, until
 #   Step 12 fills it), `skipped — <reason>` (n/a, or a step Scout dropped), or
 #   `not covered — <reason>` (off, no reading recorded, or no checker that reports per phase).
-#   A lens's `pass` also needs the lens to have reached the agent (§ 17): when the last standards
+#   A lens's `pass` also needs the lens to have reached the agent (§ 18): when the last standards
 #   dispatch the hook logged since HEAD (the phase's base commit; this runs before the phase is
 #   committed) did not carry the lens at its file's hash, the line reads
 #   `not covered — lens not delivered to the agent`. A fail is kept: it is a finding either way.
@@ -264,7 +264,7 @@ measure() { # <id> <threshold>; returns 1 when the table has no row for <id>
 }
 
 # lens_given <checkers> -- 0 when none of <checkers> is a lens, or the last standards dispatch
-# logged for this task since HEAD carried that lens at its file's hash (§ 17). The record is
+# logged for this task since HEAD carried that lens at its file's hash (§ 18). The record is
 # read once: the log is <git common dir>/sparkle-dispatches.log of the task file's repo, the
 # slug is the task file's name.
 LENS_REC="" LENS_REC_READ=0

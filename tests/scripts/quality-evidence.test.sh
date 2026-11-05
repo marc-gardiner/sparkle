@@ -66,7 +66,7 @@ mk_nospec() {
   [ "${NODELIVER:-0}" = 1 ] || deliver "$T" "$(lens_field_except)"
 }
 
-# The phase's base commit and the hook's log (docs/quality-programme-design.md § 17). TEST_TMP
+# The phase's base commit and the hook's log (docs/quality-programme-design.md § 18). TEST_TMP
 # is a repo whose HEAD was made at 1700000000, and mk_task and mk_nospec log a standards
 # dispatch for their task that carried every lens unedited, as a normal run's hook does.
 # NODELIVER=1 leaves that record out.
@@ -729,7 +729,7 @@ t "readers: phase-approval-check still passes"
   expect_out "PASS"
 
 # ---------------------------------------------------------------------------
-# A lens not delivered to the agent (docs/quality-programme-design.md § 17)
+# A lens not delivered to the agent (docs/quality-programme-design.md § 18)
 # ---------------------------------------------------------------------------
 # A lens's `pass` is the standards agent's verdict on a lens it was GIVEN. When the hook's
 # record of the last standards dispatch since the phase's base commit does not carry the lens

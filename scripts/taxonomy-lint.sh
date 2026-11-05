@@ -398,7 +398,7 @@ if [ "$SPEC_LINE" -gt 0 ] || [ "${#CRIT_DIM[@]}" -gt 0 ]; then
   else
     declare -A EFF_MODE NAMED_DIM
     RAISED=()
-    while IFS=$'\t' read -r q_id q_mode _ _ _ q_default; do
+    while IFS=$'\t' read -r q_id q_mode _ _ _ q_default _; do
       [ -n "$q_id" ] || continue
       EFF_MODE[$q_id]="$q_mode"
       [ "$q_mode" = enforce ] && [ "$q_default" != enforce ] && RAISED+=("$q_id")
