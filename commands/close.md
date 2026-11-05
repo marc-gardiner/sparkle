@@ -410,6 +410,7 @@ marker is **Work-Specific** → feature branch; the roadmap feature status is **
 
 - `roadmap/<feat-slug>.md` is **Core State** → it is written in the Core State target checkout (below). Baseline content from `git show <metadata_branch>:.sparkle/roadmap/<feat-slug>.md`.
 - Run `scripts/scout-ready.sh` on it, counting this task as done. Set the feature's frontmatter `status` to `complete` when every task in the graph is done, otherwise to `in_progress`. Skip the edit when the status already matches.
+- That `status` line is the only edit; leave the measured numbers as Scout wrote them (`scripts/closeout-usage.sh` reports them as Scout's). Do not run `scripts/scout-graph-check.sh` on the graph: it is Scout's plan-time gate, and its G10 compares those numbers with the code as it is now, which this task has changed, so it fails on a finished task by design. `scripts/scout-ready.sh` above is the check this step needs.
 - **Routing**: when collapsed (`pr_target == metadata_branch`) this rides the feature branch + PR exactly as before. When split, it routes to `chore/sparkle-admin` so the status reaches `metadata_branch` — discovery reads roadmap completion from `metadata_branch`, so a feature-branch edit (which would land on `pr_target`/dev) would be invisible to it.
 
 #### Route Bookkeeping by Taxonomy Bucket
