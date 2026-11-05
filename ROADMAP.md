@@ -3440,7 +3440,9 @@ Precondition: Wave 2.
 Precondition: Wave 2. Item 1 is split in three (`docs/quality-programme-design.md` § 17). 1a is
 done (18.15.0): `scripts/quality-ci.sh` writes `.github/workflows/sparkle-quality-per-pr.yml`,
 whose one job runs Step 7's commands, lists each dimension set to run in CI as "not covered",
-and carries the topology hash; `--check` is its validator (QC1-QC7).
+and carries the topology hash; `--check` is its validator (QC1-QC7). Drift and parity are done
+(18.18.0, § 18): `/sparkle:doctor` C18 runs `--check`, and the verifier lists the workflow
+`run:` commands Step 7 did not run (`scripts/ci-parity.sh`, report-only).
 
 - [ ] **1b. A job per dimension, a file per cadence.** One job per `enforce` or `advise`
       dimension at a CI cadence, each calling the same script or project command the build
@@ -3455,12 +3457,6 @@ and carries the topology hash; `--check` is its validator (QC1-QC7).
       run reports where Wave 0 decided (§ 8: a GitHub issue per failing dimension).
 - [ ] **1c. `/sparkle:ignite` runs the generator** (§ 8), at setup and whenever it changes the
       topology, with the commands Step 7 uses, and only after a human says yes.
-- [ ] **Drift and parity.** `/sparkle:doctor` reports drift between the topology and the
-      workflows, as it already does for `sparkle-metadata-sync.yml`. CI parity: build Step 7
-      finds checks by config file and never reads `.github/workflows/`, so a project can be green
-      locally and red on the PR. The verifier lists the `run:` commands in the project's
-      workflows that Step 7 did not run, report-only. Phase 93 handles a failure after the fact;
-      this prevents the most common cause.
 
 ### Wave 3c — The sparkle profile (was Phase 92)
 
