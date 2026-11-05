@@ -130,43 +130,6 @@ Sparkle attaches a `sparkle:*` category label to every PR it opens; `gh` silentl
 - Any missing → YELLOW, fix: `Run /sparkle:doctor --normalize to provision the sparkle:* label set` (or `/sparkle:ignite` on a fresh project).
 - All present → GREEN.
 
-### C10: dedicated-lane integrity
-
-Applies **only in dedicated-lane mode** (`metadata_branch` set and ∉ `protected_branches`;
-see `${CLAUDE_PLUGIN_ROOT}/context/metadata-branch-sync.md`). Classic mode → ℹ INFO
-skip (`not in dedicated-lane mode`).
-
-- `metadata_branch` (`sparkle-metadata`) exists (`git show-ref`) → else RED, fix:
-  `Run /sparkle:doctor --normalize to create the sparkle-metadata branch`.
-- `metadata_branch` is **not** listed in `protected_branches` → else RED, fix:
-  `sparkle-metadata must be unprotected — remove it from protected_branches`.
-- **Sparkle-only invariant** holds — the branch differs from `pr_target` only under
-  `.sparkle/`:
-  ```bash
-  git diff --name-only origin/<pr_target>...sparkle-metadata | grep -v '^\.sparkle/' | head
-  ```
-  Any output (paths outside `.sparkle/`) → RED, fix:
-  `Out-of-scope files on sparkle-metadata — the Guard job reverts these; investigate <path>`.
-- All hold → GREEN.
-
-### C11: sync automation present
-
-Applies only in dedicated-lane mode (same gate as C10) → else ℹ INFO skip.
-
-- The workflow matching `sync_automation` exists: `.github/workflows/sparkle-metadata-sync.yml`
-  (Glob). Missing → RED, fix: `Run /sparkle:doctor --normalize to scaffold the sync automation`.
-- `sync_automation: none` while in dedicated-lane mode → YELLOW, fix:
-  `No sync automation scaffolded — run /sparkle:doctor --normalize`.
-- Labels `sparkle:sync` and `needs-manual-review` exist (PR CLI; reuse C9 vocabulary; no CLI →
-  ℹ INFO skip) → else YELLOW, fix: `Run /sparkle:doctor --normalize to provision sync labels`.
-- `CLAUDE_CODE_OAUTH_TOKEN` secret present — **best-effort probe only, never blocks**:
-  ```bash
-  gh secret list 2>/dev/null | grep -q CLAUDE_CODE_OAUTH_TOKEN && echo present || echo unknown-or-absent
-  ```
-  Absent/unknown → YELLOW, fix:
-  `Add a CLAUDE_CODE_OAUTH_TOKEN repo secret (claude setup-token, Pro/Max — never ANTHROPIC_API_KEY) so the Sync job can resolve conflicts agentically`.
-- All present → GREEN.
-
 ---
 
 ### C12: Sparkle files still carrying their template
@@ -307,9 +270,8 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-topology-check.sh
 
 ### C18: generated CI drift
 
-Checks the CI file Sparkle generates from the topology, as C11 checks
-`sparkle-metadata-sync.yml` (ROADMAP.md Phase 87, Wave 3b; the design record's sections 17
-and 18, `docs/quality-programme-design.md`).
+Checks the CI file Sparkle generates from the topology (ROADMAP.md Phase 87, Wave 3b; the
+design record's sections 17 and 18, `docs/quality-programme-design.md`).
 
 - Use Glob for `.github/workflows/sparkle-quality-*.yml`. None → **ℹ INFO**, `no generated CI
   yet — /sparkle:ignite offers it`. No file is not drift: ignite writes it only after a human
@@ -344,8 +306,6 @@ SPARKLE DOCTOR
   C7 no uncommitted Sparkle edits  GREEN
   C8 structure/naming drift .......... RED     product.md + Product.md collide — run /sparkle:doctor --normalize
   C9 sparkle PR labels defined ........ YELLOW  3 of 5 sparkle:* labels missing — run /sparkle:doctor --normalize
-  C10 dedicated-lane integrity ....... ℹ INFO  (not in dedicated-lane mode)
-  C11 sync automation present ........ ℹ INFO  (not in dedicated-lane mode)
   C12 Sparkle still templated ........ ℹ INFO  product.md 54 unfilled (Personas, User Flows, Integration Points)
   C13 context weight ................. GREEN
   C14 glossary staleness ............. ℹ INFO  (no glossary yet — run /sparkle:c4)
@@ -363,7 +323,7 @@ Every YELLOW/RED line carries its one-line fix. End with the summary line `DOCTO
 
 ## --normalize Mode
 
-Reconciles drift back to the canonical state: **C8** structure/naming drift, the **C9** label set, (multi-contributor) the **C3** CODEOWNERS starter, (dedicated-lane mode) **C10/C11** the `sparkle-metadata` branch + sync automation, and **C15** the pre-rename E2E config/runtime paths. Unlike the read-only report, this **writes** — file writes route through a PR exactly like every other mutating command (never a direct commit to a protected branch); label provisioning is a repo-API operation (`gh label create`) and happens directly.
+Reconciles drift back to the canonical state: **C8** structure/naming drift, the **C9** label set, (multi-contributor) the **C3** CODEOWNERS starter, and **C15** the pre-rename E2E config/runtime paths. Unlike the read-only report, this **writes** — file writes route through a PR exactly like every other mutating command (never a direct commit to a protected branch); label provisioning is a repo-API operation (`gh label create`) and happens directly.
 
 **Pre-conditions** (halt if unmet):
 - Run discovery + the clean-tree gate first (invariant 7). Uncommitted Sparkle edits → HALT.
@@ -394,13 +354,7 @@ Reconciles drift back to the canonical state: **C8** structure/naming drift, the
    This is a tracked file, so it rides the same admin PR as the C8 changes.
 5. Route the **file** writes (C8 renames/moves, CODEOWNERS) per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`: make the changes on `chore/sparkle-admin`, commit with a conventional message (`chore(sparkle): normalize structure drift`), push, and open/extend the rolling admin PR. If the PR CLI is missing/unauthed: halt, leave the branch pushed, print the URL (no direct commit). (Label provisioning in step 3 already happened directly and needs no PR.)
 6. Print a summary: per-file action taken, labels provisioned, CODEOWNERS status, plus any RED manual-merge items the user must resolve.
-7. **Dedicated-lane reconciliation** (only in dedicated-lane mode): create `sparkle-metadata` off
-   `pr_target` if missing; scaffold the sync automation for the detected host and best-effort
-   circuit-breaker patch (reuse `context/ignite/ignite-flow.md § Scaffold the Dedicated sparkle-metadata Branch`'s sync-automation-rendering and deploy-circuit-breaker sub-steps);
-   provision `sparkle:sync` + `needs-manual-review` (repo-API, direct). Print the
-   `CLAUDE_CODE_OAUTH_TOKEN` instruction if the probe in C11 found it absent. File writes route
-   through the normalize PR; label provisioning is direct.
-8. **C15 pre-rename E2E path migration** (only when C15 found drift): `git mv
+7. **C15 pre-rename E2E path migration** (only when C15 found drift): `git mv
    .sparkle/uat-config.md .sparkle/e2e-config.md` when present; rewrite the `## UAT` header in
    `.sparkle/sparkle-config.md` to `## E2E` in place; `git mv .sparkle/uat/ .sparkle/e2e/`
    (carries `artifacts/` and every report/spec file along with the directory — filenames

@@ -101,6 +101,56 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.0.0] - 2026-11-05
+
+The dedicated `sparkle-metadata` branch is gone. It was a team mode where Sparkle pushed its
+bookkeeping straight to an unprotected `sparkle-metadata` branch and a generated GitHub Actions
+workflow merged it into the protected `pr_target`. It did not work end to end: setup stopped at
+the init commit because the branch was never pushed, the sync workflow never ran because GitHub
+reads a workflow from the branch that was pushed and it was not there, and the workflow's
+`Guard` job would have reverted the root files init writes. `/sparkle:ignite`'s "do you promote
+through a dev branch?" question now sets `metadata_branch: dev`, `pr_target: dev` directly, the
+classic multi-stage setup, which works and is unchanged. Single-branch projects see no change. A
+config that still names `sparkle-metadata` is read as an ordinary branch name.
+
+### Changed
+
+- **`/sparkle:ignite`'s multi-stage answer goes straight to the classic `dev` setup**, with no
+  second question (`context/ignite/ignite-flow.md` § Multi-Stage Promotion Question). The
+  `## Git Configuration` block it writes to `product.md` drops its Routing Mode and Sync
+  Automation lines.
+- **§ Commit Init Writes' `.github/` rule keeps its condition and drops the lane.** It now names
+  the two files ignite writes under `.github/` (the CI workflow and `CODEOWNERS`). They still join
+  the init commit only when `pr_target` is `metadata_branch`, because the two can still differ:
+  `context/branch-routing.md` supports a project whose code merges into a `pr_target` other than
+  its `metadata_branch`, and `/sparkle:close` splits its pull requests for that case.
+  `tests/context/ignite-github-routing.test.sh` and its mutant table follow.
+- **`context/branch-routing.md` has one routing model.** The file's taxonomy bucket decides where
+  a write lands; Core State reaches `metadata_branch` through a pull request.
+- **`hooks/protected-branch-guard.sh` guards one rolling branch, `chore/sparkle-admin`.** Its
+  BUG-10 and BUG-58 regression tests now use that name and still go red without their fixes.
+- **`scripts/ci-parity.sh` reads every workflow file**, with no exception for the sync workflow.
+  The mutant row that proves the generated `sparkle-quality-*.yml` files are read now breaks the
+  file loop directly.
+- Tests that used `sparkle-metadata` as an example of a metadata branch other than `main`
+  (`commit-guard`, `scout-misses`, `step-dropped`, `task-model`) use `dev`.
+
+### Removed
+
+- **`context/metadata-branch-sync.md`**, the contract for the `Guard` and `Sync` workflow.
+- **`/sparkle:doctor` C10 (dedicated-lane integrity) and C11 (sync automation present)**, and
+  `--normalize`'s dedicated-lane step. The other checks keep their numbers, so the list goes
+  from C9 to C12.
+- **`/sparkle:ignite`'s scaffold for the lane**: creating the branch, writing
+  `.github/workflows/sparkle-metadata-sync.yml`, patching a deploy workflow with a `memory_only`
+  gate, the `sparkle:sync` and `needs-manual-review` labels, and the `CLAUDE_CODE_OAUTH_TOKEN`
+  instruction.
+- **The `sync_automation` config key**, which only recorded what that scaffold wrote
+  (`templates/sparkle-config-template.md`, `context/sparkle-manifest.md`,
+  `templates/CLAUDE-template.md`).
+- The lane's passages in `CLAUDE.md`, `docs/technical-guide.md` and
+  `docs/sparkle-and-story-complete-guide.md`.
+
 ## [18.18.1] - 2026-11-05
 
 `/sparkle:ignite` now has one rule for every file it writes under `.github/`: the CI workflow,

@@ -185,13 +185,6 @@ t "git rebase while checked out on chore/sparkle-admin is blocked (exit 2)"
   expect_exit 2
   expect_out "chore/sparkle-admin"
 
-t "git rebase while checked out on sparkle-metadata is blocked (exit 2)"
-  META_REPO=$(mk_repo)
-  git -C "$META_REPO" checkout -qb sparkle-metadata
-  run_hook "git -C \"$META_REPO\" rebase main" "$META_REPO"
-  expect_exit 2
-  expect_out "sparkle-metadata"
-
 t "git rebase on a non-rolling branch is allowed"
   run_hook "git -C \"$ADMIN_REPO\" rebase main" "$ADMIN_REPO" # still on chore/sparkle-admin from above
   git -C "$ADMIN_REPO" checkout -qb feature/allowed-rebase
@@ -217,8 +210,8 @@ t "git push --force to chore/sparkle-admin is blocked (exit 2) via explicit refs
   expect_out "force-push"
   expect_out "chore/sparkle-admin"
 
-t "git push -f to sparkle-metadata is blocked (exit 2) via explicit refspec"
-  run_hook "git -C \"$META_REPO\" push -f origin sparkle-metadata" "$META_REPO"
+t "git push -f to chore/sparkle-admin is blocked (exit 2) via explicit refspec"
+  run_hook "git -C \"$ADMIN_REPO\" push -f origin chore/sparkle-admin" "$ADMIN_REPO"
   expect_exit 2
 
 t "git push --force-with-lease to chore/sparkle-admin is blocked too — still rewrites shared history"
@@ -277,18 +270,18 @@ t "BUG-57 control: 'git commit && git push' on a feature branch is allowed"
   run_hook "git commit -m wip && git push -u origin feature/compound" "$P57"
   expect_exit 0
 
-t "BUG-58: a '+refspec' push onto sparkle-metadata is a force-push and is blocked"
+t "BUG-58: a '+refspec' push onto chore/sparkle-admin is a force-push and is blocked"
   R58=$(mk_repo)
-  run_hook "git push origin +HEAD:sparkle-metadata" "$R58"
+  run_hook "git push origin +HEAD:chore/sparkle-admin" "$R58"
   expect_exit 2
-  expect_out "force-push on 'sparkle-metadata'"
+  expect_out "force-push on 'chore/sparkle-admin'"
 
-t "BUG-58: a bare '+sparkle-metadata' refspec is blocked too"
-  run_hook "git push origin +sparkle-metadata" "$R58"
+t "BUG-58: a bare '+chore/sparkle-admin' refspec is blocked too"
+  run_hook "git push origin +chore/sparkle-admin" "$R58"
   expect_exit 2
 
-t "BUG-58 control: a plain (non-forcing) refspec onto sparkle-metadata is allowed"
-  run_hook "git push origin HEAD:sparkle-metadata" "$R58"
+t "BUG-58 control: a plain (non-forcing) refspec onto chore/sparkle-admin is allowed"
+  run_hook "git push origin HEAD:chore/sparkle-admin" "$R58"
   expect_exit 0
 
 t "BUG-58 control: a '+refspec' onto a non-rolling branch is allowed"
@@ -395,21 +388,21 @@ t "BUG-01: the blocked verb is reported as the verb actually run"
 # BUG-10  protected-branch-guard.sh:105
 #
 # The rolling-branch check is `grep -qF "$b"` against the WHOLE command, so any
-# branch name that merely CONTAINS "chore/sparkle-admin" or "sparkle-metadata"
+# branch name that merely CONTAINS "chore/sparkle-admin"
 # is treated as the shared branch itself. This gate has no override, so a
 # force-push to a legitimately different branch cannot be completed at all.
 # ---------------------------------------------------------------------------
 
-t "BUG-10: force-pushing 'sparkle-metadata-backup' is not blocked as 'sparkle-metadata'"
+t "BUG-10: force-pushing 'chore/sparkle-admin-backup' is not blocked as 'chore/sparkle-admin'"
   repo=$(protected_repo "rolling")
   git -C "$repo" checkout -q -b feature/x
-  run_hook "git -C $repo push --force origin sparkle-metadata-backup" "$repo"
+  run_hook "git -C $repo push --force origin chore/sparkle-admin-backup" "$repo"
   expect_exit 0
 
-t "BUG-10 control: force-pushing the real 'sparkle-metadata' IS blocked"
+t "BUG-10 control: force-pushing the real 'chore/sparkle-admin' IS blocked"
   repo=$(protected_repo "rolling2")
   git -C "$repo" checkout -q -b feature/x
-  run_hook "git -C $repo push --force origin sparkle-metadata" "$repo"
+  run_hook "git -C $repo push --force origin chore/sparkle-admin" "$repo"
   expect_exit 2
 
 # ---------------------------------------------------------------------------

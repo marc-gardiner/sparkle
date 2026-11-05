@@ -1,13 +1,12 @@
 # id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of the one rule for where /sparkle:ignite commits its .github/ writes (18.18.1; Phase 87 Wave 3b; tests/context/ignite-github-routing.test.sh).
 rule-drops-codeowners	context/ignite/ignite-flow.md	and `.github/CODEOWNERS` (`§ CODEOWNERS Offer (optional)`)	and nothing else	tests/context/ignite-github-routing
 rule-drops-why	context/ignite/ignite-flow.md	GitHub asks code owners for review from a pull request's base branch	code owners are asked for review	tests/context/ignite-github-routing
-invariant-loosened	context/metadata-branch-sync.md	> `sparkle-metadata` only ever differs from `pr_target` by files under `.sparkle/`.	> `sparkle-metadata` may carry any file.	tests/context/ignite-github-routing
+rule-drops-ci-why	context/ignite/ignite-flow.md	the CI workflow runs on pull requests into it, and GitHub	GitHub	tests/context/ignite-github-routing
 always-joins-init	context/ignite/ignite-flow.md	they join the init commit **only when `pr_target` is `metadata_branch`** (the default)	they join the init commit (the default)	tests/context/ignite-github-routing
 no-pr-hint	context/ignite/ignite-flow.md	Commit <each .github/ file ignite wrote> in a pull request to <pr_target>;	<EMPTY>	tests/context/ignite-github-routing
 stages-always	context/ignite/ignite-flow.md	and ignite's `.github/` writes when `pr_target` is `metadata_branch` (above)	and ignite's `.github/` writes	tests/context/ignite-github-routing
 unprotected-drops	context/ignite/ignite-flow.md	Stage the init writes, ignite's `.github/` writes included,	Stage the init writes,	tests/context/ignite-github-routing
 restated	context/ignite/quality-topology.md	It is a `.github/` write:	It joins the init commit only when `pr_target` is `metadata_branch`. It is a `.github/` write:	tests/context/ignite-github-routing
-scaffold-no-pointer	context/ignite/ignite-flow.md	- **The sync workflow and a patched deploy file are `.github/` writes:**	<EMPTY>	tests/context/ignite-github-routing
 codeowners-commits-itself	context/ignite/ignite-flow.md	It is a `.github/` write: `§ Commit Init Writes (Branch Routing)`, next, says where it is	Include the file in the init commit. `§ Commit Init Writes (Branch Routing)`, next, says where it is	tests/context/ignite-github-routing
 codeowners-after-commit	context/ignite/ignite-flow.md	### CODEOWNERS Offer (optional)	#### Where the CODEOWNERS offer used to be	tests/context/ignite-github-routing
 codeowners-after-commit	context/ignite/ignite-flow.md	### Final Summary and Next Steps	### CODEOWNERS Offer (optional), then the final summary	tests/context/ignite-github-routing

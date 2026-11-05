@@ -163,17 +163,17 @@ t "the remote-tracking admin ref is read too"
 
 t "a graph only on the metadata branch (named in sparkle-config.md) is read"
   R=$(mk_task demo)
-  printf 'metadata_branch: sparkle-metadata    # truth lives here\n' > "$R/.sparkle/sparkle-config.md"
+  printf 'metadata_branch: dev    # truth lives here\n' > "$R/.sparkle/sparkle-config.md"
   git -C "$R" add -A; git -C "$R" commit -qm config
-  graph_on_branch "$R" sparkle-metadata demo "[verify: docs only]"
+  graph_on_branch "$R" dev demo "[verify: docs only]"
   run_guard "$R" demo verify
   expect_exit 0
 
 t "the metadata branch is read before the admin tip"
   R=$(mk_task demo)
-  printf 'metadata_branch: sparkle-metadata\n' > "$R/.sparkle/sparkle-config.md"
+  printf 'metadata_branch: dev\n' > "$R/.sparkle/sparkle-config.md"
   git -C "$R" add -A; git -C "$R" commit -qm config
-  graph_on_branch "$R" sparkle-metadata demo "[]"
+  graph_on_branch "$R" dev demo "[]"
   git -C "$R" checkout -q task/demo
   graph_on_branch "$R" chore/sparkle-admin demo "[verify: docs only]"
   run_guard "$R" demo verify
