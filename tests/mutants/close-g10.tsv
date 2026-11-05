@@ -1,0 +1,6 @@
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of the instructions that keep Scout's gate at plan time (18.14.1; scout-graph-check.test.sh W1-W3).
+close-runs-the-gate	commands/close.md	- Run `scripts/scout-ready.sh` on it, counting this task as done.	- Run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/scout-graph-check.sh .sparkle/roadmap/<feat-slug>.md`, then `scripts/scout-ready.sh` on it, counting this task as done.	tests/scripts/scout-graph-check
+close-no-longer-says-do-not-run	commands/close.md	Do not run `scripts/scout-graph-check.sh` on the graph:	Run `scripts/scout-graph-check.sh` on the graph:	tests/scripts/scout-graph-check
+close-no-longer-keeps-the-numbers	commands/close.md	leave the measured numbers as Scout wrote them	update the measured numbers to what scout-measure.sh reports	tests/scripts/scout-graph-check
+s4-no-longer-plan-time-only	context/scout.md	Run it here, when Scout writes or changes `tasks:`, and nowhere else: G10 compares the measured	Run it here, when Scout writes or changes `tasks:`: G10 compares the measured	tests/scripts/scout-graph-check
+s4-no-longer-names-close	context/scout.md	`/sparkle:close` sets the file's `status` line and does not run the gate.	<EMPTY>	tests/scripts/scout-graph-check
