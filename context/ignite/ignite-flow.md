@@ -13,8 +13,6 @@ below for the live shape — written without backticks inside the citation even 
 the real heading has them (the checker strips those before comparing), never a bare
 number; `scripts/reference-guard.sh` (R3) checks that every such citation still
 resolves.
-`commands/doctor.md` cites
-`context/ignite/ignite-flow.md § Scaffold the Dedicated sparkle-metadata Branch` by that name.
 
 ---
 
@@ -288,83 +286,19 @@ How would you like to proceed? [1/2]:
 ```
 
 - If **No** (default): `metadata_branch: main` (or the detected default branch), `protected_branches: [main]`, `pr_target: main`
-- If **Yes**: propose the **dedicated `sparkle-metadata` branch** (recommended for teams; see
-  `${CLAUDE_PLUGIN_ROOT}/context/metadata-branch-sync.md`):
-  ```
-  Route Sparkle bookkeeping through a dedicated, auto-synced branch?
-
-    1. Yes - dedicated sparkle-metadata branch (recommended for teams)
-       Bookkeeping pushes directly to an unprotected `sparkle-metadata` branch; CI
-       auto-syncs it to dev. Keeps dev's review queue + deploys free of doc-only churn.
-
-    2. No  - classic mode
-       metadata_branch = dev; bookkeeping reaches dev via PR (more PR/deploy churn).
-
-  How would you like to proceed? [1/2]:
-  ```
-  - **Yes (1, default for teams)** — dedicated-lane mode:
-    `metadata_branch: sparkle-metadata`, `protected_branches: [dev, main]`, `pr_target: dev`.
-    Continue to `§ Scaffold the Dedicated sparkle-metadata Branch`.
-  - **No (2)** — classic multi-stage: `metadata_branch: dev`,
-    `protected_branches: [dev, main]`, `pr_target: dev`. `sync_automation: none`. Skip that section.
+- If **Yes**: `metadata_branch: dev`, `protected_branches: [dev, main]`, `pr_target: dev`
 - If not a git repo or no remote: skip the prompt and use the single-branch defaults (current branch or `main`)
 
 **Note**: the `dev → main` promotion is the team's release process — sparkle does not manage it.
-
-#### Scaffold the Dedicated `sparkle-metadata` Branch
-
-Only when the Multi-Stage Promotion Question above chose the dedicated metadata branch; skip otherwise.
-Follow `${CLAUDE_PLUGIN_ROOT}/context/metadata-branch-sync.md`.
-
-- **Create the branch** off `pr_target` (skip if it already exists locally/remotely —
-  check discovery):
-  ```bash
-  git branch sparkle-metadata origin/<pr_target> 2>/dev/null \
-    || git branch sparkle-metadata <pr_target>
-  ```
-  Do NOT switch to it or push yet; the first bookkeeping command pushes it.
-
-- **Render the sync automation for GitHub** (Sparkle's only supported host — see
-  CHANGELOG.md). Generate the workflow file live from the contract's two-job spec —
-  `Guard` (revert out-of-scope, no-retrigger token) then `Sync` (`merge --no-ff` into
-  `pr_target`, safety-assert, agentic resolver + validation gate):
-  - **GitHub** → `.github/workflows/sparkle-metadata-sync.yml`, `GITHUB_TOKEN`,
-    `anthropics/claude-code-action`, `concurrency:` group. `sync_automation: github-actions`.
-  - **No PR CLI / no remote** → scaffold nothing; print the contract as guidance.
-    Record `sync_automation: none`.
-
-- **Best-effort deploy circuit breaker.** Detect the project's deploy workflow(s). If the
-  shape is recognized, inject the `memory_only` gate (always-green required-check
-  shape; symmetric for prod promotion). If unrecognized, print the copy-paste snippet +
-  wiring instructions and leave the file untouched. Never silently edit an unrecognized
-  deploy file; report what was patched vs. left for manual wiring.
-
-- **The sync workflow and a patched deploy file are `.github/` writes:**
-  `§ Commit Init Writes (Branch Routing)` says where they are committed.
-
-- **Provision labels** (repo-API, direct — same pattern as other label provisioning):
-  ```bash
-  gh label create "sparkle:sync" --color 0e8a16 --description "Sparkle: metadata sync" 2>/dev/null || true
-  gh label create "needs-manual-review" --color d93f0b --description "Sparkle: manual review required" 2>/dev/null || true
-  ```
-
-- **Print the secret instruction** (sparkle cannot set secrets):
-  ```
-  ACTION REQUIRED: add a CLAUDE_CODE_OAUTH_TOKEN secret to this repo so the sync workflow can
-  resolve Sparkle conflicts agentically. Generate it locally with `claude setup-token` (Pro/Max
-  subscription — Sparkle never uses a metered ANTHROPIC_API_KEY), then add it under
-  Settings → Secrets and variables → Actions.
-  ```
 
 #### Write the Git & Branching (v2) Section to sparkle-config.md
 
 Add (or update) the `## Git & Branching (v2)` section in `.sparkle/sparkle-config.md`, using the format from `${CLAUDE_PLUGIN_ROOT}/templates/sparkle-config-template.md` § Git & Branching (v2):
 
 ```yaml
-metadata_branch: [main | dev | sparkle-metadata — from the promotion question above]
+metadata_branch: [main | dev — from the promotion question above]
 protected_branches: [[main] | [dev, main]]
 pr_target: [main | dev]
-sync_automation: [none | github-actions — set by the sparkle-metadata branch scaffold above]
 close_strategy: [push-and-pr or local-merge — from Determine Close Strategy above]
 worktree_root: ~/sparkle-wt/<repo-slug>/
 ```
@@ -397,9 +331,7 @@ Then, still within Git Environment Detection:
   - **CLI Available**: gh/none
   - **Remote URL**: [url or "none"]
   - **Default Branch**: [main/master/other]
-  - **Metadata Branch**: [main/dev/sparkle-metadata]
-  - **Routing Mode**: classic | dedicated-lane (sparkle-metadata)
-  - **Sync Automation**: none | github-actions
+  - **Metadata Branch**: [main/dev]
   - **Close Strategy**: push-and-pr / local-merge
   ```
 
@@ -919,7 +851,7 @@ Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (inva
 - **Protected-branch project** (a remote exists AND the current branch is in `protected_branches`, set in `§ Git Environment Detection` — typically `main` or `dev`): route through `chore/sparkle-init`.
 - **Unprotected / solo project** (no git repo → skip this step entirely; no remote; fresh repo with no commits; or current branch is not protected): a direct commit on the current branch is acceptable. Stage the init writes, ignite's `.github/` writes included, commit with `chore: initialize sparkle (v2)`, and continue to `§ Final Summary and Next Steps`.
 
-**Ignite's `.github/` writes are project code, not Sparkle metadata.** They are the CI workflow (`.github/workflows/sparkle-quality-per-pr.yml`, `§ Quality Topology`), the sync workflow (`.github/workflows/sparkle-metadata-sync.yml`) and any deploy workflow the circuit breaker patched (`§ Scaffold the Dedicated sparkle-metadata Branch`), and `.github/CODEOWNERS` (`§ CODEOWNERS Offer (optional)`). They belong on `pr_target`: the CI workflow runs on pull requests into it, GitHub asks code owners for review from a pull request's base branch ([docs](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners#codeowners-file-location)), and `sparkle-metadata` may differ from `pr_target` only under `.sparkle/` (`context/metadata-branch-sync.md § The Sparkle-only invariant`). On the protected-branch path they join the init commit **only when `pr_target` is `metadata_branch`** (the default), because then the init PR lands there. When they differ (the dedicated `sparkle-metadata` lane, whose `Guard` job reverts anything outside `.sparkle/`), leave them out of the commit, uncommitted in the working tree, and add to the final summary: `Commit <each .github/ file ignite wrote> in a pull request to <pr_target>; the init PR goes to <metadata_branch>, where they would not take effect.` The unprotected path's direct commit takes them all.
+**Ignite's `.github/` writes are project code, not Sparkle metadata.** They are the CI workflow (`.github/workflows/sparkle-quality-per-pr.yml`, `§ Quality Topology`) and `.github/CODEOWNERS` (`§ CODEOWNERS Offer (optional)`). They belong on `pr_target`: the CI workflow runs on pull requests into it, and GitHub asks code owners for review from a pull request's base branch ([docs](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners#codeowners-file-location)). On the protected-branch path they join the init commit **only when `pr_target` is `metadata_branch`** (the default), because then the init PR lands there. When they differ (a project whose code merges into a different branch than the one holding Sparkle state, `context/branch-routing.md § Sparkle File Taxonomy`), leave them out of the commit, uncommitted in the working tree, and add to the final summary: `Commit <each .github/ file ignite wrote> in a pull request to <pr_target>; the init PR goes to <metadata_branch>, where they would not take effect.` The unprotected path's direct commit takes them all.
 
 **Protected-branch path** (follows the auto-branching sequence in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` — chore branches skip worktrees and use stash-around-checkout):
 
