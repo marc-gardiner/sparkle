@@ -27,6 +27,6 @@ no-lines-block-dropped	scripts/quality-evidence.sh	if [ "${#IDS[@]}" -eq 0 ]; th
 all-off-block-dropped	scripts/quality-evidence.sh	[ "$ACTIVE" = 1 ] || printf	true || printf	tests/scripts/quality-evidence
 phases-always-collapsed	scripts/quality-evidence.sh	if [ "$same" = 1 ]; then	if true; then	tests/scripts/quality-evidence
 advise-label-dropped	scripts/quality-evidence.sh	advise) label="advise, does not block" ;;	advise) label="advise" ;;	tests/scripts/quality-evidence
-template-example-rendered	scripts/quality-evidence.sh	ph = (v ~ /^[0-9]+$/) ? v : ""; inq = 0; next	ph = v; inq = 0; next	tests/scripts/quality-evidence
+template-example-rendered	scripts/lib/evidence-lines.awk	ph = (v ~ /^[0-9]+$/) ? v : ""; inq = 0; next	ph = v; inq = 0; next	tests/scripts/quality-evidence
 effective-never-named	scripts/quality-topology-check.sh	src=default; [ -n "${NAMED_ID[$id]+x}" ] && src=named	src=default	tests/scripts/quality-topology-check
 effective-override-ignored	scripts/quality-topology-check.sh	thr="${THR_OF[$id]:-${REG_THR[$id]}}"	thr="${REG_THR[$id]}"	tests/scripts/quality-topology-check
