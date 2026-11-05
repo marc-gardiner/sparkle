@@ -1,7 +1,6 @@
 # id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 3b, "Drift and parity": each break switches off one rule scripts/ci-parity.sh applies (what it reads, how it splits a run: value, matching, its report-only exits) or one piece of its wiring (the verifier, build Step 7, doctor C18 running quality-ci.sh --check); the named test must go red.
 ran-ignored	scripts/ci-parity.sh	  grep -qxF -- "$cmd" "$ran" && continue	<EMPTY>	tests/scripts/ci-parity
-metadata-sync-read	scripts/ci-parity.sh	  [ "$(basename "$f")" = sparkle-metadata-sync.yml ] && continue	<EMPTY>	tests/scripts/ci-parity
-generated-ci-skipped	scripts/ci-parity.sh	  [ "$(basename "$f")" = sparkle-metadata-sync.yml ] && continue	  case "$(basename "$f")" in sparkle-*) continue ;; esac	tests/scripts/ci-parity
+generated-ci-skipped	scripts/ci-parity.sh	  [ -f "$f" ] || continue	  [ -f "$f" ] || continue; case "$(basename "$f")" in sparkle-*) continue ;; esac	tests/scripts/ci-parity
 yaml-not-read	scripts/ci-parity.sh	for f in "$WF"/*.yml "$WF"/*.yaml; do	for f in "$WF"/*.yml; do	tests/scripts/ci-parity
 missing-dir-errors	scripts/ci-parity.sh	  printf 'ci: n/a — no %s directory\n' "$WF"	  die "no $WF"	tests/scripts/ci-parity
 exit-on-gap	scripts/ci-parity.sh	printf 'ci: %s of %s workflow command(s) not run by Step 7\n' "$missing" "$total"	printf 'ci: %s of %s workflow command(s) not run by Step 7\n' "$missing" "$total"; exit $((missing > 0))	tests/scripts/ci-parity

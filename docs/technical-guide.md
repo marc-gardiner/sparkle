@@ -369,16 +369,11 @@ flowchart LR
     MB -.->|"collapses to one branch when<br/>pr_target == metadata_branch (the default)"| PT
 ```
 
-Two things this diagram can't show but matter in practice:
-
-- **Sparkle never commits or merges locally into a protected branch** (invariant 5) —
-  every write above lands on a routed branch first; only a merged PR reaches
-  `metadata_branch` or `pr_target`. `hooks/protected-branch-guard.sh` is the local
-  backstop; it is not a substitute for the consuming repo's own GitHub branch protection.
-- **Teams can route Core State through a dedicated `sparkle-metadata` branch** instead of
-  the rolling admin PR — bookkeeping pushes directly there and CI auto-syncs it to
-  `pr_target`, keeping protected branches free of doc-only churn. See
-  [`context/metadata-branch-sync.md`](../context/metadata-branch-sync.md).
+One thing this diagram can't show but matters in practice: **Sparkle never commits or
+merges locally into a protected branch** (invariant 5) — every write above lands on a routed
+branch first; only a merged PR reaches `metadata_branch` or `pr_target`.
+`hooks/protected-branch-guard.sh` is the local backstop; it is not a substitute for the
+consuming repo's own GitHub branch protection.
 
 ---
 
@@ -460,7 +455,7 @@ This guide only orients. Each of these is the actual source of truth for its top
 |---|---|
 | Using Sparkle day to day, no engineering background assumed | [`docs/user-guide.md`](user-guide.md) |
 | How Scout splits a request and how the plan view reads git | [`context/scout.md`](../context/scout.md) |
-| Branch/PR routing, protected-branch hygiene, the metadata branch | [`context/branch-routing.md`](../context/branch-routing.md), [`context/metadata-branch-sync.md`](../context/metadata-branch-sync.md) |
+| Branch/PR routing, protected-branch hygiene, the metadata branch | [`context/branch-routing.md`](../context/branch-routing.md) |
 | Which model tier an agent should run at, and why | [`context/model-selection-strategy.md`](../context/model-selection-strategy.md) |
 | Why subagents are dispatched the way they are (no polling, no background) | [`context/subagent-dispatch.md`](../context/subagent-dispatch.md) |
 | The prompt-caching trade behind dispatch-prompt layout | [`context/cacheable-prompt-layout.md`](../context/cacheable-prompt-layout.md) |

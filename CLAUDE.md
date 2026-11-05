@@ -126,7 +126,6 @@ sparkle/
 │   ├── glossary-loader.md       # THE glossary-excerpt procedure five commands run before dispatch
 │   ├── iron-law.md              # THE debugging discipline every fix loop runs (+ its record)
 │   ├── branch-routing.md        # v2 branch routing, auto-branching, rolling admin PR
-│   ├── metadata-branch-sync.md  # dedicated sparkle-metadata branch + CI auto-sync contract
 │   ├── pr-conventions.md        # PR title prefixes, bodies, labels, CODEOWNERS
 │   ├── git-operations.md        # commit/push/worktree mechanics
 │   ├── discovery.md             # In-flight work index from git refs
@@ -429,9 +428,6 @@ command that dies is run again, or the session is picked up with Claude Code's `
 
 ### Protected-Branch Hygiene (v2)
 Sparkle never commits or merges locally into a protected branch (invariant 5), backed by `hooks/protected-branch-guard.sh` as a local defense-in-depth backstop — not a replacement for GitHub branch protection, which a given consumer repo may or may not have configured. Every command runs discovery (fetch + in-flight branch index) first, refuses to operate over uncommitted Sparkle edits, reads Sparkle state via `git show <branch>:...`, and routes writes per `context/branch-routing.md` — feature work on `feature/<slug>`, admin operations on the rolling `chore/sparkle-admin` PR.
-
-### Dedicated Metadata Branch (teams)
-Teams can route Sparkle bookkeeping through a fixed-name, unprotected `sparkle-metadata` branch that CI auto-syncs to the protected `pr_target` — keeping protected branches free of doc-only PR/deploy churn. Mode is derived from config; `/sparkle:ignite` proposes it and `/sparkle:doctor` verifies it. See `context/metadata-branch-sync.md`.
 
 ### Model Selection Strategy
 Different models are used for different tasks:

@@ -895,9 +895,9 @@ t "C6 no-spec: the remote-tracking admin ref is read too"
 
 t "C6 no-spec: a graph only on the metadata branch (named in sparkle-config.md) is read"
   F18=$(mk_fast demo "[verifier: skip; standards: skip; adversarial: skip]")
-  printf 'metadata_branch: sparkle-metadata    # truth lives here\nprotected_branches: [main]\n' > "$F18/.sparkle/sparkle-config.md"
+  printf 'metadata_branch: dev    # truth lives here\nprotected_branches: [main]\n' > "$F18/.sparkle/sparkle-config.md"
   git -C "$F18" add -A; git -C "$F18" commit -qm config
-  graph_on_branch "$F18" sparkle-metadata "[]"
+  graph_on_branch "$F18" dev "[]"
   log_dispatch "$F18" build-tdd-agent demo
   run_guard "$F18"
   expect_exit 1
@@ -905,9 +905,9 @@ t "C6 no-spec: a graph only on the metadata branch (named in sparkle-config.md) 
 
 t "C6 no-spec: the metadata branch is looked at before the admin tip"
   F19=$(mk_fast demo "")
-  printf 'metadata_branch: sparkle-metadata\n' > "$F19/.sparkle/sparkle-config.md"
+  printf 'metadata_branch: dev\n' > "$F19/.sparkle/sparkle-config.md"
   git -C "$F19" add -A; git -C "$F19" commit -qm config
-  graph_on_branch "$F19" sparkle-metadata "[adversarial: a rename, nothing to mutate]"
+  graph_on_branch "$F19" dev "[adversarial: a rename, nothing to mutate]"
   git -C "$F19" checkout -q task/demo
   graph_on_branch "$F19" chore/sparkle-admin "[]"
   for w in build-tdd-agent build-verifier-agent build-standards-agent; do log_dispatch "$F19" "$w" demo; done

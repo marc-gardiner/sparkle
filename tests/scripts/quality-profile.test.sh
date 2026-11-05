@@ -6,7 +6,7 @@
 # branch, in commit order, and phase order inside a task, and prints one row per family and per
 # chosen dimension: its distance from target, whether its reading is fresh, and what marks it
 # carries. Every case runs in a REAL throwaway git repo (tests/lib/assert.sh's mk_repo) with the
-# task files committed to a real `sparkle-metadata` branch, and against the REAL registry,
+# task files committed to a real `dev` branch, and against the REAL registry,
 # taxonomy and scripts/quality-topology-check.sh, so nothing about git or the registry is mocked.
 #
 # The fixture's known shape (three task files, oldest first: task-a, task-b, task-c):
@@ -114,7 +114,7 @@ $(L 'latency | advise | - | 0.80 | 0.85 | fail')
 $(L 'test-effectiveness | enforce | scripts/adversarial-guard.sh | no | yes | fail')
 $(L 'process-integrity | enforce | scripts/commit-guard.sh | - | yes | pending')"
 
-# mk_profile_repo -- the fixture: main holds quality.md; sparkle-metadata holds the task files,
+# mk_profile_repo -- the fixture: main holds quality.md; dev holds the task files,
 # committed oldest first, task-c's commit backdated so commit date and commit order disagree.
 mk_profile_repo() {
   local r
@@ -122,7 +122,7 @@ mk_profile_repo() {
   mkdir -p "$r/.sparkle/tasks"
   printf '%s' "$QUALITY_MD" > "$r/.sparkle/quality.md"
   git -C "$r" add -A && git -C "$r" commit -qm "quality.md"
-  git -C "$r" checkout -q -b sparkle-metadata
+  git -C "$r" checkout -q -b dev
   ledger_task "$r/.sparkle/tasks/task-a.md" "1|$TA"
   git -C "$r" add -A && git -C "$r" commit -qm "task-a"
   ledger_task "$r/.sparkle/tasks/task-b.md" "1|$TB1" "2|$TB2"
@@ -139,7 +139,7 @@ mk_profile_repo() {
 r=$(mk_profile_repo)
 TAB=$'\t'
 
-run_qp "$r" --ref sparkle-metadata --rows
+run_qp "$r" --ref dev --rows
 ROWS="$OUTPUT"
 
 t "P0: the fixture prints its rows"
@@ -173,7 +173,7 @@ t "D9: one task with no reading (pending) is not stale: the earlier reading stan
 expect_row "dimension${TAB}evidence-quality${TAB}process-integrity${TAB}enforce${TAB}met${TAB}1.00${TAB}yes${TAB}yes${TAB}-${TAB}task-b:phase-1${TAB}"
 
 t "D10: within a task, the later phase's reading wins"
-OUTPUT=$(cd "$r" && git checkout -q sparkle-metadata && git rm -q .sparkle/tasks/task-c.md && git commit -qm "drop c" && bash "$QP" --ref sparkle-metadata --rows 2>&1; git checkout -q -)
+OUTPUT=$(cd "$r" && git checkout -q dev && git rm -q .sparkle/tasks/task-c.md && git commit -qm "drop c" && bash "$QP" --ref dev --rows 2>&1; git checkout -q -)
 expect_row "dimension${TAB}behaves-correctly${TAB}functional-correctness${TAB}enforce${TAB}met${TAB}1.00${TAB}yes${TAB}yes${TAB}-${TAB}task-b:phase-2${TAB}"
 r=$(mk_profile_repo)
 
@@ -217,17 +217,17 @@ fams=$(printf '%s\n' "$ROWS" | awk -F'\t' '$1=="family"{printf "%s ", $2}')
 if [ "$fams" = "behaves-correctly performs-and-scales stays-up protects-people-and-data usable-by-people fits-surroundings easy-to-change evidence-quality ai-specific " ]; then _ok; else _no "family order: $fams"; fi
 
 t "S1: same input, byte-identical rows"
-run_qp "$r" --ref sparkle-metadata --rows
+run_qp "$r" --ref dev --rows
 if [ "$OUTPUT" = "$ROWS" ]; then _ok; else _no "second run differs" "$(diff <(printf '%s\n' "$ROWS") <(printf '%s\n' "$OUTPUT"))"; fi
 
 t "S2: no composite score: nothing counts or ranks the dimensions"
 expect_no_out "score"
-run_qp "$r" --ref sparkle-metadata
+run_qp "$r" --ref dev
 expect_no_out "score"
 if printf '%s\n' "$OUTPUT" | grep -Eq '[0-9]+ (of|/) [0-9]+'; then _no "a count of dimensions met appears" "$OUTPUT"; else _ok; fi
 
 t "T1: the text table holds the same data"
-run_qp "$r" --ref sparkle-metadata
+run_qp "$r" --ref dev
 TABLE="$OUTPUT"
 expect_exit 0
 expect_out "| protects-people-and-data | met | 1.00 | code-security |"
@@ -236,43 +236,43 @@ expect_out "| observability | stays-up | enforce | 0 | 0 | - | hollow | task-a p
 expect_out "| readability-complexity | easy-to-change | advise | 3 | 2 | 0.66 | below | task-c no-spec | advise: shown, not counted; overridden: target 2 is looser than the registry's 0; target was 0 when measured |"
 expect_out "| fits-surroundings | none chosen | - | - |"
 expect_out "- \`privacy\` — the product stores no personal data"
-expect_out "3 task file(s) on sparkle-metadata"
+expect_out "3 task file(s) on dev"
 
 t "T2: the text table is byte-identical across runs"
-run_qp "$r" --ref sparkle-metadata
+run_qp "$r" --ref dev
 if [ "$OUTPUT" = "$TABLE" ]; then _ok; else _no "second run differs"; fi
 
 t "W1: --task lays the working copy over the branch's copy of that task, as the newest"
 w="$r/.sparkle/tasks"; mkdir -p "$w"
 nospec_task "$w/task-c.md" "$(L 'functional-correctness | enforce | agents/build-tdd-agent.md | no | yes | fail')"
-run_qp "$r" --ref sparkle-metadata --task .sparkle/tasks/task-c.md --rows
+run_qp "$r" --ref dev --task .sparkle/tasks/task-c.md --rows
 expect_row "dimension${TAB}behaves-correctly${TAB}functional-correctness${TAB}enforce${TAB}below${TAB}0.00${TAB}no${TAB}yes${TAB}-${TAB}task-c:no-spec${TAB}"
 # task-c's branch copy is replaced, not kept: its code-security reading is gone.
 expect_row "dimension${TAB}protects-people-and-data${TAB}code-security${TAB}enforce${TAB}hollow${TAB}"
 
 t "W2: --task with a new slug is the newest task, after every branch task"
 nospec_task "$w/task-d.md" "$(L 'test-effectiveness | enforce | scripts/adversarial-guard.sh | yes | yes | pass')"
-run_qp "$r" --ref sparkle-metadata --task .sparkle/tasks/task-d.md --rows
+run_qp "$r" --ref dev --task .sparkle/tasks/task-d.md --rows
 expect_row "dimension${TAB}evidence-quality${TAB}test-effectiveness${TAB}enforce${TAB}met${TAB}1.00${TAB}yes${TAB}yes${TAB}-${TAB}task-d:no-spec${TAB}"
-run_qp "$r" --ref sparkle-metadata --task .sparkle/tasks/task-d.md
-expect_out "3 task file(s) on sparkle-metadata, and the working copy of .sparkle/tasks/task-d.md"
+run_qp "$r" --ref dev --task .sparkle/tasks/task-d.md
+expect_out "3 task file(s) on dev, and the working copy of .sparkle/tasks/task-d.md"
 rm -rf "$w"
 
 t "E1: a malformed evidence line on the branch fails (exit 1), naming the file"
 r2=$(mk_profile_repo)
-git -C "$r2" checkout -q sparkle-metadata
+git -C "$r2" checkout -q dev
 nospec_task "$r2/.sparkle/tasks/task-e.md" "$(L 'functional-correctness | enforce | yes | pass')"
 git -C "$r2" add -A && git -C "$r2" commit -qm "task-e"
 git -C "$r2" checkout -q -
-run_qp "$r2" --ref sparkle-metadata
+run_qp "$r2" --ref dev
 expect_exit 1
 expect_out "task-e.md"
 expect_out "QE1 shape"
 
 t "E2: a topology that fails its check fails the profile (exit 1)"
 printf '# Quality\n\n```yaml\ndimensions:\n  - id: no-such-dimension\n    mode: enforce\n```\n' > "$r2/.sparkle/quality.md"
-git -C "$r2" checkout -q sparkle-metadata && git -C "$r2" rm -q .sparkle/tasks/task-e.md && git -C "$r2" commit -qm "drop e" && git -C "$r2" checkout -q -
-run_qp "$r2" --ref sparkle-metadata
+git -C "$r2" checkout -q dev && git -C "$r2" rm -q .sparkle/tasks/task-e.md && git -C "$r2" commit -qm "drop e" && git -C "$r2" checkout -q -
+run_qp "$r2" --ref dev
 expect_exit 1
 expect_out "QT3"
 
@@ -287,18 +287,18 @@ expect_exit 2
 expect_out "no-such-branch"
 
 t "U3: there is no override flag"
-run_qp "$r" --ref sparkle-metadata --force
+run_qp "$r" --ref dev --force
 expect_exit 2
 expect_out "no override"
 
 t "U4: a --task file that does not exist is an error (exit 2)"
-run_qp "$r" --ref sparkle-metadata --task nope.md
+run_qp "$r" --ref dev --task nope.md
 expect_exit 2
 expect_out "nope.md"
 
 t "B1: a branch with no task files: every chosen dimension is hollow, and it still prints"
 r3=$(mk_repo empty)
-git -C "$r3" branch -q sparkle-metadata
-run_qp "$r3" --ref sparkle-metadata --rows
+git -C "$r3" branch -q dev
+run_qp "$r3" --ref dev --rows
 expect_exit 0
 expect_row "dimension${TAB}behaves-correctly${TAB}functional-correctness${TAB}enforce${TAB}hollow${TAB}-${TAB}-${TAB}yes${TAB}-${TAB}-${TAB}no reading"

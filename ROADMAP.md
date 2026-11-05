@@ -3495,7 +3495,7 @@ chart: one spoke per dimension, a ring for the targets, and the project's actual
 it.
 
 The renderer is split in three (`docs/quality-programme-design.md` § 22, which records its eight
-decisions and the row format). 1a is done (18.19.0): `scripts/quality-profile.sh` reads the latest
+decisions and the row format). 1a is done (19.1.0): `scripts/quality-profile.sh` reads the latest
 reading per chosen dimension from the metadata branch's task files and prints its rows (`--rows`)
 or a text table: distance from today's target, met / below / hollow / not applied, overridden
 and advise marks, nine family rows (each its weakest counted dimension), and the `n/a` list.
