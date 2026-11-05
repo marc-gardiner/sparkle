@@ -546,7 +546,7 @@ What an unmodified project gets: one `per-pr` file with one job, `project-checks
 [`pull_request`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows) (opened, synchronize and reopened, the default activity types). It
 runs what `/sparkle:build` Step 7 runs: the project's setup, test, build and lint commands. No
 default dimension is at a CI cadence (all seventeen are `per-phase`), so the file lists none as
-not covered. Nothing writes the file yet (1c), so no project's checks change.
+not covered. Nothing writes the file yet (1c, § 18), so no project's checks change.
 
 - **My call; flagged.** "Today's checks" are Step 7's commands, not Sparkle's Tier 0 gates.
   The gates read a task's records (the Trust Ledger, the dispatch log, a fix loop's logs) inside
@@ -577,9 +577,103 @@ The validator, `quality-ci.sh --check`, fails on: a missing per-pr file, or anot
 `sparkle-quality-*.yml` (QC1); no generated header (QC2); a hand edit (QC3); a stale topology
 (QC4); a checker the registry does not list (QC5); a CI dimension, or one of its checkers,
 missing from the file (QC6); and a `project-checks` job that is missing or runs nothing (QC7).
-`/sparkle:doctor` reporting it is Wave 3b item 2.
+`/sparkle:doctor` reports it as C18 (§ 19).
 
-## 18. The lenses are pasted, and the paste is proven (decided 2026-11-05)
+## 18. Ignite writes the CI (decided 2026-11-05, Wave 3b item 1c)
+
+§ 8 decided that `/sparkle:ignite` runs the generator "at setup and whenever it changes the
+topology". As of 18.16.0 it does: `context/ignite/quality-topology.md` § 4 gathers the commands
+`/sparkle:build` Step 7 runs, generates a preview with `scripts/quality-ci.sh --out <temp>`,
+shows it, and writes `.github/workflows/` only when the human says yes. It calls the script and
+compares whatever files the script writes, so 1b's job-per-dimension shape changes nothing here.
+
+- **My call; flagged.** It runs every time the topology step runs, whatever the human answered
+  there, not only when `quality.md` changed. One place then covers setup, a topology ignite just
+  changed, a `quality.md` edited by hand, and a Sparkle upgrade that moved a registry default
+  (QC4). A workflow that is already current asks nothing, so a repeat run costs one check.
+- **My call; flagged.** The preview is the script writing into a temporary folder (`--out`), and
+  a yes runs it again into `.github/workflows/`. No `--dry-run` flag was added: the script stays
+  the only writer, and it is deterministic, so the preview is the file.
+- **My call; flagged.** "Current" means `--check` passes **and** every preview file matches the
+  file on disk (line endings aside). `--check` knows the topology but not the commands, so a test
+  command changed in `standards.md` would otherwise never reach CI.
+- **My call; flagged.** The commands come from where Step 7 takes them, with Step 7's fallback
+  (`package.json`, `pyproject.toml`, a `Makefile`) when a section is still a placeholder. `--lint`
+  carries the lint check command and the type check, one per line. `--setup` is the one command
+  Step 7 does not have, because the developer's machine is already set up: ignite proposes the
+  install command `technology.md` records, or the one the lockfile implies, and the human sees it
+  in the preview.
+- **My call; flagged.** With no test, build or lint command, ignite does not run the script (it
+  would refuse), prints one line saying what to record and to run ignite again, and setup goes
+  on. A preview that fails (exit 1, a topology failing its check; exit 2, the script could not
+  run) is handled the same way: nothing written, setup goes on.
+- **My call; flagged.** A "no" writes nothing and is not remembered: the next `/sparkle:ignite`
+  asks again, and that is the way to run it later (§ 8: no new command). `edit` changes the
+  commands, never the generated file, since `--check` fails a hand edit (QC3).
+- **My call; flagged.** The workflow is project code, so it must reach `pr_target`. It joins the
+  init commit only when `pr_target` is `metadata_branch` (the default, single-branch case), or on
+  the unprotected path's direct commit. When they differ it is left uncommitted, and the summary
+  tells the human to commit it in a pull request to `pr_target`: the init PR goes to
+  `metadata_branch`, and in the dedicated `sparkle-metadata` lane the `Guard` job would revert it.
+  Ignite has no path that opens a code PR, and adding a branch for one file was more surface than
+  the case needs.
+
+## 19. Drift and CI parity (decided 2026-11-05, Wave 3b)
+
+Two gaps between what a phase checks and what a pull request checks. **Drift:** the generated
+CI file (§ 17) can fall behind the topology, or be edited by hand, and nothing said so.
+`/sparkle:doctor` C18 now runs `scripts/quality-ci.sh --check` and reports each QC failure
+with a one-line fix, as C11 does for `sparkle-metadata-sync.yml`. **Parity:** build Step 7
+takes its commands from `standards.md`, `technology.md` and config files and never reads
+`.github/workflows/`, so a phase can pass in the session and fail on the pull request.
+`scripts/ci-parity.sh` lists the `run:` commands in the project's workflows that Step 7 did
+not run; the verifier returns them as a `ci:` line and a `ci_not_run:` list, and the human
+sees them at the phase gate. ROADMAP.md Phase 93 handles a check that fails after the pull
+request is open; this names the most common cause before it is.
+
+- **My call; flagged.** No `sparkle-quality-*.yml` file is not drift: C18 reads ℹ INFO. `/sparkle:ignite`
+  writes the file only after a human says yes (§ 18), and a no is a valid answer that is not
+  remembered, so a missing file is a normal state. That holds even when `quality.md` sends a
+  dimension to CI.
+- **My call; flagged.** C18 calls `--check` and reads its exit code and `FAIL` lines; it does
+  not know QC1-QC7's meaning or item 1b's file shape. When 1b changes what `--check` expects,
+  C18 needs no edit.
+- **My call; flagged.** A drifted CI file is YELLOW, not RED. Doctor's RED means a Sparkle
+  command will misbehave, and none reads this file: the pull request runs stale checks, and
+  that is worth fixing, not stopping for. `--normalize` does not regenerate it, because the
+  generator needs the project's commands, which doctor would have to guess.
+- **My call; flagged.** Parity is a new script, not a mode of `quality-ci.sh`. That script
+  writes and checks one generated file; this one reads every workflow a human wrote. Sharing a
+  file would put two unrelated jobs behind one set of flags.
+- **My call; flagged.** A `|` block gives one command per line, since GitHub runs each line
+  in the same shell
+  ([workflow syntax, `jobs.<job_id>.steps[*].run`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepsrun)).
+  So `npm ci` then `npm test` in one block is two commands, and only the one Step 7 skipped is
+  listed. A `>` block, a quoted value and a plain value are one command each; a line ending in
+  `\` joins the next; comment and blank lines are dropped. A `run:` holding a mapping
+  (`defaults: run: shell: bash`) is not a command. The script reads YAML with a small line
+  parser, not a YAML library, so Sparkle gains no dependency; a value it misreads shows up as
+  one wrong "not run" line, never as a failure.
+- **My call; flagged.** Matching is exact after trimming and collapsing spaces: `npm run test`
+  in CI is listed even when Step 7 ran `npm test`. A fuzzy match could hide a real gap, and a
+  false line costs a glance. Install lines (`npm ci`, `pip install -r ...`) are listed too
+  unless the verifier ran them as setup; the reader can tell them apart, and a skip list of
+  installers would drift.
+- **My call; flagged.** `sparkle-metadata-sync.yml` is skipped: it is Sparkle's own
+  bookkeeping, git and gh plumbing, never a project check. The generated
+  `sparkle-quality-*.yml` files are read. They are meant to run Step 7's commands exactly, so a
+  line there that Step 7 did not run means the file's commands went stale, which `--check`
+  cannot see: it hashes the body against itself, not against `standards.md`.
+- **My call; flagged.** Only `run:` commands are compared. A `uses:` step (an action such as a
+  lint action) is a check Step 7 cannot see either, but there is no command to compare it
+  with. It is left out, not guessed at.
+- **My call; flagged.** Report-only all the way: the script exits 0 whatever it finds (2 only on
+  bad input), the verifier's `verdict` ignores it, it starts no fix loop, and it adds no field
+  to the Trust Ledger. The list goes to the human at the phase gate (build Step 12; on the
+  no-spec path, before `Next likely`). Recording it in the ledger would ripple into
+  `scripts/quality-evidence.sh` and the trust package for a fact with no gate behind it.
+
+## 20. The lenses are pasted, and the paste is proven (decided 2026-11-05)
 
 § 16's loader chose the lenses but left the reading to the agent, and the agent mostly skipped
 it: of the six standards dispatches sent with the stock Step 8a prompt across the Item 7b runs,
@@ -606,7 +700,7 @@ instruction to read cannot be checked, so the read is gone. This is the proof ha
   `pass` into `not covered — lens not delivered to the agent` (measured `-`) when that record
   does not carry the lens at its file's hash. This is § 14's existing `not covered — <reason>`
   form, so `--render` and QE4 need no change. A `fail` is kept: a finding the agent raised
-  stands whether or not it had the lens text. `skipped` is kept too; since § 19, a lens's
+  stands whether or not it had the lens text. `skipped` is kept too; since § 21, a lens's
   `skipped` is the loader's answer, not the agent's.
 
 What this proves: the exact current text of each lens was in the agent's context, as a hook
@@ -614,7 +708,7 @@ saw it. What it cannot prove: that the agent applied it. That stays the agent's 
 at the phase gate. Cost: about 29 KB of lens text in each standards prompt, the same as an agent
 that read them, and one new refusal for every project that keeps the standards step.
 
-## 19. Lenses decide their own n/a (decided 2026-11-05)
+## 21. Lenses decide their own n/a (decided 2026-11-05)
 
 Two lenses check only part of their dimension, and each said in its own text when to skip
 itself: functional-completeness only when the task has a journey design, documentation-accuracy
@@ -697,5 +791,5 @@ Found with it (the investigation's Q5, 2026-11-05):
   `build-standards-agent (given <lens>)`. Not done. The column holds a path the registry lists
   for the dimension, which the new test checks and Wave 3c's profile will key on, and the
   registry's `evidence: agent-lens` already says the reading is an agent's verdict on a written
-  checklist. § 18 makes sure that checklist reached the agent; a different spelling of the same
+  checklist. § 20 makes sure that checklist reached the agent; a different spelling of the same
   path would add nothing a reader cannot already see.

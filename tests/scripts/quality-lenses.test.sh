@@ -7,7 +7,7 @@
 # agent never decides for itself. Most cases run against the REAL registry and topology check.
 # A lens whose dimension applies to some surfaces (api, llm) loads only when that surface's
 # fact script says yes; the § 7 cases (a surface with no fact script yet) use a throwaway
-# plugin root, because no shipped lens has one. Two lenses add a condition of their own (§ 19):
+# plugin root, because no shipped lens has one. Two lenses add a condition of their own (§ 21):
 # functional-completeness needs the task's journey design, documentation-accuracy an API surface.
 
 # shellcheck source=../lib/assert.sh
@@ -21,7 +21,7 @@ TAB=$(printf '\t')
 # every surface and the task has a journey design.
 ALL_LENSES="context/lenses/functional-completeness.md context/lenses/resource-use.md context/lenses/fault-tolerance.md context/lenses/observability.md context/lenses/operability.md context/lenses/code-security.md context/lenses/api-security.md context/lenses/llm-security.md context/lenses/readability-complexity.md context/lenses/structure-drift.md context/lenses/code-smells.md context/lenses/documentation-accuracy.md context/lenses/naming-glossary.md context/lenses/process-integrity.md"
 # What it loads with no task and no files: the two security lenses fail closed and load, the two
-# lenses with a condition of their own fail open and are skipped (§ 7, § 19).
+# lenses with a condition of their own fail open and are skipped (§ 7, § 21).
 DEFAULT_LENSES=$(printf '%s' "$ALL_LENSES" | sed 's|context/lenses/functional-completeness.md ||; s| context/lenses/documentation-accuracy.md||')
 # Of them, the two whose section only ever raised Major load as advise (Wave 2 item 6c, § 16).
 ADVISE_LENSES="context/lenses/readability-complexity.md context/lenses/code-smells.md"
@@ -187,7 +187,7 @@ t "surface: a dimension the topology turns off is skipped without asking its sur
   run_cmd bash "$LOADER" --quality "$QF" --task "$TF" src/app.py
   expect_out "skip${TAB}context/lenses/llm-security.md${TAB}llm-security${TAB}off${TAB}the topology sets it off"
 
-# --- a lens's own condition (docs/quality-programme-design.md § 19) ----------------------
+# --- a lens's own condition (docs/quality-programme-design.md § 21) ----------------------
 #
 # The agent used to decide these two itself, and on the Item 7b runs it got both wrong: a `pass`
 # for a journey that did not exist, and for API docs on a change with no API. Now a fact decides.
@@ -299,7 +299,7 @@ t "surface: a fact that says yes loads a non-security lens too, whatever its oth
   in_empty_project "$R/scripts/quality-lenses.sh" --quality "$QF" --task "$TF" src/app.py
   expect_out "load${TAB}context/lenses/latency.md${TAB}latency${TAB}advise${TAB}api: api-surface: yes"
 
-# --- --inject: the lens text, for the dispatch prompt (docs/quality-programme-design.md § 18) ---
+# --- --inject: the lens text, for the dispatch prompt (docs/quality-programme-design.md § 20) ---
 #
 # The standards agent used to be told to read its lens files, and on the stock prompt none of six
 # dispatches read every one (.untracked investigation, 2026-11-05). Now the session pastes this

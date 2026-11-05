@@ -53,7 +53,7 @@ blk() {
 #   FLAGS=<lines>  put <lines> in the task file above its Trust Ledger (a `REST API: Yes` flag,
 #                  say), where scripts/api-surface.sh and llm-surface.sh read it
 #   JOURNEY=1      write the task to .sparkle/tasks/ with a journey design beside it in
-#                  .sparkle/design/, so the functional-completeness lens applies (§ 19)
+#                  .sparkle/design/, so the functional-completeness lens applies (§ 21)
 mk_task() {
   local dir="$TEST_TMP"
   if [ "${JOURNEY:-0}" = 1 ]; then dir="$TEST_TMP/.sparkle/tasks"; mkdir -p "$dir" "$TEST_TMP/.sparkle/design"; fi
@@ -83,7 +83,7 @@ mk_nospec() {
   [ "${NODELIVER:-0}" = 1 ] || deliver "$T" "$(lens_field_except)"
 }
 
-# The phase's base commit and the hook's log (docs/quality-programme-design.md § 18). TEST_TMP
+# The phase's base commit and the hook's log (docs/quality-programme-design.md § 20). TEST_TMP
 # is a repo whose HEAD was made at 1700000000, and mk_task and mk_nospec log a standards
 # dispatch for their task that carried every lens unedited, as a normal run's hook does.
 # NODELIVER=1 leaves that record out.
@@ -332,7 +332,7 @@ t "write: the code-quality lenses' results pass, block and count"
   expect_out "    - documentation-accuracy | enforce | context/lenses/documentation-accuracy.md | 0 | 0 | pass"
 
 # Whether functional-completeness and documentation-accuracy apply is scripts/quality-lenses.sh's
-# answer (docs/quality-programme-design.md § 19). The Item 7b branch-default run recorded `pass`
+# answer (docs/quality-programme-design.md § 21). The Item 7b branch-default run recorded `pass`
 # for both, on a task with no journey design and no API.
 
 t "applies: documentation_accuracy and functional_completeness n/a read the loader's reason, not the one given"
@@ -810,7 +810,7 @@ t "readers: phase-approval-check still passes"
   expect_out "PASS"
 
 # ---------------------------------------------------------------------------
-# A lens not delivered to the agent (docs/quality-programme-design.md § 18)
+# A lens not delivered to the agent (docs/quality-programme-design.md § 20)
 # ---------------------------------------------------------------------------
 # A lens's `pass` is the standards agent's verdict on a lens it was GIVEN. When the hook's
 # record of the last standards dispatch since the phase's base commit does not carry the lens

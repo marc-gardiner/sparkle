@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Which quality lenses the standards agent is given for this project (ROADMAP.md Phase 87, Wave 2
-# item 6; docs/quality-programme-design.md § 16 and § 18). The stopgap loader, until Phase 56.
+# item 6; docs/quality-programme-design.md § 16 and § 20). The stopgap loader, until Phase 56.
 #
 # A lens is one dimension's checklist, cut out of agents/build-standards-agent.md into
 # context/lenses/<dimension>.md and named as a checker of that dimension in
 # context/quality-registry.yaml. This script decides which of them apply, so the agent no
 # longer decides what to check. With --inject it also prints each `load` lens's text, which the
-# session pastes into the standards dispatch (§ 18): the agent is handed its lenses instead of
+# session pastes into the standards dispatch (§ 20): the agent is handed its lenses instead of
 # being told to read them, and hooks/dispatch-record.sh re-hashes what was pasted.
 #
 # A lens loads when its dimension's effective mode is enforce or advise (the defaults merged
@@ -21,7 +21,7 @@
 # answer (exit 2), follows Wave 0 § 7: a security dimension (family protects-people-and-data)
 # fails closed and loads, every other one fails open and is skipped. Either way the line says so.
 #
-# A lens that checks only part of its dimension has a condition of its own (§ 19), decided here
+# A lens that checks only part of its dimension has a condition of its own (§ 21), decided here
 # by a fact, never by the agent: functional-completeness needs a journey design for the task (a
 # <slug>-*-user-journey.md in the design folder beside the task file's folder, so
 # .sparkle/design/ for .sparkle/tasks/<slug>.md), and documentation-accuracy needs
@@ -119,7 +119,7 @@ surface() {
   case "$SURF_RC" in 0|1) ;; *) SURF_RC=2 ;; esac
 }
 
-# lens_condition <lens path> -- the condition a lens adds to its dimension's (§ 19), or nothing.
+# lens_condition <lens path> -- the condition a lens adds to its dimension's (§ 21), or nothing.
 lens_condition() {
   case "$1" in
     context/lenses/functional-completeness.md) echo journey ;;
@@ -172,7 +172,7 @@ LISTED=$(while IFS=$'\t' read -r id mode _ _ chk _; do
         kind=skip why="applies to ${applies}; surface uncertain for ${open}, and a non-security dimension fails open"
       fi
     fi
-    # The lens's own condition, once its dimension applies (§ 19).
+    # The lens's own condition, once its dimension applies (§ 21).
     cond=$(lens_condition "$path")
     if [ "$kind" = load ] && [ -n "$cond" ]; then
       condition "$cond"

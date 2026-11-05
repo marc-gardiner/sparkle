@@ -219,6 +219,18 @@ that this phase's tests exercise the universe's scenes; that is Test Continuity,
 Phase 18b. Known validator gaps are listed in the trust package's `### Not covered`
 (`${CLAUDE_PLUGIN_ROOT}/context/close/trust-package.md`).
 
+#### Step 7.4a: CI parity (report-only)
+
+Steps 7.1-7.3 take their commands from `standards.md`, `technology.md` and config files, and
+never read `.github/workflows/`, so a phase can pass here and fail on the pull request. The
+verifier runs `scripts/ci-parity.sh` over the worktree's workflows with the commands it ran,
+and returns its `ci:` line and a `ci_not_run:` list: each `run:` command in the workflows that
+this step did not run, with its file and line. **`ci:` is report-only.** It never changes the
+verdict, never starts a fix loop, and spends none of the loop's budget. Show the `ci_not_run:`
+lines to the human with the phase's evidence (`commands/build.md` Step 12), so a check CI runs and
+this step does not can be added to `standards.md` or `technology.md`. A failure on the pull
+request itself is ROADMAP.md Phase 93's.
+
 #### Step 7.5: Acceptance Criteria Verification (Tasks With a Spec)
 
 **For user-facing features (a task that keeps spec)**, verify that acceptance criteria from the user journey document actually pass.
@@ -290,6 +302,7 @@ Spawning TDD Agent to fix acceptance criteria failures...
 | Build | PASS | ✅ Mandatory |
 | Lint | PASS | ✅ Mandatory |
 | Spec | PASS or n/a | ✅ Mandatory when `universe_path` is set (Step 7.4) |
+| CI parity | any | Report-only (Step 7.4a) |
 | Acceptance Criteria | PASS | ✅ Mandatory (a task that keeps spec) |
 
 **If any verification fails after max iterations:**
