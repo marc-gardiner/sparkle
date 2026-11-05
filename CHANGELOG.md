@@ -81,6 +81,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to 6. `sparkle-probe.test.sh` had the same `cd` shape and gets the same change. shellcheck
   SC2164 pointed at both.
 
+## [18.17.0] - 2026-11-05
+
+After each phase, the build now tells you which commands your GitHub workflows run that its own
+checks did not, so a phase that is green in the session is less likely to go red on the pull
+request. `/sparkle:doctor` also reports when the generated CI file has fallen behind the quality
+topology or been edited by hand. Both are reports: neither stops a build. ROADMAP.md Phase 87,
+Wave 3b, "Drift and parity"; `docs/quality-programme-design.md` § 19.
+
+### Added
+
+- **`scripts/ci-parity.sh`, the CI parity report.** It reads every `.yml` and `.yaml` file in
+  `.github/workflows/`, pulls out each `run:` command (a `|` block gives one per line, joining
+  `\` continuations and dropping comments; a `>` block, a quoted or a plain value gives one; a
+  `run:` holding a mapping is skipped), and prints the ones not among the `--ran` commands it is
+  given, each with its file and line, then a `ci: <N> of <M>` line. Matching is exact after
+  collapsing spaces. `sparkle-metadata-sync.yml` is skipped; the generated
+  `sparkle-quality-*.yml` files are read, so their stale commands show. Exit 0 whatever it
+  finds, 2 on bad input. `tests/scripts/ci-parity.test.sh`, `tests/mutants/drift-parity.tsv`.
+- **`/sparkle:doctor` C18, generated CI drift.** When a `sparkle-quality-*.yml` file exists, it
+  runs `scripts/quality-ci.sh --check` and reports each QC failure as YELLOW, with the command
+  that regenerates the file. No file reads ℹ INFO: nothing writes one until `/sparkle:ignite`
+  runs the generator (item 1c).
+
+### Changed
+
+- **The verifier returns a `ci:` line and a `ci_not_run:` list** (build Step 7.4a), from
+  `scripts/ci-parity.sh` run over the worktree with the commands it ran. They never change its
+  `verdict`, start no fix loop, and go to the human at build Step 12 (on the no-spec path,
+  before `Next likely`).
+
 ## [18.16.0] - 2026-11-05
 
 `/sparkle:ignite` now offers to write the project's CI workflow. It shows the file that would
