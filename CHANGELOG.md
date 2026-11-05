@@ -101,6 +101,70 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.5.0] - 2026-11-05
+
+A brownfield `/sparkle:ignite` now notices the quality tools a project already has (a coverage
+config, a Dependabot or Renovate file, a linter's config, an OpenAPI document), and stops
+offering to cover those dimensions as if nothing did. At the end of its quality step it shows
+the project's first sparkle profile, with the list of those files beside it, and copies the
+list into `quality.md`'s notes only if you say yes. A config file is never treated as a
+reading: it never marks a target as met and never changes a mode.
+
+### Added
+
+- **The probe's `=== QUALITY ===` section** (`templates/sparkle-probe.sh`; ROADMAP.md Phase 87,
+  Wave 3c, the baseline; `docs/quality-programme-design.md` § 26). One `covered: <dimension-id>
+  <path>` line per config found: coverage.py, jest, vitest, nyc, c8 and Codecov configs →
+  `diff-coverage` (the JavaScript ones only when they set a threshold); `.github/dependabot.yml`
+  and Renovate's config files → `supply-chain`; ESLint, Ruff, flake8, Pylint, golangci-lint and
+  RuboCop configs → `readability-complexity` and `code-smells`; an OpenAPI or Swagger document,
+  found by its required root field → `api-compatibility`, with a `surface: api <path>` line.
+  `covered: (none)` when there is nothing. Still read-only, stdout only.
+- **`quality-topology-check.sh --covered <probe-output-file | id=path,...>`.** A covered
+  dimension is never proposed, as an entry or as "nothing checks it yet"; it is listed as
+  `covered outside Sparkle by <path>`, and no entry or mode comes from it. Works with or without
+  `--propose`; an unknown id exits 2.
+- **Ignite's topology step § 5** (`context/ignite/quality-topology.md`): runs
+  `scripts/quality-profile.sh --ref <metadata_branch>`, shows the covered list beside the table,
+  and asks once before copying it into `quality.md`'s `## Notes` (one `### <dimension-id>` per
+  dimension, nothing under `dimensions:`).
+- Tests: 26 probe cases over throwaway repos (each config kind, and none), 15 `--covered` cases,
+  and `tests/context/ignite-baseline.test.sh` for the prose. `tests/mutants/quality-baseline.tsv`
+  holds 50 breaks.
+
+### Changed
+
+- **Ignite's § 1 and § 2** read the probe's `QUALITY ===` section and pass its `covered:` lines
+  to `--propose` with `--covered`; `ignite-flow.md` lists the new section and the picture.
+
+## [19.4.0] - 2026-11-05
+
+Sparkle can now answer one yes-or-no question a CI job can act on: does this project meet its
+target on every quality dimension it enforces, with a reading that is still fresh?
+`scripts/quality-profile.sh --verdict` exits 0 when it does and 1 when it does not, and names each
+dimension that falls short: below its target, or with no fresh reading. Dimensions that only
+advise are never counted, and nothing adds the dimensions up into a score. The profile's table
+and rows still exit 0 whatever they show.
+
+### Added
+
+- **`quality-profile.sh --verdict`** (ROADMAP.md Phase 87, Wave 3c item 2a;
+  `docs/quality-programme-design.md` § 25). Counts each `enforce` dimension that has not been
+  only skipped lately. Exit 0 prints one `sparkles` line; exit 1 prints one tab-separated line
+  per counted dimension that is below or hollow (`FAIL`, family, id, state, distance, note), then
+  a `does not sparkle` line. A dimension hollow by design (human-attested, or a scheduled cadence
+  with no readings file yet) fails, with its reason. Malformed evidence lines or a failing
+  topology are exit 1 too, with their FAIL lines; asking for `--rows` as well is a usage error
+  (exit 2). No override flag. § 25 shows the step a CI job runs; adding it to the generated
+  workflow is a new ROADMAP.md item. `tests/scripts/quality-profile.test.sh` V1-V13,
+  `tests/mutants/quality-verdict.tsv`.
+
+### Changed
+
+- **The `quality-profile.sh` header and usage line** describe `--verdict`, and say why the default
+  exit stays 0 on a project that does not sparkle (the trust package and `/sparkle:go` read exit
+  1 as bad evidence).
+
 ## [19.3.0] - 2026-11-05
 
 The sparkle profile now has pictures. `scripts/quality-profile-svg.sh` takes the rows
