@@ -1,9 +1,10 @@
-# Quality Topology — propose `.sparkle/quality.md`, move product.md's NFR groups into it, and offer the CI it asks for
+# Quality Topology — propose `.sparkle/quality.md`, move product.md's NFR groups into it, offer the CI it asks for, and show the first picture
 
 Loaded by `context/ignite/ignite-flow.md § Quality Topology`, on every path (greenfield,
 brownfield, refresh). ROADMAP.md Phase 87, Wave 2 item 3; decided in
 `docs/quality-programme-design.md` § 4. § 4 below then offers the CI workflow the topology asks
-for (Wave 3b item 1c, design record § 18).
+for (Wave 3b item 1c, design record § 18), and § 5 shows the sparkle profile beside what the
+project already covers outside Sparkle (Wave 3c, design record § 26).
 
 `.sparkle/quality.md` says which quality dimensions the project enforces, only reports, turns
 off, or marks `n/a — <reason>`. A dimension it does not list keeps the registry's default
@@ -48,16 +49,33 @@ A group marked `**Assessed**: no` carries nothing to move. It goes with the sect
 **c. The QUALITY block** the brownfield Agent 5 or refresh Agent R3 returned. Its targets are
 read the same way as a filled-in group, and its surfaces join (a).
 
+**d. What the project already covers**, from the probe's `QUALITY ===` section
+(`templates/sparkle-probe.sh`, run once at discovery; do not run it again). Each
+`covered: <dimension-id> <path>` line is a config file the project already has: a coverage
+config (`diff-coverage`), a Dependabot or Renovate file (`supply-chain`), a linter's config
+(`readability-complexity` and `code-smells`), an OpenAPI document (`api-compatibility`). A
+`surface: api <path>` line is an OpenAPI document, and joins (a) as the `api` surface.
+`covered: (none)` means there is nothing here.
+
+**A config file never counts as a reading.** It says a tool is set up, not what the tool
+found: it never makes a spoke met, never writes an evidence line, and never changes a mode on
+its own. It only stops the proposal offering a dimension the project already covers, and is
+shown beside the profile in § 5.
+
 ## 2. Build the proposal
 
 1. **Entries for the surfaces**, from the registry, by script:
    ```bash
-   bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-topology-check.sh --propose <surface>[,<surface>...]
+   bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-topology-check.sh --propose <surface>[,<surface>...] --covered "<id>=<path>[,<id>=<path>...]"
    ```
    It prints, ready to paste under `dimensions:`, each dimension that applies to a detected
    surface and has a checker, as `enforce` with its pinned standard, and lists as comments the
-   ones nothing checks yet. Use its output as it is; do not pick dimensions by reading the
-   registry yourself. No surface detected: skip this.
+   ones nothing checks yet. `--covered` carries § 1 d's `covered:` lines, one `<id>=<path>`
+   pair each, and is left out when the probe printed `covered: (none)`. A covered dimension is
+   never proposed: the script lists it as a comment, `covered outside Sparkle by <path>`,
+   instead of "nothing checks it yet", and adds no entry for it. Use its output as it is; do
+   not pick dimensions by reading the registry yourself. No surface detected: skip this; § 5
+   still shows the covered list.
 2. **Entries for the groups and the QUALITY block.** One per dimension id, and where the
    surface step already proposed that id, add to its entry rather than writing a second one:
    - `mode`: `enforce` when the surface step proposed it, otherwise `off` (it has a target,
@@ -72,7 +90,8 @@ read the same way as a filled-in group, and its surfaces join (a).
    does not list. Run the check on it first and show its result.
 
 Nothing to propose (no surface, no filled-in group, no QUALITY targets) → go straight to § 4,
-silently. No file is the right state: the defaults apply.
+silently, and § 5 after it. No file is the right state: the defaults apply. A covered list alone is not a
+proposal: it adds no entry, so it waits for § 5.
 
 ## 3. Ask, then write
 
@@ -172,3 +191,56 @@ Write the CI workflow (.github/workflows/<each file in the preview>)? [y/N/edit]
   2. Add the workflow to the final summary. It is a `.github/` write:
      `context/ignite/ignite-flow.md § Commit Init Writes (Branch Routing)` says where it is
      committed.
+
+## 5. Show the first picture, beside what the project already covers
+
+This runs last, every time this file runs, whatever the answers above were (ROADMAP.md Phase
+87 Wave 3c, the baseline; design record § 26). It draws the project's first sparkle profile, so
+a brownfield project sees where it stands before its first task, and puts § 1 d's covered list
+next to it.
+
+**a. The profile.** From the project root:
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-profile.sh --ref <metadata_branch>
+```
+
+Show its text table as it prints it; do not summarise or recompute it. On a first ignite every
+chosen dimension is hollow, because no task has measured it yet: say that in one line under it.
+Exit 2 (no commit yet, or not a git repository, so there is no `<metadata_branch>` to read) or
+exit 1 → show its lines in place of the table, and go on to b.
+
+**b. The covered list**, under the profile, from § 1 d's `covered:` lines, one line per
+dimension:
+
+```
+Covered outside Sparkle (config files, not readings):
+  <dimension-id> — <path>[, <path>...]
+```
+
+The profile above is drawn from readings only. **A config file never counts as a reading**:
+the list sits beside the picture, never in it. It makes no spoke met, writes no evidence line,
+and changes no mode. No `covered:` line (the probe printed `covered: (none)`) → show the
+profile alone, ask nothing, and the step is done.
+
+**c. Ask once**, only when the list has a line:
+
+```
+Copy this list into .sparkle/quality.md's Notes? [y/N]
+```
+
+- **N** → write nothing; the list is shown, not kept.
+- **y** →
+  1. Under `## Notes`, one `### <dimension-id>` heading per covered dimension (add to a heading
+     already there rather than writing a second), with the line
+     `Covered outside Sparkle by <path>[, <path>...]. Found by /sparkle:ignite on <YYYY-MM-DD>; a config file is not a reading.`
+     No `quality.md` yet → write it from `${CLAUDE_PLUGIN_ROOT}/templates/quality-template.md`
+     with an empty `dimensions:` list, so every dimension keeps its default, and these notes.
+     Nothing goes under `dimensions:`: a note changes no mode.
+  2. Check it, as in § 3:
+     ```bash
+     bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-topology-check.sh .sparkle/quality.md
+     ```
+     It must pass; on exit 1 show the `FAIL` lines and correct them with the human.
+  3. Add `.sparkle/quality.md` to the init summary; it joins the init commit
+     (`context/ignite/ignite-flow.md § Commit Init Writes (Branch Routing)`).

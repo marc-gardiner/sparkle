@@ -469,3 +469,113 @@ t "propose: it never proposes a dimension every project already enforces"
   expect_no_out "  - id: observability"
   expect_no_out "  - id: api-security"
   expect_no_out "  - id: llm-security"
+
+# ---------------------------------------------------------------------------
+# --covered: what the probe found the project already covers (Wave 3c, the baseline;
+# docs/quality-programme-design.md § 26). A covered dimension is never proposed, and the
+# proposal says who covers it instead of "nothing checks it yet". A config file is not a
+# reading: it adds no entry and changes no mode, so the output is still only comments for it.
+# ---------------------------------------------------------------------------
+
+# mk_probe_out <lines> -- a file holding probe output around <lines>. Sets P_OUT.
+mk_probe_out() {
+  P_OUT="$TEST_TMP/probe-$RANDOM$RANDOM.txt"
+  printf 'Sparkle-PROBE v1\n=== ECOSYSTEM ===\nmanifest: package.json\n=== QUALITY ===\n%s\n=== END ===\n' "$1" > "$P_OUT"
+}
+
+t "covered: an API with an OpenAPI file says api-compatibility is covered, not that nothing checks it"
+  run_check --propose api
+  expect_out "#   api-compatibility"
+  run_check --propose api --covered api-compatibility=openapi.yaml
+  expect_exit 0
+  expect_out "#   api-compatibility — covered outside Sparkle by openapi.yaml"
+  OUTPUT=$(printf '%s\n' "$OUTPUT" | sed -n '/nothing checks them yet/,/Covered outside Sparkle/p')
+  expect_no_out "#   api-compatibility
+"
+
+t "covered: a dimension no surface proposes is still listed as covered"
+  run_check --propose api --covered diff-coverage=.coveragerc,supply-chain=.github/dependabot.yml
+  expect_exit 0
+  expect_out "#   diff-coverage — covered outside Sparkle by .coveragerc"
+  expect_out "#   supply-chain — covered outside Sparkle by .github/dependabot.yml"
+
+t "covered: a config file is not a reading — no entry, no mode, for any covered dimension"
+  run_check --propose ui,api --covered readability-complexity=.eslintrc.json,code-smells=.eslintrc.json,api-compatibility=openapi.yaml
+  expect_no_out "  - id: readability-complexity"
+  expect_no_out "  - id: code-smells"
+  expect_no_out "  - id: api-compatibility"
+  expect_out "A config file is not a reading: it meets no target and changes no mode"
+
+t "covered: a covered dimension with a checker is not proposed either"
+  run_check --propose ui --covered accessibility=.pa11yci
+  expect_exit 0
+  expect_no_out "  - id: accessibility"
+  expect_out "#   accessibility — covered outside Sparkle by .pa11yci"
+
+t "covered: reads the covered: lines from a probe output file, and nothing else in it"
+  mk_probe_out "covered: diff-coverage pyproject.toml
+surface: api openapi.yaml
+covered: api-compatibility openapi.yaml"
+  run_check --propose api --covered "$P_OUT"
+  expect_exit 0
+  expect_out "#   diff-coverage — covered outside Sparkle by pyproject.toml"
+  expect_out "#   api-compatibility — covered outside Sparkle by openapi.yaml"
+  expect_no_out "package.json"
+
+t "covered: two files for one dimension are both named"
+  mk_probe_out "covered: readability-complexity .eslintrc.json
+covered: readability-complexity ruff.toml"
+  run_check --covered "$P_OUT"
+  expect_exit 0
+  expect_out "#   readability-complexity — covered outside Sparkle by .eslintrc.json, ruff.toml"
+
+t "covered: the probe's covered: (none) lists nothing"
+  mk_probe_out "covered: (none)"
+  run_check --propose ui --covered "$P_OUT"
+  expect_exit 0
+  expect_no_out "Covered outside Sparkle"
+
+t "covered: with no surface, only the covered list is printed"
+  run_check --covered supply-chain=renovate.json
+  expect_exit 0
+  expect_out "#   supply-chain — covered outside Sparkle by renovate.json"
+  expect_no_out "Proposed for the detected surfaces"
+  expect_no_out "  - id:"
+
+t "covered: what it proposes with a covered list is still a passing quality.md"
+  run_check --propose ui,api,llm,data-store --covered diff-coverage=.coveragerc,api-compatibility=openapi.yaml
+  mk_topology "$OUTPUT"
+  run_check "$Q"
+  expect_exit 0
+  expect_out "VERDICT: PASS"
+
+t "usage: --covered with an unknown dimension exits 2"
+  run_check --propose api --covered lint-ness=.eslintrc.json
+  expect_exit 2
+  expect_out "unknown dimension 'lint-ness'"
+
+t "usage: a probe file naming an unknown dimension exits 2"
+  mk_probe_out "covered: lint-ness .eslintrc.json"
+  run_check --covered "$P_OUT"
+  expect_exit 2
+  expect_out "unknown dimension 'lint-ness'"
+
+t "usage: --covered that is neither a file nor <id>=<path> pairs exits 2"
+  run_check --covered no-such-file.txt
+  expect_exit 2
+  expect_out "--covered takes"
+
+t "usage: --covered with no value exits 2"
+  run_check --propose api --covered
+  expect_exit 2
+  expect_out "--covered takes"
+
+t "usage: --covered with --effective is refused"
+  run_check --effective --covered diff-coverage=.coveragerc
+  expect_exit 2
+
+t "usage: --covered with a quality.md is refused"
+  mk_topology "  - id: latency
+    mode: off"
+  run_check "$Q" --covered diff-coverage=.coveragerc
+  expect_exit 2

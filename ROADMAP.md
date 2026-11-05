@@ -3514,9 +3514,7 @@ and advise marks, nine family rows (each its weakest counted dimension), and the
       attester instead of staying hollow; self-attestation marked as § 6 says (§ 22 D7).
 - [ ] **The verdict and the baseline.** An exit code: `0` when every chosen dimension is at
       target and fresh, `1` otherwise, listing the spokes that fail. No override flag; usable as a
-      CI step. Extend `templates/sparkle-probe.sh` to record what the project already covers (a
-      coverage config, a `dependabot.yml`, a lint config, an OpenAPI file), so a brownfield ignite
-      draws the first picture and never proposes a dimension the project already covers.
+      CI step.
 
 ### Wave 4 — What is left
 
