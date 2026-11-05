@@ -910,6 +910,178 @@ Decisions the record did not settle:
   proven to be commit order. `--topo-order` only matters on a branch with merges, which the
   fixture does not build, so no mutant row covers it.
 
+## 23. The sparkle profile, wired in (decided 2026-11-05, Wave 3c item 1c)
+
+1c pastes 1a's text table into two places, word for word, as the trust package already does
+for `quality-evidence.sh --render` (§ 22 D8): `context/close/trust-package.md`, run with `--task`
+on the task being closed, and `commands/go.md`'s status, run over the whole project. Built in
+19.2.0. § 22 settled what the table holds; these are the calls it left to the wiring.
+
+- **The task file is saved as `<slug>.md`.** The script takes the overlay's slug from the file
+  name (§ 22 D1), so the trust package fetches the task file to `${TMPDIR:-/tmp}/<slug>.md`, the
+  one file both `--render` and the profile read. Under any other name the branch's copy and the
+  working copy are two tasks and the task is counted twice;
+  `tests/context/quality-profile-wiring.test.sh` proves both against the real script. Follows
+  from § 22's interface.
+- **My call; flagged.** In the trust package the table sits in its own `### Sparkle profile`
+  subsection after `### Not covered`, folded in a `<details>` block. The package is bound to one
+  screen and the table runs to about 30 lines; folding keeps the bound and keeps the table a click away. It
+  comes after `### Not covered` so `scripts/pr-body-guard.sh` B4, which reads `### Not covered`
+  up to the next `###` heading, is unchanged; a test runs B4 over a body with the real table
+  pasted in.
+- **My call; flagged.** Exit 1 (a task file's evidence lines, or the topology, fail their check)
+  and exit 2 (it could not run) never block the close and are never hidden. The trust package
+  pastes what the script printed in place of the table and adds a `### Not covered` bullet
+  saying the profile is not shown; a bad file that is this task's is fixed as for `--render`'s
+  exit 1, and one that is another task's on the metadata branch, or `quality.md`, is named, not
+  fixed, because it is not this PR's to change. `/sparkle:go` is a query, so it pastes the
+  failure and fixes nothing. Neither place hand-writes the table or drops it. This treats exit 1
+  the way the trust package already treats `--render`'s.
+- **My call; flagged.** Only `/sparkle:go status` runs it. Bare `/sparkle:go` and `continue`
+  show the same status display without the profile section. The script runs
+  `quality-evidence.sh --render` over every task file on the branch: about 6 s, plus 0.75 s per
+  task file, under Git Bash on Windows (measured 2026-11-05), which is too slow for the command
+  run most often. The usage line says `status` shows it.
+- **My call; flagged.** `/sparkle:go` runs it with no `--task`: status is about the whole
+  project, and the task files on `<metadata_branch>` are its readings. An in-flight branch's
+  task file is laid over only at close.
+- **My call; flagged.** A fresh project is the script's to describe, not the prose's. With no
+  `.sparkle/quality.md` it reads the registry's default topology, and with no task file it prints
+  every chosen dimension hollow under "Readings from 0 task file(s)"; status shows that as it is
+  rather than leaving the section out. A metadata branch that is not in the clone is exit 2, one
+  line, pasted.
+- **Both places pass `<metadata_branch>`** as the rest of each file already does (`scout-ready.sh
+  --ref <metadata_branch>` in status; the close-out's `git show <metadata_branch>:...`), and run
+  from the project root, so the topology is the working tree's (§ 22).
+- **No-spec tasks get it too.** The trust package covers a no-spec task's `## Quality Steps`
+  through the same task file, and the script reads that block as `<slug>:no-spec`, so nothing
+  differs.
+
+## 24. The sparkle profile, second part: the pictures (decided 2026-11-05, Wave 3c item 1b)
+
+1b draws the radar and the nine drill-downs from 1a's rows (§ 22), as
+`scripts/quality-profile-svg.sh`, built in 19.3.0. The drawing itself is
+`scripts/lib/profile-svg.awk`. It writes no row and wires into no command: 1c pastes the text
+table, and nothing shows the SVGs yet (§ 22 D8).
+
+**The interface.**
+
+```
+quality-profile.sh --ref <metadata_branch> --rows | quality-profile-svg.sh - [--out <dir>]
+quality-profile-svg.sh <rows-file> [--out <dir>]
+```
+
+It writes `<dir>/radar.svg` and `<dir>/family-<family>.svg` for each family, by default into
+`.sparkle/.local/profile/`, and prints each path. Exit 0 written, 1 the rows break the row format
+(nothing is written, and the folder is not made), 2 usage or a folder it cannot write. No
+override flag. Same rows, same bytes: one number format (coordinates to one decimal place), a
+fixed canvas, no dates, elements in row order, `LC_ALL=C`.
+
+**The looks.** Each state has its own dash pattern, so none is told apart by colour alone.
+
+| State | Radar spoke | Radar point | Drill-down bar |
+|---|---|---|---|
+| met | green, solid | filled, on the ring | green, full |
+| below | red, solid | filled, at the distance | red, to the distance |
+| hollow | grey, dashed `6 4` | open (white), only when the row has a distance | an empty dashed outline |
+| advise-only | purple, dotted `1 4` | none | (a family state; its bars are advise bars) |
+| not-applied | light grey, dash-dot `10 3 2 3` | none | a thin dash-dot line |
+| none-chosen | pale grey, sparse `2 8` | none | no bars; "None chosen" |
+| advise flag | - | - | pale (`fill-opacity` 0.35), dotted outline, "advise: shown, not counted" |
+| overridden flag | an open amber diamond on the family's ring | - | a dashed amber target tick, "target T, looser than the registry's D" |
+
+Decisions the item and § 22 did not settle:
+
+- **My call; flagged.** A separate script that reads the rows from a file or stdin, not an
+  `--svg <dir>` mode of `quality-profile.sh`. *Why:* the item says "drawn only from 1a's
+  `--rows` output, never recomputed", and a script that only sees the rows cannot recompute
+  anything; its tests can hand it every state the row format has, without building a git repo;
+  and one drawing file is what a later renderer would share.
+- **My call; flagged.** The shape is a line between two neighbouring spokes only when both
+  family rows carry a distance. When all nine do, it is a closed, lightly filled polygon. A family
+  with no distance (advise-only, not-applied, none-chosen, or hollow with `-`) gets no point:
+  drawing one at the centre would say 0.00, which the row does not say.
+- **My call; flagged.** A hollow family that still carries a distance (the lowest among its fresh
+  counted dimensions, § 22) is drawn as an open point at that distance on a dashed spoke, and
+  labelled "hollow, fresh ones at 1.00", so the number never reads as the family's own.
+- **My call; flagged.** The radar marks an overridden target per family, because a family row
+  has no flag of its own: the diamond appears when any of its dimension rows, advise included,
+  carries `overridden:`, and its tooltip names them. The drill-down marks the dimension itself.
+- **My call; flagged.** The rows are checked before anything is written: the field count of each
+  row kind; the states, modes and distances the format allows; each dimension and n/a row under
+  its own family's row; no family twice; family names that are slugs, since each names a file;
+  and exactly nine families (§ 22 D5). The script checks the format, not the numbers: a `met`
+  row is drawn as met whatever its distance says.
+- **My call; flagged.** A family file left in the folder by an earlier run with other families is
+  not deleted. The folder is a gitignored cache, and today's registry always has the same nine.
+- **Phase 71 has no radar renderer** (checked 2026-11-05: ROADMAP.md Phase 71 draws nothing).
+  If it builds one, it should share `scripts/lib/profile-svg.awk`, which takes its spokes from
+  the rows rather than from a fixed list.
+- **No composite score.** No picture carries an overall number, count, grade or badge; a test
+  greps every SVG for them.
+- **Not proven.** Byte-identical output across machines rests on awk's `sin` and `cos` agreeing to
+  one decimal place. The tests prove the same bytes on one machine (Git Bash here, Linux in CI),
+  not between the two.
+
+## 25. The sparkle verdict (decided 2026-11-05, Wave 3c item 2a)
+
+The roadmap item "The verdict and the baseline" asked for an exit code, `0` when every chosen
+dimension is at target and fresh and `1` otherwise, and for the probe to record what a project
+already covers. § 22 did not settle how the exit code relates to the profile, or what counts.
+Marc took the recommendation on each question below, and split the item in two: **2a** (this
+section, built in 19.4.0) is the verdict; **2b** is the baseline (`templates/sparkle-probe.sh`,
+the `--propose` note, ignite's topology step), built on its own branch.
+
+Decided 2026-11-05 (Marc):
+
+- **D1. A `--verdict` flag on `scripts/quality-profile.sh`, not a new script.** Exit 0 when the
+  project sparkles, 1 when it does not, and 1 too when a task file's evidence lines or the
+  topology fail their check (their FAIL lines are printed, as without the flag); 2 is a usage
+  error. `--verdict` and `--rows` are two different questions, and asking both is a usage error.
+  The default exit stays as § 22 has it: 0 whenever the table printed. *Why:* item 1c pastes the
+  table into the trust package and `/sparkle:go` and reads exit 1 as "the evidence is bad";
+  changing the default exit would turn every hollow spoke into a pasted failure. A flag on the
+  script that already works out the rows adds no file, and the verdict cannot read the rows
+  differently from the table.
+- **D2. What counts.** A dimension is counted when its mode is `enforce` and its state is not
+  `not-applied` ("did not apply lately", § 22 D2). A counted dimension that is `below` or
+  `hollow` fails the verdict. That includes a dimension hollow by design (human-attested with no
+  attestation record yet, or a nightly, weekly or release cadence with no scheduled readings
+  file yet), with its reason shown. `advise` is never counted (§ 22 D4); `off` and `n/a` are not
+  chosen. *Why:* "at target and fresh" means what it says; a spoke the data cannot fill is not
+  met. Today QT8 refuses `enforce` on every dimension with no checker, and every human-attested
+  and every scheduled dimension in the registry has none, so the only way to meet this case
+  now is a `cadence:` override on an enforced per-phase dimension.
+- **D3. What it prints.** Only its own lines, never the table. One line per counted dimension
+  that fails, in registry order, tab-separated: `FAIL`, family, id, state, distance, note. Then
+  one closing line: `quality-profile: does not sparkle — …` (exit 1) or `quality-profile:
+  sparkles — …` (exit 0). No count of dimensions, no score. *Why:* a verdict is per dimension
+  (the programme's rule), and a family spoke is only its weakest dimension, so listing families
+  would hide which dimension to fix.
+- **D4. Usable as a CI step; not yet in the generated workflow.** A CI job runs it from the
+  project root with the metadata branch fetched:
+  ```yaml
+  - uses: actions/checkout@v4
+    with: { fetch-depth: 0 }
+  - run: git fetch origin <metadata_branch>:<metadata_branch>
+  - run: bash <sparkle>/scripts/quality-profile.sh --ref <metadata_branch> --verdict [--task .sparkle/tasks/<slug>.md]
+  ```
+  `--task` lays the PR's own task file over the branch's, as the trust package does. Adding the
+  step to the workflow `scripts/quality-ci.sh` generates is a separate roadmap item: it needs the
+  PR's task file, a full fetch, and a `--check` rule, and on a project with no measured task yet
+  it would fail every PR. *Why:* the item asked for a verdict usable as a CI step, not for the
+  generated CI to change.
+
+Further calls, not on the list above:
+
+- **My call; flagged.** A `below` dimension's row has no note, so its FAIL line's note says
+  `measured <m>, target <t>`. Every other note is the row's own.
+- **My call; flagged.** When nothing enforced applies (every chosen dimension is advise, or did
+  not apply lately), the verdict is 0, and its closing line says nothing was counted rather
+  than that every target is met.
+- **Tested in a real repo,** the same fixture as § 22's: `tests/scripts/quality-profile.test.sh`
+  V1-V13. `tests/mutants/quality-verdict.tsv` breaks each rule above.
+
 ## 26. The baseline: what a project already covers (decided 2026-11-05, Wave 3c)
 
 The baseline half of "The verdict and the baseline". Built in 19.5.0 (provisional number): the
