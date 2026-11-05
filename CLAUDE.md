@@ -218,7 +218,8 @@ sparkle/
 │   ├── capture-facts.sh         # the numbers half of verify's capture: Trust Ledger, guard log, fix loops, usage (Phase 101)
 │   ├── commit-guard.sh          # commit-integrity gate for /sparkle:build Step 11 and /sparkle:task's no-spec path
 │   ├── step-dropped.sh          # did Scout's approved graph drop a step, and why; /sparkle:close and /sparkle:verify ask it about verify
-│   ├── llm-surface.sh           # does the phase touch an LLM or agent (SDK import, LLM endpoint, tool loop, or declared)? The standards agent loads api-llm-requirements.md on yes
+│   ├── api-surface.sh           # does the phase touch an API (the task file's REST/GraphQL flag, or a changed interface schema)? The loader loads the api-security lens on yes
+│   ├── llm-surface.sh           # does the phase touch an LLM or agent (SDK import, LLM endpoint, tool loop, or declared)? The loader loads the llm-security lens on yes
 │   ├── worktree-setup.sh        # worktree creation, as a gate rather than an agent's free-hand git
 │   ├── pr-body-guard.sh         # PR bodies against pr-conventions.md § 1; also run by CI
 │   ├── rules-safety-guard.sh    # safety scan over user-supplied agent-rule files
@@ -231,12 +232,13 @@ sparkle/
 │   ├── reference-guard.sh       # every path the plugin's prose points at actually exists
 │   ├── quality-registry-check.sh # Q1…Q9 over context/quality-registry.yaml: closed sets, checkers exist, one owner each, one fallback
 │   ├── quality-topology-check.sh # QT1…QT8 over a project's .sparkle/quality.md against the registry; --propose for ignite; --effective for quality-evidence.sh and taxonomy-lint.sh; doctor C17
-│   ├── quality-lenses.sh        # which context/lenses/ files the standards agent reads, from the effective topology; it copies the list into its report
+│   ├── quality-lenses.sh        # which context/lenses/ files the standards agent reads, from the effective topology and the surface checks; it copies the list into its report
 │   ├── quality-evidence.sh      # one evidence line per quality dimension per phase, into the Trust Ledger (or Quality Steps); --render for the trust package (QE1…QE5)
 │   ├── structure-scan.sh        # structural measurement of a repo — Tier 0 half of the futures ledger
 │   ├── futures-ledger.sh        # appends one structural reading per closed task, reports trends
 │   ├── hello-world-check.sh     # pre-PR mechanical smoke over the Hello World benchmark fixture
 │   ├── lib/taxonomy-sets.sh     # shared reader for canonical-taxonomy.md's closed sets
+│   ├── lib/api-patterns.sh      # the API flag and schema patterns api-surface.sh and adversarial-techniques.sh share
 │   ├── lib/approved-graph.sh    # where Scout's approved graph is (tree, metadata branch, admin tip) and a task's fields in it; C6, step-dropped.sh and task-model.sh share it
 │   └── lib/*.awk                # shared strict-subset parsers: Scout's graph, a task file's phases, the quality registry
 ├── hooks/                  # PreToolUse / PostToolUse / PermissionRequest / SessionEnd hooks

@@ -7,12 +7,14 @@
 # in CI). Its first reader is scripts/quality-topology-check.sh (Wave 2 item 3), which checks a
 # project's own choices, .sparkle/quality.md, against it and proposes entries for /sparkle:ignite.
 #
-# What an unmodified project gets is default_mode. It is `enforce` on exactly today's seven
-# enforced dimensions (§ 2's default topology), each listing as `checker` the gates pinned for it
-# in tests/quality/default-gates.tsv, so nothing changes until a project opts in. Phase 64's five
-# (accessibility, api-security, llm-security, latency, availability-slo) name a pinned standard
-# and default to `off`. The other 41 are legal ids, also `off`; one (technique-breadth) names a
-# checker that already exists, the rest have none yet.
+# What an unmodified project gets is default_mode. It is `enforce` on exactly the nine
+# dimensions the build already checks (§ 2's default topology: the seven Sparkle has always
+# enforced, plus api-security and llm-security, which the standards agent applied on API and LLM
+# work before they became lenses; § 16), each listing as `checker` the gates pinned for it in
+# tests/quality/default-gates.tsv, so nothing changes until a project opts in. Phase 64's five
+# (accessibility, api-security, llm-security, latency, availability-slo) name a pinned standard;
+# the other three default to `off`. The other 41 are legal ids, also `off`; one
+# (technique-breadth) names a checker that already exists, the rest have none yet.
 #
 # checker is a LIST because a dimension can have several gates (process-integrity has six). One
 # path still belongs to one dimension only: the validator fails a path two entries both list.
@@ -256,17 +258,17 @@ dimensions:
     threshold: "0"
     direction: lower
 
-  # Wave 1b's checklists. The standards agent loads them today, inside code-security's run, when
-  # the diff is API- or LLM-shaped; Wave 2 item 6 moves them into lenses the registry loads.
-  # Until then default_mode stays off, so the default topology is still today's seven.
+  # Wave 1b's checklists, lenses since Wave 2 item 6b (18.14.0). Enforced by default because the
+  # standards agent always applied them on API and LLM work; scripts/quality-lenses.sh loads each
+  # only when scripts/api-surface.sh or scripts/llm-surface.sh says the change has that surface.
   - id: api-security
     family: protects-people-and-data
     asks: "Does the API resist the OWASP API Security Top 10 risks?"
     applies_when: [api]
     evidence: agent-lens
-    checker: [context/api-rest-requirements.md, context/api-graphql-requirements.md]
+    checker: [context/lenses/api-security.md, context/api-rest-requirements.md, context/api-graphql-requirements.md, scripts/api-surface.sh]
     default_standard: "OWASP API Security Top 10 2023"
-    default_mode: off
+    default_mode: enforce
     cadence: per-phase
     unit: count
     threshold: "0"
@@ -277,9 +279,9 @@ dimensions:
     asks: "Does the model or agent integration resist the OWASP Top 10 for LLM Applications?"
     applies_when: [llm]
     evidence: agent-lens
-    checker: [context/api-llm-requirements.md, scripts/llm-surface.sh]
+    checker: [context/lenses/llm-security.md, context/api-llm-requirements.md, scripts/llm-surface.sh]
     default_standard: "OWASP Top 10 for LLM Applications 2025"
-    default_mode: off
+    default_mode: enforce
     cadence: per-phase
     unit: count
     threshold: "0"

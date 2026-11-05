@@ -4,8 +4,8 @@
 #
 # quality.md says, per dimension, whether the project enforces it, only reports it, turns it
 # off, or says it does not apply. A dimension it leaves out keeps the registry's default, so a
-# project with no quality.md must get exactly what it got before the file existed: the seven
-# dimensions Sparkle has always enforced. The last block pins that against the real registry.
+# project with no quality.md must get exactly what it got before the file existed: the nine
+# dimensions the build already checks (§ 16). The last block pins that against the real registry.
 #
 # Every case writes a small quality.md and runs the check against the REAL registry and
 # taxonomy, so the dimensions used here (latency has no checker, accessibility has one,
@@ -20,7 +20,7 @@ TEMPLATE="$REPO_ROOT/templates/quality-template.md"
 
 # The default topology, docs/quality-programme-design.md § 2, in registry order. A literal on
 # purpose: it is what a project with no quality.md must still get.
-DEFAULT_SEVEN="functional-correctness regression-safety observability code-security naming-glossary test-effectiveness process-integrity"
+DEFAULT_NINE="functional-correctness regression-safety observability code-security api-security llm-security naming-glossary test-effectiveness process-integrity"
 
 run_check() { run_cmd bash "$CHECK_SH" "$@"; }
 
@@ -73,25 +73,25 @@ t "usage: --propose always is refused, every project already has the always dime
 # No quality.md, and the shipped template: the registry's defaults
 # ---------------------------------------------------------------------------
 
-t "no file: with no .sparkle/quality.md the project gets the registry's seven"
+t "no file: with no .sparkle/quality.md the project gets the registry's nine"
   d=$(mktemp -d "$TEST_TMP/proj.XXXXXX")
   OUTPUT=$(cd "$d" && bash "$CHECK_SH" 2>&1); STATUS=$?
   expect_exit 0
   expect_out "no .sparkle/quality.md"
-  expect_out "enforce  $DEFAULT_SEVEN"
+  expect_out "enforce  $DEFAULT_NINE"
   expect_out "VERDICT: PASS"
 
-t "no file: an empty dimensions list is the same seven"
+t "no file: an empty dimensions list is the same nine"
   mk_topology "  # nothing yet"
   run_check "$Q"
   expect_exit 0
   expect_out "0 entries"
-  expect_out "enforce  $DEFAULT_SEVEN"
+  expect_out "enforce  $DEFAULT_NINE"
 
-t "template: the shipped template passes, and gives the seven"
+t "template: the shipped template passes, and gives the nine"
   run_check "$TEMPLATE"
   expect_exit 0
-  expect_out "enforce  $DEFAULT_SEVEN"
+  expect_out "enforce  $DEFAULT_NINE"
   expect_out "VERDICT: PASS"
 
 t "control: a quality.md using every field passes"
@@ -127,7 +127,7 @@ t "effective: an entry changes only its own dimension"
     mode: "n/a — no model calls"'
   run_check "$Q"
   expect_exit 0
-  expect_out "enforce  functional-correctness regression-safety observability code-security accessibility test-effectiveness process-integrity"
+  expect_out "enforce  functional-correctness regression-safety observability code-security api-security accessibility test-effectiveness process-integrity"
   expect_out "advise   availability-slo"
   expect_out "n/a      llm-security — no model calls"
 
@@ -136,7 +136,7 @@ t "effective: an entry changes only its own dimension"
 # named|default, effective threshold, checkers, the registry's default mode.
 TAB=$(printf '\t')
 
-t "effective: with no file, one row per registry dimension, the seven enforce by default"
+t "effective: with no file, one row per registry dimension, the nine enforce by default"
   d=$(mktemp -d "$TEST_TMP/proj.XXXXXX")
   OUTPUT=$(cd "$d" && bash "$CHECK_SH" --effective 2>&1); STATUS=$?
   expect_exit 0
@@ -432,12 +432,13 @@ t "propose: a dimension on the surface with no checker is listed as staying off,
   expect_out "#   latency"
   expect_no_out "  - id: latency"
 
-t "propose: an API and a model call propose their two security dimensions"
+t "propose: an API and a model call propose neither security dimension, both already enforced"
   run_check --propose api,llm
   expect_exit 0
-  expect_out "  - id: api-security"
-  expect_out "  - id: llm-security"
+  expect_no_out "  - id: api-security"
+  expect_no_out "  - id: llm-security"
   expect_no_out "  - id: accessibility"
+  expect_out "#   availability-slo"
 
 t "propose: what it proposes is itself a passing quality.md"
   run_check --propose ui,api,llm,data-store
@@ -450,3 +451,5 @@ t "propose: it never proposes a dimension every project already enforces"
   run_check --propose ui,api,llm,data-store
   expect_no_out "  - id: code-security"
   expect_no_out "  - id: observability"
+  expect_no_out "  - id: api-security"
+  expect_no_out "  - id: llm-security"

@@ -326,7 +326,7 @@ A project's `quality.md` turns a dimension on; this is where that bites
 `### Acceptance Criteria`, in either Work Item Type, after the behaviour criteria.
 
 - **One block for every raised dimension** (mode `enforce`, registry default not `enforce`).
-  `scripts/taxonomy-lint.sh` T-005 fails the spec without it. The seven enforced by default
+  `scripts/taxonomy-lint.sh` T-005 fails the spec without it. The nine enforced by default
   need none: the build checks them every phase.
 - **Prefix:** `AC-PERF` for a performs-and-scales dimension (`latency`, `resource-use`,
   `capacity-scalability`, `cost-efficiency`), otherwise `AC-VERIFY`.

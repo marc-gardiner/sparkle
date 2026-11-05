@@ -3,7 +3,7 @@ fc-wrong-checker	scripts/quality-evidence.sh	functional-correctness) C=agents/bu
 preexisting-counted	scripts/quality-evidence.sh	fails=$(( total - passing - pre ))	fails=$(( total - passing ))	tests/scripts/quality-evidence
 count-compare-flipped	scripts/quality-evidence.sh	if [ "$M" -le "$thr" ]; then R=pass	if [ "$M" -ge "$thr" ]; then R=pass	tests/scripts/quality-evidence
 blocking-count-dropped	scripts/quality-evidence.sh	blocking-*) M="${v#blocking-}";	blocking-*) M=0;	tests/scripts/quality-evidence
-observability-na-refused	scripts/quality-evidence.sh	if [ "$id" = observability ]; then R="skipped	if false; then R="skipped	tests/scripts/quality-evidence
+observability-na-refused	scripts/quality-evidence.sh	            observability) R="skipped — $(skip_reason "$v" "the change touches no service code")"; return 0 ;;	<EMPTY>	tests/scripts/quality-evidence
 guard-fail-reads-yes	scripts/quality-evidence.sh	fail) M=no ;;	fail) M=yes ;;	tests/scripts/quality-evidence
 dropped-step-ignored	scripts/quality-evidence.sh	if [ -n "${DROP[$step]+x}" ]; then R=	if false; then R=	tests/scripts/quality-evidence
 missing-field-not-flagged	scripts/quality-evidence.sh	if [ -z "${F[$field]+x}" ]; then R="not covered	if false; then R="not covered	tests/scripts/quality-evidence

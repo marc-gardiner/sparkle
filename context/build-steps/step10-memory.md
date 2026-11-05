@@ -59,7 +59,7 @@ the phase. `/sparkle:close` reads the completed ledger back to assemble the trus
 ```yaml
 - phase: <N>
   verifier: {tests: <p>/<t>, build: pass|fail|n/a, lint: pass|fail|n/a, spec: pass|pass-with-warnings|n/a, preexisting_failures: <N>}
-  standards: {rule_violations_fixed: <N>, security: pass|blocking-<N>, deferred_upgrades: <N>, llm_surface: yes|no, observability: pass|blocking-<N>|n/a, naming: <N>|n/a}
+  standards: {rule_violations_fixed: <N>, security: pass|blocking-<N>, deferred_upgrades: <N>, llm_surface: yes|no|n/a, observability: pass|blocking-<N>|n/a, naming: <N>|n/a, api_security: pass|blocking-<N>|n/a, llm_security: pass|blocking-<N>|n/a}
   adversarial:
     techniques_resolved: "<scripts/adversarial-techniques.sh's why: lines, joined with '; '>"
     techniques_run: [<the agent's techniques_run line>]
@@ -91,7 +91,7 @@ next phase starts.
 
 Once the block is written, run the script; it inserts the `quality:` lines just above
 `phase_gate`. Pass the project's `quality.md` from the metadata branch when there is one;
-without it, the registry's defaults apply (today's seven dimensions).
+without it, the registry's defaults apply (the nine dimensions enforced by default).
 
 ```bash
 Q=$(mktemp); git show <metadata_branch>:.sparkle/quality.md > "$Q" 2>/dev/null || Q=""

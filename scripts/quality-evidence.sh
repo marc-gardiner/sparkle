@@ -3,7 +3,7 @@
 # docs/quality-programme-design.md § 14).
 #
 # A phase's Trust Ledger block already holds what its checkers returned: the verifier's test
-# count, the standards agent's security, observability and naming results, the adversarial
+# count, the standards agent's security, observability, naming, API and LLM results, the adversarial
 # guard's result. This script turns them into one line per dimension the project chose, so the
 # trust package and, later, the sparkle profile (Wave 3c) can read each dimension's reading
 # without a model restating it:
@@ -15,7 +15,7 @@
 #   `not covered — <reason>` (off, no reading recorded, or no checker that reports per phase).
 #
 # Which dimensions: every one .sparkle/quality.md names, plus every one whose registry default
-# is not off (today's seven), in registry order, read from
+# is not off (the nine enforced by default), in registry order, read from
 # `scripts/quality-topology-check.sh --effective`. The rest are counted on one line,
 # `quality_off_by_default: <N>`. The measured value comes from THE TABLE below, a fixed map
 # from dimension to the block field its checker's return was copied into. A dimension with a
@@ -136,6 +136,8 @@ want != "nospec" && inb && /^[[:space:]]*```/ { close_block(NR - 1); next }
   put("standards.security", kv($0, "security"))
   put("standards.observability", kv($0, "observability"))
   put("standards.naming", kv($0, "naming"))
+  put("standards.api_security", kv($0, "api_security"))
+  put("standards.llm_security", kv($0, "llm_security"))
 }
 /[{ ,]guard:/ { put("adversarial.guard", kv($0, "guard")) }
 END { close_block(NR) }
@@ -181,6 +183,8 @@ measure() { # <id> <threshold>; returns 1 when the table has no row for <id>
     observability) C=context/observability-checklist.md; step=standards; field=standards.observability ;;
     code-security) C=agents/build-standards-agent.md; step=standards; field=standards.security ;;
     naming-glossary) C=scripts/glossary-lint.sh; step=standards; field=standards.naming ;;
+    api-security) C=context/lenses/api-security.md; step=standards; field=standards.api_security ;;
+    llm-security) C=context/lenses/llm-security.md; step=standards; field=standards.llm_security ;;
     test-effectiveness) C=scripts/adversarial-guard.sh; step=adversarial; field=adversarial.guard ;;
     process-integrity) C=scripts/commit-guard.sh; R=pending; return 0 ;;
     *) return 1 ;;
@@ -198,14 +202,18 @@ measure() { # <id> <threshold>; returns 1 when the table has no row for <id>
       if [ "$id" = functional-correctness ]; then
         if [ "$fails" -eq 0 ]; then M=yes; else M=no; fi
       else M="$fails"; fi ;;
-    observability|code-security)
+    observability|code-security|api-security|llm-security)
       case "$v" in
         pass) M=0 ;;
         blocking-*) M="${v#blocking-}"; [[ "$M" =~ ^[0-9]+$ ]] || { ERRS+=("$field is '$v' — expected pass or blocking-<N>"); return 0; } ;;
         n/a|"n/a — "*)
-          if [ "$id" = observability ]; then R="skipped — $(skip_reason "$v" "the change touches no service code")"; return 0; fi
+          case "$id" in
+            observability) R="skipped — $(skip_reason "$v" "the change touches no service code")"; return 0 ;;
+            api-security) R="skipped — $(skip_reason "$v" "scripts/api-surface.sh found no API surface")"; return 0 ;;
+            llm-security) R="skipped — $(skip_reason "$v" "scripts/llm-surface.sh found no LLM or agent surface")"; return 0 ;;
+          esac
           ERRS+=("$field is '$v' — the security review always runs: expected pass or blocking-<N>"); return 0 ;;
-        *) ERRS+=("$field is '$v' — expected pass, blocking-<N>$([ "$id" = observability ] && printf ' or n/a')"); return 0 ;;
+        *) ERRS+=("$field is '$v' — expected pass, blocking-<N>$([ "$id" != code-security ] && printf ' or n/a')"); return 0 ;;
       esac ;;
     naming-glossary)
       case "$v" in

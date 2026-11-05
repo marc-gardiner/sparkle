@@ -6,8 +6,9 @@ checks it, and its default) are Sparkle's registry, `context/quality-registry.ya
 plugin; this file only records where the project differs from it.
 
 **A dimension this file does not list keeps the registry's default.** With no entries, or no
-file at all, a project gets the seven dimensions Sparkle has always enforced:
+file at all, a project gets the nine dimensions Sparkle's build already checks:
 `functional-correctness`, `regression-safety`, `observability`, `code-security`,
+`api-security` and `llm-security` (each only when the change has that surface),
 `naming-glossary`, `test-effectiveness` and `process-integrity`. Every other dimension is `off`.
 
 | Mode | What it means |
