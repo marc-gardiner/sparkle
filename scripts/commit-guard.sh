@@ -47,7 +47,9 @@
 #                       scripts/quality-lenses.sh lists as `load` for this commit's files, at
 #                       the hash of the lens file on disk -- as hooks/dispatch-record.sh
 #                       re-hashed it from the prompt that was sent (docs/quality-programme-design.md
-#                       § 20). With no standards dispatch at all, C6 already refuses.
+#                       § 20). With no standards dispatch at all, C6 already refuses. The
+#                       loader needs bash 4 (the rest of this guard runs under macOS's bash
+#                       3.2); under an older `bash` on PATH it exits 2 and C7 FAILS, never passes.
 # Exit 0 = PASS, 1 = FAIL (prints offending files), 2 = usage/error.
 #
 # NOTE (2026-08-08, Marc): the prior C2 check ("any production file in the commit
@@ -132,7 +134,8 @@ if [ -n "$EXPECT" ]; then
   # phase took minutes on a gate that runs at every Step 11. Membership is now one
   # substring test, and the name is QUOTED inside the pattern, so a glob character in a
   # path is matched literally: the same whole-name equality as before. A string rather
-  # than `declare -A` because this gate runs under macOS's bash 3.2.
+  # than `declare -A` because this gate runs under macOS's bash 3.2. (C7's loader,
+  # scripts/quality-lenses.sh, needs bash 4; under 3.2 it refuses and C7 fails -- see C7.)
   US=$'\037'
   IN_COMMIT="$US"
   while IFS= read -r -d '' cf; do IN_COMMIT+="$cf$US"; done < "$CHANGED_FILE"
@@ -257,13 +260,18 @@ PLUGIN_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 . "$PLUGIN_ROOT/scripts/lib/lens-block.sh"
 
 c7_check_lenses() {
-  local slug="$1" common="$2" last listed rc kind path id disk got
+  local slug="$1" common="$2" last listed rc kind path id disk got fix
   local -a files=()
   last=$(lens_last_standards "$common/sparkle-dispatches.log" "$slug" "$PHASE_SINCE") || return 0
   while IFS= read -r -d '' path; do files+=("$path"); done < "$CHANGED_FILE"
   listed=$(cd "$WT" && bash "$PLUGIN_ROOT/scripts/quality-lenses.sh" --task ".sparkle/tasks/$slug.md" "${files[@]}" 2>&1 < /dev/null); rc=$?
   if [ "$rc" -ne 0 ]; then
-    add_fail "C7 lenses-delivered: scripts/quality-lenses.sh could not list this phase's lenses (exit $rc: $(printf '%s\n' "$listed" | tr -d '\r' | tail -n 1 | cut -c1-160)) -- fix .sparkle/quality.md until scripts/quality-topology-check.sh passes, then dispatch the standards agent again"
+    # Exit 1 is a quality.md that fails its check. Anything else is the loader unable to run at
+    # all -- under macOS's bash 3.2 it exits 2 and says it needs bash 4 -- and that is not
+    # fixed in quality.md.
+    if [ "$rc" -eq 1 ]; then fix="fix .sparkle/quality.md until scripts/quality-topology-check.sh passes, then dispatch the standards agent again"
+    else fix="fix what it reports (for bash, put bash 4 or later first on PATH), then run the guard again"; fi
+    add_fail "C7 lenses-delivered: scripts/quality-lenses.sh could not list this phase's lenses (exit $rc: $(printf '%s\n' "$listed" | tr -d '\r' | tail -n 1 | cut -c1-160)) -- $fix"
     return 0
   fi
   while IFS=$'\t' read -r kind path _; do

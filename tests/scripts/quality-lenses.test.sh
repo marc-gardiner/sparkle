@@ -347,3 +347,49 @@ t "inject: a quality.md that fails its own check still exits 1 and prints no blo
   in_empty_project "$LOADER" --inject --quality "$QF"
   expect_exit 1
   expect_no_out "=== LENS "
+
+# --- bash version ---------------------------------------------------------------------------
+# The loader's associative arrays need bash 4; macOS ships bash 3.2. There `declare -A` failed,
+# the loader printed nothing and exited 0, so scripts/commit-guard.sh C7 owed no lens and passed
+# a standards dispatch that carried none (and --inject handed the agent no lens). It now refuses
+# with exit 2 before its first associative array. No bash 3.2 here, so the first two cases run
+# the loader's own check line under a stand-in version array; the third runs the real thing
+# when SPARKLE_OLD_BASH names a bash older than 4 (e.g. docker's bash:3.2 image).
+
+# version_check_under <major> -- run the loader's version-check line with BASH_VERSINFO[0] read
+# as <major>. Sets STATUS and OUTPUT.
+version_check_under() {
+  local line
+  line=$(grep -m 1 '^[^#]*BASH_VERSINFO' "$LOADER" | sed 's/BASH_VERSINFO/FAKE_VERSINFO/g')
+  OUTPUT=$( (die() { printf 'quality-lenses: %s\n' "$1" >&2; exit 2; }
+             FAKE_VERSINFO=("$1"); eval "$line"; echo "went on") 2>&1); STATUS=$?
+}
+
+t "bash version: the loader checks the bash version before its first associative array"
+  check_at=$(grep -n -m 1 '^[^#]*BASH_VERSINFO' "$LOADER" | cut -d: -f1)
+  assoc_at=$(grep -n -m 1 '^[^#]*declare -A' "$LOADER" | cut -d: -f1)
+  if [ -n "$check_at" ] && [ -n "$assoc_at" ] && [ "$check_at" -lt "$assoc_at" ]; then _ok
+  else _no "version check at line '${check_at}', first declare -A at line '${assoc_at}'"; fi
+
+t "bash version: below 4 the loader stops with exit 2 and names bash 4; at 4 it goes on"
+  version_check_under 3
+  expect_exit 2
+  expect_out "quality-lenses: needs bash 4 or later"
+  expect_no_out "went on"
+  version_check_under 4
+  expect_exit 0
+  expect_out "went on"
+
+t "bash version: under a real bash older than 4 (SPARKLE_OLD_BASH) it exits 2, listing nothing"
+  if [ -z "${SPARKLE_OLD_BASH:-}" ]; then
+    # shellcheck disable=SC2154  # _current is set by t() in tests/lib/assert.sh
+    printf '  skip  %s -- set SPARKLE_OLD_BASH to a bash older than 4 to run it\n' "$_current"
+  else
+    OLDB="$TEST_TMP/oldbash-loader"; mkdir -p "$OLDB"; ln -s "$SPARKLE_OLD_BASH" "$OLDB/bash"
+    d=$(mktemp -d "$TEST_TMP/proj.XXXXXX")
+    OUTPUT=$(cd "$d" && PATH="$OLDB:$PATH" "$SPARKLE_OLD_BASH" "$LOADER" --inject 2>&1); STATUS=$?
+    expect_exit 2
+    expect_out "quality-lenses: needs bash 4 or later"
+    expect_no_out "load${TAB}"
+    expect_no_out "=== LENS "
+  fi

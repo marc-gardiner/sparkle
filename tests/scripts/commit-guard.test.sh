@@ -1129,6 +1129,48 @@ t "C7: it has no override -- --skip-lenses is rejected, not honoured"
   run_guard "$L1" --skip-lenses
   expect_exit 2
 
+# --- C7 under a bash too old for the loader --------------------------------------------------
+# The guard itself is written for macOS's bash 3.2 (see C3), but C7's loader,
+# scripts/quality-lenses.sh, uses associative arrays, which need bash 4. Under bash 3.2 the
+# loader used to print nothing and exit 0, so C7 owed no lens and passed a standards dispatch
+# that carried none. The loader now refuses with exit 2; C7 must fail on that, with the loader's
+# reason and without the quality.md advice that fits exit 1. The first case stands in a `bash`
+# on PATH whose loader run says what a 3.2 loader now says; the second uses a real old bash
+# when SPARKLE_OLD_BASH names one (e.g. docker's bash:3.2 image).
+
+t "C7: a loader that cannot run (exit 2: bash too old) fails C7 with its reason, not the quality.md fix"
+  L14=$(mk_build task/demo)
+  for w in $WORKERS6; do log_dispatch "$L14" "$w" demo; done
+  OLD14="$TEST_TMP/oldbash-stub"; mkdir -p "$OLD14"
+  real_bash=$(command -v bash)
+  { printf '#!%s\n' "$real_bash"
+    printf 'case "${1:-}" in\n'
+    printf '  */quality-lenses.sh) echo "quality-lenses: needs bash 4 or later, and this is bash 3.2.57(1)-release" >&2; exit 2 ;;\n'
+    printf 'esac\n'
+    printf 'exec "%s" "$@"\n' "$real_bash"; } > "$OLD14/bash"
+  chmod +x "$OLD14/bash"
+  OUTPUT=$(PATH="$OLD14:$PATH" "$real_bash" "$GUARD" "$L14" 2>&1); STATUS=$?
+  expect_exit 1
+  expect_out "C7 lenses-delivered: scripts/quality-lenses.sh could not list this phase's lenses (exit 2: quality-lenses: needs bash 4 or later"
+  expect_out "then run the guard again"
+  expect_no_out "fix .sparkle/quality.md"
+  expect_no_out "VERDICT: PASS"
+
+t "C7 under a real bash older than 4 (SPARKLE_OLD_BASH): a dispatch with no lenses fails, never passes"
+  if [ -z "${SPARKLE_OLD_BASH:-}" ]; then
+    # shellcheck disable=SC2154  # _current is set by t() in tests/lib/assert.sh
+    printf '  skip  %s -- set SPARKLE_OLD_BASH to a bash older than 4 to run it\n' "$_current"
+  else
+    L15=$(mk_build task/demo)
+    log_others "$L15" demo
+    log_raw "$L15" build-standards-agent demo "$(date +%s)" ""
+    OLD15="$TEST_TMP/oldbash-real"; mkdir -p "$OLD15"; ln -s "$SPARKLE_OLD_BASH" "$OLD15/bash"
+    OUTPUT=$(PATH="$OLD15:$PATH" "$SPARKLE_OLD_BASH" "$GUARD" "$L15" 2>&1); STATUS=$?
+    expect_exit 1
+    expect_out "C7 lenses-delivered: scripts/quality-lenses.sh could not list this phase's lenses (exit 2: quality-lenses: needs bash 4 or later"
+    expect_no_out "VERDICT: PASS"
+  fi
+
 # === Bug-hunt regression cases ============================================
 # Moved here from tests/bug-hunt/ (ROADMAP.md Phase 54). Each BUG-id is a
 # defect from the 2026-08-28 or 2026-09-26 bug hunt, fixed and recorded in
