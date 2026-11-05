@@ -767,8 +767,10 @@ All required Sparkle sections are present.
 It proposes `.sparkle/quality.md` from the surfaces the project has (UI, API, model calls, a
 data store) and from any Non-Functional Requirements group an older product.md filled in,
 shows the result, and writes it, removing that product.md section, only when the human says
-yes. Nothing to propose → it skips silently, and the registry's defaults apply. Runs on every
-path, after the Sparkle files exist and before the optional setups below.
+yes. Nothing to propose → it skips silently, and the registry's defaults apply. Then, whatever
+the answer, it offers the CI workflow that topology asks for (`scripts/quality-ci.sh`, with the
+commands build Step 7 runs) and writes it only on yes. Runs on every path, after the Sparkle
+files exist and before the optional setups below.
 
 ---
 
@@ -890,12 +892,14 @@ Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (inva
 **Decide the path:**
 
 - **Protected-branch project** (a remote exists AND the current branch is in `protected_branches`, set in `§ Git Environment Detection` — typically `main` or `dev`): route through `chore/sparkle-init`.
-- **Unprotected / solo project** (no git repo → skip this step entirely; no remote; fresh repo with no commits; or current branch is not protected): a direct commit on the current branch is acceptable. Stage the init writes, commit with `chore: initialize sparkle (v2)`, and continue to `§ CODEOWNERS Offer (optional)`.
+- **Unprotected / solo project** (no git repo → skip this step entirely; no remote; fresh repo with no commits; or current branch is not protected): a direct commit on the current branch is acceptable. Stage the init writes, the CI workflow included when `§ Quality Topology` wrote it, commit with `chore: initialize sparkle (v2)`, and continue to `§ CODEOWNERS Offer (optional)`.
+
+**The CI workflow is project code, not Sparkle metadata.** `.github/workflows/sparkle-quality-*.yml` has to reach `pr_target`, where pull requests run. On the protected-branch path it joins the init commit **only when `pr_target` is `metadata_branch`** (the default), because then the init PR lands there. When they differ (a `dev` line, or the dedicated `sparkle-metadata` lane, whose `Guard` job reverts anything outside `.sparkle/`), leave the workflow out of the commit, uncommitted in the working tree, and add to the final summary: `Commit .github/workflows/sparkle-quality-per-pr.yml in a pull request to <pr_target>; the init PR goes to <metadata_branch>, where it would not run.`
 
 **Protected-branch path** (follows the auto-branching sequence in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` — chore branches skip worktrees and use stash-around-checkout):
 
 1. Create `chore/sparkle-init` off `origin/<metadata_branch>` if it doesn't exist; switch to it. Init's writes are new/untracked files plus `CLAUDE.md`/`.gitignore` edits — they carry across the checkout.
-2. Stage the init writes: `.sparkle/`, `CLAUDE.md`, `.gitignore`, and the session-logging scripts (`.agent-logs/*.sh`, `.agent-logs/*.py` — these stay tracked; only what they generate under `.untracked/` does not). (Respect the project's ignore rules — `.sparkle/.local/` and `.claude/settings.local.json` stay uncommitted.)
+2. Stage the init writes: `.sparkle/`, `CLAUDE.md`, `.gitignore`, the session-logging scripts (`.agent-logs/*.sh`, `.agent-logs/*.py` — these stay tracked; only what they generate under `.untracked/` does not), and the CI workflow when it was written and `pr_target` is `metadata_branch` (above). (Respect the project's ignore rules — `.sparkle/.local/` and `.claude/settings.local.json` stay uncommitted.)
 3. Commit: `chore: initialize sparkle (v2)`
 4. Push to origin.
 5. **Provision the full `sparkle:*` label set** (idempotent; once, up front so every future sparkle PR can attach its category label — `gh` silently drops `--label` for a non-existent label). Skip silently if no PR CLI. Run the `ensure_label` batch from `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § Label provisioning:
@@ -967,6 +971,7 @@ Files created/updated:
     - agent-rules/ + _learned/ - Rule files (empty) + continuous-learning dir
   Git:
     - .gitignore             - .sparkle/.local/, .untracked/ entries added
+    - .github/workflows/sparkle-quality-per-pr.yml - CI on every PR [written / current / declined / not written — no test, build or lint command / left for a PR to <pr_target>]
     - chore/sparkle-admin    - Rolling admin branch [created / already exists]
     - sparkle:* PR labels    - Provisioned (6) [or: skipped — no PR CLI]
     - Init PR: [URL]         - [sparkle:ignite] → <metadata_branch>

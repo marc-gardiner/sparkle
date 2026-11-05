@@ -1,8 +1,9 @@
-# Quality Topology — propose `.sparkle/quality.md`, and move product.md's NFR groups into it
+# Quality Topology — propose `.sparkle/quality.md`, move product.md's NFR groups into it, and offer the CI it asks for
 
 Loaded by `context/ignite/ignite-flow.md § Quality Topology`, on every path (greenfield,
 brownfield, refresh). ROADMAP.md Phase 87, Wave 2 item 3; decided in
-`docs/quality-programme-design.md` § 4.
+`docs/quality-programme-design.md` § 4. § 4 below then offers the CI workflow the topology asks
+for (Wave 3b item 1c, design record § 19).
 
 `.sparkle/quality.md` says which quality dimensions the project enforces, only reports, turns
 off, or marks `n/a — <reason>`. A dimension it does not list keeps the registry's default
@@ -70,7 +71,7 @@ read the same way as a filled-in group, and its surfaces join (a).
 3. **When `.sparkle/quality.md` already exists**, keep every entry it has. Propose only ids it
    does not list. Run the check on it first and show its result.
 
-Nothing to propose (no surface, no filled-in group, no QUALITY targets) → skip this step
+Nothing to propose (no surface, no filled-in group, no QUALITY targets) → go straight to § 4,
 silently. No file is the right state: the defaults apply.
 
 ## 3. Ask, then write
@@ -82,8 +83,8 @@ Show the whole `quality.md` that would be written, and, when product.md has one,
 Write .sparkle/quality.md[ and remove product.md's Non-Functional Requirements section]? [y/N/edit]
 ```
 
-- **N** → write nothing, change nothing. When product.md still has NFR groups, add to the final
-  summary: `product.md still holds NFR groups, and no agent reads them now — re-run
+- **N** → write nothing, change nothing, and go on to § 4. When product.md still has NFR
+  groups, add to the final summary: `product.md still holds NFR groups, and no agent reads them now — re-run
   /sparkle:ignite to move them into quality.md`.
 - **edit** → take the human's changes, show the result again, ask again.
 - **y** →
@@ -100,3 +101,75 @@ Write .sparkle/quality.md[ and remove product.md's Non-Functional Requirements s
      its `<!-- END NFR GROUPS -->` line, or to the next `## ` heading when the marker is gone.
   4. Add `.sparkle/quality.md` to the init summary. Both writes join the init commit
      (`context/ignite/ignite-flow.md § Commit Init Writes (Branch Routing)`).
+  5. Go on to § 4: the topology just changed, so the CI it asks for may have too.
+
+## 4. Offer the CI workflow, then write it on yes
+
+This runs every time this file runs, whatever § 3's answer was: at setup, and right after § 3
+changes `quality.md`. `scripts/quality-ci.sh` writes the GitHub Actions workflow the topology
+asks for into `.github/workflows/` (today one file, `sparkle-quality-per-pr.yml`), starting with
+the commands `/sparkle:build` Step 7 runs, so a pull request is held to the checks each phase
+passed. Like § 3, it only proposes: **nothing is written until the human says yes.**
+
+**a. The commands.** Take each one from where Step 7 takes it
+(`context/build-steps/step7-integration-verification.md`): the recorded command when there is
+one, and only when the section is missing or still at its template placeholder, the command
+Step 7's fallback would find (`package.json` scripts, `pyproject.toml`, a `Makefile`).
+
+| Flag | From |
+|---|---|
+| `--test` | `.sparkle/standards.md` § Test Execution Strategy: the Full Suite command |
+| `--build` | `.sparkle/technology.md` § Development Commands § Building |
+| `--lint` | `.sparkle/technology.md` § Development Commands § Linting, the check command (not the auto-fix one), and § Type Checking's command when it has one, one per line |
+| `--setup` | What a fresh runner needs before those, which Step 7 never runs because the developer's machine already has it: the install command `technology.md` records, or the one the lockfile implies (`npm ci` for a `package-lock.json`, `pip install -e .` for a `pyproject.toml`). None when nothing needs installing |
+
+**b. No test, build or lint command.** Do not run the script: it refuses, because a job with
+nothing to run would check nothing. Tell the human, put the same line in the final summary,
+and go on with setup:
+
+```
+No test, build or lint command is recorded, so no CI workflow was written. Record them in
+standards.md (Test Execution Strategy) and technology.md (Development Commands), then run
+/sparkle:ignite again.
+```
+
+**c. Preview.** Generate into a temporary folder, so nothing lands in `.github/workflows/` yet:
+
+```bash
+P=$(mktemp -d)
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-ci.sh --out "$P" [--setup <cmd>] [--test <cmd>] [--build <cmd>] [--lint <cmd>]
+```
+
+Pass each command as one argument, a multi-line one too. Exit 1 means the topology fails its
+own check, and exit 2 that the script could not run: show its lines, write nothing, say so in
+the final summary, and go on with setup.
+
+**d. When the workflow already exists**, check it before asking anything:
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-ci.sh --check
+for f in "$P"/*; do diff --strip-trailing-cr ".github/workflows/${f##*/}" "$f"; done
+```
+
+The check passes and no file differs from its preview → it is current: no question, and the
+final summary says `current`. Otherwise show the check's `FAIL` lines and the differences, and
+ask in e. A `QC3 edited` line means someone changed the file by hand; say that a yes replaces
+their edit.
+
+**e. Ask.** With no workflow yet, show every file in the preview in full. Then ask once:
+
+```
+Write the CI workflow (.github/workflows/<each file in the preview>)? [y/N/edit]
+```
+
+- **N** → write nothing. Add to the final summary: `CI workflow not written — run
+  /sparkle:ignite again to be asked again.`
+- **edit** → take the human's changes to the commands (the file itself is generated, and
+  `--check` fails a hand edit), run c again, show the result, and ask again.
+- **y** →
+  1. Run the same command without `--out`, so it writes into `.github/workflows/`, then
+     `quality-ci.sh --check`. It must pass; on exit 1 show the `FAIL` lines and stop.
+  2. Add the workflow to the final summary. It is project code, not Sparkle metadata, so it
+     has to reach `pr_target`, where pull requests run:
+     `context/ignite/ignite-flow.md § Commit Init Writes (Branch Routing)` says when it joins
+     the init commit and when it is left for the human to commit.
