@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # The lens block: how a lens's text travels into the standards agent's prompt, and how that
-# is proven (docs/quality-programme-design.md § 17). Sourced by scripts/quality-lenses.sh
+# is proven (docs/quality-programme-design.md § 18). Sourced by scripts/quality-lenses.sh
 # (--inject prints the blocks), hooks/dispatch-record.sh (re-hashes what was pasted),
 # scripts/commit-guard.sh C7 and scripts/quality-evidence.sh (compare with the file on disk).
 #

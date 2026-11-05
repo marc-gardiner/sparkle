@@ -65,7 +65,7 @@
 # anything but letters, digits, `-` or `_` is left out, for the same reason as the
 # agent name below. Lines written before this column have three fields.
 #
-# WHICH LENSES (docs/quality-programme-design.md § 17). The standards dispatch carries the
+# WHICH LENSES (docs/quality-programme-design.md § 18). The standards dispatch carries the
 # output of `scripts/quality-lenses.sh --inject`: one `=== LENS <id> sha256:<hash> ===` block
 # per lens. This hook re-hashes the text each block actually carried (scripts/lib/lens-block.sh)
 # and records `<id>:<hash>:ok`, or `:altered` when it is not the hash the header declares,

@@ -947,7 +947,7 @@ t "C6 no-spec: a feature/ branch with no Implementation Roadmap is still untouch
   run_guard "$F14"
   expect_exit 0
 
-# --- C7 lenses-delivered (docs/quality-programme-design.md § 17) ---------------------------
+# --- C7 lenses-delivered (docs/quality-programme-design.md § 18) ---------------------------
 #
 # The standards agent used to be told to read its lens files; on the stock prompt, none of six
 # dispatches read every one, and its report still said `pass` for each. Now the session pastes

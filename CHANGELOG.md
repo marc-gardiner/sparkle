@@ -67,6 +67,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`scripts/reference-guard.sh` failed in the main checkout.** It found its markdown with a
+  plain `find`, so it also read the git worktrees Claude Code keeps at `.claude/worktrees/<name>`
+  inside the main checkout. Each is a copy of the repo at another commit, and their stale paths
+  made the guard report FAIL there while it passed inside any worktree. A directory below the root
+  that holds its own `.git` (a file for a worktree, a directory for a clone) is now another repo
+  and is skipped. A plain clone has no such directory, so CI scans the same files as before.
+  Four cases in `tests/scripts/reference-guard.test.sh`; `tests/mutants/reference-guard-worktrees.tsv`.
 - **`claude_hook_session_end.test.sh` could not fail on the exit code.** Each case ran
   `cd "$repo" && OUTPUT=$(…); cd - >/dev/null` and then read `STATUS=$?`, the exit code of
   `cd -`, so a hook that exits non-zero passed every "always exits 0" check. The `cd` now runs
@@ -74,7 +81,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to 6. `sparkle-probe.test.sh` had the same `cd` shape and gets the same change. shellcheck
   SC2164 pointed at both.
 
-## [18.15.0] - 2026-11-05
+## [18.16.0] - 2026-11-05
 
 The standards agent is now handed its lenses instead of being told to read them, and the
 commit guard proves it got them. On the Hello World runs, none of the six standards dispatches
@@ -90,7 +97,7 @@ the standards step gets this new refusal; a normal run passes it.
   text between `=== LENS <id> sha256:<hash> ===` and `=== END LENS <id> ===`, for the session
   to paste. The format, the canonical text and the hash live in the new
   `scripts/lib/lens-block.sh`, shared by the loader, the hook, the guard and the evidence
-  script. `docs/quality-programme-design.md` § 17.
+  script. `docs/quality-programme-design.md` § 18.
 - **The dispatch record says which lenses were sent.** `hooks/dispatch-record.sh` re-hashes
   each lens block in a dispatch prompt and adds a fifth field, `lenses=<id>:<hash>:ok` (or
   `:altered` when the text no longer matches its header). A dispatch with no blocks keeps the
@@ -113,6 +120,59 @@ the standards step gets this new refusal; a normal run passes it.
   standards dispatch did not carry at its file's hash. A `fail` is kept.
 - **`tests/quality/default-gates.tsv`'s `loaded` rows** now point at Step 8a, which runs the
   loader, instead of the agent file, which no longer does. No row was removed.
+
+## [18.15.0] - 2026-11-05
+
+A project's quality topology can now be turned into a GitHub Actions workflow, and checked
+afterwards. `scripts/quality-ci.sh` writes `.github/workflows/sparkle-quality-per-pr.yml`: one
+job that runs on every pull request the same test, build and lint commands `/sparkle:build`
+Step 7 runs, so a pull request is held to the checks each phase passed. Its header records a
+hash of the topology and of the file itself, and `--check` fails when the file is stale, edited
+by hand, or leaves out a dimension the topology sends to CI. Nothing runs the script yet, so no
+project's checks change. ROADMAP.md Phase 87, Wave 3b item 1a; `docs/quality-programme-design.md`
+§ 17.
+
+### Added
+
+- **`scripts/quality-ci.sh`, the CI generator and its validator.** It reads the effective
+  topology and writes one file with one job, `project-checks`, whose steps are the `--setup`,
+  `--test`, `--build` and `--lint` commands it is given (a category with none reads `n/a`; with
+  no test, build or lint command it refuses). A dimension set to `enforce` or `advise` at a CI
+  cadence is listed as "not covered", with each of its registry checkers, until item 1b can run
+  checkers in CI. `--check` runs QC1-QC7: the file set, the generated header, a hand edit (the
+  body no longer matches `body-sha256`), a stale topology (`topology-sha256`), a checker the
+  registry does not list, a CI dimension or checker left out, and a `project-checks` job that
+  runs nothing. CRLF checkouts pass. `tests/scripts/quality-ci.test.sh`,
+  `tests/mutants/ci-generator.tsv`.
+
+### Changed
+
+- **`quality-topology-check.sh --effective` prints a seventh column, the effective cadence**
+  (the `quality.md` override, or the registry's). `scripts/taxonomy-lint.sh` reads the row with
+  the extra field; the other readers already ignored trailing fields.
+- **ROADMAP.md Phase 87, Wave 3b item 1 is split** into 1a (done here), 1b (a job per dimension,
+  a file per cadence, scheduled runs and their issue) and 1c (`/sparkle:ignite` runs the
+  generator).
+
+## [18.14.1] - 2026-11-05
+
+`/sparkle:close` no longer re-checks Scout's plan against code the task has already changed, so
+it stops reporting a false failure on a finished task. Plan-time checking is unchanged.
+
+### Fixed
+
+- **Close re-ran Scout's plan gate and got a false G10 failure.** On a Hello World run
+  (2026-11-04, `ui-api`), the close session set the feature's `status` line, then ran
+  `scripts/scout-graph-check.sh` on the graph on its own initiative, and G10 failed:
+  `dependents is 6, but scout-measure.sh reports 8`. G10 compares Scout's measured numbers with
+  the code as it is now. That holds when Scout writes the graph; once the task has changed those
+  files it fails by design, and its advice ("copy the script's numbers") would have overwritten
+  the plan-time numbers `scripts/closeout-usage.sh` reports. Nothing told the session to run it.
+  `commands/close.md`'s status step now says the `status` line is its only edit, to leave the
+  numbers alone, and not to run the gate; `context/scout.md` S4 says the gate runs when Scout
+  writes `tasks:` and nowhere else. Three new cases in `tests/scripts/scout-graph-check.test.sh`
+  (W1-W3) check that S4 is the only instruction that runs the gate and that both files say so.
+  The gate itself is unchanged. `docs/quality-programme-design.md` § 16, item 7b.
 
 ## [18.14.0] - 2026-11-04
 

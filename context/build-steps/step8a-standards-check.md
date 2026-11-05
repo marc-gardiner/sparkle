@@ -72,7 +72,7 @@ Paste its whole output into the prompt's `## Lenses` section, unedited: a summar
 check, so nothing can say which lenses apply; stop and show it. `hooks/dispatch-record.sh`
 re-hashes each `=== LENS` block in the prompt you send, and `scripts/commit-guard.sh` C7
 refuses the phase commit unless the last standards dispatch of the phase carried every `load`
-lens at its file's hash (`docs/quality-programme-design.md` § 17).
+lens at its file's hash (`docs/quality-programme-design.md` § 18).
 
 **LOOP LOGIC:**
 - If Blocker issues → Spawn TDD Agent with fixes (at the task's `model` and `effort`, as Step 3) → Re-run the affected tests → Integration verify → re-run this step
