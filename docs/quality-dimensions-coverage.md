@@ -1,6 +1,6 @@
 # Software quality dimensions: where Sparkle stands
 
-**Status**: Assessment plus design sketch. Nothing in "Target design" or "Steps to get there" is built.
+**Status**: Assessment plus design sketch, dated. Every count and rating below describes Sparkle 9.3.0. Since then, ROADMAP.md Phase 87 built most of "Target design" (Sparkle 18.7.0 to 19.3.0): a registry of 53 dimensions (`context/quality-registry.yaml`), a project's own `.sparkle/quality.md`, one lens per dimension for the standards agent, per-phase evidence lines, a generated CI workflow and the sparkle profile. `product.md`'s `Assessed` groups were removed in 18.9.0.
 **Date**: 2026-09-30, against Sparkle 9.3.0 (`release/9.3.0`)
 **Roadmap**: `ROADMAP.md` Phase 87 (a quality-dimension registry). Phase 64 (`docs/nfr-quality-dimensions-design.md`) becomes the registry's first five entries; Phase 63 supplies checkers.
 **Rendered copy**: [`quality-dimensions-coverage.html`](quality-dimensions-coverage.html) has the same content with filters and coverage bars. This markdown file is the source of truth; if the two disagree, this one wins, and the HTML should be regenerated or corrected.
