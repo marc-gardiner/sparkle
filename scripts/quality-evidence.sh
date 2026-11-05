@@ -441,24 +441,8 @@ esac
 . "$SCRIPT_DIR/lib/taxonomy-sets.sh"
 taxonomy_load_quality "$TAXONOMY" "quality-evidence" || exit 2
 
-RENDER_AWK='
-{ sub(/\r$/, "") }
-/^## / { sec = $0; sub(/^## +/, "", sec); sub(/[[:space:]]+$/, "", sec); inq = 0
-         ph = (sec == "Quality Steps") ? "-" : ""; next }
-sec == "Trust Ledger" && /^[[:space:]]*-[[:space:]]+phase:/ {
-  v = $0; sub(/^[^:]*:[[:space:]]*/, "", v); sub(/[[:space:]]*(#.*)?$/, "", v)
-  ph = (v ~ /^[0-9]+$/) ? v : ""; inq = 0; next
-}
-sec != "Trust Ledger" && sec != "Quality Steps" { next }
-ph == "" { next }
-/^[[:space:]]*(-[[:space:]]+)?quality:/ { inq = 1; next }
-/^[[:space:]]*(-[[:space:]]+)?quality_off_by_default:/ {
-  n = $0; sub(/^.*quality_off_by_default:[[:space:]]*/, "", n); sub(/[[:space:]]*(#.*)?$/, "", n)
-  print "O\t" ph "\t" n; inq = 0; next
-}
-inq && /^[[:space:]]*-[[:space:]]/ { l = $0; sub(/^[[:space:]]*-[[:space:]]+/, "", l); print "Q\t" ph "\t" l; next }
-{ inq = 0 }
-'
+# The evidence-line reader is shared with scripts/quality-profile.sh (§ 22).
+RENDER_AWK="$SCRIPT_DIR/lib/evidence-lines.awk"
 
 FAILS=()
 declare -A SEEN=() STR=() MODE_L=() CHK_L=() NC=() NC_PH=()
@@ -506,7 +490,7 @@ while IFS=$'\t' read -r kind ph rest; do
     [ -n "${NC[$k]+x}" ] || { NCKEYS+=("$k"); NC[$k]=1; NC_PH[$k]=""; }
     [ "$ph" = - ] || NC_PH[$k]+="${NC_PH[$k]:+, }phase $ph"
   fi
-done < <(awk "$RENDER_AWK" "$TASK")
+done < <(awk -f "$RENDER_AWK" "$TASK")
 
 if [ "${#FAILS[@]}" -gt 0 ]; then
   for m in "${FAILS[@]}"; do printf 'FAIL  %s\n' "$m"; done

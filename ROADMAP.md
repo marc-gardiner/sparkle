@@ -3494,17 +3494,24 @@ A project sparkles when it meets its target on every dimension it chose. The pic
 chart: one spoke per dimension, a ring for the targets, and the project's actual shape drawn over
 it.
 
-- [ ] **A renderer script (Tier 0).** It reads the latest evidence line per dimension and writes a
-      deterministic SVG and a text table of the same data, shown in the trust package and in
-      `/sparkle:go`'s status. Nine spokes, one per family; a family's distance is its weakest
-      dimension (a minimum, not an average), with a drill-down chart per family. Only the
-      dimensions the project chose appear; `n/a` ones are listed with their reasons. A script
-      computes each distance (1 means the target is met; for lower-is-better it is threshold over
-      measured; yes/no is 0 or 1); a model does no arithmetic. A missing reading, or one older than
-      the staleness limit, is drawn hollow and counts as not met. A target set below the registry
-      default is marked as overridden. A `human-attested` spoke shows who attested, or stays
-      hollow. Tested against a fixture with a known shape that includes a hollow spoke and an
-      overridden target. If Phase 71 ever builds a radar renderer, share one.
+The renderer is split in three (`docs/quality-programme-design.md` § 22, which records its eight
+decisions and the row format). 1a is done (18.19.0): `scripts/quality-profile.sh` reads the latest
+reading per chosen dimension from the metadata branch's task files and prints its rows (`--rows`)
+or a text table: distance from today's target, met / below / hollow / not applied, overridden
+and advise marks, nine family rows (each its weakest counted dimension), and the `n/a` list.
+
+- [ ] **1b. The pictures.** A deterministic radar SVG (nine spokes, one per family, a ring for the
+      targets, the project's shape over it) and a drill-down SVG per family, drawn only from 1a's
+      `--rows` output, never recomputed. Written to a folder argument, by default
+      `.sparkle/.local/profile/`. Hollow spokes, overridden targets, advise, not-applied and
+      "none chosen" each look different, and the same rows give byte-identical SVGs. If Phase 71
+      ever builds a radar renderer, share one (§ 22).
+- [ ] **1c. The wiring.** Paste 1a's text table into `context/close/trust-package.md` (run with
+      `--task` on the task being closed) and into `commands/go.md`'s status, verbatim, as the
+      trust package already does for `quality-evidence.sh --render` (§ 22 D8).
+- [ ] **The attestation record.** Who attested a `human-attested` dimension, and the artefact,
+      kept somewhere a script can read (no field holds it today), so its spoke can show the
+      attester instead of staying hollow; self-attestation marked as § 6 says (§ 22 D7).
 - [ ] **The verdict and the baseline.** An exit code: `0` when every chosen dimension is at
       target and fresh, `1` otherwise, listing the spokes that fail. No override flag; usable as a
       CI step. Extend `templates/sparkle-probe.sh` to record what the project already covers (a
