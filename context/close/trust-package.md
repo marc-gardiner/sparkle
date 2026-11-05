@@ -20,6 +20,7 @@ behind it costs more trust than an honest gap (Lens 4 § Prove).
 | Guard & Recovery Log | same file, § Guard & Recovery Log (absent if the commit guard passed every phase) | commit-guard FAILs and the recovery taken |
 | E2E report | `git show <task_branch>:.sparkle/e2e/e2e-<slug>.md` (skip if absent) | `**Result**`, the Required/Recommended/Optional counts, `Sections Run`, any `— unverified` UX rows |
 | Capture | `git show <task_branch>:.sparkle/reflection/<slug>-capture.md` (and `<slug>-reflection.md` if `/sparkle:reflect` was run) | `### Technical Debt & Future Work`, and any deferred item under `### Extractable Learnings` |
+| Sparkle profile | `scripts/quality-profile.sh --ref <metadata_branch> --task "$TASK_FILE"` (below) | where the project stands on every quality dimension it chose: the latest reading from every task file on `<metadata_branch>`, with this task's file laid over them as the newest (`docs/quality-programme-design.md` § 22) |
 
 The Trust Ledger and capture reads are the same ones rule extraction and the
 close-out already make — no extra fetch.
@@ -80,12 +81,21 @@ suspect — re-check the sources below before shipping a green-only package>
   Known `nsm-validate` gaps, open in Story Complete — BUG-A04: an empty or null
   `resolution_note` clears a Rule #4 merge block; BUG-A06: a scene with a null
   `primary_character`/`location`/`object` passes clean. A spec PASS does not rule these out.
+
+### Sparkle profile
+
+<details><summary>Where the project stands on every dimension it chose, with this task counted</summary>
+
+<the output of `scripts/quality-profile.sh`, verbatim>
+
+</details>
 ```
 
 **The Quality bullet is printed by a script, not written.** Run it on the task file as fetched
 from the task branch:
 
 ```bash
+TASK_FILE="${TMPDIR:-/tmp}/<slug>.md"
 git show <task_branch>:.sparkle/tasks/<slug>.md > "$TASK_FILE"
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh --render "$TASK_FILE"
 ```
@@ -101,12 +111,37 @@ for this task" line, never an empty or missing section. Exit 1 means a line is m
 This replaces the NFR bullet `docs/nfr-quality-dimensions-design.md` § 5 planned
 (`docs/quality-programme-design.md` § 14).
 
+**The Sparkle profile is printed by a script, not written.** Run it from the project root, on the
+same task file. The file must be named `<slug>.md`, as above: the script takes the task's slug
+from the file name and lays the file over the metadata branch's copy of that task, so
+any other name would count the task twice.
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-profile.sh --ref <metadata_branch> --task "$TASK_FILE" 2>&1
+```
+
+- **Exit 0** → paste everything it printed inside the `<details>` block, word for word. Nothing
+  is summarised, rounded, reordered or added: there is no overall score (ROADMAP.md Phase 87),
+  and a hollow or below dimension stays in the table.
+- **Exit 1** → a task file's evidence lines, or the quality topology, fail their check.
+  Paste the lines it printed under `### Sparkle profile` in place of the table (no
+  `<details>`), and add this `### Not covered` bullet:
+  "The sparkle profile — not shown: `scripts/quality-profile.sh` failed (below)."
+  If the file it names is this task's, fix it as for `--render` above. If it is another task's
+  file on `<metadata_branch>`, or `quality.md`, it is not this task's to fix: name it in that
+  bullet.
+- **Exit 2** → it could not run (for example, `<metadata_branch>` is not in this clone):
+  paste its one line in place of the table, and add the same `### Not covered` bullet.
+
+Never hand-write the table, and never drop the subsection.
+
 **The known-gaps line is maintained here, by hand.** It names Story Complete bugs that were
 open when Phase 18a shipped (2026-09-27, that repo's `docs/ROADMAP.md` Priority 6). Drop a
 bug from it in the Sparkle PR that raises the minimum Story Complete version past its fix —
 not before, because a project may still run an older `nsm-validate`.
 
-**Bound**: one screen. `pr-body-guard.sh --require-trust-package` (B4) checks the section is
+**Bound**: one screen. The Sparkle profile does not count against it: it sits after
+`### Not covered`, folded in its `<details>` block, a click away. `pr-body-guard.sh --require-trust-package` (B4) checks the section is
 present and non-empty and that `### Not covered` is non-empty; it warns (never blocks) if the
 section runs long. If `### Not covered` comes out genuinely empty after checking every source,
 that is a signal about the change, not a formatting problem — say so in review rather than
