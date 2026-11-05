@@ -29,8 +29,10 @@
 #       The same check; on a pass, instead of the summary, one tab-separated row per registry
 #       dimension, in registry order: id, effective mode (n/a with its reason), `named` when the
 #       file lists it or `default`, the effective threshold (`-` when none), the registry's
-#       checker paths, comma-separated (`-` when none), and the registry's default_mode.
-#       scripts/quality-evidence.sh and scripts/taxonomy-lint.sh (T-005) read it, so the
+#       checker paths, comma-separated (`-` when none), the registry's default_mode, and the
+#       effective cadence (the file's, or the registry's). scripts/quality-evidence.sh,
+#       scripts/quality-lenses.sh, scripts/taxonomy-lint.sh (T-005) and scripts/quality-ci.sh
+#       (the generated CI, Wave 3b) read it, so the
 #       defaults and the file's overrides are merged here and nowhere else. A row whose mode is
 #       enforce and whose default_mode is not is a dimension the project raised; T-005 wants a
 #       criterion naming it in every spec.
@@ -86,7 +88,7 @@ taxonomy_load_quality "$TAXONOMY" "quality-topology-check" || exit 2
 
 # --- the registry: each id's defaults, in file order ---------------------------
 
-declare -A RV REG_MODE REG_CHECKER REG_UNIT REG_STANDARD REG_APPLIES REG_THR
+declare -A RV REG_MODE REG_CHECKER REG_UNIT REG_STANDARD REG_APPLIES REG_THR REG_CAD
 REG_ORDER=()
 rn=0
 while IFS=$'\t' read -r kind a _ c d; do
@@ -104,6 +106,7 @@ for ((i = 1; i <= rn; i++)); do
   REG_STANDARD[$id]="${RV[$i:default_standard]:-}"
   REG_APPLIES[$id]="${RV[$i:applies_when]:-}"
   REG_THR[$id]="${RV[$i:threshold]:-}"
+  REG_CAD[$id]="${RV[$i:cadence]:-}"
 done
 [ "${#REG_ORDER[@]}" -gt 0 ] || die "no entries read from $REGISTRY — run scripts/quality-registry-check.sh"
 
@@ -147,7 +150,7 @@ fi
 
 # --- the project's file --------------------------------------------------------
 
-declare -A MODE_OF THR_OF NAMED_ID
+declare -A MODE_OF THR_OF CAD_OF NAMED_ID
 N=0
 FAILS=()
 fail() { FAILS+=("$1"); }
@@ -247,6 +250,7 @@ else
     if [ -n "${LINE_OF[$i:cadence]+x}" ]; then
       taxonomy_in_list "${VAL[$i:cadence]}" QUALITY_CADENCES \
         || fail "QT7 cadence   $who: unknown cadence '${VAL[$i:cadence]}' — expected one of: $(taxonomy_join QUALITY_CADENCES)"
+      [ "$known" = 1 ] && CAD_OF[$id]="${VAL[$i:cadence]}"
     fi
 
     # QT8: enforce needs a checker
@@ -269,7 +273,7 @@ if [ "$EFFECTIVE" = 1 ]; then
     src=default; [ -n "${NAMED_ID[$id]+x}" ] && src=named
     thr="${THR_OF[$id]:-${REG_THR[$id]}}"
     chk="${REG_CHECKER[$id]//[[:space:]]/}"; chk="${chk#[}"; chk="${chk%]}"
-    printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "${MODE_OF[$id]:-${REG_MODE[$id]}}" "$src" "${thr:--}" "${chk:--}" "${REG_MODE[$id]}"
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "${MODE_OF[$id]:-${REG_MODE[$id]}}" "$src" "${thr:--}" "${chk:--}" "${REG_MODE[$id]}" "${CAD_OF[$id]:-${REG_CAD[$id]}}"
   done
   exit 0
 fi
