@@ -50,7 +50,8 @@ read `standards.md`; use the SYSTEM PATTERNS block provided below (Rule 2).
 Your output MUST include:
 1. Standards findings with file:line references
 2. The `Lenses:` list, every line quality-lenses.sh printed
-3. The `API security:` and `LLM security:` lines, `n/a` when that lens did not load
+3. The `API security:` and `LLM security:` lines, `n/a` when that lens did not load, and the
+   `Lens results:` line
 4. When the code-security lens loaded: the Security Review section (code-level), the
    Dependency Security Audit, and the Upgrade Recommendations (IN-SPRINT vs DEDICATED-TASK)
 ```
@@ -96,4 +97,4 @@ After the Standards Agent completes, parse the Security Section from its output:
    - Log: "✅ Security review passed - no upgrades required"
 
 **Record for the trust ledger.** After this step settles, note for the phase's
-`## Trust Ledger` block (Step 10): `standards: {rule_violations_fixed: N, security: pass|blocking-<n>, deferred_upgrades: N, llm_surface: yes|no|n/a, observability: pass|blocking-<n>|n/a, naming: N|n/a, api_security: pass|blocking-<n>|n/a, llm_security: pass|blocking-<n>|n/a}` (`llm_surface` is `scripts/llm-surface.sh`'s answer as the agent's `LLM surface:` line quotes it, `n/a` when the project turns llm-security off; `observability` is its Observability Summary verdict, `n/a` when it omitted the block because no service code changed; `naming` is its `Naming findings:` count, `n/a` when the naming-glossary lens did not run; `api_security` and `llm_security` are its `API security:` and `LLM security:` lines, `n/a` when that lens did not load). `scripts/quality-evidence.sh` reads `security`, `observability`, `naming`, `api_security` and `llm_security` for their dimensions' evidence lines.
+`## Trust Ledger` block (Step 10): `standards: {rule_violations_fixed: N, security: pass|blocking-<n>, deferred_upgrades: N, llm_surface: yes|no|n/a, observability: pass|blocking-<n>|n/a, naming: N|n/a, api_security: pass|blocking-<n>|n/a, llm_security: pass|blocking-<n>|n/a, functional_completeness: pass|blocking-<n>|n/a, resource_use: pass|blocking-<n>, fault_tolerance: pass|blocking-<n>, operability: pass|blocking-<n>, readability_complexity: N, structure_drift: pass|blocking-<n>, code_smells: N, documentation_accuracy: pass|blocking-<n>|n/a}` (`llm_surface` is `scripts/llm-surface.sh`'s answer as the agent's `LLM surface:` line quotes it, `n/a` when the project turns llm-security off; `observability` is its Observability Summary verdict, `n/a` when it omitted the block because no service code changed; `naming` is its `Naming findings:` count, `n/a` when the naming-glossary lens did not run; `api_security` and `llm_security` are its `API security:` and `LLM security:` lines, `n/a` when that lens did not load; the last eight are its `Lens results:` line, copied as given, with a field left out when its lens did not load). `scripts/quality-evidence.sh` reads `security` and every field after `deferred_upgrades` except `llm_surface`, each for its dimension's evidence line.

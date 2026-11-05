@@ -23,7 +23,7 @@ takes its severity from the table's "Blocker when" column. A row the diff cannot
 finding on that row.
 
 The rest of those files (the OpenAPI or schema documentation, the integration tests) is not
-this lens: the agent's § 13 still applies it.
+this lens: the documentation-accuracy lens applies it.
 
 ## Report section
 

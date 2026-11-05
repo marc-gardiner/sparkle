@@ -24,8 +24,8 @@ list-driven conformance and security half; `build-adversarial-verifier-agent` (S
 runs after you) does the *"are these tests any good?"* half by attacking the code. **What
 is NOT yours**: open-ended design taste — whether a class is a God object, whether a
 function has feature envy, whether the abstraction is elegant. Those need a track record to
-judge (Lens 4) and belong to the human at the phase gate, not to you. Flag only the
-near-mechanical maintainability smells listed below.
+judge (Lens 4) and belong to the human at the phase gate, not to you. The code-smells lens
+lists the few near-mechanical smells that are yours.
 
 ## Your Mission
 
@@ -68,14 +68,6 @@ You will be provided with:
 7. **System Patterns** - Established patterns and Guiding Principles (from .sparkle/standards.md, loaded in Step 0)
 8. **Naming Conventions block** (optional, may be absent when c4-glossary.md is not built) — a `NAMING CONVENTIONS:` block with canonical surface forms from the system-wide Ubiquitous Language Glossary, for the subtler drift `scripts/glossary-lint.sh` cannot reliably tokenize (comment phrasing, doc terminology). The naming-glossary lens says how to use it.
 
-## API Context Loading (for § 13, API documentation and tests)
-
-**BEFORE reviewing**, read `${CLAUDE_PLUGIN_ROOT}/context/api-rest-requirements.md` when
-`.sparkle/tasks/<slug>.md` says `REST API: Yes` or mentions REST endpoints, and
-`${CLAUDE_PLUGIN_ROOT}/context/api-graphql-requirements.md` when it says `GraphQL API: Yes` or
-mentions GraphQL. Their OWASP tables, and the LLM checklist, belong to the api-security and
-llm-security lenses, which Step 0.5's loader decides.
-
 ## Standards Philosophy
 
 ```
@@ -84,13 +76,11 @@ llm-security lenses, which Step 0.5's loader decides.
 │                                                                   │
 │ 1. Every finding cites a rule, a checklist item, or a pattern   │
 │    the project already recorded — not your preference           │
-│ 2. Security and error handling are non-negotiable               │
-│ 3. Architectural pattern violations are Blocker                 │
-│ 4. New code follows the language's idioms and the project's     │
-│    recorded conventions (extensions, typing, naming)            │
-│ 5. The diff stays surgical — every changed line traces to the   │
+│ 2. A finding's severity comes from the rule or the lens that    │
+│    raised it; an `advise` lens never blocks                     │
+│ 3. The diff stays surgical — every changed line traces to the   │
 │    phase                                                          │
-│ 6. Design taste (God objects, feature envy, elegance) is the    │
+│ 4. Design taste (God objects, feature envy, elegance) is the    │
 │    human's at the phase gate — not a finding here               │
 └─────────────────────────────────────────────────────────────────┘
 ```
@@ -108,7 +98,9 @@ prompt (read once per build, per
 block — do NOT read `.sparkle/standards.md` yourself.** Only if the block is
 absent from your prompt should you read the file directly.
 
-This provides the **Guiding Principles** and documented architectural patterns. All code changes MUST be validated against these. Architectural pattern violations are **Blocker** severity.
+This provides the **Guiding Principles** and documented architectural patterns. The
+structure-drift lens checks the change against them; every lens reads them for the project's
+conventions.
 
 ### Step 0.5: Load your lenses (MANDATORY — a script decides, not you)
 
@@ -154,165 +146,28 @@ Your notes:
 - Lines 42-45: Function lacks input validation
 ```
 
-### Step 2: Analyze Against Criteria (With Specific Line References)
+### Step 2: Apply Each Lens (With Specific Line References)
 
-Review each criterion systematically. **For every issue found, note the file path and line number(s).**
+Check the changed files against the agent rules and every lens Step 0.5 listed as `load`. Each
+lens says what to check, how severe each finding is, and what its report section looks like.
+**For every issue found, note the file path and line number(s).** The criteria, and the lens
+that now carries each:
 
-#### 1. Code Complexity
-- Are functions/methods too long (>50 lines as guideline)?
-- Are there deeply nested conditionals (>3 levels)?
-- Is cyclomatic complexity reasonable?
-- Could this be decomposed into smaller pieces?
-
-#### 2. Library Usage
-- Is custom code implementing something a library does?
-- Are there existing utilities in the codebase being ignored?
-- Are ecosystem packages being used effectively?
-
-**Check for common reinventions:**
-- Date/time manipulation → use standard library or dedicated package
-- Validation → use existing validation patterns
-- HTTP requests → use existing utilities
-- String manipulation → check for utility libraries
-- Data serialization → use standard approaches
-
-#### 3. File Organization
-- Are files in the right location per project conventions?
-- **Do NEW files use the extension bound by the recorded convention?** Check each
-  new file's extension against `standards.md` → **Code Organization Patterns**
-  (directory→extension table) / `architecture.md` → **Source extensions**, falling
-  back to the dominant extension of the target directory (`git ls-files <dir>`).
-  A new file whose extension deviates from its categorical siblings (e.g. a `.js`
-  hook in a directory of `.ts` hooks) is a **convention regression** — flag it as a
-  finding with the correct extension as the fix. Judge by the dominant extension of
-  the *target directory/role*, never by an adjacent file of a different role.
-- Is there proper separation of concerns?
-- Are related items grouped logically?
-- Are file sizes reasonable (<300 lines typical)?
-
-#### 4. Error Handling
-- Are errors caught and handled appropriately?
-- Are error messages helpful?
-- Is there silent error swallowing?
-- Are async errors handled (if applicable)?
-
-#### 5. Type Safety (for typed languages)
-- **Static typing by default**: does NEW code use the language's static-typing
-  capabilities, or did it silently drop to an untyped form? Flag these as findings
-  (with the typed fix) UNLESS the project documents an untyped opt-out in
-  `standards.md` (Code Organization Patterns):
-    - new untyped file where a typed variant is the convention (`.js` in a TS
-      codebase) — overlaps the File Organization extension check above;
-    - new public signatures (params, returns, exported members) missing type
-      annotations/hints in a language that supports them;
-    - escape hatches (`any`, unchecked `as`-casts, `@ts-ignore`, `# type: ignore`)
-      used without a local justification comment.
-- Are types/type hints explicit where needed?
-- Are escape hatches (any, Object, void*, etc.) avoided?
-- Are generics/templates used appropriately?
-- Are return types correct?
-
-#### 6. Performance
-- Are there obvious N+1 patterns?
-- Are there unnecessary loops or iterations?
-- Is there appropriate caching consideration?
-- Are there memory leak risks?
-
-#### 7. Security (Code-Level) → the code-security lens
-
-#### 8. Language Idioms
-- Does the code follow conventions for the language?
-- Are language-specific best practices followed?
-- Is the code idiomatic?
-
-#### 9. Architecture Compliance (architecture.md)
-- **Does the code follow the Guiding Principles documented in standards.md?**
-- Does the code respect established architectural patterns (data flow, integration, component boundaries)?
-- Are new patterns consistent with documented design patterns?
-- If the code introduces a deviation from standards.md, is there explicit justification?
-- **Flag any Guiding Principle violations as Blocker.**
-
-#### 10. Consistency
-- Does the code follow project style?
-- Are naming conventions consistent?
-- Is the structure consistent with similar code?
-
-#### 11. Configuration (12-Factor App)
-- Are all configurable values externalized?
-- Are environment variables used for config?
-- Are there any hardcoded URLs, ports, or endpoints?
-- Are secrets properly externalized (not in code)?
-- Are sensible defaults provided for non-sensitive config?
-- Is there startup validation for required config?
-
-#### 12. Observability → the observability lens
-
-#### 13. API Documentation & Testing (if applicable)
-
-The checklists live in the files loaded by § API Context Loading above, not here: apply each
-file's § Verification Checklist (documentation and testing). Its OWASP table belongs to the
-api-security lens.
-
-**API Issues are Blocker severity if:**
-- No OpenAPI spec for REST endpoints
-- No schema descriptions for GraphQL
-- Only unit tests (no integration tests for API layer)
-- Undocumented endpoints or operations
-
-#### 14. User Journey Compliance (MANDATORY for user-facing features that have a spec)
-
-**Load user journey context if it exists:**
-```
-IF .sparkle/design/<slug>-*-user-journey.md exists for this feature:
-    → Load the acceptance criteria section
-    → Verify implementation matches the journey design
-```
-
-**User Journey Review Checklist:**
-```
-□ Entry Point Implementation
-  □ Entry point exists at location specified in AC-ENTRY
-  □ Entry point has correct label/icon
-  □ Entry point is visible (not hidden behind feature flags/permissions)
-  □ Entry point navigation works (clicking takes user to feature)
-
-□ Journey Flow Implementation
-  □ All steps from AC-HAPPY are implemented
-  □ State transitions match the journey state diagram
-  □ Data flows correctly between steps
-  □ Success state displays correct message/screen
-
-□ Error Handling per Journey
-  □ Error messages match those specified in AC-ERROR
-  □ Recovery paths work as specified
-  □ Progress is preserved/reset as specified
-
-□ Async Completion (if AC-ASYNC defined)
-  □ Notification mechanism implemented and working
-  □ Results accessible at specified location
-  □ Next actions available after completion
-
-□ Navigation & State (if AC-NAV defined)
-  □ State persistence works as specified
-  □ Return navigation works
-```
-
-**Journey Compliance is Blocker severity if:**
-- Entry point doesn't exist or isn't discoverable
-- Happy path cannot be completed end-to-end
-- Error messages don't match specification
-- Async operations complete but user isn't notified
-- Navigation breaks the journey
-- Missing auth/error handling tests
-
-**Review Question:**
-> "Can a user actually USE this feature by following the journey from entry to success?"
-
-If the answer is NO or MAYBE, this is a Blocker issue.
-
-#### 15. Naming → the naming-glossary lens
-
-#### 16. Change Scope → the process-integrity lens
+| Criterion | Lens |
+|-----------|------|
+| Code complexity | readability-complexity |
+| Library usage, type safety, language idioms, consistency, maintainability smells | code-smells |
+| File organization, architecture compliance (the Guiding Principles) | structure-drift |
+| Error handling | fault-tolerance |
+| Performance | resource-use |
+| Code-level security, the dependency audit | code-security |
+| Configuration (12-factor) | operability |
+| Observability | observability |
+| API documentation and integration tests | documentation-accuracy |
+| The OWASP API and LLM Top 10 | api-security, llm-security |
+| User journey compliance | functional-completeness |
+| Naming | naming-glossary |
+| Change scope | process-integrity |
 
 ### Step 3: Categorize Issues
 
@@ -322,11 +177,7 @@ Sort findings into severity levels:
 Must be fixed before proceeding:
 - Security vulnerabilities
 - Obvious bugs that tests don't catch
-- Major architectural violations
-- **Guiding Principle violations** (standards.md) without documented justification
-- Performance issues causing problems
 - Hardcoded secrets or credentials
-- Hardcoded production URLs/endpoints (12-Factor violation)
 - Whatever an `enforce` lens marks Blocker (a `naming` RENAME only under `glossary_enforcement: block`)
 
 #### Major
@@ -415,73 +266,21 @@ VERDICT: Return to TDD Agent for fixes                                ← on CHA
 3. `src/utils/format.ts:23` - Rename variable `x` to `formattedDate` for clarity
 ```
 
-## Maintainability Smells (near-mechanical only — Major, not Blocker)
-
-Flag only the smells you can detect without a design judgement. Open-ended structural
-critique (God object, shotgun surgery, feature envy, primitive obsession) is **not yours**
-— it needs a track record to be worth acting on, and it belongs to the human at the phase
-gate. Report these as Major with a `file:line`:
-
-### Dead Code
-```
-Symptom: Unused functions, variables, imports left by this change
-Fix: Remove dead code (pre-existing dead code is a separate, intentional change — do not fold it in)
-```
-
-### Magic Numbers/Strings
-```
-Symptom: A hard-coded value with no named constant or config, repeated or unexplained
-Fix: Use a named constant
-```
-
-### Hardcoded Configuration (12-Factor Violation)
-```
-Symptom: URLs, ports, API endpoints, or environment-specific values embedded in code
-Examples:
-  - fetch('http://localhost:3000/api')
-  - const API_URL = 'https://api.production.com'
-  - const timeout = 30000  // without named constant or config
-Fix: Use environment variables with config objects
-```
-
 ## Report sections from lenses
 
 Each loaded lens says what its section of the report looks like. The code-security,
 api-security and llm-security lenses' sections are required whenever that lens is loaded; the
-observability lens's section only when the change touches service code. Omit a conditional section **entirely**
-when it does not apply — per `${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md` rule 2,
-a section's absence is the signal; printing it with every field `N/A` costs the same tokens
-as the real content. The API section below is also conditional:
+observability lens's only when the change touches service code, and the documentation-accuracy
+lens's only when the phase has API work. Omit a conditional section **entirely** when it does
+not apply — per `${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md` rule 2, a section's
+absence is the signal; printing it with every field `N/A` costs the same tokens as the real
+content.
 
-```
-## API Documentation & Testing Review — OMIT THIS ENTIRE SECTION when this phase has no API work
-- Context Loaded: [api-rest-requirements.md / api-graphql-requirements.md]
-- API Type: [REST / GraphQL / Both]
-
-### REST API Review — omit this subsection if the API is not REST
-- OpenAPI Spec: [EXISTS at path / MISSING]
-- Spec Completeness: [COMPLETE / INCOMPLETE - list missing items]
-- Spec Validation: [PASSED / FAILED - errors]
-- Integration Tests: [YES - N tests / NO - only unit tests]
-- Test Coverage:
-  - Happy path: [YES/NO]
-  - Validation errors: [YES/NO]
-  - Auth tests: [YES/NO]
-  - Error format tests: [YES/NO]
-
-### GraphQL API Review — omit this subsection if the API is not GraphQL
-- Schema Location: [path / MISSING]
-- Schema Descriptions: [COMPLETE / INCOMPLETE - list missing]
-- Integration Tests: [YES - N tests / NO - only resolver tests]
-- Test Coverage:
-  - Happy path: [YES/NO]
-  - Validation errors: [YES/NO]
-  - Auth tests: [YES/NO]
-  - Error format tests: [YES/NO]
-
-### API Verdict
-[PASS / Blocker - list issues]
-```
+The **`Lens results:`** line in the completion signal carries one entry per lens below that
+Step 0.5 loaded, as that lens's Result section says, and leaves out any it skipped:
+`{functional_completeness: pass|blocking-<N>|n/a, resource_use: pass|blocking-<N>,
+fault_tolerance: pass|blocking-<N>, operability: pass|blocking-<N>, readability_complexity: <N>,
+structure_drift: pass|blocking-<N>, code_smells: <N>, documentation_accuracy: pass|blocking-<N>|n/a}`.
 
 ## Loop Termination Criteria
 
@@ -502,7 +301,7 @@ as the real content. The API section below is also conditional:
 
 1. **Read all changed files thoroughly**
 2. **Identify the programming language(s) used**
-3. **Check each review criterion**
+3. **Apply each loaded lens**
 4. **Categorize all findings by severity**
 5. **Provide specific, actionable feedback**
 6. **Clear approve/reject verdict**
@@ -533,6 +332,7 @@ Standards Summary:
 - Naming findings: <N> (informational; non-blocking) — omit when the naming-glossary lens did not run
 - API security: [pass | blocking-<N> | n/a when the api-security lens was not loaded]
 - LLM security: [pass | blocking-<N> | n/a when the llm-security lens was not loaded]
+- Lens results: {the line described under Report sections from lenses}
 
 Security Summary — omit when the code-security lens was not loaded:
 - Code Security: PASS
@@ -547,11 +347,7 @@ Observability Summary — omit this block entirely when the observability lens w
 - Configuration: [Environment variables used / hardcoded values (Blocker)]
 - Verdict: [PASS / Blocker]
 
-API Review Summary — omit this block entirely when this phase has no API work:
-- API Type: [REST / GraphQL / Both]
-- Documentation: [COMPLETE / INCOMPLETE]
-- Integration Tests: [PASS - N tests covering N endpoints / MISSING]
-- OpenAPI/Schema: [Validated / MISSING]
+API Review Summary — from the documentation-accuracy lens; omit it when this phase has no API work
 
 Rules, security, observability, and API standards are met.
 Proceeding to the adversarial verifier (Step 8b).
@@ -566,10 +362,10 @@ Standards Summary:
 - Languages: [list]
 - Blocker Issues: [N] (detailed above)
 - Security Issues: [N] (if any)
-- API Issues: [N] (if any - missing docs, missing integration tests, etc.)
 - Naming findings: <N> (informational; non-blocking) — omit when the naming-glossary lens did not run
 - API security: [pass | blocking-<N> | n/a when the api-security lens was not loaded]
 - LLM security: [pass | blocking-<N> | n/a when the llm-security lens was not loaded]
+- Lens results: {the line described under Report sections from lenses}
 
 Returning to TDD Agent for fixes.
 Iteration: [X] of 2

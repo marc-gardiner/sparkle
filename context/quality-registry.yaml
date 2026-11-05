@@ -7,14 +7,17 @@
 # in CI). Its first reader is scripts/quality-topology-check.sh (Wave 2 item 3), which checks a
 # project's own choices, .sparkle/quality.md, against it and proposes entries for /sparkle:ignite.
 #
-# What an unmodified project gets is default_mode. It is `enforce` on exactly the nine
-# dimensions the build already checks (§ 2's default topology: the seven Sparkle has always
-# enforced, plus api-security and llm-security, which the standards agent applied on API and LLM
-# work before they became lenses; § 16), each listing as `checker` the gates pinned for it in
-# tests/quality/default-gates.tsv, so nothing changes until a project opts in. Phase 64's five
-# (accessibility, api-security, llm-security, latency, availability-slo) name a pinned standard;
-# the other three default to `off`. The other 41 are legal ids, also `off`; one
-# (technique-breadth) names a checker that already exists, the rest have none yet.
+# What an unmodified project gets is default_mode: what the build already checks, so nothing
+# changes until a project opts in. It is `enforce` on exactly fifteen dimensions (§ 2's default
+# topology): the seven Sparkle has always enforced; api-security and llm-security, which the
+# standards agent applied on API and LLM work before they became lenses; and the six whose
+# standards-agent section could raise a Blocker before it became a lens (functional-completeness,
+# resource-use, fault-tolerance, operability, structure-drift, documentation-accuracy; § 16).
+# Each lists as `checker` the gates pinned for it in tests/quality/default-gates.tsv. It is
+# `advise` on two, readability-complexity and code-smells, whose section only ever raised Major.
+# Phase 64's five (accessibility, api-security, llm-security, latency, availability-slo) name a
+# pinned standard; the other three default to `off`. The remaining 33 are legal ids, also
+# `off`; one (technique-breadth) names a checker that already exists, the rest have none yet.
 #
 # checker is a LIST because a dimension can have several gates (process-integrity has six). One
 # path still belongs to one dimension only: the validator fails a path two entries both list.
@@ -56,14 +59,14 @@ dimensions:
     family: behaves-correctly
     asks: "Is every behaviour the spec asks for built, not only the ones that got a test?"
     applies_when: [always]
-    evidence: tier0
-    checker: []
-    default_standard: "none — not chosen yet"
-    default_mode: off
+    evidence: agent-lens
+    checker: [context/lenses/functional-completeness.md]
+    default_standard: "none — Sparkle's own checklist, in its lens"
+    default_mode: enforce
     cadence: per-phase
-    unit:
-    threshold:
-    direction:
+    unit: count
+    threshold: "0"
+    direction: lower
 
   - id: solves-real-problem
     family: behaves-correctly
@@ -138,14 +141,14 @@ dimensions:
     family: performs-and-scales
     asks: "Does it stay within its CPU, memory, size and energy budget?"
     applies_when: [always]
-    evidence: tier0
-    checker: []
-    default_standard: "none — not chosen yet"
-    default_mode: off
+    evidence: agent-lens
+    checker: [context/lenses/resource-use.md]
+    default_standard: "none — Sparkle's own checklist, in its lens"
+    default_mode: enforce
     cadence: per-phase
-    unit:
-    threshold:
-    direction:
+    unit: count
+    threshold: "0"
+    direction: lower
 
   - id: capacity-scalability
     family: performs-and-scales
@@ -193,13 +196,13 @@ dimensions:
     asks: "Does it fail gracefully when something it depends on fails?"
     applies_when: [always]
     evidence: agent-lens
-    checker: []
-    default_standard: "none — not chosen yet"
-    default_mode: off
+    checker: [context/lenses/fault-tolerance.md]
+    default_standard: "none — Sparkle's own checklist, in its lens"
+    default_mode: enforce
     cadence: per-phase
-    unit:
-    threshold:
-    direction:
+    unit: count
+    threshold: "0"
+    direction: lower
 
   - id: recoverability
     family: stays-up
@@ -235,13 +238,13 @@ dimensions:
     asks: "Can someone who did not write it deploy, configure and run it?"
     applies_when: [always]
     evidence: agent-lens
-    checker: []
-    default_standard: "none — not chosen yet"
-    default_mode: off
+    checker: [context/lenses/operability.md]
+    default_standard: "none — Sparkle's own checklist, in its lens"
+    default_mode: enforce
     cadence: per-phase
-    unit:
-    threshold:
-    direction:
+    unit: count
+    threshold: "0"
+    direction: lower
 
   # --- 4. protects-people-and-data --------------------------------------------------------
 
@@ -491,44 +494,49 @@ dimensions:
 
   # --- 7. easy-to-change ------------------------------------------------------------------
 
+  # The lenses of readability-complexity, structure-drift, code-smells and documentation-accuracy
+  # below, and of functional-completeness, resource-use, fault-tolerance and operability above,
+  # are the standards agent's code-quality sections, cut out in Wave 2 item 6c (18.14.0). Each
+  # default is what its section could raise: enforce where it could block, advise where it only
+  # raised Major (docs/quality-programme-design.md § 16).
   - id: readability-complexity
     family: easy-to-change
     asks: "Is the code simple enough to read and change?"
     applies_when: [always]
-    evidence: tier0
-    checker: []
-    default_standard: "none — not chosen yet"
-    default_mode: off
+    evidence: agent-lens
+    checker: [context/lenses/readability-complexity.md]
+    default_standard: "none — Sparkle's own checklist, in its lens"
+    default_mode: advise
     cadence: per-phase
-    unit:
-    threshold:
-    direction:
+    unit: count
+    threshold: "0"
+    direction: lower
 
   - id: structure-drift
     family: easy-to-change
     asks: "Does the code still follow the project's intended architecture?"
     applies_when: [always]
     evidence: agent-lens
-    checker: []
-    default_standard: "none — not chosen yet"
-    default_mode: off
+    checker: [context/lenses/structure-drift.md]
+    default_standard: "none — Sparkle's own checklist, in its lens"
+    default_mode: enforce
     cadence: per-phase
-    unit:
-    threshold:
-    direction:
+    unit: count
+    threshold: "0"
+    direction: lower
 
   - id: code-smells
     family: easy-to-change
     asks: "Is the code free of dead code, magic numbers and other smells?"
     applies_when: [always]
     evidence: agent-lens
-    checker: []
-    default_standard: "none — not chosen yet"
-    default_mode: off
+    checker: [context/lenses/code-smells.md]
+    default_standard: "none — Sparkle's own checklist, in its lens"
+    default_mode: advise
     cadence: per-phase
-    unit:
-    threshold:
-    direction:
+    unit: count
+    threshold: "0"
+    direction: lower
 
   - id: testability
     family: easy-to-change
@@ -547,14 +555,14 @@ dimensions:
     family: easy-to-change
     asks: "Do the project's docs still match what the code does?"
     applies_when: [always]
-    evidence: tier0
-    checker: []
-    default_standard: "none — not chosen yet"
-    default_mode: off
-    cadence: per-pr
-    unit:
-    threshold:
-    direction:
+    evidence: agent-lens
+    checker: [context/lenses/documentation-accuracy.md]
+    default_standard: "none — Sparkle's own checklist, in its lens"
+    default_mode: enforce
+    cadence: per-phase
+    unit: count
+    threshold: "0"
+    direction: lower
 
   - id: tech-debt-freshness
     family: easy-to-change

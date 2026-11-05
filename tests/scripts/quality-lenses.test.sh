@@ -17,7 +17,9 @@ LOADER="$REPO_ROOT/scripts/quality-lenses.sh"
 TAB=$(printf '\t')
 
 # The lenses an unmodified project loads today, in registry order.
-DEFAULT_LENSES="context/lenses/observability.md context/lenses/code-security.md context/lenses/api-security.md context/lenses/llm-security.md context/lenses/naming-glossary.md context/lenses/process-integrity.md"
+DEFAULT_LENSES="context/lenses/functional-completeness.md context/lenses/resource-use.md context/lenses/fault-tolerance.md context/lenses/observability.md context/lenses/operability.md context/lenses/code-security.md context/lenses/api-security.md context/lenses/llm-security.md context/lenses/readability-complexity.md context/lenses/structure-drift.md context/lenses/code-smells.md context/lenses/documentation-accuracy.md context/lenses/naming-glossary.md context/lenses/process-integrity.md"
+# Of them, the two whose section only ever raised Major load as advise (Wave 2 item 6c, § 16).
+ADVISE_LENSES="context/lenses/readability-complexity.md context/lenses/code-smells.md"
 
 # in_empty_project <loader> [args] -- run a loader from a directory with no .sparkle/quality.md.
 in_empty_project() {
@@ -53,12 +55,19 @@ t "usage: a --quality file that does not exist exits 2, never the defaults"
 
 # --- the default topology ------------------------------------------------------------------
 
-t "default: with no quality.md and no task or files, all six lenses load, in registry order"
+t "default: with no quality.md and no task or files, all fourteen lenses load, in registry order"
   in_empty_project "$LOADER"
   expect_exit 0
   [ "$(loaded)" = "$DEFAULT_LENSES" ] && _ok || _no "loaded [$(loaded)], expected [$DEFAULT_LENSES]" "$OUTPUT"
   expect_out "load${TAB}context/lenses/code-security.md${TAB}code-security${TAB}enforce${TAB}applies always"
   expect_no_out "skip"
+
+t "default: the two lenses that only ever raised Major load as advise, every other as enforce"
+  in_empty_project "$LOADER"
+  got=$(printf '%s\n' "$OUTPUT" | awk -F'\t' '$1 == "load" && $4 == "advise" { printf "%s%s", s, $2; s = " " }')
+  [ "$got" = "$ADVISE_LENSES" ] && _ok || _no "advise lenses [$got], expected [$ADVISE_LENSES]" "$OUTPUT"
+  expect_out "load${TAB}context/lenses/structure-drift.md${TAB}structure-drift${TAB}enforce${TAB}applies always"
+  expect_out "load${TAB}context/lenses/documentation-accuracy.md${TAB}documentation-accuracy${TAB}enforce${TAB}applies always"
 
 t "default: only lens files are listed, never the other checkers"
   in_empty_project "$LOADER"
@@ -83,7 +92,7 @@ t "topology: a dimension set off is skipped, with its mode, and the rest still l
   run_cmd bash "$LOADER" --quality "$QF"
   expect_exit 0
   expect_out "skip${TAB}context/lenses/observability.md${TAB}observability${TAB}off${TAB}the topology sets it off"
-  [ "$(loaded)" = "context/lenses/code-security.md context/lenses/api-security.md context/lenses/llm-security.md context/lenses/naming-glossary.md context/lenses/process-integrity.md" ] \
+  [ "$(loaded)" = "${DEFAULT_LENSES/context\/lenses\/observability.md /}" ] \
     && _ok || _no "loaded [$(loaded)]" "$OUTPUT"
 
 t "topology: n/a is skipped, its reason kept"
@@ -149,7 +158,7 @@ t "surface: no LLM signal skips the LLM lens, and the always lenses still load"
   mk_task_file 'A date formatter.'
   in_empty_project "$LOADER" --task "$TF" src/app.py
   expect_out "skip${TAB}context/lenses/llm-security.md${TAB}llm-security${TAB}enforce${TAB}llm: llm-surface: no"
-  [ "$(loaded)" = "context/lenses/observability.md context/lenses/code-security.md context/lenses/naming-glossary.md context/lenses/process-integrity.md" ] \
+  [ "$(loaded)" = "$(printf '%s' "$DEFAULT_LENSES" | sed 's| context/lenses/api-security.md context/lenses/llm-security.md||')" ] \
     && _ok || _no "loaded [$(loaded)]" "$OUTPUT"
 
 t "surface: a task file that cannot be read loads both security lenses (fail closed)"
