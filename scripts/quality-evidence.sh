@@ -13,6 +13,16 @@
 #   result is pass or fail (measured against threshold), pending (process-integrity, until
 #   Step 12 fills it), `skipped — <reason>` (n/a, or a step Scout dropped), or
 #   `not covered — <reason>` (off, no reading recorded, or no checker that reports per phase).
+#   A lens's `pass` also needs the lens to have reached the agent (§ 20): when the last standards
+#   dispatch the hook logged since HEAD (the phase's base commit; this runs before the phase is
+#   committed) did not carry the lens at its file's hash, the line reads
+#   `not covered — lens not delivered to the agent`. A fail is kept: it is a finding either way.
+#   Whether a lens applies at all is scripts/quality-lenses.sh's answer, not the agent's (§ 21):
+#   it is run once, on the task file and the files changed since HEAD (tracked and untracked),
+#   and a lens it lists as `skip` reads `skipped — <its reason>` when the ledger has no result
+#   for it, or `n/a`, or a pass. A finding the agent raised under it is still a fail; a value
+#   that is not a reading is still refused. A lens it lists as `load` that the agent answered
+#   n/a reads `not covered — the agent answered n/a for a lens that applies (<its reason>)`.
 #
 # Which dimensions: every one .sparkle/quality.md names, plus every one whose registry default
 # is not off (fifteen enforced and two advised by default), in registry order, read from
@@ -55,6 +65,8 @@ fail_now() { printf 'quality-evidence: FAIL — %s\n' "$1" >&2; exit 1; }
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TOPO="$SCRIPT_DIR/quality-topology-check.sh"
+# shellcheck source=lib/lens-block.sh
+. "$SCRIPT_DIR/lib/lens-block.sh"
 TAXONOMY="$SCRIPT_DIR/../context/canonical-taxonomy.md"
 
 ACTION=write QUALITY="" GEXIT="" TASK="" WHERE=""
@@ -188,9 +200,9 @@ measure() { # <id> <threshold>; returns 1 when the table has no row for <id>
   case "$id" in
     functional-correctness) C=agents/build-tdd-agent.md; step=verifier; field=verifier.tests ;;
     regression-safety) C=agents/build-verifier-agent.md; step=verifier; field=verifier.tests ;;
-    observability) C=context/observability-checklist.md; step=standards; field=standards.observability ;;
-    code-security) C=agents/build-standards-agent.md; step=standards; field=standards.security ;;
-    naming-glossary) C=scripts/glossary-lint.sh; step=standards; field=standards.naming ;;
+    observability) C=context/lenses/observability.md; step=standards; field=standards.observability ;;
+    code-security) C=context/lenses/code-security.md; step=standards; field=standards.security ;;
+    naming-glossary) C=context/lenses/naming-glossary.md; step=standards; field=standards.naming ;;
     api-security) C=context/lenses/api-security.md; step=standards; field=standards.api_security ;;
     llm-security) C=context/lenses/llm-security.md; step=standards; field=standards.llm_security ;;
     functional-completeness|resource-use|fault-tolerance|operability|readability-complexity|structure-drift|code-smells|documentation-accuracy)
@@ -200,7 +212,11 @@ measure() { # <id> <threshold>; returns 1 when the table has no row for <id>
     *) return 1 ;;
   esac
   if [ -n "${DROP[$step]+x}" ]; then R="skipped — $step dropped: ${DROP[$step]}"; return 0; fi
-  if [ -z "${F[$field]+x}" ]; then R="not covered — no $field recorded for this $UNIT"; return 0; fi
+  if [ -z "${F[$field]+x}" ]; then
+    # The agent leaves out the result of a lens it was not handed (§ 21).
+    if [[ "$C" == context/lenses/* ]] && loader_skips "$C"; then R="skipped — $LENS_WHY"; return 0; fi
+    R="not covered — no $field recorded for this $UNIT"; return 0
+  fi
   v="${F[$field]}"
   case "$id" in
     functional-correctness|regression-safety)
@@ -219,10 +235,11 @@ measure() { # <id> <threshold>; returns 1 when the table has no row for <id>
         n/a|"n/a — "*)
           case "$id" in
             observability) R="skipped — $(skip_reason "$v" "the change touches no service code")"; return 0 ;;
-            api-security) R="skipped — $(skip_reason "$v" "scripts/api-surface.sh found no API surface")"; return 0 ;;
-            llm-security) R="skipped — $(skip_reason "$v" "scripts/llm-surface.sh found no LLM or agent surface")"; return 0 ;;
-            documentation-accuracy) R="skipped — $(skip_reason "$v" "the phase has no API work")"; return 0 ;;
-            functional-completeness) R="skipped — $(skip_reason "$v" "the task has no user-journey design")"; return 0 ;;
+            api-security|llm-security|documentation-accuracy|functional-completeness)
+              # Whether these apply is the loader's answer, never the agent's (§ 21).
+              if loader_skips "$C"; then R="skipped — $LENS_WHY"
+              else R="not covered — the agent answered n/a for a lens that applies (scripts/quality-lenses.sh: $LENS_WHY)"; fi
+              return 0 ;;
             code-security) ERRS+=("$field is '$v' — the security review always runs: expected pass or blocking-<N>"); return 0 ;;
           esac
           ERRS+=("$field is '$v' — its lens applies to every change: expected pass or blocking-<N>"); return 0 ;;
@@ -255,6 +272,61 @@ measure() { # <id> <threshold>; returns 1 when the table has no row for <id>
   elif [ "$M" = "$thr" ]; then R=pass
   else R=fail; fi
   return 0
+}
+
+# lens_given <checkers> -- 0 when none of <checkers> is a lens, or the last standards dispatch
+# logged for this task since HEAD carried that lens at its file's hash (§ 20). The record is
+# read once: the log is <git common dir>/sparkle-dispatches.log of the task file's repo, the
+# slug is the task file's name.
+LENS_REC="" LENS_REC_READ=0
+lens_given() {
+  local p lens="" dir common since id
+  for p in ${1//,/ }; do [[ "$p" == context/lenses/* ]] && { lens="$p"; break; }; done
+  [ -n "$lens" ] || return 0
+  if [ "$LENS_REC_READ" = 0 ]; then
+    LENS_REC_READ=1
+    dir=$(cd "$(dirname "$TASK")" && pwd)
+    if common=$(git -C "$dir" rev-parse --git-common-dir 2>/dev/null); then
+      case "$common" in /*|[A-Za-z]:*) ;; *) common="$dir/$common" ;; esac
+      since=$(git -C "$dir" log -1 --format=%ct HEAD 2>/dev/null) || since=0
+      LENS_REC=$(lens_last_standards "$common/sparkle-dispatches.log" "$(basename "$TASK" .md)" "${since:-0}") || LENS_REC=""
+    fi
+  fi
+  id="${lens##*/}"; id="${id%.md}"
+  case ",$LENS_REC," in *",$id:$(lens_hash_file "$SCRIPT_DIR/../$lens"):"*) return 0 ;; esac
+  return 1
+}
+
+# loader_skips <lens path> -- 0 when scripts/quality-lenses.sh lists the lens as `skip` for this
+# task (§ 21); LENS_WHY is then its reason, and otherwise the reason it loads. The loader runs
+# once, from the current directory like the topology check above, with the same --quality, the
+# task file, and every file changed since HEAD in the task file's repo, tracked or untracked,
+# as the phase commit scripts/commit-guard.sh C7 checks will hold them.
+LENS_LIST="" LENS_LIST_READ=0 LENS_WHY=""
+loader_skips() {
+  local dir root f out rc kind path why
+  local -a files=()
+  if [ "$LENS_LIST_READ" = 0 ]; then
+    LENS_LIST_READ=1
+    dir=$(cd "$(dirname "$TASK")" && pwd)
+    if root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null); then
+      while IFS= read -r f; do
+        [ -n "$f" ] && files+=("$root/$f")
+      done < <({ git -C "$root" diff --name-only HEAD 2>/dev/null
+                 git -C "$root" ls-files --others --exclude-standard 2>/dev/null; } | tr -d '\r' | sort -u)
+    fi
+    out=$(bash "$SCRIPT_DIR/quality-lenses.sh" ${QUALITY:+--quality "$QUALITY"} --task "$TASK" "${files[@]}" 2>&1 < /dev/null); rc=$?
+    [ "$rc" -eq 0 ] || die "scripts/quality-lenses.sh could not list this $UNIT's lenses (exit $rc): $(printf '%s\n' "$out" | tail -n 1)"
+    LENS_LIST=$(printf '%s\n' "$out" | tr -d '\r')
+  fi
+  LENS_WHY=""
+  while IFS=$'\t' read -r kind path _ _ why; do
+    [ "$path" = "$1" ] || continue
+    LENS_WHY="${why// | / / }"
+    [ "$kind" = skip ] && return 0
+    return 1
+  done <<< "$LENS_LIST"
+  return 1
 }
 
 # insert <line> <0 before | 1 after> <file of lines>
@@ -309,6 +381,8 @@ write)
         if ! measure "$id" "$thr"; then
           C="$first" M=- R="not covered — no per-phase reading is recorded for it yet"
         fi
+        if [ "$R" = pass ] && [[ "$C" == context/lenses/* ]] && loader_skips "$C"; then M=- R="skipped — $LENS_WHY"
+        elif [ "$R" = pass ] && ! lens_given "$chk"; then M=- R="not covered — lens not delivered to the agent"; fi
         LINES+=("$id | $base | $C | $M | $thr | $R") ;;
     esac
   done <<< "$eff"

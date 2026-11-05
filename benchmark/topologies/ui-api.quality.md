@@ -16,6 +16,11 @@ registry's default (`context/quality-registry.yaml`).
 ```yaml
 dimensions:
   # Raised from off: a web UI is held to WCAG 2.2 AA, which the browser walk checks.
+  # Kept on purpose, though this fixture has no UI: on a run, verify runs the command, not a
+  # browser walk, so the evidence line reads "not covered — no per-phase reading is recorded
+  # for it yet". QT8 passes because the registry names a checker. That line is what a project
+  # sees when it enforces a dimension nothing measured, so the run keeps showing it. A fixture
+  # with a real UI is Phase 15's (docs/quality-programme-design.md § 16, Item 7b).
   - id: accessibility
     mode: enforce
     standard: "WCAG 2.2 AA (W3C Recommendation, 12 December 2024)"
