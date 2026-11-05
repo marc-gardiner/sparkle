@@ -3505,14 +3505,12 @@ the branch, and `/sparkle:go status` pastes it for the whole project. 1b is done
 `.sparkle/.local/profile/` by default; no command shows them yet.
 2a is done (19.4.0, § 25): `--verdict` exits 0 when every enforced dimension that applies is
 met and fresh, and 1 otherwise, with one `FAIL` line per dimension that is not.
+2b is done (19.5.0, § 26): the probe lists what the project already covers outside Sparkle, and a
+brownfield ignite never proposes those dimensions and ends by showing the first profile.
 
 - [ ] **The attestation record.** Who attested a `human-attested` dimension, and the artefact,
       kept somewhere a script can read (no field holds it today), so its spoke can show the
       attester instead of staying hollow; self-attestation marked as § 6 says (§ 22 D7).
-- [ ] **2b. The baseline.** Extend `templates/sparkle-probe.sh` to record what the project already
-      covers (a coverage config, a `dependabot.yml`, a lint config, an OpenAPI file), so a
-      brownfield ignite draws the first picture and never proposes a dimension the project already
-      covers. Split from 2a, the verdict (§ 25).
 - [ ] **The verdict in the generated CI.** Add 2a's `quality-profile.sh --verdict` step to the
       workflow `scripts/quality-ci.sh` writes: the PR's task file as `--task`, a full fetch with
       the metadata branch, and a `--check` rule for the step. Decide first what a project with no
