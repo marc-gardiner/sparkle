@@ -9,12 +9,12 @@ adversarial-unshared	scripts/adversarial-techniques.sh	. "$(cd "$(dirname "${BAS
 api-not-asked	scripts/quality-lenses.sh	    api) script=api-surface.sh ;;	    api) SURF_RC=3; SURF_LINE=""; return ;;	tests/scripts/quality-lenses
 llm-not-asked	scripts/quality-lenses.sh	    llm) script=llm-surface.sh ;;	    llm) SURF_RC=3; SURF_LINE=""; return ;;	tests/scripts/quality-lenses
 yes-ignored	scripts/quality-lenses.sh	        0) yes="$s: $SURF_LINE"; break ;;	        0) no="$s: $SURF_LINE" ;;	tests/scripts/quality-lenses
-no-loads	scripts/quality-lenses.sh	printf 'skip\t%s\t%s\t%s\t%s\n' "$path" "$id" "$mode" "$no"	printf 'load\t%s\t%s\t%s\t%s\n' "$path" "$id" "$mode" "$no"	tests/scripts/quality-lenses
+no-loads	scripts/quality-lenses.sh	      elif [ -z "$open" ]; then kind=skip why="$no"	      elif [ -z "$open" ]; then kind=load why="$no"	tests/scripts/quality-lenses
 unanswered-is-no	scripts/quality-lenses.sh	  case "$SURF_RC" in 0|1) ;; *) SURF_RC=2 ;; esac	  case "$SURF_RC" in 0|1) ;; *) SURF_RC=1 ;; esac	tests/scripts/quality-lenses
 task-not-passed	scripts/quality-lenses.sh	out=$(bash "$SCRIPT_DIR/$script" ${TASK:+--task "$TASK"} "${FILES[@]}"	out=$(bash "$SCRIPT_DIR/$script" "${FILES[@]}"	tests/scripts/quality-lenses
 api-field-unread	scripts/quality-evidence.sh	  put("standards.api_security", kv($0, "api_security"))	<EMPTY>	tests/scripts/quality-evidence
-llm-na-refused	scripts/quality-evidence.sh	            llm-security) R="skipped — $(skip_reason "$v" "scripts/llm-surface.sh found no LLM or agent surface")"; return 0 ;;	<EMPTY>	tests/scripts/quality-evidence
+llm-na-refused	scripts/quality-evidence.sh	            api-security|llm-security|documentation-accuracy|functional-completeness)	            api-security|documentation-accuracy|functional-completeness)	tests/scripts/quality-evidence
 api-row-dropped	scripts/quality-evidence.sh	    api-security) C=context/lenses/api-security.md; step=standards; field=standards.api_security ;;	<EMPTY>	tests/scripts/quality-evidence
 propose-enforced	scripts/quality-topology-check.sh	    [ "${REG_MODE[$id]}" = enforce ] && continue	    :	tests/scripts/quality-topology-check
 llm-lens-unregistered	context/quality-registry.yaml	    checker: [context/lenses/llm-security.md, context/api-llm-requirements.md, scripts/llm-surface.sh]	    checker: [context/api-llm-requirements.md, scripts/llm-surface.sh]	tests/quality/default-gates
-agent-no-loader	agents/build-standards-agent.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-lenses.sh --task	the lens list --task	tests/quality/default-gates
+agent-no-loader	context/build-steps/step8a-standards-check.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-lenses.sh --inject --task	the lens list --inject --task	tests/quality/default-gates

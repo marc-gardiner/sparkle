@@ -40,21 +40,40 @@ Use absolute paths or tool flags (e.g., `git -C [WORKTREE_PATH]`) instead of `cd
 
 ## Startup reads (batch — per ${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md)
 Your methodology is your **system prompt** (dispatched as `sparkle:build-standards-agent`) —
-already loaded; do NOT read it from disk. Run `scripts/quality-lenses.sh` first (your Step
-0.5), then batch any independent reads (the changed files, every lens it lists as `load`, any
-`api-*-requirements.md`) into one parallel turn (Rule 1) — never one-per-turn. Do NOT
-read `standards.md`; use the SYSTEM PATTERNS block provided below (Rule 2).
+already loaded; do NOT read it from disk. Your lenses are in the Lenses block below (your
+Step 0.5); do NOT read lens files from disk. Batch the changed files, and the
+`api-*-requirements.md` checklists a pasted lens names (api-security and documentation-accuracy
+do), into one parallel turn (Rule 1) — never one-per-turn. Do NOT read
+`standards.md`; use the SYSTEM PATTERNS block provided below (Rule 2).
 
 [SYSTEM PATTERNS block here — you inject the standards.md excerpt (P3); do NOT re-read the file]
 
+## Lenses
+[the whole output of quality-lenses.sh --inject, pasted unedited — see The Lenses block below]
+
 Your output MUST include:
 1. Standards findings with file:line references
-2. The `Lenses:` list, every line quality-lenses.sh printed
+2. The `Lenses:` list (the load/skip lines at the top of the Lenses block), and `Lenses applied:`,
+   one result per lens block you were given
 3. The `API security:` and `LLM security:` lines, `n/a` when that lens did not load, and the
    `Lens results:` line
 4. When the code-security lens loaded: the Security Review section (code-level), the
    Dependency Security Audit, and the Upgrade Recommendations (IN-SPRINT vs DEDICATED-TASK)
 ```
+
+**The Lenses block (yours, before every dispatch of this step, fix-loop re-runs included).**
+Run, from the worktree, with every file the phase changed:
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-lenses.sh --inject --task .sparkle/tasks/<slug>.md <changed-file-1> [<changed-file-2> ...]
+```
+
+Paste its whole output into the prompt's `## Lenses` section, unedited: a summary, an excerpt or
+"read context/lenses/x.md" does not count. Exit 1: the project's `quality.md` fails its own
+check, so nothing can say which lenses apply; stop and show it. `hooks/dispatch-record.sh`
+re-hashes each `=== LENS` block in the prompt you send, and `scripts/commit-guard.sh` C7
+refuses the phase commit unless the last standards dispatch of the phase carried every `load`
+lens at its file's hash (`docs/quality-programme-design.md` § 20).
 
 **LOOP LOGIC:**
 - If Blocker issues → Spawn TDD Agent with fixes (at the task's `model` and `effort`, as Step 3) → Re-run the affected tests → Integration verify → re-run this step
@@ -97,4 +116,4 @@ After the Standards Agent completes, parse the Security Section from its output:
    - Log: "✅ Security review passed - no upgrades required"
 
 **Record for the trust ledger.** After this step settles, note for the phase's
-`## Trust Ledger` block (Step 10): `standards: {rule_violations_fixed: N, security: pass|blocking-<n>, deferred_upgrades: N, llm_surface: yes|no|n/a, observability: pass|blocking-<n>|n/a, naming: N|n/a, api_security: pass|blocking-<n>|n/a, llm_security: pass|blocking-<n>|n/a, functional_completeness: pass|blocking-<n>|n/a, resource_use: pass|blocking-<n>, fault_tolerance: pass|blocking-<n>, operability: pass|blocking-<n>, readability_complexity: N, structure_drift: pass|blocking-<n>, code_smells: N, documentation_accuracy: pass|blocking-<n>|n/a}` (`llm_surface` is `scripts/llm-surface.sh`'s answer as the agent's `LLM surface:` line quotes it, `n/a` when the project turns llm-security off; `observability` is its Observability Summary verdict, `n/a` when it omitted the block because no service code changed; `naming` is its `Naming findings:` count, `n/a` when the naming-glossary lens did not run; `api_security` and `llm_security` are its `API security:` and `LLM security:` lines, `n/a` when that lens did not load; the last eight are its `Lens results:` line, copied as given, with a field left out when its lens did not load). `scripts/quality-evidence.sh` reads `security` and every field after `deferred_upgrades` except `llm_surface`, each for its dimension's evidence line.
+`## Trust Ledger` block (Step 10): `standards: {rule_violations_fixed: N, security: pass|blocking-<n>, deferred_upgrades: N, llm_surface: yes|no|n/a, observability: pass|blocking-<n>|n/a, naming: N|n/a, api_security: pass|blocking-<n>|n/a, llm_security: pass|blocking-<n>|n/a, functional_completeness: pass|blocking-<n>, resource_use: pass|blocking-<n>, fault_tolerance: pass|blocking-<n>, operability: pass|blocking-<n>, readability_complexity: N, structure_drift: pass|blocking-<n>, code_smells: N, documentation_accuracy: pass|blocking-<n>}` (`llm_surface` is `scripts/llm-surface.sh`'s answer as the agent's `LLM surface:` line quotes it, `n/a` when the project turns llm-security off; `observability` is its Observability Summary verdict, `n/a` when it omitted the block because no service code changed; `naming` is its `Naming findings:` count, `n/a` when the naming-glossary lens did not run; `api_security` and `llm_security` are its `API security:` and `LLM security:` lines, `n/a` when that lens did not load; the last eight are its `Lens results:` line, copied as given, with a field left out when its lens did not load). Whether functional-completeness and documentation-accuracy apply is the loader's answer, not the agent's: `quality-evidence.sh` runs `quality-lenses.sh` itself and writes `skipped — <its reason>` for a lens it skipped (`docs/quality-programme-design.md` § 21). `scripts/quality-evidence.sh` reads `security` and every field after `deferred_upgrades` except `llm_surface`, each for its dimension's evidence line.

@@ -1,0 +1,75 @@
+# shellcheck shell=bash
+# The lens block: how a lens's text travels into the standards agent's prompt, and how that
+# is proven (docs/quality-programme-design.md § 20). Sourced by scripts/quality-lenses.sh
+# (--inject prints the blocks), hooks/dispatch-record.sh (re-hashes what was pasted),
+# scripts/commit-guard.sh C7 and scripts/quality-evidence.sh (compare with the file on disk).
+#
+# One block per lens:
+#   === LENS <id> sha256:<64 hex> ===
+#   <the lens text, canonical form>
+#   === END LENS <id> ===
+#
+# Canonical form, so a copy that only changes line endings or trailing spaces still matches:
+# CRs removed, trailing blanks removed from each line, leading and trailing blank lines dropped.
+# The hash is SHA-256 of the canonical lines, each ending in a newline.
+
+# lens_canon -- stdin to stdout, in canonical form.
+lens_canon() {
+  tr -d '\r' | sed 's/[[:blank:]]*$//' |
+    awk 'NF { for (; b > 0; b--) print ""; print; seen = 1; next } seen { b++ }'
+}
+
+# _lens_sha256 -- the hex SHA-256 of stdin (sha256sum, or shasum on macOS).
+_lens_sha256() {
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum | cut -d' ' -f1
+  else shasum -a 256 | cut -d' ' -f1; fi
+}
+
+# lens_hash_file <file> -- the hash of a lens file's canonical text.
+lens_hash_file() { lens_canon < "$1" | _lens_sha256; }
+
+# lens_print_block <id> <file> -- one block, for quality-lenses.sh --inject.
+lens_print_block() {
+  printf '=== LENS %s sha256:%s ===\n' "$1" "$(lens_hash_file "$2")"
+  lens_canon < "$2"
+  printf '=== END LENS %s ===\n' "$1"
+}
+
+# lens_last_standards <log> <slug> <since> -- the lens list (`lenses=` taken off) of the LAST
+# build-standards-agent dispatch the hook logged for <slug> at or after epoch <since>: the one
+# whose verdict stands. Exit 1 when there is no such dispatch.
+lens_last_standards() {
+  local out
+  [ -f "$1" ] || return 1
+  out=$(awk -F'\t' -v s="$2" -v t="$3" \
+    '$2 == "build-standards-agent" && $3 == s && $1+0 >= t+0 { seen = 1; l = $5 } END { if (seen) print "x" l }' "$1")
+  [ -n "$out" ] || return 1
+  out="${out#x}"
+  printf '%s' "${out#lenses=}"
+}
+
+# lens_record -- read a prompt on stdin, print what its lens blocks carried, comma-separated:
+# <id>:<hash of the pasted text>:ok, or :altered when that hash is not the one the header
+# declares. A block with no END line, or a malformed header, is not counted. Prints nothing
+# when there is no block.
+lens_record() {
+  local dir n id declared actual out=""
+  dir=$(mktemp -d "${TMPDIR:-/tmp}/lens-record.XXXXXX") || return 0
+  tr -d '\r' | awk -v dir="$dir" '
+    !inb && /^=== LENS [a-z0-9][a-z0-9-]* sha256:[0-9a-f]+ ===$/ {
+      id = $3; dec = $4; sub(/^sha256:/, "", dec)
+      n++; f = dir "/" n; printf "" > f; inb = 1; next
+    }
+    inb && $0 == "=== END LENS " id " ===" { close(f); print n "\t" id "\t" dec > (dir "/index"); inb = 0; next }
+    inb { print > f }
+  '
+  if [ -f "$dir/index" ]; then
+    while IFS=$'\t' read -r n id declared; do
+      actual=$(lens_canon < "$dir/$n" | _lens_sha256)
+      if [ "$actual" = "$declared" ]; then out="${out:+$out,}$id:$actual:ok"
+      else out="${out:+$out,}$id:$actual:altered"; fi
+    done < "$dir/index"
+  fi
+  rm -rf "$dir"
+  printf '%s' "$out"
+}
