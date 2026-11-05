@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for the wiring that has /sparkle:ignite write the CI workflow (ROADMAP.md Phase 87,
-# Wave 3b item 1c; docs/quality-programme-design.md § 8 and § 19).
+# Wave 3b item 1c; docs/quality-programme-design.md § 8 and § 18).
 #
 # The flow is prose, so most cases read it: context/ignite/quality-topology.md § 4 runs
 # scripts/quality-ci.sh into a temporary folder first, checks an existing workflow before

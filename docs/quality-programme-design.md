@@ -539,7 +539,7 @@ What an unmodified project gets: one `per-pr` file with one job, `project-checks
 [`pull_request`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows) (opened, synchronize and reopened, the default activity types). It
 runs what `/sparkle:build` Step 7 runs: the project's setup, test, build and lint commands. No
 default dimension is at a CI cadence (all seventeen are `per-phase`), so the file lists none as
-not covered. Nothing writes the file yet (1c, § 19), so no project's checks change.
+not covered. Nothing writes the file yet (1c, § 18), so no project's checks change.
 
 - **My call; flagged.** "Today's checks" are Step 7's commands, not Sparkle's Tier 0 gates.
   The gates read a task's records (the Trust Ledger, the dispatch log, a fix loop's logs) inside
@@ -572,10 +572,10 @@ The validator, `quality-ci.sh --check`, fails on: a missing per-pr file, or anot
 missing from the file (QC6); and a `project-checks` job that is missing or runs nothing (QC7).
 `/sparkle:doctor` reporting it is Wave 3b item 2.
 
-## 19. Ignite writes the CI (decided 2026-11-05, Wave 3b item 1c)
+## 18. Ignite writes the CI (decided 2026-11-05, Wave 3b item 1c)
 
 § 8 decided that `/sparkle:ignite` runs the generator "at setup and whenever it changes the
-topology". As of 18.17.0 it does: `context/ignite/quality-topology.md` § 4 gathers the commands
+topology". As of 18.16.0 it does: `context/ignite/quality-topology.md` § 4 gathers the commands
 `/sparkle:build` Step 7 runs, generates a preview with `scripts/quality-ci.sh --out <temp>`,
 shows it, and writes `.github/workflows/` only when the human says yes. It calls the script and
 compares whatever files the script writes, so 1b's job-per-dimension shape changes nothing here.
