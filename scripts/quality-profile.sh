@@ -6,8 +6,9 @@
 # out, from git, where it stands: for each dimension the project chose (enforce or advise in
 # the effective topology), the latest reading, its distance from target, and whether that
 # reading is still fresh; for each of the nine families, its weakest counted dimension. Item 1b
-# draws the radar from these rows and item 1c shows the table in the trust package and in
-# /sparkle:go. A script computes every number; a model computes none.
+# (scripts/quality-profile-svg.sh) draws the radar from these rows, and item 1c shows the
+# table in the trust package and in /sparkle:go. A script computes every number; a model
+# computes none.
 #
 # Where readings come from (§ 22 D1). Every task file on <ref> (the metadata branch), under
 # .sparkle/tasks/, ordered by the last commit on <ref> that touched it (commit order, read with

@@ -129,6 +129,63 @@ and rows still exit 0 whatever they show.
   exit stays 0 on a project that does not sparkle (the trust package and `/sparkle:go` read exit
   1 as bad evidence).
 
+## [19.3.0] - 2026-11-05
+
+The sparkle profile now has pictures. `scripts/quality-profile-svg.sh` takes the rows
+`scripts/quality-profile.sh --rows` prints and draws a radar (one spoke per family, a ring for
+the targets, the project's shape over it) and a drill-down for each family, with one bar per
+dimension. It draws only what the rows say. Hollow, advise, not applied, none chosen and a
+loosened target each have their own look, and the same rows always give the same files. No
+command shows the pictures yet, and no picture adds anything up into a score.
+
+### Added
+
+- **`scripts/quality-profile-svg.sh`, the sparkle profile's pictures** (ROADMAP.md Phase 87,
+  Wave 3c item 1b; `docs/quality-programme-design.md` § 24). It reads the rows from a file or
+  stdin and writes `radar.svg` and `family-<family>.svg` for each of the nine families into
+  `--out`, by default `.sparkle/.local/profile/`. A point's place on its spoke is the row's
+  distance and a bar's length is the row's distance: nothing is worked out again. Each state
+  has its own dash pattern (hollow dashed, with an open point; advise-only dotted; not-applied
+  dash-dot; none-chosen sparse). An advise bar is pale, and an overridden target gets an amber
+  diamond on the radar and a dashed tick in the drill-down. Rows that break the format (a field
+  count, a state, mode or distance the format does not have, a row under the wrong family, a
+  family name that is not a slug, not nine families) fail with exit 1 and nothing is written.
+  The drawing is `scripts/lib/profile-svg.awk`, for Phase 71 to share if it ever draws a
+  radar. `tests/scripts/quality-profile-svg.test.sh` checks the bytes are identical, each look,
+  where points and bars land, the XML is well formed, and the real `quality-profile.sh` rows;
+  `tests/mutants/quality-profile-svg.tsv` breaks each of those.
+
+### Changed
+
+- **ROADMAP.md Phase 87, Wave 3c:** item 1b is done and removed.
+
+## [19.2.0] - 2026-11-05
+
+The sparkle profile now shows up where people look. When `/sparkle:close` opens a pull request,
+the trust package carries the profile's table, folded under its own heading, with the task being
+closed counted as the newest reading; `/sparkle:go status` shows the same table for the whole
+project. Both paste what `scripts/quality-profile.sh` prints, word for word. If the script fails,
+its failure is shown in the table's place, never hidden and never written by hand.
+
+### Added
+
+- **The sparkle profile in the trust package and in `/sparkle:go status`** (ROADMAP.md Phase 87,
+  Wave 3c item 1c; `docs/quality-programme-design.md` § 23). `context/close/trust-package.md`
+  saves the task file as `<slug>.md` (any other name would count the task twice), runs
+  `quality-profile.sh --ref <metadata_branch> --task` on it, and pastes the table in a folded
+  `### Sparkle profile` subsection after `### Not covered`, outside the one-screen bound; on exit
+  1 or 2 it pastes the script's output instead and adds a `### Not covered` line. `commands/go.md`
+  runs it with no `--task` in the explicit `status` subcommand only (it reads every task file, so
+  bare `/sparkle:go` skips it), and pastes the FAIL lines or the one error line the same way.
+  `tests/context/quality-profile-wiring.test.sh` reads both files and runs the real script and
+  `pr-body-guard.sh` B4 against throwaway repos; `tests/mutants/quality-profile-wiring.tsv`.
+
+### Changed
+
+- **The trust package names its task file.** The `--render` block now sets
+  `TASK_FILE="${TMPDIR:-/tmp}/<slug>.md"` before fetching it, so the one file serves both
+  scripts. The `/sparkle:go status` usage line says it shows the profile.
+
 ## [19.1.0] - 2026-11-05
 
 Sparkle can now say where a project stands against the quality targets it chose, across all its
