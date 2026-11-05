@@ -250,6 +250,17 @@ t "lenses: CRLF line endings and trailing spaces in the paste do not change the 
   OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print $5}'); STATUS=$?
   expect_out "lenses=demo:$LH:ok"
 
+t "lenses: a lens file checked out with CRLF line endings injects a block that records as ok"
+  # A Windows checkout can give the lens file CRLF endings. The header hash --inject prints
+  # must be the hash of the text without the CRs, or the pasted block is called altered.
+  repo=$(on_branch task/fix-auth)
+  printf '# Lens: demo\r\n\r\nCheck the thing.\r\n' > "$repo/demo-crlf.md"
+  block=$(bash -c '. "$1"; lens_print_block demo "$2"' _ "$ROOT/scripts/lib/lens-block.sh" "$repo/demo-crlf.md")
+  fire "$repo" "$(agent_call sparkle:build-standards-agent "$(printf 'slug: fix-auth\n\n%s\n' "$block")")"
+  OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print $5}'); STATUS=$?
+  expect_out "lenses=demo:$LH:ok"
+  expect_no_out "altered"
+
 t "lenses: a block with no END line is not counted"
   repo=$(on_branch task/fix-auth)
   fire "$repo" "$(agent_call sparkle:build-standards-agent "$(printf 'slug: fix-auth\n=== LENS demo sha256:%s ===\n%s\n' "$LH" "$LT")")"

@@ -1018,6 +1018,17 @@ t "C7: lenses pasted before this phase began do not count"
   expect_exit 1
   expect_out "C7 lenses-delivered: lens code-security "
 
+t "C7: a standards dispatch from an earlier phase is not judged -- C6 refuses, C7 adds nothing"
+  # Only this phase's standards dispatch can be judged. Phase 1's, here with no lenses, is
+  # outside the phase; C7 must not reach back to it.
+  L6b=$(mk_phases task/demo)
+  for w in build-tdd-agent build-verifier-agent build-adversarial-verifier-agent; do log_dispatch "$L6b" "$w" demo "$T2"; done
+  log_raw "$L6b" build-standards-agent demo "$T0" ""
+  run_guard "$L6b"
+  expect_exit 1
+  expect_out "build-standards-agent was dispatched for demo only before this phase began"
+  expect_no_out "C7"
+
 t "C7: a lens the project's quality.md turns off is not demanded"
   L7=$(mk_build task/demo)
   mkdir -p "$L7/.sparkle"
