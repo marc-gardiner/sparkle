@@ -142,6 +142,33 @@ class TestStageTeardown:
         bh.teardown(config, keep=False)
         assert not config.run_dir().exists()
 
+    # ROADMAP.md Phase 87, Wave 2 item 7: a run can stage a quality topology. The
+    # default run must stage none, so it stays comparable with the baselines.
+    def test_stage_writes_no_quality_md_by_default(self, tmp_path):
+        sut_dir = bh.stage(make_config(tmp_path))
+        assert not (sut_dir / ".sparkle" / "quality.md").exists()
+
+    def test_stage_commits_the_quality_topology_when_one_is_set(self, tmp_path):
+        topo = tmp_path / "small-cli.quality.md"
+        topo.write_text("dimensions:\n  - id: platform-support\n    mode: off\n", encoding="utf-8")
+        sut_dir = bh.stage(make_config(tmp_path, quality_topology=topo))
+        staged = sut_dir / ".sparkle" / "quality.md"
+        assert staged.read_text(encoding="utf-8") == topo.read_text(encoding="utf-8")
+        tracked = bh._run(["git", "ls-files", ".sparkle/quality.md"], cwd=sut_dir)
+        assert tracked.stdout.strip() == ".sparkle/quality.md"
+
+    def test_stage_refuses_a_missing_quality_topology(self, tmp_path):
+        with pytest.raises(FileNotFoundError, match="quality_topology"):
+            bh.stage(make_config(tmp_path, quality_topology=tmp_path / "nope.md"))
+
+    def test_shipped_topologies_and_the_default_fixture(self):
+        # The two topologies 7b runs exist, and the default fixture carries no
+        # quality.md of its own (staging one is the config's job).
+        root = Path(bh.REPO_ROOT)
+        for name in ("small-cli", "ui-api"):
+            assert (root / "benchmark" / "topologies" / f"{name}.quality.md").is_file()
+        assert not (bh.DEFAULT_FIXTURE / ".sparkle" / "quality.md").exists()
+
 
 # ---------------------------------------------------------------------------
 # _default_permission_mode — root-aware, so a normal (non-root) local run
@@ -362,6 +389,16 @@ class TestRunConfigFromJson:
         assert config.label == "from-json"
         assert config.slug == "my-slug"
         assert config.commands == [("task", '"{brief}" --slug {slug}')]
+
+    def test_quality_topology_resolves_against_repo_root_and_defaults_to_none(self, tmp_path):
+        cfg_path = tmp_path / "config.json"
+        cfg_path.write_text(json.dumps({"label": "x"}))
+        assert bh.RunConfig.from_json(cfg_path).quality_topology is None
+        cfg_path.write_text(json.dumps({
+            "label": "x", "quality_topology": "benchmark/topologies/ui-api.quality.md",
+        }))
+        config = bh.RunConfig.from_json(cfg_path)
+        assert config.quality_topology == bh.REPO_ROOT / "benchmark" / "topologies" / "ui-api.quality.md"
 
     def test_resolves_relative_plugin_dir_and_settings_file_against_repo_root(self, tmp_path):
         # plugin_dir/settings_file end up in a `claude` subprocess argv whose

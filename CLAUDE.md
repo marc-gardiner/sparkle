@@ -211,7 +211,7 @@ sparkle/
 │   ├── adversarial-techniques.sh # which attacks Step 8b runs (mutation, edge-case, fault-injection, contract, characterization), from the diff and task file, with the reason for each
 │   ├── spec-gate.sh             # opt-in Story Complete gate: nsm-validate over sparkle-config's universe_path (build entry, Step 7.4, task no-spec path)
 │   ├── scout-measure.sh         # Scout's script half: tokens, dependents and covering tests for a task's files (Phase 89)
-│   ├── scout-graph-check.sh     # G1…G15 over Scout's task graph: fields, budgets, blocked_by, no loops, measurements real, every step kept or dropped with a reason
+│   ├── scout-graph-check.sh     # G1…G16 over Scout's task graph: fields, budgets, blocked_by, no loops, measurements real, every step kept or dropped with a reason, the project's quality.md passing its own check
 │   ├── scout-ready.sh           # the plan view: each task done (model, tokens) / in progress (owner, step) / ready / blocked, read from git
 │   ├── closeout-usage.sh        # a close-out's usage lines: models, tokens used, Scout's estimate beside them (Phase 97)
 │   ├── scout-misses.sh          # did a task miss its budget or estimate: /sparkle:close's warning, and the numbers-only report Scout reads

@@ -433,3 +433,89 @@ not settle:
 - **My call; flagged.** The two advise dimensions are not pinned in
   `tests/quality/default-gates.tsv`, whose rows are the enforced set; `quality-lenses.test.sh`
   pins that both load, as `advise`, on a project with no `quality.md`.
+
+**Item 7a (built in 18.14.0).** Item 7's first two sentences, proved on the fixture.
+`benchmark/topologies/` holds two `quality.md` files for Hello World, a small CLI and a UI plus
+an API. `benchmark/harness.py` stages one when a run's config sets `quality_topology`; the
+default run stages none, so it stays comparable with the baseline (7b's cost check).
+`tests/quality/fixture-topologies.test.sh` proves both sentences on each. Decisions the record
+did not settle:
+
+- **My call; flagged.** "Fails at plan time" is Scout's gate: `scripts/scout-graph-check.sh`
+  G16 runs the project's `quality.md` through `quality-topology-check.sh`, whose QT8 is the
+  rule, and fails the graph on any problem it reports. Before G16, only T-005 at
+  `/sparkle:spec` refused such a topology, so a task that drops `spec`, Hello World's among
+  them, met it only after its code was written, when `quality-evidence.sh` refused to write the
+  evidence lines. A project with no `quality.md` is checked as before.
+- **My call; flagged.** G16 reads `<root>/.sparkle/quality.md` from the working tree, as
+  `/sparkle:doctor` does, and Scout's call in `context/scout.md` S4 passes no `--quality`.
+  `/sparkle:spec` passes the `<metadata_branch>` copy instead. The two are one file in solo
+  mode; if a team's ever differ, S4 can pass that copy with `--quality`.
+- **My call; flagged.** A G16 failure is not Scout's to fix. S4 tells it to print the lines and
+  stop, never to edit `quality.md`: the topology is the project's decision, not the planner's.
+- **My call; flagged.** "Not covered" is the wording `quality-evidence.sh` already writes for a
+  named `off` dimension (`not covered — off in quality.md`, § 14), and the trust package's Not
+  covered list prints it. Nothing new was added. An off-by-default dimension a topology does not
+  name is still only counted, so each topology names the off dimensions a reader should see.
+- **My call; flagged.** The topologies sit beside the fixture, not in it, so the directory the
+  default run copies is unchanged byte for byte. The UI-plus-API topology is applied to the same
+  one-file CLI, so on a real run its UI and API lenses find no surface: it exercises the
+  topology, not those lenses. A fixture with a real UI and API is Phase 15's.
+- **My call; flagged.** Each entry's reason is a YAML comment above it. QT4 refuses a reason on
+  any mode but `n/a`, and the reasons are for the human reading the file, not for a script.
+
+**Item 7b (run 2026-11-04, recorded in 18.14.0).** Item 7's last sentence, and both topologies
+on the real fixture. Four `claude` runs of `benchmark/harness.py` (`task` → `verify` →
+`close`, the example config's brief), one at a time, under subscription auth. The only stored
+baseline, `hello-world-9.3.1`, predates Scout, and the skill says no 10.x run compares with it,
+so the default topology was run on `main` as well: `13550ab` (18.13.0), taken with
+`git archive`, with the same fixture, harness, settings and config. Each `compare.py` line is
+against that `main` run, with `--quality-gate`.
+
+| Run | Plugin | Topology | Cost | Turns | Wall-clock | Dispatches | Quality gate | `compare.py` |
+|-----|--------|----------|------|-------|------------|------------|--------------|--------------|
+| `p87-main-default` | 18.13.0 (`13550ab`) | none (default) | $7.63 | 144 | 26m 53s | 11 | passed | the comparison point |
+| `p87-branch-default` | 18.14.0 (`5a1aaa7`) | none (default) | $4.23 | 92 | 12m 17s | 5 | passed | `cheaper`: cost −44.6%, turns −36.1%, $/turn −13.4% |
+| `p87-small-cli` | 18.14.0 | `small-cli.quality.md` | $4.68 | 102 | 13m 10s | 6 | passed | not like for like: cost −38.6% |
+| `p87-ui-api` | 18.14.0 | `ui-api.quality.md` | $4.49 | 89 | 12m 11s | 6 | passed | not like for like: cost −41.1% |
+
+Wall-clock is the first command's start to the last one's end in the harness log. Every gate
+passed on its own SUT: the tests exit 0, and production and test lines both grew (7/85,
+4/59, 7/61, 4/53).
+
+- **No cost regression, N=1 per side.** The skill measured ±25–35% single-run variance, and
+  `compare.py` repeats the warning. The −44.6% is not a saving to claim: `main`'s run had its
+  adversarial verifier return `DEFECT_FOUND`, and the fix loop after it ran the TDD, standards
+  and adversarial agents three times each, where the branch's ran each once. What the pair
+  shows is the item's claim, that the default topology costs no more. The plan kept a fifth
+  run for a delta over +15% or a failed run; neither happened, so it was not used.
+- **Both topologies plan.** Scout's graph check passed on each (`VERDICT: PASS`,
+  `approval  silent  one task, every quality step kept`), so G16 lets a valid topology
+  through.
+- **`off` reads "not covered".** On `small-cli` the evidence line is
+  `platform-support | off | none | - | - | not covered — off in quality.md`, and the trust
+  package lists it under Not covered. On `ui-api`, `ux-consistency` and `api-compatibility`
+  read the same in both places. The `n/a` entries print their reasons (`skipped — the tool
+  makes no model calls`). The default run names none and counts the rest: "36 other
+  dimensions — off by default, not named in quality.md".
+
+Found on the runs, not fixed here:
+
+- **The standards agent mostly does not read its lenses.** Every dispatch ran
+  `quality-lenses.sh` and copied its `Lenses:` list, but only 1 of the 8 standards dispatches
+  across the four runs opened the lens files it listed as `load` (the first one on `ui-api`).
+  The branch default's report says "I did not open the individual lens files"; Step 0.5 of
+  `agents/build-standards-agent.md` says to read every one. The evidence lines still name the
+  lens as checker and print `pass`. `main` behaves the same with 6a's four lenses, so this is
+  not a regression from 6b or 6c, but 6c brought the list to twelve. The close session noticed
+  it once and put it under Not covered ("The standards agent's per-lens results were not read
+  from the lens files"). It is recorded on Phase 56, whose fix is to push the lenses into the
+  prompt rather than ask the agent to read them.
+- **An enforced dimension can go unmeasured.** On `ui-api`, `accessibility` is `enforce` and
+  reads `not covered — no per-phase reading is recorded for it yet`: the fixture has no UI, so
+  verify ran the command and no browser walk. QT8 passes because the dimension has a checker.
+  This is the fixture, not the rule; a real UI is Phase 15's.
+- **G10 at close.** On `ui-api` the close session re-ran `scout-graph-check.sh` on the finished
+  graph, and G10 failed (`dependents is 6, but scout-measure.sh reports 8`), because the task
+  had grown the files Scout measured. The plan-time check had passed and the close finished.
+  Noted only.
