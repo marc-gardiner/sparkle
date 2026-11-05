@@ -2,14 +2,12 @@
 # Tests for where /sparkle:ignite commits the files it writes under .github/ (ROADMAP.md Phase 87,
 # Wave 3b; the follow-up to 18.16.0's CI offer).
 #
-# Ignite writes four kinds of .github/ file: the CI workflow (quality-topology.md § 4), the
-# sync workflow and a patched deploy workflow (the dedicated sparkle-metadata lane), and
+# Ignite writes two kinds of .github/ file: the CI workflow (quality-topology.md § 4) and
 # CODEOWNERS. Before this rule only the CI workflow had a home. CODEOWNERS went into the init
-# commit, which in the dedicated lane is a pull request to sparkle-metadata, where the Guard job
-# reverts anything outside .sparkle/ and where GitHub would not read it for pull requests into
-# pr_target anyway. The sync workflow and the deploy patch were committed nowhere.
+# commit, which is a pull request to metadata_branch; when pr_target is a different branch,
+# GitHub does not read it there for pull requests into pr_target.
 #
-# The rule is stated once, in context/ignite/ignite-flow.md § Commit Init Writes, and the three
+# The rule is stated once, in context/ignite/ignite-flow.md § Commit Init Writes, and the two
 # places that write a .github/ file point at it. The flow is prose, so these cases read it.
 
 # shellcheck source=../lib/assert.sh
@@ -19,7 +17,6 @@ REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 FLOW="$REPO_ROOT/context/ignite/ignite-flow.md"
 QT="$REPO_ROOT/context/ignite/quality-topology.md"
 SBOM="$REPO_ROOT/context/ignite/sbom-init.md"
-SYNC="$REPO_ROOT/context/metadata-branch-sync.md"
 
 # section <file> <start-pattern> <stop-pattern> -- the lines from the first match of start up
 # to, not including, the next line matching stop. Carriage returns are taken off, so a CRLF
@@ -43,21 +40,13 @@ STATUS=0
 t "the rule names every .github/ file ignite writes"
   OUTPUT=$(rule)
   expect_out '`.github/workflows/sparkle-quality-per-pr.yml`'
-  expect_out '`.github/workflows/sparkle-metadata-sync.yml`'
-  expect_out 'any deploy workflow the circuit breaker patched'
   expect_out '`.github/CODEOWNERS`'
 
 t "the rule says why they belong on pr_target"
   expect_out 'They belong on `pr_target`'
+  expect_out 'the CI workflow runs on pull requests into it'
   expect_out "GitHub asks code owners for review from a pull request's base branch"
   expect_out '#codeowners-file-location'
-  expect_out '`sparkle-metadata` may differ from `pr_target` only under `.sparkle/`'
-
-t "the invariant the rule leans on still says sparkle-metadata holds only .sparkle/"
-  OUTPUT=$(tr -d '\r' < "$SYNC")
-  expect_out '`sparkle-metadata` only ever differs from `pr_target` by files under `.sparkle/`.'
-  OUTPUT=$(tr -d '\r' < "$SYNC" | grep -c '^## The Sparkle-only invariant$')
-  if [ "$OUTPUT" = 1 ]; then _ok; else _no "expected the heading the rule names: ## The Sparkle-only invariant"; fi
 
 t "they join the init commit only when pr_target is metadata_branch"
   OUTPUT=$(rule)
@@ -85,11 +74,6 @@ t "the rule is stated once: no other command, agent or context file restates it"
 # ---------------------------------------------------------------------------
 # The writers point at it
 # ---------------------------------------------------------------------------
-
-t "the sync-workflow scaffold points at the rule"
-  OUTPUT=$(section "$FLOW" '^#### Scaffold the Dedicated' '^#### Write the Git')
-  expect_out 'The sync workflow and a patched deploy file are `.github/` writes'
-  expect_out '`§ Commit Init Writes (Branch Routing)` says where they are committed.'
 
 t "the CODEOWNERS offer points at the rule and no longer commits on its own"
   OUTPUT=$(section "$FLOW" '^### CODEOWNERS Offer' '^---')

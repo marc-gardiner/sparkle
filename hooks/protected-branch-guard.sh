@@ -19,11 +19,10 @@
 #    under any condition." Auto-merging bypasses human review entirely, the
 #    single most consequential unsupervised action Sparkle could take.
 #
-# 3. Never rebase or force-push the shared rolling branches -- fixed names
-#    (chore/sparkle-admin, sparkle-metadata; see context/branch-routing.md
-#    and context/metadata-branch-sync.md), not read from config: multiple
-#    writers may already have pushed to these branches, so rewriting their
-#    history (rebase while checked out on one of them) or force-pushing over
+# 3. Never rebase or force-push the shared rolling branch -- a fixed name
+#    (chore/sparkle-admin; see context/branch-routing.md), not read from
+#    config: multiple writers may already have pushed to it, so rewriting its
+#    history (rebase while checked out on it) or force-pushing over
 #    it (--force/-f/--force-with-lease -- "safer" force-with-lease still
 #    rewrites shared history) can silently drop someone else's commit.
 #    `git rebase --abort/--continue/--skip` are exempted: they finish or
@@ -52,7 +51,7 @@
 
 set -o pipefail
 
-ROLLING_BRANCHES="chore/sparkle-admin sparkle-metadata"
+ROLLING_BRANCHES="chore/sparkle-admin"
 
 # shellcheck source=lib/hook-common.sh
 . "$(dirname "$0")/lib/hook-common.sh"
@@ -102,8 +101,8 @@ check_rolling() {  # <rebase|force-push> <dir> <segment>
     # An explicit rolling-branch name in the command (e.g. a refspec target)
     # is enough to block a force-push without needing to resolve HEAD.
     #
-    # Match the name as a whole token, never as a substring: `sparkle-metadata-
-    # backup` is a different branch (BUG-10, ROADMAP.md Phase 54). A rolling
+    # Match the name as a whole token, never as a substring: `chore/sparkle-
+    # admin-backup` is a different branch (BUG-10, ROADMAP.md Phase 54). A rolling
     # branch appears bounded by whitespace, a `:` in a refspec, a `/` in a
     # fully-qualified ref, or the `+` of a forcing refspec; the name is escaped
     # so a regex metacharacter cannot widen the match.
@@ -123,7 +122,7 @@ check_rolling() {  # <rebase|force-push> <dir> <segment>
 # rewrites shared history), `-f` alone or inside a short-flag cluster (`-uf`,
 # BUG-32), or a `+<refspec>`: a leading `+` on a refspec is git's per-ref force
 # flag (https://git-scm.com/docs/git-push#Documentation/git-push.txt-ltrefspecgt82308203),
-# and `git push origin +HEAD:sparkle-metadata` rewrote a rolling branch with no
+# and `git push origin +HEAD:chore/sparkle-admin` rewrote a rolling branch with no
 # force flag in sight (bug hunt 2026-09-27).
 is_force_push() {
   printf '%s' "$1" | grep -qE -- '(^|[[:space:]])(-[a-zA-Z]*f[a-zA-Z]*|--force|--force-with-lease)([[:space:]=]|$)' && return 0

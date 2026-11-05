@@ -1322,8 +1322,6 @@ On demand only, never automatic. Reports green, yellow, or red for each check, w
 | C7 | No uncommitted Sparkle edits anywhere |
 | C8 | `.sparkle/` structure and naming drift |
 | C9 | Sparkle PR labels exist |
-| C10 | Dedicated-lane integrity (team mode) |
-| C11 | Sync automation present |
 | C12 | Sparkle files still carrying their template text |
 | C13 | Context weight (how heavy the loaded context is) |
 | C14 | Glossary staleness |
@@ -1461,14 +1459,12 @@ A script checks the section exists and that `Not covered` is not empty. An empty
 
 A hook (`protected-branch-guard.sh`) blocks a commit on a protected branch as a backstop. It does **not** replace GitHub branch protection, which your repo may or may not have.
 
-### Two modes
+### One branch or two
 
-| Mode | Shape | For |
+| Shape | Config | For |
 |---|---|---|
-| **Classic** (default) | `metadata_branch: main`, a protected branch. Bookkeeping reaches it via PR | Solo and small projects |
-| **Dedicated lane** | `metadata_branch: sparkle-metadata`, deliberately unprotected. CI auto-syncs it to a protected `pr_target` | Teams: keeps doc-only churn off protected branches |
-
-The mode is **derived**: dedicated lane when `metadata_branch` is not in `protected_branches`. It is never a flag. `/sparkle:ignite` proposes the lane and `/sparkle:doctor` verifies it.
+| **Single branch** (default) | `metadata_branch: main`, `pr_target: main`, a protected branch. Bookkeeping reaches it via PR | Solo and small projects |
+| **Multi-stage** | `metadata_branch: dev`, `pr_target: dev`, `protected_branches: [dev, main]`. Features and bookkeeping reach `dev` via PR; your team promotes `dev` to `main` | Teams that promote through a `dev` branch |
 
 ### Multiple developers
 
@@ -1618,18 +1614,16 @@ Auto-managed by `/sparkle:ignite`: version stamp, initialised date, last updated
 metadata_branch: main            # canonical branch for project state
 protected_branches: [main]       # Sparkle never commits here; writes go via PR
 pr_target: main                  # Sparkle PRs target this (normally = metadata_branch)
-sync_automation: none            # none | github-actions — a record for doctor, not a mode switch
 close_strategy: push-and-pr
 worktree_root: ~/sparkle-wt/<repo-slug>/
 ```
 
-Team (dedicated lane) shape:
+Multi-stage (`dev`) shape:
 
 ```yaml
-metadata_branch: sparkle-metadata
+metadata_branch: dev
 protected_branches: [dev, main]
 pr_target: dev
-sync_automation: github-actions
 ```
 
 ### `## Team`
@@ -1970,7 +1964,7 @@ The full reasoning for how the two relate is in `docs/story-complete-integration
 | **Location** | Story Complete: a context or system state, not a screen |
 | **Manifest (continuity)** | An extracted list of the tests that exist, with provenance |
 | **MCP** | Model Context Protocol: how Claude Code and other tools call external tools |
-| **Metadata branch** | The branch holding completed Sparkle state (`main`, or `sparkle-metadata` in team mode) |
+| **Metadata branch** | The branch holding completed Sparkle state (`main`, or `dev` in a multi-stage project) |
 | **Mutation testing** | Making small deliberate breaks in code to check that a test notices |
 | **Node** | Story Complete: one markdown file in the universe |
 | **NSM** | Narrative State Machine: Story Complete's model of scenes as state transitions |

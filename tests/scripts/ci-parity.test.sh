@@ -226,16 +226,6 @@ t "report: --workflows points at another directory"
   expect_exit 0
   expect_out "ci: 1 of 2"
 
-t "report: sparkle-metadata-sync.yml is skipped (Sparkle's own bookkeeping)"
-  new_proj; wf sparkle-metadata-sync.yml 'jobs:
-  s:
-    steps:
-      - run: git push origin HEAD'
-  wf ci.yml "$STEPS"
-  in_proj --ran "npm test" --ran "npm ci"
-  expect_no_out "git push"
-  expect_out "ci: 0 of 2"
-
 t "report: a generated sparkle-quality-*.yml IS read, so its stale commands show"
   new_proj; wf sparkle-quality-per-pr.yml 'jobs:
   project-checks:
