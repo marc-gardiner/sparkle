@@ -101,6 +101,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.2.0] - 2026-11-05
+
+The sparkle profile now shows up where people look. When `/sparkle:close` opens a pull request,
+the trust package carries the profile's table, folded under its own heading, with the task being
+closed counted as the newest reading; `/sparkle:go status` shows the same table for the whole
+project. Both paste what `scripts/quality-profile.sh` prints, word for word. If the script fails,
+its failure is shown in the table's place, never hidden and never written by hand.
+
+### Added
+
+- **The sparkle profile in the trust package and in `/sparkle:go status`** (ROADMAP.md Phase 87,
+  Wave 3c item 1c; `docs/quality-programme-design.md` § 23). `context/close/trust-package.md`
+  saves the task file as `<slug>.md` (any other name would count the task twice), runs
+  `quality-profile.sh --ref <metadata_branch> --task` on it, and pastes the table in a folded
+  `### Sparkle profile` subsection after `### Not covered`, outside the one-screen bound; on exit
+  1 or 2 it pastes the script's output instead and adds a `### Not covered` line. `commands/go.md`
+  runs it with no `--task` in the explicit `status` subcommand only (it reads every task file, so
+  bare `/sparkle:go` skips it), and pastes the FAIL lines or the one error line the same way.
+  `tests/context/quality-profile-wiring.test.sh` reads both files and runs the real script and
+  `pr-body-guard.sh` B4 against throwaway repos; `tests/mutants/quality-profile-wiring.tsv`.
+
+### Changed
+
+- **The trust package names its task file.** The `--render` block now sets
+  `TASK_FILE="${TMPDIR:-/tmp}/<slug>.md"` before fetching it, so the one file serves both
+  scripts. The `/sparkle:go status` usage line says it shows the profile.
+
 ## [19.1.0] - 2026-11-05
 
 Sparkle can now say where a project stands against the quality targets it chose, across all its
