@@ -13,7 +13,7 @@ spec-file-names-not-excluded	scripts/adversarial-techniques.sh	|| b ~ /\.(test|s
 short-words-no-boundary	scripts/adversarial-techniques.sh	"(^|[^a-z0-9_])(try|catch|except|finally|raise|throws?|rescue|recover)([^a-z0-9_]|$)"	"(try|catch|except|finally|raise|throws?|rescue|recover)"	tests/scripts/adversarial-techniques
 long-words-dropped	scripts/adversarial-techniques.sh	    L = "retr(y|ies|ying)|backoff|timeout|timed_?out|fallback|circuit_?breaker|on_?error|err != nil"	    L = "^$"	tests/scripts/adversarial-techniques
 case-sensitive	scripts/adversarial-techniques.sh	    low = tolower(line)	    low = line	tests/scripts/adversarial-techniques
-cr-not-stripped	scripts/adversarial-techniques.sh	sub(/\r$/, "", line)	line = line	tests/scripts/adversarial-techniques	only:linux
+cr-not-stripped	scripts/adversarial-techniques.sh	line = substr($0, length($1) + 2); sub(/\r$/, "", line)	line = substr($0, length($1) + 2); line = line	tests/scripts/adversarial-techniques	only:linux
 evidence-not-capped	scripts/adversarial-techniques.sh	      if (n <= 3) out	      if (n <= 99) out	tests/scripts/adversarial-techniques
 no-reason-when-not-run	scripts/adversarial-techniques.sh	  WHY_FI='why: fault-injection: not run	  WHY_FI='why: fault-injection: skipped	tests/scripts/adversarial-techniques
 flag-accepted	scripts/adversarial-techniques.sh	  -*) die "unknown flag '$1' — this script has no flags" ;;	  -*) : ;;	tests/scripts/adversarial-techniques
@@ -28,7 +28,7 @@ ct-always-fires	scripts/adversarial-techniques.sh	if [ -n "$CONTRACT" ]; then	if
 ct-task-file-optional	scripts/adversarial-techniques.sh	[ $# -eq 3 ] ||	[ $# -ge 2 ] ||	tests/scripts/adversarial-techniques
 ct-missing-task-accepted	scripts/adversarial-techniques.sh	[ -f "$TASK" ] || die "task file not found: $TASK"	:	tests/scripts/adversarial-techniques
 ct-ledger-read	scripts/adversarial-techniques.sh	  low ~ /^## (trust ledger|quality steps|guard & recovery log)/ { exit }	<EMPTY>	tests/scripts/adversarial-techniques
-ct-quality-steps-read	scripts/adversarial-techniques.sh	(trust ledger|quality steps|guard & recovery log)	(trust ledger|guard & recovery log)	tests/scripts/adversarial-techniques
+ct-quality-steps-read	scripts/adversarial-techniques.sh	low ~ /^## (trust ledger|quality steps|guard & recovery log)/	low ~ /^## (trust ledger|guard & recovery log)/	tests/scripts/adversarial-techniques
 ct-api-yes-dropped	scripts/adversarial-techniques.sh	    YES = B flag E	    YES = "^$"	tests/scripts/adversarial-techniques
 ct-api-no-fires	scripts/lib/api-patterns.sh	api[* ]*:[* ]*yes'	api'	tests/scripts/adversarial-techniques
 ct-graphql-yes-dropped	scripts/lib/api-patterns.sh	(rest|graphql) api[* ]*	(rest) api[* ]*	tests/scripts/adversarial-techniques

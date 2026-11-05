@@ -34,6 +34,7 @@ BUG-75-noretire	scripts/rules-index.sh	  if [ -n "$superseded" ] && [ "$supersed
 BUG-76-revert	scripts/reference-guard.sh	-	<REVERT>	tests/scripts/reference-guard
 BUG-76-noglob	scripts/reference-guard.sh	m=( "$prefix"* )	m=( "$prefix" )	tests/scripts/reference-guard
 BUG-77-revert	scripts/agent-registry-guard.sh	-	<REVERT>	tests/scripts/agent-registry-guard
+# BUG-77-dquote: the same sed line parses model: too, further down. One line of text cannot tell the two apart, so this row relies on <old> being replaced at its first occurrence: the name: parse, which is what BUG-77 is about.
 BUG-77-dquote	scripts/agent-registry-guard.sh	s/[[:space:]]+$//; s/^"(.*)"$/\1/; 	s/[[:space:]]+$//; 	tests/scripts/agent-registry-guard
 BUG-78-revert	scripts/placeholder-scan.sh	-	<REVERT>	tests/scripts/placeholder-scan
 BUG-78-rawline	scripts/placeholder-scan.sh	has_placeholder "$visible" || continue	has_placeholder "$line" || continue	tests/scripts/placeholder-scan
@@ -47,7 +48,7 @@ BUG-81-fixture	benchmark/harness.py	            kwargs["fixture_dir"] = _resolve
 BUG-82-revert	benchmark/harness.py	-	<REVERT>	py:tests/python/test_bughunt_phase86.py bug82
 BUG-82-optimistic	benchmark/harness.py	    failed = True	    failed = False	py:tests/python/test_bughunt_phase86.py bug82
 BUG-83-revert	tools/context-status-line/install.sh	-	<REVERT>	tests/tools/context-status-line/install
-BUG-83-anyline	tools/context-status-line/install.sh	(^|/)status-helper\\.sh$	.*	tests/tools/context-status-line/install
+BUG-83-anyline	tools/context-status-line/install.sh	if jq -e '(.statusLine.command // "") | test("(^|/)status-helper\\.sh$")'	if jq -e '(.statusLine.command // "") | test(".*")'	tests/tools/context-status-line/install
 ENH-01-keepspaces	scripts/glossary-lint.sh	    concat="${words// /}"	    concat="${words}"	tests/scripts/glossary-lint
 ENH-02-wrongcwd	hooks/lib/hook-common.sh	@sh "HOOK_CWD=\(.cwd // "" | tostring)"	@sh "HOOK_CWD=\(.tool_input.cwd // "" | tostring)"	tests/hooks/hook-common
 ENH-03-prefix	scripts/commit-guard.sh	IN_COMMIT+="$cf$US"	IN_COMMIT+="${cf%.bak}$US"	tests/scripts/commit-guard

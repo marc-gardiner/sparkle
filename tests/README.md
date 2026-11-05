@@ -195,6 +195,11 @@ tree is dirty.
 - `<old>` is replaced at its first occurrence. If it is not in the file the break is
   `INVALID`, never killed — a refactor that moves the line shows up here instead of
   quietly weakening the proof.
+- Give `<old>` enough of its line to occur once in the file, so a copy added above it
+  later cannot move the break somewhere else. Where one line cannot do that (two lines
+  read the same), the row relies on the first occurrence: say so in a `#` line above it.
+  Two rows of one break with the same `<old>` change its first two occurrences, in turn.
+  The tool does not refuse a repeated `<old>`, because those rows are real breaks.
 - `<new>` may be `<EMPTY>` (delete `<old>`; an empty field cannot be written between two
   TABs) or `<REVERT>` (put back the whole file as it was at `--base`).
 - `<filter>` is a `tests/run.sh` filter, or `py:<test file> <pytest -k expression>`.
