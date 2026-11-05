@@ -1,11 +1,6 @@
 # Branch Routing — Where Sparkle Writes Land
 
-Sparkle never commits or merges locally into a **protected** branch (invariant 5). **This is the canonical statement of invariant 5** — every other file states it as "invariant 5," not by repeating the sentence. Enforced by `hooks/protected-branch-guard.sh` (a `PreToolUse` hook, no override) as a local backstop; not a replacement for GitHub branch protection, since Sparkle is installed into downstream repos whose server-side configuration it cannot assume. Every Sparkle write happens on a routed branch; **which** target it reaches, and **how**, follow two orthogonal dimensions:
-
-- **The file's taxonomy bucket** (below) decides the *target*: work-specific artifacts ride the code to `pr_target`; global Core State flows to `metadata_branch`.
-- **The routing mode**, derived from config (`dedicated-lane ⇔ metadata_branch ∉ protected_branches`; see `${CLAUDE_PLUGIN_ROOT}/context/metadata-branch-sync.md`), decides *how* a Core State write reaches truth:
-  - **Classic mode** (`metadata_branch ∈ protected_branches`): the write happens on a routed branch and reaches `metadata_branch` via PR. This is the model the Routing Table and Auto-Branching Sequence below describe.
-  - **Dedicated-lane mode** (`metadata_branch = sparkle-metadata`, unprotected): bookkeeping pushes **directly** to the unprotected `sparkle-metadata`; CI auto-syncs it to the protected `pr_target` (see `## Dedicated-lane mode` below). Invariant 5 still holds — `sparkle-metadata` is not protected, and the CI sync (not sparkle) lands the Sparkle-only delta on `pr_target`.
+Sparkle never commits or merges locally into a **protected** branch (invariant 5). **This is the canonical statement of invariant 5** — every other file states it as "invariant 5," not by repeating the sentence. Enforced by `hooks/protected-branch-guard.sh` (a `PreToolUse` hook, no override) as a local backstop; not a replacement for GitHub branch protection, since Sparkle is installed into downstream repos whose server-side configuration it cannot assume. Every Sparkle write happens on a routed branch, and **the file's taxonomy bucket** (below) decides which target it reaches: work-specific artifacts ride the code to `pr_target`; global Core State flows to `metadata_branch`, through a PR, as the Routing Table and Auto-Branching Sequence below describe.
 
 `metadata_branch`, `protected_branches`, and `pr_target` come from `.sparkle/sparkle-config.md`.
 
@@ -134,31 +129,6 @@ A single long-lived branch absorbs every admin operation (roadmap edits, version
   3. **If it does not exist** — you are the first writer: reset the branch to `origin/<metadata_branch>` HEAD, push (which creates it), and open the fresh PR. A later non-fast-forward rejection means someone beat you to step 3; fall back to step 2.
 
   The opened-PR check is keyed on the remote branch, so the second writer finds the just-created PR and extends it rather than opening a duplicate.
-
----
-
-## Dedicated-lane mode (`sparkle-metadata`)
-
-When `metadata_branch = sparkle-metadata` and it is **not** in `protected_branches` (teams; see
-`${CLAUDE_PLUGIN_ROOT}/context/metadata-branch-sync.md`), routing changes for **bookkeeping
-only**:
-
-- **Bookkeeping writes** (`/sparkle:roadmap *`, `/sparkle:c4`, `/sparkle:rules-index`, `/sparkle:ignite ux`,
-  E2E artifacts when committed, learning curation) push **directly** to `sparkle-metadata` — the
-  rolling `chore/sparkle-admin` PR collapses to a direct push; **no bookkeeping PR is opened**.
-  The auto-branching sequence still runs discovery, self-registers the roster, commits with a
-  conventional message, and on non-fast-forward rejection rebases your own un-pushed commits
-  and re-pushes — it simply targets `sparkle-metadata` and skips PR creation (steps 8–9).
-- **Reads** are unchanged: `git show sparkle-metadata:.sparkle/...` for baseline/completed
-  state.
-- **Code close-outs are unchanged**: `/sparkle:close` still opens a PR to `pr_target` (reviewed +
-  deployed there as today). Feature/task branches and worktrees are unchanged.
-- **CI lands truth on `pr_target`**: the `Guard`+`Sync` automation
-  (`${CLAUDE_PLUGIN_ROOT}/context/metadata-branch-sync.md`) merges `sparkle-metadata → pr_target`
-  automatically. sparkle does not itself push to `pr_target`.
-
-Classic mode (`metadata_branch ∈ protected_branches`) is unchanged: the Routing Table, the
-rolling `chore/sparkle-admin` PR, and the Auto-Branching Sequence above apply as written.
 
 ---
 
