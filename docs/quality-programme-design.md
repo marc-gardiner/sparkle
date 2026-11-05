@@ -579,7 +579,6 @@ topology". As of 18.16.0 it does: `context/ignite/quality-topology.md` § 4 gath
 `/sparkle:build` Step 7 runs, generates a preview with `scripts/quality-ci.sh --out <temp>`,
 shows it, and writes `.github/workflows/` only when the human says yes. It calls the script and
 compares whatever files the script writes, so 1b's job-per-dimension shape changes nothing here.
-(The number skips § 18, which another open branch adds.)
 
 - **My call; flagged.** It runs every time the topology step runs, whatever the human answered
   there, not only when `quality.md` changed. One place then covers setup, a topology ignite just
