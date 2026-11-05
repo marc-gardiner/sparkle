@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Which quality lenses the standards agent reads for this project (ROADMAP.md Phase 87, Wave 2
-# item 6; docs/quality-programme-design.md § 16). The stopgap loader, until Phase 56 has the
-# build session inject them.
+# Which quality lenses the standards agent is given for this project (ROADMAP.md Phase 87, Wave 2
+# item 6; docs/quality-programme-design.md § 16 and § 20). The stopgap loader, until Phase 56.
 #
 # A lens is one dimension's checklist, cut out of agents/build-standards-agent.md into
 # context/lenses/<dimension>.md and named as a checker of that dimension in
 # context/quality-registry.yaml. This script decides which of them apply, so the agent no
-# longer decides what to check: it runs this first, reads exactly the files it lists, and
-# copies the list into its report, where a missing lens is visible.
+# longer decides what to check. With --inject it also prints each `load` lens's text, which the
+# session pastes into the standards dispatch (§ 20): the agent is handed its lenses instead of
+# being told to read them, and hooks/dispatch-record.sh re-hashes what was pasted.
 #
 # A lens loads when its dimension's effective mode is enforce or advise (the defaults merged
 # with the project's .sparkle/quality.md, read through `scripts/quality-topology-check.sh
@@ -21,8 +21,18 @@
 # answer (exit 2), follows Wave 0 § 7: a security dimension (family protects-people-and-data)
 # fails closed and loads, every other one fails open and is skipped. Either way the line says so.
 #
+# A lens that checks only part of its dimension has a condition of its own (§ 21), decided here
+# by a fact, never by the agent: functional-completeness needs a journey design for the task (a
+# <slug>-*-user-journey.md in the design folder beside the task file's folder, so
+# .sparkle/design/ for .sparkle/tasks/<slug>.md), and documentation-accuracy needs
+# scripts/api-surface.sh to say yes. A lens that would load is skipped when its condition says
+# no, with the fact as the reason. A condition that cannot be answered (no --task to take the
+# slug from) follows § 7, as a surface does. scripts/commit-guard.sh C7 and
+# scripts/quality-evidence.sh run this script, so a lens it skips is owed by neither, and its
+# evidence line reads `skipped — <the reason here>`.
+#
 # Usage:
-#   quality-lenses.sh [--quality <quality.md>] [--task <task-file>] [<changed-file>...]
+#   quality-lenses.sh [--inject] [--quality <quality.md>] [--task <task-file>] [<changed-file>...]
 #       --quality is the project's quality.md; left out, the topology check's own default,
 #       .sparkle/quality.md in the current directory, or the registry's defaults when there
 #       is none. A named file that is missing exits 2. --task and the changed files go to the
@@ -32,6 +42,11 @@
 #   load <TAB> <lens path> <TAB> <dimension> <TAB> <mode> <TAB> <why>
 #   skip <TAB> <lens path> <TAB> <dimension> <TAB> <mode> <TAB> <why>
 # An advise lens's findings report and never block (Wave 0 § 5); the agent reads the mode here.
+#
+# --inject: after those lines, one block per `load` lens (each lens file once), in the same order:
+#   === LENS <id> sha256:<hash> ===  /  the lens text  /  === END LENS <id> ===
+# The format and the hash are scripts/lib/lens-block.sh's. scripts/commit-guard.sh C7 refuses a
+# phase commit whose last standards dispatch did not carry every `load` lens at its file's hash.
 #
 # There is deliberately NO override flag, per scripts/commit-guard.sh.
 # Exit 0 = listed, 1 = the project's quality.md fails its check (nothing listed), 2 = usage/error.
@@ -46,7 +61,10 @@ TOPO="$SCRIPT_DIR/quality-topology-check.sh"
 REGISTRY="$ROOT/context/quality-registry.yaml"
 PARSE_AWK="$SCRIPT_DIR/lib/quality-registry-parse.awk"
 LENS_DIR="context/lenses/"
+# shellcheck source=lib/lens-block.sh
+. "$SCRIPT_DIR/lib/lens-block.sh"
 
+INJECT=0
 QUALITY=""
 TASK=""
 FILES=()
@@ -58,8 +76,9 @@ while [ $# -gt 0 ]; do
     --task)
       [ $# -ge 2 ] && [ -n "$2" ] || die "--task takes the path to the task file"
       TASK="$2"; shift 2 ;;
+    --inject) INJECT=1; shift ;;
     --) shift; FILES+=("$@"); break ;;
-    -*) die "unknown argument '$1' — this loader takes --quality <file>, --task <file> and changed files, and has no override flags" ;;
+    -*) die "unknown argument '$1' — this loader takes --inject, --quality <file>, --task <file> and changed files, and has no override flags" ;;
     *) FILES+=("$1"); shift ;;
   esac
 done
@@ -100,7 +119,30 @@ surface() {
   case "$SURF_RC" in 0|1) ;; *) SURF_RC=2 ;; esac
 }
 
-while IFS=$'\t' read -r id mode _ _ chk _; do
+# lens_condition <lens path> -- the condition a lens adds to its dimension's (§ 21), or nothing.
+lens_condition() {
+  case "$1" in
+    context/lenses/functional-completeness.md) echo journey ;;
+    context/lenses/documentation-accuracy.md) echo api ;;
+  esac
+}
+
+# condition <name> -- sets SURF_RC and SURF_LINE, as surface does. `journey` is a file lookup:
+# the task's journey design, in the design folder beside the task file's folder.
+condition() {
+  local slug f
+  [ "$1" = journey ] || { surface "$1"; return; }
+  if [ -z "$TASK" ]; then
+    SURF_RC=2; SURF_LINE="no --task given, so no slug to look a journey design up by"; return
+  fi
+  slug="${TASK##*/}"; slug="${slug%.md}"
+  for f in "$(dirname "$TASK")/../design/$slug"-*-user-journey.md; do
+    if [ -f "$f" ]; then SURF_RC=0; SURF_LINE="journey design found: .sparkle/design/${f##*/}"; return; fi
+  done
+  SURF_RC=1; SURF_LINE="no journey design: no .sparkle/design/$slug-*-user-journey.md"
+}
+
+LISTED=$(while IFS=$'\t' read -r id mode _ _ chk _; do
   [ -n "$id" ] || continue
   for path in ${chk//,/ }; do
     [[ "$path" == "$LENS_DIR"* ]] || continue
@@ -110,28 +152,55 @@ while IFS=$'\t' read -r id mode _ _ chk _; do
     esac
     applies="${APPLIES[$id]//[[:space:]\[\]]/}"
     if [ "$applies" = always ]; then
-      printf 'load\t%s\t%s\t%s\t%s\n' "$path" "$id" "$mode" "applies always"
-      continue
-    fi
-    yes="" no="" open=""
-    for s in ${applies//,/ }; do
-      surface "$s"
-      case "$SURF_RC" in
-        0) yes="$s: $SURF_LINE"; break ;;
-        1) no="${no:+$no; }$s: $SURF_LINE" ;;
-        2) open="${open:+$open, }$s (its check could not answer: $SURF_LINE)" ;;
-        3) open="${open:+$open, }$s (no surface check yet)" ;;
-      esac
-    done
-    if [ -n "$yes" ]; then
-      printf 'load\t%s\t%s\t%s\t%s\n' "$path" "$id" "$mode" "$yes"
-    elif [ -z "$open" ]; then
-      printf 'skip\t%s\t%s\t%s\t%s\n' "$path" "$id" "$mode" "$no"
-    elif [ "${FAMILY[$id]}" = protects-people-and-data ]; then
-      printf 'load\t%s\t%s\t%s\t%s\n' "$path" "$id" "$mode" "applies to ${applies}; surface uncertain for ${open}, and a security dimension fails closed"
+      kind=load why="applies always"
     else
-      printf 'skip\t%s\t%s\t%s\t%s\n' "$path" "$id" "$mode" "applies to ${applies}; surface uncertain for ${open}, and a non-security dimension fails open"
+      yes="" no="" open=""
+      for s in ${applies//,/ }; do
+        surface "$s"
+        case "$SURF_RC" in
+          0) yes="$s: $SURF_LINE"; break ;;
+          1) no="${no:+$no; }$s: $SURF_LINE" ;;
+          2) open="${open:+$open, }$s (its check could not answer: $SURF_LINE)" ;;
+          3) open="${open:+$open, }$s (no surface check yet)" ;;
+        esac
+      done
+      if [ -n "$yes" ]; then kind=load why="$yes"
+      elif [ -z "$open" ]; then kind=skip why="$no"
+      elif [ "${FAMILY[$id]}" = protects-people-and-data ]; then
+        kind=load why="applies to ${applies}; surface uncertain for ${open}, and a security dimension fails closed"
+      else
+        kind=skip why="applies to ${applies}; surface uncertain for ${open}, and a non-security dimension fails open"
+      fi
     fi
+    # The lens's own condition, once its dimension applies (§ 21).
+    cond=$(lens_condition "$path")
+    if [ "$kind" = load ] && [ -n "$cond" ]; then
+      condition "$cond"
+      case "$SURF_RC" in
+        0) why="$cond: $SURF_LINE" ;;
+        1) kind=skip why="$cond: $SURF_LINE" ;;
+        *)
+          if [ "${FAMILY[$id]}" = protects-people-and-data ]; then
+            why="the lens needs $cond, uncertain ($SURF_LINE), and a security dimension fails closed"
+          else
+            kind=skip why="the lens needs $cond, uncertain ($SURF_LINE), and a non-security dimension fails open"
+          fi ;;
+      esac
+    fi
+    printf '%s\t%s\t%s\t%s\t%s\n' "$kind" "$path" "$id" "$mode" "$why"
   done
-done <<< "$eff"
+done <<< "$eff")
+[ -z "$LISTED" ] || printf '%s\n' "$LISTED"
+[ "$INJECT" = 1 ] || exit 0
+
+# The blocks. Each lens file once, though two dimensions could name the same one.
+declare -A SEEN
+while IFS=$'\t' read -r kind path _; do
+  [ "$kind" = load ] && [ -z "${SEEN[$path]+x}" ] || continue
+  SEEN[$path]=1
+  [ -f "$ROOT/$path" ] || die "lens file not found: $path"
+  lid="${path##*/}"; lid="${lid%.md}"
+  printf '\n'
+  lens_print_block "$lid" "$ROOT/$path"
+done <<< "$LISTED"
 exit 0

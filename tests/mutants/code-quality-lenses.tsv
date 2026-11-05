@@ -2,8 +2,8 @@
 sd-field-unread	scripts/quality-evidence.sh	  put("standards.structure_drift", kv($0, "structure_drift"))	<EMPTY>	tests/scripts/quality-evidence
 cq-rows-dropped	scripts/quality-evidence.sh	    functional-completeness|resource-use|fault-tolerance|operability|readability-complexity|structure-drift|code-smells|documentation-accuracy)	    no-such-dimension)	tests/scripts/quality-evidence
 always-na-accepted	scripts/quality-evidence.sh	          ERRS+=("$field is '$v' — its lens applies to every change: expected pass or blocking-<N>"); return 0 ;;	          R="skipped — n/a"; return 0 ;;	tests/scripts/quality-evidence
-da-na-refused	scripts/quality-evidence.sh	            documentation-accuracy) R="skipped — $(skip_reason "$v" "the phase has no API work")"; return 0 ;;	<EMPTY>	tests/scripts/quality-evidence
-fco-na-refused	scripts/quality-evidence.sh	            functional-completeness) R="skipped — $(skip_reason "$v" "the task has no user-journey design")"; return 0 ;;	<EMPTY>	tests/scripts/quality-evidence
+da-na-refused	scripts/quality-evidence.sh	            api-security|llm-security|documentation-accuracy|functional-completeness)	            api-security|llm-security|functional-completeness)	tests/scripts/quality-evidence
+fco-na-refused	scripts/quality-evidence.sh	            api-security|llm-security|documentation-accuracy|functional-completeness)	            api-security|llm-security|documentation-accuracy)	tests/scripts/quality-evidence
 count-takes-words	scripts/quality-evidence.sh	      [[ "$v" =~ ^[0-9]+$ ]] || { ERRS+=("$field is '$v' — expected the number of findings its lens raised"); return 0; }	      :	tests/scripts/quality-evidence
 count-not-measured	scripts/quality-evidence.sh	    readability-complexity|code-smells)	    no-such-dimension)	tests/scripts/quality-evidence
 sd-lens-unregistered	context/quality-registry.yaml	    checker: [context/lenses/structure-drift.md]	    checker: []	tests/quality/default-gates
