@@ -131,6 +131,14 @@ first on PATH. Nothing changes under bash 4 or later.
   `tests/mutants/old-bash.tsv`. `tests/README.md` § Platforms says how to run them.
 - **`docs/quality-programme-design.md`'s "At a glance" table reaches § 22.** It stopped at
   § 15; rows for § 16-22 are added in the same format, one line each.
+- **The attestation record is parked in Phase 87 Wave 4** (ROADMAP.md, moved from Wave 3c). All
+  10 human-attested dimensions have no checker and default `off`, QT8 bars `enforce` on them, and
+  the profile does not count `advise`, so a record could only show a name. The item now names when
+  to reopen it, the open questions to settle first, and the shape recommended for it.
+  `docs/quality-programme-design.md` § 22 D7 says so.
+- **Two contradictions in `docs/quality-programme-design.md` are fixed.** The "At a glance" row for
+  § 6 now matches § 6 (anyone may set `n/a`; a project's own author may attest), and § 9's
+  "twice the cadence" points to § 22 D2, which makes it concrete.
 
 ## [19.1.0] - 2026-11-05
 
