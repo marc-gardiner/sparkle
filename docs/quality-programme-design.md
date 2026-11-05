@@ -617,7 +617,10 @@ compares whatever files the script writes, so 1b's job-per-dimension shape chang
   tells the human to commit it in a pull request to `pr_target`: the init PR goes to
   `metadata_branch`, and in the dedicated `sparkle-metadata` lane the `Guard` job would revert it.
   Ignite has no path that opens a code PR, and adding a branch for one file was more surface than
-  the case needs.
+  the case needs. As of 18.18.1 this is not the CI workflow's own rule: `context/ignite/ignite-flow.md`
+  § Commit Init Writes (Branch Routing) states it once for every file ignite writes under
+  `.github/` (the sync workflow, a patched deploy workflow and `CODEOWNERS` too), and § 4 points
+  there.
 
 ## 19. Drift and CI parity (decided 2026-11-05, Wave 3b)
 
