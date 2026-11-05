@@ -81,6 +81,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to 6. `sparkle-probe.test.sh` had the same `cd` shape and gets the same change. shellcheck
   SC2164 pointed at both.
 
+## [18.14.1] - 2026-11-05
+
+`/sparkle:close` no longer re-checks Scout's plan against code the task has already changed, so
+it stops reporting a false failure on a finished task. Plan-time checking is unchanged.
+
+### Fixed
+
+- **Close re-ran Scout's plan gate and got a false G10 failure.** On a Hello World run
+  (2026-11-04, `ui-api`), the close session set the feature's `status` line, then ran
+  `scripts/scout-graph-check.sh` on the graph on its own initiative, and G10 failed:
+  `dependents is 6, but scout-measure.sh reports 8`. G10 compares Scout's measured numbers with
+  the code as it is now. That holds when Scout writes the graph; once the task has changed those
+  files it fails by design, and its advice ("copy the script's numbers") would have overwritten
+  the plan-time numbers `scripts/closeout-usage.sh` reports. Nothing told the session to run it.
+  `commands/close.md`'s status step now says the `status` line is its only edit, to leave the
+  numbers alone, and not to run the gate; `context/scout.md` S4 says the gate runs when Scout
+  writes `tasks:` and nowhere else. Three new cases in `tests/scripts/scout-graph-check.test.sh`
+  (W1-W3) check that S4 is the only instruction that runs the gate and that both files say so.
+  The gate itself is unchanged. `docs/quality-programme-design.md` § 16, item 7b.
+
 ## [18.14.0] - 2026-11-04
 
 The OWASP API and LLM security checks are now lenses, enforced by default, and a script, not
