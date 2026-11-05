@@ -1,0 +1,26 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 3c item 1a: each break switches off one rule scripts/quality-profile.sh applies (which reading counts, staleness, distance, overridden, how a family is decided, task order, the checks it runs first)
+skip-is-a-miss	scripts/quality-profile.sh	      "skipped — "*) ;;	      "skipped — "*) TMISS[$t:$id]=1 ;;	tests/scripts/quality-profile
+stale-after-one	scripts/quality-profile.sh	if [ "$misses" -ge 2 ]; then	if [ "$misses" -ge 1 ]; then	tests/scripts/quality-profile
+stale-after-three	scripts/quality-profile.sh	if [ "$misses" -ge 2 ]; then	if [ "$misses" -ge 3 ]; then	tests/scripts/quality-profile
+no-line-not-a-miss	scripts/quality-profile.sh	if [ -z "${TSEEN[$t:$id]+x}" ] || [ -n "${TMISS[$t:$id]+x}" ]; then	if [ -n "${TMISS[$t:$id]+x}" ]; then	tests/scripts/quality-profile
+earlier-phase-wins	scripts/quality-profile.sh	[ "$key" -ge "${TKEY[$t:$id]}" ]	[ "$key" -le "${TKEY[$t:$id]}" ]	tests/scripts/quality-profile
+no-not-applied	scripts/quality-profile.sh	elif [ "$nt" -gt 0 ] && [ "$misses" -eq 0 ]; then	elif false; then	tests/scripts/quality-profile
+attested-not-hollow	scripts/quality-profile.sh	      state=hollow note="no attestation record yet"	      :	tests/scripts/quality-profile
+scheduled-not-hollow	scripts/quality-profile.sh	        nightly|weekly|release) state=hollow note="no scheduled readings file yet" ;;	        never) state=hollow ;;	tests/scripts/quality-profile
+distance-rounded	scripts/quality-profile.sh	int(x * 100 + 1e-9) / 100	x	tests/scripts/quality-profile
+lower-formula	scripts/quality-profile.sh	x = (t == 0) ? 0 : t / m	x = (t == 0) ? 0 : (t + 1) / (m + 1)	tests/scripts/quality-profile
+higher-formula	scripts/quality-profile.sh	x = (t == 0) ? 1 : m / t	x = (t == 0) ? 1 : t / m	tests/scripts/quality-profile
+yesno-not-binary	scripts/quality-profile.sh	    if (u == "yes/no") { print (m == t) ? "1.00" : "0.00"; exit }	<EMPTY>	tests/scripts/quality-profile
+line-threshold-used	scripts/quality-profile.sh	dist=$(distance "$meas" "$thr" "$unit" "$dir" "$lres")	dist=$(distance "$meas" "$lthr" "$unit" "$dir" "$lres")	tests/scripts/quality-profile
+threshold-was-dropped	scripts/quality-profile.sh	[ "$lthr" = "$thr" ] || flags+=("threshold-was:$lthr")	<EMPTY>	tests/scripts/quality-profile
+override-direction	scripts/quality-profile.sh	exit (e + 0 > f + 0) ? 0 : 1	exit (e + 0 < f + 0) ? 0 : 1	tests/scripts/quality-profile
+advise-counted	scripts/quality-profile.sh	    if [ "$mode" = advise ]; then	    if false; then	tests/scripts/quality-profile
+hollow-not-deciding	scripts/quality-profile.sh	elif [ -n "$hollow_by" ]; then frow=	elif false; then frow=	tests/scripts/quality-profile
+family-max	scripts/quality-profile.sh	(( 10#${dist/./} < 10#${fresh_min/./} ))	(( 10#${dist/./} > 10#${fresh_min/./} ))	tests/scripts/quality-profile
+no-none-chosen	scripts/quality-profile.sh	if [ "$chosen" = 0 ]; then frow="none-chosen"	if false; then frow="none-chosen"	tests/scripts/quality-profile
+no-advise-only	scripts/quality-profile.sh	if [ "$advise" = 1 ]; then frow="advise-only"	if false; then frow="advise-only"	tests/scripts/quality-profile
+oldest-last	scripts/quality-profile.sh	-k1,1nr -k2,2	-k1,1n -k2,2	tests/scripts/quality-profile
+overlay-kept-both	scripts/quality-profile.sh	  [ "$s" = "$overlay_slug" ] && continue	<EMPTY>	tests/scripts/quality-profile
+lines-not-checked	scripts/quality-profile.sh	out=$(bash "$EVID" --render "$f" 2>&1 < /dev/null); rc=$?	out=""; rc=0	tests/scripts/quality-profile
+na-not-listed	scripts/quality-profile.sh	      "n/a — "*) narows+=(	      "n/a — "*) continue; narows+=(	tests/scripts/quality-profile
+topology-fail-exit-2	scripts/quality-profile.sh	  [ "$rc" -eq 1 ] && exit 1	<EMPTY>	tests/scripts/quality-profile

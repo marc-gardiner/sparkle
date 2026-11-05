@@ -101,6 +101,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment; three pairs in `default-gates.tsv` repeat an `<old>` on purpose, to remove both
   occurrences. `tests/README.md` says how to write `<old>`.
 
+## [19.1.0] - 2026-11-05
+
+Sparkle can now say where a project stands against the quality targets it chose, across all its
+tasks. `scripts/quality-profile.sh` reads the newest reading for each chosen dimension from the
+task files on the metadata branch, works out how far each is from its target (1.00 means met),
+and marks a reading that has gone stale, a dimension that has not applied lately, a target the
+project loosened, and a dimension only a person can judge. It prints a table now; the radar
+picture and showing it in the trust package and `/sparkle:go` come next. No score adds anything
+up.
+
+### Added
+
+- **`scripts/quality-profile.sh`, the sparkle profile's rows and text table** (ROADMAP.md Phase
+  87, Wave 3c item 1a; `docs/quality-programme-design.md` § 22). `--ref <metadata_branch>` reads
+  every task file on that branch in commit order, and phase order inside a task; `--task` lays a
+  working copy over it as the newest. For each enforce or advise dimension: the latest pass/fail
+  reading (skipped lines fall back to an earlier one), its distance from today's target, and its
+  state (met, below, hollow when there is no reading or two later tasks recorded none, or not
+  applied when it was only ever skipped). Nine family rows, each its weakest counted dimension;
+  advise dimensions are shown and not counted; a family with nothing chosen says so; n/a
+  dimensions are listed with their reasons. Human-attested dimensions stay hollow until an
+  attestation record exists, and nightly, weekly and release ones until scheduled readings do.
+  `--rows` prints the stable tab-separated rows items 1b and 1c will read. Same input, same bytes;
+  exit 1 when a task's evidence lines or the topology fail their check; no override flag.
+  `tests/scripts/quality-profile.test.sh` (a real throwaway repo with a real metadata branch),
+  `tests/mutants/quality-profile.tsv`.
+
+### Changed
+
+- **The evidence-line reader is shared.** `scripts/quality-evidence.sh --render`'s reader moved
+  to `scripts/lib/evidence-lines.awk`, which the profile reads with too. No change in output.
+
 ## [19.0.0] - 2026-11-05
 
 The dedicated `sparkle-metadata` branch is gone. It was a team mode where Sparkle pushed its
